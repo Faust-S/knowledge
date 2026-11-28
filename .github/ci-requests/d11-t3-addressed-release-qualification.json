@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-t3-addressed-release-qualification",
+  "prepared_sha": "e61c9b06542c9edaead4ff181e72012d933be7ec",
+  "profile": "t3-addressed-release",
+  "revisions": {
+    "domain": "cf22d49b99407526afd50580934d433461f5ba4f",
+    "site": "53608b4484bedff82d8a8dc23fcefdc6ceec6ab8",
+    "t3": "30e3f98f944ffa351f2dfa9922f38bcca8b7d314",
+    "assistant": "629aaa274f2d6ad915730ee0d817aedc33e53108"
+  }
+}
