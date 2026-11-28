@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/33c7a650f283ab0518698e0af01500a72901a592'
+      - 'ci/once/d03-artbazy-cabinet-source/c2b07597b80d62785e9073d40b4e9950b801080c'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -13,17 +13,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: 33c7a650f283ab0518698e0af01500a72901a592
-      SITE_TREE: 0b78d2802b537ec4066d555eff7e4e16045bafc8
+      SITE_PIN: c2b07597b80d62785e9073d40b4e9950b801080c
+      SITE_TREE: 048ac97da4c10069cd575b6c03d8ae122f6692bd
       SUBJECT_PIN: 2e9da48a4739c5b800db49e4cd707fa3b0d3e278
-      T3_PIN: 30e3f98f944ffa351f2dfa9922f38bcca8b7d314
+      T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       PUPPETEER_SKIP_DOWNLOAD: 'true'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     steps:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 33c7a650f283ab0518698e0af01500a72901a592
+          ref: c2b07597b80d62785e9073d40b4e9950b801080c
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
-          ref: 30e3f98f944ffa351f2dfa9922f38bcca8b7d314
+          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
           path: original-t3
           sparse-checkout: packages/t3-core
           persist-credentials: false
@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/T3
-          ref: 629aaa274f2d6ad915730ee0d817aedc33e53108
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
           token: ${{ secrets.DOMEN }}
           path: original-assistant
           sparse-checkout: browser-local-inference/domain-assistant
@@ -78,7 +78,7 @@ jobs:
           if(p.commit!==process.env.SUBJECT_PIN)process.exit(1);
           console.log('SUBJECT_PIN=PASS '+p.files.length);
           JS
-          curl -fsSL --retry 2 -o "$stage/platform-inputs.zip" https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.3.3/platform-inputs.zip
+          curl -fsSL --retry 2 -o "$stage/platform-inputs.zip" https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip
           node scripts/t3-platform-inputs.mjs verify "$stage/platform-inputs.zip" >"$stage/platform.log" 2>&1
           echo ORIGINAL_PLATFORM=PASS
       - name: Original commercial route projections and subject tests
@@ -140,6 +140,22 @@ jobs:
           phase COMMERCIAL_PASSPORT node --test scripts/artbazy-commercial-passport.test.mjs scripts/artbazy-commercial-study-passport.test.mjs scripts/artbazy-b2b-study-passport.test.mjs scripts/artbazy-offer-decision-passport.test.mjs
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/COMMERCIAL_PASSPORT.log" || true
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/CABINET_TESTS.log" || true
+          phase ORIGINAL_ASSISTANT_PACKAGING node --test scripts/artbazy-original-assistant.test.mjs
+          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+
+          if test -f node_modules/typescript/bin/tsc; then
+            phase ROUTE_SOURCE node --import tsx scripts/check-artbazy-cabinet-routes.mjs
+            grep -E '^(PUBLIC_CALCULATOR_ROUTES|PUBLIC_SERVICE_ROUTES|CABINET_ROUTE_ENTRIES|NATIVE_CALCULATORS|RESULT_ACTION_DIRECT|RESULT_ACTION_NOT_FOUND|ROUTE_SOURCE_AUDIT)=' "$stage/ROUTE_SOURCE.log" || true
+            phase PUBLIC_TYPES node node_modules/typescript/bin/tsc --noEmit
+            phase SOURCE_LINKS npm run check:source-links
+          fi
+          phase ORIGINAL_HOST_TYPES npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" "$stage/unused-output" "$stage/platform-inputs.zip" "$GITHUB_WORKSPACE/original-assistant" --typecheck-only
+          if test -e "$stage/unused-output"; then echo NO_OUTPUT=FAIL;status=1;else echo NO_OUTPUT=PASS;fi
+          echo SITE_BUILD=NOT_RUN
+          exit "$status"
+      - name: Remove private inputs and raw logs
+        if: always()
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/private-subject" "$GITHUB_WORKSPACE/original-t3" "$GITHUB_WORKSPACE/original-assistant" "$RUNNER_TEMP/d03-source"
+ "$stage/ORIGINAL_ASSISTANT_PACKAGING.log" || true
           phase SITE_DEPENDENCIES bun install --frozen-lockfile --ignore-scripts
           if test -f node_modules/typescript/bin/tsc; then
             phase ROUTE_SOURCE node --import tsx scripts/check-artbazy-cabinet-routes.mjs
