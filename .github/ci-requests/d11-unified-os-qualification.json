@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-unified-os-qualification",
+  "prepared_sha": "8d96c27e0da56ae592c5f366a2f0221e712d6e3c",
+  "profile": "unified-os-qualification",
+  "revisions": {
+    "domain": "cf22d49b99407526afd50580934d433461f5ba4f",
+    "site": "813583ae5ba524867676347613b1bda6b546f49e",
+    "t3": "30e3f98f944ffa351f2dfa9922f38bcca8b7d314",
+    "assistant": "629aaa274f2d6ad915730ee0d817aedc33e53108"
+  }
+}
