@@ -17,7 +17,7 @@ test("Agent adapter contacts only exact local route and never sends the Agent se
     assert.equal(await model.invoke("question",{maxTokens:64}),"answer");
     assert.deepEqual(calls.map(c=>c.url),["http://127.0.0.1:8765/api/t3-local-model/status","http://127.0.0.1:8765/api/t3-local-model/invoke"]);
     for(const {init} of calls){
-      assert.equal(init.credentials,"omit");assert.equal(init.redirect,"error");assert.equal(init.mode,"cors");
+      assert.equal(init.credentials,"omit");assert.equal(init.redirect,"error");assert.equal(init.mode,"cors");assert.equal(init.targetAddressSpace,"loopback");
       assert.equal(init.headers["X-IWXA-Model-Token"],"a".repeat(43));
       assert.equal(Object.hasOwn(init.headers,"X-IWXA-Session-Token"),false);
     }

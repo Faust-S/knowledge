@@ -7,6 +7,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createServer} from "node:http";
+import {createServer as createHttpsServer} from "node:https";
+import {createHash,createPublicKey} from "node:crypto";
+import {execFileSync} from "node:child_process";
 import {mkdtempSync,mkdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {join,dirname,extname} from "node:path";
 import {tmpdir} from "node:os";
@@ -45,8 +48,8 @@ function fixture(root) {
   write(root,"_iwxa/service-catalog.json",JSON.stringify({entries:[]}));
   write(root,".htaccess","Options -MultiViews\nDirectoryIndex index.html\n");
 }
-function serve(root, control = {blockUpdates:false}) {
-  return createServer((req,res)=>{
+function serve(root, control = {blockUpdates:false},tls=null) {
+  const handle=(req,res)=>{
     const url=new URL(req.url??"/","http://127.0.0.1");
     if (control.blockUpdates && url.pathname === "/t3-offline-manifest.json") {
       res.writeHead(503,{"cache-control":"no-store"});
@@ -63,7 +66,8 @@ function serve(root, control = {blockUpdates:false}) {
     res.writeHead(200,{"content-type":type[extname(name)]||"application/octet-stream",
       "cache-control":"no-store"});
     res.end(body);
-  });
+  };
+  return tls?createHttpsServer(tls,handle):createServer(handle);
 }
 async function listening(server) {
   await new Promise((resolve,reject)=>{
@@ -522,5 +526,85 @@ if(process.env.T3_COMPILED_ASSISTANT_DIR) test("compiled assistant reuses the co
     if(browser)await browser.close();
     if(server.listening)await new Promise(resolve=>server.close(resolve));
     rmSync(root,{recursive:true,force:true});
+  }
+});
+
+
+// A real browser request, not an intercepted Fetch response. Chrome's
+// documented test-only address-space override models public HTTPS -> loopback
+// without deploying a fixture or weakening local-network checks.
+if(process.env.T3_COMPILED_ASSISTANT_DIR&&process.env.T3_CHECK_LNA==="1") test("autonomous compiled assistant respects browser loopback permission",{
+  timeout:90000
+},async()=>{
+  const root=mkdtempSync(join(tmpdir(),"t3-lna-site-"));
+  const certRoot=mkdtempSync(join(tmpdir(),"t3-lna-cert-"));
+  const token="a".repeat(43),identity="b".repeat(64);
+  let origin="",calls=0,server,browser;
+  const agent=createServer((req,res)=>{
+    const h={"access-control-allow-origin":origin,"access-control-allow-headers":"content-type,x-iwxa-model-token","access-control-allow-methods":"POST, OPTIONS","cache-control":"no-store"};
+    if(req.headers.origin!==origin){res.writeHead(403);return res.end();}
+    if(req.method==="OPTIONS"){res.writeHead(204,h);return res.end();}
+    if(req.method!=="POST"||req.headers["x-iwxa-model-token"]!==token||req.headers.cookie){res.writeHead(403,h);return res.end();}
+    const kind=req.url;
+    if(!["/api/t3-local-model/status","/api/t3-local-model/invoke"].includes(kind)){res.writeHead(404,h);return res.end();}
+    req.resume();
+    req.on("end",()=>{
+      calls++;
+      const data=kind.endsWith("status")?{schema:"iwxa.agent-local-model/1",ready:true,model:"Qwen3-test",model_identity:identity}:
+        {schema:"iwxa.agent-local-model/1",model_identity:identity,remote_fallback:false,text:"Локальный ответ."};
+      res.writeHead(200,{...h,"content-type":"application/json"});res.end(JSON.stringify(data));
+    });
+  });
+  try{
+    const key=join(certRoot,"key.pem"),cert=join(certRoot,"cert.pem");
+    execFileSync("openssl",["req","-x509","-newkey","rsa:2048","-nodes","-keyout",key,"-out",cert,"-days","1","-subj","/CN=127.0.0.1","-addext","subjectAltName=IP:127.0.0.1"],{stdio:"ignore"});
+    const keyBytes=readFileSync(key),certBytes=readFileSync(cert);
+    const spki=createHash("sha256").update(createPublicKey(keyBytes).export({type:"spki",format:"der"})).digest("base64");
+    server=serve(root,{blockUpdates:false},{key:keyBytes,cert:certBytes});
+    await listening(server);const local=await listening(agent);
+    origin="https://127.0.0.1:"+server.address().port;
+    fixture(root);write(root,"_iwxa/domain.json",JSON.stringify({origin}));
+    write(root,"index.html",'<html lang="ru"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Local permission</title></head><body><main><h1>Original site</h1></main><div data-iwxa-domain-assistant></div></body></html>');
+    materializeDomainMode(root,process.env.T3_COMPILED_ASSISTANT_DIR);
+    browser=await chromium.launch({headless:true,channel:"chromium",args:["--no-sandbox","--ignore-certificate-errors-spki-list="+spki,"--ip-address-space-overrides=127.0.0.1:"+server.address().port+"=public"]});
+    const context=await browser.newContext({viewport:{width:375,height:812}});
+    try{
+      await context.addInitScript(()=>{Object.defineProperty(navigator,"gpu",{configurable:true,value:undefined});});
+      await context.grantPermissions([],{origin});
+      const page=await context.newPage();
+      await page.goto(origin+"/");
+      const host=page.locator("#iwxa-t3-assistant"),at=id=>host.locator("#"+id);
+      await page.locator("#iwxa-t3-install-launcher").click();
+      page.once("dialog",dialog=>dialog.accept());
+      await page.locator("#iwxa-t3-install-offline").click();
+      await page.waitForFunction(()=>document.documentElement.hasAttribute("data-iwxa-t3-autonomous")&&navigator.serviceWorker.controller!==null,null,{timeout:60000});
+      await page.reload();
+      await page.waitForFunction(()=>document.documentElement.hasAttribute("data-iwxa-t3-autonomous")&&navigator.serviceWorker.controller!==null);
+      assert.equal(await page.evaluate(async()=> (await navigator.permissions.query({name:"loopback-network"})).state),"denied");
+      await at("launcher").click();await at("model-settings").locator("summary").first().click();
+      await at("agent-code").fill("iwxa-local-v1:"+new URL(local).port+":"+token);
+      await at("agent-connect").click();
+      await page.waitForFunction(()=>document.getElementById("iwxa-t3-assistant").shadowRoot.getElementById("agent-status").textContent.includes("Браузер запретил доступ"));
+      assert.equal(calls,0,"denied permission has not contacted the local service");
+      await context.grantPermissions(["local-network-access"],{origin});
+      assert.equal(await page.evaluate(async()=> (await navigator.permissions.query({name:"loopback-network"})).state),"granted");
+      await at("agent-connect").click();
+      await page.waitForFunction(()=>document.getElementById("iwxa-t3-assistant").shadowRoot.getElementById("agent-status").textContent.includes("Подключение сохранено."));
+      await at("prompt").fill("Краткий ответ");await at("help-request").click();
+      await page.waitForFunction(()=>document.getElementById("iwxa-t3-assistant").shadowRoot.getElementById("answer").value==="Локальный ответ.");
+      assert.equal(calls,2,"one status and one invocation through the real network");
+      await page.reload();
+      await page.waitForFunction(()=>document.documentElement.hasAttribute("data-iwxa-t3-autonomous"));
+      assert.equal(calls,2,"no automatic connection on opening page");
+      await at("launcher").click();await at("prompt").fill("Повтори");await at("help-request").click();
+      await page.waitForFunction(()=>document.getElementById("iwxa-t3-assistant").shadowRoot.getElementById("answer").value==="Локальный ответ.");
+      assert.equal(calls,4);
+      console.log("T3_04_PUBLIC_ADDRESS_SPACE_LNA_AUTONOMOUS_PASS");
+    }finally{await context.close();}
+  }finally{
+    if(browser)await browser.close();
+    if(server?.listening)await new Promise(resolve=>server.close(resolve));
+    if(agent.listening)await new Promise(resolve=>agent.close(resolve));
+    rmSync(root,{recursive:true,force:true});rmSync(certRoot,{recursive:true,force:true});
   }
 });

@@ -104,6 +104,12 @@ function requireAgentFormOutput(text,format){
        (schema[key].enum&&!schema[key].enum.includes(value))))
     throw new BrowserInferenceError("FORM_GRAMMAR_FAILED","Модель Agent не вернула допустимые значения выбранных полей.");
 }
+// Unknown permission names are expected on older browsers. Do not query the
+// deprecated combined name: it is not safe across Chromium generations.
+async function agentLoopbackPermission(){
+  try{return (await globalThis.navigator?.permissions?.query({name:"loopback-network"}))?.state||"prompt";}
+  catch{return "prompt";}
+}
 export class AgentLocalModelAdapter{
   #base;
   #token;
@@ -123,7 +129,7 @@ export class AgentLocalModelAdapter{
     const timer=setTimeout(()=>{timedOut=true;controller.abort();},timeout);
     try{
       const response=await fetch(this.#base+action,{
-        method:"POST",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",
+        method:"POST",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",targetAddressSpace:"loopback",
         referrerPolicy:"no-referrer",signal:controller.signal,
         headers:{"Content-Type":"application/json","X-IWXA-Model-Token":this.#token},
         body:JSON.stringify(body)
@@ -143,6 +149,7 @@ export class AgentLocalModelAdapter{
   }
   async connect(){
     this.#identity=null;
+    if(await agentLoopbackPermission()==="denied")throw new BrowserInferenceError("AGENT_LOCAL_PERMISSION_DENIED","Разрешите доступ к локальному приложению в настройках сайта.");
     const r=await this.#post("status",{},20000);
     if(this.#disposed||r.ready!==true||typeof r.model!=="string"||!r.model.trim()||r.model.length>200||
        !/^[a-f0-9]{64}$/.test(r.model_identity||""))

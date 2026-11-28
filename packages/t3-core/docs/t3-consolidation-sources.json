@@ -1,19 +1,19 @@
 {
   "schema": "iwxa.t3.consolidation-sources/1",
-  "status": "SHARED_LOCAL_MODEL_NATIVE_TRANSPORT_QUALIFIED_UI_RELEASE_PENDING",
+  "status": "SHARED_LOCAL_MODEL_NATIVE_AND_RC2_UI_QUALIFIED_LNA_CORRECTION_PENDING",
   "base": "3056eef0665fb3503294d49b89d937af2ea060e2",
   "rc2": "4b3314079600f5d95b3dd9e0defe3be8e845378e",
   "corporate": "8db847058cab231d2d39c34df46024b60564d2ad",
   "workflow": "196e3cd824f2a21078f75576f09c1153a6b17d17",
   "originalAssistant": {
     "repository": "Faust-S/T3",
-    "commit": "578d162bd08e6e0719de0fe947df1d4d65ac66e3",
+    "commit": "3946b76988216c82ea07aa342dd42462e307398d",
     "sourceDisposition": "private owner; build only through authorized qualification",
     "sourceRoot": "browser-local-inference/domain-assistant",
     "files": [
       {
         "path": "main.mjs",
-        "blob": "95a0fabdede109286994af54e67064db6718bac4"
+        "blob": "ac65ce39ce22f19f6394567724730e763c90755c"
       },
       {
         "path": "field-policy.mjs",
@@ -222,8 +222,8 @@
     "packages/t3-core/docs/EXCHANGE_RECEIPT_EXISTING_RECORDS_2026_11_27_RU.md"
   ],
   "qualification": "Generic T3 exact Host, accepted Kernel, complete .iwxa restore, cold autonomy, BLI and portable artifact. Separate original corporate installed A-B-A qualification remains open, not a domain/platform release prerequisite.",
-  "version": "0.4.0-rc.2",
-  "snapshot": "0.4 rc.2 source candidate from stable 0.3.3; durable, revocable exact-origin Agent model permissions; three browser profiles, original Kernel and fixed controls unchanged.",
+  "version": "0.4.0-rc.3",
+  "snapshot": "0.4 rc.3: rc.2 native and compiled UI evidence retained; declare loopback address space, respect browser permission, preserve original document fetch in autonomous mode.",
   "qualificationAttempts": [
     {
       "candidate": "f3d0404da883c98fed4188fdff9006aa43c07eec",
@@ -599,10 +599,10 @@
       "domainMigrationAutoAuthorized": false
     },
     "sharedAgentModel": {
-      "status": "NATIVE_ENGINEERING_TRANSPORT_PASS",
+      "status": "RC2_NATIVE_AND_COMPILED_UI_PASS_RC3_LNA_PENDING",
       "agentRepository": "Faust-S/iwxa-personal-agent",
       "agentSource": "71d96b74d4f8b445001de82bbe1da40310a5931f",
-      "assistantSource": "578d162bd08e6e0719de0fe947df1d4d65ac66e3",
+      "assistantSource": "3946b76988216c82ea07aa342dd42462e307398d",
       "priorStable": "0.3.3",
       "transport": "EXISTING_AGENT_LOOPBACK_MODEL_PORT_EXACT_ORIGIN_CONSENT",
       "modelStorage": "AGENT_EXISTING_SELECTED_MODEL",
@@ -645,6 +645,22 @@
         "installedAgentDesktop": "NOT_RUN",
         "compiledAssistantPanel": "NOT_RUN",
         "independentCodex": "NOT_RUN"
+      },
+      "compiledUiQualification": {
+        "run": 46161687687,
+        "source": "04acafbfc46f8f5b1a56b5a0cd5e17bbeab24e41",
+        "assistant": "578d162bd08e6e0719de0fe947df1d4d65ac66e3",
+        "scope": "COMPILED_UI_DETERMINISTIC_ENDPOINT",
+        "result": "PASS",
+        "artifactId": 15269891377,
+        "archiveSha256": "2578ccf5fc4425a441deac53dbbfd01c28c663f82e16dfd4fdcb06633a7be56f",
+        "manifestSha256": "78ba09d9946d8de75ab1c3c114586d43ec0ae7b08b86272a1d284f343f61df22"
+      },
+      "browserLoopbackPermission": {
+        "state": "SOURCE_CORRECTED_NOT_RUN",
+        "method": "GRANULAR_LOOPBACK_PERMISSION_DOCUMENT_FETCH",
+        "documentation": "https://developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access",
+        "nativeAgentUnchanged": true
       }
     }
   }

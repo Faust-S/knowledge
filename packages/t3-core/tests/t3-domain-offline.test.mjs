@@ -102,6 +102,7 @@ function fakeBrowser(root,store=null,clock=Date,origin=ORIGIN) {
   const handlers={};
   const caches=store||new Map();
   let liveFetches=0;
+  let documentFetches=0;
   let networkDown=false;
   let ownerAlive=true;
   const toKey=value=>new URL(typeof value==="string"?value:value.url,origin).href;
@@ -148,14 +149,15 @@ function fakeBrowser(root,store=null,clock=Date,origin=ORIGIN) {
   };
   const fetchPage=async(url,method="GET",options={})=>{
     let result;
-    handlers.fetch({request:new Request(url,{method,...options}),
-      respondWith:p=>{result=p;}});
+    const request=new Request(url,{method,...options});
+    handlers.fetch({request,respondWith:p=>{result=p;}});
+    if(result===undefined){documentFetches++;return fetch(request);}
     return result;
   };
   return {dispatch,fetchPage,caches,
     setNetworkDown(value){networkDown=!!value;},
     setOwnerAlive(value){ownerAlive=!!value;},
-    get liveFetches(){return liveFetches;}};
+    get liveFetches(){return liveFetches;},get documentFetches(){return documentFetches;}};
 }
 const artifactBase=model=>model.modelSource.endsWith("/")?model.modelSource:model.modelSource+"/resolve/main/";
 for(const model of MODELS.filter(m=>!m.retiredForProfile)) test("D5 consent, restart, denial and expiry for "+model.id,async()=>{
@@ -471,11 +473,13 @@ test("autonomous snapshot permits only the explicitly scoped local Agent model t
     await browser.fetchPage(local+"status","POST",options);
     await browser.fetchPage(local+"invoke","POST",options);
     assert.equal(browser.liveFetches,before+2,"two exact local routes reach the local transport");
+    assert.equal(browser.documentFetches,2,"both routes retain the originating document for LNA");
     for(const [url,init] of [[local+"list",options],[local+"invoke?x=1",options],[local+"invoke",{...options,credentials:"include"}],[local+"invoke",{...options,redirect:"follow"}],[local+"invoke",{...options,headers:{"Content-Type":"application/json"}}],["https://example.com/api/t3-local-model/invoke",options],["http://localhost:8765/api/t3-local-model/invoke",options]]){
       const reply=await browser.fetchPage(url,"POST",init);
       assert.equal(reply.status,503,`forbidden request ${url}`);
       assert.equal(await reply.text(),"T3 autonomous mode: this resource is not installed on this device.");
     }
     assert.equal(browser.liveFetches,before+2,"no unauthorized route reaches network");
+    assert.equal(browser.documentFetches,2,"no other route bypasses the worker");
   }finally{cleanup(root);}
 });

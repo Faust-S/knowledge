@@ -376,10 +376,12 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
   if (!["http:", "https:"].includes(url.protocol)) return;
+  // Let the original document perform this exact local request. A worker-side
+  // fetch cannot show the first Local Network Access permission prompt.
+  if (agentModelFetchAllowed(request,url)) return;
   event.respondWith((async () => {
     const snapshot = await installed();
     if (!snapshot) return fetch(request); // No opt-in => normal domain site.
-    if (agentModelFetchAllowed(request,url)) return fetch(request);
     if (url.origin !== self.location.origin || request.method !== "GET") {
       // Permission lasts only during a separately confirmed WebLLM install,
       // and only for its exact model repo and pinned upstream WASM library.
