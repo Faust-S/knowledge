@@ -141,21 +141,7 @@ jobs:
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/COMMERCIAL_PASSPORT.log" || true
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/CABINET_TESTS.log" || true
           phase ORIGINAL_ASSISTANT_PACKAGING node --test scripts/artbazy-original-assistant.test.mjs
-          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+
-          if test -f node_modules/typescript/bin/tsc; then
-            phase ROUTE_SOURCE node --import tsx scripts/check-artbazy-cabinet-routes.mjs
-            grep -E '^(PUBLIC_CALCULATOR_ROUTES|PUBLIC_SERVICE_ROUTES|CABINET_ROUTE_ENTRIES|NATIVE_CALCULATORS|RESULT_ACTION_DIRECT|RESULT_ACTION_NOT_FOUND|ROUTE_SOURCE_AUDIT)=' "$stage/ROUTE_SOURCE.log" || true
-            phase PUBLIC_TYPES node node_modules/typescript/bin/tsc --noEmit
-            phase SOURCE_LINKS npm run check:source-links
-          fi
-          phase ORIGINAL_HOST_TYPES npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" "$stage/unused-output" "$stage/platform-inputs.zip" "$GITHUB_WORKSPACE/original-assistant" --typecheck-only
-          if test -e "$stage/unused-output"; then echo NO_OUTPUT=FAIL;status=1;else echo NO_OUTPUT=PASS;fi
-          echo SITE_BUILD=NOT_RUN
-          exit "$status"
-      - name: Remove private inputs and raw logs
-        if: always()
-        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/private-subject" "$GITHUB_WORKSPACE/original-t3" "$GITHUB_WORKSPACE/original-assistant" "$RUNNER_TEMP/d03-source"
- "$stage/ORIGINAL_ASSISTANT_PACKAGING.log" || true
+          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/ORIGINAL_ASSISTANT_PACKAGING.log" || true
           phase SITE_DEPENDENCIES bun install --frozen-lockfile --ignore-scripts
           if test -f node_modules/typescript/bin/tsc; then
             phase ROUTE_SOURCE node --import tsx scripts/check-artbazy-cabinet-routes.mjs
