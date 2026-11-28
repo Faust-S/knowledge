@@ -1,0 +1,74 @@
+name: D03 ArtBazy cabinet and subject tests only
+on:
+  push:
+    branches:
+      - 'ci/once/d03-artbazy-cabinet-tests/364b6e319aa36dd106e12a7021f301aaa683350a'
+    paths:
+      - '.github/ci-requests/d03-artbazy-cabinet-tests.json'
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      SITE_PIN: 364b6e319aa36dd106e12a7021f301aaa683350a
+      SITE_TREE: 2756bc468d74b2793861d1f6fc7d9b396a54c9b9
+      SUBJECT_PIN: 4ed5ae1de5951d0cdbce9ac977f1bfaf279df4db
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: 364b6e319aa36dd106e12a7021f301aaa683350a
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Run original subject and cabinet tests without building the site
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$SITE_TREE"
+          node --input-type=module <<'JS'
+          import {readVerifiedSubjectPin} from './scripts/verify-artbazy-subject-pin.mjs';
+          const pin=readVerifiedSubjectPin('runtime/artbazy-module');
+          if(pin.commit!==process.env.SUBJECT_PIN)process.exit(1);
+          console.log('SUBJECT_PIN=PASS '+pin.files.length);
+          JS
+          status=0
+          node --input-type=module >"$RUNNER_TEMP/d03-subject.log" 2>&1 <<'JS' || status=1
+          import {auditDynamicEconomics} from './runtime/artbazy-module/w5-organization-dynamic-economics-audit.mjs';
+          import {auditRemainingDynamicsPlan} from './runtime/artbazy-module/w5-remaining-dynamics-plan-audit.mjs';
+          import {auditRemainingDynamicsInput} from './runtime/artbazy-module/remaining-dynamics-input-audit.mjs';
+          import {auditDynamicEconomicsInput} from './runtime/artbazy-module/dynamic-economics-input-audit.mjs';
+          import {auditInvestmentContinuation,auditRepeatedContinuationCashBasis} from './runtime/artbazy-module/w5-investment-continuation-audit.mjs';
+          import {auditLinkedInvestmentCarryover,auditDocumentaryAdjustments,auditSavedInvestmentCarryover} from './runtime/artbazy-module/w5-investment-carryover-audit.mjs';
+          import {auditDynamicPeriodEffect} from './runtime/artbazy-module/w5-dynamic-period-effect-audit.mjs';
+          import {auditDynamicDecisionRecord} from './runtime/artbazy-module/w5-dynamic-decision-record-audit.mjs';
+          let failed=0;
+          for(const [label,run] of Object.entries({ECONOMICS:auditDynamicEconomics,REMAINING_PLAN:auditRemainingDynamicsPlan,REMAINING_INPUT:auditRemainingDynamicsInput,ECONOMICS_INPUT:auditDynamicEconomicsInput,INVESTMENT_CONTINUATION:auditInvestmentContinuation,REPEATED_CONTINUATION:auditRepeatedContinuationCashBasis,LINKED_CARRYOVER:auditLinkedInvestmentCarryover,DOCUMENTARY_ADJUSTMENTS:auditDocumentaryAdjustments,SAVED_CARRYOVER:auditSavedInvestmentCarryover,PERIOD_EFFECT:auditDynamicPeriodEffect,DECISION_RECORD:auditDynamicDecisionRecord})){
+            try{
+              const x=await run();
+              console.log('AUDIT '+label+' '+x.status+' '+x.passed+'/'+x.total);
+              for(const [i,t] of (x.tests??[]).entries())if(t.status!=='PASS')console.log('FAILED_CASE '+label+' '+(i+1)+' '+(/^[A-Z][A-Z0-9_]+$/.test(t.error??'')?t.error:'ASSERTION'));
+              if(x.status!=='PASS')failed++;
+            }catch{console.log('AUDIT '+label+' ERROR');failed++}
+          }
+          if(failed)process.exit(1);
+          JS
+          grep -E '^(AUDIT |FAILED_CASE )' "$RUNNER_TEMP/d03-subject.log" || { echo SUBJECT_TEST_RUNNER=FAIL; status=1; }
+          node --test runtime/artbazy-module/cabinet-*.test.mjs >"$RUNNER_TEMP/d03-cabinet.log" 2>&1 || status=1
+          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$RUNNER_TEMP/d03-cabinet.log" || { echo CABINET_TEST_RUNNER=FAIL; status=1; }
+          echo SITE_BUILD=NOT_RUN
+          exit "$status"
+      - name: Remove private checkout and raw test output
+        if: always()
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$RUNNER_TEMP/d03-subject.log" "$RUNNER_TEMP/d03-cabinet.log"
