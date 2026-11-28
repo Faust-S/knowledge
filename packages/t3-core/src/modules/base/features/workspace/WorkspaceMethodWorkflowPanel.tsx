@@ -1,8 +1,10 @@
 import { useEffect,useMemo,useRef,useState } from "react";
+import { WorkspaceMethodProgramPanel } from "./WorkspaceMethodProgramPanel";
 import type { ObjectRecord } from "../../../../kernel-client/contracts/runtime-1.3.0";
-import type { WorkspaceMethodReaderSelection,WorkspaceMethodStageReader,WorkspaceMethodInputOverview,
+import type { WorkspaceMethodCreationComparison,WorkspaceMethodRevisionSelection,WorkspaceMethodOriginComparison } from "../../../../modules/base/owners/project-process-method-comparison.mjs";
+import type { WorkspaceMethodReaderSelection,WorkspaceMethodStageReader,WorkspaceMethodInputOverview,WorkspaceMethodAlternativeReceipt,WorkspaceMethodSavedAlternativeReceipt,
   WorkspaceMethodPublishedResultRef,WorkspaceMethodHandoffPreview,WorkspaceMethodNativeInspection,
-  WorkspaceMethodOverviewStage,WorkspaceMethodMaterialEvidence,WorkspaceMethodPersonalDraftReceipt,WorkspaceMethodPersonalTaskInspection,WorkspaceMethodPersonalResultSelection,WorkspaceMethodRecoveredPersonalTask,WorkspaceMethodCorporateTaskReferenceInspection,WorkspaceMethodCorporateResultSelection } from "../../../../t3/workspace-method-stage-reader.mjs";
+  WorkspaceMethodOverviewStage,WorkspaceMethodMaterialEvidence,WorkspaceMethodPersonalDraftReceipt,WorkspaceMethodPersonalTaskInspection,WorkspaceMethodPersonalResultSelection,WorkspaceMethodRecoveredPersonalTask,WorkspaceMethodCorporateTaskReferenceInspection,WorkspaceMethodCorporateResultSelection,WorkspaceMethodProgramWorkPort } from "../../../../t3/workspace-method-stage-reader.mjs";
 
 /** Trusted Host supplies this selection only after original source readback.
  * contextEpoch changes on subject/grant/session changes. Never derive it or
@@ -19,6 +21,8 @@ export type WorkspaceMethodWorkflowBinding = WorkspaceMethodReaderSelection & Re
   // Exact accepted original Admin Result selection; never an Atlas publication
   // or a latest-result guess. Host supplies the original owner selection.
   corporateResultSelections?:readonly WorkspaceMethodCorporateResultSelection[];
+  // Original native program owner, not available to a browser-only Host.
+  programWork?:WorkspaceMethodProgramWorkPort;
 }>;
 const button="min-h-[44px] px-3 py-1.5 rounded border border-slate-700 text-xs disabled:opacity-40";
 const states:Record<WorkspaceMethodOverviewStage["state"],string>={
@@ -106,13 +110,225 @@ function bindingKey(binding:WorkspaceMethodWorkflowBinding){
     binding.personalResultSelections===undefined?null:[...binding.personalResultSelections].sort((a,b)=>a.stepId.localeCompare(b.stepId)),
     binding.corporateResultSelections===undefined?null:[...binding.corporateResultSelections].sort((a,b)=>a.stepId.localeCompare(b.stepId))]);
 }
-export function WorkspaceMethodWorkflowPanel(props:{
-  binding:WorkspaceMethodWorkflowBinding;objects:readonly ObjectRecord[];selectedObjectIds:readonly string[];
-}){
+type WorkflowPanelProps={binding:WorkspaceMethodWorkflowBinding;objects:readonly ObjectRecord[];selectedObjectIds:readonly string[]};
+export function WorkspaceMethodWorkflowPanel(props:WorkflowPanelProps){
   // Key remounts on exact source identity or trusted context epoch change.
   if(!props.binding.contextEpoch)return null;
-  return <WorkflowPanel key={bindingKey(props.binding)} {...props}/>;
+  return <WorkflowAlternativeSelection key={bindingKey(props.binding)} {...props}/>;
 }
+function WorkflowAlternativeSelection(props:WorkflowPanelProps){
+  const {binding}=props;
+  const [navigation,setNavigation]=useState<{reader:WorkspaceMethodStageReader;entries:WorkspaceMethodReaderSelection[]}|null>(null);
+  const entries=navigation?.reader===binding.reader?navigation.entries:[];
+  const chosen=entries.at(-1);
+  const active:WorkspaceMethodWorkflowBinding=chosen?{...binding,...chosen,
+    personalTaskId:undefined,corporateTaskId:undefined,
+    personalResultSelections:binding.personalResultSelections===undefined?undefined:[],
+    corporateResultSelections:binding.corporateResultSelections===undefined?undefined:[]}:binding;
+  const open=(selection:WorkspaceMethodReaderSelection)=>{
+    setNavigation({reader:binding.reader,entries:[...entries,selection]});
+  };
+  return <div className="min-w-0 space-y-2">
+    {chosen&&<button type="button" className={button} onClick={()=>setNavigation({reader:binding.reader,entries:entries.slice(0,-1)})}>
+      Вернуться к исходному проекту</button>}
+    <WorkflowPanel key={bindingKey(active)} {...props} binding={active} onOpenAlternative={open}/>
+  </div>;
+}
+
+const comparisonFieldLabels:Record<string,string>={
+  NAME:"Название",OBJECTIVE:"Цель",TEMPLATE:"Шаблон",DOMAIN_APPLICABILITY:"Области применения",
+  WORK_COMPOSITION:"Состав работ",WORK_ORDER:"Порядок работ",MATERIAL_REVISIONS:"Редакции материалов",
+  ACTOR:"Участник",INSTRUCTION:"Инструкция",MATERIALS:"Материалы",DEPENDENCIES:"Зависимости",
+  ADDED:"Добавлена",REMOVED:"Исключена",
+};
+const comparisonText=(value:unknown)=>typeof value==="string"?value:
+  Array.isArray(value)&&value.every(item=>typeof item==="string")?value.join(", "):"";
+function sameRevisionSelection(a:WorkspaceMethodRevisionSelection,b:WorkspaceMethodRevisionSelection){
+  const refs=new Map(b.workRefs.map(ref=>[ref.objectId,ref]));
+  return sameRef(a.projectRef,b.projectRef)&&a.workRefs.length===refs.size
+    &&a.workRefs.length===b.workRefs.length&&new Set(a.workRefs.map(ref=>ref.objectId)).size===refs.size
+    &&a.workRefs.every(ref=>{const expected=refs.get(ref.objectId);return !!expected&&sameRef(ref,expected);});
+}
+type MethodComparison=WorkspaceMethodCreationComparison|Exclude<WorkspaceMethodOriginComparison,{state:'NO_ALTERNATIVE_ORIGIN'}>;
+function MethodCreationComparison({binding}:{binding:WorkspaceMethodWorkflowBinding}){
+  const [report,setReport]=useState<MethodComparison|null>(null);
+  const [notice,setNotice]=useState("");
+  const [busy,setBusy]=useState(false),[error,setError]=useState("");
+  const generation=useRef(0),reader=binding.reader;
+  const currentReader=useRef(reader);currentReader.current=reader;
+  useEffect(()=>{
+    setReport(null);setNotice("");setBusy(false);setError("");
+    return ()=>{generation.current+=1;};
+  },[reader]);
+  if(!reader.compareCreation&&!reader.compareOrigin)return null;
+  const compare=async(mode:"creation"|"origin")=>{
+    const read=mode==="creation"?reader.compareCreation:reader.compareOrigin;
+    if(busy||!read)return;
+    const token=++generation.current;
+    const current=()=>token===generation.current&&currentReader.current===reader;
+    setBusy(true);setError("");setNotice("");setReport(null);
+    try{
+      const value=await read({workspaceId:binding.workspaceId,projectId:binding.projectId,expected:binding.expected});
+      if(!current())return;
+      if(value.workspaceId!==binding.workspaceId||value.currentHeadVerified!==true
+          ||value.atomicSnapshot!==false||value.writeAuthorized!==false||value.executionAuthority!==false||value.resultReuseProven!==false)
+        throw Error("comparison mismatch");
+      if(value.state==="NO_ALTERNATIVE_ORIGIN"){
+        if(mode!=="origin"||value.projectId!==binding.projectId||value.mergeAuthorized!==false
+            ||!sameRevisionSelection(value.currentSelection,binding.expected))throw Error("comparison mismatch");
+        setNotice("У этой методики нет исходного проекта: она не является альтернативой.");
+        return;
+      }
+      if(!sameRevisionSelection(value.afterSelection,binding.expected))throw Error("comparison mismatch");
+      if(value.comparisonBasis==="ORIGINAL_CREATION_TO_SELECTED_CURRENT"){
+        if(mode!=="creation"||value.schema!=="IWXA_T2_WORKSPACE_METHOD_REVISION_COMPARISON_V1"||value.projectId!==binding.projectId
+            ||value.beforeSelection.projectRef.revision!==1||value.beforeSelection.workRefs.some(ref=>ref.revision!==1))
+          throw Error("comparison mismatch");
+      }else if(mode!=="origin"||value.comparisonBasis!=="ORIGINAL_ALTERNATIVE_ORIGIN_TO_SELECTED_CURRENT"
+          ||value.schema!=="IWXA_T2_WORKSPACE_METHOD_ALTERNATIVE_COMPARISON_V1"||value.afterProjectId!==binding.projectId
+          ||value.beforeProjectId===binding.projectId||value.origin.workspaceId!==binding.workspaceId
+          ||value.origin.projectId!==value.beforeProjectId||value.originCurrentHeadVerified!==false||value.mergeAuthorized!==false
+          ||!sameRevisionSelection(value.beforeSelection,value.origin))throw Error("comparison mismatch");
+      setReport(value);
+    }catch(err){if(current()){
+      const code=err&&typeof err==="object"&&"code" in err?String(err.code):"";
+      setError(code==="METHOD_CREATION_REFERENCE_UNAVAILABLE"?"Исходная редакция недоступна.":message(err));
+    }}finally{if(current())setBusy(false);}
+  };
+  return <section aria-label="Редакции методики" className="space-y-2 rounded border border-slate-800 p-2 min-w-0">
+    <div className="flex flex-wrap gap-2">
+      {reader.compareCreation&&<button type="button" className={button} disabled={busy} onClick={()=>void compare("creation")}>Сравнить с исходной редакцией</button>}
+      {reader.compareOrigin&&<button type="button" className={button} disabled={busy} onClick={()=>void compare("origin")}>Сравнить с исходным проектом</button>}
+    </div>
+    {busy&&<p role="status" className="text-xs text-slate-300">Читаем сохранённые редакции…</p>}
+    {notice&&<p role="status" className="text-xs text-slate-300">{notice}</p>}
+    {error&&<p role="alert" className="text-xs text-amber-200">{error}</p>}
+    {report&&<div data-testid={report.comparisonBasis==="ORIGINAL_CREATION_TO_SELECTED_CURRENT"?"workflow-creation-comparison":"workflow-origin-comparison"} className="space-y-2 text-xs text-slate-200">
+      <p className="font-medium">{report.comparisonBasis==="ORIGINAL_CREATION_TO_SELECTED_CURRENT"?
+        "Исходная редакция 1 и выбранная редакция "+report.afterSelection.projectRef.revision:
+        "Исходный проект "+report.beforeProjectId+", ред. "+report.beforeSelection.projectRef.revision+" и текущий вариант, ред. "+report.afterSelection.projectRef.revision}</p>
+      <p>{report.state==="UNCHANGED"?"Изменений нет.":report.state==="INDEPENDENT_IDENTITIES"?"Содержание совпадает. Проекты независимы.":report.state==="SOURCE_REBIND_ONLY"?"Изменились ссылки на редакции.":"Обнаружены изменения методики."} Изменённых работ: {report.changedStepIds.length}. Затронуто работ: {report.affectedStepIds.length}.</p>
+      {report.projectChanges.filter(item=>item.field!=="MATERIAL_REVISIONS").map(item=><div key={item.field} className="rounded border border-slate-800 p-2 break-words">
+        <strong>{comparisonFieldLabels[item.field]??item.field}</strong>
+        <p>Было: {comparisonText(item.before)||"Нет"}</p><p>Стало: {comparisonText(item.after)||"Нет"}</p>
+      </div>)}
+      {report.materialChanges.length>0&&<div className="space-y-1">
+        <strong>Материалы</strong>{report.materialChanges.map(item=><p key={item.object_id} className="break-all">{item.object_id}: {item.beforeRevision??"нет"} → {item.afterRevision??"нет"}</p>)}
+      </div>}
+      {report.stageDetails.map(item=>{
+        const diff=report.stepChanges.find(row=>row.stepId===item.stepId);
+        return <div key={item.stepId} className="rounded border border-slate-800 p-2 space-y-1 break-words">
+          <strong>{item.after?.name??item.before?.name??item.stepId}</strong>
+          <p>{diff?.changedFields.map(field=>comparisonFieldLabels[field]??field).join(", ")}</p>
+          {item.before&&<div className="text-slate-400"><p>Было: {item.before.name} · {actorLabels[item.before.actor]}</p><p className="whitespace-pre-wrap">{item.before.instruction}</p>
+            <p>Материалы: {item.before.materialIds.join(", ")||"нет"}. Предшественники: {item.before.dependsOn.join(", ")||"нет"}.</p></div>}
+          {item.after&&<div><p>Стало: {item.after.name} · {actorLabels[item.after.actor]}</p><p className="whitespace-pre-wrap">{item.after.instruction}</p>
+            <p>Материалы: {item.after.materialIds.join(", ")||"нет"}. Предшественники: {item.after.dependsOn.join(", ")||"нет"}.</p></div>}
+        </div>;
+      })}
+      {report.affectedStepIds.length>0&&<p className="break-words text-amber-200">Требуют проверки: {report.affectedStepIds.join(", ")}.</p>}
+      <p className="text-slate-400">Сохранённые редакции не изменены. Пригодность прежних результатов и запуск работ не подтверждены.</p>
+    </div>}
+  </section>;
+}
+
+
+type AlternativeReceipt=WorkspaceMethodAlternativeReceipt|WorkspaceMethodSavedAlternativeReceipt;
+type AlternativeActionMode="create"|"recover"|"saved";
+const savedProjectId=(value:string)=>/^[A-Za-z0-9_-]{1,63}$/.test(value);
+function validAlternativeReceipt(value:AlternativeReceipt,binding:WorkspaceMethodWorkflowBinding,mode:AlternativeActionMode,requestedTarget:string|null){
+  const saved=mode==="saved",done=["CREATED","RECOVERED","OPENED"].includes(value.state);
+  const selected=value.selection,target=value.targetProjectId;
+  const allowedStates=saved?["OPENED","RECOVERED","OUTCOME_UNKNOWN","RECOVERY_REQUIRED","RECOVERY_MATERIAL_REVIEW_REQUIRED","NOT_FOUND","CONFLICT"]:
+    mode==="recover"?["RECOVERED","OUTCOME_UNKNOWN","RECOVERY_REQUIRED","RECOVERY_MATERIAL_REVIEW_REQUIRED","NOT_FOUND","CONFLICT"]:
+    ["CREATED","USER_CANCELLED","MATERIAL_REVIEW_REQUIRED","OUTCOME_UNKNOWN"];
+  if(!allowedStates.includes(value.state)||value.workspaceId!==binding.workspaceId||value.sourceProjectId!==binding.projectId
+      ||(saved?!savedProjectId(target):!/^project-[a-f0-9]{32}$/.test(target))||target===binding.projectId
+      ||(requestedTarget!==null&&target!==requestedTarget)||value.executionAuthority!==false
+      ||value.sourceModified!==false||value.newAuthorityGranted!==false||value.resultReuseProven!==false)return false;
+  if(!done)return selected===null;
+  if(!selected||!selected.projectRef||!Array.isArray(selected.workRefs)||selected.workRefs.length<1||selected.workRefs.length>64
+      ||(!saved&&selected.workRefs.length!==binding.expected.workRefs.length))return false;
+  const prefix=encodeURIComponent(binding.workspaceId)+":"+encodeURIComponent(target);
+  const refValid=(ref:{recordId:string;revision:number})=>typeof ref.recordId==="string"&&ref.recordId.length>0
+    &&Number.isSafeInteger(ref.revision)&&ref.revision>=1&&(value.state==="OPENED"||ref.revision===1);
+  return selected.projectRef.family==="iwxa.project"&&selected.projectRef.objectId==="project:"+prefix&&refValid(selected.projectRef)
+    &&new Set([selected.projectRef,...selected.workRefs].map(ref=>ref.recordId)).size===selected.workRefs.length+1
+    &&new Set(selected.workRefs.map(ref=>ref.objectId)).size===selected.workRefs.length
+    &&selected.workRefs.every(ref=>ref.family==="iwxa.work"&&refValid(ref)&&ref.objectId.startsWith("work:"+prefix+".")
+      &&savedProjectId(ref.objectId.slice(("work:"+prefix+".").length)));
+}
+function MethodAlternativeAction({binding,onOpen}:{binding:WorkspaceMethodWorkflowBinding;onOpen:(selection:WorkspaceMethodReaderSelection)=>void}){
+  const reader=binding.reader;
+  const [receipt,setReceipt]=useState<AlternativeReceipt|null>(null);
+  const [savedTarget,setSavedTarget]=useState(""),[savedAttempt,setSavedAttempt]=useState(false);
+  const [busy,setBusy]=useState(false),[error,setError]=useState("");
+  const serial=useRef(0),liveReader=useRef(reader);liveReader.current=reader;
+  useEffect(()=>{serial.current++;setReceipt(null);setSavedTarget("");setSavedAttempt(false);setBusy(false);setError("");
+    return ()=>{serial.current++;};},[reader]);
+  if(!reader.createAlternative||!reader.recoverAlternative)return null;
+  const complete=receipt!==null&&["CREATED","RECOVERED","OPENED"].includes(receipt.state);
+  // Keep a known partial target locked, but do not lock a read-only lookup
+  // that did not find an original saved target.
+  const pending=receipt!==null&&["OUTCOME_UNKNOWN","RECOVERY_REQUIRED","RECOVERY_MATERIAL_REVIEW_REQUIRED","NOT_FOUND","CONFLICT"].includes(receipt.state);
+  const action=async(mode:AlternativeActionMode)=>{
+    const recovering=mode==="recover",saved=mode==="saved"||(recovering&&savedAttempt);
+    const requestedTarget=recovering?receipt?.targetProjectId??null:mode==="saved"?savedTarget.trim():null;
+    if(busy||!reader.createAlternative||!reader.recoverAlternative||(recovering?!pending:pending)
+        ||(saved&&(!reader.reopenSavedAlternative||requestedTarget===null||!savedProjectId(requestedTarget)||requestedTarget===binding.projectId)))return;
+    const token=++serial.current,current=()=>serial.current===token&&liveReader.current===reader;
+    setBusy(true);setError("");
+    try{
+      const input={workspaceId:binding.workspaceId,projectId:binding.projectId,expected:binding.expected};
+      const value=saved?await reader.reopenSavedAlternative!({workspaceId:binding.workspaceId,projectId:binding.projectId,targetProjectId:requestedTarget!}):
+        recovering?await reader.recoverAlternative({...input,targetProjectId:requestedTarget!}):await reader.createAlternative(input);
+      if(!current())return;
+      if(!validAlternativeReceipt(value,binding,saved?"saved":mode,requestedTarget))throw Error("alternative receipt mismatch");
+      if(mode==="saved"&&value.state==="NOT_FOUND"){
+        setError("Сохранённый вариант не найден.");return;
+      }
+      setReceipt(value);setSavedAttempt(saved);
+      // An explicitly selected saved target is opened directly only after
+      // original owner readback. Navigation clears old task selections.
+      if(saved&&(value.state==="OPENED"||value.state==="RECOVERED")&&value.selection)onOpen({
+        workspaceId:binding.workspaceId,projectId:value.targetProjectId,expected:value.selection,
+      });
+    }catch(err){if(current())setError(message(err));}finally{if(current())setBusy(false);}
+  };
+  const labels:Record<AlternativeReceipt["state"],string>={
+    CREATED:"Независимый вариант сохранён.",RECOVERED:"Сохранённый вариант восстановлен.",OPENED:"Сохранённый вариант открыт.",
+    USER_CANCELLED:"Создание отменено.",MATERIAL_REVIEW_REQUIRED:"Проверьте редакции материалов. Вариант не создан.",
+    RECOVERY_MATERIAL_REVIEW_REQUIRED:"Проверьте редакции материалов незавершённого варианта. Новый вариант не создаётся.",
+    OUTCOME_UNKNOWN:"Запись не подтверждена. Проверьте существующий вариант.",
+    RECOVERY_REQUIRED:"Осталась незавершённая запись варианта.",NOT_FOUND:"Запись пока не найдена. Повторная запись не выполнялась.",
+    CONFLICT:"Редакции варианта изменились. Откройте его из сохранённых проектов.",
+  };
+  return <section aria-label="Варианты методики" className="min-w-0 space-y-2 rounded border border-slate-800 p-2">
+    <div className="flex flex-wrap gap-2">
+      <button type="button" className={button} disabled={busy||pending} onClick={()=>void action("create")}>Создать независимый вариант</button>
+      {pending&&<button type="button" className={button} disabled={busy} onClick={()=>void action("recover")}>Восстановить вариант</button>}
+      {complete&&<button type="button" className={button} disabled={busy} onClick={()=>onOpen({
+        workspaceId:binding.workspaceId,projectId:receipt!.targetProjectId,expected:receipt!.selection!,
+      })}>Открыть вариант</button>}
+    </div>
+    {reader.reopenSavedAlternative&&<div className="flex flex-wrap items-end gap-2">
+      <label className="min-w-0 flex-1 text-xs text-slate-300">Идентификатор сохранённого варианта
+        <input aria-label="Идентификатор сохранённого варианта" className="mt-1 min-h-[44px] w-full rounded border border-slate-700 bg-slate-950 px-2 text-xs"
+          value={savedTarget} maxLength={63} disabled={busy||pending} onChange={event=>setSavedTarget(event.target.value)}/>
+      </label>
+      <button type="button" className={button} disabled={busy||pending||!savedProjectId(savedTarget.trim())||savedTarget.trim()===binding.projectId}
+        onClick={()=>void action("saved")}>Открыть сохранённый вариант</button>
+    </div>}
+    {busy&&<p role="status" className="text-xs text-slate-300">Проверяем и сохраняем вариант…</p>}
+    {error&&<p role="alert" className="text-xs text-amber-200">{error}</p>}
+    {receipt&&<div data-testid="workflow-alternative-receipt" className="text-xs text-slate-300 break-words">
+      <p role="status">{labels[receipt.state]}</p>
+      {(complete||pending)&&<p>Проект: {receipt.targetProjectId}</p>}
+    </div>}
+    <p className="text-xs text-slate-400">Исходная методика сохраняется. Задачи и принятые результаты не копируются.</p>
+  </section>;
+}
+
 function prerequisiteStages(report:WorkspaceMethodInputOverview,stage:WorkspaceMethodOverviewStage){
   const byId=new Map(report.stages.map(row=>[row.stepId,row]));
   const found=new Set<string>(),pending=[...stage.directPredecessorStepIds];
@@ -126,8 +342,8 @@ function prerequisiteStages(report:WorkspaceMethodInputOverview,stage:WorkspaceM
   }
   return found.size===stage.prerequisiteCount?report.stages.filter(row=>found.has(row.stepId)):null;
 }
-function WorkflowPanel({binding,objects,selectedObjectIds}:{
-  binding:WorkspaceMethodWorkflowBinding;objects:readonly ObjectRecord[];selectedObjectIds:readonly string[];
+function WorkflowPanel({binding,objects,selectedObjectIds,onOpenAlternative}:WorkflowPanelProps&{
+  onOpenAlternative:(selection:WorkspaceMethodReaderSelection)=>void;
 }){
   const reader=binding.reader;
   const [overview,setOverview]=useState<{reader:WorkspaceMethodStageReader;value:WorkspaceMethodInputOverview;materialKey:string}|null>(null);
@@ -153,6 +369,7 @@ function WorkflowPanel({binding,objects,selectedObjectIds}:{
   },[overviewStale]);
   const visible=overview?.reader===reader&&!overviewStale?overview.value:null;
   const stage=visible?.stages.find(row=>row.stepId===focus)??visible?.stages[0];
+  const originalProgram=stage?.actor==="program"&&binding.programWork;
   const candidates=useMemo(()=>{
     const byId=new Map(objects.map(row=>[row.object_id,row]));
     const values=new Map<string,WorkspaceMethodPublishedResultRef>();
@@ -431,6 +648,8 @@ function WorkflowPanel({binding,objects,selectedObjectIds}:{
       <p className="text-xs text-slate-400 break-words">Проект: {binding.projectId} · ред. {binding.expected.projectRef.revision}</p>
       <p className="text-xs text-slate-400">Проверка входов и передачи результатов. Исполнение остаётся у оригинальных владельцев.</p>
     </div><button type="button" className={button} disabled={busy} onClick={()=>void checkOverview()}>Проверить входы</button></div>
+    <MethodCreationComparison binding={binding}/>
+    <MethodAlternativeAction binding={binding} onOpen={onOpenAlternative}/>
     {busy&&<p role="status" className="text-xs text-slate-300">Проверка оригинальных данных…</p>}
     {error&&<p role="alert" className="text-xs text-amber-200">{error}</p>}
     {visible&&<div className="space-y-3">
@@ -464,7 +683,7 @@ function WorkflowPanel({binding,objects,selectedObjectIds}:{
             })}
             {!corporateReady&&<p className="text-xs text-amber-200">Нужна отдельная принятая редакция результата каждой предшествующей работы.</p>}
           </div>}
-          {!personalChain&&!corporateChain&&stage.directPredecessorStepIds.length>0&&<div className="space-y-2">
+          {!originalProgram&&!personalChain&&!corporateChain&&stage.directPredecessorStepIds.length>0&&<div className="space-y-2">
             <p className="text-xs text-slate-400">Для каждого предшественника явно выберите принятый результат из материалов полотна.</p>
             {candidates.size===0&&<p className="text-xs text-slate-300">Выберите опубликованный результат на полотне.</p>}
             {stage.directPredecessorStepIds.map(stepId=><label key={stepId} className="block text-xs text-slate-300">
@@ -497,13 +716,15 @@ function WorkflowPanel({binding,objects,selectedObjectIds}:{
               <p className="text-slate-400">Работа не засчитана выполненной. Данные не изменены.</p>
             </div>}
           </div>}
-          <div className="flex flex-wrap gap-2">
+          {originalProgram&&<WorkspaceMethodProgramPanel key={JSON.stringify([bindingKey(binding),stage.stepId,stage.workRef,materialKey])}
+            port={originalProgram} request={request} stage={stage}/>}
+          {!originalProgram&&<div className="flex flex-wrap gap-2">
             {reader.inspectMaterialEvidence&&<button type="button" className={button} disabled={busy||stage.state==="MATERIAL_REVIEW_REQUIRED"}
               onClick={()=>void inspect("material")}>Проверить содержимое и вложения</button>}
             <button type="button" className={button} disabled={busy||duplicateResults||stage.state==="MATERIAL_REVIEW_REQUIRED"||(personalChain&&!personalReady)||(corporateChain&&!corporateReady)}
               onClick={()=>void inspect("handoff")}>Подготовить передачу</button>
-          </div>
-          {!personalChain&&!corporateChain&&binding.nativeRecipientLabel&&stage.directPredecessorStepIds.length>0&&<div className="space-y-2">
+          </div>}
+          {!originalProgram&&!personalChain&&!corporateChain&&binding.nativeRecipientLabel&&stage.directPredecessorStepIds.length>0&&<div className="space-y-2">
             <label className="block text-xs text-slate-300">Предшественник для проверки передачи
               <select className="block mt-1 w-full min-h-[44px] border border-slate-700 rounded bg-slate-950 p-2"
                 value={nativeStep} onChange={e=>{invalidateDetail();setNativeStep(e.target.value);}}>

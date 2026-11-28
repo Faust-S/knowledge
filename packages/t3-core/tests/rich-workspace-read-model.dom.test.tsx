@@ -383,6 +383,192 @@ describe("W05.7 saved method Workflow read-only surface",()=>{
       reader,contextEpoch:"epoch-1",nativeRecipientLabel:"Atlas"};
     return {binding,overview,previewHandoff,recoverContinuation};
   }
+
+  it("opens the original program picker and confirms only a verified Work preview, never executes from Workspace",async()=>{
+    const f=fixture();
+    const selected={workspaceId:"w",projectId:"research",stepId:"analyse",expected:f.binding.expected,
+      sourceAsset:{objectId:"material",assetId:"asset",revision:1,name:"problem.json"},
+      program:{providerId:"ORTOOLS_ALLOCATION_V1",operation:"allocate",parameters:{specification:"{}"},connectionEpoch:"native-epoch",trustedCodeConfirmed:false}};
+    const preview={state:"ORIGINAL_PROGRAM_WORK_PREVIEW_READY" as const,workspaceId:"w",projectId:"research",stepId:"analyse",
+      projectRef,workRef:a,candidateDigest:"a".repeat(64),previewDigest:"b".repeat(64),requestId:"workflow-"+"c".repeat(64),
+      agentWorkspaceId:"personal",providerId:selected.program.providerId,operation:selected.program.operation,
+      source:{...selected.sourceAsset,objectRevision:1,mime:"application/json",bytes:16,sha256:"d".repeat(64)},
+      nativeSource:{name:"problem.json",bytes:16,sha256:"d".repeat(64)},predecessorCount:0,fleetAssignmentCount:0,trustedCodeConfirmed:false,
+      taskCreated:false as const,executionPerformed:false as const,executionAuthority:false as const,workCompleted:false as const,finalHumanAcceptanceProven:false as const};
+    const receipt={state:"READY_FOR_REVIEW" as const,workspaceId:"w",projectId:"research",stepId:"analyse",candidateDigest:preview.candidateDigest,
+      previewDigest:preview.previewDigest,requestId:preview.requestId,agentWorkspaceId:"personal",taskId:"TASK-U01-"+"e".repeat(20),reused:false,
+      executionPerformed:false as const,executionAuthority:false as const,workCompleted:false as const,finalHumanAcceptanceProven:false as const};
+    const port={selectInputs:vi.fn(async()=>selected),preview:vi.fn(async()=>preview),prepare:vi.fn(async()=>receipt),openTask:vi.fn(async()=>{})};
+    const binding={...f.binding,reader:{...f.binding.reader,overview:async()=>({...report,stages:[{...report.stages[0],actor:"program" as const},report.stages[1]]})},programWork:port};
+    const view=render(<WorkspaceMethodWorkflowPanel binding={binding} objects={[]} selectedObjectIds={[]}/>);
+    fireEvent.click(screen.getByRole("button",{name:"Проверить входы"}));await screen.findByTestId("workflow-program-work");
+    expect(screen.queryByRole("button",{name:"Создать задачу Agent"})).toBeNull();
+    fireEvent.click(screen.getByRole("button",{name:"Выбрать программу и материалы"}));await screen.findByTestId("workflow-program-preview");
+    expect(port.prepare).not.toHaveBeenCalled();expect(port.preview).toHaveBeenCalledWith(selected);
+    fireEvent.click(screen.getByRole("button",{name:"Создать задачу Agent"}));await screen.findByTestId("workflow-program-task-receipt");
+    expect(port.prepare).toHaveBeenCalledWith({selection:selected,requestId:preview.requestId,previewDigest:preview.previewDigest});
+    expect(port.openTask).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button",{name:"Открыть задачу Agent"}));await waitFor(()=>expect(port.openTask).toHaveBeenCalledWith(receipt));
+    view.rerender(<WorkspaceMethodWorkflowPanel binding={{...binding,contextEpoch:"other-epoch"}} objects={[]} selectedObjectIds={[]}/>);
+    expect(screen.queryByTestId("workflow-program-task-receipt")).toBeNull();
+  });
+  it("compares the selected method with original creation only on request and hides stale readback",async()=>{
+    const f=fixture();
+    type Comparison=Awaited<ReturnType<NonNullable<WorkspaceMethodStageReader["compareCreation"]>>>;
+    const report:Comparison={
+      schema:"IWXA_T2_WORKSPACE_METHOD_REVISION_COMPARISON_V1",state:"CHANGES_PROPOSED",
+      comparisonBasis:"ORIGINAL_CREATION_TO_SELECTED_CURRENT",workspaceId:"w",projectId:"research",
+      beforeSelection:{projectRef:{...projectRef,revision:1},workRefs:[{...a,revision:1},{...b,revision:1}]},
+      afterSelection:f.binding.expected,currentHeadVerified:true,
+      projectChanges:[],projectCompositionChanged:false,displayOrderChanged:false,projectIntentChanged:false,
+      materialChanges:[],unassignedMaterialChanges:[],stepChanges:[{stepId:"analyse",operation:"CHANGED",changedFields:["INSTRUCTION"],beforeIndex:0,afterIndex:0,reviewRequired:true}],
+      changedStepIds:["analyse"],dependencyChanges:[],materialImpactStepIds:[],affectedStepIds:["analyse","review"],
+      sourceRevisionSetChanged:true,sourceRevisionChanges:{project:{before:projectRef,after:projectRef,changed:false},works:[]},
+      reviewRequired:true,atomicSnapshot:false,writeAuthorized:false,executionAuthority:false,resultReuseProven:false,
+      stageDetails:[{stepId:"analyse",before:{id:"analyse",name:"Анализ материалов",actor:"agent",instruction:"Исходная инструкция",dependsOn:[],materialIds:[]},
+        after:{id:"analyse",name:"Анализ материалов",actor:"agent",instruction:"Новая инструкция",dependsOn:[],materialIds:[]}}],
+    };
+    const compareCreation=vi.fn(async()=>report);
+    const binding={...f.binding,reader:{...f.binding.reader,compareCreation}};
+    const ui=render(<WorkspaceMethodWorkflowPanel binding={binding} objects={[]} selectedObjectIds={[]}/>);
+    expect(compareCreation).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button",{name:"Сравнить с исходной редакцией"}));
+    await screen.findByTestId("workflow-creation-comparison");
+    expect(screen.getByText("Исходная инструкция")).toBeTruthy();
+    expect(screen.getByText("Новая инструкция")).toBeTruthy();
+    expect(compareCreation).toHaveBeenCalledWith({workspaceId:"w",projectId:"research",expected:f.binding.expected});
+    expect(f.overview).not.toHaveBeenCalled();
+    ui.rerender(<WorkspaceMethodWorkflowPanel binding={{...binding,contextEpoch:"epoch-2"}} objects={[]} selectedObjectIds={[]}/>);
+    expect(screen.queryByTestId("workflow-creation-comparison")).toBeNull();
+  });
+  it("creates and opens only an owner-confirmed independent method and clears source task selections",async()=>{
+    const f=fixture(),target="project-"+"a".repeat(32);
+    const selection={projectRef:{...projectRef,objectId:"project:w:"+target,recordId:"variant-project",revision:1},
+      workRefs:[{...a,objectId:"work:w:"+target+".analyse",recordId:"variant-analyse",revision:1},
+        {...b,objectId:"work:w:"+target+".review",recordId:"variant-review",revision:1}]};
+    const createAlternative=vi.fn(async()=>({state:"CREATED" as const,workspaceId:"w",sourceProjectId:"research",targetProjectId:target,
+      selection,executionAuthority:false as const,newAuthorityGranted:false as const,resultReuseProven:false as const,sourceModified:false as const}));
+    const recoverAlternative=vi.fn(async()=>({...await createAlternative(),state:"RECOVERED" as const}));
+    const binding={...f.binding,personalTaskId:"TASK-source",personalResultSelections:[],
+      reader:{...f.binding.reader,createAlternative,recoverAlternative}};
+    render(<WorkspaceMethodWorkflowPanel binding={binding} objects={[]} selectedObjectIds={[]}/>);
+    expect(createAlternative).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button",{name:"Создать независимый вариант"}));
+    await screen.findByTestId("workflow-alternative-receipt");
+    expect(createAlternative).toHaveBeenCalledWith({workspaceId:"w",projectId:"research",expected:f.binding.expected});
+    fireEvent.click(screen.getByRole("button",{name:"Открыть вариант"}));
+    expect(screen.getByText("Проект: "+target+" · ред. 1")).toBeTruthy();
+    expect(screen.queryByTestId("workflow-alternative-receipt")).toBeNull();
+    expect(f.overview).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button",{name:"Вернуться к исходному проекту"}));
+    expect(screen.getByText("Проект: research · ред. "+projectRef.revision)).toBeTruthy();
+  });
+  it("recovers uncertain alternative by original target ID rather than creating a second one",async()=>{
+    const f=fixture(),target="project-"+"b".repeat(32);
+    const createAlternative=vi.fn(async()=>({state:"OUTCOME_UNKNOWN" as const,workspaceId:"w",sourceProjectId:"research",targetProjectId:target,
+      selection:null,executionAuthority:false as const,newAuthorityGranted:false as const,resultReuseProven:false as const,sourceModified:false as const}));
+    const recoverAlternative=vi.fn(async()=>({...await createAlternative.mock.results[0].value,state:"NOT_FOUND" as const}));
+    const binding={...f.binding,reader:{...f.binding.reader,createAlternative,recoverAlternative}};
+    render(<WorkspaceMethodWorkflowPanel binding={binding} objects={[]} selectedObjectIds={[]}/>);
+    fireEvent.click(screen.getByRole("button",{name:"Создать независимый вариант"}));
+    await screen.findByTestId("workflow-alternative-receipt");
+    expect((screen.getByRole("button",{name:"Создать независимый вариант"}) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button",{name:"Восстановить вариант"}));
+    await screen.findByText("Запись пока не найдена. Повторная запись не выполнялась.");
+    expect(recoverAlternative).toHaveBeenCalledWith({workspaceId:"w",projectId:"research",expected:f.binding.expected,targetProjectId:target});
+    expect(createAlternative).toHaveBeenCalledTimes(1);
+  });
+  it("does not offer recovery of an alternative refused before its first write",async()=>{
+    const f=fixture(),target="project-"+"c".repeat(32);
+    const createAlternative=vi.fn(async()=>({state:"MATERIAL_REVIEW_REQUIRED" as const,workspaceId:"w",sourceProjectId:"research",targetProjectId:target,
+      selection:null,executionAuthority:false as const,newAuthorityGranted:false as const,resultReuseProven:false as const,sourceModified:false as const}));
+    const recoverAlternative=vi.fn(async()=>({...await createAlternative.mock.results[0].value,state:"NOT_FOUND" as const}));
+    const binding={...f.binding,reader:{...f.binding.reader,createAlternative,recoverAlternative}};
+    render(<WorkspaceMethodWorkflowPanel binding={binding} objects={[]} selectedObjectIds={[]}/>);
+    fireEvent.click(screen.getByRole("button",{name:"Создать независимый вариант"}));
+    await screen.findByText("Проверьте редакции материалов. Вариант не создан.");
+    expect(screen.queryByRole("button",{name:"Восстановить вариант"})).toBeNull();
+    expect((screen.getByRole("button",{name:"Создать независимый вариант"}) as HTMLButtonElement).disabled).toBe(false);
+    expect(recoverAlternative).not.toHaveBeenCalled();
+  });
+  it("keeps the original partial target while its materials require review",async()=>{
+    const f=fixture(),target="project-"+"d".repeat(32);
+    const createAlternative=vi.fn(async()=>({state:"OUTCOME_UNKNOWN" as const,workspaceId:"w",sourceProjectId:"research",targetProjectId:target,
+      selection:null,executionAuthority:false as const,newAuthorityGranted:false as const,resultReuseProven:false as const,sourceModified:false as const}));
+    const recoverAlternative=vi.fn(async(_request:{workspaceId:string;projectId:string;expected:typeof f.binding.expected;targetProjectId:string})=>({...await createAlternative.mock.results[0].value,state:"RECOVERY_MATERIAL_REVIEW_REQUIRED" as const}));
+    const binding={...f.binding,reader:{...f.binding.reader,createAlternative,recoverAlternative}};
+    render(<WorkspaceMethodWorkflowPanel binding={binding} objects={[]} selectedObjectIds={[]}/>);
+    fireEvent.click(screen.getByRole("button",{name:"Создать независимый вариант"}));
+    await screen.findByTestId("workflow-alternative-receipt");
+    fireEvent.click(screen.getByRole("button",{name:"Восстановить вариант"}));
+    await screen.findByText("Проверьте редакции материалов незавершённого варианта. Новый вариант не создаётся.");
+    expect(screen.getByText("Проект: "+target)).toBeTruthy();
+    expect((screen.getByRole("button",{name:"Создать независимый вариант"}) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button",{name:"Восстановить вариант"}));
+    await waitFor(()=>expect(recoverAlternative).toHaveBeenCalledTimes(2));
+    for(const [request] of recoverAlternative.mock.calls)expect(request).toEqual({workspaceId:"w",projectId:"research",expected:f.binding.expected,targetProjectId:target});
+    expect(createAlternative).toHaveBeenCalledTimes(1);
+  });
+  it("opens an explicitly selected saved edited alternative using current original refs without the transient origin selection",async()=>{
+    const f=fixture(),target="saved-research-option";
+    const selection={projectRef:{...projectRef,objectId:"project:w:"+target,recordId:"edited-variant-project",revision:2},
+      workRefs:[{...a,objectId:"work:w:"+target+".analyse",recordId:"edited-variant-work",revision:3}]};
+    const flags={executionAuthority:false as const,newAuthorityGranted:false as const,resultReuseProven:false as const,sourceModified:false as const};
+    const createAlternative=vi.fn(async()=>({...flags,state:"USER_CANCELLED" as const,workspaceId:"w",sourceProjectId:"research",targetProjectId:target,selection:null}));
+    const recoverAlternative=vi.fn(async()=>({...await createAlternative.mock.results[0].value,state:"NOT_FOUND" as const}));
+    const reopenSavedAlternative=vi.fn(async()=>({...flags,state:"OPENED" as const,workspaceId:"w",sourceProjectId:"research",targetProjectId:target,selection}));
+    const binding={...f.binding,personalTaskId:"TASK-source",personalResultSelections:[],
+      reader:{...f.binding.reader,createAlternative,recoverAlternative,reopenSavedAlternative}};
+    render(<WorkspaceMethodWorkflowPanel binding={binding} objects={[]} selectedObjectIds={[]}/>);
+    fireEvent.change(screen.getByRole("textbox",{name:"Идентификатор сохранённого варианта"}),{target:{value:target}});
+    fireEvent.click(screen.getByRole("button",{name:"Открыть сохранённый вариант"}));
+    await screen.findByText("Проект: "+target+" · ред. 2");
+    expect(reopenSavedAlternative).toHaveBeenCalledWith({workspaceId:"w",projectId:"research",targetProjectId:target});
+    expect(createAlternative).not.toHaveBeenCalled();expect(recoverAlternative).not.toHaveBeenCalled();
+    expect(f.overview).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button",{name:"Вернуться к исходному проекту"}));
+    expect(screen.getByText("Проект: research · ред. "+projectRef.revision)).toBeTruthy();
+  });
+  it("retains the original saved partial target for every explicit recovery",async()=>{
+    const f=fixture(),target="saved-partial-option";
+    const selection={projectRef:{...projectRef,objectId:"project:w:"+target,recordId:"saved-variant-project",revision:1},
+      workRefs:[{...a,objectId:"work:w:"+target+".analyse",recordId:"saved-variant-work",revision:1}]};
+    const flags={executionAuthority:false as const,newAuthorityGranted:false as const,resultReuseProven:false as const,sourceModified:false as const};
+    const base={...flags,workspaceId:"w",sourceProjectId:"research",targetProjectId:target};
+    const createAlternative=vi.fn(async()=>({...base,state:"USER_CANCELLED" as const,selection:null}));
+    const recoverAlternative=vi.fn(async()=>({...base,state:"NOT_FOUND" as const,selection:null}));
+    const reopenSavedAlternative=vi.fn<NonNullable<WorkspaceMethodStageReader["reopenSavedAlternative"]>>()
+      .mockResolvedValueOnce({...base,state:"RECOVERY_REQUIRED",selection:null})
+      .mockResolvedValueOnce({...base,state:"RECOVERED",selection});
+    const binding={...f.binding,reader:{...f.binding.reader,createAlternative,recoverAlternative,reopenSavedAlternative}};
+    render(<WorkspaceMethodWorkflowPanel binding={binding} objects={[]} selectedObjectIds={[]}/>);
+    fireEvent.change(screen.getByRole("textbox",{name:"Идентификатор сохранённого варианта"}),{target:{value:target}});
+    fireEvent.click(screen.getByRole("button",{name:"Открыть сохранённый вариант"}));
+    await screen.findByText("Осталась незавершённая запись варианта.");
+    expect((screen.getByRole("button",{name:"Создать независимый вариант"}) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button",{name:"Открыть сохранённый вариант"}) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("textbox",{name:"Идентификатор сохранённого варианта"}) as HTMLInputElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button",{name:"Восстановить вариант"}));
+    await screen.findByText("Проект: "+target+" · ред. 1");
+    expect(reopenSavedAlternative.mock.calls).toEqual([[{workspaceId:"w",projectId:"research",targetProjectId:target}],[{workspaceId:"w",projectId:"research",targetProjectId:target}]]);
+    expect(createAlternative).not.toHaveBeenCalled();expect(recoverAlternative).not.toHaveBeenCalled();
+  });
+  it("does not lock or create when an explicit saved-target lookup finds no original Project",async()=>{
+    const f=fixture(),target="not-saved";
+    const flags={executionAuthority:false as const,newAuthorityGranted:false as const,resultReuseProven:false as const,sourceModified:false as const};
+    const base={...flags,workspaceId:"w",sourceProjectId:"research",targetProjectId:target,selection:null};
+    const createAlternative=vi.fn(async()=>({...base,state:"USER_CANCELLED" as const}));
+    const recoverAlternative=vi.fn(async()=>({...base,state:"NOT_FOUND" as const}));
+    const reopenSavedAlternative=vi.fn(async()=>({...base,state:"NOT_FOUND" as const}));
+    const binding={...f.binding,reader:{...f.binding.reader,createAlternative,recoverAlternative,reopenSavedAlternative}};
+    render(<WorkspaceMethodWorkflowPanel binding={binding} objects={[]} selectedObjectIds={[]}/>);
+    fireEvent.change(screen.getByRole("textbox",{name:"Идентификатор сохранённого варианта"}),{target:{value:target}});
+    fireEvent.click(screen.getByRole("button",{name:"Открыть сохранённый вариант"}));
+    await screen.findByText("Сохранённый вариант не найден.");
+    expect((screen.getByRole("button",{name:"Создать независимый вариант"}) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByRole("button",{name:"Восстановить вариант"})).toBeNull();
+    expect(createAlternative).not.toHaveBeenCalled();expect(recoverAlternative).not.toHaveBeenCalled();
+  });
   it("mounts saved Workflow in actual Rich Workspace only for a trusted current binding and explicitly reads original overview",async()=>{
     const f=fixture(),props={workspace,objects,events,profileDefinition:profile,onOpenObject:vi.fn()};
     const ui=render(<RichWorkspaceReadModel {...props}/>);

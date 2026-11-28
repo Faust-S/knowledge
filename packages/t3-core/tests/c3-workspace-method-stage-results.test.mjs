@@ -6,7 +6,7 @@ import { createProjectProcessSourceOwnerQualificationHarness } from '../src/modu
 import { createWorkspaceMethodThroughSourceOwner } from '../src/modules/base/owners/project-process-method-materialization.mjs';
 import { applyWorkspaceMethodRevision } from '../src/modules/base/owners/project-process-method-revision.mjs';
 import { inspectWorkspaceMethodAgentPredecessorResults,previewWorkspaceMethodStageHandoff,inspectWorkspaceMethodNativeContinuation,buildWorkspaceMethodPersonalTaskDraft,buildWorkspaceMethodCorporateTaskInputs } from '../src/modules/base/owners/project-process-method-stage-input.mjs';
-import { createTrustedWorkspaceMethodStageReader,createTrustedWorkspaceMethodCorporateInputReader } from '../src/t3/workspace-method-stage-reader.mjs';
+import { createTrustedWorkspaceMethodStageReader,createTrustedWorkspaceMethodCorporateInputReader,createTrustedWorkspaceMethodProgramInputReader } from '../src/t3/workspace-method-stage-reader.mjs';
 import { inspectOriginalPersonalWorkflowTask } from '../src/t3/workspace-method-personal-draft.mjs';
 import { createTrustedNativeContinuation } from '../src/t3/native-result-continuation.mjs';
 
@@ -97,7 +97,7 @@ test('accepted owner or exact material changed during observation cannot confirm
       const r=await f.readObject(w,id);return changed&&id==='source'?{object:{...r.object,revision:2}}:r;
     }})),code('METHOD_STAGE_RESULT_BASIS_CHANGED'));
 });
-function trusted(f,{withAgent=true,withNative=false,withAssets=false,assetHook=()=>{},personalComposer=null,confirmPersonalDraft=null,personalTaskOwner=null,corporateTaskOwner=null,corporateResultOwner=null,subjectKind='PERSONAL',assetBytes=new Uint8Array([42]),assetMime='text/plain'}={}){
+function trusted(f,{withAgent=true,withNative=false,withAssets=false,assetHook=()=>{},personalComposer=null,confirmPersonalDraft=null,personalTaskOwner=null,corporateTaskOwner=null,corporateResultOwner=null,confirmAlternative=null,originalProgramResultOwner=null,subjectKind='PERSONAL',assetBytes=new Uint8Array([42]),assetMime='text/plain'}={}){
   const workspace={workspace_id:ws,deleted_at:null};
   let chosen=workspace,active=true,allowed=true;const listeners=new Set();
   const currentWorkspace={get:()=>chosen,subscribe:fn=>{listeners.add(fn);return()=>listeners.delete(fn);}};
@@ -145,11 +145,12 @@ function trusted(f,{withAgent=true,withNative=false,withAssets=false,assetHook=(
   })}:null;
   const ports={kernel,accessForRead:async()=>access,currentWorkspace,sourceOwner:f.owner,
     originalAgentResultOwner:withAgent?{readAccepted:async ref=>{if(hook)await hook();return f.readAccepted(ref);}}:null,
-    nativeContinuation,nativeRecipientId:withNative?recipientId:null,personalComposer,confirmPersonalDraft,personalTaskOwner,corporateTaskOwner,corporateResultOwner,isHostActive:()=>active};
+    nativeContinuation,nativeRecipientId:withNative?recipientId:null,personalComposer,confirmPersonalDraft,personalTaskOwner,corporateTaskOwner,corporateResultOwner,confirmAlternative,originalProgramResultOwner,isHostActive:()=>active};
   const reader=createTrustedWorkspaceMethodStageReader(ports);
+  const nativeProgramInputs=createTrustedWorkspaceMethodProgramInputReader(ports);
   const nativeInputs=nativeTaskOwner?createTrustedWorkspaceMethodCorporateInputReader({...ports,corporateTaskOwner:nativeTaskOwner}):null;
   const changeSelection=()=>{chosen={...workspace};for(const notify of listeners)notify();};
-  return {reader,nativeInputs,context,deny:()=>{allowed=false;},changeSelection,dispose:()=>{active=false;},hook:fn=>{hook=fn;},
+  return {reader,nativeInputs,nativeProgramInputs,context,deny:()=>{allowed=false;},changeSelection,dispose:()=>{active=false;},hook:fn=>{hook=fn;},
     nativeHook:fn=>{nativeHook=fn;},nativeContinuation,inspections:()=>inspections,receives:()=>receives,confirmations:()=>confirmations};
 }
 const hostInput=f=>({workspaceId:ws,projectId,stepId:'review',expected:f.base,resultSelections:selection});
@@ -1145,4 +1146,322 @@ test('native corporate preparation cannot return payload without original exact-
   // The ordinary reference reader still does not need or invoke the native verifier.
   assert.equal((await h.reader.recoverCorporateTaskReference({...input,taskId:'task:workflow'})).recoveredFromOriginalTask,true);
   assert.equal(verifiedCalls,1);
+});
+
+
+test('selected native signed Task recovers only its Work closure without unrelated Work readback',async()=>{
+  const d=draft();d.steps.push({id:'independent',name:'Independent',actor:'agent',instruction:'Unrelated source work',dependsOn:[],materialIds:[]});
+  const f=await setup(d);let stored=null;const loaded=[];
+  const h=trusted(f,{subjectKind:'CORP',withAssets:true,corporateTaskOwner:{readSignedTask:async()=>clone(stored)}});
+  const input=corporateRoot(f),preview=await h.reader.previewHandoff({...input,includeMaterialEvidence:true});
+  stored=signedRoot(await h.reader.prepareCorporateTaskReference({...input,expectedCandidateDigest:preview.candidateDigest}));
+  const explicit=await h.nativeInputs.readInputs({...input,taskId:'task:workflow'});
+  const original=f.owner.load.bind(f.owner);
+  f.owner.load=async(kind,workspaceId,id)=>{loaded.push([kind,id]);assert.notEqual(id,projectId+'.independent');assert.notEqual(id,projectId+'.review');return original(kind,workspaceId,id);};
+  const selected=await h.nativeInputs.readSelectedInputs({taskId:'task:workflow'});
+  assert.equal(selected.attachmentDigest,explicit.attachmentDigest);
+  assert.deepEqual(selected.attachments,explicit.attachments);
+  assert.equal(selected.executionAuthority,false);assert.equal(selected.workCompleted,false);
+  assert.ok(loaded.some(([,id])=>id===projectId+'.analyse'));
+  assert.equal('readSelectedInputs' in h.reader,false);
+  await assert.rejects(h.nativeInputs.readSelectedInputs({taskId:'task:workflow',workspaceId:ws}),code('T3_METHOD_STAGE_SELECTION_REQUIRED'));
+});
+
+
+test('trusted method reader compares original creation through signed current Workspace without writes',async()=>{
+  const f=await setup(),h=trusted(f),input={workspaceId:ws,projectId,expected:f.base};
+  const result=await h.reader.compareCreation(input);
+  assert.equal(result.state,'UNCHANGED');assert.equal(result.comparisonBasis,'ORIGINAL_CREATION_TO_SELECTED_CURRENT');
+  assert.equal(result.currentHeadVerified,true);assert.equal(result.executionAuthority,false);
+  assert.equal(f.nativeCalls.length,0);assert.equal((await f.owner.audit()).length,3);
+  h.deny();await assert.rejects(h.reader.compareCreation(input),code('T3_ACCESS_NOT_PERMITTED'));
+});
+
+test('trusted method creation comparison ignores disposed or changed Workspace before read completes',async()=>{
+  for(const change of ['selection','dispose','context']){
+    const f=await setup();
+    let release,started;const gate=new Promise(resolve=>{release=resolve;});
+    const ready=new Promise(resolve=>{started=resolve;});
+    const actual=f.owner;
+    const scoped={...actual,load:(...a)=>actual.load(...a),historyThrough:async(...a)=>{started();await gate;return actual.historyThrough(...a);}};
+    const h=trusted({...f,owner:scoped});
+    const pending=h.reader.compareCreation({workspaceId:ws,projectId,expected:f.base});
+    await ready;
+    if(change==='selection')h.changeSelection();
+    else if(change==='dispose')h.dispose();
+    else h.context.scope_revision++;
+    release();
+    await assert.rejects(pending,e=>['T3_METHOD_STAGE_WORKSPACE_CHANGED','T3_METHOD_STAGE_SIGNED_CONTEXT_CHANGED'].includes(e.code));
+    assert.equal((await actual.audit()).length,3);
+  }
+});
+
+
+test('actual trusted alternative creates independent original Project/Works and compares them without a new owner',async()=>{
+  const f=await setup(),confirmations=[];
+  const h=trusted(f,{confirmAlternative:async value=>{confirmations.push(value);return true;}});
+  const source={workspaceId:ws,projectId,expected:f.base};
+  const result=await h.reader.createAlternative(source);
+  assert.equal(result.state,'CREATED');assert.notEqual(result.targetProjectId,projectId);
+  assert.equal(result.selection.workRefs.length,2);assert.equal(result.sourceModified,false);
+  assert.equal(confirmations.length,1);assert.equal(confirmations[0].kind,'CREATE_ALTERNATIVE');
+  assert.equal((await f.owner.audit()).length,6);
+  const target={workspaceId:ws,projectId:result.targetProjectId,expected:result.selection};
+  assert.equal((await h.reader.overview(target)).stages.length,2);
+  const comparison=await h.reader.compareOrigin(target);
+  assert.equal(comparison.state,'INDEPENDENT_IDENTITIES');assert.deepEqual(comparison.beforeSelection.projectRef,f.base.projectRef);
+  assert.equal(comparison.originCurrentHeadVerified,false);assert.equal(comparison.resultReuseProven,false);
+  const recovered=await h.reader.recoverAlternative({...source,targetProjectId:result.targetProjectId});
+  assert.equal(recovered.state,'RECOVERED');assert.deepEqual(recovered.selection,result.selection);
+  assert.equal(confirmations.length,1);assert.equal((await f.owner.audit()).length,6);
+  assert.equal(f.nativeCalls.length,0);
+});
+
+test('alternative write action requires trusted confirmation and current material and scope',async()=>{
+  const f=await setup(),source={workspaceId:ws,projectId,expected:f.base};
+  assert.equal(trusted(f).reader.createAlternative,undefined);
+  assert.equal((await trusted(f).reader.compareOrigin(source)).state,'NO_ALTERNATIVE_ORIGIN');
+  const cancelled=trusted(f,{confirmAlternative:async()=>false});
+  assert.equal((await cancelled.reader.createAlternative(source)).state,'USER_CANCELLED');
+  let changed=false;
+  const h=trusted({...f,readObject:async(...a)=>{
+    const value=await f.readObject(...a);return changed&&value&&a[1]==='source'?{object:{...value.object,revision:2}}:value;
+  }},{confirmAlternative:async()=>{changed=true;return true;}});
+  const refused=await h.reader.createAlternative(source);
+  assert.equal(refused.state,'MATERIAL_REVIEW_REQUIRED');
+  assert.equal(refused.selection,null);
+  assert.equal(await f.owner.load('project',ws,refused.targetProjectId),null);
+  const revoked=trusted(f,{confirmAlternative:async()=>{revoked.deny();return true;}});
+  await assert.rejects(revoked.reader.createAlternative(source),code('T3_ACCESS_NOT_PERMITTED'));
+  const switched=trusted(f,{confirmAlternative:async()=>{switched.changeSelection();return true;}});
+  await assert.rejects(switched.reader.createAlternative(source),code('T3_METHOD_STAGE_WORKSPACE_CHANGED'));
+  assert.equal((await f.owner.audit()).length,3);
+});
+
+test('partial alternative creation resumes original records after lost write, not a replacement Project',async()=>{
+  const f=await setup(),actual=f.owner,source={workspaceId:ws,projectId,expected:f.base};
+  let failWork=true,materialChanged=false,changeDuringRecovery=false;const confirmations=[];
+  const owner={
+    load:(...a)=>actual.load(...a),history:(...a)=>actual.history(...a),
+    historyThrough:(...a)=>actual.historyThrough(...a),sourceIdentityExists:(...a)=>actual.sourceIdentityExists(...a),
+    create:async(kind,input)=>{if(kind==='work'&&failWork)throw Error('interrupted original Work write');
+      return actual.create(kind,input);}
+  };
+  const h=trusted({...f,owner,readObject:async(...a)=>{
+    const value=await f.readObject(...a);return materialChanged&&value&&a[1]==='source'?{object:{...value.object,revision:2}}:value;
+  }},{confirmAlternative:async value=>{confirmations.push(value.kind);
+    if(value.kind==='RESUME_ALTERNATIVE'&&changeDuringRecovery)materialChanged=true;
+    return true;
+  }});
+  const first=await h.reader.createAlternative(source);
+  assert.equal(first.state,'OUTCOME_UNKNOWN');assert.equal(first.selection,null);
+  assert.equal((await actual.audit()).length,4);
+  failWork=false;materialChanged=true;
+  const blocked=await h.reader.recoverAlternative({...source,targetProjectId:first.targetProjectId});
+  assert.equal(blocked.state,'RECOVERY_MATERIAL_REVIEW_REQUIRED');assert.equal(blocked.targetProjectId,first.targetProjectId);
+  assert.equal(blocked.selection,null);assert.equal((await actual.audit()).length,4);
+  assert.deepEqual(confirmations,['CREATE_ALTERNATIVE']);
+  materialChanged=false;changeDuringRecovery=true;
+  const blockedAfterConfirmation=await h.reader.recoverAlternative({...source,targetProjectId:first.targetProjectId});
+  assert.equal(blockedAfterConfirmation.state,'RECOVERY_MATERIAL_REVIEW_REQUIRED');
+  assert.equal(blockedAfterConfirmation.targetProjectId,first.targetProjectId);assert.equal((await actual.audit()).length,4);
+  materialChanged=false;changeDuringRecovery=false;
+  const next=await h.reader.recoverAlternative({...source,targetProjectId:first.targetProjectId});
+  assert.equal(next.state,'RECOVERED');assert.equal(next.targetProjectId,first.targetProjectId);
+  assert.equal((await actual.audit()).length,6);assert.deepEqual(confirmations,['CREATE_ALTERNATIVE','RESUME_ALTERNATIVE','RESUME_ALTERNATIVE']);
+  const final=await h.reader.recoverAlternative({...source,targetProjectId:first.targetProjectId});
+  assert.equal(final.state,'RECOVERED');assert.deepEqual(final.selection,next.selection);
+  assert.equal((await actual.audit()).length,6);
+  assert.equal((await h.reader.recoverAlternative({...source,targetProjectId:'project-absent'})).state,'NOT_FOUND');
+});
+
+
+test('fresh trusted reader opens the saved edited variant and historical origin after source changes',async()=>{
+  const f=await setup(),source={workspaceId:ws,projectId,expected:f.base};
+  const creator=trusted(f,{confirmAlternative:async()=>true});
+  const created=await creator.reader.createAlternative(source),targetProjectId=created.targetProjectId;
+  const sourceEdit=draft();sourceEdit.steps[0].instruction='Source revision changed after creating the variant';
+  const sourceNext=(await applyWorkspaceMethodRevision({owner:f.owner,workspaceId:ws,projectId,expected:f.base,draft:sourceEdit,objects:[material],
+    operationId:'saved-variant-source-edit',knowledgeAt:'2026-11-28T12:00:00Z'})).method;
+  const targetDraft={...draft(),projectId:targetProjectId};targetDraft.steps[0].instruction='Independent variant changed';
+  const edited=(await applyWorkspaceMethodRevision({owner:f.owner,workspaceId:ws,projectId:targetProjectId,expected:created.selection,draft:targetDraft,objects:[material],
+    operationId:'saved-variant-target-edit',knowledgeAt:new Date(Date.now()+60000).toISOString()})).method;
+  const before=(await f.owner.audit()).length;let confirms=0;
+  const fresh=trusted(f,{confirmAlternative:async()=>{confirms++;return false;}});
+  const input={workspaceId:ws,projectId,targetProjectId};
+  const reopened=await fresh.reader.reopenSavedAlternative(input);
+  assert.equal(reopened.state,'OPENED');assert.deepEqual(reopened.selection.projectRef,edited.projectRef);
+  assert.deepEqual(reopened.selection.workRefs,[...edited.workRefs].sort((a,b)=>a.objectId.localeCompare(b.objectId)));
+  const comparison=await fresh.reader.compareOrigin({workspaceId:ws,projectId:targetProjectId,expected:reopened.selection});
+  assert.deepEqual(comparison.beforeSelection.projectRef,f.base.projectRef);
+  assert.equal((await fresh.reader.overview({...source,expected:sourceNext})).stages.length,2);
+  assert.equal(confirms,0);assert.equal((await f.owner.audit()).length,before);
+  assert.equal((await fresh.reader.reopenSavedAlternative({...input,targetProjectId:'not-saved'})).state,'NOT_FOUND');
+  await assert.rejects(fresh.reader.reopenSavedAlternative({...input,projectId:'foreign-origin'}),code('METHOD_ALTERNATIVE_ORIGIN_MISMATCH'));
+  await assert.rejects(fresh.reader.reopenSavedAlternative({...input,workspaceId:'foreign'}),code('T3_METHOD_STAGE_WORKSPACE_REQUIRED'));
+  await assert.rejects(fresh.reader.reopenSavedAlternative({...input,expected:f.base}),code('T3_METHOD_STAGE_SELECTION_REQUIRED'));
+  assert.equal(trusted(f).reader.reopenSavedAlternative,undefined);
+  fresh.deny();await assert.rejects(fresh.reader.reopenSavedAlternative(input),code('T3_ACCESS_NOT_PERMITTED'));
+  assert.equal((await f.owner.audit()).length,before);
+});
+
+test('fresh trusted reader resumes only the original interrupted creation after source revision changes',async()=>{
+  const f=await setup(),actual=f.owner,source={workspaceId:ws,projectId,expected:f.base};
+  const owner={load:(...a)=>actual.load(...a),history:(...a)=>actual.history(...a),historyThrough:(...a)=>actual.historyThrough(...a),
+    sourceIdentityExists:(...a)=>actual.sourceIdentityExists(...a),create:async(kind,input)=>{
+      if(kind==='work')throw Error('interrupted before first variant Work');return actual.create(kind,input);}};
+  const first=await trusted({...f,owner},{confirmAlternative:async()=>true}).reader.createAlternative(source);
+  assert.equal(first.state,'OUTCOME_UNKNOWN');
+  const targetProjectId=first.targetProjectId,initial=await actual.load('project',ws,targetProjectId);
+  const nextDraft=draft();nextDraft.steps[0].instruction='Different source revision';
+  await applyWorkspaceMethodRevision({owner:actual,workspaceId:ws,projectId,expected:f.base,draft:nextDraft,objects:[material],
+    operationId:'partial-variant-source-edit',knowledgeAt:'2026-11-28T12:02:00Z'});
+  const before=(await actual.audit()).length,input={workspaceId:ws,projectId,targetProjectId};
+  const cancelled=trusted(f,{confirmAlternative:async()=>false});
+  assert.equal((await cancelled.reader.reopenSavedAlternative(input)).state,'RECOVERY_REQUIRED');
+  assert.equal((await actual.audit()).length,before);
+  const confirmations=[],fresh=trusted(f,{confirmAlternative:async value=>{confirmations.push(value);return true;}});
+  const recovered=await fresh.reader.reopenSavedAlternative(input);
+  assert.equal(recovered.state,'RECOVERED');assert.equal(recovered.targetProjectId,targetProjectId);
+  assert.equal(recovered.selection.projectRef.recordId,initial.baseRevisionId);
+  assert.equal(confirmations.length,1);assert.deepEqual(confirmations[0].sourceSelection.projectRef,f.base.projectRef);
+  assert.equal((await actual.audit()).length,before+2);
+  const reopened=await fresh.reader.reopenSavedAlternative(input);
+  assert.equal(reopened.state,'OPENED');assert.deepEqual(reopened.selection,recovered.selection);
+  assert.equal(confirmations.length,1);assert.equal((await actual.audit()).length,before+2);
+});
+
+const selectedProgram=(f,extra={})=>({workspaceId:ws,projectId,expected:f.base,stepId:'analyse',
+  sourceAsset:{objectId:'source',assetId:'asset:1',revision:1,name:'points.json'},
+  program:{providerId:'QGIS_PROCESSING_V1',operation:'reproject_points',parameters:{specification:'{"target_crs":"EPSG:32632"}'},
+    connectionEpoch:'program-epoch',trustedCodeConfirmed:false},...extra});
+test('native program input binds exact original Work and selected UTF-8 Asset, not UI-provided text',async()=>{
+  const d=draft();d.steps[0].actor='program';
+  const f=await setup(d),bytes=new TextEncoder().encode('{"label":"Проверка"}\r\n');
+  const h=trusted(f,{withAssets:true,assetBytes:bytes,assetMime:'application/json'});
+  const input=selectedProgram(f),result=await h.nativeProgramInputs.readInputs(input);
+  assert.equal(result.state,'ORIGINAL_PROGRAM_WORK_INPUT_PREPARED');
+  assert.equal(result.modelingSource.text,'{"label":"Проверка"}\r\n');
+  assert.equal(result.reference.source.sha256,createHash('sha256').update(bytes).digest('hex'));
+  assert.deepEqual(result.reference.workRef,f.base.workRefs.find(ref=>ref.objectId.endsWith('.analyse')));
+  assert.equal(result.reference.source.objectRevision,1);
+  assert.deepEqual(result.reference.program,input.program);
+  assert.equal(result.candidateDigest,createHash('sha256').update(canonicalStringify(result.reference)).digest('hex'));
+  assert.equal(result.executionAuthority,false);assert.equal(result.taskCreated,false);
+  assert.equal(h.reader.readInputs,undefined);assert.equal(h.reader.prepareProgramInput,undefined);
+  assert.equal((await f.owner.audit()).length,3);
+});
+test('native program input rejects stale Asset, wrong actor, missing declared material and denied D1',async()=>{
+  const d=draft();d.steps[0].actor='program';
+  const f=await setup(d),h=trusted(f,{withAssets:true,assetBytes:new TextEncoder().encode('{}')});
+  const input=selectedProgram(f);
+  await assert.rejects(h.nativeProgramInputs.readInputs({...input,sourceAsset:{...input.sourceAsset,revision:2}}),code('METHOD_PROGRAM_ASSET_CHANGED'));
+  await assert.rejects(h.nativeProgramInputs.readInputs({...input,sourceAsset:{...input.sourceAsset,objectId:'other'}}),code('METHOD_PROGRAM_MATERIAL_REVIEW_REQUIRED'));
+  const a=await setup();
+  await assert.rejects(trusted(a,{withAssets:true}).nativeProgramInputs.readInputs(selectedProgram(a)),code('METHOD_PROGRAM_WORK_UNSUPPORTED'));
+  h.deny();await assert.rejects(h.nativeProgramInputs.readInputs(input),code('T3_ACCESS_NOT_PERMITTED'));
+});
+test('native program input rejects changed bytes without changed Object or Asset revision',async()=>{
+  const d=draft();d.steps[0].actor='program';
+  const f=await setup(d),bytes=new TextEncoder().encode('{"a":1}');
+  let count=0;
+  const h=trusted(f,{withAssets:true,assetBytes:bytes,assetMime:'application/json',
+    assetHook:kind=>{if(kind==='get'&&++count===2)bytes[5]=50;}});
+  await assert.rejects(h.nativeProgramInputs.readInputs(selectedProgram(f)),code('METHOD_PROGRAM_ASSET_CHANGED'));
+  assert.equal(count,2);assert.equal((await f.owner.audit()).length,3);
+});
+
+
+// W05.59: actual original Work owner and addressed material observation.
+// The native Result read port is controlled here; native execution is qualified separately.
+test('dependent road Work binds exact original root QGIS receipt and rejects changed Work or Asset',async()=>{
+  const d=draft();d.steps[0].actor='program';d.steps[1].actor='program';d.steps[1].materialIds=['source'];
+  const f=await setup(d),bytes=new TextEncoder().encode('{"points":[]}');
+  const root=await trusted(f,{withAssets:true,assetBytes:bytes,assetMime:'application/json'}).nativeProgramInputs.readInputs(selectedProgram(f));
+  const choice={stepId:'analyse',taskId:'TASK-U01-qgis',receiptId:'TXR-qgis',candidateDigest:root.candidateDigest};
+  const result={state:'ORIGINAL_WORKFLOW_PROGRAM_RESULT_VERIFIED',reference:root.reference,candidateDigest:root.candidateDigest,
+    agentWorkspaceId:'personal',taskId:choice.taskId,receiptId:choice.receiptId,outputDigest:'a'.repeat(64),providerId:'QGIS_PROCESSING_V1',
+    operation:'reproject_points',declaredInputBindingVerified:true,outputVerified:true,executionPerformed:false,
+    executionAuthority:false,workCompleted:false,resultReuseProven:false,finalHumanAcceptanceProven:false};
+  let observed=result,calls=0;
+  const opts={withAssets:true,assetBytes:bytes,assetMime:'application/json',originalProgramResultOwner:{
+    readVerified:async(s,ctx)=>{assert.deepEqual(s,choice);assert.equal(ctx.workspace_id,ws);calls++;return observed;}}};
+  const h=trusted(f,opts);
+  const target=selectedProgram(f,{stepId:'review',program:{providerId:'VALHALLA_ROUTING_V1',operation:'road_matrix',
+    parameters:{specification:'{}'},connectionEpoch:'road-epoch',trustedCodeConfirmed:false},programResultSelections:[choice]});
+  const prepared=await h.nativeProgramInputs.readInputs(target);
+  assert.equal(calls,2);
+  assert.equal(prepared.reference.predecessorResults.length,1);
+  assert.deepEqual(prepared.reference.predecessorResults[0].workRef,root.reference.workRef);
+  assert.equal(prepared.reference.predecessorResults[0].outputDigest,result.outputDigest);
+  assert.equal(prepared.taskCreated,false);
+  assert.equal(prepared.executionAuthority,false);
+  assert.equal(h.reader.readInputs,undefined);
+  observed={...result,outputVerified:false};
+  await assert.rejects(h.nativeProgramInputs.readInputs(target),code('METHOD_PROGRAM_PREDECESSOR_RESULT_MISMATCH'));
+  observed=result;
+  const altered=trusted(f,{...opts,assetBytes:new TextEncoder().encode('{"points":[1]}')});
+  await assert.rejects(altered.nativeProgramInputs.readInputs(target),code('METHOD_PROGRAM_PREDECESSOR_INPUT_CHANGED'));
+  const changed=draft();changed.steps[0].actor='program';changed.steps[1].actor='program';changed.steps[1].materialIds=['source'];
+  changed.steps[0].instruction='Changed original QGIS instruction';
+  const next=(await applyWorkspaceMethodRevision({owner:f.owner,workspaceId:ws,projectId,expected:f.base,draft:changed,objects:[material],
+    operationId:'program-predecessor-change',knowledgeAt:'2026-11-28T20:00:00Z'})).method;
+  await assert.rejects(h.nativeProgramInputs.readInputs({...target,expected:next}),code('METHOD_PROGRAM_PREDECESSOR_RESULT_MISMATCH'));
+});
+
+
+// W05.60: shared original QGIS ancestor, two Valhalla Works, distinct
+// vehicle assignments, one exact material read per pass of the closure.
+test('fleet program Work verifies transitive original receipt lineage and distinct vehicle assignments',async()=>{
+  const d=draft();
+  d.steps=[
+    {id:'analyse',name:'QGIS',actor:'program',instruction:'Prepare points',dependsOn:[],materialIds:['source']},
+    {id:'small',name:'Small truck',actor:'program',instruction:'Calculate small truck road matrix',dependsOn:['analyse'],materialIds:['source']},
+    {id:'large',name:'Large truck',actor:'program',instruction:'Calculate large truck road matrix',dependsOn:['analyse'],materialIds:['source']},
+    {id:'review',name:'Optimize',actor:'program',instruction:'Route deliveries',dependsOn:['small','large'],materialIds:['source']}];
+  const f=await setup(d),bytes=new TextEncoder().encode('{"points":[]}');
+  const programResult=(step,prepared)=>({state:'ORIGINAL_WORKFLOW_PROGRAM_RESULT_VERIFIED',reference:prepared.reference,
+    candidateDigest:prepared.candidateDigest,agentWorkspaceId:'personal',taskId:'TASK-U01-'+step,
+    receiptId:'TXR-'+step,outputDigest:createHash('sha256').update(step).digest('hex'),
+    providerId:prepared.reference.program.providerId,operation:prepared.reference.program.operation,
+    declaredInputBindingVerified:true,outputVerified:true,executionPerformed:false,executionAuthority:false,
+    workCompleted:false,resultReuseProven:false,finalHumanAcceptanceProven:false});
+  const choice=result=>({stepId:result.reference.stepId,taskId:result.taskId,receiptId:result.receiptId,candidateDigest:result.candidateDigest});
+  const root=await trusted(f,{withAssets:true,assetBytes:bytes,assetMime:'application/json'}).nativeProgramInputs.readInputs(selectedProgram(f));
+  const saved=new Map([['analyse',programResult('analyse',root)]]);
+  let reads=[],assetReads=0;
+  const opts={withAssets:true,assetBytes:bytes,assetMime:'application/json',assetHook:kind=>{if(kind==='get')assetReads++;},
+    originalProgramResultOwner:{readVerified:async(s)=>{reads.push(s.stepId);return saved.get(s.stepId);}}};
+  const h=trusted(f,opts);
+  const roadSelection=step=>selectedProgram(f,{stepId:step,program:{providerId:'VALHALLA_ROUTING_V1',operation:'road_matrix',
+    parameters:{specification:'{}'},connectionEpoch:'road-epoch',trustedCodeConfirmed:false},programResultSelections:[choice(saved.get('analyse'))]});
+  for(const step of ['small','large']){
+    const prepared=await h.nativeProgramInputs.readInputs(roadSelection(step));
+    saved.set(step,programResult(step,prepared));
+  }
+  reads=[];assetReads=0;
+  const charge={cost_unit:'kopecks',per_kilometre:1000,per_hour:0};
+  const fleet=selectedProgram(f,{stepId:'review',program:{providerId:'ORTOOLS_ALLOCATION_V1',operation:'route_deliveries',
+    parameters:{specification:'{"time_limit_seconds":5}'},connectionEpoch:'fleet-epoch',trustedCodeConfirmed:false},
+    programResultSelections:[choice(saved.get('large')),choice(saved.get('small'))],
+    fleetAssignments:[{vehicleId:'small',stepId:'small',tariff:charge},{vehicleId:'large',stepId:'large',tariff:charge}]});
+  const prepared=await h.nativeProgramInputs.readInputs(fleet);
+  assert.deepEqual(prepared.reference.predecessorResults.map(row=>row.stepId),['small','large']);
+  assert.deepEqual(prepared.reference.fleetAssignments,fleet.fleetAssignments);
+  assert.deepEqual(reads,['small','analyse','large','small','analyse','large']);
+  assert.equal(assetReads,2);
+  assert.equal(prepared.taskCreated,false);assert.equal(prepared.executionAuthority,false);
+  await assert.rejects(h.nativeProgramInputs.readInputs({...fleet,fleetAssignments:[{vehicleId:'small',stepId:'small',tariff:charge}]}),code('METHOD_PROGRAM_FLEET_ASSIGNMENT_INVALID'));
+  await assert.rejects(h.nativeProgramInputs.readInputs({...fleet,programResultSelections:[choice(saved.get('small'))]}),code('METHOD_PROGRAM_WORK_UNSUPPORTED'));
+  const original=saved.get('large');
+  const linked={...original.reference.predecessorResults[0],outputDigest:'0'.repeat(64)};
+  const changedRef={...original.reference,predecessorResults:[linked]};
+  const changed={...original,reference:changedRef,candidateDigest:createHash('sha256').update(canonicalStringify(changedRef)).digest('hex')};
+  saved.set('large',changed);
+  await assert.rejects(h.nativeProgramInputs.readInputs({...fleet,programResultSelections:[choice(changed),choice(saved.get('small'))]}),
+    code('METHOD_PROGRAM_PREDECESSOR_LINEAGE_CHANGED'));
+  saved.set('large',original);
+  await assert.rejects(trusted(f,{...opts,assetBytes:new TextEncoder().encode('{"points":[1]}')}).nativeProgramInputs.readInputs(fleet),
+    code('METHOD_PROGRAM_PREDECESSOR_INPUT_CHANGED'));
+  assert.equal((await f.owner.audit()).length,5);
 });
