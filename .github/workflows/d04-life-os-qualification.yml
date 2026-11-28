@@ -33,7 +33,7 @@ jobs:
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d04-life-os-qualification \
             --profile full-release-after-navigation-fixes \
-            --revision site=f9399b4ab715e76f0fbce36b936c894c87df3d83 \
+            --revision site=d1010cc94d184b0e8e602fbda5bcf9bd8e76ae66 \
             --revision subject=8359ae9d0f31bca46b0de20bb03965ea3a178542 \
             --revision t2=9c64951cd78411283e8a416641c36d71e169fc1d
       - name: Verify DOMEN access to the three requested private sources
@@ -48,7 +48,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: f9399b4ab715e76f0fbce36b936c894c87df3d83
+          ref: d1010cc94d184b0e8e602fbda5bcf9bd8e76ae66
           token: ${{ secrets.DOMEN }}
           path: d04-private/site
           fetch-depth: 0
@@ -74,8 +74,8 @@ jobs:
       - name: Verify immutable site / subject / T2 revisions
         run: |
           set -euo pipefail
-          test "$(git -C d04-private/site rev-parse HEAD)" = "f9399b4ab715e76f0fbce36b936c894c87df3d83"
-          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "4939ff3dc78464f762b964136ce03c6276153e53"
+          test "$(git -C d04-private/site rev-parse HEAD)" = "d1010cc94d184b0e8e602fbda5bcf9bd8e76ae66"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "0ec1ca1b874bc565e43c208d5eddac8c8cc9ad2b"
           test "$(git -C d04-private/model rev-parse HEAD)" = "8359ae9d0f31bca46b0de20bb03965ea3a178542"
           test "$(git -C d04-private/model rev-parse HEAD^{tree})" = "941b361889f88ec9099e277aed646a44cf6da6a3"
           test "$(git -C d04-private/t2 rev-parse HEAD)" = "9c64951cd78411283e8a416641c36d71e169fc1d"
@@ -116,7 +116,7 @@ jobs:
         env:
           IWXA_T2_SOURCE_DIR: ${{ github.workspace }}/d04-private/t2
           BAZMED_SUBJECT_SOURCE_DIR: ${{ github.workspace }}/d04-private/model
-          D04_RELEASE_SITE_SHA: f9399b4ab715e76f0fbce36b936c894c87df3d83
+          D04_RELEASE_SITE_SHA: d1010cc94d184b0e8e602fbda5bcf9bd8e76ae66
         run: |
           set -euo pipefail
           if npm run release:check-source >"$RUNNER_TEMP/d04-release-source.log" 2>&1; then
@@ -205,7 +205,7 @@ jobs:
         env:
           IWXA_T2_SOURCE_DIR: ${{ github.workspace }}/d04-private/t2
           BAZMED_SUBJECT_SOURCE_DIR: ${{ github.workspace }}/d04-private/model
-          D04_RELEASE_SITE_SHA: f9399b4ab715e76f0fbce36b936c894c87df3d83
+          D04_RELEASE_SITE_SHA: d1010cc94d184b0e8e602fbda5bcf9bd8e76ae66
         run: |
           set -uo pipefail
           set +e
