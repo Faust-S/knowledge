@@ -1,0 +1,97 @@
+{
+  "schema": "IWXA_D05_T3_HOSTING_DELIVERY_RECEIPT/1",
+  "scope": "0.3.3-material-pages",
+  "runId": 46162422342,
+  "jobId": 141032525624,
+  "requestCommit": "16a4c65f53f1b8990de2542a930d9094c94d21dd",
+  "conclusion": "success",
+  "sourcePins": {
+    "site": "6a94f954088b9f751f624768df669d285ae7ecfc",
+    "subject": "6852d55ae8e7100b480b2d5c0a10b92de1c7d467",
+    "assistant": "629aaa274f2d6ad915730ee0d817aedc33e53108",
+    "oneCore": "30e3f98f944ffa351f2dfa9922f38bcca8b7d314"
+  },
+  "platform": {
+    "version": "0.3.3",
+    "kernel": "0.3.6",
+    "contract": "1.3.0",
+    "archiveSha256": "e573cadb5bac9f25f5eaa159e12f38ef1781962cc8e23908bab2bc3032424316"
+  },
+  "normalizedTree": "33a1483fd740ec6ca4b69e22d5e7e026f251a45c",
+  "postBuildSourceDrift": 0,
+  "origin": "https://cehovod.ru",
+  "qualification": {
+    "typecheck": "PASS",
+    "lint": "PASS",
+    "targeted": {
+      "passed": 99,
+      "total": 99
+    },
+    "additional": {
+      "passed": 11,
+      "total": 11
+    },
+    "publicPages": 204,
+    "materialPages": 163,
+    "terms": 157,
+    "articles": 6,
+    "internalLinkOccurrences": 6681,
+    "materialPageErrors": 0,
+    "materialNotFoundChecks": 2,
+    "offlineSiteRoutes": 205,
+    "offlineServiceRoutes": 11,
+    "offlineMaterialPages": 163,
+    "offlineLocalAssetErrors": 0,
+    "assistantRoutes": 22,
+    "assistantForms": 20,
+    "apache": "PASS",
+    "externalLinks": {
+      "passed": 4,
+      "broken": 0,
+      "unconfirmed": 0,
+      "notPublic": 0
+    },
+    "reproducibleFiles": 399,
+    "exactBytes": true,
+    "invalidInputPreservedDist": true
+  },
+  "inheritedEvidence": {
+    "previousCompleteReleaseRun": 46142673103,
+    "runId": 46154823269,
+    "productionJobId": 141009080302,
+    "productionStep": "Actual T3 autonomous production and independent cold physical Exchange",
+    "productionStepConclusion": "success",
+    "productionJobConclusion": "failure",
+    "hardwareJobId": 141009080318,
+    "hardwareJobConclusion": "success",
+    "modelStepConclusion": "success",
+    "newHardwareRun": false
+  },
+  "packaging": {
+    "distFiles": 399,
+    "distName": "cehovod-t3-0.3.3-dist.zip",
+    "distSha256": "858aaf4d98809ecad500f0e06d3ee95c7fe28932e94b9be5ea9c6358a2e2b881",
+    "deliverySha256": "13e0675194cbf285b2b838d61f5d49a765d7f291380fcd3c5e17e2b3e8d094cf",
+    "receiptCorrection": {
+      "field": "siteCommit",
+      "embeddedValue": "538e6cb46333e5200268f819b18ab89af8bdac9d",
+      "verifiedValue": "6a94f954088b9f751f624768df669d285ae7ecfc",
+      "reason": "Packaging script retained a hardcoded predecessor SHA. Exact checkout and normalized tree were verified in the successful run. This external receipt corrects provenance only; the original archive and original embedded receipt are unchanged."
+    }
+  },
+  "encryptedTransport": {
+    "artifactId": 15270148937,
+    "artifactName": "d05-t3-0.3.3-material-pages-encrypted-candidate",
+    "outerZipSha256": "1d718aa9c834df0304327c1d6655d0cff071f02112b6e905af4e15a5425720ef",
+    "expiresAt": "2026-12-05T16:00:15Z",
+    "ciphertextName": "cehovod-t3-0.3.3-hosting.cms",
+    "algorithm": "RSA OAEP SHA-256 / AES-256-GCM CMS",
+    "recipientCertificateBlob": "0459207ecb173b1163cfe1b25b3b25ebf9dc4f58",
+    "localDecryption": "NOT_RUN"
+  },
+  "candidateQualified": true,
+  "ownerAcceptance": "NOT_RECORDED",
+  "productAccepted": false,
+  "hostingDeployed": false,
+  "localFilesCreated": false
+}
