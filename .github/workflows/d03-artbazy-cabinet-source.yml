@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/12c5de3fdd131fc95a7479efe7581177f96a3e02'
+      - 'ci/once/d03-artbazy-cabinet-source/8c4ca0cb4e33f7f42658116c7eec83f1a005f8f6'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -13,9 +13,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: 12c5de3fdd131fc95a7479efe7581177f96a3e02
-      SITE_TREE: 74906dc609a2c85a60172749562946c083220b6b
-      SUBJECT_PIN: 56da5cdd51bd636cd61983921af450ecd5b66be0
+      SITE_PIN: 8c4ca0cb4e33f7f42658116c7eec83f1a005f8f6
+      SITE_TREE: e6e2a85b1ba7993fac16923cdb2de9d5383f8afb
+      SUBJECT_PIN: 1904a2b344c05653f6019a27df7c90fec45c2d41
       T3_PIN: 30e3f98f944ffa351f2dfa9922f38bcca8b7d314
       PUPPETEER_SKIP_DOWNLOAD: 'true'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 12c5de3fdd131fc95a7479efe7581177f96a3e02
+          ref: 8c4ca0cb4e33f7f42658116c7eec83f1a005f8f6
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -49,7 +49,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 56da5cdd51bd636cd61983921af450ecd5b66be0
+          ref: 1904a2b344c05653f6019a27df7c90fec45c2d41
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -96,7 +96,13 @@ jobs:
             echo COMMERCIAL_ORIGINAL_GUIDES=FAIL
             status=1
           fi
-          if node --test w5-commercial-research-collection.test.mjs >"$stage/COMMERCIAL_TESTS.log" 2>&1; then
+          if node verify-w5-commercial-original-algorithms.mjs >"$stage/COMMERCIAL_ALGORITHMS.log" 2>&1; then
+            echo COMMERCIAL_ORIGINAL_ALGORITHMS=PASS
+          else
+            echo COMMERCIAL_ORIGINAL_ALGORITHMS=FAIL
+            status=1
+          fi
+          if node --test w5-commercial-research-collection.test.mjs w5-commercial-study.test.mjs >"$stage/COMMERCIAL_TESTS.log" 2>&1; then
             echo COMMERCIAL_TESTS=PASS
           else
             echo COMMERCIAL_TESTS=FAIL
@@ -131,6 +137,8 @@ jobs:
             fi
           }
           phase CABINET_TESTS node --test runtime/artbazy-module/cabinet-*.test.mjs runtime/artbazy-module/w5-commercial-research-collection.test.mjs
+          phase COMMERCIAL_PASSPORT node --test scripts/artbazy-commercial-passport.test.mjs scripts/artbazy-commercial-study-passport.test.mjs
+          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/COMMERCIAL_PASSPORT.log" || true
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/CABINET_TESTS.log" || true
           phase SITE_DEPENDENCIES bun install --frozen-lockfile --ignore-scripts
           if test -f node_modules/typescript/bin/tsc; then
