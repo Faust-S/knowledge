@@ -36,7 +36,7 @@ jobs:
             preview: '1'
             profile: balanced
     env:
-      SITE_PIN: a40fb795a26906da7c7dba45a6636a93c1bd37c0
+      SITE_PIN: d8f4f26cadf516e104ac149cee190cee30d4be29
       SUBJECT_PIN: 265fd33790e23cc2eb381334d2686bdf482b57fa
       T3_PIN: 30e3f98f944ffa351f2dfa9922f38bcca8b7d314
       ASSISTANT_PIN: 629aaa274f2d6ad915730ee0d817aedc33e53108
@@ -53,7 +53,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-033 --revision site=a40fb795a26906da7c7dba45a6636a93c1bd37c0 --revision subject=265fd33790e23cc2eb381334d2686bdf482b57fa --revision platform=30e3f98f944ffa351f2dfa9922f38bcca8b7d314 --revision assistant=629aaa274f2d6ad915730ee0d817aedc33e53108
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-033 --revision site=d8f4f26cadf516e104ac149cee190cee30d4be29 --revision subject=265fd33790e23cc2eb381334d2686bdf482b57fa --revision platform=30e3f98f944ffa351f2dfa9922f38bcca8b7d314 --revision assistant=629aaa274f2d6ad915730ee0d817aedc33e53108
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -87,7 +87,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 9a2658a15933c510a4951ca3509537e8c33c5ed2" "original-platform $T3_PIN 2dfb29f3e165195f03512f5ea53561dcfbae1c53" "private-assistant $ASSISTANT_PIN dd72a0427356a341180349a7cc55d816074f84d3"; do
+          for spec in "private-site $SITE_PIN f26346171ae1c187e394f257bdb1a285fb88118a" "original-platform $T3_PIN 2dfb29f3e165195f03512f5ea53561dcfbae1c53" "private-assistant $ASSISTANT_PIN dd72a0427356a341180349a7cc55d816074f84d3"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -149,7 +149,7 @@ jobs:
           import {readFileSync} from 'node:fs';
           const r=JSON.parse(readFileSync(process.argv[2],'utf8'));
           console.log('D09_T3_UNIT_SUMMARY='+JSON.stringify({tests:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,files:r.numTotalTestSuites,passedFiles:r.numPassedTestSuites}));
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests<1126){
+          if(!r.success||r.numFailedTests!==0||r.numPassedTests<1127){
             const {createHash}=await import('node:crypto');
             const digest=x=>createHash('sha256').update(x).digest('hex').slice(0,16);
             const failed=(r.testResults??[]).filter(s=>s.status==='failed').map(s=>({suite:digest((s.name??'').split('/private-site/').at(-1)),tests:(s.assertionResults??[]).filter(t=>t.status==='failed').map(t=>digest(t.fullName??t.title??'')).slice(0,20)})).slice(0,20);
