@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-open-art-intake",
+  "prepared_sha": "48495e29b9511659a8c05055e85f5ff570321bfe",
+  "profile": "hop-public-cc0-source",
+  "revisions": {
+    "mirror": "d3497f4c9fc746dd981bb157dcd92efe91dd40a4"
+  }
+}
