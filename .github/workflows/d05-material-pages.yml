@@ -1,4 +1,4 @@
-name: D05 site cleanup and Workspace performance qualification
+name: D05 released T3 0.4, site cleanup and Workspace qualification
 on:
   push:
     branches:
@@ -24,7 +24,7 @@ jobs:
       - name: Validate deliberate one-shot request
         shell: bash
         run: |
-          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.3.3-material-pages --revision site=356ad601df3ba326c9b917691963e004cee01df3 --revision subject=6852d55ae8e7100b480b2d5c0a10b92de1c7d467 --revision assistant=629aaa274f2d6ad915730ee0d817aedc33e53108 --revision platform=30e3f98f944ffa351f2dfa9922f38bcca8b7d314
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.4.0-material-pages --revision site=4c9b79bdaed6a705b849069f7273289779eccd99 --revision subject=6852d55ae8e7100b480b2d5c0a10b92de1c7d467 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
   linux:
     needs: admission
     runs-on: ubuntu-latest
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: 356ad601df3ba326c9b917691963e004cee01df3
+          ref: 4c9b79bdaed6a705b849069f7273289779eccd99
           path: site
           fetch-depth: 16
           persist-credentials: false
@@ -60,7 +60,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/T3
-          ref: 629aaa274f2d6ad915730ee0d817aedc33e53108
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
           path: assistant
           fetch-depth: 1
           persist-credentials: false
@@ -68,7 +68,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
-          ref: 30e3f98f944ffa351f2dfa9922f38bcca8b7d314
+          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
           path: one-core
           fetch-depth: 1
           persist-credentials: false
@@ -79,20 +79,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "356ad601df3ba326c9b917691963e004cee01df3"
+          test "$(git -C site rev-parse HEAD)" = "4c9b79bdaed6a705b849069f7273289779eccd99"
           git -C site merge-base --is-ancestor "40c539d1e84914aca10212f38d496652c8788884" HEAD
           test "$(git -C domain rev-parse HEAD)" = "6852d55ae8e7100b480b2d5c0a10b92de1c7d467"
-          test "$(git -C assistant rev-parse HEAD)" = "629aaa274f2d6ad915730ee0d817aedc33e53108"
-          test "$(git -C one-core rev-parse HEAD)" = "30e3f98f944ffa351f2dfa9922f38bcca8b7d314"
-          test "$(git -C one-core rev-parse HEAD:packages/t3-core)" = "6e8c8d1b2b822e95cbfd9641659f6755420746f1"
-          test "$(git -C assistant rev-parse HEAD:browser-local-inference/domain-assistant/main.mjs)" = "8392bddd8e4ce4863fd44be73f046c111bcc2bf0"
+          test "$(git -C assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
+          test "$(git -C one-core rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+          test "$(git -C one-core rev-parse HEAD:packages/t3-core)" = "a47dcb97a932a9cc77b8870fdbba87bedd349ab3"
+          test "$(git -C assistant rev-parse HEAD:browser-local-inference/domain-assistant/main.mjs)" = "ac65ce39ce22f19f6394567724730e763c90755c"
           test "$(git -C assistant rev-parse HEAD:browser-local-inference/domain-assistant/skill-runtime.mjs)" = "9a9704df6b2b41df119827dd357d7ac2058bdd34"
           cmp -s domain/models/assistant-skills.json site/public/assets/cehovod-assistant-skills.json
           cmp -s domain/src/lib/iwps/registry-snapshot.generated.json site/src/lib/iwps/registry-snapshot.generated.json
-          git -C site diff --exit-code "40c539d1e84914aca10212f38d496652c8788884" HEAD -- runtime public/assets src/lib/iwps src/lib/order-route.ts
+          git -C site diff --exit-code "40c539d1e84914aca10212f38d496652c8788884" HEAD -- src/lib/iwps src/lib/order-route.ts
           python3 - <<'PY'
           import subprocess
-          allowed = {".lovable/plan.md",".lovable/project.json","AGENTS.md","DEPLOYMENT.md","docs/operations/GITHUB_RECOVERY.md","docs/product/ACTIVE_PLAN.md","docs/product/CORE_BASELINE.md","package-lock.json","package.json","public/brand/cehovod-icon-192.png","public/brand/cehovod-icon-512.png","public/favicon.ico","public/llms.txt","public/site.webmanifest","public/sitemap.xml","public/t3-app-manifest.json","scripts/check-brand-cleanup.mjs","scripts/d05-first-use-real-kernel-witness.mjs","scripts/lib/relocate-nitro-output.ts","scripts/site-owned-chrome.mjs","scripts/site-owned-chrome.test.mjs","scripts/verify-project-docs.test.ts","scripts/verify-project-docs.ts","src/components/home/StartOrderCTA.tsx","src/components/site/Footer.tsx","src/components/site/Header.tsx","src/components/site/NotFoundPage.tsx","src/data/article-catalog.ts","src/data/glossary-details.json","src/data/materials.test.ts","src/data/materials.ts","src/data/terminology.ts","src/host/CehovodDispatchQueue.tsx","src/host/CehovodDispatchQueue.ui-regression.test.ts","src/host/CehovodHostApp.tsx","src/host/CehovodHostApp.ui-regression.test.ts","src/lib/error-page.ts","src/lib/error-sanitizer.ts","src/lib/lovable-error-reporting.ts","src/lib/release-manifest.ts","src/routes/__root.tsx","src/routes/index.tsx","src/routes/povtornyy-zakaz.tsx","src/routes/privacy.tsx","src/routes/zakaz-v-ceh.tsx","src/routes/zakaz.tsx","t2-site-module/cehovod/site-host-port.ts","vite.config.ts","scripts/verify-lockfile-sync.test.ts","scripts/verify-lockfile-sync.ts","src/host/dispatch-source-resolver.test.ts","src/host/dispatch-source-resolver.ts","src/host/workspace-overview.test.ts","src/host/workspace-overview.ts"}
+          allowed = {".lovable/plan.md",".lovable/project.json","AGENTS.md","DEPLOYMENT.md","docs/operations/GITHUB_RECOVERY.md","docs/product/ACTIVE_PLAN.md","docs/product/CORE_BASELINE.md","package-lock.json","package.json","public/brand/cehovod-icon-192.png","public/brand/cehovod-icon-512.png","public/favicon.ico","public/llms.txt","public/site.webmanifest","public/sitemap.xml","public/t3-app-manifest.json","scripts/check-brand-cleanup.mjs","scripts/d05-first-use-real-kernel-witness.mjs","scripts/lib/relocate-nitro-output.ts","scripts/site-owned-chrome.mjs","scripts/site-owned-chrome.test.mjs","scripts/verify-project-docs.test.ts","scripts/verify-project-docs.ts","src/components/home/StartOrderCTA.tsx","src/components/site/Footer.tsx","src/components/site/Header.tsx","src/components/site/NotFoundPage.tsx","src/data/article-catalog.ts","src/data/glossary-details.json","src/data/materials.test.ts","src/data/materials.ts","src/data/terminology.ts","src/host/CehovodDispatchQueue.tsx","src/host/CehovodDispatchQueue.ui-regression.test.ts","src/host/CehovodHostApp.tsx","src/host/CehovodHostApp.ui-regression.test.ts","src/lib/error-page.ts","src/lib/error-sanitizer.ts","src/lib/lovable-error-reporting.ts","src/lib/release-manifest.ts","src/routes/__root.tsx","src/routes/index.tsx","src/routes/povtornyy-zakaz.tsx","src/routes/privacy.tsx","src/routes/zakaz-v-ceh.tsx","src/routes/zakaz.tsx","t2-site-module/cehovod/site-host-port.ts","vite.config.ts","scripts/verify-lockfile-sync.test.ts","scripts/verify-lockfile-sync.ts","src/host/dispatch-source-resolver.test.ts","src/host/dispatch-source-resolver.ts","src/host/workspace-overview.test.ts","src/host/workspace-overview.ts","runtime/t3-platform/0.4.0/release.json","runtime/t3-platform/0.4.0/domain-assistant.json","runtime/t3-platform/0.4.0/domain-skills.json","runtime/t3-platform/active.json","runtime/t3-platform/README.md","public/assets/cehovod-t3-bootstrap.mjs","scripts/prepare-cehovod-t3-host.mjs","scripts/check-t3-corner-controls.ts","scripts/t3-platform-inputs.mjs","scripts/lib/t3-agent-connection-witness.mjs"}
           changed=set(subprocess.check_output(["git","-C","site","diff","--name-only","--no-renames","40c539d1e84914aca10212f38d496652c8788884","HEAD"],text=True).splitlines())
           assert changed == allowed
           print("D05_MATERIAL_EXACT_CHANGE_BOUNDARY_PASS")
@@ -101,15 +101,17 @@ jobs:
           import assert from "node:assert/strict";
           import {readFileSync} from "node:fs";
           const read=p=>JSON.parse(readFileSync("site/runtime/t3-platform/"+p,"utf8"));
-          assert.equal(read("active.json").version,"0.3.3");
-          const p=read("0.3.3/release.json"),a=read("0.3.3/domain-assistant.json");
-          assert.equal(p.sourceCommit,"30e3f98f944ffa351f2dfa9922f38bcca8b7d314");
-          assert.equal(a.sourceCommit,"629aaa274f2d6ad915730ee0d817aedc33e53108");
+          assert.equal(read("active.json").version,"0.4.0");
+          const p=read("0.4.0/release.json"),a=read("0.4.0/domain-assistant.json");
+          assert.equal(p.sourceCommit,"55bce290ae6ae46504ce3952112d9ec80792b2a3");
+          assert.equal(a.sourceCommit,"c9d83058f0b84f150379038819f3db7c680ce537");
           assert.equal(p.kernel,"0.3.6");
           assert.equal(p.contract,"1.3.0");
           assert.equal(p.webllm,"0.2.87");
-          assert.deepEqual(read("0.3.3/domain-skills.json"),read("0.3.2/domain-skills.json"));
-          console.log("D05_033_PINS_AND_UNCHANGED_SUBJECT_PASS");
+          assert.deepEqual(read("0.4.0/domain-skills.json"),read("0.3.3/domain-skills.json"));
+          assert.equal(p.archiveSha256,"808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964");
+          assert.equal(p.manifestSha256,"49cec7522fa12c75933a9676d88e57998e91e57e1115fbd84395adb44b7d32e0");
+          console.log("D05_040_PINS_AND_UNCHANGED_SUBJECT_PASS");
           JS
       - name: Install locked dependencies and normalize only edited surfaces
         shell: bash
@@ -119,12 +121,12 @@ jobs:
           PUPPETEER_SKIP_DOWNLOAD: 'true'
         run: |
           set -euo pipefail
-          npm ci --no-audit --no-fund >"$RUNNER_TEMP/d05-033-npm.log" 2>&1 || { echo D05_033_NPM_FAIL; exit 1; }
-          npx --no-install prettier --write public/assets/cehovod-t3-bootstrap.mjs scripts/build-cehovod-t3-local-site.mjs scripts/prepare-cehovod-t3-host.mjs scripts/check-t3-public-offline.ts scripts/check-t3-assistant-browser.ts scripts/check-t3-assistant-dynamic.ts scripts/check-t3-corner-controls.ts scripts/d05-first-use-real-kernel-witness.mjs scripts/d05-t3-real-model-witness.mjs src/routes/__root.tsx src/components/site/Layout.tsx src/components/site/T3ContextActions.tsx src/routes/index.tsx src/styles.css src/components/home/DocumentStack.tsx src/routes/keisy.240-fartukov.tsx scripts/check-material-pages.ts src/data/glossary.ts src/data/materials.ts src/data/materials.test.ts src/site-routes.ts src/static-checks-contract.test.ts 'src/routes/glossariy.$slug.tsx' 'src/routes/stati.$slug.tsx' src/routes/glossariy.tsx src/routes/glossariy.index.tsx src/routes/stati.tsx src/routes/stati.index.tsx src/data/glossary-details.json src/data/terminology.ts src/data/article-catalog.ts 'src/routes/tipy-proizvodstva.$slug.tsx' src/routes/tipy-proizvodstva.index.tsx 'scripts/check-brand-cleanup.mjs' 'scripts/d05-first-use-real-kernel-witness.mjs' 'scripts/lib/relocate-nitro-output.ts' 'scripts/site-owned-chrome.mjs' 'scripts/site-owned-chrome.test.mjs' 'scripts/verify-project-docs.test.ts' 'scripts/verify-project-docs.ts' 'src/components/home/StartOrderCTA.tsx' 'src/components/site/Footer.tsx' 'src/components/site/Header.tsx' 'src/components/site/NotFoundPage.tsx' 'src/data/article-catalog.ts' 'src/data/materials.test.ts' 'src/data/materials.ts' 'src/data/terminology.ts' 'src/host/CehovodDispatchQueue.tsx' 'src/host/CehovodDispatchQueue.ui-regression.test.ts' 'src/host/CehovodHostApp.tsx' 'src/host/CehovodHostApp.ui-regression.test.ts' 'src/lib/error-page.ts' 'src/lib/error-sanitizer.ts' 'src/lib/release-manifest.ts' 'src/routes/__root.tsx' 'src/routes/index.tsx' 'src/routes/povtornyy-zakaz.tsx' 'src/routes/privacy.tsx' 'src/routes/zakaz-v-ceh.tsx' 'src/routes/zakaz.tsx' 't2-site-module/cehovod/site-host-port.ts' 'vite.config.ts' 'scripts/verify-lockfile-sync.test.ts' 'scripts/verify-lockfile-sync.ts' 'src/host/dispatch-source-resolver.test.ts' 'src/host/dispatch-source-resolver.ts' 'src/host/workspace-overview.test.ts' 'src/host/workspace-overview.ts' >"$RUNNER_TEMP/d05-033-format.log" 2>&1 || { echo D05_033_FORMAT_FAIL; exit 1; }
+          npm ci --no-audit --no-fund >"$RUNNER_TEMP/d05-040-npm.log" 2>&1 || { echo D05_040_NPM_FAIL; exit 1; }
+          npx --no-install prettier --write public/assets/cehovod-t3-bootstrap.mjs scripts/build-cehovod-t3-local-site.mjs scripts/prepare-cehovod-t3-host.mjs scripts/check-t3-public-offline.ts scripts/check-t3-assistant-browser.ts scripts/check-t3-assistant-dynamic.ts scripts/check-t3-corner-controls.ts scripts/d05-first-use-real-kernel-witness.mjs scripts/d05-t3-real-model-witness.mjs src/routes/__root.tsx src/components/site/Layout.tsx src/components/site/T3ContextActions.tsx src/routes/index.tsx src/styles.css src/components/home/DocumentStack.tsx src/routes/keisy.240-fartukov.tsx scripts/check-material-pages.ts src/data/glossary.ts src/data/materials.ts src/data/materials.test.ts src/site-routes.ts src/static-checks-contract.test.ts 'src/routes/glossariy.$slug.tsx' 'src/routes/stati.$slug.tsx' src/routes/glossariy.tsx src/routes/glossariy.index.tsx src/routes/stati.tsx src/routes/stati.index.tsx src/data/glossary-details.json src/data/terminology.ts src/data/article-catalog.ts 'src/routes/tipy-proizvodstva.$slug.tsx' src/routes/tipy-proizvodstva.index.tsx 'scripts/check-brand-cleanup.mjs' 'scripts/d05-first-use-real-kernel-witness.mjs' 'scripts/lib/relocate-nitro-output.ts' 'scripts/site-owned-chrome.mjs' 'scripts/site-owned-chrome.test.mjs' 'scripts/verify-project-docs.test.ts' 'scripts/verify-project-docs.ts' 'src/components/home/StartOrderCTA.tsx' 'src/components/site/Footer.tsx' 'src/components/site/Header.tsx' 'src/components/site/NotFoundPage.tsx' 'src/data/article-catalog.ts' 'src/data/materials.test.ts' 'src/data/materials.ts' 'src/data/terminology.ts' 'src/host/CehovodDispatchQueue.tsx' 'src/host/CehovodDispatchQueue.ui-regression.test.ts' 'src/host/CehovodHostApp.tsx' 'src/host/CehovodHostApp.ui-regression.test.ts' 'src/lib/error-page.ts' 'src/lib/error-sanitizer.ts' 'src/lib/release-manifest.ts' 'src/routes/__root.tsx' 'src/routes/index.tsx' 'src/routes/povtornyy-zakaz.tsx' 'src/routes/privacy.tsx' 'src/routes/zakaz-v-ceh.tsx' 'src/routes/zakaz.tsx' 't2-site-module/cehovod/site-host-port.ts' 'vite.config.ts' 'scripts/verify-lockfile-sync.test.ts' 'scripts/verify-lockfile-sync.ts' 'src/host/dispatch-source-resolver.test.ts' 'src/host/dispatch-source-resolver.ts' 'src/host/workspace-overview.test.ts' 'src/host/workspace-overview.ts' 'scripts/t3-platform-inputs.mjs' 'scripts/lib/t3-agent-connection-witness.mjs' >"$RUNNER_TEMP/d05-040-format.log" 2>&1 || { echo D05_040_FORMAT_FAIL; exit 1; }
           # Normalize once using the real production configuration, never a second generator.
-          npm run prepare:static >"$RUNNER_TEMP/d05-033-generate.log" 2>&1
+          npm run prepare:static >"$RUNNER_TEMP/d05-040-generate.log" 2>&1
           git add -u
-          VITE_CEHOVOD_T3_BUILD=1 IWXA_CEHOVOD_HOST_ORIGIN=https://cehovod.ru node node_modules/vite/bin/vite.js build >"$RUNNER_TEMP/d05-033-canonical-router.log" 2>&1 || { echo D05_MATERIAL_VITE_NORMALIZATION_FAIL; exit 1; }
+          VITE_CEHOVOD_T3_BUILD=1 IWXA_CEHOVOD_HOST_ORIGIN=https://cehovod.ru node node_modules/vite/bin/vite.js build >"$RUNNER_TEMP/d05-040-canonical-router.log" 2>&1 || { echo D05_MATERIAL_VITE_NORMALIZATION_FAIL; exit 1; }
           python3 - <<'PY'
           import subprocess
           changed = set(subprocess.check_output(["git","diff","--name-only","--","src","t2-site-module"],text=True).splitlines())
@@ -133,62 +135,62 @@ jobs:
           PY
           node --check public/assets/cehovod-t3-bootstrap.mjs
           node --check scripts/d05-first-use-real-kernel-witness.mjs
+          node --check scripts/lib/t3-agent-connection-witness.mjs
           node --check scripts/d05-t3-real-model-witness.mjs
           git diff --check
           git add -u
           tree="$(git write-tree)"
           echo "tree=$tree" >>"$GITHUB_OUTPUT"
-          echo "D05_033_NORMALIZED_TREE=$tree"
-      - name: Import exact published 0.3.3 archive
+          echo "D05_040_NORMALIZED_TREE=$tree"
+      - name: Import exact published 0.4.0 archive
         shell: bash
         working-directory: site
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release download t3-platform-v0.3.3 --repo Faust-S/knowledge --pattern platform-inputs.zip --dir "$RUNNER_TEMP" >"$RUNNER_TEMP/d05-033-download.log" 2>&1 || { echo D05_033_DOWNLOAD_FAIL; exit 1; }
-          echo "e573cadb5bac9f25f5eaa159e12f38ef1781962cc8e23908bab2bc3032424316  $RUNNER_TEMP/platform-inputs.zip" | shasum -a 256 -c
+          gh release download t3-platform-v0.4.0 --repo Faust-S/knowledge --pattern platform-inputs.zip --dir "$RUNNER_TEMP" >"$RUNNER_TEMP/d05-040-download.log" 2>&1 || { echo D05_040_DOWNLOAD_FAIL; exit 1; }
+          echo "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964  $RUNNER_TEMP/platform-inputs.zip" | shasum -a 256 -c
           node scripts/t3-platform-inputs.mjs verify "$RUNNER_TEMP/platform-inputs.zip"
-          echo D05_033_ORIGINAL_PLATFORM_PASS
+          echo D05_040_ORIGINAL_PLATFORM_PASS
       - name: Confirm previous complete release and inherited evidence
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api repos/Faust-S/knowledge/actions/runs/46142673103 >"$RUNNER_TEMP/d05-033-prior.json"
-          gh api repos/Faust-S/knowledge/actions/jobs/140971893427 >"$RUNNER_TEMP/d05-033-prior-job.json"
+          gh api repos/Faust-S/knowledge/actions/runs/46142673103 >"$RUNNER_TEMP/d05-040-prior.json"
+          gh api repos/Faust-S/knowledge/actions/jobs/140971893427 >"$RUNNER_TEMP/d05-040-prior-job.json"
           node --input-type=module <<'JS'
           import assert from "node:assert/strict";
           import {readFileSync} from "node:fs";
           const read=p=>JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/"+p,"utf8"));
-          const r=read("d05-033-prior.json"),j=read("d05-033-prior-job.json");
+          const r=read("d05-040-prior.json"),j=read("d05-040-prior-job.json");
           assert.equal(r.conclusion,"success");
           assert.equal(r.head_sha,"8df2220ac92e9cefbfe051485dc2694259d39fbc");
           assert.equal(j.conclusion,"success");
           assert.equal(j.run_id,46142673103);
-          console.log("D05_033_PREVIOUS_QUALIFIED_RELEASE_PASS");
+          console.log("D05_040_PREVIOUS_QUALIFIED_RELEASE_PASS");
           JS
-      - name: Confirm T3 production and model evidence for unchanged implementation
+      - name: Confirm official stable promotion and upstream shared-model qualification
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api repos/Faust-S/knowledge/actions/runs/46154823269 >"$RUNNER_TEMP/d05-033-material-prior.json"
-          gh api repos/Faust-S/knowledge/actions/jobs/141009080302 >"$RUNNER_TEMP/d05-033-material-production.json"
-          gh api repos/Faust-S/knowledge/actions/jobs/141009080318 >"$RUNNER_TEMP/d05-033-material-hardware.json"
+          gh api repos/Faust-S/knowledge/actions/runs/46173118526 >"$RUNNER_TEMP/d05-040-release.json"
+          gh api repos/Faust-S/Center/actions/runs/46168488715 >"$RUNNER_TEMP/d05-040-ui.json"
+          gh api repos/Faust-S/Center/actions/runs/46159728383 >"$RUNNER_TEMP/d05-040-native.json"
           node --input-type=module <<'JS'
           import assert from "node:assert/strict";
           import {readFileSync} from "node:fs";
-          const read=p=>JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d05-033-material-"+p+".json","utf8"));
-          const r=read("prior"),p=read("production"),h=read("hardware");
-          assert.equal(r.id,46154823269);
-          assert.equal(p.run_id,r.id); assert.equal(h.run_id,r.id);
-          assert.equal(p.steps.find(s=>s.name==="Actual T3 autonomous production and independent cold physical Exchange")?.conclusion,"success");
-          assert.equal(h.conclusion,"success");
-          assert.equal(h.steps.find(s=>s.name==="Real model consent, online and cold offline consultation through new panel")?.conclusion,"success");
-          console.log("D05_MATERIAL_INHERITED_T3_PRODUCTION_AND_HARDWARE_PASS");
+          const read=p=>JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d05-040-"+p+".json","utf8"));
+          for(const [name,id] of [["release",46173118526],["ui",46168488715],["native",46159728383]]) {
+            const r=read(name);assert.equal(r.id,id);assert.equal(r.conclusion,"success");
+          }
+          assert.equal(read("release").head_sha,"a45e2b3915d038c2b75c43dffbdf6b2ba1f7eae1");
+          assert.equal(read("ui").head_sha,"3eb36569072e94e92b18854c611f9ee1b799e218");
+          console.log("D05_040_UPSTREAM_STABLE_SHARED_MODEL_EVIDENCE_PASS");
           JS
       - name: Check source contracts and targeted regressions
         shell: bash
@@ -197,11 +199,11 @@ jobs:
           set -euo pipefail
           failed=0
           for gate in prepare:static verify:package-manager verify:lockfile verify:docs verify:generated verify:static-build-contract typecheck lint verify:t3-skills; do
-            log="$RUNNER_TEMP/d05-033-source-$gate.log"
+            log="$RUNNER_TEMP/d05-040-source-$gate.log"
             if npm run "$gate" >"$log" 2>&1; then
-              echo "D05_033_SOURCE $gate PASS"
+              echo "D05_040_SOURCE $gate PASS"
             else
-              echo "D05_033_SOURCE $gate FAIL"
+              echo "D05_040_SOURCE $gate FAIL"
               grep -Eo '(src|scripts|public)/[A-Za-z0-9_.$/-]+\.(tsx?|mjs)\([0-9]+,[0-9]+\): error TS[0-9]+|prettier/prettier|CEHOVOD_[A-Z0-9_]+' "$log" | head -65 || true
               if [ "$gate" = verify:lockfile ]; then
                 grep -Eo '\[(root-lock-spec-mismatch|missing-resolved-package|resolved-version-mismatch|missing-optional-graph-package|optional-graph-version-mismatch|nitro-config-pin|unexpected-root-lock-spec|forbidden-editor-dependency)\]' "$log" | sort | uniq -c || true
@@ -221,31 +223,31 @@ jobs:
               failed=1
             fi
           done
-          log="$RUNNER_TEMP/d05-033-targeted.log"
-          if npx --no-install vitest run --reporter=json --outputFile="$RUNNER_TEMP/d05-033-targeted.json" >"$log" 2>&1; then
+          log="$RUNNER_TEMP/d05-040-targeted.log"
+          if npx --no-install vitest run --reporter=json --outputFile="$RUNNER_TEMP/d05-040-targeted.json" >"$log" 2>&1; then
             node --input-type=module <<'JS'
             import assert from "node:assert/strict";
             import {readFileSync} from "node:fs";
-            const r=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d05-033-targeted.json","utf8"));
+            const r=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d05-040-targeted.json","utf8"));
             const counts={total:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests};
             assert.ok(counts.total>0&&counts.total===counts.passed&&counts.failed===0&&counts.pending===0);
-            console.log("D05_033_TARGETED "+JSON.stringify(counts));
+            console.log("D05_040_TARGETED "+JSON.stringify(counts));
           JS
           else
-            echo D05_033_TARGETED_FAIL
+            echo D05_040_TARGETED_FAIL
             # Only file paths and counts, never assertion text, values or private source.
             node --input-type=module <<'JS'
             import {existsSync,readFileSync} from "node:fs";
-            const path=process.env.RUNNER_TEMP+"/d05-033-targeted.json";
-            if (!existsSync(path)) { console.log("D05_033_TEST_REPORT_MISSING"); }
+            const path=process.env.RUNNER_TEMP+"/d05-040-targeted.json";
+            if (!existsSync(path)) { console.log("D05_040_TEST_REPORT_MISSING"); }
             else {
               const r=JSON.parse(readFileSync(path,"utf8"));
-              console.log("D05_033_TEST_COUNTS "+JSON.stringify({total:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
+              console.log("D05_040_TEST_COUNTS "+JSON.stringify({total:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
               for (const suite of r.testResults??[]) {
                 const safe=String(suite.name).match(/(?:^|\/site\/)((?:src|scripts)\/[A-Za-z0-9_.$/-]+\.test\.tsx?)$/);
                 const failedTests=(suite.assertionResults??[]).flatMap((test,index)=>test.status==="failed"?[index+1]:[]);
                 if (suite.status==="failed" || failedTests.length)
-                  console.log("D05_033_FAILED_SUITE "+JSON.stringify({file:safe?.[1]??"unclassified",failedTests}));
+                  console.log("D05_040_FAILED_SUITE "+JSON.stringify({file:safe?.[1]??"unclassified",failedTests}));
               }
             }
           JS
@@ -256,7 +258,7 @@ jobs:
           node --experimental-strip-types --test scripts/site-owned-chrome.test.mjs scripts/lib/t3-model-install-consent.test.mjs scripts/lib/t3-assistant-vite-config.test.mjs
           test "$failed" -eq 0
           git diff --exit-code --quiet
-          echo D05_033_SOURCE_PASS
+          echo D05_040_SOURCE_PASS
       - name: Install existing protected Host browser witness dependencies
         shell: bash
         working-directory: one-core/packages/t3-core
@@ -264,32 +266,32 @@ jobs:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
         run: |
           set -euo pipefail
-          npm ci --include=dev --no-audit --no-fund >"$RUNNER_TEMP/d05-033-witness-npm.log" 2>&1 || { echo D05_033_WITNESS_NPM_FAIL; exit 1; }
-          npx --no-install playwright install chromium >"$RUNNER_TEMP/d05-033-browser-install.log" 2>&1 || { echo D05_033_BROWSER_INSTALL_FAIL; exit 1; }
+          npm ci --include=dev --no-audit --no-fund >"$RUNNER_TEMP/d05-040-witness-npm.log" 2>&1 || { echo D05_040_WITNESS_NPM_FAIL; exit 1; }
+          npx --no-install playwright install chromium >"$RUNNER_TEMP/d05-040-browser-install.log" 2>&1 || { echo D05_040_BROWSER_INSTALL_FAIL; exit 1; }
       - name: Prepare original protected HTTPS loopback Host
         shell: bash
         working-directory: site
         run: |
           set -euo pipefail
-          log="$RUNNER_TEMP/d05-033-loopback-host.log"
+          log="$RUNNER_TEMP/d05-040-loopback-host.log"
           code=0
-          npm run prepare:t3-host -- "$GITHUB_WORKSPACE/one-core/packages/t3-core" "$RUNNER_TEMP/d05-033-loopback-host" "$RUNNER_TEMP/platform-inputs.zip" "$GITHUB_WORKSPACE/assistant" https://127.0.0.1:34567 >"$log" 2>&1 || code=$?
+          npm run prepare:t3-host -- "$GITHUB_WORKSPACE/one-core/packages/t3-core" "$RUNNER_TEMP/d05-040-loopback-host" "$RUNNER_TEMP/platform-inputs.zip" "$GITHUB_WORKSPACE/assistant" https://127.0.0.1:34567 >"$log" 2>&1 || code=$?
           grep -E '^# (tests|pass|fail) [0-9]+$|^D05_[A-Z0-9_]+=(PASS|FAIL|NOT_RUN)$|^D05_[A-Z0-9_]+_PASS$|^CEHOVOD_[A-Z0-9_]+_PASS$|^CEHOVOD_T3_DYNAMIC_STAGE_[A-Z0-9_]+$|^\{"status":"(CEHOVOD_T3_[A-Z0-9_]+|D05_T3_RENDERED_LINK_AUDIT_PASS_NOT_PRODUCT_ACCEPTED)"' "$log" | tail -85 || true
           grep -Eo 'CEHOVOD_[A-Za-z0-9_-]{3,120}|IWXA_[A-Za-z0-9_-]{3,120}|TS[0-9]{4,6}|TimeoutError|AssertionError|ERR_[A-Z0-9_]+|(check-t3-[a-z-]+\.ts|d05-first-use-real-kernel-witness\.mjs):[0-9]+:[0-9]+' "$log" | sort -u | head -55 || true
-          if [ "$code" -ne 0 ]; then echo "D05_033_LOOPBACK_HOST_FAIL"; exit "$code"; fi
-          echo "D05_033_LOOPBACK_HOST_PASS"
+          if [ "$code" -ne 0 ]; then echo "D05_040_LOOPBACK_HOST_FAIL"; exit "$code"; fi
+          echo "D05_040_LOOPBACK_HOST_PASS"
       - name: Build exact T3 loopback distribution
         shell: bash
         working-directory: site
         run: |
           set -euo pipefail
-          log="$RUNNER_TEMP/d05-033-loopback-dist.log"
+          log="$RUNNER_TEMP/d05-040-loopback-dist.log"
           code=0
-          node scripts/build-cehovod-t3-local-site.mjs "$RUNNER_TEMP/d05-033-loopback-host" "$RUNNER_TEMP/platform-inputs.zip" >"$log" 2>&1 || code=$?
+          node scripts/build-cehovod-t3-local-site.mjs "$RUNNER_TEMP/d05-040-loopback-host" "$RUNNER_TEMP/platform-inputs.zip" >"$log" 2>&1 || code=$?
           grep -E '^# (tests|pass|fail) [0-9]+$|^D05_[A-Z0-9_]+=(PASS|FAIL|NOT_RUN)$|^D05_[A-Z0-9_]+_PASS$|^CEHOVOD_[A-Z0-9_]+_PASS$|^CEHOVOD_T3_DYNAMIC_STAGE_[A-Z0-9_]+$|^\{"status":"(CEHOVOD_T3_[A-Z0-9_]+|D05_T3_RENDERED_LINK_AUDIT_PASS_NOT_PRODUCT_ACCEPTED)"' "$log" | tail -85 || true
           grep -Eo 'CEHOVOD_[A-Za-z0-9_-]{3,120}|IWXA_[A-Za-z0-9_-]{3,120}|TS[0-9]{4,6}|TimeoutError|AssertionError|ERR_[A-Z0-9_]+|(check-t3-[a-z-]+\.ts|d05-first-use-real-kernel-witness\.mjs):[0-9]+:[0-9]+' "$log" | sort -u | head -55 || true
-          if [ "$code" -ne 0 ]; then echo "D05_033_LOOPBACK_DIST_FAIL"; exit "$code"; fi
-          echo "D05_033_LOOPBACK_DIST_PASS"
+          if [ "$code" -ne 0 ]; then echo "D05_040_LOOPBACK_DIST_FAIL"; exit "$code"; fi
+          echo "D05_040_LOOPBACK_DIST_PASS"
       - name: Actual T3 autonomous production and independent cold physical Exchange
         shell: bash
         working-directory: site
@@ -297,22 +299,26 @@ jobs:
           D05_T2_WITNESS_COPY: ${{ github.workspace }}/one-core/packages/t3-core
           D05_T3_WITNESS_MATERIALIZER: ${{ github.workspace }}/one-core/packages/t3-core/scripts/materialize-t3-domain-mode.mjs
           D05_FIRST_USE_T3: '1'
+          D05_T3_SHARED_AGENT_WITNESS: '1'
           D05_FIRST_USE_T3_OFFLINE_CASE001: '1'
           D05_FIRST_USE_CASE001: '1'
           D05_FIRST_USE_CASE001_COSTED: '1'
           D05_FIRST_USE_CASE001_EXCHANGE: '1'
         run: |
           set -euo pipefail
-          log="$RUNNER_TEMP/d05-033-autonomous-production.log"
+          log="$RUNNER_TEMP/d05-040-autonomous-production.log"
           code=0
           node scripts/d05-first-use-real-kernel-witness.mjs >"$log" 2>&1 || code=$?
           grep -E '^# (tests|pass|fail) [0-9]+$|^D05_[A-Z0-9_]+=(PASS|FAIL|NOT_RUN)$|^D05_[A-Z0-9_]+_PASS$|^CEHOVOD_[A-Z0-9_]+_PASS$|^CEHOVOD_T3_DYNAMIC_STAGE_[A-Z0-9_]+$|^\{"status":"(CEHOVOD_T3_[A-Z0-9_]+|D05_T3_RENDERED_LINK_AUDIT_PASS_NOT_PRODUCT_ACCEPTED)"' "$log" | tail -85 || true
           grep -Eo 'CEHOVOD_[A-Za-z0-9_-]{3,120}|IWXA_[A-Za-z0-9_-]{3,120}|TS[0-9]{4,6}|TimeoutError|AssertionError|ERR_[A-Z0-9_]+|(check-t3-[a-z-]+\.ts|d05-first-use-real-kernel-witness\.mjs):[0-9]+:[0-9]+' "$log" | sort -u | head -55 || true
-          if [ "$code" -ne 0 ]; then echo "D05_033_AUTONOMOUS_PRODUCTION_FAIL"; exit "$code"; fi
-          grep -E '^D05_WORKSPACE_WARM_OPEN \{"elapsedMs":[0-9]+,"scripts":[0-9]+,"decodedBytes":[0-9]+\}$' "$log"
-          grep -E '^D05_WORKSPACE_REPEAT_OPEN \{"elapsedMs":[0-9]+\}$' "$log"
+          grep -E '^D05_(FIRST_USE_FAILURE_(CODE|CATEGORY|STAGE|CLASS)|CASE001_FAILURE_STAGE)=[A-Za-z0-9_-]+$' "$log" || true
+          if [ "$code" -ne 0 ]; then echo "D05_040_AUTONOMOUS_PRODUCTION_FAIL"; exit "$code"; fi
+          grep -E '^D05_WORKSPACE_WARM_OPEN \{"elapsedMs":[0-9]+,"overviewMs":[0-9]+,"selectionMs":[0-9]+,"explicitSelection":(true|false),"scripts":[0-9]+,"decodedBytes":[0-9]+\}$' "$log"
+          grep -E '^D05_WORKSPACE_REPEAT_OPEN \{"elapsedMs":[0-9]+,"overviewMs":[0-9]+,"selectionMs":[0-9]+,"explicitSelection":(true|false)\}$' "$log"
+          grep -Fxq "D05_T3_SHARED_AGENT_TRANSPORT=PASS" "$log"
+          grep -Fxq "D05_T3_SHARED_AGENT_PERMISSION_RELOAD_REVOKE_PASS" "$log"
           grep -Fxq "D05_WORKSPACE_NATIVE_NAVIGATION=PASS" "$log"
-          echo "D05_033_AUTONOMOUS_PRODUCTION_PASS"
+          echo "D05_040_AUTONOMOUS_PRODUCTION_PASS"
           for marker in D05_T3_ASSISTANT_EXPLICIT_ORDER_HANDOFF D05_T3_CASE001_RECEIVER_EMPTY_SNAPSHOT D05_T3_CASE001_SERVER_STOPPED D05_CASE001_ACTUALS_120_REWORK_4_SCRAP_0 D05_CASE001_TWENTY_SEVEN_RESULT_CLOSED_COLD_RECOVERY D05_T3_CASE001_OFFLINE_PRODUCTION_CLOSED D05_CASE001_PHYSICAL_IWXA_EXPORTED D05_CASE001_IWXA_CLEAN_PROFILE_27_RESULTS_AND_EVENTS D05_CASE001_IWXA_CLEAN_PROFILE_COLD_RECOVERY D05_T3_CASE001_OFFLINE_PHYSICAL_EXCHANGE D05_T3_CASE001_COLD_OFFLINE_COMPLETE D05_FIRST_USE_REAL_T2_CROSS_SERVICE; do
             grep -Fxq "$marker=PASS" "$log"
           done
@@ -321,20 +327,20 @@ jobs:
         working-directory: site
         run: |
           set -euo pipefail
-          log="$RUNNER_TEMP/d05-033-canonical-host.log"
+          log="$RUNNER_TEMP/d05-040-canonical-host.log"
           code=0
-          (rm -rf dist .native-build "$RUNNER_TEMP/d05-033-loopback-host" && npm run prepare:t3-host -- "$GITHUB_WORKSPACE/one-core/packages/t3-core" "$RUNNER_TEMP/d05-033-canonical-host" "$RUNNER_TEMP/platform-inputs.zip" "$GITHUB_WORKSPACE/assistant" https://cehovod.ru && npm run retain:t3-inputs -- "$RUNNER_TEMP/d05-033-canonical-host" "$RUNNER_TEMP/platform-inputs.zip") >"$log" 2>&1 || code=$?
+          (rm -rf dist .native-build "$RUNNER_TEMP/d05-040-loopback-host" && npm run prepare:t3-host -- "$GITHUB_WORKSPACE/one-core/packages/t3-core" "$RUNNER_TEMP/d05-040-canonical-host" "$RUNNER_TEMP/platform-inputs.zip" "$GITHUB_WORKSPACE/assistant" https://cehovod.ru && npm run retain:t3-inputs -- "$RUNNER_TEMP/d05-040-canonical-host" "$RUNNER_TEMP/platform-inputs.zip") >"$log" 2>&1 || code=$?
           grep -E '^# (tests|pass|fail) [0-9]+$|^D05_[A-Z0-9_]+=(PASS|FAIL|NOT_RUN)$|^D05_[A-Z0-9_]+_PASS$|^CEHOVOD_[A-Z0-9_]+_PASS$|^CEHOVOD_T3_DYNAMIC_STAGE_[A-Z0-9_]+$|^\{"status":"(CEHOVOD_T3_[A-Z0-9_]+|D05_T3_RENDERED_LINK_AUDIT_PASS_NOT_PRODUCT_ACCEPTED)"' "$log" | tail -85 || true
           grep -Eo 'CEHOVOD_[A-Za-z0-9_-]{3,120}|IWXA_[A-Za-z0-9_-]{3,120}|TS[0-9]{4,6}|TimeoutError|AssertionError|ERR_[A-Z0-9_]+|(check-t3-[a-z-]+\.ts|d05-first-use-real-kernel-witness\.mjs):[0-9]+:[0-9]+' "$log" | sort -u | head -55 || true
-          if [ "$code" -ne 0 ]; then echo "D05_033_CANONICAL_HOST_FAIL"; exit "$code"; fi
+          if [ "$code" -ne 0 ]; then echo "D05_040_CANONICAL_HOST_FAIL"; exit "$code"; fi
           git diff --exit-code --quiet
-          echo "D05_033_CANONICAL_HOST_PASS"
+          echo "D05_040_CANONICAL_HOST_PASS"
       - name: Build canonical final distribution and verify origin
         shell: bash
         working-directory: site
         run: |
           set -euo pipefail
-          log="$RUNNER_TEMP/d05-033-canonical-dist.log"
+          log="$RUNNER_TEMP/d05-040-canonical-dist.log"
           code=0
           (node scripts/build-cehovod-t3-local-site.mjs && npm run verify:product:t3 -- --production) >"$log" 2>&1 || code=$?
           grep -E '^# (tests|pass|fail) [0-9]+$|^D05_[A-Z0-9_]+=(PASS|FAIL|NOT_RUN)$|^D05_[A-Z0-9_]+_PASS$|^CEHOVOD_[A-Z0-9_]+_PASS$|^CEHOVOD_T3_DYNAMIC_STAGE_[A-Z0-9_]+$|^\{"status":"(CEHOVOD_T3_[A-Z0-9_]+|D05_T3_RENDERED_LINK_AUDIT_PASS_NOT_PRODUCT_ACCEPTED)"' "$log" | tail -85 || true
@@ -346,16 +352,16 @@ jobs:
           print("D05_MATERIAL_POST_BUILD_DRIFT_COUNT="+str(len(changed)))
           print("D05_MATERIAL_POST_BUILD_ROUTER_CHANGED="+str("src/routeTree.gen.ts" in changed).lower())
           PY
-          if [ "$code" -ne 0 ]; then echo "D05_033_CANONICAL_DIST_FAIL"; exit "$code"; fi
+          if [ "$code" -ne 0 ]; then echo "D05_040_CANONICAL_DIST_FAIL"; exit "$code"; fi
           git diff --exit-code --quiet
           node scripts/check-brand-cleanup.mjs --dist
-          echo "D05_033_CANONICAL_DIST_PASS"
+          echo "D05_040_CANONICAL_DIST_PASS"
       - name: Verify final public HTML and all material pages in the browser
         shell: bash
         working-directory: site
         run: |
           set -euo pipefail
-          log="$RUNNER_TEMP/d05-033-material-browser.log"
+          log="$RUNNER_TEMP/d05-040-material-browser.log"
           code=0
           node --import tsx scripts/check-material-pages.ts >"$log" 2>&1 || code=$?
           grep -E '^\{"status":"D05_MATERIAL_STATIC_PASS","pages":[0-9]+,"materialPages":416,"links":[0-9]+\}$' "$log" || true
@@ -371,56 +377,56 @@ jobs:
           set -euo pipefail
           failed=0
           for test in check-t3-corner-controls check-t3-assistant-browser check-t3-assistant-dynamic check-t3-public-offline; do
-            log="$RUNNER_TEMP/d05-033-$test.log"
+            log="$RUNNER_TEMP/d05-040-$test.log"
             code=0
             node --import tsx "scripts/$test.ts" >"$log" 2>&1 || code=$?
             grep -E '^CEHOVOD_T3_(DYNAMIC_STAGE_[A-Z0-9_]+|DYNAMIC_FAILURE [A-Za-z0-9_]+|ASSISTANT_PARTIAL_MOUNT_PASS_[01]_[01]|ASSISTANT_BROWSER_DIAG |ASSISTANT_BROWSER_ROUTE_)|^\{"status":"CEHOVOD_T3_' "$log" | tail -100 || true
             grep -Eo 'CEHOVOD_T3_[A-Za-z0-9_-]{3,120}|check-t3-[a-z-]+\.ts:[0-9]+:[0-9]+|TimeoutError|AssertionError|ReferenceError' "$log" | sort -u | head -80 || true
-            if [ "$code" -eq 0 ]; then echo "D05_033_BROWSER $test PASS"; else echo "D05_033_BROWSER $test FAIL"; failed=1; fi
+            if [ "$code" -eq 0 ]; then echo "D05_040_BROWSER $test PASS"; else echo "D05_040_BROWSER $test FAIL"; failed=1; fi
           done
           test "$failed" -eq 0
-          grep -q '^{"status":"CEHOVOD_T3_CORNER_PASS",' "$RUNNER_TEMP/d05-033-check-t3-corner-controls.log"
-          grep -q '^{"status":"CEHOVOD_T3_ASSISTANT_NO_MODEL_PASS",' "$RUNNER_TEMP/d05-033-check-t3-assistant-browser.log"
-          grep -q '^{"status":"CEHOVOD_T3_DYNAMIC_CONTEXT_PASS",' "$RUNNER_TEMP/d05-033-check-t3-assistant-dynamic.log"
-          grep -q '^{"status":"CEHOVOD_T3_PUBLIC_COLD_OFFLINE_PASS",' "$RUNNER_TEMP/d05-033-check-t3-public-offline.log"
-          grep -q '^{"status":"CEHOVOD_T3_ALL_SITE_COLD_PASS",' "$RUNNER_TEMP/d05-033-check-t3-public-offline.log"
-          grep -q '^{"status":"CEHOVOD_T3_OFFLINE_MATERIAL_PASS","materialPages":416}$' "$RUNNER_TEMP/d05-033-check-t3-public-offline.log"
-          grep -q '^CEHOVOD_T3_OFFLINE_ARTICLE_SEARCH_PASS$' "$RUNNER_TEMP/d05-033-check-t3-public-offline.log"
+          grep -q '^{"status":"CEHOVOD_T3_CORNER_PASS",' "$RUNNER_TEMP/d05-040-check-t3-corner-controls.log"
+          grep -q '^{"status":"CEHOVOD_T3_ASSISTANT_NO_MODEL_PASS",' "$RUNNER_TEMP/d05-040-check-t3-assistant-browser.log"
+          grep -q '^{"status":"CEHOVOD_T3_DYNAMIC_CONTEXT_PASS",' "$RUNNER_TEMP/d05-040-check-t3-assistant-dynamic.log"
+          grep -q '^{"status":"CEHOVOD_T3_PUBLIC_COLD_OFFLINE_PASS",' "$RUNNER_TEMP/d05-040-check-t3-public-offline.log"
+          grep -q '^{"status":"CEHOVOD_T3_ALL_SITE_COLD_PASS",' "$RUNNER_TEMP/d05-040-check-t3-public-offline.log"
+          grep -q '^{"status":"CEHOVOD_T3_OFFLINE_MATERIAL_PASS","materialPages":416}$' "$RUNNER_TEMP/d05-040-check-t3-public-offline.log"
+          grep -q '^CEHOVOD_T3_OFFLINE_ARTICLE_SEARCH_PASS$' "$RUNNER_TEMP/d05-040-check-t3-public-offline.log"
       - name: Verify actual Apache routing and all external anchors
         shell: bash
         working-directory: site
         run: |
           set -euo pipefail
           if ! command -v apache2 >/dev/null 2>&1 && ! command -v httpd >/dev/null 2>&1; then
-            sudo apt-get update -qq >"$RUNNER_TEMP/d05-033-apache-install.log" 2>&1
-            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq apache2 >>"$RUNNER_TEMP/d05-033-apache-install.log" 2>&1
+            sudo apt-get update -qq >"$RUNNER_TEMP/d05-040-apache-install.log" 2>&1
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq apache2 >>"$RUNNER_TEMP/d05-040-apache-install.log" 2>&1
           fi
           set -euo pipefail
-          log="$RUNNER_TEMP/d05-033-apache.log"
+          log="$RUNNER_TEMP/d05-040-apache.log"
           code=0
           npm run check:htaccess:strict >"$log" 2>&1 || code=$?
           grep -E '^# (tests|pass|fail) [0-9]+$|^D05_[A-Z0-9_]+=(PASS|FAIL|NOT_RUN)$|^D05_[A-Z0-9_]+_PASS$|^CEHOVOD_[A-Z0-9_]+_PASS$|^CEHOVOD_T3_DYNAMIC_STAGE_[A-Z0-9_]+$|^\{"status":"(CEHOVOD_T3_[A-Z0-9_]+|D05_T3_RENDERED_LINK_AUDIT_PASS_NOT_PRODUCT_ACCEPTED)"' "$log" | tail -85 || true
           grep -Eo 'CEHOVOD_[A-Za-z0-9_-]{3,120}|IWXA_[A-Za-z0-9_-]{3,120}|TS[0-9]{4,6}|TimeoutError|AssertionError|ERR_[A-Z0-9_]+|(check-t3-[a-z-]+\.ts|d05-first-use-real-kernel-witness\.mjs):[0-9]+:[0-9]+' "$log" | sort -u | head -55 || true
-          if [ "$code" -ne 0 ]; then echo "D05_033_APACHE_FAIL"; exit "$code"; fi
-          echo "D05_033_APACHE_PASS"
+          if [ "$code" -ne 0 ]; then echo "D05_040_APACHE_FAIL"; exit "$code"; fi
+          echo "D05_040_APACHE_PASS"
           grep -Eq '^  Apache integration[[:space:]]*:[[:space:]]*PASS$' "$log"
-          python3 "$GITHUB_WORKSPACE/harness/qualification/d05/current-hosting/external-links.py" dist "$RUNNER_TEMP/d05-033-external.json"
+          python3 "$GITHUB_WORKSPACE/harness/qualification/d05/current-hosting/external-links.py" dist "$RUNNER_TEMP/d05-040-external.json"
       - name: Verify reproducible retained-input distribution and rollback
         shell: bash
         working-directory: site
         run: |
           set -euo pipefail
-          log="$RUNNER_TEMP/d05-033-repro.log"
+          log="$RUNNER_TEMP/d05-040-repro.log"
           code=0
           node scripts/check-t3-dist-reproducibility.mjs >"$log" 2>&1 || code=$?
           grep -E '^# (tests|pass|fail) [0-9]+$|^D05_[A-Z0-9_]+=(PASS|FAIL|NOT_RUN)$|^D05_[A-Z0-9_]+_PASS$|^CEHOVOD_[A-Z0-9_]+_PASS$|^CEHOVOD_T3_DYNAMIC_STAGE_[A-Z0-9_]+$|^\{"status":"(CEHOVOD_T3_[A-Z0-9_]+|D05_T3_RENDERED_LINK_AUDIT_PASS_NOT_PRODUCT_ACCEPTED)"' "$log" | tail -85 || true
           grep -Eo 'CEHOVOD_[A-Za-z0-9_-]{3,120}|IWXA_[A-Za-z0-9_-]{3,120}|TS[0-9]{4,6}|TimeoutError|AssertionError|ERR_[A-Z0-9_]+|(check-t3-[a-z-]+\.ts|d05-first-use-real-kernel-witness\.mjs):[0-9]+:[0-9]+' "$log" | sort -u | head -55 || true
-          if [ "$code" -ne 0 ]; then echo "D05_033_REPRO_FAIL"; exit "$code"; fi
-          echo "D05_033_REPRO_PASS"
+          if [ "$code" -ne 0 ]; then echo "D05_040_REPRO_FAIL"; exit "$code"; fi
+          echo "D05_040_REPRO_PASS"
           grep -E '^\{"status":"CEHOVOD_T3_REPRO_PASS","files":[0-9]+,"invalidInputPreservedDist":true,"exactBytes":true,"productAccepted":false\}$' "$log"
       - name: Destroy private temporary source and unencrypted logs
         shell: bash
         if: always()
         run: |
-          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP/d05-033-canonical-host" "$RUNNER_TEMP/d05-033-loopback-host"
-          rm -f "$RUNNER_TEMP"/d05-033-*.log "$RUNNER_TEMP"/d05-033-*.json "$RUNNER_TEMP/platform-inputs.zip" "$RUNNER_TEMP/cehovod-t3-0.3.3-delivery.zip"
+          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP/d05-040-canonical-host" "$RUNNER_TEMP/d05-040-loopback-host"
+          rm -f "$RUNNER_TEMP"/d05-040-*.log "$RUNNER_TEMP"/d05-040-*.json "$RUNNER_TEMP/platform-inputs.zip" "$RUNNER_TEMP/cehovod-t3-0.4.0-delivery.zip"
