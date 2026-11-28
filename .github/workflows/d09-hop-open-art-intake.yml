@@ -1,0 +1,53 @@
+name: D09 HOP public CC0 layered character source intake
+on:
+  push:
+    branches: ['ci/once/d09-hop-open-art-intake/**']
+    paths: ['.github/ci-requests/d09-hop-open-art-intake.json']
+permissions:
+  contents: read
+jobs:
+  intake:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Checkout public request guard
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit public source intake
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-open-art-intake --profile hop-public-cc0-source --revision mirror=d3497f4c9fc746dd981bb157dcd92efe91dd40a4
+      - name: Retrieve and inspect public CC0 archive
+        shell: bash
+        run: |
+          set -eu
+          target="$RUNNER_TEMP/hop-open-art.zip"
+          curl --fail --location --max-time 35 --max-filesize 2097152 --retry 1 --retry-delay 1 --silent --show-error 'https://opengameart.org/sites/default/files/maleandfemale.zip' -o "$target"
+          python3 - "$target" <<'PY'
+          import base64, hashlib, json, pathlib, struct, sys, zipfile
+          p=pathlib.Path(sys.argv[1])
+          b=p.read_bytes()
+          sha=hashlib.sha256(b).hexdigest()
+          print("PUBLIC_ART_SHA256="+sha)
+          if sha!="4169166467e643f78debaebf5ca59cd59b7d25045294bc568ccf19a4be04e9d7":
+              raise SystemExit("PUBLIC_ART_SOURCE_CHANGED")
+          with zipfile.ZipFile(p) as z:
+              infos=z.infolist()
+              if len(infos)>150 or sum(i.file_size for i in infos)>32*1024*1024:
+                  raise SystemExit("PUBLIC_ART_ARCHIVE_LIMIT")
+              for i in infos:
+                  if i.is_dir(): continue
+                  if i.filename.lower().endswith(".png"):
+                      data=z.read(i)
+                      if data[:8]!=bytes.fromhex("89504e470d0a1a0a"): raise SystemExit("NOT_PNG")
+                      w,h=struct.unpack(">II",data[16:24])
+                      print("PUBLIC_ART_ENTRY="+json.dumps({"path":i.filename,"bytes":len(data),"width":w,"height":h,"sha256":hashlib.sha256(data).hexdigest()},ensure_ascii=True))
+          encoded=base64.b64encode(b).decode("ascii")
+          for offset in range(0,len(encoded),4096):
+              print("PUBLIC_ART_ARCHIVE_CHUNK="+str(offset//4096)+":"+encoded[offset:offset+4096])
+          print("PUBLIC_ART_INTAKE=PASS")
+          PY
+      - name: Remove temporary public archive
+        if: always()
+        run: rm -f "$RUNNER_TEMP/hop-open-art.zip"
