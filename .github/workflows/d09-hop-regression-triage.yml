@@ -1,4 +1,4 @@
-name: D09 HOP native linked motion and editable character qualification
+name: D09 HOP linked palette regression and T3 0.4.0 release guards
 on:
   push:
     branches: ['ci/once/d09-hop-regression-triage/**']
@@ -18,8 +18,8 @@ jobs:
       matrix:
         include:
           - lane: targeted
-            sha: 4a409b749349bd15161b9096391802b3f0aa570f
-            tree: 0396a0e290f4d80604d642b4fc2a1b0e520d49ca
+            sha: 1b3cedca9ccea524cf3ae7ffb81fc2d562b2db94
+            tree: 37d6efeb8ba624f838853ba88b78d252ce000f16
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable source comparison
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-regression-triage --profile hop-regression-node24 --revision site=4a409b749349bd15161b9096391802b3f0aa570f --revision subject=a074c9cdec45cf2cb8e215bfe886293977e145d2
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-regression-triage --profile hop-regression-node24 --revision site=1b3cedca9ccea524cf3ae7ffb81fc2d562b2db94 --revision subject=12e11ba621b922c6144a88b901c3648f74a65f5e
       - name: Checkout exact site source
         uses: actions/checkout@v4
         with:
@@ -153,6 +153,14 @@ jobs:
           D09_REPORT
           else
             echo D09_REGRESSION_UNIT_REPORT=UNAVAILABLE
+          fi
+          if node --test tests/d09-hosting-dist.test.mjs tests/d09-offline-inventory.test.mjs > "$RUNNER_TEMP/d09-regression/t3-guards.log" 2>&1; then
+            echo D09_T3_RELEASE_GUARDS=PASS
+            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d09-regression/t3-guards.log"
+          else
+            echo D09_T3_RELEASE_GUARDS=FAIL
+            grep -E '^not ok [0-9]+ - ' "$RUNNER_TEMP/d09-regression/t3-guards.log" | cut -c1-140 | head -20 || true
+            failed=1
           fi
           exit "$failed"
       - name: Remove private inputs and logs
