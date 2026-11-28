@@ -1,3 +1,3 @@
 # Exact D11 hosting delivery identity, not an Agent candidate.
-CANDIDATE_PIN = "eb36d039472af1a3ff15cf030c808158561411b1"
-CANDIDATE_TREE = "c9275db5b7049488757ba52dd9d69e74dde4518f"
+CANDIDATE_PIN = "53608b4484bedff82d8a8dc23fcefdc6ceec6ab8"
+CANDIDATE_TREE = "2c94db629feb50a982fd84c086129157ea768887"

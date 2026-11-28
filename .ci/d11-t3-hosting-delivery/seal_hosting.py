@@ -24,12 +24,13 @@ RECIPIENT = "b9f6f34b406311981ccf68184c1eb7ca958d2893357879f201739195f0e22b60"
 ORIGIN = "https://advice-logistics.ru"
 DOMAIN = "ru.iwxa.advice-logistics"
 RUNTIME_SHA = "e1737245aba309e900203b458087ca07cb08d9ccc89901754e1122cbc9a01e78"
-NAME = "Advice-Logistics-T3-0.3.2-"+PIN[:8]+".zip"
+NAME = "Advice-Logistics-T3-0.3.3-"+PIN[:8]+".zip"
 REQUIRED = {".htaccess", "index.html", "workspace/index.html", "workspace/exchange/index.html",
             "workspace/lifecycle/index.html", "_iwxa/domain.json", "_iwxa/domain-shell.json",
             "_iwxa/runtime/0.3.6/runtime.js", "t3-sw.js", "t3-domain-mode.mjs",
-            "t3-offline-manifest.json", "t3-app-manifest.json"}
-BLOCKED_PARTS = {".git", ".github", "node_modules", "__pycache__", "diagnostics", "studio"}
+            "t3-offline-manifest.json", "t3-app-manifest.json", "d11-site-navigation.css",
+            "d11-t3-controls.css", "assets/d11-assistant-skills.json"}
+BLOCKED_PARTS = {".git", ".github", "node_modules", "__pycache__", "diagnostics", "studio", "internal"}
 BLOCKED_SUFFIXES = {".map", ".pem", ".key", ".safetensors", ".gguf", ".iwxae", ".zip", ".exe", ".pyc", ".ts", ".tsx", ".rs", ".log"}
 
 def require(ok, code):
@@ -193,12 +194,12 @@ def deliver(root, output):
             require(plain_check == plain, "ENCRYPTION_INPUT_DIGEST")
             check_envelope(envelope,size,plain,cipher)
             receipt = {"schema":"IWXA_D11_HOSTING_DELIVERY/1", "domain":DOMAIN, "origin":ORIGIN,
-                "site_commit":PIN,"site_tree":TREE,"subject_commit":"f266bec7e24592b210ea5129001b8fd766199f79",
-                "t3_commit":"8e26076ce66f0c26693a647e061fcd568e055b77","assistant_commit":"2c247482306f218a7d5be668de11e98f168862d4","t3_version":"0.3.2",
+                "site_commit":PIN,"site_tree":TREE,"subject_commit":"cf22d49b99407526afd50580934d433461f5ba4f",
+                "t3_commit":"30e3f98f944ffa351f2dfa9922f38bcca8b7d314","assistant_commit":"629aaa274f2d6ad915730ee0d817aedc33e53108","t3_version":"0.3.3",
                 "kernel":"0.3.6","recipient_public_sha256":RECIPIENT,
                 "zip_filename":NAME,"zip_sha256":plain,"zip_bytes":size,"files":len(original),
                 "offline_paths":paths,"encrypted_filename":envelope.name,"encrypted_sha256":cipher,
-                "encrypted_bytes":envelope.stat().st_size,"qualification_run":46127206898,
+                "encrypted_bytes":envelope.stat().st_size,"qualification_run":46162477161,
                 "build_run":os.environ.get("GITHUB_RUN_ID",""),
                 "status":"QUALIFIED_HOSTING_ARCHIVE_ENCRYPTED_NOT_DEPLOYED"}
             (output/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n",encoding="utf-8")
