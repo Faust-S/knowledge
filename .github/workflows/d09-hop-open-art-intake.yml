@@ -43,9 +43,13 @@ jobs:
                       if data[:8]!=bytes.fromhex("89504e470d0a1a0a"): raise SystemExit("NOT_PNG")
                       w,h=struct.unpack(">II",data[16:24])
                       print("PUBLIC_ART_ENTRY="+json.dumps({"path":i.filename,"bytes":len(data),"width":w,"height":h,"sha256":hashlib.sha256(data).hexdigest()},ensure_ascii=True))
-          encoded=base64.b64encode(b).decode("ascii")
-          for offset in range(0,len(encoded),4096):
-              print("PUBLIC_ART_ARCHIVE_CHUNK="+str(offset//4096)+":"+encoded[offset:offset+4096])
+          with zipfile.ZipFile(p) as z:
+              for gender in ("Female","Male"):
+                  for action in ("Idle","Walk"):
+                      for layer in ("","Hair_","Pants_","Shirt_","Duster_"):
+                          path=f"{gender}/Components/{gender}_{layer}{action}.png"
+                          data=z.read(path)
+                          print("PUBLIC_ART_LAYER="+json.dumps({"path":path,"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),"base64":base64.b64encode(data).decode("ascii")},separators=(",",":")))
           print("PUBLIC_ART_INTAKE=PASS")
           PY
       - name: Remove temporary public archive
