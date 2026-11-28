@@ -35,7 +35,7 @@ def git(*args, auth=False, allow_empty=False):
     result = subprocess.run(["git", "-c", "core.hooksPath=/dev/null", "-c", "credential.helper=", *args],
                             cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if result.returncode:
-        raise ValueError("GIT_OPERATION_FAILED")
+        raise ValueError("GIT_OPERATION_FAILED_" + next((a.upper().replace("-", "_") for a in args if a in ("rev-parse", "ls-remote", "add", "diff", "write-tree", "commit-tree", "push", "reset", "hash-object")), "UNKNOWN") + ("_AUTH" if b"403" in result.stderr or b"denied" in result.stderr.lower() else "_FAILED"))
     out = result.stdout
     require(allow_empty or bool(out.strip()), "EMPTY_GIT_RESULT")
     return out
