@@ -1,4 +1,4 @@
-name: D05 T3 0.4 remaining public and reproducibility qualification
+name: D05 T3 0.4 final material navigation qualification
 on:
   push:
     branches:
@@ -24,7 +24,7 @@ jobs:
       - name: Validate deliberate one-shot request
         shell: bash
         run: |
-          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.4.0-material-pages --revision site=0ed40caed090e27b64b2ff6ae91a4aa0effbbbd2 --revision subject=6852d55ae8e7100b480b2d5c0a10b92de1c7d467 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.4.0-material-pages --revision site=d96cfb07ffa7e10645ae5ce8a805086603e4911a --revision subject=6852d55ae8e7100b480b2d5c0a10b92de1c7d467 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
   linux:
     needs: admission
     runs-on: ubuntu-latest
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: 0ed40caed090e27b64b2ff6ae91a4aa0effbbbd2
+          ref: d96cfb07ffa7e10645ae5ce8a805086603e4911a
           path: site
           fetch-depth: 16
           persist-credentials: false
@@ -79,7 +79,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "0ed40caed090e27b64b2ff6ae91a4aa0effbbbd2"
+          test "$(git -C site rev-parse HEAD)" = "d96cfb07ffa7e10645ae5ce8a805086603e4911a"
           git -C site merge-base --is-ancestor "40c539d1e84914aca10212f38d496652c8788884" HEAD
           test "$(git -C domain rev-parse HEAD)" = "6852d55ae8e7100b480b2d5c0a10b92de1c7d467"
           test "$(git -C assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
@@ -101,6 +101,9 @@ jobs:
           prior = set(subprocess.check_output(["git","-C","site","diff","--name-only","--no-renames","4c9b79bdaed6a705b849069f7273289779eccd99","HEAD"],text=True).splitlines())
           assert prior == {"docs/product/ACTIVE_PLAN.md","scripts/check-material-pages.ts","src/data/article-catalog.ts","src/data/glossary.ts","src/data/materials.test.ts","src/data/materials.ts","src/routes/glossariy.index.tsx"}
           print("D05_040_PUBLIC_ONLY_DELTA_PASS")
+          delta=set(subprocess.check_output(["git","-C","site","diff","--name-only","--no-renames","0ed40caed090e27b64b2ff6ae91a4aa0effbbbd2","HEAD"],text=True).splitlines())
+          assert delta == {"scripts/check-material-pages.ts"}
+          print("D05_040_WITNESS_ONLY_DELTA_PASS")
           PY
           node --input-type=module <<'JS'
           import assert from "node:assert/strict";
@@ -147,6 +150,17 @@ jobs:
           tree="$(git write-tree)"
           echo "tree=$tree" >>"$GITHUB_OUTPUT"
           echo "D05_040_NORMALIZED_TREE=$tree"
+          # Prove the entire normalized tree is the earlier qualified tree
+          # when only the old, identically formatted witness is restored.
+          prior_blob="$(git show "0ed40caed090e27b64b2ff6ae91a4aa0effbbbd2:scripts/check-material-pages.ts" | npx --no-install prettier --stdin-filepath scripts/check-material-pages.ts | git hash-object -w --stdin)"
+          prior_index="$RUNNER_TEMP/d05-040-prior.index"
+          rm -f "$prior_index"
+          GIT_INDEX_FILE="$prior_index" git read-tree "$tree"
+          GIT_INDEX_FILE="$prior_index" git update-index --cacheinfo "100644,$prior_blob,scripts/check-material-pages.ts"
+          prior_tree="$(GIT_INDEX_FILE="$prior_index" git write-tree)"
+          rm -f "$prior_index"
+          test "$prior_tree" = "07d9d352a8e85c168eb0aa0f3c1e139e202b1386"
+          echo D05_040_PRIOR_NORMALIZED_TREE_EXACT_EXCEPT_WITNESS_PASS
       - name: Import exact published 0.4.0 archive
         shell: bash
         working-directory: site
@@ -220,73 +234,40 @@ jobs:
           assert.equal(read("ui").head_sha,"3eb36569072e94e92b18854c611f9ee1b799e218");
           console.log("D05_040_UPSTREAM_STABLE_SHARED_MODEL_EVIDENCE_PASS");
           JS
-      - name: Check source contracts and targeted regressions
+      - name: Verify previous complete source, assistant, offline, Apache and reproducibility evidence
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/Faust-S/knowledge/actions/runs/46182770858 >"$RUNNER_TEMP/d05-040-prior-public-run.json"
+          gh api repos/Faust-S/knowledge/actions/jobs/141095880412 >"$RUNNER_TEMP/d05-040-prior-public-job.json"
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import {readFileSync} from "node:fs";
+          const read=p=>JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d05-040-prior-public-"+p+".json","utf8"));
+          const r=read("run"),j=read("job");
+          assert.equal(r.id,46182770858);
+          assert.equal(r.head_sha,"1173277de9d65b592b78e0e4e7704b2133f4b96b");
+          assert.equal(j.id,141095880412);
+          assert.equal(j.run_id,r.id);
+          for (const name of ["Verify exact source, platform and unchanged subject","Install locked dependencies and normalize only edited surfaces","Import exact published 0.4.0 archive","Verify inherited exact T3 0.4 production, Exchange and shared Agent evidence","Confirm official stable promotion and upstream shared-model qualification","Check source contracts and targeted regressions","Prepare canonical Host and retain verified inputs","Build canonical final distribution and verify origin","Run all independent changed browser routes and actual fixed controls","Verify actual Apache routing and all external anchors","Verify reproducible retained-input distribution and rollback"]) {
+            assert.equal(j.steps.find(x=>x.name===name)?.conclusion,"success",name);
+          }
+          assert.equal(j.steps.find(x=>x.name==="Verify final public HTML and all material pages in the browser")?.conclusion,"failure");
+          console.log("D05_040_PRIOR_PUBLIC_EVIDENCE_INHERITED_NOT_RERUN");
+          JS
+      - name: Check changed witness and unchanged build contracts
         shell: bash
         working-directory: site
         run: |
           set -euo pipefail
-          failed=0
-          for gate in prepare:static verify:package-manager verify:lockfile verify:docs verify:generated verify:static-build-contract typecheck lint verify:t3-skills; do
-            log="$RUNNER_TEMP/d05-040-source-$gate.log"
-            if npm run "$gate" >"$log" 2>&1; then
-              echo "D05_040_SOURCE $gate PASS"
-            else
-              echo "D05_040_SOURCE $gate FAIL"
-              grep -Eo '(src|scripts|public)/[A-Za-z0-9_.$/-]+\.(tsx?|mjs)\([0-9]+,[0-9]+\): error TS[0-9]+|prettier/prettier|CEHOVOD_[A-Z0-9_]+' "$log" | head -65 || true
-              if [ "$gate" = verify:lockfile ]; then
-                grep -Eo '\[(root-lock-spec-mismatch|missing-resolved-package|resolved-version-mismatch|missing-optional-graph-package|optional-graph-version-mismatch|nitro-config-pin|unexpected-root-lock-spec|forbidden-editor-dependency)\]' "$log" | sort | uniq -c || true
-              fi
-              if [ "$gate" = typecheck ]; then
-                # Only report public route suggestions; do not print private source or full types.
-                python3 - "$log" <<'PY'
-          import re, sys
-          from pathlib import Path
-          for line in Path(sys.argv[1]).read_text().splitlines():
-              if "error TS2820" not in line or not line.startswith(("src/routes/glossariy", "src/routes/stati")):
-                  continue
-              for candidate in re.findall(r"/(?:glossariy|stati)/\$slug/?", line):
-                  print("D05_MATERIAL_TYPE_ROUTE", candidate)
-          PY
-              fi
-              failed=1
-            fi
-          done
-          log="$RUNNER_TEMP/d05-040-targeted.log"
-          if npx --no-install vitest run --reporter=json --outputFile="$RUNNER_TEMP/d05-040-targeted.json" >"$log" 2>&1; then
-            node --input-type=module <<'JS'
-            import assert from "node:assert/strict";
-            import {readFileSync} from "node:fs";
-            const r=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d05-040-targeted.json","utf8"));
-            const counts={total:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests};
-            assert.ok(counts.total>0&&counts.total===counts.passed&&counts.failed===0&&counts.pending===0);
-            console.log("D05_040_TARGETED "+JSON.stringify(counts));
-          JS
-          else
-            echo D05_040_TARGETED_FAIL
-            # Only file paths and counts, never assertion text, values or private source.
-            node --input-type=module <<'JS'
-            import {existsSync,readFileSync} from "node:fs";
-            const path=process.env.RUNNER_TEMP+"/d05-040-targeted.json";
-            if (!existsSync(path)) { console.log("D05_040_TEST_REPORT_MISSING"); }
-            else {
-              const r=JSON.parse(readFileSync(path,"utf8"));
-              console.log("D05_040_TEST_COUNTS "+JSON.stringify({total:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
-              for (const suite of r.testResults??[]) {
-                const safe=String(suite.name).match(/(?:^|\/site\/)((?:src|scripts)\/[A-Za-z0-9_.$/-]+\.test\.tsx?)$/);
-                const failedTests=(suite.assertionResults??[]).flatMap((test,index)=>test.status==="failed"?[index+1]:[]);
-                if (suite.status==="failed" || failedTests.length)
-                  console.log("D05_040_FAILED_SUITE "+JSON.stringify({file:safe?.[1]??"unclassified",failedTests}));
-              }
-            }
-          JS
-            failed=1
-          fi
-          node scripts/check-brand-cleanup.mjs
-          node scripts/check-t3-native-context.mjs
-          node --experimental-strip-types --test scripts/site-owned-chrome.test.mjs scripts/lib/t3-model-install-consent.test.mjs scripts/lib/t3-assistant-vite-config.test.mjs
-          test "$failed" -eq 0
+          log="$RUNNER_TEMP/d05-040-witness-lint.log"
+          npx --no-install eslint scripts/check-material-pages.ts >"$log" 2>&1 || { echo D05_040_WITNESS_LINT_FAIL; exit 1; }
+          npm run verify:docs >"$RUNNER_TEMP/d05-040-docs.log" 2>&1
+          npm run verify:generated >"$RUNNER_TEMP/d05-040-generated.log" 2>&1
           git diff --exit-code --quiet
-          echo D05_040_SOURCE_PASS
+          echo D05_040_WITNESS_SOURCE_PASS
       - name: Prepare canonical Host and retain verified inputs
         shell: bash
         working-directory: site
@@ -333,71 +314,15 @@ jobs:
           node --import tsx scripts/check-material-pages.ts >"$log" 2>&1 || code=$?
           grep -E '^\{"status":"D05_MATERIAL_STATIC_PASS","pages":[0-9]+,"materialPages":416,"links":[0-9]+\}$' "$log" || true
           grep -E '^MATERIAL_HTTP_DIAG \{"path":"/[a-z0-9/-]+","status":[0-9]+,"directStatus":[0-9]+,"fromCache":(true|false),"fromServiceWorker":(true|false)\}$' "$log" || true
-          grep -E '^MATERIAL_LINK_DIAG \{"from":"(other|/[a-z0-9/-]*)","to":"(other|/[a-z0-9/-]*)","phase":"(visible|hit|click|destination)","width":[0-9]+\}$' "$log" || true
+          grep -E '^MATERIAL_LINK_DIAG \{"from":"(other|/[a-z0-9/-]*)","to":"(other|/[a-z0-9/-]*)","phase":"(visible|hit|click|destination)","width":[0-9]+,"fragments":[0-9]+,"obstructed":[0-9]+\}$' "$log" || true
+          grep -E '^MATERIAL_LINK_FRAGMENT_PASS \{"from":"(other|/[a-z0-9/-]*)","to":"(other|/[a-z0-9/-]*)","width":[0-9]+,"fragments":[0-9]+\}$' "$log" || true
           grep -Eo 'MATERIAL_[A-Z0-9_]+|TimeoutError|AssertionError|ReferenceError|TypeError' "$log" | sort -u || true
           if [ "$code" -ne 0 ]; then echo D05_MATERIAL_BROWSER_FAIL; exit "$code"; fi
           grep -Eq '^\{"status":"D05_MATERIAL_STATIC_PASS","pages":[0-9]+,"materialPages":416,"links":[0-9]+\}$' "$log"
           grep -E '^\{"status":"D05_MATERIAL_PAGES_PASS","terms":376,"articles":40,"verified":416,"viewports":\[375,1440\],"notFound":2,"pageErrors":0\}$' "$log"
-      - name: Run all independent changed browser routes and actual fixed controls
-        if: ${{ !cancelled() && steps.canonical_dist.outcome == 'success' }}
-        shell: bash
-        working-directory: site
-        run: |
-          set -euo pipefail
-          failed=0
-          for test in check-t3-corner-controls check-t3-assistant-browser check-t3-assistant-dynamic check-t3-public-offline; do
-            log="$RUNNER_TEMP/d05-040-$test.log"
-            code=0
-            node --import tsx "scripts/$test.ts" >"$log" 2>&1 || code=$?
-            grep -E '^CEHOVOD_T3_(DYNAMIC_STAGE_[A-Z0-9_]+|DYNAMIC_FAILURE [A-Za-z0-9_]+|ASSISTANT_PARTIAL_MOUNT_PASS_[01]_[01]|ASSISTANT_BROWSER_DIAG |ASSISTANT_BROWSER_ROUTE_)|^\{"status":"CEHOVOD_T3_' "$log" | tail -100 || true
-            grep -Eo 'CEHOVOD_T3_[A-Za-z0-9_-]{3,120}|check-t3-[a-z-]+\.ts:[0-9]+:[0-9]+|TimeoutError|AssertionError|ReferenceError' "$log" | sort -u | head -80 || true
-            if [ "$code" -eq 0 ]; then echo "D05_040_BROWSER $test PASS"; else echo "D05_040_BROWSER $test FAIL"; failed=1; fi
-          done
-          test "$failed" -eq 0
-          grep -q '^{"status":"CEHOVOD_T3_CORNER_PASS",' "$RUNNER_TEMP/d05-040-check-t3-corner-controls.log"
-          grep -q '^{"status":"CEHOVOD_T3_ASSISTANT_NO_MODEL_PASS",' "$RUNNER_TEMP/d05-040-check-t3-assistant-browser.log"
-          grep -q '^{"status":"CEHOVOD_T3_DYNAMIC_CONTEXT_PASS",' "$RUNNER_TEMP/d05-040-check-t3-assistant-dynamic.log"
-          grep -q '^{"status":"CEHOVOD_T3_PUBLIC_COLD_OFFLINE_PASS",' "$RUNNER_TEMP/d05-040-check-t3-public-offline.log"
-          grep -q '^{"status":"CEHOVOD_T3_ALL_SITE_COLD_PASS",' "$RUNNER_TEMP/d05-040-check-t3-public-offline.log"
-          grep -q '^{"status":"CEHOVOD_T3_OFFLINE_MATERIAL_PASS","materialPages":416}$' "$RUNNER_TEMP/d05-040-check-t3-public-offline.log"
-          grep -q '^CEHOVOD_T3_OFFLINE_ARTICLE_SEARCH_PASS$' "$RUNNER_TEMP/d05-040-check-t3-public-offline.log"
-      - name: Verify actual Apache routing and all external anchors
-        if: ${{ !cancelled() && steps.canonical_dist.outcome == 'success' }}
-        shell: bash
-        working-directory: site
-        run: |
-          set -euo pipefail
-          if ! command -v apache2 >/dev/null 2>&1 && ! command -v httpd >/dev/null 2>&1; then
-            sudo apt-get update -qq >"$RUNNER_TEMP/d05-040-apache-install.log" 2>&1
-            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq apache2 >>"$RUNNER_TEMP/d05-040-apache-install.log" 2>&1
-          fi
-          set -euo pipefail
-          log="$RUNNER_TEMP/d05-040-apache.log"
-          code=0
-          npm run check:htaccess:strict >"$log" 2>&1 || code=$?
-          grep -E '^# (tests|pass|fail) [0-9]+$|^D05_[A-Z0-9_]+=(PASS|FAIL|NOT_RUN)$|^D05_[A-Z0-9_]+_PASS$|^CEHOVOD_[A-Z0-9_]+_PASS$|^CEHOVOD_T3_DYNAMIC_STAGE_[A-Z0-9_]+$|^\{"status":"(CEHOVOD_T3_[A-Z0-9_]+|D05_T3_RENDERED_LINK_AUDIT_PASS_NOT_PRODUCT_ACCEPTED)"' "$log" | tail -85 || true
-          grep -Eo 'CEHOVOD_[A-Za-z0-9_-]{3,120}|IWXA_[A-Za-z0-9_-]{3,120}|TS[0-9]{4,6}|TimeoutError|AssertionError|ERR_[A-Z0-9_]+|(check-t3-[a-z-]+\.ts|d05-first-use-real-kernel-witness\.mjs):[0-9]+:[0-9]+' "$log" | sort -u | head -55 || true
-          if [ "$code" -ne 0 ]; then echo "D05_040_APACHE_FAIL"; exit "$code"; fi
-          echo "D05_040_APACHE_PASS"
-          grep -Eq '^  Apache integration[[:space:]]*:[[:space:]]*PASS$' "$log"
-          python3 "$GITHUB_WORKSPACE/harness/qualification/d05/current-hosting/external-links.py" dist "$RUNNER_TEMP/d05-040-external.json"
-      - name: Verify reproducible retained-input distribution and rollback
-        if: ${{ !cancelled() && steps.canonical_dist.outcome == 'success' }}
-        shell: bash
-        working-directory: site
-        run: |
-          set -euo pipefail
-          log="$RUNNER_TEMP/d05-040-repro.log"
-          code=0
-          node scripts/check-t3-dist-reproducibility.mjs >"$log" 2>&1 || code=$?
-          grep -E '^# (tests|pass|fail) [0-9]+$|^D05_[A-Z0-9_]+=(PASS|FAIL|NOT_RUN)$|^D05_[A-Z0-9_]+_PASS$|^CEHOVOD_[A-Z0-9_]+_PASS$|^CEHOVOD_T3_DYNAMIC_STAGE_[A-Z0-9_]+$|^\{"status":"(CEHOVOD_T3_[A-Z0-9_]+|D05_T3_RENDERED_LINK_AUDIT_PASS_NOT_PRODUCT_ACCEPTED)"' "$log" | tail -85 || true
-          grep -Eo 'CEHOVOD_[A-Za-z0-9_-]{3,120}|IWXA_[A-Za-z0-9_-]{3,120}|TS[0-9]{4,6}|TimeoutError|AssertionError|ERR_[A-Z0-9_]+|(check-t3-[a-z-]+\.ts|d05-first-use-real-kernel-witness\.mjs):[0-9]+:[0-9]+' "$log" | sort -u | head -55 || true
-          if [ "$code" -ne 0 ]; then echo "D05_040_REPRO_FAIL"; exit "$code"; fi
-          echo "D05_040_REPRO_PASS"
-          grep -E '^\{"status":"CEHOVOD_T3_REPRO_PASS","files":[0-9]+,"invalidInputPreservedDist":true,"exactBytes":true,"productAccepted":false\}$' "$log"
       - name: Destroy private temporary source and unencrypted logs
         shell: bash
         if: always()
         run: |
           rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP/d05-040-canonical-host" "$RUNNER_TEMP/d05-040-loopback-host"
-          rm -f "$RUNNER_TEMP"/d05-040-*.log "$RUNNER_TEMP"/d05-040-*.json "$RUNNER_TEMP/platform-inputs.zip" "$RUNNER_TEMP/cehovod-t3-0.4.0-delivery.zip"
+          rm -f "$RUNNER_TEMP/d05-040-prior.index" "$RUNNER_TEMP"/d05-040-*.log "$RUNNER_TEMP"/d05-040-*.json "$RUNNER_TEMP/platform-inputs.zip" "$RUNNER_TEMP/cehovod-t3-0.4.0-delivery.zip"
