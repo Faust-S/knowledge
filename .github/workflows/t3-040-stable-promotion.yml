@@ -1,0 +1,156 @@
+name: IWXA T3 0.4.0 stable metadata-only promotion
+on:
+  push:
+    branches: ['ci/once/t3-040-stable-promotion/**']
+    paths: ['.github/ci-requests/t3-040-stable-promotion.json']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: t3-040-stable-promotion
+  cancel-in-progress: false
+jobs:
+  promote:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BEFORE: ${{ github.event.before }}
+      SOURCE: '55bce290ae6ae46504ce3952112d9ec80792b2a3'
+      BASE: 'b7b9df2a166ecaaaa5eae93ade9aad35ffd1890b'
+      TAG: 't3-platform-v0.4.0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Verify exact deliberate release request and metadata-only source
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$GITHUB_REF_NAME" = "ci/once/t3-040-stable-promotion/$BEFORE"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $BEFORE"
+          test "$(git rev-list --parents -n 1 "$BEFORE")" = "$BEFORE $SOURCE"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/t3-040-stable-promotion.json')"
+          python - <<'PY'
+          import os,json
+          from pathlib import Path
+          r=json.loads(Path('.github/ci-requests/t3-040-stable-promotion.json').read_text())
+          assert r=={'schema':'iwxa.ci.once/1','workflow':'t3-040-stable-promotion','source':os.environ['SOURCE'],'candidate':os.environ['BASE'],'preparedSha':os.environ['BEFORE'],'candidateRun':46168488715,'artifactId':15272731651,'tag':os.environ['TAG']}
+          PY
+          git checkout --detach "$SOURCE"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse HEAD:packages/t3-core/src)" = ea6458132b8068102d90c63e6d37b100eafd26dc
+          test "$(git rev-parse "$BASE:packages/t3-core/src")" = ea6458132b8068102d90c63e6d37b100eafd26dc
+          git diff --quiet "$BASE" HEAD -- packages/t3-core/src packages/t3-core/integration-sources packages/t3-core/qualified-runtime packages/t3-core/scripts packages/t3-core/vite.config.ts
+          node --check packages/t3-core/scripts/package-t3-portable-platform.mjs
+          test -z "$(git ls-remote --tags origin "refs/tags/$TAG")"
+      - name: Retrieve the successful public Center artifact by exact identity
+        env:
+          ARTIFACT_READ_TOKEN: ${{ secrets.DOMEN }}
+        run: |
+          set -euo pipefail
+          # Existing public Center artifact only; no private source checkout or model download.
+          if ! gh api repos/Faust-S/Center/actions/artifacts/15272731651/zip > "$RUNNER_TEMP/qualified.zip"; then
+            test -n "$ARTIFACT_READ_TOKEN"
+            GH_TOKEN="$ARTIFACT_READ_TOKEN" gh api repos/Faust-S/Center/actions/artifacts/15272731651/zip > "$RUNNER_TEMP/qualified.zip"
+          fi
+          echo 'bd6236fc0da33a1326ee4e3efcc43269b4e28078034921ebf1c6c286923d7085  '"$RUNNER_TEMP/qualified.zip" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/qualified" "$RUNNER_TEMP/rc-input"
+          unzip -q "$RUNNER_TEMP/qualified.zip" -d "$RUNNER_TEMP/qualified"
+          echo '6afd7f56701462f8b1b0828bcb5059f03d219300923126d18d94f830a5e9e211  '"$RUNNER_TEMP/qualified/platform-inputs.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/qualified/platform-inputs.zip" -d "$RUNNER_TEMP/rc-input"
+          (cd "$RUNNER_TEMP/rc-input"; echo '72e10d3409462c12bb95505dd81111b4c0fff76778de6004381f6d86d6a2a1a0  t3-platform-inputs.json' | sha256sum -c -; sha256sum -c t3-platform-inputs.sha256 >/dev/null)
+          python - <<'PY'
+          import json,os,hashlib
+          from pathlib import Path
+          t=Path(os.environ['RUNNER_TEMP']); p=t/'qualified'; m=json.loads((t/'rc-input/t3-platform-inputs.json').read_text()); r=json.loads((p/'candidate-receipt.json').read_text()); q=json.loads((p/'qualification-result.json').read_text())
+          assert r['version']==m['version']==q['version']=='0.4.0-rc.3'
+          assert r['sourceCommit']==m['sourceCommit']==q['source']==os.environ['BASE']
+          assert r['sourceTree']==m['sourceTree']=='ea6458132b8068102d90c63e6d37b100eafd26dc'
+          assert r['sourcePackageGitTree']==m['sourcePackageGitTree']=='06e5eb5a75a4ca62f2df5f7bc7f508c5b118a1d4'
+          assert r['repositoryGitTree']==m['repositoryGitTree']=='1e22d3c46adc5ac82d2a388cd0501a2260f09dfb'
+          assert r['qualificationRun']==q['run']==46168488715
+          assert r['archiveSha256']=='6afd7f56701462f8b1b0828bcb5059f03d219300923126d18d94f830a5e9e211'
+          assert r['manifestSha256']=='72e10d3409462c12bb95505dd81111b4c0fff76778de6004381f6d86d6a2a1a0'
+          assert len(m['files'])==q['files']==r['manifestFiles']==174 and q['unchanged']==166
+          assert q['assistantSourceTests']==137 and q['publicSourceTests']==24
+          assert q['nativeRun']==46159728383 and q['publicSourceRun']==46162809490
+          assert q['assistant']=='c9d83058f0b84f150379038819f3db7c680ce537' and q['nativeAgent']=='71d96b74d4f8b445001de82bbe1da40310a5931f'
+          assert q['stableRelease']==False and q['installedAgent']==q['independentCodex']=='NOT_RUN'
+          print('T3_040_QUALIFIED_ARTIFACT_IDENTITY_PASS')
+          PY
+      - name: Promote qualified bytes using the existing portable packager
+        working-directory: packages/t3-core
+        run: |
+          set -euo pipefail
+          test ! -e dist
+          cp -a "$RUNNER_TEMP/rc-input/dist" dist
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {readFileSync,writeFileSync} from 'node:fs';
+          import {join} from 'node:path';
+          for(const name of ['package.json','package-lock.json']){
+            const old=readFileSync(join(process.env.RUNNER_TEMP,'rc-input',name),'utf8');
+            assert.equal(old.split('"version": "0.4.0-rc.3"').length-1,name==='package.json'?1:2);
+            assert.equal(JSON.parse(readFileSync(name,'utf8')).version,'0.4.0');
+            writeFileSync(name,old.replaceAll('"version": "0.4.0-rc.3"','"version": "0.4.0"'));
+          }
+          NODE
+          node scripts/package-t3-portable-platform.mjs "$RUNNER_TEMP/stable" "$SOURCE" "$GITHUB_RUN_ID"
+          mkdir "$RUNNER_TEMP/stable-input"
+          unzip -q "$RUNNER_TEMP/stable/platform-inputs.zip" -d "$RUNNER_TEMP/stable-input"
+          (cd "$RUNNER_TEMP/stable-input"; sha256sum -c t3-platform-inputs.sha256 >/dev/null)
+          python - <<'PY'
+          import json,os,hashlib
+          from pathlib import Path
+          t=Path(os.environ['RUNNER_TEMP']); a=t/'rc-input'; b=t/'stable-input'; p=t/'stable'
+          m=json.loads((a/'t3-platform-inputs.json').read_text()); n=json.loads((b/'t3-platform-inputs.json').read_text())
+          r=json.loads((p/'candidate-receipt.json').read_text()); q=json.loads((t/'qualified/qualification-result.json').read_text())
+          assert n['version']==r['version']=='0.4.0' and n['sourceCommit']==r['sourceCommit']==os.environ['SOURCE']
+          assert n['sourceTree']==m['sourceTree']=='ea6458132b8068102d90c63e6d37b100eafd26dc'
+          assert n['status']=='TECHNOLOGY_QUALIFIED_PORTABLE_INPUTS'
+          old={f['path']:f for f in m['files']}; new={f['path']:f for f in n['files']}
+          assert set(old)==set(new) and len(new)==174
+          changed=sorted(k for k in new if old[k]!=new[k])
+          assert changed==sorted(['package.json','package-lock.json','docs/t3-consolidation-sources.json']),changed
+          for k in new:
+              if k not in changed: assert (a/k).read_bytes()==(b/k).read_bytes(),k
+          for k in ['package.json','package-lock.json']:
+              assert (b/k).read_bytes()==(a/k).read_bytes().replace(b'"version": "0.4.0-rc.3"',b'"version": "0.4.0"')
+          assert n['originalKernel']=='0.3.6' and n['runtimeContract']=='1.3.0' and n['webllm']=='0.2.87'
+          assert n['modelWeightsIncluded']==n['nativeSignerIncluded']==n['installedProductAccepted']==n['domainMigrationAutoAuthorized']==False
+          assert hashlib.sha256((p/'platform-inputs.zip').read_bytes()).hexdigest()==r['archiveSha256']
+          assert hashlib.sha256((b/'t3-platform-inputs.json').read_bytes()).hexdigest()==r['manifestSha256']
+          result={'schema':'IWXA_T3_04_STABLE_PROMOTION/1','version':'0.4.0','source':os.environ['SOURCE'],'publicationRun':int(os.environ['GITHUB_RUN_ID']),'candidateRun':46168488715,'candidateArtifactId':15272731651,'candidateArchiveSha256':'6afd7f56701462f8b1b0828bcb5059f03d219300923126d18d94f830a5e9e211','candidate':q,'metadataOnlyDelta':{'files':174,'identical':171,'changed':changed},'receipt':r,'independentCodex':'NOT_RUN','installedAgent':'NOT_RUN','publishedDomain':'NOT_RUN','physicalMobile':'NOT_RUN','automaticMigration':False}
+          (p/'qualification-result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
+          print('T3_040_STABLE_EXACT_METADATA_DELTA_PASS '+json.dumps({'files':174,'identical':171,'changed':changed,'receipt':r}))
+          PY
+          cp "$RUNNER_TEMP/stable-input/t3-platform-inputs.json" "$RUNNER_TEMP/stable-input/t3-platform-inputs.sha256" "$RUNNER_TEMP/stable/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iwxa-t3-platform-inputs-0.4.0-55bce290ae6ae46504ce3952112d9ec80792b2a3
+          path: ${{ runner.temp }}/stable/
+          if-no-files-found: error
+          retention-days: 90
+      - name: Publish exact stable platform
+        run: |
+          set -euo pipefail
+          test -z "$(git ls-remote --tags origin "refs/tags/$TAG")"
+          gh release create "$TAG" "$RUNNER_TEMP/stable/"* --repo "$GITHUB_REPOSITORY" --target "$SOURCE" --title "IWXA T3 portable platform 0.4.0" --draft --latest=false --notes-file packages/t3-core/docs/T3_PLATFORM_0_4_0_RELEASE_RU.md
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name=="t3-platform-v0.4.0")' > "$RUNNER_TEMP/draft.json"
+          python - <<'PY'
+          import os,json,hashlib
+          from pathlib import Path
+          t=Path(os.environ['RUNNER_TEMP']); p=t/'stable'; r=json.loads((t/'draft.json').read_text())
+          assert r['draft'] and not r['prerelease'] and r['target_commitish']==os.environ['SOURCE']
+          assert {a['name']:a['digest'] for a in r['assets']}=={x.name:'sha256:'+hashlib.sha256(x.read_bytes()).hexdigest() for x in p.iterdir()}
+          PY
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest=true
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.sha')" = "$SOURCE"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '{id,tag_name,target_commitish,draft,prerelease,html_url,assets:[.assets[]|{name,size,digest}]}'
+          echo T3_040_STABLE_RELEASE_PUBLISHED
