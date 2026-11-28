@@ -36,7 +36,7 @@ jobs:
             preview: '1'
             profile: balanced
     env:
-      SITE_PIN: df75adef4c1a0584107a37d306490d643ba63276
+      SITE_PIN: 76c4b5b5f26140f326a9f10c219a389ba6391d61
       SUBJECT_PIN: 265fd33790e23cc2eb381334d2686bdf482b57fa
       T3_PIN: 30e3f98f944ffa351f2dfa9922f38bcca8b7d314
       ASSISTANT_PIN: 629aaa274f2d6ad915730ee0d817aedc33e53108
@@ -53,7 +53,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-033 --revision site=df75adef4c1a0584107a37d306490d643ba63276 --revision subject=265fd33790e23cc2eb381334d2686bdf482b57fa --revision platform=30e3f98f944ffa351f2dfa9922f38bcca8b7d314 --revision assistant=629aaa274f2d6ad915730ee0d817aedc33e53108
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-033 --revision site=76c4b5b5f26140f326a9f10c219a389ba6391d61 --revision subject=265fd33790e23cc2eb381334d2686bdf482b57fa --revision platform=30e3f98f944ffa351f2dfa9922f38bcca8b7d314 --revision assistant=629aaa274f2d6ad915730ee0d817aedc33e53108
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -87,7 +87,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 41fb4d7adcb5c304182695a4c2b973a76b8ba27b" "original-platform $T3_PIN 2dfb29f3e165195f03512f5ea53561dcfbae1c53" "private-assistant $ASSISTANT_PIN dd72a0427356a341180349a7cc55d816074f84d3"; do
+          for spec in "private-site $SITE_PIN d444e9d6191f49db668d0252ae0b4da2478bb6b7" "original-platform $T3_PIN 2dfb29f3e165195f03512f5ea53561dcfbae1c53" "private-assistant $ASSISTANT_PIN dd72a0427356a341180349a7cc55d816074f84d3"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -149,7 +149,7 @@ jobs:
           import {readFileSync} from 'node:fs';
           const r=JSON.parse(readFileSync(process.argv[2],'utf8'));
           console.log('D09_T3_UNIT_SUMMARY='+JSON.stringify({tests:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,files:r.numTotalTestSuites,passedFiles:r.numPassedTestSuites}));
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests<1133){
+          if(!r.success||r.numFailedTests!==0||r.numPassedTests<1135){
             const {createHash}=await import('node:crypto');
             const digest=x=>createHash('sha256').update(x).digest('hex').slice(0,16);
             const failed=(r.testResults??[]).filter(s=>s.status==='failed').map(s=>({suite:digest((s.name??'').split('/private-site/').at(-1)),tests:(s.assertionResults??[]).filter(t=>t.status==='failed').map(t=>{const detail=(t.failureMessages??[]).join('\n');return {id:digest(t.fullName??t.title??''),kind:/timed out|timeout of \d+ms/i.test(detail)?'TIMEOUT':/AssertionError|expected .* to /i.test(detail)?'ASSERTION':'OTHER',line:Number(detail.match(/src\/content\/__tests__\/featured-works\.test\.ts:(\d+):\d+/)?.[1]??0),durationMs:Math.round(t.duration??0)}}).slice(0,20)})).slice(0,20);
@@ -255,7 +255,7 @@ jobs:
             echo D09_T3_USER_ROUTES=FAIL
             failed=1
           fi
-          grep -E '^D09_PRODUCT_ROUTE_PHASE |^D09_PRODUCT_ROUTE_STATE |^D09_PRODUCT_ROUTE_FAIL |^D09_PRODUCT_ROUTE_MATRIX=|^D09_READER_UX=|^D09_EDITOR_UX=' "$RUNNER_TEMP/d09-t3/USER_ROUTES.log" | cut -c1-240 | tail -30 || true
+          grep -E '^D09_PRODUCT_ROUTE_PHASE |^D09_PRODUCT_ROUTE_STATE |^D09_PRODUCT_ROUTE_FAIL |^D09_PRODUCT_ROUTE_MATRIX=|^D09_READER_UX=|^D09_EDITOR_UX=|^D09_DIALOGUE_UX=|^D09_GALLERY_COVER_FORMATS=' "$RUNNER_TEMP/d09-t3/USER_ROUTES.log" | cut -c1-240 | tail -30 || true
           if NODE_OPTIONS="--test-reporter=tap" npm run test:d09 > "$RUNNER_TEMP/d09-t3/CONTRACTS.log" 2>&1; then
             echo D09_T3_CONTRACTS=PASS
           else
