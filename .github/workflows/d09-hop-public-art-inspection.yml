@@ -1,0 +1,83 @@
+name: D09 inspect public CC0 native RedHead Guy artwork
+on:
+  push:
+    branches: ['ci/once/d09-hop-public-art-inspection/**']
+    paths: ['.github/ci-requests/d09-hop-public-art-inspection.json']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit single public-art request
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-public-art-inspection --profile hop-public-cc0-originals --revision site=1b3cedca9ccea524cf3ae7ffb81fc2d562b2db94
+      - name: Fetch only public CC0 art and inspect the original frame grid
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          python3 - "$tmp" <<'PY'
+          import base64,hashlib,io,json,sys,urllib.request,urllib.parse
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from PIL import Image
+          root=Path(sys.argv[1])
+          class Links(HTMLParser):
+              def __init__(self):
+                  super().__init__();self.links=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=="a":
+                      self.links.extend(v for k,v in attrs if k=="href" and v)
+          def fetch(url,limit):
+              req=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0"})
+              with urllib.request.urlopen(req,timeout=20) as r:
+                  final=urllib.parse.urlparse(r.geturl())
+                  assert final.scheme=="https" and final.hostname in ("opengameart.org","lpc.opengameart.org","www.opengameart.org")
+                  data=r.read(limit+1)
+                  assert len(data)<=limit
+                  return data
+          page=None;source=None;image=None
+          for host in ("opengameart.org","lpc.opengameart.org"):
+              url="https://"+host+"/content/redhead-guy-128x128"
+              try:
+                  html=fetch(url,2_000_000).decode("utf-8")
+                  parser=Links();parser.feed(html)
+                  matches=[urllib.parse.urljoin(url,x) for x in parser.links if urllib.parse.urlparse(x).path.endswith("/player128.png")]
+                  if not matches or "CC0" not in html or "CDmir" not in html: continue
+                  for candidate in dict.fromkeys(matches):
+                      try:
+                          parsed=urllib.parse.urlparse(candidate)
+                          if parsed.scheme!="https" or parsed.hostname not in ("opengameart.org","lpc.opengameart.org","www.opengameart.org"):continue
+                          image=fetch(candidate,8_000_000)
+                          if image.startswith(b"\x89PNG\r\n\x1a\n"):page,source=url,candidate;break
+                      except Exception:pass
+                  if source:break
+              except Exception as e:print("PUBLIC_ART_SOURCE_UNAVAILABLE="+host+":"+type(e).__name__)
+          if not source:raise SystemExit("PUBLIC_ART_DOWNLOAD_NOT_AVAILABLE")
+          im=Image.open(io.BytesIO(image))
+          if im.width*im.height>24_000_000 or im.width%128 or im.height%128:raise SystemExit("PUBLIC_ART_LAYOUT_REVIEW_REQUIRED")
+          im=im.convert("RGBA")
+          rows=[]
+          for y in range(im.height//128):
+              frames=[]
+              for x in range(im.width//128):
+                  cell=im.crop((x*128,y*128,(x+1)*128,(y+1)*128))
+                  bbox=cell.getchannel("A").getbbox()
+                  if bbox:
+                      frames.append({"column":x,"bbox":list(bbox),"colors":len(set(c for c in cell.getdata() if c[3])),"sha256":hashlib.sha256(cell.tobytes()).hexdigest()})
+              rows.append({"row":y,"frames":frames})
+          print("PUBLIC_ART_SOURCE="+json.dumps({"page":page,"file":source,"sha256":hashlib.sha256(image).hexdigest(),"bytes":len(image),"width":im.width,"height":im.height,"rows":rows},separators=(",",":")))
+          # Public source preview only; no domain checkout, tokens or private data.
+          preview=im.copy();preview.thumbnail((960,720),Image.Resampling.NEAREST)
+          buffer=io.BytesIO();preview.save(buffer,format="PNG",optimize=True)
+          encoded=base64.b64encode(buffer.getvalue()).decode()
+          for i in range(0,len(encoded),12000):print("PUBLIC_ART_PREVIEW "+str(i//12000)+" "+encoded[i:i+12000])
+          print("PUBLIC_ART_INSPECTED=PASS")
+          PY
