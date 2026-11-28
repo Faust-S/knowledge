@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-life-os-qualification",
+  "prepared_sha": "1b3e7022ddaab6c22b0a3162ae56fd32c65e894a",
+  "profile": "full-release-after-navigation-fixes",
+  "revisions": {
+    "site": "d1010cc94d184b0e8e602fbda5bcf9bd8e76ae66",
+    "subject": "8359ae9d0f31bca46b0de20bb03965ea3a178542",
+    "t2": "9c64951cd78411283e8a416641c36d71e169fc1d"
+  }
+}
