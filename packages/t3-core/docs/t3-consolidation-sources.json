@@ -7,7 +7,7 @@
   "workflow": "196e3cd824f2a21078f75576f09c1153a6b17d17",
   "originalAssistant": {
     "repository": "Faust-S/T3",
-    "commit": "3946b76988216c82ea07aa342dd42462e307398d",
+    "commit": "c9d83058f0b84f150379038819f3db7c680ce537",
     "sourceDisposition": "private owner; build only through authorized qualification",
     "sourceRoot": "browser-local-inference/domain-assistant",
     "files": [
@@ -602,7 +602,7 @@
       "status": "RC2_NATIVE_AND_COMPILED_UI_PASS_RC3_LNA_PENDING",
       "agentRepository": "Faust-S/iwxa-personal-agent",
       "agentSource": "71d96b74d4f8b445001de82bbe1da40310a5931f",
-      "assistantSource": "3946b76988216c82ea07aa342dd42462e307398d",
+      "assistantSource": "c9d83058f0b84f150379038819f3db7c680ce537",
       "priorStable": "0.3.3",
       "transport": "EXISTING_AGENT_LOOPBACK_MODEL_PORT_EXACT_ORIGIN_CONSENT",
       "modelStorage": "AGENT_EXISTING_SELECTED_MODEL",
@@ -661,6 +661,20 @@
         "method": "GRANULAR_LOOPBACK_PERMISSION_DOCUMENT_FETCH",
         "documentation": "https://developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access",
         "nativeAgentUnchanged": true
+      },
+      "rc3SourceQualification": {
+        "run": 46162809490,
+        "publicSourceTests": 24,
+        "originalAssistantInitial": {
+          "pass": 127,
+          "fail": 10,
+          "cause": "LEGACY_EXTRACTED_HANDLER_FIXTURES_MISSING_AGENT_SELECTED_STATE"
+        },
+        "correctedAssistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+        "localAffectedFixtureChecks": 32,
+        "productChanged": false,
+        "scope": "EXACT_EXISTING_TEST_BODIES_WITH_ORIGINAL_ENGINE_AND_CACHE_DOUBLES_IN_V8_NOT_NODE_CI",
+        "remaining": "FULL_ASSISTANT_SOURCE_REGRESSION_AND_COMPILED_LNA"
       }
     }
   }
