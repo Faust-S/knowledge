@@ -103,7 +103,10 @@ jobs:
             grep -E '^not ok [0-9]+ ' "$stage/COMMERCIAL_TESTS.log" || true
             status=1
           fi
-          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+
+          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/COMMERCIAL_TESTS.log" || true
+          exit "$status"
+      - name: Cabinet and route qualification without site build
+        if: success() || failure()
         working-directory: private-site
         shell: bash
         run: |
@@ -143,46 +146,3 @@ jobs:
       - name: Remove private inputs and raw logs
         if: always()
         run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/private-subject" "$GITHUB_WORKSPACE/original-t3" "$GITHUB_WORKSPACE/original-assistant" "$RUNNER_TEMP/d03-source"
- "$stage/COMMERCIAL_TESTS.log" || true
-          exit "$status"
-      - name: Cabinet and route qualification without site build
-        if: success() || failure()
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -uo pipefail
-          umask 077
-          stage="$RUNNER_TEMP/d03-source"
-          status=0
-          phase() {
-            local label="$1"; shift
-            if "$@" >"$stage/$label.log" 2>&1; then
-              echo "$label=PASS"
-            else
-              echo "$label=FAIL"
-              status=1
-              node --input-type=module - "$stage/$label.log" <<'JS'
-          import {readFileSync} from 'node:fs';
-          const s=readFileSync(process.argv[2],'utf8');
-          for(const m of [...s.matchAll(/(?:^|\n)([A-Za-z0-9_./$-]+\.(?:tsx?|mts|cts))\((\d+),(\d+)\): error (TS\d{4})/g)].slice(0,100))console.log('TYPE_ERROR '+m[1]+':'+m[2]+':'+m[3]+' '+m[4]);
-          for(const c of [...new Set(s.match(/\b(?:ARTBAZY_[A-Z0-9_]{3,100}|T3_[A-Z0-9_]{3,100}|ERR_[A-Z0-9_]{3,80}|PUBLIC_[A-Z0-9_]{3,80}|SOURCE_SYNTAX|SERVICE_DISPATCH_MISSING|CALCULATOR_SOURCE_MISSING|SITE_ENTRY_ID|SITE_ENTRY_KIND|MODULE_NOT_FOUND|SyntaxError|AssertionError|TypeError|ReferenceError)\b/g)||[])].slice(0,40))console.log('ERROR_CODE='+c);
-          for(const m of [...s.matchAll(/(?:^|\n)not ok (\d+) /g)].slice(0,40))console.log('FAILED_TEST_INDEX='+m[1]);
-          JS
-            fi
-          }
-          phase CABINET_TESTS node --test runtime/artbazy-module/cabinet-*.test.mjs
-          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/CABINET_TESTS.log" || true
-          phase SITE_DEPENDENCIES bun install --frozen-lockfile --ignore-scripts
-          if test -f node_modules/typescript/bin/tsc; then
-            phase ROUTE_SOURCE node --import tsx scripts/check-artbazy-cabinet-routes.mjs
-            grep -E '^(PUBLIC_CALCULATOR_ROUTES|PUBLIC_SERVICE_ROUTES|CABINET_ROUTE_ENTRIES|NATIVE_CALCULATORS|RESULT_ACTION_DIRECT|RESULT_ACTION_NOT_FOUND|ROUTE_SOURCE_AUDIT)=' "$stage/ROUTE_SOURCE.log" || true
-            phase PUBLIC_TYPES node node_modules/typescript/bin/tsc --noEmit
-            phase SOURCE_LINKS npm run check:source-links
-          fi
-          phase ORIGINAL_HOST_TYPES npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" "$stage/unused-output" "$stage/platform-inputs.zip" "$GITHUB_WORKSPACE/original-assistant" --typecheck-only
-          if test -e "$stage/unused-output"; then echo NO_OUTPUT=FAIL;status=1;else echo NO_OUTPUT=PASS;fi
-          echo SITE_BUILD=NOT_RUN
-          exit "$status"
-      - name: Remove private inputs and raw logs
-        if: always()
-        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/original-t3" "$GITHUB_WORKSPACE/original-assistant" "$RUNNER_TEMP/d03-source"

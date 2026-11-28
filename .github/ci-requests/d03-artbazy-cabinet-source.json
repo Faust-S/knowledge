@@ -5,5 +5,6 @@
   "core": "30e3f98f944ffa351f2dfa9922f38bcca8b7d314",
   "assistant": "629aaa274f2d6ad915730ee0d817aedc33e53108",
   "profile": "unified-cabinet-source-typecheck-only",
-  "build": false
+  "build": false,
+  "attempt": 2
 }
