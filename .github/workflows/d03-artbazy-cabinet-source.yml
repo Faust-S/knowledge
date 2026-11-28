@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/d9e28bc333f4ca1a2d0b1c51ddd3ebf05b11cfb1'
+      - 'ci/once/d03-artbazy-cabinet-source/e1b9a77a1dd7dd7eeeaac7caf5409dc19d64fa2c'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -13,9 +13,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: d9e28bc333f4ca1a2d0b1c51ddd3ebf05b11cfb1
-      SITE_TREE: 86918b7a23a3e60f057e653aaa0669c50d2229a8
-      SUBJECT_PIN: f59a08cfaec5e428f4decad675051c40bd18f5ef
+      SITE_PIN: e1b9a77a1dd7dd7eeeaac7caf5409dc19d64fa2c
+      SITE_TREE: ae480c7544cde51fa9f9cfbd65ca19632e1214b4
+      SUBJECT_PIN: 7ecd38f506ed01582d8b6a172d58f848e98316f5
       T3_PIN: 30e3f98f944ffa351f2dfa9922f38bcca8b7d314
       PUPPETEER_SKIP_DOWNLOAD: 'true'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: d9e28bc333f4ca1a2d0b1c51ddd3ebf05b11cfb1
+          ref: e1b9a77a1dd7dd7eeeaac7caf5409dc19d64fa2c
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -49,7 +49,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: f59a08cfaec5e428f4decad675051c40bd18f5ef
+          ref: 7ecd38f506ed01582d8b6a172d58f848e98316f5
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -102,7 +102,7 @@ jobs:
             echo COMMERCIAL_ORIGINAL_ALGORITHMS=FAIL
             status=1
           fi
-          if node --test w5-commercial-research-collection.test.mjs w5-commercial-study.test.mjs w5-b2b-study.test.mjs w5-b2b-portfolio.test.mjs w5-b2b-cohort.test.mjs >"$stage/COMMERCIAL_TESTS.log" 2>&1; then
+          if node --test w5-commercial-research-collection.test.mjs w5-commercial-study.test.mjs w5-b2b-study.test.mjs w5-b2b-portfolio.test.mjs w5-b2b-cohort.test.mjs w5-offer-execution.test.mjs w5-offer-execution-original.test.mjs >"$stage/COMMERCIAL_TESTS.log" 2>&1; then
             echo COMMERCIAL_TESTS=PASS
           else
             echo COMMERCIAL_TESTS=FAIL
