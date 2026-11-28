@@ -24,7 +24,7 @@ jobs:
       - name: Validate deliberate one-shot request
         shell: bash
         run: |
-          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.3.3-material-pages --revision site=538e6cb46333e5200268f819b18ab89af8bdac9d --revision subject=6852d55ae8e7100b480b2d5c0a10b92de1c7d467 --revision assistant=629aaa274f2d6ad915730ee0d817aedc33e53108 --revision platform=30e3f98f944ffa351f2dfa9922f38bcca8b7d314
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.3.3-material-pages --revision site=6a94f954088b9f751f624768df669d285ae7ecfc --revision subject=6852d55ae8e7100b480b2d5c0a10b92de1c7d467 --revision assistant=629aaa274f2d6ad915730ee0d817aedc33e53108 --revision platform=30e3f98f944ffa351f2dfa9922f38bcca8b7d314
   linux:
     needs: admission
     runs-on: ubuntu-latest
@@ -45,7 +45,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: 538e6cb46333e5200268f819b18ab89af8bdac9d
+          ref: 6a94f954088b9f751f624768df669d285ae7ecfc
           path: site
           fetch-depth: 16
           persist-credentials: false
@@ -80,7 +80,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "538e6cb46333e5200268f819b18ab89af8bdac9d"
+          test "$(git -C site rev-parse HEAD)" = "6a94f954088b9f751f624768df669d285ae7ecfc"
           git -C site merge-base --is-ancestor "671bb997fe88ac192f20dfee5be8cdf6db6b9f9d" HEAD
           test "$(git -C domain rev-parse HEAD)" = "6852d55ae8e7100b480b2d5c0a10b92de1c7d467"
           test "$(git -C assistant rev-parse HEAD)" = "629aaa274f2d6ad915730ee0d817aedc33e53108"
@@ -122,30 +122,26 @@ jobs:
           set -euo pipefail
           npm ci --no-audit --no-fund >"$RUNNER_TEMP/d05-033-npm.log" 2>&1 || { echo D05_033_NPM_FAIL; exit 1; }
           npx --no-install prettier --write public/assets/cehovod-t3-bootstrap.mjs scripts/build-cehovod-t3-local-site.mjs scripts/prepare-cehovod-t3-host.mjs scripts/check-t3-public-offline.ts scripts/check-t3-assistant-browser.ts scripts/check-t3-assistant-dynamic.ts scripts/check-t3-corner-controls.ts scripts/d05-first-use-real-kernel-witness.mjs scripts/d05-t3-real-model-witness.mjs src/routes/__root.tsx src/components/site/Layout.tsx src/components/site/T3ContextActions.tsx src/routes/index.tsx src/styles.css src/components/home/DocumentStack.tsx src/routes/keisy.240-fartukov.tsx scripts/check-material-pages.ts src/data/glossary.ts src/data/materials.ts src/data/materials.test.ts src/site-routes.ts src/static-checks-contract.test.ts 'src/routes/glossariy.$slug.tsx' 'src/routes/stati.$slug.tsx' src/routes/glossariy.tsx src/routes/glossariy.index.tsx src/routes/stati.tsx src/routes/stati.index.tsx src/data/glossary-details.json >"$RUNNER_TEMP/d05-033-format.log" 2>&1 || { echo D05_033_FORMAT_FAIL; exit 1; }
-          node --input-type=module - <<'JS' >"$RUNNER_TEMP/d05-033-router.log" 2>&1 || { echo D05_MATERIAL_ROUTER_GENERATE_FAIL; exit 1; }
-          import { Generator, getConfig } from "@tanstack/router-generator";
-          const root = process.cwd();
-          const config = getConfig({ routesDirectory: "./src/routes", generatedRouteTree: "./src/routeTree.gen.ts" }, root);
-          await new Generator({ config, root }).run();
-          JS
-          echo D05_MATERIAL_ROUTER_GENERATE_PASS
-          # Reproduce the standalone generator only to diagnose any drift.
-          # The actual production Vite build is the source normalization.
-          npm run generate >"$RUNNER_TEMP/d05-033-generate.log" 2>&1
+          # Normalize once using the real production configuration, never a second generator.
+          npm run prepare:static >"$RUNNER_TEMP/d05-033-generate.log" 2>&1
           git add -u
-          standalone="$(git hash-object src/routeTree.gen.ts)"
           VITE_CEHOVOD_T3_BUILD=1 IWXA_CEHOVOD_HOST_ORIGIN=https://cehovod.ru node node_modules/vite/bin/vite.js build >"$RUNNER_TEMP/d05-033-canonical-router.log" 2>&1 || { echo D05_MATERIAL_VITE_NORMALIZATION_FAIL; exit 1; }
-          canonical="$(git hash-object src/routeTree.gen.ts)"
-          if [ "$standalone" != "$canonical" ]; then
-            echo D05_MATERIAL_ROUTER_VITE_REGENERATED
-          else
-            echo D05_MATERIAL_ROUTER_VITE_IDENTICAL
-          fi
           python3 - <<'PY'
           import subprocess
           changed = set(subprocess.check_output(["git","diff","--name-only","--","src","t2-site-module"],text=True).splitlines())
           print("D05_MATERIAL_VITE_SOURCE_DRIFT_COUNT="+str(len(changed)))
           assert changed <= {"src/routeTree.gen.ts"}, "unexpected source change during canonical router generation"
+          PY
+          # Check generated route types before any expensive Host preparation.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          text = Path("src/routeTree.gen.ts").read_text()
+          block = re.search(r"interface FileRoutesByTo\s*\{([^}]+)\}", text)
+          assert block, "missing generated route type map"
+          for prefix in ("glossariy", "stati"):
+              assert re.search(r"['\"]/"+prefix+r"/\$slug/['\"]\s*:", block.group(1)), "missing canonical material route"
+          print("D05_MATERIAL_CANONICAL_LINK_TYPES_PASS")
           PY
           node --check public/assets/cehovod-t3-bootstrap.mjs
           node --check scripts/d05-first-use-real-kernel-witness.mjs
