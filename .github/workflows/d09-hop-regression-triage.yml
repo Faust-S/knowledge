@@ -1,4 +1,4 @@
-name: D09 HOP targeted dialogue, layout and artwork regression
+name: D09 HOP detailed CC0 character reproduction and editor regression
 on:
   push:
     branches: ['ci/once/d09-hop-regression-triage/**']
@@ -18,8 +18,8 @@ jobs:
       matrix:
         include:
           - lane: targeted
-            sha: 82b7f81404cfbab0d29451fdd666dadb89f92870
-            tree: 3438e9a5ad6ca0d2479b181dad1506404e7b9e18
+            sha: 470b8d572823ac49cb91228e6b60c019754e3c74
+            tree: 3fafa3b6464fdaba31641b2e9ad1aff87f1ed09a
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable source comparison
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-regression-triage --profile hop-regression-node24 --revision site=82b7f81404cfbab0d29451fdd666dadb89f92870 --revision subject=9bf5bd8402d01ff68e530d8102bf8082599e4b0d
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-regression-triage --profile hop-regression-node24 --revision site=470b8d572823ac49cb91228e6b60c019754e3c74 --revision subject=32a816d8642121811c344a510b05635679a87861
       - name: Checkout exact site source
         uses: actions/checkout@v4
         with:
@@ -63,6 +63,12 @@ jobs:
           npm ci --no-audit --no-fund > "$RUNNER_TEMP/d09-regression/npm.log" 2>&1 || { echo D09_REGRESSION_NPM=FAIL; exit 1; }
           echo D09_REGRESSION_NPM=PASS
           failed=0
+          if node scripts/prepare-detailed-characters.mjs > "$RUNNER_TEMP/d09-regression/art.log" 2>&1 && grep -qx 'DETAILED_CHARACTERS=4' "$RUNNER_TEMP/d09-regression/art.log"; then
+            echo D09_DETAILED_CHARACTER_REPRODUCTION=PASS
+          else
+            echo D09_DETAILED_CHARACTER_REPRODUCTION=FAIL
+            failed=1
+          fi
           if npm run typecheck > "$RUNNER_TEMP/d09-regression/types.log" 2>&1; then
             echo D09_REGRESSION_TYPES=PASS
           else
@@ -70,7 +76,7 @@ jobs:
             grep -E '^([[:alnum:]_./-]+\.(tsx?|mjs)\([0-9]+,[0-9]+\): error TS[0-9]+:)' "$RUNNER_TEMP/d09-regression/types.log" | cut -c1-160 | head -25 || true
             failed=1
           fi
-          if npm test -- src/components/workspace/__tests__/guided-draft-registry.test.ts src/components/workspace/__tests__/WorkspaceShell.test.tsx src/components/workspace/inspector/__tests__/StageDialogueStudio.test.tsx src/content/__tests__/featured-works.test.ts src/lib/__tests__/pixel-figure.test.ts --maxWorkers=1 --reporter=json --outputFile="$RUNNER_TEMP/d09-regression/vitest.json" > "$RUNNER_TEMP/d09-regression/vitest.log" 2>&1; then
+          if npm test -- src/content/__tests__/detailed-characters.test.ts src/components/hop/__tests__/PixelTemplateLibrary.test.tsx src/content/__tests__/featured-works.test.ts src/content/__tests__/curated-characters.test.ts src/content/__tests__/assemble-curated-character.test.ts --maxWorkers=1 --reporter=json --outputFile="$RUNNER_TEMP/d09-regression/vitest.json" > "$RUNNER_TEMP/d09-regression/vitest.log" 2>&1; then
             echo D09_REGRESSION_UNIT=PASS
           else
             echo D09_REGRESSION_UNIT=FAIL
