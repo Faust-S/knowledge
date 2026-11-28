@@ -23,11 +23,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=f4d16c686f3a12a25cebb0dec33c4751ac210939 --revision subject=538101b2a52b8f5f7fb2dfbf2bc148cca795a4b2 --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=afbec740c9d497a204cb45d266e662d002793005 --revision subject=538101b2a52b8f5f7fb2dfbf2bc148cca795a4b2 --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: f4d16c686f3a12a25cebb0dec33c4751ac210939
+          ref: afbec740c9d497a204cb45d266e662d002793005
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -65,7 +65,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = f4d16c686f3a12a25cebb0dec33c4751ac210939
+          test "$(git -C private/site rev-parse HEAD)" = afbec740c9d497a204cb45d266e662d002793005
           test "$(git -C private/domain rev-parse HEAD)" = 538101b2a52b8f5f7fb2dfbf2bc148cca795a4b2
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           test "$(git -C private/t2 rev-parse HEAD)" = 39a0b3205ea45a55c3db45b99f5bcf4f0283aef1
@@ -140,7 +140,7 @@ jobs:
         run: |
           set -eu
           node qa/d01-product-witness-2026-10-26/t3-offline-witness.mjs >"$RUNNER_TEMP/offline-ui.log" 2>&1 || {
-            grep -E '^D01_T3_(SNAPSHOT_INSTALLED|INDEPENDENT_RECIPIENT_INSTALLED|OFFLINE_[A-Z_]+(_PASS|_STAGE|_DIAGNOSTIC|_SAVED|_COUNT)(:|=|$)|KERNEL_PROBE=)' "$RUNNER_TEMP/offline-ui.log" | cut -c1-850 || true
+            grep -E '^D01_T3_(SNAPSHOT_INSTALLED|INDEPENDENT_RECIPIENT_INSTALLED|OFFLINE_FAILURE_STAGE|OFFLINE_DIAGNOSTIC|OFFLINE_[A-Z_]+(_PASS|_SAVED|_COUNT)(:|=|$)|KERNEL_PROBE=)' "$RUNNER_TEMP/offline-ui.log" | cut -c1-850 || true
             grep -Eo 'D01_[A-Z0-9_]+|TimeoutError|AssertionError|TypeError|net::ERR_[A-Z_]+' "$RUNNER_TEMP/offline-ui.log" | sort -u | head -25 || true
             exit 1
           }
