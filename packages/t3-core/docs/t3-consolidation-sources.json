@@ -1,6 +1,6 @@
 {
   "schema": "iwxa.t3.consolidation-sources/1",
-  "status": "SHARED_LOCAL_MODEL_NATIVE_AND_RC2_UI_QUALIFIED_LNA_CORRECTION_PENDING",
+  "status": "SHARED_LOCAL_MODEL_ENGINEERING_QUALIFIED_STABLE_PROMOTION",
   "base": "3056eef0665fb3503294d49b89d937af2ea060e2",
   "rc2": "4b3314079600f5d95b3dd9e0defe3be8e845378e",
   "corporate": "8db847058cab231d2d39c34df46024b60564d2ad",
@@ -222,8 +222,8 @@
     "packages/t3-core/docs/EXCHANGE_RECEIPT_EXISTING_RECORDS_2026_11_27_RU.md"
   ],
   "qualification": "Generic T3 exact Host, accepted Kernel, complete .iwxa restore, cold autonomy, BLI and portable artifact. Separate original corporate installed A-B-A qualification remains open, not a domain/platform release prerequisite.",
-  "version": "0.4.0-rc.3",
-  "snapshot": "0.4 rc.3: rc.2 native and compiled UI evidence retained; declare loopback address space, respect browser permission, preserve original document fetch in autonomous mode.",
+  "version": "0.4.0",
+  "snapshot": "0.4.0 metadata-only promotion of qualified 0.4.0-rc.3: one existing Agent-owned local model for explicitly authorized origins; original browser catalog, generic Host and Kernel unchanged.",
   "qualificationAttempts": [
     {
       "candidate": "f3d0404da883c98fed4188fdff9006aa43c07eec",
@@ -530,16 +530,17 @@
       }
     },
     "finalRelease": {
-      "version": "0.3.3",
-      "prior": "0.3.2",
-      "source": "56ee1bf853c734b8101b76d4648929df59f7a053",
-      "assistant": "629aaa274f2d6ad915730ee0d817aedc33e53108",
-      "run": 46152768497,
+      "version": "0.4.0",
+      "prior": "0.3.3",
+      "source": "b7b9df2a166ecaaaa5eae93ade9aad35ffd1890b",
+      "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+      "agent": "71d96b74d4f8b445001de82bbe1da40310a5931f",
+      "run": 46168488715,
       "sourceTests": 137,
-      "offlineSourceTests": 19,
-      "offlineSourceRun": 46152580621,
-      "scope": "COMMON_UI_AND_OFFLINE_LIFECYCLE",
-      "priorRealInferenceRun": 46065502722,
+      "offlineSourceTests": 24,
+      "offlineSourceRun": 46162809490,
+      "scope": "COMMON_UI_SHARED_LOCAL_MODEL_AND_BROWSER_LOOPBACK_PERMISSION",
+      "priorRealInferenceRun": 46159728383,
       "installedProductsSeparate": true,
       "domainMigrationAutoAuthorized": false
     },
@@ -599,7 +600,7 @@
       "domainMigrationAutoAuthorized": false
     },
     "sharedAgentModel": {
-      "status": "RC2_NATIVE_AND_COMPILED_UI_PASS_RC3_LNA_PENDING",
+      "status": "ENGINEERING_QUALIFIED",
       "agentRepository": "Faust-S/iwxa-personal-agent",
       "agentSource": "71d96b74d4f8b445001de82bbe1da40310a5931f",
       "assistantSource": "c9d83058f0b84f150379038819f3db7c680ce537",
@@ -657,10 +658,11 @@
         "manifestSha256": "78ba09d9946d8de75ab1c3c114586d43ec0ae7b08b86272a1d284f343f61df22"
       },
       "browserLoopbackPermission": {
-        "state": "SOURCE_CORRECTED_NOT_RUN",
+        "state": "PASS_REAL_BROWSER_PUBLIC_ADDRESS_SPACE_OVERRIDE",
         "method": "GRANULAR_LOOPBACK_PERMISSION_DOCUMENT_FETCH",
         "documentation": "https://developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access",
-        "nativeAgentUnchanged": true
+        "nativeAgentUnchanged": true,
+        "run": 46168488715
       },
       "rc3SourceQualification": {
         "run": 46162809490,
@@ -674,8 +676,83 @@
         "localAffectedFixtureChecks": 32,
         "productChanged": false,
         "scope": "EXACT_EXISTING_TEST_BODIES_WITH_ORIGINAL_ENGINE_AND_CACHE_DOUBLES_IN_V8_NOT_NODE_CI",
-        "remaining": "FULL_ASSISTANT_SOURCE_REGRESSION_AND_COMPILED_LNA"
+        "remaining": "NONE_IN_COMMON_TECHNOLOGY_ENGINEERING_SCOPE"
+      },
+      "finalCandidateQualification": {
+        "version": "0.4.0-rc.3",
+        "source": "b7b9df2a166ecaaaa5eae93ade9aad35ffd1890b",
+        "sourceTree": "ea6458132b8068102d90c63e6d37b100eafd26dc",
+        "sourcePackageTree": "06e5eb5a75a4ca62f2df5f7bc7f508c5b118a1d4",
+        "repositoryTree": "1e22d3c46adc5ac82d2a388cd0501a2260f09dfb",
+        "run": 46168488715,
+        "job": 141051307065,
+        "artifactId": 15272731651,
+        "archiveSha256": "6afd7f56701462f8b1b0828bcb5059f03d219300923126d18d94f830a5e9e211",
+        "manifestSha256": "72e10d3409462c12bb95505dd81111b4c0fff76778de6004381f6d86d6a2a1a0",
+        "artifactSha256": "bd6236fc0da33a1326ee4e3efcc43269b4e28078034921ebf1c6c286923d7085",
+        "files": 174,
+        "unchangedFrom033": 166,
+        "assistantSourceTests": 137,
+        "publicSourceTests": 24,
+        "publicSourceRun": 46162809490,
+        "agentSourceTests": 6,
+        "realNativeRun": 46159728383,
+        "browserRoutes": 2,
+        "scope": "ENGINEERING_QUALIFIED_PUBLIC_ADDRESS_SPACE_EMULATION_NEUTRAL_HTTPS_AND_ORIGINAL_WINDOWS_SOURCE_CORE",
+        "independentCodex": "NOT_RUN",
+        "installedAgent": "NOT_RUN",
+        "publishedDomain": "NOT_RUN"
+      },
+      "stablePromotion": {
+        "from": "0.4.0-rc.3",
+        "target": "0.4.0",
+        "qualifiedSource": "b7b9df2a166ecaaaa5eae93ade9aad35ffd1890b",
+        "candidateReceipt": {
+          "version": "0.4.0-rc.3",
+          "source": "b7b9df2a166ecaaaa5eae93ade9aad35ffd1890b",
+          "sourceTree": "ea6458132b8068102d90c63e6d37b100eafd26dc",
+          "sourcePackageTree": "06e5eb5a75a4ca62f2df5f7bc7f508c5b118a1d4",
+          "repositoryTree": "1e22d3c46adc5ac82d2a388cd0501a2260f09dfb",
+          "run": 46168488715,
+          "job": 141051307065,
+          "artifactId": 15272731651,
+          "archiveSha256": "6afd7f56701462f8b1b0828bcb5059f03d219300923126d18d94f830a5e9e211",
+          "manifestSha256": "72e10d3409462c12bb95505dd81111b4c0fff76778de6004381f6d86d6a2a1a0",
+          "artifactSha256": "bd6236fc0da33a1326ee4e3efcc43269b4e28078034921ebf1c6c286923d7085",
+          "files": 174,
+          "unchangedFrom033": 166,
+          "assistantSourceTests": 137,
+          "publicSourceTests": 24,
+          "publicSourceRun": 46162809490,
+          "agentSourceTests": 6,
+          "realNativeRun": 46159728383,
+          "browserRoutes": 2,
+          "scope": "ENGINEERING_QUALIFIED_PUBLIC_ADDRESS_SPACE_EMULATION_NEUTRAL_HTTPS_AND_ORIGINAL_WINDOWS_SOURCE_CORE",
+          "independentCodex": "NOT_RUN",
+          "installedAgent": "NOT_RUN",
+          "publishedDomain": "NOT_RUN"
+        },
+        "metadataOnly": true,
+        "originalModelCatalogUnchanged": true,
+        "originalKernelUnchanged": true,
+        "installedAgentAcceptance": false,
+        "publicDomainAcceptance": false,
+        "automaticMigration": false
       }
+    },
+    "previousFinalRelease_0_3_3": {
+      "version": "0.3.3",
+      "prior": "0.3.2",
+      "source": "56ee1bf853c734b8101b76d4648929df59f7a053",
+      "assistant": "629aaa274f2d6ad915730ee0d817aedc33e53108",
+      "run": 46152768497,
+      "sourceTests": 137,
+      "offlineSourceTests": 19,
+      "offlineSourceRun": 46152580621,
+      "scope": "COMMON_UI_AND_OFFLINE_LIFECYCLE",
+      "priorRealInferenceRun": 46065502722,
+      "installedProductsSeparate": true,
+      "domainMigrationAutoAuthorized": false
     }
   }
 }
