@@ -1,0 +1,15 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "site": "8d7edd926b913667bbe50a09162a3c007400817c",
+  "siteTree": "2dd234add7452eb41736aa52116bd535e97ecde8",
+  "owner": "4df800a02028054bf66f022a32e3f802480f0e42",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "coreTree": "a47dcb97a932a9cc77b8870fdbba87bedd349ab3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "archive": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+  "profile": "t3-040-catalog-full-static-offline-exchange",
+  "attempt": 11,
+  "workflow": "d06-t3-release-gate",
+  "prepared": "a44e44530b54dd496a1e53810cb54e3657a71196",
+  "reason": "Correct CI routing per 2026-11-27 owner policy; qualify exact catalog candidate"
+}
