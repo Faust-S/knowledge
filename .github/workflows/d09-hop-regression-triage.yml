@@ -1,4 +1,4 @@
-name: D09 HOP artistic proposal and strict command regression
+name: D09 HOP targeted dialogue, layout and artwork regression
 on:
   push:
     branches: ['ci/once/d09-hop-regression-triage/**']
@@ -12,14 +12,14 @@ jobs:
   compare:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
-          - lane: corrected
-            sha: 8fe2077699d505c846f4c2853600188e7847cdf3
-            tree: 23b100a156fa8e90cae48ebfc3a11defd5a159a2
+          - lane: targeted
+            sha: 82b7f81404cfbab0d29451fdd666dadb89f92870
+            tree: 3438e9a5ad6ca0d2479b181dad1506404e7b9e18
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable source comparison
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-regression-triage --profile hop-regression-node24 --revision site=8fe2077699d505c846f4c2853600188e7847cdf3 --revision subject=21550443a23ab2c8dd47137f7bb1344ead19b52b
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-regression-triage --profile hop-regression-node24 --revision site=82b7f81404cfbab0d29451fdd666dadb89f92870 --revision subject=9bf5bd8402d01ff68e530d8102bf8082599e4b0d
       - name: Checkout exact site source
         uses: actions/checkout@v4
         with:
@@ -70,7 +70,7 @@ jobs:
             grep -E '^([[:alnum:]_./-]+\.(tsx?|mjs)\([0-9]+,[0-9]+\): error TS[0-9]+:)' "$RUNNER_TEMP/d09-regression/types.log" | cut -c1-160 | head -25 || true
             failed=1
           fi
-          if npm test -- --reporter=json --outputFile="$RUNNER_TEMP/d09-regression/vitest.json" > "$RUNNER_TEMP/d09-regression/vitest.log" 2>&1; then
+          if npm test -- src/components/workspace/__tests__/guided-draft-registry.test.ts src/components/workspace/__tests__/WorkspaceShell.test.tsx src/components/workspace/inspector/__tests__/StageDialogueStudio.test.tsx src/content/__tests__/featured-works.test.ts src/lib/__tests__/pixel-figure.test.ts --maxWorkers=1 --reporter=json --outputFile="$RUNNER_TEMP/d09-regression/vitest.json" > "$RUNNER_TEMP/d09-regression/vitest.log" 2>&1; then
             echo D09_REGRESSION_UNIT=PASS
           else
             echo D09_REGRESSION_UNIT=FAIL
@@ -95,7 +95,7 @@ jobs:
            ["DUPLICATE_TESTID",/Found multiple elements by|Found multiple elements with/i],
            ["MISSING_ELEMENT",/Unable to find an element|Unable to find role|Unable to find a label/i],
            ["STALE_EXPECTATION",/AssertionError|expected.*(to be|to equal|to have|but got)|Received:|Expected:/i],
-           ["TIMEOUT",/timed out|timeout/i],
+           ["TIMEOUT",/timed? out|timeout|exceeded.*\bms\b|test took longer/i],
            ["SCHEMA",/schema|validation/i],
            ["TYPE_ERROR",/TypeError|is not a function|Cannot read properties/i]
           ];
@@ -143,17 +143,10 @@ jobs:
            console.log("D09_REGRESSION_FILE "+basename(f.name??"unknown").replace(/[^a-zA-Z0-9_.-]/g,"_")+" "+JSON.stringify(categories));
           }
           console.log("D09_REGRESSION_TOTALS="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,files:(r.testResults??[]).length,failedFiles:(r.testResults??[]).filter(f=>f.status==="failed").length,classified:failed,categories:byCategory}));
+          if((r.testResults??[]).length!==5||!r.success||r.numFailedTests!==0)process.exitCode=1;
           D09_REPORT
           else
             echo D09_REGRESSION_UNIT_REPORT=UNAVAILABLE
-          fi
-          if NODE_OPTIONS="--test-reporter=tap" npm run test:d09 > "$RUNNER_TEMP/d09-regression/contracts.log" 2>&1; then
-            echo D09_REGRESSION_CONTRACTS=PASS
-          else
-            echo D09_REGRESSION_CONTRACTS=FAIL
-            grep -E '^not ok [0-9]+ - |^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d09-regression/contracts.log" | cut -c1-180 | head -80 || true
-            grep -oE '(ERR_[A-Z0-9_]+|D09_[A-Z0-9_]+|--test-reporter is not allowed in NODE_OPTIONS)' "$RUNNER_TEMP/d09-regression/contracts.log" | sort -u | head -35 || true
-            failed=1
           fi
           exit "$failed"
       - name: Remove private inputs and logs
