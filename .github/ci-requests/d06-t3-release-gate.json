@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "site": "4d607f80e5d9b1400805a24caeddbf861354aee9",
+  "siteTree": "b9abe02a041c6e6d97f07973b9473c59b4ea8eec",
+  "profile": "source-format-and-type-repair",
+  "attempt": 12,
+  "workflow": "d06-t3-release-gate",
+  "prepared": "e9847a3c1a091c9ad7a791371ed1e87e7e22617f",
+  "reason": "Locked formatter unavailable locally; reconcile navigation repair before one full qualification"
+}
