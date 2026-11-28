@@ -1,8 +1,8 @@
 {
   "schema": "IWXA_T3_G4_PRODUCT_RELEASE_EVIDENCE/1",
-  "snapshot_date": "2026-11-21",
+  "snapshot_date": "2026-11-28",
   "authority_role": "GIT_SOURCE_AND_CI_SNAPSHOT_ONLY_NOT_NATIVE_OR_BUSINESS_AUTHORITY",
-  "currentness": "20_11_CORE_FROZEN_SOURCE_44744242421_SUCCESS_NATIVE_QWEN_AGE_APPLE_METAL_PASS__AGENT_032F_SIGNED_SOURCE_26_26_PASS_INSTALLED_QWEN_SNAPSHOT_HTTP_409_PRE_SWITCH_QA_FIXED__CURRENT_12707F_NATIVE_SOURCE_44745032035_26_OF_26_PASS_INSTALLED_44745032154_IN_PROGRESS__PRIOR_10CE_GUEST_INSTALLED_PASS__G4_NOT_ACCEPTED",
+  "currentness": "T3_0_4_0_STABLE_PUBLISHED_46173118526__QUALIFIED_RC3_46168488715__INSTALLED_PRODUCTS_AND_INDEPENDENT_CODEX_SEPARATE__LEGACY_OBSERVATIONS_HISTORICAL",
   "policy": {
     "t3_one_core": "Faust-S/knowledge/packages/t3-core",
     "t2_normative": "Faust-S/T2@main",
@@ -2549,7 +2549,7 @@
     "T3_TECHNOLOGY_0_3_0": "RELEASED_PRODUCT_NEUTRAL_D1_D7_FULL_CI_44913691238_SHA_3056EEF0_PORTABLE_INPUTS_AND_ORIGINAL_ONE_DIST"
   },
   "next_critical_path": [
-    "T3 0.3.0 technology release frozen at Faust-S/knowledge@release/t3-0.3.0. No more platform-wide acceptance loops for separately installed products.",
+    "T3 0.4.0 stable technology is published at https://github.com/Faust-S/knowledge/releases/tag/t3-platform-v0.4.0 (exact source 55bce290ae6ae46504ce3952112d9ec80792b2a3). No further platform-wide acceptance loops for separately installed products.",
     "A domain may begin its OWN explicit migration: copy exact SHA-256-qualified T3 platform inputs into its WEB repository; assemble one product-owned final dist from the original qualified T2 profile; qualify its real browser/workspace/user routes independently.",
     "Do not ship a generic fake all-domains dist, force native Agent/Atlas/Publisher or independently publish domain changes without product-owner approval.",
     "Installed corporate Agent Task Engine, signed Admin Center and full-company Workspace handoff remain a SEPARATE product-development and acceptance track, not a T3 platform release gate.",
@@ -2972,10 +2972,10 @@
     },
     "core_release": {
       "schema": "IWXA_T3_ONE_CORE_RELEASE_SCOPE/1",
-      "status": "RELEASED_T3_TECHNOLOGY_0_3_3",
+      "status": "RELEASED_T3_TECHNOLOGY_0_4_0",
       "release_subject": "IWXA_T3_PRODUCT_NEUTRAL_TECHNOLOGY_VERIFIED_PORTABLE_INPUTS_ONE_DIST_PER_PRODUCT",
-      "source_sha": "30e3f98f944ffa351f2dfa9922f38bcca8b7d314",
-      "executable_tree_sha": "74e14f7e857a03c257e6e65e3bd011db54d95853",
+      "source_sha": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+      "executable_tree_sha": "ea6458132b8068102d90c63e6d37b100eafd26dc",
       "normative_t2_sha": "9c64951cd78411283e8a416641c36d71e169fc1d",
       "kernel_version": "0.3.6",
       "runtime_contract": "1.3.0",
@@ -2998,7 +2998,11 @@
         "domain_assistant_032_hardware": 46062741580,
         "stable_0_3_2_qualification_publication": 46065502722,
         "stable_0_3_3_offline_source": 46152580621,
-        "stable_0_3_3_common_ui_publication": 46152768497
+        "stable_0_3_3_common_ui_publication": 46152768497,
+        "shared_model_040_windows_core": 46159728383,
+        "shared_model_040_public_source": 46162809490,
+        "shared_model_040_rc3": 46168488715,
+        "stable_0_4_0_publication": 46173118526
       },
       "feature_boundary": "D1_D7_TECHNOLOGY_QUALIFIED_SOURCE_HARDWARE_AND_PORTABLE_ONE_CORE__INSTALLED_APPLICATIONS_INDEPENDENT",
       "independent_release_scopes": [
@@ -3009,47 +3013,50 @@
       ],
       "migration_eligible": true,
       "auto_publish_to_sites": false,
-      "version": "0.3.3",
+      "version": "0.4.0",
       "portable_inputs": {
         "schema": "IWXA_T3_PORTABLE_PLATFORM_INPUTS/1",
-        "version": "0.3.3",
-        "artifact_name": "iwxa-t3-platform-inputs-0.3.3-30e3f98f944ffa351f2dfa9922f38bcca8b7d314",
-        "artifact_id": 15265409508,
-        "archive_sha256": "e573cadb5bac9f25f5eaa159e12f38ef1781962cc8e23908bab2bc3032424316",
-        "manifest_sha256": "cd05c61aa7042a1d4c3e71299bc967aec60b6e311d8b6b2e43f3bad04f1803bf",
+        "version": "0.4.0",
+        "artifact_name": "iwxa-t3-platform-inputs-0.4.0-55bce290ae6ae46504ce3952112d9ec80792b2a3",
+        "artifact_id": 15273958855,
+        "archive_sha256": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+        "manifest_sha256": "49cec7522fa12c75933a9676d88e57998e91e57e1115fbd84395adb44b7d32e0",
         "file_count": 174,
         "original_kernel_version": "0.3.6",
         "original_kernel_contract": "1.3.0",
         "native_signer_included": false,
         "model_weights_included": false,
         "owner_specific_installed_products_accepted": false,
-        "release_tag": "t3-platform-v0.3.3",
-        "release_url": "https://github.com/Faust-S/knowledge/releases/tag/t3-platform-v0.3.3",
-        "archive_bytes": 15156009
+        "release_tag": "t3-platform-v0.4.0",
+        "release_url": "https://github.com/Faust-S/knowledge/releases/tag/t3-platform-v0.4.0",
+        "archive_bytes": 15170826
       },
       "promotion": {
-        "release_id": 461601783,
-        "release_tag": "t3-platform-v0.3.3",
-        "release_url": "https://github.com/Faust-S/knowledge/releases/tag/t3-platform-v0.3.3",
-        "source_sha": "30e3f98f944ffa351f2dfa9922f38bcca8b7d314",
-        "source_tree_sha": "74e14f7e857a03c257e6e65e3bd011db54d95853",
-        "source_package_tree_sha": "6e8c8d1b2b822e95cbfd9641659f6755420746f1",
-        "publication_run": 46152768497,
+        "release_id": 461748615,
+        "release_tag": "t3-platform-v0.4.0",
+        "release_url": "https://github.com/Faust-S/knowledge/releases/tag/t3-platform-v0.4.0",
+        "source_sha": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+        "source_tree_sha": "ea6458132b8068102d90c63e6d37b100eafd26dc",
+        "source_package_tree_sha": "a47dcb97a932a9cc77b8870fdbba87bedd349ab3",
+        "publication_run": 46173118526,
         "conclusion": "SUCCESS",
-        "base_release": "0.3.2",
-        "base_source": "8e26076ce66f0c26693a647e061fcd568e055b77",
-        "tested_source": "56ee1bf853c734b8101b76d4648929df59f7a053",
-        "assistant_source": "629aaa274f2d6ad915730ee0d817aedc33e53108",
+        "base_release": "0.3.3",
+        "base_source": "30e3f98f944ffa351f2dfa9922f38bcca8b7d314",
+        "qualified_rc3_sha": "b7b9df2a166ecaaaa5eae93ade9aad35ffd1890b",
+        "candidate_run": 46168488715,
+        "candidate_artifact_id": 15272731651,
+        "candidate_archive_sha256": "6afd7f56701462f8b1b0828bcb5059f03d219300923126d18d94f830a5e9e211",
+        "assistant_source": "c9d83058f0b84f150379038819f3db7c680ce537",
+        "agent_source": "71d96b74d4f8b445001de82bbe1da40310a5931f",
         "assistant_source_tests": 137,
-        "offline_source_run": 46152580621,
-        "offline_source_tests": 19,
+        "public_source_tests": 24,
+        "public_source_run": 46162809490,
+        "agent_source_tests": 6,
+        "native_model_run": 46159728383,
+        "native_model": "QWEN3_0_6B_Q8_0",
+        "native_model_scope": "ORIGINAL_WINDOWS_SOURCE_CORE_TWO_LOCAL_HTTPS_ORIGINS",
         "browser_route_tests": 2,
-        "browser_viewports": [
-          "1440x900",
-          "375x812",
-          "320x568"
-        ],
-        "origin_binding": "OFFICIAL_ORIGIN_AND_EXPLICIT_HTTP_LOOPBACK_DEVELOPMENT_EXCEPTION",
+        "browser_permission_scope": "REAL_NETWORK_PERMISSION_GRANTED_AND_DENIED_NEUTRAL_HTTPS_PUBLIC_ADDRESS_SPACE_OVERRIDE_NOT_DEPLOYED_SITE",
         "prior_model_hardware_evidence": {
           "release": "0.3.2",
           "run": 46065502722,
@@ -3075,30 +3082,47 @@
           ],
           "model_generation_retested": false
         },
-        "scoped_delta": {
+        "metadata_only_delta": {
           "files": 174,
-          "identical": 168,
+          "identical": 171,
           "changed": [
             "docs/t3-consolidation-sources.json",
             "package-lock.json",
-            "package.json",
-            "scripts/materialize-t3-domain-mode.mjs",
-            "src/t3/domain-mode/t3-domain-mode.mjs",
-            "src/t3/domain-mode/t3-sw.js"
+            "package.json"
           ],
           "compiled_assets_unchanged": true,
           "kernel_unchanged": true,
-          "bli_unchanged": true
+          "bli_unchanged": true,
+          "relative_to": "0.4.0-rc.3"
+        },
+        "scoped_delta_from_0_3_3": {
+          "files": 174,
+          "identical_in_candidate": 166,
+          "changed_in_candidate": [
+            "docs/t3-consolidation-sources.json",
+            "integration-sources/bli1/SOURCE_PIN.json",
+            "integration-sources/bli1/engine.d.mts",
+            "integration-sources/bli1/engine.mjs",
+            "integration-sources/bli1/policy.mjs",
+            "package-lock.json",
+            "package.json",
+            "src/t3/domain-mode/t3-sw.js"
+          ],
+          "compiled_assets_unchanged": true,
+          "kernel_unchanged": true
         },
         "assets": {
-          "candidate-receipt.json": "5f98a252a399dc60672a2c6d991d949ece28ffc5d13bae4ea30d45c2498cb65b",
-          "platform-inputs.zip": "e573cadb5bac9f25f5eaa159e12f38ef1781962cc8e23908bab2bc3032424316",
-          "qualification-result.json": "420687776aabc83c90b72262042651cab49c096bb9ccf2d7ae4a52a3df8a8c7e",
-          "t3-platform-inputs.json": "cd05c61aa7042a1d4c3e71299bc967aec60b6e311d8b6b2e43f3bad04f1803bf",
-          "t3-platform-inputs.sha256": "7033b027c0e1e6c9f6be6eab0f7924ceded9a5b6d6b414164dbee5b7f44c01bf"
+          "candidate-receipt.json": "d6478515e325afc17c0ad015144ff7ddf18c86b0a9c0bd1a63e8b9499b3ef261",
+          "platform-inputs.zip": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+          "qualification-result.json": "a76f11444c2ba0731a689a8642aa093e3eeab5822900a4320854eac25eb79ba4",
+          "t3-platform-inputs.json": "49cec7522fa12c75933a9676d88e57998e91e57e1115fbd84395adb44b7d32e0",
+          "t3-platform-inputs.sha256": "0d1e7514445310ba6db95da05b2a03bb2b152d67a61698b4a157b6502ae9708a"
         },
-        "independent_codex": "NOT_RUN_ON_0_3_3",
-        "acceptance": "COMMON_UI_AND_OFFLINE_LIFECYCLE_ENGINEERING_QUALIFIED",
+        "independent_codex": "NOT_RUN_ON_0_4_0",
+        "installed_agent": "NOT_RUN",
+        "published_domain": "NOT_RUN",
+        "physical_mobile": "NOT_RUN",
+        "acceptance": "COMMON_SHARED_LOCAL_MODEL_AND_BROWSER_LOOPBACK_PERMISSION_ENGINEERING_QUALIFIED",
         "no_auto_domain_or_installed_product_migration": true
       }
     },
@@ -3496,64 +3520,66 @@
       },
       "platform_release_boundary": "GENERIC_T2_T3_D1_D7_AND_VERIFIED_ONE_DIST_ONLY__COMPANY_AGENT_ADMIN_CENTER_INTEGRATION_QUALIFIED_SEPARATELY",
       "acceptance_policy": "INDEPENDENT_EXACT_T2_T3_PLATFORM_D1_D7_AND_VERIFIED_VERSIONED_ONE_DIST__G4_INSTALLED_APPLICATIONS_SEPARATE",
-      "version": "0.3.3",
+      "version": "0.4.0",
       "release_scope": "PRODUCT_NEUTRAL_D1_D7_TECHNOLOGY_NOT_INSTALLED_PRODUCT_G4",
       "release_evidence": {
-        "source_sha": "30e3f98f944ffa351f2dfa9922f38bcca8b7d314",
-        "source_tree_sha": "74e14f7e857a03c257e6e65e3bd011db54d95853",
-        "exact_platform_ci_run": 46152768497,
+        "source_sha": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+        "source_tree_sha": "ea6458132b8068102d90c63e6d37b100eafd26dc",
+        "exact_platform_ci_run": 46173118526,
         "conclusion": "SUCCESS",
         "jobs": {
-          "qualify": "SUCCESS",
-          "release": "SUCCESS"
+          "promote": "SUCCESS"
         },
         "features": {
           "D1": "ORIGINAL_T2_SIGNED_GRANTS_AND_WINDOWS_CREDENTIAL_SOURCE_PASS",
           "D2": "ORIGINAL_KERNEL_ACTIVITY_EVENT_PERSISTENCE_COLD_PASS",
           "D3": "SIGNED_TASK_RESULT_HUMAN_DECISION_AND_ORIGINAL_T2_CORE_SOURCE_PASS",
           "D4": "RC6_ORIGINAL_WORKSPACE_FULL_HISTORY_EXPORT_IMPORT_TWO_INDEPENDENT_PROFILES_COLD_OFFLINE_PASS",
-          "D5": "PUBLISHED_0_3_2_THREE_CENTRAL_MODELS_ACTUAL_HARDWARE_EVIDENCE_UNCHANGED_MODEL_ENGINE;_0_3_3_COMMON_UI_AND_OFFLINE_LIFECYCLE_PASS",
+          "D5": "PREVIOUS_0_3_2_THREE_BROWSER_MODELS_HARDWARE_EVIDENCE_RETAINED;_0_4_0_SHARED_AGENT_MODEL_REAL_WINDOWS_SOURCE_CORE_TWO_LOCAL_HTTPS_ORIGINS_AND_COMPILED_UI_LNA_PASS",
           "D6": "GENERIC_ORIGINAL_T2_RECIPIENT_COLD_AND_DURABLE_SOURCE_PASS_NO_ATLAS_REQUIRED",
           "D7": "ORIGINAL_AGE_1_3_1_TWO_INDEPENDENT_RECIPIENTS_COLD_PASS__PERSON_ORIGINAL_OWNER_SOURCE_22_OF_22_PRIOR_PASS"
         },
         "original_t2_source_sha": "9c64951cd78411283e8a416641c36d71e169fc1d",
         "original_t2_kernel_sha256": "7075b8b9590ef1283e34ecb3c21dd9d1b7342697287e1aa150cd4f4a60860b68",
-        "original_bli_tree_sha": "04e3d3e961248b7bc97dcfefea070cbd2cb0ca3d",
-        "portable_platform_input_artifact_id": 15265409508,
-        "portable_platform_input_archive_sha256": "e573cadb5bac9f25f5eaa159e12f38ef1781962cc8e23908bab2bc3032424316",
-        "portable_platform_manifest_sha256": "cd05c61aa7042a1d4c3e71299bc967aec60b6e311d8b6b2e43f3bad04f1803bf",
+        "original_bli_tree_sha": "ef6f2b2bc18fedae40749ea03d9be8173eba3484",
+        "portable_platform_input_artifact_id": 15273958855,
+        "portable_platform_input_archive_sha256": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+        "portable_platform_manifest_sha256": "49cec7522fa12c75933a9676d88e57998e91e57e1115fbd84395adb44b7d32e0",
         "portable_platform_file_count": 174,
-        "independent_checksum_check": "RC6_PLATFORM_174_DELIVERY_103_OFFLINE_97_VERIFIED_SEPARATELY; STABLE_171_OF_174_INPUTS_IDENTICAL_AND_ALL_MANIFEST_CHECKSUMS_PASS",
-        "independent_node_builder_check": "STABLE_METADATA_ONLY_ORIGINAL_PORTABLE_PACKAGER_PASS",
-        "release_branch": "fix/2026-11-28-t3-corner-controls",
+        "independent_checksum_check": "QUALIFIED_RC3_OUTER_ARTIFACT_ARCHIVE_MANIFEST_ALL_FILES_AND_PUBLISHED_ASSET_DIGESTS_VERIFIED;171_OF_174_STABLE_INPUTS_IDENTICAL",
+        "independent_node_builder_check": "STABLE_METADATA_ONLY_ORIGINAL_PORTABLE_PACKAGER_PASS_NO_REBUILD",
+        "release_branch": "work/2026-11-28-t3-04-shared-local-model",
         "installed_agent_admin_center_corporate_transfer": "NOT_ACCEPTED_SEPARATE_PRODUCT_TRACK",
         "no_automatic_domain_migration": true,
         "no_private_signer_in_public_artifact": true,
-        "release_tag": "t3-platform-v0.3.3",
-        "qualification_basis": "PUBLISHED_0_3_2_BASELINE_WITH_0_3_3_COMMON_FIXED_CORNER_CONTROLS_AND_DOMAIN_BOUND_OFFLINE_LIFECYCLE",
+        "release_tag": "t3-platform-v0.4.0",
+        "qualification_basis": "PUBLISHED_0_3_3_BASELINE_AND_QUALIFIED_0_4_0_RC3_SHARED_LOCAL_MODEL_NATIVE_TRANSPORT_AND_BROWSER_PERMISSION",
         "promotion": {
-          "release_id": 461601783,
-          "release_tag": "t3-platform-v0.3.3",
-          "release_url": "https://github.com/Faust-S/knowledge/releases/tag/t3-platform-v0.3.3",
-          "source_sha": "30e3f98f944ffa351f2dfa9922f38bcca8b7d314",
-          "source_tree_sha": "74e14f7e857a03c257e6e65e3bd011db54d95853",
-          "source_package_tree_sha": "6e8c8d1b2b822e95cbfd9641659f6755420746f1",
-          "publication_run": 46152768497,
+          "release_id": 461748615,
+          "release_tag": "t3-platform-v0.4.0",
+          "release_url": "https://github.com/Faust-S/knowledge/releases/tag/t3-platform-v0.4.0",
+          "source_sha": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+          "source_tree_sha": "ea6458132b8068102d90c63e6d37b100eafd26dc",
+          "source_package_tree_sha": "a47dcb97a932a9cc77b8870fdbba87bedd349ab3",
+          "publication_run": 46173118526,
           "conclusion": "SUCCESS",
-          "base_release": "0.3.2",
-          "base_source": "8e26076ce66f0c26693a647e061fcd568e055b77",
-          "tested_source": "56ee1bf853c734b8101b76d4648929df59f7a053",
-          "assistant_source": "629aaa274f2d6ad915730ee0d817aedc33e53108",
+          "base_release": "0.3.3",
+          "base_source": "30e3f98f944ffa351f2dfa9922f38bcca8b7d314",
+          "qualified_rc3_sha": "b7b9df2a166ecaaaa5eae93ade9aad35ffd1890b",
+          "candidate_run": 46168488715,
+          "candidate_artifact_id": 15272731651,
+          "candidate_archive_sha256": "6afd7f56701462f8b1b0828bcb5059f03d219300923126d18d94f830a5e9e211",
+          "assistant_source": "c9d83058f0b84f150379038819f3db7c680ce537",
+          "agent_source": "71d96b74d4f8b445001de82bbe1da40310a5931f",
           "assistant_source_tests": 137,
-          "offline_source_run": 46152580621,
-          "offline_source_tests": 19,
+          "public_source_tests": 24,
+          "public_source_run": 46162809490,
+          "agent_source_tests": 6,
+          "native_model_run": 46159728383,
+          "native_model": "QWEN3_0_6B_Q8_0",
+          "native_model_scope": "ORIGINAL_WINDOWS_SOURCE_CORE_TWO_LOCAL_HTTPS_ORIGINS",
           "browser_route_tests": 2,
-          "browser_viewports": [
-            "1440x900",
-            "375x812",
-            "320x568"
-          ],
-          "origin_binding": "OFFICIAL_ORIGIN_AND_EXPLICIT_HTTP_LOOPBACK_DEVELOPMENT_EXCEPTION",
+          "browser_permission_scope": "REAL_NETWORK_PERMISSION_GRANTED_AND_DENIED_NEUTRAL_HTTPS_PUBLIC_ADDRESS_SPACE_OVERRIDE_NOT_DEPLOYED_SITE",
           "prior_model_hardware_evidence": {
             "release": "0.3.2",
             "run": 46065502722,
@@ -3579,30 +3605,47 @@
             ],
             "model_generation_retested": false
           },
-          "scoped_delta": {
+          "metadata_only_delta": {
             "files": 174,
-            "identical": 168,
+            "identical": 171,
             "changed": [
               "docs/t3-consolidation-sources.json",
               "package-lock.json",
-              "package.json",
-              "scripts/materialize-t3-domain-mode.mjs",
-              "src/t3/domain-mode/t3-domain-mode.mjs",
-              "src/t3/domain-mode/t3-sw.js"
+              "package.json"
             ],
             "compiled_assets_unchanged": true,
             "kernel_unchanged": true,
-            "bli_unchanged": true
+            "bli_unchanged": true,
+            "relative_to": "0.4.0-rc.3"
+          },
+          "scoped_delta_from_0_3_3": {
+            "files": 174,
+            "identical_in_candidate": 166,
+            "changed_in_candidate": [
+              "docs/t3-consolidation-sources.json",
+              "integration-sources/bli1/SOURCE_PIN.json",
+              "integration-sources/bli1/engine.d.mts",
+              "integration-sources/bli1/engine.mjs",
+              "integration-sources/bli1/policy.mjs",
+              "package-lock.json",
+              "package.json",
+              "src/t3/domain-mode/t3-sw.js"
+            ],
+            "compiled_assets_unchanged": true,
+            "kernel_unchanged": true
           },
           "assets": {
-            "candidate-receipt.json": "5f98a252a399dc60672a2c6d991d949ece28ffc5d13bae4ea30d45c2498cb65b",
-            "platform-inputs.zip": "e573cadb5bac9f25f5eaa159e12f38ef1781962cc8e23908bab2bc3032424316",
-            "qualification-result.json": "420687776aabc83c90b72262042651cab49c096bb9ccf2d7ae4a52a3df8a8c7e",
-            "t3-platform-inputs.json": "cd05c61aa7042a1d4c3e71299bc967aec60b6e311d8b6b2e43f3bad04f1803bf",
-            "t3-platform-inputs.sha256": "7033b027c0e1e6c9f6be6eab0f7924ceded9a5b6d6b414164dbee5b7f44c01bf"
+            "candidate-receipt.json": "d6478515e325afc17c0ad015144ff7ddf18c86b0a9c0bd1a63e8b9499b3ef261",
+            "platform-inputs.zip": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+            "qualification-result.json": "a76f11444c2ba0731a689a8642aa093e3eeab5822900a4320854eac25eb79ba4",
+            "t3-platform-inputs.json": "49cec7522fa12c75933a9676d88e57998e91e57e1115fbd84395adb44b7d32e0",
+            "t3-platform-inputs.sha256": "0d1e7514445310ba6db95da05b2a03bb2b152d67a61698b4a157b6502ae9708a"
           },
-          "independent_codex": "NOT_RUN_ON_0_3_3",
-          "acceptance": "COMMON_UI_AND_OFFLINE_LIFECYCLE_ENGINEERING_QUALIFIED",
+          "independent_codex": "NOT_RUN_ON_0_4_0",
+          "installed_agent": "NOT_RUN",
+          "published_domain": "NOT_RUN",
+          "physical_mobile": "NOT_RUN",
+          "acceptance": "COMMON_SHARED_LOCAL_MODEL_AND_BROWSER_LOOPBACK_PERMISSION_ENGINEERING_QUALIFIED",
           "no_auto_domain_or_installed_product_migration": true
         }
       },
@@ -3802,6 +3845,114 @@
           },
           "independent_codex": "NOT_RUN_ON_0_3_2",
           "acceptance": "OWNER_DIRECTED_ENGINEERING_COMPLETION",
+          "no_auto_domain_or_installed_product_migration": true
+        }
+      },
+      "previous_release_evidence_0_3_3": {
+        "source_sha": "30e3f98f944ffa351f2dfa9922f38bcca8b7d314",
+        "source_tree_sha": "74e14f7e857a03c257e6e65e3bd011db54d95853",
+        "exact_platform_ci_run": 46152768497,
+        "conclusion": "SUCCESS",
+        "jobs": {
+          "qualify": "SUCCESS",
+          "release": "SUCCESS"
+        },
+        "features": {
+          "D1": "ORIGINAL_T2_SIGNED_GRANTS_AND_WINDOWS_CREDENTIAL_SOURCE_PASS",
+          "D2": "ORIGINAL_KERNEL_ACTIVITY_EVENT_PERSISTENCE_COLD_PASS",
+          "D3": "SIGNED_TASK_RESULT_HUMAN_DECISION_AND_ORIGINAL_T2_CORE_SOURCE_PASS",
+          "D4": "RC6_ORIGINAL_WORKSPACE_FULL_HISTORY_EXPORT_IMPORT_TWO_INDEPENDENT_PROFILES_COLD_OFFLINE_PASS",
+          "D5": "PUBLISHED_0_3_2_THREE_CENTRAL_MODELS_ACTUAL_HARDWARE_EVIDENCE_UNCHANGED_MODEL_ENGINE;_0_3_3_COMMON_UI_AND_OFFLINE_LIFECYCLE_PASS",
+          "D6": "GENERIC_ORIGINAL_T2_RECIPIENT_COLD_AND_DURABLE_SOURCE_PASS_NO_ATLAS_REQUIRED",
+          "D7": "ORIGINAL_AGE_1_3_1_TWO_INDEPENDENT_RECIPIENTS_COLD_PASS__PERSON_ORIGINAL_OWNER_SOURCE_22_OF_22_PRIOR_PASS"
+        },
+        "original_t2_source_sha": "9c64951cd78411283e8a416641c36d71e169fc1d",
+        "original_t2_kernel_sha256": "7075b8b9590ef1283e34ecb3c21dd9d1b7342697287e1aa150cd4f4a60860b68",
+        "original_bli_tree_sha": "04e3d3e961248b7bc97dcfefea070cbd2cb0ca3d",
+        "portable_platform_input_artifact_id": 15265409508,
+        "portable_platform_input_archive_sha256": "e573cadb5bac9f25f5eaa159e12f38ef1781962cc8e23908bab2bc3032424316",
+        "portable_platform_manifest_sha256": "cd05c61aa7042a1d4c3e71299bc967aec60b6e311d8b6b2e43f3bad04f1803bf",
+        "portable_platform_file_count": 174,
+        "independent_checksum_check": "RC6_PLATFORM_174_DELIVERY_103_OFFLINE_97_VERIFIED_SEPARATELY; STABLE_171_OF_174_INPUTS_IDENTICAL_AND_ALL_MANIFEST_CHECKSUMS_PASS",
+        "independent_node_builder_check": "STABLE_METADATA_ONLY_ORIGINAL_PORTABLE_PACKAGER_PASS",
+        "release_branch": "fix/2026-11-28-t3-corner-controls",
+        "installed_agent_admin_center_corporate_transfer": "NOT_ACCEPTED_SEPARATE_PRODUCT_TRACK",
+        "no_automatic_domain_migration": true,
+        "no_private_signer_in_public_artifact": true,
+        "release_tag": "t3-platform-v0.3.3",
+        "qualification_basis": "PUBLISHED_0_3_2_BASELINE_WITH_0_3_3_COMMON_FIXED_CORNER_CONTROLS_AND_DOMAIN_BOUND_OFFLINE_LIFECYCLE",
+        "promotion": {
+          "release_id": 461601783,
+          "release_tag": "t3-platform-v0.3.3",
+          "release_url": "https://github.com/Faust-S/knowledge/releases/tag/t3-platform-v0.3.3",
+          "source_sha": "30e3f98f944ffa351f2dfa9922f38bcca8b7d314",
+          "source_tree_sha": "74e14f7e857a03c257e6e65e3bd011db54d95853",
+          "source_package_tree_sha": "6e8c8d1b2b822e95cbfd9641659f6755420746f1",
+          "publication_run": 46152768497,
+          "conclusion": "SUCCESS",
+          "base_release": "0.3.2",
+          "base_source": "8e26076ce66f0c26693a647e061fcd568e055b77",
+          "tested_source": "56ee1bf853c734b8101b76d4648929df59f7a053",
+          "assistant_source": "629aaa274f2d6ad915730ee0d817aedc33e53108",
+          "assistant_source_tests": 137,
+          "offline_source_run": 46152580621,
+          "offline_source_tests": 19,
+          "browser_route_tests": 2,
+          "browser_viewports": [
+            "1440x900",
+            "375x812",
+            "320x568"
+          ],
+          "origin_binding": "OFFICIAL_ORIGIN_AND_EXPLICIT_HTTP_LOOPBACK_DEVELOPMENT_EXCEPTION",
+          "prior_model_hardware_evidence": {
+            "release": "0.3.2",
+            "run": 46065502722,
+            "profiles": [
+              {
+                "profile": "light",
+                "exactSource": 7,
+                "expectedChoices": 7,
+                "coldOffline": true
+              },
+              {
+                "profile": "balanced",
+                "exactSource": 7,
+                "expectedChoices": 7,
+                "coldOffline": true
+              },
+              {
+                "profile": "extended",
+                "exactSource": 7,
+                "expectedChoices": 7,
+                "coldOffline": true
+              }
+            ],
+            "model_generation_retested": false
+          },
+          "scoped_delta": {
+            "files": 174,
+            "identical": 168,
+            "changed": [
+              "docs/t3-consolidation-sources.json",
+              "package-lock.json",
+              "package.json",
+              "scripts/materialize-t3-domain-mode.mjs",
+              "src/t3/domain-mode/t3-domain-mode.mjs",
+              "src/t3/domain-mode/t3-sw.js"
+            ],
+            "compiled_assets_unchanged": true,
+            "kernel_unchanged": true,
+            "bli_unchanged": true
+          },
+          "assets": {
+            "candidate-receipt.json": "5f98a252a399dc60672a2c6d991d949ece28ffc5d13bae4ea30d45c2498cb65b",
+            "platform-inputs.zip": "e573cadb5bac9f25f5eaa159e12f38ef1781962cc8e23908bab2bc3032424316",
+            "qualification-result.json": "420687776aabc83c90b72262042651cab49c096bb9ccf2d7ae4a52a3df8a8c7e",
+            "t3-platform-inputs.json": "cd05c61aa7042a1d4c3e71299bc967aec60b6e311d8b6b2e43f3bad04f1803bf",
+            "t3-platform-inputs.sha256": "7033b027c0e1e6c9f6be6eab0f7924ceded9a5b6d6b414164dbee5b7f44c01bf"
+          },
+          "independent_codex": "NOT_RUN_ON_0_3_3",
+          "acceptance": "COMMON_UI_AND_OFFLINE_LIFECYCLE_ENGINEERING_QUALIFIED",
           "no_auto_domain_or_installed_product_migration": true
         }
       }
@@ -4418,6 +4569,138 @@
         },
         "independent_codex": "NOT_RUN_ON_0_3_2",
         "acceptance": "OWNER_DIRECTED_ENGINEERING_COMPLETION",
+        "no_auto_domain_or_installed_product_migration": true
+      }
+    },
+    "previous_core_release_0_3_3": {
+      "schema": "IWXA_T3_ONE_CORE_RELEASE_SCOPE/1",
+      "status": "RELEASED_T3_TECHNOLOGY_0_3_3",
+      "release_subject": "IWXA_T3_PRODUCT_NEUTRAL_TECHNOLOGY_VERIFIED_PORTABLE_INPUTS_ONE_DIST_PER_PRODUCT",
+      "source_sha": "30e3f98f944ffa351f2dfa9922f38bcca8b7d314",
+      "executable_tree_sha": "74e14f7e857a03c257e6e65e3bd011db54d95853",
+      "normative_t2_sha": "9c64951cd78411283e8a416641c36d71e169fc1d",
+      "kernel_version": "0.3.6",
+      "runtime_contract": "1.3.0",
+      "delivery": "EXISTING_VERIFIED_ONE_DIST_PER_PRODUCT_NO_SECOND_KERNEL",
+      "verified_actions": {
+        "original_t3_core_source": 44772659989,
+        "original_t3_full_qualification_corrected": 44736580680,
+        "native_qwen_age_metal_jobs": 44736009194,
+        "installed_agent": 44756816999,
+        "installed_center": 44726573571,
+        "original_signed_d3_native_source": 44753688093,
+        "final_t3_0_3_0_source_and_hardware": 44913691238,
+        "consolidated_rc5_source": 46012582910,
+        "rc5_hardware_on_unchanged_bli": 46014698884,
+        "rc6_layout_and_package": 46048628242,
+        "rc6_final_user_routes": 46050260479,
+        "rc6_publication": 46053077770,
+        "stable_0_3_1_metadata_promotion": 46053342716,
+        "domain_assistant_032_browser": 46060488224,
+        "domain_assistant_032_hardware": 46062741580,
+        "stable_0_3_2_qualification_publication": 46065502722,
+        "stable_0_3_3_offline_source": 46152580621,
+        "stable_0_3_3_common_ui_publication": 46152768497
+      },
+      "feature_boundary": "D1_D7_TECHNOLOGY_QUALIFIED_SOURCE_HARDWARE_AND_PORTABLE_ONE_CORE__INSTALLED_APPLICATIONS_INDEPENDENT",
+      "independent_release_scopes": [
+        "FINAL_T3_TECHNOLOGY_RELEASE_FIRST",
+        "ONLY_AFTER_THAT_EACH_DESKTOP_PROGRAM",
+        "ONLY_AFTER_THAT_EACH_DOMAIN",
+        "OPTIONAL_OWNER_TO_OWNER_INTEGRATIONS"
+      ],
+      "migration_eligible": true,
+      "auto_publish_to_sites": false,
+      "version": "0.3.3",
+      "portable_inputs": {
+        "schema": "IWXA_T3_PORTABLE_PLATFORM_INPUTS/1",
+        "version": "0.3.3",
+        "artifact_name": "iwxa-t3-platform-inputs-0.3.3-30e3f98f944ffa351f2dfa9922f38bcca8b7d314",
+        "artifact_id": 15265409508,
+        "archive_sha256": "e573cadb5bac9f25f5eaa159e12f38ef1781962cc8e23908bab2bc3032424316",
+        "manifest_sha256": "cd05c61aa7042a1d4c3e71299bc967aec60b6e311d8b6b2e43f3bad04f1803bf",
+        "file_count": 174,
+        "original_kernel_version": "0.3.6",
+        "original_kernel_contract": "1.3.0",
+        "native_signer_included": false,
+        "model_weights_included": false,
+        "owner_specific_installed_products_accepted": false,
+        "release_tag": "t3-platform-v0.3.3",
+        "release_url": "https://github.com/Faust-S/knowledge/releases/tag/t3-platform-v0.3.3",
+        "archive_bytes": 15156009
+      },
+      "promotion": {
+        "release_id": 461601783,
+        "release_tag": "t3-platform-v0.3.3",
+        "release_url": "https://github.com/Faust-S/knowledge/releases/tag/t3-platform-v0.3.3",
+        "source_sha": "30e3f98f944ffa351f2dfa9922f38bcca8b7d314",
+        "source_tree_sha": "74e14f7e857a03c257e6e65e3bd011db54d95853",
+        "source_package_tree_sha": "6e8c8d1b2b822e95cbfd9641659f6755420746f1",
+        "publication_run": 46152768497,
+        "conclusion": "SUCCESS",
+        "base_release": "0.3.2",
+        "base_source": "8e26076ce66f0c26693a647e061fcd568e055b77",
+        "tested_source": "56ee1bf853c734b8101b76d4648929df59f7a053",
+        "assistant_source": "629aaa274f2d6ad915730ee0d817aedc33e53108",
+        "assistant_source_tests": 137,
+        "offline_source_run": 46152580621,
+        "offline_source_tests": 19,
+        "browser_route_tests": 2,
+        "browser_viewports": [
+          "1440x900",
+          "375x812",
+          "320x568"
+        ],
+        "origin_binding": "OFFICIAL_ORIGIN_AND_EXPLICIT_HTTP_LOOPBACK_DEVELOPMENT_EXCEPTION",
+        "prior_model_hardware_evidence": {
+          "release": "0.3.2",
+          "run": 46065502722,
+          "profiles": [
+            {
+              "profile": "light",
+              "exactSource": 7,
+              "expectedChoices": 7,
+              "coldOffline": true
+            },
+            {
+              "profile": "balanced",
+              "exactSource": 7,
+              "expectedChoices": 7,
+              "coldOffline": true
+            },
+            {
+              "profile": "extended",
+              "exactSource": 7,
+              "expectedChoices": 7,
+              "coldOffline": true
+            }
+          ],
+          "model_generation_retested": false
+        },
+        "scoped_delta": {
+          "files": 174,
+          "identical": 168,
+          "changed": [
+            "docs/t3-consolidation-sources.json",
+            "package-lock.json",
+            "package.json",
+            "scripts/materialize-t3-domain-mode.mjs",
+            "src/t3/domain-mode/t3-domain-mode.mjs",
+            "src/t3/domain-mode/t3-sw.js"
+          ],
+          "compiled_assets_unchanged": true,
+          "kernel_unchanged": true,
+          "bli_unchanged": true
+        },
+        "assets": {
+          "candidate-receipt.json": "5f98a252a399dc60672a2c6d991d949ece28ffc5d13bae4ea30d45c2498cb65b",
+          "platform-inputs.zip": "e573cadb5bac9f25f5eaa159e12f38ef1781962cc8e23908bab2bc3032424316",
+          "qualification-result.json": "420687776aabc83c90b72262042651cab49c096bb9ccf2d7ae4a52a3df8a8c7e",
+          "t3-platform-inputs.json": "cd05c61aa7042a1d4c3e71299bc967aec60b6e311d8b6b2e43f3bad04f1803bf",
+          "t3-platform-inputs.sha256": "7033b027c0e1e6c9f6be6eab0f7924ceded9a5b6d6b414164dbee5b7f44c01bf"
+        },
+        "independent_codex": "NOT_RUN_ON_0_3_3",
+        "acceptance": "COMMON_UI_AND_OFFLINE_LIFECYCLE_ENGINEERING_QUALIFIED",
         "no_auto_domain_or_installed_product_migration": true
       }
     }

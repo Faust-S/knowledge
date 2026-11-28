@@ -1,6 +1,6 @@
 {
   "schema": "iwxa.t3.consolidation-sources/1",
-  "status": "SHARED_LOCAL_MODEL_ENGINEERING_QUALIFIED_STABLE_PROMOTION",
+  "status": "SHARED_LOCAL_MODEL_ENGINEERING_QUALIFIED_STABLE_PUBLISHED",
   "base": "3056eef0665fb3503294d49b89d937af2ea060e2",
   "rc2": "4b3314079600f5d95b3dd9e0defe3be8e845378e",
   "corporate": "8db847058cab231d2d39c34df46024b60564d2ad",
@@ -223,7 +223,7 @@
   ],
   "qualification": "Generic T3 exact Host, accepted Kernel, complete .iwxa restore, cold autonomy, BLI and portable artifact. Separate original corporate installed A-B-A qualification remains open, not a domain/platform release prerequisite.",
   "version": "0.4.0",
-  "snapshot": "0.4.0 metadata-only promotion of qualified 0.4.0-rc.3: one existing Agent-owned local model for explicitly authorized origins; original browser catalog, generic Host and Kernel unchanged.",
+  "snapshot": "0.4.0 stable published from qualified 0.4.0-rc.3 by metadata-only promotion. This working-branch update records publication; immutable release archive and source tag remain unchanged.",
   "qualificationAttempts": [
     {
       "candidate": "f3d0404da883c98fed4188fdff9006aa43c07eec",
@@ -532,17 +532,26 @@
     "finalRelease": {
       "version": "0.4.0",
       "prior": "0.3.3",
-      "source": "b7b9df2a166ecaaaa5eae93ade9aad35ffd1890b",
+      "source": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
       "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
       "agent": "71d96b74d4f8b445001de82bbe1da40310a5931f",
-      "run": 46168488715,
+      "run": 46173118526,
       "sourceTests": 137,
       "offlineSourceTests": 24,
       "offlineSourceRun": 46162809490,
       "scope": "COMMON_UI_SHARED_LOCAL_MODEL_AND_BROWSER_LOOPBACK_PERMISSION",
       "priorRealInferenceRun": 46159728383,
       "installedProductsSeparate": true,
-      "domainMigrationAutoAuthorized": false
+      "domainMigrationAutoAuthorized": false,
+      "qualifiedSource": "b7b9df2a166ecaaaa5eae93ade9aad35ffd1890b",
+      "candidateRun": 46168488715,
+      "releaseTag": "t3-platform-v0.4.0",
+      "releaseUrl": "https://github.com/Faust-S/knowledge/releases/tag/t3-platform-v0.4.0",
+      "releaseId": 461748615,
+      "archiveSha256": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+      "manifestSha256": "49cec7522fa12c75933a9676d88e57998e91e57e1115fbd84395adb44b7d32e0",
+      "stablePublished": true,
+      "publicationConclusion": "SUCCESS"
     },
     "cornerControls": {
       "status": "ENGINEERING_QUALIFIED",
@@ -737,7 +746,24 @@
         "originalKernelUnchanged": true,
         "installedAgentAcceptance": false,
         "publicDomainAcceptance": false,
-        "automaticMigration": false
+        "automaticMigration": false,
+        "status": "PUBLISHED",
+        "source": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+        "publicationRun": 46173118526,
+        "releaseId": 461748615,
+        "releaseTag": "t3-platform-v0.4.0",
+        "archiveSha256": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+        "manifestSha256": "49cec7522fa12c75933a9676d88e57998e91e57e1115fbd84395adb44b7d32e0",
+        "artifactId": 15273958855,
+        "files": 174,
+        "identicalFromRc3": 171,
+        "assets": {
+          "candidate-receipt.json": "d6478515e325afc17c0ad015144ff7ddf18c86b0a9c0bd1a63e8b9499b3ef261",
+          "platform-inputs.zip": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+          "qualification-result.json": "a76f11444c2ba0731a689a8642aa093e3eeab5822900a4320854eac25eb79ba4",
+          "t3-platform-inputs.json": "49cec7522fa12c75933a9676d88e57998e91e57e1115fbd84395adb44b7d32e0",
+          "t3-platform-inputs.sha256": "0d1e7514445310ba6db95da05b2a03bb2b152d67a61698b4a157b6502ae9708a"
+        }
       }
     },
     "previousFinalRelease_0_3_3": {

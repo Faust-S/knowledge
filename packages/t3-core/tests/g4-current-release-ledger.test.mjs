@@ -44,29 +44,71 @@ test('typed ledger separates released T3 technology, original T2, and still opti
   assert.equal(core.runtime_contract,'1.3.0');
   assert.equal(core.auto_publish_to_sites,false);
   if(platformReleased){
-    assert.ok(['0.3.1','0.3.2','0.3.3'].includes(core.version));
+    assert.ok(['0.3.1','0.3.2','0.3.3','0.4.0'].includes(core.version));
     assert.equal(core.status,'RELEASED_T3_TECHNOLOGY_'+core.version.replaceAll('.','_'));
     assert.equal(current.final_t3_release.version,core.version);
     assert.equal(current.previous_core_release_0_3_0.version,'0.3.0');
     assert.equal(core.promotion.release_tag,'t3-platform-v'+core.version);
     assert.equal(core.portable_inputs.version,core.version);
-    if(core.version==='0.3.3'){
-      assert.equal(core.promotion.scoped_delta.identical,168);
-      assert.equal(core.promotion.scoped_delta.files,174);
-      assert.equal(core.promotion.scoped_delta.compiled_assets_unchanged,true);
-      assert.equal(core.promotion.scoped_delta.kernel_unchanged,true);
-      assert.equal(core.promotion.scoped_delta.bli_unchanged,true);
-      assert.equal(core.promotion.assistant_source_tests,137);
-      assert.equal(core.promotion.offline_source_tests,19);
-      assert.equal(core.promotion.browser_route_tests,2);
-      assert.deepEqual(core.promotion.browser_viewports,['1440x900','375x812','320x568']);
-      assert.equal(core.promotion.prior_model_hardware_evidence.model_generation_retested,false);
-      assert.equal(core.promotion.prior_model_hardware_evidence.run,46065502722);
-      assert.equal(core.promotion.independent_codex,'NOT_RUN_ON_0_3_3');
+    if(core.version==='0.3.3'||core.version==='0.4.0'){
+      const qualified033=core.version==='0.3.3'?core:current.previous_core_release_0_3_3;
+      assert.equal(qualified033.version,'0.3.3');
+      assert.equal(qualified033.promotion.scoped_delta.identical,168);
+      assert.equal(qualified033.promotion.scoped_delta.files,174);
+      assert.equal(qualified033.promotion.scoped_delta.compiled_assets_unchanged,true);
+      assert.equal(qualified033.promotion.scoped_delta.kernel_unchanged,true);
+      assert.equal(qualified033.promotion.scoped_delta.bli_unchanged,true);
+      assert.equal(qualified033.promotion.assistant_source_tests,137);
+      assert.equal(qualified033.promotion.offline_source_tests,19);
+      assert.equal(qualified033.promotion.browser_route_tests,2);
+      assert.deepEqual(qualified033.promotion.browser_viewports,['1440x900','375x812','320x568']);
+      assert.equal(qualified033.promotion.prior_model_hardware_evidence.model_generation_retested,false);
+      assert.equal(qualified033.promotion.prior_model_hardware_evidence.run,46065502722);
+      assert.equal(qualified033.promotion.independent_codex,'NOT_RUN_ON_0_3_3');
       assert.equal(current.previous_core_release_0_3_2.version,'0.3.2');
       assert.equal(current.final_t3_release.previous_release_evidence_0_3_2.source_sha,current.previous_core_release_0_3_2.source_sha);
       assert.equal(current.final_t3_release.previous_release_evidence_0_3_2.exact_platform_ci_run,46065502722);
-    }else{
+    }
+    if(core.version==='0.4.0'){
+      const p=core.promotion;
+      assert.equal(p.qualified_rc3_sha,'b7b9df2a166ecaaaa5eae93ade9aad35ffd1890b');
+      assert.equal(p.candidate_run,46168488715);
+      assert.equal(p.candidate_artifact_id,15272731651);
+      assert.equal(p.assistant_source,'c9d83058f0b84f150379038819f3db7c680ce537');
+      assert.equal(p.agent_source,'71d96b74d4f8b445001de82bbe1da40310a5931f');
+      assert.equal(p.assistant_source_tests,137);
+      assert.equal(p.public_source_tests,24);
+      assert.equal(p.public_source_run,46162809490);
+      assert.equal(p.agent_source_tests,6);
+      assert.equal(p.native_model_run,46159728383);
+      assert.equal(p.browser_route_tests,2);
+      assert.equal(p.metadata_only_delta.relative_to,'0.4.0-rc.3');
+      assert.equal(p.metadata_only_delta.files,174);
+      assert.equal(p.metadata_only_delta.identical,171);
+      assert.deepEqual(p.metadata_only_delta.changed,['docs/t3-consolidation-sources.json','package-lock.json','package.json']);
+      assert.equal(p.metadata_only_delta.compiled_assets_unchanged,true);
+      assert.equal(p.metadata_only_delta.kernel_unchanged,true);
+      assert.equal(p.metadata_only_delta.bli_unchanged,true);
+      assert.equal(p.scoped_delta_from_0_3_3.identical_in_candidate,166);
+      assert.equal(p.prior_model_hardware_evidence.run,46065502722);
+      assert.equal(p.prior_model_hardware_evidence.model_generation_retested,false);
+      assert.equal(p.independent_codex,'NOT_RUN_ON_0_4_0');
+      assert.equal(p.installed_agent,'NOT_RUN');
+      assert.equal(p.published_domain,'NOT_RUN');
+      assert.equal(p.physical_mobile,'NOT_RUN');
+      assert.equal(p.no_auto_domain_or_installed_product_migration,true);
+      assert.equal(p.source_sha,'55bce290ae6ae46504ce3952112d9ec80792b2a3');
+      assert.equal(p.source_tree_sha,'ea6458132b8068102d90c63e6d37b100eafd26dc');
+      assert.equal(p.publication_run,46173118526);
+      assert.equal(core.portable_inputs.artifact_id,15273958855);
+      assert.equal(core.portable_inputs.archive_sha256,p.assets['platform-inputs.zip']);
+      assert.equal(core.portable_inputs.manifest_sha256,p.assets['t3-platform-inputs.json']);
+      for(const hash of Object.values(p.assets))assert.match(hash,/^[a-f0-9]{64}$/);
+      assert.equal(p.assets['platform-inputs.zip'],'808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964');
+      assert.equal(p.assets['t3-platform-inputs.json'],'49cec7522fa12c75933a9676d88e57998e91e57e1115fbd84395adb44b7d32e0');
+      assert.equal(current.final_t3_release.previous_release_evidence_0_3_3.source_sha,current.previous_core_release_0_3_3.source_sha);
+      assert.equal(current.final_t3_release.previous_release_evidence_0_3_3.exact_platform_ci_run,46152768497);
+    }else if(core.version!=='0.3.3'){
       assert.equal(core.promotion.metadata_only_delta.identical,171);
       assert.equal(core.promotion.metadata_only_delta.files,174);
     }
@@ -77,7 +119,7 @@ test('typed ledger separates released T3 technology, original T2, and still opti
     assert.equal(prior.promotion.rc6_user_routes_run,46050260479);
     assert.equal(prior.promotion.hardware_run_on_unchanged_bli,46014698884);
     assert.equal(prior.promotion.independent_codex,'PARTIAL_ON_RC5');
-    if(core.version==='0.3.2'||core.version==='0.3.3'){
+    if(core.version==='0.3.2'||core.version==='0.3.3'||core.version==='0.4.0'){
       const qualified032=core.version==='0.3.2'?core:current.previous_core_release_0_3_2;
       const promotion=qualified032.promotion;
       assert.equal(promotion.metadata_only_delta.identical,171);
