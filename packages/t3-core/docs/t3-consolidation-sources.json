@@ -1,6 +1,6 @@
 {
   "schema": "iwxa.t3.consolidation-sources/1",
-  "status": "SHARED_LOCAL_MODEL_SOURCE_CANDIDATE_NOT_QUALIFIED",
+  "status": "SHARED_LOCAL_MODEL_NATIVE_TRANSPORT_QUALIFIED_UI_RELEASE_PENDING",
   "base": "3056eef0665fb3503294d49b89d937af2ea060e2",
   "rc2": "4b3314079600f5d95b3dd9e0defe3be8e845378e",
   "corporate": "8db847058cab231d2d39c34df46024b60564d2ad",
@@ -599,7 +599,7 @@
       "domainMigrationAutoAuthorized": false
     },
     "sharedAgentModel": {
-      "status": "SOURCE_CANDIDATE_NOT_QUALIFIED",
+      "status": "NATIVE_ENGINEERING_TRANSPORT_PASS",
       "agentRepository": "Faust-S/iwxa-personal-agent",
       "agentSource": "71d96b74d4f8b445001de82bbe1da40310a5931f",
       "assistantSource": "578d162bd08e6e0719de0fe947df1d4d65ac66e3",
@@ -607,8 +607,8 @@
       "transport": "EXISTING_AGENT_LOOPBACK_MODEL_PORT_EXACT_ORIGIN_CONSENT",
       "modelStorage": "AGENT_EXISTING_SELECTED_MODEL",
       "browserProfilesUnchanged": true,
-      "nativeGenerationVerified": false,
-      "realBrowserToNativeAgentVerified": false,
+      "nativeGenerationVerified": true,
+      "realBrowserToNativeAgentVerified": true,
       "automaticDomainMigration": false,
       "permissionLifecycle": "ONE_EXPLICIT_CONNECTION_PER_ORIGIN_UNTIL_REVOKED",
       "agentPermissionRecord": "EXISTING_LOCAL_USER_CONTROL_DIRECTORY_TOKEN_HASH_ONLY",
@@ -622,7 +622,29 @@
         "coreRecreation": true,
         "scope": "MOCK_MODEL_PORT_REAL_HTTP_AND_EXACT_JAVASCRIPT_ADAPTER; NOT_NATIVE_INFERENCE",
         "localBrowser": "BLOCKED_BY_ADMINISTRATOR",
-        "nativeWitness": "PREPARED_NOT_RUN"
+        "nativeWitness": "PASS_NEUTRAL_HTTPS_LOOPBACK_ORIGINS"
+      },
+      "nativeQualification": {
+        "repository": "Faust-S/Center",
+        "run": 46159728383,
+        "job": 141024141710,
+        "conclusion": "SUCCESS",
+        "testedCore": "dc63bf831176eff14478f1f478cb0719699a4652",
+        "agent": "71d96b74d4f8b445001de82bbe1da40310a5931f",
+        "sourceTests": 24,
+        "agentSourceTests": 6,
+        "model": "QWEN3_0_6B_Q8_0",
+        "scope": "ORIGINAL_WINDOWS_SOURCE_CORE_AND_TWO_LOCAL_HTTPS_ORIGINS",
+        "generation": "NONEMPTY_REAL_MODEL_RESPONSES",
+        "durablePermissions": true,
+        "coldSnapshot": true,
+        "revokedOriginDenied": true,
+        "otherOriginRetained": true,
+        "sameWeights": true,
+        "publicOriginLocalNetworkPermission": "NOT_RUN",
+        "installedAgentDesktop": "NOT_RUN",
+        "compiledAssistantPanel": "NOT_RUN",
+        "independentCodex": "NOT_RUN"
       }
     }
   }

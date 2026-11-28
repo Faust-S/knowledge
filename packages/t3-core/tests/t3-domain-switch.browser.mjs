@@ -439,3 +439,88 @@ if(process.env.T3_ORIGINAL_ASSISTANT_DIR) test("original assistant and autonomou
     rmSync(root,{recursive:true,force:true});rmSync(stage,{recursive:true,force:true});
   }
 });
+
+
+// Verify the new user route using the actual compiled private assistant and
+// existing BLI export. The endpoint is deterministic here: real Windows
+// inference and CORS/offline lifecycle were qualified separately in Center.
+if(process.env.T3_COMPILED_ASSISTANT_DIR) test("compiled assistant reuses the connected model without browser weights",{
+  timeout:90000
+},async()=>{
+  const root=mkdtempSync(join(tmpdir(),"t3-shared-model-ui-"));
+  const server=serve(root);
+  let browser;
+  try{
+    fixture(root);
+    write(root,"index.html",'<html lang="ru"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shared model</title></head><body><header>Original header</header><main style="min-height:1200px"><h1>Original site</h1></main><footer>Original footer</footer><div data-iwxa-domain-assistant data-assistant-label="Помощник"></div></body></html>');
+    materializeDomainMode(root,process.env.T3_COMPILED_ASSISTANT_DIR);
+    const base=await listening(server);
+    browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
+    const context=await browser.newContext({viewport:{width:375,height:812}});
+    try{
+      await context.addInitScript(()=>{Object.defineProperty(navigator,"gpu",{configurable:true,value:undefined});});
+      const code="iwxa-local-v1:8765:"+"a".repeat(43),identity="b".repeat(64),key="iwxa.t3.agent-model.connection.v1";
+      const prefix="http://127.0.0.1:8765/api/t3-local-model/";
+      let requests=[],outside=0,workers=0,revoked=false;
+      const errors=[];
+      await context.route("**/*",async route=>{
+        const req=route.request(),url=new URL(req.url());
+        if(url.origin===base)return route.continue();
+        if(req.url()===prefix+"status"||req.url()===prefix+"invoke"){
+          const kind=url.pathname.split("/").at(-1);
+          const headers={"access-control-allow-origin":base,"access-control-allow-headers":"content-type,x-iwxa-model-token","access-control-allow-methods":"POST, OPTIONS","access-control-allow-private-network":"true"};
+          if(req.method()==="OPTIONS")return route.fulfill({status:204,headers});
+          assert.equal(req.method(),"POST");
+          assert.equal(req.headers()["x-iwxa-model-token"],"a".repeat(43));
+          assert.equal(req.headers()["x-iwxa-session-token"],undefined);
+          const body=req.postDataJSON();
+          requests.push({kind,body});
+          const data=kind==="status"?{schema:"iwxa.agent-local-model/1",ready:true,model:"Qwen3-0.6B.gguf",model_identity:identity}:
+            {schema:"iwxa.agent-local-model/1",model_identity:identity,remote_fallback:false,text:"Ответ локальной модели: пять."};
+          return route.fulfill({status:revoked?403:200,headers,contentType:"application/json",body:JSON.stringify(data)});
+        }
+        outside++;return route.abort();
+      });
+      const page=await context.newPage();
+      page.on("worker",()=>workers++);page.on("pageerror",e=>errors.push(e.message));
+      await page.goto(base+"/");
+      const host=page.locator("#iwxa-t3-assistant"),at=id=>host.locator("#"+id);
+      await at("launcher").waitFor({state:"visible"});
+      assert.equal(requests.length,0);
+      await at("launcher").click();await at("model-settings").locator("summary").first().click();
+      assert.equal(requests.length,0,"opening settings does not contact Agent");
+      await at("agent-code").fill(code);await at("agent-connect").click();
+      await page.waitForFunction(()=>document.getElementById("iwxa-t3-assistant").shadowRoot.getElementById("agent-status").textContent.includes("Подключение сохранено."));
+      assert.deepEqual(requests.map(x=>x.kind),["status"]);
+      assert.equal(await at("browser-model-controls").isVisible(),false);
+      assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),code);
+      const panel=await at("drawer").evaluate(n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,w:innerWidth,h:innerHeight,overflow:n.scrollWidth>n.clientWidth+1};});
+      assert.ok(panel.left>=0&&panel.right<=panel.w+1&&panel.top>=0&&panel.bottom<=panel.h+1&&!panel.overflow,"expanded new settings fit mobile viewport");
+      async function ask(question){
+        await at("prompt").fill(question);await at("help-request").click();
+        await page.waitForFunction(()=>document.getElementById("iwxa-t3-assistant").shadowRoot.getElementById("answer").value==="Ответ локальной модели: пять.");
+      }
+      await ask("Сколько будет два плюс три?");
+      assert.deepEqual(requests.map(x=>x.kind),["status","invoke"]);
+      assert.equal(requests[1].body.model_identity,identity);
+      await page.reload();await at("launcher").waitFor({state:"visible"});
+      assert.equal(requests.length,2,"reload does not start inference");
+      await at("launcher").click();await ask("Сколько будет два плюс три?");
+      assert.deepEqual(requests.map(x=>x.kind),["status","invoke","status","invoke"]);
+      revoked=true;
+      await at("prompt").fill("Повтори ответ");await at("help-request").click();
+      await page.waitForFunction(()=>document.getElementById("iwxa-t3-assistant").shadowRoot.getElementById("agent-status").textContent.includes("Ответ от Agent не получен"));
+      assert.equal(requests.length,5);
+      await at("model-settings").locator("summary").first().click();
+      await at("agent-disconnect").click();
+      assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null);
+      assert.equal(await at("browser-model-controls").isVisible(),true);
+      assert.equal(workers,0);assert.equal(outside,0);assert.deepEqual(errors,[]);
+      console.log("T3_04_COMPILED_ASSISTANT_SHARED_MODEL_UI_PASS");
+    }finally{await context.close();}
+  }finally{
+    if(browser)await browser.close();
+    if(server.listening)await new Promise(resolve=>server.close(resolve));
+    rmSync(root,{recursive:true,force:true});
+  }
+});
