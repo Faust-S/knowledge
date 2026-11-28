@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
       - name: Admit one exact T3 request
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-unified-os-qualification --profile unified-os-qualification --revision domain=cf22d49b99407526afd50580934d433461f5ba4f --revision site=813583ae5ba524867676347613b1bda6b546f49e --revision t3=30e3f98f944ffa351f2dfa9922f38bcca8b7d314 --revision assistant=629aaa274f2d6ad915730ee0d817aedc33e53108
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-unified-os-qualification --profile unified-os-qualification --revision domain=cf22d49b99407526afd50580934d433461f5ba4f --revision site=8b2e344fa6039dec19f12da92b87a4f080c74ea4 --revision t3=30e3f98f944ffa351f2dfa9922f38bcca8b7d314 --revision assistant=629aaa274f2d6ad915730ee0d817aedc33e53108
           if ($LASTEXITCODE -ne 0) { throw "D11_REQUEST_INVALID" }
       - name: Verify published stable T3 engineering release
         env:
@@ -54,7 +54,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 813583ae5ba524867676347613b1bda6b546f49e
+          ref: 8b2e344fa6039dec19f12da92b87a4f080c74ea4
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -91,13 +91,13 @@ jobs:
           node-version: '22.16.0'
       - name: Verify exact T3 source and 56 D11 canonical mirrors
         run: |
-          if ((git -C site rev-parse HEAD).Trim() -ne "813583ae5ba524867676347613b1bda6b546f49e" -or
+          if ((git -C site rev-parse HEAD).Trim() -ne "8b2e344fa6039dec19f12da92b87a4f080c74ea4" -or
               (git -C domain rev-parse HEAD).Trim() -ne "cf22d49b99407526afd50580934d433461f5ba4f" -or
               (git -C t3 rev-parse HEAD).Trim() -ne "30e3f98f944ffa351f2dfa9922f38bcca8b7d314" -or
               (git -C t3 rev-parse "HEAD^{tree}").Trim() -ne "2dfb29f3e165195f03512f5ea53561dcfbae1c53" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core/src").Trim() -ne "74e14f7e857a03c257e6e65e3bd011db54d95853" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core").Trim() -ne "6e8c8d1b2b822e95cbfd9641659f6755420746f1") { throw "D11_T3_PIN_MISMATCH" }
-          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "5c62fa4d16832c5da20746692e89dfd6c1b279da") { throw "D11_SITE_TREE_PIN_MISMATCH" }
+          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "f6def1b47d51edd87609353c6497b7b2a82ace83") { throw "D11_SITE_TREE_PIN_MISMATCH" }
           $o=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/operations/source.json | ConvertFrom-Json
           $m=Get-Content -Raw -Encoding UTF8 site/src/lib/logistics/professional-methods-source.json | ConvertFrom-Json
           $a=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/os-work-areas-source.json | ConvertFrom-Json
@@ -107,7 +107,7 @@ jobs:
             if ((git -C domain rev-parse "HEAD:$($f.sourcePath)").Trim() -ne $f.blob -or (git -C site rev-parse "HEAD:$($f.localPath)").Trim() -ne $f.blob) { throw "D11_MIRROR_MISMATCH" }
           }
           Write-Output "D11_MIRRORS=56/56 PASS"
-          foreach ($row in @(@{path="src";sha="8c768b53b2ec6f588443abd16a1936bc4cb4a16f"},@{path="public";sha="23e6b27c693def848363e8b50be260345ceec985"},@{path="runtime/d11-module";sha="280959e04181b3c033599ad75d26bacb875930c6"})) {
+          foreach ($row in @(@{path="src";sha="853d3e84f2407f2ba4fcc5f8c89ab39ee59ba13c"},@{path="public";sha="23e6b27c693def848363e8b50be260345ceec985"},@{path="runtime/d11-module";sha="0dd0fb458049b9384b4c96480cb33a329f444b11"})) {
             if ((git -C site rev-parse "HEAD:$($row.path)").Trim() -ne $row.sha) { throw "D11_PRODUCT_TREE_CHANGED" }
           }
           Write-Output "D11_PRODUCT_TREE_PINNED=PASS"
@@ -138,9 +138,16 @@ jobs:
           $log=Join-Path $env:RUNNER_TEMP "d11-site-regression.log"
           & node --experimental-strip-types --test --test-reporter=tap @tests *> $log
           $code=$LASTEXITCODE
+          $testNames=@($tests | ForEach-Object { [System.IO.Path]::GetFileName($_) })
+          $failedNumber=""
           Get-Content $log | ForEach-Object {
             if ($_ -match '^# (tests|pass|fail|skipped) [0-9]+$') { Write-Output $_ }
-            elseif ($_ -match '^not ok ([0-9]+)') { Write-Output ("D11_FAILED_TEST_NUMBER="+$Matches[1]) }
+            elseif ($_ -match '^not ok ([0-9]+)') { $failedNumber=$Matches[1]; Write-Output ("D11_FAILED_TEST_NUMBER="+$failedNumber) }
+            elseif ($failedNumber -ne "" -and $_ -match '^[ ]+location:.*[\\/]tests[\\/]([a-z0-9.-]+\.test\.mjs):([0-9]+):([0-9]+)') {
+              $index=[Array]::IndexOf($testNames,$Matches[1])
+              if ($index -ge 0) { Write-Output ("D11_FAILED_TEST_COORDINATE="+$failedNumber+":"+($index+1)+":"+$Matches[2]+":"+$Matches[3]) }
+              $failedNumber=""
+            }
           }
           if ($code -ne 0) { $status=1 }
           & npx --no-install tsc --noEmit --pretty false *> (Join-Path $env:RUNNER_TEMP "d11-types.log")
