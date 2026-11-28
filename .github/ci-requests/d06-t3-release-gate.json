@@ -1,0 +1,15 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "site": "af2bc3390cf858dd3f35378f40a95b505bec8d14",
+  "siteTree": "8a790d2040e6c19328a1c4c7168cfb0092fbb4ef",
+  "owner": "4df800a02028054bf66f022a32e3f802480f0e42",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "coreTree": "a47dcb97a932a9cc77b8870fdbba87bedd349ab3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "archive": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+  "profile": "t3-040-catalog-full-static-offline-and-inherited-exchange",
+  "attempt": 14,
+  "workflow": "d06-t3-release-gate",
+  "prepared": "1c5a0d2d98a62fcb6eefe80cd971186475ae23e0",
+  "reason": "Qualify the repaired and exact lint-clean catalog tree; preserve complete static and inherited native coverage"
+}
