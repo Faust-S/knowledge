@@ -1,4 +1,4 @@
-name: D09 HOP native layered civilian artwork and motion qualification
+name: D09 HOP indexed PNG and native layered motion requalification
 on:
   push:
     branches: ['ci/once/d09-hop-regression-triage/**']
@@ -18,8 +18,8 @@ jobs:
       matrix:
         include:
           - lane: targeted
-            sha: 77b581b114adbb9afb445027c48b79756efa7591
-            tree: ac32b3a4fe6e42586b9f91ef05655a880d4ca16b
+            sha: 6758d19ba7b56cde38ac816e3830fc645feeb32f
+            tree: 27f4fa5c9643570b9272a77437950bc956c36f8b
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable source comparison
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-regression-triage --profile hop-regression-node24 --revision site=77b581b114adbb9afb445027c48b79756efa7591 --revision subject=48afb67a04755e406dd255afcdfb718cc1098598
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-regression-triage --profile hop-regression-node24 --revision site=6758d19ba7b56cde38ac816e3830fc645feeb32f --revision subject=48afb67a04755e406dd255afcdfb718cc1098598
       - name: Checkout exact site source
         uses: actions/checkout@v4
         with:
