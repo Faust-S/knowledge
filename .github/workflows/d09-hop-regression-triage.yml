@@ -154,9 +154,22 @@ jobs:
           else
             echo D09_REGRESSION_UNIT_REPORT=UNAVAILABLE
           fi
-          if node --test tests/d09-hosting-dist.test.mjs tests/d09-offline-inventory.test.mjs > "$RUNNER_TEMP/d09-regression/t3-guards.log" 2>&1; then
+          if node --test --test-reporter=tap tests/d09-hosting-dist.test.mjs tests/d09-offline-inventory.test.mjs > "$RUNNER_TEMP/d09-regression/t3-guards.log" 2>&1; then
             echo D09_T3_RELEASE_GUARDS=PASS
-            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d09-regression/t3-guards.log"
+            grep -E '^# (tests|pass|fail) [0-9]+
+          else
+            echo D09_T3_RELEASE_GUARDS=FAIL
+            grep -E '^not ok [0-9]+ - ' "$RUNNER_TEMP/d09-regression/t3-guards.log" | cut -c1-140 | head -20 || true
+            failed=1
+          fi
+          exit "$failed"
+      - name: Remove private inputs and logs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private-site" "$RUNNER_TEMP/d09-regression"
+          echo D09_PRIVATE_ARTIFACT_UPLOADS=NONE
+ "$RUNNER_TEMP/d09-regression/t3-guards.log" || true
           else
             echo D09_T3_RELEASE_GUARDS=FAIL
             grep -E '^not ok [0-9]+ - ' "$RUNNER_TEMP/d09-regression/t3-guards.log" | cut -c1-140 | head -20 || true
