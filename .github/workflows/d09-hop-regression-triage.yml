@@ -18,8 +18,8 @@ jobs:
       matrix:
         include:
           - lane: targeted
-            sha: a82df64eafab4284dfa252c1c94fa23327388bb3
-            tree: f6d1f7ed70ebf5cf71cf6bcd97e6d74e87741589
+            sha: 5482ead8b4685d3c1aded910934321e2de66147d
+            tree: e886f53c483502a65c94d4db16655f66086a927f
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable source comparison
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-regression-triage --profile hop-regression-node24 --revision site=a82df64eafab4284dfa252c1c94fa23327388bb3 --revision subject=9e3b3a4e7b7e0441e9301ee9eb997870be66f7db
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-regression-triage --profile hop-regression-node24 --revision site=5482ead8b4685d3c1aded910934321e2de66147d --revision subject=cf5c02d3bd873bf08f1f181996bab0f7c41372bf
       - name: Checkout exact site source
         uses: actions/checkout@v4
         with:
