@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-public-art-inspection",
+  "prepared_sha": "708be0b7bccdc21002eb701c37b896e79189a8bf",
+  "profile": "hop-public-cc0-originals",
+  "revisions": {
+    "site": "1b3cedca9ccea524cf3ae7ffb81fc2d562b2db94"
+  }
+}
