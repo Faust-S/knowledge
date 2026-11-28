@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/b7a681e6e1f8bdc5249f9ef2e39c97e9af23e17d'
+      - 'ci/once/d03-artbazy-cabinet-source/30f892599ba9535975824f43c5e12bfa2e61eb1e'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -13,9 +13,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: b7a681e6e1f8bdc5249f9ef2e39c97e9af23e17d
-      SITE_TREE: a8d37b98f8f896d3b6897d35af5ae6a32bb95496
-      SUBJECT_PIN: 1904a2b344c05653f6019a27df7c90fec45c2d41
+      SITE_PIN: 30f892599ba9535975824f43c5e12bfa2e61eb1e
+      SITE_TREE: fc1939fdec14ed8a172b55274d15f2e1c2b627a7
+      SUBJECT_PIN: 01a3300e132679be5daf33b4e9e1c0f598480332
       T3_PIN: 30e3f98f944ffa351f2dfa9922f38bcca8b7d314
       PUPPETEER_SKIP_DOWNLOAD: 'true'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: b7a681e6e1f8bdc5249f9ef2e39c97e9af23e17d
+          ref: 30f892599ba9535975824f43c5e12bfa2e61eb1e
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -49,7 +49,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 1904a2b344c05653f6019a27df7c90fec45c2d41
+          ref: 01a3300e132679be5daf33b4e9e1c0f598480332
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -102,7 +102,7 @@ jobs:
             echo COMMERCIAL_ORIGINAL_ALGORITHMS=FAIL
             status=1
           fi
-          if node --test w5-commercial-research-collection.test.mjs w5-commercial-study.test.mjs >"$stage/COMMERCIAL_TESTS.log" 2>&1; then
+          if node --test w5-commercial-research-collection.test.mjs w5-commercial-study.test.mjs w5-b2b-study.test.mjs >"$stage/COMMERCIAL_TESTS.log" 2>&1; then
             echo COMMERCIAL_TESTS=PASS
           else
             echo COMMERCIAL_TESTS=FAIL
@@ -137,7 +137,7 @@ jobs:
             fi
           }
           phase CABINET_TESTS node --test runtime/artbazy-module/cabinet-*.test.mjs runtime/artbazy-module/w5-commercial-research-collection.test.mjs
-          phase COMMERCIAL_PASSPORT node --test scripts/artbazy-commercial-passport.test.mjs scripts/artbazy-commercial-study-passport.test.mjs
+          phase COMMERCIAL_PASSPORT node --test scripts/artbazy-commercial-passport.test.mjs scripts/artbazy-commercial-study-passport.test.mjs scripts/artbazy-b2b-study-passport.test.mjs
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/COMMERCIAL_PASSPORT.log" || true
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/CABINET_TESTS.log" || true
           phase SITE_DEPENDENCIES bun install --frozen-lockfile --ignore-scripts
