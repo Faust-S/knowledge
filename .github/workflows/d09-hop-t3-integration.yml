@@ -36,8 +36,8 @@ jobs:
             preview: '1'
             profile: balanced
     env:
-      SITE_PIN: 16b102981bb8d6c089fecaa665a86c920a04cc67
-      SUBJECT_PIN: 28c424da51fbdb643fac664e263348d2bd71dcaa
+      SITE_PIN: 78504b36deb29f57371c017b310b0913ac647a6b
+      SUBJECT_PIN: 9bf5bd8402d01ff68e530d8102bf8082599e4b0d
       T3_PIN: 30e3f98f944ffa351f2dfa9922f38bcca8b7d314
       ASSISTANT_PIN: 629aaa274f2d6ad915730ee0d817aedc33e53108
       D09_ORIGIN: ${{ matrix.origin }}
@@ -53,7 +53,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-033 --revision site=16b102981bb8d6c089fecaa665a86c920a04cc67 --revision subject=28c424da51fbdb643fac664e263348d2bd71dcaa --revision platform=30e3f98f944ffa351f2dfa9922f38bcca8b7d314 --revision assistant=629aaa274f2d6ad915730ee0d817aedc33e53108
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-033 --revision site=78504b36deb29f57371c017b310b0913ac647a6b --revision subject=9bf5bd8402d01ff68e530d8102bf8082599e4b0d --revision platform=30e3f98f944ffa351f2dfa9922f38bcca8b7d314 --revision assistant=629aaa274f2d6ad915730ee0d817aedc33e53108
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -87,7 +87,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN e8990c9710655699a8ec70821844bb9c4851ed17" "original-platform $T3_PIN 2dfb29f3e165195f03512f5ea53561dcfbae1c53" "private-assistant $ASSISTANT_PIN dd72a0427356a341180349a7cc55d816074f84d3"; do
+          for spec in "private-site $SITE_PIN 5f538fc16dd5c3e42af9bea79f0cef7c75265450" "original-platform $T3_PIN 2dfb29f3e165195f03512f5ea53561dcfbae1c53" "private-assistant $ASSISTANT_PIN dd72a0427356a341180349a7cc55d816074f84d3"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -149,7 +149,7 @@ jobs:
           import {readFileSync} from 'node:fs';
           const r=JSON.parse(readFileSync(process.argv[2],'utf8'));
           console.log('D09_T3_UNIT_SUMMARY='+JSON.stringify({tests:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,files:r.numTotalTestSuites,passedFiles:r.numPassedTestSuites}));
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests<1139){
+          if(!r.success||r.numFailedTests!==0||r.numPassedTests<1148){
             const {createHash}=await import('node:crypto');
             const digest=x=>createHash('sha256').update(x).digest('hex').slice(0,16);
             const failed=(r.testResults??[]).filter(s=>s.status==='failed').map(s=>({suite:digest((s.name??'').split('/private-site/').at(-1)),tests:(s.assertionResults??[]).filter(t=>t.status==='failed').map(t=>{const detail=(t.failureMessages??[]).join('\n');return {id:digest(t.fullName??t.title??''),kind:/timed out|timeout of \d+ms/i.test(detail)?'TIMEOUT':/AssertionError|expected .* to /i.test(detail)?'ASSERTION':'OTHER',line:Number(detail.match(/src\/content\/__tests__\/featured-works\.test\.ts:(\d+):\d+/)?.[1]??0),durationMs:Math.round(t.duration??0)}}).slice(0,20)})).slice(0,20);
@@ -175,7 +175,7 @@ jobs:
           const tests=(r.testResults??[]).flatMap(s=>s.assertionResults??[]);
           const digest=x=>createHash('sha256').update(x).digest('hex').slice(0,16);
           console.log('D09_HARBOR_UNIT='+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,tests:tests.map(t=>({id:digest(t.fullName??t.title??''),status:t.status,durationMs:Math.round(t.duration??0),...(t.status==='failed'?{kind:/timed out|timeout of \d+ms/i.test((t.failureMessages??[]).join('\n'))?'TIMEOUT':/AssertionError/i.test((t.failureMessages??[]).join('\n'))?'ASSERTION':'OTHER',line:Number((t.failureMessages??[]).join('\n').match(/src\/content\/__tests__\/featured-works\.test\.ts:(\d+):\d+/)?.[1]??0)}:{})}))}));
-          if(!r.success||r.numPassedTests!==5||r.numFailedTests!==0)process.exit(1);
+          if(!r.success||r.numPassedTests!==12||r.numFailedTests!==0)process.exit(1);
           D09_HARBOR
           exit "$failed"
       - name: Prepare ONE original T3 Host with HOP editor and assistant
@@ -255,7 +255,7 @@ jobs:
             echo D09_T3_USER_ROUTES=FAIL
             failed=1
           fi
-          grep -E '^D09_PRODUCT_ROUTE_PHASE |^D09_PRODUCT_ROUTE_STATE |^D09_PRODUCT_ROUTE_FAIL |^D09_PRODUCT_ROUTE_MATRIX=|^D09_READER_UX=|^D09_EDITOR_UX=|^D09_DIALOGUE_UX=|^D09_GALLERY_COVER_FORMATS=' "$RUNNER_TEMP/d09-t3/USER_ROUTES.log" | cut -c1-240 | tail -30 || true
+          grep -E '^D09_PRODUCT_ROUTE_PHASE |^D09_PRODUCT_ROUTE_STATE |^D09_PRODUCT_ROUTE_FAIL |^D09_PRODUCT_ROUTE_MATRIX=|^D09_READER_UX=|^D09_EDITOR_UX=|^D09_DIALOGUE_UX=|^D09_GALLERY_COVER_FORMATS=|^D09_ILLUSTRATED_ENDING=' "$RUNNER_TEMP/d09-t3/USER_ROUTES.log" | cut -c1-240 | tail -30 || true
           if NODE_OPTIONS="--test-reporter=tap" npm run test:d09 > "$RUNNER_TEMP/d09-t3/CONTRACTS.log" 2>&1; then
             echo D09_T3_CONTRACTS=PASS
           else
