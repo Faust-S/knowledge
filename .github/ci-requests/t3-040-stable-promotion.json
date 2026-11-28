@@ -1,0 +1,10 @@
+{
+  "schema": "iwxa.ci.once/1",
+  "workflow": "t3-040-stable-promotion",
+  "source": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "candidate": "b7b9df2a166ecaaaa5eae93ade9aad35ffd1890b",
+  "preparedSha": "0396ce52cebfb437e07f15f44f61430fb576a2fa",
+  "candidateRun": 46168488715,
+  "artifactId": 15272731651,
+  "tag": "t3-platform-v0.4.0"
+}
