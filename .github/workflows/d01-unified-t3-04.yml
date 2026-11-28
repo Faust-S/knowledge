@@ -23,11 +23,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=697814e43fdc5e043fefa179988a119d1fa39257 --revision subject=538101b2a52b8f5f7fb2dfbf2bc148cca795a4b2 --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=12dfd3224a9bb7fc2019fd92331667bc533e8832 --revision subject=538101b2a52b8f5f7fb2dfbf2bc148cca795a4b2 --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 697814e43fdc5e043fefa179988a119d1fa39257
+          ref: 12dfd3224a9bb7fc2019fd92331667bc533e8832
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -65,7 +65,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = 697814e43fdc5e043fefa179988a119d1fa39257
+          test "$(git -C private/site rev-parse HEAD)" = 12dfd3224a9bb7fc2019fd92331667bc533e8832
           test "$(git -C private/domain rev-parse HEAD)" = 538101b2a52b8f5f7fb2dfbf2bc148cca795a4b2
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           test "$(git -C private/t2 rev-parse HEAD)" = 39a0b3205ea45a55c3db45b99f5bcf4f0283aef1
