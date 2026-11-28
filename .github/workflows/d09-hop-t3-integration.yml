@@ -1,4 +1,4 @@
-name: D09 HOP T3 0.3.3 fixed corner controls, origin-bound offline and original art workflow
+name: D09 HOP T3 0.4.0 original Host, native linked characters and full product qualification
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -36,10 +36,10 @@ jobs:
             preview: '1'
             profile: balanced
     env:
-      SITE_PIN: 82b7f81404cfbab0d29451fdd666dadb89f92870
-      SUBJECT_PIN: 9bf5bd8402d01ff68e530d8102bf8082599e4b0d
-      T3_PIN: 30e3f98f944ffa351f2dfa9922f38bcca8b7d314
-      ASSISTANT_PIN: 629aaa274f2d6ad915730ee0d817aedc33e53108
+      SITE_PIN: 1b3cedca9ccea524cf3ae7ffb81fc2d562b2db94
+      SUBJECT_PIN: 12e11ba621b922c6144a88b901c3648f74a65f5e
+      T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
+      ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
       D09_PREVIEW_PRODUCTION_LOOPBACK: ${{ matrix.preview }}
       D09_ASSEMBLY_ONLY: '0'
@@ -53,7 +53,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-033 --revision site=82b7f81404cfbab0d29451fdd666dadb89f92870 --revision subject=9bf5bd8402d01ff68e530d8102bf8082599e4b0d --revision platform=30e3f98f944ffa351f2dfa9922f38bcca8b7d314 --revision assistant=629aaa274f2d6ad915730ee0d817aedc33e53108
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=1b3cedca9ccea524cf3ae7ffb81fc2d562b2db94 --revision subject=12e11ba621b922c6144a88b901c3648f74a65f5e --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -87,16 +87,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 3438e9a5ad6ca0d2479b181dad1506404e7b9e18" "original-platform $T3_PIN 2dfb29f3e165195f03512f5ea53561dcfbae1c53" "private-assistant $ASSISTANT_PIN dd72a0427356a341180349a7cc55d816074f84d3"; do
+          for spec in "private-site $SITE_PIN 37d6efeb8ba624f838853ba88b78d252ce000f16" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
             echo "D09_T3_INPUT $dir PASS"
           done
-          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 36d132c1b82480c3d4186f4553bf6723c88b269c
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = e3a695dc1b9e70f706deb87954a2823e40c10256
           mkdir -p "$RUNNER_TEMP/d09-t3"
-          curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.3.3/platform-inputs.zip' -o "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
-          printf '%s  %s\n' 'e573cadb5bac9f25f5eaa159e12f38ef1781962cc8e23908bab2bc3032424316' "$RUNNER_TEMP/d09-t3/platform-inputs.zip" | (if command -v sha256sum >/dev/null 2>&1; then sha256sum -c -; else shasum -a 256 -c -; fi) >/dev/null
+          curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
+          printf '%s  %s\n' '808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964' "$RUNNER_TEMP/d09-t3/platform-inputs.zip" | (if command -v sha256sum >/dev/null 2>&1; then sha256sum -c -; else shasum -a 256 -c -; fi) >/dev/null
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=hop.iwxa.ru' -keyout "$RUNNER_TEMP/d09-t3/key.pem" -out "$RUNNER_TEMP/d09-t3/cert.pem" >/dev/null 2>&1
           {
             echo "D09_T3_CORE_SOURCE=$GITHUB_WORKSPACE/original-platform/packages/t3-core"
@@ -276,9 +276,9 @@ jobs:
           import {readFileSync} from 'node:fs';
           const raw=readFileSync(process.argv[2],'utf8');
           const report=JSON.parse(raw.slice(raw.indexOf('{')));
-          if(report.status!=='D09_HOSTING_DIST_STRUCTURE_PASS'||report.platform!=='T3'||report.origin!=='https://hop.iwxa.ru')process.exit(1);
-          const {status,platform,origin,files,bytes,inventorySha256,offline}=report;
-          console.log('D09_T3_DIST_SUMMARY='+JSON.stringify({status,platform,origin,files,bytes,inventorySha256,offline:{pages:offline.pages,manifestEntries:offline.manifestEntries,manifestVersion:offline.manifestVersion}}));
+          if(report.status!=='D09_HOSTING_DIST_STRUCTURE_PASS'||report.platform!=='T3'||report.origin!=='https://hop.iwxa.ru'||report.pinnedPlatformVersion!=='0.4.0'||report.agentLoopback!==true)process.exit(1);
+          const {status,platform,origin,files,bytes,inventorySha256,offline,agentLoopback,pinnedPlatformVersion}=report;
+          console.log('D09_T3_DIST_SUMMARY='+JSON.stringify({status,platform,origin,files,bytes,inventorySha256,agentLoopback,pinnedPlatformVersion,offline:{pages:offline.pages,manifestEntries:offline.manifestEntries,manifestVersion:offline.manifestVersion}}));
           D09_SUMMARY
           else
             echo D09_T3_HOSTING_DIST=FAIL
