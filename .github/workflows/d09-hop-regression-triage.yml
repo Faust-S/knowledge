@@ -1,4 +1,4 @@
-name: D09 HOP full original motion sheet import and editor regression
+name: D09 HOP native layered civilian artwork and motion qualification
 on:
   push:
     branches: ['ci/once/d09-hop-regression-triage/**']
@@ -18,8 +18,8 @@ jobs:
       matrix:
         include:
           - lane: targeted
-            sha: 5482ead8b4685d3c1aded910934321e2de66147d
-            tree: e886f53c483502a65c94d4db16655f66086a927f
+            sha: 77b581b114adbb9afb445027c48b79756efa7591
+            tree: ac32b3a4fe6e42586b9f91ef05655a880d4ca16b
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable source comparison
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-regression-triage --profile hop-regression-node24 --revision site=5482ead8b4685d3c1aded910934321e2de66147d --revision subject=cf5c02d3bd873bf08f1f181996bab0f7c41372bf
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-regression-triage --profile hop-regression-node24 --revision site=77b581b114adbb9afb445027c48b79756efa7591 --revision subject=48afb67a04755e406dd255afcdfb718cc1098598
       - name: Checkout exact site source
         uses: actions/checkout@v4
         with:
@@ -76,7 +76,7 @@ jobs:
             grep -E '^([[:alnum:]_./-]+\.(tsx?|mjs)\([0-9]+,[0-9]+\): error TS[0-9]+:)' "$RUNNER_TEMP/d09-regression/types.log" | cut -c1-160 | head -25 || true
             failed=1
           fi
-          if npm test -- src/content/__tests__/detailed-characters.test.ts src/components/hop/__tests__/PixelTemplateLibrary.test.tsx src/content/__tests__/featured-works.test.ts src/content/__tests__/curated-characters.test.ts src/content/__tests__/assemble-curated-character.test.ts src/lib/__tests__/pixel-template-library.test.ts src/lib/__tests__/pixel-animation.test.ts src/lib/__tests__/pixel-performances.test.ts src/lib/__tests__/pixel-animation-document.test.ts src/lib/__tests__/pixel-figure.test.ts src/components/hop/__tests__/PixelAvatarMotionStudio.test.tsx src/integrations/pixel/character-file.test.ts --maxWorkers=1 --reporter=json --outputFile="$RUNNER_TEMP/d09-regression/vitest.json" > "$RUNNER_TEMP/d09-regression/vitest.log" 2>&1; then
+          if npm test -- src/content/__tests__/detailed-characters.test.ts src/components/hop/__tests__/PixelTemplateLibrary.test.tsx src/content/__tests__/featured-works.test.ts src/content/__tests__/curated-characters.test.ts src/content/__tests__/assemble-curated-character.test.ts src/lib/__tests__/pixel-template-library.test.ts src/lib/__tests__/pixel-animation.test.ts src/lib/__tests__/pixel-performances.test.ts src/lib/__tests__/pixel-animation-document.test.ts src/lib/__tests__/pixel-figure.test.ts src/components/hop/__tests__/PixelAvatarMotionStudio.test.tsx src/integrations/pixel/character-file.test.ts src/content/__tests__/mixxit-characters.test.ts --maxWorkers=1 --reporter=json --outputFile="$RUNNER_TEMP/d09-regression/vitest.json" > "$RUNNER_TEMP/d09-regression/vitest.log" 2>&1; then
             echo D09_REGRESSION_UNIT=PASS
           else
             echo D09_REGRESSION_UNIT=FAIL
@@ -149,7 +149,7 @@ jobs:
            console.log("D09_REGRESSION_FILE "+basename(f.name??"unknown").replace(/[^a-zA-Z0-9_.-]/g,"_")+" "+JSON.stringify(categories));
           }
           console.log("D09_REGRESSION_TOTALS="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,files:(r.testResults??[]).length,failedFiles:(r.testResults??[]).filter(f=>f.status==="failed").length,classified:failed,categories:byCategory}));
-          if((r.testResults??[]).length!==12||!r.success||r.numFailedTests!==0)process.exitCode=1;
+          if((r.testResults??[]).length!==13||!r.success||r.numFailedTests!==0)process.exitCode=1;
           D09_REPORT
           else
             echo D09_REGRESSION_UNIT_REPORT=UNAVAILABLE
