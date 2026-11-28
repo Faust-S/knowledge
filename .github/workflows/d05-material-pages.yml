@@ -24,14 +24,13 @@ jobs:
       - name: Validate deliberate one-shot request
         shell: bash
         run: |
-          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.3.3-material-pages --revision site=6a94f954088b9f751f624768df669d285ae7ecfc --revision subject=6852d55ae8e7100b480b2d5c0a10b92de1c7d467 --revision assistant=629aaa274f2d6ad915730ee0d817aedc33e53108 --revision platform=30e3f98f944ffa351f2dfa9922f38bcca8b7d314
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.3.3-material-pages --revision site=124f88746542f9c96bd6821546f715b1b7980c4b --revision subject=6852d55ae8e7100b480b2d5c0a10b92de1c7d467 --revision assistant=629aaa274f2d6ad915730ee0d817aedc33e53108 --revision platform=30e3f98f944ffa351f2dfa9922f38bcca8b7d314
   linux:
     needs: admission
     runs-on: ubuntu-latest
     timeout-minutes: 100
     outputs:
       tree: ${{ steps.normalized.outputs.tree }}
-      digest: ${{ steps.package.outputs.digest }}
     env:
       PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
     steps:
@@ -45,7 +44,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: 6a94f954088b9f751f624768df669d285ae7ecfc
+          ref: 124f88746542f9c96bd6821546f715b1b7980c4b
           path: site
           fetch-depth: 16
           persist-credentials: false
@@ -80,8 +79,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "6a94f954088b9f751f624768df669d285ae7ecfc"
-          git -C site merge-base --is-ancestor "671bb997fe88ac192f20dfee5be8cdf6db6b9f9d" HEAD
+          test "$(git -C site rev-parse HEAD)" = "124f88746542f9c96bd6821546f715b1b7980c4b"
+          git -C site merge-base --is-ancestor "6a94f954088b9f751f624768df669d285ae7ecfc" HEAD
           test "$(git -C domain rev-parse HEAD)" = "6852d55ae8e7100b480b2d5c0a10b92de1c7d467"
           test "$(git -C assistant rev-parse HEAD)" = "629aaa274f2d6ad915730ee0d817aedc33e53108"
           test "$(git -C one-core rev-parse HEAD)" = "30e3f98f944ffa351f2dfa9922f38bcca8b7d314"
@@ -90,11 +89,11 @@ jobs:
           test "$(git -C assistant rev-parse HEAD:browser-local-inference/domain-assistant/skill-runtime.mjs)" = "9a9704df6b2b41df119827dd357d7ac2058bdd34"
           cmp -s domain/models/assistant-skills.json site/public/assets/cehovod-assistant-skills.json
           cmp -s domain/src/lib/iwps/registry-snapshot.generated.json site/src/lib/iwps/registry-snapshot.generated.json
-          git -C site diff --exit-code "671bb997fe88ac192f20dfee5be8cdf6db6b9f9d" HEAD -- src/lib t2-site-module runtime public/assets package.json package-lock.json src/data/terminology.ts
+          git -C site diff --exit-code "6a94f954088b9f751f624768df669d285ae7ecfc" HEAD -- src/lib t2-site-module runtime public/assets package.json package-lock.json
           python3 - <<'PY'
           import subprocess
-          allowed = {"AGENTS.md","scripts/build-cehovod-t3-local-site.mjs","scripts/prepare-cehovod-t3-host.mjs","public/llms.txt","public/sitemap.xml","scripts/check-material-pages.ts","scripts/check-t3-assistant-dynamic.ts","scripts/check-t3-public-offline.ts","src/data/glossary-details.json","src/data/glossary.ts","src/data/materials.test.ts","src/data/materials.ts","src/routeTree.gen.ts","src/routes/glossariy.$slug.tsx","src/routes/glossariy.index.tsx","src/routes/glossariy.tsx","src/routes/stati.$slug.tsx","src/routes/stati.index.tsx","src/routes/stati.tsx","src/site-routes.ts","src/static-checks-contract.test.ts"}
-          changed=set(subprocess.check_output(["git","-C","site","diff","--name-only","671bb997fe88ac192f20dfee5be8cdf6db6b9f9d","HEAD"],text=True).splitlines())
+          allowed = {"public/llms.txt","public/sitemap.xml","src/data/glossary-details.json","src/data/materials.test.ts","src/data/materials.ts","src/data/terminology.ts","src/routes/glossariy.$slug.tsx"}
+          changed=set(subprocess.check_output(["git","-C","site","diff","--name-only","6a94f954088b9f751f624768df669d285ae7ecfc","HEAD"],text=True).splitlines())
           assert changed == allowed
           print("D05_MATERIAL_EXACT_CHANGE_BOUNDARY_PASS")
           PY
@@ -121,7 +120,7 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --no-audit --no-fund >"$RUNNER_TEMP/d05-033-npm.log" 2>&1 || { echo D05_033_NPM_FAIL; exit 1; }
-          npx --no-install prettier --write public/assets/cehovod-t3-bootstrap.mjs scripts/build-cehovod-t3-local-site.mjs scripts/prepare-cehovod-t3-host.mjs scripts/check-t3-public-offline.ts scripts/check-t3-assistant-browser.ts scripts/check-t3-assistant-dynamic.ts scripts/check-t3-corner-controls.ts scripts/d05-first-use-real-kernel-witness.mjs scripts/d05-t3-real-model-witness.mjs src/routes/__root.tsx src/components/site/Layout.tsx src/components/site/T3ContextActions.tsx src/routes/index.tsx src/styles.css src/components/home/DocumentStack.tsx src/routes/keisy.240-fartukov.tsx scripts/check-material-pages.ts src/data/glossary.ts src/data/materials.ts src/data/materials.test.ts src/site-routes.ts src/static-checks-contract.test.ts 'src/routes/glossariy.$slug.tsx' 'src/routes/stati.$slug.tsx' src/routes/glossariy.tsx src/routes/glossariy.index.tsx src/routes/stati.tsx src/routes/stati.index.tsx src/data/glossary-details.json >"$RUNNER_TEMP/d05-033-format.log" 2>&1 || { echo D05_033_FORMAT_FAIL; exit 1; }
+          npx --no-install prettier --write public/assets/cehovod-t3-bootstrap.mjs scripts/build-cehovod-t3-local-site.mjs scripts/prepare-cehovod-t3-host.mjs scripts/check-t3-public-offline.ts scripts/check-t3-assistant-browser.ts scripts/check-t3-assistant-dynamic.ts scripts/check-t3-corner-controls.ts scripts/d05-first-use-real-kernel-witness.mjs scripts/d05-t3-real-model-witness.mjs src/routes/__root.tsx src/components/site/Layout.tsx src/components/site/T3ContextActions.tsx src/routes/index.tsx src/styles.css src/components/home/DocumentStack.tsx src/routes/keisy.240-fartukov.tsx scripts/check-material-pages.ts src/data/glossary.ts src/data/materials.ts src/data/materials.test.ts src/site-routes.ts src/static-checks-contract.test.ts 'src/routes/glossariy.$slug.tsx' 'src/routes/stati.$slug.tsx' src/routes/glossariy.tsx src/routes/glossariy.index.tsx src/routes/stati.tsx src/routes/stati.index.tsx src/data/glossary-details.json src/data/terminology.ts >"$RUNNER_TEMP/d05-033-format.log" 2>&1 || { echo D05_033_FORMAT_FAIL; exit 1; }
           # Normalize once using the real production configuration, never a second generator.
           npm run prepare:static >"$RUNNER_TEMP/d05-033-generate.log" 2>&1
           git add -u
@@ -279,11 +278,11 @@ jobs:
           log="$RUNNER_TEMP/d05-033-material-browser.log"
           code=0
           node --import tsx scripts/check-material-pages.ts >"$log" 2>&1 || code=$?
-          grep -E '^\{"status":"D05_MATERIAL_STATIC_PASS","pages":[0-9]+,"materialPages":163,"links":[0-9]+\}$' "$log" || true
+          grep -E '^\{"status":"D05_MATERIAL_STATIC_PASS","pages":[0-9]+,"materialPages":221,"links":[0-9]+\}$' "$log" || true
           grep -Eo 'MATERIAL_[A-Z0-9_]+|TimeoutError|AssertionError|ReferenceError|TypeError' "$log" | sort -u || true
           if [ "$code" -ne 0 ]; then echo D05_MATERIAL_BROWSER_FAIL; exit "$code"; fi
-          grep -Eq '^\{"status":"D05_MATERIAL_STATIC_PASS","pages":[0-9]+,"materialPages":163,"links":[0-9]+\}$' "$log"
-          grep -E '^\{"status":"D05_MATERIAL_PAGES_PASS","terms":157,"articles":6,"verified":163,"viewports":\[375,1440\],"notFound":2,"pageErrors":0\}$' "$log"
+          grep -Eq '^\{"status":"D05_MATERIAL_STATIC_PASS","pages":[0-9]+,"materialPages":221,"links":[0-9]+\}$' "$log"
+          grep -E '^\{"status":"D05_MATERIAL_PAGES_PASS","terms":210,"articles":11,"verified":221,"viewports":\[375,1440\],"notFound":2,"pageErrors":0\}$' "$log"
       - name: Run all independent changed browser routes and actual fixed controls
         shell: bash
         working-directory: site
@@ -304,7 +303,7 @@ jobs:
           grep -q '^{"status":"CEHOVOD_T3_DYNAMIC_CONTEXT_PASS",' "$RUNNER_TEMP/d05-033-check-t3-assistant-dynamic.log"
           grep -q '^{"status":"CEHOVOD_T3_PUBLIC_COLD_OFFLINE_PASS",' "$RUNNER_TEMP/d05-033-check-t3-public-offline.log"
           grep -q '^{"status":"CEHOVOD_T3_ALL_SITE_COLD_PASS",' "$RUNNER_TEMP/d05-033-check-t3-public-offline.log"
-          grep -q '^{"status":"CEHOVOD_T3_OFFLINE_MATERIAL_PASS","materialPages":163}$' "$RUNNER_TEMP/d05-033-check-t3-public-offline.log"
+          grep -q '^{"status":"CEHOVOD_T3_OFFLINE_MATERIAL_PASS","materialPages":221}$' "$RUNNER_TEMP/d05-033-check-t3-public-offline.log"
       - name: Verify actual Apache routing and all external anchors
         shell: bash
         working-directory: site
@@ -337,28 +336,6 @@ jobs:
           if [ "$code" -ne 0 ]; then echo "D05_033_REPRO_FAIL"; exit "$code"; fi
           echo "D05_033_REPRO_PASS"
           grep -E '^\{"status":"CEHOVOD_T3_REPRO_PASS","files":[0-9]+,"invalidInputPreservedDist":true,"exactBytes":true,"productAccepted":false\}$' "$log"
-      - name: Package exact hosting candidate privately after all Linux gates
-        shell: bash
-        id: package
-        working-directory: site
-        run: |
-          set -euo pipefail
-          git diff --check
-          git add -u
-          tree="$(git write-tree)"
-          test "$tree" = "${{ steps.normalized.outputs.tree }}"
-          python3 "$GITHUB_WORKSPACE/harness/qualification/d05/material-pages/package.py" dist "$RUNNER_TEMP/cehovod-t3-0.3.3-delivery.zip" "$tree"
-          openssl cms -encrypt -binary -aes-256-gcm -outform DER -in "$RUNNER_TEMP/cehovod-t3-0.3.3-delivery.zip" -out "$RUNNER_TEMP/cehovod-t3-0.3.3-hosting.cms" -recip "$GITHUB_WORKSPACE/harness/qualification/d05/current-hosting/recipient.pem" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
-          digest="$(sha256sum "$RUNNER_TEMP/cehovod-t3-0.3.3-delivery.zip" | cut -d' ' -f1)"
-          echo "digest=$digest" >>"$GITHUB_OUTPUT"
-          echo "D05_033_DELIVERY_SHA256=$digest"
-          rm -f "$RUNNER_TEMP/cehovod-t3-0.3.3-delivery.zip"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: d05-t3-0.3.3-material-pages-encrypted-candidate
-          path: ${{ runner.temp }}/cehovod-t3-0.3.3-hosting.cms
-          if-no-files-found: error
-          retention-days: 7
       - name: Destroy private temporary source and unencrypted logs
         shell: bash
         if: always()
