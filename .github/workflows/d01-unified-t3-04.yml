@@ -23,11 +23,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=344f3c2aae2e947e4bcdf41514df52910662a9ca --revision subject=538101b2a52b8f5f7fb2dfbf2bc148cca795a4b2 --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=697814e43fdc5e043fefa179988a119d1fa39257 --revision subject=538101b2a52b8f5f7fb2dfbf2bc148cca795a4b2 --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 344f3c2aae2e947e4bcdf41514df52910662a9ca
+          ref: 697814e43fdc5e043fefa179988a119d1fa39257
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -65,7 +65,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = 344f3c2aae2e947e4bcdf41514df52910662a9ca
+          test "$(git -C private/site rev-parse HEAD)" = 697814e43fdc5e043fefa179988a119d1fa39257
           test "$(git -C private/domain rev-parse HEAD)" = 538101b2a52b8f5f7fb2dfbf2bc148cca795a4b2
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           test "$(git -C private/t2 rev-parse HEAD)" = 39a0b3205ea45a55c3db45b99f5bcf4f0283aef1
@@ -105,13 +105,6 @@ jobs:
           npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original/core/packages/t3-core" "$RUNNER_TEMP/d01-t3-host" "$archive" "$GITHUB_WORKSPACE/private/assistant" >"$RUNNER_TEMP/host.log" 2>&1 || { echo D01_HOST_BUILD_FAILED; grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_]+|error TS[0-9]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/host.log" | sort -u | head -50 || true; exit 1; }
           npm run t3:inputs:retain -- "$RUNNER_TEMP/d01-t3-host" "$archive" >"$RUNNER_TEMP/retain.log" 2>&1 || { echo D01_RETAIN_FAILED; exit 1; }
           echo D01_RELEASED_HOST_PREPARED=PASS
-      - name: Retain verified Host and platform only in the authorized private site repository
-        continue-on-error: true
-        working-directory: private/site
-        env:
-          D01_SITE_TOKEN: ${{ secrets.DOMEN }}
-          D01_SITE_REVISION: '344f3c2aae2e947e4bcdf41514df52910662a9ca'
-        run: python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/retain-d01-04-private-inputs.py"
       - name: Assemble one complete local site and validate offline links
         working-directory: private/site
         shell: bash
