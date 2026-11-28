@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "site": "b9992179ffde6919f3471392146025ce31897025",
+  "siteTree": "8dc263a44d5189f703e60eef7906bbbfa3f794c9",
+  "profile": "source-format-coordinates-only",
+  "attempt": 13,
+  "workflow": "d06-t3-release-gate",
+  "prepared": "2430a05ad49cf25b2b14f006e97e991942b7e938",
+  "reason": "Recover omitted numeric coordinates with corrected filter; fix no-control-regex without rebuilding"
+}
