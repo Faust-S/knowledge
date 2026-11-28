@@ -17,6 +17,11 @@ jobs:
           persist-credentials: false
       - name: Admit single public-art request
         run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-public-art-inspection --profile hop-public-cc0-originals --revision site=1b3cedca9ccea524cf3ae7ffb81fc2d562b2db94
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install image decoder
+        run: python3 -m pip install --disable-pip-version-check 'Pillow==11.3.0'
       - name: Fetch only public CC0 art and inspect the original frame grid
         shell: bash
         run: |
