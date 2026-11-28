@@ -473,7 +473,8 @@ test("autonomous snapshot permits only the explicitly scoped local Agent model t
     assert.equal(browser.liveFetches,before+2,"two exact local routes reach the local transport");
     for(const [url,init] of [[local+"list",options],[local+"invoke?x=1",options],[local+"invoke",{...options,credentials:"include"}],[local+"invoke",{...options,redirect:"follow"}],[local+"invoke",{...options,headers:{"Content-Type":"application/json"}}],["https://example.com/api/t3-local-model/invoke",options],["http://localhost:8765/api/t3-local-model/invoke",options]]){
       const reply=await browser.fetchPage(url,"POST",init);
-      assert.equal(reply.type,"error");
+      assert.equal(reply.status,503,`forbidden request ${url}`);
+      assert.equal(await reply.text(),"T3 autonomous mode: this resource is not installed on this device.");
     }
     assert.equal(browser.liveFetches,before+2,"no unauthorized route reaches network");
   }finally{cleanup(root);}
