@@ -132,17 +132,6 @@ jobs:
           print("D05_MATERIAL_VITE_SOURCE_DRIFT_COUNT="+str(len(changed)))
           assert changed <= {"src/routeTree.gen.ts"}, "unexpected source change during canonical router generation"
           PY
-          # Check generated route types before any expensive Host preparation.
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          text = Path("src/routeTree.gen.ts").read_text()
-          block = re.search(r"interface FileRoutesByTo\s*\{([^}]+)\}", text)
-          assert block, "missing generated route type map"
-          for prefix in ("glossariy", "stati"):
-              assert re.search(r"['\"]/"+prefix+r"/\$slug/['\"]\s*:", block.group(1)), "missing canonical material route"
-          print("D05_MATERIAL_CANONICAL_LINK_TYPES_PASS")
-          PY
           node --check public/assets/cehovod-t3-bootstrap.mjs
           node --check scripts/d05-first-use-real-kernel-witness.mjs
           node --check scripts/d05-t3-real-model-witness.mjs
@@ -215,6 +204,18 @@ jobs:
             else
               echo "D05_033_SOURCE $gate FAIL"
               grep -Eo '(src|scripts|public)/[A-Za-z0-9_.$/-]+\.(tsx?|mjs)\([0-9]+,[0-9]+\): error TS[0-9]+|prettier/prettier|CEHOVOD_[A-Z0-9_]+' "$log" | head -65 || true
+              if [ "$gate" = typecheck ]; then
+                # Only report public route suggestions; do not print private source or full types.
+                python3 - "$log" <<'PY'
+          import re, sys
+          from pathlib import Path
+          for line in Path(sys.argv[1]).read_text().splitlines():
+              if "error TS2820" not in line or not line.startswith(("src/routes/glossariy", "src/routes/stati")):
+                  continue
+              for candidate in re.findall(r"/(?:glossariy|stati)/\$slug/?", line):
+                  print("D05_MATERIAL_TYPE_ROUTE", candidate)
+          PY
+              fi
               failed=1
             fi
           done
