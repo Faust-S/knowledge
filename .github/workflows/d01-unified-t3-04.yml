@@ -12,7 +12,7 @@ jobs:
   build:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false)
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     env:
       D01_T2_SOURCE: ${{ github.workspace }}/private/t2/t2/current/final-successor/canonical-source
     steps:
@@ -23,11 +23,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=b8b80c202d9318d07747417bcdc6a36a6ff30002 --revision subject=538101b2a52b8f5f7fb2dfbf2bc148cca795a4b2 --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=f4d16c686f3a12a25cebb0dec33c4751ac210939 --revision subject=538101b2a52b8f5f7fb2dfbf2bc148cca795a4b2 --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: b8b80c202d9318d07747417bcdc6a36a6ff30002
+          ref: f4d16c686f3a12a25cebb0dec33c4751ac210939
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -65,7 +65,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = b8b80c202d9318d07747417bcdc6a36a6ff30002
+          test "$(git -C private/site rev-parse HEAD)" = f4d16c686f3a12a25cebb0dec33c4751ac210939
           test "$(git -C private/domain rev-parse HEAD)" = 538101b2a52b8f5f7fb2dfbf2bc148cca795a4b2
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           test "$(git -C private/t2 rev-parse HEAD)" = 39a0b3205ea45a55c3db45b99f5bcf4f0283aef1
@@ -120,23 +120,25 @@ jobs:
           npm run audit:links >"$RUNNER_TEMP/links.log" 2>&1
           node --input-type=module -e 'import{readFileSync}from"node:fs";const x=JSON.parse(readFileSync("dist/D01_SITE_BUILD_MANIFEST.json","utf8"));console.log(JSON.stringify({status:x.status,version:x.platform.version,pages:x.pages,unifiedPages:x.unifiedPages.length,modules:x.serviceIds.length,browserAcceptance:x.browserAcceptance}))'
           echo D01_BUILD_AND_LINKS=PASS
-      - name: Exercise the actual unified cabinet and navigation
+      - name: Actual browser model inference before and after offline restart
         shell: bash
         working-directory: private/site
+        env:
+          D01_T3_ALLOW_REAL_MODEL: '1'
+          D01_T3_MODEL_PROFILE: light
         run: |
           set -eu
           npm ci --prefix "$D01_T2_SOURCE" --no-audit --no-fund >"$RUNNER_TEMP/browser-deps.log" 2>&1 || { echo D01_BROWSER_DEPS_FAILED; exit 1; }
           (cd "$D01_T2_SOURCE" && npx playwright install chromium) >"$RUNNER_TEMP/browser-install.log" 2>&1 || { echo D01_BROWSER_INSTALL_FAILED; exit 1; }
-          node --test scripts/test-browser-product-origin.mjs >"$RUNNER_TEMP/navigation.log" 2>&1 || { grep -E '^not ok [0-9]+|^# (tests|pass|fail) ' "$RUNNER_TEMP/navigation.log" | cut -c1-120; exit 1; }
-          node qa/d01-product-witness-2026-10-26/unified-cabinet-witness.mjs >"$RUNNER_TEMP/unified-ui.log" 2>&1 || {
-            grep -E '^D01_UNIFIED_UI(_PASS|_FAIL|=)' "$RUNNER_TEMP/unified-ui.log" | cut -c1-600 || true
-            grep -Eo 'D01_[A-Z0-9_]+|TimeoutError|AssertionError|TypeError|Error: [A-Z_]+' "$RUNNER_TEMP/unified-ui.log" | sort -u | head -20 || true
+          node qa/d01-product-witness-2026-10-26/t3-real-model-witness.mjs >"$RUNNER_TEMP/model-ui.log" 2>&1 || {
+            grep -E '^D01_T3_(REAL_MODEL_|MODEL_DEVICE=|MODEL_FIRST_TOKEN=|MODEL_ANSWER_STATE=)' "$RUNNER_TEMP/model-ui.log" | cut -c1-500 || true
+            grep -Eo 'D01_[A-Z0-9_]+|TimeoutError|AssertionError|TypeError' "$RUNNER_TEMP/model-ui.log" | sort -u | head -25 || true
             exit 1
           }
-          grep -E '^D01_UNIFIED_UI(_PASS|_FAIL|=)' "$RUNNER_TEMP/unified-ui.log" | cut -c1-600
+          grep -E '^D01_T3_(REAL_MODEL_|MODEL_DEVICE=|MODEL_FIRST_TOKEN=|MODEL_ANSWER_STATE=)' "$RUNNER_TEMP/model-ui.log" | cut -c1-500
       - name: Remove all private checkouts and temporary build files
         if: always()
         shell: bash
         run: |
           rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d01-t3-host" "$RUNNER_TEMP/platform-inputs.zip"
-          rm -f "$RUNNER_TEMP/"{subject,author,deps,skills,unified,verify,host,retain,build,hosting,links,browser-deps,browser-install,navigation,unified-ui}.log
+          rm -f "$RUNNER_TEMP/"{subject,author,deps,skills,unified,verify,host,retain,build,hosting,links,browser-deps,browser-install,model-ui}.log
