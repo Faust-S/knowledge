@@ -48,8 +48,13 @@ git_private() {
       --config-env="http.$url.extraheader=D06_GIT_AUTHORIZATION" \
       -c http.followRedirects=false -c http.sslVerify=true "$@"
 }
-if ! gh api "repos/$repo" --jq '[.private, (if .permissions.push == null then "unknown" else .permissions.push end)] | @tsv' > "$tmp/repo" 2> "$tmp/api"; then
-  fail "API_$(classify "$tmp/api")"
+# Distinguish a metadata read error from a rejected write. Do not proceed
+# to any push attempt unless the same credential passes this check.
+metadata_code=0
+gh api --include "repos/$repo" > "$tmp/repo-http" 2> "$tmp/api" || metadata_code=$?
+script_dir="$(cd -- "$(dirname -- "$0")" && pwd)"
+if ! node "$script_dir/d06-private-repo-metadata.mjs" "$tmp/repo-http" "$tmp/api" "$metadata_code" "$tmp/repo"; then
+  fail API_METADATA_CHECK
 fi
 IFS=$'\t' read -r private push < "$tmp/repo"
 [[ "$private" == true ]] || fail DESTINATION_NOT_PRIVATE

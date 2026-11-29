@@ -314,7 +314,7 @@ jobs:
           test "$(wc -c < "$RUNNER_TEMP/d06-hosting.zip")" -eq 7320601
           echo D06_Q_HOSTING_ZIP_MATCH_QUALIFIED=PASS
       - name: Retain verified ZIP and production inputs in the authorized private branch
-        working-directory: private-site
+        working-directory: private/site
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
