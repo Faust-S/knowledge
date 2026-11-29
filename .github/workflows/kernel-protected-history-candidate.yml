@@ -28,13 +28,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/T2
-          ref: 7e5db3276c0d4cd7e17f9d95c58371f53239e677
+          ref: 879ceab8d4b3b369c2e62b09bb1d609e62a94e06
           path: exact-t2
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - name: Reconstruct original exact K036 DB8 source and candidate
         run: |
-          test "$(git -C exact-t2 rev-parse HEAD)" = "7e5db3276c0d4cd7e17f9d95c58371f53239e677"
+          test "$(git -C exact-t2 rev-parse HEAD)" = "879ceab8d4b3b369c2e62b09bb1d609e62a94e06"
           ROOT="$GITHUB_WORKSPACE/exact-t2"
           BASE="$ROOT/t2/current/final-successor"
           LOG="$RUNNER_TEMP/protected-history-materialize-private.log"
