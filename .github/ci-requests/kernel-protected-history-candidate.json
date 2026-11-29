@@ -1,0 +1,12 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "ed647d029bca35390311dcf89cd51c8976d384f4",
+  "profile": "agent067-original-accepted-workflow-roundtrip",
+  "pins": {
+    "agent": "c2b4c4e73da5b3d7999f3c1817933a1eaea4e41c",
+    "agentTree": "14afad53513f7cdfa1f4d4ffae1d4e100a0fcc35",
+    "core": "b1a87b7be4c9a9fa70ae37bb82b61ab339085be8",
+    "coreTree": "2bcc2889f4939331739dcec42b0684772e8b194e"
+  },
+  "reason": "Verify actual Agent accepted Task and original Workflow next-stage input and recovery on Linux and Windows"
+}
