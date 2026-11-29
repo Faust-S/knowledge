@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-material-pages",
+  "prepared_sha": "3dbf1c4b66a70f52fac6185674bfee168b294d6e",
+  "profile": "0.4.0-product-next-program-cash",
+  "revisions": {
+    "site": "3a4c3bd1cdac0b2f674861a27ed978ad91636903",
+    "subject": "3a068a5c56b556b3be05af37030bbd4c6694bf67",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
