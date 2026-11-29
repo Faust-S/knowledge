@@ -9,6 +9,7 @@ const METHODS=Object.freeze({
   createWorkspace:"t1.createWorkspace",
   commitObjectGraph:"t1.commitObjectGraph",
   getObject:"t1.getObject",
+  listObjects:"t1.listObjects",
   listEventsSince:"t1.listEventsSince",
 });
 const CODE=/^[A-Z][A-Z0-9_]{4,99}$/;
@@ -85,6 +86,7 @@ export function createOriginalKernelNativeRelay({
     getWorkspace:ws=>dispatch("getWorkspace",[ws],epoch,sessionId),
     createWorkspace:input=>dispatch("createWorkspace",[input],epoch,sessionId),
     getObject:(ws,obj)=>dispatch("getObject",[ws,obj],epoch,sessionId),
+    listObjects:input=>dispatch("listObjects",[input],epoch,sessionId),
     listEventsSince:(ws,since)=>dispatch("listEventsSince",[ws,since],epoch,sessionId),
   });
   const dispatch=(method,args,epoch,sessionId)=>{

@@ -55,7 +55,7 @@ async function attachOriginalNativeKernelRelay(
     granted_operations?:readonly string[]},
 ):Promise<void>{
   const originalMethods=new Set([
-    "commitObjectGraph","getWorkspace","getObject","listEventsSince","createWorkspace",
+    "commitObjectGraph","getWorkspace","getObject","listObjects","listEventsSince","createWorkspace",
   ]);
   const info={
     contract_version:session.contract_version,
