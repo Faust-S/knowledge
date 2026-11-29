@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$GITHUB_WORKSPACE"
 export IWXA_T2_SOURCE_DIR="$GITHUB_WORKSPACE/t2"
 export IWXA_D08_ORIGINAL_ASSISTANT="$GITHUB_WORKSPACE/assistant"
+export IWXA_T3_CORE_SOURCE_DIR="$GITHUB_WORKSPACE/t3/packages/t3-core"
 export PUPPETEER_SKIP_DOWNLOAD=1
 export CI=true
 export PYTHONDONTWRITEBYTECODE=1
@@ -21,11 +22,11 @@ gate() {
 case "${1:-}" in
  source)
   test "$(git -C 'domain' rev-parse HEAD)" = '898431c5551e48f549d9136683407e27db6d3221'
-test "$(git -C 'site' rev-parse HEAD)" = '6981aaefc4ea3f11f1bb60c75a35e984ce5ab171'
+test "$(git -C 'site' rev-parse HEAD)" = 'f848c60ebefe31b86d8ce0c9f249a56ad3fb0935'
 test "$(git -C 't3' rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
 test "$(git -C 'assistant' rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
 test "$(git -C 't2' rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
-  test "$(git -C site rev-parse HEAD^{tree})" = '18257a1fe36b0bf3da204bbc212f8d1f487d614c'
+  test "$(git -C site rev-parse HEAD^{tree})" = '2ac87b179b98be283ad9a7437f5fb0656fb89db2'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core/src)" = 'ea6458132b8068102d90c63e6d37b100eafd26dc'
   python - <<'PY'
@@ -83,8 +84,11 @@ PY
   gate HOST npm run prepare:t3:host -- "$GITHUB_WORKSPACE/t3/packages/t3-core" "$RUNNER_TEMP/d08-host" "$archive" "$GITHUB_WORKSPACE/assistant"
   gate HOST_VERIFY npm run check:t3:host -- "$RUNNER_TEMP/d08-host"
   gate KERNEL npm run prepare:t3:kernel -- "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-kernel"
-  gate DIST npm run build:t3:candidate -- "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$archive" "$RUNNER_TEMP/d08-dist"
-  python - "$RUNNER_TEMP/d08-dist" <<'PY'
+  gate RETAIN_INPUTS npm run retain:t3:inputs -- "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$archive"
+  gate RETAIN_READBACK npm run check:t3:retained
+  gate DIST npm run build
+  echo D08_NORMAL_BUILD_T3=PASS
+  python - "$GITHUB_WORKSPACE/site/dist" <<'PY'
 from pathlib import Path
 import json,sys
 r=Path(sys.argv[1])
@@ -96,7 +100,7 @@ print("D08_SINGLE_INTEGRATED_DIST=PASS")
 print("D08_OFFLINE_DECLARED_FILES="+str(len(m["files"])))
 print("D08_PRODUCT_ACCEPTED=false")
 PY
-  gate HOSTING_ZIP python scripts/package-hosting.py --platform t3 --expected-head 6981aaefc4ea3f11f1bb60c75a35e984ce5ab171 --dist "$RUNNER_TEMP/d08-dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip"
+  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head f848c60ebefe31b86d8ce0c9f249a56ad3fb0935 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip"
   python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY'
 import json,sys
 from pathlib import Path
@@ -105,6 +109,21 @@ assert m["platform"]=="T3 0.4.0" and m["verified_zip_readback"] is True and m["u
 print("D08_HOSTING_ZIP_READBACK=PASS")
 print("D08_HOSTING_FILE_COUNT="+str(m["file_count"]))
 PY
+  gate BROWSER_SYNTAX node --check tests/d08-t3-release-browser.mjs
+  gate PREVIEW_SYNTAX node --check scripts/preview-t3.mjs
+  browser_status=0
+  gate NATIVE_BROWSER node tests/d08-t3-release-browser.mjs || browser_status=$?
+  python - "$RUNNER_TEMP/d08-NATIVE_BROWSER.log" <<'PY'
+from pathlib import Path
+import re,sys
+allowed={"EXACT_ORIGIN_AND_ASSISTANT","CREATE_BUSINESS_AND_SAVE","EXPLICIT_OFFLINE_INSTALL","COLD_RESTART_WITH_SERVER_STOPPED","OFFLINE_IWXA_EXPORT","INDEPENDENT_IWXA_IMPORT_AND_RESTART","FULL_PROJECT_OFFLINE_EXCHANGE"}
+for line in Path(sys.argv[1]).read_text(errors="replace").splitlines():
+    m=re.fullmatch(r"D08_T3_BROWSER_([A-Z_]+)=PASS",line)
+    if m and m[1] in allowed: print(line)
+    if re.fullmatch(r"D08_T3_BROWSER_FAILURE_(?:PHASE|STEP)=[A-Z_]{1,80}",line): print(line)
+    if re.fullmatch(r"D08_T3_BROWSER_FAILURE_TYPE=(?:AssertionError|TimeoutError|Error|ProtocolError|OTHER)",line): print(line)
+PY
+  exit "$browser_status"
   ;;
  *) exit 2;;
 esac
