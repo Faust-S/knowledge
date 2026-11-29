@@ -1,0 +1,110 @@
+name: D11 focused native professional Agent qualification
+on:
+  push:
+    branches: ['ci/once/d11-professional-agent-qualification/**']
+    paths: ['.github/ci-requests/d11-professional-agent-qualification.json']
+permissions:
+  contents: read
+concurrency:
+  group: d11-professional-agent-qualification
+  cancel-in-progress: false
+jobs:
+  native:
+    name: D11 original professional workflow, source Core and cold readback
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit one exact public request
+        run: |
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-professional-agent-qualification --profile native-dock-professional-agent --revision domain=45469882e53f187848911e0d7c50cd2709ec7714 --revision agent=bbfaf1e4dada1410e64117b51934d0a7a587af79 --revision economics=f5858032830317a9c0b9cb153c1c98fc08cfe4c2
+      - name: Existing read scope preflight
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          test -n "$GH_TOKEN"
+          i=0
+          for repo in Faust-S/advice-logistics Faust-S/iwxa-personal-agent Faust-S/artbazy; do
+            i=$((i+1))
+            if ! gh api "repos/$repo" --jq .id >/dev/null 2>&1; then
+              echo "D11_PROFESSIONAL_READ_SCOPE_$i=UNAVAILABLE"
+              exit 1
+            fi
+            echo "D11_PROFESSIONAL_READ_SCOPE_$i=PASS"
+          done
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics
+          ref: 45469882e53f187848911e0d7c50cd2709ec7714
+          token: ${{ secrets.DOMEN }}
+          path: subject-d11
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-personal-agent
+          ref: bbfaf1e4dada1410e64117b51934d0a7a587af79
+          token: ${{ secrets.DOMEN }}
+          path: subject-agent
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy
+          ref: f5858032830317a9c0b9cb153c1c98fc08cfe4c2
+          token: ${{ secrets.DOMEN }}
+          path: subject-d10
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact sources and full subject regression
+        shell: bash
+        run: |
+          test "$(git -C subject-d11 rev-parse HEAD)" = "45469882e53f187848911e0d7c50cd2709ec7714"
+          test "$(git -C subject-agent rev-parse HEAD)" = "bbfaf1e4dada1410e64117b51934d0a7a587af79"
+          test "$(git -C subject-d10 rev-parse HEAD)" = "f5858032830317a9c0b9cb153c1c98fc08cfe4c2"
+          echo D11_PROFESSIONAL_SOURCE_PINS=PASS
+          cd subject-d11
+          test "$(find tests -maxdepth 1 -name '*.test.mjs' | wc -l)" -eq 75
+          log="$RUNNER_TEMP/d11-professional-subject.log"
+          if ! node --experimental-strip-types --test --test-reporter=tap tests/*.test.mjs >"$log" 2>&1; then
+            grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true
+            echo D11_PROFESSIONAL_SUBJECT=FAIL
+            exit 1
+          fi
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log"
+          echo D11_PROFESSIONAL_SUBJECT=PASS
+      - name: Original native dependencies in disposable environment
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/d11-professional-venv"
+          p="$RUNNER_TEMP/d11-professional-venv/bin/python"
+          if ! "$p" -m pip install --disable-pip-version-check -r subject-agent/requirements-ci.txt r4pm==0.6.2 ortools==9.14.6206 simpy==4.1.2 >"$RUNNER_TEMP/d11-professional-install.log" 2>&1; then
+            echo D11_PROFESSIONAL_NATIVE_DEPENDENCIES=UNAVAILABLE
+            exit 1
+          fi
+          "$p" -c "from importlib.metadata import version; assert version('r4pm')=='0.6.2' and version('ortools')=='9.14.6206' and version('simpy')=='4.1.2'"
+          echo D11_PROFESSIONAL_NATIVE_DEPENDENCIES=PASS
+      - name: Seven original Tasks, cold process readback and owner calculation
+        shell: bash
+        run: |
+          p="$RUNNER_TEMP/d11-professional-venv/bin/python"
+          log="$RUNNER_TEMP/d11-professional-agent.log"
+          if ! "$p" subject-d11/tests/qualify-dock-professional-agent.py subject-agent subject-d10 >"$log" 2>&1; then
+            echo D11_PROFESSIONAL_AGENT=FAIL
+            exit 1
+          fi
+          "$p" -c 'import json,sys; r=json.loads(open(sys.argv[1],encoding="utf-8").read()); assert r["status"]=="PASS" and r["observedVisits"]==24 and r["options"]==3 and r["receipts"]==7 and r["coldReadbacks"]==7 and r["originalOwnerCalculations"]==3; print("D11_PROFESSIONAL_AGENT=7/7 PASS"); print("D11_PROFESSIONAL_COLD=7/7 PASS"); print("D11_PROFESSIONAL_ARTBAZY=3/3 PASS")' "$log"
+      - name: Remove private inputs and all diagnostic output
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- "$GITHUB_WORKSPACE/subject-d11" "$GITHUB_WORKSPACE/subject-agent" "$GITHUB_WORKSPACE/subject-d10" "$RUNNER_TEMP/d11-professional-venv"
+          rm -f -- "$RUNNER_TEMP"/d11-professional-*.log
+      # Public log contains aggregate status only. No private outputs or artifacts.
