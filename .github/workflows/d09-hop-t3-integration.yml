@@ -1,4 +1,4 @@
-name: D09 HOP T3 0.4.0 precise palette editing and complete original motion collection
+name: D09 HOP T3 0.4.0 group scaling and artwork composition
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: 28e6cc0dd2d4f0c42b65c34f32bb39b6d63f5f27
-      SUBJECT_PIN: 7f0fb0283df1926154f992804deca52a786cd214
+      SITE_PIN: 20b531cf71d5b9c027fe4c29e471526a86f2553e
+      SUBJECT_PIN: 75df8ac1cb1cea0a5b50981595498c26e0d0bc21
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=28e6cc0dd2d4f0c42b65c34f32bb39b6d63f5f27 --revision subject=7f0fb0283df1926154f992804deca52a786cd214 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=20b531cf71d5b9c027fe4c29e471526a86f2553e --revision subject=75df8ac1cb1cea0a5b50981595498c26e0d0bc21 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,13 +74,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 979fbaca1e9007c652218312ab1eef2285e43848" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 0bc1f475bc2fd8ff00d09dc8737c0cd2642eda40" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
             echo "D09_T3_INPUT $dir PASS"
           done
-          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ca24d780c2fb1045ad56630ea662cff4c1222ecf
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = dd7cacd4049213fa77e19627b4e8e40212143382
           mkdir -p "$RUNNER_TEMP/d09-t3"
           curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
           printf '%s  %s\n' '808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964' "$RUNNER_TEMP/d09-t3/platform-inputs.zip" | (if command -v sha256sum >/dev/null 2>&1; then sha256sum -c -; else shasum -a 256 -c -; fi) >/dev/null
@@ -107,14 +107,16 @@ jobs:
           import { validateSkillPack } from "./private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs";
           const raw=JSON.parse(readFileSync("./private-site/public/assets/hop-assistant-skills.json","utf8"));
           const pack=validateSkillPack(raw);
-          if(pack.version!=="1.1.10"||pack.domainId!=="ru.iwxa.hop"||pack.skills.length!==11)process.exit(1);
+          if(pack.version!=="1.1.11"||pack.domainId!=="ru.iwxa.hop"||pack.skills.length!==11)process.exit(1);
+          const scenes=pack.skills.find(s=>s.id==="scenes");
+          if(!scenes||!scenes.steps.some(s=>s.includes("масштаба группы")))process.exit(1);
           const motion=pack.skills.find(s=>s.id==="motion");
           if(!motion||motion.steps.join(" ").length>1000||!motion.steps.some(s=>s.includes("исключи цвета"))||!motion.steps.some(s=>s.includes("Цвета всех движений")))process.exit(1);
           D09_SKILLS
           then
-            echo D09_T3_CANONICAL_SKILLS_1_1_10=PASS
+            echo D09_T3_CANONICAL_SKILLS_1_1_11=PASS
           else
-            echo D09_T3_CANONICAL_SKILLS_1_1_10=FAIL
+            echo D09_T3_CANONICAL_SKILLS_1_1_11=FAIL
             exit 1
           fi
       - name: Locked HOP dependencies
@@ -135,6 +137,34 @@ jobs:
             grep -E '^([[:alnum:]_./-]+\.(tsx?|mjs)\([0-9]+,[0-9]+\): error TS[0-9]+:)' "$RUNNER_TEMP/d09-t3/typecheck.log" | cut -c1-180 | head -30 || true
             exit 1
           fi
+      - name: Native group scaling, trajectory geometry and composition inspector
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -eu
+          if node --test --test-reporter=tap tests/d09-stage-arrangement.test.mjs > "$RUNNER_TEMP/d09-t3/arrangement-node.log" 2>&1; then
+            echo D09_STAGE_GEOMETRY=PASS
+            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d09-t3/arrangement-node.log" || true
+          else
+            echo D09_STAGE_GEOMETRY=FAIL
+            grep -E '^not ok [0-9]+ - ' "$RUNNER_TEMP/d09-t3/arrangement-node.log" | cut -c1-120 | head -10 || true
+            exit 1
+          fi
+          failed=0
+          npm test -- src/lib/__tests__/stage-placement-command.test.ts src/components/workspace/inspector/__tests__/StageLayerPanel.test.tsx --maxWorkers=1 --reporter=json --outputFile="$RUNNER_TEMP/d09-t3/ARRANGEMENT.json" > "$RUNNER_TEMP/d09-t3/arrangement.log" 2>&1 || failed=1
+          test -f "$RUNNER_TEMP/d09-t3/ARRANGEMENT.json"
+          node --input-type=module - "$RUNNER_TEMP/d09-t3/ARRANGEMENT.json" <<'D09_ARRANGEMENT'
+          import {readFileSync} from "node:fs";
+          const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
+          const results=r.testResults??[];
+          console.log("D09_STAGE_ARRANGEMENT_SUMMARY="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,files:results.length}));
+          for(const f of results.filter(f=>f.status==="failed")){
+            for(const a of (f.assertionResults??[]).filter(t=>t.status==="failed"))console.log("D09_STAGE_CASE "+(f.name??"").split("/").at(-1)+" "+a.title);
+          }
+          if(!r.success||r.numFailedTests!==0||results.length!==2)process.exit(1);
+          D09_ARRANGEMENT
+          test "$failed" = 0
+          echo D09_STAGE_ARRANGEMENT=PASS
       - name: Actual original characters, color changes and shared motion studio regression
         working-directory: private-site
         shell: bash
