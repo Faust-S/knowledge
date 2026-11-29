@@ -33,8 +33,34 @@ jobs:
           umask 077
           f="$RUNNER_TEMP/d03-offer-effect.log"
           status=0
+          node --input-type=module <<'JS'
+          import {readFileSync,writeFileSync} from 'node:fs';
+          const f='w5-offer-fact-effect.mjs';
+          const code=readFileSync(f,'utf8');
+          const marker="need(matches(offerFactEffectSchema(),d),'CONTRACT');";
+          if(!code.includes(marker))throw Error('DIAGNOSTIC_MARKER_MISSING');
+          const probe=`function locate(s,v,p){
+            if(matches(s,v))return null;
+            if(s.oneOf){
+              const q=s.oneOf.find(x=>x.type!=='null');
+              return v===null?p:locate(q,v,p)||p;
+            }
+            if(s.type==='object'&&v&&typeof v==='object'&&!Array.isArray(v)){
+              for(const k of s.required){if(!Object.hasOwn(v,k))return p+'.'+k+' (missing)';const a=locate(s.properties[k],v[k],p+'.'+k);if(a)return a;}
+              return p+' (extra keys)';
+            }
+            if(s.type==='array'&&Array.isArray(v)){
+              for(let i=0;i<v.length;i++){const a=locate(s.items,v[i],p+'[]');if(a)return a;}
+            }
+            return p+' (type '+typeof v+')';
+          }
+          const invalid=locate(offerFactEffectSchema(),d,'record');
+          if(invalid)throw Error('OFFER_EFFECT_CONTRACT_PATH '+invalid);`;
+          writeFileSync(f,code.replace(marker,()=>probe));
+          JS
           node --test w5-offer-fact-effect.test.mjs >"$f" 2>&1 || status=1
           grep -E '^not ok [0-9]+ |^# (tests|pass|fail) [0-9]+$' "$f" || true
+          grep -oE 'OFFER_EFFECT_CONTRACT_PATH record[.a-zA-Z_\[\]]+( \((type [a-z]+|missing|extra keys)\))?' "$f" | sort -u || true
           node --input-type=module - "$f" <<'JS'
           import {readFileSync} from 'node:fs';
           const s=readFileSync(process.argv[2],'utf8');
