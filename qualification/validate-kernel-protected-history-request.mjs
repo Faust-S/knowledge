@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-personal-workflow-native-route-r2",pins:{"agent":"8faf14a8b6843a5dd2c431e8acb01575be8aa5dc","agentTree":"8c920bb715fb4d2c0cad4455346b57fa34ecca3a","core":"87dd895b2f6e5b15d9957e4a365c670081b0c2ff","coreTree":"317bca9fd093fd42944542a50ab4d92863d9beea"},reason:"Repeat exact original Workflow route tests with corrected getObject relations fixture"});
+assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-personal-workflow-kernel-relay",pins:{"core":"2754d0c46e9ac635c3b917ec66558522ed898bb1","coreTree":"7acf9178ec4277fc89ac14934ff50467d049e8ec"},reason:"Qualify exact original Workflow reads, Asset bytes and bounded native relay queue"});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');
