@@ -14,10 +14,12 @@ import { qualifyOriginalC3OwnerOnK036,qualifyOriginalC3OwnerOnProtectedK036,obse
 import { probeCurrentObjectHistoryCandidate } from "./probe-k036-current-object-history.mjs";
 import { probeAttachedHistoryCandidate } from "./probe-k036-attached-history.mjs";
 import { qualifyOriginalCompanySharedResultOnK036 } from "./qualify-k036-company-shared-result.mjs";
+import { PROJECT_PROCESS_PROTECTED_DECLARATIONS,PROJECT_PROCESS_PROTECTED_SCHEMA_IDS } from '../src/modules/base/owners/project-process-protected-declarations.mjs';
 import { ORIGINAL_COMPANY_RECORD_SCHEMA } from "../src/t3/original-company-workspace-persistence.mjs";
 
 const root = resolve(import.meta.dirname, "..");
-const protectedCopy=process.argv[2]==="--protected-exchange-copy";
+const producerMode=process.argv[2]==="--protected-exchange-producers";
+const protectedCopy=process.argv[2]==="--protected-exchange-copy"||producerMode;
 const protectedClosure=process.argv[2]==="--protected-exchange-closure"||protectedCopy;
 const protectedLegacyFixture=process.argv[2]==="--protected-exchange-legacy-fixture";
 const protectedExchange=process.argv[2]==="--protected-exchange"||protectedClosure||protectedLegacyFixture;
@@ -70,11 +72,17 @@ companyPassport.permissions.objects.read=[ORIGINAL_COMPANY_RECORD_SCHEMA];
 companyPassport.permissions.objects.write=[ORIGINAL_COMPANY_RECORD_SCHEMA];
 const passports = [passport(writerId,"/writer/",true),passport(readerId,"/reader/",false),limitedPassport,companyPassport];
 if(protectedRoot)passports[0].permissions.operations.push("t1.getObjectRevision");
+if(producerMode){
+  const writer=passports[0],ids=[anchorSchema,...PROJECT_PROCESS_PROTECTED_SCHEMA_IDS];
+  writer.input_object_types=[...ids];writer.output_object_types=[...ids];
+  writer.permissions.objects.read=[...ids];writer.permissions.objects.write=[...ids];
+  writer.schemas={[anchorSchema]:declaration,...PROJECT_PROCESS_PROTECTED_DECLARATIONS};
+}
 const ordinaryExporterId="qualification.c3.ordinary-exporter";
 if(protectedExchange){
   const ordinary=passport(ordinaryExporterId,"/ordinary-exporter/",false);
-  ordinary.input_object_types=[anchorSchema,revisionSchema];
-  ordinary.permissions.objects.read=[anchorSchema,revisionSchema];
+  ordinary.input_object_types=[anchorSchema,...(producerMode?PROJECT_PROCESS_PROTECTED_SCHEMA_IDS:[revisionSchema])];
+  ordinary.permissions.objects.read=[...ordinary.input_object_types];
   ordinary.permissions.packages.export=true;
   passports.push(ordinary);
 }
@@ -204,7 +212,7 @@ try {
       client:writer,limitedExporter:await connect(limitedExporterId),ordinaryExporter:await connect(ordinaryExporterId),
       openEmpty:async()=>{runtime.__resetKernelStoreForTests();globalThis.indexedDB=new IDBFactory();return connect();},
       anchorSchema,revisionSchema,schemaVersion:version,serviceId:writerId,containsArchiveText,check,same,expectReject,
-      requireClosure:protectedClosure,requireCopy:protectedCopy,reconnect:async()=>{runtime.__resetKernelStoreForTests();return connect();},onObservations:observations=>{report.observations.protectedExchange=observations;},
+      requireClosure:protectedClosure,requireCopy:protectedCopy,...(producerMode?{producerSchemas:PROJECT_PROCESS_PROTECTED_SCHEMA_IDS}:{}),reconnect:async()=>{runtime.__resetKernelStoreForTests();return connect();},onObservations:observations=>{report.observations.protectedExchange=observations;},
       ...(protectedLegacyFixture?{writeIncompleteFixture:bytes=>writeFileSync(process.argv[5],bytes)}:{}),
       ...(protectedClosure&&process.argv[5]?{readIncompleteFixture:()=>readFileSync(process.argv[5])}:{})});
     report.status=report.observations.protectedExchange.status;

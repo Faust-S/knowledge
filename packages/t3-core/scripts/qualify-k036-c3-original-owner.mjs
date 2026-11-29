@@ -600,9 +600,9 @@ export async function qualifyOriginalC3OwnerOnProtectedK036({client,reconnect,an
 // history candidate. The boundary report is evidence, NOT acceptance of
 // incomplete, unauthorized or copied archives. All fixtures are synthetic.
 export async function observeProtectedOriginalC3Exchange({client,limitedExporter,ordinaryExporter,openEmpty,
-    anchorSchema,revisionSchema,schemaVersion,serviceId,containsArchiveText,check,same,expectReject,requireClosure=false,requireCopy=false,reconnect,writeIncompleteFixture,readIncompleteFixture,onObservations}){
+    anchorSchema,revisionSchema,schemaVersion,serviceId,containsArchiveText,check,same,expectReject,requireClosure=false,requireCopy=false,producerSchemas,reconnect,writeIncompleteFixture,readIncompleteFixture,onObservations}){
   const scope='qualification-c3-protected-exchange',copyScope=scope+'-copy';
-  const options={historyMode:'protected',anchorSchema,revisionSchema,schemaVersion,serviceId};
+  const options={historyMode:'protected',anchorSchema,revisionSchema,schemaVersion,serviceId,producerSchemas};
   const open=(c,workspaceId,extra={})=>openK036C3QualificationOwner({client:c,workspaceId,...options,...extra});
   const pack={workspaces:[scope],include_history:true,include_relations:true,include_assets:true,include_schemas:true};
   const observations={};
@@ -844,6 +844,33 @@ export async function observeProtectedOriginalC3Exchange({client,limitedExporter
       const originalAudit=order(await sourceOwner.owner.audit());
       const originalSnapshots=await Promise.all(originalAudit.map(a=>sourceClient.t1.getObjectRevision(familyScope,a.recordId)));
       check('all original producer snapshots are local before copy',originalSnapshots.every(r=>r&&!r.origin));
+      if(producerSchemas){
+        same('eight actual physical producer schemas used by original owner',Array.from(new Set(originalSnapshots.map(r=>r.schema_id))).sort(),[...producerSchemas].sort());
+        check('every addressed revision retains its declared family schema',originalSnapshots.every(r=>r.schema_id===r.record.family));
+        const catalog=await sourceClient.t1.listObjects({workspace_id:familyScope});
+        same('strict producer schema catalog contains no fixture revision objects',catalog.map(o=>o.schema_id).sort(),[...producerSchemas].sort());
+        // Direct negative graph proposals use valid canonical identity but invalid
+        // producer payload. No change to the owner or any real source data.
+        const seed=originalSnapshots.find(r=>r.record.family==='iwxa.project'&&r.record.revision===1).record;
+        const rejectGraph=async(label,record,schema_id)=>{
+          const [kind,,encoded]=record.objectId.split(':');
+          const logicalId=decodeURIComponent(encoded);
+          const physical='c3-history-'+createHash('sha256').update(JSON.stringify([record.family,logicalId])).digest('hex');
+          const before=(await sourceClient.t1.listEventsSince(familyScope,'')).length;
+          const refused=await observe(()=>sourceClient.t1.commitObjectGraph({workspace_id:familyScope,
+            idempotency_key:'negative-producer-'+record.recordId,protected_history:true,
+            object:{object_id:physical,schema_id,schema_version:schemaVersion,base_revision:0,data:{record}},event:{event_type:'iwxa.kernel.protected-revision.v1'}}));
+          same(label+' rejected',refused.status,'REJECTED');
+          check(label+' leaves no object or Event',!await sourceClient.t1.getObject(familyScope,physical)
+            &&(await sourceClient.t1.listEventsSince(familyScope,'')).length===before);
+        };
+        const invalid=id=>({...seed,objectId:projectProcessSourceObjectId('project',familyScope,id),recordId:id+'@1',payload:{...seed.payload,projectId:id}});
+        const noName=invalid('negative-missing-name');delete noName.payload.name;
+        await rejectGraph('missing original Project name',noName,'iwxa.project');
+        const wrongType=invalid('negative-wrong-name');wrongType.payload.name=19;
+        await rejectGraph('incorrect original Project field type',wrongType,'iwxa.project');
+        await rejectGraph('Project cannot occupy Work schema',invalid('negative-wrong-family'),'iwxa.work');
+      }
       const familyArchive=await sourceClient.t2.exportPackage({...pack,workspaces:[familyScope]});
       const targetClient=await openEmpty();
       await importArchive(targetClient,familyArchive,{mode:'new-workspace',target_workspace:familyTarget,
@@ -864,6 +891,7 @@ export async function observeProtectedOriginalC3Exchange({client,limitedExporter
         const row=await active.t1.getObjectRevision(familyTarget,raw.recordId);
         check('eight-family addressed snapshot '+raw.recordId,!!row&&row.record.refs.workspaceId===familyTarget
           &&row.origin?.workspace_id===familyScope&&isDeepStrictEqual(row.origin.record,raw));
+        if(producerSchemas)same('eight-family physical schema unchanged '+raw.recordId,row.schema_id,raw.family);
         same('eight-family bound transfer '+raw.recordId,row.origin.transfers,
           [{source_workspace_id:familyScope,target_workspace_id:familyTarget,package_digest:familyArchive.package_digest}]);
         const [kind,,encodedId]=raw.objectId.split(':');

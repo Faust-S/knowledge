@@ -142,10 +142,10 @@ function projectLocalRecord(raw,rawScope,workspaceId){
   return wire;
 }
 
-export async function openK036C3QualificationOwner({client,workspaceId,anchorSchema,revisionSchema,schemaVersion,serviceId,afterCommit,copyBinding,historyMode='legacy-fixture'}){
+export async function openK036C3QualificationOwner({client,workspaceId,anchorSchema,revisionSchema,schemaVersion,serviceId,afterCommit,copyBinding,producerSchemas,historyMode='legacy-fixture'}){
   if(historyMode==='protected'){
     invariant(!copyBinding,'protected history requires its original Workspace scope');
-    return openProtectedRevisionOwner({client,workspaceId,revisionSchema,schemaVersion,serviceId,afterCommit});
+    return openProtectedRevisionOwner({client,workspaceId,revisionSchema,schemaVersion,serviceId,afterCommit,producerSchemas});
   }
   invariant(historyMode==='legacy-fixture','unknown original qualification history mapping');
   if(copyBinding&&(copyBinding.workspaceId!==workspaceId||copyBinding.qualifiedFixtureOnly!==true||typeof copyBinding.assertImported!=='function')){
@@ -294,19 +294,22 @@ export async function openK036C3QualificationOwner({client,workspaceId,anchorSch
 // protected Event primitive. Unlike the legacy feasibility witness, no
 // anchor or revision Object is created. Both mappings are qualification-only;
 // only this candidate is considered for future single-Workspace adoption.
-async function openProtectedRevisionOwner({client,workspaceId,revisionSchema,schemaVersion,serviceId,afterCommit}){
+async function openProtectedRevisionOwner({client,workspaceId,revisionSchema,schemaVersion,serviceId,afterCommit,producerSchemas}){
   const type='iwxa.kernel.protected-revision.v1',prefix='c3-history-';
   const physical=id=>prefix+hash([id.family,id.localId]);
   const eventId=id=>'c3-revision-'+hash(id);
   invariant(exactText(workspaceId)&&exactText(revisionSchema)&&exactText(schemaVersion)&&exactText(serviceId),
     'explicit protected mapping scope and schema required');
+  const declared=producerSchemas===undefined?null:[...producerSchemas];
+  invariant(declared===null||(declared.length===8&&new Set(declared).size===8&&Object.values(['project','work','processDefinition','processRun','case','decision','activity','event']).every(kind=>declared.includes(projectProcessSourceBinding(kind).family))), 'exact eight physical producer schemas required');
+  const schemaFor=id=>declared===null?revisionSchema:id.family;
   invariant(typeof client.t1.getObjectRevision==='function'&&Array.isArray(client.granted_operations)
     &&['t1.getObjectRevision','t1.getObject','t1.listObjects','t1.commitObjectGraph','t1.listEventsSince']
       .every(op=>client.granted_operations.includes(op)),'original protected Runtime grants required');
   const metrics={addressedReads:0,catalogReads:0,journalReads:0,graphWrites:0};
   function validateCurrent(object,id){
     invariant(object?.workspace_id===workspaceId&&object.object_id===physical(id)
-      &&object.schema_id===revisionSchema&&object.schema_version===schemaVersion
+      &&object.schema_id===schemaFor(id)&&object.schema_version===schemaVersion
       &&object.created_by_service===serviceId&&!object.deleted&&object.deleted_at==null,
       'invalid current protected physical object');
     const raw=object.data?.record,actual=validateRecord(raw,workspaceId);
@@ -327,7 +330,7 @@ async function openProtectedRevisionOwner({client,workspaceId,revisionSchema,sch
     const raw=row.record,id=validateRecord(raw,workspaceId);
     invariant(raw.recordId===recordId&&row.workspace_id===workspaceId&&row.object_id===physical(id)
       &&row.event_id===eventId(recordId)&&row.revision===raw.revision
-      &&row.schema_id===revisionSchema&&row.schema_version===schemaVersion,'protected addressed record identity mismatch');
+      &&row.schema_id===schemaFor(id)&&row.schema_version===schemaVersion,'protected addressed record identity mismatch');
     return raw;
   }
   async function historyFromHead(raw){
@@ -346,7 +349,7 @@ async function openProtectedRevisionOwner({client,workspaceId,revisionSchema,sch
   }
   async function listRecords(){
     metrics.catalogReads++;
-    const objects=await client.t1.listObjects({workspace_id:workspaceId,schema_id:revisionSchema});
+    const objects=(await Promise.all((declared??[revisionSchema]).map(schema_id=>client.t1.listObjects({workspace_id:workspaceId,schema_id})))).flat();
     const rows=[],seen=new Set();
     for(const object of objects){
       invariant(object.object_id?.startsWith(prefix),'unexpected object in protected fixture producer schema');
@@ -371,7 +374,7 @@ async function openProtectedRevisionOwner({client,workspaceId,revisionSchema,sch
       if((prior?.recordId??null)!==expectedHeadRecordId||(prior?.revision??0)+1!==record.revision)
         fail('REVISION_CONFLICT','exact original protected head changed');
       const input={workspace_id:workspaceId,idempotency_key:'c3-record-'+hash(record.recordId),protected_history:true,
-        object:{object_id:physical(id),schema_id:revisionSchema,schema_version:schemaVersion,base_revision:record.revision-1,data:{record}},
+        object:{object_id:physical(id),schema_id:schemaFor(id),schema_version:schemaVersion,base_revision:record.revision-1,data:{record}},
         event:{event_type:type}};
       let receipt;
       metrics.graphWrites++;
