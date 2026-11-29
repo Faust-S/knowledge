@@ -214,7 +214,10 @@ export async function reviewPersonalExtractionBundle(bundle){
   const field=i.path==='object_data.title'?'title':i.path.split('.')[2]==='cadence'?'cadence_guidance':i.path.split('.')[2];
   if(FIELDS.includes(field)&&!content_issues.some(x=>x.field===field&&x.code===i.code))content_issues.push({field,code:i.code});
  }
- const attention_fields=[...new Set(content_issues.map(x=>x.field))];
+ const attention_fields=[...new Set([...content_issues.map(x=>x.field),
+  // A model may paraphrase a conditional block well, but local line
+  // matching cannot establish preservation of its nested scope.
+  ...(practical_experience.conditional_blocks.length?['instructions','result_requirements'].filter(k=>fields[k].value!==null):[])])];
  return {status:'LOCAL_PERSONAL_EXTRACTION_REVIEW',request_sha256:request.request_sha256,
   source_sha256:request.source_sha256,variant_id:request.variant_id,fields,missing_fields:missing,proposed_fields:proposed,
   proposal,product,practical_experience,practical_coverage,content_review,content_issues,attention_fields,source_authority:'ORIGINAL_OWNER_READBACK_REQUIRED',

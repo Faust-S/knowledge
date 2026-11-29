@@ -186,7 +186,7 @@ test('a related wording from another accepted result can be compared with an est
  data.accepted_results[0].review_notes='Проверить наличие подписанного договора до оплаты.';
  data.accepted_results[1].review_notes='Проверить наличие подписанного договора до оплаты.';
  const next=structuredClone(data.rows[1]),accepted=structuredClone(data.accepted_results[1]);
- next.occurrence_ref='OCC-003';next.task_ref='TASK-003';next.accepted_digest='9'.repeat(64);
+ next.occurrence_ref='OCC-003';next.task_ref='TASK-003';next.task_digest='8'.repeat(64);next.accepted_digest='9'.repeat(64);
  Object.assign(accepted,{occurrence_ref:next.occurrence_ref,task_ref:next.task_ref,accepted_digest:next.accepted_digest,
   review_notes:'Проверить наличие договора с подписью до оплаты.'});
  data.rows.push(next);data.accepted_results.push(accepted);
@@ -195,4 +195,17 @@ test('a related wording from another accepted result can be compared with an est
  const pair=result.related_candidates[0];
  assert.deepEqual([pair.left.occurrence_count,pair.right.occurrence_count].sort(),[1,2]);
  assert.equal(pair.distinct_observations,3);
+});
+
+test('nested conditions remain inside the original block and require deliberate model review',async()=>{
+ const data=source();
+ data.accepted_results[0].review_notes='Если заказ согласован:\n- Если доступна выписка, проверить остаток.\n- Проверить лимит.\n\nПроверить срок заказа.';
+ const out=await reviewPersonalPracticalExperience(data);
+ assert.equal(out.conditional_blocks.length,1);
+ assert.match(out.conditional_blocks[0].text,/Если заказ согласован:\n- Если доступна выписка, проверить остаток/);
+ assert.ok(![...out.rules,...out.single_candidates].some(r=>r.source_text.includes('доступна выписка')||r.source_text==='Проверить лимит.'));
+ assert.ok(out.single_candidates.some(r=>r.source_text==='Проверить срок заказа.'));
+ const b=await bundle(data),review=await reviewPersonalExtractionBundle(b);
+ assert.ok(review.attention_fields.includes('instructions'));
+ assert.ok(review.attention_fields.includes('result_requirements'));
 });

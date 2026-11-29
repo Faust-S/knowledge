@@ -89,7 +89,9 @@ const fragmentEnd=/(?:[,;:!?]|\.(?!\d)|\r?\n)/u;
 function explicitConditionFragments(value){
  return [...value.matchAll(conditionalWords)].map(m=>{
   const tail=value.slice(m.index),end=tail.search(fragmentEnd);
-  return practicalWordingKey(end<0?tail:tail.slice(0,end)).toLocaleLowerCase('ru-RU').replace(/\s+/g,' ');
+  const event=eventLead.exec(tail);
+  const boundary=event&&directive.test(tail.slice(event[0].length))?event[0].length:end;
+  return practicalWordingKey(boundary<0?tail:tail.slice(0,boundary)).toLocaleLowerCase('ru-RU').replace(/\s+/g,' ');
  });
 }
 // A comma/colon is an explicit boundary. Also recognize a bounded set
@@ -108,7 +110,7 @@ function conditionalDirective(line){
 const cleanLine=line=>line.trim().replace(/^(?:[-*•]\s+|\d+[.)]\s+)/,'').trim();
 // A condition heading may govern several following lines. Do not lose it
 // by extracting those actions individually. Keep the original block for
-// deliberate review, ending at a blank line or a new conditional heading.
+// deliberate review, ending at a blank line or the end of the note.
 export function reviewPracticalInstructions(value){
  if(typeof value!=='string')throw new TypeError('PRACTICAL_WORDING_TEXT');
  const instructions=[],condition_blocks=[];
@@ -120,12 +122,13 @@ export function reviewPracticalInstructions(value){
  for(const raw of value.split(/\r?\n/)){
   const line=cleanLine(raw);
   if(!line){flush();continue;}
-  if(conditionLead.test(line)&&line.endsWith(':')&&!conditionalDirective(line)){
-   flush();block={lines:[raw.trimEnd()],hasDirective:false};continue;
-  }
   if(block){
-   if(conditionLead.test(line)&&conditionalDirective(line))flush();
-   else{block.lines.push(raw.trimEnd());block.hasDirective ||= directive.test(line);continue;}
+   // Even a nested condition may depend on its enclosing heading.
+   // Keep the block intact until the next blank line.
+   block.lines.push(raw.trimEnd());block.hasDirective ||= directive.test(line)||conditionalDirective(line);continue;
+  }
+  if(conditionLead.test(line)&&line.endsWith(':')&&!conditionalDirective(line)){
+   block={lines:[raw.trimEnd()],hasDirective:false};continue;
   }
   if(line.length>=6&&line.length<=1000&&(directive.test(line)||conditionalDirective(line)))instructions.push(line);
  }
