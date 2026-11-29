@@ -1,0 +1,11 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "92beec5f34c421f3c275e66ee531b3d78379c009",
+  "profile": "w08-native-regression-clean",
+  "pins": {
+    "t2Candidate": "0ef367272ce58d9f72d1126ed291590a0a3e45e2",
+    "workflowKnowledge": "ce5564723f8a1896d65a391398d3858fef0bbcde",
+    "nativeOwner": "996567253f4d16388010ff7dfd6725cb7ff5c138"
+  },
+  "reason": "Verify corrected pre-existing Activity test contracts against exact original native owner with all existing native history and exchange regression"
+}
