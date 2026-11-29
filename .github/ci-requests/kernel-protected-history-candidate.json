@@ -1,0 +1,10 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "389ca6b03239c3253ef3828052a3b13ba0e068bf",
+  "profile": "agent067-original-personal-data-action",
+  "pins": {
+    "core": "1d2fb32ee5545bc193918fd64221f210ac45f253",
+    "coreTree": "01b758bbe046a7d8edb0efa5cabd4c531a9c21ee"
+  },
+  "reason": "Qualify original production proof environment and separate scoped DATA and ACTION ports with ephemeral qualification credentials"
+}
