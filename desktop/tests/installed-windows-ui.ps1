@@ -107,26 +107,99 @@ function Open-ActivityLocalJson($info, [string]$button, [string]$filePath) {
         Start-Sleep -Milliseconds 300
     }
     if (!$dialog) { throw 'ACTIVITY_PERSONAL_OWNED_FILE_DIALOG_NOT_FOUND' }
-    $editCondition=[Windows.Automation.PropertyCondition]::new(
-        [Windows.Automation.AutomationElement]::ControlTypeProperty,[Windows.Automation.ControlType]::Edit)
+    # In the modern Windows picker, 1148 is normally the enclosing
+    # filename combo, not the Edit itself (which may have id 1001 and no
+    # accessible Name). Search the editable descendant of the identified
+    # filename control, and allow the dialog to finish initializing.
     $filename=$null
-    foreach ($element in $dialog.FindAll([Windows.Automation.TreeScope]::Descendants,$editCondition)) {
-        if ($element.Current.IsEnabled -and ($element.Current.AutomationId -eq '1148' -or
-             $element.Current.Name -in @('File name:','File name','Имя файла:','Имя файла'))) {
-            $filename=$element;break
-        }
-    }
-    if (!$filename) { throw 'ACTIVITY_PERSONAL_FILE_NAME_INPUT_NOT_FOUND' }
-    $filename.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($path)
-    $buttonCondition=[Windows.Automation.PropertyCondition]::new(
-        [Windows.Automation.AutomationElement]::ControlTypeProperty,[Windows.Automation.ControlType]::Button)
     $open=$null
-    foreach ($element in $dialog.FindAll([Windows.Automation.TreeScope]::Descendants,$buttonCondition)) {
-        if ($element.Current.IsEnabled -and ($element.Current.AutomationId -eq '1' -or
-             $element.Current.Name -in @('Open','Открыть'))) { $open=$element;break }
+    $valuePattern=$null
+    $openPattern=$null
+    $walker=[Windows.Automation.TreeWalker]::RawViewWalker
+    $all=[Windows.Automation.Condition]::TrueCondition
+    function Is-FileNameControl($element) {
+        $current=$element.Current
+        return ($current.AutomationId -in @('1148','1152','FileNameControlHost') -or
+            ($current.Name -replace '&','').Trim() -in @('File name:','File name','Имя файла:','Имя файла'))
     }
-    if (!$open) { throw 'ACTIVITY_PERSONAL_FILE_OPEN_ACTION_NOT_FOUND' }
-    $open.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    for ($attempt=0; $attempt -lt 35; $attempt++) {
+        $filename=$null
+        $open=$null
+        $valuePattern=$null
+        $openPattern=$null
+        try {
+            $edits=@()
+            $buttons=@()
+            foreach ($element in $dialog.FindAll([Windows.Automation.TreeScope]::Descendants,$all)) {
+                $current=$element.Current
+                if (!$current.IsEnabled) { continue }
+                if ($current.ControlType -eq [Windows.Automation.ControlType]::Edit -or
+                    $current.ControlType -eq [Windows.Automation.ControlType]::ComboBox) {
+                    $owner=$element
+                    $named=$false
+                    for ($depth=0; $owner -and $depth -lt 8; $depth++) {
+                        if ([Windows.Automation.Automation]::Compare($owner,$dialog)) { break }
+                        if (Is-FileNameControl $owner) { $named=$true; break }
+                        $owner=$walker.GetParent($owner)
+                    }
+                    if ($named) {
+                        $pattern=$null
+                        if ($element.TryGetCurrentPattern([Windows.Automation.ValuePattern]::Pattern,[ref]$pattern) -and
+                            !$pattern.Current.IsReadOnly) {
+                            $edits+=@{ Element=$element; Pattern=$pattern; Rank=$(if ($current.ControlType -eq [Windows.Automation.ControlType]::Edit) { 1 } else { 2 }) }
+                        }
+                    }
+                }
+                if ($current.ControlType -eq [Windows.Automation.ControlType]::Button -and
+                    ($current.AutomationId -eq '1' -or ($current.Name -replace '&','').Trim() -in @('Open','Открыть'))) {
+                    $pattern=$null
+                    if ($element.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$pattern)) {
+                        $buttons+=@{ Element=$element; Pattern=$pattern; Rank=$(if ($current.AutomationId -eq '1') { 1 } else { 2 }) }
+                    }
+                }
+            }
+            if ($edits.Count -gt 0) {
+                $chosen=$edits | Sort-Object { $_.Rank } | Select-Object -First 1
+                $filename=$chosen.Element
+                $valuePattern=$chosen.Pattern
+            }
+            if ($buttons.Count -gt 0) {
+                $chosen=$buttons | Sort-Object { $_.Rank } | Select-Object -First 1
+                $open=$chosen.Element
+                $openPattern=$chosen.Pattern
+            }
+            if ($filename -and $open) { break }
+        } catch [Windows.Automation.ElementNotAvailableException] {
+            # The native shell may replace controls during navigation.
+        }
+        Start-Sleep -Milliseconds 300
+    }
+    if (!$filename -or !$open) {
+        # Bounded structural diagnostics only: no selected paths, filenames
+        # or control values are published.
+        foreach ($element in $dialog.FindAll([Windows.Automation.TreeScope]::Descendants,$all)) {
+            $c=$element.Current
+            if ($c.ControlType -in @([Windows.Automation.ControlType]::Edit,[Windows.Automation.ControlType]::ComboBox,[Windows.Automation.ControlType]::Button)) {
+                Write-Host "IWXA_ACTIVITY_PICKER_CONTROL type=$($c.ControlType.ProgrammaticName) id=$($c.AutomationId) enabled=$($c.IsEnabled) fileNameControl=$(Is-FileNameControl $element)"
+            }
+        }
+        if (!$filename) { throw 'ACTIVITY_PERSONAL_FILE_NAME_INPUT_NOT_FOUND' }
+        throw 'ACTIVITY_PERSONAL_FILE_OPEN_ACTION_NOT_FOUND'
+    }
+    if ([IwxaActivityWin32]::GetForegroundWindow() -ne $handle) { throw 'ACTIVITY_PERSONAL_FILE_DIALOG_LOST_FOCUS' }
+    $filename.SetFocus()
+    $valuePattern.SetValue($path)
+    if ($valuePattern.Current.Value -cne $path) { throw 'ACTIVITY_PERSONAL_FILE_NAME_NOT_SET' }
+    $openPattern.Invoke()
+    # Require the actual picker to close before examining the app.
+    for ($attempt=0; $attempt -lt 35; $attempt++) {
+        if (![IwxaActivityWin32]::IsWindow($handle)) {
+            Write-Host 'IWXA_ACTIVITY_PERSONAL_NATIVE_FILE_PICKER_PASS'
+            return
+        }
+        Start-Sleep -Milliseconds 300
+    }
+    throw 'ACTIVITY_PERSONAL_FILE_DIALOG_NOT_CLOSED'
 }
 function Find-ActivityTextEdit($root,[string]$name) {
     $condition=[Windows.Automation.AndCondition]::new(
@@ -175,7 +248,7 @@ function Test-PersonalContextualWitness($info,[string]$fixtureRoot) {
     Invoke-ActivityAction $info.Root 'Применить редакцию' 30
     Assert-ActivityTextValue $info.Root 'Название технологии' ([string]$expected.title)
     Assert-ActivityTextValue $info.Root 'Назначение' ([string]$expected.owner_purpose)
-    if (Find-Accessible $info.Root 'Проверить у владельца и выпустить .iwxa' 2) {
+    if ((Find-Accessible $info.Root 'Передача технологии' 2) -or (Find-Accessible $info.Root 'Проверить у владельца и выпустить .iwxa' 2)) {
         throw 'ACTIVITY_PERSONAL_PRELIMINARY_REVIEW_OPENED_RELEASE'
     }
     Write-Host 'IWXA_ACTIVITY_PERSONAL_CONTEXTUAL_NATIVE_PASS exact_revision=YES owner_edit_preserved=YES explicit_confirmation=YES release_not_started=YES synthetic_model_output=YES'
@@ -239,6 +312,8 @@ public static class IwxaActivityWin32 {
     public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")]
     public static extern IntPtr GetAncestor(IntPtr handle, uint flags);
+    [DllImport("user32.dll")]
+    public static extern bool IsWindow(IntPtr handle);
 }
 '@
     if (![IwxaActivityWin32]::MoveWindow($window.Process.MainWindowHandle, 15, 15, 820, 650, $true)) {
