@@ -32,9 +32,9 @@ jobs:
         run: |
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d04-life-os-qualification \
-            --profile full-release-healthplan-domain-context \
-            --revision site=9e44d6c80866ddb9055aa46681b23c882ab59f74 \
-            --revision subject=43197cc11f79fc883517782b96b1cf2519d1b989 \
+            --profile full-release-health-strategy-stabilization \
+            --revision site=8cf56377e654a6eb5ac043a2293edcade584792c \
+            --revision subject=98c83cbd7a58f6f61e8748d76acb031bae92d7d5 \
             --revision t2=9c64951cd78411283e8a416641c36d71e169fc1d
       - name: Verify DOMEN access to the three requested private sources
         id: access
@@ -48,7 +48,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: 9e44d6c80866ddb9055aa46681b23c882ab59f74
+          ref: 8cf56377e654a6eb5ac043a2293edcade584792c
           token: ${{ secrets.DOMEN }}
           path: d04-private/site
           fetch-depth: 0
@@ -57,7 +57,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed
-          ref: 43197cc11f79fc883517782b96b1cf2519d1b989
+          ref: 98c83cbd7a58f6f61e8748d76acb031bae92d7d5
           token: ${{ secrets.DOMEN }}
           path: d04-private/model
           fetch-depth: 0
@@ -74,10 +74,10 @@ jobs:
       - name: Verify immutable site / subject / T2 revisions
         run: |
           set -euo pipefail
-          test "$(git -C d04-private/site rev-parse HEAD)" = "9e44d6c80866ddb9055aa46681b23c882ab59f74"
-          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "deb6184c26d56d9b1091eba02463b35bf27d0a97"
-          test "$(git -C d04-private/model rev-parse HEAD)" = "43197cc11f79fc883517782b96b1cf2519d1b989"
-          test "$(git -C d04-private/model rev-parse HEAD^{tree})" = "191027c945e1abf0777a9be38e50219733f17bdd"
+          test "$(git -C d04-private/site rev-parse HEAD)" = "8cf56377e654a6eb5ac043a2293edcade584792c"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "1a895b8e2cf0d56ca5d960ee38f9001598268a96"
+          test "$(git -C d04-private/model rev-parse HEAD)" = "98c83cbd7a58f6f61e8748d76acb031bae92d7d5"
+          test "$(git -C d04-private/model rev-parse HEAD^{tree})" = "ce38d33ed36b0a245d7f68920e26c6bc33d7d663"
           test "$(git -C d04-private/t2 rev-parse HEAD)" = "9c64951cd78411283e8a416641c36d71e169fc1d"
           test "$(git -C d04-private/t2 rev-parse HEAD^{tree})" = "56e55a9458aeb3ce540ef87dbc2dd9549ae2fcb2"
           for path in d04-private/site d04-private/model d04-private/t2; do
@@ -116,7 +116,7 @@ jobs:
         env:
           IWXA_T2_SOURCE_DIR: ${{ github.workspace }}/d04-private/t2
           BAZMED_SUBJECT_SOURCE_DIR: ${{ github.workspace }}/d04-private/model
-          D04_RELEASE_SITE_SHA: 9e44d6c80866ddb9055aa46681b23c882ab59f74
+          D04_RELEASE_SITE_SHA: 8cf56377e654a6eb5ac043a2293edcade584792c
         run: |
           set -euo pipefail
           if npm run release:check-source >"$RUNNER_TEMP/d04-release-source.log" 2>&1; then
@@ -205,7 +205,7 @@ jobs:
         env:
           IWXA_T2_SOURCE_DIR: ${{ github.workspace }}/d04-private/t2
           BAZMED_SUBJECT_SOURCE_DIR: ${{ github.workspace }}/d04-private/model
-          D04_RELEASE_SITE_SHA: 9e44d6c80866ddb9055aa46681b23c882ab59f74
+          D04_RELEASE_SITE_SHA: 8cf56377e654a6eb5ac043a2293edcade584792c
         run: |
           set -uo pipefail
           set +e
@@ -551,10 +551,147 @@ jobs:
           export IWXA_T2_PRODUCT_CHALLENGE="$(cat "$RUNNER_TEMP/d04-release-challenge")"
           echo "::add-mask::$IWXA_T2_PRODUCT_CHALLENGE"
           log="$RUNNER_TEMP/d04-release-native.log"
-          node qualification/run-d04-consolidated-browser.mjs >"$log" 2>&1
-          code=$?
-          grep -E '^D04_[A-Z0-9_]{1,180}=(PASS|FAIL|[0-9]+|[A-Z0-9_]+(,[A-Z0-9_]+)+)$' "$log" | tail -180 || true
-          grep -E '^D04_[A-Z0-9_]{1,220}$' "$log" | sort -u | head -45 || true
+          # Retain raw private diagnostics only on the runner. Stream the
+          # existing bounded D04 result codes so an interrupted stage is visible.
+          node qualification/run-d04-consolidated-browser.mjs 2>&1 | tee "$log" | grep --line-buffered -E '^D04_[A-Z0-9_]{1,180}(=(PASS|FAIL|[0-9]+|[A-Z0-9_]+(,[A-Z0-9_]+)*))?
+          if [ "$code" -ne 0 ]; then
+            echo "D04_FULL_NATIVE_PRODUCT=FAIL"
+            exit "$code"
+          fi
+          grep -qx 'D04_CONSOLIDATED_NATIVE_WITNESSES=PASS' "$log" || exit 1
+          echo "D04_FULL_NATIVE_PRODUCT=PASS"
+      - name: Restore unchanged production dist after native qualification
+        id: restore_production
+        if: always() && steps.integrated.outcome == 'success'
+        continue-on-error: true
+        working-directory: d04-private/site
+        run: |
+          set -euo pipefail
+          if [ -d "$RUNNER_TEMP/d04-production-dist" ]; then
+            if [ -d dist ]; then
+              mv dist "$RUNNER_TEMP/d04-native-witness-dist"
+            fi
+            mv "$RUNNER_TEMP/d04-production-dist" dist
+          fi
+          test -d dist
+          npm run release:check-dist >"$RUNNER_TEMP/d04-restored-dist.log" 2>&1
+          echo "D04_PRODUCTION_DIST_RESTORED=PASS"
+      - name: All published links, local HTTP, fragments and external reachability
+        id: link_http
+        if: steps.restore_production.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 45
+        working-directory: d04-private/site
+        env:
+          BAZMED_LINK_HTTP: '1'
+        run: |
+          set -uo pipefail
+          log="$RUNNER_TEMP/d04-link-http.log"
+          set +e
+          npm run check:links 2>&1 | tee "$log" | grep --line-buffered -E '^D04_(LINK_[A-Z_]+=[0-9]+(/[0-9]+)?|HTTP_404=PASS|HTTP_DIAGNOSTICS_BLOCKED=PASS|LINK_EXTERNAL_ISSUE=(BROKEN|UNCONFIRMED);HTTP=[0-9]+;ID=[a-f0-9]+;HOST=[A-Za-z0-9.-]+|PUBLIC_AUDIT_ISSUE=[A-Z0-9_]{1,48};PAGE=(/[A-Za-z0-9/_.-]{0,180}|UNLISTED);CODE=[A-Z0-9_]{1,100})$'
+          codes=("${PIPESTATUS[@]}")
+          set -e
+          if [ "${codes[0]}" -ne 0 ] || [ "${codes[1]}" -ne 0 ]; then
+            echo "D04_FULL_LINK_HTTP=FAIL"
+            exit 1
+          fi
+          grep -qx 'D04_LINK_ISSUES=0' "$log"
+          grep -qx 'D04_HTTP_404=PASS' "$log"
+          grep -qx 'D04_HTTP_DIAGNOSTICS_BLOCKED=PASS' "$log"
+          echo "D04_FULL_LINK_HTTP=PASS"
+      - name: All deployed public routes at desktop and mobile widths
+        id: public_runtime
+        if: steps.restore_production.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 100
+        working-directory: d04-private/site
+        run: |
+          set -uo pipefail
+          log="$RUNNER_TEMP/d04-public-CHECK_RUNTIME.log"
+          status=0
+          # Retain full private output locally; report only bounded result markers.
+          set +e
+          BAZMED_RUNTIME_STATIC=1 npm run check:runtime 2>&1 | tee "$log" | grep --line-buffered -E '^D04_(STATIC_RUNTIME_W(375|1440)_[A-Z_]+=(PASS|[0-9]+(/[0-9]+)?)|RUNTIME_DYNAMIC_[A-Z_]+=[0-9]+|OPTIONAL_TELEMETRY_ERRORS=[0-9]+|LINK_EXTERNAL_ISSUE=(BROKEN|UNCONFIRMED);HTTP=[0-9]+;ID=[a-f0-9]+;HOST=[A-Za-z0-9.-]+|PUBLIC_AUDIT_ISSUE=[A-Z0-9_]{1,48};PAGE=(/[A-Za-z0-9/_.-]{0,180}|UNLISTED);CODE=[A-Z0-9_]{1,100})$'
+          codes=("${PIPESTATUS[@]}")
+          set -e
+          status="${codes[0]}"
+          if [ "${codes[1]}" -ne 0 ]; then status=1; fi
+          grep -E '^D04_STATIC_RUNTIME_W(375|1440)_(CHECKED|PASS)=[0-9]+$' "$log" || true
+          if [ "$status" -eq 0 ]; then
+            echo "D04_PUBLIC_CHECK_RUNTIME=PASS"
+          else
+            echo "D04_PUBLIC_CHECK_RUNTIME=FAIL"
+            grep -Eo 'HORIZONTAL_OVERFLOW [0-9]+|D04_[A-Z0-9_]+|BAZMED_[A-Z0-9_]+|ERR_[A-Z0-9_]+' "$log" | sort -u | head -20 || true
+            grep -E '^  - W(375|1440) /[a-zA-Z0-9/_-]*: ' "$log" | sed -E 's/^(  - W(375|1440) \/[a-zA-Z0-9/_-]*): .*/D04_RUNTIME_FAIL \1/' | head -20 || true
+          fi
+          exit "$status"
+      - name: Enforce release qualification status without publishing private artifacts
+        if: always()
+        env:
+          DOMAIN: ${{ steps.domain.outcome }}
+          SITE: ${{ steps.research.outcome }}
+          LINKS: ${{ steps.links.outcome }}
+          TYPES: ${{ steps.types.outcome }}
+          LINT: ${{ steps.lint.outcome }}
+          SEMANTIC: ${{ steps.semantic.outcome }}
+          INTEGRATED: ${{ steps.integrated.outcome }}
+          PRODUCTION_SMOKE: ${{ steps.production_smoke.outcome }}
+          PUBLIC_READABILITY: ${{ steps.public_readability.outcome }}
+          PUBLIC_HYDRATION: ${{ steps.public_hydration.outcome }}
+          PUBLIC_RUNTIME: ${{ steps.public_runtime.outcome }}
+          HOSTING: ${{ steps.hosting.outcome }}
+          CHALLENGE: ${{ steps.challenge.outcome }}
+          BROWSER_DEPS: ${{ steps.browser_deps.outcome }}
+          NATIVE: ${{ steps.native.outcome }}
+          RESTORED: ${{ steps.restore_production.outcome }}
+          LINK_HTTP: ${{ steps.link_http.outcome }}
+        run: |
+          echo "D04_STAGE_OUTCOMES=domain:$DOMAIN,site:$SITE,links:$LINKS,types:$TYPES,lint:$LINT,semantic:$SEMANTIC,integrated:$INTEGRATED,smoke:$PRODUCTION_SMOKE,readability:$PUBLIC_READABILITY,hydration:$PUBLIC_HYDRATION,public:$PUBLIC_RUNTIME,hosting:$HOSTING,challenge:$CHALLENGE,browser:$BROWSER_DEPS,native:$NATIVE,restored:$RESTORED,link_http:$LINK_HTTP"
+          # Step conclusions can be success under continue-on-error. Report outcomes.
+          {
+            echo '## D04 qualification: actual stage outcomes'
+            echo
+            echo 'Stage | Outcome'
+            echo '--- | ---'
+            printf '%s | %s\n' 'Subject domain' "$DOMAIN"
+            printf '%s | %s\n' 'Site tests' "$SITE"
+            printf '%s | %s\n' 'Source links' "$LINKS"
+            printf '%s | %s\n' 'TypeScript' "$TYPES"
+            printf '%s | %s\n' 'Lint' "$LINT"
+            printf '%s | %s\n' 'Semantic checks' "$SEMANTIC"
+            printf '%s | %s\n' 'Integrated build' "$INTEGRATED"
+            printf '%s | %s\n' 'Production smoke' "$PRODUCTION_SMOKE"
+            printf '%s | %s\n' 'Public readability' "$PUBLIC_READABILITY"
+            printf '%s | %s\n' 'Public hydration' "$PUBLIC_HYDRATION"
+            printf '%s | %s\n' 'Full public runtime' "$PUBLIC_RUNTIME"
+            printf '%s | %s\n' 'Hosting audit' "$HOSTING"
+            printf '%s | %s\n' 'Native witness build' "$CHALLENGE"
+            printf '%s | %s\n' 'Browser dependencies' "$BROWSER_DEPS"
+            printf '%s | %s\n' 'Native product' "$NATIVE"
+            printf '%s | %s\n' 'Production dist restored' "$RESTORED"
+            printf '%s | %s\n' 'All links (HTTP)' "$LINK_HTTP"
+            echo
+            echo 'Only an outcome of success counts as PASS; skipped or failed stages block automated qualification.'
+          } >>"$GITHUB_STEP_SUMMARY"
+          for outcome in "$DOMAIN" "$SITE" "$LINKS" "$TYPES" "$LINT" "$SEMANTIC" "$INTEGRATED" "$PRODUCTION_SMOKE" "$PUBLIC_READABILITY" "$PUBLIC_HYDRATION" "$PUBLIC_RUNTIME" "$HOSTING" "$CHALLENGE" "$BROWSER_DEPS" "$NATIVE" "$RESTORED" "$LINK_HTTP"; do
+            if [ "$outcome" != "success" ]; then
+              echo "D04_AUTOMATED_FULL_DOMAIN=FAIL"
+              echo "D04_RELEASE_READINESS=HOLD"
+              exit 1
+            fi
+          done
+          echo "D04_AUTOMATED_FULL_DOMAIN=PASS"
+          echo "D04_INDEPENDENT_VISUAL_ACCEPTANCE=NOT_RUN"
+          echo "D04_RELEASE_READINESS=HOLD_VISUAL_ACCEPTANCE"
+          # No private source, logs, test or production dist are uploaded.
+
+          codes=("${PIPESTATUS[@]}")
+          code="${codes[0]}"
+          echo "D04_NATIVE_EXIT_CODE=$code"
+          if [ "${codes[1]}" -ne 0 ]; then
+            echo "D04_NATIVE_LOG_RETENTION=FAIL"
+            exit 1
+          fi
           if [ "$code" -ne 0 ]; then
             echo "D04_FULL_NATIVE_PRODUCT=FAIL"
             exit "$code"
