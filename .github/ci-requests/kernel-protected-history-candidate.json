@@ -1,0 +1,9 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "9275d3a5d89f904ca6102573aca0963bb08dec56",
+  "profile": "w04-protected-history-scoped-candidate",
+  "pins": {
+    "t2Candidate": "359c78aa615f5b3beffdd9065541732eb4b76927"
+  },
+  "reason": "Qualify proposed original DB8 protected revision scoped primitive and original graph regression without Runtime publication"
+}
