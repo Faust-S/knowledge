@@ -1,0 +1,99 @@
+name: Admin Center 0.6 management source qualification
+on:
+  push:
+    branches: [work/2026-11-29-admin-center-06-source-qualification]
+permissions:
+  contents: read
+concurrency:
+  group: admin-center-06-management-source
+  cancel-in-progress: false
+env:
+  CENTER_PIN: 'f380834abe82b331e34b408b91c9e21f9f0feebc'
+  PRIVATE_T3_PIN: 'a9925afc876a6129589b67d27d55eae67211382b'
+  ONE_CORE_PIN: 'c2dc93cadf90627ebaa3aa66b1c9137ec50f0888'
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.ONE_CORE_PIN }}
+          persist-credentials: false
+          path: one-core
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: ${{ env.PRIVATE_T3_PIN }}
+          token: ${{ secrets.T3 || secrets.DOMEN }}
+          persist-credentials: false
+          path: private-t3
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: ${{ env.CENTER_PIN }}
+          persist-credentials: false
+          path: center
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C one-core rev-parse HEAD)" = "$ONE_CORE_PIN"
+          test "$(git -C private-t3 rev-parse HEAD)" = "$PRIVATE_T3_PIN"
+          test "$(git -C center rev-parse HEAD)" = "$CENTER_PIN"
+          echo 'SOURCE_PINS=PASS'
+      - name: Private original T3 management and regression tests (counts only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          export IWXA_TEST_ORIGINAL_ONE_CORE="$GITHUB_WORKSPACE/one-core/packages/t3-core/src/t3/reconciliation-kernel-apply.mjs"
+          cd private-t3
+          log="$RUNNER_TEMP/admin06-private-node.log"
+          code=0
+          node --test tests/management-application.test.mjs tests/application-effect-snapshot.test.mjs tests/application-host-binding.test.mjs tests/application-authorization-chain.test.mjs tests/application-authorization-observer.test.mjs tests/application-projection.test.mjs tests/application-projection-observer.test.mjs tests/admin-original-host-port.test.mjs tests/control-admin-interop.test.mjs >"$log" 2>&1 || code=$?
+          grep -E '^# (tests|pass|fail|cancelled|skipped) [0-9]+$' "$log" || true
+          echo "PRIVATE_T3_NODE_EXIT=$code"
+          rm -f "$log"
+          exit "$code"
+      - name: Original public One Core Kernel Apply regression
+        working-directory: one-core
+        run: node --test packages/t3-core/tests/t3-reconciliation-kernel-apply.test.mjs
+      - name: Center dependencies
+        working-directory: center
+        run: npm ci --no-audit --no-fund
+      - name: Center tests
+        working-directory: center
+        run: npm test
+      - name: Center TypeScript and Vite build
+        working-directory: center
+        run: npm run build
+  native-source:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: ${{ env.CENTER_PIN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Center dependencies and front-end build
+        shell: pwsh
+        run: |
+          if ((& git rev-parse HEAD).Trim() -cne $env:CENTER_PIN) {throw 'CENTER_SOURCE_PIN_MISMATCH'}
+          npm ci --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) {throw 'CENTER_NPM_CI_FAILED'}
+          npm run build
+          if ($LASTEXITCODE -ne 0) {throw 'CENTER_FRONTEND_BUILD_FAILED'}
+      - name: Windows Rust source check (not installed qualification)
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.90.0 --profile minimal
+          if ($LASTEXITCODE -ne 0) {throw 'CENTER_RUST_TOOLCHAIN_UNAVAILABLE'}
+          cargo +1.90.0 check --locked --manifest-path src-tauri/Cargo.toml
+          if ($LASTEXITCODE -ne 0) {throw 'CENTER_RUST_CHECK_FAILED'}
