@@ -1,0 +1,12 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "414e8bf65904613c390f00babdceb0f4e868bf3e",
+  "profile": "agent067-personal-workflow-native-route",
+  "pins": {
+    "agent": "8faf14a8b6843a5dd2c431e8acb01575be8aa5dc",
+    "agentTree": "8c920bb715fb4d2c0cad4455346b57fa34ecca3a",
+    "core": "e9753190c5dd469e44fb38179288a1a30ac6c4ab",
+    "coreTree": "7a30acbeefb23d103ec90e3700b366fafc1dae96"
+  },
+  "reason": "Qualify original signed Control transport, Workspace method selection and accepted Task catalogue"
+}
