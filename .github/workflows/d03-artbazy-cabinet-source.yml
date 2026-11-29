@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/33348b90320ae76f22fecadd0b8973c517a9b9bf'
+      - 'ci/once/d03-artbazy-cabinet-source/b11e95c34420d8dccee84350da1b715f813db93e'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: 33348b90320ae76f22fecadd0b8973c517a9b9bf
-      SITE_TREE: 28e00d9f15c13adc1576531a770d6e6b99c88efa
+      SITE_PIN: b11e95c34420d8dccee84350da1b715f813db93e
+      SITE_TREE: db7627624caa2579af694d0c77a9e9145f0b73fe
       SUBJECT_PIN: 97d0e2d6c3fcbf0b389fe956009769090ba3c9a2
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       D10_PIN: 196cf5eef40c1a1b81a10c53ff005a9fd170838a
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 33348b90320ae76f22fecadd0b8973c517a9b9bf
+          ref: b11e95c34420d8dccee84350da1b715f813db93e
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -367,6 +367,7 @@ jobs:
           if test -f node_modules/typescript/bin/tsc; then
             phase ROUTE_SOURCE node --import tsx scripts/check-artbazy-cabinet-routes.mjs
             grep -E '^(PUBLIC_CALCULATOR_ROUTES|PUBLIC_SERVICE_ROUTES|CABINET_ROUTE_ENTRIES|NATIVE_CALCULATORS|RESULT_ACTION_DIRECT|RESULT_ACTION_NOT_FOUND|ROUTE_SOURCE_AUDIT)=' "$stage/ROUTE_SOURCE.log" || true
+            phase PROFESSIONAL_CATALOG node --import tsx --input-type=module -e 'import {readFileSync} from "node:fs";import {professionalOffers,professionalOfferGroups,professionalOfferRoute} from "./src/data/professionalOffers.ts";import {allEntries} from "./scripts/generate-sitemap.ts";const source=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+"/private-subject/PROGRAM/2026-11-21/OS_SERVICES/OS_SERVICE_OFFERS.json","utf8"));const routes=new Set(allEntries.map(e=>e.path.replace(/\/$/,"")));if(professionalOffers.length!==33||professionalOfferGroups.length!==4||new Set(professionalOffers.map(x=>x.id)).size!==33||source.proposed_offers.length!==33||!routes.has("/uslugi")||!professionalOffers.every((x,i)=>{const s=source.proposed_offers[i];return x.id===s.id&&x.title===s.name&&x.group===s.group&&x.situation===s.business_trigger&&x.outcome===s.expected_result&&routes.has(professionalOfferRoute(x).replace(/\/$/,""))&&!Object.hasOwn(x,"price")}))process.exit(1);console.log("PROFESSIONAL_CATALOG=PASS");'
             phase PUBLIC_TYPES node node_modules/typescript/bin/tsc --noEmit
             phase SOURCE_LINKS npm run check:source-links
           fi
