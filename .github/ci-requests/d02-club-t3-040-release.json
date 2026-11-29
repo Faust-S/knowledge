@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-t3-040-release",
+  "prepared_sha": "c3af976ba7f199c95979fa00bda5bb13e327b8df",
+  "profile": "t3-040-home-h1-h6-participation-opportunity",
+  "revisions": {
+    "site": "c844c085940396511682bb49267c3ef8dff74e44",
+    "subject": "2860f3f48a4096965bb46720818db903422d54d0",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "bli": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
