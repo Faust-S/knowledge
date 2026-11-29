@@ -144,7 +144,7 @@ jobs:
             if ((git -C domain rev-parse "HEAD:$($f.sourcePath)").Trim() -ne $f.blob -or (git -C site rev-parse "HEAD:$($f.localPath)").Trim() -ne $f.blob) { throw "D11_MIRROR_MISMATCH" }
           }
           Write-Output "D11_MIRRORS=59/59 PASS"
-          foreach ($row in @(@{path="src";sha="077cc5746c077deb9a465b7b2e2578f8b7b3a077"},@{path="public";sha="69066db5f38a9d4f7b381d53150b7f56f51cc08c"},@{path="runtime/d11-module";sha="c547b87c3c6f2585b5e5fd2d24db39471bc4b342"})) {
+          foreach ($row in @(@{path="src";sha="077cc5746c077deb9a465b7b2e2578f8b7b3a077"},@{path="public";sha="69066db5f38a9d4f7b381d53150b7f56f51cc08c"},@{path="runtime/d11-module";sha="839df026fc8d2ac616ed6f3a33606135eb0f37b4"})) {
             if ((git -C site rev-parse "HEAD:$($row.path)").Trim() -ne $row.sha) { throw "D11_PRODUCT_TREE_CHANGED" }
           }
           Write-Output "D11_PRODUCT_TREE_PINNED=PASS"
