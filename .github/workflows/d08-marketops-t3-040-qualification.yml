@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
       - name: Admit exactly one request before private access
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-t3-040-qualification --profile continue-exact-source-qualification --revision domain=898431c5551e48f549d9136683407e27db6d3221 --revision site=b94f0ca7ec1b07acd82176ee22d0486f20faa2c3 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7 --reason local-checkout-dns-unavailable-opaque-adapter-failure
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-t3-040-qualification --profile regression-and-hosting-candidate --revision domain=898431c5551e48f549d9136683407e27db6d3221 --revision site=6981aaefc4ea3f11f1bb60c75a35e984ce5ab171 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7 --reason local-checkout-dns-unavailable-t3-hosting-contract
       - name: Verify stable public platform and download exact input
         env:
           GH_TOKEN: ${{ github.token }}
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops.ru
-          ref: b94f0ca7ec1b07acd82176ee22d0486f20faa2c3
+          ref: 6981aaefc4ea3f11f1bb60c75a35e984ce5ab171
           path: site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -90,8 +90,8 @@ jobs:
           python-version: '3.12'
       - name: Independent passport validator dependency
         run: python -m pip install 'jsonschema>=4,<5' --quiet
-      - name: Continue exact source and contract regression with failure identities
+      - name: Full regression of fixed release candidate
         run: bash tools/ci/d08-marketops-t3-040-qualification.sh source
-      - name: Build original T3 Host and one disposable integrated site
+      - name: Build original T3 Host, integrated site and local ZIP readback
         run: bash tools/ci/d08-marketops-t3-040-qualification.sh build
       # No upload, private logs, publication, write-back, or product acceptance.

@@ -20,11 +20,11 @@ gate() {
 case "${1:-}" in
  source)
   test "$(git -C 'domain' rev-parse HEAD)" = '898431c5551e48f549d9136683407e27db6d3221'
-test "$(git -C 'site' rev-parse HEAD)" = 'b94f0ca7ec1b07acd82176ee22d0486f20faa2c3'
+test "$(git -C 'site' rev-parse HEAD)" = '6981aaefc4ea3f11f1bb60c75a35e984ce5ab171'
 test "$(git -C 't3' rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
 test "$(git -C 'assistant' rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
 test "$(git -C 't2' rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
-  test "$(git -C site rev-parse HEAD^{tree})" = '5c5bbcad6a3ebb5450b1781a08184f51650125bc'
+  test "$(git -C site rev-parse HEAD^{tree})" = '18257a1fe36b0bf3da204bbc212f8d1f487d614c'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core/src)" = 'ea6458132b8068102d90c63e6d37b100eafd26dc'
   python - <<'PY'
@@ -44,14 +44,14 @@ assert n==106,"D08_MIRROR_COUNT"
 assert a["model/domain-assistant-skills.json"]==b["public/assets/d08-assistant-skills.json"]
 print("D08_CANONICAL_MIRRORS=106/106 PASS")
 PY
-  # Exact domain and site revisions are unchanged; the prior run already passed 685/685 and TypeScript.
+  # Exact subject revision is unchanged; the prior run already passed 685/685.
   echo D08_SUBJECT_REUSED_FROM=46236148461
   echo D08_SUBJECT_REUSED_TESTS=685
-  echo D08_TYPES_REUSED_FROM=46236148461
   cd site
   gate ARCHIVE node scripts/t3-platform-inputs.mjs verify "$archive"
   gate INSTALL npm ci --no-audit --no-fund
   source_status=0
+  gate TYPES npm run check:types || source_status=1
   gate ADAPTERS npm run test:d08:adapters || source_status=1
   gate ASSISTANT npm run test:d08:t3:assistant || source_status=1
   gate RETENTION npm run test:d08:t3:retention || source_status=1
@@ -87,6 +87,15 @@ assert m["domain_origin"]=="https://market-ops.ru" and m["complete_static_tree"]
 print("D08_SINGLE_INTEGRATED_DIST=PASS")
 print("D08_OFFLINE_DECLARED_FILES="+str(len(m["files"])))
 print("D08_PRODUCT_ACCEPTED=false")
+PY
+  gate HOSTING_ZIP python scripts/package-hosting.py --platform t3 --expected-head 6981aaefc4ea3f11f1bb60c75a35e984ce5ab171 --dist "$RUNNER_TEMP/d08-dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip"
+  python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY'
+import json,sys
+from pathlib import Path
+m=json.loads(Path(sys.argv[1]).read_text())
+assert m["platform"]=="T3 0.4.0" and m["verified_zip_readback"] is True and m["upload_performed"] is False
+print("D08_HOSTING_ZIP_READBACK=PASS")
+print("D08_HOSTING_FILE_COUNT="+str(m["file_count"]))
 PY
   ;;
  *) exit 2;;
