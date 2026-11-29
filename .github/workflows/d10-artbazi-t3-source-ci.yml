@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 25bcbc9e5e92d11287199f3805fad2ca7ff6b506
+          ref: 0559c8aa2a8cd890fb6270a3719de8f09631f622
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi
-          ref: 5ce7049a539ffcff0ace6b09b2963c7621f271f6
+          ref: 89536537d2156a5ff1bd20fbd8cd89e9c0baa129
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -102,6 +102,9 @@ jobs:
           cmp -s src/commercial/accepted-sales-portfolio.mjs ../site/runtime/artbazi-module/runtime/accepted-sales-portfolio.mjs
           cmp -s src/commercial/accepted-sales-portfolio.d.mts ../site/runtime/artbazi-module/runtime/accepted-sales-portfolio.d.mts
           echo "D10_T3_CANONICAL_SALES_PORTFOLIO=PASS"
+          cmp -s src/commercial/sales-review-actions.mjs ../site/runtime/artbazi-module/runtime/sales-review-actions.mjs
+          cmp -s src/commercial/sales-review-actions.d.mts ../site/runtime/artbazi-module/runtime/sales-review-actions.d.mts
+          echo "D10_T3_CANONICAL_SALES_REVIEW=PASS"
       - name: Build last qualified T2 site at the exact future T3 origin
         working-directory: previous-site
         env:
@@ -326,6 +329,7 @@ jobs:
               grep -E '^D10_CASE010_KERNEL_CALENDAR_(ACCEPTED_TERMS|PLAN_READBACK|RECEIPT|REFUND_COLD_READBACK)=PASS$' "$log" || true
               grep -E '^D10_CASE010_KERNEL_ACCEPTED_ECONOMICS_(PLAN|RECEIPT|REFUND_COLD)=PASS$' "$log" || true
               grep -E '^D10_CASE010_KERNEL_SALES_PORTFOLIO_(GROUPS|REFUND_COLD)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_(PAYMENT_REVIEW_TASK_RESULT|SALES_REVIEW_DECISION_RESULT|REVIEW_PRESERVES_ACCEPTED_ECONOMICS)=PASS$' "$log" || true
               grep -E '^D10_CASE010_KERNEL_ECONOMICS_(DRAFT|SAVED|RELOAD|COMPANY_REVIEW)=PASS$' "$log" || true
               grep -E '^D10_CASE009_KERNEL_(DEAL_HISTORY_COMPANY|LOSS_REASON_SAVED|REOPENED_FROM_LOSS_REVIEW|LOSS_HISTORY_COLD_READBACK|PIPELINE_NO_MATCH|COMPLETE_PIPELINE_SEARCH)=PASS$' "$log" || true
               passed=$((passed+1))
