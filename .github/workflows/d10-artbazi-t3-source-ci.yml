@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 72e635f87f80b1f342a64f604eef479c5ae6c061
+          ref: 8693df0f9071984071c0dbcea9c36dfc80842f3d
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi
-          ref: 3d1e8645aa8f79ee776ecafa597ebc81870bc6fb
+          ref: bc8836cf1608920eb785a9f6fdebe70c1ea2c9ee
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -83,6 +83,10 @@ jobs:
           cmp -s src/crm/deal-history.mjs ../site/runtime/artbazi-module/runtime/deal-history.mjs
           cmp -s src/crm/deal-history.d.mts ../site/runtime/artbazi-module/runtime/deal-history.d.mts
           echo "D10_T3_CANONICAL_DEAL_HISTORY=PASS"
+          cmp -s src/crm/crm-objects.mjs ../site/runtime/artbazi-module/runtime/crm-objects.mjs
+          cmp -s src/crm/deal-losses.mjs ../site/runtime/artbazi-module/runtime/deal-losses.mjs
+          cmp -s src/crm/deal-losses.d.mts ../site/runtime/artbazi-module/runtime/deal-losses.d.mts
+          echo "D10_T3_CANONICAL_DEAL_LOSSES=PASS"
       - name: Build last qualified T2 site at the exact future T3 origin
         working-directory: previous-site
         env:
