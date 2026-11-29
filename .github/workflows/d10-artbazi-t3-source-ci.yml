@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 196cf5eef40c1a1b81a10c53ff005a9fd170838a
+          ref: 72e635f87f80b1f342a64f604eef479c5ae6c061
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi
-          ref: 8965175654c238a137691c745be6b821819552b2
+          ref: 3d1e8645aa8f79ee776ecafa597ebc81870bc6fb
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -80,6 +80,9 @@ jobs:
           cmp -s src/commercial/company-monthly-plan.mjs ../site/runtime/artbazi-module/runtime/company-monthly-plan.mjs
           cmp -s src/commercial/campaign-month.mjs ../site/runtime/artbazi-module/runtime/campaign-month.mjs
           echo "D10_T3_CANONICAL_MONTH_PROJECTIONS=PASS"
+          cmp -s src/crm/deal-history.mjs ../site/runtime/artbazi-module/runtime/deal-history.mjs
+          cmp -s src/crm/deal-history.d.mts ../site/runtime/artbazi-module/runtime/deal-history.d.mts
+          echo "D10_T3_CANONICAL_DEAL_HISTORY=PASS"
       - name: Build last qualified T2 site at the exact future T3 origin
         working-directory: previous-site
         env:
@@ -112,7 +115,7 @@ jobs:
         shell: bash
         run: |
           failed=0
-          for gate in check:materials check:t3:source check:types check:commercial check:crm check:group-e check:t2-host-route check:search-metadata sales:test; do
+          for gate in check:materials check:visual-analytics check:t3:source check:types check:commercial check:crm check:group-e check:t2-host-route check:search-metadata sales:test; do
             log="$RUNNER_TEMP/d10-t3-${gate//:/-}.log"
             if npm run "$gate" > "$log" 2>&1; then
               echo "$gate=PASS"
