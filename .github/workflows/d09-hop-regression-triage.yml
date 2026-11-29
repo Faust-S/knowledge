@@ -1,4 +1,4 @@
-name: D09 HOP linked movement timeline and appearance regression
+name: D09 HOP reproduce domain module identity difference
 on:
   push:
     branches: ['ci/once/d09-hop-regression-triage/**']
@@ -18,8 +18,8 @@ jobs:
       matrix:
         include:
           - lane: targeted
-            sha: 58a2c727aa917fb5493bc839530ed18b43dc8e74
-            tree: 6d9851ea4ae93894c18d4e46a21d869460b10231
+            sha: 7557576d816506b3dfd1b46af7940ed683b8710e
+            tree: 5995d73218d2817a905ec42e83678b6d14f42fb3
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable source comparison
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-regression-triage --profile hop-regression-node24 --revision site=58a2c727aa917fb5493bc839530ed18b43dc8e74 --revision subject=881a020dbeade15a69baba3277c2a24f1756cf76
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-regression-triage --profile hop-regression-node24 --revision site=7557576d816506b3dfd1b46af7940ed683b8710e --revision subject=881a020dbeade15a69baba3277c2a24f1756cf76
       - name: Checkout exact site source
         uses: actions/checkout@v4
         with:
@@ -62,107 +62,33 @@ jobs:
           echo "D09_REGRESSION_LANE=$LANE"
           npm ci --no-audit --no-fund > "$RUNNER_TEMP/d09-regression/npm.log" 2>&1 || { echo D09_REGRESSION_NPM=FAIL; exit 1; }
           echo D09_REGRESSION_NPM=PASS
-          failed=0
-          if node scripts/prepare-detailed-characters.mjs > "$RUNNER_TEMP/d09-regression/art.log" 2>&1 && grep -qx 'DETAILED_CHARACTERS=4' "$RUNNER_TEMP/d09-regression/art.log"; then
-            echo D09_DETAILED_CHARACTER_REPRODUCTION=PASS
-          else
-            echo D09_DETAILED_CHARACTER_REPRODUCTION=FAIL
-            failed=1
-          fi
-          if npm run typecheck > "$RUNNER_TEMP/d09-regression/types.log" 2>&1; then
-            echo D09_REGRESSION_TYPES=PASS
-          else
-            echo D09_REGRESSION_TYPES=FAIL
-            grep -E '^([[:alnum:]_./-]+\.(tsx?|mjs)\([0-9]+,[0-9]+\): error TS[0-9]+:)' "$RUNNER_TEMP/d09-regression/types.log" | cut -c1-160 | head -25 || true
-            failed=1
-          fi
-          if npm test -- src/content/__tests__/detailed-characters.test.ts src/components/hop/__tests__/PixelTemplateLibrary.test.tsx src/content/__tests__/featured-works.test.ts src/content/__tests__/curated-characters.test.ts src/content/__tests__/assemble-curated-character.test.ts src/lib/__tests__/pixel-template-library.test.ts src/lib/__tests__/pixel-animation.test.ts src/lib/__tests__/pixel-performances.test.ts src/lib/__tests__/pixel-animation-document.test.ts src/lib/__tests__/pixel-figure.test.ts src/components/hop/__tests__/PixelAvatarMotionStudio.test.tsx src/components/hop/__tests__/PixelLayerStudio.test.tsx src/integrations/pixel/character-file.test.ts src/content/__tests__/mixxit-characters.test.ts --maxWorkers=1 --reporter=json --outputFile="$RUNNER_TEMP/d09-regression/vitest.json" > "$RUNNER_TEMP/d09-regression/vitest.log" 2>&1; then
-            echo D09_REGRESSION_UNIT=PASS
-          else
-            echo D09_REGRESSION_UNIT=FAIL
-            failed=1
-          fi
-          if test -f "$RUNNER_TEMP/d09-regression/vitest.json"; then
-            node --input-type=module - "$RUNNER_TEMP/d09-regression/vitest.json" <<'D09_REPORT'
-          import {readFileSync} from "node:fs";
-          import {basename} from "node:path";
-          import {createHash} from "node:crypto";
-          const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
-          const rules=[
-           ["MOCK_MISSING_EXPORT",/No "[^"]+" export is defined on the .*mock|not defined on the .*mock/i],
-           ["CRYPTO_SUBTLE",/crypto\.subtle|subtle\.(digest|importKey)|Cannot read properties of undefined \(reading 'digest'\)/i],
-           ["BUFFER_SOURCE_REALM",/not of type ['"]?(BufferSource|ArrayBuffer|ArrayBufferView)|ArrayBufferView|not an instance of (Uint8Array|ArrayBuffer)|not of type.*ArrayBuffer/i],
-           ["BLOB_METHOD",/\.arrayBuffer is not a function|\.text is not a function/i],
-           ["STRUCTURED_CLONE",/DataCloneError|could not be cloned|structuredClone is not defined/i],
-           ["TEXT_ENCODING",/TextEncoder is not defined|TextDecoder is not defined/i],
-           ["MISSING_COMMAND",/UNKNOWN_TYPE|unknown command type|NO_SESSION|no active session/i],
-           ["MODULE_RESOLUTION",/Cannot find (module|package)|Failed to resolve|not exported|ERR_MODULE_NOT_FOUND/i],
-           ["BROWSER_API",/not implemented|ResizeObserver|matchMedia|PointerEvent|ImageData|HTMLCanvasElement/i],
-           ["DUPLICATE_TESTID",/Found multiple elements by|Found multiple elements with/i],
-           ["MISSING_ELEMENT",/Unable to find an element|Unable to find role|Unable to find a label/i],
-           ["STALE_EXPECTATION",/AssertionError|expected.*(to be|to equal|to have|but got)|Received:|Expected:/i],
-           ["TIMEOUT",/timed? out|timeout|exceeded.*\bms\b|test took longer/i],
-           ["SCHEMA",/schema|validation/i],
-           ["TYPE_ERROR",/TypeError|is not a function|Cannot read properties/i]
-          ];
-          const classify=messages=>{const msg=(messages??[]).join("\n");return rules.find(([,re])=>re.test(msg))?.[0]??"OTHER"};
-          const byCategory={};let failed=0;
-          for(const f of r.testResults??[]){
-           if(f.status!=="failed")continue;
-           const categories={};
-           for(const a of f.assertionResults??[]){
-            if(a.status!=="failed")continue;
-            const category=classify(a.failureMessages), id=createHash("sha256").update(basename(f.name??"")+":"+a.fullName).digest("hex").slice(0,16);
-            categories[category]=(categories[category]??0)+1;byCategory[category]=(byCategory[category]??0)+1;failed++;
-            const message=(a.failureMessages??[]).join("\n");
-            const file=basename(f.name??"unknown").replace(/[^a-zA-Z0-9_.-]/g,"_");
-            const loc=message.split("\n").filter(l=>l.includes(file)).map(l=>l.match(/:(\d+):(\d+)\)?\s*$/)).find(Boolean);
-            // Only known primitive assertions and fixed error signatures,
-            // never raw messages, assertion objects, prompts or private data.
-            const first=message.split("\n")[0]??"";
-            const primitive=first.match(/expected (true|false|null|undefined|\d{1,6}|'(?:valid|valid-with-warnings|rejected|read-only|error|committed|ok|cancelled)') to (?:strictly )?(?:be|equal) (true|false|null|undefined|\d{1,6}|'(?:valid|valid-with-warnings|rejected|read-only|error|committed|ok|cancelled)')/i);
-            const tags=[
-              ["VALIDATOR_NOT_FUNCTION",/validate is not a function|validator is not a function/i],
-              ["FORMATS_NOT_FUNCTION",/formats\d* is not a function/i],
-              ["AJV_MISSING_REF",/can't resolve reference|MissingRefError/i],
-              ["EXPECTED_FILE_METHOD",/\.arrayBuffer is not a function|\.text is not a function/i],
-              ["EXPECTED_SUMMARY_IDENTITY",/expected .* to be .*\/\/ Object\.is equality/i],
-              ["SCHEMA_REJECTED",/SCHEMA_VIOLATION|MISSING_REQUIRED|schema violation|schema_validation/i],
-              ["PNG_METHOD",/ImageData|createImageBitmap|\.toBlob is not a function/i],
-              ["MISSING_EXPORT",/No "[^"]+" export is defined on the .*mock/i]
-            ];
-            tags.push(["TEST_BUDGET",/timed? out|timeout|exceeded.*\bms\b|test took longer/i],["FROZEN_MUTATION",/read.only property|object is not extensible|Cannot assign to read only/i],["PIXEL_DOCUMENT_LIMIT",/Исходники движений слишком велики|Слишком много кадров|Размеры.*кадр/i],["PIXEL_INVALID_INDEX",/Неверный цвет|Неверные индексы|Повреждены пиксели/i],["PIXEL_INVALID_FIGURE",/Не найден герой|Неверная поза|Неверное движение|Движения требуют/i]);
-            const signature=tags.find(([,re])=>re.test(first))?.[0]??(primitive?"PRIMITIVE_ASSERTION":"UNCLASSIFIED");
-            if(file==="featured-works.test.ts"){
-              const detail=message.match(/(\d{1,7})\s*ms/);
-              console.log("D09_FEATURED_DIAGNOSTIC="+JSON.stringify({id,category,signature,reportedMs:detail?Number(detail[1]):null,durationMs:typeof a.duration==="number"?Math.round(a.duration):null}));
-            }
-            if(file==="templates.test.ts"){
-              const known=first.match(/\b(interactive-card|branching-comic|branching-story|quiz-score|step-instruction|tiny-story-world|timed-challenge|collection-quest):([a-z0-9_]{1,40}): expected /i);
-              if(known)console.log("D09_TEMPLATE_CHOICE="+known[1]+":"+known[2]);
-            }
-            console.log("D09_REGRESSION_CASE "+file+" "+id+" "+category+" "+(loc?loc[1]+":"+loc[2]:"no-loc")+" "+signature+(primitive?" "+primitive[1]+"->"+primitive[2]:""));
-           }
-           if(!Object.keys(categories).length){
-            const category=classify([f.message??""]);categories[category]=1;byCategory[category]=(byCategory[category]??0)+1;
-           }
-           console.log("D09_REGRESSION_FILE "+basename(f.name??"unknown").replace(/[^a-zA-Z0-9_.-]/g,"_")+" "+JSON.stringify(categories));
+          npm run typecheck > "$RUNNER_TEMP/d09-regression/types.log" 2>&1
+          area="$RUNNER_TEMP/d09-regression"
+          build() {
+            npm run build:host-module > "$area/host-$1.log" 2>&1 || { echo "D09_DIAG_BUILD_$1=FAIL"; exit 1; }
+            cp -r .native-build/host-module "$area/host-$1"
+            cp src/generated/conformance-summary.json "$area/report-$1.json"
           }
-          console.log("D09_REGRESSION_TOTALS="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,files:(r.testResults??[]).length,failedFiles:(r.testResults??[]).filter(f=>f.status==="failed").length,classified:failed,categories:byCategory}));
-          if((r.testResults??[]).length!==14||!r.success||r.numFailedTests!==0)process.exitCode=1;
-          D09_REPORT
-          else
-            echo D09_REGRESSION_UNIT_REPORT=UNAVAILABLE
-          fi
-          if node --test --test-reporter=tap tests/d09-hosting-dist.test.mjs tests/d09-offline-inventory.test.mjs > "$RUNNER_TEMP/d09-regression/t3-guards.log" 2>&1; then
-            echo D09_T3_RELEASE_GUARDS=PASS
-            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d09-regression/t3-guards.log" || true
-          else
-            echo D09_T3_RELEASE_GUARDS=FAIL
-            grep -E '^not ok [0-9]+ - ' "$RUNNER_TEMP/d09-regression/t3-guards.log" | cut -c1-140 | head -20 || true
-            failed=1
-          fi
-          exit "$failed"
+          build A
+          build B
+          npm run prebuild > "$area/prebuild.log" 2>&1 || { echo D09_DIAG_PREBUILD=FAIL; exit 1; }
+          build C
+          cp "$area/report-A.json" src/generated/conformance-summary.json
+          build D
+          node --input-type=module - "$area" <<'D09_DIAG'
+          import {readdirSync,readFileSync} from "node:fs";
+          import {join} from "node:path";
+          import {createHash} from "node:crypto";
+          const root=process.argv[2];
+          const hash=x=>createHash("sha256").update(x).digest("hex");
+          const inventory=(phase)=>readdirSync(join(root,"host-"+phase),{recursive:true,withFileTypes:true}).filter(e=>e.isFile()).map(e=>[e.name,hash(readFileSync(join(e.parentPath??e.path,e.name)))]).sort((a,b)=>a[0].localeCompare(b[0]));
+          const rows=Object.fromEntries(["A","B","C","D"].map(k=>[k,inventory(k)]));
+          const reports=Object.fromEntries(["A","B","C","D"].map(k=>[k,JSON.parse(readFileSync(join(root,"report-"+k+".json"),"utf8"))]));
+          const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+          const strip=r=>{const {run_id,started_at,finished_at,...rest}=r;return rest;};
+          console.log("D09_HOST_REPRODUCIBILITY_DIAG="+JSON.stringify({counts:Object.fromEntries(Object.entries(rows).map(([k,v])=>[k,v.length])),sameImmediate:equal(rows.A,rows.B),sameAfterPrebuild:equal(rows.A,rows.C),sameAfterReportRestored:equal(rows.A,rows.D),reportChanged:!equal(reports.A,reports.C),reportContentStable:equal(strip(reports.A),strip(reports.C)),sameReportAfterRestore:equal(reports.A,reports.D)}));
+          D09_DIAG
+          echo D09_HOST_DIAGNOSTIC=COMPLETE
       - name: Remove private inputs and logs
         if: always()
         shell: bash
