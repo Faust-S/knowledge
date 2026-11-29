@@ -1,0 +1,9 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "582e5c332d18dbe1787146f958bb40c9d17bf699",
+  "profile": "w04-protected-history-runtime-candidate",
+  "pins": {
+    "t2Candidate": "1a871c0a29af26fa0cc8373d4f61349d85ff8fa8"
+  },
+  "reason": "Qualify addressed protected revision through the original built Runtime and prior transaction regression; no publication"
+}
