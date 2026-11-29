@@ -1,4 +1,4 @@
-name: Agent 0.6.7 personal Workflow native draft
+name: Agent 0.6.7 original W05.10 cross-language
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/**']
@@ -46,6 +46,19 @@ jobs:
           grep -oE 'ModuleNotFoundError: No module named [^ ]+|personal_workflow_[a-z_]+' "$RUNNER_TEMP/personal-workflow-private.log" | sort -u | head -n 20 || true
           test "$rc" = 0
           echo ORIGINAL_PERSONAL_WORKFLOW_DRAFT_PASS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: b1a87b7be4c9a9fa70ae37bb82b61ab339085be8
+          path: exact-core
+          persist-credentials: false
+          show-progress: false
+      - name: Original W05.10 against actual Agent SessionRuntime
+        run: |
+          test "$(git -C exact-core rev-parse HEAD)" = "b1a87b7be4c9a9fa70ae37bb82b61ab339085be8"
+          test "$(git -C exact-core rev-parse 'HEAD^{tree}')" = "2bcc2889f4939331739dcec42b0684772e8b194e"
+          node qualification/agent067-personal-workflow-composer-witness.mjs exact-agent exact-core > "$RUNNER_TEMP/personal-workflow-cross-private.log" 2>&1 || { echo ORIGINAL_W0510_CROSS_LANGUAGE_FAIL; exit 1; }
+          grep -Fx 'ORIGINAL_W0510_ACTUAL_COMPOSER=7/7 PASS' "$RUNNER_TEMP/personal-workflow-cross-private.log"
       - name: Cleanup exact private checkout and logs
         if: always()
-        run: rm -rf exact-agent "$RUNNER_TEMP/personal-workflow-private.log"
+        run: rm -rf exact-agent exact-core "$RUNNER_TEMP/personal-workflow-private.log" "$RUNNER_TEMP/personal-workflow-cross-private.log"
