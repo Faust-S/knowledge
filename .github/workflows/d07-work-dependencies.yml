@@ -1,14 +1,14 @@
-name: D07 work dependencies source qualification
+name: D07 work quality source qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-work-dependencies/775578354133c0f87e165cf02f627f09fae2d900'
+      - 'ci/once/d07-work-quality/a519cee9fec13afdd1af20a71f0b129d4a1ef2d0'
     paths:
-      - '.github/ci-requests/d07-work-dependencies.json'
+      - '.github/ci-requests/d07-work-quality.json'
 permissions:
   contents: read
 concurrency:
-  group: d07-work-dependencies-source
+  group: d07-work-quality-source
   cancel-in-progress: false
 jobs:
   source:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-work-dependencies.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-work-quality.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-work-dependencies.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-work-quality.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 work dependencies source qualification","site":"775578354133c0f87e165cf02f627f09fae2d900","domain":"82922b709f7c4bcbb42f3dc8c00f5c2343b5f06f","siteTree":"65b70d49adf8ba981eb62982bf22d99f59c9eed4","domainTree":"ddd26e9024a03be0edc6f53d663982be1f8da4e3","scope":"source-only","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 work quality source qualification","site":"a519cee9fec13afdd1af20a71f0b129d4a1ef2d0","domain":"01e484b9bcfc1c075da8a86afdc4b198661a2af4","siteTree":"c61c290f0aac28fb4b29a0f9568d3bf9627ec3a6","domainTree":"aa7cd45c8f52877ebfe9c5a990a38af010ef405c","scope":"source-only","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -50,14 +50,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod
-          ref: 82922b709f7c4bcbb42f3dc8c00f5c2343b5f06f
+          ref: 01e484b9bcfc1c075da8a86afdc4b198661a2af4
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/domain
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 775578354133c0f87e165cf02f627f09fae2d900
+          ref: a519cee9fec13afdd1af20a71f0b129d4a1ef2d0
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/site
@@ -65,10 +65,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '775578354133c0f87e165cf02f627f09fae2d900'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '65b70d49adf8ba981eb62982bf22d99f59c9eed4'
-          test "$(git -C private/domain rev-parse HEAD)" = '82922b709f7c4bcbb42f3dc8c00f5c2343b5f06f'
-          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 'ddd26e9024a03be0edc6f53d663982be1f8da4e3'
+          test "$(git -C private/site rev-parse HEAD)" = 'a519cee9fec13afdd1af20a71f0b129d4a1ef2d0'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'c61c290f0aac28fb4b29a0f9568d3bf9627ec3a6'
+          test "$(git -C private/domain rev-parse HEAD)" = '01e484b9bcfc1c075da8a86afdc4b198661a2af4'
+          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 'aa7cd45c8f52877ebfe9c5a990a38af010ef405c'
           python3 - <<'PY'
           import subprocess
           def trees(root):
@@ -83,15 +83,15 @@ jobs:
           domain,site = trees('private/domain'),trees('private/site')
           assert len(domain) == 445 and all(site.get(p) == h for p,h in domain.items())
           print('D07_SUBJECT_SOURCE_PARITY=445/445')
-          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','order-contract.ts','service-offer-alignment.mjs','service-offer-alignment.d.mts','service-lifecycle.ts','service-schedule.mjs','service-schedule.d.mts','service-schedule.ts','service-work-dependencies.mjs','service-work-dependencies.d.mts']
+          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','order-contract.ts','service-offer-alignment.mjs','service-offer-alignment.d.mts','service-lifecycle.ts','service-schedule.mjs','service-schedule.d.mts','service-schedule.ts','service-work-dependencies.mjs','service-work-dependencies.d.mts','service-quality.ts','service-execution.ts','service-changes.ts']
           def blob(repo,path):
               return subprocess.check_output(['git','-C',repo,'rev-parse','HEAD:'+path]).strip()
           for name in names:
               assert blob('private/domain','src/domain/'+name) == blob('private/site','src/domain/'+name)
               if name != 'order-contract.ts':
                   assert blob('private/site','src/domain/'+name) == blob('private/site','t2-site-module/uslugovod/'+name)
-          print('D07_ORDER_DOMAIN_SOURCE_PARITY=15/15')
-          print('D07_ORDER_HOST_SOURCE_PARITY=14/14')
+          print('D07_ORDER_DOMAIN_SOURCE_PARITY=18/18')
+          print('D07_ORDER_HOST_SOURCE_PARITY=17/17')
           PY
       - uses: actions/setup-node@v4
         with:
