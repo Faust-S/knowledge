@@ -1,0 +1,89 @@
+name: D08 MarketOps first period and saved recurring review
+on:
+  push:
+    branches: ['ci/once/d08-marketops-first-period/**']
+    paths: ['.github/ci-requests/d08-marketops-first-period.json']
+permissions:
+  contents: read
+concurrency:
+  group: d08-marketops-first-period
+  cancel-in-progress: false
+jobs:
+  qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Admit exact once request
+        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-first-period --profile first-period-standalone-marketops --revision domain=925a37ac330e2c4693ec31d6b937da5575a1003a --revision site=9004029859ebd69388bb7c7efc35f0892b8c70bd --reason first-period-and-recurring-administrative-review
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops
+          ref: '925a37ac330e2c4693ec31d6b937da5575a1003a'
+          path: domain
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops.ru
+          ref: '9004029859ebd69388bb7c7efc35f0892b8c70bd'
+          path: site
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Qualify standalone MarketOps with exact sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C domain rev-parse HEAD)" = '925a37ac330e2c4693ec31d6b937da5575a1003a'
+          test "$(git -C site rev-parse HEAD)" = '9004029859ebd69388bb7c7efc35f0892b8c70bd'
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = 'a8cdecfde0ba703629a1899652e3471563e4f513'
+          for f in russian-opening-plan.mjs russian-opening-plan.d.mts business-attention-queue.mjs; do
+            cmp "domain/model/$f" "site/src/lib/$f"
+            cmp "domain/model/$f" "site/t2-site-module/marketops/decision/$f"
+          done
+          echo D08_EXACT_FIRST_PERIOD_INPUTS=PASS
+          gate() {
+            local name="$1"
+            shift
+            local log="$RUNNER_TEMP/d08-first-period-$name.log"
+            local code=0
+            "$@" >"$log" 2>&1 || code=$?
+            grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$|^D08_BUSINESS_PROJECT_SCHEMA=[0-9]+/[0-9]+$' "$log" || true
+            sed -nE 's/^not ok ([0-9]+).*/D08_FAILED_TEST_INDEX=\1/p' "$log" | head -50 || true
+            grep -oE '\bTS[0-9]{4}\b' "$log" | sort -u | head -30 || true
+            if [ "$code" -ne 0 ]; then
+              echo "D08_${name}=FAIL"
+              return "$code"
+            fi
+            echo "D08_${name}=PASS"
+          }
+          cd domain
+          gate DOMAIN_OPENING node --test tests/russian-opening-plan.test.mjs tests/business-attention-queue.test.mjs
+          gate DOMAIN_ALL node --test tests/*.test.mjs
+          cd ../site
+          gate INSTALL npm ci --no-audit --no-fund
+          gate FIRST_PERIOD node --import tsx --test tests/russian-opening-plan.test.mjs tests/business-attention-queue.test.mjs tests/russian-opening-project-integration.test.mjs tests/russian-business-opening.test.mjs tests/business-project-passport.test.mjs
+          gate PASSPORT_DEPENDENCY python -m pip install --disable-pip-version-check jsonschema==4.23.0
+          gate PASSPORT npm run test:d08:project-passport
+          gate TYPECHECK npm run check:types
+          gate ADAPTERS npm run test:d08:adapters
+          gate LINT npm run lint
+      - name: Remove private checkouts and transient outputs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/site"
+          rm -f -- "$RUNNER_TEMP"/d08-first-period-*.log
