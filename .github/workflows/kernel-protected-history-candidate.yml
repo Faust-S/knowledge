@@ -1,4 +1,4 @@
-name: Original native Control signed history read
+name: Original protected source owner and signed Workflow read
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/**']
@@ -51,7 +51,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
-          ref: 1102d8d069ea23e5fceb7c4a952e18c60130d52a
+          ref: ce5564723f8a1896d65a391398d3858fef0bbcde
           path: exact-workflow-owner
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -61,18 +61,8 @@ jobs:
           path: exact-native-owner
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
-      - name: Exact native Control signed grant regression
-        run: |
-          test "$(git -C exact-native-owner rev-parse HEAD)" = "77609f8b7fabff826071b3871adb8d56e6ea2b19"
-          cd exact-native-owner
-          rc=0
-          node --test tests/t3-signed-workspace-history-owner.test.mjs tests/t3-signed-workspace-exchange-owner.test.mjs tests/t3-signed-activity-owner.test.mjs tests/t3-d1-control-loopback-invalidation.test.mjs > "$RUNNER_TEMP/protected-history-native-private.log" 2>&1 || rc=$?
-          grep -E '^# (tests|pass|fail|skipped|cancelled|todo) [0-9]+$' "$RUNNER_TEMP/protected-history-native-private.log" || true
-          if [ "$rc" != 0 ]; then
-            grep -oE 'INTEROP_[A-Z0-9_]+|T3_[A-Z0-9_]+|ERR_[A-Z0-9_]+' "$RUNNER_TEMP/protected-history-native-private.log" | sort -u | head -n 25 || true
-            grep -oE 'tests/t3-signed-workspace-history-owner.test.mjs:[0-9]+:[0-9]+' "$RUNNER_TEMP/protected-history-native-private.log" | head -n 10 || true
-          fi
-          test "$rc" = 0
+      - name: Exact previously qualified native owner pin
+        run: test "$(git -C exact-native-owner rev-parse HEAD)" = "77609f8b7fabff826071b3871adb8d56e6ea2b19"
       - name: Build original exact candidate Runtime
         run: |
           cd "$RUNNER_TEMP/k036-protected"
@@ -87,9 +77,15 @@ jobs:
           grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/protected-history-types-private.log" | sort | uniq -c || true
           test "$rc" = 0
           echo KERNEL_TYPES_PASS
+      - name: Regression of moved shared protected persistence on original Runtime
+        run: |
+          rc=0
+          node exact-workflow-owner/packages/t3-core/scripts/probe-k036-c3-mapping.mjs --protected-exchange-producers "$RUNNER_TEMP/k036-protected" "$RUNNER_TEMP/protected-exchange-regression.json" > "$RUNNER_TEMP/protected-history-exchange-private.log" 2>&1 || rc=$?
+          node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));console.log(JSON.stringify({status:r.status,checks:r.checks?.length??0,lastCheck:r.checks?.at(-1)??null,errorCode:r.error?.code??null}));if(r.status!=="PASS_PROTECTED_EXCHANGE_COPY")process.exit(1)' "$RUNNER_TEMP/protected-exchange-regression.json"
+          test "$rc" = 0
       - name: Original native signed history qualification
         run: |
-          test "$(git -C exact-workflow-owner rev-parse HEAD)" = "1102d8d069ea23e5fceb7c4a952e18c60130d52a"
+          test "$(git -C exact-workflow-owner rev-parse HEAD)" = "ce5564723f8a1896d65a391398d3858fef0bbcde"
           rc=0
           node exact-workflow-owner/packages/t3-core/scripts/probe-k036-c3-mapping.mjs --protected-native-signed-read "$RUNNER_TEMP/k036-protected" "$RUNNER_TEMP/protected-owner-result.json" "$GITHUB_WORKSPACE/exact-native-owner" > "$RUNNER_TEMP/protected-history-owner-private.log" 2>&1 || rc=$?
           node -e 'const fs=require("fs"),p=process.argv[1];if(!fs.existsSync(p)){console.log("PROTECTED_OWNER_REPORT_MISSING");process.exit(1)}const r=JSON.parse(fs.readFileSync(p,"utf8"));console.log(JSON.stringify({status:r.status,checks:r.checks?.length??0,lastCheck:r.checks?.at(-1)??null,observation:r.observations?.nativeSignedProtectedRead??null}));if(r.status!=="PASS_NATIVE_SIGNED_PROTECTED_READ"){const e=r.error??{},m=String(e.message??""),s=String(e.stack??"");console.log(JSON.stringify({code:/^[A-Z_0-9]+$/.test(e.code??"")?e.code:null,kind:m.startsWith("protected")||m.startsWith("invalid")||m.startsWith("original")?m.split("\n")[0].slice(0,180):"UNCLASSIFIED",locations:[...s.matchAll(/(?:k036-c3-owner-qualification-adapter|qualify-k036-c3-original-owner|qualify-k036-native-signed-protected-read|project-process-qualification|probe-k036-c3-mapping)\.mjs:(\d+):(\d+)/g)].map(x=>x[0])}));process.exit(1)}' "$RUNNER_TEMP/protected-owner-result.json"
@@ -98,4 +94,4 @@ jobs:
         if: always()
         run: |
           rm -rf exact-t2 exact-workflow-owner exact-native-owner "$RUNNER_TEMP/k035-base" "$RUNNER_TEMP/k036-atomic" "$RUNNER_TEMP/k036-timestamp" "$RUNNER_TEMP/k036-db8" "$RUNNER_TEMP/k036-protected"
-          rm -f "$RUNNER_TEMP"/protected-history-*-private.log "$RUNNER_TEMP"/protected-history-results.json "$RUNNER_TEMP"/protected-owner-result.json
+          rm -f "$RUNNER_TEMP"/protected-history-*-private.log "$RUNNER_TEMP"/protected-history-results.json "$RUNNER_TEMP"/protected-owner-result.json "$RUNNER_TEMP"/protected-exchange-regression.json
