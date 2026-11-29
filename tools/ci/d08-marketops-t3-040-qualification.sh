@@ -5,6 +5,7 @@ export IWXA_T2_SOURCE_DIR="$GITHUB_WORKSPACE/t2"
 export IWXA_D08_ORIGINAL_ASSISTANT="$GITHUB_WORKSPACE/assistant"
 export PUPPETEER_SKIP_DOWNLOAD=1
 export CI=true
+export PYTHONDONTWRITEBYTECODE=1
 export NODE_OPTIONS="--max-old-space-size=6144"
 archive="$RUNNER_TEMP/d08-platform/platform-inputs.zip"
 # Never emit private source, artifacts or full logs from this public runner.
@@ -61,6 +62,13 @@ PY
   gate LINT npm run lint || source_status=1
   gate PASSPORT npm run test:d08:project-passport || source_status=1
   gate PACKAGER python -m unittest discover -s tests -p test_package_hosting.py || source_status=1
+  # The route generator is reproducible and the isolated site build regenerates it.
+  # Only restore this known generated tracked file in the disposable checkout.
+  if ! git diff --quiet HEAD -- src/routeTree.gen.ts; then
+    git restore --source=HEAD -- src/routeTree.gen.ts
+    echo D08_GENERATED_ROUTE_TREE_RESTORED=true
+  fi
+  if test -n "$(git status --porcelain)"; then echo D08_SOURCE_CHECKOUT_DIRTY=FAIL; source_status=1; fi
   exit "$source_status"
   ;;
  build)
