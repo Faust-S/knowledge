@@ -1,4 +1,4 @@
-name: D09 HOP original motion catalog playback and source qualification
+name: D09 HOP linked movement timeline and appearance regression
 on:
   push:
     branches: ['ci/once/d09-hop-regression-triage/**']
@@ -18,8 +18,8 @@ jobs:
       matrix:
         include:
           - lane: targeted
-            sha: 7e6d38c33baf6cb40872c8f0d12e8e1cedbf93c9
-            tree: af5b7abf6cc511dcf8b51c9e942acf3c48de7e67
+            sha: 58a2c727aa917fb5493bc839530ed18b43dc8e74
+            tree: 6d9851ea4ae93894c18d4e46a21d869460b10231
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable source comparison
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-regression-triage --profile hop-regression-node24 --revision site=7e6d38c33baf6cb40872c8f0d12e8e1cedbf93c9 --revision subject=38742d982a7db84c6ab5268a755735d4554b0a87
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-regression-triage --profile hop-regression-node24 --revision site=58a2c727aa917fb5493bc839530ed18b43dc8e74 --revision subject=881a020dbeade15a69baba3277c2a24f1756cf76
       - name: Checkout exact site source
         uses: actions/checkout@v4
         with:
