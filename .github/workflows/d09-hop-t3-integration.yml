@@ -1,4 +1,4 @@
-name: D09 HOP T3 0.4.0 shared actor colors and reproducible production Host
+name: D09 HOP T3 0.4.0 precise palette editing and complete original motion collection
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: 3bf83134653b26168134204c69f9bbdbc072912f
-      SUBJECT_PIN: 12a5c074d3021b5c9934af6eb557a2d6ce2be997
+      SITE_PIN: 28e6cc0dd2d4f0c42b65c34f32bb39b6d63f5f27
+      SUBJECT_PIN: 7f0fb0283df1926154f992804deca52a786cd214
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=3bf83134653b26168134204c69f9bbdbc072912f --revision subject=12a5c074d3021b5c9934af6eb557a2d6ce2be997 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=28e6cc0dd2d4f0c42b65c34f32bb39b6d63f5f27 --revision subject=7f0fb0283df1926154f992804deca52a786cd214 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,13 +74,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN b31b5c22e07006475b0cb11cb87448b9c37d2243" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 979fbaca1e9007c652218312ab1eef2285e43848" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
             echo "D09_T3_INPUT $dir PASS"
           done
-          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = b117b4fcc986a9099a64b4b016441376d6782bcf
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ca24d780c2fb1045ad56630ea662cff4c1222ecf
           mkdir -p "$RUNNER_TEMP/d09-t3"
           curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
           printf '%s  %s\n' '808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964' "$RUNNER_TEMP/d09-t3/platform-inputs.zip" | (if command -v sha256sum >/dev/null 2>&1; then sha256sum -c -; else shasum -a 256 -c -; fi) >/dev/null
@@ -107,14 +107,14 @@ jobs:
           import { validateSkillPack } from "./private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs";
           const raw=JSON.parse(readFileSync("./private-site/public/assets/hop-assistant-skills.json","utf8"));
           const pack=validateSkillPack(raw);
-          if(pack.version!=="1.1.9"||pack.domainId!=="ru.iwxa.hop"||pack.skills.length!==11)process.exit(1);
+          if(pack.version!=="1.1.10"||pack.domainId!=="ru.iwxa.hop"||pack.skills.length!==11)process.exit(1);
           const motion=pack.skills.find(s=>s.id==="motion");
-          if(!motion||motion.steps.join(" ").length>1000||!motion.steps.some(s=>s.includes("Цвета всех движений")))process.exit(1);
+          if(!motion||motion.steps.join(" ").length>1000||!motion.steps.some(s=>s.includes("исключи цвета"))||!motion.steps.some(s=>s.includes("Цвета всех движений")))process.exit(1);
           D09_SKILLS
           then
-            echo D09_T3_CANONICAL_SKILLS_1_1_9=PASS
+            echo D09_T3_CANONICAL_SKILLS_1_1_10=PASS
           else
-            echo D09_T3_CANONICAL_SKILLS_1_1_9=FAIL
+            echo D09_T3_CANONICAL_SKILLS_1_1_10=FAIL
             exit 1
           fi
       - name: Locked HOP dependencies
@@ -175,13 +175,13 @@ jobs:
             exit 1
           fi
       - name: Complete unit regression including guided operation and stale draft
-        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && matrix.lane == 'browser' }}
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         working-directory: private-site
         shell: bash
         run: |
           set -eu
           failed=0
-          npm test -- --reporter=json --outputFile="$RUNNER_TEMP/d09-t3/UNIT.json" > "$RUNNER_TEMP/d09-t3/UNIT.log" 2>&1 || failed=1
+          npm test -- --maxWorkers=2 --reporter=json --outputFile="$RUNNER_TEMP/d09-t3/UNIT.json" > "$RUNNER_TEMP/d09-t3/UNIT.log" 2>&1 || failed=1
           if test -f "$RUNNER_TEMP/d09-t3/UNIT.json"; then
             node --input-type=module - "$RUNNER_TEMP/d09-t3/UNIT.json" <<'D09_UNIT'
           import {readFileSync} from 'node:fs';
