@@ -1,0 +1,51 @@
+name: D10 focused static materials qualification
+on:
+  push:
+    branches: [ci/once/d10-t3-040-materials-b45616ee]
+    paths: [.github/workflows/d10-artbazi-materials-static-ci.yml]
+permissions:
+  contents: read
+jobs:
+  materials-static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazi.ru
+          ref: 6c9248d1bcdc0f3975e041b93483ef1d106c1b1b
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.2"
+      - name: Exact dependencies and material source checks
+        working-directory: site
+        shell: bash
+        run: |
+          bun install --frozen-lockfile > "$RUNNER_TEMP/d10-material-install.log" 2>&1
+          npm run check:materials > "$RUNNER_TEMP/d10-material-source.log" 2>&1
+          grep -E '^# (tests|pass|fail) [0-9]+$|^D10_MATERIAL_REVERSE_INDEX=PASS$' "$RUNNER_TEMP/d10-material-source.log"
+      - name: Actual SSR and detailed static material qualification
+        working-directory: site
+        shell: bash
+        env:
+          VITE_ARTBAZI_T3_SITE_BUILD: "1"
+        run: |
+          if npm run build:static > "$RUNNER_TEMP/d10-material-static.log" 2>&1; then
+            grep -E '^D10_MATERIALS_(STATIC_PAGES|REVERSE_SERVICES|DIST)=(PASS|[0-9]+)$' "$RUNNER_TEMP/d10-material-static.log"
+          else
+            grep -oE 'MATERIAL_[A-Z_]+|D10_[A-Z_]+|AssertionError|TypeError|ReferenceError|ENOENT' "$RUNNER_TEMP/d10-material-static.log" | sort | uniq -c | head -40 || true
+            grep -oE 'check-materials-dist\.mjs:[0-9]+:[0-9]+|\[prerender\] SSR done\. ok=[0-9]+ fail=[0-9]+' "$RUNNER_TEMP/d10-material-static.log" | tail -20 || true
+            echo "::error::D10_FOCUSED_MATERIAL_STATIC=FAIL"
+            exit 1
+          fi
+          echo "D10_FOCUSED_MATERIAL_STATIC=PASS"
+      - name: Delete private logs
+        if: ${{ always() }}
+        shell: bash
+        run: rm -f "$RUNNER_TEMP"/d10-material-{install,source,static}.log
