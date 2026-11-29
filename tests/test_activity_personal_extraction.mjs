@@ -232,3 +232,36 @@ test('omitted or misplaced practical criteria and recipient context require deli
  assert.ok(!direct.attention_fields.includes('context_requirements'));
  assert.equal(direct.product.export_allowed,false);
 });
+
+test('reopened extraction retains the exact preliminary Agent plan and transfers only confirmed edits to the standalone form',async()=>{
+ const {prepareContextualGeneralizationPlan,prepareContextualGeneralizationHandoff,collectContextualPlanProposals,reviewContextualGeneralizationPlan,CONTEXTUAL_PROPOSAL,CONTEXTUAL_RESULTS}=await import('../modules/activity-base-anonymizer/technology-disclosure-generalization.mjs');
+ const {mergePersonalContextualForm}=await import('../desktop/src/personal-contextual-form.mjs');
+ const data=await bundle(),first=(await reviewPersonalExtractionBundle(data)).product,base=(await reviewPersonalExtractionBundle(JSON.parse(JSON.stringify(data)))).product;
+ assert.equal(base.product_sha256,first.product_sha256);
+ const plan=await prepareContextualGeneralizationPlan(first,[],'ru',[]);
+ const reopened=await prepareContextualGeneralizationPlan(base,[],'ru',[]);
+ assert.equal(plan.plan_sha256,reopened.plan_sha256);
+ const proposals=[];
+ for(let i=0;i<plan.batches.length;){
+  const handoff=await prepareContextualGeneralizationHandoff(first,[],'ru',[],plan.plan_sha256,i);
+  for(const req of handoff.requests)proposals.push({profile:CONTEXTUAL_PROPOSAL,request_sha256:req.request_sha256,
+   fields:Object.fromEntries(req.document.fields.map(f=>[f.path,f.path==='object_data.title'?{decision:'REWRITE',value:'Weekly commitments review',reason:'Generalize the title'}:{decision:'RETAIN',value:null,reason:'Keep the current wording'}]))});
+  assert.ok(handoff.requests.length);i+=handoff.requests.length;
+ }
+ const responses={profile:CONTEXTUAL_RESULTS,plan_sha256:plan.plan_sha256,base_product_sha256:first.product_sha256,proposals,export_allowed:false,iwxa_package:null};
+ const loaded=collectContextualPlanProposals(reopened,[responses]);
+ const preliminary=await reviewContextualGeneralizationPlan(base,[],'ru',[],reopened.plan_sha256,loaded,[]);
+ assert.equal(preliminary.revision,null);
+ assert.equal(preliminary.export_allowed,false);
+ const confirmed=await reviewContextualGeneralizationPlan(base,[],'ru',[],reopened.plan_sha256,loaded,['object_data.title']);
+ assert.equal(confirmed.revision.preview.export_allowed,false);
+ const form={title:'',purpose:'Owner wording',inputs:'',outputs:'',applicability:'',instructions:'',requirements:'',contexts:'',cadenceGuidance:''};
+ const result=mergePersonalContextualForm(form,base,confirmed.revision.preview);
+ assert.deepEqual(result.applied,['title']);
+ assert.deepEqual(result.form,{...form,title:'Weekly commitments review'});
+ assert.equal(form.title,'');
+ const conflict=mergePersonalContextualForm({...form,title:'Owner title'},base,confirmed.revision.preview);
+ assert.deepEqual(conflict.conflicts,['title']);assert.equal(conflict.form.title,'Owner title');
+ assert.deepEqual(mergePersonalContextualForm(result.form,base,confirmed.revision.preview).unchanged,['title']);
+ assert.throws(()=>collectContextualPlanProposals(reopened,[{...responses,base_product_sha256:'0'.repeat(64)}]));
+});

@@ -5,6 +5,11 @@ import {SOURCE,BUNDLE,FIELDS,reviewPersonalExtractionBundle,reviewPersonalPracti
 import {PersonalPracticalExperiencePanel} from './PersonalPracticalExperiencePanel';
 import {ProductPresidioReviewPanel} from './ProductPresidioReviewPanel';
 import {TechnologyReleasePanel} from './TechnologyReleasePanel';
+import {ProductContextualPlanPanel} from './ProductContextualPlanPanel';
+import {mergePersonalContextualForm} from './personal-contextual-form.mjs';
+import type {SourceReference} from '../../modules/activity-base-anonymizer/technology-disclosure-generalization.mjs';
+const PRELIMINARY_REPORTS:Partial<Record<'en'|'ru',unknown>>={};
+const PRELIMINARY_REFERENCES:SourceReference[]=[];
 const EMPTY={title:'',purpose:'',inputs:'',outputs:'',applicability:'',instructions:'',requirements:'',contexts:'',cadenceGuidance:''};
 const fields=[['title','Название технологии'],['purpose','Назначение'],['inputs','Входы'],['outputs','Ожидаемый результат'],
  ['applicability','Когда применять'],['instructions','Обобщённая инструкция'],['requirements','Критерии результата, по одному в строке'],
@@ -16,11 +21,12 @@ export function PersonalRoutineReviewPanel(){
  const [records,setRecords]=useState<unknown>(null),[review,setReview]=useState<PersonalEvidenceReview|null>(null);
  const [selected,setSelected]=useState(''),[form,setForm]=useState(EMPTY),[retain,setRetain]=useState(false);
  const [extraction,setExtraction]=useState<ExtractionReview|null>(null),[experience,setExperience]=useState<PersonalPracticalExperience|null>(null);
- const [showEvidence,setShowEvidence]=useState(false);
+ const [showEvidence,setShowEvidence]=useState(false),[showContextual,setShowContextual]=useState(false);
+ const [contextualNotice,setContextualNotice]=useState('');
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[preview,setPreview]=useState<ProductPreview|null>(null);
  const variant=review?.variants.find(v=>v.variant_id===selected);
  const invalidate=()=>{generation.current++;setPreview(null);setError('');setBusy(false);};
- const clear=()=>{invalidate();setRecords(null);setReview(null);setSelected('');setForm(EMPTY);setRetain(false);setExtraction(null);setExperience(null);setShowEvidence(false);};
+ const clear=()=>{invalidate();setRecords(null);setReview(null);setSelected('');setForm(EMPTY);setRetain(false);setExtraction(null);setExperience(null);setShowEvidence(false);setShowContextual(false);setContextualNotice('');};
  async function load(e:ChangeEvent<HTMLInputElement>){
   const f=e.target.files?.[0];e.target.value='';if(!f)return;
   clear();const token=++generation.current;setBusy(true);
@@ -48,6 +54,17 @@ export function PersonalRoutineReviewPanel(){
    outputs:old.outputs||value('outputs'),applicability:old.applicability||value('applicability'),
    instructions:old.instructions||value('instructions'),requirements:old.requirements||value('result_requirements'),
    contexts:old.contexts||value('context_requirements'),cadenceGuidance:old.cadenceGuidance||value('cadence_guidance')}));
+ }
+ function applyContextualRevision(revision:ProductPreview){
+  if(!extraction?.product||extraction.variant_id!==selected||busy)return;
+  try{
+   const merged=mergePersonalContextualForm(form,extraction.product,revision,retain);
+   invalidate();setForm(merged.form);
+   const label=(key:string)=>key==='cadenceGuidance'?'Периодичность':extractionNames[key]??key;
+   setContextualNotice('Перенесено полей: '+merged.applied.length+'. Уже совпадают: '+merged.unchanged.length+
+    (merged.conflicts.length?'. Сохранены текущие значения; проверьте вручную: '+merged.conflicts.map(label).join('; '):'.')+
+    ' Проверьте рабочие поля, исходные замечания и сформируйте новую редакцию. Это не разрешение на передачу.');
+  }catch{setContextualNotice('Не удалось перенести выбранные формулировки. Рабочие поля не изменены.');}
  }
  async function prepare(){
   if(!variant)return;
@@ -77,7 +94,7 @@ export function PersonalRoutineReviewPanel(){
    <h3>Повторяющиеся варианты</h3>
    <p>Локальная копия источника. Доступ и приёмка исходной задачи проверяются её владельцем в Agent.</p>
    <div className="activity-domain-ops">{review.variants.map((v,i)=><button className="activity-domain-op" key={v.variant_id}
-    aria-pressed={selected===v.variant_id} onClick={()=>{invalidate();setSelected(v.variant_id);setForm(EMPTY);setRetain(false);}}>
+    aria-pressed={selected===v.variant_id} onClick={()=>{invalidate();setSelected(v.variant_id);setForm(EMPTY);setRetain(false);setShowContextual(false);setContextualNotice('');}}>
     Вариант {i+1}<span>{v.accepted_occurrence_count} принятых повторений</span><span>Интервал {v.interval_seconds} с</span></button>)}</div>
    {variant?<><h3>Исходный способ работы (локально)</h3><p>{variant.objective}</p>
     {variant.accepted_occurrence_count<2?<p className="activity-v7-note hold">Повторяемость ещё не подтверждается выборкой.</p>:<>
@@ -89,7 +106,14 @@ export function PersonalRoutineReviewPanel(){
        <div><strong>{extraction.missing_fields.length}</strong><span>Не установлено</span></div></div>
       {extraction.attention_fields.length?<p className="activity-v7-note hold">Поля для отдельного уточнения: {extraction.attention_fields.map(k=>extractionNames[k]??k).join('; ')}. Они не заполняются групповой командой.</p>:null}
       <div className="activity-v7-actions"><button className="activity-v7-primary" onClick={()=>applyExtraction()}>Заполнить поля без явных замечаний</button>
-       <button onClick={()=>setShowEvidence(x=>!x)}>{showEvidence?'Скрыть основания':'Проверить основания'}</button></div>
+       <button onClick={()=>setShowEvidence(x=>!x)}>{showEvidence?'Скрыть основания':'Проверить основания'}</button>
+       {extraction.product?<button disabled={busy} onClick={()=>setShowContextual(x=>!x)}>{showContextual?'Закрыть предложения Agent':'Рассмотреть предложения Agent'}</button>:null}</div>
+      {showContextual&&extraction.product?<div className="activity-domain-group">
+       <p>Исходная редакция восстановлена из принятого извлечения без повторного заполнения. Подготовьте план и откройте локальный комплект ответов Agent. Это предварительное обобщение без результатов Presidio и частных обозначений. Только подтверждённые в сравнении изменения переносятся в рабочие поля; ваши отличающиеся формулировки сохраняются.</p>
+       <ProductContextualPlanPanel key={extraction.product.product_sha256} product={extraction.product} reports={PRELIMINARY_REPORTS}
+        references={PRELIMINARY_REFERENCES} language="ru" disabled={busy} onRevision={applyContextualRevision}/>
+      </div>:null}
+      {contextualNotice?<p role="status">{contextualNotice}</p>:null}
       {showEvidence?<div className="activity-domain-ops">{FIELDS.map(k=>{const row=extraction.fields[k];return <div className="activity-domain-op" key={k}>
        <strong>{extractionNames[k]??k}</strong><span>{row.basis==='SOURCE_SUPPORTED'?'Есть цитата из опыта':row.basis==='PROPOSED'?'Предложение для проверки':'Нужны сведения'}</span>
        {row.value?<p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{Array.isArray(row.value)?row.value.join('\n'):row.value}</p>:null}
