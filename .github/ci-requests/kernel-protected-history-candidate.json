@@ -1,0 +1,12 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "00c4d771833cede5df6bfb07195c2fd55c034df9",
+  "profile": "agent067-personal-workflow-real-local-model",
+  "pins": {
+    "agent": "bbfaf1e4dada1410e64117b51934d0a7a587af79",
+    "agentTree": "594b4c8289a2c76dd2496ca237d4dfec10a950e9",
+    "core": "b1a87b7be4c9a9fa70ae37bb82b61ab339085be8",
+    "coreTree": "2bcc2889f4939331739dcec42b0684772e8b194e"
+  },
+  "reason": "Qualify the existing ordinary queued Task submission with real managed Windows Qwen3 and the original Workflow readback"
+}
