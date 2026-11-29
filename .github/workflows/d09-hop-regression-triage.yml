@@ -1,4 +1,4 @@
-name: D09 HOP reproduce domain module identity difference
+name: D09 HOP isolate reproducible Vite module settings
 on:
   push:
     branches: ['ci/once/d09-hop-regression-triage/**']
@@ -65,28 +65,35 @@ jobs:
           npm run typecheck > "$RUNNER_TEMP/d09-regression/types.log" 2>&1
           area="$RUNNER_TEMP/d09-regression"
           build() {
-            npm run build:host-module > "$area/host-$1.log" 2>&1 || { echo "D09_DIAG_BUILD_$1=FAIL"; exit 1; }
-            cp -r .native-build/host-module "$area/host-$1"
-            cp src/generated/conformance-summary.json "$area/report-$1.json"
+            local name="$1"
+            shift
+            if npm run build:host-module -- "$@" > "$area/host-$name.log" 2>&1; then
+              cp -r .native-build/host-module "$area/host-$name"
+            else
+              echo "D09_VARIANT_$name=FAIL"
+            fi
           }
-          build A
-          build B
-          npm run prebuild > "$area/prebuild.log" 2>&1 || { echo D09_DIAG_PREBUILD=FAIL; exit 1; }
-          build C
-          cp "$area/report-A.json" src/generated/conformance-summary.json
-          build D
+          RAYON_NUM_THREADS=1 build SERIAL_A
+          RAYON_NUM_THREADS=1 build SERIAL_B
+          build ESBUILD_A --minify esbuild
+          build ESBUILD_B --minify esbuild
+          build RAW_A --minify false
+          build RAW_B --minify false
           node --input-type=module - "$area" <<'D09_DIAG'
-          import {readdirSync,readFileSync} from "node:fs";
+          import {readdirSync,readFileSync,existsSync} from "node:fs";
           import {join} from "node:path";
           import {createHash} from "node:crypto";
           const root=process.argv[2];
           const hash=x=>createHash("sha256").update(x).digest("hex");
-          const inventory=(phase)=>readdirSync(join(root,"host-"+phase),{recursive:true,withFileTypes:true}).filter(e=>e.isFile()).map(e=>[e.name,hash(readFileSync(join(e.parentPath??e.path,e.name)))]).sort((a,b)=>a[0].localeCompare(b[0]));
-          const rows=Object.fromEntries(["A","B","C","D"].map(k=>[k,inventory(k)]));
-          const reports=Object.fromEntries(["A","B","C","D"].map(k=>[k,JSON.parse(readFileSync(join(root,"report-"+k+".json"),"utf8"))]));
-          const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-          const strip=r=>{const {run_id,started_at,finished_at,...rest}=r;return rest;};
-          console.log("D09_HOST_REPRODUCIBILITY_DIAG="+JSON.stringify({counts:Object.fromEntries(Object.entries(rows).map(([k,v])=>[k,v.length])),sameImmediate:equal(rows.A,rows.B),sameAfterPrebuild:equal(rows.A,rows.C),sameAfterReportRestored:equal(rows.A,rows.D),reportChanged:!equal(reports.A,reports.C),reportContentStable:equal(strip(reports.A),strip(reports.C)),sameReportAfterRestore:equal(reports.A,reports.D)}));
+          const inventory=(phase)=>{
+            const folder=join(root,"host-"+phase);
+            if(!existsSync(folder))return null;
+            return readdirSync(folder,{recursive:true,withFileTypes:true}).filter(e=>e.isFile()).map(e=>{const bytes=readFileSync(join(e.parentPath??e.path,e.name));return [e.name,hash(bytes),bytes.length]}).sort((a,b)=>a[0].localeCompare(b[0]));
+          };
+          for(const key of ["SERIAL","ESBUILD","RAW"]){
+            const a=inventory(key+"_A"),b=inventory(key+"_B");
+            console.log("D09_HOST_VARIANT="+JSON.stringify({variant:key,available:!!a&&!!b,identical:!!a&&!!b&&JSON.stringify(a)===JSON.stringify(b),files:a?.length??0,bytes:a?.reduce((sum,row)=>sum+row[2],0)??0}));
+          }
           D09_DIAG
           echo D09_HOST_DIAGNOSTIC=COMPLETE
       - name: Remove private inputs and logs
