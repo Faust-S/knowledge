@@ -254,6 +254,19 @@ function Test-PersonalContextualWitness($info,[string]$fixtureRoot) {
     Write-Host 'IWXA_ACTIVITY_PERSONAL_CONTEXTUAL_NATIVE_PASS exact_revision=YES owner_edit_preserved=YES explicit_confirmation=YES release_not_started=YES synthetic_model_output=YES'
     Invoke-ActivityAction $info.Root 'Очистить'
     if (Find-Accessible $info.Root 'Извлечённая технология' 2) { throw 'ACTIVITY_PERSONAL_CLEAR_STALE_EXTRACTION' }
+    # The same original local preview can be opened for release review;
+    # opening it in an unbound standalone app must not obtain authority.
+    if (Test-Path -LiteralPath (Join-Path $fixtureRoot 'product.json') -PathType Leaf) {
+        Invoke-ActivityAction $info.Root 'Проверка'
+        Invoke-ActivityAction $info.Root 'Выпуск и обмен'
+        Open-ActivityLocalJson $info 'Открыть локальный черновик технологии' (Join-Path $fixtureRoot 'product.json')
+        if (!(Find-Accessible $info.Root ([string]$expected.title) 30)) { throw 'ACTIVITY_LOCAL_DRAFT_NOT_REOPENED' }
+        if (!(Find-Accessible $info.Root 'Для выпуска подключите исходного владельца Exchange. В автономном просмотре файл не создаётся.' 15)) { throw 'ACTIVITY_LOCAL_DRAFT_UNBOUND_OWNER_NOTICE_MISSING' }
+        if (Find-Accessible $info.Root 'Проверить у владельца и выпустить .iwxa' 2) { throw 'ACTIVITY_LOCAL_DRAFT_GRANTED_RELEASE' }
+        Invoke-ActivityAction $info.Root 'Закрыть черновик'
+        if (Find-Accessible $info.Root ([string]$expected.title) 2) { throw 'ACTIVITY_LOCAL_DRAFT_STALE_AFTER_CLOSE' }
+        Write-Host 'IWXA_ACTIVITY_LOCAL_DRAFT_NATIVE_PASS exact_preview=YES original_exchange_unbound=HOLD'
+    } else { throw 'ACTIVITY_LOCAL_DRAFT_WITNESS_FIXTURE_REQUIRED' }
 }
 
 $window = $null

@@ -190,3 +190,17 @@ test('complete product screening offers batch functional corrections, resetting 
  assert.match(general,/onRevision\(value.preview\)/);
  assert.doesNotMatch(general,/fetch\(|putObject|exportPackage|localStorage/);
 });
+
+test('existing release page can reopen exact local draft without transferring a release decision',()=>{
+ const page=load('../desktop/src/ActivityInnerPage.tsx'),handoff=load('../desktop/src/TechnologyDraftHandoffPanel.tsx'),release=load('../desktop/src/TechnologyReleasePanel.tsx');
+ assert.match(page,/<TechnologyDraftHandoffPanel\/>/);
+ assert.match(handoff,/await readLocalTechnologyPreview\(raw\)/);
+ assert.match(handoff,/clear\(\);const token=\+\+generation.current/);
+ assert.match(handoff,/<ProductPresidioReviewPanel product=\{preview\} onRevision=\{setPreview\}/);
+ assert.match(handoff,/<TechnologyReleasePanel product=\{preview\}/);
+ assert.doesNotMatch(handoff,/localStorage|sessionStorage|fetch\(|putObject\(|exportPackage\(|reviewAndRelease\(/);
+ assert.match(release,/await readLocalTechnologyPreview\(product\)/);
+ assert.match(release,/activity-local-product-.*\.json/);
+ assert.match(release,/Это не выпуск \.iwxa/);
+ assert.match(release,/host\.reviewAndRelease\(\{product_sha256:product\.product_sha256,object_data:product\.object_data\}\)/);
+});

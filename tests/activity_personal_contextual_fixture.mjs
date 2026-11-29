@@ -54,8 +54,8 @@ export async function personalContextualWitness(){
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const dir=resolve(process.argv[2]);await mkdir(dir,{recursive:true});
- const {extraction,responses,expected}=await personalContextualWitness();
- for(const [name,value] of Object.entries({extraction,responses,expected}))
+ const {extraction,responses,expected,revision}=await personalContextualWitness();
+ for(const [name,value] of Object.entries({extraction,responses,expected,product:revision}))
   await writeFile(join(dir,name+'.json'),JSON.stringify(value),'utf8');
  console.log('ACTIVITY_PERSONAL_CONTEXTUAL_FIXTURE=PASS synthetic_model_output=YES');
 }
