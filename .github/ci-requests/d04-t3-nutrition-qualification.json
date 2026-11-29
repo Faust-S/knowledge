@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-t3-nutrition-qualification",
+  "prepared_sha": "933403ecc07dc1975aaa024b7d3b0386ba216deb",
+  "profile": "t3-040-nutrition-source-and-dist",
+  "revisions": {
+    "site": "a2e47363ad35480f85ab4b557f4afe9b06cff7e3",
+    "subject": "b3d65b8b173137bcbd8cfc43fdc8491c4217df19",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
