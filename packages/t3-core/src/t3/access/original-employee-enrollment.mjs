@@ -539,10 +539,11 @@ export function createOriginalEmployeeEnrollmentOwner({
       check(rights.groupStates.issue==='SIGNED_ACTIVE',
         'T3_EMPLOYEE_TASK_DELEGATED_ASSIGNMENT_REQUIRED');
       assignment=saved.grants[rights.attachments['management-task-assign'].grantId].payload;
-      const key=saved.policy.keys[holder.credentialPublicKeyRef];
-      check(key?.subjectId===assignerPersonId&&key.status==='ACTIVE'&&key.uses.includes('PROOF')&&
-        !key.uses.some(use=>['GRANT','STATUS','LICENSE','LICENSE_STATUS'].includes(use))&&
-        timestamp(key.notBefore)<=at&&at<timestamp(key.expiresAt),
+      const validHolderKey=(key,person)=>key?.subjectId===person&&key.status==='ACTIVE'&&
+        key.uses.includes('PROOF')&&!key.uses.some(use=>['GRANT','STATUS','LICENSE','LICENSE_STATUS'].includes(use))&&
+        timestamp(key.notBefore)<=at&&at<timestamp(key.expiresAt);
+      check(validHolderKey(saved.policy.keys[holder.credentialPublicKeyRef],assignerPersonId)&&
+        validHolderKey(saved.policy.keys[enrolled.credentialPublicKeyRef],employeePersonId),
         'T3_EMPLOYEE_TASK_DELEGATED_HOLDER_KEY_REQUIRED');
     }else check(expectedRegistryDigest===null,'T3_EMPLOYEE_TASK_DELEGATED_INTENT_REQUIRED');
     const recipientOfRight=delegated?assignerPersonId:managerPersonId;
@@ -597,7 +598,8 @@ export function createOriginalEmployeeEnrollmentOwner({
       'T3_EMPLOYEE_TASK_MANAGER_NOT_AUTHORIZED');
     const ttlSeconds=Math.min(authority.maxTtlSeconds,86400,
       ...(delegated?[timestamp(assignment.expiresAt),timestamp(holder.workGrant.payload.expiresAt),
-        timestamp(saved.policy.keys[holder.credentialPublicKeyRef].expiresAt)]
+        timestamp(saved.policy.keys[holder.credentialPublicKeyRef].expiresAt),
+        timestamp(saved.policy.keys[enrolled.credentialPublicKeyRef].expiresAt)]
         .map(until=>Math.floor((until-at)/1000)):[]),
       Math.floor((timestamp(enrolled.workGrant.payload.expiresAt)-at)/1000),
       Math.floor((timestamp(manager.expiresAt)-at)/1000),
