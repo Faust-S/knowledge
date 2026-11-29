@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-original-accepted-workflow-roundtrip-r2",pins:{"agent":"c2b4c4e73da5b3d7999f3c1817933a1eaea4e41c","agentTree":"14afad53513f7cdfa1f4d4ffae1d4e100a0fcc35","core":"b1a87b7be4c9a9fa70ae37bb82b61ab339085be8","coreTree":"2bcc2889f4939331739dcec42b0684772e8b194e"},reason:"Repeat exact accepted Workflow after supplying the original required material extensions in the test-only object"});
+assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-personal-workflow-real-local-model",pins:{"agent":"bbfaf1e4dada1410e64117b51934d0a7a587af79","agentTree":"594b4c8289a2c76dd2496ca237d4dfec10a950e9","core":"b1a87b7be4c9a9fa70ae37bb82b61ab339085be8","coreTree":"2bcc2889f4939331739dcec42b0684772e8b194e"},reason:"Qualify the existing ordinary queued Task submission with real managed Windows Qwen3 and the original Workflow readback"});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');
