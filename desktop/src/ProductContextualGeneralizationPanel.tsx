@@ -3,7 +3,7 @@ import {prepareContextualGeneralizationRequest,reviewContextualGeneralizationPro
  from '../../modules/activity-base-anonymizer/technology-disclosure-generalization.mjs';
 import {editableProductTexts,reviseTechnologyProductText,reviewTechnologyTransferContent} from '../../modules/activity-base-anonymizer/technology-product-revision.mjs';
 import type {ProductPreview} from '../../modules/activity-base-anonymizer/technology-product.mjs';
-import {ProductRevisionComparison} from './ProductRevisionComparison';
+import {ProductRevisionComparison,contentIssueLabels} from './ProductRevisionComparison';
 import {ProductContextualPlanPanel} from './ProductContextualPlanPanel';
 
 const names:Record<string,string>={title:'Название',technology:'Технология',terms:'Общие условия',purpose:'Назначение',inputs:'Входы',outputs:'Результат',
@@ -68,7 +68,7 @@ function SelectedFieldsGeneralizationPanel({product,reports,references,language,
    if(token===generation.current){
     setReview(result);
     // Rewrites which leave or introduce a known reference require explicit selection.
-    setAccepted(result.fields.filter(f=>f.decision==='REWRITE'&&!f.block&&!f.remaining_matches.length).map(f=>f.path));
+    setAccepted(result.fields.filter(f=>f.recommended).map(f=>f.path));
    }
   }catch{if(token===generation.current)setError('Ответ не соответствует подготовленному заданию, набору полей или допустимой редакции. Проверьте JSON и сформируйте ответ по точному локальному заданию.');}
   finally{running.current=false;if(token===generation.current)setBusy(false);}
@@ -114,6 +114,8 @@ function SelectedFieldsGeneralizationPanel({product,reports,references,language,
     {f.value?<p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{f.value}</p>:null}
     <p>{f.reason}</p>{f.block?<p className="activity-v7-note hold">{blockLabels[f.block]}. Эта замена не включена в редакцию.</p>:null}
     {f.remaining_matches.length?<p className="activity-v7-note hold">Известные совпадения: {f.remaining_matches.map(m=>m.value+(m.introduced?' (новое)':'')).join('; ')}. Уточните, действительно ли это частное обозначение.</p>:null}
+    {f.introduced_content_issues.map(code=><p key={code} className="activity-v7-note hold">{contentIssueLabels[code]}. Требуется содержательная правка.</p>)}
+    {f.changed_marker_kinds.length&&!f.block?<p className="activity-v7-note hold">Изменены значимые выражения. Сопоставьте исходное и новое условие перед выбором.</p>:null}
     {f.decision==='REWRITE'&&!f.block?<label><input type="checkbox" disabled={blocked} checked={accepted.includes(f.path)}
      onChange={e=>{setPending(null);setAccepted(old=>e.target.checked?[...old,f.path]:old.filter(p=>p!==f.path));}}/> Включить в сравнение редакций</label>:null}
    </div>)}

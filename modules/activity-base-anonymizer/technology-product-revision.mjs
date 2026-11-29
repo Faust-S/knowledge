@@ -2,7 +2,7 @@
 // A disclosure finding can be corrected without replacing the technology or
 // changing the original operation graph, controls, limits or enum semantics.
 import {ActivityHold,sha256Canonical} from './engine.mjs';
-import {validateTechnologyProduct,TECHNOLOGY_SCHEMA,TECHNOLOGY_VERSION} from './technology-product.mjs';
+import {validateTechnologyProduct,reviewTechnologyRecipientReadiness,TECHNOLOGY_SCHEMA,TECHNOLOGY_VERSION} from './technology-product.mjs';
 import {productTextInventory} from './presidio-text-review.mjs';
 const need=(ok,code)=>{if(!ok)throw new ActivityHold(code);};
 const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
@@ -77,23 +77,26 @@ const generic=new Set(['выполнить работу','выполнить з�
 const genericBinding=new Set(['определяет получатель','уточнить у получателя','по условиям получателя','по согласованию с получателем',
  'recipient decides','recipient defines','set by recipient','ask the recipient']);
 const roles=['purpose','inputs','outputs','applicability'];
+// The same explicit-gap recognition is used for the actual technology and
+// for each proposed wording. A missing fact must not become a generic
+// instruction merely because a private identifier was removed.
+export function reviewTechnologyFieldContent(row){
+ if(row.edit_kind==='FIXED')return [];
+ const value=phrase(row.text),issues=[];
+ if(placeholders.has(value))issues.push('EXPLICIT_PLACEHOLDER');
+ const procedural=/\.(instructions|result_requirements\.\d+|requirement|sampling_rule|local_context_guidance|adaptation_guidance|purpose|inputs|outputs|applicability)$/.test(row.path)||
+  /\.quality_checks\.\d+\.declared_fields\.\d+\.value$/.test(row.path)&&row.edit_kind==='CONTROL_TEXT';
+ if(procedural&&generic.has(value))issues.push('GENERIC_PROCEDURE');
+ if(row.path.endsWith('.guidance')&&genericBinding.has(value))issues.push('PARAMETER_WITHOUT_SELECTION_RULE');
+ return issues;
+}
 export function reviewTechnologyTransferContent(data){
  const product=validateTechnologyProduct(data),fields=editableProductTexts(product),issues=[],seen=new Set();
  const issue=(path,code,related_paths=[])=>{
   const key=path+'|'+code;if(seen.has(key))return;seen.add(key);
   issues.push({path,code,related_paths});
  };
- for(const row of fields){
-  if(row.edit_kind==='FIXED')continue;
-  const value=phrase(row.text);
-  if(placeholders.has(value))issue(row.path,'EXPLICIT_PLACEHOLDER');
-  // Do not treat "not required" as a gap. Resource-free operations and
-  // explicitly empty optional context can be valid.
-  const procedural=/\.(instructions|result_requirements\.\d+|requirement|sampling_rule|local_context_guidance|adaptation_guidance|purpose|inputs|outputs|applicability)$/.test(row.path)||
-    /\.quality_checks\.\d+\.declared_fields\.\d+\.value$/.test(row.path)&&row.edit_kind==='CONTROL_TEXT';
-  if(procedural&&generic.has(value))issue(row.path,'GENERIC_PROCEDURE');
-  if(row.path.endsWith('.guidance')&&genericBinding.has(value))issue(row.path,'PARAMETER_WITHOUT_SELECTION_RULE');
- }
+ for(const row of fields)for(const code of reviewTechnologyFieldContent(row))issue(row.path,code);
  const base='object_data.technology.'+(product.target==='D05_OPERATION_ROUTE_QUALITY'?'terms.':'');
  const roleFields=fields.filter(row=>roles.some(role=>row.path===base+role));
  const repeats=new Map();
@@ -109,6 +112,20 @@ export function reviewTechnologyTransferContent(data){
   recipient_interval:t.cadence.mode==='RECIPIENT_INTERVAL'};
  return {status:'LOCAL_TECHNOLOGY_CONTENT_REVIEW',issues,recipient,editable_field_count:fields.filter(f=>f.edit_kind!=='FIXED').length,
   semantic_usefulness:'REQUIRES_RECIPIENT_REVIEW',recipient_validation:'REQUIRES_ORIGINAL_CONSUMER',export_allowed:false};
+}
+// Compare the actual selected revision, not the model's declaration of
+// success. Cross-field gaps are re-evaluated after all selected edits.
+export function reviewTechnologyContentChange(before,after){
+ const old=reviewTechnologyTransferContent(before),next=reviewTechnologyTransferContent(after);
+ const key=i=>i.path+'|'+i.code;
+ const previous=new Set(old.issues.map(key)),current=new Set(next.issues.map(key));
+ const oldReadiness=reviewTechnologyRecipientReadiness(before),newReadiness=reviewTechnologyRecipientReadiness(after);
+ return {status:'LOCAL_TECHNOLOGY_CONTENT_CHANGE',previous_issue_count:old.issues.length,
+  remaining_issues:next.issues, resolved_issues:old.issues.filter(i=>!current.has(key(i))),
+  introduced_issues:next.issues.filter(i=>!previous.has(key(i))),
+  previous_recipient_blockers:oldReadiness.blockers,recipient_readiness:newReadiness,
+  introduced_recipient_blockers:newReadiness.blockers.filter(code=>!oldReadiness.blockers.includes(code)),
+  semantic_usefulness:'REQUIRES_RECIPIENT_REVIEW',export_allowed:false};
 }
 export async function reviseTechnologyProductText(preview,changes){
  need(preview?.status==='LOCAL_TECHNOLOGY_PRODUCT_PREVIEW'&&preview.schema_id===TECHNOLOGY_SCHEMA&&
@@ -145,5 +162,6 @@ export async function reviseTechnologyProductText(preview,changes){
   object_data,product_sha256,disclosure_status:'REQUIRES_OWNER_REVIEW',recipient_validation:'REQUIRES_ORIGINAL_CONSUMER',
   anonymity:'NOT_ESTABLISHED',export_allowed:false,iwxa_package:null},
   local_review:{base_product_sha256:preview.product_sha256,product_sha256,edits:revisions,
+   content_review:reviewTechnologyContentChange(preview.object_data,object_data),
    requires_new_screening:true,requires_domain_review:true,semantic_equivalence:'NOT_ESTABLISHED',export_allowed:false}};
 }

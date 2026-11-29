@@ -2,7 +2,7 @@
 // No recognition engine, publication permission or new product format.
 import {ActivityHold,sha256Canonical} from './engine.mjs';
 import {reviewProductPresidioTextScreening} from './presidio-text-review.mjs';
-import {editableProductTexts,reviseTechnologyProductText,reviewTechnologyTextChange,reviewTechnologyTransferContent} from './technology-product-revision.mjs';
+import {editableProductTexts,reviseTechnologyProductText,reviewTechnologyTextChange,reviewTechnologyTransferContent,reviewTechnologyFieldContent,reviewTechnologyContentChange} from './technology-product-revision.mjs';
 import {validateTechnologyProduct,partitionD05Guidance,D05_TARGET,TECHNOLOGY_SCHEMA,TECHNOLOGY_VERSION} from './technology-product.mjs';
 const need=(ok,code)=>{if(!ok)throw new ActivityHold(code);};
 const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
@@ -340,8 +340,7 @@ export async function prepareContextualGeneralizationRequest(preview,reports,lan
  return contextualRequest(source,measureDocument(source,paths));
 }
 const scopedCounts=v=>Object.entries({...v.operations,...v.quality}).map(([id,lines])=>[id,lines.length]).sort((a,b)=>cmp(a[0],b[0]));
-function rewriteBlock(product,row,value){
- const markers=reviewTechnologyTextChange(row.text,value).changed_markers;
+function rewriteBlock(product,row,value,markers){
  // Contextual proposals may generalize dates and local asset numbers;
  // explicit engineering quantities and comparison directions are not
  // safe to change in this operation. Other markers remain visible in the
@@ -396,18 +395,52 @@ function reviewContextualFields(source,document,request_sha256,proposal){
    'TECHNOLOGY_CONTEXTUAL_GENERALIZATION_FIELD');
   need(v.decision==='REWRITE'?validText(v.value,row.max_length)&&v.value!==row.text:v.value===null,
    'TECHNOLOGY_CONTEXTUAL_GENERALIZATION_FIELD');
-  const block=v.decision==='REWRITE'?rewriteBlock(product,row,v.value):null;
+  const markers=v.decision==='REWRITE'?reviewTechnologyTextChange(row.text,v.value).changed_markers:[];
+  const block=v.decision==='REWRITE'?rewriteBlock(product,row,v.value,markers):null;
   const remaining=remainingMatches(row,v.decision==='REWRITE'&&!block?v.value:row.text,plan,known);
-  fields.push({path:row.path,previous:row.text,decision:v.decision,value:v.value,reason:v.reason,block,remaining_matches:remaining});
+  const existingIssues=new Set(reviewTechnologyFieldContent(row));
+  const introduced_content_issues=v.decision==='REWRITE'?reviewTechnologyFieldContent({...row,text:v.value}).filter(code=>!existingIssues.has(code)):[];
+  const changed_marker_kinds=markers.map(m=>m.kind);
+  // Automatic preselection is an editing convenience, not semantic approval.
+  // In particular, a generic replacement or altered obligation needs a
+  // deliberate decision, even when no local identifier remains.
+  const recommended=v.decision==='REWRITE'&&!block&&!remaining.length&&!changed_marker_kinds.length&&!introduced_content_issues.length;
+  fields.push({path:row.path,previous:row.text,decision:v.decision,value:v.value,reason:v.reason,block,remaining_matches:remaining,
+   changed_marker_kinds,introduced_content_issues,recommended});
   if(v.decision==='REWRITE'&&!block)edits.push({path:row.path,previous:row.text,replacement:v.value,reason:v.reason});
  }
  return {fields,edits};
+}
+// The validated original plan contains the known matches for every field,
+// including fixed fields and those with no model response. Reuse those
+// exact spans for unchanged fields, and the reviewed matches only for
+// actually selected rewrites. Do not confuse answered fields with edits.
+function knownMatchChange(source,fields,edits){
+ const before=new Map(),after=new Map();
+ for(const group of source.plan?.groups??[])for(const span of group.spans){
+  const row=before.get(span.path)??{path:span.path,edit_kind:span.edit_kind,values:new Set()};
+  row.values.add(group.value);before.set(span.path,row);
+ }
+ for(const [path,row] of before)after.set(path,{...row,changed:false});
+ const byPath=new Map(fields.map(row=>[row.path,row]));
+ for(const edit of edits){
+  const field=byPath.get(edit.path),values=new Set(field.remaining_matches.map(m=>m.value));
+  if(values.size)after.set(edit.path,{path:edit.path,edit_kind:source.byPath.get(edit.path).edit_kind,values,changed:true});
+  else after.delete(edit.path);
+ }
+ return {previous_field_count:before.size,remaining_field_count:after.size,
+  cleared_field_count:[...before.keys()].filter(path=>!after.has(path)).length,
+  introduced_field_count:[...after.keys()].filter(path=>!before.has(path)).length,
+  remaining_fixed_field_count:[...after.values()].filter(row=>row.edit_kind==='FIXED').length,
+  remaining_fields:[...after.values()].sort((a,b)=>cmp(a.path,b.path)).map(row=>({path:row.path,edit_kind:row.edit_kind,
+   match_count:row.values.size,changed:row.changed}))};
 }
 export async function reviewContextualGeneralizationProposal(preview,reports,language,references,paths,proposal){
  const source=await readContextualSource(preview,reports,language,references);
  const request=await contextualRequest(source,measureDocument(source,paths));
  const {fields,edits}=reviewContextualFields(source,request.document,request.request_sha256,proposal);
  const revision=edits.length?await reviseTechnologyProductText(preview,{base_product_sha256:preview.product_sha256,edits}):null;
+ if(revision)revision.local_review.known_match_review=knownMatchChange(source,fields,edits);
  return {status:'LOCAL_CONTEXTUAL_GENERALIZATION_REVIEW',base_product_sha256:preview.product_sha256,
   request_sha256:request.request_sha256,fields,revision,selected_field_count:fields.length,
   editable_field_count:request.editable_field_count,changed_field_count:edits.length,
@@ -492,7 +525,8 @@ async function reviseContextualSelection(preview,edits){
   const value=await reviseTechnologyProductText(current,{base_product_sha256:current.product_sha256,edits:edits.slice(i,i+256)});
   current=value.preview;local_review=value.local_review;reviewed.push(...local_review.edits);
  }
- return {preview:current,local_review:{...local_review,base_product_sha256:preview.product_sha256,edits:reviewed}};
+ return {preview:current,local_review:{...local_review,base_product_sha256:preview.product_sha256,edits:reviewed,
+  content_review:reviewTechnologyContentChange(preview.object_data,current.object_data)}};
 }
 export async function reviewContextualGeneralizationPlan(preview,reports,language,references,plan_sha256,proposals,selected_paths){
  const source=await readContextualSource(preview,reports,language,references);
@@ -522,6 +556,7 @@ export async function reviewContextualGeneralizationPlan(preview,reports,languag
  need(selected_paths.every(path=>available.has(path)),'TECHNOLOGY_CONTEXTUAL_PLAN_SELECTION');
  const chosen=edits.filter(e=>selected.has(e.path));
  const revision=await reviseContextualSelection(preview,chosen);
+ if(revision)revision.local_review.known_match_review=knownMatchChange(source,fields,chosen);
  return {status:'LOCAL_CONTEXTUAL_GENERALIZATION_PLAN_REVIEW',base_product_sha256:preview.product_sha256,
   plan_sha256,answered_batches,revision,editable_field_count:plan.editable_field_count,planned_field_count:plan.planned_field_count,
   answered_field_count:fields.length,unanswered_field_count:plan.planned_field_count-fields.length,

@@ -3,7 +3,7 @@ import {prepareContextualGeneralizationPlan,prepareContextualGeneralizationReque
  type ContextualGeneralizationPlan,type ContextualGeneralizationRequest,type ContextualPlanReview,type ContextualFieldReview,type SourceReference}
  from '../../modules/activity-base-anonymizer/technology-disclosure-generalization.mjs';
 import type {ProductPreview} from '../../modules/activity-base-anonymizer/technology-product.mjs';
-import {ProductRevisionComparison} from './ProductRevisionComparison';
+import {ProductRevisionComparison,contentIssueLabels} from './ProductRevisionComparison';
 
 const PAGE=8,FILE_LIMIT=8*1024*1024,LOAD_LIMIT=8*1024*1024;
 const names:Record<string,string>={title:'Название',technology:'Технология',terms:'Общие условия',purpose:'Назначение',inputs:'Входы',outputs:'Результат',
@@ -15,7 +15,7 @@ const label=(path:string)=>path.split('.').slice(1).map(k=>names[k]??(/^\d+$/.te
 const blockLabels={TECHNICAL_MARKERS_CHANGED:'Изменены физические величины или сравнения',CONTROL_NUMBERS_CHANGED:'Изменены числовые условия контроля',
  PRACTICAL_SCOPE_CHANGED:'Изменена область или значимые выражения практического правила'};
 type Loaded={raw:unknown;fields:ContextualFieldReview[]};
-const defaultSelection=(fields:ContextualFieldReview[])=>fields.filter(f=>f.decision==='REWRITE'&&!f.block&&!f.remaining_matches.length).map(f=>f.path);
+const defaultSelection=(fields:ContextualFieldReview[])=>fields.filter(f=>f.recommended).map(f=>f.path);
 
 export function ProductContextualPlanPanel({product,reports,references,language,disabled,onRevision}:{
  product:ProductPreview;reports:Partial<Record<'en'|'ru',unknown>>;references:SourceReference[];language:'ru'|'en';
@@ -160,6 +160,8 @@ export function ProductContextualPlanPanel({product,reports,references,language,
       {f.value?<p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{f.value}</p>:null}<p>{f.reason}</p>
       {f.block?<p className="activity-v7-note hold">{blockLabels[f.block]}. Замена исключена.</p>:null}
       {f.remaining_matches.length?<p className="activity-v7-note hold">Известные совпадения: {f.remaining_matches.map(m=>m.value+(m.introduced?' (новое)':'')).join('; ')}. Требуется содержательная оценка.</p>:null}
+    {f.introduced_content_issues.map(code=><p key={code} className="activity-v7-note hold">{contentIssueLabels[code]}. Требуется содержательная правка.</p>)}
+    {f.changed_marker_kinds.length&&!f.block?<p className="activity-v7-note hold">Изменены значимые выражения. Сопоставьте исходное и новое условие перед выбором.</p>:null}
       {f.decision==='REWRITE'&&!f.block?<label><input type="checkbox" disabled={blocked} checked={acceptedSet.has(f.path)}
        onChange={e=>{setPending(null);setAccepted(old=>e.target.checked?[...new Set([...old,f.path])]:old.filter(p=>p!==f.path));}}/> Включить в единую редакцию</label>:null}
      </div>)}

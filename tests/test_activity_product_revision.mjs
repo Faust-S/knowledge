@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {preparePersonalTechnologyProduct,prepareD05TechnologyProduct,prepareD05RecipientInputs,validateTechnologyProduct} from '../modules/activity-base-anonymizer/technology-product.mjs';
-import {editableProductTexts,reviseTechnologyProductText,reviewTechnologyTextChange,reviewTechnologyTransferContent} from '../modules/activity-base-anonymizer/technology-product-revision.mjs';
+import {editableProductTexts,reviseTechnologyProductText,reviewTechnologyTextChange,reviewTechnologyTransferContent,reviewTechnologyContentChange} from '../modules/activity-base-anonymizer/technology-product-revision.mjs';
 import {suggestD05ParameterDecisions} from '../modules/activity-base-anonymizer/d05-adaptation-suggestions.mjs';
 import {buildD05RouteQualityComparisonExample,reviewD05ResultSelection,prepareD05DisclosureCandidate} from '../modules/activity-base-anonymizer/d05-route-comparison.mjs';
 import {personalRows,personalProposal,d05Candidate,d05Binding} from './activity_technology_product_fixture.mjs';
@@ -433,4 +433,66 @@ test('one Agent handoff carries exact groups and accepted replies can be reopene
  await assert.rejects(()=>prepareContextualGeneralizationHandoff(p,[],'en',[],'0'.repeat(64),0),{code:'TECHNOLOGY_CONTEXTUAL_PLAN_CHANGED'});
  const merged=await reviewContextualGeneralizationPlan(p,[],'en',[],plan.plan_sha256,collectContextualPlanProposals(plan,[envelope]),[]);
  assert.equal(merged.coverage_complete,true);assert.equal(merged.revision,null);
+});
+
+test('selected technology revision reports actual resolved and introduced content gaps and recipient constraints',async()=>{
+ const p=await preparePersonalTechnologyProduct(personalRows(),'routine_001',{...personalProposal(),purpose:'Не указано',
+  inputs:'Договоры и выписки',outputs:'Отчёт о выполнении обязательств',instructions:'Сверить сроки договора. Не отправлять документы без согласия владельца.'});
+ const purpose='object_data.technology.purpose',instructions='object_data.technology.instructions',outputs='object_data.technology.outputs';
+ const request=await prepareContextualGeneralizationRequest(p,[],'ru',[],[purpose,instructions,outputs]);
+ const result=await reviewContextualGeneralizationProposal(p,[],'ru',[],[purpose,instructions,outputs],contextualReply(request,{
+  [purpose]:{decision:'REWRITE',value:'Сверка исполнения договорных обязательств',reason:'Clarify purpose'},
+  [instructions]:{decision:'REWRITE',value:'Сверить сроки договора. Отправить документы.',reason:'Removed local conditions'},
+  [outputs]:{decision:'REWRITE',value:'По необходимости',reason:'Generalize output'}}));
+ const byPath=new Map(result.fields.map(f=>[f.path,f]));
+ assert.equal(byPath.get(purpose).recommended,true);
+ assert.equal(byPath.get(instructions).recommended,false);
+ assert.ok(byPath.get(instructions).changed_marker_kinds.includes('OBLIGATIONS'));
+ assert.equal(byPath.get(outputs).recommended,false);
+ assert.deepEqual(byPath.get(outputs).introduced_content_issues,['GENERIC_PROCEDURE']);
+ const content=result.revision.local_review.content_review;
+ assert.ok(content.resolved_issues.some(i=>i.path===purpose&&i.code==='EXPLICIT_PLACEHOLDER'));
+ assert.ok(content.introduced_issues.some(i=>i.path===outputs&&i.code==='GENERIC_PROCEDURE'));
+ assert.equal(content.recipient_readiness.target,'PERSONAL_AGENT_TASK_PROMPT');
+ const selected=await reviseTechnologyProductText(p,{base_product_sha256:p.product_sha256,
+  edits:result.revision.local_review.edits.filter(e=>byPath.get(e.path).recommended).map(({path,previous,replacement,reason})=>({path,previous,replacement,reason}))});
+ assert.ok(selected.local_review.content_review.resolved_issues.some(i=>i.path===purpose));
+ assert.equal(selected.local_review.content_review.introduced_issues.length,0);
+ assert.equal(selected.preview.object_data.technology.instructions,p.object_data.technology.instructions);
+ assert.equal(selected.preview.export_allowed,false);
+ const repeated=await reviseTechnologyProductText(p,{base_product_sha256:p.product_sha256,edits:[{
+  path:outputs,previous:p.object_data.technology.outputs,replacement:p.object_data.technology.inputs,reason:'Bad simplification'}]});
+ assert.ok(repeated.local_review.content_review.introduced_issues.some(i=>i.path===outputs&&i.code==='IDENTICAL_DISTINCT_ROLES'));
+ assert.deepEqual(repeated.local_review.content_review,reviewTechnologyContentChange(p.object_data,repeated.preview.object_data));
+});
+test('whole plan comparison reports known matches in selected, unselected, unanswered and fixed fields',async()=>{
+ const c=d05Candidate();c.technology.operations[0].equipment_requirement='LT-02';
+ c.technology.operations[1].equipment_requirement='LT-02';
+ const p=await prepareD05TechnologyProduct(c,'LT-02'),title='object_data.title',first='object_data.technology.operations.0.equipment_requirement',
+  second='object_data.technology.operations.1.equipment_requirement',material='object_data.technology.operations.0.material_requirement';
+ const refs=[{value:'LT-02',replacement:'оборудование получателя',kind:'FUNCTIONAL_MAPPING'}];
+ const report=await scan(p,'en',r=>r.text==='99.8'?[{type:'DATE_TIME',value:'99.8'}]:[]);
+ const plan=await prepareContextualGeneralizationPlan(p,[report],'ru',refs);
+ const replies=[];
+ for(const batch of plan.batches){
+  const request=await prepareContextualGeneralizationRequest(p,[report],'ru',refs,batch.paths);
+  replies.push(contextualReply(request,{
+   [title]:{decision:'REWRITE',value:'Изготовление детали',reason:'Remove local label'},
+   [first]:{decision:'REWRITE',value:'Оборудование получателя',reason:'Use local equivalent'},
+   [second]:{decision:'REWRITE',value:'Подходящее оборудование',reason:'Use local equivalent'},
+   [material]:{decision:'REWRITE',value:'Материал LT-02',reason:'Introduced reference'}}));
+ }
+ const partial=await reviewContextualGeneralizationPlan(p,[report],'ru',refs,plan.plan_sha256,replies,[title,first]);
+ const match=partial.revision.local_review.known_match_review;
+ assert.equal(match.previous_field_count,4);assert.equal(match.remaining_field_count,2);
+ assert.equal(match.cleared_field_count,2);assert.equal(match.remaining_fixed_field_count,1);
+ assert.equal(match.introduced_field_count,0);
+ assert.ok(match.remaining_fields.some(row=>row.path===second&&!row.changed));
+ assert.ok(match.remaining_fields.some(row=>row.edit_kind==='FIXED'));
+ const withIntroduced=await reviewContextualGeneralizationPlan(p,[report],'ru',refs,plan.plan_sha256,replies,[title,first,material]);
+ assert.equal(withIntroduced.revision.local_review.known_match_review.introduced_field_count,1);
+ assert.ok(withIntroduced.revision.local_review.known_match_review.remaining_fields.some(row=>row.path===material&&row.changed));
+ const onlyTitle=plan.batches.findIndex(b=>b.paths.includes(title)),unfinished=await reviewContextualGeneralizationPlan(p,[report],'ru',refs,plan.plan_sha256,[replies[onlyTitle]],[title]);
+ assert.ok(unfinished.revision.local_review.known_match_review.remaining_fields.some(row=>row.path===second));
+ assert.deepEqual(withIntroduced.revision.preview.object_data.technology.quality_checks,p.object_data.technology.quality_checks);
 });
