@@ -1,0 +1,200 @@
+name: D06 T3 visual candidate source preflight
+on:
+  push:
+    branches: ['ci/once/d06-t3-visual-preflight/*']
+    paths: ['.github/ci-requests/d06-t3-visual-preflight.json']
+  workflow_dispatch:
+concurrency:
+  group: d06-t3-qualification
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      SITE: '4dde6dbad0dfb5307fc812ca8c6a557f04ec2653'
+      SITE_TREE: 'b5e22953c5b49166442d0c061ff59c5782b02d4b'
+      OWNER: 'cae777b0e0cd27018dc8f1575cc503c01d533753'
+      OWNER_TREE: '96e0270da4364e38068f952e8e32890a745d73e8'
+      ASSISTANT: 'c9d83058f0b84f150379038819f3db7c680ce537'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+          path: pipeline
+      - name: Admit exact one-time visual preflight
+        working-directory: pipeline
+        run: node .github/d06/verify-d06-visual-preflight.mjs
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/komplektovod.ru
+          ref: '4dde6dbad0dfb5307fc812ca8c6a557f04ec2653'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: private/site
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/komplektovod
+          ref: 'cae777b0e0cd27018dc8f1575cc503c01d533753'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: private/domain
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: 'c9d83058f0b84f150379038819f3db7c680ce537'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: private/assistant
+      - name: Verify exact and canonical inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private/site rev-parse HEAD)" = "$SITE"
+          test "$(git -C private/site rev-parse HEAD^{tree})" = "$SITE_TREE"
+          test "$(git -C private/domain rev-parse HEAD)" = "$OWNER"
+          test "$(git -C private/domain rev-parse HEAD^{tree})" = "$OWNER_TREE"
+          test "$(git -C private/assistant rev-parse HEAD)" = "$ASSISTANT"
+          for f in src/rules/operating-budget.ts src/rules/maintenance-plan.ts scripts/test-operating-budget.mjs scripts/test-maintenance-plan.mjs src/registry/services.json; do
+            cmp -s "private/site/$f" "private/domain/$f"
+          done
+          cmp -s private/site/public/assets/d06-assistant-skills.json private/domain/models/assistant-skills.json
+          echo D06_VISUAL_CANONICAL_INPUTS=PASS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Install exact dependencies without browser download
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --global npm@11.16.0 > "$RUNNER_TEMP/d06-npm-private.log" 2>&1 || { echo D06_Q_NPM_SETUP=FAIL; exit 1; }
+          test "$(node --version)" = v24.18.1
+          test "$(npm --version)" = 11.16.0
+          npm ci --no-audit --no-fund >> "$RUNNER_TEMP/d06-npm-private.log" 2>&1 || { echo D06_Q_NPM_CI=FAIL; exit 1; }
+          echo D06_Q_NPM_CI=PASS
+      - name: Private log collector with bounded diagnostic metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/d06-stage.sh" <<'SH'
+          run_stage() {
+            local name="$1"; shift
+            local log="$RUNNER_TEMP/d06-$name.private.log" code=0
+            "$@" > "$log" 2>&1 || code=$?
+            if [ "$code" -eq 0 ]; then echo "D06_Q_$name=PASS"; else echo "D06_Q_$name=FAIL"; fi
+            echo "D06_Q_${name}_EXIT=$code"
+            python - "$log" "$name" "$code" <<'PY'
+          import json,re,sys,os
+          from pathlib import Path
+          p,name,code=sys.argv[1:]
+          s=re.sub(r'\x1b\[[0-9;]*[A-Za-z]','',Path(p).read_text(errors='replace'))
+          for line in s.splitlines():
+              if re.fullmatch(r'D06_[A-Z0-9_]+=(?:PASS|FAIL|NOT_RUN)',line) or re.fullmatch(r'D06_NATIVE_STAGE=[A-Z0-9_]{1,80}',line) or re.fullmatch(r'D06_NATIVE_PD16_(?:STORAGE_CODE=(?:D06|IWXA|T2|T3)_[A-Z0-9_]{3,100}|CONTEXT_BYTES=\d{1,9})',line):
+                  print(line)
+              if re.fullmatch(r'D06_T3_FORM_SELECTION_STATE=\d{1,3}:-?\d{1,3}:[01]:[01]:[01]',line) or re.fullmatch(r'D06_T3_OFFLINE_PACKAGE_FAILURE_MASK=[01]{10}',line):
+                  print(line)
+          counts=re.findall(r'^(?:#|ℹ) (tests|pass|fail|skipped) (\d+)$',s,re.M)
+          if counts:
+              total={}
+              for k,v in counts: total[k]=total.get(k,0)+int(v)
+              print(name+'_TAP_COUNTS='+json.dumps(total,sort_keys=True))
+          for m in re.findall(r'^\s*(\d+) (passed|failed|skipped|flaky)(?:\s|$)',s,re.M)[-12:]:
+              print(name+'_BROWSER_COUNT='+m[1]+':'+m[0])
+          if code!='0':
+              try:
+                  allowed=json.loads(Path('package.json').read_text())['scripts']
+                  started=re.findall(r'^>\s+\S+@\S+\s+([A-Za-z0-9:_-]+)\s*$',s,re.M)
+                  started=[item for item in started if item in allowed]
+                  if started: print('D06_LAST_NPM_SCRIPT',name,started[-1])
+              except Exception: print('D06_LAST_NPM_SCRIPT_UNAVAILABLE',name)
+              for index,mark in enumerate(('AssertionError','TimeoutError','ReferenceError','TypeError','ERR_MODULE_NOT_FOUND','ERR_ASSERTION','ENOSPC','ENOMEM','SIGKILL','ERR_PNPM','ERR_ELECTRON','Error:')):
+                  if mark in s: print('D06_FAILURE_KIND',name,index)
+              if name=='LINT_DIAGNOSTIC':
+                  try:
+                      for row in json.loads(s):
+                          rel=os.path.relpath(row['filePath'])
+                          if rel.startswith('..'): continue
+                          if row['messages']:
+                              by={}
+                              for d in row['messages']:
+                                  key=d.get('ruleId') or 'parse'
+                                  by[key]=by.get(key,0)+1
+                              print('LINT_FILE',rel,json.dumps(by,sort_keys=True))
+                              for d in row['messages'][:3]:
+                                  print('LINT_COORD',rel,d.get('line'),d.get('column'),d.get('ruleId') or 'parse')
+                  except Exception: print('LINT_DIAGNOSTICS_UNAVAILABLE')
+              for m in re.findall(r'((?:src|scripts|tests|t2-site-module)/[A-Za-z0-9_./-]+)\((\d+),(\d+)\): error (TS\d+)',s)[:80]:
+                  print('TYPE_COORD',*m)
+              for value in sorted(set(re.findall(r'\b(?:D06|IWXA|T3|T2)_[A-Z0-9_]{5,100}\b',s)))[:35]:
+                  print('FAILURE_CODE',value)
+              for m in sorted(set(re.findall(r'((?:src|scripts|tests|t2-site-module)/[A-Za-z0-9_./-]+\.(?:mjs|ts|tsx)):(\d+):(\d+)',s)))[:30]:
+                  print('FAILURE_COORD',*m)
+              for mark in ('TimeoutError','AssertionError','strict mode violation','toBeVisible','toHaveCount','toHaveText','toHaveValue','toBeEnabled','TypeError','net::ERR'):
+                  if mark in s: print('FAILURE_CLASS',mark)
+          PY
+            return "$code"
+          }
+          SH
+      - name: Check canonical skills with original assistant
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/d06-stage.sh"
+          failed=0
+          run_stage OWNER_PROJECTION node scripts/d06-assistant-skills.mjs import "$GITHUB_WORKSPACE/private/domain" "$OWNER" || failed=1
+          run_stage OWNER_AUTHORING node "$GITHUB_WORKSPACE/private/domain/scripts/d06-skill-authoring.mjs" check || failed=1
+          IWXA_ORIGINAL_ASSISTANT_ROOT="$GITHUB_WORKSPACE/private/assistant/browser-local-inference/domain-assistant" run_stage OWNER_ASSISTANT node "$GITHUB_WORKSPACE/private/domain/scripts/test-assistant-skills.mjs" || failed=1
+          echo "D06_SKILL_PREFLIGHT=$failed" >> "$GITHUB_ENV"
+      - name: Apply exact formatter in disposable checkout and emit only coordinate evidence
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "$(git status --porcelain --untracked-files=normal)"
+          code=0
+          node "$GITHUB_WORKSPACE/pipeline/.github/d06/format-exact-candidate.cjs" > "$RUNNER_TEMP/d06-format.private.log" 2>&1 || code=$?
+          grep -E '^D06_FMT_BLOB=[0-9]+:[a-f0-9]{40}:[a-f0-9]{40}:[0-9]+$|^D06_FMT_COORD=[0-9]+:[][0-9,]+$|^D06_FMT_(COORD_FILES|COORD_TOTAL|COORD_UNSUPPORTED|UNSUPPORTED)=[0-9]+$|^D06_FMT_MISMATCH=[0-9:]+$|^D06_LINT_COORD=[0-9:]+[A-Za-z0-9@_/-]+$|^D06_LINT_REMAINING=[0-9]+$|^D06_FMT_(CANDIDATE_LINT|COORD_ENGINE)=(PASS|FAIL)$' "$RUNNER_TEMP/d06-format.private.log" || true
+          git diff --check > "$RUNNER_TEMP/d06-diff.private.log" 2>&1 || code=1
+          printf 'D06_FORMAT_PREFLIGHT=%s\n' "$code" >> "$GITHUB_ENV"
+          git add -u
+          echo "D06_VISUAL_FORMATTED_TREE=$(git write-tree)"
+          git reset --quiet HEAD
+      - name: Addressed source and subject regression
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/d06-stage.sh"
+          failed=0
+          run_stage TYPE npm run check:type || failed=1
+          run_stage LINT npm run check:lint || failed=1
+          run_stage SCHEMA npm run check:schemas || failed=1
+          run_stage VISUAL npm run check:visual-contract || failed=1
+          run_stage ADAPTER npm run check:adapter-boundary || failed=1
+          run_stage SAVE_API npm run check:service-save-api || failed=1
+          run_stage E2E_CONTRACT npm run check:e2e-antipatterns || failed=1
+          run_stage LIFECYCLE npm run test:workflow:lifecycle || failed=1
+          run_stage ITEM_LIFECYCLE npm run test:item-lifecycle-view || failed=1
+          run_stage NATIVE npm run test:native || failed=1
+          run_stage SKILLS npm run --silent t3:skills:check || failed=1
+          test "${D06_FORMAT_PREFLIGHT:-1}" -eq 0 || failed=1
+          test "${D06_SKILL_PREFLIGHT:-1}" -eq 0 || failed=1
+          if [ "$failed" -eq 0 ]; then echo D06_VISUAL_SOURCE_PREFLIGHT=PASS; else echo D06_VISUAL_SOURCE_PREFLIGHT=FAIL; fi
+          exit "$failed"
+      - name: Remove private checkouts and logs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf private "$RUNNER_TEMP"/d06-*.log "$RUNNER_TEMP/d06-stage.sh"
+          echo D06_T3_PLAINTEXT_PRIVATE_OUTPUT_UPLOADS=0
+          echo D06_T3_PRIVATE_LOGS_UPLOADED=0
+          echo D06_T3_PRODUCT_ACCEPTED=false
