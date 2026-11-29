@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: f9655007e214832e44aed252f1b982157c8b1f02
+          ref: 64bc9beef518e754401c8f519ef94acab7026527
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi
-          ref: b149dccf391d8846f210376a356ff2e70094fcba
+          ref: 12d623dbc6e67becdeb82a58935cb07f4f2f84c3
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -114,6 +114,9 @@ jobs:
           cmp -s src/commercial/accepted-payment-discipline.mjs ../site/runtime/artbazi-module/runtime/accepted-payment-discipline.mjs
           cmp -s src/commercial/accepted-payment-discipline.d.mts ../site/runtime/artbazi-module/runtime/accepted-payment-discipline.d.mts
           echo "D10_T3_CANONICAL_PAYMENT_DISCIPLINE=PASS"
+          cmp -s src/commercial/commercial-outlook.mjs ../site/runtime/artbazi-module/runtime/commercial-outlook.mjs
+          cmp -s src/commercial/commercial-outlook.d.mts ../site/runtime/artbazi-module/runtime/commercial-outlook.d.mts
+          echo "D10_T3_CANONICAL_COMMERCIAL_OUTLOOK=PASS"
       - name: Build last qualified T2 site at the exact future T3 origin
         working-directory: previous-site
         env:
@@ -340,7 +343,7 @@ jobs:
               grep -E '^D10_CASE010_KERNEL_SALES_PORTFOLIO_(GROUPS|REFUND_COLD)=PASS$' "$log" || true
               grep -E '^D10_CASE010_KERNEL_(PAYMENT_REVIEW_TASK_RESULT|SALES_REVIEW_DECISION_RESULT|REVIEW_PRESERVES_ACCEPTED_ECONOMICS)=PASS$' "$log" || true
               grep -E '^D10_CASE010_KERNEL_(OFFER_OBSERVATION_(WAITING|ACTION_LINK)|ORIGINAL_ASSISTANT_SALES_CONTEXT)=PASS$' "$log" || true
-              grep -E '^D10_CASE010_KERNEL_(PRESENTED_FORECAST_UNKNOWN_HISTORY|ORIGINAL_ASSISTANT_FORECAST_CONTEXT|FORECAST_BACKTEST_UNKNOWN|PAYMENT_DISCIPLINE_UNKNOWN)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_(PRESENTED_FORECAST_UNKNOWN_HISTORY|ORIGINAL_ASSISTANT_FORECAST_CONTEXT|FORECAST_BACKTEST_UNKNOWN|PAYMENT_DISCIPLINE_UNKNOWN|COMMERCIAL_OUTLOOK_UNKNOWN|ORIGINAL_ASSISTANT_OUTLOOK_CONTEXT)=PASS$' "$log" || true
               grep -E '^D10_CASE010_FORECAST_PROBE=' "$log" || true
               grep -E '^D10_CASE010_KERNEL_ECONOMICS_(DRAFT|SAVED|RELOAD|COMPANY_REVIEW)=PASS$' "$log" || true
               grep -E '^D10_CASE009_KERNEL_(DEAL_HISTORY_COMPANY|LOSS_REASON_SAVED|REOPENED_FROM_LOSS_REVIEW|LOSS_HISTORY_COLD_READBACK|PIPELINE_NO_MATCH|COMPLETE_PIPELINE_SEARCH)=PASS$' "$log" || true
