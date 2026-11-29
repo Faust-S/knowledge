@@ -1,0 +1,17 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-marketops-t3-040-qualification",
+  "prepared_sha": "1774475e444331d2e10fdb01844c53e11364f79e",
+  "profile": "complete-original-offline-exchange",
+  "revisions": {
+    "domain": "028eeb447503121e3d735c4bb830f798405063c5",
+    "site": "5e639cd3e0952a58faf38171d7946d8d87aae609",
+    "t3": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7",
+    "d06_site": "13aa40468b69d5da90dc793a11b9ed34b4726165",
+    "d03_site": "20786412752b27d899a307a93aef90d4ac665ab2",
+    "d10_site": "e626f93f96e8545a0a9438faf2934687be1982c7"
+  },
+  "reason": "qualify-opening-cooperation-with-original-platform"
+}
