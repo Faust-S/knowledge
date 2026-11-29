@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-t3-040-retain",
+  "prepared_sha": "8d12199e22fc5c27fe59bcb0acb6e91e632c6fc5",
+  "profile": "qualified-input-retention-only",
+  "revisions": {
+    "site": "5bfd78f9101beb874e17721a72b9879e97b9c81e",
+    "subject": "5629d9aacc685831a773f1208e073bb4a7209c26",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "bli": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
