@@ -1,0 +1,10 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "f1bbaa6e011026936feb5132491510d8f7a5a963",
+  "profile": "agent067-native-browser-timing-contract",
+  "pins": {
+    "agent": "fe64038570ff9f49d8e8c0c510d13c920467b11d",
+    "agentTree": "0fab400a807c7462050f8bbb7818e69bf361840a"
+  },
+  "reason": "Verify exact native browser timing evidence contract and Windows PowerShell parser"
+}
