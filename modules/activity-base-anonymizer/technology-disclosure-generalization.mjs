@@ -404,7 +404,11 @@ function reviewContextualFields(source,document,request_sha256,proposal){
   // Automatic preselection is an editing convenience, not semantic approval.
   // In particular, a generic replacement or altered obligation needs a
   // deliberate decision, even when no local identifier remains.
-  const recommended=v.decision==='REWRITE'&&!block&&!remaining.length&&!changed_marker_kinds.length&&!introduced_content_issues.length;
+  // An exact placeholder such as "Не указано" is not an actual negative
+  // obligation. Removing its marker alone need not stop preselection.
+  // Keep the raw comparison visible; adding new markers still needs review.
+  const selectionMarkers=markers.filter(m=>!(existingIssues.has('EXPLICIT_PLACEHOLDER')&&m.after.length===0));
+  const recommended=v.decision==='REWRITE'&&!block&&!remaining.length&&!selectionMarkers.length&&!introduced_content_issues.length;
   fields.push({path:row.path,previous:row.text,decision:v.decision,value:v.value,reason:v.reason,block,remaining_matches:remaining,
    changed_marker_kinds,introduced_content_issues,recommended});
   if(v.decision==='REWRITE'&&!block)edits.push({path:row.path,previous:row.text,replacement:v.value,reason:v.reason});
