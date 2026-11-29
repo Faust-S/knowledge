@@ -1,0 +1,13 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "1d1bd36e8217548167c80864ff91c8ce9ef7781e",
+  "site": "257777397fd7aa403ffafe4070062ece316a97ad",
+  "siteTree": "4810d3202aa8115e64fcbf20990e75c3868b8fbf",
+  "subject": "81a7cd7b41f6619c30f75a5b0a1e8bd2af607a84",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify D03 source guidance against pinned original D10 routes and native evidence functions, with no cross-domain permissions or storage changes"
+}
