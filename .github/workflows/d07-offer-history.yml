@@ -2,7 +2,7 @@ name: D07 offer history source qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-offer-history/fea68501067e8dafa2ba648c6d8d56611e93eb48'
+      - 'ci/once/d07-offer-history/fea68501067e8dafa2ba648c6d8d56611e93eb48-r2'
     paths:
       - '.github/ci-requests/d07-offer-history.json'
 permissions:
@@ -83,12 +83,12 @@ jobs:
           domain,site = trees('private/domain'),trees('private/site')
           assert len(domain) == 445 and all(site.get(p) == h for p,h in domain.items())
           print('D07_SUBJECT_SOURCE_PARITY=445/445')
-          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','service-order-contract.ts']
+          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','order-contract.ts']
           def blob(repo,path):
               return subprocess.check_output(['git','-C',repo,'rev-parse','HEAD:'+path]).strip()
           for name in names:
               assert blob('private/domain','src/domain/'+name) == blob('private/site','src/domain/'+name)
-              if name != 'service-order-contract.ts':
+              if name != 'order-contract.ts':
                   assert blob('private/site','src/domain/'+name) == blob('private/site','t2-site-module/uslugovod/'+name)
           print('D07_OFFER_DOMAIN_SOURCE_PARITY=7/7')
           print('D07_OFFER_HOST_SOURCE_PARITY=6/6')
