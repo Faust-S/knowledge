@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: b98ec1206ee1d15357c3a057562121ab45940532
+          ref: 13f9043d8b5ba579ae280dca60fb620918eb4ef8
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi
-          ref: cef8b9cb0b943a226ed2b0883994acc2aac7b9b5
+          ref: a5764126271b5fdd18d86b2cda84fd436a7c1691
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -103,6 +103,14 @@ jobs:
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-team-responsibility.log"
           rm -f "$RUNNER_TEMP/d10-team-responsibility.log"
           echo "D10_TEAM_RESPONSIBILITY=PASS"
+          cmp -s src/crm/followup-capacity.mjs ../site/runtime/artbazi-module/runtime/followup-capacity.mjs
+          cmp -s src/crm/followup-capacity.mjs ../site/src/lib/followup-capacity.mjs
+          cmp -s src/crm/followup-capacity.d.mts ../site/runtime/artbazi-module/runtime/followup-capacity.d.mts
+          cmp -s src/crm/followup-capacity.d.mts ../site/src/lib/followup-capacity.d.mts
+          node --test src/crm/followup-capacity.test.mjs src/crm/followup-resources.test.mjs > "$RUNNER_TEMP/d10-followup-resources.log" 2>&1 || { echo "::error::D10_FOLLOWUP_RESOURCES=FAIL"; rm -f "$RUNNER_TEMP/d10-followup-resources.log"; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-followup-resources.log"
+          rm -f "$RUNNER_TEMP/d10-followup-resources.log"
+          echo "D10_FOLLOWUP_RESOURCES=PASS"
           cmp -s src/commercial/commercial-review-context.mjs ../site/runtime/artbazi-module/runtime/commercial-review-context.mjs
           cmp -s src/commercial/offer-action-observation.mjs ../site/runtime/artbazi-module/runtime/offer-action-observation.mjs
           node --test src/commercial/campaign-budget-decision.test.mjs > "$RUNNER_TEMP/d10-budget-decision.log" 2>&1 || { echo "::error::D10_BUDGET_DECISION=FAIL"; rm -f "$RUNNER_TEMP/d10-budget-decision.log"; exit 1; }
@@ -209,7 +217,7 @@ jobs:
           else
             echo "::error::D10_ORIGINAL_T3_HOST_COMPILE=FAIL"
             # Coordinates and diagnostic codes only; never compiler message text.
-            python3 -c 'import re,sys; p=re.compile(r"(?:^|[/\\\\])([A-Za-z0-9_-]+\\.(?:tsx?|mts))\\((\\d{1,6}),(\\d{1,6})\\): error (TS\\d{4})"); s=open(sys.argv[1],encoding="utf8",errors="replace").read(); print("\\n".join("D10_HOST_TYPE_LOCATION="+m.group(1)+":"+m.group(2)+":"+m.group(3)+":"+m.group(4) for m in p.finditer(s) if m.group(1) in {"ArtbaziBusinessHome.tsx","BudgetDecisionPanel.tsx","PromotionWorkspace.tsx","TeamWorkloadPanel.tsx","SeasonalBudgetPlanner.tsx","commercial-commands.ts","commercial-kernel.test.ts","viewers.ts","CrmWorkspace.tsx","ArtbaziAnalyticsWorkspace.tsx"}))' "$RUNNER_TEMP/d10-t3-prepare.log" || true
+            python3 -c 'import re,sys,zlib; p=re.compile(r"([A-Za-z0-9_-]+\.(?:tsx?|mts))\((\d{1,6}),(\d{1,6})\): error (TS\d{4})"); s=open(sys.argv[1],encoding="utf8",errors="replace").read(); print("\n".join("D10_HOST_TYPE_LOCATION="+format(zlib.crc32(m.group(1).encode()),"08x")+":"+m.group(2)+":"+m.group(3)+":"+m.group(4) for m in p.finditer(s)))' "$RUNNER_TEMP/d10-t3-prepare.log" || true
             grep -oE 'TS[0-9]{4}|D10_T3_INPUT_[A-Z0-9_]+|ERR_[A-Z0-9_]+|MODULE_NOT_FOUND|ENOENT|ERESOLVE' "$RUNNER_TEMP/d10-t3-prepare.log" | sort | uniq -c | head -40 || true
             exit 1
           fi
