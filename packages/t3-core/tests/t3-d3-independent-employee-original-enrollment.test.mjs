@@ -958,3 +958,58 @@ test('management grant lost ACK is recovered from signed registry without reissu
   {code:'T3_EMPLOYEE_MANAGEMENT_OUTCOME_UNKNOWN_READBACK'});
  assert.equal(s.graphCalls.length,initial+1);
 });
+
+test('director authorizes one independent assigner to send Task only to a named enrolled employee',async()=>{
+ const s=setup({graphKernel:true,management:true,pretrustEmployees:false});await s.init();
+ const enrolled={};
+ for(const employee of [s.alice,s.bob]){
+  await s.registry.admitProofCredential(trustProof(s,{employee,proofSigner:employee.signer}));
+  const start=await s.owner.begin(s.input(employee));
+  enrolled[employee.record.subjectId]=await s.owner.complete({enrollmentId:start.enrollmentId,
+    employeeProof:makeProof(start.request,start.challenge,NOW,employee.signer,'TEST')});
+ }
+ const a=enrolled['person:alice'],b=enrolled['person:bob'];
+ const base={organizationId:'org:north',managerPersonId:'person:operator',managerGrantId:'grant:admin-north'};
+ const args={...base,employeePersonId:'person:bob',enrollmentId:b.enrollmentId,
+  assignerPersonId:'person:alice',assignerEnrollmentId:a.enrollmentId,confirmed:true};
+ const intent=async()=>({...args,expectedRegistryDigest:digest(await s.registry.readState())});
+ const initial=s.graphCalls.length;
+ await assert.rejects(s.owner.issueTaskGrant(await intent()),{code:'T3_EMPLOYEE_TASK_DELEGATED_ASSIGNMENT_REQUIRED'});
+ assert.equal(s.graphCalls.length,initial);
+ await s.owner.issueManagementGrantSet({...base,employeePersonId:'person:alice',
+  enrollmentId:a.enrollmentId,groups:['issue'],ttlSeconds:300,confirmed:true,
+  expectedRegistryDigest:digest(await s.registry.readState())});
+ const before=s.graphCalls.length;
+ await assert.rejects(s.owner.issueTaskGrant({...await intent(),confirmed:false}),
+  {code:'T3_EMPLOYEE_TASK_DELEGATED_INTENT_REQUIRED'});
+ await assert.rejects(s.owner.issueTaskGrant({...await intent(),expectedRegistryDigest:'0'.repeat(64)}),
+  {code:'T3_EMPLOYEE_TASK_DELEGATED_INTENT_REQUIRED'});
+ assert.equal(s.graphCalls.length,before);
+ const exported=await s.owner.issueTaskGrant(await intent());
+ assert.equal(s.graphCalls.length,before+1);
+ const grant=exported.grant.payload;
+ assert.equal(grant.holderId,'person:alice');
+ assert.equal(grant.rightClass,'DATA');
+ assert.deepEqual(grant.actions,['package.export']);
+ assert.deepEqual(grant.resources,['workspace:ws:north','subject:org:north','recipient:person:bob','field:task','operation:UPSERT']);
+ assert.equal(grant.remainingDepth,0);
+ assert.equal(grant.expiresAt,iso(NOW+300000));
+ assert.equal(exported.taskSigned,false);
+ assert.equal(exported.taskDelivered,false);
+ assert.equal((await s.owner.readTaskGrant({...base,employeePersonId:'person:bob',
+  enrollmentId:b.enrollmentId,managerPersonId:'person:alice'})).grantId,grant.id);
+ const state=await s.registry.readState();
+ const req={id:'task:delegated-export',actorId:'person:alice',principalId:'org:north',roleId:'assigner',
+  grantId:grant.id,audience:'host:t3',resource:'recipient:person:bob',action:'package.export',purpose:'assignment',
+  realmId:'realm:iwxa',operationDigest:'f'.repeat(64)};
+ const allowed=(request,signer)=>{const challenge='independent-management-recipient-proof';return evaluate(request,state,{
+  now:iso(NOW),challenge,proof:makeProof(request,challenge,NOW,signer,'TEST'),timeAssurance:'LOCAL_BEST_EFFORT'}).allowed;};
+ assert.equal(allowed(req,s.alice.signer),true);
+ assert.equal(allowed(req,s.bob.signer),false);
+ assert.equal(allowed({...req,resource:'recipient:person:operator'},s.alice.signer),false);
+ assert.equal(allowed({...req,action:'grant.issue'},s.alice.signer),false);
+ assert.deepEqual((await s.owner.readEnrollment({organizationId:'org:north',employeePersonId:'person:alice',
+  enrollmentId:a.enrollmentId})).grants,[a.grantIds.work,a.grantIds.export].sort());
+ await assert.rejects(s.owner.issueTaskGrant(await intent()),{code:'T3_EMPLOYEE_TASK_GRANT_EXISTS_USE_READBACK'});
+ assert.equal(s.graphCalls.length,before+1);
+});
