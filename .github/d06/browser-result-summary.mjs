@@ -9,12 +9,16 @@ const publicRoutes=[...readFileSync("src/site-routes.ts","utf8").matchAll(/^\s*"
 const viewports=["mobile-360","mobile-390","tablet-768","desktop-1440"];
 function emitLayoutDiagnostic(spec,text){
  const clean=text.replace(/\x1b\[[0-9;]*m/g,"");
- const match=clean.match(/horizontal overflow \((-?\d{1,5})px\) at (mobile-360|mobile-390|tablet-768|desktop-1440) on (\/[A-Za-z0-9_/-]*)(?=\s|$)/);
- const route=(match?.[3]??String(spec.title??"").match(/^GET (\/[A-Za-z0-9_/-]*)$/)?.[1]??"").replace(/\/$/,"")||"/";
- if(!match&&!/^GET \/[A-Za-z0-9_/-]*$/.test(String(spec.title??"")))return;
+ const overflow=clean.match(/horizontal overflow \((-?\d{1,5})px\) at (mobile-360|mobile-390|tablet-768|desktop-1440) on (\/[A-Za-z0-9_/-]*)(?=\s|$)/);
+ const offscreen=clean.match(/off-screen controls at (mobile-360|mobile-390|tablet-768|desktop-1440) on (\/[A-Za-z0-9_/-]*)(?=\s|$)/);
+ const fallback=String(spec.title??"").match(/^GET (\/[A-Za-z0-9_/-]*)$/);
+ const rawRoute=overflow?.[3]??offscreen?.[2]??fallback?.[1];
+ if(!rawRoute)return;
+ const route=rawRoute.replace(/\/$/,"")||"/";
  const index=publicRoutes.indexOf(route);
  if(index<0)return;
- console.log("D06_E2E_LAYOUT="+[index+1,match?viewports.indexOf(match[2])+1:0,match?Number(match[1]):0].join(":"));
+ const viewport=overflow?.[2]??offscreen?.[1];
+ console.log("D06_E2E_LAYOUT="+[index+1,viewports.indexOf(viewport)+1,overflow?Number(overflow[1]):0].join(":"));
 }
 const masks=[/Timeout/i,/toBeVisible/,/toHaveCount/,/toHaveText|toContainText/,/toHaveValue/,/strict mode/,/overflow|off-screen/i,/console error|uncaught error/i,/status|404/i,/toEqual/,/toBeEnabled|toBeDisabled/,/navigation|net::ERR/i];
 try{
