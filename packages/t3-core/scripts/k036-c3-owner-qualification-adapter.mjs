@@ -142,7 +142,12 @@ function projectLocalRecord(raw,rawScope,workspaceId){
   return wire;
 }
 
-export async function openK036C3QualificationOwner({client,workspaceId,anchorSchema,revisionSchema,schemaVersion,serviceId,afterCommit,copyBinding}){
+export async function openK036C3QualificationOwner({client,workspaceId,anchorSchema,revisionSchema,schemaVersion,serviceId,afterCommit,copyBinding,historyMode='legacy-fixture'}){
+  if(historyMode==='protected'){
+    invariant(!copyBinding,'protected history requires its original Workspace scope');
+    return openProtectedRevisionOwner({client,workspaceId,revisionSchema,schemaVersion,serviceId,afterCommit});
+  }
+  invariant(historyMode==='legacy-fixture','unknown original qualification history mapping');
   if(copyBinding&&(copyBinding.workspaceId!==workspaceId||copyBinding.qualifiedFixtureOnly!==true||typeof copyBinding.assertImported!=='function')){
     fail('C3_FIXTURE_SCOPE_MISMATCH','Exact target copy fixture binding required');
   }
@@ -284,3 +289,120 @@ export async function openK036C3QualificationOwner({client,workspaceId,anchorSch
   const {owner}=await createProjectProcessSourceOwnerQualificationHarness({gateway});
   return {owner,gateway,metrics};
 }
+
+// W04.30: the same original canonical owner/gateway over the qualified
+// protected Event primitive. Unlike the legacy feasibility witness, no
+// anchor or revision Object is created. Both mappings are qualification-only;
+// only this candidate is considered for future single-Workspace adoption.
+async function openProtectedRevisionOwner({client,workspaceId,revisionSchema,schemaVersion,serviceId,afterCommit}){
+  const type='iwxa.kernel.protected-revision.v1',prefix='c3-history-';
+  const physical=id=>prefix+hash([id.family,id.localId]);
+  const eventId=id=>'c3-revision-'+hash(id);
+  invariant(exactText(workspaceId)&&exactText(revisionSchema)&&exactText(schemaVersion)&&exactText(serviceId),
+    'explicit protected mapping scope and schema required');
+  invariant(typeof client.t1.getObjectRevision==='function'&&Array.isArray(client.granted_operations)
+    &&['t1.getObjectRevision','t1.getObject','t1.listObjects','t1.commitObjectGraph','t1.listEventsSince']
+      .every(op=>client.granted_operations.includes(op)),'original protected Runtime grants required');
+  const metrics={addressedReads:0,catalogReads:0,journalReads:0,graphWrites:0};
+  function validateCurrent(object,id){
+    invariant(object?.workspace_id===workspaceId&&object.object_id===physical(id)
+      &&object.schema_id===revisionSchema&&object.schema_version===schemaVersion
+      &&object.created_by_service===serviceId&&!object.deleted&&object.deleted_at==null,
+      'invalid current protected physical object');
+    const raw=object.data?.record,actual=validateRecord(raw,workspaceId);
+    invariant(actual.family===id.family&&actual.objectId===id.objectId&&object.revision===raw.revision,
+      'protected current canonical identity mismatch');
+    return raw;
+  }
+  async function current(id){
+    metrics.addressedReads++;
+    const row=await client.t1.getObject(workspaceId,physical(id));
+    return row?validateCurrent(row.object,id):null;
+  }
+  async function readRecord(recordId){
+    invariant(exactText(recordId),'exact protected record address required');
+    metrics.addressedReads++;
+    const row=await client.t1.getObjectRevision(workspaceId,recordId);
+    if(!row)return null;
+    const raw=row.record,id=validateRecord(raw,workspaceId);
+    invariant(raw.recordId===recordId&&row.workspace_id===workspaceId&&row.object_id===physical(id)
+      &&row.event_id===eventId(recordId)&&row.revision===raw.revision
+      &&row.schema_id===revisionSchema&&row.schema_version===schemaVersion,'protected addressed record identity mismatch');
+    return raw;
+  }
+  async function historyFromHead(raw){
+    const rows=[],ids=new Set(),id=validateRecord(raw,workspaceId);
+    let next=raw.recordId;
+    for(let revision=raw.revision;revision>=1;revision--){
+      invariant(exactText(next)&&!ids.has(next),'protected history missing or cyclic');
+      ids.add(next);
+      const r=await readRecord(next);
+      invariant(r&&r.revision===revision&&r.family===id.family&&r.objectId===id.objectId
+        &&(revision!==raw.revision||sameWire(r,raw)),'protected history chain does not match observed head');
+      rows.push(r);next=r.previousRevisionId;
+    }
+    invariant(next===null,'protected history does not terminate');
+    return rows.reverse();
+  }
+  async function listRecords(){
+    metrics.catalogReads++;
+    const objects=await client.t1.listObjects({workspace_id:workspaceId,schema_id:revisionSchema});
+    const rows=[],seen=new Set();
+    for(const object of objects){
+      invariant(object.object_id?.startsWith(prefix),'unexpected object in protected fixture producer schema');
+      const id=validateRecord(object.data?.record,workspaceId);
+      for(const record of await historyFromHead(validateCurrent(object,id))){
+        invariant(!seen.has(record.recordId),'duplicate canonical protected record');
+        seen.add(record.recordId);rows.push(record);
+      }
+    }
+    return rows;
+  }
+  const adapter={
+    async initialize(){return CANONICAL_STORAGE_SCHEMA;},
+    async getHead(key){const row=await current(parseKey(key,workspaceId));return row?derivedHead(row):null;},
+    async getRecord(recordId){return readRecord(recordId);},
+    async commitRevision({key,expectedHeadRecordId,record,head,audit}){
+      const id=parseKey(key,workspaceId),actual=validateRecord(record,workspaceId);
+      invariant(id.family===actual.family&&id.objectId===actual.objectId
+        &&record.previousRevisionId===expectedHeadRecordId&&sameWire(head,derivedHead(record))
+        &&sameWire(audit,derivedAudit(record)),'protected original owner record/head/audit mismatch');
+      const prior=await current(id);
+      if((prior?.recordId??null)!==expectedHeadRecordId||(prior?.revision??0)+1!==record.revision)
+        fail('REVISION_CONFLICT','exact original protected head changed');
+      const input={workspace_id:workspaceId,idempotency_key:'c3-record-'+hash(record.recordId),protected_history:true,
+        object:{object_id:physical(id),schema_id:revisionSchema,schema_version:schemaVersion,base_revision:record.revision-1,data:{record}},
+        event:{event_type:type}};
+      let receipt;
+      metrics.graphWrites++;
+      try{receipt=await client.t1.commitObjectGraph(input);}
+      catch(error){if(error?.code==='CONFLICT')fail('REVISION_CONFLICT','original protected graph compare-and-swap refused');throw error;}
+      invariant(receipt.workspace_id===workspaceId&&receipt.event?.event_type===type
+        &&receipt.event.event_id===eventId(record.recordId)&&receipt.event.object_id===physical(id)
+        &&receipt.event.revision===record.revision&&receipt.event.service_id===serviceId
+        &&sameWire(receipt.event.payload,{protected_revision:true})
+        &&sameWire(validateCurrent(receipt.object,id),record),'protected original commit receipt mismatch');
+      if(afterCommit)await afterCommit(input,receipt);
+      return head;
+    },
+    listRecords,
+    async listAudit(){
+      const records=await listRecords();
+      metrics.journalReads++;
+      const events=(await client.t1.listEventsSince(workspaceId,'')).filter(e=>e.event_type===type);
+      const byId=new Map(events.map(e=>[e.event_id,e]));
+      invariant(events.length===records.length&&byId.size===events.length,'protected audit journal closure mismatch');
+      return records.map(r=>{
+        const e=byId.get(eventId(r.recordId)),id=validateRecord(r,workspaceId);
+        invariant(e&&e.workspace_id===workspaceId&&e.service_id===serviceId
+          &&e.object_id===physical(id)&&e.revision===r.revision&&sameWire(e.payload,{protected_revision:true}),
+          'protected audit event mismatch');
+        return derivedAudit(r);
+      });
+    },
+  };
+  const gateway=new OwnerWriteGateway({adapter});
+  const harness=await createProjectProcessSourceOwnerQualificationHarness({gateway});
+  return {owner:harness.owner,gateway,metrics,harness};
+}
+
