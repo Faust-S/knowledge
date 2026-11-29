@@ -32,9 +32,9 @@ jobs:
         run: |
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d04-life-os-qualification \
-            --profile full-release-healthplan-domain-context \
-            --revision site=9e44d6c80866ddb9055aa46681b23c882ab59f74 \
-            --revision subject=43197cc11f79fc883517782b96b1cf2519d1b989 \
+            --profile full-release-health-strategy-stabilization \
+            --revision site=8cf56377e654a6eb5ac043a2293edcade584792c \
+            --revision subject=98c83cbd7a58f6f61e8748d76acb031bae92d7d5 \
             --revision t2=9c64951cd78411283e8a416641c36d71e169fc1d
       - name: Verify DOMEN access to the three requested private sources
         id: access
@@ -48,7 +48,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: 9e44d6c80866ddb9055aa46681b23c882ab59f74
+          ref: 8cf56377e654a6eb5ac043a2293edcade584792c
           token: ${{ secrets.DOMEN }}
           path: d04-private/site
           fetch-depth: 0
@@ -57,7 +57,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed
-          ref: 43197cc11f79fc883517782b96b1cf2519d1b989
+          ref: 98c83cbd7a58f6f61e8748d76acb031bae92d7d5
           token: ${{ secrets.DOMEN }}
           path: d04-private/model
           fetch-depth: 0
@@ -74,10 +74,10 @@ jobs:
       - name: Verify immutable site / subject / T2 revisions
         run: |
           set -euo pipefail
-          test "$(git -C d04-private/site rev-parse HEAD)" = "9e44d6c80866ddb9055aa46681b23c882ab59f74"
-          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "deb6184c26d56d9b1091eba02463b35bf27d0a97"
-          test "$(git -C d04-private/model rev-parse HEAD)" = "43197cc11f79fc883517782b96b1cf2519d1b989"
-          test "$(git -C d04-private/model rev-parse HEAD^{tree})" = "191027c945e1abf0777a9be38e50219733f17bdd"
+          test "$(git -C d04-private/site rev-parse HEAD)" = "8cf56377e654a6eb5ac043a2293edcade584792c"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "1a895b8e2cf0d56ca5d960ee38f9001598268a96"
+          test "$(git -C d04-private/model rev-parse HEAD)" = "98c83cbd7a58f6f61e8748d76acb031bae92d7d5"
+          test "$(git -C d04-private/model rev-parse HEAD^{tree})" = "ce38d33ed36b0a245d7f68920e26c6bc33d7d663"
           test "$(git -C d04-private/t2 rev-parse HEAD)" = "9c64951cd78411283e8a416641c36d71e169fc1d"
           test "$(git -C d04-private/t2 rev-parse HEAD^{tree})" = "56e55a9458aeb3ce540ef87dbc2dd9549ae2fcb2"
           for path in d04-private/site d04-private/model d04-private/t2; do
@@ -116,7 +116,7 @@ jobs:
         env:
           IWXA_T2_SOURCE_DIR: ${{ github.workspace }}/d04-private/t2
           BAZMED_SUBJECT_SOURCE_DIR: ${{ github.workspace }}/d04-private/model
-          D04_RELEASE_SITE_SHA: 9e44d6c80866ddb9055aa46681b23c882ab59f74
+          D04_RELEASE_SITE_SHA: 8cf56377e654a6eb5ac043a2293edcade584792c
         run: |
           set -euo pipefail
           if npm run release:check-source >"$RUNNER_TEMP/d04-release-source.log" 2>&1; then
@@ -205,7 +205,7 @@ jobs:
         env:
           IWXA_T2_SOURCE_DIR: ${{ github.workspace }}/d04-private/t2
           BAZMED_SUBJECT_SOURCE_DIR: ${{ github.workspace }}/d04-private/model
-          D04_RELEASE_SITE_SHA: 9e44d6c80866ddb9055aa46681b23c882ab59f74
+          D04_RELEASE_SITE_SHA: 8cf56377e654a6eb5ac043a2293edcade584792c
         run: |
           set -uo pipefail
           set +e
@@ -551,10 +551,15 @@ jobs:
           export IWXA_T2_PRODUCT_CHALLENGE="$(cat "$RUNNER_TEMP/d04-release-challenge")"
           echo "::add-mask::$IWXA_T2_PRODUCT_CHALLENGE"
           log="$RUNNER_TEMP/d04-release-native.log"
-          node qualification/run-d04-consolidated-browser.mjs >"$log" 2>&1
-          code=$?
-          grep -E '^D04_[A-Z0-9_]{1,180}=(PASS|FAIL|[0-9]+|[A-Z0-9_]+(,[A-Z0-9_]+)+)$' "$log" | tail -180 || true
-          grep -E '^D04_[A-Z0-9_]{1,220}$' "$log" | sort -u | head -45 || true
+          # Retain raw private diagnostics only on the runner. Stream bounded markers.
+          node qualification/run-d04-consolidated-browser.mjs 2>&1 | tee "$log" | grep --line-buffered -E '^D04_[A-Z0-9_]{1,180}(=(PASS|FAIL|[0-9]+|[A-Z0-9_]+(,[A-Z0-9_]+)*))?$'
+          codes=("${PIPESTATUS[@]}")
+          code="${codes[0]}"
+          echo "D04_NATIVE_EXIT_CODE=$code"
+          if [ "${codes[1]}" -ne 0 ]; then
+            echo "D04_NATIVE_LOG_RETENTION=FAIL"
+            exit 1
+          fi
           if [ "$code" -ne 0 ]; then
             echo "D04_FULL_NATIVE_PRODUCT=FAIL"
             exit "$code"
