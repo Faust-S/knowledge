@@ -10,14 +10,15 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
-import { qualifyOriginalC3OwnerOnK036,qualifyOriginalC3OwnerOnProtectedK036 } from "./qualify-k036-c3-original-owner.mjs";
+import { qualifyOriginalC3OwnerOnK036,qualifyOriginalC3OwnerOnProtectedK036,observeProtectedOriginalC3Exchange } from "./qualify-k036-c3-original-owner.mjs";
 import { probeCurrentObjectHistoryCandidate } from "./probe-k036-current-object-history.mjs";
 import { probeAttachedHistoryCandidate } from "./probe-k036-attached-history.mjs";
 import { qualifyOriginalCompanySharedResultOnK036 } from "./qualify-k036-company-shared-result.mjs";
 import { ORIGINAL_COMPANY_RECORD_SCHEMA } from "../src/t3/original-company-workspace-persistence.mjs";
 
 const root = resolve(import.meta.dirname, "..");
-const protectedRoot=process.argv[2]==="--protected-runtime"?resolve(process.argv[3]):null;
+const protectedExchange=process.argv[2]==="--protected-exchange";
+const protectedRoot=(protectedExchange||process.argv[2]==="--protected-runtime")?resolve(process.argv[3]):null;
 const archive = join(root, "qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip");
 const archiveSha256 = "7075b8b9590ef1283e34ecb3c21dd9d1b7342697287e1aa150cd4f4a60860b68";
 const runtimeSha256 = "e1737245aba309e900203b458087ca07cb08d9ccc89901754e1122cbc9a01e78";
@@ -66,6 +67,14 @@ companyPassport.permissions.objects.read=[ORIGINAL_COMPANY_RECORD_SCHEMA];
 companyPassport.permissions.objects.write=[ORIGINAL_COMPANY_RECORD_SCHEMA];
 const passports = [passport(writerId,"/writer/",true),passport(readerId,"/reader/",false),limitedPassport,companyPassport];
 if(protectedRoot)passports[0].permissions.operations.push("t1.getObjectRevision");
+const ordinaryExporterId="qualification.c3.ordinary-exporter";
+if(protectedExchange){
+  const ordinary=passport(ordinaryExporterId,"/ordinary-exporter/",false);
+  ordinary.input_object_types=[anchorSchema,revisionSchema];
+  ordinary.permissions.objects.read=[anchorSchema,revisionSchema];
+  ordinary.permissions.packages.export=true;
+  passports.push(ordinary);
+}
 const domain = {
   config_schema_version:"1.0.0",config_version:"1.1.0",status:"active",domain_id:"qualification.iwxa.test",
   origin,local_store_name:"iwxa-local",workspace_profile:"personal",brand:{name:"Qualification"},
@@ -183,7 +192,17 @@ try {
   same("connected actual runtime contract",[writer.runtime_version,writer.contract_version,writer.mode],["0.3.6","1.3.0","full"]);
   check("writer composite operation granted",writer.granted_operations.includes("t1.commitObjectGraph"));
   check("reader composite operation not granted",!reader.granted_operations.includes("t1.commitObjectGraph"));
-  if(protectedRoot){
+  if(protectedExchange){
+    const containsArchiveText=(artifact,marker)=>{
+      const file=join(temp,"protected-fixture.iwxa");writeFileSync(file,artifact.bytes);
+      return execFileSync("unzip",["-p",file],{maxBuffer:16*1024*1024}).includes(Buffer.from(marker));
+    };
+    report.observations.protectedExchange=await observeProtectedOriginalC3Exchange({
+      client:writer,limitedExporter:await connect(limitedExporterId),ordinaryExporter:await connect(ordinaryExporterId),
+      openEmpty:async()=>{runtime.__resetKernelStoreForTests();globalThis.indexedDB=new IDBFactory();return connect();},
+      anchorSchema,revisionSchema,schemaVersion:version,serviceId:writerId,containsArchiveText,check,same,expectReject});
+    report.status="OBSERVED_PROTECTED_EXCHANGE_BOUNDARIES";
+  }else if(protectedRoot){
     report.observations.protectedOriginalOwner=await qualifyOriginalC3OwnerOnProtectedK036({client:writer,
       reconnect:async()=>{runtime.__resetKernelStoreForTests();return connect();},anchorSchema,revisionSchema,schemaVersion:version,serviceId:writerId,check,same,expectReject});
     report.status="PASS_PROTECTED_ORIGINAL_OWNER_FIXTURE_ONLY";
@@ -380,5 +399,5 @@ try {
   const output=protectedRoot?process.argv[4]:process.argv[2];
   if(output)writeFileSync(output,JSON.stringify(report,null,2)+"\n");
   console.log(JSON.stringify(report,null,2));
-  process.exit(["PASS_PRIMITIVES_AND_OWNER_FIXTURE_ONLY","PASS_PROTECTED_ORIGINAL_OWNER_FIXTURE_ONLY"].includes(report.status)?0:1);
+  process.exit(["PASS_PRIMITIVES_AND_OWNER_FIXTURE_ONLY","PASS_PROTECTED_ORIGINAL_OWNER_FIXTURE_ONLY","OBSERVED_PROTECTED_EXCHANGE_BOUNDARIES"].includes(report.status)?0:1);
 }
