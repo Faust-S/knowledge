@@ -1,0 +1,11 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "292ec1e0ed7b19a804b54940ba3b9f41e9d57ee3",
+  "profile": "w07-protected-exchange-closure",
+  "pins": {
+    "t2Candidate": "bea355709867529a57dfd3481f45a1c8225be62c",
+    "workflowKnowledge": "950152d39c6110ac7c1c4feb56a29086b1409bc2",
+    "priorCandidate": "b926893edc4532a6f35e4feb9e11e0a9f60aba7f"
+  },
+  "reason": "Qualify exact protected Exchange closure and atomic refusal against legitimate prior incomplete archive"
+}
