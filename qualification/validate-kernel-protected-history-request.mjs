@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:'w07-protected-exchange-closure',pins:{t2Candidate:'879ceab8d4b3b369c2e62b09bb1d609e62a94e06',workflowKnowledge:'30a740249283485719334d0d37451bf3e238f16f',priorCandidate:'b926893edc4532a6f35e4feb9e11e0a9f60aba7f'},reason:'Qualify exact protected Exchange closure and atomic refusal against legitimate prior incomplete archive'});
+assert.deepEqual(req,{workflow,prepared:before,profile:'w07-protected-exchange-copy',pins:{t2Candidate:'0ef367272ce58d9f72d1126ed291590a0a3e45e2',workflowKnowledge:'b81f13dbdeede483fa273cc00adfdd0dde944b78',priorCandidate:'b926893edc4532a6f35e4feb9e11e0a9f60aba7f'},reason:'Qualify exact original independent copy with durable Event provenance, local edits, cold restoration and copy of copy'});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');
