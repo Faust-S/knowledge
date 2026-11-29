@@ -1,0 +1,15 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-marketops-t3-040-qualification",
+  "prepared_sha": "0da89e684fca395fe07cbec7c6d9a8f1b7a50b51",
+  "profile": "real-shared-agent-model-on-marketops-windows-build",
+  "revisions": {
+    "domain": "d6d4b3d6e7459785da99310d81677f6129eb93c2",
+    "site": "5079402425e833017e6413106536d03ee0c60184",
+    "t3": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7",
+    "agent": "71d96b74d4f8b445001de82bbe1da40310a5931f"
+  },
+  "reason": "native-windows-preview-preflight-and-source-link-correction"
+}
