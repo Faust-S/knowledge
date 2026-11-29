@@ -20,6 +20,9 @@ const PERSONAL_ACTIONS=Object.freeze({
   "t1.getObject":"object.read",
   "t1.listObjects":"object.read",
   "t1.listEventsSince":"event.read",
+  "t1.getObjectRevision":"workspace.history.read",
+  "t1.listAssets":"asset.read",
+  "t1.getAsset":"asset.read",
   "t1.putObject":"object.write",
   // D4: permissions for the ORIGINAL T2 recipient Exchange operations.
   // Only the test issuer grants these; no runtime IAM or new importer.

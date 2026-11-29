@@ -1,0 +1,74 @@
+// Original canonical owner + physical K036 wire fixtures + real Ed25519
+// TEST authority. This exercises route composition, not a production grant
+// or the original Runtime's physical persistence.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {createProjectProcessSourceOwnerQualificationHarness} from '../src/modules/base/owners/project-process-source-owner.mjs';
+import {createWorkspaceMethodThroughSourceOwner} from '../src/modules/base/owners/project-process-method-materialization.mjs';
+import {canonicalStringify} from '../src/persistence/canonical-codec.mjs';
+import {createTrustedWorkspaceMethodRoutePort} from '../src/t3/workspace-method-stage-reader.mjs';
+import {createWorkspaceMethodRoutePort} from '../src/t3/workspace-method-route-port.mjs';
+import {createTemporaryOriginalPersonalAuthority} from './support/t3-original-personal-authority.mjs';
+const ws='workspace:purchase',svc='iwxa.agent.workspace',projectId='purchase',time='2026-11-29T12:00:00Z';
+const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+async function setup(){
+ const {owner}=await createProjectProcessSourceOwnerQualificationHarness();
+ const material={workspace_id:ws,object_id:'offers',revision:1,schema_id:'fixture.material',schema_version:'1.0.0',extensions:{},data:{quantity:150}};
+ const draft={templateId:'purchase-method',templateRevision:'1',projectId,name:'Supplier comparison',
+  objective:'Select a supplier',domainApplicability:['generic'],materials:[{object_id:'offers',revision:1}],
+  steps:[{id:'analyse',name:'Compare offers',actor:'agent',instruction:'Compare purchase offers',dependsOn:[],materialIds:['offers']},
+   {id:'recommend',name:'Recommend',actor:'agent',instruction:'Use accepted comparison',dependsOn:['analyse'],materialIds:['offers']}]};
+ const {method}=await createWorkspaceMethodThroughSourceOwner({owner,workspaceId:ws,objects:[material],draft,
+  recordIds:{project:'project-r1',works:{'purchase.analyse':'analyse-r1','purchase.recommend':'recommend-r1'}},knowledgeAt:time});
+ await owner.create('project',{workspaceId:ws,projectId:'without-method',name:'No methodology',domainApplicability:['generic'],recordId:'plain-r1',knowledgeAt:time});
+ const objects=[material],records=[];
+ for(const [kind,id] of [['project',projectId],['project','without-method'],['work','purchase.analyse'],['work','purchase.recommend']]){
+  const history=await owner.history(kind,ws,id);
+  const row=history.at(-1),raw=JSON.parse(canonicalStringify(row));
+  const object_id='c3-history-'+hash([row.family,id]);
+  objects.push({workspace_id:ws,object_id,schema_id:row.family,schema_version:'1.0.0',
+    created_by_service:svc,revision:row.revision,deleted_at:null,data:{record:raw}});
+  for(const rec of history)records.push({workspace_id:ws,object_id,schema_id:row.family,schema_version:'1.0.0',
+    event_id:'c3-revision-'+hash(rec.recordId),revision:rec.revision,record:JSON.parse(canonicalStringify(rec))});
+ }
+ const op=['getWorkspace','getObject','getObjectRevision','listObjects','listEventsSince','listAssets','getAsset'];
+ const authority=createTemporaryOriginalPersonalAuthority({workspaceId:ws,operations:op.map(name=>'t1.'+name),clock:Date.now});
+ let selected={workspace_id:ws,deleted_at:null},epoch=1,reads=0;const listeners=new Set();
+ const currentWorkspace={get:()=>selected,subscribe:fn=>{listeners.add(fn);return ()=>listeners.delete(fn);}};
+ const kernel={sessionInfo:{contract_version:'1.3.0',runtime_version:'0.3.6',service_id:svc},
+  hasOperation:id=>op.some(name=>id==='t1.'+name),
+  getWorkspace:async()=>selected,
+  getObject:async(w,id)=>{reads++;const row=objects.find(o=>o.workspace_id===w&&o.object_id===id);return row?{object:structuredClone(row),relations:[]}:null;},
+  getObjectRevision:async(w,id)=>records.find(o=>o.workspace_id===w&&o.record.recordId===id)??null,
+  listObjects:async q=>{reads++;return structuredClone(objects.filter(o=>o.workspace_id===q.workspace_id&&o.schema_id===q.schema_id));},
+  listEventsSince:async()=>[],listAssets:async()=>[],getAsset:async()=>null};
+ const native=await createTrustedWorkspaceMethodRoutePort({kernel,accessForRead:()=>authority.access,currentWorkspace,
+  workspaceId:ws,producerServiceId:svc,currentEpoch:()=>epoch,isHostActive:()=>true});
+ const ready=await native.request('available',{}),port=createWorkspaceMethodRoutePort(native.request,ready);
+ return {native,port,method,authority,get reads(){return reads;},change(){epoch++;},objects};
+}
+test('catalogue and complete selection use original protected Project/Work and signed PERSONAL read',async()=>{
+ const f=await setup();
+ const catalog=await f.port.listMethods(ws);
+ assert.deepEqual(catalog,{workspaceId:ws,contextEpoch:'1',methods:[{projectId,name:'Supplier comparison',workCount:2}]});
+ const choice=await f.port.selectMethod({workspaceId:ws,projectId,contextEpoch:'1'});
+ assert.deepEqual(choice.expected,{projectRef:f.method.projectRef,workRefs:f.method.workRefs});
+ assert.deepEqual(choice.stages.map(s=>s.stepId),['analyse','recommend']);
+ assert.equal(choice.personal,false);
+ assert.deepEqual(choice.tasks,[]);
+ assert.equal((await f.port.reader.overview(choice)).stages.length,2);
+ assert.ok(f.authority.proofCount>0);
+ const before=f.reads;f.change();
+ await assert.rejects(f.port.listMethods(ws),{code:'T3_METHOD_ROUTE_CONTEXT_CHANGED'});
+ assert.equal(f.reads,before);
+});
+test('catalogue denies foreign area, missing method and revoked personal authority',async()=>{
+ const f=await setup();
+ await assert.rejects(f.port.listMethods('workspace:other'),{code:'T3_METHOD_ROUTE_CONTEXT_CHANGED'});
+ await assert.rejects(f.port.selectMethod({workspaceId:ws,projectId:'without-method',contextEpoch:'1'}));
+ await assert.rejects(f.port.selectMethod({workspaceId:ws,projectId,contextEpoch:'2'}),{code:'T3_METHOD_ROUTE_REQUEST_INVALID'});
+ await assert.rejects(f.native.request('readAcceptedRun',{workspaceId:ws}),{code:'T3_METHOD_ROUTE_OPERATION_UNAVAILABLE'});
+ f.authority.revoke();const before=f.reads;
+ await assert.rejects(f.port.listMethods(ws));assert.equal(f.reads,before);
+});
