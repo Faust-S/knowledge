@@ -24,11 +24,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=32d44786281a28c7ed168503bcc1623f7e052d0c --revision subject=11c4d2c79645d7ae1baae27dbb27bf17b4bc876d --revision marketops=f4176d7ae254703d730c8c572375e9c802d6c7a4 --revision marketops_site=2284402a3eb305947abec07c7967a191f1951e1e --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=0e33f3519a6919ed95668266d436e95a9c24d51d --revision subject=11c4d2c79645d7ae1baae27dbb27bf17b4bc876d --revision marketops=f4176d7ae254703d730c8c572375e9c802d6c7a4 --revision marketops_site=2284402a3eb305947abec07c7967a191f1951e1e --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 32d44786281a28c7ed168503bcc1623f7e052d0c
+          ref: 0e33f3519a6919ed95668266d436e95a9c24d51d
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -73,7 +73,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = 32d44786281a28c7ed168503bcc1623f7e052d0c
+          test "$(git -C private/site rev-parse HEAD)" = 0e33f3519a6919ed95668266d436e95a9c24d51d
           test "$(git -C private/domain rev-parse HEAD)" = 11c4d2c79645d7ae1baae27dbb27bf17b4bc876d
           test "$(git -C private/marketops rev-parse HEAD)" = f4176d7ae254703d730c8c572375e9c802d6c7a4
           test "$(git -C private/marketops-site rev-parse HEAD)" = 2284402a3eb305947abec07c7967a191f1951e1e
@@ -140,6 +140,7 @@ jobs:
             grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_:]+|error TS[0-9]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-d08-build.log" | sort -u | head -70 || true
             grep -Eo '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-d08-build.log" | head -40 || true
             grep -E '^✖ |^ℹ (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-d08-build.log" | sed -E 's/^(✖).*/\1 FAILED_TEST/' | head -50 || true
+            grep -Eo 'scripts/[a-zA-Z0-9_/-]+\.mjs:[0-9]+:[0-9]+' "$RUNNER_TEMP/d01-d08-build.log" | sort -u | head -25 || true
             exit 1
           }
           grep -E '^D01_T3_ORIGINAL_KERNEL_PASSPORTS=' "$RUNNER_TEMP/d01-d08-build.log" | cut -c1-500 || true
