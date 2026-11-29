@@ -1,0 +1,10 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "6dc11d562b35f4f98a30fd15a85826e0927e8ef8",
+  "profile": "agent067-personal-workflow-read-attachment",
+  "pins": {
+    "core": "89a185347c19c9106b8346f90254910cb7b5b30a",
+    "coreTree": "88991a00a3b308974f739ecc075bb2efb187682b"
+  },
+  "reason": "Qualify native PERSONAL read profile and Workflow startup readiness without changing D3 Apply"
+}
