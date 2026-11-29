@@ -1,4 +1,4 @@
-name: Original protected history Exchange boundary
+name: Original Exchange integration points
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/**']
@@ -48,24 +48,24 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/k036-protected"
           npm ci --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/protected-history-deps-private.log" 2>&1 || { echo KERNEL_DEPENDENCIES_FAIL; exit 1; }
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/knowledge
-          ref: b3b3eb3f9a27c2366a27c7cff000a1c34c42d30f
-          path: exact-workflow-owner
-          persist-credentials: false
-      - name: Build original exact candidate Runtime
+      - name: Identify original Exchange integration points
         run: |
           cd "$RUNNER_TEMP/k036-protected"
-          node scripts/build-runtime.mjs > "$RUNNER_TEMP/protected-history-build-private.log" 2>&1 || { echo ORIGINAL_RUNTIME_BUILD_FAIL; exit 1; }
-          echo ORIGINAL_RUNTIME_BUILD_PASS
-      - name: Original protected history Exchange boundary observation
-        run: |
-          test "$(git -C exact-workflow-owner rev-parse HEAD)" = "b3b3eb3f9a27c2366a27c7cff000a1c34c42d30f"
-          rc=0
-          node exact-workflow-owner/packages/t3-core/scripts/probe-k036-c3-mapping.mjs --protected-exchange "$RUNNER_TEMP/k036-protected" "$RUNNER_TEMP/protected-owner-result.json" > "$RUNNER_TEMP/protected-history-owner-private.log" 2>&1 || rc=$?
-          node -e 'const fs=require("fs"),p=process.argv[1];if(!fs.existsSync(p)){console.log("PROTECTED_OWNER_REPORT_MISSING");process.exit(1)}const r=JSON.parse(fs.readFileSync(p,"utf8"));console.log(JSON.stringify({status:r.status,checks:r.checks?.length??0,lastCheck:r.checks?.at(-1)??null,observation:r.observations?.protectedExchange??null}));if(r.status!=="OBSERVED_PROTECTED_EXCHANGE_BOUNDARIES"){const e=r.error??{},m=String(e.message??""),s=String(e.stack??"");console.log(JSON.stringify({code:/^[A-Z_0-9]+$/.test(e.code??"")?e.code:null,kind:m.startsWith("protected")||m.startsWith("invalid")||m.startsWith("original")?m.split("\n")[0].slice(0,180):"UNCLASSIFIED",locations:[...s.matchAll(/(?:k036-c3-owner-qualification-adapter|qualify-k036-c3-original-owner|project-process-qualification|probe-k036-c3-mapping)\.mjs:(\d+):(\d+)/g)].map(x=>x[0])}));process.exit(1)}' "$RUNNER_TEMP/protected-owner-result.json"
-          test "$rc" = 0
+          cat > .iwxa-structure.mjs <<'EOF'
+          import ts from "typescript";import fs from "node:fs";
+          const wanted=["src/package/export/PackageBuilder.ts","src/package/export/types.ts","src/package/import/index.ts","src/package/import/types.ts","src/package/import/commit.ts","src/package/import/read.ts","src/package/import/stagedSelection.ts"];
+          const label=n=>n?.name&&ts.isIdentifier(n.name)?n.name.text:null;
+          const allowed=x=>typeof x==="string"&&/^[A-Za-z_][A-Za-z0-9_]{0,80}$/.test(x)?x:null;
+          function typ(n){if(!n)return null;if(ts.isTypeReferenceNode(n)&&ts.isIdentifier(n.typeName))return allowed(n.typeName.text);if(ts.isArrayTypeNode(n))return [typ(n.elementType)];if(ts.isTypeLiteralNode(n))return n.members.map(m=>({name:allowed(label(m)),type:typ(m.type)}));if(ts.isUnionTypeNode(n)||ts.isIntersectionTypeNode(n))return n.types.map(typ);return ts.SyntaxKind[n.kind];}
+          function call(n){if(ts.isIdentifier(n))return allowed(n.text);if(ts.isPropertyAccessExpression(n))return allowed(n.name.text);return null;}
+          for(const file of wanted){const sf=ts.createSourceFile(file,fs.readFileSync(file,"utf8"),ts.ScriptTarget.Latest,true);const rows=[];
+           function walk(n){if(ts.isTypeAliasDeclaration(n)||ts.isInterfaceDeclaration(n)){rows.push({type:allowed(label(n)),shape:ts.isTypeAliasDeclaration(n)?typ(n.type):n.members.map(m=>({name:allowed(label(m)),type:typ(m.type)}))});}
+           if(ts.isFunctionDeclaration(n)||ts.isMethodDeclaration(n)){let name=allowed(label(n));if(name){const vars=[],calls=[],returns=[];function inner(x){if(ts.isVariableDeclaration(x)&&ts.isIdentifier(x.name)){let v=allowed(x.name.text);if(v)vars.push({name:v,init:x.initializer&&ts.isCallExpression(x.initializer)?call(x.initializer.expression):x.initializer?ts.SyntaxKind[x.initializer.kind]:null});}if(ts.isCallExpression(x)){const c=call(x.expression);if(c)calls.push(c);}if(ts.isReturnStatement(x)&&x.expression){let e=x.expression;returns.push(ts.isObjectLiteralExpression(e)?e.properties.map(p=>allowed(label(p))).filter(Boolean):ts.isIdentifier(e)?allowed(e.text):ts.SyntaxKind[e.kind]);}ts.forEachChild(x,inner);}
+           if(n.body)inner(n.body);rows.push({function:name,args:n.parameters.map(p=>({name:allowed(label(p)),type:typ(p.type)})),returns:typ(n.type),locals:vars.slice(0,100),calls:[...new Set(calls)].slice(0,100),returnShapes:returns.slice(-8)});}}
+           ts.forEachChild(n,walk);}
+           walk(sf);console.log(JSON.stringify({file,rows}));}
+          EOF
+          node .iwxa-structure.mjs
       - name: Remove private sources and diagnostics
         if: always()
         run: |
