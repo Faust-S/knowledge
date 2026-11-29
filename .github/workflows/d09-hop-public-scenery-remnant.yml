@@ -1,0 +1,38 @@
+name: D09 public remaining scenery source order investigation
+on:
+  push:
+    branches: ['ci/once/d09-hop-public-scenery-remnant/**']
+    paths: ['.github/ci-requests/d09-hop-public-scenery-remnant.json']
+permissions:
+  contents: read
+jobs:
+  investigate:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Checkout public request guard
+        uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit immutable public input
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-public-scenery-remnant --profile hop-public-artwork-reconstruction --revision artwork=e8674a03ab4456802f71f848c4df79eccca23f7a
+      - name: Checkout original public CC0 artwork
+        uses: actions/checkout@v4
+        with:
+          repository: sparklinlabs/superpowers-asset-packs
+          ref: e8674a03ab4456802f71f848c4df79eccca23f7a
+          path: public-artwork
+          persist-credentials: false
+          sparse-checkout: |
+            backgrounds
+          show-progress: false
+      - name: Compare permutations and remaining public source backgrounds
+        shell: bash
+        run: |
+          set -eu
+          test "$(git -C public-artwork rev-parse HEAD)" = 'e8674a03ab4456802f71f848c4df79eccca23f7a'
+          python3 ci-harness/tools/ci/d09-public-scenery-remnant.py public-artwork
