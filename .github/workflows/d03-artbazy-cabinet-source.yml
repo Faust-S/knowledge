@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/7301494c01ef22996e4aee983fe29f3a0fe3b9f9'
+      - 'ci/once/d03-artbazy-cabinet-source/87b1f9c8700ef3abbb679b015d70deacb14b4a86'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -13,9 +13,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: 7301494c01ef22996e4aee983fe29f3a0fe3b9f9
-      SITE_TREE: c05bd88eb367f4ce03a10824a5e2015f0c92af37
-      SUBJECT_PIN: 5d2bc38db9bf5636c9dd13d881dddcf9d46aad11
+      SITE_PIN: 87b1f9c8700ef3abbb679b015d70deacb14b4a86
+      SITE_TREE: 7f05d87b8c4c574c1b5d4e2065eb19599a805544
+      SUBJECT_PIN: 188e2319d004736359ae3f46692f6e664a1c548b
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       D10_PIN: 196cf5eef40c1a1b81a10c53ff005a9fd170838a
       D10_PLAN_PIN: 67d609b5fc65e8bd4df4db8a557233261771b3b6
@@ -51,7 +51,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 7301494c01ef22996e4aee983fe29f3a0fe3b9f9
+          ref: 87b1f9c8700ef3abbb679b015d70deacb14b4a86
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -77,7 +77,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 5d2bc38db9bf5636c9dd13d881dddcf9d46aad11
+          ref: 188e2319d004736359ae3f46692f6e664a1c548b
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -268,7 +268,7 @@ jobs:
           test "$(git -C private-d07-work rev-parse HEAD)" = "$D07_WORK_PIN"
           if node --test private-d07-work/scripts/tests/d07-saved-order-evidence-export.test.mjs >"$stage/D07_EXPORT.log" 2>&1; then echo D07_EXPORT_SOURCE=PASS; else echo D07_EXPORT_SOURCE=FAIL; exit 1; fi
           if bun --tsconfig-override "$GITHUB_WORKSPACE/private-d06-cost/tsconfig.json" private-subject/PROGRAM/2026-11-21/OS_SERVICES/verify-w5-komplektovod-startup-source.mjs "$GITHUB_WORKSPACE/private-d06-cost" "$GITHUB_WORKSPACE/private-d07-work" >"$stage/D06_STARTUP.log" 2>&1; then
-            grep -E '^(D06_(NATIVE_STARTUP_RESULT|D03_CAPEX_PROJECTION|D03_CAPEX_MINOR|D03_SOURCE_SUBTOTAL_MINOR|D03_INVESTMENT_PROJECTION|D03_INCREMENTAL_CASH_MINOR|D03_WITHOUT_RECEIPTS_MINOR|D03_CAPEX_LIMIT_MINOR)|D07_(NATIVE_SAVED_ORDER|D03_JOINT_INVESTMENT|D03_IMPLEMENTATION_MINOR|D03_CAPEX_MINOR|D03_PROFIT_DELTA_MINOR|D03_INCREMENTAL_CASH_MINOR|D03_WITHOUT_RECEIPTS_MINOR))=' "$stage/D06_STARTUP.log"
+            grep -E '^(D06_(NATIVE_STARTUP_RESULT|D03_CAPEX_PROJECTION|D03_CAPEX_MINOR|D03_SOURCE_SUBTOTAL_MINOR|D03_INVESTMENT_PROJECTION|D03_INCREMENTAL_CASH_MINOR|D03_WITHOUT_RECEIPTS_MINOR|D03_CAPEX_LIMIT_MINOR)|D07_(NATIVE_SAVED_ORDER|D03_JOINT_INVESTMENT|D03_IMPLEMENTATION_MINOR|D03_CAPEX_MINOR|D03_PROFIT_DELTA_MINOR|D03_INCREMENTAL_CASH_MINOR|D03_WITHOUT_RECEIPTS_MINOR|D03_ACCEPTED_COST|D03_ACCEPTED_COST_MINOR|D03_ORDER_MARGIN_MINOR))=' "$stage/D06_STARTUP.log"
           else
             echo D06_STARTUP_RESULT=FAIL
             grep -oE 'ARTBAZY_D06_COST_[A-Z_]+|ARTBAZY_D07_WORK_[A-Z_]+|D07_[A-Z_]+' "$stage/D06_STARTUP.log" | sort -u || true
