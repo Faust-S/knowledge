@@ -39,7 +39,7 @@ jobs:
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-t3-040-release \
             --profile t3-040-social-accumulated-build \
-            --revision site=f9be6777364391b4b507bad57c8af6c013bf07da \
+            --revision site=9b121a38d34c8988a51f72bcd10d95acfe784bfc \
             --revision subject=95bb4d6b40fa1d94f9a080690e9fab10de8b5954 \
             --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 \
             --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
@@ -57,7 +57,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/club.iwxa.ru
-          ref: f9be6777364391b4b507bad57c8af6c013bf07da
+          ref: 9b121a38d34c8988a51f72bcd10d95acfe784bfc
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
