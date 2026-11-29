@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-material-pages",
+  "prepared_sha": "e16eac0fbd2f980122b7631ca094ccf24f6d068d",
+  "profile": "0.4.0-product-next-resource-calendars",
+  "revisions": {
+    "site": "70445da3ea09a958e0a38a017d6cb3190ef444b4",
+    "subject": "674688b16728cd7f7be82e4aa589f24d6039866a",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
