@@ -1,0 +1,60 @@
+name: D06 exact two-file visual formatting
+on:
+  push:
+    branches: ['ci/once/d06-t3-visual-format/*']
+    paths: ['.github/ci-requests/d06-t3-visual-format.json']
+  workflow_dispatch:
+concurrency:
+  group: d06-t3-qualification
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE: '4dde6dbad0dfb5307fc812ca8c6a557f04ec2653'
+      SITE_TREE: 'b5e22953c5b49166442d0c061ff59c5782b02d4b'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          path: pipeline
+          persist-credentials: false
+      - name: Admit exact one-time two-file format request
+        working-directory: pipeline
+        run: node .github/d06/verify-d06-visual-format.mjs
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/komplektovod.ru
+          ref: '4dde6dbad0dfb5307fc812ca8c6a557f04ec2653'
+          token: ${{ secrets.DOMEN }}
+          path: private/site
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Format only the two exact remaining files
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SITE"
+          test "$(git rev-parse HEAD^{tree})" = "$SITE_TREE"
+          dir="$RUNNER_TEMP/d06-prettier"
+          mkdir -p "$dir"
+          npm pack prettier@3.9.9 --pack-destination "$dir" --ignore-scripts > "$RUNNER_TEMP/d06-format-install.private.log" 2>&1 || { echo D06_FMT_INSTALL=FAIL; exit 1; }
+          tar -xzf "$dir/prettier-3.9.9.tgz" -C "$dir"
+          code=0
+          node "$GITHUB_WORKSPACE/pipeline/.github/d06/format-two-visual-files.cjs" "$dir" > "$RUNNER_TEMP/d06-format-two.private.log" 2>&1 || code=$?
+          grep -E '^D06_FMT_TWO_BLOB=[0-1]:[a-f0-9]{40}:[a-f0-9]{40}:[a-f0-9]{40}:[0-9]+:-?[0-9]+$|^D06_FMT_TWO_COORD=[0-1]:[][0-9,]+$|^D06_FMT_TWO=(PASS|FAIL)$' "$RUNNER_TEMP/d06-format-two.private.log" || true
+          exit "$code"
+      - name: Remove private checkout and temporary files
+        if: always()
+        shell: bash
+        run: |
+          rm -rf private "$RUNNER_TEMP/d06-prettier" "$RUNNER_TEMP"/d06-format-*.private.log
+          echo D06_T3_PLAINTEXT_PRIVATE_OUTPUT_UPLOADS=0
+          echo D06_T3_PRIVATE_LOGS_UPLOADED=0
