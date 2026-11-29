@@ -22,7 +22,7 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: 23de56dfeff6c0d3eba14f3bdab600dafb95b5ae
+      SITE_PIN: 2397b3ec89df091288d62ac4585c5d1362725f13
       SUBJECT_PIN: d641d153e0fc13fdf1d7b10307029f899af2e1ff
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=23de56dfeff6c0d3eba14f3bdab600dafb95b5ae --revision subject=d641d153e0fc13fdf1d7b10307029f899af2e1ff --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=2397b3ec89df091288d62ac4585c5d1362725f13 --revision subject=d641d153e0fc13fdf1d7b10307029f899af2e1ff --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 0811d52868431f6b5e8a9ee8db4e81f14cc1b0ac" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN c947eb4315349b1cfd28d88cb3c8d841baeda741" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -107,7 +107,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/content/instantiate-cloud-garden.ts)" = cb73ad2abbdcbf83e12403f4474bf320a8c66aa6
           test "$(git -C private-site rev-parse HEAD:src/components/hop/FeaturedWorksGallery.tsx)" = e8116db5e5b1958cec22fd075019aa5b7b051b41
           test "$(git -C private-site rev-parse HEAD:src/content/featured-works.ts)" = 6b756de3b51eee21363eee48e3af87a0efd145b2
-          test "$(git -C private-site rev-parse HEAD:scripts/qualify-authored-works-iwxa.ts)" = fe6393feed562e64628f218eaa5a17a736777c43
+          test "$(git -C private-site rev-parse HEAD:scripts/qualify-authored-works-iwxa.ts)" = 4f0e37941cdac747b0baea13b1c901e7bf0daa9b
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/rgba-png.ts)" = 69841edd1b6deac21a0e0d237e73492cfeefed8b
           echo D09_RUNTIME_STORYBOARD_RESTORED=PASS
           mkdir -p "$RUNNER_TEMP/d09-t3"
