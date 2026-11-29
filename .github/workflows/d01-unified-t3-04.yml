@@ -1,4 +1,4 @@
-name: D01 Learn current calculator copy and complete product qualification
+name: D01 Learn repaired career directions and product qualification
 on:
   workflow_dispatch:
   push:
@@ -23,11 +23,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=38f1ff18c3fbb12ba4e325666d11b64138e1f8a1 --revision subject=83f9106b6e90523153f9a146d8dc9842cd8679da --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=91987596f55beb10597fa99c2ed61d659957f51c --revision subject=83f9106b6e90523153f9a146d8dc9842cd8679da --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 38f1ff18c3fbb12ba4e325666d11b64138e1f8a1
+          ref: 91987596f55beb10597fa99c2ed61d659957f51c
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -65,7 +65,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = 38f1ff18c3fbb12ba4e325666d11b64138e1f8a1
+          test "$(git -C private/site rev-parse HEAD)" = 91987596f55beb10597fa99c2ed61d659957f51c
           test "$(git -C private/domain rev-parse HEAD)" = 83f9106b6e90523153f9a146d8dc9842cd8679da
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           test "$(git -C private/t2 rev-parse HEAD)" = 39a0b3205ea45a55c3db45b99f5bcf4f0283aef1
