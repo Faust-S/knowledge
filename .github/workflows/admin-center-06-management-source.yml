@@ -8,42 +8,42 @@ concurrency:
   group: admin-center-06-management-source
   cancel-in-progress: false
 env:
-  CENTER_PIN: 'eefd67c7bf7aafe0fb10e4b25946b1bd51b30bd6'
-  ONE_CORE_PIN: 'b2da930e89449c8adecfad18b1c3d61e53b7cb59'
-  PRIVATE_T3_PIN: '1a378fee98988902ab195f93e1dbaed2abf466be'
+  CENTER_PIN: '5d32639a129471d0b1bd9d90226b131aebc8172e'
+  ONE_CORE_PIN: '8996f601b78caf869652e275761a0f53709e1d8b'
+  PRIVATE_T3_PIN: '8d1ed336cff446c9475206494772f56fe17aa7f4'
   ATLAS_PIN: 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'
   BRTEST_PIN: '7cfb17870042cac824644140b7f0a587e244a20e'
-# Run only the unfinished original relay and private source qualification.
-# Center source/native jobs are recorded separately in run 46309180864.
 jobs:
-  original-relay:
+  original-core:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.ONE_CORE_PIN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Exact original source
+        run: test "$(git rev-parse HEAD)" = "$ONE_CORE_PIN"
+      - name: Compile original trusted realm and Exchange
+        working-directory: packages/t3-core
+        run: |
+          npm ci --no-audit --no-fund
+          npx --no-install tsc --noEmit
+      - name: Original isolated Workspace DOM
+        working-directory: packages/t3-core
+        run: npx --no-install vitest run tests/t3-d1-trusted-kernel-bootstrap.dom.test.tsx tests/t3-d1-mounted-signed-workspace.dom.test.tsx
+  private-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.ONE_CORE_PIN }}
           persist-credentials: false
           path: one-core
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.16.0'
-      - name: Exact original transport, D1 and management projection
-        working-directory: one-core
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$ONE_CORE_PIN"
-          node --test packages/t3-core/tests/t3-d1-original-control-http.test.mjs packages/t3-core/tests/t3-reconciliation-kernel-apply.test.mjs packages/t3-core/tests/t3-company-workspace-readback.test.mjs
-      - name: Compile exact original trusted realm
-        working-directory: one-core/packages/t3-core
-        shell: bash
-        run: |
-          npm ci --no-audit --no-fund
-          npx --no-install tsc --noEmit
-      - name: Original isolated Workspace DOM
-        working-directory: one-core/packages/t3-core
-        run: npx --no-install vitest run tests/t3-d1-trusted-kernel-bootstrap.dom.test.tsx tests/t3-d1-mounted-signed-workspace.dom.test.tsx
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/T3
@@ -51,17 +51,74 @@ jobs:
           token: ${{ secrets.T3 || secrets.DOMEN }}
           persist-credentials: false
           path: private-t3
-      - name: Private T3 changed management source and original regression (counts only)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Private exact original decision exchange, regression (counts only)
         working-directory: private-t3
         shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$PRIVATE_T3_PIN"
+          test "$(git -C ../one-core rev-parse HEAD)" = "$ONE_CORE_PIN"
           export IWXA_TEST_ORIGINAL_ONE_CORE="$GITHUB_WORKSPACE/one-core/packages/t3-core/src/t3/reconciliation-kernel-apply.mjs"
-          log="$RUNNER_TEMP/admin06-private-node.log"
-          code=0
-          node --test tests/management-task-inventory.test.mjs tests/management-application.test.mjs tests/admin-original-host-port.test.mjs tests/control-admin-interop.test.mjs >"$log" 2>&1 || code=$?
-          grep -E '^# (tests|pass|fail|cancelled|skipped) [0-9]+$' "$log" || true
-          echo "PRIVATE_T3_NODE_EXIT=$code"
-          rm -f "$log"
-          exit "$code"
+          for testfile in management-decision-receipt management-task-inventory management-application control-admin-interop reconciliation; do
+            log="$RUNNER_TEMP/admin06-private-$testfile.log"
+            code=0
+            node --test "tests/$testfile.test.mjs" >"$log" 2>&1 || code=$?
+            echo "SUITE=$testfile EXIT=$code"
+            grep -E '^# (tests|pass|fail|cancelled|skipped) [0-9]+$' "$log" || true
+            # For failures expose only case numbers, never private test names,
+            # stack traces, source code, arguments, or work data.
+            sed -nE 's/^not ok ([0-9]+) .*/FAILED_CASE=\1/p' "$log" || true
+            rm -f "$log"
+            if [ "$code" != 0 ]; then failed=1; fi
+          done
+          exit "${failed:-0}"
+  center:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: ${{ env.CENTER_PIN }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Atlas
+          ref: ${{ env.ATLAS_PIN }}
+          path: vendor/atlas
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Br-test
+          ref: ${{ env.BRTEST_PIN }}
+          path: vendor/brtest
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CENTER_PIN"
+          test "$(git -C vendor/atlas rev-parse HEAD)" = "$ATLAS_PIN"
+          test "$(git -C vendor/brtest rev-parse HEAD)" = "$BRTEST_PIN"
+      - run: npm install --no-audit --no-fund
+      - if: matrix.os == 'ubuntu-latest'
+        run: npm test
+      - run: npm run build
+      - if: matrix.os == 'windows-2022'
+        uses: dtolnay/rust-toolchain@stable
+      - if: matrix.os == 'windows-2022'
+        name: Native Rust decision boundary tests
+        shell: pwsh
+        run: |
+          cargo test --manifest-path src-tauri/Cargo.toml management_decision_export_tests
+          if ($LASTEXITCODE -ne 0) {throw 'CENTER_MANAGEMENT_NATIVE_TEST_FAILED'}
