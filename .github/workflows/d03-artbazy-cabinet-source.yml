@@ -64,6 +64,7 @@ jobs:
           node --input-type=module - "$f" <<'JS'
           import {readFileSync} from 'node:fs';
           const s=readFileSync(process.argv[2],'utf8');
+          for(const m of [...new Set(s.match(/OFFER_EFFECT_CONTRACT_PATH record(?:\.[A-Za-z_]+|\[\])*(?: \((?:type [a-z]+|missing|extra keys)\))?/g)||[])])console.log('DIAG_PATH='+m);
           for(const code of [...new Set(s.match(/\b(?:OFFER_EFFECT_[A-Z_]+|DECISION_EFFECT_[A-Z_]+|ERR_[A-Z_]+|TypeError|ReferenceError|AssertionError)\b/g)||[])])console.log('DIAG_CODE='+code);
           for(const m of [...s.matchAll(/(?:^|\n)\s+at (?:[A-Za-z0-9_.<>]+ \()?[^\n]*\/(w5-[A-Za-z0-9_.-]+\.mjs):(\d+):(\d+)/g)].slice(0,20))console.log('DIAG_LOCATION='+m[1]+':'+m[2]+':'+m[3]);
           JS
