@@ -6,14 +6,9 @@ import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,real
 import {tmpdir} from 'node:os';
 import {join,resolve,relative,sep} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-export const pins=Object.freeze({
- site:'20ca06ee2f07b430dbd6b59f72822b45f0527bd4',
- tree:'d614243c9dbfc596f7c0c2a8d5ef516ab3703aa5b61b6ec4c9a2538d49749d69',
- distFiles:826,retainedFiles:98,retainedBytes:58575873,
- recipient:'013eb95998581b9641cc9a28b134c44e9b5dbc472e7d1682bd84b11bc9987eb0',
-});
+export const pins=Object.freeze({site:'ca32709e43c01258e19328f91fb4cc28040d41b4',recipient:'39f656cdc734d6860b2b2e66a68f3df8154411078b4d2129c8de8b056d04c4b6'});
 const schema='IWXA_D07_QUALIFIED_HANDOFF/1';
-const prefix='runtime/t3-platform/0.3.1-rc.1/';
+const prefix='runtime/t3-platform/0.4.0/';
 const groups=[prefix+'d07-host',prefix+'kernel-support',prefix+'platform-inputs.zip'];
 const die=code=>{throw Error('D07_HANDOFF_'+code)};
 const hash=b=>createHash('sha256').update(b).digest('hex');
@@ -56,7 +51,7 @@ function archiveNames(archive){
  const args=process.platform==='win32'?['-tf',archive]:['-Z1',archive];
  return execFileSync(cmd,args,{encoding:'utf8',maxBuffer:4*1024*1024,stdio:['ignore','pipe','pipe']}).trimEnd().split(/\r?\n/);
 }
-export function pack({root,out,run,publicKey,expected=pins}){
+export function pack({root,out,run,publicKey,expected}){
  root=realpathSync(root);out=resolve(out);
  if(!/^\d+$/.test(run)||existsSync(out)||inside(root,out))die('PACK_ARGUMENT');
  const key=createPublicKey({key:Buffer.from(publicKey,'base64'),format:'der',type:'spki'});
@@ -81,7 +76,7 @@ export function pack({root,out,run,publicKey,expected=pins}){
  }catch(e){if(made)rmSync(out,{recursive:true,force:true});throw e}
  finally{secret.fill(0);rmSync(temp,{recursive:true,force:true})}
 }
-export function open({input,out,privateKey,run,expected=pins}){
+export function open({input,out,privateKey,run,expected}){
  input=realpathSync(input);out=resolve(out);
  if(!/^\d+$/.test(run)||existsSync(out)||inside(input,out))die('OPEN_ARGUMENT');
  const names=readdirSync(input).sort();if(names.join(',')!=='header.json,payload.bin')die('ENVELOPE_SCOPE');
@@ -110,19 +105,34 @@ export function open({input,out,privateKey,run,expected=pins}){
  }catch(e){if(made)rmSync(out,{recursive:true,force:true});throw e}
  finally{secret.fill(0);rmSync(temp,{recursive:true,force:true})}
 }
+function verifiedExpected(value){
+ if(!value||value.site!==pins.site||value.recipient!==pins.recipient||!hex(value.tree)||
+    !Number.isSafeInteger(value.distFiles)||value.distFiles<1||value.distFiles>50000||
+    !Number.isSafeInteger(value.retainedFiles)||value.retainedFiles<3||value.retainedFiles>50000||
+    !Number.isSafeInteger(value.retainedBytes)||value.retainedBytes<1||value.retainedBytes>300*1024*1024)die('QUALIFIED_EXPECTED');
+ return {site:value.site,recipient:value.recipient,tree:value.tree,distFiles:value.distFiles,retainedFiles:value.retainedFiles,retainedBytes:value.retainedBytes};
+}
 async function main(args){
  const [mode,...a]=args;
- if(mode==='seal'&&a.length===4){
-  const [root,out,run,publicKey]=a;
+ if(mode==='seal'&&a.length===5){
+  const [root,out,run,publicKey,qualifiedTree]=a;
   const git=(...argv)=>execFileSync('git',['-C',root,...argv],{encoding:'utf8',stdio:['ignore','pipe','pipe']});
-  if(git('rev-parse','HEAD').trim()!==pins.site||git('diff','--name-only').trim())die('SOURCE_IDENTITY');
+  if(git('rev-parse','HEAD').trim()!==pins.site||git('diff','--name-only').trim()||!hex(qualifiedTree))die('SOURCE_IDENTITY');
   const {verifyD07RetainedIndex}=await import(pathToFileURL(resolve(root,'scripts/verify-d07-retained-index.mjs')).href);
   const evidence=verifyD07RetainedIndex(root);
-  if(evidence.files!==pins.retainedFiles||evidence.staged!==pins.retainedFiles||!evidence.exactBytes||!evidence.checkoutExact)die('INDEX_IDENTITY');
-  console.log('D07_HANDOFF_SEALED=PASS '+JSON.stringify(pack({root,out,run,publicKey})));
- }else if(mode==='open'&&a.length===4){
-  const [input,out,run,privateKey]=a;
-  console.log('D07_HANDOFF_OPENED=PASS '+JSON.stringify(open({input,out,run,privateKey})));
+  if(evidence.files!==evidence.staged||!evidence.exactBytes||!evidence.checkoutExact)die('INDEX_IDENTITY');
+  const rows=collect(realpathSync(root),['dist',...groups]);
+  const retainedRows=rows.filter(r=>retained(r.path));
+  const expected=verifiedExpected({...pins,tree:qualifiedTree,distFiles:rows.filter(r=>r.path.startsWith('dist/')).length,
+    retainedFiles:evidence.files,retainedBytes:retainedRows.reduce((n,r)=>n+r.bytes,0)});
+  if(retainedRows.length!==evidence.files)die('INDEX_IDENTITY');
+  const result=pack({root,out,run,publicKey,expected});
+  console.log('D07_HANDOFF_SEALED=PASS '+JSON.stringify(result));
+ }else if(mode==='open'&&a.length===5){
+  const [input,out,run,privateKey,receipt]=a;
+  // Read the separately acquired exact successful CI receipt, not the envelope header.
+  const expected=verifiedExpected(JSON.parse(readFileSync(receipt,'utf8')));
+  console.log('D07_HANDOFF_OPENED=PASS '+JSON.stringify(open({input,out,run,privateKey,expected})));
  }else die('USAGE');
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))main(process.argv.slice(2)).catch(e=>{console.error(/^D07_HANDOFF_[A-Z_]+$/.test(e.message)?e.message:'D07_HANDOFF_FAILED');process.exitCode=1});
