@@ -22,11 +22,11 @@ gate() {
 case "${1:-}" in
  source)
   test "$(git -C 'domain' rev-parse HEAD)" = '71cc020e6afa0aa682ec14a3fecb6eaab22e3589'
-test "$(git -C 'site' rev-parse HEAD)" = '4696ebaeab9829bc8d34f8b6c88e3e710ddd89c7'
+test "$(git -C 'site' rev-parse HEAD)" = 'fcb83e4e17e37b1d2d1883ad764aec48ea66feb7'
 test "$(git -C 't3' rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
 test "$(git -C 'assistant' rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
 test "$(git -C 't2' rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
-  test "$(git -C site rev-parse HEAD^{tree})" = '30bcb8cc663b2e25a6c622d8e5c9ffe8103145f8'
+  test "$(git -C site rev-parse HEAD^{tree})" = 'fe9dc8166873d4225b95dabc935ff32ada99d048'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core/src)" = 'ea6458132b8068102d90c63e6d37b100eafd26dc'
   test "$(git -C d06-site rev-parse HEAD)" = '13aa40468b69d5da90dc793a11b9ed34b4726165'
@@ -71,7 +71,23 @@ PY
   gate ADAPTERS npm run test:d08:adapters
   source_status=0
   gate LOCK npm run check:npm-lock || source_status=1
-  gate LINT npm run lint || source_status=1
+  gate LINT npm run lint -- --format json --output-file "$RUNNER_TEMP/d08-eslint.json" || source_status=1
+  if test -s "$RUNNER_TEMP/d08-eslint.json"; then
+    python - "$RUNNER_TEMP/d08-eslint.json" <<'PY'
+import sys,json,hashlib,re
+from pathlib import Path
+rows=json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+for row in rows:
+    f=Path(row["filePath"])
+    try: rel=f.relative_to(Path.cwd()).as_posix()
+    except ValueError: continue
+    for m in row.get("messages",[]):
+        if m.get("severity")!=2: continue
+        rule=m.get("ruleId") or "parse"
+        if not re.fullmatch(r"(?:@?[a-z0-9-]+/)?[a-z0-9-]{1,80}",rule): rule="unclassified"
+        print("D08_LINT_ERROR path_sha256="+hashlib.sha256(rel.encode()).hexdigest()+" line="+str(int(m.get("line") or 0))+" column="+str(int(m.get("column") or 0))+" rule="+rule)
+PY
+  fi
   gate BROWSER_SYNTAX node --check tests/d08-t3-release-browser.mjs || source_status=1
   gate PREVIEW_SYNTAX node --check scripts/preview-t3.mjs || source_status=1
   # The original TypeScript gate invokes Vite's route-tree generator. The
@@ -127,7 +143,7 @@ print("D08_SINGLE_INTEGRATED_DIST=PASS")
 print("D08_OFFLINE_DECLARED_FILES="+str(len(m["files"])))
 print("D08_PRODUCT_ACCEPTED=false")
 PY
-  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 4696ebaeab9829bc8d34f8b6c88e3e710ddd89c7 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip"
+  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head fcb83e4e17e37b1d2d1883ad764aec48ea66feb7 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip"
   python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY'
 import json,sys
 from pathlib import Path
