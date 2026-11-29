@@ -598,7 +598,7 @@ export async function qualifyOriginalC3OwnerOnProtectedK036({client,reconnect,an
 // history candidate. The boundary report is evidence, NOT acceptance of
 // incomplete, unauthorized or copied archives. All fixtures are synthetic.
 export async function observeProtectedOriginalC3Exchange({client,limitedExporter,ordinaryExporter,openEmpty,
-    anchorSchema,revisionSchema,schemaVersion,serviceId,containsArchiveText,check,same,expectReject,requireClosure=false,writeIncompleteFixture,readIncompleteFixture,onObservations}){
+    anchorSchema,revisionSchema,schemaVersion,serviceId,containsArchiveText,check,same,expectReject,requireClosure=false,requireCopy=false,reconnect,writeIncompleteFixture,readIncompleteFixture,onObservations}){
   const scope='qualification-c3-protected-exchange',copyScope=scope+'-copy';
   const options={historyMode:'protected',anchorSchema,revisionSchema,schemaVersion,serviceId};
   const open=(c,workspaceId,extra={})=>openK036C3QualificationOwner({client:c,workspaceId,...options,...extra});
@@ -676,6 +676,7 @@ export async function observeProtectedOriginalC3Exchange({client,limitedExporter
   }
   // Independently restore the full package through original secure preview
   // and commit, and compare original record identities and material bytes.
+  let completedSource=null;
   const fresh=await openEmpty();
   const restored=await observe(async()=>{
     await importArchive(fresh,full);
@@ -696,6 +697,59 @@ export async function observeProtectedOriginalC3Exchange({client,limitedExporter
     const replay=await applyWorkspaceMethodRevision(resumeArgs);
     same('restored completed operation is idempotent',[replay.alreadyPresentCount,replay.revisedCount],[2,0]);
     same('restored audit has only one additional revision',(await owner.owner.audit()).length,audit.length+1);
+    if(requireCopy){
+      const alternativeId='exchange-independent-option';
+      const request={owner:owner.owner,workspaceId:scope,projectId,targetProjectId:alternativeId,
+        selected:made.method,objects:restoredObjects,operationId:'exchange-independent-alternative',knowledgeAt:time3};
+      const preview=await previewWorkspaceMethodAlternative(request);
+      same('source alternative ready',preview.state,'ALTERNATIVE_READY');
+      const alternative=await createWorkspaceMethodAlternativeThroughSourceOwner({...request,confirmationDigest:preview.confirmationDigest});
+      same('source alternative original owner records',alternative.createdCount,5);
+      const sourceRows=order(await owner.owner.audit());
+      const snapshots=await Promise.all(sourceRows.map(row=>fresh.t1.getObjectRevision(scope,row.recordId)));
+      const sourceArchive=await fresh.t2.exportPackage(pack);
+      const sourceCurrent=await readWorkspaceMethodFromSourceOwner({owner:owner.owner,workspaceId:scope,projectId});
+      const copied=await observe(async()=>{
+        const copyPlan={mode:'new-workspace',target_workspace:copyScope,workspace_id_map:{[scope]:copyScope}};
+        await importArchive(fresh,sourceArchive,copyPlan);
+        const active=await reconnect(),local=await open(active,copyScope);
+        const localAudit=order(await local.owner.audit());
+        same('copied audit retains original revision count',localAudit.length,sourceRows.length);
+        same('all inherited record identities preserved',localAudit.map(r=>r.recordId),sourceRows.map(r=>r.recordId));
+        for(const snapshot of snapshots){
+          const row=await active.t1.getObjectRevision(copyScope,snapshot.record.recordId);
+          if(!row||JSON.stringify(row.origin?.transfers)!==JSON.stringify([{source_workspace_id:scope,target_workspace_id:copyScope,package_digest:sourceArchive.package_digest}])
+              ||JSON.stringify(row.origin?.record)!==JSON.stringify(snapshot.record)||row.record.refs.workspaceId!==copyScope)
+            throw Object.assign(Error('copy exact source snapshot or transfer binding mismatch'),{code:'COPY_ORIGIN_MISMATCH'});
+        }
+        check('all inherited snapshots and package-bound transfer provenance verified',true);
+        const localCurrent=await readWorkspaceMethodFromSourceOwner({owner:local.owner,workspaceId:copyScope,projectId});
+        same('copied current method content',exact(localCurrent.draft),exact(target));
+        same('copied selected Work identities',localCurrent.workRefs.map(r=>r.recordId),sourceCurrent.workRefs.map(r=>r.recordId));
+        const firstOrigin=await readWorkspaceMethodAlternativeOrigin({owner:local.owner,workspaceId:copyScope,projectId:alternativeId});
+        same('copied alternative exact historical origin',[firstOrigin.state,firstOrigin.origin.workspaceId,exact(firstOrigin.source.draft)],['ORIGIN_VERIFIED',copyScope,exact(draft)]);
+        same('copied actual attachment bytes',Array.from((await active.t1.getAsset(copyScope,'exchange-original-attachment')).bytes),Array.from(materialBytes));
+        const localObjects=[(await active.t1.getObject(copyScope,materialId)).object];
+        const localDraft=edit(target,'compute','Independent copied calculation');
+        const localRequest={owner:local.owner,workspaceId:copyScope,projectId,expected:localCurrent,draft:localDraft,
+          objects:localObjects,operationId:'exchange-copy-edit',knowledgeAt:'2026-11-27T12:04:00.000000001Z'};
+        const localEdit=await applyWorkspaceMethodRevision(localRequest);
+        same('independent copy editable',exact(localEdit.method.draft),exact(localDraft));
+        same('copy edit retains original source',[exact((await readWorkspaceMethodFromSourceOwner({owner:(await open(active,scope)).owner,workspaceId:scope,projectId})).draft),(await (await open(active,scope)).owner.audit()).length],[exact(target),sourceRows.length]);
+        const editedRows=order(await local.owner.audit());
+        const replay=await applyWorkspaceMethodRevision(localRequest);
+        same('copy edit replay writes no extra records',[replay.revisedCount,(await local.owner.audit()).length],[0,editedRows.length]);
+        const duplicate=await observe(()=>importArchive(active,sourceArchive,copyPlan));
+        same('duplicate copy cannot overwrite edited copy',duplicate.status,'REJECTED');
+        same('duplicate copy preserves local revision set',exact(order(await local.owner.audit())),exact(editedRows));
+        const localSnapshot=await active.t1.getObjectRevision(copyScope,localEdit.method.workRefs.find(r=>r.recordId!==localCurrent.workRefs.find(q=>q.objectId===r.objectId)?.recordId).recordId);
+        check('new independent revision has local origin without inherited provenance',localSnapshot.record.refs.workspaceId===copyScope&&!localSnapshot.origin);
+        const localArchive=await active.t2.exportPackage({...pack,workspaces:[copyScope]});
+        completedSource={localArchive,localDraft,editedRows,sourceArchive,sourceRows,snapshots,alternativeId,localSnapshot};
+        return {exactInheritedRecords:sourceRows.length,localRecords:editedRows.length,originalUnchanged:true,duplicateRefused:true,attachment:true,alternativeOrigin:true};
+      });
+      observations.completeIndependentCopy={...summarize(copied),...copied.value};
+    }
     return {exactHistory:true,materialBytes:true,resumed:true,idempotent:true};
   });
   observations.sameIdRestore={...summarize(restored),stage:importStage,...restored.value};
@@ -722,6 +776,49 @@ export async function observeProtectedOriginalC3Exchange({client,limitedExporter
   const copyRead=copiedWorkspace?await observe(()=>independent.t1.getObjectRevision(copyScope,'exchange-exclusive-1')):null;
   observations.independentCopy={...summarize(copied),workspaceCreated:!!copiedWorkspace,
     historyReadable:copyRead?.status==='RETURNED'&&!!copyRead.value,historyReadStatus:copyRead?.status??null};
+  if(requireCopy&&completedSource){
+    const c=completedSource,localArchive=c.localArchive;
+    const cold=await openEmpty();
+    const restoredCopy=await observe(async()=>{
+      await importArchive(cold,localArchive);
+      const active=await reconnect(),local=await open(active,copyScope);
+      check('same-ID copy restoration does not require original Workspace',!await active.t1.getWorkspace(scope));
+      same('cold copied method content',exact((await readWorkspaceMethodFromSourceOwner({owner:local.owner,workspaceId:copyScope,projectId})).draft),exact(c.localDraft));
+      same('cold copied original audit',exact(order(await local.owner.audit())),exact(c.editedRows));
+      const first=await active.t1.getObjectRevision(copyScope,c.snapshots[0].record.recordId);
+      same('cold original snapshot provenance preserved',first.origin.record,c.snapshots[0].record);
+      same('cold copied archive semantic digest',(await active.t2.exportPackage({...pack,workspaces:[copyScope]})).manifest.semantic_digest,localArchive.manifest.semantic_digest);
+      return {originalAbsent:true,exactHistory:true};
+    });
+    observations.restoredCopy={...summarize(restoredCopy),...restoredCopy.value};
+    const nextScope=copyScope+'-next',next=await openEmpty();
+    const nextCopy=await observe(async()=>{
+      await importArchive(next,localArchive,{mode:'new-workspace',target_workspace:nextScope,workspace_id_map:{[copyScope]:nextScope}});
+      const active=await reconnect(),local=await open(active,nextScope);
+      check('copy of copy needs neither previous Workspace',!await active.t1.getWorkspace(scope)&&!await active.t1.getWorkspace(copyScope));
+      const methodRead=await readWorkspaceMethodFromSourceOwner({owner:local.owner,workspaceId:nextScope,projectId});
+      same('copy of copy reads independently edited method',exact(methodRead.draft),exact(c.localDraft));
+      const nextAudit=order(await local.owner.audit());
+      same('copy of copy has all revision identities',nextAudit.map(r=>r.recordId),c.editedRows.map(r=>r.recordId));
+      const inherited=await active.t1.getObjectRevision(nextScope,c.snapshots[0].record.recordId);
+      same('two transfer hops retained',[inherited.origin.workspace_id,inherited.origin.record,inherited.origin.transfers],
+        [scope,c.snapshots[0].record,[{source_workspace_id:scope,target_workspace_id:copyScope,package_digest:c.sourceArchive.package_digest},
+         {source_workspace_id:copyScope,target_workspace_id:nextScope,package_digest:localArchive.package_digest}]]);
+      const mixed=await active.t1.getObjectRevision(nextScope,c.localSnapshot.record.recordId);
+      same('mixed-origin locally created revision provenance',[mixed.origin.workspace_id,mixed.origin.record,mixed.origin.transfers],
+        [copyScope,c.localSnapshot.record,[{source_workspace_id:copyScope,target_workspace_id:nextScope,package_digest:localArchive.package_digest}]]);
+      const alternative=await readWorkspaceMethodAlternativeOrigin({owner:local.owner,workspaceId:nextScope,projectId:c.alternativeId});
+      same('copy of copy reads exact alternative lineage',[alternative.state,alternative.origin.workspaceId,exact(alternative.source.draft)],['ORIGIN_VERIFIED',nextScope,exact(draft)]);
+      same('copy of copy restores exact attachment',Array.from((await active.t1.getAsset(nextScope,'exchange-original-attachment')).bytes),Array.from(materialBytes));
+      return {exactHistory:true,twoTransfers:true,mixedOrigin:true,alternativeOrigin:true,sourceAbsent:true};
+    });
+    observations.copyOfCopy={...summarize(nextCopy),...nextCopy.value};
+  }
+  if(requireCopy){
+    const missingMapTarget=await openEmpty();
+    const missing=await observe(()=>importArchive(missingMapTarget,full,{mode:'new-workspace',target_workspace:copyScope}));
+    observations.missingCopyMap={...summarize(missing),workspaceCreated:!!await missingMapTarget.t1.getWorkspace(copyScope)};
+  }
   onObservations?.({status:'PROTECTED_EXCHANGE_OBSERVED',...observations});
   if(requireClosure){
     same('complete same-ID archive restoration and method continuation',[observations.sameIdRestore.status,observations.sameIdRestore.exactHistory,observations.sameIdRestore.resumed,observations.sameIdRestore.idempotent],['RETURNED',true,true,true]);
@@ -729,9 +826,15 @@ export async function observeProtectedOriginalC3Exchange({client,limitedExporter
     same('ordinary exporter without history permission denied',[observations.noHistoryGrant.status,observations.noHistoryGrant.historySnapshotVisible],['REJECTED',false]);
     same('incomplete protected archive cannot be exported',observations.noHistoryExport.status,'REJECTED');
     same('incomplete protected import plan is atomic refusal',[observations.incompletePlan.status,observations.incompletePlan.workspaceCreated],['REJECTED',false]);
-    same('unsupported scope change is refused before creating a target Workspace',[observations.independentCopy.status,observations.independentCopy.workspaceCreated],['REJECTED',false]);
+    if(requireCopy){
+      same('explicit independent copy restores protected historical address',[observations.independentCopy.status,observations.independentCopy.workspaceCreated,observations.independentCopy.historyReadable],['RETURNED',true,true]);
+      same('complete independent methodology copy qualified',observations.completeIndependentCopy?.status,'RETURNED');
+      same('cold same-ID edited copy qualified',observations.restoredCopy?.status,'RETURNED');
+      same('independent copy of edited copy qualified',observations.copyOfCopy?.status,'RETURNED');
+      same('unsupported implicit mapping refused atomically',[observations.missingCopyMap.status,observations.missingCopyMap.workspaceCreated],['REJECTED',false]);
+    }else same('unsupported scope change is refused before creating a target Workspace',[observations.independentCopy.status,observations.independentCopy.workspaceCreated],['REJECTED',false]);
     if(readIncompleteFixture)same('legacy incomplete archive denied before target creation',[observations.legacyIncompleteImport.status,observations.legacyIncompleteImport.workspaceCreated],['REJECTED',false]);
   }
-  return {status:requireClosure?'PASS_PROTECTED_EXCHANGE_CLOSURE':'OBSERVED_PROTECTED_EXCHANGE_BOUNDARIES',...observations,productionAdapterApproved:false};
+  return {status:requireCopy?'PASS_PROTECTED_EXCHANGE_COPY':requireClosure?'PASS_PROTECTED_EXCHANGE_CLOSURE':'OBSERVED_PROTECTED_EXCHANGE_BOUNDARIES',...observations,productionAdapterApproved:false};
 }
 
