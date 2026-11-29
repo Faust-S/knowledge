@@ -79,7 +79,7 @@ const taskOwner={readAcceptedRun:(taskId,binding)=>call('run',{taskId,binding}),
 const guarded=async action=>action();
 let phase='SETUP';
 try{
- const objects=[{workspace_id:workspaceId,object_id:'offers',revision:1,schema_id:'fixture.material',schema_version:'1.0.0',
+ const objects=[{workspace_id:workspaceId,object_id:'offers',revision:1,schema_id:'fixture.material',schema_version:'1.0.0',extensions:{},
  data:{quantity:150,offers:[{supplier:'A',rub:520,days:5},{supplier:'B',rub:490,days:12},{supplier:'C',rub:505,days:7}]}}];
  const {owner}=await createProjectProcessSourceOwnerQualificationHarness();
  const draft={templateId:'purchase-method',templateRevision:'1',projectId,name:'Supplier comparison',
