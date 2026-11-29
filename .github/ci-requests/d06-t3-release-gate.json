@@ -1,0 +1,15 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "site": "4c96b48ad7f768599530a7a0d54a10570b56ab9c",
+  "siteTree": "d036a68aa46d76f12cafe7b9e8f8718f463d55b9",
+  "owner": "4df800a02028054bf66f022a32e3f802480f0e42",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "coreTree": "a47dcb97a932a9cc77b8870fdbba87bedd349ab3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "archive": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+  "profile": "t3-040-complete-static-and-production-retention",
+  "attempt": 20,
+  "workflow": "d06-t3-release-gate",
+  "prepared": "52c5fe5748fc9c13f105f58c8a03d5fea22cee88",
+  "reason": "Complete the previously blocked normative static gate after a verified test-only formatting change, prepare exact production-origin inputs, prove two local rebuilds, and transport only authenticated ciphertext through public knowledge"
+}
