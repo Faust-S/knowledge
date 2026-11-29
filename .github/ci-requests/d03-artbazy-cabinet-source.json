@@ -1,0 +1,15 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "5910368b36fa3bd9c63236b6f8b79d54278fcb91",
+  "site": "b769b9becd343baee25ce090b464e2d40b1d4536",
+  "siteTree": "72e54152aa894e0018ec966a1816cb174a44fa0d",
+  "subject": "e14d3ff812dc00123b7ba45243a706e92505fb9d",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Joint original owner reports and independent revenue/cost sources through the existing enterprise cycle; commercial desk route and review"
+}
