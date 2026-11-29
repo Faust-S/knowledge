@@ -1,14 +1,14 @@
-name: D07 working homepage source qualification
+name: D07 offer history source qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-home-workbench/4728137a2cecd35e265bd0b25038c4f058e82428'
+      - 'ci/once/d07-offer-history/fea68501067e8dafa2ba648c6d8d56611e93eb48'
     paths:
-      - '.github/ci-requests/d07-home-workbench.json'
+      - '.github/ci-requests/d07-offer-history.json'
 permissions:
   contents: read
 concurrency:
-  group: d07-home-workbench-source
+  group: d07-offer-history-source
   cancel-in-progress: false
 jobs:
   source:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-home-workbench.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-offer-history.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-home-workbench.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-offer-history.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 working homepage source qualification","site":"4728137a2cecd35e265bd0b25038c4f058e82428","domain":"08ecb100415d24e59614de151494d8ae168a4483","siteTree":"762a12b3b7d6937beea50720a2e744bffe764fbe","domainTree":"cdf3abdf86393d8d25737d78549c2479f91dc5c6","scope":"source-only","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 offer history source qualification","site":"fea68501067e8dafa2ba648c6d8d56611e93eb48","domain":"dc45b49946cdbd714a6d25e8f148d5db985c14c3","siteTree":"35a32d65cd5d81f8644091cffe050ca53606e693","domainTree":"269c01d00889ce18ad0608daed17c7cd615b31ff","scope":"source-only","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -50,14 +50,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod
-          ref: 08ecb100415d24e59614de151494d8ae168a4483
+          ref: dc45b49946cdbd714a6d25e8f148d5db985c14c3
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/domain
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 4728137a2cecd35e265bd0b25038c4f058e82428
+          ref: fea68501067e8dafa2ba648c6d8d56611e93eb48
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/site
@@ -65,10 +65,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '4728137a2cecd35e265bd0b25038c4f058e82428'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '762a12b3b7d6937beea50720a2e744bffe764fbe'
-          test "$(git -C private/domain rev-parse HEAD)" = '08ecb100415d24e59614de151494d8ae168a4483'
-          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 'cdf3abdf86393d8d25737d78549c2479f91dc5c6'
+          test "$(git -C private/site rev-parse HEAD)" = 'fea68501067e8dafa2ba648c6d8d56611e93eb48'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '35a32d65cd5d81f8644091cffe050ca53606e693'
+          test "$(git -C private/domain rev-parse HEAD)" = 'dc45b49946cdbd714a6d25e8f148d5db985c14c3'
+          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '269c01d00889ce18ad0608daed17c7cd615b31ff'
           python3 - <<'PY'
           import subprocess
           def trees(root):
@@ -83,6 +83,15 @@ jobs:
           domain,site = trees('private/domain'),trees('private/site')
           assert len(domain) == 445 and all(site.get(p) == h for p,h in domain.items())
           print('D07_SUBJECT_SOURCE_PARITY=445/445')
+          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','service-order-contract.ts']
+          def blob(repo,path):
+              return subprocess.check_output(['git','-C',repo,'rev-parse','HEAD:'+path]).strip()
+          for name in names:
+              assert blob('private/domain','src/domain/'+name) == blob('private/site','src/domain/'+name)
+              if name != 'service-order-contract.ts':
+                  assert blob('private/site','src/domain/'+name) == blob('private/site','t2-site-module/uslugovod/'+name)
+          print('D07_OFFER_DOMAIN_SOURCE_PARITY=7/7')
+          print('D07_OFFER_HOST_SOURCE_PARITY=6/6')
           PY
       - uses: actions/setup-node@v4
         with:
@@ -108,7 +117,7 @@ jobs:
           import {readFileSync,existsSync} from 'node:fs';
           import {spawnSync} from 'node:child_process';
           const pkg=JSON.parse(readFileSync('package.json','utf8'));
-          const names=['test:top1000','test:product-first','test:next500-latest','test:t3-stage-continuity','t3:test-local','test:home'];
+          const names=['test:top1000','test:product-first','test:next500-latest','test:t3-stage-continuity','t3:test-local','test:home','test:offer-comparison','test:offer-history'];
           const files=[...new Set(names.flatMap(name=>{
             const script=pkg.scripts[name];
             if(typeof script!=='string')throw Error('D07_REGRESSION_COMMAND_MISSING');
