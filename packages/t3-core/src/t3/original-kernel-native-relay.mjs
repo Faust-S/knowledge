@@ -4,13 +4,23 @@
 // create a second Host. Native Reconciliation/SubjectBinding decides what to
 // dispatch; this link carries only the already-authorized exact command.
 import {randomBytes} from "node:crypto";
+import {decodeOriginalKernelRelayAsset} from "./original-kernel-relay-asset-wire.mjs";
 const METHODS=Object.freeze({
   getWorkspace:"t1.getWorkspace",
   createWorkspace:"t1.createWorkspace",
   commitObjectGraph:"t1.commitObjectGraph",
   getObject:"t1.getObject",
+  listObjects:"t1.listObjects",
+  getObjectRevision:"t1.getObjectRevision",
+  listAssets:"t1.listAssets",
+  getAsset:"t1.getAsset",
   listEventsSince:"t1.listEventsSince",
 });
+// Keep one issued command. Read-only Project/Work fan-out may wait in
+// this bounded session queue; writes never queue or overtake a read.
+const READ_METHODS=new Set(["getWorkspace","getObject","listObjects","getObjectRevision",
+  "listAssets","getAsset","listEventsSince"]);
+const MAX_WAITING_READS=128;
 const CODE=/^[A-Z][A-Z0-9_]{4,99}$/;
 const fail=code=>{throw Object.assign(Error(code),{code});};
 const check=(ok,code)=>{if(!ok)fail(code);};
@@ -32,6 +42,7 @@ export function createOriginalKernelNativeRelay({
     Number.isSafeInteger(idleLeaseMs)&&idleLeaseMs>=1000&&idleLeaseMs<=120000,
     "T3_D3_ORIGINAL_KERNEL_RELAY_HOST_REQUIRED");
   let live=null,pending=null,closed=false,nextId=1,attaching=null;
+  const waitingReads=[];
   // Exactly one pending HTTP long-poll on the original Control. The signed
   // native owner can wake it immediately instead of waiting for hidden
   // WebView timer callbacks (which Windows/WebView2 may throttle).
@@ -52,6 +63,9 @@ export function createOriginalKernelNativeRelay({
       clearTimeout(call.timer);
       call.reject(Object.assign(Error(reason),{code:reason}));
     }
+    for(const call of waitingReads.splice(0))
+      call.reject(Object.assign(Error("T3_D3_ORIGINAL_KERNEL_SESSION_CHANGED"),{
+        code:"T3_D3_ORIGINAL_KERNEL_SESSION_CHANGED"}));
     if(prior){try{onDetach();}catch{/* never restore a stale Host */}}
   };
   // The existing browser "next" long-poll renews this native session lease.
@@ -85,24 +99,36 @@ export function createOriginalKernelNativeRelay({
     getWorkspace:ws=>dispatch("getWorkspace",[ws],epoch,sessionId),
     createWorkspace:input=>dispatch("createWorkspace",[input],epoch,sessionId),
     getObject:(ws,obj)=>dispatch("getObject",[ws,obj],epoch,sessionId),
+    listObjects:query=>dispatch("listObjects",[query],epoch,sessionId),
+    getObjectRevision:(ws,record)=>dispatch("getObjectRevision",[ws,record],epoch,sessionId),
+    listAssets:query=>dispatch("listAssets",[query],epoch,sessionId),
+    getAsset:(ws,id)=>dispatch("getAsset",[ws,id],epoch,sessionId),
     listEventsSince:(ws,since)=>dispatch("listEventsSince",[ws,since],epoch,sessionId),
   });
+  const start=call=>{
+    const timer=setTimeout(()=>{
+      if(pending?.id!==call.id)return;
+      // After a lost response, the original T2 graph may already have
+      // committed. Never retry the command or reuse this uncertain realm.
+      detach("T3_D3_ORIGINAL_KERNEL_OUTCOME_UNKNOWN");
+    },timeoutMs);
+    timer.unref?.();
+    pending={...call,issued:false,timer};
+    wakePoll();
+  };
   const dispatch=(method,args,epoch,sessionId)=>{
     check(!closed&&live&&live.epoch===epoch&&live.sessionId===sessionId&&
       live.grants.granted_operations.includes(METHODS[method]),
       "T3_D3_ORIGINAL_KERNEL_NOT_CONNECTED");
-    check(pending===null,"T3_D3_ORIGINAL_KERNEL_OPERATION_IN_PROGRESS");
-    const id=nextId++;
+    const mayWait=pending!==null&&READ_METHODS.has(method)&&READ_METHODS.has(pending.method);
+    check(pending===null||mayWait,"T3_D3_ORIGINAL_KERNEL_OPERATION_IN_PROGRESS");
+    check(!mayWait||waitingReads.length<MAX_WAITING_READS,
+      "T3_D3_ORIGINAL_KERNEL_READ_QUEUE_FULL");
+    const id=nextId++,input=clone(args);
     return new Promise((resolve,reject)=>{
-      const timer=setTimeout(()=>{
-        if(pending?.id!==id)return;
-        // After a lost response, the original T2 graph may already have
-        // committed. Never retry the command or reuse this uncertain realm.
-        detach("T3_D3_ORIGINAL_KERNEL_OUTCOME_UNKNOWN");
-      },timeoutMs);
-      timer.unref?.();
-      pending={id,method,args:clone(args),issued:false,timer,resolve,reject};
-      wakePoll();
+      const call={id,method,args:input,resolve,reject};
+      if(mayWait)waitingReads.push(call);
+      else start(call);
     });
   };
   return Object.freeze({
@@ -198,7 +224,8 @@ export function createOriginalKernelNativeRelay({
         const call=pending;pending=null;
         clearTimeout(call.timer);
         if(payload.ok===true){
-          try{call.resolve(clone(payload.result));}
+          try{call.resolve(call.method==="getAsset"?
+            decodeOriginalKernelRelayAsset(payload.result,...call.args):clone(payload.result));}
           catch{call.reject(Object.assign(
             Error("T3_D3_ORIGINAL_KERNEL_RESULT_INVALID"),
             {code:"T3_D3_ORIGINAL_KERNEL_RESULT_INVALID"}));}
@@ -207,6 +234,7 @@ export function createOriginalKernelNativeRelay({
             "T3_D3_ORIGINAL_KERNEL_RESULT_DENIED";
           call.reject(Object.assign(Error(code),{code}));
         }
+        if(waitingReads.length)start(waitingReads.shift());
         renewIdleLease();
         return {accepted:true};
       }

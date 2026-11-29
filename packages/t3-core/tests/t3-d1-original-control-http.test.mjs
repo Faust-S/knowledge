@@ -14,6 +14,8 @@ import {createControlLoopbackOwner}
   from "../src/t3/control-loopback-owner.mjs";
 import {createOriginalKernelNativeRelay}
   from "../src/t3/original-kernel-native-relay.mjs";
+import {encodeOriginalKernelRelayAsset,decodeOriginalKernelRelayAsset}
+  from "../src/t3/original-kernel-relay-asset-wire.mjs";
 import {createSubjectKernelBinding}
   from "../src/t3/subject-access-binding.mjs";
 import {createTemporaryOriginalPersonalAuthority}
@@ -1583,4 +1585,69 @@ test("old Control without a native Workflow owner does not enable the panel",asy
     assert.deepEqual(await f.browser.nativeWorkflowRequest("available",{}),{available:false});
     await assert.rejects(f.browser.nativeWorkflowRequest("listMethods",{workspaceId:"ws:personal"}),{code:"T3_METHOD_ROUTE_OWNER_UNAVAILABLE"});
   }finally{stop();await f.close();}
+});
+
+test("original Workflow Asset wire preserves exact bytes including empty and chunk boundaries",()=>{
+  for(const size of [0,1,2,3,24575,24576,24577,49154,500000]){
+    const asset={workspace_id:"ws:personal",asset_id:"asset:one",size};
+    const bytes=Uint8Array.from({length:size},(_,i)=>(i*19+251)%256);
+    const carrier=JSON.parse(JSON.stringify(encodeOriginalKernelRelayAsset({asset,bytes})));
+    assert.equal(typeof carrier.bytesBase64url,"string");
+    const decoded=decodeOriginalKernelRelayAsset(carrier,asset.workspace_id,asset.asset_id);
+    assert.deepEqual(decoded,{asset,bytes});
+    assert.throws(()=>decodeOriginalKernelRelayAsset(carrier,"ws:foreign",asset.asset_id),
+      {code:"T3_D3_ORIGINAL_KERNEL_ASSET_WIRE_INVALID"});
+  }
+  assert.equal(decodeOriginalKernelRelayAsset(null,"ws:personal","asset:one"),null);
+  const asset={workspace_id:"ws:personal",asset_id:"asset:one",size:1};
+  for(const bytesBase64url of ["_x","/w","_w=","","___"])
+    assert.throws(()=>decodeOriginalKernelRelayAsset({asset,bytesBase64url},"ws:personal","asset:one"),
+      {code:"T3_D3_ORIGINAL_KERNEL_ASSET_WIRE_INVALID"});
+  assert.throws(()=>encodeOriginalKernelRelayAsset({asset,bytes:Uint8Array.of(1,2)}),
+    {code:"T3_D3_ORIGINAL_KERNEL_ASSET_WIRE_INVALID"});
+  assert.throws(()=>decodeOriginalKernelRelayAsset({asset:{...asset,size:32*1024*1024+1},bytesBase64url:""},
+    "ws:personal","asset:one"),{code:"T3_D3_ORIGINAL_KERNEL_ASSET_WIRE_INVALID"});
+});
+
+test("original native relay negotiates Workflow reads, serializes read fan-out and never queues writes",async()=>{
+  const epoch=12,relay=createOriginalKernelNativeRelay({currentEpoch:()=>epoch,onAttach:()=>true});
+  const mandatory=["t1.getWorkspace","t1.getObject","t1.listEventsSince","t1.commitObjectGraph"];
+  const reads=["listObjects","getObjectRevision","listAssets","getAsset"];
+  const attach=ops=>relay.exchange({verb:"attach",payload:{sessionInfo:{
+    contract_version:"1.3.0",runtime_version:"0.3.6",service_id:"iwxa.workspace.relay",mode:"ready",
+    granted_operations:ops}}},epoch);
+  try{
+    let {sessionId}=await attach(mandatory);
+    for(const method of reads)assert.equal(relay.nativeKernel.hasOperation("t1."+method),false);
+    assert.throws(()=>relay.nativeKernel.listObjects({workspace_id:"ws:personal"}),
+      {code:"T3_D3_ORIGINAL_KERNEL_NOT_CONNECTED"});
+    await relay.exchange({verb:"detach",payload:{sessionId}},epoch);
+    ({sessionId}=await attach([...mandatory,...reads.map(m=>"t1."+m)]));
+    const kernel=relay.nativeKernel;
+    for(const method of reads)assert.equal(kernel.hasOperation("t1."+method),true);
+    const workspace="ws:personal",assetId="asset:one";
+    const query={workspace_id:workspace};
+    const asset={workspace_id:workspace,asset_id:assetId,size:4};
+    const bytes=Uint8Array.of(0,255,10,13);
+    const pending=[kernel.listObjects(query),kernel.getObjectRevision(workspace,"record:one"),
+      kernel.listAssets(query),kernel.getAsset(workspace,assetId)];
+    const args=[[query],[workspace,"record:one"],[query],[workspace,assetId]];
+    const replies=[[],{record:{recordId:"record:one"}},[asset],encodeOriginalKernelRelayAsset({asset,bytes})];
+    assert.throws(()=>kernel.commitObjectGraph({workspace_id:workspace}),{code:"T3_D3_ORIGINAL_KERNEL_OPERATION_IN_PROGRESS"});
+    for(let i=0;i<reads.length;i++){
+      const command=await relay.exchange({verb:"next",payload:{sessionId}},epoch);
+      assert.equal(command.method,reads[i]);assert.deepEqual(command.args,args[i]);
+      assert.deepEqual(await relay.exchange({verb:"next",payload:{sessionId}},epoch),{kind:"IDLE"});
+      await relay.exchange({verb:"result",payload:{sessionId,id:command.id,ok:true,
+        result:JSON.parse(JSON.stringify(replies[i]))}},epoch);
+    }
+    assert.deepEqual(await Promise.all(pending),[[],replies[1],[asset],{asset,bytes}]);
+    const inFlight=kernel.getObject(workspace,"object:one"),queued=kernel.getAsset(workspace,assetId);
+    const rejected=Promise.allSettled([inFlight,queued]);
+    assert.equal((await relay.exchange({verb:"next",payload:{sessionId}},epoch)).method,"getObject");
+    relay.invalidate();
+    assert.deepEqual((await rejected).map(x=>[x.status,x.reason?.code]),[
+      ["rejected","T3_D3_ORIGINAL_KERNEL_SESSION_CHANGED"],["rejected","T3_D3_ORIGINAL_KERNEL_SESSION_CHANGED"]]);
+    assert.throws(()=>kernel.getAsset(workspace,assetId),{code:"T3_D3_ORIGINAL_KERNEL_NOT_CONNECTED"});
+  }finally{relay.close();}
 });

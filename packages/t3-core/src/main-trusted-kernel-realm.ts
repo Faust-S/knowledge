@@ -8,6 +8,7 @@ import { connectKernel } from "./kernel-client/connect";
 import {companyExchangeServiceId} from "./t3/company-exchange-profile.mjs";
 import { createKernelFacade } from "./workspace-host/context/create-kernel-facade";
 import { createControlLoopbackOwner } from "./t3/control-loopback-owner.mjs";
+import {encodeOriginalKernelRelayAsset} from "./t3/original-kernel-relay-asset-wire.mjs";
 import {
   acceptOriginalKernelRealmChannel,
   ISOLATED_KERNEL_SCHEMA,
@@ -56,6 +57,7 @@ async function attachOriginalNativeKernelRelay(
 ):Promise<void>{
   const originalMethods=new Set([
     "commitObjectGraph","getWorkspace","getObject","listEventsSince","createWorkspace",
+    "listObjects","getObjectRevision","listAssets","getAsset",
   ]);
   const info={
     contract_version:session.contract_version,
@@ -129,6 +131,7 @@ async function attachOriginalNativeKernelRelay(
       try{
         result=await invokeOriginal(
           selectedCommand.method,selectedCommand.args);
+        if(selectedCommand.method==="getAsset")result=encodeOriginalKernelRelayAsset(result);
       }catch(error){
         const source=(error as {code?:string}|null)?.code;
         code=typeof source==="string"&&
