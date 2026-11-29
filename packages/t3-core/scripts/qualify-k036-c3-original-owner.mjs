@@ -598,7 +598,7 @@ export async function qualifyOriginalC3OwnerOnProtectedK036({client,reconnect,an
 // history candidate. The boundary report is evidence, NOT acceptance of
 // incomplete, unauthorized or copied archives. All fixtures are synthetic.
 export async function observeProtectedOriginalC3Exchange({client,limitedExporter,ordinaryExporter,openEmpty,
-    anchorSchema,revisionSchema,schemaVersion,serviceId,containsArchiveText,check,same,expectReject}){
+    anchorSchema,revisionSchema,schemaVersion,serviceId,containsArchiveText,check,same,expectReject,requireClosure=false,writeIncompleteFixture,readIncompleteFixture}){
   const scope='qualification-c3-protected-exchange',copyScope=scope+'-copy';
   const options={historyMode:'protected',anchorSchema,revisionSchema,schemaVersion,serviceId};
   const open=(c,workspaceId,extra={})=>openK036C3QualificationOwner({client:c,workspaceId,...options,...extra});
@@ -660,6 +660,11 @@ export async function observeProtectedOriginalC3Exchange({client,limitedExporter
   }
   const incomplete=await observe(()=>client.t2.exportPackage({...pack,include_history:false}));
   observations.noHistoryExport={...summarize(incomplete),objects:incomplete.value?.manifest.counts.objects??null};
+  if(writeIncompleteFixture){
+    check('legacy incomplete original archive exists',incomplete.status==='RETURNED');
+    writeIncompleteFixture(incomplete.value.bytes);
+    return {status:'LEGACY_INCOMPLETE_FIXTURE_WRITTEN',productionAdapterApproved:false};
+  }
   // Independently restore the full package through original secure preview
   // and commit, and compare original record identities and material bytes.
   const fresh=await openEmpty();
@@ -692,12 +697,31 @@ export async function observeProtectedOriginalC3Exchange({client,limitedExporter
     observations.noHistoryImport={...summarize(r),workspaceCreated:!!head,
       historicalReadAvailable:!!head&&!!await empty.t1.getObjectRevision(scope,'exchange-exclusive-1').catch(()=>null)};
   }else observations.noHistoryImport={status:'NOT_APPLICABLE'};
+  if(readIncompleteFixture){
+    const empty=await openEmpty();
+    const legacy={bytes:readIncompleteFixture()};
+    const r=await observe(()=>importArchive(empty,legacy));
+    const head=await empty.t1.getWorkspace(scope);
+    observations.legacyIncompleteImport={...summarize(r),workspaceCreated:!!head};
+  }
+  const incompletePlanTarget=await openEmpty();
+  const incompletePlan=await observe(()=>importArchive(incompletePlanTarget,full,{mode:'full',include_history:false}));
+  observations.incompletePlan={...summarize(incompletePlan),workspaceCreated:!!await incompletePlanTarget.t1.getWorkspace(scope)};
   const independent=await openEmpty();
   const copied=await observe(()=>importArchive(independent,full,{mode:'new-workspace',target_workspace:copyScope,workspace_id_map:{[scope]:copyScope}}));
   const copiedWorkspace=await independent.t1.getWorkspace(copyScope);
   const copyRead=copiedWorkspace?await observe(()=>independent.t1.getObjectRevision(copyScope,'exchange-exclusive-1')):null;
   observations.independentCopy={...summarize(copied),workspaceCreated:!!copiedWorkspace,
     historyReadable:copyRead?.status==='RETURNED'&&!!copyRead.value,historyReadStatus:copyRead?.status??null};
-  return {status:'OBSERVED_PROTECTED_EXCHANGE_BOUNDARIES',...observations,productionAdapterApproved:false};
+  if(requireClosure){
+    same('complete same-ID archive restoration and method continuation',[observations.sameIdRestore.status,observations.sameIdRestore.exactHistory,observations.sameIdRestore.resumed,observations.sameIdRestore.idempotent],['RETURNED',true,true,true]);
+    check('restricted exporter cannot expose historical marker',!observations.schemaRestricted.historySnapshotVisible);
+    same('ordinary exporter without history permission denied',[observations.noHistoryGrant.status,observations.noHistoryGrant.historySnapshotVisible],['REJECTED',false]);
+    same('incomplete protected archive cannot be exported',observations.noHistoryExport.status,'REJECTED');
+    same('incomplete protected import plan is atomic refusal',[observations.incompletePlan.status,observations.incompletePlan.workspaceCreated],['REJECTED',false]);
+    same('unsupported scope change is refused before creating a target Workspace',[observations.independentCopy.status,observations.independentCopy.workspaceCreated],['REJECTED',false]);
+    if(readIncompleteFixture)same('legacy incomplete archive denied before target creation',[observations.legacyIncompleteImport.status,observations.legacyIncompleteImport.workspaceCreated],['REJECTED',false]);
+  }
+  return {status:requireClosure?'PASS_PROTECTED_EXCHANGE_CLOSURE':'OBSERVED_PROTECTED_EXCHANGE_BOUNDARIES',...observations,productionAdapterApproved:false};
 }
 
