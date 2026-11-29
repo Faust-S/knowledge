@@ -1,0 +1,14 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "bf30aad6193a6f1de3a469b29a0929793601068b",
+  "site": "c8ad8f25a84eed34bd895407b62a0d9aef970fa5",
+  "siteTree": "85f67c18350f947e67f4880a308a3e68775f308e",
+  "subject": "fa5230f9b36c8bb1a6c72efbce77ae0d2297071a",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify integrated original ArtBazi report and direct scoped return to the existing D03 enterprise model"
+}
