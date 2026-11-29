@@ -1,0 +1,10 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "0c3c30b8d82e436169825edcf350f14d4969c4bd",
+  "profile": "agent067-unified-file-route",
+  "pins": {
+    "agent": "843461c20a43f224fe8335993c89dd7b32e868f1",
+    "agentTree": "81310150e74a82349cdfceb37be8b3ed24d86aab"
+  },
+  "reason": "Verify unified local file opening and direct document attachment in actual Agent desktop without rebuilding Kernel or installer"
+}
