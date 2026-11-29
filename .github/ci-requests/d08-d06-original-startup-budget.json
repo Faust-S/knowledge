@@ -1,13 +1,14 @@
 {
   "schema": "IWXA_CI_ONCE/1",
   "workflow": "d08-d06-original-startup-budget",
-  "prepared_sha": "460cec1b31045546088df41282f21e5a39aea5f7",
+  "prepared_sha": "7d4a6317e0756667067fafbcc5bee2920d061159",
   "profile": "marketops-original-d06-resource-budget",
   "revisions": {
-    "domain": "af8118cdef138c2abcd8e70060279186d9670078",
-    "site": "286823be9ba3e1f4e63de219fced910890c4a6f0",
+    "domain": "f0ede806785d314d5768dd6712cd31c8f548d132",
+    "site": "1f5166422a5fd6c522602c7f0a074c518f8823e3",
     "d06_site": "13aa40468b69d5da90dc793a11b9ed34b4726165",
-    "artbazy_site": "20786412752b27d899a307a93aef90d4ac665ab2"
+    "artbazy_site": "20786412752b27d899a307a93aef90d4ac665ab2",
+    "d10_site": "e626f93f96e8545a0a9438faf2934687be1982c7"
   },
   "reason": "qualify-original-pd07-cost-factory-reader-and-resource-budget"
 }
