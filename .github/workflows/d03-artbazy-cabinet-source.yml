@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/d0bc3795e0637d74cfe0577c575808d2bcc13837'
+      - 'ci/once/d03-artbazy-cabinet-source/9c0ea21114f6394b1710ad03f38ec6191e99cfd9'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -13,9 +13,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: d0bc3795e0637d74cfe0577c575808d2bcc13837
-      SITE_TREE: 750ebb4b5c404727529b7494ba59765cbffc1322
-      SUBJECT_PIN: 394e8a8c138bee8d424f84ac55fcc9c309b35a53
+      SITE_PIN: 9c0ea21114f6394b1710ad03f38ec6191e99cfd9
+      SITE_TREE: a704ca7765590051c8c26d07b0806ba9ed155bbf
+      SUBJECT_PIN: e6be469c924736b5b8e3fa6c18a25666139c02f5
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       D10_PIN: 196cf5eef40c1a1b81a10c53ff005a9fd170838a
       D10_PLAN_PIN: 67d609b5fc65e8bd4df4db8a557233261771b3b6
@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: d0bc3795e0637d74cfe0577c575808d2bcc13837
+          ref: 9c0ea21114f6394b1710ad03f38ec6191e99cfd9
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -78,7 +78,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 394e8a8c138bee8d424f84ac55fcc9c309b35a53
+          ref: e6be469c924736b5b8e3fa6c18a25666139c02f5
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -295,11 +295,11 @@ jobs:
           umask 077
           stage="$RUNNER_TEMP/d03-source"
           test "$(git -C private-d11-economics rev-parse HEAD)" = "$D11_ECONOMICS_PIN"
-          if node private-subject/PROGRAM/2026-11-21/OS_SERVICES/verify-w5-advice-logistics-economics-source.mjs "$GITHUB_WORKSPACE/private-d11-economics" >"$stage/D11_ECONOMICS.log" 2>&1; then
-            grep -E '^D11_(NATIVE_ECONOMICS|D03_OVERHEAD_PROJECTION|D03_NATIVE_TOTAL_MINOR|D03_EXTERNAL_MINOR|D03_PROFIT_CHANGE_MINOR|D03_CASH_CHANGE_MINOR|D03_WITHOUT_RECEIPTS_CHANGE_MINOR)=' "$stage/D11_ECONOMICS.log"
+          if bun private-subject/PROGRAM/2026-11-21/OS_SERVICES/verify-w5-advice-logistics-economics-source.mjs "$GITHUB_WORKSPACE/private-d11-economics" >"$stage/D11_ECONOMICS.log" 2>&1; then
+            grep -E '^D11_(NATIVE_ECONOMICS|D03_OVERHEAD_PROJECTION|D03_NATIVE_TOTAL_MINOR|D03_EXTERNAL_MINOR|D03_PROFIT_CHANGE_MINOR|D03_CASH_CHANGE_MINOR|D03_WITHOUT_RECEIPTS_CHANGE_MINOR|NATIVE_INVOICE_REVIEW|D03_ORDER_LOGISTICS|D03_ORDER_LOGISTICS_MINOR|D03_ORDER_MARGIN_MINOR)=' "$stage/D11_ECONOMICS.log"
           else
             echo D11_ECONOMICS_RESULT=FAIL
-            grep -oE 'ARTBAZY_D11_ECONOMICS_[A-Z_]+|D11_NETWORK_ECONOMICS_[A-Z_]+' "$stage/D11_ECONOMICS.log" | sort -u || true
+            grep -oE 'ARTBAZY_D11_ECONOMICS_[A-Z_]+|D11_NETWORK_ECONOMICS_[A-Z_]+|D11_NETWORK_INVOICE_[A-Z_]+|D11_3PL_[A-Z_]+' "$stage/D11_ECONOMICS.log" | sort -u || true
             grep -Eo 'verify-w5-advice-logistics-economics-source\.mjs:[0-9]+:[0-9]+' "$stage/D11_ECONOMICS.log" | sort -u || true
             grep -oE 'AssertionError|SyntaxError|ReferenceError|TypeError|Cannot find module|Cannot find package' "$stage/D11_ECONOMICS.log" | sort -u || true
             exit 1
