@@ -1,14 +1,14 @@
-name: D07 TOP-1000 source qualification
+name: D07 working homepage source qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-top1000-source/025c4b27c5382db66ee7f1601a0a6b4a44c627e0-treefix'
+      - 'ci/once/d07-home-workbench/4728137a2cecd35e265bd0b25038c4f058e82428'
     paths:
-      - '.github/ci-requests/d07-top1000-qualification.json'
+      - '.github/ci-requests/d07-home-workbench.json'
 permissions:
   contents: read
 concurrency:
-  group: d07-top1000-source-qualification
+  group: d07-home-workbench-source
   cancel-in-progress: false
 jobs:
   source:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-top1000-qualification.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-home-workbench.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-top1000-qualification.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-home-workbench.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 TOP-1000 source qualification","site":"025c4b27c5382db66ee7f1601a0a6b4a44c627e0","domain":"6147df1d757d008f3f7742b3fee323af7deffae9","siteTree":"d74b50411289acc9ce4d011ddbd98c9f79d9a52d","domainTree":"fb528af91f03178c0d1ac7d0abb3bff0595469b7","scope":"source-only","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 working homepage source qualification","site":"4728137a2cecd35e265bd0b25038c4f058e82428","domain":"08ecb100415d24e59614de151494d8ae168a4483","siteTree":"762a12b3b7d6937beea50720a2e744bffe764fbe","domainTree":"cdf3abdf86393d8d25737d78549c2479f91dc5c6","scope":"source-only","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -50,14 +50,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod
-          ref: 6147df1d757d008f3f7742b3fee323af7deffae9
+          ref: 08ecb100415d24e59614de151494d8ae168a4483
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/domain
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 025c4b27c5382db66ee7f1601a0a6b4a44c627e0
+          ref: 4728137a2cecd35e265bd0b25038c4f058e82428
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/site
@@ -65,10 +65,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '025c4b27c5382db66ee7f1601a0a6b4a44c627e0'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'd74b50411289acc9ce4d011ddbd98c9f79d9a52d'
-          test "$(git -C private/domain rev-parse HEAD)" = '6147df1d757d008f3f7742b3fee323af7deffae9'
-          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 'fb528af91f03178c0d1ac7d0abb3bff0595469b7'
+          test "$(git -C private/site rev-parse HEAD)" = '4728137a2cecd35e265bd0b25038c4f058e82428'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '762a12b3b7d6937beea50720a2e744bffe764fbe'
+          test "$(git -C private/domain rev-parse HEAD)" = '08ecb100415d24e59614de151494d8ae168a4483'
+          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 'cdf3abdf86393d8d25737d78549c2479f91dc5c6'
           python3 - <<'PY'
           import subprocess
           def trees(root):
@@ -108,7 +108,7 @@ jobs:
           import {readFileSync,existsSync} from 'node:fs';
           import {spawnSync} from 'node:child_process';
           const pkg=JSON.parse(readFileSync('package.json','utf8'));
-          const names=['test:top1000','test:product-first','test:next500-latest','test:t3-stage-continuity','t3:test-local'];
+          const names=['test:top1000','test:product-first','test:next500-latest','test:t3-stage-continuity','t3:test-local','test:home'];
           const files=[...new Set(names.flatMap(name=>{
             const script=pkg.scripts[name];
             if(typeof script!=='string')throw Error('D07_REGRESSION_COMMAND_MISSING');
