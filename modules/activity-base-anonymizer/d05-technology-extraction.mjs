@@ -8,7 +8,7 @@ import {reviewTechnologyFieldContent,reviewTechnologyTransferContent} from './te
 import {prepareD05TechnologyProduct,partitionD05Guidance} from './technology-product.mjs';
 import {reviewD05RecurringTechnologies} from './d05-recurring-technology.mjs';
 import {selectD05PracticalExperience,summarizeD05PracticalExperience} from './d05-practical-lessons.mjs';
-import {explicitPracticalInstructions} from './practical-rule-wording.mjs';
+import {reviewPracticalInstructions} from './practical-rule-wording.mjs';
 export const REQUEST='IWXA_ACTIVITY_D05_EXTRACTION_REQUEST_V1';
 export const PROPOSAL='IWXA_ACTIVITY_D05_EXTRACTION_PROPOSAL_V1';
 const TERMS=['purpose','inputs','outputs','applicability','adaptation_guidance','local_context_guidance'];
@@ -110,7 +110,13 @@ export async function prepareD05ExtractionRequest(review,groupId,modelNumber,{in
  const notes=[];
  for(const e of local?.entries??[]){
   if(e.field!=='comment'||e.status!=='DECLARED_LOCAL_VALUE'||typeof e.value!=='string'||!validScopes.has(e.scope))continue;
-  for(const value of new Set(explicitPracticalInstructions(e.value)))notes.push({scope:e.scope,value});
+  const reviewed=reviewPracticalInstructions(e.value);
+  // Preserve the complete original conditional block for the selected
+  // local model. Its multiple actions need owner review as a whole.
+  for(const value of new Set([...reviewed.instructions,...reviewed.condition_blocks])){
+   need(value.length<=8192,'TECHNOLOGY_D05_EXTRACTION_EVIDENCE_VALUE');
+   notes.push({scope:e.scope,value});
+  }
  }
  const source={group:{basis:group.basis,operations:group.operations,model_count:group.model_count},
   profile,shared_condition_keys:draft.shared_condition_keys,differing_condition_keys:draft.differing_condition_keys,

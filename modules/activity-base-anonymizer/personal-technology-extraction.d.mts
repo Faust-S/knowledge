@@ -20,6 +20,7 @@ export type PersonalPracticalRule={rule_id:string;kind:'HUMAN_REVIEW_CRITERION'|
  wording_review_required:boolean;variants:Array<{source_text:string;occurrence_count:number;evidence:Array<{id:string;path:string;quote:string}>}>};
 export type PersonalPracticalCoverage={rule_id:string;expected_field:'result_requirements'|'context_requirements';cited_by:ExtractionField[];exact_in_expected_field:boolean};
 export type PersonalPracticalExperience={status:'LOCAL_PERSONAL_PRACTICAL_EXPERIENCE';source_sha256:string;variant_id:string;
- occurrence_count:number;rules:PersonalPracticalRule[];single_candidates:PersonalPracticalRule[];related_candidates:Array<import('./practical-rule-wording.mjs').RelatedWordingPair&{left:PersonalPracticalRule;right:PersonalPracticalRule}>;related_comparison_limited:boolean;source_authority:'ORIGINAL_OWNER_READBACK_REQUIRED';
+ occurrence_count:number;rules:PersonalPracticalRule[];single_candidates:PersonalPracticalRule[];
+ conditional_blocks:Array<{text:string;observation_ids:string[]}>;related_candidates:Array<import('./practical-rule-wording.mjs').RelatedWordingPair&{left:PersonalPracticalRule;right:PersonalPracticalRule}>;related_comparison_limited:boolean;source_authority:'ORIGINAL_OWNER_READBACK_REQUIRED';
  evidence_semantics:'REPEATED_EXPLICIT_STATEMENTS_NOT_EXTERNAL_EXECUTION';export_allowed:false;iwxa_package:null};
 export function reviewPersonalPracticalExperience(source:unknown):Promise<PersonalPracticalExperience>;

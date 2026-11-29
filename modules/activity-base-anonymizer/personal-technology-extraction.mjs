@@ -3,7 +3,7 @@
 // checks the exact source and proposed fields, then uses the existing product
 // builder. No scheduler, model runtime, new archive or acceptance authority.
 import {ActivityHold,sha256Canonical} from './engine.mjs';
-import {practicalWordingKey,compareRelatedPracticalWordings,explicitPracticalInstructions} from './practical-rule-wording.mjs';
+import {practicalWordingKey,compareRelatedPracticalWordings,reviewPracticalInstructions} from './practical-rule-wording.mjs';
 import {groupPersonalRoutineEvidence,preparePersonalTechnologyProduct} from './technology-product.mjs';
 import {reviewTechnologyFieldContent,reviewTechnologyTransferContent} from './technology-product-revision.mjs';
 export const SOURCE='LOCAL_ACTIVITY_PERSONAL_EXTRACTION_SOURCE';
@@ -73,7 +73,7 @@ export async function reviewPersonalPracticalExperience(source){
 }
 // Reuse the source-bound document already read by the extraction reviewer.
 async function summarizePersonalPracticalExperience({document,source_sha256,variant_id}){
- const candidates=new Map();
+ const candidates=new Map(),conditionalBlocks=new Map();
  const add=(kind,value,id,path)=>{
   if(!text(value,1000)||/[\r\n]/.test(value))return;
   value=value.trim();
@@ -87,14 +87,17 @@ async function summarizePersonalPracticalExperience({document,source_sha256,vari
   if(!row.occurrences.has(id))row.occurrences.set(id,evidence);
  };
  for(const observation of document.observations){
-  for(const line of explicitPracticalInstructions(observation.review_notes)){
-   add('HUMAN_REVIEW_CRITERION',line,observation.id,'review_notes');
+  const reviewed=reviewPracticalInstructions(observation.review_notes);
+  for(const line of reviewed.instructions)add('HUMAN_REVIEW_CRITERION',line,observation.id,'review_notes');
+  for(const block of reviewed.condition_blocks){
+   const item=conditionalBlocks.get(block)??{text:block,observation_ids:new Set()};
+   item.observation_ids.add(observation.id);conditionalBlocks.set(block,item);
   }
   observation.uncertainties.forEach((value,i)=>add('REPORTED_CONTEXT_LIMITATION',value,observation.id,'uncertainties.'+i));
  }
  const rules=[],single=[];
- const singletonCriteria=[...candidates.values()].filter(r=>r.occurrences.size===1&&r.kind==='HUMAN_REVIEW_CRITERION').length;
- const tooManyRelated=singletonCriteria>160;
+ const criteriaCount=[...candidates.values()].filter(r=>r.kind==='HUMAN_REVIEW_CRITERION').length;
+ const tooManyRelated=criteriaCount>160;
  for(const row of candidates.values()){
   // Keep even a single explicit instruction or limitation for review.
   // It is not a repeated rule and is never selected automatically.
@@ -113,11 +116,14 @@ async function summarizePersonalPracticalExperience({document,source_sha256,vari
  }
  rules.sort((a,b)=>compare(a.kind,b.kind)||b.occurrence_count-a.occurrence_count||compare(a.rule_id,b.rule_id));
  single.sort((a,b)=>compare(a.kind,b.kind)||compare(a.source_text,b.source_text)||compare(a.rule_id,b.rule_id));
- const candidatesForReview=tooManyRelated?{pairs:[],limited:true}:compareRelatedPracticalWordings(single.filter(r=>r.kind==='HUMAN_REVIEW_CRITERION').map(r=>({id:r.rule_id,partition:r.kind,sections:[r.source_text],observations:[...new Set(r.evidence.map(e=>e.id))]})));
- const byId=new Map(single.map(r=>[r.rule_id,r]));
+ const all=[...rules,...single];
+ const candidatesForReview=tooManyRelated?{pairs:[],limited:true}:compareRelatedPracticalWordings(all.filter(r=>r.kind==='HUMAN_REVIEW_CRITERION').map(r=>({id:r.rule_id,partition:r.kind,sections:[r.source_text],observations:[...new Set(r.evidence.map(e=>e.id))]})));
+ const byId=new Map(all.map(r=>[r.rule_id,r]));
  const related_candidates=candidatesForReview.pairs.map(p=>({...p,left:byId.get(p.left_id),right:byId.get(p.right_id)}));
  return {status:'LOCAL_PERSONAL_PRACTICAL_EXPERIENCE',source_sha256,variant_id,related_candidates,related_comparison_limited:tooManyRelated||candidatesForReview.limited,
-  occurrence_count:document.observations.length,rules,single_candidates:single,source_authority:'ORIGINAL_OWNER_READBACK_REQUIRED',
+  occurrence_count:document.observations.length,rules,single_candidates:single,
+  conditional_blocks:[...conditionalBlocks.values()].map(v=>({text:v.text,observation_ids:[...v.observation_ids].sort(compare)}))
+   .sort((a,b)=>compare(a.text,b.text)),source_authority:'ORIGINAL_OWNER_READBACK_REQUIRED',
   evidence_semantics:'REPEATED_EXPLICIT_STATEMENTS_NOT_EXTERNAL_EXECUTION',export_allowed:false,iwxa_package:null};
 }
 function referencedText(document,id,path){

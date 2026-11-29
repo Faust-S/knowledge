@@ -8,7 +8,7 @@ export function D05PracticalLessonsPanel({review,groupId,modelNumber,guidance,on
  const [combined,setCombined]=useState<Record<string,string>>({}),[relatedPage,setRelatedPage]=useState(0);
  const [selected,setSelected]=useState<Record<string,string>>({}),[page,setPage]=useState(0),[error,setError]=useState('');
  useLayoutEffect(()=>{const token=++epoch.current;setResult(null);setSelected({});setCombined({});setPage(0);setRelatedPage(0);setError('');setBusy(true);
-  void extractD05PracticalLessons(review,groupId,modelNumber,{includeCompatibleDeclarations:includeCompatible}).then(r=>{if(token===epoch.current){setResult(r);setSelected(Object.fromEntries(r.lessons.filter(l=>l.suggested_guidance&&!l.wording_review_required).map(l=>[l.lesson_id,l.suggested_guidance!])));}})
+  void extractD05PracticalLessons(review,groupId,modelNumber,{includeCompatibleDeclarations:includeCompatible}).then(r=>{if(token===epoch.current){setResult(r);setSelected(Object.fromEntries(r.lessons.filter(l=>l.suggested_guidance&&l.rechecked_order_count>=2&&!l.wording_review_required).map(l=>[l.lesson_id,l.suggested_guidance!])));}})
    .catch(()=>{if(token===epoch.current)setError('Не удалось сопоставить зарегистрированные исправления с выбранной технологией.');})
    .finally(()=>{if(token===epoch.current)setBusy(false);});
   return()=>{epoch.current++;};},[review,groupId,modelNumber,includeCompatible]);
@@ -38,6 +38,7 @@ export function D05PracticalLessonsPanel({review,groupId,modelNumber,guidance,on
     <p>Проверьте, что разные описания относятся к одному исправлению. Выбор общего правила не производится автоматически.</p>
     {l.variants.map(v=><div key={JSON.stringify([v.problem,v.action])}><p>{v.problem}</p><p>{v.action}</p><span>Заказов: {v.order_count}</span></div>)}</details>:null}
    <span>Заказов с таким описанием: {l.order_count}. С последующей положительной проверкой: {l.rechecked_order_count}. Требуют уточнения: {l.unresolved_order_count}.</span>
+   {l.suggested_guidance&&l.rechecked_order_count<2?<p>Одиночный зарегистрированный случай. Не выбран автоматически как повторяемая практика.</p>:null}
    {l.suggested_guidance?<><label><input type="checkbox" disabled={occupied.has(l.lesson_id)} checked={!occupied.has(l.lesson_id)&&Object.hasOwn(selected,l.lesson_id)}
     onChange={e=>setSelected(old=>{const v={...old};if(e.target.checked)v[l.lesson_id]=l.suggested_guidance!;else delete v[l.lesson_id];return v;})}/> Включить правило в черновик</label>
     {!occupied.has(l.lesson_id)&&Object.hasOwn(selected,l.lesson_id)?<textarea rows={3} maxLength={4096} aria-label="Обобщённое практическое правило" value={selected[l.lesson_id]} onChange={e=>setSelected(old=>({...old,[l.lesson_id]:e.target.value}))}/>:null}</>:<p>Недостаточно сведений о результате исправления. Не предлагается готовое правило.</p>}

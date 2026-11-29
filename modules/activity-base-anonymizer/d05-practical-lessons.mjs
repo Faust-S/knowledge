@@ -31,8 +31,8 @@ export async function selectD05PracticalExperience(review,groupId,modelNumber,{i
   for(const ref of profile.source_references??[])references.set(JSON.stringify([ref.value,ref.replacement,ref.kind]),ref);
   for(const report of profile.reports){
    const orderRefs=report.source_refs?.filter(r=>r.schema_id.endsWith('.production-order'))??[];
-   if(numbers.length>1){
-    need(orderRefs.length===1,'D05_LESSON_ORDER_REFERENCE');
+   if(numbers.length>1)need(orderRefs.length===1,'D05_LESSON_ORDER_REFERENCE');
+   if(orderRefs.length===1){
     if(orders.has(orderRefs[0].object_id))duplicateOrders.add(orderRefs[0].object_id);
     orders.add(orderRefs[0].object_id);
    }
@@ -52,12 +52,11 @@ export async function extractD05PracticalLessons(review,groupId,modelNumber,opti
 // Reuse the very same selected reports for the existing model document.
 export async function summarizeD05PracticalExperience(review,groupId,modelNumber,scope){
  const {model_numbers,reports:source}=scope;
- const combined=model_numbers.length>1;
  const profile=review.technology_draft?.groups?.find(g=>g.group_id===groupId)?.profiles?.find(p=>p.model_number===modelNumber);
  const candidates=new Map();
  let excluded_unaligned_count=0;
  for(const {model_number,report,order_ref} of source){
-  const orderKey=combined?order_ref:report.report_number;
+  const orderKey=order_ref??('unbound:'+model_number+':'+report.report_number);
   for(const [defectIndex,defect] of report.defects.entries()){
    const q=report.quality[defect.quality_report_number-1];
    if(!q||q.kind!=='CONTROL_REPORT'||!validNumber(q.control_number)||

@@ -44,6 +44,9 @@ function compareText(a,b,requireAction){
  if(requireAction&&!shared.some(w=>actionWords.has(w)))return null;
  if(shared.filter(w=>!actionWords.has(w)).length<2||shared.length*2<new Set([...x,...y]).size)return null;
  if(reviewTechnologyTextChange(a,b).changed_markers.length)return null;
+ // Equal marker words do not mean equal predicates: "если материал
+ // сухой" and "если материал влажный" must not become one common rule.
+ if(JSON.stringify(explicitConditionFragments(a))!==JSON.stringify(explicitConditionFragments(b)))return null;
  return shared;
 }
 /** Each input has stable id, exact comparison partition and source text
@@ -77,10 +80,58 @@ export function compareRelatedPracticalWordings(rows,{actionSection=0}={}){
 // Preserve complete explicit source instructions; never convert a report of
 // uncertainty or an unrecognized fragment into a normative requirement.
 const directive=/^(?:(?:keep|check|confirm|verify|separate|identify|do not|don't|never|ensure|use|include|list|avoid|compare|require|record|preserve|distinguish|remember)(?:\s|$)|(?:проверить|проверьте|уточнить|уточните|сохранить|сохраните|сохранять|сохраняйте|учитывать|учтите|учитывайте|разделять|разделить|разделите|разделяйте|отделять|отделить|отделите|не\s+(?:менять|изменять|переносить|копировать|считать|смешивать|утверждать|придумывать|удалять|допускать|заменять|публиковать|выполнять|использовать|пропускать|игнорировать|повторять|нарушать|отправлять|отсылать|передавать|раскрывать|разглашать|сообщать|предоставлять|загружать|сохранять|оплачивать|списывать|подписывать|подтверждать|запускать|принимать|согласовывать)|исключить|исключайте|указать|укажите|сопоставить|сопоставьте|сопоставляйте|фиксировать|зафиксировать|зафиксируйте|фиксируйте|выделить|выделите|выделяйте|помнить|учесть|настроить|настройте|отрегулировать|отрегулируйте|повторить|повторите|измерить|измерьте)(?:\s|$))/iu;
-function reviewLines(value){
- return value.split(/\r?\n/).map(line=>line.trim().replace(/^(?:[-*•]\s+|\d+[.)]\s+)/,'').trim()).filter(v=>v.length>=6&&v.length<=1000);
+// Retain the entire explicit condition, not just the action after it.
+// Exact fragments are a conservative comparison aid. No predicate
+// equivalence, natural-language inference or new normative facts.
+const conditionLead=/^(?:если|когда|перед|после|до|при|пока|в случае|при условии|только если|if|when|before|after|until|unless|while|in case of|provided that|only if)(?=\s)/iu;
+const conditionalWords=/(?<![\p{L}\p{N}_])(?:в случае|при условии|только если|only if|in case of|provided that|если|когда|перед|после|до|при|пока|без|кроме|только|иначе|if|when|before|after|until|unless|while|without|except|only|otherwise)(?![\p{L}\p{N}_])/giu;
+const fragmentEnd=/(?:[,;:!?]|\.(?!\d)|\r?\n)/u;
+function explicitConditionFragments(value){
+ return [...value.matchAll(conditionalWords)].map(m=>{
+  const tail=value.slice(m.index),end=tail.search(fragmentEnd);
+  return practicalWordingKey(end<0?tail:tail.slice(0,end)).toLocaleLowerCase('ru-RU').replace(/\s+/g,' ');
+ });
+}
+// A comma/colon is an explicit boundary. Also recognize a bounded set
+// of common Russian event-led directives without a comma. Do not search
+// arbitrary narrative for an embedded infinitive ("решили проверить").
+const eventLead=/^(?:перед|после|до|при)\s+(?:запуском|запуска|запуске|оплатой|оплаты|оплате|отправкой|отправки|отправке|проверкой|проверки|проверке|приёмкой|приёмки|приёмке|приемкой|приемки|приемке|измерением|измерения|измерении|переналадкой|переналадки|переналадке|сборкой|сборки|сборке|резкой|резки|резке|выдачей|выдачи|выдаче|подписанием|подписания|подписании|началом|начала|начале|завершением|завершения|завершении)(?:\s+(?:станка|оборудования|операции|работы|работ|партии|заказа|детали|изделия|договора|документов|документа|контроля|процесса)){0,2}\s+/iu;
+function conditionalDirective(line){
+ if(!conditionLead.test(line))return false;
+ const boundary=line.search(/[,;]/u);
+ if(boundary>=0&&directive.test(line.slice(boundary+1).trim()))return true;
+ const colon=line.indexOf(':');
+ if(colon>=0&&directive.test(line.slice(colon+1).trim()))return true;
+ const lead=eventLead.exec(line);
+ return !!lead&&directive.test(line.slice(lead[0].length));
+}
+const cleanLine=line=>line.trim().replace(/^(?:[-*•]\s+|\d+[.)]\s+)/,'').trim();
+// A condition heading may govern several following lines. Do not lose it
+// by extracting those actions individually. Keep the original block for
+// deliberate review, ending at a blank line or a new conditional heading.
+export function reviewPracticalInstructions(value){
+ if(typeof value!=='string')throw new TypeError('PRACTICAL_WORDING_TEXT');
+ const instructions=[],condition_blocks=[];
+ let block=null;
+ const flush=()=>{
+  if(block&&block.lines.length>1&&block.hasDirective)condition_blocks.push(block.lines.join('\n'));
+  block=null;
+ };
+ for(const raw of value.split(/\r?\n/)){
+  const line=cleanLine(raw);
+  if(!line){flush();continue;}
+  if(conditionLead.test(line)&&line.endsWith(':')&&!conditionalDirective(line)){
+   flush();block={lines:[raw.trimEnd()],hasDirective:false};continue;
+  }
+  if(block){
+   if(conditionLead.test(line)&&conditionalDirective(line))flush();
+   else{block.lines.push(raw.trimEnd());block.hasDirective ||= directive.test(line);continue;}
+  }
+  if(line.length>=6&&line.length<=1000&&(directive.test(line)||conditionalDirective(line)))instructions.push(line);
+ }
+ flush();
+ return {instructions,condition_blocks};
 }
 export function explicitPracticalInstructions(value){
- if(typeof value!=='string')throw new TypeError('PRACTICAL_WORDING_TEXT');
- return reviewLines(value).filter(line=>directive.test(line));
+ return reviewPracticalInstructions(value).instructions;
 }

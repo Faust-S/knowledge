@@ -452,6 +452,7 @@ test('recorded variants of a corrective action are compared without merging chan
  const {review:r,group}=await extractionCase({recorded:true});
  const reports=r.recorded_execution_review.profiles[0].reports;
  const second=structuredClone(reports[0]);second.report_number=2;
+ const order=second.source_refs.find(r=>r.schema_id.endsWith('.production-order'));order.object_id+='-second';
  second.defects[0].resolution_note=second.defects[0].resolution_note.replace('Настроить','Настройте').replace('проверить','проверьте');
  reports.push(second);
  const result=await extractD05PracticalLessons(r,group.id,1);
@@ -640,4 +641,30 @@ test('extracted generic functional requirements are separated for deliberate com
  assert.ok(result.functional_attention.some(row=>row.field_id===id&&row.requirement_issues.includes('GENERIC_RESOURCE_REQUIREMENT')));
  assert.equal(result.fields[id].value,'Подходящее оборудование');
  assert.equal(result.export_allowed,false);
+});
+
+test('same original order is not independent experience even in a single selected route',async()=>{
+ const {review:r,group}=await extractionCase({recorded:true});
+ const reports=r.recorded_execution_review.profiles[0].reports;
+ const second=structuredClone(reports[0]);second.report_number=2;reports.push(second);
+ const result=await extractD05PracticalLessons(r,group.id,1);
+ assert.equal(result.excluded_duplicate_order_count,1);
+ assert.equal(result.source_report_count,0);
+ assert.equal(result.lessons.length,0);
+ const request=await prepareD05ExtractionRequest(r,group.id,1);
+ assert.equal(request.document.comparison.recorded_scope.excluded_duplicate_orders,1);
+ assert.equal(request.document.comparison.recorded_report_count,0);
+});
+test('D05 opt-in notes retain preconditions and keep conditional blocks intact',async()=>{
+ const data=recordedCase(),input=routes(data)[0].object.data.value.data.inputs;
+ input.operations[0].comment='Перед запуском станка проверить положение упора.\nЕсли партия не принята:\n- Повторить контроль.\n- Не запускать станок.';
+ const r=reviewD05ResultSelection(data,{includeTechnologyDraft:true,includeLocalContextDetails:true}),g=r.groups[0];
+ const mapping=reviewD05FunctionalMappings(r,g.id,1);
+ assert.ok(mapping.context_requirements.some(x=>x.code==='SOURCE_NOTE_INSTRUCTION'&&x.suggested_requirement==='Перед запуском станка проверить положение упора.'));
+ assert.ok(mapping.context_requirements.some(x=>x.code==='SOURCE_NOTE_CONDITION_REVIEW'&&x.suggested_requirement===null));
+ assert.ok(!mapping.context_requirements.some(x=>x.suggested_requirement==='Повторить контроль.'));
+ const request=await prepareD05ExtractionRequest(r,g.id,1,{includeLocalInstructions:true});
+ const notes=request.document.evidence.filter(e=>e.field==='source_note_instruction');
+ assert.equal(notes.length,2);assert.ok(notes.every(e=>e.scope===cut(r)));
+ assert.ok(notes.some(e=>e.text.includes('Если партия не принята:\n- Повторить контроль.\n- Не запускать станок.')));
 });

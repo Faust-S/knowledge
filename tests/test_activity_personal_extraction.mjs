@@ -166,3 +166,33 @@ test('personal extraction marks concrete content gaps before a complete product 
  assert.ok(!result.attention_fields.includes('inputs'));
  assert.equal(result.export_allowed,false);
 });
+
+test('conditional practical instructions preserve predicates and multiline scope',async()=>{
+ const data=source();
+ data.accepted_results[0].review_notes='Перед запуском станка проверить положение упора.\nЕсли материал сухой, проверить ширину первой детали.\nЕсли не получено согласование:\n- Не отправлять документы.\n- Проверить полномочия.\n\nПеред запуском станка решили проверить упор.';
+ data.accepted_results[1].review_notes='Перед запуском станка проверить положение упора.\nЕсли материал влажный, проверить ширину первой детали.\nЕсли не получено согласование:\n- Не отправлять документы.\n- Проверить полномочия.';
+ const out=await reviewPersonalPracticalExperience(data);
+ assert.ok(out.rules.some(r=>r.source_text==='Перед запуском станка проверить положение упора.'&&r.occurrence_count===2));
+ assert.ok(out.single_candidates.some(r=>r.source_text.startsWith('Если материал сухой')));
+ assert.ok(out.single_candidates.some(r=>r.source_text.startsWith('Если материал влажный')));
+ assert.equal(out.related_candidates.length,0);
+ assert.equal(out.conditional_blocks.length,1);
+ assert.equal(out.conditional_blocks[0].observation_ids.length,2);
+ assert.match(out.conditional_blocks[0].text,/Если не получено согласование:\n- Не отправлять документы/);
+ assert.ok(![...out.rules,...out.single_candidates].some(r=>r.source_text==='Не отправлять документы.'||r.source_text==='Проверить полномочия.'||r.source_text.includes('решили')));
+});
+test('a related wording from another accepted result can be compared with an established repeated rule',async()=>{
+ const data=source();
+ data.accepted_results[0].review_notes='Проверить наличие подписанного договора до оплаты.';
+ data.accepted_results[1].review_notes='Проверить наличие подписанного договора до оплаты.';
+ const next=structuredClone(data.rows[1]),accepted=structuredClone(data.accepted_results[1]);
+ next.occurrence_ref='OCC-003';next.task_ref='TASK-003';next.accepted_digest='9'.repeat(64);
+ Object.assign(accepted,{occurrence_ref:next.occurrence_ref,task_ref:next.task_ref,accepted_digest:next.accepted_digest,
+  review_notes:'Проверить наличие договора с подписью до оплаты.'});
+ data.rows.push(next);data.accepted_results.push(accepted);
+ const result=await reviewPersonalPracticalExperience(data);
+ assert.equal(result.related_candidates.length,1);
+ const pair=result.related_candidates[0];
+ assert.deepEqual([pair.left.occurrence_count,pair.right.occurrence_count].sort(),[1,2]);
+ assert.equal(pair.distinct_observations,3);
+});

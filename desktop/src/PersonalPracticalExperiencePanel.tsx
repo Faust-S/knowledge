@@ -5,7 +5,7 @@ export function PersonalPracticalExperiencePanel({experience,coverage,requiremen
  experience:PersonalPracticalExperience;coverage?:PersonalPracticalCoverage[];requirements:string;contexts:string;onApply:(requirements:string,contexts:string)=>void;
 }){
  const [selected,setSelected]=useState<Record<string,string>>(()=>Object.fromEntries(experience.rules.filter(r=>!r.wording_review_required).map(r=>[r.rule_id,r.suggested_text])));
- const [page,setPage]=useState(0),[relatedPage,setRelatedPage]=useState(0),[singlePage,setSinglePage]=useState(0);
+ const [page,setPage]=useState(0),[relatedPage,setRelatedPage]=useState(0),[singlePage,setSinglePage]=useState(0),[conditionPage,setConditionPage]=useState(0);
  const [combined,setCombined]=useState<Record<string,string>>({});
  const occupied=new Set(experience.related_candidates.filter(p=>Object.hasOwn(combined,p.left_id+':'+p.right_id)).flatMap(p=>[p.left_id,p.right_id]));
  const allRules=[...experience.rules,...experience.single_candidates];
@@ -43,6 +43,11 @@ export function PersonalPracticalExperiencePanel({experience,coverage,requiremen
     <strong>{r.kind==='HUMAN_REVIEW_CRITERION'?'Указание владельца':'Ограничение исходных сведений'}</strong><p>{r.source_text}</p>{coverageLabel(r)}{selection(r)}
    </div>)}
    {experience.single_candidates.length>6?<div className="activity-v7-actions"><button disabled={!singlePage} onClick={()=>setSinglePage(x=>x-1)}>Назад</button><span>{singlePage+1} / {Math.ceil(experience.single_candidates.length/6)}</span><button disabled={(singlePage+1)*6>=experience.single_candidates.length} onClick={()=>setSinglePage(x=>x+1)}>Далее</button></div>:null}
+  </details>:null}
+  {experience.conditional_blocks.length?<details className="activity-domain-group"><summary>Связанные указания с общим условием ({experience.conditional_blocks.length})</summary>
+   <p>Сохранено исходное условие и относящиеся к нему строки. Они не выделяются как независимые правила; сформулируйте цельное условие в редакторе критериев.</p>
+   {experience.conditional_blocks.slice(conditionPage*4,(conditionPage+1)*4).map(block=><div className="activity-domain-op" key={block.text}><p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{block.text}</p><span>Принятых результатов: {block.observation_ids.length}</span></div>)}
+   {experience.conditional_blocks.length>4?<div className="activity-v7-actions"><button disabled={!conditionPage} onClick={()=>setConditionPage(p=>p-1)}>Назад</button><span>{conditionPage+1} / {Math.ceil(experience.conditional_blocks.length/4)}</span><button disabled={(conditionPage+1)*4>=experience.conditional_blocks.length} onClick={()=>setConditionPage(p=>p+1)}>Далее</button></div>:null}
   </details>:null}
   {experience.related_candidates.length?<details className="activity-domain-group"><summary>Возможные общие правила из разных формулировок ({experience.related_candidates.length})</summary>
    <p>Совпадают слова действия и часть предметных слов. Это подсказки для содержательного сравнения, не автоматически признанные одинаковые правила.</p>

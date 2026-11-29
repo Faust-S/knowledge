@@ -2,7 +2,7 @@
 // Reuse the existing D05 proposal and validation. Common declarations are not
 // measured productivity or a new norm. Never mix separate source variants.
 import {ActivityHold} from './engine.mjs';
-import {explicitPracticalInstructions} from './practical-rule-wording.mjs';
+import {reviewPracticalInstructions} from './practical-rule-wording.mjs';
 import {prepareD05TechnologyProposal} from './d05-route-comparison.mjs';
 import {canRetainD05Parameter} from './technology-product.mjs';
 import {reviewTechnologyTextChange,reviewTechnologyFieldContent} from './technology-product-revision.mjs';
@@ -128,9 +128,11 @@ export function reviewD05FunctionalMappings(review,groupId,modelNumber,form={}){
  // A source note is not a normative control. Offer only complete explicit
  // instructions, scoped to their original operation or quality check.
  for(const e of local.filter(e=>e.field==='comment'&&typeof e.value==='string')){
-  for(const instruction of new Set(explicitPracticalInstructions(e.value))){
+  const instructions=reviewPracticalInstructions(e.value);
+  for(const instruction of new Set(instructions.instructions)){
    context.push({code:'SOURCE_NOTE_INSTRUCTION',scope:e.scope,suggested_requirement:instruction});
   }
+  if(instructions.condition_blocks.length)context.push({code:'SOURCE_NOTE_CONDITION_REVIEW',scope:e.scope,suggested_requirement:null});
  }
  return {status:'LOCAL_D05_FUNCTIONAL_MAPPING_REVIEW',group_id:group.id,model_number:profile.model_number,
   rows,context_requirements:context,local_context_entries:local,
