@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 6c9248d1bcdc0f3975e041b93483ef1d106c1b1b
+          ref: 315f03a5333791c915609e3a7378fd40a5b43c52
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -169,6 +169,8 @@ jobs:
             echo "D10_T3_ONE_REPO_DIST=PASS"
           else
             echo "::error::D10_T3_ONE_REPO_DIST=FAIL"
+            grep -oE 'MATERIAL_[A-Z_]+|check-materials-dist\.mjs:[0-9]+:[0-9]+' "$RUNNER_TEMP/d10-t3-build.log" | sort -u | head -20 || true
+            grep -E '^D10_MATERIAL_LINK_(FROM|TO)=/([a-z0-9-]+/)*$' "$RUNNER_TEMP/d10-t3-build.log" || true
             grep -oE 'D10_T3_(BUILD|ASSEMBLY)_PHASE=[A-Z_]+|\[prerender:ssr-fail\]|\[prerender\] SSR done\. ok=[0-9]+ fail=[0-9]+' "$RUNNER_TEMP/d10-t3-build.log" | tail -30 || true
             grep -oE 'TS[0-9]{4}|D10_T3_(INPUT|SHELL)_[A-Z0-9_]+|T3_DOMAIN_OFFLINE_[A-Z0-9_]+|T3_PWA_[A-Z0-9_]+|ERR_[A-Z0-9_]+|MODULE_NOT_FOUND|ENOENT|ERESOLVE' "$RUNNER_TEMP/d10-t3-build.log" | sort | uniq -c | head -40 || true
             exit 1
@@ -197,7 +199,7 @@ jobs:
         shell: bash
         run: |
           if npm run check:materials:dist > "$RUNNER_TEMP/d10-t3-materials.log" 2>&1; then
-            grep -E '^D10_MATERIALS_(STATIC_PAGES|OFFLINE_PAGES|ASSISTANT_PAGES|REVERSE_SERVICES|DIST)=(PASS|[0-9]+)$' "$RUNNER_TEMP/d10-t3-materials.log"
+            grep -E '^D10_MATERIALS_(STATIC_PAGES|OFFLINE_PAGES|ASSISTANT_PAGES|REVERSE_SERVICES|REVERSE_CASES|DIST)=(PASS|[0-9]+)$' "$RUNNER_TEMP/d10-t3-materials.log"
           else
             echo "::error::D10_MATERIALS_DIST=FAIL"
             grep -oE 'MATERIAL_[A-Z_]+' "$RUNNER_TEMP/d10-t3-materials.log" | sort -u | head -20 || true
@@ -262,6 +264,7 @@ jobs:
         run: |
           if node scripts/tests/d10-t3-original-browser.mjs > "$RUNNER_TEMP/d10-t3-browser.log" 2>&1; then
             grep -E '^D10_T3_(BROWSER_[A-Z_]+|REAL_MODEL_INFERENCE)=(PASS|NOT_RUN)$' "$RUNNER_TEMP/d10-t3-browser.log" || true
+            grep -q '^D10_T3_BROWSER_REGRESSION=PASS$' "$RUNNER_TEMP/d10-t3-browser.log"
           else
             grep -E '^D10_T3_BROWSER_[A-Z_]+=(PASS|[A-Z_]+|[A-Za-z]+Error|[0-9]+:[0-9]+)$' "$RUNNER_TEMP/d10-t3-browser.log" || true
             grep -E '^D10_T3_(INSTALL_(OUTCOME|STATE|CONTROLLED|REGISTERED|PROGRESS)|UNEXPECTED_DIALOG)=([A-Z_]+|[0-9]+)$' "$RUNNER_TEMP/d10-t3-browser.log" || true
