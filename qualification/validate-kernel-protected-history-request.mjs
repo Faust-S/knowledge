@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:'w08-protected-agent-setup-admission',pins:{t2Candidate:'0ef367272ce58d9f72d1126ed291590a0a3e45e2',workflowKnowledge:'b1a87b7be4c9a9fa70ae37bb82b61ab339085be8',agent:'69c7c7dd3f61fcacc4beaa651b675c6290fcf812',nativeOwner:'996567253f4d16388010ff7dfd6725cb7ff5c138'},reason:'Admit actual protected history Agent One Dist and exact native owner through the existing Agent Setup package boundary'});
+assert.deepEqual(req,{workflow,prepared:before,profile:'agent067-unified-file-route',pins:{"agent":"843461c20a43f224fe8335993c89dd7b32e868f1","agentTree":"81310150e74a82349cdfceb37be8b3ed24d86aab"},reason:"Verify unified local file opening and direct document attachment in actual Agent desktop without rebuilding Kernel or installer"});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');

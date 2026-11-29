@@ -1,4 +1,4 @@
-name: Actual Agent protected history Setup payload admission
+name: Agent 0.6.7 unified file route regression
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/**']
@@ -6,132 +6,57 @@ on:
 permissions:
   contents: read
 jobs:
-  exact-distribution:
+  desktop-file-route:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
+          ref: ${{ github.sha }}
           fetch-depth: 2
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
       - run: node qualification/validate-kernel-protected-history-request.mjs
       - uses: actions/checkout@v4
         with:
-          repository: Faust-S/T2
-          ref: 0ef367272ce58d9f72d1126ed291590a0a3e45e2
-          path: exact-t2
-          persist-credentials: false
-          token: ${{ secrets.DOMEN }}
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/knowledge
-          ref: b1a87b7be4c9a9fa70ae37bb82b61ab339085be8
-          path: exact-workflow-owner
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
           repository: Faust-S/iwxa-personal-agent
-          ref: 69c7c7dd3f61fcacc4beaa651b675c6290fcf812
+          ref: 843461c20a43f224fe8335993c89dd7b32e868f1
           path: exact-agent
-          persist-credentials: false
           token: ${{ secrets.AGENT || secrets.DOMEN || secrets.T3 }}
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/T3
-          ref: 996567253f4d16388010ff7dfd6725cb7ff5c138
-          path: exact-native-owner
           persist-credentials: false
-          token: ${{ secrets.T3 || secrets.DOMEN }}
-      - name: Exact Agent source admission regression
-        working-directory: exact-agent
+          show-progress: false
+      - name: Exact desktop inputs
         run: |
-          test "$(git rev-parse HEAD)" = "69c7c7dd3f61fcacc4beaa651b675c6290fcf812"
-          LOG="$RUNNER_TEMP/protected-history-agent-python-private.log"
+          test "$(git -C exact-agent rev-parse HEAD)" = "843461c20a43f224fe8335993c89dd7b32e868f1"
+          test "$(git -C exact-agent rev-parse 'HEAD^{tree}')" = "81310150e74a82349cdfceb37be8b3ed24d86aab"
+      - name: Install existing exact desktop dependencies
+        working-directory: exact-agent/desktop
+        run: |
+          npm ci --no-audit --no-fund > "$RUNNER_TEMP/agent-file-route-npm-private.log" 2>&1 || { echo DESKTOP_DEPS_FAIL; exit 1; }
+          echo DESKTOP_DEPS_PASS
+      - name: Original desktop regression
+        working-directory: exact-agent/desktop
+        run: |
           rc=0
-          python -B -m unittest discover -s tests -p test_t3_kernel_candidate.py > "$LOG" 2>&1 || rc=$?
-          grep -E '^Ran [0-9]+ tests? in |^OK$|^FAILED ' "$LOG" || true
+          node --test --test-reporter=tap > "$RUNNER_TEMP/agent-file-route-tests-private.log" 2>&1 || rc=$?
+          grep -E '^# (tests|pass|fail|skipped|cancelled|todo) [0-9]+$' "$RUNNER_TEMP/agent-file-route-tests-private.log" || true
+          if [ "$rc" != 0 ]; then
+            grep -oE 'tests/[a-z0-9-]+\.test\.(mjs|cjs):[0-9]+:[0-9]+' "$RUNNER_TEMP/agent-file-route-tests-private.log" | sort -u | head -n 25 || true
+            grep -oE 'ERR_[A-Z0-9_]+|preview_task_attachment_[a-z_]+' "$RUNNER_TEMP/agent-file-route-tests-private.log" | sort -u | head -n 20 || true
+          fi
           test "$rc" = 0
-          rc=0
-          python -B -m unittest discover -s tests -p test_agent06_t3_setup_payload.py > "$LOG" 2>&1 || rc=$?
-          grep -E '^Ran [0-9]+ tests? in |^OK$|^FAILED ' "$LOG" || true
-          test "$rc" = 0
-      - name: Rebuild exact pinned protected original Kernel
-        run: |
-          test "$(git -C exact-agent rev-parse HEAD)" = "69c7c7dd3f61fcacc4beaa651b675c6290fcf812"
-          test "$(git -C exact-t2 rev-parse HEAD)" = "0ef367272ce58d9f72d1126ed291590a0a3e45e2"
-          test "$(git -C exact-workflow-owner rev-parse HEAD)" = "b1a87b7be4c9a9fa70ae37bb82b61ab339085be8"
-          ROOT="$GITHUB_WORKSPACE/exact-t2"
-          BASE="$ROOT/t2/current/final-successor"
-          TARGET="$RUNNER_TEMP/protected-k036-1"
-          LOG="$RUNNER_TEMP/protected-history-build-private.log"
-          mkdir "$TARGET"
-          node "$BASE/canonical-source/scripts/materialize-k035-atomic-graph-successor.mjs" "$BASE/canonical-source-inputs/k035-rc20/SOURCE_AUTHORITY.json" "$ROOT" "$TARGET/k035" >> "$LOG" 2>&1 || { echo K035_MATERIALIZE_FAIL; exit 1; }
-          node "$BASE/canonical-source/scripts/materialize-k036-atomic-graph-qualified.mjs" "$TARGET/k035" "$TARGET/k036" >> "$LOG" 2>&1 || { echo K036_MATERIALIZE_FAIL; exit 1; }
-          node "$BASE/canonical-source/scripts/create-k036-import-time-candidate.mjs" "$TARGET/k036" "$TARGET/timestamp" >> "$LOG" 2>&1 || { echo K036_TIMESTAMP_FAIL; exit 1; }
-          node "$BASE/canonical-source/scripts/create-k036-same-store-history-candidate.mjs" "$TARGET/timestamp" "$TARGET/db8" >> "$LOG" 2>&1 || { echo K036_DB8_FAIL; exit 1; }
-          node "$BASE/kernel-successors/k036-protected-object-history-candidate/create-candidate.mjs" "$TARGET/db8" "$TARGET/protected" >> "$LOG" 2>&1 || { echo PROTECTED_SOURCE_FAIL; exit 1; }
-          cd "$TARGET/protected"
-          npm ci --ignore-scripts --no-audit --no-fund >> "$LOG" 2>&1 || { echo KERNEL_DEPENDENCIES_FAIL; exit 1; }
-          node scripts/build.mjs >> "$LOG" 2>&1 || { echo ORIGINAL_FULL_BUILD_FAIL; exit 1; }
-          echo PINNED_ORIGINAL_REBUILD=PASS
-      - name: Rebuild observed distribution and verify exact immutable pin
-        run: |
-          CORE=exact-workflow-owner/packages/t3-core
-          python "$CORE/scripts/prepare-protected-k036-candidate.py" --rebuild "$CORE/qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip" "$RUNNER_TEMP/protected-k036-1/protected/dist" "$RUNNER_TEMP/protected-candidate-dist"
-          python -c 'import sys,zipfile;zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$RUNNER_TEMP/protected-candidate-dist/iwxa-kernel-k036-protected-history-20261129-candidate.1.zip" "$RUNNER_TEMP/protected-verified-kernel"
-      - name: Build exact previously qualified original Host
-        working-directory: exact-workflow-owner/packages/t3-core
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm run build
-      - name: Assemble actual Agent 0.6.7 original One Dist
-        run: |
-          CORE="$GITHUB_WORKSPACE/exact-workflow-owner/packages/t3-core"
-          LOG="$RUNNER_TEMP/protected-history-assembly-private.log"
-          node "$CORE/scripts/build-original-agent-one-dist.mjs" --qualified-kernel-dist "$RUNNER_TEMP/protected-verified-kernel" --agent-profile "$GITHUB_WORKSPACE/exact-agent/config/original-t2-agent-product.json" --t3-build "$CORE/dist" --output "$RUNNER_TEMP/protected-agent-one-dist" --receipt "$RUNNER_TEMP/protected-agent-one-dist-receipt.json" --desktop-agent-control --qualification-kernel-candidate "iwxa-kernel-k036-protected-history-20261129-candidate.1" > "$LOG" 2>&1 || { grep -oE 'T3_[A-Z0-9_]{5,120}|T2_QUALIFIED_KERNEL_[A-Z0-9_]{5,100}' "$LOG" | sort -u | head -n 20 || true; echo AGENT_ORIGINAL_ONE_DIST_FAIL; exit 1; }
-          echo AGENT_ORIGINAL_ONE_DIST_BUILD=PASS
-      - name: Actual Agent package source and byte admission
-        working-directory: exact-agent
-        run: |
-          test "$(git -C ../exact-native-owner rev-parse HEAD)" = "996567253f4d16388010ff7dfd6725cb7ff5c138"
-          python -B - <<'PY'
-          import json, os
-          from pathlib import Path
-          from tools.t3_one_core_payload import prepared_original_one_core_payload, prepared_original_native_employee_owner_payload
-          from tools.t3_kernel_candidate import PROTECTED_HISTORY_CANDIDATE_ID, verify_candidate_receipt
-          tmp=Path(os.environ['RUNNER_TEMP'])
-          core=Path('../exact-workflow-owner/packages/t3-core').resolve()
-          owner=Path('../exact-native-owner').resolve()
-          dist=tmp/'protected-agent-one-dist'
-          receipt=tmp/'protected-agent-one-dist-receipt.json'
-          request=PROTECTED_HISTORY_CANDIDATE_ID
-          try:
-              rows=prepared_original_one_core_payload(core,dist,Path('config/public-module-sources.json'),receipt,qualification_kernel_candidate=request)
-              native=prepared_original_native_employee_owner_payload(owner,qualification_kernel_candidate=request)
-              names={name for name,_ in rows+native}
-              assert len(names)==len(rows)+len(native)
-              for name in ('t3-one-core/src/modules/base/owners/project-process-protected-persistence.mjs',
-                           't3-one-core/src/modules/base/owners/project-process-protected-declarations.mjs',
-                           't3-original-owner/interop/runtime.mjs',
-                           't3-one-dist/_iwxa/runtime/0.3.6/runtime.js'):
-                  assert name in names
-              assert verify_candidate_receipt(json.loads(receipt.read_text(encoding='utf-8')),request,dist)
-              print(json.dumps({'status':'PASS_ACTUAL_AGENT_SETUP_PAYLOAD','coreDistFiles':len(rows),'nativeOwnerFiles':len(native),
-                                'uniqueFiles':len(names),'originalKernelReleaseAccepted':False,
-                                'protectedWriteActivated':False,'installerBuilt':False}))
-          except Exception as e:
-              import re
-              message=str(e)
-              print(json.dumps({'status':'FAIL_ACTUAL_AGENT_SETUP_PAYLOAD','kind':type(e).__name__,
-                                'code':message if re.fullmatch(r'agent06_original_t3_[A-Za-z0-9_]+',message) else None}))
-              raise SystemExit(1)
-          PY
-      - name: Remove all private sources and generated candidates
+      - name: Actual React TypeScript and core Vite build
         if: always()
-        run: rm -rf exact-t2 exact-workflow-owner exact-agent exact-native-owner "$RUNNER_TEMP/protected-k036-1" "$RUNNER_TEMP/protected-k036-2" "$RUNNER_TEMP/protected-candidate-dist" "$RUNNER_TEMP/protected-verified-kernel" "$RUNNER_TEMP/protected-agent-one-dist" "$RUNNER_TEMP/protected-agent-one-dist-receipt.json" "$RUNNER_TEMP"/protected-history-*-private.log
+        working-directory: exact-agent/desktop
+        run: |
+          npm run build:core > "$RUNNER_TEMP/agent-file-route-build-private.log" 2>&1 || {
+            grep -oE 'src/[a-zA-Z0-9/._-]+\([0-9]+,[0-9]+\): error TS[0-9]+|error TS[0-9]+' "$RUNNER_TEMP/agent-file-route-build-private.log" | head -n 30 || true
+            echo DESKTOP_CORE_BUILD_FAIL
+            exit 1
+          }
+          echo DESKTOP_CORE_BUILD_PASS
+      - name: Cleanup exact private checkout and logs
+        if: always()
+        run: rm -rf exact-agent "$RUNNER_TEMP"/agent-file-route-*-private.log
