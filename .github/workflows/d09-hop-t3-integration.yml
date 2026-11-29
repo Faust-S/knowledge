@@ -1,4 +1,4 @@
-name: D09 HOP T3 0.4.0 corrected group scaling qualification
+name: D09 HOP T3 0.4.0 full landscape collection and production qualification
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: 4fc89dd9d863bede23dc38d514e1af46202a3e33
-      SUBJECT_PIN: 75df8ac1cb1cea0a5b50981595498c26e0d0bc21
+      SITE_PIN: 85fb950c4413c20f2acf2172fc631cedda6fb5a6
+      SUBJECT_PIN: f0d7e96663fa3abbf0c57f7e98480c1a5c61c92b
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=4fc89dd9d863bede23dc38d514e1af46202a3e33 --revision subject=75df8ac1cb1cea0a5b50981595498c26e0d0bc21 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=85fb950c4413c20f2acf2172fc631cedda6fb5a6 --revision subject=f0d7e96663fa3abbf0c57f7e98480c1a5c61c92b --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,13 +74,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN f023204db2d8eaa77d825f4692c889a7969f9c0b" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 2c6f43b232a524de944e32385b707896f009f3eb" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
             echo "D09_T3_INPUT $dir PASS"
           done
-          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = dd7cacd4049213fa77e19627b4e8e40212143382
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 1521b648c0c3f90e8c3d772e747489916b04d7a0
           mkdir -p "$RUNNER_TEMP/d09-t3"
           curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
           printf '%s  %s\n' '808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964' "$RUNNER_TEMP/d09-t3/platform-inputs.zip" | (if command -v sha256sum >/dev/null 2>&1; then sha256sum -c -; else shasum -a 256 -c -; fi) >/dev/null
@@ -107,16 +107,16 @@ jobs:
           import { validateSkillPack } from "./private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs";
           const raw=JSON.parse(readFileSync("./private-site/public/assets/hop-assistant-skills.json","utf8"));
           const pack=validateSkillPack(raw);
-          if(pack.version!=="1.1.11"||pack.domainId!=="ru.iwxa.hop"||pack.skills.length!==11)process.exit(1);
+          if(pack.version!=="1.1.12"||pack.domainId!=="ru.iwxa.hop"||pack.skills.length!==11)process.exit(1);
           const scenes=pack.skills.find(s=>s.id==="scenes");
-          if(!scenes||!scenes.steps.some(s=>s.includes("масштаба группы")))process.exit(1);
+          if(!scenes||!scenes.steps.some(s=>s.includes("масштаба группы"))||!scenes.steps.some(s=>s.includes("41 исходный пейзаж")))process.exit(1);
           const motion=pack.skills.find(s=>s.id==="motion");
           if(!motion||motion.steps.join(" ").length>1000||!motion.steps.some(s=>s.includes("исключи цвета"))||!motion.steps.some(s=>s.includes("Цвета всех движений")))process.exit(1);
           D09_SKILLS
           then
-            echo D09_T3_CANONICAL_SKILLS_1_1_11=PASS
+            echo D09_T3_CANONICAL_SKILLS_1_1_12=PASS
           else
-            echo D09_T3_CANONICAL_SKILLS_1_1_11=FAIL
+            echo D09_T3_CANONICAL_SKILLS_1_1_12=FAIL
             exit 1
           fi
       - name: Locked HOP dependencies
@@ -165,6 +165,37 @@ jobs:
           D09_ARRANGEMENT
           test "$failed" = 0
           echo D09_STAGE_ARRANGEMENT=PASS
+      - name: Decode all original landscapes and verify editable document roundtrip
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -eu
+          failed=0
+          npm test -- src/content/__tests__/curated-artworks.test.ts src/integrations/pixel/__tests__/curated-artwork.test.ts --maxWorkers=1 --reporter=json --outputFile="$RUNNER_TEMP/d09-t3/LANDSCAPES.json" > "$RUNNER_TEMP/d09-t3/LANDSCAPES.log" 2>&1 || failed=1
+          test -f "$RUNNER_TEMP/d09-t3/LANDSCAPES.json"
+          node --input-type=module - "$RUNNER_TEMP/d09-t3/LANDSCAPES.json" "$RUNNER_TEMP/d09-t3/LANDSCAPES.log" <<'D09_LANDSCAPES'
+          import {readFileSync} from "node:fs";
+          const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
+          console.log("D09_LANDSCAPE_TESTS="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,files:r.numTotalTestSuites}));
+          for(const file of r.testResults??[]){
+            if(file.status!=="failed")continue;
+            for(const t of file.assertionResults??[]){
+              if(t.status!=="failed")continue;
+              const name=file.name.split("/").at(-1),msg=(t.failureMessages??[]).join("\n");
+              const loc=msg.split("\n").filter(l=>l.includes(name)).map(l=>l.match(/:(\d+):(\d+)\)?\s*$/)).find(Boolean);
+              console.log("D09_LANDSCAPE_FAILURE "+name+" "+(loc?loc[1]+":"+loc[2]:"no-line")+" "+(/timed? out|timeout/i.test(msg)?"TIMEOUT":/AssertionError|expected.*to/i.test(msg)?"ASSERTION":"OTHER"));
+            }
+          }
+          if(!r.success||r.numFailedTests!==0||r.numPassedTests<7||r.testResults.length!==2)process.exit(1);
+          const log=readFileSync(process.argv[3],"utf8");
+          const match=log.match(/D09_LANDSCAPE_IMPORT=(\{"sources":41,"exact":\d+,"adapted":\d+,"changedPixels":\d+,"totalPixels":\d+,"documents":41\})/);
+          if(!match){console.log("D09_LANDSCAPE_SUMMARY=UNAVAILABLE");process.exit(1);}
+          const report=JSON.parse(match[1]);
+          if(report.exact+report.adapted!==41||report.totalPixels!==41*137*89||report.changedPixels>report.totalPixels)process.exit(1);
+          console.log("D09_LANDSCAPE_IMPORT="+JSON.stringify(report));
+          D09_LANDSCAPES
+          test "$failed" = 0
+          echo D09_LANDSCAPE_DOCUMENTS=PASS
       - name: Actual original characters, color changes and shared motion studio regression
         working-directory: private-site
         shell: bash
@@ -217,7 +248,7 @@ jobs:
           import {readFileSync} from 'node:fs';
           const r=JSON.parse(readFileSync(process.argv[2],'utf8'));
           console.log('D09_T3_UNIT_SUMMARY='+JSON.stringify({tests:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,files:r.numTotalTestSuites,passedFiles:r.numPassedTestSuites}));
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests<1149){
+          if(!r.success||r.numFailedTests!==0||r.numPassedTests<1190){
             const {createHash}=await import('node:crypto');
             const digest=x=>createHash('sha256').update(x).digest('hex').slice(0,16);
             const failed=(r.testResults??[]).filter(s=>s.status==='failed').map(s=>({suite:digest((s.name??'').split('/private-site/').at(-1)),tests:(s.assertionResults??[]).filter(t=>t.status==='failed').map(t=>{const detail=(t.failureMessages??[]).join('\n');return {id:digest(t.fullName??t.title??''),kind:/timed out|timeout of \d+ms/i.test(detail)?'TIMEOUT':/AssertionError|expected .* to /i.test(detail)?'ASSERTION':'OTHER',line:Number(detail.match(/src\/content\/__tests__\/featured-works\.test\.ts:(\d+):\d+/)?.[1]??0),durationMs:Math.round(t.duration??0)}}).slice(0,20)})).slice(0,20);
