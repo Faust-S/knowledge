@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-t3-programmes-qualification",
+  "prepared_sha": "4965f150811dc3f2ffbf51b60fb6585cec8b7ccf",
+  "profile": "t3-040-programmes-source-and-dist",
+  "revisions": {
+    "site": "a5ff2ab6c01e04fedbfdc083833012a94ddfbcee",
+    "subject": "c41ad3bf4d43f07d21b2e80285793b3640706c1a",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
