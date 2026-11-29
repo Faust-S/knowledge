@@ -22,11 +22,11 @@ gate() {
 case "${1:-}" in
  source)
   test "$(git -C 'domain' rev-parse HEAD)" = '898431c5551e48f549d9136683407e27db6d3221'
-test "$(git -C 'site' rev-parse HEAD)" = '65daa6f60105645a3a07041f861e5ad686319dd8'
+test "$(git -C 'site' rev-parse HEAD)" = '41f0345bfb858aceaa424acdabb5e265388f3183'
 test "$(git -C 't3' rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
 test "$(git -C 'assistant' rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
 test "$(git -C 't2' rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
-  test "$(git -C site rev-parse HEAD^{tree})" = '2de8a7563117c7d6acf050bc0d82d3b5b3c62097'
+  test "$(git -C site rev-parse HEAD^{tree})" = '5893479610d20d16bdfc394a5e789f0461a9ae57'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core/src)" = 'ea6458132b8068102d90c63e6d37b100eafd26dc'
   python - <<'PY'
@@ -50,16 +50,18 @@ PY
   echo D08_SUBJECT_REUSED_FROM=46236148461
   echo D08_SUBJECT_REUSED_TESTS=685
   cd site
-  # The previous run passed all product-source gates except the handoff phrase.
-  # Reuse only those successful gates and only with these two exact changed files.
-  test "$(git rev-parse HEAD^)" = 'f848c60ebefe31b86d8ce0c9f249a56ad3fb0935'
+  # Prior run passed source, normal build, ZIP and cold offline restoration.
+  # The runner's private output is disposable; rebuild it from exact inputs.
+  # The only changed files are the browser witness and provenance.
+  test "$(git rev-parse HEAD^)" = '65daa6f60105645a3a07041f861e5ad686319dd8'
   python - <<'PY'
 import subprocess
 changed=set(subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines())
-assert changed=={"release/HOSTING_HANDOFF_RU.md","tests/d08-t3-release-browser.mjs"},"D08_PRIOR_GATE_INPUTS_CHANGED"
+assert changed=={"release/CABINET_OPENING_PROVENANCE_RU.md","tests/d08-t3-release-browser.mjs"},"D08_PRIOR_GATE_INPUTS_CHANGED"
 print("D08_UNCHANGED_PRODUCT_INPUTS=PASS")
 PY
   echo D08_SOURCE_GATES_REUSED_FROM=46243564670
+  echo D08_PRIOR_NORMAL_BUILD_AND_COLD_OFFLINE_RUN=46244174942
   echo D08_ADAPTERS_REUSED_PASS=1264
   echo D08_ASSISTANT_REUSED_PASS=20
   echo D08_RETENTION_REUSED_PASS=15
@@ -106,7 +108,7 @@ print("D08_SINGLE_INTEGRATED_DIST=PASS")
 print("D08_OFFLINE_DECLARED_FILES="+str(len(m["files"])))
 print("D08_PRODUCT_ACCEPTED=false")
 PY
-  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 65daa6f60105645a3a07041f861e5ad686319dd8 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip"
+  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 41f0345bfb858aceaa424acdabb5e265388f3183 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip"
   python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY'
 import json,sys
 from pathlib import Path
@@ -127,7 +129,10 @@ for line in Path(sys.argv[1]).read_text(errors="replace").splitlines():
     if re.fullmatch(r"D08_T3_BROWSER_FAILURE_(?:PHASE|STEP)=[A-Z_]{1,80}",line): print(line)
     if re.fullmatch(r"D08_T3_BROWSER_FAILURE_TYPE=(?:AssertionError|TimeoutError|Error|ProtocolError|OTHER)",line): print(line)
     codes={"ROUTE_HTTP","RELEASE_ORIGIN","SECURE_CONTEXT","OFFLINE_DOCUMENT_NOT_FROM_WORKER","OFFLINE_STATUS_RECEIPT","BROWSER_MANIFEST_IDENTITY","NO_AUTOMATIC_INSTALL","ORIGINAL_KERNEL_PROJECT_READBACK","IWXA_PROJECT_HISTORY_MISSING","IWXA_DOWNLOAD_MISSING","WORKER_STATUS_TIMEOUT","D08_T3_PREVIEW_EXACT_CORE_SOURCE_REQUIRED","D08_T3_PREVIEW_CORE_SOURCE_MISMATCH","D08_T3_PREVIEW_EXACT_T3_DIST_REQUIRED","D08_T3_PREVIEW_LOOPBACK_REQUIRED","D08_T3_PREVIEW_CERTIFICATE_PIN","D08_T3_PREVIEW_TLS_TIMEOUT","T2_QUALIFICATION_EPHEMERAL_TLS_GENERATION_FAILED"}
-    if line.startswith("D08_T3_BROWSER_FAILURE_CODE=") and line.split("=",1)[1] in codes: print(line)
+    codes.update({"EXCHANGE_CHECKBOX_DISABLED","EXCHANGE_CONFIRMATION_GATE_MISSING","IWXA_ARTIFACT_SIZE_MISSING","IWXA_EXPORT_RECEIPT_MISMATCH","IWXA_IMPORT_PREVIEW_MISMATCH","IWXA_IMPORT_RECEIPT_MISMATCH","IWXA_ORIGINAL_SCOPE_NOT_ALLOWED"})
+    if line.startswith("D08_T3_BROWSER_FAILURE_CODE="):
+        code=line.split("=",1)[1]
+        if code in codes or re.fullmatch(r"EXCHANGE_TERMINAL_STATE_(EXPORT|IMPORT)_(ERROR|INCOMPLETE|UNCONFIRMED|EXPIRED)",code): print(line)
 PY
   exit "$browser_status"
   ;;
