@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 work dependencies source qualification",
+  "site": "775578354133c0f87e165cf02f627f09fae2d900",
+  "domain": "82922b709f7c4bcbb42f3dc8c00f5c2343b5f06f",
+  "siteTree": "65b70d49adf8ba981eb62982bf22d99f59c9eed4",
+  "domainTree": "ddd26e9024a03be0edc6f53d663982be1f8da4e3",
+  "scope": "source-only",
+  "publish": false
+}
