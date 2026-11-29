@@ -1,4 +1,4 @@
-name: D09 HOP T3 0.4.0 complete scenery insertion and Exchange roundtrip
+name: D09 HOP T3 0.4.0 corrected scenery Exchange fixture
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,7 +22,7 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: f0610318a7a185fe78c5d9f3f04a739e0bb44cbf
+      SITE_PIN: e15cad4b4169046557787062910999e9c4b3180a
       SUBJECT_PIN: 45c00fa54f6bd028ccb08b9dd7fdaaa13c00129c
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=f0610318a7a185fe78c5d9f3f04a739e0bb44cbf --revision subject=45c00fa54f6bd028ccb08b9dd7fdaaa13c00129c --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=e15cad4b4169046557787062910999e9c4b3180a --revision subject=45c00fa54f6bd028ccb08b9dd7fdaaa13c00129c --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 3cc6c3b934403e73cef49fbcaa9e042c18e11faa" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 392b52e2c277490b67a8b376c895b21bf4cd3441" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
