@@ -1,0 +1,9 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "664b75e0f395f636914e7e32b51ad6d9b2b3179b",
+  "profile": "w04-protected-history-scoped-candidate",
+  "pins": {
+    "t2Candidate": "4d5291abeb2d91c0f7cb50dfef565f1ae22bf9ec"
+  },
+  "reason": "Locate the sole compiler diagnostic in the already tested exact W04.28 candidate without repeating its 32 passing tests"
+}
