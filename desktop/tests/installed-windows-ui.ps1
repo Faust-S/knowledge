@@ -17,6 +17,7 @@ foreach ($name in $hostAssets) {
 Write-Host 'IWXA_ACTIVITY_INSTALLED_HOST_ASSETS_PASS trusted_owner_connection=NOT_ESTABLISHED'
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
+Add-Type -AssemblyName System.Windows.Forms
 
 function Open-Window([string]$path) {
     $p = Start-Process -FilePath $path -PassThru
@@ -122,7 +123,7 @@ function Open-ActivityLocalJson($info, [string]$button, [string]$filePath) {
         return ($current.AutomationId -in @('1148','1152','FileNameControlHost') -or
             ($current.Name -replace '&','').Trim() -in @('File name:','File name','Имя файла:','Имя файла'))
     }
-    for ($attempt=0; $attempt -lt 35; $attempt++) {
+    for ($attempt=0; $attempt -lt 8; $attempt++) {
         $filename=$null
         $open=$null
         $valuePattern=$null
@@ -174,23 +175,42 @@ function Open-ActivityLocalJson($info, [string]$button, [string]$filePath) {
         }
         Start-Sleep -Milliseconds 300
     }
-    if (!$filename -or !$open) {
-        # Bounded structural diagnostics only: no selected paths, filenames
-        # or control values are published.
-        foreach ($element in $dialog.FindAll([Windows.Automation.TreeScope]::Descendants,$all)) {
-            $c=$element.Current
-            if ($c.ControlType -in @([Windows.Automation.ControlType]::Edit,[Windows.Automation.ControlType]::ComboBox,[Windows.Automation.ControlType]::Button)) {
-                Write-Host "IWXA_ACTIVITY_PICKER_CONTROL type=$($c.ControlType.ProgrammaticName) id=$($c.AutomationId) enabled=$($c.IsEnabled) fileNameControl=$(Is-FileNameControl $element)"
-            }
-        }
-        if (!$filename) { throw 'ACTIVITY_PERSONAL_FILE_NAME_INPUT_NOT_FOUND' }
-        throw 'ACTIVITY_PERSONAL_FILE_OPEN_ACTION_NOT_FOUND'
-    }
     if ([IwxaActivityWin32]::GetForegroundWindow() -ne $handle) { throw 'ACTIVITY_PERSONAL_FILE_DIALOG_LOST_FOCUS' }
-    $filename.SetFocus()
-    $valuePattern.SetValue($path)
-    if ($valuePattern.Current.Value -cne $path) { throw 'ACTIVITY_PERSONAL_FILE_NAME_NOT_SET' }
-    $openPattern.Invoke()
+    if ($filename -and $open) {
+        $filename.SetFocus()
+        $valuePattern.SetValue($path)
+        if ($valuePattern.Current.Value -cne $path) { throw 'ACTIVITY_PERSONAL_FILE_NAME_NOT_SET' }
+        $openPattern.Invoke()
+    } else {
+        # The actual runner's shell exposes the folder list and SearchEditBox
+        # via UIA, but omits the filename pane and Open button. Use the
+        # standard native dialog's keyboard access key, not WebView code.
+        # Verify the focused Win32 Edit, its owner and text before submitting.
+        [Windows.Forms.SendKeys]::SendWait('%n')
+        Start-Sleep -Milliseconds 300
+        $focus=[IwxaActivityWin32]::FocusedControl($handle)
+        if ($focus -eq [IntPtr]::Zero -or ![IwxaActivityWin32]::IsFileNameEdit($handle,$focus)) {
+            # On some shell implementations the access key is not registered.
+            # Resolve the known common-dialog filename control directly.
+            $focus=[IwxaActivityWin32]::FindFileNameEdit($handle)
+        }
+        if ($focus -eq [IntPtr]::Zero -or ![IwxaActivityWin32]::IsFileNameEdit($handle,$focus)) {
+            throw 'ACTIVITY_PERSONAL_NATIVE_FILENAME_CONTROL_NOT_FOUND'
+        }
+        if (![IwxaActivityWin32]::SetAndReadEdit($handle,$focus,$path)) {
+            throw 'ACTIVITY_PERSONAL_NATIVE_FILENAME_READBACK_FAILED'
+        }
+        if ([IwxaActivityWin32]::GetForegroundWindow() -ne $handle) { throw 'ACTIVITY_PERSONAL_FILE_DIALOG_LOST_FOCUS' }
+        if (![IwxaActivityWin32]::InvokeOpen($handle)) {
+            # The filename edit must still have focus if no native Open
+            # button is available; otherwise never send Enter.
+            if ([IwxaActivityWin32]::FocusedControl($handle) -ne $focus) {
+                throw 'ACTIVITY_PERSONAL_NATIVE_OPEN_NOT_FOUND'
+            }
+            [Windows.Forms.SendKeys]::SendWait('{ENTER}')
+        }
+        Write-Host 'IWXA_ACTIVITY_PERSONAL_NATIVE_PICKER_WIN32_READBACK_PASS'
+    }
     # Require the actual picker to close before examining the app.
     for ($attempt=0; $attempt -lt 35; $attempt++) {
         if (![IwxaActivityWin32]::IsWindow($handle)) {
@@ -318,6 +338,8 @@ try {
     Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
+using System.Text;
+using System.Collections.Generic;
 public static class IwxaActivityWin32 {
     [DllImport("user32.dll", SetLastError = true)]
     public static extern bool MoveWindow(IntPtr handle, int x, int y, int w, int h, bool repaint);
@@ -327,6 +349,90 @@ public static class IwxaActivityWin32 {
     public static extern IntPtr GetAncestor(IntPtr handle, uint flags);
     [DllImport("user32.dll")]
     public static extern bool IsWindow(IntPtr handle);
+    [DllImport("user32.dll")]
+    static extern bool IsChild(IntPtr parent, IntPtr child);
+    [DllImport("user32.dll")]
+    static extern bool IsWindowVisible(IntPtr handle);
+    [DllImport("user32.dll")]
+    static extern bool IsWindowEnabled(IntPtr handle);
+    [DllImport("user32.dll")]
+    static extern int GetDlgCtrlID(IntPtr handle);
+    [DllImport("user32.dll")]
+    static extern IntPtr GetParent(IntPtr handle);
+    [DllImport("user32.dll")]
+    static extern IntPtr GetDlgItem(IntPtr handle,int id);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)]
+    static extern int GetClassName(IntPtr handle,StringBuilder text,int count);
+    [DllImport("user32.dll")]
+    static extern uint GetWindowThreadProcessId(IntPtr handle,out uint pid);
+    [StructLayout(LayoutKind.Sequential)]
+    struct RECT { public int left,top,right,bottom; }
+    [StructLayout(LayoutKind.Sequential)]
+    struct GUITHREADINFO {
+        public int cbSize; public uint flags;
+        public IntPtr hwndActive,hwndFocus,hwndCapture,hwndMenuOwner,hwndMoveSize,hwndCaret;
+        public RECT rcCaret;
+    }
+    [DllImport("user32.dll")]
+    static extern bool GetGUIThreadInfo(uint thread,ref GUITHREADINFO info);
+    delegate bool EnumProc(IntPtr handle,IntPtr context);
+    [DllImport("user32.dll")]
+    static extern bool EnumChildWindows(IntPtr parent,EnumProc callback,IntPtr context);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)]
+    static extern IntPtr SendMessageTimeout(IntPtr handle,uint message,IntPtr wParam,string lParam,uint flags,uint timeout,out IntPtr result);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)]
+    static extern IntPtr SendMessageTimeout(IntPtr handle,uint message,IntPtr wParam,StringBuilder lParam,uint flags,uint timeout,out IntPtr result);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)]
+    static extern IntPtr SendMessageTimeout(IntPtr handle,uint message,IntPtr wParam,IntPtr lParam,uint flags,uint timeout,out IntPtr result);
+    static string ClassOf(IntPtr handle) {
+        StringBuilder text=new StringBuilder(128); GetClassName(handle,text,text.Capacity); return text.ToString();
+    }
+    static bool ActiveDialog(IntPtr dialog) {
+        return dialog!=IntPtr.Zero && IsWindow(dialog) && GetForegroundWindow()==dialog && ClassOf(dialog)=="#32770";
+    }
+    static bool VisibleChild(IntPtr dialog,IntPtr child) {
+        return child!=IntPtr.Zero && IsChild(dialog,child) && IsWindowVisible(child) && IsWindowEnabled(child);
+    }
+    public static IntPtr FocusedControl(IntPtr dialog) {
+        if(!ActiveDialog(dialog)) return IntPtr.Zero;
+        uint pid;
+        uint thread=GetWindowThreadProcessId(dialog,out pid);
+        GUITHREADINFO info=new GUITHREADINFO();
+        info.cbSize=Marshal.SizeOf(typeof(GUITHREADINFO));
+        return GetGUIThreadInfo(thread,ref info) && VisibleChild(dialog,info.hwndFocus) ? info.hwndFocus : IntPtr.Zero;
+    }
+    public static bool IsFileNameEdit(IntPtr dialog,IntPtr edit) {
+        if(!ActiveDialog(dialog) || !VisibleChild(dialog,edit) || ClassOf(edit)!="Edit") return false;
+        // Standard common-dialog edt1 or the Edit descendant of cmb13.
+        for(IntPtr p=edit; p!=IntPtr.Zero && p!=dialog && IsChild(dialog,p); p=GetParent(p)) {
+            int id=GetDlgCtrlID(p);
+            if(id==1152 || id==1148) return true;
+        }
+        return false;
+    }
+    public static IntPtr FindFileNameEdit(IntPtr dialog) {
+        if(!ActiveDialog(dialog)) return IntPtr.Zero;
+        List<IntPtr> edits=new List<IntPtr>();
+        EnumChildWindows(dialog,delegate(IntPtr child,IntPtr ctx) {
+            if(IsFileNameEdit(dialog,child)) edits.Add(child); return true;
+        },IntPtr.Zero);
+        return edits.Count==1 ? edits[0] : IntPtr.Zero;
+    }
+    public static bool SetAndReadEdit(IntPtr dialog,IntPtr edit,string text) {
+        if(!IsFileNameEdit(dialog,edit) || String.IsNullOrWhiteSpace(text) || text.Length>32000) return false;
+        IntPtr result;
+        if(SendMessageTimeout(edit,0x000C,IntPtr.Zero,text,2,3000,out result)==IntPtr.Zero || result==IntPtr.Zero) return false;
+        StringBuilder readback=new StringBuilder(text.Length+2);
+        return SendMessageTimeout(edit,0x000D,new IntPtr(readback.Capacity),readback,2,3000,out result)!=IntPtr.Zero &&
+            readback.ToString()==text && ActiveDialog(dialog);
+    }
+    public static bool InvokeOpen(IntPtr dialog) {
+        if(!ActiveDialog(dialog)) return false;
+        IntPtr button=GetDlgItem(dialog,1);
+        if(!VisibleChild(dialog,button) || ClassOf(button)!="Button") return false;
+        IntPtr result;
+        return SendMessageTimeout(button,0x00F5,IntPtr.Zero,IntPtr.Zero,2,3000,out result)!=IntPtr.Zero;
+    }
 }
 '@
     if (![IwxaActivityWin32]::MoveWindow($window.Process.MainWindowHandle, 15, 15, 820, 650, $true)) {
