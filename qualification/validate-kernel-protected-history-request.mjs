@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:'w07-protected-exchange-boundary',pins:{t2Candidate:'b926893edc4532a6f35e4feb9e11e0a9f60aba7f',workflowKnowledge:'a60462b7b7c18a229673aa60e774946931ce4a0d'},reason:'Observe original protected history Exchange boundaries without release or production activation'});
+assert.deepEqual(req,{workflow,prepared:before,profile:'w07-protected-exchange-boundary',pins:{t2Candidate:'b926893edc4532a6f35e4feb9e11e0a9f60aba7f',workflowKnowledge:'b3b3eb3f9a27c2366a27c7cff000a1c34c42d30f'},reason:'Observe original protected history Exchange boundaries without release or production activation'});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');
