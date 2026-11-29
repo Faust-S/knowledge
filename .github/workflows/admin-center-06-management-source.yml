@@ -9,31 +9,32 @@ concurrency:
   cancel-in-progress: false
 env:
   CENTER_PIN: 'f380834abe82b331e34b408b91c9e21f9f0feebc'
-  PRIVATE_T3_PIN: 'a9925afc876a6129589b67d27d55eae67211382b'
-  ONE_CORE_PIN: 'c2dc93cadf90627ebaa3aa66b1c9137ec50f0888'
+  ATLAS_PIN: 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'
+  BRTEST_PIN: '7cfb17870042cac824644140b7f0a587e244a20e'
+# Original private T3 148/148 and One Core 6/6 already passed run 46307422794.
+# Retry only the Center checks skipped because this product has no committed lockfile.
 jobs:
-  source:
+  center-source:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.ONE_CORE_PIN }}
-          persist-credentials: false
-          path: one-core
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/T3
-          ref: ${{ env.PRIVATE_T3_PIN }}
-          token: ${{ secrets.T3 || secrets.DOMEN }}
-          persist-credentials: false
-          path: private-t3
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/Center
           ref: ${{ env.CENTER_PIN }}
           persist-credentials: false
-          path: center
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Atlas
+          ref: ${{ env.ATLAS_PIN }}
+          path: vendor/atlas
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Br-test
+          ref: ${{ env.BRTEST_PIN }}
+          path: vendor/brtest
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
@@ -41,35 +42,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C one-core rev-parse HEAD)" = "$ONE_CORE_PIN"
-          test "$(git -C private-t3 rev-parse HEAD)" = "$PRIVATE_T3_PIN"
-          test "$(git -C center rev-parse HEAD)" = "$CENTER_PIN"
-          echo 'SOURCE_PINS=PASS'
-      - name: Private original T3 management and regression tests (counts only)
-        shell: bash
-        run: |
-          set -euo pipefail
-          export IWXA_TEST_ORIGINAL_ONE_CORE="$GITHUB_WORKSPACE/one-core/packages/t3-core/src/t3/reconciliation-kernel-apply.mjs"
-          cd private-t3
-          log="$RUNNER_TEMP/admin06-private-node.log"
-          code=0
-          node --test tests/management-application.test.mjs tests/application-effect-snapshot.test.mjs tests/application-host-binding.test.mjs tests/application-authorization-chain.test.mjs tests/application-authorization-observer.test.mjs tests/application-projection.test.mjs tests/application-projection-observer.test.mjs tests/admin-original-host-port.test.mjs tests/control-admin-interop.test.mjs >"$log" 2>&1 || code=$?
-          grep -E '^# (tests|pass|fail|cancelled|skipped) [0-9]+$' "$log" || true
-          echo "PRIVATE_T3_NODE_EXIT=$code"
-          rm -f "$log"
-          exit "$code"
-      - name: Original public One Core Kernel Apply regression
-        working-directory: one-core
-        run: node --test packages/t3-core/tests/t3-reconciliation-kernel-apply.test.mjs
-      - name: Center dependencies
-        working-directory: center
-        run: npm ci --no-audit --no-fund
-      - name: Center tests
-        working-directory: center
-        run: npm test
-      - name: Center TypeScript and Vite build
-        working-directory: center
-        run: npm run build
+          test "$(git rev-parse HEAD)" = "$CENTER_PIN"
+          test "$(git -C vendor/atlas rev-parse HEAD)" = "$ATLAS_PIN"
+          test "$(git -C vendor/brtest rev-parse HEAD)" = "$BRTEST_PIN"
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
   native-source:
     runs-on: windows-2022
     timeout-minutes: 20
@@ -79,21 +57,34 @@ jobs:
           repository: Faust-S/Center
           ref: ${{ env.CENTER_PIN }}
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Atlas
+          ref: ${{ env.ATLAS_PIN }}
+          path: vendor/atlas
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Br-test
+          ref: ${{ env.BRTEST_PIN }}
+          path: vendor/brtest
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
-      - name: Center dependencies and front-end build
+      - name: Verify exact sources and build front end
         shell: pwsh
         run: |
-          if ((& git rev-parse HEAD).Trim() -cne $env:CENTER_PIN) {throw 'CENTER_SOURCE_PIN_MISMATCH'}
-          npm ci --no-audit --no-fund
-          if ($LASTEXITCODE -ne 0) {throw 'CENTER_NPM_CI_FAILED'}
+          if ((& git rev-parse HEAD).Trim() -cne $env:CENTER_PIN -or
+              (& git -C vendor/atlas rev-parse HEAD).Trim() -cne $env:ATLAS_PIN -or
+              (& git -C vendor/brtest rev-parse HEAD).Trim() -cne $env:BRTEST_PIN) {throw 'CENTER_SOURCE_PIN_MISMATCH'}
+          npm install --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) {throw 'CENTER_NPM_INSTALL_FAILED'}
           npm run build
           if ($LASTEXITCODE -ne 0) {throw 'CENTER_FRONTEND_BUILD_FAILED'}
+      - uses: dtolnay/rust-toolchain@stable
       - name: Windows Rust source check (not installed qualification)
         shell: pwsh
         run: |
-          rustup toolchain install 1.90.0 --profile minimal
-          if ($LASTEXITCODE -ne 0) {throw 'CENTER_RUST_TOOLCHAIN_UNAVAILABLE'}
-          cargo +1.90.0 check --locked --manifest-path src-tauri/Cargo.toml
+          cargo check --manifest-path src-tauri/Cargo.toml
           if ($LASTEXITCODE -ne 0) {throw 'CENTER_RUST_CHECK_FAILED'}
