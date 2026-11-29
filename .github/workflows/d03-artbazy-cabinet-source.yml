@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/c8ad8f25a84eed34bd895407b62a0d9aef970fa5'
+      - 'ci/once/d03-artbazy-cabinet-source/dbe9e6d1c08194c923ef455e47dc1f9773329490'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -13,12 +13,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: c8ad8f25a84eed34bd895407b62a0d9aef970fa5
-      SITE_TREE: 85f67c18350f947e67f4880a308a3e68775f308e
-      SUBJECT_PIN: fa5230f9b36c8bb1a6c72efbce77ae0d2297071a
+      SITE_PIN: dbe9e6d1c08194c923ef455e47dc1f9773329490
+      SITE_TREE: c24f90ecfa1bfc0dcb2d1ac61f870b06fd8c2534
+      SUBJECT_PIN: 3e15c24cc34745e50993c5fc96568af0e8206134
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       D10_PIN: 196cf5eef40c1a1b81a10c53ff005a9fd170838a
       D10_PLAN_PIN: 67d609b5fc65e8bd4df4db8a557233261771b3b6
+      D05_FACT_PIN: a69aa0d3ee51b671672fe7c5500add5add9dfba7
       PUPPETEER_SKIP_DOWNLOAD: 'true'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     steps:
@@ -42,13 +43,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-artbazy-cabinet-source.json','utf8')),e=process.env;
-          if(q.workflow!=='d03-artbazy-cabinet-source'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.subject!==e.SUBJECT_PIN||q.core!==e.T3_PIN||q.d10!==e.D10_PIN||q.d10Plan!==e.D10_PLAN_PIN||q.assistant!=='c9d83058f0b84f150379038819f3db7c680ce537'||q.build!==false||q.profile!=='unified-cabinet-source-typecheck-only-t3-0.4.0'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-source/'+e.SITE_PIN)process.exit(1);
+          if(q.workflow!=='d03-artbazy-cabinet-source'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.subject!==e.SUBJECT_PIN||q.core!==e.T3_PIN||q.d10!==e.D10_PIN||q.d10Plan!==e.D10_PLAN_PIN||q.d05Fact!==e.D05_FACT_PIN||q.assistant!=='c9d83058f0b84f150379038819f3db7c680ce537'||q.build!==false||q.profile!=='unified-cabinet-source-typecheck-only-t3-0.4.0'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-source/'+e.SITE_PIN)process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: c8ad8f25a84eed34bd895407b62a0d9aef970fa5
+          ref: dbe9e6d1c08194c923ef455e47dc1f9773329490
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -74,7 +75,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: fa5230f9b36c8bb1a6c72efbce77ae0d2297071a
+          ref: 3e15c24cc34745e50993c5fc96568af0e8206134
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -99,6 +100,16 @@ jobs:
           sparse-checkout: |
             src/components/service
             src/services
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/cehovod.ru
+          ref: a69aa0d3ee51b671672fe7c5500add5add9dfba7
+          token: ${{ secrets.DOMEN }}
+          path: private-d05-fact
+          sparse-checkout: src
           persist-credentials: false
           show-progress: false
           fetch-depth: 1
@@ -149,7 +160,7 @@ jobs:
             echo COMMERCIAL_ORIGINAL_ALGORITHMS=FAIL
             status=1
           fi
-          if node --test w5-commercial-research-collection.test.mjs w5-commercial-study.test.mjs w5-b2b-study.test.mjs w5-b2b-portfolio.test.mjs w5-b2b-cohort.test.mjs w5-offer-execution.test.mjs w5-offer-execution-original.test.mjs w5-offer-plan.test.mjs w5-offer-plan-original.test.mjs w5-offer-decision-record.test.mjs w5-offer-decision-execution.test.mjs w5-offer-fact.test.mjs w5-offer-payment.test.mjs w5-production-dispatch-detail.test.mjs w5-production-return-detail.test.mjs w5-offer-dispatch.test.mjs w5-offer-fact-effect.test.mjs w5-offer-continuation.test.mjs w5-offer-cash-continuation.test.mjs w5-domain-work.test.mjs w5-artbazi-sales-plan-intake.test.mjs >"$stage/COMMERCIAL_TESTS.log" 2>&1; then
+          if node --test w5-commercial-research-collection.test.mjs w5-commercial-study.test.mjs w5-b2b-study.test.mjs w5-b2b-portfolio.test.mjs w5-b2b-cohort.test.mjs w5-offer-execution.test.mjs w5-offer-execution-original.test.mjs w5-offer-plan.test.mjs w5-offer-plan-original.test.mjs w5-offer-decision-record.test.mjs w5-offer-decision-execution.test.mjs w5-offer-fact.test.mjs w5-offer-payment.test.mjs w5-production-dispatch-detail.test.mjs w5-production-return-detail.test.mjs w5-offer-dispatch.test.mjs w5-offer-fact-effect.test.mjs w5-offer-continuation.test.mjs w5-offer-cash-continuation.test.mjs w5-domain-work.test.mjs w5-artbazi-sales-plan-intake.test.mjs w5-cehovod-plan-fact-intake.test.mjs >"$stage/COMMERCIAL_TESTS.log" 2>&1; then
             echo COMMERCIAL_TESTS=PASS
           else
             echo COMMERCIAL_TESTS=FAIL
@@ -205,6 +216,22 @@ jobs:
             grep -Eo 'verify-w5-artbazi-sales-plan-source\.mjs:[0-9]+:[0-9]+' "$stage/D10_PLAN_REPORT.log" | sort -u || true
             exit 1
           fi
+      - name: Original D05 report into original D03 production balances
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-source"
+          test "$(git -C private-d05-fact rev-parse HEAD)" = "$D05_FACT_PIN"
+          if bun private-subject/PROGRAM/2026-11-21/OS_SERVICES/verify-w5-cehovod-plan-fact-source.mjs "$GITHUB_WORKSPACE/private-d05-fact" >"$stage/D05_PLAN_FACT.log" 2>&1; then
+            grep -E '^D05_(NATIVE_PLAN_FACT_CASES|D03_PRODUCTION_FLOW|D03_DYNAMIC_REVIEW|D03_STARTED|D03_ACCEPTED)=' "$stage/D05_PLAN_FACT.log"
+          else
+            echo D05_PLAN_FACT=FAIL
+            grep -oE 'ARTBAZY_D05_FACT_[A-Z_]+' "$stage/D05_PLAN_FACT.log" | sort -u || true
+            grep -Eo 'verify-w5-cehovod-plan-fact-source\.mjs:[0-9]+:[0-9]+' "$stage/D05_PLAN_FACT.log" | sort -u || true
+            grep -oE 'AssertionError|SyntaxError|ReferenceError|TypeError|Cannot find module|Cannot find package' "$stage/D05_PLAN_FACT.log" | sort -u || true
+            exit 1
+          fi
       - name: Cabinet and route qualification without site build
         if: success() || failure()
         working-directory: private-site
@@ -230,7 +257,7 @@ jobs:
           JS
             fi
           }
-          phase CABINET_TESTS node --test runtime/artbazy-module/cabinet-*.test.mjs runtime/artbazy-module/w5-commercial-research-collection.test.mjs runtime/artbazy-module/w5-artbazi-sales-plan-intake.test.mjs scripts/verify-artbazy-subject-pin.test.mjs
+          phase CABINET_TESTS node --test runtime/artbazy-module/cabinet-*.test.mjs runtime/artbazy-module/w5-commercial-research-collection.test.mjs runtime/artbazy-module/w5-artbazi-sales-plan-intake.test.mjs runtime/artbazy-module/w5-cehovod-plan-fact-intake.test.mjs scripts/verify-artbazy-subject-pin.test.mjs
           phase COMMERCIAL_PASSPORT node --test scripts/artbazy-commercial-passport.test.mjs scripts/artbazy-commercial-study-passport.test.mjs scripts/artbazy-b2b-study-passport.test.mjs scripts/artbazy-offer-decision-passport.test.mjs scripts/artbazy-offer-fact-effect-passport.test.mjs
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/COMMERCIAL_PASSPORT.log" || true
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/CABINET_TESTS.log" || true
@@ -249,4 +276,4 @@ jobs:
           exit "$status"
       - name: Remove private inputs and raw logs
         if: always()
-        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/private-subject" "$GITHUB_WORKSPACE/private-d10-source" "$GITHUB_WORKSPACE/private-d10-plan" "$GITHUB_WORKSPACE/original-t3" "$GITHUB_WORKSPACE/original-assistant" "$RUNNER_TEMP/d03-source"
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/private-subject" "$GITHUB_WORKSPACE/private-d10-source" "$GITHUB_WORKSPACE/private-d10-plan" "$GITHUB_WORKSPACE/private-d05-fact" "$GITHUB_WORKSPACE/original-t3" "$GITHUB_WORKSPACE/original-assistant" "$RUNNER_TEMP/d03-source"
