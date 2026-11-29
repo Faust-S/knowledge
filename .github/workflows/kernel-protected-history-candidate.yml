@@ -1,4 +1,4 @@
-name: Original Kernel protected revision Runtime candidate
+name: Original Kernel protected revision C3 owner candidate
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/**']
@@ -48,23 +48,33 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/k036-protected"
           npm ci --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/protected-history-deps-private.log" 2>&1 || { echo KERNEL_DEPENDENCIES_FAIL; exit 1; }
-      - name: Original protected revision, built Runtime and contract parity
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 0e5e3e4ec7f6b10b5a3195a0e43f34bd1bbf2535
+          path: exact-workflow-owner
+          persist-credentials: false
+      - name: Build original exact candidate Runtime
         run: |
           cd "$RUNNER_TEMP/k036-protected"
-          rc=0
-          node node_modules/vitest/vitest.mjs run --config vitest.config.ts --fileParallelism=false tests/protected-revision.test.ts tests/atomic-object-graph.test.ts tests/same-store-event-history.test.ts tests/contract-parity.test.ts tests/public-contract-parity.test.ts tests/runtime-bundle.integration.test.ts --reporter=json --outputFile="$RUNNER_TEMP/protected-history-results.json" > "$RUNNER_TEMP/protected-history-tests-private.log" 2>&1 || rc=$?
-          node -e 'const fs=require("fs"),p=process.argv[1]; if(!fs.existsSync(p)){console.log("KERNEL_TEST_REPORT_MISSING");process.exit(1)};const r=JSON.parse(fs.readFileSync(p,"utf8"));console.log(JSON.stringify({tests:r.numTotalTests,pass:r.numPassedTests,fail:r.numFailedTests,skip:r.numPendingTests,files:r.numTotalTestSuites}));for(const s of r.testResults??[]){const name=String(s.name).split("/").pop();if(!["protected-revision.test.ts","atomic-object-graph.test.ts","same-store-event-history.test.ts","contract-parity.test.ts","public-contract-parity.test.ts","runtime-bundle.integration.test.ts"].includes(name))continue;const rows=s.assertionResults??[];console.log(JSON.stringify({suite:name,total:rows.length,pass:rows.filter(x=>x.status==="passed").length,failed:rows.flatMap((x,i)=>x.status==="failed"?[{index:i+1,codes:[...new Set((x.failureMessages??[]).flatMap(m=>String(m).match(/\b(?:CONFIG_INVALID|PERMISSION_DENIED|CAPABILITY_DENIED|PASSPORT_INVALID|MISSING_LEVEL|CONFLICT|KERNEL_UNAVAILABLE|UPDATE_REQUIRED|TypeError|AssertionError|SyntaxError|ReferenceError|TS[0-9]{4})\b/g)??[]))]}]:[])}))};if(r.numFailedTests||r.numPendingTests||!r.numPassedTests)process.exit(1)' "$RUNNER_TEMP/protected-history-results.json" || exit 1
-          test "$rc" = 0
-      - name: Original Kernel TypeScript
+          node scripts/build-runtime.mjs > "$RUNNER_TEMP/protected-history-build-private.log" 2>&1 || { echo ORIGINAL_RUNTIME_BUILD_FAIL; exit 1; }
+          echo ORIGINAL_RUNTIME_BUILD_PASS
+      - name: Original eight-family owner and real protected methodology
         run: |
-          cd "$RUNNER_TEMP/k036-protected"
+          test "$(git -C exact-workflow-owner rev-parse HEAD)" = "0e5e3e4ec7f6b10b5a3195a0e43f34bd1bbf2535"
           rc=0
-          npm run typecheck > "$RUNNER_TEMP/protected-history-types-private.log" 2>&1 || rc=$?
-          grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/protected-history-types-private.log" | sort | uniq -c || true
+          node exact-workflow-owner/packages/t3-core/scripts/probe-k036-c3-mapping.mjs --protected-runtime "$RUNNER_TEMP/k036-protected" "$RUNNER_TEMP/protected-owner-result.json" > "$RUNNER_TEMP/protected-history-owner-private.log" 2>&1 || rc=$?
+          node -e 'const fs=require("fs"),p=process.argv[1];if(!fs.existsSync(p)){console.log("PROTECTED_OWNER_REPORT_MISSING");process.exit(1)}const r=JSON.parse(fs.readFileSync(p,"utf8"));console.log(JSON.stringify({status:r.status,checks:r.checks?.length??0,lastCheck:r.checks?.at(-1)??null,observation:r.observations?.protectedOriginalOwner??null}));if(r.status!=="PASS_PROTECTED_ORIGINAL_OWNER_FIXTURE_ONLY"){const e=r.error??{},m=String(e.message??""),s=String(e.stack??"");console.log(JSON.stringify({code:/^[A-Z_0-9]+$/.test(e.code??"")?e.code:null,kind:m.startsWith("protected")||m.startsWith("invalid")||m.startsWith("original")?m.split("\n")[0].slice(0,180):"UNCLASSIFIED",locations:[...s.matchAll(/(?:k036-c3-owner-qualification-adapter|qualify-k036-c3-original-owner|project-process-qualification|probe-k036-c3-mapping)\.mjs:(\d+):(\d+)/g)].map(x=>x[0])}));process.exit(1)}' "$RUNNER_TEMP/protected-owner-result.json"
           test "$rc" = 0
-          echo KERNEL_TYPES_PASS
+      - name: Original default C3 source regression
+        run: |
+          cd exact-workflow-owner/packages/t3-core
+          rc=0
+          node --test tests/c3-project-process-qualification.test.mjs > "$RUNNER_TEMP/protected-history-c3-private.log" 2>&1 || rc=$?
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/protected-history-c3-private.log" || true
+          test "$rc" = 0
       - name: Remove private sources and diagnostics
         if: always()
         run: |
-          rm -rf exact-t2 "$RUNNER_TEMP/k035-base" "$RUNNER_TEMP/k036-atomic" "$RUNNER_TEMP/k036-timestamp" "$RUNNER_TEMP/k036-db8" "$RUNNER_TEMP/k036-protected"
+          rm -rf exact-t2 exact-workflow-owner "$RUNNER_TEMP/k035-base" "$RUNNER_TEMP/k036-atomic" "$RUNNER_TEMP/k036-timestamp" "$RUNNER_TEMP/k036-db8" "$RUNNER_TEMP/k036-protected"
           rm -f "$RUNNER_TEMP"/protected-history-*-private.log "$RUNNER_TEMP"/protected-history-results.json
