@@ -1,0 +1,15 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "site": "9b96feeb3ef7a52d820afd44589b9ab8bb9f8198",
+  "siteTree": "db4a2596c788d660550a2bf853bae7ac898ae953",
+  "owner": "23c33dc522df4f9ae3a446c69d2352262c600b59",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "coreTree": "a47dcb97a932a9cc77b8870fdbba87bedd349ab3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "archive": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+  "profile": "t3-040-visual-static-native-exchange-production-retention",
+  "attempt": 22,
+  "workflow": "d06-t3-release-gate",
+  "prepared": "b5f795d0cb5dabf8e1ebc1bf427dd2526fe15c8e",
+  "reason": "Qualify the complete formatted D06 visual candidate, including original T3 public assistant and cold offline PD18/PD19 maintenance, budget, photos and independent Exchange; retain exact production-origin inputs only after all gates pass"
+}
