@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:'w08-protected-owner-source-binding',pins:{t2Candidate:'0ef367272ce58d9f72d1126ed291590a0a3e45e2',workflowKnowledge:'ce5564723f8a1896d65a391398d3858fef0bbcde',nativeOwner:'77609f8b7fabff826071b3871adb8d56e6ea2b19'},reason:'Qualify shared protected Project Process persistence and original signed Workflow source reader without production write activation'});
+assert.deepEqual(req,{workflow,prepared:before,profile:'w08-protected-agent-dist-identity',pins:{t2Candidate:'0ef367272ce58d9f72d1126ed291590a0a3e45e2',workflowKnowledge:'87c9d59f5b3bf7b42e9295985b236ec364123307'},reason:'Build two exact protected K036 distributions and derive immutable candidate archive identity for Agent One Dist'});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');

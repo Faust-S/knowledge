@@ -1,17 +1,14 @@
-name: Original protected source owner and signed Workflow read
+name: Original protected Kernel distribution identity
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/**']
     paths: ['.github/ci-requests/kernel-protected-history-candidate.json']
 permissions:
   contents: read
-concurrency:
-  group: original-kernel-protected-revision-candidate
-  cancel-in-progress: false
 jobs:
-  exact-kernel-source:
+  exact-distribution:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,11 +17,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - run: node qualification/validate-kernel-protected-history-request.mjs
-      - name: Require authorized private read-only checkout
-        env:
-          PRIVATE_SOURCE_TOKEN: ${{ secrets.DOMEN }}
-        run: test -n "$PRIVATE_SOURCE_TOKEN" || { echo KERNEL_SOURCE_ACCESS_REQUIRED; exit 1; }
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/T2
@@ -32,66 +28,42 @@ jobs:
           path: exact-t2
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
-      - name: Reconstruct original exact K036 DB8 source and candidate
-        run: |
-          test "$(git -C exact-t2 rev-parse HEAD)" = "0ef367272ce58d9f72d1126ed291590a0a3e45e2"
-          ROOT="$GITHUB_WORKSPACE/exact-t2"
-          BASE="$ROOT/t2/current/final-successor"
-          LOG="$RUNNER_TEMP/protected-history-materialize-private.log"
-          node "$BASE/canonical-source/scripts/materialize-k035-atomic-graph-successor.mjs" "$BASE/canonical-source-inputs/k035-rc20/SOURCE_AUTHORITY.json" "$ROOT" "$RUNNER_TEMP/k035-base" > "$LOG" 2>&1 || { echo K035_MATERIALIZE_FAIL; exit 1; }
-          node "$BASE/canonical-source/scripts/materialize-k036-atomic-graph-qualified.mjs" "$RUNNER_TEMP/k035-base" "$RUNNER_TEMP/k036-atomic" >> "$LOG" 2>&1 || { echo K036_EXACT_SOURCE_FAIL; exit 1; }
-          node "$BASE/canonical-source/scripts/create-k036-import-time-candidate.mjs" "$RUNNER_TEMP/k036-atomic" "$RUNNER_TEMP/k036-timestamp" >> "$LOG" 2>&1 || { echo K036_TIMESTAMP_SOURCE_FAIL; exit 1; }
-          node "$BASE/canonical-source/scripts/create-k036-same-store-history-candidate.mjs" "$RUNNER_TEMP/k036-timestamp" "$RUNNER_TEMP/k036-db8" >> "$LOG" 2>&1 || { echo K036_DB8_SOURCE_FAIL; exit 1; }
-          node "$BASE/kernel-successors/k036-protected-object-history-candidate/create-candidate.mjs" "$RUNNER_TEMP/k036-db8" "$RUNNER_TEMP/k036-protected" >> "$LOG" 2>&1 || { grep -oE 'PROTECTED_HISTORY_CANDIDATE_[A-Z_a-z0-9-]+' "$LOG" | tail -n 2 || true; echo PROTECTED_CANDIDATE_SOURCE_FAIL; exit 1; }
-          echo EXACT_K036_DB8_PROTECTED_CANDIDATE_MATERIALIZED
-      - name: Original locked Kernel dependencies
-        run: |
-          cd "$RUNNER_TEMP/k036-protected"
-          npm ci --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/protected-history-deps-private.log" 2>&1 || { echo KERNEL_DEPENDENCIES_FAIL; exit 1; }
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
-          ref: ce5564723f8a1896d65a391398d3858fef0bbcde
+          ref: 87c9d59f5b3bf7b42e9295985b236ec364123307
           path: exact-workflow-owner
           persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/T3
-          ref: 77609f8b7fabff826071b3871adb8d56e6ea2b19
-          path: exact-native-owner
-          persist-credentials: false
-          token: ${{ secrets.DOMEN }}
-      - name: Exact previously qualified native owner pin
-        run: test "$(git -C exact-native-owner rev-parse HEAD)" = "77609f8b7fabff826071b3871adb8d56e6ea2b19"
-      - name: Build original exact candidate Runtime
+      - name: Reconstruct two independent original protected sources
         run: |
-          cd "$RUNNER_TEMP/k036-protected"
-          node scripts/build-runtime.mjs > "$RUNNER_TEMP/protected-history-build-private.log" 2>&1 || { echo ORIGINAL_RUNTIME_BUILD_FAIL; exit 1; }
-          echo ORIGINAL_RUNTIME_BUILD_PASS
-      - name: Original Kernel TypeScript
+          test "$(git -C exact-t2 rev-parse HEAD)" = "0ef367272ce58d9f72d1126ed291590a0a3e45e2"
+          test "$(git -C exact-workflow-owner rev-parse HEAD)" = "87c9d59f5b3bf7b42e9295985b236ec364123307"
+          ROOT="$GITHUB_WORKSPACE/exact-t2"
+          BASE="$ROOT/t2/current/final-successor"
+          LOG="$RUNNER_TEMP/protected-history-build-private.log"
+          for number in 1 2; do
+            TARGET="$RUNNER_TEMP/protected-k036-$number"
+            mkdir "$TARGET"
+            node "$BASE/canonical-source/scripts/materialize-k035-atomic-graph-successor.mjs" "$BASE/canonical-source-inputs/k035-rc20/SOURCE_AUTHORITY.json" "$ROOT" "$TARGET/k035" >> "$LOG" 2>&1 || { echo K035_MATERIALIZE_FAIL; exit 1; }
+            node "$BASE/canonical-source/scripts/materialize-k036-atomic-graph-qualified.mjs" "$TARGET/k035" "$TARGET/k036" >> "$LOG" 2>&1 || { echo K036_MATERIALIZE_FAIL; exit 1; }
+            node "$BASE/canonical-source/scripts/create-k036-import-time-candidate.mjs" "$TARGET/k036" "$TARGET/timestamp" >> "$LOG" 2>&1 || { echo K036_TIMESTAMP_FAIL; exit 1; }
+            node "$BASE/canonical-source/scripts/create-k036-same-store-history-candidate.mjs" "$TARGET/timestamp" "$TARGET/db8" >> "$LOG" 2>&1 || { echo K036_DB8_FAIL; exit 1; }
+            node "$BASE/kernel-successors/k036-protected-object-history-candidate/create-candidate.mjs" "$TARGET/db8" "$TARGET/protected" >> "$LOG" 2>&1 || { echo PROTECTED_SOURCE_FAIL; exit 1; }
+            echo "ORIGINAL_SOURCE_$number=PASS"
+          done
+      - name: Build original Kernel twice from clean source trees
         run: |
-          cd "$RUNNER_TEMP/k036-protected"
-          rc=0
-          ./node_modules/.bin/tsc --noEmit > "$RUNNER_TEMP/protected-history-types-private.log" 2>&1 || rc=$?
-          grep -oE '^src/[A-Za-z0-9_./-]+\([0-9]+,[0-9]+\): error TS[0-9]+' "$RUNNER_TEMP/protected-history-types-private.log" | head -n 15 || true
-          grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/protected-history-types-private.log" | sort | uniq -c || true
-          test "$rc" = 0
-          echo KERNEL_TYPES_PASS
-      - name: Regression of moved shared protected persistence on original Runtime
+          for number in 1 2; do
+            cd "$RUNNER_TEMP/protected-k036-$number/protected"
+            LOG="$RUNNER_TEMP/protected-history-build-$number-private.log"
+            npm ci --ignore-scripts --no-audit --no-fund > "$LOG" 2>&1 || { echo KERNEL_DEPENDENCIES_FAIL; exit 1; }
+            node scripts/build.mjs >> "$LOG" 2>&1 || { grep -oE 'TS[0-9]{4,5}|PROTECTED_[A-Z0-9_]+|[A-Z][A-Z0-9_]+_MISMATCH' "$LOG" | sort -u | head -n 15 || true; echo ORIGINAL_FULL_BUILD_FAIL; exit 1; }
+            echo "ORIGINAL_FULL_BUILD_$number=PASS"
+          done
+      - name: Stage exact unaccepted distribution and observe immutable identity
         run: |
-          rc=0
-          node exact-workflow-owner/packages/t3-core/scripts/probe-k036-c3-mapping.mjs --protected-exchange-producers "$RUNNER_TEMP/k036-protected" "$RUNNER_TEMP/protected-exchange-regression.json" > "$RUNNER_TEMP/protected-history-exchange-private.log" 2>&1 || rc=$?
-          node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));console.log(JSON.stringify({status:r.status,checks:r.checks?.length??0,lastCheck:r.checks?.at(-1)??null,errorCode:r.error?.code??null}));if(r.status!=="PASS_PROTECTED_EXCHANGE_COPY")process.exit(1)' "$RUNNER_TEMP/protected-exchange-regression.json"
-          test "$rc" = 0
-      - name: Original native signed history qualification
-        run: |
-          test "$(git -C exact-workflow-owner rev-parse HEAD)" = "ce5564723f8a1896d65a391398d3858fef0bbcde"
-          rc=0
-          node exact-workflow-owner/packages/t3-core/scripts/probe-k036-c3-mapping.mjs --protected-native-signed-read "$RUNNER_TEMP/k036-protected" "$RUNNER_TEMP/protected-owner-result.json" "$GITHUB_WORKSPACE/exact-native-owner" > "$RUNNER_TEMP/protected-history-owner-private.log" 2>&1 || rc=$?
-          node -e 'const fs=require("fs"),p=process.argv[1];if(!fs.existsSync(p)){console.log("PROTECTED_OWNER_REPORT_MISSING");process.exit(1)}const r=JSON.parse(fs.readFileSync(p,"utf8"));console.log(JSON.stringify({status:r.status,checks:r.checks?.length??0,lastCheck:r.checks?.at(-1)??null,observation:r.observations?.nativeSignedProtectedRead??null}));if(r.status!=="PASS_NATIVE_SIGNED_PROTECTED_READ"){const e=r.error??{},m=String(e.message??""),s=String(e.stack??"");console.log(JSON.stringify({code:/^[A-Z_0-9]+$/.test(e.code??"")?e.code:null,kind:m.startsWith("protected")||m.startsWith("invalid")||m.startsWith("original")?m.split("\n")[0].slice(0,180):"UNCLASSIFIED",locations:[...s.matchAll(/(?:k036-c3-owner-qualification-adapter|qualify-k036-c3-original-owner|qualify-k036-native-signed-protected-read|project-process-qualification|probe-k036-c3-mapping)\.mjs:(\d+):(\d+)/g)].map(x=>x[0])}));process.exit(1)}' "$RUNNER_TEMP/protected-owner-result.json"
-          test "$rc" = 0
-      - name: Remove private sources and diagnostics
+          CORE=exact-workflow-owner/packages/t3-core
+          python "$CORE/scripts/prepare-protected-k036-candidate.py" "$CORE/qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip" "$RUNNER_TEMP/protected-k036-1/protected/dist" "$RUNNER_TEMP/protected-k036-2/protected/dist" "$RUNNER_TEMP/protected-candidate-dist"
+      - name: Remove all private sources and generated candidates
         if: always()
-        run: |
-          rm -rf exact-t2 exact-workflow-owner exact-native-owner "$RUNNER_TEMP/k035-base" "$RUNNER_TEMP/k036-atomic" "$RUNNER_TEMP/k036-timestamp" "$RUNNER_TEMP/k036-db8" "$RUNNER_TEMP/k036-protected"
-          rm -f "$RUNNER_TEMP"/protected-history-*-private.log "$RUNNER_TEMP"/protected-history-results.json "$RUNNER_TEMP"/protected-owner-result.json "$RUNNER_TEMP"/protected-exchange-regression.json
+        run: rm -rf exact-t2 exact-workflow-owner "$RUNNER_TEMP/protected-k036-1" "$RUNNER_TEMP/protected-k036-2" "$RUNNER_TEMP/protected-candidate-dist" "$RUNNER_TEMP"/protected-history-*-private.log
