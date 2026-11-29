@@ -1,0 +1,47 @@
+import hashlib
+import re
+import sys
+from pathlib import Path
+
+
+def digest(value):
+    return hashlib.sha256(value.encode('utf-8')).hexdigest()
+
+
+def summarize(text, name, status):
+    out = ['D08_'+name+'='+('PASS' if status == '0' else 'FAIL')]
+    for key in ('tests', 'pass', 'fail', 'cancelled', 'skipped'):
+        values = re.findall(r'^# '+key+r' ([0-9]+)\s*$', text, re.M)
+        if values:
+            out.append('D08_'+name+'_'+key.upper()+'='+values[-1])
+    if status == '0':
+        return out
+    out.append('D08_'+name+'_EXIT='+status)
+    rows = list(re.finditer(r'(?m)^([ \t]*)not ok ([0-9]+) - ([^\r\n]+)\r?\n[ \t]+---\s*$', text))
+    for row in rows[:30]:
+        # Only the structured TAP failure metadata, never error messages,
+        # assertions, source text, file names, or the actual test title.
+        end = re.search(r'(?m)^'+re.escape(row.group(1))+r'[ \t]+\.\.\.\s*$', text[row.end():])
+        block = text[row.end():row.end()+end.start()] if end else ''
+        title = row.group(3).strip()
+        loc = re.search(r"(?m)^\s*location:\s*['\"]?(?:file://)?[^\r\n]*?/(tests/[A-Za-z0-9_./-]+\.(?:mjs|js|ts|mts)):(\d+):(\d+)", block)
+        fields = ['D08_'+name+'_FAILED_TAP='+row.group(2), 'title_sha256='+digest(title)]
+        if loc:
+            fields += ['file_sha256='+digest(loc.group(1)), 'line='+loc.group(2), 'column='+loc.group(3)]
+        code = re.search(r"(?m)^\s*code:\s*['\"]?(ERR_ASSERTION|ERR_MODULE_NOT_FOUND|ERR_REQUIRE_ESM|ERR_TEST_FAILURE|ERR_TEST_TIMEOUT|ENOENT|EACCES|EPERM|EAI_AGAIN|ENOTFOUND|ECONNRESET|ENOMEM|ETIMEDOUT)['\"]?\s*$", block)
+        if code:
+            fields.append('code='+code.group(1))
+        out.append(' '.join(fields))
+    # Existing allowlisted error codes, but omit successful extractor notices.
+    codes = sorted(set(re.findall(r'\b(?:TS[0-9]{4}|D08_T3_[A-Z0-9_]+|MARKETOPS_T2_[A-Z0-9_]+|ERR_MODULE_NOT_FOUND|ERR_REQUIRE_ESM|EAI_AGAIN|ENOTFOUND|ECONNRESET|ENOMEM|ETIMEDOUT)\b', text)) - {'MARKETOPS_T2_ZIP_EXTRACT_FALLBACK'})
+    if codes:
+        out.append('D08_'+name+'_CODES='+','.join(codes[:30]))
+    for path, line, column, code in re.findall(r'(?m)^((?:src|t2-site-module)/[A-Za-z0-9_./$-]+)\(([0-9]+),([0-9]+)\): error (TS[0-9]+):', text)[:30]:
+        out.append('D08_TYPES_LOCATION_SHA256='+digest(path)+':'+line+':'+column+':'+code)
+    return out
+
+
+if __name__ == '__main__':
+    p, name, status = sys.argv[1:]
+    for line in summarize(Path(p).read_text(errors='replace'), name, status):
+        print(line)

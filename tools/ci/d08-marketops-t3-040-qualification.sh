@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$GITHUB_WORKSPACE"
+export IWXA_T2_SOURCE_DIR="$GITHUB_WORKSPACE/t2"
+export IWXA_D08_ORIGINAL_ASSISTANT="$GITHUB_WORKSPACE/assistant"
+export IWXA_T3_CORE_SOURCE_DIR="$GITHUB_WORKSPACE/t3/packages/t3-core"
+export PUPPETEER_SKIP_DOWNLOAD=1
+export CI=true
+export PYTHONDONTWRITEBYTECODE=1
+export NODE_OPTIONS="--max-old-space-size=6144"
+archive="$RUNNER_TEMP/d08-platform/platform-inputs.zip"
+# Never emit private source, artifacts or full logs from this public runner.
+gate() {
+  local name="$1"
+  shift
+  local log="$RUNNER_TEMP/d08-${name}.log"
+  local status=0
+  "$@" >"$log" 2>&1 || status=$?
+  python "$GITHUB_WORKSPACE/tools/ci/d08-marketops-failure-summary.py" "$log" "$name" "$status" || return 1
+  return "$status"
+}
+case "${1:-}" in
+ source)
+  test "$(git -C 'domain' rev-parse HEAD)" = '028eeb447503121e3d735c4bb830f798405063c5'
+test "$(git -C 'site' rev-parse HEAD)" = '5e639cd3e0952a58faf38171d7946d8d87aae609'
+test "$(git -C 't3' rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
+test "$(git -C 'assistant' rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
+test "$(git -C 't2' rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
+  test "$(git -C site rev-parse HEAD^{tree})" = 'abe105630b15e4511923736cc8c60e93c3e7f107'
+  test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
+  test "$(git -C t3 rev-parse HEAD:packages/t3-core/src)" = 'ea6458132b8068102d90c63e6d37b100eafd26dc'
+  test "$(git -C d06-site rev-parse HEAD)" = '13aa40468b69d5da90dc793a11b9ed34b4726165'
+  test "$(git -C d03-site rev-parse HEAD)" = '20786412752b27d899a307a93aef90d4ac665ab2'
+  test "$(git -C d10-site rev-parse HEAD)" = 'e626f93f96e8545a0a9438faf2934687be1982c7'
+  python - <<'PY'
+import pathlib,subprocess,json
+def tree(repo):
+    return {p.split("\t",1)[1]:p.split("\t",1)[0].split()[2] for p in subprocess.check_output(["git","-C",repo,"ls-tree","-r","HEAD"],text=True).splitlines() if "\t" in p}
+a,b=tree("domain"),tree("site")
+n=0
+for path,blob in a.items():
+    if not path.startswith("model/") or not path.endswith((".mjs",".d.mts")): continue
+    for prefix in ("src/lib/","t2-site-module/marketops/decision/"):
+        p=prefix+path[len("model/"):]
+        if p in b:
+            assert blob==b[p],"D08_MIRROR_MISMATCH"
+            n+=1
+assert n==142,"D08_MIRROR_COUNT"
+assert a["model/domain-assistant-skills.json"]==b["public/assets/d08-assistant-skills.json"]
+print("D08_CANONICAL_MIRRORS=142/142 PASS")
+PY
+  cd domain
+  gate SUBJECT node --test tests/*.test.mjs
+  cd ../site
+  gate ARCHIVE node scripts/t3-platform-inputs.mjs verify "$archive"
+  gate INSTALL npm ci --no-audit --no-fund
+  export D08_D06_SOURCE_JSON="$RUNNER_TEMP/d08-d06-source.json"
+  export D08_D10_SOURCE_JSON="$RUNNER_TEMP/d08-d10-source.json"
+  gate ORIGINAL_D06 env TSX_TSCONFIG_PATH=../d06-site/tsconfig.json node --import tsx tests/d08-d06-original-startup-contract.mjs ../d06-site ../d03-site
+  gate ORIGINAL_D10 node tests/d08-d10-original-experiment-contract.mjs ../d10-site
+  test -s "$D08_D06_SOURCE_JSON" && test -s "$D08_D10_SOURCE_JSON"
+  echo D08_ORIGINAL_COOPERATION_FIXTURES=PASS
+  gate PASSPORT npm run test:d08:project-passport
+  gate TYPES npm run check:types
+  gate ADAPTERS npm run test:d08:adapters
+  source_status=0
+  gate LOCK npm run check:npm-lock || source_status=1
+  gate LINT npm run lint || source_status=1
+  gate BROWSER_SYNTAX node --check tests/d08-t3-release-browser.mjs || source_status=1
+  gate PREVIEW_SYNTAX node --check scripts/preview-t3.mjs || source_status=1
+  if test -n "$(git status --porcelain)"; then echo D08_SOURCE_CHECKOUT_DIRTY=FAIL; source_status=1; fi
+  exit "$source_status"
+  ;;
+ build)
+  cd site
+  chrome="$(command -v google-chrome || command -v chromium || true)"
+  if test -z "$chrome"; then
+    gate CHROME_INSTALL node node_modules/puppeteer/lib/cjs/puppeteer/node/cli.js browsers install chrome
+    chrome="$(find "$HOME/.cache/puppeteer" -type f -name chrome -print -quit)"
+  fi
+  test -x "$chrome"
+  export PUPPETEER_EXECUTABLE_PATH="$chrome"
+  gate HOST npm run prepare:t3:host -- "$GITHUB_WORKSPACE/t3/packages/t3-core" "$RUNNER_TEMP/d08-host" "$archive" "$GITHUB_WORKSPACE/assistant"
+  gate HOST_VERIFY npm run check:t3:host -- "$RUNNER_TEMP/d08-host"
+  gate KERNEL npm run prepare:t3:kernel -- "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-kernel"
+  gate RETAIN_INPUTS npm run retain:t3:inputs -- "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$archive"
+  gate RETAIN_READBACK npm run check:t3:retained
+  gate DIST npm run build
+  echo D08_NORMAL_BUILD_T3=PASS
+  python - "$GITHUB_WORKSPACE/site/dist" <<'PY'
+from pathlib import Path
+import json,sys
+r=Path(sys.argv[1])
+for p in ["index.html","business/index.html","workspace/index.html","workspace/exchange/index.html","workspace/lifecycle/index.html","_iwxa/runtime/0.3.6/runtime.js","t3-offline-manifest.json","t3-sw.js","t3-domain-mode.mjs","assets/d08-assistant-skills.json"]:
+    assert (r/p).is_file(),"D08_DIST_MISSING_COMPONENT"
+m=json.loads((r/"t3-offline-manifest.json").read_text())
+assert m["domain_origin"]=="https://market-ops.ru" and m["complete_static_tree"] is True
+print("D08_SINGLE_INTEGRATED_DIST=PASS")
+print("D08_OFFLINE_DECLARED_FILES="+str(len(m["files"])))
+print("D08_PRODUCT_ACCEPTED=false")
+PY
+  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 5e639cd3e0952a58faf38171d7946d8d87aae609 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip"
+  python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY'
+import json,sys
+from pathlib import Path
+m=json.loads(Path(sys.argv[1]).read_text())
+assert m["platform"]=="T3 0.4.0" and m["verified_zip_readback"] is True and m["upload_performed"] is False
+print("D08_HOSTING_ZIP_READBACK=PASS")
+print("D08_HOSTING_FILE_COUNT="+str(m["file_count"]))
+PY
+  export D08_D06_SOURCE_JSON="$RUNNER_TEMP/d08-d06-source.json"
+  export D08_D10_SOURCE_JSON="$RUNNER_TEMP/d08-d10-source.json"
+  test -s "$D08_D06_SOURCE_JSON" && test -s "$D08_D10_SOURCE_JSON"
+  browser_status=0
+  gate NATIVE_BROWSER node tests/d08-t3-release-browser.mjs || browser_status=$?
+  python - "$RUNNER_TEMP/d08-NATIVE_BROWSER.log" <<'PY'
+from pathlib import Path
+import re,sys
+allowed={"EXACT_ORIGIN_AND_ASSISTANT","CREATE_BUSINESS_AND_SAVE","EXPLICIT_OFFLINE_INSTALL","COLD_RESTART_WITH_SERVER_STOPPED","OFFLINE_IWXA_EXPORT","INDEPENDENT_IWXA_IMPORT_AND_RESTART","FULL_PROJECT_OFFLINE_EXCHANGE","OPENING_COOPERATION_EDITORS","OPENING_COOPERATION_REVISION","OPENING_COOPERATION_OFFLINE_HISTORY"}
+for line in Path(sys.argv[1]).read_text(errors="replace").splitlines():
+    m=re.fullmatch(r"D08_T3_BROWSER_([A-Z_]+)=PASS",line)
+    if m and m[1] in allowed: print(line)
+    if re.fullmatch(r"D08_T3_BROWSER_FAILURE_(?:PHASE|STEP)=[A-Z_]{1,80}",line): print(line)
+    if re.fullmatch(r"D08_T3_BROWSER_FAILURE_TYPE=(?:AssertionError|TimeoutError|Error|ProtocolError|OTHER)",line): print(line)
+    codes={"ROUTE_HTTP","RELEASE_ORIGIN","SECURE_CONTEXT","OFFLINE_DOCUMENT_NOT_FROM_WORKER","OFFLINE_STATUS_RECEIPT","BROWSER_MANIFEST_IDENTITY","NO_AUTOMATIC_INSTALL","ORIGINAL_KERNEL_PROJECT_READBACK","IWXA_PROJECT_HISTORY_MISSING","IWXA_DOWNLOAD_MISSING","WORKER_STATUS_TIMEOUT","D08_T3_PREVIEW_EXACT_CORE_SOURCE_REQUIRED","D08_T3_PREVIEW_CORE_SOURCE_MISMATCH","D08_T3_PREVIEW_EXACT_T3_DIST_REQUIRED","D08_T3_PREVIEW_LOOPBACK_REQUIRED","D08_T3_PREVIEW_CERTIFICATE_PIN","D08_T3_PREVIEW_TLS_TIMEOUT","T2_QUALIFICATION_EPHEMERAL_TLS_GENERATION_FAILED"}
+    codes.update({"EXCHANGE_CHECKBOX_DISABLED","EXCHANGE_CONFIRMATION_GATE_MISSING","IWXA_ARTIFACT_SIZE_MISSING","IWXA_EXPORT_RECEIPT_MISMATCH","IWXA_IMPORT_PREVIEW_MISMATCH","IWXA_IMPORT_RECEIPT_MISMATCH","IWXA_ORIGINAL_SCOPE_NOT_ALLOWED"})
+    if line.startswith("D08_T3_BROWSER_FAILURE_CODE="):
+        code=line.split("=",1)[1]
+        if code in codes or re.fullmatch(r"COOPERATION_[A-Z0-9_]+",code) or re.fullmatch(r"EXCHANGE_TERMINAL_STATE_(EXPORT|IMPORT)_(ERROR|INCOMPLETE|UNCONFIRMED|EXPIRED)",code): print(line)
+PY
+  exit "$browser_status"
+  ;;
+ *) exit 2;;
+esac
