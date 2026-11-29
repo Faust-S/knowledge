@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 9c41af912e748a958459f0533dc17765bcae7e28
+          ref: f70649ec0ec56b031e76bd3c22d0cb01a24a4f22
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi
-          ref: cf4431325045ad662a72c9b0025c3fa87601d648
+          ref: 463492c7ad6dc1cc6ee9b2d8d128278294536c8c
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -320,6 +320,277 @@ jobs:
             grep -q '^D10_INQUIRY_IMPORT_BROWSER_REGRESSION=PASS$' "$log"
           else
             grep -E '^D10_INQUIRY_IMPORT_BROWSER_[A-Z_]+=(PASS|[A-Z_]+|[A-Za-z]+Error|[0-9]+:[0-9]+)$' "$log" || true
+            grep -E '^D10_INQUIRY_IMPORT_BROWSER_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|FAILED_LINE=[0-9]+:[0-9]+)
+            exit 1
+          fi
+          rm -f "$log"
+      - name: Independent materials navigation and original cold offline assistant context
+        if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        env:
+          D10_T3_PRODUCT_HTTPS: "1"
+        run: |
+          if node --experimental-strip-types scripts/tests/d10-materials-browser.mjs > "$RUNNER_TEMP/d10-t3-materials-browser.log" 2>&1; then
+            grep -E '^D10_(MATERIALS_BROWSER(_[A-Z_]+)?|T3_TRANSPORT_(PHYSICAL|EXPECTED)|T3_INSTALL_OUTCOME)=(PASS|[0-9]+|RELOADED)$' "$RUNNER_TEMP/d10-t3-materials-browser.log"
+          else
+            grep -E '^D10_MATERIALS_BROWSER_(FAILED_PHASE|FAILED_LINE|ERROR_CLASS|[A-Z_]+)=(PASS|[A-Z_]+|[A-Za-z]+Error|[0-9]+:[0-9]+)$' "$RUNNER_TEMP/d10-t3-materials-browser.log" || true
+            grep -E '^D10_T3_(TRANSPORT_(PHYSICAL|EXPECTED|FAILURE)|INSTALL_(OUTCOME|STATE|CONTROLLED|REGISTERED|PROGRESS)|UNEXPECTED_DIALOG)=([A-Z_]+|[0-9]+|[0-9]+:[A-Z_]+(:[0-9]+)?)$' "$RUNNER_TEMP/d10-t3-materials-browser.log" || true
+            echo "::error::D10_MATERIALS_BROWSER=FAIL"; exit 1
+          fi
+      - name: Original browser assistant, six commercial forms and cold offline readback
+        if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        run: |
+          if node scripts/tests/d10-t3-original-browser.mjs > "$RUNNER_TEMP/d10-t3-browser.log" 2>&1; then
+            grep -E '^D10_T3_(BROWSER_[A-Z_]+|REAL_MODEL_INFERENCE)=(PASS|NOT_RUN)$' "$RUNNER_TEMP/d10-t3-browser.log" || true
+            grep -q '^D10_T3_BROWSER_REGRESSION=PASS$' "$RUNNER_TEMP/d10-t3-browser.log"
+          else
+            grep -E '^D10_T3_BROWSER_[A-Z_]+=(PASS|[A-Z_]+|[A-Za-z]+Error|[0-9]+:[0-9]+)$' "$RUNNER_TEMP/d10-t3-browser.log" || true
+            grep -E '^D10_T3_(INSTALL_(OUTCOME|STATE|CONTROLLED|REGISTERED|PROGRESS)|UNEXPECTED_DIALOG)=([A-Z_]+|[0-9]+)$' "$RUNNER_TEMP/d10-t3-browser.log" || true
+            echo "::error::D10_T3_BROWSER_REGRESSION=FAIL"; exit 1
+          fi
+      - name: CASE009 CRM search, history and loss review
+        id: case009_journey
+        if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        env:
+          D10_T3_PRODUCT_HTTPS: "1"
+        run: |
+          failed=0
+          passed=0
+          scripts=(
+            d10-case009-pipeline-kernel-browser
+          )
+          for script in "${scripts[@]}"; do
+            log="$RUNNER_TEMP/d10-t3-$script.log"
+            started=$SECONDS
+            echo "D10_T3_PRODUCT_JOURNEY_STARTED=$script"
+            if timeout --kill-after=10s 300s node "scripts/tests/$script.mjs" > "$log" 2>&1; then
+              echo "D10_T3_PRODUCT_JOURNEY_$script=PASS"
+              grep -E '^D10_CASE010_KERNEL_CALENDAR_(ACCEPTED_TERMS|PLAN_READBACK|RECEIPT|REFUND_COLD_READBACK)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_PRICE_VARIANT_EXPLICIT_DRAFT_ONLY=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_COMPANY_QUEUE_AND_SELECTION=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_ACCEPTED_ECONOMICS_(PLAN|RECEIPT|REFUND_COLD)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_SALES_PORTFOLIO_(GROUPS|REFUND_COLD)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_(DISCIPLINE_DEFAULT|DISCIPLINE_NATIVE_DISCLOSURE|DISCIPLINE_PERIODS|PAYMENT_REVIEW_TASK_RESULT|SALES_REVIEW_DECISION_RESULT|REVIEW_PRESERVES_ACCEPTED_ECONOMICS)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_(OFFER_OBSERVATION_(WAITING|ACTION_LINK)|ORIGINAL_ASSISTANT_SALES_CONTEXT)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_(PRESENTED_FORECAST_UNKNOWN_HISTORY|ORIGINAL_ASSISTANT_FORECAST_CONTEXT|FORECAST_BACKTEST_UNKNOWN|PAYMENT_DISCIPLINE_UNKNOWN|COMMERCIAL_OUTLOOK_UNKNOWN|ORIGINAL_ASSISTANT_OUTLOOK_CONTEXT|ANALYTICS_VIEW_DRAFT_FORECAST_RETAINED)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_FORECAST_PROBE=' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_ECONOMICS_(DRAFT|SAVED|RELOAD|COMPANY_REVIEW)=PASS$' "$log" || true
+              grep -E '^D10_CASE009_KERNEL_(DEAL_HISTORY_COMPANY|LOSS_REASON_SAVED|LOSS_REASON_FILTER|REOPENED_FROM_LOSS_REVIEW|LOSS_HISTORY_COLD_READBACK|PIPELINE_NO_MATCH|PIPELINE_PHYSICAL_KEYS|COMPLETE_PIPELINE_SEARCH)=PASS$' "$log" || true
+              passed=$((passed+1))
+            else
+              code=$?
+              echo "::error::D10_T3_PRODUCT_JOURNEY_$script=FAIL"
+              echo "D10_T3_PRODUCT_JOURNEY_EXIT=$script:$code"
+              grep -E '^D10_CASE010_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_TODAY_PAYMENT_CALENDAR(_OPEN)?=PASS$' "$log" || true
+              grep -E '^D10_CASE010_CALENDAR_FILTER_PROBE=[01]:[0-9]+:[01]:[0-9]+$' "$log" || true
+              grep -E '^D10_CASE010_FORECAST_PROBE=' "$log" || true
+              grep -E '^D10_CASE008_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
+              grep -E '^D10_CASE008_KERNEL_EXPENSE_READBACK=PASS$' "$log" || true
+              grep -E '^D10_CASE008_KERNEL_IMPORT_SOURCE_FOCUSED=PASS$' "$log" || true
+              grep -E '^D10_CASE008_KERNEL_CHANNEL_(NEGATIVE_SPEND_AND_UNKNOWN_RECEIPTS|ECONOMICS_ORDER)=PASS$' "$log" || true
+              grep -E '^D10_CASE008_KERNEL_IMPORT_(PREVIEW_NO_WRITE|PARTIAL_AND_EXACT_READBACK|COLD_REIMPORT_NO_DUPLICATE|REVERSAL_AND_SOURCE_CONFLICT)=PASS$' "$log" || true
+              grep -E '^D10_CASE009_SEARCH_PROBE=[0-9]+:[0-9]+:[01]:[01]:[0-9]+:[0-9]+$' "$log" || true
+              grep -E '^D10_CASE009_SEARCH_RESULT_PROBE=[0-9]+:[0-9]+:[0-9]+:-?[0-9]+:-?[0-9]+:-?[0-9]+$' "$log" || true
+              grep -E '^D10_CASE009_SEARCH_LIFECYCLE=[01]:[01]:[01]:[0-9]+:[0-9]+:[0-9]+:[0-9]+:-?[0-9]+:[01]$' "$log" || true
+              grep -E '^D10_CASE009_SEARCH_CHARACTER_PROBE=[01]:[0-9]+$' "$log" || true
+              grep -E '^D10_CASE009_SEARCH_CODEPOINTS=[0-9a-f,]*$' "$log" || true
+              grep -E '^D10_CASE009_SEARCH_CARET=-?[0-9]+:-?[0-9]+$' "$log" || true
+              grep -E '^D10_CASE009_LOSS_FILTER_PROBE=' "$log" || true
+              grep -E '^D10_CASE010_(DISCIPLINE|OBSERVATION)_PROBE=' "$log" || true
+              grep -E '^D10_CASE009_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
+              grep -E '^D10_[A-Z0-9_]+=(PASS|NOT_RUN|[0-9]+)$' "$log" | tail -20 || true
+              grep -E '^D10_PUBLIC_JOURNEY_[a-z0-9-]+=(PASS|FAIL stage=(open|input|save) reason=[A-Za-z0-9_-]+)$' "$log" | tail -23 || true
+              grep -oE '(TimeoutError|AssertionError|TypeError|ReferenceError|ERR_[A-Z0-9_]+)' "$log" | sort -u | head -10 || true
+              failed=1
+            fi
+            echo "D10_T3_PRODUCT_JOURNEY_SECONDS=$script:$((SECONDS-started))"
+          done
+          printf '%s\n' "$passed" > "$RUNNER_TEMP/d10-t3-case009_journey.count"
+          echo "D10_T3_CASE009_JOURNEY_PASSED=$passed/1"
+          [[ "$passed" == "1" && "$failed" == "0" ]]
+      - name: CASE010 proposal economics, payments and decisions
+        id: case010_journey
+        if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        env:
+          D10_T3_PRODUCT_HTTPS: "1"
+        run: |
+          failed=0
+          passed=0
+          scripts=(
+            d10-case010-quotes-kernel-browser
+          )
+          for script in "${scripts[@]}"; do
+            log="$RUNNER_TEMP/d10-t3-$script.log"
+            started=$SECONDS
+            echo "D10_T3_PRODUCT_JOURNEY_STARTED=$script"
+            if timeout --kill-after=10s 300s node "scripts/tests/$script.mjs" > "$log" 2>&1; then
+              echo "D10_T3_PRODUCT_JOURNEY_$script=PASS"
+              grep -E '^D10_CASE010_KERNEL_CALENDAR_(ACCEPTED_TERMS|PLAN_READBACK|RECEIPT|REFUND_COLD_READBACK)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_ACCEPTED_ECONOMICS_(PLAN|RECEIPT|REFUND_COLD)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_SALES_PORTFOLIO_(GROUPS|REFUND_COLD)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_(DISCIPLINE_DEFAULT|DISCIPLINE_NATIVE_DISCLOSURE|DISCIPLINE_PERIODS|PAYMENT_REVIEW_TASK_RESULT|SALES_REVIEW_DECISION_RESULT|REVIEW_PRESERVES_ACCEPTED_ECONOMICS)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_(OFFER_OBSERVATION_(WAITING|ACTION_LINK)|ORIGINAL_ASSISTANT_SALES_CONTEXT)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_(PRESENTED_FORECAST_UNKNOWN_HISTORY|ORIGINAL_ASSISTANT_FORECAST_CONTEXT|FORECAST_BACKTEST_UNKNOWN|PAYMENT_DISCIPLINE_UNKNOWN|COMMERCIAL_OUTLOOK_UNKNOWN|ORIGINAL_ASSISTANT_OUTLOOK_CONTEXT|ANALYTICS_VIEW_DRAFT_FORECAST_RETAINED)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_FORECAST_PROBE=' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_ECONOMICS_(DRAFT|SAVED|RELOAD|COMPANY_REVIEW)=PASS$' "$log" || true
+              grep -E '^D10_CASE009_KERNEL_(DEAL_HISTORY_COMPANY|LOSS_REASON_SAVED|LOSS_REASON_FILTER|REOPENED_FROM_LOSS_REVIEW|LOSS_HISTORY_COLD_READBACK|PIPELINE_NO_MATCH|PIPELINE_PHYSICAL_KEYS|COMPLETE_PIPELINE_SEARCH)=PASS$' "$log" || true
+              passed=$((passed+1))
+            else
+              code=$?
+              echo "::error::D10_T3_PRODUCT_JOURNEY_$script=FAIL"
+              echo "D10_T3_PRODUCT_JOURNEY_EXIT=$script:$code"
+              grep -E '^D10_CASE010_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_TODAY_PAYMENT_CALENDAR(_OPEN)?=PASS$' "$log" || true
+              grep -E '^D10_CASE010_CALENDAR_FILTER_PROBE=[01]:[0-9]+:[01]:[0-9]+$' "$log" || true
+              grep -E '^D10_CASE010_FORECAST_PROBE=' "$log" || true
+              grep -E '^D10_CASE008_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
+              grep -E '^D10_CASE008_KERNEL_EXPENSE_READBACK=PASS$' "$log" || true
+              grep -E '^D10_CASE008_KERNEL_IMPORT_SOURCE_FOCUSED=PASS$' "$log" || true
+              grep -E '^D10_CASE008_KERNEL_CHANNEL_(NEGATIVE_SPEND_AND_UNKNOWN_RECEIPTS|ECONOMICS_ORDER)=PASS$' "$log" || true
+              grep -E '^D10_CASE008_KERNEL_IMPORT_(PREVIEW_NO_WRITE|PARTIAL_AND_EXACT_READBACK|COLD_REIMPORT_NO_DUPLICATE|REVERSAL_AND_SOURCE_CONFLICT)=PASS$' "$log" || true
+              grep -E '^D10_CASE009_SEARCH_PROBE=[0-9]+:[0-9]+:[01]:[01]:[0-9]+:[0-9]+$' "$log" || true
+              grep -E '^D10_CASE009_SEARCH_RESULT_PROBE=[0-9]+:[0-9]+:[0-9]+:-?[0-9]+:-?[0-9]+:-?[0-9]+$' "$log" || true
+              grep -E '^D10_CASE009_SEARCH_LIFECYCLE=[01]:[01]:[01]:[0-9]+:[0-9]+:[0-9]+:[0-9]+:-?[0-9]+:[01]$' "$log" || true
+              grep -E '^D10_CASE009_SEARCH_CHARACTER_PROBE=[01]:[0-9]+$' "$log" || true
+              grep -E '^D10_CASE009_SEARCH_CODEPOINTS=[0-9a-f,]*$' "$log" || true
+              grep -E '^D10_CASE009_SEARCH_CARET=-?[0-9]+:-?[0-9]+$' "$log" || true
+              grep -E '^D10_CASE009_LOSS_FILTER_PROBE=' "$log" || true
+              grep -E '^D10_CASE010_(DISCIPLINE|OBSERVATION)_PROBE=' "$log" || true
+              grep -E '^D10_CASE009_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
+              grep -E '^D10_[A-Z0-9_]+=(PASS|NOT_RUN|[0-9]+)$' "$log" | tail -20 || true
+              grep -E '^D10_PUBLIC_JOURNEY_[a-z0-9-]+=(PASS|FAIL stage=(open|input|save) reason=[A-Za-z0-9_-]+)$' "$log" | tail -23 || true
+              grep -oE '(TimeoutError|AssertionError|TypeError|ReferenceError|ERR_[A-Z0-9_]+)' "$log" | sort -u | head -10 || true
+              failed=1
+            fi
+            echo "D10_T3_PRODUCT_JOURNEY_SECONDS=$script:$((SECONDS-started))"
+          done
+          printf '%s\n' "$passed" > "$RUNNER_TEMP/d10-t3-case010_journey.count"
+          echo "D10_T3_CASE010_JOURNEY_PASSED=$passed/1"
+          [[ "$passed" == "1" && "$failed" == "0" ]]
+      - name: Remaining 14 product journeys against exact T3 HTTPS dist
+        id: other_journeys
+        if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        env:
+          D10_T3_PRODUCT_HTTPS: "1"
+        run: |
+          failed=0
+          passed=0
+          scripts=(
+            d10-case004-browser-smoke
+            d10-public-23-journey-browser
+            d10-case005-browser-smoke
+            d10-case006-browser-smoke
+            d10-case007-browser-smoke
+            d10-case008-browser-smoke
+            d10-case009-browser-smoke
+            d10-case010-browser-smoke
+            d10-commercial-review-browser-smoke
+            d10-case008-promotion-kernel-browser
+            d10-revops-action-kernel-browser
+            d10-public-kernel-transfer-browser
+            d10-case010-real-cold-host-browser
+            d10-multifamily-iwxa-browser
+          )
+          for script in "${scripts[@]}"; do
+            log="$RUNNER_TEMP/d10-t3-$script.log"
+            started=$SECONDS
+            echo "D10_T3_PRODUCT_JOURNEY_STARTED=$script"
+            if timeout --kill-after=10s 300s node "scripts/tests/$script.mjs" > "$log" 2>&1; then
+              echo "D10_T3_PRODUCT_JOURNEY_$script=PASS"
+              grep -E '^D10_CASE010_KERNEL_CALENDAR_(ACCEPTED_TERMS|PLAN_READBACK|RECEIPT|REFUND_COLD_READBACK)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_ACCEPTED_ECONOMICS_(PLAN|RECEIPT|REFUND_COLD)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_SALES_PORTFOLIO_(GROUPS|REFUND_COLD)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_(DISCIPLINE_DEFAULT|DISCIPLINE_NATIVE_DISCLOSURE|DISCIPLINE_PERIODS|PAYMENT_REVIEW_TASK_RESULT|SALES_REVIEW_DECISION_RESULT|REVIEW_PRESERVES_ACCEPTED_ECONOMICS)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_(OFFER_OBSERVATION_(WAITING|ACTION_LINK)|ORIGINAL_ASSISTANT_SALES_CONTEXT)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_(PRESENTED_FORECAST_UNKNOWN_HISTORY|ORIGINAL_ASSISTANT_FORECAST_CONTEXT|FORECAST_BACKTEST_UNKNOWN|PAYMENT_DISCIPLINE_UNKNOWN|COMMERCIAL_OUTLOOK_UNKNOWN|ORIGINAL_ASSISTANT_OUTLOOK_CONTEXT|ANALYTICS_VIEW_DRAFT_FORECAST_RETAINED)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_FORECAST_PROBE=' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_ECONOMICS_(DRAFT|SAVED|RELOAD|COMPANY_REVIEW)=PASS$' "$log" || true
+              grep -E '^D10_CASE009_KERNEL_(DEAL_HISTORY_COMPANY|LOSS_REASON_SAVED|LOSS_REASON_FILTER|REOPENED_FROM_LOSS_REVIEW|LOSS_HISTORY_COLD_READBACK|PIPELINE_NO_MATCH|PIPELINE_PHYSICAL_KEYS|COMPLETE_PIPELINE_SEARCH)=PASS$' "$log" || true
+              passed=$((passed+1))
+            else
+              code=$?
+              echo "::error::D10_T3_PRODUCT_JOURNEY_$script=FAIL"
+              echo "D10_T3_PRODUCT_JOURNEY_EXIT=$script:$code"
+              grep -E '^D10_CASE010_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_TODAY_PAYMENT_CALENDAR(_OPEN)?=PASS$' "$log" || true
+              grep -E '^D10_CASE010_CALENDAR_FILTER_PROBE=[01]:[0-9]+:[01]:[0-9]+$' "$log" || true
+              grep -E '^D10_CASE010_FORECAST_PROBE=' "$log" || true
+              grep -E '^D10_CASE008_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
+              grep -E '^D10_CASE008_KERNEL_EXPENSE_READBACK=PASS$' "$log" || true
+              grep -E '^D10_CASE008_KERNEL_IMPORT_SOURCE_FOCUSED=PASS$' "$log" || true
+              grep -E '^D10_CASE008_KERNEL_CHANNEL_(NEGATIVE_SPEND_AND_UNKNOWN_RECEIPTS|ECONOMICS_ORDER)=PASS$' "$log" || true
+              grep -E '^D10_CASE008_KERNEL_IMPORT_(PREVIEW_NO_WRITE|PARTIAL_AND_EXACT_READBACK|COLD_REIMPORT_NO_DUPLICATE|REVERSAL_AND_SOURCE_CONFLICT)=PASS$' "$log" || true
+              grep -E '^D10_CASE009_SEARCH_PROBE=[0-9]+:[0-9]+:[01]:[01]:[0-9]+:[0-9]+$' "$log" || true
+              grep -E '^D10_CASE009_SEARCH_RESULT_PROBE=[0-9]+:[0-9]+:[0-9]+:-?[0-9]+:-?[0-9]+:-?[0-9]+$' "$log" || true
+              grep -E '^D10_CASE009_SEARCH_LIFECYCLE=[01]:[01]:[01]:[0-9]+:[0-9]+:[0-9]+:[0-9]+:-?[0-9]+:[01]$' "$log" || true
+              grep -E '^D10_CASE009_SEARCH_CHARACTER_PROBE=[01]:[0-9]+$' "$log" || true
+              grep -E '^D10_CASE009_SEARCH_CODEPOINTS=[0-9a-f,]*$' "$log" || true
+              grep -E '^D10_CASE009_SEARCH_CARET=-?[0-9]+:-?[0-9]+$' "$log" || true
+              grep -E '^D10_CASE009_LOSS_FILTER_PROBE=' "$log" || true
+              grep -E '^D10_CASE010_(DISCIPLINE|OBSERVATION)_PROBE=' "$log" || true
+              grep -E '^D10_CASE009_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
+              grep -E '^D10_[A-Z0-9_]+=(PASS|NOT_RUN|[0-9]+)$' "$log" | tail -20 || true
+              grep -E '^D10_PUBLIC_JOURNEY_[a-z0-9-]+=(PASS|FAIL stage=(open|input|save) reason=[A-Za-z0-9_-]+)$' "$log" | tail -23 || true
+              grep -oE '(TimeoutError|AssertionError|TypeError|ReferenceError|ERR_[A-Z0-9_]+)' "$log" | sort -u | head -10 || true
+              failed=1
+            fi
+            echo "D10_T3_PRODUCT_JOURNEY_SECONDS=$script:$((SECONDS-started))"
+          done
+          printf '%s\n' "$passed" > "$RUNNER_TEMP/d10-t3-other_journeys.count"
+          echo "D10_T3_OTHER_JOURNEYS_PASSED=$passed/14"
+          [[ "$passed" == "14" && "$failed" == "0" ]]
+      - name: Require all 16 product journeys without omissions
+        if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
+        shell: bash
+        run: |
+          total=0
+          for group in case009_journey case010_journey other_journeys; do
+            f="$RUNNER_TEMP/d10-t3-$group.count"
+            [[ -f "$f" ]] || { echo "::error::D10_T3_PRODUCT_JOURNEY_GROUP_MISSING=$group"; exit 1; }
+            read -r n < "$f"
+            limit=1
+            [[ "$group" != "other_journeys" ]] || limit=14
+            [[ "$n" =~ ^(0|[1-9][0-9]?)$ && "$n" -le "$limit" ]] || exit 1
+            total=$((total+n))
+          done
+          echo "D10_T3_PRODUCT_JOURNEYS_PASSED=$total"
+          [[ "$total" == "16" ]] || exit 1
+          echo "D10_T3_PRODUCT_JOURNEYS=PASS"
+      - name: Existing T2 browser profile to T3 with new CRM write
+        if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        env:
+          D10_T3_PRODUCT_HTTPS: "1"
+          D10_T2_BEFORE_T3_DIST: ${{ runner.temp }}/d10-t2-before-t3-dist
+        run: |
+          if timeout 300s node scripts/tests/d10-case010-real-cold-host-browser.mjs > "$RUNNER_TEMP/d10-t3-migration.log" 2>&1; then
+            grep -E '^D10_T2_T3_[A-Z_]+=PASS$' "$RUNNER_TEMP/d10-t3-migration.log"
+            grep -q '^D10_T2_T3_EXISTING_PROFILE_MIGRATION=PASS$' "$RUNNER_TEMP/d10-t3-migration.log"
+          else
+            grep -E '^D10_(COLD_|T2_T3_|CASE010_KERNEL_)[A-Z_]+=(PASS|[0-9]+)$' "$RUNNER_TEMP/d10-t3-migration.log" | tail -30 || true
+            grep -oE '(TimeoutError|AssertionError|TypeError|ReferenceError|ERR_[A-Z0-9_]+)' "$RUNNER_TEMP/d10-t3-migration.log" | sort -u | head -10 || true
+            grep -E '^D10_COLD_FAILED_LINE=[0-9]+:[0-9]+$' "$RUNNER_TEMP/d10-t3-migration.log" || true
+            echo "::error::D10_T2_T3_EXISTING_PROFILE_MIGRATION=FAIL"; exit 1
+          fi
+      - name: Delete private build logs
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$RUNNER_TEMP"/d10-t3-*.log
+          rm -f "$RUNNER_TEMP"/d10-t3-*_journey.count "$RUNNER_TEMP"/d10-t3-other_journeys.count
+          rm -rf "$RUNNER_TEMP/d10-t2-before-t3-dist" "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/d10-portable"
+ "$log" | while IFS= read -r diagnostic; do echo "::notice::$diagnostic"; done || true
             rm -f "$log"
             echo "::error::D10_INQUIRY_IMPORT_BROWSER_REGRESSION=FAIL"
             exit 1
