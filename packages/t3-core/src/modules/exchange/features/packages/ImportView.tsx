@@ -822,7 +822,7 @@ export function ImportView({ kernel, commands, pwaFileHandle = null,
     (!installedCompany || completeCompanyMergePlan(state.handle!.preview,state.plan,
       localWorkspaces[0]?.workspace_id??"")));
   return renderImport({
-    state, canPreview, signedCompany, signedFullReady, installedCompany,
+    state, canPreview, signedCompany, signedFullReady, installedCompany, plainFileInputRef,
     canCommit:state.handle?canCommitToken(state.handle.preview_token):canCommit,
     canCancel:state.handle?canCancelToken(state.handle.preview_token):canCancel,
     canPlainPreview:kernel.hasOperation("t2.importPreview"),localWorkspaces,
@@ -843,6 +843,7 @@ interface RenderProps {
   signedCompany: boolean;
   signedFullReady: boolean;
   installedCompany: boolean;
+  plainFileInputRef: React.RefObject<HTMLInputElement | null>;
   canPlainPreview: boolean;
   canCommit: boolean;
   canCancel: boolean;
@@ -870,7 +871,7 @@ interface RenderProps {
 
 function renderImport(p: RenderProps) {
   const {
-    state, canPreview, signedCompany, signedFullReady, installedCompany, canCommit, canCancel, canPlainPreview, localWorkspaces,
+    state, canPreview, signedCompany, signedFullReady, installedCompany, plainFileInputRef, canCommit, canCancel, canPlainPreview, localWorkspaces,
     onFile, runCommit, cancelActive, dispatch,
     pwaFileHandle, pwaReadBusy, pwaReadError, pwaUsed, openPwaFile,
     protectedExchange, ageFile, setAgeFile, ageBusy, ageError, openAgeFile,
