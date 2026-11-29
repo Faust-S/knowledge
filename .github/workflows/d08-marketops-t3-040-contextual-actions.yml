@@ -1,0 +1,91 @@
+name: D08 MarketOps contextual result actions
+on:
+  push:
+    branches: ['ci/once/d08-marketops-t3-040-contextual-actions/**']
+    paths: ['.github/ci-requests/d08-marketops-t3-040-contextual-actions.json']
+permissions:
+  contents: read
+concurrency:
+  group: d08-marketops-contextual-actions
+  cancel-in-progress: false
+jobs:
+  qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Admit exact once request
+        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-t3-040-contextual-actions --profile contextual-result-actions-source-regression --revision domain=d6d4b3d6e7459785da99310d81677f6129eb93c2 --revision site=73fd587f5a314e6ab2ec3d71c9f81e70edbeb271 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --reason qualify-all-marked-results-with-original-assistant
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops
+          ref: 'd6d4b3d6e7459785da99310d81677f6129eb93c2'
+          path: domain
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops.ru
+          ref: '73fd587f5a314e6ab2ec3d71c9f81e70edbeb271'
+          path: site
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: 'c9d83058f0b84f150379038819f3db7c680ce537'
+          path: assistant
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Qualify exact sources without publishing private output
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C domain rev-parse HEAD)" = 'd6d4b3d6e7459785da99310d81677f6129eb93c2'
+          test "$(git -C site rev-parse HEAD)" = '73fd587f5a314e6ab2ec3d71c9f81e70edbeb271'
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = '6e6b42661d3781151b580da191de81ab8a121de1'
+          test "$(git -C assistant rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
+          test "$(git -C domain rev-parse HEAD:model/domain-assistant-skills.json)" = '53fc9080859f02d7545d3a998d45f7860a019306'
+          test "$(git -C site rev-parse HEAD:public/assets/d08-assistant-skills.json)" = '53fc9080859f02d7545d3a998d45f7860a019306'
+          echo D08_EXACT_INPUTS=PASS
+          export IWXA_D08_ORIGINAL_ASSISTANT="$GITHUB_WORKSPACE/assistant"
+          cd site
+          gate() {
+            local name="$1"
+            shift
+            local log="$RUNNER_TEMP/d08-context-$name.log"
+            local code=0
+            "$@" >"$log" 2>&1 || code=$?
+            grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$log" || true
+            sed -nE 's/^not ok ([0-9]+).*/D08_FAILED_TEST_INDEX=\1/p' "$log" | head -30 || true
+            grep -oE '\bTS[0-9]{4}\b' "$log" | sort -u | head -30 || true
+            if [ "$code" -ne 0 ]; then
+              echo "D08_${name}=FAIL"
+              return "$code"
+            fi
+            echo "D08_${name}=PASS"
+          }
+          gate INSTALL npm ci --no-audit --no-fund
+          gate RESULT_ACTION_AST node --test tests/d08-t3-result-shortcuts.test.mjs
+          gate TYPECHECK npm run check:types
+          gate ASSISTANT npm run test:d08:t3:assistant
+          gate ADAPTERS npm run test:d08:adapters
+          gate LINT npm run lint
+      - name: Remove private checkouts and transient outputs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant"
+          rm -f -- "$RUNNER_TEMP"/d08-context-*.log
