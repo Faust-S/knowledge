@@ -1,4 +1,4 @@
-name: Actual Agent protected-history One Dist
+name: Actual Agent protected history Setup payload admission
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/**']
@@ -37,13 +37,33 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-personal-agent
-          ref: 23cac52a4beadc6237fdc76ae2c297a02979ec55
+          ref: 69c7c7dd3f61fcacc4beaa651b675c6290fcf812
           path: exact-agent
           persist-credentials: false
           token: ${{ secrets.AGENT || secrets.DOMEN || secrets.T3 }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: 996567253f4d16388010ff7dfd6725cb7ff5c138
+          path: exact-native-owner
+          persist-credentials: false
+          token: ${{ secrets.T3 || secrets.DOMEN }}
+      - name: Exact Agent source admission regression
+        working-directory: exact-agent
+        run: |
+          test "$(git rev-parse HEAD)" = "69c7c7dd3f61fcacc4beaa651b675c6290fcf812"
+          LOG="$RUNNER_TEMP/protected-history-agent-python-private.log"
+          rc=0
+          python -B -m unittest discover -s tests -p test_t3_kernel_candidate.py > "$LOG" 2>&1 || rc=$?
+          grep -E '^Ran [0-9]+ tests? in |^OK$|^FAILED ' "$LOG" || true
+          test "$rc" = 0
+          rc=0
+          python -B -m unittest discover -s tests -p test_agent06_t3_setup_payload.py > "$LOG" 2>&1 || rc=$?
+          grep -E '^Ran [0-9]+ tests? in |^OK$|^FAILED ' "$LOG" || true
+          test "$rc" = 0
       - name: Rebuild exact pinned protected original Kernel
         run: |
-          test "$(git -C exact-agent rev-parse HEAD)" = "23cac52a4beadc6237fdc76ae2c297a02979ec55"
+          test "$(git -C exact-agent rev-parse HEAD)" = "69c7c7dd3f61fcacc4beaa651b675c6290fcf812"
           test "$(git -C exact-t2 rev-parse HEAD)" = "0ef367272ce58d9f72d1126ed291590a0a3e45e2"
           test "$(git -C exact-workflow-owner rev-parse HEAD)" = "b1a87b7be4c9a9fa70ae37bb82b61ab339085be8"
           ROOT="$GITHUB_WORKSPACE/exact-t2"
@@ -65,12 +85,10 @@ jobs:
           CORE=exact-workflow-owner/packages/t3-core
           python "$CORE/scripts/prepare-protected-k036-candidate.py" --rebuild "$CORE/qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip" "$RUNNER_TEMP/protected-k036-1/protected/dist" "$RUNNER_TEMP/protected-candidate-dist"
           python -c 'import sys,zipfile;zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$RUNNER_TEMP/protected-candidate-dist/iwxa-kernel-k036-protected-history-20261129-candidate.1.zip" "$RUNNER_TEMP/protected-verified-kernel"
-      - name: Actual original Host build and passport regression
+      - name: Build exact previously qualified original Host
         working-directory: exact-workflow-owner/packages/t3-core
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          node --test tests/installed-kernel-candidate.test.mjs tests/t3-protected-history-agent-passport.test.mjs tests/t3-d6-agent-one-dist-builder.test.mjs
-          ./node_modules/.bin/tsc --noEmit
           npm run build
       - name: Assemble actual Agent 0.6.7 original One Dist
         run: |
@@ -78,10 +96,42 @@ jobs:
           LOG="$RUNNER_TEMP/protected-history-assembly-private.log"
           node "$CORE/scripts/build-original-agent-one-dist.mjs" --qualified-kernel-dist "$RUNNER_TEMP/protected-verified-kernel" --agent-profile "$GITHUB_WORKSPACE/exact-agent/config/original-t2-agent-product.json" --t3-build "$CORE/dist" --output "$RUNNER_TEMP/protected-agent-one-dist" --receipt "$RUNNER_TEMP/protected-agent-one-dist-receipt.json" --desktop-agent-control --qualification-kernel-candidate "iwxa-kernel-k036-protected-history-20261129-candidate.1" > "$LOG" 2>&1 || { grep -oE 'T3_[A-Z0-9_]{5,120}|T2_QUALIFIED_KERNEL_[A-Z0-9_]{5,100}' "$LOG" | sort -u | head -n 20 || true; echo AGENT_ORIGINAL_ONE_DIST_FAIL; exit 1; }
           echo AGENT_ORIGINAL_ONE_DIST_BUILD=PASS
-      - name: Actual assembled product Runtime and permissions readback
+      - name: Actual Agent package source and byte admission
+        working-directory: exact-agent
         run: |
-          CORE="$GITHUB_WORKSPACE/exact-workflow-owner/packages/t3-core"
-          node "$CORE/scripts/verify-protected-agent-one-dist.mjs" "$RUNNER_TEMP/protected-agent-one-dist" "$RUNNER_TEMP/protected-agent-one-dist-receipt.json" "$RUNNER_TEMP/protected-k036-1/protected"
+          test "$(git -C ../exact-native-owner rev-parse HEAD)" = "996567253f4d16388010ff7dfd6725cb7ff5c138"
+          python -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          from tools.t3_one_core_payload import prepared_original_one_core_payload, prepared_original_native_employee_owner_payload
+          from tools.t3_kernel_candidate import PROTECTED_HISTORY_CANDIDATE_ID, verify_candidate_receipt
+          tmp=Path(os.environ['RUNNER_TEMP'])
+          core=Path('../exact-workflow-owner/packages/t3-core').resolve()
+          owner=Path('../exact-native-owner').resolve()
+          dist=tmp/'protected-agent-one-dist'
+          receipt=tmp/'protected-agent-one-dist-receipt.json'
+          request=PROTECTED_HISTORY_CANDIDATE_ID
+          try:
+              rows=prepared_original_one_core_payload(core,dist,Path('config/public-module-sources.json'),receipt,qualification_kernel_candidate=request)
+              native=prepared_original_native_employee_owner_payload(owner,qualification_kernel_candidate=request)
+              names={name for name,_ in rows+native}
+              assert len(names)==len(rows)+len(native)
+              for name in ('t3-one-core/src/modules/base/owners/project-process-protected-persistence.mjs',
+                           't3-one-core/src/modules/base/owners/project-process-protected-declarations.mjs',
+                           't3-original-owner/interop/runtime.mjs',
+                           't3-one-dist/_iwxa/runtime/0.3.6/runtime.js'):
+                  assert name in names
+              assert verify_candidate_receipt(json.loads(receipt.read_text(encoding='utf-8')),request,dist)
+              print(json.dumps({'status':'PASS_ACTUAL_AGENT_SETUP_PAYLOAD','coreDistFiles':len(rows),'nativeOwnerFiles':len(native),
+                                'uniqueFiles':len(names),'originalKernelReleaseAccepted':False,
+                                'protectedWriteActivated':False,'installerBuilt':False}))
+          except Exception as e:
+              import re
+              message=str(e)
+              print(json.dumps({'status':'FAIL_ACTUAL_AGENT_SETUP_PAYLOAD','kind':type(e).__name__,
+                                'code':message if re.fullmatch(r'agent06_original_t3_[A-Za-z0-9_]+',message) else None}))
+              raise SystemExit(1)
+          PY
       - name: Remove all private sources and generated candidates
         if: always()
-        run: rm -rf exact-t2 exact-workflow-owner exact-agent "$RUNNER_TEMP/protected-k036-1" "$RUNNER_TEMP/protected-k036-2" "$RUNNER_TEMP/protected-candidate-dist" "$RUNNER_TEMP/protected-verified-kernel" "$RUNNER_TEMP/protected-agent-one-dist" "$RUNNER_TEMP/protected-agent-one-dist-receipt.json" "$RUNNER_TEMP"/protected-history-*-private.log
+        run: rm -rf exact-t2 exact-workflow-owner exact-agent exact-native-owner "$RUNNER_TEMP/protected-k036-1" "$RUNNER_TEMP/protected-k036-2" "$RUNNER_TEMP/protected-candidate-dist" "$RUNNER_TEMP/protected-verified-kernel" "$RUNNER_TEMP/protected-agent-one-dist" "$RUNNER_TEMP/protected-agent-one-dist-receipt.json" "$RUNNER_TEMP"/protected-history-*-private.log

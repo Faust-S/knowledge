@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:'w08-protected-agent-one-dist',pins:{t2Candidate:'0ef367272ce58d9f72d1126ed291590a0a3e45e2',workflowKnowledge:'b1a87b7be4c9a9fa70ae37bb82b61ab339085be8',agent:'23cac52a4beadc6237fdc76ae2c297a02979ec55'},reason:'Assemble actual Agent 0.6.7 One Dist with pinned protected original Runtime and eight read-only producer declarations'});
+assert.deepEqual(req,{workflow,prepared:before,profile:'w08-protected-agent-setup-admission',pins:{t2Candidate:'0ef367272ce58d9f72d1126ed291590a0a3e45e2',workflowKnowledge:'b1a87b7be4c9a9fa70ae37bb82b61ab339085be8',agent:'69c7c7dd3f61fcacc4beaa651b675c6290fcf812',nativeOwner:'996567253f4d16388010ff7dfd6725cb7ff5c138'},reason:'Admit actual protected history Agent One Dist and exact native owner through the existing Agent Setup package boundary'});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');
