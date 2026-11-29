@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: 8ee9d437f25f4c78a3f5fd6a9092af18b97833e0
-      SUBJECT_PIN: e382e263d71371fd5827e0b2fd75ae092907f8e2
+      SITE_PIN: 4229395688a2ba19cf5fde991bbcc6ad71006bb5
+      SUBJECT_PIN: d66e325aed2335eb47545327364764476cc4b3a9
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=8ee9d437f25f4c78a3f5fd6a9092af18b97833e0 --revision subject=e382e263d71371fd5827e0b2fd75ae092907f8e2 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=4229395688a2ba19cf5fde991bbcc6ad71006bb5 --revision subject=d66e325aed2335eb47545327364764476cc4b3a9 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN d8d3342455e2b5cc06a6bea024adc6dc371e8dbd" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 9a3efc33cb080643b14b2dbd835af06be4437deb" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -107,19 +107,22 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/content/instantiate-cloud-garden.ts)" = cb73ad2abbdcbf83e12403f4474bf320a8c66aa6
           test "$(git -C private-site rev-parse HEAD:src/components/hop/FeaturedWorksGallery.tsx)" = 3da34e6c0764ff7b28e047049b18ad237b684cd7
           test "$(git -C private-site rev-parse HEAD:src/content/featured-works.ts)" = 9f3ba8925e0f8d2ad8c9c4f8360544c6aa5c4c50
-          test "$(git -C private-site rev-parse HEAD:scripts/qualify-authored-works-iwxa.ts)" = c7a17bc4eb83929380046d674a5dd4f1a036fc05
+          test "$(git -C private-site rev-parse HEAD:scripts/qualify-authored-works-iwxa.ts)" = dd8f3c85665ea15febeba6f2d5ceae77dbe951e7
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/rgba-png.ts)" = 69841edd1b6deac21a0e0d237e73492cfeefed8b
           test "$(git -C private-site rev-parse HEAD:src/content/cloud-garden-novel.ts)" = 0aeeb71217750d387e160fe40f0bebff8cf393dd
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/cloud-garden.test.ts)" = 90b36b028990c8c58908740e62ca9ca6c1168715
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/featured-works.test.ts)" = 67651a2d61859916688579549cb8b6dcdb47ed93
-          test "$(git -C private-site rev-parse HEAD:src/content/harbor-film.ts)" = 58ed3ab18bbfa33cb24fb7f8db637d985db08e86
-          test "$(git -C private-site rev-parse HEAD:src/content/harbor-film-model.ts)" = 8f9658091b52d439f8771dbc34f4d11d75542977
-          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/harbor-film.test.ts)" = db23096cc8c8881eff20044101366c2b16986b1a
-          test "$(git -C private-site rev-parse HEAD:src/content/instantiate-harbor-film.ts)" = c3008820286e4c4f81b64d423effd78b00f3d1bb
-          test "$(git -C private-site rev-parse HEAD:src/content/instantiate-featured-work.ts)" = 8482dfe844fb283b7f55247e5cf0af0a594d91c2
+          test "$(git -C private-site rev-parse HEAD:src/content/harbor-film.ts)" = 35f0bb197a58a411c098cfc859402c04c7fb0448
+          test "$(git -C private-site rev-parse HEAD:src/content/harbor-film-model.ts)" = 60cbcaf509e20799ff5d7f2e5476d349e5ea1d7d
+          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/harbor-film.test.ts)" = e754e51ac8a7699feca6232ba654d5e5860de3b2
+          test "$(git -C private-site rev-parse HEAD:src/content/instantiate-harbor-film.ts)" = 277ad969f59d385b02084fa237937add5391be3d
+          test "$(git -C private-site rev-parse HEAD:src/content/instantiate-featured-work.ts)" = bfd98697ed7217be55d774a903092f640b4ac8de
           test "$(git -C private-site rev-parse HEAD:src/integrations/pixel/stage-handover.ts)" = 85bbc8b3a31048bbba13ab75992ede99432bb8c1
           test "$(git -C private-site rev-parse HEAD:src/content/doors-work.ts)" = 3f56ae09fa46cd08ceb0d4b62b4e89f3e7cdbc01
           test "$(git -C private-site rev-parse HEAD:tests/d09-featured-works.browser.mjs)" = b5bb2d1b1f4df46edfe5e5148ed409c5758d8df3
+          test "$(git -C private-site rev-parse HEAD:src/lib/stage-dialogue-project.ts)" = b2d5191b4a0f7f6c557cfef125a62a0a50d4d629
+          test "$(git -C private-site rev-parse HEAD:src/lib/harbor-actors.ts)" = 0d9bd06f1eb4c1e4cd54120557f81161fb6ce4b7
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-dialogue-project.test.ts)" = d1d82f9e91e19b0b08bbf26b9cd46cb5ddd8da92
           echo D09_RUNTIME_STORYBOARD_RESTORED=PASS
           mkdir -p "$RUNNER_TEMP/d09-t3"
           curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
@@ -181,6 +184,42 @@ jobs:
             grep -E '^([[:alnum:]_./-]+\.(tsx?|mjs)\([0-9]+,[0-9]+\): error TS[0-9]+:)' "$RUNNER_TEMP/d09-t3/typecheck.log" | cut -c1-180 | head -30 || true
             exit 1
           fi
+      - name: Complete authored works native construction and independent IWXA reopening
+        id: whole_works
+        if: ${{ success() && matrix.lane == 'production' }}
+        continue-on-error: true
+        working-directory: private-site
+        timeout-minutes: 45
+        run: |
+          set -euo pipefail
+          area="$RUNNER_TEMP/d09-t3"
+          failed=0
+          for work in harbor-after-storm forgotten-doors signal-in-silence map-of-tides cloud-garden; do
+            if node_modules/.bin/tsx scripts/qualify-authored-works-iwxa.ts "$work" > "$area/FULL-WORK-$work.log" 2>&1; then
+              grep '^D09_FULL_WORK_IWXA ' "$area/FULL-WORK-$work.log"
+            else
+              failed=1
+              echo "D09_FULL_WORK_IWXA $work FAIL"
+              node --input-type=module - "$area/FULL-WORK-$work.log" <<'D09_WORK_FAILURE'
+          import {readFileSync} from "node:fs";
+          const log=readFileSync(process.argv[2],"utf8");
+          const row=log.split("\n").find(line=>line.startsWith("D09_CONSTRUCTION_FAILURE "));
+          if(row){
+            try{
+              const raw=JSON.parse(row.slice("D09_CONSTRUCTION_FAILURE ".length));
+              const allowed=["ASSET_LIMIT","PORTABLE_EPISODE_ONLY","ENTRANCE","JOURNAL_LIMIT","SESSION_CHANGED","DIALOGUE","CHOREOGRAPHY","ARTWORK","OTHER"];
+              const safe={category:allowed.includes(raw.category)?raw.category:"OTHER"};
+              for(const key of ["scenes","assets","objects","stages","complete"]){
+                if(Number.isSafeInteger(raw[key])&&raw[key]>=0&&raw[key]<=1000000)safe[key]=raw[key];
+              }
+              console.log("D09_CONSTRUCTION_FAILURE "+JSON.stringify(safe));
+            }catch{}
+          }
+          console.log(JSON.stringify({kind:/heap out of memory/i.test(log)?"MEMORY":/AssertionError/.test(log)?"ASSERTION":/PACKAGE_LIMIT_EXCEEDED/.test(log)?"PACKAGE_LIMIT":"EXECUTION",line:Number(log.match(/qualify-authored-works-iwxa\.ts:(\d+)/)?.[1]??0)}));
+          D09_WORK_FAILURE
+            fi
+          done
+          exit "$failed"
       - name: Native group scaling, trajectory geometry and composition inspector
         working-directory: private-site
         shell: bash
@@ -320,7 +359,7 @@ jobs:
               console.log("D09_SCENERY_CASE "+name+" "+(loc?loc[1]+":"+loc[2]:"no-line")+" "+(/timed? out|timeout/i.test(msg)?"TIMEOUT":/AssertionError|expected.*to/i.test(msg)?"ASSERTION":"OTHER"));
             }
           }
-          if(!r.success||r.numFailedTests!==0||files.length!==33||r.numPassedTests<328)process.exit(1);
+          if(!r.success||r.numFailedTests!==0||files.length!==33||r.numPassedTests<330)process.exit(1);
           D09_SCENERY_TESTS
           test "$failed" = 0
           if ! npx --no-install tsx scripts/qualify-scenery-iwxa.ts > "$area/SCENERY-IWXA.log" 2>&1; then
@@ -387,7 +426,7 @@ jobs:
           import {readFileSync} from 'node:fs';
           const r=JSON.parse(readFileSync(process.argv[2],'utf8'));
           console.log('D09_T3_UNIT_SUMMARY='+JSON.stringify({tests:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,files:r.numTotalTestSuites,passedFiles:r.numPassedTestSuites}));
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests<1332){
+          if(!r.success||r.numFailedTests!==0||r.numPassedTests<1334){
             const {createHash}=await import('node:crypto');
             const digest=x=>createHash('sha256').update(x).digest('hex').slice(0,16);
             const failed=(r.testResults??[]).filter(s=>s.status==='failed').map(s=>({suite:digest((s.name??'').split('/private-site/').at(-1)),tests:(s.assertionResults??[]).filter(t=>t.status==='failed').map(t=>{const detail=(t.failureMessages??[]).join('\n');return {id:digest(t.fullName??t.title??''),kind:/timed out|timeout of \d+ms/i.test(detail)?'TIMEOUT':/AssertionError|expected .* to /i.test(detail)?'ASSERTION':'OTHER',line:Number(detail.match(/src\/content\/__tests__\/featured-works\.test\.ts:(\d+):\d+/)?.[1]??0),durationMs:Math.round(t.duration??0)}}).slice(0,20)})).slice(0,20);
@@ -502,25 +541,6 @@ jobs:
             failed=1
           fi
           exit "$failed"
-      - name: Complete authored works native construction and independent IWXA reopening
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.lane == 'production' }}
-        working-directory: private-site
-        timeout-minutes: 45
-        run: |
-          set -euo pipefail
-          area="$RUNNER_TEMP/d09-t3"
-          for work in signal-in-silence map-of-tides cloud-garden harbor-after-storm forgotten-doors; do
-            if ! node_modules/.bin/tsx scripts/qualify-authored-works-iwxa.ts "$work" > "$area/FULL-WORK-$work.log" 2>&1; then
-              echo "D09_FULL_WORK_IWXA $work FAIL"
-              node --input-type=module - "$area/FULL-WORK-$work.log" <<'D09_WORK_FAILURE'
-          import {readFileSync} from "node:fs";
-          const log=readFileSync(process.argv[2],"utf8");
-          console.log(JSON.stringify({kind:/heap out of memory/i.test(log)?"MEMORY":/AssertionError/.test(log)?"ASSERTION":/PACKAGE_LIMIT_EXCEEDED/.test(log)?"PACKAGE_LIMIT":"EXECUTION",line:Number(log.match(/qualify-authored-works-iwxa\.ts:(\d+)/)?.[1]??0)}));
-          D09_WORK_FAILURE
-              exit 1
-            fi
-            grep '^D09_FULL_WORK_IWXA ' "$area/FULL-WORK-$work.log"
-          done
       - name: Validate actual production-origin dist
         if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.lane == 'production' }}
         working-directory: private-site
@@ -595,6 +615,10 @@ jobs:
         run: |
           echo D09_T3_REAL_MODEL_FUNCTIONAL=SEPARATE_HARDWARE_LANE
           echo D09_RELEASE_ACCEPTANCE=NOT_EVALUATED
+      - name: Require all five independent native work qualifications
+        if: ${{ !cancelled() && matrix.lane == 'production' }}
+        run: |
+          test "${{ steps.whole_works.outcome }}" = success
       - name: Remove private inputs, site and evidence
         if: always()
         shell: bash
