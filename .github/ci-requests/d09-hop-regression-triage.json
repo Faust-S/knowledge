@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-regression-triage",
+  "prepared_sha": "6b7a9acdc9fa18ac5b77b3709666bfaf3c9ec586",
+  "profile": "hop-regression-node24",
+  "revisions": {
+    "site": "0b01b11bebd41f535f18a22ed09ff332a324f1f8",
+    "subject": "6dad6144c6373580b1d480f629b0de5329be79b1"
+  }
+}
