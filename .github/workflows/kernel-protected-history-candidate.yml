@@ -1,4 +1,4 @@
-name: Original protected history eight-family independent copy
+name: Original protected history producer declarations
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/**']
@@ -51,7 +51,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
-          ref: b450c04adffb3d1a527421dc9f8392729108fdf1
+          ref: bda607216825476dbf040bcf301c1d5aaebb6d92
           path: exact-workflow-owner
           persist-credentials: false
       - name: Build original exact candidate Runtime
@@ -59,23 +59,6 @@ jobs:
           cd "$RUNNER_TEMP/k036-protected"
           node scripts/build-runtime.mjs > "$RUNNER_TEMP/protected-history-build-private.log" 2>&1 || { echo ORIGINAL_RUNTIME_BUILD_FAIL; exit 1; }
           echo ORIGINAL_RUNTIME_BUILD_PASS
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/T2
-          ref: b926893edc4532a6f35e4feb9e11e0a9f60aba7f
-          path: exact-t2-prior
-          persist-credentials: false
-          token: ${{ secrets.DOMEN }}
-      - name: Original prior Runtime and legitimate incomplete archive
-        run: |
-          test "$(git -C exact-t2-prior rev-parse HEAD)" = "b926893edc4532a6f35e4feb9e11e0a9f60aba7f"
-          OLD="$GITHUB_WORKSPACE/exact-t2-prior/t2/current/final-successor/kernel-successors/k036-protected-object-history-candidate/create-candidate.mjs"
-          node "$OLD" "$RUNNER_TEMP/k036-db8" "$RUNNER_TEMP/k036-protected-prior" > "$RUNNER_TEMP/protected-history-prior-private.log" 2>&1 || { echo PRIOR_SOURCE_FAIL; exit 1; }
-          ln -s "$RUNNER_TEMP/k036-protected/node_modules" "$RUNNER_TEMP/k036-protected-prior/node_modules"
-          (cd "$RUNNER_TEMP/k036-protected-prior" && node scripts/build-runtime.mjs) >> "$RUNNER_TEMP/protected-history-prior-private.log" 2>&1 || { echo PRIOR_RUNTIME_BUILD_FAIL; exit 1; }
-          node exact-workflow-owner/packages/t3-core/scripts/probe-k036-c3-mapping.mjs --protected-exchange-legacy-fixture "$RUNNER_TEMP/k036-protected-prior" "$RUNNER_TEMP/protected-legacy-result.json" "$RUNNER_TEMP/protected-legacy-incomplete.iwxa" >> "$RUNNER_TEMP/protected-history-prior-private.log" 2>&1 || { echo PRIOR_FIXTURE_FAIL; exit 1; }
-          test -s "$RUNNER_TEMP/protected-legacy-incomplete.iwxa"
-          echo LEGITIMATE_PRIOR_INCOMPLETE_ARCHIVE_CREATED
       - name: Original Kernel TypeScript
         run: |
           cd "$RUNNER_TEMP/k036-protected"
@@ -87,13 +70,13 @@ jobs:
           echo KERNEL_TYPES_PASS
       - name: Original protected history independent copy qualification
         run: |
-          test "$(git -C exact-workflow-owner rev-parse HEAD)" = "b450c04adffb3d1a527421dc9f8392729108fdf1"
+          test "$(git -C exact-workflow-owner rev-parse HEAD)" = "bda607216825476dbf040bcf301c1d5aaebb6d92"
           rc=0
-          node exact-workflow-owner/packages/t3-core/scripts/probe-k036-c3-mapping.mjs --protected-exchange-copy "$RUNNER_TEMP/k036-protected" "$RUNNER_TEMP/protected-owner-result.json" "$RUNNER_TEMP/protected-legacy-incomplete.iwxa" > "$RUNNER_TEMP/protected-history-owner-private.log" 2>&1 || rc=$?
-          node -e 'const fs=require("fs"),p=process.argv[1];if(!fs.existsSync(p)){console.log("PROTECTED_OWNER_REPORT_MISSING");process.exit(1)}const r=JSON.parse(fs.readFileSync(p,"utf8"));console.log(JSON.stringify({status:r.status,checks:r.checks?.length??0,lastCheck:r.checks?.at(-1)??null,observation:r.observations?.protectedExchange??null}));if(r.status!=="PASS_PROTECTED_EXCHANGE_COPY"){const e=r.error??{},m=String(e.message??""),s=String(e.stack??"");console.log(JSON.stringify({code:/^[A-Z_0-9]+$/.test(e.code??"")?e.code:null,kind:m.startsWith("protected")||m.startsWith("invalid")||m.startsWith("original")?m.split("\n")[0].slice(0,180):"UNCLASSIFIED",locations:[...s.matchAll(/(?:k036-c3-owner-qualification-adapter|qualify-k036-c3-original-owner|project-process-qualification|probe-k036-c3-mapping)\.mjs:(\d+):(\d+)/g)].map(x=>x[0])}));process.exit(1)}' "$RUNNER_TEMP/protected-owner-result.json" "$RUNNER_TEMP/protected-legacy-result.json" "$RUNNER_TEMP/protected-legacy-incomplete.iwxa"
+          node exact-workflow-owner/packages/t3-core/scripts/probe-k036-c3-mapping.mjs --protected-exchange-producers "$RUNNER_TEMP/k036-protected" "$RUNNER_TEMP/protected-owner-result.json" > "$RUNNER_TEMP/protected-history-owner-private.log" 2>&1 || rc=$?
+          node -e 'const fs=require("fs"),p=process.argv[1];if(!fs.existsSync(p)){console.log("PROTECTED_OWNER_REPORT_MISSING");process.exit(1)}const r=JSON.parse(fs.readFileSync(p,"utf8"));console.log(JSON.stringify({status:r.status,checks:r.checks?.length??0,lastCheck:r.checks?.at(-1)??null,observation:r.observations?.protectedExchange??null}));if(r.status!=="PASS_PROTECTED_EXCHANGE_COPY"){const e=r.error??{},m=String(e.message??""),s=String(e.stack??"");console.log(JSON.stringify({code:/^[A-Z_0-9]+$/.test(e.code??"")?e.code:null,kind:m.startsWith("protected")||m.startsWith("invalid")||m.startsWith("original")?m.split("\n")[0].slice(0,180):"UNCLASSIFIED",locations:[...s.matchAll(/(?:k036-c3-owner-qualification-adapter|qualify-k036-c3-original-owner|project-process-qualification|probe-k036-c3-mapping)\.mjs:(\d+):(\d+)/g)].map(x=>x[0])}));process.exit(1)}' "$RUNNER_TEMP/protected-owner-result.json"
           test "$rc" = 0
       - name: Remove private sources and diagnostics
         if: always()
         run: |
-          rm -rf exact-t2 exact-t2-prior exact-workflow-owner "$RUNNER_TEMP/k035-base" "$RUNNER_TEMP/k036-atomic" "$RUNNER_TEMP/k036-timestamp" "$RUNNER_TEMP/k036-db8" "$RUNNER_TEMP/k036-protected" "$RUNNER_TEMP/k036-protected-prior"
+          rm -rf exact-t2 exact-workflow-owner "$RUNNER_TEMP/k035-base" "$RUNNER_TEMP/k036-atomic" "$RUNNER_TEMP/k036-timestamp" "$RUNNER_TEMP/k036-db8" "$RUNNER_TEMP/k036-protected"
           rm -f "$RUNNER_TEMP"/protected-history-*-private.log "$RUNNER_TEMP"/protected-history-results.json

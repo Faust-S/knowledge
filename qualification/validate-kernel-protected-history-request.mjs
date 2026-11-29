@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:'w07-protected-exchange-eight-families',pins:{t2Candidate:'0ef367272ce58d9f72d1126ed291590a0a3e45e2',workflowKnowledge:'b450c04adffb3d1a527421dc9f8392729108fdf1',priorCandidate:'b926893edc4532a6f35e4feb9e11e0a9f60aba7f'},reason:'Qualify independent original Exchange across all eight producer families with exact references, tombstones and cold restore'});
+assert.deepEqual(req,{workflow,prepared:before,profile:'w08-protected-producer-declarations',pins:{t2Candidate:'0ef367272ce58d9f72d1126ed291590a0a3e45e2',workflowKnowledge:'bda607216825476dbf040bcf301c1d5aaebb6d92'},reason:'Qualify exact original protected Runtime with eight actual producer declarations, malformed proposal refusal and independent restore'});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');
