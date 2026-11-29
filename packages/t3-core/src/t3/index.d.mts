@@ -51,7 +51,7 @@ export function createSubjectKernelBinding(input: {
   /** Only the installed original Admin/Agent business Exchange profile. */
   corporateBusinessExchange?: boolean;
 }): Pick<KernelFacade,
-  "createWorkspace" | "getWorkspace" | "getObject" | "listObjects" |
+  "createWorkspace" | "getWorkspace" | "getObject" | "getObjectRevision" | "listObjects" |
   "putObject" | "deleteObject" | "putRelation" | "deleteRelation" |
   "listAssets" | "getAsset" | "putAsset" | "deleteAsset" |
   "listEventsSince" | "softDeleteWorkspace" | "restoreWorkspace" |

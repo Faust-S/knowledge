@@ -157,3 +157,22 @@ describe("Installed company package connection remains private",()=>{
     expect(()=>createKernelFacade({session:product,signedKernelAccess:access,trustedCompanyExchangeSession:identify(makeSession(ops),"foreign.workspace")})).toThrow("T3_COMPANY_EXCHANGE_PRIVATE_SESSION_INVALID");
   });
 });
+
+describe("Qualified candidate protected revision read",()=>{
+  const op="t1.getObjectRevision";
+  const make=(grants:string[],method:boolean,runtime="0.3.6")=>{
+    const session=Object.assign(makeSession(grants),{contract_version:"1.3.0",runtime_version:runtime});
+    if(method)Object.assign(session.t1,{getObjectRevision:async (ws:string,id:string)=>({workspace_id:ws,record:{recordId:id}})});
+    return session;
+  };
+  it("negotiates exact Runtime, explicit grant and actual method; does not shorten other grants",async()=>{
+    for(const session of [make([],true),make([op,"t1.getObject"],false),make([op],true,"0.3.5")]){
+      const facade=createKernelFacade({session});
+      expect(facade.getObjectRevision).toBeUndefined();
+      expect(facade.hasOperation(op)).toBe(false);
+    }
+    const facade=createKernelFacade({session:make([op,"t1.getObject"],true)});
+    expect(facade.grantedOperations).toEqual([op,"t1.getObject"]);
+    expect(await facade.getObjectRevision!("ws:own","record@1")).toEqual({workspace_id:"ws:own",record:{recordId:"record@1"}});
+  });
+});

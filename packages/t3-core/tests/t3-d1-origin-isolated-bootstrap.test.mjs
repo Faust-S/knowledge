@@ -51,3 +51,24 @@ test('wrong selected service and malformed original metadata are never accepted'
     await assert.rejects(bootstrap.connect({service_id:meta.service.service_id}),{code:'T3_D1_ORIGINAL_KERNEL_DESCRIPTION_INVALID'});
   }finally{client.close();host.close();}
 });
+test('candidate addressed history is transported only when explicitly advertised by the trusted realm',async()=>{
+  const ch=new MessageChannel(),op='t1.getObjectRevision';let reads=0,granted=false;
+  const host=bindSignedOriginalKernelPort({port:ch.port1,
+    createSignedFacade:async()=>Object.freeze(granted?{getObjectRevision:async (ws,id)=>{
+      reads++;return {workspace_id:ws,record:{recordId:id}};}}:{}),
+    describeOriginalSession:async()=>({...meta,granted_operations:granted?[...meta.granted_operations,op]:meta.granted_operations}),
+    isActive:()=>true});
+  const client=createIsolatedKernelClient({port:ch.port2});
+  try{
+    const loader=createIsolatedOriginalKernelBootstrap({client,serviceId:meta.service.service_id});
+    const old=await loader.connect({service_id:meta.service.service_id});
+    assert.equal(old.t1.getObjectRevision,undefined);
+    await assert.rejects(client.invoke('getObjectRevision','ws:own','r@1'),{code:'T3_D1_SIGNED_KERNEL_FACADE_REQUIRED'});
+    granted=true;
+    const candidate=await loader.connect({service_id:meta.service.service_id});
+    assert.ok(candidate.granted_operations.includes(op));
+    assert.deepEqual(await candidate.t1.getObjectRevision('ws:own','r@1'),{workspace_id:'ws:own',record:{recordId:'r@1'}});
+    assert.equal(reads,1);
+    assert.equal(ORIGINAL_KERNEL_CONTRACT_OPERATIONS.includes(op),false);
+  }finally{client.close();host.close();}
+});

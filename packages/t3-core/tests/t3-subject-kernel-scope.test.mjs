@@ -677,3 +677,40 @@ test("late original preview response never replaces a more recent Host preview",
     package_digest:dg,plan:{mode:"merge",target_workspace:ws}})).package_digest,dg);
   assert.equal(f.calls.filter(x=>x[0]==="importCommit").length,1);
 });
+
+test("protected history uses exact signed action, selected scope and immutable record identity",async()=>{
+  const f=fixture(),op="t1.getObjectRevision",recordId="original revision@1";
+  f.allowed.add(op);
+  let seen,reads=0;
+  f.owner.operationDigest=params=>{seen=params;return digest(params);};
+  const row={workspace_id:ws,object_id:"c3-history-"+"a".repeat(64),schema_id:"iwxa.project",schema_version:"1.0.0",
+    revision:1,event_id:"c3-revision-"+"b".repeat(64),
+    record:{schema:"IWXA_T2_CANONICAL_RECORD_V1",family:"iwxa.project",ownerId:"iwxa.project-process.owner",
+      recordId,revision:1,refs:{workspaceId:ws},payload:{workspaceId:ws}}};
+  f.kernel.getObjectRevision=async (scope,id)=>{reads++;assert.equal(scope,ws);assert.equal(id,recordId);return row;};
+  const bound=createSubjectKernelBinding({kernel:f.kernel,access:f.owner,clock:()=>now});
+  assert.deepEqual(await bound.getObjectRevision(ws,recordId),row);
+  assert.equal(seen.operation,op);assert.deepEqual(seen.input,{workspace_id:ws,record_id:recordId});
+  await assert.rejects(bound.getObjectRevision("ws:other",recordId),{code:"T3_SUBJECT_WORKSPACE_OUT_OF_SCOPE"});
+  assert.throws(()=>bound.getObjectRevision(ws," "+recordId),{code:"T3_SUBJECT_RECORD_ID_INVALID"});
+  assert.equal(reads,1);
+  f.allowed.delete(op);
+  await assert.rejects(bound.getObjectRevision(ws,recordId),{code:"T3_KERNEL_OPERATION_NOT_GRANTED"});
+  f.allowed.add(op);
+  f.kernel.getObjectRevision=async()=>({...row,record:{...row.record,refs:{workspaceId:"ws:other"}}});
+  await assert.rejects(bound.getObjectRevision(ws,recordId),{code:"T3_KERNEL_REVISION_RECEIPT_MISMATCH"});
+  f.kernel.getObjectRevision=async()=>({...row,record:{...row.record,recordId:"other"}});
+  await assert.rejects(bound.getObjectRevision(ws,recordId),{code:"T3_KERNEL_REVISION_RECEIPT_MISMATCH"});
+  f.kernel.getObjectRevision=async()=>{f.context.scope_revision++;return row;};
+  await assert.rejects(bound.getObjectRevision(ws,recordId),{code:"T3_SUBJECT_RESULT_STALE_AFTER_KERNEL"});
+  await assert.rejects(bound.commitObjectGraph({workspace_id:ws,protected_history:true,
+    object:{object_id:row.object_id},event:{event_type:"iwxa.kernel.protected-revision.v1"}}),
+    {code:"T3_PROTECTED_OWNER_WRITE_ACTIVATION_PENDING"});
+  assert.equal(f.calls.length,0);
+});
+test("absent history grant or method never creates a signed history reader",()=>{
+  const f=fixture();
+  assert.equal(f.bound.getObjectRevision,undefined);
+  f.allowed.add("t1.getObjectRevision");
+  assert.equal(createSubjectKernelBinding({kernel:f.kernel,access:f.owner,clock:()=>now}).getObjectRevision,undefined);
+});

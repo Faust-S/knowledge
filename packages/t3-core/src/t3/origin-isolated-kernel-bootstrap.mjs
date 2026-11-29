@@ -15,6 +15,7 @@ const T2=Object.freeze([
   'importPreview','importCommit','importCancel',
 ]);
 const ALL=new Set(['t0.validate',...T1.map(x=>'t1.'+x),...T2.map(x=>'t2.'+x)]);
+const PROTECTED_REVISION_READ='t1.getObjectRevision';
 const fail=code=>Object.assign(new Error(code),{code});
 const validString=x=>typeof x==='string'&&x.length>0&&x.length<=160;
 const validInfo=(info,serviceId)=>{
@@ -26,7 +27,7 @@ const validInfo=(info,serviceId)=>{
      !Array.isArray(info.granted_levels)||
      info.granted_levels.some(x=>!LEVELS.has(x))||
      !Array.isArray(info.granted_operations)||
-     info.granted_operations.some(x=>!ALL.has(x)))
+     info.granted_operations.some(x=>!ALL.has(x)&&!(x===PROTECTED_REVISION_READ&&info.runtime_version==='0.3.6')))
     throw fail('T3_D1_ORIGINAL_KERNEL_DESCRIPTION_INVALID');
   return info;
 };
@@ -52,7 +53,8 @@ export function createIsolatedOriginalKernelBootstrap({client,serviceId}={}){
           hasCapability:call('hasCapability'),
         }),
         t0:Object.freeze({validate:call('validateObjects')}),
-        t1:Object.freeze(Object.fromEntries(T1.map(name=>[name,call(name)]))),
+        t1:Object.freeze({...Object.fromEntries(T1.map(name=>[name,call(name)])),
+          ...(meta.granted_operations.includes(PROTECTED_REVISION_READ)?{getObjectRevision:call('getObjectRevision')}:{})}),
         t2:Object.freeze(Object.fromEntries(T2.map(name=>[name,call(name)]))),
       });
     },

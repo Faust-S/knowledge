@@ -11,7 +11,8 @@
  *     Runtime internals.
  */
 
-import type { KernelFacade } from "@/workspace-contract";
+import type { KernelFacade, HostKernelOperationId } from "@/workspace-contract";
+import { PROTECTED_REVISION_READ, negotiateProtectedRevisionRead } from "@/kernel-client/contracts/runtime-1.3.0-candidate/protected-revision-read";
 import type { OperationId } from "@/kernel-client";
 import type { KernelSession } from "@/kernel-client/types";
 import { adapter } from "@/kernel-client/adapter";
@@ -47,11 +48,13 @@ export function createKernelFacade(input: KernelFacadeInput): KernelFacade {
     throw Object.assign(new Error("T3_COMPANY_EXCHANGE_PRIVATE_SESSION_INVALID"),{code:"T3_COMPANY_EXCHANGE_PRIVATE_SESSION_INVALID"});
   const exchangeSession=privateExchange??session;
   const atomicAvailable = negotiateAtomicGraph(session).available;
+  const historyAvailable = negotiateProtectedRevisionRead(session) !== null;
   const grantedOperations = Object.freeze(
     [...(session.granted_operations ?? [])].filter(op =>
       (op !== "t1.commitObjectGraph" || atomicAvailable)&&
+      (op !== PROTECTED_REVISION_READ || historyAvailable)&&
       (!corporateBusinessExchange||!COMPANY_PACKAGE_OPERATIONS.includes(op)||!!privateExchange)),
-  ) as readonly OperationId[];
+  ) as readonly HostKernelOperationId[];
   const grantedLevels = Object.freeze(
     [...(session.granted_levels ?? [])],
   ) as readonly Level[];
@@ -59,6 +62,7 @@ export function createKernelFacade(input: KernelFacadeInput): KernelFacade {
 
   const facade: KernelFacade = {
     ...(atomicAvailable ? { commitObjectGraph: async (value: import("@/kernel-client/contracts/runtime-1.3.0").CommitObjectGraphInput) => adapter.commitObjectGraph(session, value) } : {}),
+    ...(historyAvailable ? { getObjectRevision: async (ws: string, recordId: string) => adapter.getObjectRevision(session, ws, recordId) } : {}),
     hasOperation(op) {
       return grantedOpSet.has(op);
     },
@@ -174,6 +178,7 @@ export function createKernelFacade(input: KernelFacadeInput): KernelFacade {
     "importPreview","importCommit","importCancel",
     "purgePreview","purgeCommit","purgeCancel",
     ...(atomicAvailable ? ["commitObjectGraph"] : []),
+    ...(historyAvailable ? ["getObjectRevision"] : []),
   ];
   for (const method of subjectMethods) {
     const invokeT2 = original[method] as ((...args: unknown[]) => unknown) | undefined;

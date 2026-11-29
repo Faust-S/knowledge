@@ -19,6 +19,8 @@
  */
 
 import type { OperationId } from "../kernel-client";
+import type { ProtectedRevisionReadOperation, ProtectedRevisionReader } from "../kernel-client/contracts/runtime-1.3.0-candidate/protected-revision-read";
+export type HostKernelOperationId = OperationId | ProtectedRevisionReadOperation;
 import type {
   WorkspaceRecord,
   ObjectRecord,
@@ -76,9 +78,11 @@ export interface KernelFacade {
   /** Present only after contract + grant + method negotiation succeeds. */
   commitObjectGraph?: (input: CommitObjectGraphInput) => Promise<CommitObjectGraphReceipt>;
   /** Returns true when the operation is granted to the current session. */
-  hasOperation(op: OperationId): boolean;
+  hasOperation(op: HostKernelOperationId): boolean;
+  /** Optional qualified candidate; absent on the accepted Kernel or without the explicit grant. */
+  getObjectRevision?: ProtectedRevisionReader;
   /** Immutable snapshot of the granted operations, for capability checks. */
-  readonly grantedOperations: readonly OperationId[];
+  readonly grantedOperations: readonly HostKernelOperationId[];
   /** Immutable snapshot of the granted levels. */
   readonly grantedLevels: readonly Level[];
   /**

@@ -4,7 +4,7 @@
 // existing Host's signed KernelFacade, which enforces JIT before original T2.
 const SCHEMA='IWXA_T3_ISOLATED_KERNEL_PORT/1';
 const METHODS=new Set([
-  'listWorkspaces','getWorkspace','createWorkspace','listObjects','getObject',
+  'listWorkspaces','getWorkspace','createWorkspace','listObjects','getObject','getObjectRevision',
   'listEventsSince','putObject','deleteObject','putRelation','deleteRelation',
   'listAssets','getAsset','putAsset','deleteAsset','commitObjectGraph',
   'softDeleteWorkspace','restoreWorkspace','purgePreview','purgeCommit',

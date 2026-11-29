@@ -29,6 +29,13 @@ const OPERATIONS = Object.freeze({
   purgeCancel: "t1.purgeCancel",
 });
 export const SUBJECT_SCOPED_OPERATION_IDS = Object.freeze(Object.values(OPERATIONS));
+// Candidate is negotiated separately; do not add it to legacy native grant lists.
+const PROTECTED_REVISION_READ='t1.getObjectRevision';
+function protectedRecordId(value){
+  if(typeof value!=='string'||!value||value.length>512||value.trim()!==value||value.includes('\0'))
+    refused('T3_SUBJECT_RECORD_ID_INVALID');
+  return value;
+}
 const REF = /^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,159}$/;
 const HEX = /^[a-f0-9]{64}$/;
 // The original Host may select a NEW method-specific Access port on every
@@ -427,7 +434,14 @@ export function createSubjectKernelBinding({
     } else if (command?.workspace_id !== workspace_id) {
       refused("T3_KERNEL_INPUT_SCOPE_MISMATCH");
     }
-    const operation = OPERATIONS[method];
+    // Generic signed object writes cannot activate the still-unapproved
+    // protected owner. A future dedicated owner composition must use the
+    // existing exact activation receipt, not this general graph route.
+    if(method==='commitObjectGraph'&&(command.protected_history===true||
+      command.object?.object_id?.startsWith('c3-history-')||
+      command.event?.event_type==='iwxa.kernel.protected-revision.v1'))
+      refused('T3_PROTECTED_OWNER_WRITE_ACTIVATION_PENDING');
+    const operation = method==='getObjectRevision'?PROTECTED_REVISION_READ:OPERATIONS[method];
     if (!kernel.hasOperation(operation)) refused("T3_KERNEL_OPERATION_NOT_GRANTED");
     if (typeof kernel[method] !== "function") refused("T3_KERNEL_OPERATION_UNAVAILABLE");
     const action = await access.actionFor(operation);
@@ -510,8 +524,10 @@ export function createSubjectKernelBinding({
     if (method === "commitObjectGraph") onCommitObjectGraphDispatch?.();
     const result = method === "getObject"
       ? await kernel.getObject(physicalWorkspace,command.object_id)
-      : method === "getWorkspace"
-        ? await kernel.getWorkspace(physicalWorkspace)
+      : method === 'getObjectRevision'
+        ? await kernel.getObjectRevision(physicalWorkspace,command.record_id)
+        : method === "getWorkspace"
+          ? await kernel.getWorkspace(physicalWorkspace)
         : method === "getAsset"
           ? await kernel.getAsset(workspace_id,command.asset_id)
           : method === "listEventsSince"
@@ -556,6 +572,20 @@ export function createSubjectKernelBinding({
         refused("T3_KERNEL_OBJECT_RECEIPT_MISMATCH");
       checkRelations(result.relations?.incoming);
       checkRelations(result.relations?.outgoing);
+    }
+    if (method === 'getObjectRevision' && result != null) {
+      scoped(result,'T3_KERNEL_REVISION_SCOPE_MISMATCH');
+      const r=result.record;
+      if(!r||r.schema!=='IWXA_T2_CANONICAL_RECORD_V1'||r.ownerId!=='iwxa.project-process.owner'||
+        r.recordId!==command.record_id||r.refs?.workspaceId!==physicalWorkspace||
+        (r.payload!==null&&r.payload?.workspaceId!==physicalWorkspace)||
+        !Number.isSafeInteger(result.revision)||result.revision<1||r.revision!==result.revision||
+        result.schema_id!==r.family||result.schema_version!=='1.0.0'||
+        !/^c3-history-[a-f0-9]{64}$/.test(result.object_id??'')||
+        !/^c3-revision-[a-f0-9]{64}$/.test(result.event_id??''))
+        refused('T3_KERNEL_REVISION_RECEIPT_MISMATCH');
+      // The original Kernel validates historical lineage and package-bound
+      // transfer provenance. This facade only returns the exact scoped receipt.
     }
     if (method === "getAsset" && result != null) {
       scoped(result.asset,"T3_KERNEL_ASSET_SCOPE_MISMATCH");
@@ -805,6 +835,10 @@ export function createSubjectKernelBinding({
     getWorkspace: workspace_id => invoke("getWorkspace",{workspace_id},workspace_id),
     getObject: (workspace_id, object_id) =>
       invoke("getObject",{workspace_id,object_id:requiredId(object_id,"OBJECT_ID")},workspace_id),
+    ...(kernel.hasOperation(PROTECTED_REVISION_READ)&&typeof kernel.getObjectRevision==='function'?{
+      getObjectRevision:(workspace_id,record_id)=>invoke('getObjectRevision',
+        {workspace_id,record_id:protectedRecordId(record_id)},workspace_id),
+    }:{}),
     listObjects: query => invoke("listObjects",query,query?.workspace_id),
     putObject: input => invoke("putObject",input,input?.workspace_id),
     deleteObject: input => invoke("deleteObject",input,input?.workspace_id),

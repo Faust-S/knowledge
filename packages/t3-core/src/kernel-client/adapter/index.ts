@@ -51,6 +51,7 @@ import type {
   WorkspaceRecord,
 } from "../contracts/runtime-1.3.0";
 import { requireOperation } from "./require-operation";
+import { PROTECTED_REVISION_READ, negotiateProtectedRevisionRead, type ProtectedRevisionSnapshot } from "../contracts/runtime-1.3.0-candidate/protected-revision-read";
 
 import type { CommitObjectGraphInput, CommitObjectGraphReceipt } from "../contracts/runtime-1.3.0";
 import { AtomicGraphUnavailableError } from "../contracts/runtime-1.3.0/atomic-graph-negotiation";
@@ -59,6 +60,11 @@ export const adapter = {
     if (session.contract_version !== "1.3.0") throw new AtomicGraphUnavailableError("CONTRACT_VERSION_MISMATCH");
     requireOperation(session, "t1.commitObjectGraph", session.t1?.commitObjectGraph);
     return session.t1.commitObjectGraph!(input);
+  },
+  getObjectRevision(session: KernelSession, workspaceId: string, recordId: string): Promise<ProtectedRevisionSnapshot | null> {
+    const negotiated = negotiateProtectedRevisionRead(session);
+    requireOperation(session, PROTECTED_REVISION_READ, negotiated?.surface.getObjectRevision);
+    return negotiated!.surface.getObjectRevision(workspaceId, recordId);
   },
   // ---- T1 reads -----------------------------------------------------------
   listWorkspaces(
