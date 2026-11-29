@@ -8,7 +8,7 @@ import {createProjectProcessSourceOwnerQualificationHarness} from '../src/module
 import {createWorkspaceMethodThroughSourceOwner} from '../src/modules/base/owners/project-process-method-materialization.mjs';
 import {canonicalStringify} from '../src/persistence/canonical-codec.mjs';
 import {createTrustedWorkspaceMethodRoutePort} from '../src/t3/workspace-method-stage-reader.mjs';
-import {createWorkspaceMethodRoutePort} from '../src/t3/workspace-method-route-port.mjs';
+import {createWorkspaceMethodRoutePort,createNativeWorkflowRelayGate} from '../src/t3/workspace-method-route-port.mjs';
 import {createTemporaryOriginalPersonalAuthority} from './support/t3-original-personal-authority.mjs';
 const ws='workspace:purchase',svc='iwxa.agent.workspace',projectId='purchase',time='2026-11-29T12:00:00Z';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -71,4 +71,30 @@ test('catalogue denies foreign area, missing method and revoked personal authori
  await assert.rejects(f.native.request('readAcceptedRun',{workspaceId:ws}),{code:'T3_METHOD_ROUTE_OPERATION_UNAVAILABLE'});
  f.authority.revoke();const before=f.reads;
  await assert.rejects(f.port.listMethods(ws));assert.equal(f.reads,before);
+});
+
+test('Workflow waits for the native relay before the first availability observation',async()=>{
+ let release,active=true,calls=[];
+ const ready=new Promise(resolve=>{release=resolve;});
+ const gate=createNativeWorkflowRelayGate({waitForRelay:()=>ready,isActive:()=>active,
+  request:async(verb,input)=>{calls.push([verb,input]);return {available:true};}});
+ const availability=gate('available',{});
+ await Promise.resolve();
+ assert.deepEqual(calls,[]);
+ release();
+ assert.deepEqual(await availability,{available:true});
+ assert.deepEqual(calls,[['available',{}]]);
+ active=false;
+ await assert.rejects(gate('listMethods',{workspaceId:ws}),{code:'T3_METHOD_ROUTE_CONTEXT_CHANGED'});
+ assert.equal(calls.length,1);
+});
+test('Workflow never queries a late relay from a revoked context',async()=>{
+ let release,active=true,calls=0;
+ const ready=new Promise(resolve=>{release=resolve;});
+ const gate=createNativeWorkflowRelayGate({waitForRelay:()=>ready,isActive:()=>active,
+  request:async()=>{calls++;return {available:true};}});
+ const pending=gate('available',{});
+ active=false;release();
+ await assert.rejects(pending,{code:'T3_METHOD_ROUTE_CONTEXT_CHANGED'});
+ assert.equal(calls,0);
 });

@@ -9,6 +9,7 @@ import {companyExchangeServiceId} from "./t3/company-exchange-profile.mjs";
 import { createKernelFacade } from "./workspace-host/context/create-kernel-facade";
 import { createControlLoopbackOwner } from "./t3/control-loopback-owner.mjs";
 import {encodeOriginalKernelRelayAsset} from "./t3/original-kernel-relay-asset-wire.mjs";
+import {createNativeWorkflowRelayGate} from "./t3/workspace-method-route-port.mjs";
 import {
   acceptOriginalKernelRealmChannel,
   ISOLATED_KERNEL_SCHEMA,
@@ -233,6 +234,14 @@ async function attach(event:MessageEvent){
     });
     // The only execution of signed KernelFacade and original T2 happens
     // in this realm. The UI cannot access window.IWXA, IndexedDB or signer.
+    // MessagePort readiness is independent of the optional native relay.
+    // Only the Workflow request waits for the actual handshake; ordinary
+    // Workspace and independent native owners retain their existing path.
+    let nativeRelayReady:Promise<void>=Promise.resolve();
+    const requestWorkflow=createNativeWorkflowRelayGate({
+      waitForRelay:()=>nativeRelayReady,isActive:()=>live,
+      request:(verb,payload)=>owner.nativeWorkflowRequest(verb,payload),
+    });
     receiver=acceptOriginalKernelRealmChannel({
       event,uiOrigin:cfg.ui_origin,parentWindow:window.parent,
       createSignedFacade:()=>signed,
@@ -253,8 +262,7 @@ async function attach(event:MessageEvent){
         owner.nativeD6Request(verb,payload),
       nativeD7Request:(verb:string,payload:Record<string,unknown>={})=>
         owner.nativeD7Request(verb,payload),
-      nativeWorkflowRequest:(verb:string,payload:Record<string,unknown>={})=>
-        owner.nativeWorkflowRequest(verb,payload),
+      nativeWorkflowRequest:requestWorkflow,
       selectedWorkspaceContext:async (operation:string)=>{
         if(operation!=="createWorkspace"&&operation!=="getWorkspace")
           throw reject("T3_D1_SELECTED_CONTEXT_OPERATION_DENIED");
@@ -279,7 +287,7 @@ async function attach(event:MessageEvent){
     // signed T2 Workspace wait for a separate native bridge handshake. The
     // original MessagePort above is already ready, and remains the only
     // UI-facing T2 interface even when this independent binding is absent.
-    void attachOriginalNativeKernelRelay(
+    nativeRelayReady=attachOriginalNativeKernelRelay(
       owner,createKernelFacade({session:originalSession}),originalSession,
     ).catch(()=>{
       // No false APPLY availability: native relay clears an incomplete

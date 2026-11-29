@@ -1651,3 +1651,38 @@ test("original native relay negotiates Workflow reads, serializes read fan-out a
     assert.throws(()=>kernel.getAsset(workspace,assetId),{code:"T3_D3_ORIGINAL_KERNEL_NOT_CONNECTED"});
   }finally{relay.close();}
 });
+
+test("native selected PERSONAL Workflow relay is read-only without corporate APPLY rights",async()=>{
+  let epoch=9,profile="PERSONAL_WORKFLOW_READ",observed=[];
+  const relay=createOriginalKernelNativeRelay({currentEpoch:()=>epoch,
+    attachmentProfile:requestEpoch=>{assert.equal(requestEpoch,epoch);return profile;},
+    onAttach:(kernel,selected)=>{observed.push(selected);return true;}});
+  const readNames=["getWorkspace","getObject","listObjects","getObjectRevision","listAssets","getAsset","listEventsSince"];
+  const operations=readNames.map(name=>"t1."+name);
+  const attach=ops=>relay.exchange({verb:"attach",payload:{sessionInfo:{
+    contract_version:"1.3.0",runtime_version:"0.3.6",service_id:"iwxa.workspace.relay",mode:"ready",
+    granted_operations:ops}}},epoch);
+  try{
+    await assert.rejects(attach(operations.filter(op=>op!=="t1.getObjectRevision")),
+      {code:"T3_D3_ORIGINAL_KERNEL_OPERATIONS_REQUIRED"});
+    const {sessionId}=await attach([...operations,"t1.createWorkspace","t1.commitObjectGraph"]);
+    const kernel=relay.nativeKernel;
+    for(const op of operations)assert.equal(kernel.hasOperation(op),true);
+    for(const op of ["t1.createWorkspace","t1.commitObjectGraph"])assert.equal(kernel.hasOperation(op),false);
+    assert.throws(()=>kernel.commitObjectGraph({workspace_id:"ws:personal"}),
+      {code:"T3_D3_ORIGINAL_KERNEL_NOT_CONNECTED"});
+    assert.throws(()=>kernel.createWorkspace({workspace_id:"ws:personal"}),
+      {code:"T3_D3_ORIGINAL_KERNEL_NOT_CONNECTED"});
+    const read=kernel.listObjects({workspace_id:"ws:personal"});
+    const command=await relay.exchange({verb:"next",payload:{sessionId}},epoch);
+    assert.equal(command.method,"listObjects");
+    await relay.exchange({verb:"result",payload:{sessionId,id:command.id,ok:true,result:[]}},epoch);
+    assert.deepEqual(await read,[]);
+    await relay.exchange({verb:"detach",payload:{sessionId}},epoch);
+    epoch++;profile="D3";
+    await assert.rejects(attach(operations),{code:"T3_D3_ORIGINAL_KERNEL_OPERATIONS_REQUIRED"});
+    await attach([...operations,"t1.commitObjectGraph"]);
+    assert.equal(relay.nativeKernel.hasOperation("t1.commitObjectGraph"),true);
+    assert.deepEqual(observed,["PERSONAL_WORKFLOW_READ","D3"]);
+  }finally{relay.close();}
+});

@@ -34,10 +34,10 @@ const validSession=s=>s&&typeof s==="object"&&!Array.isArray(s)&&
 
 export function createOriginalKernelNativeRelay({
   currentEpoch,onAttach,onDetach=()=>{},timeoutMs=20000,
-  idleLeaseMs=30000,
+  idleLeaseMs=30000,attachmentProfile=()=>"D3",
 }={}){
   check(typeof currentEpoch==="function"&&typeof onAttach==="function"&&
-    typeof onDetach==="function"&&Number.isSafeInteger(timeoutMs)&&
+    typeof onDetach==="function"&&typeof attachmentProfile==="function"&&Number.isSafeInteger(timeoutMs)&&
     timeoutMs>=1000&&timeoutMs<=60000&&
     Number.isSafeInteger(idleLeaseMs)&&idleLeaseMs>=1000&&idleLeaseMs<=120000,
     "T3_D3_ORIGINAL_KERNEL_RELAY_HOST_REQUIRED");
@@ -153,20 +153,28 @@ export function createOriginalKernelNativeRelay({
         check(!live&&validSession(payload?.sessionInfo),
           "T3_D3_ORIGINAL_KERNEL_SESSION_INVALID");
         const grants=clone(payload.sessionInfo);
-        // Read-only Workspace preflight is part of the SAME native D3
-        // apply transaction. Never advertise an APPLY-capable binding that
-        // cannot prove its target exists before independent Human consent.
-        check(["commitObjectGraph","getWorkspace","getObject",
-          "listEventsSince"].every(
-          name=>grants.granted_operations.includes(METHODS[name])),
+        // The installed owner, not a request field or passport, selects the
+        // attachment profile for this epoch. Keep the existing D3 Apply
+        // contract intact. Personal Workflow can read without graph rights;
+        // strip every mutating operation even if the original passport has it.
+        const profile=attachmentProfile(requestEpoch);
+        check(profile==="D3"||profile==="PERSONAL_WORKFLOW_READ",
+          "T3_D3_ORIGINAL_KERNEL_ATTACHMENT_PROFILE_INVALID");
+        const required=profile==="D3"
+          ?["commitObjectGraph","getWorkspace","getObject","listEventsSince"]
+          :[...READ_METHODS];
+        check(required.every(name=>grants.granted_operations.includes(METHODS[name])),
           "T3_D3_ORIGINAL_KERNEL_OPERATIONS_REQUIRED");
+        if(profile==="PERSONAL_WORKFLOW_READ")
+          grants.granted_operations=grants.granted_operations.filter(op=>
+            [...READ_METHODS].some(name=>METHODS[name]===op));
         const epoch=requestEpoch,sessionId=randomBytes(32).toString("base64url");
         const kernel=kernelFor(epoch,grants,sessionId);
         const state={epoch,sessionId,grants,kernel};
         live=state;
         attaching=state;
         try{
-          check(await onAttach(kernel)===true,
+          check(await onAttach(kernel,profile)===true,
             "T3_D3_ORIGINAL_KERNEL_OWNER_ATTACH_FAILED");
           if(await currentEpoch()!==epoch||live!==state)
             fail("T3_D3_ORIGINAL_KERNEL_SESSION_CHANGED");
