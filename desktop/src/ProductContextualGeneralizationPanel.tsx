@@ -1,7 +1,7 @@
 import {useLayoutEffect,useMemo,useRef,useState,type ChangeEvent} from 'react';
 import {prepareContextualGeneralizationRequest,reviewContextualGeneralizationProposal,type ContextualGeneralizationRequest,type ContextualGeneralizationReview,type GeneralizationPlan,type SourceReference}
  from '../../modules/activity-base-anonymizer/technology-disclosure-generalization.mjs';
-import {editableProductTexts,reviseTechnologyProductText,reviewTechnologyTransferContent} from '../../modules/activity-base-anonymizer/technology-product-revision.mjs';
+import {editableProductTexts,reviewTechnologyTransferContent} from '../../modules/activity-base-anonymizer/technology-product-revision.mjs';
 import type {ProductPreview} from '../../modules/activity-base-anonymizer/technology-product.mjs';
 import {ProductRevisionComparison,contentIssueLabels} from './ProductRevisionComparison';
 import {ProductContextualPlanPanel} from './ProductContextualPlanPanel';
@@ -23,24 +23,25 @@ function SelectedFieldsGeneralizationPanel({product,reports,references,language,
  const [paths,setPaths]=useState<string[]>([]),[page,setPage]=useState(0),[reviewPage,setReviewPage]=useState(0);
  const [request,setRequest]=useState<ContextualGeneralizationRequest|null>(null),[review,setReview]=useState<ContextualGeneralizationReview|null>(null);
  const [accepted,setAccepted]=useState<string[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState('');
- const [pending,setPending]=useState<{signature:string;value:Awaited<ReturnType<typeof reviseTechnologyProductText>>}|null>(null);
+ const [rawProposal,setRawProposal]=useState<unknown>(null);
+ const [pending,setPending]=useState<{signature:string;value:NonNullable<ContextualGeneralizationReview['revision']>}|null>(null);
  const inventory=useMemo(()=>editableProductTexts(product.object_data).filter(f=>f.edit_kind!=='FIXED'),[product]);
  const priority=useMemo(()=>new Set([...(plan?.groups??[]).flatMap(g=>g.spans.filter(s=>s.edit_kind!=='FIXED').map(s=>s.path)),
   ...reviewTechnologyTransferContent(product.object_data).issues.map(i=>i.path)]),[plan,product]);
  const ordered=useMemo(()=>[...inventory].sort((a,b)=>Number(priority.has(b.path))-Number(priority.has(a.path))),[inventory,priority]);
  const visible=ordered.slice(page*PAGE,(page+1)*PAGE);
  useLayoutEffect(()=>{
-  generation.current++;setPaths([]);setPage(0);setReviewPage(0);setRequest(null);setReview(null);setAccepted([]);setPending(null);setBusy(false);setError('');
+  generation.current++;setPaths([]);setPage(0);setReviewPage(0);setRequest(null);setReview(null);setRawProposal(null);setAccepted([]);setPending(null);setBusy(false);setError('');
   return()=>{generation.current++;};
  },[product,reports,references,language]);
  const blocked=disabled||busy;
  function choose(next:string[]){
   if(blocked||next.length>LIMIT)return;
-  generation.current++;setPaths(next);setRequest(null);setReview(null);setAccepted([]);setPending(null);setReviewPage(0);setError('');
+  generation.current++;setPaths(next);setRequest(null);setReview(null);setRawProposal(null);setAccepted([]);setPending(null);setReviewPage(0);setError('');
  }
  async function prepare(){
   if(blocked||running.current||!paths.length)return;
-  const token=++generation.current;running.current=true;setBusy(true);setError('');setRequest(null);setReview(null);setAccepted([]);setPending(null);
+  const token=++generation.current;running.current=true;setBusy(true);setError('');setRequest(null);setReview(null);setRawProposal(null);setAccepted([]);setPending(null);
   try{
    const result=await prepareContextualGeneralizationRequest(product,Object.values(reports),language,references,paths);
    if(token===generation.current)setRequest(result);
@@ -60,14 +61,14 @@ function SelectedFieldsGeneralizationPanel({product,reports,references,language,
  async function load(e:ChangeEvent<HTMLInputElement>){
   const f=e.target.files?.[0];e.target.value='';
   if(!f||!request||blocked||running.current)return;
-  const token=++generation.current;running.current=true;setBusy(true);setError('');setReview(null);setAccepted([]);setPending(null);setReviewPage(0);
+  const token=++generation.current;running.current=true;setBusy(true);setError('');setReview(null);setRawProposal(null);setAccepted([]);setPending(null);setReviewPage(0);
   try{
    if(!f.size||f.size>2*1024*1024)throw Error('limit');
    const raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()));
-   const result=await reviewContextualGeneralizationProposal(product,Object.values(reports),language,references,paths,raw);
+   const result=await reviewContextualGeneralizationProposal(product,Object.values(reports),language,references,paths,raw,[]);
    if(token===generation.current){
-    setReview(result);
-    // Rewrites which leave or introduce a known reference require explicit selection.
+    setReview(result);setRawProposal(raw);
+    // Preselection is a convenience. Compare the exact chosen subset later.
     setAccepted(result.fields.filter(f=>f.recommended).map(f=>f.path));
    }
   }catch{if(token===generation.current)setError('Ответ не соответствует подготовленному заданию, набору полей или допустимой редакции. Проверьте JSON и сформируйте ответ по точному локальному заданию.');}
@@ -76,12 +77,12 @@ function SelectedFieldsGeneralizationPanel({product,reports,references,language,
  const signature=JSON.stringify([review?.request_sha256,[...accepted].sort()]);
  const current=pending?.signature===signature?pending.value:null;
  async function compare(){
-  if(!review||blocked||running.current||!accepted.length)return;
+  if(!review||rawProposal===null||blocked||running.current||!accepted.length)return;
   const token=++generation.current;running.current=true;setBusy(true);setError('');setPending(null);
   try{
-   const edits=(review.revision?.local_review.edits??[]).filter(e=>accepted.includes(e.path)).map(e=>({path:e.path,previous:e.previous,replacement:e.replacement,reason:e.reason}));
-   const value=await reviseTechnologyProductText(product,{base_product_sha256:review.base_product_sha256,edits});
-   if(token===generation.current)setPending({signature,value});
+   const value=await reviewContextualGeneralizationProposal(product,Object.values(reports),language,references,paths,rawProposal,accepted);
+   if(!value.revision)throw Error('selection');
+   if(token===generation.current)setPending({signature,value:value.revision});
   }catch{if(token===generation.current)setError('Выбранные формулировки несовместимы с действующей технологией. Уточните их в редакторе.');}
   finally{running.current=false;if(token===generation.current)setBusy(false);}
  }

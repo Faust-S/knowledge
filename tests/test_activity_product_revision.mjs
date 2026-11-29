@@ -496,3 +496,25 @@ test('whole plan comparison reports known matches in selected, unselected, unans
  assert.ok(unfinished.revision.local_review.known_match_review.remaining_fields.some(row=>row.path===second));
  assert.deepEqual(withIntroduced.revision.preview.object_data.technology.quality_checks,p.object_data.technology.quality_checks);
 });
+
+test('single contextual reply can be inspected even when all proposed changes are incompatible together',async()=>{
+ const p=await preparePersonalTechnologyProduct(personalRows(),'routine_001',{...personalProposal(),
+  title:'Weekly Alpha review',result_requirements:['Check payment evidence','Check delivery evidence']});
+ const a='object_data.technology.result_requirements.0',b='object_data.technology.result_requirements.1',title='object_data.title';
+ const refs=[{value:'Alpha',replacement:'recipient context',kind:'LOCAL_REFERENCE'}];
+ const paths=[a,b,title],request=await prepareContextualGeneralizationRequest(p,[],'en',refs,paths);
+ const response=contextualReply(request,{
+  [a]:{decision:'REWRITE',value:'Check evidence',reason:'Generalize payment criterion'},
+  [b]:{decision:'REWRITE',value:'Check evidence',reason:'Generalize delivery criterion'},
+  [title]:{decision:'REWRITE',value:'Weekly review',reason:'Remove local name'}});
+ const read=await reviewContextualGeneralizationProposal(p,[],'en',refs,paths,response,[]);
+ assert.equal(read.changed_field_count,3);assert.equal(read.selected_edit_count,0);assert.equal(read.revision,null);
+ await assert.rejects(()=>reviewContextualGeneralizationProposal(p,[],'en',refs,paths,response,[a,b]),{code:'TECHNOLOGY_PERSONAL_PROFILE'});
+ const result=await reviewContextualGeneralizationProposal(p,[],'en',refs,paths,response,[title]);
+ assert.equal(result.selected_edit_count,1);
+ assert.deepEqual(result.revision.preview.object_data.technology,p.object_data.technology);
+ assert.equal(result.revision.preview.object_data.title,'Weekly review');
+ assert.equal(result.revision.local_review.known_match_review.remaining_field_count,0);
+ await assert.rejects(()=>reviewContextualGeneralizationProposal(p,[],'en',refs,paths,response,[title,title]),{code:'TECHNOLOGY_CONTEXTUAL_PLAN_SELECTION'});
+ await assert.rejects(()=>reviewContextualGeneralizationProposal(p,[],'en',refs,paths,response,['object_data.technology.instructions']),{code:'TECHNOLOGY_CONTEXTUAL_PLAN_SELECTION'});
+});

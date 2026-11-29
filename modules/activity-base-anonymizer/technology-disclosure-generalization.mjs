@@ -439,15 +439,23 @@ function knownMatchChange(source,fields,edits){
   remaining_fields:[...after.values()].sort((a,b)=>cmp(a.path,b.path)).map(row=>({path:row.path,edit_kind:row.edit_kind,
    match_count:row.values.size,changed:row.changed}))};
 }
-export async function reviewContextualGeneralizationProposal(preview,reports,language,references,paths,proposal){
+export async function reviewContextualGeneralizationProposal(preview,reports,language,references,paths,proposal,selected_paths=undefined){
  const source=await readContextualSource(preview,reports,language,references);
  const request=await contextualRequest(source,measureDocument(source,paths));
  const {fields,edits}=reviewContextualFields(source,request.document,request.request_sha256,proposal);
- const revision=edits.length?await reviseTechnologyProductText(preview,{base_product_sha256:preview.product_sha256,edits}):null;
- if(revision)revision.local_review.known_match_review=knownMatchChange(source,fields,edits);
+ // Keep the historical default for existing callers. The interactive
+ // editor can first inspect with [] and subsequently compare an explicit
+ // subset. A conflicting unselected proposal must not hide good ones.
+ const available=new Set(edits.map(e=>e.path));
+ const requested=selected_paths===undefined?[...available]:selected_paths;
+ need(Array.isArray(requested)&&new Set(requested).size===requested.length&&
+  requested.every(path=>typeof path==='string'&&available.has(path)),'TECHNOLOGY_CONTEXTUAL_PLAN_SELECTION');
+ const selected=new Set(requested),chosen=edits.filter(e=>selected.has(e.path));
+ const revision=chosen.length?await reviseTechnologyProductText(preview,{base_product_sha256:preview.product_sha256,edits:chosen}):null;
+ if(revision)revision.local_review.known_match_review=knownMatchChange(source,fields,chosen);
  return {status:'LOCAL_CONTEXTUAL_GENERALIZATION_REVIEW',base_product_sha256:preview.product_sha256,
   request_sha256:request.request_sha256,fields,revision,selected_field_count:fields.length,
-  editable_field_count:request.editable_field_count,changed_field_count:edits.length,
+  editable_field_count:request.editable_field_count,changed_field_count:edits.length,selected_edit_count:chosen.length,
   blocked_field_count:fields.filter(f=>f.block).length,remaining_match_field_count:fields.filter(f=>f.remaining_matches.length).length,
   introduced_match_field_count:fields.filter(f=>f.remaining_matches.some(m=>m.introduced)).length,
   requires_owner_review:true,semantic_equivalence:'NOT_ESTABLISHED',anonymity:'NOT_ESTABLISHED',export_allowed:false,iwxa_package:null};
