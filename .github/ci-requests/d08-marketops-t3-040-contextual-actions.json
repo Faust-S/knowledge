@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-marketops-t3-040-contextual-actions",
+  "prepared_sha": "99093225712054c696fa1c3180f360690c24e681",
+  "profile": "contextual-result-actions-source-regression",
+  "revisions": {
+    "domain": "d6d4b3d6e7459785da99310d81677f6129eb93c2",
+    "site": "73fd587f5a314e6ab2ec3d71c9f81e70edbeb271",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  },
+  "reason": "qualify-all-marked-results-with-original-assistant"
+}
