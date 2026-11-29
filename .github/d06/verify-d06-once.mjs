@@ -4,8 +4,8 @@ import {execFileSync} from "node:child_process";
 import {readFileSync} from "node:fs";
 const workflow="d06-t3-release-gate";
 const requestPath=".github/ci-requests/d06-t3-release-gate.json";
-const frozen={"schema":"IWXA_D06_T3_QUALIFICATION/1","site":"e64f16ffc2c0761d0810a70007cdc34d6b1bc4fd","siteTree":"0848a6615640ff280ee00b911292e74b45f952f1","owner":"05b6b96caf8579fd313b33809a5ec5004badee5c","core":"55bce290ae6ae46504ce3952112d9ec80792b2a3","coreTree":"a47dcb97a932a9cc77b8870fdbba87bedd349ab3","assistant":"c9d83058f0b84f150379038819f3db7c680ce537","archive":"808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964","profile":"t3-040-p0-home-recipient-full-static-native-exchange","attempt":23};
-const reason="Qualify exact P0 home and recipient history candidate; collect bounded source diagnostics on failure; original T3, offline, assistant and inherited transfer witness; no production retention before acceptance";
+const frozen={"schema":"IWXA_D06_T3_QUALIFICATION/1","site":"7c4b42bc045779b6852fd9d162124490b99db56c","siteTree":"ac9c7ed9eccc90a18fc7cf8b9a040844848b29f6","owner":"79a659e09f909c12033f5edc78b0d0db4dd137c2","core":"55bce290ae6ae46504ce3952112d9ec80792b2a3","coreTree":"a47dcb97a932a9cc77b8870fdbba87bedd349ab3","assistant":"c9d83058f0b84f150379038819f3db7c680ce537","archive":"808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964","profile":"t3-040-p0-home-recipient-full-static-native-exchange","attempt":24};
+const reason="Continue P0 qualification after exact 37-file formatter reconciliation, with full static gate, original T3 assistant, cold offline and independent native Exchange; no production retention";
 const git=(...args)=>execFileSync("git",args,{encoding:"utf8"});
 const read=p=>JSON.parse(readFileSync(p,"utf8"));
 try {
@@ -20,7 +20,7 @@ try {
   const branch="refs/heads/ci/once/"+workflow+"/"+parent;
   assert.equal(env.GITHUB_REF,branch);
   assert.equal(git("rev-list","--parents","-n","1",head).trim(),head+" "+parent);
-  assert.equal(git("rev-list","--parents","-n","1",parent).trim(),parent+" "+"b5f795d0cb5dabf8e1ebc1bf427dd2526fe15c8e");
+  assert.equal(git("rev-list","--parents","-n","1",parent).trim(),parent+" "+"08272660f590a3bd2e855670d0acb679e1528c63");
   assert.deepEqual(git("diff","--name-status","-z","--no-renames",parent,head).split("\0").filter(Boolean),["A",requestPath]);
   assert.deepEqual(read(requestPath),{...frozen,schema:"IWXA_CI_ONCE/1",workflow,prepared:parent,reason});
   if(env.GITHUB_EVENT_NAME==="push"){

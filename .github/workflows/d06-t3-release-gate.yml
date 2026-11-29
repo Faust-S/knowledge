@@ -17,9 +17,9 @@ jobs:
     permissions:
       contents: read
     env:
-      SITE: 'e64f16ffc2c0761d0810a70007cdc34d6b1bc4fd'
-      SITE_TREE: '0848a6615640ff280ee00b911292e74b45f952f1'
-      OWNER: '05b6b96caf8579fd313b33809a5ec5004badee5c'
+      SITE: '7c4b42bc045779b6852fd9d162124490b99db56c'
+      SITE_TREE: 'ac9c7ed9eccc90a18fc7cf8b9a040844848b29f6'
+      OWNER: '79a659e09f909c12033f5edc78b0d0db4dd137c2'
       CORE: '55bce290ae6ae46504ce3952112d9ec80792b2a3'
       CORE_TREE: 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
       ASSISTANT: 'c9d83058f0b84f150379038819f3db7c680ce537'
@@ -40,14 +40,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: 'e64f16ffc2c0761d0810a70007cdc34d6b1bc4fd'
+          ref: '7c4b42bc045779b6852fd9d162124490b99db56c'
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod
-          ref: '05b6b96caf8579fd313b33809a5ec5004badee5c'
+          ref: '79a659e09f909c12033f5edc78b0d0db4dd137c2'
           token: ${{ secrets.DOMEN }}
           path: private/domain
           persist-credentials: false
