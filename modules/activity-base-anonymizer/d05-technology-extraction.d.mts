@@ -18,6 +18,7 @@ export type D05ExtractionReview={status:'LOCAL_D05_EXTRACTION_REVIEW';request_sh
  content_review:TransferContentReview|null;attention_fields:string[];
  note_review:Array<{ref:string;scope:string;text:string;cited_by:string[];scope_needs_review:boolean;exact_in_scope:boolean;full_quote_in_guidance:boolean}>;
  correction_review:Array<{ref:string;scope:string;text:string;cited_by:string[];scope_needs_review:boolean;status:'REQUIRES_REVIEW'|'REPORTED_CORRECTION_AND_RECHECK';order_count:number;rechecked_order_count:number;unresolved_order_count:number;wording_review_required:boolean}>;
+ control_attention:Array<Pick<import('./d05-practical-lessons.mjs').ControlAttention,'check_id'|'report_number'|'scope'|'scope_number'|'status'|'followup_status'|'issues'>&{ref:string}>;
  scope_review:{unresolved:string[];scoped_lines:string[]};
  source_authority:'ORIGINAL_OWNER_READBACK_REQUIRED';evidence_semantics:'EXACT_QUOTATIONS_NOT_SEMANTIC_PROOF';
  export_allowed:false;iwxa_package:null};

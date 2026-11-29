@@ -1,5 +1,29 @@
 import {useLayoutEffect,useRef,useState} from 'react';
-import {extractD05PracticalLessons,type PracticalLessonReview} from '../../modules/activity-base-anonymizer/d05-practical-lessons.mjs';
+import {extractD05PracticalLessons,type PracticalLessonReview,type ControlAttention} from '../../modules/activity-base-anonymizer/d05-practical-lessons.mjs';
+type AttentionRow=Pick<ControlAttention,'check_id'|'report_number'|'scope'|'scope_number'|'status'|'followup_status'|'issues'>;
+const issueLabels:Record<ControlAttention['issues'][number],string>={
+ CHRONOLOGY_UNCERTAIN:'Не установлена последовательность контрольных проверок',
+ NO_LATER_CHECK:'Нет последующей проверки этой области',
+ CONTROL_ALIGNMENT_CHANGED:'Изменилась связь с исходной контрольной точкой',
+ LAST_CHECK_NOT_POSITIVE:'Последняя проверка не положительная',
+ INTERVENING_NONPOSITIVE_CHECK:'Между отклонением и последней проверкой есть неположительная проверка',
+ NO_LINKED_DEFECT:'Нет связанной записи об исправлении дефекта',
+ MISSING_CORRECTION_DESCRIPTION:'Не установлено описание отклонения или действия',
+ DEFECT_NOT_RESOLVED_REWORK:'Нет записи о завершённом исправлении',
+ MULTIPLE_CORRECTION_DESCRIPTIONS:'Несколько различных записей об исправлении одного отклонения'};
+export function D05ControlAttentionView({rows,scopeLabel=(id:string)=>id}:{rows:AttentionRow[];scopeLabel?:(id:string)=>string}){
+ const [page,setPage]=useState(0);
+ const current=Math.min(page,Math.max(0,Math.ceil(rows.length/5)-1));
+ if(!rows.length)return null;
+ return <details className="activity-domain-group"><summary>Отклонения, требующие уточнения ({rows.length})</summary>
+  <p>Положительный результат поздней проверки сам по себе не устанавливает, какое исправление сработало. Сохраните контроль и уточните недостающие сведения.</p>
+  {rows.slice(current*5,(current+1)*5).map((row,i)=><div key={current*5+i} className="activity-domain-op">
+   <strong>{scopeLabel(row.check_id)}</strong><span>Отчёт {row.report_number} · {row.scope==='BATCH_REPORT'?'партия '+row.scope_number:'заказ'}</span>
+   {row.issues.map(code=><p key={code} className="activity-v7-note hold">{issueLabels[code]??code}</p>)}
+  </div>)}
+  {rows.length>5?<div className="activity-v7-actions"><button disabled={!current} onClick={()=>setPage(current-1)}>Назад</button><span>{current+1} / {Math.ceil(rows.length/5)}</span><button disabled={(current+1)*5>=rows.length} onClick={()=>setPage(current+1)}>Далее</button></div>:null}
+ </details>;
+}
 export function D05PracticalLessonsPanel({review,groupId,modelNumber,guidance,onApply}:{
  review:unknown;groupId:string;modelNumber:number;guidance:string;onApply:(value:string)=>void;
 }){
@@ -29,6 +53,7 @@ export function D05PracticalLessonsPanel({review,groupId,modelNumber,guidance,on
   <label><input type="checkbox" checked={includeCompatible} onChange={e=>setIncludeCompatible(e.target.checked)}/> Учитывать опыт совместимых исходных маршрутов</label>
   {result?<p>Маршрутов в выборке: {result.source_model_numbers.length}. Отчётов: {result.source_report_count}. {result.excluded_duplicate_order_count||result.excluded_unaligned_count?`Исключены повторные заказы (${result.excluded_duplicate_order_count}) и неоднозначные контрольные связи (${result.excluded_unaligned_count}).`:''}</p>:null}
   {result&&!result.lessons.length?<p>В выбранном опыте нет связанных описаний исправления и контрольного отклонения.</p>:null}
+  {result?<D05ControlAttentionView key={result.source_sha256} rows={result.control_attention}/>:null}
   <p>Выделены связанные отклонения, записанные действия и последующие проверки той же контрольной точки и партии. Повторяющиеся записи одного заказа не увеличивают число заказов. Сведения требуют предметного обобщения и обезличивания.</p>
   {busy?<p role="status">Сопоставляются зарегистрированные исправления…</p>:null}
   {error?<p role="alert">{error}</p>:null}

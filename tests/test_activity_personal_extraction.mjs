@@ -209,3 +209,26 @@ test('nested conditions remain inside the original block and require deliberate 
  assert.ok(review.attention_fields.includes('instructions'));
  assert.ok(review.attention_fields.includes('result_requirements'));
 });
+
+test('omitted or misplaced practical criteria and recipient context require deliberate field completion',async()=>{
+ const data=source();
+ const rule='Keep deadlines distinct from preferences',limitation='Calendar dates not confirmed';
+ const b=await bundle(data),fields=b.proposal.fields;
+ const initial=await reviewPersonalExtractionBundle(b);
+ assert.ok(initial.attention_fields.includes('result_requirements'));
+ assert.ok(initial.attention_fields.includes('context_requirements'));
+ assert.ok(initial.practical_coverage.every(c=>c.review_required));
+ fields.instructions.refs.push({id:'evidence_001',path:'review_notes',quote:rule});
+ fields.result_requirements.value=[rule];
+ fields.context_requirements.value=['Уточнить у получателя сведения, связанные с ограничением: «'+limitation+'».'];
+ const misplaced=await reviewPersonalExtractionBundle(b);
+ const c=misplaced.practical_coverage.find(x=>x.expected_field==='result_requirements');
+ assert.equal(c.exact_in_expected_field,true);assert.equal(c.review_required,true);
+ fields.result_requirements.refs=[{id:'evidence_001',path:'review_notes',quote:rule}];
+ fields.context_requirements.refs=[{id:'evidence_001',path:'uncertainties.0',quote:limitation}];
+ const direct=await reviewPersonalExtractionBundle(b);
+ assert.ok(direct.practical_coverage.every(c=>!c.review_required));
+ assert.ok(!direct.attention_fields.includes('result_requirements'));
+ assert.ok(!direct.attention_fields.includes('context_requirements'));
+ assert.equal(direct.product.export_allowed,false);
+});

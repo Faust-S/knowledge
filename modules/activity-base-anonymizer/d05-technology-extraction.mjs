@@ -163,12 +163,25 @@ export async function prepareD05ExtractionRequest(review,groupId,modelNumber,{in
     const deviation_ref=qualityRefs.get(ordinal+':'+o.quality_report_number);
     const recheck_ref=o.followup_quality_report_number===null?null:qualityRefs.get(ordinal+':'+o.followup_quality_report_number);
     need(defect_ref&&deviation_ref&&(o.followup_quality_report_number===null||recheck_ref),'TECHNOLOGY_D05_EXTRACTION_CORRECTION_LINK');
-    return {defect_ref,deviation_ref,recheck_ref,recorded_recheck:o.recorded_recheck,followup_status:o.followup_status};
+    return {defect_ref,deviation_ref,recheck_ref,recorded_recheck:o.recorded_recheck,followup_status:o.followup_status,
+     ...(o.recheck_issues.length?{recheck_issues:o.recheck_issues}:{})};
    });
    add(lesson.check_id,'recorded_correction_summary',{meaning:'RECORDED_CORRECTIONS_NOT_CAUSAL_PROOF',
     scope:lesson.scope,status:lesson.status,order_count:lesson.order_count,
     rechecked_order_count:lesson.rechecked_order_count,unresolved_order_count:lesson.unresolved_order_count,
     wording_review_required:lesson.wording_review_required,cases});
+  }
+  // Keep adverse checks without a usable correction in the model evidence,
+  // rather than letting the extracted successful-looking rules hide them.
+  for(const row of lessons?.control_attention??[]){
+   const ordinal=reportOrdinals.get(row.model_number+':'+row.report_number);
+   const deviation_ref=qualityRefs.get(ordinal+':'+row.quality_report_number);
+   const defect_refs=row.defect_report_numbers.map(n=>defectRefs.get(ordinal+':'+n));
+   const recheck_ref=row.followup_quality_report_number===null?null:qualityRefs.get(ordinal+':'+row.followup_quality_report_number);
+   need(deviation_ref&&defect_refs.every(Boolean)&&(row.followup_quality_report_number===null||recheck_ref),'TECHNOLOGY_D05_EXTRACTION_CORRECTION_LINK');
+   add(row.check_id,'recorded_control_attention',{report_number:ordinal,scope:row.scope,scope_number:row.scope_number,
+    status:row.status,deviation_ref,defect_refs,recheck_ref,followup_status:row.followup_status,issues:row.issues,
+    meaning:'INCOMPLETE_OR_AMBIGUOUS_RECORDED_CORRECTION'},'GAP');
   }
  }
  for(const note of notes)add(note.scope,'source_note_instruction',note.value);
@@ -199,7 +212,7 @@ export async function prepareD05ExtractionRequest(review,groupId,modelNumber,{in
   'Every field is {value:string or null,basis:"SOURCE_SUPPORTED" or "PROPOSED" or "MISSING",refs:[{ref:"evidence_0001",quote:"exact substring"}],note:string}. '+
   'Use SOURCE_SUPPORTED only when the cited source supports the content, PROPOSED for explicit functional suggestions with an explanation, MISSING with null and reason when necessary. '+
   'For an operation or quality role cite that scope, or its linked check or operation. Preserve all original technical controls; the existing domain engine supplies numeric conditions and dependencies. '+
-  'Evidence fields recorded_* describe recorded practice, not a new normative requirement. For recorded_correction_summary follow the exact evidence aliases for deviation, action and recheck. Do not convert unresolved corrections into successful methods or infer causation. Preserve different material conditions. '+
+  'Evidence fields recorded_* describe recorded practice, not a new normative requirement. For recorded_correction_summary follow the exact evidence aliases for deviation, action and recheck. recorded_control_attention is a gap: preserve the control and unresolved or ambiguous correction as an open condition, not an established method. Do not infer causation or convert unresolved corrections into successful methods. Preserve different material conditions. '+
   'In local_context_guidance put each scoped practical rule on its own line, prefixed by the exact op_ or check_ ID followed by a colon, without bullets or headings. Cite its source instruction, correction summary or original defect. Preserve applicability, action, recheck and mandatory restrictions; never generalize a local correction to unrelated checks. '+
   'Never claim physical execution, approval, anonymity or permission to export. No other fields or external actions.';
  return {document,document_text,request_sha256,source_sha256,objective,field_count:fields.length,
@@ -270,6 +283,11 @@ export async function reviewD05ExtractionProposal(review,groupId,modelNumber,pro
    rechecked_order_count:summary.rechecked_order_count,unresolved_order_count:summary.unresolved_order_count,
    wording_review_required:summary.wording_review_required,...coverage(e.scope,aliases)};
  });
+ const control_attention=document.evidence.filter(e=>e.field==='recorded_control_attention').map(e=>{
+  const gap=JSON.parse(e.text);
+  return {ref:e.ref,check_id:e.scope,report_number:gap.report_number,scope:gap.scope,scope_number:gap.scope_number,status:gap.status,
+   followup_status:gap.followup_status,issues:gap.issues};
+ });
  const scope_review={unresolved:guidance.unresolved,scoped_lines:[
   ...Object.entries(guidance.operations).flatMap(([id,lines])=>lines.map(line=>'Операция '+id+': '+line)),
   ...Object.entries(guidance.quality).flatMap(([id,lines])=>lines.map(line=>'Контрольная точка '+id+': '+line))
@@ -299,11 +317,11 @@ export async function reviewD05ExtractionProposal(review,groupId,modelNumber,pro
   const match=/^object_data\.technology\.terms\.(\w+)$/.exec(issue.path);
   if(match)field_attention.add('technology.'+match[1]);
  }
- if(guidance.unresolved.length||note_review.some(n=>n.scope_needs_review||!n.exact_in_scope||!n.full_quote_in_guidance)||
+ if(control_attention.length||guidance.unresolved.length||note_review.some(n=>n.scope_needs_review||!n.exact_in_scope||!n.full_quote_in_guidance)||
   correction_review.some(n=>n.scope_needs_review||n.unresolved_order_count>0||n.wording_review_required))field_attention.add('technology.local_context_guidance');
  return {status:'LOCAL_D05_EXTRACTION_REVIEW',request_sha256:request.request_sha256,
   source_sha256:request.source_sha256,fields,form,decisions,suggested_title:title,missing_fields:missing,
-  proposed_fields:proposed,candidate,product,product_hold,note_review,correction_review,scope_review,
+  proposed_fields:proposed,candidate,product,product_hold,note_review,correction_review,control_attention,scope_review,
   functional_attention,content_review,attention_fields:[...field_attention].sort(),
   source_authority:'ORIGINAL_OWNER_READBACK_REQUIRED',evidence_semantics:'EXACT_QUOTATIONS_NOT_SEMANTIC_PROOF',
   export_allowed:false,iwxa_package:null};

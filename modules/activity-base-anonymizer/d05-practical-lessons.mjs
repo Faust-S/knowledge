@@ -7,6 +7,39 @@ const need=(ok,code)=>{if(!ok)throw new ActivityHold(code);};
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const text=v=>typeof v==='string'&&v.trim()?v.trim():null;
 const validNumber=v=>Number.isSafeInteger(v)&&v>0;
+const adverse=new Set(['failed','passed_with_deviation','recheck_required']);
+const positive=new Set(['passed','accepted_after_rework']);
+const scopeKey=q=>JSON.stringify([q.control_number,q.scope,q.scope_number]);
+const sameCanonical=(a,b)=>a.canonical_control_number===b.canonical_control_number&&(a.operation_id??null)===(b.operation_id??null);
+const problemFor=(q,d)=>text(d.description)??text(q.comment)??text(q.deviation_type);
+// These are reviewable chains of reported observations, not causal
+// attribution. A later pass alone cannot identify which action worked.
+function inspectControlCycle(q,scoped,linked){
+ const issues=[];
+ const sequences=scoped.map(v=>v.reported_sequence);
+ const chronology=validNumber(q.reported_sequence)&&sequences.every(validNumber)&&new Set(sequences).size===sequences.length;
+ if(!chronology)issues.push('CHRONOLOGY_UNCERTAIN');
+ const later=chronology?scoped.filter(v=>v.reported_sequence>q.reported_sequence).sort((a,b)=>a.reported_sequence-b.reported_sequence):[];
+ const last=later.at(-1),aligned=last&&sameCanonical(q,last)?last:null;
+ if(chronology){
+  if(!last)issues.push('NO_LATER_CHECK');
+  else{
+   if(later.some(v=>!sameCanonical(q,v)))issues.push('CONTROL_ALIGNMENT_CHANGED');
+   if(!positive.has(last.status))issues.push('LAST_CHECK_NOT_POSITIVE');
+   if(later.slice(0,-1).some(v=>!positive.has(v.status)))issues.push('INTERVENING_NONPOSITIVE_CHECK');
+  }
+ }
+ if(!linked.length)issues.push('NO_LINKED_DEFECT');
+ else{
+  if(linked.some(({defect:d})=>!problemFor(q,d)||!text(d.resolution_note)))issues.push('MISSING_CORRECTION_DESCRIPTION');
+  if(linked.some(({defect:d})=>d.disposition!=='rework'||d.status!=='resolved'))issues.push('DEFECT_NOT_RESOLVED_REWORK');
+  const signatures=new Set(linked.map(({defect:d})=>JSON.stringify([
+   practicalWordingKey(problemFor(q,d)??''),practicalWordingKey(text(d.resolution_note)??''),d.disposition,d.status,d.severity
+  ])));
+  if(signatures.size>1)issues.push('MULTIPLE_CORRECTION_DESCRIPTIONS');
+ }
+ return {aligned,issues};
+}
 export async function selectD05PracticalExperience(review,groupId,modelNumber,{includeCompatibleDeclarations=false}={}){
  const group=review?.groups?.find(g=>g.id===groupId);
  need(group?.model_numbers.includes(modelNumber)&&review.export_allowed===false&&typeof includeCompatibleDeclarations==='boolean','D05_LESSON_SELECTION');
@@ -53,32 +86,50 @@ export async function extractD05PracticalLessons(review,groupId,modelNumber,opti
 export async function summarizeD05PracticalExperience(review,groupId,modelNumber,scope){
  const {model_numbers,reports:source}=scope;
  const profile=review.technology_draft?.groups?.find(g=>g.group_id===groupId)?.profiles?.find(p=>p.model_number===modelNumber);
- const candidates=new Map();
+ const candidates=new Map(),control_attention=[];
  let excluded_unaligned_count=0;
  for(const {model_number,report,order_ref} of source){
   const orderKey=order_ref;
+  const byScope=new Map(),byQuality=new Map(),cycles=new Map();
+  for(const q of report.quality){
+   if(q.kind!=='CONTROL_REPORT')continue;
+   const key=scopeKey(q);
+   if(!byScope.has(key))byScope.set(key,[]);
+   byScope.get(key).push(q);
+  }
+  for(const [defectIndex,defect] of report.defects.entries()){
+   const n=defect.quality_report_number;
+   if(!byQuality.has(n))byQuality.set(n,[]);
+   byQuality.get(n).push({defectIndex,defect});
+  }
+  for(const [index,q] of report.quality.entries()){
+   if(q.kind!=='CONTROL_REPORT'||!validNumber(q.control_number)||!adverse.has(q.status))continue;
+   const check=validNumber(q.canonical_control_number)?profile?.checks?.[q.canonical_control_number-1]:null;
+   if(!check||check.operation_id!==(q.operation_id??null))continue;
+   const linked=byQuality.get(index+1)??[];
+   const cycle=inspectControlCycle(q,byScope.get(scopeKey(q)),linked);
+   cycles.set(index+1,cycle);
+   if(cycle.issues.length)control_attention.push({model_number,report_number:report.report_number,
+    quality_report_number:index+1,check_id:check.id,operation_id:check.operation_id,
+    scope:q.scope,scope_number:q.scope_number,status:q.status,defect_report_numbers:linked.map(v=>v.defectIndex+1),
+    followup_quality_report_number:cycle.aligned?report.quality.indexOf(cycle.aligned)+1:null,
+    followup_status:cycle.aligned?.status??null,issues:cycle.issues});
+  }
   for(const [defectIndex,defect] of report.defects.entries()){
    const q=report.quality[defect.quality_report_number-1];
    if(!q||q.kind!=='CONTROL_REPORT'||!validNumber(q.control_number)||
       !['failed','passed_with_deviation','recheck_required'].includes(q.status))continue;
-   const problem=text(defect.description)??text(q.comment)??text(q.deviation_type);
+   const problem=problemFor(q,defect);
    const action=text(defect.resolution_note);
    if(!problem||!action)continue;
-   // Only compare the same control and batch/order scope, with established
-   // chronology. A passed check on a different batch cannot close this case.
-   const later=report.quality.filter(v=>v.kind==='CONTROL_REPORT'&&v.control_number===q.control_number&&
-    v.scope===q.scope&&v.scope_number===q.scope_number&&validNumber(q.reported_sequence)&&
-    validNumber(v.reported_sequence)&&v.reported_sequence>q.reported_sequence).sort((a,b)=>a.reported_sequence-b.reported_sequence);
-   const last=later.at(-1);
-   const alignedFollowup=last&&validNumber(q.canonical_control_number)&&
-    last.canonical_control_number===q.canonical_control_number&&(last.operation_id??null)===(q.operation_id??null)?last:null;
-   const followup=alignedFollowup?alignedFollowup.status:null;
-   const recovered=defect.disposition==='rework'&&defect.status==='resolved'&&['passed','accepted_after_rework'].includes(followup);
    // Plan order is never the identity of a canonical check, even in one
    // source. Keep the selected profile's symbolic scope for the portable rule.
    const controlNumber=q.canonical_control_number;
    const check=validNumber(controlNumber)?profile?.checks?.[controlNumber-1]:null;
    if(!check||check.operation_id!==(q.operation_id??null)){excluded_unaligned_count++;continue;}
+   const cycle=cycles.get(defect.quality_report_number);
+   const alignedFollowup=cycle.aligned,followup=alignedFollowup?.status??null;
+   const recovered=cycle.issues.length===0;
    const key=JSON.stringify([controlNumber,q.operation_id??null,q.scope,q.deviation_type??null,defect.severity,
     defect.disposition,practicalWordingKey(problem),practicalWordingKey(action)]);
    let item=candidates.get(key);
@@ -90,7 +141,7 @@ export async function summarizeD05PracticalExperience(review,groupId,modelNumber
    if(!variant){variant={problem,action,orders:new Set(),observations:[]};item.variants.set(variantKey,variant);}
    const observation={model_number,report_number:report.report_number,quality_report_number:defect.quality_report_number,
     defect_report_number:defectIndex+1,followup_quality_report_number:alignedFollowup?report.quality.indexOf(alignedFollowup)+1:null,
-    recorded_defect_status:defect.status,followup_status:followup,recorded_recheck:recovered};
+    recorded_defect_status:defect.status,followup_status:followup,recorded_recheck:recovered,recheck_issues:cycle.issues};
    item.observations.push(observation);variant.observations.push(observation);variant.orders.add(orderKey);
    item.orders.add(orderKey);
    (recovered?item.recoveredOrders:item.unresolvedOrders).add(orderKey);
@@ -117,7 +168,7 @@ export async function summarizeD05PracticalExperience(review,groupId,modelNumber
   partition:JSON.stringify([r.control_number,r.operation_id,r.scope,r.deviation_type,r.severity,r.disposition]),
   sections:[r.problem,r.action],observations:[...new Set(r.observations.map(o=>o.model_number+':'+o.report_number))]})),{actionSection:1});
  return {status:'LOCAL_D05_PRACTICAL_LESSONS',source_model_number:modelNumber,related_candidates:related.pairs,related_comparison_limited:related.limited,
-  source_sha256:await sha256Canonical({groupId,modelNumber,model_numbers,reports:source}),lessons:rows,
+  source_sha256:await sha256Canonical({groupId,modelNumber,model_numbers,reports:source}),lessons:rows,control_attention,
   source_model_numbers:model_numbers,source_report_count:source.length,excluded_duplicate_order_count:scope.duplicate_order_count,excluded_unaligned_count,
   semantics:'RECORDED_CORRECTIONS_NOT_CAUSAL_PROOF',export_allowed:false,iwxa_package:null};
 }

@@ -14,7 +14,8 @@ export function PersonalPracticalExperiencePanel({experience,coverage,requiremen
  const coverageById=new Map(coverage?.map(c=>[c.rule_id,c])??[]);
  function coverageLabel(rule:PersonalPracticalRule){
   const c=coverageById.get(rule.rule_id);if(!c)return null;
-  return <span>{c.exact_in_expected_field?'В предложении есть дословное условие.':c.cited_by.length?'Есть ссылка на полное исходное указание; проверьте его обобщение.':'Нет ссылки на полное исходное указание; проверьте, учтено ли оно.'}</span>;
+  return <span>{c.exact_in_expected_field?'В нужном поле есть дословное условие.':c.cited_by.length?'Есть ссылка на полное исходное указание; проверьте его обобщение.':'Нет ссылки на полное исходное указание; проверьте, учтено ли оно.'}
+   {c.review_required?' Требуется отдельное уточнение соответствующего поля.':''}</span>;
  }
  function selection(rule:PersonalPracticalRule){
   const id=rule.rule_id,disabled=occupied.has(id);

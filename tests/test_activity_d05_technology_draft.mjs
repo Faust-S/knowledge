@@ -668,3 +668,33 @@ test('D05 opt-in notes retain preconditions and keep conditional blocks intact',
  assert.equal(notes.length,2);assert.ok(notes.every(e=>e.scope===cut(r)));
  assert.ok(notes.some(e=>e.text.includes('Если партия не принята:\n- Повторить контроль.\n- Не запускать станок.')));
 });
+
+test('late positive check cannot identify an individual correction amid intervening failures or several recorded actions',async()=>{
+ const {review:r,group}=await extractionCase({recorded:true});
+ const data=structuredClone(r),report=data.recorded_execution_review.profiles[0].reports[0];
+ const failed=report.quality[0],pass=report.quality[1];
+ report.quality=[failed,{...failed,reported_sequence:2}, {...pass,reported_sequence:3}];
+ const out=await extractD05PracticalLessons(data,group.id,1);
+ assert.equal(out.lessons[0].rechecked_order_count,0);
+ assert.equal(out.lessons[0].suggested_guidance,null);
+ assert.ok(out.lessons[0].observations[0].recheck_issues.includes('INTERVENING_NONPOSITIVE_CHECK'));
+ assert.ok(out.control_attention.some(x=>x.quality_report_number===2&&x.issues.includes('NO_LINKED_DEFECT')));
+ const request=await prepareD05ExtractionRequest(data,group.id,1);
+ const gaps=request.document.evidence.filter(e=>e.field==='recorded_control_attention');
+ assert.equal(gaps.length,2);assert.ok(gaps.every(e=>e.kind==='GAP'&&e.scope===out.lessons[0].check_id));
+ const indexed=new Map(request.document.evidence.map(e=>[e.ref,e]));
+ assert.ok(gaps.every(e=>indexed.get(JSON.parse(e.text).deviation_ref).field==='recorded_quality_report'));
+ const multiple=structuredClone(r),original=multiple.recorded_execution_review.profiles[0].reports[0];
+ original.defects.push({...original.defects[0],resolution_note:'Заменить инструмент и повторить контроль'});
+ const choices=await extractD05PracticalLessons(multiple,group.id,1);
+ assert.equal(choices.lessons.length,2);
+ assert.ok(choices.lessons.every(l=>l.suggested_guidance===null&&l.rechecked_order_count===0));
+ assert.ok(choices.control_attention[0].issues.includes('MULTIPLE_CORRECTION_DESCRIPTIONS'));
+ const unknown=structuredClone(r),unlinked=unknown.recorded_execution_review.profiles[0].reports[0];
+ unlinked.defects=[];
+ const noCorrection=await extractD05PracticalLessons(unknown,group.id,1);
+ assert.equal(noCorrection.lessons.length,0);
+ assert.ok(noCorrection.control_attention[0].issues.includes('NO_LINKED_DEFECT'));
+ const unknownRequest=await prepareD05ExtractionRequest(unknown,group.id,1);
+ assert.ok(unknownRequest.document.evidence.some(e=>e.field==='recorded_control_attention'));
+});

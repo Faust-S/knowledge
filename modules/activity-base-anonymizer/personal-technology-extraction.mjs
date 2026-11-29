@@ -175,7 +175,10 @@ function reviewPracticalCoverage(experience,fields){
   const exact_in_expected_field=Array.isArray(value)&&value.some(v=>expectedTexts.has(v));
   const cited_by=Object.entries(fields).filter(([,field])=>field.refs.some(ref=>rule.evidence.some(e=>
    ref.id===e.id&&ref.path===e.path&&ref.quote.includes(e.quote)))).map(([id])=>id);
-  return {rule_id:rule.rule_id,expected_field,cited_by,exact_in_expected_field};
+  // Exact wording alone, or a citation in a different field, must not
+  // be confused with a complete source-linked result/context criterion.
+  const review_required=rule.wording_review_required||!exact_in_expected_field||!cited_by.includes(expected_field);
+  return {rule_id:rule.rule_id,expected_field,cited_by,exact_in_expected_field,review_required};
  });
 }
 export async function reviewPersonalExtractionBundle(bundle){
@@ -215,6 +218,7 @@ export async function reviewPersonalExtractionBundle(bundle){
   if(FIELDS.includes(field)&&!content_issues.some(x=>x.field===field&&x.code===i.code))content_issues.push({field,code:i.code});
  }
  const attention_fields=[...new Set([...content_issues.map(x=>x.field),
+  ...practical_coverage.filter(c=>c.review_required&&fields[c.expected_field].value!==null).map(c=>c.expected_field),
   // A model may paraphrase a conditional block well, but local line
   // matching cannot establish preservation of its nested scope.
   ...(practical_experience.conditional_blocks.length?['instructions','result_requirements'].filter(k=>fields[k].value!==null):[])])];

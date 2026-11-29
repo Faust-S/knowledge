@@ -1,6 +1,7 @@
 import {useLayoutEffect,useRef,useState,type ChangeEvent} from 'react';
 import {prepareD05ExtractionRequest,reviewD05ExtractionProposal,type D05ExtractionRequest,type D05ExtractionReview}
  from '../../modules/activity-base-anonymizer/d05-technology-extraction.mjs';
+import {D05ControlAttentionView} from './D05PracticalLessonsPanel';
 import type {D05TechnologyProposalForm,D05ParameterDecision,D05RouteReview} from '../../modules/activity-base-anonymizer/d05-route-comparison.mjs';
 
 function saveLocalRequest(request:D05ExtractionRequest){
@@ -106,6 +107,7 @@ export function D05ExtractionPanel({review,groupId,modelNumber,form,decisions,on
    <p>{result.product?'Предметное содержимое прошло проверку структуры.':'Нужны дополнительные предметные сведения или проверка обязательных условий.'} Исходные цитаты не заменяют проверку смысла.</p>
    {result.suggested_title?<p><strong>{result.suggested_title}</strong></p>:null}
    {result.attention_fields.length?<p className="activity-v7-note hold">Полей, требующих отдельного решения: {result.attention_fields.length}. Они не включаются при групповом заполнении. Их можно перенести по одному для уточнения.</p>:null}
+   <D05ControlAttentionView key={result.request_sha256} rows={result.control_attention} scopeLabel={scopeLabel}/>
    {practicalRows.length?<details className="activity-domain-group"><summary>Практический опыт в предложении ({practicalRows.filter(n=>n.cited_by.length).length} / {practicalRows.length} со ссылками)</summary>
     <p>Ссылка на исходное указание не доказывает сохранение его смысла. Проверьте неиспользованные указания и область применения перед заполнением черновика.</p>
     {practicalRows.slice(notePage*6,(notePage+1)*6).map(n=><div key={n.ref} className="activity-domain-op">
