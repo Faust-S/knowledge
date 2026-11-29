@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:'w04-protected-history-runtime-candidate',pins:{t2Candidate:'1a871c0a29af26fa0cc8373d4f61349d85ff8fa8'},reason:'Qualify addressed protected revision through the original built Runtime and prior transaction regression; no publication'});
+assert.deepEqual(req,{workflow,prepared:before,profile:'w04-protected-history-runtime-candidate',pins:{t2Candidate:'b926893edc4532a6f35e4feb9e11e0a9f60aba7f'},reason:'Qualify addressed protected revision through the original built Runtime and prior transaction regression; no publication'});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');
