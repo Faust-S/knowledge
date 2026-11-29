@@ -62,7 +62,7 @@ export function PersonalRoutineReviewPanel(){
    invalidate();setForm(merged.form);
    const label=(key:string)=>key==='cadenceGuidance'?'Периодичность':extractionNames[key]??key;
    setContextualNotice('Перенесено полей: '+merged.applied.length+'. Уже совпадают: '+merged.unchanged.length+
-    (merged.conflicts.length?'. Сохранены текущие значения; проверьте вручную: '+merged.conflicts.map(label).join('; '):'.')+
+    (merged.conflicts.length?'. Сохранены текущие значения; проверьте вручную: '+merged.conflicts.map(label).join('; ')+'.':'.')+
     ' Проверьте рабочие поля, исходные замечания и сформируйте новую редакцию. Это не разрешение на передачу.');
   }catch{setContextualNotice('Не удалось перенести выбранные формулировки. Рабочие поля не изменены.');}
  }
@@ -126,8 +126,8 @@ export function PersonalRoutineReviewPanel(){
      <h3>Технология для другого пользователя</h3>
      <p>Обобщите назначение, способ работы и критерии. Не переносите личные имена, адреса, аккаунты, права и результаты исходных задач.</p>
      {fields.map(([k,label])=><label key={k} className="activity-domain-label">{label}
-       {k==='title'?<input maxLength={240} value={form[k]} onChange={e=>{invalidate();setForm(x=>({...x,[k]:e.target.value}));}}/>:
-        <textarea rows={k==='instructions'?4:2} maxLength={k==='instructions'?16000:4096} value={form[k]}
+       {k==='title'?<input aria-label={label} maxLength={240} value={form[k]} onChange={e=>{invalidate();setForm(x=>({...x,[k]:e.target.value}));}}/>:
+        <textarea aria-label={label} rows={k==='instructions'?4:2} maxLength={k==='instructions'?16000:4096} value={form[k]}
          onChange={e=>{invalidate();setForm(x=>({...x,[k]:e.target.value}));}}/>}</label>)}
      <label className="activity-domain-label">Периодичность<select value={retain?'retain':'adapt'} onChange={e=>{invalidate();setRetain(e.target.value==='retain');}}>
       <option value="adapt">Определяет получатель</option><option value="retain">Сохранить интервал опыта</option></select></label>

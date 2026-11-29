@@ -265,3 +265,20 @@ test('reopened extraction retains the exact preliminary Agent plan and transfers
  assert.deepEqual(mergePersonalContextualForm(result.form,base,confirmed.revision.preview).unchanged,['title']);
  assert.throws(()=>collectContextualPlanProposals(reopened,[{...responses,base_product_sha256:'0'.repeat(64)}]));
 });
+
+test('native witness fixture preserves current owner wording and applies the other confirmed field',async()=>{
+ const {personalContextualWitness}=await import('./activity_personal_contextual_fixture.mjs');
+ const {mergePersonalContextualForm}=await import('../desktop/src/personal-contextual-form.mjs');
+ const {base,revision,expected}=await personalContextualWitness();
+ const form={title:'',purpose:expected.owner_purpose,inputs:'',outputs:'',applicability:'',instructions:'',requirements:'',contexts:'',cadenceGuidance:''};
+ const result=mergePersonalContextualForm(form,base,revision);
+ assert.deepEqual(result.applied,['title']);assert.deepEqual(result.conflicts,['purpose']);
+ assert.equal(result.form.title,expected.title);assert.equal(result.form.purpose,expected.owner_purpose);
+ assert.equal(form.title,'');
+ const untouched=structuredClone(base),multiline=structuredClone(base);
+ multiline.object_data.technology.result_requirements=['One criterion\nwith two lines'];
+ assert.deepEqual(mergePersonalContextualForm(form,base,multiline).conflicts,['requirements']);
+ const cadence=structuredClone(base);cadence.object_data.technology.cadence.guidance='Review on a regular schedule';
+ assert.deepEqual(mergePersonalContextualForm(form,base,cadence,true).conflicts,['cadenceGuidance']);
+ assert.deepEqual(base,untouched);
+});

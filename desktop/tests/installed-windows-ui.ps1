@@ -1,7 +1,7 @@
 ﻿# Windows UIAutomation witness for the actual installed Tauri/WebView2 window.
 # Never uses Chromium, WebDriver, browser tabs, Playwright or JavaScript injection.
 [CmdletBinding()]
-param([Parameter(Mandatory=$true)][string]$Executable)
+param([Parameter(Mandatory=$true)][string]$Executable, [string]$PersonalContextualFixtureRoot = '')
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $exe = [IO.Path]::GetFullPath($Executable)
@@ -90,6 +90,99 @@ function Close-Window($info) {
         }
     } finally { $p.Dispose() }
 }
+
+# Only the common file picker opened by the actual installed Activity window.
+# Do not automate browser internals or inject source data into the WebView.
+function Open-ActivityLocalJson($info, [string]$button, [string]$filePath) {
+    $path = (Resolve-Path -LiteralPath $filePath).Path
+    Invoke-ActivityAction $info.Root $button
+    $dialog = $null
+    for ($i=0; $i -lt 45; $i++) {
+        $handle = [IwxaActivityWin32]::GetForegroundWindow()
+        if ($handle -ne [IntPtr]::Zero -and
+            [IwxaActivityWin32]::GetAncestor($handle,3) -eq $info.Process.MainWindowHandle) {
+            $candidate = [Windows.Automation.AutomationElement]::FromHandle($handle)
+            if ($candidate.Current.ClassName -eq '#32770') { $dialog = $candidate; break }
+        }
+        Start-Sleep -Milliseconds 300
+    }
+    if (!$dialog) { throw 'ACTIVITY_PERSONAL_OWNED_FILE_DIALOG_NOT_FOUND' }
+    $editCondition=[Windows.Automation.PropertyCondition]::new(
+        [Windows.Automation.AutomationElement]::ControlTypeProperty,[Windows.Automation.ControlType]::Edit)
+    $filename=$null
+    foreach ($element in $dialog.FindAll([Windows.Automation.TreeScope]::Descendants,$editCondition)) {
+        if ($element.Current.IsEnabled -and ($element.Current.AutomationId -eq '1148' -or
+             $element.Current.Name -in @('File name:','File name','Имя файла:','Имя файла'))) {
+            $filename=$element;break
+        }
+    }
+    if (!$filename) { throw 'ACTIVITY_PERSONAL_FILE_NAME_INPUT_NOT_FOUND' }
+    $filename.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($path)
+    $buttonCondition=[Windows.Automation.PropertyCondition]::new(
+        [Windows.Automation.AutomationElement]::ControlTypeProperty,[Windows.Automation.ControlType]::Button)
+    $open=$null
+    foreach ($element in $dialog.FindAll([Windows.Automation.TreeScope]::Descendants,$buttonCondition)) {
+        if ($element.Current.IsEnabled -and ($element.Current.AutomationId -eq '1' -or
+             $element.Current.Name -in @('Open','Открыть'))) { $open=$element;break }
+    }
+    if (!$open) { throw 'ACTIVITY_PERSONAL_FILE_OPEN_ACTION_NOT_FOUND' }
+    $open.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+function Find-ActivityTextEdit($root,[string]$name) {
+    $condition=[Windows.Automation.AndCondition]::new(
+        [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,$name),
+        [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty,[Windows.Automation.ControlType]::Edit))
+    for ($i=0; $i -lt 30; $i++) {
+        $element=$root.FindFirst([Windows.Automation.TreeScope]::Descendants,$condition)
+        if ($element -and $element.Current.IsEnabled) { return $element }
+        Start-Sleep -Milliseconds 300
+    }
+    throw "ACTIVITY_PERSONAL_FORM_EDIT_NOT_FOUND: $name"
+}
+function Assert-ActivityTextValue($root,[string]$name,[string]$expected) {
+    for ($i=0; $i -lt 25; $i++) {
+        $element=Find-ActivityTextEdit $root $name
+        $value=$element.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current.Value
+        if ($value -ceq $expected) { return }
+        Start-Sleep -Milliseconds 250
+    }
+    throw "ACTIVITY_PERSONAL_FORM_VALUE_MISMATCH: $name"
+}
+function Test-PersonalContextualWitness($info,[string]$fixtureRoot) {
+    $expected=Get-Content -LiteralPath (Join-Path $fixtureRoot 'expected.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    Invoke-ActivityAction $info.Root 'Личные технологии'
+    Open-ActivityLocalJson $info 'Открыть принятые результаты или извлечение' (Join-Path $fixtureRoot 'extraction.json')
+    if (!(Find-Accessible $info.Root 'Извлечённая технология' 30)) { throw 'ACTIVITY_PERSONAL_EXTRACTION_NOT_REOPENED' }
+    # Enter an explicit owner edit in the real form, then open the original
+    # review. The changed purpose from the accepted model reply must not
+    # overwrite this value; the empty title may be filled after confirmation.
+    $purpose=Find-ActivityTextEdit $info.Root 'Назначение'
+    $purpose.SetFocus()
+    $purpose.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue([string]$expected.owner_purpose)
+    Assert-ActivityTextValue $info.Root 'Назначение' ([string]$expected.owner_purpose)
+    Assert-ActivityTextValue $info.Root 'Название технологии' ''
+    Invoke-ActivityAction $info.Root 'Рассмотреть предложения Agent'
+    Invoke-ActivityAction $info.Root 'Подготовить всю технологию' 30
+    Open-ActivityLocalJson $info 'Открыть ответы Agent' (Join-Path $fixtureRoot 'responses.json')
+    Invoke-ActivityAction $info.Root 'Сравнить единую редакцию (2)' 30
+    if (!(Find-Accessible $info.Root 'Сравнение редакций технологии' 20)) { throw 'ACTIVITY_PERSONAL_REVISION_COMPARISON_NOT_VISIBLE' }
+    # The source witness verifies recommendations before creating the files.
+    # If the actual editor asks for additional acknowledgement, use its
+    # normal human-facing checkbox, never force enabled state.
+    $ack=Find-Accessible $info.Root 'Проверены изменившиеся условия, новые пробелы и совпадения' 2
+    if ($ack) { Invoke-ActivityAction $info.Root 'Проверены изменившиеся условия, новые пробелы и совпадения' }
+    Assert-ActivityTextValue $info.Root 'Название технологии' ''
+    Invoke-ActivityAction $info.Root 'Применить редакцию' 30
+    Assert-ActivityTextValue $info.Root 'Название технологии' ([string]$expected.title)
+    Assert-ActivityTextValue $info.Root 'Назначение' ([string]$expected.owner_purpose)
+    if (Find-Accessible $info.Root 'Проверить у владельца и выпустить .iwxa' 2) {
+        throw 'ACTIVITY_PERSONAL_PRELIMINARY_REVIEW_OPENED_RELEASE'
+    }
+    Write-Host 'IWXA_ACTIVITY_PERSONAL_CONTEXTUAL_NATIVE_PASS exact_revision=YES owner_edit_preserved=YES explicit_confirmation=YES release_not_started=YES synthetic_model_output=YES'
+    Invoke-ActivityAction $info.Root 'Очистить'
+    if (Find-Accessible $info.Root 'Извлечённая технология' 2) { throw 'ACTIVITY_PERSONAL_CLEAR_STALE_EXTRACTION' }
+}
+
 $window = $null
 try {
     $window = Open-Window $exe
@@ -142,6 +235,10 @@ using System.Runtime.InteropServices;
 public static class IwxaActivityWin32 {
     [DllImport("user32.dll", SetLastError = true)]
     public static extern bool MoveWindow(IntPtr handle, int x, int y, int w, int h, bool repaint);
+    [DllImport("user32.dll")]
+    public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")]
+    public static extern IntPtr GetAncestor(IntPtr handle, uint flags);
 }
 '@
     if (![IwxaActivityWin32]::MoveWindow($window.Process.MainWindowHandle, 15, 15, 820, 650, $true)) {
@@ -233,6 +330,9 @@ public static class IwxaActivityWin32 {
         throw 'INSTALLED_ACTIVITY_A42_STALE_COMPARISON'
     }
     Write-Host 'IWXA_ACTIVITY_A42_NATIVE_COMPARISON_PASS synthetic_example=YES activity_differences=1 transition_differences=3 stale=NO'
+    if ($PersonalContextualFixtureRoot) {
+        Test-PersonalContextualWitness $window $PersonalContextualFixtureRoot
+    }
     $sourcePage = Find-Accessible $window.Root 'Источники'
     if (!$sourcePage) { throw 'INSTALLED_ACTIVITY_V7_SOURCE_NAV_MISSING' }
     $sourcePage.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
