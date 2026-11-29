@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-d03-artbazy-continuation",
+  "prepared_sha": "42a1332de61709b756eb34fd125814fecadee183",
+  "profile": "marketops-artbazy-original-plan-reader",
+  "revisions": {
+    "domain": "afe5e59de05a5cf43489a81719bbc75cc92f55e0",
+    "site": "a1e3fcba609e34419008a6c8d22b0f0ff0ddc143",
+    "artbazy_site": "0cf860d62d8505f9b77ff68a54d2408123787a29"
+  },
+  "reason": "correct-domain-owner-and-explicit-saved-plan-continuation"
+}
