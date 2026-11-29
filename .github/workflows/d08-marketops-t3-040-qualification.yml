@@ -32,7 +32,7 @@ jobs:
           python-version: '3.12'
       - name: Admit exact once request
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-t3-040-qualification --profile real-shared-agent-model-on-marketops-windows-build --revision domain=898431c5551e48f549d9136683407e27db6d3221 --revision site=70e2bc0c7c304b72e6cf259ef175cf92467afb89 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7 --revision agent=71d96b74d4f8b445001de82bbe1da40310a5931f --reason native-windows-kernel-stage-diagnostics-and-short-path
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-t3-040-qualification --profile real-shared-agent-model-on-marketops-windows-build --revision domain=d6d4b3d6e7459785da99310d81677f6129eb93c2 --revision site=5079402425e833017e6413106536d03ee0c60184 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7 --revision agent=71d96b74d4f8b445001de82bbe1da40310a5931f --reason native-windows-preview-preflight-and-source-link-correction
           if ($LASTEXITCODE -ne 0) { throw 'D08_REQUEST_REJECTED' }
           git config --global core.autocrlf false
           git config --global core.longpaths true
@@ -71,16 +71,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops
-          ref: '898431c5551e48f549d9136683407e27db6d3221'
+          ref: 'd6d4b3d6e7459785da99310d81677f6129eb93c2'
           path: domain
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops.ru
-          ref: '70e2bc0c7c304b72e6cf259ef175cf92467afb89'
+          ref: '5079402425e833017e6413106536d03ee0c60184'
           path: site
-          fetch-depth: 3
+          fetch-depth: 5
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
