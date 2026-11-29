@@ -1,4 +1,4 @@
-name: D05 T3 0.4 split cooperation case 023 qualification
+name: D05 T3 0.4 order preparation and dated calendar qualification
 on:
   push:
     branches:
@@ -24,7 +24,7 @@ jobs:
       - name: Validate deliberate one-shot request
         shell: bash
         run: |
-          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.4.0-case-023 --revision site=44341ecf619fb7ccf6b38d84c38b464129a3d972 --revision subject=e242a5c92f913c4732243e64c14162d8c85ab030 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.4.0-product-next-p1 --revision site=053fe66e2c001d5e504a129342dc495b44d8abec --revision subject=ec51d052e67a5181ce7fbd8488d16a5b6deced7d --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
   linux:
     needs: admission
     runs-on: ubuntu-latest
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: 44341ecf619fb7ccf6b38d84c38b464129a3d972
+          ref: 053fe66e2c001d5e504a129342dc495b44d8abec
           path: site
           fetch-depth: 16
           persist-credentials: false
@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod
-          ref: e242a5c92f913c4732243e64c14162d8c85ab030
+          ref: ec51d052e67a5181ce7fbd8488d16a5b6deced7d
           path: domain
           fetch-depth: 8
           persist-credentials: false
@@ -79,28 +79,31 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "44341ecf619fb7ccf6b38d84c38b464129a3d972"
-          test "$(git -C domain rev-parse HEAD)" = "e242a5c92f913c4732243e64c14162d8c85ab030"
+          test "$(git -C site rev-parse HEAD)" = "053fe66e2c001d5e504a129342dc495b44d8abec"
+          test "$(git -C domain rev-parse HEAD)" = "ec51d052e67a5181ce7fbd8488d16a5b6deced7d"
           test "$(git -C assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
           test "$(git -C one-core rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
           test "$(git -C one-core rev-parse HEAD:packages/t3-core)" = "a47dcb97a932a9cc77b8870fdbba87bedd349ab3"
-          git -C site merge-base --is-ancestor "706e9a1cc8fd0dc3a38864f550563126cb5eff7b" HEAD
-          git -C domain merge-base --is-ancestor "f2470f0c51555808ec3eea0a88a6f41788f9b74a" HEAD
+          git -C site merge-base --is-ancestor "44341ecf619fb7ccf6b38d84c38b464129a3d972" HEAD
+          git -C domain merge-base --is-ancestor "e242a5c92f913c4732243e64c14162d8c85ab030" HEAD
           cmp -s domain/models/assistant-skills.json site/public/assets/cehovod-assistant-skills.json
           cmp -s domain/src/lib/iwps/registry-snapshot.generated.json site/src/lib/iwps/registry-snapshot.generated.json
           python3 - <<'PY'
           import subprocess
           def delta(repo,base):
               return set(subprocess.check_output(["git","-C",repo,"diff","--name-only","--no-renames",base,"HEAD"],text=True).splitlines())
-          assert delta("site","706e9a1cc8fd0dc3a38864f550563126cb5eff7b")==set(["docs/product/ACTIVE_PLAN.md","scripts/check-portfolio-cases.ts","scripts/check-t3-public-offline.ts","scripts/lib/case-023-witness.ts","src/cases/cooperation-split-023/evaluate.test.ts","src/cases/cooperation-split-023/evaluate.ts","src/cases/cooperation-split-023/inputs.ts","src/data/article-catalog.ts","src/data/materials.test.ts","src/data/materials.ts","src/routes/keisy.index.tsx","src/routes/keisy.partiya-u-dvuh-podryadchikov.tsx","src/site-routes.test.ts","src/site-routes.ts"])
-          assert delta("domain","f2470f0c51555808ec3eea0a88a6f41788f9b74a")==set(["src/cases/cooperation-split-023/README.md","src/cases/cooperation-split-023/evaluate.test.ts","src/cases/cooperation-split-023/evaluate.ts","src/cases/cooperation-split-023/inputs.ts"])
-          assert subprocess.check_output(["git","-C","site","rev-parse","HEAD:src/lib/quality-check-execution.ts"],text=True).strip()=="60aca585f117f24c96946c7ead096cbea7edd748"
-          assert subprocess.check_output(["git","-C","domain","rev-parse","HEAD:src/lib/quality-check-execution.ts"],text=True).strip()=="c6ecfb105295ddc8d2cada5d4c929532b08a18f9"
-          for name,sha in {"shop-capacity":"94589f9cee896d85a65ed79d9d7c9316d30e63ec","capacity-decision":"62561e75b9bf7c988900a3402fa828bbbca02399","cost-calculation":"e630add2993f406f7b591cc69166ba3e1858021c","operation-route":"c2de93d675a17664b123582651a8de3386e1c725","material-requirement":"7ec1ef8b47280fa1b93c721f613065e6d09bb1b1","repeat-order":"77a36a7ee2d1c33406a774862a3c0ec0ce1d811a","capacity-cash":"9f6364747bf8d08e1ab7a39528a5e779c7c988f2","rework-completion":"0c3cc1a31834d80487548968e31fabdfb8423c09"}.items():
-              path="src/lib/"+name+".ts"
-              for repo in ["site","domain"]:
-                  assert subprocess.check_output(["git","-C",repo,"rev-parse","HEAD:"+path],text=True).strip()==sha
-          print("D05_PORTFOLIO_EXACT_SCOPE_PASS")
+          def blob(repo,ref,path):
+              return subprocess.check_output(["git","-C",repo,"rev-parse",ref+":"+path],text=True).strip()
+          assert delta("site","44341ecf619fb7ccf6b38d84c38b464129a3d972")==set(["AGENTS.md","docs/product/ACTIVE_PLAN.md","docs/product/HOME_UX_NEXT_2026_11_29_RU.md","public/assets/cehovod-theme.js","scripts/cehovod-theme.test.mjs","scripts/check-order-preparation-browser.ts","scripts/check-t3-corner-controls.ts","scripts/site-owned-chrome.mjs","scripts/site-owned-chrome.test.mjs","src/components/order/OrderPreparationOverviewPanel.tsx","src/components/order/OrderStatusPanel.tsx","src/components/site/Header.tsx","src/components/site/ThemeToggle.tsx","src/host/CehovodCalendarExceptions.tsx","src/host/CehovodCapacityPanel.tsx","src/host/CehovodPreparedWorkPanel.tsx","src/host/CehovodWorkRevisionPanel.tsx","src/lib/capacity-finance.ts","src/lib/capacity-material-needs.ts","src/lib/capacity-resource-diagnostic.ts","src/lib/capacity-shift.ts","src/lib/capacity-work-plan.ts","src/lib/operation-route.ts","src/lib/order-preparation-overview.fixture.ts","src/lib/order-preparation-overview.test.ts","src/lib/order-preparation-overview.ts","src/lib/production-calendar.test.ts","src/lib/shop-capacity.ts","src/routes/__root.tsx","src/routes/zakaz-v-ceh.tsx","src/routes/zakaz-v-ceh.ui-regression.test.ts","src/styles.css"])
+          assert delta("domain","e242a5c92f913c4732243e64c14162d8c85ab030")==set(["AGENTS.md","docs/product/DOMAIN_COMPLEMENTARITY_RU.md","docs/product/NEXT_PRODUCT_PLAN_2026_11_29_RU.md","docs/product/ORDER_PREPARATION_OVERVIEW_RU.md","docs/product/PRODUCTION_CALENDAR_RU.md","src/lib/capacity-finance.ts","src/lib/capacity-material-needs.ts","src/lib/capacity-resource-diagnostic.ts","src/lib/capacity-shift.ts","src/lib/capacity-work-plan.ts","src/lib/operation-route.ts","src/lib/order-preparation-overview.fixture.ts","src/lib/order-preparation-overview.test.ts","src/lib/order-preparation-overview.ts","src/lib/production-calendar.test.ts","src/lib/shop-capacity.ts"])
+          for path in ["src/lib/capacity-finance.ts","src/lib/capacity-material-needs.ts","src/lib/capacity-resource-diagnostic.ts","src/lib/capacity-shift.ts","src/lib/capacity-work-plan.ts","src/lib/operation-route.ts","src/lib/order-preparation-overview.fixture.ts","src/lib/order-preparation-overview.test.ts","src/lib/order-preparation-overview.ts","src/lib/production-calendar.test.ts","src/lib/shop-capacity.ts"]:
+              assert blob("domain","HEAD",path)==blob("site","HEAD",path)
+          for repo,base in [("site","44341ecf619fb7ccf6b38d84c38b464129a3d972"),("domain","e242a5c92f913c4732243e64c14162d8c85ab030")]:
+              for name in ["quality-check-execution","capacity-decision","cost-calculation","material-requirement","repeat-order","capacity-cash","rework-completion","order-route"]:
+                  path="src/lib/"+name+".ts"
+                  assert blob(repo,"HEAD",path)==blob(repo,base,path)
+          assert blob("site","HEAD","src/routes/index.tsx")==blob("site","44341ecf619fb7ccf6b38d84c38b464129a3d972","src/routes/index.tsx")
+          print("D05_PRODUCT_NEXT_EXACT_SCOPE_PASS")
           PY
           for path in src/cases/{laser-shop-004,print-shop-005,turning-shop-006,coating-shop-007,assembly-shop-008}/{inputs,evaluate,evaluate.test}.ts src/cases/housing-shop-009/{inputs,evaluate,evaluate.test,review-evidence}.ts src/cases/{repeat-shop-010,shared-setup-011}/{inputs,evaluate,evaluate.test}.ts src/cases/seasonal-stock-012/{inputs,evaluate,evaluate.test}.ts src/cases/fixture-life-013/{inputs,evaluate,evaluate.test}.ts src/cases/inspection-lot-014/{inputs,evaluate,evaluate.test}.ts src/cases/profile-cutting-015/{inputs,evaluate,evaluate.test}.ts src/cases/transfer-flow-016/{inputs,evaluate,evaluate.test}.ts src/cases/release-flow-017/{inputs,evaluate,evaluate.test}.ts src/cases/idle-window-018/{inputs,evaluate,evaluate.test}.ts src/cases/order-mix-019/{inputs,evaluate,evaluate.test}.ts src/cases/cooperation-020/{inputs,evaluate,evaluate.test}.ts src/cases/cooperation-recovery-021/{inputs,evaluate,evaluate.test}.ts src/cases/cooperation-history-022/{inputs,evaluate,evaluate.test}.ts src/cases/cooperation-split-023/{inputs,evaluate,evaluate.test}.ts; do
             cmp -s "domain/$path" "site/$path"
@@ -115,31 +118,20 @@ jobs:
           assert.equal(read("0.4.0/release.json").archiveSha256,"808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964");
           console.log("D05_PORTFOLIO_ORIGINAL_ALGORITHMS_AND_MIRRORS_PASS");
           JS
-      - name: Verify successful predecessor qualification without rerunning protected production
+      - name: Verify stable CASE-023 qualification
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api repos/Faust-S/knowledge/actions/runs/46267725037 >"$RUNNER_TEMP/d05-004-prior.json"
-          gh api repos/Faust-S/knowledge/actions/jobs/141361432087 >"$RUNNER_TEMP/d05-004-prior-job.json"
+          gh api repos/Faust-S/knowledge/actions/runs/46270329766 >"$RUNNER_TEMP/d05-004-prior.json"
           node --input-type=module <<'JS'
           import assert from "node:assert/strict";
           import {readFileSync} from "node:fs";
           const r=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d05-004-prior.json","utf8"));
-          const j=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d05-004-prior-job.json","utf8"));
-          assert.equal(r.head_sha,"c48152e269bc5a2db553fd3a06623b92c406f992");
+          assert.equal(r.head_sha,"8cd86f3c95a95efe2319fdd54cd1109a105e4d90");
           assert.equal(r.conclusion,"success");
-          assert.equal(j.run_id,r.id);
-          assert.equal(j.conclusion,"success");
-          for (const name of [
-            "Run cooperation history model with adjacent source qualification",
-            "Build canonical final distribution and verify origin",
-            "Verify full static route and link graph without repeating unchanged material interactions",
-            "Verify nineteen portfolio cases and connected article transitions on mobile and desktop",
-            "Cold autonomous distribution with calculations in nineteen portfolio cases"
-          ]) assert.equal(j.steps.find(step=>step.name===name)?.conclusion,"success",name);
-          console.log("D05_CASE023_PREDECESSOR_QUALIFICATION_PASS");
+          console.log("D05_CASE023_STABLE_QUALIFICATION_PASS");
           JS
       - name: Install locked dependencies and normalize only edited surfaces
         shell: bash
@@ -150,7 +142,7 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --no-audit --no-fund >"$RUNNER_TEMP/d05-040-npm.log" 2>&1 || { echo D05_040_NPM_FAIL; exit 1; }
-          npx --no-install prettier --write public/assets/cehovod-t3-bootstrap.mjs scripts/build-cehovod-t3-local-site.mjs scripts/prepare-cehovod-t3-host.mjs scripts/check-t3-public-offline.ts scripts/check-t3-assistant-browser.ts scripts/check-t3-assistant-dynamic.ts scripts/check-t3-corner-controls.ts scripts/d05-first-use-real-kernel-witness.mjs scripts/d05-t3-real-model-witness.mjs src/routes/__root.tsx src/components/site/Layout.tsx src/components/site/T3ContextActions.tsx src/routes/index.tsx src/styles.css src/components/home/DocumentStack.tsx src/routes/keisy.240-fartukov.tsx scripts/check-material-pages.ts src/data/glossary.ts src/data/materials.ts src/data/materials.test.ts src/site-routes.ts src/static-checks-contract.test.ts 'src/routes/glossariy.$slug.tsx' 'src/routes/stati.$slug.tsx' src/routes/glossariy.tsx src/routes/glossariy.index.tsx src/routes/stati.tsx src/routes/stati.index.tsx src/data/glossary-details.json src/data/terminology.ts src/data/article-catalog.ts 'src/routes/tipy-proizvodstva.$slug.tsx' src/routes/tipy-proizvodstva.index.tsx 'scripts/check-brand-cleanup.mjs' 'scripts/d05-first-use-real-kernel-witness.mjs' 'scripts/lib/relocate-nitro-output.ts' 'scripts/site-owned-chrome.mjs' 'scripts/site-owned-chrome.test.mjs' 'scripts/verify-project-docs.test.ts' 'scripts/verify-project-docs.ts' 'src/components/home/StartOrderCTA.tsx' 'src/components/site/Footer.tsx' 'src/components/site/Header.tsx' 'src/components/site/NotFoundPage.tsx' 'src/data/article-catalog.ts' 'src/data/materials.test.ts' 'src/data/materials.ts' 'src/data/terminology.ts' 'src/host/CehovodDispatchQueue.tsx' 'src/host/CehovodDispatchQueue.ui-regression.test.ts' 'src/host/CehovodHostApp.tsx' 'src/host/CehovodHostApp.ui-regression.test.ts' 'src/lib/error-page.ts' 'src/lib/error-sanitizer.ts' 'src/lib/release-manifest.ts' 'src/routes/__root.tsx' 'src/routes/index.tsx' 'src/routes/povtornyy-zakaz.tsx' 'src/routes/privacy.tsx' 'src/routes/zakaz-v-ceh.tsx' 'src/routes/zakaz.tsx' 't2-site-module/cehovod/site-host-port.ts' 'vite.config.ts' 'scripts/verify-lockfile-sync.test.ts' 'scripts/verify-lockfile-sync.ts' 'src/host/dispatch-source-resolver.test.ts' 'src/host/dispatch-source-resolver.ts' 'src/host/workspace-overview.test.ts' 'src/host/workspace-overview.ts' 'scripts/t3-platform-inputs.mjs' 'scripts/lib/t3-agent-connection-witness.mjs' 'scripts/prepare-t3-retained-commit.mjs' 'scripts/prepare-t3-retained-commit.test.mjs' 'src/routes/keisy.index.tsx' 'src/routes/keisy.tri-zakaza-odin-lazer.tsx' 'src/site-routes.test.ts' 'src/routes/keisy.ochered-tipografii.tsx' 'scripts/check-portfolio-cases.ts' 'scripts/lib/case-004-witness.ts' 'scripts/lib/case-005-witness.ts' src/cases/laser-shop-004/{inputs,evaluate,evaluate.test}.ts src/cases/print-shop-005/{inputs,evaluate,evaluate.test}.ts src/cases/turning-shop-006/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.stanok-ostanovilsya.tsx scripts/lib/case-006-witness.ts src/cases/coating-shop-007/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.okno-poroshkovoy-okraski.tsx scripts/lib/case-007-witness.ts src/cases/assembly-shop-008/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.nepolnaya-komplektaciya-sborki.tsx scripts/lib/case-008-witness.ts src/cases/housing-shop-009/{inputs,evaluate,evaluate.test,review-evidence}.ts src/routes/keisy.brak-i-peredelka-korpusov.tsx scripts/lib/case-009-witness.ts src/cases/{repeat-shop-010,shared-setup-011}/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.povtornaya-partiya-vtulok.tsx src/routes/keisy.tri-zakaza-odna-naladka.tsx scripts/lib/case-010-witness.ts scripts/lib/case-011-witness.ts src/cases/seasonal-stock-012/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.sezonnyy-vypusk-v-zapas.tsx scripts/lib/case-012-witness.ts src/cases/fixture-life-013/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.iznos-sverlilnoy-osnastki.tsx scripts/lib/case-013-witness.ts src/cases/inspection-lot-014/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.vyborochnyy-kontrol-panelej.tsx scripts/lib/case-014-witness.ts src/cases/profile-cutting-015/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.raskroy-profilya-dlya-dvuh-zakazov.tsx scripts/lib/case-015-witness.ts src/cases/transfer-flow-016/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.peredatochnaya-partiya-montazhnyh-plastin.tsx scripts/lib/case-016-witness.ts src/cases/release-flow-017/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.zapusk-po-ogranichivayushchemu-uchastku.tsx scripts/lib/case-017-witness.ts src/cases/idle-window-018/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.dopolnitelnyy-zakaz-v-svobodnyh-intervalah.tsx scripts/lib/case-018-witness.ts src/cases/order-mix-019/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.vybor-zakazov-pri-ogranichennoy-moshchnosti.tsx scripts/lib/case-019-witness.ts src/cases/cooperation-020/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.obrabotka-vtulok-v-kooperacii.tsx scripts/lib/case-020-witness.ts src/cases/cooperation-recovery-021/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.vosstanovlenie-zakaza-posle-sryva-podryada.tsx scripts/lib/case-021-witness.ts src/cases/cooperation-history-022/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.vybor-podryadchika-po-opytu-ispolneniya.tsx scripts/lib/case-022-witness.ts src/cases/cooperation-split-023/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.partiya-u-dvuh-podryadchikov.tsx scripts/lib/case-023-witness.ts >"$RUNNER_TEMP/d05-040-format.log" 2>&1 || { echo D05_040_FORMAT_FAIL; exit 1; }
+          npx --no-install prettier --write public/assets/cehovod-t3-bootstrap.mjs scripts/build-cehovod-t3-local-site.mjs scripts/prepare-cehovod-t3-host.mjs scripts/check-t3-public-offline.ts scripts/check-t3-assistant-browser.ts scripts/check-t3-assistant-dynamic.ts scripts/check-t3-corner-controls.ts scripts/d05-first-use-real-kernel-witness.mjs scripts/d05-t3-real-model-witness.mjs src/routes/__root.tsx src/components/site/Layout.tsx src/components/site/T3ContextActions.tsx src/routes/index.tsx src/styles.css src/components/home/DocumentStack.tsx src/routes/keisy.240-fartukov.tsx scripts/check-material-pages.ts src/data/glossary.ts src/data/materials.ts src/data/materials.test.ts src/site-routes.ts src/static-checks-contract.test.ts 'src/routes/glossariy.$slug.tsx' 'src/routes/stati.$slug.tsx' src/routes/glossariy.tsx src/routes/glossariy.index.tsx src/routes/stati.tsx src/routes/stati.index.tsx src/data/glossary-details.json src/data/terminology.ts src/data/article-catalog.ts 'src/routes/tipy-proizvodstva.$slug.tsx' src/routes/tipy-proizvodstva.index.tsx 'scripts/check-brand-cleanup.mjs' 'scripts/d05-first-use-real-kernel-witness.mjs' 'scripts/lib/relocate-nitro-output.ts' 'scripts/site-owned-chrome.mjs' 'scripts/site-owned-chrome.test.mjs' 'scripts/verify-project-docs.test.ts' 'scripts/verify-project-docs.ts' 'src/components/home/StartOrderCTA.tsx' 'src/components/site/Footer.tsx' 'src/components/site/Header.tsx' 'src/components/site/NotFoundPage.tsx' 'src/data/article-catalog.ts' 'src/data/materials.test.ts' 'src/data/materials.ts' 'src/data/terminology.ts' 'src/host/CehovodDispatchQueue.tsx' 'src/host/CehovodDispatchQueue.ui-regression.test.ts' 'src/host/CehovodHostApp.tsx' 'src/host/CehovodHostApp.ui-regression.test.ts' 'src/lib/error-page.ts' 'src/lib/error-sanitizer.ts' 'src/lib/release-manifest.ts' 'src/routes/__root.tsx' 'src/routes/index.tsx' 'src/routes/povtornyy-zakaz.tsx' 'src/routes/privacy.tsx' 'src/routes/zakaz-v-ceh.tsx' 'src/routes/zakaz.tsx' 't2-site-module/cehovod/site-host-port.ts' 'vite.config.ts' 'scripts/verify-lockfile-sync.test.ts' 'scripts/verify-lockfile-sync.ts' 'src/host/dispatch-source-resolver.test.ts' 'src/host/dispatch-source-resolver.ts' 'src/host/workspace-overview.test.ts' 'src/host/workspace-overview.ts' 'scripts/t3-platform-inputs.mjs' 'scripts/lib/t3-agent-connection-witness.mjs' 'scripts/prepare-t3-retained-commit.mjs' 'scripts/prepare-t3-retained-commit.test.mjs' 'src/routes/keisy.index.tsx' 'src/routes/keisy.tri-zakaza-odin-lazer.tsx' 'src/site-routes.test.ts' 'src/routes/keisy.ochered-tipografii.tsx' 'scripts/check-portfolio-cases.ts' 'scripts/lib/case-004-witness.ts' 'scripts/lib/case-005-witness.ts' src/cases/laser-shop-004/{inputs,evaluate,evaluate.test}.ts src/cases/print-shop-005/{inputs,evaluate,evaluate.test}.ts src/cases/turning-shop-006/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.stanok-ostanovilsya.tsx scripts/lib/case-006-witness.ts src/cases/coating-shop-007/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.okno-poroshkovoy-okraski.tsx scripts/lib/case-007-witness.ts src/cases/assembly-shop-008/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.nepolnaya-komplektaciya-sborki.tsx scripts/lib/case-008-witness.ts src/cases/housing-shop-009/{inputs,evaluate,evaluate.test,review-evidence}.ts src/routes/keisy.brak-i-peredelka-korpusov.tsx scripts/lib/case-009-witness.ts src/cases/{repeat-shop-010,shared-setup-011}/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.povtornaya-partiya-vtulok.tsx src/routes/keisy.tri-zakaza-odna-naladka.tsx scripts/lib/case-010-witness.ts scripts/lib/case-011-witness.ts src/cases/seasonal-stock-012/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.sezonnyy-vypusk-v-zapas.tsx scripts/lib/case-012-witness.ts src/cases/fixture-life-013/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.iznos-sverlilnoy-osnastki.tsx scripts/lib/case-013-witness.ts src/cases/inspection-lot-014/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.vyborochnyy-kontrol-panelej.tsx scripts/lib/case-014-witness.ts src/cases/profile-cutting-015/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.raskroy-profilya-dlya-dvuh-zakazov.tsx scripts/lib/case-015-witness.ts src/cases/transfer-flow-016/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.peredatochnaya-partiya-montazhnyh-plastin.tsx scripts/lib/case-016-witness.ts src/cases/release-flow-017/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.zapusk-po-ogranichivayushchemu-uchastku.tsx scripts/lib/case-017-witness.ts src/cases/idle-window-018/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.dopolnitelnyy-zakaz-v-svobodnyh-intervalah.tsx scripts/lib/case-018-witness.ts src/cases/order-mix-019/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.vybor-zakazov-pri-ogranichennoy-moshchnosti.tsx scripts/lib/case-019-witness.ts src/cases/cooperation-020/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.obrabotka-vtulok-v-kooperacii.tsx scripts/lib/case-020-witness.ts src/cases/cooperation-recovery-021/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.vosstanovlenie-zakaza-posle-sryva-podryada.tsx scripts/lib/case-021-witness.ts src/cases/cooperation-history-022/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.vybor-podryadchika-po-opytu-ispolneniya.tsx scripts/lib/case-022-witness.ts src/cases/cooperation-split-023/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.partiya-u-dvuh-podryadchikov.tsx scripts/lib/case-023-witness.ts 'public/assets/cehovod-theme.js' 'scripts/cehovod-theme.test.mjs' 'scripts/check-order-preparation-browser.ts' 'scripts/check-t3-corner-controls.ts' 'scripts/site-owned-chrome.mjs' 'scripts/site-owned-chrome.test.mjs' 'src/components/order/OrderPreparationOverviewPanel.tsx' 'src/components/order/OrderStatusPanel.tsx' 'src/components/site/Header.tsx' 'src/components/site/ThemeToggle.tsx' 'src/host/CehovodCalendarExceptions.tsx' 'src/host/CehovodCapacityPanel.tsx' 'src/host/CehovodPreparedWorkPanel.tsx' 'src/host/CehovodWorkRevisionPanel.tsx' 'src/lib/capacity-finance.ts' 'src/lib/capacity-material-needs.ts' 'src/lib/capacity-resource-diagnostic.ts' 'src/lib/capacity-shift.ts' 'src/lib/capacity-work-plan.ts' 'src/lib/operation-route.ts' 'src/lib/order-preparation-overview.fixture.ts' 'src/lib/order-preparation-overview.test.ts' 'src/lib/order-preparation-overview.ts' 'src/lib/production-calendar.test.ts' 'src/lib/shop-capacity.ts' 'src/routes/__root.tsx' 'src/routes/zakaz-v-ceh.tsx' 'src/routes/zakaz-v-ceh.ui-regression.test.ts' 'src/styles.css' >"$RUNNER_TEMP/d05-040-format.log" 2>&1 || { echo D05_040_FORMAT_FAIL; exit 1; }
           # Normalize once using the real production configuration, never a second generator.
           npm run prepare:static >"$RUNNER_TEMP/d05-040-generate.log" 2>&1
           git add -u
@@ -181,6 +173,10 @@ jobs:
           echo D05_PORTFOLIO_BATCH_NORMALIZED_MATCH
           cmp -s <(git show HEAD:src/lib/quality-check-execution.ts | npx --no-install prettier --stdin-filepath src/lib/quality-check-execution.ts) <(git -C "$GITHUB_WORKSPACE/domain" show HEAD:src/lib/quality-check-execution.ts | npx --no-install prettier --stdin-filepath src/lib/quality-check-execution.ts)
           echo D05_PORTFOLIO_QUALITY_NORMALIZED_MATCH
+          for path in 'src/lib/capacity-finance.ts' 'src/lib/capacity-material-needs.ts' 'src/lib/capacity-resource-diagnostic.ts' 'src/lib/capacity-shift.ts' 'src/lib/capacity-work-plan.ts' 'src/lib/operation-route.ts' 'src/lib/order-preparation-overview.fixture.ts' 'src/lib/order-preparation-overview.test.ts' 'src/lib/order-preparation-overview.ts' 'src/lib/production-calendar.test.ts' 'src/lib/shop-capacity.ts'; do
+            git -C "$GITHUB_WORKSPACE/domain" show "HEAD:$path" | npx --no-install prettier --stdin-filepath "$path" | cmp -s - "$path"
+          done
+          echo D05_PRODUCT_NEXT_NORMALIZED_MIRRORS_PASS
           echo D05_PORTFOLIO_NORMALIZED_MIRRORS_PASS
       - name: Import exact published 0.4.0 archive
         shell: bash
@@ -193,7 +189,7 @@ jobs:
           echo "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964  $RUNNER_TEMP/platform-inputs.zip" | shasum -a 256 -c
           node scripts/t3-platform-inputs.mjs verify "$RUNNER_TEMP/platform-inputs.zip"
           echo D05_040_ORIGINAL_PLATFORM_PASS
-      - name: Run split cooperation model with adjacent source qualification
+      - name: Run grouped production, calendar and preparation regression
         shell: bash
         working-directory: site
         run: |
@@ -225,7 +221,7 @@ jobs:
             const warnings=rows.reduce((n,row)=>n+row.warningCount,0);
             console.log("D05_PORTFOLIO_LINT_COUNTS "+JSON.stringify({errors,warnings}));
             const grouped=new Map();
-            const changed=new Set(["docs/product/ACTIVE_PLAN.md","scripts/check-portfolio-cases.ts","scripts/check-t3-public-offline.ts","scripts/lib/case-023-witness.ts","src/cases/cooperation-split-023/evaluate.test.ts","src/cases/cooperation-split-023/evaluate.ts","src/cases/cooperation-split-023/inputs.ts","src/data/article-catalog.ts","src/data/materials.test.ts","src/data/materials.ts","src/routes/keisy.index.tsx","src/routes/keisy.partiya-u-dvuh-podryadchikov.tsx","src/site-routes.test.ts","src/site-routes.ts","public/llms.txt","public/sitemap.xml","src/routeTree.gen.ts"]);
+            const changed=new Set(["AGENTS.md","docs/product/ACTIVE_PLAN.md","docs/product/HOME_UX_NEXT_2026_11_29_RU.md","public/assets/cehovod-theme.js","scripts/cehovod-theme.test.mjs","scripts/check-order-preparation-browser.ts","scripts/check-t3-corner-controls.ts","scripts/site-owned-chrome.mjs","scripts/site-owned-chrome.test.mjs","src/components/order/OrderPreparationOverviewPanel.tsx","src/components/order/OrderStatusPanel.tsx","src/components/site/Header.tsx","src/components/site/ThemeToggle.tsx","src/host/CehovodCalendarExceptions.tsx","src/host/CehovodCapacityPanel.tsx","src/host/CehovodPreparedWorkPanel.tsx","src/host/CehovodWorkRevisionPanel.tsx","src/lib/capacity-finance.ts","src/lib/capacity-material-needs.ts","src/lib/capacity-resource-diagnostic.ts","src/lib/capacity-shift.ts","src/lib/capacity-work-plan.ts","src/lib/operation-route.ts","src/lib/order-preparation-overview.fixture.ts","src/lib/order-preparation-overview.test.ts","src/lib/order-preparation-overview.ts","src/lib/production-calendar.test.ts","src/lib/shop-capacity.ts","src/routes/__root.tsx","src/routes/zakaz-v-ceh.tsx","src/routes/zakaz-v-ceh.ui-regression.test.ts","src/styles.css","public/llms.txt","public/sitemap.xml","src/routeTree.gen.ts"])
             for(const row of rows){
               const path=relative(process.cwd(),row.filePath);
               for(const message of row.messages.filter(m=>m.severity===2)){
@@ -242,7 +238,7 @@ jobs:
           JS
           if [ "$lintCode" -ne 0 ]; then failed=1; echo "D05_PORTFOLIO_SOURCE lint FAIL"; else echo "D05_PORTFOLIO_SOURCE lint PASS"; fi
           code=0
-          npx --no-install vitest run src/cases/cooperation-split-023/evaluate.test.ts src/cases/cooperation-history-022/evaluate.test.ts src/lib/capacity-decision.test.ts src/lib/operation-route.test.ts src/lib/cost-calculation.test.ts src/lib/shop-capacity.test.ts src/site-routes.test.ts src/data/materials.test.ts --reporter=json --outputFile="$RUNNER_TEMP/d05-004-tests.json" >"$RUNNER_TEMP/d05-004-vitest.log" 2>&1 || code=$?
+          npx --no-install vitest run src/cases/*/evaluate.test.ts src/lib/capacity-*.test.ts src/lib/shop-capacity.test.ts src/lib/production-calendar.test.ts src/lib/order-preparation-overview.test.ts src/lib/order-route.test.ts src/lib/order-readiness.test.ts src/lib/operation-route.test.ts src/lib/cost-calculation.test.ts src/lib/material-requirement.test.ts src/host/CehovodCapacityPanel.regression.test.ts src/routes/zakaz-v-ceh.ui-regression.test.ts src/site-routes.test.ts src/data/materials.test.ts --reporter=json --outputFile="$RUNNER_TEMP/d05-004-tests.json" >"$RUNNER_TEMP/d05-004-vitest.log" 2>&1 || code=$?
           node --input-type=module <<'JS'
           import {existsSync,readFileSync} from "node:fs";
           const path=process.env.RUNNER_TEMP+"/d05-004-tests.json";
@@ -261,6 +257,14 @@ jobs:
           }
           JS
           if [ "$code" -ne 0 ]; then failed=1; fi
+          if node --test scripts/cehovod-theme.test.mjs scripts/site-owned-chrome.test.mjs >"$RUNNER_TEMP/d05-004-theme.log" 2>&1; then
+            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-004-theme.log"
+            echo D05_THEME_SOURCE_PASS
+          else
+            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-004-theme.log" || true
+            echo D05_THEME_SOURCE_FAIL
+            failed=1
+          fi
           test "$failed" = 0
           git diff --exit-code --quiet
           echo D05_PORTFOLIO_SOURCE_PASS
@@ -299,6 +303,25 @@ jobs:
           git diff --exit-code --quiet
           node scripts/check-brand-cleanup.mjs --dist
           echo "D05_040_CANONICAL_DIST_PASS"
+      - name: Verify actual order preparation and appearance controls
+        if: ${{ !cancelled() && steps.canonical_dist.outcome == 'success' }}
+        shell: bash
+        working-directory: site
+        run: |
+          set -euo pipefail
+          failed=0
+          for script in check-order-preparation-browser check-t3-corner-controls; do
+            log="$RUNNER_TEMP/d05-004-$script.log"
+            if node --import tsx "scripts/$script.ts" >"$log" 2>&1; then
+              echo "D05_PRODUCT_NEXT_BROWSER $script PASS"
+            else
+              echo "D05_PRODUCT_NEXT_BROWSER $script FAIL"
+              failed=1
+            fi
+            grep -E '^D05_PREPARATION_VIEWPORT_PASS (375|1440)$|^D05_PREPARATION_BROWSER_PASS$|^\{"status":"CEHOVOD_T3_CORNER_PASS"' "$log" || true
+            grep -Eo 'D05_PREPARATION_[A-Z0-9_]+|CEHOVOD_T3_CORNER_[A-Z0-9_]+|TimeoutError|AssertionError|TypeError|ReferenceError' "$log" | sort -u | head -30 || true
+          done
+          test "$failed" = 0
       - name: Verify full static route and link graph without repeating unchanged material interactions
         if: ${{ !cancelled() && steps.canonical_dist.outcome == 'success' }}
         shell: bash
