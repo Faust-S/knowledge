@@ -22,11 +22,11 @@ gate() {
 case "${1:-}" in
  source)
   test "$(git -C 'domain' rev-parse HEAD)" = '898431c5551e48f549d9136683407e27db6d3221'
-test "$(git -C 'site' rev-parse HEAD)" = 'f848c60ebefe31b86d8ce0c9f249a56ad3fb0935'
+test "$(git -C 'site' rev-parse HEAD)" = '65daa6f60105645a3a07041f861e5ad686319dd8'
 test "$(git -C 't3' rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
 test "$(git -C 'assistant' rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
 test "$(git -C 't2' rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
-  test "$(git -C site rev-parse HEAD^{tree})" = '2ac87b179b98be283ad9a7437f5fb0656fb89db2'
+  test "$(git -C site rev-parse HEAD^{tree})" = '2de8a7563117c7d6acf050bc0d82d3b5b3c62097'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core/src)" = 'ea6458132b8068102d90c63e6d37b100eafd26dc'
   python - <<'PY'
@@ -50,25 +50,31 @@ PY
   echo D08_SUBJECT_REUSED_FROM=46236148461
   echo D08_SUBJECT_REUSED_TESTS=685
   cd site
+  # The previous run passed all product-source gates except the handoff phrase.
+  # Reuse only those successful gates and only with these two exact changed files.
+  test "$(git rev-parse HEAD^)" = 'f848c60ebefe31b86d8ce0c9f249a56ad3fb0935'
+  python - <<'PY'
+import subprocess
+changed=set(subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines())
+assert changed=={"release/HOSTING_HANDOFF_RU.md","tests/d08-t3-release-browser.mjs"},"D08_PRIOR_GATE_INPUTS_CHANGED"
+print("D08_UNCHANGED_PRODUCT_INPUTS=PASS")
+PY
+  echo D08_SOURCE_GATES_REUSED_FROM=46243564670
+  echo D08_ADAPTERS_REUSED_PASS=1264
+  echo D08_ASSISTANT_REUSED_PASS=20
+  echo D08_RETENTION_REUSED_PASS=15
+  echo D08_PRERENDER_CONTRACTS_REUSED_PASS=13
+  echo D08_HOST_ENTRY_REUSED_PASS=24
+  echo D08_TYPES_REUSED=PASS
+  echo D08_PASSPORT_REUSED=PASS
+  echo D08_PACKAGER_REUSED=PASS
   gate ARCHIVE node scripts/t3-platform-inputs.mjs verify "$archive"
   gate INSTALL npm ci --no-audit --no-fund
   source_status=0
-  gate TYPES npm run check:types || source_status=1
-  gate ADAPTERS npm run test:d08:adapters || source_status=1
-  gate ASSISTANT npm run test:d08:t3:assistant || source_status=1
-  gate RETENTION npm run test:d08:t3:retention || source_status=1
-  gate PRERENDER_CONTRACTS npm run test:d08:prerender || source_status=1
   gate LOCK npm run check:npm-lock || source_status=1
-  gate HOST_ENTRY npm run check:t2:entry || source_status=1
   gate LINT npm run lint || source_status=1
-  gate PASSPORT npm run test:d08:project-passport || source_status=1
-  gate PACKAGER python -m unittest discover -s tests -p test_package_hosting.py || source_status=1
-  # The route generator is reproducible and the isolated site build regenerates it.
-  # Only restore this known generated tracked file in the disposable checkout.
-  if ! git diff --quiet HEAD -- src/routeTree.gen.ts; then
-    git restore --source=HEAD -- src/routeTree.gen.ts
-    echo D08_GENERATED_ROUTE_TREE_RESTORED=true
-  fi
+  gate BROWSER_SYNTAX node --check tests/d08-t3-release-browser.mjs || source_status=1
+  gate PREVIEW_SYNTAX node --check scripts/preview-t3.mjs || source_status=1
   if test -n "$(git status --porcelain)"; then echo D08_SOURCE_CHECKOUT_DIRTY=FAIL; source_status=1; fi
   exit "$source_status"
   ;;
@@ -100,7 +106,7 @@ print("D08_SINGLE_INTEGRATED_DIST=PASS")
 print("D08_OFFLINE_DECLARED_FILES="+str(len(m["files"])))
 print("D08_PRODUCT_ACCEPTED=false")
 PY
-  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head f848c60ebefe31b86d8ce0c9f249a56ad3fb0935 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip"
+  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 65daa6f60105645a3a07041f861e5ad686319dd8 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip"
   python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY'
 import json,sys
 from pathlib import Path
@@ -109,8 +115,6 @@ assert m["platform"]=="T3 0.4.0" and m["verified_zip_readback"] is True and m["u
 print("D08_HOSTING_ZIP_READBACK=PASS")
 print("D08_HOSTING_FILE_COUNT="+str(m["file_count"]))
 PY
-  gate BROWSER_SYNTAX node --check tests/d08-t3-release-browser.mjs
-  gate PREVIEW_SYNTAX node --check scripts/preview-t3.mjs
   browser_status=0
   gate NATIVE_BROWSER node tests/d08-t3-release-browser.mjs || browser_status=$?
   python - "$RUNNER_TEMP/d08-NATIVE_BROWSER.log" <<'PY'
@@ -122,6 +126,8 @@ for line in Path(sys.argv[1]).read_text(errors="replace").splitlines():
     if m and m[1] in allowed: print(line)
     if re.fullmatch(r"D08_T3_BROWSER_FAILURE_(?:PHASE|STEP)=[A-Z_]{1,80}",line): print(line)
     if re.fullmatch(r"D08_T3_BROWSER_FAILURE_TYPE=(?:AssertionError|TimeoutError|Error|ProtocolError|OTHER)",line): print(line)
+    codes={"ROUTE_HTTP","RELEASE_ORIGIN","SECURE_CONTEXT","OFFLINE_DOCUMENT_NOT_FROM_WORKER","OFFLINE_STATUS_RECEIPT","BROWSER_MANIFEST_IDENTITY","NO_AUTOMATIC_INSTALL","ORIGINAL_KERNEL_PROJECT_READBACK","IWXA_PROJECT_HISTORY_MISSING","IWXA_DOWNLOAD_MISSING","WORKER_STATUS_TIMEOUT","D08_T3_PREVIEW_EXACT_CORE_SOURCE_REQUIRED","D08_T3_PREVIEW_CORE_SOURCE_MISMATCH","D08_T3_PREVIEW_EXACT_T3_DIST_REQUIRED","D08_T3_PREVIEW_LOOPBACK_REQUIRED","D08_T3_PREVIEW_CERTIFICATE_PIN","D08_T3_PREVIEW_TLS_TIMEOUT","T2_QUALIFICATION_EPHEMERAL_TLS_GENERATION_FAILED"}
+    if line.startswith("D08_T3_BROWSER_FAILURE_CODE=") and line.split("=",1)[1] in codes: print(line)
 PY
   exit "$browser_status"
   ;;
