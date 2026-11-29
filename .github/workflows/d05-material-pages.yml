@@ -242,8 +242,8 @@ jobs:
           JS
           if [ "$lintCode" -ne 0 ]; then failed=1; echo "D05_PORTFOLIO_SOURCE lint FAIL"; else echo "D05_PORTFOLIO_SOURCE lint PASS"; fi
           code=0
-          node --experimental-strip-types --test t2-site-module/cehovod/rework-completion.test.mjs >"$RUNNER_TEMP/d05-021-rework.log" 2>&1
-          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-021-rework.log"
+          node --experimental-strip-types --test t2-site-module/cehovod/rework-completion.test.mjs >"$RUNNER_TEMP/d05-004-rework-021.log" 2>&1
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-004-rework-021.log"
           echo "D05_CASE021_ORIGINAL_REWORK_TESTS_PASS"
           npx --no-install vitest run src/cases/cooperation-recovery-021/evaluate.test.ts src/cases/cooperation-020/evaluate.test.ts src/lib/capacity-decision.test.ts src/lib/quality-check-execution.test.ts src/lib/operation-route.test.ts src/lib/cost-calculation.test.ts src/lib/shop-capacity.test.ts src/site-routes.test.ts src/data/materials.test.ts --reporter=json --outputFile="$RUNNER_TEMP/d05-004-tests.json" >"$RUNNER_TEMP/d05-004-vitest.log" 2>&1 || code=$?
           node --input-type=module <<'JS'
