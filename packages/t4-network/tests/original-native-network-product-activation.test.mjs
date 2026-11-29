@@ -502,3 +502,73 @@ test('missing business Workspace or unconfirmed technical Workspace never become
     }finally{f.relay.close();}
   }
 });
+
+
+const mutationBoundaryProof=Object.freeze({workspaceId:WS,originalWriteOwnerRef:'owner:original',
+  operation:'t1.commitObjectGraph',originalHostMustSerializeSubjectMutations:true,
+  originalHostMustSerializeAllWorkspaceGraphMutations:true});
+test('installed SOURCE uses the exact existing local task boundary without a product lock',async()=>{
+  let boundary,calls=0;
+  const f=fixture({installed:true,async createHook(p){
+    boundary=p.withOriginalSubjectMutation;
+    assert.equal(typeof boundary,'function');
+    await assert.rejects(boundary(mutationBoundaryProof,()=>{calls++;}),{code:'T3_ORIGINAL_INSTALLED_MUTATION_BOUNDARY_LIFETIME_ENDED'});
+    await p.registryKernel.getObject(REG,OBJ);
+  },async local(){
+    await assert.rejects(boundary({...mutationBoundaryProof,workspaceId:TECH},()=>{calls++;}),{code:'T3_ORIGINAL_INSTALLED_MUTATION_BOUNDARY_SCOPE_DENIED'});
+    await assert.rejects(boundary({...mutationBoundaryProof,originalMutationRecoveryOnly:true},()=>{calls++;}),{code:'T3_ORIGINAL_INSTALLED_MUTATION_BOUNDARY_SCOPE_DENIED'});
+    const result=await boundary(mutationBoundaryProof,async()=>{
+      calls++;
+      await assert.rejects(boundary(mutationBoundaryProof,()=>{calls++;}),{code:'T3_ORIGINAL_INSTALLED_MUTATION_BOUNDARY_BUSY'});
+      assert.throws(()=>f.relay.nativeKernel.commitObjectGraph(nativeGraph()),{code:'T3_ORIGINAL_LOCAL_SOURCE_MUTATION_BUSY'});
+      return {state:'LOCAL_T3_BYPASS'};
+    });
+    return result;
+  }});
+  try{
+    const s=await f.attach();await f.activate(s);
+    await assert.rejects(boundary(mutationBoundaryProof,()=>{calls++;}),{code:'T3_ORIGINAL_INSTALLED_MUTATION_BOUNDARY_LIFETIME_ENDED'});
+    assert.deepEqual(await f.ex(s,'sourceMutation',{method:'commitObjectGraph',args:[nativeGraph()]}),{state:'LOCAL_T3_BYPASS'});
+    assert.equal(calls,1);
+    f.invalidate();
+    await assert.rejects(boundary(mutationBoundaryProof,()=>{calls++;}),{code:'T3_ORIGINAL_INSTALLED_MUTATION_BOUNDARY_LIFETIME_ENDED'});
+    assert.equal(calls,1);
+  }finally{f.relay.close();}
+});
+test('installed RECIPIENT executes mutation boundary only inside its existing wake, never peer history',async()=>{
+  let boundary,once=false,done,complete;
+  done=new Promise(r=>{complete=r;});
+  const f=fixture({role:'RECIPIENT',installed:true,async createHook(p){
+    boundary=p.withOriginalSubjectMutation;await p.registryKernel.getObject(REG,OBJ);
+  },async wake({kernel}){
+    if(once)return;once=true;
+    const result=await boundary(mutationBoundaryProof,()=>kernel.getObject(WS,'item:boundary'));
+    complete(result);
+  },async history(){
+    await assert.rejects(boundary(mutationBoundaryProof,()=>assert.fail('history must not mutate')),
+      {code:'T3_ORIGINAL_INSTALLED_MUTATION_BOUNDARY_LIFETIME_ENDED'});
+    return {readOnly:true};
+  }});
+  try{
+    const s=await f.attach();await f.activate(s);
+    await f.command(s,'getObject',[REG,OBJ]);await f.command(s,'getObject',[REG,OBJ]);
+    await f.command(s,'listEventsSince',[REG]);await f.command(s,'getObject',[WS,'item:boundary']);
+    assert.deepEqual(await done,resultFor('getObject',[WS,'item:boundary']));
+    // Allow the wake's outer promise to finish before entering peer history.
+    await tick();
+    assert.deepEqual(await f.relay.readOriginalReplacementOwnerHistory({}),{readOnly:true});
+    assert.equal(f.counts.proofs,1);
+  }finally{f.relay.close();}
+});
+test('a detached SOURCE continuation cannot complete the original mutation boundary',async()=>{
+  let boundary,entered,release;
+  const start=new Promise(r=>{entered=r;}),gate=new Promise(r=>{release=r;});
+  const f=fixture({installed:true,async createHook(p){boundary=p.withOriginalSubjectMutation;await p.registryKernel.getObject(REG,OBJ);},
+    async local(){return boundary(mutationBoundaryProof,async()=>{entered();await gate;return {state:'LOCAL_T3_BYPASS'};});}});
+  try{
+    const s=await f.attach();await f.activate(s);
+    const result=f.ex(s,'sourceMutation',{method:'commitObjectGraph',args:[nativeGraph()]});result.catch(()=>{});
+    await start;f.invalidate();release();
+    await assert.rejects(result,{code:'T3_ORIGINAL_INSTALLED_MUTATION_BOUNDARY_LIFETIME_ENDED'});
+  }finally{release();f.relay.close();}
+});

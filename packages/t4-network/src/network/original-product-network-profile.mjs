@@ -48,9 +48,10 @@ export function bindT4OriginalProductKernelAccess({registry,scope,lifetime,resol
 // Relay lifetime, selected signed grant, original proof/Vault custody,
 // topology and original subject/technical operation ports. No default
 // credentials, source evidence, grant or new Registry are manufactured.
-export function createT4OriginalProductProfileFactory({scope,registryObjectId='t3.access.signed-registry',readOriginalOwnerInputs}={}){
+export function createT4OriginalProductProfileFactory({scope,registryObjectId='t3.access.signed-registry',readOriginalOwnerInputs,nativePeerReceiverOnly=false}={}){
   const selected=normalizeOriginalInstalledNetworkScope(scope);
-  if(!ID(registryObjectId)||typeof readOriginalOwnerInputs!=='function')fail('T4_INSTALLED_PRODUCT_ORIGINAL_OWNER_REQUIRED');
+  if(!ID(registryObjectId)||typeof readOriginalOwnerInputs!=='function'||typeof nativePeerReceiverOnly!=='boolean')
+    fail('T4_INSTALLED_PRODUCT_ORIGINAL_OWNER_REQUIRED');
   return async lifetime=>{
     if(!obj(lifetime)||!lifetime.registryKernel||typeof lifetime.isHostActive!=='function'||
       !/^[A-Za-z0-9_-]{43}$/.test(lifetime.sessionId??'')||
@@ -99,6 +100,8 @@ export function createT4OriginalProductProfileFactory({scope,registryObjectId='t
       // technical Workspace. Existing instances merely read it; the business
       // Workspace is never created through this path.
       const {originalPeerTls,originalSelfHostedRoute,prepareLocalTechnicalWorkspace=false,...nativeOptions}=options;
+      if(nativePeerReceiverOnly&&originalPeerTls===undefined)
+        fail('T4_INSTALLED_PRODUCT_NATIVE_PEER_REQUIRED');
       if(originalSelfHostedRoute!==undefined){
         if(!obj(originalSelfHostedRoute)||Object.hasOwn(options,'originalTopology')||
           Object.keys(originalSelfHostedRoute).some(k=>!['objectFamily','serverNodeRef','readOriginalSelection','readOriginalAuthorization'].includes(k)))
@@ -136,15 +139,38 @@ export function createT4OriginalProductProfileFactory({scope,registryObjectId='t
         if(!isT4OriginalPeerHistoryTlsConnection(peerConnection))fail('T4_INSTALLED_PRODUCT_PEER_STARTUP_INVALID');
         nativeOptions.originalPeerHistory=peerConnection;
       }
+      const originalPorts={...options.originalPorts,resolveOriginalAccess:resolver};
+      // The existing installed Relay owns Workspace exclusion. Legacy
+      // explicit ports stay compatible, but omission uses the exact live
+      // Relay lease, not a second product lock or an unguarded callback.
+      if(originalPorts.withOriginalSubjectMutation===undefined&&typeof lifetime.withOriginalSubjectMutation==='function'){
+        const boundary=lifetime.withOriginalSubjectMutation;
+        originalPorts.withOriginalSubjectMutation=async(proof,action)=>{
+          requireActive();
+          if(proof?.workspaceId!==selected.sourceWorkspaceId||proof.originalWriteOwnerRef!==options.originalWriteOwnerRef||
+            getMode()!=='T4_NETWORK')fail('T4_INSTALLED_PRODUCT_MUTATION_SCOPE_DENIED');
+          const result=await boundary(proof,action);
+          requireActive();
+          if(getMode()!=='T4_NETWORK')fail('T4_INSTALLED_PRODUCT_MUTATION_SCOPE_DENIED');
+          return result;
+        };
+      }
       profile=createT4OriginalNativeHostNetworkProfile({...nativeOptions,getMode,enableOriginalReplacementAttempts:false,
-        originalAccess:authority.originalAccess,
-        originalPorts:{...options.originalPorts,resolveOriginalAccess:resolver}});
+        originalAccess:authority.originalAccess,originalPorts});
       requireActive();
       return Object.freeze({...profile,close,bindOriginalPeerHistoryReceiver(relay){
         requireActive();
         if(receiverBound)fail('T4_INSTALLED_PRODUCT_PEER_RECEIVER_ALREADY_BOUND');
         const receiver=profile.bindOriginalPeerHistoryReceiver(relay);
         receiverBound=true;
+        // The native TLS binding has already installed its own receiver.
+        // Hand the original Relay its lifetime cleanup, not an extra
+        // registration callback that would have to be supplied by a product.
+        if(nativePeerReceiverOnly){
+          if(peerConnection===null||!isT4OriginalPeerHistoryTlsConnection(peerConnection))
+            fail('T4_INSTALLED_PRODUCT_NATIVE_PEER_REQUIRED');
+          return close;
+        }
         return receiver;
       },activateOriginalPeerHistoryReceiver(){
         // Binding the native receiver is not the READY transition. Wait for
@@ -160,6 +186,11 @@ export function createT4OriginalProductProfileFactory({scope,registryObjectId='t
 }
 export function createT4OriginalInstalledProductControlFactories({scope,registryObjectId='t3.access.signed-registry',
   readOriginalOwnerInputs,bindPeerHistoryReceiver,originalControlHandlerFactory}={}){
-  return createT4OriginalInstalledControlFactories({scope,registryObjectId,bindPeerHistoryReceiver,originalControlHandlerFactory,
-    createProfile:createT4OriginalProductProfileFactory({scope,registryObjectId,readOriginalOwnerInputs})});
+  const nativePeerReceiverOnly=bindPeerHistoryReceiver===undefined;
+  return createT4OriginalInstalledControlFactories({scope,registryObjectId,
+    bindPeerHistoryReceiver:nativePeerReceiverOnly?stop=>{
+      if(typeof stop!=='function')fail('T4_INSTALLED_PRODUCT_NATIVE_PEER_REQUIRED');
+      return stop;
+    }:bindPeerHistoryReceiver,originalControlHandlerFactory,
+    createProfile:createT4OriginalProductProfileFactory({scope,registryObjectId,readOriginalOwnerInputs,nativePeerReceiverOnly})});
 }

@@ -105,7 +105,9 @@ test('original Registry provenance requires exact Kernel and technical Object; p
     assert.equal(isOriginalKernelRegistryStatePortForKernel(f.registry,{...kernel},{workspaceId:REG}),false);
     assert.equal(isOriginalKernelRegistryStatePortForKernel(f.registry,kernel,{workspaceId:TECH}),false);
     assert.equal(isOriginalKernelRegistryStatePortForKernel(f.registry,kernel,{workspaceId:REG,objectId:'registry:other'}),false);
-    const create=createT4OriginalProductProfileFactory({scope,readOriginalOwnerInputs:()=>({registry:f.registry,profile:{},networkAccess:{},resolveOriginalKernelAccess:()=>null})});
+    const profile={role:'SOURCE',getMode:()=> 'T4_NETWORK',enableSourceEventWindowRead:true,
+      enableSourceCaptureBinding:true,enableRecipientResultRead:true};
+    const create=createT4OriginalProductProfileFactory({scope,readOriginalOwnerInputs:()=>({registry:f.registry,profile,networkAccess:{},resolveOriginalKernelAccess:()=>null})});
     const lifetime={registryKernel:{...kernel},sessionId:'s'.repeat(43),contextEpoch:1,isHostActive:()=>true};
     await assert.rejects(create(lifetime),{code:'T4_INSTALLED_PRODUCT_ORIGINAL_REGISTRY_MISMATCH'});
     await assert.rejects(create({...lifetime,registryKernel:kernel}),{code:'T4_INSTALLED_PRODUCT_PROFILE_SCOPE_MISMATCH'});
@@ -128,5 +130,18 @@ test('native subject/technical resolver accepts only exact original Registry-bou
     selected={access,originalEvaluator:check};
     await assert.rejects(resolve(proof),{code:'T4_INSTALLED_PRODUCT_KERNEL_REGISTRY_MISMATCH'});
     active=false;await assert.rejects(resolve(proof),{code:'T4_INSTALLED_PRODUCT_HOST_DISPOSED'});
+  }finally{f.access.close();}
+});
+
+
+test('installed native-only peer route cannot fall back to an external receiver without TLS settings',async()=>{
+  const f=await personal();try{
+    const profile={role:'SOURCE',sourceWorkspaceId:WS,technicalWorkspaceId:TECH,getMode:()=> 'T4_NETWORK',
+      enableSourceEventWindowRead:true,enableSourceCaptureBinding:true,enableRecipientResultRead:true,originalPorts:{}};
+    const create=createT4OriginalProductProfileFactory({scope,nativePeerReceiverOnly:true,readOriginalOwnerInputs:()=>({
+      registry:f.registry,profile,networkAccess:f.options,resolveOriginalKernelAccess:()=>null})});
+    const lifetime={registryKernel:f.storage.api,sessionId:'s'.repeat(43),contextEpoch:1,isHostActive:()=>true,
+      prepareOriginalTechnicalWorkspace:()=>assert.fail('missing native peer must be detected before preparation')};
+    await assert.rejects(create(lifetime),{code:'T4_INSTALLED_PRODUCT_NATIVE_PEER_REQUIRED'});
   }finally{f.access.close();}
 });

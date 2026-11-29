@@ -130,15 +130,47 @@ export function createOriginalKernelNativeRelay({
   // Only the exact currently executing native task may borrow the same
   // command slot for the Registry's bounded technical reads. A detached
   // async continuation never inherits a usable lease.
-  const withRegistryReads=async(state,active,run,held=null)=>{
+  const withRegistryReads=async(state,active,run,held=null,ownerTask=null)=>{
     if(!registryContext)return run();
     const parent=registryContext.getStore();
     check(!parent||(parent.state===state&&parent.active()),"T3_ORIGINAL_REGISTRY_RELAY_LIFETIME_ENDED");
     let open=true;
-    const lease={state,held,active:()=>open&&active()&&(!parent||parent.active())};
+    const lease={state,held,ownerTask,mutationBoundaryActive:false,active:()=>open&&active()&&(!parent||parent.active())};
     try{return await registryContext.run(lease,run);}finally{open=false;}
   };
   const networkActive=state=>!closed&&live===state&&state.networkReady===true;
+  // The installed relay already excludes all other Workspace mutation paths
+  // during its local-source task or native wake. Reuse that exact task lease,
+  // rather than asking each product to implement an additional lock.
+  // This port is only an execution boundary: each exact Kernel command
+  // must still pass the original signed SubjectBinding.
+  const withInstalledSubjectMutation=async(state,proof,action)=>{
+    const scope=activation?.installedScope,lease=registryContext?.getStore(),task=lease?.ownerTask;
+    const active=()=>networkActive(state)&&scope&&lease?.state===state&&lease.active()&&
+      task?.state===state&&(task===wakeTask||scope.role==="SOURCE"&&task===localSourceTask);
+    const current=async()=>{
+      check(active(),"T3_ORIGINAL_INSTALLED_MUTATION_BOUNDARY_LIFETIME_ENDED");
+      check(await currentEpoch()===state.epoch&&active(),"T3_ORIGINAL_INSTALLED_MUTATION_BOUNDARY_LIFETIME_ENDED");
+    };
+    check(active(),"T3_ORIGINAL_INSTALLED_MUTATION_BOUNDARY_LIFETIME_ENDED");
+    check(proof?.workspaceId===scope.sourceWorkspaceId&&
+      ["t1.putObject","t1.commitObjectGraph","t1.deleteObject","t1.putAsset","t1.deleteAsset","t1.putRelation","t1.deleteRelation"].includes(proof.operation)&&
+      proof.originalHostMustSerializeSubjectMutations===true&&
+      (proof.originalHostMustSerializeAllWorkspaceGraphMutations===undefined||proof.originalHostMustSerializeAllWorkspaceGraphMutations===true)&&
+      (scope.role!=="SOURCE"||task===wakeTask&&proof.originalMutationRecoveryOnly===true||
+        task===localSourceTask&&proof.originalMutationRecoveryOnly!==true)&&typeof action==="function",
+      "T3_ORIGINAL_INSTALLED_MUTATION_BOUNDARY_SCOPE_DENIED");
+    check(!lease.mutationBoundaryActive&&!pending&&!reservation&&!registryBusy(),
+      "T3_ORIGINAL_INSTALLED_MUTATION_BOUNDARY_BUSY");
+    lease.mutationBoundaryActive=true;
+    try{
+      await current();
+      const value=await action();
+      await current();
+      check(!pending&&!reservation&&!registryBusy(),"T3_ORIGINAL_INSTALLED_MUTATION_BOUNDARY_BUSY");
+      return value;
+    }finally{lease.mutationBoundaryActive=false;}
+  };
   const networkCleanup=state=>{
     if(!state)return;
     if(activationTask?.state===state)activationTask.abort.abort();
@@ -286,7 +318,7 @@ export function createOriginalKernelNativeRelay({
       const result=await withRegistryReads(state,()=>networkActive(state)&&localSourceTask===task,()=>network.localSource.invoke(Object.freeze({
         method,args:exact,contextEpoch:state.epoch,sessionId:state.sessionId,
         kernel:state.networkKernel,isHostActive:()=>networkActive(state),
-      })));
+      })),null,task);
       check(await currentEpoch()===state.epoch&&networkActive(state),
         "T3_ORIGINAL_LOCAL_SOURCE_MUTATION_OUTCOME_UNKNOWN");
       check(result?.state==="LOCAL_T3_BYPASS"||
@@ -514,7 +546,7 @@ export function createOriginalKernelNativeRelay({
       if(networkActive(state))await withRegistryReads(state,()=>networkActive(state)&&wakeTask===task,()=>network.wake(Object.freeze({
         kernel:state.networkKernel,contextEpoch:state.epoch,sessionId:state.sessionId,
         isHostActive:()=>networkActive(state),
-      })));
+      })),null,task);
     }).catch(()=>{
       // Stop this binding on an unclassified failure. The original owner
       // must inspect durable evidence on a new binding, not repeat a write.
@@ -596,7 +628,8 @@ export function createOriginalKernelNativeRelay({
           await requireCurrent();
           profile=await activation.createProfile(Object.freeze({registryKernel:state.registryKernel,
             sessionId:state.sessionId,contextEpoch:state.epoch,isHostActive:()=>liveState(state),activationSignal:task.abort.signal,
-            ...(activation.installedScope?{prepareOriginalTechnicalWorkspace:input=>prepareNetworkWorkspace(state,task,input)}:{})}));
+            ...(activation.installedScope?{prepareOriginalTechnicalWorkspace:input=>prepareNetworkWorkspace(state,task,input),
+              withOriginalSubjectMutation:(proof,action)=>withInstalledSubjectMutation(state,proof,action)}:{})}));
           await requireCurrent();
           check(profile?.schema==='IWXA_T4_ORIGINAL_NATIVE_HOST_NETWORK_PROFILE_V1'&&profile.role===activation.role&&
             typeof profile.close==='function'&&typeof profile.bindOriginalPeerHistoryReceiver==='function'&&
