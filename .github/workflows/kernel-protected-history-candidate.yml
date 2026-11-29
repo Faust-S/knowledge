@@ -1,4 +1,4 @@
-name: Agent 0.6.7 unified file route verified guards
+name: Agent 0.6.7 unified full desktop regression
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/**']
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 jobs:
-  desktop-file-route:
+  desktop-full:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -22,20 +22,66 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-personal-agent
-          ref: f0f780c6d661219d8852b6bb601bc3f61b816b87
+          ref: 90dac2757c72703cc772caf9c9d0c35bd1617d5a
           path: exact-agent
           token: ${{ secrets.AGENT || secrets.DOMEN || secrets.T3 }}
           persist-credentials: false
           show-progress: false
       - name: Exact desktop inputs
         run: |
-          test "$(git -C exact-agent rev-parse HEAD)" = "f0f780c6d661219d8852b6bb601bc3f61b816b87"
-          test "$(git -C exact-agent rev-parse 'HEAD^{tree}')" = "8f635a9921882911f1202a88defbacfc2b628706"
+          test "$(git -C exact-agent rev-parse HEAD)" = "90dac2757c72703cc772caf9c9d0c35bd1617d5a"
+          test "$(git -C exact-agent rev-parse 'HEAD^{tree}')" = "c9901ec2f134be7918f7ba3cd41b1bc97c14caaf"
       - name: Install existing exact desktop dependencies
         working-directory: exact-agent/desktop
         run: |
           npm ci --no-audit --no-fund > "$RUNNER_TEMP/agent-file-route-npm-private.log" 2>&1 || { echo DESKTOP_DEPS_FAIL; exit 1; }
           echo DESKTOP_DEPS_PASS
+      - name: Install original native modeling dependencies
+        working-directory: exact-agent/desktop
+        run: |
+          npm run modeling:ci > "$RUNNER_TEMP/agent-file-route-modeling-private.log" 2>&1 || { echo MODELING_DEPS_FAIL; exit 1; }
+          echo MODELING_DEPS_PASS
+      - name: Browser queue behavioral regressions
+        working-directory: exact-agent/desktop
+        run: |
+          node --test tests/browser-pane-queue-race.test.mjs tests/browser-pane-model.test.mjs > "$RUNNER_TEMP/agent-file-route-browser-private.log" 2>&1 || { echo BROWSER_QUEUE_FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+
+        working-directory: exact-agent/desktop
+        run: |
+          rc=0
+          node --test --test-reporter=tap > "$RUNNER_TEMP/agent-file-route-tests-private.log" 2>&1 || rc=$?
+          grep -E '^# (tests|pass|fail|skipped|cancelled|todo) [0-9]+$' "$RUNNER_TEMP/agent-file-route-tests-private.log" || true
+          if [ "$rc" != 0 ]; then
+            node - "$RUNNER_TEMP/agent-file-route-tests-private.log" <<'NODE'
+          const fs=require('node:fs');
+          const lines=fs.readFileSync(process.argv[2],'utf8').split(/\r?\n/);
+          for(const [i,line] of lines.entries()){
+            if(!/^not ok [0-9]+ - /.test(line))continue;
+            const block=lines.slice(i,i+12).join('\n');
+            const name=line.replace(/^not ok [0-9]+ - /,'').slice(0,160);
+            const where=block.match(/(?:file:\/\/[^\s']*\/)?(tests\/[a-zA-Z0-9/._-]+\.test\.(?:mjs|cjs))(?::[0-9]+(?::[0-9]+)?)?/);
+            console.log(JSON.stringify({failedTest:name,location:where?.[1]??null}));
+          }
+          NODE
+            grep -oE 'tests/[a-z0-9-]+\.test\.(mjs|cjs):[0-9]+:[0-9]+' "$RUNNER_TEMP/agent-file-route-tests-private.log" | sort -u | head -n 25 || true
+            grep -oE 'ERR_[A-Z0-9_]+|preview_task_attachment_[a-z_]+' "$RUNNER_TEMP/agent-file-route-tests-private.log" | sort -u | head -n 20 || true
+          fi
+          test "$rc" = 0
+      - name: Full original desktop build including native modeling
+        if: always()
+        working-directory: exact-agent/desktop
+        run: |
+          npm run build > "$RUNNER_TEMP/agent-file-route-build-private.log" 2>&1 || {
+            grep -oE 'src/[a-zA-Z0-9/._-]+\([0-9]+,[0-9]+\): error TS[0-9]+|error TS[0-9]+' "$RUNNER_TEMP/agent-file-route-build-private.log" | head -n 30 || true
+            echo DESKTOP_FULL_BUILD_FAIL
+            exit 1
+          }
+          echo DESKTOP_FULL_BUILD_PASS
+      - name: Cleanup exact private checkout and logs
+        if: always()
+        run: rm -rf exact-agent "$RUNNER_TEMP"/agent-file-route-*-private.log
+ "$RUNNER_TEMP/agent-file-route-browser-private.log"
+          echo BROWSER_QUEUE_PASS
       - name: Original desktop regression
         working-directory: exact-agent/desktop
         run: |
@@ -64,10 +110,10 @@ jobs:
         run: |
           npm run build:core > "$RUNNER_TEMP/agent-file-route-build-private.log" 2>&1 || {
             grep -oE 'src/[a-zA-Z0-9/._-]+\([0-9]+,[0-9]+\): error TS[0-9]+|error TS[0-9]+' "$RUNNER_TEMP/agent-file-route-build-private.log" | head -n 30 || true
-            echo DESKTOP_CORE_BUILD_FAIL
+            echo DESKTOP_FULL_BUILD_FAIL
             exit 1
           }
-          echo DESKTOP_CORE_BUILD_PASS
+          echo DESKTOP_FULL_BUILD_PASS
       - name: Cleanup exact private checkout and logs
         if: always()
         run: rm -rf exact-agent "$RUNNER_TEMP"/agent-file-route-*-private.log
