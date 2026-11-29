@@ -20,7 +20,7 @@ function refuse(code){
 function requireThat(ok,code){if(!ok)refuse(code);}
 export function createOriginalVaultProofSigner({
   readEncryptedVault,unlockPassphrase,keyId,organizationId=null,
-  personalPrincipalId=null,
+  personalPrincipalId=null,environment="TEST",
 }={}){
   requireThat(typeof readEncryptedVault==="function"&&
     typeof unlockPassphrase==="function"&&
@@ -29,7 +29,8 @@ export function createOriginalVaultProofSigner({
       (typeof organizationId==="string"&&IDENT.test(organizationId)))&&
     (personalPrincipalId===null||
       (typeof personalPrincipalId==="string"&&IDENT.test(personalPrincipalId)))&&
-    (organizationId===null||personalPrincipalId===null),
+    (organizationId===null||personalPrincipalId===null)&&
+    ["TEST","PRODUCTION"].includes(environment),
     "T3_ACCESS_VAULT_CALLBACK_REQUIRED");
   return async function signExistingActorProof({
     request,context,challenge,asOf,credentialKeyId,
@@ -108,6 +109,6 @@ export function createOriginalVaultProofSigner({
     requireThat(keys.keys[keyId]?.subjectId===request.actorId,
       "T3_ACCESS_VAULT_SUBJECT_MISMATCH");
     return makeProof(request,challenge,now,
-      keyObjectSigner(keyId,vaultPrivateKey(keys,keyId)));
+      keyObjectSigner(keyId,vaultPrivateKey(keys,keyId)),environment);
   };
 }
