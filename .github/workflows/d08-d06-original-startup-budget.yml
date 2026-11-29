@@ -25,18 +25,18 @@ jobs:
         with:
           python-version: '3.12'
       - name: Admit exact once request
-        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-d06-original-startup-budget --profile marketops-original-d06-resource-budget --revision domain=af8118cdef138c2abcd8e70060279186d9670078 --revision site=286823be9ba3e1f4e63de219fced910890c4a6f0 --revision d06_site=13aa40468b69d5da90dc793a11b9ed34b4726165 --revision artbazy_site=20786412752b27d899a307a93aef90d4ac665ab2 --reason qualify-original-pd07-cost-factory-reader-and-resource-budget
+        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-d06-original-startup-budget --profile marketops-original-d06-resource-budget --revision domain=f0ede806785d314d5768dd6712cd31c8f548d132 --revision site=1f5166422a5fd6c522602c7f0a074c518f8823e3 --revision d06_site=13aa40468b69d5da90dc793a11b9ed34b4726165 --revision artbazy_site=20786412752b27d899a307a93aef90d4ac665ab2 --revision d10_site=e626f93f96e8545a0a9438faf2934687be1982c7 --reason qualify-original-pd07-cost-factory-reader-and-resource-budget
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops
-          ref: 'af8118cdef138c2abcd8e70060279186d9670078'
+          ref: 'f0ede806785d314d5768dd6712cd31c8f548d132'
           path: domain
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops.ru
-          ref: '286823be9ba3e1f4e63de219fced910890c4a6f0'
+          ref: '1f5166422a5fd6c522602c7f0a074c518f8823e3'
           path: site
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
@@ -54,6 +54,13 @@ jobs:
           path: artbazy-site
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazi.ru
+          ref: 'e626f93f96e8545a0a9438faf2934687be1982c7'
+          path: d10-site
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
@@ -61,11 +68,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C domain rev-parse HEAD)" = 'af8118cdef138c2abcd8e70060279186d9670078'
-          test "$(git -C site rev-parse HEAD)" = '286823be9ba3e1f4e63de219fced910890c4a6f0'
+          test "$(git -C domain rev-parse HEAD)" = 'f0ede806785d314d5768dd6712cd31c8f548d132'
+          test "$(git -C site rev-parse HEAD)" = '1f5166422a5fd6c522602c7f0a074c518f8823e3'
           test "$(git -C d06-site rev-parse HEAD)" = '13aa40468b69d5da90dc793a11b9ed34b4726165'
           test "$(git -C artbazy-site rev-parse HEAD)" = '20786412752b27d899a307a93aef90d4ac665ab2'
-          for f in integration-sources/d06-startup-reader.mjs integration-sources/d06-startup-reader.d.mts komplektovod-acquisition-source.mjs komplektovod-acquisition-source.d.mts enterprise-komplektovod-budget.mjs enterprise-komplektovod-budget.d.mts enterprise-portfolio.mjs enterprise-portfolio.d.mts opening-investment-coordination.mjs opening-investment-coordination.d.mts; do
+          test "$(git -C d10-site rev-parse HEAD)" = 'e626f93f96e8545a0a9438faf2934687be1982c7'
+          for f in integration-sources/d06-startup-reader.mjs integration-sources/d06-startup-reader.d.mts komplektovod-acquisition-source.mjs komplektovod-acquisition-source.d.mts enterprise-komplektovod-budget.mjs enterprise-komplektovod-budget.d.mts enterprise-portfolio.mjs enterprise-portfolio.d.mts opening-investment-coordination.mjs opening-investment-coordination.d.mts artbazi-opening-demand.mjs artbazi-opening-demand.d.mts integration-sources/d10/campaign-experiment.mjs integration-sources/d10/campaign-experiment.d.mts integration-sources/d10/incrementality-evidence.mjs integration-sources/d10/incrementality-evidence.d.mts; do
             cmp "domain/model/$f" "site/src/lib/$f"
             cmp "domain/model/$f" "site/t2-site-module/marketops/decision/$f"
           done
@@ -76,10 +84,10 @@ jobs:
             local log="$RUNNER_TEMP/d08-d06-$name.log"
             local code=0
             "$@" >"$log" 2>&1 || code=$?
-            grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$|^D08_D06_[A-Z_]+=(PASS|[0-9]+)$|^D08_BUSINESS_PROJECT_SCHEMA=[0-9]+/[0-9]+$' "$log" || true
+            grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$|^D08_(D06|D10)_[A-Z_]+=(PASS|[0-9]+)$|^D08_BUSINESS_PROJECT_SCHEMA=[0-9]+/[0-9]+$' "$log" || true
             sed -nE 's/^not ok ([0-9]+).*/D08_FAILED_TEST_INDEX=\1/p' "$log" | head -50 || true
             grep -E "^  (failureType|code|name|operator): '?[A-Za-z_0-9-]+'?$" "$log" | head -30 || true
-            grep -oE 'MARKETOPS_OPENING_INVESTMENT_[A-Z_]+|MARKETOPS_ENTERPRISE_[A-Z_]+|ARTBAZY_D06_COST_[A-Z_]+|ERR_MODULE_NOT_FOUND|ERR_ASSERTION|\bTS[0-9]{4}\b' "$log" | sort -u | head -40 || true
+            grep -oE 'MARKETOPS_ARTBAZI_DEMAND_[A-Z_]+|ARTBAZI_EXPERIMENT_[A-Z_]+|ARTBAZI_COMMERCIAL_[A-Z_]+|MARKETOPS_OPENING_INVESTMENT_[A-Z_]+|MARKETOPS_ENTERPRISE_[A-Z_]+|ARTBAZY_D06_COST_[A-Z_]+|ERR_MODULE_NOT_FOUND|ERR_ASSERTION|\bTS[0-9]{4}\b' "$log" | sort -u | head -40 || true
             if [ "$code" -ne 0 ]; then
               echo "D08_D06_${name}=FAIL"
               return "$code"
@@ -89,12 +97,15 @@ jobs:
           cd domain
           gate DOMAIN_BUDGET node --test tests/enterprise-komplektovod-budget.test.mjs
           gate DOMAIN_DATES node --test tests/opening-investment-coordination.test.mjs
+          gate DOMAIN_DEMAND node --test tests/artbazi-opening-demand.test.mjs
           gate DOMAIN_ALL node --test tests/*.test.mjs
           cd ../site
           gate ORIGINAL_D03_READER node --test ../artbazy-site/runtime/artbazy-module/w5-komplektovod-startup-intake.test.mjs
           gate INSTALL npm ci --no-audit --no-fund
           gate CROSS_CONTRACT env TSX_TSCONFIG_PATH=../d06-site/tsconfig.json node --import tsx tests/d08-d06-original-startup-contract.mjs ../d06-site ../artbazy-site
-          gate UI node --import tsx --test tests/opening-investment-coordination.test.mjs tests/business-opening-cash-calendar.test.mjs tests/business-opening-cash-calendar-route.test.mjs tests/business-opening-cash-calendar-viewer.test.mjs tests/business-opening-program.test.mjs tests/marketops-business-goods-cycle.test.mjs tests/enterprise-komplektovod-budget.test.mjs tests/enterprise-portfolio.test.mjs tests/enterprise-workbench-route.test.mjs tests/business-project-viewer.test.mjs
+          gate ORIGINAL_D10_EXPERIMENT node --test ../d10-site/runtime/artbazi-module/tests/campaign-experiment.test.mjs ../d10-site/runtime/artbazi-module/tests/commercial-work.test.mjs
+          gate D10_CROSS_CONTRACT node tests/d08-d10-original-experiment-contract.mjs ../d10-site
+          gate UI node --import tsx --test tests/artbazi-opening-demand.test.mjs tests/opening-investment-coordination.test.mjs tests/business-opening-cash-calendar.test.mjs tests/business-opening-cash-calendar-route.test.mjs tests/business-opening-cash-calendar-viewer.test.mjs tests/business-opening-program.test.mjs tests/marketops-business-goods-cycle.test.mjs tests/enterprise-komplektovod-budget.test.mjs tests/enterprise-portfolio.test.mjs tests/enterprise-workbench-route.test.mjs tests/business-project-viewer.test.mjs
           gate PASSPORT_DEPENDENCY python -m pip install --disable-pip-version-check jsonschema==4.23.0
           gate PASSPORT npm run test:d08:project-passport
           gate TYPECHECK npm run check:types
@@ -104,5 +115,5 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -rf -- "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/d06-site" "$GITHUB_WORKSPACE/artbazy-site"
+          rm -rf -- "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/d06-site" "$GITHUB_WORKSPACE/artbazy-site" "$GITHUB_WORKSPACE/d10-site"
           rm -f -- "$RUNNER_TEMP"/d08-d06-*.log
