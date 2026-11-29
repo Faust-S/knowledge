@@ -1,0 +1,12 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "c8705cd98bc7c8e92842426cdbc5d93e0f40231b",
+  "site": "71265b5e3f7a46c19a1c99ed3abea407a95b36a6",
+  "siteTree": "cf0866255f2f57976b44c2faed71ce1c38e35e98",
+  "subject": "44070dd0dbbef7bae4248124f096f9287b587472",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify scoped return from profile domains to original D03 research, with no operational owner or archive modifications"
+}
