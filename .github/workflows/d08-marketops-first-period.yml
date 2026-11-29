@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Admit exact once request
-        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-first-period --profile first-period-standalone-marketops --revision domain=925a37ac330e2c4693ec31d6b937da5575a1003a --revision site=9004029859ebd69388bb7c7efc35f0892b8c70bd --reason first-period-and-recurring-administrative-review
+        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-first-period --profile first-period-standalone-marketops --revision domain=925a37ac330e2c4693ec31d6b937da5575a1003a --revision site=9004029859ebd69388bb7c7efc35f0892b8c70bd --reason diagnose-standalone-adapter-regression
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops
@@ -64,21 +64,27 @@ jobs:
             grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$|^D08_BUSINESS_PROJECT_SCHEMA=[0-9]+/[0-9]+$' "$log" || true
             sed -nE 's/^not ok ([0-9]+).*/D08_FAILED_TEST_INDEX=\1/p' "$log" | head -50 || true
             grep -oE '\bTS[0-9]{4}\b' "$log" | sort -u | head -30 || true
+            if [ "$name" = ADAPTERS ] && [ "$code" -ne 0 ]; then
+              python - "$log" <<'PY'
+          import json, re, sys
+          paths=re.findall(r'tests/[^ ]+\.mjs',json.load(open('package.json'))['scripts']['test:d08:adapters'])
+          index=None
+          for line in open(sys.argv[1],encoding='utf-8',errors='replace'):
+              m=re.match(r'^not ok (\d+) ',line)
+              if m: index=m.group(1)
+              m=re.match(r"^\s+location:\s*['\"]?[^\n]*?/(tests/[^:\s'\"]+\.mjs):(\d+):(\d+)",line)
+              if m and index is not None and m.group(1) in paths:
+                  print('D08_ADAPTER_FAILURE='+index+':FILE_'+str(paths.index(m.group(1))+1)+':LINE_'+m.group(2))
+          PY
+            fi
             if [ "$code" -ne 0 ]; then
               echo "D08_${name}=FAIL"
               return "$code"
             fi
             echo "D08_${name}=PASS"
           }
-          cd domain
-          gate DOMAIN_OPENING node --test tests/russian-opening-plan.test.mjs tests/business-attention-queue.test.mjs
-          gate DOMAIN_ALL node --test tests/*.test.mjs
-          cd ../site
+          cd site
           gate INSTALL npm ci --no-audit --no-fund
-          gate FIRST_PERIOD node --import tsx --test tests/russian-opening-plan.test.mjs tests/business-attention-queue.test.mjs tests/russian-opening-project-integration.test.mjs tests/russian-business-opening.test.mjs tests/business-project-passport.test.mjs
-          gate PASSPORT_DEPENDENCY python -m pip install --disable-pip-version-check jsonschema==4.23.0
-          gate PASSPORT npm run test:d08:project-passport
-          gate TYPECHECK npm run check:types
           gate ADAPTERS npm run test:d08:adapters
           gate LINT npm run lint
       - name: Remove private checkouts and transient outputs
