@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
       - name: Admit one exact T3 request
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-unified-os-qualification --profile unified-os-qualification --revision domain=636e365e47f42e6451e8e57067c3aaab2291f1f8 --revision site=5c8fcb429adfa41c3dd9d4521d58f6b3c6a72e37 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-unified-os-qualification --profile unified-os-qualification --revision domain=04734d16bd06ce02be463f97c8d30f862d25c1fe --revision site=b38fcd3d32b92de6c2d9527bc514f9958cc17af5 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision procurement=4df800a02028054bf66f022a32e3f802480f0e42 --revision economics=f5858032830317a9c0b9cb153c1c98fc08cfe4c2
           if ($LASTEXITCODE -ne 0) { throw "D11_REQUEST_INVALID" }
       - name: Verify published stable T3 engineering release
         env:
@@ -99,14 +99,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 5c8fcb429adfa41c3dd9d4521d58f6b3c6a72e37
+          ref: b38fcd3d32b92de6c2d9527bc514f9958cc17af5
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: 636e365e47f42e6451e8e57067c3aaab2291f1f8
+          ref: 04734d16bd06ce02be463f97c8d30f862d25c1fe
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -128,13 +128,13 @@ jobs:
           node-version: '22.16.0'
       - name: Verify exact T3 source and 56 D11 canonical mirrors
         run: |
-          if ((git -C site rev-parse HEAD).Trim() -ne "5c8fcb429adfa41c3dd9d4521d58f6b3c6a72e37" -or
-              (git -C domain rev-parse HEAD).Trim() -ne "636e365e47f42e6451e8e57067c3aaab2291f1f8" -or
+          if ((git -C site rev-parse HEAD).Trim() -ne "b38fcd3d32b92de6c2d9527bc514f9958cc17af5" -or
+              (git -C domain rev-parse HEAD).Trim() -ne "04734d16bd06ce02be463f97c8d30f862d25c1fe" -or
               (git -C t3 rev-parse HEAD).Trim() -ne "55bce290ae6ae46504ce3952112d9ec80792b2a3" -or
               (git -C t3 rev-parse "HEAD^{tree}").Trim() -ne "defba0b7f2074bc8bd2ac6a981495454be9f7fbe" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core/src").Trim() -ne "ea6458132b8068102d90c63e6d37b100eafd26dc" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core").Trim() -ne "a47dcb97a932a9cc77b8870fdbba87bedd349ab3") { throw "D11_T3_PIN_MISMATCH" }
-          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "cfdc6d81d42b14f52a7cfbb9c18737e20340c16f") { throw "D11_SITE_TREE_PIN_MISMATCH" }
+          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "8b3ce0f0b4100dac79a0c7f54247b4bcbad50603") { throw "D11_SITE_TREE_PIN_MISMATCH" }
           $o=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/operations/source.json | ConvertFrom-Json
           $m=Get-Content -Raw -Encoding UTF8 site/src/lib/logistics/professional-methods-source.json | ConvertFrom-Json
           $a=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/os-work-areas-source.json | ConvertFrom-Json
@@ -481,7 +481,7 @@ jobs:
             }
           }
           if ($code -ne 0) { throw "D11_PROJECT_CONTINUITY_FAILED" }
-          foreach ($gate in @("D11_PROJECT_CONTINUATION_REAL_T2=PASS","D11_PROJECT_INDEPENDENT_IWXA_EXCHANGE=PASS","D11_SELECTED_PROJECT_TO_NEW_TOOL_DIFFERENT_SOURCE_ID=PASS","D11_DIRECT_3PL_CARRIER_LINEAGE_COLD_READBACK=PASS","D11_DIRECT_WAREHOUSE_TRANSFER_COLD_READBACK=PASS","D11_PROFESSIONAL_PROJECT_DOCUMENTS=PASS","D11_PROFESSIONAL_DOCUMENT_DRAFT_ISOLATION=PASS","D11_PROFESSIONAL_DOCUMENT_TRANSFER=PASS","D11_PROFESSIONAL_DOCUMENT_STANDALONE=PASS","D11_PROFESSIONAL_NEW_PROJECT_FROM_BRIEF=PASS","D11_PROJECT_CATALOG_SEARCH_AND_DOCUMENTS=PASS","D11_PROFESSIONAL_IMPORTED_HOST=PASS","D11_PROFESSIONAL_PROJECT_RENAME_STABLE_ID_AND_LINEAGE=PASS","D11_PROJECT_CATALOG_MATCHED_WORK=PASS","D11_PROFESSIONAL_EXISTING_PROJECT_NAME_STABLE_ID=PASS","D11_PROJECT_EXTERNAL_OWNER_AND_CONTEXTUAL_ROUTES=PASS","D11_SAVED_DOCUMENT_HANDOFF_EXACT_REVISION=PASS","D11_RELATED_SOURCE_SCOPED_HANDOFF=PASS","D11_PROJECT_OVERVIEW_SCOPED_BRIEF=PASS","D11_PROJECT_OVERVIEW_DOCUMENT_COVERAGE=PASS")) {
+          foreach ($gate in @("D11_PROJECT_CONTINUATION_REAL_T2=PASS","D11_PROJECT_INDEPENDENT_IWXA_EXCHANGE=PASS","D11_SELECTED_PROJECT_TO_NEW_TOOL_DIFFERENT_SOURCE_ID=PASS","D11_DIRECT_3PL_CARRIER_LINEAGE_COLD_READBACK=PASS","D11_DIRECT_WAREHOUSE_TRANSFER_COLD_READBACK=PASS","D11_PROFESSIONAL_PROJECT_DOCUMENTS=PASS","D11_PROFESSIONAL_DOCUMENT_DRAFT_ISOLATION=PASS","D11_PROFESSIONAL_DOCUMENT_TRANSFER=PASS","D11_PROFESSIONAL_DOCUMENT_STANDALONE=PASS","D11_PROFESSIONAL_NEW_PROJECT_FROM_BRIEF=PASS","D11_PROJECT_CATALOG_SEARCH_AND_DOCUMENTS=PASS","D11_PROFESSIONAL_IMPORTED_HOST=PASS","D11_PROFESSIONAL_PROJECT_RENAME_STABLE_ID_AND_LINEAGE=PASS","D11_PROJECT_CATALOG_MATCHED_WORK=PASS","D11_PROFESSIONAL_EXISTING_PROJECT_NAME_STABLE_ID=PASS","D11_PROJECT_EXTERNAL_OWNER_AND_CONTEXTUAL_ROUTES=PASS","D11_SAVED_DOCUMENT_HANDOFF_EXACT_REVISION=PASS","D11_RELATED_SOURCE_SCOPED_HANDOFF=PASS","D11_PROJECT_OVERVIEW_SCOPED_BRIEF=PASS","D11_PROJECT_OVERVIEW_DOCUMENT_COVERAGE=PASS","D11_PROFESSIONAL_PROJECT_LIFECYCLE_STABLE_ID_AND_RELOAD=PASS")) {
             if (!(Select-String -Path $log -SimpleMatch $gate -Quiet)) { throw "D11_PROJECT_CONTINUITY_WITNESS_MISSING" }
           }
           Write-Output "D11_T3_PROJECT_CONTINUITY=PASS"
@@ -500,3 +500,110 @@ jobs:
           Get-ChildItem $env:RUNNER_TEMP -Filter "d11-*" | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
       # No private code, output, logs, screenshots or artifacts uploaded.
 
+  subject:
+    name: D11 native subject and owner calculations
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit the exact same once request
+        run: |
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-unified-os-qualification --profile unified-os-qualification --revision domain=04734d16bd06ce02be463f97c8d30f862d25c1fe --revision site=b38fcd3d32b92de6c2d9527bc514f9958cc17af5 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision procurement=4df800a02028054bf66f022a32e3f802480f0e42 --revision economics=f5858032830317a9c0b9cb153c1c98fc08cfe4c2
+          if ($LASTEXITCODE -ne 0) { throw "D11_REQUEST_INVALID" }
+      - name: Existing private read scopes only
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:GH_TOKEN)) { throw "D11_READ_SCOPE_UNAVAILABLE" }
+          $index=0
+          foreach ($repo in @("Faust-S/advice-logistics","Faust-S/komplektovod","Faust-S/artbazy")) {
+            $index++
+            gh api "repos/$repo" --jq ".id" *> $null
+            if ($LASTEXITCODE -ne 0) { Write-Output ("D11_OWNER_READ_SCOPE="+$index+":UNAVAILABLE"); throw "D11_READ_SCOPE_UNAVAILABLE" }
+            Write-Output ("D11_OWNER_READ_SCOPE="+$index+":PASS")
+          }
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics
+          ref: 04734d16bd06ce02be463f97c8d30f862d25c1fe
+          token: ${{ secrets.DOMEN }}
+          path: subject-d11
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/komplektovod
+          ref: 4df800a02028054bf66f022a32e3f802480f0e42
+          token: ${{ secrets.DOMEN }}
+          path: subject-d06
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy
+          ref: f5858032830317a9c0b9cb153c1c98fc08cfe4c2
+          token: ${{ secrets.DOMEN }}
+          path: subject-d10
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Check native domain and owner identities
+        run: |
+          if ((git -C subject-d11 rev-parse HEAD).Trim() -ne "04734d16bd06ce02be463f97c8d30f862d25c1fe" -or
+              (git -C subject-d06 rev-parse HEAD).Trim() -ne "4df800a02028054bf66f022a32e3f802480f0e42" -or
+              (git -C subject-d10 rev-parse HEAD).Trim() -ne "f5858032830317a9c0b9cb153c1c98fc08cfe4c2") { throw "D11_OWNER_PIN_MISMATCH" }
+          Write-Output "D11_OWNER_PINS=PASS"
+      - name: Native D11 subject regression
+        working-directory: subject-d11
+        run: |
+          $tests=@(Get-ChildItem tests -File -Filter "*.test.mjs" | ForEach-Object { $_.FullName })
+          if ($tests.Count -ne 72) { throw "D11_SUBJECT_TEST_SET_CHANGED" }
+          $log=Join-Path $env:RUNNER_TEMP "d11-subject-native.log"
+          & node --experimental-strip-types --test --test-reporter=tap @tests *> $log
+          $code=$LASTEXITCODE
+          Get-Content $log | ForEach-Object {
+            if ($_ -match '^# (tests|pass|fail|skipped) [0-9]+$') { Write-Output $_ }
+          }
+          if ($code -ne 0) { throw "D11_SUBJECT_NATIVE_FAILED" }
+          Write-Output "D11_SUBJECT_NATIVE=PASS"
+      - name: Original procurement calculation
+        working-directory: subject-d11
+        run: |
+          $log=Join-Path $env:RUNNER_TEMP "d11-owner-d06.log"
+          & node --experimental-strip-types tests/qualify-supply-warehouse-komplektovod.mjs ../subject-d06 *> $log
+          $code=$LASTEXITCODE
+          if ($code -ne 0 -or !(Select-String -Path $log -SimpleMatch "D11_D06_ORIGINAL_QUANTITY_CHECK=10/10 PASS" -Quiet)) { throw "D11_D06_NATIVE_FAILED" }
+          Write-Output "D11_D06_ORIGINAL_QUANTITY_CHECK=10/10 PASS"
+      - name: Original payment and order contribution methods
+        working-directory: subject-d11
+        run: |
+          $log=Join-Path $env:RUNNER_TEMP "d11-owner-d10.log"
+          & node tests/run-customer-order-economics-artbazy.mjs ../subject-d10 *> $log
+          if ($LASTEXITCODE -ne 0) { throw "D11_D10_NATIVE_FAILED" }
+          $result=Get-Content -Raw $log | ConvertFrom-Json
+          if ($result.payment.passed -ne 29 -or $result.payment.total -ne 29 -or $result.economics.status -ne "PASS" -or $result.economics.tests -ne 24) { throw "D11_D10_NATIVE_COUNT" }
+          Write-Output "D11_D10_ORIGINAL_PAYMENT=29/29 PASS"
+          Write-Output "D11_D10_ORIGINAL_CONTRIBUTION=24/24 PASS"
+      - name: One continued supply and customer cycle with original owner functions
+        working-directory: subject-d11
+        run: |
+          $log=Join-Path $env:RUNNER_TEMP "d11-owner-cycle.log"
+          & node --disable-warning=ExperimentalWarning --experimental-strip-types tests/run-supply-customer-cycle.mjs ../subject-d06 ../subject-d10 *> $log
+          if ($LASTEXITCODE -ne 0) { throw "D11_OWNER_CYCLE_NATIVE_FAILED" }
+          $result=Get-Content -Raw $log | ConvertFrom-Json
+          if ($result.status -ne "PASS" -or $result.tests -ne 3) { throw "D11_OWNER_CYCLE_NATIVE_COUNT" }
+          Write-Output "D11_OWNER_CYCLE_NATIVE=3/3 PASS"
+      - name: Remove every private checkout and local diagnostic
+        if: always()
+        run: |
+          foreach ($name in @("subject-d11","subject-d06","subject-d10")) {
+            $folder=Join-Path $env:GITHUB_WORKSPACE $name
+            if (Test-Path $folder) { Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue }
+          }
+          Get-ChildItem $env:RUNNER_TEMP -Filter "d11-*.log" | Remove-Item -Force -ErrorAction SilentlyContinue
+      # Only aggregate status is published. No private files or logs are uploaded.
