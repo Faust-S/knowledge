@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Admit exact once request
-        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-d06-original-startup-budget --profile marketops-original-d06-resource-budget --revision domain=45d3967d5ea6187b2f2f0c3d1944e484e58b1f0e --revision site=401c61b268d9f33038881975b86a3cc092bd2e3c --revision d06_site=13aa40468b69d5da90dc793a11b9ed34b4726165 --revision artbazy_site=20786412752b27d899a307a93aef90d4ac665ab2 --reason qualify-original-pd07-cost-factory-reader-and-resource-budget
+        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-d06-original-startup-budget --profile marketops-original-d06-resource-budget --revision domain=45d3967d5ea6187b2f2f0c3d1944e484e58b1f0e --revision site=f6a40f75356fa5f0f6009c6c29b5c710751bc3ea --revision d06_site=13aa40468b69d5da90dc793a11b9ed34b4726165 --revision artbazy_site=20786412752b27d899a307a93aef90d4ac665ab2 --reason qualify-original-pd07-cost-factory-reader-and-resource-budget
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops
@@ -36,7 +36,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops.ru
-          ref: '401c61b268d9f33038881975b86a3cc092bd2e3c'
+          ref: 'f6a40f75356fa5f0f6009c6c29b5c710751bc3ea'
           path: site
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
@@ -62,7 +62,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C domain rev-parse HEAD)" = '45d3967d5ea6187b2f2f0c3d1944e484e58b1f0e'
-          test "$(git -C site rev-parse HEAD)" = '401c61b268d9f33038881975b86a3cc092bd2e3c'
+          test "$(git -C site rev-parse HEAD)" = 'f6a40f75356fa5f0f6009c6c29b5c710751bc3ea'
           test "$(git -C d06-site rev-parse HEAD)" = '13aa40468b69d5da90dc793a11b9ed34b4726165'
           test "$(git -C artbazy-site rev-parse HEAD)" = '20786412752b27d899a307a93aef90d4ac665ab2'
           for f in integration-sources/d06-startup-reader.mjs integration-sources/d06-startup-reader.d.mts komplektovod-acquisition-source.mjs komplektovod-acquisition-source.d.mts enterprise-komplektovod-budget.mjs enterprise-komplektovod-budget.d.mts enterprise-portfolio.mjs enterprise-portfolio.d.mts; do
