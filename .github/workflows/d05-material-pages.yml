@@ -108,7 +108,10 @@ jobs:
               revised_cash=subprocess.check_output(["git","-C",repo,"show","HEAD:src/lib/capacity-cash.ts"],text=True)
               marker="export type CashAnchor"
               assert original_cash.split(marker,1)[1]==revised_cash.split(marker,1)[1], "cash calendar algorithm changed"
-              for name in ["quality-check-execution","cost-calculation","material-requirement","repeat-order","rework-completion","order-route"]:
+              # The original repeat-order body was mechanically extracted into a shared editable-draft constructor.
+              assert blob(repo,base,"src/lib/repeat-order.ts")=="77a36a7ee2d1c33406a774862a3c0ec0ce1d811a"
+              assert blob(repo,"HEAD","src/lib/repeat-order.ts")=="73da60ca42d0c3b961f1f9b8f44bc59f3547308b"
+              for name in ["quality-check-execution","cost-calculation","material-requirement","rework-completion","order-route"]:
                   path="src/lib/"+name+".ts"
                   assert blob(repo,"HEAD",path)==blob(repo,base,path)
           assert blob("site","HEAD","src/routes/index.tsx")==blob("site","44341ecf619fb7ccf6b38d84c38b464129a3d972","src/routes/index.tsx")
