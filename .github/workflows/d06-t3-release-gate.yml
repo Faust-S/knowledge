@@ -17,8 +17,8 @@ jobs:
     permissions:
       contents: write
     env:
-      SITE: '4c96b48ad7f768599530a7a0d54a10570b56ab9c'
-      SITE_TREE: 'd036a68aa46d76f12cafe7b9e8f8718f463d55b9'
+      SITE: '8b21a090c1feb0ca63d5d321baa1cea779326b1f'
+      SITE_TREE: '380774a0ad5cca305a9407c8193da424977f0a78'
       OWNER: '4df800a02028054bf66f022a32e3f802480f0e42'
       CORE: '55bce290ae6ae46504ce3952112d9ec80792b2a3'
       CORE_TREE: 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: '4c96b48ad7f768599530a7a0d54a10570b56ab9c'
+          ref: '8b21a090c1feb0ca63d5d321baa1cea779326b1f'
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
