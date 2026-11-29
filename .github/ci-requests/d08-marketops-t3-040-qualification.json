@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-marketops-t3-040-qualification",
+  "prepared_sha": "f1ea03eb1810086fda1120f435ee23f2c1bbc632",
+  "profile": "regression-and-hosting-candidate",
+  "revisions": {
+    "domain": "898431c5551e48f549d9136683407e27db6d3221",
+    "site": "6981aaefc4ea3f11f1bb60c75a35e984ce5ab171",
+    "t3": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7"
+  },
+  "reason": "local-checkout-dns-unavailable-t3-hosting-contract"
+}
