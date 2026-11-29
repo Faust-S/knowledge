@@ -8,7 +8,7 @@ concurrency:
   group: admin-center-06-management-source
   cancel-in-progress: false
 env:
-  CENTER_PIN: '309035f9d983ecbd1b6ebd29dd1a564836f2f78a'
+  CENTER_PIN: 'f266fe638c6ade9f34ace61a02aacd5fe7de43bf'
   ATLAS_PIN: 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'
   BRTEST_PIN: '7cfb17870042cac824644140b7f0a587e244a20e'
 # Qualify public Center desktop source after management overview integration.
