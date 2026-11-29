@@ -39,7 +39,7 @@ async function setup(){
  const kernel={sessionInfo:{contract_version:'1.3.0',runtime_version:'0.3.6',service_id:svc},
   hasOperation:id=>op.some(name=>id==='t1.'+name),
   getWorkspace:async()=>selected,
-  getObject:async(w,id)=>{reads++;const row=objects.find(o=>o.workspace_id===w&&o.object_id===id);return row?{object:structuredClone(row),relations:[]}:null;},
+  getObject:async(w,id)=>{reads++;const row=objects.find(o=>o.workspace_id===w&&o.object_id===id);return row?{object:structuredClone(row),relations:{incoming:[],outgoing:[]}}:null;},
   getObjectRevision:async(w,id)=>records.find(o=>o.workspace_id===w&&o.record.recordId===id)??null,
   listObjects:async q=>{reads++;return structuredClone(objects.filter(o=>o.workspace_id===q.workspace_id&&o.schema_id===q.schema_id));},
   listEventsSince:async()=>[],listAssets:async()=>[],getAsset:async()=>null};
@@ -57,7 +57,7 @@ test('catalogue and complete selection use original protected Project/Work and s
  assert.deepEqual(choice.stages.map(s=>s.stepId),['analyse','recommend']);
  assert.equal(choice.personal,false);
  assert.deepEqual(choice.tasks,[]);
- assert.equal((await f.port.reader.overview(choice)).stages.length,2);
+ assert.equal((await f.port.reader.overview({workspaceId:ws,projectId,expected:choice.expected})).stages.length,2);
  assert.ok(f.authority.proofCount>0);
  const before=f.reads;f.change();
  await assert.rejects(f.port.listMethods(ws),{code:'T3_METHOD_ROUTE_CONTEXT_CHANGED'});
