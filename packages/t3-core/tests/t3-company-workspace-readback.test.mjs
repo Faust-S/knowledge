@@ -171,3 +171,28 @@ test('management queue preserves conflicting revisions and does not multiply emp
  assert.equal(detail.selected.records[0].excerpt.length,600);
  assert.equal(detail.selected.records[0].textTruncated,true);
 });
+
+test('management queue differentiates empty inventory, conflicting package evidence and bounded Unicode excerpts',async()=>{
+ const f=fixture(),readback=await readOriginalCompanyWorkspace({kernel:f.kernel,workspaceId:ws,organizationId:org});
+ const query={organizationId:org,workspaceId:ws};
+ const empty=await projectCompanyManagementQueue({...readback,records:[]},query);
+ assert.equal(empty.status,'CURRENT_LOCAL_READBACK');
+ assert.equal(empty.counts.tasks,0);
+ assert.deepEqual(empty.rows,[]);
+ assert.equal(empty.completeOrganizationInventory,false);
+ const first=readback.records.find(r=>r.kind==='TASK');
+ const conflicting={...first,objectId:'company:work:'+'f'.repeat(64),eventId:'evt:conflict',
+   taskPackageSha256:'f'.repeat(64)};
+ const q=await projectCompanyManagementQueue({...readback,records:[...readback.records,conflicting]},query);
+ assert.equal(q.rows[0].status,'REVISION_REVIEW');
+ assert.equal(q.rows[0].executorId,first.executorId);
+ assert.equal(q.executors[0].observedTasks,1);
+ assert.equal(q.executors[0].needsEvidenceReview,1);
+ const russian={...first,text:'Я'.repeat(159)+'\u{1f680}'+'Я'.repeat(438)+'\u{1f680}'};
+ const clipped=await projectCompanyManagementQueue({...readback,records:[russian]},{...query,taskId:first.taskId});
+ assert.equal(clipped.rows[0].title.length,159);
+ assert.equal(clipped.selected.records[0].excerpt.length,599);
+ assert.equal(clipped.selected.records[0].textTruncated,true);
+ await assert.rejects(projectCompanyManagementQueue(readback,{...query,offset:16}));
+ await assert.rejects(projectCompanyManagementQueue(readback,{...query,recordOffset:12}));
+});
