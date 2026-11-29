@@ -1,0 +1,17 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "d45588120ab9d2fad432949d5afb4bb27601a91e",
+  "site": "87b1f9c8700ef3abbb679b015d70deacb14b4a86",
+  "siteTree": "7f05d87b8c4c574c1b5d4e2065eb19599a805544",
+  "subject": "188e2319d004736359ae3f46692f6e664a1c548b",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "d06Cost": "162bc31cf246ed5969a8df572de01ba6eaaa95df",
+  "d07Work": "a43b73bf5a512fd431e3c4221eb0a63d352ab999",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify actual accepted external work from original native D07 with existing DIAG-03 plus joint planned D06/D07"
+}
