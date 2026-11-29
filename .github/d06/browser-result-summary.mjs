@@ -4,6 +4,18 @@ import {resolve,relative} from "node:path";
 import {execFileSync} from "node:child_process";
 const paths=execFileSync("git",["ls-files","-z"],{encoding:"utf8"}).split("\0").filter(Boolean).sort();
 const ordinal=file=>typeof file==="string"?paths.indexOf(relative(process.cwd(),resolve(file)).replaceAll("\\","/"))+1:0;
+// Only allowlisted route ordinals, fixed viewport ordinals and bounded geometry.
+const publicRoutes=[...readFileSync("src/site-routes.ts","utf8").matchAll(/^\s*"((?:\/[A-Za-z0-9_-]+)*\/)",\s*$/gm)].map(m=>m[1].replace(/\/$/,"")||"/");
+const viewports=["mobile-360","mobile-390","tablet-768","desktop-1440"];
+function emitLayoutDiagnostic(spec,text){
+ const clean=text.replace(/\x1b\[[0-9;]*m/g,"");
+ const match=clean.match(/horizontal overflow \((-?\d{1,5})px\) at (mobile-360|mobile-390|tablet-768|desktop-1440) on (\/[A-Za-z0-9_/-]*)(?=\s|$)/);
+ const route=(match?.[3]??String(spec.title??"").match(/^GET (\/[A-Za-z0-9_/-]*)$/)?.[1]??"").replace(/\/$/,"")||"/";
+ if(!match&&!/^GET \/[A-Za-z0-9_/-]*$/.test(String(spec.title??"")))return;
+ const index=publicRoutes.indexOf(route);
+ if(index<0)return;
+ console.log("D06_E2E_LAYOUT="+[index+1,match?viewports.indexOf(match[2])+1:0,match?Number(match[1]):0].join(":"));
+}
 const masks=[/Timeout/i,/toBeVisible/,/toHaveCount/,/toHaveText|toContainText/,/toHaveValue/,/strict mode/,/overflow|off-screen/i,/console error|uncaught error/i,/status|404/i,/toEqual/,/toBeEnabled|toBeDisabled/,/navigation|net::ERR/i];
 try{
  const data=JSON.parse(readFileSync(process.argv[2],"utf8"));
@@ -21,6 +33,7 @@ try{
     const stack=[...text.matchAll(/((?:tests|src|scripts)\/[A-Za-z0-9_./-]+\.(?:ts|tsx|mjs)):(\d+):(\d+)/g)].find(m=>ordinal(m[1])>0);
     const values=[ordinal(spec.file),Number(spec.line??0),ordinal(loc.file)||ordinal(stack?.[1])||ordinal(spec.file),Number(loc.line??stack?.[2]??spec.line??0),Number(loc.column??stack?.[3]??spec.column??0)];
     if(values.every(Number.isSafeInteger)&&failures<=50)console.log("D06_E2E_FAILURE="+[...values,masks.map(p=>p.test(text)?"1":"0").join("")].join(":"));
+    if(failures<=50&&/overflow|off-screen/i.test(text))emitLayoutDiagnostic(spec,text);
    }
    walk(suite.suites);
   }
