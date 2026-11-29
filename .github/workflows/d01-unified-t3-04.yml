@@ -1,4 +1,4 @@
-name: D01 unified static site with released T3 0.4
+name: D01 full Learn user journeys and external links
 on:
   workflow_dispatch:
   push:
@@ -12,7 +12,7 @@ jobs:
   build:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false)
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     env:
       D01_T2_SOURCE: ${{ github.workspace }}/private/t2/t2/current/final-successor/canonical-source
     steps:
@@ -23,11 +23,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=b8b80c202d9318d07747417bcdc6a36a6ff30002 --revision subject=538101b2a52b8f5f7fb2dfbf2bc148cca795a4b2 --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=223bfe4ee3577757da117254b6a7513111161739 --revision subject=538101b2a52b8f5f7fb2dfbf2bc148cca795a4b2 --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: b8b80c202d9318d07747417bcdc6a36a6ff30002
+          ref: 223bfe4ee3577757da117254b6a7513111161739
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -65,7 +65,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = b8b80c202d9318d07747417bcdc6a36a6ff30002
+          test "$(git -C private/site rev-parse HEAD)" = 223bfe4ee3577757da117254b6a7513111161739
           test "$(git -C private/domain rev-parse HEAD)" = 538101b2a52b8f5f7fb2dfbf2bc148cca795a4b2
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           test "$(git -C private/t2 rev-parse HEAD)" = 39a0b3205ea45a55c3db45b99f5bcf4f0283aef1
@@ -120,23 +120,37 @@ jobs:
           npm run audit:links >"$RUNNER_TEMP/links.log" 2>&1
           node --input-type=module -e 'import{readFileSync}from"node:fs";const x=JSON.parse(readFileSync("dist/D01_SITE_BUILD_MANIFEST.json","utf8"));console.log(JSON.stringify({status:x.status,version:x.platform.version,pages:x.pages,unifiedPages:x.unifiedPages.length,modules:x.serviceIds.length,browserAcceptance:x.browserAcceptance}))'
           echo D01_BUILD_AND_LINKS=PASS
-      - name: Exercise the actual unified cabinet and navigation
-        shell: bash
+      - name: Prepare actual product browser
         working-directory: private/site
+        shell: bash
         run: |
           set -eu
           npm ci --prefix "$D01_T2_SOURCE" --no-audit --no-fund >"$RUNNER_TEMP/browser-deps.log" 2>&1 || { echo D01_BROWSER_DEPS_FAILED; exit 1; }
           (cd "$D01_T2_SOURCE" && npx playwright install chromium) >"$RUNNER_TEMP/browser-install.log" 2>&1 || { echo D01_BROWSER_INSTALL_FAILED; exit 1; }
-          node --test scripts/test-browser-product-origin.mjs >"$RUNNER_TEMP/navigation.log" 2>&1 || { grep -E '^not ok [0-9]+|^# (tests|pass|fail) ' "$RUNNER_TEMP/navigation.log" | cut -c1-120; exit 1; }
-          node qa/d01-product-witness-2026-10-26/unified-cabinet-witness.mjs >"$RUNNER_TEMP/unified-ui.log" 2>&1 || {
-            grep -E '^D01_UNIFIED_UI(_PASS|_FAIL|=)' "$RUNNER_TEMP/unified-ui.log" | cut -c1-600 || true
-            grep -Eo 'D01_[A-Z0-9_]+|TimeoutError|AssertionError|TypeError|Error: [A-Z_]+' "$RUNNER_TEMP/unified-ui.log" | sort -u | head -20 || true
-            exit 1
-          }
-          grep -E '^D01_UNIFIED_UI(_PASS|_FAIL|=)' "$RUNNER_TEMP/unified-ui.log" | cut -c1-600
+      - name: Editorial inventory and external public addresses
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -eu
+          npm run audit:editorial >"$RUNNER_TEMP/editorial.log" 2>&1 || echo D01_EDITORIAL_AUDIT_FINDINGS
+          node --input-type=module -e 'import{readTree,auditLinks}from"./scripts/audit-product-links.mjs";const r=auditLinks(readTree("dist"));const {missing,unverifiedFragments,externalTargets,downloadTargets,offlineMissing,protectedNavigation,...counts}=r;console.log("D01_STATIC_LINK_COVERAGE="+JSON.stringify({...counts,missing:missing.length,fragments:unverifiedFragments.length,external:externalTargets.length,downloads:downloadTargets.length}))'
+          node --input-type=module -e 'import{readFileSync}from"node:fs";const raw=readFileSync(process.env.RUNNER_TEMP+"/editorial.log","utf8"),i=raw.indexOf("{"),j=raw.lastIndexOf("}");if(i>=0&&j>i){const x=JSON.parse(raw.slice(i,j+1));console.log("D01_EDITORIAL_INVENTORY="+JSON.stringify({total:x.totalHtmlPages,edited:x.editedPages,remaining:x.remainingPages,missingTitle:x.missingTitle,missingDescription:x.missingDescription,technicalDescriptions:x.remainingMachinePatternDescriptions,nonLearnCanonicals:x.nonLearnCanonicals,groups:x.groups}))}'
+          npm run audit:external -- --network --report-only >"$RUNNER_TEMP/external.log" 2>&1 || echo D01_EXTERNAL_AUDIT_ERROR
+          grep -E '^D01_EXTERNAL_LINK_(AUDIT|GROUPS)=' "$RUNNER_TEMP/external.log" | cut -c1-3000 || true
+      - name: Real first-use study journeys and material continuity on desktop and phone
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -o pipefail
+          set +e
+          node scripts/audit-first-user.mjs >"$RUNNER_TEMP/journeys.log" 2>&1
+          code=$?
+          set -e
+          grep -E '^D01_FIRST_USER_(PASS|FAIL|RESULT)=' "$RUNNER_TEMP/journeys.log" | cut -c1-1200 || true
+          if test "$code" != 0; then echo D01_FIRST_USER_EXIT=$code; exit "$code"; fi
       - name: Remove all private checkouts and temporary build files
         if: always()
         shell: bash
         run: |
           rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d01-t3-host" "$RUNNER_TEMP/platform-inputs.zip"
-          rm -f "$RUNNER_TEMP/"{subject,author,deps,skills,unified,verify,host,retain,build,hosting,links,browser-deps,browser-install,navigation,unified-ui}.log
+          rm -f "$RUNNER_TEMP/"{subject,author,deps,skills,unified,verify,host,retain,build,hosting,links,browser-deps,browser-install,navigation,unified-ui,editorial,external,journeys}.log
