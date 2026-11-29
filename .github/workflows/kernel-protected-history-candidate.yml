@@ -48,18 +48,12 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/k036-protected"
           npm ci --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/protected-history-deps-private.log" 2>&1 || { echo KERNEL_DEPENDENCIES_FAIL; exit 1; }
-      - name: Targeted original transaction, protected read and same-store regressions
-        run: |
-          cd "$RUNNER_TEMP/k036-protected"
-          rc=0
-          node node_modules/vitest/vitest.mjs run --config vitest.config.ts --fileParallelism=false tests/protected-revision.test.ts tests/atomic-object-graph.test.ts tests/same-store-event-history.test.ts --reporter=json --outputFile="$RUNNER_TEMP/protected-history-results.json" > "$RUNNER_TEMP/protected-history-tests-private.log" 2>&1 || rc=$?
-          node -e 'const fs=require("fs"),p=process.argv[1]; if(!fs.existsSync(p)){console.log("KERNEL_TEST_REPORT_MISSING");process.exit(1)};const r=JSON.parse(fs.readFileSync(p,"utf8"));console.log(JSON.stringify({tests:r.numTotalTests,pass:r.numPassedTests,fail:r.numFailedTests,skip:r.numPendingTests,files:r.numTotalTestSuites}));if(r.numFailedTests||r.numPendingTests||!r.numPassedTests)process.exit(1)' "$RUNNER_TEMP/protected-history-results.json" || exit 1
-          test "$rc" = 0
       - name: Original Kernel TypeScript
         run: |
           cd "$RUNNER_TEMP/k036-protected"
           rc=0
           npm run typecheck > "$RUNNER_TEMP/protected-history-types-private.log" 2>&1 || rc=$?
+          node -e 'const fs=require("fs"),crypto=require("crypto"),s=fs.readFileSync(process.argv[1],"utf8");for(const m of s.matchAll(/^((?:src|tests)\/[a-zA-Z0-9_./-]+)\((\d+),(\d+)\): error (TS\d+):/gm)){const file=m[1]; console.log(JSON.stringify({pathDigest:crypto.createHash("sha256").update(file).digest("hex"),line:Number(m[2]),column:Number(m[3]),code:m[4]}))}' "$RUNNER_TEMP/protected-history-types-private.log"
           grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/protected-history-types-private.log" | sort | uniq -c || true
           test "$rc" = 0
           echo KERNEL_TYPES_PASS

@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:'w04-protected-history-scoped-candidate',pins:{t2Candidate:'4d5291abeb2d91c0f7cb50dfef565f1ae22bf9ec'},reason:'Qualify proposed original DB8 protected revision scoped primitive and original graph regression without Runtime publication'});
+assert.deepEqual(req,{workflow,prepared:before,profile:'w04-protected-history-scoped-candidate',pins:{t2Candidate:'4d5291abeb2d91c0f7cb50dfef565f1ae22bf9ec'},reason:'Locate the sole compiler diagnostic in the already tested exact W04.28 candidate without repeating its 32 passing tests'});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');
