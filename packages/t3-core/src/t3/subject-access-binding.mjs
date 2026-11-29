@@ -438,7 +438,7 @@ export function createSubjectKernelBinding({
     // protected owner. A future dedicated owner composition must use the
     // existing exact activation receipt, not this general graph route.
     if(method==='commitObjectGraph'&&(command.protected_history===true||
-      command.object?.object_id?.startsWith('c3-history-')||
+      (typeof command.object?.object_id==='string'&&command.object.object_id.startsWith('c3-history-'))||
       command.event?.event_type==='iwxa.kernel.protected-revision.v1'))
       refused('T3_PROTECTED_OWNER_WRITE_ACTIVATION_PENDING');
     const operation = method==='getObjectRevision'?PROTECTED_REVISION_READ:OPERATIONS[method];

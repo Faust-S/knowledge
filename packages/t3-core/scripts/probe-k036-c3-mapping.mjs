@@ -15,15 +15,17 @@ import { probeCurrentObjectHistoryCandidate } from "./probe-k036-current-object-
 import { probeAttachedHistoryCandidate } from "./probe-k036-attached-history.mjs";
 import { qualifyOriginalCompanySharedResultOnK036 } from "./qualify-k036-company-shared-result.mjs";
 import { PROJECT_PROCESS_PROTECTED_DECLARATIONS,PROJECT_PROCESS_PROTECTED_SCHEMA_IDS } from '../src/modules/base/owners/project-process-protected-declarations.mjs';
+import { qualifySignedProtectedRead } from "./qualify-k036-signed-protected-read.mjs";
 import { ORIGINAL_COMPANY_RECORD_SCHEMA } from "../src/t3/original-company-workspace-persistence.mjs";
 
 const root = resolve(import.meta.dirname, "..");
-const producerMode=process.argv[2]==="--protected-exchange-producers";
-const protectedCopy=process.argv[2]==="--protected-exchange-copy"||producerMode;
+const signedReadMode=process.argv[2]==="--protected-signed-read";
+const producerMode=process.argv[2]==="--protected-exchange-producers"||signedReadMode;
+const protectedCopy=process.argv[2]==="--protected-exchange-copy"||(producerMode&&!signedReadMode);
 const protectedClosure=process.argv[2]==="--protected-exchange-closure"||protectedCopy;
 const protectedLegacyFixture=process.argv[2]==="--protected-exchange-legacy-fixture";
 const protectedExchange=process.argv[2]==="--protected-exchange"||protectedClosure||protectedLegacyFixture;
-const protectedRoot=(protectedExchange||process.argv[2]==="--protected-runtime")?resolve(process.argv[3]):null;
+const protectedRoot=(signedReadMode||protectedExchange||process.argv[2]==="--protected-runtime")?resolve(process.argv[3]):null;
 const archive = join(root, "qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip");
 const archiveSha256 = "7075b8b9590ef1283e34ecb3c21dd9d1b7342697287e1aa150cd4f4a60860b68";
 const runtimeSha256 = "e1737245aba309e900203b458087ca07cb08d9ccc89901754e1122cbc9a01e78";
@@ -77,6 +79,14 @@ if(producerMode){
   writer.input_object_types=[...ids];writer.output_object_types=[...ids];
   writer.permissions.objects.read=[...ids];writer.permissions.objects.write=[...ids];
   writer.schemas={[anchorSchema]:declaration,...PROJECT_PROCESS_PROTECTED_DECLARATIONS};
+}
+const historyReaderId="qualification.c3.history-reader";
+if(signedReadMode){
+  const historyReader=passport(historyReaderId,"/history-reader/",false);
+  historyReader.input_object_types=[...PROJECT_PROCESS_PROTECTED_SCHEMA_IDS];
+  historyReader.permissions.objects.read=[...historyReader.input_object_types];
+  historyReader.permissions.operations=["t1.getObjectRevision"];
+  passports.push(historyReader);
 }
 const ordinaryExporterId="qualification.c3.ordinary-exporter";
 if(protectedExchange){
@@ -203,7 +213,11 @@ try {
   same("connected actual runtime contract",[writer.runtime_version,writer.contract_version,writer.mode],["0.3.6","1.3.0","full"]);
   check("writer composite operation granted",writer.granted_operations.includes("t1.commitObjectGraph"));
   check("reader composite operation not granted",!reader.granted_operations.includes("t1.commitObjectGraph"));
-  if(protectedExchange){
+  if(signedReadMode){
+    report.observations.signedProtectedRead=await qualifySignedProtectedRead({writer,reader:await connect(historyReaderId),
+      noGrantReader:reader,anchorSchema,revisionSchema,schemaVersion:version,serviceId:writerId,check,same,expectReject});
+    report.status="PASS_SIGNED_PROTECTED_READ";
+  }else if(protectedExchange){
     const containsArchiveText=(artifact,marker)=>{
       const file=join(temp,"protected-fixture.iwxa");writeFileSync(file,artifact.bytes);
       return execFileSync("unzip",["-p",file],{maxBuffer:16*1024*1024}).includes(Buffer.from(marker));
@@ -413,5 +427,5 @@ try {
   const output=protectedRoot?process.argv[4]:process.argv[2];
   if(output)writeFileSync(output,JSON.stringify(report,null,2)+"\n");
   console.log(JSON.stringify(report,null,2));
-  process.exit(["PASS_PRIMITIVES_AND_OWNER_FIXTURE_ONLY","PASS_PROTECTED_ORIGINAL_OWNER_FIXTURE_ONLY","OBSERVED_PROTECTED_EXCHANGE_BOUNDARIES","PASS_PROTECTED_EXCHANGE_CLOSURE","PASS_PROTECTED_EXCHANGE_COPY","LEGACY_INCOMPLETE_FIXTURE_WRITTEN"].includes(report.status)?0:1);
+  process.exit(["PASS_PRIMITIVES_AND_OWNER_FIXTURE_ONLY","PASS_PROTECTED_ORIGINAL_OWNER_FIXTURE_ONLY","OBSERVED_PROTECTED_EXCHANGE_BOUNDARIES","PASS_PROTECTED_EXCHANGE_CLOSURE","PASS_PROTECTED_EXCHANGE_COPY","LEGACY_INCOMPLETE_FIXTURE_WRITTEN","PASS_SIGNED_PROTECTED_READ"].includes(report.status)?0:1);
 }

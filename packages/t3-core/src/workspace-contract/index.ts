@@ -67,6 +67,7 @@ export {
   assertNoForbiddenContextKeys,
   type WorkspaceModuleContext,
   type KernelFacade,
+  type HostKernelOperationId,
   type RouterFacade,
   type CommandsFacade,
   type ViewsFacade,
