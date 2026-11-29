@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:'agent067-unified-file-route',pins:{"agent":"843461c20a43f224fe8335993c89dd7b32e868f1","agentTree":"81310150e74a82349cdfceb37be8b3ed24d86aab"},reason:"Verify unified local file opening and direct document attachment in actual Agent desktop without rebuilding Kernel or installer"});
+assert.deepEqual(req,{workflow,prepared:before,profile:'agent067-unified-file-route-guards',pins:{"agent":"f0f780c6d661219d8852b6bb601bc3f61b816b87","agentTree":"8f635a9921882911f1202a88defbacfc2b628706"},reason:"Verify corrected unified file route and diagnose every remaining desktop regression on exact Agent source"});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');

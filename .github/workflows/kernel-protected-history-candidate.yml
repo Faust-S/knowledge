@@ -1,4 +1,4 @@
-name: Agent 0.6.7 unified file route regression
+name: Agent 0.6.7 unified file route verified guards
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/**']
@@ -22,15 +22,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-personal-agent
-          ref: 843461c20a43f224fe8335993c89dd7b32e868f1
+          ref: f0f780c6d661219d8852b6bb601bc3f61b816b87
           path: exact-agent
           token: ${{ secrets.AGENT || secrets.DOMEN || secrets.T3 }}
           persist-credentials: false
           show-progress: false
       - name: Exact desktop inputs
         run: |
-          test "$(git -C exact-agent rev-parse HEAD)" = "843461c20a43f224fe8335993c89dd7b32e868f1"
-          test "$(git -C exact-agent rev-parse 'HEAD^{tree}')" = "81310150e74a82349cdfceb37be8b3ed24d86aab"
+          test "$(git -C exact-agent rev-parse HEAD)" = "f0f780c6d661219d8852b6bb601bc3f61b816b87"
+          test "$(git -C exact-agent rev-parse 'HEAD^{tree}')" = "8f635a9921882911f1202a88defbacfc2b628706"
       - name: Install existing exact desktop dependencies
         working-directory: exact-agent/desktop
         run: |
@@ -43,6 +43,17 @@ jobs:
           node --test --test-reporter=tap > "$RUNNER_TEMP/agent-file-route-tests-private.log" 2>&1 || rc=$?
           grep -E '^# (tests|pass|fail|skipped|cancelled|todo) [0-9]+$' "$RUNNER_TEMP/agent-file-route-tests-private.log" || true
           if [ "$rc" != 0 ]; then
+            node - "$RUNNER_TEMP/agent-file-route-tests-private.log" <<'NODE'
+          const fs=require('node:fs');
+          const lines=fs.readFileSync(process.argv[2],'utf8').split(/\r?\n/);
+          for(const [i,line] of lines.entries()){
+            if(!/^not ok [0-9]+ - /.test(line))continue;
+            const block=lines.slice(i,i+12).join('\n');
+            const name=line.replace(/^not ok [0-9]+ - /,'').slice(0,160);
+            const where=block.match(/(?:file:\/\/[^\s']*\/)?(tests\/[a-zA-Z0-9/._-]+\.test\.(?:mjs|cjs))(?::[0-9]+(?::[0-9]+)?)?/);
+            console.log(JSON.stringify({failedTest:name,location:where?.[1]??null}));
+          }
+          NODE
             grep -oE 'tests/[a-z0-9-]+\.test\.(mjs|cjs):[0-9]+:[0-9]+' "$RUNNER_TEMP/agent-file-route-tests-private.log" | sort -u | head -n 25 || true
             grep -oE 'ERR_[A-Z0-9_]+|preview_task_attachment_[a-z_]+' "$RUNNER_TEMP/agent-file-route-tests-private.log" | sort -u | head -n 20 || true
           fi
