@@ -9,10 +9,12 @@ concurrency:
   cancel-in-progress: false
 env:
   CENTER_PIN: 'eefd67c7bf7aafe0fb10e4b25946b1bd51b30bd6'
-  ONE_CORE_PIN: '509b31764f2057155c35d596adae10aaea6d972c'
+  ONE_CORE_PIN: 'b2da930e89449c8adecfad18b1c3d61e53b7cb59'
   PRIVATE_T3_PIN: '1a378fee98988902ab195f93e1dbaed2abf466be'
   ATLAS_PIN: 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'
   BRTEST_PIN: '7cfb17870042cac824644140b7f0a587e244a20e'
+# Run only the unfinished original relay and private source qualification.
+# Center source/native jobs are recorded separately in run 46309180864.
 jobs:
   original-relay:
     runs-on: ubuntu-latest
@@ -63,50 +65,3 @@ jobs:
           echo "PRIVATE_T3_NODE_EXIT=$code"
           rm -f "$log"
           exit "$code"
-  center:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-2022]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 22
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/Center
-          ref: ${{ env.CENTER_PIN }}
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/Atlas
-          ref: ${{ env.ATLAS_PIN }}
-          path: vendor/atlas
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/Br-test
-          ref: ${{ env.BRTEST_PIN }}
-          path: vendor/brtest
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.16.0'
-      - name: Verify exact sources
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$CENTER_PIN"
-          test "$(git -C vendor/atlas rev-parse HEAD)" = "$ATLAS_PIN"
-          test "$(git -C vendor/brtest rev-parse HEAD)" = "$BRTEST_PIN"
-      - run: npm install --no-audit --no-fund
-      - if: matrix.os == 'ubuntu-latest'
-        run: npm test
-      - run: npm run build
-      - if: matrix.os == 'windows-2022'
-        uses: dtolnay/rust-toolchain@stable
-      - if: matrix.os == 'windows-2022'
-        name: Native Rust boundary tests
-        shell: pwsh
-        run: |
-          cargo test --manifest-path src-tauri/Cargo.toml management_inventory_boundary_tests
-          if ($LASTEXITCODE -ne 0) {throw 'CENTER_MANAGEMENT_NATIVE_TEST_FAILED'}
