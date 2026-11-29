@@ -1,0 +1,98 @@
+name: D08 D03 original plan comparison
+on:
+  push:
+    branches: ['ci/once/d08-d03-artbazy-continuation/**']
+    paths: ['.github/ci-requests/d08-d03-artbazy-continuation.json']
+permissions:
+  contents: read
+concurrency:
+  group: d08-d03-artbazy-continuation
+  cancel-in-progress: false
+jobs:
+  qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Admit exact once request
+        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-d03-artbazy-continuation --profile marketops-artbazy-original-plan-reader --revision domain=afe5e59de05a5cf43489a81719bbc75cc92f55e0 --revision site=1449198b75a5457daacc4c6db83fbe763c8eb128 --revision artbazy_site=0cf860d62d8505f9b77ff68a54d2408123787a29 --reason correct-domain-owner-and-explicit-saved-plan-continuation
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops
+          ref: 'afe5e59de05a5cf43489a81719bbc75cc92f55e0'
+          path: domain
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops.ru
+          ref: '1449198b75a5457daacc4c6db83fbe763c8eb128'
+          path: site
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: '0cf860d62d8505f9b77ff68a54d2408123787a29'
+          path: artbazy-site
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Qualify exact original sources and both plan readers
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C domain rev-parse HEAD)" = 'afe5e59de05a5cf43489a81719bbc75cc92f55e0'
+          test "$(git -C site rev-parse HEAD)" = '1449198b75a5457daacc4c6db83fbe763c8eb128'
+          test "$(git -C artbazy-site rev-parse HEAD)" = '0cf860d62d8505f9b77ff68a54d2408123787a29'
+          for f in iwxa-domain-boundaries.mjs iwxa-domain-boundaries.d.mts; do
+            cmp "domain/model/$f" "site/src/lib/$f"
+            cmp "domain/model/$f" "site/t2-site-module/marketops/decision/$f"
+          done
+          echo D08_D03_CANONICAL_INPUTS=PASS
+          gate() {
+            local name="$1"
+            shift
+            local log="$RUNNER_TEMP/d08-d03-$name.log"
+            local code=0
+            "$@" >"$log" 2>&1 || code=$?
+            grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$|^D08_D03_[A-Z_]+=(PASS|[0-9]+)$|^D08_BUSINESS_PROJECT_SCHEMA=[0-9]+/[0-9]+$' "$log" || true
+            sed -nE 's/^not ok ([0-9]+).*/D08_FAILED_TEST_INDEX=\1/p' "$log" | head -50 || true
+            grep -oE '\bTS[0-9]{4}\b' "$log" | sort -u | head -30 || true
+            if [ "$code" -ne 0 ]; then
+              echo "D08_D03_${name}=FAIL"
+              return "$code"
+            fi
+            echo "D08_D03_${name}=PASS"
+          }
+          cd domain
+          gate DOMAIN_BOUNDARY node --test tests/iwxa-domain-boundaries.test.mjs
+          gate DOMAIN_ALL node --test tests/*.test.mjs
+          cd ../site
+          gate ORIGINAL_D03_READER node --test ../artbazy-site/runtime/artbazy-module/w5-marketops-plan-comparison.test.mjs
+          gate CROSS_CONTRACT node tests/d08-artbazy-comparison-contract.mjs ../artbazy-site/runtime/artbazy-module/w5-marketops-plan-comparison.mjs
+          gate INSTALL npm ci --no-audit --no-fund
+          gate UI node --import tsx --test tests/marketops-artbazy-continuation.test.mjs tests/iwxa-domain-boundaries.test.mjs tests/business-entry-routes.test.mjs tests/business-project-viewer.test.mjs tests/enterprise-transition-route.test.mjs tests/enterprise-domain-work-decision-route.test.mjs
+          gate PASSPORT_DEPENDENCY python -m pip install --disable-pip-version-check jsonschema==4.23.0
+          gate PASSPORT npm run test:d08:project-passport
+          gate TYPECHECK npm run check:types
+          gate ADAPTERS npm run test:d08:adapters
+          gate LINT npm run lint
+      - name: Remove private checkouts and transient outputs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/artbazy-site"
+          rm -f -- "$RUNNER_TEMP"/d08-d03-*.log
