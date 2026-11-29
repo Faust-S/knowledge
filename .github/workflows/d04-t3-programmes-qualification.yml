@@ -1,0 +1,202 @@
+name: D04 T3 0.4.0 training programmes source and dist qualification
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'ci/once/d04-t3-programmes-qualification/**'
+    paths:
+      - '.github/ci-requests/d04-t3-programmes-qualification.json'
+permissions:
+  contents: read
+concurrency:
+  group: d04-life-os-refs/heads/work/2026-11-25-d04-local-time-qualification
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout public qualification harness
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify deliberate immutable request
+        run: |
+          python3 tools/ci/verify_once_request.py \
+            --repository Faust-S/knowledge --workflow d04-t3-programmes-qualification \
+            --profile t3-040-programmes-source-and-dist \
+            --revision site=a5ff2ab6c01e04fedbfdc083833012a94ddfbcee \
+            --revision subject=c41ad3bf4d43f07d21b2e80285793b3640706c1a \
+            --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
+            --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+      - name: Confirm existing authorized access to private source
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        run: bash scripts/d04-private-source-preflight.sh D04_DOMEN_ACCESS Faust-S/bazmed.ru Faust-S/bazmed Faust-S/T3
+      - name: Checkout exact site
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/bazmed.ru
+          ref: a5ff2ab6c01e04fedbfdc083833012a94ddfbcee
+          token: ${{ secrets.DOMEN }}
+          path: d04-private/site
+          persist-credentials: false
+      - name: Checkout exact subject
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/bazmed
+          ref: c41ad3bf4d43f07d21b2e80285793b3640706c1a
+          token: ${{ secrets.DOMEN }}
+          path: d04-private/subject
+          persist-credentials: false
+      - name: Checkout original T3 platform
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
+          path: original-platform
+          persist-credentials: false
+      - name: Checkout original domain assistant
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          path: d04-private/assistant
+          persist-credentials: false
+      - name: Verify immutable identities and canonical nutrition copies
+        run: |
+          set -euo pipefail
+          test "$(git -C d04-private/site rev-parse HEAD)" = "a5ff2ab6c01e04fedbfdc083833012a94ddfbcee"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "944cfbd6df71a9e37965248199ef2bcb049d1cc8"
+          test "$(git -C d04-private/subject rev-parse HEAD)" = "c41ad3bf4d43f07d21b2e80285793b3640706c1a"
+          test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "fa829daf8cb6e18f50d2989c3d71e7fed30c10b4"
+          test "$(git -C original-platform rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+          test "$(git -C original-platform rev-parse HEAD^{tree})" = "defba0b7f2074bc8bd2ac6a981495454be9f7fbe"
+          test "$(git -C d04-private/assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
+          for name in NUTRITION_COMPONENTS_V0_1.json NUTRITION_INTAKE_V0_1.mjs NUTRITION_INTAKE_V0_1.d.mts NUTRITION_DAY_RESULT_V0_1.mjs NUTRITION_DAY_RESULT_V0_1.d.mts NUTRITION_RECIPE_RESULT_V0_1.mjs NUTRITION_RECIPE_RESULT_V0_1.d.mts NUTRITION_SUPPLEMENT_RESULT_V0_1.mjs NUTRITION_SUPPLEMENT_RESULT_V0_1.d.mts NUTRITION_DIETARY_REFERENCES_RU_V0_1.json NUTRITION_DIETARY_COMPARISON_V0_1.mjs NUTRITION_DIETARY_COMPARISON_V0_1.d.mts; do
+            cmp --silent "d04-private/site/src/lib/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          for name in TRAINING_PLAN_FACT_V0_1.mjs TRAINING_PLAN_FACT_V0_1.d.mts TRAINING_EXERCISE_CATALOG_V0_1.json TRAINING_EXERCISE_CATALOG_V0_1.mjs TRAINING_EXERCISE_CATALOG_V0_1.d.mts TRAINING_SESSION_RESULT_V0_1.mjs TRAINING_SESSION_RESULT_V0_1.d.mts TRAINING_PROGRESS_V0_1.mjs TRAINING_PROGRESS_V0_1.d.mts TRAINING_PROGRAM_RESULT_V0_1.mjs TRAINING_PROGRAM_RESULT_V0_1.d.mts; do
+            cmp --silent "d04-private/site/src/lib/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          echo D04_CANONICAL_TRAINING=11/11
+          echo D04_CANONICAL_NUTRITION=12/12
+          echo D04_EXACT_REVISIONS=PASS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install site dependencies
+        working-directory: d04-private/site
+        run: |
+          if npm ci --no-audit --no-fund --include=dev >"$RUNNER_TEMP/d04-install.log" 2>&1; then
+            echo D04_NPM_CI=PASS
+          else
+            echo D04_NPM_CI=FAIL
+            exit 1
+          fi
+      - name: All existing canonical subject tests
+        id: subject
+        continue-on-error: true
+        working-directory: d04-private/subject
+        run: |
+          set +e
+          node --experimental-strip-types --test docs/life-os/tests/*.test.mjs >"$RUNNER_TEMP/d04-subject.log" 2>&1
+          result=$?
+          set -e
+          grep -E '^# (tests|pass|fail|skipped|cancelled) [0-9]+$' "$RUNNER_TEMP/d04-subject.log" | tail -7 || true
+          if [ "$result" -ne 0 ]; then echo D04_SUBJECT=FAIL; exit "$result"; fi
+          echo D04_SUBJECT=PASS
+      - name: All existing site source tests
+        id: site
+        continue-on-error: true
+        working-directory: d04-private/site
+        run: |
+          set +e
+          node --import tsx --test tests/*.test.mjs >"$RUNNER_TEMP/d04-site.log" 2>&1
+          result=$?
+          set -e
+          grep -E '^# (tests|pass|fail|skipped|cancelled) [0-9]+$' "$RUNNER_TEMP/d04-site.log" | tail -7 || true
+          if [ "$result" -ne 0 ]; then python3 "$GITHUB_WORKSPACE/tools/ci/d04_safe_diagnostics.py" research "$RUNNER_TEMP/d04-site.log"; echo D04_SITE_SOURCE=FAIL; exit "$result"; fi
+          echo D04_SITE_SOURCE=PASS
+      - name: Site TypeScript and existing tool link check
+        id: types
+        continue-on-error: true
+        working-directory: d04-private/site
+        run: |
+          set +e
+          ./node_modules/.bin/tsc --noEmit --pretty false >"$RUNNER_TEMP/d04-types.log" 2>&1
+          t=$?
+          npm run check:tool-links >"$RUNNER_TEMP/d04-tool-links.log" 2>&1
+          l=$?
+          set -e
+          if [ "$t" -ne 0 ]; then
+            python3 "$GITHUB_WORKSPACE/tools/ci/d04_safe_diagnostics.py" types "$RUNNER_TEMP/d04-types.log" || true
+            echo D04_SITE_TYPES=FAIL
+          else echo D04_SITE_TYPES=PASS; fi
+          if [ "$l" -ne 0 ]; then echo D04_TOOL_LINKS=FAIL; else echo D04_TOOL_LINKS=PASS; fi
+          test "$t" -eq 0 && test "$l" -eq 0
+      - name: Import verified original released T3 archive
+        id: archive
+        working-directory: d04-private/site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/platform-inputs.zip"
+          if ! gh api repos/Faust-S/knowledge/releases/assets/805470807 -H 'Accept: application/octet-stream' >"$archive" 2>"$RUNNER_TEMP/d04-archive-download.log"; then
+            echo D04_PLATFORM_DOWNLOAD=FAIL
+            exit 1
+          fi
+          printf '%s  %s\n' '808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964' "$archive" | sha256sum --check --status
+          if npm run t3:platform:import -- "$archive" >"$RUNNER_TEMP/d04-archive.log" 2>&1; then echo D04_ORIGINAL_T3_ARCHIVE=PASS; else echo D04_ORIGINAL_T3_ARCHIVE=FAIL; exit 1; fi
+      - name: Prepare and typecheck original T3 Host
+        id: host
+        continue-on-error: true
+        working-directory: d04-private/site
+        run: |
+          set -euo pipefail
+          if npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original-platform/packages/t3-core" runtime/t3-platform/0.4.0/prepared-host runtime/t3-platform/0.4.0/platform-inputs.zip "$GITHUB_WORKSPACE/d04-private/assistant/browser-local-inference/domain-assistant" >"$RUNNER_TEMP/d04-host.log" 2>&1; then
+            echo D04_ORIGINAL_T3_HOST=PASS
+          else
+            echo D04_ORIGINAL_T3_HOST=FAIL
+            python3 "$GITHUB_WORKSPACE/tools/ci/d04_safe_diagnostics.py" types "$RUNNER_TEMP/d04-host.log" || true
+            grep -Eo 'BAZMED_T3_[A-Z0-9_]+|BAZMED_T2_[A-Z0-9_]+|error TS[0-9]+|ERR_[A-Z0-9_]+' "$RUNNER_TEMP/d04-host.log" | sort -u | head -30 || true
+            exit 1
+          fi
+      - name: Assemble and verify single production dist
+        id: dist
+        if: steps.host.outcome == 'success'
+        continue-on-error: true
+        working-directory: d04-private/site
+        run: |
+          set -euo pipefail
+          if npm run build >"$RUNNER_TEMP/d04-dist.log" 2>&1 && npm run release:check-dist >"$RUNNER_TEMP/d04-dist-check.log" 2>&1; then
+            echo D04_T3_ONE_DIST=PASS
+          else
+            echo D04_T3_ONE_DIST=FAIL
+            grep -Eo 'T3_DOMAIN_OFFLINE_[A-Z0-9_]+|T3_PWA_[A-Z0-9_]+' "$RUNNER_TEMP/d04-dist.log" | sort -u | head -20 || true
+            grep -Eo 'BAZMED_T3_[A-Z0-9_]+|D04_[A-Z0-9_]+|error TS[0-9]+|ERR_[A-Z0-9_]+' "$RUNNER_TEMP/d04-dist.log" "$RUNNER_TEMP/d04-dist-check.log" 2>/dev/null | cut -d: -f2- | sort -u | head -30 || true
+            exit 1
+          fi
+      - name: Qualification result without private artifacts or browser claims
+        if: always()
+        env:
+          SUBJECT: ${{ steps.subject.outcome }}
+          SITE: ${{ steps.site.outcome }}
+          TYPES: ${{ steps.types.outcome }}
+          ARCHIVE: ${{ steps.archive.outcome }}
+          HOST: ${{ steps.host.outcome }}
+          DIST: ${{ steps.dist.outcome }}
+        run: |
+          printf 'D04_SUBJECT=%s\nD04_SITE=%s\nD04_TYPES=%s\nD04_ARCHIVE=%s\nD04_HOST=%s\nD04_DIST=%s\n' "$SUBJECT" "$SITE" "$TYPES" "$ARCHIVE" "$HOST" "$DIST"
+          echo D04_BROWSER_KERNEL_WRITE_EXCHANGE=NOT_RUN
+          echo D04_PRODUCT_ACCEPTED=false
+          test "$SUBJECT/$SITE/$TYPES/$ARCHIVE/$HOST/$DIST" = 'success/success/success/success/success/success'
