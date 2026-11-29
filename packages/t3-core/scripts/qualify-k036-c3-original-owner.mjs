@@ -594,3 +594,110 @@ export async function qualifyOriginalC3OwnerOnProtectedK036({client,reconnect,an
     fullAudit:fullAudit.length,originalRuntimeReconnect:true,physicalBrowser:false,exchangeQualified:false,productionAdapterApproved:false};
 }
 
+// W07.1: observe original Exchange behavior with the qualified protected
+// history candidate. The boundary report is evidence, NOT acceptance of
+// incomplete, unauthorized or copied archives. All fixtures are synthetic.
+export async function observeProtectedOriginalC3Exchange({client,limitedExporter,ordinaryExporter,openEmpty,
+    anchorSchema,revisionSchema,schemaVersion,serviceId,containsArchiveText,check,same,expectReject}){
+  const scope='qualification-c3-protected-exchange',copyScope=scope+'-copy';
+  const options={historyMode:'protected',anchorSchema,revisionSchema,schemaVersion,serviceId};
+  const open=(c,workspaceId,extra={})=>openK036C3QualificationOwner({client:c,workspaceId,...options,...extra});
+  const pack={workspaces:[scope],include_history:true,include_relations:true,include_assets:true,include_schemas:true};
+  const observations={};
+  const marker='qualification-protected-history-exclusive-original-name';
+  const observe=async action=>{
+    try{return {status:'RETURNED',value:await action()};}
+    catch(error){return {status:'REJECTED',code:typeof error?.code==='string'?error.code:null};}
+  };
+  const summarize=({status,code})=>({status,...(code?{code}:{})});
+  const importArchive=async(c,archive,plan={mode:'full'})=>{
+    const preview=await c.t2.importPreview(archive.bytes);
+    return c.t2.importCommit({preview_token:preview.preview_token,package_digest:preview.package_digest,plan});
+  };
+  await client.t1.createWorkspace({workspace_id:scope,profile:'personal'});
+  await client.t1.commitObjectGraph({workspace_id:scope,idempotency_key:'exchange-original-material',
+    object:{object_id:materialId,schema_id:anchorSchema,schema_version:schemaVersion,base_revision:0,
+      data:{kind:'material',value:'source observation'}},event:{event_type:'qualification.original-material'}});
+  const materialBytes=new Uint8Array([1,3,5,7,9,0,255]);
+  await client.t1.putAsset({workspace_id:scope,object_id:materialId,asset_id:'exchange-original-attachment',
+    mime:'application/octet-stream',bytes:materialBytes,base_revision:0,event:{event_type:'qualification.material.attachment',
+      idempotency_key:'exchange-material-attachment'}});
+  const objects=[(await client.t1.getObject(scope,materialId)).object],draft=method();
+  const original=await open(client,scope);
+  const recordIds={project:'exchange-original-project@1',
+    works:Object.fromEntries(draft.steps.map(s=>[projectId+'.'+s.id,'exchange-original-'+s.id+'@1']))};
+  const made=await createWorkspaceMethodThroughSourceOwner({owner:original.owner,workspaceId:scope,objects,draft,recordIds,knowledgeAt:time});
+  same('exchange fixture creates actual original five-record method',made.createdCount,5);
+  const target=edit(draft,'analyse','Revised original analysis');
+  const args={workspaceId:scope,projectId,expected:made.method,draft:target,objects,operationId:'exchange-partial-edit',knowledgeAt:time2};
+  const interrupted={...Object.fromEntries(['create','revise','release','load','sourceIdentityExists','history','historyThrough','audit']
+    .map(name=>[name,original.owner[name].bind(original.owner)])),revise:async(kind,input)=>{
+      if(kind==='work'&&input.workId===projectId+'.review')
+        throw Object.assign(Error('fixture interruption before dependent Work'),{code:'FIXTURE_INTERRUPTED'});
+      return original.owner.revise(kind,input);
+    }};
+  await expectReject('exchange fixture partial original revision',()=>applyWorkspaceMethodRevision({...args,owner:interrupted}),['FIXTURE_INTERRUPTED']);
+  same('exchange fixture partial method before export',(await inspectWorkspaceMethodRevision({...args,owner:original.owner})).state,'PARTIAL');
+  // A separate original source object contains the marker ONLY in its past
+  // revision (not in any immutable Project methodology creation plan).
+  const other={workspaceId:scope,projectId:'history-exclusive',name:marker,domainApplicability:['generic']};
+  await original.owner.create('project',{...other,recordId:'exchange-exclusive-1',knowledgeAt:time});
+  await original.owner.revise('project',{...other,name:'Current source name',recordId:'exchange-exclusive-2',
+    baseRevisionId:'exchange-exclusive-1',knowledgeAt:time2});
+  const audit=order(await original.owner.audit());
+  const records=await Promise.all(audit.map(r=>original.gateway.record(r.recordId)));
+  same('exchange fixture complete source history count',audit.length,8);
+  check('historical marker absent from visible current catalog',
+    !exact(await client.t1.listObjects({workspace_id:scope})).includes(marker));
+  check('historical marker absent from generic original journal',
+    !exact(await client.t1.listEventsSince(scope,'')).includes(marker));
+  const full=await client.t2.exportPackage(pack);
+  check('authorized full original Exchange includes past snapshot',containsArchiveText(full,marker));
+  observations.fullArchive={objects:full.manifest.counts.objects,events:full.manifest.counts.events,assets:full.manifest.counts.assets};
+  for(const [key,who] of [['schemaRestricted',limitedExporter],['noHistoryGrant',ordinaryExporter]]){
+    const r=await observe(()=>who.t2.exportPackage(pack));
+    observations[key]={...summarize(r),historySnapshotVisible:r.status==='RETURNED'&&containsArchiveText(r.value,marker)};
+  }
+  const incomplete=await observe(()=>client.t2.exportPackage({...pack,include_history:false}));
+  observations.noHistoryExport={...summarize(incomplete),objects:incomplete.value?.manifest.counts.objects??null};
+  // Independently restore the full package through original secure preview
+  // and commit, and compare original record identities and material bytes.
+  const fresh=await openEmpty();
+  const restored=await observe(async()=>{
+    await importArchive(fresh,full);
+    const owner=await open(fresh,scope);
+    const restoredAudit=order(await owner.owner.audit());
+    same('full restored canonical audit equals source audit',exact(restoredAudit),exact(audit));
+    same('full restored exact original records',exact(await Promise.all(audit.map(r=>owner.gateway.record(r.recordId)))),exact(records));
+    same('full restored actual material bytes',Array.from((await fresh.t1.getAsset(scope,'exchange-original-attachment')).bytes),Array.from(materialBytes));
+    same('full restored compact current catalog',(await fresh.t1.listObjects({workspace_id:scope})).length,7);
+    same('full restored original Exchange semantic digest',(await fresh.t2.exportPackage(pack)).manifest.semantic_digest,full.manifest.semantic_digest);
+    const restoredObjects=[(await fresh.t1.getObject(scope,materialId)).object],resumeArgs={...args,owner:owner.owner,objects:restoredObjects};
+    const partial=await inspectWorkspaceMethodRevision(resumeArgs);
+    same('restored method retains partial operation',[partial.state,partial.confirmedCount,partial.pendingCount],['PARTIAL',1,1]);
+    const done=await applyWorkspaceMethodRevision(resumeArgs);
+    same('restored method resumes missing original Work only',[done.alreadyPresentCount,done.revisedCount],[1,1]);
+    same('restored current methodology equals target',exact((await readWorkspaceMethodFromSourceOwner({owner:owner.owner,workspaceId:scope,projectId})).draft),exact(target));
+    same('restored first methodology unchanged',exact((await readHistoricalWorkspaceMethod({owner:owner.owner,workspaceId:scope,projectId,expected:made.method})).draft),exact(draft));
+    const replay=await applyWorkspaceMethodRevision(resumeArgs);
+    same('restored completed operation is idempotent',[replay.alreadyPresentCount,replay.revisedCount],[2,0]);
+    same('restored audit has only one additional revision',(await owner.owner.audit()).length,audit.length+1);
+    return {exactHistory:true,materialBytes:true,resumed:true,idempotent:true};
+  });
+  observations.sameIdRestore={...summarize(restored),...restored.value};
+  if(incomplete.status==='RETURNED'){
+    const empty=await openEmpty();
+    const r=await observe(()=>importArchive(empty,incomplete.value));
+    const head=await empty.t1.getWorkspace(scope);
+    observations.noHistoryImport={...summarize(r),workspaceCreated:!!head,
+      historicalReadAvailable:!!head&&!!await empty.t1.getObjectRevision(scope,'exchange-exclusive-1').catch(()=>null)};
+  }else observations.noHistoryImport={status:'NOT_APPLICABLE'};
+  const independent=await openEmpty();
+  const copied=await observe(()=>importArchive(independent,full,{mode:'new-workspace',target_workspace:copyScope,workspace_id_map:{[scope]:copyScope}}));
+  const copiedWorkspace=await independent.t1.getWorkspace(copyScope);
+  const copyRead=copiedWorkspace?await observe(()=>independent.t1.getObjectRevision(copyScope,'exchange-exclusive-1')):null;
+  observations.independentCopy={...summarize(copied),workspaceCreated:!!copiedWorkspace,
+    historyReadable:copyRead?.status==='RETURNED'&&!!copyRead.value,historyReadStatus:copyRead?.status??null};
+  return {status:'OBSERVED_PROTECTED_EXCHANGE_BOUNDARIES',...observations,productionAdapterApproved:false};
+}
+
