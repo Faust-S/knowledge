@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-material-pages",
+  "prepared_sha": "ecb91569a397e0f12ed31c4f056cb4ba70bd0902",
+  "profile": "0.4.0-product-next-admission-economics",
+  "revisions": {
+    "site": "0d2fb14578c5e880f21cc308ecadc15a75985dbd",
+    "subject": "913283aafbc62db0daa0d48f993f5c011a707f5d",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
