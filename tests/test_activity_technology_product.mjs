@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {buildD05RouteQualityComparisonExample,reviewD05ResultSelection,prepareD05DisclosureCandidate}
  from '../modules/activity-base-anonymizer/d05-route-comparison.mjs';
 import {groupPersonalRoutineEvidence,preparePersonalTechnologyProduct,preparePersonalRecipientActivation,
- prepareD05TechnologyProduct,prepareD05RecipientInputs,validateTechnologyProduct,reviewTechnologyRecipientReadiness,PERSONAL_TARGET,D05_TARGET}
+ prepareD05TechnologyProduct,prepareD05RecipientInputs,validateTechnologyProduct,reviewTechnologyRecipientReadiness,readLocalTechnologyPreview,PERSONAL_TARGET,D05_TARGET}
  from '../modules/activity-base-anonymizer/technology-product.mjs';
 
 import {personalRows,personalProposal,personalBinding,d05Candidate,d05Binding} from './activity_technology_product_fixture.mjs';
@@ -150,4 +150,36 @@ test('recipient readiness identifies unusable legacy duration and unbound scoped
  assert.deepEqual(review.blockers,['TECHNOLOGY_D05_DURATION_REQUIRES_FIXED_UNIT','TECHNOLOGY_D05_GUIDANCE_SCOPE_UNRESOLVED']);
  assert.deepEqual(review.duration_issues,[op.operation_id]);assert.equal(review.unresolved_guidance.length,1);
  assert.equal(JSON.stringify(data),before);assert.equal(review.activated,false);
+});
+
+test('existing local product preview is reopened exactly for both recipient types',async()=>{
+ const original=[await preparePersonalTechnologyProduct(personalRows(),'routine_001',personalProposal()),
+  await prepareD05TechnologyProduct(d05Candidate(),'Sheet part route')];
+ for(const value of original){
+  const raw=JSON.parse(JSON.stringify(value)),before=JSON.stringify(raw);
+  const loaded=await readLocalTechnologyPreview(raw);
+  assert.deepEqual(loaded,value);assert.notEqual(loaded.object_data,raw.object_data);
+  assert.equal(JSON.stringify(raw),before);
+  assert.equal(loaded.export_allowed,false);assert.equal(loaded.iwxa_package,null);
+  assert.equal(loaded.disclosure_status,'REQUIRES_OWNER_REVIEW');
+  assert.equal(loaded.recipient_validation,'REQUIRES_ORIGINAL_CONSUMER');
+ }
+});
+test('local preview cannot transfer rights, screening or a changed revision',async()=>{
+ const p=await preparePersonalTechnologyProduct(personalRows(),'routine_001',personalProposal());
+ for(const change of [{export_allowed:true},{iwxa_package:{}},{anonymity:'ESTABLISHED'},{recipient_validation:'PASS'},
+  {disclosure_status:'APPROVED'},{schema_version:'0.1'},{schema_id:'other'},{status:'ORIGINAL_TECHNOLOGY_RELEASED'},
+  {product_sha256:'invalid'},{owner_approved:true},{reports:[]},{source:{}}]){
+  await assert.rejects(()=>readLocalTechnologyPreview({...p,...change}),{code:'TECHNOLOGY_LOCAL_DRAFT_PROFILE'});
+ }
+ for(const value of [null,[],p.object_data,{...p,product_sha256:'f'.repeat(64)},
+  {...p,object_data:{...p.object_data,title:'Different revision'}}]){
+  await assert.rejects(()=>readLocalTechnologyPreview(value));
+ }
+ const {reviseTechnologyProductText}=await import('../modules/activity-base-anonymizer/technology-product-revision.mjs');
+ const next=await reviseTechnologyProductText(p,{base_product_sha256:p.product_sha256,edits:[
+  {path:'object_data.title',previous:p.object_data.title,replacement:'Weekly commitments review',reason:'Generalize'}]});
+ assert.notEqual(next.preview.product_sha256,p.product_sha256);
+ assert.deepEqual(await readLocalTechnologyPreview(JSON.parse(JSON.stringify(next.preview))),next.preview);
+ await assert.rejects(()=>readLocalTechnologyPreview({...next.preview,product_sha256:p.product_sha256}),{code:'TECHNOLOGY_LOCAL_DRAFT_CHANGED'});
 });

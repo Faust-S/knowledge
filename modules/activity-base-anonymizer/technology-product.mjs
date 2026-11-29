@@ -165,6 +165,19 @@ async function preview(data){
   disclosure_status:'REQUIRES_OWNER_REVIEW',recipient_validation:'REQUIRES_ORIGINAL_CONSUMER',
   anonymity:'NOT_ESTABLISHED',export_allowed:false,iwxa_package:null};
 }
+// Read the existing local preview as a draft, not an archive, source authority
+// or owner decision. Recreate its digest from the validated subject content.
+export async function readLocalTechnologyPreview(raw){
+ need(exact(raw,['status','schema_id','schema_version','object_data','product_sha256','disclosure_status',
+  'recipient_validation','anonymity','export_allowed','iwxa_package'])&&
+  raw.status==='LOCAL_TECHNOLOGY_PRODUCT_PREVIEW'&&raw.schema_id===TECHNOLOGY_SCHEMA&&
+  raw.schema_version===TECHNOLOGY_VERSION&&raw.disclosure_status==='REQUIRES_OWNER_REVIEW'&&
+  raw.recipient_validation==='REQUIRES_ORIGINAL_CONSUMER'&&raw.anonymity==='NOT_ESTABLISHED'&&
+  raw.export_allowed===false&&raw.iwxa_package===null&&hex(raw.product_sha256),'TECHNOLOGY_LOCAL_DRAFT_PROFILE');
+ const value=await preview(raw.object_data);
+ need(value.product_sha256===raw.product_sha256,'TECHNOLOGY_LOCAL_DRAFT_CHANGED');
+ return value;
+}
 /** Existing Activity D05 proposal is a source-local draft, never a grant.
  * Unspecified conditions can be resolved by complete explicit functional
  * requirements and adaptation rules; ambiguous operations and missing

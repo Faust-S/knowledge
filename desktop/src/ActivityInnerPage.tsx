@@ -1,5 +1,6 @@
 import {useContext,type Dispatch,type SetStateAction,type ReactNode} from 'react';
 import {TechnologyReleaseContext} from './TechnologyReleasePanel';
+import {TechnologyDraftHandoffPanel} from './TechnologyDraftHandoffPanel';
 import {PersonalRoutineReviewPanel} from './PersonalRoutineReviewPanel';
 import {DomainRouteComparison} from './DomainRouteComparison';
 import {ProcessToolReview} from './ProcessToolReview';
@@ -141,6 +142,7 @@ export function ActivityInnerPage({page,data,actions,process,object,candidate,ma
  case 'Выпуск и обмен':return <div className="activity-v7-grid">
   <Card title="Выпуск .iwxa">{releaseHost?<Note>Владелец выпуска подключён. Каждая редакция проверяется отдельно.</Note>:<Note hold>HOLD · выпуск закрыт</Note>}
    <p>Откройте подготовленный предметный продукт, проверьте его содержимое и передайте владельцу для выпуска через Exchange.</p>
+   <TechnologyDraftHandoffPanel/>
    <div className="activity-v7-actions"><button onClick={()=>go('Личные технологии')}>Личные технологии</button>
     <button onClick={()=>go('Группировка маршрутов')}>Производственные технологии</button></div></Card>
   <Card title="Внутренняя проверка"><p>Если у Host есть отдельное подписанное право, можно записать структурный черновик в другую Workspace того же principal.</p><button onClick={()=>go('Черновик и восстановление')}>Открыть проверку черновика</button></Card></div>;

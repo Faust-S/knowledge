@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {preparePersonalTechnologyProduct,TECHNOLOGY_SCHEMA,TECHNOLOGY_VERSION} from '../modules/activity-base-anonymizer/technology-product.mjs';
+import {preparePersonalTechnologyProduct,readLocalTechnologyPreview,TECHNOLOGY_SCHEMA,TECHNOLOGY_VERSION} from '../modules/activity-base-anonymizer/technology-product.mjs';
 import {releaseAcceptedTechnology,importTechnologyArchive} from '../modules/activity-base-anonymizer/technology-product-exchange.mjs';
 import {createTechnologyReleaseHost} from '../modules/activity-base-anonymizer/technology-release-host.mjs';
 import {personalRows,personalProposal} from './activity_technology_product_fixture.mjs';
@@ -149,4 +149,21 @@ test('invalidation after physical save never claims a successful release or no f
  assert.equal(r.status,'TECHNOLOGY_SAVED_CONFIRMATION_UNCERTAIN');
  assert.equal(r.file_saved,true);assert.equal(r.export_confirmed,false);
  assert.ok(!x.calls.includes('confirm'));h.dispose();
+});
+
+test('reopened local draft does not authorize Exchange until the original owner confirms',async()=>{
+ const p=await preparePersonalTechnologyProduct(personalRows(),'routine_001',personalProposal());
+ const local=await readLocalTechnologyPreview(JSON.parse(JSON.stringify(p)));
+ const request={product_sha256:local.product_sha256,object_data:local.object_data};
+ const x=await fixture();let calls=0;
+ const declined=bindOwner(x,async()=>{calls++;return null;});
+ assert.equal((await declined.port.reviewAndRelease(request)).status,'TECHNOLOGY_RELEASE_CANCELLED');
+ assert.equal(calls,1);assert.deepEqual(x.calls,[]);declined.dispose();
+ const allowed=bindOwner(x,async(r,current)=>{
+  assert.deepEqual(r,request);assert.equal(current(),true);
+  x.calls.push('owner-review');return x.input;
+ });
+ assert.equal((await allowed.port.reviewAndRelease(request)).status,'ORIGINAL_TECHNOLOGY_RELEASED');
+ assert.deepEqual(x.calls,['owner-review','put','preview','export','save','confirm']);
+ assert.equal(local.export_allowed,false);allowed.dispose();
 });

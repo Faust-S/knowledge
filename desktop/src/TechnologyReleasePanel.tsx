@@ -1,5 +1,5 @@
 import {createContext,useContext,useLayoutEffect,useRef,useState} from 'react';
-import {reviewTechnologyRecipientReadiness,type ProductPreview} from '../../modules/activity-base-anonymizer/technology-product.mjs';
+import {readLocalTechnologyPreview,reviewTechnologyRecipientReadiness,type ProductPreview} from '../../modules/activity-base-anonymizer/technology-product.mjs';
 import type {TechnologyReleasePort,TechnologyReleaseResult} from '../../modules/activity-base-anonymizer/technology-release-host.mjs';
 export const TechnologyReleaseContext=createContext<TechnologyReleasePort|null>(null);
 const labels:Record<string,string>={
@@ -61,13 +61,14 @@ export function TechnologyReleasePanel({product}:{product:ProductPreview}){
  const host=useContext(TechnologyReleaseContext),generation=useRef(0),dispatch=useRef(false);
  const [busy,setBusy]=useState(false),[result,setResult]=useState<TechnologyReleaseResult|null>(null);
  const [unknown,setUnknown]=useState(false);
- useLayoutEffect(()=>{generation.current++;dispatch.current=false;setBusy(false);setResult(null);setUnknown(false);
+ const [draftBusy,setDraftBusy]=useState(false),[draftNotice,setDraftNotice]=useState(''),draftDispatch=useRef(false);
+ useLayoutEffect(()=>{generation.current++;dispatch.current=false;draftDispatch.current=false;setBusy(false);setResult(null);setUnknown(false);setDraftBusy(false);setDraftNotice('');
   return()=>{generation.current++;};},[host,product.product_sha256]);
  const readiness=reviewTechnologyRecipientReadiness(product.object_data);
  const blocked=readiness.blockers.length>0||unknown||!!result&&(result.export_confirmed||result.file_saved!==false||
   result.status==='TECHNOLOGY_RELEASE_RECONCILIATION_REQUIRED');
  async function release(){
-  if(!host||dispatch.current||blocked)return;
+  if(!host||dispatch.current||draftDispatch.current||blocked)return;
   const token=++generation.current;dispatch.current=true;setBusy(true);setResult(null);
   try{
    const value=await host.reviewAndRelease({product_sha256:product.product_sha256,object_data:product.object_data});
@@ -78,6 +79,19 @@ export function TechnologyReleasePanel({product}:{product:ProductPreview}){
    setResult(value);
   }catch{if(token===generation.current)setUnknown(true);}
   finally{if(token===generation.current){dispatch.current=false;setBusy(false);}}
+ }
+ async function saveLocalDraft(){
+  if(dispatch.current||draftDispatch.current)return;
+  const token=generation.current;draftDispatch.current=true;setDraftBusy(true);setDraftNotice('');
+  try{
+   const value=await readLocalTechnologyPreview(product);
+   if(token!==generation.current)return;
+   const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(value)],{type:'application/json'}));
+   a.href=url;a.download='activity-local-product-'+value.product_sha256.slice(0,16)+'.json';
+   try{a.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
+   setDraftNotice('Подготовлен локальный файл черновика. Проверьте место сохранения. Это не выпуск .iwxa.');
+  }catch{if(token===generation.current)setDraftNotice('Не удалось подготовить локальный черновик текущей редакции.');}
+  finally{if(token===generation.current){draftDispatch.current=false;setDraftBusy(false);}}
  }
  return <div className="activity-domain-proposal">
   <ProductContents product={product}/>
@@ -97,7 +111,10 @@ export function TechnologyReleasePanel({product}:{product:ProductPreview}){
    <p>{readiness.blockers.length?'Устраните указанные несоответствия перед выпуском.':'Известные ограничения формата применения соблюдены. Соответствие ресурсов, полезность и фактическое выполнение проверяет сам получатель.'}</p>
   </div>
   <p>Передаётся только показанное предметное содержимое. Изменение редакции требует нового решения владельца. Принятый черновик и текстовая проверка не дают права раскрытия.</p>
-  {host?<><div className="activity-v7-actions"><button className="activity-v7-primary" disabled={busy||blocked}
+  <div className="activity-v7-actions"><button disabled={busy||draftBusy} onClick={()=>void saveLocalDraft()}>Сохранить локальный черновик технологии</button></div>
+  <p>Локальный JSON содержит только текущий предметный продукт. В нём могут оставаться частные сведения. Откройте его в разделе «Выпуск и обмен» для дальнейшей проверки; прежние заключения и права не переносятся.</p>
+  {draftNotice?<p role="status">{draftNotice}</p>:null}
+  {host?<><div className="activity-v7-actions"><button className="activity-v7-primary" disabled={busy||draftBusy||blocked}
    onClick={()=>void release()}>Проверить у владельца и выпустить .iwxa</button></div>
    {busy?<p role="status">Исходный владелец проверяет редакцию и разрешение на выпуск…</p>:null}
    {result?<p role="status" className={'activity-v7-note '+(result.export_confirmed?'':'hold')}>{messages[result.status]}</p>:null}
