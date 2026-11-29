@@ -1,0 +1,14 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "e4752750764eb314efeec86e599615cc16e41f95",
+  "site": "c00d4b3ca60258a8bdac5faebff8b5f872f4eaf6",
+  "siteTree": "b20d3836c44638b19e38f4b2dff06e99bdd93845",
+  "subject": "13ce01088d1fb4540c06e1ea05d4f008f48a7efd",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify existing public ArtBazi sales-plan report as explicit conditional demand in original D03 network; no site build or foreign data permissions"
+}
