@@ -133,6 +133,29 @@ export async function createProtectedRevisionGateway({client,workspaceId,revisio
     }
     return rows;
   }
+  // Current original Project objects only. Do not scan all revision history
+  // or build a parallel catalogue; the selected method is read back separately.
+  async function listProjectMethods(){
+    invariant(declared!==null,'original protected project schema required');
+    metrics.catalogReads++;
+    const family=projectProcessSourceBinding('project').family;
+    const objects=await client.t1.listObjects({workspace_id:workspaceId,schema_id:family});
+    invariant(Array.isArray(objects),'invalid original Project catalogue');
+    const methods=[],seen=new Set();
+    for(const object of objects){
+      const id=validateRecord(object.data?.record,workspaceId);
+      invariant(id.kind==='project'&&!seen.has(id.localId),'invalid Project catalogue identity');
+      seen.add(id.localId);
+      const raw=validateCurrent(object,id),method=raw.payload?.methodology;
+      if(raw.operation==='tombstone'||!method)continue;
+      invariant(/^[A-Za-z0-9_-]{1,63}$/u.test(id.localId)&&
+        typeof raw.payload.name==='string'&&raw.payload.name.trim()&&
+        Array.isArray(method.workIds)&&method.workIds.length>0&&method.workIds.length<=64,
+        'invalid original method catalogue entry');
+      methods.push({projectId:id.localId,name:raw.payload.name,workCount:method.workIds.length});
+    }
+    return methods.sort((a,b)=>a.name.localeCompare(b.name)||a.projectId.localeCompare(b.projectId));
+  }
   const adapter={
     async initialize(){return CANONICAL_STORAGE_SCHEMA;},
     async getHead(key){const row=await current(parseKey(key,workspaceId));return row?derivedHead(row):null;},
@@ -179,13 +202,13 @@ export async function createProtectedRevisionGateway({client,workspaceId,revisio
   };
   const gateway=new OwnerWriteGateway({adapter});
   await gateway.initialize();
-  return Object.freeze({gateway,metrics,readOnly});
+  return Object.freeze({gateway,metrics,readOnly,listProjectMethods});
 }
 
 // This is the actual read-only owner composition, not a persistent
 // qualification harness. Only exact registered producer families are used.
 // The existing semantic owner supplies load/history/historyThrough/audit.
 export async function openProtectedProjectProcessReadOwner({client,workspaceId,serviceId}={}){
-  const {gateway}=await createProtectedRevisionGateway({client,workspaceId,serviceId});
-  return createProjectProcessSourceReadOwner({gateway,workspaceId});
+  const {gateway,listProjectMethods}=await createProtectedRevisionGateway({client,workspaceId,serviceId});
+  return Object.freeze({...createProjectProcessSourceReadOwner({gateway,workspaceId}),listProjectMethods});
 }

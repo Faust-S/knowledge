@@ -73,6 +73,7 @@ export interface AppShellProps {
   reconciliationPort?: CreateWorkspaceHostRuntimeInput["reconciliationPort"];
   nativeContinuationOwner?: CreateWorkspaceHostRuntimeInput["nativeContinuationOwner"];
   nativeContinuationPort?: CreateWorkspaceHostRuntimeInput["nativeContinuationPort"];
+  workspaceMethodPort?: CreateWorkspaceHostRuntimeInput["workspaceMethodPort"];
   confirmNativeContinuation?: CreateWorkspaceHostRuntimeInput["confirmNativeContinuation"];
   ageOwner?: CreateWorkspaceHostRuntimeInput["ageOwner"];
   confirmAgeRecipients?: CreateWorkspaceHostRuntimeInput["confirmAgeRecipients"];
@@ -124,6 +125,7 @@ export function AppShell(props: AppShellProps) {
     reconciliationPort,
     nativeContinuationOwner,
     nativeContinuationPort,
+    workspaceMethodPort,
     confirmNativeContinuation,
     ageOwner,
     confirmAgeRecipients,
@@ -184,6 +186,7 @@ export function AppShell(props: AppShellProps) {
         reconciliationPort={reconciliationPort}
         nativeContinuationOwner={nativeContinuationOwner}
         nativeContinuationPort={nativeContinuationPort}
+        workspaceMethodPort={workspaceMethodPort}
         confirmNativeContinuation={confirmNativeContinuation}
         ageOwner={ageOwner}
         confirmAgeRecipients={confirmAgeRecipients}
@@ -451,6 +454,7 @@ interface RuntimeBridgeProps {
   reconciliationPort?: CreateWorkspaceHostRuntimeInput["reconciliationPort"];
   nativeContinuationOwner?: CreateWorkspaceHostRuntimeInput["nativeContinuationOwner"];
   nativeContinuationPort?: CreateWorkspaceHostRuntimeInput["nativeContinuationPort"];
+  workspaceMethodPort?: CreateWorkspaceHostRuntimeInput["workspaceMethodPort"];
   confirmNativeContinuation?: CreateWorkspaceHostRuntimeInput["confirmNativeContinuation"];
   ageOwner?: CreateWorkspaceHostRuntimeInput["ageOwner"];
   confirmAgeRecipients?: CreateWorkspaceHostRuntimeInput["confirmAgeRecipients"];
@@ -463,7 +467,7 @@ interface RuntimeBridgeProps {
 function AppShellRuntimeBridge({
   session, hostWorkspace, profile, signedKernelAccess, signedActivityAccess,
   reconciliationOwner, reconciliationPort, nativeContinuationOwner,
-  nativeContinuationPort, confirmNativeContinuation, ageOwner, confirmAgeRecipients,
+  nativeContinuationPort, confirmNativeContinuation, workspaceMethodPort, ageOwner, confirmAgeRecipients,
   publisherHolder, confirmPublisherHandoff,
   subscribeSignedAccessInvalidation, children,
 }: RuntimeBridgeProps) {
@@ -514,6 +518,7 @@ function AppShellRuntimeBridge({
       reconciliationPort={reconciliationPort}
       nativeContinuationOwner={nativeContinuationOwner}
       nativeContinuationPort={nativeContinuationPort}
+      workspaceMethodPort={workspaceMethodPort}
       confirmNativeContinuation={confirmNativeContinuation}
       ageOwner={ageOwner}
       confirmAgeRecipients={confirmAgeRecipients}

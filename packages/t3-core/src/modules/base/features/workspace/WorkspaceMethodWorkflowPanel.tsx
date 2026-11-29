@@ -434,7 +434,7 @@ function WorkflowPanel({binding,objects,selectedObjectIds,onOpenAlternative}:Wor
     &&corporateInspection.value.recoveredFromOriginalTask===true
     &&corporateInspection.value.taskId===recoverableCorporateTask?corporateInspection.value:null;
   const visibleAttempt=draftAttempt?.reader===reader&&draftAttempt.key===detailKey&&draftAttempt.digest===draftDigest?draftAttempt:null;
-  const personalTaskId=binding.personalTaskId;
+  const personalTaskId=binding.personalTaskId??binding.personalResultSelections?.find(row=>row.stepId===stage?.stepId)?.taskId;
   const inspectableTask=draftDigest&&reader.inspectPersonalTask&&typeof personalTaskId==='string'
     &&/^TASK-[A-Za-z0-9_-]{1,120}$/.test(personalTaskId)&&!personalResultSelections.some(row=>row.taskId===personalTaskId)?personalTaskId:null;
   const visibleTask=taskInspection?.reader===reader&&taskInspection.key===detailKey&&taskInspection.digest===draftDigest

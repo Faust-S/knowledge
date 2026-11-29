@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useWorkspaceModuleRuntime } from "../../../workspace-host/rendering/ModuleRenderContext";
 import { WorkspaceView } from "../features/workspace/WorkspaceView";
+import { useWorkspaceMethodSelection } from "../features/workspace/WorkspaceMethodRouteSelection";
 import { useWorkspaceHostRuntimeHandle } from "../../../workspace-host/runtime/WorkspaceHostRuntimeProvider";
 import { BaseRouteFrame } from "./route-shell";
 import { makeBaseNavigation } from "./base-runtime";
@@ -12,6 +13,7 @@ export default function BaseWorkspaceRoute() {
   const kernel = context.kernel;
   const nav = makeBaseNavigation(context.router);
   const [localModelError, setLocalModelError] = useState("");
+  const method=useWorkspaceMethodSelection(rt?.workspaceMethodPort??null,workspaceId);
   const canOpenLocalModel = context.commands.has("iwxa.t3.local-inference.open");
   return (
     <BaseRouteFrame
@@ -29,11 +31,13 @@ export default function BaseWorkspaceRoute() {
           {localModelError && <p role="alert" className="mt-2 text-sm text-rose-300">{localModelError}</p>}
         </div>
       )}
+      {kernel && workspaceId && method.control}
       {kernel && workspaceId && (
         <WorkspaceView
           kernel={kernel}
           viewerRegistry={rt?.hub.viewers} grantedOperations={rt?.grantedOperations} activeCapabilities={rt?.activeCapabilities}
           commands={context.commands}
+          methodWorkflow={method.binding}
           workspaceId={workspaceId}
           currentShellServiceId={kernel.sessionInfo.service_id}
           onOpenObject={nav.openObject}

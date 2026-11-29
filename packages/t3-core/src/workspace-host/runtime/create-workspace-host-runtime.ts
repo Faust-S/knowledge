@@ -83,6 +83,11 @@ export async function createWorkspaceHostRuntime(
         (!input.signedKernelAccess &&
           typeof input.publisherHolder.currentSubject!=="function")))
     throw new Error("T3_D7_TRUSTED_PUBLISHER_HOLDER_REQUIRED");
+  if(input.workspaceMethodPort&&
+    (typeof input.workspaceMethodPort.listMethods!=="function"||
+     typeof input.workspaceMethodPort.selectMethod!=="function"||
+     typeof input.workspaceMethodPort.reader?.overview!=="function"))
+    throw new Error("T3_METHOD_ROUTE_PORT_INVALID");
   const bindings = activeHostRouteBindings();
   const registry = new RouteRegistry();
   registry.registerMany(bindings);
@@ -415,6 +420,7 @@ export async function createWorkspaceHostRuntime(
     readAuthorizedActivity,
     reconciliation,
     nativeContinuation,
+    workspaceMethodPort:input.workspaceMethodPort??null,
     protectedExchange,
     publisherHandoff,
     invalidate,

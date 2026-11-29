@@ -47,6 +47,7 @@ interface WorkspaceHostRuntimeProviderProps {
   reconciliationPort?: CreateWorkspaceHostRuntimeInput["reconciliationPort"];
   nativeContinuationOwner?: CreateWorkspaceHostRuntimeInput["nativeContinuationOwner"];
   nativeContinuationPort?: CreateWorkspaceHostRuntimeInput["nativeContinuationPort"];
+  workspaceMethodPort?: CreateWorkspaceHostRuntimeInput["workspaceMethodPort"];
   confirmNativeContinuation?: CreateWorkspaceHostRuntimeInput["confirmNativeContinuation"];
   ageOwner?: CreateWorkspaceHostRuntimeInput["ageOwner"];
   confirmAgeRecipients?: CreateWorkspaceHostRuntimeInput["confirmAgeRecipients"];
@@ -84,7 +85,7 @@ export function WorkspaceHostRuntimeProvider(
     session, workspaceConfig, termResolver, profile,
     activeCapabilities = EMPTY_CAPABILITIES,
     signedKernelAccess, signedActivityAccess, reconciliationOwner, reconciliationPort,
-    nativeContinuationOwner, nativeContinuationPort, confirmNativeContinuation,
+    nativeContinuationOwner, nativeContinuationPort, confirmNativeContinuation, workspaceMethodPort,
     ageOwner, confirmAgeRecipients,
     publisherHolder, confirmPublisherHandoff,
     subscribeSignedAccessInvalidation,
@@ -152,7 +153,7 @@ export function WorkspaceHostRuntimeProvider(
   // Bind published state to the complete original Host input identity.
   // On the first render of a changed session/config, children see "starting",
   // never a ready handle or an error from the preceding Runtime.
-  const inputIdentity = useMemo(() => ({}), [sessionKey, session, workspaceConfig, termResolver, profile, activeCapabilities, signedKernelAccess, signedActivityAccess, reconciliationOwner, reconciliationPort, nativeContinuationOwner, nativeContinuationPort,
+  const inputIdentity = useMemo(() => ({}), [sessionKey, session, workspaceConfig, termResolver, profile, activeCapabilities, signedKernelAccess, signedActivityAccess, reconciliationOwner, reconciliationPort, nativeContinuationOwner, nativeContinuationPort, workspaceMethodPort,
     confirmNativeContinuation, ageOwner, confirmAgeRecipients, publisherHolder, confirmPublisherHandoff, accessEpoch, compileTimeModuleLoaders, preferDomainLanding]);
   const [publishedIdentity, setPublishedIdentity] = useState<object | null>(null);
 
@@ -223,6 +224,7 @@ export function WorkspaceHostRuntimeProvider(
             reconciliationPort,
             nativeContinuationOwner,
             nativeContinuationPort,
+            workspaceMethodPort,
             confirmNativeContinuation,
             ageOwner,
             confirmAgeRecipients,

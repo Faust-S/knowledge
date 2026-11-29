@@ -6,6 +6,8 @@ import {createHash} from 'node:crypto';
 import { canonicalClone,canonicalStringify } from '../persistence/canonical-codec.mjs';
 import { createSubjectKernelBinding } from './subject-access-binding.mjs';
 import {openProtectedProjectProcessReadOwner} from '../modules/base/owners/project-process-protected-persistence.mjs';
+import {readWorkspaceMethodFromSourceOwner} from '../modules/base/owners/project-process-method-readback.mjs';
+import {WORKFLOW_ROUTE_READER_METHODS} from './workspace-method-route-port.mjs';
 import {compareWorkspaceMethodWithCreation,compareWorkspaceMethodWithOrigin} from '../modules/base/owners/project-process-method-comparison.mjs';
 import {runOriginalWorkspaceMethodAlternative,reopenOriginalSavedWorkspaceMethodAlternative} from './workspace-method-alternative-lifecycle.mjs';
 import { inspectWorkspaceMethodAgentPredecessorResults,readWorkspaceMethodInputOverview,
@@ -513,4 +515,81 @@ function createReader({kernel,accessForRead,currentWorkspace,
     previewContinuation:input=>read(input,'native-preview'),
     recoverContinuation:input=>read(input,'native-recover'),
   });
+}
+
+// Original signed reader, original protected Project/Work, original StageReader
+// and existing Agent ports, bound to one selected Workspace and epoch.
+// Retain one handle per selected native context. No authority is issued here.
+export async function createTrustedWorkspaceMethodRoutePort({
+  kernel,accessForRead,currentWorkspace,workspaceId,producerServiceId,
+  currentEpoch,isHostActive,personalComposer=null,personalTaskOwner=null,
+  confirmPersonalDraft=null,
+}={}){
+  check(typeof currentEpoch==='function'&&typeof isHostActive==='function'&&
+    typeof currentWorkspace?.get==='function'&&typeof accessForRead==='function',
+    'T3_METHOD_ROUTE_OWNER_REQUIRED');
+  const epoch=String(await currentEpoch());
+  const active=()=>isHostActive()===true&&currentWorkspace.get()?.workspace_id===workspaceId&&
+    currentWorkspace.get()?.deleted_at==null;
+  const guard=async()=>{
+    check(active()&&String(await currentEpoch())===epoch&&active(),'T3_METHOD_ROUTE_CONTEXT_CHANGED');
+  };
+  check(epoch.length>0&&epoch.length<=160&&epoch!=='undefined'&&epoch!=='null',
+    'T3_METHOD_ROUTE_EPOCH_REQUIRED');
+  await guard();
+  const sourceOwner=await createTrustedProtectedProjectProcessReadOwner({
+    kernel,selectSignedAccess:method=>accessForRead('t1.'+method),
+    workspaceId,producerServiceId,isHostActive:active,
+  });
+  await guard();
+  const personal=personalComposer!==null&&personalTaskOwner!==null;
+  const reader=createTrustedWorkspaceMethodStageReader({
+    kernel,accessForRead,currentWorkspace,sourceOwner,
+    personalComposer,personalTaskOwner,confirmPersonalDraft,isHostActive:active,
+  });
+  const methods=WORKFLOW_ROUTE_READER_METHODS.filter(name=>typeof reader[name]==='function');
+  async function request(verb,input={}){
+    await guard();
+    if(verb==='available'){
+      check(Object.keys(input).length===0,'T3_METHOD_ROUTE_REQUEST_INVALID');
+      return {available:true,methods};
+    }
+    check(input&&typeof input==='object'&&!Array.isArray(input)&&input.workspaceId===workspaceId,
+      'T3_METHOD_ROUTE_CONTEXT_CHANGED');
+    let result;
+    if(verb==='listMethods'){
+      check(Object.keys(input).length===1,'T3_METHOD_ROUTE_REQUEST_INVALID');
+      result={workspaceId,contextEpoch:epoch,methods:await sourceOwner.listProjectMethods()};
+    }else if(verb==='selectMethod'){
+      check(Object.keys(input).sort().join(',')==='contextEpoch,projectId,workspaceId'&&
+        input.contextEpoch===epoch&&/^[A-Za-z0-9_-]{1,63}$/u.test(input.projectId??''),
+        'T3_METHOD_ROUTE_REQUEST_INVALID');
+      const observed=await readWorkspaceMethodFromSourceOwner({owner:sourceOwner,workspaceId,projectId:input.projectId});
+      let tasks=[];
+      if(personal&&typeof personalTaskOwner.listAcceptedTasks==='function'){
+        const access=await accessForRead('t1.getObject');
+        const context=await access?.currentContext();
+        check(context?.kind==='PERSONAL'&&context.workspace_id===workspaceId,'T3_METHOD_ROUTE_CONTEXT_CHANGED');
+        const binding=await personalComposer.currentBinding();
+        check(binding?.subjectKind==='PERSONAL'&&binding.sourceWorkspaceId===workspaceId,
+          'T3_METHOD_ROUTE_CONTEXT_CHANGED');
+        tasks=await personalTaskOwner.listAcceptedTasks(binding);
+        check(JSON.stringify(await personalComposer.currentBinding())===JSON.stringify(binding)&&
+          Array.isArray(tasks)&&tasks.length<=200&&new Set(tasks.map(row=>row.taskId)).size===tasks.length&&
+          tasks.every(row=>/^TASK-[A-Za-z0-9_-]{1,80}$/.test(row?.taskId??'')&&
+            typeof row.title==='string'&&row.title.trim()&&row.title.length<=240),
+          'T3_METHOD_ROUTE_TASK_CATALOG_INVALID');
+      }
+      result={workspaceId,projectId:input.projectId,contextEpoch:epoch,
+        expected:{projectRef:observed.projectRef,workRefs:observed.workRefs},
+        stages:observed.draft.steps.map(row=>({stepId:row.id,name:row.name,actor:row.actor})),
+        personal,tasks};
+    }else{
+      check(methods.includes(verb),'T3_METHOD_ROUTE_OPERATION_UNAVAILABLE');
+      result=await reader[verb](input);
+    }
+    await guard();
+    return result;
+  }
+  return Object.freeze({request});
 }

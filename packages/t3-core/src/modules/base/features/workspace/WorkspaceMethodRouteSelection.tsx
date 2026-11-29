@@ -1,0 +1,88 @@
+import {useEffect,useRef,useState} from "react";
+import type {WorkspaceMethodRoutePort,WorkspaceMethodCatalog,WorkspaceMethodRouteSelection} from "../../../../t3/workspace-method-route-port.mjs";
+import type {WorkspaceMethodWorkflowBinding} from "./WorkspaceMethodWorkflowPanel";
+
+const button="min-h-[44px] px-3 py-1.5 rounded border border-slate-700 text-xs";
+type Scope={port:WorkspaceMethodRoutePort;workspaceId:string};
+type Observation={scope:Scope;catalog:WorkspaceMethodCatalog};
+type Selection={scope:Scope;value:WorkspaceMethodRouteSelection};
+const same=(a:Scope|undefined|null,b:Scope|undefined|null)=>!!a&&!!b&&a.port===b.port&&a.workspaceId===b.workspaceId;
+export function useWorkspaceMethodSelection(port:WorkspaceMethodRoutePort|null,workspaceId:string){
+ const live=useRef<Scope|null>(null);
+ live.current=port&&workspaceId?{port,workspaceId}:null;
+ const sequence=useRef(0);
+ const [catalog,setCatalog]=useState<Observation|null>(null),[selection,setSelection]=useState<Selection|null>(null);
+ const [chosen,setChosen]=useState<Record<string,string>>({});
+ const [busy,setBusy]=useState(false),[error,setError]=useState("");
+ const currentCatalog=same(catalog?.scope,live.current)?catalog!.catalog:null;
+ const currentSelection=same(selection?.scope,live.current)?selection!.value:null;
+ useEffect(()=>{
+  sequence.current++;setCatalog(null);setSelection(null);setChosen({});setBusy(false);setError("");
+  return()=>{sequence.current++};
+ },[port,workspaceId]);
+ const run=async(action:(scope:Scope,valid:()=>boolean)=>Promise<void>)=>{
+  const scope=live.current;if(!scope||busy)return;
+  const token=++sequence.current,valid=()=>sequence.current===token&&same(scope,live.current);
+  setBusy(true);setError("");
+  try{await action(scope,valid);}
+  catch{if(valid())setError("Не удалось подтвердить методику. Проверьте подключение рабочей области и обновите список.");}
+  finally{if(valid())setBusy(false);}
+ };
+ const load=()=>run(async(scope,valid)=>{
+  const value=await scope.port.listMethods(scope.workspaceId);
+  if(!valid())return;
+  if(value.workspaceId!==scope.workspaceId||typeof value.contextEpoch!=="string"||
+    !Array.isArray(value.methods)||new Set(value.methods.map(row=>row.projectId)).size!==value.methods.length)
+   throw Error("T3_METHOD_ROUTE_CATALOG_INVALID");
+  setCatalog({scope,catalog:value});setSelection(null);setChosen({});
+ });
+ const open=(projectId:string,refresh=false)=>run(async(scope,valid)=>{
+  if(!currentCatalog||!currentCatalog.methods.some(row=>row.projectId===projectId))return;
+  const value=await scope.port.selectMethod({workspaceId:scope.workspaceId,projectId,contextEpoch:currentCatalog.contextEpoch});
+  if(!valid())return;
+  if(value.workspaceId!==scope.workspaceId||value.projectId!==projectId||
+    value.contextEpoch!==currentCatalog.contextEpoch||!Array.isArray(value.stages)||!Array.isArray(value.tasks)||
+    !Array.isArray(value.expected?.workRefs)||!value.expected?.projectRef||
+    value.stages.length!==value.expected.workRefs.length)
+   throw Error("T3_METHOD_ROUTE_SELECTION_INVALID");
+  setSelection({scope,value});
+  const taskIds=new Set(value.tasks.map(row=>row.taskId)),stepIds=new Set(value.stages.map(row=>row.stepId));
+  setChosen(old=>refresh&&JSON.stringify(value.expected)===JSON.stringify(currentSelection?.expected)?
+    Object.fromEntries(Object.entries(old).filter(([step,task])=>stepIds.has(step)&&taskIds.has(task))):{});
+ });
+ const binding:WorkspaceMethodWorkflowBinding|undefined=port&&currentSelection?{
+   workspaceId,projectId:currentSelection.projectId,expected:currentSelection.expected,
+   contextEpoch:currentSelection.contextEpoch,reader:port.reader,
+   ...(currentSelection.personal?{personalResultSelections:currentSelection.stages.flatMap(row=>
+     chosen[row.stepId]?[{stepId:row.stepId,taskId:chosen[row.stepId]}]:[])}:{})
+ }:undefined;
+ const control=port&&workspaceId?<section className="p-3 border border-slate-700 rounded mb-3 space-y-2" aria-label="Методики проектов">
+  <div className="flex flex-wrap items-center gap-2"><strong className="text-sm">Методики проектов</strong>
+   <button type="button" className={button} disabled={busy} onClick={()=>void load()}>{currentCatalog?"Обновить список":"Открыть методики"}</button>
+  </div>
+  {error&&<p role="alert" className="text-xs text-rose-300">{error}</p>}
+  {currentCatalog&&currentCatalog.methods.length===0&&<p className="text-xs">В этой рабочей области ещё нет сохранённых методик.</p>}
+  {!!currentCatalog?.methods.length&&<div className="flex flex-wrap items-center gap-2">
+   <label className="text-sm">Проект <select className="bg-slate-950 border border-slate-700 rounded min-h-[44px] px-2" value={currentSelection?.projectId??""} disabled={busy}
+    onChange={e=>{const id=e.target.value;if(id)void open(id);else{sequence.current++;setSelection(null);setChosen({});}}}>
+    <option value="">Выберите проект</option>
+    {currentCatalog.methods.map(row=><option key={row.projectId} value={row.projectId}>{row.name} ({row.workCount})</option>)}
+   </select></label>
+   {currentSelection&&<button type="button" className={button} disabled={busy} onClick={()=>void open(currentSelection.projectId,true)}>Обновить задачи и методику</button>}
+  </div>}
+  {currentSelection?.personal&&<details className="text-sm"><summary>Принятые задачи по этапам</summary>
+   <p className="text-xs text-slate-400 my-2">Выберите результат конкретного этапа. Перед использованием Agent проверит его исходные материалы.</p>
+   {!currentSelection.tasks.length&&<p className="text-xs">Принятых задач пока нет.</p>}
+   {currentSelection.stages.filter(row=>row.actor==="agent").map(row=><label className="block my-2 text-xs" key={row.stepId}>
+    {row.name}
+    <select aria-label={"Принятая задача: "+row.name} className="block w-full bg-slate-950 border border-slate-700 rounded px-2 min-h-[44px]" disabled={busy} value={chosen[row.stepId]??""}
+      onChange={e=>setChosen(old=>({...old,[row.stepId]:e.target.value}))}>
+     <option value="">Не выбрана</option>
+     {currentSelection.tasks.filter(task=>!Object.entries(chosen).some(([step,id])=>step!==row.stepId&&id===task.taskId))
+       .map(task=><option key={task.taskId} value={task.taskId}>{task.title}</option>)}
+    </select>
+   </label>)}
+  </details>}
+ </section>:null;
+ return {binding,control};
+}

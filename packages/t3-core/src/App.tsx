@@ -51,6 +51,7 @@ export interface AppProps {
    * They never originate from a URL, imported .iwxa, or domain manifest. */
   nativeContinuationOwner?: CreateWorkspaceHostRuntimeInput["nativeContinuationOwner"];
   nativeContinuationPort?: CreateWorkspaceHostRuntimeInput["nativeContinuationPort"];
+  workspaceMethodPort?: CreateWorkspaceHostRuntimeInput["workspaceMethodPort"];
   confirmNativeContinuation?: CreateWorkspaceHostRuntimeInput["confirmNativeContinuation"];
   ageOwner?: CreateWorkspaceHostRuntimeInput["ageOwner"];
   confirmAgeRecipients?: CreateWorkspaceHostRuntimeInput["confirmAgeRecipients"];
@@ -75,7 +76,7 @@ export interface AppProps {
 export default function App({
   requireSignedOwner = false, signedKernelAccess, signedActivityAccess,
   reconciliationPort,
-  nativeContinuationOwner,nativeContinuationPort,confirmNativeContinuation,
+  nativeContinuationOwner,nativeContinuationPort,confirmNativeContinuation,workspaceMethodPort,
   ageOwner,confirmAgeRecipients,
   publisherHolder,confirmPublisherHandoff,
   subscribeSignedAccessInvalidation,
@@ -139,6 +140,7 @@ export default function App({
       reconciliationPort={reconciliationPort}
       nativeContinuationOwner={nativeContinuationOwner}
       nativeContinuationPort={nativeContinuationPort}
+      workspaceMethodPort={workspaceMethodPort}
       confirmNativeContinuation={confirmNativeContinuation}
       ageOwner={ageOwner}
       confirmAgeRecipients={confirmAgeRecipients}
