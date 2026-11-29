@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 working homepage source qualification",
+  "site": "4728137a2cecd35e265bd0b25038c4f058e82428",
+  "domain": "08ecb100415d24e59614de151494d8ae168a4483",
+  "siteTree": "762a12b3b7d6937beea50720a2e744bffe764fbe",
+  "domainTree": "cdf3abdf86393d8d25737d78549c2479f91dc5c6",
+  "scope": "source-only",
+  "publish": false
+}
