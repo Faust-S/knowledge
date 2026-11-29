@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-life-os-qualification",
+  "prepared_sha": "310967b76c1e00a77428052924768a8bb8c60dfe",
+  "profile": "full-release-therapy",
+  "revisions": {
+    "site": "275a7167019989cb34a94ac65d96f015e8fc4457",
+    "subject": "9009391e467be9682815da7afb30a81dd89992ca",
+    "t2": "9c64951cd78411283e8a416641c36d71e169fc1d"
+  }
+}
