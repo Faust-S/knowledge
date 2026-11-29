@@ -1,10 +1,6 @@
 {
-  "site": "7f27ad119d9cd09d9d6baa73f8d50d68240ac764",
-  "siteTree": "2782910664a31e6fb0e7c6c6f47d530688221875",
   "subject": "950e5b4e95d0649abd685e128798ddecb141c0dc",
-  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
-  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
-  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "profile": "offer-effect-targeted-diagnostic",
   "build": false,
   "attempt": 1
 }
