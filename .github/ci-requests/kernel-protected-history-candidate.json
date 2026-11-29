@@ -1,0 +1,13 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "ff0494e53c783576372a8eb100e4e3f68f46bf21",
+  "profile": "w08-protected-agent-windows-build",
+  "pins": {
+    "t2Candidate": "0ef367272ce58d9f72d1126ed291590a0a3e45e2",
+    "workflowKnowledge": "b1a87b7be4c9a9fa70ae37bb82b61ab339085be8",
+    "agent": "b560534fc2591e241eaa9db40a7992034f59dac8",
+    "nativeOwner": "996567253f4d16388010ff7dfd6725cb7ff5c138",
+    "centerDriver": "08d98f88704c860dec3c0106603f645cc6b53709"
+  },
+  "reason": "Build actual Agent 0.6.7 Windows Setup with exact protected Kernel original One Dist and qualified native owner; encrypted unaccepted preview only"
+}
