@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-native-browser-timing-contract",pins:{"agent":"fe64038570ff9f49d8e8c0c510d13c920467b11d","agentTree":"0fab400a807c7462050f8bbb7818e69bf361840a"},reason:"Verify exact native browser timing evidence contract and Windows PowerShell parser"});
+assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-personal-workflow-native-draft",pins:{"agent":"122073dc179df41bc4e1e300e5141c8f78519a90","agentTree":"287fa534edc0729bc0e27aa170675f24f54664c7"},reason:"Qualify the exact original SessionRuntime personal Workflow draft adapter and existing Workspace composer regressions"});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');

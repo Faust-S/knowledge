@@ -1,4 +1,4 @@
-name: Agent 0.6.7 native browser timing contract
+name: Agent 0.6.7 personal Workflow native draft
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/**']
@@ -6,12 +6,9 @@ on:
 permissions:
   contents: read
 jobs:
-  timing-contract:
-    runs-on: windows-2025
+  original-personal-draft:
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
-    defaults:
-      run:
-        shell: pwsh
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,43 +25,27 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-personal-agent
-          ref: fe64038570ff9f49d8e8c0c510d13c920467b11d
+          ref: 122073dc179df41bc4e1e300e5141c8f78519a90
           path: exact-agent
           token: ${{ secrets.AGENT || secrets.DOMEN || secrets.T3 }}
           persist-credentials: false
           show-progress: false
-      - name: Exact source and Windows PowerShell parse
+      - name: Exact original source
         run: |
-          if ((git -C exact-agent rev-parse HEAD) -cne 'fe64038570ff9f49d8e8c0c510d13c920467b11d') { throw 'SOURCE_PIN_FAIL' }
-          if ((git -C exact-agent rev-parse 'HEAD^{tree}') -cne '0fab400a807c7462050f8bbb7818e69bf361840a') { throw 'TREE_PIN_FAIL' }
-          $script = @'
-          $tokens=$null
-          $errors=$null
-          $null=[System.Management.Automation.Language.Parser]::ParseFile((Join-Path (Get-Location) 'exact-agent/tools/qualify_setup_core_browser_gui.ps1'),[ref]$tokens,[ref]$errors)
-          if($errors.Count -gt 0){Write-Output ('POWERSHELL_PARSE_FAIL_COUNT='+$errors.Count);exit 1}
-          Write-Output 'WINDOWS_POWERSHELL_PARSE_PASS'
-          '@
-          $parser = Join-Path $env:RUNNER_TEMP 'agent-timing-parser.ps1'
-          [IO.File]::WriteAllText($parser,$script)
-          & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $parser
-          if ($LASTEXITCODE -ne 0) { throw 'POWERSHELL_PARSE_FAIL' }
-      - name: Timing and original manual witness regressions
+          test "$(git -C exact-agent rev-parse HEAD)" = "122073dc179df41bc4e1e300e5141c8f78519a90"
+          test "$(git -C exact-agent rev-parse 'HEAD^{tree}')" = "287fa534edc0729bc0e27aa170675f24f54664c7"
+      - name: Original personal Workflow and existing composer owner
         working-directory: exact-agent
         run: |
-          $log = Join-Path $env:RUNNER_TEMP 'agent-timing-test-private.log'
-          python -m pip install pytest jsonschema cryptography *> $log
-          if ($LASTEXITCODE -ne 0) { throw 'PYTHON_DEPS_FAIL' }
-          python -m pytest -q tests/test_setup_core_browser_installed.py tests/test_setup_core_browser_site.py *> $log
-          $rc=$LASTEXITCODE
-          Get-Content -LiteralPath $log | Where-Object { $_ -match '^=+ [0-9].*(passed|failed|error|skipped)' -or $_ -match '^[0-9]+ (passed|failed|error|skipped)' }
-          if($rc -ne 0){
-            Get-Content -LiteralPath $log | Where-Object { $_ -match '^(FAILED|ERROR) tests/test_setup_core_browser_(installed|site).py::[A-Za-z0-9_]+$' } | Select-Object -First 20
-            throw 'BROWSER_TIMING_CONTRACT_FAIL'
-          }
-          Write-Output 'BROWSER_TIMING_CONTRACT_PASS'
-      - name: Remove private checkout and temporary diagnostics
+          python -m pip install pytest jsonschema cryptography > "$RUNNER_TEMP/personal-workflow-private.log" 2>&1 || { echo PYTHON_DEPS_FAIL; exit 1; }
+          python -m compileall -q runtime/session_runtime.py runtime/t3_personal_workflow_composer.py tests/test_original_personal_workflow_composer.py > "$RUNNER_TEMP/personal-workflow-private.log" 2>&1 || { echo PYTHON_COMPILE_FAIL; exit 1; }
+          rc=0
+          python -m pytest -q tests/test_original_personal_workflow_composer.py tests/test_workspace_composer_integration.py tests/test_work_areas_interaction.py > "$RUNNER_TEMP/personal-workflow-private.log" 2>&1 || rc=$?
+          grep -E '^=+ [0-9].*(passed|failed|error|skipped)|^[0-9]+ (passed|failed|error|skipped)' "$RUNNER_TEMP/personal-workflow-private.log" || true
+          grep -oE '^(FAILED|ERROR) tests/test_(original_personal_workflow_composer|workspace_composer_integration|work_areas_interaction).py::[A-Za-z0-9_]+' "$RUNNER_TEMP/personal-workflow-private.log" | head -n 30 || true
+          grep -oE 'ModuleNotFoundError: No module named [^ ]+|personal_workflow_[a-z_]+' "$RUNNER_TEMP/personal-workflow-private.log" | sort -u | head -n 20 || true
+          test "$rc" = 0
+          echo ORIGINAL_PERSONAL_WORKFLOW_DRAFT_PASS
+      - name: Cleanup exact private checkout and logs
         if: always()
-        run: |
-          Remove-Item -LiteralPath exact-agent -Recurse -Force -ErrorAction SilentlyContinue
-          Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'agent-timing-test-private.log') -Force -ErrorAction SilentlyContinue
-          Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'agent-timing-parser.ps1') -Force -ErrorAction SilentlyContinue
+        run: rm -rf exact-agent "$RUNNER_TEMP/personal-workflow-private.log"
