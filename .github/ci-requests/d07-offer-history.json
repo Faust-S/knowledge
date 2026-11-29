@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 offer history source qualification",
+  "site": "fea68501067e8dafa2ba648c6d8d56611e93eb48",
+  "domain": "dc45b49946cdbd714a6d25e8f148d5db985c14c3",
+  "siteTree": "35a32d65cd5d81f8644091cffe050ca53606e693",
+  "domainTree": "269c01d00889ce18ad0608daed17c7cd615b31ff",
+  "scope": "source-only",
+  "publish": false
+}
