@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-marketops-t3-040-qualification",
+  "prepared_sha": "54e3e27ea281a7041de0edd32904800cb363520f",
+  "profile": "complete-original-offline-exchange",
+  "revisions": {
+    "domain": "898431c5551e48f549d9136683407e27db6d3221",
+    "site": "41f0345bfb858aceaa424acdabb5e265388f3183",
+    "t3": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7"
+  },
+  "reason": "local-checkout-dns-unavailable-original-exchange-confirmation"
+}
