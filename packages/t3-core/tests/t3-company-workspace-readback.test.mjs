@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {companyWorkRecordKeyParts,companyWorkEventPayload,readOriginalCompanyWorkspace,
-  readOriginalCompanyTaskRecords,completeCompanyMergePlan,validateCompanyMergeReceipt} from '../src/t3/company-workspace-readback.mjs';
+  readOriginalCompanyTaskRecords,projectCompanyManagementQueue,completeCompanyMergePlan,validateCompanyMergeReceipt} from '../src/t3/company-workspace-readback.mjs';
 const ws='ws:company',org='org:one';
 const sha=s=>createHash('sha256').update(s,'utf8').digest('hex');
 const data=(kind,artifactId,text)=>({schema:'IWXA_T3_ORIGINAL_COMPANY_WORK_RECORD/1',
@@ -109,4 +109,65 @@ test('identical replay is complete without a duplicate object/event write; confl
   assert.equal(completeCompanyMergePlan(f.preview,{...f.plan,conflict:'overwrite'},ws),false);
   f.preview.objects[0].local_revision=2;
   assert.equal(completeCompanyMergePlan(f.preview,f.plan,ws),false);
+});
+
+test('management queue groups original Task and Result records without claiming acceptance or live execution',async()=>{
+ const f=fixture();
+ const readback=await readOriginalCompanyWorkspace({kernel:f.kernel,workspaceId:ws,organizationId:org});
+ const query={organizationId:org,workspaceId:ws};
+ const q=await projectCompanyManagementQueue(readback,{...query,taskId:'task:1'});
+ assert.equal(q.status,'CURRENT_LOCAL_READBACK');
+ assert.deepEqual(q.counts,{tasks:1,records:2,executors:1,ambiguousExecutorTasks:0,
+   REVISION_REVIEW:0,TASK_MISSING:0,RESULT_PRESENT:1,TASK_PRESENT:0});
+ assert.equal(q.rows[0].title,'Inspect manufacturing route');
+ assert.equal(q.rows[0].status,'RESULT_PRESENT');
+ assert.equal(q.executors[0].observedTasks,1);
+ assert.equal(q.selected.records.length,2);
+ assert.equal(q.selected.records[1].excerpt,'Verified route');
+ assert.equal(q.signedReceiptVerified,false);
+ assert.equal(q.executionStateVerified,false);
+ assert.equal(q.completeOrganizationInventory,false);
+ const noResult=await projectCompanyManagementQueue({...readback,records:readback.records.filter(r=>r.kind==='TASK')},query);
+ assert.equal(noResult.rows[0].status,'TASK_PRESENT');
+ const missing=await projectCompanyManagementQueue({...readback,records:readback.records.filter(r=>r.kind==='RESULT')},query);
+ assert.equal(missing.rows[0].status,'TASK_MISSING');
+ const changed=await projectCompanyManagementQueue({...readback,records:readback.records.filter(r=>r.kind==='RESULT')},
+   {...query,expectedSourceDigest:q.sourceDigest});
+ assert.equal(changed.status,'SOURCE_CHANGED');
+ assert.equal(Object.hasOwn(changed,'rows'),false);
+ assert.deepEqual((await projectCompanyManagementQueue(readback,{...query,filter:'TASK_PRESENT'})).rows,[]);
+ assert.deepEqual((await projectCompanyManagementQueue(readback,{...query,executorId:'person:other'})).rows,[]);
+ await assert.rejects(projectCompanyManagementQueue(readback,{...query,taskId:'task:foreign'}));
+ await assert.rejects(projectCompanyManagementQueue(readback,{...query,organizationId:'org:foreign'}));
+});
+test('management queue preserves conflicting revisions and does not multiply employee task counts',async()=>{
+ const f=fixture(),readback=await readOriginalCompanyWorkspace({kernel:f.kernel,workspaceId:ws,organizationId:org});
+ const query={organizationId:org,workspaceId:ws};
+ const first=readback.records.find(r=>r.kind==='TASK');
+ const second={...first,objectId:'company:work:'+'e'.repeat(64),eventId:'evt:extra',
+   taskRevisionId:'c'.repeat(64),taskPackageSha256:'d'.repeat(64),executorId:'person:other'};
+ const q=await projectCompanyManagementQueue({...readback,records:[...readback.records,second]},
+   {...query,taskId:first.taskId});
+ assert.equal(q.counts.tasks,1);
+ assert.equal(q.counts.ambiguousExecutorTasks,1);
+ assert.equal(q.rows[0].status,'REVISION_REVIEW');
+ assert.equal(q.rows[0].executorId,null);
+ assert.equal(q.rows[0].taskRevisionId,null);
+ assert.equal(q.rows[0].variantCount,2);
+ assert.equal(q.executors.length,0);
+ assert.equal(q.selected.records.length,3);
+ await assert.rejects(projectCompanyManagementQueue({...readback,records:[first,first]},query));
+ const many=Array.from({length:35},(_,i)=>({...first,objectId:'company:work:'+i.toString(16).padStart(64,'0'),
+   eventId:'evt:'+i,taskId:'task:'+i,artifactId:'task:'+i,executorId:'person:'+i,text:'X'.repeat(800)}));
+ const paged=await projectCompanyManagementQueue({...readback,records:many},query);
+ assert.equal(paged.counts.tasks,35);
+ assert.equal(paged.rows.length,16);
+ assert.equal(paged.executors.length,16);
+ const last=await projectCompanyManagementQueue({...readback,records:many},
+   {...query,offset:32,executorOffset:32,expectedSourceDigest:paged.sourceDigest});
+ assert.equal(last.rows.length,3);
+ assert.equal(last.executors.length,3);
+ const detail=await projectCompanyManagementQueue({...readback,records:many},{...query,taskId:'task:0'});
+ assert.equal(detail.selected.records[0].excerpt.length,600);
+ assert.equal(detail.selected.records[0].textTruncated,true);
 });

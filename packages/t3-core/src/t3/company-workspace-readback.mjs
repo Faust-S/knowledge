@@ -265,3 +265,102 @@ export function validateCompanyMergeReceipt(preview,plan,receipt){
     issues.push('Квитанция не соответствует составу исходного архива.');
   return Object.freeze(issues);
 }
+
+// Management queue over the SAME verified company Object/Event readback.
+// A row is evidence of a locally readable work record, not a manager's
+// acceptance, a live execution heartbeat, or a new Task/Result store.
+// Multiple revisions are deliberately not ordered by their SHA-256 IDs.
+export async function projectCompanyManagementQueue(readback,{
+  organizationId,workspaceId,offset=0,filter='ALL',executorId=null,
+  executorOffset=0,taskId=null,recordOffset=0,expectedSourceDigest=null
+}={}){
+  const statusKeys=['REVISION_REVIEW','TASK_MISSING','RESULT_PRESENT','TASK_PRESENT'];
+  const size=16,detailSize=12;
+  requireThat(id(organizationId)&&id(workspaceId)&&
+    readback?.workspaceId===workspaceId&&readback.originalKernelReadback===true&&
+    readback.signedReceiptVerified===false&&Array.isArray(readback.records)&&
+    ['ALL',...statusKeys].includes(filter)&&(executorId===null||id(executorId))&&
+    (taskId===null||id(taskId))&&(expectedSourceDigest===null||hex(expectedSourceDigest))&&
+    [offset,executorOffset,recordOffset].every(n=>Number.isSafeInteger(n)&&n>=0),
+    'T3_MANAGEMENT_QUEUE_INPUT_INVALID');
+  const rows=[...readback.records].sort((a,b)=>String(a.objectId).localeCompare(String(b.objectId)));
+  const tasks=new Map(),seen=new Set();
+  for(const r of rows){
+    requireThat(r.organizationId===organizationId&&r.workspaceId===workspaceId&&
+      [r.objectId,r.eventId,r.executorId,r.taskId,r.artifactId].every(id)&&
+      [r.taskRevisionId,r.taskPackageSha256,r.sha256].every(hex)&&
+      KINDS.has(r.kind)&&typeof r.text==='string'&&!seen.has(r.objectId),
+      'T3_MANAGEMENT_QUEUE_SOURCE_INVALID');
+    seen.add(r.objectId);
+    let task=tasks.get(r.taskId);
+    if(!task){task={taskId:r.taskId,variants:new Map(),rows:[],executors:new Set()};tasks.set(r.taskId,task);}
+    const key=JSON.stringify([r.taskRevisionId,r.taskPackageSha256,r.executorId]);
+    let v=task.variants.get(key);
+    if(!v){v={taskRevisionId:r.taskRevisionId,taskPackageSha256:r.taskPackageSha256,
+      executorId:r.executorId,taskCount:0,resultCount:0};task.variants.set(key,v);}
+    if(r.kind==='TASK')v.taskCount++;
+    if(r.kind==='RESULT')v.resultCount++;
+    task.rows.push(r);task.executors.add(r.executorId);
+  }
+  const sourceDigest=await sha256Text(JSON.stringify([organizationId,workspaceId,
+    rows.map(r=>[r.objectId,r.eventId,r.taskId,r.taskRevisionId,r.taskPackageSha256,
+      r.executorId,r.kind,r.artifactId,r.sha256])]));
+  const base={schema:'IWXA_T3_COMPANY_MANAGEMENT_QUEUE/1',organizationId,workspaceId,sourceDigest,
+    originalKernelReadback:true,signedReceiptVerified:false,completeOrganizationInventory:false,
+    executionStateVerified:false};
+  if(expectedSourceDigest!==null&&expectedSourceDigest!==sourceDigest)
+    return Object.freeze({...base,status:'SOURCE_CHANGED'});
+  const excerpt=(s,max)=>s.trim().replace(/\s+/g,' ').slice(0,max);
+  const inventory=[],counts=Object.fromEntries(statusKeys.map(k=>[k,0]));
+  const executors=new Map();
+  for(const task of tasks.values()){
+    const variants=[...task.variants.values()],r=task.rows;
+    const taskCount=r.filter(x=>x.kind==='TASK').length,resultCount=r.filter(x=>x.kind==='RESULT').length;
+    const status=variants.length!==1||taskCount>1?'REVISION_REVIEW':
+      taskCount===0?'TASK_MISSING':resultCount>0?'RESULT_PRESENT':'TASK_PRESENT';
+    counts[status]++;
+    // Never attribute another holder's task/result to a person. Ambiguous
+    // tasks are counted in a separate bucket, not as several assignments.
+    const owner=task.executors.size===1?[...task.executors][0]:null;
+    if(owner!==null){
+      let e=executors.get(owner);
+      if(!e){e={executorId:owner,observedTasks:0,resultPresent:0,needsEvidenceReview:0};executors.set(owner,e);}
+      e.observedTasks++;
+      if(status==='RESULT_PRESENT')e.resultPresent++;
+      if(status==='REVISION_REVIEW'||status==='TASK_MISSING')e.needsEvidenceReview++;
+    }
+    const unambiguous=taskCount===1&&variants.length===1?r.find(x=>x.kind==='TASK'):null;
+    inventory.push({taskId:task.taskId,executorId:owner,status,
+      title:unambiguous?excerpt(unambiguous.text,160):'',
+      taskCount,resultCount,recordCount:r.length,variantCount:variants.length,
+      taskRevisionId:variants.length===1?variants[0].taskRevisionId:null,
+      taskPackageSha256:variants.length===1?variants[0].taskPackageSha256:null});
+  }
+  inventory.sort((a,b)=>statusKeys.indexOf(a.status)-statusKeys.indexOf(b.status)||a.taskId.localeCompare(b.taskId));
+  const people=[...executors.values()].sort((a,b)=>b.needsEvidenceReview-a.needsEvidenceReview||
+    b.observedTasks-a.observedTasks||a.executorId.localeCompare(b.executorId));
+  const matching=inventory.filter(r=>(filter==='ALL'||r.status===filter)&&
+    (executorId===null||r.executorId===executorId));
+  requireThat((offset===0||offset<matching.length)&&(executorOffset===0||executorOffset<people.length),
+    'T3_MANAGEMENT_QUEUE_OFFSET_INVALID');
+  let selected=null;
+  if(taskId!==null){
+    const task=tasks.get(taskId),row=matching.find(r=>r.taskId===taskId);
+    requireThat(task&&row&&(recordOffset===0||recordOffset<task.rows.length),
+      'T3_MANAGEMENT_QUEUE_SELECTION_INVALID');
+    const sorted=[...task.rows].sort((a,b)=>a.taskRevisionId.localeCompare(b.taskRevisionId)||
+      a.taskPackageSha256.localeCompare(b.taskPackageSha256)||a.executorId.localeCompare(b.executorId)||
+      (a.kind==='TASK'?0:1)-(b.kind==='TASK'?0:1)||a.objectId.localeCompare(b.objectId));
+    selected={taskId,recordOffset,totalRecords:sorted.length,
+      records:sorted.slice(recordOffset,recordOffset+detailSize).map(r=>({
+        objectId:r.objectId,eventId:r.eventId,executorId:r.executorId,taskRevisionId:r.taskRevisionId,
+        taskPackageSha256:r.taskPackageSha256,kind:r.kind,artifactId:r.artifactId,sha256:r.sha256,
+        excerpt:r.text.slice(0,600),textTruncated:r.text.length>600}))};
+  }else requireThat(recordOffset===0,'T3_MANAGEMENT_QUEUE_SELECTION_INVALID');
+  return Object.freeze({...base,status:'CURRENT_LOCAL_READBACK',counts:{
+    tasks:inventory.length,records:rows.length,executors:people.length,
+    ambiguousExecutorTasks:inventory.filter(r=>r.executorId===null).length,
+    ...counts},filter,executorId,offset,pageSize:size,matchingTasks:matching.length,
+    rows:matching.slice(offset,offset+size),executorOffset,executorTotal:people.length,
+    executors:people.slice(executorOffset,executorOffset+size),selected});
+}
