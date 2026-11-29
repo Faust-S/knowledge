@@ -213,3 +213,11 @@ export interface WorkspaceMethodProgramWorkPort{
   prepare(input:Readonly<{selection:WorkspaceMethodProgramSelection;requestId:string;previewDigest:string}>):Promise<WorkspaceMethodProgramWorkReceipt>;
   openTask(receipt:WorkspaceMethodProgramWorkReceipt):Promise<void>;
 }
+
+export function mountTrustedNativePersonalWorkflow(input:{
+ kernel:unknown;accessForRead:(operation:string)=>unknown;
+ currentEpoch:()=>number|string|Promise<number|string>;
+ subscribeInvalidation:(listener:()=>void)=>()=>void;isHostActive:()=>boolean;
+ personalComposer?:unknown;personalTaskOwner?:unknown;
+ confirmPersonalDraft?:(preview:unknown)=>boolean|Promise<boolean>;
+}):Promise<Readonly<{request(verb:string,input?:unknown):Promise<unknown>;dispose():void}>>;

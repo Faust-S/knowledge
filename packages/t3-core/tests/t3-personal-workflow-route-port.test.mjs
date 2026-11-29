@@ -7,12 +7,12 @@ import {createHash} from 'node:crypto';
 import {createProjectProcessSourceOwnerQualificationHarness} from '../src/modules/base/owners/project-process-source-owner.mjs';
 import {createWorkspaceMethodThroughSourceOwner} from '../src/modules/base/owners/project-process-method-materialization.mjs';
 import {canonicalStringify} from '../src/persistence/canonical-codec.mjs';
-import {createTrustedWorkspaceMethodRoutePort} from '../src/t3/workspace-method-stage-reader.mjs';
+import {createTrustedWorkspaceMethodRoutePort,mountTrustedNativePersonalWorkflow} from '../src/t3/workspace-method-stage-reader.mjs';
 import {createWorkspaceMethodRoutePort,createNativeWorkflowRelayGate} from '../src/t3/workspace-method-route-port.mjs';
 import {createTemporaryOriginalPersonalAuthority} from './support/t3-original-personal-authority.mjs';
 const ws='workspace:purchase',svc='iwxa.agent.workspace',projectId='purchase',time='2026-11-29T12:00:00Z';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
-async function setup(){
+async function setup({nativeMount=false,workspaceExists=true,foreignContext=false}={}){
  const {owner}=await createProjectProcessSourceOwnerQualificationHarness();
  const material={workspace_id:ws,object_id:'offers',revision:1,schema_id:'fixture.material',schema_version:'1.0.0',extensions:{},data:{quantity:150}};
  const draft={templateId:'purchase-method',templateRevision:'1',projectId,name:'Supplier comparison',
@@ -34,19 +34,24 @@ async function setup(){
  }
  const op=['getWorkspace','getObject','getObjectRevision','listObjects','listEventsSince','listAssets','getAsset'];
  const authority=createTemporaryOriginalPersonalAuthority({workspaceId:ws,operations:op.map(name=>'t1.'+name),clock:Date.now});
- let selected={workspace_id:ws,deleted_at:null},epoch=1,reads=0;const listeners=new Set();
+ let selected={workspace_id:ws,deleted_at:null},epoch=1,reads=0,workspaceReads=0;const listeners=new Set();
  const currentWorkspace={get:()=>selected,subscribe:fn=>{listeners.add(fn);return ()=>listeners.delete(fn);}};
  const kernel={sessionInfo:{contract_version:'1.3.0',runtime_version:'0.3.6',service_id:svc},
   hasOperation:id=>op.some(name=>id==='t1.'+name),
-  getWorkspace:async()=>selected,
+  getWorkspace:async()=>{workspaceReads++;return workspaceExists?selected:null;},
   getObject:async(w,id)=>{reads++;const row=objects.find(o=>o.workspace_id===w&&o.object_id===id);return row?{object:structuredClone(row),relations:{incoming:[],outgoing:[]}}:null;},
   getObjectRevision:async(w,id)=>records.find(o=>o.workspace_id===w&&o.record.recordId===id)??null,
   listObjects:async q=>{reads++;return structuredClone(objects.filter(o=>o.workspace_id===q.workspace_id&&o.schema_id===q.schema_id));},
   listEventsSince:async()=>[],listAssets:async()=>[],getAsset:async()=>null};
- const native=await createTrustedWorkspaceMethodRoutePort({kernel,accessForRead:()=>authority.access,currentWorkspace,
+ const accessForRead=()=>foreignContext?{...authority.access,currentContext:async()=>({
+  ...(await authority.access.currentContext()),kind:'CORP',organization_id:'org:foreign'})}:authority.access;
+ const native=nativeMount?await mountTrustedNativePersonalWorkflow({kernel,accessForRead,
+  currentEpoch:()=>epoch,isHostActive:()=>true,subscribeInvalidation:currentWorkspace.subscribe}):
+  await createTrustedWorkspaceMethodRoutePort({kernel,accessForRead,currentWorkspace,
   workspaceId:ws,producerServiceId:svc,currentEpoch:()=>epoch,isHostActive:()=>true});
  const ready=await native.request('available',{}),port=createWorkspaceMethodRoutePort(native.request,ready);
- return {native,port,method,authority,get reads(){return reads;},change(){epoch++;},objects};
+ return {native,port,method,authority,get reads(){return reads;},get workspaceReads(){return workspaceReads;},
+  get listeners(){return listeners.size;},change(){epoch++;},invalidate(){epoch++;for(const fn of [...listeners])fn();},objects};
 }
 test('catalogue and complete selection use original protected Project/Work and signed PERSONAL read',async()=>{
  const f=await setup();
@@ -97,4 +102,23 @@ test('Workflow never queries a late relay from a revoked context',async()=>{
  active=false;release();
  await assert.rejects(pending,{code:'T3_METHOD_ROUTE_CONTEXT_CHANGED'});
  assert.equal(calls,0);
+});
+
+test('native PERSONAL mount obtains its Workspace from signed owner and original Kernel readback',async()=>{
+ const f=await setup({nativeMount:true});
+ try{
+  assert.equal(f.workspaceReads,1);
+  assert.equal(f.listeners,1);
+  const catalog=await f.port.listMethods(ws);
+  assert.deepEqual(catalog.methods,[{projectId,name:'Supplier comparison',workCount:2}]);
+  const choice=await f.port.selectMethod({workspaceId:ws,projectId,contextEpoch:'1'});
+  assert.deepEqual(choice.expected,{projectRef:f.method.projectRef,workRefs:f.method.workRefs});
+  assert.ok(f.authority.proofCount>0);
+  f.invalidate();assert.equal(f.listeners,0);
+  await assert.rejects(f.port.listMethods(ws),{code:'T3_METHOD_ROUTE_CONTEXT_CHANGED'});
+ }finally{f.native.dispose();}
+});
+test('native PERSONAL mount does not accept a corporate context or an absent original Workspace',async()=>{
+ await assert.rejects(setup({nativeMount:true,foreignContext:true}),{code:'T3_METHOD_ROUTE_PERSONAL_SCOPE_REQUIRED'});
+ await assert.rejects(setup({nativeMount:true,workspaceExists:false}),{code:'T3_METHOD_STAGE_WORKSPACE_REQUIRED'});
 });

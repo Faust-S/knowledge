@@ -593,3 +593,81 @@ export async function createTrustedWorkspaceMethodRoutePort({
   }
   return Object.freeze({request});
 }
+
+// Native composition of the existing PERSONAL Workflow route. The selected
+// Workspace comes from the original signed access owner and an original
+// getWorkspace readback, not a UI id, WorkArea guess or second data store.
+// This is invoked AFTER the original Kernel relay is attached.
+export async function mountTrustedNativePersonalWorkflow({
+  kernel,accessForRead,currentEpoch,subscribeInvalidation,isHostActive,
+  personalComposer=null,personalTaskOwner=null,confirmPersonalDraft=null,
+}={}){
+  check(typeof accessForRead==='function'&&typeof currentEpoch==='function'&&
+    typeof subscribeInvalidation==='function'&&typeof isHostActive==='function'&&
+    typeof kernel?.sessionInfo?.service_id==='string'&&kernel.sessionInfo.service_id.length>0,
+    'T3_METHOD_ROUTE_OWNER_REQUIRED');
+  let mounted=true,stop=()=>{};
+  const listeners=new Set();
+  const active=()=>mounted&&isHostActive()===true;
+  const dispose=()=>{
+    if(!mounted)return;
+    mounted=false;
+    for(const listener of [...listeners]){try{listener();}catch{}}
+    listeners.clear();
+    stop();
+  };
+  const unsubscribe=subscribeInvalidation(dispose);
+  check(typeof unsubscribe==='function','T3_METHOD_ROUTE_OWNER_REQUIRED');
+  if(!mounted)unsubscribe();else stop=unsubscribe;
+  try{
+    const epoch=String(await currentEpoch());
+    const guard=async()=>check(active()&&String(await currentEpoch())===epoch&&active(),
+      'T3_METHOD_ROUTE_CONTEXT_CHANGED');
+    await guard();
+    const scope=context=>{
+      check(context?.kind==='PERSONAL'&&context.organization_id===null&&
+        typeof context.workspace_id==='string'&&context.workspace_id.length>0&&
+        context.resource===context.workspace_id&&typeof context.actor_id==='string'&&
+        context.actor_id.length>0&&typeof context.principal_id==='string'&&context.principal_id.length>0,
+        'T3_METHOD_ROUTE_PERSONAL_SCOPE_REQUIRED');
+      return JSON.stringify([context.kind,context.context_id,context.actor_id,context.principal_id,
+        context.realm_id,context.workspace_id,context.organization_id,context.scope_revision]);
+    };
+    const workspaceAccess=await accessForRead('t1.getWorkspace');
+    check(workspaceAccess&&typeof workspaceAccess.currentContext==='function',
+      'T3_METHOD_ROUTE_OWNER_UNAVAILABLE');
+    const context=await workspaceAccess.currentContext(),identity=scope(context);
+    const workspaceId=context.workspace_id;
+    const selectedAccess=async operation=>{
+      await guard();
+      const access=await accessForRead(operation);
+      check(access&&typeof access.currentContext==='function','T3_METHOD_ROUTE_OWNER_UNAVAILABLE');
+      check(scope(await access.currentContext())===identity,'T3_METHOD_ROUTE_CONTEXT_CHANGED');
+      await guard();
+      return access;
+    };
+    const signed=createSubjectKernelBinding({kernel,access:await selectedAccess('t1.getWorkspace'),
+      isHostActive:active});
+    const workspace=await signed.getWorkspace(workspaceId);
+    await guard();
+    check(workspace?.workspace_id===workspaceId&&workspace.deleted_at==null,
+      'T3_METHOD_STAGE_WORKSPACE_REQUIRED');
+    // One immutable readback for this native selection lifetime. The original
+    // epoch/invalidation is authoritative; no persistent catalogue or cache.
+    const selectedWorkspace=Object.freeze(workspace);
+    const currentWorkspace=Object.freeze({
+      get:()=>active()?selectedWorkspace:null,
+      subscribe:listener=>{
+        check(active()&&typeof listener==='function','T3_METHOD_ROUTE_CONTEXT_CHANGED');
+        listeners.add(listener);return ()=>listeners.delete(listener);
+      },
+    });
+    const route=await createTrustedWorkspaceMethodRoutePort({
+      kernel,accessForRead:selectedAccess,currentWorkspace,workspaceId,
+      producerServiceId:kernel.sessionInfo.service_id,currentEpoch,isHostActive:active,
+      personalComposer,personalTaskOwner,confirmPersonalDraft,
+    });
+    await guard();
+    return Object.freeze({request:route.request,dispose});
+  }catch(error){dispose();throw error;}
+}
