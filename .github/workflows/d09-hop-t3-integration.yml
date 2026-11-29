@@ -22,7 +22,7 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: 4229395688a2ba19cf5fde991bbcc6ad71006bb5
+      SITE_PIN: 70f87e056d0fbe9d2689dec43531f0c4190483f8
       SUBJECT_PIN: d66e325aed2335eb47545327364764476cc4b3a9
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=4229395688a2ba19cf5fde991bbcc6ad71006bb5 --revision subject=d66e325aed2335eb47545327364764476cc4b3a9 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=70f87e056d0fbe9d2689dec43531f0c4190483f8 --revision subject=d66e325aed2335eb47545327364764476cc4b3a9 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 9a3efc33cb080643b14b2dbd835af06be4437deb" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 2a8e3f601a3a096bfe7dde3490a806c47c71a02e" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -105,7 +105,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/content/signal-work.ts)" = f5b4cf00a5cf6c067761ea6f6655f4a435f9759f
           test "$(git -C private-site rev-parse HEAD:src/content/tide-work.ts)" = 6ced099bc6537c8dbd3d238671f8454b5b974ad0
           test "$(git -C private-site rev-parse HEAD:src/content/instantiate-cloud-garden.ts)" = cb73ad2abbdcbf83e12403f4474bf320a8c66aa6
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/FeaturedWorksGallery.tsx)" = 3da34e6c0764ff7b28e047049b18ad237b684cd7
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/FeaturedWorksGallery.tsx)" = 2100dc42eaaa4e8afb860580b0afb15f9128d820
           test "$(git -C private-site rev-parse HEAD:src/content/featured-works.ts)" = 9f3ba8925e0f8d2ad8c9c4f8360544c6aa5c4c50
           test "$(git -C private-site rev-parse HEAD:scripts/qualify-authored-works-iwxa.ts)" = dd8f3c85665ea15febeba6f2d5ceae77dbe951e7
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/rgba-png.ts)" = 69841edd1b6deac21a0e0d237e73492cfeefed8b
@@ -123,6 +123,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-dialogue-project.ts)" = b2d5191b4a0f7f6c557cfef125a62a0a50d4d629
           test "$(git -C private-site rev-parse HEAD:src/lib/harbor-actors.ts)" = 0d9bd06f1eb4c1e4cd54120557f81161fb6ce4b7
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-dialogue-project.test.ts)" = d1d82f9e91e19b0b08bbf26b9cd46cb5ddd8da92
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/FeaturedWorkSpotlight.test.tsx)" = 69fe080710692288b3933dfd26e13977a499ea74
           echo D09_RUNTIME_STORYBOARD_RESTORED=PASS
           mkdir -p "$RUNNER_TEMP/d09-t3"
           curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
@@ -345,7 +346,7 @@ jobs:
           set -eu
           area="$RUNNER_TEMP/d09-t3"
           failed=0
-          npm test -- src/integrations/pixel/avatar-project.test.ts src/components/workspace/__tests__/PixelAvatarDialog.creation.test.tsx src/integrations/pixel/stage-file.test.ts src/components/workspace/__tests__/ExternalStageTransferPanel.test.tsx src/components/workspace/__tests__/ExternalArtworkPreview.test.tsx src/components/workspace/__tests__/ReusePixelCharacterDialog.test.tsx src/components/workspace/__tests__/CanvasStage.navigation.test.tsx src/lib/__tests__/artwork-collection.test.ts src/lib/__tests__/stage-ensemble.test.ts src/lib/__tests__/stage-storyboard.test.ts src/lib/__tests__/stage-author-overview.test.ts src/lib/__tests__/stage-rehearsal.test.ts src/components/workspace/inspector/__tests__/StageDialogueStudio.test.tsx src/components/workspace/__tests__/PixelSceneAnimation.test.tsx src/lib/__tests__/stage-travel-project.test.ts src/lib/__tests__/stage-handover-project.test.ts src/components/workspace/inspector/__tests__/StageHandoverPreparation.test.tsx src/components/workspace/inspector/__tests__/StageSequencePanel.test.tsx src/components/player/__tests__/ProjectPlayer.stage-dialogue.test.tsx src/lib/__tests__/share-stage-storyboard.test.ts src/lib/__tests__/stage-dialogue-project.test.ts src/lib/__tests__/project-model.test.ts src/content/__tests__/cloud-garden.test.ts src/components/workspace/__tests__/SceneSettingsPanel.entry.test.tsx src/lib/__tests__/scene-navigation.test.ts src/lib/__tests__/share-scene-sequence.test.ts src/components/workspace/__tests__/StructurePanel.montage.test.tsx src/lib/__tests__/stage-group-topology.test.ts src/lib/__tests__/artwork-replacement.test.ts src/content/__tests__/composed-works.test.ts src/lib/__tests__/stage-character-fit.test.ts src/integrations/pixel/character-file.test.ts src/content/__tests__/harbor-film.test.ts --maxWorkers=1 --reporter=json --outputFile="$area/SCENERY-TRANSACTION.json" > "$area/SCENERY-TRANSACTION.log" 2>&1 || failed=1
+          npm test -- src/integrations/pixel/avatar-project.test.ts src/components/workspace/__tests__/PixelAvatarDialog.creation.test.tsx src/integrations/pixel/stage-file.test.ts src/components/workspace/__tests__/ExternalStageTransferPanel.test.tsx src/components/workspace/__tests__/ExternalArtworkPreview.test.tsx src/components/workspace/__tests__/ReusePixelCharacterDialog.test.tsx src/components/workspace/__tests__/CanvasStage.navigation.test.tsx src/lib/__tests__/artwork-collection.test.ts src/lib/__tests__/stage-ensemble.test.ts src/lib/__tests__/stage-storyboard.test.ts src/lib/__tests__/stage-author-overview.test.ts src/lib/__tests__/stage-rehearsal.test.ts src/components/workspace/inspector/__tests__/StageDialogueStudio.test.tsx src/components/workspace/__tests__/PixelSceneAnimation.test.tsx src/lib/__tests__/stage-travel-project.test.ts src/lib/__tests__/stage-handover-project.test.ts src/components/workspace/inspector/__tests__/StageHandoverPreparation.test.tsx src/components/workspace/inspector/__tests__/StageSequencePanel.test.tsx src/components/player/__tests__/ProjectPlayer.stage-dialogue.test.tsx src/lib/__tests__/share-stage-storyboard.test.ts src/lib/__tests__/stage-dialogue-project.test.ts src/lib/__tests__/project-model.test.ts src/content/__tests__/cloud-garden.test.ts src/components/workspace/__tests__/SceneSettingsPanel.entry.test.tsx src/lib/__tests__/scene-navigation.test.ts src/lib/__tests__/share-scene-sequence.test.ts src/components/workspace/__tests__/StructurePanel.montage.test.tsx src/lib/__tests__/stage-group-topology.test.ts src/lib/__tests__/artwork-replacement.test.ts src/content/__tests__/composed-works.test.ts src/lib/__tests__/stage-character-fit.test.ts src/integrations/pixel/character-file.test.ts src/content/__tests__/harbor-film.test.ts src/components/hop/__tests__/FeaturedWorkSpotlight.test.tsx --maxWorkers=1 --reporter=json --outputFile="$area/SCENERY-TRANSACTION.json" > "$area/SCENERY-TRANSACTION.log" 2>&1 || failed=1
           test -f "$area/SCENERY-TRANSACTION.json"
           node --input-type=module - "$area/SCENERY-TRANSACTION.json" <<'D09_SCENERY_TESTS'
           import {readFileSync} from "node:fs";
@@ -359,7 +360,7 @@ jobs:
               console.log("D09_SCENERY_CASE "+name+" "+(loc?loc[1]+":"+loc[2]:"no-line")+" "+(/timed? out|timeout/i.test(msg)?"TIMEOUT":/AssertionError|expected.*to/i.test(msg)?"ASSERTION":"OTHER"));
             }
           }
-          if(!r.success||r.numFailedTests!==0||files.length!==33||r.numPassedTests<330)process.exit(1);
+          if(!r.success||r.numFailedTests!==0||files.length!==34||r.numPassedTests<332)process.exit(1);
           D09_SCENERY_TESTS
           test "$failed" = 0
           if ! npx --no-install tsx scripts/qualify-scenery-iwxa.ts > "$area/SCENERY-IWXA.log" 2>&1; then
@@ -426,7 +427,7 @@ jobs:
           import {readFileSync} from 'node:fs';
           const r=JSON.parse(readFileSync(process.argv[2],'utf8'));
           console.log('D09_T3_UNIT_SUMMARY='+JSON.stringify({tests:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,files:r.numTotalTestSuites,passedFiles:r.numPassedTestSuites}));
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests<1334){
+          if(!r.success||r.numFailedTests!==0||r.numPassedTests<1336){
             const {createHash}=await import('node:crypto');
             const digest=x=>createHash('sha256').update(x).digest('hex').slice(0,16);
             const failed=(r.testResults??[]).filter(s=>s.status==='failed').map(s=>({suite:digest((s.name??'').split('/private-site/').at(-1)),tests:(s.assertionResults??[]).filter(t=>t.status==='failed').map(t=>{const detail=(t.failureMessages??[]).join('\n');return {id:digest(t.fullName??t.title??''),kind:/timed out|timeout of \d+ms/i.test(detail)?'TIMEOUT':/AssertionError|expected .* to /i.test(detail)?'ASSERTION':'OTHER',line:Number(detail.match(/src\/content\/__tests__\/featured-works\.test\.ts:(\d+):\d+/)?.[1]??0),durationMs:Math.round(t.duration??0)}}).slice(0,20)})).slice(0,20);
