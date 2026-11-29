@@ -1,4 +1,4 @@
-name: D09 HOP whole layer recolor and palette restoration
+name: D09 HOP original skeleton sprite and recolor regression
 on:
   push:
     branches: ['ci/once/d09-hop-regression-triage/**']
@@ -18,8 +18,8 @@ jobs:
       matrix:
         include:
           - lane: targeted
-            sha: dfd0dada8f14e8b3efed404dbb033a4cd2172a6b
-            tree: 7c3687b24922bc55f5cb627d6b458387403979a5
+            sha: 0b01b11bebd41f535f18a22ed09ff332a324f1f8
+            tree: 8c30e288d80abe65a51bc4c81fdc87672415c9bb
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable source comparison
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-regression-triage --profile hop-regression-node24 --revision site=dfd0dada8f14e8b3efed404dbb033a4cd2172a6b --revision subject=d04e3e3f6817af9a16709361fda66ba5124f3e9f
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-regression-triage --profile hop-regression-node24 --revision site=0b01b11bebd41f535f18a22ed09ff332a324f1f8 --revision subject=6dad6144c6373580b1d480f629b0de5329be79b1
       - name: Checkout exact site source
         uses: actions/checkout@v4
         with:
