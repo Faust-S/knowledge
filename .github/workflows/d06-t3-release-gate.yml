@@ -17,8 +17,8 @@ jobs:
     permissions:
       contents: read
     env:
-      SITE: '4c19253a884eb6fe6a27dd0e7b68c534cd6c8ed8'
-      SITE_TREE: '9f4ff5b94533b10e5e30b19223a0824d477c46bb'
+      SITE: '25c07666d37f0a3ff92bd3435fe1090d0bd74ea0'
+      SITE_TREE: '31a6916be89f0895d39510e6d42fd174b4e9bd8f'
       OWNER: '79a659e09f909c12033f5edc78b0d0db4dd137c2'
       CORE: '55bce290ae6ae46504ce3952112d9ec80792b2a3'
       CORE_TREE: 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: '4c19253a884eb6fe6a27dd0e7b68c534cd6c8ed8'
+          ref: '25c07666d37f0a3ff92bd3435fe1090d0bd74ea0'
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
@@ -126,6 +126,328 @@ jobs:
               print(name+'_TAP_COUNTS='+json.dumps(total,sort_keys=True))
           for m in re.findall(r'^\s*(\d+) (passed|failed|skipped|flaky)(?:\s|$)',s,re.M)[-12:]:
               print(name+'_BROWSER_COUNT='+m[1]+':'+m[0])
+          if name in ('STATIC_BUILD','LOOPBACK_DIST'):
+              # Report only known stage codes, route ordinals, and reason classes.
+              # Do not emit the raw prerender or Vite messages.
+              markers=('check:browser','generate:sitemap','generate:build-info','vite build','scripts/prerender.ts')
+              seen=[i for i,m in enumerate(markers) if m in s]
+              print('D06_BUILD_LAST_STAGE',name,max(seen,default=-1))
+              for m in re.findall(r'\[prerender\] done\. ok=(\d+) fail=(\d+)',s):
+                  print('D06_PRERENDER_COUNTS',name,*m)
+              for m in re.findall(r'\[prerender\] missing (\d+) prerendered pages before puppeteer:',s):
+                  print('D06_PRERENDER_MISSING',name,m)
+              route_source=Path('src/site-routes.ts').read_text()
+              route_table=re.findall(r'^\s*"(/(?:[a-zA-Z0-9_-]+/)*)",\s*
+                  allowed=json.loads(Path('package.json').read_text())['scripts']
+                  started=re.findall(r'^>\s+\S+@\S+\s+([A-Za-z0-9:_-]+)\s*$',s,re.M)
+                  started=[item for item in started if item in allowed]
+                  if started: print('D06_LAST_NPM_SCRIPT',name,started[-1])
+              except Exception: print('D06_LAST_NPM_SCRIPT_UNAVAILABLE',name)
+              for index,mark in enumerate(('AssertionError','TimeoutError','ReferenceError','TypeError','ERR_MODULE_NOT_FOUND','ERR_ASSERTION','ENOSPC','ENOMEM','SIGKILL','ERR_PNPM','ERR_ELECTRON','Error:')):
+                  if mark in s: print('D06_FAILURE_KIND',name,index)
+              if name=='LINT_DIAGNOSTIC':
+                  try:
+                      for row in json.loads(s):
+                          rel=os.path.relpath(row['filePath'])
+                          if rel.startswith('..'): continue
+                          if row['messages']:
+                              by={}
+                              for d in row['messages']:
+                                  key=d.get('ruleId') or 'parse'
+                                  by[key]=by.get(key,0)+1
+                              print('LINT_FILE',rel,json.dumps(by,sort_keys=True))
+                              for d in row['messages'][:3]:
+                                  print('LINT_COORD',rel,d.get('line'),d.get('column'),d.get('ruleId') or 'parse')
+                  except Exception: print('LINT_DIAGNOSTICS_UNAVAILABLE')
+              for m in re.findall(r'((?:src|scripts|tests|t2-site-module)/[A-Za-z0-9_./-]+)\((\d+),(\d+)\): error (TS\d+)',s)[:80]:
+                  print('TYPE_COORD',*m)
+              for value in sorted(set(re.findall(r'\b(?:D06|IWXA|T3|T2)_[A-Z0-9_]{5,100}\b',s)))[:35]:
+                  print('FAILURE_CODE',value)
+              for m in sorted(set(re.findall(r'((?:src|scripts|tests|t2-site-module)/[A-Za-z0-9_./-]+\.(?:mjs|ts|tsx)):(\d+):(\d+)',s)))[:30]:
+                  print('FAILURE_COORD',*m)
+              for mark in ('TimeoutError','AssertionError','strict mode violation','toBeVisible','toHaveCount','toHaveText','toHaveValue','toBeEnabled','TypeError','net::ERR'):
+                  if mark in s: print('FAILURE_CLASS',mark)
+          PY
+            return "$code"
+          }
+          SH
+      - name: Verify canonical skill projection and released platform
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/d06-stage.sh"
+          for file in src/rules/operating-budget.ts src/rules/maintenance-plan.ts scripts/test-operating-budget.mjs scripts/test-maintenance-plan.mjs src/rules/acquisition-source-binding.ts scripts/test-received-candidate-comparison.mjs; do
+            cmp -s "$file" "$GITHUB_WORKSPACE/private/domain/$file"
+          done
+          run_stage OWNER_PROJECTION node scripts/d06-assistant-skills.mjs import "$GITHUB_WORKSPACE/private/domain" "$OWNER"
+          run_stage SKILLS npm run --silent t3:skills:check
+          run_stage RELEASE npm run --silent t3:verify-platform -- "$RUNNER_TEMP/d06-platform.zip"
+          test -z "$(git status --porcelain --untracked-files=normal)"
+      - name: Complete exact static product gate
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/d06-stage.sh"
+          public="$GITHUB_WORKSPACE/private/public-check"
+          git worktree add --detach "$public" "$SITE" > "$RUNNER_TEMP/d06-worktree.private.log" 2>&1 || { echo D06_Q_STATIC_WORKTREE=FAIL; exit 1; }
+          ln -s "$PWD/node_modules" "$public/node_modules"
+          cd "$public"
+          node "$GITHUB_WORKSPACE/pipeline/.github/d06/check-clean-subject.mjs"
+          echo D06_Q_STATIC_WORKTREE=PASS
+          failed=0
+          source_ok=0
+          build_ok=0
+          if run_stage SOURCE_CHECK npm run check; then
+            source_ok=1
+            run_stage SUBJECT_TEST npm run test || failed=1
+            if run_stage STATIC_BUILD npm run build:static; then
+              build_ok=1
+              run_stage STATIC_CHECK npm run check:static || failed=1
+              PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/d06-e2e.private.json" run_stage STATIC_E2E npm run test:e2e || failed=1
+            else
+              failed=1
+              echo D06_Q_STATIC_CHECK=NOT_RUN
+              echo D06_Q_STATIC_E2E=NOT_RUN
+              # The T3 build has its own Vite environment and independent
+              # original-Host assembly. A public hydration failure must not
+              # hide its outcome, but it still blocks the final full gate.
+              if grep -Eq '^\[prerender\] (flattened|removed|dist/404\.html|wrote dist/build-info|missing|sirv serving)' "$RUNNER_TEMP/d06-STATIC_BUILD.private.log"; then
+                build_ok=1
+                echo D06_Q_NATIVE_BUILD_INDEPENDENT=PASS
+              fi
+            fi
+          else
+            failed=1
+            echo D06_Q_SUBJECT_TEST=NOT_RUN
+            echo D06_Q_STATIC_BUILD=NOT_RUN
+            echo D06_Q_STATIC_CHECK=NOT_RUN
+            echo D06_Q_STATIC_E2E=NOT_RUN
+            run_stage TYPE_DIAGNOSTIC npm run --silent check:type || true
+            run_stage LINT_DIAGNOSTIC npm run --silent check:lint -- --format json || true
+            if grep -q 'prettier/prettier' "$RUNNER_TEMP/d06-SOURCE_CHECK.private.log" "$RUNNER_TEMP/d06-LINT_DIAGNOSTIC.private.log"; then
+              format_work="$GITHUB_WORKSPACE/private/format-check"
+              git worktree add --detach "$format_work" "$SITE" > "$RUNNER_TEMP/d06-format-worktree.private.log" 2>&1
+              ln -s "$PWD/node_modules" "$format_work/node_modules"
+              (
+                cd "$format_work"
+                node "$GITHUB_WORKSPACE/pipeline/.github/d06/format-exact-candidate.cjs" > "$RUNNER_TEMP/d06-format.private.log" 2>&1 || true
+              )
+              grep -E '^D06_FMT_BLOB=[0-9]+:[a-f0-9]{40}:[a-f0-9]{40}:[0-9]+$|^D06_FMT_COORD=[0-9]+:[][0-9,]+$|^D06_FMT_(COORD_FILES|COORD_TOTAL|COORD_UNSUPPORTED|UNSUPPORTED)=[0-9]+$|^D06_FMT_MISMATCH=[0-9:]+$|^D06_LINT_COORD=[0-9:]+[A-Za-z0-9@_/-]+$|^D06_LINT_REMAINING=[0-9]+$|^D06_FMT_(CANDIDATE_LINT|COORD_ENGINE)=(PASS|FAIL)$' "$RUNNER_TEMP/d06-format.private.log" || true
+            fi
+          fi
+          if [ -f "$RUNNER_TEMP/d06-e2e.private.json" ]; then
+            node "$GITHUB_WORKSPACE/pipeline/.github/d06/browser-result-summary.mjs" "$RUNNER_TEMP/d06-e2e.private.json" || failed=1
+          else
+            echo D06_Q_STATIC_E2E_REPORT=NOT_RUN
+            failed=1
+          fi
+          node "$GITHUB_WORKSPACE/pipeline/.github/d06/verify-generated-route-tree.cjs" || failed=1
+          node "$GITHUB_WORKSPACE/pipeline/.github/d06/check-clean-subject.mjs" || failed=1
+          if [ "$failed" -eq 0 ]; then
+            echo D06_Q_COMPLETE_STATIC_GATE=PASS
+          else
+            echo D06_Q_COMPLETE_STATIC_GATE=FAIL
+          fi
+          echo "D06_FULL_STATIC=$failed" >> "$GITHUB_ENV"
+          echo "D06_NATIVE_PREREQUISITE=$((source_ok * build_ok))" >> "$GITHUB_ENV"
+          cd "$GITHUB_WORKSPACE/private/site"
+          node "$GITHUB_WORKSPACE/pipeline/.github/d06/check-clean-subject.mjs"
+      - name: Original T3 assistant, offline and independent recipient Exchange
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/d06-stage.sh"
+          if [ "$D06_NATIVE_PREREQUISITE" -ne 1 ]; then
+            echo D06_Q_LOOPBACK_HOST=NOT_RUN
+            echo D06_Q_LOOPBACK_DIST=NOT_RUN
+            echo D06_Q_PUBLIC_ASSISTANT=NOT_RUN
+            echo D06_Q_OFFLINE_EXCHANGE=NOT_RUN
+            echo D06_Q_INHERITED_NATIVE_EXCHANGE=NOT_RUN
+            exit 1
+          fi
+          core="$GITHUB_WORKSPACE/original-core/packages/t3-core"
+          assistant="$GITHUB_WORKSPACE/private/assistant"
+          zip="$RUNNER_TEMP/d06-platform.zip"
+          host="$RUNNER_TEMP/d06-loopback-host"
+          run_stage LOOPBACK_HOST npm run --silent t3:prepare-host -- "$core" "$host" "$zip" "$assistant" https://127.0.0.1:8443
+          run_stage LOOPBACK_DIST node --experimental-strip-types scripts/build-d06-t3-local-site.mjs "$host" "$zip"
+          failures=0
+          run_stage PUBLIC_ASSISTANT node --experimental-strip-types tests/t3/verify-public-assistant.mjs || failures=1
+          IWXA_T3_ORIGINAL_CORE="$core" run_stage OFFLINE_EXCHANGE node --experimental-strip-types tests/t3/verify-native-offline.mjs --offline-exchange || failures=1
+          IWXA_T2_CANONICAL_ROOT="$core" run_stage INHERITED_NATIVE_EXCHANGE node --experimental-strip-types scripts/verify-native-transfer.mjs || failures=1
+          test "$failures" -eq 0
+          test "$D06_FULL_STATIC" -eq 0
+          echo D06_Q_P0_FULL_GATE=PASS
+      - name: Privacy boundary and cleanup
+        if: always()
+        shell: bash
+        run: |
+          rm -rf private original-core "$RUNNER_TEMP/d06-loopback-host" "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-fixed-browser" "$RUNNER_TEMP"/d06-*.log "$RUNNER_TEMP"/d06-*.json "$RUNNER_TEMP/d06-stage.sh"
+          echo D06_T3_PRIVATE_OUTPUT_UPLOADS=0
+          echo D06_T3_PRIVATE_LOGS_UPLOADED=0
+          echo D06_T3_PRODUCT_ACCEPTED=false
+,route_source,re.M)
+              for match in re.finditer(r'^\[prerender:fail\] (/\S*?) - ([^\n]*)
+                  allowed=json.loads(Path('package.json').read_text())['scripts']
+                  started=re.findall(r'^>\s+\S+@\S+\s+([A-Za-z0-9:_-]+)\s*$',s,re.M)
+                  started=[item for item in started if item in allowed]
+                  if started: print('D06_LAST_NPM_SCRIPT',name,started[-1])
+              except Exception: print('D06_LAST_NPM_SCRIPT_UNAVAILABLE',name)
+              for index,mark in enumerate(('AssertionError','TimeoutError','ReferenceError','TypeError','ERR_MODULE_NOT_FOUND','ERR_ASSERTION','ENOSPC','ENOMEM','SIGKILL','ERR_PNPM','ERR_ELECTRON','Error:')):
+                  if mark in s: print('D06_FAILURE_KIND',name,index)
+              if name=='LINT_DIAGNOSTIC':
+                  try:
+                      for row in json.loads(s):
+                          rel=os.path.relpath(row['filePath'])
+                          if rel.startswith('..'): continue
+                          if row['messages']:
+                              by={}
+                              for d in row['messages']:
+                                  key=d.get('ruleId') or 'parse'
+                                  by[key]=by.get(key,0)+1
+                              print('LINT_FILE',rel,json.dumps(by,sort_keys=True))
+                              for d in row['messages'][:3]:
+                                  print('LINT_COORD',rel,d.get('line'),d.get('column'),d.get('ruleId') or 'parse')
+                  except Exception: print('LINT_DIAGNOSTICS_UNAVAILABLE')
+              for m in re.findall(r'((?:src|scripts|tests|t2-site-module)/[A-Za-z0-9_./-]+)\((\d+),(\d+)\): error (TS\d+)',s)[:80]:
+                  print('TYPE_COORD',*m)
+              for value in sorted(set(re.findall(r'\b(?:D06|IWXA|T3|T2)_[A-Z0-9_]{5,100}\b',s)))[:35]:
+                  print('FAILURE_CODE',value)
+              for m in sorted(set(re.findall(r'((?:src|scripts|tests|t2-site-module)/[A-Za-z0-9_./-]+\.(?:mjs|ts|tsx)):(\d+):(\d+)',s)))[:30]:
+                  print('FAILURE_COORD',*m)
+              for mark in ('TimeoutError','AssertionError','strict mode violation','toBeVisible','toHaveCount','toHaveText','toHaveValue','toBeEnabled','TypeError','net::ERR'):
+                  if mark in s: print('FAILURE_CLASS',mark)
+          PY
+            return "$code"
+          }
+          SH
+      - name: Verify canonical skill projection and released platform
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/d06-stage.sh"
+          for file in src/rules/operating-budget.ts src/rules/maintenance-plan.ts scripts/test-operating-budget.mjs scripts/test-maintenance-plan.mjs src/rules/acquisition-source-binding.ts scripts/test-received-candidate-comparison.mjs; do
+            cmp -s "$file" "$GITHUB_WORKSPACE/private/domain/$file"
+          done
+          run_stage OWNER_PROJECTION node scripts/d06-assistant-skills.mjs import "$GITHUB_WORKSPACE/private/domain" "$OWNER"
+          run_stage SKILLS npm run --silent t3:skills:check
+          run_stage RELEASE npm run --silent t3:verify-platform -- "$RUNNER_TEMP/d06-platform.zip"
+          test -z "$(git status --porcelain --untracked-files=normal)"
+      - name: Complete exact static product gate
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/d06-stage.sh"
+          public="$GITHUB_WORKSPACE/private/public-check"
+          git worktree add --detach "$public" "$SITE" > "$RUNNER_TEMP/d06-worktree.private.log" 2>&1 || { echo D06_Q_STATIC_WORKTREE=FAIL; exit 1; }
+          ln -s "$PWD/node_modules" "$public/node_modules"
+          cd "$public"
+          node "$GITHUB_WORKSPACE/pipeline/.github/d06/check-clean-subject.mjs"
+          echo D06_Q_STATIC_WORKTREE=PASS
+          failed=0
+          source_ok=0
+          build_ok=0
+          if run_stage SOURCE_CHECK npm run check; then
+            source_ok=1
+            run_stage SUBJECT_TEST npm run test || failed=1
+            if run_stage STATIC_BUILD npm run build:static; then
+              build_ok=1
+              run_stage STATIC_CHECK npm run check:static || failed=1
+              PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/d06-e2e.private.json" run_stage STATIC_E2E npm run test:e2e || failed=1
+            else
+              failed=1
+              echo D06_Q_STATIC_CHECK=NOT_RUN
+              echo D06_Q_STATIC_E2E=NOT_RUN
+            fi
+          else
+            failed=1
+            echo D06_Q_SUBJECT_TEST=NOT_RUN
+            echo D06_Q_STATIC_BUILD=NOT_RUN
+            echo D06_Q_STATIC_CHECK=NOT_RUN
+            echo D06_Q_STATIC_E2E=NOT_RUN
+            run_stage TYPE_DIAGNOSTIC npm run --silent check:type || true
+            run_stage LINT_DIAGNOSTIC npm run --silent check:lint -- --format json || true
+            if grep -q 'prettier/prettier' "$RUNNER_TEMP/d06-SOURCE_CHECK.private.log" "$RUNNER_TEMP/d06-LINT_DIAGNOSTIC.private.log"; then
+              format_work="$GITHUB_WORKSPACE/private/format-check"
+              git worktree add --detach "$format_work" "$SITE" > "$RUNNER_TEMP/d06-format-worktree.private.log" 2>&1
+              ln -s "$PWD/node_modules" "$format_work/node_modules"
+              (
+                cd "$format_work"
+                node "$GITHUB_WORKSPACE/pipeline/.github/d06/format-exact-candidate.cjs" > "$RUNNER_TEMP/d06-format.private.log" 2>&1 || true
+              )
+              grep -E '^D06_FMT_BLOB=[0-9]+:[a-f0-9]{40}:[a-f0-9]{40}:[0-9]+$|^D06_FMT_COORD=[0-9]+:[][0-9,]+$|^D06_FMT_(COORD_FILES|COORD_TOTAL|COORD_UNSUPPORTED|UNSUPPORTED)=[0-9]+$|^D06_FMT_MISMATCH=[0-9:]+$|^D06_LINT_COORD=[0-9:]+[A-Za-z0-9@_/-]+$|^D06_LINT_REMAINING=[0-9]+$|^D06_FMT_(CANDIDATE_LINT|COORD_ENGINE)=(PASS|FAIL)$' "$RUNNER_TEMP/d06-format.private.log" || true
+            fi
+          fi
+          if [ -f "$RUNNER_TEMP/d06-e2e.private.json" ]; then
+            node "$GITHUB_WORKSPACE/pipeline/.github/d06/browser-result-summary.mjs" "$RUNNER_TEMP/d06-e2e.private.json" || failed=1
+          else
+            echo D06_Q_STATIC_E2E_REPORT=NOT_RUN
+            failed=1
+          fi
+          node "$GITHUB_WORKSPACE/pipeline/.github/d06/verify-generated-route-tree.cjs" || failed=1
+          node "$GITHUB_WORKSPACE/pipeline/.github/d06/check-clean-subject.mjs" || failed=1
+          if [ "$failed" -eq 0 ]; then
+            echo D06_Q_COMPLETE_STATIC_GATE=PASS
+          else
+            echo D06_Q_COMPLETE_STATIC_GATE=FAIL
+          fi
+          echo "D06_FULL_STATIC=$failed" >> "$GITHUB_ENV"
+          echo "D06_NATIVE_PREREQUISITE=$((source_ok * build_ok))" >> "$GITHUB_ENV"
+          cd "$GITHUB_WORKSPACE/private/site"
+          node "$GITHUB_WORKSPACE/pipeline/.github/d06/check-clean-subject.mjs"
+      - name: Original T3 assistant, offline and independent recipient Exchange
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/d06-stage.sh"
+          if [ "$D06_NATIVE_PREREQUISITE" -ne 1 ]; then
+            echo D06_Q_LOOPBACK_HOST=NOT_RUN
+            echo D06_Q_LOOPBACK_DIST=NOT_RUN
+            echo D06_Q_PUBLIC_ASSISTANT=NOT_RUN
+            echo D06_Q_OFFLINE_EXCHANGE=NOT_RUN
+            echo D06_Q_INHERITED_NATIVE_EXCHANGE=NOT_RUN
+            exit 1
+          fi
+          core="$GITHUB_WORKSPACE/original-core/packages/t3-core"
+          assistant="$GITHUB_WORKSPACE/private/assistant"
+          zip="$RUNNER_TEMP/d06-platform.zip"
+          host="$RUNNER_TEMP/d06-loopback-host"
+          run_stage LOOPBACK_HOST npm run --silent t3:prepare-host -- "$core" "$host" "$zip" "$assistant" https://127.0.0.1:8443
+          run_stage LOOPBACK_DIST node --experimental-strip-types scripts/build-d06-t3-local-site.mjs "$host" "$zip"
+          failures=0
+          run_stage PUBLIC_ASSISTANT node --experimental-strip-types tests/t3/verify-public-assistant.mjs || failures=1
+          IWXA_T3_ORIGINAL_CORE="$core" run_stage OFFLINE_EXCHANGE node --experimental-strip-types tests/t3/verify-native-offline.mjs --offline-exchange || failures=1
+          IWXA_T2_CANONICAL_ROOT="$core" run_stage INHERITED_NATIVE_EXCHANGE node --experimental-strip-types scripts/verify-native-transfer.mjs || failures=1
+          test "$failures" -eq 0
+          test "$D06_FULL_STATIC" -eq 0
+          echo D06_Q_P0_FULL_GATE=PASS
+      - name: Privacy boundary and cleanup
+        if: always()
+        shell: bash
+        run: |
+          rm -rf private original-core "$RUNNER_TEMP/d06-loopback-host" "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-fixed-browser" "$RUNNER_TEMP"/d06-*.log "$RUNNER_TEMP"/d06-*.json "$RUNNER_TEMP/d06-stage.sh"
+          echo D06_T3_PRIVATE_OUTPUT_UPLOADS=0
+          echo D06_T3_PRIVATE_LOGS_UPLOADED=0
+          echo D06_T3_PRODUCT_ACCEPTED=false
+,s,re.M):
+                  route,reason=match.groups()
+                  if route not in route_table: continue
+                  classes=('HTTP ','empty <title>','no <h1>','body.innerText too short','no anchors','keyword ','pageerror','console.error','page.content() suspiciously short','Navigation timeout','Timeout','Target closed','Execution context was destroyed','Minified React error','Invariant failed','Cannot read properties','is not a function')
+                  print('D06_PRERENDER_ROUTE',name,route_table.index(route),','.join(str(i) for i,m in enumerate(classes) if m in reason) or 'other')
+                  for m in re.findall(r'Minified React error #(\d{1,4})',reason)[:2]:
+                      print('D06_PRERENDER_REACT_CODE',name,route_table.index(route),m)
+              for line in s.splitlines():
+                  m=re.fullmatch(r'\s*-\s+(/\S*)',line)
+                  if m and m[1] in route_table and 'prerendered pages before puppeteer' in s:
+                      print('D06_PRERENDER_MISSING_ROUTE',name,route_table.index(m[1]))
+              for code_name in ('BROWSER_NOT_FOUND','BROWSER_LAUNCH_FAILED','BROWSER_NAVIGATION_BLOCKED','LOCAL_HTTP_BLOCKED','BROWSER_JAVASCRIPT_FAILED','RollupError','Could not resolve','Build failed','SyntaxError','ENOMEM','ENOSPC','SIGKILL'):
+                  if code_name in s: print('D06_BUILD_REASON_CLASS',name,code_name)
           if code!='0':
               try:
                   allowed=json.loads(Path('package.json').read_text())['scripts']
