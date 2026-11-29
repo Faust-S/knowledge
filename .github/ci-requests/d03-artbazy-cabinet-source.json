@@ -1,0 +1,19 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "d4c1fe0dd7d246d12cb51c5321f29694584391b5",
+  "site": "90ccab6dbd7de3d26c94b08c8a8ff23371a9803f",
+  "siteTree": "6fc86155dcec2acc6412ec86886e8284ab2e6d89",
+  "subject": "59627f121643c5b0696adcc24f0e25c08ade33b8",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "d06Cost": "162bc31cf246ed5969a8df572de01ba6eaaa95df",
+  "d07Work": "a43b73bf5a512fd431e3c4221eb0a63d352ab999",
+  "d11Economics": "b38fcd3d32b92de6c2d9527bc514f9958cc17af5",
+  "d08Plan": "9004029859ebd69388bb7c7efc35f0892b8c70bd",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify five additional calculator continuations, explicit annual irrigation and spectrum investment assumptions, and shared sector projections."
+}
