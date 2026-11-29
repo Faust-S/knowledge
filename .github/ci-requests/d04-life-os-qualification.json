@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-life-os-qualification",
+  "prepared_sha": "49bb5d7dcdacfd1458ff3d96f0012940493e0881",
+  "profile": "full-release-health-strategy-stabilization",
+  "revisions": {
+    "site": "7a05945300de6d2e2b7deeac9788e19d64e784b4",
+    "subject": "98c83cbd7a58f6f61e8748d76acb031bae92d7d5",
+    "t2": "9c64951cd78411283e8a416641c36d71e169fc1d"
+  }
+}
