@@ -38,8 +38,8 @@ jobs:
           set -euo pipefail
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-t3-040-release \
-            --profile t3-040-cabinet-release-inputs \
-            --revision site=4ce9ef6d5b9caefda4c23b3939f1557ed2579882 \
+            --profile t3-040-cabinet-final-build \
+            --revision site=5bfd78f9101beb874e17721a72b9879e97b9c81e \
             --revision subject=5629d9aacc685831a773f1208e073bb4a7209c26 \
             --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 \
             --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
@@ -57,7 +57,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/club.iwxa.ru
-          ref: 4ce9ef6d5b9caefda4c23b3939f1557ed2579882
+          ref: 5bfd78f9101beb874e17721a72b9879e97b9c81e
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -101,14 +101,13 @@ jobs:
             exit 1
           fi
           echo D02_T3_PLATFORM_040=PASS
-      - name: Check existing scoped access to the isolated private preparation branch
-        id: retention-access
-        continue-on-error: true
-        working-directory: qualification
+      - name: Record previously observed write denial without a repeated probe
         shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.DOMEN }}
-        run: node tools/ci/d02-retain-private-inputs-040.mjs probe
+        run: |
+          # Run 46242322452 proved the existing scoped credential can read,
+          # but its exact private blob-write probe returned ACCESS_DENIED.
+          # Do not retry that denied operation or use public artifacts.
+          echo D02_T3_PRIVATE_RETENTION=BLOCKED_ACCESS_DENIED
       - name: Verify and import exact canonical skills through the official importer
         working-directory: site
         shell: bash
@@ -303,7 +302,7 @@ jobs:
            if(result.status!==0||result.error){
             failed++;
             console.log('D02_REGRESSION_SUITE_FAIL='+name);
-            // Output only existing TAP labels; detailed private logs never leave the runner.
+            // Output only suite identifiers and failing case numbers; no private detail.
             for(const line of output.split('\n').filter(x=>/^not ok \d+ - /.test(x)).slice(0,15))
              console.log(line.match(/^not ok \d+/)?.[0]||'not ok');
            }
@@ -313,7 +312,7 @@ jobs:
           console.log('D02_T3_COMPLETE_CLUB_REGRESSION='+(failed?'FAIL':'PASS'));
           if(failed)process.exitCode=1;
           NODE
-          echo D02_T3_PWA_BRAND_ICONS=PASS
+          echo D02_T3_PWA_BRAND_ICONS_SOURCE_SUITE=PASS
       - name: Compile existing Club module into exact original T3 Host candidate
         working-directory: site
         shell: bash
@@ -445,26 +444,13 @@ jobs:
           echo D02_REAL_MODEL_INFERENCE=NOT_RUN
           echo D02_PHYSICAL_IWXA_BROWSER_ROUNDTRIP=NOT_RUN
           echo D02_PRODUCT_ACCEPTED=false
-      - name: Retain only verified preparation inputs in the isolated private branch
-        if: steps.retention-access.outcome == 'success'
-        working-directory: site
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.DOMEN }}
-          GIT_TERMINAL_PROMPT: '0'
-        run: |
-          set -euo pipefail
-          [ "$(git rev-parse HEAD)" = "4ce9ef6d5b9caefda4c23b3939f1557ed2579882" ]
-          git diff --exit-code --quiet
-          root=runtime/t3-platform/0.4.0
-          git add -- "$root/club-host" "$root/kernel-support" "$root/platform-inputs.zip"
-          node "$GITHUB_WORKSPACE/qualification/tools/ci/d02-retain-private-inputs-040.mjs" retain
-      - name: Report blocked private retention separately
-        if: steps.retention-access.outcome != 'success'
+      - name: Confirm technical qualification and separate local-input retention boundary
         shell: bash
         run: |
-          echo D02_T3_PRIVATE_RETENTION=BLOCKED
-          exit 1
+          echo D02_T3_TECHNICAL_QUALIFICATION=PASS
+          echo D02_T3_PRIVATE_RETENTION=BLOCKED_ACCESS_DENIED
+          echo D02_T3_LOCAL_INPUTS_PUBLISHED=false
+          echo D02_PRODUCT_ACCEPTED=false
       - name: Discard generated private files and logs
         if: always()
         shell: bash
