@@ -6,6 +6,7 @@ import { readWorkspaceMethodFromSourceOwner,readHistoricalWorkspaceMethod } from
 import { applyWorkspaceMethodRevision,inspectWorkspaceMethodRevision } from '../src/modules/base/owners/project-process-method-revision.mjs';
 import { openK036C3QualificationOwner,captureK036C3CopyFixture,verifyK036C3CopyFixture } from './k036-c3-owner-qualification-adapter.mjs';
 import { projectProcessSourceObjectId } from '../src/modules/base/owners/project-process-source-owner.mjs';
+import { qualifyProjectProcessSourceOwnerWithHarness } from '../src/modules/base/owners/project-process-qualification.mjs';
 import { readWorkspaceMethodStageInputBasis,readWorkspaceMethodInputOverview,previewWorkspaceMethodStageHandoff,inspectWorkspaceMethodMaterialEvidence,buildWorkspaceMethodPersonalTaskDraft,prepareWorkspaceMethodPersonalChain,buildWorkspaceMethodCorporateTaskReference,buildWorkspaceMethodCorporateTaskInputs } from '../src/modules/base/owners/project-process-method-stage-input.mjs';
 import { createOriginalPersonalWorkflowTaskObserver,recoverOriginalPersonalWorkflowTaskSelection,recoverOriginalPersonalWorkflowTaskSelections,personalWorkflowTaskInspection } from '../src/t3/workspace-method-personal-draft.mjs';
 import { compareWorkspaceMethodAlternatives } from '../src/modules/base/owners/project-process-method-comparison.mjs';
@@ -517,3 +518,79 @@ export async function qualifyOriginalC3OwnerOnK036({client,openEmpty,anchorSchem
     personalChainOriginalK036:{sameIdRestore:true,directSelection:true,sharedAssetReads:2,changedAssetRejected:true,
       acceptedTaskOwner:'CONTROLLED_FIXTURE_ONLY',workCompleted:false},physicalBrowser:false,productionAdapterApproved:false};
 }
+
+// Execute the original owner qualification against the exact candidate
+// Runtime; use the old released-runtime witness only for its historical
+// feasibility/copy evidence. No production activation or synthetic Store.
+export async function qualifyOriginalC3OwnerOnProtectedK036({client,reconnect,anchorSchema,revisionSchema,schemaVersion,serviceId,check,same,expectReject}){
+  const options={historyMode:'protected',anchorSchema,revisionSchema,schemaVersion,serviceId};
+  const open=(c,workspaceId,extra={})=>openK036C3QualificationOwner({client:c,workspaceId,...options,...extra});
+  const familyWs='ws-c3-qualification',methodWs='ws-c3-method-qualification';
+  await client.t1.createWorkspace({workspace_id:familyWs,profile:'personal'});
+  await client.t1.createWorkspace({workspace_id:methodWs,profile:'personal'});
+  const family=await open(client,familyWs),methodFixture=await open(client,methodWs);
+  const result=await qualifyProjectProcessSourceOwnerWithHarness(family.harness,methodFixture.owner);
+  same('protected original C3 all eight source family lifecycle',result.status,'PASS');
+  same('protected original C3 exact historical readback',result.exactHistoricalReadback,true);
+  same('protected original C3 eight families and 24 revisions',[result.objectCount,result.recordCount,result.auditCount],[8,24,24]);
+  same('protected original C3 one current physical object per family',(await client.t1.listObjects({workspace_id:familyWs})).length,8);
+  same('protected original C3 method interrupted creation and revision recovered',result.methodQualification.status,'PASS');
+  same('protected original C3 method records and current physical objects',[result.methodQualification.recordCount,(await client.t1.listObjects({workspace_id:methodWs})).length],[8,5]);
+  check('protected original C3 remains qualification-only',!result.productionWriteActivation&&!result.qualificationHarnessPersistent);
+
+  // Actual material and method, with cold owner recreation on the same
+  // original Runtime database. The normal route uses only addressed reads.
+  const scope='qualification-c3-protected-workspace';
+  await client.t1.createWorkspace({workspace_id:scope,profile:'personal'});
+  await client.t1.commitObjectGraph({workspace_id:scope,idempotency_key:'protected-material',
+    object:{object_id:materialId,schema_id:anchorSchema,schema_version:schemaVersion,base_revision:0,
+      data:{kind:'material',value:'source observation'}},event:{event_type:'qualification.original-material'}});
+  const objects=[(await client.t1.getObject(scope,materialId)).object],draft=method();
+  const original=await open(client,scope);
+  const recordIds={project:'protected-original-project@1',
+    works:Object.fromEntries(draft.steps.map(s=>[projectId+'.'+s.id,'protected-original-'+s.id+'@1']))};
+  const made=await createWorkspaceMethodThroughSourceOwner({owner:original.owner,workspaceId:scope,objects,draft,recordIds,knowledgeAt:time});
+  same('protected real original material method saved',made.createdCount,5);
+  const target=edit(draft,'analyse','Revised original analysis');
+  const args={workspaceId:scope,projectId,expected:made.method,draft:target,objects,operationId:'protected-selective-edit',knowledgeAt:time2};
+  let lost=false;
+  const writer=await open(client,scope,{afterCommit:async input=>{
+    if(!lost&&input.object.data.record.payload?.workId===projectId+'.analyse'){
+      lost=true;throw Object.assign(new Error('qualification lost acknowledgement'),{code:'FIXTURE_LOST_ACK'});
+    }
+  }});
+  const revised=await applyWorkspaceMethodRevision({...args,owner:writer.owner});
+  same('protected actual committed revision lost acknowledgement recovery',[lost,revised.recoveredAckCount],[true,1]);
+  same('protected original independent Work not unnecessarily revised',revised.keptCount,3);
+  same('protected original normal method no catalog and journal enumeration',[original.metrics.catalogReads,writer.metrics.catalogReads,original.metrics.journalReads,writer.metrics.journalReads],[0,0,0,0]);
+  const coldClient=await reconnect();
+  const cold=await open(coldClient,scope);
+  const current=()=>readWorkspaceMethodFromSourceOwner({owner:cold.owner,workspaceId:scope,projectId});
+  let start=cold.metrics.addressedReads;
+  same('protected original method survives Runtime reconnect',exact((await current()).draft),exact(target));
+  const beforeReads=cold.metrics.addressedReads-start;
+  same('protected historical original method survives reconnect',exact((await readHistoricalWorkspaceMethod({
+    owner:cold.owner,workspaceId:scope,projectId,expected:made.method})).draft),exact(draft));
+  const catalogBefore=(await coldClient.t1.listObjects({workspace_id:scope})).length;
+  const other={workspaceId:scope,projectId:'unrelated-project',name:'Unrelated project',domainApplicability:['generic']};
+  await cold.owner.create('project',{...other,recordId:'protected-unrelated-1',knowledgeAt:time});
+  for(let n=2;n<=64;n++)await cold.owner.revise('project',{...other,name:'Unrelated revision '+n,
+    recordId:'protected-unrelated-'+n,baseRevisionId:'protected-unrelated-'+(n-1),knowledgeAt:time2});
+  start=cold.metrics.addressedReads;
+  same('protected real method unchanged after 64 unrelated revisions',exact((await current()).draft),exact(target));
+  const afterReads=cold.metrics.addressedReads-start;
+  same('protected original current read cost independent of unrelated history',afterReads,beforeReads);
+  const catalogAfter=(await coldClient.t1.listObjects({workspace_id:scope})).length;
+  same('protected 64 revisions add one physical current catalog object',catalogAfter-catalogBefore,1);
+  same('protected normal current reads and writes use no catalog or journal scans',[cold.metrics.catalogReads,cold.metrics.journalReads],[0,0]);
+  const history=await cold.owner.historyThrough('project',scope,'unrelated-project','protected-unrelated-64',64);
+  same('protected complete addressed 64-revision history',history.map(r=>r.revision),Array.from({length:64},(_,i)=>i+1));
+  const fullAudit=await cold.owner.audit();
+  same('protected explicit original audit covers all saved exact revisions',fullAudit.length,71);
+  same('protected original owner has one original database',(await indexedDB.databases()).map(d=>d.name),['iwxa-local']);
+  return {status:'PASS_PROTECTED_ORIGINAL_OWNER_FIXTURE_ONLY',sourceFamilies:8,familyRecords:24,methodRecords:8,
+    protectedCurrentObjects:{families:8,method:5},additionalHistoryRevisions:64,
+    currentMethodAddressedReads:{before:beforeReads,after:afterReads},unfilteredCatalog:{before:catalogBefore,after:catalogAfter},
+    fullAudit:fullAudit.length,originalRuntimeReconnect:true,physicalBrowser:false,exchangeQualified:false,productionAdapterApproved:false};
+}
+
