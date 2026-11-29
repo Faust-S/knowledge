@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-marketops-t3-040-qualification",
+  "prepared_sha": "7e8f6fc31275e0e9cf829b0bae0aabbc3a6efe76",
+  "profile": "resume-verified-source-normal-build-browser",
+  "revisions": {
+    "domain": "898431c5551e48f549d9136683407e27db6d3221",
+    "site": "65daa6f60105645a3a07041f861e5ad686319dd8",
+    "t3": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7"
+  },
+  "reason": "local-checkout-dns-unavailable-handoff-and-offline-witness"
+}
