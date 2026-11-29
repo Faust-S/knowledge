@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 79bcd671f3df232bd080dcf2110a51da729dd14a
+          ref: 6fdc4f7003622623f70b205d8eb8932d5f60bf6e
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi
-          ref: 77ec71d72ca8f5d682df6ed130d54014a4b9f6a6
+          ref: babeb964829f60622e575d30f939eb867fdb48ea
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -96,6 +96,9 @@ jobs:
           cmp -s src/commercial/proposal-payment-calendar.mjs ../site/runtime/artbazi-module/runtime/proposal-payment-calendar.mjs
           cmp -s src/commercial/proposal-payment-calendar.d.mts ../site/runtime/artbazi-module/runtime/proposal-payment-calendar.d.mts
           echo "D10_T3_CANONICAL_PAYMENT_CALENDAR=PASS"
+          cmp -s src/commercial/accepted-sales-economics.mjs ../site/runtime/artbazi-module/runtime/accepted-sales-economics.mjs
+          cmp -s src/commercial/accepted-sales-economics.d.mts ../site/runtime/artbazi-module/runtime/accepted-sales-economics.d.mts
+          echo "D10_T3_CANONICAL_ACCEPTED_ECONOMICS=PASS"
       - name: Build last qualified T2 site at the exact future T3 origin
         working-directory: previous-site
         env:
@@ -318,6 +321,7 @@ jobs:
             if timeout 300s node "scripts/tests/$script.mjs" > "$log" 2>&1; then
               echo "D10_T3_PRODUCT_JOURNEY_$script=PASS"
               grep -E '^D10_CASE010_KERNEL_CALENDAR_(ACCEPTED_TERMS|PLAN_READBACK|RECEIPT|REFUND_COLD_READBACK)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_ACCEPTED_ECONOMICS_(PLAN|RECEIPT|REFUND_COLD)=PASS$' "$log" || true
               grep -E '^D10_CASE010_KERNEL_ECONOMICS_(DRAFT|SAVED|RELOAD|COMPANY_REVIEW)=PASS$' "$log" || true
               grep -E '^D10_CASE009_KERNEL_(DEAL_HISTORY_COMPANY|LOSS_REASON_SAVED|REOPENED_FROM_LOSS_REVIEW|LOSS_HISTORY_COLD_READBACK|PIPELINE_NO_MATCH|COMPLETE_PIPELINE_SEARCH)=PASS$' "$log" || true
               passed=$((passed+1))
@@ -329,6 +333,7 @@ jobs:
               grep -E '^D10_CASE008_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
               grep -E '^D10_CASE008_KERNEL_EXPENSE_READBACK=PASS$' "$log" || true
               grep -E '^D10_CASE009_SEARCH_PROBE=[0-9]+:[0-9]+:[01]:[01]:[0-9]+:[0-9]+$' "$log" || true
+              grep -E '^D10_CASE009_SEARCH_RESULT_PROBE=[0-9]+:[0-9]+:[0-9]+:-?[0-9]+:-?[0-9]+:-?[0-9]+$' "$log" || true
               grep -E '^D10_CASE009_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
               grep -E '^D10_[A-Z0-9_]+=(PASS|NOT_RUN|[0-9]+)$' "$log" | tail -20 || true
               grep -E '^D10_PUBLIC_JOURNEY_[a-z0-9-]+=(PASS|FAIL stage=(open|input|save) reason=[A-Za-z0-9_-]+)$' "$log" | tail -23 || true
