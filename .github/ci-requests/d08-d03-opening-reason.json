@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-d03-opening-reason",
+  "prepared_sha": "b7a18a4cc7ae578449352bacb11fba520de93752",
+  "profile": "marketops-original-project-opening-reason",
+  "revisions": {
+    "domain": "7d154a2623a1e32ccf25a8b66da975bd74b15fd9",
+    "site": "4670f4bd33e34e37dd981518f31eaecac60956bb",
+    "artbazy_site": "4c843b825d2c1df3292133a368973066d48fbdeb"
+  },
+  "reason": "owner-applies-external-planning-basis-without-fake-acceptance"
+}
