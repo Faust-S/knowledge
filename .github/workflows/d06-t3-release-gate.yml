@@ -298,15 +298,7 @@ jobs:
           set -euo pipefail
           source "$RUNNER_TEMP/d06-stage.sh"
           run_stage HOSTING_ZIP python3 "$GITHUB_WORKSPACE/pipeline/.github/d06/pack-hosting-zip.py" dist "$RUNNER_TEMP/d06-second-private.json" "$RUNNER_TEMP/d06-hosting.zip"
-          grep -E '^D06_HOSTING_ZIP_(FILES|BYTES)=[0-9]+$|^D06_HOSTING_ZIP_SHA256=[a-f0-9]{64}$|^D06_HOSTING_ZIP_READBACK=PASS
-        if: always()
-        shell: bash
-        run: |
-          rm -rf private original-core "$RUNNER_TEMP/d06-host" "$RUNNER_TEMP/d06-retained-commit" "$RUNNER_TEMP/d06-retained-commit.tar" "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-good-input.zip" "$RUNNER_TEMP/d06-fixed-browser" "$RUNNER_TEMP/d06-deny-tools" "$RUNNER_TEMP"/d06-*.log "$RUNNER_TEMP"/d06-*.json "$RUNNER_TEMP/d06-stage.sh"
-          echo D06_T3_PRIVATE_OUTPUT_UPLOADS=0
-          echo D06_T3_PRIVATE_LOGS_UPLOADED=0
-          echo D06_T3_PRODUCT_ACCEPTED=false
- "$RUNNER_TEMP/d06-HOSTING_ZIP.private.log"
+          grep -E '^D06_HOSTING_ZIP_(FILES|BYTES)=[0-9]+$|^D06_HOSTING_ZIP_SHA256=[a-f0-9]{64}$|^D06_HOSTING_ZIP_READBACK=PASS$' "$RUNNER_TEMP/d06-HOSTING_ZIP.private.log"
           echo D06_Q_PRODUCTION_BUILD_AND_ZIP=PASS
           echo D06_HOSTING_ZIP_DELIVERY=NOT_AVAILABLE
       - name: Privacy boundary and cleanup
