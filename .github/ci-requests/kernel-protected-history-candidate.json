@@ -1,0 +1,10 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "d45551b021cc0d2330fcacbb45714b9d1d3720bc",
+  "profile": "w07-protected-exchange-boundary",
+  "pins": {
+    "t2Candidate": "b926893edc4532a6f35e4feb9e11e0a9f60aba7f",
+    "workflowKnowledge": "a60462b7b7c18a229673aa60e774946931ce4a0d"
+  },
+  "reason": "Observe original protected history Exchange boundaries without release or production activation"
+}
