@@ -1,5 +1,6 @@
 // Exact released K036 + original Project/Work owner qualification witness.
 import { createHash } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { canonicalStringify } from '../src/persistence/canonical-codec.mjs';
 import { createWorkspaceMethodThroughSourceOwner } from '../src/modules/base/owners/project-process-method-materialization.mjs';
 import { readWorkspaceMethodFromSourceOwner,readHistoricalWorkspaceMethod } from '../src/modules/base/owners/project-process-method-readback.mjs';
@@ -718,9 +719,12 @@ export async function observeProtectedOriginalC3Exchange({client,limitedExporter
         same('all inherited record identities preserved',localAudit.map(r=>r.recordId),sourceRows.map(r=>r.recordId));
         for(const snapshot of snapshots){
           const row=await active.t1.getObjectRevision(copyScope,snapshot.record.recordId);
-          if(!row||JSON.stringify(row.origin?.transfers)!==JSON.stringify([{source_workspace_id:scope,target_workspace_id:copyScope,package_digest:sourceArchive.package_digest}])
-              ||JSON.stringify(row.origin?.record)!==JSON.stringify(snapshot.record)||row.record.refs.workspaceId!==copyScope)
-            throw Object.assign(Error('copy exact source snapshot or transfer binding mismatch'),{code:'COPY_ORIGIN_MISMATCH'});
+          if(!row||row.origin?.workspace_id!==scope||row.record.refs.workspaceId!==copyScope)
+            throw Object.assign(Error('copy source and target scope mismatch'),{code:'COPY_ORIGIN_SCOPE_MISMATCH'});
+          if(!isDeepStrictEqual(row.origin.transfers,[{source_workspace_id:scope,target_workspace_id:copyScope,package_digest:sourceArchive.package_digest}]))
+            throw Object.assign(Error('copy transfer binding mismatch'),{code:'COPY_ORIGIN_TRANSFER_MISMATCH'});
+          if(!isDeepStrictEqual(row.origin.record,snapshot.record))
+            throw Object.assign(Error('copy original snapshot mismatch'),{code:'COPY_ORIGIN_RECORD_MISMATCH'});
         }
         check('all inherited snapshots and package-bound transfer provenance verified',true);
         const localCurrent=await readWorkspaceMethodFromSourceOwner({owner:local.owner,workspaceId:copyScope,projectId});
