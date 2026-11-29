@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/b43295ebf37083e1cf93bd99efbf57608926dfac'
+      - 'ci/once/d03-artbazy-cabinet-source/494390be5bad7613999a0447c6e14075c1b8e9b1'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -13,9 +13,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: b43295ebf37083e1cf93bd99efbf57608926dfac
-      SITE_TREE: bfd209d6916ebce3d5927cc5d569750580885ed6
-      SUBJECT_PIN: af4a4e660f258547a48496f15d8ea42912c9449e
+      SITE_PIN: 494390be5bad7613999a0447c6e14075c1b8e9b1
+      SITE_TREE: 0630310e8c396cb1c16109ae54cbad068bece8de
+      SUBJECT_PIN: 1724867c988edd1a10c56d1bb387f48f947bdbcb
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       D10_PIN: 196cf5eef40c1a1b81a10c53ff005a9fd170838a
       D10_PLAN_PIN: 67d609b5fc65e8bd4df4db8a557233261771b3b6
@@ -50,7 +50,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: b43295ebf37083e1cf93bd99efbf57608926dfac
+          ref: 494390be5bad7613999a0447c6e14075c1b8e9b1
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -76,7 +76,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: af4a4e660f258547a48496f15d8ea42912c9449e
+          ref: 1724867c988edd1a10c56d1bb387f48f947bdbcb
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -253,7 +253,7 @@ jobs:
           stage="$RUNNER_TEMP/d03-source"
           test "$(git -C private-d06-cost rev-parse HEAD)" = "$D06_COST_PIN"
           if bun --tsconfig-override "$GITHUB_WORKSPACE/private-d06-cost/tsconfig.json" private-subject/PROGRAM/2026-11-21/OS_SERVICES/verify-w5-komplektovod-startup-source.mjs "$GITHUB_WORKSPACE/private-d06-cost" >"$stage/D06_STARTUP.log" 2>&1; then
-            grep -E '^D06_(NATIVE_STARTUP_RESULT|D03_CAPEX_PROJECTION|D03_CAPEX_MINOR|D03_SOURCE_SUBTOTAL_MINOR)=' "$stage/D06_STARTUP.log"
+            grep -E '^D06_(NATIVE_STARTUP_RESULT|D03_CAPEX_PROJECTION|D03_CAPEX_MINOR|D03_SOURCE_SUBTOTAL_MINOR|D03_INVESTMENT_PROJECTION|D03_INCREMENTAL_CASH_MINOR|D03_WITHOUT_RECEIPTS_MINOR|D03_CAPEX_LIMIT_MINOR)=' "$stage/D06_STARTUP.log"
           else
             echo D06_STARTUP_RESULT=FAIL
             grep -oE 'ARTBAZY_D06_COST_[A-Z_]+' "$stage/D06_STARTUP.log" | sort -u || true
