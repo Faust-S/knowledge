@@ -17,7 +17,9 @@ import { qualifyOriginalCompanySharedResultOnK036 } from "./qualify-k036-company
 import { ORIGINAL_COMPANY_RECORD_SCHEMA } from "../src/t3/original-company-workspace-persistence.mjs";
 
 const root = resolve(import.meta.dirname, "..");
-const protectedExchange=process.argv[2]==="--protected-exchange";
+const protectedClosure=process.argv[2]==="--protected-exchange-closure";
+const protectedLegacyFixture=process.argv[2]==="--protected-exchange-legacy-fixture";
+const protectedExchange=process.argv[2]==="--protected-exchange"||protectedClosure||protectedLegacyFixture;
 const protectedRoot=(protectedExchange||process.argv[2]==="--protected-runtime")?resolve(process.argv[3]):null;
 const archive = join(root, "qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip");
 const archiveSha256 = "7075b8b9590ef1283e34ecb3c21dd9d1b7342697287e1aa150cd4f4a60860b68";
@@ -200,8 +202,11 @@ try {
     report.observations.protectedExchange=await observeProtectedOriginalC3Exchange({
       client:writer,limitedExporter:await connect(limitedExporterId),ordinaryExporter:await connect(ordinaryExporterId),
       openEmpty:async()=>{runtime.__resetKernelStoreForTests();globalThis.indexedDB=new IDBFactory();return connect();},
-      anchorSchema,revisionSchema,schemaVersion:version,serviceId:writerId,containsArchiveText,check,same,expectReject});
-    report.status="OBSERVED_PROTECTED_EXCHANGE_BOUNDARIES";
+      anchorSchema,revisionSchema,schemaVersion:version,serviceId:writerId,containsArchiveText,check,same,expectReject,
+      requireClosure:protectedClosure,
+      ...(protectedLegacyFixture?{writeIncompleteFixture:bytes=>writeFileSync(process.argv[5],bytes)}:{}),
+      ...(protectedClosure&&process.argv[5]?{readIncompleteFixture:()=>readFileSync(process.argv[5])}:{})});
+    report.status=report.observations.protectedExchange.status;
   }else if(protectedRoot){
     report.observations.protectedOriginalOwner=await qualifyOriginalC3OwnerOnProtectedK036({client:writer,
       reconnect:async()=>{runtime.__resetKernelStoreForTests();return connect();},anchorSchema,revisionSchema,schemaVersion:version,serviceId:writerId,check,same,expectReject});
@@ -399,5 +404,5 @@ try {
   const output=protectedRoot?process.argv[4]:process.argv[2];
   if(output)writeFileSync(output,JSON.stringify(report,null,2)+"\n");
   console.log(JSON.stringify(report,null,2));
-  process.exit(["PASS_PRIMITIVES_AND_OWNER_FIXTURE_ONLY","PASS_PROTECTED_ORIGINAL_OWNER_FIXTURE_ONLY","OBSERVED_PROTECTED_EXCHANGE_BOUNDARIES"].includes(report.status)?0:1);
+  process.exit(["PASS_PRIMITIVES_AND_OWNER_FIXTURE_ONLY","PASS_PROTECTED_ORIGINAL_OWNER_FIXTURE_ONLY","OBSERVED_PROTECTED_EXCHANGE_BOUNDARIES","PASS_PROTECTED_EXCHANGE_CLOSURE","LEGACY_INCOMPLETE_FIXTURE_WRITTEN"].includes(report.status)?0:1);
 }
