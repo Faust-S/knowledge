@@ -1,4 +1,4 @@
-name: Agent 0.6.7 native personal read attachment and Workflow readiness
+name: Agent 0.6.7 original native personal Workflow mount
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/**']
@@ -22,14 +22,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
-          ref: 89a185347c19c9106b8346f90254910cb7b5b30a
+          ref: 6be61514a499aecdbf6b533952a3403f94315181
           path: exact-core
           persist-credentials: false
           show-progress: false
       - name: Exact original T3 inputs
         run: |
-          test "$(git -C exact-core rev-parse HEAD)" = "89a185347c19c9106b8346f90254910cb7b5b30a"
-          test "$(git -C exact-core rev-parse 'HEAD^{tree}')" = "88991a00a3b308974f739ecc075bb2efb187682b"
+          test "$(git -C exact-core rev-parse HEAD)" = "6be61514a499aecdbf6b533952a3403f94315181"
+          test "$(git -C exact-core rev-parse 'HEAD^{tree}')" = "c10a6787540a11052c8a633fb7739e93aa0cfde2"
       - name: Original T3 native Workflow, Control and transport regressions
         working-directory: exact-core/packages/t3-core
         run: |

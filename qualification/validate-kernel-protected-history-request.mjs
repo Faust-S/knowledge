@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-personal-workflow-read-attachment",pins:{"core":"89a185347c19c9106b8346f90254910cb7b5b30a","coreTree":"88991a00a3b308974f739ecc075bb2efb187682b"},reason:"Qualify native PERSONAL read profile and Workflow startup readiness without changing D3 Apply"});
+assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-personal-workflow-native-mount",pins:{"core":"6be61514a499aecdbf6b533952a3403f94315181","coreTree":"c10a6787540a11052c8a633fb7739e93aa0cfde2"},reason:"Qualify native signed PERSONAL selection and exact original Workspace readback"});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');
