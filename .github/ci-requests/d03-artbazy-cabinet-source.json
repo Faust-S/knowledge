@@ -1,0 +1,16 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "1cb3331c8ac0af9349ab3f763cdc91f1beb0939c",
+  "site": "494390be5bad7613999a0447c6e14075c1b8e9b1",
+  "siteTree": "0630310e8c396cb1c16109ae54cbad068bece8de",
+  "subject": "1724867c988edd1a10c56d1bb387f48f947bdbcb",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "d06Cost": "162bc31cf246ed5969a8df572de01ba6eaaa95df",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Original D06 cost Result investment consequence and explicit detachment in existing D03 editor"
+}
