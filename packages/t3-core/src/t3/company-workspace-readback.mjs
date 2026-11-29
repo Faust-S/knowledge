@@ -310,7 +310,10 @@ export async function projectCompanyManagementQueue(readback,{
     executionStateVerified:false};
   if(expectedSourceDigest!==null&&expectedSourceDigest!==sourceDigest)
     return Object.freeze({...base,status:'SOURCE_CHANGED'});
-  const excerpt=(s,max)=>s.trim().replace(/\s+/g,' ').slice(0,max);
+  // Keep exact UTF-16 bounds used by native IPC and never split a
+  // surrogate pair at the end of a bounded Russian/Unicode excerpt.
+  const clipped=(s,max)=>s.slice(0,max).replace(/[\uD800-\uDBFF]$/,'');
+  const excerpt=(s,max)=>clipped(s.trim().replace(/\s+/g,' '),max);
   const inventory=[],counts=Object.fromEntries(statusKeys.map(k=>[k,0]));
   const executors=new Map();
   for(const task of tasks.values()){
@@ -355,7 +358,7 @@ export async function projectCompanyManagementQueue(readback,{
       records:sorted.slice(recordOffset,recordOffset+detailSize).map(r=>({
         objectId:r.objectId,eventId:r.eventId,executorId:r.executorId,taskRevisionId:r.taskRevisionId,
         taskPackageSha256:r.taskPackageSha256,kind:r.kind,artifactId:r.artifactId,sha256:r.sha256,
-        excerpt:r.text.slice(0,600),textTruncated:r.text.length>600}))};
+        excerpt:clipped(r.text,600),textTruncated:r.text.length>600}))};
   }else requireThat(recordOffset===0,'T3_MANAGEMENT_QUEUE_SELECTION_INVALID');
   return Object.freeze({...base,status:'CURRENT_LOCAL_READBACK',counts:{
     tasks:inventory.length,records:rows.length,executors:people.length,
