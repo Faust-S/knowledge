@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-marketops-first-period",
+  "prepared_sha": "8336bd68341dd83700a822a55819d0716e1877f8",
+  "profile": "first-period-standalone-marketops",
+  "revisions": {
+    "domain": "0877ab8c508276652786edd65c6e4a3d916d6dbf",
+    "site": "2c9bad2585167ada4ddcb5b69c50d51cba748e12"
+  },
+  "reason": "intended-opening-month-and-complete-standalone-regression"
+}
