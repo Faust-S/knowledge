@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:'agent067-unified-file-route-guards',pins:{"agent":"f0f780c6d661219d8852b6bb601bc3f61b816b87","agentTree":"8f635a9921882911f1202a88defbacfc2b628706"},reason:"Verify corrected unified file route and diagnose every remaining desktop regression on exact Agent source"});
+assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-unified-full-desktop-modeling-r2",pins:{"agent":"90dac2757c72703cc772caf9c9d0c35bd1617d5a","agentTree":"c9901ec2f134be7918f7ba3cd41b1bc97c14caaf"},reason:"Qualify exact Agent 0.6.7 desktop with the original native modeling dependencies and browser queue regressions"});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');
