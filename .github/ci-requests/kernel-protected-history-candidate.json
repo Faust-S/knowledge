@@ -1,0 +1,10 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "94e8d1c54bead0f14bfce32948a1c8afe9f68ef3",
+  "profile": "agent067-unified-file-route-guards",
+  "pins": {
+    "agent": "f0f780c6d661219d8852b6bb601bc3f61b816b87",
+    "agentTree": "8f635a9921882911f1202a88defbacfc2b628706"
+  },
+  "reason": "Verify corrected unified file route and diagnose every remaining desktop regression on exact Agent source"
+}
