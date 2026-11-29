@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - name: Admit one exact public request
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-professional-agent-qualification --profile native-dock-professional-agent --revision domain=f16f92ef7341aadc1ee884c7dfd54fe496afbde4 --revision agent=bbfaf1e4dada1410e64117b51934d0a7a587af79 --revision economics=f5858032830317a9c0b9cb153c1c98fc08cfe4c2
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-professional-agent-qualification --profile native-dock-professional-agent --revision domain=652b9f9e4d6b7beda9cead738fa3f7008639861d --revision agent=bbfaf1e4dada1410e64117b51934d0a7a587af79 --revision economics=f5858032830317a9c0b9cb153c1c98fc08cfe4c2
       - name: Existing read scope preflight
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
@@ -39,7 +39,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: f16f92ef7341aadc1ee884c7dfd54fe496afbde4
+          ref: 652b9f9e4d6b7beda9cead738fa3f7008639861d
           token: ${{ secrets.DOMEN }}
           path: subject-d11
           persist-credentials: false
@@ -66,12 +66,12 @@ jobs:
       - name: Exact sources and full subject regression
         shell: bash
         run: |
-          test "$(git -C subject-d11 rev-parse HEAD)" = "f16f92ef7341aadc1ee884c7dfd54fe496afbde4"
+          test "$(git -C subject-d11 rev-parse HEAD)" = "652b9f9e4d6b7beda9cead738fa3f7008639861d"
           test "$(git -C subject-agent rev-parse HEAD)" = "bbfaf1e4dada1410e64117b51934d0a7a587af79"
           test "$(git -C subject-d10 rev-parse HEAD)" = "f5858032830317a9c0b9cb153c1c98fc08cfe4c2"
           echo D11_PROFESSIONAL_SOURCE_PINS=PASS
           cd subject-d11
-          test "$(find tests -maxdepth 1 -name '*.test.mjs' | wc -l)" -eq 75
+          test "$(find tests -maxdepth 1 -name '*.test.mjs' | wc -l)" -eq 77
           log="$RUNNER_TEMP/d11-professional-subject.log"
           if ! node --experimental-strip-types --test --test-reporter=tap tests/*.test.mjs >"$log" 2>&1; then
             grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true
