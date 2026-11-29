@@ -1,6 +1,6 @@
 # Exact source/build qualification, not browser acceptance or publication.
 name: D02 Club T3 0.4.0 integrated qualification
-# Release qualification: complete canonical tests, all site projections, desktop and phone routes, native offline and Exchange.
+# Complete canonical and integrated source/build tests, archive and HTTP snapshot; no browser/model/Exchange acceptance.
 on:
   workflow_dispatch:
   push:
@@ -116,7 +116,7 @@ jobs:
           set -euo pipefail
           if ! (cd ../owner && node scripts/club-skill-authoring.mjs generate && git diff --exit-code --quiet && node scripts/club-skill-authoring.mjs check && node --test tests/*.test.mjs tests/projects/*.test.mjs) > "$RUNNER_TEMP/private-owner-fact.log" 2>&1; then
             echo D02_T3_CANONICAL_FACT_AND_SKILLS=FAIL
-            grep -E '^# (tests|pass|fail|skipped) [0-9]+ "$RUNNER_TEMP/private-owner-fact.log" | head -20 || true
+            grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/private-owner-fact.log" | head -20 || true
             exit 1
           fi
           grep -E '^# (tests|pass|fail) ' "$RUNNER_TEMP/private-owner-fact.log"
@@ -130,27 +130,6 @@ jobs:
           echo "D02_IMPORTED_SKILL_BLOB=$(git hash-object assets/club-assistant-skills.json)"
           echo "D02_IMPORTED_PIN_BLOB=$(git hash-object runtime/t3-platform/0.4.0/domain-skills.json)"
           git diff --exit-code --quiet
-          echo D02_T3_OFFICIAL_FACT_SKILLS_IMPORT=PASS
-          if ! node scripts/check-club-domain-catalog-parity.mjs "$GITHUB_WORKSPACE/owner" > "$RUNNER_TEMP/private-domain-parity.log" 2>&1; then
-            echo D02_T3_COMPLETE_DOMAIN_CATALOG_AND_PROJECTION=FAIL
-            exit 1
-          fi
-          grep -E '^CLUB_DOMAIN_.*: PASS' "$RUNNER_TEMP/private-domain-parity.log"
-          echo D02_T3_CANONICAL_FACT_PROJECTION=PASS
-          node --check assets/site.js > "$RUNNER_TEMP/private-projection-syntax.log" 2>&1
- "$RUNNER_TEMP/private-owner-fact.log" | head -20 || true
-            exit 1
-          fi
-          grep -E '^# (tests|pass|fail) ' "$RUNNER_TEMP/private-owner-fact.log"
-          echo D02_T3_CANONICAL_FACT_AND_SKILLS=PASS
-          if ! (npm run t3:skills:import -- "$GITHUB_WORKSPACE/owner" 5629d9aacc685831a773f1208e073bb4a7209c26 && npm run t3:skills:import -- "$GITHUB_WORKSPACE/owner" 5629d9aacc685831a773f1208e073bb4a7209c26 --apply && npm run t3:skills:check) > "$RUNNER_TEMP/private-fact-import.log" 2>&1; then
-            echo D02_T3_OFFICIAL_FACT_SKILLS_IMPORT=FAIL
-            grep -oE 'CLUB_(SKILL_IMPORT|T3_SKILLS|SKILL_AUTHORING)_[A-Z_]+' "$RUNNER_TEMP/private-fact-import.log" | sort -u || true
-            grep -Eo 'CLUB_(SKILL_IMPORT|T3_SKILLS)_[A-Z0-9_]+' "$RUNNER_TEMP/private-fact-import.log" | sort -u | head -20 || true
-            exit 1
-          fi
-          echo "D02_IMPORTED_SKILL_BLOB=$(git hash-object assets/club-assistant-skills.json)"
-          echo "D02_IMPORTED_PIN_BLOB=$(git hash-object runtime/t3-platform/0.4.0/domain-skills.json)"
           echo D02_T3_OFFICIAL_FACT_SKILLS_IMPORT=PASS
           if ! node scripts/check-club-domain-catalog-parity.mjs "$GITHUB_WORKSPACE/owner" > "$RUNNER_TEMP/private-domain-parity.log" 2>&1; then
             echo D02_T3_COMPLETE_DOMAIN_CATALOG_AND_PROJECTION=FAIL
@@ -252,7 +231,7 @@ jobs:
             echo D02_ORIGINAL_T3_CONTEXT_QUALIFICATION=FAIL
             exit 1
           fi
-          grep -E '^D02_[A-Z0-9_]+=PASS(; [a-z0-9=; ]+)? "$RUNNER_TEMP/private-assistant-runtime.log"
+          grep -E '^D02_[A-Z0-9_]+=PASS(; [a-z0-9=; ]+)?$' "$RUNNER_TEMP/private-assistant-runtime.log"
       - name: Verify original assistant field and source policy
         working-directory: bli-owner/browser-local-inference
         shell: bash
@@ -262,8 +241,7 @@ jobs:
             echo D02_ORIGINAL_ASSISTANT_SOURCE=FAIL
             exit 1
           fi
-          grep -E '^# (tests|pass|fail|skipped) [0-9]+
- "$RUNNER_TEMP/private-assistant-owner.log"
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/private-assistant-owner.log"
           echo D02_ORIGINAL_ASSISTANT_SOURCE=PASS
       - name: Prepare original inherited Kernel support through the migration baseline
         working-directory: site
@@ -400,7 +378,7 @@ jobs:
             echo D02_T3_COMPILED_CABINET=FAIL
             exit 1
           fi
-          echo D02_T3_COMPILED_CABINET=PASS; sections=16; contexts=10
+          echo "D02_T3_COMPILED_CABINET=PASS; sections=16; contexts=10"
       - name: Verify retained local inputs and assemble one T3 hosting snapshot
         working-directory: site
         shell: bash
@@ -425,7 +403,7 @@ jobs:
             grep -Eo 'CLUB_T3_[A-Z0-9_]+|CLUB_T2_[A-Z0-9_]+|CURRENT_STATIC_[A-Z0-9_]+' "$RUNNER_TEMP/private-assembly.log" | sort -u | tail -25 || true
             exit 1
           fi
-          echo D02_T3_HOSTING_ASSEMBLY=PASS; source_checkouts=absent; git=blocked; npm=blocked
+          echo "D02_T3_HOSTING_ASSEMBLY=PASS; source_checkouts=absent; git=blocked; npm=blocked"
           if ! (node scripts/verify-club-hosting-archive.mjs dist release/CLUB_HOSTING_STATIC.zip && node scripts/check-club-release.mjs && node scripts/check-links.mjs) > "$RUNNER_TEMP/private-final-archive.log" 2>&1; then
             echo D02_T3_FINAL_ARCHIVE_GATE=FAIL
             exit 1
