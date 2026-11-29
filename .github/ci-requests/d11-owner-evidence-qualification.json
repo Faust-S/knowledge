@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-owner-evidence-qualification",
+  "prepared_sha": "6e2efd5bd259ace1a61af8e5da7962942f834d82",
+  "profile": "selected-owner-evidence",
+  "revisions": {
+    "domain": "a3bd9dceaf47bbbab462a718c7154b115f322e00",
+    "manufacturing": "b70f78e5b127f54a7e95dcf90b02c60fc1ce9528",
+    "procurement": "4df800a02028054bf66f022a32e3f802480f0e42",
+    "economics": "f5858032830317a9c0b9cb153c1c98fc08cfe4c2"
+  }
+}
