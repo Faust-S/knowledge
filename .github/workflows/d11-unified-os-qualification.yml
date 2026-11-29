@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
       - name: Admit one exact T3 request
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-unified-os-qualification --profile unified-os-qualification --revision domain=cb56bf603453e44302b81f71abedcf0416484325 --revision site=459a4f68286da51e87f6e5c2fae20b2e40043765 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision procurement=4df800a02028054bf66f022a32e3f802480f0e42 --revision economics=f5858032830317a9c0b9cb153c1c98fc08cfe4c2
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-unified-os-qualification --profile unified-os-qualification --revision domain=9bb7c084c5fdbcf26e2ab566f49d397665c28920 --revision site=3d1574e914f24c4db2e7a882c0cf2a8fb9436fe4 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision procurement=4df800a02028054bf66f022a32e3f802480f0e42 --revision economics=f5858032830317a9c0b9cb153c1c98fc08cfe4c2
           if ($LASTEXITCODE -ne 0) { throw "D11_REQUEST_INVALID" }
       - name: Verify published stable T3 engineering release
         env:
@@ -99,14 +99,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 459a4f68286da51e87f6e5c2fae20b2e40043765
+          ref: 3d1574e914f24c4db2e7a882c0cf2a8fb9436fe4
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: cb56bf603453e44302b81f71abedcf0416484325
+          ref: 9bb7c084c5fdbcf26e2ab566f49d397665c28920
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -128,13 +128,13 @@ jobs:
           node-version: '22.16.0'
       - name: Verify exact T3 source and 59 D11 canonical mirrors
         run: |
-          if ((git -C site rev-parse HEAD).Trim() -ne "459a4f68286da51e87f6e5c2fae20b2e40043765" -or
-              (git -C domain rev-parse HEAD).Trim() -ne "cb56bf603453e44302b81f71abedcf0416484325" -or
+          if ((git -C site rev-parse HEAD).Trim() -ne "3d1574e914f24c4db2e7a882c0cf2a8fb9436fe4" -or
+              (git -C domain rev-parse HEAD).Trim() -ne "9bb7c084c5fdbcf26e2ab566f49d397665c28920" -or
               (git -C t3 rev-parse HEAD).Trim() -ne "55bce290ae6ae46504ce3952112d9ec80792b2a3" -or
               (git -C t3 rev-parse "HEAD^{tree}").Trim() -ne "defba0b7f2074bc8bd2ac6a981495454be9f7fbe" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core/src").Trim() -ne "ea6458132b8068102d90c63e6d37b100eafd26dc" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core").Trim() -ne "a47dcb97a932a9cc77b8870fdbba87bedd349ab3") { throw "D11_T3_PIN_MISMATCH" }
-          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "107a6fcb2fa05c3269e584b0154c8bcea594a6e4") { throw "D11_SITE_TREE_PIN_MISMATCH" }
+          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "2bdb25ea0cce84cf729d6ee7f6930a5f9b654e63") { throw "D11_SITE_TREE_PIN_MISMATCH" }
           $o=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/operations/source.json | ConvertFrom-Json
           $m=Get-Content -Raw -Encoding UTF8 site/src/lib/logistics/professional-methods-source.json | ConvertFrom-Json
           $a=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/os-work-areas-source.json | ConvertFrom-Json
@@ -144,7 +144,7 @@ jobs:
             if ((git -C domain rev-parse "HEAD:$($f.sourcePath)").Trim() -ne $f.blob -or (git -C site rev-parse "HEAD:$($f.localPath)").Trim() -ne $f.blob) { throw "D11_MIRROR_MISMATCH" }
           }
           Write-Output "D11_MIRRORS=59/59 PASS"
-          foreach ($row in @(@{path="src";sha="077cc5746c077deb9a465b7b2e2578f8b7b3a077"},@{path="public";sha="69066db5f38a9d4f7b381d53150b7f56f51cc08c"},@{path="runtime/d11-module";sha="43d2fb614a8420b07e3515bd7d0a2e9497dc17b1"})) {
+          foreach ($row in @(@{path="src";sha="28515c3f357fa77daf078d1ad1e14d0b0a495dc9"},@{path="public";sha="69066db5f38a9d4f7b381d53150b7f56f51cc08c"},@{path="runtime/d11-module";sha="c9c6cb879e3abe4ad6656e6c8d756ab332237ab9"})) {
             if ((git -C site rev-parse "HEAD:$($row.path)").Trim() -ne $row.sha) { throw "D11_PRODUCT_TREE_CHANGED" }
           }
           Write-Output "D11_PRODUCT_TREE_PINNED=PASS"
@@ -528,7 +528,7 @@ jobs:
           persist-credentials: false
       - name: Admit the exact same once request
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-unified-os-qualification --profile unified-os-qualification --revision domain=cb56bf603453e44302b81f71abedcf0416484325 --revision site=459a4f68286da51e87f6e5c2fae20b2e40043765 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision procurement=4df800a02028054bf66f022a32e3f802480f0e42 --revision economics=f5858032830317a9c0b9cb153c1c98fc08cfe4c2
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-unified-os-qualification --profile unified-os-qualification --revision domain=9bb7c084c5fdbcf26e2ab566f49d397665c28920 --revision site=3d1574e914f24c4db2e7a882c0cf2a8fb9436fe4 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision procurement=4df800a02028054bf66f022a32e3f802480f0e42 --revision economics=f5858032830317a9c0b9cb153c1c98fc08cfe4c2
           if ($LASTEXITCODE -ne 0) { throw "D11_REQUEST_INVALID" }
       - name: Existing private read scopes only
         env:
@@ -545,7 +545,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: cb56bf603453e44302b81f71abedcf0416484325
+          ref: 9bb7c084c5fdbcf26e2ab566f49d397665c28920
           token: ${{ secrets.DOMEN }}
           path: subject-d11
           persist-credentials: false
@@ -568,7 +568,7 @@ jobs:
           node-version: '22.16.0'
       - name: Check native domain and owner identities
         run: |
-          if ((git -C subject-d11 rev-parse HEAD).Trim() -ne "cb56bf603453e44302b81f71abedcf0416484325" -or
+          if ((git -C subject-d11 rev-parse HEAD).Trim() -ne "9bb7c084c5fdbcf26e2ab566f49d397665c28920" -or
               (git -C subject-d06 rev-parse HEAD).Trim() -ne "4df800a02028054bf66f022a32e3f802480f0e42" -or
               (git -C subject-d10 rev-parse HEAD).Trim() -ne "f5858032830317a9c0b9cb153c1c98fc08cfe4c2") { throw "D11_OWNER_PIN_MISMATCH" }
           Write-Output "D11_OWNER_PINS=PASS"
@@ -576,7 +576,7 @@ jobs:
         working-directory: subject-d11
         run: |
           $tests=@(Get-ChildItem tests -File -Filter "*.test.mjs" | ForEach-Object { $_.FullName })
-          if ($tests.Count -ne 73) { throw "D11_SUBJECT_TEST_SET_CHANGED" }
+          if ($tests.Count -ne 74) { throw "D11_SUBJECT_TEST_SET_CHANGED" }
           $log=Join-Path $env:RUNNER_TEMP "d11-subject-native.log"
           & node --experimental-strip-types --test --test-reporter=tap @tests *> $log
           $code=$LASTEXITCODE
@@ -585,6 +585,19 @@ jobs:
           }
           if ($code -ne 0) { throw "D11_SUBJECT_NATIVE_FAILED" }
           Write-Output "D11_SUBJECT_NATIVE=PASS"
+      - name: Native D11 dock model with original SimPy
+        working-directory: subject-d11
+        run: |
+          $log=Join-Path $env:RUNNER_TEMP "d11-dock-native.log"
+          $venv=Join-Path $env:RUNNER_TEMP "d11-dock-simpy"
+          & python -m venv "$venv" *> $log
+          if ($LASTEXITCODE -ne 0) { throw "D11_DOCK_VENV_FAILED" }
+          $python=Join-Path $venv "bin/python"
+          & $python -m pip install --disable-pip-version-check --no-deps simpy==4.1.2 *> $log
+          if ($LASTEXITCODE -ne 0) { throw "D11_DOCK_ORIGINAL_SIMPY_UNAVAILABLE" }
+          & $python tests/os_dock_capacity_simpy_native_test.py *> $log
+          if ($LASTEXITCODE -ne 0 -or !(Select-String -Path $log -Pattern "Ran 5 tests" -Quiet)) { throw "D11_DOCK_SIMPY_NATIVE_FAILED" }
+          Write-Output "D11_DOCK_SIMPY_NATIVE=5/5 PASS"
       - name: Original procurement calculation
         working-directory: subject-d11
         run: |
