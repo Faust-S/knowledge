@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
       - name: Admit exactly one request before private access
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-t3-040-qualification --profile complete-original-offline-exchange --revision domain=76355fdd068febfa73753251c89d2ee2b1cd331e --revision site=345691eac9215b2ce478627b33bc5609d023d24c --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7 --revision d06_site=13aa40468b69d5da90dc793a11b9ed34b4726165 --revision d03_site=20786412752b27d899a307a93aef90d4ac665ab2 --revision d10_site=e626f93f96e8545a0a9438faf2934687be1982c7 --revision d05_site=a644e2883e5cedc91d7985fa23056377ef1e7f10 --reason qualify-separate-d05-order-and-portable-marketops-project
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-t3-040-qualification --profile complete-original-offline-exchange --revision domain=9f3ad5cab1519910ba3e5d254246582bd64fdde1 --revision site=e2454fdc0b55b0a663d0e7957ae8a1ceb1869eda --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7 --revision d06_site=13aa40468b69d5da90dc793a11b9ed34b4726165 --revision d03_site=20786412752b27d899a307a93aef90d4ac665ab2 --revision d10_site=e626f93f96e8545a0a9438faf2934687be1982c7 --revision d05_site=a644e2883e5cedc91d7985fa23056377ef1e7f10 --reason qualify-d08-saved-source-inspection-and-independent-history
       - name: Verify stable public platform and download exact input
         env:
           GH_TOKEN: ${{ github.token }}
@@ -42,20 +42,26 @@ jobs:
         run: |
           test -n "$GH_TOKEN"
           for repo in market-ops market-ops.ru T3 T2 komplektovod.ru artbazy.ru artbazi.ru cehovod.ru; do
-            gh api "repos/Faust-S/$repo" --jq '.id' >/dev/null 2>&1 || { echo D08_PRIVATE_READ_SCOPE=FAIL; exit 1; }
+            if ! gh api "repos/Faust-S/$repo" --jq '.id' >/dev/null 2>"$RUNNER_TEMP/d08-scope.log"; then
+              echo D08_PRIVATE_READ_SCOPE=FAIL
+              echo "D08_PRIVATE_READ_SCOPE_REPOSITORY=$repo"
+              code="$(grep -oE 'HTTP (401|403|404|429|5[0-9][0-9])' "$RUNNER_TEMP/d08-scope.log" | head -n 1 | cut -d' ' -f2 || true)"
+              echo "D08_PRIVATE_READ_SCOPE_HTTP=${code:-UNKNOWN}"
+              exit 1
+            fi
           done
           echo D08_PRIVATE_READ_SCOPE=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops
-          ref: 76355fdd068febfa73753251c89d2ee2b1cd331e
+          ref: 9f3ad5cab1519910ba3e5d254246582bd64fdde1
           path: domain
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops.ru
-          ref: 345691eac9215b2ce478627b33bc5609d023d24c
+          ref: e2454fdc0b55b0a663d0e7957ae8a1ceb1869eda
           path: site
           fetch-depth: 2
           persist-credentials: false
@@ -125,4 +131,4 @@ jobs:
         if: always()
         run: |
           rm -rf -- "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t2" "$GITHUB_WORKSPACE/t3" "$GITHUB_WORKSPACE/d06-site" "$GITHUB_WORKSPACE/d03-site" "$GITHUB_WORKSPACE/d10-site" "$GITHUB_WORKSPACE/d05-site"
-          rm -rf -- "$RUNNER_TEMP/d08-platform" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP"/d08-*.log "$RUNNER_TEMP"/d08-*.json "$RUNNER_TEMP"/d08-*.zip
+          rm -rf -- "$RUNNER_TEMP/d08-platform" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP"/d08-*.log "$RUNNER_TEMP"/d08-*.json "$RUNNER_TEMP"/d08-*.zip "$RUNNER_TEMP/d08-d05-project.iwxa"
