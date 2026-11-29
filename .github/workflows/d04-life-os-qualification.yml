@@ -33,7 +33,7 @@ jobs:
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d04-life-os-qualification \
             --profile full-release-health-strategy-stabilization \
-            --revision site=8e89e70b21cd3bea8f9b11e7a00c6f24b7da00e2 \
+            --revision site=d2b887fbe9701e59db8d20f6ed59334be96ab54a \
             --revision subject=98c83cbd7a58f6f61e8748d76acb031bae92d7d5 \
             --revision t2=9c64951cd78411283e8a416641c36d71e169fc1d
       - name: Verify DOMEN access to the three requested private sources
@@ -48,7 +48,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: 8e89e70b21cd3bea8f9b11e7a00c6f24b7da00e2
+          ref: d2b887fbe9701e59db8d20f6ed59334be96ab54a
           token: ${{ secrets.DOMEN }}
           path: d04-private/site
           fetch-depth: 0
@@ -74,8 +74,8 @@ jobs:
       - name: Verify immutable site / subject / T2 revisions
         run: |
           set -euo pipefail
-          test "$(git -C d04-private/site rev-parse HEAD)" = "8e89e70b21cd3bea8f9b11e7a00c6f24b7da00e2"
-          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "4e225a11394b50889bba684dfd2ce1f4c993980e"
+          test "$(git -C d04-private/site rev-parse HEAD)" = "d2b887fbe9701e59db8d20f6ed59334be96ab54a"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "055dbd273dcc7558088a70df857c4e98548bfbec"
           test "$(git -C d04-private/model rev-parse HEAD)" = "98c83cbd7a58f6f61e8748d76acb031bae92d7d5"
           test "$(git -C d04-private/model rev-parse HEAD^{tree})" = "ce38d33ed36b0a245d7f68920e26c6bc33d7d663"
           test "$(git -C d04-private/t2 rev-parse HEAD)" = "9c64951cd78411283e8a416641c36d71e169fc1d"
@@ -116,7 +116,7 @@ jobs:
         env:
           IWXA_T2_SOURCE_DIR: ${{ github.workspace }}/d04-private/t2
           BAZMED_SUBJECT_SOURCE_DIR: ${{ github.workspace }}/d04-private/model
-          D04_RELEASE_SITE_SHA: 8e89e70b21cd3bea8f9b11e7a00c6f24b7da00e2
+          D04_RELEASE_SITE_SHA: d2b887fbe9701e59db8d20f6ed59334be96ab54a
         run: |
           set -euo pipefail
           if npm run release:check-source >"$RUNNER_TEMP/d04-release-source.log" 2>&1; then
@@ -205,7 +205,7 @@ jobs:
         env:
           IWXA_T2_SOURCE_DIR: ${{ github.workspace }}/d04-private/t2
           BAZMED_SUBJECT_SOURCE_DIR: ${{ github.workspace }}/d04-private/model
-          D04_RELEASE_SITE_SHA: 8e89e70b21cd3bea8f9b11e7a00c6f24b7da00e2
+          D04_RELEASE_SITE_SHA: d2b887fbe9701e59db8d20f6ed59334be96ab54a
         run: |
           set -uo pipefail
           set +e
@@ -582,7 +582,7 @@ jobs:
           test -d dist
           npm run release:check-dist >"$RUNNER_TEMP/d04-restored-dist.log" 2>&1
           echo "D04_PRODUCTION_DIST_RESTORED=PASS"
-      - name: All published links, local HTTP, fragments and external reachability
+      - name: All published links and local HTTP; report external availability separately
         id: link_http
         if: steps.restore_production.outcome == 'success'
         continue-on-error: true
@@ -594,17 +594,23 @@ jobs:
           set -uo pipefail
           log="$RUNNER_TEMP/d04-link-http.log"
           set +e
-          npm run check:links 2>&1 | tee "$log" | grep --line-buffered -E '^D04_(LINK_[A-Z_]+=[0-9]+(/[0-9]+)?|HTTP_404=PASS|HTTP_DIAGNOSTICS_BLOCKED=PASS|LINK_EXTERNAL_ISSUE=(BROKEN|UNCONFIRMED);HTTP=[0-9]+;ID=[a-f0-9]+;HOST=[A-Za-z0-9.-]+|PUBLIC_AUDIT_ISSUE=[A-Z0-9_]{1,48};PAGE=(/[A-Za-z0-9/_.-]{0,180}|UNLISTED);CODE=[A-Z0-9_]{1,100})$'
+          npm run check:links 2>&1 | tee "$log" | grep --line-buffered -E '^D04_(LINK_[A-Z_]+=[0-9]+(/[0-9]+)?|LINK_HTTP_EXTERNAL_STATUS=(PASS|UNCONFIRMED|FAIL)|HTTP_404=PASS|HTTP_DIAGNOSTICS_BLOCKED=PASS|LINK_EXTERNAL_ISSUE=(BROKEN|UNCONFIRMED);HTTP=[0-9]+;ID=[a-f0-9]+;HOST=[A-Za-z0-9.-]+|PUBLIC_AUDIT_ISSUE=[A-Z0-9_]{1,48};PAGE=(/[A-Za-z0-9/_.-]{0,180}|UNLISTED);CODE=[A-Z0-9_]{1,100})$'
           codes=("${PIPESTATUS[@]}")
           set -e
-          if [ "${codes[0]}" -ne 0 ] || [ "${codes[1]}" -ne 0 ]; then
-            echo "D04_FULL_LINK_HTTP=FAIL"
+          external_status="$(awk -F= '$1=="D04_LINK_HTTP_EXTERNAL_STATUS"{print $2}' "$log")"
+          case "$external_status" in
+            PASS|UNCONFIRMED|FAIL) echo "external_status=$external_status" >> "$GITHUB_OUTPUT" ;;
+            *) echo "external_status=NOT_RUN" >> "$GITHUB_OUTPUT"; echo "D04_LINK_PRODUCT_GATE=FAIL"; exit 1 ;;
+          esac
+          if [ "${codes[0]}" -ne 0 ] || [ "${codes[1]}" -ne 0 ] || [ "$external_status" = FAIL ]; then
+            echo "D04_LINK_PRODUCT_GATE=FAIL"
             exit 1
           fi
-          grep -qx 'D04_LINK_ISSUES=0' "$log"
+          grep -qx 'D04_LINK_BLOCKING_ISSUES=0' "$log"
           grep -qx 'D04_HTTP_404=PASS' "$log"
           grep -qx 'D04_HTTP_DIAGNOSTICS_BLOCKED=PASS' "$log"
-          echo "D04_FULL_LINK_HTTP=PASS"
+          echo "D04_FULL_LINK_HTTP=$external_status"
+          echo "D04_LINK_PRODUCT_GATE=PASS"
       - name: All deployed public routes at desktop and mobile widths
         id: public_runtime
         if: steps.restore_production.outcome == 'success'
@@ -617,11 +623,17 @@ jobs:
           status=0
           # Retain full private output locally; report only bounded result markers.
           set +e
-          BAZMED_RUNTIME_STATIC=1 npm run check:runtime 2>&1 | tee "$log" | grep --line-buffered -E '^D04_(STATIC_RUNTIME_W(375|1440)_[A-Z_]+=(PASS|[0-9]+(/[0-9]+)?)|RUNTIME_DYNAMIC_[A-Z_]+=[0-9]+|OPTIONAL_TELEMETRY_ERRORS=[0-9]+|LINK_EXTERNAL_ISSUE=(BROKEN|UNCONFIRMED);HTTP=[0-9]+;ID=[a-f0-9]+;HOST=[A-Za-z0-9.-]+|PUBLIC_AUDIT_ISSUE=[A-Z0-9_]{1,48};PAGE=(/[A-Za-z0-9/_.-]{0,180}|UNLISTED);CODE=[A-Z0-9_]{1,100})$'
+          BAZMED_RUNTIME_STATIC=1 npm run check:runtime 2>&1 | tee "$log" | grep --line-buffered -E '^D04_(STATIC_RUNTIME_W(375|1440)_[A-Z_]+=(PASS|[0-9]+(/[0-9]+)?)|RUNTIME_DYNAMIC_[A-Z_]+=[0-9]+|RUNTIME_DYNAMIC_EXTERNAL_STATUS=(PASS|UNCONFIRMED|FAIL)|OPTIONAL_TELEMETRY_ERRORS=[0-9]+|LINK_EXTERNAL_ISSUE=(BROKEN|UNCONFIRMED);HTTP=[0-9]+;ID=[a-f0-9]+;HOST=[A-Za-z0-9.-]+|PUBLIC_AUDIT_ISSUE=[A-Z0-9_]{1,48};PAGE=(/[A-Za-z0-9/_.-]{0,180}|UNLISTED);CODE=[A-Z0-9_]{1,100})$'
           codes=("${PIPESTATUS[@]}")
           set -e
           status="${codes[0]}"
           if [ "${codes[1]}" -ne 0 ]; then status=1; fi
+          external_status="$(awk -F= '$1=="D04_RUNTIME_DYNAMIC_EXTERNAL_STATUS"{print $2}' "$log")"
+          case "$external_status" in
+            PASS|UNCONFIRMED) echo "external_status=$external_status" >> "$GITHUB_OUTPUT" ;;
+            FAIL) echo "external_status=FAIL" >> "$GITHUB_OUTPUT"; status=1 ;;
+            *) echo "external_status=NOT_RUN" >> "$GITHUB_OUTPUT"; status=1 ;;
+          esac
           grep -E '^D04_STATIC_RUNTIME_W(375|1440)_(CHECKED|PASS)=[0-9]+$' "$log" || true
           if [ "$status" -eq 0 ]; then
             echo "D04_PUBLIC_CHECK_RUNTIME=PASS"
@@ -651,6 +663,8 @@ jobs:
           NATIVE: ${{ steps.native.outcome }}
           RESTORED: ${{ steps.restore_production.outcome }}
           LINK_HTTP: ${{ steps.link_http.outcome }}
+          EXTERNAL_STATIC: ${{ steps.link_http.outputs.external_status }}
+          EXTERNAL_DYNAMIC: ${{ steps.public_runtime.outputs.external_status }}
         run: |
           echo "D04_STAGE_OUTCOMES=domain:$DOMAIN,site:$SITE,links:$LINKS,types:$TYPES,lint:$LINT,semantic:$SEMANTIC,integrated:$INTEGRATED,smoke:$PRODUCTION_SMOKE,readability:$PUBLIC_READABILITY,hydration:$PUBLIC_HYDRATION,public:$PUBLIC_RUNTIME,hosting:$HOSTING,challenge:$CHALLENGE,browser:$BROWSER_DEPS,native:$NATIVE,restored:$RESTORED,link_http:$LINK_HTTP"
           # Step conclusions can be success under continue-on-error. Report outcomes.
@@ -675,9 +689,11 @@ jobs:
             printf '%s | %s\n' 'Browser dependencies' "$BROWSER_DEPS"
             printf '%s | %s\n' 'Native product' "$NATIVE"
             printf '%s | %s\n' 'Production dist restored' "$RESTORED"
-            printf '%s | %s\n' 'All links (HTTP)' "$LINK_HTTP"
+            printf '%s | %s\n' 'Link product gate (HTTP)' "$LINK_HTTP"
+            printf '%s | %s\n' 'External static availability' "${EXTERNAL_STATIC:-NOT_RUN}"
+            printf '%s | %s\n' 'External dynamic availability' "${EXTERNAL_DYNAMIC:-NOT_RUN}"
             echo
-            echo 'Only an outcome of success counts as PASS; skipped or failed stages block automated qualification.'
+            echo 'All links are audited; unconfirmed remote availability is not PASS and is reported separately. Confirmed missing external links, internal failures and incomplete audits still block product qualification.'
           } >>"$GITHUB_STEP_SUMMARY"
           for outcome in "$DOMAIN" "$SITE" "$LINKS" "$TYPES" "$LINT" "$SEMANTIC" "$INTEGRATED" "$PRODUCTION_SMOKE" "$PUBLIC_READABILITY" "$PUBLIC_HYDRATION" "$PUBLIC_RUNTIME" "$HOSTING" "$CHALLENGE" "$BROWSER_DEPS" "$NATIVE" "$RESTORED" "$LINK_HTTP"; do
             if [ "$outcome" != "success" ]; then
@@ -686,6 +702,14 @@ jobs:
               exit 1
             fi
           done
+          for external_status in "$EXTERNAL_STATIC" "$EXTERNAL_DYNAMIC"; do
+            case "$external_status" in PASS|UNCONFIRMED) ;; *) echo "D04_RELEASE_READINESS=HOLD"; exit 1 ;; esac
+          done
+          if [ "$EXTERNAL_STATIC" = UNCONFIRMED ] || [ "$EXTERNAL_DYNAMIC" = UNCONFIRMED ]; then
+            echo "D04_EXTERNAL_AVAILABILITY=UNCONFIRMED"
+          else
+            echo "D04_EXTERNAL_AVAILABILITY=PASS"
+          fi
           echo "D04_AUTOMATED_FULL_DOMAIN=PASS"
           echo "D04_INDEPENDENT_VISUAL_ACCEPTANCE=NOT_RUN"
           echo "D04_RELEASE_READINESS=HOLD_VISUAL_ACCEPTANCE"
