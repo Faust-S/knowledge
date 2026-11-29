@@ -1,4 +1,4 @@
-name: Agent 0.6.7 unified full desktop regression
+name: Agent 0.6.7 native draft return and desktop regression
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/**']
@@ -22,15 +22,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-personal-agent
-          ref: 90dac2757c72703cc772caf9c9d0c35bd1617d5a
+          ref: bbfaf1e4dada1410e64117b51934d0a7a587af79
           path: exact-agent
           token: ${{ secrets.AGENT || secrets.DOMEN || secrets.T3 }}
           persist-credentials: false
           show-progress: false
       - name: Exact desktop inputs
         run: |
-          test "$(git -C exact-agent rev-parse HEAD)" = "90dac2757c72703cc772caf9c9d0c35bd1617d5a"
-          test "$(git -C exact-agent rev-parse 'HEAD^{tree}')" = "c9901ec2f134be7918f7ba3cd41b1bc97c14caaf"
+          test "$(git -C exact-agent rev-parse HEAD)" = "bbfaf1e4dada1410e64117b51934d0a7a587af79"
+          test "$(git -C exact-agent rev-parse 'HEAD^{tree}')" = "594b4c8289a2c76dd2496ca237d4dfec10a950e9"
       - name: Install existing exact desktop dependencies
         working-directory: exact-agent/desktop
         run: |
@@ -41,6 +41,15 @@ jobs:
         run: |
           npm run modeling:ci > "$RUNNER_TEMP/agent-file-route-modeling-private.log" 2>&1 || { echo MODELING_DEPS_FAIL; exit 1; }
           echo MODELING_DEPS_PASS
+      - name: Native draft return and original composer regressions
+        working-directory: exact-agent/desktop
+        run: |
+          rc=0
+          node --test tests/task-composer-native-return.test.mjs tests/task-composer-workspace.test.mjs tests/task-draft-startup.test.mjs > "$RUNNER_TEMP/agent-file-route-composer-private.log" 2>&1 || rc=$?
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/agent-file-route-composer-private.log" || true
+          grep -E '^not ok [0-9]+ - ' "$RUNNER_TEMP/agent-file-route-composer-private.log" | head -n 20 || true
+          test "$rc" = 0
+          echo NATIVE_COMPOSER_RETURN_PASS
       - name: Browser queue behavioral regressions
         working-directory: exact-agent/desktop
         run: |

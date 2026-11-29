@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-unified-full-desktop-modeling-r2",pins:{"agent":"90dac2757c72703cc772caf9c9d0c35bd1617d5a","agentTree":"c9901ec2f134be7918f7ba3cd41b1bc97c14caaf"},reason:"Qualify exact Agent 0.6.7 desktop with the original native modeling dependencies and browser queue regressions"});
+assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-ordinary-composer-native-return",pins:{"agent":"bbfaf1e4dada1410e64117b51934d0a7a587af79","agentTree":"594b4c8289a2c76dd2496ca237d4dfec10a950e9"},reason:"Verify ordinary Agent editor adopts an externally saved native draft without another write"});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');
