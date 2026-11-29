@@ -624,6 +624,27 @@ export function registerProjectProcessSourceOwner(gateway,{activationReceipt}={}
   return registerApprovedFamilies(gateway);
 }
 
+// The same original semantic reader is usable without activating any
+// producer commands. No registerApprovedFamilies, gateway.execute or write
+// methods escape this surface; scope is fixed by the trusted Host.
+export function createProjectProcessSourceReadOwner({gateway,workspaceId}={}){
+  const scope=requireText(workspaceId,'workspaceId');
+  if(scope!==workspaceId||!gateway||!['head','record','history','historyThrough','audit'].every(name=>typeof gateway[name]==='function'))
+    throw new ProjectProcessSourceOwnerError('Exact source read gateway and Workspace required','PROJECT_PROCESS_SOURCE_READ_SCOPE_INVALID');
+  const core=new ProjectProcessSourceOwnerCore(gateway);
+  const scoped=(requested)=>{
+    if(requested!==scope)throw new ProjectProcessSourceOwnerError('Source reader belongs to another Workspace','PROJECT_PROCESS_SOURCE_READ_SCOPE_INVALID');
+    return scope;
+  };
+  return Object.freeze({
+    load:(kind,ws,id)=>core.load(kind,scoped(ws),id),
+    sourceIdentityExists:(kind,ws,id)=>core.sourceIdentityExists(kind,scoped(ws),id),
+    history:(kind,ws,id)=>core.history(kind,scoped(ws),id),
+    historyThrough:(kind,ws,id,recordId,revision)=>core.historyThrough(kind,scoped(ws),id,recordId,revision),
+    audit:()=>core.audit(),
+  });
+}
+
 export class ProjectProcessSourceOwner {
   #core;
 
