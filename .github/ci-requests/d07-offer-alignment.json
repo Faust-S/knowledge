@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 offer alignment source qualification",
+  "site": "0f4a33ba233cdc76f63c3158cc25542115dd60e5",
+  "domain": "f37c9340e8195eb010f93b3dc56d3ef478c854df",
+  "siteTree": "b2b568a9eb100f0546a46795b4ae1eadf92c4bb7",
+  "domainTree": "23cf92d415dac010d7d77a6024e61044cb171d08",
+  "scope": "source-only",
+  "publish": false
+}
