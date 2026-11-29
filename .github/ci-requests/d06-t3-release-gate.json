@@ -1,0 +1,15 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "site": "2e4e9e98a4face98a59c3becc3ed1be9d6bf9bdc",
+  "siteTree": "86d5ebbcac645d8e9b4dcf88a7dbb402c95d793b",
+  "owner": "79a659e09f909c12033f5edc78b0d0db4dd137c2",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "coreTree": "a47dcb97a932a9cc77b8870fdbba87bedd349ab3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "archive": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+  "profile": "t3-040-p0-home-recipient-full-static-native-exchange",
+  "attempt": 28,
+  "workflow": "d06-t3-release-gate",
+  "prepared": "ab5a23ebbf5cda8173e93184f18b9b4b32d51c2c",
+  "reason": "Qualify supported static route discovery without query-link crawling, preserving all declared routes, full original T3 and recipient gates"
+}
