@@ -1,4 +1,4 @@
-name: D09 HOP T3 0.4.0 content discovery across independently verified artistic works
+name: D09 HOP T3 0.4.0 native role replacement and two new authored worlds
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: 5707543b841431c9ea19999bf060c2f76fa9bc59
-      SUBJECT_PIN: 1d6a795acbc4ba5500d882e87bc652ebe45cb4a8
+      SITE_PIN: c5caaf9b11a3567084aca133fe5796b0df315497
+      SUBJECT_PIN: 8faf9b2478d01a0747c7ecd737863138fbe8a11b
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=5707543b841431c9ea19999bf060c2f76fa9bc59 --revision subject=1d6a795acbc4ba5500d882e87bc652ebe45cb4a8 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=c5caaf9b11a3567084aca133fe5796b0df315497 --revision subject=8faf9b2478d01a0747c7ecd737863138fbe8a11b --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,13 +74,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN ca6aca0b5958d72f8ad0c1d1f7c3f4f0b0336bfc" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 68354e02658086477a6b8035bc8051c328cd5cc7" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
             echo "D09_T3_INPUT $dir PASS"
           done
-          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = b33fe4c2198e8b8c533586ea0ea15785d870ec15
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 444a8c814183949487a4f485c2a732444be0c84c
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-storyboard.ts)" = bef2c789194370419abc1924e77a7fc59c38d10c
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-framing.ts)" = 73194b2bd4a31b3ab6e0ff662d241a07fc2eebc9
           test "$(git -C private-site rev-parse HEAD:src/lib/scene-navigation.ts)" = 3b81facb0284d8bcf3ba73e860c07051f51376bc
@@ -89,6 +89,12 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/project-model.ts)" = 134eb69d335fb445e11b27a3e19128ddfa186cfc
           test "$(git -C private-site rev-parse HEAD:src/lib/artwork-collection.ts)" = a48f8c0a5685d73de1e4e82b00d4ee94251f116d
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-storyboard.test.ts)" = fe6aa226b43f0a45e89b1c54164994b6a0d380da
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-character.ts)" = 11b5c464b90fab9684d65d2148a82d838bdc4b8a
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/artwork-replacement.test.ts)" = 8565fede3cdd522eeee822c50ea0fab7d26944e1
+          test "$(git -C private-site rev-parse HEAD:src/content/cloud-garden.ts)" = 027ef2a533a1e4e44a2dbe4c9501a36c10a922d8
+          test "$(git -C private-site rev-parse HEAD:src/content/cloud-garden-model.ts)" = 5a124874fa4c15e7f49fd0ed13124f374f338ce0
+          test "$(git -C private-site rev-parse HEAD:src/content/composed-works.ts)" = 2a751dd1e56d5f047f30d6c3e7bf3eaad4db3b0f
+          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/composed-works.test.ts)" = 6098457f98e9e53e7fc06c33e6c608c1224796bb
           echo D09_RUNTIME_STORYBOARD_RESTORED=PASS
           mkdir -p "$RUNNER_TEMP/d09-t3"
           curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
@@ -116,13 +122,13 @@ jobs:
           import { validateSkillPack } from "./private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs";
           const raw=JSON.parse(readFileSync("./private-site/public/assets/hop-assistant-skills.json","utf8"));
           const pack=validateSkillPack(raw);
-          if(pack.version!=="1.1.37"||pack.domainId!=="ru.iwxa.hop"||pack.skills.length!==11)process.exit(1);
+          if(pack.version!=="1.1.38"||pack.domainId!=="ru.iwxa.hop"||pack.skills.length!==11)process.exit(1);
           const scenes=pack.skills.find(s=>s.id==="scenes");
-          if(!scenes||!scenes.steps.some(s=>s.includes("масштаба группы"))||!scenes.steps.some(s=>s.includes("одной командой")&&s.includes("Своя декорация")&&s.includes("30 наборов"))||!scenes.steps.some(s=>s.includes("Копия выбранных рисунков"))||!scenes.steps.some(s=>s.includes("Выбрать рисунки"))||!scenes.steps.some(s=>s.includes("«Материалах»")&&s.includes("предпросмотре")&&s.includes("Добавить несколько рисунков"))||!scenes.steps.some(s=>s.includes("Совместное действие героев")&&s.includes("разные движения"))||!scenes.steps.some(s=>s.includes("«Обзоре»")&&s.includes("«Движения героев»")&&s.includes("посмотри кадры")&&s.includes("«Путь на композиции»")&&s.includes("Репетируй событие"))||!scenes.steps.some(s=>s.includes("«Совместные пути»")&&s.includes("общее время")&&s.includes("«Посмотреть взаимодействие»"))||!scenes.help.includes("начальные условия")||!scenes.help.includes("стыковку путей")||!scenes.steps.some(s=>s.includes("достигнутой точкой"))||!scenes.steps.some(s=>s.includes("«Продолжить путь после передачи»"))||!scenes.steps.some(s=>s.includes("«Кадр»")&&s.includes("масштаб и центр")&&s.includes("плавный переход")&&s.includes("появление композиции"))||!scenes.steps.some(s=>s.includes("«Структура»")&&s.includes("«Монтаж»"))||!scenes.steps.some(s=>s.includes("«Группа сцен»")&&s.includes("внешние выходы"))||!scenes.steps.some(s=>s.includes("по реплике")&&s.includes("герою")))process.exit(1);
+          if(!scenes||!scenes.steps.some(s=>s.includes("масштаба группы"))||!scenes.steps.some(s=>s.includes("одной командой")&&s.includes("Своя декорация")&&s.includes("30 наборов"))||!scenes.steps.some(s=>s.includes("Копия выбранных рисунков"))||!scenes.steps.some(s=>s.includes("Выбрать рисунки"))||!scenes.steps.some(s=>s.includes("«Материалах»")&&s.includes("предпросмотре")&&s.includes("Добавить несколько рисунков"))||!scenes.steps.some(s=>s.includes("Совместное действие героев")&&s.includes("разные движения"))||!scenes.steps.some(s=>s.includes("«Обзоре»")&&s.includes("«Движения героев»")&&s.includes("посмотри кадры")&&s.includes("«Путь на композиции»")&&s.includes("Репетируй событие"))||!scenes.steps.some(s=>s.includes("«Совместные пути»")&&s.includes("общее время")&&s.includes("«Посмотреть взаимодействие»"))||!scenes.help.includes("начальные условия")||!scenes.help.includes("стыковку путей")||!scenes.steps.some(s=>s.includes("достигнутой точкой"))||!scenes.steps.some(s=>s.includes("«Продолжить путь после передачи»"))||!scenes.steps.some(s=>s.includes("«Кадр»")&&s.includes("масштаб и центр")&&s.includes("плавный переход")&&s.includes("появление композиции"))||!scenes.steps.some(s=>s.includes("«Структура»")&&s.includes("«Монтаж»"))||!scenes.steps.some(s=>s.includes("«Группа сцен»")&&s.includes("внешние выходы"))||!scenes.steps.some(s=>s.includes("по реплике")&&s.includes("герою"))||!scenes.steps.some(s=>s.includes("Заменить персонажа")&&s.includes("проверка движений")))process.exit(1);
           const local=pack.skills.find(s=>s.id==="local-files");
           if(!local||!local.steps.some(s=>s.includes("несколько исходных .iwxa"))||!local.help.includes("до восьми файлов")||!local.steps.some(s=>s.includes("Сохранить сборник")))process.exit(1);
           const pin=JSON.parse(readFileSync("./private-site/runtime/t3-platform/0.4.0/release.json","utf8"));
-          if(pin.skills.sourceCommit!==process.env.SUBJECT_PIN||pin.skills.blob!=="b33fe4c2198e8b8c533586ea0ea15785d870ec15")process.exit(1);
+          if(pin.skills.sourceCommit!==process.env.SUBJECT_PIN||pin.skills.blob!=="444a8c814183949487a4f485c2a732444be0c84c")process.exit(1);
           const motion=pack.skills.find(s=>s.id==="motion");
           if(!motion||motion.steps.join(" ").length>1000||!motion.steps.some(s=>s.includes("исключи цвета"))||!motion.steps.some(s=>s.includes("Цвета всех движений")))process.exit(1);
           D09_SKILLS
@@ -275,7 +281,7 @@ jobs:
           set -eu
           area="$RUNNER_TEMP/d09-t3"
           failed=0
-          npm test -- src/integrations/pixel/avatar-project.test.ts src/components/workspace/__tests__/PixelAvatarDialog.creation.test.tsx src/integrations/pixel/stage-file.test.ts src/components/workspace/__tests__/ExternalStageTransferPanel.test.tsx src/components/workspace/__tests__/ExternalArtworkPreview.test.tsx src/components/workspace/__tests__/ReusePixelCharacterDialog.test.tsx src/components/workspace/__tests__/CanvasStage.navigation.test.tsx src/lib/__tests__/artwork-collection.test.ts src/lib/__tests__/stage-ensemble.test.ts src/lib/__tests__/stage-storyboard.test.ts src/lib/__tests__/stage-author-overview.test.ts src/lib/__tests__/stage-rehearsal.test.ts src/components/workspace/inspector/__tests__/StageDialogueStudio.test.tsx src/components/workspace/__tests__/PixelSceneAnimation.test.tsx src/lib/__tests__/stage-travel-project.test.ts src/lib/__tests__/stage-handover-project.test.ts src/components/workspace/inspector/__tests__/StageHandoverPreparation.test.tsx src/components/workspace/inspector/__tests__/StageSequencePanel.test.tsx src/components/player/__tests__/ProjectPlayer.stage-dialogue.test.tsx src/lib/__tests__/share-stage-storyboard.test.ts src/lib/__tests__/stage-dialogue-project.test.ts src/lib/__tests__/project-model.test.ts src/content/__tests__/cloud-garden.test.ts src/components/workspace/__tests__/SceneSettingsPanel.entry.test.tsx src/lib/__tests__/scene-navigation.test.ts src/lib/__tests__/share-scene-sequence.test.ts src/components/workspace/__tests__/StructurePanel.montage.test.tsx src/lib/__tests__/stage-group-topology.test.ts --maxWorkers=1 --reporter=json --outputFile="$area/SCENERY-TRANSACTION.json" > "$area/SCENERY-TRANSACTION.log" 2>&1 || failed=1
+          npm test -- src/integrations/pixel/avatar-project.test.ts src/components/workspace/__tests__/PixelAvatarDialog.creation.test.tsx src/integrations/pixel/stage-file.test.ts src/components/workspace/__tests__/ExternalStageTransferPanel.test.tsx src/components/workspace/__tests__/ExternalArtworkPreview.test.tsx src/components/workspace/__tests__/ReusePixelCharacterDialog.test.tsx src/components/workspace/__tests__/CanvasStage.navigation.test.tsx src/lib/__tests__/artwork-collection.test.ts src/lib/__tests__/stage-ensemble.test.ts src/lib/__tests__/stage-storyboard.test.ts src/lib/__tests__/stage-author-overview.test.ts src/lib/__tests__/stage-rehearsal.test.ts src/components/workspace/inspector/__tests__/StageDialogueStudio.test.tsx src/components/workspace/__tests__/PixelSceneAnimation.test.tsx src/lib/__tests__/stage-travel-project.test.ts src/lib/__tests__/stage-handover-project.test.ts src/components/workspace/inspector/__tests__/StageHandoverPreparation.test.tsx src/components/workspace/inspector/__tests__/StageSequencePanel.test.tsx src/components/player/__tests__/ProjectPlayer.stage-dialogue.test.tsx src/lib/__tests__/share-stage-storyboard.test.ts src/lib/__tests__/stage-dialogue-project.test.ts src/lib/__tests__/project-model.test.ts src/content/__tests__/cloud-garden.test.ts src/components/workspace/__tests__/SceneSettingsPanel.entry.test.tsx src/lib/__tests__/scene-navigation.test.ts src/lib/__tests__/share-scene-sequence.test.ts src/components/workspace/__tests__/StructurePanel.montage.test.tsx src/lib/__tests__/stage-group-topology.test.ts src/lib/__tests__/artwork-replacement.test.ts src/content/__tests__/composed-works.test.ts --maxWorkers=1 --reporter=json --outputFile="$area/SCENERY-TRANSACTION.json" > "$area/SCENERY-TRANSACTION.log" 2>&1 || failed=1
           test -f "$area/SCENERY-TRANSACTION.json"
           node --input-type=module - "$area/SCENERY-TRANSACTION.json" <<'D09_SCENERY_TESTS'
           import {readFileSync} from "node:fs";
@@ -289,7 +295,7 @@ jobs:
               console.log("D09_SCENERY_CASE "+name+" "+(loc?loc[1]+":"+loc[2]:"no-line")+" "+(/timed? out|timeout/i.test(msg)?"TIMEOUT":/AssertionError|expected.*to/i.test(msg)?"ASSERTION":"OTHER"));
             }
           }
-          if(!r.success||r.numFailedTests!==0||files.length!==28||r.numPassedTests<294)process.exit(1);
+          if(!r.success||r.numFailedTests!==0||files.length!==30||r.numPassedTests<304)process.exit(1);
           D09_SCENERY_TESTS
           test "$failed" = 0
           if ! npx --no-install tsx scripts/qualify-scenery-iwxa.ts > "$area/SCENERY-IWXA.log" 2>&1; then
@@ -356,7 +362,7 @@ jobs:
           import {readFileSync} from 'node:fs';
           const r=JSON.parse(readFileSync(process.argv[2],'utf8'));
           console.log('D09_T3_UNIT_SUMMARY='+JSON.stringify({tests:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,files:r.numTotalTestSuites,passedFiles:r.numPassedTestSuites}));
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests<1307){
+          if(!r.success||r.numFailedTests!==0||r.numPassedTests<1314){
             const {createHash}=await import('node:crypto');
             const digest=x=>createHash('sha256').update(x).digest('hex').slice(0,16);
             const failed=(r.testResults??[]).filter(s=>s.status==='failed').map(s=>({suite:digest((s.name??'').split('/private-site/').at(-1)),tests:(s.assertionResults??[]).filter(t=>t.status==='failed').map(t=>{const detail=(t.failureMessages??[]).join('\n');return {id:digest(t.fullName??t.title??''),kind:/timed out|timeout of \d+ms/i.test(detail)?'TIMEOUT':/AssertionError|expected .* to /i.test(detail)?'ASSERTION':'OTHER',line:Number(detail.match(/src\/content\/__tests__\/featured-works\.test\.ts:(\d+):\d+/)?.[1]??0),durationMs:Math.round(t.duration??0)}}).slice(0,20)})).slice(0,20);
