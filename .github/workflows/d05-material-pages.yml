@@ -1,4 +1,4 @@
-name: D05 T3 0.4 coating-window case 007 qualification
+name: D05 T3 0.4 coating and assembly cases 007-008 qualification
 on:
   push:
     branches:
@@ -24,7 +24,7 @@ jobs:
       - name: Validate deliberate one-shot request
         shell: bash
         run: |
-          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.4.0-case-007 --revision site=ecaf642975797b411e0a50ba72f1b99bac5065e3 --revision subject=3fb4af3092f17297a1aa8052922b0cfc1e53509a --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.4.0-cases-007-008 --revision site=f0f69102e5035d2bf2be221c7f47dd9b21b221f0 --revision subject=3f2539d5778625e63babe19ffa538c99bd5cb29a --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
   linux:
     needs: admission
     runs-on: ubuntu-latest
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: ecaf642975797b411e0a50ba72f1b99bac5065e3
+          ref: f0f69102e5035d2bf2be221c7f47dd9b21b221f0
           path: site
           fetch-depth: 16
           persist-credentials: false
@@ -52,9 +52,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod
-          ref: 3fb4af3092f17297a1aa8052922b0cfc1e53509a
+          ref: 3f2539d5778625e63babe19ffa538c99bd5cb29a
           path: domain
-          fetch-depth: 4
+          fetch-depth: 8
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
@@ -79,8 +79,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "ecaf642975797b411e0a50ba72f1b99bac5065e3"
-          test "$(git -C domain rev-parse HEAD)" = "3fb4af3092f17297a1aa8052922b0cfc1e53509a"
+          test "$(git -C site rev-parse HEAD)" = "f0f69102e5035d2bf2be221c7f47dd9b21b221f0"
+          test "$(git -C domain rev-parse HEAD)" = "3f2539d5778625e63babe19ffa538c99bd5cb29a"
           test "$(git -C assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
           test "$(git -C one-core rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
           test "$(git -C one-core rev-parse HEAD:packages/t3-core)" = "a47dcb97a932a9cc77b8870fdbba87bedd349ab3"
@@ -92,15 +92,17 @@ jobs:
           import subprocess
           def delta(repo,base):
               return set(subprocess.check_output(["git","-C",repo,"diff","--name-only","--no-renames",base,"HEAD"],text=True).splitlines())
-          assert delta("site","01988830eb1de0f58929d49169a068a40b1e84ac")==set(["docs/product/ACTIVE_PLAN.md","public/llms.txt","public/sitemap.xml","scripts/check-portfolio-cases.ts","scripts/check-t3-public-offline.ts","scripts/lib/case-007-witness.ts","src/cases/coating-shop-007/evaluate.test.ts","src/cases/coating-shop-007/evaluate.ts","src/cases/coating-shop-007/inputs.ts","src/data/materials.test.ts","src/data/materials.ts","src/routeTree.gen.ts","src/routes/keisy.index.tsx","src/routes/keisy.okno-poroshkovoy-okraski.tsx","src/site-routes.test.ts","src/site-routes.ts"])
-          assert delta("domain","27261d6e807cc8d6416e62bc5845ee6b0c667ed1")==set(["src/cases/coating-shop-007/README.md","src/cases/coating-shop-007/evaluate.test.ts","src/cases/coating-shop-007/evaluate.ts","src/cases/coating-shop-007/inputs.ts"])
-          for name,sha in {"shop-capacity":"94589f9cee896d85a65ed79d9d7c9316d30e63ec","capacity-decision":"62561e75b9bf7c988900a3402fa828bbbca02399","capacity-cash":"9f6364747bf8d08e1ab7a39528a5e779c7c988f2","capacity-finance":"5fcb4695c0131c4b57b4c72c04b4e45d1207de80","capacity-subcontract":"b3ee5ff92a80322cb81b11ccfe25cc39419bbc0b"}.items():
+          assert delta("site","01988830eb1de0f58929d49169a068a40b1e84ac")==set(["docs/product/ACTIVE_PLAN.md","public/llms.txt","public/sitemap.xml","scripts/check-portfolio-cases.ts","scripts/check-t3-public-offline.ts","scripts/lib/case-007-witness.ts","scripts/lib/case-008-witness.ts","src/cases/assembly-shop-008/evaluate.test.ts","src/cases/assembly-shop-008/evaluate.ts","src/cases/assembly-shop-008/inputs.ts","src/cases/coating-shop-007/evaluate.test.ts","src/cases/coating-shop-007/evaluate.ts","src/cases/coating-shop-007/inputs.ts","src/data/materials.test.ts","src/data/materials.ts","src/routeTree.gen.ts","src/routes/keisy.index.tsx","src/routes/keisy.nepolnaya-komplektaciya-sborki.tsx","src/routes/keisy.okno-poroshkovoy-okraski.tsx","src/site-routes.test.ts","src/site-routes.ts"])
+          assert delta("domain","27261d6e807cc8d6416e62bc5845ee6b0c667ed1")==set(["src/cases/assembly-shop-008/README.md","src/cases/assembly-shop-008/evaluate.test.ts","src/cases/assembly-shop-008/evaluate.ts","src/cases/assembly-shop-008/inputs.ts","src/cases/coating-shop-007/README.md","src/cases/coating-shop-007/evaluate.test.ts","src/cases/coating-shop-007/evaluate.ts","src/cases/coating-shop-007/inputs.ts"])
+          assert subprocess.check_output(["git","-C","site","rev-parse","HEAD:src/lib/batch.ts"],text=True).strip()=="cc8377eb194e8b2ab67adec3cef047c8adb7b98d"
+          assert subprocess.check_output(["git","-C","domain","rev-parse","HEAD:src/lib/batch.ts"],text=True).strip()=="d8888feacb88a702ef7820ce9aac5fcd64ba98a7"
+          for name,sha in {"shop-capacity":"94589f9cee896d85a65ed79d9d7c9316d30e63ec","capacity-decision":"62561e75b9bf7c988900a3402fa828bbbca02399","capacity-cash":"9f6364747bf8d08e1ab7a39528a5e779c7c988f2","capacity-finance":"5fcb4695c0131c4b57b4c72c04b4e45d1207de80","capacity-subcontract":"b3ee5ff92a80322cb81b11ccfe25cc39419bbc0b","material-requirement":"7ec1ef8b47280fa1b93c721f613065e6d09bb1b1"}.items():
               path="src/lib/"+name+".ts"
               for repo in ["site","domain"]:
                   assert subprocess.check_output(["git","-C",repo,"rev-parse","HEAD:"+path],text=True).strip()==sha
           print("D05_PORTFOLIO_EXACT_SCOPE_PASS")
           PY
-          for path in src/cases/{laser-shop-004,print-shop-005,turning-shop-006,coating-shop-007}/{inputs,evaluate,evaluate.test}.ts; do
+          for path in src/cases/{laser-shop-004,print-shop-005,turning-shop-006,coating-shop-007,assembly-shop-008}/{inputs,evaluate,evaluate.test}.ts; do
             cmp -s "domain/$path" "site/$path"
           done
           node --input-type=module <<'JS'
@@ -148,7 +150,7 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --no-audit --no-fund >"$RUNNER_TEMP/d05-040-npm.log" 2>&1 || { echo D05_040_NPM_FAIL; exit 1; }
-          npx --no-install prettier --write public/assets/cehovod-t3-bootstrap.mjs scripts/build-cehovod-t3-local-site.mjs scripts/prepare-cehovod-t3-host.mjs scripts/check-t3-public-offline.ts scripts/check-t3-assistant-browser.ts scripts/check-t3-assistant-dynamic.ts scripts/check-t3-corner-controls.ts scripts/d05-first-use-real-kernel-witness.mjs scripts/d05-t3-real-model-witness.mjs src/routes/__root.tsx src/components/site/Layout.tsx src/components/site/T3ContextActions.tsx src/routes/index.tsx src/styles.css src/components/home/DocumentStack.tsx src/routes/keisy.240-fartukov.tsx scripts/check-material-pages.ts src/data/glossary.ts src/data/materials.ts src/data/materials.test.ts src/site-routes.ts src/static-checks-contract.test.ts 'src/routes/glossariy.$slug.tsx' 'src/routes/stati.$slug.tsx' src/routes/glossariy.tsx src/routes/glossariy.index.tsx src/routes/stati.tsx src/routes/stati.index.tsx src/data/glossary-details.json src/data/terminology.ts src/data/article-catalog.ts 'src/routes/tipy-proizvodstva.$slug.tsx' src/routes/tipy-proizvodstva.index.tsx 'scripts/check-brand-cleanup.mjs' 'scripts/d05-first-use-real-kernel-witness.mjs' 'scripts/lib/relocate-nitro-output.ts' 'scripts/site-owned-chrome.mjs' 'scripts/site-owned-chrome.test.mjs' 'scripts/verify-project-docs.test.ts' 'scripts/verify-project-docs.ts' 'src/components/home/StartOrderCTA.tsx' 'src/components/site/Footer.tsx' 'src/components/site/Header.tsx' 'src/components/site/NotFoundPage.tsx' 'src/data/article-catalog.ts' 'src/data/materials.test.ts' 'src/data/materials.ts' 'src/data/terminology.ts' 'src/host/CehovodDispatchQueue.tsx' 'src/host/CehovodDispatchQueue.ui-regression.test.ts' 'src/host/CehovodHostApp.tsx' 'src/host/CehovodHostApp.ui-regression.test.ts' 'src/lib/error-page.ts' 'src/lib/error-sanitizer.ts' 'src/lib/release-manifest.ts' 'src/routes/__root.tsx' 'src/routes/index.tsx' 'src/routes/povtornyy-zakaz.tsx' 'src/routes/privacy.tsx' 'src/routes/zakaz-v-ceh.tsx' 'src/routes/zakaz.tsx' 't2-site-module/cehovod/site-host-port.ts' 'vite.config.ts' 'scripts/verify-lockfile-sync.test.ts' 'scripts/verify-lockfile-sync.ts' 'src/host/dispatch-source-resolver.test.ts' 'src/host/dispatch-source-resolver.ts' 'src/host/workspace-overview.test.ts' 'src/host/workspace-overview.ts' 'scripts/t3-platform-inputs.mjs' 'scripts/lib/t3-agent-connection-witness.mjs' 'scripts/prepare-t3-retained-commit.mjs' 'scripts/prepare-t3-retained-commit.test.mjs' 'src/routes/keisy.index.tsx' 'src/routes/keisy.tri-zakaza-odin-lazer.tsx' 'src/site-routes.test.ts' 'src/routes/keisy.ochered-tipografii.tsx' 'scripts/check-portfolio-cases.ts' 'scripts/lib/case-004-witness.ts' 'scripts/lib/case-005-witness.ts' src/cases/laser-shop-004/{inputs,evaluate,evaluate.test}.ts src/cases/print-shop-005/{inputs,evaluate,evaluate.test}.ts src/cases/turning-shop-006/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.stanok-ostanovilsya.tsx scripts/lib/case-006-witness.ts src/cases/coating-shop-007/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.okno-poroshkovoy-okraski.tsx scripts/lib/case-007-witness.ts >"$RUNNER_TEMP/d05-040-format.log" 2>&1 || { echo D05_040_FORMAT_FAIL; exit 1; }
+          npx --no-install prettier --write public/assets/cehovod-t3-bootstrap.mjs scripts/build-cehovod-t3-local-site.mjs scripts/prepare-cehovod-t3-host.mjs scripts/check-t3-public-offline.ts scripts/check-t3-assistant-browser.ts scripts/check-t3-assistant-dynamic.ts scripts/check-t3-corner-controls.ts scripts/d05-first-use-real-kernel-witness.mjs scripts/d05-t3-real-model-witness.mjs src/routes/__root.tsx src/components/site/Layout.tsx src/components/site/T3ContextActions.tsx src/routes/index.tsx src/styles.css src/components/home/DocumentStack.tsx src/routes/keisy.240-fartukov.tsx scripts/check-material-pages.ts src/data/glossary.ts src/data/materials.ts src/data/materials.test.ts src/site-routes.ts src/static-checks-contract.test.ts 'src/routes/glossariy.$slug.tsx' 'src/routes/stati.$slug.tsx' src/routes/glossariy.tsx src/routes/glossariy.index.tsx src/routes/stati.tsx src/routes/stati.index.tsx src/data/glossary-details.json src/data/terminology.ts src/data/article-catalog.ts 'src/routes/tipy-proizvodstva.$slug.tsx' src/routes/tipy-proizvodstva.index.tsx 'scripts/check-brand-cleanup.mjs' 'scripts/d05-first-use-real-kernel-witness.mjs' 'scripts/lib/relocate-nitro-output.ts' 'scripts/site-owned-chrome.mjs' 'scripts/site-owned-chrome.test.mjs' 'scripts/verify-project-docs.test.ts' 'scripts/verify-project-docs.ts' 'src/components/home/StartOrderCTA.tsx' 'src/components/site/Footer.tsx' 'src/components/site/Header.tsx' 'src/components/site/NotFoundPage.tsx' 'src/data/article-catalog.ts' 'src/data/materials.test.ts' 'src/data/materials.ts' 'src/data/terminology.ts' 'src/host/CehovodDispatchQueue.tsx' 'src/host/CehovodDispatchQueue.ui-regression.test.ts' 'src/host/CehovodHostApp.tsx' 'src/host/CehovodHostApp.ui-regression.test.ts' 'src/lib/error-page.ts' 'src/lib/error-sanitizer.ts' 'src/lib/release-manifest.ts' 'src/routes/__root.tsx' 'src/routes/index.tsx' 'src/routes/povtornyy-zakaz.tsx' 'src/routes/privacy.tsx' 'src/routes/zakaz-v-ceh.tsx' 'src/routes/zakaz.tsx' 't2-site-module/cehovod/site-host-port.ts' 'vite.config.ts' 'scripts/verify-lockfile-sync.test.ts' 'scripts/verify-lockfile-sync.ts' 'src/host/dispatch-source-resolver.test.ts' 'src/host/dispatch-source-resolver.ts' 'src/host/workspace-overview.test.ts' 'src/host/workspace-overview.ts' 'scripts/t3-platform-inputs.mjs' 'scripts/lib/t3-agent-connection-witness.mjs' 'scripts/prepare-t3-retained-commit.mjs' 'scripts/prepare-t3-retained-commit.test.mjs' 'src/routes/keisy.index.tsx' 'src/routes/keisy.tri-zakaza-odin-lazer.tsx' 'src/site-routes.test.ts' 'src/routes/keisy.ochered-tipografii.tsx' 'scripts/check-portfolio-cases.ts' 'scripts/lib/case-004-witness.ts' 'scripts/lib/case-005-witness.ts' src/cases/laser-shop-004/{inputs,evaluate,evaluate.test}.ts src/cases/print-shop-005/{inputs,evaluate,evaluate.test}.ts src/cases/turning-shop-006/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.stanok-ostanovilsya.tsx scripts/lib/case-006-witness.ts src/cases/coating-shop-007/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.okno-poroshkovoy-okraski.tsx scripts/lib/case-007-witness.ts src/cases/assembly-shop-008/{inputs,evaluate,evaluate.test}.ts src/routes/keisy.nepolnaya-komplektaciya-sborki.tsx scripts/lib/case-008-witness.ts >"$RUNNER_TEMP/d05-040-format.log" 2>&1 || { echo D05_040_FORMAT_FAIL; exit 1; }
           # Normalize once using the real production configuration, never a second generator.
           npm run prepare:static >"$RUNNER_TEMP/d05-040-generate.log" 2>&1
           git add -u
@@ -170,9 +172,13 @@ jobs:
           echo "D05_040_NORMALIZED_TREE=$tree"
           # Compare equally normalized committed canonical files, not mutable
           # domain worktrees. Both raw mirrors were checked before normalization.
-          for path in src/cases/{laser-shop-004,print-shop-005,turning-shop-006,coating-shop-007}/{inputs,evaluate,evaluate.test}.ts; do
+          for path in src/cases/{laser-shop-004,print-shop-005,turning-shop-006,coating-shop-007,assembly-shop-008}/{inputs,evaluate,evaluate.test}.ts; do
             git -C "$GITHUB_WORKSPACE/domain" show "HEAD:$path" | npx --no-install prettier --stdin-filepath "$path" | cmp -s - "$path"
           done
+          # Batch source predated the new case with formatting-only differences.
+          # Compare both untouched pinned files with the same canonical formatter.
+          cmp -s <(git show HEAD:src/lib/batch.ts | npx --no-install prettier --stdin-filepath src/lib/batch.ts) <(git -C "$GITHUB_WORKSPACE/domain" show HEAD:src/lib/batch.ts | npx --no-install prettier --stdin-filepath src/lib/batch.ts)
+          echo D05_PORTFOLIO_BATCH_NORMALIZED_MATCH
           echo D05_PORTFOLIO_NORMALIZED_MIRRORS_PASS
       - name: Import exact published 0.4.0 archive
         shell: bash
@@ -185,7 +191,7 @@ jobs:
           echo "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964  $RUNNER_TEMP/platform-inputs.zip" | shasum -a 256 -c
           node scripts/t3-platform-inputs.mjs verify "$RUNNER_TEMP/platform-inputs.zip"
           echo D05_040_ORIGINAL_PLATFORM_PASS
-      - name: Run coating-window model and adjacent source qualification
+      - name: Run corrected coating and new assembly models with adjacent source qualification
         shell: bash
         working-directory: site
         run: |
@@ -198,7 +204,7 @@ jobs:
             else
               echo "D05_PORTFOLIO_SOURCE $gate FAIL"
               grep -Eo 'TS[0-9]{4,6}|ERR_[A-Z0-9_]+' "$log" | sort -u | head -25 || true
-              grep -Eo '(src/(cases/(laser-shop-004|print-shop-005|turning-shop-006|coating-shop-007)|routes/keisy[.][a-z0-9-]+|site-routes|data/materials)[A-Za-z0-9_./-]*|scripts/(check-portfolio-cases|lib/case-00[4567]-witness)[A-Za-z0-9_./-]*)\.tsx?\([0-9]+,[0-9]+\)' "$log" | sort -u | head -20 || true
+              grep -Eo '(src/(cases/(laser-shop-004|print-shop-005|turning-shop-006|coating-shop-007|assembly-shop-008)|routes/keisy[.][a-z0-9-]+|site-routes|data/materials)[A-Za-z0-9_./-]*|scripts/(check-portfolio-cases|lib/case-00[45678]-witness)[A-Za-z0-9_./-]*)\.tsx?\([0-9]+,[0-9]+\)' "$log" | sort -u | head -20 || true
               failed=1
             fi
           done
@@ -217,7 +223,7 @@ jobs:
             const warnings=rows.reduce((n,row)=>n+row.warningCount,0);
             console.log("D05_PORTFOLIO_LINT_COUNTS "+JSON.stringify({errors,warnings}));
             const grouped=new Map();
-            const changed=new Set(["docs/product/ACTIVE_PLAN.md","public/llms.txt","public/sitemap.xml","scripts/check-portfolio-cases.ts","scripts/check-t3-public-offline.ts","scripts/lib/case-007-witness.ts","src/cases/coating-shop-007/evaluate.test.ts","src/cases/coating-shop-007/evaluate.ts","src/cases/coating-shop-007/inputs.ts","src/data/materials.test.ts","src/data/materials.ts","src/routeTree.gen.ts","src/routes/keisy.index.tsx","src/routes/keisy.okno-poroshkovoy-okraski.tsx","src/site-routes.test.ts","src/site-routes.ts"]);
+            const changed=new Set(["docs/product/ACTIVE_PLAN.md","public/llms.txt","public/sitemap.xml","scripts/check-portfolio-cases.ts","scripts/check-t3-public-offline.ts","scripts/lib/case-007-witness.ts","scripts/lib/case-008-witness.ts","src/cases/assembly-shop-008/evaluate.test.ts","src/cases/assembly-shop-008/evaluate.ts","src/cases/assembly-shop-008/inputs.ts","src/cases/coating-shop-007/evaluate.test.ts","src/cases/coating-shop-007/evaluate.ts","src/cases/coating-shop-007/inputs.ts","src/data/materials.test.ts","src/data/materials.ts","src/routeTree.gen.ts","src/routes/keisy.index.tsx","src/routes/keisy.nepolnaya-komplektaciya-sborki.tsx","src/routes/keisy.okno-poroshkovoy-okraski.tsx","src/site-routes.test.ts","src/site-routes.ts"]);
             for(const row of rows){
               const path=relative(process.cwd(),row.filePath);
               for(const message of row.messages.filter(m=>m.severity===2)){
@@ -234,7 +240,7 @@ jobs:
           JS
           if [ "$lintCode" -ne 0 ]; then failed=1; echo "D05_PORTFOLIO_SOURCE lint FAIL"; else echo "D05_PORTFOLIO_SOURCE lint PASS"; fi
           code=0
-          npx --no-install vitest run src/cases/coating-shop-007/evaluate.test.ts src/lib/capacity-subcontract.test.ts src/lib/capacity-cash.test.ts src/lib/shop-capacity.test.ts src/lib/capacity-decision.test.ts src/site-routes.test.ts src/data/materials.test.ts --reporter=json --outputFile="$RUNNER_TEMP/d05-004-tests.json" >"$RUNNER_TEMP/d05-004-vitest.log" 2>&1 || code=$?
+          npx --no-install vitest run src/cases/coating-shop-007/evaluate.test.ts src/cases/assembly-shop-008/evaluate.test.ts src/lib/capacity-subcontract.test.ts src/lib/capacity-cash.test.ts src/lib/shop-capacity.test.ts src/lib/capacity-decision.test.ts src/lib/material-requirement.test.ts src/lib/batch.test.ts src/site-routes.test.ts src/data/materials.test.ts --reporter=json --outputFile="$RUNNER_TEMP/d05-004-tests.json" >"$RUNNER_TEMP/d05-004-vitest.log" 2>&1 || code=$?
           node --input-type=module <<'JS'
           import {existsSync,readFileSync} from "node:fs";
           const path=process.env.RUNNER_TEMP+"/d05-004-tests.json";
@@ -246,7 +252,7 @@ jobs:
               const file=String(suite.name).match(/(?:^|\/site\/)(src\/[A-Za-z0-9_.$/-]+\.test\.tsx?)$/)?.[1]??"unclassified";
               const result=suite.assertionResults??[];
               const failed=result.flatMap((row,i)=>row.status==="failed"?[i+1]:[]);
-              const match=file.match(/\/(?:laser-shop-004|print-shop-005|turning-shop-006|coating-shop-007)\/evaluate\.test\.ts$/);
+              const match=file.match(/\/(?:laser-shop-004|print-shop-005|turning-shop-006|coating-shop-007|assembly-shop-008)\/evaluate\.test\.ts$/);
               if(match) console.log("D05_PORTFOLIO_MODEL_COUNTS "+JSON.stringify({file,total:result.length,passed:result.filter(x=>x.status==="passed").length,failed:failed.length}));
               if(suite.status==="failed"||failed.length) console.log("D05_PORTFOLIO_FAILED_SUITE "+JSON.stringify({file,failed}));
             }
@@ -304,7 +310,7 @@ jobs:
           grep -Eo 'MATERIAL_[A-Z0-9_]+|AssertionError|ReferenceError|TypeError' "$log" | sort -u || true
           if [ "$code" -ne 0 ]; then echo D05_PORTFOLIO_STATIC_FAIL; exit "$code"; fi
           grep -Eq '^\{"status":"D05_MATERIAL_STATIC_PASS","pages":[0-9]+,"materialPages":416,"links":[0-9]+\}$' "$log"
-      - name: Verify all four portfolio cases and connected article transitions on mobile and desktop
+      - name: Verify all five portfolio cases and connected article transitions on mobile and desktop
         if: ${{ !cancelled() && steps.canonical_dist.outcome == 'success' }}
         shell: bash
         working-directory: site
@@ -313,16 +319,16 @@ jobs:
           log="$RUNNER_TEMP/d05-004-browser.log"
           code=0
           node --import tsx scripts/check-portfolio-cases.ts >"$log" 2>&1 || code=$?
-          grep -E '^D05_CASE00[4567]_VIEWPORT_PASS (375|1440)$|^D05_PORTFOLIO_BROWSER_PASS$' "$log" || true
+          grep -E '^D05_CASE00[45678]_VIEWPORT_PASS (375|1440)$|^D05_PORTFOLIO_BROWSER_PASS$' "$log" || true
           grep -Eo 'D05_CASE[A-Z0-9_]+|D05_PORTFOLIO_[A-Z0-9_]+|TimeoutError|AssertionError|ReferenceError|TypeError' "$log" | sort -u || true
           if [ "$code" -ne 0 ]; then echo D05_PORTFOLIO_BROWSER_FAIL; exit "$code"; fi
-          for caseId in 004 005 006 007; do
+          for caseId in 004 005 006 007 008; do
             for width in 375 1440; do
               grep -Fxq "D05_CASE${caseId}_VIEWPORT_PASS $width" "$log"
             done
           done
           grep -Fxq "D05_PORTFOLIO_BROWSER_PASS" "$log"
-      - name: Cold autonomous distribution with calculations in all four portfolio cases
+      - name: Cold autonomous distribution with calculations in all five portfolio cases
         if: ${{ !cancelled() && steps.canonical_dist.outcome == 'success' }}
         shell: bash
         working-directory: site
@@ -331,13 +337,14 @@ jobs:
           log="$RUNNER_TEMP/d05-004-offline.log"
           code=0
           npm run check:t3-public-offline >"$log" 2>&1 || code=$?
-          grep -E '^D05_CASE00[4567]_COLD_OFFLINE_INTERACTION_PASS$|^\{"status":"CEHOVOD_T3_(ALL_SITE_COLD_PASS|PUBLIC_COLD_OFFLINE_PASS|OFFLINE_MATERIAL_PASS)"' "$log" || true
-          grep -Eo 'CEHOVOD_T3_OFFLINE_[A-Z0-9_-]+|D05_CASE00[4567]_[A-Z0-9_]+|TimeoutError|AssertionError|ReferenceError|TypeError' "$log" | sort -u | head -25 || true
+          grep -E '^D05_CASE00[45678]_COLD_OFFLINE_INTERACTION_PASS$|^\{"status":"CEHOVOD_T3_(ALL_SITE_COLD_PASS|PUBLIC_COLD_OFFLINE_PASS|OFFLINE_MATERIAL_PASS)"' "$log" || true
+          grep -Eo 'CEHOVOD_T3_OFFLINE_[A-Z0-9_-]+|D05_CASE00[45678]_[A-Z0-9_]+|TimeoutError|AssertionError|ReferenceError|TypeError' "$log" | sort -u | head -25 || true
           if [ "$code" -ne 0 ]; then echo D05_PORTFOLIO_COLD_OFFLINE_FAIL; exit "$code"; fi
           grep -Fxq "D05_CASE004_COLD_OFFLINE_INTERACTION_PASS" "$log"
           grep -Fxq "D05_CASE005_COLD_OFFLINE_INTERACTION_PASS" "$log"
           grep -Fxq "D05_CASE006_COLD_OFFLINE_INTERACTION_PASS" "$log"
           grep -Fxq "D05_CASE007_COLD_OFFLINE_INTERACTION_PASS" "$log"
+          grep -Fxq "D05_CASE008_COLD_OFFLINE_INTERACTION_PASS" "$log"
           grep -q '^{"status":"CEHOVOD_T3_ALL_SITE_COLD_PASS"' "$log"
       - name: Destroy disposable private data and logs
         if: always()
