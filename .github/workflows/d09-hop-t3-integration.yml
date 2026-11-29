@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: c2817daacd7cc2475337233677e7927da4490116
-      SUBJECT_PIN: 2639c508cd95377ebd1591e82f45fbd316d66932
+      SITE_PIN: c953149e52554f64e19349d36767a69ccefc2edd
+      SUBJECT_PIN: 476a73ea2edec3ab14d5154de86f7a13885b1f48
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=c2817daacd7cc2475337233677e7927da4490116 --revision subject=2639c508cd95377ebd1591e82f45fbd316d66932 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=c953149e52554f64e19349d36767a69ccefc2edd --revision subject=476a73ea2edec3ab14d5154de86f7a13885b1f48 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN b4539681d452bab6fa3a9d06d27ab79ed373faae" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 7df983b1093c161405271830d8e6842f299bcff9" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -107,14 +107,14 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/content/instantiate-cloud-garden.ts)" = cb73ad2abbdcbf83e12403f4474bf320a8c66aa6
           test "$(git -C private-site rev-parse HEAD:src/components/hop/FeaturedWorksGallery.tsx)" = 7dc6ef9158c3642a1b62fcc2aae5518beb4dfac1
           test "$(git -C private-site rev-parse HEAD:src/content/featured-works.ts)" = 45325943495daa248cc1f3f08c6c3a32e1b53b65
-          test "$(git -C private-site rev-parse HEAD:scripts/qualify-authored-works-iwxa.ts)" = e14c9b92eeccfda44dbd7c8fd40fd8e4964e1dca
+          test "$(git -C private-site rev-parse HEAD:scripts/qualify-authored-works-iwxa.ts)" = 141bf084bbb990f87ebad5d31dd920bf4a3bd35a
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/rgba-png.ts)" = 69841edd1b6deac21a0e0d237e73492cfeefed8b
           test "$(git -C private-site rev-parse HEAD:src/content/cloud-garden-novel.ts)" = 0aeeb71217750d387e160fe40f0bebff8cf393dd
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/cloud-garden.test.ts)" = 90b36b028990c8c58908740e62ca9ca6c1168715
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/featured-works.test.ts)" = 3b586cfb98c9cbe27c7a3f565bd1bb25cdc5c797
           test "$(git -C private-site rev-parse HEAD:src/content/harbor-film.ts)" = 58ed3ab18bbfa33cb24fb7f8db637d985db08e86
           test "$(git -C private-site rev-parse HEAD:src/content/harbor-film-model.ts)" = 8f9658091b52d439f8771dbc34f4d11d75542977
-          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/harbor-film.test.ts)" = d40f967f0620f840c3623d0a12bcf11815ab7d65
+          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/harbor-film.test.ts)" = db23096cc8c8881eff20044101366c2b16986b1a
           test "$(git -C private-site rev-parse HEAD:src/content/instantiate-harbor-film.ts)" = c3008820286e4c4f81b64d423effd78b00f3d1bb
           test "$(git -C private-site rev-parse HEAD:src/content/instantiate-featured-work.ts)" = 8482dfe844fb283b7f55247e5cf0af0a594d91c2
           test "$(git -C private-site rev-parse HEAD:src/integrations/pixel/stage-handover.ts)" = 85bbc8b3a31048bbba13ab75992ede99432bb8c1
