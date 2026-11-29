@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 0559c8aa2a8cd890fb6270a3719de8f09631f622
+          ref: 8fccf526eb744be36be39937f85ec3ca64b96466
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi
-          ref: 89536537d2156a5ff1bd20fbd8cd89e9c0baa129
+          ref: 607b05505a682e5fb6f0667f50ce4e30a4ad6b83
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -105,6 +105,9 @@ jobs:
           cmp -s src/commercial/sales-review-actions.mjs ../site/runtime/artbazi-module/runtime/sales-review-actions.mjs
           cmp -s src/commercial/sales-review-actions.d.mts ../site/runtime/artbazi-module/runtime/sales-review-actions.d.mts
           echo "D10_T3_CANONICAL_SALES_REVIEW=PASS"
+          cmp -s src/commercial/offer-action-observation.mjs ../site/runtime/artbazi-module/runtime/offer-action-observation.mjs
+          cmp -s src/commercial/offer-action-observation.d.mts ../site/runtime/artbazi-module/runtime/offer-action-observation.d.mts
+          echo "D10_T3_CANONICAL_OFFER_OBSERVATION=PASS"
       - name: Build last qualified T2 site at the exact future T3 origin
         working-directory: previous-site
         env:
@@ -330,6 +333,7 @@ jobs:
               grep -E '^D10_CASE010_KERNEL_ACCEPTED_ECONOMICS_(PLAN|RECEIPT|REFUND_COLD)=PASS$' "$log" || true
               grep -E '^D10_CASE010_KERNEL_SALES_PORTFOLIO_(GROUPS|REFUND_COLD)=PASS$' "$log" || true
               grep -E '^D10_CASE010_KERNEL_(PAYMENT_REVIEW_TASK_RESULT|SALES_REVIEW_DECISION_RESULT|REVIEW_PRESERVES_ACCEPTED_ECONOMICS)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_(OFFER_OBSERVATION_(WAITING|ACTION_LINK)|ORIGINAL_ASSISTANT_SALES_CONTEXT)=PASS$' "$log" || true
               grep -E '^D10_CASE010_KERNEL_ECONOMICS_(DRAFT|SAVED|RELOAD|COMPANY_REVIEW)=PASS$' "$log" || true
               grep -E '^D10_CASE009_KERNEL_(DEAL_HISTORY_COMPANY|LOSS_REASON_SAVED|REOPENED_FROM_LOSS_REVIEW|LOSS_HISTORY_COLD_READBACK|PIPELINE_NO_MATCH|COMPLETE_PIPELINE_SEARCH)=PASS$' "$log" || true
               passed=$((passed+1))
@@ -342,6 +346,7 @@ jobs:
               grep -E '^D10_CASE008_KERNEL_EXPENSE_READBACK=PASS$' "$log" || true
               grep -E '^D10_CASE009_SEARCH_PROBE=[0-9]+:[0-9]+:[01]:[01]:[0-9]+:[0-9]+$' "$log" || true
               grep -E '^D10_CASE009_SEARCH_RESULT_PROBE=[0-9]+:[0-9]+:[0-9]+:-?[0-9]+:-?[0-9]+:-?[0-9]+$' "$log" || true
+              grep -E '^D10_CASE009_SEARCH_LIFECYCLE=[01]:[01]:[01]:[0-9]+:[0-9]+:[0-9]+:[0-9]+:-?[0-9]+:[01]$' "$log" || true
               grep -E '^D10_CASE009_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
               grep -E '^D10_[A-Z0-9_]+=(PASS|NOT_RUN|[0-9]+)$' "$log" | tail -20 || true
               grep -E '^D10_PUBLIC_JOURNEY_[a-z0-9-]+=(PASS|FAIL stage=(open|input|save) reason=[A-Za-z0-9_-]+)$' "$log" | tail -23 || true
