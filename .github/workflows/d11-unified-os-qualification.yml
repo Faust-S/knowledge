@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
       - name: Admit one exact T3 request
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-unified-os-qualification --profile unified-os-qualification --revision domain=cb56bf603453e44302b81f71abedcf0416484325 --revision site=fc09ade8d6fdae41a5b59f45c31ccdf1f59dbd0e --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision procurement=4df800a02028054bf66f022a32e3f802480f0e42 --revision economics=f5858032830317a9c0b9cb153c1c98fc08cfe4c2
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-unified-os-qualification --profile unified-os-qualification --revision domain=cb56bf603453e44302b81f71abedcf0416484325 --revision site=7e7d3b94e954acc6ee6facb1c93435f62eedded4 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision procurement=4df800a02028054bf66f022a32e3f802480f0e42 --revision economics=f5858032830317a9c0b9cb153c1c98fc08cfe4c2
           if ($LASTEXITCODE -ne 0) { throw "D11_REQUEST_INVALID" }
       - name: Verify published stable T3 engineering release
         env:
@@ -99,7 +99,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: fc09ade8d6fdae41a5b59f45c31ccdf1f59dbd0e
+          ref: 7e7d3b94e954acc6ee6facb1c93435f62eedded4
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -128,13 +128,13 @@ jobs:
           node-version: '22.16.0'
       - name: Verify exact T3 source and 59 D11 canonical mirrors
         run: |
-          if ((git -C site rev-parse HEAD).Trim() -ne "fc09ade8d6fdae41a5b59f45c31ccdf1f59dbd0e" -or
+          if ((git -C site rev-parse HEAD).Trim() -ne "7e7d3b94e954acc6ee6facb1c93435f62eedded4" -or
               (git -C domain rev-parse HEAD).Trim() -ne "cb56bf603453e44302b81f71abedcf0416484325" -or
               (git -C t3 rev-parse HEAD).Trim() -ne "55bce290ae6ae46504ce3952112d9ec80792b2a3" -or
               (git -C t3 rev-parse "HEAD^{tree}").Trim() -ne "defba0b7f2074bc8bd2ac6a981495454be9f7fbe" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core/src").Trim() -ne "ea6458132b8068102d90c63e6d37b100eafd26dc" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core").Trim() -ne "a47dcb97a932a9cc77b8870fdbba87bedd349ab3") { throw "D11_T3_PIN_MISMATCH" }
-          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "175e141025b19cd8abce2a869b7431c59a6e172f") { throw "D11_SITE_TREE_PIN_MISMATCH" }
+          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "07f588f4b5f51363d1ac664eb3761740a38a7bcd") { throw "D11_SITE_TREE_PIN_MISMATCH" }
           $o=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/operations/source.json | ConvertFrom-Json
           $m=Get-Content -Raw -Encoding UTF8 site/src/lib/logistics/professional-methods-source.json | ConvertFrom-Json
           $a=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/os-work-areas-source.json | ConvertFrom-Json
@@ -144,7 +144,7 @@ jobs:
             if ((git -C domain rev-parse "HEAD:$($f.sourcePath)").Trim() -ne $f.blob -or (git -C site rev-parse "HEAD:$($f.localPath)").Trim() -ne $f.blob) { throw "D11_MIRROR_MISMATCH" }
           }
           Write-Output "D11_MIRRORS=59/59 PASS"
-          foreach ($row in @(@{path="src";sha="077cc5746c077deb9a465b7b2e2578f8b7b3a077"},@{path="public";sha="69066db5f38a9d4f7b381d53150b7f56f51cc08c"},@{path="runtime/d11-module";sha="8bd34e05e640ff49c11c403e84c46176cc38fffc"})) {
+          foreach ($row in @(@{path="src";sha="077cc5746c077deb9a465b7b2e2578f8b7b3a077"},@{path="public";sha="69066db5f38a9d4f7b381d53150b7f56f51cc08c"},@{path="runtime/d11-module";sha="a880f17dc278c066e050cd7e7d658d866ebb839a"})) {
             if ((git -C site rev-parse "HEAD:$($row.path)").Trim() -ne $row.sha) { throw "D11_PRODUCT_TREE_CHANGED" }
           }
           Write-Output "D11_PRODUCT_TREE_PINNED=PASS"
@@ -488,6 +488,20 @@ jobs:
       - name: Require all current D11 T3 0.4.0 routes
         if: always()
         run: |
+          Write-Output "D11_STAGE_PUBLIC_ARCHIVE=${{ steps.public_archive.outcome }}"
+          Write-Output "D11_STAGE_SOURCE=${{ steps.source.outcome }}"
+          Write-Output "D11_STAGE_HOST=${{ steps.host.outcome }}"
+          Write-Output "D11_STAGE_BUILD=${{ steps.build.outcome }}"
+          Write-Output "D11_STAGE_STATIC=${{ steps.static.outcome }}"
+          Write-Output "D11_STAGE_UI=${{ steps.ui.outcome }}"
+          Write-Output "D11_STAGE_DOCUMENTS=${{ steps.documents.outcome }}"
+          Write-Output "D11_STAGE_EXCHANGE=${{ steps.exchange.outcome }}"
+          Write-Output "D11_STAGE_OS=${{ steps.os.outcome }}"
+          Write-Output "D11_STAGE_FLOATING=${{ steps.floating.outcome }}"
+          Write-Output "D11_STAGE_COLD=${{ steps.cold.outcome }}"
+          Write-Output "D11_STAGE_ENTRY=${{ steps.entry.outcome }}"
+          Write-Output "D11_STAGE_PROJECT=${{ steps.project.outcome }}"
+          Write-Output "D11_STAGE_REVIEW=${{ steps.review.outcome }}"
           if ("${{ steps.public_archive.outcome }}" -ne "success" -or "${{ steps.source.outcome }}" -ne "success" -or "${{ steps.host.outcome }}" -ne "success" -or "${{ steps.build.outcome }}" -ne "success" -or "${{ steps.static.outcome }}" -ne "success" -or "${{ steps.ui.outcome }}" -ne "success" -or "${{ steps.documents.outcome }}" -ne "success" -or "${{ steps.exchange.outcome }}" -ne "success" -or "${{ steps.os.outcome }}" -ne "success" -or "${{ steps.floating.outcome }}" -ne "success" -or "${{ steps.cold.outcome }}" -ne "success" -or "${{ steps.entry.outcome }}" -ne "success" -or "${{ steps.project.outcome }}" -ne "success" -or "${{ steps.review.outcome }}" -ne "success") { throw "D11_T3_040_QUALIFICATION_INCOMPLETE" }
           Write-Output "D11_UNIFIED_OS_QUALIFICATION=PASS"
       - name: Remove private inputs and diagnostics
@@ -514,7 +528,7 @@ jobs:
           persist-credentials: false
       - name: Admit the exact same once request
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-unified-os-qualification --profile unified-os-qualification --revision domain=cb56bf603453e44302b81f71abedcf0416484325 --revision site=fc09ade8d6fdae41a5b59f45c31ccdf1f59dbd0e --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision procurement=4df800a02028054bf66f022a32e3f802480f0e42 --revision economics=f5858032830317a9c0b9cb153c1c98fc08cfe4c2
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-unified-os-qualification --profile unified-os-qualification --revision domain=cb56bf603453e44302b81f71abedcf0416484325 --revision site=7e7d3b94e954acc6ee6facb1c93435f62eedded4 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision procurement=4df800a02028054bf66f022a32e3f802480f0e42 --revision economics=f5858032830317a9c0b9cb153c1c98fc08cfe4c2
           if ($LASTEXITCODE -ne 0) { throw "D11_REQUEST_INVALID" }
       - name: Existing private read scopes only
         env:
