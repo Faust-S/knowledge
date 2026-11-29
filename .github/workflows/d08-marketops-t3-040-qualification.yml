@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
       - name: Admit exactly one request before private access
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-t3-040-qualification --profile source-and-integrated-candidate --revision domain=898431c5551e48f549d9136683407e27db6d3221 --revision site=b94f0ca7ec1b07acd82176ee22d0486f20faa2c3 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7 --reason local-checkout-dns-unavailable
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-t3-040-qualification --profile continue-exact-source-qualification --revision domain=898431c5551e48f549d9136683407e27db6d3221 --revision site=b94f0ca7ec1b07acd82176ee22d0486f20faa2c3 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7 --reason local-checkout-dns-unavailable-opaque-adapter-failure
       - name: Verify stable public platform and download exact input
         env:
           GH_TOKEN: ${{ github.token }}
@@ -36,6 +36,9 @@ jobs:
           gh release download t3-platform-v0.4.0 --repo Faust-S/knowledge --pattern platform-inputs.zip --dir "$RUNNER_TEMP/d08-platform" >"$RUNNER_TEMP/d08-download.log" 2>&1
           echo "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964  $RUNNER_TEMP/d08-platform/platform-inputs.zip" | sha256sum -c --status
           echo D08_PUBLIC_RELEASE=PASS
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/46236148461 --jq '.head_sha')" = '18dc0fa40b803e07e75392c8e5861b6d8be6afa5'
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/46236148461 --jq '.conclusion')" = failure
+          echo D08_PRIOR_EXACT_SOURCE_RUN=46236148461
       - name: Confirm existing read scope only
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
@@ -87,7 +90,7 @@ jobs:
           python-version: '3.12'
       - name: Independent passport validator dependency
         run: python -m pip install 'jsonschema>=4,<5' --quiet
-      - name: Full source and exact contract regression
+      - name: Continue exact source and contract regression with failure identities
         run: bash tools/ci/d08-marketops-t3-040-qualification.sh source
       - name: Build original T3 Host and one disposable integrated site
         run: bash tools/ci/d08-marketops-t3-040-qualification.sh build

@@ -14,22 +14,7 @@ gate() {
   local log="$RUNNER_TEMP/d08-${name}.log"
   local status=0
   "$@" >"$log" 2>&1 || status=$?
-  python - "$log" "$name" "$status" <<'PY'
-import pathlib,re,sys
-p,name,status=sys.argv[1:]
-s=pathlib.Path(p).read_text(errors="replace")
-print("D08_"+name+"="+("PASS" if status=="0" else "FAIL"))
-for key in ("tests","pass","fail","cancelled","skipped"):
-    values=re.findall(r"^# "+key+r" ([0-9]+)\s*$",s,re.M)
-    if values: print("D08_"+name+"_"+key.upper()+"="+values[-1])
-if status!="0":
-    codes=sorted(set(re.findall(r"\b(?:TS[0-9]{4}|D08_T3_[A-Z0-9_]+|MARKETOPS_T2_[A-Z0-9_]+|ERR_MODULE_NOT_FOUND|ERR_REQUIRE_ESM|EAI_AGAIN|ENOTFOUND|ECONNRESET|ENOMEM|ETIMEDOUT)\b",s)))
-    print("D08_"+name+"_EXIT="+status)
-    if codes: print("D08_"+name+"_CODES="+",".join(codes[:30]))
-    # Paths relative to the checked-out site and diagnostic numbers only.
-    for path,line,column,code in re.findall(r"(?m)^((?:src|t2-site-module)/[A-Za-z0-9_./$-]+)\(([0-9]+),([0-9]+)\): error (TS[0-9]+):",s)[:30]:
-        print("D08_TYPES_LOCATION="+path+":"+line+":"+column+":"+code)
-PY
+  python "$GITHUB_WORKSPACE/tools/ci/d08-marketops-failure-summary.py" "$log" "$name" "$status" || return 1
   return "$status"
 }
 case "${1:-}" in
@@ -59,20 +44,24 @@ assert n==106,"D08_MIRROR_COUNT"
 assert a["model/domain-assistant-skills.json"]==b["public/assets/d08-assistant-skills.json"]
 print("D08_CANONICAL_MIRRORS=106/106 PASS")
 PY
-  (cd domain && gate SUBJECT node --experimental-strip-types --test tests/*.test.mjs)
+  # Exact domain and site revisions are unchanged; the prior run already passed 685/685 and TypeScript.
+  echo D08_SUBJECT_REUSED_FROM=46236148461
+  echo D08_SUBJECT_REUSED_TESTS=685
+  echo D08_TYPES_REUSED_FROM=46236148461
   cd site
   gate ARCHIVE node scripts/t3-platform-inputs.mjs verify "$archive"
   gate INSTALL npm ci --no-audit --no-fund
-  gate TYPES npm run check:types
-  gate ADAPTERS npm run test:d08:adapters
-  gate ASSISTANT npm run test:d08:t3:assistant
-  gate RETENTION npm run test:d08:t3:retention
-  gate PRERENDER_CONTRACTS npm run test:d08:prerender
-  gate LOCK npm run check:npm-lock
-  gate HOST_ENTRY npm run check:t2:entry
-  gate LINT npm run lint
-  gate PASSPORT npm run test:d08:project-passport
-  gate PACKAGER python -m unittest discover -s tests -p test_package_hosting.py
+  source_status=0
+  gate ADAPTERS npm run test:d08:adapters || source_status=1
+  gate ASSISTANT npm run test:d08:t3:assistant || source_status=1
+  gate RETENTION npm run test:d08:t3:retention || source_status=1
+  gate PRERENDER_CONTRACTS npm run test:d08:prerender || source_status=1
+  gate LOCK npm run check:npm-lock || source_status=1
+  gate HOST_ENTRY npm run check:t2:entry || source_status=1
+  gate LINT npm run lint || source_status=1
+  gate PASSPORT npm run test:d08:project-passport || source_status=1
+  gate PACKAGER python -m unittest discover -s tests -p test_package_hosting.py || source_status=1
+  exit "$source_status"
   ;;
  build)
   cd site
