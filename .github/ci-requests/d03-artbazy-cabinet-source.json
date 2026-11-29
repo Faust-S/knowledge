@@ -1,0 +1,12 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "ed580f13959b599d8929ef6192d84891515afb48",
+  "site": "50f3647417359a5cb4ff76730b2f4ab150134509",
+  "siteTree": "b058c312831f977bfcb756f41e93f9691b1e060b",
+  "subject": "011428fccfc42b1e940f372cecf22f7a72dfb799",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Final owner domain source paths and evidence-only editor qualification with original Host and assistant"
+}
