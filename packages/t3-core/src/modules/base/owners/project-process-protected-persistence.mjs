@@ -165,7 +165,7 @@ export async function createProtectedRevisionGateway({client,workspaceId,revisio
     async listAudit(){
       const records=await listRecords();
       metrics.journalReads++;
-      const events=(await client.t1.listEventsSince(workspaceId,'')).filter(e=>e.event_type===type);
+      const events=(await client.t1.listEventsSince(workspaceId)).filter(e=>e.event_type===type);
       const byId=new Map(events.map(e=>[e.event_id,e]));
       invariant(events.length===records.length&&byId.size===events.length,'protected audit journal closure mismatch');
       return records.map(r=>{

@@ -5,6 +5,7 @@
 import {createHash} from 'node:crypto';
 import { canonicalClone,canonicalStringify } from '../persistence/canonical-codec.mjs';
 import { createSubjectKernelBinding } from './subject-access-binding.mjs';
+import {openProtectedProjectProcessReadOwner} from '../modules/base/owners/project-process-protected-persistence.mjs';
 import {compareWorkspaceMethodWithCreation,compareWorkspaceMethodWithOrigin} from '../modules/base/owners/project-process-method-comparison.mjs';
 import {runOriginalWorkspaceMethodAlternative,reopenOriginalSavedWorkspaceMethodAlternative} from './workspace-method-alternative-lifecycle.mjs';
 import { inspectWorkspaceMethodAgentPredecessorResults,readWorkspaceMethodInputOverview,
@@ -17,6 +18,42 @@ import {saveOriginalPersonalWorkflowDraft,inspectOriginalPersonalWorkflowTask,cr
 
 function deny(code){throw Object.assign(new Error(code),{code,outcome:'DENIED'});}
 function check(ok,code){if(!ok)deny(code);}
+// Mount the existing original source reader on the same signed Kernel
+// facade used by Workflow. History uses its independently selected DATA
+// grant, not the ordinary read grant or a raw persistent write capability.
+// The trusted Host retains the fixed selected epoch across all calls.
+export async function createTrustedProtectedProjectProcessReadOwner({
+  kernel,selectSignedAccess,workspaceId,producerServiceId,isHostActive,clock=Date.now,
+}={}){
+  const methods=['getObject','listObjects','listEventsSince','getObjectRevision'];
+  check(kernel?.sessionInfo?.contract_version==='1.3.0'&&kernel.sessionInfo.runtime_version==='0.3.6'&&
+    typeof workspaceId==='string'&&workspaceId.length>0&&typeof producerServiceId==='string'&&producerServiceId.length>0&&
+    typeof selectSignedAccess==='function'&&typeof isHostActive==='function'&&isHostActive()===true&&
+    typeof kernel.hasOperation==='function'&&methods.every(m=>kernel.hasOperation('t1.'+m)&&typeof kernel[m]==='function'),
+    'T3_PROTECTED_SOURCE_READER_HOST_REQUIRED');
+  const scopeOf=c=>JSON.stringify([c?.kind,c?.context_id,c?.actor_id,c?.principal_id,c?.workspace_id,c?.organization_id,c?.scope_revision]);
+  const selected=await selectSignedAccess('getObject');
+  check(selected&&typeof selected.currentContext==='function','T3_PROTECTED_SOURCE_READER_ACCESS_REQUIRED');
+  const initial=await selected.currentContext(),scope=scopeOf(initial);
+  const active=c=>isHostActive()===true&&c?.workspace_id===workspaceId&&c.resource===workspaceId&&scopeOf(c)===scope;
+  check(active(initial),'T3_PROTECTED_SOURCE_READER_SCOPE_CHANGED');
+  const history=await selectSignedAccess('getObjectRevision');
+  check(history&&typeof history.currentContext==='function'&&active(await history.currentContext()),
+    'T3_PROTECTED_SOURCE_READER_HISTORY_ACCESS_REQUIRED');
+  async function invoke(method,args){
+    const access=await selectSignedAccess(method);
+    check(access&&typeof access.currentContext==='function'&&active(await access.currentContext()),
+      'T3_PROTECTED_SOURCE_READER_SCOPE_CHANGED');
+    const bound=createSubjectKernelBinding({kernel,access,clock,isHostActive});
+    const result=await bound[method](...args);
+    check(active(await access.currentContext())&&active(await selected.currentContext())&&active(await history.currentContext()),
+      'T3_PROTECTED_SOURCE_READER_SCOPE_CHANGED');
+    return result;
+  }
+  const client=Object.freeze({granted_operations:methods.map(m=>'t1.'+m),
+    t1:Object.freeze(Object.fromEntries(methods.map(m=>[m,(...args)=>invoke(m,args)])))});
+  return openProtectedProjectProcessReadOwner({client,workspaceId,serviceId:producerServiceId});
+}
 export function createTrustedWorkspaceMethodStageReader(options={}){return createReader(options,false);}
 // Native-only entry point. The ordinary UI reader does not expose actual
 // material contents or an input transport callback.

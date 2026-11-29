@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os';
 import {pathToFileURL} from 'node:url';
 import {MessageChannel} from 'node:worker_threads';
 import {openK036C3QualificationOwner} from './k036-c3-owner-qualification-adapter.mjs';
-import {openProtectedProjectProcessReadOwner} from '../src/modules/base/owners/project-process-protected-persistence.mjs';
+import {createTrustedProtectedProjectProcessReadOwner} from '../src/t3/workspace-method-stage-reader.mjs';
 import {PROJECT_PROCESS_PROTECTED_SCHEMA_IDS} from '../src/modules/base/owners/project-process-protected-declarations.mjs';
 import {createSignedAccessHostPort} from '../src/t3/signed-access-host-port.mjs';
 import {createControlLoopbackOwner} from '../src/t3/control-loopback-owner.mjs';
@@ -57,10 +57,12 @@ export async function qualifyNativeSignedProtectedRead({nativeRoot,originalFetch
     const basis={workspaceId:scope,projectId:'native-history-project',name:'Native original value',domainApplicability:['generic']};
     await owner.create('project',{...basis,recordId:'native-r1',knowledgeAt:'2026-11-29T00:00:00Z'});
     await owner.revise('project',{...basis,name:'Native revised value',recordId:'native-r2',baseRevisionId:'native-r1',knowledgeAt:'2026-11-29T00:00:01Z'});
-    let dispatched=0;
+    let dispatched=0,sourceHistoryReads=0;
     const kernel={sessionInfo:{contract_version:reader.contract_version,runtime_version:reader.runtime_version,service_id:reader.service.service_id},
       hasOperation:operation=>reader.granted_operations.includes(operation),
-      getObjectRevision:(ws,id)=>{dispatched++;return reader.t1.getObjectRevision(ws,id);}};
+      getObjectRevision:(ws,id)=>{dispatched++;return reader.t1.getObjectRevision(ws,id);},
+      getObject:(...args)=>reader.t1.getObject(...args),listObjects:(...args)=>reader.t1.listObjects(...args),
+      listEventsSince:(...args)=>reader.t1.listEventsSince(...args)};
     const createSignedFacade=async name=>{
       if(name!==method)throw Object.assign(Error('only addressed history'),{code:'HISTORY_METHOD_REQUIRED'});
       const access=await loopback.signedKernelAccess(method);
@@ -82,13 +84,17 @@ export async function qualifyNativeSignedProtectedRead({nativeRoot,originalFetch
     same('only three valid reads dispatched to original Kernel',dispatched,3);
     // The production source read composition uses the SAME original adapter
     // as the qualified writer, but exposes no write or registration methods.
-    const source=await openProtectedProjectProcessReadOwner({client:reader,workspaceId:scope,serviceId});
+    const sourceKernel={...kernel,getObjectRevision:(...args)=>{sourceHistoryReads++;return reader.t1.getObjectRevision(...args);}};
+    const source=await createTrustedProtectedProjectProcessReadOwner({kernel:sourceKernel,selectSignedAccess:loopback.signedKernelAccess,
+      workspaceId:scope,producerServiceId:serviceId,isHostActive:()=>true,clock});
     check('source read owner exposes no write or registration functions',Object.isFrozen(source)&&['create','revise','release','execute','registerOwner'].every(k=>source[k]===undefined));
     same('source read owner retrieves current Project',(await source.load('project',scope,basis.projectId)).value.name,'Native revised value');
     same('source read owner retrieves exact historical Project',(await source.historyThrough('project',scope,basis.projectId,'native-r1',1))[0].payload.name,'Native original value');
     same('source read owner enumerates original history',(await source.history('project',scope,basis.projectId)).map(r=>r.recordId),['native-r1','native-r2']);
     same('source read owner preserves original audit count',(await source.audit()).length,2);
     await denied('source read owner refuses a different Workspace',()=>source.load('project','workspace:foreign',basis.projectId));
+    check('source history reads reached original Runtime through separate signed grant',sourceHistoryReads>0);
+    const beforeSourceRevocation=sourceHistoryReads;
     const before=invalidations;
     admin.revokeAuthority(context.grant_id);control.importStatus(admin.downloadStatus());
     check('original signed status invalidates current native binding over SSE',await waitFor(()=>invalidations>before));
@@ -96,6 +102,8 @@ export async function qualifyNativeSignedProtectedRead({nativeRoot,originalFetch
     await denied('old native signed port cannot authorize after revocation',()=>nativeAccess.currentContext());
     await denied('fresh original history read refused after signed revocation',()=>original.t1.getObjectRevision(scope,'native-r1'));
     same('revoked read never dispatches to Runtime',dispatched,3);
+    await denied('mounted semantic reader rejects access after native revoke',()=>source.historyThrough('project',scope,basis.projectId,'native-r1',1));
+    same('revoked semantic read does not reach original Runtime',sourceHistoryReads,beforeSourceRevocation);
     const beforePersonal=invalidations;control.selectContext('PERSONAL');
     check('original owner context switch invalidates native connection',await waitFor(()=>invalidations>beforePersonal));
     same('corporate owner cannot grant PERSONAL history',await loopback.signedKernelAccess(method),null);
