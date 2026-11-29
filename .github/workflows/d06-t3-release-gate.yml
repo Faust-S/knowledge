@@ -11,11 +11,12 @@ permissions:
   contents: read
 jobs:
   qualify:
-    name: exact D06 0.4.0 P0 home qualification
+    name: exact D06 0.4.0 P0 production retention
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 90
     permissions:
       contents: read
+      actions: read
     env:
       SITE: '61db1991273a2b00e72eb1b1a751a78499d1fe24'
       SITE_TREE: 'a753078a0efdaf1bb233eaea0a94f0f547bb57d6'
@@ -37,6 +38,27 @@ jobs:
       - name: Admit exact one-time D06 request
         working-directory: pipeline
         run: node .github/d06/verify-d06-once.mjs
+      - name: Require successful exact P0 qualification before preparing production
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api repos/Faust-S/knowledge/actions/runs/46308542184 > "$RUNNER_TEMP/d06-p0-run.private.json"
+          node --input-type=module - "$RUNNER_TEMP/d06-p0-run.private.json" <<'NODE'
+          import assert from "node:assert/strict";
+          import {readFileSync} from "node:fs";
+          const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
+          assert.equal(r.id,46308542184);
+          assert.equal(r.head_sha,"6b74f1fc484e072744d36b51059f8041470afaf6");
+          assert.equal(r.head_branch,"ci/once/d06-t3-release-gate/a923c8ab6c7081d9dc06d661a1043d6c5d6bcd9a");
+          assert.equal(r.path,".github/workflows/d06-t3-release-gate.yml");
+          assert.equal(r.repository.full_name,"Faust-S/knowledge");
+          assert.equal(r.run_attempt,1);
+          assert.equal(r.status,"completed");
+          assert.equal(r.conclusion,"success");
+          console.log("D06_Q_REUSE_EXACT_P0=PASS");
+          NODE
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
@@ -44,6 +66,16 @@ jobs:
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
+      - name: Verify existing private retention access without changing destination
+        working-directory: private/site
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SITE"
+          bash "$GITHUB_WORKSPACE/pipeline/scripts/d06-private-git-transport.sh" preflight "$SITE"
+          echo D06_Q_PRIVATE_RETENTION_PREFLIGHT=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod
@@ -200,107 +232,159 @@ jobs:
           run_stage SKILLS npm run --silent t3:skills:check
           run_stage RELEASE npm run --silent t3:verify-platform -- "$RUNNER_TEMP/d06-platform.zip"
           test -z "$(git status --porcelain --untracked-files=normal)"
-      - name: Complete exact static product gate
+      - name: Prepare and retain exact production-origin original Host
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
           source "$RUNNER_TEMP/d06-stage.sh"
-          public="$GITHUB_WORKSPACE/private/public-check"
-          git worktree add --detach "$public" "$SITE" > "$RUNNER_TEMP/d06-worktree.private.log" 2>&1 || { echo D06_Q_STATIC_WORKTREE=FAIL; exit 1; }
-          ln -s "$PWD/node_modules" "$public/node_modules"
-          cd "$public"
           node "$GITHUB_WORKSPACE/pipeline/.github/d06/check-clean-subject.mjs"
-          echo D06_Q_STATIC_WORKTREE=PASS
-          failed=0
-          source_ok=0
-          build_ok=0
-          if run_stage SOURCE_CHECK npm run check; then
-            source_ok=1
-            run_stage SUBJECT_TEST npm run test || failed=1
-            if run_stage STATIC_BUILD npm run build:static; then
-              build_ok=1
-              run_stage STATIC_CHECK npm run check:static || failed=1
-              PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/d06-e2e.private.json" run_stage STATIC_E2E npm run test:e2e || failed=1
-            else
-              failed=1
-              echo D06_Q_STATIC_CHECK=NOT_RUN
-              echo D06_Q_STATIC_E2E=NOT_RUN
-              # A public hydration failure must not hide the independent T3 build.
-              # It still blocks the final full gate.
-              if grep -Eq '^\[prerender\] (flattened|removed|dist/404\.html|wrote dist/build-info|missing|sirv serving)' "$RUNNER_TEMP/d06-STATIC_BUILD.private.log"; then
-                build_ok=1
-                echo D06_Q_NATIVE_BUILD_INDEPENDENT=PASS
-              fi
-            fi
-          else
-            failed=1
-            echo D06_Q_SUBJECT_TEST=NOT_RUN
-            echo D06_Q_STATIC_BUILD=NOT_RUN
-            echo D06_Q_STATIC_CHECK=NOT_RUN
-            echo D06_Q_STATIC_E2E=NOT_RUN
-            run_stage TYPE_DIAGNOSTIC npm run --silent check:type || true
-            run_stage LINT_DIAGNOSTIC npm run --silent check:lint -- --format json || true
-            if grep -q 'prettier/prettier' "$RUNNER_TEMP/d06-SOURCE_CHECK.private.log" "$RUNNER_TEMP/d06-LINT_DIAGNOSTIC.private.log"; then
-              format_work="$GITHUB_WORKSPACE/private/format-check"
-              git worktree add --detach "$format_work" "$SITE" > "$RUNNER_TEMP/d06-format-worktree.private.log" 2>&1
-              ln -s "$PWD/node_modules" "$format_work/node_modules"
-              (
-                cd "$format_work"
-                node "$GITHUB_WORKSPACE/pipeline/.github/d06/format-exact-candidate.cjs" > "$RUNNER_TEMP/d06-format.private.log" 2>&1 || true
-              )
-              grep -E '^D06_FMT_BLOB=[0-9]+:[a-f0-9]{40}:[a-f0-9]{40}:[0-9]+$|^D06_FMT_COORD=[0-9]+:[][0-9,]+$|^D06_FMT_(COORD_FILES|COORD_TOTAL|COORD_UNSUPPORTED|UNSUPPORTED)=[0-9]+$|^D06_FMT_MISMATCH=[0-9:]+$|^D06_LINT_COORD=[0-9:]+[A-Za-z0-9@_/-]+$|^D06_LINT_REMAINING=[0-9]+$|^D06_FMT_(CANDIDATE_LINT|COORD_ENGINE)=(PASS|FAIL)$' "$RUNNER_TEMP/d06-format.private.log" || true
-            fi
-          fi
-          if [ -f "$RUNNER_TEMP/d06-e2e.private.json" ]; then
-            node "$GITHUB_WORKSPACE/pipeline/.github/d06/browser-result-summary.mjs" "$RUNNER_TEMP/d06-e2e.private.json" || failed=1
-          else
-            echo D06_Q_STATIC_E2E_REPORT=NOT_RUN
-            failed=1
-          fi
-          node "$GITHUB_WORKSPACE/pipeline/.github/d06/verify-generated-route-tree.cjs" || failed=1
-          node "$GITHUB_WORKSPACE/pipeline/.github/d06/check-clean-subject.mjs" || failed=1
-          if [ "$failed" -eq 0 ]; then
-            echo D06_Q_COMPLETE_STATIC_GATE=PASS
-          else
-            echo D06_Q_COMPLETE_STATIC_GATE=FAIL
-          fi
-          echo "D06_FULL_STATIC=$failed" >> "$GITHUB_ENV"
-          echo "D06_NATIVE_PREREQUISITE=$((source_ok * build_ok))" >> "$GITHUB_ENV"
-          cd "$GITHUB_WORKSPACE/private/site"
-          node "$GITHUB_WORKSPACE/pipeline/.github/d06/check-clean-subject.mjs"
-      - name: Original T3 assistant, offline and independent recipient Exchange
+          run_stage PRODUCTION_HOST npm run --silent t3:prepare-host -- "$GITHUB_WORKSPACE/original-core/packages/t3-core" "$RUNNER_TEMP/d06-host" "$RUNNER_TEMP/d06-platform.zip" "$GITHUB_WORKSPACE/private/assistant" https://komplektovod.ru
+          run_stage PRODUCTION_RETAIN npm run --silent t3:retain-inputs -- "$RUNNER_TEMP/d06-host" "$RUNNER_TEMP/d06-platform.zip"
+          node --input-type=module - <<'NODE' > "$RUNNER_TEMP/d06-retained-private.log" 2>&1
+          import assert from "node:assert/strict";
+          import {join} from "node:path";
+          import {verifyPreparedD06Host} from "./scripts/prepare-d06-t3-host.mjs";
+          import {platformDir,installedArchive,verifyPlatformArchive} from "./scripts/d06-t3-platform-inputs.mjs";
+          const receipt=verifyPreparedD06Host(join(platformDir,"d06-host"));
+          assert.equal(receipt.siteCommit,process.env.SITE);
+          assert.equal(receipt.origin,"https://komplektovod.ru");
+          verifyPlatformArchive(installedArchive);
+          NODE
+          echo D06_Q_PRODUCTION_INPUT_READBACK=PASS
+          rm -rf -- "$GITHUB_WORKSPACE/original-core" "$GITHUB_WORKSPACE/private/assistant" "$GITHUB_WORKSPACE/private/domain" "$RUNNER_TEMP/d06-host" "$RUNNER_TEMP/d06-platform.zip"
+          test ! -e "$GITHUB_WORKSPACE/original-core"
+          test ! -e "$GITHUB_WORKSPACE/private/assistant"
+          test ! -e "$GITHUB_WORKSPACE/private/domain"
+          echo D06_Q_EXTERNAL_INPUT_CHECKOUTS_REMOVED=PASS
+      - name: Rebuild twice solely from retained inputs and reject corruption
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
           source "$RUNNER_TEMP/d06-stage.sh"
-          if [ "$D06_NATIVE_PREREQUISITE" -ne 1 ]; then
-            echo D06_Q_LOOPBACK_HOST=NOT_RUN
-            echo D06_Q_LOOPBACK_DIST=NOT_RUN
-            echo D06_Q_PUBLIC_ASSISTANT=NOT_RUN
-            echo D06_Q_OFFLINE_EXCHANGE=NOT_RUN
-            echo D06_Q_INHERITED_NATIVE_EXCHANGE=NOT_RUN
+          node_bin="$(command -v node)"
+          mkdir -p "$RUNNER_TEMP/d06-deny-tools"
+          for tool in git npm npx bun bunx; do
+            printf '#!/bin/sh\nprintf "attempt\\n" >> "$D06_FORBIDDEN_TOOL_LOG"\nexit 98\n' > "$RUNNER_TEMP/d06-deny-tools/$tool"
+            chmod +x "$RUNNER_TEMP/d06-deny-tools/$tool"
+          done
+          export D06_FORBIDDEN_TOOL_LOG="$RUNNER_TEMP/d06-forbidden-tools.log"
+          export PATH="$RUNNER_TEMP/d06-deny-tools:$PATH"
+          snapshot() {
+            "$node_bin" --experimental-strip-types --input-type=module - "$1" <<'NODE'
+          import {writeFileSync} from "node:fs";
+          import {snapshotD06Dist} from "./scripts/assemble-d06-t3-dist.mjs";
+          const snapshot=snapshotD06Dist("dist");
+          writeFileSync(process.argv[2],JSON.stringify(snapshot));
+          console.log("D06_T3_PRODUCTION_DIST_FILES="+snapshot.length);
+          NODE
+          }
+          run_stage PRODUCTION_LOCAL_FIRST "$node_bin" --experimental-strip-types scripts/build-d06-t3-local-site.mjs
+          snapshot "$RUNNER_TEMP/d06-first-private.json"
+          run_stage PRODUCTION_LOCAL_SECOND "$node_bin" --experimental-strip-types scripts/build-d06-t3-local-site.mjs
+          snapshot "$RUNNER_TEMP/d06-second-private.json"
+          cmp -s "$RUNNER_TEMP/d06-first-private.json" "$RUNNER_TEMP/d06-second-private.json" || { echo D06_Q_PRODUCTION_BYTE_IDENTICAL=FAIL; exit 1; }
+          echo D06_Q_PRODUCTION_BYTE_IDENTICAL=PASS
+          archive="runtime/t3-platform/0.4.0/platform-inputs.zip"
+          cp -- "$archive" "$RUNNER_TEMP/d06-good-input.zip"
+          trap 'mv -f -- "$RUNNER_TEMP/d06-good-input.zip" "$archive"' EXIT
+          printf 'corrupted' >> "$archive"
+          if "$node_bin" --experimental-strip-types scripts/build-d06-t3-local-site.mjs > "$RUNNER_TEMP/d06-corrupt-private.log" 2>&1; then
+            echo D06_Q_PRODUCTION_CORRUPTION_REJECTED=FAIL
             exit 1
           fi
-          core="$GITHUB_WORKSPACE/original-core/packages/t3-core"
-          assistant="$GITHUB_WORKSPACE/private/assistant"
-          zip="$RUNNER_TEMP/d06-platform.zip"
-          host="$RUNNER_TEMP/d06-loopback-host"
-          run_stage LOOPBACK_HOST npm run --silent t3:prepare-host -- "$core" "$host" "$zip" "$assistant" https://127.0.0.1:8443
-          run_stage LOOPBACK_DIST node --experimental-strip-types scripts/build-d06-t3-local-site.mjs "$host" "$zip"
-          failures=0
-          run_stage PUBLIC_ASSISTANT node --experimental-strip-types tests/t3/verify-public-assistant.mjs || failures=1
-          IWXA_T3_ORIGINAL_CORE="$core" run_stage OFFLINE_EXCHANGE node --experimental-strip-types tests/t3/verify-native-offline.mjs --offline-exchange || failures=1
-          IWXA_T2_CANONICAL_ROOT="$core" run_stage INHERITED_NATIVE_EXCHANGE node --experimental-strip-types scripts/verify-native-transfer.mjs || failures=1
-          test "$failures" -eq 0
-          test "$D06_FULL_STATIC" -eq 0
-          echo D06_Q_P0_FULL_GATE=PASS
+          grep -Fq D06_T3_PLATFORM_ARCHIVE_SHA256_MISMATCH "$RUNNER_TEMP/d06-corrupt-private.log"
+          snapshot "$RUNNER_TEMP/d06-after-corrupt-private.json"
+          cmp -s "$RUNNER_TEMP/d06-second-private.json" "$RUNNER_TEMP/d06-after-corrupt-private.json"
+          test ! -s "$D06_FORBIDDEN_TOOL_LOG"
+          echo D06_Q_PRODUCTION_CORRUPTION_REJECTED=PASS
+          echo D06_Q_PRODUCTION_PREVIOUS_DIST_RETAINED=PASS
+          echo D06_Q_PRODUCTION_NO_GIT_OR_PACKAGE_MANAGER=PASS
+      - name: Commit verified inputs to isolated private branch and prove exact remote readback
+        working-directory: private-site
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/Faust-S/komplektovod.ru --jq .private)" = "true"
+          test "$(git rev-parse HEAD)" = "61db1991273a2b00e72eb1b1a751a78499d1fe24"
+          test "$(gh api repos/Faust-S/komplektovod.ru/git/ref/heads/test/2026-11-29-d06-p0-production-inputs-61db1991 --jq .object.sha)" = "61db1991273a2b00e72eb1b1a751a78499d1fe24"
+          test -z "$(git diff --name-only)"
+          dir=runtime/t3-platform/0.4.0
+          node --input-type=module - <<'NODE' > "$RUNNER_TEMP/d06-retained-inventory-private.log" 2>&1
+          import {existsSync,readFileSync,statSync} from "node:fs";
+          import {join} from "node:path";
+          import {verifyPreparedD06Host} from "./scripts/prepare-d06-t3-host.mjs";
+          import {platformDir,installedArchive,verifyPlatformArchive} from "./scripts/d06-t3-platform-inputs.mjs";
+          const host=join(platformDir,"d06-host");
+          const receipt=verifyPreparedD06Host(host);
+          if(receipt.origin!=="https://komplektovod.ru"||receipt.siteCommit!=="61db1991273a2b00e72eb1b1a751a78499d1fe24")throw Error("D06_RETAIN_ORIGIN_OR_SHA");
+          verifyPlatformArchive(installedArchive);
+          const inputs=[installedArchive,join(host,"d06-t3-host-input.json"),...receipt.files.map(x=>join(host,x.path))];
+          for(const path of inputs){
+            if(!existsSync(path)||!statSync(path).isFile()||statSync(path).size>=95*1024*1024)throw Error("D06_RETAIN_FILE_SIZE");
+            if(/(?:^|\/)(?:\.env[^/]*|node_modules|\.git)(?:\/|$)|\.(?:map|log|gguf|safetensors|onnx|pt|pth)$/i.test(path))throw Error("D06_RETAIN_FORBIDDEN_INPUT");
+          }
+          NODE
+          echo D06_T3_RETAIN_INPUT_ALLOWLIST=PASS
+          test ! -e "$dir/.gitattributes"
+          printf '%s\n' 'platform-inputs.zip -text' 'd06-host/** -text' > "$dir/.gitattributes"
+          git -c core.autocrlf=false add -- "$dir/.gitattributes" > "$RUNNER_TEMP/d06-retained-add-private.log" 2>&1
+          git -c core.autocrlf=false add -f -- "$dir/platform-inputs.zip" "$dir/d06-host" >> "$RUNNER_TEMP/d06-retained-add-private.log" 2>&1 || { echo D06_T3_RETAIN_STAGE_ADD=FAIL; exit 1; }
+          echo D06_T3_RETAIN_STAGE_ADD=PASS
+          node --input-type=module - <<'NODE' > "$RUNNER_TEMP/d06-retained-stage-private.log" 2>&1 || { echo D06_T3_RETAIN_STAGED_BYTES=FAIL; exit 1; }
+          import assert from "node:assert/strict";
+          import {execFileSync} from "node:child_process";
+          import {readFileSync} from "node:fs";
+          const base="runtime/t3-platform/0.4.0";
+          const receipt=JSON.parse(readFileSync(base+"/d06-host/d06-t3-host-input.json","utf8"));
+          const expected=[base+"/platform-inputs.zip",base+"/d06-host/d06-t3-host-input.json",...receipt.files.map(x=>base+"/d06-host/"+x.path)].sort();
+          const change=execFileSync("git",["diff","--cached","--name-status","-z"],{encoding:"utf8"}).split("\0").filter(Boolean);
+          const actual=[];
+          for(let i=0;i<change.length;i+=2){assert.equal(change[i],"A");actual.push(change[i+1]);}
+          assert.deepEqual(actual.sort(),[...expected,base+"/.gitattributes"].sort());
+          for(const path of expected){
+            const attr=execFileSync("git",["check-attr","text","--",path],{encoding:"utf8"}).trim();
+            assert.ok(attr.endsWith(": text: unset"));
+            const staged=execFileSync("git",["show",":"+path],{maxBuffer:96*1024*1024});
+            assert.ok(staged.equals(readFileSync(path)));
+          }
+          NODE
+          echo D06_T3_RETAIN_STAGED_BYTES=PASS
+          git config user.name "IWXA D06 qualification"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -c core.hooksPath=/dev/null commit -m "Retain verified original T3 0.4.0 production inputs for exact D06 P0 candidate" > "$RUNNER_TEMP/d06-retain-commit-private.log" 2>&1
+          candidate="$(git rev-parse HEAD)"
+          test "$(git rev-parse HEAD^)" = "61db1991273a2b00e72eb1b1a751a78499d1fe24"
+          # Re-read the committed files, not only the disposable staged copy.
+          git archive --format=tar HEAD > "$RUNNER_TEMP/d06-retained-commit.tar" 2> "$RUNNER_TEMP/d06-retained-archive.private.log"
+          mkdir "$RUNNER_TEMP/d06-retained-commit"
+          tar -xf "$RUNNER_TEMP/d06-retained-commit.tar" -C "$RUNNER_TEMP/d06-retained-commit" >> "$RUNNER_TEMP/d06-retained-archive.private.log" 2>&1
+          (
+            cd "$RUNNER_TEMP/d06-retained-commit"
+            node --input-type=module - <<'NODE'
+          import {join} from "node:path";
+          import {verifyPreparedD06Host} from "./scripts/prepare-d06-t3-host.mjs";
+          import {platformDir,installedArchive,verifyPlatformArchive} from "./scripts/d06-t3-platform-inputs.mjs";
+          const receipt=verifyPreparedD06Host(join(platformDir,"d06-host"));
+          verifyPlatformArchive(installedArchive);
+          if(receipt.siteCommit!=="61db1991273a2b00e72eb1b1a751a78499d1fe24"||receipt.origin!=="https://komplektovod.ru")throw Error("D06_RETAIN_COMMITTED_RECEIPT");
+          NODE
+          ) > "$RUNNER_TEMP/d06-retained-commit-private.log" 2>&1
+          echo D06_T3_RETAIN_COMMITTED_READBACK=PASS
+          # Use the owner-authorized DOMEN token, not the public runner token.
+          # Do not change branch protections, scopes, or push any other ref.
+          bash "$GITHUB_WORKSPACE/pipeline/scripts/d06-private-git-transport.sh" publish 61db1991273a2b00e72eb1b1a751a78499d1fe24 "$candidate"
+          echo D06_T3_RETAIN_PRIVATE_PUSH=PASS
+          echo "D06_T3_RETAIN_REMOTE_COMMIT=$candidate"
       - name: Privacy boundary and cleanup
         if: always()
         shell: bash
         run: |
-          rm -rf private original-core "$RUNNER_TEMP/d06-loopback-host" "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-fixed-browser" "$RUNNER_TEMP"/d06-*.log "$RUNNER_TEMP"/d06-*.json "$RUNNER_TEMP/d06-stage.sh"
+          rm -rf private original-core "$RUNNER_TEMP/d06-host" "$RUNNER_TEMP/d06-retained-commit" "$RUNNER_TEMP/d06-retained-commit.tar" "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-good-input.zip" "$RUNNER_TEMP/d06-fixed-browser" "$RUNNER_TEMP/d06-deny-tools" "$RUNNER_TEMP"/d06-*.log "$RUNNER_TEMP"/d06-*.json "$RUNNER_TEMP/d06-stage.sh"
           echo D06_T3_PRIVATE_OUTPUT_UPLOADS=0
           echo D06_T3_PRIVATE_LOGS_UPLOADED=0
           echo D06_T3_PRODUCT_ACCEPTED=false
