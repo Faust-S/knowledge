@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d07-t3-integration",
+  "prepared_sha": "5682ef7063e08395b25f8273ce86bf02dba5ea22",
+  "profile": "stable-040-combined",
+  "revisions": {
+    "site": "ca32709e43c01258e19328f91fb4cc28040d41b4",
+    "domain": "a50e8f98f64255e52e4cda88bcca4350f5d89ee9",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  },
+  "reason": "Qualify one D07 T3 0.4.0 candidate and retain encrypted temporary build inputs"
+}
