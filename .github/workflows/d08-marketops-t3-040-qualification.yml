@@ -1,0 +1,94 @@
+name: D08 MarketOps T3 0.4.0 cabinet and integrated candidate qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: ['ci/once/d08-marketops-t3-040-qualification/**']
+    paths: ['.github/ci-requests/d08-marketops-t3-040-qualification.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d08-marketops-release-qualification
+  cancel-in-progress: false
+jobs:
+  qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit exactly one request before private access
+        run: |
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-t3-040-qualification --profile source-and-integrated-candidate --revision domain=898431c5551e48f549d9136683407e27db6d3221 --revision site=b94f0ca7ec1b07acd82176ee22d0486f20faa2c3 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7 --reason local-checkout-dns-unavailable
+      - name: Verify stable public platform and download exact input
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/46173118526 --jq '.conclusion')" = success
+          test "$(gh api repos/Faust-S/knowledge/releases/tags/t3-platform-v0.4.0 --jq '.target_commitish')" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
+          test "$(gh api repos/Faust-S/knowledge/releases/tags/t3-platform-v0.4.0 --jq '.assets[] | select(.name=="platform-inputs.zip") | .digest')" = 'sha256:808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964'
+          mkdir -p "$RUNNER_TEMP/d08-platform"
+          gh release download t3-platform-v0.4.0 --repo Faust-S/knowledge --pattern platform-inputs.zip --dir "$RUNNER_TEMP/d08-platform" >"$RUNNER_TEMP/d08-download.log" 2>&1
+          echo "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964  $RUNNER_TEMP/d08-platform/platform-inputs.zip" | sha256sum -c --status
+          echo D08_PUBLIC_RELEASE=PASS
+      - name: Confirm existing read scope only
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        run: |
+          test -n "$GH_TOKEN"
+          for repo in market-ops market-ops.ru T3 T2; do
+            gh api "repos/Faust-S/$repo" --jq '.id' >/dev/null 2>&1 || { echo D08_PRIVATE_READ_SCOPE=FAIL; exit 1; }
+          done
+          echo D08_PRIVATE_READ_SCOPE=PASS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops
+          ref: 898431c5551e48f549d9136683407e27db6d3221
+          path: domain
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops.ru
+          ref: b94f0ca7ec1b07acd82176ee22d0486f20faa2c3
+          path: site
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          path: assistant
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: 49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7
+          path: t2
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
+          path: t3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Independent passport validator dependency
+        run: python -m pip install 'jsonschema>=4,<5' --quiet
+      - name: Full source and exact contract regression
+        run: bash tools/ci/d08-marketops-t3-040-qualification.sh source
+      - name: Build original T3 Host and one disposable integrated site
+        run: bash tools/ci/d08-marketops-t3-040-qualification.sh build
+      # No upload, private logs, publication, write-back, or product acceptance.
