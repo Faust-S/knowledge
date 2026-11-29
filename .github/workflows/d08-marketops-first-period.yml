@@ -25,18 +25,18 @@ jobs:
         with:
           python-version: '3.12'
       - name: Admit exact once request
-        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-first-period --profile first-period-standalone-marketops --revision domain=88cc1d74407659a24090d333c0c653161427cec3 --revision site=da4ab38b53b9dfc202724fca68bf723c93b1917b --reason first-period-continuation-and-dated-funding
+        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-first-period --profile first-period-standalone-marketops --revision domain=762bc3cfcd790ce5f3beda8e2b343f1743cc6916 --revision site=f4d04385b6c2779e9993044a2461252c08f482fd --reason exact-month-continuation-strategies
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops
-          ref: '88cc1d74407659a24090d333c0c653161427cec3'
+          ref: '762bc3cfcd790ce5f3beda8e2b343f1743cc6916'
           path: domain
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops.ru
-          ref: 'da4ab38b53b9dfc202724fca68bf723c93b1917b'
+          ref: 'f4d04385b6c2779e9993044a2461252c08f482fd'
           path: site
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
@@ -47,10 +47,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C domain rev-parse HEAD)" = '88cc1d74407659a24090d333c0c653161427cec3'
-          test "$(git -C site rev-parse HEAD)" = 'da4ab38b53b9dfc202724fca68bf723c93b1917b'
-          test "$(git -C site rev-parse 'HEAD^{tree}')" = 'f534e3ab71e1810fb1e226497f6c5963ee68e06b'
-          for f in russian-opening-plan.mjs russian-opening-plan.d.mts business-attention-queue.mjs business-attention-queue.d.mts; do
+          test "$(git -C domain rev-parse HEAD)" = '762bc3cfcd790ce5f3beda8e2b343f1743cc6916'
+          test "$(git -C site rev-parse HEAD)" = 'f4d04385b6c2779e9993044a2461252c08f482fd'
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = 'ebdf0df677c1304e932e1887ea4bba2935bd1836'
+          for f in russian-opening-plan.mjs russian-opening-plan.d.mts business-attention-queue.mjs business-attention-queue.d.mts enterprise-domain-alternative.mjs enterprise-domain-alternative.d.mts; do
             cmp "domain/model/$f" "site/src/lib/$f"
             cmp "domain/model/$f" "site/t2-site-module/marketops/decision/$f"
           done
@@ -73,11 +73,13 @@ jobs:
           cd domain
           gate DOMAIN_OPENING node --test tests/russian-opening-plan.test.mjs tests/business-attention-queue.test.mjs
           gate OPENING_MONTH node --test tests/business-control-overview.test.mjs
+          gate STRATEGY_DOMAIN node --test tests/enterprise-domain-alternative.test.mjs
           gate DOMAIN_ALL node --test tests/*.test.mjs
           cd ../site
           gate INSTALL npm ci --no-audit --no-fund
           gate FIRST_PERIOD node --import tsx --test tests/russian-opening-plan.test.mjs tests/business-attention-queue.test.mjs tests/russian-opening-project-integration.test.mjs tests/russian-business-opening.test.mjs tests/business-project-passport.test.mjs
           gate CABINET_MONTH node --import tsx --test tests/business-control-overview.test.mjs tests/business-control-overview-ui.test.mjs tests/business-opening-program-route.test.mjs tests/enterprise-domain-work-decision-route.test.mjs tests/enterprise-domain-work.test.mjs tests/enterprise-workbench-route.test.mjs
+          gate STRATEGY_SITE node --import tsx --test tests/enterprise-domain-alternative.test.mjs tests/business-control-overview-ui.test.mjs
           gate PASSPORT_DEPENDENCY python -m pip install --disable-pip-version-check jsonschema==4.23.0
           gate PASSPORT npm run test:d08:project-passport
           gate TYPECHECK npm run check:types
