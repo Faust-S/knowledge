@@ -1,4 +1,4 @@
-name: D09 HOP T3 0.4.0 group scaling and artwork composition
+name: D09 HOP T3 0.4.0 corrected group scaling qualification
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,7 +22,7 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: 20b531cf71d5b9c027fe4c29e471526a86f2553e
+      SITE_PIN: 4fc89dd9d863bede23dc38d514e1af46202a3e33
       SUBJECT_PIN: 75df8ac1cb1cea0a5b50981595498c26e0d0bc21
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=20b531cf71d5b9c027fe4c29e471526a86f2553e --revision subject=75df8ac1cb1cea0a5b50981595498c26e0d0bc21 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=4fc89dd9d863bede23dc38d514e1af46202a3e33 --revision subject=75df8ac1cb1cea0a5b50981595498c26e0d0bc21 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 0bc1f475bc2fd8ff00d09dc8737c0cd2642eda40" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN f023204db2d8eaa77d825f4692c889a7969f9c0b" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -205,7 +205,7 @@ jobs:
             exit 1
           fi
       - name: Complete unit regression including guided operation and stale draft
-        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        if: success()
         working-directory: private-site
         shell: bash
         run: |
@@ -247,7 +247,7 @@ jobs:
           D09_HARBOR
           exit "$failed"
       - name: Prepare ONE original T3 Host with HOP editor and assistant
-        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        if: success()
         id: prepare
         working-directory: private-site
         shell: bash
