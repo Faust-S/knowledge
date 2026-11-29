@@ -182,7 +182,7 @@ async function qualifyWorkspaceMethodWithOriginalOwner(owner){
     persistentHostQualified:false,executionAuthority:false,resultReuseProven:false});
 }
 
-async function qualifyProjectProcessSourceOwnerWithHarness(harness) {
+export async function qualifyProjectProcessSourceOwnerWithHarness(harness,methodOwner=harness.owner) {
   const workspaceId='ws-c3-qualification';
   const owner=harness.owner;
 
@@ -326,6 +326,11 @@ async function qualifyProjectProcessSourceOwnerWithHarness(harness) {
     loadAfterReleaseQualified[kind]=(await owner.load(kind,workspaceId,ids[kind]))===null;
   }
 
+  // Verify actual stored immutable revisions, not just returned write receipts.
+  const readHistory=[];
+  for(const kind of SOURCE_KINDS)readHistory.push(...await owner.history(kind,workspaceId,ids[kind]));
+  const orderHistory=rows=>[...rows].sort((a,b)=>a.recordId.localeCompare(b.recordId));
+  const exactHistoricalReadback=canonicalStringify(orderHistory(readHistory))===canonicalStringify(orderHistory(records));
   const audit=await owner.audit();
   const auditIdentityQualified=audit.length===records.length
     && audit.every((entry)=>entry.ownerId==='iwxa.project-process.owner');
@@ -375,7 +380,7 @@ async function qualifyProjectProcessSourceOwnerWithHarness(harness) {
     decisionToCase:decision2.refs.canonicalHeads.case.recordId===case2.recordId,
   });
 
-  const methodQualification=await qualifyWorkspaceMethodWithOriginalOwner(owner);
+  const methodQualification=await qualifyWorkspaceMethodWithOriginalOwner(methodOwner);
   const pass=methodQualification.status==='PASS' && history.families.length===8
     && Object.values(relationChecks).every(Boolean)
     && Object.values(loadQualified).every(Boolean)
@@ -385,6 +390,7 @@ async function qualifyProjectProcessSourceOwnerWithHarness(harness) {
     && resultScopeRejected
     && acceptanceScopeRejected
     && auditIdentityQualified
+    && exactHistoricalReadback
     && recoveryReceipt.recoveryProven;
 
   return Object.freeze({
@@ -407,6 +413,7 @@ async function qualifyProjectProcessSourceOwnerWithHarness(harness) {
     revisionConflictQualified,
     resultAcceptanceScopeRejection:Object.freeze({result:resultScopeRejected,acceptance:acceptanceScopeRejected}),
     auditIdentityQualified,
+    exactHistoricalReadback,
     auditCount:audit.length,
     releaseQualified:releases.every((record)=>record.operation==='tombstone'&&record.payload===null),
     migrationRecoveryProven:recoveryReceipt.recoveryProven,
