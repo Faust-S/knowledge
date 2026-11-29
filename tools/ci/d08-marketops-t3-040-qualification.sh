@@ -21,12 +21,12 @@ gate() {
 }
 case "${1:-}" in
  source)
-  test "$(git -C 'domain' rev-parse HEAD)" = '59844574e2959bfaecd17898f6510486704f80b3'
-test "$(git -C 'site' rev-parse HEAD)" = 'dcbeaa24c6987fc00ca92c248e6010c6e5d036a0'
+  test "$(git -C 'domain' rev-parse HEAD)" = 'de259269462315bb00d358367682faf78055af6e'
+test "$(git -C 'site' rev-parse HEAD)" = '5137afbb073ecb86b67b36370df29386cf65ee26'
 test "$(git -C 't3' rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
 test "$(git -C 'assistant' rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
 test "$(git -C 't2' rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
-  test "$(git -C site rev-parse HEAD^{tree})" = 'c8a6786d950d840714a0857540cbb29ed43bfee8'
+  test "$(git -C site rev-parse HEAD^{tree})" = 'ca21168078f48f13277c55b86acba511077ffaee'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core/src)" = 'ea6458132b8068102d90c63e6d37b100eafd26dc'
   test "$(git -C d06-site rev-parse HEAD)" = '13aa40468b69d5da90dc793a11b9ed34b4726165'
@@ -46,9 +46,9 @@ for path,blob in a.items():
         if p in b:
             assert blob==b[p],"D08_MIRROR_MISMATCH"
             n+=1
-assert n==146,"D08_MIRROR_COUNT"
+assert n==150,"D08_MIRROR_COUNT"
 assert a["model/domain-assistant-skills.json"]==b["public/assets/d08-assistant-skills.json"]
-print("D08_CANONICAL_MIRRORS=146/146 PASS")
+print("D08_CANONICAL_MIRRORS=150/150 PASS")
 PY
   cd domain
   gate SUBJECT node --test tests/*.test.mjs
@@ -124,7 +124,7 @@ print("D08_SINGLE_INTEGRATED_DIST=PASS")
 print("D08_OFFLINE_DECLARED_FILES="+str(len(m["files"])))
 print("D08_PRODUCT_ACCEPTED=false")
 PY
-  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head dcbeaa24c6987fc00ca92c248e6010c6e5d036a0 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip"
+  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 5137afbb073ecb86b67b36370df29386cf65ee26 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip"
   python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY'
 import json,sys
 from pathlib import Path
