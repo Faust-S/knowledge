@@ -205,12 +205,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private-site rev-parse HEAD:src/lib/stage-dialogue-cue.ts)" = 1e8edabe21b6158b2eb16649b07cb9fc3c6f3142
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-cue-prefix.test.ts)" = 53a45223b88cf7bc1ed0dfa908841675b8cf8472
-          test "$(git -C private-site rev-parse HEAD:src/content/featured-work-preview.ts)" = 914c78b8213476e5ad5b5ea0d11c868c29ad71f1
-          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/featured-work-preview.test.ts)" = c8cff4aae43b866ee25e6486d1f11134120d0429
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/FeaturedWorksGallery.tsx)" = 7019653fec98865337722fce66e079350f815907
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/FeaturedWorkSpotlight.test.tsx)" = 1dac2bb01f9a75b50ca5eb33e3f4eb2c139e021c
+          test "$(git rev-parse HEAD:src/lib/stage-dialogue-cue.ts)" = 1e8edabe21b6158b2eb16649b07cb9fc3c6f3142
+          test "$(git rev-parse HEAD:src/lib/__tests__/stage-cue-prefix.test.ts)" = 53a45223b88cf7bc1ed0dfa908841675b8cf8472
+          test "$(git rev-parse HEAD:src/content/featured-work-preview.ts)" = 914c78b8213476e5ad5b5ea0d11c868c29ad71f1
+          test "$(git rev-parse HEAD:src/content/__tests__/featured-work-preview.test.ts)" = c8cff4aae43b866ee25e6486d1f11134120d0429
+          test "$(git rev-parse HEAD:src/components/hop/FeaturedWorksGallery.tsx)" = 7019653fec98865337722fce66e079350f815907
+          test "$(git rev-parse HEAD:src/components/hop/__tests__/FeaturedWorkSpotlight.test.tsx)" = 1dac2bb01f9a75b50ca5eb33e3f4eb2c139e021c
           mkdir -p "$RUNNER_TEMP/d09-t3"
           failed=0
           npm test -- src/lib/__tests__/stage-cue-prefix.test.ts src/content/__tests__/featured-work-preview.test.ts src/components/hop/__tests__/FeaturedWorkSpotlight.test.tsx --maxWorkers=1 --reporter=json --outputFile="$RUNNER_TEMP/d09-t3/EXCERPTS.json" > "$RUNNER_TEMP/d09-t3/EXCERPTS.log" 2>&1 || failed=1
@@ -219,6 +219,11 @@ jobs:
           import fs from 'node:fs';
           const r=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
           console.log('D09_EXCERPT_TESTS='+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,total:r.numTotalTests,suites:r.numTotalTestSuites}));
+          const {createHash}=await import('node:crypto');
+          for(const suite of r.testResults??[])for(const test of suite.assertionResults??[])if(test.status==='failed'){
+            const message=(test.failureMessages??[]).join('\n');
+            console.log('D09_EXCERPT_FAILURE='+JSON.stringify({file:(suite.name??'').split('/private-site/').at(-1),testHash:createHash('sha256').update(test.fullName??test.title??'').digest('hex').slice(0,12),kind:/AssertionError|expected .* to /i.test(message)?'ASSERTION':/timeout/i.test(message)?'TIMEOUT':'OTHER',line:Number(message.match(/\.test\.tsx?:(\d+):\d+/)?.[1]??0)}));
+          }
           if(r.numFailedTests||r.numPassedTests!==9)process.exit(1);
           D09_EXCERPTS
           else
