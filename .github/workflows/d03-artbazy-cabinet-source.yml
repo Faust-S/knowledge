@@ -1,8 +1,8 @@
-name: D03 ArtBazy unified cabinet source qualification
+name: D03 commercial effect targeted source diagnostic
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/7f27ad119d9cd09d9d6baa73f8d50d68240ac764'
+      - 'ci/once/d03-offer-effect-diagnostic/950e5b4e'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -11,41 +11,8 @@ jobs:
   source:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
-    env:
-      SITE_PIN: 7f27ad119d9cd09d9d6baa73f8d50d68240ac764
-      SITE_TREE: 2782910664a31e6fb0e7c6c6f47d530688221875
-      SUBJECT_PIN: 950e5b4e95d0649abd685e128798ddecb141c0dc
-      T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
-      PUPPETEER_SKIP_DOWNLOAD: 'true'
-      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    timeout-minutes: 6
     steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/artbazy.ru
-          ref: 7f27ad119d9cd09d9d6baa73f8d50d68240ac764
-          token: ${{ secrets.DOMEN }}
-          path: private-site
-          persist-credentials: false
-          show-progress: false
-          fetch-depth: 1
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/knowledge
-          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
-          path: original-t3
-          sparse-checkout: packages/t3-core
-          persist-credentials: false
-          show-progress: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/T3
-          ref: c9d83058f0b84f150379038819f3db7c680ce537
-          token: ${{ secrets.DOMEN }}
-          path: original-assistant
-          sparse-checkout: browser-local-inference/domain-assistant
-          persist-credentials: false
-          show-progress: false
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
@@ -58,101 +25,24 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: '1.3.10'
-      - name: Exact source and platform verification
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          stage="$RUNNER_TEMP/d03-source"
-          mkdir -p "$stage"
-          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = "$SITE_TREE"
-          test "$(git -C original-t3 rev-parse HEAD)" = "$T3_PIN"
-          cd private-site
-          node --input-type=module <<'JS'
-          import {readVerifiedSubjectPin} from './scripts/verify-artbazy-subject-pin.mjs';
-          const p=readVerifiedSubjectPin('runtime/artbazy-module');
-          if(p.commit!==process.env.SUBJECT_PIN)process.exit(1);
-          console.log('SUBJECT_PIN=PASS '+p.files.length);
-          JS
-          curl -fsSL --retry 2 -o "$stage/platform-inputs.zip" https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip
-          node scripts/t3-platform-inputs.mjs verify "$stage/platform-inputs.zip" >"$stage/platform.log" 2>&1
-          echo ORIGINAL_PLATFORM=PASS
-      - name: Original commercial route projections and subject tests
+      - name: Targeted diagnostic without private inputs in logs
+        working-directory: private-subject/PROGRAM/2026-11-21/OS_SERVICES
         shell: bash
         run: |
           set -uo pipefail
           umask 077
-          stage="$RUNNER_TEMP/d03-source"
-          test "$(git -C private-subject rev-parse HEAD)" = "$SUBJECT_PIN" || exit 1
-          cd private-subject/PROGRAM/2026-11-21/OS_SERVICES
+          f="$RUNNER_TEMP/d03-offer-effect.log"
           status=0
-          if node verify-w5-commercial-research-routes.mjs >"$stage/COMMERCIAL_GUIDES.log" 2>&1; then
-            grep -E '^COMMERCIAL_ORIGINAL_GUIDES=' "$stage/COMMERCIAL_GUIDES.log"
-          else
-            echo COMMERCIAL_ORIGINAL_GUIDES=FAIL
-            status=1
-          fi
-          if node verify-w5-commercial-original-algorithms.mjs >"$stage/COMMERCIAL_ALGORITHMS.log" 2>&1; then
-            echo COMMERCIAL_ORIGINAL_ALGORITHMS=PASS
-          else
-            echo COMMERCIAL_ORIGINAL_ALGORITHMS=FAIL
-            status=1
-          fi
-          if node --test w5-commercial-research-collection.test.mjs w5-commercial-study.test.mjs w5-b2b-study.test.mjs w5-b2b-portfolio.test.mjs w5-b2b-cohort.test.mjs w5-offer-execution.test.mjs w5-offer-execution-original.test.mjs w5-offer-plan.test.mjs w5-offer-plan-original.test.mjs w5-offer-decision-record.test.mjs w5-offer-decision-execution.test.mjs w5-offer-fact.test.mjs w5-offer-fact-effect.test.mjs >"$stage/COMMERCIAL_TESTS.log" 2>&1; then
-            echo COMMERCIAL_TESTS=PASS
-          else
-            echo COMMERCIAL_TESTS=FAIL
-            grep -E '^not ok [0-9]+ ' "$stage/COMMERCIAL_TESTS.log" || true
-            status=1
-          fi
-          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/COMMERCIAL_TESTS.log" || true
-          exit "$status"
-      - name: Cabinet and route qualification without site build
-        if: success() || failure()
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -uo pipefail
-          umask 077
-          stage="$RUNNER_TEMP/d03-source"
-          status=0
-          phase() {
-            local label="$1"; shift
-            if "$@" >"$stage/$label.log" 2>&1; then
-              echo "$label=PASS"
-            else
-              echo "$label=FAIL"
-              status=1
-              node --input-type=module - "$stage/$label.log" <<'JS'
+          node --test w5-offer-fact-effect.test.mjs >"$f" 2>&1 || status=1
+          grep -E '^not ok [0-9]+ |^# (tests|pass|fail) [0-9]+$' "$f" || true
+          node --input-type=module - "$f" <<'JS'
           import {readFileSync} from 'node:fs';
           const s=readFileSync(process.argv[2],'utf8');
-          for(const m of [...s.matchAll(/(?:^|\n)([A-Za-z0-9_./$-]+\.(?:tsx?|mts|cts))\((\d+),(\d+)\): error (TS\d{4})/g)].slice(0,100))console.log('TYPE_ERROR '+m[1]+':'+m[2]+':'+m[3]+' '+m[4]);
-          for(const c of [...new Set(s.match(/\b(?:ARTBAZY_[A-Z0-9_]{3,100}|T3_[A-Z0-9_]{3,100}|ERR_[A-Z0-9_]{3,80}|PUBLIC_[A-Z0-9_]{3,80}|SOURCE_SYNTAX|SERVICE_DISPATCH_MISSING|CALCULATOR_SOURCE_MISSING|SITE_ENTRY_ID|SITE_ENTRY_KIND|MODULE_NOT_FOUND|SyntaxError|AssertionError|TypeError|ReferenceError)\b/g)||[])].slice(0,40))console.log('ERROR_CODE='+c);
-          for(const m of [...s.matchAll(/(?:^|\n)not ok (\d+) /g)].slice(0,40))console.log('FAILED_TEST_INDEX='+m[1]);
+          for(const code of [...new Set(s.match(/\b(?:OFFER_EFFECT_[A-Z_]+|DECISION_EFFECT_[A-Z_]+|ERR_[A-Z_]+|TypeError|ReferenceError|AssertionError)\b/g)||[])])console.log('DIAG_CODE='+code);
+          for(const m of [...s.matchAll(/(?:^|\n)\s+at (?:[A-Za-z0-9_.<>]+ \()?[^\n]*\/(w5-[A-Za-z0-9_.-]+\.mjs):(\d+):(\d+)/g)].slice(0,20))console.log('DIAG_LOCATION='+m[1]+':'+m[2]+':'+m[3]);
           JS
-            fi
-          }
-          phase CABINET_TESTS node --test runtime/artbazy-module/cabinet-*.test.mjs runtime/artbazy-module/w5-commercial-research-collection.test.mjs
-          phase COMMERCIAL_PASSPORT node --test scripts/artbazy-commercial-passport.test.mjs scripts/artbazy-commercial-study-passport.test.mjs scripts/artbazy-b2b-study-passport.test.mjs scripts/artbazy-offer-decision-passport.test.mjs scripts/artbazy-offer-fact-effect-passport.test.mjs
-          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/COMMERCIAL_PASSPORT.log" || true
-          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/CABINET_TESTS.log" || true
-          phase ORIGINAL_ASSISTANT_PACKAGING node --test scripts/artbazy-original-assistant.test.mjs
-          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/ORIGINAL_ASSISTANT_PACKAGING.log" || true
-          phase SITE_DEPENDENCIES bun install --frozen-lockfile --ignore-scripts
-          if test -f node_modules/typescript/bin/tsc; then
-            phase ROUTE_SOURCE node --import tsx scripts/check-artbazy-cabinet-routes.mjs
-            grep -E '^(PUBLIC_CALCULATOR_ROUTES|PUBLIC_SERVICE_ROUTES|CABINET_ROUTE_ENTRIES|NATIVE_CALCULATORS|RESULT_ACTION_DIRECT|RESULT_ACTION_NOT_FOUND|ROUTE_SOURCE_AUDIT)=' "$stage/ROUTE_SOURCE.log" || true
-            phase PUBLIC_TYPES node node_modules/typescript/bin/tsc --noEmit
-            phase SOURCE_LINKS npm run check:source-links
-          fi
-          phase ORIGINAL_HOST_TYPES npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" "$stage/unused-output" "$stage/platform-inputs.zip" "$GITHUB_WORKSPACE/original-assistant" --typecheck-only
-          if test -e "$stage/unused-output"; then echo NO_OUTPUT=FAIL;status=1;else echo NO_OUTPUT=PASS;fi
-          echo SITE_BUILD=NOT_RUN
+          rm -f "$f"
           exit "$status"
-      - name: Remove private inputs and raw logs
+      - name: Remove private inputs
         if: always()
-        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/private-subject" "$GITHUB_WORKSPACE/original-t3" "$GITHUB_WORKSPACE/original-assistant" "$RUNNER_TEMP/d03-source"
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-subject" "$RUNNER_TEMP/d03-offer-effect.log"
