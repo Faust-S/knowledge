@@ -4,8 +4,8 @@ import {execFileSync} from "node:child_process";
 import {readFileSync} from "node:fs";
 const workflow="d06-t3-release-gate";
 const requestPath=".github/ci-requests/d06-t3-release-gate.json";
-const frozen={"schema":"IWXA_D06_T3_QUALIFICATION/1","site":"25c07666d37f0a3ff92bd3435fe1090d0bd74ea0","siteTree":"31a6916be89f0895d39510e6d42fd174b4e9bd8f","owner":"79a659e09f909c12033f5edc78b0d0db4dd137c2","core":"55bce290ae6ae46504ce3952112d9ec80792b2a3","coreTree":"a47dcb97a932a9cc77b8870fdbba87bedd349ab3","assistant":"c9d83058f0b84f150379038819f3db7c680ce537","archive":"808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964","profile":"t3-040-p0-home-recipient-full-static-native-exchange","attempt":26};
-const reason="Qualify updated decision-map navigation regression and diagnose static build by bounded public route and stage classifications; no product retention";
+const frozen={"schema":"IWXA_D06_T3_QUALIFICATION/1","site":"5553ecc8660624f3f85a3bedd03e955c26530389","siteTree":"cb85175eaed6168c8e919a0dbefcef5a96864326","owner":"79a659e09f909c12033f5edc78b0d0db4dd137c2","core":"55bce290ae6ae46504ce3952112d9ec80792b2a3","coreTree":"a47dcb97a932a9cc77b8870fdbba87bedd349ab3","assistant":"c9d83058f0b84f150379038819f3db7c680ce537","archive":"808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964","profile":"t3-040-p0-home-recipient-full-static-native-exchange","attempt":27};
+const reason="Qualify canonical static documents and hydrated owner scope after reproducing the catalog prerender collision mechanism; preserve every P0 gate";
 const git=(...args)=>execFileSync("git",args,{encoding:"utf8"});
 const read=p=>JSON.parse(readFileSync(p,"utf8"));
 try {
@@ -20,7 +20,7 @@ try {
   const branch="refs/heads/ci/once/"+workflow+"/"+parent;
   assert.equal(env.GITHUB_REF,branch);
   assert.equal(git("rev-list","--parents","-n","1",head).trim(),head+" "+parent);
-  assert.equal(git("rev-list","--parents","-n","1",parent).trim(),parent+" "+"0d4c107cc6a2d700cbbf9be9edfaf8725e4dabdd");
+  assert.equal(git("rev-list","--parents","-n","1",parent).trim(),parent+" "+"2a7ec73ba26da09c6e3146c706edf4c610a98690");
   assert.deepEqual(git("diff","--name-status","-z","--no-renames",parent,head).split("\0").filter(Boolean),["A",requestPath]);
   assert.deepEqual(read(requestPath),{...frozen,schema:"IWXA_CI_ONCE/1",workflow,prepared:parent,reason});
   if(env.GITHUB_EVENT_NAME==="push"){
