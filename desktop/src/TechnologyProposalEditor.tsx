@@ -1,5 +1,5 @@
 import {useMemo,useState} from 'react';
-import {reviewD05FunctionalMappings,type D05ContextMapping} from '../../modules/activity-base-anonymizer/d05-adaptation-suggestions.mjs';
+import {reviewD05FunctionalMappings,reviewD05FunctionalRequirement,type D05ContextMapping} from '../../modules/activity-base-anonymizer/d05-adaptation-suggestions.mjs';
 import {D05LocalContextPanel,SourceRequirement,LinkedControlRequirements} from './D05FunctionalMappingPanel';
 import {TechnologyDisclosurePanel} from './TechnologyDisclosurePanel';
 import {D05ExtractionPanel} from './D05ExtractionPanel';
@@ -45,10 +45,11 @@ export function TechnologyProposalEditor({review,groupId,profile,operations,form
   operations.find(o=>o.id===id)?.name??profile.checks.find(c=>c.id===id)?.title??'Контрольная точка';
  const portableScopeLabel=(id:string)=>id.startsWith('op_')?'Операция '+id:'Контрольная точка '+id;
  const proposalOp=preview?.operations.find(o=>o.operation_id===opId);
- const mappedRows=(mapping?.rows??[]).map(r=>({...r,current_requirement:(r.field==='responsible_role'?form.quality_roles?.[r.scope]:form.operations?.[r.scope]?.[r.field])?.trim()||null}));
+ const mappedRows=(mapping?.rows??[]).map(r=>reviewD05FunctionalRequirement(r,(r.field==='responsible_role'?form.quality_roles?.[r.scope]:form.operations?.[r.scope]?.[r.field])?.trim()||null));
  const operationMapping=mappedRows.filter(r=>r.scope===opId);
  const qualityMapping=mappedRows.find(r=>r.scope===checkId&&r.field==='responsible_role');
  const missingSuggestions=mappedRows.filter(r=>r.suggested_requirement&&!r.current_requirement);
+ const unresolvedRequirements=mappedRows.filter(r=>!r.current_requirement||r.requirement_issues.length||r.technical_marker_changes.length);
  function fillFromSource(){
   const next={...form,operations:{...form.operations},quality_roles:{...form.quality_roles}};
   for(const row of missingSuggestions){
@@ -71,6 +72,7 @@ export function TechnologyProposalEditor({review,groupId,profile,operations,form
    {mapping?<div className="activity-domain-group">
     <h4>Функциональные требования к среде получателя</h4>
     <p>Сопоставьте исходные обозначения с действительными функциями и связанными контрольными условиями. Исходное описание можно перенести в рабочий черновик, но оно само по себе не подтверждает пригодность ресурса и может содержать частные сведения.</p>
+    <p>Требований с явными пробелами или изменёнными техническими обозначениями: {unresolvedRequirements.length} / {mappedRows.length}. Уточняйте их в соответствующих операциях и контрольных точках.</p>
     <button disabled={!missingSuggestions.length} onClick={fillFromSource}>Заполнить пустые поля исходными формулировками ({missingSuggestions.length})</button>
     <D05LocalContextPanel review={mapping} scopeLabel={scopeLabel} portableScopeLabel={portableScopeLabel} guidance={form.local_context_guidance??''} mappings={contextMappings}
      onApply={(guidance,mappings)=>{update({...form,local_context_guidance:guidance});onContextMappings(mappings);}}/>

@@ -2,11 +2,15 @@ import {useState} from 'react';
 import type {D05ContextMapping,D05FunctionalMappingReview,D05FunctionalMappingRow} from '../../modules/activity-base-anonymizer/d05-adaptation-suggestions.mjs';
 const labels:Record<string,string>={orderName:'Название заказа',startDate:'Дата запуска',dueDate:'Срок заказа',materialReady:'Наличие материала',materialReadyDate:'Дата готовности материала',comment:'Примечание',product:'Изделие',productVersion:'Редакция изделия',requirementBasis:'Основание требований',sourceDocuments:'Исходные документы',related_material_id:'Исходная ссылка на материал',requirement:'Требование',unit:'Единица',lower_limit:'Нижний допуск',target_value:'Целевое значение',upper_limit:'Верхний допуск',allowed_values:'Допустимые значения',inspection_method:'Метод контроля',sampling_rule:'Выборка',required_evidence:'Подтверждение',blocking:'Блокирует выпуск',action_on_failure:'Действие при отклонении'};
 const contextLabels:Record<string,string>={ORDER_CONTEXT:'Заказ получателя',LOCAL_DATES:'Календарь получателя',MATERIAL_AVAILABILITY:'Доступность материалов',QUALITY_SOURCE_CONTEXT:'Технические документы получателя',OPERATION_NOTES:'Исходные примечания к операциям',CONTROL_MATERIAL_MAPPING:'Привязка контрольного материала',CONTROL_NOTE_REVIEW:'Примечание к контролю',SOURCE_NOTE_INSTRUCTION:'Явное указание в исходном примечании'};
+const markerLabels:Record<string,string>={DESIGNATIONS:'Марки и стандарты',UNITS:'Физические величины',COMPARISONS:'Ограничения'};
 const valueLabel=(v:unknown)=>v===null?'Недоступно':typeof v==='boolean'?v?'Да':'Нет':Array.isArray(v)?v.join(', '):String(v);
 export function SourceRequirement({row,onUse}:{row?:D05FunctionalMappingRow;onUse:(value:string)=>void}){
  if(!row)return null;
  return <div>
   <span>Исходное обозначение: {row.source_text??'Не задано'}</span><p>{row.hint}</p>
+  {row.source_markers.map(m=><p key={m.kind}>{markerLabels[m.kind]??m.kind}: {m.values.join('; ')}</p>)}
+  {row.requirement_issues.length?<p className="activity-v7-note hold">Формулировка не определяет достаточное содержательное требование. Уточните функцию, характеристики или квалификацию по исходным условиям.</p>:null}
+  {row.technical_marker_changes.map(m=><p key={m.kind} className="activity-v7-note hold">{markerLabels[m.kind]??m.kind}: {m.before.join('; ')} → {m.after.join('; ')||'не сохранено'}. Уточните соответствие исходному условию.</p>)}
   {row.proposal_basis==='ROLE_NEEDS_CLARIFICATION'?<p>Исходная роль неоднозначна или не установлена. Укажите компетенции самостоятельно.</p>:null}
   {row.suggested_requirement&&row.suggested_requirement!==row.current_requirement?<><p>{row.proposal_basis==='DECLARED_FUNCTIONAL_ROLE'?'Заявленная функциональная роль: ':'Исходная формулировка: '}{row.suggested_requirement}</p>
    <button disabled={!!row.current_requirement} onClick={()=>onUse(row.suggested_requirement!)}>Использовать в пустом поле</button></>:null}

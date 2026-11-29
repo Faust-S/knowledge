@@ -1,12 +1,12 @@
 import {useState} from 'react';
 import type {ProductRevisionReview,TextChangeReview,TransferContentIssue} from '../../modules/activity-base-anonymizer/technology-product-revision.mjs';
-const markers:Record<TextChangeReview['changed_markers'][number]['kind'],string>={NUMBERS:'Числовые фрагменты',UNITS:'Единицы измерения',COMPARISONS:'Знаки сравнения',CONDITIONS:'Условия и последовательность',OBLIGATIONS:'Запреты и обязательность'};
+const markers:Record<TextChangeReview['changed_markers'][number]['kind'],string>={NUMBERS:'Числовые фрагменты',DESIGNATIONS:'Марки и нормативные обозначения',UNITS:'Единицы измерения',COMPARISONS:'Знаки сравнения',CONDITIONS:'Условия и последовательность',OBLIGATIONS:'Запреты и обязательность'};
 const fields:Record<string,string>={title:'Название',technology:'Технология',terms:'Общие условия',purpose:'Назначение',inputs:'Входы',outputs:'Результат',applicability:'Применимость',instructions:'Инструкция',result_requirements:'Критерии результата',context_requirements:'Локальный контекст',operations:'Операции',quality_checks:'Контроль качества',label:'Наименование',role:'Роль',equipment_requirement:'Оборудование',material_requirement:'Материал',adaptation_guidance:'Адаптация',local_context_guidance:'Локальные требования',responsible_role:'Ответственный',declared_fields:'Требования',parameters:'Параметры',route_parameters:'Параметры маршрута',cadence:'Периодичность',guidance:'Правило адаптации',value:'Значение'};
 const label=(path:string)=>path.split('.').slice(1).map(k=>fields[k]??(/^\d+$/.test(k)?String(Number(k)+1):k)).join(' / ');
 const show=(items:string[])=>items.length?items.join(' · '):'нет';
 export const contentIssueLabels:Record<TransferContentIssue['code'],string>={EXPLICIT_PLACEHOLDER:'Не заполнено содержательное условие',
  GENERIC_PROCEDURE:'Общая фраза вместо практического указания',PARAMETER_WITHOUT_SELECTION_RULE:'Нет правила выбора параметра',
- IDENTICAL_DISTINCT_ROLES:'Разные поля содержат одинаковое условие'};
+ IDENTICAL_DISTINCT_ROLES:'Разные поля содержат одинаковое условие',GENERIC_RESOURCE_REQUIREMENT:'Не определено функциональное требование к ресурсу или исполнителю'};
 const blockerLabels:Record<string,string>={TECHNOLOGY_PERSONAL_RECIPIENT_MESSAGE_LIMIT:'Инструкция превышает объём задания Agent',
  TECHNOLOGY_D05_DURATION_REQUIRES_FIXED_UNIT:'Не согласованы длительность и единица времени',
  TECHNOLOGY_D05_GUIDANCE_SCOPE_UNRESOLVED:'Не определена область практических правил'};

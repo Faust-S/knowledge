@@ -602,7 +602,14 @@ test('functional review reads exact optional context, retains declared controls 
  const m=reviewD05FunctionalMappings(r,g.id,1),op=cut(r),role=m.rows.find(x=>x.scope===op&&x.field==='role');
  assert.equal(role.suggested_requirement,'Оператор лазерной резки');
  assert.equal(role.proposal_basis,'DECLARED_FUNCTIONAL_ROLE');
- assert.equal(m.rows.find(x=>x.scope===op&&x.field==='material').suggested_requirement,'Сталь 08пс 2 мм');
+ const material=m.rows.find(x=>x.scope===op&&x.field==='material');
+ assert.equal(material.suggested_requirement,'Сталь 08пс 2 мм');
+ assert.ok(material.source_markers.some(x=>x.kind==='DESIGNATIONS'&&x.values.includes('08пс')));
+ const weakForm=formFor(r);weakForm.operations[op].material='Материал по чертежу';weakForm.operations[op].equipment='Подходящее оборудование';
+ const weak=reviewD05FunctionalMappings(r,g.id,1,weakForm);
+ assert.ok(weak.rows.find(x=>x.scope===op&&x.field==='material').technical_marker_changes.some(x=>x.kind==='DESIGNATIONS'));
+ assert.ok(weak.rows.find(x=>x.scope===op&&x.field==='material').requirement_issues.includes('GENERIC_RESOURCE_REQUIREMENT'));
+ assert.ok(weak.rows.find(x=>x.scope===op&&x.field==='equipment').requirement_issues.includes('GENERIC_RESOURCE_REQUIREMENT'));
  assert.ok(m.rows.some(x=>x.field==='responsible_role'&&x.linked_controls[0].requirements.some(v=>v.field==='upper_limit'&&v.value==='100.2')));
  assert.deepEqual(m.context_requirements.filter(x=>x.code==='SOURCE_NOTE_INSTRUCTION').map(x=>x.suggested_requirement),['Проверить положение упора перед запуском.']);
  const form=formFor(r);form.operations[op].equipment='Лазерный станок с ЧПУ для листовой стали толщиной 2 мм';

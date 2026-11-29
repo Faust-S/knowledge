@@ -5,6 +5,7 @@ import {ActivityHold} from './engine.mjs';
 import {explicitPracticalInstructions} from './practical-rule-wording.mjs';
 import {prepareD05TechnologyProposal} from './d05-route-comparison.mjs';
 import {canRetainD05Parameter} from './technology-product.mjs';
+import {reviewTechnologyTextChange,reviewTechnologyFieldContent} from './technology-product-revision.mjs';
 const need=(ok,code)=>{if(!ok)throw new ActivityHold(code);};
 const routeGuidance={
  quantity:'Определить объём по собственному заказу и утверждённой партии.',
@@ -69,6 +70,20 @@ const resourceHints={
  material:'Указать требуемый состав, свойства, размеры и совместимость с операцией. Не заменять установленную марку материала общим названием.',
  responsible_role:'Указать ответственность, квалификацию и необходимые полномочия для данного контроля.'
 };
+// Re-evaluate the live proposed requirement without re-reading the route
+// on each editor keystroke. A source grade, physical value or standard is
+// evidence to preserve or deliberately reconcile, not a verified capability.
+export function reviewD05FunctionalRequirement(row,current=row.current_requirement){
+ const present=value(current),source=row.source_text;
+ const path='object_data.technology.'+({equipment:'equipment_requirement',material:'material_requirement'}[row.field]??row.field);
+ const markerKinds=new Set(['DESIGNATIONS','UNITS','COMPARISONS']);
+ const source_markers=source?reviewTechnologyTextChange('',source).changed_markers.filter(m=>markerKinds.has(m.kind))
+  .map(m=>({kind:m.kind,values:m.after})):[];
+ const technical_marker_changes=source&&present?reviewTechnologyTextChange(source,present).changed_markers
+  .filter(m=>markerKinds.has(m.kind)&&m.before.length>0):[];
+ const requirement_issues=present?reviewTechnologyFieldContent({path,text:present,edit_kind:'TEXT'}):[];
+ return {...row,current_requirement:present,source_markers,technical_marker_changes,requirement_issues};
+}
 export function reviewD05FunctionalMappings(review,groupId,modelNumber,form={}){
  const proposal=prepareD05TechnologyProposal(review,groupId,modelNumber,form);
  const group=review.groups.find(g=>g.id===groupId),profile=review.technology_draft.groups.find(g=>g.group_id===groupId).profiles.find(p=>p.model_number===modelNumber);
@@ -84,11 +99,11 @@ export function reviewD05FunctionalMappings(review,groupId,modelNumber,form={}){
    suggested=roles.length===1&&knownRole(roles[0])?roles[0]:null;
    kind=suggested?'DECLARED_FUNCTIONAL_ROLE':'ROLE_NEEDS_CLARIFICATION';
   }
-  rows.push({scope,field,source_text:original,current_requirement:present,
+  rows.push(reviewD05FunctionalRequirement({scope,field,source_text:original,current_requirement:present,
    suggested_requirement:suggested,proposal_basis:kind,hint:resourceHints[field],
    linked_controls:controls.map(c=>({check_id:c.check_id,title:c.title,control_type:c.control_type,
     requirements:c.declared_fields.filter(f=>f.status==='DECLARED'&&['requirement','unit','lower_limit','target_value','upper_limit','allowed_values','inspection_method','sampling_rule','required_evidence','blocking','action_on_failure'].includes(f.field))
-     .map(f=>({field:f.field,value:f.value}))}))});
+     .map(f=>({field:f.field,value:f.value}))}))}));
  }
  for(const op of proposal.operations){
   const controls=proposal.quality_checks.filter(c=>c.operation_id===op.operation_id);

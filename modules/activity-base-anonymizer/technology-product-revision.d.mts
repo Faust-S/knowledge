@@ -1,7 +1,7 @@
 import type {ProductPreview,RecipientReadiness} from './technology-product.mjs';
 export type ProductTextEditKind='TEXT'|'CONTROL_TEXT'|'FIXED';
 export type ProductTextEdit={path:string;previous:string;replacement:string;reason:string};
-export type TextChangeReview={changed_markers:Array<{kind:'NUMBERS'|'UNITS'|'COMPARISONS'|'CONDITIONS'|'OBLIGATIONS';before:string[];after:string[]}>;semantic_equivalence:'NOT_ESTABLISHED'};
+export type TextChangeReview={changed_markers:Array<{kind:'NUMBERS'|'UNITS'|'COMPARISONS'|'CONDITIONS'|'OBLIGATIONS'|'DESIGNATIONS';before:string[];after:string[]}>;semantic_equivalence:'NOT_ESTABLISHED'};
 export type ReviewedProductTextEdit=ProductTextEdit&{edit_kind:ProductTextEditKind;text_review:TextChangeReview};
 export type ProductRevisionReview={base_product_sha256:string;product_sha256:string;edits:ReviewedProductTextEdit[];
  content_review:TechnologyContentChange;
@@ -11,7 +11,7 @@ export function reviewTechnologyTextChange(previous:string,replacement:string):T
 export function editableProductTexts(data:unknown):Array<{path:string;text:string;edit_kind:ProductTextEditKind}>;
 export function reviseTechnologyProductText(preview:unknown,changes:unknown):Promise<{preview:ProductPreview;local_review:ProductRevisionReview}>;
 
-export type TransferContentIssue={path:string;code:'EXPLICIT_PLACEHOLDER'|'GENERIC_PROCEDURE'|'PARAMETER_WITHOUT_SELECTION_RULE'|'IDENTICAL_DISTINCT_ROLES';related_paths:string[]};
+export type TransferContentIssue={path:string;code:'EXPLICIT_PLACEHOLDER'|'GENERIC_PROCEDURE'|'PARAMETER_WITHOUT_SELECTION_RULE'|'IDENTICAL_DISTINCT_ROLES'|'GENERIC_RESOURCE_REQUIREMENT';related_paths:string[]};
 export type TransferContentReview={status:'LOCAL_TECHNOLOGY_CONTENT_REVIEW';issues:TransferContentIssue[];editable_field_count:number;
  recipient:{target:'D05_OPERATION_ROUTE_QUALITY';route_parameter_count:number;operation_count:number;operation_parameter_count:number;
  quality_control_count:number;blocking_control_count:number;material_mapping_count:number}|

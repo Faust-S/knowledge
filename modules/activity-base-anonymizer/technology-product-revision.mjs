@@ -17,10 +17,27 @@ const conditionWords=new Set(('если когда перед после зат�
 const limitWords=new Set(('минимум максимум минимальный максимальный менее более меньше больше равно минимуму максимуму нижний верхний минимумов minimum maximum min max least most less greater below above equal between').split(' '));
 const obligationWords=new Set(('не без нельзя запрещено запретить запрещается обязательно должен должна должны должно требуется требуются необходимо допускается допустимо можно not no without never must shall required require mandatory prohibited forbidden cannot may optional').split(' '));
 const unitPattern=/(?<![\p{L}\p{N}_])(?:[+-]?\d+(?:[.,]\d+)*(?:[eE][+-]?\d+)?)\s*(мм|см|мкм|нм|км|м|кг|мг|г|л|мл|квт|вт|мпа|кпа|па|нм³|н|мин|час(?:а|ов)?|сек(?:унд[а-я]*)?|дн(?:я|ей)?|mm|cm|µm|μm|um|nm|km|kg|mg|g|ml|l|kw|w|mpa|kpa|pa|psi|rpm|ms|s|min|h|hours?|days?|°\s*[cсf]|%)(?![\p{L}\p{N}_])/giu;
+// Recognize only explicit technical designations, not arbitrary local
+// inventory IDs. Normalize typography and case, not grade equivalence.
+// In particular a material identifier is not a disposable private number.
+const standardDesignation=/(?<![\p{L}\p{N}_])(?:ГОСТ(?:\s+Р)?(?:\s+ИСО)?|GOST(?:\s+R)?|ISO(?:\s*\/\s*IEC)?|IEC|DIN(?:\s+EN(?:\s+ISO)?)?|EN(?:\s+ISO)?|ASTM)\s+[A-ZА-ЯЁ]?\d+(?:[A-ZА-ЯЁ]+)?(?:\s*[-‐‑–—:./]\s*[A-ZА-ЯЁ]?\d+[A-ZА-ЯЁ]*)*(?![\p{L}\p{N}_])/giu;
+const materialDesignation=/(?<![\p{L}\p{N}_])(?:(?:сталь|стали|steel|марка|марки|grade|сплав|alloy)\s+(?:[A-ZА-ЯЁ]{0,3}\d{1,4}[A-ZА-ЯЁ]+(?:\d+[A-ZА-ЯЁ]*)*|[A-ZА-ЯЁ]{1,3}\d{1,4})|(?:AISI|SAE|AA)\s+\d{3,5}[A-Z]?|EN\s+AW[-‐‑–— ]?\d{4}(?:[-‐‑–—]T\d{1,2})?|S\d{3}(?:JR|J0|J2|N|NL|M|ML)|(?:Ст|ST)\d{1,2}(?:пс|сп|кп)?)(?![\p{L}\p{N}_])/giu;
+const designationTokens=value=>{
+ const normalize=v=>v.toLocaleLowerCase('ru-RU').replace(/[‐‑–—]/g,'-').replace(/\s+/g,'');
+ const tokens=[...value.matchAll(standardDesignation)].map(m=>({index:m.index,text:normalize(m[0])}));
+ for(const m of value.matchAll(materialDesignation)){
+  // The qualifier supplies context, but "steel" versus "grade" is
+  // not itself the material code.
+  const code=m[0].replace(/^(?:сталь|стали|steel|марка|марки|grade|сплав|alloy)\s+/iu,'');
+  tokens.push({index:m.index,text:normalize(code)});
+ }
+ return tokens.sort((a,b)=>a.index-b.index).map(m=>m.text);
+};
 function markerValues(value){
  const terms=words(value);
  return {
   NUMBERS:numericTokens(value),
+  DESIGNATIONS:designationTokens(value),
   UNITS:[...value.matchAll(unitPattern)].map(m=>m[0].toLocaleLowerCase('ru-RU').replace(/\s+/g,'')),
   COMPARISONS:[...(value.match(/<=|>=|!=|==|[<>=≤≥≠±−]/gu)??[]),...terms.filter(x=>limitWords.has(x))],
   CONDITIONS:terms.filter(x=>conditionWords.has(x)),
@@ -77,6 +94,16 @@ const generic=new Set(['выполнить работу','выполнить з�
 const genericBinding=new Set(['определяет получатель','уточнить у получателя','по условиям получателя','по согласованию с получателем',
  'recipient decides','recipient defines','set by recipient','ask the recipient']);
 const roles=['purpose','inputs','outputs','applicability'];
+// Exact weak resource descriptions only. Do not equate a short legitimate
+// role name or an explicit "not required" with missing functional detail.
+const genericResource=new Set(['оборудование','подходящее оборудование','необходимое оборудование','соответствующее оборудование',
+ 'оборудование получателя','оборудование по требованиям','оборудование требуемого класса','станок','подходящий станок',
+ 'материал','подходящий материал','необходимый материал','материал получателя','материал по требованиям','материал по чертежу',
+ 'исполнитель','назначенный исполнитель','квалифицированный исполнитель','квалифицированный работник','ответственный','назначенный ответственный',
+ 'контролёр','ответственный за контроль','equipment','suitable equipment','required equipment','recipient equipment','equipment of required class',
+ 'material','suitable material','required material','recipient material','material to drawing','specified material',
+ 'operator','worker','qualified role','qualified worker','assigned performer','responsible person','qualified inspector']);
+const resourcePath=/\.(role|equipment_requirement|material_requirement|responsible_role)$/;
 // The same explicit-gap recognition is used for the actual technology and
 // for each proposed wording. A missing fact must not become a generic
 // instruction merely because a private identifier was removed.
@@ -88,6 +115,7 @@ export function reviewTechnologyFieldContent(row){
   /\.quality_checks\.\d+\.declared_fields\.\d+\.value$/.test(row.path)&&row.edit_kind==='CONTROL_TEXT';
  if(procedural&&generic.has(value))issues.push('GENERIC_PROCEDURE');
  if(row.path.endsWith('.guidance')&&genericBinding.has(value))issues.push('PARAMETER_WITHOUT_SELECTION_RULE');
+ if(resourcePath.test(row.path)&&(genericResource.has(value)||generic.has(value)||genericBinding.has(value)))issues.push('GENERIC_RESOURCE_REQUIREMENT');
  return issues;
 }
 export function reviewTechnologyTransferContent(data){

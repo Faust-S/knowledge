@@ -197,7 +197,7 @@ test('content review detects explicit gaps and supports correction using the exi
  const review=reviewTechnologyTransferContent(d.object_data);
  assert.equal(review.recipient.operation_count,d.object_data.technology.operations.length);
  assert.ok(review.issues.some(i=>i.code==='PARAMETER_WITHOUT_SELECTION_RULE'));
- assert.ok(!review.issues.some(i=>i.path.endsWith('equipment_requirement')));
+ assert.ok(!review.issues.some(i=>i.path==='object_data.technology.operations.0.equipment_requirement'));
 });
 
 test('known names include complete case and quote variants but never preselect ambiguous aliases',async()=>{
@@ -517,4 +517,33 @@ test('single contextual reply can be inspected even when all proposed changes ar
  assert.equal(result.revision.local_review.known_match_review.remaining_field_count,0);
  await assert.rejects(()=>reviewContextualGeneralizationProposal(p,[],'en',refs,paths,response,[title,title]),{code:'TECHNOLOGY_CONTEXTUAL_PLAN_SELECTION'});
  await assert.rejects(()=>reviewContextualGeneralizationProposal(p,[],'en',refs,paths,response,['object_data.technology.instructions']),{code:'TECHNOLOGY_CONTEXTUAL_PLAN_SELECTION'});
+});
+
+test('technical designations survive functional generalization and vague resources remain visible',async()=>{
+ const before='Сталь 08пс 2 мм по ГОСТ 19904-90';
+ const lost=reviewTechnologyTextChange(before,'Листовая сталь 2 мм');
+ assert.ok(lost.changed_markers.some(m=>m.kind==='DESIGNATIONS'&&m.before.includes('08пс')&&m.before.includes('гост19904-90')));
+ assert.ok(!lost.changed_markers.some(m=>m.kind==='UNITS'));
+ assert.deepEqual(reviewTechnologyTextChange(before,'Материал марки 08пс толщиной 2 мм по ГОСТ 19904-90').changed_markers,[]);
+ assert.ok(reviewTechnologyTextChange('ISO 9001:2015','ISO 9001:2026').changed_markers.some(m=>m.kind==='DESIGNATIONS'));
+ assert.ok(!reviewTechnologyTextChange('Станок LT-02','Лазерный станок').changed_markers.some(m=>m.kind==='DESIGNATIONS'));
+ const c=d05Candidate();c.technology.operations[0].material_requirement=before;
+ c.technology.operations[0].equipment_requirement='Подходящее оборудование';
+ c.technology.operations[0].role='Квалифицированный работник';
+ const p=await prepareD05TechnologyProduct(c,'Part');
+ const review=reviewTechnologyTransferContent(p.object_data);
+ assert.ok(review.issues.some(i=>i.path.endsWith('operations.0.equipment_requirement')&&i.code==='GENERIC_RESOURCE_REQUIREMENT'));
+ assert.ok(review.issues.some(i=>i.path.endsWith('operations.0.role')&&i.code==='GENERIC_RESOURCE_REQUIREMENT'));
+ const material='object_data.technology.operations.0.material_requirement';
+ const request=await prepareContextualGeneralizationRequest(p,[],'ru',[],[material]);
+ const result=await reviewContextualGeneralizationProposal(p,[],'ru',[],[material],contextualReply(request,{
+  [material]:{decision:'REWRITE',value:'Листовая сталь 2 мм',reason:'Remove material label'}}));
+ assert.equal(result.fields[0].block,'TECHNICAL_MARKERS_CHANGED');assert.equal(result.revision,null);
+ const good=await reviewContextualGeneralizationProposal(p,[],'ru',[],[material],contextualReply(request,{
+  [material]:{decision:'REWRITE',value:'Материал марки 08пс толщиной 2 мм по ГОСТ 19904-90',reason:'Preserve grade and standard'}}));
+ assert.equal(good.fields[0].block,null);assert.equal(good.revision.preview.object_data.technology.operations[0].material_requirement,'Материал марки 08пс толщиной 2 мм по ГОСТ 19904-90');
+ const generic=await reviewContextualGeneralizationProposal(p,[],'ru',[],[material],contextualReply(request,{
+  [material]:{decision:'REWRITE',value:'Материал по чертежу',reason:'Remove grade'}}));
+ assert.ok(generic.fields[0].introduced_content_issues.includes('GENERIC_RESOURCE_REQUIREMENT'));
+ assert.equal(generic.fields[0].recommended,false);
 });
