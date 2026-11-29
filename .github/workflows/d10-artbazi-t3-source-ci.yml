@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 0b10687851a66a99748cc80901aff500a6888473
+          ref: 8e35c32a8add331f81eb367ad36e0c21c5299ddc
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi
-          ref: 35daf8625fb22e7b76ae32e6bffd34a02db0a3fd
+          ref: 7dbbc407567658db821d498b218aff4a7928644a
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -83,6 +83,9 @@ jobs:
           cmp -s src/commercial/external-expense-import.mjs ../site/runtime/artbazi-module/runtime/external-expense-import.mjs
           cmp -s src/commercial/external-expense-import.d.mts ../site/runtime/artbazi-module/runtime/external-expense-import.d.mts
           echo "D10_T3_CANONICAL_EXPENSE_IMPORT=PASS"
+          cmp -s src/crm/external-inquiry-import.mjs ../site/runtime/artbazi-module/runtime/external-inquiry-import.mjs
+          cmp -s src/crm/external-inquiry-import.d.mts ../site/runtime/artbazi-module/runtime/external-inquiry-import.d.mts
+          echo "D10_T3_CANONICAL_INQUIRY_IMPORT=PASS"
           cmp -s src/crm/deal-history.mjs ../site/runtime/artbazi-module/runtime/deal-history.mjs
           cmp -s src/crm/deal-history.d.mts ../site/runtime/artbazi-module/runtime/deal-history.d.mts
           echo "D10_T3_CANONICAL_DEAL_HISTORY=PASS"
@@ -301,6 +304,24 @@ jobs:
             exit 1
           fi
           rm -f "$log"
+      - name: External inquiry reconciliation and original CRM readback
+        if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        env:
+          D10_T3_PRODUCT_HTTPS: "1"
+        run: |
+          log="$RUNNER_TEMP/d10-inquiry-import-browser.log"
+          if timeout --kill-after=10s 300s node scripts/tests/d10-inquiry-import-browser.mjs > "$log" 2>&1; then
+            grep -E '^D10_INQUIRY_IMPORT_BROWSER_[A-Z_]+=PASS$' "$log"
+            grep -q '^D10_INQUIRY_IMPORT_BROWSER_REGRESSION=PASS$' "$log"
+          else
+            grep -E '^D10_INQUIRY_IMPORT_BROWSER_[A-Z_]+=(PASS|[A-Z_]+|[A-Za-z]+Error|[0-9]+:[0-9]+)$' "$log" || true
+            rm -f "$log"
+            echo "::error::D10_INQUIRY_IMPORT_BROWSER_REGRESSION=FAIL"
+            exit 1
+          fi
+          rm -f "$log"
       - name: Independent materials navigation and original cold offline assistant context
         if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
         working-directory: site
@@ -369,6 +390,7 @@ jobs:
               grep -E '^D10_CASE010_FORECAST_PROBE=' "$log" || true
               grep -E '^D10_CASE008_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
               grep -E '^D10_CASE008_KERNEL_EXPENSE_READBACK=PASS$' "$log" || true
+              grep -E '^D10_CASE008_KERNEL_IMPORT_SOURCE_FOCUSED=PASS$' "$log" || true
               grep -E '^D10_CASE008_KERNEL_IMPORT_(PREVIEW_NO_WRITE|PARTIAL_AND_EXACT_READBACK|COLD_REIMPORT_NO_DUPLICATE|REVERSAL_AND_SOURCE_CONFLICT)=PASS$' "$log" || true
               grep -E '^D10_CASE009_SEARCH_PROBE=[0-9]+:[0-9]+:[01]:[01]:[0-9]+:[0-9]+$' "$log" || true
               grep -E '^D10_CASE009_SEARCH_RESULT_PROBE=[0-9]+:[0-9]+:[0-9]+:-?[0-9]+:-?[0-9]+:-?[0-9]+$' "$log" || true
@@ -428,6 +450,7 @@ jobs:
               grep -E '^D10_CASE010_FORECAST_PROBE=' "$log" || true
               grep -E '^D10_CASE008_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
               grep -E '^D10_CASE008_KERNEL_EXPENSE_READBACK=PASS$' "$log" || true
+              grep -E '^D10_CASE008_KERNEL_IMPORT_SOURCE_FOCUSED=PASS$' "$log" || true
               grep -E '^D10_CASE008_KERNEL_IMPORT_(PREVIEW_NO_WRITE|PARTIAL_AND_EXACT_READBACK|COLD_REIMPORT_NO_DUPLICATE|REVERSAL_AND_SOURCE_CONFLICT)=PASS$' "$log" || true
               grep -E '^D10_CASE009_SEARCH_PROBE=[0-9]+:[0-9]+:[01]:[01]:[0-9]+:[0-9]+$' "$log" || true
               grep -E '^D10_CASE009_SEARCH_RESULT_PROBE=[0-9]+:[0-9]+:[0-9]+:-?[0-9]+:-?[0-9]+:-?[0-9]+$' "$log" || true
@@ -500,6 +523,7 @@ jobs:
               grep -E '^D10_CASE010_FORECAST_PROBE=' "$log" || true
               grep -E '^D10_CASE008_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
               grep -E '^D10_CASE008_KERNEL_EXPENSE_READBACK=PASS$' "$log" || true
+              grep -E '^D10_CASE008_KERNEL_IMPORT_SOURCE_FOCUSED=PASS$' "$log" || true
               grep -E '^D10_CASE008_KERNEL_IMPORT_(PREVIEW_NO_WRITE|PARTIAL_AND_EXACT_READBACK|COLD_REIMPORT_NO_DUPLICATE|REVERSAL_AND_SOURCE_CONFLICT)=PASS$' "$log" || true
               grep -E '^D10_CASE009_SEARCH_PROBE=[0-9]+:[0-9]+:[01]:[01]:[0-9]+:[0-9]+$' "$log" || true
               grep -E '^D10_CASE009_SEARCH_RESULT_PROBE=[0-9]+:[0-9]+:[0-9]+:-?[0-9]+:-?[0-9]+:-?[0-9]+$' "$log" || true
