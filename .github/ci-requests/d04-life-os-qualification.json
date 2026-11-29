@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-life-os-qualification",
+  "prepared_sha": "83746a1160cf57e47232ca3629c242d6960925a8",
+  "profile": "full-release-function-laboratory-cognition",
+  "revisions": {
+    "site": "e14952ec9bcd6b9aff593de49a5310fd12960d42",
+    "subject": "2b62d6adbb2cc855a6d15fe2226e04ebe81bcb56",
+    "t2": "9c64951cd78411283e8a416641c36d71e169fc1d"
+  }
+}
