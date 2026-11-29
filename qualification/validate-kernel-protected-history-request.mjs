@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:'w04-protected-history-c3-owner-candidate',pins:{t2Candidate:'b926893edc4532a6f35e4feb9e11e0a9f60aba7f',workflowKnowledge:'0e5e3e4ec7f6b10b5a3195a0e43f34bd1bbf2535'},reason:'Qualify original C3 source owner against exact protected Runtime without production activation or Exchange adoption'});
+assert.deepEqual(req,{workflow,prepared:before,profile:'w07-protected-exchange-boundary',pins:{t2Candidate:'b926893edc4532a6f35e4feb9e11e0a9f60aba7f',workflowKnowledge:'a60462b7b7c18a229673aa60e774946931ce4a0d'},reason:'Observe original protected history Exchange boundaries without release or production activation'});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');
