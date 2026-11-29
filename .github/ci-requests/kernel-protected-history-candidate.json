@@ -1,0 +1,11 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "20e43c5591c5ebe56f216cd8a7bc9ae02c23877c",
+  "profile": "w08-native-signed-history-read",
+  "pins": {
+    "t2Candidate": "0ef367272ce58d9f72d1126ed291590a0a3e45e2",
+    "workflowKnowledge": "1102d8d069ea23e5fceb7c4a952e18c60130d52a",
+    "nativeOwner": "77609f8b7fabff826071b3871adb8d56e6ea2b19"
+  },
+  "reason": "Qualify exact original native Control history DATA grant, existing signed HTTP and SSE revocation, and addressed original Runtime read"
+}
