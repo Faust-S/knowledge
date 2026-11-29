@@ -208,6 +208,8 @@ jobs:
             echo "D10_ORIGINAL_T3_HOST_COMPILE=PASS"
           else
             echo "::error::D10_ORIGINAL_T3_HOST_COMPILE=FAIL"
+            # Coordinates and diagnostic codes only; never compiler message text.
+            python3 -c 'import re,sys; p=re.compile(r"(?:^|[/\\\\])([A-Za-z0-9_-]+\\.(?:tsx?|mts))\\((\\d{1,6}),(\\d{1,6})\\): error (TS\\d{4})"); s=open(sys.argv[1],encoding="utf8",errors="replace").read(); print("\\n".join("D10_HOST_TYPE_LOCATION="+m.group(1)+":"+m.group(2)+":"+m.group(3)+":"+m.group(4) for m in p.finditer(s) if m.group(1) in {"ArtbaziBusinessHome.tsx","BudgetDecisionPanel.tsx","PromotionWorkspace.tsx","TeamWorkloadPanel.tsx","SeasonalBudgetPlanner.tsx","commercial-commands.ts","commercial-kernel.test.ts","viewers.ts","CrmWorkspace.tsx","ArtbaziAnalyticsWorkspace.tsx"}))' "$RUNNER_TEMP/d10-t3-prepare.log" || true
             grep -oE 'TS[0-9]{4}|D10_T3_INPUT_[A-Z0-9_]+|ERR_[A-Z0-9_]+|MODULE_NOT_FOUND|ENOENT|ERESOLVE' "$RUNNER_TEMP/d10-t3-prepare.log" | sort | uniq -c | head -40 || true
             exit 1
           fi
