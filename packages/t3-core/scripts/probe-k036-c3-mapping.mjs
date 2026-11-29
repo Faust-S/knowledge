@@ -16,10 +16,13 @@ import { probeAttachedHistoryCandidate } from "./probe-k036-attached-history.mjs
 import { qualifyOriginalCompanySharedResultOnK036 } from "./qualify-k036-company-shared-result.mjs";
 import { PROJECT_PROCESS_PROTECTED_DECLARATIONS,PROJECT_PROCESS_PROTECTED_SCHEMA_IDS } from '../src/modules/base/owners/project-process-protected-declarations.mjs';
 import { qualifySignedProtectedRead } from "./qualify-k036-signed-protected-read.mjs";
+import { qualifyNativeSignedProtectedRead } from "./qualify-k036-native-signed-protected-read.mjs";
 import { ORIGINAL_COMPANY_RECORD_SCHEMA } from "../src/t3/original-company-workspace-persistence.mjs";
 
 const root = resolve(import.meta.dirname, "..");
-const signedReadMode=process.argv[2]==="--protected-signed-read";
+const nativeSignedReadMode=process.argv[2]==="--protected-native-signed-read";
+const signedReadMode=process.argv[2]==="--protected-signed-read"||nativeSignedReadMode;
+const originalFetch=globalThis.fetch.bind(globalThis);
 const producerMode=process.argv[2]==="--protected-exchange-producers"||signedReadMode;
 const protectedCopy=process.argv[2]==="--protected-exchange-copy"||(producerMode&&!signedReadMode);
 const protectedClosure=process.argv[2]==="--protected-exchange-closure"||protectedCopy;
@@ -213,7 +216,12 @@ try {
   same("connected actual runtime contract",[writer.runtime_version,writer.contract_version,writer.mode],["0.3.6","1.3.0","full"]);
   check("writer composite operation granted",writer.granted_operations.includes("t1.commitObjectGraph"));
   check("reader composite operation not granted",!reader.granted_operations.includes("t1.commitObjectGraph"));
-  if(signedReadMode){
+  if(nativeSignedReadMode){
+    report.observations.nativeSignedProtectedRead=await qualifyNativeSignedProtectedRead({
+      nativeRoot:resolve(process.argv[5]),originalFetch,writer,reader:await connect(historyReaderId),
+      noGrantReader:reader,revisionSchema,schemaVersion:version,serviceId:writerId,check,same,expectReject});
+    report.status="PASS_NATIVE_SIGNED_PROTECTED_READ";
+  }else if(signedReadMode){
     report.observations.signedProtectedRead=await qualifySignedProtectedRead({writer,reader:await connect(historyReaderId),
       noGrantReader:reader,anchorSchema,revisionSchema,schemaVersion:version,serviceId:writerId,check,same,expectReject});
     report.status="PASS_SIGNED_PROTECTED_READ";
@@ -427,5 +435,5 @@ try {
   const output=protectedRoot?process.argv[4]:process.argv[2];
   if(output)writeFileSync(output,JSON.stringify(report,null,2)+"\n");
   console.log(JSON.stringify(report,null,2));
-  process.exit(["PASS_PRIMITIVES_AND_OWNER_FIXTURE_ONLY","PASS_PROTECTED_ORIGINAL_OWNER_FIXTURE_ONLY","OBSERVED_PROTECTED_EXCHANGE_BOUNDARIES","PASS_PROTECTED_EXCHANGE_CLOSURE","PASS_PROTECTED_EXCHANGE_COPY","LEGACY_INCOMPLETE_FIXTURE_WRITTEN","PASS_SIGNED_PROTECTED_READ"].includes(report.status)?0:1);
+  process.exit(["PASS_PRIMITIVES_AND_OWNER_FIXTURE_ONLY","PASS_PROTECTED_ORIGINAL_OWNER_FIXTURE_ONLY","OBSERVED_PROTECTED_EXCHANGE_BOUNDARIES","PASS_PROTECTED_EXCHANGE_CLOSURE","PASS_PROTECTED_EXCHANGE_COPY","LEGACY_INCOMPLETE_FIXTURE_WRITTEN","PASS_SIGNED_PROTECTED_READ","PASS_NATIVE_SIGNED_PROTECTED_READ"].includes(report.status)?0:1);
 }
