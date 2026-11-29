@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-marketops-first-period",
+  "prepared_sha": "ad9e2b556003a23b9f4cf61562d2339f18f8c6b9",
+  "profile": "first-period-standalone-marketops",
+  "revisions": {
+    "domain": "925a37ac330e2c4693ec31d6b937da5575a1003a",
+    "site": "9004029859ebd69388bb7c7efc35f0892b8c70bd"
+  },
+  "reason": "diagnose-standalone-adapter-regression"
+}
