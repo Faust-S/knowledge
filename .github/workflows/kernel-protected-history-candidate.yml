@@ -22,14 +22,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
-          ref: e9753190c5dd469e44fb38179288a1a30ac6c4ab
+          ref: 87dd895b2f6e5b15d9957e4a365c670081b0c2ff
           path: exact-core
           persist-credentials: false
           show-progress: false
       - name: Exact original T3 inputs
         run: |
-          test "$(git -C exact-core rev-parse HEAD)" = "e9753190c5dd469e44fb38179288a1a30ac6c4ab"
-          test "$(git -C exact-core rev-parse 'HEAD^{tree}')" = "7a30acbeefb23d103ec90e3700b366fafc1dae96"
+          test "$(git -C exact-core rev-parse HEAD)" = "87dd895b2f6e5b15d9957e4a365c670081b0c2ff"
+          test "$(git -C exact-core rev-parse 'HEAD^{tree}')" = "317bca9fd093fd42944542a50ab4d92863d9beea"
       - name: Original T3 native Workflow, Control and transport regressions
         working-directory: exact-core/packages/t3-core
         run: |
