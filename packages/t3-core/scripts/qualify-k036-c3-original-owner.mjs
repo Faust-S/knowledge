@@ -7,6 +7,7 @@ import { readWorkspaceMethodFromSourceOwner,readHistoricalWorkspaceMethod } from
 import { applyWorkspaceMethodRevision,inspectWorkspaceMethodRevision } from '../src/modules/base/owners/project-process-method-revision.mjs';
 import { openK036C3QualificationOwner,captureK036C3CopyFixture,verifyK036C3CopyFixture } from './k036-c3-owner-qualification-adapter.mjs';
 import { projectProcessSourceObjectId } from '../src/modules/base/owners/project-process-source-owner.mjs';
+import { qualifyProjectProcessSameWorkspaceHistory } from '../src/modules/base/owners/project-process-history.mjs';
 import { qualifyProjectProcessSourceOwnerWithHarness } from '../src/modules/base/owners/project-process-qualification.mjs';
 import { readWorkspaceMethodStageInputBasis,readWorkspaceMethodInputOverview,previewWorkspaceMethodStageHandoff,inspectWorkspaceMethodMaterialEvidence,buildWorkspaceMethodPersonalTaskDraft,prepareWorkspaceMethodPersonalChain,buildWorkspaceMethodCorporateTaskReference,buildWorkspaceMethodCorporateTaskInputs } from '../src/modules/base/owners/project-process-method-stage-input.mjs';
 import { createOriginalPersonalWorkflowTaskObserver,recoverOriginalPersonalWorkflowTaskSelection,recoverOriginalPersonalWorkflowTaskSelections,personalWorkflowTaskInspection } from '../src/t3/workspace-method-personal-draft.mjs';
@@ -823,6 +824,83 @@ export async function observeProtectedOriginalC3Exchange({client,limitedExporter
     const missing=await observe(()=>importArchive(missingMapTarget,full,{mode:'new-workspace',target_workspace:copyScope}));
     observations.missingCopyMap={...summarize(missing),workspaceCreated:!!await missingMapTarget.t1.getWorkspace(copyScope)};
   }
+  // W07.4: qualify the existing eight producer families through the same
+  // original independent Exchange, including their logical tombstones and
+  // exact inter-family references. Reuse the original owner lifecycle witness;
+  // do not manufacture record bodies or use an ephemeral copy binding.
+  if(requireCopy){
+    const familyScope='ws-c3-qualification',methodScope='ws-c3-method-qualification';
+    const familyTarget=familyScope+'-independent';
+    const familyCopy=await observe(async()=>{
+      const sourceClient=await openEmpty();
+      await sourceClient.t1.createWorkspace({workspace_id:familyScope,profile:'personal'});
+      await sourceClient.t1.createWorkspace({workspace_id:methodScope,profile:'personal'});
+      const sourceOwner=await open(sourceClient,familyScope);
+      const methodOwner=await open(sourceClient,methodScope);
+      const qualified=await qualifyProjectProcessSourceOwnerWithHarness(sourceOwner.harness,methodOwner.owner);
+      same('eight original producer lifecycle before independent copy',
+        [qualified.status,qualified.sourceFamiliesQualified.length,qualified.recordCount,qualified.auditCount],
+        ['PASS',8,24,24]);
+      const originalAudit=order(await sourceOwner.owner.audit());
+      const originalSnapshots=await Promise.all(originalAudit.map(a=>sourceClient.t1.getObjectRevision(familyScope,a.recordId)));
+      check('all original producer snapshots are local before copy',originalSnapshots.every(r=>r&&!r.origin));
+      const familyArchive=await sourceClient.t2.exportPackage({...pack,workspaces:[familyScope]});
+      const targetClient=await openEmpty();
+      await importArchive(targetClient,familyArchive,{mode:'new-workspace',target_workspace:familyTarget,
+        workspace_id_map:{[familyScope]:familyTarget}});
+      const active=await reconnect(),targetOwner=await open(active,familyTarget);
+      check('eight-family copy does not need original or auxiliary Workspace',
+        !await active.t1.getWorkspace(familyScope)&&!await active.t1.getWorkspace(methodScope));
+      const targetAudit=order(await targetOwner.owner.audit());
+      same('eight-family copy keeps exactly all 24 canonical revision identities',
+        targetAudit.map(a=>a.recordId),originalAudit.map(a=>a.recordId));
+      const targetRecords=await Promise.all(targetAudit.map(a=>targetOwner.gateway.record(a.recordId)));
+      const closure=qualifyProjectProcessSameWorkspaceHistory({workspaceId:familyTarget,records:targetRecords});
+      same('eight-family target canonical dependency closure',[closure.status,closure.families.length,closure.objectCount,closure.recordCount],
+        ['PASS',8,8,24]);
+      const byRecord=new Map(targetRecords.map(r=>[r.recordId,r]));
+      for(const snapshot of originalSnapshots){
+        const raw=snapshot.record;
+        const row=await active.t1.getObjectRevision(familyTarget,raw.recordId);
+        check('eight-family addressed snapshot '+raw.recordId,!!row&&row.record.refs.workspaceId===familyTarget
+          &&row.origin?.workspace_id===familyScope&&isDeepStrictEqual(row.origin.record,raw));
+        same('eight-family bound transfer '+raw.recordId,row.origin.transfers,
+          [{source_workspace_id:familyScope,target_workspace_id:familyTarget,package_digest:familyArchive.package_digest}]);
+        const [kind,,encodedId]=raw.objectId.split(':');
+        const expectedId=projectProcessSourceObjectId(kind,familyTarget,decodeURIComponent(encodedId));
+        same('eight-family canonical scope and revision '+raw.recordId,
+          [row.record.objectId,row.record.family,row.record.recordId,row.record.revision,row.record.previousRevisionId,row.record.ownerId,row.record.commandId,row.record.operation,row.record.knowledgeAt],
+          [expectedId,raw.family,raw.recordId,raw.revision,raw.previousRevisionId,raw.ownerId,raw.commandId,raw.operation,raw.knowledgeAt]);
+        same('eight-family exact payload '+raw.recordId,row.record.payload,
+          raw.payload===null?null:{...raw.payload,workspaceId:familyTarget});
+        const expectedHeads=Object.fromEntries(Object.entries(raw.refs.canonicalHeads??{}).map(([key,ref])=>{
+          const target=byRecord.get(ref.recordId);
+          if(!target)throw Object.assign(Error('missing copied producer reference'),{code:'COPY_PRODUCER_REFERENCE_MISSING'});
+          return [key,{...ref,objectId:target.objectId}];
+        }));
+        same('eight-family exact reference projection '+raw.recordId,row.record.refs,
+          {...raw.refs,workspaceId:familyTarget,...(Object.hasOwn(raw.refs,'canonicalHeads')?{canonicalHeads:expectedHeads}:{})});
+        if(raw.operation==='tombstone'){
+          same('eight-family released source remains logically absent '+raw.family,
+            [await targetOwner.owner.load(kind,familyTarget,decodeURIComponent(encodedId)),
+             await targetOwner.owner.sourceIdentityExists(kind,familyTarget,decodeURIComponent(encodedId))],[null,true]);
+          const history=await targetOwner.owner.historyThrough(kind,familyTarget,decodeURIComponent(encodedId),raw.recordId,raw.revision);
+          same('eight-family exact addressed history through tombstone '+raw.family,history.map(r=>r.revision),[1,2,3]);
+        }
+      }
+      const copiedArchive=await active.t2.exportPackage({...pack,workspaces:[familyTarget]});
+      const coldClient=await openEmpty();
+      await importArchive(coldClient,copiedArchive);
+      const cold=await reconnect(),coldOwner=await open(cold,familyTarget);
+      check('eight-family cold restore does not require source',!await cold.t1.getWorkspace(familyScope));
+      same('eight-family cold original audit',exact(order(await coldOwner.owner.audit())),exact(targetAudit));
+      same('eight-family cold records',exact(await Promise.all(targetAudit.map(a=>coldOwner.gateway.record(a.recordId)))),exact(targetRecords));
+      same('eight-family cold archive semantic digest',
+        (await cold.t2.exportPackage({...pack,workspaces:[familyTarget]})).manifest.semantic_digest,copiedArchive.manifest.semantic_digest);
+      return {families:8,objects:8,records:24,tombstones:8,exactHistory:true,sourceAbsent:true};
+    });
+    observations.eightFamilyIndependentCopy={...summarize(familyCopy),...familyCopy.value};
+  }
   onObservations?.({status:'PROTECTED_EXCHANGE_OBSERVED',...observations});
   if(requireClosure){
     same('complete same-ID archive restoration and method continuation',[observations.sameIdRestore.status,observations.sameIdRestore.exactHistory,observations.sameIdRestore.resumed,observations.sameIdRestore.idempotent],['RETURNED',true,true,true]);
@@ -835,6 +913,7 @@ export async function observeProtectedOriginalC3Exchange({client,limitedExporter
       same('complete independent methodology copy qualified',observations.completeIndependentCopy?.status,'RETURNED');
       same('cold same-ID edited copy qualified',observations.restoredCopy?.status,'RETURNED');
       same('independent copy of edited copy qualified',observations.copyOfCopy?.status,'RETURNED');
+      same('eight original producer families independently copied and restored',observations.eightFamilyIndependentCopy?.status,'RETURNED');
       same('unsupported implicit mapping refused atomically',[observations.missingCopyMap.status,observations.missingCopyMap.workspaceCreated],['REJECTED',false]);
     }else same('unsupported scope change is refused before creating a target Workspace',[observations.independentCopy.status,observations.independentCopy.workspaceCreated],['REJECTED',false]);
     if(readIncompleteFixture)same('legacy incomplete archive denied before target creation',[observations.legacyIncompleteImport.status,observations.legacyIncompleteImport.workspaceCreated],['REJECTED',false]);
