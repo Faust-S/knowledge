@@ -1,0 +1,15 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "53301c407b0a60ca3e1d35d1849dc9bac74f3eb6",
+  "site": "d32c57f84c1a4beb49e9792c114ab95efd8c6f37",
+  "siteTree": "1cdfcb752c5ccc2c1fb714316727b043cbc8d036",
+  "subject": "3e15c24cc34745e50993c5fc96568af0e8206134",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify corrected canonical source pin and direct Cehovod report return to DIAG-29"
+}
