@@ -203,7 +203,7 @@ try {
       client:writer,limitedExporter:await connect(limitedExporterId),ordinaryExporter:await connect(ordinaryExporterId),
       openEmpty:async()=>{runtime.__resetKernelStoreForTests();globalThis.indexedDB=new IDBFactory();return connect();},
       anchorSchema,revisionSchema,schemaVersion:version,serviceId:writerId,containsArchiveText,check,same,expectReject,
-      requireClosure:protectedClosure,
+      requireClosure:protectedClosure,onObservations:observations=>{report.observations.protectedExchange=observations;},
       ...(protectedLegacyFixture?{writeIncompleteFixture:bytes=>writeFileSync(process.argv[5],bytes)}:{}),
       ...(protectedClosure&&process.argv[5]?{readIncompleteFixture:()=>readFileSync(process.argv[5])}:{})});
     report.status=report.observations.protectedExchange.status;
