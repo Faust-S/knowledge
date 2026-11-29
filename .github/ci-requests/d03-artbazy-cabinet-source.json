@@ -1,0 +1,15 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "92fd9e4568351de93035cbc80c63552e768fc868",
+  "site": "dbe9e6d1c08194c923ef455e47dc1f9773329490",
+  "siteTree": "c24f90ecfa1bfc0dcb2d1ac61f870b06fd8c2534",
+  "subject": "3e15c24cc34745e50993c5fc96568af0e8206134",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify the original Cehovod JSON report in D03 documentary production flow and dynamic comparison, without foreign storage or site build"
+}
