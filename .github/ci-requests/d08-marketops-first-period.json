@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-marketops-first-period",
+  "prepared_sha": "f8861425ff4ae9b41186a54ddf6d56c0a49cca3b",
+  "profile": "first-period-standalone-marketops",
+  "revisions": {
+    "domain": "762bc3cfcd790ce5f3beda8e2b343f1743cc6916",
+    "site": "f4d04385b6c2779e9993044a2461252c08f482fd"
+  },
+  "reason": "exact-month-continuation-strategies"
+}
