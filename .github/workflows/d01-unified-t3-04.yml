@@ -1,4 +1,4 @@
-name: D01 Learn associative material and retained intention qualification
+name: D01 Learn spatial recall and visual attention qualification
 on:
   workflow_dispatch:
   push:
@@ -23,18 +23,18 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=096225bd83c75de6c144aadd55f4622d402f364a --revision subject=5fd0dc8298fa3f9642d2eaf9e0d7b815298011c0 --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=7a0f6d638ff5537fb25f9c72a343ed77cde22881 --revision subject=f2e63bca88bfce99c632ac1159648291e7e21074 --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 096225bd83c75de6c144aadd55f4622d402f364a
+          ref: 7a0f6d638ff5537fb25f9c72a343ed77cde22881
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn
-          ref: 5fd0dc8298fa3f9642d2eaf9e0d7b815298011c0
+          ref: f2e63bca88bfce99c632ac1159648291e7e21074
           path: private/domain
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -65,8 +65,8 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = 096225bd83c75de6c144aadd55f4622d402f364a
-          test "$(git -C private/domain rev-parse HEAD)" = 5fd0dc8298fa3f9642d2eaf9e0d7b815298011c0
+          test "$(git -C private/site rev-parse HEAD)" = 7a0f6d638ff5537fb25f9c72a343ed77cde22881
+          test "$(git -C private/domain rev-parse HEAD)" = f2e63bca88bfce99c632ac1159648291e7e21074
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           test "$(git -C private/t2 rev-parse HEAD)" = 39a0b3205ea45a55c3db45b99f5bcf4f0283aef1
           test "$(git -C original/core rev-parse HEAD)" = 55bce290ae6ae46504ce3952112d9ec80792b2a3
@@ -79,6 +79,7 @@ jobs:
           cmp private/domain/mind/recall-material.mjs private/site/mind/app/recall-material.mjs
           cmp private/domain/mind/practical-memory-material.mjs private/site/mind/app/practical-memory-material.mjs
           cmp private/domain/mind/associative-memory-material.mjs private/site/mind/app/associative-memory-material.mjs
+          cmp private/domain/mind/spatial-attention-material.mjs private/site/mind/app/spatial-attention-material.mjs
           echo D01_EXACT_INPUTS=PASS
       - name: Subject and unified native source checks
         shell: bash
