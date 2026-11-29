@@ -270,3 +270,60 @@ test('native startup hands two real TLS endpoints to the unchanged original hist
     assert.equal(reads,1);
   }finally{stop.abort();a?.close();b?.close();await rm(root,{recursive:true,force:true});}
 });
+
+test('installed history caller proof is bound to the current actual TLS request slot in both roles',{timeout:30000},async()=>{
+  const root=await mkdtemp(join(tmpdir(),'iwxa-t4-history-caller-'));let sockets,a,b;
+  try{
+    const keys=await credentials(root),f=await captureFixture();
+    sockets=await pair(keys);
+    const bind=(socket,local,peer,localPin,peerPin)=>createT4OriginalPeerHistoryTlsBinding({
+      connection:createT4OriginalPeerHistoryTlsConnection({...route(local,peer),socket,contextEpoch:7,
+        localCertificateSha256:localPin,peerCertificateSha256:peerPin,isOriginalHostActive:()=>true,
+        authorizeOriginalPeerConnection:p=>p.originalTransportGrantsNoSubjectAuthority===true}),getMode:common.getMode});
+    a=bind(sockets.a,A,B,keys.a.pin,keys.b.pin);b=bind(sockets.b,B,A,keys.b.pin,keys.a.pin);
+    const peerOf=owner=>{
+      const p=owner.readOriginalPeerContext();
+      return {nodeRef:p.nodeRef,originalPeerSessionRef:p.originalPeerSessionRef,contextEpoch:p.contextEpoch};
+    };
+    const proof=(owner,request,peerContext=peerOf(owner))=>({
+      step:'replacement-history-caller',stage:'before',sourceWorkspaceId:workspaceId,originalWriteOwnerRef,
+      sourceNodeRef:A,recipientNodeRef:B,scopeRef,ownerEpoch,nodeRef:owner.identity.localNodeRef,
+      role:owner.identity.localNodeRef===A?'SOURCE':'RECIPIENT',contextEpoch:7,
+      originalNativeOwnerRequired:true,networkGrantsNoWriteAuthority:true,originalAuthenticatedPeerRequired:true,
+      originalSubjectMutationAllowed:false,originalFrameRetryAllowed:false,request,peerContext});
+    const eligible=createT4OriginalReplacementOwnerEligibilityRequest({session:f.session,sourceCursorBefore:f.before,requesterNodeRef:A,ownerNodeRef:B});
+    const client=owner=>createT4OriginalReplacementHistoryClient({...owner.identity,getMode:common.getMode,
+      readOriginalPeerContext:owner.readOriginalPeerContext,invokeOriginalPeerHistory:owner.invokeOriginalPeerHistory});
+    let admitted=0,completed=0,priorA,priorB;
+    const receive=owner=>async({request,peerContext})=>{
+      const p=proof(owner,request,peerContext);
+      assert.equal(owner.authorizeOriginalHistoryCaller(p),true);
+      for(const invalid of [
+        {...p,peerContext:{...peerContext,originalPeerSessionRef:'tls-peer:forged'}},
+        {...p,peerContext:{...peerContext,contextEpoch:8}},
+        {...p,peerContext:{...peerContext,extra:true}},
+        {...p,sourceWorkspaceId:'ws:foreign'},{...p,contextEpoch:8},
+        {...p,role:p.role==='SOURCE'?'RECIPIENT':'SOURCE'},
+        {...p,originalSubjectMutationAllowed:true},{...p,originalFrameRetryAllowed:true},
+        {...p,stage:'unexpected'},{...p,request:{...request,ownerNodeRef:'node:foreign'}}
+      ])assert.equal(owner.authorizeOriginalHistoryCaller(invalid),false);
+      admitted++;
+      await Promise.resolve();
+      assert.equal(owner.authorizeOriginalHistoryCaller({...p,stage:'after'}),true);
+      completed++;
+      if(owner===a)priorA=p;else priorB=p;
+      // Transport proof never supplies an original signed history decision.
+      return null;
+    };
+    a.bindReceiver(receive(a));b.bindReceiver(receive(b));
+    assert.equal(a.authorizeOriginalHistoryCaller(proof(a,f.request)),false);
+    assert.equal(b.authorizeOriginalHistoryCaller(proof(b,eligible)),false);
+    assert.equal(await client(b)(f.request),null);
+    assert.equal(await client(a)(eligible),null);
+    assert.equal(admitted,2);assert.equal(completed,2);
+    assert.equal(a.authorizeOriginalHistoryCaller(priorA),false);
+    assert.equal(b.authorizeOriginalHistoryCaller(priorB),false);
+    b.close();
+    assert.throws(()=>b.authorizeOriginalHistoryCaller(priorB),{code:'ORIGINAL_PEER_TLS_BINDING_CLOSED'});
+  }finally{a?.close();b?.close();await sockets?.close();await rm(root,{recursive:true,force:true});}
+});

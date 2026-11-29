@@ -80,6 +80,12 @@ export function createT4OriginalNativeHostNetworkProfile({
   try{
     if(tlsPeer)tlsBinding=createT4OriginalPeerHistoryTlsBinding({connection:originalPeerHistory,getMode});
     const {readOriginalPeerContext,invokeOriginalPeerHistory}=tlsBinding??originalPeerHistory;
+    // Native TLS already authenticates the actual incoming bounded read.
+    // Reuse that proof rather than requiring each installed product to
+    // reconstruct it. Custom carriers must still supply their own guard;
+    // an explicit owner callback is preserved, including its denials.
+    const effectivePorts=tlsBinding!==null&&originalPorts.authorizeOriginalReplacementHistoryCaller===undefined?
+      Object.freeze({...originalPorts,authorizeOriginalReplacementHistoryCaller:tlsBinding.authorizeOriginalHistoryCaller}):originalPorts;
     const carrier={...route,readOriginalPeerContext};
     const signature=createT4OriginalVaultNodeSignaturePort({...keys,localNodeRef,remoteNodeRef:peerNodeRef,
       localKeyRef,remoteKeyRef,readEncryptedVault,unlockPassphrase,requireDurableNetworkKeyBinding:true});
@@ -93,7 +99,7 @@ export function createT4OriginalNativeHostNetworkProfile({
       nativeWireProfile:'INDEXED',getMode,readOriginalTopology,verifyOriginalEndpoint,authorizeOriginalOperation,
       getAuthorizationHeader,verifyOriginalOwnerAgreement,fetchImpl,maxBytes,timeoutMs,originalSignedAccess:signed});
     const networkOwner=createT4OriginalNativeHostNetworkOwner({role,technicalWorkspaceId,sourceWorkspaceId,
-      originalWriteOwnerRef,sourceNodeRef,recipientNodeRef,scopeRef,ownerEpoch,requiredCryptoSuite,getMode,originalPorts,
+      originalWriteOwnerRef,sourceNodeRef,recipientNodeRef,scopeRef,ownerEpoch,requiredCryptoSuite,getMode,originalPorts:effectivePorts,
       nativeTopologyTransport:transport,originalVaultNodeSignaturePort:signature,originalVaultSealedContentPort:sealed,
       originalSignedReplacementHistoryAccess:history,originalReplacementHistoryClient:client,
       readOriginalBaselineAdmissionInput,originalFreshWorkspaceBaseline,readOriginalNetworkResumeInput,onStep,monotonicNow,

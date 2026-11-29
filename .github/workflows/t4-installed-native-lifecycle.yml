@@ -6,6 +6,9 @@ on:
     paths:
       - 'packages/t3-core/src/t3/original-kernel-native-relay.mjs'
       - 'packages/t4-network/src/network/original-product-network-profile.mjs'
+      - 'packages/t4-network/src/network/original-native-host-network-profile.mjs'
+      - 'packages/t4-network/src/network/original-peer-history-tls-connection.mjs'
+      - 'packages/t4-network/tests/network/original-peer-history-tls.test.mjs'
       - 'packages/t4-network/tests/original-native-network-product-activation.test.mjs'
       - 'packages/t4-network/tests/original-product-network-access.test.mjs'
       - '.github/workflows/t4-installed-native-lifecycle.yml'
@@ -40,6 +43,22 @@ jobs:
       - name: Existing signed relay and native capture regression
         run: |
           node --experimental-strip-types --test packages/t4-network/tests/original-native-kernel-relay.test.mjs packages/t4-network/tests/original-native-signed-kernel-relay.test.mjs
+      - name: Resolve existing Windows OpenSSL for real TLS fixtures
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $command = Get-Command openssl -ErrorAction SilentlyContinue
+          if ($null -eq $command) {
+            $candidates = @(
+              (Join-Path $env:ProgramFiles 'Git\mingw64\bin\openssl.exe'),
+              (Join-Path $env:ProgramFiles 'Git\usr\bin\openssl.exe'),
+              (Join-Path $env:ProgramFiles 'OpenSSL-Win64\bin\openssl.exe')
+            )
+            $exe = $candidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+            if (!$exe) { throw 'OPENSSL_REQUIRED_FOR_NATIVE_TLS_QUALIFICATION' }
+            Split-Path -Parent $exe | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+            & $exe version
+          } else { openssl version }
+          if ($LASTEXITCODE -ne 0) { throw 'OPENSSL_UNAVAILABLE' }
       - name: Real native TLS peer startup and receiver regression
-        if: runner.os == 'Linux'
         run: node --experimental-strip-types --test packages/t4-network/tests/network/original-native-peer-startup.test.mjs packages/t4-network/tests/network/original-peer-history-tls.test.mjs

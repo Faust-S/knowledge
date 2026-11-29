@@ -78,7 +78,7 @@ export function createT4OriginalPeerHistoryTlsConnection({socket,localNodeRef,pe
   }
   function handleRequest(bytes){
     if(receiver===null||incoming!==null)fail('ORIGINAL_PEER_TLS_REQUEST_SLOT_UNAVAILABLE');
-    const request=route(bytes,true),handler=receiver,slot={timer:deadline(()=>close('ORIGINAL_PEER_TLS_TIMEOUT'))};
+    const request=route(bytes,true),handler=receiver,slot={request,timer:deadline(()=>close('ORIGINAL_PEER_TLS_TIMEOUT'))};
     incoming=slot;
     Promise.resolve().then(async()=>{
       guard();const result=await handler(new Uint8Array(bytes));guard();
@@ -118,7 +118,27 @@ export function createT4OriginalPeerHistoryTlsConnection({socket,localNodeRef,pe
     }catch(e){close(typeof e?.code==='string'?e.code:'ORIGINAL_PEER_TLS_FRAME_INVALID');}
   }
   const readOriginalPeerContext=()=>{guard();return context;};
-  const port=Object.freeze({identity,readOriginalPeerContext,
+  // Prove that the native read belongs to the exact currently admitted
+  // incoming TLS request. A copied connection context alone is not enough.
+  // The signed history gate still decides whether that read is permitted.
+  function authorizeOriginalHistoryCaller(proof){
+    guard();
+    const slot=incoming,p=proof?.peerContext;
+    if(slot===null||!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length!==3||
+      !['nodeRef','originalPeerSessionRef','contextEpoch'].every(k=>Object.hasOwn(p,k)&&p[k]===context[k])||
+      proof.step!=='replacement-history-caller'||!['before','after'].includes(proof.stage)||
+      proof.sourceWorkspaceId!==workspaceId||proof.originalWriteOwnerRef!==originalWriteOwnerRef||
+      proof.scopeRef!==scopeRef||proof.ownerEpoch!==ownerEpoch||proof.nodeRef!==localNodeRef||
+      proof.contextEpoch!==contextEpoch||proof.originalNativeOwnerRequired!==true||
+      proof.networkGrantsNoWriteAuthority!==true||proof.originalAuthenticatedPeerRequired!==true||
+      proof.originalSubjectMutationAllowed!==false||proof.originalFrameRetryAllowed!==false)
+      return false;
+    const r=slot.request;
+    return proof.sourceNodeRef===r.session.sourceNodeRef&&proof.recipientNodeRef===r.session.recipientNodeRef&&
+      proof.role===(localNodeRef===r.session.sourceNodeRef?'SOURCE':'RECIPIENT')&&
+      JSON.stringify(proof.request)===JSON.stringify(r);
+  }
+  const port=Object.freeze({identity,readOriginalPeerContext,authorizeOriginalHistoryCaller,
     bindReceiver(server){
       guard();if(receiver!==null||!isT4OriginalReplacementHistoryServerForPeerContext(server,readOriginalPeerContext)||
         Object.keys(identity).some(k=>server.identity?.[k]!==identity[k]))fail('ORIGINAL_PEER_TLS_RECEIVER_INVALID');
@@ -159,6 +179,7 @@ export function createT4OriginalPeerHistoryTlsBinding({connection,getMode}={}){
     readOriginalPeerContext:port.readOriginalPeerContext,readOriginalReplacementOwnerHistory:read});
   const readOriginalPeerContext=()=>{guard();return current.readOriginalPeerContext();};
   return Object.freeze({identity,readOriginalPeerContext,
+    authorizeOriginalHistoryCaller(proof){guard();return current.authorizeOriginalHistoryCaller(proof);},
     async invokeOriginalPeerHistory(input){
       guard();const port=current;
       const result=await port.invokeOriginalPeerHistory(input);
