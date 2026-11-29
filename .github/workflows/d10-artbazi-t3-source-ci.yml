@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 2b9c6b9aa837c52aadc553d861ea444e17f340ae
+          ref: 5b1435c02f8a5e217b9ea719034da4252921d415
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi
-          ref: babeb964829f60622e575d30f939eb867fdb48ea
+          ref: 5ce7049a539ffcff0ace6b09b2963c7621f271f6
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -99,6 +99,9 @@ jobs:
           cmp -s src/commercial/accepted-sales-economics.mjs ../site/runtime/artbazi-module/runtime/accepted-sales-economics.mjs
           cmp -s src/commercial/accepted-sales-economics.d.mts ../site/runtime/artbazi-module/runtime/accepted-sales-economics.d.mts
           echo "D10_T3_CANONICAL_ACCEPTED_ECONOMICS=PASS"
+          cmp -s src/commercial/accepted-sales-portfolio.mjs ../site/runtime/artbazi-module/runtime/accepted-sales-portfolio.mjs
+          cmp -s src/commercial/accepted-sales-portfolio.d.mts ../site/runtime/artbazi-module/runtime/accepted-sales-portfolio.d.mts
+          echo "D10_T3_CANONICAL_SALES_PORTFOLIO=PASS"
       - name: Build last qualified T2 site at the exact future T3 origin
         working-directory: previous-site
         env:
@@ -322,6 +325,7 @@ jobs:
               echo "D10_T3_PRODUCT_JOURNEY_$script=PASS"
               grep -E '^D10_CASE010_KERNEL_CALENDAR_(ACCEPTED_TERMS|PLAN_READBACK|RECEIPT|REFUND_COLD_READBACK)=PASS$' "$log" || true
               grep -E '^D10_CASE010_KERNEL_ACCEPTED_ECONOMICS_(PLAN|RECEIPT|REFUND_COLD)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_SALES_PORTFOLIO_(GROUPS|REFUND_COLD)=PASS$' "$log" || true
               grep -E '^D10_CASE010_KERNEL_ECONOMICS_(DRAFT|SAVED|RELOAD|COMPANY_REVIEW)=PASS$' "$log" || true
               grep -E '^D10_CASE009_KERNEL_(DEAL_HISTORY_COMPANY|LOSS_REASON_SAVED|REOPENED_FROM_LOSS_REVIEW|LOSS_HISTORY_COLD_READBACK|PIPELINE_NO_MATCH|COMPLETE_PIPELINE_SEARCH)=PASS$' "$log" || true
               passed=$((passed+1))
