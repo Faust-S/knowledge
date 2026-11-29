@@ -1,0 +1,45 @@
+name: T4 installed native lifecycle qualification
+on:
+  push:
+    branches:
+      - work/2026-11-26-t3-t4-one-core-convergence
+    paths:
+      - 'packages/t3-core/src/t3/original-kernel-native-relay.mjs'
+      - 'packages/t4-network/src/network/original-product-network-profile.mjs'
+      - 'packages/t4-network/tests/original-native-network-product-activation.test.mjs'
+      - 'packages/t4-network/tests/original-product-network-access.test.mjs'
+      - '.github/workflows/t4-installed-native-lifecycle.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: t4-installed-native-lifecycle-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native-lifecycle:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked public network dependencies
+        run: npm ci --prefix packages/t4-network --ignore-scripts --no-audit --no-fund
+      - name: Original installed relay and signed product scope
+        run: |
+          node --check packages/t3-core/src/t3/original-kernel-native-relay.mjs
+          node --check packages/t4-network/src/network/original-product-network-profile.mjs
+          node --experimental-strip-types --test packages/t4-network/tests/original-native-network-product-activation.test.mjs packages/t4-network/tests/original-product-network-access.test.mjs packages/t4-network/tests/original-installed-fixed-profile.test.mjs packages/t4-network/tests/original-product-network-selection.test.mjs
+      - name: Existing signed relay and native capture regression
+        run: |
+          node --experimental-strip-types --test packages/t4-network/tests/original-native-kernel-relay.test.mjs packages/t4-network/tests/original-native-signed-kernel-relay.test.mjs
+      - name: Real native TLS peer startup and receiver regression
+        if: runner.os == 'Linux'
+        run: node --experimental-strip-types --test packages/t4-network/tests/network/original-native-peer-startup.test.mjs packages/t4-network/tests/network/original-peer-history-tls.test.mjs
