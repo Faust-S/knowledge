@@ -1,0 +1,12 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "6807b25f50d87702821116200babddcab09be4f3",
+  "site": "c72cba2ba76cd47ee752279725556c6c3829e164",
+  "siteTree": "64ab76b5fc1200bb54bfd9cf97e9cf925f8faae7",
+  "subject": "2e0129389c5595fec1bc38819df187de51439eed",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Correct JSON schema optional array minimum and test complete documented zero returns"
+}
