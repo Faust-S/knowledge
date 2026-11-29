@@ -1,0 +1,15 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-marketops-t3-040-qualification",
+  "prepared_sha": "e66da1a1d68c370348ea94ffb2925d1d232312ed",
+  "profile": "real-shared-agent-model-on-marketops-windows-build",
+  "revisions": {
+    "domain": "898431c5551e48f549d9136683407e27db6d3221",
+    "site": "70e2bc0c7c304b72e6cf259ef175cf92467afb89",
+    "t3": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7",
+    "agent": "71d96b74d4f8b445001de82bbe1da40310a5931f"
+  },
+  "reason": "native-windows-kernel-stage-diagnostics-and-short-path"
+}
