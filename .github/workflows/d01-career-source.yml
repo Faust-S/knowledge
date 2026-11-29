@@ -1,0 +1,89 @@
+name: D01 Learn career workflow source qualification
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'ci/once/d01-career-source/**'
+    paths:
+      - '.github/ci-requests/d01-career-source.json'
+permissions:
+  contents: read
+concurrency:
+  group: d01-career-source
+  cancel-in-progress: false
+jobs:
+  career:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact one-shot request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-source --profile learn-career-source --revision site=d6dffa3d4da543a7e54d4e7cc32a0e1781fd56aa --revision subject=80e4872651ac0ab99160877dc2d0cf367ace6dd1
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/learn.iwxa.ru
+          ref: d6dffa3d4da543a7e54d4e7cc32a0e1781fd56aa
+          path: private/site
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/learn
+          ref: 80e4872651ac0ab99160877dc2d0cf367ace6dd1
+          path: private/domain
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Exact subject and site source identity
+        shell: bash
+        run: |
+          set -eu
+          test "$(git -C private/site rev-parse HEAD)" = d6dffa3d4da543a7e54d4e7cc32a0e1781fd56aa
+          test "$(git -C private/domain rev-parse HEAD)" = 80e4872651ac0ab99160877dc2d0cf367ace6dd1
+          for module in vacancy application interview job-search economics; do
+            cmp --silent "private/domain/learning-journey/career-${module}.mjs" "private/site/career/assets-r5/career-${module}.mjs"
+          done
+          echo D01_CAREER_INPUTS=PASS
+      - name: Career subject native tests
+        working-directory: private/domain
+        shell: bash
+        run: |
+          set -eu
+          if ! node --test --test-reporter=tap learning-journey/career-*.test.mjs >"$RUNNER_TEMP/career-subject.log" 2>&1; then
+            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/career-subject.log" || true
+            grep -Eo '^not ok [0-9]+|AssertionError|SyntaxError|TypeError|ReferenceError|ERR_MODULE_NOT_FOUND' "$RUNNER_TEMP/career-subject.log" | sort -u | head -50 || true
+            exit 1
+          fi
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/career-subject.log"
+          echo D01_CAREER_SUBJECT=PASS
+      - name: Site dependencies and native career regression
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -eu
+          npm ci --no-audit --no-fund >"$RUNNER_TEMP/career-deps.log" 2>&1 || { echo D01_CAREER_DEPS_FAILED; exit 1; }
+          for file in career/assets-r5/career-*.mjs career/assets-r5/career-*-panel.js career/assets-r5/career-workbench.js career/assets-r5/StageLayout-tsAxUTA7.js career/assets-r5/EntryPage-Dmqj9p-w.js career/assets-r5/MapPage-DT3PY6CS.js career/assets-r5/index-B6cIU7u-.js; do
+            node --check "$file" >"$RUNNER_TEMP/career-syntax.log" 2>&1 || { echo D01_CAREER_SYNTAX_FAILED; basename "$file"; exit 1; }
+          done
+          echo D01_CAREER_SYNTAX=PASS
+          if ! node --test --test-reporter=tap scripts/test-career-*.mjs >"$RUNNER_TEMP/career-site.log" 2>&1; then
+            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/career-site.log" || true
+            grep -Eo '^not ok [0-9]+|AssertionError|SyntaxError|TypeError|ReferenceError|ERR_MODULE_NOT_FOUND|scripts/test-career-[a-z-]+\.mjs' "$RUNNER_TEMP/career-site.log" | sort -u | head -60 || true
+            exit 1
+          fi
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/career-site.log"
+          echo D01_CAREER_SITE=PASS
+      - name: Remove private checkout and private logs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private"
+          rm -f "$RUNNER_TEMP/"career-{subject,deps,syntax,site}.log
