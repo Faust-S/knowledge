@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-personal-workflow-original-cross-language",pins:{"agent":"122073dc179df41bc4e1e300e5141c8f78519a90","agentTree":"287fa534edc0729bc0e27aa170675f24f54664c7","core":"b1a87b7be4c9a9fa70ae37bb82b61ab339085be8","coreTree":"2bcc2889f4939331739dcec42b0684772e8b194e"},reason:"Run the exact public W05.10 consumer against the actual private Agent SessionRuntime adapter"});
+assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-original-accepted-workflow-roundtrip",pins:{"agent":"c2b4c4e73da5b3d7999f3c1817933a1eaea4e41c","agentTree":"14afad53513f7cdfa1f4d4ffae1d4e100a0fcc35","core":"b1a87b7be4c9a9fa70ae37bb82b61ab339085be8","coreTree":"2bcc2889f4939331739dcec42b0684772e8b194e"},reason:"Verify actual Agent accepted Task and original Workflow next-stage input and recovery on Linux and Windows"});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');
