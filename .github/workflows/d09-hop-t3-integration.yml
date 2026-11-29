@@ -1,4 +1,4 @@
-name: D09 HOP T3 full-length artwork and continuous excerpt playback
+name: D09 HOP T3 sixth full-length interactive theatre and public artwork dist
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: c2ca9352bd52ca9068036c5f852ca29ca7a2a9bf
-      SUBJECT_PIN: 98d16fec88e09c013c4675f5da2a4b16917bf308
+      SITE_PIN: 39a2673876ca9f908c47a441f1e0099963c1b6ce
+      SUBJECT_PIN: 7ec9326ba3a6499a7e4f4df3830cce1fae9ef0a2
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=c2ca9352bd52ca9068036c5f852ca29ca7a2a9bf --revision subject=98d16fec88e09c013c4675f5da2a4b16917bf308 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=39a2673876ca9f908c47a441f1e0099963c1b6ce --revision subject=7ec9326ba3a6499a7e4f4df3830cce1fae9ef0a2 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 2e6a95ab159bc4cde93c15ff91d0b4ad1ef3632f" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 7c21388c4887f50b2b29496667cc27cabba47ef6" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -100,18 +100,19 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/CharacterRecastPanel.tsx)" = a4ebb05177c64841a6eeb346f0f2014ad71df14f
           test "$(git -C private-site rev-parse HEAD:src/content/cloud-garden.ts)" = c55b6f7e5948aa5b6cc3b9822e1a390463609c3a
           test "$(git -C private-site rev-parse HEAD:src/content/cloud-garden-model.ts)" = fbc595924817cf2ff82aae3fc69d0009d007c5af
-          test "$(git -C private-site rev-parse HEAD:src/content/composed-works.ts)" = 4bb7ad738ef2fb973b4885b3c877e4369b9b5df2
-          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/composed-works.test.ts)" = 3ea9ec5bc14afce79cf9e5a5968f7ab2bd8a2191
+          test "$(git -C private-site rev-parse HEAD:src/content/composed-works.ts)" = c9d25de695f7097f8b74f121290c1374e9cc8416
+          test "$(git -C private-site rev-parse HEAD:src/content/theatre-work.ts)" = af228d903b944abca2ca12c512bdf0002764344a
+          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/composed-works.test.ts)" = d6eb4e487d40717a0dc84a7fd4dbe20191f10de9
           test "$(git -C private-site rev-parse HEAD:src/content/signal-work.ts)" = f5b4cf00a5cf6c067761ea6f6655f4a435f9759f
           test "$(git -C private-site rev-parse HEAD:src/content/tide-work.ts)" = 6ced099bc6537c8dbd3d238671f8454b5b974ad0
           test "$(git -C private-site rev-parse HEAD:src/content/instantiate-cloud-garden.ts)" = aaa0680accf94809b3d2b8238df8254c2b597f3f
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/FeaturedWorksGallery.tsx)" = a902695a3285cd7a8bd87401657efafff30fc8b3
-          test "$(git -C private-site rev-parse HEAD:src/content/featured-works.ts)" = 8fa09c4bf86f012f51a5b6a9b96d3b2f9f5cd6d6
-          test "$(git -C private-site rev-parse HEAD:scripts/qualify-authored-works-iwxa.ts)" = c4637d8d0a1c9773739261cfa20df8d97793f7ca
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/FeaturedWorksGallery.tsx)" = a8dc141b3d01c1612308ddd3aaa50ce3291a04fe
+          test "$(git -C private-site rev-parse HEAD:src/content/featured-works.ts)" = aff07423e4a9009d1a13707ed3b29c6c4fe935b1
+          test "$(git -C private-site rev-parse HEAD:scripts/qualify-authored-works-iwxa.ts)" = 3a7711475e8c225772c95512f66a2a025d43bd1e
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/rgba-png.ts)" = 69841edd1b6deac21a0e0d237e73492cfeefed8b
           test "$(git -C private-site rev-parse HEAD:src/content/cloud-garden-novel.ts)" = 0aeeb71217750d387e160fe40f0bebff8cf393dd
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/cloud-garden.test.ts)" = 90b36b028990c8c58908740e62ca9ca6c1168715
-          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/featured-works.test.ts)" = 67651a2d61859916688579549cb8b6dcdb47ed93
+          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/featured-works.test.ts)" = 9d72060629d6db87be138eaf473fb3d7de9112c2
           test "$(git -C private-site rev-parse HEAD:src/content/harbor-film.ts)" = 35f0bb197a58a411c098cfc859402c04c7fb0448
           test "$(git -C private-site rev-parse HEAD:src/content/harbor-film-model.ts)" = 60cbcaf509e20799ff5d7f2e5476d349e5ea1d7d
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/harbor-film.test.ts)" = e754e51ac8a7699feca6232ba654d5e5860de3b2
@@ -119,26 +120,26 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/content/instantiate-featured-work.ts)" = 044d9f1d38ff3e36cc269259798a30f6aa5d96d7
           test "$(git -C private-site rev-parse HEAD:src/integrations/pixel/stage-handover.ts)" = 85bbc8b3a31048bbba13ab75992ede99432bb8c1
           test "$(git -C private-site rev-parse HEAD:src/content/doors-work.ts)" = 3f56ae09fa46cd08ceb0d4b62b4e89f3e7cdbc01
-          test "$(git -C private-site rev-parse HEAD:tests/d09-featured-works.browser.mjs)" = 4b0247a1f8e7c651a8e5e4c6e196944f7a1936b6
+          test "$(git -C private-site rev-parse HEAD:tests/d09-featured-works.browser.mjs)" = d636d21c91d0c22a5f5a4e4ffd2b33d011ea7fd6
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-dialogue-project.ts)" = 7b82681bdcec68df7f8612fa1d9bd0ff044edb71
           test "$(git -C private-site rev-parse HEAD:src/lib/harbor-actors.ts)" = 0d9bd06f1eb4c1e4cd54120557f81161fb6ce4b7
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-dialogue-project.test.ts)" = d1d82f9e91e19b0b08bbf26b9cd46cb5ddd8da92
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/FeaturedWorkSpotlight.test.tsx)" = 519f5ca6dfa84697437ab2aa7972405173bea12f
           test "$(git -C private-site rev-parse HEAD:package.json)" = 913d561964776d32acd0248df2896f1fe69fd59d
-          test "$(git -C private-site rev-parse HEAD:scripts/build-d09-site-only.mjs)" = 778c652b55e0705b10e18a34f0e7fda709892c8b
+          test "$(git -C private-site rev-parse HEAD:scripts/build-d09-site-only.mjs)" = aa1b211c224c571194499e3ef3ca831c8cf076a5
           test "$(git -C private-site rev-parse HEAD:scripts/build-featured-work-library.ts)" = d0bf9cb9aeadc787075a6e61c3502d7f9845a406
-          test "$(git -C private-site rev-parse HEAD:scripts/check-d09-hosting-dist.mjs)" = 780f30957c1c95a619971566687fc3c71b93c940
+          test "$(git -C private-site rev-parse HEAD:scripts/check-d09-hosting-dist.mjs)" = 9720aff7e27084c3b6e7386c764a51833f0f2fe3
           test "$(git -C private-site rev-parse HEAD:src/components/hop/FeaturedWorkPreparation.tsx)" = 964646581c82afb9bfb161f3c058c53a5392fbd7
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/FeaturedWorkPreparation.test.tsx)" = aa7cbea2fa9856c2fd00a61ba24326dc75dc48a7
           test "$(git -C private-site rev-parse HEAD:src/components/player/PlayerPage.tsx)" = 947e3c5cbc5d9cde2b44d5b84f8a1c111e3efef5
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/WorkspacePage.tsx)" = a87624c38ddc00f21527f0d78792e431dca6b4fd
-          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/featured-work-library.test.ts)" = 8ff80612954b3c310fbe8273d09ced552807acf7
+          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/featured-work-library.test.ts)" = 599cb102949de1e61a50779d5d197339f108f0be
           test "$(git -C private-site rev-parse HEAD:src/content/featured-work-library.ts)" = dbccbf2c329613e712f54b47fd52457549ecac17
           test "$(git -C private-site rev-parse HEAD:src/content/featured-work-progress.ts)" = 6f85abb56e25ff42fa5b1570a81d1f88dce87dfa
           test "$(git -C private-site rev-parse HEAD:src/content/open-featured-work.ts)" = 0f73c3e4aedb7befc2afdb2b71f7d2907256b887
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/remix.test.ts)" = 7728116906eb6434768ce9702f74b4d5875ed1e4
           test "$(git -C private-site rev-parse HEAD:src/lib/remix.ts)" = c5270e1f561a8ef0fad4a3819dec3d98d03b8d87
-          test "$(git -C private-site rev-parse HEAD:tests/d09-hosting-dist.test.mjs)" = decc0f7d03c820ba83f759048918c6e183197e0f
+          test "$(git -C private-site rev-parse HEAD:tests/d09-hosting-dist.test.mjs)" = df93af17c310767af2ac82f5809e14ef0afdba49
           echo D09_RUNTIME_STORYBOARD_RESTORED=PASS
           mkdir -p "$RUNNER_TEMP/d09-t3"
           curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
@@ -208,7 +209,7 @@ jobs:
           test "$(git rev-parse HEAD:scripts/d09-host-source-identity.mjs)" = c89a2614de7480161bf1db88957c41a3a9c3cd9a
           test "$(git rev-parse HEAD:tests/d09-host-source-identity.test.mjs)" = e14e80f71c5ef6e1114136b9af85e78a89dc58f7
           test "$(git rev-parse HEAD:scripts/check-d09-public-artwork.mjs)" = 39914a04a63f084498b177a1e2f6da0138e2fe48
-          test "$(git rev-parse HEAD:tests/d09-public-artwork.test.mjs)" = d5887f6e4fd81e8c928bd29ed14abd6de25dbec0
+          test "$(git rev-parse HEAD:tests/d09-public-artwork.test.mjs)" = d6271dd6be320afb5c04bc426b9c180b46321867
           test "$(git rev-parse HEAD:tests/d09-full-site-build.test.mjs)" = ebb8d3d042e8c0872bc049c237195084bf599bf0
           test "$(git rev-parse HEAD:scripts/check-consumer-ux.ts)" = b46035c52908f95bd3dd64c95702a83a53667999
           test "$(git rev-parse HEAD:src/content/featured-excerpt-timeline.ts)" = 768292b3060157d2d2338927f5688af087be11b9
@@ -245,14 +246,14 @@ jobs:
           test "$(git rev-parse HEAD:src/lib/stage-dialogue-cue.ts)" = 1e8edabe21b6158b2eb16649b07cb9fc3c6f3142
           test "$(git rev-parse HEAD:src/lib/__tests__/stage-cue-prefix.test.ts)" = 53a45223b88cf7bc1ed0dfa908841675b8cf8472
           test "$(git rev-parse HEAD:src/content/featured-work-preview.ts)" = b982518b42e3a17e0de60ed94eb1740b36db1d56
-          test "$(git rev-parse HEAD:src/content/__tests__/featured-work-preview.test.ts)" = 231b0ec344473ea9519cc9f727e679a726b13022
-          test "$(git rev-parse HEAD:src/components/hop/FeaturedWorksGallery.tsx)" = a902695a3285cd7a8bd87401657efafff30fc8b3
+          test "$(git rev-parse HEAD:src/content/__tests__/featured-work-preview.test.ts)" = 6517691887e565985d84093dcb99aee38dd4466f
+          test "$(git rev-parse HEAD:src/components/hop/FeaturedWorksGallery.tsx)" = a8dc141b3d01c1612308ddd3aaa50ce3291a04fe
           test "$(git rev-parse HEAD:src/components/hop/__tests__/FeaturedWorkSpotlight.test.tsx)" = 519f5ca6dfa84697437ab2aa7972405173bea12f
           test "$(git rev-parse HEAD:src/content/featured-work-motion.ts)" = 3c3a1028373689483c9980b62220e1a9052d33e6
           test "$(git rev-parse HEAD:src/content/__tests__/featured-work-motion.test.ts)" = 7207f6e2e813b2b0b2d273439ddeed20e08a0e01
-          test "$(git rev-parse HEAD:src/components/hop/__tests__/PublicArtworkCatalogue.test.tsx)" = 9430e3676e66b42e6371ee081ff6345be0871644
+          test "$(git rev-parse HEAD:src/components/hop/__tests__/PublicArtworkCatalogue.test.tsx)" = db2aff0c81bfab29e6b7eafab2308cb484ca8b06
           test "$(git rev-parse HEAD:src/components/workspace/__tests__/WorkspaceStartScreen.public-entry.test.tsx)" = 1e8c4b8b6ebcd2e28dbcab11fea103097a629470
-          test "$(git rev-parse HEAD:src/routes/examples.tsx)" = 308e603e32f066c565a2a9a9b3eaa2e891e39688
+          test "$(git rev-parse HEAD:src/routes/examples.tsx)" = 96a4da462fed43d43d06c57be8ab3dd04d60c096
           test "$(git rev-parse HEAD:src/components/workspace/ProductStartGallery.tsx)" = b7aa2830c786b1d0ac1f58fd901a4e98e4d535cc
           test "$(git rev-parse HEAD:src/components/workspace/TemplateGallery.tsx)" = d8b12ef9f3cc5dfc33c66ab26c622a058d655e19
           test "$(git rev-parse HEAD:src/components/hop/TemplateActionBand.tsx)" = d6fc70eed7a467be9e97a4c2f75c4bc63dfd237f
@@ -269,13 +270,38 @@ jobs:
             const message=(test.failureMessages??[]).join('\n');
             console.log('D09_EXCERPT_FAILURE='+JSON.stringify({file:(suite.name??'').split('/private-site/').at(-1),testHash:createHash('sha256').update(test.fullName??test.title??'').digest('hex').slice(0,12),kind:/AssertionError|expected .* to /i.test(message)?'ASSERTION':/timeout/i.test(message)?'TIMEOUT':'OTHER',line:Number(message.match(/\.test\.tsx?:(\d+):\d+/)?.[1]??0)}));
           }
-          if(r.numFailedTests||r.numPassedTests!==36)process.exit(1);
+          if(r.numFailedTests||r.numPassedTests!==37)process.exit(1);
           D09_EXCERPTS
           else
             failed=1
           fi
           test "$failed" = 0
           echo D09_AUTHORED_EXCERPTS=PASS
+      - name: Six-work original compiler and exhaustive theatre route qualification
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/d09-t3"
+          failed=0
+          npm test -- src/content/__tests__/composed-works.test.ts --maxWorkers=1 --reporter=json --outputFile="$RUNNER_TEMP/d09-t3/THEATRE-NATIVE.json" > "$RUNNER_TEMP/d09-t3/THEATRE-NATIVE.log" 2>&1 || failed=1
+          if test -f "$RUNNER_TEMP/d09-t3/THEATRE-NATIVE.json"; then
+            node --input-type=module - "$RUNNER_TEMP/d09-t3/THEATRE-NATIVE.json" <<'D09_THEATRE_NATIVE'
+          import {readFileSync} from "node:fs";
+          const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
+          console.log("D09_THEATRE_NATIVE_TESTS="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,total:r.numTotalTests}));
+          for(const suite of r.testResults??[])for(const test of suite.assertionResults??[])if(test.status==="failed"){
+            const msg=(test.failureMessages??[]).join("\n");
+            console.log("D09_THEATRE_TEST_FAILURE="+JSON.stringify({kind:/AssertionError|expected .* to /i.test(msg)?"ASSERTION":/timeout/i.test(msg)?"TIMEOUT":"OTHER",line:Number(msg.match(/composed-works\.test\.ts:(\d+):\d+/)?.[1]??0)}));
+          }
+          if(!r.success||r.numFailedTests!==0)process.exit(1);
+          D09_THEATRE_NATIVE
+          else
+            failed=1
+          fi
+          test "$failed" = 0
+          grep '^D09_AUTHORED_ROUTES ' "$RUNNER_TEMP/d09-t3/THEATRE-NATIVE.log" | grep '"id":"seventh-bell-theatre"' | tail -1 || true
+          echo D09_THEATRE_NATIVE=PASS
       - name: Complete authored works native construction and independent IWXA reopening
         id: whole_works
         if: ${{ success() && matrix.lane == 'production' }}
@@ -286,7 +312,7 @@ jobs:
           set -euo pipefail
           area="$RUNNER_TEMP/d09-t3"
           failed=0
-          for work in harbor-after-storm forgotten-doors signal-in-silence map-of-tides cloud-garden; do
+          for work in seventh-bell-theatre harbor-after-storm forgotten-doors signal-in-silence map-of-tides cloud-garden; do
             if node_modules/.bin/tsx scripts/qualify-authored-works-iwxa.ts "$work" > "$area/FULL-WORK-$work.log" 2>&1; then
               grep '^D09_FULL_WORK_IWXA ' "$area/FULL-WORK-$work.log"
               grep '^D09_PREPARED_WORK_OPEN ' "$area/FULL-WORK-$work.log"
@@ -663,8 +689,8 @@ jobs:
           const report=JSON.parse(raw.slice(raw.indexOf('{')));
           if(report.status!=='D09_HOSTING_DIST_STRUCTURE_PASS'||report.platform!=='T3'||report.origin!=='https://hop.iwxa.ru'||report.pinnedPlatformVersion!=='0.4.0'||report.agentLoopback!==true)process.exit(1);
           const {status,platform,origin,files,bytes,inventorySha256,offline,agentLoopback,pinnedPlatformVersion}=report;
-          if(report.featuredLibrary?.works!==5||report.featuredLibrary.scenes!==271||report.featuredLibrary.files!==6)process.exit(1);
-          if(report.publicArtwork?.works!==5||report.publicArtwork.cards!==10||report.publicArtwork.legacyLinks!==0)process.exit(1);
+          if(report.featuredLibrary?.works!==6||report.featuredLibrary.scenes!==322||report.featuredLibrary.files!==7)process.exit(1);
+          if(report.publicArtwork?.works!==6||report.publicArtwork.cards!==12||report.publicArtwork.legacyLinks!==0)process.exit(1);
           console.log('D09_PUBLIC_ARTWORK_DIST='+JSON.stringify(report.publicArtwork));
           console.log('D09_FEATURED_LIBRARY_DIST='+JSON.stringify(report.featuredLibrary));
           console.log('D09_T3_DIST_SUMMARY='+JSON.stringify({status,platform,origin,files,bytes,inventorySha256,agentLoopback,pinnedPlatformVersion,offline:{pages:offline.pages,manifestEntries:offline.manifestEntries,manifestVersion:offline.manifestVersion}}));
@@ -727,7 +753,7 @@ jobs:
         run: |
           echo D09_T3_REAL_MODEL_FUNCTIONAL=SEPARATE_HARDWARE_LANE
           echo D09_RELEASE_ACCEPTANCE=NOT_EVALUATED
-      - name: Require all five independent native work qualifications
+      - name: Require all six independent native work qualifications
         if: ${{ !cancelled() && matrix.lane == 'production' }}
         run: |
           test "${{ steps.whole_works.outcome }}" = success
