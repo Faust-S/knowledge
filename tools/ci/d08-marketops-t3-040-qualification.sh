@@ -21,12 +21,12 @@ gate() {
 }
 case "${1:-}" in
  source)
-  test "$(git -C 'domain' rev-parse HEAD)" = '345f9f7227ca411d0617b4d58731d542d8ba816a'
-test "$(git -C 'site' rev-parse HEAD)" = '3a3a438a5b1cdbe30f416069b107689ab62f690f'
+  test "$(git -C 'domain' rev-parse HEAD)" = '76355fdd068febfa73753251c89d2ee2b1cd331e'
+test "$(git -C 'site' rev-parse HEAD)" = '345691eac9215b2ce478627b33bc5609d023d24c'
 test "$(git -C 't3' rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
 test "$(git -C 'assistant' rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
 test "$(git -C 't2' rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
-  test "$(git -C site rev-parse HEAD^{tree})" = 'bc9e951e99d05968c3e45038f2a1eceda47e5a3d'
+  test "$(git -C site rev-parse HEAD^{tree})" = '4f6cbd23303885c3611bf7cebdfb69757994d343'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core/src)" = 'ea6458132b8068102d90c63e6d37b100eafd26dc'
   test "$(git -C d06-site rev-parse HEAD)" = '13aa40468b69d5da90dc793a11b9ed34b4726165'
@@ -136,7 +136,7 @@ PY
   python - "$RUNNER_TEMP/d08-ORIGINAL_D05_SHARED.log" <<'PY'
 from pathlib import Path
 import re,sys
-allowed={"SOURCE_FACTORY","ORIGINAL_SOURCE_EXPORT","ORIGINAL_SOURCE_IMPORT","ORIGINAL_SHARED_READBACK","FOREIGN_WRITE_DENIED","ACCEPTANCE_NOT_CLAIMED","PROJECT_NATIVE_SAVE","TAMPERED_BASIS_DENIED","PROJECT_COLD_RESTART"}
+allowed={"SOURCE_FACTORY","ORIGINAL_SOURCE_EXPORT","ORIGINAL_SOURCE_IMPORT","ORIGINAL_SHARED_READBACK","FOREIGN_WRITE_DENIED","ACCEPTANCE_NOT_CLAIMED","PROJECT_NATIVE_SAVE","TAMPERED_BASIS_DENIED","PROJECT_COLD_RESTART","SEPARATE_WORKSPACE_LINK","PROJECT_ONLY_EXPORT","PROJECT_STANDALONE_RESTORE","SOURCE_HISTORY_WITHOUT_FOREIGN_COPY"}
 for line in Path(sys.argv[1]).read_text(errors="replace").splitlines():
     m=re.fullmatch(r"D08_D05_([A-Z_]+)=PASS",line)
     if m and m[1] in allowed: print(line)
@@ -162,7 +162,7 @@ print("D08_OFFLINE_DECLARED_FILES="+str(len(m["files"])))
 print("D08_PRODUCT_ACCEPTED=false")
 PY
   hosting_status=0
-  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 3a3a438a5b1cdbe30f416069b107689ab62f690f --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || hosting_status=$?
+  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 345691eac9215b2ce478627b33bc5609d023d24c --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || hosting_status=$?
   if test "$hosting_status" -eq 0; then
   python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY'
 import json,sys
