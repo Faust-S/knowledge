@@ -598,7 +598,7 @@ export async function qualifyOriginalC3OwnerOnProtectedK036({client,reconnect,an
 // history candidate. The boundary report is evidence, NOT acceptance of
 // incomplete, unauthorized or copied archives. All fixtures are synthetic.
 export async function observeProtectedOriginalC3Exchange({client,limitedExporter,ordinaryExporter,openEmpty,
-    anchorSchema,revisionSchema,schemaVersion,serviceId,containsArchiveText,check,same,expectReject,requireClosure=false,writeIncompleteFixture,readIncompleteFixture}){
+    anchorSchema,revisionSchema,schemaVersion,serviceId,containsArchiveText,check,same,expectReject,requireClosure=false,writeIncompleteFixture,readIncompleteFixture,onObservations}){
   const scope='qualification-c3-protected-exchange',copyScope=scope+'-copy';
   const options={historyMode:'protected',anchorSchema,revisionSchema,schemaVersion,serviceId};
   const open=(c,workspaceId,extra={})=>openK036C3QualificationOwner({client:c,workspaceId,...options,...extra});
@@ -607,12 +607,21 @@ export async function observeProtectedOriginalC3Exchange({client,limitedExporter
   const marker='qualification-protected-history-exclusive-original-name';
   const observe=async action=>{
     try{return {status:'RETURNED',value:await action()};}
-    catch(error){return {status:'REJECTED',code:typeof error?.code==='string'?error.code:null};}
+    catch(error){
+      const messages=[error?.details?.reason,error?.message,error?.cause?.message,error?.details?.message].filter(v=>typeof v==='string');
+      const reason=messages.flatMap(m=>m.match(/\b(?:protected_exchange_[a-z_]+|protected_revision_[a-z_]+|IMPORT_[A-Z_]+)\b/g)??[])[0];
+      return {status:'REJECTED',code:typeof error?.code==='string'?error.code:null,reason:reason??null};
+    }
   };
-  const summarize=({status,code})=>({status,...(code?{code}:{})});
+  const summarize=({status,code,reason})=>({status,...(code?{code}:{}),...(reason?{reason}:{})});
+  let importStage=null;
   const importArchive=async(c,archive,plan={mode:'full'})=>{
+    importStage='preview';
     const preview=await c.t2.importPreview(archive.bytes);
-    return c.t2.importCommit({preview_token:preview.preview_token,package_digest:preview.package_digest,plan});
+    importStage='commit';
+    const receipt=await c.t2.importCommit({preview_token:preview.preview_token,package_digest:preview.package_digest,plan});
+    importStage='committed';
+    return receipt;
   };
   await client.t1.createWorkspace({workspace_id:scope,profile:'personal'});
   await client.t1.commitObjectGraph({workspace_id:scope,idempotency_key:'exchange-original-material',
@@ -689,7 +698,7 @@ export async function observeProtectedOriginalC3Exchange({client,limitedExporter
     same('restored audit has only one additional revision',(await owner.owner.audit()).length,audit.length+1);
     return {exactHistory:true,materialBytes:true,resumed:true,idempotent:true};
   });
-  observations.sameIdRestore={...summarize(restored),...restored.value};
+  observations.sameIdRestore={...summarize(restored),stage:importStage,...restored.value};
   if(incomplete.status==='RETURNED'){
     const empty=await openEmpty();
     const r=await observe(()=>importArchive(empty,incomplete.value));
@@ -713,6 +722,7 @@ export async function observeProtectedOriginalC3Exchange({client,limitedExporter
   const copyRead=copiedWorkspace?await observe(()=>independent.t1.getObjectRevision(copyScope,'exchange-exclusive-1')):null;
   observations.independentCopy={...summarize(copied),workspaceCreated:!!copiedWorkspace,
     historyReadable:copyRead?.status==='RETURNED'&&!!copyRead.value,historyReadStatus:copyRead?.status??null};
+  onObservations?.({status:'PROTECTED_EXCHANGE_OBSERVED',...observations});
   if(requireClosure){
     same('complete same-ID archive restoration and method continuation',[observations.sameIdRestore.status,observations.sameIdRestore.exactHistory,observations.sameIdRestore.resumed,observations.sameIdRestore.idempotent],['RETURNED',true,true,true]);
     check('restricted exporter cannot expose historical marker',!observations.schemaRestricted.historySnapshotVisible);
