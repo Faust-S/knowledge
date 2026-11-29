@@ -1,0 +1,18 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-marketops-t3-040-qualification",
+  "prepared_sha": "5f2aeb413807d00e031faf73caab9617f4d64b93",
+  "profile": "complete-original-offline-exchange",
+  "revisions": {
+    "domain": "de259269462315bb00d358367682faf78055af6e",
+    "site": "5137afbb073ecb86b67b36370df29386cf65ee26",
+    "t3": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7",
+    "d06_site": "13aa40468b69d5da90dc793a11b9ed34b4726165",
+    "d03_site": "20786412752b27d899a307a93aef90d4ac665ab2",
+    "d10_site": "e626f93f96e8545a0a9438faf2934687be1982c7",
+    "d05_site": "1c394a28338f50d8552d53dea8110b055543b7da"
+  },
+  "reason": "qualify-d05-opening-period-coordination"
+}
