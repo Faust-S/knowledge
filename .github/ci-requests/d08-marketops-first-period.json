@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-marketops-first-period",
+  "prepared_sha": "41bd34993363966e8a925827506fbe624b57025c",
+  "profile": "first-period-standalone-marketops",
+  "revisions": {
+    "domain": "925a37ac330e2c4693ec31d6b937da5575a1003a",
+    "site": "9004029859ebd69388bb7c7efc35f0892b8c70bd"
+  },
+  "reason": "first-period-and-recurring-administrative-review"
+}
