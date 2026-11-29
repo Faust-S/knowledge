@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 196cf5eef40c1a1b81a10c53ff005a9fd170838a
+          ref: 72e635f87f80b1f342a64f604eef479c5ae6c061
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -39,6 +39,13 @@ jobs:
           }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-visual-analytics.log"
           echo "D10_VISUAL_ANALYTICS=PASS"
+          npm run check:crm > "$RUNNER_TEMP/d10-history-crm.log" 2>&1 || {
+            grep -E '^not ok [0-9]+' "$RUNNER_TEMP/d10-history-crm.log" | cut -d ' ' -f 1-3 || true
+            grep -oE 'TS[0-9]{4}|ARTBAZI_DEAL_HISTORY_[A-Z_]+' "$RUNNER_TEMP/d10-history-crm.log" | sort -u | head -30 || true
+            exit 1
+          }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-history-crm.log"
+          echo "D10_DEAL_HISTORY_CRM=PASS"
           npm run check:materials > "$RUNNER_TEMP/d10-material-source.log" 2>&1 || {
             grep -E '^not ok [0-9]+' "$RUNNER_TEMP/d10-material-source.log" | sed -E 's/^(not ok [0-9]+).*/\1/' || true
             grep -oE 'd10-materials\.test\.mjs:[0-9]+:[0-9]+|MATERIAL_REVERSE_INDEX_STALE' "$RUNNER_TEMP/d10-material-source.log" | sort -u || true
@@ -64,4 +71,4 @@ jobs:
       - name: Delete private logs
         if: ${{ always() }}
         shell: bash
-        run: rm -f "$RUNNER_TEMP"/d10-material-{install,source,static,types}.log "$RUNNER_TEMP/d10-visual-analytics.log"
+        run: rm -f "$RUNNER_TEMP"/d10-material-{install,source,static,types}.log "$RUNNER_TEMP/d10-visual-analytics.log" "$RUNNER_TEMP/d10-history-crm.log"
