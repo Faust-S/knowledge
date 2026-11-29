@@ -1,0 +1,15 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "site": "7b42f1428dd2ed171d2946210a1c9c58b699910d",
+  "siteTree": "f58d61008fef0ae9f622f8964d6dd78e4a7e7321",
+  "owner": "4df800a02028054bf66f022a32e3f802480f0e42",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "coreTree": "a47dcb97a932a9cc77b8870fdbba87bedd349ab3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "archive": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+  "profile": "t3-040-catalog-journal-remaining-gates",
+  "attempt": 18,
+  "workflow": "d06-t3-release-gate",
+  "prepared": "bcb3fdcd34ad4485979d256bcb6e764efd7a4c3f",
+  "reason": "Check exact changed catalog/journal routes and remaining original assistant and photo-bearing offline package gates; avoid repeating unchanged inherited native journey"
+}
