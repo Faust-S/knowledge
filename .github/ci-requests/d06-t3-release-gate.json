@@ -1,0 +1,15 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "site": "61db1991273a2b00e72eb1b1a751a78499d1fe24",
+  "siteTree": "a753078a0efdaf1bb233eaea0a94f0f547bb57d6",
+  "owner": "79a659e09f909c12033f5edc78b0d0db4dd137c2",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "coreTree": "a47dcb97a932a9cc77b8870fdbba87bedd349ab3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "archive": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+  "profile": "t3-040-p0-qualified-production-retention-only",
+  "attempt": 31,
+  "workflow": "d06-t3-release-gate",
+  "prepared": "360a0d7bfe1af62ec959bf4faa9219862118f556",
+  "reason": "Reuse completed exact P0 qualification; prepare production-origin Host and retain byte-verified inputs exclusively in the private D06 candidate branch"
+}
