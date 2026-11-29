@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: 1bb7d253d677d1784a62dde72bf73928ad8ea52b
-      SUBJECT_PIN: a1c8ecfd725e759754f6c5568752857d6b73442b
+      SITE_PIN: 9a2beb0c3ac954796ff6ab0edd32126b41d38d88
+      SUBJECT_PIN: eb22a097aa518b709c2d029d75f79161ea46639d
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=1bb7d253d677d1784a62dde72bf73928ad8ea52b --revision subject=a1c8ecfd725e759754f6c5568752857d6b73442b --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=9a2beb0c3ac954796ff6ab0edd32126b41d38d88 --revision subject=eb22a097aa518b709c2d029d75f79161ea46639d --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,13 +74,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 042f53ee0453abbd7fe18fa7ad6a439ebd61ceaa" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 5bdc1598bbb871cee7210acd9e9bc8fe17d35a02" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
             echo "D09_T3_INPUT $dir PASS"
           done
-          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = fc6e87b26a44d62eafdd54780ea84d25434c7fab
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = cbad115603aa5591821860242e53c7447c03241b
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-storyboard.ts)" = 3718ec7b52dafaa2d2415dedb79a1c15f62d833e
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-storyboard.test.ts)" = fe6aa226b43f0a45e89b1c54164994b6a0d380da
           echo D09_RUNTIME_STORYBOARD_RESTORED=PASS
@@ -116,7 +116,7 @@ jobs:
           const local=pack.skills.find(s=>s.id==="local-files");
           if(!local||!local.steps.some(s=>s.includes("несколько исходных .iwxa"))||!local.help.includes("до восьми файлов")||!local.steps.some(s=>s.includes("Сохранить сборник")))process.exit(1);
           const pin=JSON.parse(readFileSync("./private-site/runtime/t3-platform/0.4.0/release.json","utf8"));
-          if(pin.skills.sourceCommit!==process.env.SUBJECT_PIN||pin.skills.blob!=="fc6e87b26a44d62eafdd54780ea84d25434c7fab")process.exit(1);
+          if(pin.skills.sourceCommit!==process.env.SUBJECT_PIN||pin.skills.blob!=="cbad115603aa5591821860242e53c7447c03241b")process.exit(1);
           const motion=pack.skills.find(s=>s.id==="motion");
           if(!motion||motion.steps.join(" ").length>1000||!motion.steps.some(s=>s.includes("исключи цвета"))||!motion.steps.some(s=>s.includes("Цвета всех движений")))process.exit(1);
           D09_SKILLS
