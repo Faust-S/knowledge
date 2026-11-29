@@ -2,7 +2,7 @@ name: D07 TOP-1000 source qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-top1000-source/025c4b27c5382db66ee7f1601a0a6b4a44c627e0'
+      - 'ci/once/d07-top1000-source/025c4b27c5382db66ee7f1601a0a6b4a44c627e0-treefix'
     paths:
       - '.github/ci-requests/d07-top1000-qualification.json'
 permissions:
@@ -37,7 +37,7 @@ jobs:
           import json
           with open('.github/ci-requests/d07-top1000-qualification.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 TOP-1000 source qualification","site":"025c4b27c5382db66ee7f1601a0a6b4a44c627e0","domain":"6147df1d757d008f3f7742b3fee323af7deffae9","siteTree":"d74b50411289acc9ce4d011ddbd98c9a52d","domainTree":"fb528af91f03178c0d1ac7d0abb3bff0595469b7","scope":"source-only","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 TOP-1000 source qualification","site":"025c4b27c5382db66ee7f1601a0a6b4a44c627e0","domain":"6147df1d757d008f3f7742b3fee323af7deffae9","siteTree":"d74b50411289acc9ce4d011ddbd98c9f79d9a52d","domainTree":"fb528af91f03178c0d1ac7d0abb3bff0595469b7","scope":"source-only","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -66,7 +66,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private/site rev-parse HEAD)" = '025c4b27c5382db66ee7f1601a0a6b4a44c627e0'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'd74b50411289acc9ce4d011ddbd98c9a52d'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'd74b50411289acc9ce4d011ddbd98c9f79d9a52d'
           test "$(git -C private/domain rev-parse HEAD)" = '6147df1d757d008f3f7742b3fee323af7deffae9'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 'fb528af91f03178c0d1ac7d0abb3bff0595469b7'
           python3 - <<'PY'
