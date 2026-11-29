@@ -26,11 +26,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04-agent --revision site=09657de4df8f59acc54d5f9f8131a8ec0bb9e8fd --revision subject=538101b2a52b8f5f7fb2dfbf2bc148cca795a4b2 --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision agent=71d96b74d4f8b445001de82bbe1da40310a5931f
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04-agent --revision site=2ac0358529309150e54e8f907559aba6b836ccac --revision subject=538101b2a52b8f5f7fb2dfbf2bc148cca795a4b2 --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision agent=71d96b74d4f8b445001de82bbe1da40310a5931f
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 09657de4df8f59acc54d5f9f8131a8ec0bb9e8fd
+          ref: 2ac0358529309150e54e8f907559aba6b836ccac
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -78,7 +78,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = 09657de4df8f59acc54d5f9f8131a8ec0bb9e8fd
+          test "$(git -C private/site rev-parse HEAD)" = 2ac0358529309150e54e8f907559aba6b836ccac
           test "$(git -C private/domain rev-parse HEAD)" = 538101b2a52b8f5f7fb2dfbf2bc148cca795a4b2
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           test "$(git -C private/t2 rev-parse HEAD)" = 39a0b3205ea45a55c3db45b99f5bcf4f0283aef1
@@ -146,11 +146,18 @@ jobs:
           (cd "$D01_T2_SOURCE" && npx playwright install chromium) >"$RUNNER_TEMP/browser-install.log" 2>&1 || { echo D01_BROWSER_INSTALL_FAILED; exit 1; }
           python -m pip install --disable-pip-version-check -r private/agent/requirements-ci.txt >"$RUNNER_TEMP/agent-deps.log" 2>&1 || { echo D01_AGENT_DEPS_FAILED; exit 1; }
           python private/site/qa/d01-product-witness-2026-10-26/t3-agent-site-witness.py --agent-root private/agent --core-root original/core/packages/t3-core --site-root private/site >"$RUNNER_TEMP/agent-ui.log" 2>&1 || {
-            grep -E '^D01_AGENT_(ORIGINAL_MODEL_READY|LEARN_CONNECTION_PASS|REAL_LEARN_ANSWER_PASS|SNAPSHOT_PASS|COLD_LEARN_ANSWER_PASS|SAME_WEIGHTS_AND_RESTART_PASS|LEARN_FAILURE=)' "$RUNNER_TEMP/agent-ui.log" | cut -c1-400 || true
+            grep -E '^D01_AGENT_(ORIGINAL_MODEL_READY|LEARN_CONNECTION_PASS|REAL_LEARN_ANSWER_PASS|SNAPSHOT_PASS|COLD_LEARN_ANSWER_PASS|SAME_WEIGHTS_AND_RESTART_PASS|LEARN_FAILURE=|BROWSER_PERMISSION=|BROWSER_NETWORK=|NATIVE_HTTP=)' "$RUNNER_TEMP/agent-ui.log" | cut -c1-400 || true
             grep -E '^(RuntimeError|ValueError|PermissionError): [a-z][a-z0-9_]{2,100}$' "$RUNNER_TEMP/agent-ui.log" | tail -5 || true
             exit 1
           }
-          grep -E '^D01_AGENT_(ORIGINAL_MODEL_READY|LEARN_CONNECTION_PASS|REAL_LEARN_ANSWER_PASS|SNAPSHOT_PASS|COLD_LEARN_ANSWER_PASS|SAME_WEIGHTS_AND_RESTART_PASS)$' "$RUNNER_TEMP/agent-ui.log"
+          grep -E '^D01_AGENT_(ORIGINAL_MODEL_READY|LEARN_CONNECTION_PASS|REAL_LEARN_ANSWER_PASS|SNAPSHOT_PASS|COLD_LEARN_ANSWER_PASS|SAME_WEIGHTS_AND_RESTART_PASS) "$RUNNER_TEMP/agent-ui.log"
+      - name: Remove all private checkouts and temporary build files
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d01-t3-host" "$RUNNER_TEMP/platform-inputs.zip"
+          rm -f "$RUNNER_TEMP/"{subject,author,deps,skills,unified,verify,host,retain,build,hosting,links,browser-deps,browser-install,agent-deps,agent-ui}.log
+ "$RUNNER_TEMP/agent-ui.log"
       - name: Remove all private checkouts and temporary build files
         if: always()
         shell: bash
