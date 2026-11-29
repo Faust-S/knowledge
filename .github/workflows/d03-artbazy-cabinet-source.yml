@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/47ba2d24dd275ae4ba6cc934b3b9ecca559bb72f'
+      - 'ci/once/d03-artbazy-cabinet-source/faa17e0e50f220dd93b6f6f0df115682bd22f973'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -13,17 +13,40 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: 47ba2d24dd275ae4ba6cc934b3b9ecca559bb72f
-      SITE_TREE: de9a3a3a3226111ac29fddd1112e47e338fe934c
-      SUBJECT_PIN: 4d22b40202dd3a91c37fd289cda9d2307ca5ffc1
+      SITE_PIN: faa17e0e50f220dd93b6f6f0df115682bd22f973
+      SITE_TREE: 0f4aaec4b5088fc66644bdb3d74b23a30b126ba6
+      SUBJECT_PIN: 1033cff5c81247b314a32e1fd3994e5c5681ffd9
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       PUPPETEER_SKIP_DOWNLOAD: 'true'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     steps:
       - uses: actions/checkout@v4
         with:
+          path: ci-control
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Validate one-time request before private checkout
+        shell: bash
+        env:
+          EXPECTED_BEFORE: ${{ github.event.before }}
+        working-directory: ci-control
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$EXPECTED_BEFORE"
+          test "$(git rev-list --parents -n 1 HEAD | wc -w)" = 2
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d03-artbazy-cabinet-source.json')"
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const q=JSON.parse(readFileSync('.github/ci-requests/d03-artbazy-cabinet-source.json','utf8')),e=process.env;
+          if(q.workflow!=='d03-artbazy-cabinet-source'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.subject!==e.SUBJECT_PIN||q.core!==e.T3_PIN||q.assistant!=='c9d83058f0b84f150379038819f3db7c680ce537'||q.build!==false||q.profile!=='unified-cabinet-source-typecheck-only-t3-0.4.0'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-source/'+e.SITE_PIN)process.exit(1);
+          console.log('ONE_TIME_REQUEST=PASS');
+          JS
+      - uses: actions/checkout@v4
+        with:
           repository: Faust-S/artbazy.ru
-          ref: 47ba2d24dd275ae4ba6cc934b3b9ecca559bb72f
+          ref: faa17e0e50f220dd93b6f6f0df115682bd22f973
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -49,7 +72,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 4d22b40202dd3a91c37fd289cda9d2307ca5ffc1
+          ref: 1033cff5c81247b314a32e1fd3994e5c5681ffd9
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -102,15 +125,22 @@ jobs:
             echo COMMERCIAL_ORIGINAL_ALGORITHMS=FAIL
             status=1
           fi
-          if node --test w5-commercial-research-collection.test.mjs w5-commercial-study.test.mjs w5-b2b-study.test.mjs w5-b2b-portfolio.test.mjs w5-b2b-cohort.test.mjs w5-offer-execution.test.mjs w5-offer-execution-original.test.mjs w5-offer-plan.test.mjs w5-offer-plan-original.test.mjs w5-offer-decision-record.test.mjs w5-offer-decision-execution.test.mjs w5-offer-fact.test.mjs w5-offer-fact-effect.test.mjs >"$stage/COMMERCIAL_TESTS.log" 2>&1; then
+          if node --test w5-commercial-research-collection.test.mjs w5-commercial-study.test.mjs w5-b2b-study.test.mjs w5-b2b-portfolio.test.mjs w5-b2b-cohort.test.mjs w5-offer-execution.test.mjs w5-offer-execution-original.test.mjs w5-offer-plan.test.mjs w5-offer-plan-original.test.mjs w5-offer-decision-record.test.mjs w5-offer-decision-execution.test.mjs w5-offer-fact.test.mjs w5-offer-payment.test.mjs w5-offer-fact-effect.test.mjs >"$stage/COMMERCIAL_TESTS.log" 2>&1; then
             echo COMMERCIAL_TESTS=PASS
           else
             echo COMMERCIAL_TESTS=FAIL
-            grep -E '^not ok [0-9]+ ' "$stage/COMMERCIAL_TESTS.log" || true
-            grep -oE '\b(OFFER_EFFECT|DECISION_EFFECT)_[A-Z0-9_]{3,100}\b' "$stage/COMMERCIAL_TESTS.log" | sort -u || true
+            grep -oE '^not ok [0-9]+' "$stage/COMMERCIAL_TESTS.log" || true
+            grep -oE '\b(OFFER_EFFECT|OFFER_PAYMENT|DECISION_EFFECT)_[A-Z0-9_]{3,100}\b' "$stage/COMMERCIAL_TESTS.log" | sort -u || true
             status=1
           fi
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/COMMERCIAL_TESTS.log" || true
+          if node verify-w5-payment-primary-records.mjs >"$stage/PAYMENT_PRIMARY.log" 2>&1; then
+            echo PAYMENT_PRIMARY=PASS
+            node -e 'const j=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));console.log("PAYMENT_PRIMARY_TESTS="+j.passed+"/"+j.total)' "$stage/PAYMENT_PRIMARY.log"
+          else
+            echo PAYMENT_PRIMARY=FAIL
+            status=1
+          fi
           exit "$status"
       - name: Cabinet and route qualification without site build
         if: success() || failure()
@@ -132,7 +162,7 @@ jobs:
           import {readFileSync} from 'node:fs';
           const s=readFileSync(process.argv[2],'utf8');
           for(const m of [...s.matchAll(/(?:^|\n)([A-Za-z0-9_./$-]+\.(?:tsx?|mts|cts))\((\d+),(\d+)\): error (TS\d{4})/g)].slice(0,100))console.log('TYPE_ERROR '+m[1]+':'+m[2]+':'+m[3]+' '+m[4]);
-          for(const c of [...new Set(s.match(/\b(?:OFFER_EFFECT_[A-Z0-9_]{3,100}|DECISION_EFFECT_[A-Z0-9_]{3,100}|ARTBAZY_[A-Z0-9_]{3,100}|T3_[A-Z0-9_]{3,100}|ERR_[A-Z0-9_]{3,80}|PUBLIC_[A-Z0-9_]{3,80}|SOURCE_SYNTAX|SERVICE_DISPATCH_MISSING|CALCULATOR_SOURCE_MISSING|SITE_ENTRY_ID|SITE_ENTRY_KIND|MODULE_NOT_FOUND|SyntaxError|AssertionError|TypeError|ReferenceError)\b/g)||[])].slice(0,40))console.log('ERROR_CODE='+c);
+          for(const c of [...new Set(s.match(/\b(?:OFFER_EFFECT_[A-Z0-9_]{3,100}|OFFER_PAYMENT_[A-Z0-9_]{3,100}|DECISION_EFFECT_[A-Z0-9_]{3,100}|ARTBAZY_[A-Z0-9_]{3,100}|T3_[A-Z0-9_]{3,100}|ERR_[A-Z0-9_]{3,80}|PUBLIC_[A-Z0-9_]{3,80}|SOURCE_SYNTAX|SERVICE_DISPATCH_MISSING|CALCULATOR_SOURCE_MISSING|SITE_ENTRY_ID|SITE_ENTRY_KIND|MODULE_NOT_FOUND|SyntaxError|AssertionError|TypeError|ReferenceError)\b/g)||[])].slice(0,40))console.log('ERROR_CODE='+c);
           for(const m of [...s.matchAll(/(?:^|\n)not ok (\d+) /g)].slice(0,40))console.log('FAILED_TEST_INDEX='+m[1]);
           JS
             fi
