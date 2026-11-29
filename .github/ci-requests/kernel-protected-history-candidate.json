@@ -1,0 +1,11 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "389e365dcd29b4d939f50b1e915f7601a13e05b6",
+  "profile": "w07-protected-exchange-copy",
+  "pins": {
+    "t2Candidate": "0ef367272ce58d9f72d1126ed291590a0a3e45e2",
+    "workflowKnowledge": "f67a01007d6efd9f1ab59b7dfba8fc8cddd4bd36",
+    "priorCandidate": "b926893edc4532a6f35e4feb9e11e0a9f60aba7f"
+  },
+  "reason": "Qualify exact original independent copy with durable Event provenance, local edits, cold restoration and copy of copy"
+}
