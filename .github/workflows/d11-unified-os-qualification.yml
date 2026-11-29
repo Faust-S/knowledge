@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
       - name: Admit one exact T3 request
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-unified-os-qualification --profile unified-os-qualification --revision domain=cf22d49b99407526afd50580934d433461f5ba4f --revision site=8de194cdaa1776b616c98a4ca33e7879dd7271bc --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-unified-os-qualification --profile unified-os-qualification --revision domain=636e365e47f42e6451e8e57067c3aaab2291f1f8 --revision site=82ac7df301563878c356a61da151c23a16af7f14 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
           if ($LASTEXITCODE -ne 0) { throw "D11_REQUEST_INVALID" }
       - name: Verify published stable T3 engineering release
         env:
@@ -99,14 +99,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 8de194cdaa1776b616c98a4ca33e7879dd7271bc
+          ref: 82ac7df301563878c356a61da151c23a16af7f14
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: cf22d49b99407526afd50580934d433461f5ba4f
+          ref: 636e365e47f42e6451e8e57067c3aaab2291f1f8
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -128,13 +128,13 @@ jobs:
           node-version: '22.16.0'
       - name: Verify exact T3 source and 56 D11 canonical mirrors
         run: |
-          if ((git -C site rev-parse HEAD).Trim() -ne "8de194cdaa1776b616c98a4ca33e7879dd7271bc" -or
-              (git -C domain rev-parse HEAD).Trim() -ne "cf22d49b99407526afd50580934d433461f5ba4f" -or
+          if ((git -C site rev-parse HEAD).Trim() -ne "82ac7df301563878c356a61da151c23a16af7f14" -or
+              (git -C domain rev-parse HEAD).Trim() -ne "636e365e47f42e6451e8e57067c3aaab2291f1f8" -or
               (git -C t3 rev-parse HEAD).Trim() -ne "55bce290ae6ae46504ce3952112d9ec80792b2a3" -or
               (git -C t3 rev-parse "HEAD^{tree}").Trim() -ne "defba0b7f2074bc8bd2ac6a981495454be9f7fbe" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core/src").Trim() -ne "ea6458132b8068102d90c63e6d37b100eafd26dc" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core").Trim() -ne "a47dcb97a932a9cc77b8870fdbba87bedd349ab3") { throw "D11_T3_PIN_MISMATCH" }
-          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "9f830d45f83dbb558c014c55029281296b0599f7") { throw "D11_SITE_TREE_PIN_MISMATCH" }
+          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "8713865c7a3c61b35f08dd548c32b7bcb29de1ba") { throw "D11_SITE_TREE_PIN_MISMATCH" }
           $o=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/operations/source.json | ConvertFrom-Json
           $m=Get-Content -Raw -Encoding UTF8 site/src/lib/logistics/professional-methods-source.json | ConvertFrom-Json
           $a=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/os-work-areas-source.json | ConvertFrom-Json
@@ -144,7 +144,7 @@ jobs:
             if ((git -C domain rev-parse "HEAD:$($f.sourcePath)").Trim() -ne $f.blob -or (git -C site rev-parse "HEAD:$($f.localPath)").Trim() -ne $f.blob) { throw "D11_MIRROR_MISMATCH" }
           }
           Write-Output "D11_MIRRORS=56/56 PASS"
-          foreach ($row in @(@{path="src";sha="79778e5c3d4456a550ccb4091095a58779b87419"},@{path="public";sha="23e6b27c693def848363e8b50be260345ceec985"},@{path="runtime/d11-module";sha="9ff7e562012c9d6bd92ee66c93161e150fd5778f"})) {
+          foreach ($row in @(@{path="src";sha="0cfcfd8d3fc3a559195933d897859578756680ba"},@{path="public";sha="69066db5f38a9d4f7b381d53150b7f56f51cc08c"},@{path="runtime/d11-module";sha="80575948300be99a54028facb2a32c65bc46214c"})) {
             if ((git -C site rev-parse "HEAD:$($row.path)").Trim() -ne $row.sha) { throw "D11_PRODUCT_TREE_CHANGED" }
           }
           Write-Output "D11_PRODUCT_TREE_PINNED=PASS"
@@ -155,7 +155,7 @@ jobs:
             if ((git -C assistant rev-parse "HEAD:$($p.sourceRoot)/$($f.path)").Trim() -ne $f.blob) { throw "D11_ASSISTANT_BLOB_MISMATCH" }
           }
           $s=Get-Content -Raw -Encoding UTF8 site/runtime/t3-platform/0.4.0/domain-skills.json | ConvertFrom-Json
-          if ($s.sourceCommit -ne "cf22d49b99407526afd50580934d433461f5ba4f" -or (git -C domain rev-parse "HEAD:$($s.sourcePath)").Trim() -ne $s.sourceBlob -or (git -C site rev-parse "HEAD:$($s.publishedPath)").Trim() -ne $s.sourceBlob) { throw "D11_SKILL_MIRROR_MISMATCH" }
+          if ($s.sourceCommit -ne "636e365e47f42e6451e8e57067c3aaab2291f1f8" -or (git -C domain rev-parse "HEAD:$($s.sourcePath)").Trim() -ne $s.sourceBlob -or (git -C site rev-parse "HEAD:$($s.publishedPath)").Trim() -ne $s.sourceBlob) { throw "D11_SKILL_MIRROR_MISMATCH" }
           Write-Output "D11_T3_ASSISTANT_FILES=4/4 PASS"
           Write-Output "D11_T3_CANONICAL_SKILLS=PASS"
           $archive=Join-Path $env:RUNNER_TEMP "d11-t3-platform-input/platform-inputs.zip"
@@ -203,6 +203,17 @@ jobs:
           } else { Write-Output "D11_TYPES=PASS" }
           if ($status -ne 0) { throw "D11_SOURCE_REGRESSION_FAILED" }
           Write-Output "D11_T3_SITE_SOURCE=PASS"
+      - name: Canonical professional project guidance
+        working-directory: domain
+        run: |
+          $log=Join-Path $env:RUNNER_TEMP "d11-subject-project-guidance.log"
+          & node --test tests/os-public-assistant-project-guidance.test.mjs *> $log
+          $exit=$LASTEXITCODE
+          Get-Content $log | ForEach-Object {
+            if ($_ -match '^# (tests|pass|fail|skipped) [0-9]+$') { Write-Output $_ }
+          }
+          if ($exit -ne 0) { throw "D11_SUBJECT_PROJECT_GUIDANCE_FAILED" }
+          Write-Output "D11_SUBJECT_PROJECT_GUIDANCE=PASS"
       - name: Original assistant validates actual public D11 skills
         working-directory: site
         run: |
@@ -213,7 +224,7 @@ jobs:
           import {pathToFileURL} from "node:url";
           const {validateSkillPack,rankSkills,routeSkill}=await import(pathToFileURL(resolve(process.env.D11_ASSISTANT_SOURCE,"skill-runtime.mjs")).href);
           const p=validateSkillPack(JSON.parse(readFileSync("public/assets/d11-assistant-skills.json","utf8")));
-          if(p.skills.length!==18||p.version!=="1.4.0"||p.formHints.length!==15||p.resultHints.length!==16||p.formHints.flatMap(h=>h.fields).length!==72||p.formHints.flatMap(h=>h.fields).filter(f=>f.kind==="omit").length!==12)throw Error("D11_SKILL_SCOPE");
+          if(p.skills.length!==18||p.version!=="1.5.0"||p.formHints.length!==15||p.resultHints.length!==16||p.formHints.flatMap(h=>h.fields).length!==72||p.formHints.flatMap(h=>h.fields).filter(f=>f.kind==="omit").length!==12)throw Error("D11_SKILL_SCOPE");
           for(const s of p.skills)if(routeSkill(p,s.route)!==s||!rankSkills(p,s.triggers[0]).some(x=>x.id===s.id))throw Error("D11_SKILL_ROUTE");
           console.log("D11_T3_SKILLS=18/18 PASS");
           if(p.formHints.some(h=>h.skillId==="logistics-order-execution")||p.resultHints.flatMap(h=>h.advice||[]).length!==48)throw Error("D11_SKILL_SCOPE");
