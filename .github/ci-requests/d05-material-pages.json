@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-material-pages",
+  "prepared_sha": "19238d638b929330df3ffb8a14992939eeaede39",
+  "profile": "0.4.0-product-next-route-material-visuals",
+  "revisions": {
+    "site": "4c2884ac87262e1dabb2885df89432c2fc47c311",
+    "subject": "0da4e683951e7516e7d87a69efe0f9216a6c7ceb",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
