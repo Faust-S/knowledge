@@ -1,0 +1,16 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "b2d410900e52f8e7bbe4fd5eb6a0a5a2b0346228",
+  "site": "b43295ebf37083e1cf93bd99efbf57608926dfac",
+  "siteTree": "bfd209d6916ebce3d5927cc5d569750580885ed6",
+  "subject": "af4a4e660f258547a48496f15d8ea42912c9449e",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "d06Cost": "162bc31cf246ed5969a8df572de01ba6eaaa95df",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify exact native D06 startup cost object, selected equipment capex and original D03 economics, without new owner functions or site build"
+}
