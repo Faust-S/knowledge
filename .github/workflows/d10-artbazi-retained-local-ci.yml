@@ -1,0 +1,98 @@
+name: D10 one-time retention and isolated committed checkout
+on:
+  push:
+    branches: [ci/once/d10-t3-040-materials-b45616ee]
+    paths: [.github/workflows/d10-artbazi-retained-local-ci.yml]
+permissions:
+  contents: read
+jobs:
+  retained-local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout exact D10 candidate
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazi.ru
+          ref: 1270281dcdf62cab07e102d20ca4c9b8f495c2a1
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - name: Checkout original T3 release source
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
+          path: original
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.2"
+      - name: Exact original released archive and frozen site dependencies
+        working-directory: site
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/d10-retain-input"
+          curl --fail --location --silent --show-error --retry 3 --output "$RUNNER_TEMP/d10-retain-input/platform-inputs.zip" https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip
+          echo "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964  $RUNNER_TEMP/d10-retain-input/platform-inputs.zip" | sha256sum -c --status
+          bun install --frozen-lockfile > "$RUNNER_TEMP/d10-retain-install.log" 2>&1
+      - name: Exact one-time preparation and idempotent reuse
+        working-directory: site
+        shell: bash
+        run: |
+          if npm run prepare:t3:retained -- "$GITHUB_WORKSPACE/original" "$RUNNER_TEMP/d10-retain-input/platform-inputs.zip" > "$RUNNER_TEMP/d10-retain-prepare.log" 2>&1; then
+            grep -q '"status":"RETAINED_INPUTS_PREPARED"' "$RUNNER_TEMP/d10-retain-prepare.log"
+            echo "D10_RETAIN_PREPARE=PASS"
+          else
+            grep -oE 'D10_T3_INPUT_[A-Z0-9_]+|TS[0-9]{4}|ERR_[A-Z0-9_]+|ENOENT|EEXIST|EXDEV' "$RUNNER_TEMP/d10-retain-prepare.log" | sort -u | head -30 || true
+            echo "::error::D10_RETAIN_PREPARE=FAIL"; exit 1
+          fi
+          # Supply a nonexistent source path: valid retained bytes must be reused,
+          # never compile again. Archive identity must still be checked.
+          npm run prepare:t3:retained -- "$RUNNER_TEMP/no-core-checkout" "$RUNNER_TEMP/d10-retain-input/platform-inputs.zip" > "$RUNNER_TEMP/d10-retain-repeat.log" 2>&1
+          grep -q '"status":"RETAINED_INPUTS_ALREADY_VALID"' "$RUNNER_TEMP/d10-retain-repeat.log"
+          echo "D10_RETAIN_IDEMPOTENT=PASS"
+          test ! -e runtime/t3-platform/0.4.0/.d10-retention-lock
+      - name: Commit only verified inputs in disposable local Git database
+        working-directory: site
+        shell: bash
+        run: |
+          git diff --cached --quiet
+          prefix=runtime/t3-platform/0.4.0
+          git add -f -- "$prefix/platform-inputs.zip" "$prefix/prepared-host"
+          git diff --cached --name-only -z | python3 -c 'import sys; p=[x for x in sys.stdin.buffer.read().split(b"\x00") if x]; r=b"runtime/t3-platform/0.4.0/"; assert len(p)>5 and r+b"platform-inputs.zip" in p and r+b"prepared-host/d10-host-input.json" in p and all(x==r+b"platform-inputs.zip" or x.startswith(r+b"prepared-host/") for x in p)'
+          git -c user.name="IWXA local qualification" -c user.email="iwxa-qualification@users.noreply.github.com" commit --quiet -m "Disposable local retention witness, never published"
+          npm run check:t3:retained > "$RUNNER_TEMP/d10-retain-committed.log" 2>&1
+          grep -E '^D10_T3_RETAINED_COMMITTED(_FILES)?=(PASS|[0-9]+)$' "$RUNNER_TEMP/d10-retain-committed.log"
+          git clone --quiet --local --no-hardlinks . "$RUNNER_TEMP/d10-retained-clean"
+          echo "D10_RETAIN_LOCAL_GIT_ONLY=PASS"
+      - name: Build from a new clean checkout without original preparation inputs
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/original" "$GITHUB_WORKSPACE/site" "$RUNNER_TEMP/d10-retain-input"
+          test ! -e "$GITHUB_WORKSPACE/original"
+          test ! -e "$GITHUB_WORKSPACE/site"
+          cd "$RUNNER_TEMP/d10-retained-clean"
+          git remote remove origin
+          test -z "$(git status --porcelain)"
+          npm run check:t3:retained > "$RUNNER_TEMP/d10-retain-clean-check.log" 2>&1
+          grep -E '^D10_T3_RETAINED_COMMITTED(_FILES)?=(PASS|[0-9]+)$' "$RUNNER_TEMP/d10-retain-clean-check.log"
+          bun install --frozen-lockfile > "$RUNNER_TEMP/d10-retain-clean-install.log" 2>&1
+          if npm run build:t3:site > "$RUNNER_TEMP/d10-retain-clean-build.log" 2>&1; then
+            echo "D10_RETAIN_CLEAN_CHECKOUT_BUILD=PASS"
+          else
+            grep -oE 'D10_T3_(BUILD|ASSEMBLY)_PHASE=[A-Z_]+|D10_T3_INPUT_[A-Z0-9_]+|MATERIAL_[A-Z_]+|TS[0-9]{4}' "$RUNNER_TEMP/d10-retain-clean-build.log" | tail -30 || true
+            echo "::error::D10_RETAIN_CLEAN_CHECKOUT_BUILD=FAIL"; exit 1
+          fi
+          npm run check:materials:dist > "$RUNNER_TEMP/d10-retain-materials.log" 2>&1
+          grep -E '^D10_MATERIALS_(STATIC_PAGES|OFFLINE_PAGES|ASSISTANT_PAGES|REVERSE_SERVICES|REVERSE_CASES|DIST)=(PASS|[0-9]+)$' "$RUNNER_TEMP/d10-retain-materials.log"
+          echo "D10_REMOTE_PRIVATE_RETENTION=NOT_RUN"
+      - name: Destroy private local witness and logs
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          rm -rf "$RUNNER_TEMP/d10-retained-clean" "$RUNNER_TEMP/d10-retain-input"
+          rm -f "$RUNNER_TEMP"/d10-retain-*.log
