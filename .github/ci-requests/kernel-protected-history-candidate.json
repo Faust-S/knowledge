@@ -1,0 +1,12 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "f8baa6c9c2695324ce1cfb11b322b414946b5f03",
+  "profile": "w08-protected-agent-setup-admission",
+  "pins": {
+    "t2Candidate": "0ef367272ce58d9f72d1126ed291590a0a3e45e2",
+    "workflowKnowledge": "b1a87b7be4c9a9fa70ae37bb82b61ab339085be8",
+    "agent": "69c7c7dd3f61fcacc4beaa651b675c6290fcf812",
+    "nativeOwner": "996567253f4d16388010ff7dfd6725cb7ff5c138"
+  },
+  "reason": "Admit actual protected history Agent One Dist and exact native owner through the existing Agent Setup package boundary"
+}
