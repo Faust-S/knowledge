@@ -1,0 +1,12 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "3ed83777d466779dafa58a586c9f59aa6d1a5f1f",
+  "profile": "w08-native-signed-history-baseline",
+  "pins": {
+    "t2Candidate": "0ef367272ce58d9f72d1126ed291590a0a3e45e2",
+    "workflowKnowledge": "1102d8d069ea23e5fceb7c4a952e18c60130d52a",
+    "nativeOwner": "77609f8b7fabff826071b3871adb8d56e6ea2b19",
+    "nativeBaseline": "d073d9e699efc7b2d38d656a00235098bd09f308"
+  },
+  "reason": "Isolate original native Control history tests, compare exact legacy regression with unchanged installed owner, and qualify actual addressed signed read"
+}
