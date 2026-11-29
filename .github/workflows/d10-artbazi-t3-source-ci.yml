@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 3dc3e5c5eef2983a26c3ffc7eaf7092f6fb14f24
+          ref: 9c41af912e748a958459f0533dc17765bcae7e28
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi
-          ref: 7dbbc407567658db821d498b218aff4a7928644a
+          ref: cf4431325045ad662a72c9b0025c3fa87601d648
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -86,6 +86,9 @@ jobs:
           cmp -s src/crm/external-inquiry-import.mjs ../site/runtime/artbazi-module/runtime/external-inquiry-import.mjs
           cmp -s src/crm/external-inquiry-import.d.mts ../site/runtime/artbazi-module/runtime/external-inquiry-import.d.mts
           echo "D10_T3_CANONICAL_INQUIRY_IMPORT=PASS"
+          cmp -s src/commercial/channel-efficiency.mjs ../site/runtime/artbazi-module/runtime/channel-efficiency.mjs
+          cmp -s src/commercial/channel-efficiency.d.mts ../site/runtime/artbazi-module/runtime/channel-efficiency.d.mts
+          echo "D10_T3_CANONICAL_CHANNEL_EFFICIENCY=PASS"
           cmp -s src/crm/deal-history.mjs ../site/runtime/artbazi-module/runtime/deal-history.mjs
           cmp -s src/crm/deal-history.d.mts ../site/runtime/artbazi-module/runtime/deal-history.d.mts
           echo "D10_T3_CANONICAL_DEAL_HISTORY=PASS"
@@ -391,6 +394,7 @@ jobs:
               grep -E '^D10_CASE008_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
               grep -E '^D10_CASE008_KERNEL_EXPENSE_READBACK=PASS$' "$log" || true
               grep -E '^D10_CASE008_KERNEL_IMPORT_SOURCE_FOCUSED=PASS$' "$log" || true
+              grep -E '^D10_CASE008_KERNEL_CHANNEL_(NEGATIVE_SPEND_AND_UNKNOWN_RECEIPTS|ECONOMICS_ORDER)=PASS$' "$log" || true
               grep -E '^D10_CASE008_KERNEL_IMPORT_(PREVIEW_NO_WRITE|PARTIAL_AND_EXACT_READBACK|COLD_REIMPORT_NO_DUPLICATE|REVERSAL_AND_SOURCE_CONFLICT)=PASS$' "$log" || true
               grep -E '^D10_CASE009_SEARCH_PROBE=[0-9]+:[0-9]+:[01]:[01]:[0-9]+:[0-9]+$' "$log" || true
               grep -E '^D10_CASE009_SEARCH_RESULT_PROBE=[0-9]+:[0-9]+:[0-9]+:-?[0-9]+:-?[0-9]+:-?[0-9]+$' "$log" || true
@@ -451,6 +455,7 @@ jobs:
               grep -E '^D10_CASE008_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
               grep -E '^D10_CASE008_KERNEL_EXPENSE_READBACK=PASS$' "$log" || true
               grep -E '^D10_CASE008_KERNEL_IMPORT_SOURCE_FOCUSED=PASS$' "$log" || true
+              grep -E '^D10_CASE008_KERNEL_CHANNEL_(NEGATIVE_SPEND_AND_UNKNOWN_RECEIPTS|ECONOMICS_ORDER)=PASS$' "$log" || true
               grep -E '^D10_CASE008_KERNEL_IMPORT_(PREVIEW_NO_WRITE|PARTIAL_AND_EXACT_READBACK|COLD_REIMPORT_NO_DUPLICATE|REVERSAL_AND_SOURCE_CONFLICT)=PASS$' "$log" || true
               grep -E '^D10_CASE009_SEARCH_PROBE=[0-9]+:[0-9]+:[01]:[01]:[0-9]+:[0-9]+$' "$log" || true
               grep -E '^D10_CASE009_SEARCH_RESULT_PROBE=[0-9]+:[0-9]+:[0-9]+:-?[0-9]+:-?[0-9]+:-?[0-9]+$' "$log" || true
@@ -524,6 +529,7 @@ jobs:
               grep -E '^D10_CASE008_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
               grep -E '^D10_CASE008_KERNEL_EXPENSE_READBACK=PASS$' "$log" || true
               grep -E '^D10_CASE008_KERNEL_IMPORT_SOURCE_FOCUSED=PASS$' "$log" || true
+              grep -E '^D10_CASE008_KERNEL_CHANNEL_(NEGATIVE_SPEND_AND_UNKNOWN_RECEIPTS|ECONOMICS_ORDER)=PASS$' "$log" || true
               grep -E '^D10_CASE008_KERNEL_IMPORT_(PREVIEW_NO_WRITE|PARTIAL_AND_EXACT_READBACK|COLD_REIMPORT_NO_DUPLICATE|REVERSAL_AND_SOURCE_CONFLICT)=PASS$' "$log" || true
               grep -E '^D10_CASE009_SEARCH_PROBE=[0-9]+:[0-9]+:[01]:[01]:[0-9]+:[0-9]+$' "$log" || true
               grep -E '^D10_CASE009_SEARCH_RESULT_PROBE=[0-9]+:[0-9]+:[0-9]+:-?[0-9]+:-?[0-9]+:-?[0-9]+$' "$log" || true
