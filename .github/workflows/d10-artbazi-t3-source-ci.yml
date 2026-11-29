@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 9ee8f16315ffd33d68e87d8f26f241d0811b49e6
+          ref: e539ac095bd2334c4d8eb24525946a28b49ffb74
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi
-          ref: d39273721477a7bc531862172e139ab0d19f734b
+          ref: dbaa6ab7608aff8471407908c32bbe69448461c8
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -337,7 +337,7 @@ jobs:
               grep -E '^D10_CASE010_KERNEL_SALES_PORTFOLIO_(GROUPS|REFUND_COLD)=PASS$' "$log" || true
               grep -E '^D10_CASE010_KERNEL_(PAYMENT_REVIEW_TASK_RESULT|SALES_REVIEW_DECISION_RESULT|REVIEW_PRESERVES_ACCEPTED_ECONOMICS)=PASS$' "$log" || true
               grep -E '^D10_CASE010_KERNEL_(OFFER_OBSERVATION_(WAITING|ACTION_LINK)|ORIGINAL_ASSISTANT_SALES_CONTEXT)=PASS$' "$log" || true
-              grep -E '^D10_CASE010_KERNEL_PRESENTED_FORECAST_UNKNOWN_HISTORY=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_(PRESENTED_FORECAST_UNKNOWN_HISTORY|ORIGINAL_ASSISTANT_FORECAST_CONTEXT)=PASS$' "$log" || true
               grep -E '^D10_CASE010_KERNEL_ECONOMICS_(DRAFT|SAVED|RELOAD|COMPANY_REVIEW)=PASS$' "$log" || true
               grep -E '^D10_CASE009_KERNEL_(DEAL_HISTORY_COMPANY|LOSS_REASON_SAVED|REOPENED_FROM_LOSS_REVIEW|LOSS_HISTORY_COLD_READBACK|PIPELINE_NO_MATCH|COMPLETE_PIPELINE_SEARCH)=PASS$' "$log" || true
               passed=$((passed+1))
