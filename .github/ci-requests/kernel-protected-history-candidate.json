@@ -1,0 +1,11 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "041138596a4c3ab2f6b975e281d7c85b9238caf9",
+  "profile": "w07-protected-exchange-eight-families",
+  "pins": {
+    "t2Candidate": "0ef367272ce58d9f72d1126ed291590a0a3e45e2",
+    "workflowKnowledge": "b450c04adffb3d1a527421dc9f8392729108fdf1",
+    "priorCandidate": "b926893edc4532a6f35e4feb9e11e0a9f60aba7f"
+  },
+  "reason": "Qualify independent original Exchange across all eight producer families with exact references, tombstones and cold restore"
+}
