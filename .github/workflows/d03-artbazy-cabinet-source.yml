@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/87b1f9c8700ef3abbb679b015d70deacb14b4a86'
+      - 'ci/once/d03-artbazy-cabinet-source/d0bc3795e0637d74cfe0577c575808d2bcc13837'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -13,15 +13,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: 87b1f9c8700ef3abbb679b015d70deacb14b4a86
-      SITE_TREE: 7f05d87b8c4c574c1b5d4e2065eb19599a805544
-      SUBJECT_PIN: 188e2319d004736359ae3f46692f6e664a1c548b
+      SITE_PIN: d0bc3795e0637d74cfe0577c575808d2bcc13837
+      SITE_TREE: 750ebb4b5c404727529b7494ba59765cbffc1322
+      SUBJECT_PIN: 394e8a8c138bee8d424f84ac55fcc9c309b35a53
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       D10_PIN: 196cf5eef40c1a1b81a10c53ff005a9fd170838a
       D10_PLAN_PIN: 67d609b5fc65e8bd4df4db8a557233261771b3b6
       D05_FACT_PIN: a69aa0d3ee51b671672fe7c5500add5add9dfba7
       D06_COST_PIN: 162bc31cf246ed5969a8df572de01ba6eaaa95df
       D07_WORK_PIN: a43b73bf5a512fd431e3c4221eb0a63d352ab999
+      D11_ECONOMICS_PIN: b38fcd3d32b92de6c2d9527bc514f9958cc17af5
       PUPPETEER_SKIP_DOWNLOAD: 'true'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     steps:
@@ -45,13 +46,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-artbazy-cabinet-source.json','utf8')),e=process.env;
-          if(q.workflow!=='d03-artbazy-cabinet-source'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.subject!==e.SUBJECT_PIN||q.core!==e.T3_PIN||q.d10!==e.D10_PIN||q.d10Plan!==e.D10_PLAN_PIN||q.d05Fact!==e.D05_FACT_PIN||q.d06Cost!==e.D06_COST_PIN||q.d07Work!==e.D07_WORK_PIN||q.assistant!=='c9d83058f0b84f150379038819f3db7c680ce537'||q.build!==false||q.profile!=='unified-cabinet-source-typecheck-only-t3-0.4.0'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-source/'+e.SITE_PIN)process.exit(1);
+          if(q.workflow!=='d03-artbazy-cabinet-source'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.subject!==e.SUBJECT_PIN||q.core!==e.T3_PIN||q.d10!==e.D10_PIN||q.d10Plan!==e.D10_PLAN_PIN||q.d05Fact!==e.D05_FACT_PIN||q.d06Cost!==e.D06_COST_PIN||q.d07Work!==e.D07_WORK_PIN||q.d11Economics!==e.D11_ECONOMICS_PIN||q.assistant!=='c9d83058f0b84f150379038819f3db7c680ce537'||q.build!==false||q.profile!=='unified-cabinet-source-typecheck-only-t3-0.4.0'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-source/'+e.SITE_PIN)process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 87b1f9c8700ef3abbb679b015d70deacb14b4a86
+          ref: d0bc3795e0637d74cfe0577c575808d2bcc13837
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -77,7 +78,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 188e2319d004736359ae3f46692f6e664a1c548b
+          ref: 394e8a8c138bee8d424f84ac55fcc9c309b35a53
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -139,6 +140,17 @@ jobs:
           persist-credentials: false
           show-progress: false
           fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics.ru
+          ref: b38fcd3d32b92de6c2d9527bc514f9958cc17af5
+          token: ${{ secrets.DOMEN }}
+          path: private-d11-economics
+          sparse-checkout: |
+            runtime/d11-module/operations
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 1
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
@@ -186,7 +198,7 @@ jobs:
             echo COMMERCIAL_ORIGINAL_ALGORITHMS=FAIL
             status=1
           fi
-          if node --test w5-commercial-research-collection.test.mjs w5-commercial-study.test.mjs w5-b2b-study.test.mjs w5-b2b-portfolio.test.mjs w5-b2b-cohort.test.mjs w5-offer-execution.test.mjs w5-offer-execution-original.test.mjs w5-offer-plan.test.mjs w5-offer-plan-original.test.mjs w5-offer-decision-record.test.mjs w5-offer-decision-execution.test.mjs w5-offer-fact.test.mjs w5-offer-payment.test.mjs w5-production-dispatch-detail.test.mjs w5-production-return-detail.test.mjs w5-offer-dispatch.test.mjs w5-offer-fact-effect.test.mjs w5-offer-continuation.test.mjs w5-offer-cash-continuation.test.mjs w5-domain-work.test.mjs w5-artbazi-sales-plan-intake.test.mjs w5-cehovod-plan-fact-intake.test.mjs w5-komplektovod-startup-intake.test.mjs w5-uslugovod-work-intake.test.mjs >"$stage/COMMERCIAL_TESTS.log" 2>&1; then
+          if node --test w5-commercial-research-collection.test.mjs w5-commercial-study.test.mjs w5-b2b-study.test.mjs w5-b2b-portfolio.test.mjs w5-b2b-cohort.test.mjs w5-offer-execution.test.mjs w5-offer-execution-original.test.mjs w5-offer-plan.test.mjs w5-offer-plan-original.test.mjs w5-offer-decision-record.test.mjs w5-offer-decision-execution.test.mjs w5-offer-fact.test.mjs w5-offer-payment.test.mjs w5-production-dispatch-detail.test.mjs w5-production-return-detail.test.mjs w5-offer-dispatch.test.mjs w5-offer-fact-effect.test.mjs w5-offer-continuation.test.mjs w5-offer-cash-continuation.test.mjs w5-domain-work.test.mjs w5-artbazi-sales-plan-intake.test.mjs w5-cehovod-plan-fact-intake.test.mjs w5-komplektovod-startup-intake.test.mjs w5-uslugovod-work-intake.test.mjs w5-advice-logistics-economics-intake.test.mjs >"$stage/COMMERCIAL_TESTS.log" 2>&1; then
             echo COMMERCIAL_TESTS=PASS
           else
             echo COMMERCIAL_TESTS=FAIL
@@ -276,6 +288,22 @@ jobs:
             grep -oE 'AssertionError|SyntaxError|ReferenceError|TypeError|Cannot find module|Cannot find package' "$stage/D06_STARTUP.log" | sort -u || true
             exit 1
           fi
+      - name: Original D11 network economics into original D03 investment model
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-source"
+          test "$(git -C private-d11-economics rev-parse HEAD)" = "$D11_ECONOMICS_PIN"
+          if node private-subject/PROGRAM/2026-11-21/OS_SERVICES/verify-w5-advice-logistics-economics-source.mjs "$GITHUB_WORKSPACE/private-d11-economics" >"$stage/D11_ECONOMICS.log" 2>&1; then
+            grep -E '^D11_(NATIVE_ECONOMICS|D03_OVERHEAD_PROJECTION|D03_NATIVE_TOTAL_MINOR|D03_EXTERNAL_MINOR|D03_PROFIT_CHANGE_MINOR|D03_CASH_CHANGE_MINOR|D03_WITHOUT_RECEIPTS_CHANGE_MINOR)=' "$stage/D11_ECONOMICS.log"
+          else
+            echo D11_ECONOMICS_RESULT=FAIL
+            grep -oE 'ARTBAZY_D11_ECONOMICS_[A-Z_]+|D11_NETWORK_ECONOMICS_[A-Z_]+' "$stage/D11_ECONOMICS.log" | sort -u || true
+            grep -Eo 'verify-w5-advice-logistics-economics-source\.mjs:[0-9]+:[0-9]+' "$stage/D11_ECONOMICS.log" | sort -u || true
+            grep -oE 'AssertionError|SyntaxError|ReferenceError|TypeError|Cannot find module|Cannot find package' "$stage/D11_ECONOMICS.log" | sort -u || true
+            exit 1
+          fi
       - name: Cabinet and route qualification without site build
         if: success() || failure()
         working-directory: private-site
@@ -301,7 +329,7 @@ jobs:
           JS
             fi
           }
-          phase CABINET_TESTS node --test runtime/artbazy-module/cabinet-*.test.mjs runtime/artbazy-module/w5-commercial-research-collection.test.mjs runtime/artbazy-module/w5-artbazi-sales-plan-intake.test.mjs runtime/artbazy-module/w5-cehovod-plan-fact-intake.test.mjs runtime/artbazy-module/w5-komplektovod-startup-intake.test.mjs runtime/artbazy-module/w5-uslugovod-work-intake.test.mjs scripts/verify-artbazy-subject-pin.test.mjs
+          phase CABINET_TESTS node --test runtime/artbazy-module/cabinet-*.test.mjs runtime/artbazy-module/w5-commercial-research-collection.test.mjs runtime/artbazy-module/w5-artbazi-sales-plan-intake.test.mjs runtime/artbazy-module/w5-cehovod-plan-fact-intake.test.mjs runtime/artbazy-module/w5-komplektovod-startup-intake.test.mjs runtime/artbazy-module/w5-uslugovod-work-intake.test.mjs runtime/artbazy-module/w5-advice-logistics-economics-intake.test.mjs scripts/verify-artbazy-subject-pin.test.mjs
           phase COMMERCIAL_PASSPORT node --test scripts/artbazy-commercial-passport.test.mjs scripts/artbazy-commercial-study-passport.test.mjs scripts/artbazy-b2b-study-passport.test.mjs scripts/artbazy-offer-decision-passport.test.mjs scripts/artbazy-offer-fact-effect-passport.test.mjs
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/COMMERCIAL_PASSPORT.log" || true
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/CABINET_TESTS.log" || true
@@ -320,4 +348,4 @@ jobs:
           exit "$status"
       - name: Remove private inputs and raw logs
         if: always()
-        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/private-subject" "$GITHUB_WORKSPACE/private-d10-source" "$GITHUB_WORKSPACE/private-d10-plan" "$GITHUB_WORKSPACE/private-d05-fact" "$GITHUB_WORKSPACE/private-d06-cost" "$GITHUB_WORKSPACE/private-d07-work" "$GITHUB_WORKSPACE/original-t3" "$GITHUB_WORKSPACE/original-assistant" "$RUNNER_TEMP/d03-source"
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/private-subject" "$GITHUB_WORKSPACE/private-d10-source" "$GITHUB_WORKSPACE/private-d10-plan" "$GITHUB_WORKSPACE/private-d05-fact" "$GITHUB_WORKSPACE/private-d06-cost" "$GITHUB_WORKSPACE/private-d07-work" "$GITHUB_WORKSPACE/private-d11-economics" "$GITHUB_WORKSPACE/original-t3" "$GITHUB_WORKSPACE/original-assistant" "$RUNNER_TEMP/d03-source"
