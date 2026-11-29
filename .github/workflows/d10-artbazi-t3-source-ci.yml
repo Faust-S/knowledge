@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 874fac05699ff50f4482e883dc0c8a6f5f7350e7
+          ref: 06ac18141e1bb5ceea3ff1c565d39390cffa3b4e
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi
-          ref: 5c80bae54a7ac0a5f3dad4022f7a52803342b1d4
+          ref: a7cb1721c9cacfdc1b0c7e22cb3c57962842850b
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -90,6 +90,9 @@ jobs:
           cmp -s src/commercial/proposal-economics.mjs ../site/runtime/artbazi-module/runtime/proposal-economics.mjs
           cmp -s src/commercial/proposal-economics.d.mts ../site/runtime/artbazi-module/runtime/proposal-economics.d.mts
           echo "D10_T3_CANONICAL_PROPOSAL_ECONOMICS=PASS"
+          cmp -s src/commercial/proposal-economics-review.mjs ../site/runtime/artbazi-module/runtime/proposal-economics-review.mjs
+          cmp -s src/commercial/proposal-economics-review.d.mts ../site/runtime/artbazi-module/runtime/proposal-economics-review.d.mts
+          echo "D10_T3_CANONICAL_PROPOSAL_REVIEW=PASS"
       - name: Build last qualified T2 site at the exact future T3 origin
         working-directory: previous-site
         env:
@@ -311,7 +314,7 @@ jobs:
             log="$RUNNER_TEMP/d10-t3-$script.log"
             if timeout 300s node "scripts/tests/$script.mjs" > "$log" 2>&1; then
               echo "D10_T3_PRODUCT_JOURNEY_$script=PASS"
-              grep -E '^D10_CASE010_KERNEL_ECONOMICS_(DRAFT|SAVED|RELOAD)=PASS$' "$log" || true
+              grep -E '^D10_CASE010_KERNEL_ECONOMICS_(DRAFT|SAVED|RELOAD|COMPANY_REVIEW)=PASS$' "$log" || true
               grep -E '^D10_CASE009_KERNEL_(DEAL_HISTORY_COMPANY|LOSS_REASON_SAVED|REOPENED_FROM_LOSS_REVIEW|LOSS_HISTORY_COLD_READBACK|PIPELINE_NO_MATCH|COMPLETE_PIPELINE_SEARCH)=PASS$' "$log" || true
               passed=$((passed+1))
             else
