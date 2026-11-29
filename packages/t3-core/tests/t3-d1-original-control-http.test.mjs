@@ -1565,6 +1565,7 @@ test("independent management transport bootstrap does not create browser D1 read
   const relay=createOriginalKernelNativeRelay({currentEpoch:()=>1,onAttach:()=>{attaches++;return true;},
     managementApplicationBootstrap:()=>allowed});
   const f=await fixture({originalKernelRelayFor:()=>relay});
+  const stop=f.browser.subscribeSignedAccessInvalidation(()=>{});
   try{
     assert.deepEqual(await f.browser.originalKernelRelay("available",{}),
       {managementApplicationBootstrap:false});
@@ -1581,5 +1582,5 @@ test("independent management transport bootstrap does not create browser D1 read
     allowed=false;
     assert.deepEqual(await f.browser.originalKernelRelay("available",{}),
       {managementApplicationBootstrap:false});
-  }finally{relay.close();await f.close();}
+  }finally{stop();relay.close();await f.close();}
 });
