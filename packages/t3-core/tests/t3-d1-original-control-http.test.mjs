@@ -1559,3 +1559,27 @@ test("native relay negotiates original listObjects without widening its granted 
     }finally{relay.close();}
   }
 });
+
+test("independent management transport bootstrap does not create browser D1 read permission",async()=>{
+  let allowed=false,attaches=0;
+  const relay=createOriginalKernelNativeRelay({currentEpoch:()=>1,onAttach:()=>{attaches++;return true;},
+    managementApplicationBootstrap:()=>allowed});
+  const f=await fixture({originalKernelRelayFor:()=>relay});
+  try{
+    assert.deepEqual(await f.browser.originalKernelRelay("available",{}),
+      {managementApplicationBootstrap:false});
+    allowed=true;
+    assert.deepEqual(await f.browser.originalKernelRelay("available",{}),
+      {managementApplicationBootstrap:true});
+    assert.equal(await f.browser.signedKernelAccess("getWorkspace"),null);
+    assert.equal(await f.browser.signedKernelAccess("listObjects"),null);
+    assert.equal(await f.browser.signedKernelAccess("createWorkspace"),null);
+    assert.equal(relay.attached,false);
+    assert.equal(attaches,0);
+    await assert.rejects(f.browser.originalKernelRelay("available",{actorId:"person:forged"}),
+      {code:"T3_D3_ORIGINAL_KERNEL_RELAY_REQUEST_INVALID"});
+    allowed=false;
+    assert.deepEqual(await f.browser.originalKernelRelay("available",{}),
+      {managementApplicationBootstrap:false});
+  }finally{relay.close();await f.close();}
+});

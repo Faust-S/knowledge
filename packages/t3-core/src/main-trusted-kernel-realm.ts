@@ -204,8 +204,20 @@ async function attach(event:MessageEvent){
              code==="T3_D7_ORIGINAL_NATIVE_OWNER_UNAVAILABLE")return null;
           throw error;
         });
-        if(native?.ageOpen!==true&&native?.publisher!==true)
-          throw reject("T3_D1_SIGNED_WORKSPACE_READ_REQUIRED");
+        if(native?.ageOpen!==true&&native?.publisher!==true){
+          // An independent manager can hold APPLY + REVIEW without the
+          // optional OBSERVE grant. The native owner authorizes only the
+          // trusted realm's transport bootstrap, not a UI-facing D1 read.
+          const management=await owner.originalKernelRelay("available",{}).catch((error:unknown)=>{
+            const code=(error as {code?:string}|null)?.code;
+            if(["T3_D3_ORIGINAL_KERNEL_RELAY_NOT_AVAILABLE",
+              "T3_D1_CONTROL_ROUTE_DENIED","T3_D3_ORIGINAL_KERNEL_RELAY_VERB_INVALID",
+              "T3_D3_ORIGINAL_KERNEL_RELAY_REQUEST_INVALID"].includes(code??""))return null;
+            throw error;
+          });
+          if(management?.managementApplicationBootstrap!==true)
+            throw reject("T3_D1_SIGNED_WORKSPACE_READ_REQUIRED");
+        }
       }
     }
     if(!live)throw reject("T3_D1_SIGNED_WORKSPACE_READ_REQUIRED");

@@ -25,10 +25,10 @@ const validSession=s=>s&&typeof s==="object"&&!Array.isArray(s)&&
 
 export function createOriginalKernelNativeRelay({
   currentEpoch,onAttach,onDetach=()=>{},timeoutMs=20000,
-  idleLeaseMs=30000,
+  idleLeaseMs=30000,managementApplicationBootstrap=()=>false,
 }={}){
   check(typeof currentEpoch==="function"&&typeof onAttach==="function"&&
-    typeof onDetach==="function"&&Number.isSafeInteger(timeoutMs)&&
+    typeof onDetach==="function"&&typeof managementApplicationBootstrap==="function"&&Number.isSafeInteger(timeoutMs)&&
     timeoutMs>=1000&&timeoutMs<=60000&&
     Number.isSafeInteger(idleLeaseMs)&&idleLeaseMs>=1000&&idleLeaseMs<=120000,
     "T3_D3_ORIGINAL_KERNEL_RELAY_HOST_REQUIRED");
@@ -120,6 +120,17 @@ export function createOriginalKernelNativeRelay({
       if(await currentEpoch()!==requestEpoch){
         detach("T3_D3_ORIGINAL_KERNEL_SESSION_CHANGED");
         fail("T3_D3_ORIGINAL_KERNEL_SESSION_CHANGED");
+      }
+      // Discovery only: this private trusted-realm query can establish
+      // that native APPLY has its own signed owner. It grants NO signed
+      // browser read, create or write method and enqueues no command.
+      if(verb==="available"){
+        check(payload&&typeof payload==="object"&&!Array.isArray(payload)&&
+          Object.keys(payload).length===0,"T3_D3_ORIGINAL_KERNEL_RELAY_REQUEST_INVALID");
+        const available=await managementApplicationBootstrap()===true;
+        check(!closed&&await currentEpoch()===requestEpoch,
+          "T3_D3_ORIGINAL_KERNEL_SESSION_CHANGED");
+        return {managementApplicationBootstrap:available};
       }
       if(verb==="attach"){
         // The old onAttach may still be completing after a detach. Do not let

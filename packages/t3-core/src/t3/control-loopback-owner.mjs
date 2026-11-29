@@ -203,7 +203,7 @@ export function createControlLoopbackOwner({origin,token,fetchImpl=globalThis.fe
   const originalKernelRelay=async(verb,payload={})=>{
     requireTransport();
     const generation=selectionGeneration;
-    check(["attach","next","result","detach"].includes(verb)&&
+    check(["available","attach","next","result","detach"].includes(verb)&&
       validObject(payload),"T3_D3_ORIGINAL_KERNEL_RELAY_REQUEST_INVALID");
     const epoch=await getEpoch();
     requireGeneration(generation);
