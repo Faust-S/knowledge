@@ -1,4 +1,4 @@
-name: D09 HOP T3 0.4.0 native scenery layers and structured landscape qualification
+name: D09 HOP T3 0.4.0 complete scenery insertion and Exchange roundtrip
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: bb130df9e90be51ac1ac2cf3b9c43654b52de07f
-      SUBJECT_PIN: a1a065c884f88f5dcf334adf43ca0bcabd6c7fe2
+      SITE_PIN: f0610318a7a185fe78c5d9f3f04a739e0bb44cbf
+      SUBJECT_PIN: 45c00fa54f6bd028ccb08b9dd7fdaaa13c00129c
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=bb130df9e90be51ac1ac2cf3b9c43654b52de07f --revision subject=a1a065c884f88f5dcf334adf43ca0bcabd6c7fe2 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=f0610318a7a185fe78c5d9f3f04a739e0bb44cbf --revision subject=45c00fa54f6bd028ccb08b9dd7fdaaa13c00129c --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,13 +74,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 89e7409a932a05777e0aa1c65940b8792a7d9938" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 3cc6c3b934403e73cef49fbcaa9e042c18e11faa" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
             echo "D09_T3_INPUT $dir PASS"
           done
-          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = f420c5b6129fc16833bf8e16a620f12e3d39f972
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 5bd0d034d447cbb2a5159832affa2d64bba9c890
           mkdir -p "$RUNNER_TEMP/d09-t3"
           curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
           printf '%s  %s\n' '808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964' "$RUNNER_TEMP/d09-t3/platform-inputs.zip" | (if command -v sha256sum >/dev/null 2>&1; then sha256sum -c -; else shasum -a 256 -c -; fi) >/dev/null
@@ -107,16 +107,16 @@ jobs:
           import { validateSkillPack } from "./private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs";
           const raw=JSON.parse(readFileSync("./private-site/public/assets/hop-assistant-skills.json","utf8"));
           const pack=validateSkillPack(raw);
-          if(pack.version!=="1.1.13"||pack.domainId!=="ru.iwxa.hop"||pack.skills.length!==11)process.exit(1);
+          if(pack.version!=="1.1.14"||pack.domainId!=="ru.iwxa.hop"||pack.skills.length!==11)process.exit(1);
           const scenes=pack.skills.find(s=>s.id==="scenes");
-          if(!scenes||!scenes.steps.some(s=>s.includes("масштаба группы"))||!scenes.steps.some(s=>s.includes("41 готового фона")&&s.includes("Слои декораций")))process.exit(1);
+          if(!scenes||!scenes.steps.some(s=>s.includes("масштаба группы"))||!scenes.steps.some(s=>s.includes("одной командой")&&s.includes("Слои декораций")))process.exit(1);
           const motion=pack.skills.find(s=>s.id==="motion");
           if(!motion||motion.steps.join(" ").length>1000||!motion.steps.some(s=>s.includes("исключи цвета"))||!motion.steps.some(s=>s.includes("Цвета всех движений")))process.exit(1);
           D09_SKILLS
           then
-            echo D09_T3_CANONICAL_SKILLS_1_1_13=PASS
+            echo D09_T3_CANONICAL_SKILLS_1_1_14=PASS
           else
-            echo D09_T3_CANONICAL_SKILLS_1_1_13=FAIL
+            echo D09_T3_CANONICAL_SKILLS_1_1_14=FAIL
             exit 1
           fi
       - name: Locked HOP dependencies
@@ -238,6 +238,44 @@ jobs:
             grep -E '^not ok [0-9]+ - ' "$RUNNER_TEMP/d09-t3/release-guards.log" | cut -c1-120 | head -10 || true
             exit 1
           fi
+      - name: Native scenery transaction, dialog route and independent Exchange
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -eu
+          area="$RUNNER_TEMP/d09-t3"
+          failed=0
+          npm test -- src/integrations/pixel/avatar-project.test.ts src/components/workspace/__tests__/PixelAvatarDialog.creation.test.tsx --maxWorkers=1 --reporter=json --outputFile="$area/SCENERY-TRANSACTION.json" > "$area/SCENERY-TRANSACTION.log" 2>&1 || failed=1
+          test -f "$area/SCENERY-TRANSACTION.json"
+          node --input-type=module - "$area/SCENERY-TRANSACTION.json" <<'D09_SCENERY_TESTS'
+          import {readFileSync} from "node:fs";
+          const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
+          const files=r.testResults??[];
+          console.log("D09_SCENERY_TRANSACTION="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,files:files.length}));
+          for(const f of files.filter(f=>f.status==="failed")){
+            for(const a of (f.assertionResults??[]).filter(t=>t.status==="failed")){
+              const name=f.name.split("/").at(-1),msg=(a.failureMessages??[]).join("\n");
+              const loc=msg.split("\n").filter(l=>l.includes(name)).map(l=>l.match(/:(\d+):(\d+)\)?\s*$/)).find(Boolean);
+              console.log("D09_SCENERY_CASE "+name+" "+(loc?loc[1]+":"+loc[2]:"no-line")+" "+(/timed? out|timeout/i.test(msg)?"TIMEOUT":/AssertionError|expected.*to/i.test(msg)?"ASSERTION":"OTHER"));
+            }
+          }
+          if(!r.success||r.numFailedTests!==0||files.length!==2)process.exit(1);
+          D09_SCENERY_TESTS
+          test "$failed" = 0
+          if ! npx --no-install tsx scripts/qualify-scenery-iwxa.ts > "$area/SCENERY-IWXA.log" 2>&1; then
+            echo D09_SCENERY_NATIVE_IWXA=FAIL
+            grep -oE '(AssertionError|ERR_[A-Z_]+|qualify-scenery-iwxa\.ts:[0-9]+:[0-9]+|Cannot find module|Cannot find package)' "$area/SCENERY-IWXA.log" | sort -u | head -20 || true
+            exit 1
+          fi
+          node --input-type=module - "$area/SCENERY-IWXA.log" <<'D09_SCENERY_ARCHIVE'
+          import {readFileSync} from "node:fs";
+          const log=readFileSync(process.argv[2],"utf8");
+          const match=log.match(/^D09_SCENERY_NATIVE_IWXA=(\{"sets":3,"plans":10,"restored":10,"changedPixels":1,"bytes":\d+\})$/m);
+          if(!match)process.exit(1);
+          const report=JSON.parse(match[1]);if(report.bytes<=0)process.exit(1);
+          console.log("D09_SCENERY_NATIVE_IWXA="+JSON.stringify(report));
+          D09_SCENERY_ARCHIVE
+          echo D09_SCENERY_EXCHANGE=PASS
       - name: Complete unit regression including guided operation and stale draft
         if: success()
         working-directory: private-site
@@ -251,7 +289,7 @@ jobs:
           import {readFileSync} from 'node:fs';
           const r=JSON.parse(readFileSync(process.argv[2],'utf8'));
           console.log('D09_T3_UNIT_SUMMARY='+JSON.stringify({tests:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,files:r.numTotalTestSuites,passedFiles:r.numPassedTestSuites}));
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests<1192){
+          if(!r.success||r.numFailedTests!==0||r.numPassedTests<1197){
             const {createHash}=await import('node:crypto');
             const digest=x=>createHash('sha256').update(x).digest('hex').slice(0,16);
             const failed=(r.testResults??[]).filter(s=>s.status==='failed').map(s=>({suite:digest((s.name??'').split('/private-site/').at(-1)),tests:(s.assertionResults??[]).filter(t=>t.status==='failed').map(t=>{const detail=(t.failureMessages??[]).join('\n');return {id:digest(t.fullName??t.title??''),kind:/timed out|timeout of \d+ms/i.test(detail)?'TIMEOUT':/AssertionError|expected .* to /i.test(detail)?'ASSERTION':'OTHER',line:Number(detail.match(/src\/content\/__tests__\/featured-works\.test\.ts:(\d+):\d+/)?.[1]??0),durationMs:Math.round(t.duration??0)}}).slice(0,20)})).slice(0,20);
