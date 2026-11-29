@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/6daa7fe20db8b1b011e554e7d5d20d55cc650628'
+      - 'ci/once/d03-artbazy-cabinet-source/1f4a37dfe475f33b4a338773ef03c9c5c47b25c8'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: 6daa7fe20db8b1b011e554e7d5d20d55cc650628
-      SITE_TREE: a11bf7e68140d37e39e7f63288210bd0951feb0a
+      SITE_PIN: 1f4a37dfe475f33b4a338773ef03c9c5c47b25c8
+      SITE_TREE: f18daa6dbabe40de0cb4bea0bfe22f5f870fa547
       SUBJECT_PIN: 97d0e2d6c3fcbf0b389fe956009769090ba3c9a2
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       D10_PIN: 196cf5eef40c1a1b81a10c53ff005a9fd170838a
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 6daa7fe20db8b1b011e554e7d5d20d55cc650628
+          ref: 1f4a37dfe475f33b4a338773ef03c9c5c47b25c8
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
