@@ -24,18 +24,18 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=0e33f3519a6919ed95668266d436e95a9c24d51d --revision subject=11c4d2c79645d7ae1baae27dbb27bf17b4bc876d --revision marketops=f4176d7ae254703d730c8c572375e9c802d6c7a4 --revision marketops_site=2284402a3eb305947abec07c7967a191f1951e1e --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=89cc2b3f69d599289cea0a47f6e53d8412b57f99 --revision subject=920fd2ffadac799ced6f2244156c37bc74d7c0be --revision marketops=f4176d7ae254703d730c8c572375e9c802d6c7a4 --revision marketops_site=2284402a3eb305947abec07c7967a191f1951e1e --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 0e33f3519a6919ed95668266d436e95a9c24d51d
+          ref: 89cc2b3f69d599289cea0a47f6e53d8412b57f99
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn
-          ref: 11c4d2c79645d7ae1baae27dbb27bf17b4bc876d
+          ref: 920fd2ffadac799ced6f2244156c37bc74d7c0be
           path: private/domain
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -73,8 +73,8 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = 0e33f3519a6919ed95668266d436e95a9c24d51d
-          test "$(git -C private/domain rev-parse HEAD)" = 11c4d2c79645d7ae1baae27dbb27bf17b4bc876d
+          test "$(git -C private/site rev-parse HEAD)" = 89cc2b3f69d599289cea0a47f6e53d8412b57f99
+          test "$(git -C private/domain rev-parse HEAD)" = 920fd2ffadac799ced6f2244156c37bc74d7c0be
           test "$(git -C private/marketops rev-parse HEAD)" = f4176d7ae254703d730c8c572375e9c802d6c7a4
           test "$(git -C private/marketops-site rev-parse HEAD)" = 2284402a3eb305947abec07c7967a191f1951e1e
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
@@ -144,6 +144,7 @@ jobs:
             exit 1
           }
           grep -E '^D01_T3_ORIGINAL_KERNEL_PASSPORTS=' "$RUNNER_TEMP/d01-d08-build.log" | cut -c1-500 || true
+          grep -E '^# (tests|pass|fail) [0-9]+$|^ℹ (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-d08-build.log" | tail -12 || true
           npm run verify:hosting-dist >"$RUNNER_TEMP/d01-d08-hosting.log" 2>&1
           npm run audit:links >"$RUNNER_TEMP/d01-d08-links.log" 2>&1
           node --input-type=module -e 'import{readFileSync}from"node:fs";const x=JSON.parse(readFileSync("dist/D01_SITE_BUILD_MANIFEST.json","utf8"));console.log(JSON.stringify({status:x.status,version:x.platform.version,pages:x.pages,browserAcceptance:x.browserAcceptance}))'
