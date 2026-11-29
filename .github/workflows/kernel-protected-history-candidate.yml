@@ -1,4 +1,4 @@
-name: Agent 0.6.7 unified full desktop regression
+name: Agent 0.6.7 native browser timing contract
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/**']
@@ -6,9 +6,12 @@ on:
 permissions:
   contents: read
 jobs:
-  desktop-full:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+  timing-contract:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,66 +22,49 @@ jobs:
         with:
           node-version: '22.16.0'
       - run: node qualification/validate-kernel-protected-history-request.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-personal-agent
-          ref: 90dac2757c72703cc772caf9c9d0c35bd1617d5a
+          ref: fe64038570ff9f49d8e8c0c510d13c920467b11d
           path: exact-agent
           token: ${{ secrets.AGENT || secrets.DOMEN || secrets.T3 }}
           persist-credentials: false
           show-progress: false
-      - name: Exact desktop inputs
+      - name: Exact source and Windows PowerShell parse
         run: |
-          test "$(git -C exact-agent rev-parse HEAD)" = "90dac2757c72703cc772caf9c9d0c35bd1617d5a"
-          test "$(git -C exact-agent rev-parse 'HEAD^{tree}')" = "c9901ec2f134be7918f7ba3cd41b1bc97c14caaf"
-      - name: Install existing exact desktop dependencies
-        working-directory: exact-agent/desktop
+          if ((git -C exact-agent rev-parse HEAD) -cne 'fe64038570ff9f49d8e8c0c510d13c920467b11d') { throw 'SOURCE_PIN_FAIL' }
+          if ((git -C exact-agent rev-parse 'HEAD^{tree}') -cne '0fab400a807c7462050f8bbb7818e69bf361840a') { throw 'TREE_PIN_FAIL' }
+          $script = @'
+          $tokens=$null
+          $errors=$null
+          $null=[System.Management.Automation.Language.Parser]::ParseFile((Join-Path (Get-Location) 'exact-agent/tools/qualify_setup_core_browser_gui.ps1'),[ref]$tokens,[ref]$errors)
+          if($errors.Count -gt 0){Write-Output ('POWERSHELL_PARSE_FAIL_COUNT='+$errors.Count);exit 1}
+          Write-Output 'WINDOWS_POWERSHELL_PARSE_PASS'
+          '@
+          $parser = Join-Path $env:RUNNER_TEMP 'agent-timing-parser.ps1'
+          [IO.File]::WriteAllText($parser,$script)
+          & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $parser
+          if ($LASTEXITCODE -ne 0) { throw 'POWERSHELL_PARSE_FAIL' }
+      - name: Timing and original manual witness regressions
+        working-directory: exact-agent
         run: |
-          npm ci --no-audit --no-fund > "$RUNNER_TEMP/agent-file-route-npm-private.log" 2>&1 || { echo DESKTOP_DEPS_FAIL; exit 1; }
-          echo DESKTOP_DEPS_PASS
-      - name: Install original native modeling dependencies
-        working-directory: exact-agent/desktop
-        run: |
-          npm run modeling:ci > "$RUNNER_TEMP/agent-file-route-modeling-private.log" 2>&1 || { echo MODELING_DEPS_FAIL; exit 1; }
-          echo MODELING_DEPS_PASS
-      - name: Browser queue behavioral regressions
-        working-directory: exact-agent/desktop
-        run: |
-          node --test tests/browser-pane-queue-race.test.mjs tests/browser-pane-model.test.mjs > "$RUNNER_TEMP/agent-file-route-browser-private.log" 2>&1 || { echo BROWSER_QUEUE_FAIL; exit 1; }
-          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/agent-file-route-browser-private.log"
-          echo BROWSER_QUEUE_PASS
-      - name: Original desktop regression
-        working-directory: exact-agent/desktop
-        run: |
-          rc=0
-          node --test --test-reporter=tap > "$RUNNER_TEMP/agent-file-route-tests-private.log" 2>&1 || rc=$?
-          grep -E '^# (tests|pass|fail|skipped|cancelled|todo) [0-9]+$' "$RUNNER_TEMP/agent-file-route-tests-private.log" || true
-          if [ "$rc" != 0 ]; then
-            node - "$RUNNER_TEMP/agent-file-route-tests-private.log" <<'NODE'
-          const fs=require('node:fs');
-          const lines=fs.readFileSync(process.argv[2],'utf8').split(/\r?\n/);
-          for(const [i,line] of lines.entries()){
-            if(!/^not ok [0-9]+ - /.test(line))continue;
-            const block=lines.slice(i,i+12).join('\n');
-            const name=line.replace(/^not ok [0-9]+ - /,'').slice(0,160);
-            const where=block.match(/(?:file:\/\/[^\s']*\/)?(tests\/[a-zA-Z0-9/._-]+\.test\.(?:mjs|cjs))(?::[0-9]+(?::[0-9]+)?)?/);
-            console.log(JSON.stringify({failedTest:name,location:where?.[1]??null}));
+          $log = Join-Path $env:RUNNER_TEMP 'agent-timing-test-private.log'
+          python -m pip install pytest jsonschema cryptography *> $log
+          if ($LASTEXITCODE -ne 0) { throw 'PYTHON_DEPS_FAIL' }
+          python -m pytest -q tests/test_setup_core_browser_installed.py tests/test_setup_core_browser_site.py *> $log
+          $rc=$LASTEXITCODE
+          Get-Content -LiteralPath $log | Where-Object { $_ -match '^=+ [0-9].*(passed|failed|error|skipped)' -or $_ -match '^[0-9]+ (passed|failed|error|skipped)' }
+          if($rc -ne 0){
+            Get-Content -LiteralPath $log | Where-Object { $_ -match '^(FAILED|ERROR) tests/test_setup_core_browser_(installed|site).py::[A-Za-z0-9_]+$' } | Select-Object -First 20
+            throw 'BROWSER_TIMING_CONTRACT_FAIL'
           }
-          NODE
-            grep -oE 'tests/[a-z0-9-]+\.test\.(mjs|cjs):[0-9]+:[0-9]+' "$RUNNER_TEMP/agent-file-route-tests-private.log" | sort -u | head -n 25 || true
-            grep -oE 'ERR_[A-Z0-9_]+|preview_task_attachment_[a-z_]+' "$RUNNER_TEMP/agent-file-route-tests-private.log" | sort -u | head -n 20 || true
-          fi
-          test "$rc" = 0
-      - name: Full original desktop build including native modeling
+          Write-Output 'BROWSER_TIMING_CONTRACT_PASS'
+      - name: Remove private checkout and temporary diagnostics
         if: always()
-        working-directory: exact-agent/desktop
         run: |
-          npm run build > "$RUNNER_TEMP/agent-file-route-build-private.log" 2>&1 || {
-            grep -oE 'src/[a-zA-Z0-9/._-]+\([0-9]+,[0-9]+\): error TS[0-9]+|error TS[0-9]+' "$RUNNER_TEMP/agent-file-route-build-private.log" | head -n 30 || true
-            echo DESKTOP_FULL_BUILD_FAIL
-            exit 1
-          }
-          echo DESKTOP_FULL_BUILD_PASS
-      - name: Cleanup exact private checkout and logs
-        if: always()
-        run: rm -rf exact-agent "$RUNNER_TEMP"/agent-file-route-*-private.log
+          Remove-Item -LiteralPath exact-agent -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'agent-timing-test-private.log') -Force -ErrorAction SilentlyContinue
+          Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'agent-timing-parser.ps1') -Force -ErrorAction SilentlyContinue
