@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-marketops-first-period",
+  "prepared_sha": "663a4e1a5baf895ade266b51a586eca2e56abbe0",
+  "profile": "first-period-standalone-marketops",
+  "revisions": {
+    "domain": "88cc1d74407659a24090d333c0c653161427cec3",
+    "site": "da4ab38b53b9dfc202724fca68bf723c93b1917b"
+  },
+  "reason": "first-period-continuation-and-dated-funding"
+}
