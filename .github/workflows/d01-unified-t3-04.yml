@@ -1,4 +1,4 @@
-name: D01 Learn cognitive levels and actual saved game qualification
+name: D01 Learn everyday memory and spaced retrieval qualification
 on:
   workflow_dispatch:
   push:
@@ -23,18 +23,18 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=68f4f41dea49ce13043fb42eabe1b3713d6443fe --revision subject=9b84261a0dbaebcc53b7f86fdaf240534b54dd11 --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=49bafbe45fbc187ea02f424dc4625a49a082a872 --revision subject=f13cf6c19fdb7d4a37ddb8c9571fcb7e0904bba8 --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 68f4f41dea49ce13043fb42eabe1b3713d6443fe
+          ref: 49bafbe45fbc187ea02f424dc4625a49a082a872
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn
-          ref: 9b84261a0dbaebcc53b7f86fdaf240534b54dd11
+          ref: f13cf6c19fdb7d4a37ddb8c9571fcb7e0904bba8
           path: private/domain
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -65,8 +65,8 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = 68f4f41dea49ce13043fb42eabe1b3713d6443fe
-          test "$(git -C private/domain rev-parse HEAD)" = 9b84261a0dbaebcc53b7f86fdaf240534b54dd11
+          test "$(git -C private/site rev-parse HEAD)" = 49bafbe45fbc187ea02f424dc4625a49a082a872
+          test "$(git -C private/domain rev-parse HEAD)" = f13cf6c19fdb7d4a37ddb8c9571fcb7e0904bba8
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           test "$(git -C private/t2 rev-parse HEAD)" = 39a0b3205ea45a55c3db45b99f5bcf4f0283aef1
           test "$(git -C original/core rev-parse HEAD)" = 55bce290ae6ae46504ce3952112d9ec80792b2a3
