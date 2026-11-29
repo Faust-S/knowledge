@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-unified-os-qualification",
+  "prepared_sha": "f2c236b4cdab325e24b5a5ae5240fef2ef21f57b",
+  "profile": "unified-os-qualification",
+  "revisions": {
+    "domain": "940147b5f45e5128e9d3ffd09aa7296e7553db4e",
+    "site": "ace48f62b75c0a87875f99b09ade73c3ace9731a",
+    "t3": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "procurement": "4df800a02028054bf66f022a32e3f802480f0e42",
+    "economics": "f5858032830317a9c0b9cb153c1c98fc08cfe4c2"
+  }
+}
