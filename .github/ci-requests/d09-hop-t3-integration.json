@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "ff2372d4709da795411b05d21df47f10ea3cd7ce",
+  "profile": "hop-original-t3-040",
+  "revisions": {
+    "site": "65b219623f44c1cd8894772b0f52274eb6ac54b4",
+    "subject": "af26894f05748c18d5b8686eec8334448b1df9bc",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
