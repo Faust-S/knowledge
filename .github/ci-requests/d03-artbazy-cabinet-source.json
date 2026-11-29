@@ -1,0 +1,12 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "de3743626788e71e89919bd08764f3fb282893c9",
+  "site": "1824bf2f593307dac7756fac16051924b04f42b6",
+  "siteTree": "f7a57538f96ad03806710098fb3e954241186263",
+  "subject": "47e6c843d0932c5402bc92dbdc77ce7cad2ed3b6",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify addressed physical returns and compatible original archive after local 15/15 exact-blob tests"
+}
