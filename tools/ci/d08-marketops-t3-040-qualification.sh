@@ -22,11 +22,11 @@ gate() {
 case "${1:-}" in
  source)
   test "$(git -C 'domain' rev-parse HEAD)" = '345f9f7227ca411d0617b4d58731d542d8ba816a'
-test "$(git -C 'site' rev-parse HEAD)" = '37ae48b26db5977826ded8882a087456f310bde0'
+test "$(git -C 'site' rev-parse HEAD)" = '3a3a438a5b1cdbe30f416069b107689ab62f690f'
 test "$(git -C 't3' rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
 test "$(git -C 'assistant' rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
 test "$(git -C 't2' rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
-  test "$(git -C site rev-parse HEAD^{tree})" = '3c67c9ff9ad06f319b4e60a5cf47c2a60d285240'
+  test "$(git -C site rev-parse HEAD^{tree})" = 'bc9e951e99d05968c3e45038f2a1eceda47e5a3d'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core/src)" = 'ea6458132b8068102d90c63e6d37b100eafd26dc'
   test "$(git -C d06-site rev-parse HEAD)" = '13aa40468b69d5da90dc793a11b9ed34b4726165'
@@ -70,6 +70,7 @@ PY
   gate TYPES npm run check:types
   gate ADAPTERS npm run test:d08:adapters
   source_status=0
+  gate HOSTING_UNIT python -m unittest discover -s tests -p test_package_hosting.py || source_status=1
   gate LOCK npm run check:npm-lock || source_status=1
   gate LINT npm run lint -- --format json --output-file "$RUNNER_TEMP/d08-eslint.json" || source_status=1
   if test -s "$RUNNER_TEMP/d08-eslint.json"; then
@@ -124,6 +125,23 @@ PY
   fi
   test -x "$chrome"
   export PUPPETEER_EXECUTABLE_PATH="$chrome"
+  export D08_D06_SOURCE_JSON="$RUNNER_TEMP/d08-d06-source.json"
+  export D08_D10_SOURCE_JSON="$RUNNER_TEMP/d08-d10-source.json"
+  export D08_D05_SOURCE_JSON="$RUNNER_TEMP/d08-d05-source.json"
+  export D08_D05_ROUTE_JSON="$RUNNER_TEMP/d08-d05-route.json"
+  export D08_D05_LEAD_JSON="$RUNNER_TEMP/d08-d05-lead.json"
+  test -s "$D08_D06_SOURCE_JSON" && test -s "$D08_D10_SOURCE_JSON" && test -s "$D08_D05_SOURCE_JSON" && test -s "$D08_D05_ROUTE_JSON" && test -s "$D08_D05_LEAD_JSON"
+  shared_status=0
+  gate ORIGINAL_D05_SHARED env TSX_TSCONFIG_PATH=../d05-site/tsconfig.json node --import tsx tests/d08-d05-native-cooperation-probe.mjs ../d05-site || shared_status=$?
+  python - "$RUNNER_TEMP/d08-ORIGINAL_D05_SHARED.log" <<'PY'
+from pathlib import Path
+import re,sys
+allowed={"SOURCE_FACTORY","ORIGINAL_SOURCE_EXPORT","ORIGINAL_SOURCE_IMPORT","ORIGINAL_SHARED_READBACK","FOREIGN_WRITE_DENIED","ACCEPTANCE_NOT_CLAIMED","PROJECT_NATIVE_SAVE","TAMPERED_BASIS_DENIED","PROJECT_COLD_RESTART"}
+for line in Path(sys.argv[1]).read_text(errors="replace").splitlines():
+    m=re.fullmatch(r"D08_D05_([A-Z_]+)=PASS",line)
+    if m and m[1] in allowed: print(line)
+    if re.fullmatch(r"D08_D05_SHARED_PROBE_FAILURE_(?:STAGE|CODE)=[A-Z0-9_]{1,80}",line): print(line)
+PY
   gate HOST npm run prepare:t3:host -- "$GITHUB_WORKSPACE/t3/packages/t3-core" "$RUNNER_TEMP/d08-host" "$archive" "$GITHUB_WORKSPACE/assistant"
   gate HOST_VERIFY npm run check:t3:host -- "$RUNNER_TEMP/d08-host"
   gate KERNEL npm run prepare:t3:kernel -- "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-kernel"
@@ -143,7 +161,9 @@ print("D08_SINGLE_INTEGRATED_DIST=PASS")
 print("D08_OFFLINE_DECLARED_FILES="+str(len(m["files"])))
 print("D08_PRODUCT_ACCEPTED=false")
 PY
-  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 37ae48b26db5977826ded8882a087456f310bde0 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip"
+  hosting_status=0
+  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 3a3a438a5b1cdbe30f416069b107689ab62f690f --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || hosting_status=$?
+  if test "$hosting_status" -eq 0; then
   python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY'
 import json,sys
 from pathlib import Path
@@ -152,23 +172,18 @@ assert m["platform"]=="T3 0.4.0" and m["verified_zip_readback"] is True and m["u
 print("D08_HOSTING_ZIP_READBACK=PASS")
 print("D08_HOSTING_FILE_COUNT="+str(m["file_count"]))
 PY
-  export D08_D06_SOURCE_JSON="$RUNNER_TEMP/d08-d06-source.json"
-  export D08_D10_SOURCE_JSON="$RUNNER_TEMP/d08-d10-source.json"
-  export D08_D05_SOURCE_JSON="$RUNNER_TEMP/d08-d05-source.json"
-  export D08_D05_ROUTE_JSON="$RUNNER_TEMP/d08-d05-route.json"
-  export D08_D05_LEAD_JSON="$RUNNER_TEMP/d08-d05-lead.json"
-  test -s "$D08_D06_SOURCE_JSON" && test -s "$D08_D10_SOURCE_JSON" && test -s "$D08_D05_SOURCE_JSON" && test -s "$D08_D05_ROUTE_JSON" && test -s "$D08_D05_LEAD_JSON"
-  shared_status=0
-  gate ORIGINAL_D05_SHARED env TSX_TSCONFIG_PATH=../d05-site/tsconfig.json node --import tsx tests/d08-d05-native-cooperation-probe.mjs ../d05-site || shared_status=$?
-  python - "$RUNNER_TEMP/d08-ORIGINAL_D05_SHARED.log" <<'PY'
+  else
+    python - "$RUNNER_TEMP/d08-HOSTING_ZIP.log" <<'PY'
 from pathlib import Path
-import re,sys
-allowed={"SOURCE_FACTORY","ORIGINAL_SOURCE_EXPORT","ORIGINAL_SOURCE_IMPORT","ORIGINAL_SHARED_READBACK","FOREIGN_WRITE_DENIED","ACCEPTANCE_NOT_CLAIMED","PROJECT_NATIVE_SAVE","TAMPERED_BASIS_DENIED","PROJECT_COLD_RESTART"}
-for line in Path(sys.argv[1]).read_text(errors="replace").splitlines():
-    m=re.fullmatch(r"D08_D05_([A-Z_]+)=PASS",line)
-    if m and m[1] in allowed: print(line)
-    if re.fullmatch(r"D08_D05_SHARED_PROBE_FAILURE_(?:STAGE|CODE)=[A-Z0-9_]{1,80}",line): print(line)
+import sys,re
+raw=Path(sys.argv[1]).read_text(errors="replace")
+m=re.search(r"MARKETOPS_HOSTING_ARCHIVE=FAIL: (D08_[A-Z0-9_]{1,100})",raw)
+if m: print("D08_HOSTING_FAILURE_CODE="+m[1])
+else:
+    codes={"Source checkout is dirty":"SOURCE_DIRTY","Outdated MarketOps T2 passport":"PASSPORT_SCOPE","Private/engineering file":"FORBIDDEN_FILE","Incomplete T2 product":"INCOMPLETE_TREE","Wrong MarketOps T2 service passport":"SERVICE_IDENTITY","T2 origin/domain mismatch":"ORIGIN","Unexpected production service modules":"SERVICE_MODULES","Unqualified/incorrect T2 artifact":"KERNEL_ARTIFACT","Temporary qualification services":"SERVICE_CATALOG"}
+    print("D08_HOSTING_FAILURE_CODE="+next((code for key,code in codes.items() if key in raw),"UNCLASSIFIED"))
 PY
+  fi
   browser_status=0
   gate NATIVE_BROWSER node tests/d08-t3-release-browser.mjs || browser_status=$?
   python - "$RUNNER_TEMP/d08-NATIVE_BROWSER.log" <<'PY'
@@ -187,6 +202,7 @@ for line in Path(sys.argv[1]).read_text(errors="replace").splitlines():
         if code in codes or re.fullmatch(r"COOPERATION_[A-Z0-9_]+",code) or re.fullmatch(r"EXCHANGE_TERMINAL_STATE_(EXPORT|IMPORT)_(ERROR|INCOMPLETE|UNCONFIRMED|EXPIRED)",code): print(line)
 PY
   if test "$shared_status" -ne 0; then exit "$shared_status"; fi
+  if test "$hosting_status" -ne 0; then exit "$hosting_status"; fi
   exit "$browser_status"
   ;;
  *) exit 2;;
