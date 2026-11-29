@@ -1,0 +1,10 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "b4a09110a1f8a443044f95494b44619b78f521e8",
+  "profile": "w08-protected-signed-history-read",
+  "pins": {
+    "t2Candidate": "0ef367272ce58d9f72d1126ed291590a0a3e45e2",
+    "workflowKnowledge": "664384b31a22d11ecd5eab9cde3979635999d2d7"
+  },
+  "reason": "Qualify original protected Runtime addressed history through signed subject binding, original isolated transport and Host negotiation"
+}
