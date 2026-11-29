@@ -1,4 +1,4 @@
-name: D01 Learn repaired career directions and product qualification
+name: D01 Learn consolidated product and full navigation qualification
 on:
   workflow_dispatch:
   push:
@@ -12,7 +12,7 @@ jobs:
   build:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false)
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 120
     env:
       D01_T2_SOURCE: ${{ github.workspace }}/private/t2/t2/current/final-successor/canonical-source
     steps:
@@ -23,11 +23,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=91987596f55beb10597fa99c2ed61d659957f51c --revision subject=83f9106b6e90523153f9a146d8dc9842cd8679da --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=31c7032eef776ba4946153266896c24b8a33d172 --revision subject=83f9106b6e90523153f9a146d8dc9842cd8679da --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 91987596f55beb10597fa99c2ed61d659957f51c
+          ref: 31c7032eef776ba4946153266896c24b8a33d172
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -65,7 +65,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = 91987596f55beb10597fa99c2ed61d659957f51c
+          test "$(git -C private/site rev-parse HEAD)" = 31c7032eef776ba4946153266896c24b8a33d172
           test "$(git -C private/domain rev-parse HEAD)" = 83f9106b6e90523153f9a146d8dc9842cd8679da
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           test "$(git -C private/t2 rev-parse HEAD)" = 39a0b3205ea45a55c3db45b99f5bcf4f0283aef1
@@ -150,6 +150,18 @@ jobs:
           set -e
           grep -E '^D01_FIRST_USER_(PASS|FAIL|RESULT)=' "$RUNNER_TEMP/journeys.log" | cut -c1-1200 || true
           if test "$code" != 0; then echo D01_FIRST_USER_EXIT=$code; exit "$code"; fi
+      - name: Every published user page and actual navigation on desktop and phone
+        working-directory: private/site
+        env:
+          D01_BROWSER_AUDIT_BUDGET_MS: '5700000'
+        shell: bash
+        run: |
+          set -o pipefail
+          sudo -n unshare --net -- bash -euc '
+            ip link set lo up
+            runuser -u "$1" -- env CI=true D01_T2_SOURCE="$3" GITHUB_STEP_SUMMARY="$4" D01_BROWSER_AUDIT_BUDGET_MS="$5" "$2" scripts/audit-browser-navigation.mjs
+          ' _ "$(id -un)" "$(command -v node)" "$D01_T2_SOURCE" "$GITHUB_STEP_SUMMARY" "$D01_BROWSER_AUDIT_BUDGET_MS" 2>&1 |
+            awk '/^D01_BROWSER_(REALM_COVERAGE|PAGE_COVERAGE|NAV_AUDIT|CHECKPOINT|NAV_FINDING|LINK_PLAN|LINK_PROGRESS|DIRECT_LOOPBACK_REQUESTS)=/ {print substr($0,1,3000); fflush()}'
       - name: Remove all private checkouts and temporary build files
         if: always()
         shell: bash
