@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-professional-agent-qualification",
+  "prepared_sha": "ade72452eab075de08391fdcc05b7644fa4c24ef",
+  "profile": "native-dock-professional-agent",
+  "revisions": {
+    "domain": "f16f92ef7341aadc1ee884c7dfd54fe496afbde4",
+    "agent": "bbfaf1e4dada1410e64117b51934d0a7a587af79",
+    "economics": "f5858032830317a9c0b9cb153c1c98fc08cfe4c2"
+  }
+}
