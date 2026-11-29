@@ -14,7 +14,7 @@ concurrency:
   group: corporate-installed-employee-first-use-${{ github.ref }}
   cancel-in-progress: false
 env:
-  CENTER_WITNESS_PIN: 'c1ee8c736d3cc7fab989bd9c2c79d8f47927d9bb'
+  CENTER_WITNESS_PIN: 'f04e7c192a4929bce32efd03db48e7431cb9418b'
   T2_PIN: 'c28e01876f3230307b7f20449f7ef54374367c93'
   KERNEL_CANDIDATE_ID: 'iwxa-kernel-k036-canonical-event-merge-20261125-candidate.1'
   KERNEL_CANDIDATE_ARCHIVE_SHA256: '5320dcb6c42d5fca410880677c8a8b595d4c9a2a6cedf51089b5f60f4ceeb52a'
