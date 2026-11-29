@@ -1,4 +1,4 @@
-name: D01 Learn stable dashboard links and current product qualification
+name: D01 Learn cognitive activity history and product qualification
 on:
   workflow_dispatch:
   push:
@@ -23,18 +23,18 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=efd84e021dc68894b86a7742486d52aa23f56a4e --revision subject=83f9106b6e90523153f9a146d8dc9842cd8679da --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=74831bf84f79e04390a889612a7a0f9420ec052e --revision subject=7d12ab5612300061e984275f97435e232b824883 --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: efd84e021dc68894b86a7742486d52aa23f56a4e
+          ref: 74831bf84f79e04390a889612a7a0f9420ec052e
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn
-          ref: 83f9106b6e90523153f9a146d8dc9842cd8679da
+          ref: 7d12ab5612300061e984275f97435e232b824883
           path: private/domain
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -65,8 +65,8 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = efd84e021dc68894b86a7742486d52aa23f56a4e
-          test "$(git -C private/domain rev-parse HEAD)" = 83f9106b6e90523153f9a146d8dc9842cd8679da
+          test "$(git -C private/site rev-parse HEAD)" = 74831bf84f79e04390a889612a7a0f9420ec052e
+          test "$(git -C private/domain rev-parse HEAD)" = 7d12ab5612300061e984275f97435e232b824883
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           test "$(git -C private/t2 rev-parse HEAD)" = 39a0b3205ea45a55c3db45b99f5bcf4f0283aef1
           test "$(git -C original/core rev-parse HEAD)" = 55bce290ae6ae46504ce3952112d9ec80792b2a3
@@ -74,6 +74,8 @@ jobs:
           cmp private/domain/models/assistant-service-scope.json private/site/scripts/t3-inputs/assistant-service-scope.json
           cmp private/domain/verification/t3-assistant/skill-runtime.mjs private/assistant/browser-local-inference/domain-assistant/skill-runtime.mjs
           cmp private/domain/verification/t3-assistant/skill-runtime.mjs private/site/scripts/t3-inputs/original-skill-runtime.mjs
+          cmp private/domain/mind/training-presets.mjs private/site/mind/app/training-presets.mjs
+          cmp private/domain/mind/training-history.mjs private/site/mind/app/training-history.mjs
           echo D01_EXACT_INPUTS=PASS
       - name: Subject and unified native source checks
         shell: bash
