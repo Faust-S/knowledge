@@ -32,9 +32,9 @@ jobs:
         run: |
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d04-life-os-qualification \
-            --profile full-release-therapy \
-            --revision site=275a7167019989cb34a94ac65d96f015e8fc4457 \
-            --revision subject=9009391e467be9682815da7afb30a81dd89992ca \
+            --profile full-release-consultation \
+            --revision site=ec75e812a0fd2d124fb7838a920e042d2af809b3 \
+            --revision subject=d91980d926ced6c50dacd8be0b62966ea41f4146 \
             --revision t2=9c64951cd78411283e8a416641c36d71e169fc1d
       - name: Verify DOMEN access to the three requested private sources
         id: access
@@ -48,7 +48,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: 275a7167019989cb34a94ac65d96f015e8fc4457
+          ref: ec75e812a0fd2d124fb7838a920e042d2af809b3
           token: ${{ secrets.DOMEN }}
           path: d04-private/site
           fetch-depth: 0
@@ -57,7 +57,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed
-          ref: 9009391e467be9682815da7afb30a81dd89992ca
+          ref: d91980d926ced6c50dacd8be0b62966ea41f4146
           token: ${{ secrets.DOMEN }}
           path: d04-private/model
           fetch-depth: 0
@@ -74,10 +74,10 @@ jobs:
       - name: Verify immutable site / subject / T2 revisions
         run: |
           set -euo pipefail
-          test "$(git -C d04-private/site rev-parse HEAD)" = "275a7167019989cb34a94ac65d96f015e8fc4457"
-          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "5b093fe466a2b1cd8491dfe55113f7cfd3c183b1"
-          test "$(git -C d04-private/model rev-parse HEAD)" = "9009391e467be9682815da7afb30a81dd89992ca"
-          test "$(git -C d04-private/model rev-parse HEAD^{tree})" = "450a69f2623e941ea4346b1d5fd9689f8b516b04"
+          test "$(git -C d04-private/site rev-parse HEAD)" = "ec75e812a0fd2d124fb7838a920e042d2af809b3"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "443a53c4d85aafa1bdf1ecade7215fa757a236af"
+          test "$(git -C d04-private/model rev-parse HEAD)" = "d91980d926ced6c50dacd8be0b62966ea41f4146"
+          test "$(git -C d04-private/model rev-parse HEAD^{tree})" = "2972b320e9d5219bb4209a578a94a5722f0c5bb0"
           test "$(git -C d04-private/t2 rev-parse HEAD)" = "9c64951cd78411283e8a416641c36d71e169fc1d"
           test "$(git -C d04-private/t2 rev-parse HEAD^{tree})" = "56e55a9458aeb3ce540ef87dbc2dd9549ae2fcb2"
           for path in d04-private/site d04-private/model d04-private/t2; do
@@ -116,7 +116,7 @@ jobs:
         env:
           IWXA_T2_SOURCE_DIR: ${{ github.workspace }}/d04-private/t2
           BAZMED_SUBJECT_SOURCE_DIR: ${{ github.workspace }}/d04-private/model
-          D04_RELEASE_SITE_SHA: 275a7167019989cb34a94ac65d96f015e8fc4457
+          D04_RELEASE_SITE_SHA: ec75e812a0fd2d124fb7838a920e042d2af809b3
         run: |
           set -euo pipefail
           if npm run release:check-source >"$RUNNER_TEMP/d04-release-source.log" 2>&1; then
@@ -205,7 +205,7 @@ jobs:
         env:
           IWXA_T2_SOURCE_DIR: ${{ github.workspace }}/d04-private/t2
           BAZMED_SUBJECT_SOURCE_DIR: ${{ github.workspace }}/d04-private/model
-          D04_RELEASE_SITE_SHA: 275a7167019989cb34a94ac65d96f015e8fc4457
+          D04_RELEASE_SITE_SHA: ec75e812a0fd2d124fb7838a920e042d2af809b3
         run: |
           set -uo pipefail
           set +e
