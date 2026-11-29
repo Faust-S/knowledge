@@ -1,4 +1,4 @@
-name: Original protected history independent copy
+name: Original protected history eight-family independent copy
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/**']
@@ -51,7 +51,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
-          ref: f67a01007d6efd9f1ab59b7dfba8fc8cddd4bd36
+          ref: b450c04adffb3d1a527421dc9f8392729108fdf1
           path: exact-workflow-owner
           persist-credentials: false
       - name: Build original exact candidate Runtime
@@ -87,7 +87,7 @@ jobs:
           echo KERNEL_TYPES_PASS
       - name: Original protected history independent copy qualification
         run: |
-          test "$(git -C exact-workflow-owner rev-parse HEAD)" = "f67a01007d6efd9f1ab59b7dfba8fc8cddd4bd36"
+          test "$(git -C exact-workflow-owner rev-parse HEAD)" = "b450c04adffb3d1a527421dc9f8392729108fdf1"
           rc=0
           node exact-workflow-owner/packages/t3-core/scripts/probe-k036-c3-mapping.mjs --protected-exchange-copy "$RUNNER_TEMP/k036-protected" "$RUNNER_TEMP/protected-owner-result.json" "$RUNNER_TEMP/protected-legacy-incomplete.iwxa" > "$RUNNER_TEMP/protected-history-owner-private.log" 2>&1 || rc=$?
           node -e 'const fs=require("fs"),p=process.argv[1];if(!fs.existsSync(p)){console.log("PROTECTED_OWNER_REPORT_MISSING");process.exit(1)}const r=JSON.parse(fs.readFileSync(p,"utf8"));console.log(JSON.stringify({status:r.status,checks:r.checks?.length??0,lastCheck:r.checks?.at(-1)??null,observation:r.observations?.protectedExchange??null}));if(r.status!=="PASS_PROTECTED_EXCHANGE_COPY"){const e=r.error??{},m=String(e.message??""),s=String(e.stack??"");console.log(JSON.stringify({code:/^[A-Z_0-9]+$/.test(e.code??"")?e.code:null,kind:m.startsWith("protected")||m.startsWith("invalid")||m.startsWith("original")?m.split("\n")[0].slice(0,180):"UNCLASSIFIED",locations:[...s.matchAll(/(?:k036-c3-owner-qualification-adapter|qualify-k036-c3-original-owner|project-process-qualification|probe-k036-c3-mapping)\.mjs:(\d+):(\d+)/g)].map(x=>x[0])}));process.exit(1)}' "$RUNNER_TEMP/protected-owner-result.json" "$RUNNER_TEMP/protected-legacy-result.json" "$RUNNER_TEMP/protected-legacy-incomplete.iwxa"

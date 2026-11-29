@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:'w07-protected-exchange-copy',pins:{t2Candidate:'0ef367272ce58d9f72d1126ed291590a0a3e45e2',workflowKnowledge:'f67a01007d6efd9f1ab59b7dfba8fc8cddd4bd36',priorCandidate:'b926893edc4532a6f35e4feb9e11e0a9f60aba7f'},reason:'Qualify exact original independent copy with durable Event provenance, local edits, cold restoration and copy of copy'});
+assert.deepEqual(req,{workflow,prepared:before,profile:'w07-protected-exchange-eight-families',pins:{t2Candidate:'0ef367272ce58d9f72d1126ed291590a0a3e45e2',workflowKnowledge:'b450c04adffb3d1a527421dc9f8392729108fdf1',priorCandidate:'b926893edc4532a6f35e4feb9e11e0a9f60aba7f'},reason:'Qualify independent original Exchange across all eight producer families with exact references, tombstones and cold restore'});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');
