@@ -14,7 +14,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 1270281dcdf62cab07e102d20ca4c9b8f495c2a1
+          ref: efcca11d0f6588266f79581d45aa27660aca7aa7
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -90,6 +90,41 @@ jobs:
           npm run check:materials:dist > "$RUNNER_TEMP/d10-retain-materials.log" 2>&1
           grep -E '^D10_MATERIALS_(STATIC_PAGES|OFFLINE_PAGES|ASSISTANT_PAGES|REVERSE_SERVICES|REVERSE_CASES|DIST)=(PASS|[0-9]+)$' "$RUNNER_TEMP/d10-retain-materials.log"
           echo "D10_REMOTE_PRIVATE_RETENTION=NOT_RUN"
+      - name: Exact manual HTTPS preview without browser automation
+        shell: bash
+        run: |
+          set -e
+          cd "$RUNNER_TEMP/d10-retained-clean"
+          tls="$(mktemp -d "$RUNNER_TEMP/d10-preview-tls-XXXXXX")"
+          cleanup() { if [[ -n "${pid:-}" ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi; rm -rf "$tls"; }
+          trap cleanup EXIT
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout "$tls/key.pem" -out "$tls/cert.pem" -days 1 -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 > "$RUNNER_TEMP/d10-retain-tls.log" 2>&1
+          # A production-origin build must be rejected, not rewritten at serve time.
+          set +e
+          timeout 15s node scripts/serve-d10-t3-manual-preview.mjs "$tls/cert.pem" "$tls/key.pem" > "$RUNNER_TEMP/d10-retain-preview-refusal.log" 2>&1
+          rejected=$?
+          set -e
+          test "$rejected" = 1
+          echo "D10_T3_MANUAL_PREVIEW_PRODUCTION_REJECTED=PASS"
+          ARTBAZI_LOCAL_HTTPS_ORIGIN=https://127.0.0.1:4342 npm run build:t3:site > "$RUNNER_TEMP/d10-retain-preview-build.log" 2>&1
+          node scripts/serve-d10-t3-manual-preview.mjs "$tls/cert.pem" "$tls/key.pem" > "$RUNNER_TEMP/d10-retain-preview.log" 2>&1 &
+          pid=$!
+          ready=0
+          for i in $(seq 1 100); do
+            if grep -q '^D10_T3_MANUAL_PREVIEW=https://127.0.0.1:4342$' "$RUNNER_TEMP/d10-retain-preview.log"; then ready=1; break; fi
+            kill -0 "$pid" 2>/dev/null || break
+            sleep 0.1
+          done
+          if [[ "$ready" != 1 ]]; then
+            grep -oE 'D10_T3_[A-Z_]+|AssertionError|TypeError|ERR_[A-Z0-9_]+' "$RUNNER_TEMP/d10-retain-preview.log" | sort -u | head -20 || true
+            exit 1
+          fi
+          for path in index.html materials/glossary/tam/index.html workspace/index.html t3-offline-manifest.json; do
+            curl --fail --silent --show-error --cacert "$tls/cert.pem" "https://127.0.0.1:4342/$path" > "$tls/served"
+            cmp -s "dist/$path" "$tls/served"
+          done
+          echo "D10_T3_MANUAL_PREVIEW_EXACT_HTTPS_BYTES=PASS"
+          echo "D10_T3_MANUAL_PREVIEW=PASS"
       - name: Destroy private local witness and logs
         if: ${{ always() }}
         shell: bash
