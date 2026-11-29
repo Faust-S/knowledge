@@ -17,8 +17,8 @@ jobs:
     permissions:
       contents: read
     env:
-      SITE: '4c19253a884eb6fe6a27dd0e7b68c534cd6c8ed8'
-      SITE_TREE: '9f4ff5b94533b10e5e30b19223a0824d477c46bb'
+      SITE: '25c07666d37f0a3ff92bd3435fe1090d0bd74ea0'
+      SITE_TREE: '31a6916be89f0895d39510e6d42fd174b4e9bd8f'
       OWNER: '79a659e09f909c12033f5edc78b0d0db4dd137c2'
       CORE: '55bce290ae6ae46504ce3952112d9ec80792b2a3'
       CORE_TREE: 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: '4c19253a884eb6fe6a27dd0e7b68c534cd6c8ed8'
+          ref: '25c07666d37f0a3ff92bd3435fe1090d0bd74ea0'
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
@@ -126,6 +126,30 @@ jobs:
               print(name+'_TAP_COUNTS='+json.dumps(total,sort_keys=True))
           for m in re.findall(r'^\s*(\d+) (passed|failed|skipped|flaky)(?:\s|$)',s,re.M)[-12:]:
               print(name+'_BROWSER_COUNT='+m[1]+':'+m[0])
+          if name in ('STATIC_BUILD','LOOPBACK_DIST'):
+              # Report only stage markers, known route ordinals and reason classes.
+              markers=('check:browser','generate:sitemap','generate:build-info','vite build','scripts/prerender.ts')
+              seen=[i for i,m in enumerate(markers) if m in s]
+              print('D06_BUILD_LAST_STAGE',name,max(seen,default=-1))
+              for m in re.findall(r'\[prerender\] done\. ok=(\d+) fail=(\d+)',s):
+                  print('D06_PRERENDER_COUNTS',name,*m)
+              for m in re.findall(r'\[prerender\] missing (\d+) prerendered pages before puppeteer:',s):
+                  print('D06_PRERENDER_MISSING',name,m)
+              route_source=Path('src/site-routes.ts').read_text()
+              route_table=re.findall(r'^\s*"(/(?:[a-zA-Z0-9_-]+/)*)",\s*$',route_source,re.M)
+              for match in re.finditer(r'^\[prerender:fail\] (/\S*?) - ([^\n]*)$',s,re.M):
+                  route,reason=match.groups()
+                  if route not in route_table: continue
+                  classes=('HTTP ','empty <title>','no <h1>','body.innerText too short','no anchors','keyword ','pageerror','console.error','page.content() suspiciously short','Navigation timeout','Timeout','Target closed','Execution context was destroyed','Minified React error','Invariant failed','Cannot read properties','is not a function')
+                  print('D06_PRERENDER_ROUTE',name,route_table.index(route),','.join(str(i) for i,m in enumerate(classes) if m in reason) or 'other')
+                  for m in re.findall(r'Minified React error #(\d{1,4})',reason)[:2]:
+                      print('D06_PRERENDER_REACT_CODE',name,route_table.index(route),m)
+              for line in s.splitlines():
+                  m=re.fullmatch(r'\s*-\s+(/\S*)',line)
+                  if m and m[1] in route_table and 'prerendered pages before puppeteer' in s:
+                      print('D06_PRERENDER_MISSING_ROUTE',name,route_table.index(m[1]))
+              for code_name in ('BROWSER_NOT_FOUND','BROWSER_LAUNCH_FAILED','BROWSER_NAVIGATION_BLOCKED','LOCAL_HTTP_BLOCKED','BROWSER_JAVASCRIPT_FAILED','RollupError','Could not resolve','Build failed','SyntaxError','ENOMEM','ENOSPC','SIGKILL'):
+                  if code_name in s: print('D06_BUILD_REASON_CLASS',name,code_name)
           if code!='0':
               try:
                   allowed=json.loads(Path('package.json').read_text())['scripts']
@@ -200,6 +224,12 @@ jobs:
               failed=1
               echo D06_Q_STATIC_CHECK=NOT_RUN
               echo D06_Q_STATIC_E2E=NOT_RUN
+              # A public hydration failure must not hide the independent T3 build.
+              # It still blocks the final full gate.
+              if grep -Eq '^\[prerender\] (flattened|removed|dist/404\.html|wrote dist/build-info|missing|sirv serving)' "$RUNNER_TEMP/d06-STATIC_BUILD.private.log"; then
+                build_ok=1
+                echo D06_Q_NATIVE_BUILD_INDEPENDENT=PASS
+              fi
             fi
           else
             failed=1
