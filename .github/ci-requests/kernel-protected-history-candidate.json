@@ -1,0 +1,10 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "e18874ab4a4e6cd9287718424f8e9631922a2f60",
+  "profile": "agent067-ordinary-composer-native-return",
+  "pins": {
+    "agent": "bbfaf1e4dada1410e64117b51934d0a7a587af79",
+    "agentTree": "594b4c8289a2c76dd2496ca237d4dfec10a950e9"
+  },
+  "reason": "Verify ordinary Agent editor adopts an externally saved native draft without another write"
+}
