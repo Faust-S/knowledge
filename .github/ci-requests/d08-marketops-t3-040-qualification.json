@@ -1,0 +1,15 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-marketops-t3-040-qualification",
+  "prepared_sha": "f3ed1aab76f3f0c94384f03653dce0d15c3d80b7",
+  "profile": "real-shared-agent-model-on-marketops-windows-build",
+  "revisions": {
+    "domain": "2e0f5c3cefb5ccfea3a879d45d9be991853b3e2a",
+    "site": "4f0d10df7b5819e2f40795138bfc9739a6ded399",
+    "t3": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7",
+    "agent": "71d96b74d4f8b445001de82bbe1da40310a5931f"
+  },
+  "reason": "native-agent-transport-diagnostics-and-cabinet-contexts"
+}
