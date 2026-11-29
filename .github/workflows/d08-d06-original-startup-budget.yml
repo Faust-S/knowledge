@@ -1,0 +1,107 @@
+name: D08 D06 original startup budget
+on:
+  push:
+    branches: ['ci/once/d08-d06-original-startup-budget/**']
+    paths: ['.github/ci-requests/d08-d06-original-startup-budget.json']
+permissions:
+  contents: read
+concurrency:
+  group: d08-d06-original-startup-budget
+  cancel-in-progress: false
+jobs:
+  qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Admit exact once request
+        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-d06-original-startup-budget --profile marketops-original-d06-resource-budget --revision domain=45d3967d5ea6187b2f2f0c3d1944e484e58b1f0e --revision site=401c61b268d9f33038881975b86a3cc092bd2e3c --revision d06_site=13aa40468b69d5da90dc793a11b9ed34b4726165 --revision artbazy_site=20786412752b27d899a307a93aef90d4ac665ab2 --reason qualify-original-pd07-cost-factory-reader-and-resource-budget
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops
+          ref: '45d3967d5ea6187b2f2f0c3d1944e484e58b1f0e'
+          path: domain
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops.ru
+          ref: '401c61b268d9f33038881975b86a3cc092bd2e3c'
+          path: site
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/komplektovod.ru
+          ref: '13aa40468b69d5da90dc793a11b9ed34b4726165'
+          path: d06-site
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: '20786412752b27d899a307a93aef90d4ac665ab2'
+          path: artbazy-site
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Qualify exact original PD.07 and D08 resource budget
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C domain rev-parse HEAD)" = '45d3967d5ea6187b2f2f0c3d1944e484e58b1f0e'
+          test "$(git -C site rev-parse HEAD)" = '401c61b268d9f33038881975b86a3cc092bd2e3c'
+          test "$(git -C d06-site rev-parse HEAD)" = '13aa40468b69d5da90dc793a11b9ed34b4726165'
+          test "$(git -C artbazy-site rev-parse HEAD)" = '20786412752b27d899a307a93aef90d4ac665ab2'
+          for f in integration-sources/d06-startup-reader.mjs integration-sources/d06-startup-reader.d.mts komplektovod-acquisition-source.mjs komplektovod-acquisition-source.d.mts enterprise-komplektovod-budget.mjs enterprise-komplektovod-budget.d.mts enterprise-portfolio.mjs enterprise-portfolio.d.mts; do
+            cmp "domain/model/$f" "site/src/lib/$f"
+            cmp "domain/model/$f" "site/t2-site-module/marketops/decision/$f"
+          done
+          echo D08_D06_CANONICAL_INPUTS=PASS
+          gate() {
+            local name="$1"
+            shift
+            local log="$RUNNER_TEMP/d08-d06-$name.log"
+            local code=0
+            "$@" >"$log" 2>&1 || code=$?
+            grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$|^D08_D06_[A-Z_]+=(PASS|[0-9]+)$|^D08_BUSINESS_PROJECT_SCHEMA=[0-9]+/[0-9]+$' "$log" || true
+            sed -nE 's/^not ok ([0-9]+).*/D08_FAILED_TEST_INDEX=\1/p' "$log" | head -50 || true
+            grep -E "^  (failureType|code|name|operator): '?[A-Za-z_0-9-]+'?$" "$log" | head -30 || true
+            grep -oE 'MARKETOPS_ENTERPRISE_[A-Z_]+|ARTBAZY_D06_COST_[A-Z_]+|ERR_MODULE_NOT_FOUND|ERR_ASSERTION|\bTS[0-9]{4}\b' "$log" | sort -u | head -40 || true
+            if [ "$code" -ne 0 ]; then
+              echo "D08_D06_${name}=FAIL"
+              return "$code"
+            fi
+            echo "D08_D06_${name}=PASS"
+          }
+          cd domain
+          gate DOMAIN_BUDGET node --test tests/enterprise-komplektovod-budget.test.mjs
+          gate DOMAIN_ALL node --test tests/*.test.mjs
+          cd ../site
+          gate ORIGINAL_D03_READER node --test ../artbazy-site/runtime/artbazy-module/w5-komplektovod-startup-intake.test.mjs
+          gate INSTALL npm ci --no-audit --no-fund
+          gate CROSS_CONTRACT env TSX_TSCONFIG_PATH=../d06-site/tsconfig.json node --import tsx tests/d08-d06-original-startup-contract.mjs ../d06-site ../artbazy-site
+          gate UI node --import tsx --test tests/enterprise-komplektovod-budget.test.mjs tests/enterprise-portfolio.test.mjs tests/enterprise-workbench-route.test.mjs tests/business-project-viewer.test.mjs
+          gate PASSPORT_DEPENDENCY python -m pip install --disable-pip-version-check jsonschema==4.23.0
+          gate PASSPORT npm run test:d08:project-passport
+          gate TYPECHECK npm run check:types
+          gate ADAPTERS npm run test:d08:adapters
+          gate LINT npm run lint
+      - name: Remove private checkouts and transient outputs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/d06-site" "$GITHUB_WORKSPACE/artbazy-site"
+          rm -f -- "$RUNNER_TEMP"/d08-d06-*.log
