@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-unified-t3-04",
+  "prepared_sha": "701d37e2eea8a1db1297e4d12107b9166ee3affd",
+  "profile": "learn-unified-static-t3-04",
+  "revisions": {
+    "site": "b77f32b500e6d5df95963aa1bcbc76d845ebf949",
+    "subject": "acffe64710c8458b4a3693e589528ef6ee968f45",
+    "t2": "39a0b3205ea45a55c3db45b99f5bcf4f0283aef1",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
