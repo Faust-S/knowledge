@@ -1,0 +1,17 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "9d9d8489692f3b729bfb3d4f3218598fa2d3c518",
+  "site": "7301494c01ef22996e4aee983fe29f3a0fe3b9f9",
+  "siteTree": "c05bd88eb367f4ce03a10824a5e2015f0c92af37",
+  "subject": "5d2bc38db9bf5636c9dd13d881dddcf9d46aad11",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "d06Cost": "162bc31cf246ed5969a8df572de01ba6eaaa95df",
+  "d07Work": "a43b73bf5a512fd431e3c4221eb0a63d352ab999",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Joint original D06 D07 economics with independent UI identities and financial scope"
+}
