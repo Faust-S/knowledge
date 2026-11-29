@@ -21,12 +21,12 @@ gate() {
 }
 case "${1:-}" in
  source)
-  test "$(git -C 'domain' rev-parse HEAD)" = '41a5f0e9910a8b5b38525fdd25c2d6d72a260dbe'
-test "$(git -C 'site' rev-parse HEAD)" = '2a5f48a1afeaa7c9308912942824b2fc92fe1ec9'
+  test "$(git -C 'domain' rev-parse HEAD)" = '38fe704b83a726164d4c972af22d61dbc3fe2733'
+test "$(git -C 'site' rev-parse HEAD)" = '3eb4dbd674395cec97698edf5005e413241ffcbf'
 test "$(git -C 't3' rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
 test "$(git -C 'assistant' rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
 test "$(git -C 't2' rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
-  test "$(git -C site rev-parse HEAD^{tree})" = 'de6198717458a185a78e0d94aaa2a07e4903bec9'
+  test "$(git -C site rev-parse HEAD^{tree})" = '7107d9d84070aa8550e8fe93bfbeb680f364bb39'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core/src)" = 'ea6458132b8068102d90c63e6d37b100eafd26dc'
   test "$(git -C d06-site rev-parse HEAD)" = '13aa40468b69d5da90dc793a11b9ed34b4726165'
@@ -46,9 +46,9 @@ for path,blob in a.items():
         if p in b:
             assert blob==b[p],"D08_MIRROR_MISMATCH"
             n+=1
-assert n==154,"D08_MIRROR_COUNT"
+assert n==158,"D08_MIRROR_COUNT"
 assert a["model/domain-assistant-skills.json"]==b["public/assets/d08-assistant-skills.json"]
-print("D08_CANONICAL_MIRRORS=154/154 PASS")
+print("D08_CANONICAL_MIRRORS=158/158 PASS")
 PY
   cd domain
   gate SUBJECT node --test tests/*.test.mjs
@@ -127,7 +127,7 @@ print("D08_SINGLE_INTEGRATED_DIST=PASS")
 print("D08_OFFLINE_DECLARED_FILES="+str(len(m["files"])))
 print("D08_PRODUCT_ACCEPTED=false")
 PY
-  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 2a5f48a1afeaa7c9308912942824b2fc92fe1ec9 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip"
+  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 3eb4dbd674395cec97698edf5005e413241ffcbf --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip"
   python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY'
 import json,sys
 from pathlib import Path
@@ -142,6 +142,17 @@ PY
   export D08_D05_ROUTE_JSON="$RUNNER_TEMP/d08-d05-route.json"
   export D08_D05_LEAD_JSON="$RUNNER_TEMP/d08-d05-lead.json"
   test -s "$D08_D06_SOURCE_JSON" && test -s "$D08_D10_SOURCE_JSON" && test -s "$D08_D05_SOURCE_JSON" && test -s "$D08_D05_ROUTE_JSON" && test -s "$D08_D05_LEAD_JSON"
+  shared_status=0
+  gate ORIGINAL_D05_SHARED env TSX_TSCONFIG_PATH=../d05-site/tsconfig.json node --import tsx tests/d08-d05-native-cooperation-probe.mjs ../d05-site || shared_status=$?
+  python - "$RUNNER_TEMP/d08-ORIGINAL_D05_SHARED.log" <<'PY'
+from pathlib import Path
+import re,sys
+allowed={"SOURCE_FACTORY","ORIGINAL_SOURCE_EXPORT","ORIGINAL_SOURCE_IMPORT","ORIGINAL_SHARED_READBACK","FOREIGN_WRITE_DENIED","ACCEPTANCE_NOT_CLAIMED"}
+for line in Path(sys.argv[1]).read_text(errors="replace").splitlines():
+    m=re.fullmatch(r"D08_D05_([A-Z_]+)=PASS",line)
+    if m and m[1] in allowed: print(line)
+    if re.fullmatch(r"D08_D05_SHARED_PROBE_FAILURE_(?:STAGE|CODE)=[A-Z0-9_]{1,80}",line): print(line)
+PY
   browser_status=0
   gate NATIVE_BROWSER node tests/d08-t3-release-browser.mjs || browser_status=$?
   python - "$RUNNER_TEMP/d08-NATIVE_BROWSER.log" <<'PY'
@@ -159,6 +170,7 @@ for line in Path(sys.argv[1]).read_text(errors="replace").splitlines():
         code=line.split("=",1)[1]
         if code in codes or re.fullmatch(r"COOPERATION_[A-Z0-9_]+",code) or re.fullmatch(r"EXCHANGE_TERMINAL_STATE_(EXPORT|IMPORT)_(ERROR|INCOMPLETE|UNCONFIRMED|EXPIRED)",code): print(line)
 PY
+  if test "$shared_status" -ne 0; then exit "$shared_status"; fi
   exit "$browser_status"
   ;;
  *) exit 2;;
