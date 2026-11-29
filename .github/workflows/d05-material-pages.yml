@@ -1,4 +1,4 @@
-name: D05 T3 0.4 live pointer navigation and retained-input checkout
+name: D05 T3 0.4 exact qualified private retention
 on:
   push:
     branches:
@@ -121,6 +121,65 @@ jobs:
           assert.equal(p.manifestSha256,"49cec7522fa12c75933a9676d88e57998e91e57e1115fbd84395adb44b7d32e0");
           console.log("D05_040_PINS_AND_UNCHANGED_SUBJECT_PASS");
           JS
+      - name: Check authorized private retention access before preparation
+        working-directory: site
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import {execFileSync} from "node:child_process";
+          const repo="repos/Faust-S/cehovod.ru", branch="work/2026-11-29-d05-t3-040-retained", base="a644e2883e5cedc91d7985fa23056377ef1e7f10";
+          function api(phase,method,path,body) {
+            try {
+              return JSON.parse(execFileSync("gh",["api","--method",method,repo+path,...(body===undefined?[]:["--input","-"])],{
+                input:body===undefined?undefined:JSON.stringify(body),encoding:"utf8",stdio:["pipe","pipe","pipe"]
+              }));
+            } catch(error) {
+              const status=String(error?.stderr||"").match(/\bHTTP\s+([1-5][0-9]{2})\b/)?.[1];
+              throw Error("D05_040_PRIVATE_PREFLIGHT_"+phase+"_"+(status?"HTTP_"+status:"TRANSPORT_FAIL"));
+            }
+          }
+          const git=args=>execFileSync("git",args,{stdio:["ignore","pipe","pipe"]});
+          try {
+            const r=api("REPO","GET","");
+            assert.ok(r.private===true && r.full_name==="Faust-S/cehovod.ru" && r.permissions?.push===true);
+            assert.equal(api("REF","GET","/git/ref/heads/"+branch).object.sha,base);
+            assert.equal(git(["rev-parse","HEAD"]).toString().trim(),base);
+            const path="runtime/t3-platform/active.json";
+            const sha=git(["rev-parse","HEAD:"+path]).toString().trim();
+            const bytes=git(["cat-file","blob",sha]);
+            assert.ok(bytes.length>0 && bytes.length<=4096);
+            assert.equal(api("BLOB_WRITE","POST","/git/blobs",{encoding:"base64",content:bytes.toString("base64")}).sha,sha);
+            console.log("D05_040_PRIVATE_PREFLIGHT_WRITE_PASS");
+          } catch(error) {
+            console.error(String(error.message).match(/^D05_040_PRIVATE_PREFLIGHT_[A-Z0-9_]+$/)?.[0]??"D05_040_PRIVATE_PREFLIGHT_DENIED_OR_IDENTITY");
+            process.exitCode=1;
+          }
+          JS
+      - name: Require successful exact qualification
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/Faust-S/knowledge/actions/runs/46184782522 >"$RUNNER_TEMP/d05-040-accepted-run.json"
+          gh api repos/Faust-S/knowledge/actions/jobs/141102163742 >"$RUNNER_TEMP/d05-040-accepted-job.json"
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import {readFileSync} from "node:fs";
+          const r=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d05-040-accepted-run.json","utf8"));
+          const j=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d05-040-accepted-job.json","utf8"));
+          assert.equal(r.id,46184782522);
+          assert.equal(r.head_sha,"05b125f5eb60538d3295358cafd332edc92db872");
+          assert.equal(r.conclusion,"success");
+          assert.equal(j.run_id,r.id);
+          assert.equal(j.conclusion,"success");
+          for(const n of ["Verify final public HTML and all material pages in the browser","Prove retained inputs and exact distribution survive a real Git source snapshot"]) assert.equal(j.steps.find(x=>x.name===n)?.conclusion,"success");
+          console.log("D05_040_EXACT_QUALIFICATION_EVIDENCE_PASS");
+          JS
       - name: Install locked dependencies and normalize only edited surfaces
         shell: bash
         id: normalized
@@ -165,6 +224,14 @@ jobs:
           rm -f "$prior_index"
           test "$prior_tree" = "07d9d352a8e85c168eb0aa0f3c1e139e202b1386"
           echo D05_040_PRIOR_NORMALIZED_TREE_EXACT_EXCEPT_WITNESS_DELIVERY_PASS
+      - name: Require exact normalized qualified source
+        shell: bash
+        working-directory: site
+        run: |
+          set -euo pipefail
+          test "$(git write-tree)" = "bbc0e3fb2a104f9a421856476c4872f56f634455"
+          git diff --exit-code --quiet
+          echo D05_040_EXACT_NORMALIZED_SOURCE_PASS
       - name: Import exact published 0.4.0 archive
         shell: bash
         working-directory: site
@@ -176,104 +243,6 @@ jobs:
           echo "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964  $RUNNER_TEMP/platform-inputs.zip" | shasum -a 256 -c
           node scripts/t3-platform-inputs.mjs verify "$RUNNER_TEMP/platform-inputs.zip"
           echo D05_040_ORIGINAL_PLATFORM_PASS
-      - name: Confirm previous complete release and inherited evidence
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh api repos/Faust-S/knowledge/actions/runs/46142673103 >"$RUNNER_TEMP/d05-040-prior.json"
-          gh api repos/Faust-S/knowledge/actions/jobs/140971893427 >"$RUNNER_TEMP/d05-040-prior-job.json"
-          node --input-type=module <<'JS'
-          import assert from "node:assert/strict";
-          import {readFileSync} from "node:fs";
-          const read=p=>JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/"+p,"utf8"));
-          const r=read("d05-040-prior.json"),j=read("d05-040-prior-job.json");
-          assert.equal(r.conclusion,"success");
-          assert.equal(r.head_sha,"8df2220ac92e9cefbfe051485dc2694259d39fbc");
-          assert.equal(j.conclusion,"success");
-          assert.equal(j.run_id,46142673103);
-          console.log("D05_040_PREVIOUS_QUALIFIED_RELEASE_PASS");
-          JS
-      - name: Verify inherited exact T3 0.4 production, Exchange and shared Agent evidence
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh api repos/Faust-S/knowledge/actions/runs/46181546248 >"$RUNNER_TEMP/d05-040-inherited-run.json"
-          gh api repos/Faust-S/knowledge/actions/jobs/141092038608 >"$RUNNER_TEMP/d05-040-inherited-job.json"
-          node --input-type=module <<'JS'
-          import assert from "node:assert/strict";
-          import {readFileSync} from "node:fs";
-          const read=p=>JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d05-040-"+p+".json","utf8"));
-          const r=read("inherited-run"),j=read("inherited-job");
-          assert.equal(r.id,46181546248);
-          assert.equal(r.head_sha,"dbf6b5354fa0aec64d87e7d689824fb5a4e59dc1");
-          assert.equal(j.run_id,r.id);
-          assert.equal(j.id,141092038608);
-          for (const name of ["Verify exact source, platform and unchanged subject","Import exact published 0.4.0 archive","Check source contracts and targeted regressions","Prepare original protected HTTPS loopback Host","Build exact T3 loopback distribution","Actual T3 autonomous production and independent cold physical Exchange","Prepare canonical Host and retain verified inputs","Build canonical final distribution and verify origin"]) {
-            assert.equal(j.steps.find(x=>x.name===name)?.conclusion,"success",name);
-          }
-          assert.equal(j.steps.find(x=>x.name==="Verify final public HTML and all material pages in the browser")?.conclusion,"failure");
-          console.log("D05_040_PRIOR_PROTECTED_SCENARIO_EVIDENCE_INHERITED_NOT_RERUN");
-          JS
-      - name: Confirm official stable promotion and upstream shared-model qualification
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh api repos/Faust-S/knowledge/actions/runs/46173118526 >"$RUNNER_TEMP/d05-040-release.json"
-          gh api repos/Faust-S/Center/actions/runs/46168488715 >"$RUNNER_TEMP/d05-040-ui.json"
-          gh api repos/Faust-S/Center/actions/runs/46159728383 >"$RUNNER_TEMP/d05-040-native.json"
-          node --input-type=module <<'JS'
-          import assert from "node:assert/strict";
-          import {readFileSync} from "node:fs";
-          const read=p=>JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d05-040-"+p+".json","utf8"));
-          for(const [name,id] of [["release",46173118526],["ui",46168488715],["native",46159728383]]) {
-            const r=read(name);assert.equal(r.id,id);assert.equal(r.conclusion,"success");
-          }
-          assert.equal(read("release").head_sha,"a45e2b3915d038c2b75c43dffbdf6b2ba1f7eae1");
-          assert.equal(read("ui").head_sha,"3eb36569072e94e92b18854c611f9ee1b799e218");
-          console.log("D05_040_UPSTREAM_STABLE_SHARED_MODEL_EVIDENCE_PASS");
-          JS
-      - name: Verify previous complete source, assistant, offline, Apache and reproducibility evidence
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh api repos/Faust-S/knowledge/actions/runs/46182770858 >"$RUNNER_TEMP/d05-040-prior-public-run.json"
-          gh api repos/Faust-S/knowledge/actions/jobs/141095880412 >"$RUNNER_TEMP/d05-040-prior-public-job.json"
-          node --input-type=module <<'JS'
-          import assert from "node:assert/strict";
-          import {readFileSync} from "node:fs";
-          const read=p=>JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d05-040-prior-public-"+p+".json","utf8"));
-          const r=read("run"),j=read("job");
-          assert.equal(r.id,46182770858);
-          assert.equal(r.head_sha,"1173277de9d65b592b78e0e4e7704b2133f4b96b");
-          assert.equal(j.id,141095880412);
-          assert.equal(j.run_id,r.id);
-          for (const name of ["Verify exact source, platform and unchanged subject","Install locked dependencies and normalize only edited surfaces","Import exact published 0.4.0 archive","Verify inherited exact T3 0.4 production, Exchange and shared Agent evidence","Confirm official stable promotion and upstream shared-model qualification","Check source contracts and targeted regressions","Prepare canonical Host and retain verified inputs","Build canonical final distribution and verify origin","Run all independent changed browser routes and actual fixed controls","Verify actual Apache routing and all external anchors","Verify reproducible retained-input distribution and rollback"]) {
-            assert.equal(j.steps.find(x=>x.name===name)?.conclusion,"success",name);
-          }
-          assert.equal(j.steps.find(x=>x.name==="Verify final public HTML and all material pages in the browser")?.conclusion,"failure");
-          console.log("D05_040_PRIOR_PUBLIC_EVIDENCE_INHERITED_NOT_RERUN");
-          JS
-      - name: Check changed witness and unchanged build contracts
-        shell: bash
-        working-directory: site
-        run: |
-          set -euo pipefail
-          log="$RUNNER_TEMP/d05-040-witness-lint.log"
-          npx --no-install eslint scripts/check-material-pages.ts scripts/prepare-t3-retained-commit.mjs scripts/prepare-t3-retained-commit.test.mjs >"$log" 2>&1 || { echo D05_040_WITNESS_LINT_FAIL; exit 1; }
-          node --test scripts/prepare-t3-retained-commit.test.mjs scripts/check-t3-retained-git.test.mjs >"$RUNNER_TEMP/d05-040-retained-unit.log" 2>&1 || { echo D05_040_RETAINED_UNIT_FAIL; exit 1; }
-          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-040-retained-unit.log"
-          npm run verify:docs >"$RUNNER_TEMP/d05-040-docs.log" 2>&1
-          npm run verify:generated >"$RUNNER_TEMP/d05-040-generated.log" 2>&1
-          git diff --exit-code --quiet
-          echo D05_040_WITNESS_SOURCE_PASS
       - name: Prepare canonical Host and retain verified inputs
         shell: bash
         working-directory: site
@@ -287,73 +256,80 @@ jobs:
           if [ "$code" -ne 0 ]; then echo "D05_040_CANONICAL_HOST_FAIL"; exit "$code"; fi
           git diff --exit-code --quiet
           echo "D05_040_CANONICAL_HOST_PASS"
-      - name: Build canonical final distribution and verify origin
-        id: canonical_dist
+      - name: Save only the already qualified source tree with original retained inputs
         shell: bash
         working-directory: site
+        env:
+          DOMEN_TOKEN: ${{ secrets.DOMEN }}
         run: |
           set -euo pipefail
-          log="$RUNNER_TEMP/d05-040-canonical-dist.log"
-          code=0
-          (node scripts/build-cehovod-t3-local-site.mjs && npm run verify:product:t3 -- --production) >"$log" 2>&1 || code=$?
-          grep -E '^# (tests|pass|fail) [0-9]+$|^D05_[A-Z0-9_]+=(PASS|FAIL|NOT_RUN)$|^D05_[A-Z0-9_]+_PASS$|^CEHOVOD_[A-Z0-9_]+_PASS$|^CEHOVOD_T3_DYNAMIC_STAGE_[A-Z0-9_]+$|^\{"status":"(CEHOVOD_T3_[A-Z0-9_]+|D05_T3_RENDERED_LINK_AUDIT_PASS_NOT_PRODUCT_ACCEPTED)"' "$log" | tail -85 || true
-          grep -Eo 'CEHOVOD_[A-Za-z0-9_-]{3,120}|IWXA_[A-Za-z0-9_-]{3,120}|TS[0-9]{4,6}|TimeoutError|AssertionError|ERR_[A-Z0-9_]+|(check-t3-[a-z-]+\.ts|d05-first-use-real-kernel-witness\.mjs):[0-9]+:[0-9]+' "$log" | sort -u | head -55 || true
-          grep -E '^CEHOVOD_T3_SOURCE_DRIFT \{"count":[0-9]+,"routerTree":(true|false),"registry":(true|false),"other":[0-9]+\}$' "$log" || true
-          python3 - <<'PY'
-          import subprocess
-          changed = set(subprocess.check_output(["git","diff","--name-only"],text=True).splitlines())
-          print("D05_MATERIAL_POST_BUILD_DRIFT_COUNT="+str(len(changed)))
-          print("D05_MATERIAL_POST_BUILD_ROUTER_CHANGED="+str("src/routeTree.gen.ts" in changed).lower())
-          PY
-          if [ "$code" -ne 0 ]; then echo "D05_040_CANONICAL_DIST_FAIL"; exit "$code"; fi
+          umask 077
+          base="a644e2883e5cedc91d7985fa23056377ef1e7f10"
+          normalized="bbc0e3fb2a104f9a421856476c4872f56f634455"
+          qualified="04b62f31e5d47c161bc5cf3d7e6dca154edc538a"
+          target="work/2026-11-29-d05-t3-040-retained"
+          test "$(git rev-parse HEAD)" = "$base"
+          test "$(git write-tree)" = "$normalized"
           git diff --exit-code --quiet
-          node scripts/check-brand-cleanup.mjs --dist
-          echo "D05_040_CANONICAL_DIST_PASS"
-      - name: Verify final public HTML and all material pages in the browser
-        if: ${{ !cancelled() && steps.canonical_dist.outcome == 'success' }}
-        shell: bash
-        working-directory: site
-        run: |
-          set -euo pipefail
-          log="$RUNNER_TEMP/d05-040-material-browser.log"
-          code=0
-          node --import tsx scripts/check-material-pages.ts >"$log" 2>&1 || code=$?
-          grep -E '^\{"status":"D05_MATERIAL_STATIC_PASS","pages":[0-9]+,"materialPages":416,"links":[0-9]+\}$' "$log" || true
-          grep -E '^MATERIAL_HTTP_DIAG \{"path":"/[a-z0-9/-]+","status":[0-9]+,"directStatus":[0-9]+,"fromCache":(true|false),"fromServiceWorker":(true|false)\}$' "$log" || true
-          grep -E '^MATERIAL_LINK_DIAG \{"from":"(other|/[a-z0-9/-]*)","to":"(other|/[a-z0-9/-]*)","phase":"(visible|hit|click|destination)","width":[0-9]+,"samples":[0-9]+,"matches":[0-9]+,"visible":[0-9]+,"fragments":[0-9]+,"blocker":"(none|outside|t3|header|notice|main|footer|other)","category":"(serializer|context|timeout|geometry|other)"\}$' "$log" || true
-          grep -Fx "D05_MATERIAL_POINTER_FIXTURE_PASS" "$log" || true
-          grep -E '^MATERIAL_LINK_FRAGMENT_PASS \{"from":"(other|/[a-z0-9/-]*)","to":"(other|/[a-z0-9/-]*)","width":[0-9]+,"fragments":[0-9]+\}$' "$log" || true
-          grep -Eo 'MATERIAL_[A-Z0-9_]+|TimeoutError|AssertionError|ReferenceError|TypeError' "$log" | sort -u || true
-          if [ "$code" -ne 0 ]; then echo D05_MATERIAL_BROWSER_FAIL; exit "$code"; fi
-          grep -Fxq "D05_MATERIAL_POINTER_FIXTURE_PASS" "$log"
-          grep -Eq '^\{"status":"D05_MATERIAL_STATIC_PASS","pages":[0-9]+,"materialPages":416,"links":[0-9]+\}$' "$log"
-          grep -E '^\{"status":"D05_MATERIAL_PAGES_PASS","terms":376,"articles":40,"verified":416,"viewports":\[375,1440\],"notFound":2,"pageErrors":0\}$' "$log"
-      - name: Prove retained inputs and exact distribution survive a real Git source snapshot
-        if: ${{ !cancelled() && steps.canonical_dist.outcome == 'success' }}
-        shell: bash
-        working-directory: site
-        run: |
-          set -euo pipefail
           test -z "$(git symbolic-ref -q HEAD || true)"
-          git diff --exit-code --quiet
-          tree="$(git write-tree)"
-          test "$tree" = "${{ steps.normalized.outputs.tree }}"
-          normalized="$(git -c user.name='IWXA qualification' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -p "$(git rev-parse HEAD)" -m 'Temporary local normalized D05 qualification')"
-          git reset --soft "$normalized"
+          normalized_commit="$(git -c user.name='IWXA qualification' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$normalized" -p "$base" -m 'D05 T3 0.4.0 exact qualified source [skip ci] [skip actions]')"
+          git reset --soft "$normalized_commit"
           git diff --exit-code HEAD --quiet
-          log="$RUNNER_TEMP/d05-040-retained-checkout.log"
-          code=0
-          npm run check:t3-retained-checkout -- --prepare-commit >"$log" 2>&1 || code=$?
-          grep -E 'CEHOVOD_T3_CHECKOUT_STAGE_[A-Z]+|CEHOVOD_T3_CHECKOUT_[A-Z0-9_]+|CEHOVOD_T3_RETAINED_COMMIT_[A-Z0-9_]+' "$log" | grep -E '^CEHOVOD_[A-Z0-9_]+$' | sort -u || true
-          grep -E '^\{"status":"CEHOVOD_T3_RETAINED_CHECKOUT_PASS","inputFiles":[0-9]+,"distFiles":[0-9]+,"sourceTree":"[a-f0-9]{40}","exactBytes":true,"remotePublication":false,"productAccepted":false\}$' "$log" || true
-          grep -E '^\{"status":"CEHOVOD_T3_RETAINED_COMMIT_PREPARED","commit":"[a-f0-9]{40}","tree":"[a-f0-9]{40}","base":"[a-f0-9]{40}","inputFiles":[0-9]+,"remotePublication":false\}$' "$log" || true
-          if [ "$code" -ne 0 ]; then echo D05_040_RETAINED_CHECKOUT_FAIL; exit "$code"; fi
-          grep -q '^{"status":"CEHOVOD_T3_RETAINED_CHECKOUT_PASS"' "$log"
-          grep -q '^{"status":"CEHOVOD_T3_RETAINED_COMMIT_PREPARED"' "$log"
-          echo D05_040_RETAINED_CHECKOUT_PASS
+          index="$RUNNER_TEMP/d05-040-retain.index"
+          rm -f "$index"
+          GIT_INDEX_FILE="$index" git read-tree "$normalized_commit"
+          GIT_INDEX_FILE="$index" git add -f -- runtime/t3-platform/0.4.0/cehovod-host runtime/t3-platform/0.4.0/platform-inputs.zip
+          tree="$(GIT_INDEX_FILE="$index" git write-tree)"
+          rm -f "$index"
+          test "$tree" = "$qualified" || { echo D05_040_RETAINED_TREE_MISMATCH; exit 1; }
+          export D05_SNAPSHOT_TREE="$tree" D05_NORMALIZED_COMMIT="$normalized_commit"
+          node --input-type=module <<'JS' >"$RUNNER_TEMP/d05-040-local-candidate.json"
+          import assert from "node:assert/strict";
+          import {execFileSync} from "node:child_process";
+          import {prepareRetainedCommit} from "./scripts/prepare-t3-retained-commit.mjs";
+          const base=process.env.D05_NORMALIZED_COMMIT,tree=process.env.D05_SNAPSHOT_TREE;
+          const paths=execFileSync("git",["diff-tree","--no-commit-id","-r","--name-only","-z",base,tree],{encoding:"utf8"}).split("\0").filter(Boolean);
+          assert.equal(paths.length,97);
+          const c=prepareRetainedCommit({site:process.cwd(),base,tree,expectedPaths:paths});
+          assert.equal(c.tree,"04b62f31e5d47c161bc5cf3d7e6dca154edc538a");
+          console.log(JSON.stringify(c));
+          JS
+          candidate="$(node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); if(!/^[a-f0-9]{40}$/.test(r.commit)) process.exit(1); process.stdout.write(r.commit)' "$RUNNER_TEMP/d05-040-local-candidate.json")"
+          test "$(git rev-parse "$candidate^{tree}")" = "$qualified"
+          candidate="$(git -c user.name='IWXA qualification' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$qualified" -p "$normalized_commit" -m 'D05 T3 0.4.0 retained qualified inputs [skip ci] [skip actions]')"
+          git merge-base --is-ancestor "$base" "$candidate"
+          echo D05_040_RETAINED_EXACT_TREE_PASS
+          ask="$RUNNER_TEMP/d05-040-retain-askpass"
+          trap 'rm -f "$ask"' EXIT
+          cat >"$ask" <<'SH'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\n' x-access-token ;;
+            *Password*) printf '%s\n' "$DOMEN_TOKEN" ;;
+            *) exit 1 ;;
+          esac
+          SH
+          chmod 700 "$ask"
+          export GIT_ASKPASS="$ask" GIT_TERMINAL_PROMPT=0
+          url="https://github.com/Faust-S/cehovod.ru.git"
+          ref="refs/heads/$target"
+          log="$RUNNER_TEMP/d05-040-private-save.log"
+          git fetch --quiet "$url" "$ref" >"$log" 2>&1 || { echo D05_040_PRIVATE_FETCH_DENIED; exit 1; }
+          test "$(git rev-parse FETCH_HEAD)" = "$base" || { echo D05_040_PRIVATE_TARGET_MOVED; exit 1; }
+          git push "$url" "$candidate:$ref" >"$log" 2>&1 || {
+            if grep -Eq '403|denied|Permission|permission' "$log"; then echo D05_040_PRIVATE_PUSH_DENIED; else echo D05_040_PRIVATE_PUSH_FAILED; fi
+            exit 1
+          }
+          fresh="$RUNNER_TEMP/d05-040-private-readback"
+          mkdir "$fresh"
+          git -C "$fresh" init -q
+          git -C "$fresh" fetch --quiet --depth=1 "$url" "$ref" >"$log" 2>&1 || { echo D05_040_PRIVATE_READBACK_FAIL; exit 1; }
+          test "$(git -C "$fresh" rev-parse FETCH_HEAD)" = "$candidate"
+          test "$(git -C "$fresh" rev-parse 'FETCH_HEAD^{tree}')" = "$qualified"
+          echo "D05_040_PRIVATE_RETAINED_PASS {\"commit\":\"$candidate\",\"tree\":\"$qualified\",\"inputFiles\":97,\"privateReadback\":true,\"productAccepted\":false}"
       - name: Destroy private temporary source and unencrypted logs
-        shell: bash
         if: always()
+        shell: bash
         run: |
-          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP/d05-040-canonical-host" "$RUNNER_TEMP/d05-040-loopback-host"
-          rm -f "$RUNNER_TEMP/d05-040-prior.index" "$RUNNER_TEMP"/d05-040-*.log "$RUNNER_TEMP"/d05-040-*.json "$RUNNER_TEMP/platform-inputs.zip" "$RUNNER_TEMP/cehovod-t3-0.4.0-delivery.zip"
+          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP/d05-040-canonical-host" "$RUNNER_TEMP/d05-040-private-readback"
+          rm -f "$RUNNER_TEMP/d05-040-retain.index" "$RUNNER_TEMP/d05-040-prior.index" "$RUNNER_TEMP/d05-040-retain-askpass" "$RUNNER_TEMP"/d05-040-*.log "$RUNNER_TEMP"/d05-040-*.json "$RUNNER_TEMP/platform-inputs.zip"
