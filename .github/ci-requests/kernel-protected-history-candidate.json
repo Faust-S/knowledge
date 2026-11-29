@@ -1,0 +1,11 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "ca54d36146d61c6cac92508c85fbc0c30c3700bf",
+  "profile": "w08-protected-owner-source-binding",
+  "pins": {
+    "t2Candidate": "0ef367272ce58d9f72d1126ed291590a0a3e45e2",
+    "workflowKnowledge": "ce5564723f8a1896d65a391398d3858fef0bbcde",
+    "nativeOwner": "77609f8b7fabff826071b3871adb8d56e6ea2b19"
+  },
+  "reason": "Qualify shared protected Project Process persistence and original signed Workflow source reader without production write activation"
+}
