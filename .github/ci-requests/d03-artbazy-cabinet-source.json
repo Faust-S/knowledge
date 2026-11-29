@@ -1,0 +1,15 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "690d6df2364c26d3541c53d63b29021eae22b702",
+  "site": "6ce498c73ece916ad8df1c5fede43e7efcabcdc2",
+  "siteTree": "03632548018709c7ecb669188b10d36386a351d8",
+  "subject": "89892e0e0c9665a4fa0c0196d9abaeb1097545c0",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Verify original D05 source costs into original D03 accepted-order margin, partial coverage and direct labor estimate exclusion"
+}
