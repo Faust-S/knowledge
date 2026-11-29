@@ -1,4 +1,4 @@
-name: D01 full Learn user journeys and external links
+name: D01 Learn repaired product after registry synchronization
 on:
   workflow_dispatch:
   push:
@@ -23,18 +23,18 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=223bfe4ee3577757da117254b6a7513111161739 --revision subject=538101b2a52b8f5f7fb2dfbf2bc148cca795a4b2 --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=ef38ba81bd1dc4e8879dacfb9cecf82304e544ed --revision subject=c502ff1782521371c3b487907666628edb7d0be1 --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 223bfe4ee3577757da117254b6a7513111161739
+          ref: ef38ba81bd1dc4e8879dacfb9cecf82304e544ed
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn
-          ref: 538101b2a52b8f5f7fb2dfbf2bc148cca795a4b2
+          ref: c502ff1782521371c3b487907666628edb7d0be1
           path: private/domain
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -65,8 +65,8 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = 223bfe4ee3577757da117254b6a7513111161739
-          test "$(git -C private/domain rev-parse HEAD)" = 538101b2a52b8f5f7fb2dfbf2bc148cca795a4b2
+          test "$(git -C private/site rev-parse HEAD)" = ef38ba81bd1dc4e8879dacfb9cecf82304e544ed
+          test "$(git -C private/domain rev-parse HEAD)" = c502ff1782521371c3b487907666628edb7d0be1
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           test "$(git -C private/t2 rev-parse HEAD)" = 39a0b3205ea45a55c3db45b99f5bcf4f0283aef1
           test "$(git -C original/core rev-parse HEAD)" = 55bce290ae6ae46504ce3952112d9ec80792b2a3
@@ -85,9 +85,11 @@ jobs:
           node scripts/learn-skill-authoring.mjs check >"$RUNNER_TEMP/author.log" 2>&1
           cd ../site
           npm ci --no-audit --no-fund >"$RUNNER_TEMP/deps.log" 2>&1
-          npm run t3:skills:check >"$RUNNER_TEMP/skills.log" 2>&1
+          npm run t3:skills:check >"$RUNNER_TEMP/skills.log" 2>&1 || { grep -Eo 'D01_ASSISTANT_[A-Z0-9_]+|AssertionError|SyntaxError|TypeError|ReferenceError' "$RUNNER_TEMP/skills.log" | sort -u | head -30 || true; exit 1; }
           node --test --test-reporter=tap scripts/unified/*.test.mjs >"$RUNNER_TEMP/unified.log" 2>&1 || { grep -E '^not ok [0-9]+|^# (tests|pass|fail) ' "$RUNNER_TEMP/unified.log" | cut -c1-120 | head -25 || true; exit 1; }
           grep -E '^# (tests|pass|fail) ' "$RUNNER_TEMP/unified.log"
+          node --test --test-reporter=tap scripts/test-learn-link-context.mjs scripts/test-calculator-model-integration.mjs >"$RUNNER_TEMP/link-context.log" 2>&1 || { grep -E '^not ok [0-9]+|^# (tests|pass|fail) ' "$RUNNER_TEMP/link-context.log" | cut -c1-160; exit 1; }
+          grep -E '^# (tests|pass|fail) ' "$RUNNER_TEMP/link-context.log"
           echo D01_UNIFIED_SOURCE=PASS
       - name: Fetch exact released platform archive
         shell: bash
@@ -153,4 +155,4 @@ jobs:
         shell: bash
         run: |
           rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d01-t3-host" "$RUNNER_TEMP/platform-inputs.zip"
-          rm -f "$RUNNER_TEMP/"{subject,author,deps,skills,unified,verify,host,retain,build,hosting,links,browser-deps,browser-install,navigation,unified-ui,editorial,external,journeys}.log
+          rm -f "$RUNNER_TEMP/"{subject,author,deps,skills,unified,verify,host,retain,build,hosting,links,browser-deps,browser-install,navigation,unified-ui,editorial,external,journeys,link-context}.log
