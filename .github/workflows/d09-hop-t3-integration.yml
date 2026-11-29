@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: 2397b3ec89df091288d62ac4585c5d1362725f13
-      SUBJECT_PIN: d641d153e0fc13fdf1d7b10307029f899af2e1ff
+      SITE_PIN: 04e6ebeee87e50f34904774f62209091562a8ba1
+      SUBJECT_PIN: d81f88f313027281290de0d6b61bd92a9bfcef67
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=2397b3ec89df091288d62ac4585c5d1362725f13 --revision subject=d641d153e0fc13fdf1d7b10307029f899af2e1ff --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=04e6ebeee87e50f34904774f62209091562a8ba1 --revision subject=d81f88f313027281290de0d6b61bd92a9bfcef67 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN c947eb4315349b1cfd28d88cb3c8d841baeda741" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 0f988588880c9fcaa9e8063dc7a9be5d4c9c67fa" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -98,17 +98,20 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/integrations/pixel/character-file.ts)" = 2b5315def12d4f205895a8900dc34cb56127e880
           test "$(git -C private-site rev-parse HEAD:src/integrations/pixel/character-file.test.ts)" = 1d7b906928ff3e2036b3634b107f8afdd31a02e3
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/CharacterRecastPanel.tsx)" = a4ebb05177c64841a6eeb346f0f2014ad71df14f
-          test "$(git -C private-site rev-parse HEAD:src/content/cloud-garden.ts)" = 767ec736860d4c1dcfabfbe5c69bdfe6d73be827
+          test "$(git -C private-site rev-parse HEAD:src/content/cloud-garden.ts)" = c55b6f7e5948aa5b6cc3b9822e1a390463609c3a
           test "$(git -C private-site rev-parse HEAD:src/content/cloud-garden-model.ts)" = aa1c707e2adbb58c7cecddf1e5a7971bc6dcb657
           test "$(git -C private-site rev-parse HEAD:src/content/composed-works.ts)" = aa0ae73d170c7bb8492b4f93bbba5f907e95b7a4
-          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/composed-works.test.ts)" = 3db1509c560e8a4580f02da39faca0c6f6c2e3b8
+          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/composed-works.test.ts)" = ce6519be62f0c947cdebf678e1e65727b437d06c
           test "$(git -C private-site rev-parse HEAD:src/content/signal-work.ts)" = f5b4cf00a5cf6c067761ea6f6655f4a435f9759f
           test "$(git -C private-site rev-parse HEAD:src/content/tide-work.ts)" = 6ced099bc6537c8dbd3d238671f8454b5b974ad0
           test "$(git -C private-site rev-parse HEAD:src/content/instantiate-cloud-garden.ts)" = cb73ad2abbdcbf83e12403f4474bf320a8c66aa6
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/FeaturedWorksGallery.tsx)" = e8116db5e5b1958cec22fd075019aa5b7b051b41
-          test "$(git -C private-site rev-parse HEAD:src/content/featured-works.ts)" = 6b756de3b51eee21363eee48e3af87a0efd145b2
-          test "$(git -C private-site rev-parse HEAD:scripts/qualify-authored-works-iwxa.ts)" = 4f0e37941cdac747b0baea13b1c901e7bf0daa9b
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/FeaturedWorksGallery.tsx)" = b1a06ac61d3b2d5d2234e4254dd4e099b68d68de
+          test "$(git -C private-site rev-parse HEAD:src/content/featured-works.ts)" = f8b4e367ce60aede02750e7d9e20f58c845e6cce
+          test "$(git -C private-site rev-parse HEAD:scripts/qualify-authored-works-iwxa.ts)" = 429908b52181e48a9d19c44948c1750ffbb09a2d
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/rgba-png.ts)" = 69841edd1b6deac21a0e0d237e73492cfeefed8b
+          test "$(git -C private-site rev-parse HEAD:src/content/cloud-garden-novel.ts)" = 0aeeb71217750d387e160fe40f0bebff8cf393dd
+          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/cloud-garden.test.ts)" = 90b36b028990c8c58908740e62ca9ca6c1168715
+          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/featured-works.test.ts)" = 824416cccbe3ff81c61fec865d82c1e4f4658c29
           echo D09_RUNTIME_STORYBOARD_RESTORED=PASS
           mkdir -p "$RUNNER_TEMP/d09-t3"
           curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
@@ -309,7 +312,7 @@ jobs:
               console.log("D09_SCENERY_CASE "+name+" "+(loc?loc[1]+":"+loc[2]:"no-line")+" "+(/timed? out|timeout/i.test(msg)?"TIMEOUT":/AssertionError|expected.*to/i.test(msg)?"ASSERTION":"OTHER"));
             }
           }
-          if(!r.success||r.numFailedTests!==0||files.length!==32||r.numPassedTests<317)process.exit(1);
+          if(!r.success||r.numFailedTests!==0||files.length!==32||r.numPassedTests<321)process.exit(1);
           D09_SCENERY_TESTS
           test "$failed" = 0
           if ! npx --no-install tsx scripts/qualify-scenery-iwxa.ts > "$area/SCENERY-IWXA.log" 2>&1; then
@@ -376,7 +379,7 @@ jobs:
           import {readFileSync} from 'node:fs';
           const r=JSON.parse(readFileSync(process.argv[2],'utf8'));
           console.log('D09_T3_UNIT_SUMMARY='+JSON.stringify({tests:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,files:r.numTotalTestSuites,passedFiles:r.numPassedTestSuites}));
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests<1321){
+          if(!r.success||r.numFailedTests!==0||r.numPassedTests<1324){
             const {createHash}=await import('node:crypto');
             const digest=x=>createHash('sha256').update(x).digest('hex').slice(0,16);
             const failed=(r.testResults??[]).filter(s=>s.status==='failed').map(s=>({suite:digest((s.name??'').split('/private-site/').at(-1)),tests:(s.assertionResults??[]).filter(t=>t.status==='failed').map(t=>{const detail=(t.failureMessages??[]).join('\n');return {id:digest(t.fullName??t.title??''),kind:/timed out|timeout of \d+ms/i.test(detail)?'TIMEOUT':/AssertionError|expected .* to /i.test(detail)?'ASSERTION':'OTHER',line:Number(detail.match(/src\/content\/__tests__\/featured-works\.test\.ts:(\d+):\d+/)?.[1]??0),durationMs:Math.round(t.duration??0)}}).slice(0,20)})).slice(0,20);
@@ -498,7 +501,7 @@ jobs:
         run: |
           set -euo pipefail
           area="$RUNNER_TEMP/d09-t3"
-          for work in signal-in-silence map-of-tides; do
+          for work in signal-in-silence map-of-tides cloud-garden; do
             if ! node_modules/.bin/tsx scripts/qualify-authored-works-iwxa.ts "$work" > "$area/FULL-WORK-$work.log" 2>&1; then
               echo "D09_FULL_WORK_IWXA $work FAIL"
               node --input-type=module - "$area/FULL-WORK-$work.log" <<'D09_WORK_FAILURE'
