@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-personal-workflow-kernel-relay",pins:{"core":"2754d0c46e9ac635c3b917ec66558522ed898bb1","coreTree":"7acf9178ec4277fc89ac14934ff50467d049e8ec"},reason:"Qualify exact original Workflow reads, Asset bytes and bounded native relay queue"});
+assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-personal-workflow-read-attachment",pins:{"core":"89a185347c19c9106b8346f90254910cb7b5b30a","coreTree":"88991a00a3b308974f739ecc075bb2efb187682b"},reason:"Qualify native PERSONAL read profile and Workflow startup readiness without changing D3 Apply"});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');
