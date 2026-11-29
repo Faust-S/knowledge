@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
       - name: Admit one exact T3 request
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-unified-os-qualification --profile unified-os-qualification --revision domain=25e880594ca5d5141bc8f22ea7ec2e8db772cae2 --revision site=980e4d3cace0611e6e6c858f543548129fa9c9fb --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision procurement=4df800a02028054bf66f022a32e3f802480f0e42 --revision economics=f5858032830317a9c0b9cb153c1c98fc08cfe4c2
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-unified-os-qualification --profile unified-os-qualification --revision domain=25e880594ca5d5141bc8f22ea7ec2e8db772cae2 --revision site=89e846ee1d4b07c3348d5c938baf05725fef1429 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision procurement=4df800a02028054bf66f022a32e3f802480f0e42 --revision economics=f5858032830317a9c0b9cb153c1c98fc08cfe4c2
           if ($LASTEXITCODE -ne 0) { throw "D11_REQUEST_INVALID" }
       - name: Verify published stable T3 engineering release
         env:
@@ -99,7 +99,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 980e4d3cace0611e6e6c858f543548129fa9c9fb
+          ref: 89e846ee1d4b07c3348d5c938baf05725fef1429
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -128,13 +128,13 @@ jobs:
           node-version: '22.16.0'
       - name: Verify exact T3 source and 59 D11 canonical mirrors
         run: |
-          if ((git -C site rev-parse HEAD).Trim() -ne "980e4d3cace0611e6e6c858f543548129fa9c9fb" -or
+          if ((git -C site rev-parse HEAD).Trim() -ne "89e846ee1d4b07c3348d5c938baf05725fef1429" -or
               (git -C domain rev-parse HEAD).Trim() -ne "25e880594ca5d5141bc8f22ea7ec2e8db772cae2" -or
               (git -C t3 rev-parse HEAD).Trim() -ne "55bce290ae6ae46504ce3952112d9ec80792b2a3" -or
               (git -C t3 rev-parse "HEAD^{tree}").Trim() -ne "defba0b7f2074bc8bd2ac6a981495454be9f7fbe" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core/src").Trim() -ne "ea6458132b8068102d90c63e6d37b100eafd26dc" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core").Trim() -ne "a47dcb97a932a9cc77b8870fdbba87bedd349ab3") { throw "D11_T3_PIN_MISMATCH" }
-          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "137f79b398872dc3f57cf50957cfa447a91f97c5") { throw "D11_SITE_TREE_PIN_MISMATCH" }
+          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "51c5ba0be1589c9cc1dbff47998959975b151096") { throw "D11_SITE_TREE_PIN_MISMATCH" }
           $o=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/operations/source.json | ConvertFrom-Json
           $m=Get-Content -Raw -Encoding UTF8 site/src/lib/logistics/professional-methods-source.json | ConvertFrom-Json
           $a=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/os-work-areas-source.json | ConvertFrom-Json
@@ -514,7 +514,7 @@ jobs:
           persist-credentials: false
       - name: Admit the exact same once request
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-unified-os-qualification --profile unified-os-qualification --revision domain=25e880594ca5d5141bc8f22ea7ec2e8db772cae2 --revision site=980e4d3cace0611e6e6c858f543548129fa9c9fb --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision procurement=4df800a02028054bf66f022a32e3f802480f0e42 --revision economics=f5858032830317a9c0b9cb153c1c98fc08cfe4c2
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-unified-os-qualification --profile unified-os-qualification --revision domain=25e880594ca5d5141bc8f22ea7ec2e8db772cae2 --revision site=89e846ee1d4b07c3348d5c938baf05725fef1429 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision procurement=4df800a02028054bf66f022a32e3f802480f0e42 --revision economics=f5858032830317a9c0b9cb153c1c98fc08cfe4c2
           if ($LASTEXITCODE -ne 0) { throw "D11_REQUEST_INVALID" }
       - name: Existing private read scopes only
         env:
