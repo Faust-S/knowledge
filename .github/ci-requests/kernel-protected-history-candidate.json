@@ -1,0 +1,10 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "4c5a7c0957332e41d7033ce9e13361dd3ef34a91",
+  "profile": "agent067-personal-workflow-kernel-relay",
+  "pins": {
+    "core": "2754d0c46e9ac635c3b917ec66558522ed898bb1",
+    "coreTree": "7acf9178ec4277fc89ac14934ff50467d049e8ec"
+  },
+  "reason": "Qualify exact original Workflow reads, Asset bytes and bounded native relay queue"
+}
