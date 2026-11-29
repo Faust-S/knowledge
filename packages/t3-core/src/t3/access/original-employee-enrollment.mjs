@@ -1050,6 +1050,8 @@ export function createOriginalEmployeeEnrollmentOwner({
       next.statusFloor[authorityId]=sequence;
       // One original Kernel write, with exact CAS. Lost ACK blocks reissue;
       // original readback remains available and cold reopen is required.
+      check(timestamp(decision.validUntil)>now(),
+        'T3_EMPLOYEE_MANAGEMENT_MANAGER_NOT_AUTHORIZED');
       managementOutcomeUnknown=true;
       const kernelReceipt=await registry.commitSignedState(next,{expectedStateDigest:expectedRegistryDigest});
       const recovered=await readManagementGrantSet({organizationId,employeePersonId,enrollmentId});
