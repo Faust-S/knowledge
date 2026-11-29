@@ -1,4 +1,4 @@
-name: D01 Learn practice duration and remaining fragment qualification
+name: D01 Learn versioned recall material and stable skip qualification
 on:
   workflow_dispatch:
   push:
@@ -23,18 +23,18 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=2164495b376907569179be696cad2efba9c1942b --revision subject=3f8c2d4e788f6bde56a9bb20e1a598f9882a6e20 --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-unified-t3-04 --profile learn-unified-static-t3-04 --revision site=b77f32b500e6d5df95963aa1bcbc76d845ebf949 --revision subject=acffe64710c8458b4a3693e589528ef6ee968f45 --revision t2=39a0b3205ea45a55c3db45b99f5bcf4f0283aef1 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 2164495b376907569179be696cad2efba9c1942b
+          ref: b77f32b500e6d5df95963aa1bcbc76d845ebf949
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn
-          ref: 3f8c2d4e788f6bde56a9bb20e1a598f9882a6e20
+          ref: acffe64710c8458b4a3693e589528ef6ee968f45
           path: private/domain
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -65,8 +65,8 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = 2164495b376907569179be696cad2efba9c1942b
-          test "$(git -C private/domain rev-parse HEAD)" = 3f8c2d4e788f6bde56a9bb20e1a598f9882a6e20
+          test "$(git -C private/site rev-parse HEAD)" = b77f32b500e6d5df95963aa1bcbc76d845ebf949
+          test "$(git -C private/domain rev-parse HEAD)" = acffe64710c8458b4a3693e589528ef6ee968f45
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           test "$(git -C private/t2 rev-parse HEAD)" = 39a0b3205ea45a55c3db45b99f5bcf4f0283aef1
           test "$(git -C original/core rev-parse HEAD)" = 55bce290ae6ae46504ce3952112d9ec80792b2a3
@@ -76,6 +76,7 @@ jobs:
           cmp private/domain/verification/t3-assistant/skill-runtime.mjs private/site/scripts/t3-inputs/original-skill-runtime.mjs
           cmp private/domain/mind/training-presets.mjs private/site/mind/app/training-presets.mjs
           cmp private/domain/mind/training-history.mjs private/site/mind/app/training-history.mjs
+          cmp private/domain/mind/recall-material.mjs private/site/mind/app/recall-material.mjs
           echo D01_EXACT_INPUTS=PASS
       - name: Subject and unified native source checks
         shell: bash
@@ -150,7 +151,7 @@ jobs:
           node scripts/audit-first-user.mjs --unresolved-fragments >"$RUNNER_TEMP/journeys.log" 2>&1
           code=$?
           set -e
-          grep -E '^D01_(FIRST_USER_(PASS|FAIL|RESULT)|FRAGMENT_(TARGETS|FINDING))=' "$RUNNER_TEMP/journeys.log" | cut -c1-1200 || true
+          grep -E '^D01_(FIRST_USER_(PASS|FAIL|RESULT)|FRAGMENT_(TARGETS|FINDING)|SKIP_(TARGETS|FINDING))=' "$RUNNER_TEMP/journeys.log" | cut -c1-1200 || true
           if test "$code" != 0; then echo D01_FIRST_USER_EXIT=$code; exit "$code"; fi
       - name: Remove all private checkouts and temporary build files
         if: always()
