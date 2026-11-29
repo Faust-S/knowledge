@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-marketops-first-period",
+  "prepared_sha": "def1b3299af61907f300eb8ff2fc27781cf65a4a",
+  "profile": "first-period-standalone-marketops",
+  "revisions": {
+    "domain": "1495ba2b960da5e716282fd76c030ae93c4ac326",
+    "site": "a8385e4c9b08777546e1ebd5bf62c6263362ff88"
+  },
+  "reason": "saved-strategy-history-and-decision-evidence"
+}
