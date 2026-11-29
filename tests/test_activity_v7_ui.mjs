@@ -199,8 +199,14 @@ test('existing release page can reopen exact local draft without transferring a 
  assert.match(handoff,/<ProductPresidioReviewPanel product=\{preview\} onRevision=\{setPreview\}/);
  assert.match(handoff,/<TechnologyReleasePanel product=\{preview\}/);
  assert.doesNotMatch(handoff,/localStorage|sessionStorage|fetch\(|putObject\(|exportPackage\(|reviewAndRelease\(/);
- assert.match(release,/await readLocalTechnologyPreview\(product\)/);
- assert.match(release,/activity-local-product-.*\.json/);
+ const download=load('../desktop/src/technology-local-draft-download.ts');
+ assert.match(release,/await downloadLocalTechnologyDraft\(product,\(\)=>token===generation.current\)/);
+ assert.match(download,/await readLocalTechnologyPreview\(product\)/);
+ assert.match(download,/if\(!isCurrent\(\)\)return false/);
+ assert.match(download,/activity-local-product-.*\.json/);
+ assert.match(download,/type:'application\/json'/);
+ assert.doesNotMatch(download,/reviewAndRelease|exportPackage|confirmExport|putObject|privateKey|approved:true|\.iwxa/);
+ assert.doesNotMatch(release,/new Blob|createObjectURL/);
  assert.match(release,/Это не выпуск \.iwxa/);
  assert.match(release,/host\.reviewAndRelease\(\{product_sha256:product\.product_sha256,object_data:product\.object_data\}\)/);
 });

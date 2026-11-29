@@ -1,5 +1,6 @@
 import {createContext,useContext,useLayoutEffect,useRef,useState} from 'react';
-import {readLocalTechnologyPreview,reviewTechnologyRecipientReadiness,type ProductPreview} from '../../modules/activity-base-anonymizer/technology-product.mjs';
+import {reviewTechnologyRecipientReadiness,type ProductPreview} from '../../modules/activity-base-anonymizer/technology-product.mjs';
+import {downloadLocalTechnologyDraft} from './technology-local-draft-download';
 import type {TechnologyReleasePort,TechnologyReleaseResult} from '../../modules/activity-base-anonymizer/technology-release-host.mjs';
 export const TechnologyReleaseContext=createContext<TechnologyReleasePort|null>(null);
 const labels:Record<string,string>={
@@ -84,11 +85,8 @@ export function TechnologyReleasePanel({product}:{product:ProductPreview}){
   if(dispatch.current||draftDispatch.current)return;
   const token=generation.current;draftDispatch.current=true;setDraftBusy(true);setDraftNotice('');
   try{
-   const value=await readLocalTechnologyPreview(product);
-   if(token!==generation.current)return;
-   const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(value)],{type:'application/json'}));
-   a.href=url;a.download='activity-local-product-'+value.product_sha256.slice(0,16)+'.json';
-   try{a.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
+   const prepared=await downloadLocalTechnologyDraft(product,()=>token===generation.current);
+   if(!prepared||token!==generation.current)return;
    setDraftNotice('Подготовлен локальный файл черновика. Проверьте место сохранения. Это не выпуск .iwxa.');
   }catch{if(token===generation.current)setDraftNotice('Не удалось подготовить локальный черновик текущей редакции.');}
   finally{if(token===generation.current){draftDispatch.current=false;setDraftBusy(false);}}
