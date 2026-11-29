@@ -1,0 +1,12 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "bf06832cfe85eedf029be31decf97674af45d678",
+  "site": "faa17e0e50f220dd93b6f6f0df115682bd22f973",
+  "siteTree": "0f4aaec4b5088fc66644bdb3d74b23a30b126ba6",
+  "subject": "1033cff5c81247b314a32e1fd3994e5c5681ffd9",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify integrated commercial settlement and compatible immutable archive"
+}
