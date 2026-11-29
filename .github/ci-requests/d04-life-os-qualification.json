@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-life-os-qualification",
+  "prepared_sha": "38132ba9de6a2c2b80956b2f7d1640dcb2ba4189",
+  "profile": "full-release-healthplan-domain-context",
+  "revisions": {
+    "site": "9e44d6c80866ddb9055aa46681b23c882ab59f74",
+    "subject": "43197cc11f79fc883517782b96b1cf2519d1b989",
+    "t2": "9c64951cd78411283e8a416641c36d71e169fc1d"
+  }
+}
