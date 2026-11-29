@@ -1,4 +1,4 @@
-name: D09 HOP T3 0.4.0 complete original planes and custom scenery
+name: D09 HOP T3 0.4.0 selected scenery reuse and independent editing
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: ed67f24b01ef923c0c5db141158ee95a5668d1ad
-      SUBJECT_PIN: 1ef0072a08a6f0cc7f652efa4bb2d94e7dbd3ee4
+      SITE_PIN: 9a69e8e403e2b64a736cebffa06966737a12954b
+      SUBJECT_PIN: 4655aec91d233bf15b77dcf3d02ddd1680824ccd
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=ed67f24b01ef923c0c5db141158ee95a5668d1ad --revision subject=1ef0072a08a6f0cc7f652efa4bb2d94e7dbd3ee4 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=9a69e8e403e2b64a736cebffa06966737a12954b --revision subject=4655aec91d233bf15b77dcf3d02ddd1680824ccd --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,13 +74,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN da45128d2ff308c13d1ff1ff1650d3d214c71526" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 0f4526d8a59ebb67e3eb0523672d0e4118c114d4" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
             echo "D09_T3_INPUT $dir PASS"
           done
-          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 7b05a6327256bce8e07d5a3b716c7e2c4a29d237
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 5d0fb2584a16d06abdba639896a3b852740bdcac
           mkdir -p "$RUNNER_TEMP/d09-t3"
           curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
           printf '%s  %s\n' '808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964' "$RUNNER_TEMP/d09-t3/platform-inputs.zip" | (if command -v sha256sum >/dev/null 2>&1; then sha256sum -c -; else shasum -a 256 -c -; fi) >/dev/null
@@ -107,16 +107,16 @@ jobs:
           import { validateSkillPack } from "./private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs";
           const raw=JSON.parse(readFileSync("./private-site/public/assets/hop-assistant-skills.json","utf8"));
           const pack=validateSkillPack(raw);
-          if(pack.version!=="1.1.16"||pack.domainId!=="ru.iwxa.hop"||pack.skills.length!==11)process.exit(1);
+          if(pack.version!=="1.1.17"||pack.domainId!=="ru.iwxa.hop"||pack.skills.length!==11)process.exit(1);
           const scenes=pack.skills.find(s=>s.id==="scenes");
-          if(!scenes||!scenes.steps.some(s=>s.includes("масштаба группы"))||!scenes.steps.some(s=>s.includes("одной командой")&&s.includes("Своя декорация")&&s.includes("30 наборов")))process.exit(1);
+          if(!scenes||!scenes.steps.some(s=>s.includes("масштаба группы"))||!scenes.steps.some(s=>s.includes("одной командой")&&s.includes("Своя декорация")&&s.includes("30 наборов"))||!scenes.steps.some(s=>s.includes("Копия выбранных рисунков")))process.exit(1);
           const motion=pack.skills.find(s=>s.id==="motion");
           if(!motion||motion.steps.join(" ").length>1000||!motion.steps.some(s=>s.includes("исключи цвета"))||!motion.steps.some(s=>s.includes("Цвета всех движений")))process.exit(1);
           D09_SKILLS
           then
-            echo D09_T3_CANONICAL_SKILLS_1_1_16=PASS
+            echo D09_T3_CANONICAL_SKILLS_1_1_17=PASS
           else
-            echo D09_T3_CANONICAL_SKILLS_1_1_16=FAIL
+            echo D09_T3_CANONICAL_SKILLS_1_1_17=FAIL
             exit 1
           fi
       - name: Locked HOP dependencies
@@ -151,7 +151,7 @@ jobs:
             exit 1
           fi
           failed=0
-          npm test -- src/lib/__tests__/stage-placement-command.test.ts src/components/workspace/inspector/__tests__/StageLayerPanel.test.tsx --maxWorkers=1 --reporter=json --outputFile="$RUNNER_TEMP/d09-t3/ARRANGEMENT.json" > "$RUNNER_TEMP/d09-t3/arrangement.log" 2>&1 || failed=1
+          npm test -- src/lib/__tests__/stage-placement-command.test.ts src/components/workspace/inspector/__tests__/StageLayerPanel.test.tsx src/lib/__tests__/visual-continuation.test.ts --maxWorkers=1 --reporter=json --outputFile="$RUNNER_TEMP/d09-t3/ARRANGEMENT.json" > "$RUNNER_TEMP/d09-t3/arrangement.log" 2>&1 || failed=1
           test -f "$RUNNER_TEMP/d09-t3/ARRANGEMENT.json"
           node --input-type=module - "$RUNNER_TEMP/d09-t3/ARRANGEMENT.json" <<'D09_ARRANGEMENT'
           import {readFileSync} from "node:fs";
@@ -161,7 +161,7 @@ jobs:
           for(const f of results.filter(f=>f.status==="failed")){
             for(const a of (f.assertionResults??[]).filter(t=>t.status==="failed"))console.log("D09_STAGE_CASE "+(f.name??"").split("/").at(-1)+" "+a.title);
           }
-          if(!r.success||r.numFailedTests!==0||results.length!==2)process.exit(1);
+          if(!r.success||r.numFailedTests!==0||results.length!==3||r.numPassedTests<23)process.exit(1);
           D09_ARRANGEMENT
           test "$failed" = 0
           echo D09_STAGE_ARRANGEMENT=PASS
@@ -280,6 +280,10 @@ jobs:
           if(!customMatch)process.exit(1);
           const custom=JSON.parse(customMatch[1]),independent=JSON.parse(readFileSync(process.argv[4],"utf8"));
           if(custom.bytes<=0||custom.changedPixels!==independent.changedPixels)process.exit(1);
+          const reuseMatch=log.match(/^D09_SELECTED_SCENERY_REUSE=(\{"sourcePlanes":3,"copiedPlanes":2,"duplicateAssets":0,"independentEdits":1,"restoredCopies":2,"bytes":\d+\})$/m);
+          if(!reuseMatch)process.exit(1);
+          const reuse=JSON.parse(reuseMatch[1]);if(reuse.bytes<=0)process.exit(1);
+          console.log("D09_SELECTED_SCENERY_REUSE="+JSON.stringify(reuse));
           console.log("D09_SCENERY_CUSTOM_IWXA="+JSON.stringify(custom));
           console.log("D09_SCENERY_NATIVE_IWXA="+JSON.stringify(report));
           D09_SCENERY_ARCHIVE
@@ -297,7 +301,7 @@ jobs:
           import {readFileSync} from 'node:fs';
           const r=JSON.parse(readFileSync(process.argv[2],'utf8'));
           console.log('D09_T3_UNIT_SUMMARY='+JSON.stringify({tests:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,files:r.numTotalTestSuites,passedFiles:r.numPassedTestSuites}));
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests<1200){
+          if(!r.success||r.numFailedTests!==0||r.numPassedTests<1205){
             const {createHash}=await import('node:crypto');
             const digest=x=>createHash('sha256').update(x).digest('hex').slice(0,16);
             const failed=(r.testResults??[]).filter(s=>s.status==='failed').map(s=>({suite:digest((s.name??'').split('/private-site/').at(-1)),tests:(s.assertionResults??[]).filter(t=>t.status==='failed').map(t=>{const detail=(t.failureMessages??[]).join('\n');return {id:digest(t.fullName??t.title??''),kind:/timed out|timeout of \d+ms/i.test(detail)?'TIMEOUT':/AssertionError|expected .* to /i.test(detail)?'ASSERTION':'OTHER',line:Number(detail.match(/src\/content\/__tests__\/featured-works\.test\.ts:(\d+):\d+/)?.[1]??0),durationMs:Math.round(t.duration??0)}}).slice(0,20)})).slice(0,20);
