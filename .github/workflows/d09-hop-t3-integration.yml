@@ -1,4 +1,4 @@
-name: D09 HOP T3 0.4.0 original Host, native linked characters and full product qualification
+name: D09 HOP T3 0.4.0 production and offline package with new character catalog
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -21,23 +21,9 @@ jobs:
             runner: ubuntu-24.04
             origin: https://hop.iwxa.ru
             preview: '0'
-          - lane: browser
-            runner: ubuntu-24.04
-            origin: https://hop.iwxa.ru:9443
-            preview: '1'
-          - lane: hardware
-            runner: macos-latest
-            origin: https://hop.iwxa.ru:9443
-            preview: '1'
-            profile: light
-          - lane: hardware
-            runner: macos-latest
-            origin: https://hop.iwxa.ru:9443
-            preview: '1'
-            profile: balanced
     env:
-      SITE_PIN: 1b3cedca9ccea524cf3ae7ffb81fc2d562b2db94
-      SUBJECT_PIN: 12e11ba621b922c6144a88b901c3648f74a65f5e
+      SITE_PIN: dcca0cacadc35034ae191873bf19870e0b98d39f
+      SUBJECT_PIN: 3edbbd6c4d2b21582ba94fba4cd6d6322ebad610
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -53,7 +39,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=1b3cedca9ccea524cf3ae7ffb81fc2d562b2db94 --revision subject=12e11ba621b922c6144a88b901c3648f74a65f5e --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=dcca0cacadc35034ae191873bf19870e0b98d39f --revision subject=3edbbd6c4d2b21582ba94fba4cd6d6322ebad610 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -87,13 +73,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 37d6efeb8ba624f838853ba88b78d252ce000f16" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 15875c72977440553870742b81d9fe879dcae34f" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
             echo "D09_T3_INPUT $dir PASS"
           done
-          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = e3a695dc1b9e70f706deb87954a2823e40c10256
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = e7bd268afc218b74d5608af6eb4c306f146f6c9f
           mkdir -p "$RUNNER_TEMP/d09-t3"
           curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
           printf '%s  %s\n' '808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964' "$RUNNER_TEMP/d09-t3/platform-inputs.zip" | (if command -v sha256sum >/dev/null 2>&1; then sha256sum -c -; else shasum -a 256 -c -; fi) >/dev/null
@@ -111,6 +97,25 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.lane == 'hardware' && '22' || '24' }}
+      - name: Validate the HOP skill pack with original T3 runtime
+        shell: bash
+        run: |
+          set -eu
+          if node --input-type=module <<'D09_SKILLS' > "$RUNNER_TEMP/d09-t3/skills.log" 2>&1
+          import { readFileSync } from "node:fs";
+          import { validateSkillPack } from "./private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs";
+          const raw=JSON.parse(readFileSync("./private-site/public/assets/hop-assistant-skills.json","utf8"));
+          const pack=validateSkillPack(raw);
+          if(pack.version!=="1.1.7"||pack.domainId!=="ru.iwxa.hop"||pack.skills.length!==11)process.exit(1);
+          const motion=pack.skills.find(s=>s.id==="motion");
+          if(!motion||motion.steps.join(" ").length>1000||!motion.steps.some(s=>s.includes("Выбрать кадры")))process.exit(1);
+          D09_SKILLS
+          then
+            echo D09_T3_CANONICAL_SKILLS_1_1_7=PASS
+          else
+            echo D09_T3_CANONICAL_SKILLS_1_1_7=FAIL
+            exit 1
+          fi
       - name: Locked HOP dependencies
         id: dependencies
         working-directory: private-site
