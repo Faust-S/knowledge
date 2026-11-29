@@ -1,0 +1,10 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "350c0592f1a90ea746f7d933aa8d09d7c1e16716",
+  "profile": "w08-protected-producer-declarations",
+  "pins": {
+    "t2Candidate": "0ef367272ce58d9f72d1126ed291590a0a3e45e2",
+    "workflowKnowledge": "bda607216825476dbf040bcf301c1d5aaebb6d92"
+  },
+  "reason": "Qualify exact original protected Runtime with eight actual producer declarations, malformed proposal refusal and independent restore"
+}
