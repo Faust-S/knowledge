@@ -1,0 +1,21 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "site": "4dde6dbad0dfb5307fc812ca8c6a557f04ec2653",
+  "siteTree": "b5e22953c5b49166442d0c061ff59c5782b02d4b",
+  "prettier": "3.9.9",
+  "targets": [
+    {
+      "path": "src/rules/operating-budget.ts",
+      "sha": "944f42856a20a269a95cdb8a123223b20b1841a7"
+    },
+    {
+      "path": "tests/ownershipEconomics.test.mjs",
+      "sha": "3849c23d2aa9b895b77e9c0918a6d57982d47d7b",
+      "zeroAt": 1866
+    }
+  ],
+  "profile": "two-files-format-only",
+  "purpose": "Resolve two unsupported formatting transports from completed visual source preflight 46260444362; no source, browser or release test repetition",
+  "workflow": "d06-t3-visual-format",
+  "prepared": "efa444016f16229dd7493223f253659159280e24"
+}
