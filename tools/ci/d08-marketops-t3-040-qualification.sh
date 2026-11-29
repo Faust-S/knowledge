@@ -21,17 +21,18 @@ gate() {
 }
 case "${1:-}" in
  source)
-  test "$(git -C 'domain' rev-parse HEAD)" = '028eeb447503121e3d735c4bb830f798405063c5'
-test "$(git -C 'site' rev-parse HEAD)" = '5e639cd3e0952a58faf38171d7946d8d87aae609'
+  test "$(git -C 'domain' rev-parse HEAD)" = '59844574e2959bfaecd17898f6510486704f80b3'
+test "$(git -C 'site' rev-parse HEAD)" = 'dcbeaa24c6987fc00ca92c248e6010c6e5d036a0'
 test "$(git -C 't3' rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
 test "$(git -C 'assistant' rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
 test "$(git -C 't2' rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
-  test "$(git -C site rev-parse HEAD^{tree})" = 'abe105630b15e4511923736cc8c60e93c3e7f107'
+  test "$(git -C site rev-parse HEAD^{tree})" = 'c8a6786d950d840714a0857540cbb29ed43bfee8'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core/src)" = 'ea6458132b8068102d90c63e6d37b100eafd26dc'
   test "$(git -C d06-site rev-parse HEAD)" = '13aa40468b69d5da90dc793a11b9ed34b4726165'
   test "$(git -C d03-site rev-parse HEAD)" = '20786412752b27d899a307a93aef90d4ac665ab2'
   test "$(git -C d10-site rev-parse HEAD)" = 'e626f93f96e8545a0a9438faf2934687be1982c7'
+  test "$(git -C d05-site rev-parse HEAD)" = '1c394a28338f50d8552d53dea8110b055543b7da'
   python - <<'PY'
 import pathlib,subprocess,json
 def tree(repo):
@@ -45,9 +46,9 @@ for path,blob in a.items():
         if p in b:
             assert blob==b[p],"D08_MIRROR_MISMATCH"
             n+=1
-assert n==142,"D08_MIRROR_COUNT"
+assert n==146,"D08_MIRROR_COUNT"
 assert a["model/domain-assistant-skills.json"]==b["public/assets/d08-assistant-skills.json"]
-print("D08_CANONICAL_MIRRORS=142/142 PASS")
+print("D08_CANONICAL_MIRRORS=146/146 PASS")
 PY
   cd domain
   gate SUBJECT node --test tests/*.test.mjs
@@ -56,9 +57,11 @@ PY
   gate INSTALL npm ci --no-audit --no-fund
   export D08_D06_SOURCE_JSON="$RUNNER_TEMP/d08-d06-source.json"
   export D08_D10_SOURCE_JSON="$RUNNER_TEMP/d08-d10-source.json"
+  export D08_D05_SOURCE_JSON="$RUNNER_TEMP/d08-d05-source.json"
   gate ORIGINAL_D06 env TSX_TSCONFIG_PATH=../d06-site/tsconfig.json node --import tsx tests/d08-d06-original-startup-contract.mjs ../d06-site ../d03-site
   gate ORIGINAL_D10 node tests/d08-d10-original-experiment-contract.mjs ../d10-site
-  test -s "$D08_D06_SOURCE_JSON" && test -s "$D08_D10_SOURCE_JSON"
+  gate ORIGINAL_D05 env TSX_TSCONFIG_PATH=../d05-site/tsconfig.json node --import tsx tests/d08-d05-original-cost-contract.mjs ../d05-site
+  test -s "$D08_D06_SOURCE_JSON" && test -s "$D08_D10_SOURCE_JSON" && test -s "$D08_D05_SOURCE_JSON"
   echo D08_ORIGINAL_COOPERATION_FIXTURES=PASS
   gate PASSPORT npm run test:d08:project-passport
   gate TYPES npm run check:types
@@ -121,7 +124,7 @@ print("D08_SINGLE_INTEGRATED_DIST=PASS")
 print("D08_OFFLINE_DECLARED_FILES="+str(len(m["files"])))
 print("D08_PRODUCT_ACCEPTED=false")
 PY
-  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 5e639cd3e0952a58faf38171d7946d8d87aae609 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip"
+  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head dcbeaa24c6987fc00ca92c248e6010c6e5d036a0 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip"
   python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY'
 import json,sys
 from pathlib import Path
@@ -132,7 +135,8 @@ print("D08_HOSTING_FILE_COUNT="+str(m["file_count"]))
 PY
   export D08_D06_SOURCE_JSON="$RUNNER_TEMP/d08-d06-source.json"
   export D08_D10_SOURCE_JSON="$RUNNER_TEMP/d08-d10-source.json"
-  test -s "$D08_D06_SOURCE_JSON" && test -s "$D08_D10_SOURCE_JSON"
+  export D08_D05_SOURCE_JSON="$RUNNER_TEMP/d08-d05-source.json"
+  test -s "$D08_D06_SOURCE_JSON" && test -s "$D08_D10_SOURCE_JSON" && test -s "$D08_D05_SOURCE_JSON"
   browser_status=0
   gate NATIVE_BROWSER node tests/d08-t3-release-browser.mjs || browser_status=$?
   python - "$RUNNER_TEMP/d08-NATIVE_BROWSER.log" <<'PY'
