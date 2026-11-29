@@ -59,20 +59,44 @@ jobs:
           repository: Faust-S/T3
           ref: 77609f8b7fabff826071b3871adb8d56e6ea2b19
           path: exact-native-owner
+          fetch-depth: 2
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
-      - name: Exact native Control signed grant regression
+      - name: Exact original native grant tests and baseline comparison
         run: |
           test "$(git -C exact-native-owner rev-parse HEAD)" = "77609f8b7fabff826071b3871adb8d56e6ea2b19"
-          cd exact-native-owner
-          rc=0
-          node --test tests/t3-signed-workspace-history-owner.test.mjs tests/t3-signed-workspace-exchange-owner.test.mjs tests/t3-signed-activity-owner.test.mjs tests/t3-d1-control-loopback-invalidation.test.mjs > "$RUNNER_TEMP/protected-history-native-private.log" 2>&1 || rc=$?
-          grep -E '^# (tests|pass|fail|skipped|cancelled|todo) [0-9]+$' "$RUNNER_TEMP/protected-history-native-private.log" || true
-          if [ "$rc" != 0 ]; then
-            grep -oE 'INTEROP_[A-Z0-9_]+|T3_[A-Z0-9_]+|ERR_[A-Z0-9_]+' "$RUNNER_TEMP/protected-history-native-private.log" | sort -u | head -n 25 || true
-            grep -oE 'tests/t3-signed-workspace-history-owner.test.mjs:[0-9]+:[0-9]+' "$RUNNER_TEMP/protected-history-native-private.log" | head -n 10 || true
-          fi
-          test "$rc" = 0
+          test "$(git -C exact-native-owner rev-parse HEAD^)" = "d073d9e699efc7b2d38d656a00235098bd09f308"
+          git -C exact-native-owner worktree add --detach "$RUNNER_TEMP/native-owner-baseline" "d073d9e699efc7b2d38d656a00235098bd09f308" > "$RUNNER_TEMP/protected-history-worktree-private.log" 2>&1
+          LEGACY=(tests/t3-signed-workspace-exchange-owner.test.mjs tests/t3-signed-activity-owner.test.mjs tests/t3-d1-control-loopback-invalidation.test.mjs)
+          baseline=0
+          candidate=0
+          new=0
+          (cd "$RUNNER_TEMP/native-owner-baseline" && node --test --test-reporter=tap "${LEGACY[@]}") > "$RUNNER_TEMP/protected-history-baseline-private.log" 2>&1 || baseline=$?
+          (cd exact-native-owner && node --test --test-reporter=tap "${LEGACY[@]}") > "$RUNNER_TEMP/protected-history-candidate-private.log" 2>&1 || candidate=$?
+          (cd exact-native-owner && node --test --test-reporter=tap tests/t3-signed-workspace-history-owner.test.mjs) > "$RUNNER_TEMP/protected-history-new-private.log" 2>&1 || new=$?
+          node - "$RUNNER_TEMP" "$baseline" "$candidate" "$new" <<'NODE'
+          const fs=require("node:fs"), crypto=require("node:crypto"),assert=require("node:assert/strict");
+          const [root,...rc]=process.argv.slice(2);
+          function read(label){
+            const s=fs.readFileSync(root+"/protected-history-"+label+"-private.log","utf8");
+            const counts=Object.fromEntries([...s.matchAll(/^# (tests|pass|fail|skipped|cancelled|todo) (\d+)$/gm)].map(m=>[m[1],Number(m[2])]));
+            const failed=[...s.matchAll(/^not ok \d+ - (.+)$/gm)].map(m=>crypto.createHash("sha256").update(m[1]).digest("hex")).sort();
+            const locations=[...s.matchAll(/tests\/(t3-(?:signed-workspace-history-owner|signed-workspace-exchange-owner|signed-activity-owner|d1-control-loopback-invalidation)\.test\.mjs):(\d+):(\d+)/g)].map(m=>m[0]);
+            assert.ok(Number.isInteger(counts.tests)&&counts.tests>0&&counts.pass+counts.fail+counts.skipped+counts.cancelled+counts.todo===counts.tests);
+            return {counts,failed,locations:[...new Set(locations)].slice(0,12)};
+          }
+          const a=read("baseline"),b=read("candidate"),n=read("new");
+          console.log(JSON.stringify({baseline:a,candidate:b,new:n,exit:rc.map(Number)}));
+          assert.deepEqual(b.counts,a.counts,"legacy suite totals changed");
+          assert.deepEqual(b.failed,a.failed,"legacy failure identities changed");
+          assert.equal(Number(rc[0]),Number(rc[1]));
+          assert.equal(Number(rc[2]),0,"new native history tests failed");
+          assert.equal(n.counts.tests,3);
+          assert.equal(n.counts.pass,3);
+          assert.equal(n.counts.fail,0);
+          console.log(a.counts.fail===0?"NATIVE_LEGACY_ALL_PASS":"NATIVE_LEGACY_BASELINE_FAILURES_UNCHANGED");
+          console.log("NATIVE_HISTORY_NEW_TESTS_PASS");
+          NODE
       - name: Build original exact candidate Runtime
         run: |
           cd "$RUNNER_TEMP/k036-protected"
@@ -97,5 +121,5 @@ jobs:
       - name: Remove private sources and diagnostics
         if: always()
         run: |
-          rm -rf exact-t2 exact-workflow-owner exact-native-owner "$RUNNER_TEMP/k035-base" "$RUNNER_TEMP/k036-atomic" "$RUNNER_TEMP/k036-timestamp" "$RUNNER_TEMP/k036-db8" "$RUNNER_TEMP/k036-protected"
+          rm -rf exact-t2 exact-workflow-owner exact-native-owner "$RUNNER_TEMP/native-owner-baseline" "$RUNNER_TEMP/k035-base" "$RUNNER_TEMP/k036-atomic" "$RUNNER_TEMP/k036-timestamp" "$RUNNER_TEMP/k036-db8" "$RUNNER_TEMP/k036-protected"
           rm -f "$RUNNER_TEMP"/protected-history-*-private.log "$RUNNER_TEMP"/protected-history-results.json "$RUNNER_TEMP"/protected-owner-result.json

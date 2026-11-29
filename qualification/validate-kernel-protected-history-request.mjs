@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:'w08-native-signed-history-read',pins:{t2Candidate:'0ef367272ce58d9f72d1126ed291590a0a3e45e2',workflowKnowledge:'1102d8d069ea23e5fceb7c4a952e18c60130d52a',nativeOwner:'77609f8b7fabff826071b3871adb8d56e6ea2b19'},reason:'Qualify exact original native Control history DATA grant, existing signed HTTP and SSE revocation, and addressed original Runtime read'});
+assert.deepEqual(req,{workflow,prepared:before,profile:'w08-native-signed-history-baseline',pins:{t2Candidate:'0ef367272ce58d9f72d1126ed291590a0a3e45e2',workflowKnowledge:'1102d8d069ea23e5fceb7c4a952e18c60130d52a',nativeOwner:'77609f8b7fabff826071b3871adb8d56e6ea2b19',nativeBaseline:'d073d9e699efc7b2d38d656a00235098bd09f308'},reason:'Isolate original native Control history tests, compare exact legacy regression with unchanged installed owner, and qualify actual addressed signed read'});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');
