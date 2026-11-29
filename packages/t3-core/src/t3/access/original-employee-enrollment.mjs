@@ -1097,13 +1097,67 @@ export function createOriginalEmployeeEnrollmentOwner({
     }finally{managementRightsBusy=false;}
   }
 
+  // A director's explicit recipient-specific delegation uses the original
+  // Task DATA grant owner. The bounded view never hands an issuer key,
+  // registry snapshot or administrative privilege to the selected assignee.
+  async function readDelegatedTaskGrant({organizationId,assignerPersonId,assignerEnrollmentId,
+    employeePersonId,enrollmentId}={}){
+    [organizationId,assignerPersonId,assignerEnrollmentId,employeePersonId,enrollmentId].forEach(id);
+    check(organizationId===pinnedOrganization.organizationId&&assignerPersonId!==employeePersonId,
+      'T3_EMPLOYEE_TASK_DELEGATED_SCOPE_REQUIRED');
+    const saved=await state(),at=now();
+    const holder=reconstruct({saved,employeePersonId:assignerPersonId,enrollmentId:assignerEnrollmentId,
+      at,signEnrollment:false});
+    const target=reconstruct({saved,employeePersonId,enrollmentId,at,signEnrollment:false});
+    const rights=managementGrantReadback({organizationId,employeePersonId:assignerPersonId,
+      enrollmentId:assignerEnrollmentId,saved,at});
+    const assignment=rights.attachments['management-task-assign']?.grantId??null;
+    const resource=taskRecipientResources(pinnedOrganization,employeePersonId);
+    const rows=relatedTaskGrants(saved,{enrollmentId,employeePersonId,managerPersonId:assignerPersonId});
+    const authority=saved.policy.authorities[pinnedOrganization.issuerAuthorityId],
+      status=validateStatusSnapshot(pinnedOrganization.issuerAuthorityId,saved,at);
+    let recordState='HOLD',grantId=null,expiresAt=null;
+    if(rows.length===0)recordState=assignment===null?'ASSIGNMENT_REQUIRED':
+      resource.every(x=>authority.resources.includes(x))&&authority.roles.includes('assigner')&&
+      authority.rightClasses.includes('DATA')&&authority.actions.includes('package.export')&&
+      authority.purposes.includes('assignment')&&saved.policy.actionCatalog['package.export']==='DATA'
+        ?'NOT_ISSUED':'POLICY_UNAVAILABLE';
+    if(rows.length===1){
+      const env=rows[0],g=env.payload;
+      try{
+        check(assignment!==null&&g.principalId===organizationId&&g.authorityId===pinnedOrganization.issuerAuthorityId&&
+          g.holderId===assignerPersonId&&g.roleId==='assigner'&&g.rightClass==='DATA'&&
+          g.remainingDepth===0&&g.parentGrantId===null&&g.renewalOf===null&&env.keyId===issuerSigner.keyId&&
+          JSON.stringify(g.resources)===JSON.stringify(resource)&&JSON.stringify(g.actions)==='["package.export"]'&&
+          JSON.stringify(g.purposes)==='["assignment"]'&&g.audience===saved.grants[assignment].payload.audience&&
+          g.evidenceRefs.includes('management-task-export:'+assignerEnrollmentId)&&
+          g.evidenceRefs.includes('management-assignment-grant:'+assignment)&&
+          g.evidenceRefs.includes('management-holder-credential:'+holder.credentialPublicKeyRef)&&
+          g.evidenceRefs.includes('employee-credential:'+target.credentialPublicKeyRef)&&
+          timestamp(g.expiresAt)<=timestamp(saved.grants[assignment].payload.expiresAt)&&
+          timestamp(g.expiresAt)<=timestamp(holder.workGrant.payload.expiresAt)&&
+          timestamp(g.expiresAt)<=timestamp(target.workGrant.payload.expiresAt),
+          'T3_EMPLOYEE_TASK_DELEGATED_GRANT_SCOPE_CHANGED');
+        verifyRecord(env,saved.policy,at,'GRANT');verifiedChain(g.id,saved,at);
+        check(status.entries.some(e=>e.grantId===g.id&&e.state==='ACTIVE')&&!hasRecordedTombstone(saved,g.id),
+          'T3_EMPLOYEE_TASK_DELEGATED_GRANT_HOLD');
+        recordState='SIGNED_ACTIVE';grantId=g.id;expiresAt=g.expiresAt;
+      }catch{/* A retained or ambiguous right is not a missing grant. */}
+    }
+    return Object.freeze({schema:'IWXA_T3_DELEGATED_TASK_DATA_VIEW/1',
+      organizationId,workspaceId:trustedWorkspaceId,assignerPersonId,assignerEnrollmentId,
+      employeePersonId,enrollmentId,registryDigest:digest(saved),statusSequence:status.sequence,
+      recordState,assignmentGrantId:assignment,grantId,expiresAt,
+      originalReadback:true,taskSigned:false,taskDelivered:false});
+  }
+
   const corporateSeats=corporateSeatSource===null?null:createOriginalCorporateSeatOwner({
     registry,issuerSigner,proveManager,trustedOrganization:pinnedOrganization,clock,
     resolveEnrollment:reconstruct,readLicenseState:corporateSeatSource.read,
     installedTrust:corporateSeatSource.installedTrust});
   return Object.freeze({begin,complete,readEnrollment,cancelPending,
     issueTaskGrant,readTaskGrant,issueWorkspaceGrantSet,readWorkspaceGrantSet,
-    issueManagementGrantSet,readManagementGrantSet,...(corporateSeats?{
+    issueManagementGrantSet,readManagementGrantSet,readDelegatedTaskGrant,...(corporateSeats?{
       viewCorporateSeats:corporateSeats.view,changeCorporateSeat:corporateSeats.change,
       enableCorporateSeatPolicy:corporateSeats.enablePolicy,
       readCorporateSeatCommand:corporateSeats.readCommand}: {})});
