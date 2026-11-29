@@ -24,32 +24,32 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=89cc2b3f69d599289cea0a47f6e53d8412b57f99 --revision subject=920fd2ffadac799ced6f2244156c37bc74d7c0be --revision marketops=f4176d7ae254703d730c8c572375e9c802d6c7a4 --revision marketops_site=2284402a3eb305947abec07c7967a191f1951e1e --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=0eed8795668348cc2e798a93749123de90e0e67d --revision subject=5bc94010f8ce747802c8919a09e0d2532495a115 --revision marketops=e442ff6ab4e93aa481be5fad6ceaa1c69aff99ed --revision marketops_site=106dbe7a893ff93f9de207fee4bf020677093918 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 89cc2b3f69d599289cea0a47f6e53d8412b57f99
+          ref: 0eed8795668348cc2e798a93749123de90e0e67d
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn
-          ref: 920fd2ffadac799ced6f2244156c37bc74d7c0be
+          ref: 5bc94010f8ce747802c8919a09e0d2532495a115
           path: private/domain
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops
-          ref: f4176d7ae254703d730c8c572375e9c802d6c7a4
+          ref: e442ff6ab4e93aa481be5fad6ceaa1c69aff99ed
           path: private/marketops
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops.ru
-          ref: 2284402a3eb305947abec07c7967a191f1951e1e
+          ref: 106dbe7a893ff93f9de207fee4bf020677093918
           path: private/marketops-site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -73,13 +73,13 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = 89cc2b3f69d599289cea0a47f6e53d8412b57f99
-          test "$(git -C private/domain rev-parse HEAD)" = 920fd2ffadac799ced6f2244156c37bc74d7c0be
-          test "$(git -C private/marketops rev-parse HEAD)" = f4176d7ae254703d730c8c572375e9c802d6c7a4
-          test "$(git -C private/marketops-site rev-parse HEAD)" = 2284402a3eb305947abec07c7967a191f1951e1e
+          test "$(git -C private/site rev-parse HEAD)" = 0eed8795668348cc2e798a93749123de90e0e67d
+          test "$(git -C private/domain rev-parse HEAD)" = 5bc94010f8ce747802c8919a09e0d2532495a115
+          test "$(git -C private/marketops rev-parse HEAD)" = e442ff6ab4e93aa481be5fad6ceaa1c69aff99ed
+          test "$(git -C private/marketops-site rev-parse HEAD)" = 106dbe7a893ff93f9de207fee4bf020677093918
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           test "$(git -C original/core rev-parse HEAD)" = 55bce290ae6ae46504ce3952112d9ec80792b2a3
-          for module in vacancy application interview job-search economics business marketops-routes; do
+          for module in vacancy application interview job-search economics business marketops-routes preparation; do
             cmp --silent "private/domain/learning-journey/career-${module}.mjs" "private/site/career/assets-r5/career-${module}.mjs"
           done
           cmp --silent private/domain/models/assistant-skills.json private/site/assets/learn-assistant-skills.json
