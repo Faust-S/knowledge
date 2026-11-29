@@ -1,4 +1,4 @@
-name: D09 HOP live native motion preview and explicit frame freeze
+name: D09 HOP whole layer recolor and palette restoration
 on:
   push:
     branches: ['ci/once/d09-hop-regression-triage/**']
@@ -18,8 +18,8 @@ jobs:
       matrix:
         include:
           - lane: targeted
-            sha: 5bdecba137b554ff6713398507c27feb064223ad
-            tree: 606c953606722114c38fc0ef37430c5a63f95eef
+            sha: dfd0dada8f14e8b3efed404dbb033a4cd2172a6b
+            tree: 7c3687b24922bc55f5cb627d6b458387403979a5
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable source comparison
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-regression-triage --profile hop-regression-node24 --revision site=5bdecba137b554ff6713398507c27feb064223ad --revision subject=28df8bb5bb72eb4015c53546a141e5288e5bb2c9
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-regression-triage --profile hop-regression-node24 --revision site=dfd0dada8f14e8b3efed404dbb033a4cd2172a6b --revision subject=d04e3e3f6817af9a16709361fda66ba5124f3e9f
       - name: Checkout exact site source
         uses: actions/checkout@v4
         with:
