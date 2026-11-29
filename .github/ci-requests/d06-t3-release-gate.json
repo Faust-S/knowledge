@@ -1,0 +1,15 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "site": "e3578991b9efffb2bb8499c667890defac3da649",
+  "siteTree": "0002fa2b3387b650b4f4053f62927a3cc143b5af",
+  "owner": "23c33dc522df4f9ae3a446c69d2352262c600b59",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "coreTree": "a47dcb97a932a9cc77b8870fdbba87bedd349ab3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "archive": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+  "profile": "t3-040-visual-static-native-exchange-production-retention",
+  "attempt": 24,
+  "workflow": "d06-t3-release-gate",
+  "prepared": "2630ae2581d8003718f8df6e297128e00b225722",
+  "reason": "Qualify exact D06 visual release candidate after fixing duplicate React keys in the journal and item panels exposed by run 46263546607; require unique editors after save, original T3 offline Exchange, and verified production input retention"
+}
