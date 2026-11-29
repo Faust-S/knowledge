@@ -1,4 +1,4 @@
-name: D09 HOP T3 0.4.0 linked movement timeline and offline package
+name: D09 HOP T3 0.4.0 shared actor colors and reproducible production Host
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: 7557576d816506b3dfd1b46af7940ed683b8710e
-      SUBJECT_PIN: 881a020dbeade15a69baba3277c2a24f1756cf76
+      SITE_PIN: 3bf83134653b26168134204c69f9bbdbc072912f
+      SUBJECT_PIN: 12a5c074d3021b5c9934af6eb557a2d6ce2be997
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=7557576d816506b3dfd1b46af7940ed683b8710e --revision subject=881a020dbeade15a69baba3277c2a24f1756cf76 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=3bf83134653b26168134204c69f9bbdbc072912f --revision subject=12a5c074d3021b5c9934af6eb557a2d6ce2be997 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,13 +74,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 5995d73218d2817a905ec42e83678b6d14f42fb3" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN b31b5c22e07006475b0cb11cb87448b9c37d2243" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
             echo "D09_T3_INPUT $dir PASS"
           done
-          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 79ac1a2db5954ea3c0eaf9b3d480ab80422c07c2
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = b117b4fcc986a9099a64b4b016441376d6782bcf
           mkdir -p "$RUNNER_TEMP/d09-t3"
           curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
           printf '%s  %s\n' '808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964' "$RUNNER_TEMP/d09-t3/platform-inputs.zip" | (if command -v sha256sum >/dev/null 2>&1; then sha256sum -c -; else shasum -a 256 -c -; fi) >/dev/null
@@ -107,14 +107,14 @@ jobs:
           import { validateSkillPack } from "./private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs";
           const raw=JSON.parse(readFileSync("./private-site/public/assets/hop-assistant-skills.json","utf8"));
           const pack=validateSkillPack(raw);
-          if(pack.version!=="1.1.8"||pack.domainId!=="ru.iwxa.hop"||pack.skills.length!==11)process.exit(1);
+          if(pack.version!=="1.1.9"||pack.domainId!=="ru.iwxa.hop"||pack.skills.length!==11)process.exit(1);
           const motion=pack.skills.find(s=>s.id==="motion");
-          if(!motion||motion.steps.join(" ").length>1000||!motion.steps.some(s=>s.includes("Выбрать кадры")))process.exit(1);
+          if(!motion||motion.steps.join(" ").length>1000||!motion.steps.some(s=>s.includes("Цвета всех движений")))process.exit(1);
           D09_SKILLS
           then
-            echo D09_T3_CANONICAL_SKILLS_1_1_8=PASS
+            echo D09_T3_CANONICAL_SKILLS_1_1_9=PASS
           else
-            echo D09_T3_CANONICAL_SKILLS_1_1_8=FAIL
+            echo D09_T3_CANONICAL_SKILLS_1_1_9=FAIL
             exit 1
           fi
       - name: Locked HOP dependencies
@@ -135,7 +135,7 @@ jobs:
             grep -E '^([[:alnum:]_./-]+\.(tsx?|mjs)\([0-9]+,[0-9]+\): error TS[0-9]+:)' "$RUNNER_TEMP/d09-t3/typecheck.log" | cut -c1-180 | head -30 || true
             exit 1
           fi
-      - name: Actual source layered timing and shared motion studio regression
+      - name: Actual original characters, color changes and shared motion studio regression
         working-directory: private-site
         shell: bash
         run: |
@@ -148,13 +148,32 @@ jobs:
           const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
           const results=r.testResults??[];
           console.log("D09_TIMELINE_SUMMARY="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,files:results.length,failedFiles:results.filter(f=>f.status==="failed").length}));
+          for(const f of results.filter(f=>f.status==="failed")){
+            const file=(f.name??"unknown").split("/").at(-1);
+            for(const a of (f.assertionResults??[]).filter(t=>t.status==="failed")){
+              const details=(a.failureMessages??[]).join("\n");
+              const loc=details.split("\n").filter(line=>line.includes(file)).map(line=>line.match(/:(\d+):(\d+)\)?\s*$/)).find(Boolean);
+              console.log("D09_COLOR_CASE "+file+" "+(loc?loc[1]+":"+loc[2]:"no-line")+" "+(/timed? out|timeout/i.test(details)?"TIMEOUT":/AssertionError|expected.*to/i.test(details)?"ASSERTION":/Unable to find|Found multiple/i.test(details)?"UI_QUERY":"OTHER"));
+            }
+          }
           const sources=results.filter(f=>f.name.endsWith("/mixxit-characters.test.ts"));
           if(sources.length!==1||sources[0].status!=="passed"||sources[0].assertionResults?.length!==3||sources[0].assertionResults.some(t=>t.status!=="passed"))process.exit(1);
           console.log("D09_NATIVE_SOURCE_TIMELINES=PASS");
+          const curated=results.find(f=>f.name.endsWith("/curated-characters.test.ts"));
+          if(!curated||curated.status!=="passed"||curated.assertionResults?.some(t=>t.status!=="passed"))process.exit(1);
+          console.log("D09_ORIGINAL_ACTOR_COLORS=PASS");
           if(!r.success||r.numFailedTests!==0||results.length!==14)process.exit(1);
           D09_TIMELINE
           test "$failed" = 0
           echo D09_TIMELINE_REGRESSION=PASS
+          if node --test --test-reporter=tap tests/d09-full-site-build.test.mjs tests/d09-hosting-dist.test.mjs tests/d09-offline-inventory.test.mjs > "$RUNNER_TEMP/d09-t3/release-guards.log" 2>&1; then
+            echo D09_RELEASE_GUARDS=PASS
+            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d09-t3/release-guards.log" || true
+          else
+            echo D09_RELEASE_GUARDS=FAIL
+            grep -E '^not ok [0-9]+ - ' "$RUNNER_TEMP/d09-t3/release-guards.log" | cut -c1-120 | head -10 || true
+            exit 1
+          fi
       - name: Complete unit regression including guided operation and stale draft
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && matrix.lane == 'browser' }}
         working-directory: private-site
@@ -204,7 +223,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          for path in scripts/d09-t3-integration.mjs scripts/build-d09-site-only.mjs scripts/assemble-d09-site-only.mjs tests/d09-t3-user.browser.mjs; do
+          for path in scripts/build-d09-host-module.mjs scripts/d09-t3-integration.mjs scripts/build-d09-site-only.mjs scripts/assemble-d09-site-only.mjs tests/d09-t3-user.browser.mjs; do
             node --check "$path"
           done
           if npm run t3:prepare > "$RUNNER_TEMP/d09-t3/prepare.log" 2>&1; then
