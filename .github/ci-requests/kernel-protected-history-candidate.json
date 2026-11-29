@@ -1,0 +1,10 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "588731447cbf8eff157f3c374c52a8a87ee49236",
+  "profile": "w08-protected-agent-dist-identity",
+  "pins": {
+    "t2Candidate": "0ef367272ce58d9f72d1126ed291590a0a3e45e2",
+    "workflowKnowledge": "87c9d59f5b3bf7b42e9295985b236ec364123307"
+  },
+  "reason": "Build two exact protected K036 distributions and derive immutable candidate archive identity for Agent One Dist"
+}
