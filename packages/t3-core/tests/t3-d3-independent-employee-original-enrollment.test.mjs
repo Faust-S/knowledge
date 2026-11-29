@@ -905,7 +905,7 @@ test('management groups are separate original signed rights for an independent h
   assert.equal(attachment.enrollment.payload.credentialPublicKeyRef,s.alice.signer.keyId);
  }
  const worker=await s.owner.readEnrollment(args);
- assert.deepEqual(worker.grantIds,enrolled.grantIds);
+ assert.deepEqual(worker.grants,[enrolled.grantIds.work,enrolled.grantIds.export].sort());
  assert.deepEqual((await s.owner.readManagementGrantSet(args)).grantIds,issued.grantIds);
  await assert.rejects(s.owner.issueManagementGrantSet({...request,
   expectedRegistryDigest:issued.registryDigest}),
