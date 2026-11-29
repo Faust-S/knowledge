@@ -7,6 +7,7 @@ import {timingSafeEqual,createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 import {strictJson} from "./access/strict-json.mjs";
 import {canonical} from "./access/core.mjs";
+import {WORKFLOW_ROUTE_VERBS} from "./workspace-method-route-port.mjs";
 
 const LOCAL=/^https?:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/;
 const TOKEN=/^[A-Za-z0-9_-]{40,128}$/;
@@ -145,7 +146,7 @@ export function createOriginalControlHttpHandler({
   // is eligible; ordinary domain routes always remain parent-less.
   installedParentOrigin=null,
   reconciliationPortFor=null,nativeD7PortFor=null,nativeD6PortFor=null,
-  originalKernelRelayFor=null,
+  originalKernelRelayFor=null,nativeWorkflowPortFor=null,
 }={}){
   requireThat(typeof origin==="string"&&LOCAL.test(origin)&&
     new URL(origin).origin===origin,"T3_D1_CONTROL_ORIGIN_REQUIRED");
@@ -191,6 +192,8 @@ export function createOriginalControlHttpHandler({
   // an untrusted browser-selected owner or raw Object for native delivery.
   requireThat(nativeD6PortFor===null||typeof nativeD6PortFor==="function",
     "T3_D6_ORIGINAL_NATIVE_OWNER_PROVIDER_INVALID");
+  requireThat(nativeWorkflowPortFor===null||typeof nativeWorkflowPortFor==="function",
+    "T3_METHOD_ROUTE_OWNER_REQUIRED");
   // Only an in-process duplicate guard. The ORIGINAL installed Publisher
   // remains the durable idempotency and STATUS-floor authority.
   const nativePublisherInFlight=new Set();
@@ -429,7 +432,7 @@ export function createOriginalControlHttpHandler({
       }
       requireThat(route==="/api/t3/owner"||route==="/api/t3/reconciliation"||
         route==="/api/t3/native-d7"||route==="/api/t3/native-d6"||
-        route==="/api/t3/original-kernel",
+        route==="/api/t3/original-kernel"||route==="/api/t3/native-workflow",
         "T3_D1_CONTROL_ROUTE_DENIED");
       requireThat(req.method==="POST"&&req.headers.origin===origin&&
         /^application\/json\b/i.test(req.headers["content-type"]??""),
@@ -460,6 +463,28 @@ export function createOriginalControlHttpHandler({
         const result=await relay.exchange(input,before);
         requireThat(before===await epochNow()&&authenticated(req),
           "T3_D3_ORIGINAL_KERNEL_SESSION_CHANGED");
+        reply(res,200,{result});
+        return true;
+      }
+      if(route==="/api/t3/native-workflow"){
+        // Exact original StageReader operations, not direct composer, Task,
+        // material bytes or a caller-selected Kernel/source owner.
+        requireThat(input&&Object.keys(input).sort().join(",")==="payload,verb"&&
+          WORKFLOW_ROUTE_VERBS.includes(input.verb)&&input.payload&&
+          typeof input.payload==="object"&&!Array.isArray(input.payload),
+          "T3_METHOD_ROUTE_REQUEST_INVALID");
+        requireThat(before===await epochNow()&&authenticated(req),"STALE_CONTEXT_OPERATION");
+        const port=nativeWorkflowPortFor===null?null:
+          await nativeWorkflowPortFor({contextEpoch:before});
+        requireThat(before===await epochNow()&&authenticated(req),"STALE_CONTEXT_OPERATION");
+        if(input.verb==="available"&&!port){
+          reply(res,200,{result:{available:false}});return true;
+        }
+        requireThat(port&&typeof port.request==="function","T3_METHOD_ROUTE_OWNER_UNAVAILABLE");
+        const result=await port.request(input.verb,input.payload);
+        requireThat(before===await epochNow()&&authenticated(req),
+          input.verb==="createPersonalDraft"?"T3_METHOD_DRAFT_OUTCOME_UNKNOWN":"STALE_CONTEXT_OPERATION");
+        requireThat(result&&typeof result==="object"&&!Array.isArray(result),"T3_METHOD_ROUTE_RESPONSE_INVALID");
         reply(res,200,{result});
         return true;
       }

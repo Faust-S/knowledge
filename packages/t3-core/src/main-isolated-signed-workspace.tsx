@@ -5,6 +5,7 @@
  */
 import {createIsolatedOriginalKernelBootstrap} from "./t3/origin-isolated-kernel-bootstrap.mjs";
 import {openOriginalKernelRealm} from "./t3/origin-isolated-kernel-transport.mjs";
+import {createWorkspaceMethodRoutePort} from "./t3/workspace-method-route-port.mjs";
 
 const LOCAL=/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/;
 const TOKEN=/^[A-Za-z0-9_-]{40,128}$/;
@@ -182,6 +183,17 @@ async function launch(){
       receipt:(input:unknown)=>requestD7("publisher.receipt",input),
       statusReadback:(input:unknown)=>requestD7("publisher.statusReadback",input),
     }):undefined;
+    // Optional original native Workflow reader. Older Hosts and products
+    // without this owner keep the ordinary Workspace unchanged.
+    const workflow=await client.invoke("nativeWorkflowRequest","available",{}).catch((error:unknown)=>{
+      const code=(error as {code?:string}|null)?.code;
+      if(["T3_D1_ORIGINAL_KERNEL_METHOD_FORBIDDEN","T3_METHOD_ROUTE_OWNER_UNAVAILABLE",
+        "T3_D1_CONTROL_ROUTE_DENIED","CONTROL_OWNER_UNAVAILABLE"].includes(code??""))
+        return {available:false};
+      throw error;
+    });
+    const workspaceMethodPort=workflow?.available===true?
+      createWorkspaceMethodRoutePort((verb,input)=>client.invoke("nativeWorkflowRequest",verb,input),workflow):undefined;
     // Mount the ORIGINAL AppShell and T2/3 Host. The only authorized kernel
     // facade is physically held by the realm; no second Store or IAM exists.
     const {mountT3App}=await import("./mount-t3-app");
@@ -192,6 +204,7 @@ async function launch(){
       trustedKernelBootstrap:bootstrap,
       reconciliationPort,
       nativeContinuationPort,
+      workspaceMethodPort,
       ageOwner,
       confirmAgeRecipients:ageOwner&&nativeD7?.ageSeal===true?
         async selection=>window.confirm(

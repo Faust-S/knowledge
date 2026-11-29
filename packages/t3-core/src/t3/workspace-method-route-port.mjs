@@ -1,9 +1,7 @@
 // Only original public StageReader operations cross the existing Host.
 export const WORKFLOW_ROUTE_READER_METHODS=Object.freeze([
  'overview','inspect','compareCreation','compareOrigin','previewHandoff','inspectMaterialEvidence',
- 'createAlternative','recoverAlternative','reopenSavedAlternative',
  'createPersonalDraft','recoverPersonalDraft','inspectPersonalTask','recoverPersonalTask',
- 'prepareCorporateTaskReference','inspectCorporateTaskReference','recoverCorporateTaskReference',
  'previewContinuation','recoverContinuation',
 ]);
 export const WORKFLOW_ROUTE_VERBS=Object.freeze(['available','listMethods','selectMethod',...WORKFLOW_ROUTE_READER_METHODS]);

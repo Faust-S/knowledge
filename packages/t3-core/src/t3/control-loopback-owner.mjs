@@ -2,6 +2,7 @@
 // Private Control/AccessRegistry/signers remain in the trusted local process.
 // This is an AppShell owner port, never an issuer, grant cache or new Kernel.
 // Only a trusted, explicitly compiled signed-workspace entry imports it.
+import {WORKFLOW_ROUTE_VERBS} from "./workspace-method-route-port.mjs";
 const LOCAL=/^https?:\/\/127\.0\.0\.1:[0-9]{1,5}$/;
 const TOKEN=/^[A-Za-z0-9_-]{40,128}$/;
 const KINDS=new Set(["kernel","activity"]);
@@ -288,6 +289,39 @@ export function createControlLoopbackOwner({origin,token,fetchImpl=globalThis.fe
       "T3_D6_ORIGINAL_NATIVE_RESPONSE_INVALID");
     return body.result;
   };
+  const nativeWorkflowRequest=async(verb,payload={})=>{
+    requireTransport();
+    const generation=selectionGeneration;
+    check(WORKFLOW_ROUTE_VERBS.includes(verb)&&validObject(payload),
+      "T3_METHOD_ROUTE_REQUEST_INVALID");
+    const epoch=await getEpoch();requireGeneration(generation);
+    const maySave=verb==="createPersonalDraft";
+    const lost=maySave?"T3_METHOD_DRAFT_OUTCOME_UNKNOWN":"T3_METHOD_ROUTE_OWNER_UNAVAILABLE";
+    const assertLive=()=>{
+      if(invalidationLost||generation!==selectionGeneration)
+        fail(maySave?"T3_METHOD_DRAFT_OUTCOME_UNKNOWN":"STALE_CONTEXT_OPERATION");
+    };
+    let response;
+    try{response=await fetchImpl(origin+"/api/t3/native-workflow",{
+      method:"POST",mode:"same-origin",cache:"no-store",credentials:"omit",
+      headers:{...auth,"Content-Type":"application/json",
+        "X-IWXA-Context-Epoch":String(epoch)},
+      body:JSON.stringify({verb,payload}),
+    });}catch{fail(lost);}
+    assertLive();
+    if(!response.ok){
+      let code=lost;
+      try{const body=await response.json();
+        if(typeof body?.error==="string"&&/^[A-Z0-9_]{5,100}$/.test(body.error))code=body.error;
+      }catch{}
+      assertLive();fail(maySave?"T3_METHOD_DRAFT_OUTCOME_UNKNOWN":code);
+    }
+    let body;
+    try{body=await response.json();}catch{fail(lost);}
+    assertLive();
+    check(validObject(body?.result),maySave?lost:"T3_METHOD_ROUTE_RESPONSE_INVALID");
+    return body.result;
+  };
   const nativeD7Request=async(verb,payload={})=>{
     requireTransport();
     const generation=selectionGeneration;
@@ -484,6 +518,7 @@ export function createControlLoopbackOwner({origin,token,fetchImpl=globalThis.fe
     reconciliationRequest,
     originalKernelRelay,
     nativeD6Request,
+    nativeWorkflowRequest,
     nativeD7Request,
   });
 }

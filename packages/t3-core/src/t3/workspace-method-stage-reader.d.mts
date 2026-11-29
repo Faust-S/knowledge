@@ -131,6 +131,13 @@ export function createTrustedWorkspaceMethodStageReader(input:{
   isHostActive:()=>boolean;
 }):WorkspaceMethodStageReader;
 
+export function createTrustedWorkspaceMethodRoutePort(input:{
+  kernel:unknown;accessForRead:(operation:string)=>unknown;currentWorkspace:unknown;
+  workspaceId:string;producerServiceId:string;currentEpoch:()=>number|string|Promise<number|string>;
+  isHostActive:()=>boolean;personalComposer?:unknown;personalTaskOwner?:unknown;
+  confirmPersonalDraft?:(preview:unknown)=>boolean|Promise<boolean>;
+}):Promise<Readonly<{request(verb:string,input?:unknown):Promise<unknown>}>>;
+
 // Native-only source reader. Do not bind the material payload to the UI
 // reader or IPC display model. No task or execution grant is returned.
 export type WorkspaceMethodCorporateTextInputs=Readonly<{

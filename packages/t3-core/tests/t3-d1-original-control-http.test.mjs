@@ -5,6 +5,9 @@ import {mkdtempSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {randomBytes,createHash} from "node:crypto";
+import {MessageChannel} from "node:worker_threads";
+import {bindSignedOriginalKernelPort,createIsolatedKernelClient} from "../src/t3/origin-isolated-kernel-transport.mjs";
+import {createWorkspaceMethodRoutePort} from "../src/t3/workspace-method-route-port.mjs";
 import {createOriginalControlHttpHandler}
   from "../src/t3/original-control-http-handler.mjs";
 import {createControlLoopbackOwner}
@@ -17,7 +20,7 @@ import {createTemporaryOriginalPersonalAuthority}
   from "./support/t3-original-personal-authority.mjs";
 
 async function fixture({reconciliationPortFor=null,nativeD7PortFor=null,
-  nativeD6PortFor=null,originalKernelRelayFor=null,
+  nativeD6PortFor=null,originalKernelRelayFor=null,nativeWorkflowPortFor=null,
   installedParentOrigin=null,assetForPath=null}={}){
   const token=randomBytes(32).toString("base64url");
   let origin=null,handle=null,epoch=1;
@@ -46,7 +49,7 @@ async function fixture({reconciliationPortFor=null,nativeD7PortFor=null,
     ownerFor:({scope,operation})=>
       scope==="kernel"&&operation==="putObject"?authority.access:null,
     reconciliationPortFor,nativeD7PortFor,nativeD6PortFor,
-    originalKernelRelayFor,installedParentOrigin,assetForPath,
+    originalKernelRelayFor,nativeWorkflowPortFor,installedParentOrigin,assetForPath,
   });
   const originFetch=(url,options={})=>fetch(url,{
     ...options,headers:{...options.headers,Origin:origin},
@@ -1529,4 +1532,55 @@ test("native relay negotiates original Workspace creation as an optional operati
       assert.deepEqual(await created,input);
     }finally{relay.close();}
   }
+});
+
+
+test("Workflow uses the existing signed Control and isolated carrier, not a raw Task owner",async()=>{
+  const methods=["overview","inspect","previewHandoff","previewContinuation","recoverContinuation",
+    "createPersonalDraft","recoverPersonalDraft","inspectPersonalTask","recoverPersonalTask"];
+  let calls=[],selectedEpoch=1,finish;
+  const f=await fixture({nativeWorkflowPortFor:async({contextEpoch})=>{
+    if(contextEpoch!==selectedEpoch)return null;
+    return {request:async(verb,input)=>{
+      calls.push([verb,input]);
+      if(verb==="available")return {available:true,methods};
+      if(input.workspaceId!=="ws:personal")throw Object.assign(Error("scope"),{code:"T3_METHOD_ROUTE_CONTEXT_CHANGED"});
+      if(verb==="listMethods")return {workspaceId:input.workspaceId,contextEpoch:"1",methods:[]};
+      if(verb==="createPersonalDraft")return await new Promise(resolve=>{finish=resolve;});
+      return {state:"DRAFT_ALREADY_PRESENT"};
+    }};
+  }});
+  const stop=f.browser.subscribeSignedAccessInvalidation(()=>{});
+  const ch=new MessageChannel(),receiver=bindSignedOriginalKernelPort({
+    port:ch.port1,isActive:()=>true,createSignedFacade:()=>{throw Error("raw facade forbidden");},
+    nativeWorkflowRequest:f.browser.nativeWorkflowRequest});
+  const client=createIsolatedKernelClient({port:ch.port2});
+  try{
+    const ready=await client.invoke("nativeWorkflowRequest","available",{});
+    const port=createWorkspaceMethodRoutePort((verb,input)=>client.invoke("nativeWorkflowRequest",verb,input),ready);
+    assert.deepEqual(await port.listMethods("ws:personal"),{workspaceId:"ws:personal",contextEpoch:"1",methods:[]});
+    await assert.rejects(port.listMethods("ws:foreign"),{code:"T3_METHOD_ROUTE_CONTEXT_CHANGED"});
+    await assert.rejects(client.invoke("nativeWorkflowRequest","readAcceptedRun",{}),{code:"T3_METHOD_ROUTE_REQUEST_INVALID"});
+    assert.equal(port.reader.readAcceptedRun,undefined);
+    assert.equal(port.reader.createAlternative,undefined);
+    const denied=await fetch(f.origin+"/api/t3/native-workflow",{
+      method:"POST",headers:{Authorization:"Bearer "+f.token,Origin:"https://example.invalid","Content-Type":"application/json","X-IWXA-Context-Epoch":"1"},
+      body:JSON.stringify({verb:"listMethods",payload:{workspaceId:"ws:personal"}})});
+    assert.equal(denied.status,403);
+    const saving=port.reader.createPersonalDraft({workspaceId:"ws:personal"});
+    const check=assert.rejects(saving,{code:"T3_METHOD_DRAFT_OUTCOME_UNKNOWN"});
+    for(let i=0;i<100&&!finish;i++)await new Promise(resolve=>setTimeout(resolve,5));
+    assert.equal(typeof finish,"function");
+    selectedEpoch=2;f.invalidate();receiver.invalidate();finish({state:"DRAFT_CONFIRMED"});
+    await check;
+    assert.equal(calls.filter(([verb])=>verb==="createPersonalDraft").length,1);
+  }finally{client.close();receiver.close();stop();await f.close();}
+});
+
+test("old Control without a native Workflow owner does not enable the panel",async()=>{
+  const f=await fixture(),stop=f.browser.subscribeSignedAccessInvalidation(()=>{});
+  try{
+    assert.deepEqual(await f.browser.nativeWorkflowRequest("available",{}),{available:false});
+    await assert.rejects(f.browser.nativeWorkflowRequest("listMethods",{workspaceId:"ws:personal"}),{code:"T3_METHOD_ROUTE_OWNER_UNAVAILABLE"});
+  }finally{stop();await f.close();}
 });

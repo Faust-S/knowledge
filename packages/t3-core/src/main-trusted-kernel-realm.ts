@@ -250,6 +250,8 @@ async function attach(event:MessageEvent){
         owner.nativeD6Request(verb,payload),
       nativeD7Request:(verb:string,payload:Record<string,unknown>={})=>
         owner.nativeD7Request(verb,payload),
+      nativeWorkflowRequest:(verb:string,payload:Record<string,unknown>={})=>
+        owner.nativeWorkflowRequest(verb,payload),
       selectedWorkspaceContext:async (operation:string)=>{
         if(operation!=="createWorkspace"&&operation!=="getWorkspace")
           throw reject("T3_D1_SELECTED_CONTEXT_OPERATION_DENIED");

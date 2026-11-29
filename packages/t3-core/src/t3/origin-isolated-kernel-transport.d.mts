@@ -25,6 +25,7 @@ interface TrustedRealmServerArgs {
   nativeD6Request?(verb: string,payload?: unknown): Promise<unknown> | unknown;
   /** Original installed age/Publisher owner through the same Control/SSE. */
   nativeD7Request?(verb: string,payload?: unknown): Promise<unknown> | unknown;
+  nativeWorkflowRequest?(verb: string,payload?: unknown): Promise<unknown> | unknown;
 }
 export declare function acceptOriginalKernelRealmChannel(input: TrustedRealmServerArgs):
   IsolatedKernelReceiver | null;

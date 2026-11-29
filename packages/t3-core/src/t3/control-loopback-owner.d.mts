@@ -21,6 +21,7 @@ export declare function createControlLoopbackOwner(input:{
     payload?:Record<string,unknown>)=>Promise<any>;
   /** Existing D6 signed native Result owner, never raw Object material. */
   nativeD6Request:(verb:string,payload?:Record<string,unknown>)=>Promise<any>;
+  nativeWorkflowRequest:(verb:string,payload?:Record<string,unknown>)=>Promise<any>;
   /** Native age/Publisher is resolved inside the installed Control process. */
   nativeD7Request:(verb:string,payload?:Record<string,unknown>)=>Promise<any>;
 };
