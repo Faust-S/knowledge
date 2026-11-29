@@ -514,7 +514,8 @@ export function createOriginalEmployeeEnrollmentOwner({
   }
   let taskGrantAttempted=false;
   async function issueTaskGrant({organizationId,employeePersonId,enrollmentId,
-    managerPersonId,managerGrantId}={}){
+    managerPersonId,managerGrantId,assignerPersonId=null,assignerEnrollmentId=null,
+    expectedRegistryDigest=null,confirmed=false}={}){
     check(!taskGrantAttempted,'T3_EMPLOYEE_TASK_GRANT_OUTCOME_UNKNOWN_READBACK');
     id(organizationId);id(employeePersonId);id(enrollmentId);
     id(managerPersonId);id(managerGrantId);
@@ -523,8 +524,30 @@ export function createOriginalEmployeeEnrollmentOwner({
       'T3_EMPLOYEE_TASK_GRANT_TRUSTED_SCOPE_REQUIRED');
     const at=now(),saved=await state(),org=pinnedOrganization;
     const enrolled=reconstruct({saved,employeePersonId,enrollmentId,at});
+    const delegated=assignerPersonId!==null||assignerEnrollmentId!==null;
+    let assignment=null,holder=null;
+    if(delegated){
+      id(assignerPersonId);id(assignerEnrollmentId);
+      check(confirmed===true&&assignerPersonId!==managerPersonId&&
+        assignerPersonId!==employeePersonId&&
+        /^[a-f0-9]{64}$/.test(expectedRegistryDigest??'')&&digest(saved)===expectedRegistryDigest,
+        'T3_EMPLOYEE_TASK_DELEGATED_INTENT_REQUIRED');
+      holder=reconstruct({saved,employeePersonId:assignerPersonId,enrollmentId:assignerEnrollmentId,
+        at,signEnrollment:false});
+      const rights=managementGrantReadback({organizationId,employeePersonId:assignerPersonId,
+        enrollmentId:assignerEnrollmentId,saved,at});
+      check(rights.groupStates.issue==='SIGNED_ACTIVE',
+        'T3_EMPLOYEE_TASK_DELEGATED_ASSIGNMENT_REQUIRED');
+      assignment=saved.grants[rights.attachments['management-task-assign'].grantId].payload;
+      const key=saved.policy.keys[holder.credentialPublicKeyRef];
+      check(key?.subjectId===assignerPersonId&&key.status==='ACTIVE'&&key.uses.includes('PROOF')&&
+        !key.uses.some(use=>['GRANT','STATUS','LICENSE','LICENSE_STATUS'].includes(use))&&
+        timestamp(key.notBefore)<=at&&at<timestamp(key.expiresAt),
+        'T3_EMPLOYEE_TASK_DELEGATED_HOLDER_KEY_REQUIRED');
+    }else check(expectedRegistryDigest===null,'T3_EMPLOYEE_TASK_DELEGATED_INTENT_REQUIRED');
+    const recipientOfRight=delegated?assignerPersonId:managerPersonId;
     const previous=relatedTaskGrants(saved,{enrollmentId,employeePersonId,
-      managerPersonId});
+      managerPersonId:recipientOfRight});
     check(previous.length===0,'T3_EMPLOYEE_TASK_GRANT_EXISTS_USE_READBACK');
     const authority=saved.policy.authorities[org.issuerAuthorityId];
     const resources=taskRecipientResources(org,employeePersonId);
@@ -559,7 +582,9 @@ export function createOriginalEmployeeEnrollmentOwner({
       operationDigest:digest({schema:'IWXA_T3_ORIGINAL_EMPLOYEE_TASK_DATA_INTENT/1',
         organizationId,employeePersonId,enrollmentId,managerPersonId,
         managerGrantId,workGrantId:enrolled.grantIds.work,
-        resources})
+        resources,...(delegated?{assignerPersonId,assignerEnrollmentId,
+          assignmentGrantId:assignment.id,assignerCredentialKeyId:holder.credentialPublicKeyRef,
+          expectedRegistryDigest}:{})})
     };
     const challenge=randomUUID()+randomUUID();
     const managerProof=await proveManager({
@@ -571,13 +596,16 @@ export function createOriginalEmployeeEnrollmentOwner({
     check(decision.allowed===true&&decision.outcome==='PERMITTED',
       'T3_EMPLOYEE_TASK_MANAGER_NOT_AUTHORIZED');
     const ttlSeconds=Math.min(authority.maxTtlSeconds,86400,
+      ...(delegated?[timestamp(assignment.expiresAt),timestamp(holder.workGrant.payload.expiresAt),
+        timestamp(saved.policy.keys[holder.credentialPublicKeyRef].expiresAt)]
+        .map(until=>Math.floor((until-at)/1000)):[]),
       Math.floor((timestamp(enrolled.workGrant.payload.expiresAt)-at)/1000),
       Math.floor((timestamp(manager.expiresAt)-at)/1000),
       Math.floor((timestamp(issuerKey.expiresAt)-at)/1000));
     check(ttlSeconds>0,'T3_EMPLOYEE_TASK_GRANT_EXPIRY');
     const grantId='grant:'+randomUUID();
     const grant=coreGrant(saved,{id:grantId,organization:org,
-      employeePersonId,holderId:managerPersonId,roleId:'assigner',
+      employeePersonId,holderId:recipientOfRight,roleId:'assigner',
       rightClass:'DATA',resources,actions:['package.export'],
       purposes:['assignment'],ttlSeconds,enrollmentId,now:at,
       credentialKeyId:enrolled.credentialPublicKeyRef,
@@ -585,7 +613,10 @@ export function createOriginalEmployeeEnrollmentOwner({
       evidenceRefs:['employee-enrollment:'+enrollmentId,
         'task-recipient:'+employeePersonId,
         'employee-credential:'+enrolled.credentialPublicKeyRef,
-        'manager-approval:'+digest(decision)]});
+        'manager-approval:'+digest(decision),
+        ...(delegated?['management-task-export:'+assignerEnrollmentId,
+          'management-assignment-grant:'+assignment.id,
+          'management-holder-credential:'+holder.credentialPublicKeyRef]:[])]});
     const signed=signRecord(grant,issuerSigner);
     try{verifyRecord(signed,saved.policy,at,'GRANT');}
     catch{refuse('T3_EMPLOYEE_TASK_GRANT_ISSUER_SIGNATURE_INVALID');}
@@ -606,10 +637,13 @@ export function createOriginalEmployeeEnrollmentOwner({
     next.statusFloor[authorityId]=sequence;
     // From this point a lost response can follow the original Kernel write.
     // NEVER automatically issue a replacement under another grant ID.
+    if(delegated)check(digest(await state())===expectedRegistryDigest&&
+      timestamp(decision.validUntil)>now(),'T3_EMPLOYEE_TASK_DELEGATED_INTENT_CHANGED');
     taskGrantAttempted=true;
-    const kernelReceipt=await registry.commitSignedState(next);
+    const kernelReceipt=await registry.commitSignedState(next,
+      ...(delegated?[{expectedStateDigest:expectedRegistryDigest}]:[]));
     const readback=await readTaskGrant({
-      organizationId,employeePersonId,enrollmentId,managerPersonId});
+      organizationId,employeePersonId,enrollmentId,managerPersonId:recipientOfRight});
     check(readback.state==='ORIGINAL_MANAGER_TASK_DATA_ACTIVE'&&
       readback.grantId===grantId&&readback.statusSequence===sequence,
       'T3_EMPLOYEE_TASK_GRANT_ORIGINAL_READBACK_UNKNOWN');
