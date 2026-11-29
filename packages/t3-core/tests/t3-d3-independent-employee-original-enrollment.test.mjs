@@ -904,6 +904,36 @@ test('management groups are separate original signed rights for an independent h
   assert.deepEqual(grant.actions,actions);
   assert.equal(attachment.enrollment.payload.credentialPublicKeyRef,s.alice.signer.keyId);
  }
+ // Reuse the original organizational-operation gate with the independent
+ // holder's own proof, not the manager's key or a role-name shortcut.
+ const a=issued.attachments['management-review'];
+ const profile={...s.north.profile,personId:'person:alice',
+  personalDataRootId:'root:personal:alice',personalPublicKeyRefs:['key:personal-alice']};
+ const selection={...s.north.selection,personId:'person:alice',
+  selectionId:'selection:alice:review',membershipId:a.membership.membershipId,
+  grantId:a.grantId,selectedAt:iso(NOW)};
+ const descriptors={
+  organizations:[s.north.descriptors.organizations[0]],
+  workspaces:[s.north.descriptors.workspaces[0]],
+  memberships:[a.membership],grants:[a.binding]
+ };
+ const inputs={profile,selection,descriptors,credential:a.credential,
+  enrollment:a.enrollment,asOf:iso(NOW),operation:{
+   operationId:'management:alice:review',productId:'IWXA_ADMIN_CENTER',
+   audience:'host:t3',resource:'workspace:ws:north',action:'package.accept',
+   purpose:'package-reconciliation',payloadDigest:'a'.repeat(64)
+ }};
+ const gate=createOrganizationalOperationGate({registry:s.registry});
+ const preview=await gate.preview(inputs),challenge='management-review-proof-challenge';
+ const auth={now:iso(NOW),challenge,
+  proof:makeProof(preview.request,challenge,NOW,s.alice.signer,'TEST')};
+ assert.equal((await gate.authorize(inputs,auth)).outcome,'PERMITTED');
+ assert.equal((await gate.authorize(inputs,{...auth,
+  proof:makeProof(preview.request,challenge,NOW,s.bob.signer,'TEST')})).allowed,false);
+ assert.equal((await gate.authorize({...inputs,operation:{...inputs.operation,
+  resource:'workspace:ws:south'}},auth)).allowed,false);
+ assert.equal((await gate.authorize({...inputs,operation:{...inputs.operation,
+  action:'application.apply',resource:'ws:north',purpose:'application'}},auth)).allowed,false);
  const worker=await s.owner.readEnrollment(args);
  assert.deepEqual(worker.grants,[enrolled.grantIds.work,enrolled.grantIds.export].sort());
  assert.deepEqual((await s.owner.readManagementGrantSet(args)).grantIds,issued.grantIds);
