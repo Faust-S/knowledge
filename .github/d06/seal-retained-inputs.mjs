@@ -1,0 +1,36 @@
+import { createCipheriv, createHash, createPublicKey, publicEncrypt, randomBytes, constants } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+const [archivePath, out, site, publicKeyPath] = process.argv.slice(2);
+if (process.argv.length !== 6 || !/^[0-9a-f]{40}$/.test(site) || existsSync(out)) throw Error('D06_SEAL_INPUT');
+const archive = readFileSync(archivePath);
+if (!archive.length || archive.length > 128 * 1024 * 1024) throw Error('D06_SEAL_SIZE');
+const key = createPublicKey(readFileSync(publicKeyPath));
+if (key.asymmetricKeyType !== 'rsa' || key.asymmetricKeyDetails.modulusLength < 3072) throw Error('D06_SEAL_KEY');
+const hash = b => createHash('sha256').update(b).digest('hex');
+const schema = 'IWXA_D06_RETAINED_INPUT_ENVELOPE/1';
+const archiveSha256 = hash(archive);
+const secret = randomBytes(32);
+const prefix = randomBytes(8);
+const chunkSize = 256 * 1024;
+const parts = [];
+mkdirSync(out, { mode: 0o700 });
+for (let offset = 0, index = 0; offset < archive.length; offset += chunkSize, index++) {
+  const chunk = archive.subarray(offset, offset + chunkSize);
+  const nonce = Buffer.alloc(12);
+  prefix.copy(nonce);
+  nonce.writeUInt32BE(index, 8);
+  const aad = Buffer.from([schema, site, archiveSha256, index, chunk.length].join('|'), 'utf8');
+  const cipher = createCipheriv('chacha20-poly1305', secret, nonce, { authTagLength: 16 });
+  cipher.setAAD(aad, { plaintextLength: chunk.length });
+  const bytes = Buffer.concat([cipher.update(chunk), cipher.final(), cipher.getAuthTag()]);
+  const path = 'part-' + String(index).padStart(4, '0') + '.bin';
+  writeFileSync(join(out, path), bytes, { flag: 'wx' });
+  parts.push({ index, path, bytes: bytes.length, plainBytes: chunk.length, nonce: nonce.toString('hex'), sha256: hash(bytes) });
+}
+const wrappedKey = publicEncrypt({ key, padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, secret).toString('base64');
+secret.fill(0);
+const envelope = { schema, site, algorithm: 'RSA-OAEP-SHA256+CHACHA20-POLY1305', recipientSha256: hash(key.export({ type: 'spki', format: 'der' })), archiveSha256, archiveBytes: archive.length, chunkSize, wrappedKey, parts };
+writeFileSync(join(out, 'envelope.json'), JSON.stringify(envelope, null, 2) + '\n', { flag: 'wx' });
+console.log('D06_T3_RETAINED_SEALED_PARTS=' + parts.length);
+console.log('D06_T3_RETAINED_SEALED=PASS');

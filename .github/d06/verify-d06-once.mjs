@@ -4,8 +4,8 @@ import {execFileSync} from "node:child_process";
 import {readFileSync} from "node:fs";
 const workflow="d06-t3-release-gate";
 const requestPath=".github/ci-requests/d06-t3-release-gate.json";
-const frozen={"schema":"IWXA_D06_T3_QUALIFICATION/1","site":"518a6180ee1fe92c34314f9483b541dd51c192e5","siteTree":"336398ed8c74eb3e93b442ba2e763f0e48dca0e1","owner":"4df800a02028054bf66f022a32e3f802480f0e42","core":"55bce290ae6ae46504ce3952112d9ec80792b2a3","coreTree":"a47dcb97a932a9cc77b8870fdbba87bedd349ab3","assistant":"c9d83058f0b84f150379038819f3db7c680ce537","archive":"808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964","profile":"t3-040-catalog-complete-release-gates","attempt":19};
-const reason="Qualify combined PD01 assistant and portable photo identifier fixes using the complete exact static gate and original integrated offline Exchange; retain previously passed unchanged native professional evidence";
+const frozen={"schema":"IWXA_D06_T3_QUALIFICATION/1","site":"4c96b48ad7f768599530a7a0d54a10570b56ab9c","siteTree":"d036a68aa46d76f12cafe7b9e8f8718f463d55b9","owner":"4df800a02028054bf66f022a32e3f802480f0e42","core":"55bce290ae6ae46504ce3952112d9ec80792b2a3","coreTree":"a47dcb97a932a9cc77b8870fdbba87bedd349ab3","assistant":"c9d83058f0b84f150379038819f3db7c680ce537","archive":"808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964","profile":"t3-040-complete-static-and-production-retention","attempt":20};
+const reason="Complete the previously blocked normative static gate after a verified test-only formatting change, prepare exact production-origin inputs, prove two local rebuilds, and transport only authenticated ciphertext through public knowledge";
 const git=(...args)=>execFileSync("git",args,{encoding:"utf8"});
 const read=p=>JSON.parse(readFileSync(p,"utf8"));
 try {
@@ -20,7 +20,7 @@ try {
   const branch="refs/heads/ci/once/"+workflow+"/"+parent;
   assert.equal(env.GITHUB_REF,branch);
   assert.equal(git("rev-list","--parents","-n","1",head).trim(),head+" "+parent);
-  assert.equal(git("rev-list","--parents","-n","1",parent).trim(),parent+" bcb3fdcd34ad4485979d256bcb6e764efd7a4c3f");
+  assert.equal(git("rev-list","--parents","-n","1",parent).trim(),parent+" 8a68656bdb58ac4c0d208f4e3a6849b22118290c");
   assert.deepEqual(git("diff","--name-status","-z","--no-renames",parent,head).split("\0").filter(Boolean),["A",requestPath]);
   assert.deepEqual(read(requestPath),{...frozen,schema:"IWXA_CI_ONCE/1",workflow,prepared:parent,reason});
   if(env.GITHUB_EVENT_NAME==="push"){

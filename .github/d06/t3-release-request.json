@@ -1,12 +1,12 @@
 {
   "schema": "IWXA_D06_T3_QUALIFICATION/1",
-  "site": "518a6180ee1fe92c34314f9483b541dd51c192e5",
-  "siteTree": "336398ed8c74eb3e93b442ba2e763f0e48dca0e1",
+  "site": "4c96b48ad7f768599530a7a0d54a10570b56ab9c",
+  "siteTree": "d036a68aa46d76f12cafe7b9e8f8718f463d55b9",
   "owner": "4df800a02028054bf66f022a32e3f802480f0e42",
   "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
   "coreTree": "a47dcb97a932a9cc77b8870fdbba87bedd349ab3",
   "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
   "archive": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
-  "profile": "t3-040-catalog-complete-release-gates",
-  "attempt": 19
+  "profile": "t3-040-complete-static-and-production-retention",
+  "attempt": 20
 }
