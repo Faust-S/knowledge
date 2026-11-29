@@ -1,0 +1,10 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "157e6fbf9911c8d0ecc3ca128697fe073c43a0d0",
+  "profile": "agent067-personal-workflow-native-mount",
+  "pins": {
+    "core": "6be61514a499aecdbf6b533952a3403f94315181",
+    "coreTree": "c10a6787540a11052c8a633fb7739e93aa0cfde2"
+  },
+  "reason": "Qualify native signed PERSONAL selection and exact original Workspace readback"
+}
