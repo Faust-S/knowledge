@@ -44,19 +44,21 @@ export function D05ExtractionPanel({review,groupId,modelNumber,form,decisions,on
   }catch{if(token===generation.current)setProblem('Ответ не соответствует точной редакции источника, полям предложения или указанным основаниям. Проверьте задачу в Agent.');}
   finally{if(token===generation.current)setBusy(false);}
  }
- function apply(){
+ function apply(selectedField?:string){
   if(!result)return;
+  const attention=new Set(result.attention_fields);
+  const eligible=(id:string)=>selectedField===undefined?!attention.has(id):selectedField===id;
   // A proposed model field only fills a gap; never overwrite accepted user edits.
   const next={...form,operations:{...form.operations},quality_roles:{...form.quality_roles}};
   for(const k of ['purpose','inputs','outputs','applicability','adaptation_guidance','local_context_guidance'] as const)
-   if(!next[k]?.trim()&&result.form[k])next[k]=result.form[k];
+   if(eligible('technology.'+k)&&!next[k]?.trim()&&result.form[k])next[k]=result.form[k];
   for(const [id,fields] of Object.entries(result.form.operations??{})){
    const op={...next.operations[id]};
-   for(const k of ['label','role','equipment','material'] as const)if(!op[k]?.trim()&&fields[k])op[k]=fields[k];
+   for(const k of ['label','role','equipment','material'] as const)if(eligible(id+'.'+k)&&!op[k]?.trim()&&fields[k])op[k]=fields[k];
    next.operations[id]=op;
   }
-  for(const [id,value] of Object.entries(result.form.quality_roles??{}))if(!next.quality_roles[id]?.trim())next.quality_roles[id]=value;
-  onApply(next,{...result.decisions,...decisions},result.suggested_title);
+  for(const [id,value] of Object.entries(result.form.quality_roles??{}))if(eligible(id+'.responsible_role')&&!next.quality_roles[id]?.trim())next.quality_roles[id]=value;
+  onApply(next,selectedField===undefined?{...result.decisions,...decisions}:decisions,eligible('technology.title')?result.suggested_title:null);
  }
  const fields=result?Object.entries(result.fields):[],pageSize=12;
  const practicalRows=result?[...result.correction_review.map(row=>({...row,kind:'correction' as const})),
@@ -103,6 +105,7 @@ export function D05ExtractionPanel({review,groupId,modelNumber,form,decisions,on
     <div><strong>{result.proposed_fields.length}</strong><span>Предложения</span></div><div><strong>{result.missing_fields.length}</strong><span>Не установлено</span></div></div>
    <p>{result.product?'Предметное содержимое прошло проверку структуры.':'Нужны дополнительные предметные сведения или проверка обязательных условий.'} Исходные цитаты не заменяют проверку смысла.</p>
    {result.suggested_title?<p><strong>{result.suggested_title}</strong></p>:null}
+   {result.attention_fields.length?<p className="activity-v7-note hold">Полей, требующих отдельного решения: {result.attention_fields.length}. Они не включаются при групповом заполнении. Их можно перенести по одному для уточнения.</p>:null}
    {practicalRows.length?<details className="activity-domain-group"><summary>Практический опыт в предложении ({practicalRows.filter(n=>n.cited_by.length).length} / {practicalRows.length} со ссылками)</summary>
     <p>Ссылка на исходное указание не доказывает сохранение его смысла. Проверьте неиспользованные указания и область применения перед заполнением черновика.</p>
     {practicalRows.slice(notePage*6,(notePage+1)*6).map(n=><div key={n.ref} className="activity-domain-op">
@@ -110,6 +113,7 @@ export function D05ExtractionPanel({review,groupId,modelNumber,form,decisions,on
      {n.kind==='correction'?<p>Заказов: {n.order_count}. С зарегистрированной положительной повторной проверкой: {n.rechecked_order_count}. Требуют уточнения: {n.unresolved_order_count}.{n.wording_review_required?' Разные формулировки требуют согласования.':''}</p>:null}
      {n.cited_by.length?<p>Ссылки в полях: {n.cited_by.map(id=>{const [scope,field]=id.split('.');return scopeLabel(scope)+': '+(labels[field]??field);}).join('; ')}</p>:<p>В предложении нет ссылки на это указание.</p>}
      {n.scope_needs_review?<p className="activity-v7-note hold">Нет одновременно ссылки в локальных требованиях и строки нужной области. Проверьте перенос правила.</p>:null}
+     {n.kind==='note'&&(!n.exact_in_scope||!n.full_quote_in_guidance)?<p>Исходное указание не перенесено дословно с полной цитатой. Проверьте предложенное смысловое обобщение.</p>:null}
     </div>)}
     {practicalRows.length>6?<div className="activity-v7-actions"><button disabled={!notePage} onClick={()=>setNotePage(p=>p-1)}>Назад</button><span>{notePage+1} / {Math.ceil(practicalRows.length/6)}</span><button disabled={(notePage+1)*6>=practicalRows.length} onClick={()=>setNotePage(p=>p+1)}>Далее</button></div>:null}
    </details>:null}
@@ -119,13 +123,15 @@ export function D05ExtractionPanel({review,groupId,modelNumber,form,decisions,on
     <p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{newScoped.join('\n')}</p>
     <button disabled={nextGuidance.length>4096||!!result.scope_review.unresolved.length} onClick={appendScoped}>Добавить новые условия к существующим</button>
    </details>:null}
-   <button className="activity-v7-primary" onClick={apply}>Заполнить незаполненные поля и настройки</button>
+   <button className="activity-v7-primary" onClick={()=>apply()}>Заполнить поля без явных замечаний и настройки</button>
    <details><summary>Сведения и основания</summary>
     {fields.slice(page*pageSize,(page+1)*pageSize).map(([id,row])=>{
      const dot=id.indexOf('.'),scope=id.slice(0,dot),field=id.slice(dot+1);
      return <div className="activity-domain-op" key={id}><strong>{scopeLabel(scope)}: {labels[field]??field}</strong>
       <span>{row.basis==='MISSING'?'Не установлено':row.basis==='SOURCE_SUPPORTED'?'Есть ссылка на исходное поле':'Предложение модели'}</span>
-      {row.value?<p>{row.value}</p>:null}{row.note?<p>{row.note}</p>:null}{row.refs.map((r,i)=><p key={i}>{r.quote}</p>)}</div>;
+      {row.value?<p>{row.value}</p>:null}{row.note?<p>{row.note}</p>:null}{row.refs.map((r,i)=><p key={i}>{r.quote}</p>)}
+      {result.functional_attention.filter(x=>x.field_id===id).flatMap(x=>x.technical_marker_changes).map(m=><p key={m.kind} className="activity-v7-note hold">{m.before.join('; ')} → {m.after.join('; ')||'не сохранено'}</p>)}
+      {result.attention_fields.includes(id)&&row.value?<><p>Требуется предметное уточнение.</p><button onClick={()=>apply(id)}>Перенести в незаполненное поле для уточнения</button></>:null}</div>;
     })}
     {fields.length>pageSize?<div className="activity-v7-actions"><button disabled={!page} onClick={()=>setPage(x=>x-1)}>Назад</button>
      <span>{page+1} / {Math.ceil(fields.length/pageSize)}</span><button disabled={(page+1)*pageSize>=fields.length} onClick={()=>setPage(x=>x+1)}>Далее</button></div>:null}

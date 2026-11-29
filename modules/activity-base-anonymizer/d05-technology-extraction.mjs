@@ -3,7 +3,8 @@
 // are never authored by the model. The private request is not an export.
 import {ActivityHold,sha256Canonical} from './engine.mjs';
 import {prepareD05TechnologyProposal,prepareD05DisclosureCandidate} from './d05-route-comparison.mjs';
-import {suggestD05ParameterDecisions} from './d05-adaptation-suggestions.mjs';
+import {suggestD05ParameterDecisions,reviewD05FunctionalMappings} from './d05-adaptation-suggestions.mjs';
+import {reviewTechnologyFieldContent,reviewTechnologyTransferContent} from './technology-product-revision.mjs';
 import {prepareD05TechnologyProduct,partitionD05Guidance} from './technology-product.mjs';
 import {reviewD05RecurringTechnologies} from './d05-recurring-technology.mjs';
 import {selectD05PracticalExperience,summarizeD05PracticalExperience} from './d05-practical-lessons.mjs';
@@ -246,10 +247,12 @@ export async function reviewD05ExtractionProposal(review,groupId,modelNumber,pro
  const scopeLines=scope=>scope==='technology'?guidance.common:guidance.operations[scope]??guidance.quality[scope]??[];
  const coverage=(scope,aliases)=>{
   const cited_by=Object.entries(fields).filter(([,row])=>row.refs.some(ref=>aliases.has(ref.ref))).map(([id])=>id);
-  return {cited_by,scope_needs_review:cited_by.length>0&&(!cited_by.includes('technology.local_context_guidance')||!scopeLines(scope).length)};
+  return {cited_by,scope_needs_review:!cited_by.includes('technology.local_context_guidance')||!scopeLines(scope).length};
  };
  const note_review=document.evidence.filter(e=>e.field==='source_note_instruction').map(e=>({
-  ref:e.ref,scope:e.scope,text:e.text,...coverage(e.scope,new Set([e.ref]))
+  ref:e.ref,scope:e.scope,text:e.text,...coverage(e.scope,new Set([e.ref])),
+  exact_in_scope:scopeLines(e.scope).includes(e.text),
+  full_quote_in_guidance:fields['technology.local_context_guidance'].refs.some(ref=>ref.ref===e.ref&&ref.quote===e.text)
  }));
  const correction_review=document.evidence.filter(e=>e.field==='recorded_correction_summary').map(e=>{
   const summary=JSON.parse(e.text),aliases=new Set([e.ref,...summary.cases.map(c=>c.defect_ref)]);
@@ -274,9 +277,28 @@ export async function reviewD05ExtractionProposal(review,groupId,modelNumber,pro
   try{product=await prepareD05TechnologyProduct(candidate,title);}
   catch(e){product_hold=typeof e?.code==='string'&&/^TECHNOLOGY_[A-Z_]+$/.test(e.code)?e.code:'TECHNOLOGY_D05_EXTRACTION_PRODUCT_INCOMPLETE';}
  }
+ // Use the same live functional reviewer as the standalone editor. Return
+ // only attention fields, not another copy of the original source records.
+ const functional_attention=reviewD05FunctionalMappings(review,groupId,modelNumber,form).rows
+  .filter(row=>row.current_requirement&&(row.requirement_issues.length||row.technical_marker_changes.length))
+  .map(row=>({field_id:fieldId(row.scope,row.field),requirement_issues:row.requirement_issues,technical_marker_changes:row.technical_marker_changes}));
+ const content_review=product?reviewTechnologyTransferContent(product.object_data):null;
+ const field_attention=new Set(functional_attention.map(row=>row.field_id));
+ for(const f of document.fields){
+  const row=fields[f.id];
+  if(row.value===null||f.scope!=='technology')continue;
+  if(reviewTechnologyFieldContent({path:'object_data.technology.terms.'+f.field,text:row.value,edit_kind:'TEXT'}).length)field_attention.add(f.id);
+ }
+ for(const issue of content_review?.issues??[]){
+  const match=/^object_data\.technology\.terms\.(\w+)$/.exec(issue.path);
+  if(match)field_attention.add('technology.'+match[1]);
+ }
+ if(guidance.unresolved.length||note_review.some(n=>n.scope_needs_review||!n.exact_in_scope||!n.full_quote_in_guidance)||
+  correction_review.some(n=>n.scope_needs_review||n.unresolved_order_count>0||n.wording_review_required))field_attention.add('technology.local_context_guidance');
  return {status:'LOCAL_D05_EXTRACTION_REVIEW',request_sha256:request.request_sha256,
   source_sha256:request.source_sha256,fields,form,decisions,suggested_title:title,missing_fields:missing,
   proposed_fields:proposed,candidate,product,product_hold,note_review,correction_review,scope_review,
+  functional_attention,content_review,attention_fields:[...field_attention].sort(),
   source_authority:'ORIGINAL_OWNER_READBACK_REQUIRED',evidence_semantics:'EXACT_QUOTATIONS_NOT_SEMANTIC_PROOF',
   export_allowed:false,iwxa_package:null};
 }

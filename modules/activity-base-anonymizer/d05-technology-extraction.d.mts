@@ -1,5 +1,6 @@
 import type {D05TechnologyProposalForm,D05ParameterDecision,D05DisclosureCandidate} from './d05-route-comparison.mjs';
 import type {ProductPreview} from './technology-product.mjs';
+import type {TransferContentIssue,TextChangeReview,TransferContentReview} from './technology-product-revision.mjs';
 export const REQUEST:'IWXA_ACTIVITY_D05_EXTRACTION_REQUEST_V1';
 export const PROPOSAL:'IWXA_ACTIVITY_D05_EXTRACTION_PROPOSAL_V1';
 export type ExtractionField={value:string|null;basis:'SOURCE_SUPPORTED'|'PROPOSED'|'MISSING';refs:Array<{ref:string;quote:string}>;note:string};
@@ -13,7 +14,9 @@ export type D05ExtractionReview={status:'LOCAL_D05_EXTRACTION_REVIEW';request_sh
  fields:Record<string,ExtractionField>;form:D05TechnologyProposalForm;decisions:Record<string,D05ParameterDecision>;
  suggested_title:string|null;missing_fields:string[];proposed_fields:string[];
  candidate:D05DisclosureCandidate;product:ProductPreview|null;product_hold:string|null;
- note_review:Array<{ref:string;scope:string;text:string;cited_by:string[];scope_needs_review:boolean}>;
+ functional_attention:Array<{field_id:string;requirement_issues:TransferContentIssue['code'][];technical_marker_changes:TextChangeReview['changed_markers']}>;
+ content_review:TransferContentReview|null;attention_fields:string[];
+ note_review:Array<{ref:string;scope:string;text:string;cited_by:string[];scope_needs_review:boolean;exact_in_scope:boolean;full_quote_in_guidance:boolean}>;
  correction_review:Array<{ref:string;scope:string;text:string;cited_by:string[];scope_needs_review:boolean;status:'REQUIRES_REVIEW'|'REPORTED_CORRECTION_AND_RECHECK';order_count:number;rechecked_order_count:number;unresolved_order_count:number;wording_review_required:boolean}>;
  scope_review:{unresolved:string[];scoped_lines:string[]};
  source_authority:'ORIGINAL_OWNER_READBACK_REQUIRED';evidence_semantics:'EXACT_QUOTATIONS_NOT_SEMANTIC_PROOF';

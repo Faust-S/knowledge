@@ -154,3 +154,15 @@ test('model review keeps one-off conditions and reports direct coverage without 
  assert.equal(changed.request_sha256,result.request_sha256);
  assert.equal(changed.product.export_allowed,false);
 });
+
+test('personal extraction marks concrete content gaps before a complete product is available',async()=>{
+ const b=await bundle();
+ b.proposal.fields.instructions={value:'Выполнить задачу',basis:'PROPOSED',refs:[],note:'Generic suggestion'};
+ b.proposal.fields.inputs={value:null,basis:'MISSING',refs:[],note:'Not known'};
+ const result=await reviewPersonalExtractionBundle(b);
+ assert.equal(result.product,null);
+ assert.ok(result.attention_fields.includes('instructions'));
+ assert.ok(result.content_issues.some(i=>i.field==='instructions'&&i.code==='GENERIC_PROCEDURE'));
+ assert.ok(!result.attention_fields.includes('inputs'));
+ assert.equal(result.export_allowed,false);
+});

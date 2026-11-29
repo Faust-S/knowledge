@@ -37,10 +37,11 @@ export function PersonalRoutineReviewPanel(){
   }catch{if(token===generation.current)setError('Нужна локальная выборка принятых периодических задач Agent. Пустой, повреждённый или неподдерживаемый источник не принят.');}
   finally{if(token===generation.current)setBusy(false);}
  }
- function applyExtraction(){
+ function applyExtraction(selectedField?:keyof ExtractionReview['fields']){
   if(!extraction||extraction.variant_id!==selected)return;
   const values=extraction.fields;
-  const value=(k:keyof typeof values)=>{const v=values[k].value;return Array.isArray(v)?v.join('\n'):v??'';};
+  const attention=new Set(extraction.attention_fields);
+  const value=(k:keyof typeof values)=>{if(selectedField===undefined?attention.has(k):selectedField!==k)return '';const v=values[k].value;return Array.isArray(v)?v.join('\n'):v??'';};
   invalidate();setRetain(false);
   setForm(old=>({...old,
    title:old.title||value('title'),purpose:old.purpose||value('purpose'),inputs:old.inputs||value('inputs'),
@@ -86,11 +87,14 @@ export function PersonalRoutineReviewPanel(){
       <div className="activity-v7-stats"><div><strong>{FIELDS.length-extraction.missing_fields.length}</strong><span>Подготовлено полей</span></div>
        <div><strong>{extraction.proposed_fields.length}</strong><span>Новых предложений</span></div>
        <div><strong>{extraction.missing_fields.length}</strong><span>Не установлено</span></div></div>
-      <div className="activity-v7-actions"><button className="activity-v7-primary" onClick={applyExtraction}>Заполнить незаполненные поля</button>
+      {extraction.attention_fields.length?<p className="activity-v7-note hold">Поля для отдельного уточнения: {extraction.attention_fields.map(k=>extractionNames[k]??k).join('; ')}. Они не заполняются групповой командой.</p>:null}
+      <div className="activity-v7-actions"><button className="activity-v7-primary" onClick={()=>applyExtraction()}>Заполнить поля без явных замечаний</button>
        <button onClick={()=>setShowEvidence(x=>!x)}>{showEvidence?'Скрыть основания':'Проверить основания'}</button></div>
       {showEvidence?<div className="activity-domain-ops">{FIELDS.map(k=>{const row=extraction.fields[k];return <div className="activity-domain-op" key={k}>
        <strong>{extractionNames[k]??k}</strong><span>{row.basis==='SOURCE_SUPPORTED'?'Есть цитата из опыта':row.basis==='PROPOSED'?'Предложение для проверки':'Нужны сведения'}</span>
-       {row.note?<span>{row.note}</span>:null}{row.refs.map((r,i)=><span key={i}>{r.quote}</span>)}</div>;})}</div>:null}
+       {row.value?<p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{Array.isArray(row.value)?row.value.join('\n'):row.value}</p>:null}
+       {row.note?<span>{row.note}</span>:null}{row.refs.map((r,i)=><span key={i}>{r.quote}</span>)}
+       {extraction.attention_fields.includes(k)&&row.value?<><span>Требуется содержательное уточнение.</span><button onClick={()=>applyExtraction(k)}>Перенести в незаполненное поле для уточнения</button></>:null}</div>;})}</div>:null}
      </div>:null}
      {experience?.variant_id===selected?<PersonalPracticalExperiencePanel key={experience.source_sha256+':'+selected}
       experience={experience} coverage={extraction?.variant_id===selected?extraction.practical_coverage:undefined} requirements={form.requirements} contexts={form.contexts}

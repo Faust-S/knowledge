@@ -211,6 +211,7 @@ test('semantic extraction keeps all original controls and fills proposal without
  assert.equal(v.missing_fields.length,0);assert.equal(v.export_allowed,false);
  assert.equal(v.suggested_title,'Изготовление детали');assert.equal(JSON.stringify(x.r),before);
  assert.ok(v.product, v.product_hold);assert.equal(v.product.export_allowed,false);
+ assert.ok(v.content_review);assert.ok(Array.isArray(v.attention_fields));
  assert.equal(v.product.object_data.technology.quality_checks[0].declared_fields.find(f=>f.field==='upper_limit').value,'100.2');
  const q=v.candidate.technology.quality_checks[0];
  assert.equal(q.declared_fields.find(f=>f.field==='lower_limit').value,'99.8');
@@ -573,6 +574,8 @@ test('functional review reads exact optional context, retains declared controls 
  const option={includeLocalInstructions:true};
  const uncited=await reviewD05ExtractionProposal(r,g.id,1,modelProposal,option);
  assert.deepEqual(uncited.note_review[0].cited_by,[]);
+ assert.equal(uncited.note_review[0].scope_needs_review,true);
+ assert.ok(uncited.attention_fields.includes('technology.local_context_guidance'));
  fields['technology.local_context_guidance'].refs=[{ref:note.ref,quote:note.text}];
  const cited=await reviewD05ExtractionProposal(r,g.id,1,modelProposal,option);
  assert.deepEqual(cited.note_review[0].cited_by,['technology.local_context_guidance']);
@@ -582,6 +585,8 @@ test('functional review reads exact optional context, retains declared controls 
  fields['technology.local_context_guidance'].value='Операция '+note.scope+': '+note.text;
  const scopedReview=await reviewD05ExtractionProposal(r,g.id,1,modelProposal,option);
  assert.equal(scopedReview.note_review[0].scope_needs_review,false);
+ assert.equal(scopedReview.note_review[0].exact_in_scope,true);
+ assert.equal(scopedReview.note_review[0].full_quote_in_guidance,true);
  assert.deepEqual(scopedReview.scope_review.scoped_lines,['Операция '+note.scope+': '+note.text]);
  const correction=withNotes.document.evidence.find(e=>e.field==='recorded_correction_summary');
  assert.ok(correction);
@@ -625,4 +630,14 @@ test('functional review reads exact optional context, retains declared controls 
  assert.equal(candidate.technology.quality_checks[0].declared_fields.find(f=>f.field==='upper_limit').value,'100.2');
  assert.equal(candidate.export_allowed,false);
  assert.throws(()=>reviewD05ResultSelection(data,{includeLocalContextDetails:true}),{code:'D05_ROUTE_DRAFT_OPTION_INVALID'});
+});
+
+test('extracted generic functional requirements are separated for deliberate completion',async()=>{
+ const x=await extractionFixture(),id=x.req.document.fields.find(f=>f.field==='equipment').id;
+ x.proposal.fields[id]={value:'Подходящее оборудование',basis:'PROPOSED',refs:[],note:'Recipient selection'};
+ const result=await reviewD05ExtractionProposal(x.r,x.g.id,1,x.proposal);
+ assert.ok(result.attention_fields.includes(id));
+ assert.ok(result.functional_attention.some(row=>row.field_id===id&&row.requirement_issues.includes('GENERIC_RESOURCE_REQUIREMENT')));
+ assert.equal(result.fields[id].value,'Подходящее оборудование');
+ assert.equal(result.export_allowed,false);
 });

@@ -5,6 +5,7 @@
 import {ActivityHold,sha256Canonical} from './engine.mjs';
 import {practicalWordingKey,compareRelatedPracticalWordings,explicitPracticalInstructions} from './practical-rule-wording.mjs';
 import {groupPersonalRoutineEvidence,preparePersonalTechnologyProduct} from './technology-product.mjs';
+import {reviewTechnologyFieldContent,reviewTechnologyTransferContent} from './technology-product-revision.mjs';
 export const SOURCE='LOCAL_ACTIVITY_PERSONAL_EXTRACTION_SOURCE';
 export const REQUEST='IWXA_ACTIVITY_PERSONAL_EXTRACTION_REQUEST_V1';
 export const PROPOSAL='IWXA_ACTIVITY_PERSONAL_EXTRACTION_PROPOSAL_V1';
@@ -192,8 +193,24 @@ export async function reviewPersonalExtractionBundle(bundle){
  const product=missing.length===0?await preparePersonalTechnologyProduct(request.source_rows,request.variant_id,proposal):null;
  const practical_experience=await summarizePersonalPracticalExperience(request);
  const practical_coverage=reviewPracticalCoverage(practical_experience,fields);
+ const content_review=product?reviewTechnologyTransferContent(product.object_data):null;
+ const content_issues=[];
+ for(const field of FIELDS){
+  const v=fields[field].value;
+  if(v===null)continue;
+  const path='object_data.technology.'+(field==='cadence_guidance'?'cadence.guidance':field);
+  for(const [i,item] of (Array.isArray(v)?v:[v]).entries()){
+   for(const code of reviewTechnologyFieldContent({path:Array.isArray(v)?path+'.'+i:path,text:item,edit_kind:'TEXT'}))
+    content_issues.push({field,code});
+  }
+ }
+ for(const i of content_review?.issues??[]){
+  const field=i.path==='object_data.title'?'title':i.path.split('.')[2]==='cadence'?'cadence_guidance':i.path.split('.')[2];
+  if(FIELDS.includes(field)&&!content_issues.some(x=>x.field===field&&x.code===i.code))content_issues.push({field,code:i.code});
+ }
+ const attention_fields=[...new Set(content_issues.map(x=>x.field))];
  return {status:'LOCAL_PERSONAL_EXTRACTION_REVIEW',request_sha256:request.request_sha256,
   source_sha256:request.source_sha256,variant_id:request.variant_id,fields,missing_fields:missing,proposed_fields:proposed,
-  proposal,product,practical_experience,practical_coverage,source_authority:'ORIGINAL_OWNER_READBACK_REQUIRED',
+  proposal,product,practical_experience,practical_coverage,content_review,content_issues,attention_fields,source_authority:'ORIGINAL_OWNER_READBACK_REQUIRED',
   evidence_semantics:'EXACT_QUOTATIONS_NOT_SEMANTIC_PROOF',export_allowed:false,iwxa_package:null};
 }
