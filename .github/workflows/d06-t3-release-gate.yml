@@ -11,7 +11,7 @@ permissions:
   contents: read
 jobs:
   qualify:
-    name: exact D06 0.4.0 P0 production build and ZIP verification
+    name: exact D06 0.4.0 qualified ZIP private delivery
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
@@ -59,6 +59,27 @@ jobs:
           assert.equal(r.conclusion,"success");
           console.log("D06_Q_REUSE_EXACT_P0=PASS");
           NODE
+      - name: Require successful exact production and ZIP qualification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api repos/Faust-S/knowledge/actions/runs/46312059627 > "$RUNNER_TEMP/d06-production-run.private.json"
+          node --input-type=module - "$RUNNER_TEMP/d06-production-run.private.json" <<'NODE'
+          import assert from "node:assert/strict";
+          import {readFileSync} from "node:fs";
+          const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
+          assert.equal(r.id,46312059627);
+          assert.equal(r.head_sha,"0a5bfde9df6ef8d5eecd510e6924cc16fdb513f8");
+          assert.equal(r.head_branch,"ci/once/d06-t3-release-gate/f216b1d7052adc407f093d1a86981ce3fd775ef3");
+          assert.equal(r.path,".github/workflows/d06-t3-release-gate.yml");
+          assert.equal(r.repository.full_name,"Faust-S/knowledge");
+          assert.equal(r.run_attempt,1);
+          assert.equal(r.status,"completed");
+          assert.equal(r.conclusion,"success");
+          console.log("D06_Q_REUSE_EXACT_PRODUCTION=PASS");
+          NODE
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
@@ -66,6 +87,16 @@ jobs:
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
+      - name: Verify existing private retention access without changing destination
+        working-directory: private/site
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SITE"
+          bash "$GITHUB_WORKSPACE/pipeline/scripts/d06-private-git-transport.sh" preflight "$SITE"
+          echo D06_Q_PRIVATE_RETENTION_PREFLIGHT=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod
@@ -247,50 +278,29 @@ jobs:
           test ! -e "$GITHUB_WORKSPACE/private/assistant"
           test ! -e "$GITHUB_WORKSPACE/private/domain"
           echo D06_Q_EXTERNAL_INPUT_CHECKOUTS_REMOVED=PASS
-      - name: Rebuild twice solely from retained inputs and reject corruption
+      - name: Reconstruct the already qualified production dist once
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
           source "$RUNNER_TEMP/d06-stage.sh"
-          node_bin="$(command -v node)"
-          mkdir -p "$RUNNER_TEMP/d06-deny-tools"
-          for tool in git npm npx bun bunx; do
-            printf '#!/bin/sh\nprintf "attempt\\n" >> "$D06_FORBIDDEN_TOOL_LOG"\nexit 98\n' > "$RUNNER_TEMP/d06-deny-tools/$tool"
-            chmod +x "$RUNNER_TEMP/d06-deny-tools/$tool"
-          done
-          export D06_FORBIDDEN_TOOL_LOG="$RUNNER_TEMP/d06-forbidden-tools.log"
-          export PATH="$RUNNER_TEMP/d06-deny-tools:$PATH"
-          snapshot() {
-            "$node_bin" --experimental-strip-types --input-type=module - "$1" <<'NODE'
+          run_stage PRODUCTION_RECONSTRUCT node --experimental-strip-types scripts/build-d06-t3-local-site.mjs
+          node --experimental-strip-types --input-type=module - <<'NODE' > "$RUNNER_TEMP/d06-snapshot.private.log" 2>&1
+          import assert from "node:assert/strict";
           import {writeFileSync} from "node:fs";
-          import {snapshotD06Dist} from "./scripts/assemble-d06-t3-dist.mjs";
-          const snapshot=snapshotD06Dist("dist");
-          writeFileSync(process.argv[2],JSON.stringify(snapshot));
-          console.log("D06_T3_PRODUCTION_DIST_FILES="+snapshot.length);
+          import {join} from "node:path";
+          import {snapshotD06Dist,verifyD06OfflineSnapshot} from "./scripts/assemble-d06-t3-dist.mjs";
+          import {verifyPreparedD06Host} from "./scripts/prepare-d06-t3-host.mjs";
+          import {platformDir} from "./scripts/d06-t3-platform-inputs.mjs";
+          const host=verifyPreparedD06Host(join(platformDir,"d06-host"));
+          assert.equal(host.siteCommit,process.env.SITE);
+          assert.equal(host.origin,"https://komplektovod.ru");
+          verifyD06OfflineSnapshot("dist",host);
+          const files=snapshotD06Dist("dist");
+          assert.equal(files.length,296);
+          writeFileSync(join(process.env.RUNNER_TEMP,"d06-second-private.json"),JSON.stringify(files));
           NODE
-          }
-          run_stage PRODUCTION_LOCAL_FIRST "$node_bin" --experimental-strip-types scripts/build-d06-t3-local-site.mjs
-          snapshot "$RUNNER_TEMP/d06-first-private.json"
-          run_stage PRODUCTION_LOCAL_SECOND "$node_bin" --experimental-strip-types scripts/build-d06-t3-local-site.mjs
-          snapshot "$RUNNER_TEMP/d06-second-private.json"
-          cmp -s "$RUNNER_TEMP/d06-first-private.json" "$RUNNER_TEMP/d06-second-private.json" || { echo D06_Q_PRODUCTION_BYTE_IDENTICAL=FAIL; exit 1; }
-          echo D06_Q_PRODUCTION_BYTE_IDENTICAL=PASS
-          archive="runtime/t3-platform/0.4.0/platform-inputs.zip"
-          cp -- "$archive" "$RUNNER_TEMP/d06-good-input.zip"
-          trap 'mv -f -- "$RUNNER_TEMP/d06-good-input.zip" "$archive"' EXIT
-          printf 'corrupted' >> "$archive"
-          if "$node_bin" --experimental-strip-types scripts/build-d06-t3-local-site.mjs > "$RUNNER_TEMP/d06-corrupt-private.log" 2>&1; then
-            echo D06_Q_PRODUCTION_CORRUPTION_REJECTED=FAIL
-            exit 1
-          fi
-          grep -Fq D06_T3_PLATFORM_ARCHIVE_SHA256_MISMATCH "$RUNNER_TEMP/d06-corrupt-private.log"
-          snapshot "$RUNNER_TEMP/d06-after-corrupt-private.json"
-          cmp -s "$RUNNER_TEMP/d06-second-private.json" "$RUNNER_TEMP/d06-after-corrupt-private.json"
-          test ! -s "$D06_FORBIDDEN_TOOL_LOG"
-          echo D06_Q_PRODUCTION_CORRUPTION_REJECTED=PASS
-          echo D06_Q_PRODUCTION_PREVIOUS_DIST_RETAINED=PASS
-          echo D06_Q_PRODUCTION_NO_GIT_OR_PACKAGE_MANAGER=PASS
+          echo D06_Q_PRODUCTION_RECONSTRUCT_SNAPSHOT=PASS
       - name: Assemble and verify exact hosting ZIP inside disposable runner
         working-directory: private/site
         shell: bash
@@ -300,12 +310,103 @@ jobs:
           run_stage HOSTING_ZIP python3 "$GITHUB_WORKSPACE/pipeline/.github/d06/pack-hosting-zip.py" dist "$RUNNER_TEMP/d06-second-private.json" "$RUNNER_TEMP/d06-hosting.zip"
           grep -E '^D06_HOSTING_ZIP_(FILES|BYTES)=[0-9]+$|^D06_HOSTING_ZIP_SHA256=[a-f0-9]{64}$|^D06_HOSTING_ZIP_READBACK=PASS$' "$RUNNER_TEMP/d06-HOSTING_ZIP.private.log"
           echo D06_Q_PRODUCTION_BUILD_AND_ZIP=PASS
-          echo D06_HOSTING_ZIP_DELIVERY=NOT_AVAILABLE
+          echo "eda34cee46952331eb177d7d37329a985b003b8eba88f5710ecf23d73ccc198c  $RUNNER_TEMP/d06-hosting.zip" | sha256sum -c - >/dev/null
+          test "$(wc -c < "$RUNNER_TEMP/d06-hosting.zip")" -eq 7320601
+          echo D06_Q_HOSTING_ZIP_MATCH_QUALIFIED=PASS
+      - name: Retain verified ZIP and production inputs in the authorized private branch
+        working-directory: private-site
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/Faust-S/komplektovod.ru --jq .private)" = "true"
+          test "$(git rev-parse HEAD)" = "61db1991273a2b00e72eb1b1a751a78499d1fe24"
+          test "$(gh api repos/Faust-S/komplektovod.ru/git/ref/heads/test/2026-11-29-d06-p0-production-inputs-61db1991 --jq .object.sha)" = "61db1991273a2b00e72eb1b1a751a78499d1fe24"
+          test -z "$(git diff --name-only)"
+          dir=runtime/t3-platform/0.4.0
+          node --input-type=module - <<'NODE' > "$RUNNER_TEMP/d06-retained-inventory-private.log" 2>&1
+          import {existsSync,readFileSync,statSync} from "node:fs";
+          import {join} from "node:path";
+          import {verifyPreparedD06Host} from "./scripts/prepare-d06-t3-host.mjs";
+          import {platformDir,installedArchive,verifyPlatformArchive} from "./scripts/d06-t3-platform-inputs.mjs";
+          const host=join(platformDir,"d06-host");
+          const receipt=verifyPreparedD06Host(host);
+          if(receipt.origin!=="https://komplektovod.ru"||receipt.siteCommit!=="61db1991273a2b00e72eb1b1a751a78499d1fe24")throw Error("D06_RETAIN_ORIGIN_OR_SHA");
+          verifyPlatformArchive(installedArchive);
+          const inputs=[installedArchive,join(host,"d06-t3-host-input.json"),...receipt.files.map(x=>join(host,x.path))];
+          for(const path of inputs){
+            if(!existsSync(path)||!statSync(path).isFile()||statSync(path).size>=95*1024*1024)throw Error("D06_RETAIN_FILE_SIZE");
+            if(/(?:^|\/)(?:\.env[^/]*|node_modules|\.git)(?:\/|$)|\.(?:map|log|gguf|safetensors|onnx|pt|pth)$/i.test(path))throw Error("D06_RETAIN_FORBIDDEN_INPUT");
+          }
+          NODE
+          echo D06_T3_RETAIN_INPUT_ALLOWLIST=PASS
+          test ! -e "$dir/.gitattributes"
+          printf '%s\n' 'platform-inputs.zip -text' 'd06-host/** -text' > "$dir/.gitattributes"
+          git -c core.autocrlf=false add -- "$dir/.gitattributes" > "$RUNNER_TEMP/d06-retained-add-private.log" 2>&1
+          git -c core.autocrlf=false add -f -- "$dir/platform-inputs.zip" "$dir/d06-host" >> "$RUNNER_TEMP/d06-retained-add-private.log" 2>&1 || { echo D06_T3_RETAIN_STAGE_ADD=FAIL; exit 1; }
+          test ! -e "qualification/hosting/komplektovod-p0-61db1991.zip"
+          test ! -e "qualification/hosting/.gitattributes"
+          mkdir -p qualification/hosting
+          cp -- "$RUNNER_TEMP/d06-hosting.zip" "qualification/hosting/komplektovod-p0-61db1991.zip"
+          printf '%s\n' '*.zip -text' > "qualification/hosting/.gitattributes"
+          git -c core.autocrlf=false add -- "qualification/hosting/.gitattributes" "qualification/hosting/komplektovod-p0-61db1991.zip" >> "$RUNNER_TEMP/d06-retained-add-private.log" 2>&1
+          echo D06_T3_RETAIN_STAGE_ADD=PASS
+          node --input-type=module - <<'NODE' > "$RUNNER_TEMP/d06-retained-stage-private.log" 2>&1 || { echo D06_T3_RETAIN_STAGED_BYTES=FAIL; exit 1; }
+          import assert from "node:assert/strict";
+          import {execFileSync} from "node:child_process";
+          import {readFileSync} from "node:fs";
+          const base="runtime/t3-platform/0.4.0";
+          const receipt=JSON.parse(readFileSync(base+"/d06-host/d06-t3-host-input.json","utf8"));
+          const expected=[base+"/platform-inputs.zip",base+"/d06-host/d06-t3-host-input.json",...receipt.files.map(x=>base+"/d06-host/"+x.path),"qualification/hosting/komplektovod-p0-61db1991.zip"].sort();
+          const change=execFileSync("git",["diff","--cached","--name-status","-z"],{encoding:"utf8"}).split("\0").filter(Boolean);
+          const actual=[];
+          for(let i=0;i<change.length;i+=2){assert.equal(change[i],"A");actual.push(change[i+1]);}
+          assert.deepEqual(actual.sort(),[...expected,base+"/.gitattributes","qualification/hosting/.gitattributes"].sort());
+          for(const path of expected){
+            const attr=execFileSync("git",["check-attr","text","--",path],{encoding:"utf8"}).trim();
+            assert.ok(attr.endsWith(": text: unset"));
+            const staged=execFileSync("git",["show",":"+path],{maxBuffer:96*1024*1024});
+            assert.ok(staged.equals(readFileSync(path)));
+          }
+          NODE
+          echo D06_T3_RETAIN_STAGED_BYTES=PASS
+          git config user.name "IWXA D06 qualification"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -c core.hooksPath=/dev/null commit -m "Retain verified original T3 0.4.0 production inputs for exact D06 P0 candidate" > "$RUNNER_TEMP/d06-retain-commit-private.log" 2>&1
+          candidate="$(git rev-parse HEAD)"
+          test "$(git rev-parse HEAD^)" = "61db1991273a2b00e72eb1b1a751a78499d1fe24"
+          # Re-read the committed files, not only the disposable staged copy.
+          git archive --format=tar HEAD > "$RUNNER_TEMP/d06-retained-commit.tar" 2> "$RUNNER_TEMP/d06-retained-archive.private.log"
+          mkdir "$RUNNER_TEMP/d06-retained-commit"
+          tar -xf "$RUNNER_TEMP/d06-retained-commit.tar" -C "$RUNNER_TEMP/d06-retained-commit" >> "$RUNNER_TEMP/d06-retained-archive.private.log" 2>&1
+          (
+            cd "$RUNNER_TEMP/d06-retained-commit"
+            node --input-type=module - <<'NODE'
+          import {join} from "node:path";
+          import {verifyPreparedD06Host} from "./scripts/prepare-d06-t3-host.mjs";
+          import {platformDir,installedArchive,verifyPlatformArchive} from "./scripts/d06-t3-platform-inputs.mjs";
+          const receipt=verifyPreparedD06Host(join(platformDir,"d06-host"));
+          verifyPlatformArchive(installedArchive);
+          if(receipt.siteCommit!=="61db1991273a2b00e72eb1b1a751a78499d1fe24"||receipt.origin!=="https://komplektovod.ru")throw Error("D06_RETAIN_COMMITTED_RECEIPT");
+          NODE
+          ) > "$RUNNER_TEMP/d06-retained-commit-private.log" 2>&1
+          echo "eda34cee46952331eb177d7d37329a985b003b8eba88f5710ecf23d73ccc198c  $RUNNER_TEMP/d06-retained-commit/qualification/hosting/komplektovod-p0-61db1991.zip" | sha256sum -c - >/dev/null
+          test "$(wc -c < "$RUNNER_TEMP/d06-retained-commit/qualification/hosting/komplektovod-p0-61db1991.zip")" -eq 7320601
+          echo D06_T3_RETAIN_COMMITTED_READBACK=PASS
+          echo D06_Q_HOSTING_ZIP_COMMITTED_READBACK=PASS
+          # Use the owner-authorized DOMEN token, not the public runner token.
+          # Do not change branch protections, scopes, or push any other ref.
+          bash "$GITHUB_WORKSPACE/pipeline/scripts/d06-private-git-transport.sh" publish 61db1991273a2b00e72eb1b1a751a78499d1fe24 "$candidate"
+          echo D06_T3_RETAIN_PRIVATE_PUSH=PASS
+          echo "D06_T3_RETAIN_REMOTE_COMMIT=$candidate"
+          echo D06_HOSTING_ZIP_DELIVERY=PASS
       - name: Privacy boundary and cleanup
         if: always()
         shell: bash
         run: |
-          rm -rf private original-core "$RUNNER_TEMP/d06-host" "$RUNNER_TEMP/d06-hosting.zip" "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-good-input.zip" "$RUNNER_TEMP/d06-fixed-browser" "$RUNNER_TEMP/d06-deny-tools" "$RUNNER_TEMP"/d06-*.log "$RUNNER_TEMP"/d06-*.json "$RUNNER_TEMP/d06-stage.sh"
+          rm -rf private original-core "$RUNNER_TEMP/d06-host" "$RUNNER_TEMP/d06-hosting.zip" "$RUNNER_TEMP/d06-retained-commit" "$RUNNER_TEMP/d06-retained-commit.tar" "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-good-input.zip" "$RUNNER_TEMP/d06-fixed-browser" "$RUNNER_TEMP/d06-deny-tools" "$RUNNER_TEMP"/d06-*.log "$RUNNER_TEMP"/d06-*.json "$RUNNER_TEMP/d06-stage.sh"
           echo D06_T3_PRIVATE_OUTPUT_UPLOADS=0
           echo D06_T3_PRIVATE_LOGS_UPLOADED=0
           echo D06_T3_PRODUCT_ACCEPTED=false
