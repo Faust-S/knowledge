@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-career-source",
+  "prepared_sha": "bcc27786cc58bed1461a59591365d17db3ab8b32",
+  "profile": "learn-career-source",
+  "revisions": {
+    "site": "d6dffa3d4da543a7e54d4e7cc32a0e1781fd56aa",
+    "subject": "80e4872651ac0ab99160877dc2d0cf367ace6dd1"
+  }
+}
