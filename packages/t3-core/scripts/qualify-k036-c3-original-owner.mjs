@@ -648,9 +648,9 @@ export async function observeProtectedOriginalC3Exchange({client,limitedExporter
   const records=await Promise.all(audit.map(r=>original.gateway.record(r.recordId)));
   same('exchange fixture complete source history count',audit.length,8);
   check('historical marker absent from visible current catalog',
-    !exact(await client.t1.listObjects({workspace_id:scope})).includes(marker));
+    !JSON.stringify(await client.t1.listObjects({workspace_id:scope})).includes(marker));
   check('historical marker absent from generic original journal',
-    !exact(await client.t1.listEventsSince(scope,'')).includes(marker));
+    !JSON.stringify(await client.t1.listEventsSince(scope,'')).includes(marker));
   const full=await client.t2.exportPackage(pack);
   check('authorized full original Exchange includes past snapshot',containsArchiveText(full,marker));
   observations.fullArchive={objects:full.manifest.counts.objects,events:full.manifest.counts.events,assets:full.manifest.counts.assets};
