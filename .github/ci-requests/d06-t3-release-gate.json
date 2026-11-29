@@ -1,0 +1,15 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "site": "8b21a090c1feb0ca63d5d321baa1cea779326b1f",
+  "siteTree": "380774a0ad5cca305a9407c8193da424977f0a78",
+  "owner": "4df800a02028054bf66f022a32e3f802480f0e42",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "coreTree": "a47dcb97a932a9cc77b8870fdbba87bedd349ab3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "archive": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+  "profile": "t3-040-static-route-regression-repair-production-retention",
+  "attempt": 21,
+  "workflow": "d06-t3-release-gate",
+  "prepared": "f5c9ba39387247b98898c78179c822a1a47f061f",
+  "reason": "Qualify exact empty-workspace navigation and status regression fixes plus restoration of the pinned flat route generator ordering; retain original production inputs after all normative static gates pass"
+}
