@@ -1,14 +1,14 @@
-name: D07 service payment reconciliation source qualification
+name: D07 explicit payment presentation condition source qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-payment-review/bbbfa9378855dfabcab935b23d15c5ce863bb622'
+      - 'ci/once/d07-payment-conditions/7e485085dd5eb1c2ec0cdf4b3f120ead0fe2f35d'
     paths:
-      - '.github/ci-requests/d07-payment-review.json'
+      - '.github/ci-requests/d07-payment-conditions.json'
 permissions:
   contents: read
 concurrency:
-  group: d07-payment-review-source
+  group: d07-payment-conditions-source
   cancel-in-progress: false
 jobs:
   source:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-payment-review.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-payment-conditions.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-payment-review.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-payment-conditions.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 service payment reconciliation source qualification","site":"bbbfa9378855dfabcab935b23d15c5ce863bb622","domain":"4e875d13d4c374032f7774b9002d11c87e781508","siteTree":"e979e9f22188997b6cba9212d090f58633259265","domainTree":"ebdaa66386fa40768e583dc17d442869816bf728","scope":"source-only","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 explicit payment presentation condition source qualification","site":"7e485085dd5eb1c2ec0cdf4b3f120ead0fe2f35d","domain":"8fcaafff298a29aa5b9418a23fc45fb87b3b4a33","siteTree":"76eff41edf8d178b14b2f380cfa82c6105ca828e","domainTree":"a691c2f941a7f0c2d98ff13b4949db7b526f3896","scope":"source-only","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -50,14 +50,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod
-          ref: 4e875d13d4c374032f7774b9002d11c87e781508
+          ref: 8fcaafff298a29aa5b9418a23fc45fb87b3b4a33
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/domain
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: bbbfa9378855dfabcab935b23d15c5ce863bb622
+          ref: 7e485085dd5eb1c2ec0cdf4b3f120ead0fe2f35d
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/site
@@ -65,10 +65,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = 'bbbfa9378855dfabcab935b23d15c5ce863bb622'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'e979e9f22188997b6cba9212d090f58633259265'
-          test "$(git -C private/domain rev-parse HEAD)" = '4e875d13d4c374032f7774b9002d11c87e781508'
-          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 'ebdaa66386fa40768e583dc17d442869816bf728'
+          test "$(git -C private/site rev-parse HEAD)" = '7e485085dd5eb1c2ec0cdf4b3f120ead0fe2f35d'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '76eff41edf8d178b14b2f380cfa82c6105ca828e'
+          test "$(git -C private/domain rev-parse HEAD)" = '8fcaafff298a29aa5b9418a23fc45fb87b3b4a33'
+          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 'a691c2f941a7f0c2d98ff13b4949db7b526f3896'
           python3 - <<'PY'
           import subprocess
           def trees(root):
@@ -83,15 +83,15 @@ jobs:
           domain,site = trees('private/domain'),trees('private/site')
           assert len(domain) == 445 and all(site.get(p) == h for p,h in domain.items())
           print('D07_SUBJECT_SOURCE_PARITY=445/445')
-          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','order-contract.ts','service-offer-alignment.mjs','service-offer-alignment.d.mts','service-lifecycle.ts','service-schedule.mjs','service-schedule.d.mts','service-schedule.ts','service-work-dependencies.mjs','service-work-dependencies.d.mts','service-quality.ts','service-execution.ts','service-changes.ts','service-operation-review.mjs','service-operation-review.d.mts','service-payment-readiness.mjs','service-payment-readiness.d.mts','service-payment-review.ts']
+          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','order-contract.ts','service-offer-alignment.mjs','service-offer-alignment.d.mts','service-lifecycle.ts','service-schedule.mjs','service-schedule.d.mts','service-schedule.ts','service-work-dependencies.mjs','service-work-dependencies.d.mts','service-quality.ts','service-execution.ts','service-changes.ts','service-operation-review.mjs','service-operation-review.d.mts','service-payment-readiness.mjs','service-payment-readiness.d.mts','service-payment-review.ts','service-settlement.ts','service-payment-conditions.mjs','service-payment-conditions.d.mts']
           def blob(repo,path):
               return subprocess.check_output(['git','-C',repo,'rev-parse','HEAD:'+path]).strip()
           for name in names:
               assert blob('private/domain','src/domain/'+name) == blob('private/site','src/domain/'+name)
               if name != 'order-contract.ts':
                   assert blob('private/site','src/domain/'+name) == blob('private/site','t2-site-module/uslugovod/'+name)
-          print('D07_ORDER_DOMAIN_SOURCE_PARITY=23/23')
-          print('D07_ORDER_HOST_SOURCE_PARITY=22/22')
+          print('D07_ORDER_DOMAIN_SOURCE_PARITY=26/26')
+          print('D07_ORDER_HOST_SOURCE_PARITY=25/25')
           PY
       - uses: actions/setup-node@v4
         with:
