@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: e20dcc2c54d8f56d1acec3bfe9795426f202ab1e
+          ref: 59b049b526f492f8490b9015a24f6cab97a5cdc8
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -30,6 +30,7 @@ jobs:
           bun install --frozen-lockfile > "$RUNNER_TEMP/d10-material-install.log" 2>&1
           if ! npm run check:types > "$RUNNER_TEMP/d10-material-types.log" 2>&1; then
             grep -oE 'TS[0-9]{4}' "$RUNNER_TEMP/d10-material-types.log" | sort | uniq -c || true
+            grep -oE 'src/(components/(HomeWidgetContent|HomeWidgets|SiteChrome|service/ConversionSimulator)|routes/index)\\.tsx\\([0-9]+,[0-9]+\\): error TS[0-9]+' "$RUNNER_TEMP/d10-material-types.log" | head -50 || true
             exit 1
           fi
           echo "D10_MATERIAL_TYPES=PASS"
@@ -39,6 +40,59 @@ jobs:
           }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-visual-analytics.log"
           echo "D10_VISUAL_ANALYTICS=PASS"
+          npm run check:group-e > "$RUNNER_TEMP/d10-home-group-e.log" 2>&1 || {
+            grep -E '^not ok [0-9]+' "$RUNNER_TEMP/d10-home-group-e.log" | cut -d ' ' -f 1-3 || true
+            exit 1
+          }
+          grep -E '^# (tests|pass|fail) [0-9]+
+          npm run check:crm > "$RUNNER_TEMP/d10-history-crm.log" 2>&1 || {
+            grep -E '^not ok [0-9]+' "$RUNNER_TEMP/d10-history-crm.log" | cut -d ' ' -f 1-3 || true
+            grep -oE 'TS[0-9]{4}|ARTBAZI_DEAL_HISTORY_[A-Z_]+' "$RUNNER_TEMP/d10-history-crm.log" | sort -u | head -30 || true
+            exit 1
+          }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-history-crm.log"
+          echo "D10_DEAL_HISTORY_CRM=PASS"
+          npm run check:commercial > "$RUNNER_TEMP/d10-proposal-commercial.log" 2>&1 || {
+            grep -E '^not ok [0-9]+' "$RUNNER_TEMP/d10-proposal-commercial.log" | cut -d ' ' -f 1-3 || true
+            grep -oE 'TS[0-9]{4}|ARTBAZI_PROPOSAL_ECONOMICS_[A-Z_]+' "$RUNNER_TEMP/d10-proposal-commercial.log" | sort -u | head -30 || true
+            exit 1
+          }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-proposal-commercial.log"
+          echo "D10_PROPOSAL_ECONOMICS_COMMERCIAL=PASS"
+          npm run check:t2-host-route > "$RUNNER_TEMP/d10-proposal-host.log" 2>&1 || {
+            grep -E '^not ok [0-9]+' "$RUNNER_TEMP/d10-proposal-host.log" | cut -d ' ' -f 1-3 || true
+            exit 1
+          }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-proposal-host.log"
+          echo "D10_PROPOSAL_HOST_ROUTE=PASS"
+          npm run check:materials > "$RUNNER_TEMP/d10-material-source.log" 2>&1 || {
+            grep -E '^not ok [0-9]+' "$RUNNER_TEMP/d10-material-source.log" | sed -E 's/^(not ok [0-9]+).*/\1/' || true
+            grep -oE 'd10-materials\.test\.mjs:[0-9]+:[0-9]+|MATERIAL_REVERSE_INDEX_STALE' "$RUNNER_TEMP/d10-material-source.log" | sort -u || true
+            exit 1
+          }
+          grep -E '^# (tests|pass|fail) [0-9]+$|^D10_MATERIAL_REVERSE_INDEX=PASS$' "$RUNNER_TEMP/d10-material-source.log"
+      - name: Actual SSR and detailed static material qualification
+        working-directory: site
+        shell: bash
+        env:
+          VITE_ARTBAZI_T3_SITE_BUILD: "1"
+        run: |
+          if npm run build:static > "$RUNNER_TEMP/d10-material-static.log" 2>&1; then
+            grep -E '^D10_MATERIALS_(STATIC_PAGES|REVERSE_SERVICES|REVERSE_CASES|GLOSSARY_GROUPS|FORMULAS|TERMS_WITH_ARTICLES|READING_PATHS|SOURCED_ARTICLES|SOURCED_TERMS|EXERCISES|DIST)=(PASS|[0-9]+)$' "$RUNNER_TEMP/d10-material-static.log"
+          else
+            grep -oE 'MATERIAL_[A-Z_]+|D10_[A-Z_]+|AssertionError|TypeError|ReferenceError|ENOENT' "$RUNNER_TEMP/d10-material-static.log" | sort | uniq -c | head -40 || true
+            grep -oE 'check-materials-dist\.mjs:[0-9]+:[0-9]+|\[prerender\] SSR done\. ok=[0-9]+ fail=[0-9]+' "$RUNNER_TEMP/d10-material-static.log" | tail -20 || true
+            grep -E '^D10_MATERIAL_LINK_(FROM|TO)=/([a-z0-9-]+/)*$' "$RUNNER_TEMP/d10-material-static.log" || true
+            echo "::error::D10_FOCUSED_MATERIAL_STATIC=FAIL"
+            exit 1
+          fi
+          echo "D10_FOCUSED_MATERIAL_STATIC=PASS"
+      - name: Delete private logs
+        if: ${{ always() }}
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/d10-home-group-e.log" "$RUNNER_TEMP"/d10-material-{install,source,static,types}.log "$RUNNER_TEMP/d10-visual-analytics.log" "$RUNNER_TEMP/d10-history-crm.log" "$RUNNER_TEMP/d10-proposal-commercial.log" "$RUNNER_TEMP/d10-proposal-host.log"
+ "$RUNNER_TEMP/d10-home-group-e.log"
+          echo "D10_HOME_GROUP_E=PASS"
           npm run check:crm > "$RUNNER_TEMP/d10-history-crm.log" 2>&1 || {
             grep -E '^not ok [0-9]+' "$RUNNER_TEMP/d10-history-crm.log" | cut -d ' ' -f 1-3 || true
             grep -oE 'TS[0-9]{4}|ARTBAZI_DEAL_HISTORY_[A-Z_]+' "$RUNNER_TEMP/d10-history-crm.log" | sort -u | head -30 || true
