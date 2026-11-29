@@ -1,14 +1,14 @@
-name: D07 offer alignment source qualification
+name: D07 service schedule source qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-offer-alignment/0f4a33ba233cdc76f63c3158cc25542115dd60e5'
+      - 'ci/once/d07-service-schedule/da644dcc331f6a995443c29e7fc9caf98ca3114a'
     paths:
-      - '.github/ci-requests/d07-offer-alignment.json'
+      - '.github/ci-requests/d07-service-schedule.json'
 permissions:
   contents: read
 concurrency:
-  group: d07-offer-alignment-source
+  group: d07-service-schedule-source
   cancel-in-progress: false
 jobs:
   source:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-offer-alignment.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-service-schedule.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-offer-alignment.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-service-schedule.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 offer alignment source qualification","site":"0f4a33ba233cdc76f63c3158cc25542115dd60e5","domain":"f37c9340e8195eb010f93b3dc56d3ef478c854df","siteTree":"b2b568a9eb100f0546a46795b4ae1eadf92c4bb7","domainTree":"23cf92d415dac010d7d77a6024e61044cb171d08","scope":"source-only","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 service schedule source qualification","site":"da644dcc331f6a995443c29e7fc9caf98ca3114a","domain":"fc5eb6e190cd7a7c339ea3881feb0633b7cee704","siteTree":"b4dff5b8e181a4af5dcf570cd9571ae032e8b00d","domainTree":"f9877f502e58f1f4d705b5daa363fece4e7295de","scope":"source-only","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -50,14 +50,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod
-          ref: f37c9340e8195eb010f93b3dc56d3ef478c854df
+          ref: fc5eb6e190cd7a7c339ea3881feb0633b7cee704
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/domain
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 0f4a33ba233cdc76f63c3158cc25542115dd60e5
+          ref: da644dcc331f6a995443c29e7fc9caf98ca3114a
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/site
@@ -65,10 +65,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '0f4a33ba233cdc76f63c3158cc25542115dd60e5'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'b2b568a9eb100f0546a46795b4ae1eadf92c4bb7'
-          test "$(git -C private/domain rev-parse HEAD)" = 'f37c9340e8195eb010f93b3dc56d3ef478c854df'
-          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '23cf92d415dac010d7d77a6024e61044cb171d08'
+          test "$(git -C private/site rev-parse HEAD)" = 'da644dcc331f6a995443c29e7fc9caf98ca3114a'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'b4dff5b8e181a4af5dcf570cd9571ae032e8b00d'
+          test "$(git -C private/domain rev-parse HEAD)" = 'fc5eb6e190cd7a7c339ea3881feb0633b7cee704'
+          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 'f9877f502e58f1f4d705b5daa363fece4e7295de'
           python3 - <<'PY'
           import subprocess
           def trees(root):
@@ -83,15 +83,15 @@ jobs:
           domain,site = trees('private/domain'),trees('private/site')
           assert len(domain) == 445 and all(site.get(p) == h for p,h in domain.items())
           print('D07_SUBJECT_SOURCE_PARITY=445/445')
-          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','order-contract.ts','service-offer-alignment.mjs','service-offer-alignment.d.mts','service-lifecycle.ts']
+          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','order-contract.ts','service-offer-alignment.mjs','service-offer-alignment.d.mts','service-lifecycle.ts','service-schedule.mjs','service-schedule.d.mts','service-schedule.ts']
           def blob(repo,path):
               return subprocess.check_output(['git','-C',repo,'rev-parse','HEAD:'+path]).strip()
           for name in names:
               assert blob('private/domain','src/domain/'+name) == blob('private/site','src/domain/'+name)
               if name != 'order-contract.ts':
                   assert blob('private/site','src/domain/'+name) == blob('private/site','t2-site-module/uslugovod/'+name)
-          print('D07_OFFER_DOMAIN_SOURCE_PARITY=10/10')
-          print('D07_OFFER_HOST_SOURCE_PARITY=9/9')
+          print('D07_ORDER_DOMAIN_SOURCE_PARITY=13/13')
+          print('D07_ORDER_HOST_SOURCE_PARITY=12/12')
           PY
       - uses: actions/setup-node@v4
         with:
@@ -117,7 +117,7 @@ jobs:
           import {readFileSync,existsSync} from 'node:fs';
           import {spawnSync} from 'node:child_process';
           const pkg=JSON.parse(readFileSync('package.json','utf8'));
-          const names=['test:top1000','test:product-first','test:next500-latest','test:t3-stage-continuity','t3:test-local','test:home','test:offer-comparison','test:offer-history','test:offer-alignment'];
+          const names=['test:top1000','test:product-first','test:next500-latest','test:t3-stage-continuity','t3:test-local','test:home','test:offer-comparison','test:offer-history','test:offer-alignment','test:service-schedule'];
           const files=[...new Set(names.flatMap(name=>{
             const script=pkg.scripts[name];
             if(typeof script!=='string')throw Error('D07_REGRESSION_COMMAND_MISSING');
