@@ -8,12 +8,13 @@ import {basename, dirname, extname, isAbsolute, join, relative, resolve, sep} fr
 import {fileURLToPath} from 'node:url';
 import {assertInstalledOriginalKernelArtifact,takeQualificationKernelCandidate}
   from './installed-kernel-selection.mjs';
-import {qualificationKernelCandidateFields,selectQualificationKernelCandidate}
+import {qualificationKernelCandidateFields,selectQualificationKernelCandidate,PROTECTED_HISTORY_CANDIDATE_ARTIFACT}
   from './installed-kernel-candidate.mjs';
 import {registerT3LocalInferenceService}
   from './register-t3-local-inference.mjs';
 import {materializeDomainMode} from './materialize-t3-domain-mode.mjs';
 import {companyExchangeServiceId,originalCompanyExchangePassport} from "../src/t3/company-exchange-profile.mjs";
+import {PROJECT_PROCESS_PROTECTED_DECLARATIONS,PROJECT_PROCESS_PROTECTED_SCHEMA_IDS} from '../src/modules/base/owners/project-process-protected-declarations.mjs';
 
 // The original D3 recipient writes this exact Object through T2
 // commitObjectGraph. Register only in an installed original Admin D3 dist.
@@ -209,6 +210,29 @@ function registerInstalledAgentAcceptedResult({domain,config,passport}){
   enableInstalledBusinessExchange(passport,'iwxa.personal-agent.workspace');
 }
 
+// Only the exact unaccepted protected-history Agent candidate adds this
+// read-only transport ceiling. D1 still selects the independently signed
+// history-read action; normal graph writes cannot use any of these schemas.
+// Existing Result/Company/Access producer rights and the distinct signed
+// Exchange service stay exactly as in the original product.
+export function registerInstalledAgentProtectedHistoryRead({domain,config,passport}){
+  if(domain?.domain_id!=='iwxa.personal-agent'||domain.status==='production'||
+     config?.workspace_service_id!=='iwxa.personal-agent.workspace'||
+     passport?.service_id!==config.workspace_service_id||
+     JSON.stringify(passport.permissions?.operations)!=='["t1.commitObjectGraph"]')
+    fail('ORIGINAL_AGENT_PROTECTED_HISTORY_READ_SCOPE');
+  const reads=[domain.security.allowed_object_classes,passport.input_object_types,passport.permissions.objects.read];
+  const writes=[passport.output_object_types,passport.permissions.objects.write,passport.permissions.objects.delete];
+  if([...reads,...writes].some(row=>!Array.isArray(row))||
+     writes.some(row=>row.includes('*')||PROJECT_PROCESS_PROTECTED_SCHEMA_IDS.some(id=>row.includes(id)))||
+     PROJECT_PROCESS_PROTECTED_SCHEMA_IDS.some(id=>Object.hasOwn(passport.schemas,id)||reads.some(row=>row.includes(id))))
+    fail('ORIGINAL_AGENT_PROTECTED_HISTORY_SCHEMA_COLLISION');
+  for(const id of PROJECT_PROCESS_PROTECTED_SCHEMA_IDS){
+    passport.schemas[id]=PROJECT_PROCESS_PROTECTED_DECLARATIONS[id];
+    for(const row of reads)row.push(id);
+  }
+  passport.permissions.operations.push('t1.getObjectRevision');
+}
 const allowedAssetExtensions=new Set([
   '.js','.mjs','.css','.json','.wasm','.png','.svg','.webp','.ico','.woff2',
 ]);
@@ -279,6 +303,9 @@ export function assembleSignedControlDist({
   if(installedOriginalAdminD3&&installedOriginalAgentD6)
     fail("INSTALLED_OWNER_PROFILES_MUST_BE_SEPARATE");
   const candidate=selectQualificationKernelCandidate(qualificationKernelCandidate);
+  const protectedHistory=candidate?.artifactId===PROTECTED_HISTORY_CANDIDATE_ARTIFACT;
+  if(protectedHistory&&(!installedOriginalAgentD6||!desktopAgentControlOnly||installedOriginalAdminD3||androidAgentAssets))
+    fail('PROTECTED_HISTORY_AGENT_ONLY');
   if(candidate&&(testOnlyUnqualifiedFixture||!(desktopAgentControlOnly||desktopAdminControlOnly)))
     fail('CANDIDATE_NATIVE_CORPORATE_QUALIFICATION_ONLY');
   if(![t2Dist,t3Build,outputDir].every(x=>typeof x==='string'&&x.trim()))
@@ -404,6 +431,8 @@ export function assembleSignedControlDist({
       registerInstalledAdminAppliedResult({domain,config,passport:servicePassport});
     if(installedOriginalAgentD6)
       registerInstalledAgentAcceptedResult({domain,config,passport:servicePassport});
+    if(protectedHistory)
+      registerInstalledAgentProtectedHistoryRead({domain,config,passport:servicePassport});
   }
   // Keep the original product entry first. Only exact installed product IDs
   // get the second original T2 service connection. Web domains are unchanged.
@@ -524,6 +553,8 @@ export function assembleSignedControlDist({
       original_agent_d6_schema_registered:installedOriginalAgentD6,
       original_qualified_artifact:candidate?null:(qualified?.artifactId??'TEST_ONLY_UNQUALIFIED'),
       ...qualificationKernelCandidateFields(qualified),
+      ...(protectedHistory?{original_protected_history_read_registered:true,
+        original_protected_history_write_activated:false}:{}),
       original_loader_sha256:hash(originalLoader),
       original_runtime_sha256:hash(originalRuntime),
       original_runtime_unchanged:true,

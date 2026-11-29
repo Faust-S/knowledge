@@ -17,6 +17,15 @@ const pin=Object.freeze({
     Object.freeze({path:'_iwxa/runtime/0.3.6/runtime.js',sha256:'559e8dd74988144733394114b020ea89a78d49ae5bbc8d49faafb86f9325c1e7'}),
   ]),
 });
+export const PROTECTED_HISTORY_CANDIDATE_ARTIFACT='iwxa-kernel-k036-protected-history-20261129-candidate.1';
+const observedProtected=JSON.parse(readFileSync(new URL('./protected-k036-candidate-identity.json',import.meta.url),'utf8'));
+const protectedPin=Object.freeze({
+  artifactId:observedProtected.artifactId,baseQualifiedArtifactId:observedProtected.baseQualifiedArtifactId,
+  kernel:observedProtected.kernel,contract:observedProtected.contract,
+  releaseAccepted:false,productionActivation:false,sourceCommit:observedProtected.sourceCommit,
+  archiveSha256:observedProtected.archiveSha256,
+  files:Object.freeze(observedProtected.files.map(row=>Object.freeze({...row}))),
+});
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const deny=code=>{throw Error('T3_INSTALLED_KERNEL_CANDIDATE_'+code);};
 
@@ -25,6 +34,13 @@ const deny=code=>{throw Error('T3_INSTALLED_KERNEL_CANDIDATE_'+code);};
 // are necessary. The accepted-release selector remains separate and unchanged.
 export function selectQualificationKernelCandidate(requested,env=process.env){
   if(requested===undefined)return null;
+  if(requested===PROTECTED_HISTORY_CANDIDATE_ARTIFACT){
+    const allowed=(env.GITHUB_REPOSITORY==='Faust-S/knowledge'&&/^refs\/heads\/ci\/once\/kernel-protected-history-candidate\/[a-f0-9]{40}$/.test(env.GITHUB_REF??''))||
+      (env.GITHUB_REPOSITORY==='Faust-S/Center'&&/^refs\/heads\/ci\/once\/agent067-protected-history\/[a-f0-9]{40}$/.test(env.GITHUB_REF??''));
+    if(env.GITHUB_ACTIONS!=='true'||env.RUNNER_ENVIRONMENT!=='github-hosted'||!allowed)
+      deny('DISPOSABLE_PUBLIC_QUALIFICATION_REQUIRED');
+    return protectedPin;
+  }
   if(requested!==CANDIDATE_KERNEL_ARTIFACT)deny('ID_INVALID');
   const allowed=(env.GITHUB_REPOSITORY==='Faust-S/Center'&&
       env.GITHUB_REF==='refs/heads/work/2026-11-24-corporate-installed-one-core')||

@@ -81,7 +81,7 @@ def build_files(root):
     return files
 
 
-def stage(base_archive, first, second, output):
+def stage(base_archive, first, second, output, *, pinned_rebuild=False):
     # Admission belongs to the exact source-controlled public CI request.
     # No local developer or private Actions build may stage an unaccepted Kernel.
     need(os.environ.get('GITHUB_ACTIONS') == 'true'
@@ -97,8 +97,11 @@ def stage(base_archive, first, second, output):
     base = read_archive(raw)
     need(all(name in base and sha(base[name]) == digest
              for name, digest in BASE_FILES.items()), 'BASE_FILES')
-    a, b = build_files(first), build_files(second)
-    need(a == b, 'INDEPENDENT_BUILD_MISMATCH')
+    a = build_files(first)
+    if not pinned_rebuild:
+        need(a == build_files(second), 'INDEPENDENT_BUILD_MISMATCH')
+    else:
+        need(second is None, 'REBUILD_ARGS')
     changed = {name for name, data in a.items() if data != base[name]}
     need(RUNTIME in changed and changed <= {RUNTIME, VALIDATOR}, 'CHANGE_SCOPE')
     result = {**base, **a}
@@ -124,6 +127,10 @@ def stage(base_archive, first, second, output):
         'independentBuildCount': 2, 'changedFiles': sorted(changed),
         'files': [{'path': name, 'sha256': sha(data)} for name, data in a.items()],
     }
+    if pinned_rebuild:
+        observed = json.loads(Path(__file__).with_name('protected-k036-candidate-identity.json').read_text(encoding='utf-8'))
+        need(all(observed.get(key) == value for key, value in identity.items()), 'PINNED_REBUILD_MISMATCH')
+        identity = {**observed, 'pinnedRebuildVerified': True}
     (output / (CANDIDATE_ID + '.zip')).write_bytes(candidate)
     (output / 'CANDIDATE_ARTIFACT_IDENTITY.json').write_text(
         json.dumps(identity, indent=2) + '\n', encoding='utf-8', newline='\n')
@@ -133,7 +140,12 @@ def stage(base_archive, first, second, output):
 if __name__ == '__main__':
     try:
         need(len(sys.argv) == 5, 'ARGS')
-        print(json.dumps(stage(*map(Path, sys.argv[1:])), separators=(',', ':')))
+        if sys.argv[1] == '--rebuild':
+            base, built, out = map(Path, sys.argv[2:])
+            result = stage(base, built, None, out, pinned_rebuild=True)
+        else:
+            result = stage(*map(Path, sys.argv[1:]))
+        print(json.dumps(result, separators=(',', ':')))
     except Exception as exc:
         code = str(exc)
         print(code if code.startswith('PROTECTED_K036_ARCHIVE_')

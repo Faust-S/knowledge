@@ -4,7 +4,7 @@ import {mkdtempSync,mkdirSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname,join} from 'node:path';
 import {BASE_KERNEL_ARTIFACT,CANDIDATE_KERNEL_ARTIFACT,selectQualificationKernelCandidate,
-  assertQualificationKernelCandidate,qualificationKernelCandidateFields} from '../scripts/installed-kernel-candidate.mjs';
+  assertQualificationKernelCandidate,qualificationKernelCandidateFields,PROTECTED_HISTORY_CANDIDATE_ARTIFACT} from '../scripts/installed-kernel-candidate.mjs';
 
 const center={GITHUB_ACTIONS:'true',RUNNER_ENVIRONMENT:'github-hosted',GITHUB_REPOSITORY:'Faust-S/Center',
   GITHUB_REF:'refs/heads/work/2026-11-24-corporate-installed-one-core'};
@@ -59,4 +59,17 @@ test('missing or fabricated files cannot be admitted even on the allowed runner'
     for(const [k,v] of Object.entries(saved))v===undefined?delete process.env[k]:process.env[k]=v;
     rmSync(root,{recursive:true,force:true});
   }
+});
+
+test('protected candidate uses its own exact public one-shot contexts and observed bytes',()=>{
+  const publicScope={...knowledge,GITHUB_REF:'refs/heads/ci/once/kernel-protected-history-candidate/'+'a'.repeat(40)};
+  const windowsScope={...center,GITHUB_REF:'refs/heads/ci/once/agent067-protected-history/'+'b'.repeat(40)};
+  const pin=selectQualificationKernelCandidate(PROTECTED_HISTORY_CANDIDATE_ARTIFACT,publicScope);
+  assert.equal(pin,selectQualificationKernelCandidate(PROTECTED_HISTORY_CANDIDATE_ARTIFACT,windowsScope));
+  assert.equal(pin.archiveSha256,'97e59135e6cc692107ef3082c89ef23c79b48b454f3885f7a3d7014f81ac38e3');
+  assert.equal(pin.files.find(r=>r.path.endsWith('/runtime.js')).sha256,'3753c891d7712f7c47dda79696dccb427b0ec8245b034bf77f0e62ebc58bbbaa');
+  assert.equal(pin.releaseAccepted,false);assert.equal(pin.productionActivation,false);
+  for(const env of [center,knowledge,{...publicScope,GITHUB_REF:publicScope.GITHUB_REF+'-other'},{...publicScope,GITHUB_REPOSITORY:'Faust-S/T2'},{...publicScope,RUNNER_ENVIRONMENT:'self-hosted'}])
+    assert.throws(()=>selectQualificationKernelCandidate(PROTECTED_HISTORY_CANDIDATE_ARTIFACT,env),/DISPOSABLE_PUBLIC_QUALIFICATION_REQUIRED/);
+  assert.throws(()=>selectQualificationKernelCandidate(CANDIDATE_KERNEL_ARTIFACT,publicScope),/DISPOSABLE_PUBLIC_QUALIFICATION_REQUIRED/);
 });
