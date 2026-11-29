@@ -1,0 +1,154 @@
+name: D01 Learn entrepreneurship and original MarketOps cooperation qualification
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'ci/once/d01-career-marketops/**'
+    paths:
+      - '.github/ci-requests/d01-career-marketops.json'
+permissions:
+  contents: read
+concurrency:
+  group: d01-career-qualification
+  cancel-in-progress: false
+jobs:
+  career:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact one-shot request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=7011318ab9b420622a257bfa8ff5c837b0d45830 --revision subject=6442f965b85cfe3903a5a6c1bace3897054b0d3d --revision marketops=ae4ad1d983574d8d3215c8f754b736d9dd696fbc --revision marketops_site=b0e81249abe3a897cb44abd9cfeac2d5e842e429 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/learn.iwxa.ru
+          ref: 7011318ab9b420622a257bfa8ff5c837b0d45830
+          path: private/site
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/learn
+          ref: 6442f965b85cfe3903a5a6c1bace3897054b0d3d
+          path: private/domain
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops
+          ref: ae4ad1d983574d8d3215c8f754b736d9dd696fbc
+          path: private/marketops
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops.ru
+          ref: b0e81249abe3a897cb44abd9cfeac2d5e842e429
+          path: private/marketops-site
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          path: private/assistant
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
+          path: original/core
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Original subject and website identity
+        shell: bash
+        run: |
+          set -eu
+          test "$(git -C private/site rev-parse HEAD)" = 7011318ab9b420622a257bfa8ff5c837b0d45830
+          test "$(git -C private/domain rev-parse HEAD)" = 6442f965b85cfe3903a5a6c1bace3897054b0d3d
+          test "$(git -C private/marketops rev-parse HEAD)" = ae4ad1d983574d8d3215c8f754b736d9dd696fbc
+          test "$(git -C private/marketops-site rev-parse HEAD)" = b0e81249abe3a897cb44abd9cfeac2d5e842e429
+          test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
+          test "$(git -C original/core rev-parse HEAD)" = 55bce290ae6ae46504ce3952112d9ec80792b2a3
+          for module in vacancy application interview job-search economics business marketops-routes; do
+            cmp --silent "private/domain/learning-journey/career-${module}.mjs" "private/site/career/assets-r5/career-${module}.mjs"
+          done
+          cmp --silent private/domain/models/assistant-skills.json private/site/assets/learn-assistant-skills.json
+          cmp --silent private/domain/models/assistant-service-scope.json private/site/scripts/t3-inputs/assistant-service-scope.json
+          echo D01_D08_INPUT_IDENTITY=PASS
+      - name: Original MarketOps route, schema and business factory interoperability
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -eu
+          if ! node scripts/verify-career-marketops-source.mjs ../marketops ../marketops-site >"$RUNNER_TEMP/d01-d08-source.log" 2>&1; then
+            grep -E '^D01_D08_[A-Z_]+=' "$RUNNER_TEMP/d01-d08-source.log" || true
+            grep -Eo 'AssertionError|SyntaxError|TypeError|ReferenceError|ERR_MODULE_NOT_FOUND|CAREER_BUSINESS_[A-Z_]+|MARKETOPS_[A-Z_]+' "$RUNNER_TEMP/d01-d08-source.log" | sort -u | head -40 || true
+            exit 1
+          fi
+          grep -E '^D01_D08_[A-Z_]+=' "$RUNNER_TEMP/d01-d08-source.log"
+      - name: Career native subject and site regression
+        shell: bash
+        run: |
+          set -eu
+          cd private/domain
+          node --test --test-reporter=tap learning-journey/career-*.test.mjs >"$RUNNER_TEMP/d01-d08-subject.log" 2>&1 || {
+            grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-d08-subject.log" | cut -c1-100 | head -45 || true
+            exit 1
+          }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-d08-subject.log"
+          cd ../site
+          npm ci --no-audit --no-fund >"$RUNNER_TEMP/d01-d08-deps.log" 2>&1 || { echo D01_D08_DEPS_FAILED; exit 1; }
+          node --test --test-reporter=tap scripts/test-career-*.mjs scripts/test-t2-owner-passports.mjs >"$RUNNER_TEMP/d01-d08-site.log" 2>&1 || {
+            grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-d08-site.log" | cut -c1-120 | head -50 || true
+            exit 1
+          }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-d08-site.log"
+          echo D01_D08_CAREER_REGRESSION=PASS
+      - name: Fetch exact released platform archive
+        shell: bash
+        run: |
+          set -eu
+          curl --fail --silent --show-error --location --retry 2 -o "$RUNNER_TEMP/platform-inputs.zip" https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip
+          printf '%s  %s\n' '808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964' "$RUNNER_TEMP/platform-inputs.zip" | sha256sum -c
+      - name: Compile original T3 Host and retain released inputs
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -eu
+          archive="$RUNNER_TEMP/platform-inputs.zip"
+          npm run t3:platform:verify -- "$archive" >"$RUNNER_TEMP/d01-d08-verify.log" 2>&1 || { echo D01_D08_PLATFORM_VERIFY_FAILED; exit 1; }
+          npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original/core/packages/t3-core" "$RUNNER_TEMP/d01-t3-host" "$archive" "$GITHUB_WORKSPACE/private/assistant" >"$RUNNER_TEMP/d01-d08-host.log" 2>&1 || { echo D01_D08_HOST_BUILD_FAILED; grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_]+|error TS[0-9]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-d08-host.log" | sort -u | head -50 || true; exit 1; }
+          npm run t3:inputs:retain -- "$RUNNER_TEMP/d01-t3-host" "$archive" >"$RUNNER_TEMP/d01-d08-retain.log" 2>&1 || { echo D01_D08_RETAIN_FAILED; exit 1; }
+          echo D01_D08_ORIGINAL_HOST=PASS
+      - name: Assemble complete T3 dist and verify original passport connection
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -eu
+          npm run build:product:t3 >"$RUNNER_TEMP/d01-d08-build.log" 2>&1 || {
+            echo D01_D08_BUILD_FAILED
+            grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_:]+|error TS[0-9]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-d08-build.log" | sort -u | head -70 || true
+            grep -E '^not ok [0-9]+|^# (tests|pass|fail) ' "$RUNNER_TEMP/d01-d08-build.log" | cut -c1-120 | head -40 || true
+            exit 1
+          }
+          grep -E '^D01_T3_ORIGINAL_KERNEL_PASSPORTS=' "$RUNNER_TEMP/d01-d08-build.log" | cut -c1-500 || true
+          npm run verify:hosting-dist >"$RUNNER_TEMP/d01-d08-hosting.log" 2>&1
+          npm run audit:links >"$RUNNER_TEMP/d01-d08-links.log" 2>&1
+          node --input-type=module -e 'import{readFileSync}from"node:fs";const x=JSON.parse(readFileSync("dist/D01_SITE_BUILD_MANIFEST.json","utf8"));console.log(JSON.stringify({status:x.status,version:x.platform.version,pages:x.pages,browserAcceptance:x.browserAcceptance}))'
+          echo D01_D08_BUILD_AND_LINKS=PASS
+      - name: Remove private checkouts and transient outputs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d01-t3-host" "$RUNNER_TEMP/platform-inputs.zip"
+          rm -f "$RUNNER_TEMP/"d01-d08-*.log
