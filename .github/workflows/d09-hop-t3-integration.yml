@@ -81,7 +81,7 @@ jobs:
             echo "D09_T3_INPUT $dir PASS"
           done
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 2d21875e9f08e888988010cb312551ad9a9fff9f
-          test "$(git -C private-site rev-parse HEAD:src/lib/stage-storyboard.ts)" = 3718ec7b52dafaa2d2415dedb79a1c15f62d833e
+          test "$(git -C private-site rev-parse HEAD:src/lib/stage-storyboard.ts)" = bef2c789194370419abc1924e77a7fc59c38d10c
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-storyboard.test.ts)" = fe6aa226b43f0a45e89b1c54164994b6a0d380da
           echo D09_RUNTIME_STORYBOARD_RESTORED=PASS
           mkdir -p "$RUNNER_TEMP/d09-t3"
