@@ -1,11 +1,11 @@
 {
   "schema": "IWXA_CI_ONCE/1",
   "workflow": "d05-material-pages",
-  "prepared_sha": "a2bd2fd2b31eebbe1ae0dbe4f8181d11874616fe",
-  "profile": "0.4.0-case-004",
+  "prepared_sha": "b6372027c833574c42c658f7cf40fa7a0d5de5d7",
+  "profile": "0.4.0-cases-004-005",
   "revisions": {
-    "site": "dbc1eea12a991ecbd02e79d215812c3c68fb757e",
-    "subject": "1809c0a1b250b5a78af80004aec3d14fdd0345e6",
+    "site": "64dfce281cd4a454a80bbba943a79f876d8f5979",
+    "subject": "bfc9000e6d135d1380cf7ea695689f133875f2ee",
     "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
     "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
   }
