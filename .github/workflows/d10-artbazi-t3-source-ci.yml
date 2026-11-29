@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 1febcbd8346110e81bde951d12b2878667135263
+          ref: 20cf619ccfffaaff8ffc8259c6dd4514f15b6b09
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -323,7 +323,186 @@ jobs:
               passed=$((passed+1))
             else
               echo "::error::D10_T3_PRODUCT_JOURNEY_$script=FAIL"
-              grep -E '^D10_CASE010_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
+              grep -E '^D10_CASE010_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)
+              grep -E '^D10_CASE009_SEARCH_PROBE=[0-9]+:[0-9]+:[01]:[01]:[0-9]+:[0-9]+$' "$log" || true
+              grep -E '^D10_CASE009_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
+              grep -E '^D10_[A-Z0-9_]+=(PASS|NOT_RUN|[0-9]+)$' "$log" | tail -20 || true
+              grep -E '^D10_PUBLIC_JOURNEY_[a-z0-9-]+=(PASS|FAIL stage=(open|input|save) reason=[A-Za-z0-9_-]+)$' "$log" | tail -23 || true
+              grep -oE '(TimeoutError|AssertionError|TypeError|ReferenceError|ERR_[A-Z0-9_]+)' "$log" | sort -u | head -10 || true
+              failed=1
+            fi
+          done
+          echo "D10_T3_PRODUCT_JOURNEYS_PASSED=$passed"
+          if [[ "$passed" == "16" ]]; then echo "D10_T3_PRODUCT_JOURNEYS=PASS"; fi
+          exit "$failed"
+      - name: Existing T2 browser profile to T3 with new CRM write
+        if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        env:
+          D10_T3_PRODUCT_HTTPS: "1"
+          D10_T2_BEFORE_T3_DIST: ${{ runner.temp }}/d10-t2-before-t3-dist
+        run: |
+          if timeout 300s node scripts/tests/d10-case010-real-cold-host-browser.mjs > "$RUNNER_TEMP/d10-t3-migration.log" 2>&1; then
+            grep -E '^D10_T2_T3_[A-Z_]+=PASS$' "$RUNNER_TEMP/d10-t3-migration.log"
+            grep -q '^D10_T2_T3_EXISTING_PROFILE_MIGRATION=PASS$' "$RUNNER_TEMP/d10-t3-migration.log"
+          else
+            grep -E '^D10_(COLD_|T2_T3_|CASE010_KERNEL_)[A-Z_]+=(PASS|[0-9]+)$' "$RUNNER_TEMP/d10-t3-migration.log" | tail -30 || true
+            grep -oE '(TimeoutError|AssertionError|TypeError|ReferenceError|ERR_[A-Z0-9_]+)' "$RUNNER_TEMP/d10-t3-migration.log" | sort -u | head -10 || true
+            grep -E '^D10_COLD_FAILED_LINE=[0-9]+:[0-9]+$' "$RUNNER_TEMP/d10-t3-migration.log" || true
+            echo "::error::D10_T2_T3_EXISTING_PROFILE_MIGRATION=FAIL"; exit 1
+          fi
+      - name: Delete private build logs
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$RUNNER_TEMP"/d10-t3-*.log
+          rm -rf "$RUNNER_TEMP/d10-t2-before-t3-dist" "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/d10-portable"
+ "$log" || true
+              grep -E '^D10_CASE010_KERNEL_TODAY_PAYMENT_CALENDAR(_OPEN)?=PASS
+              grep -E '^D10_CASE009_SEARCH_PROBE=[0-9]+:[0-9]+:[01]:[01]:[0-9]+:[0-9]+$' "$log" || true
+              grep -E '^D10_CASE009_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
+              grep -E '^D10_[A-Z0-9_]+=(PASS|NOT_RUN|[0-9]+)$' "$log" | tail -20 || true
+              grep -E '^D10_PUBLIC_JOURNEY_[a-z0-9-]+=(PASS|FAIL stage=(open|input|save) reason=[A-Za-z0-9_-]+)$' "$log" | tail -23 || true
+              grep -oE '(TimeoutError|AssertionError|TypeError|ReferenceError|ERR_[A-Z0-9_]+)' "$log" | sort -u | head -10 || true
+              failed=1
+            fi
+          done
+          echo "D10_T3_PRODUCT_JOURNEYS_PASSED=$passed"
+          if [[ "$passed" == "16" ]]; then echo "D10_T3_PRODUCT_JOURNEYS=PASS"; fi
+          exit "$failed"
+      - name: Existing T2 browser profile to T3 with new CRM write
+        if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        env:
+          D10_T3_PRODUCT_HTTPS: "1"
+          D10_T2_BEFORE_T3_DIST: ${{ runner.temp }}/d10-t2-before-t3-dist
+        run: |
+          if timeout 300s node scripts/tests/d10-case010-real-cold-host-browser.mjs > "$RUNNER_TEMP/d10-t3-migration.log" 2>&1; then
+            grep -E '^D10_T2_T3_[A-Z_]+=PASS$' "$RUNNER_TEMP/d10-t3-migration.log"
+            grep -q '^D10_T2_T3_EXISTING_PROFILE_MIGRATION=PASS$' "$RUNNER_TEMP/d10-t3-migration.log"
+          else
+            grep -E '^D10_(COLD_|T2_T3_|CASE010_KERNEL_)[A-Z_]+=(PASS|[0-9]+)$' "$RUNNER_TEMP/d10-t3-migration.log" | tail -30 || true
+            grep -oE '(TimeoutError|AssertionError|TypeError|ReferenceError|ERR_[A-Z0-9_]+)' "$RUNNER_TEMP/d10-t3-migration.log" | sort -u | head -10 || true
+            grep -E '^D10_COLD_FAILED_LINE=[0-9]+:[0-9]+$' "$RUNNER_TEMP/d10-t3-migration.log" || true
+            echo "::error::D10_T2_T3_EXISTING_PROFILE_MIGRATION=FAIL"; exit 1
+          fi
+      - name: Delete private build logs
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$RUNNER_TEMP"/d10-t3-*.log
+          rm -rf "$RUNNER_TEMP/d10-t2-before-t3-dist" "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/d10-portable"
+ "$log" || true
+              grep -E '^D10_CASE010_CALENDAR_FILTER_PROBE=[01]:[0-9]+:[01]:[0-9]+
+              grep -E '^D10_CASE009_SEARCH_PROBE=[0-9]+:[0-9]+:[01]:[01]:[0-9]+:[0-9]+$' "$log" || true
+              grep -E '^D10_CASE009_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
+              grep -E '^D10_[A-Z0-9_]+=(PASS|NOT_RUN|[0-9]+)$' "$log" | tail -20 || true
+              grep -E '^D10_PUBLIC_JOURNEY_[a-z0-9-]+=(PASS|FAIL stage=(open|input|save) reason=[A-Za-z0-9_-]+)$' "$log" | tail -23 || true
+              grep -oE '(TimeoutError|AssertionError|TypeError|ReferenceError|ERR_[A-Z0-9_]+)' "$log" | sort -u | head -10 || true
+              failed=1
+            fi
+          done
+          echo "D10_T3_PRODUCT_JOURNEYS_PASSED=$passed"
+          if [[ "$passed" == "16" ]]; then echo "D10_T3_PRODUCT_JOURNEYS=PASS"; fi
+          exit "$failed"
+      - name: Existing T2 browser profile to T3 with new CRM write
+        if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        env:
+          D10_T3_PRODUCT_HTTPS: "1"
+          D10_T2_BEFORE_T3_DIST: ${{ runner.temp }}/d10-t2-before-t3-dist
+        run: |
+          if timeout 300s node scripts/tests/d10-case010-real-cold-host-browser.mjs > "$RUNNER_TEMP/d10-t3-migration.log" 2>&1; then
+            grep -E '^D10_T2_T3_[A-Z_]+=PASS$' "$RUNNER_TEMP/d10-t3-migration.log"
+            grep -q '^D10_T2_T3_EXISTING_PROFILE_MIGRATION=PASS$' "$RUNNER_TEMP/d10-t3-migration.log"
+          else
+            grep -E '^D10_(COLD_|T2_T3_|CASE010_KERNEL_)[A-Z_]+=(PASS|[0-9]+)$' "$RUNNER_TEMP/d10-t3-migration.log" | tail -30 || true
+            grep -oE '(TimeoutError|AssertionError|TypeError|ReferenceError|ERR_[A-Z0-9_]+)' "$RUNNER_TEMP/d10-t3-migration.log" | sort -u | head -10 || true
+            grep -E '^D10_COLD_FAILED_LINE=[0-9]+:[0-9]+$' "$RUNNER_TEMP/d10-t3-migration.log" || true
+            echo "::error::D10_T2_T3_EXISTING_PROFILE_MIGRATION=FAIL"; exit 1
+          fi
+      - name: Delete private build logs
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$RUNNER_TEMP"/d10-t3-*.log
+          rm -rf "$RUNNER_TEMP/d10-t2-before-t3-dist" "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/d10-portable"
+ "$log" || true
+              grep -E '^D10_CASE008_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)
+              grep -E '^D10_CASE009_SEARCH_PROBE=[0-9]+:[0-9]+:[01]:[01]:[0-9]+:[0-9]+$' "$log" || true
+              grep -E '^D10_CASE009_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
+              grep -E '^D10_[A-Z0-9_]+=(PASS|NOT_RUN|[0-9]+)$' "$log" | tail -20 || true
+              grep -E '^D10_PUBLIC_JOURNEY_[a-z0-9-]+=(PASS|FAIL stage=(open|input|save) reason=[A-Za-z0-9_-]+)$' "$log" | tail -23 || true
+              grep -oE '(TimeoutError|AssertionError|TypeError|ReferenceError|ERR_[A-Z0-9_]+)' "$log" | sort -u | head -10 || true
+              failed=1
+            fi
+          done
+          echo "D10_T3_PRODUCT_JOURNEYS_PASSED=$passed"
+          if [[ "$passed" == "16" ]]; then echo "D10_T3_PRODUCT_JOURNEYS=PASS"; fi
+          exit "$failed"
+      - name: Existing T2 browser profile to T3 with new CRM write
+        if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        env:
+          D10_T3_PRODUCT_HTTPS: "1"
+          D10_T2_BEFORE_T3_DIST: ${{ runner.temp }}/d10-t2-before-t3-dist
+        run: |
+          if timeout 300s node scripts/tests/d10-case010-real-cold-host-browser.mjs > "$RUNNER_TEMP/d10-t3-migration.log" 2>&1; then
+            grep -E '^D10_T2_T3_[A-Z_]+=PASS$' "$RUNNER_TEMP/d10-t3-migration.log"
+            grep -q '^D10_T2_T3_EXISTING_PROFILE_MIGRATION=PASS$' "$RUNNER_TEMP/d10-t3-migration.log"
+          else
+            grep -E '^D10_(COLD_|T2_T3_|CASE010_KERNEL_)[A-Z_]+=(PASS|[0-9]+)$' "$RUNNER_TEMP/d10-t3-migration.log" | tail -30 || true
+            grep -oE '(TimeoutError|AssertionError|TypeError|ReferenceError|ERR_[A-Z0-9_]+)' "$RUNNER_TEMP/d10-t3-migration.log" | sort -u | head -10 || true
+            grep -E '^D10_COLD_FAILED_LINE=[0-9]+:[0-9]+$' "$RUNNER_TEMP/d10-t3-migration.log" || true
+            echo "::error::D10_T2_T3_EXISTING_PROFILE_MIGRATION=FAIL"; exit 1
+          fi
+      - name: Delete private build logs
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$RUNNER_TEMP"/d10-t3-*.log
+          rm -rf "$RUNNER_TEMP/d10-t2-before-t3-dist" "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/d10-portable"
+ "$log" || true
+              grep -E '^D10_CASE008_KERNEL_EXPENSE_READBACK=PASS
+              grep -E '^D10_CASE009_SEARCH_PROBE=[0-9]+:[0-9]+:[01]:[01]:[0-9]+:[0-9]+$' "$log" || true
+              grep -E '^D10_CASE009_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
+              grep -E '^D10_[A-Z0-9_]+=(PASS|NOT_RUN|[0-9]+)$' "$log" | tail -20 || true
+              grep -E '^D10_PUBLIC_JOURNEY_[a-z0-9-]+=(PASS|FAIL stage=(open|input|save) reason=[A-Za-z0-9_-]+)$' "$log" | tail -23 || true
+              grep -oE '(TimeoutError|AssertionError|TypeError|ReferenceError|ERR_[A-Z0-9_]+)' "$log" | sort -u | head -10 || true
+              failed=1
+            fi
+          done
+          echo "D10_T3_PRODUCT_JOURNEYS_PASSED=$passed"
+          if [[ "$passed" == "16" ]]; then echo "D10_T3_PRODUCT_JOURNEYS=PASS"; fi
+          exit "$failed"
+      - name: Existing T2 browser profile to T3 with new CRM write
+        if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        env:
+          D10_T3_PRODUCT_HTTPS: "1"
+          D10_T2_BEFORE_T3_DIST: ${{ runner.temp }}/d10-t2-before-t3-dist
+        run: |
+          if timeout 300s node scripts/tests/d10-case010-real-cold-host-browser.mjs > "$RUNNER_TEMP/d10-t3-migration.log" 2>&1; then
+            grep -E '^D10_T2_T3_[A-Z_]+=PASS$' "$RUNNER_TEMP/d10-t3-migration.log"
+            grep -q '^D10_T2_T3_EXISTING_PROFILE_MIGRATION=PASS$' "$RUNNER_TEMP/d10-t3-migration.log"
+          else
+            grep -E '^D10_(COLD_|T2_T3_|CASE010_KERNEL_)[A-Z_]+=(PASS|[0-9]+)$' "$RUNNER_TEMP/d10-t3-migration.log" | tail -30 || true
+            grep -oE '(TimeoutError|AssertionError|TypeError|ReferenceError|ERR_[A-Z0-9_]+)' "$RUNNER_TEMP/d10-t3-migration.log" | sort -u | head -10 || true
+            grep -E '^D10_COLD_FAILED_LINE=[0-9]+:[0-9]+$' "$RUNNER_TEMP/d10-t3-migration.log" || true
+            echo "::error::D10_T2_T3_EXISTING_PROFILE_MIGRATION=FAIL"; exit 1
+          fi
+      - name: Delete private build logs
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$RUNNER_TEMP"/d10-t3-*.log
+          rm -rf "$RUNNER_TEMP/d10-t2-before-t3-dist" "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/d10-portable"
+ "$log" || true
               grep -E '^D10_CASE009_SEARCH_PROBE=[0-9]+:[0-9]+:[01]:[01]:[0-9]+:[0-9]+$' "$log" || true
               grep -E '^D10_CASE009_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
               grep -E '^D10_[A-Z0-9_]+=(PASS|NOT_RUN|[0-9]+)$' "$log" | tail -20 || true
