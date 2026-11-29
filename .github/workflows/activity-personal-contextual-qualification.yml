@@ -1,0 +1,141 @@
+name: Activity 0.4 standalone contextual qualification
+on:
+  push:
+    branches: ['ci/once/activity-personal-contextual/**']
+    paths: ['qualification/activity/activity-0.4-personal-contextual-request.json']
+permissions:
+  contents: read
+jobs:
+  admit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Admit exact public candidate and one request
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json,os,re,subprocess
+          from pathlib import Path
+          pin='f6c86a8c6d11b1b9c0646f2633c4bd70ddf32be6'
+          tree='115bdfd8e5443328979268128398308e1d4fb330'
+          marker='qualification/activity/activity-0.4-personal-contextual-request.json'
+          prefix='refs/heads/ci/once/activity-personal-contextual/'
+          def git(*args): return subprocess.check_output(['git',*args],text=True).strip()
+          ref=os.environ['GITHUB_REF']; event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          assert os.environ['GITHUB_REPOSITORY']=='Faust-S/knowledge' and ref.startswith(prefix)
+          parent=ref[len(prefix):]; head=git('rev-parse','HEAD')
+          assert re.fullmatch('[a-f0-9]{40}',parent) and all(event.get(k) is False for k in ('created','deleted','forced'))
+          assert event['before']==parent and event['after']==head==os.environ['GITHUB_SHA'] and event['ref']==ref
+          assert git('rev-list','--parents','-n','1',head).split()==[head,parent]
+          assert git('rev-list','--parents','-n','1',parent).split()==[parent,pin]
+          assert git('rev-parse',pin+'^{tree}')==tree
+          assert git('diff-tree','--no-commit-id','--name-status','-r',parent,head)=='A\t'+marker
+          assert json.loads(Path(marker).read_text())=={'candidate':pin,'tree':tree,'prepared_sha':parent,'scope':'PUBLIC_ACTIVITY_STANDALONE_CONTEXTUAL_NATIVE','product_accepted':False}
+          print('ACTIVITY_PERSONAL_NATIVE_ADMISSION=PASS')
+          PY
+  source-tests:
+    needs: admit
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 'f6c86a8c6d11b1b9c0646f2633c4bd70ddf32be6'
+          persist-credentials: false
+      - name: Verify original candidate pin
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = 'f6c86a8c6d11b1b9c0646f2633c4bd70ddf32be6'
+          test "$(git rev-parse HEAD^{tree})" = '115bdfd8e5443328979268128398308e1d4fb330'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Original Activity source regression
+        run: node --test tests/test_activity_base_a1.mjs tests/test_activity_base_a2.mjs tests/test_activity_graph_layout.mjs tests/test_activity_ocel2_evidence.mjs tests/test_activity_t3_selected_host.mjs tests/test_activity_t3_review_controller.mjs tests/test_activity_t3_evidence_passport.mjs tests/test_activity_t3_transition_map.mjs tests/test_activity_t3_control_host_link.mjs tests/test_activity_host_surface.mjs tests/test_activity_dashboard_layout.mjs tests/test_activity_v7_ui.mjs tests/test_activity_d05_route_comparison.mjs tests/test_activity_d05_quality_review.mjs tests/test_activity_d05_technology_draft.mjs tests/test_activity_presidio_text_review.mjs tests/test_activity_observation_review.mjs tests/test_activity_observation_cli.mjs tests/test_activity_d05_simpy_review.mjs tests/test_activity_technology_product.mjs tests/test_activity_product_revision.mjs tests/test_activity_personal_extraction.mjs tests/test_activity_technology_registration.mjs tests/test_activity_technology_release.mjs tests/test_activity_d05_route_cli.mjs tests/test_activity_r4pm_result_review.mjs tests/test_activity_r4pm_cli.mjs
+      - name: Original native contract and bridge tests
+        run: |
+          python -m unittest discover -s tests -p 'test_activity_desktop_contract.py' -v
+          python -m unittest discover -s tests -p 'test_activity_base_a0.py' -v
+          python -m unittest discover -s tests -p 'test_activity_agent_input.py' -v
+      - name: Typecheck and both original UI surfaces
+        if: matrix.os == 'ubuntu-latest'
+        working-directory: desktop
+        run: |
+          npm install --no-fund --no-audit
+          npm run build
+          npm run build:host-surface
+      - name: Native witness syntax
+        if: matrix.os == 'windows-latest'
+        shell: powershell
+        run: |
+          $tokens = $null
+          $errors = $null
+          $null = [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path desktop/tests/installed-windows-ui.ps1).Path,[ref]$tokens,[ref]$errors)
+          if ($errors.Count -gt 0) {
+            foreach ($issue in $errors) { Write-Host $issue.Message }
+            throw 'WINDOWS_UI_WITNESS_SYNTAX_INVALID'
+          }
+  windows-desktop:
+    needs: source-tests
+    runs-on: windows-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 'f6c86a8c6d11b1b9c0646f2633c4bd70ddf32be6'
+          persist-credentials: false
+      - name: Verify exact public source
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = 'f6c86a8c6d11b1b9c0646f2633c4bd70ddf32be6'
+          test "$(git rev-parse HEAD^{tree})" = '115bdfd8e5443328979268128398308e1d4fb330'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Create exact synthetic local handoff and response collection
+        shell: pwsh
+        run: |
+          node tests/activity_personal_contextual_fixture.mjs "$env:RUNNER_TEMP/activity-contextual"
+          if ($LASTEXITCODE -ne 0) { throw 'PERSONAL_CONTEXTUAL_FIXTURE_FAILED' }
+      - name: Original Activity frontend and Rust build
+        working-directory: desktop
+        run: |
+          npm install --no-fund --no-audit
+          npm run desktop:build
+      - name: Read original public Setup Core pin
+        shell: pwsh
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/Faust-S/Center.git setup-core-source
+          if ($LASTEXITCODE -ne 0) { throw 'PUBLIC_SETUP_SOURCE_UNAVAILABLE' }
+          git -C setup-core-source checkout --detach 24d6a0d898e18fef29012735e0ff59da0d3ee182
+          if ($LASTEXITCODE -ne 0) { throw 'SETUP_CORE_PIN_UNAVAILABLE' }
+      - name: Original Setup Core build and install
+        shell: powershell
+        run: desktop/installer/build-setup-core.ps1 -SetupCoreRoot setup-core-source -Output artifacts/IWXA-Activity-0.4.0-dev.1-Setup.exe -InstallForQualification
+      - name: Actual installed Windows UI including personal contextual route
+        shell: powershell
+        run: desktop/tests/installed-windows-ui.ps1 -Executable "$env:LOCALAPPDATA\Programs\IWXA Activity\iwxa-activity-base-desktop.exe" -PersonalContextualFixtureRoot "$env:RUNNER_TEMP/activity-contextual"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: activity-0.4-unqualified-owner-preview-f6c86a8c
+          path: |
+            artifacts/IWXA-Activity-0.4.0-dev.1-Setup.exe
+            artifacts/IWXA-Activity-0.4.0-dev.1-Setup.exe.sha256
+          if-no-files-found: error
+          retention-days: 7
