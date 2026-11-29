@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:'w08-protected-agent-dist-identity',pins:{t2Candidate:'0ef367272ce58d9f72d1126ed291590a0a3e45e2',workflowKnowledge:'87c9d59f5b3bf7b42e9295985b236ec364123307'},reason:'Build two exact protected K036 distributions and derive immutable candidate archive identity for Agent One Dist'});
+assert.deepEqual(req,{workflow,prepared:before,profile:'w08-protected-agent-one-dist',pins:{t2Candidate:'0ef367272ce58d9f72d1126ed291590a0a3e45e2',workflowKnowledge:'b1a87b7be4c9a9fa70ae37bb82b61ab339085be8',agent:'23cac52a4beadc6237fdc76ae2c297a02979ec55'},reason:'Assemble actual Agent 0.6.7 One Dist with pinned protected original Runtime and eight read-only producer declarations'});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');

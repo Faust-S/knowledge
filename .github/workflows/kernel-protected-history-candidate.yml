@@ -1,4 +1,4 @@
-name: Original protected Kernel distribution identity
+name: Actual Agent protected-history One Dist
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/**']
@@ -8,7 +8,7 @@ permissions:
 jobs:
   exact-distribution:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,39 +31,57 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
-          ref: 87c9d59f5b3bf7b42e9295985b236ec364123307
+          ref: b1a87b7be4c9a9fa70ae37bb82b61ab339085be8
           path: exact-workflow-owner
           persist-credentials: false
-      - name: Reconstruct two independent original protected sources
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-personal-agent
+          ref: 23cac52a4beadc6237fdc76ae2c297a02979ec55
+          path: exact-agent
+          persist-credentials: false
+          token: ${{ secrets.AGENT || secrets.DOMEN || secrets.T3 }}
+      - name: Rebuild exact pinned protected original Kernel
         run: |
+          test "$(git -C exact-agent rev-parse HEAD)" = "23cac52a4beadc6237fdc76ae2c297a02979ec55"
           test "$(git -C exact-t2 rev-parse HEAD)" = "0ef367272ce58d9f72d1126ed291590a0a3e45e2"
-          test "$(git -C exact-workflow-owner rev-parse HEAD)" = "87c9d59f5b3bf7b42e9295985b236ec364123307"
+          test "$(git -C exact-workflow-owner rev-parse HEAD)" = "b1a87b7be4c9a9fa70ae37bb82b61ab339085be8"
           ROOT="$GITHUB_WORKSPACE/exact-t2"
           BASE="$ROOT/t2/current/final-successor"
+          TARGET="$RUNNER_TEMP/protected-k036-1"
           LOG="$RUNNER_TEMP/protected-history-build-private.log"
-          for number in 1 2; do
-            TARGET="$RUNNER_TEMP/protected-k036-$number"
-            mkdir "$TARGET"
-            node "$BASE/canonical-source/scripts/materialize-k035-atomic-graph-successor.mjs" "$BASE/canonical-source-inputs/k035-rc20/SOURCE_AUTHORITY.json" "$ROOT" "$TARGET/k035" >> "$LOG" 2>&1 || { echo K035_MATERIALIZE_FAIL; exit 1; }
-            node "$BASE/canonical-source/scripts/materialize-k036-atomic-graph-qualified.mjs" "$TARGET/k035" "$TARGET/k036" >> "$LOG" 2>&1 || { echo K036_MATERIALIZE_FAIL; exit 1; }
-            node "$BASE/canonical-source/scripts/create-k036-import-time-candidate.mjs" "$TARGET/k036" "$TARGET/timestamp" >> "$LOG" 2>&1 || { echo K036_TIMESTAMP_FAIL; exit 1; }
-            node "$BASE/canonical-source/scripts/create-k036-same-store-history-candidate.mjs" "$TARGET/timestamp" "$TARGET/db8" >> "$LOG" 2>&1 || { echo K036_DB8_FAIL; exit 1; }
-            node "$BASE/kernel-successors/k036-protected-object-history-candidate/create-candidate.mjs" "$TARGET/db8" "$TARGET/protected" >> "$LOG" 2>&1 || { echo PROTECTED_SOURCE_FAIL; exit 1; }
-            echo "ORIGINAL_SOURCE_$number=PASS"
-          done
-      - name: Build original Kernel twice from clean source trees
-        run: |
-          for number in 1 2; do
-            cd "$RUNNER_TEMP/protected-k036-$number/protected"
-            LOG="$RUNNER_TEMP/protected-history-build-$number-private.log"
-            npm ci --ignore-scripts --no-audit --no-fund > "$LOG" 2>&1 || { echo KERNEL_DEPENDENCIES_FAIL; exit 1; }
-            node scripts/build.mjs >> "$LOG" 2>&1 || { grep -oE 'TS[0-9]{4,5}|PROTECTED_[A-Z0-9_]+|[A-Z][A-Z0-9_]+_MISMATCH' "$LOG" | sort -u | head -n 15 || true; echo ORIGINAL_FULL_BUILD_FAIL; exit 1; }
-            echo "ORIGINAL_FULL_BUILD_$number=PASS"
-          done
-      - name: Stage exact unaccepted distribution and observe immutable identity
+          mkdir "$TARGET"
+          node "$BASE/canonical-source/scripts/materialize-k035-atomic-graph-successor.mjs" "$BASE/canonical-source-inputs/k035-rc20/SOURCE_AUTHORITY.json" "$ROOT" "$TARGET/k035" >> "$LOG" 2>&1 || { echo K035_MATERIALIZE_FAIL; exit 1; }
+          node "$BASE/canonical-source/scripts/materialize-k036-atomic-graph-qualified.mjs" "$TARGET/k035" "$TARGET/k036" >> "$LOG" 2>&1 || { echo K036_MATERIALIZE_FAIL; exit 1; }
+          node "$BASE/canonical-source/scripts/create-k036-import-time-candidate.mjs" "$TARGET/k036" "$TARGET/timestamp" >> "$LOG" 2>&1 || { echo K036_TIMESTAMP_FAIL; exit 1; }
+          node "$BASE/canonical-source/scripts/create-k036-same-store-history-candidate.mjs" "$TARGET/timestamp" "$TARGET/db8" >> "$LOG" 2>&1 || { echo K036_DB8_FAIL; exit 1; }
+          node "$BASE/kernel-successors/k036-protected-object-history-candidate/create-candidate.mjs" "$TARGET/db8" "$TARGET/protected" >> "$LOG" 2>&1 || { echo PROTECTED_SOURCE_FAIL; exit 1; }
+          cd "$TARGET/protected"
+          npm ci --ignore-scripts --no-audit --no-fund >> "$LOG" 2>&1 || { echo KERNEL_DEPENDENCIES_FAIL; exit 1; }
+          node scripts/build.mjs >> "$LOG" 2>&1 || { echo ORIGINAL_FULL_BUILD_FAIL; exit 1; }
+          echo PINNED_ORIGINAL_REBUILD=PASS
+      - name: Rebuild observed distribution and verify exact immutable pin
         run: |
           CORE=exact-workflow-owner/packages/t3-core
-          python "$CORE/scripts/prepare-protected-k036-candidate.py" "$CORE/qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip" "$RUNNER_TEMP/protected-k036-1/protected/dist" "$RUNNER_TEMP/protected-k036-2/protected/dist" "$RUNNER_TEMP/protected-candidate-dist"
+          python "$CORE/scripts/prepare-protected-k036-candidate.py" --rebuild "$CORE/qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip" "$RUNNER_TEMP/protected-k036-1/protected/dist" "$RUNNER_TEMP/protected-candidate-dist"
+          python -c 'import sys,zipfile;zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$RUNNER_TEMP/protected-candidate-dist/iwxa-kernel-k036-protected-history-20261129-candidate.1.zip" "$RUNNER_TEMP/protected-verified-kernel"
+      - name: Actual original Host build and passport regression
+        working-directory: exact-workflow-owner/packages/t3-core
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --test tests/installed-kernel-candidate.test.mjs tests/t3-protected-history-agent-passport.test.mjs tests/t3-d6-agent-one-dist-builder.test.mjs
+          ./node_modules/.bin/tsc --noEmit
+          npm run build
+      - name: Assemble actual Agent 0.6.7 original One Dist
+        run: |
+          CORE="$GITHUB_WORKSPACE/exact-workflow-owner/packages/t3-core"
+          LOG="$RUNNER_TEMP/protected-history-assembly-private.log"
+          node "$CORE/scripts/build-original-agent-one-dist.mjs" --qualified-kernel-dist "$RUNNER_TEMP/protected-verified-kernel" --agent-profile "$GITHUB_WORKSPACE/exact-agent/config/original-t2-agent-product.json" --t3-build "$CORE/dist" --output "$RUNNER_TEMP/protected-agent-one-dist" --receipt "$RUNNER_TEMP/protected-agent-one-dist-receipt.json" --desktop-agent-control --qualification-kernel-candidate "iwxa-kernel-k036-protected-history-20261129-candidate.1" > "$LOG" 2>&1 || { grep -oE 'T3_[A-Z0-9_]{5,120}|T2_QUALIFIED_KERNEL_[A-Z0-9_]{5,100}' "$LOG" | sort -u | head -n 20 || true; echo AGENT_ORIGINAL_ONE_DIST_FAIL; exit 1; }
+          echo AGENT_ORIGINAL_ONE_DIST_BUILD=PASS
+      - name: Actual assembled product Runtime and permissions readback
+        run: |
+          CORE="$GITHUB_WORKSPACE/exact-workflow-owner/packages/t3-core"
+          node "$CORE/scripts/verify-protected-agent-one-dist.mjs" "$RUNNER_TEMP/protected-agent-one-dist" "$RUNNER_TEMP/protected-agent-one-dist-receipt.json" "$RUNNER_TEMP/protected-k036-1/protected"
       - name: Remove all private sources and generated candidates
         if: always()
-        run: rm -rf exact-t2 exact-workflow-owner "$RUNNER_TEMP/protected-k036-1" "$RUNNER_TEMP/protected-k036-2" "$RUNNER_TEMP/protected-candidate-dist" "$RUNNER_TEMP"/protected-history-*-private.log
+        run: rm -rf exact-t2 exact-workflow-owner exact-agent "$RUNNER_TEMP/protected-k036-1" "$RUNNER_TEMP/protected-k036-2" "$RUNNER_TEMP/protected-candidate-dist" "$RUNNER_TEMP/protected-verified-kernel" "$RUNNER_TEMP/protected-agent-one-dist" "$RUNNER_TEMP/protected-agent-one-dist-receipt.json" "$RUNNER_TEMP"/protected-history-*-private.log
