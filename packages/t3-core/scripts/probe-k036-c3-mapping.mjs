@@ -10,13 +10,14 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
-import { qualifyOriginalC3OwnerOnK036 } from "./qualify-k036-c3-original-owner.mjs";
+import { qualifyOriginalC3OwnerOnK036,qualifyOriginalC3OwnerOnProtectedK036 } from "./qualify-k036-c3-original-owner.mjs";
 import { probeCurrentObjectHistoryCandidate } from "./probe-k036-current-object-history.mjs";
 import { probeAttachedHistoryCandidate } from "./probe-k036-attached-history.mjs";
 import { qualifyOriginalCompanySharedResultOnK036 } from "./qualify-k036-company-shared-result.mjs";
 import { ORIGINAL_COMPANY_RECORD_SCHEMA } from "../src/t3/original-company-workspace-persistence.mjs";
 
 const root = resolve(import.meta.dirname, "..");
+const protectedRoot=process.argv[2]==="--protected-runtime"?resolve(process.argv[3]):null;
 const archive = join(root, "qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip");
 const archiveSha256 = "7075b8b9590ef1283e34ecb3c21dd9d1b7342697287e1aa150cd4f4a60860b68";
 const runtimeSha256 = "e1737245aba309e900203b458087ca07cb08d9ccc89901754e1122cbc9a01e78";
@@ -64,6 +65,7 @@ companyPassport.schemas={[ORIGINAL_COMPANY_RECORD_SCHEMA]:declaration};
 companyPassport.permissions.objects.read=[ORIGINAL_COMPANY_RECORD_SCHEMA];
 companyPassport.permissions.objects.write=[ORIGINAL_COMPANY_RECORD_SCHEMA];
 const passports = [passport(writerId,"/writer/",true),passport(readerId,"/reader/",false),limitedPassport,companyPassport];
+if(protectedRoot)passports[0].permissions.operations.push("t1.getObjectRevision");
 const domain = {
   config_schema_version:"1.0.0",config_version:"1.1.0",status:"active",domain_id:"qualification.iwxa.test",
   origin,local_store_name:"iwxa-local",workspace_profile:"personal",brand:{name:"Qualification"},
@@ -133,18 +135,29 @@ async function snapshot(client,ws) {
 }
 let temp;
 try {
+  let bytes,current,require;
+  if(protectedRoot){
+    const marker=JSON.parse(readFileSync(join(protectedRoot,"PROTECTED_HISTORY_CANDIDATE.json"),"utf8"));
+    check("exact reconstructed original candidate marker",marker.status==="CANDIDATE_SOURCE_ONLY"&&marker.runtimeRoutingCandidate===true&&marker.productionActivation===false);
+    const version=JSON.parse(readFileSync(join(protectedRoot,"package.json"),"utf8")).version;
+    bytes=readFileSync(join(protectedRoot,"dist","_iwxa","runtime",version,"runtime.js"));
+    current={runtime_version:version,contract_version:"1.3.0",status:"active"};
+    require=createRequire(join(protectedRoot,"package.json"));
+    report.archiveSha256=null;report.runtimeSha256=hash(bytes);report.substrate="ORIGINAL_PROTECTED_CANDIDATE_RUNTIME_NODE_FAKE_INDEXEDDB";
+  }else{
   check("exact archive hash",hash(readFileSync(archive))===archiveSha256);
   const members=execFileSync("unzip",["-Z1",archive],{encoding:"utf8"}).trim().split(/\r?\n/);
   const matches=members.filter(p=>/(^|\/)_iwxa\/runtime\/0\.3\.6\/runtime\.js$/.test(p));
   assert.equal(matches.length,1,"exact runtime member");
   const currentPath=matches[0].replace(/runtime\/0\.3\.6\/runtime\.js$/,"current.json");
-  const current=JSON.parse(execFileSync("unzip",["-p",archive,currentPath],{encoding:"utf8"}));
-  const bytes=execFileSync("unzip",["-p",archive,matches[0]],{maxBuffer:16*1024*1024});
+  current=JSON.parse(execFileSync("unzip",["-p",archive,currentPath],{encoding:"utf8"}));
+  bytes=execFileSync("unzip",["-p",archive,matches[0]],{maxBuffer:16*1024*1024});
   check("exact active runtime hash",hash(bytes)===runtimeSha256);
   same("active pointer contract",[current.runtime_version,current.contract_version],["0.3.6","1.3.0"]);
+  require=createRequire(join(root,"qualified-runtime-source/k036-atomic-graph/package.json"));
+  }
   temp=mkdtempSync(join(tmpdir(),"iwxa-k036-probe-"));
   const runtimePath=join(temp,"runtime.mjs");writeFileSync(runtimePath,bytes);
-  const require=createRequire(join(root,"qualified-runtime-source/k036-atomic-graph/package.json"));
   require("fake-indexeddb/auto");
   const {IDBFactory}=require("fake-indexeddb");
   globalThis.indexedDB=new IDBFactory();
@@ -170,6 +183,11 @@ try {
   same("connected actual runtime contract",[writer.runtime_version,writer.contract_version,writer.mode],["0.3.6","1.3.0","full"]);
   check("writer composite operation granted",writer.granted_operations.includes("t1.commitObjectGraph"));
   check("reader composite operation not granted",!reader.granted_operations.includes("t1.commitObjectGraph"));
+  if(protectedRoot){
+    report.observations.protectedOriginalOwner=await qualifyOriginalC3OwnerOnProtectedK036({client:writer,
+      reconnect:async()=>{runtime.__resetKernelStoreForTests();return connect();},anchorSchema,revisionSchema,schemaVersion:version,serviceId:writerId,check,same,expectReject});
+    report.status="PASS_PROTECTED_ORIGINAL_OWNER_FIXTURE_ONLY";
+  }else{
   await writer.t1.createWorkspace({workspace_id:workspace,profile:"personal"});
   await writer.t1.commitObjectGraph(anchorInput("anchor-1"));
   await expectReject("second anchor cannot replace first",()=>writer.t1.commitObjectGraph(anchorInput("anchor-2")),["CONFLICT"]);
@@ -354,12 +372,13 @@ try {
     openEmpty:async()=>{runtime.__resetKernelStoreForTests();globalThis.indexedDB=new IDBFactory();return connect(companyWriterId);},
     check,same,expectReject});
   report.status="PASS_PRIMITIVES_AND_OWNER_FIXTURE_ONLY";
+  }
 } catch (e) {
   report.status="FAIL";report.error={code:e.code??null,message:e.message,stack:e.stack};console.error(e);
 } finally {
   if(temp)rmSync(temp,{recursive:true,force:true});
-  const output=process.argv[2];
+  const output=protectedRoot?process.argv[4]:process.argv[2];
   if(output)writeFileSync(output,JSON.stringify(report,null,2)+"\n");
   console.log(JSON.stringify(report,null,2));
-  process.exit(report.status==="PASS_PRIMITIVES_AND_OWNER_FIXTURE_ONLY"?0:1);
+  process.exit(["PASS_PRIMITIVES_AND_OWNER_FIXTURE_ONLY","PASS_PROTECTED_ORIGINAL_OWNER_FIXTURE_ONLY"].includes(report.status)?0:1);
 }
