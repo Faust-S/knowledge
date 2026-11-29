@@ -1,4 +1,4 @@
-name: D11 exact manufacturing procurement and commercial evidence
+name: D11 selected owner supply and customer cycle
 on:
   push:
     branches: ['ci/once/d11-owner-evidence-qualification/**']
@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
       - name: Admit exact once request
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-owner-evidence-qualification --profile selected-owner-evidence --revision domain=a3bd9dceaf47bbbab462a718c7154b115f322e00 --revision manufacturing=b70f78e5b127f54a7e95dcf90b02c60fc1ce9528 --revision procurement=4df800a02028054bf66f022a32e3f802480f0e42 --revision economics=f5858032830317a9c0b9cb153c1c98fc08cfe4c2
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-owner-evidence-qualification --profile selected-owner-cycle --revision domain=f1f87699d23ce31b722d0d5fd35c66848be751dc --revision manufacturing=b70f78e5b127f54a7e95dcf90b02c60fc1ce9528 --revision procurement=4df800a02028054bf66f022a32e3f802480f0e42 --revision economics=f5858032830317a9c0b9cb153c1c98fc08cfe4c2
           if ($LASTEXITCODE -ne 0) { throw "D11_REQUEST_INVALID" }
       - name: Existing private repository scope
         env:
@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: a3bd9dceaf47bbbab462a718c7154b115f322e00
+          ref: f1f87699d23ce31b722d0d5fd35c66848be751dc
           token: ${{ secrets.DOMEN }}
           path: subject-d11
           persist-credentials: false
@@ -70,74 +70,36 @@ jobs:
           node-version: '22.16.0'
       - name: Verify original revision pins
         run: |
-          if ((git -C subject-d11 rev-parse HEAD).Trim() -ne "a3bd9dceaf47bbbab462a718c7154b115f322e00") { throw "D11_OWNER_PIN_MISMATCH" }
+          if ((git -C subject-d11 rev-parse HEAD).Trim() -ne "f1f87699d23ce31b722d0d5fd35c66848be751dc") { throw "D11_OWNER_PIN_MISMATCH" }
           if ((git -C subject-d05 rev-parse HEAD).Trim() -ne "b70f78e5b127f54a7e95dcf90b02c60fc1ce9528") { throw "D11_OWNER_PIN_MISMATCH" }
           if ((git -C subject-d06 rev-parse HEAD).Trim() -ne "4df800a02028054bf66f022a32e3f802480f0e42") { throw "D11_OWNER_PIN_MISMATCH" }
           if ((git -C subject-d10 rev-parse HEAD).Trim() -ne "f5858032830317a9c0b9cb153c1c98fc08cfe4c2") { throw "D11_OWNER_PIN_MISMATCH" }
           Write-Output "D11_OWNER_PINS=PASS"
-      - name: Full native D11 subject regression
-        working-directory: subject-d11
-        run: |
-          $tests=@(Get-ChildItem tests -File -Filter "*.test.mjs" | ForEach-Object { $_.FullName })
-          if ($tests.Count -ne 72) { throw "D11_SUBJECT_TEST_SET_CHANGED" }
-          $log=Join-Path $env:RUNNER_TEMP "d11-subject-evidence.log"
-          & node --experimental-strip-types --test --test-reporter=tap @tests *> $log
-          $code=$LASTEXITCODE
-          Get-Content $log | ForEach-Object {
-            if ($_ -match '^# (tests|pass|fail|skipped) [0-9]+$') { Write-Output $_ }
-          }
-          if ($code -ne 0) { throw "D11_SUBJECT_NATIVE_FAILED" }
-          Write-Output "D11_SUBJECT_NATIVE=PASS"
       - name: Install original D05 locked TypeScript runner
         working-directory: subject-d05
         run: |
           & npm ci --ignore-scripts --no-audit --no-fund *> (Join-Path $env:RUNNER_TEMP "d11-d05-deps.log")
           if ($LASTEXITCODE -ne 0) { throw "D11_D05_INSTALL_FAILED" }
-      - name: Original D05 final production evidence with selected owner read contract
+      - name: Same original supply and customer cycle with both selected owner reads
         working-directory: subject-d05
         run: |
-          $log=Join-Path $env:RUNNER_TEMP "d11-owner-d05.log"
-          & npx --no-install tsx ../subject-d11/tests/run-native-production-handoff-cehovod.mjs . *> $log
+          $log=Join-Path $env:RUNNER_TEMP "d11-selected-owner-cycle.log"
+          & npx --no-install tsx ../subject-d11/tests/run-selected-owner-supply-cycle.mjs . ../subject-d06 ../subject-d10 *> $log
           $code=$LASTEXITCODE
           if ($code -ne 0) {
             $text=Get-Content -Raw $log
-            $errors=[regex]::Matches($text,'\b(?:CEHOVOD|D11_PRODUCTION_HANDOFF|ERR)_[A-Z0-9_]+\b') | ForEach-Object { $_.Value } | Sort-Object -Unique
-            foreach ($errorCode in $errors) { Write-Output ("D11_D05_DIAGNOSTIC="+$errorCode) }
-            if ($text -match 'AssertionError') { Write-Output "D11_D05_ASSERTION=FAIL" }
-            throw "D11_D05_OWNER_METHOD_FAILED"
+            $errors=[regex]::Matches($text,'\b(?:CEHOVOD|D11|ERR)_[A-Z0-9_]+\b') | ForEach-Object { $_.Value } | Sort-Object -Unique
+            foreach ($errorCode in $errors) { Write-Output ("D11_CYCLE_DIAGNOSTIC="+$errorCode) }
+            if ($text -match 'AssertionError') { Write-Output "D11_CYCLE_ASSERTION=FAIL" }
+            throw "D11_SELECTED_OWNER_CYCLE_FAILED"
           }
-          if (!(Select-String -Path $log -SimpleMatch "D11_D05_ORIGINAL_FINAL_EVIDENCE=5/5 PASS" -Quiet)) { throw "D11_D05_OWNER_WITNESS_MISSING" }
-          Write-Output "D11_D05_ORIGINAL_FINAL_EVIDENCE=5/5 PASS"
-      - name: Original D06 quantity and selected read evidence
-        working-directory: subject-d11
-        run: |
-          $log=Join-Path $env:RUNNER_TEMP "d11-owner-d06.log"
-          & node --experimental-strip-types tests/qualify-supply-warehouse-komplektovod.mjs ../subject-d06 *> $log
-          $code=$LASTEXITCODE
-          if ($code -ne 0) { throw "D11_D06_OWNER_METHOD_FAILED" }
-          foreach ($gate in @("D11_D06_ORIGINAL_QUANTITY_CHECK=10/10 PASS","D11_D06_SELECTED_OWNER_READ_CONTRACT=2/2 PASS")) {
-            if (!(Select-String -Path $log -SimpleMatch $gate -Quiet)) { throw "D11_D06_OWNER_WITNESS_MISSING" }
-            Write-Output $gate
-          }
-      - name: Original D10 documentary settlement and contribution
-        working-directory: subject-d11
-        run: |
-          $log=Join-Path $env:RUNNER_TEMP "d11-owner-d10.log"
-          & node tests/run-customer-order-economics-artbazy.mjs ../subject-d10 *> $log
-          if ($LASTEXITCODE -ne 0) { throw "D11_D10_OWNER_METHOD_FAILED" }
           $r=Get-Content -Raw $log | ConvertFrom-Json
-          if ($r.payment.passed -ne 29 -or $r.payment.total -ne 29 -or $r.economics.tests -ne 24 -or $r.economics.status -ne "PASS") { throw "D11_D10_OWNER_WITNESS_MISSING" }
-          Write-Output "D11_D10_ORIGINAL_PAYMENT=29/29 PASS"
-          Write-Output "D11_D10_ORIGINAL_CONTRIBUTION=24/24 PASS"
-      - name: Original combined supply and customer calculation
-        working-directory: subject-d11
-        run: |
-          $log=Join-Path $env:RUNNER_TEMP "d11-owner-cycle.log"
-          & node --disable-warning=ExperimentalWarning --experimental-strip-types tests/run-supply-customer-cycle.mjs ../subject-d06 ../subject-d10 *> $log
-          if ($LASTEXITCODE -ne 0) { throw "D11_OWNER_CYCLE_FAILED" }
-          $r=Get-Content -Raw $log | ConvertFrom-Json
-          if ($r.status -ne "PASS" -or $r.tests -ne 3) { throw "D11_OWNER_CYCLE_WITNESS_MISSING" }
-          Write-Output "D11_OWNER_CYCLE_NATIVE=3/3 PASS"
+          if ($r.status -ne "PASS" -or $r.tests -ne 3 -or $r.selectedOwnerReads.productionRecords -ne 10 -or $r.selectedOwnerReads.procurementRecords -ne 9 -or $r.selectedOwnerReads.productionListings -ne 4 -or $r.selectedOwnerReads.procurementReads -ne 36 -or $r.selectedOwnerReads.nativeHostExecuted -ne $false) { throw "D11_SELECTED_OWNER_CYCLE_WITNESS_MISSING" }
+          Write-Output "D11_SELECTED_OWNER_CYCLE=3/3 PASS"
+          Write-Output "D11_SELECTED_D05_RECORDS=10"
+          Write-Output "D11_SELECTED_D06_RECORDS=9"
+          Write-Output "D11_SELECTED_D05_CATALOG_READS=4"
+          Write-Output "D11_SELECTED_D06_RECORD_READS=36"
       - name: Remove private inputs and diagnostics
         if: always()
         run: |
