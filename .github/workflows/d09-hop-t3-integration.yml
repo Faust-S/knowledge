@@ -1,4 +1,4 @@
-name: D09 HOP T3 retained Host and full-length public artwork dist
+name: D09 HOP T3 full-length artwork and continuous excerpt playback
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,7 +22,7 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: e50a3a5cc0348ecabd5d4f37f4fdeb8413fb81cf
+      SITE_PIN: c2ca9352bd52ca9068036c5f852ca29ca7a2a9bf
       SUBJECT_PIN: 98d16fec88e09c013c4675f5da2a4b16917bf308
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=e50a3a5cc0348ecabd5d4f37f4fdeb8413fb81cf --revision subject=98d16fec88e09c013c4675f5da2a4b16917bf308 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=c2ca9352bd52ca9068036c5f852ca29ca7a2a9bf --revision subject=98d16fec88e09c013c4675f5da2a4b16917bf308 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN e0479f62590fe4cbe86a9739dae01e708d9e0017" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 2e6a95ab159bc4cde93c15ff91d0b4ad1ef3632f" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -105,7 +105,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/content/signal-work.ts)" = f5b4cf00a5cf6c067761ea6f6655f4a435f9759f
           test "$(git -C private-site rev-parse HEAD:src/content/tide-work.ts)" = 6ced099bc6537c8dbd3d238671f8454b5b974ad0
           test "$(git -C private-site rev-parse HEAD:src/content/instantiate-cloud-garden.ts)" = aaa0680accf94809b3d2b8238df8254c2b597f3f
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/FeaturedWorksGallery.tsx)" = 5b11c8697a611f26366e710c0759d8169375a913
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/FeaturedWorksGallery.tsx)" = a902695a3285cd7a8bd87401657efafff30fc8b3
           test "$(git -C private-site rev-parse HEAD:src/content/featured-works.ts)" = 8fa09c4bf86f012f51a5b6a9b96d3b2f9f5cd6d6
           test "$(git -C private-site rev-parse HEAD:scripts/qualify-authored-works-iwxa.ts)" = c4637d8d0a1c9773739261cfa20df8d97793f7ca
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/rgba-png.ts)" = 69841edd1b6deac21a0e0d237e73492cfeefed8b
@@ -123,8 +123,8 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-dialogue-project.ts)" = 7b82681bdcec68df7f8612fa1d9bd0ff044edb71
           test "$(git -C private-site rev-parse HEAD:src/lib/harbor-actors.ts)" = 0d9bd06f1eb4c1e4cd54120557f81161fb6ce4b7
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-dialogue-project.test.ts)" = d1d82f9e91e19b0b08bbf26b9cd46cb5ddd8da92
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/FeaturedWorkSpotlight.test.tsx)" = c37703b78b9a48caa78882b2f999c96fccb65fff
-          test "$(git -C private-site rev-parse HEAD:package.json)" = b4fd63f95ea1f18c8c8a3752d1872e189c70a0b4
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/FeaturedWorkSpotlight.test.tsx)" = 519f5ca6dfa84697437ab2aa7972405173bea12f
+          test "$(git -C private-site rev-parse HEAD:package.json)" = 913d561964776d32acd0248df2896f1fe69fd59d
           test "$(git -C private-site rev-parse HEAD:scripts/build-d09-site-only.mjs)" = 778c652b55e0705b10e18a34f0e7fda709892c8b
           test "$(git -C private-site rev-parse HEAD:scripts/build-featured-work-library.ts)" = d0bf9cb9aeadc787075a6e61c3502d7f9845a406
           test "$(git -C private-site rev-parse HEAD:scripts/check-d09-hosting-dist.mjs)" = 780f30957c1c95a619971566687fc3c71b93c940
@@ -211,12 +211,18 @@ jobs:
           test "$(git rev-parse HEAD:tests/d09-public-artwork.test.mjs)" = d5887f6e4fd81e8c928bd29ed14abd6de25dbec0
           test "$(git rev-parse HEAD:tests/d09-full-site-build.test.mjs)" = ebb8d3d042e8c0872bc049c237195084bf599bf0
           test "$(git rev-parse HEAD:scripts/check-consumer-ux.ts)" = b46035c52908f95bd3dd64c95702a83a53667999
+          test "$(git rev-parse HEAD:src/content/featured-excerpt-timeline.ts)" = 768292b3060157d2d2338927f5688af087be11b9
+          test "$(git rev-parse HEAD:tests/featured-excerpt-timeline.test.mjs)" = f5af71fbbbe7463d7e35cff084a8a463f88ab6f1
           mkdir -p "$RUNNER_TEMP/d09-t3"
           for path in scripts/d09-host-source-identity.mjs scripts/check-d09-public-artwork.mjs scripts/d09-t3-integration.mjs scripts/build-d09-site-only.mjs scripts/check-d09-hosting-dist.mjs; do
             node --check "$path"
           done
-          if node --test tests/d09-host-source-identity.test.mjs tests/d09-public-artwork.test.mjs tests/d09-full-site-build.test.mjs > "$RUNNER_TEMP/d09-t3/PUBLIC-ART-CONTRACT.log" 2>&1; then
-            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d09-t3/PUBLIC-ART-CONTRACT.log" | tail -3
+          if node --experimental-strip-types --test --test-reporter=tap tests/d09-host-source-identity.test.mjs tests/d09-public-artwork.test.mjs tests/d09-full-site-build.test.mjs tests/featured-excerpt-timeline.test.mjs > "$RUNNER_TEMP/d09-t3/PUBLIC-ART-CONTRACT.log" 2>&1; then
+            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d09-t3/PUBLIC-ART-CONTRACT.log" | tail -3 || true
+            if ! grep -qx '# tests 28' "$RUNNER_TEMP/d09-t3/PUBLIC-ART-CONTRACT.log" || ! grep -qx '# pass 28' "$RUNNER_TEMP/d09-t3/PUBLIC-ART-CONTRACT.log" || ! grep -qx '# fail 0' "$RUNNER_TEMP/d09-t3/PUBLIC-ART-CONTRACT.log"; then
+              echo D09_HOST_SOURCE_PUBLIC_ARTWORK_CONTRACT=REPORT_MISMATCH
+              exit 1
+            fi
             echo D09_HOST_SOURCE_PUBLIC_ARTWORK_CONTRACT=PASS
           else
             grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d09-t3/PUBLIC-ART-CONTRACT.log" | tail -3 || true
@@ -228,7 +234,7 @@ jobs:
             echo D09_CONSUMER_UX_FULL_LENGTH=PASS
           else
             echo D09_CONSUMER_UX_FULL_LENGTH=FAIL
-            grep -E '^check:consumer-ux FAILED \([0-9]+\)$' "$RUNNER_TEMP/d09-t3/CONSUMER-UX.log" | head -1 || true
+            grep -E '^check:consumer-ux FAILED \([0-9]+\)$|^ - (All artwork galleries|Retired examples|Starter structures|Examples must|Public header|Legacy starters|technical template gallery|Browser E2E|Workspace create invariant|Create funnel invariant)' "$RUNNER_TEMP/d09-t3/CONSUMER-UX.log" | cut -c1-180 | head -12 || true
             exit 1
           fi
       - name: Authored excerpt projection and interactive component qualification
@@ -238,10 +244,10 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD:src/lib/stage-dialogue-cue.ts)" = 1e8edabe21b6158b2eb16649b07cb9fc3c6f3142
           test "$(git rev-parse HEAD:src/lib/__tests__/stage-cue-prefix.test.ts)" = 53a45223b88cf7bc1ed0dfa908841675b8cf8472
-          test "$(git rev-parse HEAD:src/content/featured-work-preview.ts)" = ee2d9687d8e637de6d0aaadb3b1d8fa741574e6d
-          test "$(git rev-parse HEAD:src/content/__tests__/featured-work-preview.test.ts)" = c8cff4aae43b866ee25e6486d1f11134120d0429
-          test "$(git rev-parse HEAD:src/components/hop/FeaturedWorksGallery.tsx)" = 5b11c8697a611f26366e710c0759d8169375a913
-          test "$(git rev-parse HEAD:src/components/hop/__tests__/FeaturedWorkSpotlight.test.tsx)" = c37703b78b9a48caa78882b2f999c96fccb65fff
+          test "$(git rev-parse HEAD:src/content/featured-work-preview.ts)" = b982518b42e3a17e0de60ed94eb1740b36db1d56
+          test "$(git rev-parse HEAD:src/content/__tests__/featured-work-preview.test.ts)" = 231b0ec344473ea9519cc9f727e679a726b13022
+          test "$(git rev-parse HEAD:src/components/hop/FeaturedWorksGallery.tsx)" = a902695a3285cd7a8bd87401657efafff30fc8b3
+          test "$(git rev-parse HEAD:src/components/hop/__tests__/FeaturedWorkSpotlight.test.tsx)" = 519f5ca6dfa84697437ab2aa7972405173bea12f
           test "$(git rev-parse HEAD:src/content/featured-work-motion.ts)" = 3c3a1028373689483c9980b62220e1a9052d33e6
           test "$(git rev-parse HEAD:src/content/__tests__/featured-work-motion.test.ts)" = 7207f6e2e813b2b0b2d273439ddeed20e08a0e01
           test "$(git rev-parse HEAD:src/components/hop/__tests__/PublicArtworkCatalogue.test.tsx)" = 9430e3676e66b42e6371ee081ff6345be0871644
@@ -263,7 +269,7 @@ jobs:
             const message=(test.failureMessages??[]).join('\n');
             console.log('D09_EXCERPT_FAILURE='+JSON.stringify({file:(suite.name??'').split('/private-site/').at(-1),testHash:createHash('sha256').update(test.fullName??test.title??'').digest('hex').slice(0,12),kind:/AssertionError|expected .* to /i.test(message)?'ASSERTION':/timeout/i.test(message)?'TIMEOUT':'OTHER',line:Number(message.match(/\.test\.tsx?:(\d+):\d+/)?.[1]??0)}));
           }
-          if(r.numFailedTests||r.numPassedTests!==32)process.exit(1);
+          if(r.numFailedTests||r.numPassedTests!==36)process.exit(1);
           D09_EXCERPTS
           else
             failed=1
