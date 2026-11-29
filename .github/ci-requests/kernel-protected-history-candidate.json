@@ -1,0 +1,10 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "d487a285aab1c56accaa558082a3c2ce8c22b5f6",
+  "profile": "w07-protected-exchange-structure",
+  "pins": {
+    "t2Candidate": "b926893edc4532a6f35e4feb9e11e0a9f60aba7f",
+    "workflowKnowledge": "b3b3eb3f9a27c2366a27c7cff000a1c34c42d30f"
+  },
+  "reason": "Locate original Exchange snapshot and secure staging integration points without exposing private source"
+}
