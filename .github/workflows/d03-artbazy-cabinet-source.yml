@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/6ce498c73ece916ad8df1c5fede43e7efcabcdc2'
+      - 'ci/once/d03-artbazy-cabinet-source/b769b9becd343baee25ce090b464e2d40b1d4536'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -13,9 +13,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: 6ce498c73ece916ad8df1c5fede43e7efcabcdc2
-      SITE_TREE: 03632548018709c7ecb669188b10d36386a351d8
-      SUBJECT_PIN: 89892e0e0c9665a4fa0c0196d9abaeb1097545c0
+      SITE_PIN: b769b9becd343baee25ce090b464e2d40b1d4536
+      SITE_TREE: 72e54152aa894e0018ec966a1816cb174a44fa0d
+      SUBJECT_PIN: e14d3ff812dc00123b7ba45243a706e92505fb9d
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       D10_PIN: 196cf5eef40c1a1b81a10c53ff005a9fd170838a
       D10_PLAN_PIN: 67d609b5fc65e8bd4df4db8a557233261771b3b6
@@ -49,7 +49,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 6ce498c73ece916ad8df1c5fede43e7efcabcdc2
+          ref: b769b9becd343baee25ce090b464e2d40b1d4536
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -75,7 +75,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 89892e0e0c9665a4fa0c0196d9abaeb1097545c0
+          ref: e14d3ff812dc00123b7ba45243a706e92505fb9d
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -223,8 +223,8 @@ jobs:
           umask 077
           stage="$RUNNER_TEMP/d03-source"
           test "$(git -C private-d05-fact rev-parse HEAD)" = "$D05_FACT_PIN"
-          if bun private-subject/PROGRAM/2026-11-21/OS_SERVICES/verify-w5-cehovod-plan-fact-source.mjs "$GITHUB_WORKSPACE/private-d05-fact" >"$stage/D05_PLAN_FACT.log" 2>&1; then
-            grep -E '^D05_(NATIVE_PLAN_FACT_CASES|D03_PRODUCTION_FLOW|D03_DYNAMIC_REVIEW|D03_STARTED|D03_ACCEPTED|D03_COST_PROJECTION|D03_COST_MINOR|D03_MARGIN_MINOR)=' "$stage/D05_PLAN_FACT.log"
+          if bun private-subject/PROGRAM/2026-11-21/OS_SERVICES/verify-w5-cehovod-plan-fact-source.mjs "$GITHUB_WORKSPACE/private-d05-fact" "$GITHUB_WORKSPACE/private-d10-plan" >"$stage/D05_PLAN_FACT.log" 2>&1; then
+            grep -E '^D05_(NATIVE_PLAN_FACT_CASES|D03_PRODUCTION_FLOW|D03_DYNAMIC_REVIEW|D03_STARTED|D03_ACCEPTED|D03_COST_PROJECTION|D03_COST_MINOR|D03_MARGIN_MINOR|D03_ORDER_CYCLE|D03_CYCLE_TARGET_MINOR|D03_CYCLE_REVENUE_MINOR|D03_CYCLE_COST_MINOR|D03_CYCLE_MARGIN_MINOR)=' "$stage/D05_PLAN_FACT.log"
           else
             echo D05_PLAN_FACT=FAIL
             grep -oE 'ARTBAZY_D05_FACT_[A-Z_]+' "$stage/D05_PLAN_FACT.log" | sort -u || true
