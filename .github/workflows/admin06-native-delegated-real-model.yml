@@ -37,7 +37,8 @@ jobs:
         with:
           ref: ${{ env.CORE_PIN }}
           path: one-core
-          fetch-depth: 15
+          # Preserve the comparison base as witness-only commits accumulate.
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
@@ -77,7 +78,10 @@ jobs:
           foreach($p in @(@('exact-t2',$env:T2_PIN),@('one-core',$env:CORE_PIN),@('private-t3',$env:T3_PIN),@('private-agent',$env:AGENT_PIN))){
             if((& git -C $p[0] rev-parse HEAD).Trim() -cne $p[1]){throw 'ADMIN06_NATIVE_ROLE_PIN_CHANGED'}
           }
+          & git -C one-core cat-file -e "$env:CORE_BASE_PIN`^{commit}"
+          if($LASTEXITCODE -ne 0){throw 'ADMIN06_NATIVE_ROLE_BASE_MISSING'}
           $changed=@(& git -C one-core diff --name-only $env:CORE_BASE_PIN $env:CORE_PIN)
+          if($LASTEXITCODE -ne 0){throw 'ADMIN06_NATIVE_ROLE_DIFF_FAILED'}
           $expected=@('packages/t3-core/tests/admin06-native-signed-role-worker.py','packages/t3-core/tests/admin06-native-signed-roles.mjs','packages/t3-core/tests/t3-company-original-runtime-roundtrip.test.mjs','packages/t3-core/tests/t3-d1-original-kernel-registry.test.mjs','packages/t3-core/src/t3/access/original-kernel-registry-state.mjs','packages/t3-core/scripts/run-t3-product-core-tests.mjs','packages/t3-core/tests/admin06-native-company-kernel-witness.mjs')
           if(@(Compare-Object ($changed|Sort-Object) ($expected|Sort-Object)).Count -ne 0){throw 'ADMIN06_NATIVE_ROLE_PRODUCT_DELTA_CHANGED'}
           & node --check one-core/packages/t3-core/tests/admin06-native-signed-roles.mjs
@@ -96,6 +100,7 @@ jobs:
         run: |
           $ErrorActionPreference='Stop'
           $changed=@(& git diff --name-only $env:T3_BASE_PIN $env:T3_PIN)
+          if($LASTEXITCODE -ne 0){throw 'ADMIN06_T3_DELTA_READ_FAILED'}
           $expected=@('interop/workspace-result-carrier.mjs','tests/management-decision-receipt.test.mjs','interop/management-result-inbox.mjs','tests/management-result-inbox.test.mjs')
           if(@(Compare-Object ($changed|Sort-Object) ($expected|Sort-Object)).Count -ne 0){throw 'ADMIN06_T3_COMPLETE_RESULT_DELTA_CHANGED'}
           $log=Join-Path $env:RUNNER_TEMP 'admin06-complete-result-private.log'
