@@ -1536,6 +1536,60 @@ test("native relay negotiates original Workspace creation as an optional operati
   }
 });
 
+test("native relay negotiates original listObjects without widening its granted operations",async()=>{
+  for(const enabled of [false,true]){
+    const relay=createOriginalKernelNativeRelay({currentEpoch:()=>7,onAttach:()=>true});
+    try{
+      const {sessionId}=await relay.exchange({verb:"attach",payload:{sessionInfo:{
+        contract_version:"1.3.0",runtime_version:"0.3.6",
+        service_id:"iwxa.admin-center.workspace",mode:"ready",
+        granted_operations:["t1.getWorkspace","t1.getObject","t1.listEventsSince",
+          "t1.commitObjectGraph",...(enabled?["t1.listObjects"]:[])]}}},7);
+      const native=relay.nativeKernel;
+      assert.equal(native.hasOperation("t1.listObjects"),enabled);
+      const input={workspace_id:"workspace:business",include_deleted:true};
+      if(!enabled){
+        assert.throws(()=>native.listObjects(input),{code:"T3_D3_ORIGINAL_KERNEL_NOT_CONNECTED"});
+        continue;
+      }
+      const pending=native.listObjects(input);
+      input.workspace_id="workspace:other";
+      const command=await relay.exchange({verb:"next",payload:{sessionId}},7);
+      assert.equal(command.method,"listObjects");
+      assert.deepEqual(command.args,[{workspace_id:"workspace:business",include_deleted:true}]);
+      const result=[{object_id:"company:work:example",workspace_id:"workspace:business"}];
+      await relay.exchange({verb:"result",payload:{sessionId,id:command.id,ok:true,result}},7);
+      assert.deepEqual(await pending,result);
+      assert.equal(native.hasOperation("t1.putObject"),false);
+    }finally{relay.close();}
+  }
+});
+
+test("independent management transport bootstrap does not create browser D1 read permission",async()=>{
+  let allowed=false,attaches=0;
+  const relay=createOriginalKernelNativeRelay({currentEpoch:()=>1,onAttach:()=>{attaches++;return true;},
+    managementApplicationBootstrap:()=>allowed});
+  const f=await fixture({originalKernelRelayFor:()=>relay});
+  const stop=f.browser.subscribeSignedAccessInvalidation(()=>{});
+  try{
+    assert.deepEqual(await f.browser.originalKernelRelay("available",{}),
+      {managementApplicationBootstrap:false});
+    allowed=true;
+    assert.deepEqual(await f.browser.originalKernelRelay("available",{}),
+      {managementApplicationBootstrap:true});
+    assert.equal(await f.browser.signedKernelAccess("getWorkspace"),null);
+    assert.equal(await f.browser.signedKernelAccess("listObjects"),null);
+    assert.equal(await f.browser.signedKernelAccess("createWorkspace"),null);
+    assert.equal(relay.attached,false);
+    assert.equal(attaches,0);
+    await assert.rejects(f.browser.originalKernelRelay("available",{actorId:"person:forged"}),
+      {code:"T3_D3_ORIGINAL_KERNEL_RELAY_REQUEST_INVALID"});
+    allowed=false;
+    assert.deepEqual(await f.browser.originalKernelRelay("available",{}),
+      {managementApplicationBootstrap:false});
+  }finally{stop();relay.close();await f.close();}
+});
+
 
 test("Workflow uses the existing signed Control and isolated carrier, not a raw Task owner",async()=>{
   const methods=["overview","inspect","previewHandoff","previewContinuation","recoverContinuation",
