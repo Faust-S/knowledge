@@ -59,7 +59,7 @@ jobs:
             label="$1"; shift
             logfile="$RUNNER_TEMP/d11-$label.log"
             set +e
-            node --test --test-reporter=tap "$@" > "$logfile" 2>&1
+            node --experimental-strip-types --test --test-reporter=tap "$@" > "$logfile" 2>&1
             code=$?
             set -e
             echo "$label"
