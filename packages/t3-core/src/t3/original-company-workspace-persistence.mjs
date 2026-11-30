@@ -250,9 +250,68 @@ export function createTrustedCompanyAcceptedWorkflowResultReader({
   return Object.freeze({readAccepted});
 }
 
+// Initiative manager work has no incoming signed assignment. Store its
+// already Human-accepted original Agent Result as one immutable business
+// document and Event in the SAME signed Workspace. It is not a Task carrier,
+// employee acceptance, separate Apply, or a second store.
+export const ORIGINAL_MANAGEMENT_ANALYSIS_SCHEMA='iwxa.t3.management-analysis';
+const MANAGEMENT_DOCUMENT='IWXA_T3_MANAGEMENT_ANALYSIS_DOCUMENT/1';
+const MANAGEMENT_RECORD='IWXA_T3_MANAGEMENT_ANALYSIS_RECORD/1';
+const MANAGEMENT_EVENT='iwxa.company.management-analysis.published';
+const managementScopeKeys=['organizationId','workspaceId','personId','contextEpoch'];
+const analysisKeys=[...managementScopeKeys,'submissionId','agentTaskId','objectiveSha256','resultId','sources','contentSha256'];
+function managementSelection(input){
+  requireThat(input&&typeof input==='object'&&!Array.isArray(input)&&
+    Object.keys(input).length===analysisKeys.length&&analysisKeys.every(k=>Object.hasOwn(input,k))&&
+    managementScopeKeys.slice(0,3).every(k=>id(input[k]))&&Number.isSafeInteger(input.contextEpoch)&&input.contextEpoch>=0&&
+    typeof input.submissionId==='string'&&/^[a-f0-9]{32}$/.test(input.submissionId)&&
+    input.agentTaskId==='TASK-CHAT-'+digest(input.submissionId).slice(0,24)&&
+    hex(input.objectiveSha256)&&id(input.resultId)&&/^RES-[A-Za-z0-9_-]+$/.test(input.resultId)&&
+    hex(input.contentSha256)&&Array.isArray(input.sources)&&input.sources.length<=8&&
+    input.sources.every(r=>r&&Object.keys(r).length===2&&hex(r.packageSha256)&&hex(r.previewDigest))&&
+    new Set(input.sources.map(r=>r.packageSha256)).size===input.sources.length,
+    'T3_MANAGEMENT_ANALYSIS_PUBLICATION_SELECTION_INVALID');
+  return Object.freeze({...input,sources:Object.freeze(input.sources.map(r=>Object.freeze({...r})))});
+}
+function managementLocator(selection){
+  const token=digest(JSON.stringify([selection.organizationId,selection.workspaceId,
+    selection.personId,selection.submissionId]));
+  return {workspace_id:selection.workspaceId,object_id:'company:analysis:'+token,idempotency_key:token};
+}
+function managementDocument(text,selection){
+  requireThat(typeof text==='string'&&text.length>0&&text.length<=2000000&&digest(text)===selection.contentSha256,
+    'T3_MANAGEMENT_ANALYSIS_PUBLICATION_CONTENT_CHANGED');
+  let doc;
+  try{doc=JSON.parse(text);}catch{fail('T3_MANAGEMENT_ANALYSIS_PUBLICATION_CONTENT_CHANGED');}
+  requireThat(doc?.schema===MANAGEMENT_DOCUMENT&&
+    eq(doc,selection,['organizationId','workspaceId','personId','submissionId','agentTaskId','objectiveSha256','resultId'])&&
+    typeof doc.objective==='string'&&doc.objective.trim()===doc.objective&&doc.objective.length>0&&
+    doc.objective.length<=6000&&digest(doc.objective)===selection.objectiveSha256&&
+    JSON.stringify(doc.sources)===JSON.stringify(selection.sources)&&
+    typeof doc.acceptedResultText==='string'&&acceptedCompanyArtifactId({result:doc.acceptedResultText})===selection.resultId&&
+    JSON.parse(doc.acceptedResultText).origin.agent_task_id===selection.agentTaskId,
+    'T3_MANAGEMENT_ANALYSIS_PUBLICATION_ACCEPTED_RESULT_REQUIRED');
+  return doc;
+}
+function managementData(selection,text){
+  const doc=managementDocument(text,selection);
+  return {schema:MANAGEMENT_RECORD,organizationId:selection.organizationId,workspaceId:selection.workspaceId,
+    personId:selection.personId,submissionId:selection.submissionId,agentTaskId:selection.agentTaskId,
+    objectiveSha256:selection.objectiveSha256,resultId:selection.resultId,
+    contentSha256:selection.contentSha256,sourceCount:selection.sources.length,
+    title:doc.objective,mimeType:'application/json',text};
+}
+function managementEvent(data,where){
+  return {event_type:MANAGEMENT_EVENT,payload:{schema:MANAGEMENT_RECORD,objectId:where.object_id,
+    organizationId:data.organizationId,workspaceId:data.workspaceId,personId:data.personId,
+    submissionId:data.submissionId,agentTaskId:data.agentTaskId,resultId:data.resultId,
+    objectiveSha256:data.objectiveSha256,contentSha256:data.contentSha256}};
+}
+
 export function createTrustedOriginalCompanyWorkspacePersistence({
   kernel,selectSignedAccess,readOriginalSignedTask,
   readInstalledCompanyArtifact,isHostActive,
+  readOriginalManagementHolder=null,readInstalledManagementAnalysis=null,
 }={}){
   requireThat(kernel?.sessionInfo?.contract_version==='1.3.0'&&
     typeof kernel.hasOperation==='function'&&
@@ -464,6 +523,137 @@ export function createTrustedOriginalCompanyWorkspacePersistence({
       throw error;
     }finally{inFlight=false;}
   }
+  function currentManagement(selection){
+    active();
+    requireThat(typeof readOriginalManagementHolder==='function'&&
+      typeof readInstalledManagementAnalysis==='function','T3_MANAGEMENT_ANALYSIS_PUBLICATION_OWNER_REQUIRED');
+    const view=readOriginalManagementHolder(selection);
+    requireThat(view?.schema==='IWXA_T3_ORIGINAL_MANAGEMENT_HOLDER_SESSION/1'&&
+      eq(view,selection,managementScopeKeys)&&view.originalReadback===true&&view.independentHolder===true&&
+      view.holderProofVerified===true&&Date.parse(view.holderProofValidUntil)>Date.now()&&
+      view.productionActivation===false&&view.authorizationEstablished===false&&id(view.credentialKeyId)&&
+      ['observe','issue','review','apply','provision','receive'].some(k=>view.groupStates?.[k]==='SIGNED_ACTIVE')&&
+      (selection.sources.length===0||view.groupStates?.review==='SIGNED_ACTIVE'),
+      'T3_MANAGEMENT_ANALYSIS_PUBLICATION_HOLDER_CHANGED');
+    return view.credentialKeyId;
+  }
+  async function observeManagement(selection,reader,assertCurrent){
+    const where=managementLocator(selection);
+    await assertCurrent();
+    const ws=await observeCompanyWorkspace(selection,reader);
+    requireThat(ws!==null,'T3_MANAGEMENT_ANALYSIS_PUBLICATION_WORKSPACE_REQUIRED');
+    let row;
+    try{row=await reader.getObject(where.workspace_id,where.object_id);}
+    catch(error){if(readOnlyAbsent(error))row=null;else throw error;}
+    if(!row){await assertCurrent();return {where,record:null};}
+    const record=row.object;
+    requireThat(record?.object_id===where.object_id&&record.workspace_id===where.workspace_id&&
+      record.schema_id===ORIGINAL_MANAGEMENT_ANALYSIS_SCHEMA&&record.schema_version==='1.0.0'&&
+      record.revision===1&&record.deleted!==true&&record.deleted_at==null,
+      'T3_MANAGEMENT_ANALYSIS_PUBLICATION_OBJECT_CHANGED');
+    const expected=managementData(selection,record.data?.text);
+    requireThat(Object.keys(record.data).length===Object.keys(expected).length&&eq(record.data,expected,Object.keys(expected)),
+      'T3_MANAGEMENT_ANALYSIS_PUBLICATION_CONTENT_CHANGED');
+    const e=managementEvent(expected,where),events=await reader.listEventsSince(where.workspace_id);
+    requireThat(events.filter(v=>v.workspace_id===where.workspace_id&&v.object_id===where.object_id&&
+      v.event_type===e.event_type&&v.revision===1&&v.idempotency_key===where.idempotency_key&&
+      Object.keys(v.payload??{}).length===Object.keys(e.payload).length&&eq(v.payload,e.payload,Object.keys(e.payload))).length===1,
+      'T3_MANAGEMENT_ANALYSIS_PUBLICATION_EVENT_CHANGED');
+    await assertCurrent();
+    return {where,record};
+  }
+  function managementReceipt(selection,seen,alreadyCommitted=false){
+    return Object.freeze({schema:'IWXA_T3_MANAGEMENT_ANALYSIS_PUBLICATION/1',
+      organizationId:selection.organizationId,workspaceId:selection.workspaceId,personId:selection.personId,
+      submissionId:selection.submissionId,agentTaskId:selection.agentTaskId,resultId:selection.resultId,
+      contentSha256:selection.contentSha256,originalObjectId:seen.where.object_id,
+      state:seen.record?'MANAGEMENT_ANALYSIS_PUBLISHED':'OUTCOME_UNKNOWN',
+      originalKernelReadback:seen.record!==null,alreadyCommitted,
+      retrySafe:false,deliveredToCompany:false,decisionMade:false,applicationPerformed:false});
+  }
+  async function managementReader(selection){
+    const credential=currentManagement(selection);
+    const shared=await sharedReadBinding({...selection,executorId:selection.personId});
+    const assertCurrent=async()=>{
+      requireThat(currentManagement(selection)===credential,'T3_MANAGEMENT_ANALYSIS_PUBLICATION_HOLDER_CHANGED');
+      await shared.currentContext();
+    };
+    await assertCurrent();
+    return {reader:shared.binding,assertCurrent,credential};
+  }
+  async function recoverManagementAnalysis(input){
+    const selection=managementSelection(input);
+    const {reader,assertCurrent}=await managementReader(selection);
+    const seen=await observeManagement(selection,reader,assertCurrent);
+    return managementReceipt(selection,seen,seen.record!==null);
+  }
+  async function commitManagementAnalysis(input){
+    requireThat(!inFlight&&!unknown,'T3_COMPANY_ORIGINAL_PREVIOUS_OUTCOME_UNKNOWN');
+    inFlight=true;
+    let dispatched=false;
+    try{
+      const selection=managementSelection(input);
+      const {reader,assertCurrent,credential}=await managementReader(selection);
+      const readCore=async()=>{
+        const value=await readInstalledManagementAnalysis(structuredClone(selection));
+        requireThat(value?.schema==='IWXA_AGENT_MANAGEMENT_ANALYSIS_PUBLICATION_SOURCE/1'&&
+          value.humanAccepted===true&&value.originalCoreReadback===true&&
+          value.contentSha256===selection.contentSha256,
+          'T3_MANAGEMENT_ANALYSIS_PUBLICATION_ACCEPTED_RESULT_REQUIRED');
+        const data=managementData(selection,value.text);
+        await assertCurrent();
+        return data;
+      };
+      const data=await readCore();
+      const existing=await observeManagement(selection,reader,assertCurrent);
+      if(existing.record)return managementReceipt(selection,existing,true);
+      const recent=await readCore();
+      requireThat(eq(recent,data,Object.keys(data)),'T3_MANAGEMENT_ANALYSIS_PUBLICATION_CONTENT_CHANGED');
+      const where=existing.where;
+      const access=selectSignedAccess('commitObjectGraph');
+      requireThat(access&&typeof access.currentContext==='function','T3_MANAGEMENT_ANALYSIS_PUBLICATION_WRITE_REQUIRED');
+      const checked=Object.freeze({
+        currentContext:async()=>{
+          active();
+          const ctx=await access.currentContext();
+          requireThat(ctx?.kind==='CORP'&&ctx.organization_id===selection.organizationId&&
+            ctx.principal_id===selection.organizationId&&ctx.actor_id===selection.personId&&
+            ctx.workspace_id===selection.workspaceId&&ctx.resource===selection.workspaceId&&
+            ctx.purpose==='workspace.work','T3_MANAGEMENT_ANALYSIS_PUBLICATION_WRITE_SCOPE_CHANGED');
+          return ctx;
+        },
+        actionFor:async operation=>{
+          const action=await access.actionFor(operation);
+          requireThat(action==='object.write','T3_MANAGEMENT_ANALYSIS_PUBLICATION_WRITE_REQUIRED');
+          return action;
+        },
+        operationDigest:value=>access.operationDigest(value),
+        authorize:request=>access.authorize(request),
+        verifyDecisionBinding:(request,decision)=>access.verifyDecisionBinding(request,decision),
+      });
+      const writer=createSubjectKernelBinding({kernel,access:checked,isHostActive,
+        commitObjectGraphPrecondition:({command})=>currentManagement(selection)===credential&&
+          command.object.object_id===where.object_id&&command.idempotency_key===where.idempotency_key&&
+          command.object.data.contentSha256===selection.contentSha256,
+        onCommitObjectGraphDispatch:()=>{dispatched=true;}});
+      await assertCurrent();
+      const receipt=await writer.commitObjectGraph({workspace_id:where.workspace_id,
+        idempotency_key:where.idempotency_key,
+        object:{object_id:where.object_id,schema_id:ORIGINAL_MANAGEMENT_ANALYSIS_SCHEMA,
+          schema_version:'1.0.0',base_revision:0,data},
+        relation_puts:[],relation_deletes:[],event:managementEvent(data,where)});
+      requireThat(receipt?.object?.object_id===where.object_id&&receipt.object.workspace_id===where.workspace_id,
+        'T3_MANAGEMENT_ANALYSIS_PUBLICATION_RECEIPT_CHANGED');
+      const seen=await observeManagement(selection,reader,assertCurrent);
+      requireThat(seen.record!==null,'T3_MANAGEMENT_ANALYSIS_PUBLICATION_READBACK_MISSING');
+      return managementReceipt(selection,seen);
+    }catch(error){
+      if(dispatched)unknown=true;
+      if(error&&typeof error==='object')error.outcome=dispatched||unknown?'UNKNOWN':'DENIED';
+      throw error;
+    }finally{inFlight=false;}
+  }
   return Object.freeze({commit,read,recover,readSharedResult,readAcceptedResultForTransfer,
+    commitManagementAnalysis,recoverManagementAnalysis,
     get outcomeUnknown(){return unknown;}});
 }
