@@ -1,103 +1,47 @@
-name: Admin Center 0.6 complete management document catalogue
+name: Admin Center 0.6 exact management page native retry
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/2a85af7bb28c84eba3e2a69f4191707d3347c107']
     paths: ['.github/workflows/admin06-management-followup.yml']
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: admin06-management-document-continuation
   cancel-in-progress: false
 jobs:
-  center-source:
+  previous-source-evidence:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/Center
-          ref: '8da00dd7aac31ec795a7c63f482b0dcc812fec6c'
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/Atlas
-          ref: ec2a48aecb2efe1ca3a97739977be6992d4b8a60
-          path: vendor/atlas
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/Br-test
-          ref: 7cfb17870042cac824644140b7f0a587e244a20e
-          path: vendor/brtest
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.16.0'
-      - name: Verify exact source and run existing management continuation and navigation
+      - name: Verify previous exact source qualifications without repetition
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = '8da00dd7aac31ec795a7c63f482b0dcc812fec6c'
-          node --test tests/management-analysis-followup.test.mjs tests/management-overview.test.mjs tests/workspace-result-review.test.mjs
-      - name: Existing full Center source regression and TypeScript Vite
-        run: |
-          npm install --no-audit --no-fund
-          npm test
-          npm run build
-  original-core:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 'd5c10e67849789a0f4ff2b5d62bc366d99388984'
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.16.0'
-      - name: Original Object Event publication and complete bounded catalogue
-        working-directory: packages/t3-core
-        run: |
-          test "$(git rev-parse HEAD)" = 'd5c10e67849789a0f4ff2b5d62bc366d99388984'
-          node --test tests/t3-original-management-analysis-publication.test.mjs tests/t3-original-company-workspace-persistence.test.mjs tests/t3-company-workspace-readback.test.mjs tests/t3-corporate-business-exchange.test.mjs
-          npm ci --ignore-scripts --no-audit --no-fund
-          npx --no-install vitest run tests/exchange/company-management-readback.dom.test.tsx tests/exchange/export-signed-whole-workspace.dom.test.tsx
-          npm run typecheck
-          npm run build
-  original-native-owner:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/T3
-          ref: 'ec8a4df72ffb3a3853049c1bed241474adebdc58'
-          path: private-t3
-          token: ${{ secrets.T3 || secrets.DOMEN }}
-          persist-credentials: false
-          show-progress: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.16.0'
-      - name: Original signed management owner and authority regression
-        working-directory: private-t3
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = 'ec8a4df72ffb3a3853049c1bed241474adebdc58'
-          log="$RUNNER_TEMP/admin06-catalogue-private.log"
-          node --check interop/native-admin-d3.mjs >"$log" 2>&1 || { echo ORIGINAL_NATIVE_ADMIN_SYNTAX_FAIL; exit 1; }
-          node --test tests/admin-original-host-port.test.mjs tests/management-task-inventory.test.mjs tests/management-analysis-admission.test.mjs tests/management-result-inbox.test.mjs tests/control-admin-interop.test.mjs >"$log" 2>&1 || { echo ORIGINAL_MANAGEMENT_OWNER_REGRESSION_FAIL; grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true; exit 1; }
-          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log"
-      - name: Destroy private original source and logs
-        if: always()
-        shell: bash
-        run: |
-          rm -rf "$GITHUB_WORKSPACE/private-t3" "$RUNNER_TEMP/admin06-catalogue-private.log"
-          test ! -e "$GITHUB_WORKSPACE/private-t3"
-          test ! -e "$RUNNER_TEMP/admin06-catalogue-private.log"
+          gh api repos/Faust-S/knowledge/actions/runs/46416138780 > "$RUNNER_TEMP/source-run.json"
+          gh api 'repos/Faust-S/knowledge/actions/runs/46416138780/jobs?per_page=100' > "$RUNNER_TEMP/source-jobs.json"
+          python - <<'PY'
+          import json, os, pathlib
+          root = pathlib.Path(os.environ["RUNNER_TEMP"])
+          run = json.loads((root / "source-run.json").read_text())
+          jobs = json.loads((root / "source-jobs.json").read_text())["jobs"]
+          if run["head_sha"] != "194fecaf745f529370f8f178263e95054ba69c3c" or run["status"] != "completed":
+              raise SystemExit("PRIOR_SOURCE_RUN_IDENTITY_MISMATCH")
+          expected = {
+              141839192621: ("center-source", "Existing full Center source regression and TypeScript Vite"),
+              141839192755: ("original-core", "Original Object Event publication and complete bounded catalogue"),
+              141839192397: ("original-native-owner", "Original signed management owner and authority regression"),
+          }
+          for ident, (name, step) in expected.items():
+              matches = [j for j in jobs if j["id"] == ident and j["name"] == name and j["conclusion"] == "success"]
+              if len(matches) != 1 or sum(s["name"] == step and s["conclusion"] == "success" for s in matches[0]["steps"]) != 1:
+                  raise SystemExit("PRIOR_SOURCE_QUALIFICATION_MISSING:" + name)
+          print("CENTER_CORE_T3_PREVIOUS_EXACT_SOURCE_QUALIFICATION=PASS_REUSED")
+          PY
   center-native-page:
-    needs: [center-source, original-core, original-native-owner]
+    needs: previous-source-evidence
     runs-on: windows-2022
     timeout-minutes: 45
     steps:
@@ -130,9 +74,21 @@ jobs:
           if($LASTEXITCODE -ne 0){throw 'CENTER_DEPS_FAIL'}
           npm run build
           if($LASTEXITCODE -ne 0){throw 'CENTER_UI_FAIL'}
+      - name: Resolve native dependencies once for exact checked-out public Center
+        working-directory: src-tauri
+        shell: pwsh
+        run: |
+          if (!(Test-Path -LiteralPath Cargo.lock -PathType Leaf)) {
+            cargo generate-lockfile
+            if($LASTEXITCODE -ne 0){throw 'CENTER_CARGO_LOCK_GENERATION_FAIL'}
+          }
+          if (!(Test-Path -LiteralPath Cargo.lock -PathType Leaf)) {throw 'CENTER_CARGO_LOCK_MISSING'}
+          Write-Host ('CENTER_CARGO_LOCK_SHA256='+((Get-FileHash -Algorithm SHA256 Cargo.lock).Hash.ToLowerInvariant()))
       - name: Compile existing native Center and test exact management page boundary
         working-directory: src-tauri
         shell: pwsh
         run: |
+          $before=(Get-FileHash -Algorithm SHA256 Cargo.lock).Hash
           cargo test --locked management_analysis_page_boundary_tests -- --nocapture
           if($LASTEXITCODE -ne 0){throw 'CENTER_NATIVE_MANAGEMENT_PAGE_FAIL'}
+          if((Get-FileHash -Algorithm SHA256 Cargo.lock).Hash -cne $before){throw 'CENTER_CARGO_LOCK_CHANGED'}
