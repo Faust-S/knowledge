@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-t3-040-release",
+  "prepared_sha": "a452d9cdeef16980549469bd946d06cd7473e5ec",
+  "profile": "t3-040-professional-integration",
+  "revisions": {
+    "site": "2d57f6189d9df7edcddac628fbcd252d5eb08370",
+    "subject": "bba21aee6b649afc53a6a9a6adba8c6e53e20faf",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "bli": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
