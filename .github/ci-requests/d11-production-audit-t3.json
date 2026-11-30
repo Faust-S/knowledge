@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-production-audit-t3",
+  "prepared_sha": "fba898af951250dbb36757b42ba8c50c4cdef824",
+  "profile": "production-audit-t3",
+  "revisions": {
+    "domain": "7d894863ff6cd637e5cd2edcded4635c9e96a310",
+    "site": "d17a60b377ff279d5f7f017611b98f848cbedab4",
+    "t3": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
