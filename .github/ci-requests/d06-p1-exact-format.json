@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "site": "a46f9ec097492a7903d0ab7d5b505bc56ec37aa7",
+  "siteTree": "5f2973fe44b776a63ddba6ef20b19ced5c8c2374",
+  "profile": "p1-pinned-prettier-only-no-private-source-output",
+  "attempt": 1,
+  "failedRun": 46408463321,
+  "failedJob": 141812826265,
+  "workflow": "d06-p1-exact-format",
+  "prepared": "d3556167c644845359d7632013adbb69781b9777",
+  "reason": "Compute exact locked Prettier formatting coordinates on corrected test candidate; do not run additional browser gates or publish private sources"
+}
