@@ -1,7 +1,7 @@
-name: D10 final release recovery and Russian interface qualification
+name: D10 final localized product journeys and release qualification
 on:
   push:
-    branches: [ci/once/d10-release-recovery-4926e9c9]
+    branches: [ci/once/d10-release-localized-journeys-ec3c9a1]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 4926e9c9aab095c11027bc669445c1e8559a0e2c
+          ref: ec3c9a1fe41ac30ddbc15b662262d20f07f182e6
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
