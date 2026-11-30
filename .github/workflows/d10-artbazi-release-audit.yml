@@ -1,7 +1,7 @@
-name: D10 current static assembly coordination and semantic qualification
+name: D10 public payload and static case qualification
 on:
   push:
-    branches: [ci/once/d10-static-coordination-3bf5582]
+    branches: [ci/once/d10-public-payload-9df9b1ee]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 3bf558235241709b0f05603def2ae654381f483a
+          ref: 9df9b1ee36de9c74ffcc580b82d6c109cc5a7566
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -51,16 +51,17 @@ jobs:
           run_gate check:prerender-analytics
           run_gate check:types
           run_gate lint:semantic
+          run_gate check:group-e
+          run_gate check:materials
           run_gate build:static
-          test -f dist/index.html && test -f dist/404.html && test ! -e .d10-t3-build-lock
-          count=$(find dist -type f | wc -l)
-          echo "D10_COORD_STATIC_FILES=$count"
-          before=$(find dist -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
-          if npm run build:static > "$RUNNER_TEMP/d10-coord-repeat.log" 2>&1; then echo D10_COORD_REPEAT_REJECT=FAIL; exit 1; fi
-          grep -q D10_STATIC_DIST_OCCUPIED "$RUNNER_TEMP/d10-coord-repeat.log"
-          if npm exec -- tsx scripts/prerender.ts > "$RUNNER_TEMP/d10-coord-direct.log" 2>&1; then echo D10_COORD_DIRECT_REJECT=FAIL; exit 1; fi
-          grep -q D10_BUILD_LOCK_REQUIRED "$RUNNER_TEMP/d10-coord-direct.log"
-          after=$(find dist -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
-          test "$before" = "$after" && test ! -e .d10-t3-build-lock
-          echo D10_COORD_REPEAT_AND_DIRECT_REJECT=PASS
-          echo D10_COORD_STATIC_TREE_UNCHANGED=PASS
+          run_gate check:links
+          run_gate check:assets
+          log="$RUNNER_TEMP/d10-coord-payload.log"
+          if npm run check:public-payload > "$log" 2>&1; then
+            grep -E '^D10_(PAYLOAD=[A-Z0-9]+:[0-9]+:[0-9]+:[0-9]+:[0-9]+:[0-9]+|PAYLOAD_CASE_SSR=[0-9]+|PAYLOAD_FONT_BYTES=[0-9]+|PUBLIC_PAYLOAD=PASS)$' "$log"
+          else
+            echo "::error::D10_PUBLIC_PAYLOAD=FAIL"
+            grep -oE 'D10_PAYLOAD_[A-Z_]+' "$log" | sort -u | head -20 || true
+            exit 1
+          fi
+          echo D10_PUBLIC_STATIC_CANDIDATE=PASS
