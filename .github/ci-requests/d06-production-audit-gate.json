@@ -1,0 +1,21 @@
+{
+  "site": "b2f3b0ee1f55b9c9e28b2c22a72ac14ae469a816",
+  "siteTree": "22ec0f0862cf4a6a79b3394dfbcff4a31b9ec301",
+  "owner": "4df21492e6fd92d40f483b553e2a968f455dd7b1",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "coreTree": "a47dcb97a932a9cc77b8870fdbba87bedd349ab3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "archive": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+  "profile": "t3-040-production-audit-exact",
+  "attempt": 1,
+  "ownerTree": "ad5be3ca41d55868c46bfa5e7487777fe7e0c9b7",
+  "addressedControlRun": 46406793512,
+  "addressedControlJob": 141807120397,
+  "previousFailedRun": 46421948251,
+  "schema": "IWXA_CI_ONCE/1",
+  "priorExactTechnicalRun": 46421948251,
+  "priorExactTechnicalJob": 141859071230,
+  "workflow": "d06-production-audit-gate",
+  "prepared": "9fe3d282d801cf37aaec41731f819022f6d67486",
+  "reason": "Exact production audit candidate: direct T3 build, dependency cleanup, publication guard, expanded links, retained functional regression and origin-bound production build; no private output delivery or product acceptance"
+}
