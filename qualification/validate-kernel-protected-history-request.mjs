@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-original-personal-data-action",pins:{"core":"1d2fb32ee5545bc193918fd64221f210ac45f253","coreTree":"01b758bbe046a7d8edb0efa5cabd4c531a9c21ee"},reason:"Qualify original production proof environment and separate scoped DATA and ACTION ports with ephemeral qualification credentials"});
+assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-first-run-workflow-availability",pins:{"core":"70b17618303ab1d35c920f45fcdfa3d6c2df6139","coreTree":"1e9bbfa01f36d2bc412a0440e0e2ea3e6d988432"},reason:"Qualify original Workflow negotiation after signed first-run creation and readback"});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');
