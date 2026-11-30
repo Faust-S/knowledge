@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-t3-040-release",
+  "prepared_sha": "89a1d771327942bf9f69ea5c6563f1e431828c8f",
+  "profile": "qualified-local-release-runner-exact-parent",
+  "revisions": {
+    "handoff": "a1a6e10a5082de5de7415c0cf5d7d4a799cd8e36",
+    "site": "d6c285e0f4656c72fd7223ef62e72bf3aa55ce75"
+  }
+}
