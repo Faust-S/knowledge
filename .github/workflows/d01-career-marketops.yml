@@ -24,18 +24,18 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=29bd449103ba8f9b544ded6623a9a8ef919933c5 --revision subject=7c3c81c6c154f07eea50584ba95641444fae6fbe --revision marketops=db9de0503f587a82881a6845a6a8600383c1a23e --revision marketops_site=e182445d53741cc322b35901245e20c9ad05f00a --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=5a9143895545bce2e98c6de96f5739ef360ccdce --revision club_site=6392efa0d1109abf6ad3aeb429b2b73736e09137
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=76fb5bf9c220138d7f30c49bc9605fd4adc171dc --revision subject=531bccf89a272bceb002779cd53625da528f369d --revision marketops=db9de0503f587a82881a6845a6a8600383c1a23e --revision marketops_site=e182445d53741cc322b35901245e20c9ad05f00a --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=5a9143895545bce2e98c6de96f5739ef360ccdce --revision club_site=6392efa0d1109abf6ad3aeb429b2b73736e09137
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 29bd449103ba8f9b544ded6623a9a8ef919933c5
+          ref: 76fb5bf9c220138d7f30c49bc9605fd4adc171dc
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn
-          ref: 7c3c81c6c154f07eea50584ba95641444fae6fbe
+          ref: 531bccf89a272bceb002779cd53625da528f369d
           path: private/domain
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -87,8 +87,8 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = 29bd449103ba8f9b544ded6623a9a8ef919933c5
-          test "$(git -C private/domain rev-parse HEAD)" = 7c3c81c6c154f07eea50584ba95641444fae6fbe
+          test "$(git -C private/site rev-parse HEAD)" = 76fb5bf9c220138d7f30c49bc9605fd4adc171dc
+          test "$(git -C private/domain rev-parse HEAD)" = 531bccf89a272bceb002779cd53625da528f369d
           test "$(git -C private/marketops rev-parse HEAD)" = db9de0503f587a82881a6845a6a8600383c1a23e
           test "$(git -C private/marketops-site rev-parse HEAD)" = e182445d53741cc322b35901245e20c9ad05f00a
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
@@ -138,6 +138,7 @@ jobs:
           done
           cmp --silent private/domain/models/assistant-consultation-cases.json private/site/qa/d01-product-witness-2026-10-26/assistant-consultation-cases.json
           cmp --silent private/domain/learning-journey/professional-work.mjs private/site/study/services/professional-work.mjs
+          cmp --silent private/domain/learning-journey/professional-repeat-plan.mjs private/site/study/services/professional-repeat-plan.mjs
           cmp --silent private/domain/learning-journey/professional-work.mjs private/site/t2/domain-modules/learn-results/professional-work.mjs
           echo D01_D08_INPUT_IDENTITY=PASS
       - name: Original MarketOps route, schema and business factory interoperability
