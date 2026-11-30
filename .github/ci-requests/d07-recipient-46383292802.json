@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 recipient transport of exact existing ciphertext",
+  "site": "76828bc88ec4a0ec8eee9a8fea14c69e494564fa",
+  "tree": "0011569afbab2006350b6047e6185df08ab111d42427bea4a1186dced19693a4",
+  "transit": "020d2ce52a94837f51c28c6c4d8f874484ec6996",
+  "run": "46383292802",
+  "publish": "ciphertext-only"
+}
