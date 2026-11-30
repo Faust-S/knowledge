@@ -1,6 +1,6 @@
-# D02 H6.14 targeted source verification only, in the existing immutable D02 lane.
+# D02 H6.15 targeted source verification only, in the existing immutable D02 lane.
 # No private artifacts, Host build, browser, or product acceptance.
-name: D02 Club H6.14 saved participation Exchange source qualification
+name: D02 Club H6.15 interrupted participation recovery source qualification
 on:
   workflow_dispatch:
   push:
@@ -35,18 +35,27 @@ jobs:
           set -euo pipefail
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-t3-040-release \
-            --profile t3-040-h6-14-saved-exchange-source --revision site=fd89b2240a928de7b9610864ef243a2de644114a
+            --profile t3-040-h6-15-participation-recovery-source --revision site=b63421b030366eb63fb3a0717c738af18256f0b6 --revision subject=b2d6af7182e72b0c31e0911887cc715396624fc9
       - name: Preserve original LF bytes
         run: git config --global core.autocrlf false
       - name: Exact private Club source
         uses: actions/checkout@v4
         with:
           repository: Faust-S/club.iwxa.ru
-          ref: fd89b2240a928de7b9610864ef243a2de644114a
+          ref: b63421b030366eb63fb3a0717c738af18256f0b6
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 1
           path: site
+      - name: Exact private canonical source
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/club
+          ref: b2d6af7182e72b0c31e0911887cc715396624fc9
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          fetch-depth: 1
+          path: subject
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
@@ -55,14 +64,36 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "fd89b2240a928de7b9610864ef243a2de644114a"
+          test "$(git rev-parse HEAD)" = "b63421b030366eb63fb3a0717c738af18256f0b6"
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
           import {execFileSync} from 'node:child_process';
           const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
-          const pins={"runtime/club-module":"24304baef73aee32986923b074cbef7fde5bd21f","runtime/t3-platform":"521b549f29293fbe3c5c2b8467466504ad050642","src":"33bd6171985b476f02ea2cddd85d84c65f5483d9","_iwxa":"8a86e7ccd6c6902681a185676e0b004d0153ad0a","workspace/workspace.config.json":"591078a361ae3861c4cf4fc772f12f0c7c053b7b","package.json":"c82cd0074cef6d0c2ec3cd5ccafdcd218b76a02f","package-lock.json":"c1d468f2e2f5fe5441a2e2f3871f2c2234a58b2f","assets/club-joint-initiative.mjs":"67d826a891a9c2d72f5b4b55f54bfac5164c47c9","assets/club-assistant-skills.json":"71c1fa2464bbb8b541f0d0daff012a87685e96d0"};
+          const pins={"runtime/club-module":"24304baef73aee32986923b074cbef7fde5bd21f","runtime/t3-platform":"521b549f29293fbe3c5c2b8467466504ad050642","src":"33bd6171985b476f02ea2cddd85d84c65f5483d9","_iwxa":"8a86e7ccd6c6902681a185676e0b004d0153ad0a","workspace/workspace.config.json":"591078a361ae3861c4cf4fc772f12f0c7c053b7b","package.json":"c82cd0074cef6d0c2ec3cd5ccafdcd218b76a02f","package-lock.json":"c1d468f2e2f5fe5441a2e2f3871f2c2234a58b2f","assets/club-joint-initiative.mjs":"d247307d7d9d2d7f9acfc1f3eaa2bdeff3251773","assets/club-assistant-skills.json":"71c1fa2464bbb8b541f0d0daff012a87685e96d0"};
           for(const [path,sha] of Object.entries(pins))assert.equal(git('rev-parse','HEAD:'+path),sha);
-          console.log('D02_H6_14_EXACT_SOURCE_AND_PLATFORM_PINS=PASS');
+          assert.equal(execFileSync('git',['-C','../subject','rev-parse','HEAD'],{encoding:'utf8'}).trim(),'b2d6af7182e72b0c31e0911887cc715396624fc9');
+          const canonical=readFileSync('../subject/logic/joint-initiative.mjs','utf8').replace(/from '\.\/(?!club-)/g,"from './club-");
+          if(canonical!==readFileSync('assets/club-joint-initiative.mjs','utf8'))throw Error('D02_CANONICAL_PROJECTION_MISMATCH');
+          console.log('D02_H6_15_EXACT_SOURCE_AND_PLATFORM_PINS=PASS');
+          console.log('D02_H6_15_CANONICAL_PROJECTION=PASS');
+          NODE
+      - name: Canonical participation and source-calendar tests
+        working-directory: subject
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import {spawnSync} from 'node:child_process';
+          import {writeFileSync} from 'node:fs';
+          import {join} from 'node:path';
+          const p=spawnSync(process.execPath,['--test','tests/joint-initiative.test.mjs','tests/personal-week-plan.test.mjs','tests/personal-cash-calendar.test.mjs'],{encoding:'utf8',maxBuffer:16*1024*1024});
+          const output=(p.stdout||'')+'\n'+(p.stderr||'');
+          writeFileSync(join(process.env.RUNNER_TEMP,'d02-h6-15-canon.private.log'),output);
+          const count=k=>Number(output.match(new RegExp('^# '+k+' (\\d+)$','m'))?.[1]||0);
+          const total=count('tests'),pass=count('pass'),skip=count('skipped'),fail=count('fail');
+          console.log('D02_H6_15_CANONICAL_TESTS='+total+'; pass='+pass+'; skipped='+skip+'; fail='+fail);
+          if(p.status!==0||!total||fail||skip||total!==pass)process.exit(1);
           NODE
       - name: Run changed and adjacent source suites once in original Node
         working-directory: site
@@ -75,8 +106,8 @@ jobs:
           import {spawnSync} from 'node:child_process';
           import {join} from 'node:path';
           const scripts=JSON.parse(readFileSync('package.json','utf8')).scripts;
-          const suites=['test:club-joint-initiative','test:club-portable-exchange-preflight','test:club-hub','test:club-native-project-restoration','test:club-initiative-restoration','test:club-native-today','test:t2-static-entry','test:t2-handoff-ui','test:static-source-preservation'];
-          const log=join(process.env.RUNNER_TEMP,'d02-h6-14-private.log');
+          const suites=['test:club-joint-initiative','test:club-portable-exchange-preflight','test:club-hub','test:club-initiative-restoration','test:club-personal-week-plan','test:club-personal-cash-calendar','test:club-personal-cash-calendar-ui','test:club-social-participation-rhythm','test:club-home-h1','test:static-source-preservation'];
+          const log=join(process.env.RUNNER_TEMP,'d02-h6-15-private.log');
           writeFileSync(log,'');
           let failed=0,total=0,pass=0,skips=0;
           for(const name of suites){
@@ -88,14 +119,14 @@ jobs:
             const count=k=>Number(output.match(new RegExp('^# '+k+' (\\d+)$','m'))?.[1]||0);
             const n=count('tests'),ok=count('pass'),skip=count('skipped'),errors=count('fail');
             total+=n;pass+=ok;skips+=skip;
-            if(p.status!==0||!n||errors||n!==ok+skip){
-              failed++;console.log('D02_H6_14_SUITE_FAIL='+name+'; tests='+n+'; pass='+ok+'; fail='+errors);
+            if(p.status!==0||!n||errors||skip||n!==ok){
+              failed++;console.log('D02_H6_15_SUITE_FAIL='+name+'; tests='+n+'; pass='+ok+'; fail='+errors);
               // Test ordinal and public error class only, never private source or payload.
               console.log(output.split(/\r?\n/).filter(l=>/^not ok \d+\b/.test(l)).map(l=>l.match(/^not ok \d+/)[0]).join(';'));
-            }else console.log('D02_H6_14_SUITE_PASS='+name+'; tests='+n+'; pass='+ok+'; skipped='+skip);
+            }else console.log('D02_H6_15_SUITE_PASS='+name+'; tests='+n+'; pass='+ok+'; skipped='+skip);
           }
-          console.log('D02_H6_14_SOURCE_SUITES='+suites.length+'; failed='+failed);
-          console.log('D02_H6_14_SOURCE_TESTS='+total+'; pass='+pass+'; skipped='+skips);
+          console.log('D02_H6_15_SOURCE_SUITES='+suites.length+'; failed='+failed);
+          console.log('D02_H6_15_SOURCE_TESTS='+total+'; pass='+pass+'; skipped='+skips);
           if(failed)process.exit(1);
           NODE
       - name: Verify changed scripts and source static routing
@@ -103,14 +134,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if ! (node --check assets/club-participation-save-status.mjs && node --check assets/club-workspace-session.js && node --check assets/club-joint-initiative-ui.mjs && node scripts/check-current-static-source.mjs && node scripts/check-current-static-routing.mjs) > "$RUNNER_TEMP/d02-h6-14-static.private.log" 2>&1; then
-            echo D02_H6_14_STATIC_SOURCE=FAIL
+          if ! (node --check assets/site.js && node --check assets/club-joint-initiative.mjs && node --check assets/club-participation-save-status.mjs && node --check assets/club-workspace-session.js && node --check assets/club-joint-initiative-ui.mjs && node scripts/check-current-static-source.mjs && node scripts/check-current-static-routing.mjs) > "$RUNNER_TEMP/d02-h6-15-static.private.log" 2>&1; then
+            echo D02_H6_15_STATIC_SOURCE=FAIL
             exit 1
           fi
-          echo D02_H6_14_STATIC_SOURCE=PASS
+          echo D02_H6_15_STATIC_SOURCE=PASS
       - name: Explicit remaining acceptance boundary
         run: |
-          echo D02_H6_14_TARGETED_NODE=PASS
+          echo D02_H6_15_TARGETED_NODE=PASS
           echo D02_DOMAIN_HOST_REBUILD_REQUIRED=true
           echo D02_HOST_DIST_CURRENT=NOT_RUN
           echo D02_TWO_INDEPENDENT_BROWSER_PROFILES=NOT_RUN
@@ -120,4 +151,4 @@ jobs:
       - name: Remove private logs and source
         if: always()
         shell: bash
-        run: rm -rf "$GITHUB_WORKSPACE/site" "$RUNNER_TEMP/d02-h6-14-private.log" "$RUNNER_TEMP/d02-h6-14-static.private.log"
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/subject" "$RUNNER_TEMP/d02-h6-15-canon.private.log" "$RUNNER_TEMP/d02-h6-15-private.log" "$RUNNER_TEMP/d02-h6-15-static.private.log"
