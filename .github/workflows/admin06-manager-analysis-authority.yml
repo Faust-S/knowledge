@@ -1,0 +1,49 @@
+# Disposable public qualification of exact original T3 source, no private source or logs published.
+name: Original T3 management analysis authority
+on:
+  push:
+    branches: ['ci/once/kernel-protected-history-candidate/2a85af7bb28c84eba3e2a69f4191707d3347c107']
+    paths: ['.github/workflows/admin06-manager-analysis-authority.yml']
+permissions:
+  contents: read
+concurrency:
+  group: admin06-management-analysis-authority
+  cancel-in-progress: false
+env:
+  T3_PIN: '9a59dd46ddbf1005fdccb7133b022d8d7aaa66b0'
+jobs:
+  original-authority:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: ${{ env.T3_PIN }}
+          path: private-t3
+          token: ${{ secrets.T3 || secrets.DOMEN }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Exact original admission and authority regression
+        working-directory: private-t3
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$T3_PIN"
+          log="$RUNNER_TEMP/management-authority-private.log"
+          node --check interop/runtime.mjs >"$log" 2>&1 || { echo ORIGINAL_RUNTIME_SYNTAX_FAIL; exit 1; }
+          node --test tests/management-analysis-admission.test.mjs >"$log" 2>&1 || { echo MANAGEMENT_ANALYSIS_ADMISSION_FAIL; grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true; exit 1; }
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log"
+          node --test tests/access-organizational-operation.test.mjs tests/management-application.test.mjs tests/management-result-inbox.test.mjs tests/management-task-inventory.test.mjs tests/management-decision-receipt.test.mjs tests/control-admin-interop.test.mjs tests/multi-employee-admin.test.mjs tests/multitask-interop.test.mjs tests/signed-task-revisions.test.mjs >"$log" 2>&1 || { echo ORIGINAL_MANAGEMENT_REGRESSION_FAIL; grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true; exit 1; }
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log"
+          echo ORIGINAL_MANAGEMENT_AUTHORITY_SOURCE_PASS
+      - name: Destroy private source and qualification logs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private-t3" "$RUNNER_TEMP/management-authority-private.log"
+          test ! -e "$GITHUB_WORKSPACE/private-t3"
+          test ! -e "$RUNNER_TEMP/management-authority-private.log"
