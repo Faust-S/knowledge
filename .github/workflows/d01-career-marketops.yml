@@ -24,11 +24,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=aea49b14960445887fd4a6b640bdc03b0874465b --revision subject=5f7a27f471f859bb4ac227f5d2f593e761dd9f00 --revision marketops=db9de0503f587a82881a6845a6a8600383c1a23e --revision marketops_site=e182445d53741cc322b35901245e20c9ad05f00a --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=5a9143895545bce2e98c6de96f5739ef360ccdce --revision club_site=6392efa0d1109abf6ad3aeb429b2b73736e09137
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=b70efb3b5ca4dc1910466def988ad0bf1cb5b7d3 --revision subject=5f7a27f471f859bb4ac227f5d2f593e761dd9f00 --revision marketops=db9de0503f587a82881a6845a6a8600383c1a23e --revision marketops_site=e182445d53741cc322b35901245e20c9ad05f00a --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=5a9143895545bce2e98c6de96f5739ef360ccdce --revision club_site=6392efa0d1109abf6ad3aeb429b2b73736e09137
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: aea49b14960445887fd4a6b640bdc03b0874465b
+          ref: b70efb3b5ca4dc1910466def988ad0bf1cb5b7d3
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -87,7 +87,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = aea49b14960445887fd4a6b640bdc03b0874465b
+          test "$(git -C private/site rev-parse HEAD)" = b70efb3b5ca4dc1910466def988ad0bf1cb5b7d3
           test "$(git -C private/domain rev-parse HEAD)" = 5f7a27f471f859bb4ac227f5d2f593e761dd9f00
           test "$(git -C private/marketops rev-parse HEAD)" = db9de0503f587a82881a6845a6a8600383c1a23e
           test "$(git -C private/marketops-site rev-parse HEAD)" = e182445d53741cc322b35901245e20c9ad05f00a
@@ -239,6 +239,7 @@ jobs:
           set -eu
           npm run build:product:t3 >"$RUNNER_TEMP/d01-d08-build.log" 2>&1 || {
             echo D01_D08_BUILD_FAILED
+            grep -E '^D01_(PUBLIC_HYGIENE|PUBLICATION_AUDIT)=\{("[a-zA-Z]+":[0-9]+,?)+\}$' "$RUNNER_TEMP/d01-d08-build.log" || true
             node --input-type=module -e 'import {navigationTests} from "./scripts/build-learn-public-stage.mjs";import {spawnSync} from "node:child_process";const run=spawnSync(process.execPath,["--test","--test-reporter=tap",...navigationTests],{encoding:"utf8",maxBuffer:32*1024*1024});for(const l of (run.stdout||"").split("\n"))if(/^not ok [0-9]+ /.test(l))console.log(l.slice(0,150));console.log("D01_DIAGNOSTIC_EXIT="+run.status)' || true
             grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_:]+|error TS[0-9]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-d08-build.log" | sort -u | head -70 || true
             grep -Eo '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-d08-build.log" | head -40 || true
@@ -247,6 +248,7 @@ jobs:
             exit 1
           }
           grep -E '^D01_T3_ORIGINAL_KERNEL_PASSPORTS=' "$RUNNER_TEMP/d01-d08-build.log" | cut -c1-500 || true
+          grep -E '^D01_(PUBLIC_HYGIENE|PUBLICATION_AUDIT)=\{("[a-zA-Z]+":[0-9]+,?)+\}$' "$RUNNER_TEMP/d01-d08-build.log" || true
           grep -E '^# (tests|pass|fail) [0-9]+$|^ℹ (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-d08-build.log" | tail -12 || true
           npm run verify:hosting-dist >"$RUNNER_TEMP/d01-d08-hosting.log" 2>&1
           npm run audit:links >"$RUNNER_TEMP/d01-d08-links.log" 2>&1
