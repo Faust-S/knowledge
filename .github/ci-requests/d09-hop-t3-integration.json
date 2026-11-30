@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "4d0d87b33e24b0ade44d79fd137a9a7a8dc44be0",
+  "profile": "hop-authorial-painting-study",
+  "revisions": {
+    "site": "308824e0ccd197dcacf6b56fec6fc9e696433548",
+    "subject": "967a589218669db4b90f76cb4823fdc5211e10ea",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
