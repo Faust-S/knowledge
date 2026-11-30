@@ -1,4 +1,4 @@
-name: D09 HOP T3 native visual pixel command review
+name: D09 HOP T3 native visual detail comparison
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: 1acdf19c05622b064613e17ddad1ddc0291c1a99
-      SUBJECT_PIN: baf4b1394a1e67742fdabe930e50acf3f7e45531
+      SITE_PIN: 0fa9745c5d11f3b2582b1ad1e40e664086d94bea
+      SUBJECT_PIN: c42903ad6fafad66ec65c6815339991eb92682c2
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=1acdf19c05622b064613e17ddad1ddc0291c1a99 --revision subject=baf4b1394a1e67742fdabe930e50acf3f7e45531 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=0fa9745c5d11f3b2582b1ad1e40e664086d94bea --revision subject=c42903ad6fafad66ec65c6815339991eb92682c2 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN ce784b58b8b0ec7875956ca8ba483475b2e60e8d" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 6e8aa524bd367baf80b64adb2c5e5d85206e4ee8" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -126,11 +126,11 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-dialogue-text.ts)" = c0ece3f322b01bfa601144a721e1b1c54ad546cb
           test "$(git -C private-site rev-parse HEAD:scripts/d09-assistant-guidance-check.mjs)" = e47a1a7071c90a19a26b379e1ebdd54350da3d41
           test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelAvatarEditor.tsx)" = 8fb4e41bb573b375b90ca683a50ee7983a16aee0
-          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-avatar.ts)" = d5b39e0e5b612d961949104db59e930365ca8936
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-command-preview.test.ts)" = 55402d00849c065a362038559567fc667bc44c9c
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelCommandReview.tsx)" = e27105962ba6df92fa02c5b9b95709847187ccc8
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelCommandReview.test.tsx)" = 6c0fd25a638793bd8eb11eeb7006bf30c67c2d27
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelAvatarEditor.test.tsx)" = a3e38ce09d8ee26edd9cddca6828f9c052fe0af6
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-avatar.ts)" = 5bfab23c517d9ea8ed20265227b9972d22594dd3
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-command-preview.test.ts)" = 6a275957e4c9de4f4c92b22742e2259e0345f4a4
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelCommandReview.tsx)" = 9e2686b1263b5537f7c0121929d5df0265ff7b26
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelCommandReview.test.tsx)" = e777b416b2689459c7affb301d3fa090fa6e6d7b
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelAvatarEditor.test.tsx)" = 72f44269bf798fcb35a370d866b642cd74ce27f9
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelAvatarAssistantContext.test.tsx)" = 97b1d2000e1733697d3847382a3164da58b010e0
           test "$(git -C private-site rev-parse HEAD:scripts/qualify-literary-copy-iwxa.ts)" = d007852670b08e0b0d14a4d58dbd96445e2ca247
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-arrangement.ts)" = 91dfad21bee6f3f51b432f4afea1a65da6e9417d
@@ -294,7 +294,7 @@ jobs:
             const msg=(t.failureMessages??[]).join("\n");
             console.log("D09_PIXEL_REVIEW_FAILURE="+JSON.stringify({line:Number(msg.match(/(?:PixelCommandReview\.test\.tsx|pixel-command-preview\.test\.ts):(\d+)/)?.[1]??0),kind:/AssertionError|expected .* to /i.test(msg)?"ASSERTION":/timeout/i.test(msg)?"TIMEOUT":"OTHER"}));
           }
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests!==8||r.numTotalTests!==8||(r.testResults??[]).length!==2)process.exit(1);
+          if(!r.success||r.numFailedTests!==0||r.numPassedTests!==11||r.numTotalTests!==11||(r.testResults??[]).length!==2)process.exit(1);
           D09_PIXEL_REVIEW
           test "$failed" = 0
           echo D09_PIXEL_REVIEW=PASS
