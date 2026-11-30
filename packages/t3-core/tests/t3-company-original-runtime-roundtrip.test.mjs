@@ -21,7 +21,8 @@ import {createSubjectKernelBinding} from '../src/t3/subject-access-binding.mjs';
 import {createTrustedReconciliationKernelApply} from '../src/t3/reconciliation-kernel-apply.mjs';
 import {managementKeyParts,managementEvent,ORIGINAL_MANAGEMENT_ANALYSIS_SCHEMA,MANAGEMENT_RECORD,MANAGEMENT_DOCUMENT} from '../src/t3/management-analysis-record.mjs';
 import {companyWorkRecordKeyParts,companyWorkEventPayload,readOriginalCompanyWorkspace,
-  validateCompanyMergeReceipt} from '../src/t3/company-workspace-readback.mjs';
+  validateCompanyMergeReceipt,projectCompanyManagementQueue} from '../src/t3/company-workspace-readback.mjs';
+import {createTrustedOriginalCompanyWorkspacePersistence} from '../src/t3/original-company-workspace-persistence.mjs';
 
 const qualified=process.env.IWXA_COMPANY_TEST_QUALIFIED_T2;
 const idbModule=process.env.IWXA_COMPANY_TEST_IDB_MODULE;
@@ -30,8 +31,30 @@ const candidateReceipt=process.env.IWXA_COMPANY_TEST_CANDIDATE_RECEIPT;
 const requestedCandidate=process.env.IWXA_COMPANY_TEST_CANDIDATE_ID??CANDIDATE_KERNEL_ARTIFACT;
 const realCompiledUi=process.env.IWXA_COMPANY_TEST_COMPILED_T3;
 const artifactId='iwxa-kernel-k036-same-store-history-20261019-qualified.1';
-const ws='ws:corporate-roundtrip',org='org:corporate-roundtrip';
+// Optional continuation of the existing real model/Core qualification.
+// This is a source witness, not the installed signed-holder ceremony:
+// the original Kernel and Exchange are real; admission is still a fixture.
+const bridgePath=process.env.IWXA_COMPANY_TEST_COLD_MANAGEMENT_SOURCE;
+const bridge=bridgePath?JSON.parse(readFileSync(bridgePath,'utf8')):null;
 const sha=s=>createHash('sha256').update(s).digest('hex');
+if(bridge){
+  assert.equal(bridge.schema,'ADMIN06_SOURCE_TEST_COLD_BRIDGE/1');
+  assert.equal(bridge.authorityFixture,true);
+  assert.equal(bridge.source.schema,'IWXA_AGENT_MANAGEMENT_ANALYSIS_PUBLICATION_SOURCE/1');
+  assert.equal(bridge.source.humanAccepted,true);
+  assert.equal(bridge.source.originalCoreReadback,true);
+  assert.equal(sha(bridge.source.text),bridge.selection.contentSha256);
+  assert.equal(bridge.source.contentSha256,bridge.proof.contentSha256);
+  assert.equal(bridge.selection.contentSha256,bridge.proof.contentSha256);
+  assert.equal(bridge.selection.agentTaskId,bridge.proof.taskId);
+  assert.equal(bridge.selection.resultId,bridge.proof.resultId);
+  assert.equal(bridge.selection.objectiveSha256,bridge.proof.objectiveSha256);
+  assert.match(bridge.proof.modelDigest,/^[a-f0-9]{64}$/);
+  assert.match(bridge.proof.runRecordSha256,/^[a-f0-9]{64}$/);
+  assert.ok(process.env.IWXA_COMPANY_TEST_CENTER_FOLLOWUP_MODULE,'EXACT_CENTER_FOLLOWUP_REQUIRED');
+}
+const ws=bridge?.selection.workspaceId??'ws:corporate-roundtrip',
+  org=bridge?.selection.organizationId??'org:corporate-roundtrip';
 const put=(root,path,value)=>{
   const dest=join(root,path);mkdirSync(dirname(dest),{recursive:true});
   writeFileSync(dest,typeof value==='string'?value:JSON.stringify(value));return dest;
@@ -155,9 +178,9 @@ test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product
       assert.equal(existsSync(join(tmp,'forbidden-fixture-dist')),false);
     }
     async function stage(which){
-      const agent=which==='agent';
+      const agent=which==='agent'||which==='agent-third';
       const productId=agent?'iwxa.personal-agent':'iwxa.admin-center';
-      const serviceId=productId+'.workspace',origin=agent?'http://127.0.0.1:18883':'http://127.0.0.1:18885';
+      const serviceId=productId+'.workspace',origin=which==='agent-third'?'http://127.0.0.1:18884':agent?'http://127.0.0.1:18883':'http://127.0.0.1:18885';
       const profile={schema:agent?'IWXA_AGENT_ORIGINAL_T2_PRODUCT_PROFILE/1':'IWXA_ADMIN_ORIGINAL_T2_PRODUCT_PROFILE/1',
         productId,serviceId,origin,configVersion:agent?'0.6.0':'0.3.0-dev.1',workspaceProfile:'generic',
         localStoreName:'iwxa-local',kernelVersion:'0.3.6',runtimeContract:'1.3.0',
@@ -169,7 +192,7 @@ test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product
         :await materializeOriginalAdminT2Product({qualifiedKernelDist:input,centerProfile:profilePath,outputRoot:source,qualificationKernelCandidate});
       let assembled;
       if(agent){
-        const receiptPath=join(tmp,'agent-assembled-receipt.json');
+        const receiptPath=join(tmp,which+'-assembled-receipt.json');
         const built=buildOriginalAgentOneDist({t2Dist:source,t3Build:compiled,outputDir:dist,
           receiptPath,desktopAgentControlOnly:true,qualificationKernelCandidate});
         assembled=JSON.parse(readFileSync(receiptPath,'utf8'));
@@ -200,6 +223,8 @@ test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product
       staged.push(productStage);return productStage;
     }
     const source=await stage('agent'),recipient=await stage('admin');
+    const third=bridge?await stage('agent-third'):null;
+    if(third)assert.ok(source.db!==recipient.db&&source.db!==third.db&&recipient.db!==third.db);
     setGlobal('fetch',async(input)=>{
       assert.ok(active,'ORIGINAL_RUNTIME_TEST_ORIGIN_MISSING');
       const url=new URL(typeof input==='string'?input:input.url??String(input),active.origin);
@@ -277,16 +302,69 @@ test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product
       human_review:{review_id:'REVIEW-roundtrip',result_ref:{ref_id:resultId},decision:'approve_draft',result_digest:'a'.repeat(64)},
       accepted_artifact:{accepted_artifact_id:'ACCEPTED-roundtrip',result_ref:{ref_id:resultId},
         acceptance_kind:'HUMAN_ACCEPTED_DRAFT',artifact_digest:'b'.repeat(64)}});
-    const doc={schema:MANAGEMENT_DOCUMENT,organizationId:org,workspaceId:ws,personId:'person:manager',
+    const doc=bridge?JSON.parse(bridge.source.text):{schema:MANAGEMENT_DOCUMENT,organizationId:org,workspaceId:ws,personId:'person:manager',
       submissionId,agentTaskId,objective,objectiveSha256:sha(objective),resultId,sources:[],acceptedResultText};
-    const analysisText=JSON.stringify(doc);
+    const analysisText=bridge?bridge.source.text:JSON.stringify(doc);
     const analysisData={schema:MANAGEMENT_RECORD,organizationId:org,workspaceId:ws,personId:doc.personId,
-      submissionId,agentTaskId,resultId,objectiveSha256:doc.objectiveSha256,contentSha256:sha(analysisText),
-      sourceCount:0,title:objective,mimeType:'application/json',text:analysisText};
+      submissionId:doc.submissionId,agentTaskId:doc.agentTaskId,resultId:doc.resultId,objectiveSha256:doc.objectiveSha256,contentSha256:sha(analysisText),
+      sourceCount:doc.sources.length,title:doc.objective,mimeType:'application/json',text:analysisText};
     const analysisToken=sha(JSON.stringify(managementKeyParts(analysisData))),analysisObjectId='company:analysis:'+analysisToken;
-    await a.product.t1.commitObjectGraph({workspace_id:ws,idempotency_key:analysisToken,
-      object:{object_id:analysisObjectId,schema_id:ORIGINAL_MANAGEMENT_ANALYSIS_SCHEMA,schema_version:'1.0.0',base_revision:0,data:analysisData},
-      event:managementEvent(analysisData,{object_id:analysisObjectId})});
+    if(bridge){
+      // Execute the ORIGINAL management publication owner against the real
+      // Agent Kernel, not a hand-constructed graph put of the model bytes.
+      // The callback here is the exact retained Core readback from the
+      // previous Python process. Authority and the callback transport are
+      // source-test fixtures, not installed signed-holder evidence.
+      const selection=bridge.selection;
+      for(const k of ['organizationId','workspaceId','personId','submissionId','agentTaskId','objectiveSha256','resultId'])
+        assert.equal(doc[k],selection[k]);
+      assert.deepEqual(doc.sources,selection.sources);
+      let callbackReads=0;
+      const scopedAccess=write=>{
+        const action=write?'object.write':'workspace.read';
+        const context={...a.context,actor_id:doc.personId,
+          purpose:write?'workspace.work':'workspace.read'};
+        return {currentContext:()=>context,actionFor:()=>action,
+          operationDigest:input=>sha(JSON.stringify(input)),
+          authorize:request=>({...a.access.authorize(request),requestDigest:sha(JSON.stringify(request))}),
+          verifyDecisionBinding:(request,decision)=>decision.requestDigest===sha(JSON.stringify(request))};
+      };
+      const owner=()=>createTrustedOriginalCompanyWorkspacePersistence({
+        kernel:a.kernel,selectSignedAccess:op=>scopedAccess(op==='commitObjectGraph'),
+        readOriginalSignedTask:()=>{throw Error('NO_INCOMING_MANAGEMENT_TASK');},
+        readInstalledCompanyArtifact:()=>{throw Error('NO_EMPLOYEE_ARTIFACT_FOR_MANAGEMENT');},
+        isHostActive:()=>true,
+        readOriginalManagementHolder:()=>({
+          schema:'IWXA_T3_ORIGINAL_MANAGEMENT_HOLDER_SESSION/1',
+          organizationId:org,workspaceId:ws,personId:doc.personId,
+          contextEpoch:selection.contextEpoch,credentialKeyId:'key:manager-source-test',
+          originalReadback:true,independentHolder:true,holderProofVerified:true,
+          holderProofValidUntil:new Date(Date.now()+60000).toISOString(),
+          productionActivation:false,authorizationEstablished:false,
+          groupStates:{observe:'SIGNED_ACTIVE',issue:'SIGNED_ACTIVE',review:'SIGNED_ACTIVE'}}),
+        readInstalledManagementAnalysis:async requested=>{
+          assert.deepEqual(requested,selection);callbackReads++;
+          return structuredClone(bridge.source);
+        }
+      });
+      const published=await owner().commitManagementAnalysis(selection);
+      assert.equal(published.originalObjectId,analysisObjectId);
+      assert.equal(published.originalKernelReadback,true);
+      assert.equal(published.state,'MANAGEMENT_ANALYSIS_PUBLISHED');
+      assert.equal(published.deliveredToCompany,false);
+      assert.equal(published.applicationPerformed,false);
+      assert.equal(published.decisionMade,false);
+      assert.equal(callbackReads,2);
+      const recovered=await owner().recoverManagementAnalysis(selection);
+      assert.equal(recovered.alreadyCommitted,true);
+      assert.equal(recovered.contentSha256,selection.contentSha256);
+      assert.equal(callbackReads,2);
+      console.log('ADMIN06_REAL_CORE_SOURCE_ORIGINAL_PUBLICATION_PASS');
+    }else{
+      await a.product.t1.commitObjectGraph({workspace_id:ws,idempotency_key:analysisToken,
+        object:{object_id:analysisObjectId,schema_id:ORIGINAL_MANAGEMENT_ANALYSIS_SCHEMA,schema_version:'1.0.0',base_revision:0,data:analysisData},
+        event:managementEvent(analysisData,{object_id:analysisObjectId})});
+    }
     const preview=await a.bound.exportPreview(full);
     assert.equal(preview.summary.scope_mode,'workspace');
     assert.equal(preview.counts.objects,3);assert.equal(preview.counts.assets,1);
@@ -319,6 +397,37 @@ test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product
     assert.equal(observed.managementAnalyses.length,1);
     assert.equal(observed.managementAnalyses[0].objectId,analysisObjectId);
     assert.equal(observed.managementAnalyses[0].text,analysisText);
+    if(bridge){
+      const {prepareManagementAnalysisFollowup,recheckManagementAnalysisFollowup,managementFollowupTaskText}
+        =await import(pathToFileURL(resolve(process.env.IWXA_COMPANY_TEST_CENTER_FOLLOWUP_MODULE)).href);
+      // Read the actual imported Object/Event through the original queue
+      // projection and use the existing Center Task-text preparation.
+      // The native holder binding below is explicitly a source fixture:
+      // no Task has been signed or delivered by this read-only action.
+      const binding={organizationId:org,workspaceId:ws,actorId:'person:recipient-manager',
+        contextId:'context:recipient-manager',contextEpoch:1};
+      const view={status:'D3_HOLDER_READY',queueAvailable:true,taskAvailable:true,holder:{
+        organizationId:org,workspaceId:ws,personId:binding.actorId,
+        contextId:binding.contextId,contextEpoch:binding.contextEpoch,
+        originalReadback:true,independentHolder:true,holderProofVerified:true,
+        groupStates:{observe:'SIGNED_ACTIVE',issue:'SIGNED_ACTIVE'}}};
+      const queue=async(query={})=>({...await projectCompanyManagementQueue(
+        await readOriginalCompanyWorkspace({kernel:b.kernel,workspaceId:ws,organizationId:org}),
+        {organizationId:org,workspaceId:ws,...query}),...binding});
+      const selected=prepareManagementAnalysisFollowup(view,await queue(),analysisObjectId);
+      assert.equal(selected.row.contentSha256,bridge.proof.contentSha256);
+      const current=await recheckManagementAnalysisFollowup({view,source:selected,
+        invoke:async(command,args)=>{
+          assert.equal(command,'center_management_holder_queue');
+          assert.deepEqual(args.binding,binding);
+          return queue(args.query);
+        }});
+      assert.equal(current,true);
+      const next=managementFollowupTaskText('Проверить остаток и подтвердить план следующей смены.',selected);
+      for(const v of [ws,analysisObjectId,doc.resultId,bridge.proof.contentSha256])assert.ok(next.includes(v));
+      assert.ok(!next.includes(analysisText));
+      console.log('ADMIN06_REAL_MODEL_CENTER_FOLLOWUP_DRAFT_PASS');
+    }
     const readEvents=await b.product.t1.listEventsSince(ws);
     assertHistoryContains(readEvents,originalEvents);
     const asset=await b.exchange.t1.getAsset(ws,'asset-roundtrip');
@@ -398,6 +507,34 @@ test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product
     assert.deepEqual(coldAsset.bytes,attachment);
     assert.equal(coldAsset.asset.service_id,source.serviceId);
     await recipient.runtime.__resetKernelStoreForTests();
+    if(third){
+      // The return archive goes to a third independent, previously empty
+      // Agent product Store. No original source or Center storage shared.
+      const c=await activate(third);
+      await c.product.t1.createWorkspace({workspace_id:ws,profile:'generic'});
+      const blank=await readOriginalCompanyWorkspace({kernel:c.kernel,workspaceId:ws,organizationId:org});
+      assert.equal(blank.records.length,0);
+      assert.equal(blank.managementAnalyses.length,0);
+      const incomingThird=await c.bound.importPreview(returnArchive.bytes);
+      assert.ok(incomingThird.preview.objects.every(o=>o.schema_id!=='iwxa.admin.applied-results'));
+      const thirdReceipt=await c.bound.importCommit({preview_token:incomingThird.preview_token,
+        package_digest:incomingThird.package_digest,plan:merge});
+      assert.deepEqual(validateCompanyMergeReceipt(incomingThird.preview,merge,thirdReceipt),[]);
+      assert.equal(thirdReceipt.applied.objects_inserted,3);
+      await third.runtime.__resetKernelStoreForTests();
+      const cCold=await activate(third);
+      const thirdRead=await readOriginalCompanyWorkspace({kernel:cCold.kernel,workspaceId:ws,organizationId:org});
+      assert.deepEqual(thirdRead.records,observed.records);
+      assert.deepEqual(thirdRead.managementAnalyses,observed.managementAnalyses);
+      assert.equal(sha(thirdRead.managementAnalyses[0].text),bridge.proof.contentSha256);
+      assert.equal(thirdRead.managementAnalyses[0].text,bridge.source.text);
+      const thirdEvents=await cCold.product.t1.listEventsSince(ws);
+      assertHistoryContains(thirdEvents,readEvents);
+      assert.ok(!thirdEvents.some(e=>e.event_type==='iwxa.admin.result.applied'));
+      assert.deepEqual((await cCold.exchange.t1.getAsset(ws,'asset-roundtrip')).bytes,attachment);
+      await third.runtime.__resetKernelStoreForTests();
+      console.log('ADMIN06_REAL_MODEL_THIRD_INDEPENDENT_STORE_COLD_PASS');
+    }
     // Admin -> employee return is a second physical archive import. Its
     // history/assets/relations are still the original business records.
     const employeeCold=await activate(source);
