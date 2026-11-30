@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "3ab6c9a30d64e55bd6295e213e3f114e407fc16d",
+  "profile": "hop-tactile-card-development",
+  "revisions": {
+    "site": "840655a4fc8a7e7c07079f17ea0ac0551ab00fd6",
+    "subject": "66b0bdcf684f6bf6f3073220e44936f2c9dbb716",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
