@@ -1,84 +1,314 @@
-name: Original unified corporate and protected Kernel distribution identity
+# Original product builders only. No private source, binary, log or plaintext artifact leaves the disposable runner.
+name: Admin Center 0.6 and Agent 0.6.7 unified One Dist and Setup qualification
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/2a85af7bb28c84eba3e2a69f4191707d3347c107']
     paths: ['.github/workflows/admin06-unified-kernel-identity.yml']
 permissions:
   contents: read
+concurrency:
+  group: admin06-unified-original-setup
+  cancel-in-progress: false
+env:
+  T2_PIN: '2a85af7bb28c84eba3e2a69f4191707d3347c107'
+  CORE_PIN: '9a9bcff83ac263df6deedb92d9a6cb380a26836d'
+  T3_PIN: '6ef69ee06a128a9a16a8000b7744b1fd67a2057a'
+  AGENT_PIN: 'd40f9ce9baaf075d4add7e77cf6ec774a6969c9a'
+  CENTER_PIN: '2c51b4fae6889d41e7eef56fd5006b582bda3da6'
+  SETUP_PIN: 'c10e193846a0ea4c73cabe3744aa7db82439d54e'
+  KERNEL_CANDIDATE_ID: 'iwxa-kernel-k036-protected-history-20261129-candidate.2'
+  KERNEL_ARCHIVE_SHA: '4f7cb4a7b87fd6496c37235943545d09821721cb72ae7e9c7212524af0308c5c'
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  PIP_DISABLE_PIP_VERSION_CHECK: '1'
+  GIT_CONFIG_COUNT: '1'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
 jobs:
-  exact-distribution:
+  one-dist-roundtrip:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
+          repository: Faust-S/knowledge
+          ref: ${{ env.CORE_PIN }}
+          path: one-core
           persist-credentials: false
-          fetch-depth: 2
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: ${{ env.T2_PIN }}
+          path: exact-t2
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/T2
-          ref: 2a85af7bb28c84eba3e2a69f4191707d3347c107
-          path: exact-t2
-          persist-credentials: false
-          token: ${{ secrets.DOMEN }}
+      - name: Rebuild exact unified original Kernel and verify immutable archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C exact-t2 rev-parse HEAD)" = "$T2_PIN"
+          test "$(git -C one-core rev-parse HEAD)" = "$CORE_PIN"
+          ROOT="$GITHUB_WORKSPACE/exact-t2"
+          BASE="$ROOT/t2/current/final-successor"
+          TARGET="$RUNNER_TEMP/admin06-unified"
+          CORE="$GITHUB_WORKSPACE/one-core/packages/t3-core"
+          LOG="$RUNNER_TEMP/admin06-kernel-private.log"
+          mkdir "$TARGET"
+          node "$BASE/canonical-source/scripts/materialize-k035-atomic-graph-successor.mjs" "$BASE/canonical-source-inputs/k035-rc20/SOURCE_AUTHORITY.json" "$ROOT" "$TARGET/k035" > "$LOG" 2>&1 || { echo K035_MATERIALIZE_FAIL; exit 1; }
+          node "$BASE/canonical-source/scripts/materialize-k036-atomic-graph-qualified.mjs" "$TARGET/k035" "$TARGET/k036" >> "$LOG" 2>&1 || { echo K036_MATERIALIZE_FAIL; exit 1; }
+          node "$BASE/canonical-source/scripts/create-k036-import-time-candidate.mjs" "$TARGET/k036" "$TARGET/timestamp" >> "$LOG" 2>&1 || { echo K036_TIMESTAMP_FAIL; exit 1; }
+          node "$BASE/canonical-source/scripts/create-k036-same-store-history-candidate.mjs" "$TARGET/timestamp" "$TARGET/db8" >> "$LOG" 2>&1 || { echo K036_DB8_FAIL; exit 1; }
+          node "$BASE/kernel-successors/k036-protected-object-history-candidate/create-candidate.mjs" "$TARGET/db8" "$TARGET/protected" >> "$LOG" 2>&1 || { echo UNIFIED_SOURCE_FAIL; exit 1; }
+          (cd "$TARGET/protected" && npm ci --ignore-scripts --no-audit --no-fund && node scripts/build.mjs) >> "$LOG" 2>&1 || { echo UNIFIED_KERNEL_BUILD_FAIL; exit 1; }
+          python "$CORE/scripts/prepare-protected-k036-candidate.py" --unified --rebuild "$CORE/qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip" "$TARGET/protected/dist" "$TARGET/archive"
+          python -m zipfile -e "$TARGET/archive/$KERNEL_CANDIDATE_ID.zip" "$TARGET/candidate"
+          python -m zipfile -e "$CORE/qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip" "$TARGET/qualified"
+          echo 'UNIFIED_KERNEL_REBUILD=PASS'
+      - name: Build actual compiled original Workspace and verify candidate admission
+        working-directory: one-core/packages/t3-core
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+          node --test tests/installed-kernel-candidate.test.mjs tests/t3-protected-history-agent-passport.test.mjs tests/t3-d1-signed-control-dist.test.mjs
+      - name: Real original binary two-way corporate Exchange and cold readback in separate product One Dists
+        working-directory: one-core/packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="$RUNNER_TEMP/admin06-unified"
+          export IWXA_COMPANY_TEST_QUALIFIED_T2="$TARGET/qualified"
+          export IWXA_COMPANY_TEST_CANDIDATE_T2="$TARGET/candidate"
+          export IWXA_COMPANY_TEST_CANDIDATE_RECEIPT="$TARGET/archive/CANDIDATE_ARTIFACT_IDENTITY.json"
+          export IWXA_COMPANY_TEST_CANDIDATE_ID="$KERNEL_CANDIDATE_ID"
+          export IWXA_COMPANY_TEST_COMPILED_T3="$PWD/dist"
+          export IWXA_COMPANY_TEST_IDB_MODULE="$(cd "$TARGET/protected" && node --input-type=module -e "import {fileURLToPath} from 'node:url'; console.log(fileURLToPath(import.meta.resolve('fake-indexeddb')))")"
+          node --test tests/t3-company-original-runtime-roundtrip.test.mjs
+      - name: Remove private checkout and temporary Kernel bytes
+        if: always()
+        run: rm -rf exact-t2 "$RUNNER_TEMP/admin06-unified" "$RUNNER_TEMP/admin06-kernel-private.log"
+  windows-original-setup:
+    needs: one-dist-roundtrip
+    runs-on: windows-2022
+    timeout-minutes: 180
+    steps:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
-          ref: b95ec5ae6c2391e7a38da749e560c8d961c73ef7
-          path: exact-workflow-owner
+          ref: ${{ env.CORE_PIN }}
+          path: one-core
           persist-credentials: false
-      - name: Reconstruct two independent original protected sources
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: ${{ env.T2_PIN }}
+          path: exact-t2
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: ${{ env.T3_PIN }}
+          path: private-t3
+          token: ${{ secrets.T3 || secrets.DOMEN }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-personal-agent
+          ref: ${{ env.AGENT_PIN }}
+          path: private-agent
+          token: ${{ secrets.AGENT || secrets.DOMEN || secrets.T3 }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: ${{ env.CENTER_PIN }}
+          path: admin
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Atlas
+          ref: ec2a48aecb2efe1ca3a97739977be6992d4b8a60
+          path: admin/vendor/atlas
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Br-test
+          ref: 7cfb17870042cac824644140b7f0a587e244a20e
+          path: admin/vendor/brtest
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: ${{ env.SETUP_PIN }}
+          path: setup-core
+          persist-credentials: false
+          sparse-checkout: |
+            installer
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.4'
+      - name: Exact source pins and original native build parser
+        shell: pwsh
         run: |
-          test "$(git -C exact-t2 rev-parse HEAD)" = "2a85af7bb28c84eba3e2a69f4191707d3347c107"
-          test "$(git -C exact-workflow-owner rev-parse HEAD)" = "b95ec5ae6c2391e7a38da749e560c8d961c73ef7"
-          ROOT="$GITHUB_WORKSPACE/exact-t2"
-          BASE="$ROOT/t2/current/final-successor"
-          LOG="$RUNNER_TEMP/protected-history-build-private.log"
-          for number in 1 2; do
-            TARGET="$RUNNER_TEMP/protected-k036-$number"
-            mkdir "$TARGET"
-            node "$BASE/canonical-source/scripts/materialize-k035-atomic-graph-successor.mjs" "$BASE/canonical-source-inputs/k035-rc20/SOURCE_AUTHORITY.json" "$ROOT" "$TARGET/k035" >> "$LOG" 2>&1 || { echo K035_MATERIALIZE_FAIL; exit 1; }
-            node "$BASE/canonical-source/scripts/materialize-k036-atomic-graph-qualified.mjs" "$TARGET/k035" "$TARGET/k036" >> "$LOG" 2>&1 || { echo K036_MATERIALIZE_FAIL; exit 1; }
-            node "$BASE/canonical-source/scripts/create-k036-import-time-candidate.mjs" "$TARGET/k036" "$TARGET/timestamp" >> "$LOG" 2>&1 || { echo K036_TIMESTAMP_FAIL; exit 1; }
-            node "$BASE/canonical-source/scripts/create-k036-same-store-history-candidate.mjs" "$TARGET/timestamp" "$TARGET/db8" >> "$LOG" 2>&1 || { echo K036_DB8_FAIL; exit 1; }
-            node "$BASE/kernel-successors/k036-protected-object-history-candidate/create-candidate.mjs" "$TARGET/db8" "$TARGET/protected" >> "$LOG" 2>&1 || { echo PROTECTED_SOURCE_FAIL; exit 1; }
-            echo "ORIGINAL_SOURCE_$number=PASS"
-          done
-      - name: Build original Kernel twice from clean source trees
+          $ErrorActionPreference='Stop'
+          foreach($p in @(@('exact-t2',$env:T2_PIN),@('one-core',$env:CORE_PIN),@('private-t3',$env:T3_PIN),@('private-agent',$env:AGENT_PIN),@('admin',$env:CENTER_PIN),@('setup-core',$env:SETUP_PIN))){
+            if((& git -C $p[0] rev-parse HEAD).Trim() -cne $p[1]){throw 'UNIFIED_SETUP_SOURCE_PIN_MISMATCH'}
+          }
+          foreach($path in @('private-t3/scripts/build-admin-center-d3-owner.ps1','private-agent/tools/build_setup_core_windows_candidate.ps1')){
+            $tokens=$null;$errors=$null
+            [void][Management.Automation.Language.Parser]::ParseFile((Resolve-Path $path).Path,[ref]$tokens,[ref]$errors)
+            if(@($errors).Count -ne 0){throw 'UNIFIED_SETUP_NATIVE_PARSER_FAILED'}
+          }
+          Write-Host 'UNIFIED_EXACT_SOURCE_AND_NATIVE_PARSER=PASS'
+      - name: Rebuild same immutable original Kernel and compiled One Core on Windows
+        shell: pwsh
         run: |
-          for number in 1 2; do
-            cd "$RUNNER_TEMP/protected-k036-$number/protected"
-            LOG="$RUNNER_TEMP/protected-history-build-$number-private.log"
-            npm ci --ignore-scripts --no-audit --no-fund > "$LOG" 2>&1 || { echo KERNEL_DEPENDENCIES_FAIL; exit 1; }
-            node scripts/build.mjs >> "$LOG" 2>&1 || { grep -oE 'TS[0-9]{4,5}|PROTECTED_[A-Z0-9_]+|[A-Z][A-Z0-9_]+_MISMATCH' "$LOG" | sort -u | head -n 15 || true; echo ORIGINAL_FULL_BUILD_FAIL; exit 1; }
-            echo "ORIGINAL_FULL_BUILD_$number=PASS"
-          done
-      - name: Original protected history and corporate return regression against the reconstructed source
+          $ErrorActionPreference='Stop'
+          $root=(Resolve-Path 'exact-t2').Path
+          $base=Join-Path $root 't2/current/final-successor'
+          $core=(Resolve-Path 'one-core/packages/t3-core').Path
+          $target=Join-Path $env:RUNNER_TEMP 'admin06-unified-windows'
+          New-Item -ItemType Directory -Path $target | Out-Null
+          $log=Join-Path $target 'kernel-private.log'
+          function Run-Original([string]$label,[string[]]$argsList){
+            & node @argsList *> $log
+            if($LASTEXITCODE -ne 0){throw ($label+'_FAIL')}
+          }
+          Run-Original 'K035' @((Join-Path $base 'canonical-source/scripts/materialize-k035-atomic-graph-successor.mjs'),(Join-Path $base 'canonical-source-inputs/k035-rc20/SOURCE_AUTHORITY.json'),$root,(Join-Path $target 'k035'))
+          Run-Original 'K036' @((Join-Path $base 'canonical-source/scripts/materialize-k036-atomic-graph-qualified.mjs'),(Join-Path $target 'k035'),(Join-Path $target 'k036'))
+          Run-Original 'TIMESTAMP' @((Join-Path $base 'canonical-source/scripts/create-k036-import-time-candidate.mjs'),(Join-Path $target 'k036'),(Join-Path $target 'timestamp'))
+          Run-Original 'DB8' @((Join-Path $base 'canonical-source/scripts/create-k036-same-store-history-candidate.mjs'),(Join-Path $target 'timestamp'),(Join-Path $target 'db8'))
+          Run-Original 'UNIFIED_SOURCE' @((Join-Path $base 'kernel-successors/k036-protected-object-history-candidate/create-candidate.mjs'),(Join-Path $target 'db8'),(Join-Path $target 'protected'))
+          Push-Location (Join-Path $target 'protected')
+          try {
+            & npm.cmd ci --ignore-scripts --no-audit --no-fund *> $log
+            if($LASTEXITCODE -ne 0){throw 'KERNEL_DEPENDENCIES_FAIL'}
+            & node scripts/build.mjs *> $log
+            if($LASTEXITCODE -ne 0){throw 'KERNEL_BUILD_FAIL'}
+          }finally{Pop-Location}
+          & python (Join-Path $core 'scripts/prepare-protected-k036-candidate.py') --unified --rebuild (Join-Path $core 'qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip') (Join-Path $target 'protected/dist') (Join-Path $target 'archive')
+          if($LASTEXITCODE -ne 0){throw 'UNIFIED_KERNEL_PINNED_REBUILD_FAIL'}
+          $archive=Join-Path $target ('archive/'+$env:KERNEL_CANDIDATE_ID+'.zip')
+          if((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -cne $env:KERNEL_ARCHIVE_SHA){throw 'UNIFIED_KERNEL_ARCHIVE_MISMATCH'}
+          $kernel=Join-Path $target 'candidate'
+          Expand-Archive -LiteralPath $archive -DestinationPath $kernel
+          Push-Location $core
+          try {
+            & npm.cmd ci --ignore-scripts --no-audit --no-fund *> $log
+            if($LASTEXITCODE -ne 0){throw 'ONE_CORE_DEPS_FAIL'}
+            & npm.cmd run build *> $log
+            if($LASTEXITCODE -ne 0){throw 'ONE_CORE_BUILD_FAIL'}
+          }finally{Pop-Location}
+          "ADMIN06_KERNEL_DIST=$kernel"|Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "ADMIN06_BUILD_ROOT=$target"|Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host 'UNIFIED_WINDOWS_ORIGINAL_KERNEL_AND_ONE_CORE=PASS'
+      - name: Validate original Agent candidate and exact source payload before native compilation
+        working-directory: private-agent
+        shell: bash
         run: |
           set -euo pipefail
-          cd "$RUNNER_TEMP/protected-k036-1/protected"
-          LOG="$RUNNER_TEMP/protected-history-regression-private.log"
-          code=0
-          CI=true npx --no-install vitest run tests/same-workspace-event-merge.test.ts tests/same-store-event-history.test.ts tests/protected-revision.test.ts tests/runtime-bundle.integration.test.ts tests/contract-parity.test.ts tests/public-contract-parity.test.ts --reporter=dot > "$LOG" 2>&1 || code=$?
-          echo "UNIFIED_KERNEL_REGRESSION_EXIT=$code"
-          python - "$LOG" <<'PY'
-          import re,sys
-          s=re.sub(r'\x1b\[[0-9;]*m','',open(sys.argv[1],encoding='utf-8',errors='replace').read())
-          for line in s.splitlines():
-              if re.match(r'^\s*(Test Files|Tests)\s+(?:\d+\s+(?:passed|failed|skipped)\s*\|?\s*)+\(\d+\)',line):
-                  print(line.strip())
-          PY
-          test "$code" -eq 0
-      - name: Stage exact unaccepted distribution and observe immutable identity
+          log="$RUNNER_TEMP/admin06-agent-regression-private.log"
+          trap 'rm -f "$log"' EXIT
+          python -m unittest discover -s tests -p 'test_t3_kernel_candidate.py' >"$log" 2>&1 || { echo AGENT_KERNEL_RECEIPT_TEST_FAIL; exit 1; }
+          grep -E '^Ran [0-9]+ tests? in [0-9.]+s$|^OK$' "$log" || true
+          python -m unittest discover -s tests -p 'test_agent06_t3_setup_payload.py' >"$log" 2>&1 || { echo AGENT_PAYLOAD_TEST_FAIL; exit 1; }
+          grep -E '^Ran [0-9]+ tests? in [0-9.]+s$|^OK$' "$log" || true
+          echo 'AGENT_UNIFIED_SETUP_RECEIPT=PASS'
+      - name: Original Admin Center signed native owner and Setup Core
+        shell: pwsh
+        timeout-minutes: 60
         run: |
-          CORE=exact-workflow-owner/packages/t3-core
-          python "$GITHUB_WORKSPACE/qualification/prepare-admin06-unified-kernel.py" "$CORE/qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip" "$RUNNER_TEMP/protected-k036-1/protected/dist" "$RUNNER_TEMP/protected-k036-2/protected/dist" "$RUNNER_TEMP/protected-candidate-dist"
-      - name: Remove all private sources and generated candidates
+          $ErrorActionPreference='Stop'
+          $log=Join-Path $env:ADMIN06_BUILD_ROOT 'admin-build-private.log'
+          Push-Location admin
+          try {
+            & npm.cmd install --no-audit --no-fund *> $log
+            if($LASTEXITCODE -ne 0){throw 'ADMIN_NPM_INSTALL_FAILED'}
+          }finally{Pop-Location}
+          try {
+            & ./private-t3/scripts/build-admin-center-d3-owner.ps1 -CenterRoot (Resolve-Path admin).Path -OneCoreRoot (Resolve-Path one-core).Path -QualifiedT2Dist $env:ADMIN06_KERNEL_DIST -QualificationKernelCandidate $env:KERNEL_CANDIDATE_ID -BunCommand bun -BuildCenter *> $log
+            if($LASTEXITCODE -ne 0){throw 'ADMIN_ORIGINAL_BUILDER_FAILED'}
+            $lines=@(Get-Content -LiteralPath $log)
+            foreach($marker in @('T3_D3_ORIGINAL_ADMIN_T2_PRODUCT_STAGE_CONFIRMED','ORIGINAL_T3_D3_ONE_DIST_ASSEMBLED','ORIGINAL_T3_D3_OWNER_BUILD_DONE','CENTER_PRIVATE_T3_D3_SETUP_CORE_READY')){
+              if(!($lines|Where-Object {$_ -match "^$marker(?:\\s|$)"})){throw 'ADMIN_BUILD_RECEIPT_MISSING'}
+            }
+            if(!($lines -ccontains ('installed_one_core_candidate='+$env:KERNEL_CANDIDATE_ID)) -or !($lines -ccontains 'installed_one_core_release_accepted=false')){throw 'ADMIN_CANDIDATE_RECEIPT_INVALID'}
+            Write-Host 'UNIFIED_ADMIN_SETUP_BUILT=PASS'
+          }catch {
+            $codes=@([regex]::Matches([string]$_.Exception.Message+' '+(Get-Content -LiteralPath $log -Raw -ErrorAction SilentlyContinue),'(?<![A-Z0-9_])(?:T3_D3|G4|CENTER_PRIVATE|ADMIN|ORIGINAL_T3)_[A-Z0-9_]{4,90}(?![A-Z0-9_])')|ForEach-Object {$_.Value}|Select-Object -Last 15 -Unique)
+            Write-Host ('ADMIN_BUILD_CODES='+($codes -join ','))
+            throw 'UNIFIED_ADMIN_SETUP_BUILD_HOLD'
+          }
+      - name: Original Agent protected Setup Core build
+        shell: pwsh
+        timeout-minutes: 90
+        run: |
+          $ErrorActionPreference='Stop'
+          $root=$env:ADMIN06_BUILD_ROOT
+          $venv=Join-Path $root 'agent-qa'
+          $log=Join-Path $root 'agent-build-private.log'
+          & python -m venv $venv *> $log
+          if($LASTEXITCODE -ne 0){throw 'AGENT_VENV_FAIL'}
+          $python=Join-Path $venv 'Scripts/python.exe'
+          & $python -m pip install --no-cache-dir -r private-agent/requirements-ci.txt -r private-agent/qualification/modeling-preparation/requirements.txt ortools==9.14.6206 *> $log
+          if($LASTEXITCODE -ne 0){throw 'AGENT_REQUIREMENTS_FAIL'}
+          $env:PATH=(Join-Path $venv 'Scripts')+';'+$env:PATH
+          $env:IWXA_AGENT065_MODELING_PYTHON=$python
+          $env:IWXA_AGENT06_QUALIFICATION_SCOPE='PERSONAL_RELEASE'
+          $env:QUALIFICATION_GROUP='protected-history-owner-preview'
+          $out=Join-Path $root 'agent-setup-output'
+          try {
+            & powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Resolve-Path 'private-agent/tools/build_setup_core_windows_candidate.ps1').Path -CenterRoot (Resolve-Path 'setup-core').Path -CenterCommit $env:SETUP_PIN -OutputRoot $out -ReleaseCacheRoot (Join-Path $root 'release-cache') -PublicT3CoreRoot (Resolve-Path 'one-core/packages/t3-core').Path -OriginalQualifiedKernelDist $env:ADMIN06_KERNEL_DIST -CompiledT3Ui (Resolve-Path 'one-core/packages/t3-core/dist').Path -OriginalT3OwnerRoot (Resolve-Path private-t3).Path -QualificationKernelCandidate $env:KERNEL_CANDIDATE_ID -RequireOriginalT3 -QualificationBuildOnly *> $log
+            if($LASTEXITCODE -ne 0 -or !(@(Get-Content -LiteralPath $log) -ccontains 'AGENT067_PROTECTED_HISTORY_BUILT_UNQUALIFIED')){throw 'AGENT_ORIGINAL_SETUP_BUILD_FAIL'}
+            $setup=Join-Path $out 'IWXA-Private-SetupCore-Candidate.exe'
+            $r=Get-Content -LiteralPath (Join-Path $out 'logs/private-setup-core-build.json') -Raw|ConvertFrom-Json
+            $m=Get-Content -LiteralPath (Join-Path $out 'build/package/bootstrap/package-manifest.json') -Raw|ConvertFrom-Json
+            foreach($record in @($r,$m)){
+              if($record.t3_original_kernel_candidate_artifact -cne $env:KERNEL_CANDIDATE_ID -or $record.t3_original_kernel_candidate_archive_sha256 -cne $env:KERNEL_ARCHIVE_SHA -or $record.t3_original_kernel_release_accepted -ne $false){throw 'AGENT_SETUP_KERNEL_RECEIPT_MISMATCH'}
+            }
+            if($r.setup_sha256 -cne (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant() -or $m.t3_original_one_dist_included -ne $true -or $m.t3_original_signer_included -ne $true){throw 'AGENT_SETUP_BYTES_MISMATCH'}
+            Write-Host 'UNIFIED_AGENT_SETUP_BUILT=PASS'
+          }catch {
+            $codes=@([regex]::Matches([string]$_.Exception.Message+' '+(Get-Content -LiteralPath $log -Raw -ErrorAction SilentlyContinue),'(?<![A-Za-z0-9_])(?:private_setup|original_t3|native_candidate|agent_setup|agent06_original_t3|AGENT)_[a-zA-Z0-9_]{4,100}(?![A-Za-z0-9_])')|ForEach-Object {$_.Value}|Select-Object -Last 15 -Unique)
+            Write-Host ('AGENT_BUILD_CODES='+($codes -join ','))
+            throw 'UNIFIED_AGENT_SETUP_BUILD_HOLD'
+          }
+      - name: Install actual Admin Setup and verify original native window
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          ./one-core/packages/t3-core/tests/g4-installed-original-center-smoke.ps1 -CenterRoot admin -OriginalT3Root private-t3 -ExpectedCenterSha $env:CENTER_PIN -ExpectedT3Sha $env:T3_PIN
+      - name: Native Admin first use and cold original registry
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          if([string]::IsNullOrWhiteSpace($env:G4_INSTALLED_CENTER_ROOT)){throw 'ADMIN_INSTALLED_ROOT_NOT_ATTESTED'}
+          ./one-core/packages/t3-core/tests/g4-installed-original-center-first-use.ps1 -InstallRoot $env:G4_INSTALLED_CENTER_ROOT
+      - name: Destroy private source, packages, native binaries and logs
         if: always()
-        run: rm -rf exact-t2 exact-workflow-owner "$RUNNER_TEMP/protected-k036-1" "$RUNNER_TEMP/protected-k036-2" "$RUNNER_TEMP/protected-candidate-dist" "$RUNNER_TEMP"/protected-history-*-private.log
+        shell: pwsh
+        run: |
+          foreach($path in @('exact-t2','private-t3','private-agent','admin','setup-core','one-core',(Join-Path $env:RUNNER_TEMP 'admin06-unified-windows'))){
+            if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction SilentlyContinue}
+            if(Test-Path -LiteralPath $path){throw 'UNIFIED_PRIVATE_CLEANUP_FAILED'}
+          }
+          Write-Host 'UNIFIED_PRIVATE_SOURCE_AND_BINARIES_NOT_PUBLISHED'
