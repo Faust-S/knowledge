@@ -2,9 +2,9 @@ name: D07 addressable panel recovery qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-production-ux/c60698d86a2e232f3ab2fe3e4b2dbb1f869ef345'
+      - 'ci/once/d07-production-ux/6feb5486e5af79bd76765b5f6d268d650ed3d9a7'
     paths:
-      - '.github/ci-requests/d07-production-ux-c60698d8.json'
+      - '.github/ci-requests/d07-production-ux-6feb5486.json'
 permissions:
   contents: read
 concurrency:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-production-ux-c60698d8.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-production-ux-6feb5486.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-production-ux-c60698d8.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-production-ux-6feb5486.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 addressable panel recovery qualification","site":"c60698d86a2e232f3ab2fe3e4b2dbb1f869ef345","domain":"ffe390681c312b4807cdfb8d9baaee96ce8217ff","siteTree":"7fa342e2c64677a42444ac0b6d10de945c84e5e1","domainTree":"cd84c6375caaa3512b5bcf5bc44ead5d43efd2f4","scope":"production-ux-targeted","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 addressable panel recovery qualification","site":"6feb5486e5af79bd76765b5f6d268d650ed3d9a7","domain":"ffe390681c312b4807cdfb8d9baaee96ce8217ff","siteTree":"fe195c436c65f1c8c0fa68962ff287e5907ac6a9","domainTree":"cd84c6375caaa3512b5bcf5bc44ead5d43efd2f4","scope":"production-ux-targeted","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: c60698d86a2e232f3ab2fe3e4b2dbb1f869ef345
+          ref: 6feb5486e5af79bd76765b5f6d268d650ed3d9a7
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 12
@@ -66,8 +66,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = 'c60698d86a2e232f3ab2fe3e4b2dbb1f869ef345'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '7fa342e2c64677a42444ac0b6d10de945c84e5e1'
+          test "$(git -C private/site rev-parse HEAD)" = '6feb5486e5af79bd76765b5f6d268d650ed3d9a7'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'fe195c436c65f1c8c0fa68962ff287e5907ac6a9'
           test "$(git -C private/domain rev-parse HEAD)" = 'ffe390681c312b4807cdfb8d9baaee96ce8217ff'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 'cd84c6375caaa3512b5bcf5bc44ead5d43efd2f4'
           python3 - <<'PY'
@@ -114,17 +114,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^^)" = 'fd40963fa9a31492b78cd46cb5db492655388aab'
+          test "$(git rev-parse HEAD^^^^^)" = 'fd40963fa9a31492b78cd46cb5db492655388aab'
           python3 - <<'PY'
           import subprocess
           changed=set(subprocess.check_output(['git','diff','--name-only','fd40963fa9a31492b78cd46cb5db492655388aab','HEAD'],text=True).splitlines())
-          assert changed==set(["docs/D07_PRODUCTION_UX_AUDIT_2026_11_30_RU.md","scripts/tests/d07-panel-draft-wiring.test.mjs","scripts/tests/d07-regular-panel-draft.test.mjs","t2-site-module/uslugovod/ServiceRegularPanel.tsx","t2-site-module/uslugovod/UslugovodWorkspace.tsx","t2-site-module/uslugovod/order-user-feedback.ts","t2-site-module/uslugovod/regular-panel-draft.ts"])
+          assert changed==set(["docs/D07_PRODUCTION_UX_AUDIT_2026_11_30_RU.md","scripts/tests/d07-aftercare-panel-draft.test.mjs","scripts/tests/d07-panel-draft-wiring.test.mjs","scripts/tests/d07-regular-panel-draft.test.mjs","scripts/tests/d07-service-aftercare.test.mjs","t2-site-module/uslugovod/ServiceAftercarePanel.tsx","t2-site-module/uslugovod/ServiceRegularPanel.tsx","t2-site-module/uslugovod/UslugovodWorkspace.tsx","t2-site-module/uslugovod/aftercare-panel-draft.ts","t2-site-module/uslugovod/order-user-feedback.ts","t2-site-module/uslugovod/regular-panel-draft.ts"])
           assert open('src/lib/d07-tool-drafts.ts','rb').read()==open('t2-site-module/uslugovod/d07-tool-drafts.ts','rb').read()
-          print('D07_UX_ONLY_DELTA=7/7')
+          print('D07_UX_ONLY_DELTA=11/11')
           print('D07_PRIOR_BUILD=46416265310')
           print('D07_TOOL_DRAFT_IMPLEMENTATION_PARITY=PASS')
           PY
-          node --import tsx --test --test-concurrency=2 scripts/tests/d07-regular-panel-draft.test.mjs scripts/tests/d07-service-regular.test.mjs scripts/tests/d07-panel-draft-wiring.test.mjs scripts/tests/d07-host-module-tsx-parse.test.mjs scripts/tests/d07-bundler-import-resolution.test.mjs scripts/tests/d07-tool-drafts.test.mjs scripts/tests/d07-service-correction-history.test.mjs scripts/tests/d07-service-links.test.mjs scripts/tests/d07-commitment-panel-draft.test.mjs scripts/tests/d07-offer-panel-draft.test.mjs scripts/tests/d07-dependency-panel-draft.test.mjs scripts/tests/d07-settlement-draft.test.mjs > "$RUNNER_TEMP/d07-regression.log" 2>&1
+          node --import tsx --test --test-concurrency=2 scripts/tests/d07-regular-panel-draft.test.mjs scripts/tests/d07-service-regular.test.mjs scripts/tests/d07-aftercare-panel-draft.test.mjs scripts/tests/d07-service-aftercare.test.mjs scripts/tests/d07-panel-draft-wiring.test.mjs scripts/tests/d07-host-module-tsx-parse.test.mjs scripts/tests/d07-bundler-import-resolution.test.mjs scripts/tests/d07-tool-drafts.test.mjs scripts/tests/d07-service-correction-history.test.mjs scripts/tests/d07-service-links.test.mjs scripts/tests/d07-commitment-panel-draft.test.mjs scripts/tests/d07-offer-panel-draft.test.mjs scripts/tests/d07-dependency-panel-draft.test.mjs scripts/tests/d07-settlement-draft.test.mjs > "$RUNNER_TEMP/d07-regression.log" 2>&1
           echo D07_TARGETED_REGRESSION=PASS
       - name: Report only targeted test counts and failure locations
         if: ${{ always() && steps.install.outcome == 'success' }}
