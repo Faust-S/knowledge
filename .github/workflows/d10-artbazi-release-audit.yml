@@ -1,7 +1,7 @@
-name: D10 accessibility corrections and complete product qualification
+name: D10 coordinated build, typed Kernel fixtures and full qualification
 on:
   push:
-    branches: [ci/once/d10-accessibility-b2fc616]
+    branches: [ci/once/d10-build-lint-e4bad9e8]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: b2fc61692b088bfaa047ded11d8859c64b8ea849
+          ref: e4bad9e8d3899a98bc21cbe347a34180201b9805
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -238,7 +238,7 @@ jobs:
           if [[ "$status" != 0 ]]; then echo "::error::D10_PRESERVED_WITNESS_ALGORITHMS=FAIL"; exit 1; fi
           echo "D10_PRESERVED_WITNESS_ALGORITHMS=PASS"
           # Known negative assertions and historical documentation are excluded.
-          pattern='build-t2-integrated-site\.mjs|prepare-d10-engineering-input\.mjs|prepare-d10-product-contract\.mjs|run-d10-product-stage\.mjs|d10-migration-checks\.mjs|check-d10-hosting-release\.mjs|qualification/stage-d10-cua\.mjs|qualification/d10-local-export-receiver\.mjs|d10-gui-static-preview-server\.mjs|vite\.preview\.config\.ts|localPreviewHttpOrigin'
+          pattern='build-t2-integrated-site\.mjs|prepare-d10-engineering-input\.mjs|prepare-d10-product-contract\.mjs|run-d10-product-stage\.mjs|d10-migration-checks\.mjs|check-d10-hosting-release\.mjs|qualification/stage-d10-cua\.mjs|qualification/d10-local-export-receiver\.mjs|d10-gui-static-preview-server\.mjs|vite\.preview\.config\.ts|localPreviewHttpOrigin|scripts/prerender\.mjs|\.\./prerender\.mjs'
           refs=$(git grep -l -E "$pattern" -- package.json scripts src runtime ':!*.md' ':!scripts/tests/d10-current-release-boundary.test.mjs' ':!scripts/tests/d10-kernel-witness-algorithms.test.mjs' || true)
           count=$(printf '%s\n' "$refs" | grep -c . || true)
           echo "D10_ACTIVE_RETIRED_REFERENCE_FILES=$count"
@@ -268,6 +268,18 @@ jobs:
           fi
           echo "D10_LINT_EXIT=$status"
           rm -f "$RUNNER_TEMP/d10-t3-lint.json"
+      - name: Require semantic lint and verify single current prerender
+        working-directory: site
+        shell: bash
+        run: |
+          log="$RUNNER_TEMP/d10-semantic-lint.log"
+          if npm run lint:semantic > "$log" 2>&1; then
+            echo "D10_SEMANTIC_LINT=PASS"
+          else
+            echo "::error::D10_SEMANTIC_LINT=FAIL"; exit 1
+          fi
+          test ! -e scripts/prerender.mjs
+          echo "D10_SINGLE_STATIC_GENERATOR=PASS"
       - name: Compile original T3 Host with D10 and one original BLI engine
         working-directory: site
         shell: bash
