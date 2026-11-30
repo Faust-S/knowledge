@@ -248,7 +248,7 @@ export function createSubjectKernelBinding({
   kernel, access, clock = Date.now, commitObjectGraphPrecondition = null,
   isHostActive = () => true, onCommitObjectGraphDispatch = null,
   previewSession = null,corporateBusinessExchange = false,
-  applicationReceiptScope = null,
+  applicationReceiptScope = null, managementProvisionScope = null,
 } = {}) {
   if (!kernel || typeof kernel.hasOperation !== "function" ||
       !kernel.sessionInfo || kernel.sessionInfo.contract_version !== "1.3.0" ||
@@ -287,6 +287,21 @@ export function createSubjectKernelBinding({
       !HEX.test(receiptScope.effectKey??"")||
       Object.keys(receiptScope).sort().join(",")!=="effectKey,workspaceId"))
     refused("T3_D3_APPLICATION_RECEIPT_SCOPE_INVALID");
+  // Trusted native onboarding only. The original registry placement helper
+  // supplies the exact deterministic physical Workspace, while the signed
+  // context and grant resource remain the existing business Workspace.
+  // No HTTP/UI scope alias, general graph write or registry access.
+  const provisionScope=managementProvisionScope===null?null:
+    Object.freeze({...managementProvisionScope});
+  if(provisionScope!==null&&(
+      receiptScope!==null||corporateBusinessExchange||previewSession!==null||
+      kernel.sessionInfo.service_id!=="iwxa.admin-center.workspace"||
+      !/^workspace:registry:[a-f0-9]{64}$/.test(provisionScope.workspaceId??"")||
+      !REF.test(provisionScope.organizationId??"")||
+      !REF.test(provisionScope.businessWorkspaceId??"")||
+      managementWorkspace(provisionScope.businessWorkspaceId)||
+      Object.keys(provisionScope).sort().join(",")!=="businessWorkspaceId,organizationId,workspaceId"))
+    refused("T3_D3_MANAGEMENT_PROVISION_SCOPE_INVALID");
   const previews = previewStateFor(previewSession);
   function snapshotCommand(input) {
     try { return structuredClone(input); }
@@ -301,7 +316,16 @@ export function createSubjectKernelBinding({
     const context = await selected(access);
     // The caller cannot override a Host-selected PERSONAL/CORP context.
     if (context.workspace_id !== workspace_id) refused("T3_SUBJECT_WORKSPACE_OUT_OF_SCOPE");
-    const physicalWorkspace=receiptScope?.workspaceId??workspace_id;
+    const physicalWorkspace=receiptScope?.workspaceId??provisionScope?.workspaceId??workspace_id;
+    if(provisionScope!==null&&(
+        context.kind!=="CORP"||context.purpose!=="workspace.onboarding"||
+        context.organization_id!==provisionScope.organizationId||
+        context.resource!==provisionScope.businessWorkspaceId||
+        workspace_id!==provisionScope.businessWorkspaceId||
+        !["getWorkspace","createWorkspace"].includes(method)||
+        (method==="createWorkspace"&&(command.profile!=="generic"||
+          Object.keys(command).sort().join(",")!=="profile,workspace_id"))))
+      refused("T3_D3_MANAGEMENT_PROVISION_SCOPE_INVALID");
     if(receiptScope!==null){
       const effect=receiptScope.effectKey,objectId="result:applied:"+effect;
       if(context.kind!=="CORP"||context.purpose!=="application"||
@@ -432,6 +456,8 @@ export function createSubjectKernelBinding({
     if (typeof kernel[method] !== "function") refused("T3_KERNEL_OPERATION_UNAVAILABLE");
     const action = await access.actionFor(operation);
     requiredId(action,"ACTION");
+    if(provisionScope!==null&&action!=="workspace.create")
+      refused("T3_D3_MANAGEMENT_PROVISION_SCOPE_INVALID");
     // The original Access canonicalizer intentionally accepts PLAIN DATA,
     // not Uint8Array. Bind the imported archive's exact bytes to the same
     // signed operation by SHA-256 + size, keeping the bytes untouched for
@@ -457,6 +483,8 @@ export function createSubjectKernelBinding({
     if(receiptScope!==null)signedInput={...signedInput,
       original_application_receipt_workspace_id:physicalWorkspace,
       original_application_effect_key:receiptScope.effectKey};
+    if(provisionScope!==null)signedInput={...signedInput,
+      original_management_storage_workspace_id:physicalWorkspace};
     const operationDigest = await access.operationDigest({
       operation,input:signedInput,context,
     });
@@ -526,7 +554,7 @@ export function createSubjectKernelBinding({
                     ? await kernel.importCancel(command.preview_token)
                     : method === "importCommit"
                       ? await kernel.importCommit(command)
-                      : await kernel[method](receiptScope===null?command:
+                      : await kernel[method](receiptScope===null&&provisionScope===null?command:
                         {...command,workspace_id:physicalWorkspace});
     const scoped = (record,code) => {
       if (!record || typeof record !== "object" ||
