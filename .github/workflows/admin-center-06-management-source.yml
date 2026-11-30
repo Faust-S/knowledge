@@ -8,43 +8,22 @@ concurrency:
   group: admin-center-06-management-source
   cancel-in-progress: false
 env:
-  CENTER_PIN: 'f266fe638c6ade9f34ace61a02aacd5fe7de43bf'
-  ATLAS_PIN: 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'
-  BRTEST_PIN: '7cfb17870042cac824644140b7f0a587e244a20e'
-# Qualify public Center desktop source after management overview integration.
-# No private repositories, browser automation, native installation or artifacts.
+  ONE_CORE_PIN: '3737ff5371f74a6fc80a6101049c9cd942484741'
 jobs:
-  center-source:
+  original-workspace:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
-          repository: Faust-S/Center
-          ref: ${{ env.CENTER_PIN }}
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/Atlas
-          ref: ${{ env.ATLAS_PIN }}
-          path: vendor/atlas
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/Br-test
-          ref: ${{ env.BRTEST_PIN }}
-          path: vendor/brtest
+          ref: ${{ env.ONE_CORE_PIN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
-      - name: Verify exact sources
+      - name: Verify exact original source
         shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$CENTER_PIN"
-          test "$(git -C vendor/atlas rev-parse HEAD)" = "$ATLAS_PIN"
-          test "$(git -C vendor/brtest rev-parse HEAD)" = "$BRTEST_PIN"
-      - run: npm install --no-audit --no-fund
-      - run: npm test
-      - run: npm run build
+        run: test "$(git rev-parse HEAD)" = "$ONE_CORE_PIN"
+      - name: Original Kernel scope, receipt provisioning and regression
+        working-directory: packages/t3-core
+        run: node --test tests/t3-management-receipt-workspace.test.mjs tests/t3-subject-binding.test.mjs tests/t3-subject-kernel-scope.test.mjs tests/t3-d1-original-kernel-registry.test.mjs tests/t3-reconciliation-kernel-apply.test.mjs
