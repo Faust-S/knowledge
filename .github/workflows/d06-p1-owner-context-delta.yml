@@ -1,0 +1,112 @@
+name: d06-p1-owner-context-delta
+on:
+  push:
+    branches: ['ci/once/d06-p1-owner-context-delta/*']
+    paths: ['.github/ci-requests/d06-p1-owner-context-delta.json']
+  workflow_dispatch:
+concurrency:
+  group: d06-t3-qualification
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  qualify-delta:
+    name: D06 owner-context delta qualification
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      SITE: '64e7de2d79d6101a88b6093b193a9f5b9bb74af2'
+      SITE_TREE: '1fd4efa3cdd713a73ed144a7247756d90fb80418'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+          path: pipeline
+      - name: Admit exact one-time delta request
+        working-directory: pipeline
+        run: node .github/d06/verify-d06-p1-owner-context-delta.mjs
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/komplektovod.ru
+          ref: '64e7de2d79d6101a88b6093b193a9f5b9bb74af2'
+          token: ${{ secrets.DOMEN }}
+          path: private/site
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Install exact dependencies and qualification browser
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SITE"
+          test "$(git rev-parse HEAD^{tree})" = "$SITE_TREE"
+          npm install --global npm@11.16.0 > "$RUNNER_TEMP/d06-delta-install.private.log" 2>&1 || { echo D06_DELTA_NPM=FAIL; exit 1; }
+          test "$(node --version)" = v24.18.1
+          test "$(npm --version)" = 11.16.0
+          npm ci --no-audit --no-fund >> "$RUNNER_TEMP/d06-delta-install.private.log" 2>&1 || { echo D06_DELTA_NPM=FAIL; exit 1; }
+          prefix="$RUNNER_TEMP/d06-delta-browser"
+          npm install --prefix "$prefix" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.64.0 >> "$RUNNER_TEMP/d06-delta-install.private.log" 2>&1 || { echo D06_DELTA_BROWSER=FAIL; exit 1; }
+          node "$prefix/node_modules/playwright-core/cli.js" install chromium >> "$RUNNER_TEMP/d06-delta-install.private.log" 2>&1 || { echo D06_DELTA_BROWSER=FAIL; exit 1; }
+          executable="$(node -e 'process.stdout.write(require(process.argv[1]).chromium.executablePath())' "$prefix/node_modules/playwright-core")"
+          test -x "$executable"
+          [[ "$("$executable" --version)" == *156.0.8078.4* ]]
+          printf 'PLAYWRIGHT_CHROMIUM_EXECUTABLE=%s\nPUPPETEER_EXECUTABLE_PATH=%s\n' "$executable" "$executable" >> "$GITHUB_ENV"
+          test -z "$(git status --porcelain)"
+          echo D06_DELTA_INSTALL=PASS
+      - name: Run source checks, static build and focused browser journey
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_stage() {
+            local name="$1"; shift
+            local log="$RUNNER_TEMP/d06-delta-$name.private.log"
+            local code=0
+            "$@" > "$log" 2>&1 || code=$?
+            if [ "$code" -eq 0 ]; then echo "D06_DELTA_$name=PASS"; else echo "D06_DELTA_$name=FAIL"; fi
+            return "$code"
+          }
+          failures=0
+          run_stage SOURCE_CHECK npm run check || failures=1
+          run_stage STATIC_BUILD npm run build:static || failures=1
+          if [ -d dist ] && [ -f dist/index.html ]; then
+            run_stage STATIC_CHECK npm run check:static || failures=1
+            PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/d06-owner-context.private.json" run_stage OWNER_CONTEXT_E2E npm run test:e2e -- --grep "empty workspace preserves owner context for task entry" || failures=1
+          else
+            echo D06_DELTA_STATIC_CHECK=NOT_RUN
+            echo D06_DELTA_OWNER_CONTEXT_E2E=NOT_RUN
+            failures=1
+          fi
+          if [ -f "$RUNNER_TEMP/d06-owner-context.private.json" ]; then
+            node --input-type=module - "$RUNNER_TEMP/d06-owner-context.private.json" <<'JS' || failures=1
+          import {readFileSync} from "node:fs";
+          const {stats}=JSON.parse(readFileSync(process.argv[2],"utf8"));
+          const valid=stats?.expected===1 && ["unexpected","flaky","skipped"].every(key=>stats[key]===0);
+          console.log("D06_DELTA_OWNER_CONTEXT_COVERAGE="+(valid?"PASS":"FAIL"));
+          if(!valid)process.exitCode=1;
+          JS
+          else
+            echo D06_DELTA_OWNER_CONTEXT_COVERAGE=NOT_RUN
+            failures=1
+          fi
+          test -z "$(git status --porcelain)" || failures=1
+          git diff --check || failures=1
+          if [ "$failures" -ne 0 ]; then exit 1; fi
+          echo D06_DELTA_EXACT_OWNER_CONTEXT=PASS
+      - name: Privacy boundary and cleanup
+        if: always()
+        shell: bash
+        run: |
+          rm -rf private "$RUNNER_TEMP/d06-delta-browser" "$RUNNER_TEMP"/d06-delta-*.private.log "$RUNNER_TEMP/d06-owner-context.private.json
+          echo D06_DELTA_PRIVATE_SOURCE_UPLOADS=0
+          echo D06_DELTA_PRIVATE_LOG_UPLOADS=0
+          echo D06_DELTA_DIST_UPLOADS=0
