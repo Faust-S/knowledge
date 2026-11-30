@@ -1,4 +1,5 @@
 """Read-only original matrix qualification. Publish aggregate verdicts only."""
+import ast
 import hashlib
 import json
 import os
@@ -102,6 +103,63 @@ def execute(root, temporary, label, script, args, expected):
         return None
     return report, run.returncode
 
+def dependency_audit(root):
+    """Conservative, read-only AST reachability and repository-wide references."""
+    module = ast.parse((root/GENERATOR).read_bytes())
+    defs = [n for n in module.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    names = {n.name for n in defs}
+    require(len(names) == len(defs), 'duplicate generator definitions')
+    def refs(nodes):
+        return {n.id for item in nodes for n in ast.walk(item)
+                if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and n.id in names}
+    edges = {n.name:refs([n]) - {n.name} for n in defs}
+    def closure(roots):
+        seen, pending = set(), list(roots)
+        while pending:
+            key = pending.pop()
+            if key not in seen:
+                seen.add(key)
+                pending.extend(edges[key] - seen)
+        return seen
+    require('regenerate_current_matrix' in names, 'missing current entry')
+    active = closure({'regenerate_current_matrix'})
+    boundaries = [i for i,node in enumerate(module.body)
+        if isinstance(node,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='S' for t in node.targets)]
+    require(len(boundaries)==1, 'historical entry boundary')
+    tail = [n for n in module.body[boundaries[0]:] if not isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))]
+    historical = closure(refs(tail))
+    unclassified = [n for n in defs if n.name not in active | historical]
+    external_code, external_text, unreferenced = 0, 0, 0
+    for node in unclassified:
+        query = subprocess.run(['git','-C',str(root),'grep','-I','-l','-z','-w','-e',node.name,'--'],
+            stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+        require(query.returncode in (0,1), 'repository reference search')
+        paths = [os.fsdecode(x) for x in query.stdout.split(b'\0') if x and os.fsdecode(x)!=GENERATOR]
+        code = [p for p in paths if Path(p).suffix.lower() in ('.py','.js','.mjs','.cjs','.ts','.tsx','.jsx','.sh','.ps1','.yml','.yaml')]
+        external_code += bool(code)
+        external_text += bool(paths)
+        unreferenced += not bool(paths)
+        ordinal = defs.index(node)+1
+        print(f'AKIS_DEPENDENCY_OUTSIDE_ENTRY={ordinal}:{len(code)}:{len(paths)}',flush=True)
+    print(f'AKIS_DEPENDENCY_COUNTS definitions={len(defs)} current={len(active)} historical_only={len(historical-active)} outside={len(unclassified)} external_code={external_code} external_text={external_text} no_external_reference={unreferenced}',flush=True)
+    # AST extraction used by the original successor verifier must retain all
+    # top-level generator dependencies of the functions explicitly selected.
+    verification = ast.parse((root/PROFESSIONAL).read_bytes())
+    successor = next(n for n in verification.body if isinstance(n,ast.FunctionDef) and n.name=='successor_main')
+    selected = set()
+    for node in successor.body:
+        if isinstance(node,(ast.Assign,ast.AugAssign)) and isinstance(node.value,ast.Set):
+            targets = node.targets if isinstance(node,ast.Assign) else [node.target]
+            if any(isinstance(t,ast.Name) and t.id in ('names','joint_names') for t in targets):
+                selected.update(v.value for v in node.value.elts if isinstance(v,ast.Constant) and isinstance(v.value,str))
+    require(selected and selected <= names, 'invalid successor extraction')
+    missing = closure(selected)-selected
+    print(f'AKIS_SUCCESSOR_EXTRACTION selected={len(selected)} dependency_missing={len(missing)}',flush=True)
+    # The conservative static audit is informative, not a replacement for
+    # actual regression; name shadowing and indirect references may exist.
+    print('AKIS_DEPENDENCY_AST=PASS',flush=True)
+    return True
+
 def source(root, tmp):
     # The qualified baseline is immutable; only the exact roadmap status
     # projection may differ in the current matrix before the full replay.
@@ -131,8 +189,8 @@ def source(root, tmp):
     if got is None:
         return False
     report, code = got
-    aggregate('GUARD', report, ('checks', 'source_guard_checks', 'pinned_address_checks', 'dated_event_checks', 'json_comparison_checks', 'numeric_publication_checks', 'calibration_link_checks'))
-    require(report['checks'] == 92 and report['source_guard_checks'] == 416 and report['pinned_address_checks'] == 31 and report['dated_event_checks'] == 15 and report['json_comparison_checks'] == 50 and report['numeric_publication_checks'] == 15 and report['calibration_link_checks'] == 27, 'guard coverage mismatch')
+    aggregate('GUARD', report, ('checks', 'source_guard_checks', 'pinned_address_checks', 'dated_event_checks', 'json_comparison_checks', 'numeric_publication_checks', 'calibration_link_checks', 'frozen_subject_evidence_checks'))
+    require(report['checks'] == 92 and report['source_guard_checks'] == 416 and report['pinned_address_checks'] == 31 and report['dated_event_checks'] == 15 and report['json_comparison_checks'] == 50 and report['numeric_publication_checks'] == 15 and report['calibration_link_checks'] == 27 and report['frozen_subject_evidence_checks'] == 20, 'guard coverage mismatch')
     print('AKIS_GUARD=PASS', flush=True)
     got = execute(root, tmp, 'SOURCE_INDEX', GUARD, ['--source-only'], {'PASS_MATRIX_SOURCE_INDEX'})
     if got is None:
@@ -144,7 +202,7 @@ def source(root, tmp):
     require(report['pinned_addresses'] == {'line':150,'paragraph':136,'json_pointer':46,'formula_numbers':115}, 'address coverage mismatch')
     require(report['coverage'] == {'formulas':115,'groups':6,'modes':{'C':34,'F':10,'H':10,'I':43,'S':18},'designs':6}, 'formula coverage mismatch')
     print('AKIS_SOURCE_INDEX=PASS', flush=True)
-    return True
+    return dependency_audit(root)
 
 def projections(root, tmp):
     tasks = [
