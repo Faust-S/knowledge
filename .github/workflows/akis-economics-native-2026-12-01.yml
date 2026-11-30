@@ -1,4 +1,4 @@
-name: AKIS economic laboratory native source and SSR qualification
+name: AKIS joint release native source SSR and Firefox qualification
 on:
   push:
     branches: [work/2026-12-01-akis-economics-native]
@@ -21,7 +21,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: d08119cf2cf717e82483d58d2752efba3f5fd1f3
+          ref: ee2973c491b002c603a3d376e0452290d1e62794
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -32,7 +32,7 @@ jobs:
           bun-version: latest
       - name: Exact source and independent native Node checks
         run: |
-          test "$(git rev-parse HEAD)" = 'd08119cf2cf717e82483d58d2752efba3f5fd1f3' || exit 1
+          test "$(git rev-parse HEAD)" = 'ee2973c491b002c603a3d376e0452290d1e62794' || exit 1
           echo 'SOURCE_IDENTITY=PASS'
           node --test scripts/check-akis-economics.test.mjs > "$RUNNER_TEMP/economics-tests.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/economics-tests.log" || true; echo 'ECONOMICS_NODE=FAIL'; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/economics-tests.log"
@@ -99,4 +99,21 @@ jobs:
           ok(g.querySelector('a[href="/science/akis-economics/"]'),'general-link');
           console.log('SSR_ROUTE=PASS');
           NODE
+      - name: Actual visitor paths in Firefox (WebDriver, no Chromium)
+        env:
+          NITRO_PORT: '4179'
+          NITRO_HOST: '127.0.0.1'
+          AKIS_TEST_ORIGIN: http://127.0.0.1:4179
+        run: |
+          command -v firefox >/dev/null || { echo 'FIREFOX_MISSING'; exit 1; }
+          command -v geckodriver >/dev/null || { echo 'GECKODRIVER_MISSING'; exit 1; }
+          node --check scripts/check-akis-economics-firefox.mjs
+          node .output/server/index.mjs > "$RUNNER_TEMP/akis-browser-server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=0; for i in $(seq 1 40); do if curl -fsS --max-time 5 http://127.0.0.1:4179/science/akis-economics/ -o /dev/null; then ready=1; break; fi; sleep 1; done
+          test "$ready" = 1 || { echo 'BROWSER_SERVER=FAIL'; exit 1; }
+          node scripts/check-akis-economics-firefox.mjs > "$RUNNER_TEMP/akis-firefox.log" 2>&1 || { grep -E '^AKIS_(FIREFOX|BROWSER_ENGINE)' "$RUNNER_TEMP/akis-firefox.log" || true; echo 'BROWSER=FAIL'; exit 1; }
+          grep -E '^AKIS_(FIREFOX|BROWSER_ENGINE)' "$RUNNER_TEMP/akis-firefox.log"
+          echo 'BROWSER=PASS'
       # No private files, generated HTML, source excerpts, logs, screenshots or artifacts are published.
