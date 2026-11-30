@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/bba30ce91127061e0e52b29c415e7afb32382a32-static-cleanup-marketplace7'
+      - 'ci/once/d03-artbazy-cabinet-source/bba30ce91127061e0e52b29c415e7afb32382a32-static-cleanup-marketplace7-r2'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -48,7 +48,7 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-artbazy-cabinet-source.json','utf8')),e=process.env;
-          if(q.workflow!=='d03-artbazy-cabinet-source'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.subject!==e.SUBJECT_PIN||q.skills!==e.SKILLS_PIN||q.core!==e.T3_PIN||q.d10!==e.D10_PIN||q.d10Plan!==e.D10_PLAN_PIN||q.d05Fact!==e.D05_FACT_PIN||q.d06Cost!==e.D06_COST_PIN||q.d07Work!==e.D07_WORK_PIN||q.d11Economics!==e.D11_ECONOMICS_PIN||q.d08Plan!==e.D08_PLAN_PIN||q.assistant!=='c9d83058f0b84f150379038819f3db7c680ce537'||q.build!==false||q.profile!=='unified-cabinet-source-typecheck-only-t3-0.4.0'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-source/'+e.SITE_PIN+'-static-cleanup-marketplace7')process.exit(1);
+          if(q.workflow!=='d03-artbazy-cabinet-source'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.subject!==e.SUBJECT_PIN||q.skills!==e.SKILLS_PIN||q.core!==e.T3_PIN||q.d10!==e.D10_PIN||q.d10Plan!==e.D10_PLAN_PIN||q.d05Fact!==e.D05_FACT_PIN||q.d06Cost!==e.D06_COST_PIN||q.d07Work!==e.D07_WORK_PIN||q.d11Economics!==e.D11_ECONOMICS_PIN||q.d08Plan!==e.D08_PLAN_PIN||q.assistant!=='c9d83058f0b84f150379038819f3db7c680ce537'||q.build!==false||q.profile!=='unified-cabinet-source-typecheck-only-t3-0.4.0'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-source/'+e.SITE_PIN+'-static-cleanup-marketplace7-r2')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
@@ -413,16 +413,7 @@ jobs:
             phase PUBLIC_VITE_BUNDLE node --max-old-space-size=8192 node_modules/vite/bin/vite.js build --config vite.static.config.ts
             if test -f dist/index.html; then
               phase PUBLIC_BUNDLE_CLEAN node --input-type=module -e 'import {readdirSync,readFileSync,statSync} from "node:fs";import {join} from "node:path";let count=0,bytes=0;function walk(d){for(const n of readdirSync(d)){const p=join(d,n),s=statSync(p);if(s.isDirectory())walk(p);else if(/\.(?:js|css|html|map)$/.test(n)){const c=readFileSync(p,"utf8");if(/__lovableEvents|lovable-core-prod|@lovable\.dev\//.test(c)||n.endsWith(".map"))process.exit(1);count++;bytes+=s.size;}}}walk("dist");if(!count)process.exit(1);console.log("PUBLIC_BUNDLE_FILES="+count);console.log("PUBLIC_BUNDLE_BYTES="+bytes);'
-              grep -E '^PUBLIC_BUNDLE_(FILES|BYTES)=[0-9]+
-          fi
-          phase ORIGINAL_HOST_TYPES npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" "$stage/unused-output" "$stage/platform-inputs.zip" "$GITHUB_WORKSPACE/original-assistant" --typecheck-only
-          if test -e "$stage/unused-output"; then echo NO_OUTPUT=FAIL;status=1;else echo NO_OUTPUT=PASS;fi
-          echo SITE_BUILD=NOT_RUN
-          exit "$status"
-      - name: Remove private inputs and raw logs
-        if: always()
-        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/private-subject" "$GITHUB_WORKSPACE/private-assistant-skills" "$GITHUB_WORKSPACE/private-d10-source" "$GITHUB_WORKSPACE/private-d10-plan" "$GITHUB_WORKSPACE/private-d05-fact" "$GITHUB_WORKSPACE/private-d06-cost" "$GITHUB_WORKSPACE/private-d07-work" "$GITHUB_WORKSPACE/private-d11-economics" "$GITHUB_WORKSPACE/private-d08-plan" "$GITHUB_WORKSPACE/original-t3" "$GITHUB_WORKSPACE/original-assistant" "$RUNNER_TEMP/d03-source"
- "$stage/PUBLIC_BUNDLE_CLEAN.log" || true
+              grep -E '^PUBLIC_BUNDLE_(FILES|BYTES)=[0-9]+$' "$stage/PUBLIC_BUNDLE_CLEAN.log" || true
             else
               echo PUBLIC_BUNDLE_CLEAN=FAIL
               status=1
