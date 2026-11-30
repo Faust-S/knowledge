@@ -70,7 +70,7 @@ export async function qualifyPersonalSignedProtectedWrite({writer,reconnect,anch
  same('revised stage matches exact selected method',revised.method.draft,target);
  same('only three current producer objects exist',(await runtime.t1.listObjects({workspace_id:ws})).filter(o=>o.object_id.startsWith('c3-history-')).length,3);
  const historical=await readHistoricalWorkspaceMethod({owner,workspaceId:ws,projectId,
-  projectRef:created.method.projectRef,workRefs:created.method.workRefs});
+  expected:{projectRef:created.method.projectRef,workRefs:created.method.workRefs}});
  same('previous original method reconstructed from protected history',historical.draft,draft);
  same('original audit closes over four committed records',(await owner.audit()).length,4);
  runtime=await reconnect();
