@@ -1,4 +1,4 @@
-name: D02 Club exact release assembly
+name: D02 Club exact release sealed delivery
 on:
   workflow_dispatch:
   push:
@@ -28,7 +28,7 @@ jobs:
         run: |
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-t3-040-release \
-            --profile qualified-local-release-real-assembly \
+            --profile qualified-local-release-sealed-delivery \
             --revision handoff=a1a6e10a5082de5de7415c0cf5d7d4a799cd8e36 \
             --revision site=d6c285e0f4656c72fd7223ef62e72bf3aa55ce75 \
             --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
@@ -123,10 +123,80 @@ jobs:
           print("D02_RELEASE_ZIP_SHA256=" + digest)
           print("D02_REAL_RELEASE_RECEIPT=PASS")
           PY
-          echo D02_PRIVATE_RETENTION=BLOCKED_PREVIOUS_ACCESS_DENIED
+          echo D02_PLAINTEXT_PUBLICATION=FORBIDDEN
           echo D02_PRODUCT_ACCEPTED=false
+      - name: Seal only the verified hosting ZIP and release receipt
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          out="$RUNNER_TEMP/d02-sealed-delivery"
+          mkdir -m 700 "$out"
+          plain="$RUNNER_TEMP/d02-private-transfer.zip"
+          recipient="$RUNNER_TEMP/d02-receiver.pem"
+          trap 'rm -f "$plain" "$recipient"' EXIT
+          cat > "$recipient" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIEPTCCAqWgAwIBAgIUHI3NUOfiswVEiyzmiHP5ZhMnuIgwDQYJKoZIhvcNAQEL
+          BQAwLjEsMCoGA1UEAwwjSVdYQSBDbHViIG9uZS10aW1lIHByaXZhdGUgZGVsaXZl
+          cnkwHhcNMjYxMTMwMjAzNDMyWhcNMjYxMjAyMjAzNDMyWjAuMSwwKgYDVQQDDCNJ
+          V1hBIENsdWIgb25lLXRpbWUgcHJpdmF0ZSBkZWxpdmVyeTCCAaIwDQYJKoZIhvcN
+          AQEBBQADggGPADCCAYoCggGBALOiASCL3qJ/R9I+vLnVreOBLKS1MIYZxiAI3qjb
+          tH+fDpO9ZQa+n/ii3D+B14Nv5mH+eziSmk/o2EVvvc9c9xdHtSv4zbMJjv6UC6E0
+          Id0lsx/FNMCR/O5HE16LVgIN+95V0zPQaZQR9/tAWGjChUvUZICs6At7LhZyE1as
+          g78S+fI3mwpYC7lIKh/ZUgvvBNnpCzpg9CFuKMLSFHtGRnB7e5ac+j/Q4i9XXJJi
+          0G4rNyF+tMv4Ww4DOS3Hf5XvngwDAfEzXc/71V0d5WJFXfHLpWSWoVCaimpckG1K
+          ZAC1l4gzddFcBEmWST+jm1QlK4g7/H1ZBTD+GQnpi68COSjbN5fN02nKfRc0TAsv
+          pFKfvjEhJeKyseG5Dr3gcEi2PnWrhZDKSpfRKZzKp7HEZYJeEDJE7lWaVNHMAeut
+          jxazHTV7GxbSN+DDmCn4GzyK1W0UyNvBoxjKNuGq/xeUBmfKn8Lny47jM39XpeyR
+          y8oBuFXYWDls/T96OPuiwXNalQIDAQABo1MwUTAdBgNVHQ4EFgQU+TtO5OQKLh2f
+          /sYg7n1z77I5zp4wHwYDVR0jBBgwFoAU+TtO5OQKLh2f/sYg7n1z77I5zp4wDwYD
+          VR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAYEAgGWFe6GXXH4WyPFHxFss
+          FWydV3ZrxPHFaS20Cx1yLZ+oyBpbCgAzJV1ptq8xVvFhMA7Fa2lKRNKkiR9GsDyw
+          uLpAKpKf7V72mdU/SB9xgTS3zxMf3KGSNIxJ8DV2hmuGCjde9TuRTk+LXW/iCHON
+          5ba0f6Bzl2xlPs45nfpFj47+YhSBnfkweiV0XCT5o5urgEW4D8wkbcYwcru++yoA
+          wwByvyExryc+NVio9+YmWWrOdTnFdViQIqktiy6OZmVP7GqcU/WGHWr/dC7VEnqM
+          IqEuEOnOjBv6R/u6b3S4JCqSHR8szZ0JT+VA4OkYKQqHZJ18cEjKkd2cw4k6YI33
+          6xKI28SE2RMz8a0IZ/TSHzyyl6PSmrqSpWnzF8a4NTelJT8vjuSx/BMW9Pb4JV1d
+          bMQScjVmcdop8fUB1cfuxJekwkYh/MbI/IBAG4m+uHRpZuRJ7Jm30/3rHzv0d+n8
+          Zg0ZBmjgCNGpHH++ZPEPfpRNxcm1AlhO3lA6bALGcPRF
+          -----END CERTIFICATE-----
+          CERT
+          test "$(openssl x509 -in "$recipient" -outform DER | sha256sum | cut -d ' ' -f1)" = "cb69793526acf8c35512c0bbbe4bf1c9b4498b6006d219eb7e6b714d78829741"
+          python3 - "$plain" <<'PY'
+          import hashlib, json, pathlib, sys, zipfile
+          release = pathlib.Path("site/release")
+          archive = release / "CLUB_HOSTING_STATIC.zip"
+          receipt = release / "CLUB_QUALIFIED_LOCAL_RECEIPT.json"
+          digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+          data = json.loads(receipt.read_text())
+          assert data["sha256"] == digest
+          assert data["siteCommit"] == "d6c285e0f4656c72fd7223ef62e72bf3aa55ce75"
+          with zipfile.ZipFile(sys.argv[1], "x", compression=zipfile.ZIP_STORED) as z:
+              z.write(archive, archive.name)
+              z.write(receipt, receipt.name)
+              z.writestr(archive.name + ".sha256", digest + "  " + archive.name + "\n")
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              assert z.testzip() is None
+              assert len(z.infolist()) == 3
+          print("D02_PRIVATE_TRANSFER_PACK=PASS")
+          PY
+          openssl cms -encrypt -binary -aes-256-gcm -outform DER -in "$plain" -out "$out/CLUB_HOSTING_TRANSFER.cms" -recip "$recipient" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -keyopt rsa_mgf1_md:sha256
+          test -s "$out/CLUB_HOSTING_TRANSFER.cms"
+          rm -f "$plain" "$recipient"
+          echo "D02_CIPHERTEXT_SHA256=$(sha256sum "$out/CLUB_HOSTING_TRANSFER.cms" | cut -d ' ' -f1)"
+          echo D02_AUTHENTICATED_CIPHERTEXT=PASS
+      - name: Transfer authenticated ciphertext only
+        uses: actions/upload-artifact@v4
+        with:
+          name: d02-club-hosting-d6c285e0-sealed
+          path: ${{ runner.temp }}/d02-sealed-delivery/CLUB_HOSTING_TRANSFER.cms
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
       - name: Discard private source, prepared inputs, logs and release
         if: always()
         shell: bash
         run: |
           rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/handoff-input" "$GITHUB_WORKSPACE/bli-owner" "$GITHUB_WORKSPACE/t2" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP/d02-exact-local-inputs" "$RUNNER_TEMP/d02-private-assembly.log"
+          rm -rf "$RUNNER_TEMP/d02-sealed-delivery" "$RUNNER_TEMP/d02-private-transfer.zip" "$RUNNER_TEMP/d02-receiver.pem"
