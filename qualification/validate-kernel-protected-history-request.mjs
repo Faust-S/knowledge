@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-first-run-workflow-availability",pins:{"core":"70b17618303ab1d35c920f45fcdfa3d6c2df6139","coreTree":"1e9bbfa01f36d2bc412a0440e0e2ea3e6d988432"},reason:"Qualify original Workflow negotiation after signed first-run creation and readback"});
+assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-method-authoring",pins:{"core":"8fb1d374ef625cb0866837b06efdbfd0c3e4a662","coreTree":"fd2ab463212ffa454866146b3c9a5ab15c9e834c"},reason:"Qualify original protected method authoring and lost acknowledgement transport"});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');
