@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
       - name: Admit one exact T3 request
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-archive-native-contract --profile archive-native-contract --revision domain=bfd639b36261cf2e2de0663ae9fbe916a18223d9 --revision site=69d51eae5f2a27793d0132af0b969b6722f39d4c --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-archive-native-contract --profile archive-native-contract --revision domain=bfd639b36261cf2e2de0663ae9fbe916a18223d9 --revision site=65e7c1f43075d16ce6b199b13b8969568d37c4b9 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
           if ($LASTEXITCODE -ne 0) { throw "D11_REQUEST_INVALID" }
       - name: Verify published stable T3 engineering release
         env:
@@ -90,7 +90,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 69d51eae5f2a27793d0132af0b969b6722f39d4c
+          ref: 65e7c1f43075d16ce6b199b13b8969568d37c4b9
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -119,13 +119,13 @@ jobs:
           node-version: '22.16.0'
       - name: Verify exact T3 source and 61 D11 canonical mirrors
         run: |
-          if ((git -C site rev-parse HEAD).Trim() -ne "69d51eae5f2a27793d0132af0b969b6722f39d4c" -or
+          if ((git -C site rev-parse HEAD).Trim() -ne "65e7c1f43075d16ce6b199b13b8969568d37c4b9" -or
               (git -C domain rev-parse HEAD).Trim() -ne "bfd639b36261cf2e2de0663ae9fbe916a18223d9" -or
               (git -C t3 rev-parse HEAD).Trim() -ne "55bce290ae6ae46504ce3952112d9ec80792b2a3" -or
               (git -C t3 rev-parse "HEAD^{tree}").Trim() -ne "defba0b7f2074bc8bd2ac6a981495454be9f7fbe" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core/src").Trim() -ne "ea6458132b8068102d90c63e6d37b100eafd26dc" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core").Trim() -ne "a47dcb97a932a9cc77b8870fdbba87bedd349ab3") { throw "D11_T3_PIN_MISMATCH" }
-          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "09b80967d02de0e692b35f15f035b8f65a9a1139") { throw "D11_SITE_TREE_PIN_MISMATCH" }
+          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "5271f6733bfab66a6bac5f051b93c9f157be2b38") { throw "D11_SITE_TREE_PIN_MISMATCH" }
           $o=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/operations/source.json | ConvertFrom-Json
           $m=Get-Content -Raw -Encoding UTF8 site/src/lib/logistics/professional-methods-source.json | ConvertFrom-Json
           $a=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/os-work-areas-source.json | ConvertFrom-Json
@@ -392,7 +392,7 @@ jobs:
           mkdir "$target"
           plain="$RUNNER_TEMP/d11-candidate.zip"
           trap 'rm -f "$plain"' EXIT
-          test "$(git -C site rev-parse HEAD)" = "69d51eae5f2a27793d0132af0b969b6722f39d4c"
+          test "$(git -C site rev-parse HEAD)" = "65e7c1f43075d16ce6b199b13b8969568d37c4b9"
           python tools/ci/package-d11-dist.py site/dist "$plain"
           test "$(openssl x509 -in tools/ci/d11-delivery-recipient.pem -noout -fingerprint -sha256 | cut -d= -f2 | tr -d :)" = "CABFA48D6C8A9CA85A3286A3FE97C889F56ABF993E87BDAFFC9FCCE60B7AA084"
           openssl cms -encrypt -binary -aes-256-gcm -in "$plain" -outform DER -out "$target/advice-logistics-candidate.zip.cms" -recip tools/ci/d11-delivery-recipient.pem -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
@@ -404,26 +404,35 @@ jobs:
         if: ${{ success() && runner.os == 'Linux' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d11-sealed-candidate-69d51eae
+          name: d11-sealed-candidate-65e7c1f4
           path: ${{ runner.temp }}/d11-sealed/
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
       - name: Exercise original published Kernel and Exchange contract
         id: kernel_contract
+        timeout-minutes: 8
         shell: bash
         run: |
           set -euo pipefail
           umask 077
           scratch="$RUNNER_TEMP/d11-kernel-contract"
           mkdir "$scratch"
-          npm install --prefix "$scratch" --ignore-scripts --no-audit --no-fund --save-exact fake-indexeddb@6.2.5 > "$scratch/install.log" 2>&1
-          test -f "$scratch/node_modules/fake-indexeddb/build/esm/index.js"
+          echo "D11_KERNEL_WITNESS_DEPENDENCY=START"
           set +e
-          (cd site && node --experimental-strip-types scripts/qualify-d11-original-kernel-period.mjs dist "$scratch/node_modules/fake-indexeddb/build/esm/index.js") > "$scratch/witness.log" 2>&1
+          timeout --kill-after=5s 100s npm install --prefix "$scratch" --ignore-scripts --no-audit --no-fund --save-exact --prefer-offline --fetch-retries=1 --fetch-timeout=15000 fake-indexeddb@6.2.5 > "$scratch/install.log" 2>&1
+          install_status=$?
+          set -e
+          if test "$install_status" -ne 0; then echo "D11_KERNEL_WITNESS_DEPENDENCY_EXIT=$install_status"; exit "$install_status"; fi
+          test -f "$scratch/node_modules/fake-indexeddb/build/esm/index.js"
+          echo "D11_KERNEL_WITNESS_DEPENDENCY=PASS"
+          set +e
+          (cd site && timeout --kill-after=5s 180s node --experimental-strip-types scripts/qualify-d11-original-kernel-period.mjs dist "$scratch/node_modules/fake-indexeddb/build/esm/index.js") > "$scratch/witness.log" 2>&1
           status=$?
           set -e
+          echo "D11_KERNEL_WITNESS_PROCESS_EXIT=$status"
           grep -E '^D11_KERNEL_WITNESS_CASE=(SOURCE_OBJECT_EVENT|PENDING_WRITE_READBACK|PENDING_MODULE_REOPEN|PENDING_IWXA_EXPORT|PENDING_INDEPENDENT_IMPORT|PENDING_REMAPPED_IMPORT|CLOSE_RECOVER_CLEAR|LARGE_EDITING_DRAFT|EDITING_MODULE_REOPEN_AND_CAS|EDITING_IWXA_EXPORT|EDITING_INDEPENDENT_IMPORT|EDITING_REMAPPED_IMPORT) (PASS|FAIL)$|^D11_KERNEL_WITNESS_FAILED_STAGE=[A-Z_]+$|^D11_KERNEL_WITNESS_RESULT=12/12 PASS$|^D11_KERNEL_WITNESS_STORAGE=EMULATED_INDEXEDDB$|^D11_ARCHIVE_OPERATIONAL_PERSISTENCE=NOT_RUN$' "$scratch/witness.log" || true
+          grep -E '^D11_KERNEL_WITNESS_BEGIN=(INITIALIZE|SOURCE_OBJECT_EVENT|PENDING_WRITE_READBACK|PENDING_MODULE_REOPEN|PENDING_IWXA_EXPORT|PENDING_INDEPENDENT_IMPORT|PENDING_REMAPPED_IMPORT|CLOSE_RECOVER_CLEAR|LARGE_EDITING_DRAFT|EDITING_MODULE_REOPEN_AND_CAS|EDITING_IWXA_EXPORT|EDITING_INDEPENDENT_IMPORT|EDITING_REMAPPED_IMPORT)$' "$scratch/witness.log" | tail -n 1 || true
           test "$status" -eq 0
           grep -qx 'D11_KERNEL_WITNESS_RESULT=12/12 PASS' "$scratch/witness.log"
       - name: Seal original Kernel contract failure details
@@ -442,7 +451,7 @@ jobs:
         if: ${{ failure() && steps.seal_kernel_failure.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d11-kernel-contract-diagnostic-69d51eae
+          name: d11-kernel-contract-diagnostic-65e7c1f4
           path: ${{ runner.temp }}/d11-contract-sealed/diagnostic.json
           if-no-files-found: error
           retention-days: 1
