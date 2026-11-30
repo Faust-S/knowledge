@@ -26,7 +26,7 @@ jobs:
             origin: https://hop.iwxa.ru:9443
             preview: '1'
     env:
-      SITE_PIN: abff8034a55d18c35f74e695518f5652bb2557f8
+      SITE_PIN: 00a6a32d42a88c42678e6c6fc0370a840d588c47
       SUBJECT_PIN: 5af3e5b3fb158ea995080c1ee320e182774793a6
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
@@ -44,7 +44,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-release-completion-audit --revision site=abff8034a55d18c35f74e695518f5652bb2557f8 --revision subject=5af3e5b3fb158ea995080c1ee320e182774793a6 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-release-completion-audit --revision site=00a6a32d42a88c42678e6c6fc0370a840d588c47 --revision subject=5af3e5b3fb158ea995080c1ee320e182774793a6 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -78,7 +78,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN d3f6b1ec2fc82c5017bde5707e82bba2284e3eb0" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN e0b9305a8724a89a2aa3d111e6000fdae4972ed2" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -121,7 +121,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/content/signal-work.ts)" = f5b4cf00a5cf6c067761ea6f6655f4a435f9759f
           test "$(git -C private-site rev-parse HEAD:src/content/tide-work.ts)" = 6ced099bc6537c8dbd3d238671f8454b5b974ad0
           test "$(git -C private-site rev-parse HEAD:src/content/instantiate-cloud-garden.ts)" = aaa0680accf94809b3d2b8238df8254c2b597f3f
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/FeaturedWorksGallery.tsx)" = 45d39c882da6ab4a8f5af5814f29f34badedc412
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/FeaturedWorksGallery.tsx)" = 4428b4da16e379ca4cea965361978602522f4139
           test "$(git -C private-site rev-parse HEAD:src/content/featured-works.ts)" = c59e2da90ed8c581fbec009b4cc1601ad2947713
           test "$(git -C private-site rev-parse HEAD:scripts/qualify-authored-works-iwxa.ts)" = 93f9110f094c322df47cecb5b7f14c57636dea62
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/authored-route-oracle.ts)" = 0376287997825d1d6a5c4099d10f7981bd66c791
@@ -154,7 +154,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/rgba-png.ts)" = 69841edd1b6deac21a0e0d237e73492cfeefed8b
           test "$(git -C private-site rev-parse HEAD:src/content/cloud-garden-novel.ts)" = 0aeeb71217750d387e160fe40f0bebff8cf393dd
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/cloud-garden.test.ts)" = 90b36b028990c8c58908740e62ca9ca6c1168715
-          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/featured-works.test.ts)" = 9d72060629d6db87be138eaf473fb3d7de9112c2
+          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/featured-works.test.ts)" = 4fe6e352bc12d45620aa4ce7e58455802933ae15
           test "$(git -C private-site rev-parse HEAD:src/content/harbor-film.ts)" = 35f0bb197a58a411c098cfc859402c04c7fb0448
           test "$(git -C private-site rev-parse HEAD:src/content/harbor-film-model.ts)" = 60cbcaf509e20799ff5d7f2e5476d349e5ea1d7d
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/harbor-film.test.ts)" = e754e51ac8a7699feca6232ba654d5e5860de3b2
@@ -167,7 +167,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/harbor-actors.ts)" = 0d9bd06f1eb4c1e4cd54120557f81161fb6ce4b7
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-dialogue-project.test.ts)" = d1d82f9e91e19b0b08bbf26b9cd46cb5ddd8da92
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/FeaturedWorkSpotlight.test.tsx)" = 519f5ca6dfa84697437ab2aa7972405173bea12f
-          test "$(git -C private-site rev-parse HEAD:package.json)" = 913d561964776d32acd0248df2896f1fe69fd59d
+          test "$(git -C private-site rev-parse HEAD:package.json)" = 058bb7aff2738efab8e6d26fc2d3a22884abde11
           test "$(git -C private-site rev-parse HEAD:scripts/build-d09-site-only.mjs)" = a4114ed0c22cf55c4b62b143a57f1dfabefd158b
           test "$(git -C private-site rev-parse HEAD:scripts/build-featured-work-library.ts)" = d0bf9cb9aeadc787075a6e61c3502d7f9845a406
           test "$(git -C private-site rev-parse HEAD:scripts/check-d09-hosting-dist.mjs)" = 082f65326d2e3a7415286b05935d5a9f1d4402c7
@@ -204,6 +204,12 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:scripts/check-links.ts)" = f9f5aabe0d6b82c67170cf8a35e2f92e1720cf91
           test "$(git -C private-site rev-parse HEAD:tests/d09-link-target.test.mjs)" = fc2f4130b95497a39638881a407a8e16339bcd19
           test "$(git -C private-site rev-parse HEAD:tests/d09-product-route-coverage.browser.ts)" = 0128fe0988e41bb22f07efc48e7b8b69d36176ae
+          test "$(git -C private-site rev-parse HEAD:scripts/lib/release-bundle-audit.ts)" = dc4a20da02897b63130dc8bac0909fd5363a0925
+          test "$(git -C private-site rev-parse HEAD:scripts/check-landing-bundle-boundary.ts)" = 6832d905f30de18ab58373d2ea65556c6d53d5e3
+          test "$(git -C private-site rev-parse HEAD:scripts/prerender.ts)" = cb221ba859d0f86d7614b173f6db785052324e12
+          test "$(git -C private-site rev-parse HEAD:scripts/lib/landing-bundle-boundary.mjs)" = ad2c94bae259ffc5e94d5b06a09e605e7c05a6a5
+          test "$(git -C private-site rev-parse HEAD:scripts/lib/landing-bundle-boundary.d.mts)" = 317d2c4b35d9b4fcdb4dc5b6d09ef62914c01f69
+          test "$(git -C private-site rev-parse HEAD:tests/landing-bundle-boundary.test.mjs)" = aff627ac4d0d4f095f3d7339056b4e461599c911
           echo D09_RUNTIME_STORYBOARD_RESTORED=PASS
           mkdir -p "$RUNNER_TEMP/d09-t3"
           curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
@@ -541,12 +547,13 @@ jobs:
                 const m=line.match(/^\[check:links\] (.*?): (.*?) -> (.*)$/);if(m)findings.push({source:digest(m[1]),href:digest(m[2]),kind:m[3].startsWith("missing fragment")?"MISSING_FRAGMENT":m[3].startsWith("missing ")?"MISSING_FILE":m[3]==="unexpected base URL"?"BASE":m[3]==="missing trailing slash"?"CANONICAL_SLASH":"OTHER",id:digest(m[3])});
               }else if(check==="check:no-hop-ext"&&line.startsWith("[check:no-hop-ext] ")&&!line.includes("FAIL")&&!line.includes("ok.")){
                 const m=line.match(/^\[check:no-hop-ext\] (.*?): .*?\((\d+)\)/);if(m)findings.push({path:digest(m[1]),count:Number(m[2])});
-              }else if(check==="check:landing-bundle-boundary"&&line.includes("editor/core chunk")){findings.push({chunk:digest(line.split(": editor/core")[0]),kind:"NAME_BASED"});}
+              }else if(check==="check:landing-bundle-boundary"&&line.includes("D09_LANDING_BOUNDARY:")){const m=line.match(/D09_LANDING_BOUNDARY:([A-Z_]+)(?::(.*))?/);if(m)findings.push({kind:m[1],id:m[2]?digest(m[2]):null});}
               else if(check==="check:htaccess"&&line.startsWith("[check:htaccess] ")&&!line.includes("ok.")&&!line.includes("FAIL"))findings.push({id:digest(line),kind:"POLICY"});
             }
             console.log("D09_DIST_FAILURE_IDS="+JSON.stringify({check,count:findings.length,findings:findings.slice(0,50)}));
           }
           DIST_DIAGNOSTIC
+          grep '^\[landing-boundary\] ok ' "$RUNNER_TEMP/d09-t3/DIST-check:landing-bundle-boundary.log" || true
           if node scripts/audit-d09-release.mjs dist > "$RUNNER_TEMP/d09-t3/DIST-INVENTORY.log" 2>&1; then
             echo D09_RELEASE_DIST_INVENTORY=PASS
           else
