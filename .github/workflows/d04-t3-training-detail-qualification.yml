@@ -1,4 +1,4 @@
-name: D04 T3 0.4.0 research portfolio qualification
+name: D04 T3 0.4.0 eight direction research qualification
 on:
   workflow_dispatch:
   push:
@@ -31,9 +31,9 @@ jobs:
         run: |
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d04-t3-training-detail-qualification \
-            --profile t3-040-activity-portfolio-source-and-dist \
-            --revision site=0ce98ddc7f5b4a94587681c035a7a141ba03db4d \
-            --revision subject=23c1579a7e69a5b1272a0128b2e2d732c2ffb428 \
+            --profile t3-040-mode-research-source-and-dist \
+            --revision site=1341538d9d9880312638952523d8e930300b3326 \
+            --revision subject=a1e9a34fed4ebc128f9fb9e890cdb6c2032318b4 \
             --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
             --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Confirm existing authorized access to private source
@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: 0ce98ddc7f5b4a94587681c035a7a141ba03db4d
+          ref: 1341538d9d9880312638952523d8e930300b3326
           token: ${{ secrets.DOMEN }}
           path: d04-private/site
           persist-credentials: false
@@ -52,7 +52,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed
-          ref: 23c1579a7e69a5b1272a0128b2e2d732c2ffb428
+          ref: a1e9a34fed4ebc128f9fb9e890cdb6c2032318b4
           token: ${{ secrets.DOMEN }}
           path: d04-private/subject
           persist-credentials: false
@@ -74,10 +74,10 @@ jobs:
       - name: Verify immutable identities and canonical nutrition copies
         run: |
           set -euo pipefail
-          test "$(git -C d04-private/site rev-parse HEAD)" = "0ce98ddc7f5b4a94587681c035a7a141ba03db4d"
-          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "4c45e6d13abb403bc8e96ccb6a3a7402235079e9"
-          test "$(git -C d04-private/subject rev-parse HEAD)" = "23c1579a7e69a5b1272a0128b2e2d732c2ffb428"
-          test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "3d55f2366930991e50bf4469c3e9ffa1e1938d33"
+          test "$(git -C d04-private/site rev-parse HEAD)" = "1341538d9d9880312638952523d8e930300b3326"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "a1e639d08d2b09a90cb18117b00a349b0eefe8a8"
+          test "$(git -C d04-private/subject rev-parse HEAD)" = "a1e9a34fed4ebc128f9fb9e890cdb6c2032318b4"
+          test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "c88074127c6ab4ba02e052e0f7f7a600d4610be2"
           test "$(git -C original-platform rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
           test "$(git -C original-platform rev-parse HEAD^{tree})" = "defba0b7f2074bc8bd2ac6a981495454be9f7fbe"
           test "$(git -C d04-private/assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
@@ -97,6 +97,10 @@ jobs:
             cmp --silent "d04-private/site/t2-site-module/bazmed/$name" "d04-private/subject/docs/life-os/$name"
           done
           echo D04_CANONICAL_ACTIVITY_SCHEDULE_GOAL=2/2
+          for name in LIFE_MODE_VIEW_V0_1.mjs LIFE_MODE_VIEW_V0_1.d.mts; do
+            cmp --silent "d04-private/site/t2-site-module/bazmed/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          echo D04_CANONICAL_RESEARCH_MODES=2/2
           echo D04_CANONICAL_ACTIVITY_STUDY=4/4
           echo D04_CANONICAL_TRAINING=11/11
           echo D04_CANONICAL_NUTRITION=12/12
