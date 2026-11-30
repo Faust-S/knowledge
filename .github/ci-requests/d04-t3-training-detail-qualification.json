@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-t3-training-detail-qualification",
+  "prepared_sha": "4b04e8fe9309a8da4fbc8a977daf3539fbd3985a",
+  "profile": "t3-040-product-audit-indexability-footprint",
+  "revisions": {
+    "site": "3fa687a1b65225d02c9233ef04024338e6ad5393",
+    "subject": "02b687af0a7aaa5cc3f6f276620ad42dc0229297",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
