@@ -1,0 +1,104 @@
+name: D11 direct public build, release hygiene and route audit
+on:
+  push:
+    branches: ['ci/once/d11-release-hygiene-public/**']
+    paths: ['.github/ci-requests/d11-release-hygiene-public.json']
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit exact source
+        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-release-hygiene-public --profile release-hygiene-public --revision site=e7f76d61be2e90ac93968d30ffa0dd94572f994d
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics.ru
+          ref: e7f76d61be2e90ac93968d30ffa0dd94572f994d
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Install exact cleaned dependency lock
+        working-directory: site
+        shell: bash
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "e7f76d61be2e90ac93968d30ffa0dd94572f994d"
+          npm ci --no-audit --no-fund > "$RUNNER_TEMP/d11-install.log" 2>&1 || { grep -Eo 'EUSAGE|ELOCKVERIFY|ERESOLVE|ETARGET|ENOTFOUND|ERR_[A-Z0-9_]+' "$RUNNER_TEMP/d11-install.log" | sort -u | head -20; exit 1; }
+          node --input-type=module - <<'JS'
+          import assert from "node:assert/strict";
+          import {readFileSync,existsSync} from "node:fs";
+          const p=JSON.parse(readFileSync("package-lock.json","utf8"));
+          assert.ok(Object.keys(p.packages).every(k=>!/lovable/i.test(k)));
+          assert.ok(!existsSync("node_modules/@lovable.dev/vite-tanstack-config")&&!existsSync("node_modules/lovable-tagger"));
+          console.log("D11_HYGIENE_LOCK_PACKAGES="+Object.keys(p.packages).length);
+          console.log("D11_HYGIENE_LOVABLE_DEPENDENCIES=0");
+          JS
+          git diff --exit-code -- package.json package-lock.json >/dev/null
+          echo D11_HYGIENE_NPM_CI=PASS
+      - name: Regression, TypeScript and static lint
+        id: source
+        continue-on-error: true
+        working-directory: site
+        shell: bash
+        run: |
+          set +e
+          node --experimental-strip-types --test --test-reporter=tap tests/d11-*.test.mjs > "$RUNNER_TEMP/d11-reg.log" 2>&1
+          reg=$?
+          grep -E '^# (tests|pass|fail|skipped|todo|cancelled) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d11-reg.log" | sed -E 's/^(not ok [0-9]+).*/\1/'
+          npx --no-install tsc --noEmit --pretty false > "$RUNNER_TEMP/d11-types.log" 2>&1
+          types=$?
+          if [ "$types" -ne 0 ]; then
+            grep -Eo '^(src/[^ (]+|vite.config.ts|scripts/[^ (]+)\([0-9]+,[0-9]+\): error TS[0-9]+' "$RUNNER_TEMP/d11-types.log" | head -50 || true
+          fi
+          echo D11_HYGIENE_TYPES_EXIT=$types
+          npx --no-install eslint src runtime/d11-module --format json > "$RUNNER_TEMP/d11-lint.json" 2> "$RUNNER_TEMP/d11-lint.err"
+          lint=$?
+          node --input-type=module - <<'JS'
+          import {readFileSync} from "node:fs";
+          import {join} from "node:path";
+          try{
+            const rows=JSON.parse(readFileSync(join(process.env.RUNNER_TEMP,"d11-lint.json"),"utf8"));
+            let errors=0,warnings=0;const counts={};
+            for(const row of rows){errors+=row.errorCount;warnings+=row.warningCount;for(const m of row.messages??[]){if(m.severity===2&&m.ruleId)counts[m.ruleId]=(counts[m.ruleId]??0)+1}}
+            console.log("D11_HYGIENE_LINT_FILES="+rows.length);console.log("D11_HYGIENE_LINT_ERRORS="+errors);console.log("D11_HYGIENE_LINT_WARNINGS="+warnings);
+            for(const [rule,count] of Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,20))console.log("D11_HYGIENE_LINT_RULE="+rule+":"+count);
+          }catch{console.log("D11_HYGIENE_LINT_REPORT=UNAVAILABLE")}
+          JS
+          echo D11_HYGIENE_LINT_EXIT=$lint
+          test "$reg" -eq 0 && test "$types" -eq 0
+      - name: Direct public build and static route inventory
+        id: build
+        continue-on-error: true
+        working-directory: site
+        shell: bash
+        run: |
+          set +e
+          npm run build:public:t3-candidate > "$RUNNER_TEMP/d11-public.log" 2>&1
+          build=$?
+          grep -E '^D11_PUBLICATION_BASELINE=PASS files=[0-9]+ comments_removed=[0-9]+ bytes=[0-9]+$|^D11_T3_PUBLIC_BASELINE_BUILT_NOT_BROWSER_ACCEPTED$' "$RUNNER_TEMP/d11-public.log" || true
+          if [ "$build" -ne 0 ]; then
+            grep -Eo 'D11_[A-Z0-9_]+|ERR_[A-Z0-9_]+|TypeError|SyntaxError|RollupError|Could not resolve|Failed to resolve|Unknown preset|MODULE_NOT_FOUND|WORKER_ENTRY' "$RUNNER_TEMP/d11-public.log" | sort -u | head -30 || true
+            echo D11_HYGIENE_PUBLIC_BUILD=FAIL
+            exit 1
+          fi
+          echo D11_HYGIENE_PUBLIC_BUILD=PASS
+          node scripts/check-route-integrity.mjs dist --public-baseline > "$RUNNER_TEMP/d11-routes.log" 2>&1
+          routes=$?
+          grep -E '^D11_ROUTE_INTEGRITY[A-Z0-9_]*=[A-Z0-9_/ :]+$' "$RUNNER_TEMP/d11-routes.log" | head -100 || true
+          test "$routes" -eq 0
+      - name: Require exact source and public build
+        if: always()
+        shell: bash
+        run: test "${{ steps.source.outcome }}" = success && test "${{ steps.build.outcome }}" = success
+      - name: Remove private material
+        if: always()
+        run: rm -rf site "$RUNNER_TEMP"/d11-*
