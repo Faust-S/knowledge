@@ -18,7 +18,7 @@ export function useWorkspaceMethodSelection(source:WorkspaceMethodRouteSource|nu
  // Workspace. A revoked owner is never made available by a stale response.
  const deferred=source&&"resolveAvailable" in source?source:null;
  const [resolved,setResolved]=useState<{
-  source:WorkspaceMethodRouteSource;workspaceId:string;port:WorkspaceMethodRoutePort|null;failed:boolean;
+  source:WorkspaceMethodRouteSource;workspaceId:string;attempt:number;port:WorkspaceMethodRoutePort|null;failed:boolean;
  }|null>(null);
  const [retry,setRetry]=useState(0);
  useEffect(()=>{
@@ -26,13 +26,13 @@ export function useWorkspaceMethodSelection(source:WorkspaceMethodRouteSource|nu
   let active=true;
   setResolved(null);
   void deferred.resolveAvailable().then(port=>{
-   if(active)setResolved({source:deferred,workspaceId,port,failed:false});
+   if(active)setResolved({source:deferred,workspaceId,attempt:retry,port,failed:false});
   }).catch(()=>{
-   if(active)setResolved({source:deferred,workspaceId,port:null,failed:true});
+   if(active)setResolved({source:deferred,workspaceId,attempt:retry,port:null,failed:true});
   });
   return()=>{active=false};
  },[deferred,workspaceId,retry]);
- const observed=resolved?.source===source&&resolved?.workspaceId===workspaceId?resolved:null;
+ const observed=resolved?.source===source&&resolved?.workspaceId===workspaceId&&resolved?.attempt===retry?resolved:null;
  const port:WorkspaceMethodRoutePort|null=source&&!("resolveAvailable" in source)?source:
   observed?.port??null;
  const live=useRef<Scope|null>(null);
@@ -111,6 +111,7 @@ export function useWorkspaceMethodSelection(source:WorkspaceMethodRouteSource|nu
   <div className="flex flex-wrap items-center gap-2"><strong className="text-sm">Методики проектов</strong>
    <button type="button" className={button} disabled={busy} onClick={()=>void load()}>{currentCatalog?"Обновить список":"Открыть методики"}</button>
   </div>
+  {!port.authoring&&<p role="status" className="text-xs text-slate-300">Сохранение методик недоступно. Сохранённые методики можно открывать.</p>}
   {error&&<p role="alert" className="text-xs text-rose-300">{error}</p>}
   {currentCatalog&&currentCatalog.methods.length===0&&<p className="text-xs">В этой рабочей области ещё нет сохранённых методик.</p>}
   {!!currentCatalog?.methods.length&&<div className="flex flex-wrap items-center gap-2">
@@ -135,9 +136,18 @@ export function useWorkspaceMethodSelection(source:WorkspaceMethodRouteSource|nu
    </label>)}
   </details>}
  </section>:null;
- const unavailable=deferred&&workspaceId&&observed?.failed?<section className="p-3 border border-slate-700 rounded mb-3 space-y-2" aria-label="Методики проектов">
-  <p role="alert" className="text-xs">Не удалось подключить методики выбранной Workspace.</p>
-  <button type="button" className={button} onClick={()=>setRetry(n=>n+1)}>Проверить подключение методик</button>
+ // A deferred native source is a real product entry even if its original
+ // owner is currently absent. Do not confuse unavailable with an empty
+ // catalog, expose an unverified port, or change the unsigned site shell.
+ const connection=deferred&&workspaceId&&!port?<section className="p-3 border border-slate-700 rounded mb-3 space-y-2" aria-label="Методики проектов">
+  <strong className="text-sm">Методики проектов</strong>
+  {!observed?<p role="status" className="text-xs text-slate-300">Проверяем подключение методик…</p>:
+   <>
+    <p role={observed.failed?"alert":"status"} className="text-xs">{observed.failed?
+      "Не удалось подключить методики выбранной Workspace.":
+      "Методики недоступны в текущей рабочей области. Сохранённые методики не загружены."}</p>
+    <button type="button" className={button} onClick={()=>setRetry(n=>n+1)}>Проверить подключение методик</button>
+   </>}
  </section>:null;
- return {binding,authoring,control:control??unavailable};
+ return {binding,authoring,control:control??connection};
 }

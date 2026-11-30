@@ -85,3 +85,37 @@ describe("signed first-run Workflow availability",()=>{
   expect(request).toHaveBeenCalledTimes(2);
  });
 });
+
+describe("native method connection feedback",()=>{
+ const readMethods=["overview","inspect","previewHandoff","previewContinuation","recoverContinuation"];
+ it("shows pending connection and distinguishes unavailable from empty catalog",async()=>{
+  let finish!:(value:unknown)=>void;
+  const request=vi.fn().mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve}))
+   .mockResolvedValueOnce({available:true,methods:readMethods});
+  const source=deferWorkspaceMethodRoutePort(request);
+  render(<Route port={source}/>);
+  expect(screen.getByText("Проверяем подключение методик…")).toBeTruthy();
+  expect(screen.queryByRole("button",{name:"Открыть методики"})).toBeNull();
+  await act(async()=>finish({available:false}));
+  expect(screen.getByText("Методики недоступны в текущей рабочей области. Сохранённые методики не загружены.")).toBeTruthy();
+  expect(screen.queryByText("В этой рабочей области ещё нет сохранённых методик.")).toBeNull();
+  fireEvent.click(screen.getByRole("button",{name:"Проверить подключение методик"}));
+  await screen.findByRole("button",{name:"Открыть методики"});
+  expect(screen.getByText("Сохранение методик недоступно. Сохранённые методики можно открывать.")).toBeTruthy();
+  expect(request.mock.calls.map(call=>call[0])).toEqual(["available","available"]);
+ });
+ it("does not display a previous native status on changing to an ordinary unsigned route",async()=>{
+  const source=deferWorkspaceMethodRoutePort(async()=>({available:false}));
+  const {rerender}=render(<Route port={source}/>);
+  await screen.findByRole("button",{name:"Проверить подключение методик"});
+  rerender(<Route port={null} workspaceId="workspace:ordinary"/>);
+  expect(screen.queryByLabelText("Методики проектов")).toBeNull();
+  expect(screen.queryByRole("button",{name:"Проверить подключение методик"})).toBeNull();
+ });
+ it("does not label the writer as unavailable when the original port advertises authoring",()=>{
+  const port={...fixture(),authoring:{}} as unknown as WorkspaceMethodRoutePort;
+  render(<Route port={port}/>);
+  expect(screen.getByRole("button",{name:"Открыть методики"})).toBeTruthy();
+  expect(screen.queryByText("Сохранение методик недоступно. Сохранённые методики можно открывать.")).toBeNull();
+ });
+});
