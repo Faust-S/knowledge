@@ -11,7 +11,7 @@ import {pathToFileURL} from 'node:url';
 import {collectDirectoryEntries,createStoredZip,readStoredZip} from './zip-store.mjs';
 import {buildCurrentT3C3StageDSubject,currentC3EvidenceDigest} from './run-c3-project-process-activation-binding-plan.mjs';
 import {reviewCurrentT3C3Readiness} from './review-c3-current-t3-readiness.mjs';
-import {PROJECT_PROCESS_SOURCE_ACTIVATION} from '../src/modules/base/owners/project-process-source-owner.mjs';
+import {PROJECT_PROCESS_SOURCE_ACTIVATION,assertT3ProtectedProjectProcessActivationSubject} from '../src/modules/base/owners/project-process-source-owner.mjs';
 
 const need=(condition,code)=>{if(!condition)throw Object.assign(Error(code),{code});};
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -76,6 +76,9 @@ export function verifyCurrentT3C3StageDMaterialization({technicalReview,observat
  const subject=technicalReview.currentT3Subject;
  need(currentC3EvidenceDigest(observedGraphReview)===currentC3EvidenceDigest(technicalReview),
   'CURRENT_D4_RECONSTRUCTED_SOURCE_GRAPH_MISMATCH');
+ assertT3ProtectedProjectProcessActivationSubject({currentT3Subject:subject,
+  kernelSourceSha256:subject?.kernelSourceSha256,workspaceSha256:subject?.workspaceSha256,
+  productGraphSha256:subject?.productGraphSha256,releaseZipSha256:subject?.preAcceptanceDistSha256});
  const approved=approvedEvidence!==null;
  // Preparation uses the already-existing full acceptance predicates. No
  // historical approval, PARTIAL promotion or inferred decision is allowed.

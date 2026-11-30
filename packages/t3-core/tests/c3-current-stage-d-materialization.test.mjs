@@ -41,5 +41,5 @@ test('a substituted graph or incomplete acceptance cannot pass even before archi
  assert.throws(()=>verifyCurrentT3C3StageDMaterialization({technicalReview,observations,observedGraphReview}),
   {code:'CURRENT_D4_RECONSTRUCTED_SOURCE_GRAPH_MISMATCH'});
  assert.throws(()=>verifyCurrentT3C3StageDMaterialization({technicalReview,observations,
-  observedGraphReview:technicalReview,approvedEvidence:{currentT3Subject:technicalReview.currentT3Subject}}));
+  observedGraphReview:technicalReview,approvedEvidence:{currentT3Subject:technicalReview.currentT3Subject}}),{code:'PROJECT_PROCESS_T3_CURRENT_SUBJECT_MISMATCH'});
 });

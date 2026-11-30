@@ -14,7 +14,7 @@ const receipt=()=>({currentT3Subject:{...subject,coreSourceCommit:'1'.repeat(40)
  kernelSourceSha256:'c'.repeat(64),workspaceSha256:'d'.repeat(64),productGraphSha256:'e'.repeat(64),releaseZipSha256:'a'.repeat(64)});
 test('current subject pins the published T3 0.4 and exact protected candidate runtime bytes',()=>{
  const pkg=JSON.parse(readFileSync(new URL('../package.json',import.meta.url)));
- const kernel=JSON.parse(readFileSync(new URL('../scripts/protected-k036-candidate-identity.json',import.meta.url)));
+ const kernel=JSON.parse(readFileSync(new URL('../scripts/protected-k036-unified-candidate-identity.json',import.meta.url)));
  assert.equal(pkg.version,subject.platformVersion);
  assert.equal(kernel.kernel,subject.kernelVersion);assert.equal(kernel.contract,subject.runtimeContractVersion);
  assert.equal(kernel.artifactId,subject.kernelArtifactId);assert.equal(kernel.sourceCommit,subject.kernelSourceCommit);
@@ -25,6 +25,7 @@ test('current subject pins the published T3 0.4 and exact protected candidate ru
 });
 test('historic subject, changed platform, artifact, contract, core and release identities cannot transfer',()=>{
  const changes=[r=>delete r.currentT3Subject,r=>r.currentT3Subject.platformVersion='0.3.3',
+  r=>r.currentT3Subject.kernelArtifactId='iwxa-kernel-k036-protected-history-20261129-candidate.1',
   r=>r.currentT3Subject.kernelVersion='0.3.5',r=>r.currentT3Subject.runtimeContractVersion='1.2.0',
   r=>r.currentT3Subject.kernelRuntimeSha256='b'.repeat(64),r=>r.currentT3Subject.platformArchiveSha256='b'.repeat(64),
   r=>r.currentT3Subject.coreTreeSha='bad',r=>r.releaseZipSha256='b'.repeat(64),

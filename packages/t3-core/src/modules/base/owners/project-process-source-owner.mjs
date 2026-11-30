@@ -29,7 +29,7 @@ const SOURCE_KINDS = Object.freeze([
   'event',
 ]);
 
-// Historical exact protected producer subject for the T3 0.4.0 integration.
+// Current exact protected producer subject on the published T3 0.4.0 base.
 // The new unified candidate.2 requires its own D4 binding; the candidate.1
 // receipt does not authorize protected writes in this working integration.
 // These are identities, NOT an approval or a new owner. The canonical
@@ -42,10 +42,10 @@ export const T3_040_PROTECTED_ACTIVATION_SUBJECT=Object.freeze({
   platformArchiveSha256:'808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964',
   platformManifestSha256:'49cec7522fa12c75933a9676d88e57998e91e57e1115fbd84395adb44b7d32e0',
   kernelVersion:'0.3.6',runtimeContractVersion:'1.3.0',
-  kernelArtifactId:'iwxa-kernel-k036-protected-history-20261129-candidate.1',
-  kernelSourceCommit:'0ef367272ce58d9f72d1126ed291590a0a3e45e2',
-  kernelArchiveSha256:'97e59135e6cc692107ef3082c89ef23c79b48b454f3885f7a3d7014f81ac38e3',
-  kernelRuntimeSha256:'3753c891d7712f7c47dda79696dccb427b0ec8245b034bf77f0e62ebc58bbbaa',
+  kernelArtifactId:'iwxa-kernel-k036-protected-history-20261129-candidate.2',
+  kernelSourceCommit:'2a85af7bb28c84eba3e2a69f4191707d3347c107',
+  kernelArchiveSha256:'4f7cb4a7b87fd6496c37235943545d09821721cb72ae7e9c7212524af0308c5c',
+  kernelRuntimeSha256:'acac9576b9c30868592ae85c5983c8c00755c3c5c4b5f9e48d101a8735c7c60d',
   serviceId:'iwxa.personal-agent.workspace',
 });
 

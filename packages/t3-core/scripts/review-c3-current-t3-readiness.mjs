@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Offline, non-promoting review of bounded observations from completed CI.
+// Offline, non-promoting historical review of candidate.1 observations from completed CI.
 // The canonical activation plan remains the only binding mechanism.
 // This review never issues a qualification receipt, owner decision, D4,
 // signer, new graph authority, production grant or release acceptance.
@@ -8,7 +8,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {currentC3EvidenceDigest,T3_CURRENT_C3_CHECKS}
  from './run-c3-project-process-activation-binding-plan.mjs';
-import {assertT3ProtectedProjectProcessActivationSubject,PROJECT_PROCESS_SOURCE_ACTIVATION}
+import {PROJECT_PROCESS_SOURCE_ACTIVATION}
  from '../src/modules/base/owners/project-process-source-owner.mjs';
 
 const require=(ok,code)=>{if(!ok)throw Object.assign(Error(code),{code});};
@@ -37,9 +37,9 @@ export function reviewCurrentT3C3Readiness(review,document){
  const subject=review.currentT3Subject;
  require(review.subjectSha256===expectedSubject&&currentC3EvidenceDigest(subject)===expectedSubject,
   'C3_READINESS_SUBJECT_MISMATCH');
- assertT3ProtectedProjectProcessActivationSubject({currentT3Subject:subject,
-  kernelSourceSha256:subject.kernelSourceSha256,workspaceSha256:subject.workspaceSha256,
-  productGraphSha256:subject.productGraphSha256,releaseZipSha256:subject.preAcceptanceDistSha256});
+ // This is the exact historical candidate.1 observation, not current approval.
+ // The immutable expectedSubject and expectedReview hashes above bind every field.
+ require(subject.kernelArtifactId==='iwxa-kernel-k036-protected-history-20261129-candidate.1', 'C3_READINESS_HISTORICAL_SUBJECT_MISMATCH');
  const graph=review.graph;
  require(graph?.status==='T3_040_PROTECTED_K036_SUCCESSOR_CANDIDATE_NOT_CURRENT'&&
   graph.productionActivation===false&&graph.release_ready===false&&

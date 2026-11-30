@@ -33,7 +33,7 @@ test('actual observed candidate review: six technical passes, two incomplete ins
 test('observational review is not an original qualification receipt and cannot authorize binding',()=>{
  const [subject,observations]=fixture(),review=reviewCurrentT3C3Readiness(subject,observations);
  assert.throws(()=>buildCurrentT3C3ActivationReceipt({currentT3Subject:subject.currentT3Subject,qualification:review}),
-  {code:'T3_C3_QUALIFICATION_HASH_REQUIRED'});
+  {code:'PROJECT_PROCESS_T3_CURRENT_SUBJECT_MISMATCH'});
 });
 test('historical or mutated candidate rejected even with recomputed self-hash',()=>{
  const [subject,observations]=fixture();

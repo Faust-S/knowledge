@@ -8,12 +8,17 @@ import {reviewCurrentT3C3Readiness} from './review-c3-current-t3-readiness.mjs';
 import {currentC3EvidenceDigest as digest,readCurrentT3C3OwnerDecision,
  T3_CURRENT_C3_PREBIND_CHECKS,T3_CURRENT_C3_FINAL_INSTALLED_CHECKS,
  T3_CURRENT_C3_APPROVED_PREBIND_SCHEMA,buildCurrentT3C3StageDSubject} from './run-c3-project-process-activation-binding-plan.mjs';
+import {assertT3ProtectedProjectProcessActivationSubject} from '../src/modules/base/owners/project-process-source-owner.mjs';
 const read=name=>JSON.parse(readFileSync(new URL('../docs/'+name,import.meta.url),'utf8'));
 const seal=(body,field)=>({...body,[field]:digest(body)});
 export function prepareApprovedCurrentC3Evidence(technical=read('C3_T3_040_K036_CURRENT_SUBJECT_TECHNICAL_REVIEW.json'),
  observations=read('C3_T3_040_K036_CURRENT_RUN_OBSERVATIONS.json')){
  const r=reviewCurrentT3C3Readiness(technical,observations);
- const s=technical.currentT3Subject,d=readCurrentT3C3OwnerDecision(s);
+ const s=technical.currentT3Subject;
+ assertT3ProtectedProjectProcessActivationSubject({currentT3Subject:s,
+  kernelSourceSha256:s?.kernelSourceSha256,workspaceSha256:s?.workspaceSha256,
+  productGraphSha256:s?.productGraphSha256,releaseZipSha256:s?.preAcceptanceDistSha256});
+ const d=readCurrentT3C3OwnerDecision(s);
  if(r.completedTechnicalChecks!==6||r.partialChecks!==2||
    r.joinedRecovery.status!=='QUALIFICATION_ONLY_PASS'||r.joinedRecovery.installedCoreEndToEnd!==false||
    r.checks.installedCandidateMethodRoute.status!=='PARTIAL'||r.checks.coldNativeRecovery.status!=='PARTIAL')

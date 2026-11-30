@@ -48,8 +48,8 @@ import {mkdtempSync,writeFileSync,mkdirSync,rmSync,existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 test('accepted writer selection never mixes with an unaccepted candidate',()=>{
- assert.throws(()=>requireProtectedActivationSelection('iwxa-kernel-k036-protected-history-20261129-candidate.1',{}),
-  {code:'T3_PROTECTED_RELEASE_CANDIDATE_MIX_FORBIDDEN'});
+ for(const candidate of ['iwxa-kernel-k036-protected-history-20261129-candidate.1','iwxa-kernel-k036-protected-history-20261129-candidate.2'])
+  assert.throws(()=>requireProtectedActivationSelection(candidate,{}),{code:'T3_PROTECTED_RELEASE_CANDIDATE_MIX_FORBIDDEN'});
  assert.throws(()=>assertInstalledOriginalKernelArtifact('/not-a-kernel',undefined,{}),
   {code:'PROJECT_PROCESS_SOURCE_WRITE_ACTIVATION_PENDING'});
  assert.throws(()=>assembleSignedControlDist({protectedProjectProcessActivationReceipt:{},androidAgentAssets:true}),/PROTECTED_HISTORY_AGENT_ONLY/);

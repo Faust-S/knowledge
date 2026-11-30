@@ -65,6 +65,7 @@ function verifySubject(subject){
 // The recorded owner decision is exact to the already-reviewed subject.
  // It permits preparation and final qualification, not publication.
 export function readCurrentT3C3OwnerDecision(subject){
+ verifySubject(subject);
  const d=JSON.parse(readFileSync(new URL('../docs/C3_T3_040_K036_OWNER_DECISION_2026_11_30.json',import.meta.url),'utf8'));
  req(d.schema==='IWXA_T3_C3_OWNER_RELEASE_QUALIFICATION_DECISION_V1'&&
   d.decisionSource==='OWNER_EXPLICIT'&&d.decision==='ACCEPT_EXACT_RUNTIME_FOR_FINAL_PRODUCT_QUALIFICATION'&&
