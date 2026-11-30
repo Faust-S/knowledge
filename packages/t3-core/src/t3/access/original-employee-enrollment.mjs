@@ -923,9 +923,11 @@ export function createOriginalEmployeeEnrollmentOwner({
       actions:['package.accept','package.reject'],purpose:'package-reconciliation',
       resource:'workspace:'+trustedWorkspaceId},
     {group:'apply',key:'management-apply',roleId:'reviewer',rightClass:'ACTION',
-      actions:['application.apply'],purpose:'application',resource:trustedWorkspaceId}
+      actions:['application.apply'],purpose:'application',resource:trustedWorkspaceId},
+    {group:'provision',key:'management-provision',roleId:'reviewer',rightClass:'ACTION',
+      actions:['workspace.create'],purpose:'workspace.onboarding',resource:trustedWorkspaceId}
   ]);
-  const managementGroups=Object.freeze(['observe','issue','review','apply']);
+  const managementGroups=Object.freeze(['observe','issue','review','apply','provision']);
   const managementMarker=enrollmentId=>'employee-management-rights:'+enrollmentId;
   const managementRows=(saved,enrollmentId,employeePersonId)=>Object.values(saved.grants).filter(env=>
     env?.payload?.holderId===employeePersonId&&

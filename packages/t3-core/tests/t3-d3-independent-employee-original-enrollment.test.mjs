@@ -865,7 +865,7 @@ async function enrolledManagement(){
 test('management groups are separate original signed rights for an independent holder',async()=>{
  const {s,args,enrolled,before}=await enrolledManagement();
  assert.deepEqual(before.groupStates,{observe:'NOT_ISSUED',issue:'NOT_ISSUED',
-  review:'NOT_ISSUED',apply:'NOT_ISSUED'});
+  review:'NOT_ISSUED',apply:'NOT_ISSUED',provision:'NOT_ISSUED'});
  const initial=s.graphCalls.length;
  const request={...args,confirmed:true,groups:['observe','issue','review','apply'],
   ttlSeconds:300,expectedRegistryDigest:before.registryDigest};
@@ -882,7 +882,7 @@ test('management groups are separate original signed rights for an independent h
  assert.equal(s.graphCalls.length,initial+1);
  assert.equal(issued.grantIds.length,5);
  assert.deepEqual(issued.groupStates,{observe:'SIGNED_ACTIVE',issue:'SIGNED_ACTIVE',
-  review:'SIGNED_ACTIVE',apply:'SIGNED_ACTIVE'});
+  review:'SIGNED_ACTIVE',apply:'SIGNED_ACTIVE',provision:'NOT_ISSUED'});
  assert.equal(issued.independentManagementSession,false);
  assert.equal(issued.authorizationEstablished,false);
  assert.equal(issued.invitationDelivered,false);
@@ -1012,4 +1012,39 @@ test('director authorizes one independent assigner to send Task only to a named 
   enrollmentId:a.enrollmentId})).grants,[a.grantIds.work,a.grantIds.export].sort());
  await assert.rejects(s.owner.issueTaskGrant(await intent()),{code:'T3_EMPLOYEE_TASK_GRANT_EXISTS_USE_READBACK'});
  assert.equal(s.graphCalls.length,before+1);
+});
+
+test('management receipt provisioning is independently issued under original workspace onboarding, not inferred from Apply',async()=>{
+ const {s,args,before}=await enrolledManagement();
+ const apply=await s.owner.issueManagementGrantSet({...args,confirmed:true,groups:['apply'],
+  ttlSeconds:300,expectedRegistryDigest:before.registryDigest});
+ assert.equal(apply.groupStates.provision,'NOT_ISSUED');
+ assert.equal(apply.attachments['management-provision'],undefined);
+ const initial=s.graphCalls.length;
+ const provision=await s.owner.issueManagementGrantSet({...args,confirmed:true,groups:['provision'],
+  ttlSeconds:300,expectedRegistryDigest:apply.registryDigest});
+ assert.equal(s.graphCalls.length,initial+1);
+ assert.equal(provision.groupStates.provision,'SIGNED_ACTIVE');
+ assert.equal(provision.groupStates.apply,'SIGNED_ACTIVE');
+ assert.equal(provision.grantIds.length,2);
+ const a=provision.attachments['management-provision'],state=await s.registry.readState();
+ const g=state.grants[a.grantId].payload;
+ assert.equal(g.holderId,'person:alice');assert.equal(g.rightClass,'ACTION');assert.equal(g.remainingDepth,0);
+ assert.deepEqual(g.actions,['workspace.create']);assert.deepEqual(g.purposes,['workspace.onboarding']);
+ assert.deepEqual(g.resources,['ws:north']);
+ assert.ok(g.evidenceRefs.includes('management-right:management-provision'));
+ assert.equal(a.enrollment.payload.credentialPublicKeyRef,s.alice.signer.keyId);
+ const profile={...s.north.profile,personId:'person:alice',personalDataRootId:'root:personal:alice',
+  personalPublicKeyRefs:['key:personal-alice']};
+ const inputs={profile,selection:{...s.north.selection,personId:'person:alice',
+   selectionId:'selection:alice:provision',membershipId:a.membership.membershipId,grantId:a.grantId,selectedAt:iso(NOW)},
+  descriptors:{organizations:[s.north.descriptors.organizations[0]],workspaces:[s.north.descriptors.workspaces[0]],
+   memberships:[a.membership],grants:[a.binding]},credential:a.credential,enrollment:a.enrollment,asOf:iso(NOW),
+  operation:{operationId:'management:alice:provision',productId:'IWXA_ADMIN_CENTER',audience:'host:t3',
+   resource:'ws:north',action:'workspace.create',purpose:'workspace.onboarding',payloadDigest:'b'.repeat(64)}};
+ const gate=createOrganizationalOperationGate({registry:s.registry});
+ const preview=await gate.preview(inputs),challenge='management-provision-proof-challenge';
+ const auth={now:iso(NOW),challenge,proof:makeProof(preview.request,challenge,NOW,s.alice.signer,'TEST')};
+ assert.equal((await gate.authorize(inputs,auth)).outcome,'PERMITTED');
+ assert.equal((await gate.authorize({...inputs,operation:{...inputs.operation,action:'application.apply',purpose:'application'}},auth)).allowed,false);
 });
