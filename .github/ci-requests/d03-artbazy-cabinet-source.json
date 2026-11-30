@@ -1,0 +1,20 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "721a3224d046ecf4bade04cf4050c61d17ad03f6",
+  "site": "4030a5eecca58f4c90cd0a6e24d7c79b3cc00f6c",
+  "siteTree": "fedcd806cc4a0c91666bdcacb6224385d2b6887d",
+  "subject": "0e0125335fa968f5cdad2d4034544dae59859bb0",
+  "skills": "89124750bb09d26422a332de62390efd5b24248b",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "d06Cost": "162bc31cf246ed5969a8df572de01ba6eaaa95df",
+  "d07Work": "a43b73bf5a512fd431e3c4221eb0a63d352ab999",
+  "d11Economics": "b38fcd3d32b92de6c2d9527bc514f9958cc17af5",
+  "d08Plan": "9004029859ebd69388bb7c7efc35f0892b8c70bd",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Requalify exact CPM minor-unit numerator and six public parser overload fixes without relaxing any test or rebuilding the full site."
+}
