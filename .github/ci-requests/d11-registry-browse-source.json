@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-registry-browse-source",
+  "prepared_sha": "dd370432db287238b3153996cd1bc738d8e0f527",
+  "profile": "registry-browse-source",
+  "revisions": {
+    "domain": "7d894863ff6cd637e5cd2edcded4635c9e96a310",
+    "site": "0dee3a3b0b9c8a25430911426c68c9265f750415"
+  }
+}
