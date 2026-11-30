@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-t3-training-detail-qualification",
+  "prepared_sha": "d02cdf27b17a02c090b37ed38240e9b6e4709627",
+  "profile": "t3-040-research-product-flow-source-and-dist",
+  "revisions": {
+    "site": "81d1d4de9eac6f8ff107a8c7c62badce84ad2cd8",
+    "subject": "a1e9a34fed4ebc128f9fb9e890cdb6c2032318b4",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
