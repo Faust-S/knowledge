@@ -18,7 +18,7 @@ import {canonicalStringify} from '../src/persistence/canonical-codec.mjs';
 // its disposable transport; all persistence still belongs to original K036.
 // Existing Node qualification keeps its original IndexedDB substrate.
 export async function qualifyPersonalSignedProtectedWrite({writer,reconnect,anchorSchema,schemaVersion,serviceId,check,same,
- listDatabases=()=>indexedDB.databases()}){
+ listDatabases=()=>indexedDB.databases(),stopAtPartial=false}){
  const ws='workspace:personal:qualification',projectId='procurement',materialId='offers';
  const authority=createPersonalWorkspaceQualificationAuthority({workspaceId:ws});
  const clock=authority.clock,time=new Date(clock()).toISOString(),later=new Date(clock()+1000).toISOString();
@@ -97,6 +97,14 @@ export async function qualifyPersonalSignedProtectedWrite({writer,reconnect,anch
  same('interrupted original multi-record attempt dispatched exactly one new commit',dispatched,5);
  const partial=await inspectWorkspaceMethodRevision({...JSON.parse(retained),owner,objects});
  same('partial attempt reports confirmed and pending original records',[partial.state,partial.confirmedCount,partial.pendingCount,partial.conflictCount],['PARTIAL',1,2,0]);
+ if(stopAtPartial){
+  // No authority, owner, catalog or runtime snapshot crosses the process
+  // boundary. The test runner retains only the exact request and its digest.
+  authority.close();
+  return {status:'PARTIAL_CHECKPOINT',request:JSON.parse(retained),attemptDigest:partial.attemptDigest,
+   graphDispatches:dispatched,realSignedPersonalProofs:authority.proofs,qualificationHarnessOnly:true,
+   productionWriteActivation:false,productionGrant:false};
+ }
  runtime=await reconnect();interruptAfter=null;
  const recoveredClient=await createTrustedProtectedProjectProcessClient({...options,
   protectedProjectProcessPrecondition:()=>permit});
@@ -118,6 +126,65 @@ export async function qualifyPersonalSignedProtectedWrite({writer,reconnect,anch
  return {status:'PASS',actualRuntime:true,realSignedPersonalProofs:authority.proofs,
   graphDispatches:dispatched,originalRuntimeReconnect:true,partialRevisionRecoveryAfterReconnect:true,retainedExactRequest:true,physicalBrowser:false,
   productionWriteActivation:false,productionGrant:false,qualificationHarnessOnly:true};
+}
+
+// Second independent qualification process. Fresh temporary signed identity,
+// original read/write ports, no retained JS owner or in-memory record cache.
+// This does not represent a restart of the installed Agent Core.
+export async function resumePersonalSignedProtectedWrite({writer,checkpoint,serviceId,check,same,listDatabases=()=>indexedDB.databases()}){
+ assert.deepEqual(Object.keys(checkpoint).sort(),['attemptDigest','request']);
+ const {request,attemptDigest}=checkpoint;
+ const ws='workspace:personal:qualification',projectId='procurement',materialId='offers';
+ assert.equal(request.workspaceId,ws);assert.equal(request.projectId,projectId);
+ assert.equal(request.operationId,'procurement-revision-restart');
+ assert.match(attemptDigest,/^[a-f0-9]{64}$/);
+ const authority=createPersonalWorkspaceQualificationAuthority({workspaceId:ws});
+ const clock=authority.clock;
+ let dispatched=0;
+ const kernel={sessionInfo:{contract_version:writer.contract_version,runtime_version:writer.runtime_version,service_id:writer.service.service_id},
+  hasOperation:op=>writer.granted_operations.includes(op)};
+ for(const name of ['getObject','listObjects','listEventsSince','getObjectRevision','commitObjectGraph'])kernel[name]=async(...args)=>{
+  if(name==='commitObjectGraph')dispatched++;
+  return writer.t1[name](...args);
+ };
+ const options={kernel,selectSignedAccess:authority.resolve,workspaceId:ws,
+  producerServiceId:serviceId,isHostActive:authority.isHostActive,clock};
+ try{
+  await assert.rejects(createTrustedProtectedProjectProcessWriteOwner({...options,activationReceipt:{}}),
+   {code:'PROJECT_PROCESS_SOURCE_WRITE_ACTIVATION_PENDING'});
+  check('fresh process still denies ordinary product activation',dispatched===0);
+  const reader=await createTrustedProtectedProjectProcessReadOwner(options);
+  const historical=await readHistoricalWorkspaceMethod({owner:reader,workspaceId:ws,projectId,expected:request.expected});
+  same('fresh signed reader restores exact previous methodology',historical.draft,
+   {...request.draft,objective:'Compare commercial offers and recommend supplier'});
+  same('fresh process sees five original audit records before resume',(await reader.audit()).length,5);
+  const client=await createTrustedProtectedProjectProcessClient({...options,protectedProjectProcessPrecondition:()=>true});
+  const {gateway}=await createProtectedRevisionGateway({client,workspaceId:ws,serviceId,readOnly:false});
+  const {owner}=await createProjectProcessSourceOwnerQualificationHarness({gateway});
+  const objects=[(await client.t1.getObject(ws,materialId)).object];
+  const attempt={...request,owner,objects};
+  const progress=await inspectWorkspaceMethodRevision(attempt);
+  same('fresh process derives exact interrupted attempt',[progress.state,progress.confirmedCount,progress.pendingCount,progress.conflictCount,progress.attemptDigest],
+   ['PARTIAL',1,2,0,attemptDigest]);
+  same('read and inspection did not issue writes',dispatched,0);
+  const completed=await applyWorkspaceMethodRevision(attempt);
+  same('only two missing revisions written after process exit',[completed.alreadyPresentCount,completed.revisedCount,completed.attemptDigest,dispatched],[1,2,attemptDigest,2]);
+  const current=await readWorkspaceMethodFromSourceOwner({owner:reader,workspaceId:ws,projectId});
+  same('fresh reader sees exact completed methodology',current.draft,request.draft);
+  const audit=await reader.audit();
+  same('exactly seven unique audit records',[audit.length,new Set(audit.map(r=>r.recordId)).size],[7,7]);
+  const replay=await applyWorkspaceMethodRevision(attempt);
+  same('replaying same request adds no writes',[replay.alreadyPresentCount,replay.revisedCount,dispatched],[3,0,2]);
+  same('physical history remains unchanged after replay',(await reader.audit()).length,7);
+  authority.revokeAction();
+  await assert.rejects(owner.revise('project',{workspaceId:ws,projectId,name:'Denied',domainApplicability:['generic'],
+   recordId:'denied-r2',baseRevisionId:completed.method.projectRef.recordId,knowledgeAt:new Date(clock()+3000).toISOString()}));
+  check('revoked action leaves fresh reader intact',dispatched===2&&
+   (await reader.listProjectMethods()).some(row=>row.projectId===projectId));
+  same('only original Kernel database exists',(await listDatabases()).map(d=>d.name),['iwxa-local']);
+  return {status:'PASS',realSignedPersonalProofs:authority.proofs,graphDispatches:dispatched,
+   qualificationHarnessOnly:true,productionWriteActivation:false,productionGrant:false};
+ }finally{authority.close();}
 }
 
 // Reuse the ORIGINAL C3 lifecycle and actual method authoring route in one
