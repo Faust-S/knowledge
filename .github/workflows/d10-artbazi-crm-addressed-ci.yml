@@ -1,0 +1,318 @@
+name: D10 CRM addressed qualification
+on:
+  push:
+    branches: [ci/once/d10-crm-addressed-996eabe4]
+    paths: [.github/workflows/d10-artbazi-crm-addressed-ci.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  d10-t3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - name: Checkout exact D10 candidate
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazi.ru
+          ref: 996eabe4123bfefa1f4c9ea668e433cf06d55309
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - name: Checkout exact canonical D10 domain
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazi
+          ref: ecd91f65ed26de7e430c60073f035a9d3899d909
+          token: ${{ secrets.DOMEN }}
+          path: domain
+          persist-credentials: false
+      - name: Checkout original T3 release source
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
+          path: original
+          persist-credentials: false
+      - name: Obtain exact original published T3 0.4.0
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/d10-portable"
+          curl --fail --location --silent --show-error --retry 3 --output "$RUNNER_TEMP/d10-portable/platform-inputs.zip" https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip
+          echo "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964  $RUNNER_TEMP/d10-portable/platform-inputs.zip" | sha256sum -c --status
+          echo "D10_T3_STABLE_RELEASE_ARCHIVE=PASS"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.2"
+      - name: Canonical domain CASE-001-010 and original assistant skills
+        working-directory: domain
+        shell: bash
+        run: |
+          if npm install --no-save --no-package-lock --ignore-scripts > "$RUNNER_TEMP/d10-t3-domain-install.log" 2>&1 &&
+             npm run test:d10:cases > "$RUNNER_TEMP/d10-t3-domain.log" 2>&1 &&
+             node --test tests/d10-t3-assistant-skills.test.mjs > "$RUNNER_TEMP/d10-t3-domain-skills.log" 2>&1; then
+            echo "D10_T3_DOMAIN_CASES_AND_SKILLS=PASS"
+          else
+            echo "::error::D10_T3_DOMAIN_CASES_AND_SKILLS=FAIL"; exit 1
+          fi
+          cmp -s models/assistant-skills.json ../site/public/assets/d10-assistant-skills.json || { echo "::error::D10_T3_CANONICAL_SKILL_PROJECTION=FAIL"; exit 1; }
+          echo "D10_T3_CANONICAL_SKILL_PROJECTION=PASS"
+          cmp -s src/commercial/company-monthly-plan.mjs ../site/runtime/artbazi-module/runtime/company-monthly-plan.mjs
+          cmp -s src/commercial/campaign-month.mjs ../site/runtime/artbazi-module/runtime/campaign-month.mjs
+          echo "D10_T3_CANONICAL_MONTH_PROJECTIONS=PASS"
+          cmp -s src/commercial/external-expense-import.mjs ../site/runtime/artbazi-module/runtime/external-expense-import.mjs
+          cmp -s src/commercial/external-expense-import.d.mts ../site/runtime/artbazi-module/runtime/external-expense-import.d.mts
+          echo "D10_T3_CANONICAL_EXPENSE_IMPORT=PASS"
+          cmp -s src/crm/external-inquiry-import.mjs ../site/runtime/artbazi-module/runtime/external-inquiry-import.mjs
+          cmp -s src/crm/external-inquiry-import.d.mts ../site/runtime/artbazi-module/runtime/external-inquiry-import.d.mts
+          echo "D10_T3_CANONICAL_INQUIRY_IMPORT=PASS"
+          cmp -s src/commercial/channel-efficiency.mjs ../site/runtime/artbazi-module/runtime/channel-efficiency.mjs
+          cmp -s src/commercial/channel-efficiency.d.mts ../site/runtime/artbazi-module/runtime/channel-efficiency.d.mts
+          cmp -s src/commercial/seasonal-budget.mjs ../site/runtime/artbazi-module/runtime/seasonal-budget.mjs
+          cmp -s src/commercial/seasonal-budget.mjs ../site/src/lib/seasonal-budget.mjs
+          node --test src/commercial/seasonal-budget.test.mjs > "$RUNNER_TEMP/d10-budget-review.log" 2>&1 || { echo "::error::D10_BUDGET_REVIEW=FAIL"; rm -f "$RUNNER_TEMP/d10-budget-review.log"; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-budget-review.log"
+          rm -f "$RUNNER_TEMP/d10-budget-review.log"
+          echo "D10_BUDGET_REVIEW=PASS"
+          cmp -s src/commercial/campaign-budget-decision.mjs ../site/runtime/artbazi-module/runtime/campaign-budget-decision.mjs
+          cmp -s src/commercial/campaign-budget-decision.d.mts ../site/runtime/artbazi-module/runtime/campaign-budget-decision.d.mts
+          cmp -s src/commercial/team-workload.mjs ../site/runtime/artbazi-module/runtime/team-workload.mjs
+          cmp -s src/commercial/team-workload.d.mts ../site/runtime/artbazi-module/runtime/team-workload.d.mts
+          cmp -s src/commercial/plan-action.mjs ../site/runtime/artbazi-module/runtime/plan-action.mjs
+          node --test src/commercial/team-workload.test.mjs src/commercial/plan-action.test.mjs > "$RUNNER_TEMP/d10-team-responsibility.log" 2>&1 || { echo "::error::D10_TEAM_RESPONSIBILITY=FAIL"; rm -f "$RUNNER_TEMP/d10-team-responsibility.log"; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-team-responsibility.log"
+          rm -f "$RUNNER_TEMP/d10-team-responsibility.log"
+          echo "D10_TEAM_RESPONSIBILITY=PASS"
+          cmp -s src/crm/followup-capacity.mjs ../site/runtime/artbazi-module/runtime/followup-capacity.mjs
+          cmp -s src/crm/followup-capacity.mjs ../site/src/lib/followup-capacity.mjs
+          cmp -s src/crm/followup-capacity.d.mts ../site/runtime/artbazi-module/runtime/followup-capacity.d.mts
+          cmp -s src/crm/followup-capacity.d.mts ../site/src/lib/followup-capacity.d.mts
+          node --test src/crm/followup-capacity.test.mjs src/crm/followup-resources.test.mjs > "$RUNNER_TEMP/d10-followup-resources.log" 2>&1 || { echo "::error::D10_FOLLOWUP_RESOURCES=FAIL"; rm -f "$RUNNER_TEMP/d10-followup-resources.log"; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-followup-resources.log"
+          rm -f "$RUNNER_TEMP/d10-followup-resources.log"
+          echo "D10_FOLLOWUP_RESOURCES=PASS"
+          cmp -s src/crm/deal-commercial-cost.mjs ../site/runtime/artbazi-module/runtime/deal-commercial-cost.mjs
+          cmp -s src/crm/deal-commercial-cost.d.mts ../site/runtime/artbazi-module/runtime/deal-commercial-cost.d.mts
+          node --test src/crm/deal-commercial-cost.test.mjs > "$RUNNER_TEMP/d10-deal-cost.log" 2>&1 || { echo "::error::D10_DEAL_COST=FAIL"; rm -f "$RUNNER_TEMP/d10-deal-cost.log"; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-deal-cost.log"
+          rm -f "$RUNNER_TEMP/d10-deal-cost.log"
+          echo "D10_DEAL_COST=PASS"
+          cmp -s src/commercial/repeat-deal-cohorts.mjs ../site/runtime/artbazi-module/runtime/repeat-deal-cohorts.mjs
+          cmp -s src/commercial/repeat-deal-cohorts.mjs ../site/src/lib/repeat-deal-cohorts.mjs
+          node --test src/commercial/repeat-deal-cohorts.test.mjs src/commercial/repeat-relationship-economics.test.mjs > "$RUNNER_TEMP/d10-relationship-economics.log" 2>&1 || { echo "::error::D10_RELATIONSHIP_ECONOMICS=FAIL"; rm -f "$RUNNER_TEMP/d10-relationship-economics.log"; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-relationship-economics.log"
+          rm -f "$RUNNER_TEMP/d10-relationship-economics.log"
+          echo "D10_RELATIONSHIP_ECONOMICS=PASS"
+          cmp -s src/commercial/retention-offer-economics.mjs ../site/runtime/artbazi-module/runtime/retention-offer-economics.mjs
+          cmp -s src/commercial/retention-offer-economics.d.mts ../site/runtime/artbazi-module/runtime/retention-offer-economics.d.mts
+          node --test src/commercial/retention-offer-economics.test.mjs > "$RUNNER_TEMP/d10-retention-economics.log" 2>&1 || { echo "::error::D10_RETENTION_ECONOMICS=FAIL"; rm -f "$RUNNER_TEMP/d10-retention-economics.log"; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-retention-economics.log"
+          rm -f "$RUNNER_TEMP/d10-retention-economics.log"
+          echo "D10_RETENTION_ECONOMICS=PASS"
+          cmp -s src/services/price-volume-scenario.mjs ../site/src/services/price-volume-scenario.mjs
+          cmp -s src/services/price-volume-scenario.d.mts ../site/src/services/price-volume-scenario.d.mts
+          node --test src/services/price-volume-scenario.test.mjs > "$RUNNER_TEMP/d10-price-volume.log" 2>&1 || { echo "::error::D10_PRICE_VOLUME=FAIL"; rm -f "$RUNNER_TEMP/d10-price-volume.log"; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-price-volume.log"
+          rm -f "$RUNNER_TEMP/d10-price-volume.log"
+          echo "D10_PRICE_VOLUME=PASS"
+          cmp -s src/commercial/campaign-experiment.mjs ../site/runtime/artbazi-module/runtime/campaign-experiment.mjs
+          cmp -s src/commercial/campaign-experiment.d.mts ../site/runtime/artbazi-module/runtime/campaign-experiment.d.mts
+          for name in price-volume-scenario sales-plan sales-plan-input; do
+            cmp -s "src/services/$name.mjs" "../site/runtime/artbazi-module/services/$name.mjs"
+            cmp -s "src/services/$name.d.mts" "../site/runtime/artbazi-module/services/$name.d.mts"
+          done
+          node --test src/commercial/campaign-experiment.test.mjs > "$RUNNER_TEMP/d10-price-experiment.log" 2>&1 || { echo "::error::D10_PRICE_EXPERIMENT=FAIL"; rm -f "$RUNNER_TEMP/d10-price-experiment.log"; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-price-experiment.log"
+          rm -f "$RUNNER_TEMP/d10-price-experiment.log"
+          echo "D10_PRICE_EXPERIMENT=PASS"
+          cmp -s src/commercial/price-experiment-crm.mjs ../site/runtime/artbazi-module/runtime/price-experiment-crm.mjs
+          cmp -s src/commercial/price-experiment-crm.d.mts ../site/runtime/artbazi-module/runtime/price-experiment-crm.d.mts
+          node --test src/commercial/price-experiment-crm.test.mjs > "$RUNNER_TEMP/d10-price-crm.log" 2>&1 || { echo "::error::D10_PRICE_CRM=FAIL"; rm -f "$RUNNER_TEMP/d10-price-crm.log"; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-price-crm.log"
+          rm -f "$RUNNER_TEMP/d10-price-crm.log"
+          echo "D10_PRICE_CRM=PASS"
+          cmp -s src/commercial/price-experiment-decision.mjs ../site/runtime/artbazi-module/runtime/price-experiment-decision.mjs
+          cmp -s src/commercial/price-experiment-decision.d.mts ../site/runtime/artbazi-module/runtime/price-experiment-decision.d.mts
+          node --test src/commercial/price-experiment-decision.test.mjs > "$RUNNER_TEMP/d10-price-decision.log" 2>&1 || { echo "::error::D10_PRICE_DECISION=FAIL"; rm -f "$RUNNER_TEMP/d10-price-decision.log"; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-price-decision.log"
+          rm -f "$RUNNER_TEMP/d10-price-decision.log"
+          echo "D10_PRICE_DECISION=PASS"
+          cmp -s src/commercial/commercial-review-context.mjs ../site/runtime/artbazi-module/runtime/commercial-review-context.mjs
+          cmp -s src/commercial/offer-action-observation.mjs ../site/runtime/artbazi-module/runtime/offer-action-observation.mjs
+          node --test src/commercial/campaign-budget-decision.test.mjs > "$RUNNER_TEMP/d10-budget-decision.log" 2>&1 || { echo "::error::D10_BUDGET_DECISION=FAIL"; rm -f "$RUNNER_TEMP/d10-budget-decision.log"; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-budget-decision.log"
+          rm -f "$RUNNER_TEMP/d10-budget-decision.log"
+          echo "D10_BUDGET_DECISION=PASS"
+          echo "D10_T3_CANONICAL_CHANNEL_EFFICIENCY=PASS"
+          cmp -s src/crm/deal-history.mjs ../site/runtime/artbazi-module/runtime/deal-history.mjs
+          cmp -s src/crm/deal-history.d.mts ../site/runtime/artbazi-module/runtime/deal-history.d.mts
+          echo "D10_T3_CANONICAL_DEAL_HISTORY=PASS"
+          cmp -s src/crm/crm-objects.mjs ../site/runtime/artbazi-module/runtime/crm-objects.mjs
+          cmp -s src/crm/deal-losses.mjs ../site/runtime/artbazi-module/runtime/deal-losses.mjs
+          cmp -s src/crm/deal-losses.d.mts ../site/runtime/artbazi-module/runtime/deal-losses.d.mts
+          echo "D10_T3_CANONICAL_DEAL_LOSSES=PASS"
+          cmp -s src/commercial/proposal-economics.mjs ../site/runtime/artbazi-module/runtime/proposal-economics.mjs
+          cmp -s src/commercial/proposal-economics.d.mts ../site/runtime/artbazi-module/runtime/proposal-economics.d.mts
+          echo "D10_T3_CANONICAL_PROPOSAL_ECONOMICS=PASS"
+          cmp -s src/commercial/proposal-economics-review.mjs ../site/runtime/artbazi-module/runtime/proposal-economics-review.mjs
+          cmp -s src/commercial/proposal-economics-review.d.mts ../site/runtime/artbazi-module/runtime/proposal-economics-review.d.mts
+          echo "D10_T3_CANONICAL_PROPOSAL_REVIEW=PASS"
+          cmp -s src/commercial/proposal-payment-calendar.mjs ../site/runtime/artbazi-module/runtime/proposal-payment-calendar.mjs
+          cmp -s src/commercial/proposal-payment-calendar.d.mts ../site/runtime/artbazi-module/runtime/proposal-payment-calendar.d.mts
+          echo "D10_T3_CANONICAL_PAYMENT_CALENDAR=PASS"
+          cmp -s src/commercial/accepted-sales-economics.mjs ../site/runtime/artbazi-module/runtime/accepted-sales-economics.mjs
+          cmp -s src/commercial/accepted-sales-economics.d.mts ../site/runtime/artbazi-module/runtime/accepted-sales-economics.d.mts
+          echo "D10_T3_CANONICAL_ACCEPTED_ECONOMICS=PASS"
+          cmp -s src/commercial/accepted-sales-portfolio.mjs ../site/runtime/artbazi-module/runtime/accepted-sales-portfolio.mjs
+          cmp -s src/commercial/accepted-sales-portfolio.d.mts ../site/runtime/artbazi-module/runtime/accepted-sales-portfolio.d.mts
+          echo "D10_T3_CANONICAL_SALES_PORTFOLIO=PASS"
+          cmp -s src/commercial/sales-review-actions.mjs ../site/runtime/artbazi-module/runtime/sales-review-actions.mjs
+          cmp -s src/commercial/sales-review-actions.d.mts ../site/runtime/artbazi-module/runtime/sales-review-actions.d.mts
+          echo "D10_T3_CANONICAL_SALES_REVIEW=PASS"
+          cmp -s src/commercial/offer-action-observation.mjs ../site/runtime/artbazi-module/runtime/offer-action-observation.mjs
+          cmp -s src/commercial/offer-action-observation.d.mts ../site/runtime/artbazi-module/runtime/offer-action-observation.d.mts
+          echo "D10_T3_CANONICAL_OFFER_OBSERVATION=PASS"
+          cmp -s src/commercial/presented-proposal-forecast.mjs ../site/runtime/artbazi-module/runtime/presented-proposal-forecast.mjs
+          cmp -s src/commercial/presented-proposal-forecast.d.mts ../site/runtime/artbazi-module/runtime/presented-proposal-forecast.d.mts
+          echo "D10_T3_CANONICAL_PRESENTED_FORECAST=PASS"
+          cmp -s src/commercial/accepted-payment-discipline.mjs ../site/runtime/artbazi-module/runtime/accepted-payment-discipline.mjs
+          cmp -s src/commercial/accepted-payment-discipline.d.mts ../site/runtime/artbazi-module/runtime/accepted-payment-discipline.d.mts
+          echo "D10_T3_CANONICAL_PAYMENT_DISCIPLINE=PASS"
+          cmp -s src/commercial/commercial-outlook.mjs ../site/runtime/artbazi-module/runtime/commercial-outlook.mjs
+          cmp -s src/commercial/commercial-outlook.d.mts ../site/runtime/artbazi-module/runtime/commercial-outlook.d.mts
+          echo "D10_T3_CANONICAL_COMMERCIAL_OUTLOOK=PASS"
+      - name: Frozen D10 dependencies
+        working-directory: site
+        shell: bash
+        run: |
+          if bun install --frozen-lockfile > "$RUNNER_TEMP/d10-t3-install.log" 2>&1; then
+            echo "D10_T3_INSTALL=PASS"
+          else
+            echo "::error::D10_T3_INSTALL=FAIL"; exit 1
+          fi
+      - name: Exact source and metadata regressions
+        working-directory: site
+        shell: bash
+        run: |
+          failed=0
+          for gate in check:materials check:visual-analytics check:t3:source check:types check:commercial check:crm check:group-e check:t2-host-route check:search-metadata sales:test; do
+            log="$RUNNER_TEMP/d10-t3-${gate//:/-}.log"
+            if npm run "$gate" > "$log" 2>&1; then
+              echo "$gate=PASS"
+              if [[ "$gate" != "sales:test" ]]; then
+                grep -E '^# (tests|pass|fail) [0-9]+$' "$log" || true
+              fi
+            else
+              echo "::error::$gate=FAIL"
+              grep -oE 'TS[0-9]{4}|D10_T3_INPUT_[A-Z0-9_]+' "$log" | sort | uniq -c | head -30 || true
+              grep -E '^# (tests|pass|fail) [0-9]+$' "$log" || true
+              # Only numeric TAP failure ordinals, never test data or private code.
+              grep -E '^not ok [0-9]+ ' "$log" | sed -E 's/^not ok ([0-9]+) .*/D10_SOURCE_FAILED_TEST_ORDINAL=\1/' | head -25 || true
+              if [[ "$gate" == "check:types" ]]; then
+                # Report only locations in the known public UI source tree and numeric codes, never source excerpts.
+                sed -nE 's@^(src/[A-Za-z0-9_./$-]+\.(tsx?|mts))\(([0-9]+),([0-9]+)\): error (TS[0-9]+):.*@D10_TYPES \1:\3:\4 \5@p' "$log" | head -25 || true
+              fi
+              failed=1
+            fi
+          done
+          exit "$failed"
+      - name: Compile original T3 Host with D10 and one original BLI engine
+        working-directory: site
+        shell: bash
+        run: |
+          if npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original" "$RUNNER_TEMP/d10-portable/platform-inputs.zip" "$RUNNER_TEMP/d10-prepared-host" > "$RUNNER_TEMP/d10-t3-prepare.log" 2>&1; then
+            echo "D10_ORIGINAL_T3_HOST_COMPILE=PASS"
+          else
+            echo "::error::D10_ORIGINAL_T3_HOST_COMPILE=FAIL"
+            # Coordinates and diagnostic codes only; never compiler message text.
+            python3 -c 'import re,sys,zlib; p=re.compile(r"([A-Za-z0-9_-]+\.(?:tsx?|mts))\((\d{1,6}),(\d{1,6})\): error (TS\d{4})"); s=open(sys.argv[1],encoding="utf8",errors="replace").read(); print("\n".join("D10_HOST_TYPE_LOCATION="+format(zlib.crc32(m.group(1).encode()),"08x")+":"+m.group(2)+":"+m.group(3)+":"+m.group(4) for m in p.finditer(s)))' "$RUNNER_TEMP/d10-t3-prepare.log" || true
+            grep -oE 'TS[0-9]{4}|D10_T3_INPUT_[A-Z0-9_]+|ERR_[A-Z0-9_]+|MODULE_NOT_FOUND|ENOENT|ERESOLVE' "$RUNNER_TEMP/d10-t3-prepare.log" | sort | uniq -c | head -40 || true
+            exit 1
+          fi
+      - name: Retain verified inputs within temporary D10 checkout
+        working-directory: site
+        shell: bash
+        run: |
+          if python3 scripts/verify-d10-t3-inputs.py "$RUNNER_TEMP/d10-portable/platform-inputs.zip" --retain > "$RUNNER_TEMP/d10-t3-retain.log" 2>&1; then
+            mv "$RUNNER_TEMP/d10-prepared-host" runtime/t3-platform/0.4.0/prepared-host
+            echo "D10_LOCAL_ORIGINAL_INPUTS=PASS"
+          else
+            echo "::error::D10_LOCAL_ORIGINAL_INPUTS=FAIL"; exit 1
+          fi
+      - name: Remove preparation checkout and downloaded archive
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/original" "$RUNNER_TEMP/d10-portable" "$GITHUB_WORKSPACE/previous-site" "$GITHUB_WORKSPACE/previous-t2" "$GITHUB_WORKSPACE/domain"
+          test ! -e "$GITHUB_WORKSPACE/original"
+          test ! -e "$RUNNER_TEMP/d10-portable"
+          echo "D10_EXTERNAL_PREPARATION_INPUTS_REMOVED=PASS"
+      - name: Build disposable HTTPS qualification dist
+        id: https_dist
+        working-directory: site
+        shell: bash
+        env:
+          ARTBAZI_LOCAL_HTTPS_ORIGIN: https://127.0.0.1:4342
+        run: |
+          if npm run build:t3:site > "$RUNNER_TEMP/d10-t3-https.log" 2>&1; then
+            echo "D10_T3_HTTPS_BUILD=PASS"
+          else
+            echo "::error::D10_T3_HTTPS_BUILD=FAIL"
+            grep -oE 'D10_T3_(BUILD|ASSEMBLY)_PHASE=[A-Z_]+|D10_T3_(INPUT|SHELL)_[A-Z0-9_]+|T3_DOMAIN_OFFLINE_[A-Z0-9_]+|T3_PWA_[A-Z0-9_]+' "$RUNNER_TEMP/d10-t3-https.log" | tail -35 || true
+            exit 1
+          fi
+      - name: External inquiry reconciliation and original CRM readback
+        if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        env:
+          D10_T3_PRODUCT_HTTPS: "1"
+        run: |
+          log="$RUNNER_TEMP/d10-inquiry-import-browser.log"
+          if timeout --kill-after=10s 300s node scripts/tests/d10-inquiry-import-browser.mjs > "$log" 2>&1; then
+            grep -E '^D10_INQUIRY_IMPORT_BROWSER_[A-Z_]+=PASS$' "$log"
+            grep -q '^D10_INQUIRY_IMPORT_BROWSER_REGRESSION=PASS$' "$log"
+          else
+            grep -E '^D10_INQUIRY_IMPORT_BROWSER_[A-Z_]+=(PASS|[A-Z_]+|[A-Za-z]+Error|[0-9]+:[0-9]+)$' "$log" || true
+            grep -E '^D10_INQUIRY_IMPORT_BROWSER_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|FAILED_LINE=[0-9]+:[0-9]+)$' "$log" | while IFS= read -r diagnostic; do echo "::notice::$diagnostic"; done || true
+            rm -f "$log"
+            echo "::error::D10_INQUIRY_IMPORT_BROWSER_REGRESSION=FAIL"
+            exit 1
+          fi
+          rm -f "$log"
+      - name: CASE009 and RevOps addressed browser routes
+        if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        env:
+          D10_T3_PRODUCT_HTTPS: "1"
+        run: |
+          failed=0
+          passed=0
+          for script in d10-case009-pipeline-kernel-browser d10-revops-action-kernel-browser; do
+            log="$RUNNER_TEMP/d10-t3-$script.log"
+            if timeout --kill-after=10s 300s node "scripts/tests/$script.mjs" > "$log" 2>&1; then
+              echo "D10_ADDRESSED_ROUTE_$script=PASS"
+              passed=$((passed+1))
+            else
+              echo "::error::D10_ADDRESSED_ROUTE_$script=FAIL"
+              failed=1
+            fi
+            grep -E '^D10_(CASE009_KERNEL|REVOPS_LIVE)_[A-Z_]+=PASS$' "$log" || true
+            grep -E '^D10_CASE009_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
+            grep -E '^D10_REVOPS_LIVE_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|FAILED_LINE=[0-9]+:[0-9]+)$' "$log" || true
+            grep -E '^D10_CASE009_LOSS_FILTER_PROBE=' "$log" || true
+            rm -f "$log"
+          done
+          echo "D10_ADDRESSED_ROUTES_PASSED=$passed/2"
+          exit "$failed"
+      - name: Delete private build logs
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$RUNNER_TEMP"/d10-t3-*.log "$RUNNER_TEMP/d10-inquiry-import-browser.log"
+          rm -f "$RUNNER_TEMP"/d10-t3-*_journey.count "$RUNNER_TEMP"/d10-t3-other_journeys.count
+          rm -rf "$RUNNER_TEMP/d10-t2-before-t3-dist" "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/d10-portable"
