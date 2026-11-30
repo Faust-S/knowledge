@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 env:
+  # Preserve exact committed receipt and source bytes on Windows.
+  GIT_CONFIG_COUNT: '1'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
   CORE_PIN: '36ba3b7ac4267c265dac54b507239e1b57a09d44'
   NATIVE_PASSED_PIN: '9cb7dbb0e07961d04ff3079b5670747a3a77062b'
 jobs:
