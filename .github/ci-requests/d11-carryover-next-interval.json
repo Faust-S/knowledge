@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-carryover-next-interval",
+  "prepared_sha": "5bdd0112224e8e27407f7147f9417e0ecc2b7425",
+  "profile": "carryover-next-interval",
+  "revisions": {
+    "research": "e01951b3d0196190ac62bad5b6c2a9f9626becb6"
+  }
+}
