@@ -374,9 +374,18 @@ export async function projectCompanyManagementQueue(readback,{
     if(r.kind==='RESULT')v.resultCount++;
     task.rows.push(r);task.executors.add(r.executorId);
   }
+  const analyses=[...(readback.managementAnalyses??[])].sort((a,b)=>String(a.objectId).localeCompare(String(b.objectId)));
+  for(const a of analyses){
+    requireThat(a.organizationId===organizationId&&a.workspaceId===workspaceId&&
+      id(a.objectId)&&id(a.eventId)&&id(a.personId)&&id(a.agentTaskId)&&id(a.resultId)&&
+      hex(a.contentSha256)&&typeof a.title==='string'&&Number.isSafeInteger(a.sourceCount)&&
+      a.sourceCount>=0&&a.sourceCount<=8&&!seen.has(a.objectId),'T3_MANAGEMENT_QUEUE_SOURCE_INVALID');
+    seen.add(a.objectId);
+  }
   const sourceDigest=await sha256Text(JSON.stringify([organizationId,workspaceId,
     rows.map(r=>[r.objectId,r.eventId,r.taskId,r.taskRevisionId,r.taskPackageSha256,
-      r.executorId,r.kind,r.artifactId,r.sha256])]));
+      r.executorId,r.kind,r.artifactId,r.sha256]),
+    analyses.map(a=>[a.objectId,a.eventId,a.personId,a.agentTaskId,a.resultId,a.contentSha256])]));
   const base={schema:'IWXA_T3_COMPANY_MANAGEMENT_QUEUE/1',organizationId,workspaceId,sourceDigest,
     originalKernelReadback:true,signedReceiptVerified:false,completeOrganizationInventory:false,
     executionStateVerified:false};
@@ -439,5 +448,8 @@ export async function projectCompanyManagementQueue(readback,{
     ambiguousExecutorTasks:inventory.filter(r=>r.executorId===null).length,
     ...counts},filter,executorId,offset,pageSize:size,matchingTasks:matching.length,
     rows:matching.slice(offset,offset+size),executorOffset,executorTotal:people.length,
-    executors:people.slice(executorOffset,executorOffset+size),selected});
+    executors:people.slice(executorOffset,executorOffset+size),selected,
+    managementAnalyses:Object.freeze({total:analyses.length,rows:Object.freeze(analyses.slice(0,12).map(a=>Object.freeze({
+      objectId:a.objectId,eventId:a.eventId,personId:a.personId,agentTaskId:a.agentTaskId,resultId:a.resultId,
+      contentSha256:a.contentSha256,sourceCount:a.sourceCount,title:excerpt(a.title,240),titleTruncated:a.title.length>240})))})});
 }

@@ -196,3 +196,14 @@ test('original K036 validation report is allowed but other technical files block
       {code:'T3_CORPORATE_EXCHANGE_VERIFIED_EXPORT_REQUIRED'});
   }
 });
+
+test('exact management analysis business schema is admitted without allowing registry or arbitrary types',async()=>{
+ const f=fixture(),schema='iwxa.t3.management-analysis';
+ f.rows[0].schema_id=schema;f.preview.preview.objects[0].schema_id=schema;
+ f.preview.preview.schemas[0].schema_id=schema;
+ await f.bound().exportPackage(opts);await f.bound().confirmExport(confirm);
+ await f.bound().importPreview(bytes());await f.bound().importCommit(input);
+ assert.deepEqual(f.calls,['export','preview','cancel','confirm','preview','commit']);
+ const bad=fixture();bad.preview.preview.objects[0].schema_id='iwxa.t3.management-analysis.forged';
+ await assert.rejects(bad.bound().importPreview(bytes()),{code:'T3_CORPORATE_EXCHANGE_BUSINESS_ARCHIVE_REQUIRED'});
+});

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createTrustedOriginalCompanyWorkspacePersistence,ORIGINAL_MANAGEMENT_ANALYSIS_SCHEMA} from '../src/t3/original-company-workspace-persistence.mjs';
+import {readOriginalCompanyWorkspace,projectCompanyManagementQueue} from '../src/t3/company-workspace-readback.mjs';
 const sha=s=>createHash('sha256').update(s).digest('hex');
 const scope={organizationId:'org:factory',workspaceId:'workspace:factory',personId:'person:manager',contextEpoch:1};
 const submissionId='a'.repeat(32),agentTaskId='TASK-CHAT-'+sha(submissionId).slice(0,24),resultId='RES-accepted';
@@ -110,4 +111,38 @@ test('absence is unknown and modified content is never silently accepted',async(
  await f.owner().commitManagementAnalysis(selection);f.stored.data.text+='tampered';
  await assert.rejects(f.owner().recoverManagementAnalysis(selection),/CONTENT_CHANGED/);
  assert.equal(f.commits,1);
+});
+
+function recipientFixture(f){
+ const ws=scope.workspaceId;
+ const kernel={sessionInfo:{contract_version:'1.3.0'},hasOperation:()=>true,
+  getWorkspace:async()=>({workspace_id:ws,updated_at:'2026-11-30T10:00:00.000Z',deleted_at:null}),
+  listObjects:async()=>f.stored?[structuredClone(f.stored)]:[],
+  listEventsSince:async()=>structuredClone(f.events)};
+ return ()=>readOriginalCompanyWorkspace({kernel,workspaceId:ws,organizationId:scope.organizationId,
+  expectedRows:f.stored?[{workspace_id:ws,object_id:f.stored.object_id,schema_id:ORIGINAL_MANAGEMENT_ANALYSIS_SCHEMA,
+    schema_version:'1.0.0',incoming_revision:1}]:[]});
+}
+test('recipient reads full independent analysis and separate work queue without inferring assignment or acceptance',async()=>{
+ const f=fixture();await f.owner().commitManagementAnalysis(selection);
+ const read=await recipientFixture(f)();
+ assert.equal(read.checkedImportedObjects,1);assert.deepEqual(read.records,[]);
+ assert.equal(read.managementAnalyses.length,1);assert.equal(read.managementAnalyses[0].text,text);
+ const queue=await projectCompanyManagementQueue(read,scope);
+ assert.equal(queue.counts.tasks,0);assert.equal(queue.signedReceiptVerified,false);
+ assert.equal(queue.managementAnalyses.total,1);assert.equal(queue.managementAnalyses.rows[0].title,objective);
+ assert.equal(queue.managementAnalyses.rows[0].personId,scope.personId);
+ assert.equal(Object.hasOwn(queue.managementAnalyses.rows[0],'text'),false);
+ const empty=await projectCompanyManagementQueue({...read,managementAnalyses:[]},scope);
+ assert.notEqual(empty.sourceDigest,queue.sourceDigest);
+});
+test('recipient holds tampered analysis content, scope, or Event',async()=>{
+ for(const mutate of [
+  f=>f.stored.data.text+='tampered',f=>f.stored.data.organizationId='org:foreign',
+  f=>f.stored.data.title='wrong',f=>f.events[0].payload.personId='person:foreign',
+  f=>f.events.push({...f.events[0],event_id:'event:duplicate'}),
+  f=>f.events=[]]){
+  const f=fixture();await f.owner().commitManagementAnalysis(selection);mutate(f);
+  await assert.rejects(recipientFixture(f)());
+ }
 });

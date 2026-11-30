@@ -59,6 +59,8 @@ export function projectCompanyManagementQueue(readback:CompanyWorkspaceReadback,
     taskRevisionId:string|null;taskPackageSha256:string|null}>[];
   executorOffset:number;executorTotal:number;
   executors:readonly Readonly<{executorId:string;observedTasks:number;resultPresent:number;needsEvidenceReview:number}>[];
+  managementAnalyses:Readonly<{total:number;rows:readonly Readonly<{objectId:string;eventId:string;personId:string;
+    agentTaskId:string;resultId:string;contentSha256:string;sourceCount:number;title:string;titleTruncated:boolean}>[]}>;
   selected:null|Readonly<{taskId:string;recordOffset:number;totalRecords:number;records:readonly Readonly<{
     objectId:string;eventId:string;executorId:string;taskRevisionId:string;taskPackageSha256:string;
     kind:CompanyWorkReadbackRecord['kind'];artifactId:string;sha256:string;excerpt:string;textTruncated:boolean;

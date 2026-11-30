@@ -19,6 +19,7 @@ import {assertInstalledOriginalKernelArtifact} from '../scripts/installed-kernel
 import {companyExchangeServiceId} from '../src/t3/company-exchange-profile.mjs';
 import {createSubjectKernelBinding} from '../src/t3/subject-access-binding.mjs';
 import {createTrustedReconciliationKernelApply} from '../src/t3/reconciliation-kernel-apply.mjs';
+import {managementKeyParts,managementEvent,ORIGINAL_MANAGEMENT_ANALYSIS_SCHEMA,MANAGEMENT_RECORD,MANAGEMENT_DOCUMENT} from '../src/t3/management-analysis-record.mjs';
 import {companyWorkRecordKeyParts,companyWorkEventPayload,readOriginalCompanyWorkspace,
   validateCompanyMergeReceipt} from '../src/t3/company-workspace-readback.mjs';
 
@@ -265,9 +266,30 @@ test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product
     await a.product.t1.putAsset({workspace_id:ws,asset_id:'asset-roundtrip',
       object_id:rows[1].object_id,mime:'application/octet-stream',bytes:attachment,base_revision:0,
       event:{event_type:'iwxa.company.test.asset'}});
+    // Independent management work is not an employee Task carrier.
+    // Check actual service registration and physical archive transport of the full document.
+    const submissionId='e'.repeat(32),agentTaskId='TASK-CHAT-'+sha(submissionId).slice(0,24);
+    const objective='Проверить план работ подразделения',resultId='RES-management-roundtrip';
+    const acceptedResultText=JSON.stringify({schema:'IWXA_T3_COMPANY_ACCEPTED_RESULT/1',
+      origin:{agent_task_id:agentTaskId,agent_result_id:resultId,review_id:'REVIEW-roundtrip',
+        accepted_artifact_id:'ACCEPTED-roundtrip',agent_result_sha256:'a'.repeat(64),accepted_artifact_sha256:'b'.repeat(64)},
+      accepted_result:{task_id:agentTaskId,result_id:resultId,summary:'План проверен'},
+      human_review:{review_id:'REVIEW-roundtrip',result_ref:{ref_id:resultId},decision:'approve_draft',result_digest:'a'.repeat(64)},
+      accepted_artifact:{accepted_artifact_id:'ACCEPTED-roundtrip',result_ref:{ref_id:resultId},
+        acceptance_kind:'HUMAN_ACCEPTED_DRAFT',artifact_digest:'b'.repeat(64)}});
+    const doc={schema:MANAGEMENT_DOCUMENT,organizationId:org,workspaceId:ws,personId:'person:manager',
+      submissionId,agentTaskId,objective,objectiveSha256:sha(objective),resultId,sources:[],acceptedResultText};
+    const analysisText=JSON.stringify(doc);
+    const analysisData={schema:MANAGEMENT_RECORD,organizationId:org,workspaceId:ws,personId:doc.personId,
+      submissionId,agentTaskId,resultId,objectiveSha256:doc.objectiveSha256,contentSha256:sha(analysisText),
+      sourceCount:0,title:objective,mimeType:'application/json',text:analysisText};
+    const analysisToken=sha(JSON.stringify(managementKeyParts(analysisData))),analysisObjectId='company:analysis:'+analysisToken;
+    await a.product.t1.commitObjectGraph({workspace_id:ws,idempotency_key:analysisToken,
+      object:{object_id:analysisObjectId,schema_id:ORIGINAL_MANAGEMENT_ANALYSIS_SCHEMA,schema_version:'1.0.0',base_revision:0,data:analysisData},
+      event:managementEvent(analysisData,{object_id:analysisObjectId})});
     const preview=await a.bound.exportPreview(full);
     assert.equal(preview.summary.scope_mode,'workspace');
-    assert.equal(preview.counts.objects,2);assert.equal(preview.counts.assets,1);
+    assert.equal(preview.counts.objects,3);assert.equal(preview.counts.assets,1);
     const archive=await a.bound.exportPackage(full);
     await a.bound.confirmExport({package_digest:archive.package_digest,workspace_ids:[ws]});
     assert.equal(archive.manifest.counts.relations,1);
@@ -294,6 +316,9 @@ test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product
     assert.equal(observed.records.length,2);
     assert.equal(observed.records.find(r=>r.kind==='RESULT').text,'Result text');
     assert.equal(observed.signedReceiptVerified,false);
+    assert.equal(observed.managementAnalyses.length,1);
+    assert.equal(observed.managementAnalyses[0].objectId,analysisObjectId);
+    assert.equal(observed.managementAnalyses[0].text,analysisText);
     const readEvents=await b.product.t1.listEventsSince(ws);
     assertHistoryContains(readEvents,originalEvents);
     const asset=await b.exchange.t1.getAsset(ws,'asset-roundtrip');
@@ -346,7 +371,7 @@ test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product
     assert.equal(applied.originalKernelReadback.object.data.records[0].workspaceId,ws);
     const returnArchive=await b.bound.exportPackage(full);
     await b.bound.confirmExport({package_digest:returnArchive.package_digest,workspace_ids:[ws]});
-    assert.equal(returnArchive.manifest.counts.objects,2);
+    assert.equal(returnArchive.manifest.counts.objects,3);
     assert.ok(!(await b.product.t1.listEventsSince(ws)).some(e=>e.event_type==='iwxa.admin.result.applied'));
     // Repeat on a new original Runtime connection, same recipient Store.
     await recipient.runtime.__resetKernelStoreForTests();
@@ -358,12 +383,13 @@ test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product
       {code:'T3_D3_ORIGINAL_EFFECT_ALREADY_RECORDED_USE_RECOVERY'});
     const prior=await readOriginalCompanyWorkspace({kernel:cold.kernel,workspaceId:ws,organizationId:org});
     assert.deepEqual(prior.records,observed.records);
+    assert.deepEqual(prior.managementAnalyses,observed.managementAnalyses);
     assertHistoryContains(await cold.product.t1.listEventsSince(ws),readEvents);
     const again=await cold.bound.importPreview(archive.bytes);
     const second=await cold.bound.importCommit({preview_token:again.preview_token,
       package_digest:again.package_digest,plan:merge});
     assert.equal(second.applied.objects_inserted,0);
-    assert.equal(second.applied.objects_skipped,2);
+    assert.equal(second.applied.objects_skipped,3);
     assert.deepEqual(validateCompanyMergeReceipt(again.preview,merge,second),[]);
     assert.deepEqual((await readOriginalCompanyWorkspace({kernel:cold.kernel,workspaceId:ws})).records,observed.records);
     const mergedEvents=await cold.product.t1.listEventsSince(ws);
@@ -382,6 +408,7 @@ test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product
     assert.deepEqual(validateCompanyMergeReceipt(returned.preview,merge,returnedReceipt),[]);
     const employeeRows=await readOriginalCompanyWorkspace({kernel:employeeCold.kernel,workspaceId:ws});
     assert.deepEqual(employeeRows.records,observed.records);
+    assert.deepEqual(employeeRows.managementAnalyses,observed.managementAnalyses);
     const employeeEvents=await employeeCold.product.t1.listEventsSince(ws);
     assertHistoryContains(employeeEvents,readEvents);
     assert.ok(!employeeEvents.some(e=>e.event_type==='iwxa.admin.result.applied'));
