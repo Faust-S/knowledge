@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-t3-040-release",
+  "prepared_sha": "41c264f95cd3f5af8bc6492938f3c4728f84937c",
+  "profile": "t3-040-h6-12-cancellation-source-final",
+  "revisions": {
+    "site": "829bc559c9b0df0e344f6f8f0073671b94658846"
+  }
+}
