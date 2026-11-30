@@ -5,10 +5,11 @@ import {CanonicalInstant} from '../foundation/time.mjs';
 import {canonicalStringify} from '../persistence/canonical-codec.mjs';
 import {describeWorkspaceMethodSourceInputs} from '../modules/base/features/workspace/workspace-project-method.mjs';
 import {readWorkspaceMethodFromSourceOwner} from '../modules/base/owners/project-process-method-readback.mjs';
+import {inspectProjectProcessAttemptHistory} from '../modules/base/owners/project-process-source-owner.mjs';
 import {createWorkspaceMethodThroughSourceOwner,readWorkspaceMethodCreationIntent,
  inspectWorkspaceMethodCreation,resumeWorkspaceMethodThroughSourceOwner} from '../modules/base/owners/project-process-method-materialization.mjs';
 import {previewWorkspaceMethodRevision,inspectWorkspaceMethodRevision,
- applyWorkspaceMethodRevision} from '../modules/base/owners/project-process-method-revision.mjs';
+ applyWorkspaceMethodRevision,inspectWorkspaceMethodRevisionAbandonment} from '../modules/base/owners/project-process-method-revision.mjs';
 import {WORKFLOW_ROUTE_AUTHORING_METHODS} from './workspace-method-route-port.mjs';
 
 const deny=code=>{throw Object.assign(Error(code),{code});};
@@ -69,7 +70,8 @@ export function createWorkspaceMethodAuthoringPort({owner,workspaceId,contextEpo
    'T3_METHOD_AUTHORING_REQUEST_INVALID');
   const exactCreation=verb==='inspectMethodCreation'&&['draft',...attemptFields].some(k=>Object.hasOwn(input,k));
   const required=[...baseFields,...fields[verb],...(exactCreation?['draft',...attemptFields]:[])];
-  const allowed=[...required,...(revisionAttempt(verb)?['excludeWorkIds']:[])];
+  const reviewAbandonment=(verb==='inspectMethodRevision'||verb==='inspectMethodCreation'&&exactCreation)&&input.reviewAbandonment===true;
+  const allowed=[...required,...(revisionAttempt(verb)?['excludeWorkIds']:[]),...(reviewAbandonment?['reviewAbandonment']:[])];
   check(Object.keys(input).every(k=>allowed.includes(k))&&required.every(k=>Object.hasOwn(input,k)),
    'T3_METHOD_AUTHORING_REQUEST_INVALID');
   // Snapshot before any await; do not accept a supplied owner or catalog.
@@ -90,6 +92,17 @@ export function createWorkspaceMethodAuthoringPort({owner,workspaceId,contextEpo
    if(verb==='openMethod'){
     result=methodView(await readWorkspaceMethodFromSourceOwner(args));
    }else if(verb==='inspectMethodCreation'||verb==='resumeMethodCreation'){
+    if(reviewAbandonment){
+     // A first Project may be absent, or already superseded. Derive the
+     // target IDs from the submitted request, not from whichever head exists.
+     CanonicalInstant.parse(value.knowledgeAt);
+     const plan=describeWorkspaceMethodSourceInputs({workspaceId,draft:value.draft});
+     const ids=creationRecordIds(workspaceId,value.projectId,value.operationId,plan.writeOrder);
+     const evidence=await inspectProjectProcessAttemptHistory({owner:scopedOwner,workspaceId,
+       targets:[{kind:'project',id:value.projectId,recordId:ids.project},
+        ...plan.writeOrder.map(id=>({kind:'work',id,recordId:ids.works[id]}))]});
+     await guard();return evidence;
+    }
     const intent=await readWorkspaceMethodCreationIntent(args);
     if(exactCreation){
      // Recover only the actual submitted first creation intent, never a
@@ -127,7 +140,8 @@ export function createWorkspaceMethodAuthoringPort({owner,workspaceId,contextEpo
        counts:preview.counts,baseRevisionSet:preview.baseRevisionSet,removed:preview.removed,
        workOperations:preview.workOperations.map(({input,...row})=>row),
        requiresExclusionDecision:preview.requiresExclusionDecision,executionAuthority:false,writeAuthorized:false};
-     }else if(verb==='inspectMethodRevision')result=await inspectWorkspaceMethodRevision(revision);
+     }else if(verb==='inspectMethodRevision')result=reviewAbandonment
+      ?await inspectWorkspaceMethodRevisionAbandonment(revision):await inspectWorkspaceMethodRevision(revision);
      else{
       const saved=await applyWorkspaceMethodRevision(revision);
       result={...saved,method:methodView(saved.method)};

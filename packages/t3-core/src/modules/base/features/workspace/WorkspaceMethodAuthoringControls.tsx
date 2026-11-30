@@ -12,7 +12,7 @@ type Opened={projectId:string;expected:Basis;draft:WorkspaceMethodDraft};
 type AttemptInput={projectId:string;draft:WorkspaceMethodDraft;operationId:string;knowledgeAt:string;expected?:Basis;excludeWorkIds?:string[]};
 type Attempt={kind:"create"|"revision";input:AttemptInput}|{kind:"resume";input:{projectId:string}};
 type Preview={draft:WorkspaceMethodDraft;expected:Basis;counts:{create:number;revise:number;keep:number;releaseReview:number};removed:readonly {workId:string}[];state:string;exclusionsAccepted:boolean};
-type Progress={state:string;canResume:boolean};
+type Progress={state:string;canResume:boolean;canAbandon?:boolean};
 type State={scope:Scope;opened:Opened|null;preview:Preview|null;pending:Attempt|null;progress:Progress|null;notice:string;error:string;busy:boolean;recoveryChecked:boolean;recovered:boolean};
 const clean=(scope:Scope):State=>({scope,opened:null,preview:null,pending:null,progress:null,notice:"",error:"",busy:false,recoveryChecked:!scope.port?.recovery,recovered:false});
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
@@ -209,6 +209,39 @@ export function useWorkspaceMethodAuthoring({workspaceId,profileId,kernel,bindin
   // original resume operation.
   void run((o,ctx,valid)=>dispatch(attempt,o,ctx,valid));
  };
+ const reviewAbandonment=()=>{
+  const attempt=current.pending;if(!attempt||attempt.kind==="resume"||current.busy||current.recovered||!recovery?.abandonPendingMethod)return;
+  void run(async(_o,ctx,valid)=>{
+   const result:any=await recovery.abandonPendingMethod!({...ctx,projectId:attempt.input.projectId,
+    operationId:attempt.input.operationId,confirm:false});
+   if(!valid())return;
+   check(typeof result?.abandonCandidate==="boolean");
+   update({progress:{state:current.progress?.state??"REVIEW",canResume:current.progress?.canResume===true,
+    canAbandon:result.abandonCandidate},notice:result.abandonCandidate?
+    "В истории нет записей этого запроса. Его можно отменить без изменения проекта.":
+    "В истории есть записи этого запроса. Отмена недоступна; требуется восстановление или разбор конфликта."});
+  });
+ };
+ const abandon=()=>{
+  const attempt=current.pending;if(!attempt||attempt.kind==="resume"||current.busy||!current.progress?.canAbandon||!recovery?.abandonPendingMethod)return;
+  void run(async(o,ctx,valid)=>{
+   // A revision cancellation returns to a current original method, never
+   // treats a recovered revision draft as a new Project creation.
+   const projectId=attempt.input.projectId;
+   let latest:any=null;
+   if(attempt.kind==="revision"){
+    latest=await o.openMethod({...ctx,projectId});if(!valid())return;
+    readOpened(latest,workspaceId,projectId);
+   }
+   const result:any=await recovery.abandonPendingMethod!({...ctx,projectId,
+    operationId:attempt.input.operationId,confirm:true});
+   if(!valid())return;
+   check(result?.cleared===true&&result.resolution==="ABANDONED");
+   if(latest)await accept(latest,projectId,valid,false);
+   else update({pending:null,preview:null,recovered:false,progress:null,error:""});
+   if(valid())update({notice:"Запрос отменён. Исходные записи не изменены."});
+  });
+ };
  const restore=()=>{
   const attempt=current.pending;
   if(!current.recovered||!attempt||attempt.kind==="resume"||live.current!==scope)return;
@@ -248,6 +281,9 @@ export function useWorkspaceMethodAuthoring({workspaceId,profileId,kernel,bindin
    <div className="flex flex-wrap gap-2">
     <button type="button" className={btn} disabled={current.busy} onClick={inspectPending}>Проверить результат сохранения</button>
     {current.progress?.canResume&&<button type="button" className={btn} disabled={current.busy} onClick={resume}>Продолжить сохранение</button>}
+    {recovery?.abandonPendingMethod&&current.pending.kind!=="resume"&&
+      <button type="button" className={btn} disabled={current.busy} onClick={reviewAbandonment}>Проверить возможность отмены</button>}
+    {current.progress?.canAbandon&&<button type="button" className={btn} disabled={current.busy} onClick={abandon}>Отменить запрос</button>}
    </div>
   </div>}
   {current.busy&&<p role="status" className="text-xs">Проверяется исходное хранилище…</p>}

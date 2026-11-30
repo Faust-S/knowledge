@@ -4,7 +4,7 @@ import { CanonicalInstant } from '../../../foundation/time.mjs';
 import { normalizeProject,normalizeWork } from '../features/project-process/project-process.mjs';
 import { describeWorkspaceMethodSourceInputs,prepareWorkspaceMethodSourceInputs,
   reconstructWorkspaceMethodDraft,inspectWorkspaceMethodMaterials } from '../features/workspace/workspace-project-method.mjs';
-import { projectProcessSourceObjectId,hasProjectProcessSourceIdentity } from './project-process-source-owner.mjs';
+import { projectProcessSourceObjectId,hasProjectProcessSourceIdentity,inspectProjectProcessAttemptHistory } from './project-process-source-owner.mjs';
 import { readWorkspaceMethodFromSourceOwner,readHistoricalWorkspaceMethod } from './project-process-method-readback.mjs';
 import { projectProcessSourceBinding } from './project-process-source-contract.mjs';
 
@@ -320,6 +320,16 @@ async function observeAttempt(attempt){
  */
 export async function inspectWorkspaceMethodRevision(input){
   return observeAttempt(await prepareAttempt(input));
+}
+
+/** Explicit cancellation review, using the same deterministic historical
+ * basis and target IDs as apply. A replaced head is NOT evidence of absence.
+ */
+export async function inspectWorkspaceMethodRevisionAbandonment(input){
+  const attempt=await prepareAttempt(input);
+  return inspectProjectProcessAttemptHistory({owner:attempt.owner,workspaceId:attempt.workspaceId,
+    targets:attempt.entries.filter(entry=>['CREATE','REVISE'].includes(entry.operation))
+      .map(entry=>({kind:entry.kind,id:entry.id,recordId:entry.ref.recordId}))});
 }
 
 /** Apply or resume an exact selective revision through original create/revise.

@@ -12,6 +12,7 @@ export interface WorkspaceMethodRoutePort{
  recovery?:Readonly<{
   readPendingMethod:(input:{workspaceId:string;contextEpoch:string})=>Promise<unknown>;
   acknowledgePendingMethod:(input:{workspaceId:string;contextEpoch:string;projectId:string;operationId:string})=>Promise<unknown>;
+  abandonPendingMethod?:(input:{workspaceId:string;contextEpoch:string;projectId:string;operationId:string;confirm:boolean})=>Promise<unknown>;
  }>;
  listMethods(workspaceId:string):Promise<WorkspaceMethodCatalog>;
  selectMethod(input:{workspaceId:string;projectId:string;contextEpoch:string}):Promise<WorkspaceMethodRouteSelection>;

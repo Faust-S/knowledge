@@ -118,6 +118,41 @@ describe("existing Workspace method editor authoring",()=>{
   expect(screen.getByRole("button",{name:"Сохранить методику"})).toBeDisabled();
   expect(f.authoring.createMethod).not.toHaveBeenCalled();
  });
+ it("requires original no-write review and an explicit cancellation",async()=>{
+  const f=fixture();
+  const changed={...original,objective:"Несохранённая редакция"};
+  const attempt={kind:"revision",input:{projectId,draft:changed,expected:basis,operationId:"pending-op",knowledgeAt:"2026-11-30T10:00:00Z"}};
+  const recovery={readPendingMethod:vi.fn(async()=>({sourceWorkspaceId:ws,digest:"a".repeat(64),attempt})),
+   acknowledgePendingMethod:vi.fn(),
+   abandonPendingMethod:vi.fn(async(input:any)=>input.confirm?{cleared:true,resolution:"ABANDONED"}:{abandonCandidate:true})};
+  const binding={...f.binding,port:{...f.binding.port,recovery}};
+  render(<Editor binding={binding}/>);
+  await screen.findByText(/Найден запрос сохранения с предыдущего запуска/);
+  fireEvent.click(screen.getByRole("button",{name:"Восстановить запрос вместо черновика"}));
+  expect(screen.queryByRole("button",{name:"Отменить запрос"})).toBeNull();
+  fireEvent.click(screen.getByRole("button",{name:"Проверить возможность отмены"}));
+  await screen.findByRole("button",{name:"Отменить запрос"});
+  expect(recovery.abandonPendingMethod).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button",{name:"Отменить запрос"}));
+  await screen.findByText("Запрос отменён. Исходные записи не изменены.");
+  expect(recovery.abandonPendingMethod.mock.calls.map(([input])=>input.confirm)).toEqual([false,true]);
+  expect(f.authoring.applyMethodRevision).not.toHaveBeenCalled();
+  expect(screen.getByLabelText("Цель работы")).toHaveValue(original.objective);
+  expect(screen.getByLabelText("Цель работы")).not.toBeDisabled();
+ });
+ it("keeps a partially written method locked rather than discarding its request",async()=>{
+  const f=fixture(),attempt={kind:"create",input:{projectId,draft:original,operationId:"pending-op",knowledgeAt:"2026-11-30T10:00:00Z"}};
+  const recovery={readPendingMethod:vi.fn(async()=>({sourceWorkspaceId:ws,digest:"a".repeat(64),attempt})),
+   acknowledgePendingMethod:vi.fn(),abandonPendingMethod:vi.fn(async(_input:any)=>({abandonCandidate:false}))};
+  render(<Editor binding={{...f.binding,port:{...f.binding.port,recovery}}}/>);
+  await screen.findByText(/Найден запрос сохранения с предыдущего запуска/);
+  fireEvent.click(screen.getByRole("button",{name:"Восстановить запрос вместо черновика"}));
+  fireEvent.click(screen.getByRole("button",{name:"Проверить возможность отмены"}));
+  await screen.findByText(/В истории есть записи этого запроса/);
+  expect(screen.queryByRole("button",{name:"Отменить запрос"})).toBeNull();
+  expect(screen.getByLabelText("Цель работы")).toBeDisabled();
+  expect(recovery.abandonPendingMethod).toHaveBeenCalledTimes(1);
+ });
  it("ignores late original readback from another Workspace",async()=>{
   const f=fixture();let resolve!:(value:any)=>void;
   f.authoring.createMethod.mockImplementationOnce(()=>new Promise(r=>{resolve=r}));

@@ -637,6 +637,33 @@ export async function hasProjectProcessSourceIdentity(owner,kind,workspaceId,obj
   return history.length!==0;
 }
 
+/** Read-only evidence for an exact retained editor operation. Unlike a
+ * current-head test, a history scan also finds superseded/tombstoned writes.
+ * The caller derives all target record IDs from the original plan. This
+ * result does not authorize cancellation or any write to Project/Work.
+ */
+export async function inspectProjectProcessAttemptHistory({owner,workspaceId,targets}={}){
+  if(typeof owner?.history!=='function'||!Array.isArray(targets)||targets.length>65||
+     new Set(targets.map(row=>row.recordId)).size!==targets.length)
+    throw new ProjectProcessSourceOwnerError('Exact target history required','PROJECT_PROCESS_SOURCE_HISTORY_REQUIRED');
+  const rows=[];
+  for(const target of targets){
+    if(!['project','work'].includes(target.kind)||typeof target.id!=='string'||typeof target.recordId!=='string')
+      throw new ProjectProcessSourceOwnerError('Invalid target history address','PROJECT_PROCESS_SOURCE_HISTORY_REQUIRED');
+    const history=await owner.history(target.kind,workspaceId,target.id);
+    const objectId=projectProcessSourceObjectId(target.kind,workspaceId,target.id);
+    if(!Array.isArray(history)||history.some(row=>row?.objectId!==objectId||typeof row.recordId!=='string'||
+      row.refs?.workspaceId!==workspaceId))
+      throw new ProjectProcessSourceOwnerError('Invalid original history response','PROJECT_PROCESS_SOURCE_HEAD_MISMATCH');
+    rows.push(Object.freeze({kind:target.kind,id:target.id,recordId:target.recordId,
+      observed:history.some(row=>row.recordId===target.recordId)}));
+  }
+  const observedWriteCount=rows.filter(row=>row.observed).length;
+  return Object.freeze({state:observedWriteCount?'WRITE_OBSERVED':'NO_WRITE_OBSERVED',
+    abandonCandidate:observedWriteCount===0,observedWriteCount,records:Object.freeze(rows),
+    atomicSnapshot:false,writeAuthorized:false,executionAuthority:false});
+}
+
 export function projectProcessSourceObjectId(kind,workspaceId,objectId) {
   projectProcessSourceBinding(kind);
   return `${kind}:${encodeURIComponent(requireText(workspaceId,'workspaceId'))}:${encodeURIComponent(requireText(objectId,'objectId'))}`;

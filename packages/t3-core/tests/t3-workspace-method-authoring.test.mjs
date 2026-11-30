@@ -70,3 +70,34 @@ test('canonical production activation remains closed and read-only negotiation u
  assert.equal(workflowRouteOutcomeUnknown('createPersonalDraft'),'T3_METHOD_DRAFT_OUTCOME_UNKNOWN');
  assert.equal(workflowRouteOutcomeUnknown('inspectMethodRevision'),null);
 });
+
+test('exact creation cancellation review distinguishes absent writes from superseded original history',async()=>{
+ const f=await fixture();
+ const review={...create,reviewAbandonment:true};
+ assert.equal((await f.port.request('inspectMethodCreation',review)).abandonCandidate,true);
+ assert.equal((await f.owner.audit()).length,0);
+ const saved=await f.port.request('createMethod',create);
+ assert.equal((await f.port.request('inspectMethodCreation',review)).observedWriteCount,3);
+ const changed={...draft,objective:'Updated procurement'};
+ await f.port.request('applyMethodRevision',{...base,draft:changed,expected:saved.method.expected,
+  operationId:'revision-after-creation',knowledgeAt:'2026-11-30T10:30:00Z'});
+ const observed=await f.port.request('inspectMethodCreation',review);
+ assert.equal(observed.state,'WRITE_OBSERVED');assert.equal(observed.abandonCandidate,false);
+ assert.equal(observed.observedWriteCount,3);
+ assert.equal((await f.port.request('inspectMethodCreation',{...review,operationId:'unrelated'})).abandonCandidate,true);
+});
+test('revision cancellation review detects an exact superseded target even when current inspection conflicts',async()=>{
+ const f=await fixture(),saved=await f.port.request('createMethod',create);
+ const changed=structuredClone(draft);changed.steps[1].instruction='Revision one';
+ const attempt={...base,draft:changed,expected:saved.method.expected,
+  operationId:'revision-1',knowledgeAt:'2026-11-30T10:10:00Z'};
+ assert.equal((await f.port.request('inspectMethodRevision',{...attempt,reviewAbandonment:true})).abandonCandidate,true);
+ const revision=await f.port.request('applyMethodRevision',attempt);
+ const newer=structuredClone(changed);newer.steps[1].instruction='Revision two';
+ await f.port.request('applyMethodRevision',{...base,draft:newer,expected:revision.method.expected,
+  operationId:'revision-2',knowledgeAt:'2026-11-30T10:20:00Z'});
+ assert.equal((await f.port.request('inspectMethodRevision',attempt)).state,'CONFLICT');
+ const observed=await f.port.request('inspectMethodRevision',{...attempt,reviewAbandonment:true});
+ assert.equal(observed.observedWriteCount,1);assert.equal(observed.abandonCandidate,false);
+ assert.equal((await f.port.request('inspectMethodRevision',{...attempt,operationId:'never-written',reviewAbandonment:true})).abandonCandidate,true);
+});
