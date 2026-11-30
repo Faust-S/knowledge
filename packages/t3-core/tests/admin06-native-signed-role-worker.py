@@ -57,17 +57,24 @@ def open_real_core(root, agent):
             saved["defaults"]["max_output_tokens"] == 4096 and
             Path(saved["instance_root"]).resolve() == (root / "instance").resolve(),
             "ADMIN06_NATIVE_REAL_CORE_CONFIG_CHANGED")
+    # A source-test connection before Core construction separates a dead
+    # runner-local server from a binding/state failure inside DailyDriver.
+    from adapters.http_util import json_request
+    phase("REAL_LOCAL_MODEL_PRE_CORE_HTTP_VERSION")
+    _, _, version = json_request(ENDPOINT + "/api/version", method="GET",
+                                  timeout=2.0, allow_insecure_http=True)
+    require(version.get("version") == "0.34.1", "ADMIN06_NATIVE_MODEL_PRE_CORE_VERSION_CHANGED")
     phase("REAL_CORE_OPEN")
     engine = DailyDriverEngine(config)
     try:
         require(engine.ui_preferences().get("t3_enabled") is True and
                 engine.corporate_t3.worker.resolve() ==
-                (agent / "runtime" / "t3_original_employee_worker.mjs").resolve(),
+                (agent / "runtime" / "t3_original_employee_worker.mjs").resolve() and
+                engine.instance.resolve() == (root / "instance").resolve(),
                 "ADMIN06_NATIVE_REAL_CORE_OWNER_CHANGED")
         # Distinguish the actual HTTP transport, user source selection,
         # inventory and exact provider binding. Never log prompts, config,
         # response bodies, paths, exception arguments or environment values.
-        from adapters.http_util import json_request
         phase("REAL_LOCAL_MODEL_HTTP_VERSION")
         _, _, version = json_request(ENDPOINT + "/api/version", method="GET",
                                       timeout=2.0, allow_insecure_http=True)
