@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/bfe7c4df849e6fa1f029dbaa935510212f9536ca'
+      - 'ci/once/d03-artbazy-cabinet-source/7b65e9d93ff6c519ead2ba86a30a53ec7519ad5f'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -13,9 +13,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: bfe7c4df849e6fa1f029dbaa935510212f9536ca
-      SITE_TREE: 44215169f8907daf1b1c73406fb4ca1a88fee21c
-      SUBJECT_PIN: 59627f121643c5b0696adcc24f0e25c08ade33b8
+      SITE_PIN: 7b65e9d93ff6c519ead2ba86a30a53ec7519ad5f
+      SITE_TREE: 55ebdf54f3fa248b52235973e4693fda87049449
+      SUBJECT_PIN: 508e7d434b7d6b82e5921e8d2e870d47710c170c
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       D10_PIN: 196cf5eef40c1a1b81a10c53ff005a9fd170838a
       D10_PLAN_PIN: 67d609b5fc65e8bd4df4db8a557233261771b3b6
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: bfe7c4df849e6fa1f029dbaa935510212f9536ca
+          ref: 7b65e9d93ff6c519ead2ba86a30a53ec7519ad5f
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -79,7 +79,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 59627f121643c5b0696adcc24f0e25c08ade33b8
+          ref: 508e7d434b7d6b82e5921e8d2e870d47710c170c
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -176,9 +176,14 @@ jobs:
           umask 077
           stage="$RUNNER_TEMP/d03-source"
           mkdir -p "$stage"
-          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = "$SITE_TREE"
-          test "$(git -C original-t3 rev-parse HEAD)" = "$T3_PIN"
+          exact_pin() {
+            local label="$1" actual="$2" expected="$3"
+            if test "$actual" = "$expected"; then echo "$label=PASS"
+            else echo "$label=FAIL actual=$actual expected=$expected"; return 1; fi
+          }
+          exact_pin SITE_COMMIT "$(git -C private-site rev-parse HEAD)" "$SITE_PIN"
+          exact_pin SITE_TREE "$(git -C private-site rev-parse 'HEAD^{tree}')" "$SITE_TREE"
+          exact_pin CORE_COMMIT "$(git -C original-t3 rev-parse HEAD)" "$T3_PIN"
           cd private-site
           node --input-type=module <<'JS'
           import {readVerifiedSubjectPin} from './scripts/verify-artbazy-subject-pin.mjs';
@@ -210,7 +215,7 @@ jobs:
             echo COMMERCIAL_ORIGINAL_ALGORITHMS=FAIL
             status=1
           fi
-          if node --test w5-commercial-research-collection.test.mjs w5-commercial-study.test.mjs w5-b2b-study.test.mjs w5-b2b-portfolio.test.mjs w5-b2b-cohort.test.mjs w5-offer-execution.test.mjs w5-offer-execution-original.test.mjs w5-offer-plan.test.mjs w5-offer-plan-original.test.mjs w5-offer-decision-record.test.mjs w5-offer-decision-execution.test.mjs w5-offer-fact.test.mjs w5-offer-payment.test.mjs w5-production-dispatch-detail.test.mjs w5-production-return-detail.test.mjs w5-offer-dispatch.test.mjs w5-offer-fact-effect.test.mjs w5-offer-continuation.test.mjs w5-offer-cash-continuation.test.mjs w5-domain-work.test.mjs w5-artbazi-sales-plan-intake.test.mjs w5-cehovod-plan-fact-intake.test.mjs w5-komplektovod-startup-intake.test.mjs w5-uslugovod-work-intake.test.mjs w5-advice-logistics-economics-intake.test.mjs w5-marketops-plan-comparison.test.mjs >"$stage/COMMERCIAL_TESTS.log" 2>&1; then
+          if node --test w5-operational-scenarios.test.mjs w5-commercial-research-collection.test.mjs w5-commercial-study.test.mjs w5-b2b-study.test.mjs w5-b2b-portfolio.test.mjs w5-b2b-cohort.test.mjs w5-offer-execution.test.mjs w5-offer-execution-original.test.mjs w5-offer-plan.test.mjs w5-offer-plan-original.test.mjs w5-offer-decision-record.test.mjs w5-offer-decision-execution.test.mjs w5-offer-fact.test.mjs w5-offer-payment.test.mjs w5-production-dispatch-detail.test.mjs w5-production-return-detail.test.mjs w5-offer-dispatch.test.mjs w5-offer-fact-effect.test.mjs w5-offer-continuation.test.mjs w5-offer-cash-continuation.test.mjs w5-domain-work.test.mjs w5-artbazi-sales-plan-intake.test.mjs w5-cehovod-plan-fact-intake.test.mjs w5-komplektovod-startup-intake.test.mjs w5-uslugovod-work-intake.test.mjs w5-advice-logistics-economics-intake.test.mjs w5-marketops-plan-comparison.test.mjs >"$stage/COMMERCIAL_TESTS.log" 2>&1; then
             echo COMMERCIAL_TESTS=PASS
           else
             echo COMMERCIAL_TESTS=FAIL
@@ -357,7 +362,7 @@ jobs:
           JS
             fi
           }
-          phase CABINET_TESTS node --test runtime/artbazy-module/cabinet-*.test.mjs runtime/artbazy-module/w5-commercial-research-collection.test.mjs runtime/artbazy-module/w5-artbazi-sales-plan-intake.test.mjs runtime/artbazy-module/w5-cehovod-plan-fact-intake.test.mjs runtime/artbazy-module/w5-komplektovod-startup-intake.test.mjs runtime/artbazy-module/w5-uslugovod-work-intake.test.mjs runtime/artbazy-module/w5-advice-logistics-economics-intake.test.mjs runtime/artbazy-module/w5-marketops-plan-comparison.test.mjs scripts/verify-artbazy-subject-pin.test.mjs
+          phase CABINET_TESTS node --test runtime/artbazy-module/cabinet-*.test.mjs runtime/artbazy-module/w5-operational-scenarios.test.mjs runtime/artbazy-module/w5-commercial-research-collection.test.mjs runtime/artbazy-module/w5-artbazi-sales-plan-intake.test.mjs runtime/artbazy-module/w5-cehovod-plan-fact-intake.test.mjs runtime/artbazy-module/w5-komplektovod-startup-intake.test.mjs runtime/artbazy-module/w5-uslugovod-work-intake.test.mjs runtime/artbazy-module/w5-advice-logistics-economics-intake.test.mjs runtime/artbazy-module/w5-marketops-plan-comparison.test.mjs scripts/verify-artbazy-subject-pin.test.mjs
           phase COMMERCIAL_PASSPORT node --test scripts/artbazy-commercial-passport.test.mjs scripts/artbazy-commercial-study-passport.test.mjs scripts/artbazy-b2b-study-passport.test.mjs scripts/artbazy-offer-decision-passport.test.mjs scripts/artbazy-offer-fact-effect-passport.test.mjs
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/COMMERCIAL_PASSPORT.log" || true
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/CABINET_TESTS.log" || true
