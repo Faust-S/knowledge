@@ -1,0 +1,79 @@
+name: d06-p1-exact-format
+on:
+  push:
+    branches: ['ci/once/d06-p1-exact-format/*']
+    paths: ['.github/ci-requests/d06-p1-exact-format.json']
+  workflow_dispatch:
+concurrency:
+  group: d06-t3-qualification
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SITE: 'a46f9ec097492a7903d0ab7d5b505bc56ec37aa7'
+      SITE_TREE: '5f2973fe44b776a63ddba6ef20b19ced5c8c2374'
+      CI: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+          path: pipeline
+      - name: Admit exact one-time request
+        working-directory: pipeline
+        run: node .github/d06/verify-d06-p1-exact-format.mjs
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/komplektovod.ru
+          ref: 'a46f9ec097492a7903d0ab7d5b505bc56ec37aa7'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: private/site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Locked dependencies and exact subject
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SITE"
+          test "$(git rev-parse HEAD^{tree})" = "$SITE_TREE"
+          npm install --global npm@11.16.0 > "$RUNNER_TEMP/d06-format-install.private.log" 2>&1 || { echo D06_FMT_INSTALL=FAIL; exit 1; }
+          test "$(node --version)" = v24.18.1
+          test "$(npm --version)" = 11.16.0
+          npm ci --no-audit --no-fund >> "$RUNNER_TEMP/d06-format-install.private.log" 2>&1 || { echo D06_FMT_INSTALL=FAIL; exit 1; }
+          test -z "$(git status --porcelain)"
+          echo D06_FMT_INSTALL=PASS
+      - name: Calculate and independently check formatting
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          result=0
+          node "$GITHUB_WORKSPACE/pipeline/.github/d06/format-exact-candidate.cjs" > "$RUNNER_TEMP/d06-format.private.log" 2>&1 || result=$?
+          python - "$RUNNER_TEMP/d06-format.private.log" <<'PY'
+          import sys,re
+          for line in open(sys.argv[1],encoding='utf8',errors='replace'):
+              s=line.strip()
+              if re.fullmatch(r'D06_FMT_BLOB=\d+:[a-f0-9]{40}:[a-f0-9]{40}:\d+',s) or re.fullmatch(r'D06_FMT_COORD=\d+:[\[\],0-9]+',s) or re.fullmatch(r'D06_FMT_MISMATCH=\d+:\d+:\d+:\d+:\d+',s) or re.fullmatch(r'D06_FMT_(?:COORD_FILES|COORD_TOTAL|COORD_UNSUPPORTED|UNSUPPORTED)=\d+',s) or re.fullmatch(r'D06_LINT_COORD=\d+:\d+:\d+:[12]:[A-Za-z0-9@_/-]+',s) or re.fullmatch(r'D06_LINT_REMAINING=\d+',s) or re.fullmatch(r'D06_FMT_(?:CANDIDATE_LINT|COORD_ENGINE)=(?:PASS|FAIL)',s):
+                  print(s)
+          PY
+          git diff --check > "$RUNNER_TEMP/d06-format-diff.private.log" 2>&1 || { echo D06_FMT_DIFF=FAIL; exit 1; }
+          echo D06_FMT_DIFF=PASS
+          exit "$result"
+      - name: Cleanup private data
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP"/d06-format*.private.log
+          echo D06_PRIVATE_SOURCE_UPLOADS=0
+          echo D06_PRIVATE_LOG_UPLOADS=0
+          echo D06_PRIVATE_DIST_UPLOADS=0
