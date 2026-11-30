@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-t3-040-release",
+  "prepared_sha": "b0c3692114f287fa66226b5ac2a091e1be39e7cf",
+  "profile": "t3-040-h6-exact-payment-return",
+  "revisions": {
+    "site": "f2b2426ebcc4f9cc7de0fb4edc4c33e3ab876ba9",
+    "subject": "f6fcc574ade85bedc0d55f432fdb12da6d9186c1",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "bli": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
