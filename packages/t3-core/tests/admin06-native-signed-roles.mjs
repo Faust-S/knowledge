@@ -168,6 +168,8 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
  const qualifySeat=process.env.IWXA_NATIVE_ROLE_CORPORATE_SEAT==='1';
  const realModel=process.env.IWXA_NATIVE_ROLE_REAL_MODEL==='1';
  const returnDecision=process.env.IWXA_NATIVE_ROLE_RETURN_DECISION==='1';
+ const separateApply=process.env.IWXA_NATIVE_ROLE_SEPARATE_APPLY==='1';
+ assert.ok(!separateApply||returnDecision,'ADMIN06_NATIVE_APPLY_REQUIRES_RETURNED_DECISION');
  assert.ok(!returnDecision||realModel,'ADMIN06_NATIVE_DECISION_REQUIRES_REAL_RESULT');
  assert.ok(!realModel||(qualifySeat&&qualifyCompanyKernel&&hash(process.env.ADMIN06_NATIVE_REAL_MODEL_DIGEST)), 'ADMIN06_NATIVE_REAL_MODEL_WITNESS_REQUIRED');
  let director=null,manager=null,seat=null,seatCommand=null,seatGrant=null,modelResult=null;
@@ -278,12 +280,12 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
    }
    phase('DIRECTOR_DELEGATION');
    const rights=await action('d3EmployeeManagementRightsReadback',lead.binding);
-   const groups=['observe','issue','review'];
+   const groups=['observe','issue','review',...(separateApply?['apply']:[])];
    assert.ok(groups.every(g=>rights.groupStates[g]==='NOT_ISSUED'));
    const issued=await action('d3EmployeeManagementRightsIssue',{...lead.binding,groups,
      ttlSeconds:Math.min(3600,rights.maxTtlSeconds),expectedRegistryDigest:rights.registryDigest,confirmed:true});
    assert.ok(groups.every(g=>issued.groupStates[g]==='SIGNED_ACTIVE'));
-   assert.equal(issued.groupStates.apply,'NOT_ISSUED');
+   assert.equal(issued.groupStates.apply,separateApply?'SIGNED_ACTIVE':'NOT_ISSUED');
    const delegation={assignerPersonId:lead.binding.employeePersonId,
      assignerEnrollmentId:lead.binding.enrollmentId,...staff.binding};
    const before=await action('d3EmployeeDelegatedTaskGrantReadback',delegation);
@@ -298,7 +300,7 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
    assert.ok(hash(active.registryDigest),'ADMIN06_NATIVE_ROLE_FINAL_REGISTRY_DIGEST_INVALID');
    assert.ok(groups.every(g=>active.groupStates[g]==='SIGNED_ACTIVE'),
      'ADMIN06_NATIVE_ROLE_FINAL_MANAGEMENT_RIGHTS_INACTIVE');
-   assert.notEqual(active.groupStates.apply,'SIGNED_ACTIVE','ADMIN06_NATIVE_ROLE_UNEXPECTED_APPLY_RIGHT');
+   assert.equal(active.groupStates.apply,separateApply?'SIGNED_ACTIVE':'NOT_ISSUED','ADMIN06_NATIVE_ROLE_APPLY_RIGHT_CHANGED');
    const leadInvite=join(workRoot,'manager.iwxa'),staffInvite=join(workRoot,'worker.iwxa');
    // Inspect only names of absent optional native event metadata.
    phase('ORIGINAL_REGISTRY_EVENT_METADATA');
@@ -342,7 +344,7 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
    assert.equal(holder.credentialKeyId,lead.candidate.credentialKeyId);
    assert.equal(holder.holderProofVerified,true);
    assert.ok(groups.every(g=>holder.groupStates[g]==='SIGNED_ACTIVE'));
-   assert.notEqual(holder.groupStates.apply,'SIGNED_ACTIVE');
+   assert.equal(holder.groupStates.apply,separateApply?'SIGNED_ACTIVE':'NOT_ISSUED');
    // Genuine original holder D1 read port on actual business Workspace.
    manager.attachOriginalKernel({kernel,createSignedAccessHostPort,createSubjectKernelBinding,
      readOriginalCompanyWorkspace,readOriginalCompanyTaskRecords,projectCompanyManagementQueue});
@@ -506,7 +508,16 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
      const inbox=await managerAction('d3ManagementResultInbox',{offset:0});
      assert.equal(inbox.total,1);
      assert.equal(inbox.rows[0].decisionState,'ACCEPTED');
-     assert.notEqual(snapshot(manager).managementHolder.groupStates.apply,'SIGNED_ACTIVE');
+     assert.equal(snapshot(manager).managementHolder.groupStates.apply,separateApply?'SIGNED_ACTIVE':'NOT_ISSUED');
+     const applicationSelection={packageSha256:accepted.packageSha256,acceptanceId:acceptedId,resultRevisionId:accepted.resultRevisionId};
+     if(!separateApply){
+       const denied=await managerAction('d3ManagementResultApplicationReadback',applicationSelection);
+       assert.equal(denied.status,'ACCESS_REQUIRED');
+       assert.equal(denied.applicationAuthorized,false);
+       assert.equal(denied.externalContextCoreApplied,false);
+     }
+     const initialEffects=(await kernel.listEventsSince(registryWs)).filter(e=>e.event_type==='iwxa.admin.result.applied');
+     assert.equal(initialEffects.length,0,'ADMIN06_NATIVE_ACCEPT_AUTOMATIC_APPLY_FORBIDDEN');
      publicResult('ADMIN06_NATIVE_MANAGER_REAL_RESULT_ACCEPTED_NOT_APPLIED',true);
      phase('DELEGATED_MANAGER_REAL_ACCEPTANCE_COLD');
      await manager.close();manager=openManager();managerAction=actionFor(manager,org);
@@ -570,6 +581,104 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
        assert.deepEqual(retained,{...returned,mode:'DECISION_COLD'});
        publicResult('ADMIN06_NATIVE_WORKER_ORIGINAL_DECISION_COLD_NO_DUPLICATE',true);
        manager=openManager();managerAction=actionFor(manager,org);
+     }
+     if(separateApply){
+       phase('DELEGATED_MANAGER_APPLY_SEPARATE_RIGHT');
+       assert.equal(snapshot(manager).managementHolder.groupStates.apply,'SIGNED_ACTIVE');
+       let consent=false,prompts=0,expectedPreparation=null;
+       const attachApplication=()=>manager.attachOriginalKernel({
+         kernel,createSignedAccessHostPort,createTrustedReconciliationKernelApply,
+         originalEmployeeRegistryWorkspaceId,confirmSeparateApply:async q=>{
+           prompts++;
+           assert.ok(expectedPreparation);
+           const v=q.managementSelection;
+           for(const k of ['packageSha256','acceptanceId','resultRevisionId','grantId','effectKey','payloadDigest','sourceLedgerDigest','sourceLedgerSequence'])
+             assert.equal(v[k],expectedPreparation[k]);
+           assert.equal(q.context.actor_id,lead.binding.employeePersonId);
+           assert.equal(q.context.principal_id,org);
+           assert.equal(q.context.workspace_id,ws);
+           assert.equal(q.effectKey,v.effectKey);
+           return consent;
+         }});
+       assert.equal(attachApplication(),true);
+       assert.equal(snapshot(manager).managementApplicationAvailable,true);
+       const businessBefore=await kernel.listEventsSince(ws);
+       const applicationEvents=async()=> (await kernel.listEventsSince(registryWs)).filter(e=>e.event_type==='iwxa.admin.result.applied');
+       assert.equal((await applicationEvents()).length,0);
+       phase('DELEGATED_MANAGER_APPLY_PREPARE');
+       expectedPreparation=await managerAction('d3ManagementResultApplicationReadback',applicationSelection);
+       assert.equal(expectedPreparation.status,'SOURCE_READY');
+       assert.equal(expectedPreparation.originalReadback,true);
+       assert.equal(expectedPreparation.applicationAuthorized,false);
+       assert.equal(expectedPreparation.applicationAttempted,false);
+       assert.equal(expectedPreparation.externalContextCoreApplied,false);
+       assert.ok(id(expectedPreparation.grantId));
+       for(const k of ['effectKey','payloadDigest','sourceLedgerDigest'])assert.ok(hash(expectedPreparation[k]));
+       assert.ok(Number.isSafeInteger(expectedPreparation.sourceLedgerSequence)&&expectedPreparation.sourceLedgerSequence>0);
+       const applicationInput={...applicationSelection,...Object.fromEntries(
+         ['grantId','effectKey','payloadDigest','sourceLedgerDigest','sourceLedgerSequence'].map(k=>[k,expectedPreparation[k]])),confirmed:true};
+       const effectObject='result:applied:'+expectedPreparation.effectKey;
+       assert.equal(await kernel.getObject(registryWs,effectObject),null);
+       assert.equal(await kernel.getObject(ws,effectObject),null);
+       publicResult('ADMIN06_NATIVE_MANAGER_APPLY_PREPARATION_NO_WRITE',true);
+       phase('DELEGATED_MANAGER_APPLY_DECLINED');
+       await assert.rejects(managerAction('d3ManagementResultApply',applicationInput),error=>
+         (error?.code??error?.message)==='T3_D3_SEPARATE_HUMAN_APPLY_REQUIRED');
+       assert.equal(prompts,1);
+       assert.equal((await applicationEvents()).length,0);
+       assert.equal(await kernel.getObject(registryWs,effectObject),null);
+       assert.deepEqual(await kernel.listEventsSince(ws),businessBefore);
+       publicResult('ADMIN06_NATIVE_MANAGER_APPLY_DECLINED_NO_WRITE',true);
+       phase('DELEGATED_MANAGER_APPLY_EXPLICIT_CONSENT');
+       consent=true; // explicit source-test confirmation, not a human GUI claim
+       const fresh=await managerAction('d3ManagementResultApplicationReadback',applicationSelection);
+       assert.equal(fresh.status,'SOURCE_READY');
+       for(const k of ['grantId','effectKey','payloadDigest','sourceLedgerDigest','sourceLedgerSequence'])
+         assert.equal(fresh[k],expectedPreparation[k]);
+       expectedPreparation=fresh;
+       const applied=await managerAction('d3ManagementResultApply',applicationInput);
+       assert.equal(prompts,2);
+       assert.equal(applied.status,'KERNEL_CONFIRMED');
+       assert.equal(applied.targetKernelReadback,true);
+       assert.equal(applied.externalContextCoreApplied,true);
+       assert.equal(applied.applicationAuthorized,false);
+       assert.equal(applied.applicationAttempted,true);
+       assert.equal(applied.receiptWorkspaceId,registryWs);
+       assert.equal(applied.objectId,effectObject);
+       assert.equal(applied.automaticRetryAllowed,false);
+       const appliedObject=(await kernel.getObject(registryWs,effectObject)).object;
+       const data=appliedObject.data,events=await applicationEvents();
+       assert.equal(appliedObject.revision,1);
+       assert.equal(appliedObject.schema_id,'iwxa.admin.applied-results');
+       assert.equal(data.schema,'IWXA_T3_ADMIN_APPLIED_RESULTS/1');
+       assert.equal(data.records.length,1);
+       assert.deepEqual(data.records[0],{taskId,taskRevisionId:signed.taskRevisionId,
+         resultRevisionId:applicationSelection.resultRevisionId,organizationId:org,
+         workspaceId:ws,executorId:staff.binding.employeePersonId,result:modelResult.resultText,acceptanceId:acceptedId});
+       assert.equal(events.length,1);
+       assert.equal(events[0].event_id,applied.eventId);
+       assert.equal(events[0].object_id,effectObject);
+       assert.equal(await kernel.getObject(ws,effectObject),null);
+       assert.deepEqual(await kernel.listEventsSince(ws),businessBefore);
+       publicResult('ADMIN06_NATIVE_MANAGER_APPLY_ORIGINAL_KERNEL',true);
+       phase('DELEGATED_MANAGER_APPLY_COLD_RECOVERY');
+       await manager.close();manager=openManager();managerAction=actionFor(manager,org);
+       consent=false;assert.equal(attachApplication(),true);
+       const recovered=await managerAction('d3ManagementResultRecover',applicationSelection);
+       assert.equal(recovered.status,'KERNEL_CONFIRMED');
+       assert.equal(recovered.applicationAttempted,false);
+       assert.equal(recovered.externalContextCoreApplied,true);
+       assert.equal(recovered.objectId,applied.objectId);
+       assert.equal(recovered.eventId,applied.eventId);
+       assert.equal(prompts,2,'ADMIN06_NATIVE_APPLY_RECOVERY_PROMPT_FORBIDDEN');
+       const repeated=await managerAction('d3ManagementResultApply',applicationInput);
+       assert.equal(repeated.status,'RECOVERY_REQUIRED');
+       assert.equal(repeated.automaticRetryAllowed,false);
+       assert.equal(prompts,2);
+       assert.deepEqual(await applicationEvents(),events);
+       assert.deepEqual((await kernel.getObject(registryWs,effectObject)).object,appliedObject);
+       assert.deepEqual(await kernel.listEventsSince(ws),businessBefore);
+       publicResult('ADMIN06_NATIVE_MANAGER_APPLY_COLD_NO_DUPLICATE',true);
      }
    }
    await manager.close();manager=null;
