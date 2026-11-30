@@ -344,7 +344,7 @@ export function validateCompanyMergeReceipt(preview,plan,receipt){
 // Multiple revisions are deliberately not ordered by their SHA-256 IDs.
 export async function projectCompanyManagementQueue(readback,{
   organizationId,workspaceId,offset=0,filter='ALL',executorId=null,
-  executorOffset=0,taskId=null,recordOffset=0,expectedSourceDigest=null
+  executorOffset=0,taskId=null,recordOffset=0,analysisOffset=0,expectedSourceDigest=null
 }={}){
   const statusKeys=['REVISION_REVIEW','TASK_MISSING','RESULT_PRESENT','TASK_PRESENT'];
   const size=16,detailSize=12;
@@ -353,7 +353,7 @@ export async function projectCompanyManagementQueue(readback,{
     readback.signedReceiptVerified===false&&Array.isArray(readback.records)&&
     ['ALL',...statusKeys].includes(filter)&&(executorId===null||id(executorId))&&
     (taskId===null||id(taskId))&&(expectedSourceDigest===null||hex(expectedSourceDigest))&&
-    [offset,executorOffset,recordOffset].every(n=>Number.isSafeInteger(n)&&n>=0),
+    [offset,executorOffset,recordOffset,analysisOffset].every(n=>Number.isSafeInteger(n)&&n>=0)&&analysisOffset%detailSize===0,
     'T3_MANAGEMENT_QUEUE_INPUT_INVALID');
   const rows=[...readback.records].sort((a,b)=>String(a.objectId).localeCompare(String(b.objectId)));
   const tasks=new Map(),seen=new Set();
@@ -425,7 +425,8 @@ export async function projectCompanyManagementQueue(readback,{
     b.observedTasks-a.observedTasks||a.executorId.localeCompare(b.executorId));
   const matching=inventory.filter(r=>(filter==='ALL'||r.status===filter)&&
     (executorId===null||r.executorId===executorId));
-  requireThat((offset===0||offset<matching.length)&&(executorOffset===0||executorOffset<people.length),
+  requireThat((offset===0||offset<matching.length)&&(executorOffset===0||executorOffset<people.length)&&
+    (analysisOffset===0||analysisOffset<analyses.length),
     'T3_MANAGEMENT_QUEUE_OFFSET_INVALID');
   let selected=null;
   if(taskId!==null){
@@ -449,7 +450,7 @@ export async function projectCompanyManagementQueue(readback,{
     ...counts},filter,executorId,offset,pageSize:size,matchingTasks:matching.length,
     rows:matching.slice(offset,offset+size),executorOffset,executorTotal:people.length,
     executors:people.slice(executorOffset,executorOffset+size),selected,
-    managementAnalyses:Object.freeze({total:analyses.length,rows:Object.freeze(analyses.slice(0,12).map(a=>Object.freeze({
+    managementAnalyses:Object.freeze({total:analyses.length,offset:analysisOffset,rows:Object.freeze(analyses.slice(analysisOffset,analysisOffset+detailSize).map(a=>Object.freeze({
       objectId:a.objectId,eventId:a.eventId,personId:a.personId,agentTaskId:a.agentTaskId,resultId:a.resultId,
       contentSha256:a.contentSha256,sourceCount:a.sourceCount,title:excerpt(a.title,240),titleTruncated:a.title.length>240})))})});
 }
