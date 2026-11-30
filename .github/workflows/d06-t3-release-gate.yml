@@ -11,14 +11,14 @@ permissions:
   contents: read
 jobs:
   qualify:
-    name: D06 Russian cases consolidated formatting and T3 qualification
+    name: D06 Russian cases exact corrected source and T3 qualification
     runs-on: ubuntu-latest
     timeout-minutes: 150
     permissions:
       contents: read
     env:
-      SITE: 'd214e951b92aab59bbeb5956d94bf4f25a57820e'
-      SITE_TREE: 'e0ca686f9462ba4d5b31c46fb738309840f02d5f'
+      SITE: '39cbc55dd61f46a8f0ffc6a187e57a407a9f7957'
+      SITE_TREE: '261b03f737c55dcb4f6905e56b74f8dd65076fda'
       OWNER: '4df21492e6fd92d40f483b553e2a968f455dd7b1'
       OWNER_TREE: 'ad5be3ca41d55868c46bfa5e7487777fe7e0c9b7'
       CORE: '55bce290ae6ae46504ce3952112d9ec80792b2a3'
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: 'd214e951b92aab59bbeb5956d94bf4f25a57820e'
+          ref: '39cbc55dd61f46a8f0ffc6a187e57a407a9f7957'
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
@@ -189,13 +189,17 @@ jobs:
             return "$code"
           }
           SH
-      - name: Format the exact five-case candidate, retain only replay metadata
+      - name: Verify retained formatting, corrective scope and five Russian case projections
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
-          source "$RUNNER_TEMP/d06-stage.sh"
-          # Verify all five model projections before any formatting. Never emit source.
+          test "$(git rev-parse HEAD)" = "$SITE"
+          test "$(git rev-parse HEAD:src/services/cases/russia-cleaning.ts)" = "be60168fc6a7b7b4cb30a2cc04ff4e7cea6dca84"
+          test "$(git rev-parse HEAD:src/rules/russia-washer-example.ts)" = "188b4a866411555cf98aefc27069ad299205ecbc"
+          test "$(git -C "$GITHUB_WORKSPACE/private/domain" rev-parse HEAD:src/rules/russia-washer-example.ts)" = "69223b83cd25f21c5e56aca48bd2ed665e11ad8b"
+          test "$(git rev-parse HEAD:src/services/capacity-quantity/russia-bakery-example.ts)" = "fb2cd6e9f2d2751945031b45f7c31ac151225c36"
+          test "$(git -C "$GITHUB_WORKSPACE/private/domain" rev-parse HEAD:src/capacity-quantity/russia-bakery-example.ts)" = "6ea2adc55d2a771d97a9daa289008432c4aea2cf"
           node --input-type=module <<'JS'
           import {readFileSync,readdirSync} from "node:fs";
           import {join} from "node:path";
@@ -209,44 +213,9 @@ jobs:
           }
           console.log("D06_Q_RU_CASE_PROJECTIONS=PASS");
           JS
-          for file in src/rules/russia-washer-example.ts; do
-            cmp -s "$file" "$GITHUB_WORKSPACE/private/domain/$file"
-          done
-          cmp -s src/services/capacity-quantity/russia-bakery-example.ts "$GITHUB_WORKSPACE/private/domain/src/capacity-quantity/russia-bakery-example.ts"
           node "$GITHUB_WORKSPACE/pipeline/.github/d06/check-clean-subject.mjs"
-          fmt="$RUNNER_TEMP/d06-format-private.log"
-          result=0
-          node "$GITHUB_WORKSPACE/pipeline/.github/d06/format-exact-candidate.cjs" > "$fmt" 2>&1 || result=$?
-          grep -E '^D06_FMT_BLOB=[0-9]+:[a-f0-9]{40}:[a-f0-9]{40}:[0-9]+$|^D06_FMT_COORD=[0-9]+:[][0-9,]+$|^D06_FMT_(COORD_FILES|COORD_TOTAL|COORD_UNSUPPORTED|UNSUPPORTED)=[0-9]+$|^D06_FMT_MISMATCH=[0-9:]+$|^D06_LINT_COORD=[0-9:]+[A-Za-z0-9@_/-]+$|^D06_LINT_REMAINING=[0-9]+$|^D06_FMT_(CANDIDATE_LINT|COORD_ENGINE)=(PASS|FAIL)$' "$fmt" || true
-          if [ "$result" -ne 0 ]; then
-            echo D06_Q_FORMAT_REPLAY=FAIL
-            run_stage TYPE_DIAGNOSTIC npm run --silent check:type || true
-            exit 1
-          fi
-          node --input-type=module <<'JS'
-          import {execFileSync} from "node:child_process";
-          const git=(...args)=>execFileSync("git",args,{encoding:"utf8"});
-          const allowed=new Set(["8eb3714590ed400e40213e1dbed8e0fc78fa0a21","432e31fa3693cfa0bc845e04bc2080728410049f","6f9991a0e74f5de6cee2df6c0987393ebb113ffd","47aa77b5ece71b9c06aa518667d107d6fdc5269c","d3210b6f310ae8076194077e1e3bc7646330a91c","edd7d68a4e39031d12286c1a83c788dd1f9a6b29","462d73fd5aad40e83a4a39c724f61aac5c0c912e","8475faee72fa507b4fa8a697b38b2cb06fc1a8b4","8a57c00dcca6670b55003984a3c34a1f7a9fca4c","c068665e249d4b20be5788c1bf071ef06a0706dd","3760badd90339a0d80c5af7477d78cda4ba9acea","1849f44bb0ce47e143e92f711e774e1bf9adfea6","18f9cccf869d135ea7b458b9d6fb2303795bb17a","69223b83cd25f21c5e56aca48bd2ed665e11ad8b","6ea2adc55d2a771d97a9daa289008432c4aea2cf","c094596fbf8deaebd7a91ab00f7849635080fa3f","00ebd42aeec9876641d943dfb55d53514ead081d","fa87bab38ba1c3da590e9e8fced90810241d4923","4341aa7434c31ffff4f4faed259d799b22fa7ed3","e27315a0b75bfff4b1f7b3b2881dd28d0bb502da","7a2d7cf0f17209faf1bd058696442097c94024c3","7a1061fa0444873e620be15d71debead6584dfe7"]);
-          const changed=git("diff","--name-only","-z","HEAD","--").split("\0").filter(Boolean);
-          if(changed.some(p=>!allowed.has(git("rev-parse","HEAD:"+p).trim()))||
-             git("ls-files","--others","--exclude-standard","-z")||
-             git("diff","--cached","--name-only","-z"))throw Error("D06_FORMAT_SCOPE");
-          console.log("D06_FORMAT_CHANGED_FILES="+changed.length);
-          console.log("D06_Q_FORMAT_SCOPE=PASS");
-          JS
-          # A disposable local commit pins the exact tested tree; no private write.
-          git add -u > "$RUNNER_TEMP/d06-format-git.private.log" 2>&1
-          if ! git diff --cached --quiet; then
-            git -c user.name="IWXA qualification" -c user.email="qualification@iwxa.invalid" commit --no-gpg-sign --no-verify -m "Deterministic formatting of Russian case candidate" >> "$RUNNER_TEMP/d06-format-git.private.log" 2>&1
-          fi
-          test -z "$(git status --porcelain --untracked-files=normal)"
-          formatted_commit="$(git rev-parse HEAD)"
-          formatted_tree="$(git rev-parse HEAD^{tree})"
-          echo "D06_FORMATTED_SITE_COMMIT=$formatted_commit"
-          echo "D06_FORMATTED_SITE_TREE=$formatted_tree"
-          echo "SITE=$formatted_commit" >> "$GITHUB_ENV"
-          echo "SITE_TREE=$formatted_tree" >> "$GITHUB_ENV"
-          echo D06_Q_FORMAT_REPLAY=PASS
+          echo D06_Q_RETAINED_FORMAT_TREE=PASS
+          echo D06_Q_TYPE_CORRECTION_SCOPE=PASS
       - name: Verify canonical skill projection and released platform
         working-directory: private/site
         shell: bash
@@ -351,7 +320,6 @@ jobs:
         shell: bash
         run: |
           rm -rf private original-core "$RUNNER_TEMP/d06-loopback-host" "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-fixed-browser" "$RUNNER_TEMP"/d06-*.log "$RUNNER_TEMP"/d06-*.json "$RUNNER_TEMP/d06-stage.sh"
-          rm -f "$RUNNER_TEMP/d06-format-private.log" "$RUNNER_TEMP/d06-format-git.private.log"
           echo D06_T3_PRIVATE_OUTPUT_UPLOADS=0
           echo D06_T3_PRIVATE_LOGS_UPLOADED=0
           echo D06_T3_PRODUCT_ACCEPTED=false

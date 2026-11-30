@@ -4,8 +4,8 @@ import {execFileSync} from "node:child_process";
 import {readFileSync} from "node:fs";
 const workflow="d06-t3-release-gate";
 const requestPath=".github/ci-requests/d06-t3-release-gate.json";
-const frozen={"schema":"IWXA_D06_T3_QUALIFICATION/1","site":"d214e951b92aab59bbeb5956d94bf4f25a57820e","siteTree":"e0ca686f9462ba4d5b31c46fb738309840f02d5f","owner":"4df21492e6fd92d40f483b553e2a968f455dd7b1","core":"55bce290ae6ae46504ce3952112d9ec80792b2a3","coreTree":"a47dcb97a932a9cc77b8870fdbba87bedd349ab3","assistant":"c9d83058f0b84f150379038819f3db7c680ce537","archive":"808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964","profile":"t3-040-russian-cases-046-050-formatted-static-native","attempt":1,"ownerTree":"ad5be3ca41d55868c46bfa5e7487777fe7e0c9b7"};
-const reason="Consolidated Russian case qualification: exact five fixtures, formatting-only replay, full static regression and original T3";
+const frozen={"schema":"IWXA_D06_T3_QUALIFICATION/1","site":"39cbc55dd61f46a8f0ffc6a187e57a407a9f7957","siteTree":"261b03f737c55dcb4f6905e56b74f8dd65076fda","owner":"4df21492e6fd92d40f483b553e2a968f455dd7b1","core":"55bce290ae6ae46504ce3952112d9ec80792b2a3","coreTree":"a47dcb97a932a9cc77b8870fdbba87bedd349ab3","assistant":"c9d83058f0b84f150379038819f3db7c680ce537","archive":"808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964","profile":"t3-040-russian-cases-046-050-exact-type-correction-static-native","attempt":2,"ownerTree":"ad5be3ca41d55868c46bfa5e7487777fe7e0c9b7"};
+const reason="Requalify all five Russian cases after the single verified TS2322 correction on the exact replayed formatting tree";
 const git=(...args)=>execFileSync("git",args,{encoding:"utf8"});
 const read=p=>JSON.parse(readFileSync(p,"utf8"));
 try {
@@ -20,7 +20,7 @@ try {
   const branch="refs/heads/ci/once/"+workflow+"/"+parent;
   assert.equal(env.GITHUB_REF,branch);
   assert.equal(git("rev-list","--parents","-n","1",head).trim(),head+" "+parent);
-  assert.equal(git("rev-list","--parents","-n","1",parent).trim(),parent+" "+"a923c8ab6c7081d9dc06d661a1043d6c5d6bcd9a");
+  assert.equal(git("rev-list","--parents","-n","1",parent).trim(),parent+" "+"965a51d66576e2c4a854f4f927c1dadd89b60a99");
   assert.deepEqual(git("diff","--name-status","-z","--no-renames",parent,head).split("\0").filter(Boolean),["A",requestPath]);
   assert.deepEqual(read(requestPath),{...frozen,schema:"IWXA_CI_ONCE/1",workflow,prepared:parent,reason});
   if(env.GITHUB_EVENT_NAME==="push"){
