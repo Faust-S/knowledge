@@ -1,7 +1,7 @@
-name: D10 final financial interface and release qualification
+name: D10 exact final release qualification
 on:
   push:
-    branches: [ci/once/d10-release-final-ui-1c21b441]
+    branches: [ci/once/d10-final-release-7aed75e4]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 1c21b44146abb382fad7d81255b78e2b5c981d3b
+          ref: 7aed75e426c9121e832806899bd3889c5f682eda
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
