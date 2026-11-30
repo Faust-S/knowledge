@@ -38,7 +38,8 @@ class DeliveryTests(unittest.TestCase):
                 '<script data-artbazy-original-assistant></script></body></html>').encode()
         self.pins = {'indexed': 3, 'calculators': 1, 'methods': 1, 'kernel': sha(self.files[KERNEL]),
                      'sitemap_blob': git_blob(self.sitemap.read_bytes()), 'catalog_blob': git_blob(self.catalog.read_bytes()),
-                     'skills': git_blob(self.files[SKILLS]), 'proofs': {'google-proof.html': git_blob(b'hosting proof')}}
+                     'skills': git_blob(self.files[SKILLS]), 'proofs': {'google-proof.html': git_blob(b'hosting proof')},
+                     'controls': {p: git_blob(self.files[p]) for p in ('t3-domain-mode.mjs', 't3-sw.js')}}
         self.manifest = self.make_manifest()
 
     def make_manifest(self):
@@ -89,11 +90,31 @@ class DeliveryTests(unittest.TestCase):
 
     def test_missing_search(self):
         del self.files['poisk/index.html']
-        self.reject('MISSING_ENTRY:poisk/index.html')
+        self.reject('PUBLIC_TREE')
 
     def test_incomplete_sitemap(self):
         self.files['sitemap.xml'] = self.xml.replace(b'<url><loc>https://artbazy.ru/tools/a/</loc></url>', b'')
         self.reject('SITEMAP_ROUTE_SET', True)
+
+    def test_stale_sitemap_same_count(self):
+        self.files['sitemap.xml'] = self.xml.replace(b'/tools/a/', b'/tools/c/')
+        self.reject('SITEMAP_ROUTE_SET', True)
+
+    def test_sitemap_bytes_changed(self):
+        self.files['sitemap.xml'] += b'\n'
+        self.reject('SITEMAP_BYTES', True)
+
+    def test_extra_public_page(self):
+        self.files['old/index.html'] = b'old page'
+        self.reject('PUBLIC_TREE', True)
+
+    def test_control_changed_consistent_manifest(self):
+        for path in ('t3-domain-mode.mjs', 't3-sw.js'):
+            with self.subTest(path=path):
+                before = self.files[path]
+                self.files[path] = b'wrong original control'
+                self.reject('ORIGINAL_CONTROL:' + path, True)
+                self.files[path] = before
 
     def test_invalid_canonical(self):
         self.files['tools/a/index.html'] = self.files['tools/a/index.html'].replace(b'/tools/a/', b'/tools/c/')

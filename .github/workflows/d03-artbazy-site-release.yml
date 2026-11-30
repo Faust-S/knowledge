@@ -19,8 +19,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 110
     env:
-      SITE_PIN: 0be0dcea2e5a49d02ccd775353612a5a56030dd2
-      SITE_TREE: 69d705db6d1e77ba65fbb725be67011ba128800a
+      SITE_PIN: 8d05c867e3f91c51792f8c8462af4d94cac3518e
+      SITE_TREE: eae903f3a26deaa0a3d1d3d55e1426dea7ad57f8
       SUBJECT_PIN: b3a9541e8f71fa2609ff33a3a6e5d572beebfd0d
       SKILLS_PIN: bc6bdefd01e61e9f745030282d5c330ee80eeb01
       T2_PIN: 9c64951cd78411283e8a416641c36d71e169fc1d
@@ -42,7 +42,7 @@ jobs:
       - name: Verify deliberate immutable request before private checkout
         working-directory: ci-harness
         run: |
-          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-artbazy-site-release --profile artbazy-integrated-site-release --revision site=0be0dcea2e5a49d02ccd775353612a5a56030dd2 --revision subject=b3a9541e8f71fa2609ff33a3a6e5d572beebfd0d --revision t2=9c64951cd78411283e8a416641c36d71e169fc1d --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision skills=bc6bdefd01e61e9f745030282d5c330ee80eeb01
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-artbazy-site-release --profile artbazy-integrated-site-release --revision site=8d05c867e3f91c51792f8c8462af4d94cac3518e --revision subject=b3a9541e8f71fa2609ff33a3a6e5d572beebfd0d --revision t2=9c64951cd78411283e8a416641c36d71e169fc1d --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision skills=bc6bdefd01e61e9f745030282d5c330ee80eeb01
       - name: Identify exact private GitHub source access before build
         shell: bash
         env:
@@ -94,7 +94,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 0be0dcea2e5a49d02ccd775353612a5a56030dd2
+          ref: 8d05c867e3f91c51792f8c8462af4d94cac3518e
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -190,6 +190,7 @@ jobs:
           console.log('ORIGINAL_SUBJECT_FILE_IDENTITY=PASS '+p.files.length);
           JS
           node scripts/t3-platform-inputs.mjs verify "$stage/platform-inputs.zip" >"$stage/platform.json" 2>"$stage/platform.log"
+          node -e 'const p=require(process.argv[1]);if(p.deliveryIdentity?.status!=="ARTBAZY_PLATFORM_DELIVERY_INPUTS_PASS"||p.deliveryIdentity.files!==2||p.deliveryIdentity.modelSources!==8)process.exit(1);console.log("ORIGINAL_MATERIALIZATION_INPUTS=PASS "+p.deliveryIdentity.modelSources)' "$stage/platform.json"
           echo EXACT_ORIGINAL_INPUTS=PASS
       - name: Native projections and integrated release build
         shell: bash
@@ -209,6 +210,7 @@ jobs:
           const s=readFileSync(process.argv[2],'utf8');
           const codes=[...new Set(s.match(/\b(?:ARTBAZY_[A-Z0-9_]{3,100}|T3_[A-Z0-9_]{3,100}|T2_[A-Z0-9_]{3,100}|TS[0-9]{4}|ERR_[A-Z0-9_]{3,80})\b/g)||[])].slice(0,30);
           for(const c of codes)console.log('ERROR_CODE='+c);
+          for(const m of [...s.matchAll(/\bARTBAZY_RELEASE_IDENTITY_(?:FILE|SOURCE_FILE|MATERIALIZED_PIN):(?:t3-domain-mode\.mjs|t3-sw\.js|assets\/artbazy-assistant-skills\.json|src\/t3\/domain-mode\/t3-domain-mode\.mjs|src\/t3\/domain-mode\/t3-sw\.js)\b/g)].slice(0,10))console.log('IDENTITY_COMPONENT='+m[0]);
           // Emit actionable, bounded build diagnostics, never the private log.
           const categories=[
             ['NODE_HEAP_EXHAUSTED',/heap out of memory|Reached heap limit|Ineffective mark-compacts/i],
@@ -264,6 +266,13 @@ jobs:
             fi
           }
           phase SITE_DEPENDENCIES bun install --frozen-lockfile --ignore-scripts
+          # Exercise the original released materializer and actual ZIP readback
+          # on a small disposable fixture BEFORE the long public prerender.
+          phase RELEASE_IDENTITY node --test scripts/verify-artbazy-release-identity.test.mjs
+          phase DELIVERY_TRANSPORT_FIXTURE env ARTBAZY_PLATFORM_ARCHIVE="$stage/platform-inputs.zip" npm run test:release:delivery
+          phase INDEPENDENT_DELIVERY_TESTS python3 -m unittest discover -s "$GITHUB_WORKSPACE/ci-harness/tools/ci/artbazy-delivery" -p 'test_verify_artbazy_zip.py'
+          phase INDEPENDENT_SOURCE_PREFLIGHT python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/artbazy-delivery/verify_artbazy_zip.py" --site-checkout "$PWD" --source-preflight
+          cat "$stage/INDEPENDENT_SOURCE_PREFLIGHT.log"
           # Use the product's single standard release command, not an independent assembly path.
           phase SOURCE_LINKS npm run check:source-links
           phase SOURCE_LINK_TESTS npm run test:source-links
@@ -321,8 +330,6 @@ jobs:
           set -euo pipefail
           umask 077
           stage="$RUNNER_TEMP/artbazy-release"
-          python3 -m unittest discover -s ci-harness/tools/ci/artbazy-delivery -p 'test_verify_artbazy_zip.py' >"$stage/independent-verifier-tests.log" 2>&1 || { echo D03_DELIVERY_VERIFIER_TESTS=FAIL; exit 1; }
-          echo D03_DELIVERY_VERIFIER_TESTS=PASS
           python3 ci-harness/tools/ci/artbazy-delivery/verify_artbazy_zip.py "$stage/ArtBazy-site.zip" --site-checkout "$GITHUB_WORKSPACE/private-site" >"$stage/independent-verification.json" 2>"$stage/independent-verification.log" || { echo D03_DELIVERY_VERIFICATION=FAIL; grep -Eo 'ARTBAZY_DELIVERY_FAIL: [A-Z_]+' "$stage/independent-verification.log" | head -1 || true; exit 1; }
           cat "$stage/independent-verification.json"
           echo D03_DELIVERY_VERIFICATION=PASS
