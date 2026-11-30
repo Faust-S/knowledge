@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-resource-setup-source",
+  "prepared_sha": "c90b387e21662b7e34b56ed5b478f297220cf8e0",
+  "profile": "resource-setup-source",
+  "revisions": {
+    "domain": "7d894863ff6cd637e5cd2edcded4635c9e96a310",
+    "site": "698d7b955e48ca9e456611e6c991dda6307f5baa"
+  }
+}
