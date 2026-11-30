@@ -10,7 +10,8 @@ concurrency:
   group: admin06-agent-management-assistance-source
   cancel-in-progress: false
 env:
-  AGENT_PIN: 'e46c6ad1dd3cce663639559d25296f55a0809fbb'
+  AGENT_PIN: 'c5ecf8411d7011198bafeea4f988a38434d73e74'
+  CORE_PIN: '22b4dc0e6b56b340d693cbf84072998307d0c23c'
   T3_PIN: 'acd2bbfbe81b147fd91b1a78da83a884eccdd803'
   PYTHONDONTWRITEBYTECODE: '1'
   PYTHONUTF8: '1'
@@ -35,6 +36,11 @@ jobs:
           token: ${{ secrets.T3 || secrets.DOMEN }}
           persist-credentials: false
           show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CORE_PIN }}
+          path: original-core
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
@@ -73,13 +79,24 @@ jobs:
           python -m pip install -r "$RUNNER_TEMP/agent-management-checks/core-requirements.txt" >"$log" 2>&1 || { echo AGENT_CORE_SCHEMA_DEPS_FAIL; exit 1; }
           python -c 'from runtime.durable_automation import DurableAutomation' >"$log" 2>&1 || { echo AGENT_CORE_SCHEMA_IMPORT_FAIL; exit 1; }
           echo AGENT_CORE_SCHEMA_DEPENDENCIES_PASS
+      - name: Exact original One Core publication and installed source selection
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/agent-management-checks/one-core.log"
+          test "$(git -C original-core rev-parse HEAD)" = "$CORE_PIN"
+          (cd original-core/packages/t3-core; node --test tests/t3-original-management-analysis-publication.test.mjs tests/t3-original-company-workspace-persistence.test.mjs tests/t3-company-workspace-readback.test.mjs) >"$log" 2>&1 || { echo ORIGINAL_PUBLICATION_FAIL; grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true; exit 1; }
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log"
+          (cd private-agent; python -c 'import json; from pathlib import Path; from tools.t3_one_core_payload import _prepared_public_core_sources; lock=json.loads(Path("config/public-module-sources.json").read_text()); entry=next(x for x in lock["modules"] if x["id"]=="t3"); rows=_prepared_public_core_sources(Path("../original-core/packages/t3-core"),entry); assert any(name.endswith("/original-company-workspace-persistence.mjs") for name,_ in rows); print("ORIGINAL_PUBLICATION_SOURCE_STAGE_PASS",len(rows))') >"$log" 2>&1 || { echo ORIGINAL_PUBLICATION_SOURCE_STAGE_FAIL; exit 1; }
+          grep -E '^ORIGINAL_PUBLICATION_SOURCE_STAGE_PASS [0-9]+$' "$log"
+          node --check private-agent/runtime/t3_original_employee_worker.mjs >"$log" 2>&1 || { echo ORIGINAL_PUBLICATION_WORKER_SYNTAX_FAIL; exit 1; }
       - name: Existing Python Task route and optional management source
         working-directory: private-agent
         shell: bash
         run: |
           set -euo pipefail
           log="$RUNNER_TEMP/agent-management-checks/python.log"
-          python -m py_compile runtime/t3_management_analysis.py runtime/t3_original_employee_port.py runtime/daily_driver_engine.py cells/interaction_surface.py >"$log" 2>&1 || { echo MANAGEMENT_PYTHON_SYNTAX_FAIL; exit 1; }
+          python -m py_compile runtime/t3_management_analysis.py runtime/t3_original_employee_port.py runtime/t3_original_result_owner.py runtime/daily_driver_engine.py cells/interaction_surface.py >"$log" 2>&1 || { echo MANAGEMENT_PYTHON_SYNTAX_FAIL; exit 1; }
           for pattern in test_agent06_corporate_t3_employee.py test_agent067_management_assistance.py test_agent067_management_analysis.py test_agent06_t3_setup_payload.py; do
             python -m unittest discover -s tests -p "$pattern" >"$log" 2>&1 || { echo "PYTHON_QUALIFICATION_FAIL:$pattern"; grep -E '^(FAIL|ERROR): test_[a-zA-Z0-9_]+ |^Ran [0-9]+ tests? in [0-9.]+s$' "$log" || true; exit 1; }
             echo "$pattern"
@@ -102,7 +119,7 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -rf "$GITHUB_WORKSPACE/private-agent" "$GITHUB_WORKSPACE/private-t3" "$RUNNER_TEMP/agent-management-checks"
+          rm -rf "$GITHUB_WORKSPACE/private-agent" "$GITHUB_WORKSPACE/private-t3" "$GITHUB_WORKSPACE/original-core" "$RUNNER_TEMP/agent-management-checks"
           test ! -e "$GITHUB_WORKSPACE/private-agent"
           test ! -e "$GITHUB_WORKSPACE/private-t3"
           test ! -e "$RUNNER_TEMP/agent-management-checks"
