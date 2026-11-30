@@ -249,6 +249,7 @@ export function createSubjectKernelBinding({
   isHostActive = () => true, onCommitObjectGraphDispatch = null,
   previewSession = null,corporateBusinessExchange = false,
   applicationReceiptScope = null, managementProvisionScope = null,
+  onManagementWorkspaceCreateDispatch = null,
 } = {}) {
   if (!kernel || typeof kernel.hasOperation !== "function" ||
       !kernel.sessionInfo || kernel.sessionInfo.contract_version !== "1.3.0" ||
@@ -301,6 +302,9 @@ export function createSubjectKernelBinding({
       !REF.test(provisionScope.businessWorkspaceId??"")||
       managementWorkspace(provisionScope.businessWorkspaceId)||
       Object.keys(provisionScope).sort().join(",")!=="businessWorkspaceId,organizationId,workspaceId"))
+    refused("T3_D3_MANAGEMENT_PROVISION_SCOPE_INVALID");
+  if(onManagementWorkspaceCreateDispatch!==null&&
+     (provisionScope===null||typeof onManagementWorkspaceCreateDispatch!=="function"))
     refused("T3_D3_MANAGEMENT_PROVISION_SCOPE_INVALID");
   const previews = previewStateFor(previewSession);
   function snapshotCommand(input) {
@@ -536,6 +540,7 @@ export function createSubjectKernelBinding({
     // This is the exact boundary where the original Kernel operation starts.
     // Observers may record uncertainty, but cannot issue a second operation.
     if (method === "commitObjectGraph") onCommitObjectGraphDispatch?.();
+    if (method === "createWorkspace"&&provisionScope!==null) onManagementWorkspaceCreateDispatch?.();
     const result = method === "getObject"
       ? await kernel.getObject(physicalWorkspace,command.object_id)
       : method === "getWorkspace"

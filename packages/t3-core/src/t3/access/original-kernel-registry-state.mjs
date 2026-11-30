@@ -333,10 +333,11 @@ export function createOriginalManagementReceiptWorkspacePort({
     typeof clock==="function"&&kernel?.sessionInfo?.service_id==="iwxa.admin-center.workspace"&&
     ["t1.getWorkspace","t1.createWorkspace"].every(op=>kernel.hasOperation?.(op)===true),
     "T3_D3_MANAGEMENT_PROVISION_SCOPE_INVALID");
-  const bound=createSubjectKernelBinding({kernel,access,isHostActive,clock,
-    managementProvisionScope:{workspaceId:storageId,organizationId,businessWorkspaceId:workspaceId}});
-  const live=()=>check(isHostActive()===true,"T3_D3_MANAGEMENT_PROVISION_HOST_CHANGED");
   let inFlight=false,attempted=false;
+  const bound=createSubjectKernelBinding({kernel,access,isHostActive,clock,
+    managementProvisionScope:{workspaceId:storageId,organizationId,businessWorkspaceId:workspaceId},
+    onManagementWorkspaceCreateDispatch:()=>{attempted=true;}});
+  const live=()=>check(isHostActive()===true,"T3_D3_MANAGEMENT_PROVISION_HOST_CHANGED");
   const read=async()=>{
     live();let value;
     try{value=await bound.getWorkspace(workspaceId);}
@@ -364,18 +365,17 @@ export function createOriginalManagementReceiptWorkspacePort({
     try{
       if(await read()!==null)return receipt("READY");
       check(!attempted,"T3_D3_MANAGEMENT_PROVISION_READBACK_REQUIRED");
-      attempted=true;
-      let dispatched=true;
       try{
         await bound.createWorkspace({workspace_id:workspaceId,profile:"generic"});
-      }catch{
-        // An exception is never permission to issue another create.
-        // Resolve via the original deterministic Workspace instead.
+      }catch(error){
+        // A denial before the actual Kernel hop is not a dispatched write.
+        if(!attempted)throw error;
+        // An exception after dispatch is never permission to issue another create.
       }
       try{
-        if(await read()!==null)return receipt("READY",dispatched);
+        if(await read()!==null)return receipt("READY",attempted);
       }catch{/* no fresh original readback */}
-      return receipt("OUTCOME_UNKNOWN",dispatched);
+      return receipt("OUTCOME_UNKNOWN",attempted);
     }finally{inFlight=false;}
   };
   return Object.freeze({readback,initialize});

@@ -24,9 +24,9 @@ function fixture(){
   f.access={currentContext:()=>context,actionFor:()=>f.action??"workspace.create",
     operationDigest:input=>{f.digests.push(input);return digest(input);},
     authorize:async request=>{f.requests.push(request);return {
-      schema:"IWXA_T3_ORGANIZATION_OPERATION_DECISION/1",allowed:f.allowed,outcome:f.allowed?"PERMITTED":"DENIED",
+      schema:"IWXA_T3_ORGANIZATION_OPERATION_DECISION/1",allowed:f.allowed&&!(f.denyCreate&&f.digests.at(-1)?.operation==="t1.createWorkspace"),outcome:f.allowed&&!(f.denyCreate&&f.digests.at(-1)?.operation==="t1.createWorkspace")?"PERMITTED":"DENIED",
       evidenceOnly:true,actorId:context.actor_id,principalId:context.principal_id,
-      requestDigest:digest(request),policyDigest:digest("policy"),organizationId:ids.organizationId,
+      requestDigest:digest(request),policyDigest:digest("policy"),statusSequence:1,organizationId:ids.organizationId,
       workspaceId:ids.workspaceId,grantId:context.grant_id,operationDigest:request.operationDigest,
       evidenceDigest:digest(request),productionActivation:false,doesNotTransferData:true,
       doesNotAcceptCorporateCopy:true,validUntil:new Date(now+60000).toISOString()};},
@@ -88,4 +88,12 @@ test("trusted binding refuses arbitrary create input, object operations and gene
   await assert.rejects(()=>b.commitObjectGraph({workspace_id:ids.workspaceId}),/PROVISION_SCOPE_INVALID/);
   assert.throws(()=>createSubjectKernelBinding({...opts,corporateBusinessExchange:true}),/PROVISION_SCOPE_INVALID/);
   assert.equal(f.calls.length,0);
+});
+test("JIT denial at creation is a definite pre-dispatch refusal, not an unknown write",async()=>{
+  const f=fixture(),p=f.port();f.denyCreate=true;
+  await assert.rejects(()=>p.initialize({confirmed:true}),/ACCESS_NOT_PERMITTED/);
+  assert.equal(f.calls.filter(([op])=>op==="createWorkspace").length,0);
+  f.denyCreate=false;
+  assert.equal((await p.initialize({confirmed:true})).status,"READY");
+  assert.equal(f.calls.filter(([op])=>op==="createWorkspace").length,1);
 });
