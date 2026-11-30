@@ -1,7 +1,7 @@
-name: D10 full release qualification, preview and bounded diagnostics
+name: D10 T3-only release boundary and complete product qualification
 on:
   push:
-    branches: [ci/once/d10-release-diagnostics-e205a102]
+    branches: [ci/once/d10-t3-only-boundary-a3c053fd]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: e205a10255f11936649d404f44b0a751fc49ce97
+          ref: a3c053fd3f6836a56c4dc20bd2182cf438becbde
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -226,6 +226,27 @@ jobs:
             fi
           done
           exit "$failed"
+      - name: Verify retired paths and preserved witness algorithms
+        working-directory: site
+        shell: bash
+        run: |
+          log="$RUNNER_TEMP/d10-t3-preserved-witness.log"
+          status=0
+          node --test scripts/tests/d10-kernel-witness-algorithms.test.mjs scripts/tests/d10-financial-kernel-scale.test.mjs > "$log" 2>&1 || status=$?
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true
+          grep -E '^not ok [0-9]+ ' "$log" | sed -E 's/^not ok ([0-9]+) .*/D10_PRESERVED_WITNESS_FAILED_ORDINAL=\1/' | head -20 || true
+          if [[ "$status" != 0 ]]; then echo "::error::D10_PRESERVED_WITNESS_ALGORITHMS=FAIL"; exit 1; fi
+          echo "D10_PRESERVED_WITNESS_ALGORITHMS=PASS"
+          # Known negative assertions and historical documentation are excluded.
+          pattern='build-t2-integrated-site\.mjs|prepare-d10-engineering-input\.mjs|prepare-d10-product-contract\.mjs|run-d10-product-stage\.mjs|d10-migration-checks\.mjs|check-d10-hosting-release\.mjs|qualification/stage-d10-cua\.mjs|qualification/d10-local-export-receiver\.mjs|d10-gui-static-preview-server\.mjs|vite\.preview\.config\.ts|localPreviewHttpOrigin'
+          refs=$(git grep -l -E "$pattern" -- package.json scripts src runtime ':!*.md' ':!scripts/tests/d10-current-release-boundary.test.mjs' ':!scripts/tests/d10-kernel-witness-algorithms.test.mjs' || true)
+          count=$(printf '%s\n' "$refs" | grep -c . || true)
+          echo "D10_ACTIVE_RETIRED_REFERENCE_FILES=$count"
+          if [[ "$count" != 0 ]]; then
+            # Report only checksums of paths, not contents or names.
+            while IFS= read -r item; do [[ -z "$item" ]] || printf '%s' "$item" | sha256sum | cut -c1-12 | sed 's/^/D10_RETIRED_REFERENCE_FILE_HASH=/'; done <<< "$refs"
+            exit 1
+          fi
       - name: Audit retired tooling references and current source diagnostics
         working-directory: site
         shell: bash
