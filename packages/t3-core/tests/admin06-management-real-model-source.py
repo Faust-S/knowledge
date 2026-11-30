@@ -57,10 +57,13 @@ def open_core(root, agent_root):
     require(saved["slots"]["model"]["active_provider"] == "OLLAMA_LOCAL_V1" and
             Path(saved["instance_root"]).resolve() == (root / "instance").resolve(),
             "ADMIN06_MODEL_CONFIG_CHANGED")
+    print('ADMIN06_MODEL_PHASE=CORE_OPEN', flush=True)
     engine = DailyDriverEngine(config)
     require(engine.ui_preferences().get("t3_enabled") is True, "ADMIN06_T3_MODE_REQUIRED")
+    print('ADMIN06_MODEL_PHASE=CONNECT_LOCAL_SOURCE', flush=True)
     if engine.local_ai.selection.get("source_confirmed") is not True:
         engine.local_ai_connect_source("USER_LOOPBACK_ENDPOINT", endpoint=ENDPOINT, confirmed=True)
+    print('ADMIN06_MODEL_PHASE=SELECT_LOCAL_WEIGHTS', flush=True)
     observed = engine.local_ai.status()
     rows = [r for r in observed.get("local_models", []) if r.get("name") == MODEL and
             HEX.fullmatch(str(r.get("digest", "")))]
@@ -95,6 +98,7 @@ def execute(engine, digest, root, port, scope, request):
                                                 publication_source, sha)
     from runtime.t3_original_employee_port import CorporateT3Error
     require(catalog(port, engine)["total"] == 0, "ADMIN06_TEST_ROOT_NOT_FRESH")
+    print('ADMIN06_MODEL_PHASE=MANAGEMENT_ADMISSION', flush=True)
     ack = start(port, engine, request)
     task = ack["taskId"]
     require(ack["accepted"] is True and ack["sources"] == request["sources"] and
@@ -108,6 +112,7 @@ def execute(engine, digest, root, port, scope, request):
                 "ADMIN06_PRE_REVIEW_WRONG_REFUSAL")
     else:
         raise AssertionError("ADMIN06_PRE_REVIEW_PUBLICATION_NOT_BLOCKED")
+    print('ADMIN06_MODEL_PHASE=ACTUAL_INFERENCE', flush=True)
     runs = engine.automation_run_due(limit=1)
     require(runs.get("claimed") == 1 and len(runs.get("results", [])) == 1,
             "ADMIN06_ONE_MODEL_JOB_REQUIRED")
@@ -139,6 +144,7 @@ def execute(engine, digest, root, port, scope, request):
             "ADMIN06_REAL_MODEL_RECORD_REQUIRED")
     print("ADMIN06_REAL_CORE_MANAGEMENT_INFERENCE_PASS")
     # Explicit source-test Human Review, not a claim of a GUI human action.
+    print('ADMIN06_MODEL_PHASE=REVIEW_AND_PUBLICATION_SOURCE', flush=True)
     engine.review(task, "approve")
     accepted = engine.task_detail(task)
     require(accepted["status"] == "closed" and
@@ -220,6 +226,16 @@ if __name__ == "__main__":
         # CI retains the detailed output only in its disposable local log.
         # Do not emit private Task content or a stack in public job output.
         msg = str(exc)
-        code = msg if re.fullmatch(r"(?:ADMIN06|T3)_[A-Z0-9_]{2,120}", msg) else "UNCLASSIFIED"
+        # Only known fixed product codes or this witness's bounded codes.
+        # A private model error or response body is never published.
+        allowed = {"ollama_version_unsupported", "ollama_protocol_incompatible",
+                   "ollama_not_running", "ollama_inventory_invalid",
+                   "ollama_internal_error", "ollama_model_catalog_changed",
+                   "ollama_binding_save_failed", "ollama_private_endpoint_invalid",
+                   "explicit_ollama_source_confirmation_required", "ollama_model_not_ready_for_inference",
+                   "interactive_submission_model_not_selected", "work_area_local_sources_forbidden",
+                   "interactive_model_binding_changed", "t3_company_complete_result_invalid"}
+        code = msg if (msg in allowed or re.fullmatch(
+            r"(?:ADMIN06|T3)_[A-Z0-9_]{2,120}", msg)) else "UNCLASSIFIED"
         print("ADMIN06_MODEL_WITNESS_FAILURE", code, type(exc).__name__)
         raise SystemExit(1)
