@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-t3-training-detail-qualification",
+  "prepared_sha": "f953adb0f68629289bf5ec78178af964db22472a",
+  "profile": "t3-040-research-product-focus-source-and-dist",
+  "revisions": {
+    "site": "53beef9688dd7ec0437596c213d1587f28d06d4d",
+    "subject": "a1e9a34fed4ebc128f9fb9e890cdb6c2032318b4",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
