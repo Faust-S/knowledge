@@ -1,7 +1,7 @@
 name: D10 full release qualification and published tree audit
 on:
   push:
-    branches: [ci/once/d10-release-audit-ff982daf]
+    branches: [ci/once/d10-release-audit-c153c301]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -10,13 +10,13 @@ permissions:
 jobs:
   d10-t3:
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 150
     steps:
       - name: Checkout exact D10 candidate
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: ff982dafae2e2d6997888784434cd8c90bd25fe5
+          ref: c153c301efe78800febea720a68a45ae53fffa3a
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -340,7 +340,7 @@ jobs:
         shell: bash
         run: |
           failed=0
-          for gate in check:links check:seo check:assets; do
+          for gate in check:links check:seo check:assets check:published-tree; do
             log="$RUNNER_TEMP/d10-t3-${gate//:/-}.log"
             if npm run "$gate" > "$log" 2>&1; then
               echo "D10_PUBLISHED_$gate=PASS"
@@ -348,7 +348,7 @@ jobs:
               echo "::error::D10_PUBLISHED_$gate=FAIL"
               failed=1
             fi
-            grep -E '^D10_DIST_[A-Z_]+=(PASS|FAIL|[0-9]+)$' "$log" || true
+            grep -E '^D10_(DIST|PUBLISHED_TREE)_[A-Z_]+=(PASS|FAIL|[0-9]+)$' "$log" || true
           done
           exit "$failed"
       - name: Exact production snapshot on real Apache
@@ -687,10 +687,31 @@ jobs:
             grep -E '^D10_COLD_FAILED_LINE=[0-9]+:[0-9]+$' "$RUNNER_TEMP/d10-t3-migration.log" || true
             echo "::error::D10_T2_T3_EXISTING_PROFILE_MIGRATION=FAIL"; exit 1
           fi
+      - name: All registered pages at mobile and desktop widths
+        if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        env:
+          D10_T3_PRODUCT_HTTPS: "1"
+          D10_BROWSER_WIDTHS: "390,1440"
+          ARTBAZI_BROWSER_EVIDENCE: ${{ runner.temp }}/d10-page-sweep-private
+        run: |
+          log="$RUNNER_TEMP/d10-t3-page-sweep.log"
+          status=0
+          timeout --kill-after=10s 3600s npm run check:product-browser > "$log" 2>&1 || status=$?
+          grep -E '^D10_PAGE_SWEEP_[A-Z_]+=[0-9]+$' "$log" || true
+          if [[ "$status" == 0 ]]; then
+            echo "D10_PAGE_SWEEP=PASS"
+          else
+            echo "::error::D10_PAGE_SWEEP=FAIL"
+            echo "D10_PAGE_SWEEP_EXIT=$status"
+          fi
+          rm -rf "$RUNNER_TEMP/d10-page-sweep-private"
+          exit "$status"
       - name: Delete private build logs
         if: always()
         shell: bash
         run: |
           rm -f "$RUNNER_TEMP"/d10-t3-*.log
           rm -f "$RUNNER_TEMP"/d10-t3-*_journey.count "$RUNNER_TEMP"/d10-t3-other_journeys.count
-          rm -rf "$RUNNER_TEMP/d10-t2-before-t3-dist" "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/d10-portable"
+          rm -rf "$RUNNER_TEMP/d10-page-sweep-private" "$RUNNER_TEMP/d10-t2-before-t3-dist" "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/d10-portable"
