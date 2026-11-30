@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-material-pages",
+  "prepared_sha": "19103fcfbd2a2cb534ba905a1cbd33ff2a28f7c5",
+  "profile": "0.4.0-production-input-draft-contract",
+  "revisions": {
+    "site": "05c43e03c0a0c87840ee265793e6484622862680",
+    "subject": "fc066ce5366ac397cdfe930414ce25e4146783b4",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
