@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
       - name: Admit one exact T3 request
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-archive-native-contract --profile archive-native-contract --revision domain=452621ec9df3d3270388734e541c238d1b99b681 --revision site=1f510f429157d15bb10f7cecd271000ec8adfe6f --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-archive-native-contract --profile archive-native-contract --revision domain=a0a52b656257295c8940f0b4d0c0ea5a794bb687 --revision site=0554452994e58050196a87b5771c0fc198efd01e --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
           if ($LASTEXITCODE -ne 0) { throw "D11_REQUEST_INVALID" }
       - name: Verify published stable T3 engineering release
         env:
@@ -90,14 +90,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 1f510f429157d15bb10f7cecd271000ec8adfe6f
+          ref: 0554452994e58050196a87b5771c0fc198efd01e
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: 452621ec9df3d3270388734e541c238d1b99b681
+          ref: a0a52b656257295c8940f0b4d0c0ea5a794bb687
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -119,13 +119,13 @@ jobs:
           node-version: '22.16.0'
       - name: Verify exact T3 source and 61 D11 canonical mirrors
         run: |
-          if ((git -C site rev-parse HEAD).Trim() -ne "1f510f429157d15bb10f7cecd271000ec8adfe6f" -or
-              (git -C domain rev-parse HEAD).Trim() -ne "452621ec9df3d3270388734e541c238d1b99b681" -or
+          if ((git -C site rev-parse HEAD).Trim() -ne "0554452994e58050196a87b5771c0fc198efd01e" -or
+              (git -C domain rev-parse HEAD).Trim() -ne "a0a52b656257295c8940f0b4d0c0ea5a794bb687" -or
               (git -C t3 rev-parse HEAD).Trim() -ne "55bce290ae6ae46504ce3952112d9ec80792b2a3" -or
               (git -C t3 rev-parse "HEAD^{tree}").Trim() -ne "defba0b7f2074bc8bd2ac6a981495454be9f7fbe" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core/src").Trim() -ne "ea6458132b8068102d90c63e6d37b100eafd26dc" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core").Trim() -ne "a47dcb97a932a9cc77b8870fdbba87bedd349ab3") { throw "D11_T3_PIN_MISMATCH" }
-          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "38a9dbd65c989557b44e93f6cf9bf32898dce6c5") { throw "D11_SITE_TREE_PIN_MISMATCH" }
+          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "6706523f85c47e9ed1f472b6e939ebac6f53fd5a") { throw "D11_SITE_TREE_PIN_MISMATCH" }
           $o=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/operations/source.json | ConvertFrom-Json
           $m=Get-Content -Raw -Encoding UTF8 site/src/lib/logistics/professional-methods-source.json | ConvertFrom-Json
           $a=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/os-work-areas-source.json | ConvertFrom-Json
@@ -135,7 +135,7 @@ jobs:
             if ((git -C domain rev-parse "HEAD:$($f.sourcePath)").Trim() -ne $f.blob -or (git -C site rev-parse "HEAD:$($f.localPath)").Trim() -ne $f.blob) { throw "D11_MIRROR_MISMATCH" }
           }
           Write-Output "D11_MIRRORS=61/61 PASS"
-          foreach ($row in @(@{path="src";sha="ecd381df69702b43094dfd324df4044b1a1e79b9"},@{path="public";sha="f020795e08f34701bfa2c5ca36bdfa3070385700"},@{path="runtime/d11-module";sha="3a736da3b3d8c4750c1ee4790418cbda970cf351"})) {
+          foreach ($row in @(@{path="src";sha="ecd381df69702b43094dfd324df4044b1a1e79b9"},@{path="public";sha="f020795e08f34701bfa2c5ca36bdfa3070385700"},@{path="runtime/d11-module";sha="22f1b4ce143f5036112fa416103eeb59a758fe31"})) {
             if ((git -C site rev-parse "HEAD:$($row.path)").Trim() -ne $row.sha) { throw "D11_PRODUCT_TREE_CHANGED" }
           }
           Write-Output "D11_PRODUCT_TREE_PINNED=PASS"
