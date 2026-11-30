@@ -8,13 +8,13 @@ const digest=async p=>{const h=createHash('sha256');for await(const c of createR
 const key=randomBytes(32);
 let created=false;
 try{
- if(basename(file)!=='D07-qualified-b943280a-dist.zip')throw Error('D07_DELIVERY_FILENAME');
+ if(basename(file)!=='D07-qualified-fad722f1-dist.zip')throw Error('D07_DELIVERY_FILENAME');
  const tree=JSON.parse(readFileSync(evidence,'utf8'));
  if(!/^[a-f0-9]{64}$/.test(tree.sha256)||!Number.isSafeInteger(tree.files)||tree.files<=0||!Number.isSafeInteger(tree.bytes)||tree.bytes<=0)throw Error('D07_DELIVERY_IDENTITY');
  const bytes=statSync(file).size;if(bytes<=0||bytes>300*1024*1024)throw Error('D07_DELIVERY_SIZE');
  const publicKey=createPublicKey({key:Buffer.from(process.env.D07_TRANSIT_PUBLIC_KEY,'base64'),format:'der',type:'spki'});
  if(publicKey.asymmetricKeyType!=='rsa'||publicKey.asymmetricKeyDetails.modulusLength<3072)throw Error('D07_DELIVERY_RECIPIENT');
- const identity={schema:'IWXA_D07_DIST_TRANSIT/1',site:'b943280a11d74c13400882a58928773ea6fae1b5',tree:tree.sha256,qualification:process.env.GITHUB_RUN_ID,run:process.env.GITHUB_RUN_ID,filename:basename(file),bytes,sha256:await digest(file)};
+ const identity={schema:'IWXA_D07_DIST_TRANSIT/1',site:'fad722f1ef30e38f8b2f4f051caf5fee7d1a03ad',tree:tree.sha256,qualification:process.env.GITHUB_RUN_ID,run:process.env.GITHUB_RUN_ID,filename:basename(file),bytes,sha256:await digest(file)};
  if(!/^\d+$/.test(identity.run))throw Error('D07_DELIVERY_RUN');
  const nonce=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,nonce);
  cipher.setAAD(Buffer.from(JSON.stringify(Object.values(identity))));
