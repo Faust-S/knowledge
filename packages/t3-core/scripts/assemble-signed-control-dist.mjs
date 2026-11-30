@@ -81,7 +81,8 @@ function registerInstalledAdminAppliedResult({domain,config,passport}){
     [ADMIN_ACCESS_SCHEMA,ADMIN_ACCESS_DECLARATION]];
   if(passport.service_id==="iwxa.admin-center.workspace")
     declarations.push([COMPANY_WORK_SCHEMA,COMPANY_WORK_DECLARATION],
-      [AGENT_D6_RESULT_SCHEMA,AGENT_D6_RESULT_DECLARATION]);
+      [AGENT_D6_RESULT_SCHEMA,AGENT_D6_RESULT_DECLARATION],
+      [MANAGEMENT_ANALYSIS_SCHEMA,MANAGEMENT_ANALYSIS_DECLARATION]);
   for(const [schema,declaration] of declarations){
     const existing=passport.schemas[schema];
     if(existing!==undefined&&
@@ -133,6 +134,29 @@ const COMPANY_WORK_DECLARATION=Object.freeze({
     required:['schema','kind','artifactId','operationId','organizationId',
       'workspaceId','executorId','taskId','taskRevisionId',
       'taskPackageSha256','mimeType','text','sha256','sourceKind'],
+  },embedded:{},
+});
+
+const MANAGEMENT_ANALYSIS_SCHEMA='iwxa.t3.management-analysis';
+const MANAGEMENT_ANALYSIS_DECLARATION=Object.freeze({
+  schema_version:'1.0.0',preserve_unknown:false,
+  json_schema:{type:'object',additionalProperties:false,
+    properties:{
+      schema:{const:'IWXA_T3_MANAGEMENT_ANALYSIS_RECORD/1'},
+      organizationId:{type:'string',pattern:'^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,159}$'},
+      workspaceId:{type:'string',pattern:'^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,159}$'},
+      personId:{type:'string',pattern:'^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,159}$'},
+      submissionId:{type:'string',pattern:'^[a-f0-9]{32}$'},
+      agentTaskId:{type:'string',pattern:'^TASK-CHAT-[a-f0-9]{24}$'},
+      objectiveSha256:{type:'string',pattern:'^[a-f0-9]{64}$'},
+      resultId:{type:'string',pattern:'^RES-[A-Za-z0-9_-]+$',maxLength:160},
+      contentSha256:{type:'string',pattern:'^[a-f0-9]{64}$'},
+      sourceCount:{type:'integer',minimum:0,maximum:8},
+      title:{type:'string',minLength:1,maxLength:6000},
+      mimeType:{const:'application/json'},
+      text:{type:'string',minLength:1,maxLength:2000000},
+    },required:['schema','organizationId','workspaceId','personId','submissionId','agentTaskId',
+      'objectiveSha256','resultId','contentSha256','sourceCount','title','mimeType','text'],
   },embedded:{},
 });
 
@@ -190,6 +214,7 @@ function registerInstalledAgentAcceptedResult({domain,config,passport}){
   for(const [schema,declaration] of [
     [AGENT_D6_RESULT_SCHEMA,AGENT_D6_RESULT_DECLARATION],
     [COMPANY_WORK_SCHEMA,COMPANY_WORK_DECLARATION],
+    [MANAGEMENT_ANALYSIS_SCHEMA,MANAGEMENT_ANALYSIS_DECLARATION],
     [ADMIN_ACCESS_SCHEMA,ADMIN_ACCESS_DECLARATION],
   ]){
     const existing=passport.schemas[schema];

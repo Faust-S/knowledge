@@ -1,6 +1,7 @@
 // Read-only projection of the existing corporate Object/Event contract.
 // This is not a Store, second Result, signature verifier or delivery receipt.
 // The selected signed KernelFacade remains the only data authority.
+import {ORIGINAL_MANAGEMENT_ANALYSIS_SCHEMA,MANAGEMENT_RECORD,MANAGEMENT_EVENT,managementKeyParts,parseManagementDocument,managementEvent} from './management-analysis-record.mjs';
 const RECORD_SCHEMA='IWXA_T3_ORIGINAL_COMPANY_WORK_RECORD/1';
 export const COMPANY_WORK_SCHEMA='iwxa.t3.company-work-record';
 const ACCEPTED_SCHEMA='iwxa.agent.accepted-result';
@@ -80,6 +81,32 @@ async function verifyCompanyWorkRecord(row,{workspaceId,organizationId,eventInde
     kind:d.kind,mimeType:d.mimeType,sha256:d.sha256,text:d.text});
 }
 
+async function verifyManagementAnalysisRecord(row,{workspaceId,organizationId,eventIndex}){
+  const d=row?.data;
+  requireThat(row?.workspace_id===workspaceId&&row.schema_id===ORIGINAL_MANAGEMENT_ANALYSIS_SCHEMA&&
+    row.schema_version==='1.0.0'&&row.revision===1&&row.deleted!==true&&row.deleted_at==null&&
+    d?.schema===MANAGEMENT_RECORD&&Object.keys(d).length===13&&
+    d.workspaceId===workspaceId&&(organizationId===null||d.organizationId===organizationId)&&
+    hex(d.contentSha256)&&d.mimeType==='application/json',
+    'T3_MANAGEMENT_ANALYSIS_READBACK_RECORD_INVALID');
+  const doc=parseManagementDocument(d.text,d);
+  const token=await sha256Text(JSON.stringify(managementKeyParts(d)));
+  requireThat(row.object_id==='company:analysis:'+token&&
+    d.agentTaskId==='TASK-CHAT-'+(await sha256Text(d.submissionId)).slice(0,24)&&
+    d.title===doc.objective&&d.sourceCount===doc.sources.length&&
+    await sha256Text(d.text)===d.contentSha256&&await sha256Text(doc.objective)===d.objectiveSha256,
+    'T3_MANAGEMENT_ANALYSIS_READBACK_CONTENT_MISMATCH');
+  const matches=eventIndex.get(row.object_id)??[];
+  requireThat(matches.length===1&&id(matches[0].event_id)&&matches[0].event_type===MANAGEMENT_EVENT&&
+    matches[0].revision===1&&matches[0].idempotency_key===token&&
+    equalFields(matches[0].payload,managementEvent(d,{object_id:row.object_id}).payload),
+    'T3_MANAGEMENT_ANALYSIS_READBACK_EVENT_MISMATCH');
+  return Object.freeze({objectId:row.object_id,eventId:matches[0].event_id,
+    organizationId:d.organizationId,workspaceId,personId:d.personId,submissionId:d.submissionId,
+    agentTaskId:d.agentTaskId,resultId:d.resultId,objectiveSha256:d.objectiveSha256,
+    contentSha256:d.contentSha256,sourceCount:d.sourceCount,title:d.title,text:d.text});
+}
+
 // Complete expectedRows come only from the ORIGINAL Kernel import preview.
 // A cold read uses null expectedRows; it does not assert receipt of a
 // particular archive. It returns current readback, not a delivery ACK.
@@ -111,7 +138,7 @@ export async function readOriginalCompanyWorkspace({
     for(const incoming of expectedRows){
       const local=byId.get(incoming?.object_id);
       requireThat(incoming?.workspace_id===workspaceId&&
-        [COMPANY_WORK_SCHEMA,ACCEPTED_SCHEMA].includes(incoming.schema_id)&&
+        [COMPANY_WORK_SCHEMA,ACCEPTED_SCHEMA,ORIGINAL_MANAGEMENT_ANALYSIS_SCHEMA].includes(incoming.schema_id)&&
         Number.isSafeInteger(incoming.incoming_revision)&&incoming.incoming_revision>=1&&
         local?.schema_id===incoming.schema_id&&local.schema_version===incoming.schema_version&&
         local.revision===incoming.incoming_revision&&
@@ -127,6 +154,12 @@ export async function readOriginalCompanyWorkspace({
     const matches=eventIndex.get(event.object_id)??[];
     matches.push(event);eventIndex.set(event.object_id,matches);
   }
+  const analysisEventIndex=new Map();
+  for(const event of events){
+    if(event.event_type!==MANAGEMENT_EVENT)continue;
+    const matches=analysisEventIndex.get(event.object_id)??[];
+    matches.push(event);analysisEventIndex.set(event.object_id,matches);
+  }
   const records=rows.filter(row=>row.schema_id===COMPANY_WORK_SCHEMA);
   const orgs=new Set();
   const result=[];
@@ -135,6 +168,11 @@ export async function readOriginalCompanyWorkspace({
       return verifyCompanyWorkRecord(row,{workspaceId,organizationId,eventIndex});
     }));
     for(const row of batch){orgs.add(row.organizationId);result.push(row);}
+  }
+  const managementAnalyses=[];
+  for(const row of rows.filter(row=>row.schema_id===ORIGINAL_MANAGEMENT_ANALYSIS_SCHEMA)){
+    const item=await verifyManagementAnalysisRecord(row,{workspaceId,organizationId,eventIndex:analysisEventIndex});
+    orgs.add(item.organizationId);managementAnalyses.push(item);
   }
   requireThat(orgs.size<=1,'T3_COMPANY_READBACK_ORGANIZATION_MISMATCH');
   const after=await kernel.getWorkspace(workspaceId);
@@ -148,7 +186,8 @@ export async function readOriginalCompanyWorkspace({
     a.kind.localeCompare(b.kind)||a.artifactId.localeCompare(b.artifactId));
   return Object.freeze({workspaceId,originalKernelReadback:true,
     checkedImportedObjects:expectedRows===null?null:expectedRows.length,
-    records:Object.freeze(result),signedReceiptVerified:false});
+    records:Object.freeze(result),managementAnalyses:Object.freeze(managementAnalyses.sort((a,b)=>a.objectId.localeCompare(b.objectId))),
+    signedReceiptVerified:false});
 }
 
 // The native Admin owner already has an exact signed Task. Read only its

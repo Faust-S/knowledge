@@ -175,27 +175,6 @@ async function observeCompanyRecord(task,kind,artifactId,reader,assertCurrent){
   return {where,record};
 }
 
-function acceptedCompanyArtifactId(row){
-  let value;
-  try{value=JSON.parse(row.result);}catch{fail('T3_COMPANY_ACCEPTED_COMPLETE_RESULT_REQUIRED');}
-  const artifactId=value?.origin?.agent_result_id;
-  requireThat(value?.schema==='IWXA_T3_COMPANY_ACCEPTED_RESULT/1'&&
-    typeof artifactId==='string'&&/^RES-[A-Za-z0-9_-]+$/.test(artifactId)&&id(artifactId)&&
-    value.accepted_result?.result_id===artifactId&&
-    value.human_review?.result_ref?.ref_id===artifactId&&
-    value.human_review?.decision==='approve_draft'&&
-    value.accepted_artifact?.result_ref?.ref_id===artifactId&&
-    value.accepted_artifact?.acceptance_kind==='HUMAN_ACCEPTED_DRAFT'&&
-    value.origin.agent_task_id===value.accepted_result.task_id&&
-    value.origin.review_id===value.human_review.review_id&&
-    value.origin.accepted_artifact_id===value.accepted_artifact.accepted_artifact_id&&
-    hex(value.origin.agent_result_sha256)&&hex(value.origin.accepted_artifact_sha256)&&
-    value.human_review.result_digest===value.origin.agent_result_sha256&&
-    value.accepted_artifact.artifact_digest===value.origin.accepted_artifact_sha256,
-    'T3_COMPANY_ACCEPTED_COMPLETE_RESULT_REQUIRED');
-  return artifactId;
-}
-
 // Native recipient-side readback, NOT a new ACCEPT operation or Store.
 // The trusted original recipient supplies its own current ledger observation;
 // the original signed Workspace DATA must independently read the same bytes.
@@ -254,10 +233,8 @@ export function createTrustedCompanyAcceptedWorkflowResultReader({
 // already Human-accepted original Agent Result as one immutable business
 // document and Event in the SAME signed Workspace. It is not a Task carrier,
 // employee acceptance, separate Apply, or a second store.
-export const ORIGINAL_MANAGEMENT_ANALYSIS_SCHEMA='iwxa.t3.management-analysis';
-const MANAGEMENT_DOCUMENT='IWXA_T3_MANAGEMENT_ANALYSIS_DOCUMENT/1';
-const MANAGEMENT_RECORD='IWXA_T3_MANAGEMENT_ANALYSIS_RECORD/1';
-const MANAGEMENT_EVENT='iwxa.company.management-analysis.published';
+export {ORIGINAL_MANAGEMENT_ANALYSIS_SCHEMA} from './management-analysis-record.mjs';
+import {ORIGINAL_MANAGEMENT_ANALYSIS_SCHEMA,MANAGEMENT_RECORD,MANAGEMENT_EVENT,acceptedCompanyArtifactId,validManagementSources,managementKeyParts,parseManagementDocument,managementEvent} from './management-analysis-record.mjs';
 const managementScopeKeys=['organizationId','workspaceId','personId','contextEpoch'];
 const analysisKeys=[...managementScopeKeys,'submissionId','agentTaskId','objectiveSha256','resultId','sources','contentSha256'];
 function managementSelection(input){
@@ -267,30 +244,18 @@ function managementSelection(input){
     typeof input.submissionId==='string'&&/^[a-f0-9]{32}$/.test(input.submissionId)&&
     input.agentTaskId==='TASK-CHAT-'+digest(input.submissionId).slice(0,24)&&
     hex(input.objectiveSha256)&&id(input.resultId)&&/^RES-[A-Za-z0-9_-]+$/.test(input.resultId)&&
-    hex(input.contentSha256)&&Array.isArray(input.sources)&&input.sources.length<=8&&
-    input.sources.every(r=>r&&Object.keys(r).length===2&&hex(r.packageSha256)&&hex(r.previewDigest))&&
-    new Set(input.sources.map(r=>r.packageSha256)).size===input.sources.length,
+    hex(input.contentSha256)&&validManagementSources(input.sources),
     'T3_MANAGEMENT_ANALYSIS_PUBLICATION_SELECTION_INVALID');
   return Object.freeze({...input,sources:Object.freeze(input.sources.map(r=>Object.freeze({...r})))});
 }
 function managementLocator(selection){
-  const token=digest(JSON.stringify([selection.organizationId,selection.workspaceId,
-    selection.personId,selection.submissionId]));
+  const token=digest(JSON.stringify(managementKeyParts(selection)));
   return {workspace_id:selection.workspaceId,object_id:'company:analysis:'+token,idempotency_key:token};
 }
 function managementDocument(text,selection){
-  requireThat(typeof text==='string'&&text.length>0&&text.length<=2000000&&digest(text)===selection.contentSha256,
-    'T3_MANAGEMENT_ANALYSIS_PUBLICATION_CONTENT_CHANGED');
-  let doc;
-  try{doc=JSON.parse(text);}catch{fail('T3_MANAGEMENT_ANALYSIS_PUBLICATION_CONTENT_CHANGED');}
-  requireThat(doc?.schema===MANAGEMENT_DOCUMENT&&
-    eq(doc,selection,['organizationId','workspaceId','personId','submissionId','agentTaskId','objectiveSha256','resultId'])&&
-    typeof doc.objective==='string'&&doc.objective.trim()===doc.objective&&doc.objective.length>0&&
-    doc.objective.length<=6000&&digest(doc.objective)===selection.objectiveSha256&&
-    JSON.stringify(doc.sources)===JSON.stringify(selection.sources)&&
-    typeof doc.acceptedResultText==='string'&&acceptedCompanyArtifactId({result:doc.acceptedResultText})===selection.resultId&&
-    JSON.parse(doc.acceptedResultText).origin.agent_task_id===selection.agentTaskId,
-    'T3_MANAGEMENT_ANALYSIS_PUBLICATION_ACCEPTED_RESULT_REQUIRED');
+  requireThat(typeof text==='string'&&digest(text)===selection.contentSha256,'T3_MANAGEMENT_ANALYSIS_PUBLICATION_CONTENT_CHANGED');
+  const doc=parseManagementDocument(text,selection);
+  requireThat(digest(doc.objective)===selection.objectiveSha256,'T3_MANAGEMENT_ANALYSIS_PUBLICATION_ACCEPTED_RESULT_REQUIRED');
   return doc;
 }
 function managementData(selection,text){
@@ -301,13 +266,6 @@ function managementData(selection,text){
     contentSha256:selection.contentSha256,sourceCount:selection.sources.length,
     title:doc.objective,mimeType:'application/json',text};
 }
-function managementEvent(data,where){
-  return {event_type:MANAGEMENT_EVENT,payload:{schema:MANAGEMENT_RECORD,objectId:where.object_id,
-    organizationId:data.organizationId,workspaceId:data.workspaceId,personId:data.personId,
-    submissionId:data.submissionId,agentTaskId:data.agentTaskId,resultId:data.resultId,
-    objectiveSha256:data.objectiveSha256,contentSha256:data.contentSha256}};
-}
-
 export function createTrustedOriginalCompanyWorkspacePersistence({
   kernel,selectSignedAccess,readOriginalSignedTask,
   readInstalledCompanyArtifact,isHostActive,

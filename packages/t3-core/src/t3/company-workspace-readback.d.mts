@@ -8,10 +8,16 @@ export interface CompanyWorkReadbackRecord {
   readonly artifactId:string;readonly kind:'TASK'|'DRAFT'|'DOCUMENT'|'RESULT'|'HISTORY';
   readonly mimeType:string;readonly sha256:string;readonly text:string;
 }
+export interface ManagementAnalysisReadbackRecord {
+  readonly objectId:string;readonly eventId:string;readonly organizationId:string;readonly workspaceId:string;
+  readonly personId:string;readonly submissionId:string;readonly agentTaskId:string;readonly resultId:string;
+  readonly objectiveSha256:string;readonly contentSha256:string;readonly sourceCount:number;readonly title:string;readonly text:string;
+}
 export interface CompanyWorkspaceReadback {
   readonly workspaceId:string;readonly originalKernelReadback:true;
   readonly checkedImportedObjects:number|null;
   readonly records:readonly CompanyWorkReadbackRecord[];
+  readonly managementAnalyses?:readonly ManagementAnalysisReadbackRecord[];
   readonly signedReceiptVerified:false;
 }
 export function isInstalledCompanyExchange(kernel:KernelFacade,signedWorkspaceScope:boolean):boolean;

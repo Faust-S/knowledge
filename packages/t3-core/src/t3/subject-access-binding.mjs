@@ -45,7 +45,7 @@ const previewSessions = new WeakMap();
 // These are existing original product schemas, not a second Exchange.
 // The installed signed corporate Host transfers WORK data only. A native
 // D3 applied receipt and the authority registry are not user-importable.
-const BUSINESS_SCHEMAS=new Set(["iwxa.t3.company-work-record","iwxa.agent.accepted-result"]);
+const BUSINESS_SCHEMAS=new Set(["iwxa.t3.company-work-record","iwxa.agent.accepted-result","iwxa.t3.management-analysis"]);
 const ARCHIVE_COUNTS=["workspaces","objects","events","relations","assets","schemas"];
 const COMPLETE_OPTIONS=["include_history","include_assets","include_relations","include_schemas"];
 const EXCHANGE_METHODS=new Set(["exportPreview","exportPackage","confirmExport",
