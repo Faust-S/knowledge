@@ -21,12 +21,12 @@ gate() {
 }
 case "${1:-}" in
  source)
-  test "$(git -C 'domain' rev-parse HEAD)" = '522b6295517744ac649d3f90da1859e95e38d5dd'
-test "$(git -C 'site' rev-parse HEAD)" = '15c8cae1b0d75a6dd8b88ea8e11734376dea2773'
+  test "$(git -C 'domain' rev-parse HEAD)" = '0168e3fe867007b7260b7353fbf41543022d2814'
+test "$(git -C 'site' rev-parse HEAD)" = '635f6f57d4db86cfa4100cf7084d8eb31fe8dfde'
 test "$(git -C 't3' rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
 test "$(git -C 'assistant' rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
 test "$(git -C 't2' rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
-  test "$(git -C site rev-parse HEAD^{tree})" = 'a15c75ed0a61aae4aa758c70a6b94796f7f19ee1'
+  test "$(git -C site rev-parse HEAD^{tree})" = '1fc25c69744024a9c54ef336da8733ed9d68443a'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core/src)" = 'ea6458132b8068102d90c63e6d37b100eafd26dc'
   test "$(git -C d06-site rev-parse HEAD)" = '13aa40468b69d5da90dc793a11b9ed34b4726165'
@@ -156,6 +156,7 @@ PY
   gate RETAIN_INPUTS npm run retain:t3:inputs -- "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$archive"
   gate RETAIN_READBACK npm run check:t3:retained
   gate DIST npm run build
+  python "$GITHUB_WORKSPACE/tools/ci/d08-marketops-public-metrics.py" "$RUNNER_TEMP/d08-DIST.log"
   gate LOCAL_LINKS npm run check:links
   echo D08_NORMAL_BUILD_T3=PASS
   python - "$GITHUB_WORKSPACE/site/dist" <<'PY'
@@ -171,7 +172,7 @@ print("D08_OFFLINE_DECLARED_FILES="+str(len(m["files"])))
 print("D08_PRODUCT_ACCEPTED=false")
 PY
   hosting_status=0
-  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 15c8cae1b0d75a6dd8b88ea8e11734376dea2773 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || hosting_status=$?
+  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 635f6f57d4db86cfa4100cf7084d8eb31fe8dfde --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || hosting_status=$?
   if test "$hosting_status" -eq 0; then
   python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY'
 import json,sys
