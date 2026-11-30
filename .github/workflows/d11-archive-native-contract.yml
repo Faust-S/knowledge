@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [windows-latest]
     defaults:
       run:
         shell: pwsh
@@ -382,30 +382,21 @@ jobs:
           if ("${{ steps.public_archive.outcome }}" -ne "success" -or "${{ steps.source.outcome }}" -ne "success" -or "${{ steps.subject_period.outcome }}" -ne "success" -or "${{ steps.host.outcome }}" -ne "success" -or "${{ steps.build.outcome }}" -ne "success") { throw "D11_ARCHIVE_CONTRACT_BUILD_INCOMPLETE" }
           Write-Output "D11_ARCHIVE_CONTRACT_BUILD=PASS"
           Write-Output "D11_ARCHIVE_OPERATIONAL_PERSISTENCE=NOT_RUN"
-      - name: Seal qualified Linux candidate for private handoff
-        if: ${{ success() && runner.os == 'Linux' }}
-        shell: bash
+      - name: Seal Windows Host failure diagnostic
+        id: seal_windows_failure
+        if: ${{ failure() && steps.host.outcome == 'failure' }}
         run: |
-          set -euo pipefail
-          umask 077
-          target="$RUNNER_TEMP/d11-sealed"
-          mkdir "$target"
-          plain="$RUNNER_TEMP/d11-candidate.zip"
-          trap 'rm -f "$plain"' EXIT
-          test "$(git -C site rev-parse HEAD)" = "5a367461c27702263c7dd7ddeb7aeadf994070df"
-          python tools/ci/package-d11-dist.py site/dist "$plain"
-          test "$(openssl x509 -in tools/ci/d11-delivery-recipient.pem -noout -fingerprint -sha256 | cut -d= -f2 | tr -d :)" = "CABFA48D6C8A9CA85A3286A3FE97C889F56ABF993E87BDAFFC9FCCE60B7AA084"
-          openssl cms -encrypt -binary -aes-256-gcm -in "$plain" -outform DER -out "$target/advice-logistics-candidate.zip.cms" -recip tools/ci/d11-delivery-recipient.pem -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
-          rm -f "$plain"
-          test -s "$target/advice-logistics-candidate.zip.cms"
-          (cd "$target"; sha256sum advice-logistics-candidate.zip.cms > SHA256SUMS)
-          echo "D11_DELIVERY_SEALED=PASS"
-      - name: Transfer sealed candidate only
-        if: ${{ success() && runner.os == 'Linux' }}
+          $dir=Join-Path $env:RUNNER_TEMP "d11-windows-sealed"
+          New-Item -ItemType Directory $dir | Out-Null
+          $log=Join-Path $env:RUNNER_TEMP "d11-t3-host.log"
+          & node tools/ci/seal-d11-windows-diagnostic.mjs tools/ci/d11-delivery-recipient.pem "$log" (Join-Path $dir "host-diagnostic.json")
+          if ($LASTEXITCODE -ne 0) { throw "D11_DIAGNOSTIC_SEAL_FAILED" }
+      - name: Transfer encrypted Windows failure diagnostic
+        if: ${{ failure() && steps.seal_windows_failure.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d11-sealed-candidate-5a367461
-          path: ${{ runner.temp }}/d11-sealed/
+          name: d11-windows-host-diagnostic-5a367461
+          path: ${{ runner.temp }}/d11-windows-sealed/host-diagnostic.json
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
@@ -417,5 +408,5 @@ jobs:
             if (Test-Path $folder) { Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue }
           }
           Get-ChildItem $env:RUNNER_TEMP -Filter "d11-*" | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
-      # No plaintext private code, output, logs or screenshots uploaded. Only the authenticated encrypted Linux delivery envelope is transferred.
+      # No plaintext private code, output, logs or screenshots uploaded. A failed Windows Host may transfer only an authenticated encrypted diagnostic.
 

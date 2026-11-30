@@ -1,0 +1,16 @@
+import {readFileSync, writeFileSync, statSync} from 'node:fs';
+import {X509Certificate, createCipheriv, randomBytes, publicEncrypt, constants, createHash} from 'node:crypto';
+const [certificatePath, logPath, outputPath]=process.argv.slice(2);
+const cert=new X509Certificate(readFileSync(certificatePath));
+if(cert.fingerprint256.replaceAll(':','')!=='CABFA48D6C8A9CA85A3286A3FE97C889F56ABF993E87BDAFFC9FCCE60B7AA084')throw Error('D11_DIAGNOSTIC_RECIPIENT');
+if(statSync(logPath).size>16*1024*1024)throw Error('D11_DIAGNOSTIC_LIMIT');
+const data=readFileSync(logPath),key=randomBytes(32),iv=randomBytes(12),aad=Buffer.from('D11_WINDOWS_HOST_DIAGNOSTIC/1');
+const cipher=createCipheriv('aes-256-gcm',key,iv);cipher.setAAD(aad);
+const encrypted=Buffer.concat([cipher.update(data),cipher.final()]);
+const wrapped=publicEncrypt({key:cert.publicKey,padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key);
+const b64=b=>b.toString('base64');
+const envelope={schema:aad.toString(),wrappedKey:b64(wrapped),iv:b64(iv),tag:b64(cipher.getAuthTag()),ciphertext:b64(encrypted)};
+writeFileSync(outputPath,JSON.stringify(envelope)+'\n',{flag:'wx',mode:0o600});
+key.fill(0);
+console.log('D11_DIAGNOSTIC_SEALED=PASS');
+console.log('D11_DIAGNOSTIC_ENVELOPE_SHA256='+createHash('sha256').update(readFileSync(outputPath)).digest('hex'));
