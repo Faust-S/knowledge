@@ -1,4 +1,4 @@
-name: D09 HOP T3 independent native archive route coverage
+name: D09 HOP T3 exact per-choice archive route witnesses
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: 964967cefac02886d38170fbeab3aaae9b427fc9
-      SUBJECT_PIN: b691965c53530ecbfe924ccbe88c18bcf18ec2d9
+      SITE_PIN: 15924628f25d2ab7c02ec6c6a7c72326dbddf772
+      SUBJECT_PIN: a722fc87598a71c7b35c393ac36606083f0b705d
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=964967cefac02886d38170fbeab3aaae9b427fc9 --revision subject=b691965c53530ecbfe924ccbe88c18bcf18ec2d9 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=15924628f25d2ab7c02ec6c6a7c72326dbddf772 --revision subject=a722fc87598a71c7b35c393ac36606083f0b705d --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 1ab804d9a9734f53c575a072b2b119c7bc35b2cd" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN e68642d5fd228e2014e5b08c9911b467d9aad15a" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -112,7 +112,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/content/theatre-work.ts)" = d4b2969f4e6acd99513a907696ace1be4ca0e6a2
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/theatre-stage.test.ts)" = ad5772e8ed83cc6229602aa2370f0fd54dae1874
           test "$(git -C private-site rev-parse HEAD:src/content/curated-artworks.ts)" = 9294d6a1f4f7e53d3402fbd4f04c71305aacaada
-          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/composed-works.test.ts)" = f77fabad413187cb953b4b2f25604fd97461cba5
+          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/composed-works.test.ts)" = 55a97d27356d37a87f11d3e92ab47473c77d149e
           test "$(git -C private-site rev-parse HEAD:src/content/signal-work.ts)" = f5b4cf00a5cf6c067761ea6f6655f4a435f9759f
           test "$(git -C private-site rev-parse HEAD:src/content/tide-work.ts)" = 6ced099bc6537c8dbd3d238671f8454b5b974ad0
           test "$(git -C private-site rev-parse HEAD:src/content/instantiate-cloud-garden.ts)" = aaa0680accf94809b3d2b8238df8254c2b597f3f
@@ -121,7 +121,8 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:scripts/qualify-authored-works-iwxa.ts)" = 178915ebff6ffd6c0119c682e5c1e50201d07d3a
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/authored-route-oracle.ts)" = 0376287997825d1d6a5c4099d10f7981bd66c791
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/harbor-route-witnesses.ts)" = cc4b2ec641d1fe06a03c21f1c9b3a1303ed91508
-          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/native-authored-route-coverage.ts)" = 08c7328210f03a47ec4890451635619da186d6b4
+          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/native-authored-route-coverage.ts)" = fff3bc151a44315c5771f01c36635cc92c6501f9
+          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/composed-route-witnesses.ts)" = 302cb166a4457e40a75560a92ceaa1229105e09a
           test "$(git -C private-site rev-parse HEAD:src/templates/__tests__/harbor-after-storm.test.ts)" = 7c05090ef8239acf8c8ee1c2825361800d47a271
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/rgba-png.ts)" = 69841edd1b6deac21a0e0d237e73492cfeefed8b
           test "$(git -C private-site rev-parse HEAD:src/content/cloud-garden-novel.ts)" = 0aeeb71217750d387e160fe40f0bebff8cf393dd
