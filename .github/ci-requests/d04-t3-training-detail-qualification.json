@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-t3-training-detail-qualification",
+  "prepared_sha": "325c3355ca906ac51445c183433217c76b56800a",
+  "profile": "t3-040-mode-plan-continuity",
+  "revisions": {
+    "site": "13953c72ae5c5b763972d8e45726f2c002418fce",
+    "subject": "ca4393f0fb427ee139c620dbf528da64241afe82",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
