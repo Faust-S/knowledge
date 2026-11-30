@@ -2,9 +2,9 @@ name: D07 production journey UX and integrated qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-production-ux/ead08752b3c4fe5828b5a18683563b9773273007'
+      - 'ci/once/d07-production-ux/c12225096ef2dd7279cbe9e327df76cc184097ec'
     paths:
-      - '.github/ci-requests/d07-production-ux-ead08752.json'
+      - '.github/ci-requests/d07-production-ux-c1222509.json'
 permissions:
   contents: read
 concurrency:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-production-ux-ead08752.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-production-ux-c1222509.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-production-ux-ead08752.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-production-ux-c1222509.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 production journey UX and integrated qualification","site":"ead08752b3c4fe5828b5a18683563b9773273007","domain":"ffe390681c312b4807cdfb8d9baaee96ce8217ff","siteTree":"29e3692594645c6fde28ea53e15c855b18d776b8","domainTree":"cd84c6375caaa3512b5bcf5bc44ead5d43efd2f4","scope":"production-ux-and-build","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 production journey UX and integrated qualification","site":"c12225096ef2dd7279cbe9e327df76cc184097ec","domain":"ffe390681c312b4807cdfb8d9baaee96ce8217ff","siteTree":"62da80bef8771361a531fe332e5e18e503cffd6d","domainTree":"cd84c6375caaa3512b5bcf5bc44ead5d43efd2f4","scope":"production-ux-and-build","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: ead08752b3c4fe5828b5a18683563b9773273007
+          ref: c12225096ef2dd7279cbe9e327df76cc184097ec
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 6
@@ -66,8 +66,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = 'ead08752b3c4fe5828b5a18683563b9773273007'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '29e3692594645c6fde28ea53e15c855b18d776b8'
+          test "$(git -C private/site rev-parse HEAD)" = 'c12225096ef2dd7279cbe9e327df76cc184097ec'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '62da80bef8771361a531fe332e5e18e503cffd6d'
           test "$(git -C private/domain rev-parse HEAD)" = 'ffe390681c312b4807cdfb8d9baaee96ce8217ff'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 'cd84c6375caaa3512b5bcf5bc44ead5d43efd2f4'
           python3 - <<'PY'
@@ -114,10 +114,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^^)" = '3e7bf3111114340696978c52bdcb2400b366b36d'
+          test "$(git rev-parse HEAD^^^)" = '3e7bf3111114340696978c52bdcb2400b366b36d'
           python3 - <<'PY'
           import subprocess
-          changed=set(subprocess.check_output(['git','diff','--name-only','HEAD^^','HEAD'],text=True).splitlines())
+          changed=set(subprocess.check_output(['git','diff','--name-only','HEAD^^^','HEAD'],text=True).splitlines())
           assert changed==set(["t2-site-module/uslugovod/offer-panel-draft.ts","scripts/tests/d07-offer-panel-draft.test.mjs","t2-site-module/uslugovod/ServiceOffersPanel.tsx","t2-site-module/uslugovod/UslugovodWorkspace.tsx","scripts/tests/d07-panel-draft-wiring.test.mjs","scripts/tests/d07-service-offer-alignment.test.mjs","docs/D07_PRODUCTION_UX_AUDIT_2026_11_30_RU.md","docs/D07_T3_INDEPENDENT_ACCEPTANCE_RU.md","t2-site-module/uslugovod/order-user-feedback.ts"])
           assert open('src/lib/d07-tool-drafts.ts','rb').read()==open('t2-site-module/uslugovod/d07-tool-drafts.ts','rb').read()
           print('D07_UX_ONLY_DELTA=9/9')
