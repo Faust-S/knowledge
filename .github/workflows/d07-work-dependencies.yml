@@ -1,20 +1,20 @@
-name: D07 recorded term deviation and impact source qualification
+name: D07 final service review and pinned T3 integrated build qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-work-deviation/e10ae1a0d76c1830651c8e5ba286355646eb24f7'
+      - 'ci/once/d07-final-review/354950e393808b81101bf48171c1a0bd426af772'
     paths:
-      - '.github/ci-requests/d07-work-deviation.json'
+      - '.github/ci-requests/d07-final-review.json'
 permissions:
   contents: read
 concurrency:
-  group: d07-work-deviation-source
+  group: d07-final-review-qualification
   cancel-in-progress: false
 jobs:
   source:
     if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     env:
       PUPPETEER_SKIP_DOWNLOAD: "true"
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-work-deviation.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-final-review.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-work-deviation.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-final-review.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 recorded term deviation and impact source qualification","site":"e10ae1a0d76c1830651c8e5ba286355646eb24f7","domain":"7bc42cf8e6f301a5108251f1ee623de2e0391f3e","siteTree":"018fbff2f305a0989ba0eeba038445721e621987","domainTree":"ed2040eb7f30b0edcab71eccee1810b421da6fad","scope":"source-only","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 final service review and pinned T3 integrated build qualification","site":"354950e393808b81101bf48171c1a0bd426af772","domain":"e6d0035b42931d62a96e83f4c7dc0333e450259a","siteTree":"de6144a7399d85f24a663632bd087399f70b9508","domainTree":"847f660649f57cdf8ad72dd9f800b79904f9ac1a","scope":"source-and-integrated-build","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -50,14 +50,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod
-          ref: 7bc42cf8e6f301a5108251f1ee623de2e0391f3e
+          ref: e6d0035b42931d62a96e83f4c7dc0333e450259a
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/domain
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: e10ae1a0d76c1830651c8e5ba286355646eb24f7
+          ref: 354950e393808b81101bf48171c1a0bd426af772
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/site
@@ -65,10 +65,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = 'e10ae1a0d76c1830651c8e5ba286355646eb24f7'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '018fbff2f305a0989ba0eeba038445721e621987'
-          test "$(git -C private/domain rev-parse HEAD)" = '7bc42cf8e6f301a5108251f1ee623de2e0391f3e'
-          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 'ed2040eb7f30b0edcab71eccee1810b421da6fad'
+          test "$(git -C private/site rev-parse HEAD)" = '354950e393808b81101bf48171c1a0bd426af772'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'de6144a7399d85f24a663632bd087399f70b9508'
+          test "$(git -C private/domain rev-parse HEAD)" = 'e6d0035b42931d62a96e83f4c7dc0333e450259a'
+          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '847f660649f57cdf8ad72dd9f800b79904f9ac1a'
           python3 - <<'PY'
           import subprocess
           def trees(root):
@@ -83,15 +83,15 @@ jobs:
           domain,site = trees('private/domain'),trees('private/site')
           assert len(domain) == 445 and all(site.get(p) == h for p,h in domain.items())
           print('D07_SUBJECT_SOURCE_PARITY=445/445')
-          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','order-contract.ts','service-offer-alignment.mjs','service-offer-alignment.d.mts','service-lifecycle.ts','service-schedule.mjs','service-schedule.d.mts','service-schedule.ts','service-work-dependencies.mjs','service-work-dependencies.d.mts','service-quality.ts','service-execution.ts','service-changes.ts','service-operation-review.mjs','service-operation-review.d.mts','service-payment-readiness.mjs','service-payment-readiness.d.mts','service-payment-review.ts','service-settlement.ts','service-payment-conditions.mjs','service-payment-conditions.d.mts','service-work-forecast.mjs','service-work-forecast.d.mts','atlas-planning/planning.mjs','atlas-planning/vendor/toposort.mjs','atlas-planning/LICENSE','atlas-planning/vendor/LICENSE-toposort.txt','atlas-planning/UPSTREAM.md','service-deviation.mjs','service-deviation.d.mts','service-deviation-review.ts']
+          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','order-contract.ts','service-offer-alignment.mjs','service-offer-alignment.d.mts','service-lifecycle.ts','service-schedule.mjs','service-schedule.d.mts','service-schedule.ts','service-work-dependencies.mjs','service-work-dependencies.d.mts','service-quality.ts','service-execution.ts','service-changes.ts','service-operation-review.mjs','service-operation-review.d.mts','service-payment-readiness.mjs','service-payment-readiness.d.mts','service-payment-review.ts','service-settlement.ts','service-payment-conditions.mjs','service-payment-conditions.d.mts','service-work-forecast.mjs','service-work-forecast.d.mts','atlas-planning/planning.mjs','atlas-planning/vendor/toposort.mjs','atlas-planning/LICENSE','atlas-planning/vendor/LICENSE-toposort.txt','atlas-planning/UPSTREAM.md','service-deviation.mjs','service-deviation.d.mts','service-deviation-review.ts','service-final-review.mjs','service-final-review.d.mts','service-final.ts']
           def blob(repo,path):
               return subprocess.check_output(['git','-C',repo,'rev-parse','HEAD:'+path]).strip()
           for name in names:
               assert blob('private/domain','src/domain/'+name) == blob('private/site','src/domain/'+name)
               if name != 'order-contract.ts':
                   assert blob('private/site','src/domain/'+name) == blob('private/site','t2-site-module/uslugovod/'+name)
-          print('D07_ORDER_DOMAIN_SOURCE_PARITY=36/36')
-          print('D07_ORDER_HOST_SOURCE_PARITY=35/35')
+          print('D07_ORDER_DOMAIN_SOURCE_PARITY=39/39')
+          print('D07_ORDER_HOST_SOURCE_PARITY=38/38')
           PY
       - uses: actions/setup-node@v4
         with:
@@ -164,9 +164,103 @@ jobs:
             grep -Eo 'error TS[0-9]+' "$RUNNER_TEMP/d07-types.log" | sort -u | head -20 || true
             exit 1
           fi
-      - name: Record qualification boundary
-        if: always()
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: e70de29b72b83e2546f7ab74b17572685a728c17
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: private/t2
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
+          persist-credentials: false
+          path: private/t3-core
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: private/assistant
+      - name: Authenticate original platform inputs
+        id: platform
+        shell: bash
         run: |
-          echo D07_T3_BUILD=NOT_RUN
+          set -euo pipefail
+          test "$(git -C private/t2 rev-parse HEAD)" = 'e70de29b72b83e2546f7ab74b17572685a728c17'
+          test "$(git -C private/t2 rev-parse 'HEAD^{tree}')" = 'b36ed00dcd7c518b593cb4794bfabf85e7eab049'
+          test "$(git -C private/t3-core rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
+          test "$(git -C private/t3-core rev-parse 'HEAD^{tree}')" = 'defba0b7f2074bc8bd2ac6a981495454be9f7fbe'
+          test "$(git -C private/assistant rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
+          test "$(git -C private/assistant rev-parse 'HEAD^{tree}')" = '9dbe6273b2e38f4dec5c984257fd9e782de18cdf'
+          curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$RUNNER_TEMP/platform-inputs.zip"
+          printf '%s  %s\n' '808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964' "$RUNNER_TEMP/platform-inputs.zip" | sha256sum -c --status
+          cd private/site
+          node scripts/t3-platform-inputs.mjs verify "$RUNNER_TEMP/platform-inputs.zip" > "$RUNNER_TEMP/d07-platform.log" 2>&1
+          echo D07_PINNED_PLATFORM=PASS
+      - name: Build original baseline and Kernel support
+        id: baseline
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          IWXA_T2_SOURCE_DIR="$GITHUB_WORKSPACE/private/t2" VITE_D07_T3=1 npm run build:t2-integrated > "$RUNNER_TEMP/d07-baseline.log" 2>&1
+          npm run t3:prepare-kernel -- dist "$GITHUB_WORKSPACE/private/t2" "$RUNNER_TEMP/d07-kernel-support" > "$RUNNER_TEMP/d07-kernel-support.log" 2>&1
+          echo D07_BASELINE_AND_KERNEL_SUPPORT=PASS
+      - name: Prepare original T3 Host with current domain and assistant
+        id: host
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run t3:prepare-host -- "$GITHUB_WORKSPACE/private/t3-core/packages/t3-core" "$RUNNER_TEMP/d07-host" "$RUNNER_TEMP/platform-inputs.zip" "$GITHUB_WORKSPACE/private/assistant" > "$RUNNER_TEMP/d07-host.log" 2>&1
+          echo D07_ORIGINAL_T3_HOST=PASS
+      - name: Assemble one offline T3 domain dist
+        id: t3build
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run t3:build -- "$RUNNER_TEMP/d07-host" "$RUNNER_TEMP/d07-kernel-support" "$RUNNER_TEMP/platform-inputs.zip" > "$RUNNER_TEMP/d07-t3-build.log" 2>&1
+          test -f dist/t3-offline-manifest.json
+          echo D07_T3_DIST_ASSEMBLED=PASS
+      - name: Audit all local HTTP resources without a browser driver
+        id: httpaudit
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --import tsx scripts/preview-d07-t3-local.mjs --http-audit > "$RUNNER_TEMP/d07-http-audit.log" 2>&1
+          echo D07_T3_HTTP_AUDIT=PASS
+      - name: Record qualification boundary and numerical build evidence
+        if: always()
+        shell: bash
+        run: |
+          echo D07_T3_BUILD_STEP=${{ steps.t3build.outcome }}
+          echo D07_T3_HTTP_AUDIT_STEP=${{ steps.httpaudit.outcome }}
+          python3 - <<'PY'
+          import json,os,re
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          for name in ('platform','baseline','kernel-support','host','t3-build','http-audit'):
+              p=root/('d07-'+name+'.log')
+              if not p.exists(): continue
+              s=p.read_text(encoding='utf-8',errors='replace')
+              for code in sorted(set(re.findall(r'\bD07_[A-Z][A-Z_0-9]{4,90}\b',s)))[:30]:
+                  if code.endswith(('_INVALID','_MISMATCH','_OVERFLOW','_MISSING','_FAILED','_INCOMPLETE','_NOT_READY','_DIRTY','_CHANGED')): print('D07_BUILD_DIAGNOSTIC='+code)
+              for line in s.splitlines():
+                  if line.startswith('{') and line.endswith('}'):
+                      try: value=json.loads(line)
+                      except ValueError: continue
+                      if value.get('status')=='D07_T3_LOCAL_DIST_BUILT_NOT_PRODUCT_ACCEPTED':
+                          for k in ('baselineRoutes','professionalCards'):
+                              if type(value.get(k)) is int: print('D07_BUILD_'+k.upper()+'='+str(value[k]))
+                          for k in ('files','pages'):
+                              if type(value.get('offline',{}).get(k)) is int: print('D07_OFFLINE_'+k.upper()+'='+str(value['offline'][k]))
+                          print('D07_SHARED_ENGINE='+str(value.get('sharedEngine') is True).lower())
+          PY
           echo D07_BROWSER_ACCEPTANCE=NOT_RUN
           echo D07_PRODUCT_ACCEPTED=false
+          echo D07_ARTIFACT_PUBLICATION=NONE
