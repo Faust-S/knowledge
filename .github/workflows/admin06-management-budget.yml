@@ -9,7 +9,7 @@ concurrency:
   group: admin06-management-budget
   cancel-in-progress: false
 env:
-  AGENT_PIN: '989aa3ca24d4a46491312b0aff7de38d7117d9ca'
+  AGENT_PIN: 'e77b4c28dbfaf74124a6af31dc682da1bf03bc2a'
   PYTHONUTF8: '1'
   PYTHONDONTWRITEBYTECODE: '1'
 jobs:
@@ -43,21 +43,24 @@ jobs:
           set -euo pipefail
           log="$RUNNER_TEMP/admin06-budget/pytest.log"
           export PYTHONPATH="$PWD:$PWD/tests"
-          # Diagnose the single failed new test, without rerunning other suites.
-          if ! python -m pytest -q --tb=line tests/test_daily_driver.py::test_short_initiative_management_task_uses_full_configured_budget >"$log" 2>&1; then
+          python -m pytest -q --tb=line tests/test_daily_driver.py tests/test_agent067_management_analysis.py tests/test_agent067_management_assistance.py tests/test_fc3_ollama_provider_adapter.py >"$log" 2>&1 || {
+            echo ADMIN06_BUDGET_REGRESSION_FAIL
+            grep -E '^(FAILED|ERROR) tests/[a-zA-Z0-9_]+\.py::[a-zA-Z0-9_.:]+' "$log" | cut -d ' ' -f 1,2 || true
             python - "$log" <<'PY'
           import pathlib, re, sys
           for line in pathlib.Path(sys.argv[1]).read_text(errors="replace").splitlines():
               match = re.search(r"((?:tests|runtime|providers|adapters|cells)/[a-zA-Z0-9_/.]+\.py):(\d+): (AssertionError|ValueError|RuntimeError|TypeError|KeyError|AttributeError|ExplorerLocalAIError|CorporateT3Error|ModuleNotFoundError|ImportError|ProviderError)", line)
               if match:
                   print("ADMIN06_TEST_FAILURE_LOCATION", *match.groups())
-                  for code in ("local_model_binding_invalid","ollama_binding_save_failed","ollama_selection_invalid","interactive_submission_model_not_selected","ollama_graph_runtime_not_ready","model_provider_not_ready","T3_MANAGEMENT_MODEL_SOURCE_CONTEXT_CHANGED"):
+                  for code in ("T3_MANAGEMENT_MODEL_SOURCE_CONTEXT_CHANGED","interactive_model_binding_changed","local_model_binding_invalid","T3_MANAGEMENT_ANALYSIS_WORK_AREA_CHANGED","T3_MANAGEMENT_ANALYSIS_PUBLICATION_ACCEPTED_RESULT_REQUIRED"):
                       if code in line:
                           print("ADMIN06_TEST_FAILURE_CODE", code)
+              summary = re.fullmatch(r"(?:\d+ (?:failed|passed|skipped|warnings?)(?:, )?)+ in [0-9.]+s", line.strip())
+              if summary:
+                  print(line.strip())
           PY
-            echo ADMIN06_BUDGET_TARGETED_FAIL
             exit 1
-          fi
+          }
           grep -E '^[0-9]+ (passed|failed|skipped).+ in [0-9.]+s' "$log"
           echo ADMIN06_MANAGEMENT_BUDGET_REGRESSION_PASS
       - name: Remove private checkout and detailed logs
