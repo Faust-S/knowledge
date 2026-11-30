@@ -40,3 +40,4 @@ export * from './network/original-native-host-network-profile.mjs';
 export * from './network/original-peer-history-tls-connection.mjs';
 
 export * from './identity/original-oidc-actor-binding.mjs';
+export * from './domain/original-domain-workspace-gateway.mjs';
