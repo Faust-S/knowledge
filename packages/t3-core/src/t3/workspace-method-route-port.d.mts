@@ -19,3 +19,8 @@ export function createNativeWorkflowRelayGate(options:{
  waitForRelay:()=>Promise<void>;isActive:()=>boolean;
  request:(verb:string,payload:Record<string,unknown>)=>Promise<any>;
 }):(verb:string,payload?:Record<string,unknown>)=>Promise<any>;
+
+export type WorkspaceMethodRouteSource=WorkspaceMethodRoutePort|Readonly<{
+ resolveAvailable:()=>Promise<WorkspaceMethodRoutePort|null>;
+}>;
+export function deferWorkspaceMethodRoutePort(request:(verb:string,input:unknown)=>Promise<any>):WorkspaceMethodRouteSource;

@@ -33,3 +33,23 @@ export function createNativeWorkflowRelayGate({waitForRelay,isActive,request}={}
   return request(verb,payload);
  };
 }
+
+// Do not observe native availability during AppShell bootstrap: on a clean
+// install the original selected Workspace may not exist until the signed
+// first-run gate has completed create/readback. Resolve only from the mounted
+// Workspace route. This does not fabricate availability or cache an absent
+// owner, and each resolution negotiates the exact original methods.
+export function deferWorkspaceMethodRoutePort(request){
+ if(typeof request!=='function')throw Object.assign(Error('T3_METHOD_ROUTE_PORT_INVALID'),{code:'T3_METHOD_ROUTE_PORT_INVALID'});
+ return Object.freeze({async resolveAvailable(){
+  let availability;
+  try{availability=await request('available',{});}
+  catch(error){
+   if(['T3_D1_ORIGINAL_KERNEL_METHOD_FORBIDDEN','T3_METHOD_ROUTE_OWNER_UNAVAILABLE',
+     'T3_D1_CONTROL_ROUTE_DENIED','CONTROL_OWNER_UNAVAILABLE'].includes(error?.code))return null;
+   throw error;
+  }
+  if(availability?.available===false)return null;
+  return createWorkspaceMethodRoutePort(request,availability);
+ }});
+}

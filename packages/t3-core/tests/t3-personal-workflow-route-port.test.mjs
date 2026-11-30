@@ -122,3 +122,24 @@ test('native PERSONAL mount does not accept a corporate context or an absent ori
  await assert.rejects(setup({nativeMount:true,foreignContext:true}),{code:'T3_METHOD_ROUTE_PERSONAL_SCOPE_REQUIRED'});
  await assert.rejects(setup({nativeMount:true,workspaceExists:false}),{code:'T3_METHOD_STAGE_WORKSPACE_REQUIRED'});
 });
+
+test('deferred original Workflow negotiation does not cache first-run absence or manufacture optional methods',async()=>{
+ const {deferWorkspaceMethodRoutePort}=await import('../src/t3/workspace-method-route-port.mjs');
+ const methods=['overview','inspect','previewHandoff','previewContinuation','recoverContinuation'];
+ let created=false,reads=0;
+ const source=deferWorkspaceMethodRoutePort(async(verb,input)=>{
+  assert.equal(verb,'available');assert.deepEqual(input,{});reads++;
+  return created?{available:true,methods}:{available:false};
+ });
+ assert.equal(reads,0);
+ assert.equal(await source.resolveAvailable(),null);
+ created=true;
+ const available=await source.resolveAvailable();
+ assert.deepEqual(Object.keys(available.reader),methods);
+ assert.equal(available.reader.createPersonalDraft,undefined);
+ assert.equal(reads,2);
+ const malformed=deferWorkspaceMethodRoutePort(async()=>({available:true,methods:['overview']}));
+ await assert.rejects(malformed.resolveAvailable(),{code:'T3_METHOD_ROUTE_PORT_INVALID'});
+ const denied=deferWorkspaceMethodRoutePort(async()=>{throw Object.assign(Error('revoked'),{code:'T3_METHOD_ROUTE_CONTEXT_CHANGED'});});
+ await assert.rejects(denied.resolveAvailable(),{code:'T3_METHOD_ROUTE_CONTEXT_CHANGED'});
+});

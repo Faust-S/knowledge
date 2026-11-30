@@ -2,7 +2,7 @@
 import {cleanup,fireEvent,render,screen,waitFor,act} from "@testing-library/react";
 import {afterEach,describe,expect,it,vi} from "vitest";
 import {useWorkspaceMethodSelection} from "../src/modules/base/features/workspace/WorkspaceMethodRouteSelection";
-import type {WorkspaceMethodRoutePort,WorkspaceMethodRouteSelection} from "../src/t3/workspace-method-route-port.mjs";
+import {deferWorkspaceMethodRoutePort,type WorkspaceMethodRouteSource,type WorkspaceMethodRoutePort,type WorkspaceMethodRouteSelection} from "../src/t3/workspace-method-route-port.mjs";
 const ws="workspace:personal",projectId="purchase";
 const ref=(family:string,objectId:string)=>({family,objectId,recordId:objectId+"-r1",revision:1});
 const selection={workspaceId:ws,projectId,contextEpoch:"1",personal:true,
@@ -14,7 +14,7 @@ function fixture(){
  selectMethod:vi.fn(async()=>selection),reader:{overview:vi.fn()}} as unknown as WorkspaceMethodRoutePort;
  return port;
 }
-function Route({port,workspaceId=ws}:{port:WorkspaceMethodRoutePort|null;workspaceId?:string}){
+function Route({port,workspaceId=ws}:{port:WorkspaceMethodRouteSource|null;workspaceId?:string}){
  const method=useWorkspaceMethodSelection(port,workspaceId);
  return <>{method.control}<output data-testid="selection">{JSON.stringify(method.binding?.personalResultSelections??null)}</output></>;
 }
@@ -47,5 +47,41 @@ describe("ordinary Workspace method selection",()=>{
   expect(screen.queryByText("Old (2)")).toBeNull();
   expect(screen.queryByRole("button",{name:"Открыть методики"})).toBeNull();
   expect(screen.getByTestId("selection").textContent).toBe("null");
+ });
+});
+
+describe("signed first-run Workflow availability",()=>{
+ it("does not observe native availability before the real Workspace route is mounted",async()=>{
+  const f=fixture(),request=vi.fn(async(verb:string,input:any)=>{
+   if(verb==="available")return {available:true,methods:["overview","inspect","previewHandoff","previewContinuation","recoverContinuation","createPersonalDraft"]};
+   return f.listMethods(input.workspaceId);
+  });
+  const source=deferWorkspaceMethodRoutePort(request);
+  expect(request).not.toHaveBeenCalled();
+  const {rerender}=render(<Route port={source} workspaceId=""/>);
+  expect(request).not.toHaveBeenCalled();
+  rerender(<Route port={source} workspaceId={ws}/>);
+  await screen.findByRole("button",{name:"Открыть методики"});
+  expect(request).toHaveBeenCalledWith("available",{});
+  fireEvent.click(screen.getByRole("button",{name:"Открыть методики"}));
+  await screen.findByRole("option",{name:"Закупка (2)"});
+  expect(f.listMethods).toHaveBeenCalledWith(ws);
+ });
+ it("ignores a late available owner after Workspace/source selection changes",async()=>{
+  let finish!:(value:unknown)=>void;
+  const source=deferWorkspaceMethodRoutePort(()=>new Promise(resolve=>{finish=resolve}));
+  const {rerender}=render(<Route port={source}/>);
+  rerender(<Route port={null} workspaceId="workspace:other"/>);
+  await act(async()=>finish({available:true,methods:["overview","inspect","previewHandoff","previewContinuation","recoverContinuation"]}));
+  expect(screen.queryByRole("button",{name:"Открыть методики"})).toBeNull();
+ });
+ it("only reports methods advertised by the original owner and permits explicit connection retry",async()=>{
+  const request=vi.fn().mockRejectedValueOnce(Object.assign(Error("lost"),{code:"T3_METHOD_ROUTE_CONTEXT_CHANGED"}))
+   .mockResolvedValueOnce({available:true,methods:["overview","inspect","previewHandoff","previewContinuation","recoverContinuation"]});
+  const source=deferWorkspaceMethodRoutePort(request);
+  render(<Route port={source}/>);
+  fireEvent.click(await screen.findByRole("button",{name:"Проверить подключение методик"}));
+  await screen.findByRole("button",{name:"Открыть методики"});
+  expect(request).toHaveBeenCalledTimes(2);
  });
 });

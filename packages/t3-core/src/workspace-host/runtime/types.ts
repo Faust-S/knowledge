@@ -3,7 +3,7 @@
  */
 
 import type { KernelSession } from "@/kernel-client/types";
-import type { WorkspaceMethodRoutePort } from "../../t3/workspace-method-route-port.mjs";
+import type { WorkspaceMethodRouteSource } from "../../t3/workspace-method-route-port.mjs";
 import type { OperationId } from "@/kernel-client";
 import type {
   ModuleStatusRecord,
@@ -82,7 +82,7 @@ export interface WorkspaceHostRuntimeHandle {
   readonly reconciliation: T3ReconciliationHostPort | null;
   /** Optional D6 continuation into an already-installed signed native owner. */
   readonly nativeContinuation: ReturnType<typeof createTrustedNativeContinuation> | null;
-  readonly workspaceMethodPort: WorkspaceMethodRoutePort | null;
+  readonly workspaceMethodPort: WorkspaceMethodRouteSource | null;
   readonly protectedExchange: ReturnType<typeof createTrustedAgeExchange> | null;
   /** Existing original Publisher/holder licence-status receipt port. */
   readonly publisherHandoff: ReturnType<typeof createTrustedPublisherHandoff> | null;
@@ -117,7 +117,7 @@ export interface CreateWorkspaceHostRuntimeInput {
   /** Existing signed native D6 port resolved by installed Control. No
    * unsigned UI-side owner/Access may be used with this port. */
   nativeContinuationPort?: ReturnType<typeof createTrustedNativeContinuation>;
-  workspaceMethodPort?: WorkspaceMethodRoutePort;
+  workspaceMethodPort?: WorkspaceMethodRouteSource;
   confirmNativeContinuation?: Parameters<typeof createTrustedNativeContinuation>[0]["confirmHuman"];
   /** Compiled Host only, never a webpage or imported archive. */
   ageOwner?: T3OriginalAgeOwner;

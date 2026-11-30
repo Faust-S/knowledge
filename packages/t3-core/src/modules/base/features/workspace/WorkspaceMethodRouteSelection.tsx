@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from "react";
-import type {WorkspaceMethodRoutePort,WorkspaceMethodCatalog,WorkspaceMethodRouteSelection} from "../../../../t3/workspace-method-route-port.mjs";
+import type {WorkspaceMethodRoutePort,WorkspaceMethodRouteSource,WorkspaceMethodCatalog,WorkspaceMethodRouteSelection} from "../../../../t3/workspace-method-route-port.mjs";
 import type {WorkspaceMethodWorkflowBinding} from "./WorkspaceMethodWorkflowPanel";
 
 const button="min-h-[44px] px-3 py-1.5 rounded border border-slate-700 text-xs";
@@ -7,7 +7,29 @@ type Scope={port:WorkspaceMethodRoutePort;workspaceId:string};
 type Observation={scope:Scope;catalog:WorkspaceMethodCatalog};
 type Selection={scope:Scope;value:WorkspaceMethodRouteSelection};
 const same=(a:Scope|undefined|null,b:Scope|undefined|null)=>!!a&&!!b&&a.port===b.port&&a.workspaceId===b.workspaceId;
-export function useWorkspaceMethodSelection(port:WorkspaceMethodRoutePort|null,workspaceId:string){
+export function useWorkspaceMethodSelection(source:WorkspaceMethodRouteSource|null,workspaceId:string){
+ // The route is below SignedSelectedWorkspaceGate. Observe availability here,
+ // not before first-use Kernel creation. Fence late replies by source AND
+ // Workspace. A revoked owner is never made available by a stale response.
+ const deferred=source&&"resolveAvailable" in source?source:null;
+ const [resolved,setResolved]=useState<{
+  source:WorkspaceMethodRouteSource;workspaceId:string;port:WorkspaceMethodRoutePort|null;failed:boolean;
+ }|null>(null);
+ const [retry,setRetry]=useState(0);
+ useEffect(()=>{
+  if(!deferred||!workspaceId)return;
+  let active=true;
+  setResolved(null);
+  void deferred.resolveAvailable().then(port=>{
+   if(active)setResolved({source:deferred,workspaceId,port,failed:false});
+  }).catch(()=>{
+   if(active)setResolved({source:deferred,workspaceId,port:null,failed:true});
+  });
+  return()=>{active=false};
+ },[deferred,workspaceId,retry]);
+ const observed=resolved?.source===source&&resolved?.workspaceId===workspaceId?resolved:null;
+ const port:WorkspaceMethodRoutePort|null=source&&!("resolveAvailable" in source)?source:
+  observed?.port??null;
  const live=useRef<Scope|null>(null);
  live.current=port&&workspaceId?{port,workspaceId}:null;
  const sequence=useRef(0);
@@ -84,5 +106,9 @@ export function useWorkspaceMethodSelection(port:WorkspaceMethodRoutePort|null,w
    </label>)}
   </details>}
  </section>:null;
- return {binding,control};
+ const unavailable=deferred&&workspaceId&&observed?.failed?<section className="p-3 border border-slate-700 rounded mb-3 space-y-2" aria-label="Методики проектов">
+  <p role="alert" className="text-xs">Не удалось подключить методики выбранной Workspace.</p>
+  <button type="button" className={button} onClick={()=>setRetry(n=>n+1)}>Проверить подключение методик</button>
+ </section>:null;
+ return {binding,control:control??unavailable};
 }
