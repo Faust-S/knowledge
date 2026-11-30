@@ -1,0 +1,125 @@
+name: D11 archive catalog and actual React DOM regression
+on:
+  push:
+    branches: ['ci/once/d11-archive-catalog-dom/**']
+    paths: ['.github/ci-requests/d11-archive-catalog-dom.json']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit exact request
+        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-archive-catalog-dom --profile archive-catalog-dom --revision domain=5cdd8dd9562442406c6e2f4d25ae57c1c5df0af4 --revision site=b4fb123e4981e7001039518439e846a3bcd5135d --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics
+          ref: 5cdd8dd9562442406c6e2f4d25ae57c1c5df0af4
+          token: ${{ secrets.DOMEN }}
+          path: domain
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics.ru
+          ref: b4fb123e4981e7001039518439e846a3bcd5135d
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
+          path: platform
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify both exact revisions and canonical mirrors
+        shell: bash
+        run: |
+          set -eu
+          test "$(git -C domain rev-parse HEAD)" = "5cdd8dd9562442406c6e2f4d25ae57c1c5df0af4"
+          test "$(git -C site rev-parse HEAD)" = "b4fb123e4981e7001039518439e846a3bcd5135d"
+          python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          m=json.loads(Path("site/runtime/d11-module/operations/source.json").read_text())
+          assert m["sourceCommit"] == "5cdd8dd9562442406c6e2f4d25ae57c1c5df0af4"
+          assert len(m["files"]) == 56
+          assert len({r["localPath"] for r in m["files"]}) == 56
+          for r in m["files"]:
+              for repo, path in [("domain",r["sourcePath"]),("site",r["localPath"])]:
+                  assert subprocess.check_output(["git","-C",repo,"rev-parse","HEAD:"+path],text=True).strip() == r["blob"]
+          print("D11_OPERATIONAL_MIRRORS=56/56 PASS")
+          PY
+      - name: Verify canonical and native read-only routes
+        shell: bash
+        run: |
+          set -eu
+          run_tests() {
+            label="$1"; shift
+            logfile="$RUNNER_TEMP/d11-$label.log"
+            set +e
+            node --experimental-strip-types --test --test-reporter=tap "$@" > "$logfile" 2>&1
+            code=$?
+            set -e
+            echo "$label"
+            grep -E '^# (tests|pass|fail|skipped|cancelled|todo) [0-9]+$' "$logfile" || true
+            sed -nE 's/^not ok ([0-9]+).*/failed case \1/p' "$logfile"
+            rm -f "$logfile"
+            return "$code"
+          }
+          status=0
+          (cd domain && run_tests original tests/os-order-stock-control.test.mjs tests/os-order-stock-observation.test.mjs tests/os-observation-correction.test.mjs) || status=1
+          (cd domain && run_tests carryover tests/os-internal-observation-opening-carryover.test.mjs) || status=1
+          (cd site && run_tests host tests/d11-operational-observation-port.test.mjs tests/d11-observation-browse.test.mjs tests/d11-operational-pulse-ui.test.mjs tests/d11-coverage-navigation.test.mjs tests/d11-period-observation-ui.test.mjs) || status=1
+          test "$status" -eq 0
+      - name: Stage exact subject UI in original T3
+        shell: bash
+        run: |
+          set -eu
+          test "$(git -C platform rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+          host="$GITHUB_WORKSPACE/platform/packages/t3-core"
+          node "$host/scripts/stage-t2-external-module.mjs" "$host" "$GITHUB_WORKSPACE/site/runtime/d11-module" iwxa.domain.advice-logistics advice-logistics
+          cp site/tests/host-dom/d11-observation.dom.test.tsx "$host/tests/d11-observation.dom.test.tsx"
+          cd "$host"
+          npm ci --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/d11-host-npm.log" 2>&1
+          echo D11_DOM_ORIGINAL_DEPENDENCIES=PASS
+      - name: Typecheck staged module and exercise real rendered components
+        shell: bash
+        working-directory: platform/packages/t3-core
+        run: |
+          set -eu
+          set +e
+          npx --no-install tsc --noEmit --allowImportingTsExtensions --pretty false > "$RUNNER_TEMP/d11-host-types.log" 2>&1
+          types=$?
+          npx --no-install vitest run tests/d11-observation.dom.test.tsx --project workspace-dom > "$RUNNER_TEMP/d11-dom.log" 2>&1
+          dom=$?
+          set -e
+          if [ "$types" -eq 0 ]; then echo D11_ARCHIVE_HOST_TYPES=PASS; else
+            echo D11_ARCHIVE_HOST_TYPES=FAIL
+            grep -Eo '^src/modules/advice-logistics/[A-Za-z0-9_./-]+\([0-9]+,[0-9]+\): error TS[0-9]+' "$RUNNER_TEMP/d11-host-types.log" || true
+          fi
+          if [ -f artifacts/test-report.json ]; then
+            node --input-type=module - <<'JS'
+          import {readFileSync} from "node:fs";
+          const r=JSON.parse(readFileSync("artifacts/test-report.json","utf8"));
+          console.log("D11_DOM_TESTS="+r.numTotalTests);
+          console.log("D11_DOM_PASSED="+r.numPassedTests);
+          console.log("D11_DOM_FAILED="+r.numFailedTests);
+          for(const t of r.testResults??[]) for(const [i,a] of (t.assertionResults??[]).entries()) console.log("D11_DOM_CASE_"+(i+1)+"="+(a.status==="passed"?"PASS":a.status==="failed"?"FAIL":"OTHER"));
+          JS
+          else
+            echo D11_DOM_REPORT=MISSING
+            grep -Eo 'ERR_[A-Z0-9_]+|ReferenceError|SyntaxError|TypeError|AssertionError' "$RUNNER_TEMP/d11-dom.log" | sort -u | head -20 || true
+          fi
+          test "$types" -eq 0 && test "$dom" -eq 0
+      - name: Remove private inputs
+        if: always()
+        shell: bash
+        run: rm -rf domain site platform/packages/t3-core/src/modules/advice-logistics platform/packages/t3-core/tests/d11-observation.dom.test.tsx
