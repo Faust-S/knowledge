@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 4dd288a30c1db7955c6245d95d654e5f5ce9fcbc
+          ref: faddca83a9d3b2a82d1a6903d17efbbbbb0afd84
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi
-          ref: d0f5e0ed8a2448df824c588fb7adbe7c85014875
+          ref: 899aab49edf90230eb398d65ef213b93d54abf0e
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -117,6 +117,12 @@ jobs:
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-deal-cost.log"
           rm -f "$RUNNER_TEMP/d10-deal-cost.log"
           echo "D10_DEAL_COST=PASS"
+          cmp -s src/commercial/repeat-deal-cohorts.mjs ../site/runtime/artbazi-module/runtime/repeat-deal-cohorts.mjs
+          cmp -s src/commercial/repeat-deal-cohorts.mjs ../site/src/lib/repeat-deal-cohorts.mjs
+          node --test src/commercial/repeat-deal-cohorts.test.mjs src/commercial/repeat-relationship-economics.test.mjs > "$RUNNER_TEMP/d10-relationship-economics.log" 2>&1 || { echo "::error::D10_RELATIONSHIP_ECONOMICS=FAIL"; rm -f "$RUNNER_TEMP/d10-relationship-economics.log"; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-relationship-economics.log"
+          rm -f "$RUNNER_TEMP/d10-relationship-economics.log"
+          echo "D10_RELATIONSHIP_ECONOMICS=PASS"
           cmp -s src/commercial/commercial-review-context.mjs ../site/runtime/artbazi-module/runtime/commercial-review-context.mjs
           cmp -s src/commercial/offer-action-observation.mjs ../site/runtime/artbazi-module/runtime/offer-action-observation.mjs
           node --test src/commercial/campaign-budget-decision.test.mjs > "$RUNNER_TEMP/d10-budget-decision.log" 2>&1 || { echo "::error::D10_BUDGET_DECISION=FAIL"; rm -f "$RUNNER_TEMP/d10-budget-decision.log"; exit 1; }
