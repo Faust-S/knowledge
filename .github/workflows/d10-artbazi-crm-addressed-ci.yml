@@ -1,7 +1,7 @@
-name: D10 analytics identity addressed qualification
+name: D10 analytics identity and source qualification
 on:
   push:
-    branches: [ci/once/d10-analytics-identity-4f64baf9]
+    branches: [ci/once/d10-analytics-source-10b764dc]
     paths: [.github/workflows/d10-artbazi-crm-addressed-ci.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 4f64baf90bb2a464f5ad3d6ba2b7b68449afefef
+          ref: 10b764dcbc319bf7ce3c0c48ce3129f8072e9b71
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
