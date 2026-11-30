@@ -27,7 +27,7 @@ const phase=name=>{lastPhase=name;console.log('ADMIN06_NATIVE_ROLE_PHASE='+name)
 function reportFailure(error){
  const knownNames=['AccessError','AssertionError','Error','TypeError','ReferenceError','RangeError','SyntaxError','AggregateError','T3OriginalKernelRegistryError'];
  const kind=knownNames.includes(error?.name)?error.name:'UnknownError';
- const safeCode=/^(?:(?:ADMIN06|T3|INTEROP|CORP_SEAT|ERR)_[A-Z0-9_]{2,112}|PLAIN_DATA_REQUIRED|UNSAFE_PROPERTY|INPUT_TOO_DEEP|INVALID_STRING|INVALID_NUMBER|ARRAY_TOO_LARGE|OBJECT_TOO_LARGE|SPARSE_OR_ACCESSOR_ARRAY|ENOENT|EEXIST|EPERM|EACCES|EINVAL)$/;
+ const safeCode=/^(?:(?:ADMIN06|T3|INTEROP|CORP_SEAT|CORPORATE_CONSUMER|CORP|ERR)_[A-Z0-9_]{2,112}|PLAIN_DATA_REQUIRED|UNSAFE_PROPERTY|INPUT_TOO_DEEP|INVALID_STRING|INVALID_NUMBER|ARRAY_TOO_LARGE|OBJECT_TOO_LARGE|SPARSE_OR_ACCESSOR_ARRAY|ENOENT|EEXIST|EPERM|EACCES|EINVAL)$/;
  const code=[error?.code,error?.message].find(v=>typeof v==='string'&&safeCode.test(v))??'UNCLASSIFIED';
  console.log('ADMIN06_NATIVE_ROLE_FAILURE_PHASE='+lastPhase);
  console.log('ADMIN06_NATIVE_ROLE_FAILURE_KIND='+kind);
@@ -117,7 +117,8 @@ async function prepareOriginalSeatWitness({t3Root,workRoot,org,directorRoot}){
   const statusEnvelope=commercial.signCorporateLicenseStatus({license,ownerState,
     signer:keyObjectSigner(statusKey,status.privateKey),sequence:1,state:'ACTIVE',
     validUntil:iso(now+3600000),now});
-  const trustPath=put(join(workRoot,'publisher-public-trust.json'),trust);
+  // The original native Consumer admits only this canonical public filename.
+  const trustPath=put(join(workRoot,'publisher-corporate-trust.json'),trust);
   const licensePath=join(workRoot,'publisher-corporate-license.iwxa');
   const archive=createCorporateProductDeliveryIwxa({license,statusEnvelope},
     {qualifiedCorporateContract:commercial,now}).archive;
@@ -125,11 +126,22 @@ async function prepareOriginalSeatWitness({t3Root,workRoot,org,directorRoot}){
   const fingerprint=sha(readFileSync(trustPath));
   const consumerArgs={root:join(workRoot,'director-license-consumer'),organizationId:org,
     qualifiedCorporateContract:commercial};
-  enrollWindowsCorporateProductConsumer({...consumerArgs,file:trustPath,expectedSha256:fingerprint});
+  phase('PUBLISHER_PUBLIC_TRUST_ENROLL');
+  const enrolled=enrollWindowsCorporateProductConsumer({...consumerArgs,file:trustPath,expectedSha256:fingerprint});
+  assert.equal(enrolled.operation,'CORPORATE_ENROLLED');
+  assert.equal(enrolled.fingerprint,fingerprint);
+  assert.equal(enrolled.publicOnly,true);
+  assert.equal(enrolled.productionActivation,false);
+  phase('PUBLISHER_SIGNED_LICENSE_RECEIVE');
   const intake=runWindowsCorporateProductConsumerOperation({...consumerArgs,action:'receive',file:licensePath,
     expectedSha256:sha(archive),expectedBytes:archive.length});
   assert.equal(intake.signatureVerified,true);
   assert.equal(intake.status,'ACTIVE');
+  phase('PUBLISHER_CONSUMER_COLD_READ');
+  const retained=runWindowsCorporateProductConsumerOperation({...consumerArgs,action:'read'});
+  assert.equal(retained.view.revision,1);
+  assert.equal(retained.view.organizationId,org);
+  assert.equal(retained.productionActivation,false);
   const source={read(){
     const port=openWindowsCorporateProductConsumerOperator(consumerArgs);
     try{return port.readOriginalSeatLicenseState();}finally{port.close();}
