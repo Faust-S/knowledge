@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-t3-040-release",
+  "prepared_sha": "8107f9c148dffad8db4e9dccbb59be3a14f73405",
+  "profile": "t3-040-learn-exact-source-passports-targeted",
+  "revisions": {
+    "site": "f79bf4f39865f6598c5271b03acef5acf779b062",
+    "subject": "0823c0a8576e4978af13afe1ae42c6b55fe09504",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "bli": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "learn": "c645691029397df46f40d85a392298fcc9ef2da3"
+  }
+}
