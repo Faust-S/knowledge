@@ -1,4 +1,4 @@
-name: D09 HOP addressed fragment operations
+name: D09 HOP direct fragment placement
 on:
   push:
     branches: ['ci/once/d09-hop-editor-addressed/**']
@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: 847efc34a6092dbf3756b1e04573fac6a412c01b
+      SITE_PIN: d9ac16baa3c58d812d449f4d6ca1dd1bf4c489a1
       SUBJECT_PIN: c9dda3e4f5af724fc01d17d11869c1d9b16a30d3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable editor request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-editor-addressed --profile hop-editor-fragment-operations --revision site=847efc34a6092dbf3756b1e04573fac6a412c01b --revision subject=c9dda3e4f5af724fc01d17d11869c1d9b16a30d3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-editor-addressed --profile hop-editor-direct-fragment-placement --revision site=d9ac16baa3c58d812d449f4d6ca1dd1bf4c489a1 --revision subject=c9dda3e4f5af724fc01d17d11869c1d9b16a30d3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout original site at exact revision
         uses: actions/checkout@v4
         with:
@@ -53,12 +53,12 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 19272b88aa74986e38efc6f45760a3c714208110
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelAvatarEditor.tsx)" = f235eeb5bc1e0cbd6d45f92261300987db82a281
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 0f6dea7c0b65f9b285b7ac2fe08c29313379bce0
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelAvatarEditor.tsx)" = 7ab8e6ef5ccba7afd44decc963e8e127525c0f19
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelAvatarEditor.test.tsx)" = ebc1e3cc9bb9ddd7e8c4e9cbcd3f78e3807333b7
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-avatar.ts)" = 1e14d574c8700eeffdb090a37ddcaa0b74632a97
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-region.test.ts)" = bd7e3cf26d5443b17141a0d230fbd0333c943121
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelRegionEditor.test.tsx)" = 3fcfa49f07ca3a778fde051f1a9c6eeecaf0d958
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelRegionEditor.test.tsx)" = 7bee6cb8aef5ac10387c618a02454cf2b74254b4
           test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
           test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf
           node --input-type=module -e 'import {readFileSync} from "node:fs"; if(JSON.parse(readFileSync("private-site/runtime/t3-platform/0.4.0/release.json","utf8")).skills.sourceCommit!==process.env.SUBJECT_PIN)process.exit(1)'
@@ -90,7 +90,7 @@ jobs:
             console.log("D09_EDITOR_FILE="+JSON.stringify({index:i,passed:tests.filter(t=>t.status==="passed").length,failed:tests.filter(t=>t.status==="failed").length}));
             for(const [j,t] of tests.entries())if(t.status==="failed"){const m=(t.failureMessages??[]).join("\n");console.log("D09_EDITOR_FAILURE="+JSON.stringify({file:i,test:j,line:Number(m.match(/\.test\.tsx?:(\d+)/)?.[1]??0),kind:/AssertionError|expected .* to /i.test(m)?"ASSERTION":/timeout/i.test(m)?"TIMEOUT":"OTHER"}));}
           }
-          if(!r.success||r.numFailedTests!==0||r.numPendingTests!==0||r.numPassedTests!==38||r.numTotalTests!==38||files.length!==6)process.exit(1);
+          if(!r.success||r.numFailedTests!==0||r.numPendingTests!==0||r.numPassedTests!==42||r.numTotalTests!==42||files.length!==6)process.exit(1);
           D09_EDITOR
           test "$failed" = 0
           echo D09_EDITOR_TARGETED=PASS
