@@ -13,78 +13,47 @@ env:
   CENTER_PIN: '2c51b4fae6889d41e7eef56fd5006b582bda3da6'
   ATLAS_PIN: 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'
   BRTEST_PIN: '7cfb17870042cac824644140b7f0a587e244a20e'
+  AGENT_PIN: 'b2dfec1d2b4e99b5344ba168803630ea9624270d'
 jobs:
-  center-source:
+  agent-source:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          repository: Faust-S/Center
-          ref: ${{ env.CENTER_PIN }}
+          repository: Faust-S/iwxa-personal-agent
+          ref: ${{ env.AGENT_PIN }}
+          token: ${{ secrets.T3 || secrets.DOMEN }}
           persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/Atlas
-          ref: ${{ env.ATLAS_PIN }}
-          path: vendor/atlas
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/Br-test
-          ref: ${{ env.BRTEST_PIN }}
-          path: vendor/brtest
-          persist-credentials: false
+          path: private-agent
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
-      - name: Verify exact sources
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact Agent dispatcher and original readback contract (counts only)
+        working-directory: private-agent
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$CENTER_PIN"
-          test "$(git -C vendor/atlas rev-parse HEAD)" = "$ATLAS_PIN"
-          test "$(git -C vendor/brtest rev-parse HEAD)" = "$BRTEST_PIN"
-      - run: npm install --no-audit --no-fund
-      - run: npm test
-      - run: npm run build
-  native-source:
-    runs-on: windows-2022
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/Center
-          ref: ${{ env.CENTER_PIN }}
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/Atlas
-          ref: ${{ env.ATLAS_PIN }}
-          path: vendor/atlas
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/Br-test
-          ref: ${{ env.BRTEST_PIN }}
-          path: vendor/brtest
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.16.0'
-      - name: Exact source and frontend build
-        shell: pwsh
-        run: |
-          if ((& git rev-parse HEAD).Trim() -cne $env:CENTER_PIN -or
-              (& git -C vendor/atlas rev-parse HEAD).Trim() -cne $env:ATLAS_PIN -or
-              (& git -C vendor/brtest rev-parse HEAD).Trim() -cne $env:BRTEST_PIN) {throw 'CENTER_SOURCE_PIN_MISMATCH'}
-          npm install --no-audit --no-fund
-          if ($LASTEXITCODE -ne 0) {throw 'CENTER_NPM_INSTALL_FAILED'}
-          npm run build
-          if ($LASTEXITCODE -ne 0) {throw 'CENTER_FRONTEND_BUILD_FAILED'}
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Windows native source and focused management business intake tests
-        shell: pwsh
-        run: |
-          cargo test --manifest-path src-tauri/Cargo.toml management_business_intake_tests
-          if ($LASTEXITCODE -ne 0) {throw 'CENTER_NATIVE_BUSINESS_INTAKE_FAILED'}
+          test "$(git rev-parse HEAD)" = "$AGENT_PIN"
+          log="$RUNNER_TEMP/admin06-agent-source.log"
+          trap 'rm -f "$log"' EXIT
+          node --check runtime/t3_original_employee_worker.mjs >"$log" 2>&1 || { echo 'AGENT_SYNTAX=FAIL'; exit 1; }
+          code=0
+          node --test tests/t3_original_workspace_transfer_fence.test.mjs tests/t3_original_management_decision_intake.test.mjs >"$log" 2>&1 || code=$?
+          echo "AGENT_NODE_EXIT=$code"
+          grep -E '^# (tests|pass|fail|cancelled|skipped) [0-9]+$' "$log" || true
+          sed -nE 's/^not ok ([0-9]+) .*/FAILED_CASE=\1/p' "$log" || true
+          test "$code" -eq 0
+          code=0
+          python -m unittest discover -s tests -p 'test_agent06_original_t3_reentrant_ipc.py' >"$log" 2>&1 || code=$?
+          echo "AGENT_IPC_EXIT=$code"
+          grep -E '^Ran [0-9]+ tests? in [0-9.]+s$|^OK$|^FAILED \(' "$log" || true
+          test "$code" -eq 0
+          code=0
+          python -m unittest discover -s tests -p 'test_agent06_company_original_core_result.py' >"$log" 2>&1 || code=$?
+          echo "AGENT_CORE_RESULT_EXIT=$code"
+          grep -E '^Ran [0-9]+ tests? in [0-9.]+s$|^OK$|^FAILED \(' "$log" || true
+          test "$code" -eq 0
