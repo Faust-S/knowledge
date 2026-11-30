@@ -21,12 +21,12 @@ gate() {
 }
 case "${1:-}" in
  source)
-  test "$(git -C 'domain' rev-parse HEAD)" = '345f9f7227ca411d0617b4d58731d542d8ba816a'
-test "$(git -C 'site' rev-parse HEAD)" = '37ae48b26db5977826ded8882a087456f310bde0'
+  test "$(git -C 'domain' rev-parse HEAD)" = 'b4ea9b766f835b173c004229d29d15dffea7acd7'
+test "$(git -C 'site' rev-parse HEAD)" = '37fda9f9d804ce9d1010f7ecdc34d2ad0636f01b'
 test "$(git -C 't3' rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
 test "$(git -C 'assistant' rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
 test "$(git -C 't2' rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
-  test "$(git -C site rev-parse HEAD^{tree})" = '3c67c9ff9ad06f319b4e60a5cf47c2a60d285240'
+  test "$(git -C site rev-parse HEAD^{tree})" = '6c70a89d6284d87aa45a123e10331716b4540025'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core/src)" = 'ea6458132b8068102d90c63e6d37b100eafd26dc'
   test "$(git -C d06-site rev-parse HEAD)" = '13aa40468b69d5da90dc793a11b9ed34b4726165'
@@ -46,9 +46,9 @@ for path,blob in a.items():
         if p in b:
             assert blob==b[p],"D08_MIRROR_MISMATCH"
             n+=1
-assert n==158,"D08_MIRROR_COUNT"
+assert n==166,"D08_MIRROR_COUNT"
 assert a["model/domain-assistant-skills.json"]==b["public/assets/d08-assistant-skills.json"]
-print("D08_CANONICAL_MIRRORS=158/158 PASS")
+print("D08_CANONICAL_MIRRORS=166/166 PASS")
 PY
   cd domain
   gate SUBJECT node --test tests/*.test.mjs
@@ -143,8 +143,10 @@ print("D08_SINGLE_INTEGRATED_DIST=PASS")
 print("D08_OFFLINE_DECLARED_FILES="+str(len(m["files"])))
 print("D08_PRODUCT_ACCEPTED=false")
 PY
-  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 37ae48b26db5977826ded8882a087456f310bde0 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip"
-  python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY'
+  package_status=0
+  gate HOSTING_ZIP python scripts/package-hosting.py --platform t3 --expected-head 37fda9f9d804ce9d1010f7ecdc34d2ad0636f01b --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || package_status=$?
+  if test "$package_status" -eq 0; then
+  python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY' || package_status=$?
 import json,sys
 from pathlib import Path
 m=json.loads(Path(sys.argv[1]).read_text())
@@ -152,6 +154,19 @@ assert m["platform"]=="T3 0.4.0" and m["verified_zip_readback"] is True and m["u
 print("D08_HOSTING_ZIP_READBACK=PASS")
 print("D08_HOSTING_FILE_COUNT="+str(m["file_count"]))
 PY
+  fi
+  if test "$package_status" -ne 0; then
+    python - "$RUNNER_TEMP/d08-HOSTING_ZIP.log" <<'PY'
+from pathlib import Path
+import re,sys
+s=Path(sys.argv[1]).read_text(errors="replace")
+codes=set(re.findall(r"\bD08_(?:T3_)?HOSTING_[A-Z0-9_]{1,60}\b",s))
+known={"Source checkout is dirty":"SOURCE_DIRTY","Source checkout is not the exact":"HEAD_MISMATCH","Private/engineering file in dist:":"FORBIDDEN_INVENTORY","Outdated MarketOps T2 passport":"SERVICE_SCOPE","T2 catalog/passport SHA-256 mismatch":"CATALOG_DIGEST","T3 files require":"PLATFORM_MODE","Development T2 configuration":"NOT_PRODUCTION","Outdated MarketOps Workspace module":"WORKSPACE_SCHEMA","Incomplete T2 product, missing:":"FILE_MISSING","Original T2 Runtime":"RUNTIME_DIGEST","Apache static-hosting":"APACHE","Canonical sitemap":"SITEMAP","Unexpected background":"BACKGROUND","Output already exists":"OUTPUT_EXISTS"}
+codes.update(v for k,v in known.items() if k in s)
+for code in sorted(codes or {"UNCLASSIFIED"}):
+    print("D08_HOSTING_FAILURE_CODE="+code)
+PY
+  fi
   export D08_D06_SOURCE_JSON="$RUNNER_TEMP/d08-d06-source.json"
   export D08_D10_SOURCE_JSON="$RUNNER_TEMP/d08-d10-source.json"
   export D08_D05_SOURCE_JSON="$RUNNER_TEMP/d08-d05-source.json"
@@ -174,18 +189,19 @@ PY
   python - "$RUNNER_TEMP/d08-NATIVE_BROWSER.log" <<'PY'
 from pathlib import Path
 import re,sys
-allowed={"EXACT_ORIGIN_AND_ASSISTANT","CREATE_BUSINESS_AND_SAVE","EXPLICIT_OFFLINE_INSTALL","COLD_RESTART_WITH_SERVER_STOPPED","OFFLINE_IWXA_EXPORT","INDEPENDENT_IWXA_IMPORT_AND_RESTART","FULL_PROJECT_OFFLINE_EXCHANGE","OPENING_COOPERATION_EDITORS","OPENING_COOPERATION_REVISION","OPENING_COOPERATION_OFFLINE_HISTORY"}
+allowed={"EXACT_ORIGIN_AND_ASSISTANT","CREATE_BUSINESS_AND_SAVE","EXPLICIT_OFFLINE_INSTALL","COLD_RESTART_WITH_SERVER_STOPPED","OFFLINE_IWXA_EXPORT","INDEPENDENT_IWXA_IMPORT_AND_RESTART","FULL_PROJECT_OFFLINE_EXCHANGE","OPENING_COOPERATION_EDITORS","OPENING_COOPERATION_REVISION","OPENING_COOPERATION_OFFLINE_HISTORY","PUBLIC_OPENING_ROUTES","PENDING_STRATEGY_SAVE_GUARD"}
 for line in Path(sys.argv[1]).read_text(errors="replace").splitlines():
     m=re.fullmatch(r"D08_T3_BROWSER_([A-Z_]+)=PASS",line)
     if m and m[1] in allowed: print(line)
-    if re.fullmatch(r"D08_T3_BROWSER_FAILURE_(?:PHASE|STEP)=[A-Z_]{1,80}",line): print(line)
+    if re.fullmatch(r"D08_T3_BROWSER_FAILURE_(?:PHASE|STEP)=[A-Z0-9_]{1,80}",line): print(line)
     if re.fullmatch(r"D08_T3_BROWSER_FAILURE_TYPE=(?:AssertionError|TimeoutError|Error|ProtocolError|OTHER)",line): print(line)
     codes={"ROUTE_HTTP","RELEASE_ORIGIN","SECURE_CONTEXT","OFFLINE_DOCUMENT_NOT_FROM_WORKER","OFFLINE_STATUS_RECEIPT","BROWSER_MANIFEST_IDENTITY","NO_AUTOMATIC_INSTALL","ORIGINAL_KERNEL_PROJECT_READBACK","IWXA_PROJECT_HISTORY_MISSING","IWXA_DOWNLOAD_MISSING","WORKER_STATUS_TIMEOUT","D08_T3_PREVIEW_EXACT_CORE_SOURCE_REQUIRED","D08_T3_PREVIEW_CORE_SOURCE_MISMATCH","D08_T3_PREVIEW_EXACT_T3_DIST_REQUIRED","D08_T3_PREVIEW_LOOPBACK_REQUIRED","D08_T3_PREVIEW_CERTIFICATE_PIN","D08_T3_PREVIEW_TLS_TIMEOUT","T2_QUALIFICATION_EPHEMERAL_TLS_GENERATION_FAILED"}
     codes.update({"EXCHANGE_CHECKBOX_DISABLED","EXCHANGE_CONFIRMATION_GATE_MISSING","IWXA_ARTIFACT_SIZE_MISSING","IWXA_EXPORT_RECEIPT_MISMATCH","IWXA_IMPORT_PREVIEW_MISMATCH","IWXA_IMPORT_RECEIPT_MISMATCH","IWXA_ORIGINAL_SCOPE_NOT_ALLOWED"})
     if line.startswith("D08_T3_BROWSER_FAILURE_CODE="):
         code=line.split("=",1)[1]
-        if code in codes or re.fullmatch(r"COOPERATION_[A-Z0-9_]+",code) or re.fullmatch(r"EXCHANGE_TERMINAL_STATE_(EXPORT|IMPORT)_(ERROR|INCOMPLETE|UNCONFIRMED|EXPIRED)",code): print(line)
+        if code in codes or re.fullmatch(r"(?:COOPERATION|UX)_[A-Z0-9_]+",code) or re.fullmatch(r"EXCHANGE_TERMINAL_STATE_(EXPORT|IMPORT)_(ERROR|INCOMPLETE|UNCONFIRMED|EXPIRED)",code): print(line)
 PY
+  if test "$package_status" -ne 0; then exit "$package_status"; fi
   if test "$shared_status" -ne 0; then exit "$shared_status"; fi
   exit "$browser_status"
   ;;
