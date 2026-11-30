@@ -1,0 +1,10 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "079536566b917f7c43cf9f6305f989a3209f3f05",
+  "profile": "agent067-protected-one-dist-assembly",
+  "pins": {
+    "core": "bbd57cd0b53ef246fe8561900740bf270540cfbd",
+    "coreTree": "402807520dfe09dd85785cb4a4b1e9ce2fe75f64"
+  },
+  "reason": "Qualify the original accepted protected producer assembly path and existing product builders"
+}
