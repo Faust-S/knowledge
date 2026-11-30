@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-t3-training-detail-qualification",
+  "prepared_sha": "e8ed9315f951a9a203037a0147eb436504f9f6d1",
+  "profile": "t3-040-all-protocol-work-cycles",
+  "revisions": {
+    "site": "d40e53b29e27f969701f58124826fd21faef870b",
+    "subject": "30a19eccf9fd8a31e5cddbe76fcbc8c465caac33",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
