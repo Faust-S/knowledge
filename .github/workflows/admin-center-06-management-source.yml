@@ -8,11 +8,12 @@ concurrency:
   group: admin-center-06-management-source
   cancel-in-progress: false
 env:
-  ONE_CORE_PIN: 'f3926123ec6ac3846a5b9c3885241598045f2faf'
-  PRIVATE_T3_PIN: '5422958656517d077b61037ceb6d37f1dc482ea9'
+  ONE_CORE_PIN: '589a4dd6a0160aef823b3952d0615aace3df7636'
+  PRIVATE_T3_PIN: '21fb9c0bf01c623fedc2c50f0a9b61fc535d3903'
   CENTER_PIN: 'bfd79e2407b550df70e7bc5d6e4fb1d3148d8f63'
   ATLAS_PIN: 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'
   BRTEST_PIN: '7cfb17870042cac824644140b7f0a587e244a20e'
+  AGENT_PIN: '66d79609b72544283d389cf22bafbc48f538657e'
 jobs:
   original-workspace:
     runs-on: ubuntu-latest
@@ -77,77 +78,41 @@ jobs:
             if [ "$code" != 0 ]; then failed=1; fi
           done
           exit "${failed:-0}"
-  center-source:
+  agent-receiver:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
-          repository: Faust-S/Center
-          ref: ${{ env.CENTER_PIN }}
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/Atlas
-          ref: ${{ env.ATLAS_PIN }}
-          path: vendor/atlas
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/Br-test
-          ref: ${{ env.BRTEST_PIN }}
-          path: vendor/brtest
+          repository: Faust-S/iwxa-personal-agent
+          ref: ${{ env.AGENT_PIN }}
+          token: ${{ secrets.AGENT || secrets.DOMEN || secrets.T3 }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
-      - name: Verify exact sources
+      - name: Exact receiver source and adapter tests (counts only)
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$CENTER_PIN"
-          test "$(git -C vendor/atlas rev-parse HEAD)" = "$ATLAS_PIN"
-          test "$(git -C vendor/brtest rev-parse HEAD)" = "$BRTEST_PIN"
-      - run: npm install --no-audit --no-fund
-      - run: npm test
-      - run: npm run build
-  native-source:
-    runs-on: windows-2022
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/Center
-          ref: ${{ env.CENTER_PIN }}
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/Atlas
-          ref: ${{ env.ATLAS_PIN }}
-          path: vendor/atlas
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/Br-test
-          ref: ${{ env.BRTEST_PIN }}
-          path: vendor/brtest
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.16.0'
-      - name: Exact source and frontend build
-        shell: pwsh
+          test "$(git rev-parse HEAD)" = "$AGENT_PIN"
+          log="$RUNNER_TEMP/agent-receiver.log"
+          code=0
+          (node --check runtime/t3_original_employee_worker.mjs && python -m py_compile cells/interaction_surface.py runtime/daily_driver_engine.py && node --test tests/t3_original_management_decision_intake.test.mjs) >"$log" 2>&1 || code=$?
+          echo "AGENT_RECEIVER_EXIT=$code"
+          grep -E '^# (tests|pass|fail|cancelled|skipped) [0-9]+$' "$log" || true
+          sed -nE 's/^not ok ([0-9]+) .*/FAILED_CASE=\1/p' "$log" || true
+          rm -f "$log"
+          exit "$code"
+      - name: Desktop TypeScript check (counts only)
+        working-directory: desktop
+        shell: bash
         run: |
-          if ((& git rev-parse HEAD).Trim() -cne $env:CENTER_PIN -or
-              (& git -C vendor/atlas rev-parse HEAD).Trim() -cne $env:ATLAS_PIN -or
-              (& git -C vendor/brtest rev-parse HEAD).Trim() -cne $env:BRTEST_PIN) {throw 'CENTER_SOURCE_PIN_MISMATCH'}
-          npm install --no-audit --no-fund
-          if ($LASTEXITCODE -ne 0) {throw 'CENTER_NPM_INSTALL_FAILED'}
-          npm run build
-          if ($LASTEXITCODE -ne 0) {throw 'CENTER_FRONTEND_BUILD_FAILED'}
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Windows native source and focused management receipt tests
-        shell: pwsh
-        run: |
-          cargo test --manifest-path src-tauri/Cargo.toml management_workspace_result_receive_tests
-          if ($LASTEXITCODE -ne 0) {throw 'CENTER_NATIVE_PROVISION_FAILED'}
+          set -euo pipefail
+          log="$RUNNER_TEMP/agent-desktop.log"
+          code=0
+          (npm ci --no-audit --no-fund && npx --no-install tsc --noEmit) >"$log" 2>&1 || code=$?
+          echo "AGENT_DESKTOP_EXIT=$code"
+          echo "TYPESCRIPT_DIAGNOSTICS=$(grep -c 'error TS[0-9]' "$log" || true)"
+          rm -f "$log"
+          exit "$code"
