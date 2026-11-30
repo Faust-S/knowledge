@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "a8212137e6570ed61ffe676662682eab5129e3a8",
+  "profile": "hop-celebration-layered-artwork",
+  "revisions": {
+    "site": "56c78edfaa4cdcc44505e6b002c62e9ba4e2c7dd",
+    "subject": "03da31c9987326fe665e10a977ba39c09c3a32ed",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
