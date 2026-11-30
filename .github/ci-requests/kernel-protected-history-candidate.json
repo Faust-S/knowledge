@@ -1,0 +1,10 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "868989e23d15ed6e861a09aae8e7dec059b43330",
+  "profile": "agent067-method-editor-exact-recovery",
+  "pins": {
+    "core": "3fe296403f467e65fd8a46eed097bb3d0c3aa500",
+    "coreTree": "2ab2fb81778abb8610cbe8006660d62d1074ba73"
+  },
+  "reason": "Qualify exact retained creation recovery and revision readback"
+}
