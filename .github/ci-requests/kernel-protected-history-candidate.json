@@ -1,0 +1,10 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "c082e25ec5ca9f7de0677eefca6962b0303069c8",
+  "profile": "agent067-installed-protected-personal-host",
+  "pins": {
+    "core": "3811c9722ffa411f1bf1ec12831feeeb0f96b348",
+    "coreTree": "c0f70002ace5504da426f5de9c73de654fb79ab5"
+  },
+  "reason": "Qualify canonical installed T3 0.4 protected receipt admission and native method routes"
+}
