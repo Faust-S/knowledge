@@ -152,7 +152,7 @@ async function prepareOriginalSeatWitness({t3Root,workRoot,org,directorRoot}){
   return {source,trustPath,fingerprint,licensePath};
 }
 
-export async function qualifyNativeSignedRoles({kernel,workRoot}){
+export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKernel=null}){
  assert.equal(process.platform,'win32','ADMIN06_NATIVE_WINDOWS_REQUIRED');
  const t3Root=realpathSync(process.env.IWXA_NATIVE_ROLE_T3_ROOT);
  const agentRoot=realpathSync(process.env.IWXA_NATIVE_ROLE_AGENT_ROOT);
@@ -389,14 +389,15 @@ export async function qualifyNativeSignedRoles({kernel,workRoot}){
      executorId:staff.binding.employeePersonId,taskId,taskRevisionId:signed.taskRevisionId,
      packageSha256:signed.packageSha256,task});
    const workerDriver=join(here,'admin06-native-signed-role-worker.py');
-   const runWorker=mode=>child(python,[workerDriver],{...env,ADMIN06_NATIVE_ROLE_WORKER_MODE:mode,
+   const workerEnv=mode=>({...env,ADMIN06_NATIVE_ROLE_WORKER_MODE:mode,
      ADMIN06_NATIVE_ROLE_AGENT_ROOT:agentRoot,ADMIN06_NATIVE_ROLE_WORKER_ROOT:staff.root,
      ADMIN06_NATIVE_ROLE_TASK_EXPECTED:expectedPath,ADMIN06_NATIVE_ROLE_WORKER_INVITE:staffInvite,
      ADMIN06_NATIVE_ROLE_TASK_PATH:taskPath,
      ...(seat?{ADMIN06_NATIVE_ROLE_SEAT_GRANT:seatGrant,
        ADMIN06_NATIVE_ROLE_PUBLISHER_TRUST:seat.trustPath,
        ADMIN06_NATIVE_ROLE_PUBLISHER_FINGERPRINT:seat.fingerprint,
-       ADMIN06_NATIVE_ROLE_PUBLISHER_LICENSE:seat.licensePath}:{})},workRoot);
+       ADMIN06_NATIVE_ROLE_PUBLISHER_LICENSE:seat.licensePath}:{})});
+   const runWorker=mode=>child(python,[workerDriver],workerEnv(mode),workRoot);
    phase('WORKER_IPC_RECEIVE');
    const receipt=runWorker('RECEIVE');
    assert.equal(receipt.verified,true);
@@ -423,6 +424,13 @@ export async function qualifyNativeSignedRoles({kernel,workRoot}){
      publicResult('ADMIN06_NATIVE_WORKER_SEAT_REQUIRES_ATTACHED_KERNEL',true);
    }
 
+   if(qualifyCompanyKernel){
+     phase('WORKER_ORIGINAL_HOST_KERNEL_ATTACHMENT');
+     assert.ok(seat,'ADMIN06_NATIVE_COMPANY_REQUIRES_SEAT');
+     await qualifyCompanyKernel({python,workerDriver,workerEnv,workRoot,
+       expected:JSON.parse(readFileSync(expectedPath,'utf8')),submissionId:cold.submissionId});
+     publicResult('ADMIN06_NATIVE_WORKER_ORIGINAL_KERNEL_TASK_COLD',true);
+   }
    phase('MANAGER_COLD_READBACK');
    manager=openManager();managerAction=actionFor(manager,org);
    const read=await managerAction('d3ManagementTaskReadback',{taskId});

@@ -36,6 +36,9 @@ const artifactId='iwxa-kernel-k036-same-store-history-20261019-qualified.1';
 // the original Kernel and Exchange are real; admission is still a fixture.
 const bridgePath=process.env.IWXA_COMPANY_TEST_COLD_MANAGEMENT_SOURCE;
 const nativeRoles=process.env.IWXA_COMPANY_TEST_NATIVE_SIGNED_ROLES==='1';
+const nativeCompanyKernel=process.env.IWXA_COMPANY_TEST_NATIVE_COMPANY_KERNEL==='1';
+assert.ok(!nativeCompanyKernel||nativeRoles,'NATIVE_COMPANY_KERNEL_REQUIRES_NATIVE_ROLES');
+const nativeFetch=globalThis.fetch.bind(globalThis);
 assert.ok(!(nativeRoles&&bridgePath),'SELECT_ONE_EXACT_QUALIFICATION_ROUTE');
 const bridge=bridgePath?JSON.parse(readFileSync(bridgePath,'utf8')):null;
 const sha=s=>createHash('sha256').update(s).digest('hex');
@@ -188,7 +191,11 @@ test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product
         localStoreName:'iwxa-local',kernelVersion:'0.3.6',runtimeContract:'1.3.0',
         qualifiedArtifactId:artifactId,authorizedNativeOwner:agent?'ORIGINAL_T3_SIGNED_EMPLOYEE':'ORIGINAL_T3_SIGNED_ADMIN',
         ...(agent?{authorizedResultRecipient:null,installedAgentT3Mode:'EXPLICIT_OPT_IN'}:{installedAdminT3Mode:'EXPLICIT_OPT_IN'})};
-      const profilePath=put(tmp,which+'.json',profile),source=join(tmp,which+'-source'),dist=join(tmp,which+'-dist');
+      const profilePath=nativeCompanyKernel&&which==='agent'
+        ?join(process.env.IWXA_NATIVE_ROLE_AGENT_ROOT,'config/original-t2-agent-product.json')
+        :put(tmp,which+'.json',profile);
+      if(nativeCompanyKernel&&which==='agent')assert.deepEqual(JSON.parse(readFileSync(profilePath,'utf8')),profile);
+      const source=join(tmp,which+'-source'),dist=join(tmp,which+'-dist');
       const product=agent
         ?await materializeOriginalAgentT2Product({qualifiedKernelDist:input,agentProfile:profilePath,outputRoot:source,qualificationKernelCandidate})
         :await materializeOriginalAdminT2Product({qualifiedKernelDist:input,centerProfile:profilePath,outputRoot:source,qualificationKernelCandidate});
@@ -224,7 +231,8 @@ test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product
       const productStage={runtime,serviceId,origin,dist,db:new idb.IDBFactory(),domain:json(dist,'_iwxa/domain.json'),current:json(dist,'_iwxa/current.json')};
       staged.push(productStage);return productStage;
     }
-    const source=nativeRoles?null:await stage('agent'),recipient=await stage('admin');
+    const source=nativeRoles&&!nativeCompanyKernel?null:await stage('agent'),recipient=await stage('admin');
+    if(nativeCompanyKernel)assert.notEqual(source.db,recipient.db);
     const third=bridge?await stage('agent-third'):null;
     if(third)assert.ok(source.db!==recipient.db&&source.db!==third.db&&recipient.db!==third.db);
     setGlobal('fetch',async(input)=>{
@@ -236,7 +244,7 @@ test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product
       return existsSync(file)?new Response(readFileSync(file),{status:200,
         headers:{'Content-Type':url.pathname.endsWith('.json')?'application/json':'application/octet-stream'}}):new Response('',{status:404});
     });
-    async function activate(s){
+    async function activate(s,{nativeOnly=false}={}){
       active=s;
       setGlobal('indexedDB',s.db);
       setGlobal('location',new URL(s.origin+'/workspace/'));
@@ -253,6 +261,7 @@ test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product
         kernel[name]=(...args)=>product.t1[name](...args);
       for(const name of ['exportPreview','exportPackage','confirmExport','importPreview','importCommit','importCancel'])
         kernel[name]=(...args)=>exchange.t2[name](...args);
+      if(nativeOnly)return {product,exchange,kernel};
       // This is a test signed-port fixture, not production signatures.
       // The real T2 dispatch, parser, transaction and receipt are unchanged.
       const context={kind:'CORP',context_id:'context:corp',actor_id:'person:employee',
@@ -270,7 +279,7 @@ test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product
       return {product,exchange,kernel,bound,context,access};
     }
     if(nativeRoles){
-      const original=await activate(recipient);
+      const original=await activate(recipient,{nativeOnly:true});
       const kernel={...original.kernel,
         createWorkspace:(...args)=>original.product.t1.createWorkspace(...args),
         putObject:(...args)=>original.product.t1.putObject(...args),
@@ -279,7 +288,21 @@ test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product
           catch(error){if(error?.code==='OBJECT_NOT_FOUND')return null;throw error;}
         }};
       const {qualifyNativeSignedRoles}=await import('./admin06-native-signed-roles.mjs');
-      await qualifyNativeSignedRoles({kernel,workRoot:join(tmp,'native-roles')});
+      const qualifyCompanyKernel=nativeCompanyKernel?async args=>{
+        const {qualifyAttachedCompanyTask}=await import('./admin06-native-company-kernel-witness.mjs');
+        try{
+          const initial=await activate(source,{nativeOnly:true});
+          await qualifyAttachedCompanyTask({...args,dist:source.dist,origin:source.origin,nativeFetch,
+            product:initial.product,kernel:initial.kernel,reopen:async()=>{
+              await source.runtime.__resetKernelStoreForTests();
+              return activate(source,{nativeOnly:true});
+            }});
+        }finally{
+          await source.runtime.__resetKernelStoreForTests();
+          await activate(recipient,{nativeOnly:true});
+        }
+      }:null;
+      await qualifyNativeSignedRoles({kernel,workRoot:join(tmp,'native-roles'),qualifyCompanyKernel});
       return;
     }
     const a=await activate(source);
