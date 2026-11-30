@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-editor-addressed",
+  "prepared_sha": "6d2b7e7615fe042858e9e00432ac8ae74381e0ce",
+  "profile": "hop-editor-native-artwork-reuse",
+  "revisions": {
+    "site": "2efd6471cca03cf39a007678fe1f5a181a627da4",
+    "subject": "c420b9d0c4af010d8310f0dfc9a5671079c8d186",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
