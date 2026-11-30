@@ -112,10 +112,10 @@ jobs:
               assert blob(repo,base,"src/lib/repeat-order.ts")=="77a36a7ee2d1c33406a774862a3c0ec0ce1d811a"
               assert blob(repo,"HEAD","src/lib/repeat-order.ts")=="73da60ca42d0c3b961f1f9b8f44bc59f3547308b"
               # Order readiness 1.4.6 was intentionally changed by the usability audit.
-               # Require both the reviewed baseline and the exact new mirrored blob.
-               assert blob(repo,base,"src/lib/order-route.ts")=="7d260eaf8c4d8f84a29a505428a18d1ec43b098e", "order readiness baseline"
-               assert blob(repo,"HEAD","src/lib/order-route.ts")=="a7fabbaff385c329ec8b9ad5a3784798bbb79639", "reviewed order readiness"
-               for name in ["quality-check-execution","cost-calculation","material-requirement","rework-completion"]:
+              # Require both the reviewed baseline and the exact new mirrored blob.
+              assert blob(repo,base,"src/lib/order-route.ts")=="7d260eaf8c4d8f84a29a505428a18d1ec43b098e", "order readiness baseline"
+              assert blob(repo,"HEAD","src/lib/order-route.ts")=="a7fabbaff385c329ec8b9ad5a3784798bbb79639", "reviewed order readiness"
+              for name in ["quality-check-execution","cost-calculation","material-requirement","rework-completion"]:
                   path="src/lib/"+name+".ts"
                   assert blob(repo,"HEAD",path)==blob(repo,base,path)
           assert blob("site","HEAD","src/routes/index.tsx")==blob("site","44341ecf619fb7ccf6b38d84c38b464129a3d972","src/routes/index.tsx")
@@ -473,8 +473,10 @@ jobs:
           set -euo pipefail
           npm ci --include=dev --no-audit --no-fund >"$RUNNER_TEMP/d05-040-protected-witness-npm.log" 2>&1 || { echo D05_T3_WITNESS_NPM_FAIL; exit 1; }
           npx --no-install playwright install chromium >"$RUNNER_TEMP/d05-040-protected-browser-install.log" 2>&1 || { echo D05_T3_WITNESS_BROWSER_INSTALL_FAIL; exit 1; }
-      - name: Verify protected production input retention and complete offline CASE-001
-        shell: bash
+      - name: Check exact combined witness syntax
+        working-directory: site
+        run: node --check scripts/d05-first-use-real-kernel-witness.mjs
+      - name: Real offline costed production, physical Exchange and independent cold recovery
         working-directory: site
         env:
           D05_T2_WITNESS_COPY: ${{ github.workspace }}/one-core/packages/t3-core
@@ -488,30 +490,11 @@ jobs:
           set -euo pipefail
           log="$RUNNER_TEMP/d05-040-protected-case001.log"
           code=0
-          node --check scripts/d05-first-use-real-kernel-witness.mjs
           node scripts/d05-first-use-real-kernel-witness.mjs >"$log" 2>&1 || code=$?
-          grep -E '^D05_(T3_[A-Z0-9_]+=PASS|CASE001_[A-Z0-9_]+=(PASS|FAIL|NOT_RUN)|CASE001_FAILURE_STAGE=[a-z0-9-]+|FIRST_USE_(FAILURE_CODE|FAILURE_CATEGORY|FAILURE_CLASS)=[A-Z0-9_]+|FIRST_USE_[A-Z0-9_]+=(PASS|FAIL))
-        if: always()
-        shell: bash
-        run: |
-          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP/d05-040-canonical-host" "$RUNNER_TEMP/d05-040-loopback-host"
-          rm -f "$RUNNER_TEMP"/d05-040-*.log "$RUNNER_TEMP"/d05-040-*.json "$RUNNER_TEMP"/d05-004-*.log "$RUNNER_TEMP"/d05-004-*.json "$RUNNER_TEMP/platform-inputs.zip"
- "$log" || true
-          grep -E '^D05_FIRST_USE_FAILURE_STAGE=[a-z-]+
-        if: always()
-        shell: bash
-        run: |
-          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP/d05-040-canonical-host"
-          rm -f "$RUNNER_TEMP"/d05-040-*.log "$RUNNER_TEMP"/d05-040-*.json "$RUNNER_TEMP"/d05-004-*.log "$RUNNER_TEMP"/d05-004-*.json "$RUNNER_TEMP/platform-inputs.zip"
- "$log" || true
-          grep -E '^D05_T3_CASE001_OFFLINE_COUNTS \{"readbacks":[0-9]+,"restarts":[0-9]+\}
-        if: always()
-        shell: bash
-        run: |
-          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP/d05-040-canonical-host"
-          rm -f "$RUNNER_TEMP"/d05-040-*.log "$RUNNER_TEMP"/d05-040-*.json "$RUNNER_TEMP"/d05-004-*.log "$RUNNER_TEMP"/d05-004-*.json "$RUNNER_TEMP/platform-inputs.zip"
- "$log" || true
-          test "$code" = 0
+          grep -E '^D05_(T3_[A-Z0-9_]+=PASS|CASE001_[A-Z0-9_]+=(PASS|FAIL|NOT_RUN)|CASE001_FAILURE_STAGE=[a-z0-9-]+|FIRST_USE_(FAILURE_CODE|FAILURE_CATEGORY|FAILURE_CLASS)=[A-Z0-9_]+|FIRST_USE_[A-Z0-9_]+=(PASS|FAIL))$' "$log" || true
+          grep -E '^D05_FIRST_USE_FAILURE_STAGE=[a-z-]+$' "$log" || true
+          grep -E '^D05_T3_CASE001_OFFLINE_COUNTS \{"readbacks":[0-9]+,"restarts":[0-9]+\}$' "$log" || true
+          test "$code" -eq 0
           for marker in D05_CASE001_PENDING_INPUT_VIEWPORT_768 D05_CASE001_PENDING_INPUT_VIEWPORT_1024 D05_CASE001_PENDING_INPUT_REFRESH_AND_RETURN D05_CASE001_CONFIRMED_ACTUALS_CLEARED D05_T3_ASSISTANT_EXPLICIT_ORDER_HANDOFF D05_T3_CASE001_RECEIVER_EMPTY_SNAPSHOT D05_T3_CASE001_SERVER_STOPPED D05_CASE001_ACTUALS_120_REWORK_4_SCRAP_0 D05_CASE001_TWENTY_SEVEN_RESULT_CLOSED_COLD_RECOVERY D05_T3_CASE001_OFFLINE_PRODUCTION_CLOSED D05_CASE001_PHYSICAL_IWXA_EXPORTED D05_CASE001_IWXA_CLEAN_PROFILE_27_RESULTS_AND_EVENTS D05_CASE001_IWXA_CLEAN_PROFILE_COLD_RECOVERY D05_T3_CASE001_OFFLINE_PHYSICAL_EXCHANGE D05_T3_CASE001_COLD_OFFLINE_COMPLETE D05_FIRST_USE_REAL_T2_CROSS_SERVICE; do
             grep -Fxq "$marker=PASS" "$log"
           done
@@ -519,5 +502,5 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP/d05-040-canonical-host"
+          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP/d05-040-canonical-host" "$RUNNER_TEMP/d05-040-loopback-host"
           rm -f "$RUNNER_TEMP"/d05-040-*.log "$RUNNER_TEMP"/d05-040-*.json "$RUNNER_TEMP"/d05-004-*.log "$RUNNER_TEMP"/d05-004-*.json "$RUNNER_TEMP/platform-inputs.zip"
