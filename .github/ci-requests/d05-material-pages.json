@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-material-pages",
+  "prepared_sha": "1564feef525382b1a433e7e5a6446f0e23253be9",
+  "profile": "0.4.0-production-completion-ui-prune",
+  "revisions": {
+    "site": "61286b56ea1ce32f47f7d29e9e142292b5cf7948",
+    "subject": "b88f0c13405981c72285b48466161fcb0926d9c6",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
