@@ -1,0 +1,176 @@
+name: D12 software research series source and SSR qualification
+on:
+  workflow_dispatch:
+    inputs:
+      site_sha:
+        description: Exact prepared D12 source commit
+        required: true
+        type: string
+  push:
+    branches: ['ci/once/d12-software-series/*']
+    paths: ['.github/ci-requests/d12-software-series.json']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SITE_SHA: '6d2ea52df0170babc22744993fdca06f1beecc77'
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      - name: Read public control commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify one-shot request before private access
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import fs from "node:fs";
+          import {execFileSync} from "node:child_process";
+          const event=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));
+          const git=(...args)=>execFileSync("git",args,{encoding:"utf8"}).trim();
+          if(process.env.GITHUB_EVENT_NAME==="push"){
+            assert.equal(event.created,false);
+            assert.equal(event.deleted,false);
+            assert.equal(event.forced,false);
+            const parent=event.before,head=event.after,path=".github/ci-requests/d12-software-series.json";
+            assert.match(parent,/^[0-9a-f]{40}$/);
+            assert.equal(process.env.GITHUB_REF,"refs/heads/ci/once/d12-software-series/"+parent);
+            assert.equal(git("rev-parse","HEAD"),head);
+            assert.equal(git("rev-list","--parents","-n","1",head),head+" "+parent);
+            assert.equal(git("diff","--name-status",parent,head),"A\t"+path);
+            const r=JSON.parse(fs.readFileSync(path,"utf8"));
+            assert.deepEqual(Object.keys(r).sort(),["preparedSha","profile","reason","siteSha","workflow"].sort());
+            assert.equal(r.workflow,"d12-software-series");
+            assert.equal(r.preparedSha,parent);
+            assert.equal(r.siteSha,process.env.SITE_SHA);
+            assert.equal(r.profile,"source-vite-ssr");
+            assert.equal(r.reason,"complete S01-S05 candidate; local private checkout unavailable");
+          }else{
+            assert.equal(process.env.GITHUB_EVENT_NAME,"workflow_dispatch");
+            assert.equal(event.inputs.site_sha,process.env.SITE_SHA);
+          }
+          console.log("ONE_SHOT_REQUEST=PASS");
+          JS
+      - name: Checkout exact private candidate with existing authorized access
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: '6d2ea52df0170babc22744993fdca06f1beecc77'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: .private/site
+      - name: Verify exact source
+        shell: bash
+        working-directory: .private/site
+        run: |
+          test "$(git rev-parse HEAD)" = "$SITE_SHA"
+          test -f scripts/check-software-series-ssr.mjs
+          echo "SITE_IDENTITY=PASS"
+      - uses: oven-sh/setup-bun@v2
+      - name: Install frozen dependencies
+        id: deps
+        shell: bash
+        working-directory: .private/site
+        run: |
+          if bun install --frozen-lockfile > "$RUNNER_TEMP/d12-series-install.log" 2>&1; then
+            echo "INSTALL=PASS"
+          else
+            echo "INSTALL=FAIL"
+            exit 1
+          fi
+      - name: Native tests and publication regression
+        if: ${{ steps.deps.outcome == 'success' }}
+        shell: bash
+        working-directory: .private/site
+        run: |
+          set -uo pipefail
+          failed=0
+          check() {
+            local label="$1"
+            shift
+            local log="$RUNNER_TEMP/d12-series-$label.log"
+            if "$@" > "$log" 2>&1; then echo "$label=PASS"; else echo "$label=FAIL"; failed=1; fi
+            grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" | tail -n 8 || true
+          }
+          check SOFTWARE npm run check:software
+          check PROJECT_PUBLICATIONS npm run check:project:publications
+          check PUBLICATION_HELPERS npm run test:publication
+          check NAVIGATION npm run check:site-navigation
+          check LLMS npm run check:llms
+          check SEO_TITLE npm run check:seo:title
+          exit "$failed"
+      - name: Original Vite SSR and TypeScript build
+        id: build
+        if: ${{ always() && steps.deps.outcome == 'success' }}
+        shell: bash
+        working-directory: .private/site
+        env:
+          LOVABLE_BUILD_TARGET: static
+          NITRO_PRESET: node-server
+          SERVER_PRESET: node-server
+        run: |
+          set -euo pipefail
+          npx tsx scripts/generate-sitemap.ts > "$RUNNER_TEMP/d12-series-sitemap.log" 2>&1 || { echo "SITEMAP=FAIL"; exit 1; }
+          echo "SITEMAP=PASS"
+          if ! npm run typecheck > "$RUNNER_TEMP/d12-series-typecheck.log" 2>&1; then
+            echo "TYPECHECK_OR_VITE=FAIL"
+            node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const log=fs.readFileSync(process.env.RUNNER_TEMP+"/d12-series-typecheck.log","utf8");
+          const counts={};
+          for(const line of log.split(/\r?\n/)){
+            const code=line.match(/error TS\d+/)?.[0];
+            if(code)counts[code]=(counts[code]??0)+1;
+            const own=line.match(/(essay-(?:activity-system|activity-redesign|team-activity|cooperation-activity|learning-activity)|software-activity-study|first-essay-frame|software\.index|science\.publications\.\$slug)\.tsx?\(\d+,\d+\)/);
+            if(own&&code)console.log("SERIES_DIAGNOSTIC="+own[0]+":"+code);
+          }
+          console.log("TSC_ERROR_COUNTS="+JSON.stringify(counts));
+          for(const [label,re] of [["MODULE",/Could not resolve|Cannot find module/],["SYNTAX",/Unexpected token|SyntaxError/],["MEMORY",/heap out of memory/],["BUILD",/Build failed|error during build/]])if(re.test(log))console.log("BUILD_CLASS="+label);
+          JS
+            exit 1
+          fi
+          test -f .output/server/index.mjs
+          test -d .output/public
+          echo "TYPECHECK=PASS"
+          echo "VITE_SSR=PASS"
+      - name: Check seven pages from the built SSR server
+        if: ${{ always() && steps.build.outcome == 'success' }}
+        shell: bash
+        working-directory: .private/site
+        run: |
+          set -euo pipefail
+          HOST=127.0.0.1 PORT=4319 NITRO_HOST=127.0.0.1 NITRO_PORT=4319 node .output/server/index.mjs > "$RUNNER_TEMP/d12-series-server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4319/software/ >/dev/null 2>&1; then ready=1; break; fi
+            if ! kill -0 "$pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          if [ "$ready" != 1 ]; then echo "SSR_SERVER=FAIL"; exit 1; fi
+          echo "SSR_SERVER=PASS"
+          if node --import tsx scripts/check-software-series-ssr.mjs http://127.0.0.1:4319 > "$RUNNER_TEMP/d12-series-ssr.log" 2>&1; then
+            echo "SERIES_SSR=PASS"
+            grep -E '^\{"pages":7,"studies":5,"checks":[0-9]+,' "$RUNNER_TEMP/d12-series-ssr.log"
+          else
+            echo "SERIES_SSR=FAIL"
+            grep -oE 'AssertionError[^:]*: (HTTP|complete SSR|heading|canonical|overview link|catalogue link|article|title|interactive initial render|navigation|series overview)( S0[1-5])?' "$RUNNER_TEMP/d12-series-ssr.log" | head -3 || true
+            exit 1
+          fi
+      - name: Remove private checkout and temporary logs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf .private/site
+          rm -f "$RUNNER_TEMP"/d12-series-*.log
+          test ! -e .private/site
+          echo "PRIVATE_CHECKOUT_REMOVED=PASS"
