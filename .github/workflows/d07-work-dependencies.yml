@@ -1,14 +1,14 @@
-name: D07 isolated final rendering recovery and original T3 build
+name: D07 lossless TOP1000 runtime catalogue and canonical integrated build
 on:
   push:
     branches:
-      - 'ci/once/d07-final-render-recovery/d0f8eecbe8c9d9c11ee224962c3a6979f6aded0b'
+      - 'ci/once/d07-runtime-catalog-pack/d9fdbffd42f01e49ad96990eb02c22b049185afd'
     paths:
-      - '.github/ci-requests/d07-final-render-recovery.json'
+      - '.github/ci-requests/d07-runtime-catalog-pack.json'
 permissions:
   contents: read
 concurrency:
-  group: d07-final-render-recovery
+  group: d07-runtime-catalog-pack
   cancel-in-progress: false
 jobs:
   source:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-final-render-recovery.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-runtime-catalog-pack.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-final-render-recovery.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-runtime-catalog-pack.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 isolated final rendering recovery and original T3 build","site":"d0f8eecbe8c9d9c11ee224962c3a6979f6aded0b","domain":"e6d0035b42931d62a96e83f4c7dc0333e450259a","siteTree":"e77f68cb9ed9346c570ff27463433dbcb304907c","domainTree":"847f660649f57cdf8ad72dd9f800b79904f9ac1a","scope":"final-render-recovery-build","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 lossless TOP1000 runtime catalogue and canonical integrated build","site":"d9fdbffd42f01e49ad96990eb02c22b049185afd","domain":"e6d0035b42931d62a96e83f4c7dc0333e450259a","siteTree":"320cf8e46453c1465ff0bb681444ed5772eb4f77","domainTree":"847f660649f57cdf8ad72dd9f800b79904f9ac1a","scope":"catalog-pack-and-build","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -57,17 +57,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: d0f8eecbe8c9d9c11ee224962c3a6979f6aded0b
+          ref: d9fdbffd42f01e49ad96990eb02c22b049185afd
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 3
           path: private/site
       - name: Verify both exact source trees and mirrored technologies
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = 'd0f8eecbe8c9d9c11ee224962c3a6979f6aded0b'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'e77f68cb9ed9346c570ff27463433dbcb304907c'
+          test "$(git -C private/site rev-parse HEAD)" = 'd9fdbffd42f01e49ad96990eb02c22b049185afd'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '320cf8e46453c1465ff0bb681444ed5772eb4f77'
           test "$(git -C private/domain rev-parse HEAD)" = 'e6d0035b42931d62a96e83f4c7dc0333e450259a'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '847f660649f57cdf8ad72dd9f800b79904f9ac1a'
           python3 - <<'PY'
@@ -114,15 +114,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 'f645d05eb1e9c60eb3ec10eab3591ef7ee82de8a'
+          test "$(git rev-parse HEAD~2)" = 'd0f8eecbe8c9d9c11ee224962c3a6979f6aded0b'
           python3 - <<'PY'
           import subprocess
-          changed=set(subprocess.check_output(['git','diff','--name-only','HEAD^','HEAD'],text=True).splitlines())
-          assert changed=={'t2-site-module/uslugovod/ServiceFinalReviewPanel.tsx','scripts/tests/d07-service-final-review.test.mjs'}
-          print('D07_BUILD_RECOVERY_DELTA=2/2')
+          changed=set(subprocess.check_output(['git','diff','--name-only','HEAD~2','HEAD'],text=True).splitlines())
+          assert changed=={'scripts/build-d07-integrated-site.mjs','scripts/prepare-d07-t3-host.mjs','t2-site-module/uslugovod/service-criteria.ts','t2-site-module/uslugovod/service-plan-suggestions.ts','t2-site-module/uslugovod/module.ts','package.json','t2-site-module/uslugovod/service-runtime-catalog-codec.mjs','t2-site-module/uslugovod/service-runtime-catalog-codec.d.mts','t2-site-module/uslugovod/service-runtime-catalogs.ts','scripts/lib/d07-pack-runtime-catalogs.mjs','scripts/tests/d07-runtime-catalog-pack.test.mjs'}
+          print('D07_BUILD_RECOVERY_DELTA=11/11')
           print('D07_SOURCE_REGRESSION_PREVIOUS=46367756950')
           PY
-          node --import tsx --test scripts/tests/d07-service-final-review.test.mjs > "$RUNNER_TEMP/d07-regression.log" 2>&1
+          node --import tsx --test --test-concurrency=2 scripts/tests/d07-runtime-catalog-pack.test.mjs scripts/tests/d07-runtime-module-docs.test.mjs scripts/tests/d07-order-editor-service-choice.test.mjs scripts/tests/d07-workspace-stages.test.mjs scripts/tests/d07-operation-review.test.mjs scripts/tests/d07-service-final-review.test.mjs scripts/tests/d07-documented-service-criteria.test.mjs scripts/tests/d07-t3-professional-tool-criteria.test.mjs scripts/tests/d07-private-release.test.mjs scripts/tests/d07-host-module-tsx-parse.test.mjs scripts/tests/d07-source-scope-regression.test.mjs > "$RUNNER_TEMP/d07-regression.log" 2>&1
           echo D07_TARGETED_REGRESSION=PASS
       - name: Report only targeted numerical evidence and safe failure locations
         if: ${{ always() && steps.install.outcome == 'success' }}
@@ -144,7 +144,7 @@ jobs:
           for kind in ('ReferenceError','TypeError','AssertionError','SyntaxError'):
               if re.search(r'\b'+kind+r'\b',s): print('D07_TEST_EXCEPTION_CLASS='+kind)
           PY
-      - name: TypeScript check for final navigation changes
+      - name: TypeScript check for catalogue activation
         working-directory: private/site
         shell: bash
         run: |
@@ -254,7 +254,7 @@ jobs:
                           if code in exact or code.startswith(prefixes): codes.add(code)
                       m=re.search(r'\b([A-Za-z]+Error|Error|Exception)\b',line)
                       if m: print('D07_BUILD_EXCEPTION_CLASS='+m.group(1))
-                  if re.fullmatch(r'D07_RUNTIME_DOCUMENTS_EXCLUDED=\d+|D07_RUNTIME_RESEARCH_REPORTS_EXCLUDED=\d+|D07_BUILD_STAGE_(?:START|PASS)=[a-z0-9-]+|D07_INTEGRATED_[A-Z_]+=PASS|D07_PUBLIC_BUILD_STEP_(?:START|PASS)=[a-zA-Z0-9:_-]+',line):
+                  if re.fullmatch(r'D07_CATALOG_[A-Z_]+=\d+|D07_CATALOG_BYTE_ROUNDTRIP=PASS|D07_RUNTIME_DOCUMENTS_EXCLUDED=\d+|D07_RUNTIME_RESEARCH_REPORTS_EXCLUDED=\d+|D07_BUILD_STAGE_(?:START|PASS)=[a-z0-9-]+|D07_INTEGRATED_[A-Z_]+=PASS|D07_PUBLIC_BUILD_STEP_(?:START|PASS)=[a-zA-Z0-9:_-]+',line):
                       print('D07_BUILD_PROGRESS='+line)
                   if line.startswith('{') and line.endswith('}'):
                       try: obj=json.loads(line)
