@@ -1,4 +1,4 @@
-name: Agent 0.6.7 W08.25 original method authoring
+name: Agent 0.6.7 W08.26 Workspace editor
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/**']
@@ -22,14 +22,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
-          ref: 8fb1d374ef625cb0866837b06efdbfd0c3e4a662
+          ref: 0eb8479e72482bb5c48a40c38cc62dbfad1d68ee
           path: exact-core
           persist-credentials: false
           show-progress: false
       - name: Exact original T3 inputs
         run: |
-          test "$(git -C exact-core rev-parse HEAD)" = "8fb1d374ef625cb0866837b06efdbfd0c3e4a662"
-          test "$(git -C exact-core rev-parse 'HEAD^{tree}')" = "fd2ab463212ffa454866146b3c9a5ab15c9e834c"
+          test "$(git -C exact-core rev-parse HEAD)" = "0eb8479e72482bb5c48a40c38cc62dbfad1d68ee"
+          test "$(git -C exact-core rev-parse 'HEAD^{tree}')" = "e5ac96483610aad4a2c90d790ccfb0740e88ca78"
       - name: Original T3 native Workflow, Control and transport regressions
         working-directory: exact-core/packages/t3-core
         run: |
@@ -43,7 +43,7 @@ jobs:
         run: npm run typecheck
       - name: Workspace DOM and Host regressions
         working-directory: exact-core/packages/t3-core
-        run: npx vitest run --config vitest.t3-product.config.mjs tests/workspace-method-route-selection.dom.test.tsx tests/t3-d1-signed-selected-workspace.dom.test.tsx tests/rich-workspace-read-model.dom.test.tsx tests/workspace-host-runtime.test.ts
+        run: npx vitest run --config vitest.t3-product.config.mjs tests/workspace-method-authoring.dom.test.tsx tests/workspace-method-route-selection.dom.test.tsx tests/t3-d1-signed-selected-workspace.dom.test.tsx tests/rich-workspace-read-model.dom.test.tsx tests/workspace-host-runtime.test.ts
       - name: Actual product Vite and static routes
         working-directory: exact-core/packages/t3-core
         run: npm run build
