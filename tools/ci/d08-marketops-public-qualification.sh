@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$GITHUB_WORKSPACE"
-test "$(git -C site rev-parse HEAD)" = '62b2e85ff403333f08fd5b9cc83f8107b613582c'
-test "$(git -C site rev-parse HEAD^{tree})" = '257e6f6d70fb00cdf34441771002c85ebcd53399'
+test "$(git -C site rev-parse HEAD)" = '2cbc4382aa6d41c7622d7a949644a2fb131d3d8a'
+test "$(git -C site rev-parse HEAD^{tree})" = 'a6d0463a2d8a282d71964a54a5f91cb02784e850'
 export CI=true
 export PUPPETEER_SKIP_DOWNLOAD=1
 export NODE_OPTIONS="--max-old-space-size=6144"
@@ -20,6 +20,7 @@ gate PUBLIC_LOCK npm run check:npm-lock
 gate PUBLIC_UI npm run check:public-ui
 gate PUBLIC_TYPES npm run check:types
 gate PUBLIC_LINT npm run lint
+gate PUBLIC_ADAPTERS npm run test:d08:adapters
 gate PUBLIC_RETENTION npm run test:d08:t3:retention
 gate PUBLIC_PRERENDER_UNIT npm run test:d08:prerender
 chrome="$(command -v google-chrome || command -v chromium || true)"

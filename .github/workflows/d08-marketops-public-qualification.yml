@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
       - name: Admit exactly one frontend-only request
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-public-qualification --profile frontend-only-no-domain-acceptance --revision site=62b2e85ff403333f08fd5b9cc83f8107b613582c --reason qualify-public-dependency-pruning-and-route-loading
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-public-qualification --profile frontend-only-no-domain-acceptance --revision site=2cbc4382aa6d41c7622d7a949644a2fb131d3d8a --reason qualify-tool-catalog-isolation-and-full-site-adapters
       - name: Confirm existing site read permission only
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
@@ -37,10 +37,15 @@ jobs:
             exit 1
           fi
           echo D08_SITE_READ_SCOPE=PASS
+          if gh api repos/Faust-S/market-ops --jq '.id' >/dev/null 2>&1; then
+            echo D08_DOMAIN_READ_SCOPE=PASS
+          else
+            echo D08_DOMAIN_READ_SCOPE=UNAVAILABLE
+          fi
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops.ru
-          ref: 62b2e85ff403333f08fd5b9cc83f8107b613582c
+          ref: 2cbc4382aa6d41c7622d7a949644a2fb131d3d8a
           path: site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}

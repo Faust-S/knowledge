@@ -50,7 +50,20 @@ def main(path):
             emit(label, observed[route])
     complete = all(route in observed for route in ROUTES)
     print("D08_PUBLIC_JS_MEASUREMENT=" + ("PASS" if complete else "FAIL"))
-    return 0 if complete else 1
+    if not complete:
+        return 1
+    # These measured pages need no partner catalog at initial load.
+    independent = ("/", "/business/", "/tools/", "/tools/launch-map/",
+                   "/tools/launch-budget/", "/tools/supplier-check/")
+    isolated = all(not observed[r]["fullCatalog"] and not observed[r]["catalogIndex"]
+                   for r in independent)
+    # The catalog and individual profile must still have their own data.
+    retained = (observed["/catalog/"]["catalogIndex"] and
+                observed["/categories/legal/"]["catalogIndex"] and
+                observed["/partners/:slug/"]["fullCatalog"])
+    print("D08_PUBLIC_CATALOG_ISOLATION=" + ("PASS" if isolated else "FAIL"))
+    print("D08_PUBLIC_CATALOG_DATA_RETAINED=" + ("PASS" if retained else "FAIL"))
+    return 0 if isolated and retained else 1
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1]))
