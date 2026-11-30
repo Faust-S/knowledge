@@ -21,7 +21,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: 140828a3e529f1e9a9616879cbc30b6c64414b2d
+          ref: 82243248ccf4028472b06fcee7f3ea989083dce4
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -32,7 +32,7 @@ jobs:
           bun-version: latest
       - name: Exact source and independent native Node checks
         run: |
-          test "$(git rev-parse HEAD)" = '140828a3e529f1e9a9616879cbc30b6c64414b2d' || exit 1
+          test "$(git rev-parse HEAD)" = '82243248ccf4028472b06fcee7f3ea989083dce4' || exit 1
           echo 'SOURCE_IDENTITY=PASS'
           node --test scripts/check-akis-economics.test.mjs > "$RUNNER_TEMP/economics-tests.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/economics-tests.log" || true; echo 'ECONOMICS_NODE=FAIL'; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/economics-tests.log"
