@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-kernel-schema-version",
+  "prepared_sha": "deb4a767cebb0f864b2c53c812dfea269f8a8805",
+  "profile": "kernel-schema-version",
+  "revisions": {
+    "domain": "8dc7153492eb0f98bd804b64d2a41a9a8f666315",
+    "t3": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
