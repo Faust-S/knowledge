@@ -92,4 +92,27 @@ jobs:
           console.log('STATIC_AKIS_FAMILY=PASS');
           NODE
           test "$status" = 0
+      - name: Exercise the actual static hosting tree in Firefox (no SSR)
+        env:
+          AKIS_TEST_ORIGIN: http://127.0.0.1:4179
+        run: |
+          command -v firefox >/dev/null || { echo 'FIREFOX_MISSING'; exit 1; }
+          command -v geckodriver >/dev/null || { echo 'GECKODRIVER_MISSING'; exit 1; }
+          node --check scripts/check-akis-economics-firefox.mjs
+          python3 -m http.server 4179 --bind 127.0.0.1 --directory dist-static > "$RUNNER_TEMP/akis-static-browser-server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=0; for i in $(seq 1 30); do if curl -fsS --max-time 5 http://127.0.0.1:4179/science/akis-economics/ -o "$RUNNER_TEMP/akis-static-served.html"; then ready=1; break; fi; sleep 1; done
+          test "$ready" = 1 || { echo 'STATIC_HTTP=FAIL'; exit 1; }
+          cmp -s "$RUNNER_TEMP/akis-static-served.html" dist-static/science/akis-economics/index.html || { echo 'STATIC_BYTES=FAIL'; exit 1; }
+          echo 'STATIC_BYTES=PASS'
+          for page in akis akis-model akis-production akis-operator akis-interfirm; do
+            curl -fsS --max-time 10 "http://127.0.0.1:4179/science/$page/" -o "$RUNNER_TEMP/akis-static-served.html"
+            cmp -s "$RUNNER_TEMP/akis-static-served.html" "dist-static/science/$page/index.html" || { echo 'STATIC_BYTES=FAIL'; exit 1; }
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4179/science/akis-absent-probe/)" = 404
+          echo 'STATIC_HTTP=PASS'
+          node scripts/check-akis-economics-firefox.mjs > "$RUNNER_TEMP/akis-static-firefox.log" 2>&1 || { grep -E '^AKIS_(FIREFOX|BROWSER_ENGINE)' "$RUNNER_TEMP/akis-static-firefox.log" || true; echo 'STATIC_BROWSER=FAIL'; exit 1; }
+          grep -E '^AKIS_(FIREFOX|BROWSER_ENGINE)' "$RUNNER_TEMP/akis-static-firefox.log"
+          echo 'STATIC_BROWSER=PASS'
       # This qualification does not publish or upload the private site, HTML, screenshots, or archive.
