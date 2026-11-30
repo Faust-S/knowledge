@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-release-hygiene-public",
+  "prepared_sha": "e21e1cdfa2d6f3f4c2f0fc439dfe2651fa57bfcd",
+  "profile": "release-hygiene-public",
+  "revisions": {
+    "site": "e7f76d61be2e90ac93968d30ffa0dd94572f994d"
+  }
+}
