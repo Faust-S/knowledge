@@ -1,0 +1,23 @@
+{
+  "site": "d0233f462f36a9c6458b41a436c94bda43fe515e",
+  "siteTree": "32070c4a7994f997e3738e9f41aac2f73ae51e04",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "coreTree": "a47dcb97a932a9cc77b8870fdbba87bedd349ab3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "archive": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+  "evidence": "c9efd9f549dd4fba129dd462a1ec58b84958d1db",
+  "packager": "32abdac07955c65f3f55086d166cbbc9c24ac3e1",
+  "retention": "be7e994af3aba9837d6ee2c3ce17373e47dd1cdc",
+  "retentionBranch": "test/2026-11-25-d06-t3-production-inputs-ready",
+  "qualifiedRun": 46475926763,
+  "qualifiedJob": 142049954091,
+  "qualifiedRequest": "57ab05d83b654d116573ead0a227da1d99f86f53",
+  "attempt": 1,
+  "profile": "t3-040-qualified-build-and-private-rest-archive-only",
+  "schema": "IWXA_CI_ONCE/1",
+  "retentionApiBlob": "5e1073497d77e402cd3764e4075def3ba6b82052",
+  "priorDeliveryRun": 46490501145,
+  "workflow": "d06-qualified-archive-rest-delivery",
+  "prepared": "878e93e77aa81fedd9726035bac80e24f13388b7",
+  "reason": "Owner requested continuing archive delivery. Use the official Git Data API with existing authorized DOMEN on exactly the same unprotected private branch. Actual receipt write and readback before build; stop on denial or conflict. No force, no permission changes, no public artifact, no product regression."
+}
