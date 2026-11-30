@@ -1,0 +1,54 @@
+name: Admin Center 0.6 management evidence visualization and next action
+on:
+  push:
+    branches: ['ci/once/kernel-protected-history-candidate/2a85af7bb28c84eba3e2a69f4191707d3347c107']
+    paths: ['.github/workflows/admin06-management-evidence-visualization.yml']
+permissions:
+  contents: read
+concurrency:
+  group: admin06-management-evidence-visualization
+  cancel-in-progress: false
+jobs:
+  center-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: 'b4664bfb81d43dcc9a866c75386f4fb14d4699da'
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Atlas
+          ref: ec2a48aecb2efe1ca3a97739977be6992d4b8a60
+          path: vendor/atlas
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Br-test
+          ref: 7cfb17870042cac824644140b7f0a587e244a20e
+          path: vendor/brtest
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact presentation source and management evidence/navigation
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 'b4664bfb81d43dcc9a866c75386f4fb14d4699da'
+          python3 - <<'PY'
+          import subprocess
+          paths=set(subprocess.check_output(['git','diff','--name-only','8da00dd7aac31ec795a7c63f482b0dcc812fec6c','HEAD'],text=True).splitlines())
+          expected={'src/management-overview.mjs','src/ManagementWorkQueue.tsx','src/ManagementHolderScreen.tsx','src/ManagementTaskPanel.tsx','src/ManagementResultPanel.tsx','src/admin-v8.css','tests/management-overview.test.mjs'}
+          assert paths==expected, 'CENTER_PRESENTATION_SCOPE_CHANGED'
+          print('CENTER_PRESENTATION_SCOPE=PASS')
+          PY
+          node --test tests/management-analysis-followup.test.mjs tests/management-overview.test.mjs tests/workspace-result-review.test.mjs
+      - name: Existing full Center source regression and TypeScript Vite
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+          npm run build
