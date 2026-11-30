@@ -1,7 +1,8 @@
 """Source-level Windows qualification: actual original Agent IPC receives
 one Task signed by an independently enrolled department manager.
 Optional attachment uses the actual original Host and T2 session in a Node
-platform witness. No model execution, seat bypass or installed GUI claim.
+platform witness. Optional real-model execution uses the original Agent Core.
+No seat bypass or installed GUI claim.
 All public evidence is bounded; the exact expected Task is local only.
 """
 import hashlib
@@ -63,19 +64,41 @@ def open_real_core(root, agent):
                 engine.corporate_t3.worker.resolve() ==
                 (agent / "runtime" / "t3_original_employee_worker.mjs").resolve(),
                 "ADMIN06_NATIVE_REAL_CORE_OWNER_CHANGED")
-        phase("REAL_LOCAL_MODEL_BINDING")
+        # Distinguish the actual HTTP transport, user source selection,
+        # inventory and exact provider binding. Never log prompts, config,
+        # response bodies, paths, exception arguments or environment values.
+        from adapters.http_util import json_request
+        phase("REAL_LOCAL_MODEL_HTTP_VERSION")
+        _, _, version = json_request(ENDPOINT + "/api/version", method="GET",
+                                      timeout=2.0, allow_insecure_http=True)
+        require(version.get("version") == "0.34.1", "ADMIN06_NATIVE_MODEL_VERSION_CHANGED")
+        phase("REAL_LOCAL_MODEL_HTTP_TAGS")
+        _, _, tags = json_request(ENDPOINT + "/api/tags", method="GET",
+                                   timeout=2.0, allow_insecure_http=True)
+        digest = os.environ.get("ADMIN06_NATIVE_REAL_MODEL_DIGEST", "")
+        require(HEX.fullmatch(digest) is not None and
+                sum(r.get("name") == MODEL and r.get("digest") == digest
+                    for r in tags.get("models", [])) == 1,
+                "ADMIN06_NATIVE_MODEL_DIRECT_CATALOG_REQUIRED")
+        phase("REAL_LOCAL_MODEL_CONNECT_SOURCE")
         if engine.local_ai.selection.get("source_confirmed") is not True:
             engine.local_ai_connect_source("USER_LOOPBACK_ENDPOINT", endpoint=ENDPOINT, confirmed=True)
+        phase("REAL_LOCAL_MODEL_SOURCE_READBACK")
         observed = engine.local_ai.status()
-        digest = os.environ["ADMIN06_NATIVE_REAL_MODEL_DIGEST"]
+        require(observed.get("runtime_endpoint") == ENDPOINT and
+                observed.get("source_confirmed") is True and
+                observed.get("model_source") == "USER_LOOPBACK_ENDPOINT",
+                "ADMIN06_NATIVE_REAL_MODEL_SOURCE_CHANGED")
         require(HEX.fullmatch(digest) is not None and observed.get("daemon_ready") is True and
                 sum(r.get("name") == MODEL and r.get("digest") == digest
                     for r in observed.get("local_models", [])) == 1,
                 "ADMIN06_NATIVE_REAL_MODEL_WEIGHTS_REQUIRED")
+        phase("REAL_LOCAL_MODEL_SELECT_WEIGHTS")
         if (engine.local_ai.selection.get("name") != MODEL or
                 engine.local_ai.selection.get("digest") != digest):
             engine.local_ai_select_model(name=MODEL, digest=digest,
                                          mode="USER_SELECTED_LOCAL", confirmed=True)
+        phase("REAL_LOCAL_MODEL_ACTIVATION_READBACK")
         ready = engine.local_ai.status()
         require(ready.get("ready_for_activation") is True and
                 ready.get("selected_model") == MODEL and
@@ -222,8 +245,39 @@ def cold_signed_model(port, engine, model_digest, proof_root):
             "ADMIN06_NATIVE_REAL_COLD_RESULT_OR_REPLAY")
     return {k: v for k, v in proof.items() if k != "runRecords"}
 
+def binding_probe():
+    """Independent Windows diagnostic, no corporate authority or Task.
+    Read the same Core model binding cold; never edit its saved selection.
+    """
+    root = Path(os.environ["ADMIN06_NATIVE_MODEL_PROBE_ROOT"])
+    agent = Path(os.environ["ADMIN06_NATIVE_ROLE_AGENT_ROOT"])
+    with redirect_stdout(sys.stderr):
+        engine, digest = open_real_core(root, agent)
+        try:
+            phase("REAL_LOCAL_MODEL_PROBE_IDENTITY")
+            identity = engine.local_ai.selected_agent_model_identity()
+            require(identity is not None and identity.get("model_id") == MODEL and
+                    identity.get("model_digest") == digest and
+                    identity.get("endpoint") == ENDPOINT,
+                    "ADMIN06_NATIVE_MODEL_PROBE_IDENTITY_CHANGED")
+            marker = root / "model-binding-proof.json"
+            if marker.exists():
+                require(json.loads(marker.read_text(encoding="utf-8")) == identity,
+                        "ADMIN06_NATIVE_MODEL_PROBE_COLD_CHANGED")
+                outcome = "COLD"
+            else:
+                with marker.open("x", encoding="utf-8") as out:
+                    json.dump(identity, out, sort_keys=True)
+                outcome = "FRESH"
+        finally:
+            engine.corporate_t3.close()
+    print(json.dumps({"verified": True, "mode": "MODEL_BINDING_PROBE",
+                      "outcome": outcome}, separators=(",", ":")), flush=True)
+
 def main():
     mode = os.environ["ADMIN06_NATIVE_ROLE_WORKER_MODE"]
+    if mode == "MODEL_BINDING_PROBE":
+        return binding_probe()
     require(mode in ("RECEIVE", "COLD", "ATTACHED_WRITE", "ATTACHED_COLD",
                      "ATTACHED_EXECUTE", "ATTACHED_RESULT_COLD"), "ADMIN06_NATIVE_WORKER_MODE")
     attached_mode = mode.startswith("ATTACHED_")
@@ -448,8 +502,35 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         code = str(exc)
-        print("ADMIN06_NATIVE_ROLE_WORKER_FAILURE_PHASE", _phase)
-        print("ADMIN06_NATIVE_ROLE_WORKER_FAILURE",
-              code if re.fullmatch(r"(?:T3|INTEROP|ADMIN06|CORPORATE_RECIPIENT|CORPORATE_CONSUMER|CORP_SEAT|CORP)_[A-Z0-9_]{2,105}", code)
-              else "UNCLASSIFIED")
+        # Only known public diagnostic codes or exception categories are
+        # allowed. Unknown exception text may contain private path/data.
+        local_codes = {
+            "ollama_not_running", "ollama_protocol_incompatible", "ollama_internal_error",
+            "ollama_version_unsupported", "ollama_inventory_invalid", "ollama_inventory_duplicate_identity",
+            "ollama_binding_save_failed", "ollama_selection_invalid", "ollama_selection_reparse_forbidden",
+            "ollama_private_endpoint_invalid", "ollama_endpoint_required",
+            "ollama_model_catalog_changed", "ollama_qualified_identity_required",
+            "explicit_ollama_source_confirmation_required", "explicit_ollama_model_confirmation_required",
+            "explorer_install_receipt_missing", "explorer_install_receipt_unreadable",
+            "explorer_install_receipt_invalid", "ollama_runtime_not_selected",
+            "ollama_source_invalid", "model_transfer_in_progress_source_locked",
+            "invalid_timeout", "invalid_json_response", "invalid_http_url",
+            "insecure_http_non_loopback_forbidden", "response_too_large",
+            "network_error:TimeoutError", "network_error:ConnectionRefusedError",
+            "network_error:OSError", "network_error:PermissionError",
+            "network_error:ConnectionResetError", "http_400", "http_404", "http_500", "http_503",
+        }
+        if code in local_codes:
+            safe = "LOCAL_" + code.replace(":", "_").upper()
+        elif re.fullmatch(r"(?:T3|INTEROP|ADMIN06|CORPORATE_RECIPIENT|CORPORATE_CONSUMER|CORP_SEAT|CORP)_[A-Z0-9_]{2,105}", code):
+            safe = code
+        else:
+            kind = type(exc).__name__
+            safe = {"KeyError": "EXCEPTION_KEY_ERROR", "TypeError": "EXCEPTION_TYPE_ERROR",
+                    "ValueError": "EXCEPTION_VALUE_ERROR", "PermissionError": "EXCEPTION_PERMISSION_ERROR",
+                    "OSError": "EXCEPTION_OS_ERROR", "FileNotFoundError": "EXCEPTION_FILE_NOT_FOUND",
+                    "AttributeError": "EXCEPTION_ATTRIBUTE_ERROR", "AssertionError": "EXCEPTION_ASSERTION",
+                    "HTTPProviderError": "EXCEPTION_HTTP_PROVIDER", "ExplorerLocalAIError": "EXCEPTION_LOCAL_AI"}.get(kind, "UNCLASSIFIED")
+        print("ADMIN06_NATIVE_ROLE_WORKER_FAILURE_PHASE", _phase, flush=True)
+        print("ADMIN06_NATIVE_ROLE_WORKER_FAILURE", safe, flush=True)
         raise SystemExit(1)
