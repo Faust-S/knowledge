@@ -1,4 +1,4 @@
-name: D04 T3 0.4.0 indexability and resource qualification
+name: D04 T3 0.4.0 regression and isolated tool qualification
 on:
   workflow_dispatch:
   push:
@@ -31,8 +31,8 @@ jobs:
         run: |
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d04-t3-training-detail-qualification \
-            --profile t3-040-product-audit-indexability-footprint \
-            --revision site=3fa687a1b65225d02c9233ef04024338e6ad5393 \
+            --profile t3-040-product-regression-isolated-tools \
+            --revision site=fb0fe6016acf8e8202da3ee4320ba5d1bd95f889 \
             --revision subject=02b687af0a7aaa5cc3f6f276620ad42dc0229297 \
             --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
             --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: 3fa687a1b65225d02c9233ef04024338e6ad5393
+          ref: fb0fe6016acf8e8202da3ee4320ba5d1bd95f889
           token: ${{ secrets.DOMEN }}
           path: d04-private/site
           persist-credentials: false
@@ -74,8 +74,8 @@ jobs:
       - name: Verify immutable identities and canonical nutrition copies
         run: |
           set -euo pipefail
-          test "$(git -C d04-private/site rev-parse HEAD)" = "3fa687a1b65225d02c9233ef04024338e6ad5393"
-          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "98c84562df18fe690c4e029ded7b911d05de256c"
+          test "$(git -C d04-private/site rev-parse HEAD)" = "fb0fe6016acf8e8202da3ee4320ba5d1bd95f889"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "18a8088a2981fe84924d4785999ad743fd17fdb2"
           test "$(git -C d04-private/subject rev-parse HEAD)" = "02b687af0a7aaa5cc3f6f276620ad42dc0229297"
           test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "a6b912b88f134a86bcce9ee7a1635f02b751fa06"
           test "$(git -C original-platform rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
@@ -186,6 +186,13 @@ jobs:
               rows = json.load(open(sys.argv[1], encoding="utf-8"))
               counts = collections.Counter((m.get("severity"), m.get("ruleId") or "parser") for row in rows for m in row.get("messages", []))
               print("D04_LINT_FILES="+str(len(rows)))
+              import hashlib
+              for row in rows:
+                  for m in row.get("messages", []):
+                      rule=m.get("ruleId") or "parser"
+                      if m.get("severity")==2 and re.fullmatch(r"[a-zA-Z0-9@/_-]+",rule):
+                          name=row.get("filePath","").split("/d04-private/site/",1)[-1]
+                          print("D04_LINT_LOCATION="+hashlib.sha256(name.encode()).hexdigest()[:16]+";LINE="+str(int(m.get("line",0)))+";RULE="+rule)
               for (severity, rule), count in sorted(counts.items(), key=lambda x: (-x[1], str(x[0]))):
                   if re.fullmatch(r"[a-zA-Z0-9@/_-]+", rule):
                       print("D04_LINT_RULE="+str(severity)+";"+rule+";"+str(count))
@@ -255,7 +262,7 @@ jobs:
               echo "D04_PUBLICATION_CHECK=$name:FAIL"
               failed=1
             fi
-            grep -E '^D04_(LINK_[A-Z_]+=[0-9]+$|HTTP_[A-Z_]+=(PASS|FAIL)$|FOOTPRINT_ROUTE=/[a-z0-9/_-]*;HTML_RAW=[0-9]+;HTML_GZIP=[0-9]+;JS_FILES=[0-9]+;JS_RAW=[0-9]+;JS_GZIP=[0-9]+;CSS_FILES=[0-9]+;CSS_RAW=[0-9]+;CSS_GZIP=[0-9]+$|FOOTPRINT_PUBLIC_PAGES=[0-9]+;MEDIAN_DECLARED_GZIP=[0-9]+;P95_DECLARED_GZIP=[0-9]+;MAX_DECLARED_GZIP=[0-9]+$|FOOTPRINT_SCOPE=HTML_AND_DECLARED_LOCAL_JS_CSS_ONLY$)' "$log" || true
+            grep -E '^D04_(LINK_[A-Z_]+=[0-9]+$|HTTP_[A-Z_]+=(PASS|FAIL)$|FOOTPRINT_ROUTE=/[a-z0-9/_-]*;HTML_RAW=[0-9]+;HTML_GZIP=[0-9]+;JS_FILES=[0-9]+;JS_RAW=[0-9]+;JS_GZIP=[0-9]+;CSS_FILES=[0-9]+;CSS_RAW=[0-9]+;CSS_GZIP=[0-9]+$|FOOTPRINT_PUBLIC_PAGES=[0-9]+;MEDIAN_DECLARED_GZIP=[0-9]+;P95_DECLARED_GZIP=[0-9]+;MAX_DECLARED_GZIP=[0-9]+$|FOOTPRINT_SCOPE=HTML_AND_DECLARED_LOCAL_JS_CSS_ONLY$|EXTERNAL_ASSET_ISSUE=[A-Z_]+;HOST_ID=[0-9a-f]{16};COUNT=[0-9]+$|EXTERNAL_(ASSET_ISSUES|DOCUMENT_LINKS)=[0-9]+$)' "$log" || true
           done
           test "$failed" -eq 0
       - name: Qualification result without private artifacts or browser claims
