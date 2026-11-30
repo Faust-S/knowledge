@@ -30,7 +30,7 @@ function fixture(){
   const kernel={sessionInfo:{contract_version:'1.3.0'},hasOperation:()=>true,
     getWorkspace:async()=>({workspace_id:ws,updated_at:'2026-11-25T00:00:00Z'}),
     listObjects:async()=>structuredClone(rows),listEventsSince:async()=>structuredClone(events),
-    getObject:async(workspace,id)=>({object:structuredClone(rows.find(row=>row.workspace_id===workspace&&row.object_id===id))})};
+    getObject:async(workspace,id)=>{const row=rows.find(row=>row.workspace_id===workspace&&row.object_id===id);return row?{object:structuredClone(row),relations:{incoming:[],outgoing:[]}}:null;}};
   return {rows,events,preview,plan,receipt,kernel};
 }
 test('all imported work rows and exact original event payloads are read independently; not signed acceptance',async()=>{
