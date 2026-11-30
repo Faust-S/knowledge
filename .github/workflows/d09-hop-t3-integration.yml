@@ -26,7 +26,7 @@ jobs:
             origin: https://hop.iwxa.ru:9443
             preview: '1'
     env:
-      SITE_PIN: 749453152041f338daf7eadd7ff0ff2ae3b828f9
+      SITE_PIN: 2b6c01b6236a71208fb8b197949dd88cf0865e0b
       SUBJECT_PIN: 5af3e5b3fb158ea995080c1ee320e182774793a6
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
@@ -44,7 +44,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-release-completion-audit --revision site=749453152041f338daf7eadd7ff0ff2ae3b828f9 --revision subject=5af3e5b3fb158ea995080c1ee320e182774793a6 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-release-completion-audit --revision site=2b6c01b6236a71208fb8b197949dd88cf0865e0b --revision subject=5af3e5b3fb158ea995080c1ee320e182774793a6 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -78,7 +78,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 229360265e078ec557003701ef667cc716a833ae" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN a39c935c87aa94c26dd5383b4f9dded71f887719" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -167,7 +167,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/harbor-actors.ts)" = 0d9bd06f1eb4c1e4cd54120557f81161fb6ce4b7
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-dialogue-project.test.ts)" = d1d82f9e91e19b0b08bbf26b9cd46cb5ddd8da92
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/FeaturedWorkSpotlight.test.tsx)" = 519f5ca6dfa84697437ab2aa7972405173bea12f
-          test "$(git -C private-site rev-parse HEAD:package.json)" = 058bb7aff2738efab8e6d26fc2d3a22884abde11
+          test "$(git -C private-site rev-parse HEAD:package.json)" = 79ec274b25b0f7827d34975f2da9276cfa84ee92
           test "$(git -C private-site rev-parse HEAD:scripts/build-d09-site-only.mjs)" = a4114ed0c22cf55c4b62b143a57f1dfabefd158b
           test "$(git -C private-site rev-parse HEAD:scripts/build-featured-work-library.ts)" = d0bf9cb9aeadc787075a6e61c3502d7f9845a406
           test "$(git -C private-site rev-parse HEAD:scripts/check-d09-hosting-dist.mjs)" = 082f65326d2e3a7415286b05935d5a9f1d4402c7
@@ -204,12 +204,12 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:scripts/check-links.ts)" = f9f5aabe0d6b82c67170cf8a35e2f92e1720cf91
           test "$(git -C private-site rev-parse HEAD:tests/d09-link-target.test.mjs)" = fc2f4130b95497a39638881a407a8e16339bcd19
           test "$(git -C private-site rev-parse HEAD:tests/d09-product-route-coverage.browser.ts)" = 0128fe0988e41bb22f07efc48e7b8b69d36176ae
-          test "$(git -C private-site rev-parse HEAD:scripts/lib/release-bundle-audit.ts)" = dc4a20da02897b63130dc8bac0909fd5363a0925
+          test "$(git -C private-site rev-parse HEAD:scripts/lib/release-bundle-audit.ts)" = 83a62711fc401731f5eaf91d4eea91b6c4798210
           test "$(git -C private-site rev-parse HEAD:scripts/check-landing-bundle-boundary.ts)" = 6832d905f30de18ab58373d2ea65556c6d53d5e3
           test "$(git -C private-site rev-parse HEAD:scripts/prerender.ts)" = cb221ba859d0f86d7614b173f6db785052324e12
-          test "$(git -C private-site rev-parse HEAD:scripts/lib/landing-bundle-boundary.mjs)" = ad2c94bae259ffc5e94d5b06a09e605e7c05a6a5
-          test "$(git -C private-site rev-parse HEAD:scripts/lib/landing-bundle-boundary.d.mts)" = 317d2c4b35d9b4fcdb4dc5b6d09ef62914c01f69
-          test "$(git -C private-site rev-parse HEAD:tests/landing-bundle-boundary.test.mjs)" = aff627ac4d0d4f095f3d7339056b4e461599c911
+          test "$(git -C private-site rev-parse HEAD:scripts/lib/landing-bundle-boundary.mjs)" = 3a868d017814129912f77893a0107f75c25e9192
+          test "$(git -C private-site rev-parse HEAD:scripts/lib/landing-bundle-boundary.d.mts)" = 8b08de643d4e1434038066958f190a19fce249e8
+          test "$(git -C private-site rev-parse HEAD:tests/landing-bundle-boundary.test.mjs)" = 45e42d659c74599572a4ac33d75b7c77a2a22139
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/__tests__/GuidedEditor.artwork.test.tsx)" = dab50eec8be3042f1224c366aa21d161bfb7c935
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/__tests__/PixelAvatarDialog.creation.test.tsx)" = 6668b5cd73d7b8b63adfb311d1d6f62781c31e89
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/inspector/StageSequencePanel.tsx)" = 06c2784d995ebf1ba02395952b8400fd5ae36d43
@@ -222,9 +222,10 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/harbor-artwork.ts)" = c9491ad7fd509b6826311297c97c9e814406ec86
           test "$(git -C private-site rev-parse HEAD:src/lib/text-control-characters.ts)" = cc36d3407970cf39cd2f8b83ff0beb1e6e5e64c2
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/text-control-characters.test.ts)" = cfec9870275b90a86aaa90e6e6a9381f658c782c
-          test "$(git -C private-site rev-parse HEAD:scripts/check-no-hop-extension.ts)" = edf870d192c918f2cae116001d0f3d2bf7f94cdc
-          test "$(git -C private-site rev-parse HEAD:scripts/lib/no-hop-extension.ts)" = 2f18b1d6d3e9197cde34464cdb2bb42cb637583a
-          test "$(git -C private-site rev-parse HEAD:tests/d09-legacy-extension.test.mjs)" = c550c4ae75888c5f9fad493207e8c71a38a21ac6
+          test "$(git -C private-site rev-parse HEAD:scripts/check-no-hop-extension.ts)" = 71d0d4f42b04403ef4ea6dfecefc4c17f57befd0
+          test "$(git -C private-site rev-parse HEAD:scripts/lib/no-hop-extension.ts)" = 073ce8eed6297bf0ffc2a6761b902db8bccb7410
+          test "$(git -C private-site rev-parse HEAD:tests/d09-legacy-extension.test.mjs)" = 0d18318e5ec104b207a61b0c71153ff5ae83bf69
+
           echo D09_RUNTIME_STORYBOARD_RESTORED=PASS
           mkdir -p "$RUNNER_TEMP/d09-t3"
           curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
@@ -341,9 +342,28 @@ jobs:
           then echo "D09_SOURCE_AUDIT lint:code PASS"; else echo "D09_SOURCE_AUDIT lint:code FAIL"; failed=1; fi
           if node --experimental-strip-types --test tests/d09-legacy-extension.test.mjs > "$RUNNER_TEMP/d09-t3/LEGACY-TEST.log" 2>&1; then echo D09_LEGACY_EXTENSION_TESTS=PASS; else echo D09_LEGACY_EXTENSION_TESTS=FAIL; failed=1; fi
           if node --test tests/d09-release-cleanliness.test.mjs > "$RUNNER_TEMP/d09-t3/CLEAN-TEST.log" 2>&1; then echo D09_RELEASE_CLEAN_TESTS=PASS; else echo D09_RELEASE_CLEAN_TESTS=FAIL; failed=1; fi
-          if node scripts/audit-d09-release.mjs source > "$RUNNER_TEMP/d09-t3/SOURCE-INVENTORY.log" 2>&1; then
+          if D09_RELEASE_AUDIT_REPORT="$RUNNER_TEMP/d09-t3/source-inventory.json" node scripts/audit-d09-release.mjs source > "$RUNNER_TEMP/d09-t3/SOURCE-INVENTORY.log" 2>&1; then
             grep '^D09_RELEASE_SOURCE_AUDIT=' "$RUNNER_TEMP/d09-t3/SOURCE-INVENTORY.log"
             echo D09_SOURCE_INVENTORY=PASS
+            node --input-type=module <<'DEPENDENCY_REVIEW'
+          import {readFileSync,existsSync} from "node:fs";
+          import {execFileSync} from "node:child_process";
+          import {createHash} from "node:crypto";
+          const digest=x=>createHash("sha256").update(x).digest("hex").slice(0,16);
+          const inventory=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d09-t3/source-inventory.json","utf8"));
+          const candidates=inventory.findings.filter(row=>row.kind==="dependency-review-candidate");
+          const paths=execFileSync("git",["ls-files","-z"],{encoding:"utf8"}).split("\0").filter(p=>/\.(?:[cm]?[jt]sx?|css|html|json|ya?ml)$/.test(p)&&!/(?:^|\/)(?:package(?:-lock)?\.json|runtime\/|docs\/)/.test(p)&&existsSync(p));
+          const evidence=paths.map(path=>[path,readFileSync(path,"utf8")]);
+          const category=path=>/\/__tests__\/|\.test\.|\.spec\.|^tests\/|^conformance\//.test(path)?"test":/^scripts\/|^vite.*\.ts$|^eslint\.config|^vitest|^tsconfig/.test(path)?"tooling":/\.css$/.test(path)?"styles":/^src\//.test(path)?"source":"other";
+          const review=candidates.map(row=>{
+            const references={source:0,tooling:0,test:0,styles:0,other:0};
+            for(const [path,source] of evidence)if(source.includes(row.name))references[category(path)]++;
+            return {id:digest(row.name),references};
+          });
+          const unreachable=inventory.findings.filter(row=>row.kind==="unreachable-static-candidate"),groups={};
+          for(const row of unreachable){const key=row.path.startsWith("src/components/ui/")?"ui-library":row.path.startsWith("src/hop-core/")?"core":row.path.startsWith("src/templates/")?"templates":row.path.startsWith("src/components/")?"components":row.path.startsWith("src/lib/")?"lib":"other";groups[key]=(groups[key]??0)+1;}
+          console.log("D09_DEPENDENCY_REVIEW="+JSON.stringify({count:review.length,candidates:review,unreachableGroups:groups}));
+          DEPENDENCY_REVIEW
           else
             echo D09_SOURCE_INVENTORY=FAIL
             failed=1
@@ -541,6 +561,7 @@ jobs:
           if npm run build > "$RUNNER_TEMP/d09-t3/build.log" 2>&1; then
             echo D09_T3_BUILD=PASS
             grep -E '^D09_(BUNDLE_AUDIT|RELEASE_CLEAN)=' "$RUNNER_TEMP/d09-t3/build.log" | tail -10 || true
+            grep '^\[landing-boundary\] ok ' "$RUNNER_TEMP/d09-t3/build.log" | tail -1
             grep '^D09_T3_RETAINED_HOST_SOURCE_AND_BYTES=PASS$' "$RUNNER_TEMP/d09-t3/build.log" | tail -1
             grep '^D09_PUBLIC_ARTWORK_DIST=' "$RUNNER_TEMP/d09-t3/build.log" | tail -1
             grep '^D09_FEATURED_LIBRARY=' "$RUNNER_TEMP/d09-t3/build.log" | tail -1
@@ -584,6 +605,24 @@ jobs:
           DIST_DIAGNOSTIC
           grep '^\[landing-boundary\] ok ' "$RUNNER_TEMP/d09-t3/DIST-check:landing-bundle-boundary.log" || true
           grep '^D09_LEGACY_EXTENSION_SCAN=' "$RUNNER_TEMP/d09-t3/DIST-check:no-hop-ext.log" || true
+          node --experimental-strip-types --input-type=module <<'LEGACY_DETAIL'
+          import {readFileSync,existsSync} from "node:fs";
+          import {createHash} from "node:crypto";
+          import {scanLegacyHopExtensions} from "./scripts/lib/no-hop-extension.ts";
+          const digest=x=>createHash("sha256").update(x).digest("hex").slice(0,16);
+          const log=readFileSync(process.env.RUNNER_TEMP+"/d09-t3/DIST-check:no-hop-ext.log","utf8");
+          const findings=[];
+          for(const match of log.matchAll(/^\[check:no-hop-ext\] (.*?): legacy suffix references \((\d+)\)/gm)){
+            const path=match[1];if(!existsSync(path))continue;
+            const source=readFileSync(path,"utf8"),result=scanLegacyHopExtensions(source,path);
+            for(const offset of result.matches){
+              const before=source.slice(Math.max(0,offset-200),offset);
+              const token=(before.match(/[A-Za-z0-9_.-]+$/)?.[0]??"")+".hop";
+              findings.push({path:digest(path),suffixToken:digest(token),tokenLength:token.length,extension:path.split(".").at(-1),quoted:/["'`]/.test(source[offset+4]??"")});
+            }
+          }
+          console.log("D09_LEGACY_DETAIL="+JSON.stringify(findings));
+          LEGACY_DETAIL
           if node scripts/audit-d09-release.mjs dist > "$RUNNER_TEMP/d09-t3/DIST-INVENTORY.log" 2>&1; then
             echo D09_RELEASE_DIST_INVENTORY=PASS
           else
