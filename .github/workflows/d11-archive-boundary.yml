@@ -15,11 +15,11 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Admit exact research request
-        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-archive-boundary --profile archive-boundary --revision research=1b518a7e7d3da98a4f056754e2ea420f33f980dc
+        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-archive-boundary --profile archive-boundary --revision research=7ecf87517b0d41748ed42afb31bc9544124397bd
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: 1b518a7e7d3da98a4f056754e2ea420f33f980dc
+          ref: 7ecf87517b0d41748ed42afb31bc9544124397bd
           token: ${{ secrets.DOMEN }}
           path: research
           persist-credentials: false
@@ -31,7 +31,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = "1b518a7e7d3da98a4f056754e2ea420f33f980dc"
+          test "$(git rev-parse HEAD)" = "7ecf87517b0d41748ed42afb31bc9544124397bd"
           set +e
           node --test --test-reporter=tap tests/os-order-stock-control.test.mjs tests/os-order-stock-observation.test.mjs tests/os-observation-correction.test.mjs > "$RUNNER_TEMP/d11-original.log" 2>&1
           original=$?
