@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-t3-training-detail-qualification",
+  "prepared_sha": "57324e6bb6aafb8f7473ae7dc334791b16c0675e",
+  "profile": "t3-040-eight-mode-work-cycle",
+  "revisions": {
+    "site": "89fb0c7f0bd0b6f32cdb7354fe28fac1073e2e70",
+    "subject": "ca4393f0fb427ee139c620dbf528da64241afe82",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
