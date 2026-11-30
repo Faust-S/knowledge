@@ -1,4 +1,4 @@
-name: D09 HOP T3 structural routes to endings and six-work release
+name: D09 HOP T3 selected ending routes and six-work native release
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: 07055249a584989621171216c2c66f09ee976997
-      SUBJECT_PIN: 6031d1eb7e1edbb5a2df992ecd0a5f5755af6e24
+      SITE_PIN: c899deccb1bc92261122cecefff873ec0d4d892d
+      SUBJECT_PIN: 8708e69dc0ad119c6149977f8fc5eee8bd4e41c8
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=07055249a584989621171216c2c66f09ee976997 --revision subject=6031d1eb7e1edbb5a2df992ecd0a5f5755af6e24 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=c899deccb1bc92261122cecefff873ec0d4d892d --revision subject=8708e69dc0ad119c6149977f8fc5eee8bd4e41c8 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 4a3f6c7ecbe4f2d41d62e658f8748b6795712c00" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 1f3b31e1faf30cbeaaebfcada13a66054eb46000" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -83,12 +83,12 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 444a8c814183949487a4f485c2a732444be0c84c
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-storyboard.ts)" = bef2c789194370419abc1924e77a7fc59c38d10c
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-framing.ts)" = 73194b2bd4a31b3ab6e0ff662d241a07fc2eebc9
-          test "$(git -C private-site rev-parse HEAD:src/lib/scene-navigation.ts)" = d40d0d57dc3e1e8edbadde5b669ebe7597731844
+          test "$(git -C private-site rev-parse HEAD:src/lib/scene-navigation.ts)" = 791a34fdccfc2a445bd8c6d38365fee1a123787b
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/curated-artworks.test.ts)" = dca00199bc5e3455f201a5ce2ed6cce9959fc027
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/SceneMontagePanel.tsx)" = f2c55c751af5ac50f8e8413487a261cffd3e3034
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/scene-navigation.test.ts)" = 60ad659000bcd85d10d3537b2326919552626dc1
-          test "$(git -C private-site rev-parse HEAD:src/components/workspace/StructurePanel.tsx)" = ed93d90de6e39e1d8988b30d7418894b88e738c6
-          test "$(git -C private-site rev-parse HEAD:src/components/workspace/__tests__/StructurePanel.montage.test.tsx)" = 9742dce97233071392c27d71508011c6408935db
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/scene-navigation.test.ts)" = 3d63a2f7bdf1387cd2df03eb0ceb99a644e15599
+          test "$(git -C private-site rev-parse HEAD:src/components/workspace/StructurePanel.tsx)" = 8059c36c1ae6b102aecdaa6bed92ba08f37c3b38
+          test "$(git -C private-site rev-parse HEAD:src/components/workspace/__tests__/StructurePanel.montage.test.tsx)" = eee6fa7712715152ce6eba3f32a30f8151c08088
           test "$(git -C private-site rev-parse HEAD:src/lib/scene-artwork-summary.ts)" = 3bb5299775cb74f88ea28c6897951b2f82b7cb15
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-transfer.ts)" = 96eb60ca7715dbe9b08bd8ff0d05f8e4d0c7dc51
           test "$(git -C private-site rev-parse HEAD:src/lib/project-model.ts)" = 134eb69d335fb445e11b27a3e19128ddfa186cfc
@@ -115,7 +115,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/content/instantiate-cloud-garden.ts)" = aaa0680accf94809b3d2b8238df8254c2b597f3f
           test "$(git -C private-site rev-parse HEAD:src/components/hop/FeaturedWorksGallery.tsx)" = 45d39c882da6ab4a8f5af5814f29f34badedc412
           test "$(git -C private-site rev-parse HEAD:src/content/featured-works.ts)" = c59e2da90ed8c581fbec009b4cc1601ad2947713
-          test "$(git -C private-site rev-parse HEAD:scripts/qualify-authored-works-iwxa.ts)" = bcf4ac29568e5253cadbabeab70bf997984fb306
+          test "$(git -C private-site rev-parse HEAD:scripts/qualify-authored-works-iwxa.ts)" = ebe4d9180d80a8a8ba3f17e4ba4a702c70b7068e
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/rgba-png.ts)" = 69841edd1b6deac21a0e0d237e73492cfeefed8b
           test "$(git -C private-site rev-parse HEAD:src/content/cloud-garden-novel.ts)" = 0aeeb71217750d387e160fe40f0bebff8cf393dd
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/cloud-garden.test.ts)" = 90b36b028990c8c58908740e62ca9ca6c1168715
@@ -333,7 +333,7 @@ jobs:
             const line=msg.split("\n").filter(l=>l.includes(file)).map(l=>l.match(/:(\d+):(\d+)\)?\s*$/)).find(Boolean);
             console.log("D09_SCENE_DISCOVERY_FAILURE="+JSON.stringify({file,line:line?Number(line[1]):0,kind:/AssertionError|expected .* to /i.test(msg)?"ASSERTION":/timeout/i.test(msg)?"TIMEOUT":"OTHER"}));
           }
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests!==18||r.numTotalTests!==18||files.length!==2)process.exit(1);
+          if(!r.success||r.numFailedTests!==0||r.numPassedTests!==23||r.numTotalTests!==23||files.length!==2)process.exit(1);
           D09_SCENE_DISCOVERY
           test "$failed" = 0
           echo D09_SCENE_DISCOVERY=PASS
