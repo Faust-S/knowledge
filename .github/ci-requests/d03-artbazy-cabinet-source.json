@@ -1,0 +1,20 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "357eeb36251438f0108dc696b86999e87d1ec216",
+  "site": "6f7abe61ba7410afd3b25cdc018e86e3bd39be12",
+  "siteTree": "181bcbe874fbe9a0ce63d0623429599053f1395a",
+  "subject": "1d9bcbc568f49326e3a4a38952fbfea31cfb3d61",
+  "skills": "94c58c80c48b40d917a0694a4e9acce21475325f",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "d06Cost": "162bc31cf246ed5969a8df572de01ba6eaaa95df",
+  "d07Work": "a43b73bf5a512fd431e3c4221eb0a63d352ab999",
+  "d11Economics": "b38fcd3d32b92de6c2d9527bc514f9958cc17af5",
+  "d08Plan": "9004029859ebd69388bb7c7efc35f0892b8c70bd",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify 20 new sector economic studies together with the previous 16 marketing studies, generated W5 field bindings, legacy validation guard, cross-domain projections, and exact registry coverage."
+}
