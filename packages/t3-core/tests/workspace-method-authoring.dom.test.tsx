@@ -1,0 +1,84 @@
+// @vitest-environment jsdom
+import {cleanup,fireEvent,render,screen,waitFor,act} from "@testing-library/react";
+import {afterEach,describe,expect,it,vi} from "vitest";
+import {useState} from "react";
+import {useWorkspaceMethodAuthoring} from "../src/modules/base/features/workspace/WorkspaceMethodAuthoringControls";
+import {WorkspaceMethodEditor} from "../src/modules/base/features/workspace/WorkspaceMethodEditor";
+import type {WorkspaceMethodDraft} from "../src/modules/base/features/workspace/workspace-project-method.mjs";
+import type {WorkspaceMethodAuthoringBinding} from "../src/modules/base/features/workspace/WorkspaceMethodRouteSelection";
+import type {WorkspaceMethodRoutePort} from "../src/t3/workspace-method-route-port.mjs";
+const ws="workspace:personal",projectId="purchase";
+const original:WorkspaceMethodDraft={templateId:"method-purchase",templateRevision:"1",projectId,name:"Закупка",objective:"Сравнить",domainApplicability:["generic"],materials:[],
+ steps:[{id:"analyse",name:"Сравнение",actor:"agent",instruction:"Сравнить",dependsOn:[],materialIds:[]},
+ {id:"recommend",name:"Решение",actor:"human",instruction:"Выбрать",dependsOn:["analyse"],materialIds:[]}]};
+const ref=(family:string,objectId:string,revision=1)=>({family,objectId,recordId:objectId+"-r"+revision,revision});
+const basis={projectRef:ref("iwxa.project","project"),workRefs:[ref("iwxa.work","analyse"),ref("iwxa.work","recommend")]};
+const view=(draft:WorkspaceMethodDraft=original,expected=basis,workspaceId=ws)=>({workspaceId,projectId,draft,expected,executionAuthority:false});
+function fixture(){
+ const authoring={openMethod:vi.fn(async()=>view()),createMethod:vi.fn(async(input:any)=>({method:view(input.draft)})),
+ inspectMethodCreation:vi.fn(async()=>({state:"COMPLETE",resumeCandidate:false})),resumeMethodCreation:vi.fn(async()=>({method:view()})),
+ previewMethodRevision:vi.fn(async()=>({state:"CHANGES_PROPOSED",workspaceId:ws,projectId,baseRevisionSet:basis,counts:{create:0,revise:1,keep:1,releaseReview:0},removed:[]})),
+ inspectMethodRevision:vi.fn(async()=>({state:"PARTIAL",resumeCandidate:true})),
+ applyMethodRevision:vi.fn(async(input:any)=>({method:view(input.draft,{...basis,workRefs:[basis.workRefs[0],ref("iwxa.work","recommend",2)]})}))};
+ const port={authoring,listMethods:vi.fn(async(workspaceId:string)=>({workspaceId,contextEpoch:"1",methods:[{projectId,name:"Закупка",workCount:2}]}))} as unknown as WorkspaceMethodRoutePort;
+ const binding:WorkspaceMethodAuthoringBinding={port,selectedProjectId:projectId,refreshSaved:vi.fn(async()=>{})};
+ return {binding,authoring};
+}
+function Editor({binding,workspaceId=ws,show=true}:{binding?:WorkspaceMethodAuthoringBinding;workspaceId?:string;show?:boolean}){
+ const [draft,setDraft]=useState(()=>structuredClone(original));
+ const a=useWorkspaceMethodAuthoring({workspaceId,profileId:"personal",binding,draft,adopt:setDraft});
+ return show?<WorkspaceMethodEditor workspaceId={workspaceId} draft={draft} objects={[]} selectedObjectIds={[]} selectionNeedsReview={false}
+ onChange={setDraft} authoringControls={a.controls} authoringLocked={a.locked}/>:null;
+}
+afterEach(cleanup);
+describe("existing Workspace method editor authoring",()=>{
+ it("read only editor does not pretend to have an original writer",()=>{
+  render(<Editor/>);expect(screen.queryByRole("button",{name:"Сохранить методику"})).toBeNull();
+ });
+ it("creates once and adopts exact saved revisions without launching a task",async()=>{
+  const f=fixture();render(<Editor binding={f.binding}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Сохранить методику"}));
+  await screen.findByText("Методика сохранена. Исходные редакции подтверждены.");
+  expect(f.authoring.createMethod).toHaveBeenCalledTimes(1);
+  expect(f.authoring.createMethod.mock.calls[0][0]).toMatchObject({workspaceId:ws,projectId,contextEpoch:"1",draft:original});
+  expect(f.binding.refreshSaved).toHaveBeenCalledWith(projectId);
+  expect(screen.getByRole("button",{name:"Сохранить изменения"})).toBeDisabled();
+ });
+ it("opens original selection and confirms selective revision after preview",async()=>{
+  const f=fixture();render(<Editor binding={f.binding}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Открыть выбранную вместо черновика"}));
+  await screen.findByText("Открыта сохранённая методика.");
+  fireEvent.change(screen.getByLabelText("Цель работы"),{target:{value:"Сравнить условия"}});
+  expect(screen.getByRole("button",{name:"Сохранить изменения"})).toBeDisabled();
+  fireEvent.click(screen.getByRole("button",{name:"Проверить изменения"}));
+  await screen.findByTestId("method-authoring-revision-preview");
+  fireEvent.click(screen.getByRole("button",{name:"Сохранить изменения"}));
+  await screen.findByText("Методика сохранена. Исходные редакции подтверждены.");
+  expect(f.authoring.applyMethodRevision.mock.calls[0][0]).toMatchObject({expected:basis,draft:{objective:"Сравнить условия"}});
+ });
+ it("lost creation acknowledgement locks editing across collapse and checks original records without replay",async()=>{
+  const f=fixture();f.authoring.createMethod.mockRejectedValueOnce(Object.assign(Error("lost"),{code:"T3_METHOD_SOURCE_OUTCOME_UNKNOWN"}));
+  const ui=render(<Editor binding={f.binding}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Сохранить методику"}));
+  await screen.findByRole("alert");
+  expect(screen.getByLabelText("Цель работы")).toBeDisabled();
+  ui.rerender(<Editor binding={f.binding} show={false}/>);
+  ui.rerender(<Editor binding={f.binding}/>);
+  expect(screen.getByRole("button",{name:"Сохранить методику"})).toBeDisabled();
+  fireEvent.click(screen.getByRole("button",{name:"Проверить результат сохранения"}));
+  await screen.findByText("Методика сохранена. Исходные редакции подтверждены.");
+  expect(f.authoring.createMethod).toHaveBeenCalledTimes(1);
+  expect(f.authoring.inspectMethodCreation).toHaveBeenCalledTimes(1);
+ });
+ it("ignores late original readback from another Workspace",async()=>{
+  const f=fixture();let resolve!:(value:any)=>void;
+  f.authoring.createMethod.mockImplementationOnce(()=>new Promise(r=>{resolve=r}));
+  const ui=render(<Editor binding={f.binding}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Сохранить методику"}));
+  await waitFor(()=>expect(f.authoring.createMethod).toHaveBeenCalledTimes(1));
+  ui.rerender(<Editor workspaceId="workspace:other"/>);
+  await act(async()=>resolve({method:view()}));
+  expect(f.binding.refreshSaved).not.toHaveBeenCalled();
+  expect(screen.queryByText("Методика сохранена. Исходные редакции подтверждены.")).toBeNull();
+ });
+});

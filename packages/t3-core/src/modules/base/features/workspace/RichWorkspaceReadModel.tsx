@@ -10,6 +10,8 @@ import type { OperationId } from "../../../../kernel-client";
 import type { ViewerRegistry } from "../../../../workspace-host/registries/ViewerRegistry";
 import { WorkspaceMaterialCanvas } from "./WorkspaceMaterialCanvas";
 import { WorkspaceMethodEditor } from "./WorkspaceMethodEditor";
+import type { WorkspaceMethodAuthoringBinding } from "./WorkspaceMethodRouteSelection";
+import { useWorkspaceMethodAuthoring } from "./WorkspaceMethodAuthoringControls";
 import { WorkspaceMethodWorkflowPanel, type WorkspaceMethodWorkflowBinding } from "./WorkspaceMethodWorkflowPanel";
 import { createWorkspaceMethodDraft, type WorkspaceMethodDraft } from "./workspace-project-method.mjs";
 import { formatWorkspaceDate } from "../workspaces/workspace-format";
@@ -125,6 +127,7 @@ export function RichWorkspaceReadModel(props: {
   catalogReady?: boolean;
   /** Only trusted original Host composition supplies a verified current method and reader. */
   methodWorkflow?: WorkspaceMethodWorkflowBinding;
+  methodAuthoring?: WorkspaceMethodAuthoringBinding;
   onRefreshObjects?: () => Promise<void>;
   onOpenObject: (workspaceId: string, objectId: string) => void;
 }) {
@@ -207,6 +210,12 @@ export function RichWorkspaceReadModel(props: {
   const activeMethod = methodState?.workspaceId === workspace.workspace_id
     && methodState.profileId === profileDefinition.id && methodState.kernel === props.kernel
     ? methodState : null;
+  const authoring=useWorkspaceMethodAuthoring({
+    workspaceId:workspace.workspace_id,profileId:profileDefinition.id,kernel:props.kernel,
+    binding:props.methodAuthoring,draft:activeMethod?.draft??null,
+    adopt:draft=>setMethodState({workspaceId:workspace.workspace_id,profileId:profileDefinition.id,
+      kernel:props.kernel,open:true,draft}),
+  });
   const toggleMethod = () => {
     setMethodError("");
     if (activeMethod) {
@@ -221,7 +230,7 @@ export function RichWorkspaceReadModel(props: {
     }
   };
   const updateMethodDraft = (draft: WorkspaceMethodDraft) => {
-    if (!activeMethod) return;
+    if (!activeMethod || authoring.locked) return;
     setMethodState({ ...activeMethod, draft });
   };
 
@@ -744,6 +753,7 @@ export function RichWorkspaceReadModel(props: {
         workspaceId={workspace.workspace_id} draft={activeMethod.draft} objects={objects}
         selectedObjectIds={selectedObjectIds} selectionNeedsReview={restorationNeedsReview}
         onChange={updateMethodDraft}
+        authoringControls={authoring.controls} authoringLocked={authoring.locked}
       />}
       </div>}
 

@@ -1,0 +1,185 @@
+import {useEffect,useMemo,useRef,useState} from "react";
+import type {KernelFacade} from "../../../../workspace-contract";
+import type {WorkspaceMethodAuthoringBinding} from "./WorkspaceMethodRouteSelection";
+import type {WorkspaceMethodRoutePort} from "../../../../t3/workspace-method-route-port.mjs";
+import type {WorkspaceMethodReaderSelection} from "../../../../t3/workspace-method-stage-reader.mjs";
+import {describeWorkspaceMethodSourceInputs,type WorkspaceMethodDraft} from "./workspace-project-method.mjs";
+
+type Basis=WorkspaceMethodReaderSelection["expected"];
+type Owner=NonNullable<WorkspaceMethodRoutePort["authoring"]>;
+type Scope={workspaceId:string;profileId:string;kernel:KernelFacade|undefined;port:WorkspaceMethodRoutePort|undefined};
+type Opened={projectId:string;expected:Basis;draft:WorkspaceMethodDraft};
+type AttemptInput={projectId:string;draft:WorkspaceMethodDraft;operationId:string;knowledgeAt:string;expected?:Basis;excludeWorkIds?:string[]};
+type Attempt={kind:"create"|"revision";input:AttemptInput}|{kind:"resume";input:{projectId:string}};
+type Preview={draft:WorkspaceMethodDraft;expected:Basis;counts:{create:number;revise:number;keep:number;releaseReview:number};removed:readonly {workId:string}[];state:string;exclusionsAccepted:boolean};
+type Progress={state:string;canResume:boolean};
+type State={scope:Scope;opened:Opened|null;preview:Preview|null;pending:Attempt|null;progress:Progress|null;notice:string;error:string;busy:boolean};
+const clean=(scope:Scope):State=>({scope,opened:null,preview:null,pending:null,progress:null,notice:"",error:"",busy:false});
+const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+const validRef=(r:any)=>!!r&&typeof r.family==="string"&&typeof r.objectId==="string"&&typeof r.recordId==="string"&&Number.isSafeInteger(r.revision)&&r.revision>0;
+const check=(ok:unknown)=>{if(!ok)throw Error("T3_METHOD_AUTHORING_RESPONSE_INVALID");};
+const code=(error:unknown)=>error&&typeof error==="object"&&"code" in error?String(error.code):"";
+const btn="min-h-[44px] px-3 py-1.5 rounded border border-slate-700 text-xs disabled:opacity-40";
+function operationId(){
+ const bytes=new Uint8Array(16);globalThis.crypto.getRandomValues(bytes);
+ return Array.from(bytes,n=>n.toString(16).padStart(2,"0")).join("");
+}
+function readOpened(raw:any,workspaceId:string,projectId:string):Opened{
+ check(raw?.workspaceId===workspaceId&&raw.projectId===projectId&&raw.draft?.projectId===projectId&&
+  raw.executionAuthority===false&&validRef(raw.expected?.projectRef)&&Array.isArray(raw.expected?.workRefs)&&
+  raw.expected.workRefs.length===raw.draft?.steps?.length&&raw.expected.workRefs.every(validRef));
+ describeWorkspaceMethodSourceInputs({workspaceId,draft:raw.draft});
+ return {projectId,draft:structuredClone(raw.draft),expected:structuredClone(raw.expected)};
+}
+
+// Session-only UI intent. The original native owner alone persists Project
+// and Work. Keep an uncertain exact attempt while this editor is collapsed;
+// no auto-dispatch, no second journal or browser-side storage.
+export function useWorkspaceMethodAuthoring({workspaceId,profileId,kernel,binding,draft,adopt}:{
+ workspaceId:string;profileId:string;kernel?:KernelFacade;binding?:WorkspaceMethodAuthoringBinding;
+ draft:WorkspaceMethodDraft|null;adopt:(draft:WorkspaceMethodDraft)=>void;
+}){
+ const port=binding?.port;
+ const scope=useMemo<Scope>(()=>({workspaceId,profileId,kernel,port}),[workspaceId,profileId,kernel,port]);
+ const live=useRef<Scope|null>(scope);live.current=scope;
+ const inFlight=useRef<Scope|null>(null);
+ const [state,setState]=useState<State>(()=>clean(scope));
+ const current=state.scope===scope?state:clean(scope);
+ const update=(patch:Partial<Omit<State,"scope">>)=>setState(old=>({...((old.scope===scope)?old:clean(scope)),...patch}));
+ useEffect(()=>()=>{if(live.current===scope)live.current=null;},[scope]);
+ const owner=port?.authoring;
+ const base=current.opened?.projectId===draft?.projectId?current.opened:null;
+ const preview=current.preview&&base&&same(current.preview.expected,base.expected)&&same(current.preview.draft,draft)?current.preview:null;
+ const locked=current.busy||current.pending!==null;
+ const dirty=!!draft&&(base?!same(draft,base.draft):!!(draft.name||draft.objective||draft.materials.length||draft.steps.some(s=>s.name||s.instruction)));
+ const run=async(action:(owner:Owner,context:{workspaceId:string;contextEpoch:string},valid:()=>boolean)=>Promise<void>)=>{
+  if(!owner||!port||inFlight.current===scope||live.current!==scope)return;
+  inFlight.current=scope;const valid=()=>live.current===scope;
+  update({busy:true,error:"",notice:""});
+  try{
+   const catalog=await port.listMethods(workspaceId);if(!valid())return;
+   check(catalog.workspaceId===workspaceId&&typeof catalog.contextEpoch==="string"&&catalog.contextEpoch.length>0);
+   await action(owner,{workspaceId,contextEpoch:catalog.contextEpoch},valid);
+  }catch(error){
+   if(valid())update({error:code(error)==="METHOD_MATERIAL_REVIEW_REQUIRED"?"Материалы изменились. Проверьте актуальные редакции.":
+    "Не удалось подтвердить операцию. Если сохранение уже отправлено, сначала проверьте его результат."});
+  }finally{
+   if(inFlight.current===scope)inFlight.current=null;
+   if(valid())update({busy:false});
+  }
+ };
+ const accept=async(raw:any,projectId:string,valid:()=>boolean,saved:boolean)=>{
+  if(!valid())return;
+  const opened=readOpened(raw,workspaceId,projectId);
+  adopt(opened.draft);
+  update({opened,preview:null,pending:null,progress:null,error:"",
+   notice:saved?"Методика сохранена. Исходные редакции подтверждены.":"Открыта сохранённая методика."});
+  if(saved&&binding){
+   try{await binding.refreshSaved(projectId);}catch{/* saving was already confirmed */}
+  }
+ };
+ const open=()=>{const projectId=binding?.selectedProjectId;if(!projectId||locked)return;
+  void run(async(o,ctx,valid)=>accept(await o.openMethod({...ctx,projectId}),projectId,valid,false));
+ };
+ const inspectSelected=()=>{const projectId=binding?.selectedProjectId;if(!projectId||locked)return;
+  void run(async(o,ctx,valid)=>{
+   const progress=await o.inspectMethodCreation({...ctx,projectId});if(!valid())return;
+   if(progress.state==="COMPLETE"){await accept(await o.openMethod({...ctx,projectId}),projectId,valid,false);return;}
+   update({pending:{kind:"resume",input:{projectId}},progress:{state:progress.state,canResume:progress.resumeCandidate===true},
+    notice:"Проверены исходные записи незавершённой методики."});
+  });
+ };
+ const prepareRevision=()=>{if(!base||!draft||locked)return;const snapshot=structuredClone(draft);
+  void run(async(o,ctx,valid)=>{
+   const result=await o.previewMethodRevision({...ctx,projectId:snapshot.projectId,draft:snapshot,expected:base.expected});if(!valid())return;
+   check(result?.workspaceId===workspaceId&&result.projectId===snapshot.projectId&&same(result.baseRevisionSet,base.expected)&&
+    result.counts&&["create","revise","keep","releaseReview"].every(k=>Number.isSafeInteger(result.counts[k])&&result.counts[k]>=0)&&
+    Array.isArray(result.removed)&&result.removed.every((row:any)=>typeof row.workId==="string"));
+   update({preview:{draft:snapshot,expected:base.expected,counts:result.counts,removed:result.removed,
+    state:result.state,exclusionsAccepted:false},notice:result.state==="UNCHANGED"?"Изменений нет.":""});
+  });
+ };
+ const dispatch=async(attempt:Attempt,o:Owner,ctx:{workspaceId:string;contextEpoch:string},valid:()=>boolean)=>{
+  if(!valid())return;
+  update({pending:attempt,progress:null,notice:""});
+  const input={...ctx,...attempt.input};
+  const result=attempt.kind==="create"?await o.createMethod(input):attempt.kind==="revision"?await o.applyMethodRevision(input):await o.resumeMethodCreation(input);
+  await accept(result?.method,attempt.input.projectId,valid,true);
+ };
+ const save=()=>{
+  if(!draft||locked||!dirty)return;
+  if(base&&(!preview||preview.state==="UNCHANGED"||(preview.removed.length>0&&!preview.exclusionsAccepted)))return;
+  let snapshot:WorkspaceMethodDraft;
+  try{snapshot=structuredClone(draft);describeWorkspaceMethodSourceInputs({workspaceId,draft:snapshot});}
+  catch{update({error:"Заполните методику и проверьте структуру."});return;}
+  const input:AttemptInput={projectId:snapshot.projectId,draft:snapshot,operationId:operationId(),knowledgeAt:new Date().toISOString()};
+  if(base&&preview){input.expected=structuredClone(preview.expected);if(preview.removed.length)input.excludeWorkIds=preview.removed.map(row=>row.workId);}
+  const attempt:Attempt={kind:base?"revision":"create",input};
+  void run((o,ctx,valid)=>dispatch(attempt,o,ctx,valid));
+ };
+ const inspectPending=()=>{
+  const attempt=current.pending;if(!attempt||current.busy)return;
+  void run(async(o,ctx,valid)=>{
+   const projectId=attempt.input.projectId;
+   let result:any;
+   if(attempt.kind==="revision")result=await o.inspectMethodRevision({...ctx,...attempt.input});
+   else{
+    try{result=await o.inspectMethodCreation({...ctx,projectId});}
+    catch(error){
+     if(valid()&&attempt.kind==="create"&&code(error)==="METHOD_SOURCE_CREATION_UNAVAILABLE"){
+      // Only the exact retained creation request may be tried, explicitly;
+      // original preflight still rejects existing incompatible history.
+      update({progress:{state:"CREATION_NOT_OBSERVED",canResume:true},
+       notice:"Первичная запись не подтверждена. Допустима проверка тем же запросом, без новой идентичности."});return;
+     }
+     throw error;
+    }
+   }
+   if(!valid())return;
+   if(result.state==="COMPLETE"||result.state==="UNCHANGED"){
+    await accept(await o.openMethod({...ctx,projectId}),projectId,valid,true);return;
+   }
+   update({progress:{state:result.state,canResume:result.resumeCandidate===true},
+    notice:result.resumeCandidate===true?"Исходные записи проверены. Можно продолжить точное сохранение.":
+    "Продолжение не подтверждено. Проверьте материалы или конфликт редакций."});
+  });
+ };
+ const resume=()=>{
+  const attempt=current.pending;if(!attempt||current.busy||!current.progress?.canResume)return;
+  const next:Attempt=attempt.kind==="create"&&current.progress.state==="PARTIAL"?{kind:"resume",input:{projectId:attempt.input.projectId}}:attempt;
+  void run((o,ctx,valid)=>dispatch(next,o,ctx,valid));
+ };
+ if(!owner||!draft)return {controls:null,locked:false};
+ const controls=<div className="space-y-2 border border-emerald-900/60 rounded p-2" aria-label="Сохранение методики">
+  <div className="flex flex-wrap gap-2">
+   {binding?.selectedProjectId&&<button type="button" className={btn} disabled={locked}
+    onClick={open}>{dirty?"Открыть выбранную вместо черновика":"Открыть выбранную методику"}</button>}
+   {binding?.selectedProjectId&&<button type="button" className={btn} disabled={locked}
+    onClick={inspectSelected}>Проверить сохранение выбранной</button>}
+   {base&&<button type="button" className={btn} disabled={locked||!dirty} onClick={prepareRevision}>Проверить изменения</button>}
+   <button type="button" className={btn+" bg-emerald-900/40"} disabled={locked||!dirty||
+    (!!base&&(!preview||preview.state==="UNCHANGED"||!!preview.removed.length&&!preview.exclusionsAccepted))}
+    onClick={save}>{base?"Сохранить изменения":"Сохранить методику"}</button>
+  </div>
+  {base&&<p className="text-xs text-slate-400">Сохранённая редакция проекта: {base.expected.projectRef.revision}. Работ: {base.expected.workRefs.length}.</p>}
+  {preview&&<div className="space-y-2 text-xs" data-testid="method-authoring-revision-preview">
+   <p>Новых этапов: {preview.counts.create}. Изменяется: {preview.counts.revise}. Сохраняется без изменений: {preview.counts.keep}.</p>
+   {!!preview.removed.length&&<label className="flex items-start gap-2">
+    <input type="checkbox" checked={preview.exclusionsAccepted} disabled={locked}
+     onChange={event=>update({preview:{...preview,exclusionsAccepted:event.target.checked}})}/>
+    <span>Исключить {preview.removed.length} этапа из состава методики, сохранив исходные работы и историю.</span>
+   </label>}
+  </div>}
+  {current.pending&&<div className="space-y-2 text-xs text-amber-200">
+   <p>Подтверждение сохранения ожидается. Черновик и идентификатор операции сохранены в текущем редакторе. Не создавайте новую методику вместо проверки.</p>
+   <div className="flex flex-wrap gap-2">
+    <button type="button" className={btn} disabled={current.busy} onClick={inspectPending}>Проверить результат сохранения</button>
+    {current.progress?.canResume&&<button type="button" className={btn} disabled={current.busy} onClick={resume}>Продолжить сохранение</button>}
+   </div>
+  </div>}
+  {current.busy&&<p role="status" className="text-xs">Проверяется исходное хранилище…</p>}
+  {current.notice&&<p role="status" className="text-xs text-emerald-200">{current.notice}</p>}
+  {current.error&&<p role="alert" className="text-xs text-rose-200">{current.error}</p>}
+ </div>;
+ return {controls,locked};
+}

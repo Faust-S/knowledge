@@ -17,6 +17,7 @@ import { ObjectPreviewCard } from "./ObjectPreviewCard";
 import { WorkspaceRelationIndex } from "./WorkspaceRelationIndex";
 import { RichWorkspaceReadModel } from "./RichWorkspaceReadModel";
 import type { WorkspaceMethodWorkflowBinding } from "./WorkspaceMethodWorkflowPanel";
+import type { WorkspaceMethodAuthoringBinding } from "./WorkspaceMethodRouteSelection";
 import { isWorkspaceViewStateObjectRecord } from "./workspace-view-state-boundary.mjs";
 import {
   filterObjectsByQuery,
@@ -38,6 +39,7 @@ export interface WorkspaceViewProps {
   commands?: CommandsFacade;
   /** Optional original Host-bound selection. No implicit source owner activation. */
   methodWorkflow?: WorkspaceMethodWorkflowBinding;
+  methodAuthoring?: WorkspaceMethodAuthoringBinding;
   workspaceId: string;
   currentShellServiceId: string;
   onOpenObject: (workspaceId: string, objectId: string) => void;
@@ -212,6 +214,7 @@ export function WorkspaceView(props: WorkspaceViewProps) {
       viewerRegistry={props.viewerRegistry} grantedOperations={props.grantedOperations} activeCapabilities={props.activeCapabilities}
       commands={commands}
       methodWorkflow={props.methodWorkflow}
+       methodAuthoring={props.methodAuthoring}
       ws={ws}
       rawProfile={rawProfile}
       activeProfileId={activeProfileId}
@@ -246,6 +249,7 @@ interface CatalogSurfaceProps {
   viewerRegistry?:ViewerRegistry;grantedOperations?:readonly OperationId[];activeCapabilities?:readonly string[];
   commands?: CommandsFacade;
   methodWorkflow?: WorkspaceMethodWorkflowBinding;
+  methodAuthoring?: WorkspaceMethodAuthoringBinding;
   ws: import("../../../../kernel-client").WorkspaceRecord;
   rawProfile: string;
   activeProfileId: import("../../../../config/domain-config").WorkspaceProfileId;
@@ -610,6 +614,7 @@ function WorkspaceCatalogSurface(props: CatalogSurfaceProps) {
           activeCapabilities={activeCapabilities}
           catalogReady={objectsState === "ready"}
           methodWorkflow={props.methodWorkflow}
+       methodAuthoring={props.methodAuthoring}
           objects={objectsState === "ready" ? objects : PENDING_OBJECTS}
           events={eventsState === "ready" ? events : PENDING_EVENTS}
           eventsAvailable={eventsState === "ready"}

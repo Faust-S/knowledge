@@ -3,6 +3,11 @@ import type {WorkspaceMethodRoutePort,WorkspaceMethodRouteSource,WorkspaceMethod
 import type {WorkspaceMethodWorkflowBinding} from "./WorkspaceMethodWorkflowPanel";
 
 const button="min-h-[44px] px-3 py-1.5 rounded border border-slate-700 text-xs";
+export type WorkspaceMethodAuthoringBinding=Readonly<{
+ port:WorkspaceMethodRoutePort;
+ selectedProjectId:string|null;
+ refreshSaved:(projectId:string)=>Promise<void>;
+}>;
 type Scope={port:WorkspaceMethodRoutePort;workspaceId:string};
 type Observation={scope:Scope;catalog:WorkspaceMethodCatalog};
 type Selection={scope:Scope;value:WorkspaceMethodRouteSelection};
@@ -35,11 +40,13 @@ export function useWorkspaceMethodSelection(source:WorkspaceMethodRouteSource|nu
  const sequence=useRef(0);
  const [catalog,setCatalog]=useState<Observation|null>(null),[selection,setSelection]=useState<Selection|null>(null);
  const [chosen,setChosen]=useState<Record<string,string>>({});
+ const [requested,setRequested]=useState<{scope:Scope;projectId:string}|null>(null);
+ const requestedId=same(requested?.scope,live.current)?requested!.projectId:null;
  const [busy,setBusy]=useState(false),[error,setError]=useState("");
  const currentCatalog=same(catalog?.scope,live.current)?catalog!.catalog:null;
  const currentSelection=same(selection?.scope,live.current)?selection!.value:null;
  useEffect(()=>{
-  sequence.current++;setCatalog(null);setSelection(null);setChosen({});setBusy(false);setError("");
+  sequence.current++;setCatalog(null);setSelection(null);setRequested(null);setChosen({});setBusy(false);setError("");
   return()=>{sequence.current++};
  },[port,workspaceId]);
  const run=async(action:(scope:Scope,valid:()=>boolean)=>Promise<void>)=>{
@@ -56,10 +63,12 @@ export function useWorkspaceMethodSelection(source:WorkspaceMethodRouteSource|nu
   if(value.workspaceId!==scope.workspaceId||typeof value.contextEpoch!=="string"||
     !Array.isArray(value.methods)||new Set(value.methods.map(row=>row.projectId)).size!==value.methods.length)
    throw Error("T3_METHOD_ROUTE_CATALOG_INVALID");
-  setCatalog({scope,catalog:value});setSelection(null);setChosen({});
+  setCatalog({scope,catalog:value});setSelection(null);setRequested(null);setChosen({});
  });
  const open=(projectId:string,refresh=false)=>run(async(scope,valid)=>{
   if(!currentCatalog||!currentCatalog.methods.some(row=>row.projectId===projectId))return;
+  setRequested({scope,projectId});
+  if(!refresh){setSelection(null);setChosen({});}
   const value=await scope.port.selectMethod({workspaceId:scope.workspaceId,projectId,contextEpoch:currentCatalog.contextEpoch});
   if(!valid())return;
   if(value.workspaceId!==scope.workspaceId||value.projectId!==projectId||
@@ -72,6 +81,26 @@ export function useWorkspaceMethodSelection(source:WorkspaceMethodRouteSource|nu
   setChosen(old=>refresh&&JSON.stringify(value.expected)===JSON.stringify(currentSelection?.expected)?
     Object.fromEntries(Object.entries(old).filter(([step,task])=>stepIds.has(step)&&taskIds.has(task))):{});
  });
+ // Refresh the same catalog and exact selection after confirmed original
+ // readback. A partial creation remains selectable for explicit recovery.
+ const refreshSaved=(projectId:string)=>run(async(scope,valid)=>{
+  const value=await scope.port.listMethods(scope.workspaceId);
+  if(!valid())return;
+  if(value.workspaceId!==scope.workspaceId||typeof value.contextEpoch!=="string"||
+    !Array.isArray(value.methods)||!value.methods.some(row=>row.projectId===projectId))
+   throw Error("T3_METHOD_ROUTE_CATALOG_INVALID");
+  setCatalog({scope,catalog:value});setRequested({scope,projectId});setSelection(null);setChosen({});
+  const selected=await scope.port.selectMethod({workspaceId:scope.workspaceId,projectId,contextEpoch:value.contextEpoch});
+  if(!valid())return;
+  if(selected.workspaceId!==scope.workspaceId||selected.projectId!==projectId||selected.contextEpoch!==value.contextEpoch||
+   !Array.isArray(selected.expected?.workRefs)||!Array.isArray(selected.stages)||!Array.isArray(selected.tasks)||
+   !selected.expected?.projectRef||selected.stages.length!==selected.expected.workRefs.length)
+   throw Error("T3_METHOD_ROUTE_SELECTION_INVALID");
+  setSelection({scope,value:selected});
+ });
+ const authoring:WorkspaceMethodAuthoringBinding|undefined=port?.authoring?{
+  port,selectedProjectId:requestedId,refreshSaved,
+ }:undefined;
  const binding:WorkspaceMethodWorkflowBinding|undefined=port&&currentSelection?{
    workspaceId,projectId:currentSelection.projectId,expected:currentSelection.expected,
    contextEpoch:currentSelection.contextEpoch,reader:port.reader,
@@ -85,8 +114,8 @@ export function useWorkspaceMethodSelection(source:WorkspaceMethodRouteSource|nu
   {error&&<p role="alert" className="text-xs text-rose-300">{error}</p>}
   {currentCatalog&&currentCatalog.methods.length===0&&<p className="text-xs">В этой рабочей области ещё нет сохранённых методик.</p>}
   {!!currentCatalog?.methods.length&&<div className="flex flex-wrap items-center gap-2">
-   <label className="text-sm">Проект <select className="bg-slate-950 border border-slate-700 rounded min-h-[44px] px-2" value={currentSelection?.projectId??""} disabled={busy}
-    onChange={e=>{const id=e.target.value;if(id)void open(id);else{sequence.current++;setSelection(null);setChosen({});}}}>
+   <label className="text-sm">Проект <select className="bg-slate-950 border border-slate-700 rounded min-h-[44px] px-2" value={requestedId??""} disabled={busy}
+    onChange={e=>{const id=e.target.value;if(id)void open(id);else{sequence.current++;setRequested(null);setSelection(null);setChosen({});}}}>
     <option value="">Выберите проект</option>
     {currentCatalog.methods.map(row=><option key={row.projectId} value={row.projectId}>{row.name} ({row.workCount})</option>)}
    </select></label>
@@ -110,5 +139,5 @@ export function useWorkspaceMethodSelection(source:WorkspaceMethodRouteSource|nu
   <p role="alert" className="text-xs">Не удалось подключить методики выбранной Workspace.</p>
   <button type="button" className={button} onClick={()=>setRetry(n=>n+1)}>Проверить подключение методик</button>
  </section>:null;
- return {binding,control:control??unavailable};
+ return {binding,authoring,control:control??unavailable};
 }

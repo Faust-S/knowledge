@@ -38,6 +38,7 @@ export default function BaseWorkspaceRoute() {
           viewerRegistry={rt?.hub.viewers} grantedOperations={rt?.grantedOperations} activeCapabilities={rt?.activeCapabilities}
           commands={context.commands}
           methodWorkflow={method.binding}
+          methodAuthoring={method.authoring}
           workspaceId={workspaceId}
           currentShellServiceId={kernel.sessionInfo.service_id}
           onOpenObject={nav.openObject}

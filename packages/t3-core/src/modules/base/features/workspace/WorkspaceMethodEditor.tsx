@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { ObjectRecord } from "../../../../kernel-client";
 import {
   captureWorkspaceMethodMaterials,
@@ -47,6 +47,8 @@ export function WorkspaceMethodEditor(props: {
   selectedObjectIds: readonly string[];
   selectionNeedsReview: boolean;
   onChange: (draft: WorkspaceMethodDraft) => void;
+  authoringControls?: ReactNode;
+  authoringLocked?: boolean;
 }) {
   const { draft, objects, workspaceId, selectedObjectIds, selectionNeedsReview, onChange } = props;
   const [focus, setFocus] = useState(draft.steps[0]?.id ?? "");
@@ -129,8 +131,10 @@ export function WorkspaceMethodEditor(props: {
   return <section className="space-y-3 rounded border border-emerald-900/60 p-3 min-w-0" aria-label="Методика работы" data-testid="workspace-method-editor">
     <div>
       <h5 className="text-sm font-semibold text-slate-100">Методика работы</h5>
-      <p className="text-xs text-slate-400">Спроектируйте последовательность этапов и свяжите их с материалами полотна. Это черновик проекта в текущей сессии, не запущенная задача. Сохранение и запуск работ требуют исходного владельца Project/Process или Agent.</p>
+      <p className="text-xs text-slate-400">Спроектируйте последовательность этапов и свяжите их с материалами полотна. {props.authoringControls?"Сохранение методики не запускает работы.":"Это черновик проекта в текущей сессии, не запущенная задача. Сохранение и запуск работ требуют исходного владельца Project/Process или Agent."}</p>
     </div>
+    {props.authoringControls}
+    <fieldset className="space-y-3 min-w-0" disabled={props.authoringLocked===true}>
     <div className="grid gap-2 lg:grid-cols-2">
       <label className="text-xs text-slate-300">Название проекта<input value={draft.name} maxLength={240} className={field}
         onChange={event => update({name:event.target.value})} /></label>
@@ -227,7 +231,7 @@ export function WorkspaceMethodEditor(props: {
       <p className="text-[11px] text-slate-400">Это проверка объявленных связей. Пригодность прежних результатов и право запуска не подтверждены.</p>
     </div>}
     {plan && (plan.result ? <div className="space-y-2" data-testid="workspace-method-preview">
-      <p role="status" className="text-sm text-emerald-200">Структура проверена. Проект не сохранён и не запущен.</p>
+      <p role="status" className="text-sm text-emerald-200">{props.authoringControls?"Структура черновика проверена. Сохранение требует подтверждения.":"Структура проверена. Проект не сохранён и не запущен."}</p>
       <p className="text-xs text-slate-400">Группы ниже отражают только заданные зависимости, а не расписание или разрешение исполнения.</p>
       <ol className="space-y-1">{plan.result.waves.map((wave,index)=><li key={index} className="rounded border border-slate-800 p-2 text-xs">
         <strong className="block text-slate-300">Группа {index+1}</strong>
@@ -249,5 +253,6 @@ export function WorkspaceMethodEditor(props: {
         onChange={event=>setReuseText(event.target.value)} />
       <button type="button" className={button} disabled={!reuseText.trim()} onClick={reuse}>Заменить черновик структурой</button>
     </details>
+    </fieldset>
   </section>;
 }
