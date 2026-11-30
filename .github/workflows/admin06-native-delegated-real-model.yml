@@ -13,9 +13,10 @@ concurrency:
   cancel-in-progress: false
 env:
   T2_PIN: '2a85af7bb28c84eba3e2a69f4191707d3347c107'
-  T3_PIN: 'ec8a4df72ffb3a3853049c1bed241474adebdc58'
+  T3_BASE_PIN: 'ec8a4df72ffb3a3853049c1bed241474adebdc58'
+  T3_PIN: '5b79c20eddf52de4b2db8cb3bcc7a2e91ef14ed1'
   AGENT_PIN: 'e77b4c28dbfaf74124a6af31dc682da1bf03bc2a'
-  CORE_PIN: '9458a1666892075bb179934abe70359f317bebda'
+  CORE_PIN: 'fc813e06d3212e0ac8f54a4082b61669fd7082a7'
   CORE_BASE_PIN: 'd5c10e67849789a0f4ff2b5d62bc366d99388984'
   KERNEL_CANDIDATE_ID: 'iwxa-kernel-k036-protected-history-20261129-candidate.2'
   KERNEL_ARCHIVE_SHA: '4f7cb4a7b87fd6496c37235943545d09821721cb72ae7e9c7212524af0308c5c'
@@ -51,6 +52,7 @@ jobs:
           repository: Faust-S/T3
           ref: ${{ env.T3_PIN }}
           path: private-t3
+          fetch-depth: 2
           token: ${{ secrets.T3 || secrets.DOMEN }}
           persist-credentials: false
           show-progress: false
@@ -88,6 +90,20 @@ jobs:
           if($LASTEXITCODE -ne 0){throw 'ADMIN06_NATIVE_ROLE_WORKER_SYNTAX'}
           & python -m pip install -r private-agent/requirements.txt *> (Join-Path $env:RUNNER_TEMP 'admin06-native-role-deps.log')
           if($LASTEXITCODE -ne 0){throw 'ADMIN06_NATIVE_ROLE_AGENT_DEPS'}
+      - name: Qualify complete original Core Result compatibility before expensive model run
+        shell: pwsh
+        working-directory: private-t3
+        run: |
+          $ErrorActionPreference='Stop'
+          $changed=@(& git diff --name-only $env:T3_BASE_PIN $env:T3_PIN)
+          $expected=@('interop/workspace-result-carrier.mjs','tests/management-decision-receipt.test.mjs')
+          if(@(Compare-Object ($changed|Sort-Object) ($expected|Sort-Object)).Count -ne 0){throw 'ADMIN06_T3_COMPLETE_RESULT_DELTA_CHANGED'}
+          $log=Join-Path $env:RUNNER_TEMP 'admin06-complete-result-private.log'
+          & node --test tests/management-decision-receipt.test.mjs tests/management-result-inbox.test.mjs tests/management-task-inventory.test.mjs tests/control-admin-interop.test.mjs *> $log
+          $code=$LASTEXITCODE
+          Get-Content -LiteralPath $log|Where-Object {$_ -match '^# (?:tests|pass|fail|skipped) [0-9]+$'}|Write-Host
+          if($code -ne 0){throw 'ADMIN06_T3_COMPLETE_RESULT_REGRESSION_FAIL'}
+          Write-Host 'ADMIN06_T3_COMPLETE_ORIGINAL_RESULT_CARRIER=PASS'
       - name: Rebuild same immutable original Kernel and compiled One Core on Windows
         shell: pwsh
         run: |
@@ -244,7 +260,7 @@ jobs:
             $saved=Get-Content -LiteralPath $receipt -Raw|ConvertFrom-Json
             $proc=Get-Process -Id $saved.pid -ErrorAction SilentlyContinue
             if($proc){
-              if($proc.Path -cne $saved.exe -or !$proc.Path.StartsWith($root+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){throw 'ADMIN06_OLLAMA_CLEANUP_IDENTITY_CHANGED'}
+              if($proc.Path -ne $saved.exe -or !$proc.Path.StartsWith($root+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){throw 'ADMIN06_OLLAMA_CLEANUP_IDENTITY_CHANGED'}
               & taskkill.exe /PID $saved.pid /T /F *> $null
               if($LASTEXITCODE -ne 0 -and (Get-Process -Id $saved.pid -ErrorAction SilentlyContinue)){throw 'ADMIN06_OLLAMA_STOP_FAIL'}
               Start-Sleep -Seconds 2
@@ -261,7 +277,7 @@ jobs:
             if(Test-Path -LiteralPath $full){Remove-Item -LiteralPath $full -Recurse -Force -ErrorAction Stop}
             if(Test-Path -LiteralPath $full){throw 'ADMIN06_NATIVE_ROLE_PRIVATE_CLEANUP_FAILED'}
           }
-          foreach($name in @('admin06-unified-windows','admin06-native-role-deps.log')){
+          foreach($name in @('admin06-unified-windows','admin06-native-role-deps.log','admin06-complete-result-private.log')){
             $full=Join-Path $env:RUNNER_TEMP $name
             if(Test-Path -LiteralPath $full){Remove-Item -LiteralPath $full -Recurse -Force -ErrorAction Stop}
             if(Test-Path -LiteralPath $full){throw 'ADMIN06_NATIVE_ROLE_TEMP_CLEANUP_FAILED'}
