@@ -9,7 +9,8 @@ concurrency:
   cancel-in-progress: false
 env:
   ONE_CORE_PIN: '8104c882307d714bbca742be83b0507a0aaf736a'
-  PRIVATE_T3_PIN: 'b8b550786068e1e9fa804a0f8d838e2218ed0a2c'
+  PRIVATE_T3_PIN: '7240b0836f6872d02f4e828443764d1cd1e6de87'
+  PERSONAL_CORE_PIN: '70b17618303ab1d35c920f45fcdfa3d6c2df6139'
   CENTER_PIN: '2c51b4fae6889d41e7eef56fd5006b582bda3da6'
   ATLAS_PIN: 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'
   BRTEST_PIN: '7cfb17870042cac824644140b7f0a587e244a20e'
@@ -17,7 +18,7 @@ env:
 jobs:
   agent-source:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -66,10 +67,12 @@ jobs:
           echo "AGENT_CORE_RESULT_EXIT=$code"
           grep -E '^Ran [0-9]+ tests? in [0-9.]+s$|^OK$|^FAILED \(' "$log" || true
           test "$code" -eq 0
+          python -m pip install -r requirements-ci.txt >"$log" 2>&1 || { echo 'AGENT_PYTEST_DEPENDENCIES=FAIL'; exit 1; }
+          echo 'AGENT_PYTEST_DEPENDENCIES=PASS'
           code=0
-          python -m unittest discover -s tests -p 'test_original_personal_workflow_task_owner.py' >"$log" 2>&1 || code=$?
+          python -m pytest -q tests/test_original_personal_workflow_task_owner.py >"$log" 2>&1 || code=$?
           echo "AGENT_PERSONAL_OWNER_EXIT=$code"
-          grep -E '^Ran [0-9]+ tests? in [0-9.]+s$|^OK$|^FAILED \(' "$log" || true
+          grep -E '^=+ ([0-9]+ (passed|failed|skipped|errors?)(, )?)+ in [0-9.]+s =+$|^[0-9]+ passed in [0-9.]+s
           test "$code" -eq 0
           code=0
           python -m unittest discover -s tests -p 'test_agent06_t3_setup_payload.py' >"$log" 2>&1 || code=$?
@@ -85,3 +88,103 @@ jobs:
           trap 'rm -f "$log"' EXIT
           npx --no-install tsc --noEmit >"$log" 2>&1 || { echo 'AGENT_DESKTOP_TYPECHECK=FAIL'; exit 1; }
           echo 'AGENT_DESKTOP_TYPECHECK=PASS'
+ "$log" || true
+          test "$code" -eq 0
+          code=0
+          python -m unittest discover -s tests -p 'test_agent06_t3_setup_payload.py' >"$log" 2>&1 || code=$?
+          echo "AGENT_PAYLOAD_EXIT=$code"
+          grep -E '^Ran [0-9]+ tests? in [0-9.]+s$|^OK$|^FAILED \(' "$log" || true
+          test "$code" -eq 0
+      - name: Check merged desktop TypeScript without publishing private output
+        working-directory: private-agent/desktop
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/admin06-agent-desktop.log"
+          trap 'rm -f "$log"' EXIT
+          npx --no-install tsc --noEmit >"$log" 2>&1 || { echo 'AGENT_DESKTOP_TYPECHECK=FAIL'; exit 1; }
+          echo 'AGENT_DESKTOP_TYPECHECK=PASS'
+
+  private-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.ONE_CORE_PIN }}
+          persist-credentials: false
+          path: one-core
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: ${{ env.PRIVATE_T3_PIN }}
+          token: ${{ secrets.T3 || secrets.DOMEN }}
+          persist-credentials: false
+          path: private-t3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Exact private source and original regression (counts only)
+        working-directory: private-t3
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PRIVATE_T3_PIN"
+          test "$(git -C ../one-core rev-parse HEAD)" = "$ONE_CORE_PIN"
+          export IWXA_TEST_ORIGINAL_ONE_CORE="$GITHUB_WORKSPACE/one-core/packages/t3-core/src/t3/reconciliation-kernel-apply.mjs"
+          for file in interop/runtime.mjs interop/native-admin-d3.mjs interop/organization-roles.mjs interop/workspace-result-carrier.mjs; do
+            if ! node --check "$file" >"$RUNNER_TEMP/private-check.log" 2>&1; then
+              echo 'PRIVATE_SYNTAX=FAIL'
+              rm -f "$RUNNER_TEMP/private-check.log"
+              exit 1
+            fi
+          done
+          rm -f "$RUNNER_TEMP/private-check.log"
+          for testfile in management-business-intake management-result-inbox management-decision-receipt management-task-inventory management-application control-admin-interop reconciliation multi-employee-admin multi-employee-provisioning multiuser-interop t3-signed-activity-owner t3-signed-workspace-history-owner; do
+            log="$RUNNER_TEMP/admin06-private-$testfile.log"
+            code=0
+            node --test "tests/$testfile.test.mjs" >"$log" 2>&1 || code=$?
+            echo "SUITE=$testfile EXIT=$code"
+            grep -E '^# (tests|pass|fail|cancelled|skipped) [0-9]+$' "$log" || true
+            sed -nE 's/^not ok ([0-9]+) .*/FAILED_CASE=\1/p' "$log" || true
+            rm -f "$log"
+            if [ "$code" != 0 ]; then failed=1; fi
+          done
+          exit "${failed:-0}"
+  private-personal-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.PERSONAL_CORE_PIN }}
+          persist-credentials: false
+          path: one-core
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: ${{ env.PRIVATE_T3_PIN }}
+          token: ${{ secrets.T3 || secrets.DOMEN }}
+          persist-credentials: false
+          path: private-t3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Original native personal owner regression (counts only)
+        working-directory: private-t3
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PRIVATE_T3_PIN"
+          test "$(git -C ../one-core rev-parse HEAD)" = "$PERSONAL_CORE_PIN"
+          for testfile in t3-original-personal-workspace-owner t3-native-personal-workflow-mount; do
+            log="$RUNNER_TEMP/admin06-personal-$testfile.log"
+            code=0
+            node --test "tests/$testfile.test.mjs" >"$log" 2>&1 || code=$?
+            echo "SUITE=$testfile EXIT=$code"
+            grep -E '^# (tests|pass|fail|cancelled|skipped) [0-9]+$' "$log" || true
+            sed -nE 's/^not ok ([0-9]+) .*/FAILED_CASE=\1/p' "$log" || true
+            rm -f "$log"
+            if [ "$code" != 0 ]; then failed=1; fi
+          done
+          exit "${failed:-0}"
