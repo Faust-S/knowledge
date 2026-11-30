@@ -1,4 +1,4 @@
-name: D09 HOP T3 full-work scene discovery and corrected theatre blocking
+name: D09 HOP T3 contextual scene search and complete six-work release
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: ce7854f85d0e84fc5eb3755a42a545f9e73462df
-      SUBJECT_PIN: 0ef29030173b4180dc424676d5d28bbd3cb8e0e9
+      SITE_PIN: 3c6eb526ed1de54ade1ab39a8d88e69746997b33
+      SUBJECT_PIN: dea21b107c9a7f473e66e29525df5abb818ae9b2
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=ce7854f85d0e84fc5eb3755a42a545f9e73462df --revision subject=0ef29030173b4180dc424676d5d28bbd3cb8e0e9 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=3c6eb526ed1de54ade1ab39a8d88e69746997b33 --revision subject=dea21b107c9a7f473e66e29525df5abb818ae9b2 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 302da948352f9683af2245d71fdf6916069c9b98" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 3c6eb526ed1de54ade1ab39a8d88e69746997b33" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -83,10 +83,12 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 444a8c814183949487a4f485c2a732444be0c84c
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-storyboard.ts)" = bef2c789194370419abc1924e77a7fc59c38d10c
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-framing.ts)" = 73194b2bd4a31b3ab6e0ff662d241a07fc2eebc9
-          test "$(git -C private-site rev-parse HEAD:src/lib/scene-navigation.ts)" = 850cccda4a52f35073ddff3ae9504418d08440d3
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/scene-navigation.test.ts)" = 9f4921f7aabab73062eacb9f5c23ae1e3748dc94
-          test "$(git -C private-site rev-parse HEAD:src/components/workspace/StructurePanel.tsx)" = b3ec40c9087b280637e3a50ce5c050f7a2f3a055
-          test "$(git -C private-site rev-parse HEAD:src/components/workspace/__tests__/StructurePanel.montage.test.tsx)" = 898eacd8fdd4654c7bc064d8b8de4afd250b3b60
+          test "$(git -C private-site rev-parse HEAD:src/lib/scene-navigation.ts)" = c94d8c83e80e362f0df43976c2df3d2eae535716
+          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/curated-artworks.test.ts)" = dca00199bc5e3455f201a5ce2ed6cce9959fc027
+          test "$(git -C private-site rev-parse HEAD:src/components/workspace/SceneMontagePanel.tsx)" = f2c55c751af5ac50f8e8413487a261cffd3e3034
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/scene-navigation.test.ts)" = 6ceaca248f7156fe20db8ad1fd0659f2b6212014
+          test "$(git -C private-site rev-parse HEAD:src/components/workspace/StructurePanel.tsx)" = 791597988b3509a04cac78dc5d9463db61d041ce
+          test "$(git -C private-site rev-parse HEAD:src/components/workspace/__tests__/StructurePanel.montage.test.tsx)" = 5d0b69d4daea2e116a5bbe0f184c139c76c87e73
           test "$(git -C private-site rev-parse HEAD:src/lib/scene-artwork-summary.ts)" = 3bb5299775cb74f88ea28c6897951b2f82b7cb15
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-transfer.ts)" = 96eb60ca7715dbe9b08bd8ff0d05f8e4d0c7dc51
           test "$(git -C private-site rev-parse HEAD:src/lib/project-model.ts)" = 134eb69d335fb445e11b27a3e19128ddfa186cfc
@@ -113,7 +115,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/content/instantiate-cloud-garden.ts)" = aaa0680accf94809b3d2b8238df8254c2b597f3f
           test "$(git -C private-site rev-parse HEAD:src/components/hop/FeaturedWorksGallery.tsx)" = 45d39c882da6ab4a8f5af5814f29f34badedc412
           test "$(git -C private-site rev-parse HEAD:src/content/featured-works.ts)" = c59e2da90ed8c581fbec009b4cc1601ad2947713
-          test "$(git -C private-site rev-parse HEAD:scripts/qualify-authored-works-iwxa.ts)" = 3bc5ecc1df77fce02c71873cf21b4175703139c6
+          test "$(git -C private-site rev-parse HEAD:scripts/qualify-authored-works-iwxa.ts)" = bcf4ac29568e5253cadbabeab70bf997984fb306
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/rgba-png.ts)" = 69841edd1b6deac21a0e0d237e73492cfeefed8b
           test "$(git -C private-site rev-parse HEAD:src/content/cloud-garden-novel.ts)" = 0aeeb71217750d387e160fe40f0bebff8cf393dd
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/cloud-garden.test.ts)" = 90b36b028990c8c58908740e62ca9ca6c1168715
