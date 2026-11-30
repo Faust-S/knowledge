@@ -1,0 +1,17 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "profile": "d06-exact-qualified-sealed-archive",
+  "attempt": 1,
+  "prepared": "469f9f45ce003b5808bb60e2ae5b4cbd752b8358",
+  "priorQualification": 46475926763,
+  "transportDiagnostic": 46507415206,
+  "site": "d0233f462f36a9c6458b41a436c94bda43fe515e",
+  "siteTree": "32070c4a7994f997e3738e9f41aac2f73ae51e04",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "coreTree": "a47dcb97a932a9cc77b8870fdbba87bedd349ab3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "archive": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+  "evidence": "c9efd9f549dd4fba129dd462a1ec58b84958d1db",
+  "packager": "32abdac07955c65f3f55086d166cbbc9c24ac3e1",
+  "recipientSha256": "30681e84326e2dfde164230e16d2a0070cb6e5492b25583af301101aaaf72ffd"
+}
