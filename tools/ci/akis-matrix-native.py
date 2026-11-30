@@ -103,12 +103,28 @@ def execute(root, temporary, label, script, args, expected):
     return report, run.returncode
 
 def source(root, tmp):
+    # One-time migration proof against the immutable pre-migration Git blob.
+    old = git_bytes(root, 'show', 'f188dc749120eadd06f3c071201f92b4576c7be9:'+MATRIX)
+    new = (root/MATRIX).read_bytes()
+    def unique_keys(pairs):
+        result = {}
+        for key, value in pairs:
+            require(key not in result, 'duplicate source JSON key')
+            result[key] = value
+        return result
+    def canonical(raw):
+        return json.dumps(json.loads(raw, object_pairs_hook=unique_keys),
+                          ensure_ascii=False, sort_keys=True,
+                          separators=(',', ':'), allow_nan=False).encode('utf-8')
+    require(old != new and canonical(old) == new and canonical(new) == new,
+            'non-identical serialization migration')
+    print('AKIS_CANONICAL_MIGRATION=PASS', flush=True)
     got = execute(root, tmp, 'GUARD', GUARD, [], {'PASS_MATRIX_REGENERATION_GUARD'})
     if got is None:
         return False
     report, code = got
     aggregate('GUARD', report, ('checks', 'source_guard_checks', 'pinned_address_checks', 'dated_event_checks', 'json_comparison_checks', 'numeric_publication_checks'))
-    require(report['checks'] == 92 and report['source_guard_checks'] == 416 and report['pinned_address_checks'] == 31 and report['dated_event_checks'] == 15 and report['json_comparison_checks'] == 46 and report['numeric_publication_checks'] == 15, 'guard coverage mismatch')
+    require(report['checks'] == 92 and report['source_guard_checks'] == 416 and report['pinned_address_checks'] == 31 and report['dated_event_checks'] == 15 and report['json_comparison_checks'] == 50 and report['numeric_publication_checks'] == 15, 'guard coverage mismatch')
     print('AKIS_GUARD=PASS', flush=True)
     got = execute(root, tmp, 'SOURCE_INDEX', GUARD, ['--source-only'], {'PASS_MATRIX_SOURCE_INDEX'})
     if got is None:
