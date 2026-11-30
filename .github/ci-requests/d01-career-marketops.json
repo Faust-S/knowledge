@@ -1,0 +1,16 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-career-marketops",
+  "prepared_sha": "80af43809e19d53574d835d102b68f0d3b498362",
+  "profile": "learn-marketops-t3-04",
+  "revisions": {
+    "site": "48928203e08d8ce9486982df1b029e13644018df",
+    "subject": "29c3af237031aab648fdcdf5d060e42a7fbc254c",
+    "marketops": "db9de0503f587a82881a6845a6a8600383c1a23e",
+    "marketops_site": "e182445d53741cc322b35901245e20c9ad05f00a",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "club": "269190015eb0f23ccf7f670bc3177dd946a22580",
+    "club_site": "db1450564e417952d46a5a109751f5e4fc56cf77"
+  }
+}
