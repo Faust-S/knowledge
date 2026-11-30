@@ -38,8 +38,8 @@ jobs:
           set -euo pipefail
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-t3-040-release \
-            --profile t3-040-whole-product-review \
-            --revision site=d2c9af6c210267abfbeaa6bce0ed1d604270dea9 \
+            --profile t3-040-whole-product-review-diagnostic \
+            --revision site=20e4cf40c7e87061aa07306f5fdfcdfa28b07d17 \
             --revision subject=0823c0a8576e4978af13afe1ae42c6b55fe09504 \
             --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 \
             --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
@@ -57,7 +57,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/club.iwxa.ru
-          ref: d2c9af6c210267abfbeaa6bce0ed1d604270dea9
+          ref: 20e4cf40c7e87061aa07306f5fdfcdfa28b07d17
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -251,8 +251,28 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if ! (npm ci --ignore-scripts --no-audit --no-fund && npm run test:club-publication && npm run build:migration-baseline && node scripts/check-club-release.mjs) > "$RUNNER_TEMP/private-baseline.log" 2>&1; then
+          if ! npm ci --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/private-install.log" 2>&1; then
+            echo D02_ROOT_INSTALL=FAIL
+            grep -Eo 'npm (error|ERR!) code [A-Z0-9]+|Missing: [A-Za-z0-9@/._-]+@[A-Za-z0-9._-]+ from lock file|Invalid: lock file.s [A-Za-z0-9@/._-]+@[A-Za-z0-9._-]+' "$RUNNER_TEMP/private-install.log" | sort -u | head -25 || true
+            exit 1
+          fi
+          echo D02_ROOT_INSTALL=PASS
+          if ! npm run test:club-publication > "$RUNNER_TEMP/private-new-tests.log" 2>&1; then
+            echo D02_PUBLICATION_UNIT=FAIL
+            grep -E '^# (tests|pass|fail|skipped) [0-9]+$|^not ok [0-9]+ ' "$RUNNER_TEMP/private-new-tests.log" | head -20 || true
+            grep -Eo 'CLUB_(PUBLICATION|LINK)_[A-Z_]+|ERR_[A-Z_]+|SyntaxError|AssertionError|TypeError' "$RUNNER_TEMP/private-new-tests.log" | sort -u || true
+            exit 1
+          fi
+          echo D02_PUBLICATION_UNIT=PASS
+          if ! node scripts/check-links.mjs --source > "$RUNNER_TEMP/private-source-links.log" 2>&1; then
+            echo D02_SOURCE_LINK_AUDIT=FAIL
+            grep -Eo 'CLUB_LINK_[A-Z_]+:[A-Za-z0-9_./-]+:' "$RUNNER_TEMP/private-source-links.log" | sort -u | head -25 || true
+            exit 1
+          fi
+          grep '^CLUB_LINK_AUDIT=' "$RUNNER_TEMP/private-source-links.log"
+          if ! (npm run build:migration-baseline && node scripts/check-club-release.mjs) > "$RUNNER_TEMP/private-baseline.log" 2>&1; then
             echo D02_T2_MIGRATION_BASELINE=FAIL
+            grep -Eo 'SyntaxError|ERR_[A-Z_]+|AssertionError|TypeError|CURRENT_STATIC_[A-Z_]+|CLUB_LINK_[A-Z_]+|npm (error|ERR!) code [A-Z0-9]+' "$RUNNER_TEMP/private-baseline.log" | sort -u | head -20 || true
             grep -Eo 'CLUB_PUBLICATION_[A-Z0-9_]+|CLUB_T2_[A-Z0-9_]+|T2_EXTERNAL_MODULE_[A-Z_]+|TS[0-9]{4}' "$RUNNER_TEMP/private-baseline.log" | sort -u | tail -25 || true
             exit 1
           fi
