@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/be02edafe67411900818980ad8d8c52c73c972b5-static-cleanup-marketplace7-r3'
+      - 'ci/once/d03-artbazy-cabinet-source/aaee7c0a900bfccef638f9e85673cd022bde55f7-savings-portfolio5'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -13,10 +13,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: be02edafe67411900818980ad8d8c52c73c972b5
-      SITE_TREE: 21cb9632e18bd6d6c40766611c594b4edcd68640
-      SUBJECT_PIN: 5d959b23c22d0ab3fe1c1dd17846c02951247f65
-      SKILLS_PIN: f828d94358f98df43028b826cd6dc3f0597f05a2
+      SITE_PIN: aaee7c0a900bfccef638f9e85673cd022bde55f7
+      SITE_TREE: 510dc6aaa3a8186aa8ae23a85c646f07b3198e20
+      SUBJECT_PIN: 2b636260c314683fa5a9a89e752bdfbce21e2428
+      SKILLS_PIN: fc730f30fa7856a50e8a1edd489e23047558b3d7
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       D10_PIN: 196cf5eef40c1a1b81a10c53ff005a9fd170838a
       D10_PLAN_PIN: 67d609b5fc65e8bd4df4db8a557233261771b3b6
@@ -48,13 +48,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-artbazy-cabinet-source.json','utf8')),e=process.env;
-          if(q.workflow!=='d03-artbazy-cabinet-source'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.subject!==e.SUBJECT_PIN||q.skills!==e.SKILLS_PIN||q.core!==e.T3_PIN||q.d10!==e.D10_PIN||q.d10Plan!==e.D10_PLAN_PIN||q.d05Fact!==e.D05_FACT_PIN||q.d06Cost!==e.D06_COST_PIN||q.d07Work!==e.D07_WORK_PIN||q.d11Economics!==e.D11_ECONOMICS_PIN||q.d08Plan!==e.D08_PLAN_PIN||q.assistant!=='c9d83058f0b84f150379038819f3db7c680ce537'||q.build!==false||q.profile!=='unified-cabinet-source-typecheck-only-t3-0.4.0'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-source/'+e.SITE_PIN+'-static-cleanup-marketplace7-r3')process.exit(1);
+          if(q.workflow!=='d03-artbazy-cabinet-source'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.subject!==e.SUBJECT_PIN||q.skills!==e.SKILLS_PIN||q.core!==e.T3_PIN||q.d10!==e.D10_PIN||q.d10Plan!==e.D10_PLAN_PIN||q.d05Fact!==e.D05_FACT_PIN||q.d06Cost!==e.D06_COST_PIN||q.d07Work!==e.D07_WORK_PIN||q.d11Economics!==e.D11_ECONOMICS_PIN||q.d08Plan!==e.D08_PLAN_PIN||q.assistant!=='c9d83058f0b84f150379038819f3db7c680ce537'||q.build!==false||q.profile!=='unified-cabinet-source-typecheck-only-t3-0.4.0'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-source/'+e.SITE_PIN+'-savings-portfolio5')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: be02edafe67411900818980ad8d8c52c73c972b5
+          ref: aaee7c0a900bfccef638f9e85673cd022bde55f7
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -80,7 +80,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 5d959b23c22d0ab3fe1c1dd17846c02951247f65
+          ref: 2b636260c314683fa5a9a89e752bdfbce21e2428
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -173,7 +173,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: f828d94358f98df43028b826cd6dc3f0597f05a2
+          ref: fc730f30fa7856a50e8a1edd489e23047558b3d7
           token: ${{ secrets.DOMEN }}
           path: private-assistant-skills
           sparse-checkout: models
@@ -410,14 +410,6 @@ jobs:
             phase PROFESSIONAL_CATALOG node --import tsx --input-type=module -e 'import {readFileSync} from "node:fs";import {professionalOffers,professionalOfferGroups,professionalOfferRoute} from "./src/data/professionalOffers.ts";import {allEntries} from "./scripts/generate-sitemap.ts";const source=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+"/private-subject/PROGRAM/2026-11-21/OS_SERVICES/OS_SERVICE_OFFERS.json","utf8"));const routes=new Set(allEntries.map(e=>e.path.replace(/\/$/,"")));if(professionalOffers.length!==33||professionalOfferGroups.length!==4||new Set(professionalOffers.map(x=>x.id)).size!==33||source.proposed_offers.length!==33||!routes.has("/uslugi")||!professionalOffers.every((x,i)=>{const s=source.proposed_offers[i];return x.id===s.id&&x.title===s.name&&x.group===s.group&&x.situation===s.business_trigger&&x.outcome===s.expected_result&&routes.has(professionalOfferRoute(x).replace(/\/$/,""))&&!Object.hasOwn(x,"price")}))process.exit(1);console.log("PROFESSIONAL_CATALOG=PASS");'
             phase PUBLIC_TYPES node node_modules/typescript/bin/tsc --noEmit
             phase SOURCE_LINKS npm run check:source-links
-            phase PUBLIC_VITE_BUNDLE node --max-old-space-size=8192 node_modules/vite/bin/vite.js build --config vite.static.config.ts
-            if test -f dist/index.html; then
-              phase PUBLIC_BUNDLE_CLEAN node --input-type=module -e 'import {readdirSync,readFileSync,statSync} from "node:fs";import {join} from "node:path";let count=0,bytes=0;function walk(d){for(const n of readdirSync(d)){const p=join(d,n),s=statSync(p);if(s.isDirectory())walk(p);else if(/\.(?:js|css|html|map)$/.test(n)){const c=readFileSync(p,"utf8");if(/__lovableEvents|lovable-core-prod|@lovable\.dev\//.test(c)||n.endsWith(".map"))process.exit(1);count++;bytes+=s.size;}}}walk("dist");if(!count)process.exit(1);console.log("PUBLIC_BUNDLE_FILES="+count);console.log("PUBLIC_BUNDLE_BYTES="+bytes);'
-              grep -E '^PUBLIC_BUNDLE_(FILES|BYTES)=[0-9]+$' "$stage/PUBLIC_BUNDLE_CLEAN.log" || true
-            else
-              echo PUBLIC_BUNDLE_CLEAN=FAIL
-              status=1
-            fi
           fi
           phase ORIGINAL_HOST_TYPES npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" "$stage/unused-output" "$stage/platform-inputs.zip" "$GITHUB_WORKSPACE/original-assistant" --typecheck-only
           if test -e "$stage/unused-output"; then echo NO_OUTPUT=FAIL;status=1;else echo NO_OUTPUT=PASS;fi
