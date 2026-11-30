@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/b30891d3d65ba9f0b4581cf860b2d8edfa60b541-hr4'
+      - 'ci/once/d03-artbazy-cabinet-source/6bcb1a60c836d9b203f5a31aa735db92d9344df7-saas1'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -13,10 +13,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: b30891d3d65ba9f0b4581cf860b2d8edfa60b541
-      SITE_TREE: 39da12d9f939e59692553bf6a3f7e8d41fd17d38
-      SUBJECT_PIN: bf346eed5d48bcd3d75efd5ae610ee097ed4acb5
-      SKILLS_PIN: 62cd0ab21581aa4531832651857bf6be554c2774
+      SITE_PIN: 6bcb1a60c836d9b203f5a31aa735db92d9344df7
+      SITE_TREE: fff67661124946a837ae550c0cc2a01c87860435
+      SUBJECT_PIN: 070d16da521ee9bb4c99c85bfc597f01a1a29e5c
+      SKILLS_PIN: 1c127e450249fbd14f620acc25c53b0616df0f30
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       D10_PIN: 196cf5eef40c1a1b81a10c53ff005a9fd170838a
       D10_PLAN_PIN: 67d609b5fc65e8bd4df4db8a557233261771b3b6
@@ -48,13 +48,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-artbazy-cabinet-source.json','utf8')),e=process.env;
-          if(q.workflow!=='d03-artbazy-cabinet-source'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.subject!==e.SUBJECT_PIN||q.skills!==e.SKILLS_PIN||q.core!==e.T3_PIN||q.d10!==e.D10_PIN||q.d10Plan!==e.D10_PLAN_PIN||q.d05Fact!==e.D05_FACT_PIN||q.d06Cost!==e.D06_COST_PIN||q.d07Work!==e.D07_WORK_PIN||q.d11Economics!==e.D11_ECONOMICS_PIN||q.d08Plan!==e.D08_PLAN_PIN||q.assistant!=='c9d83058f0b84f150379038819f3db7c680ce537'||q.build!==false||q.profile!=='unified-cabinet-source-typecheck-only-t3-0.4.0'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-source/'+e.SITE_PIN+'-hr4')process.exit(1);
+          if(q.workflow!=='d03-artbazy-cabinet-source'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.subject!==e.SUBJECT_PIN||q.skills!==e.SKILLS_PIN||q.core!==e.T3_PIN||q.d10!==e.D10_PIN||q.d10Plan!==e.D10_PLAN_PIN||q.d05Fact!==e.D05_FACT_PIN||q.d06Cost!==e.D06_COST_PIN||q.d07Work!==e.D07_WORK_PIN||q.d11Economics!==e.D11_ECONOMICS_PIN||q.d08Plan!==e.D08_PLAN_PIN||q.assistant!=='c9d83058f0b84f150379038819f3db7c680ce537'||q.build!==false||q.profile!=='unified-cabinet-source-typecheck-only-t3-0.4.0'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-source/'+e.SITE_PIN+'-saas1')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: b30891d3d65ba9f0b4581cf860b2d8edfa60b541
+          ref: 6bcb1a60c836d9b203f5a31aa735db92d9344df7
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -80,7 +80,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: bf346eed5d48bcd3d75efd5ae610ee097ed4acb5
+          ref: 070d16da521ee9bb4c99c85bfc597f01a1a29e5c
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -173,7 +173,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 62cd0ab21581aa4531832651857bf6be554c2774
+          ref: 1c127e450249fbd14f620acc25c53b0616df0f30
           token: ${{ secrets.DOMEN }}
           path: private-assistant-skills
           sparse-checkout: models
@@ -379,7 +379,7 @@ jobs:
           for(const m of [...s.matchAll(/(?:^|\n)([A-Za-z0-9_./$-]+\.(?:tsx?|mts|cts))\((\d+),(\d+)\): error (TS\d{4})/g)].slice(0,100))console.log('TYPE_ERROR '+m[1]+':'+m[2]+':'+m[3]+' '+m[4]);
           for(const c of [...new Set(s.match(/\b(?:OFFER_EFFECT_[A-Z0-9_]{3,100}|OFFER_PAYMENT_[A-Z0-9_]{3,100}|OFFER_DISPATCH_[A-Z0-9_]{3,100}|DISPATCH_DETAIL_[A-Z0-9_]{3,100}|OFFER_RETURN_[A-Z0-9_]{3,100}|RETURN_DETAIL_[A-Z0-9_]{3,100}|OFFER_CONTINUATION_[A-Z0-9_]{3,100}|OFFER_CASH_[A-Z0-9_]{3,100}|DECISION_EFFECT_[A-Z0-9_]{3,100}|ARTBAZY_[A-Z0-9_]{3,100}|T3_[A-Z0-9_]{3,100}|ERR_[A-Z0-9_]{3,80}|PUBLIC_[A-Z0-9_]{3,80}|SOURCE_SYNTAX|SERVICE_DISPATCH_MISSING|CALCULATOR_SOURCE_MISSING|SITE_ENTRY_ID|SITE_ENTRY_KIND|MODULE_NOT_FOUND|SyntaxError|AssertionError|TypeError|ReferenceError)\b/g)||[])].slice(0,40))console.log('ERROR_CODE='+c);
           for(const m of [...s.matchAll(/(?:^|\n)not ok (\d+) /g)].slice(0,40))console.log('FAILED_TEST_INDEX='+m[1]);
-          for(const m of [...s.matchAll(/(?:location:|at(?: [^\n]*?)? \()?[^\n]*?\b((?:cabinet-[a-z0-9-]+|w5-[a-z0-9-]+|verify-artbazy-subject-pin|hr-public-inputs)\.test\.mjs):(\d+):(\d+)/g)].slice(0,50))console.log('FAILED_TEST_LOCATION='+m[1]+':'+m[2]+':'+m[3]);
+          for(const m of [...s.matchAll(/(?:location:|at(?: [^\n]*?)? \()?[^\n]*?\b((?:cabinet-[a-z0-9-]+|w5-[a-z0-9-]+|verify-artbazy-subject-pin|hr-public-inputs|saas-public-inputs|prerender-schedule)\.test\.mjs):(\d+):(\d+)/g)].slice(0,50))console.log('FAILED_TEST_LOCATION='+m[1]+':'+m[2]+':'+m[3]);
           JS
             fi
           }
@@ -394,6 +394,10 @@ jobs:
           phase SITE_DEPENDENCIES bun install --frozen-lockfile --ignore-scripts
           if test -f node_modules/typescript/bin/tsc; then
             phase HR_PUBLIC_FORMS node --test scripts/hr-public-inputs.test.mjs
+            phase SAAS_PUBLIC_FORMS node --test scripts/saas-public-inputs.test.mjs
+            grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/SAAS_PUBLIC_FORMS.log" || true
+            phase PRERENDER_SCHEDULER npm run test:prerender
+            grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/PRERENDER_SCHEDULER.log" || true
             grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/HR_PUBLIC_FORMS.log" || true
             phase ROUTE_SOURCE node --import tsx scripts/check-artbazy-cabinet-routes.mjs
             grep -E '^(PUBLIC_CALCULATOR_ROUTES|PUBLIC_SERVICE_ROUTES|CABINET_ROUTE_ENTRIES|NATIVE_CALCULATORS|RESULT_ACTION_DIRECT|RESULT_ACTION_NOT_FOUND|ROUTE_SOURCE_AUDIT)=' "$stage/ROUTE_SOURCE.log" || true
