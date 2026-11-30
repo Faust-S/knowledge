@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-archive-real-host-read",
+  "prepared_sha": "af3eb052bf8a44db6477e269306ddbd77585fe3f",
+  "profile": "archive-real-host-read",
+  "revisions": {
+    "domain": "5cdd8dd9562442406c6e2f4d25ae57c1c5df0af4",
+    "t3": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "site": "a1757dec7f577393b2968cf92ea116b5bd9f01c4"
+  }
+}
