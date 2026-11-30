@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-t3-040-release",
+  "prepared_sha": "78b6f5d0c1f0c78b62fe437008e8264c3cad3881",
+  "profile": "t3-040-career-final-tab-recheck",
+  "revisions": {
+    "site": "ab48056376abfd284d03060c55bc651846c85f1e",
+    "subject": "0823c0a8576e4978af13afe1ae42c6b55fe09504",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "bli": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
