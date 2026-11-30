@@ -6,7 +6,8 @@ import {cpSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync,
   readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {basename, dirname, extname, isAbsolute, join, relative, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {assertInstalledOriginalKernelArtifact,takeQualificationKernelCandidate}
+import {assertInstalledOriginalKernelArtifact,takeQualificationKernelCandidate,
+  requireProtectedActivationSelection,verifyInstalledProtectedAgentDist}
   from './installed-kernel-selection.mjs';
 import {qualificationKernelCandidateFields,selectQualificationKernelCandidate,PROTECTED_HISTORY_CANDIDATE_ARTIFACT}
   from './installed-kernel-candidate.mjs';
@@ -15,8 +16,7 @@ import {registerT3LocalInferenceService}
 import {materializeDomainMode} from './materialize-t3-domain-mode.mjs';
 import {companyExchangeServiceId,originalCompanyExchangePassport} from "../src/t3/company-exchange-profile.mjs";
 import {PROJECT_PROCESS_PROTECTED_DECLARATIONS,PROJECT_PROCESS_PROTECTED_SCHEMA_IDS} from '../src/modules/base/owners/project-process-protected-declarations.mjs';
-import {projectProcessProtectedActivationGateStatus,T3_040_PROTECTED_ACTIVATION_SUBJECT} from '../src/modules/base/owners/project-process-source-owner.mjs';
-import {assertQualifiedKernelArtifact} from '../src/factory2/products/domain-completion/independent-browser-witness.mjs';
+import {T3_PROTECTED_ACTIVATION_FILE} from '../src/modules/base/owners/project-process-source-owner.mjs';
 
 // The original D3 recipient writes this exact Object through T2
 // commitObjectGraph. Register only in an installed original Admin D3 dist.
@@ -239,17 +239,8 @@ export function registerInstalledAgentProtectedHistoryRead({domain,config,passpo
 // Do not use it in qualification-only assembly of an unaccepted archive.
 // The caller must also have passed the accepted-distribution byte verifier.
 export function registerInstalledAgentProtectedHistoryWrite({domain,config,passport,kernelRoot,activationReceipt}){
-  projectProcessProtectedActivationGateStatus({activationReceipt});
-  const subject=T3_040_PROTECTED_ACTIVATION_SUBJECT;
-  // Verify actual bytes via the ORIGINAL accepted-release registry, never a
-  // caller-supplied releaseAccepted flag or the qualification-only selector.
-  const kernelIdentity=assertQualifiedKernelArtifact(kernelRoot,{kernel:subject.kernelVersion,
-    contract:subject.runtimeContractVersion,artifactId:subject.kernelArtifactId});
-  if(kernelIdentity?.artifactId!==subject.kernelArtifactId||
-     kernelIdentity?.archiveSha256!==subject.kernelArchiveSha256||
-     kernelIdentity?.sourceSubjectSha256!==activationReceipt.kernelSourceSha256||
-     kernelIdentity?.files?.find(row=>row.path==='_iwxa/runtime/0.3.6/runtime.js')?.sha256!==subject.kernelRuntimeSha256)
-    fail('ORIGINAL_AGENT_PROTECTED_ACCEPTED_ARTIFACT_REQUIRED');
+  if(activationReceipt===null||activationReceipt===undefined)fail('ORIGINAL_AGENT_PROTECTED_ACCEPTED_ARTIFACT_REQUIRED');
+  assertInstalledOriginalKernelArtifact(kernelRoot,undefined,activationReceipt);
   // Candidate read registration and exact declarations remain unchanged.
   // A future accepted build supplies the same service-specific schema rows.
   registerInstalledAgentProtectedHistoryRead({domain,config,passport});
@@ -295,7 +286,7 @@ export function assembleSignedControlDist({
   t2Dist,t3Build,outputDir,testOnlyUnqualifiedFixture=false,
   installedOriginalAdminD3=false,installedOriginalAgentD6=false,
   desktopAgentControlOnly=false,desktopAdminControlOnly=false,qualificationKernelCandidate,
-  androidAgentAssets=false,
+  androidAgentAssets=false,protectedProjectProcessActivationReceipt=null,
 }={}){
   // The installed Capacitor asset origin is not an externally deployed
   // website or the desktop signed native owner. Its original T2/T3 Host
@@ -328,8 +319,15 @@ export function assembleSignedControlDist({
     fail("INSTALLED_AGENT_D6_FLAG_INVALID");
   if(installedOriginalAdminD3&&installedOriginalAgentD6)
     fail("INSTALLED_OWNER_PROFILES_MUST_BE_SEPARATE");
+  const activation=protectedProjectProcessActivationReceipt===null?null:
+    structuredClone(protectedProjectProcessActivationReceipt);
+  const writeProtected=activation!==null;
+  if(writeProtected&&(!installedOriginalAgentD6||!desktopAgentControlOnly||
+      installedOriginalAdminD3||androidAgentAssets||testOnlyUnqualifiedFixture))
+    fail('PROTECTED_HISTORY_AGENT_ONLY');
+  const gate=requireProtectedActivationSelection(qualificationKernelCandidate,activation);
   const candidate=selectQualificationKernelCandidate(qualificationKernelCandidate);
-  const protectedHistory=candidate?.artifactId===PROTECTED_HISTORY_CANDIDATE_ARTIFACT;
+  const protectedHistory=candidate?.artifactId===PROTECTED_HISTORY_CANDIDATE_ARTIFACT||writeProtected;
   if(protectedHistory&&(!installedOriginalAgentD6||!desktopAgentControlOnly||installedOriginalAdminD3||androidAgentAssets))
     fail('PROTECTED_HISTORY_AGENT_ONLY');
   if(candidate&&(testOnlyUnqualifiedFixture||!(desktopAgentControlOnly||desktopAdminControlOnly)))
@@ -344,11 +342,12 @@ export function assembleSignedControlDist({
       inside(output,source)||inside(output,compiled))fail('OVERLAPPING_PATHS');
   if(existsSync(output))fail('OUTPUT_ALREADY_EXISTS');
   files(source); // reject symlinks before copying the inherited runtime
+  if(existsSync(join(source,T3_PROTECTED_ACTIVATION_FILE)))fail('SOURCE_ACTIVATION_RECEIPT_FORBIDDEN');
   // Do not label an arbitrary runtime "original T2" just because copying
   // preserves its bytes. Reuse the exact inherited T2 qualified verifier and
   // release pin. The test-only fixture switch is never available from CLI.
   const qualified=testOnlyUnqualifiedFixture ? null :
-    assertInstalledOriginalKernelArtifact(source,qualificationKernelCandidate);
+    assertInstalledOriginalKernelArtifact(source,qualificationKernelCandidate,activation);
   const originalLoader=required(source,'_iwxa/loader.js');
   const originalRuntime=required(source,'_iwxa/runtime/0.3.6/runtime.js');
   const domain=JSON.parse(readFileSync(required(source,'_iwxa/domain.json'),'utf8'));
@@ -457,7 +456,10 @@ export function assembleSignedControlDist({
       registerInstalledAdminAppliedResult({domain,config,passport:servicePassport});
     if(installedOriginalAgentD6)
       registerInstalledAgentAcceptedResult({domain,config,passport:servicePassport});
-    if(protectedHistory)
+    if(writeProtected)
+      registerInstalledAgentProtectedHistoryWrite({domain,config,passport:servicePassport,
+        kernelRoot:source,activationReceipt:activation});
+    else if(protectedHistory)
       registerInstalledAgentProtectedHistoryRead({domain,config,passport:servicePassport});
   }
   // Keep the original product entry first. Only exact installed product IDs
@@ -565,13 +567,13 @@ export function assembleSignedControlDist({
     // original Kernel/Exchange and one explicit offline T3 switch.
     // No native Agent or Admin signer is staged into a browser domain.
     if(web&&!androidAgentAssets)materializeDomainMode(temp);
-    if(candidate){
-      const readback=assertInstalledOriginalKernelArtifact(temp,qualificationKernelCandidate);
+    if(candidate||writeProtected){
+      const readback=assertInstalledOriginalKernelArtifact(temp,qualificationKernelCandidate,activation);
       if(readback.artifactSha256!==qualified.artifactSha256)fail('ORIGINAL_KERNEL_CHANGED');
     }
-    if(existsSync(output))fail('OUTPUT_ALREADY_EXISTS');
-    renameSync(temp,output);
-    return {schema:'iwxa.t3.signed-control-one-dist/1',origin,
+    if(writeProtected)writeFileSync(join(temp,T3_PROTECTED_ACTIVATION_FILE),
+      JSON.stringify(activation,null,2)+'\n',{encoding:'utf8',flag:'wx'});
+    const assembly={schema:'iwxa.t3.signed-control-one-dist/1',origin,
       workspace_service_id:config.workspace_service_id,
       signed_assets:staged.length,isolated_realm_entries:true,original_kernel:'0.3.6',
       local_inference_registered:localInference,
@@ -580,7 +582,10 @@ export function assembleSignedControlDist({
       original_qualified_artifact:candidate?null:(qualified?.artifactId??'TEST_ONLY_UNQUALIFIED'),
       ...qualificationKernelCandidateFields(qualified),
       ...(protectedHistory?{original_protected_history_read_registered:true,
-        original_protected_history_write_activated:false}:{}),
+        original_protected_history_write_activated:writeProtected}:{}),
+      ...(writeProtected?{original_protected_activation_receipt_sha256:activation.receiptSha256,
+        original_protected_activation_gate_sha256:gate.gateSha256,
+        original_protected_activation_file_sha256:hash(join(temp,T3_PROTECTED_ACTIVATION_FILE))}:{}),
       original_loader_sha256:hash(originalLoader),
       original_runtime_sha256:hash(originalRuntime),
       original_runtime_unchanged:true,
@@ -588,6 +593,12 @@ export function assembleSignedControlDist({
       ...(androidAgentAssets?{android_agent_assets_staged:true,
         native_model_bridge_registered:androidNativeInference,
         signed_native_owner_registered:false}:{}),output};
+    // Read the staged bytes with the actual installed Host admission before
+    // publishing the one distribution. Candidate mode never enters this path.
+    if(writeProtected)verifyInstalledProtectedAgentDist(temp,assembly);
+    if(existsSync(output))fail('OUTPUT_ALREADY_EXISTS');
+    renameSync(temp,output);
+    return assembly;
   }catch(error){rmSync(temp,{recursive:true,force:true});throw error;}
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
