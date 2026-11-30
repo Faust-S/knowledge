@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-t3-training-detail-qualification",
+  "prepared_sha": "5f119c60f4e021f657f8258a4b0228c0ca9115cf",
+  "profile": "t3-040-activity-decision-history-source-and-dist",
+  "revisions": {
+    "site": "2f488e5384987fefa1a2a7f5b5c4ca3c1c9fa122",
+    "subject": "3431662c73be62ae3e5cc426df8aa61e0cb37228",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
