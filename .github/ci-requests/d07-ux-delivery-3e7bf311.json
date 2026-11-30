@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 final operational UX regression and recipient delivery",
+  "site": "3e7bf3111114340696978c52bdcb2400b366b36d",
+  "domain": "ffe390681c312b4807cdfb8d9baaee96ce8217ff",
+  "siteTree": "d475723849165ecec958cfac0fee1973be42527b",
+  "domainTree": "cd84c6375caaa3512b5bcf5bc44ead5d43efd2f4",
+  "scope": "production-ux-reproducible-build-and-delivery",
+  "publish": "ciphertext-only"
+}
