@@ -38,9 +38,9 @@ jobs:
           set -euo pipefail
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-t3-040-release \
-            --profile t3-040-legacy-experience \
-            --revision site=35267edd5720dd0f0224c88a6aaa1a13468352d8 \
-            --revision subject=03ef94ba630eaff517f10935509ca16f92b98313 \
+            --profile t3-040-career-original-archive \
+            --revision site=4ab2e598c0899857e56c9502c62eb0efa89a8ba1 \
+            --revision subject=0823c0a8576e4978af13afe1ae42c6b55fe09504 \
             --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 \
             --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
             --revision bli=c9d83058f0b84f150379038819f3db7c680ce537
@@ -57,7 +57,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/club.iwxa.ru
-          ref: 35267edd5720dd0f0224c88a6aaa1a13468352d8
+          ref: 4ab2e598c0899857e56c9502c62eb0efa89a8ba1
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/club
-          ref: 03ef94ba630eaff517f10935509ca16f92b98313
+          ref: 0823c0a8576e4978af13afe1ae42c6b55fe09504
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: owner
@@ -121,7 +121,7 @@ jobs:
           fi
           grep -E '^# (tests|pass|fail) ' "$RUNNER_TEMP/private-owner-fact.log"
           echo D02_T3_CANONICAL_FACT_AND_SKILLS=PASS
-          if ! (npm run t3:skills:import -- "$GITHUB_WORKSPACE/owner" 03ef94ba630eaff517f10935509ca16f92b98313 && npm run t3:skills:import -- "$GITHUB_WORKSPACE/owner" 03ef94ba630eaff517f10935509ca16f92b98313 --apply && npm run t3:skills:check) > "$RUNNER_TEMP/private-fact-import.log" 2>&1; then
+          if ! (npm run t3:skills:import -- "$GITHUB_WORKSPACE/owner" 0823c0a8576e4978af13afe1ae42c6b55fe09504 && npm run t3:skills:import -- "$GITHUB_WORKSPACE/owner" 0823c0a8576e4978af13afe1ae42c6b55fe09504 --apply && npm run t3:skills:check) > "$RUNNER_TEMP/private-fact-import.log" 2>&1; then
             echo D02_T3_OFFICIAL_FACT_SKILLS_IMPORT=FAIL
             grep -oE 'CLUB_(SKILL_IMPORT|T3_SKILLS|SKILL_AUTHORING)_[A-Z_]+' "$RUNNER_TEMP/private-fact-import.log" | sort -u || true
             grep -Eo 'CLUB_(SKILL_IMPORT|T3_SKILLS)_[A-Z0-9_]+' "$RUNNER_TEMP/private-fact-import.log" | sort -u | head -20 || true
