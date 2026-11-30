@@ -5,6 +5,7 @@ platform witness. No model execution, seat bypass or installed GUI claim.
 All public evidence is bounded; the exact expected Task is local only.
 """
 import hashlib
+from contextlib import redirect_stdout
 import json
 import os
 from pathlib import Path
@@ -12,6 +13,9 @@ import re
 import sys
 from runtime.t3_original_employee_port import CorporateT3Error, OriginalEmployeePort
 
+MODEL = "qwen3:0.6b"
+ENDPOINT = "http://127.0.0.1:11434"
+HEX = re.compile(r"[a-f0-9]{64}\Z")
 KEYS = ("organizationId", "workspaceId", "executorId", "taskId",
         "taskRevisionId", "packageSha256")
 
@@ -35,15 +39,201 @@ def select_signed_task(port, expected):
             actual["task"] == expected["task"], "ADMIN06_NATIVE_WORKER_TASK_CHANGED")
     return actual
 
+
+def open_real_core(root, agent):
+    """Use exactly the existing Core-owned employee port and result reader."""
+    from runtime.daily_driver_engine import DailyDriverEngine
+    root.mkdir(parents=True, exist_ok=True)
+    config = root / "qualification-config.json"
+    if not config.exists():
+        profile = json.loads((agent / "config" / "daily-driver.example.json").read_text(encoding="utf-8"))
+        profile["slots"]["model"]["active_provider"] = "OLLAMA_LOCAL_V1"
+        profile["instance_root"] = str(root / "instance")
+        with config.open("x", encoding="utf-8") as out:
+            json.dump(profile, out, ensure_ascii=False, sort_keys=True)
+    saved = json.loads(config.read_text(encoding="utf-8"))
+    require(saved["slots"]["model"]["active_provider"] == "OLLAMA_LOCAL_V1" and
+            saved["defaults"]["max_output_tokens"] == 4096 and
+            Path(saved["instance_root"]).resolve() == (root / "instance").resolve(),
+            "ADMIN06_NATIVE_REAL_CORE_CONFIG_CHANGED")
+    phase("REAL_CORE_OPEN")
+    engine = DailyDriverEngine(config)
+    try:
+        require(engine.ui_preferences().get("t3_enabled") is True and
+                engine.corporate_t3.worker.resolve() ==
+                (agent / "runtime" / "t3_original_employee_worker.mjs").resolve(),
+                "ADMIN06_NATIVE_REAL_CORE_OWNER_CHANGED")
+        phase("REAL_LOCAL_MODEL_BINDING")
+        if engine.local_ai.selection.get("source_confirmed") is not True:
+            engine.local_ai_connect_source("USER_LOOPBACK_ENDPOINT", endpoint=ENDPOINT, confirmed=True)
+        observed = engine.local_ai.status()
+        digest = os.environ["ADMIN06_NATIVE_REAL_MODEL_DIGEST"]
+        require(HEX.fullmatch(digest) is not None and observed.get("daemon_ready") is True and
+                sum(r.get("name") == MODEL and r.get("digest") == digest
+                    for r in observed.get("local_models", [])) == 1,
+                "ADMIN06_NATIVE_REAL_MODEL_WEIGHTS_REQUIRED")
+        if (engine.local_ai.selection.get("name") != MODEL or
+                engine.local_ai.selection.get("digest") != digest):
+            engine.local_ai_select_model(name=MODEL, digest=digest,
+                                         mode="USER_SELECTED_LOCAL", confirmed=True)
+        ready = engine.local_ai.status()
+        require(ready.get("ready_for_activation") is True and
+                ready.get("selected_model") == MODEL and
+                ready.get("selected_identity_matches") is True and
+                engine.registry.current_binding("model")["provider_id"] == "OLLAMA_LOCAL_V1",
+                "ADMIN06_NATIVE_REAL_MODEL_BINDING_REQUIRED")
+        return engine, digest
+    except Exception:
+        engine.corporate_t3.close()
+        raise
+
+def run_records(engine):
+    return {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in (engine.work_root / "daily-driver-runs").glob("*.json")}
+
+def execute_signed_model(port, engine, expected, submission, model_digest, proof_root, ack):
+    task_id = ack["task_id"]
+    require(task_id == "TASK-CHAT-" + hashlib.sha256(submission.encode("ascii")).hexdigest()[:24] and
+            port.recover_agent_task(engine).get("agentTaskId") == task_id,
+            "ADMIN06_NATIVE_REAL_JOB_BINDING_CHANGED")
+    before_runs = run_records(engine)
+    require(not before_runs, "ADMIN06_NATIVE_REAL_CORE_NOT_FRESH")
+    phase("REAL_SIGNED_TASK_INFERENCE")
+    runs = engine.automation_run_due(limit=1)
+    require(runs.get("claimed") == 1 and len(runs.get("results", [])) == 1,
+            "ADMIN06_NATIVE_REAL_ONE_JOB_REQUIRED")
+    run = runs["results"][0]
+    if run.get("status") != "SUCCEEDED":
+        stored = run.get("run") or {}
+        code = stored.get("error_code") or stored.get("failure_code") or run.get("error")
+        code = code if isinstance(code, str) and re.fullmatch(r"[A-Za-z0-9_]{2,100}", code) else "UNCLASSIFIED"
+        raise AssertionError("ADMIN06_NATIVE_REAL_MODEL_JOB_" + code.upper())
+    detail = engine.task_detail(task_id)
+    require(detail.get("status") == "result_imported" and
+            detail.get("provider", {}).get("id") == "OLLAMA_LOCAL_V1" and
+            detail.get("provider", {}).get("model") == MODEL and
+            bool(detail.get("summary", "").strip()) and
+            detail.get("performed_external_actions") is False,
+            "ADMIN06_NATIVE_REAL_RESULT_REQUIRED")
+    record_id = run["result"]["run_record_id"]
+    require(isinstance(record_id, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,120}", record_id),
+            "ADMIN06_NATIVE_REAL_RUN_ID_INVALID")
+    path = engine.work_root / "daily-driver-runs" / (record_id + ".json")
+    record = json.loads(path.read_text(encoding="utf-8"))
+    after_runs = run_records(engine)
+    require(len(after_runs) == 1 and record["task_id"] == task_id and
+            record["provider_id"] == "OLLAMA_LOCAL_V1" and record["model"] == MODEL and
+            record.get("usage", {}).get("finish_reason") == "stop" and
+            all(HEX.fullmatch(str(record[k])) for k in
+                ("raw_response_digest", "context_projection_digest", "normalized_result_digest")),
+            "ADMIN06_NATIVE_REAL_INFERENCE_RECORD_REQUIRED")
+    phase("BEFORE_HUMAN_REVIEW")
+    try:
+        port.company_projection(engine, task_id)
+    except CorporateT3Error as exc:
+        require(str(exc) == "T3_COMPANY_ACCEPTED_RESULT_REQUIRED",
+                "ADMIN06_NATIVE_REAL_PREREVIEW_WRONG_DENIAL")
+    else:
+        raise AssertionError("ADMIN06_NATIVE_REAL_UNREVIEWED_RESULT_ALLOWED")
+    # This is an explicit source-test review decision, not a human GUI claim.
+    # Check the actual full model output includes the requested numeric facts
+    # before allowing the scripted review. No generated bytes are edited.
+    checked = json.dumps(detail, ensure_ascii=False).lower()
+    require(re.search(r"(?<!\d)22(?!\d)", checked) and re.search(r"(?<!\d)12(?!\d)", checked) and
+            re.search(r"не\s+подтверж|неизвест|уточн|неопредел", checked),
+            "ADMIN06_NATIVE_REAL_RESULT_FACT_CHECK_REQUIRED")
+    phase("ORIGINAL_CORE_HUMAN_REVIEW")
+    reviewed = engine.review(task_id, "approve")
+    company = reviewed.get("companyWorkspace") or {}
+    require(reviewed.get("status") == "closed" and
+            reviewed.get("decision") == "approve_draft" and
+            company.get("state") == "COMPANY_ORIGINAL_COMMITTED" and
+            company.get("originalKernelReadback") is True and
+            company.get("originalTaskKernelReadback") is True and
+            company.get("deliveredToCompany") is False,
+            "ADMIN06_NATIVE_REAL_REVIEW_PERSIST_REQUIRED")
+    phase("ACCEPTED_RESULT_EXACT_READBACK")
+    projection = port.company_projection(engine, task_id)
+    accepted = engine.task_detail(task_id)
+    result_id = projection["result_id"]
+    text = projection["text"]
+    envelope = json.loads(text)
+    origin = envelope["origin"]
+    readback = port.readback_company_result(engine, task_id)
+    require(readback.get("state") == "COMPANY_ORIGINAL_COMMITTED" and
+            readback.get("originalKernelReadback") is True and
+            readback.get("deliveredToCompany") is False and
+            origin["personal_task_id"] == task_id and origin["personal_result_id"] == result_id and
+            origin["accepted_artifact_sha256"] == accepted["accepted_artifact_digest"] and
+            envelope["recipient_review_required"] is True and
+            envelope["external_actions_performed"] is False and
+            company["artifactSha256"] == hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            "ADMIN06_NATIVE_REAL_RESULT_SOURCE_CHANGED")
+    phase("ORIGINAL_SIGNED_RESULT_CARRIER")
+    carrier = port.call("prepare_workspace_transfer", {
+        "taskId": expected["taskId"], "taskRevisionId": expected["taskRevisionId"],
+        "artifactId": result_id, "confirmed": True}, consequential=True)
+    require(carrier.get("state") == "SIGNED_RESULT_READY_IN_WORKSPACE" and
+            carrier.get("originalKernelReadback") is True and
+            carrier.get("originalSenderTransferVerified") is True and
+            carrier.get("deliveredToCompany") is False and
+            carrier.get("managementDecisionReceived") is False and
+            carrier.get("artifactId") == result_id and
+            carrier.get("taskRevisionId") == expected["taskRevisionId"] and
+            all(HEX.fullmatch(str(carrier.get(k, ""))) for k in ("packageSha256", "resultRevisionId")),
+            "ADMIN06_NATIVE_REAL_SIGNED_CARRIER_REQUIRED")
+    proof = {"agentTaskId": task_id, "resultId": result_id, "modelDigest": model_digest,
+             "resultObjectId": company["originalObjectId"],
+             "resultSha256": company["artifactSha256"],
+             "acceptedDigest": accepted["accepted_artifact_digest"],
+             "carrierSha256": carrier["packageSha256"],
+             "resultRevisionId": carrier["resultRevisionId"], "runRecords": after_runs}
+    with (proof_root / "real-core-proof.json").open("x", encoding="utf-8") as out:
+        json.dump(proof, out, sort_keys=True)
+    return {k: v for k, v in proof.items() if k != "runRecords"}
+
+def cold_signed_model(port, engine, model_digest, proof_root):
+    phase("REAL_CORE_COLD_READBACK")
+    proof = json.loads((proof_root / "real-core-proof.json").read_text(encoding="utf-8"))
+    require(model_digest == proof["modelDigest"] and run_records(engine) == proof["runRecords"],
+            "ADMIN06_NATIVE_REAL_COLD_RUN_CHANGED")
+    engine.workspace_select("personal")
+    recovered = port.recover_agent_task(engine)
+    require(recovered.get("state") == "closed" and recovered.get("agentTaskId") == proof["agentTaskId"],
+            "ADMIN06_NATIVE_REAL_COLD_TASK_CHANGED")
+    readback = port.readback_company_result(engine, proof["agentTaskId"])
+    projection = port.company_projection(engine, proof["agentTaskId"])
+    obj = port.recover_company_artifact("RESULT", proof["resultId"])["originalObject"]
+    require(readback.get("originalKernelReadback") is True and
+            readback.get("deliveredToCompany") is False and
+            projection["result_id"] == proof["resultId"] and
+            hashlib.sha256(projection["text"].encode("utf-8")).hexdigest() == proof["resultSha256"] and
+            obj["object_id"] == proof["resultObjectId"] and obj["revision"] == 1 and
+            obj["data"]["text"] == projection["text"] and
+            engine.task_detail(proof["agentTaskId"])["accepted_artifact_digest"] == proof["acceptedDigest"] and
+            run_records(engine) == proof["runRecords"],
+            "ADMIN06_NATIVE_REAL_COLD_RESULT_OR_REPLAY")
+    return {k: v for k, v in proof.items() if k != "runRecords"}
+
 def main():
     mode = os.environ["ADMIN06_NATIVE_ROLE_WORKER_MODE"]
-    require(mode in ("RECEIVE", "COLD", "ATTACHED_WRITE", "ATTACHED_COLD"), "ADMIN06_NATIVE_WORKER_MODE")
+    require(mode in ("RECEIVE", "COLD", "ATTACHED_WRITE", "ATTACHED_COLD",
+                     "ATTACHED_EXECUTE", "ATTACHED_RESULT_COLD"), "ADMIN06_NATIVE_WORKER_MODE")
     attached_mode = mode.startswith("ATTACHED_")
+    real_model = mode in ("ATTACHED_EXECUTE", "ATTACHED_RESULT_COLD")
+    first_write = mode in ("ATTACHED_WRITE", "ATTACHED_EXECUTE")
     root = Path(os.environ["ADMIN06_NATIVE_ROLE_WORKER_ROOT"])
     expected = json.loads(Path(os.environ["ADMIN06_NATIVE_ROLE_TASK_EXPECTED"]).read_text(encoding="utf-8"))
     agent = Path(os.environ["ADMIN06_NATIVE_ROLE_AGENT_ROOT"])
-    port = OriginalEmployeePort(worker=agent / "runtime" / "t3_original_employee_worker.mjs",
-                                env=os.environ.copy())
+    engine = None
+    proof_root = Path(os.environ["ADMIN06_NATIVE_ROLE_TASK_EXPECTED"]).parent / "worker-core"
+    if real_model:
+        with redirect_stdout(sys.stderr):
+            engine, model_digest = open_real_core(proof_root, agent)
+        port = engine.corporate_t3
+    else:
+        port = OriginalEmployeePort(worker=agent / "runtime" / "t3_original_employee_worker.mjs",
+                                    env=os.environ.copy())
     try:
         phase("CANDIDATE")
         candidate = port.employee_candidate(root)
@@ -190,13 +380,26 @@ def main():
                 port.authorize_corporate_execution(port.task(), state.get("originalContextEpoch"))
                 phase("ORIGINAL_TASK_READ")
                 before = port.call("company_read", {"kind": "TASK", "artifactId": expected["taskId"]})
-                require(before.get("state") == ("NOT_FOUND" if mode == "ATTACHED_WRITE"
+                require(before.get("state") == ("NOT_FOUND" if first_write
                                               else "COMPANY_ORIGINAL_COMMITTED"),
                         "ADMIN06_NATIVE_WORKER_TASK_BEFORE_WRITE_CHANGED")
                 phase("ORIGINAL_TASK_COMMIT")
-                committed = port.commit_company_artifact("TASK", expected["taskId"])
-                require(committed.get("alreadyCommitted") is (mode == "ATTACHED_COLD"),
-                        "ADMIN06_NATIVE_WORKER_TASK_IDEMPOTENCY_CHANGED")
+                if mode == "ATTACHED_EXECUTE":
+                    require(port.recover_agent_task(engine).get("state") == "TASK_RECEIVED",
+                            "ADMIN06_NATIVE_REAL_TASK_ALREADY_ADMITTED")
+                    phase("ORIGINAL_SIGNED_TASK_SUBMIT")
+                    with redirect_stdout(sys.stderr):
+                        ack = port.submit(engine)
+                    require(ack.get("accepted") is True and ack.get("submission_id") == submission and
+                            ack.get("originalTask") == binding and
+                            ack.get("corporateSeat", {}).get("grantId") == grant and
+                            ack.get("companyWorkspace", {}).get("originalKernelReadback") is True,
+                            "ADMIN06_NATIVE_REAL_SIGNED_ADMISSION_REQUIRED")
+                    committed = None
+                else:
+                    committed = port.commit_company_artifact("TASK", expected["taskId"])
+                    require(committed.get("alreadyCommitted") is (not first_write),
+                            "ADMIN06_NATIVE_WORKER_TASK_IDEMPOTENCY_CHANGED")
                 phase("ORIGINAL_TASK_RECOVER")
                 restored = port.recover_company_artifact("TASK", expected["taskId"])
                 obj = restored.get("originalObject") or {}
@@ -204,7 +407,8 @@ def main():
                 require(restored.get("state") == "COMPANY_ORIGINAL_COMMITTED" and
                         restored.get("originalKernelReadback") is True and
                         restored.get("retrySafe") is False and
-                        obj.get("revision") == 1 and obj.get("object_id") == committed["originalObjectId"] and
+                        obj.get("revision") == 1 and
+                        (committed is None or obj.get("object_id") == committed["originalObjectId"]) and
                         data.get("sourceKind") == "ORIGINAL_SIGNED_TASK" and
                         data.get("taskPackageSha256") == expected["packageSha256"] and
                         all(data.get(k) == expected[k] for k in KEYS if k != "packageSha256") and
@@ -213,9 +417,14 @@ def main():
                         data.get("sha256") == hashlib.sha256(expected["task"].encode("utf-8")).hexdigest(),
                         "ADMIN06_NATIVE_WORKER_ORIGINAL_TASK_READBACK_CHANGED")
                 evidence.update({"originalKernelAttached": True, "originalTaskCommitted": True,
-                                 "objectId": committed["originalObjectId"],
-                                 "artifactSha256": committed["artifactSha256"],
-                                 "alreadyCommitted": committed["alreadyCommitted"]})
+                                 "objectId": obj["object_id"],
+                                 "artifactSha256": data["sha256"],
+                                 "alreadyCommitted": not first_write})
+                if real_model:
+                    with redirect_stdout(sys.stderr):
+                        model = (execute_signed_model(port, engine, expected, submission, model_digest, proof_root, ack)
+                                 if first_write else cold_signed_model(port, engine, model_digest, proof_root))
+                    evidence["model"] = model
         require(not attached_mode or bool(grant), "ADMIN06_NATIVE_WORKER_SEAT_REQUIRED")
         phase("COMPLETE")
         # The commercial entitlement is not Kernel attachment, model admission or Result.

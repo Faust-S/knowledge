@@ -292,7 +292,7 @@ test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product
         const {qualifyAttachedCompanyTask}=await import('./admin06-native-company-kernel-witness.mjs');
         try{
           const initial=await activate(source,{nativeOnly:true});
-          await qualifyAttachedCompanyTask({...args,dist:source.dist,origin:source.origin,nativeFetch,
+          return await qualifyAttachedCompanyTask({...args,dist:source.dist,origin:source.origin,nativeFetch,
             product:initial.product,kernel:initial.kernel,reopen:async()=>{
               await source.runtime.__resetKernelStoreForTests();
               return activate(source,{nativeOnly:true});

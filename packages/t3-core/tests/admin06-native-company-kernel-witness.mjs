@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {createInterface} from 'node:readline';
 import {createHash} from 'node:crypto';
+import {writeFileSync} from 'node:fs';
+import {join} from 'node:path';
 import {createControlLoopbackOwner} from '../src/t3/control-loopback-owner.mjs';
 import {encodeOriginalKernelRelayAsset} from '../src/t3/original-kernel-relay-asset-wire.mjs';
 import {readOriginalCompanyTaskRecords} from '../src/t3/company-workspace-readback.mjs';
@@ -22,6 +24,8 @@ async function bounded(promise,ms,code){
 }
 async function workerPhase({python,workerDriver,workerEnv,workRoot,dist,origin,nativeFetch,product,
   expected,submissionId,mode}){
+  const modelMode=mode==='ATTACHED_EXECUTE'||mode==='ATTACHED_RESULT_COLD';
+  const coldMode=mode==='ATTACHED_COLD'||mode==='ATTACHED_RESULT_COLD';
   const child=spawn(python,[workerDriver],{cwd:workRoot,
     env:{...workerEnv(mode),IWXA_T3_ONE_DIST_ROOT:dist},
     stdio:['pipe','pipe','pipe'],windowsHide:true});
@@ -35,7 +39,7 @@ async function workerPhase({python,workerDriver,workerEnv,workRoot,dist,origin,n
   let owner=null,connection=null,unsubscribe=null,pump=null,running=false,pumpError=null;
   let finished=false;
   const read=async()=>{
-    const row=await bounded(lines.next(),120000,'ADMIN06_NATIVE_ATTACHED_WORKER_TIMEOUT');
+    const row=await bounded(lines.next(),modelMode?900000:120000,'ADMIN06_NATIVE_ATTACHED_WORKER_TIMEOUT');
     if(row.done)fail('ADMIN06_NATIVE_ATTACHED_WORKER_EOF');
     const phase=row.value.match(/^ADMIN06_NATIVE_ROLE_WORKER_FAILURE_PHASE ([A-Z0-9_]{3,100})$/);
     if(phase){
@@ -117,7 +121,7 @@ async function workerPhase({python,workerDriver,workerEnv,workRoot,dist,origin,n
     if(pumpError)throw pumpError;
     if(receipt.verified!==true||receipt.submissionId!==submissionId||receipt.entitlementVerified!==true||
        receipt.originalKernelAttached!==true||receipt.originalTaskCommitted!==true||
-       receipt.kernelGateVerified!==true||receipt.alreadyCommitted!==(mode==='ATTACHED_COLD')||
+       receipt.kernelGateVerified!==true||receipt.alreadyCommitted!==coldMode||
        receipt.artifactSha256!==digest(expected.task)||!/^company:work:[a-f0-9]{64}$/.test(receipt.objectId))
       fail('ADMIN06_NATIVE_ATTACHED_TASK_RECEIPT_INVALID');
     // Complete the original relay session before closing the original Host.
@@ -151,12 +155,28 @@ async function inspect(kernel,expected,receipt){
   assert.equal(verified.task.objectId,receipt.objectId);
   assert.equal(verified.task.text,expected.task);
   assert.equal(verified.task.sha256,digest(expected.task));
-  assert.equal(verified.results.length,0);
+  assert.equal(verified.results.length,receipt.model?1:0);
   const events=await kernel.listEventsSince(expected.workspaceId);
   const writes=events.filter(e=>e.event_type==='iwxa.company.work-record.committed');
-  assert.equal(writes.length,1);
-  assert.equal(writes[0].object_id,receipt.objectId);
-  return {task:verified.task,eventId:writes[0].event_id};
+  assert.equal(writes.length,receipt.model?3:1);
+  const taskEvent=writes.find(e=>e.object_id===receipt.objectId);
+  assert.ok(taskEvent);
+  const first={task:verified.task,eventId:taskEvent.event_id};
+  if(!receipt.model)return first;
+  const result=verified.results[0],m=receipt.model;
+  assert.equal(result.objectId,m.resultObjectId);
+  assert.equal(result.artifactId,m.resultId);
+  assert.equal(result.sha256,m.resultSha256);
+  const original=await readOriginalCompanyTaskRecords({kernel,organizationId:expected.organizationId,
+    workspaceId:expected.workspaceId,executorId:expected.executorId,taskId:expected.taskId,
+    taskRevisionId:expected.taskRevisionId,taskPackageSha256:expected.packageSha256,
+    selectedResultObjectId:result.objectId,includeResultCarrier:true});
+  assert.ok(original.resultCarrier,'ADMIN06_NATIVE_REAL_CARRIER_NOT_FOUND');
+  const bytes=Buffer.from(original.resultCarrier.text,'base64');
+  assert.equal(bytes.toString('base64'),original.resultCarrier.text);
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),m.carrierSha256);
+  assert.equal(new Set(writes.map(e=>e.object_id)).size,3);
+  return {...first,result,carrier:original.resultCarrier};
 }
 export async function qualifyAttachedCompanyTask(args){
   // Start with an independent, empty original Agent Store. The source test
@@ -165,15 +185,30 @@ export async function qualifyAttachedCompanyTask(args){
   try{existing=await args.product.t1.getWorkspace(args.expected.workspaceId);}
   catch(error){if(error?.code!=='WORKSPACE_NOT_FOUND')throw error;existing=null;}
   assert.equal(existing,null,'ADMIN06_NATIVE_AGENT_WORKSPACE_NOT_EMPTY');
-  const written=await workerPhase({...args,mode:'ATTACHED_WRITE'});
+  const model=process.env.IWXA_NATIVE_ROLE_REAL_MODEL==='1';
+  const written=await workerPhase({...args,mode:model?'ATTACHED_EXECUTE':'ATTACHED_WRITE'});
   const first=await inspect(args.kernel,args.expected,written);
   console.log('ADMIN06_NATIVE_WORKER_ORIGINAL_KERNEL_TASK_COMMITTED=PASS');
+  if(model){
+    assert.ok(written.model);
+    console.log('ADMIN06_NATIVE_WORKER_REAL_SIGNED_INFERENCE=PASS');
+    console.log('ADMIN06_NATIVE_WORKER_REAL_REVIEW_ORIGINAL_RESULT=PASS');
+    console.log('ADMIN06_NATIVE_WORKER_REAL_SIGNED_CARRIER=PASS');
+  }
   // Dispose and reconnect the original runtime against its same test
   // IndexedDB factory. Reopen the actual native employee in another process.
   const cold=await args.reopen();
-  const retained=await workerPhase({...args,...cold,mode:'ATTACHED_COLD'});
+  const retained=await workerPhase({...args,...cold,mode:model?'ATTACHED_RESULT_COLD':'ATTACHED_COLD'});
   assert.equal(retained.objectId,written.objectId);
   const after=await inspect(cold.kernel,args.expected,retained);
   assert.deepEqual(after,first);
   console.log('ADMIN06_NATIVE_WORKER_ORIGINAL_KERNEL_TASK_NO_DUPLICATE=PASS');
+  if(model){
+    assert.deepEqual(retained.model,written.model);
+    console.log('ADMIN06_NATIVE_WORKER_REAL_CORE_RESULT_COLD=PASS');
+    const carrierPath=join(args.workRoot,'worker-signed-original-result.iwxa');
+    writeFileSync(carrierPath,Buffer.from(after.carrier.text,'base64'),{flag:'wx'});
+    return {carrierPath,model:retained.model,resultText:after.result.text};
+  }
+  return null;
 }

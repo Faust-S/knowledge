@@ -166,7 +166,9 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
  const {inspectReconciliationIwxa}=await importAt(t3Root,'reconciliation/contracts.mjs');
  const {originalWindowsEmployeeCandidate}=await importAt(t3Root,'interop/native-employee-d3.mjs');
  const qualifySeat=process.env.IWXA_NATIVE_ROLE_CORPORATE_SEAT==='1';
- let director=null,manager=null,seat=null,seatCommand=null,seatGrant=null;
+ const realModel=process.env.IWXA_NATIVE_ROLE_REAL_MODEL==='1';
+ assert.ok(!realModel||(qualifySeat&&qualifyCompanyKernel&&hash(process.env.ADMIN06_NATIVE_REAL_MODEL_DIGEST)), 'ADMIN06_NATIVE_REAL_MODEL_WITNESS_REQUIRED');
+ let director=null,manager=null,seat=null,seatCommand=null,seatGrant=null,modelResult=null;
  try{
    phase('DIRECTOR_ENROLL');
    const enrollment=runNativeAdminD3(['d3-enroll',directorRoot,org,
@@ -354,7 +356,9 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
    assert.equal(targets.rows[0].recipientId,staff.binding.employeePersonId);
    assert.equal(targets.rows[0].grantId,delegated.grantId);
    const target=targets.rows[0],taskId='task:admin06-'+randomUUID();
-   const task='По заказу М-241 сверить 58 принятых деталей с планом 80. Подтвердить остаток 12 заготовок и срок поставки, подготовить записку руководителю. Не считать обещанную поставку фактом.';
+   const task=realModel?
+     'Заказ М-241. Данные смены: план 80 годных деталей, ОТК принял 58, 3 на доработке, остаток по складскому листу 12 заготовок. Срок обещанной поставки не подтверждён. Рассчитай остаток до плана, укажи числом остаток заготовок и неопределённость срока поставки. Подготовь краткую записку руководителю с тремя действиями для следующей смены. Не утверждай выполнение действий или поступление материалов.':
+     'По заказу М-241 сверить 58 принятых деталей с планом 80. Подтвердить остаток 12 заготовок и срок поставки, подготовить записку руководителю. Не считать обещанную поставку фактом.';
    const intent={taskId,task,recipientId:target.recipientId,grantId:target.grantId,
      expectedRegistryDigest:targets.registryDigest,confirmed:true};
    phase('MANAGER_SIGN_TASK');
@@ -389,7 +393,10 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
      executorId:staff.binding.employeePersonId,taskId,taskRevisionId:signed.taskRevisionId,
      packageSha256:signed.packageSha256,task});
    const workerDriver=join(here,'admin06-native-signed-role-worker.py');
-   const workerEnv=mode=>({...env,ADMIN06_NATIVE_ROLE_WORKER_MODE:mode,
+   const workerEnv=mode=>({...env,
+     ...(realModel?{ADMIN06_NATIVE_REAL_MODEL_DIGEST:process.env.ADMIN06_NATIVE_REAL_MODEL_DIGEST,
+       IWXA_OLLAMA_BASE_URL:'http://127.0.0.1:11434',IWXA_OLLAMA_MODEL:'qwen3:0.6b'}:{}),
+     ADMIN06_NATIVE_ROLE_WORKER_MODE:mode,
      ADMIN06_NATIVE_ROLE_AGENT_ROOT:agentRoot,ADMIN06_NATIVE_ROLE_WORKER_ROOT:staff.root,
      ADMIN06_NATIVE_ROLE_TASK_EXPECTED:expectedPath,ADMIN06_NATIVE_ROLE_WORKER_INVITE:staffInvite,
      ADMIN06_NATIVE_ROLE_TASK_PATH:taskPath,
@@ -427,7 +434,7 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
    if(qualifyCompanyKernel){
      phase('WORKER_ORIGINAL_HOST_KERNEL_ATTACHMENT');
      assert.ok(seat,'ADMIN06_NATIVE_COMPANY_REQUIRES_SEAT');
-     await qualifyCompanyKernel({python,workerDriver,workerEnv,workRoot,
+     modelResult=await qualifyCompanyKernel({python,workerDriver,workerEnv,workRoot,
        expected:JSON.parse(readFileSync(expectedPath,'utf8')),submissionId:cold.submissionId});
      publicResult('ADMIN06_NATIVE_WORKER_ORIGINAL_KERNEL_TASK_COLD',true);
    }
@@ -444,6 +451,73 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
    assert.equal(inventory.rows[0].status,'SIGNED_TASK_PERSISTED_NOT_DELIVERED');
    await assert.rejects(managerAction('d3ManagementTaskIssue',intent));
    publicResult('ADMIN06_NATIVE_MANAGER_COLD_NO_DUPLICATE_TASK',true);
+   if(realModel){
+     phase('DELEGATED_MANAGER_RECEIVE_REAL_RESULT');
+     assert.ok(modelResult&&hash(modelResult.model.carrierSha256));
+     const archive=readFileSync(modelResult.carrierPath);
+     assert.equal(sha(archive),modelResult.model.carrierSha256);
+     const checked=inspectReconciliationIwxa(archive,{trustedKeys:{
+       [staff.candidate.credentialKeyId]:{publicKey:staff.candidate.employeeProofKeyRecord.publicKey,
+         producerId:staff.binding.employeePersonId}}});
+     assert.equal(checked.signatureVerified,true);
+     assert.equal(checked.claims.scope.recipientId,org);
+     assert.equal(checked.claims.changes[0].body.result,modelResult.resultText);
+     assert.equal(checked.claims.changes[0].body.taskId,taskId);
+     assert.equal(checked.claims.changes[0].body.taskRevisionId,signed.taskRevisionId);
+     let reviewed=await managerAction('d3ManagementResultReceive',{},modelResult.carrierPath);
+     assert.equal(reviewed.schema,'IWXA_T3_MANAGEMENT_RESULT_REVIEW/1');
+     assert.equal(reviewed.originalReadback,true);
+     assert.equal(reviewed.signatureVerified,true);
+     assert.equal(reviewed.organizationRecipient,true);
+     assert.equal(reviewed.packageSha256,modelResult.model.carrierSha256);
+     assert.equal(reviewed.taskRevisionId,signed.taskRevisionId);
+     assert.equal(reviewed.taskId,taskId);
+     assert.equal(reviewed.executorId,staff.binding.employeePersonId);
+     assert.equal(reviewed.decisionState,'PENDING');
+     const textParts=[reviewed.text];
+     assert.equal(reviewed.offset,0);
+     while(reviewed.nextOffset!==null){
+       assert.ok(reviewed.nextOffset>reviewed.offset&&textParts.length<300);
+       const offset=reviewed.nextOffset;
+       reviewed=await managerAction('d3ManagementResultReadback',{packageSha256:checked.packageSha256,offset});
+       assert.equal(reviewed.offset,offset);
+       assert.equal(reviewed.packageSha256,modelResult.model.carrierSha256);
+       assert.equal(reviewed.decisionState,'PENDING');
+       textParts.push(reviewed.text);
+     }
+     assert.equal(textParts.join(''),modelResult.resultText);
+     assert.equal(reviewed.allTextRead,true);
+     assert.equal(reviewed.canAccept,true);
+     publicResult('ADMIN06_NATIVE_MANAGER_REAL_RESULT_READ',true);
+     // Explicit source-test decision using the independent holder's actual
+     // review right. No human GUI action or external Core Apply is claimed.
+     phase('DELEGATED_MANAGER_ACCEPT_REAL_RESULT');
+     const accepted=await managerAction('d3ManagementResultDecide',{
+       packageSha256:reviewed.packageSha256,previewDigest:reviewed.previewDigest,
+       operationId:'decision:'+randomUUID(),decision:'ACCEPT',confirmed:true});
+     assert.equal(accepted.decisionState,'ACCEPTED');
+     assert.equal(accepted.packageSha256,reviewed.packageSha256);
+     assert.equal(accepted.taskRevisionId,signed.taskRevisionId);
+     assert.equal(accepted.externalContextCoreApplied,false);
+     assert.ok(hash(accepted.acceptanceId));
+     const acceptedId=accepted.acceptanceId;
+     const inbox=await managerAction('d3ManagementResultInbox',{offset:0});
+     assert.equal(inbox.total,1);
+     assert.equal(inbox.rows[0].decisionState,'ACCEPTED');
+     assert.notEqual(snapshot(manager).managementHolder.groupStates.apply,'SIGNED_ACTIVE');
+     publicResult('ADMIN06_NATIVE_MANAGER_REAL_RESULT_ACCEPTED_NOT_APPLIED',true);
+     phase('DELEGATED_MANAGER_REAL_ACCEPTANCE_COLD');
+     await manager.close();manager=openManager();managerAction=actionFor(manager,org);
+     const reopened=await managerAction('d3ManagementResultReadback',{packageSha256:accepted.packageSha256,offset:0});
+     assert.equal(reopened.decisionState,'ACCEPTED');
+     assert.equal(reopened.acceptanceId,acceptedId);
+     assert.equal(reopened.resultRevisionId,accepted.resultRevisionId);
+     assert.equal(reopened.externalContextCoreApplied,false);
+     const coldInbox=await managerAction('d3ManagementResultInbox',{offset:0});
+     assert.equal(coldInbox.total,1);
+     assert.equal(coldInbox.rows[0].packageSha256,reopened.packageSha256);
+     publicResult('ADMIN06_NATIVE_MANAGER_REAL_ACCEPTANCE_COLD',true);
+   }
    await manager.close();manager=null;
 
    phase('DIRECTOR_COLD_REGISTRY');
