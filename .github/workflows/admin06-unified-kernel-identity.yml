@@ -1,5 +1,5 @@
 # Original product builders only. No private source, binary, log or plaintext artifact leaves the disposable runner.
-name: Admin Center 0.6 and Agent 0.6.7 exact original installed Setup and independent native user
+name: Admin Center 0.6 and Agent 0.6.7 management analysis archive roundtrip and exact installed Setup
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/2a85af7bb28c84eba3e2a69f4191707d3347c107']
@@ -11,10 +11,10 @@ concurrency:
   cancel-in-progress: false
 env:
   T2_PIN: '2a85af7bb28c84eba3e2a69f4191707d3347c107'
-  CORE_PIN: '9a9bcff83ac263df6deedb92d9a6cb380a26836d'
+  CORE_PIN: 'd6d5497236198bbc99da330175701ae8b485c25b'
   T3_PIN: 'acd2bbfbe81b147fd91b1a78da83a884eccdd803'
-  AGENT_PIN: 'a984950fed49c6ceac76437563d989e2ab56d1ac'
-  CENTER_PIN: '58be29f5bf992c92382a5d5a87d19df834a49b10'
+  AGENT_PIN: '834d120ea926b561b3a85a3a3b16ed424b31a6b9'
+  CENTER_PIN: '2f2831cd151ed43525a6860ecd20a51c86ba8818'
   WITNESS_PIN: '99611ab02086a1eed33ac0b971213ccb2d52485e'
   SETUP_PIN: 'c10e193846a0ea4c73cabe3744aa7db82439d54e'
   KERNEL_CANDIDATE_ID: 'iwxa-kernel-k036-protected-history-20261129-candidate.2'
@@ -26,7 +26,75 @@ env:
   GIT_CONFIG_KEY_0: core.autocrlf
   GIT_CONFIG_VALUE_0: 'false'
 jobs:
+  one-dist-roundtrip:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: ${{ env.CORE_PIN }}
+          path: one-core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: ${{ env.T2_PIN }}
+          path: exact-t2
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Rebuild exact unified original Kernel and verify immutable archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C exact-t2 rev-parse HEAD)" = "$T2_PIN"
+          test "$(git -C one-core rev-parse HEAD)" = "$CORE_PIN"
+          ROOT="$GITHUB_WORKSPACE/exact-t2"
+          BASE="$ROOT/t2/current/final-successor"
+          TARGET="$RUNNER_TEMP/admin06-unified"
+          CORE="$GITHUB_WORKSPACE/one-core/packages/t3-core"
+          LOG="$RUNNER_TEMP/admin06-kernel-private.log"
+          mkdir "$TARGET"
+          node "$BASE/canonical-source/scripts/materialize-k035-atomic-graph-successor.mjs" "$BASE/canonical-source-inputs/k035-rc20/SOURCE_AUTHORITY.json" "$ROOT" "$TARGET/k035" > "$LOG" 2>&1 || { echo K035_MATERIALIZE_FAIL; exit 1; }
+          node "$BASE/canonical-source/scripts/materialize-k036-atomic-graph-qualified.mjs" "$TARGET/k035" "$TARGET/k036" >> "$LOG" 2>&1 || { echo K036_MATERIALIZE_FAIL; exit 1; }
+          node "$BASE/canonical-source/scripts/create-k036-import-time-candidate.mjs" "$TARGET/k036" "$TARGET/timestamp" >> "$LOG" 2>&1 || { echo K036_TIMESTAMP_FAIL; exit 1; }
+          node "$BASE/canonical-source/scripts/create-k036-same-store-history-candidate.mjs" "$TARGET/timestamp" "$TARGET/db8" >> "$LOG" 2>&1 || { echo K036_DB8_FAIL; exit 1; }
+          node "$BASE/kernel-successors/k036-protected-object-history-candidate/create-candidate.mjs" "$TARGET/db8" "$TARGET/protected" >> "$LOG" 2>&1 || { echo UNIFIED_SOURCE_FAIL; exit 1; }
+          (cd "$TARGET/protected" && npm ci --ignore-scripts --no-audit --no-fund && node scripts/build.mjs) >> "$LOG" 2>&1 || { echo UNIFIED_KERNEL_BUILD_FAIL; exit 1; }
+          python "$CORE/scripts/prepare-protected-k036-candidate.py" --unified --rebuild "$CORE/qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip" "$TARGET/protected/dist" "$TARGET/archive"
+          python -m zipfile -e "$TARGET/archive/$KERNEL_CANDIDATE_ID.zip" "$TARGET/candidate"
+          python -m zipfile -e "$CORE/qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip" "$TARGET/qualified"
+          echo 'UNIFIED_KERNEL_REBUILD=PASS'
+      - name: Build actual compiled original Workspace and verify candidate admission
+        working-directory: one-core/packages/t3-core
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+          node --test tests/installed-kernel-candidate.test.mjs tests/t3-protected-history-agent-passport.test.mjs tests/t3-d1-signed-control-dist.test.mjs
+      - name: Real original binary two-way corporate Exchange and cold readback in separate product One Dists
+        working-directory: one-core/packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="$RUNNER_TEMP/admin06-unified"
+          export IWXA_COMPANY_TEST_QUALIFIED_T2="$TARGET/qualified"
+          export IWXA_COMPANY_TEST_CANDIDATE_T2="$TARGET/candidate"
+          export IWXA_COMPANY_TEST_CANDIDATE_RECEIPT="$TARGET/archive/CANDIDATE_ARTIFACT_IDENTITY.json"
+          export IWXA_COMPANY_TEST_CANDIDATE_ID="$KERNEL_CANDIDATE_ID"
+          export IWXA_COMPANY_TEST_COMPILED_T3="$PWD/dist"
+          export IWXA_COMPANY_TEST_IDB_MODULE="$(cd "$TARGET/protected" && node --input-type=module -e "import {fileURLToPath} from 'node:url'; console.log(fileURLToPath(import.meta.resolve('fake-indexeddb')))")"
+          node --test tests/t3-company-original-runtime-roundtrip.test.mjs
+      - name: Remove private checkout and temporary Kernel bytes
+        if: always()
+        run: rm -rf exact-t2 "$RUNNER_TEMP/admin06-unified" "$RUNNER_TEMP/admin06-kernel-private.log"
   windows-original-setup:
+    needs: one-dist-roundtrip
     runs-on: windows-2022
     timeout-minutes: 180
     steps:
