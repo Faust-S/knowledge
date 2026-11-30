@@ -1,0 +1,67 @@
+name: D10 inquiry outcome source qualification
+on:
+  push:
+    branches: [ci/once/d10-inquiry-outcomes-e313d25a]
+    paths: [.github/workflows/d10-artbazi-inquiry-source-ci.yml]
+permissions:
+  contents: read
+jobs:
+  d10-inquiry-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazi.ru
+          ref: e313d25a873ed897454a2781733101c3a6477d68
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazi
+          ref: ecd91f65ed26de7e430c60073f035a9d3899d909
+          token: ${{ secrets.DOMEN }}
+          path: domain
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.2"
+      - name: Confirm canonical CRM projections
+        shell: bash
+        run: |
+          cmp -s domain/src/crm/crm-objects.mjs site/runtime/artbazi-module/runtime/crm-objects.mjs
+          cmp -s domain/src/crm/deal-losses.mjs site/runtime/artbazi-module/runtime/deal-losses.mjs
+          cmp -s domain/src/commercial/proposal-deal-link.mjs site/runtime/artbazi-module/runtime/proposal-deal-link.mjs
+          echo "D10_INQUIRY_CANONICAL=PASS"
+      - name: Frozen dependencies
+        working-directory: site
+        shell: bash
+        run: |
+          bun install --frozen-lockfile > "$RUNNER_TEMP/d10-inquiry-install.log" 2>&1 || { echo "::error::D10_INQUIRY_INSTALL=FAIL"; exit 1; }
+          echo "D10_INQUIRY_INSTALL=PASS"
+      - name: Complete source regressions on exact new revision
+        working-directory: site
+        shell: bash
+        run: |
+          failed=0
+          for gate in check:types check:commercial check:crm check:group-e check:t2-host-route check:visual-analytics check:t3:source; do
+            log="$RUNNER_TEMP/d10-inquiry-${gate//:/-}.log"
+            if npm run "$gate" > "$log" 2>&1; then
+              echo "$gate=PASS"
+            else
+              echo "::error::$gate=FAIL"
+              grep -oE 'TS[0-9]{4}' "$log" | sort | uniq -c | head -20 || true
+              grep -E '^not ok [0-9]+ ' "$log" | sed -E 's/^not ok ([0-9]+) .*/D10_SOURCE_FAILED_TEST_ORDINAL=\1/' | head -25 || true
+              failed=1
+            fi
+            grep -E '^# (tests|pass|fail) [0-9]+$' "$log" || true
+          done
+          exit "$failed"
+      - name: Delete private source logs
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP"/d10-inquiry-*.log
