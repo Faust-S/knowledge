@@ -35,14 +35,14 @@ jobs:
           set -euo pipefail
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-t3-040-release \
-            --profile t3-040-h6-16-ordered-save-source --revision site=23c9d9c3ff5ddd179185f3d7a86eafd429670f54 --revision subject=b2d6af7182e72b0c31e0911887cc715396624fc9
+            --profile t3-040-h6-16-ordered-save-source --revision site=ae9802aa40f73bd1125be290f31184da90db6493 --revision subject=b2d6af7182e72b0c31e0911887cc715396624fc9
       - name: Preserve original LF bytes
         run: git config --global core.autocrlf false
       - name: Exact private Club source
         uses: actions/checkout@v4
         with:
           repository: Faust-S/club.iwxa.ru
-          ref: 23c9d9c3ff5ddd179185f3d7a86eafd429670f54
+          ref: ae9802aa40f73bd1125be290f31184da90db6493
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 1
@@ -64,7 +64,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "23c9d9c3ff5ddd179185f3d7a86eafd429670f54"
+          test "$(git rev-parse HEAD)" = "ae9802aa40f73bd1125be290f31184da90db6493"
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
           import {readFileSync} from 'node:fs';
