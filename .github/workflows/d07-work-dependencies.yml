@@ -2,9 +2,9 @@ name: D07 production journey UX and integrated qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-production-ux/7402b745644c161eb12fa2ab98f0ec2635a7ea0e-final-regression-and-windows'
+      - 'ci/once/d07-production-ux/b7a645d66dcb9a07b104abe891b0766393365867-reviewed-sources-retained-delivery'
     paths:
-      - '.github/ci-requests/d07-production-ux-7402b745-final-regression-and-windows.json'
+      - '.github/ci-requests/d07-production-ux-b7a645d6-reviewed-sources-retained-delivery.json'
 permissions:
   contents: read
 concurrency:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-production-ux-7402b745-final-regression-and-windows.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-production-ux-b7a645d6-reviewed-sources-retained-delivery.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-production-ux-7402b745-final-regression-and-windows.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-production-ux-b7a645d6-reviewed-sources-retained-delivery.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 production journey UX and integrated qualification","site":"7402b745644c161eb12fa2ab98f0ec2635a7ea0e","domain":"efdd259b90fde1d662f661d1c5b95fb12efe5c52","siteTree":"190a01d618eb2c1c87ad9ab44f3f962760d89ad0","domainTree":"70e7aad4b8f9e88310a6217edb178fbaf0959000","scope":"production-ux-and-build","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 production journey UX and integrated qualification","site":"b7a645d66dcb9a07b104abe891b0766393365867","domain":"82fdc020ddcb91140f59ada4f0f32a270f0e6fc0","siteTree":"f7aae68d86cb68186ad0c539e00ee455c788a401","domainTree":"15272ebe327137540070d62b768d85e2bf152d4e","scope":"production-ux-and-build","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -50,14 +50,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod
-          ref: efdd259b90fde1d662f661d1c5b95fb12efe5c52
+          ref: 82fdc020ddcb91140f59ada4f0f32a270f0e6fc0
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/domain
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 7402b745644c161eb12fa2ab98f0ec2635a7ea0e
+          ref: b7a645d66dcb9a07b104abe891b0766393365867
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -66,10 +66,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '7402b745644c161eb12fa2ab98f0ec2635a7ea0e'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '190a01d618eb2c1c87ad9ab44f3f962760d89ad0'
-          test "$(git -C private/domain rev-parse HEAD)" = 'efdd259b90fde1d662f661d1c5b95fb12efe5c52'
-          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '70e7aad4b8f9e88310a6217edb178fbaf0959000'
+          test "$(git -C private/site rev-parse HEAD)" = 'b7a645d66dcb9a07b104abe891b0766393365867'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'f7aae68d86cb68186ad0c539e00ee455c788a401'
+          test "$(git -C private/domain rev-parse HEAD)" = '82fdc020ddcb91140f59ada4f0f32a270f0e6fc0'
+          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '15272ebe327137540070d62b768d85e2bf152d4e'
           python3 - <<'PY'
           import subprocess
           def trees(root):
@@ -115,14 +115,14 @@ jobs:
         run: |
           set -euo pipefail
           git merge-base --is-ancestor '50a75ac6c61d65c6b56a166f692c2935011a53f7' HEAD
-          test "$(git rev-list --count '50a75ac6c61d65c6b56a166f692c2935011a53f7..HEAD')" = '26'
+          test "$(git rev-list --count '50a75ac6c61d65c6b56a166f692c2935011a53f7..HEAD')" = '28'
           python3 - <<'PY'
           import subprocess
           changed=set(subprocess.check_output(['git','diff','--name-only','50a75ac6c61d65c6b56a166f692c2935011a53f7','HEAD'],text=True).splitlines())
-          assert len(changed)==100
+          assert len(changed)==107
           assert open('src/lib/d07-tool-drafts.ts','rb').read()==open('t2-site-module/uslugovod/d07-tool-drafts.ts','rb').read()
-          print('D07_RELEASE_DELTA_FILES=100')
-          print('D07_PRIOR_BUILD=46470716490')
+          print('D07_RELEASE_DELTA_FILES=107')
+          print('D07_PRIOR_BUILD=46480126051')
           print('D07_TOOL_DRAFT_IMPLEMENTATION_PARITY=PASS')
           PY
           selected=( scripts/tests/d07-site-owned-chrome.test.mjs scripts/tests/d07-stage-host-restore.test.mjs scripts/tests/d07-legacy-workspace-nav.test.mjs scripts/tests/d07-draft-route.test.mjs scripts/tests/d07-workspace-direct-entry.test.mjs scripts/tests/d07-workspace-entry-public.test.mjs scripts/tests/d07-startable-catalog.test.mjs scripts/tests/d07-source-adaptation.test.mjs scripts/tests/d07-methodology-top500.test.mjs scripts/tests/d07-generated-service-plans.test.mjs scripts/tests/d07-professional-method-v2.test.mjs scripts/tests/d07-professional-evidence-v2.test.mjs scripts/tests/d07-workspace-reopen.test.mjs scripts/tests/d07-workspace-restore-onboarding.test.mjs scripts/tests/d07-workspace-stages.test.mjs scripts/tests/d07-product-contract.test.mjs scripts/tests/d07-no-localhost-patterns.test.mjs scripts/tests/d07-preview.test.mjs scripts/tests/d07-product-experience.test.mjs scripts/tests/d07-stage-continuation.test.mjs scripts/tests/d07-preview-port.test.mjs scripts/tests/d07-draft-retirement.test.mjs scripts/tests/d07-case-001-acceptance.test.mjs scripts/tests/d07-case-001-proposal.test.mjs scripts/tests/d07-case-001-primary-route.test.mjs scripts/tests/d07-case-001-article.test.mjs scripts/tests/d07-case-001-order-t2.test.mjs scripts/tests/d07-case-order-integrity.test.mjs scripts/tests/d07-order-note-append.test.mjs scripts/tests/d07-order-store-write.test.mjs scripts/tests/d07-editable-order.test.mjs scripts/tests/d07-order-query.test.mjs scripts/tests/d07-local-rename.test.mjs scripts/tests/d07-case-002-content.test.mjs scripts/tests/d07-case-002-proposal.test.mjs scripts/tests/d07-case-002-acceptance.test.mjs scripts/tests/d07-case-002-production.test.mjs scripts/tests/d07-case-003-product.test.mjs scripts/tests/d07-case-004-product.test.mjs scripts/tests/d07-case-005-product.test.mjs scripts/tests/d07-case-006-product.test.mjs scripts/tests/d07-case-007-product.test.mjs scripts/tests/d07-case-008-product.test.mjs scripts/tests/d07-case-009-product.test.mjs scripts/tests/d07-case-010-product.test.mjs scripts/tests/d07-ten-case-batch.test.mjs scripts/tests/d07-case-workspace-isolation.test.mjs scripts/tests/d07-case-workspace-command-boundary.test.mjs scripts/tests/d07-public-navigation-integrity.test.mjs scripts/tests/d07-service-lifecycle.test.mjs scripts/tests/d07-service-blocks.test.mjs scripts/tests/d07-service-execution.test.mjs scripts/tests/d07-service-plan-templates.test.mjs scripts/tests/d07-service-settlement.test.mjs scripts/tests/d07-payment-review.test.mjs scripts/tests/d07-payment-conditions.test.mjs scripts/tests/d07-work-forecast.test.mjs scripts/tests/d07-service-deviation.test.mjs scripts/tests/d07-service-final-review.test.mjs scripts/tests/d07-atlas-planning-upstream.test.mjs scripts/tests/d07-runtime-module-docs.test.mjs scripts/tests/d07-runtime-catalog-pack.test.mjs scripts/tests/d07-bundler-import-resolution.test.mjs scripts/tests/d07-service-aftercare.test.mjs scripts/tests/d07-host-module-tsx-parse.test.mjs scripts/tests/d07-service-regular.test.mjs scripts/tests/d07-service-correction-history.test.mjs scripts/tests/d07-composite-service-journey.test.mjs scripts/tests/d07-service-links.test.mjs scripts/tests/d07-service-attention.test.mjs scripts/tests/d07-service-month-report.test.mjs scripts/tests/d07-service-commitments.test.mjs scripts/tests/d07-service-quality.test.mjs scripts/tests/d07-operation-review.test.mjs scripts/tests/d07-hosting-package.test.mjs scripts/tests/d07-order-schema-upgrade.test.mjs scripts/tests/d07-next500-five-i-professional.test.mjs scripts/tests/d07-next500-five-j-professional.test.mjs scripts/tests/d07-next500-five-k-professional.test.mjs scripts/tests/d07-next500-five-l-professional.test.mjs scripts/tests/d07-next500-five-m-professional.test.mjs scripts/tests/d07-next500-five-n-professional.test.mjs scripts/tests/d07-next500-five-o-professional.test.mjs scripts/tests/d07-next500-five-p-professional.test.mjs scripts/tests/d07-next500-five-q-professional.test.mjs scripts/tests/d07-next500-five-r-professional.test.mjs scripts/tests/d07-next500-five-s-professional.test.mjs scripts/tests/d07-next500-five-t-professional.test.mjs scripts/tests/d07-next500-five-u-professional.test.mjs scripts/tests/d07-next500-five-v-professional.test.mjs scripts/tests/d07-expansion-programme.test.mjs scripts/tests/d07-professional-form-release.test.mjs scripts/tests/d07-t3-professional-tool-criteria.test.mjs scripts/tests/d07-professional-card-release.test.mjs scripts/tests/d07-stage-advice.test.mjs scripts/tests/d07-stage-advice-wiring.test.mjs scripts/tests/d07-private-release.test.mjs scripts/tests/d07-home-workbench.test.mjs scripts/tests/d07-service-offer-comparison.test.mjs scripts/tests/d07-service-offer-history.test.mjs scripts/tests/d07-service-offer-alignment.test.mjs scripts/tests/d07-service-schedule.test.mjs scripts/tests/d07-work-dependencies.test.mjs scripts/tests/d07-user-feedback.test.mjs scripts/tests/d07-order-inventory.test.mjs scripts/tests/d07-order-inventory-wiring.test.mjs scripts/tests/d07-editor-workspace-focus.test.mjs scripts/tests/d07-editor-focus-wiring.test.mjs scripts/tests/d07-order-editor-service-choice.test.mjs scripts/tests/d07-order-revision-resolution.test.mjs scripts/tests/d07-order-stage-loss.test.mjs scripts/tests/d07-panel-draft-input.test.mjs scripts/tests/d07-panel-draft-wiring.test.mjs scripts/tests/d07-order-revision-review.test.mjs scripts/tests/d07-order-revision-review-ui.test.mjs scripts/tests/d07-editor-recheck.test.mjs scripts/tests/d07-save-preflight.test.mjs scripts/tests/d07-editor-recheck-wiring.test.mjs scripts/tests/d07-pending-write-record.test.mjs scripts/tests/d07-pending-write-integration.test.mjs scripts/tests/d07-order-stage-replacement.test.mjs scripts/tests/d07-stage-replacement-ui.test.mjs scripts/tests/d07-risk-stage-revision.test.mjs scripts/tests/d07-tool-stage-version.test.mjs scripts/tests/d07-order-collection.test.mjs scripts/tests/d07-bound-stage-flow.test.mjs scripts/tests/d07-tool-draft-base-review.test.mjs scripts/tests/d07-brief-field-help.test.mjs scripts/tests/d07-order-context-query.test.mjs scripts/tests/d07-tool-order-scope.test.mjs scripts/tests/d07-proposal-answer-state.test.mjs scripts/tests/d07-current-lifecycle-coverage.test.mjs scripts/tests/d07-current-lifecycle-workspace.test.mjs scripts/tests/d07-order-stage-draft.test.mjs scripts/tests/d07-order-stage-draft-integration.test.mjs scripts/tests/d07-universal-stage-continuity.test.mjs scripts/tests/d07-workspace-navigation-ux.test.mjs scripts/tests/d07-portfolio-amounts.test.mjs scripts/tests/d07-public-form-exit.test.mjs scripts/tests/d07-public-offer-form.test.mjs scripts/tests/d07-proposal-proof-draft.test.mjs scripts/tests/d07-settlement-draft.test.mjs scripts/tests/d07-offer-panel-draft.test.mjs scripts/tests/d07-commitment-panel-draft.test.mjs scripts/tests/d07-dependency-panel-draft.test.mjs scripts/tests/d07-regular-panel-draft.test.mjs scripts/tests/d07-aftercare-panel-draft.test.mjs scripts/tests/d07-schedule-panel-draft.test.mjs scripts/tests/d07-work-terms-draft.test.mjs scripts/tests/d07-work-editor-draft.test.mjs scripts/tests/d07-final-dist-audit.test.mjs scripts/tests/d07-original-realm-files.test.mjs scripts/tests/d07-qualified-build-command.test.mjs scripts/tests/d07-t3-local-build.test.mjs scripts/tests/d07-public-index.test.mjs scripts/tests/d07-workspace-proof-draft.test.mjs scripts/tests/d07-professional-preview.test.mjs scripts/tests/d07-current-documented-case-replay.test.mjs scripts/tests/d07-documented-case-replay-pure.test.mjs scripts/tests/d07-external-link-audit.test.mjs scripts/tests/d07-hcp03-public-copy.test.mjs scripts/tests/d07-external-link-locations.test.mjs scripts/tests/d07-cleaning-professional-methods.test.mjs scripts/tests/d07-it-professional-methods.test.mjs scripts/tests/d07-manual-variant-closure.test.mjs scripts/tests/d07-method-source-reference.test.mjs scripts/tests/d07-n500-legacy-variants.test.mjs scripts/tests/d07-next500-five-b-professional.test.mjs scripts/tests/d07-next500-five-professional.test.mjs )
@@ -355,7 +355,7 @@ jobs:
           expected=json.loads((pathlib.Path(os.environ["RUNNER_TEMP"])/"d07-first-tree.json").read_bytes())
           rows=[dict(path=p.relative_to(root).as_posix(),bytes=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for p in files]
           assert dict(files=len(rows),sha256=hashlib.sha256(json.dumps(rows,ensure_ascii=False,separators=(",",":")).encode()).hexdigest(),bytes=sum(r["bytes"] for r in rows))==expected
-          target=pathlib.Path(os.environ["RUNNER_TEMP"])/"D07-qualified-7402b745-dist.zip"
+          target=pathlib.Path(os.environ["RUNNER_TEMP"])/"D07-qualified-b7a645d6-dist.zip"
           with zipfile.ZipFile(target,"x",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
               for p in files:
                   info=zipfile.ZipInfo(p.as_posix(),(2026,11,30,0,0,0))
@@ -375,12 +375,12 @@ jobs:
           D07_TRANSIT_PUBLIC_KEY: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAvPmz94HO/ETZbg5xEmS5L9XLzEtFPCyWmX8VcnCE4gBpd4Pq70/IqzPyPB/3lINJ0D1oCIKcrrRKw5btb5jRDrd+L37gQIS7D7sKU9IP3XAd5jaN+gtldZfZgw5jNmHm4gTWJUX/7IQtmnyc4040Q3xKId8cTST/FqK360zLhJq/J7BzEzP9nDCNT6sSr5R45C0uaoBXXW4M83lMyF+xlAm2viNRhdTQXkhUTmZAmoAkvh3qV9FHNOE/L8yP02NbwCO778FkR/XZuxVSGeJfZDT0To5RCgTEPYoXJTmO47nPKRE2yMOY95tS4fbpD+ikpXSMIYJ8FW/6BU/8kcTbTSbAfbLQuQ4UfOOrD2+5AV6ztLha7ncNLOTPVL/P4bPLhK0opkHhsJUGlQCxsl8GxxORImUOOYHRQiiHMFhLfb1Zaxe9t3HINfdu7fQSxuL3REbRwjKq0/4hmFRARAp/Pb/oGMvGnchD4PIkmeJAZ36A6jhBtLb6L8v/qkFL7pGxAgMBAAE=
         run: |
           set -euo pipefail
-          node "$GITHUB_WORKSPACE/request/scripts/d07-seal-dist-delivery.mjs" "$RUNNER_TEMP/D07-qualified-7402b745-dist.zip" "$RUNNER_TEMP/d07-sealed-delivery" "$RUNNER_TEMP/d07-first-tree.json"
+          node "$GITHUB_WORKSPACE/request/scripts/d07-seal-dist-delivery.mjs" "$RUNNER_TEMP/D07-qualified-b7a645d6-dist.zip" "$RUNNER_TEMP/d07-sealed-delivery" "$RUNNER_TEMP/d07-first-tree.json"
           echo D07_PLAINTEXT_PUBLICATION=NONE
       - name: Transfer ciphertext only
         uses: actions/upload-artifact@v4
         with:
-          name: d07-ux-dist-ciphertext-7402b745
+          name: d07-ux-dist-ciphertext-b7a645d6
           path: |
             ${{ runner.temp }}/d07-sealed-delivery/header.json
             ${{ runner.temp }}/d07-sealed-delivery/dist.zip.enc
@@ -469,6 +469,74 @@ jobs:
           done
           test "$failed" = 0
           echo D07_COMPLETE_FILE_REGRESSION=PASS
+      - name: Verify exact retained Git objects and construct a single local child commit
+        if: success()
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          base='b7a645d66dcb9a07b104abe891b0766393365867'
+          prefix='runtime/t3-platform/0.4.0'
+          test "$(git rev-parse HEAD)" = "$base"
+          test -z "$(git diff --name-only)"
+          test -z "$(git diff --cached --name-only)"
+          git add -f -- "$prefix/d07-host" "$prefix/kernel-support" "$prefix/platform-inputs.zip"
+          node scripts/verify-d07-retained-index.mjs > "$RUNNER_TEMP/d07-retained-index.log" 2>&1
+          grep '^D07_T3_RETAIN_INDEX=PASS ' "$RUNNER_TEMP/d07-retained-index.log"
+          tree="$(git write-tree)"
+          commit="$(printf '%s\n' 'D07 retain exact qualified original T3 inputs' | git -c user.name='IWXA D07 Qualification' -c user.email='d07-ci@example.invalid' commit-tree "$tree" -p "$base")"
+          test "$(git rev-parse "$commit^")" = "$base"
+          test "$(git rev-parse "$commit^{tree}")" = "$tree"
+          git update-ref refs/heads/d07-retained-inputs "$commit"
+          export D07_RETENTION_COMMIT="$commit" D07_RETENTION_TREE="$tree"
+          python3 - <<'PY'
+          import json,os,subprocess,pathlib
+          base='b7a645d66dcb9a07b104abe891b0766393365867'
+          commit=os.environ['D07_RETENTION_COMMIT']
+          tree=os.environ['D07_RETENTION_TREE']
+          rows=subprocess.check_output(['git','diff-tree','--no-commit-id','--name-status','-r','-z',base,commit]).decode().rstrip('\0').split('\0')
+          assert len(rows)%2==0
+          paths=rows[1::2]
+          assert len(paths)==101 and len(set(paths))==101 and set(rows[::2])=={'A'}
+          prefix='runtime/t3-platform/0.4.0/'
+          assert all(p==prefix+'platform-inputs.zip' or p.startswith(prefix+'d07-host/') or p.startswith(prefix+'kernel-support/') for p in paths)
+          assert any(p.startswith(prefix+'d07-host/') for p in paths)
+          assert any(p.startswith(prefix+'kernel-support/') for p in paths)
+          assert prefix+'platform-inputs.zip' in paths
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          dist=json.loads((root/'d07-first-tree.json').read_text())
+          (root/'d07-retained-git-evidence.json').write_text(json.dumps(dict(base=base,commit=commit,tree=tree,inputFiles=len(paths),distTree=dist['sha256'])))
+          print('D07_RETAINED_GIT_COMMIT='+commit)
+          print('D07_RETAINED_GIT_TREE='+tree)
+          print('D07_RETAINED_GIT_ADDITIONS='+str(len(paths)))
+          PY
+          bundle="$RUNNER_TEMP/D07-retained-b7a645d6.bundle"
+          git bundle create --version=2 "$bundle" refs/heads/d07-retained-inputs "^$base" > "$RUNNER_TEMP/d07-bundle-create.log" 2>&1
+          git bundle verify "$bundle" > "$RUNNER_TEMP/d07-bundle-verify.log" 2>&1
+          test "$(git bundle list-heads "$bundle")" = "$commit refs/heads/d07-retained-inputs"
+          test "$(git rev-parse HEAD)" = "$base"
+          git reset --quiet HEAD -- "$prefix/d07-host" "$prefix/kernel-support" "$prefix/platform-inputs.zip"
+          test -z "$(git diff --cached --name-only)"
+          echo D07_RETAINED_BUNDLE=PASS
+      - name: Seal verified retained Git bundle for existing recipient
+        if: success()
+        shell: bash
+        env:
+          D07_TRANSIT_PUBLIC_KEY: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAvPmz94HO/ETZbg5xEmS5L9XLzEtFPCyWmX8VcnCE4gBpd4Pq70/IqzPyPB/3lINJ0D1oCIKcrrRKw5btb5jRDrd+L37gQIS7D7sKU9IP3XAd5jaN+gtldZfZgw5jNmHm4gTWJUX/7IQtmnyc4040Q3xKId8cTST/FqK360zLhJq/J7BzEzP9nDCNT6sSr5R45C0uaoBXXW4M83lMyF+xlAm2viNRhdTQXkhUTmZAmoAkvh3qV9FHNOE/L8yP02NbwCO778FkR/XZuxVSGeJfZDT0To5RCgTEPYoXJTmO47nPKRE2yMOY95tS4fbpD+ikpXSMIYJ8FW/6BU/8kcTbTSbAfbLQuQ4UfOOrD2+5AV6ztLha7ncNLOTPVL/P4bPLhK0opkHhsJUGlQCxsl8GxxORImUOOYHRQiiHMFhLfb1Zaxe9t3HINfdu7fQSxuL3REbRwjKq0/4hmFRARAp/Pb/oGMvGnchD4PIkmeJAZ36A6jhBtLb6L8v/qkFL7pGxAgMBAAE=
+        run: |
+          set -euo pipefail
+          node "$GITHUB_WORKSPACE/request/scripts/d07-seal-retained-git-delivery.mjs" "$RUNNER_TEMP/D07-retained-b7a645d6.bundle" "$RUNNER_TEMP/d07-retained-git-delivery" "$RUNNER_TEMP/d07-retained-git-evidence.json"
+      - name: Transfer retained Git ciphertext only
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d07-retained-git-ciphertext-b7a645d6
+          path: |
+            ${{ runner.temp }}/d07-retained-git-delivery/header.json
+            ${{ runner.temp }}/d07-retained-git-delivery/bundle.enc
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
       - name: Diagnose compiler failures without publishing private source
         if: always()
         shell: bash
@@ -564,17 +632,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-production-ux-7402b745-final-regression-and-windows.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-production-ux-b7a645d6-reviewed-sources-retained-delivery.json')"
           python - <<'PY'
           import json
-          with open('.github/ci-requests/d07-production-ux-7402b745-final-regression-and-windows.json', encoding='utf-8') as f:
-              assert json.load(f)==json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 production journey UX and integrated qualification","site":"7402b745644c161eb12fa2ab98f0ec2635a7ea0e","domain":"efdd259b90fde1d662f661d1c5b95fb12efe5c52","siteTree":"190a01d618eb2c1c87ad9ab44f3f962760d89ad0","domainTree":"70e7aad4b8f9e88310a6217edb178fbaf0959000","scope":"production-ux-and-build","publish":false}')
+          with open('.github/ci-requests/d07-production-ux-b7a645d6-reviewed-sources-retained-delivery.json', encoding='utf-8') as f:
+              assert json.load(f)==json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 production journey UX and integrated qualification","site":"b7a645d66dcb9a07b104abe891b0766393365867","domain":"82fdc020ddcb91140f59ada4f0f32a270f0e6fc0","siteTree":"f7aae68d86cb68186ad0c539e00ee455c788a401","domainTree":"15272ebe327137540070d62b768d85e2bf152d4e","scope":"production-ux-and-build","publish":false}')
           print('D07_WINDOWS_REQUEST=PASS')
           PY
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 7402b745644c161eb12fa2ab98f0ec2635a7ea0e
+          ref: b7a645d66dcb9a07b104abe891b0766393365867
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/site
@@ -586,8 +654,8 @@ jobs:
         working-directory: private/site
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = '7402b745644c161eb12fa2ab98f0ec2635a7ea0e'
-          test "$(git rev-parse 'HEAD^{tree}')" = '190a01d618eb2c1c87ad9ab44f3f962760d89ad0'
+          test "$(git rev-parse HEAD)" = 'b7a645d66dcb9a07b104abe891b0766393365867'
+          test "$(git rev-parse 'HEAD^{tree}')" = 'f7aae68d86cb68186ad0c539e00ee455c788a401'
           node -e 'if(process.platform!=="win32"||!/^[A-Za-z]:/.test(require("node:os").tmpdir()))process.exit(1)'
           log="$RUNNER_TEMP/d07-windows-local-release.log"
           set +e
