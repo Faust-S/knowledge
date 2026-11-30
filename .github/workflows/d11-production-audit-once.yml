@@ -1,7 +1,7 @@
 name: D11 product audit source qualification
 on:
   push:
-    branches: ['ci/once/d11-production-audit-2d4d1be6']
+    branches: ['ci/once/d11-production-audit-diagnostic-2d4d1be6']
 permissions:
   contents: read
 jobs:
@@ -60,6 +60,28 @@ jobs:
           tests=$?
           grep -E '^# (tests|suites|pass|fail|cancelled|skipped|todo|duration_ms) [0-9.]+' /tmp/d11-tests.log || true
           sed -nE 's/^not ok ([0-9]+).*/failed case \1/p' /tmp/d11-tests.log
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          files=sorted(Path('tests').glob('*.test.mjs'))
+          lines=Path('/tmp/d11-tests.log').read_text(errors='replace').splitlines()
+          for i,line in enumerate(lines):
+              m=re.match(r'^not ok (\d+)',line)
+              if not m: continue
+              block=[]
+              for v in lines[i+1:]:
+                  if v.startswith('# Subtest:') or re.match(r'^(ok|not ok) \d+',v): break
+                  block.append(v)
+              for v in block:
+                  n=re.search(r'[/\\]tests[/\\]([\w.-]+\.test\.mjs):(\d+):(\d+)',v)
+                  if n:
+                      ix=next((k+1 for k,f in enumerate(files) if f.name==n.group(1)),0)
+                      print('failed coordinate',m.group(1),ix,n.group(2),n.group(3))
+                      break
+              for v in block:
+                  e=re.match(r'^\s*(?:error|code|name):\s*[\x27\x22]?(AssertionError|TypeError|ReferenceError|ERR_ASSERTION|ERR_TEST_FAILURE|SyntaxError)\b',v)
+                  if e: print('failure kind',m.group(1),e.group(1))
+          PY
           npx --no-install tsc --noEmit --pretty false >/tmp/d11-types.log 2>&1
           types=$?
           if [ "$types" -eq 0 ]; then echo 'TypeScript PASS'; else echo 'TypeScript FAIL'; grep -Eo 'error TS[0-9]+' /tmp/d11-types.log | sort | uniq -c; fi
