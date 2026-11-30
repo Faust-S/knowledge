@@ -108,6 +108,35 @@
           "sha256": "e1737245aba309e900203b458087ca07cb08d9ccc89901754e1122cbc9a01e78"
         }
       ]
+    },
+    {
+      "artifactId": "iwxa-kernel-k036-protected-history-20261129-candidate.1",
+      "kernel": "0.3.6",
+      "contract": "1.3.0",
+      "runtimeInternalVersion": "0.3.6",
+      "releaseAccepted": true,
+      "productionActivation": false,
+      "sourceTreeSha256": "56d0df19f0c3e6a5c2768181f569f5a2ce9b83e7b1bacadcb689a3cbc82ae3d0",
+      "archiveSha256": "97e59135e6cc692107ef3082c89ef23c79b48b454f3885f7a3d7014f81ac38e3",
+      "qualification": "docs/C3_T3_040_K036_OWNER_APPROVED_D4_2026_11_30.json",
+      "files": [
+        {
+          "path": "_iwxa/loader.js",
+          "sha256": "f38f9e716dab71b37b41d74864a55f69d064eacb85ed8a43adbd234376f30126"
+        },
+        {
+          "path": "_iwxa/validator.js",
+          "sha256": "457fee8f254eb061b9184c5bfcaeb31a3348c8f8b9fc9eee4755eb6bab16eba9"
+        },
+        {
+          "path": "_iwxa/current.json",
+          "sha256": "862e003a1b932e7ba20fa06a950404b4c565258e80c77365902b8e718847ee13"
+        },
+        {
+          "path": "_iwxa/runtime/0.3.6/runtime.js",
+          "sha256": "3753c891d7712f7c47dda79696dccb427b0ec8245b034bf77f0e62ebc58bbbaa"
+        }
+      ]
     }
   ]
 }

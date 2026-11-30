@@ -1,0 +1,162 @@
+{
+  "schema": "IWXA_T3_C3_BOUND_QUALIFICATION_INPUTS_V1",
+  "runUrl": "https://github.com/Faust-S/Center/actions/runs/46464832146/job/142010557231",
+  "preBindingCoreCommit": "b4c7cf6a21dba2e917e8a7855618ed77f7a55dfa",
+  "scope": "FINAL_INSTALLED_QUALIFICATION_ONLY",
+  "rawStageDResult": {
+    "schema": "IWXA_T3_C3_CURRENT_D4_EXECUTION_RESULT_V1",
+    "status": "PASS",
+    "classification": "POST_ACCEPTANCE_STAGE_D_FULL_EXECUTION_PASS_CURRENT_SUBJECT",
+    "executionSubjectSha256": "8b22418bac7f86f1f4504a6f4bf0fdb7f91c20380b43a95abe4c3a411aae88b2",
+    "subjectSha256": "a07b9c13f9c6b9473939e8ce7401b6345e0b1bb6b57c98c0eb806386d24e34a2",
+    "runtimeAcceptanceReceiptSha256": "0623e9e4ef6f590404ec248bb51f0729b16d05353f9bd238b16d6d78fb9045a1",
+    "qualificationReceiptSha256": "414cfb7d88940eb639b1b77400aecf9e112e94342249208b7e023e086df37ab8",
+    "releaseZipSha256": "0b5b86eff33e0d968d859a0989d9b269135d2587dce3be919d2f23f8aaadf128",
+    "releaseByteIdentityToPreAcceptance": true,
+    "materializationSha256": "6158b0d9a42e53c28521286d57922798c3cc8b6c45c1d9253b4e252d275da261",
+    "sourceFilesUnchanged": 888,
+    "oneDistFiles": 79,
+    "subgates": {
+      "acceptedExecutionSubject": "PASS",
+      "originalSourceReconstruction": "PASS",
+      "originalRuntimeContractAndBuild": "PASS",
+      "workspaceBuildAndVerify": "PASS",
+      "originalOneDistAssembly": "PASS",
+      "independentBuildAndByteIdentity": "PASS",
+      "releaseVerification": "PASS",
+      "sourceIntegrity": "PASS"
+    },
+    "runId": "46464832146",
+    "headSha": "bb53f472fd0874f6565468d6481993aafc4d96f2",
+    "productionWriteActivation": false,
+    "productAccepted": false
+  },
+  "d4Evidence": {
+    "schema": "IWXA_T3_C3_CURRENT_D4_EVIDENCE_V1",
+    "status": "PASS",
+    "subjectSha256": "a07b9c13f9c6b9473939e8ce7401b6345e0b1bb6b57c98c0eb806386d24e34a2",
+    "ownerId": "iwxa.project-process.owner",
+    "sourceFamilies": [
+      "project",
+      "work",
+      "processDefinition",
+      "processRun",
+      "case",
+      "decision",
+      "activity",
+      "event"
+    ],
+    "productionWriteActivation": false,
+    "commonResultAcceptanceWrites": "FORBIDDEN",
+    "runtimeAcceptanceReceiptSha256": "0623e9e4ef6f590404ec248bb51f0729b16d05353f9bd238b16d6d78fb9045a1",
+    "qualificationReceiptSha256": "414cfb7d88940eb639b1b77400aecf9e112e94342249208b7e023e086df37ab8",
+    "releaseZipSha256": "0b5b86eff33e0d968d859a0989d9b269135d2587dce3be919d2f23f8aaadf128",
+    "releaseByteIdentityToPreAcceptance": true,
+    "rawStageDResultSha256": "c5c2ce40096c72ed718e5941e1f6c2e9c1ec67d40569f0bb3b309341619d666f",
+    "executionSubjectSha256": "8b22418bac7f86f1f4504a6f4bf0fdb7f91c20380b43a95abe4c3a411aae88b2",
+    "postAcceptanceExecuted": true,
+    "productAccepted": false,
+    "evidenceSha256": "eb16abf115c2247d057e196bcb8f69ae6dc021a6876fb3cf5fd60e4b0e5672cb"
+  },
+  "activationBindingPlan": {
+    "schema": "IWXA_T2_C3_PROJECT_PROCESS_ACTIVATION_BINDING_PLAN_V1",
+    "status": "READY_FOR_EXACT_BINDING_COMMIT",
+    "currentCanonicalStatus": "QUALIFICATION_AND_D4_PENDING",
+    "receipt": {
+      "schema": "IWXA_T2_C3_PROJECT_PROCESS_CURRENT_ACTIVATION_RECEIPT_V1",
+      "status": "AUTHORIZED_FOR_EXACT_OWNER_GATE_BINDING",
+      "historicalRecoveryRequired": false,
+      "ownerId": "iwxa.project-process.owner",
+      "sourceFamilies": [
+        "project",
+        "work",
+        "processDefinition",
+        "processRun",
+        "case",
+        "decision",
+        "activity",
+        "event"
+      ],
+      "currentT3Subject": {
+        "platformVersion": "0.4.0",
+        "platformSourceCommit": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+        "platformArchiveSha256": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+        "platformManifestSha256": "49cec7522fa12c75933a9676d88e57998e91e57e1115fbd84395adb44b7d32e0",
+        "kernelVersion": "0.3.6",
+        "runtimeContractVersion": "1.3.0",
+        "kernelArtifactId": "iwxa-kernel-k036-protected-history-20261129-candidate.1",
+        "kernelSourceCommit": "0ef367272ce58d9f72d1126ed291590a0a3e45e2",
+        "kernelArchiveSha256": "97e59135e6cc692107ef3082c89ef23c79b48b454f3885f7a3d7014f81ac38e3",
+        "kernelRuntimeSha256": "3753c891d7712f7c47dda79696dccb427b0ec8245b034bf77f0e62ebc58bbbaa",
+        "serviceId": "iwxa.personal-agent.workspace",
+        "coreSourceCommit": "105738cdba6c4ed6c412e989577ee01b709d50ba",
+        "coreTreeSha": "6548bed4f8387e4cb05fe77f77ac47bf5b4efb76",
+        "nativeSourceCommit": "c80df61ca0970b638898e099d45bc74c469d984e",
+        "agentSourceCommit": "5493587baffe29c2fb2bd2e8b43b28ded0d99911",
+        "kernelSourceSha256": "56d0df19f0c3e6a5c2768181f569f5a2ce9b83e7b1bacadcb689a3cbc82ae3d0",
+        "workspaceSha256": "d4c4b5395e6171b94e084cbe35eaa023df425b8557bafc9b0b1dadcf87054c83",
+        "preAcceptanceDistSha256": "0b5b86eff33e0d968d859a0989d9b269135d2587dce3be919d2f23f8aaadf128",
+        "productGraphSha256": "c9b427993e4d8349891ea5af91b64381b6e1aa3bda70ad1774d2f712f1d7b9eb"
+      },
+      "ownerAdoptionApprovalSha256": "5c4f6fcdabb6b7bc1006b3f0b77811e8b9a360346cfbf8bd385cff367ab04430",
+      "d4PreflightSha256": "18562b3ea8b39a109d304cd33336a96804d169c1194714022aa4bbdcac6f88a4",
+      "d4SubjectSha256": "a07b9c13f9c6b9473939e8ce7401b6345e0b1bb6b57c98c0eb806386d24e34a2",
+      "productGraphSha256": "c9b427993e4d8349891ea5af91b64381b6e1aa3bda70ad1774d2f712f1d7b9eb",
+      "kernelSourceSha256": "56d0df19f0c3e6a5c2768181f569f5a2ce9b83e7b1bacadcb689a3cbc82ae3d0",
+      "workspaceSha256": "d4c4b5395e6171b94e084cbe35eaa023df425b8557bafc9b0b1dadcf87054c83",
+      "c3QualificationReceiptSha256": "414cfb7d88940eb639b1b77400aecf9e112e94342249208b7e023e086df37ab8",
+      "r11ClosureSha256": "06f34e724a512997e1f12728d07a9818ceaa7e28573d0deb8a91abddaced2042",
+      "runtimeAcceptanceReceiptSha256": "0623e9e4ef6f590404ec248bb51f0729b16d05353f9bd238b16d6d78fb9045a1",
+      "d4EvidenceSha256": "eb16abf115c2247d057e196bcb8f69ae6dc021a6876fb3cf5fd60e4b0e5672cb",
+      "releaseZipSha256": "0b5b86eff33e0d968d859a0989d9b269135d2587dce3be919d2f23f8aaadf128",
+      "finalInstalledQualificationRequired": [
+        "installedCandidateMethodRoute",
+        "coldNativeRecovery",
+        "installedMethodHistory",
+        "installedInterruptedProtectedWriteRecovery",
+        "independentFinalProductAcceptance"
+      ],
+      "publicationAuthorized": false,
+      "bindingEffect": {
+        "writesAuthorizedNow": false,
+        "qualificationHarnessPersistent": false,
+        "commonResultAcceptanceWrites": "FORBIDDEN"
+      },
+      "invalidationRule": "Any bound current T3 subject identity change invalidates this receipt.",
+      "receiptSha256": "d6c2e829d42afa63b9cb346a77ce2a7bbd4d6b7b80ef5ee706b722cf4b697c4c"
+    },
+    "activationReceiptSha256": "d6c2e829d42afa63b9cb346a77ce2a7bbd4d6b7b80ef5ee706b722cf4b697c4c",
+    "activationGateSha256": "4c27b580e0d2adc24b738eb740521894803916572addb03530dd18d376e9484e",
+    "proposedCanonicalActivationConfig": {
+      "status": "ACTIVATED_EXACT_RECEIPT_BOUND",
+      "writesAuthorized": true,
+      "expectedActivationReceiptSha256": "d6c2e829d42afa63b9cb346a77ce2a7bbd4d6b7b80ef5ee706b722cf4b697c4c",
+      "expectedActivationGateSha256": "4c27b580e0d2adc24b738eb740521894803916572addb03530dd18d376e9484e",
+      "qualificationHarnessPersistent": false,
+      "sourceKinds": [
+        "project",
+        "work",
+        "processDefinition",
+        "processRun",
+        "case",
+        "decision",
+        "activity",
+        "event"
+      ],
+      "commonResultAcceptanceWrites": "FORBIDDEN"
+    },
+    "requiredMutation": {
+      "path": "packages/t3-core/src/modules/base/owners/project-process-source-owner.mjs",
+      "target": "PROJECT_PROCESS_SOURCE_ACTIVATION",
+      "mode": "EXACT_ATOMIC_BINDING_COMMIT_AFTER_CURRENT_D4_ONLY"
+    },
+    "nonEffects": {
+      "sourceFileModified": false,
+      "writesAuthorizedNow": false,
+      "commonResultAcceptanceWrites": "FORBIDDEN"
+    },
+    "planSha256": "c53f444526060daa3723f0f4ef0df1fbfd42dc1956da44e07a4f70708b50a9fa"
+  },
+  "productAccepted": false,
+  "publicationAuthorized": false
+}

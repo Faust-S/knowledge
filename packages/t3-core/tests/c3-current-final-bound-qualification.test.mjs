@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {currentC3EvidenceDigest as digest} from '../scripts/run-c3-project-process-activation-binding-plan.mjs';
+import {PROJECT_PROCESS_SOURCE_ACTIVATION,projectProcessProtectedActivationGateStatus}
+ from '../src/modules/base/owners/project-process-source-owner.mjs';
+import {selectQualifiedKernelRelease} from '../src/factory2/products/domain-completion/independent-browser-witness.mjs';
+const record=JSON.parse(readFileSync(new URL('../docs/C3_T3_040_K036_OWNER_APPROVED_D4_2026_11_30.json',import.meta.url),'utf8'));
+const plan=record.activationBindingPlan,receipt=plan.receipt,s=receipt.currentT3Subject;
+test('exact observed D4, receipt and canonical gate are bound atomically',()=>{
+ const {planSha256,...planBody}=plan;
+ const {evidenceSha256,...d4Body}=record.d4Evidence;
+ assert.equal(digest(planBody),planSha256);
+ assert.equal(digest(d4Body),evidenceSha256);
+ assert.equal(digest(record.rawStageDResult),record.d4Evidence.rawStageDResultSha256);
+ assert.equal(receipt.d4EvidenceSha256,evidenceSha256);
+ assert.deepEqual(PROJECT_PROCESS_SOURCE_ACTIVATION,plan.proposedCanonicalActivationConfig);
+ const gate=projectProcessProtectedActivationGateStatus({activationReceipt:receipt});
+ assert.equal(gate.gateSha256,plan.activationGateSha256);
+ assert.equal(record.productAccepted,false);
+ assert.equal(record.publicationAuthorized,false);
+ assert.equal(receipt.publicationAuthorized,false);
+});
+test('the original registry accepts only the exact selected artifact and preserves prior selection',()=>{
+ const artifact=selectQualifiedKernelRelease({kernel:s.kernelVersion,contract:s.runtimeContractVersion,artifactId:s.kernelArtifactId});
+ assert.equal(artifact.releaseAccepted,true);assert.equal(artifact.productionActivation,false);
+ assert.equal(artifact.sourceTreeSha256,s.kernelSourceSha256);
+ assert.equal(artifact.archiveSha256,s.kernelArchiveSha256);
+ assert.equal(artifact.files.find(f=>f.path==='_iwxa/runtime/0.3.6/runtime.js').sha256,s.kernelRuntimeSha256);
+ const prior=selectQualifiedKernelRelease({kernel:'0.3.6',contract:'1.3.0',artifactId:'iwxa-kernel-k036-same-store-history-20261019-qualified.1'});
+ assert.notEqual(prior.archiveSha256,artifact.archiveSha256);
+});
+test('a missing or altered receipt cannot open the original owner gate',()=>{
+ assert.throws(()=>projectProcessProtectedActivationGateStatus({}));
+ const altered=structuredClone(receipt);altered.publicationAuthorized=true;
+ assert.throws(()=>projectProcessProtectedActivationGateStatus({activationReceipt:altered}));
+});

@@ -48,10 +48,10 @@ export const T3_040_PROTECTED_ACTIVATION_SUBJECT=Object.freeze({
 });
 
 export const PROJECT_PROCESS_SOURCE_ACTIVATION = Object.freeze({
-  status: 'QUALIFICATION_AND_D4_PENDING',
-  writesAuthorized: false,
-  expectedActivationReceiptSha256: null,
-  expectedActivationGateSha256: null,
+  status: 'ACTIVATED_EXACT_RECEIPT_BOUND',
+  writesAuthorized: true,
+  expectedActivationReceiptSha256: 'd6c2e829d42afa63b9cb346a77ce2a7bbd4d6b7b80ef5ee706b722cf4b697c4c',
+  expectedActivationGateSha256: '4c27b580e0d2adc24b738eb740521894803916572addb03530dd18d376e9484e',
   qualificationHarnessPersistent: false,
   sourceKinds: SOURCE_KINDS,
   commonResultAcceptanceWrites: 'FORBIDDEN',
