@@ -63,7 +63,9 @@ export function createT4OriginalOidcActorBinding({
       identity, actorId, deviceRef, possession, purpose: 'T4_OIDC_ACTOR_BIND'
     });
     if (proof?.verified !== true || proof?.singleUse !== true ||
-        proof.actorId !== actorId || proof.deviceRef !== deviceRef)
+        proof.actorId !== actorId || proof.deviceRef !== deviceRef ||
+        proof.issuer !== identity.issuer || proof.subject !== identity.subject ||
+        proof.environment !== identity.environment || proof.purpose !== 'T4_OIDC_ACTOR_BIND')
       fail('T4_IDENTITY_ORIGINAL_POSSESSION_REQUIRED');
     const authorized = await originalAccess.authorizeBinding({
       identity, actorId, deviceRef, purpose: 'T4_OIDC_ACTOR_BIND', proof
