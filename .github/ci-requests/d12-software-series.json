@@ -1,0 +1,7 @@
+{
+  "workflow": "d12-software-series",
+  "preparedSha": "4cfd12635d6630219ca012038e6f564a2be55ba5",
+  "siteSha": "6d2ea52df0170babc22744993fdca06f1beecc77",
+  "profile": "source-vite-ssr",
+  "reason": "complete S01-S05 candidate; local private checkout unavailable"
+}
