@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-daily-stock-route-source",
+  "prepared_sha": "6d49d28119e44e106eda61f7cd407dfce6e5f127",
+  "profile": "daily-stock-route-source",
+  "revisions": {
+    "domain": "7d894863ff6cd637e5cd2edcded4635c9e96a310",
+    "site": "a68ad47132c747dcf1374bf6344f21ef8c15c7de"
+  }
+}
