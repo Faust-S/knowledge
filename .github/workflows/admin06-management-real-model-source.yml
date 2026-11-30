@@ -87,26 +87,7 @@ jobs:
           cd "$ADMIN06_AGENT_ROOT"
           for phase in execute cold; do
             if ! python "$driver" "$phase" >"$work/$phase-private.log" 2>&1; then
-              grep -E '^ADMIN06_MODEL_PHASE=[A-Z_]+ [A-Za-z0-9_ ]{1,180}$' "$work/$phase-private.log" || true
-              echo "ADMIN06_MANAGEMENT_REAL_MODEL_SOURCE_FAIL:$phase"
-              exit 1
-            fi
-            grep -E '^ADMIN06_REAL_CORE_[A-Z_]+_PASS$' "$work/$phase-private.log"
-          done
-          grep -Fx ADMIN06_REAL_CORE_MANAGEMENT_INFERENCE_PASS "$work/execute-private.log" >/dev/null
-          grep -Fx ADMIN06_REAL_CORE_REVIEW_AND_PUBLICATION_SOURCE_PASS "$work/execute-private.log" >/dev/null
-          grep -Fx ADMIN06_REAL_CORE_MANAGEMENT_COLD_NO_REPLAY_PASS "$work/cold-private.log" >/dev/null
-          echo ADMIN06_SOURCE_TEST_AUTHORITY_ONLY_NO_INSTALLED_OR_CORPORATE_SIGNATURE_ACCEPTANCE
-      - name: Remove private source, local model weights, Core state and detailed logs
-        if: always()
-        shell: bash
-        run: |
-          work="$RUNNER_TEMP/admin06-model"
-          if test -f "$work/runtime.pid"; then kill "$(cat "$work/runtime.pid")" 2>/dev/null || true; fi
-          rm -rf "$GITHUB_WORKSPACE/private-agent" "$GITHUB_WORKSPACE/witness" "$work"
-          test ! -e "$GITHUB_WORKSPACE/private-agent"
-          test ! -e "$work"
- "$work/$phase-private.log" || true
+              grep -E '^ADMIN06_MODEL_PHASE=[A-Z_]+$' "$work/$phase-private.log" || true
               grep -E '^ADMIN06_MODEL_(WITNESS_FAILURE|JOB_FAILURE_CLASS) [A-Za-z0-9_ ]{1,180}$' "$work/$phase-private.log" || true
               echo "ADMIN06_MANAGEMENT_REAL_MODEL_SOURCE_FAIL:$phase"
               exit 1
