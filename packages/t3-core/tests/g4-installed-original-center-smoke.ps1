@@ -4,7 +4,9 @@ param(
   [Parameter(Mandatory=$true)][string]$CenterRoot,
   [Parameter(Mandatory=$true)][string]$OriginalT3Root,
   [Parameter(Mandatory=$true)][string]$ExpectedCenterSha,
-  [Parameter(Mandatory=$true)][string]$ExpectedT3Sha
+  [Parameter(Mandatory=$true)][string]$ExpectedT3Sha,
+  # Optional exact original candidate identity, not a product-version gate.
+  [string]$ExpectedKernelIdentity=''
 )
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
@@ -17,6 +19,11 @@ function ExactHead([string]$root,[string]$expected,[string]$code) {
 }
 ExactHead $center $ExpectedCenterSha 'G4_INSTALLED_CENTER_SOURCE_PIN_CHANGED'
 ExactHead $t3 $ExpectedT3Sha 'G4_INSTALLED_T3_SOURCE_PIN_CHANGED'
+$profile=Get-Content -LiteralPath (Join-Path $center 'installer/products/center.json') -Raw|ConvertFrom-Json
+$package=Get-Content -LiteralPath (Join-Path $center 'package.json') -Raw|ConvertFrom-Json
+$tauri=Get-Content -LiteralPath (Join-Path $center 'src-tauri/tauri.conf.json') -Raw|ConvertFrom-Json
+Require ($profile.id -ceq 'iwxa.admin-center' -and $profile.entrypoint -ceq 'iwxa-admin-center.exe' -and
+    $profile.version -ceq $package.version -and $profile.version -ceq $tauri.version) 'G4_INSTALLED_CENTER_SOURCE_MANIFEST_IDENTITY_INVALID'
 $setup=Join-Path $center 'artifacts/iwxa-setup-core-center-private-d3.exe'
 Require (Test-Path -LiteralPath $setup -PathType Leaf) 'G4_INSTALLED_PRIVATE_SETUP_NOT_BUILT'
 $sourceOwner=Join-Path $center 'src-tauri/private-distribution/iwxa-t3-product-owner.exe'
@@ -25,17 +32,32 @@ $sourceDigest=(Get-FileHash -LiteralPath $sourceOwner -Algorithm SHA256).Hash.To
 Require ($sourceDigest -match '^[a-f0-9]{64}$') 'G4_INSTALLED_OWNER_DIGEST_INVALID'
 
 $report=Join-Path $env:RUNNER_TEMP 'g4-center-private-setup-report.json'
-$proc=$null
 $gui=$null
+function Invoke-OriginalSetup([string]$mode,[string]$phase){
+  # A fresh receipt for each actual installer operation; no stale PASS file.
+  Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue
+  $proc=Start-Process -FilePath $setup -ArgumentList ('{0} "{1}"' -f $mode,$report) -PassThru
+  try{
+    Require ($proc.WaitForExit(180000)) ('G4_INSTALLED_CENTER_SETUP_'+$phase+'_TIMEOUT')
+    Require ($proc.ExitCode -eq 0) ('G4_INSTALLED_CENTER_SETUP_'+$phase+'_FAILED')
+    Require (Test-Path -LiteralPath $report -PathType Leaf) ('G4_INSTALLED_CENTER_SETUP_'+$phase+'_RECEIPT_MISSING')
+    return (Get-Content -LiteralPath $report -Raw|ConvertFrom-Json)
+  }finally{$proc.Dispose()}
+}
 try {
-  $proc=Start-Process -FilePath $setup -ArgumentList ('--install-file "{0}"' -f $report) -PassThru
-  Require ($proc.WaitForExit(120000)) 'G4_INSTALLED_CENTER_SETUP_TIMEOUT'
-  Require ($proc.ExitCode -eq 0) 'G4_INSTALLED_CENTER_SETUP_FAILED'
-  Require (Test-Path -LiteralPath $report -PathType Leaf) 'G4_INSTALLED_CENTER_SETUP_RECEIPT_MISSING'
-  $r=Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
-  Require ($r.status -eq 'INSTALLED_NOT_LAUNCHED' -and
-    $r.product -eq 'iwxa.admin-center' -and
-    $r.version -eq '0.3.0-dev.1') 'G4_INSTALLED_CENTER_SETUP_READBACK_INVALID'
+  $identity=Invoke-OriginalSetup '--inspect-file' 'INSPECT'
+  Require ($identity.status -ceq 'VERIFIED' -and $identity.product -ceq $profile.id -and
+    $identity.version -ceq $profile.version -and $identity.sourceCommit -ceq $ExpectedCenterSha -and
+    $identity.entrypoint -ceq $profile.entrypoint -and
+    $identity.packageSha256 -cmatch '^[a-f0-9]{64}$') 'G4_INSTALLED_CENTER_PACKAGE_IDENTITY_INVALID'
+  Write-Host 'G4_INSTALLED_CENTER_EXACT_SOURCE_PACKAGE_PROFILE_PASS'
+  $r=Invoke-OriginalSetup '--install-file' 'INSTALL'
+  Require ($r.status -ceq 'INSTALLED_NOT_LAUNCHED' -and
+    $r.product -ceq $identity.product -and
+    $r.version -ceq $identity.version) 'G4_INSTALLED_CENTER_SETUP_READBACK_INVALID'
+  $verified=Invoke-OriginalSetup '--verify-installed-file' 'VERIFY'
+  Require ($verified.status -ceq 'OWNED_FILES_VERIFIED' -and $verified.product -ceq $identity.product -and
+    $verified.version -ceq $identity.version) 'G4_INSTALLED_CENTER_OWNED_FILES_INVALID'
   $root=[IO.Path]::GetFullPath([string]$r.installRoot)
   $installedExe=Join-Path $root 'iwxa-admin-center.exe'
   $installedOwner=Join-Path $root 't3/iwxa-t3-product-owner.exe'
@@ -46,6 +68,29 @@ try {
   }
   Require ((Get-FileHash -LiteralPath $installedOwner -Algorithm SHA256).Hash.ToLowerInvariant() -eq
     $sourceDigest) 'G4_INSTALLED_ORIGINAL_OWNER_BYTES_CHANGED'
+  if($ExpectedKernelIdentity){
+    $candidate=Get-Content -LiteralPath $ExpectedKernelIdentity -Raw|ConvertFrom-Json
+    $receipt=Get-Content -LiteralPath (Join-Path $root 't3/one-dist-qualification.json') -Raw|ConvertFrom-Json
+    Require ($candidate.schema -ceq 'IWXA_T2_KERNEL_CANDIDATE_ARCHIVE/1' -and
+      $candidate.releaseAccepted -eq $false -and $candidate.productionActivation -eq $false -and
+      $receipt.schema -ceq 'IWXA_T3_INSTALLED_KERNEL_QUALIFICATION/1' -and
+      $receipt.artifactId -ceq $candidate.artifactId -and
+      $receipt.archiveSha256 -ceq $candidate.archiveSha256 -and
+      $receipt.releaseAccepted -eq $false -and $receipt.productionActivation -eq $false) 'G4_INSTALLED_CENTER_CANDIDATE_IDENTITY_INVALID'
+    $expectedPaths=@('_iwxa/loader.js','_iwxa/validator.js','_iwxa/current.json','_iwxa/runtime/0.3.6/runtime.js')
+    Require (@($candidate.files).Count -eq $expectedPaths.Count) 'G4_INSTALLED_CENTER_CANDIDATE_FILE_SET_INVALID'
+    foreach($rel in $expectedPaths){
+      $rows=@($candidate.files|Where-Object {$_.path -ceq $rel})
+      Require ($rows.Count -eq 1 -and $rows[0].sha256 -cmatch '^[a-f0-9]{64}$') 'G4_INSTALLED_CENTER_CANDIDATE_FILE_SET_INVALID'
+      $file=Join-Path $root ('t3/one-dist/'+$rel)
+      Require ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() -ceq
+        $rows[0].sha256) 'G4_INSTALLED_CENTER_CANDIDATE_BYTES_CHANGED'
+      if($rel.EndsWith('/runtime.js')){
+        Require ($receipt.runtimeSha256 -ceq $rows[0].sha256) 'G4_INSTALLED_CENTER_CANDIDATE_RUNTIME_RECEIPT_INVALID'
+      }
+    }
+    Write-Host 'G4_INSTALLED_CENTER_EXACT_UNACCEPTED_KERNEL_BYTES_PASS'
+  }
   $catalog=Join-Path $root 't3/one-dist/_iwxa/service-catalog.json'
   Require (Test-Path -LiteralPath $catalog -PathType Leaf) 'G4_INSTALLED_SERVICE_CATALOG_MISSING'
   Write-Host 'G4_INSTALLED_SETUP_CORE_PRIVATE_ONE_DIST_PASS'
@@ -116,8 +161,8 @@ public static class G4InstalledWindow {
   # Reuse the exact Setup Core receipt root for the separate first-use
   # Windows UIA process; never assume an installation folder.
   $registry=Get-ItemProperty -LiteralPath 'HKCU:\Software\IWXA\SetupCore\Products\iwxa.admin-center' -ErrorAction Stop
-  Require ([IO.Path]::GetFullPath([string]$registry.InstallLocation) -eq
-    $root) 'G4_INSTALLED_CENTER_SETUP_REGISTRY_RECEIPT_MISMATCH'
+  Require ([IO.Path]::GetFullPath([string]$registry.InstallLocation) -ieq $root -and
+    $registry.Version -ceq $identity.version) 'G4_INSTALLED_CENTER_SETUP_REGISTRY_RECEIPT_MISMATCH'
   if($env:GITHUB_ENV){
     "G4_INSTALLED_CENTER_ROOT=$root" | Out-File -LiteralPath $env:GITHUB_ENV -Encoding utf8 -Append
   }
@@ -130,6 +175,5 @@ public static class G4InstalledWindow {
     }catch{}
     $gui.Dispose()
   }
-  if($proc){$proc.Dispose()}
   Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue
 }
