@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-t3-training-detail-qualification",
+  "prepared_sha": "3e5576b1152f3c59242099c398f19a0cffe2fc96",
+  "profile": "t3-040-mode-links",
+  "revisions": {
+    "site": "13839f6c8c2e620e4eae747166d5a24477a8e133",
+    "subject": "ca4393f0fb427ee139c620dbf528da64241afe82",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
