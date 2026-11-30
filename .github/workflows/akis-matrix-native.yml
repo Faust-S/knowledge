@@ -27,7 +27,7 @@ jobs:
           python-version: '3.12'
       - name: Admit exact qualification request
         working-directory: harness
-        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow akis-matrix-native --profile s03-source-and-economic-replay --revision science=52ec66ece2ce0b8ab8e4ebcf0121162465b5bdef
+        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow akis-matrix-native --profile s03-regeneration-localize --revision science=52ec66ece2ce0b8ab8e4ebcf0121162465b5bdef
       - name: Verify existing authorized read scope
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
@@ -52,14 +52,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
           path: private-science
-      - name: Verify original revision and source addresses
-        id: source
-        run: python -B harness/tools/ci/akis-matrix-native.py private-science 52ec66ece2ce0b8ab8e4ebcf0121162465b5bdef source
-      - name: Qualify existing S03 computational projections
-        id: projections
-        run: python -B harness/tools/ci/akis-matrix-native.py private-science 52ec66ece2ce0b8ab8e4ebcf0121162465b5bdef projections
-      - name: Non-destructive full matrix regeneration
-        if: always() && steps.source.outcome == 'success'
+      - name: Localize original full regeneration without disclosure
         run: python -B harness/tools/ci/akis-matrix-native.py private-science 52ec66ece2ce0b8ab8e4ebcf0121162465b5bdef regeneration
       - name: Remove private checkout and all temporary diagnostics
         if: always()

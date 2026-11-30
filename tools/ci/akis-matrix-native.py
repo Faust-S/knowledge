@@ -143,6 +143,34 @@ def projections(root, tmp):
     print('AKIS_PROJECTIONS_PASSED='+str(len(tasks)-len(failed))+'/'+str(len(tasks)), flush=True)
     return not failed
 
+def localize_difference(root, report):
+    """Numeric addresses in the existing document; no private paths or values."""
+    data = json.loads((root/MATRIX).read_bytes())
+    addresses = {}
+    def walk(value, path):
+        addresses[path] = len(addresses)
+        if isinstance(value, dict):
+            for key in sorted(value):
+                walk(value[key], path+'/'+key.replace('~','~0').replace('/','~1'))
+        elif isinstance(value, list):
+            for i, item in enumerate(value):
+                walk(item, path+'/'+str(i))
+    walk(data, '')
+    print('AKIS_DIAGNOSTIC_NODES='+str(len(addresses)), flush=True)
+    kinds = {'type_changed','changed','added','removed'}
+    for group in ('historical','active','active_index'):
+        entries = report['samples'][group]
+        require(len(entries) <= 24, 'invalid diagnostic count')
+        for entry in entries:
+            path, kind = entry['path'], entry['change']
+            require(kind in kinds and type(path) is str, 'invalid diagnostic sample')
+            missing = 0
+            while path not in addresses:
+                require('/' in path, 'invalid diagnostic address')
+                path = path.rsplit('/',1)[0]
+                missing += 1
+            print(f'AKIS_DIFF_LOCATOR={group}:{addresses[path]}:{missing}:{kind}', flush=True)
+
 def regeneration(root, tmp):
     print('AKIS_FULL_REGENERATION=STARTED', flush=True)
     got = execute(root, tmp, 'REGENERATION', GENERATOR, ['--theory-only','--check'], {'IDENTICAL','HISTORICAL_DRIFT','ACTIVE_DRIFT','SERIALIZATION_DRIFT'})
@@ -161,6 +189,7 @@ def regeneration(root, tmp):
     print('AKIS_REGENERATION_COMPARISON='+report['status'], flush=True)
     ok = code == 0 and report['status'] == 'IDENTICAL' and report['semantic_equal'] and report['byte_equal'] and digest_equal and not any(counts.values())
     print('AKIS_FULL_REGENERATION='+('PASS' if ok else 'FAIL'), flush=True)
+    if not ok: localize_difference(root, report)
     return ok
 
 def main():
