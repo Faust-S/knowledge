@@ -8,7 +8,7 @@ concurrency:
   group: admin-center-06-management-source
   cancel-in-progress: false
 env:
-  ONE_CORE_PIN: '589a4dd6a0160aef823b3952d0615aace3df7636'
+  ONE_CORE_PIN: '4fe40ad534722c1c66d84a2f1ea31ad2f0eb7d15'
   PRIVATE_T3_PIN: '21fb9c0bf01c623fedc2c50f0a9b61fc535d3903'
   CENTER_PIN: 'bfd79e2407b550df70e7bc5d6e4fb1d3148d8f63'
   ATLAS_PIN: 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'
