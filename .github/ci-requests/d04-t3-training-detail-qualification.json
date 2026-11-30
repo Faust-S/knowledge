@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-t3-training-detail-qualification",
+  "prepared_sha": "75de46f07e2f35dc239ee47007468de1856733c4",
+  "profile": "t3-040-observation-to-personal-protocol",
+  "revisions": {
+    "site": "d5ab1a81619c876379f2ff8f663fa5e913b972f6",
+    "subject": "765dc6d4fa6801d5af4415b968221f423dab036c",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
