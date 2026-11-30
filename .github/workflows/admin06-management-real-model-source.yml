@@ -10,10 +10,10 @@ concurrency:
   group: admin06-real-management-model-source
   cancel-in-progress: false
 env:
-  AGENT_PIN: '781c0339c5977cb7e0434a851ede145026659956'
-  WITNESS_PIN: '2d1c9ab5eeb5ec723070f370fc50635164473cdf'
-  OLLAMA_VERSION: '0.11.4'
-  OLLAMA_ARCHIVE_SHA: 'a388afb2ccf4e61a3d0de88f0d0600e9e1d67e56bbc9a011ee287f62780bee33'
+  AGENT_PIN: '6431e8fee159be4642aee74fee534b43eddafab3'
+  WITNESS_PIN: 'b3d8ce970f193af2dfbf540591aa894df95c924b'
+  OLLAMA_VERSION: '0.34.1'
+  OLLAMA_ARCHIVE_SHA: 'f361dc3992ec07e4ad429f4bb2d10d4663ba2c295f9a9a688c7d52f4ba650034'
   PYTHONUTF8: '1'
   PYTHONDONTWRITEBYTECODE: '1'
   PIP_DISABLE_PIP_VERSION_CHECK: '1'
@@ -39,10 +39,10 @@ jobs:
           work="$RUNNER_TEMP/admin06-model"
           mkdir -p "$work/runtime" "$work/models"
           curl --fail --location --retry 2 --max-time 600 --silent --show-error \
-            "https://github.com/ollama/ollama/releases/download/v$OLLAMA_VERSION/ollama-linux-amd64.tgz" -o "$work/ollama.tgz"
-          printf '%s  %s\n' "$OLLAMA_ARCHIVE_SHA" "$work/ollama.tgz" | sha256sum --check --status
-          tar -xzf "$work/ollama.tgz" -C "$work/runtime"
-          rm "$work/ollama.tgz"
+            "https://github.com/ollama/ollama/releases/download/v$OLLAMA_VERSION/ollama-linux-amd64.tar.zst" -o "$work/ollama.tar.zst"
+          printf '%s  %s\n' "$OLLAMA_ARCHIVE_SHA" "$work/ollama.tar.zst" | sha256sum --check --status
+          tar --zstd -xf "$work/ollama.tar.zst" -C "$work/runtime"
+          rm "$work/ollama.tar.zst"
           test -x "$work/runtime/bin/ollama"
           export OLLAMA_HOST=127.0.0.1:11434 OLLAMA_MODELS="$work/models" OLLAMA_NUM_PARALLEL=1
           export CUDA_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=-1
@@ -87,6 +87,26 @@ jobs:
           cd "$ADMIN06_AGENT_ROOT"
           for phase in execute cold; do
             if ! python "$driver" "$phase" >"$work/$phase-private.log" 2>&1; then
+              grep -E '^ADMIN06_MODEL_PHASE=[A-Z_]+ [A-Za-z0-9_ ]{1,180}$' "$work/$phase-private.log" || true
+              echo "ADMIN06_MANAGEMENT_REAL_MODEL_SOURCE_FAIL:$phase"
+              exit 1
+            fi
+            grep -E '^ADMIN06_REAL_CORE_[A-Z_]+_PASS$' "$work/$phase-private.log"
+          done
+          grep -Fx ADMIN06_REAL_CORE_MANAGEMENT_INFERENCE_PASS "$work/execute-private.log" >/dev/null
+          grep -Fx ADMIN06_REAL_CORE_REVIEW_AND_PUBLICATION_SOURCE_PASS "$work/execute-private.log" >/dev/null
+          grep -Fx ADMIN06_REAL_CORE_MANAGEMENT_COLD_NO_REPLAY_PASS "$work/cold-private.log" >/dev/null
+          echo ADMIN06_SOURCE_TEST_AUTHORITY_ONLY_NO_INSTALLED_OR_CORPORATE_SIGNATURE_ACCEPTANCE
+      - name: Remove private source, local model weights, Core state and detailed logs
+        if: always()
+        shell: bash
+        run: |
+          work="$RUNNER_TEMP/admin06-model"
+          if test -f "$work/runtime.pid"; then kill "$(cat "$work/runtime.pid")" 2>/dev/null || true; fi
+          rm -rf "$GITHUB_WORKSPACE/private-agent" "$GITHUB_WORKSPACE/witness" "$work"
+          test ! -e "$GITHUB_WORKSPACE/private-agent"
+          test ! -e "$work"
+ "$work/$phase-private.log" || true
               grep -E '^ADMIN06_MODEL_(WITNESS_FAILURE|JOB_FAILURE_CLASS) [A-Za-z0-9_ ]{1,180}$' "$work/$phase-private.log" || true
               echo "ADMIN06_MANAGEMENT_REAL_MODEL_SOURCE_FAIL:$phase"
               exit 1
