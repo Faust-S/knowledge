@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 addressable panel recovery qualification",
+  "site": "c60698d86a2e232f3ab2fe3e4b2dbb1f869ef345",
+  "domain": "ffe390681c312b4807cdfb8d9baaee96ce8217ff",
+  "siteTree": "7fa342e2c64677a42444ac0b6d10de945c84e5e1",
+  "domainTree": "cd84c6375caaa3512b5bcf5bc44ead5d43efd2f4",
+  "scope": "production-ux-targeted",
+  "publish": false
+}
