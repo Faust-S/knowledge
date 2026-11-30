@@ -1,0 +1,223 @@
+# One exact real model document through existing original publication/Exchange. Source-test authority and browser-platform fixtures only. No browser automation or installed acceptance.
+name: Admin Center 0.6 exact real model document through original three-Store Exchange
+on:
+  push:
+    branches: ['ci/once/kernel-protected-history-candidate/2a85af7bb28c84eba3e2a69f4191707d3347c107']
+    paths: ['.github/workflows/admin06-management-real-model-exchange.yml']
+permissions:
+  contents: read
+concurrency:
+  group: admin06-real-management-model-exchange
+  cancel-in-progress: false
+env:
+  AGENT_PIN: 'e77b4c28dbfaf74124a6af31dc682da1bf03bc2a'
+  CORE_BASE_PIN: 'd5c10e67849789a0f4ff2b5d62bc366d99388984'
+  CORE_PIN: '25a4a7fc7f0067a083c899b7ecaa21039ad4f12b'
+  CENTER_PIN: '8da00dd7aac31ec795a7c63f482b0dcc812fec6c'
+  T2_PIN: '2a85af7bb28c84eba3e2a69f4191707d3347c107'
+  KERNEL_CANDIDATE_ID: 'iwxa-kernel-k036-protected-history-20261129-candidate.2'
+  KERNEL_ARCHIVE_SHA: '4f7cb4a7b87fd6496c37235943545d09821721cb72ae7e9c7212524af0308c5c'
+  WITNESS_PIN: '6b1eda687568333335d1b20869b924ee107b7830'
+  OLLAMA_VERSION: '0.34.1'
+  OLLAMA_ARCHIVE_SHA: 'f361dc3992ec07e4ad429f4bb2d10d4663ba2c295f9a9a688c7d52f4ba650034'
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  PIP_DISABLE_PIP_VERSION_CHECK: '1'
+jobs:
+  real-management-model-exchange:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.WITNESS_PIN }}
+          path: witness
+          persist-credentials: false
+          sparse-checkout: |
+            packages/t3-core/tests/admin06-management-real-model-source.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare exact verified local inference runtime and observe actual model weights
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/admin06-model"
+          mkdir -p "$work/runtime" "$work/models"
+          curl --fail --location --retry 2 --max-time 600 --silent --show-error \
+            "https://github.com/ollama/ollama/releases/download/v$OLLAMA_VERSION/ollama-linux-amd64.tar.zst" -o "$work/ollama.tar.zst"
+          printf '%s  %s\n' "$OLLAMA_ARCHIVE_SHA" "$work/ollama.tar.zst" | sha256sum --check --status
+          tar --zstd -xf "$work/ollama.tar.zst" -C "$work/runtime"
+          rm "$work/ollama.tar.zst"
+          test -x "$work/runtime/bin/ollama"
+          export OLLAMA_HOST=127.0.0.1:11434 OLLAMA_MODELS="$work/models" OLLAMA_NUM_PARALLEL=1
+          export CUDA_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=-1
+          export OLLAMA_KEEP_ALIVE=0
+          nohup "$work/runtime/bin/ollama" serve >"$work/runtime.log" 2>&1 </dev/null &
+          echo "$!" > "$work/runtime.pid"
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:11434/api/version >"$work/version.json"; then break; fi
+            sleep 1
+          done
+          python -c 'import json,os,sys; assert json.load(open(sys.argv[1]))["version"] == os.environ["OLLAMA_VERSION"]' "$work/version.json"
+          "$work/runtime/bin/ollama" pull qwen3:0.6b >"$work/pull.log" 2>&1 || { echo ADMIN06_MODEL_PULL_FAIL; exit 1; }
+          curl -fsS http://127.0.0.1:11434/api/tags >"$work/tags.json"
+          python -c 'import json,re,sys; rows=[r for r in json.load(open(sys.argv[1]))["models"] if r["name"]=="qwen3:0.6b"]; assert len(rows)==1 and rows[0]["size"]>100000000 and re.fullmatch("[a-f0-9]{64}",rows[0]["digest"]); print("ADMIN06_REAL_LOCAL_MODEL_WEIGHTS=PASS")' "$work/tags.json"
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-personal-agent
+          ref: ${{ env.AGENT_PIN }}
+          path: private-agent
+          token: ${{ secrets.AGENT || secrets.DOMEN || secrets.T3 }}
+          persist-credentials: false
+          show-progress: false
+      - name: Exact original Agent source, existing dependencies and source witness syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private-agent rev-parse HEAD)" = "$AGENT_PIN"
+          test "$(git -C witness rev-parse HEAD)" = "$WITNESS_PIN"
+          work="$RUNNER_TEMP/admin06-model"
+          python -m pip install -r private-agent/requirements.txt >"$work/deps-private.log" 2>&1 || { echo ADMIN06_AGENT_DEPS_FAIL; exit 1; }
+          python -m py_compile witness/packages/t3-core/tests/admin06-management-real-model-source.py
+      - name: Real model through existing Task Engine, source preflight and accepted publication source
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/admin06-model"
+          export ADMIN06_AGENT_ROOT="$GITHUB_WORKSPACE/private-agent"
+          export ADMIN06_MODEL_PROOF_ROOT="$work/proof"
+          export ADMIN06_RETAIN_COLD_SOURCE=1
+          export PYTHONPATH="$ADMIN06_AGENT_ROOT:$ADMIN06_AGENT_ROOT/tests"
+          export IWXA_OLLAMA_BASE_URL=http://127.0.0.1:11434 IWXA_OLLAMA_MODEL=qwen3:0.6b
+          driver="$GITHUB_WORKSPACE/witness/packages/t3-core/tests/admin06-management-real-model-source.py"
+          cd "$ADMIN06_AGENT_ROOT"
+          for phase in execute cold; do
+            if ! python "$driver" "$phase" >"$work/$phase-private.log" 2>&1; then
+              grep -E '^ADMIN06_MODEL_PHASE=[A-Z_]+$' "$work/$phase-private.log" || true
+              grep -E '^ADMIN06_MODEL_(WITNESS_FAILURE|JOB_FAILURE_CLASS) [A-Za-z0-9_ ]{1,180}$' "$work/$phase-private.log" || true
+              grep -Fx 'ADMIN06_TRUNCATED_OUTPUT_NOT_IMPORTED=PASS' "$work/$phase-private.log" || true
+              echo "ADMIN06_MANAGEMENT_REAL_MODEL_SOURCE_FAIL:$phase"
+              exit 1
+            fi
+            grep -E '^ADMIN06_REAL_CORE_[A-Z_]+_PASS$' "$work/$phase-private.log"
+          done
+          grep -Fx 'ADMIN06_ORIGINAL_MANAGEMENT_PREFLIGHTS=3' "$work/execute-private.log"
+          grep -Fx ADMIN06_REAL_CORE_MANAGEMENT_INFERENCE_PASS "$work/execute-private.log" >/dev/null
+          grep -Fx ADMIN06_REAL_CORE_REVIEW_AND_PUBLICATION_SOURCE_PASS "$work/execute-private.log" >/dev/null
+          grep -Fx ADMIN06_REAL_CORE_MANAGEMENT_COLD_NO_REPLAY_PASS "$work/cold-private.log" >/dev/null
+          grep -Fx ADMIN06_COLD_SOURCE_BRIDGE_READY "$work/cold-private.log"
+          test -s "$work/proof/cold-publication-source.json"
+          echo ADMIN06_SOURCE_TEST_AUTHORITY_ONLY_NO_INSTALLED_OR_CORPORATE_SIGNATURE_ACCEPTANCE
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: ${{ env.CENTER_PIN }}
+          path: public-center
+          persist-credentials: false
+          sparse-checkout: |
+            src/management-analysis-followup.mjs
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: ${{ env.CORE_PIN }}
+          path: one-core
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: ${{ env.T2_PIN }}
+          path: exact-t2
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Rebuild exact unified original Kernel and verify immutable archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C exact-t2 rev-parse HEAD)" = "$T2_PIN"
+          test "$(git -C one-core rev-parse HEAD)" = "$CORE_PIN"
+          test "$(git -C one-core rev-parse HEAD^)" = "$CORE_BASE_PIN"
+          test "$(git -C one-core diff --name-only HEAD^ HEAD)" = 'packages/t3-core/tests/t3-company-original-runtime-roundtrip.test.mjs'
+          test "$(git -C public-center rev-parse HEAD)" = "$CENTER_PIN"
+          node --check one-core/packages/t3-core/tests/t3-company-original-runtime-roundtrip.test.mjs
+          node --check public-center/src/management-analysis-followup.mjs
+          ROOT="$GITHUB_WORKSPACE/exact-t2"
+          BASE="$ROOT/t2/current/final-successor"
+          TARGET="$RUNNER_TEMP/admin06-unified"
+          CORE="$GITHUB_WORKSPACE/one-core/packages/t3-core"
+          LOG="$RUNNER_TEMP/admin06-kernel-private.log"
+          mkdir "$TARGET"
+          node "$BASE/canonical-source/scripts/materialize-k035-atomic-graph-successor.mjs" "$BASE/canonical-source-inputs/k035-rc20/SOURCE_AUTHORITY.json" "$ROOT" "$TARGET/k035" > "$LOG" 2>&1 || { echo K035_MATERIALIZE_FAIL; exit 1; }
+          node "$BASE/canonical-source/scripts/materialize-k036-atomic-graph-qualified.mjs" "$TARGET/k035" "$TARGET/k036" >> "$LOG" 2>&1 || { echo K036_MATERIALIZE_FAIL; exit 1; }
+          node "$BASE/canonical-source/scripts/create-k036-import-time-candidate.mjs" "$TARGET/k036" "$TARGET/timestamp" >> "$LOG" 2>&1 || { echo K036_TIMESTAMP_FAIL; exit 1; }
+          node "$BASE/canonical-source/scripts/create-k036-same-store-history-candidate.mjs" "$TARGET/timestamp" "$TARGET/db8" >> "$LOG" 2>&1 || { echo K036_DB8_FAIL; exit 1; }
+          node "$BASE/kernel-successors/k036-protected-object-history-candidate/create-candidate.mjs" "$TARGET/db8" "$TARGET/protected" >> "$LOG" 2>&1 || { echo UNIFIED_SOURCE_FAIL; exit 1; }
+          (cd "$TARGET/protected" && npm ci --ignore-scripts --no-audit --no-fund && node scripts/build.mjs) >> "$LOG" 2>&1 || { echo UNIFIED_KERNEL_BUILD_FAIL; exit 1; }
+          python "$CORE/scripts/prepare-protected-k036-candidate.py" --unified --rebuild "$CORE/qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip" "$TARGET/protected/dist" "$TARGET/archive"
+          printf '%s  %s\n' "$KERNEL_ARCHIVE_SHA" "$TARGET/archive/$KERNEL_CANDIDATE_ID.zip" | sha256sum --check --status
+          python -m zipfile -e "$TARGET/archive/$KERNEL_CANDIDATE_ID.zip" "$TARGET/candidate"
+          python -m zipfile -e "$CORE/qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip" "$TARGET/qualified"
+          echo 'UNIFIED_KERNEL_REBUILD=PASS'
+      - name: Build actual compiled original Workspace and verify candidate admission
+        working-directory: one-core/packages/t3-core
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+      - name: Exact real Core source through original publication, three independent Stores and Center follow-up draft
+        working-directory: one-core/packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="$RUNNER_TEMP/admin06-unified"
+          export IWXA_COMPANY_TEST_QUALIFIED_T2="$TARGET/qualified"
+          export IWXA_COMPANY_TEST_CANDIDATE_T2="$TARGET/candidate"
+          export IWXA_COMPANY_TEST_CANDIDATE_RECEIPT="$TARGET/archive/CANDIDATE_ARTIFACT_IDENTITY.json"
+          export IWXA_COMPANY_TEST_CANDIDATE_ID="$KERNEL_CANDIDATE_ID"
+          export IWXA_COMPANY_TEST_COMPILED_T3="$PWD/dist"
+          export IWXA_COMPANY_TEST_IDB_MODULE="$(cd "$TARGET/protected" && node --input-type=module -e "import {fileURLToPath} from 'node:url'; console.log(fileURLToPath(import.meta.resolve('fake-indexeddb')))")"
+          export IWXA_COMPANY_TEST_COLD_MANAGEMENT_SOURCE="$RUNNER_TEMP/admin06-model/proof/cold-publication-source.json"
+          export IWXA_COMPANY_TEST_CENTER_FOLLOWUP_MODULE="$GITHUB_WORKSPACE/public-center/src/management-analysis-followup.mjs"
+          test -s "$IWXA_COMPANY_TEST_COLD_MANAGEMENT_SOURCE"
+          log="$RUNNER_TEMP/admin06-model/exchange-private.log"
+          status=0
+          node --test tests/t3-company-original-runtime-roundtrip.test.mjs >"$log" 2>&1 || status=$?
+          python - "$log" "$status" <<'PY'
+          import pathlib,re,sys
+          lines=pathlib.Path(sys.argv[1]).read_text(errors="replace").splitlines()
+          expected=("ADMIN06_REAL_CORE_SOURCE_ORIGINAL_PUBLICATION_PASS",
+                    "ADMIN06_REAL_MODEL_CENTER_FOLLOWUP_DRAFT_PASS",
+                    "ADMIN06_REAL_MODEL_THIRD_INDEPENDENT_STORE_COLD_PASS")
+          seen=set()
+          for line in lines:
+              text=line.removeprefix("# ").strip()
+              if text in expected:
+                  seen.add(text)
+                  print(text)
+              if re.fullmatch(r"# (tests|pass|fail|skipped) [0-9]+",line.strip()):
+                  print(line.strip())
+              if int(sys.argv[2]) != 0:
+                  match=re.search(r"\b(T3_(?:MANAGEMENT|COMPANY|ACCESS)_[A-Z0-9_]{3,110}|CEN_ANALYSIS_FOLLOWUP_[A-Z0-9_]{3,100})\b",line)
+                  if match:
+                      print("ADMIN06_EXCHANGE_FAILURE_CODE",match.group(1))
+                  loc=re.search(r"(t3-company-original-runtime-roundtrip\.test\.mjs):(\d+):\d+",line)
+                  if loc:
+                      print("ADMIN06_EXCHANGE_FAILURE_LOCATION",*loc.groups())
+          if int(sys.argv[2]) != 0 or seen != set(expected) or "# fail 0" not in lines:
+              raise SystemExit("ADMIN06_REAL_MODEL_ORIGINAL_EXCHANGE_HOLD")
+          print("ADMIN06_REAL_MODEL_EXACT_BYTES_THREE_STORES=PASS")
+          PY
+      - name: Remove private source, local model weights, Core state and detailed logs
+        if: always()
+        shell: bash
+        run: |
+          work="$RUNNER_TEMP/admin06-model"
+          if test -f "$work/runtime.pid"; then kill "$(cat "$work/runtime.pid")" 2>/dev/null || true; fi
+          rm -rf "$GITHUB_WORKSPACE/private-agent" "$GITHUB_WORKSPACE/witness" "$GITHUB_WORKSPACE/exact-t2" "$RUNNER_TEMP/admin06-unified" "$RUNNER_TEMP/admin06-kernel-private.log" "$work"
+          test ! -e "$GITHUB_WORKSPACE/exact-t2"
+          test ! -e "$RUNNER_TEMP/admin06-unified"
+          test ! -e "$GITHUB_WORKSPACE/private-agent"
+          test ! -e "$work"
