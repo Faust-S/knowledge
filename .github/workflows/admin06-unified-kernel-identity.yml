@@ -1,5 +1,5 @@
 # Original product builders only. No private source, binary, log or plaintext artifact leaves the disposable runner.
-name: Admin Center 0.6 and Agent 0.6.7 exact installed Setup (prior Exchange verified)
+name: Admin Center 0.6 and Agent 0.6.7 exact Setup with actual passport preflight
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/2a85af7bb28c84eba3e2a69f4191707d3347c107']
@@ -12,9 +12,10 @@ concurrency:
   cancel-in-progress: false
 env:
   T2_PIN: '2a85af7bb28c84eba3e2a69f4191707d3347c107'
-  CORE_PIN: '625a2cc63bc714bc620dd7c71ede3c5220ac3672'
+  CORE_PIN: 'f36722e81ae411134e82427ad9d7d82cd43a6bb4'
+  EXCHANGE_CORE_PIN: '625a2cc63bc714bc620dd7c71ede3c5220ac3672'
   T3_PIN: 'acd2bbfbe81b147fd91b1a78da83a884eccdd803'
-  AGENT_PIN: '0a117a7e6ae915f3b39f85126174e9cc49fe4caf'
+  AGENT_PIN: '781c0339c5977cb7e0434a851ede145026659956'
   CENTER_PIN: '2f2831cd151ed43525a6860ecd20a51c86ba8818'
   WITNESS_PIN: '99611ab02086a1eed33ac0b971213ccb2d52485e'
   SETUP_PIN: 'c10e193846a0ea4c73cabe3744aa7db82439d54e'
@@ -41,6 +42,8 @@ jobs:
           gh api repos/Faust-S/knowledge/actions/runs/46406069258 > "$RUNNER_TEMP/admin06-prior-run.json"
           gh api repos/Faust-S/knowledge/actions/jobs/141804611321 > "$RUNNER_TEMP/admin06-prior-job.json"
           gh api 'repos/Faust-S/knowledge/contents/.github/workflows/admin06-unified-kernel-identity.yml?ref=417979542676ccda9ef9afb64d5cddc925bd3d16' > "$RUNNER_TEMP/admin06-prior-source.json"
+          gh api "repos/Faust-S/knowledge/compare/$EXCHANGE_CORE_PIN...$CORE_PIN" > "$RUNNER_TEMP/admin06-core-delta.json"
+          gh api repos/Faust-S/knowledge/actions/runs/46412962864 > "$RUNNER_TEMP/admin06-ui-run.json"
           python - <<'PY'
           import base64, json, os, pathlib, re
           root = pathlib.Path(os.environ["RUNNER_TEMP"])
@@ -62,9 +65,21 @@ jobs:
           workflow = base64.b64decode(source["content"]).decode("utf-8")
           for key in ("T2_PIN", "CORE_PIN", "KERNEL_CANDIDATE_ID", "KERNEL_ARCHIVE_SHA"):
               match = re.search(r"^  " + key + r": '([^']+)'$", workflow, re.M)
-              if not match or match.group(1) != os.environ[key]:
+              if not match or match.group(1) != os.environ["EXCHANGE_CORE_PIN" if key == "CORE_PIN" else key]:
                   raise SystemExit("PRIOR_EXCHANGE_INPUT_CHANGED:" + key)
-          print("PRIOR_ORIGINAL_BINARY_EXCHANGE=PASS_REUSED")
+          delta = json.loads((root / "admin06-core-delta.json").read_text())
+          allowed = {
+              "packages/t3-core/src/modules/exchange/features/packages/CompanyWorkspaceReadback.tsx",
+              "packages/t3-core/tests/exchange/company-management-readback.dom.test.tsx",
+          }
+          if delta["status"] != "ahead" or delta["merge_base_commit"]["sha"] != os.environ["EXCHANGE_CORE_PIN"] or set(f["filename"] for f in delta["files"]) != allowed:
+              raise SystemExit("EXCHANGE_TRANSPORT_DELTA_NOT_PRESENTATION_ONLY")
+          ui = json.loads((root / "admin06-ui-run.json").read_text())
+          if ui["id"] != 46412962864 or ui["head_sha"] != "fb39ae052d0153bf04eecf5a066dadb0621c95ff" or ui["conclusion"] != "success":
+              raise SystemExit("MANAGEMENT_UI_QUALIFICATION_NOT_PASSED")
+          if os.environ["CORE_PIN"] != "f36722e81ae411134e82427ad9d7d82cd43a6bb4":
+              raise SystemExit("MANAGEMENT_UI_SOURCE_PIN_CHANGED")
+          print("PRIOR_ORIGINAL_BINARY_EXCHANGE=PASS_REUSED_PRESENTATION_ONLY_DELTA")
           PY
   windows-original-setup:
     needs: previous-one-dist-evidence
@@ -258,42 +273,34 @@ jobs:
           "ADMIN06_BUILD_ROOT=$target"|Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "ADMIN06_KERNEL_IDENTITY=$(Join-Path $target 'archive/CANDIDATE_ARTIFACT_IDENTITY.json')"|Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           Write-Host 'UNIFIED_WINDOWS_ORIGINAL_KERNEL_AND_ONE_CORE=PASS'
-      - name: Original Admin Center signed native owner and Setup Core
+      - name: Admit actual assembled original Agent One Dist before any native product build
         shell: pwsh
-        timeout-minutes: 60
+        timeout-minutes: 10
         run: |
           $ErrorActionPreference='Stop'
-          $log=Join-Path $env:ADMIN06_BUILD_ROOT 'admin-build-private.log'
-          Push-Location admin
+          $root=$env:ADMIN06_BUILD_ROOT
+          $core=(Resolve-Path 'one-core/packages/t3-core').Path
+          $agent=(Resolve-Path 'private-agent').Path
+          $dist=Join-Path $root 'agent-passport-preflight-dist'
+          $receipt=Join-Path $root 'agent-passport-preflight-receipt.json'
+          $log=Join-Path $root 'agent-passport-preflight-private.log'
           try {
-            & npm.cmd install --no-audit --no-fund *> $log
-            if($LASTEXITCODE -ne 0){throw 'ADMIN_NPM_INSTALL_FAILED'}
-          }finally{Pop-Location}
-          try {
-            & ./private-t3/scripts/build-admin-center-d3-owner.ps1 -CenterRoot (Resolve-Path admin).Path -OneCoreRoot (Resolve-Path one-core).Path -QualifiedT2Dist $env:ADMIN06_KERNEL_DIST -QualificationKernelCandidate $env:KERNEL_CANDIDATE_ID -BunCommand bun -BuildCenter *> $log
-            if($LASTEXITCODE -ne 0){throw 'ADMIN_ORIGINAL_BUILDER_FAILED'}
-            $lines=@(Get-Content -LiteralPath $log)
-            foreach($marker in @('T3_D3_ORIGINAL_ADMIN_T2_PRODUCT_STAGE_CONFIRMED','ORIGINAL_T3_D3_ONE_DIST_ASSEMBLED','ORIGINAL_T3_D3_OWNER_BUILD_DONE','CENTER_PRIVATE_T3_D3_SETUP_CORE_READY')){
-              if(!($lines|Where-Object {$_ -match "^$marker(?:\\s|$)"})){throw 'ADMIN_BUILD_RECEIPT_MISSING'}
-            }
-            if(!($lines -ccontains ('installed_one_core_candidate='+$env:KERNEL_CANDIDATE_ID)) -or !($lines -ccontains 'installed_one_core_release_accepted=false')){throw 'ADMIN_CANDIDATE_RECEIPT_INVALID'}
-            Write-Host 'UNIFIED_ADMIN_SETUP_BUILT=PASS'
-          }catch {
-            $codes=@([regex]::Matches([string]$_.Exception.Message+' '+(Get-Content -LiteralPath $log -Raw -ErrorAction SilentlyContinue),'(?<![A-Z0-9_])(?:T3_D3|G4|CENTER_PRIVATE|ADMIN|ORIGINAL_T3)_[A-Z0-9_]{4,90}(?![A-Z0-9_])')|ForEach-Object {$_.Value}|Select-Object -Last 15 -Unique)
-            Write-Host ('ADMIN_BUILD_CODES='+($codes -join ','))
-            throw 'UNIFIED_ADMIN_SETUP_BUILD_HOLD'
+            & node (Join-Path $core 'scripts/build-original-agent-one-dist.mjs') --qualified-kernel-dist $env:ADMIN06_KERNEL_DIST --agent-profile (Join-Path $agent 'config/original-t2-agent-product.json') --t3-build (Join-Path $core 'dist') --output $dist --receipt $receipt --desktop-agent-control --qualification-kernel-candidate $env:KERNEL_CANDIDATE_ID *> $log
+            if($LASTEXITCODE -ne 0){throw 'AGENT_ACTUAL_DIST_ASSEMBLY_FAIL'}
+            Push-Location $agent
+            try {
+              & python -c 'import sys; from tools.t3_one_core_payload import prepared_original_one_core_payload; rows=prepared_original_one_core_payload(sys.argv[1],sys.argv[2],"config/public-module-sources.json",sys.argv[3],qualification_kernel_candidate=sys.argv[4]); assert any(name.endswith("/management-analysis-record.mjs") for name,_ in rows); print("AGENT_ACTUAL_PASSPORT_ADMISSION_PASS",len(rows))' $core $dist $receipt $env:KERNEL_CANDIDATE_ID *> $log
+              if($LASTEXITCODE -ne 0){throw 'AGENT_ACTUAL_PASSPORT_ADMISSION_FAIL'}
+              if(!(@(Get-Content -LiteralPath $log)|Where-Object {$_ -match '^AGENT_ACTUAL_PASSPORT_ADMISSION_PASS [0-9]+$'})){throw 'AGENT_ACTUAL_PASSPORT_RECEIPT_MISSING'}
+            } finally {Pop-Location}
+            Write-Host 'AGENT_ACTUAL_ORIGINAL_ONE_DIST_ADMISSION=PASS'
+          } catch {
+            $codes=@([regex]::Matches([string]$_.Exception.Message+' '+(Get-Content -LiteralPath $log -Raw -ErrorAction SilentlyContinue),'(?<![A-Za-z0-9_])(?:agent06_original_t3|AGENT_ACTUAL)_[a-zA-Z0-9_]{4,100}(?![A-Za-z0-9_])')|ForEach-Object {$_.Value}|Select-Object -Last 10 -Unique)
+            Write-Host ('AGENT_PASSPORT_PREFLIGHT_CODES='+($codes -join ','))
+            throw 'AGENT_ACTUAL_ORIGINAL_ONE_DIST_ADMISSION_HOLD'
+          } finally {
+            foreach($path in @($dist,$receipt,$log)){if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Recurse -Force}}
           }
-      - name: Install actual Admin 0.6 Setup and verify exact source profile and Kernel bytes
-        shell: pwsh
-        timeout-minutes: 12
-        run: |
-          ./witness/packages/t3-core/tests/g4-installed-original-center-smoke.ps1 -CenterRoot admin -OriginalT3Root private-t3 -ExpectedCenterSha $env:CENTER_PIN -ExpectedT3Sha $env:T3_PIN -ExpectedKernelIdentity $env:ADMIN06_KERNEL_IDENTITY
-      - name: Native Admin first use and cold original registry
-        shell: pwsh
-        timeout-minutes: 12
-        run: |
-          if([string]::IsNullOrWhiteSpace($env:G4_INSTALLED_CENTER_ROOT)){throw 'ADMIN_INSTALLED_ROOT_NOT_ATTESTED'}
-          ./witness/packages/t3-core/tests/g4-installed-original-center-first-use.ps1 -InstallRoot $env:G4_INSTALLED_CENTER_ROOT
       - name: Original Agent protected Setup Core build
         shell: pwsh
         timeout-minutes: 90
@@ -337,6 +344,42 @@ jobs:
           $ps=Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
           & $ps -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File 'witness/packages/t3-core/tests/g4-installed-agent-second-sid.ps1' -Setup $setup -AgentSourceSha $env:AGENT_PIN -ExpectedKernelIdentity $env:ADMIN06_KERNEL_IDENTITY
           if($LASTEXITCODE -ne 0){throw 'UNIFIED_AGENT_SECOND_SID_NATIVE_INSTALL_NOT_ACCEPTED'}
+      - name: Original Admin Center signed native owner and Setup Core
+        shell: pwsh
+        timeout-minutes: 60
+        run: |
+          $ErrorActionPreference='Stop'
+          $log=Join-Path $env:ADMIN06_BUILD_ROOT 'admin-build-private.log'
+          Push-Location admin
+          try {
+            & npm.cmd install --no-audit --no-fund *> $log
+            if($LASTEXITCODE -ne 0){throw 'ADMIN_NPM_INSTALL_FAILED'}
+          }finally{Pop-Location}
+          try {
+            & ./private-t3/scripts/build-admin-center-d3-owner.ps1 -CenterRoot (Resolve-Path admin).Path -OneCoreRoot (Resolve-Path one-core).Path -QualifiedT2Dist $env:ADMIN06_KERNEL_DIST -QualificationKernelCandidate $env:KERNEL_CANDIDATE_ID -BunCommand bun -BuildCenter *> $log
+            if($LASTEXITCODE -ne 0){throw 'ADMIN_ORIGINAL_BUILDER_FAILED'}
+            $lines=@(Get-Content -LiteralPath $log)
+            foreach($marker in @('T3_D3_ORIGINAL_ADMIN_T2_PRODUCT_STAGE_CONFIRMED','ORIGINAL_T3_D3_ONE_DIST_ASSEMBLED','ORIGINAL_T3_D3_OWNER_BUILD_DONE','CENTER_PRIVATE_T3_D3_SETUP_CORE_READY')){
+              if(!($lines|Where-Object {$_ -match "^$marker(?:\\s|$)"})){throw 'ADMIN_BUILD_RECEIPT_MISSING'}
+            }
+            if(!($lines -ccontains ('installed_one_core_candidate='+$env:KERNEL_CANDIDATE_ID)) -or !($lines -ccontains 'installed_one_core_release_accepted=false')){throw 'ADMIN_CANDIDATE_RECEIPT_INVALID'}
+            Write-Host 'UNIFIED_ADMIN_SETUP_BUILT=PASS'
+          }catch {
+            $codes=@([regex]::Matches([string]$_.Exception.Message+' '+(Get-Content -LiteralPath $log -Raw -ErrorAction SilentlyContinue),'(?<![A-Z0-9_])(?:T3_D3|G4|CENTER_PRIVATE|ADMIN|ORIGINAL_T3)_[A-Z0-9_]{4,90}(?![A-Z0-9_])')|ForEach-Object {$_.Value}|Select-Object -Last 15 -Unique)
+            Write-Host ('ADMIN_BUILD_CODES='+($codes -join ','))
+            throw 'UNIFIED_ADMIN_SETUP_BUILD_HOLD'
+          }
+      - name: Install actual Admin 0.6 Setup and verify exact source profile and Kernel bytes
+        shell: pwsh
+        timeout-minutes: 12
+        run: |
+          ./witness/packages/t3-core/tests/g4-installed-original-center-smoke.ps1 -CenterRoot admin -OriginalT3Root private-t3 -ExpectedCenterSha $env:CENTER_PIN -ExpectedT3Sha $env:T3_PIN -ExpectedKernelIdentity $env:ADMIN06_KERNEL_IDENTITY
+      - name: Native Admin first use and cold original registry
+        shell: pwsh
+        timeout-minutes: 12
+        run: |
+          if([string]::IsNullOrWhiteSpace($env:G4_INSTALLED_CENTER_ROOT)){throw 'ADMIN_INSTALLED_ROOT_NOT_ATTESTED'}
+          ./witness/packages/t3-core/tests/g4-installed-original-center-first-use.ps1 -InstallRoot $env:G4_INSTALLED_CENTER_ROOT
       - name: Destroy private source, packages, native binaries and logs
         if: always()
         shell: pwsh
