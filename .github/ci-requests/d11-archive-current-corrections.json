@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-archive-current-corrections",
+  "prepared_sha": "367d591e4380d3e6c5b3e4faa6adc2134953c8e1",
+  "profile": "archive-current-corrections",
+  "revisions": {
+    "research": "7dda2993a172e38a81b19081650335a652e7ed28"
+  }
+}
