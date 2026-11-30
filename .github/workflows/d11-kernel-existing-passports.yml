@@ -78,7 +78,7 @@ jobs:
           set -eu
           log="$RUNNER_TEMP/d11-schema-version.log"
           set +e
-          timeout 180s node probe/check.mjs probe/runtime.mjs probe/current.json domain site 2>&1 | tee "$log" | grep --line-buffered -E '^D11_KERNEL_[A-Z0-9_]+=[A-Z0-9_]+$'
+          timeout 180s node --experimental-strip-types probe/check.mjs probe/runtime.mjs probe/current.json domain site platform 2>&1 | tee "$log" | grep --line-buffered -E '^D11_KERNEL_[A-Z0-9_]+=[A-Z0-9_]+$'
           code=${PIPESTATUS[0]}
           set -e
           if [ "$code" -ne 0 ]; then

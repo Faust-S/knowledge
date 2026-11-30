@@ -43,6 +43,10 @@ mark("PREPARE_SUBJECT");
 const before={workspace_id:ws,object_id:id(1),revision:1,schema_id:schemaId,schema_version:"1.0.0",document:subject.prepareOrderStockObservation("Original stock",input).document};
 const after=archive.prepareVersionedArchiveOpening(before,id(2),before.object_id);
 assert.equal(after.schema_version,"2.0.0");
+const originalExchange=await import(pathToFileURL(resolve(process.argv[6],"packages/t3-core/src/modules/exchange/features/state/import-machine.ts")).href);
+const {INITIAL_PLAN,validateImportScope,validateRestorationReceipt,toKernelImportPlan}=originalExchange;
+assert.equal(typeof validateImportScope,"function");assert.equal(typeof validateRestorationReceipt,"function");
+const planFor=p=>({...INITIAL_PLAN,mode:"full",include_workspaces:p.preview.workspaces.map(w=>w.workspace_id)});
 const site=resolve(process.argv[5],"runtime/t2-config");
 const readConfig=p=>JSON.parse(readFileSync(resolve(site,p),"utf8"));
 const originalDomain=readConfig("domain.json"),workspace=readConfig("d11-workspace-passport.json"),auditor=readConfig("d11-read-only-auditor.json"),capability=readConfig("security/capability-control-plane.json");
@@ -100,8 +104,12 @@ async function exportRecords(c,n){
 async function restore(artifact,records){
  fresh();const c=await connect("RECIPIENT_CONNECT");assert.deepEqual(await bounded("RECIPIENT_EMPTY",()=>c.t1.listWorkspaces()),[]);
  const p=await bounded("IMPORT_PREVIEW",()=>c.t2.importPreview(artifact.bytes));
- const receipt=await bounded("IMPORT_COMMIT",()=>c.t2.importCommit({preview_token:p.preview_token,package_digest:p.package_digest,plan:{mode:"full"}}));
+ const plan=planFor(p),scopeIssues=validateImportScope(p.preview,plan);
+ assert.equal(scopeIssues.length,0,"D11_COMPATIBLE_EXCHANGE_SCOPE");
+ const receipt=await bounded("IMPORT_COMMIT",()=>c.t2.importCommit({preview_token:p.preview_token,package_digest:p.package_digest,plan:toKernelImportPlan(plan)}));
+ assert.equal(validateRestorationReceipt(p.preview,plan,receipt).length,0,"D11_COMPATIBLE_EXCHANGE_RECEIPT");
  assert.equal(receipt.applied.objects_inserted,records.length);
+ console.log("D11_KERNEL_COMPATIBLE_ORIGINAL_EXCHANGE=PASS");
  for(const r of records)exact(await get(c,r),r);
  return c;
 }
@@ -114,11 +122,18 @@ async function inspectLegacyReceiver(artifact,tag){
  const p=pp.value,full=Array.isArray(p.allowed_modes)&&p.allowed_modes.includes("full");
  console.log("D11_KERNEL_"+tag+"_LEGACY_FULL_OFFERED="+(full?"YES":"NO"));
  console.log("D11_KERNEL_"+tag+"_LEGACY_PREVIEW_OBJECTS="+Number(p.preview?.totals?.objects??-1));
- const applied=full?await outcome(()=>bounded("LEGACY_IMPORT_COMMIT",()=>c.t2.importCommit({preview_token:p.preview_token,package_digest:p.package_digest,plan:{mode:"full"}}))):{status:"NOT_RUN"};
+ const plan=planFor(p),scopeIssues=validateImportScope(p.preview,plan);
+ console.log("D11_KERNEL_"+tag+"_LEGACY_ORIGINAL_EXCHANGE="+(scopeIssues.length?"BLOCKED":"ALLOWED"));
+ console.log("D11_KERNEL_"+tag+"_LEGACY_SCOPE_ISSUES="+scopeIssues.length);
+ console.log("D11_KERNEL_"+tag+"_LEGACY_UNSUPPORTED="+(p.preview.unsupported??[]).filter(x=>x.kind!=="extension_field").length);
+ // Deliberately probe the lower layer on disposable data even if the
+ // original Exchange UI would refuse. Never use this path for user import.
+ const applied=full?await outcome(()=>bounded("LEGACY_IMPORT_COMMIT",()=>c.t2.importCommit({preview_token:p.preview_token,package_digest:p.package_digest,plan:toKernelImportPlan(plan)}))):{status:"NOT_RUN"};
  report(tag+"_LEGACY_COMMIT",applied);
  if(applied.status==="ACCEPTED"){
   const receipt=applied.value;
   console.log("D11_KERNEL_"+tag+"_LEGACY_INSERTED="+Number(receipt.applied?.objects_inserted??-1));
+  console.log("D11_KERNEL_"+tag+"_LEGACY_RECEIPT_ISSUES="+validateRestorationReceipt(p.preview,plan,receipt).length);
  }
  const inventory=await bounded("LEGACY_RECIPIENT_INVENTORY",()=>c.t1.listWorkspaces());
  const present=inventory.some(r=>r.workspace_id===ws);
