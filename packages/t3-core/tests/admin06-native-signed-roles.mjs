@@ -20,7 +20,24 @@ import {readOriginalCompanyWorkspace,readOriginalCompanyTaskRecords,projectCompa
   from '../src/t3/company-workspace-readback.mjs';
 
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
-const phase=name=>console.log('ADMIN06_NATIVE_ROLE_PHASE='+name);
+let lastPhase='INITIALIZE';
+const phase=name=>{lastPhase=name;console.log('ADMIN06_NATIVE_ROLE_PHASE='+name);};
+// Emit only bounded diagnostic codes and known source locations, never
+// assertion actual/expected objects, invitation bytes, keys or raw stacks.
+function reportFailure(error){
+ const knownNames=['AssertionError','Error','TypeError','ReferenceError','RangeError','SyntaxError','AggregateError'];
+ const kind=knownNames.includes(error?.name)?error.name:'UnknownError';
+ const safeCode=/^(?:(?:ADMIN06|T3|INTEROP|CORP_SEAT|ERR)_[A-Z0-9_]{2,112}|ENOENT|EEXIST|EPERM|EACCES|EINVAL)$/;
+ const code=[error?.code,error?.message].find(v=>typeof v==='string'&&safeCode.test(v))??'UNCLASSIFIED';
+ console.log('ADMIN06_NATIVE_ROLE_FAILURE_PHASE='+lastPhase);
+ console.log('ADMIN06_NATIVE_ROLE_FAILURE_KIND='+kind);
+ console.log('ADMIN06_NATIVE_ROLE_FAILURE_CODE='+code);
+ const allowed=/(?:^|[\\/])(admin06-native-signed-roles\.mjs|native-admin-d3\.mjs|organization-roles\.mjs|original-employee-enrollment\.mjs|original-kernel-registry-state\.mjs|runtime\.mjs|core\.mjs|iwxa-package\.mjs):(\d{1,6}):(\d{1,6})(?:\)|$)/;
+ for(const line of String(error?.stack??'').split('\n').slice(1,12)){
+   const match=line.trim().match(allowed);
+   if(match)console.log('ADMIN06_NATIVE_ROLE_FAILURE_FRAME='+match[1]+':'+match[2]+':'+match[3]);
+ }
+}
 const here=dirname(fileURLToPath(import.meta.url));
 const core=resolve(here,'..');
 const publicResult=(label,ok)=>{assert.ok(ok,label);console.log(label+'=PASS');};
@@ -163,16 +180,34 @@ export async function qualifyNativeSignedRoles({kernel,workRoot}){
    assert.equal(delegated.recordState,'SIGNED_ACTIVE');
    assert.ok(id(delegated.grantId));
    publicResult('ADMIN06_NATIVE_DIRECTOR_DELEGATED_NAMED_WORKER',true);
-   phase('FINAL_SIGNED_INVITATIONS');
+   phase('FINAL_MANAGEMENT_RIGHTS_READBACK');
    const active=await action('d3EmployeeManagementRightsReadback',lead.binding);
+   assert.ok(hash(active.registryDigest),'ADMIN06_NATIVE_ROLE_FINAL_REGISTRY_DIGEST_INVALID');
+   assert.ok(groups.every(g=>active.groupStates[g]==='SIGNED_ACTIVE'),
+     'ADMIN06_NATIVE_ROLE_FINAL_MANAGEMENT_RIGHTS_INACTIVE');
+   assert.notEqual(active.groupStates.apply,'SIGNED_ACTIVE','ADMIN06_NATIVE_ROLE_UNEXPECTED_APPLY_RIGHT');
    const leadInvite=join(workRoot,'manager.iwxa'),staffInvite=join(workRoot,'worker.iwxa');
+   phase('FINAL_MANAGER_INVITE_EXPORT');
    const invitation=await action('d3EmployeeExportInvite',{...lead.binding,includeManagementRights:true,
      expectedManagementRegistryDigest:active.registryDigest},leadInvite);
-   assert.equal(invitation.originalSigned,true);
-   assert.equal(invitation.managementRightsIncluded,true);
-   assert.equal(invitation.invitationDelivered,false);
+   phase('FINAL_MANAGER_INVITE_VERIFY');
+   assert.equal(invitation.originalSigned,true,'ADMIN06_NATIVE_ROLE_MANAGER_INVITE_NOT_SIGNED');
+   assert.equal(invitation.managementRightsIncluded,true,'ADMIN06_NATIVE_ROLE_MANAGER_INVITE_RIGHTS_MISSING');
+   assert.equal(invitation.invitationDelivered,false,'ADMIN06_NATIVE_ROLE_MANAGER_INVITE_DELIVERY_UNEXPECTED');
+   assert.equal(invitation.managementRegistryDigest,active.registryDigest,
+     'ADMIN06_NATIVE_ROLE_MANAGER_INVITE_DIGEST_CHANGED');
+   assert.ok(hash(invitation.packageSha256),'ADMIN06_NATIVE_ROLE_MANAGER_INVITE_HASH_INVALID');
+   assert.equal(sha(readFileSync(leadInvite)),invitation.packageSha256,'ADMIN06_NATIVE_ROLE_MANAGER_INVITE_BYTES_CHANGED');
+   publicResult('ADMIN06_NATIVE_MANAGER_INVITE_EXPORTED',true);
+   phase('FINAL_WORKER_INVITE_EXPORT');
    const staffInvitation=await action('d3EmployeeExportInvite',staff.binding,staffInvite);
-   assert.equal(staffInvitation.originalSigned,true);
+   phase('FINAL_WORKER_INVITE_VERIFY');
+   assert.equal(staffInvitation.originalSigned,true,'ADMIN06_NATIVE_ROLE_WORKER_INVITE_NOT_SIGNED');
+   assert.equal(staffInvitation.invitationDelivered,false,'ADMIN06_NATIVE_ROLE_WORKER_INVITE_DELIVERY_UNEXPECTED');
+   assert.ok(hash(staffInvitation.packageSha256),'ADMIN06_NATIVE_ROLE_WORKER_INVITE_HASH_INVALID');
+   assert.equal(sha(readFileSync(staffInvite)),staffInvitation.packageSha256,'ADMIN06_NATIVE_ROLE_WORKER_INVITE_BYTES_CHANGED');
+   publicResult('ADMIN06_NATIVE_WORKER_INVITE_EXPORTED',true);
+   phase('DIRECTOR_CLOSE_AFTER_INVITES');
    await director.close();director=null;
 
    phase('INDEPENDENT_MANAGER');
@@ -272,6 +307,9 @@ export async function qualifyNativeSignedRoles({kernel,workRoot}){
    assert.equal(await kernel.getObject(ws,'t3.access.signed-registry'),null);
    publicResult('ADMIN06_NATIVE_DIRECTOR_COLD_SIGNED_REGISTRY',true);
    console.log('ADMIN06_NATIVE_THREE_SIGNED_PROFILES_SOURCE_ONLY=PASS');
+ }catch(error){
+   reportFailure(error);
+   throw error;
  }finally{
    if(manager)await manager.close();
    if(director)await director.close();
