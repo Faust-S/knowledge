@@ -107,8 +107,8 @@ def source(root, tmp):
     if got is None:
         return False
     report, code = got
-    aggregate('GUARD', report, ('checks', 'source_guard_checks', 'pinned_address_checks', 'dated_event_checks', 'json_comparison_checks'))
-    require(report['checks'] == 92 and report['source_guard_checks'] == 416 and report['pinned_address_checks'] == 31 and report['dated_event_checks'] == 15 and report['json_comparison_checks'] == 46, 'guard coverage mismatch')
+    aggregate('GUARD', report, ('checks', 'source_guard_checks', 'pinned_address_checks', 'dated_event_checks', 'json_comparison_checks', 'numeric_publication_checks'))
+    require(report['checks'] == 92 and report['source_guard_checks'] == 416 and report['pinned_address_checks'] == 31 and report['dated_event_checks'] == 15 and report['json_comparison_checks'] == 46 and report['numeric_publication_checks'] == 15, 'guard coverage mismatch')
     print('AKIS_GUARD=PASS', flush=True)
     got = execute(root, tmp, 'SOURCE_INDEX', GUARD, ['--source-only'], {'PASS_MATRIX_SOURCE_INDEX'})
     if got is None:

@@ -27,7 +27,7 @@ jobs:
           python-version: '3.12'
       - name: Admit exact qualification request
         working-directory: harness
-        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow akis-matrix-native --profile s03-regeneration-localize --revision science=52ec66ece2ce0b8ab8e4ebcf0121162465b5bdef
+        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow akis-matrix-native --profile s03-source-and-economic-replay --revision science=f188dc749120eadd06f3c071201f92b4576c7be9
       - name: Verify existing authorized read scope
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
@@ -37,23 +37,30 @@ jobs:
           if [ -z "$GH_TOKEN" ]; then
             echo "AKIS_PRIVATE_READ_SCOPE=UNAVAILABLE"; exit 1
           fi
-          if ! gh api repos/Faust-S/iwxa/commits/52ec66ece2ce0b8ab8e4ebcf0121162465b5bdef --jq '.sha' > "$RUNNER_TEMP/akis-pin.txt" 2>/dev/null; then
+          if ! gh api repos/Faust-S/iwxa/commits/f188dc749120eadd06f3c071201f92b4576c7be9 --jq '.sha' > "$RUNNER_TEMP/akis-pin.txt" 2>/dev/null; then
             echo "AKIS_PRIVATE_READ_SCOPE=UNAVAILABLE"; exit 1
           fi
-          test "$(cat "$RUNNER_TEMP/akis-pin.txt")" = "52ec66ece2ce0b8ab8e4ebcf0121162465b5bdef"
+          test "$(cat "$RUNNER_TEMP/akis-pin.txt")" = "f188dc749120eadd06f3c071201f92b4576c7be9"
           rm -f "$RUNNER_TEMP/akis-pin.txt"
           echo "AKIS_PRIVATE_READ_SCOPE=PASS"
       - name: Checkout exact original history
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa
-          ref: 52ec66ece2ce0b8ab8e4ebcf0121162465b5bdef
+          ref: f188dc749120eadd06f3c071201f92b4576c7be9
           token: ${{ secrets.DOMEN }}
           fetch-depth: 0
           persist-credentials: false
           path: private-science
-      - name: Localize original full regeneration without disclosure
-        run: python -B harness/tools/ci/akis-matrix-native.py private-science 52ec66ece2ce0b8ab8e4ebcf0121162465b5bdef regeneration
+      - name: Verify original revision and source addresses
+        id: source
+        run: python -B harness/tools/ci/akis-matrix-native.py private-science f188dc749120eadd06f3c071201f92b4576c7be9 source
+      - name: Qualify existing S03 computational projections
+        id: projections
+        run: python -B harness/tools/ci/akis-matrix-native.py private-science f188dc749120eadd06f3c071201f92b4576c7be9 projections
+      - name: Non-destructive full matrix regeneration
+        if: always() && steps.source.outcome == 'success'
+        run: python -B harness/tools/ci/akis-matrix-native.py private-science f188dc749120eadd06f3c071201f92b4576c7be9 regeneration
       - name: Remove private checkout and all temporary diagnostics
         if: always()
         run: rm -rf -- private-science "$RUNNER_TEMP/akis-pin.txt"
