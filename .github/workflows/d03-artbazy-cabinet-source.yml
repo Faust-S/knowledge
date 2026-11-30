@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/cbf2f7d297b532cb2c855b29bc9ba83bbfa79853'
+      - 'ci/once/d03-artbazy-cabinet-source/0be0dcea2e5a49d02ccd775353612a5a56030dd2'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -13,9 +13,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: cbf2f7d297b532cb2c855b29bc9ba83bbfa79853
-      SITE_TREE: 27c9c1cbd752cfe646678433d821da650e1e9ecb
-      SUBJECT_PIN: a0a4574b364d9498e7b86acc90744dea684f3b0b
+      SITE_PIN: 0be0dcea2e5a49d02ccd775353612a5a56030dd2
+      SITE_TREE: 69d705db6d1e77ba65fbb725be67011ba128800a
+      SUBJECT_PIN: b3a9541e8f71fa2609ff33a3a6e5d572beebfd0d
+      SKILLS_PIN: bc6bdefd01e61e9f745030282d5c330ee80eeb01
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       D10_PIN: 196cf5eef40c1a1b81a10c53ff005a9fd170838a
       D10_PLAN_PIN: 67d609b5fc65e8bd4df4db8a557233261771b3b6
@@ -47,13 +48,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-artbazy-cabinet-source.json','utf8')),e=process.env;
-          if(q.workflow!=='d03-artbazy-cabinet-source'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.subject!==e.SUBJECT_PIN||q.core!==e.T3_PIN||q.d10!==e.D10_PIN||q.d10Plan!==e.D10_PLAN_PIN||q.d05Fact!==e.D05_FACT_PIN||q.d06Cost!==e.D06_COST_PIN||q.d07Work!==e.D07_WORK_PIN||q.d11Economics!==e.D11_ECONOMICS_PIN||q.d08Plan!==e.D08_PLAN_PIN||q.assistant!=='c9d83058f0b84f150379038819f3db7c680ce537'||q.build!==false||q.profile!=='unified-cabinet-source-typecheck-only-t3-0.4.0'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-source/'+e.SITE_PIN)process.exit(1);
+          if(q.workflow!=='d03-artbazy-cabinet-source'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.subject!==e.SUBJECT_PIN||q.skills!==e.SKILLS_PIN||q.core!==e.T3_PIN||q.d10!==e.D10_PIN||q.d10Plan!==e.D10_PLAN_PIN||q.d05Fact!==e.D05_FACT_PIN||q.d06Cost!==e.D06_COST_PIN||q.d07Work!==e.D07_WORK_PIN||q.d11Economics!==e.D11_ECONOMICS_PIN||q.d08Plan!==e.D08_PLAN_PIN||q.assistant!=='c9d83058f0b84f150379038819f3db7c680ce537'||q.build!==false||q.profile!=='unified-cabinet-source-typecheck-only-t3-0.4.0'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-source/'+e.SITE_PIN)process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: cbf2f7d297b532cb2c855b29bc9ba83bbfa79853
+          ref: 0be0dcea2e5a49d02ccd775353612a5a56030dd2
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -79,7 +80,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: a0a4574b364d9498e7b86acc90744dea684f3b0b
+          ref: b3a9541e8f71fa2609ff33a3a6e5d572beebfd0d
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -169,6 +170,15 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: '1.3.10'
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy
+          ref: bc6bdefd01e61e9f745030282d5c330ee80eeb01
+          token: ${{ secrets.DOMEN }}
+          path: private-assistant-skills
+          sparse-checkout: models
+          persist-credentials: false
+          show-progress: false
       - name: Exact source and platform verification
         shell: bash
         run: |
@@ -184,11 +194,21 @@ jobs:
           exact_pin SITE_COMMIT "$(git -C private-site rev-parse HEAD)" "$SITE_PIN"
           exact_pin SITE_TREE "$(git -C private-site rev-parse 'HEAD^{tree}')" "$SITE_TREE"
           exact_pin CORE_COMMIT "$(git -C original-t3 rev-parse HEAD)" "$T3_PIN"
+          exact_pin SUBJECT_COMMIT "$(git -C private-subject rev-parse HEAD)" "$SUBJECT_PIN"
+          exact_pin SKILLS_COMMIT "$(git -C private-assistant-skills rev-parse HEAD)" "$SKILLS_PIN"
+          cmp -s private-assistant-skills/models/assistant-service-scope.json private-site/runtime/t3-config/assistant-service-scope.json
+          cmp -s private-assistant-skills/models/assistant-skills.json private-site/runtime/t3-config/assistant-skills.json
+          echo ORIGINAL_ASSISTANT_PROJECTION=PASS
           cd private-site
           node --input-type=module <<'JS'
           import {readVerifiedSubjectPin} from './scripts/verify-artbazy-subject-pin.mjs';
+          import {readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import {join} from 'node:path';
           const p=readVerifiedSubjectPin('runtime/artbazy-module');
           if(p.commit!==process.env.SUBJECT_PIN)process.exit(1);
+          for(const row of p.files){const b=readFileSync(join(process.env.GITHUB_WORKSPACE,'private-subject',p.source_prefix,row.source));if(createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex')!==row.blob)process.exit(1);}
+          console.log('ORIGINAL_SUBJECT_FILE_IDENTITY=PASS '+p.files.length);
           console.log('SUBJECT_PIN=PASS '+p.files.length);
           JS
           curl -fsSL --retry 2 -o "$stage/platform-inputs.zip" https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip
@@ -363,6 +383,28 @@ jobs:
             fi
           }
           phase CABINET_TESTS node --test runtime/artbazy-module/cabinet-*.test.mjs runtime/artbazy-module/w5-operational-scenarios.test.mjs runtime/artbazy-module/w5-commercial-research-collection.test.mjs runtime/artbazy-module/w5-artbazi-sales-plan-intake.test.mjs runtime/artbazy-module/w5-cehovod-plan-fact-intake.test.mjs runtime/artbazy-module/w5-komplektovod-startup-intake.test.mjs runtime/artbazy-module/w5-uslugovod-work-intake.test.mjs runtime/artbazy-module/w5-advice-logistics-economics-intake.test.mjs runtime/artbazy-module/w5-marketops-plan-comparison.test.mjs scripts/verify-artbazy-subject-pin.test.mjs
+          phase RELEASE_CONTRACT node --test scripts/build-artbazy-release.test.mjs scripts/artbazy-release-revision.test.mjs
+          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+ scripts/artbazy-commercial-passport.test.mjs scripts/artbazy-commercial-study-passport.test.mjs scripts/artbazy-b2b-study-passport.test.mjs scripts/artbazy-offer-decision-passport.test.mjs scripts/artbazy-offer-fact-effect-passport.test.mjs
+          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/COMMERCIAL_PASSPORT.log" || true
+          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/CABINET_TESTS.log" || true
+          phase ORIGINAL_ASSISTANT_PACKAGING node --test scripts/artbazy-original-assistant.test.mjs
+          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/ORIGINAL_ASSISTANT_PACKAGING.log" || true
+          phase SITE_DEPENDENCIES bun install --frozen-lockfile --ignore-scripts
+          if test -f node_modules/typescript/bin/tsc; then
+            phase ROUTE_SOURCE node --import tsx scripts/check-artbazy-cabinet-routes.mjs
+            grep -E '^(PUBLIC_CALCULATOR_ROUTES|PUBLIC_SERVICE_ROUTES|CABINET_ROUTE_ENTRIES|NATIVE_CALCULATORS|RESULT_ACTION_DIRECT|RESULT_ACTION_NOT_FOUND|ROUTE_SOURCE_AUDIT)=' "$stage/ROUTE_SOURCE.log" || true
+            phase PROFESSIONAL_CATALOG node --import tsx --input-type=module -e 'import {readFileSync} from "node:fs";import {professionalOffers,professionalOfferGroups,professionalOfferRoute} from "./src/data/professionalOffers.ts";import {allEntries} from "./scripts/generate-sitemap.ts";const source=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+"/private-subject/PROGRAM/2026-11-21/OS_SERVICES/OS_SERVICE_OFFERS.json","utf8"));const routes=new Set(allEntries.map(e=>e.path.replace(/\/$/,"")));if(professionalOffers.length!==33||professionalOfferGroups.length!==4||new Set(professionalOffers.map(x=>x.id)).size!==33||source.proposed_offers.length!==33||!routes.has("/uslugi")||!professionalOffers.every((x,i)=>{const s=source.proposed_offers[i];return x.id===s.id&&x.title===s.name&&x.group===s.group&&x.situation===s.business_trigger&&x.outcome===s.expected_result&&routes.has(professionalOfferRoute(x).replace(/\/$/,""))&&!Object.hasOwn(x,"price")}))process.exit(1);console.log("PROFESSIONAL_CATALOG=PASS");'
+            phase PUBLIC_TYPES node node_modules/typescript/bin/tsc --noEmit
+            phase SOURCE_LINKS npm run check:source-links
+          fi
+          phase ORIGINAL_HOST_TYPES npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" "$stage/unused-output" "$stage/platform-inputs.zip" "$GITHUB_WORKSPACE/original-assistant" --typecheck-only
+          if test -e "$stage/unused-output"; then echo NO_OUTPUT=FAIL;status=1;else echo NO_OUTPUT=PASS;fi
+          echo SITE_BUILD=NOT_RUN
+          exit "$status"
+      - name: Remove private inputs and raw logs
+        if: always()
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/private-subject" "$GITHUB_WORKSPACE/private-assistant-skills" "$GITHUB_WORKSPACE/private-d10-source" "$GITHUB_WORKSPACE/private-d10-plan" "$GITHUB_WORKSPACE/private-d05-fact" "$GITHUB_WORKSPACE/private-d06-cost" "$GITHUB_WORKSPACE/private-d07-work" "$GITHUB_WORKSPACE/private-d11-economics" "$GITHUB_WORKSPACE/private-d08-plan" "$GITHUB_WORKSPACE/original-t3" "$GITHUB_WORKSPACE/original-assistant" "$RUNNER_TEMP/d03-source"
+ "$stage/RELEASE_CONTRACT.log" || true
           phase COMMERCIAL_PASSPORT node --test scripts/artbazy-commercial-passport.test.mjs scripts/artbazy-commercial-study-passport.test.mjs scripts/artbazy-b2b-study-passport.test.mjs scripts/artbazy-offer-decision-passport.test.mjs scripts/artbazy-offer-fact-effect-passport.test.mjs
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/COMMERCIAL_PASSPORT.log" || true
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/CABINET_TESTS.log" || true
