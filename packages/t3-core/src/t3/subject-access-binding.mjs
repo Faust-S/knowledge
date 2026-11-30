@@ -256,6 +256,7 @@ export function createSubjectKernelBinding({
   isHostActive = () => true, onCommitObjectGraphDispatch = null,
   previewSession = null,corporateBusinessExchange = false,
   applicationReceiptScope = null,
+  protectedProjectProcessPrecondition = null,
 } = {}) {
   if (!kernel || typeof kernel.hasOperation !== "function" ||
       !kernel.sessionInfo || kernel.sessionInfo.contract_version !== "1.3.0" ||
@@ -264,6 +265,14 @@ export function createSubjectKernelBinding({
       typeof commitObjectGraphPrecondition !== "function") {
     refused("T3_D3_GRAPH_PRECONDITION_INVALID");
   }
+  // A native producer composition can supply an exact owner precondition.
+  // Generic UI, D3 APPLY and corporate graph binding retain their old denial.
+  if(protectedProjectProcessPrecondition!==null&&(
+      typeof protectedProjectProcessPrecondition!=="function"||
+      kernel.sessionInfo.service_id!=="iwxa.personal-agent.workspace"||
+      corporateBusinessExchange||applicationReceiptScope!==null||
+      commitObjectGraphPrecondition!==null||previewSession!==null))
+    refused("T3_PROTECTED_OWNER_PRECONDITION_INVALID");
   if (typeof isHostActive !== "function" ||
       (onCommitObjectGraphDispatch !== null &&
        typeof onCommitObjectGraphDispatch !== "function")) {
@@ -434,18 +443,24 @@ export function createSubjectKernelBinding({
     } else if (command?.workspace_id !== workspace_id) {
       refused("T3_KERNEL_INPUT_SCOPE_MISMATCH");
     }
-    // Generic signed object writes cannot activate the still-unapproved
-    // protected owner. A future dedicated owner composition must use the
-    // existing exact activation receipt, not this general graph route.
-    if(method==='commitObjectGraph'&&(command.protected_history===true||
+    // The ordinary signed binding is never a protected producer. Only a
+    // trusted native owner closure may offer its separate exact precondition;
+    // it is checked at the FINAL original Kernel dispatch after signed JIT.
+    const protectedCommit=method==='commitObjectGraph'&&(command.protected_history===true||
       (typeof command.object?.object_id==='string'&&command.object.object_id.startsWith('c3-history-'))||
-      command.event?.event_type==='iwxa.kernel.protected-revision.v1'))
+      command.event?.event_type==='iwxa.kernel.protected-revision.v1');
+    if(protectedCommit&&(protectedProjectProcessPrecondition===null||
+       context.kind!=='PERSONAL'||context.organization_id!==null))
       refused('T3_PROTECTED_OWNER_WRITE_ACTIVATION_PENDING');
+    if(protectedProjectProcessPrecondition!==null&&!protectedCommit)
+      refused('T3_PROTECTED_OWNER_COMMAND_REQUIRED');
     const operation = method==='getObjectRevision'?PROTECTED_REVISION_READ:OPERATIONS[method];
     if (!kernel.hasOperation(operation)) refused("T3_KERNEL_OPERATION_NOT_GRANTED");
     if (typeof kernel[method] !== "function") refused("T3_KERNEL_OPERATION_UNAVAILABLE");
     const action = await access.actionFor(operation);
     requiredId(action,"ACTION");
+    if(protectedCommit&&action!=="object.write")
+      refused("T3_PROTECTED_OWNER_ACTION_REQUIRED");
     // The original Access canonicalizer intentionally accepts PLAIN DATA,
     // not Uint8Array. Bind the imported archive's exact bytes to the same
     // signed operation by SHA-256 + size, keeping the bytes untouched for
@@ -509,6 +524,13 @@ export function createSubjectKernelBinding({
         })) === true;
       } catch { /* fail closed */ }
       if (!current) refused("T3_D3_ORIGINAL_APPLICATION_PRECONDITION_DENIED");
+    }
+    if(protectedCommit){
+      let approved=false;
+      try{approved=protectedProjectProcessPrecondition(Object.freeze({
+        command:snapshotCommand(command),context,operationDigest,
+      }))===true;}catch{/* no write on an unverified producer command */}
+      if(!approved)refused("T3_PROTECTED_OWNER_PRECONDITION_DENIED");
     }
     requireActive();
     if(business&&["exportPreview","exportPackage","importPreview","importCommit"].includes(method)){

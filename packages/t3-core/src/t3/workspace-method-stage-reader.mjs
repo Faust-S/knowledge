@@ -5,7 +5,9 @@
 import {createHash} from 'node:crypto';
 import { canonicalClone,canonicalStringify } from '../persistence/canonical-codec.mjs';
 import { createSubjectKernelBinding } from './subject-access-binding.mjs';
-import {openProtectedProjectProcessReadOwner} from '../modules/base/owners/project-process-protected-persistence.mjs';
+import {openProtectedProjectProcessReadOwner,openProtectedProjectProcessWriteOwner,
+  assertProtectedProjectProcessGraphCommit} from '../modules/base/owners/project-process-protected-persistence.mjs';
+import {projectProcessSourceActivationGateStatus} from '../modules/base/owners/project-process-source-owner.mjs';
 import {readWorkspaceMethodFromSourceOwner} from '../modules/base/owners/project-process-method-readback.mjs';
 import {WORKFLOW_ROUTE_READER_METHODS} from './workspace-method-route-port.mjs';
 import {compareWorkspaceMethodWithCreation,compareWorkspaceMethodWithOrigin} from '../modules/base/owners/project-process-method-comparison.mjs';
@@ -24,15 +26,26 @@ function check(ok,code){if(!ok)deny(code);}
 // facade used by Workflow. History uses its independently selected DATA
 // grant, not the ordinary read grant or a raw persistent write capability.
 // The trusted Host retains the fixed selected epoch across all calls.
-export async function createTrustedProtectedProjectProcessReadOwner({
+// Shared original signed Kernel client for the protected source owner. The
+// writer precondition is a native-only composition dependency; no ordinary
+// route can supply it. Production always constructs it from the immutable
+// activation gate below. Qualification may use this transport with ephemeral
+// signed identities and the original nonpersistent source-owner harness.
+export async function createTrustedProtectedProjectProcessClient({
   kernel,selectSignedAccess,workspaceId,producerServiceId,isHostActive,clock=Date.now,
+  protectedProjectProcessPrecondition=null,
 }={}){
-  const methods=['getObject','listObjects','listEventsSince','getObjectRevision'];
+  const writable=protectedProjectProcessPrecondition!==null;
+  const methods=['getObject','listObjects','listEventsSince','getObjectRevision',
+    ...(writable?['commitObjectGraph']:[])];
   check(kernel?.sessionInfo?.contract_version==='1.3.0'&&kernel.sessionInfo.runtime_version==='0.3.6'&&
     typeof workspaceId==='string'&&workspaceId.length>0&&typeof producerServiceId==='string'&&producerServiceId.length>0&&
     typeof selectSignedAccess==='function'&&typeof isHostActive==='function'&&isHostActive()===true&&
     typeof kernel.hasOperation==='function'&&methods.every(m=>kernel.hasOperation('t1.'+m)&&typeof kernel[m]==='function'),
     'T3_PROTECTED_SOURCE_READER_HOST_REQUIRED');
+  if(writable)check(typeof protectedProjectProcessPrecondition==='function'&&
+    producerServiceId==='iwxa.personal-agent.workspace'&&kernel.sessionInfo.service_id===producerServiceId,
+    'T3_PROTECTED_OWNER_HOST_REQUIRED');
   const scopeOf=c=>JSON.stringify([c?.kind,c?.context_id,c?.actor_id,c?.principal_id,c?.workspace_id,c?.organization_id,c?.scope_revision]);
   const selected=await selectSignedAccess('getObject');
   check(selected&&typeof selected.currentContext==='function','T3_PROTECTED_SOURCE_READER_ACCESS_REQUIRED');
@@ -42,19 +55,55 @@ export async function createTrustedProtectedProjectProcessReadOwner({
   const history=await selectSignedAccess('getObjectRevision');
   check(history&&typeof history.currentContext==='function'&&active(await history.currentContext()),
     'T3_PROTECTED_SOURCE_READER_HISTORY_ACCESS_REQUIRED');
+  let writeGrant=null;
+  if(writable){
+    const action=await selectSignedAccess('commitObjectGraph');
+    const c=await action?.currentContext();
+    check(initial.kind==='PERSONAL'&&initial.organization_id===null&&active(c)&&
+      c.grant_id!==initial.grant_id&&c.grant_id!==(await history.currentContext()).grant_id&&
+      await action.actionFor('t1.commitObjectGraph')==='object.write',
+      'T3_PROTECTED_OWNER_SEPARATE_ACTION_REQUIRED');
+    writeGrant=c.grant_id;
+  }
   async function invoke(method,args){
     const access=await selectSignedAccess(method);
-    check(access&&typeof access.currentContext==='function'&&active(await access.currentContext()),
+    const context=await access?.currentContext();
+    check(access&&typeof access.currentContext==='function'&&active(context),
       'T3_PROTECTED_SOURCE_READER_SCOPE_CHANGED');
-    const bound=createSubjectKernelBinding({kernel,access,clock,isHostActive});
+    const writing=method==='commitObjectGraph';
+    if(writing)check(context.grant_id===writeGrant&&
+      (await selected.currentContext()).grant_id!==writeGrant&&
+      (await history.currentContext()).grant_id!==writeGrant,
+      'T3_PROTECTED_OWNER_SEPARATE_ACTION_REQUIRED');
+    const bound=createSubjectKernelBinding({kernel,access,clock,isHostActive,
+      ...(writing?{protectedProjectProcessPrecondition:input=>
+        active(input.context)&&input.context.grant_id===writeGrant&&
+        assertProtectedProjectProcessGraphCommit(input.command,workspaceId)&&
+        protectedProjectProcessPrecondition(input)===true}:{})});
     const result=await bound[method](...args);
     check(active(await access.currentContext())&&active(await selected.currentContext())&&active(await history.currentContext()),
       'T3_PROTECTED_SOURCE_READER_SCOPE_CHANGED');
     return result;
   }
-  const client=Object.freeze({granted_operations:methods.map(m=>'t1.'+m),
+  return Object.freeze({granted_operations:methods.map(m=>'t1.'+m),
     t1:Object.freeze(Object.fromEntries(methods.map(m=>[m,(...args)=>invoke(m,args)])))});
+}
+export async function createTrustedProtectedProjectProcessReadOwner(options={}){
+  const {workspaceId,producerServiceId}=options;
+  const client=await createTrustedProtectedProjectProcessClient({...options,protectedProjectProcessPrecondition:null});
   return openProtectedProjectProcessReadOwner({client,workspaceId,serviceId:producerServiceId});
+}
+export async function createTrustedProtectedProjectProcessWriteOwner({activationReceipt,...options}={}){
+  // Current canonical owner configuration must already be activated. A
+  // caller cannot supply a config override or an alternate fixture receipt.
+  const gate=projectProcessSourceActivationGateStatus({activationReceipt});
+  const receipt=structuredClone(activationReceipt);
+  const client=await createTrustedProtectedProjectProcessClient({...options,
+    protectedProjectProcessPrecondition:()=>
+      projectProcessSourceActivationGateStatus({activationReceipt:receipt}).gateSha256===gate.gateSha256,
+  });
+  return openProtectedProjectProcessWriteOwner({client,workspaceId:options.workspaceId,
+    serviceId:options.producerServiceId,activationReceipt:receipt});
 }
 export function createTrustedWorkspaceMethodStageReader(options={}){return createReader(options,false);}
 // Native-only entry point. The ordinary UI reader does not expose actual

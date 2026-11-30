@@ -8,7 +8,7 @@ import { CANONICAL_STORAGE_SCHEMA,OwnerWriteGateway } from '../../../persistence
 import { canonicalStringify,decodeCanonicalValue } from '../../../persistence/canonical-codec.mjs';
 import { CanonicalInstant } from '../../../foundation/time.mjs';
 import { projectProcessSourceBinding,assertProjectProcessSourceRecord } from './project-process-source-contract.mjs';
-import { projectProcessSourceObjectId,createProjectProcessSourceReadOwner } from './project-process-source-owner.mjs';
+import { projectProcessSourceObjectId,createProjectProcessSourceReadOwner,ProjectProcessSourceOwner,projectProcessSourceActivationGateStatus } from './project-process-source-owner.mjs';
 import { PROJECT_PROCESS_PROTECTED_SCHEMA_IDS } from './project-process-protected-declarations.mjs';
 
 const ownerId='iwxa.project-process.owner';
@@ -61,6 +61,26 @@ function validateRecord(wire,workspaceId){
     invariant(admitted.workspaceId===workspaceId&&admitted.objectId===id.localId,'payload identity mismatch');
   }
   return id;
+}
+
+// Check the same exact physical command made by the original adapter. This
+// runs inside the trusted native owner, never on UI-supplied raw graph input.
+// Semantic validation and Kernel CAS/record/event validation still apply.
+export function assertProtectedProjectProcessGraphCommit(input,workspaceId){
+  const o=input?.object,r=o?.data?.record;
+  const keys=(v,expected)=>v&&typeof v==='object'&&!Array.isArray(v)&&
+    Object.keys(v).sort().join(',')===expected;
+  invariant(keys(input,'event,idempotency_key,object,protected_history,workspace_id')&&
+    input.workspace_id===workspaceId&&input.protected_history===true&&
+    keys(o,'base_revision,data,object_id,schema_id,schema_version')&&
+    keys(o.data,'record')&&keys(input.event,'event_type')&&
+    input.event.event_type==='iwxa.kernel.protected-revision.v1','exact original protected producer command required');
+  const id=validateRecord(r,workspaceId);
+  invariant(o.schema_id===id.family&&PROJECT_PROCESS_PROTECTED_SCHEMA_IDS.includes(o.schema_id)&&
+    o.schema_version==='1.0.0'&&o.object_id==='c3-history-'+hash([id.family,id.localId])&&
+    o.base_revision===r.revision-1&&input.idempotency_key==='c3-record-'+hash(r.recordId),
+    'protected original producer command identity mismatch');
+  return true;
 }
 
 export async function createProtectedRevisionGateway({client,workspaceId,revisionSchema,schemaVersion='1.0.0',serviceId,afterCommit,producerSchemas=PROJECT_PROCESS_PROTECTED_SCHEMA_IDS,readOnly=true}={}){
@@ -172,6 +192,7 @@ export async function createProtectedRevisionGateway({client,workspaceId,revisio
       const input={workspace_id:workspaceId,idempotency_key:'c3-record-'+hash(record.recordId),protected_history:true,
         object:{object_id:physical(id),schema_id:schemaFor(id),schema_version:schemaVersion,base_revision:record.revision-1,data:{record}},
         event:{event_type:type}};
+      if(declared!==null)assertProtectedProjectProcessGraphCommit(input,workspaceId);
       let receipt;
       metrics.graphWrites++;
       try{receipt=await client.t1.commitObjectGraph(input);}
@@ -211,4 +232,25 @@ export async function createProtectedRevisionGateway({client,workspaceId,revisio
 export async function openProtectedProjectProcessReadOwner({client,workspaceId,serviceId}={}){
   const {gateway,listProjectMethods}=await createProtectedRevisionGateway({client,workspaceId,serviceId});
   return Object.freeze({...createProjectProcessSourceReadOwner({gateway,workspaceId}),listProjectMethods});
+}
+
+
+// The real original producer. No qualification harness, activation-config
+// override or separate IndexedDB adapter is accepted here.
+export async function openProtectedProjectProcessWriteOwner({client,workspaceId,serviceId,activationReceipt}={}){
+  projectProcessSourceActivationGateStatus({activationReceipt});
+  const {gateway,listProjectMethods}=await createProtectedRevisionGateway({
+    client,workspaceId,serviceId,readOnly:false,
+  });
+  const owner=new ProjectProcessSourceOwner({gateway,activationReceipt});
+  const reader=createProjectProcessSourceReadOwner({gateway,workspaceId});
+  const scoped=input=>{
+    invariant(input?.workspaceId===workspaceId,'original producer Workspace changed');
+    return input;
+  };
+  return Object.freeze({...reader,listProjectMethods,
+    create:(kind,input)=>owner.create(kind,scoped(input)),
+    revise:(kind,input)=>owner.revise(kind,scoped(input)),
+    release:(kind,input)=>owner.release(kind,scoped(input)),
+  });
 }
