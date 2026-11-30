@@ -26,7 +26,9 @@ function setup(overrides = {}) {
   };
   const originalAccess = {authorizeBinding: async () => ({allowed: true})};
   const originalProof = {verifyPossession: async args => ({
-    verified: true, singleUse: true, actorId: args.actorId, deviceRef: args.deviceRef
+    verified: true, singleUse: true, actorId: args.actorId, deviceRef: args.deviceRef,
+    issuer: args.identity.issuer, subject: args.identity.subject,
+    environment: args.identity.environment, purpose: args.purpose
   })};
   const binding = createT4OriginalOidcActorBinding({
     issuer, audience, environment: 'TEST', now: () => time,
@@ -75,6 +77,16 @@ test('Access denial and possession failure prevent Kernel commit', async () => {
   const b=setup({originalProof:{verifyPossession:async()=>({verified:false})}});
   await assert.rejects(b.binding.bind(input),{code:'T4_IDENTITY_ORIGINAL_POSSESSION_REQUIRED'});
   assert.equal(b.commits,0);
+});
+test('possession evidence for a different subject is rejected', async () => {
+  const s = setup({originalProof:{verifyPossession: async args => ({
+    verified:true, singleUse:true, actorId:args.actorId, deviceRef:args.deviceRef,
+    issuer:args.identity.issuer,subject:'someone-else',
+    environment:args.identity.environment,purpose:args.purpose
+  })}});
+  await assert.rejects(s.binding.bind({session:'s',actorId:'a',deviceRef:'d',possession:'p'}),
+    {code:'T4_IDENTITY_ORIGINAL_POSSESSION_REQUIRED'});
+  assert.equal(s.commits,0);
 });
 test('Kernel absent readback must not be treated as successful binding', async () => {
   const s = setup({originalKernel:{
