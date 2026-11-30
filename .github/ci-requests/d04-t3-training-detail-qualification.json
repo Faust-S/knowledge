@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-t3-training-detail-qualification",
+  "prepared_sha": "2756629d6e5141ad470e92cb08ca60482ba1c704",
+  "profile": "t3-040-care-work-cycle",
+  "revisions": {
+    "site": "b98048f1df7a2359d1d29b33fcf1251262b27a37",
+    "subject": "54960f512e6255ad437e7b72bc627a898fb6a50b",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
