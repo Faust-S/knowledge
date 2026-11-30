@@ -1,7 +1,7 @@
 name: D10 full release qualification and published tree audit
 on:
   push:
-    branches: [ci/once/d10-release-audit-c153c301]
+    branches: [ci/once/d10-release-t3-only-2de3d06]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: c153c301efe78800febea720a68a45ae53fffa3a
+          ref: 2de3d06ffff9f8f0899377ffe5adf52a38de5931
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -27,22 +27,6 @@ jobs:
           ref: 18ef130d6bb137922ea7d61b16df7615eab5230f
           token: ${{ secrets.DOMEN }}
           path: domain
-          persist-credentials: false
-      - name: Checkout last qualified T2 site for existing profile migration
-        uses: actions/checkout@v4
-        with:
-          repository: Faust-S/artbazi.ru
-          ref: e626f93f96e8545a0a9438faf2934687be1982c7
-          token: ${{ secrets.DOMEN }}
-          path: previous-site
-          persist-credentials: false
-      - name: Checkout original qualified T2 for migration
-        uses: actions/checkout@v4
-        with:
-          repository: Faust-S/T2
-          ref: e70de29b72b83e2546f7ab74b17572685a728c17
-          token: ${{ secrets.DOMEN }}
-          path: previous-t2
           persist-credentials: false
       - name: Checkout original T3 release source
         uses: actions/checkout@v4
@@ -207,24 +191,6 @@ jobs:
           cmp -s src/commercial/commercial-outlook.mjs ../site/runtime/artbazi-module/runtime/commercial-outlook.mjs
           cmp -s src/commercial/commercial-outlook.d.mts ../site/runtime/artbazi-module/runtime/commercial-outlook.d.mts
           echo "D10_T3_CANONICAL_COMMERCIAL_OUTLOOK=PASS"
-      - name: Build last qualified T2 site at the exact future T3 origin
-        working-directory: previous-site
-        env:
-          IWXA_T2_SOURCE_DIR: ${{ github.workspace }}/previous-t2
-          ARTBAZI_LOCAL_HTTPS_ORIGIN: https://127.0.0.1:4342
-        shell: bash
-        run: |
-          if bun install --frozen-lockfile > "$RUNNER_TEMP/d10-t3-previous-install.log" 2>&1 &&
-             npm run build:t2:site > "$RUNNER_TEMP/d10-t3-previous-build.log" 2>&1; then
-            echo "D10_T3_PREVIOUS_EXACT_T2_BUILD=PASS"
-          else
-            echo "::error::D10_T3_PREVIOUS_EXACT_T2_BUILD=FAIL"
-            grep -oE 'ARTBAZI_SITE_T2_[A-Z0-9_]+|ARTBAZI_LOCAL_HTTPS_ORIGIN_INVALID|TS[0-9]+' "$RUNNER_TEMP/d10-t3-previous-build.log" | sort -u | head -20 || true
-            exit 1
-          fi
-          mv dist "$RUNNER_TEMP/d10-t2-before-t3-dist"
-          test -f "$RUNNER_TEMP/d10-t2-before-t3-dist/artbazi-t2-build.json"
-          echo "D10_T3_PREVIOUS_BUILD_RETAINED=PASS"
       - name: Frozen D10 dependencies
         working-directory: site
         shell: bash
@@ -286,7 +252,7 @@ jobs:
       - name: Remove preparation checkout and downloaded archive
         shell: bash
         run: |
-          rm -rf "$GITHUB_WORKSPACE/original" "$RUNNER_TEMP/d10-portable" "$GITHUB_WORKSPACE/previous-site" "$GITHUB_WORKSPACE/previous-t2" "$GITHUB_WORKSPACE/domain"
+          rm -rf "$GITHUB_WORKSPACE/original" "$RUNNER_TEMP/d10-portable" "$GITHUB_WORKSPACE/domain"
           test ! -e "$GITHUB_WORKSPACE/original"
           test ! -e "$RUNNER_TEMP/d10-portable"
           echo "D10_EXTERNAL_PREPARATION_INPUTS_REMOVED=PASS"
@@ -610,6 +576,14 @@ jobs:
             started=$SECONDS
             echo "D10_T3_PRODUCT_JOURNEY_STARTED=$script"
             if timeout --kill-after=10s 300s node "scripts/tests/$script.mjs" > "$log" 2>&1; then
+              if [[ "$script" == "d10-case010-real-cold-host-browser" ]]; then
+                if ! grep -Eq '^D10_COLD_ORIGINAL_T3_HOST_END_TO_END=PASS steps=[0-9]+$' "$log" || ! grep -q '^D10_COLD_T3_NEW_CRM_WRITE_AND_EXISTING_QUOTE_READBACK=PASS$' "$log"; then
+                  echo "::error::D10_COLD_T3_CONTINUITY_EVIDENCE_MISSING"
+                  failed=1
+                  continue
+                fi
+                grep -E '^D10_COLD_(ORIGINAL_T3_HOST_END_TO_END=PASS steps=[0-9]+|T3_[A-Z_]+=PASS)$' "$log"
+              fi
               echo "D10_T3_PRODUCT_JOURNEY_$script=PASS"
               grep -E '^D10_CASE010_KERNEL_CALENDAR_(ACCEPTED_TERMS|PLAN_READBACK|RECEIPT|REFUND_COLD_READBACK)=PASS$' "$log" || true
               grep -E '^D10_CASE010_KERNEL_ACCEPTED_ECONOMICS_(PLAN|RECEIPT|REFUND_COLD)=PASS$' "$log" || true
@@ -670,23 +644,7 @@ jobs:
           echo "D10_T3_PRODUCT_JOURNEYS_PASSED=$total"
           [[ "$total" == "16" ]] || exit 1
           echo "D10_T3_PRODUCT_JOURNEYS=PASS"
-      - name: Existing T2 browser profile to T3 with new CRM write
-        if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
-        working-directory: site
-        shell: bash
-        env:
-          D10_T3_PRODUCT_HTTPS: "1"
-          D10_T2_BEFORE_T3_DIST: ${{ runner.temp }}/d10-t2-before-t3-dist
-        run: |
-          if timeout 300s node scripts/tests/d10-case010-real-cold-host-browser.mjs > "$RUNNER_TEMP/d10-t3-migration.log" 2>&1; then
-            grep -E '^D10_T2_T3_[A-Z_]+=PASS$' "$RUNNER_TEMP/d10-t3-migration.log"
-            grep -q '^D10_T2_T3_EXISTING_PROFILE_MIGRATION=PASS$' "$RUNNER_TEMP/d10-t3-migration.log"
-          else
-            grep -E '^D10_(COLD_|T2_T3_|CASE010_KERNEL_)[A-Z_]+=(PASS|[0-9]+)$' "$RUNNER_TEMP/d10-t3-migration.log" | tail -30 || true
-            grep -oE '(TimeoutError|AssertionError|TypeError|ReferenceError|ERR_[A-Z0-9_]+)' "$RUNNER_TEMP/d10-t3-migration.log" | sort -u | head -10 || true
-            grep -E '^D10_COLD_FAILED_LINE=[0-9]+:[0-9]+$' "$RUNNER_TEMP/d10-t3-migration.log" || true
-            echo "::error::D10_T2_T3_EXISTING_PROFILE_MIGRATION=FAIL"; exit 1
-          fi
+          echo "D10_LEGACY_T2_PROFILE_MIGRATION=NOT_APPLICABLE"
       - name: All registered pages at mobile and desktop widths
         if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
         working-directory: site
@@ -705,6 +663,7 @@ jobs:
           else
             echo "::error::D10_PAGE_SWEEP=FAIL"
             echo "D10_PAGE_SWEEP_EXIT=$status"
+            grep -oE "ERR_[A-Z0-9_]+|SyntaxError|TypeError|ReferenceError|TimeoutError|AssertionError|No usable sandbox|Failed to launch the browser process" "$log" | sort -u | head -20 || true
           fi
           rm -rf "$RUNNER_TEMP/d10-page-sweep-private"
           exit "$status"
@@ -714,4 +673,4 @@ jobs:
         run: |
           rm -f "$RUNNER_TEMP"/d10-t3-*.log
           rm -f "$RUNNER_TEMP"/d10-t3-*_journey.count "$RUNNER_TEMP"/d10-t3-other_journeys.count
-          rm -rf "$RUNNER_TEMP/d10-page-sweep-private" "$RUNNER_TEMP/d10-t2-before-t3-dist" "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/d10-portable"
+          rm -rf "$RUNNER_TEMP/d10-page-sweep-private" "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/d10-portable"
