@@ -26,7 +26,7 @@ jobs:
             origin: https://hop.iwxa.ru:9443
             preview: '1'
     env:
-      SITE_PIN: 56ad469d46ac68a0ec79fe8c352fac3b2bdfc97b
+      SITE_PIN: 027589ecf0b82d5d14783c0b27703c11ef53a6f2
       SUBJECT_PIN: 5af3e5b3fb158ea995080c1ee320e182774793a6
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
@@ -44,7 +44,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-release-completion-audit --revision site=56ad469d46ac68a0ec79fe8c352fac3b2bdfc97b --revision subject=5af3e5b3fb158ea995080c1ee320e182774793a6 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-release-completion-audit --revision site=027589ecf0b82d5d14783c0b27703c11ef53a6f2 --revision subject=5af3e5b3fb158ea995080c1ee320e182774793a6 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -78,7 +78,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 00a3123183bff5041d39da7e0750f7861f4554e1" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 41d78fd693793b8331fdb3ff0a45203119b669f0" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -170,7 +170,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:package.json)" = 913d561964776d32acd0248df2896f1fe69fd59d
           test "$(git -C private-site rev-parse HEAD:scripts/build-d09-site-only.mjs)" = a4114ed0c22cf55c4b62b143a57f1dfabefd158b
           test "$(git -C private-site rev-parse HEAD:scripts/build-featured-work-library.ts)" = d0bf9cb9aeadc787075a6e61c3502d7f9845a406
-          test "$(git -C private-site rev-parse HEAD:scripts/check-d09-hosting-dist.mjs)" = 9720aff7e27084c3b6e7386c764a51833f0f2fe3
+          test "$(git -C private-site rev-parse HEAD:scripts/check-d09-hosting-dist.mjs)" = 082f65326d2e3a7415286b05935d5a9f1d4402c7
           test "$(git -C private-site rev-parse HEAD:src/components/hop/FeaturedWorkPreparation.tsx)" = 964646581c82afb9bfb161f3c058c53a5392fbd7
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/FeaturedWorkPreparation.test.tsx)" = aa7cbea2fa9856c2fd00a61ba24326dc75dc48a7
           test "$(git -C private-site rev-parse HEAD:src/components/player/PlayerPage.tsx)" = 947e3c5cbc5d9cde2b44d5b84f8a1c111e3efef5
@@ -181,7 +181,11 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/content/open-featured-work.ts)" = 0f73c3e4aedb7befc2afdb2b71f7d2907256b887
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/remix.test.ts)" = 7728116906eb6434768ce9702f74b4d5875ed1e4
           test "$(git -C private-site rev-parse HEAD:src/lib/remix.ts)" = c5270e1f561a8ef0fad4a3819dec3d98d03b8d87
-          test "$(git -C private-site rev-parse HEAD:tests/d09-hosting-dist.test.mjs)" = df93af17c310767af2ac82f5809e14ef0afdba49
+          test "$(git -C private-site rev-parse HEAD:tests/d09-hosting-dist.test.mjs)" = ea4e14936c355fd5f1ea13eca3a483ff16570144
+          test "$(git -C private-site rev-parse HEAD:scripts/lib/release-cleanliness.mjs)" = 24ef5bfa351079b5be3b22a078d99fb402230c9c
+          test "$(git -C private-site rev-parse HEAD:tests/d09-release-cleanliness.test.mjs)" = 8b7e878bab917f34411c23fdb61a231bc5309286
+          test "$(git -C private-site rev-parse HEAD:src/main.tsx)" = cbda06e59e339062e171798160578b9ab43951ac
+          test "$(git -C private-site rev-parse HEAD:src/routes/index.tsx)" = aa2083072f7444b7acca25b3e37248b721c1fa76
           echo D09_RUNTIME_STORYBOARD_RESTORED=PASS
           mkdir -p "$RUNNER_TEMP/d09-t3"
           curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
@@ -247,7 +251,7 @@ jobs:
         run: |
           set -eu
           failed=0
-          for check in check:lockfile lint check:sdk-boundaries check:ui-tx-boundaries check:duplicate-testids check:architecture check:workspace-dead-code check:regression-invariants check:feature-evidence check:public-claims check:product-modules check:constructor-registry check:template-blueprints check:play-interactions check:consumer-ux check:result-continuation check:seed-fidelity check:taste-identity check:recap-ownership check:social-chaos check:discovery-alchemy check:suspense-genie check:surprise-narrative check:incubation-products check:release-closure check:product-contracts check:concept-ledger; do
+          for check in check:lockfile typecheck lint check:sdk-boundaries check:ui-tx-boundaries check:duplicate-testids check:architecture check:workspace-dead-code check:regression-invariants check:feature-evidence check:public-claims check:product-modules check:constructor-registry check:template-blueprints check:play-interactions check:wave2-experiences check:wave3-experiences check:wave4-content check:wave5-capture check:wave6-hardening check:consumer-ux check:result-continuation check:seed-fidelity check:taste-identity check:recap-ownership check:social-chaos check:discovery-alchemy check:suspense-genie check:surprise-narrative check:incubation-products check:release-closure check:product-contracts check:concept-ledger; do
             if npm run "$check" > "$RUNNER_TEMP/d09-t3/AUDIT-$check.log" 2>&1; then
               echo "D09_SOURCE_AUDIT $check PASS"
             else
@@ -256,6 +260,13 @@ jobs:
             fi
           done
           if node --test tests/d09-release-cleanliness.test.mjs > "$RUNNER_TEMP/d09-t3/CLEAN-TEST.log" 2>&1; then echo D09_RELEASE_CLEAN_TESTS=PASS; else echo D09_RELEASE_CLEAN_TESTS=FAIL; failed=1; fi
+          if node scripts/audit-d09-release.mjs source > "$RUNNER_TEMP/d09-t3/SOURCE-INVENTORY.log" 2>&1; then
+            grep '^D09_RELEASE_SOURCE_AUDIT=' "$RUNNER_TEMP/d09-t3/SOURCE-INVENTORY.log"
+            echo D09_SOURCE_INVENTORY=PASS
+          else
+            echo D09_SOURCE_INVENTORY=FAIL
+            failed=1
+          fi
           node --input-type=module <<'AUDIT'
           import {execFileSync} from "node:child_process";
           import {readFileSync} from "node:fs";
@@ -469,9 +480,16 @@ jobs:
         run: |
           set -eu
           failed=0
-          for check in check:links check:assets check:external-assets check:public-boundary check:seo check:landing-bundle-boundary; do
+          for check in check:links check:assets check:external-assets check:public-boundary check:seo check:htaccess check:no-hop-ext check:landing-bundle-boundary; do
             if npm run "$check" > "$RUNNER_TEMP/d09-t3/DIST-$check.log" 2>&1; then echo "D09_DIST_AUDIT $check PASS"; else echo "D09_DIST_AUDIT $check FAIL"; failed=1; fi
           done
+          if node scripts/audit-d09-release.mjs dist > "$RUNNER_TEMP/d09-t3/DIST-INVENTORY.log" 2>&1; then
+            echo D09_RELEASE_DIST_INVENTORY=PASS
+          else
+            echo D09_RELEASE_DIST_INVENTORY=FAIL
+            failed=1
+          fi
+          grep '^D09_RELEASE_DIST_AUDIT=' "$RUNNER_TEMP/d09-t3/DIST-INVENTORY.log" | tail -1 || true
           node --input-type=module <<'GRAPH'
           import {readFileSync,existsSync} from "node:fs";
           for(const name of ["public","host","recipient"]){
