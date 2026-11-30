@@ -11,6 +11,8 @@ import {
 import {CORPORATE_SEAT_ACTION,CORPORATE_SEAT_RESOURCE,CORPORATE_SEAT_PURPOSE,
   corporateSeatPolicyReady} from './product-contracts.mjs';
 
+import {createSubjectKernelBinding} from "../subject-access-binding.mjs";
+
 export const ORIGINAL_REGISTRY_SCHEMA="iwxa.t3.access.signed-registry";
 export const ORIGINAL_REGISTRY_EVENT="t3.access.signed_registry.persisted";
 // A product gate must be bound to the actual pinned original Kernel registry,
@@ -316,6 +318,67 @@ export function originalEmployeeRegistryWorkspaceId({organizationId,authorityId,
     schema:"IWXA_T3_ORIGINAL_EMPLOYEE_REGISTRY_STORAGE/1",
     organizationId,authorityId,workspaceId
   });
+}
+
+// Independent management holder: prepare only the existing deterministic
+// administrative Workspace. The original issuer registry is NOT replicated
+// or initialized by a holder; no signing authority is created. All Kernel
+// operations use the original D1 binding and an independently issued signed
+// workspace.create / workspace.onboarding grant. No implicit Apply.
+export function createOriginalManagementReceiptWorkspacePort({
+  kernel,access,organizationId,authorityId,workspaceId,isHostActive=()=>true,clock=Date.now
+}={}){
+  const storageId=originalEmployeeRegistryWorkspaceId({organizationId,authorityId,workspaceId});
+  check(storageId!==workspaceId&&typeof isHostActive==="function"&&
+    typeof clock==="function"&&kernel?.sessionInfo?.service_id==="iwxa.admin-center.workspace"&&
+    ["t1.getWorkspace","t1.createWorkspace"].every(op=>kernel.hasOperation?.(op)===true),
+    "T3_D3_MANAGEMENT_PROVISION_SCOPE_INVALID");
+  let inFlight=false,attempted=false;
+  const bound=createSubjectKernelBinding({kernel,access,isHostActive,clock,
+    managementProvisionScope:{workspaceId:storageId,organizationId,businessWorkspaceId:workspaceId},
+    onManagementWorkspaceCreateDispatch:()=>{attempted=true;}});
+  const live=()=>check(isHostActive()===true,"T3_D3_MANAGEMENT_PROVISION_HOST_CHANGED");
+  const read=async()=>{
+    live();let value;
+    try{value=await bound.getWorkspace(workspaceId);}
+    catch(error){if(error?.code==="WORKSPACE_NOT_FOUND")value=null;else throw error;}
+    live();
+    check(value===null||(value?.workspace_id===storageId&&value.profile==="generic"&&
+      value.deleted_at==null&&value.read_only!==true),
+      "T3_D3_MANAGEMENT_PROVISION_STORAGE_INVALID");
+    return value;
+  };
+  const receipt=(status,createDispatched=false)=>Object.freeze({
+    status,workspaceId,receiptWorkspaceId:storageId,
+    originalKernelReadback:status==="READY"||status==="NOT_CREATED",
+    createDispatched,automaticRetryAllowed:false,registryInitialized:false,
+    resultApplied:false
+  });
+  const readback=async()=>{
+    check(!inFlight,"T3_D3_MANAGEMENT_PROVISION_BUSY");
+    return receipt(await read()===null?"NOT_CREATED":"READY");
+  };
+  const initialize=async({confirmed=false}={})=>{
+    check(confirmed===true,"T3_D3_MANAGEMENT_PROVISION_CONFIRMATION_REQUIRED");
+    check(!inFlight,"T3_D3_MANAGEMENT_PROVISION_BUSY");
+    inFlight=true;
+    try{
+      if(await read()!==null)return receipt("READY");
+      check(!attempted,"T3_D3_MANAGEMENT_PROVISION_READBACK_REQUIRED");
+      try{
+        await bound.createWorkspace({workspace_id:workspaceId,profile:"generic"});
+      }catch(error){
+        // A denial before the actual Kernel hop is not a dispatched write.
+        if(!attempted)throw error;
+        // An exception after dispatch is never permission to issue another create.
+      }
+      try{
+        if(await read()!==null)return receipt("READY",attempted);
+      }catch{/* no fresh original readback */}
+      return receipt("OUTCOME_UNKNOWN",attempted);
+    }finally{inFlight=false;}
+  };
+  return Object.freeze({readback,initialize});
 }
 
 // Native Admin only. Resolve actual original Workspace placement before
