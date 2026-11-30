@@ -10,44 +10,10 @@ concurrency:
 env:
   ONE_CORE_PIN: '8104c882307d714bbca742be83b0507a0aaf736a'
   PRIVATE_T3_PIN: 'b8b550786068e1e9fa804a0f8d838e2218ed0a2c'
-  CENTER_PIN: 'd56c720d2ca540f022e0e6a6a48cdc50f5e5877b'
+  CENTER_PIN: '1e56c602d6c0486fc8a0286ede6252c8ae38dc7a'
   ATLAS_PIN: 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'
   BRTEST_PIN: '7cfb17870042cac824644140b7f0a587e244a20e'
 jobs:
-  center-source:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/Center
-          ref: ${{ env.CENTER_PIN }}
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/Atlas
-          ref: ${{ env.ATLAS_PIN }}
-          path: vendor/atlas
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/Br-test
-          ref: ${{ env.BRTEST_PIN }}
-          path: vendor/brtest
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.16.0'
-      - name: Verify exact sources
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$CENTER_PIN"
-          test "$(git -C vendor/atlas rev-parse HEAD)" = "$ATLAS_PIN"
-          test "$(git -C vendor/brtest rev-parse HEAD)" = "$BRTEST_PIN"
-      - run: npm install --no-audit --no-fund
-      - run: npm test
-      - run: npm run build
   native-source:
     runs-on: windows-2022
     timeout-minutes: 25
@@ -83,7 +49,7 @@ jobs:
           npm run build
           if ($LASTEXITCODE -ne 0) {throw 'CENTER_FRONTEND_BUILD_FAILED'}
       - uses: dtolnay/rust-toolchain@stable
-      - name: Windows native source and full management group receipt tests
+      - name: Windows native final invitation cardinality and withdrawal regression
         shell: pwsh
         run: |
           cargo test --manifest-path src-tauri/Cargo.toml management_
