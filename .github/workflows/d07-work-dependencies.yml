@@ -1,14 +1,14 @@
-name: D07 final service review and pinned T3 integrated build qualification
+name: D07 explicit build retry after Atlas executable staging fix
 on:
   push:
     branches:
-      - 'ci/once/d07-final-review/354950e393808b81101bf48171c1a0bd426af772'
+      - 'ci/once/d07-runtime-stage-recovery/c32a6f7c659ddf09a1531d35926097a42697ae05'
     paths:
-      - '.github/ci-requests/d07-final-review.json'
+      - '.github/ci-requests/d07-runtime-stage-recovery.json'
 permissions:
   contents: read
 concurrency:
-  group: d07-final-review-qualification
+  group: d07-runtime-stage-recovery
   cancel-in-progress: false
 jobs:
   source:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-final-review.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-runtime-stage-recovery.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-final-review.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-runtime-stage-recovery.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 final service review and pinned T3 integrated build qualification","site":"354950e393808b81101bf48171c1a0bd426af772","domain":"e6d0035b42931d62a96e83f4c7dc0333e450259a","siteTree":"de6144a7399d85f24a663632bd087399f70b9508","domainTree":"847f660649f57cdf8ad72dd9f800b79904f9ac1a","scope":"source-and-integrated-build","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 explicit build retry after Atlas executable staging fix","site":"c32a6f7c659ddf09a1531d35926097a42697ae05","domain":"e6d0035b42931d62a96e83f4c7dc0333e450259a","siteTree":"7bab573cf065270ac7320cf5caa0c1ab82a34d4a","domainTree":"847f660649f57cdf8ad72dd9f800b79904f9ac1a","scope":"targeted-build-recovery","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -57,16 +57,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 354950e393808b81101bf48171c1a0bd426af772
+          ref: c32a6f7c659ddf09a1531d35926097a42697ae05
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
+          fetch-depth: 2
           path: private/site
       - name: Verify both exact source trees and mirrored technologies
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '354950e393808b81101bf48171c1a0bd426af772'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'de6144a7399d85f24a663632bd087399f70b9508'
+          test "$(git -C private/site rev-parse HEAD)" = 'c32a6f7c659ddf09a1531d35926097a42697ae05'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '7bab573cf065270ac7320cf5caa0c1ab82a34d4a'
           test "$(git -C private/domain rev-parse HEAD)" = 'e6d0035b42931d62a96e83f4c7dc0333e450259a'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '847f660649f57cdf8ad72dd9f800b79904f9ac1a'
           python3 - <<'PY'
@@ -107,33 +108,23 @@ jobs:
           set -euo pipefail
           bun install --frozen-lockfile > "$RUNNER_TEMP/d07-install.log" 2>&1 || { echo D07_LOCKED_INSTALL=FAIL; exit 1; }
           echo D07_LOCKED_INSTALL=PASS
-      - name: Run all registered source regressions once without browser drivers
+      - name: Verify limited recovery delta and run targeted staging tests
         id: regression
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
-          node --input-type=module <<'JS' > "$RUNNER_TEMP/d07-regression.log" 2>&1
-          import {readFileSync,existsSync} from 'node:fs';
-          import {spawnSync} from 'node:child_process';
-          const pkg=JSON.parse(readFileSync('package.json','utf8'));
-          const names=['test:top1000','test:product-first','test:next500-latest','test:t3-stage-continuity','t3:test-local','test:home','test:offer-comparison','test:offer-history','test:offer-alignment','test:service-schedule','test:work-dependencies'];
-          const files=[...new Set(names.flatMap(name=>{
-            const script=pkg.scripts[name];
-            if(typeof script!=='string')throw Error('D07_REGRESSION_COMMAND_MISSING');
-            const paths=script.match(/scripts\/tests\/[a-z0-9-]+\.test\.mjs/g);
-            if(!paths?.length)throw Error('D07_REGRESSION_COMMAND_EMPTY');
-            return paths;
-          }))];
-          if(files.length<100||files.some(f=>!existsSync(f)))throw Error('D07_REGRESSION_FILE_SET_INVALID');
-          console.log('D07_REGRESSION_FILES='+files.length);
-          const result=spawnSync(process.execPath,['--import','tsx','--test','--test-concurrency=2','--test-reporter=tap',...files],{stdio:'inherit'});
-          if(result.error||result.signal||result.status===null)throw Error('D07_REGRESSION_PROCESS_FAILED');
-          process.exitCode=result.status;
-          JS
-          echo D07_SOURCE_REGRESSION=PASS
-        # No private source, TAP bodies, user values or build artifacts are uploaded.
-      - name: Report only numerical evidence and safe failure locations
+          test "$(git rev-parse HEAD^)" = '354950e393808b81101bf48171c1a0bd426af772'
+          python3 - <<'PY'
+          import subprocess
+          changed=set(subprocess.check_output(['git','diff','--name-only','HEAD^','HEAD'],text=True).splitlines())
+          assert changed=={'package.json','scripts/build-d07-integrated-site.mjs','scripts/prepare-d07-t3-host.mjs','scripts/lib/d07-copy-runtime-module.mjs','scripts/tests/d07-runtime-module-docs.test.mjs'}
+          print('D07_BUILD_RECOVERY_DELTA=5/5')
+          print('D07_SOURCE_REGRESSION_PREVIOUS=46367756950')
+          PY
+          node --import tsx --test --test-concurrency=2 scripts/tests/d07-runtime-module-docs.test.mjs scripts/tests/d07-work-forecast.test.mjs scripts/tests/d07-atlas-planning-upstream.test.mjs scripts/tests/d07-t3-local-build.test.mjs scripts/tests/d07-private-release.test.mjs > "$RUNNER_TEMP/d07-regression.log" 2>&1
+          echo D07_TARGETED_REGRESSION=PASS
+      - name: Report only targeted numerical evidence and safe failure locations
         if: ${{ always() && steps.install.outcome == 'success' }}
         shell: bash
         run: |
@@ -144,26 +135,10 @@ jobs:
           if not p.exists(): print('D07_REGRESSION_LOG=ABSENT'); raise SystemExit(0)
           s=p.read_text(encoding='utf-8',errors='replace')
           for line in s.splitlines():
-              if re.fullmatch(r'(?:D07_REGRESSION_FILES=\d+|# (?:tests|suites|pass|fail|cancelled|skipped|todo) \d+|# D07_(?:SITE_T2_ALL_METHOD_FORMS|TOP1000_ASSISTANT_CRITERIA|LINKED_TECHNOLOGY_OPERATIONS)=\d+)',line):
-                  print(line)
+              if re.fullmatch(r'# (?:tests|suites|pass|fail|cancelled|skipped|todo) \d+',line): print(line)
           for m in re.finditer(r"location: ['\"][^'\"\n]*?/(scripts/tests/[a-z0-9-]+\.test\.mjs):(\d+):(\d+)['\"]",s):
               print('D07_FAILURE_LOCATION='+m.group(1)+':'+m.group(2)+':'+m.group(3))
-          for code in sorted(set(re.findall(r'\bD07_[A-Z][A-Z_0-9]{4,80}\b',s)))[:30]:
-              if code.endswith(('_INVALID','_MISMATCH','_OVERFLOW','_MISSING','_FAILED','_INCOMPLETE','_NOT_READY')): print('D07_DIAGNOSTIC='+code)
           PY
-      - name: Full TypeScript check
-        if: ${{ always() && steps.install.outcome == 'success' }}
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          if npm run check:types > "$RUNNER_TEMP/d07-types.log" 2>&1; then
-            echo D07_TYPES=PASS
-          else
-            echo D07_TYPES=FAIL
-            grep -Eo 'error TS[0-9]+' "$RUNNER_TEMP/d07-types.log" | sort -u | head -20 || true
-            exit 1
-          fi
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/T2
@@ -225,6 +200,9 @@ jobs:
           set -euo pipefail
           npm run t3:build -- "$RUNNER_TEMP/d07-host" "$RUNNER_TEMP/d07-kernel-support" "$RUNNER_TEMP/platform-inputs.zip" > "$RUNNER_TEMP/d07-t3-build.log" 2>&1
           test -f dist/t3-offline-manifest.json
+          cmp public/licenses/atlas-planning.txt dist/licenses/atlas-planning.txt
+          cmp public/licenses/atlas-toposort.txt dist/licenses/atlas-toposort.txt
+          echo D07_DISTRIBUTED_ATLAS_NOTICES=2/2
           echo D07_T3_DIST_ASSEMBLED=PASS
       - name: Audit all local HTTP resources without a browser driver
         id: httpaudit
@@ -248,8 +226,12 @@ jobs:
               p=root/('d07-'+name+'.log')
               if not p.exists(): continue
               s=p.read_text(encoding='utf-8',errors='replace')
-              for code in sorted(set(re.findall(r'\bD07_[A-Z][A-Z_0-9]{4,90}\b',s)))[:30]:
-                  if code.endswith(('_INVALID','_MISMATCH','_OVERFLOW','_MISSING','_FAILED','_INCOMPLETE','_NOT_READY','_DIRTY','_CHANGED')): print('D07_BUILD_DIAGNOSTIC='+code)
+              for code in sorted(set(re.findall(r'\b(?:D07_|T2_EXTERNAL_MODULE_|IWXA_|ERR_)[A-Z][A-Z_0-9]{4,90}\b',s)))[:60]:
+                  if code.startswith(('T2_EXTERNAL_MODULE_','ERR_')) or code.endswith(('_INVALID','_MISMATCH','_OVERFLOW','_MISSING','_FAILED','_INCOMPLETE','_NOT_READY','_DIRTY','_CHANGED','_REQUIRED','_SIZE','_EXTENSION')): print('D07_BUILD_DIAGNOSTIC='+code)
+              for line in s.splitlines():
+                  if re.fullmatch(r'D07_RUNTIME_DOCUMENTS_EXCLUDED=\d+|D07_RUNTIME_RESEARCH_REPORTS_EXCLUDED=\d+|D07_INTEGRATED_[A-Z_]+=PASS|D07_PUBLIC_BUILD_STEP_(?:START|PASS)=[a-zA-Z0-9:_-]+',line):
+                      print('D07_BUILD_PROGRESS='+line)
+              for code in sorted(set(re.findall(r'\b(?:error TS\d{4}|ENOSPC|EACCES|ENOMEM|ENOENT)\b',s)))[:20]: print('D07_BUILD_SYSTEM='+code)
               for line in s.splitlines():
                   if line.startswith('{') and line.endswith('}'):
                       try: value=json.loads(line)
