@@ -1,4 +1,4 @@
-name: D09 HOP native fragment PNG readback
+name: D09 HOP verified linked detail editing
 on:
   push:
     branches: ['ci/once/d09-hop-editor-addressed/**']
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: 1cadd8800e7ee5b1af2f479383b0757b249c3136
-      SUBJECT_PIN: 3a52c5e10890b06edd1dac0dbd71a195b5007a7b
+      SITE_PIN: 7f4fdbbf3b254c35ff8814e714ea0b6f8dab6224
+      SUBJECT_PIN: f33c5fd685c8475f8f5ca4002164cc932d26139d
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable editor request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-editor-addressed --profile hop-editor-native-fragment-png-readback --revision site=1cadd8800e7ee5b1af2f479383b0757b249c3136 --revision subject=3a52c5e10890b06edd1dac0dbd71a195b5007a7b --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-editor-addressed --profile hop-editor-verified-linked-details --revision site=7f4fdbbf3b254c35ff8814e714ea0b6f8dab6224 --revision subject=f33c5fd685c8475f8f5ca4002164cc932d26139d --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout original site at exact revision
         uses: actions/checkout@v4
         with:
@@ -53,7 +53,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = ad91f0f21ec1afd02dd9a952ee6351bc70f114b3
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 2daf877dad3bb974833c3b1fcac7cf0a00a60c3d
           test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelAvatarEditor.tsx)" = f5aef4add78229e4974939b9f6a1042b92445734
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelAvatarEditor.test.tsx)" = ebc1e3cc9bb9ddd7e8c4e9cbcd3f78e3807333b7
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-avatar.ts)" = 93c94703b31b89a2c975e8682dd8f0d6d90caa63
@@ -67,6 +67,12 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelFragmentLibraryPanel.tsx)" = 189a06e9546da1fbb0c0547164fed6775d92bac4
           test "$(git -C private-site rev-parse HEAD:src/integrations/pixel/__tests__/artwork-fragment-file.test.ts)" = 5ec478f488576fbeb2647f1fb66f5fa5a77335bc
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelFragmentLibraryPanel.test.tsx)" = c0b66eabe60aeee662d455db1896f5b629e4e7ae
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelLayerStudio.tsx)" = 70f4fc0ff64b14e0768ffb6f96fd15158202fa0d
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelLinkedDetailEditor.tsx)" = 51ac9187a59e6e6aa9d779c05eb294457dfe3ad4
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelLayerStudio.test.tsx)" = a45f1e39406f3b26c31ffcbc2ff3bf772ece8d90
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-native-layer-motion.ts)" = 1c41e58b64466edb01d2cf209d87b58512630cac
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-native-detail.test.ts)" = 438f77a4b8367cc8fde4b502d736812ecc1f3a25
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-performances.test.ts)" = 5a3cda6c7e48334363abb67afcd4debce2ec6109
           test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
           test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf
           node --input-type=module -e 'import {readFileSync} from "node:fs"; if(JSON.parse(readFileSync("private-site/runtime/t3-platform/0.4.0/release.json","utf8")).skills.sourceCommit!==process.env.SUBJECT_PIN)process.exit(1)'
@@ -86,7 +92,7 @@ jobs:
           set -euo pipefail
           area="$RUNNER_TEMP/d09-editor"
           failed=0
-          npm test -- src/components/hop/__tests__/PixelAvatarEditor.test.tsx src/components/hop/__tests__/PixelCommandReview.test.tsx src/components/hop/__tests__/PixelAvatarAssistantContext.test.tsx src/lib/__tests__/pixel-command-preview.test.ts src/lib/__tests__/pixel-region.test.ts src/components/hop/__tests__/PixelRegionEditor.test.tsx src/lib/__tests__/pixel-fragment-paste.test.ts src/components/hop/__tests__/PixelFragmentPaste.test.tsx src/integrations/pixel/__tests__/artwork-fragment-file.test.ts src/components/hop/__tests__/PixelFragmentLibraryPanel.test.tsx src/lib/__tests__/artwork-collection.test.ts src/integrations/pixel/character-file.test.ts --maxWorkers=1 --reporter=json --outputFile="$area/tests.json" > "$area/tests.log" 2>&1 || failed=1
+          npm test -- src/components/hop/__tests__/PixelAvatarEditor.test.tsx src/components/hop/__tests__/PixelCommandReview.test.tsx src/components/hop/__tests__/PixelAvatarAssistantContext.test.tsx src/lib/__tests__/pixel-command-preview.test.ts src/lib/__tests__/pixel-region.test.ts src/components/hop/__tests__/PixelRegionEditor.test.tsx src/lib/__tests__/pixel-fragment-paste.test.ts src/components/hop/__tests__/PixelFragmentPaste.test.tsx src/integrations/pixel/__tests__/artwork-fragment-file.test.ts src/components/hop/__tests__/PixelFragmentLibraryPanel.test.tsx src/lib/__tests__/artwork-collection.test.ts src/integrations/pixel/character-file.test.ts src/lib/__tests__/pixel-native-detail.test.ts src/lib/__tests__/pixel-performances.test.ts src/components/hop/__tests__/PixelLayerStudio.test.tsx --maxWorkers=1 --reporter=json --outputFile="$area/tests.json" > "$area/tests.log" 2>&1 || failed=1
           test -f "$area/tests.json"
           node --input-type=module - "$area/tests.json" <<'D09_EDITOR'
           import {readFileSync} from "node:fs";
@@ -98,7 +104,7 @@ jobs:
             console.log("D09_EDITOR_FILE="+JSON.stringify({index:i,passed:tests.filter(t=>t.status==="passed").length,failed:tests.filter(t=>t.status==="failed").length}));
             for(const [j,t] of tests.entries())if(t.status==="failed"){const m=(t.failureMessages??[]).join("\n");console.log("D09_EDITOR_FAILURE="+JSON.stringify({file:i,test:j,line:Number(m.match(/\.test\.tsx?:(\d+)/)?.[1]??0),kind:/AssertionError|expected .* to /i.test(m)?"ASSERTION":/timeout/i.test(m)?"TIMEOUT":"OTHER"}));}
           }
-          if(!r.success||r.numFailedTests!==0||r.numPendingTests!==0||r.numPassedTests!==87||r.numTotalTests!==87||files.length!==12)process.exit(1);
+          if(!r.success||r.numFailedTests!==0||r.numPendingTests!==0||r.numPassedTests!==120||r.numTotalTests!==120||files.length!==15)process.exit(1);
           D09_EDITOR
           test "$failed" = 0
           echo D09_EDITOR_TARGETED=PASS
