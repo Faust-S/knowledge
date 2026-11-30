@@ -51,8 +51,8 @@ describe("original company Workspace management document presentation",()=>{
     expect(screen.queryByTestId("management-analysis-detail")).toBeNull();
     fireEvent.click(within(section).getByRole("button",{name:item.objective}));
     expect(screen.getByText("Подготовлен план 1")).toBeTruthy();
-    expect(screen.getByText(/Дефицит материала 1/)).toBeTruthy();
-    expect(screen.getByText(/предположение/)).toBeTruthy();
+    expect(screen.getByText("Дефицит материала 1")).toBeTruthy();
+    expect(screen.getByText("(предположение)")).toBeTruthy();
     expect(screen.getByText("Не подтверждён срок 1")).toBeTruthy();
     expect(screen.getByText("План закупки 1")).toBeTruthy();
     expect(screen.getByTestId("management-analysis-detail").querySelector("pre")?.textContent).toBe(item.text);
