@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-marketops-public-qualification",
+  "prepared_sha": "7e20d36934e595750eeb7e8792d0ce876012a44c",
+  "profile": "frontend-only-no-domain-acceptance",
+  "revisions": {
+    "site": "62b2e85ff403333f08fd5b9cc83f8107b613582c"
+  },
+  "reason": "qualify-public-dependency-pruning-and-route-loading"
+}
