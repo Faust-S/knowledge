@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/0bbddce9a87d51b3fae3d3a1146df31ec6c19849-r2'
+      - 'ci/once/d03-artbazy-cabinet-source/3b4cd1e132d507a1a2600157ddfe6012fa8333af-r2'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: 0bbddce9a87d51b3fae3d3a1146df31ec6c19849
-      SITE_TREE: 9c3e87394870254a3d972b1e4c8447b850b6f97f
+      SITE_PIN: 3b4cd1e132d507a1a2600157ddfe6012fa8333af
+      SITE_TREE: 0af4c1f732c39f7f425df8a680658ebccee18c74
       SUBJECT_PIN: b3a9541e8f71fa2609ff33a3a6e5d572beebfd0d
       SKILLS_PIN: bc6bdefd01e61e9f745030282d5c330ee80eeb01
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
@@ -54,7 +54,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 0bbddce9a87d51b3fae3d3a1146df31ec6c19849
+          ref: 3b4cd1e132d507a1a2600157ddfe6012fa8333af
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -379,6 +379,7 @@ jobs:
           for(const m of [...s.matchAll(/(?:^|\n)([A-Za-z0-9_./$-]+\.(?:tsx?|mts|cts))\((\d+),(\d+)\): error (TS\d{4})/g)].slice(0,100))console.log('TYPE_ERROR '+m[1]+':'+m[2]+':'+m[3]+' '+m[4]);
           for(const c of [...new Set(s.match(/\b(?:OFFER_EFFECT_[A-Z0-9_]{3,100}|OFFER_PAYMENT_[A-Z0-9_]{3,100}|OFFER_DISPATCH_[A-Z0-9_]{3,100}|DISPATCH_DETAIL_[A-Z0-9_]{3,100}|OFFER_RETURN_[A-Z0-9_]{3,100}|RETURN_DETAIL_[A-Z0-9_]{3,100}|OFFER_CONTINUATION_[A-Z0-9_]{3,100}|OFFER_CASH_[A-Z0-9_]{3,100}|DECISION_EFFECT_[A-Z0-9_]{3,100}|ARTBAZY_[A-Z0-9_]{3,100}|T3_[A-Z0-9_]{3,100}|ERR_[A-Z0-9_]{3,80}|PUBLIC_[A-Z0-9_]{3,80}|SOURCE_SYNTAX|SERVICE_DISPATCH_MISSING|CALCULATOR_SOURCE_MISSING|SITE_ENTRY_ID|SITE_ENTRY_KIND|MODULE_NOT_FOUND|SyntaxError|AssertionError|TypeError|ReferenceError)\b/g)||[])].slice(0,40))console.log('ERROR_CODE='+c);
           for(const m of [...s.matchAll(/(?:^|\n)not ok (\d+) /g)].slice(0,40))console.log('FAILED_TEST_INDEX='+m[1]);
+          for(const m of [...s.matchAll(/(?:location:|at(?: [^\n]*?)? \()?[^\n]*?\b((?:cabinet-[a-z0-9-]+|w5-[a-z0-9-]+|verify-artbazy-subject-pin)\.test\.mjs):(\d+):(\d+)/g)].slice(0,50))console.log('FAILED_TEST_LOCATION='+m[1]+':'+m[2]+':'+m[3]);
           JS
             fi
           }
