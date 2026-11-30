@@ -1,0 +1,256 @@
+name: D04 qualified T3 hosting archive private delivery
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'ci/once/d04-hosting-archive-delivery/**'
+    paths:
+      - '.github/ci-requests/d04-hosting-archive-delivery.json'
+permissions:
+  contents: read
+concurrency:
+  group: d04-qualified-private-hosting-delivery
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout public qualification harness
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify deliberate immutable request
+        run: |
+          python3 tools/ci/verify_once_request.py \
+            --repository Faust-S/knowledge --workflow d04-hosting-archive-delivery \
+            --profile t3-040-verified-hosting-archive \
+            --revision site=0fd821ecc1f72325b4e89a97bdc8dbad6f222728 \
+            --revision subject=02b687af0a7aaa5cc3f6f276620ad42dc0229297 \
+            --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
+            --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+      - name: Confirm existing authorized access to private source
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        run: bash scripts/d04-private-source-preflight.sh D04_DOMEN_ACCESS Faust-S/bazmed.ru Faust-S/bazmed Faust-S/T3
+      - name: Confirm private destination and available write permission
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        run: |
+          set -euo pipefail
+          state="$(gh api repos/Faust-S/bazmed.ru --jq 'if .private == true and .visibility == "private" and .permissions.push == true then "PASS" else "DENIED" end' 2>"$RUNNER_TEMP/d04-private-destination.log" || true)"
+          if [ "$state" != PASS ]; then echo D04_PRIVATE_DELIVERY_ACCESS=DENIED; exit 1; fi
+          echo D04_PRIVATE_DELIVERY_ACCESS=PASS
+      - name: Checkout exact site
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/bazmed.ru
+          ref: 0fd821ecc1f72325b4e89a97bdc8dbad6f222728
+          token: ${{ secrets.DOMEN }}
+          path: d04-private/site
+          persist-credentials: false
+      - name: Checkout exact subject
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/bazmed
+          ref: 02b687af0a7aaa5cc3f6f276620ad42dc0229297
+          token: ${{ secrets.DOMEN }}
+          path: d04-private/subject
+          persist-credentials: false
+      - name: Checkout original T3 platform
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
+          path: original-platform
+          persist-credentials: false
+      - name: Checkout original domain assistant
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          path: d04-private/assistant
+          persist-credentials: false
+      - name: Verify immutable identities and canonical nutrition copies
+        run: |
+          set -euo pipefail
+          test "$(git -C d04-private/site rev-parse HEAD)" = "0fd821ecc1f72325b4e89a97bdc8dbad6f222728"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "f3837f3471da4de546a2c1a58a76a4da155923b6"
+          test "$(git -C d04-private/subject rev-parse HEAD)" = "02b687af0a7aaa5cc3f6f276620ad42dc0229297"
+          test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "a6b912b88f134a86bcce9ee7a1635f02b751fa06"
+          test "$(git -C original-platform rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+          test "$(git -C original-platform rev-parse HEAD^{tree})" = "defba0b7f2074bc8bd2ac6a981495454be9f7fbe"
+          test "$(git -C d04-private/assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
+          for name in NUTRITION_COMPONENTS_V0_1.json NUTRITION_INTAKE_V0_1.mjs NUTRITION_INTAKE_V0_1.d.mts NUTRITION_DAY_RESULT_V0_1.mjs NUTRITION_DAY_RESULT_V0_1.d.mts NUTRITION_RECIPE_RESULT_V0_1.mjs NUTRITION_RECIPE_RESULT_V0_1.d.mts NUTRITION_SUPPLEMENT_RESULT_V0_1.mjs NUTRITION_SUPPLEMENT_RESULT_V0_1.d.mts NUTRITION_DIETARY_REFERENCES_RU_V0_1.json NUTRITION_DIETARY_COMPARISON_V0_1.mjs NUTRITION_DIETARY_COMPARISON_V0_1.d.mts; do
+            cmp --silent "d04-private/site/src/lib/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          for name in TRAINING_PLAN_FACT_V0_1.mjs TRAINING_PLAN_FACT_V0_1.d.mts TRAINING_EXERCISE_CATALOG_V0_1.json TRAINING_EXERCISE_CATALOG_V0_1.mjs TRAINING_EXERCISE_CATALOG_V0_1.d.mts TRAINING_SESSION_RESULT_V0_1.mjs TRAINING_SESSION_RESULT_V0_1.d.mts TRAINING_PROGRESS_V0_1.mjs TRAINING_PROGRESS_V0_1.d.mts TRAINING_PROGRAM_RESULT_V0_1.mjs TRAINING_PROGRAM_RESULT_V0_1.d.mts; do
+            cmp --silent "d04-private/site/src/lib/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          for name in LIFE_ACTIVITY_CONTEXT_V0_1.mjs LIFE_ACTIVITY_CONTEXT_V0_1.d.mts; do
+            cmp --silent "d04-private/site/src/lib/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          for name in LIFE_RETROSPECTIVE_V0_1.mjs LIFE_RETROSPECTIVE_V0_1.d.mts; do
+            cmp --silent "d04-private/site/t2-site-module/bazmed/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          for name in PERSONAL_GOAL_PROFILE_V0_1.mjs PERSONAL_GOAL_PROFILE_V0_1.d.mts; do
+            cmp --silent "d04-private/site/t2-site-module/bazmed/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          echo D04_CANONICAL_ACTIVITY_SCHEDULE_GOAL=2/2
+          for name in LIFE_MODE_VIEW_V0_1.mjs LIFE_MODE_VIEW_V0_1.d.mts; do
+            cmp --silent "d04-private/site/t2-site-module/bazmed/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          for name in LIFE_PROTOCOL_PLAN_V0_1.mjs LIFE_PROTOCOL_PLAN_V0_1.d.mts PERSONAL_GOAL_PROFILE_V0_1.mjs PERSONAL_GOAL_PROFILE_V0_1.d.mts; do
+            cmp --silent "d04-private/site/t2-site-module/bazmed/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          echo D04_CANONICAL_PROTOCOL_PLAN=4/4
+          for name in CARE_ORGANIZATION_V0_1.mjs CARE_ORGANIZATION_V0_1.d.mts; do
+            cmp --silent "d04-private/site/t2-site-module/bazmed/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          echo D04_CANONICAL_CARE_ORGANIZATION=2/2
+          for name in CARE_SCOPE_V0_1.mjs CARE_SCOPE_V0_1.d.mts; do
+            cmp --silent "d04-private/site/t2-site-module/bazmed/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          echo D04_CANONICAL_CARE_SCOPE=2/2
+          echo D04_CANONICAL_RESEARCH_MODES=2/2
+          echo D04_CANONICAL_ACTIVITY_STUDY=4/4
+          echo D04_CANONICAL_TRAINING=11/11
+          echo D04_CANONICAL_NUTRITION=12/12
+          echo D04_EXACT_REVISIONS=PASS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install site dependencies
+        working-directory: d04-private/site
+        run: |
+          if npm ci --no-audit --no-fund --include=dev >"$RUNNER_TEMP/d04-install.log" 2>&1; then
+            echo D04_NPM_CI=PASS
+          else
+            echo D04_NPM_CI=FAIL
+            exit 1
+          fi
+      - name: Import verified original released T3 archive
+        id: archive
+        working-directory: d04-private/site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/platform-inputs.zip"
+          if ! gh api repos/Faust-S/knowledge/releases/assets/805470807 -H 'Accept: application/octet-stream' >"$archive" 2>"$RUNNER_TEMP/d04-archive-download.log"; then
+            echo D04_PLATFORM_DOWNLOAD=FAIL
+            exit 1
+          fi
+          printf '%s  %s\n' '808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964' "$archive" | sha256sum --check --status
+          if npm run t3:platform:import -- "$archive" >"$RUNNER_TEMP/d04-archive.log" 2>&1; then echo D04_ORIGINAL_T3_ARCHIVE=PASS; else echo D04_ORIGINAL_T3_ARCHIVE=FAIL; exit 1; fi
+      - name: Prepare and typecheck original T3 Host
+        id: host
+        working-directory: d04-private/site
+        run: |
+          set -euo pipefail
+          if npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original-platform/packages/t3-core" runtime/t3-platform/0.4.0/prepared-host runtime/t3-platform/0.4.0/platform-inputs.zip "$GITHUB_WORKSPACE/d04-private/assistant/browser-local-inference/domain-assistant" >"$RUNNER_TEMP/d04-host.log" 2>&1; then
+            echo D04_ORIGINAL_T3_HOST=PASS
+          else
+            echo D04_ORIGINAL_T3_HOST=FAIL
+            python3 "$GITHUB_WORKSPACE/tools/ci/d04_safe_diagnostics.py" types "$RUNNER_TEMP/d04-host.log" || true
+            grep -Eo 'BAZMED_T3_[A-Z0-9_]+|BAZMED_T2_[A-Z0-9_]+|error TS[0-9]+|ERR_[A-Z0-9_]+' "$RUNNER_TEMP/d04-host.log" | sort -u | head -30 || true
+            exit 1
+          fi
+      - name: Assemble and verify single production dist
+        id: dist
+        if: steps.host.outcome == 'success'
+        working-directory: d04-private/site
+        run: |
+          set -euo pipefail
+          if npm run build >"$RUNNER_TEMP/d04-dist.log" 2>&1 && npm run release:check-dist -- --manifest "$RUNNER_TEMP/d04-dist-inventory.json" >"$RUNNER_TEMP/d04-dist-check.log" 2>&1; then
+            grep -E '^D04_STATIC_(ROUTES|FILES|BYTES|CONTENT_SHA256)=[a-f0-9]+$' "$RUNNER_TEMP/d04-dist-check.log"
+            echo D04_T3_ONE_DIST=PASS
+          else
+            echo D04_T3_ONE_DIST=FAIL
+            grep -Eo 'T3_DOMAIN_OFFLINE_[A-Z0-9_]+|T3_PWA_[A-Z0-9_]+' "$RUNNER_TEMP/d04-dist.log" | sort -u | head -20 || true
+            grep -Eo 'BAZMED_T3_[A-Z0-9_]+|D04_[A-Z0-9_]+|error TS[0-9]+|ERR_[A-Z0-9_]+' "$RUNNER_TEMP/d04-dist.log" "$RUNNER_TEMP/d04-dist-check.log" 2>/dev/null | cut -d: -f2- | sort -u | head -30 || true
+            exit 1
+          fi
+      - name: Package the qualified production tree
+        id: package_dist
+        working-directory: d04-private/site
+        run: |
+          set -euo pipefail
+          if python3 scripts/package-hosting-dist.py dist "$RUNNER_TEMP/d04-dist-inventory.json" "$RUNNER_TEMP/BazMed-Life-OS-0fd821ecc1f7-hosting.zip" >"$RUNNER_TEMP/d04-package.log" 2>&1; then
+            grep -E '^D04_HOSTING_ZIP(_FILES|_BYTES|_SHA256)?=([a-f0-9]+|PASS)$' "$RUNNER_TEMP/d04-package.log"
+          else
+            grep -Eo 'D04_ZIP_[A-Z0-9_]+' "$RUNNER_TEMP/d04-package.log" | sort -u || true
+            echo D04_HOSTING_ZIP=FAIL
+            exit 1
+          fi
+      - name: Deliver only the verified hosting ZIP to a private draft release
+        id: deliver_private
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        run: |
+          set -euo pipefail
+          repo=Faust-S/bazmed.ru
+          revision=0fd821ecc1f72325b4e89a97bdc8dbad6f222728
+          tag=bazmed-life-os-t3-0.4.0-rc-0fd821ec
+          name=BazMed-Life-OS-0fd821ecc1f7-hosting.zip
+          zip="$RUNNER_TEMP/$name"
+          log="$RUNNER_TEMP/d04-private-delivery.log"
+          release_id=
+          complete=0
+          cleanup() {
+            if [ "$complete" -ne 1 ] && [[ "$release_id" =~ ^[0-9]+$ ]]; then
+              if [ "$(gh api "repos/$repo/releases/$release_id" --jq '.draft' 2>>"$log" || true)" = true ]; then
+                gh api --method DELETE "repos/$repo/releases/$release_id" > /dev/null 2>>"$log" || true
+              fi
+            fi
+            rm -f -- "$zip" "$RUNNER_TEMP/d04-dist-inventory.json" "$RUNNER_TEMP/d04-delivery-readback.zip"
+          }
+          trap cleanup EXIT
+          fail() { echo "D04_PRIVATE_DELIVERY=$1"; exit 1; }
+          test -f "$zip" || fail ZIP_MISSING
+          test "$(gh api "repos/$repo" --jq '.private == true and .visibility == "private"' 2>>"$log" || true)" = true || fail DESTINATION_NOT_PRIVATE
+          if ! gh api --paginate "repos/$repo/releases?per_page=100" --jq '.[] | .tag_name' >"$RUNNER_TEMP/d04-private-release-tags" 2>>"$log"; then fail RELEASE_LIST_UNAVAILABLE; fi
+          if grep -Fxq "$tag" "$RUNNER_TEMP/d04-private-release-tags"; then fail DRAFT_ALREADY_EXISTS; fi
+          sha="$(sha256sum "$zip" | cut -d' ' -f1)"
+          bytes="$(stat -c %s "$zip")"
+          tree_hash="$(sed -n 's/^D04_STATIC_CONTENT_SHA256=//p' "$RUNNER_TEMP/d04-dist-check.log")"
+          [[ "$tree_hash" =~ ^[a-f0-9]{64}$ ]] || fail INVENTORY_HASH_MISSING
+          body="Technical candidate. Source $revision. Technical qualification: https://github.com/Faust-S/knowledge/actions/runs/46503698440 (998 subject + 1651 site tests PASS). Original T3 0.4.0. This delivery rebuilt the same immutable sources without repeating product tests. Dist SHA256 inventory: $tree_hash. Hosting ZIP SHA256: $sha; bytes: $bytes. External HTTP: not required by owner. Independent browser and Kernel write/Exchange acceptance: pending. PRODUCT_ACCEPTED=false. No deployment."
+          if ! release_id="$(gh api --method POST "repos/$repo/releases" -f tag_name="$tag" -f target_commitish="$revision" -f name='BazMed Life OS / T3 0.4.0 release candidate' -f body="$body" -F draft=true -F prerelease=true --jq '.id' 2>>"$log")"; then fail DRAFT_CREATE_DENIED; fi
+          [[ "$release_id" =~ ^[0-9]+$ ]] || fail DRAFT_ID_INVALID
+          test "$(gh api "repos/$repo/releases/$release_id" --jq '.draft' 2>>"$log" || true)" = true || fail NOT_DRAFT
+          test "$(gh api "repos/$repo/releases/$release_id" --jq '.target_commitish' 2>>"$log" || true)" = "$revision" || fail TARGET_MISMATCH
+          test "$(gh api "repos/$repo/releases/$release_id" --jq '.tag_name' 2>>"$log" || true)" = "$tag" || fail TAG_MISMATCH
+          test "$(gh api "repos/$repo" --jq '.private == true and .visibility == "private"' 2>>"$log" || true)" = true || fail DESTINATION_NOT_PRIVATE
+          if ! asset_id="$(gh api --method POST "https://uploads.github.com/repos/$repo/releases/$release_id/assets?name=$name" -H 'Content-Type: application/zip' --input "$zip" --jq '.id' 2>>"$log")"; then fail ASSET_UPLOAD_DENIED; fi
+          [[ "$asset_id" =~ ^[0-9]+$ ]] || fail ASSET_ID_INVALID
+          test "$(gh api "repos/$repo/releases/assets/$asset_id" --jq '.size' 2>>"$log" || true)" = "$bytes" || fail ASSET_SIZE_MISMATCH
+          test "$(gh api "repos/$repo/releases/assets/$asset_id" --jq '.name' 2>>"$log" || true)" = "$name" || fail ASSET_NAME_MISMATCH
+          test "$(gh api "repos/$repo/releases/assets/$asset_id" --jq '.state' 2>>"$log" || true)" = uploaded || fail ASSET_NOT_UPLOADED
+          digest="$(gh api "repos/$repo/releases/assets/$asset_id" --jq '.digest // ""' 2>>"$log" || true)"
+          if [ -n "$digest" ]; then
+            test "$digest" = "sha256:$sha" || fail ASSET_DIGEST_MISMATCH
+          else
+            gh api "repos/$repo/releases/assets/$asset_id" -H 'Accept: application/octet-stream' >"$RUNNER_TEMP/d04-delivery-readback.zip" 2>>"$log" || fail ASSET_READBACK_FAILED
+            test "$(sha256sum "$RUNNER_TEMP/d04-delivery-readback.zip" | cut -d' ' -f1)" = "$sha" || fail ASSET_READBACK_MISMATCH
+          fi
+          test "$(gh api "repos/$repo/releases/$release_id" --jq '.draft' 2>>"$log" || true)" = true || fail NOT_DRAFT
+          complete=1
+          echo D04_PRIVATE_DELIVERY=PASS
+          echo "D04_PRIVATE_DRAFT_RELEASE_ID=$release_id"
+          echo "D04_PRIVATE_ASSET_ID=$asset_id"
+          echo "D04_PRIVATE_ASSET_SHA256=$sha"
+          echo "D04_PRIVATE_ASSET_BYTES=$bytes"
+          echo D04_BROWSER_KERNEL_WRITE_EXCHANGE=NOT_RUN
+          echo D04_PRODUCT_ACCEPTED=false
+      - name: Remove temporary hosting archive
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/BazMed-Life-OS-0fd821ecc1f7-hosting.zip" "$RUNNER_TEMP/d04-dist-inventory.json" "$RUNNER_TEMP/d04-delivery-readback.zip"
