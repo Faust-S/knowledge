@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 env:
   AGENT_PIN: '6431e8fee159be4642aee74fee534b43eddafab3'
-  WITNESS_PIN: 'b3d8ce970f193af2dfbf540591aa894df95c924b'
+  WITNESS_PIN: 'b7801cc15a3c6ae39feaaf9152493695161d122f'
   OLLAMA_VERSION: '0.34.1'
   OLLAMA_ARCHIVE_SHA: 'f361dc3992ec07e4ad429f4bb2d10d4663ba2c295f9a9a688c7d52f4ba650034'
   PYTHONUTF8: '1'
@@ -89,11 +89,13 @@ jobs:
             if ! python "$driver" "$phase" >"$work/$phase-private.log" 2>&1; then
               grep -E '^ADMIN06_MODEL_PHASE=[A-Z_]+$' "$work/$phase-private.log" || true
               grep -E '^ADMIN06_MODEL_(WITNESS_FAILURE|JOB_FAILURE_CLASS) [A-Za-z0-9_ ]{1,180}$' "$work/$phase-private.log" || true
+              grep -Fx 'ADMIN06_TRUNCATED_OUTPUT_NOT_IMPORTED=PASS' "$work/$phase-private.log" || true
               echo "ADMIN06_MANAGEMENT_REAL_MODEL_SOURCE_FAIL:$phase"
               exit 1
             fi
             grep -E '^ADMIN06_REAL_CORE_[A-Z_]+_PASS$' "$work/$phase-private.log"
           done
+          grep -Fx 'ADMIN06_ORIGINAL_MANAGEMENT_PREFLIGHTS=3' "$work/execute-private.log"
           grep -Fx ADMIN06_REAL_CORE_MANAGEMENT_INFERENCE_PASS "$work/execute-private.log" >/dev/null
           grep -Fx ADMIN06_REAL_CORE_REVIEW_AND_PUBLICATION_SOURCE_PASS "$work/execute-private.log" >/dev/null
           grep -Fx ADMIN06_REAL_CORE_MANAGEMENT_COLD_NO_REPLAY_PASS "$work/cold-private.log" >/dev/null
