@@ -281,12 +281,86 @@ def binding_probe():
     print(json.dumps({"verified": True, "mode": "MODEL_BINDING_PROBE",
                       "outcome": outcome}, separators=(",", ":")), flush=True)
 
+
+def verify_returned_decision(port, expected, mode, submission):
+    """Consume the same original manager decision through the Agent IPC.
+    This is the original sender ledger, not a duplicate application record.
+    """
+    phase("MANAGEMENT_DECISION_ORIGINAL_CONTRACT")
+    require(port.status().get("originalManagementDecisionContractInstalled") is True,
+            "ADMIN06_NATIVE_DECISION_CONTRACT_UNAVAILABLE")
+    receipt_path = Path(os.environ["ADMIN06_NATIVE_ROLE_DECISION_PATH"])
+    proof = json.loads(Path(os.environ["ADMIN06_NATIVE_ROLE_DECISION_EXPECTED"]).read_text(encoding="utf-8"))
+    binding = {k: expected[k] for k in ("taskId", "taskRevisionId")}
+    keys = ("organizationId", "workspaceId", "executorId", "taskId", "taskRevisionId",
+            "resultRevisionId", "packageSha256", "acceptanceId", "managerPersonId", "transferId",
+            "acknowledgmentDigest")
+    require(all(proof[k] == expected[k] for k in keys[:5]) and
+            hashlib.sha256(receipt_path.read_bytes()).hexdigest() == proof["acknowledgmentPackageSha256"],
+            "ADMIN06_NATIVE_DECISION_PACKAGE_CHANGED")
+
+    def inventory():
+        p = port.call("management_decision_inventory", {**binding, "offset": 0})
+        require(p.get("schema") == "IWXA_T3_MANAGEMENT_DECISION_INVENTORY/1" and
+                p.get("originalReadback") is True and p.get("completeTransferInventory") is False and
+                p.get("total") == 1 and p.get("nextOffset") is None and len(p.get("rows", [])) == 1,
+                "ADMIN06_NATIVE_DECISION_INVENTORY_CHANGED")
+        row = p["rows"][0]
+        require(row.get("transferId") == proof["transferId"] and
+                row.get("resultRevisionId") == proof["resultRevisionId"] and
+                row.get("packageSha256") == proof["packageSha256"] and
+                row.get("originalReadback") is True and
+                row.get("externalContextCoreApplied") is False and
+                row.get("companyWideDecisionVerified") is False,
+                "ADMIN06_NATIVE_DECISION_TRANSFER_CHANGED")
+        return row
+
+    def verify(row):
+        require(row.get("schema") == "IWXA_T3_MANAGEMENT_DECISION_READBACK/1" and
+                row.get("decisionState") == "ACCEPTED" and
+                row.get("signatureVerifiedAtImport") is True and
+                row.get("originalReadback") is True and
+                row.get("externalContextCoreApplied") is False and
+                row.get("companyWideDecisionVerified") is False and
+                all(row.get(k) == proof[k] for k in keys),
+                "ADMIN06_NATIVE_DECISION_EXACT_READBACK_REQUIRED")
+
+    phase("MANAGEMENT_DECISION_BEFORE_IMPORT")
+    initial = inventory()
+    if mode == "DECISION_RECEIVE":
+        require(initial.get("decisionState") == "NO_DECISION" and
+                initial.get("acceptanceId") is None and
+                initial.get("signatureVerifiedAtImport") is False,
+                "ADMIN06_NATIVE_DECISION_PREMATURE_RECEIPT")
+        payload = {**binding, "path": str(receipt_path), "confirmed": True}
+        phase("MANAGEMENT_DECISION_ORIGINAL_IMPORT")
+        receipt = port.call("receive_management_decision", payload, consequential=True)
+        verify(receipt)
+        require(receipt.get("idempotent") is False,
+                "ADMIN06_NATIVE_DECISION_FIRST_IMPORT_CHANGED")
+        phase("MANAGEMENT_DECISION_DUPLICATE_IMPORT")
+        duplicate = port.call("receive_management_decision", payload, consequential=True)
+        verify(duplicate)
+        require(duplicate.get("idempotent") is True,
+                "ADMIN06_NATIVE_DECISION_DUPLICATE_NOT_IDEMPOTENT")
+    phase("MANAGEMENT_DECISION_RETAINED_INVENTORY")
+    row = inventory()
+    verify(row)
+    require(port.submission_id(select_signed_task(port, expected)) == submission,
+            "ADMIN06_NATIVE_DECISION_TASK_CHANGED")
+    return {"verified": True, "mode": mode, "submissionId": submission,
+            "decisionReceived": True, "decisionState": row["decisionState"],
+            "acceptanceId": row["acceptanceId"], "resultRevisionId": row["resultRevisionId"],
+            "acknowledgmentDigest": row["acknowledgmentDigest"],
+            "externalContextCoreApplied": False}
+
 def main():
     mode = os.environ["ADMIN06_NATIVE_ROLE_WORKER_MODE"]
     if mode == "MODEL_BINDING_PROBE":
         return binding_probe()
     require(mode in ("RECEIVE", "COLD", "ATTACHED_WRITE", "ATTACHED_COLD",
-                     "ATTACHED_EXECUTE", "ATTACHED_RESULT_COLD"), "ADMIN06_NATIVE_WORKER_MODE")
+                     "ATTACHED_EXECUTE", "ATTACHED_RESULT_COLD", "DECISION_RECEIVE",
+                     "DECISION_COLD"), "ADMIN06_NATIVE_WORKER_MODE")
     attached_mode = mode.startswith("ATTACHED_")
     real_model = mode in ("ATTACHED_EXECUTE", "ATTACHED_RESULT_COLD")
     first_write = mode in ("ATTACHED_WRITE", "ATTACHED_EXECUTE")
@@ -335,6 +409,10 @@ def main():
                 status.get("executorId") == expected["executorId"] and
                 status.get("membershipState") == "ACTIVE",
                 "ADMIN06_NATIVE_WORKER_MEMBERSHIP_REQUIRED")
+        if mode.startswith("DECISION_"):
+            evidence = verify_returned_decision(port, expected, mode, submission)
+            print(json.dumps(evidence, separators=(",", ":")), flush=True)
+            return
         evidence = {"verified": True, "submissionId": submission, "mode": mode}
         grant = os.environ.get("ADMIN06_NATIVE_ROLE_SEAT_GRANT")
         if grant:

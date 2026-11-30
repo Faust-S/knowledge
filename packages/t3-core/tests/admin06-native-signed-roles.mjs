@@ -167,6 +167,8 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
  const {originalWindowsEmployeeCandidate}=await importAt(t3Root,'interop/native-employee-d3.mjs');
  const qualifySeat=process.env.IWXA_NATIVE_ROLE_CORPORATE_SEAT==='1';
  const realModel=process.env.IWXA_NATIVE_ROLE_REAL_MODEL==='1';
+ const returnDecision=process.env.IWXA_NATIVE_ROLE_RETURN_DECISION==='1';
+ assert.ok(!returnDecision||realModel,'ADMIN06_NATIVE_DECISION_REQUIRES_REAL_RESULT');
  assert.ok(!realModel||(qualifySeat&&qualifyCompanyKernel&&hash(process.env.ADMIN06_NATIVE_REAL_MODEL_DIGEST)), 'ADMIN06_NATIVE_REAL_MODEL_WITNESS_REQUIRED');
  let director=null,manager=null,seat=null,seatCommand=null,seatGrant=null,modelResult=null;
  try{
@@ -517,6 +519,58 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
      assert.equal(coldInbox.total,1);
      assert.equal(coldInbox.rows[0].packageSha256,reopened.packageSha256);
      publicResult('ADMIN06_NATIVE_MANAGER_REAL_ACCEPTANCE_COLD',true);
+     if(returnDecision){
+       phase('DELEGATED_MANAGER_EXPORT_ORIGINAL_DECISION');
+       const decisionPath=join(workRoot,'manager-signed-decision.iwxa');
+       const decision=await managerAction('d3ManagementResultDecisionExport',{
+         packageSha256:reopened.packageSha256,acceptanceId:acceptedId,
+         resultRevisionId:reopened.resultRevisionId,decisionState:'ACCEPTED',confirmed:true
+       },decisionPath);
+       assert.equal(decision.status,'SIGNED_DECISION_EXPORTED_NOT_DELIVERED');
+       assert.equal(decision.schema,'IWXA_T3_MANAGEMENT_DECISION_EXPORT/1');
+       assert.equal(decision.originalReadback,true);
+       assert.equal(decision.signatureVerified,true);
+       assert.equal(decision.decisionDelivered,false);
+       assert.equal(decision.externalContextCoreApplied,false);
+       assert.equal(decision.companyWideDecisionVerified,false);
+       assert.equal(decision.acceptanceId,acceptedId);
+       assert.equal(decision.packageSha256,modelResult.model.carrierSha256);
+       assert.equal(decision.resultRevisionId,modelResult.model.resultRevisionId);
+       assert.equal(decision.managerPersonId,lead.binding.employeePersonId);
+       assert.equal(decision.executorId,staff.binding.employeePersonId);
+       assert.equal(decision.taskId,taskId);
+       assert.equal(decision.taskRevisionId,signed.taskRevisionId);
+       assert.ok(id(decision.transferId));
+       assert.ok(hash(decision.acknowledgmentDigest)&&hash(decision.acknowledgmentPackageSha256));
+       assert.equal(sha(readFileSync(decisionPath)),decision.acknowledgmentPackageSha256);
+       const decisionFields=['organizationId','workspaceId','executorId','taskId','taskRevisionId',
+         'resultRevisionId','packageSha256','acceptanceId','managerPersonId','transferId',
+         'acknowledgmentDigest','acknowledgmentPackageSha256'];
+       const decisionProof=put(join(workRoot,'expected-decision.json'),
+         Object.fromEntries(decisionFields.map(k=>[k,decision[k]])));
+       publicResult('ADMIN06_NATIVE_MANAGER_ORIGINAL_DECISION_EXPORTED',true);
+       // Manager and employee are independent native processes and key
+       // roots. Stop the manager before the employee imports the same bytes.
+       await manager.close();manager=null;
+       const receiveDecision=mode=>child(python,[workerDriver],{...workerEnv(mode),
+         ADMIN06_NATIVE_ROLE_DECISION_PATH:decisionPath,
+         ADMIN06_NATIVE_ROLE_DECISION_EXPECTED:decisionProof},workRoot);
+       phase('WORKER_ORIGINAL_DECISION_RECEIVE');
+       const returned=receiveDecision('DECISION_RECEIVE');
+       assert.equal(returned.verified,true);
+       assert.equal(returned.decisionReceived,true);
+       assert.equal(returned.submissionId,cold.submissionId);
+       assert.equal(returned.acceptanceId,acceptedId);
+       assert.equal(returned.resultRevisionId,reopened.resultRevisionId);
+       assert.equal(returned.acknowledgmentDigest,decision.acknowledgmentDigest);
+       assert.equal(returned.externalContextCoreApplied,false);
+       publicResult('ADMIN06_NATIVE_WORKER_ORIGINAL_DECISION_RECEIVED',true);
+       phase('WORKER_ORIGINAL_DECISION_COLD');
+       const retained=receiveDecision('DECISION_COLD');
+       assert.deepEqual(retained,{...returned,mode:'DECISION_COLD'});
+       publicResult('ADMIN06_NATIVE_WORKER_ORIGINAL_DECISION_COLD_NO_DUPLICATE',true);
+       manager=openManager();managerAction=actionFor(manager,org);
+     }
    }
    await manager.close();manager=null;
 
