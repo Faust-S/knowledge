@@ -1,4 +1,4 @@
-name: D09 HOP per-pose native attachment depths
+name: D09 HOP native layer group appearance edits
 on:
   push:
     branches: ['ci/once/d09-hop-editor-addressed/**']
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: a37545394a6085cc8815cd97787ea53784455a74
-      SUBJECT_PIN: b30fdd323b5b5c6f13c2f89db526d63e2da95f01
+      SITE_PIN: 1258069d6177d621b1c1ba46eee9f895f056ca27
+      SUBJECT_PIN: 8db63ffcfca4bab17a970f84fed7c6060d0f1327
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable editor request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-editor-addressed --profile hop-editor-native-attachment-depth --revision site=a37545394a6085cc8815cd97787ea53784455a74 --revision subject=b30fdd323b5b5c6f13c2f89db526d63e2da95f01 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-editor-addressed --profile hop-editor-native-layer-group --revision site=1258069d6177d621b1c1ba46eee9f895f056ca27 --revision subject=8db63ffcfca4bab17a970f84fed7c6060d0f1327 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout original site at exact revision
         uses: actions/checkout@v4
         with:
@@ -53,7 +53,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = c05a2b868c47361d1d9a701d12339b582a8e3b82
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 010e04eb4dcdd792f21155c7b9c3b1b5df4bb5c5
           test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelAvatarEditor.tsx)" = 3cc6dfb5e1d71d0ec5a264627dbb65bff6f22852
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelAvatarEditor.test.tsx)" = ebc1e3cc9bb9ddd7e8c4e9cbcd3f78e3807333b7
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-avatar.ts)" = 93c94703b31b89a2c975e8682dd8f0d6d90caa63
@@ -67,7 +67,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelFragmentLibraryPanel.tsx)" = 189a06e9546da1fbb0c0547164fed6775d92bac4
           test "$(git -C private-site rev-parse HEAD:src/integrations/pixel/__tests__/artwork-fragment-file.test.ts)" = 5ec478f488576fbeb2647f1fb66f5fa5a77335bc
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelFragmentLibraryPanel.test.tsx)" = c0b66eabe60aeee662d455db1896f5b629e4e7ae
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelLayerStudio.tsx)" = 0b24dbdc99522d6c5103e7c9a0e2b9e17e559b62
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelLayerStudio.tsx)" = 67291933628b4ec39e6c5e7d373769350014238f
           test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelLinkedDetailEditor.tsx)" = c3edab831aa2818b9d1e52cb47ee6c635e23871e
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelLayerStudio.test.tsx)" = a45f1e39406f3b26c31ffcbc2ff3bf772ece8d90
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-native-layer-motion.ts)" = 124b10220fa827f3f25dd3c1a394b1f4c4bf1a80
@@ -76,8 +76,8 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/mixxit-characters.test.ts)" = 22b32c1205fb6de6e6dab7d2a026c19d02453f85
           test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelAvatarCreator.tsx)" = 56b24ea62d015c2ed57859faaf081e892cbfda0b
           test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelNativeAttachmentEditor.tsx)" = 9fa9403ccbdbe1cd3623386d651a69d206c7ff5c
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelNativeAttachmentEditor.test.tsx)" = 5b3769785c7c42f72783b78e18e3236f3378994e
-          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-performances.ts)" = 7dbb066981967ca79338c695bed248bf7da02366
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelNativeAttachmentEditor.test.tsx)" = 05200ac48cff5d3d07d6d4ab15613dedd23c3602
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-performances.ts)" = bac452d7bc14e657d9b916bcc177b9d2b433c10e
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-native-attachment.test.ts)" = aebc2ad13d4ae1e6aa6b5b9b88309bfb1d45d831
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-native-attachment-suggestions.test.ts)" = 3e0dd7008ec636f778438d07aeb9989413de57e8
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-native-attachment-keyframes.test.ts)" = 0abb7a392fa6e8df9df88332eb0ea5fa4e7bef52
@@ -85,7 +85,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelFrameThumbnail.tsx)" = c02c780d1ffd609686205725216b638be73e6336
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelAvatarMotionStudio.test.tsx)" = 1d0d83938dc0e8fd6b23fc4b5690d2d2bb407930
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-native-attachment-transform.test.ts)" = c37eb60113955a3b96ed5b6b877b939ef34959bd
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-native-attachment-depth.test.ts)" = 996bc8c63808269a7df9bde88eace4d1a2b0c3cd
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-native-attachment-depth.test.ts)" = 369d1366fef53989a0640918099b59d438c3b091
           test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
           test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf
           node --input-type=module -e 'import {readFileSync} from "node:fs"; if(JSON.parse(readFileSync("private-site/runtime/t3-platform/0.4.0/release.json","utf8")).skills.sourceCommit!==process.env.SUBJECT_PIN)process.exit(1)'
@@ -118,7 +118,7 @@ jobs:
             console.log("D09_EDITOR_FILE="+JSON.stringify({index:i,passed:tests.filter(t=>t.status==="passed").length,failed:tests.filter(t=>t.status==="failed").length}));
             for(const [j,t] of tests.entries())if(t.status==="failed"){const m=(t.failureMessages??[]).join("\n");console.log("D09_EDITOR_FAILURE="+JSON.stringify({file:i,test:j,line:Number(m.match(/\.test\.tsx?:(\d+)/)?.[1]??0),kind:/AssertionError|expected .* to /i.test(m)?"ASSERTION":/timeout/i.test(m)?"TIMEOUT":"OTHER"}));}
           }
-          if(!r.success||r.numFailedTests!==0||r.numPendingTests!==0||r.numPassedTests!==178||r.numTotalTests!==178||files.length!==23)process.exit(1);
+          if(!r.success||r.numFailedTests!==0||r.numPendingTests!==0||r.numPassedTests!==185||r.numTotalTests!==185||files.length!==23)process.exit(1);
           D09_EDITOR
           test "$failed" = 0
           node --input-type=module - "$area/geometry.json" <<'D09_GEOMETRY'
