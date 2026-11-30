@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-t3-training-detail-qualification",
+  "prepared_sha": "3037d7b433f769468a876a449b0b47e1eb794721",
+  "profile": "t3-040-activity-observation-source-and-dist",
+  "revisions": {
+    "site": "57e330db1fc0fcc1d81d2ca3fa2b32ebbcd30365",
+    "subject": "76fbaf1701a6466ced71689855c09971fefe2557",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
