@@ -10,8 +10,8 @@ concurrency:
   group: admin06-agent-management-assistance-source
   cancel-in-progress: false
 env:
-  AGENT_PIN: 'c5ecf8411d7011198bafeea4f988a38434d73e74'
-  CORE_PIN: '22b4dc0e6b56b340d693cbf84072998307d0c23c'
+  AGENT_PIN: '834d120ea926b561b3a85a3a3b16ed424b31a6b9'
+  CORE_PIN: 'd6d5497236198bbc99da330175701ae8b485c25b'
   T3_PIN: 'acd2bbfbe81b147fd91b1a78da83a884eccdd803'
   PYTHONDONTWRITEBYTECODE: '1'
   PYTHONUTF8: '1'
@@ -85,7 +85,7 @@ jobs:
           set -euo pipefail
           log="$RUNNER_TEMP/agent-management-checks/one-core.log"
           test "$(git -C original-core rev-parse HEAD)" = "$CORE_PIN"
-          (cd original-core/packages/t3-core; node --test tests/t3-original-management-analysis-publication.test.mjs tests/t3-original-company-workspace-persistence.test.mjs tests/t3-company-workspace-readback.test.mjs) >"$log" 2>&1 || { echo ORIGINAL_PUBLICATION_FAIL; grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true; exit 1; }
+          (cd original-core/packages/t3-core; node --test tests/t3-original-management-analysis-publication.test.mjs tests/t3-original-company-workspace-persistence.test.mjs tests/t3-company-workspace-readback.test.mjs tests/t3-corporate-business-exchange.test.mjs) >"$log" 2>&1 || { echo ORIGINAL_PUBLICATION_FAIL; grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true; exit 1; }
           grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log"
           (cd private-agent; python -c 'import json; from pathlib import Path; from tools.t3_one_core_payload import _prepared_public_core_sources; lock=json.loads(Path("config/public-module-sources.json").read_text()); entry=next(x for x in lock["modules"] if x["id"]=="t3"); rows=_prepared_public_core_sources(Path("../original-core/packages/t3-core"),entry); assert any(name.endswith("/original-company-workspace-persistence.mjs") for name,_ in rows); print("ORIGINAL_PUBLICATION_SOURCE_STAGE_PASS",len(rows))') >"$log" 2>&1 || { echo ORIGINAL_PUBLICATION_SOURCE_STAGE_FAIL; exit 1; }
           grep -E '^ORIGINAL_PUBLICATION_SOURCE_STAGE_PASS [0-9]+$' "$log"
