@@ -1,402 +1,78 @@
-name: D07 reproducible retained T3 inputs and encrypted transit
+name: D07 recipient exact ciphertext transport
 on:
   push:
     branches:
-      - 'ci/once/d07-retention/76828bc88ec4a0ec8eee9a8fea14c69e494564fa-r2'
+      - 'ci/once/d07-recipient/46383292802'
     paths:
-      - '.github/ci-requests/d07-retention.json'
+      - '.github/ci-requests/d07-recipient-46383292802.json'
 permissions:
-  contents: write
+  contents: read
 concurrency:
-  group: d07-retention
+  group: d07-recipient-46383292802
   cancel-in-progress: false
 jobs:
-  source:
+  transport:
     if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    env:
-      PUPPETEER_SKIP_DOWNLOAD: "true"
-      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
-      npm_config_audit: "false"
-      npm_config_fund: "false"
-      NODE_OPTIONS: "--max-old-space-size=4096"
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
           fetch-depth: 2
           path: request
-      - name: Verify intentional one-shot request
+      - name: Verify explicit transport request
         working-directory: request
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-retention.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-recipient-46383292802.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-retention.json', encoding='utf-8') as f:
-              value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 reproducible retained T3 inputs and encrypted transit","site":"76828bc88ec4a0ec8eee9a8fea14c69e494564fa","domain":"ffe390681c312b4807cdfb8d9baaee96ce8217ff","siteTree":"31b7c38aecedcec490b62bdce3627ee484246928","domainTree":"cd84c6375caaa3512b5bcf5bc44ead5d43efd2f4","scope":"retain-qualified-inputs","publish":false,"transit":"ciphertext-only"}')
-          print('D07_EXPLICIT_REQUEST=PASS')
+          assert json.load(open('.github/ci-requests/d07-recipient-46383292802.json'))==json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 recipient transport of exact existing ciphertext","site":"76828bc88ec4a0ec8eee9a8fea14c69e494564fa","tree":"0011569afbab2006350b6047e6185df08ab111d42427bea4a1186dced19693a4","transit":"020d2ce52a94837f51c28c6c4d8f874484ec6996","run":"46383292802","publish":"ciphertext-only"}')
+          print('D07_EXACT_TRANSPORT_REQUEST=PASS')
           PY
-      - name: Check the existing private read grant
-        shell: bash
-        env:
-          READ_GRANT: ${{ secrets.DOMEN }}
-        run: |
-          test -n "${READ_GRANT:-}" || { echo D07_PRIVATE_READ_GRANT=UNAVAILABLE; exit 1; }
-          echo D07_PRIVATE_READ_GRANT=PRESENT
       - uses: actions/checkout@v4
         with:
-          repository: Faust-S/uslugovod
-          ref: ffe390681c312b4807cdfb8d9baaee96ce8217ff
-          token: ${{ secrets.DOMEN }}
+          ref: '020d2ce52a94837f51c28c6c4d8f874484ec6996'
           persist-credentials: false
-          path: private/domain
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/uslugovod.ru
-          ref: 76828bc88ec4a0ec8eee9a8fea14c69e494564fa
-          token: ${{ secrets.DOMEN }}
-          persist-credentials: false
-          fetch-depth: 4
-          path: private/site
-      - name: Verify both exact source trees and mirrored technologies
+          path: ciphertext
+      - name: Verify exact committed ciphertext only
+        working-directory: ciphertext
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '76828bc88ec4a0ec8eee9a8fea14c69e494564fa'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '31b7c38aecedcec490b62bdce3627ee484246928'
-          test "$(git -C private/domain rev-parse HEAD)" = 'ffe390681c312b4807cdfb8d9baaee96ce8217ff'
-          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 'cd84c6375caaa3512b5bcf5bc44ead5d43efd2f4'
+          test "$(git rev-parse HEAD)" = '020d2ce52a94837f51c28c6c4d8f874484ec6996'
+          test -z "$(git status --porcelain)"
           python3 - <<'PY'
-          import subprocess
-          def trees(root):
-              data = subprocess.check_output(['git','-C',root,'ls-tree','-rz','HEAD','--','src/domain'])
-              entries = {}
-              for row in data.split(b'\0'):
-                  if not row: continue
-                  meta,path = row.split(b'\t',1)
-                  if path.startswith(b'src/domain/service-subject') and path.endswith((b'.ts',b'.mjs',b'.mts')):
-                      entries[path] = meta.split()[2]
-              return entries
-          domain,site = trees('private/domain'),trees('private/site')
-          assert len(domain) == 445 and all(site.get(p) == h for p,h in domain.items())
-          print('D07_SUBJECT_SOURCE_PARITY=445/445')
-          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','order-contract.ts','service-offer-alignment.mjs','service-offer-alignment.d.mts','service-lifecycle.ts','service-schedule.mjs','service-schedule.d.mts','service-schedule-review.ts','service-work-dependencies.mjs','service-work-dependencies.d.mts','service-quality.ts','service-execution.ts','service-changes.ts','service-operation-review.mjs','service-operation-review.d.mts','service-payment-readiness.mjs','service-payment-readiness.d.mts','service-payment-review.ts','service-settlement.ts','service-payment-conditions.mjs','service-payment-conditions.d.mts','service-work-forecast.mjs','service-work-forecast.d.mts','atlas-planning/planning.mjs','atlas-planning/vendor/toposort.mjs','atlas-planning/LICENSE','atlas-planning/vendor/LICENSE-toposort.txt','atlas-planning/UPSTREAM.md','service-deviation.mjs','service-deviation.d.mts','service-deviation-review.ts','service-final-review.mjs','service-final-review.d.mts','service-final.ts']
-          def blob(repo,path):
-              return subprocess.check_output(['git','-C',repo,'rev-parse','HEAD:'+path]).strip()
-          for name in names:
-              assert blob('private/domain','src/domain/'+name) == blob('private/site','src/domain/'+name)
-              if name != 'order-contract.ts':
-                  assert blob('private/site','src/domain/'+name) == blob('private/site','t2-site-module/uslugovod/'+name)
-          print('D07_ORDER_DOMAIN_SOURCE_PARITY=39/39')
-          print('D07_ORDER_HOST_SOURCE_PARITY=38/38')
+          import base64, hashlib, json, pathlib, subprocess
+          root=pathlib.Path('.')
+          header=json.loads((root/'header.json').read_bytes())
+          assert header['schema']=='IWXA_D07_QUALIFIED_TRANSIT/1'
+          assert header['site']=='76828bc88ec4a0ec8eee9a8fea14c69e494564fa' and header['tree']=='0011569afbab2006350b6047e6185df08ab111d42427bea4a1186dced19693a4' and header['run']=='46383292802' and header['partCount']==169
+          expected=['header.json']+[f'parts/{i:06d}.txt' for i in range(169)]
+          files=subprocess.check_output(['git','ls-files','-z']).decode().strip('\0').split('\0')
+          assert sorted(files)==sorted(expected)
+          seen=set()
+          for path in expected:
+              data=(root/path).read_bytes()
+              actual=hashlib.sha1(f'blob {len(data)}\0'.encode()+data).hexdigest()
+              assert subprocess.check_output(['git','rev-parse','HEAD:'+path]).decode().strip()==actual
+              if path!='header.json':
+                  assert data.endswith(b'\n')
+                  raw=base64.b64decode(data[:-1],validate=True)
+                  assert len(raw)>28 and raw[:12] not in seen
+                  seen.add(raw[:12])
+          print('D07_CIPHERTEXT_EXACT_FILES=170/170')
+          print('D07_RECIPIENT_KEY_USED_IN_CI=false')
           PY
-      - uses: actions/setup-node@v4
+      - name: Upload original encrypted inputs without decryption
+        uses: actions/upload-artifact@v4
         with:
-          node-version: '22.23.5'
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: '1.3.2'
-      - name: Install frozen dependency lock
-        id: install
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          bun install --frozen-lockfile > "$RUNNER_TEMP/d07-install.log" 2>&1 || { echo D07_LOCKED_INSTALL=FAIL; exit 1; }
-          echo D07_LOCKED_INSTALL=PASS
-      - name: Verify prior qualified sources and retained-input machinery
-        id: regression
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD^^)" = 'b6156314ec6e29cd07b1bd86e23f40c55440b3ed'
-          python3 - <<'PY'
-          import subprocess
-          changed=set(subprocess.check_output(['git','diff','--name-only','HEAD^^','HEAD'],text=True).splitlines())
-          assert changed=={'scripts/lib/d07-t3-loopback-preview.mjs','scripts/tests/d07-t3-preview.test.mjs'}
-          print('D07_PREVIEW_ONLY_DELTA=2/2')
-          print('D07_PRIOR_REGRESSION=46382346837')
-          PY
-          node --import tsx --test --test-concurrency=2 scripts/tests/d07-retained-byte-attributes.test.mjs scripts/tests/d07-retained-index.test.mjs scripts/tests/d07-qualified-build-command.test.mjs scripts/tests/d07-local-build-environment.test.mjs scripts/tests/d07-private-release.test.mjs > "$RUNNER_TEMP/d07-regression.log" 2>&1
-          echo D07_TARGETED_REGRESSION=PASS
-      - name: Report only targeted test counts and failure locations
-        if: ${{ always() && steps.install.outcome == 'success' }}
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import re,os
-          from pathlib import Path
-          p=Path(os.environ['RUNNER_TEMP'])/'d07-regression.log'
-          if not p.exists(): print('D07_REGRESSION_LOG=ABSENT'); raise SystemExit(0)
-          s=p.read_text(encoding='utf-8',errors='replace')
-          for line in s.splitlines():
-              if re.fullmatch(r'# (?:tests|suites|pass|fail|cancelled|skipped|todo) \d+',line): print(line)
-          for m in re.finditer(r"location: ['\"][^'\"\n]*?/(scripts/tests/[a-z0-9-]+\.test\.mjs):(\d+):(\d+)['\"]",s):
-              print('D07_FAILURE_LOCATION='+m.group(1)+':'+m.group(2)+':'+m.group(3))
-          for tag in ('MISSING_EXPORT','UNRESOLVED_IMPORT','PLUGIN_ERROR','PARSE_ERROR','ERR_MODULE_NOT_FOUND','AssertionError','TypeError','ReferenceError','SyntaxError'):
-              if re.search(r'\b'+tag+r'\b',s): print('D07_TARGETED_DIAGNOSTIC='+tag)
-          if 'obsolete ambiguous import:' in s: print('D07_BUNDLER_DIAGNOSTIC=OBSOLETE_IMPORT')
-          if 'ambiguous executable module:' in s: print('D07_BUNDLER_DIAGNOSTIC=DUPLICATE_BASENAME')
-          if 'missing Vite entry' in s: print('D07_BUNDLER_DIAGNOSTIC=MISSING_ENTRY')
-          PY
-      - name: Check TypeScript for exact release candidate
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          if npm run check:types > "$RUNNER_TEMP/d07-types.log" 2>&1; then
-            echo D07_TYPES=PASS
-          else
-            echo D07_TYPES=FAIL
-            grep -Eo 'error TS[0-9]+' "$RUNNER_TEMP/d07-types.log" | sort -u | head -20 || true
-            exit 1
-          fi
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/T2
-          ref: e70de29b72b83e2546f7ab74b17572685a728c17
-          token: ${{ secrets.DOMEN }}
-          persist-credentials: false
-          path: private/t2
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/knowledge
-          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
-          persist-credentials: false
-          path: private/t3-core
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/T3
-          ref: c9d83058f0b84f150379038819f3db7c680ce537
-          token: ${{ secrets.DOMEN }}
-          persist-credentials: false
-          path: private/assistant
-      - name: Authenticate original platform inputs
-        id: platform
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git -C private/t2 rev-parse HEAD)" = 'e70de29b72b83e2546f7ab74b17572685a728c17'
-          test "$(git -C private/t2 rev-parse 'HEAD^{tree}')" = 'b36ed00dcd7c518b593cb4794bfabf85e7eab049'
-          test "$(git -C private/t3-core rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
-          test "$(git -C private/t3-core rev-parse 'HEAD^{tree}')" = 'defba0b7f2074bc8bd2ac6a981495454be9f7fbe'
-          test "$(git -C private/assistant rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
-          test "$(git -C private/assistant rev-parse 'HEAD^{tree}')" = '9dbe6273b2e38f4dec5c984257fd9e782de18cdf'
-          curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$RUNNER_TEMP/platform-inputs.zip"
-          printf '%s  %s\n' '808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964' "$RUNNER_TEMP/platform-inputs.zip" | sha256sum -c --status
-          cd private/site
-          node scripts/t3-platform-inputs.mjs verify "$RUNNER_TEMP/platform-inputs.zip" > "$RUNNER_TEMP/d07-platform.log" 2>&1
-          echo D07_PINNED_PLATFORM=PASS
-      - name: Build original baseline and Kernel support
-        id: baseline
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          IWXA_T2_SOURCE_DIR="$GITHUB_WORKSPACE/private/t2" VITE_D07_T3=1 npm run build:t2-integrated > "$RUNNER_TEMP/d07-baseline.log" 2>&1
-          npm run t3:prepare-kernel -- dist "$GITHUB_WORKSPACE/private/t2" "$RUNNER_TEMP/d07-kernel-support" > "$RUNNER_TEMP/d07-kernel-support.log" 2>&1
-          echo D07_BASELINE_AND_KERNEL_SUPPORT=PASS
-      - name: Prepare original T3 Host with current domain and assistant
-        id: host
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          npm run t3:prepare-host -- "$GITHUB_WORKSPACE/private/t3-core/packages/t3-core" "$RUNNER_TEMP/d07-host" "$RUNNER_TEMP/platform-inputs.zip" "$GITHUB_WORKSPACE/private/assistant" > "$RUNNER_TEMP/d07-host.log" 2>&1
-          echo D07_ORIGINAL_T3_HOST=PASS
-      - name: Assemble one offline T3 domain dist
-        id: t3build
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          npm run t3:build -- "$RUNNER_TEMP/d07-host" "$RUNNER_TEMP/d07-kernel-support" "$RUNNER_TEMP/platform-inputs.zip" > "$RUNNER_TEMP/d07-t3-build.log" 2>&1
-          test -f dist/t3-offline-manifest.json
-          cmp public/licenses/atlas-planning.txt dist/licenses/atlas-planning.txt
-          cmp public/licenses/atlas-toposort.txt dist/licenses/atlas-toposort.txt
-          echo D07_DISTRIBUTED_ATLAS_NOTICES=2/2
-          echo D07_T3_DIST_ASSEMBLED=PASS
-      - name: Audit all local HTTP resources without a browser driver
-        id: httpaudit
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          node --import tsx scripts/preview-d07-t3-local.mjs --http-audit > "$RUNNER_TEMP/d07-http-audit.log" 2>&1
-          echo D07_T3_HTTP_AUDIT=PASS
-
-      - name: Retain the three verified platform input groups inside disposable checkout
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          node --check "$GITHUB_WORKSPACE/request/scripts/d07-stage-qualified-result.mjs"
-          node --import tsx scripts/retain-d07-t3-inputs.mjs "$RUNNER_TEMP/d07-host" "$RUNNER_TEMP/d07-kernel-support" "$RUNNER_TEMP/platform-inputs.zip" > "$RUNNER_TEMP/d07-retain.log" 2>&1
-          node --import tsx --input-type=module -e 'import {verifyRetentionSize,snapshotReleaseTree,releaseTreeIdentity} from "./scripts/prepare-d07-private-release.mjs";import {writeFileSync} from "node:fs";const v=releaseTreeIdentity(snapshotReleaseTree("dist"));writeFileSync(process.argv[1],JSON.stringify(v));console.log("D07_RETAINED_FILES="+verifyRetentionSize(process.cwd()));console.log("D07_FIRST_DIST_IDENTITY="+JSON.stringify(v))' "$RUNNER_TEMP/d07-first-tree.json"
-          echo D07_RETAIN_VERIFIED_INPUTS=PASS
-      - name: Qualify ordinary npm build with retained inputs and OS-level network isolation
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          trap 'git restore --worktree -- package.json' EXIT
-          node --input-type=module -e 'import {readFileSync,writeFileSync} from "node:fs";import {qualifiedReleaseManifest} from "./scripts/lib/d07-qualified-build-command.mjs";const p="package.json";writeFileSync(p,qualifiedReleaseManifest(readFileSync(p,"utf8")))'
-          test -f runtime/t3-platform/0.4.0/platform-inputs.zip
-          rm -rf "$GITHUB_WORKSPACE/private/t2" "$GITHUB_WORKSPACE/private/t3-core" "$GITHUB_WORKSPACE/private/assistant"
-          unset IWXA_T2_SOURCE_DIR
-          guard="$RUNNER_TEMP/d07-no-build-tools"
-          mkdir -p "$guard"
-          for name in git npm npx bun; do
-            printf '#!/bin/sh\necho D07_FORBIDDEN_ORDINARY_BUILD_TOOL >&2\nexit 73\n' > "$guard/$name"
-            chmod +x "$guard/$name"
-          done
-          nodebin="$(command -v node)"
-          npmcli="$(readlink -f "$(command -v npm)")"
-          test -f "$npmcli"
-          sudo unshare --net -- bash -c 'ip link set lo up && exec setpriv --reuid "$1" --regid "$2" --init-groups env PATH="$3" "$4" "$5" run build' -- "$(id -u)" "$(id -g)" "$guard:$PATH" "$nodebin" "$npmcli" > "$RUNNER_TEMP/d07-ordinary-build.log" 2>&1 || {
-            echo D07_ORDINARY_BUILD=FAIL
-            grep -E '^D07_PUBLIC_BUILD_STEP_(START|PASS|FAIL)=[a-zA-Z0-9:_-]+$|^D07_FORBIDDEN_ORDINARY_BUILD_TOOL$' "$RUNNER_TEMP/d07-ordinary-build.log" | tail -20 || true
-            grep -oE 'D07_[A-Z0-9_]{5,80}' "$RUNNER_TEMP/d07-ordinary-build.log" | sort -u | tail -15 || true
-            exit 1
-          }
-          node --import tsx --input-type=module -e 'import {snapshotReleaseTree,releaseTreeIdentity} from "./scripts/prepare-d07-private-release.mjs";import {readFileSync} from "node:fs";import assert from "node:assert/strict";const first=JSON.parse(readFileSync(process.argv[1],"utf8")),next=releaseTreeIdentity(snapshotReleaseTree("dist"));console.log("D07_SECOND_DIST_IDENTITY="+JSON.stringify(next));assert.deepEqual(next,first);console.log("D07_DIST_BYTE_REPRODUCIBILITY=PASS")' "$RUNNER_TEMP/d07-first-tree.json"
-          echo D07_ORDINARY_BUILD_NO_NETWORK=PASS
-      - name: Verify final HTTP resources and bind independent acceptance plan
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          node --import tsx scripts/preview-d07-t3-local.mjs --http-audit > "$RUNNER_TEMP/d07-final-http.log" 2>&1
-          node --import tsx scripts/d07-t3-acceptance-case-plan.mjs --check dist > "$RUNNER_TEMP/d07-final-plan.log" 2>&1
-          grep -E '^D07_T3_PREVIEW_HTTP=PASS \{' "$RUNNER_TEMP/d07-final-http.log"
-          grep -E '^D07_ACCEPTANCE_PLAN=PASS \{' "$RUNNER_TEMP/d07-final-plan.log"
-      - name: Verify only retained inputs in Git index including Windows checkout
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = '76828bc88ec4a0ec8eee9a8fea14c69e494564fa'
-          test -z "$(git status --porcelain --untracked-files=no)"
-          local="runtime/t3-platform/0.4.0"
-          git add -f -- "$local/d07-host" "$local/kernel-support" "$local/platform-inputs.zip"
-          node scripts/verify-d07-retained-index.mjs > "$RUNNER_TEMP/d07-retain-index.log" 2>&1
-          grep -E '^D07_T3_RETAIN_INDEX=PASS \{' "$RUNNER_TEMP/d07-retain-index.log"
-      - name: Seal retained inputs with the recipient public key
-        working-directory: private/site
-        shell: bash
-        env:
-          D07_TRANSIT_PUBLIC_KEY: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAyu3QM39pM7tMob7J8+8kHiTivJWNG2pPmwuN0Q5JOv8AQYVK1y1RjlSMmTEK9XXATfQ4zIYoQa0bF5TsXQF9hpUhguCmEvzWf1FS7zVL7EvjHq4OS/+vKgFGZoLNyZgtucrlp1WGx7ryguL+xbOrE7S9D55U+2oIkMkFhHjSWYZxjI7P06khz50rEIEaZi+bL3EDCa1FAk0JDb5PZL+lXJ9ydA3qGeG5LtzKmfmo5FvTBEViq1hSeb0ztYMLC4pqdG/u97mN2BjbmTUqeSHOez67mcXqqjaHHodixeT2Vd0Gjdfy99T+w1VW5obgcIkdDS6rFqWiS7af8/MOGXsRBHOKpHeb8auikCtyUznRIF4x9n92MG06/6S0ECiechbNzhOPGsv3RahDYiPF0DrqFV4FLrHDkltDfEIN1kB0IofRou52fjSW5lxc0Pfe54tyFCqPcX06Ap0V8BnCQw24i+m0NOnKwQcOSc27Mc7jNj4HTdY6MmW7ncE9rKGLsJ+fAgMBAAE=
-        run: |
-          set -euo pipefail
-          identity="$(node --input-type=module -e 'import {readFileSync} from "node:fs";console.log(JSON.parse(readFileSync(process.argv[1],"utf8")).sha256)' "$RUNNER_TEMP/d07-first-tree.json")"
-          [[ "$identity" =~ ^[0-9a-f]{64}$ ]]
-          node "$GITHUB_WORKSPACE/request/scripts/d07-stage-qualified-result.mjs" "$PWD" "$RUNNER_TEMP/d07-transit" '76828bc88ec4a0ec8eee9a8fea14c69e494564fa' "$identity" "$GITHUB_RUN_ID" "$D07_TRANSIT_PUBLIC_KEY"
-      - name: Publish ciphertext only in isolated temporary public branch
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          set +x
-          unset GIT_TRACE GIT_TRACE_PACKET GIT_TRACE_CURL GIT_CURL_VERBOSE GIT_TRACE2 GIT_TRACE2_EVENT GH_DEBUG
-          export GIT_TERMINAL_PROMPT=0
-          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
-          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ ]]
-          target="refs/heads/transit/d07/76828bc88ec4a0ec8eee9a8fea14c69e494564fa/$GITHUB_RUN_ID"
-          out="$RUNNER_TEMP/d07-transit"
-          test -f "$out/header.json"
-          test -d "$out/parts"
-          git -C "$out" init -q
-          git -C "$out" add -- header.json parts
-          git -C "$out" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "D07 encrypted transient retained inputs [skip ci] [skip actions]"
-          ask="$RUNNER_TEMP/d07-public-askpass"
-          cat > "$ask" <<'ASKPASS'
-          #!/bin/sh
-          case "$1" in
-            *Username*) printf '%s\n' x-access-token ;;
-            *Password*) printf '%s\n' "$GH_TOKEN" ;;
-            *) exit 1 ;;
-          esac
-          ASKPASS
-          chmod 700 "$ask"
-          export GIT_ASKPASS="$ask"
-          url=https://github.com/Faust-S/knowledge.git
-          git -C "$out" -c credential.helper= -c http.extraheader= -c http.https://github.com/.extraheader= push "$url" "HEAD:$target" > "$RUNNER_TEMP/d07-transit-push.log" 2>&1 || { echo D07_TRANSIT_PUBLIC_WRITE=FAIL; exit 1; }
-          sha="$(git -C "$out" rev-parse HEAD)"
-          observed="$(git -C "$out" -c credential.helper= ls-remote --exit-code "$url" "$target")"
-          test "$observed" = "$(printf '%s\t%s' "$sha" "$target")"
-          echo "D07_TRANSIT_BRANCH=$target"
-          echo "D07_TRANSIT_COMMIT=$sha"
-          echo D07_TRANSIT_PUBLIC_WRITE=PASS
-          echo D07_PRIVATE_WRITE=NOT_ATTEMPTED
-      - name: Diagnose compiler failures without publishing private source
-        if: always()
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 request/.github/ci-scripts/d07-build-diagnostics.py --self-test
-          if test -d private/site/.git; then python3 request/.github/ci-scripts/d07-build-diagnostics.py; fi
-      - name: Record qualification boundary and numerical build evidence
-        if: always()
-        shell: bash
-        run: |
-          echo D07_T3_BUILD_STEP=${{ steps.t3build.outcome }}
-          echo D07_T3_HTTP_AUDIT_STEP=${{ steps.httpaudit.outcome }}
-          python3 - <<'PY'
-          import json,os,re
-          from pathlib import Path
-          root=Path(os.environ['RUNNER_TEMP'])
-          for name in ('platform','baseline','kernel-support','host','t3-build','http-audit'):
-              p=root/('d07-'+name+'.log')
-              if not p.exists(): continue
-              s=p.read_text(encoding='utf-8',errors='replace')
-              # Only explicit error lines and allowlisted code tokens. Metrics
-              # such as D07_METHOD_HOST_REVIEW_REQUIRED=123 are not failures.
-              exact={'SOURCE_PATH_ESCAPE','OUTPUT_MUST_BE_OUTSIDE_WORKTREE','OUTPUT_ALREADY_EXISTS','PREDECESSOR_AUTHORITY_MISMATCH','EXACT_PACKAGE_MISMATCH','EXACT_BASE_MISMATCH','OVERLAY_BASE_MISMATCH','SOURCE_SYMLINK','SUCCESSOR_BYTES_MISMATCH','SUCCESSOR_TREE_MISMATCH','ENOENT','EACCES','ENOSPC','ENOMEM','EEXIST','ENOTDIR','EISDIR'}
-              prefixes=('D07_','T2_','IWXA_','K035_','K036_','FACTORY2_','ERR_')
-              codes=set()
-              for line in s.splitlines():
-                  if re.search(r'(?:Error|Exception)(?:\s*\[[A-Z0-9_]+\])?:|^\s*code:\s*[\'"]|^npm (?:ERR!|error)',line):
-                      for code in re.findall(r'\b[A-Z][A-Z_0-9]{3,100}\b',line):
-                          if code in exact or code.startswith(prefixes): codes.add(code)
-                      m=re.search(r'\b([A-Za-z]+Error|Error|Exception)\b',line)
-                      if m: print('D07_BUILD_EXCEPTION_CLASS='+m.group(1))
-                  if name=='http-audit' and re.fullmatch(r'D07_T3_PREVIEW_[A-Z0-9_]{3,80}',line.strip()):
-                      print('D07_HTTP_AUDIT_DIAGNOSTIC='+line.strip())
-                  if name=='http-audit' and line.startswith('D07_T3_PREVIEW_HTTP=PASS '):
-                      try: http=json.loads(line.split(' ',1)[1])
-                      except ValueError: http={}
-                      if isinstance(http,dict) and http.get('status')=='HTTP_RESOURCE_QUALIFICATION_ONLY':
-                          for k in ('files','bytes'):
-                              if type(http.get(k)) is int: print('D07_HTTP_'+k.upper()+'='+str(http[k]))
-                          for k in ('productionVersion','fixtureVersion'):
-                              if isinstance(http.get(k),str) and re.fullmatch(r'[a-f0-9]{64}',http[k]): print('D07_HTTP_'+k.upper()+'='+http[k])
-                          print('D07_HTTP_DEPLOYMENT_UNCHANGED='+str(http.get('productionUnchanged') is True).lower())
-                  if re.fullmatch(r'D07_CATALOG_[A-Z_]+=\d+|D07_CATALOG_BYTE_ROUNDTRIP=PASS|D07_RUNTIME_DOCUMENTS_EXCLUDED=\d+|D07_RUNTIME_RESEARCH_REPORTS_EXCLUDED=\d+|D07_BUILD_STAGE_(?:START|PASS)=[a-z0-9-]+|D07_INTEGRATED_[A-Z_]+=PASS|D07_PUBLIC_BUILD_STEP_(?:START|PASS)=[a-zA-Z0-9:_-]+',line):
-                      print('D07_BUILD_PROGRESS='+line)
-                  if line.startswith('{') and line.endswith('}'):
-                      try: obj=json.loads(line)
-                      except ValueError: obj={}
-                      if isinstance(obj,dict) and obj.get('moduleId')=='iwxa.domain.uslugovod' and obj.get('sourceScope')=='CANONICAL_DOMAIN_REPO': print('D07_CANONICAL_MODULE_STAGED=PASS')
-              for code in sorted(codes)[:30]: print('D07_BUILD_DIAGNOSTIC='+code)
-              for name in ('stage-t2-external-module.mjs','materialize-k035-atomic-graph-successor.mjs','materialize-k036-atomic-graph-qualified.mjs','factory2-k035-source-materializer.mjs','prepare-d07-t3-host.mjs','build-d07-integrated-site.mjs'):
-                  if re.search(re.escape(name)+r':\d+:\d+',s): print('D07_BUILD_STACK_SOURCE='+name)
-              for line in s.splitlines():
-                  if line.startswith('{') and line.endswith('}'):
-                      try: value=json.loads(line)
-                      except ValueError: continue
-                      if value.get('status')=='D07_T3_LOCAL_DIST_BUILT_NOT_PRODUCT_ACCEPTED':
-                          for k in ('baselineRoutes','professionalCards'):
-                              if type(value.get(k)) is int: print('D07_BUILD_'+k.upper()+'='+str(value[k]))
-                          for k in ('files','pages'):
-                              if type(value.get('offline',{}).get(k)) is int: print('D07_OFFLINE_'+k.upper()+'='+str(value['offline'][k]))
-                          print('D07_SHARED_ENGINE='+str(value.get('sharedEngine') is True).lower())
-          PY
-          echo D07_BROWSER_ACCEPTANCE=NOT_RUN
-          echo D07_PRODUCT_ACCEPTED=false
-          echo D07_ARTIFACT_PUBLICATION=NONE
+          name: d07-recipient-ciphertext-46383292802
+          path: |
+            ciphertext/header.json
+            ciphertext/parts
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 1
