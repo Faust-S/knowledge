@@ -7,7 +7,7 @@ import {createTrustedProtectedProjectProcessClient,createTrustedProtectedProject
 import {createProtectedRevisionGateway} from '../src/modules/base/owners/project-process-protected-persistence.mjs';
 import {createProjectProcessSourceOwnerQualificationHarness} from '../src/modules/base/owners/project-process-source-owner.mjs';
 import {createWorkspaceMethodThroughSourceOwner} from '../src/modules/base/owners/project-process-method-materialization.mjs';
-import {applyWorkspaceMethodRevision} from '../src/modules/base/owners/project-process-method-revision.mjs';
+import {applyWorkspaceMethodRevision,inspectWorkspaceMethodRevision} from '../src/modules/base/owners/project-process-method-revision.mjs';
 import {readWorkspaceMethodFromSourceOwner,readHistoricalWorkspaceMethod} from '../src/modules/base/owners/project-process-method-readback.mjs';
 import {createSubjectKernelBinding} from '../src/t3/subject-access-binding.mjs';
 
@@ -19,12 +19,13 @@ export async function qualifyPersonalSignedProtectedWrite({writer,reconnect,anch
  await writer.t1.commitObjectGraph({workspace_id:ws,idempotency_key:'original-material',
   object:{object_id:materialId,schema_id:anchorSchema,schema_version:schemaVersion,base_revision:0,data:{offers:3}},
   event:{event_type:'qualification.original-material'}});
- let runtime=writer,dispatched=0,permit=true,lose=false,last;
+ let runtime=writer,dispatched=0,permit=true,lose=false,last,interruptAfter=null;
  const methods=['getObject','listObjects','listEventsSince','getObjectRevision','commitObjectGraph'];
  const kernel={sessionInfo:{contract_version:writer.contract_version,runtime_version:writer.runtime_version,service_id:writer.service.service_id},
   hasOperation:op=>runtime.granted_operations.includes(op)};
  for(const name of methods)kernel[name]=async(...args)=>{
   if(name!=='commitObjectGraph')return runtime.t1[name](...args);
+  if(interruptAfter!==null&&dispatched>=interruptAfter)throw Object.assign(Error('qualification interrupted before next original commit'),{code:'QUALIFICATION_PROCESS_INTERRUPTED'});
   dispatched++;last=structuredClone(args[0]);
   const result=await runtime.t1.commitObjectGraph(...args);
   if(lose){lose=false;throw Object.assign(Error('lost qualification acknowledgment after original commit'),{code:'QUALIFICATION_LOST_ACK'});}
@@ -76,13 +77,38 @@ export async function qualifyPersonalSignedProtectedWrite({writer,reconnect,anch
  runtime=await reconnect();
  const reopened=await createTrustedProtectedProjectProcessReadOwner(options);
  same('same original Runtime store reconnect retains current method',(await readWorkspaceMethodFromSourceOwner({owner:reopened,workspaceId:ws,projectId})).draft,target);
+ // Interrupt an actual multi-record revision after the first protected
+ // write. The qualification runner retains ONLY the exact request JSON,
+ // not the old owner, gateway or an imitation persistence layer.
+ const restartTarget={...target,objective:'Compare cost, delivery and contractual conditions'};
+ const retained=JSON.stringify({workspaceId:ws,projectId,
+  expected:{projectRef:revised.method.projectRef,workRefs:revised.method.workRefs},
+  draft:restartTarget,operationId:'procurement-revision-restart',knowledgeAt:new Date(clock()+2000).toISOString()});
+ interruptAfter=dispatched+1;
+ await assert.rejects(applyWorkspaceMethodRevision({...JSON.parse(retained),owner,objects}),
+  {code:'QUALIFICATION_PROCESS_INTERRUPTED'});
+ same('interrupted original multi-record attempt dispatched exactly one new commit',dispatched,5);
+ const partial=await inspectWorkspaceMethodRevision({...JSON.parse(retained),owner,objects});
+ same('partial attempt reports confirmed and pending original records',[partial.state,partial.confirmedCount,partial.pendingCount,partial.conflictCount],['PARTIAL',1,2,0]);
+ runtime=await reconnect();interruptAfter=null;
+ const recoveredClient=await createTrustedProtectedProjectProcessClient({...options,
+  protectedProjectProcessPrecondition:()=>permit});
+ const {gateway:recoveredGateway}=await createProtectedRevisionGateway({client:recoveredClient,workspaceId:ws,serviceId,readOnly:false});
+ const {owner:recoveredOwner}=await createProjectProcessSourceOwnerQualificationHarness({gateway:recoveredGateway});
+ const recoveredObjects=[(await recoveredClient.t1.getObject(ws,materialId)).object];
+ const recoveredAttempt={...JSON.parse(retained),owner:recoveredOwner,objects:recoveredObjects};
+ const progress=await inspectWorkspaceMethodRevision(recoveredAttempt);
+ same('fresh original owner reconstructs exact partial revision from retained request',[progress.state,progress.confirmedCount,progress.pendingCount,progress.attemptDigest],['PARTIAL',1,2,partial.attemptDigest]);
+ const completed=await applyWorkspaceMethodRevision(recoveredAttempt);
+ same('resume writes only missing original records',[completed.alreadyPresentCount,completed.revisedCount,dispatched],[1,2,7]);
+ same('recovered method is exact, with no duplicated original audit records',[(await readWorkspaceMethodFromSourceOwner({owner:recoveredOwner,workspaceId:ws,projectId})).draft,(await recoveredOwner.audit()).length],[restartTarget,7]);
  authority.revokeAction();
- await assert.rejects(owner.revise('project',{workspaceId:ws,projectId,name:'Denied',domainApplicability:['generic'],
-  recordId:'denied-r2',baseRevisionId:'procurement-r1',knowledgeAt:later}));
- check('revoked ACTION leaves original DATA reader intact',dispatched===4&&
+ await assert.rejects(recoveredOwner.revise('project',{workspaceId:ws,projectId,name:'Denied',domainApplicability:['generic'],
+  recordId:'denied-r2',baseRevisionId:completed.method.projectRef.recordId,knowledgeAt:new Date(clock()+3000).toISOString()}));
+ check('revoked ACTION leaves original DATA reader intact',dispatched===7&&
   (await reopened.listProjectMethods()).some(row=>row.projectId===projectId));
  same('only original Kernel database observed',(await indexedDB.databases()).map(d=>d.name),['iwxa-local']);
  return {status:'PASS',actualRuntime:true,realSignedPersonalProofs:authority.proofs,
-  graphDispatches:dispatched,originalRuntimeReconnect:true,physicalBrowser:false,
+  graphDispatches:dispatched,originalRuntimeReconnect:true,partialRevisionRecoveryAfterReconnect:true,retainedExactRequest:true,physicalBrowser:false,
   productionWriteActivation:false,productionGrant:false,qualificationHarnessOnly:true};
 }
