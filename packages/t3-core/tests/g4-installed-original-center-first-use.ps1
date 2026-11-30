@@ -435,8 +435,27 @@ try{
   $script:phase='CANCEL_T3_ENROLL'
   ClickButton 'Подключить организацию'
   ClickNativeChoice $false
-  Start-Sleep -Milliseconds 450
-  Check (HasText 'NOT_CONNECTED') 'G4_INSTALLED_FIRST_USE_CANCEL_ISSUED_OWNER'
+  # Native cancellation completes an async UI action and original owner
+  # refresh. The prior NOT_CONNECTED label alone may be stale while busy.
+  # Observe the exact cancellation and refreshed, enabled enrollment action
+  # before the next deliberate physical click; never retry enrollment here.
+  $cancelComplete=$false
+  for($i=0;$i -lt 90;$i++){
+    if((HasText 'CEN_D3_ENROLLMENT_CANCELLED') -and
+       (HasText 'NOT_CONNECTED:') -and
+       -not (HasText 'Подписанный T3 D3 получатель доступен') -and
+       -not (HasText 'OWNER_READ_FAILED:')){
+      $nextEnroll=$null
+      try{$nextEnroll=FindName 'Подключить организацию' 'Button' 1}catch{}
+      if($null -ne $nextEnroll){
+        try{
+          if($nextEnroll.Current.IsEnabled){$cancelComplete=$true;break}
+        }catch{}
+      }
+    }
+    Start-Sleep -Milliseconds 250
+  }
+  Check $cancelComplete 'G4_INSTALLED_FIRST_USE_CANCEL_READBACK_NOT_CONFIRMED'
   Write-Host 'G4_INSTALLED_FIRST_USE_NATIVE_CANCEL_NO_OWNER_PASS'
   $script:phase='CONFIRM_T3_ENROLL'
   ClickButton 'Подключить организацию'
