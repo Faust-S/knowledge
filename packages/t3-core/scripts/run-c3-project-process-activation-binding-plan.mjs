@@ -50,7 +50,10 @@ function verifySubject(subject){
  return currentC3EvidenceDigest(subject);
 }
 
-export function buildCurrentT3C3ActivationReceipt({currentT3Subject,qualification,ownerAdoptionApproval,runtimeAcceptance,d4Evidence}={}){
+// One validation path for the pre-D4 subject and final immutable binding.
+ // Do not infer approval from an observational review or a previous Runtime.
+function validateCurrentPreD4({currentT3Subject,qualification,ownerAdoptionApproval,runtimeAcceptance}={}){
+
  const subjectSha256=verifySubject(currentT3Subject);
  const s=structuredClone(currentT3Subject);
  const qualificationSha=exactHash(qualification,'receiptSha256','T3_C3_QUALIFICATION_HASH_REQUIRED');
@@ -83,6 +86,38 @@ export function buildCurrentT3C3ActivationReceipt({currentT3Subject,qualificatio
   runtimeAcceptance.releaseZipSha256===s.preAcceptanceDistSha256,
   'T3_C3_CURRENT_RUNTIME_ACCEPTANCE_REQUIRED');
 
+ return {s,subjectSha256,qualificationSha,adoptionSha,acceptanceSha};
+}
+
+// Execution preparation, not Stage-D execution or a new acceptance policy.
+// The subject retains the full current T3 composition, not a legacy K035
+// kernel-only release ZIP. No gate binding or artifact promotion is performed.
+export function buildCurrentT3C3StageDSubject(evidence){
+ const {s,subjectSha256,qualificationSha,adoptionSha,acceptanceSha}=validateCurrentPreD4(evidence);
+ req(config.writesAuthorized===false&&config.expectedActivationReceiptSha256===null,
+  'T3_C3_D4_PREBIND_GATE_REQUIRED');
+ return sealed({
+  schema:'IWXA_T3_C3_CURRENT_STAGE_D_EXECUTION_SUBJECT_V1',
+  status:'PREPARED_FOR_EXACT_POST_ACCEPTANCE_D4_EXECUTION',
+  currentT3Subject:s,currentT3SubjectSha256:subjectSha256,ownerId,
+  sourceFamilies:[...kinds],
+  qualificationReceiptSha256:qualificationSha,ownerAdoptionApprovalSha256:adoptionSha,
+  runtimeAcceptanceReceiptSha256:acceptanceSha,
+  expectedArtifacts:{platformArchiveSha256:s.platformArchiveSha256,
+   platformManifestSha256:s.platformManifestSha256,kernelArchiveSha256:s.kernelArchiveSha256,
+   kernelRuntimeSha256:s.kernelRuntimeSha256,compiledWorkspaceZipSha256:s.workspaceSha256,
+   oneDistZipSha256:s.preAcceptanceDistSha256},
+  requiredExecution:{originalSourceReconstruction:true,originalRuntimeContractVersion:s.runtimeContractVersion,
+   originalOneDistAssembly:true,independentBuildAndByteIdentity:true,
+   releaseVerification:true,sourceIntegrity:true,rawStageDResultRequired:true},
+  stageDPassed:false,productionWriteActivation:false,qualificationHarnessPersistent:false,
+  commonResultAcceptanceWrites:'FORBIDDEN',productAccepted:false
+ },'executionSubjectSha256');
+}
+
+export function buildCurrentT3C3ActivationReceipt(evidence={}){
+ const {qualification,d4Evidence}=evidence;
+ const {s,subjectSha256,qualificationSha,adoptionSha,acceptanceSha}=validateCurrentPreD4(evidence);
  const d4Sha=exactHash(d4Evidence,'evidenceSha256','T3_C3_D4_HASH_REQUIRED');
  reviewSubject(d4Evidence,subjectSha256);
  req(d4Evidence.schema==='IWXA_T3_C3_CURRENT_D4_EVIDENCE_V1'&&d4Evidence.status==='PASS'&&
@@ -132,13 +167,21 @@ export function buildCurrentT3C3ActivationBindingPlan(evidence){
 }
 
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
- const [evidenceArg,outputArg,...extra]=process.argv.slice(2);
- if(!evidenceArg||!outputArg||extra.length){console.error('usage: node scripts/run-c3-project-process-activation-binding-plan.mjs <current-t3-evidence.json> <output.json>');process.exit(2);}
+ const args=process.argv.slice(2);
+ const prepareD4=args[0]==='--prepare-d4';
+ if(prepareD4)args.shift();
+ const [evidenceArg,outputArg,...extra]=args;
+ if(!evidenceArg||!outputArg||extra.length){console.error('usage: node scripts/run-c3-project-process-activation-binding-plan.mjs [--prepare-d4] <current-t3-evidence.json> <output.json>');process.exit(2);}
  try{
   const output=resolve(outputArg);
   req(!existsSync(output),'ACTIVATION_BINDING_PLAN_OUTPUT_ALREADY_EXISTS');
-  const result=buildCurrentT3C3ActivationBindingPlan(JSON.parse(readFileSync(resolve(evidenceArg),'utf8')));
+  const evidence=JSON.parse(readFileSync(resolve(evidenceArg),'utf8'));
+  const result=prepareD4?buildCurrentT3C3StageDSubject(evidence):buildCurrentT3C3ActivationBindingPlan(evidence);
   writeFileSync(output,JSON.stringify(result,null,2)+'\n',{encoding:'utf8',flag:'wx'});
-  console.log('T3_CURRENT_ACTIVATION_BINDING_PLAN_READY receipt='+result.activationReceiptSha256+' gate='+result.activationGateSha256);
+  if(prepareD4){
+   console.log('T3_CURRENT_D4_EXECUTION_SUBJECT_PREPARED='+result.executionSubjectSha256);
+   console.log('D4=NOT_RUN');
+   console.log('PRODUCTION_WRITE_ACTIVATED=false');
+  }else console.log('T3_CURRENT_ACTIVATION_BINDING_PLAN_READY receipt='+result.activationReceiptSha256+' gate='+result.activationGateSha256);
  }catch(error){console.error(error?.code??'T3_CURRENT_ACTIVATION_BINDING_PLAN_FAILED');process.exitCode=1;}
 }

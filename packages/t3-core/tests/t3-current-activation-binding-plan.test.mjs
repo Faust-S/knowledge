@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildCurrentT3C3ActivationBindingPlan,buildCurrentT3C3ActivationReceipt,T3_CURRENT_C3_CHECKS,currentC3EvidenceDigest} from '../scripts/run-c3-project-process-activation-binding-plan.mjs';
+import {buildCurrentT3C3ActivationBindingPlan,buildCurrentT3C3ActivationReceipt,buildCurrentT3C3StageDSubject,T3_CURRENT_C3_CHECKS,currentC3EvidenceDigest} from '../scripts/run-c3-project-process-activation-binding-plan.mjs';
 import {T3_040_PROTECTED_ACTIVATION_SUBJECT,PROJECT_PROCESS_SOURCE_ACTIVATION,projectProcessProtectedActivationGateStatus}
  from '../src/modules/base/owners/project-process-source-owner.mjs';
 const x=n=>String(n).repeat(64);
@@ -55,4 +55,52 @@ test('historical acceptance, missing owner decision and mismatched D4 cannot yie
  assert.throws(()=>buildCurrentT3C3ActivationReceipt(d),{code:'T3_C3_CURRENT_D4_REQUIRED'});
  const e=evidence();e.currentT3Subject.coreSourceCommit='a'.repeat(40);
  assert.throws(()=>buildCurrentT3C3ActivationReceipt(e),{code:'T3_C3_CURRENT_EVIDENCE_SUBJECT_MISMATCH'});
+});
+
+test('pre-D4 preparation uses the full exact accepted T3 subject without requiring or manufacturing a D4 result',()=>{
+ const before=structuredClone(PROJECT_PROCESS_SOURCE_ACTIVATION),e=evidence();
+ delete e.d4Evidence;
+ const d=buildCurrentT3C3StageDSubject(e);
+ assert.equal(d.currentT3Subject.platformVersion,'0.4.0');
+ assert.equal(d.currentT3Subject.kernelVersion,'0.3.6');
+ assert.equal(d.requiredExecution.originalRuntimeContractVersion,'1.3.0');
+ assert.deepEqual(d.expectedArtifacts,{
+  platformArchiveSha256:e.currentT3Subject.platformArchiveSha256,
+  platformManifestSha256:e.currentT3Subject.platformManifestSha256,
+  kernelArchiveSha256:e.currentT3Subject.kernelArchiveSha256,
+  kernelRuntimeSha256:e.currentT3Subject.kernelRuntimeSha256,
+  compiledWorkspaceZipSha256:e.currentT3Subject.workspaceSha256,
+  oneDistZipSha256:e.currentT3Subject.preAcceptanceDistSha256});
+ assert.equal(d.qualificationReceiptSha256,e.qualification.receiptSha256);
+ assert.equal(d.ownerAdoptionApprovalSha256,e.ownerAdoptionApproval.receiptSha256);
+ assert.equal(d.runtimeAcceptanceReceiptSha256,e.runtimeAcceptance.lockSha256);
+ assert.equal(d.stageDPassed,false);assert.equal(d.productAccepted,false);
+ assert.equal(d.productionWriteActivation,false);
+ assert.equal(d.qualificationHarnessPersistent,false);
+ assert.equal(d.commonResultAcceptanceWrites,'FORBIDDEN');
+ assert.equal(Object.hasOwn(d,'evidenceSha256'),false);
+ const {executionSubjectSha256,...body}=d;
+ assert.equal(executionSubjectSha256,currentC3EvidenceDigest(body));
+ assert.deepEqual(PROJECT_PROCESS_SOURCE_ACTIVATION,before);
+ assert.throws(()=>buildCurrentT3C3ActivationReceipt(e),{code:'T3_C3_D4_HASH_REQUIRED'});
+ assert.throws(()=>buildCurrentT3C3ActivationReceipt({...e,d4Evidence:d}),{code:'T3_C3_D4_HASH_REQUIRED'});
+});
+test('pre-D4 preparation denies partial qualifications, historical subject, unapproved and mismatched decisions',()=>{
+ for(const key of ['coldNativeRecovery','installedCandidateMethodRoute']){
+  const e=evidence();e.qualification.checks[key].status='PARTIAL';reseal(e.qualification,'receiptSha256');
+  assert.throws(()=>buildCurrentT3C3StageDSubject(e),{code:'T3_C3_CURRENT_QUALIFICATION_INCOMPLETE'});
+ }
+ for(const change of [
+  e=>delete e.qualification,
+  e=>delete e.ownerAdoptionApproval,
+  e=>delete e.runtimeAcceptance,
+  e=>{e.ownerAdoptionApproval.decisionSource='SYNTHETIC';reseal(e.ownerAdoptionApproval,'receiptSha256')},
+  e=>{e.runtimeAcceptance.decisionSource='SYNTHETIC';reseal(e.runtimeAcceptance,'lockSha256')},
+  e=>{e.runtimeAcceptance.releaseZipSha256=x(4);reseal(e.runtimeAcceptance,'lockSha256')},
+  e=>{e.currentT3Subject.runtimeContractVersion='1.2.0'},
+  e=>{e.currentT3Subject.kernelVersion='0.3.5'},
+  e=>{e.currentT3Subject.productGraphSha256=x(3)}
+ ]){
+  const e=evidence();change(e);assert.throws(()=>buildCurrentT3C3StageDSubject(e));
+ }
 });
