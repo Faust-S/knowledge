@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-t3-training-detail-qualification",
+  "prepared_sha": "918dfa6d3fe698d4eb407fd7fe9d121a33faba68",
+  "profile": "t3-040-activity-plan-outcome-source-and-dist",
+  "revisions": {
+    "site": "d28634795103f7b540f08b6521aaa707a63cc8e6",
+    "subject": "23c56ed022bfd21c2710b9bc29ec1468c74561e7",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
