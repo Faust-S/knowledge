@@ -1,4 +1,4 @@
-name: D09 HOP T3 selected ending routes and six-work native release
+name: D09 HOP T3 actual selected ending rehearsal and six-work native release
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: c899deccb1bc92261122cecefff873ec0d4d892d
-      SUBJECT_PIN: 8708e69dc0ad119c6149977f8fc5eee8bd4e41c8
+      SITE_PIN: a7ae57d2a6d62abf65685ef82999919f1b0190c3
+      SUBJECT_PIN: d90c547d86d373f307680082dd4c57ad46dc9125
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=c899deccb1bc92261122cecefff873ec0d4d892d --revision subject=8708e69dc0ad119c6149977f8fc5eee8bd4e41c8 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=a7ae57d2a6d62abf65685ef82999919f1b0190c3 --revision subject=d90c547d86d373f307680082dd4c57ad46dc9125 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 1f3b31e1faf30cbeaaebfcada13a66054eb46000" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 73839bb604d68d632e47bc810c7ca30318fbce12" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -83,12 +83,15 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 444a8c814183949487a4f485c2a732444be0c84c
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-storyboard.ts)" = bef2c789194370419abc1924e77a7fc59c38d10c
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-framing.ts)" = 73194b2bd4a31b3ab6e0ff662d241a07fc2eebc9
-          test "$(git -C private-site rev-parse HEAD:src/lib/scene-navigation.ts)" = 791a34fdccfc2a445bd8c6d38365fee1a123787b
+          test "$(git -C private-site rev-parse HEAD:src/lib/scene-navigation.ts)" = 58b40fecdcf8c1141446b08ec3775ba9154712a3
+          test "$(git -C private-site rev-parse HEAD:src/components/workspace/PreviewOverlay.tsx)" = 318790dba037bc675a0397d46dd512668863c5bf
+          test "$(git -C private-site rev-parse HEAD:src/components/player/__tests__/ProjectPlayer.stage-dialogue.test.tsx)" = 2d0a9bc96c9b9a2ba80a2f3dd69d075556b8e507
+          test "$(git -C private-site rev-parse HEAD:src/components/player/ProjectPlayer.tsx)" = 409bd9d80ba5046b4b84882bce580fd59a79ccc8
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/curated-artworks.test.ts)" = dca00199bc5e3455f201a5ce2ed6cce9959fc027
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/SceneMontagePanel.tsx)" = f2c55c751af5ac50f8e8413487a261cffd3e3034
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/scene-navigation.test.ts)" = 3d63a2f7bdf1387cd2df03eb0ceb99a644e15599
-          test "$(git -C private-site rev-parse HEAD:src/components/workspace/StructurePanel.tsx)" = 8059c36c1ae6b102aecdaa6bed92ba08f37c3b38
-          test "$(git -C private-site rev-parse HEAD:src/components/workspace/__tests__/StructurePanel.montage.test.tsx)" = eee6fa7712715152ce6eba3f32a30f8151c08088
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/scene-navigation.test.ts)" = 79e65220e3f7f195437df924311ae422181b0175
+          test "$(git -C private-site rev-parse HEAD:src/components/workspace/StructurePanel.tsx)" = 2ae395b493592ad7e2296839980a0c42dcbcacc6
+          test "$(git -C private-site rev-parse HEAD:src/components/workspace/__tests__/StructurePanel.montage.test.tsx)" = b4e81ea0b9f979cc7e3e415838cc009b423d1c82
           test "$(git -C private-site rev-parse HEAD:src/lib/scene-artwork-summary.ts)" = 3bb5299775cb74f88ea28c6897951b2f82b7cb15
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-transfer.ts)" = 96eb60ca7715dbe9b08bd8ff0d05f8e4d0c7dc51
           test "$(git -C private-site rev-parse HEAD:src/lib/project-model.ts)" = 134eb69d335fb445e11b27a3e19128ddfa186cfc
@@ -139,7 +142,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/components/hop/FeaturedWorkPreparation.tsx)" = 964646581c82afb9bfb161f3c058c53a5392fbd7
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/FeaturedWorkPreparation.test.tsx)" = aa7cbea2fa9856c2fd00a61ba24326dc75dc48a7
           test "$(git -C private-site rev-parse HEAD:src/components/player/PlayerPage.tsx)" = 947e3c5cbc5d9cde2b44d5b84f8a1c111e3efef5
-          test "$(git -C private-site rev-parse HEAD:src/components/workspace/WorkspacePage.tsx)" = a87624c38ddc00f21527f0d78792e431dca6b4fd
+          test "$(git -C private-site rev-parse HEAD:src/components/workspace/WorkspacePage.tsx)" = eee32ec39791cf6eab1664371d301853d20de12a
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/featured-work-library.test.ts)" = 599cb102949de1e61a50779d5d197339f108f0be
           test "$(git -C private-site rev-parse HEAD:src/content/featured-work-library.ts)" = dbccbf2c329613e712f54b47fd52457549ecac17
           test "$(git -C private-site rev-parse HEAD:src/content/featured-work-progress.ts)" = 6f85abb56e25ff42fa5b1570a81d1f88dce87dfa
@@ -333,10 +336,32 @@ jobs:
             const line=msg.split("\n").filter(l=>l.includes(file)).map(l=>l.match(/:(\d+):(\d+)\)?\s*$/)).find(Boolean);
             console.log("D09_SCENE_DISCOVERY_FAILURE="+JSON.stringify({file,line:line?Number(line[1]):0,kind:/AssertionError|expected .* to /i.test(msg)?"ASSERTION":/timeout/i.test(msg)?"TIMEOUT":"OTHER"}));
           }
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests!==23||r.numTotalTests!==23||files.length!==2)process.exit(1);
+          if(!r.success||r.numFailedTests!==0||r.numPassedTests!==25||r.numTotalTests!==25||files.length!==2)process.exit(1);
           D09_SCENE_DISCOVERY
           test "$failed" = 0
           echo D09_SCENE_DISCOVERY=PASS
+      - name: Actual selected ending rehearsal in original player
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          area="$RUNNER_TEMP/d09-t3"
+          failed=0
+          npm test -- src/components/player/__tests__/ProjectPlayer.stage-dialogue.test.tsx -t "selected ending rehearsal" --maxWorkers=1 --reporter=json --outputFile="$area/ENDING-REHEARSAL.json" > "$area/ENDING-REHEARSAL.log" 2>&1 || failed=1
+          test -f "$area/ENDING-REHEARSAL.json"
+          node --input-type=module - "$area/ENDING-REHEARSAL.json" <<'D09_ENDING_REHEARSAL'
+          import {readFileSync} from "node:fs";
+          const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
+          console.log("D09_ENDING_REHEARSAL_TESTS="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
+          for(const f of r.testResults??[])for(const t of (f.assertionResults??[]).filter(t=>t.status==="failed")){
+            const msg=(t.failureMessages??[]).join("\n");
+            const line=msg.match(/ProjectPlayer\.stage-dialogue\.test\.tsx:(\d+):\d+/);
+            console.log("D09_ENDING_REHEARSAL_FAILURE="+JSON.stringify({line:line?Number(line[1]):0,kind:/AssertionError|expected .* to /i.test(msg)?"ASSERTION":/timeout/i.test(msg)?"TIMEOUT":"OTHER"}));
+          }
+          if(!r.success||r.numFailedTests!==0||r.numPassedTests!==5||(r.testResults??[]).length!==1)process.exit(1);
+          D09_ENDING_REHEARSAL
+          test "$failed" = 0
+          echo D09_ENDING_REHEARSAL=PASS
       - name: Complete authored works native construction and independent IWXA reopening
         id: whole_works
         if: ${{ success() && matrix.lane == 'production' }}
