@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 production journey UX and integrated qualification",
+  "site": "90d85025341af9de4feba2fb8a77d24e89fe3b23",
+  "domain": "ffe390681c312b4807cdfb8d9baaee96ce8217ff",
+  "siteTree": "5cccdf0d831a4a7a525092e8a8de16f9928bdc17",
+  "domainTree": "cd84c6375caaa3512b5bcf5bc44ead5d43efd2f4",
+  "scope": "production-ux-and-build",
+  "publish": false
+}
