@@ -1,7 +1,7 @@
 name: D10 ArtBazi T3 0.4.0 and materials qualification
 on:
   push:
-    branches: [ci/once/d10-t3-040-materials-b45616ee]
+    branches: [ci/once/d10-t3-040-crm-regression-5e403f92]
     paths: [.github/workflows/d10-artbazi-t3-source-ci.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: bd40be0b7c13a6fadddfb3c1a3ef04e796022faf
+          ref: 5e403f92012761857bcb49ac701cbe3d3661869b
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
