@@ -17,18 +17,20 @@ import { qualifyOriginalCompanySharedResultOnK036 } from "./qualify-k036-company
 import { PROJECT_PROCESS_PROTECTED_DECLARATIONS,PROJECT_PROCESS_PROTECTED_SCHEMA_IDS } from '../src/modules/base/owners/project-process-protected-declarations.mjs';
 import { qualifySignedProtectedRead } from "./qualify-k036-signed-protected-read.mjs";
 import { qualifyNativeSignedProtectedRead } from "./qualify-k036-native-signed-protected-read.mjs";
+import { qualifyPersonalSignedProtectedWrite } from "./qualify-k036-personal-signed-protected-write.mjs";
 import { ORIGINAL_COMPANY_RECORD_SCHEMA } from "../src/t3/original-company-workspace-persistence.mjs";
 
 const root = resolve(import.meta.dirname, "..");
+const personalSignedWriteMode=process.argv[2]==="--protected-personal-signed-write";
 const nativeSignedReadMode=process.argv[2]==="--protected-native-signed-read";
 const signedReadMode=process.argv[2]==="--protected-signed-read"||nativeSignedReadMode;
 const originalFetch=globalThis.fetch.bind(globalThis);
-const producerMode=process.argv[2]==="--protected-exchange-producers"||signedReadMode;
-const protectedCopy=process.argv[2]==="--protected-exchange-copy"||(producerMode&&!signedReadMode);
+const producerMode=process.argv[2]==="--protected-exchange-producers"||signedReadMode||personalSignedWriteMode;
+const protectedCopy=process.argv[2]==="--protected-exchange-copy"||(producerMode&&!signedReadMode&&!personalSignedWriteMode);
 const protectedClosure=process.argv[2]==="--protected-exchange-closure"||protectedCopy;
 const protectedLegacyFixture=process.argv[2]==="--protected-exchange-legacy-fixture";
 const protectedExchange=process.argv[2]==="--protected-exchange"||protectedClosure||protectedLegacyFixture;
-const protectedRoot=(signedReadMode||protectedExchange||process.argv[2]==="--protected-runtime")?resolve(process.argv[3]):null;
+const protectedRoot=(personalSignedWriteMode||signedReadMode||protectedExchange||process.argv[2]==="--protected-runtime")?resolve(process.argv[3]):null;
 const archive = join(root, "qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip");
 const archiveSha256 = "7075b8b9590ef1283e34ecb3c21dd9d1b7342697287e1aa150cd4f4a60860b68";
 const runtimeSha256 = "e1737245aba309e900203b458087ca07cb08d9ccc89901754e1122cbc9a01e78";
@@ -44,7 +46,7 @@ const expectReject = async (name, fn, codes) => {
   assert.ok(codes.includes(error.code), name + ": " + String(error.code) + " " + error.message);
   check(name, true);
 };
-const writerId = "qualification.c3.writer", readerId = "qualification.c3.reader";
+const writerId = personalSignedWriteMode?"iwxa.personal-agent.workspace":"qualification.c3.writer", readerId = "qualification.c3.reader";
 const anchorSchema = "qualification.c3.anchor", revisionSchema = "qualification.c3.revision";
 const workspace = "qualification-c3-ws", importedWorkspace = "qualification-c3-import";
 const anchor = "method-anchor";
@@ -216,7 +218,12 @@ try {
   same("connected actual runtime contract",[writer.runtime_version,writer.contract_version,writer.mode],["0.3.6","1.3.0","full"]);
   check("writer composite operation granted",writer.granted_operations.includes("t1.commitObjectGraph"));
   check("reader composite operation not granted",!reader.granted_operations.includes("t1.commitObjectGraph"));
-  if(nativeSignedReadMode){
+  if(personalSignedWriteMode){
+    report.observations.personalSignedProtectedWrite=await qualifyPersonalSignedProtectedWrite({
+      writer,anchorSchema,schemaVersion:version,serviceId:writerId,check,same,
+      reconnect:async()=>{runtime.__resetKernelStoreForTests();return connect();}});
+    report.status="PASS_PERSONAL_SIGNED_PROTECTED_WRITE_QUALIFICATION_ONLY";
+  }else if(nativeSignedReadMode){
     report.observations.nativeSignedProtectedRead=await qualifyNativeSignedProtectedRead({
       nativeRoot:resolve(process.argv[5]),originalFetch,writer,reader:await connect(historyReaderId),
       noGrantReader:reader,revisionSchema,schemaVersion:version,serviceId:writerId,check,same,expectReject});
@@ -435,5 +442,5 @@ try {
   const output=protectedRoot?process.argv[4]:process.argv[2];
   if(output)writeFileSync(output,JSON.stringify(report,null,2)+"\n");
   console.log(JSON.stringify(report,null,2));
-  process.exit(["PASS_PRIMITIVES_AND_OWNER_FIXTURE_ONLY","PASS_PROTECTED_ORIGINAL_OWNER_FIXTURE_ONLY","OBSERVED_PROTECTED_EXCHANGE_BOUNDARIES","PASS_PROTECTED_EXCHANGE_CLOSURE","PASS_PROTECTED_EXCHANGE_COPY","LEGACY_INCOMPLETE_FIXTURE_WRITTEN","PASS_SIGNED_PROTECTED_READ","PASS_NATIVE_SIGNED_PROTECTED_READ"].includes(report.status)?0:1);
+  process.exit(["PASS_PRIMITIVES_AND_OWNER_FIXTURE_ONLY","PASS_PROTECTED_ORIGINAL_OWNER_FIXTURE_ONLY","OBSERVED_PROTECTED_EXCHANGE_BOUNDARIES","PASS_PROTECTED_EXCHANGE_CLOSURE","PASS_PROTECTED_EXCHANGE_COPY","LEGACY_INCOMPLETE_FIXTURE_WRITTEN","PASS_SIGNED_PROTECTED_READ","PASS_NATIVE_SIGNED_PROTECTED_READ","PASS_PERSONAL_SIGNED_PROTECTED_WRITE_QUALIFICATION_ONLY"].includes(report.status)?0:1);
 }
