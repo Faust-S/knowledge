@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-material-pages",
+  "prepared_sha": "e320a5c6e74e695094a2ba3fa6d6b17db39d43ee",
+  "profile": "0.4.0-production-checkpoint-competing-revisions",
+  "revisions": {
+    "site": "a1632da165a642cd81d809c88de099624a50f2dd",
+    "subject": "792cdf8dd6b5ce04d0f83330d89192b4a1094a5f",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
