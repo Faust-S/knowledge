@@ -1,0 +1,20 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "18ac9dcb080c3aca9ef9457e7fec794918bd449a",
+  "site": "aaee7c0a900bfccef638f9e85673cd022bde55f7",
+  "siteTree": "510dc6aaa3a8186aa8ae23a85c646f07b3198e20",
+  "subject": "2b636260c314683fa5a9a89e752bdfbce21e2428",
+  "skills": "fc730f30fa7856a50e8a1edd489e23047558b3d7",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "d06Cost": "162bc31cf246ed5969a8df572de01ba6eaaa95df",
+  "d07Work": "a43b73bf5a512fd431e3c4221eb0a63d352ab999",
+  "d11Economics": "b38fcd3d32b92de6c2d9527bc514f9958cc17af5",
+  "d08Plan": "9004029859ebd69388bb7c7efc35f0892b8c70bd",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify five structured savings and portfolio calculations, monthly accrual timing, unattained goals, controlled static dependency retirement, exact input continuity and reconciled site source records."
+}
