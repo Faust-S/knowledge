@@ -11,10 +11,10 @@ concurrency:
   cancel-in-progress: false
 env:
   T2_PIN: '2a85af7bb28c84eba3e2a69f4191707d3347c107'
-  CORE_PIN: '2a15f5f5880e094090a8e31e537c64bba1643d92'
+  CORE_PIN: '1784373c26df65f46fe91694e5a5404d6518a3b9'
   T3_PIN: '8cc361f6c2caf805d076418a191aa2f4b92eb67a'
-  AGENT_PIN: '89c93273b2bf1d404ca8e88123034f061d3b0bb2'
-  CENTER_PIN: '227aa2e83446de6e9635eef7c52bc047c353bddc'
+  AGENT_PIN: '20848844e4c09078fefe3b78bfb21be532921b29'
+  CENTER_PIN: '6a01e580d6244059a2d6e39417eae968a34c5e1f'
   WITNESS_PIN: '2a15f5f5880e094090a8e31e537c64bba1643d92'
   SETUP_PIN: 'c10e193846a0ea4c73cabe3744aa7db82439d54e'
   KERNEL_CANDIDATE_ID: 'iwxa-kernel-k036-protected-history-20261129-candidate.2'
@@ -137,6 +137,7 @@ jobs:
           ./node_modules/.bin/tsc --noEmit --noUnusedLocals --noUnusedParameters > "$RUNNER_TEMP/admin06-unused.txt" 2>&1 || rc=$?
           cat "$RUNNER_TEMP/admin06-unused.txt"
           echo "CENTER_UNUSED_DECLARATION_DIAGNOSTICS_EXIT=$rc"
+          test "$rc" -eq 0
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           import path from 'node:path';
