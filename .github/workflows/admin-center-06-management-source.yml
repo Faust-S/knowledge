@@ -32,6 +32,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install exact desktop test dependencies before TypeScript-based tests
+        working-directory: private-agent/desktop
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/admin06-agent-desktop-deps.log"
+          trap 'rm -f "$log"' EXIT
+          npm ci --ignore-scripts --no-audit --no-fund >"$log" 2>&1 || { echo 'AGENT_DESKTOP_DEPENDENCIES=FAIL'; exit 1; }
+          echo 'AGENT_DESKTOP_DEPENDENCIES=PASS'
       - name: Verify exact Agent dispatcher and original readback contract (counts only)
         working-directory: private-agent
         shell: bash
@@ -74,6 +83,5 @@ jobs:
           set -euo pipefail
           log="$RUNNER_TEMP/admin06-agent-desktop.log"
           trap 'rm -f "$log"' EXIT
-          npm ci --ignore-scripts --no-audit --no-fund >"$log" 2>&1 || { echo 'AGENT_DESKTOP_DEPENDENCIES=FAIL'; exit 1; }
           npx --no-install tsc --noEmit >"$log" 2>&1 || { echo 'AGENT_DESKTOP_TYPECHECK=FAIL'; exit 1; }
           echo 'AGENT_DESKTOP_TYPECHECK=PASS'
