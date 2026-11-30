@@ -1,0 +1,84 @@
+name: Original unified corporate and protected Kernel distribution identity
+on:
+  push:
+    branches: ['ci/once/kernel-protected-history-candidate/2a85af7bb28c84eba3e2a69f4191707d3347c107']
+    paths: ['.github/workflows/admin06-unified-kernel-identity.yml']
+permissions:
+  contents: read
+jobs:
+  exact-distribution:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: 2a85af7bb28c84eba3e2a69f4191707d3347c107
+          path: exact-t2
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: b95ec5ae6c2391e7a38da749e560c8d961c73ef7
+          path: exact-workflow-owner
+          persist-credentials: false
+      - name: Reconstruct two independent original protected sources
+        run: |
+          test "$(git -C exact-t2 rev-parse HEAD)" = "2a85af7bb28c84eba3e2a69f4191707d3347c107"
+          test "$(git -C exact-workflow-owner rev-parse HEAD)" = "b95ec5ae6c2391e7a38da749e560c8d961c73ef7"
+          ROOT="$GITHUB_WORKSPACE/exact-t2"
+          BASE="$ROOT/t2/current/final-successor"
+          LOG="$RUNNER_TEMP/protected-history-build-private.log"
+          for number in 1 2; do
+            TARGET="$RUNNER_TEMP/protected-k036-$number"
+            mkdir "$TARGET"
+            node "$BASE/canonical-source/scripts/materialize-k035-atomic-graph-successor.mjs" "$BASE/canonical-source-inputs/k035-rc20/SOURCE_AUTHORITY.json" "$ROOT" "$TARGET/k035" >> "$LOG" 2>&1 || { echo K035_MATERIALIZE_FAIL; exit 1; }
+            node "$BASE/canonical-source/scripts/materialize-k036-atomic-graph-qualified.mjs" "$TARGET/k035" "$TARGET/k036" >> "$LOG" 2>&1 || { echo K036_MATERIALIZE_FAIL; exit 1; }
+            node "$BASE/canonical-source/scripts/create-k036-import-time-candidate.mjs" "$TARGET/k036" "$TARGET/timestamp" >> "$LOG" 2>&1 || { echo K036_TIMESTAMP_FAIL; exit 1; }
+            node "$BASE/canonical-source/scripts/create-k036-same-store-history-candidate.mjs" "$TARGET/timestamp" "$TARGET/db8" >> "$LOG" 2>&1 || { echo K036_DB8_FAIL; exit 1; }
+            node "$BASE/kernel-successors/k036-protected-object-history-candidate/create-candidate.mjs" "$TARGET/db8" "$TARGET/protected" >> "$LOG" 2>&1 || { echo PROTECTED_SOURCE_FAIL; exit 1; }
+            echo "ORIGINAL_SOURCE_$number=PASS"
+          done
+      - name: Build original Kernel twice from clean source trees
+        run: |
+          for number in 1 2; do
+            cd "$RUNNER_TEMP/protected-k036-$number/protected"
+            LOG="$RUNNER_TEMP/protected-history-build-$number-private.log"
+            npm ci --ignore-scripts --no-audit --no-fund > "$LOG" 2>&1 || { echo KERNEL_DEPENDENCIES_FAIL; exit 1; }
+            node scripts/build.mjs >> "$LOG" 2>&1 || { grep -oE 'TS[0-9]{4,5}|PROTECTED_[A-Z0-9_]+|[A-Z][A-Z0-9_]+_MISMATCH' "$LOG" | sort -u | head -n 15 || true; echo ORIGINAL_FULL_BUILD_FAIL; exit 1; }
+            echo "ORIGINAL_FULL_BUILD_$number=PASS"
+          done
+      - name: Original protected history and corporate return regression against the reconstructed source
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/protected-k036-1/protected"
+          LOG="$RUNNER_TEMP/protected-history-regression-private.log"
+          code=0
+          CI=true npx --no-install vitest run tests/same-workspace-event-merge.test.ts tests/same-store-event-history.test.ts tests/protected-revision.test.ts tests/runtime-bundle.integration.test.ts tests/contract-parity.test.ts tests/public-contract-parity.test.ts --reporter=dot > "$LOG" 2>&1 || code=$?
+          echo "UNIFIED_KERNEL_REGRESSION_EXIT=$code"
+          python - "$LOG" <<'PY'
+          import re,sys
+          s=re.sub(r'\x1b\[[0-9;]*m','',open(sys.argv[1],encoding='utf-8',errors='replace').read())
+          for line in s.splitlines():
+              if re.match(r'^\s*(Test Files|Tests)\s+(?:\d+\s+(?:passed|failed|skipped)\s*\|?\s*)+\(\d+\)',line):
+                  print(line.strip())
+          PY
+          test "$code" -eq 0
+      - name: Stage exact unaccepted distribution and observe immutable identity
+        run: |
+          CORE=exact-workflow-owner/packages/t3-core
+          python "$GITHUB_WORKSPACE/qualification/prepare-admin06-unified-kernel.py" "$CORE/qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip" "$RUNNER_TEMP/protected-k036-1/protected/dist" "$RUNNER_TEMP/protected-k036-2/protected/dist" "$RUNNER_TEMP/protected-candidate-dist"
+      - name: Remove all private sources and generated candidates
+        if: always()
+        run: rm -rf exact-t2 exact-workflow-owner "$RUNNER_TEMP/protected-k036-1" "$RUNNER_TEMP/protected-k036-2" "$RUNNER_TEMP/protected-candidate-dist" "$RUNNER_TEMP"/protected-history-*-private.log
