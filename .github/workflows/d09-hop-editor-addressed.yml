@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable editor request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-editor-addressed --profile hop-editor-linked-detail-type-diagnostics --revision site=7f4fdbbf3b254c35ff8814e714ea0b6f8dab6224 --revision subject=f33c5fd685c8475f8f5ca4002164cc932d26139d --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-editor-addressed --profile hop-editor-linked-detail-type-locations --revision site=7f4fdbbf3b254c35ff8814e714ea0b6f8dab6224 --revision subject=f33c5fd685c8475f8f5ca4002164cc932d26139d --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout original site at exact revision
         uses: actions/checkout@v4
         with:
@@ -95,15 +95,7 @@ jobs:
           else
             grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/d09-editor/types.log" | sort | uniq -c | head -30 || true
             # Publish only allowlisted source indices, line/column and diagnostic code.
-            python3 - "$RUNNER_TEMP/d09-editor/types.log" <<'D09_TYPES'
-            import re,sys,json
-            files=["src/lib/pixel-native-layer-motion.ts","src/lib/__tests__/pixel-native-detail.test.ts","src/components/hop/PixelLayerStudio.tsx","src/components/hop/PixelLinkedDetailEditor.tsx","src/components/hop/__tests__/PixelLayerStudio.test.tsx"]
-            for line in open(sys.argv[1],encoding="utf-8",errors="replace"):
-                m=re.match(r"([^\s]+)\((\d+),(\d+)\): error TS(\d+):",line)
-                if m:
-                    p,row,col,code=m.groups()
-                    print("D09_EDITOR_TYPE_LOCATION="+json.dumps(dict(file=files.index(p) if p in files else -1,line=int(row),column=int(col),code=int(code))))
-            D09_TYPES
+            python3 -c 'import re,sys,json; files=["src/lib/pixel-native-layer-motion.ts","src/lib/__tests__/pixel-native-detail.test.ts","src/components/hop/PixelLayerStudio.tsx","src/components/hop/PixelLinkedDetailEditor.tsx","src/components/hop/__tests__/PixelLayerStudio.test.tsx"]; matches=[m for line in open(sys.argv[1],encoding="utf-8",errors="replace") if (m:=re.match(r"([^\s]+)\((\d+),(\d+)\): error TS(\d+):",line))]; [print("D09_EDITOR_TYPE_LOCATION="+json.dumps(dict(file=files.index(p) if p in files else -1,line=int(row),column=int(col),code=int(code)))) for p,row,col,code in (m.groups() for m in matches)]' "$RUNNER_TEMP/d09-editor/types.log"
             echo D09_EDITOR_TYPES=FAIL
             exit 1
           fi
