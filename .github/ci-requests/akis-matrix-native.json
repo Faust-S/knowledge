@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "akis-matrix-native",
+  "prepared_sha": "2c7fc8eb90fbd561b4ece126d6f0c6c271b32b55",
+  "profile": "s03-regeneration-localize",
+  "revisions": {
+    "science": "52ec66ece2ce0b8ab8e4ebcf0121162465b5bdef"
+  }
+}
