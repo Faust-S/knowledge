@@ -1,0 +1,19 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "a9ff3dfeceb5889faa5dea260ad0f10c47dbd54f",
+  "site": "452decb0ae3c8943a8beb0fad9c0588e357d07dd",
+  "siteTree": "8a024b06d15a974ac8bf109f016d11db6da21c05",
+  "subject": "72c6ac1c299d90f5a9f8997b5436293acd164607",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "d06Cost": "162bc31cf246ed5969a8df572de01ba6eaaa95df",
+  "d07Work": "a43b73bf5a512fd431e3c4221eb0a63d352ab999",
+  "d11Economics": "b38fcd3d32b92de6c2d9527bc514f9958cc17af5",
+  "d08Plan": "9004029859ebd69388bb7c7efc35f0892b8c70bd",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Repeat source qualification of 218 structured connections after correcting literal currency insertion; no release build."
+}
