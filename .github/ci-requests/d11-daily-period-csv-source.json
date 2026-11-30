@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-daily-period-csv-source",
+  "prepared_sha": "d045d8df0da3098589ad648ede353ff86b5d18da",
+  "profile": "daily-period-csv-source",
+  "revisions": {
+    "domain": "7d894863ff6cd637e5cd2edcded4635c9e96a310",
+    "site": "aceed8a21d5a8262803232e9c54145bd86dd681a"
+  }
+}
