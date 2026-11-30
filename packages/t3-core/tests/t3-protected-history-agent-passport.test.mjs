@@ -36,6 +36,6 @@ test('wrong product, production domain, existing wildcard or collision refused',
 test('candidate passport cannot acquire protected producer writes from an arbitrary receipt',()=>{
  const x=fixture(),before=structuredClone(x);
  assert.throws(()=>registerInstalledAgentProtectedHistoryWrite({...x,activationReceipt:{},
-  kernelIdentity:{releaseAccepted:true}}),{code:'PROJECT_PROCESS_SOURCE_WRITE_ACTIVATION_PENDING'});
+  kernelRoot:'/not-an-accepted-runtime'}),{code:'PROJECT_PROCESS_SOURCE_WRITE_ACTIVATION_PENDING'});
  assert.deepEqual(x,before);
 });

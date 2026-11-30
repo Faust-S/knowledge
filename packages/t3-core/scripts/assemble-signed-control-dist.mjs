@@ -16,6 +16,7 @@ import {materializeDomainMode} from './materialize-t3-domain-mode.mjs';
 import {companyExchangeServiceId,originalCompanyExchangePassport} from "../src/t3/company-exchange-profile.mjs";
 import {PROJECT_PROCESS_PROTECTED_DECLARATIONS,PROJECT_PROCESS_PROTECTED_SCHEMA_IDS} from '../src/modules/base/owners/project-process-protected-declarations.mjs';
 import {projectProcessProtectedActivationGateStatus,T3_040_PROTECTED_ACTIVATION_SUBJECT} from '../src/modules/base/owners/project-process-source-owner.mjs';
+import {assertQualifiedKernelArtifact} from '../src/factory2/products/domain-completion/independent-browser-witness.mjs';
 
 // The original D3 recipient writes this exact Object through T2
 // commitObjectGraph. Register only in an installed original Admin D3 dist.
@@ -237,12 +238,17 @@ export function registerInstalledAgentProtectedHistoryRead({domain,config,passpo
 // Producer admission uses the same original owner gate as native dispatch.
 // Do not use it in qualification-only assembly of an unaccepted archive.
 // The caller must also have passed the accepted-distribution byte verifier.
-export function registerInstalledAgentProtectedHistoryWrite({domain,config,passport,kernelIdentity,activationReceipt}){
+export function registerInstalledAgentProtectedHistoryWrite({domain,config,passport,kernelRoot,activationReceipt}){
   projectProcessProtectedActivationGateStatus({activationReceipt});
   const subject=T3_040_PROTECTED_ACTIVATION_SUBJECT;
-  if(kernelIdentity?.releaseAccepted!==true||kernelIdentity?.artifactId!==subject.kernelArtifactId||
+  // Verify actual bytes via the ORIGINAL accepted-release registry, never a
+  // caller-supplied releaseAccepted flag or the qualification-only selector.
+  const kernelIdentity=assertQualifiedKernelArtifact(kernelRoot,{kernel:subject.kernelVersion,
+    contract:subject.runtimeContractVersion,artifactId:subject.kernelArtifactId});
+  if(kernelIdentity?.artifactId!==subject.kernelArtifactId||
      kernelIdentity?.archiveSha256!==subject.kernelArchiveSha256||
-     kernelIdentity?.runtimeSha256!==subject.kernelRuntimeSha256)
+     kernelIdentity?.sourceSubjectSha256!==activationReceipt.kernelSourceSha256||
+     kernelIdentity?.files?.find(row=>row.path==='_iwxa/runtime/0.3.6/runtime.js')?.sha256!==subject.kernelRuntimeSha256)
     fail('ORIGINAL_AGENT_PROTECTED_ACCEPTED_ARTIFACT_REQUIRED');
   // Candidate read registration and exact declarations remain unchanged.
   // A future accepted build supplies the same service-specific schema rows.

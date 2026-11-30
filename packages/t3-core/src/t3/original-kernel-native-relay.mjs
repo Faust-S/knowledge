@@ -124,11 +124,17 @@ export function createOriginalKernelNativeRelay({
     check(!closed&&live&&live.epoch===epoch&&live.sessionId===sessionId&&
       live.grants.granted_operations.includes(METHODS[method]),
       "T3_D3_ORIGINAL_KERNEL_NOT_CONNECTED");
-    if(live.profile==="PERSONAL_WORKFLOW_WRITE"&&!READ_METHODS.has(method)){
-      check(method==="commitObjectGraph"&&activationReceipt!==null&&
-        assertProtectedProjectProcessGraphCommit(args[0],live.workspaceId)===true,
-        "T3_PROTECTED_OWNER_COMMAND_REQUIRED");
-      projectProcessProtectedActivationGateStatus({activationReceipt});
+    if(live.profile==="PERSONAL_WORKFLOW_WRITE"){
+      const requestedWorkspace=["listObjects","listAssets","commitObjectGraph"].includes(method)
+        ?args[0]?.workspace_id:args[0];
+      check(protectedWorkspaceFor(epoch)===live.workspaceId&&requestedWorkspace===live.workspaceId,
+        "T3_PROTECTED_OWNER_SCOPE_CHANGED");
+      if(!READ_METHODS.has(method)){
+        check(method==="commitObjectGraph"&&activationReceipt!==null&&
+          assertProtectedProjectProcessGraphCommit(args[0],live.workspaceId)===true,
+          "T3_PROTECTED_OWNER_COMMAND_REQUIRED");
+        projectProcessProtectedActivationGateStatus({activationReceipt});
+      }
     }
     const mayWait=pending!==null&&READ_METHODS.has(method)&&READ_METHODS.has(pending.method);
     check(pending===null||mayWait,"T3_D3_ORIGINAL_KERNEL_OPERATION_IN_PROGRESS");

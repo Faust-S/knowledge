@@ -6,8 +6,9 @@ import {assertT3ProtectedProjectProcessActivationSubject,T3_040_PROTECTED_ACTIVA
 import {createOriginalKernelNativeRelay} from '../src/t3/original-kernel-native-relay.mjs';
 const subject=T3_040_PROTECTED_ACTIVATION_SUBJECT;
 const receipt=()=>({currentT3Subject:{...subject,coreSourceCommit:'1'.repeat(40),coreTreeSha:'2'.repeat(40),
- nativeSourceCommit:'3'.repeat(40),agentSourceCommit:'4'.repeat(40),preAcceptanceDistSha256:'a'.repeat(64)},
- kernelSourceSha256:subject.kernelRuntimeSha256,releaseZipSha256:'a'.repeat(64)});
+ nativeSourceCommit:'3'.repeat(40),agentSourceCommit:'4'.repeat(40),preAcceptanceDistSha256:'a'.repeat(64),
+ kernelSourceSha256:'c'.repeat(64),workspaceSha256:'d'.repeat(64),productGraphSha256:'e'.repeat(64)},
+ kernelSourceSha256:'c'.repeat(64),workspaceSha256:'d'.repeat(64),productGraphSha256:'e'.repeat(64),releaseZipSha256:'a'.repeat(64)});
 test('current subject pins the published T3 0.4 and exact protected candidate runtime bytes',()=>{
  const pkg=JSON.parse(readFileSync(new URL('../package.json',import.meta.url)));
  const kernel=JSON.parse(readFileSync(new URL('../scripts/protected-k036-candidate-identity.json',import.meta.url)));
@@ -24,7 +25,8 @@ test('historic subject, changed platform, artifact, contract, core and release i
   r=>r.currentT3Subject.kernelVersion='0.3.5',r=>r.currentT3Subject.runtimeContractVersion='1.2.0',
   r=>r.currentT3Subject.kernelRuntimeSha256='b'.repeat(64),r=>r.currentT3Subject.platformArchiveSha256='b'.repeat(64),
   r=>r.currentT3Subject.coreTreeSha='bad',r=>r.releaseZipSha256='b'.repeat(64),
-  r=>r.kernelSourceSha256='c'.repeat(64),r=>r.currentT3Subject.extra=true];
+  r=>r.kernelSourceSha256=subject.kernelRuntimeSha256,r=>r.workspaceSha256='a'.repeat(64),
+  r=>r.productGraphSha256='a'.repeat(64),r=>r.currentT3Subject.extra=true];
  for(const change of changes){const r=receipt();change(r);
   assert.throws(()=>assertT3ProtectedProjectProcessActivationSubject(r),{code:'PROJECT_PROCESS_T3_CURRENT_SUBJECT_MISMATCH'});}
 });

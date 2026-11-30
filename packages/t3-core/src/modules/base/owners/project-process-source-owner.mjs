@@ -243,11 +243,14 @@ export function assertT3ProtectedProjectProcessActivationSubject(receipt){
   const fixed=T3_040_PROTECTED_ACTIVATION_SUBJECT;
   const exact=s&&typeof s==='object'&&!Array.isArray(s)&&
     Object.keys(fixed).every(key=>s[key]===fixed[key])&&
-    Object.keys(s).length===Object.keys(fixed).length+5&&
+    Object.keys(s).length===Object.keys(fixed).length+8&&
     ['coreSourceCommit','coreTreeSha','nativeSourceCommit','agentSourceCommit'].every(key=>
       typeof s[key]==='string'&&/^[a-f0-9]{40}$/.test(s[key]))&&
-    typeof s.preAcceptanceDistSha256==='string'&&/^[a-f0-9]{64}$/.test(s.preAcceptanceDistSha256)&&
-    receipt.kernelSourceSha256===s.kernelRuntimeSha256&&
+    ['preAcceptanceDistSha256','kernelSourceSha256','workspaceSha256','productGraphSha256'].every(key=>
+      typeof s[key]==='string'&&/^[a-f0-9]{64}$/.test(s[key]))&&
+    receipt.kernelSourceSha256===s.kernelSourceSha256&&
+    receipt.workspaceSha256===s.workspaceSha256&&
+    receipt.productGraphSha256===s.productGraphSha256&&
     receipt.releaseZipSha256===s.preAcceptanceDistSha256;
   if(!exact)throw new ProjectProcessSourceOwnerError(
     'Exact T3 0.4.0 / K036 protected release subject required; historical K035 acceptance cannot be reused',
