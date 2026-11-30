@@ -1,0 +1,21 @@
+{
+  "site": "d07bc071ee1f98f9fac9cc2869aace676ce8fc95",
+  "siteTree": "650516c5bbdba4b7b9b09ce463ab3ddaab97de3d",
+  "owner": "4df21492e6fd92d40f483b553e2a968f455dd7b1",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "coreTree": "a47dcb97a932a9cc77b8870fdbba87bedd349ab3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "archive": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+  "profile": "t3-040-production-landmarks-exact",
+  "attempt": 1,
+  "ownerTree": "ad5be3ca41d55868c46bfa5e7487777fe7e0c9b7",
+  "addressedControlRun": 46406793512,
+  "addressedControlJob": 141807120397,
+  "previousFailedRun": 46459589608,
+  "schema": "IWXA_CI_ONCE/1",
+  "priorExactTechnicalRun": 46459589608,
+  "priorExactTechnicalJob": 141991842282,
+  "workflow": "d06-production-landmark-gate",
+  "prepared": "720d0f7c8d4ce80bbdb6bd40344953a7bbf0e676",
+  "reason": "Exact D06 integrated candidate: publication artwork cleanup, report preview, user-facing copy and transfer selection/projection corrections. Preserve every existing qualification gate and original T3 inputs. No private artifact delivery or product acceptance."
+}
