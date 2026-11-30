@@ -4,7 +4,7 @@ on:
     branches:
       - 'ci/once/d07-production-ux/928db7045d3f815bc4e6a7c8aef28e6e2e49ef5b'
     paths:
-      - '.github/ci-requests/d07-production-ux.json'
+      - '.github/ci-requests/d07-production-ux-928db704.json'
 permissions:
   contents: read
 concurrency:
@@ -32,10 +32,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-production-ux.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-production-ux-928db704.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-production-ux.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-production-ux-928db704.json', encoding='utf-8') as f:
               value = json.load(f)
           assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 production journey UX and integrated qualification","site":"928db7045d3f815bc4e6a7c8aef28e6e2e49ef5b","domain":"ffe390681c312b4807cdfb8d9baaee96ce8217ff","siteTree":"2db88898d336effe487fe0ae1e1b284df74fccf1","domainTree":"cd84c6375caaa3512b5bcf5bc44ead5d43efd2f4","scope":"production-ux-and-build","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
