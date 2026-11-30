@@ -1,0 +1,49 @@
+# Exact native witness 46443180296 already PASS on the production-equivalent parent.
+# Only the public portable test launcher changed. No private sources in this job.
+name: Admin Center 0.6 portable first-run regression
+on:
+  push:
+    branches: ['ci/once/kernel-protected-history-candidate/2a85af7bb28c84eba3e2a69f4191707d3347c107']
+    paths: ['.github/workflows/admin06-portable-final-regression.yml']
+permissions:
+  contents: read
+env:
+  CORE_PIN: '36ba3b7ac4267c265dac54b507239e1b57a09d44'
+  NATIVE_PASSED_PIN: '9cb7dbb0e07961d04ff3079b5670747a3a77062b'
+jobs:
+  portable-regression:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CORE_PIN }}
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify production-equivalent candidate and test launcher
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if((& git rev-parse HEAD).Trim() -cne $env:CORE_PIN){throw 'ADMIN06_CORE_PIN_CHANGED'}
+          $changed=@(& git diff --name-only $env:NATIVE_PASSED_PIN $env:CORE_PIN)
+          if($changed.Count -ne 1 -or $changed[0] -cne 'packages/t3-core/scripts/run-t3-product-core-tests.mjs'){throw 'ADMIN06_NATIVE_PASS_NOT_TRANSFERABLE'}
+          Write-Host 'ADMIN06_PRODUCTION_EQUIVALENCE=PASS'
+      - name: Original first-run tests and all portable product tests
+        shell: pwsh
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference='Stop'
+          & npm.cmd ci --ignore-scripts --no-audit --no-fund
+          if($LASTEXITCODE -ne 0){throw 'ADMIN06_DEPS_FAIL'}
+          & npm.cmd run build
+          if($LASTEXITCODE -ne 0){throw 'ADMIN06_BUILD_FAIL'}
+          & npm.cmd run typecheck
+          if($LASTEXITCODE -ne 0){throw 'ADMIN06_TYPES_FAIL'}
+          & npm.cmd run test:first-run
+          if($LASTEXITCODE -ne 0){throw 'ADMIN06_FIRST_RUN_FAIL'}
+          & npm.cmd run test:product:core
+          if($LASTEXITCODE -ne 0){throw 'ADMIN06_PORTABLE_REGRESSION_FAIL'}
+          Write-Host 'ADMIN06_PORTABLE_REGRESSION=PASS'
