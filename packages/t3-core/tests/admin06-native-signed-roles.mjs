@@ -69,7 +69,9 @@ function child(command,args,env,workRoot){
  const result=spawnSync(command,args,{cwd:workRoot,env,encoding:'utf8',windowsHide:true,
    timeout:120000,maxBuffer:512*1024});
  if(result.status!==0){
-   const code=(result.stdout??'').match(/(?:G4_EMPLOYEE_BOOTSTRAP_FAILURE_CODE|ADMIN06_NATIVE_ROLE_WORKER_FAILURE)\s+([A-Z0-9_]{3,120})/);
+   const workerPhase=(result.stdout??'').match(/^ADMIN06_NATIVE_ROLE_WORKER_FAILURE_PHASE ([A-Z0-9_]{3,100})\r?$/m);
+   if(workerPhase)console.log('ADMIN06_NATIVE_ROLE_CHILD_PHASE='+workerPhase[1]);
+   const code=(result.stdout??'').match(/^(?:G4_EMPLOYEE_BOOTSTRAP_FAILURE_CODE|ADMIN06_NATIVE_ROLE_WORKER_FAILURE)\s+([A-Z0-9_]{3,120})\r?$/m);
    if(code)console.log('ADMIN06_NATIVE_ROLE_CHILD_CODE='+code[1]);
    throw Error('ADMIN06_NATIVE_ROLE_CHILD_FAILED');
  }
@@ -395,7 +397,20 @@ export async function qualifyNativeSignedRoles({kernel,workRoot}){
        ADMIN06_NATIVE_ROLE_PUBLISHER_TRUST:seat.trustPath,
        ADMIN06_NATIVE_ROLE_PUBLISHER_FINGERPRINT:seat.fingerprint,
        ADMIN06_NATIVE_ROLE_PUBLISHER_LICENSE:seat.licensePath}:{})},workRoot);
-   const receipt=runWorker('RECEIVE'),cold=runWorker('COLD');
+   phase('WORKER_IPC_RECEIVE');
+   const receipt=runWorker('RECEIVE');
+   assert.equal(receipt.verified,true);
+   if(seat){
+     assert.equal(receipt.deniedBeforeTrust,true);
+     assert.equal(receipt.deniedBeforeLicense,true);
+     assert.equal(receipt.entitlementVerified,true);
+     assert.equal(receipt.kernelGateVerified,true);
+     publicResult('ADMIN06_NATIVE_WORKER_SEAT_DENIAL_BEFORE_TRUST',true);
+     publicResult('ADMIN06_NATIVE_WORKER_SEAT_DENIAL_BEFORE_LICENSE',true);
+     publicResult('ADMIN06_NATIVE_WORKER_SEAT_JIT_RECEIVE',true);
+   }
+   phase('WORKER_IPC_COLD');
+   const cold=runWorker('COLD');
    assert.equal(receipt.verified,true);assert.equal(cold.verified,true);
    assert.equal(receipt.submissionId,cold.submissionId);
    publicResult('ADMIN06_NATIVE_WORKER_SIGNED_TASK_COLD',true);
@@ -403,8 +418,9 @@ export async function qualifyNativeSignedRoles({kernel,workRoot}){
      assert.equal(receipt.deniedBeforeLicense,true);
      assert.equal(receipt.entitlementVerified,true);
      assert.equal(cold.entitlementVerified,true);
-     publicResult('ADMIN06_NATIVE_WORKER_SEAT_DENIAL_BEFORE_LICENSE',true);
+     assert.equal(cold.kernelGateVerified,true);
      publicResult('ADMIN06_NATIVE_WORKER_SEAT_JIT_COLD',true);
+     publicResult('ADMIN06_NATIVE_WORKER_SEAT_REQUIRES_ATTACHED_KERNEL',true);
    }
 
    phase('MANAGER_COLD_READBACK');
