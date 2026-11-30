@@ -13,14 +13,15 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: read
+  actions: read
 jobs:
   release:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false)
     runs-on: ubuntu-24.04
     timeout-minutes: 110
     env:
-      SITE_PIN: 0be0dcea2e5a49d02ccd775353612a5a56030dd2
-      SITE_TREE: 69d705db6d1e77ba65fbb725be67011ba128800a
+      SITE_PIN: bfa93e5a02e0692b4a8cab3540b26f664d010d25
+      SITE_TREE: efb50e8c76022c04d80785e84c758f6ec4fd523e
       SUBJECT_PIN: b3a9541e8f71fa2609ff33a3a6e5d572beebfd0d
       SKILLS_PIN: bc6bdefd01e61e9f745030282d5c330ee80eeb01
       T2_PIN: 9c64951cd78411283e8a416641c36d71e169fc1d
@@ -30,6 +31,7 @@ jobs:
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       ASSISTANT_TREE: 9dbe6273b2e38f4dec5c984257fd9e782de18cdf
       PLATFORM_SHA: 808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964
+      ARTBAZY_PRERENDER_WORKERS: '3'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     steps:
@@ -42,7 +44,19 @@ jobs:
       - name: Verify deliberate immutable request before private checkout
         working-directory: ci-harness
         run: |
-          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-artbazy-site-release --profile artbazy-integrated-site-release --revision site=0be0dcea2e5a49d02ccd775353612a5a56030dd2 --revision subject=b3a9541e8f71fa2609ff33a3a6e5d572beebfd0d --revision t2=9c64951cd78411283e8a416641c36d71e169fc1d --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision skills=bc6bdefd01e61e9f745030282d5c330ee80eeb01
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-artbazy-site-release --profile artbazy-integrated-site-release --revision site=bfa93e5a02e0692b4a8cab3540b26f664d010d25 --revision subject=b3a9541e8f71fa2609ff33a3a6e5d572beebfd0d --revision t2=9c64951cd78411283e8a416641c36d71e169fc1d --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision skills=bc6bdefd01e61e9f745030282d5c330ee80eeb01
+      - name: Require successful baseline delivery before the optimized experiment
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          set +x
+          if [[ "$(gh api repos/Faust-S/knowledge/actions/runs/46405014855 --jq '.id == 46405014855 and .head_sha == "3f65589615d0cb1ae658773b4a68e12acf016acb" and .status == "completed" and .conclusion == "success"')" != true ]]; then
+            echo BASELINE_RELEASE=NOT_SUCCESSFUL
+            exit 1
+          fi
+          echo BASELINE_RELEASE=PASS
       - name: Identify exact private GitHub source access before build
         shell: bash
         env:
@@ -94,7 +108,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 0be0dcea2e5a49d02ccd775353612a5a56030dd2
+          ref: bfa93e5a02e0692b4a8cab3540b26f664d010d25
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -198,9 +212,17 @@ jobs:
           umask 077
           stage="$RUNNER_TEMP/artbazy-release"
           cd private-site
+          run_phase() {
+            local label="$1"; shift
+            if [[ "$label" == ARTBAZY_ONE_DIST ]]; then
+              "$@" 2>&1 | tee "$stage/$label.log" | awk '/^PRERENDER_PROGRESS completed=[0-9]+ total=[0-9]+ ok=[0-9]+ fail=[0-9]+ workers=[1-4]$/ { print; fflush() }'
+            else
+              "$@" >"$stage/$label.log" 2>&1
+            fi
+          }
           phase() {
             local label="$1"; shift
-            if "$@" >"$stage/$label.log" 2>&1; then
+            if run_phase "$label" "$@"; then
               echo "$label=PASS"
             else
               echo "$label=FAIL"
@@ -222,6 +244,7 @@ jobs:
             ['VITE_BUILD_ERROR',/error during build:|Build failed in|error when starting dev server/i],
             ['PRE_RENDER_STARTED',/\[prerender\] rendering \d+ routes/],
             ['PRE_RENDER_SERVER',/\[prerender\] static server:/],
+            ['PRE_RENDER_404_FAILED',/\[prerender-404\] done\. fail=1/],
             ['PRE_RENDER_COMPLETE',/\[prerender\] done\. ok=\d+ fail=0/],
             ['PUBLIC_LINK_CHECK_STARTED',/\[check:links\] inspecting/],
             ['APACHE_LINK_GATE',/\[htaccess:fail\]/],
@@ -267,7 +290,8 @@ jobs:
           # Use the product's single standard release command, not an independent assembly path.
           phase SOURCE_LINKS npm run check:source-links
           phase SOURCE_LINK_TESTS npm run test:source-links
-          phase STATIC_CAPTURE_TESTS node --test scripts/capture-static-document.test.mjs
+          phase STATIC_RENDER_CONTRACT npm run test:prerender
+          phase CABINET_TASK_CONTINUITY node --test runtime/artbazy-module/cabinet-operational-decision.test.mjs
           phase RELEASE_CONTRACT npm run test:release:transaction
           phase ASSISTANT_IDENTITY node --test scripts/artbazy-original-assistant.test.mjs
           echo "RUNNER_MEMORY_KIB=$(awk '/^MemTotal:/{print $2}' /proc/meminfo)"

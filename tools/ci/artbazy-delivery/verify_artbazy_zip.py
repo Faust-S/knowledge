@@ -21,7 +21,7 @@ PINS = {
     'proofs': {'google16dce79d77367d6f.html': 'e00d88abdf9eac6d343e8f90163f165886f5034e',
                'yandex_95e23e45501e02eb.html': '98101d34a80c463b6ad8c7e2a7feb5cbc51f020c'},
 }
-SITE_COMMIT = '0be0dcea2e5a49d02ccd775353612a5a56030dd2'
+SITE_COMMIT = 'bfa93e5a02e0692b4a8cab3540b26f664d010d25'
 KERNEL = '_iwxa/runtime/0.3.6/runtime.js'
 SKILLS = 'assets/artbazy-assistant-skills.json'
 MANIFEST = 't3-offline-manifest.json'
