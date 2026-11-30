@@ -17,8 +17,8 @@ jobs:
     permissions:
       contents: read
     env:
-      SITE: 'd07bc071ee1f98f9fac9cc2869aace676ce8fc95'
-      SITE_TREE: '650516c5bbdba4b7b9b09ce463ab3ddaab97de3d'
+      SITE: 'd0233f462f36a9c6458b41a436c94bda43fe515e'
+      SITE_TREE: '32070c4a7994f997e3738e9f41aac2f73ae51e04'
       OWNER: '4df21492e6fd92d40f483b553e2a968f455dd7b1'
       OWNER_TREE: 'ad5be3ca41d55868c46bfa5e7487777fe7e0c9b7'
       CORE: '55bce290ae6ae46504ce3952112d9ec80792b2a3'
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: 'd07bc071ee1f98f9fac9cc2869aace676ce8fc95'
+          ref: 'd0233f462f36a9c6458b41a436c94bda43fe515e'
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
@@ -290,9 +290,16 @@ jobs:
             failed=1
             echo D06_Q_SOURCE_CHECK=FAIL
           fi
-          # Independent regression and compilation still execute on the exact
-          # unmodified source when a source-level assertion fails. The failure
-          # is retained in the full gate; no automatic repair or PASS override.
+          # The previous exact candidate passed all functional and production
+          # checks. Do not repeat expensive builds while source checks fail.
+          if [ "$source_failed" -ne 0 ]; then
+            echo D06_Q_COMPLETE_STATIC_GATE=FAIL
+            echo D06_Q_SUBJECT_TEST=NOT_RUN
+            echo D06_Q_STATIC_BUILD=NOT_RUN
+            echo D06_Q_STATIC_CHECK=NOT_RUN
+            echo D06_Q_STATIC_E2E=NOT_RUN
+            exit 1
+          fi
           run_stage SUBJECT_TEST npm run test || failed=1
           if run_stage STATIC_BUILD npm run build:static; then
             build_ok=1
@@ -325,7 +332,7 @@ jobs:
             node --input-type=module - "$RUNNER_TEMP/d06-e2e.private.json" <<'JS' || failed=1
           import {readFileSync} from "node:fs";
           const {stats}=JSON.parse(readFileSync(process.argv[2],"utf8"));
-          const valid=Number.isSafeInteger(stats?.expected)&&stats.expected>=120&&
+          const valid=Number.isSafeInteger(stats?.expected)&&stats.expected>=122&&
             ["unexpected","flaky","skipped"].every(key=>stats[key]===0);
           console.log("D06_Q_E2E_COVERAGE="+(valid?"PASS":"FAIL"));
           if(!valid)process.exitCode=1;
