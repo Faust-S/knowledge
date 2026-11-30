@@ -1,4 +1,4 @@
-name: D04 T3 0.4.0 training detail source and dist qualification
+name: D04 T3 0.4.0 activity study source and dist qualification
 on:
   workflow_dispatch:
   push:
@@ -31,9 +31,9 @@ jobs:
         run: |
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d04-t3-training-detail-qualification \
-            --profile t3-040-training-detail-source-and-dist \
-            --revision site=d5a986262fb336bcffff6f8fa96547d76423ca71 \
-            --revision subject=c137acd916b32e4c9d416fa3d61aeb328c549bcc \
+            --profile t3-040-activity-study-source-and-dist \
+            --revision site=361e2b4336a1c3d72050e09670d22dbaec461817 \
+            --revision subject=4ff0ee8ad86df0d1cb92755724f8042047be6fdd \
             --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
             --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Confirm existing authorized access to private source
@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: d5a986262fb336bcffff6f8fa96547d76423ca71
+          ref: 361e2b4336a1c3d72050e09670d22dbaec461817
           token: ${{ secrets.DOMEN }}
           path: d04-private/site
           persist-credentials: false
@@ -52,7 +52,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed
-          ref: c137acd916b32e4c9d416fa3d61aeb328c549bcc
+          ref: 4ff0ee8ad86df0d1cb92755724f8042047be6fdd
           token: ${{ secrets.DOMEN }}
           path: d04-private/subject
           persist-credentials: false
@@ -74,10 +74,10 @@ jobs:
       - name: Verify immutable identities and canonical nutrition copies
         run: |
           set -euo pipefail
-          test "$(git -C d04-private/site rev-parse HEAD)" = "d5a986262fb336bcffff6f8fa96547d76423ca71"
-          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "5b27d7232bbd3b28ef09dd4c05dd14284061d155"
-          test "$(git -C d04-private/subject rev-parse HEAD)" = "c137acd916b32e4c9d416fa3d61aeb328c549bcc"
-          test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "9e6efb3a63d3f17eb2d3d32cedede5e4ee45a813"
+          test "$(git -C d04-private/site rev-parse HEAD)" = "361e2b4336a1c3d72050e09670d22dbaec461817"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "61a60bac56b05872442e9570240f714dad26e03c"
+          test "$(git -C d04-private/subject rev-parse HEAD)" = "4ff0ee8ad86df0d1cb92755724f8042047be6fdd"
+          test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "46c1de62cf351a98aa4ca385c8926d6326088e73"
           test "$(git -C original-platform rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
           test "$(git -C original-platform rev-parse HEAD^{tree})" = "defba0b7f2074bc8bd2ac6a981495454be9f7fbe"
           test "$(git -C d04-private/assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
@@ -87,6 +87,13 @@ jobs:
           for name in TRAINING_PLAN_FACT_V0_1.mjs TRAINING_PLAN_FACT_V0_1.d.mts TRAINING_EXERCISE_CATALOG_V0_1.json TRAINING_EXERCISE_CATALOG_V0_1.mjs TRAINING_EXERCISE_CATALOG_V0_1.d.mts TRAINING_SESSION_RESULT_V0_1.mjs TRAINING_SESSION_RESULT_V0_1.d.mts TRAINING_PROGRESS_V0_1.mjs TRAINING_PROGRESS_V0_1.d.mts TRAINING_PROGRAM_RESULT_V0_1.mjs TRAINING_PROGRAM_RESULT_V0_1.d.mts; do
             cmp --silent "d04-private/site/src/lib/$name" "d04-private/subject/docs/life-os/$name"
           done
+          for name in LIFE_ACTIVITY_CONTEXT_V0_1.mjs LIFE_ACTIVITY_CONTEXT_V0_1.d.mts; do
+            cmp --silent "d04-private/site/src/lib/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          for name in LIFE_RETROSPECTIVE_V0_1.mjs LIFE_RETROSPECTIVE_V0_1.d.mts; do
+            cmp --silent "d04-private/site/t2-site-module/bazmed/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          echo D04_CANONICAL_ACTIVITY_STUDY=4/4
           echo D04_CANONICAL_TRAINING=11/11
           echo D04_CANONICAL_NUTRITION=12/12
           echo D04_EXACT_REVISIONS=PASS
