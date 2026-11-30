@@ -140,8 +140,8 @@ def execute(engine, digest, root, port, scope, request):
             bool(detail.get("summary", "").strip()) and detail.get("performed_external_actions") is False,
             "ADMIN06_REAL_MANAGEMENT_RESULT_REQUIRED")
     # Start admission, scheduler preflight and final provider preflight.
-    # One immutable employee source is read once at each gate in this case.
-    require(len(port.admissions) == 3 and port.page_calls == 3 and
+    # The existing fixture returns two pages of one complete source per gate.
+    require(len(port.admissions) == 3 and port.page_calls == 3 * len(REPORT) and
             all(row["objectiveSha256"] == select["objectiveSha256"] and
                 row["sources"] == request["sources"] for row in port.admissions),
             "ADMIN06_SOURCE_RECHECK_AT_INFERENCE_REQUIRED")
