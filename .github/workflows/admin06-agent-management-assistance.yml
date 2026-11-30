@@ -10,7 +10,7 @@ concurrency:
   group: admin06-agent-management-assistance-source
   cancel-in-progress: false
 env:
-  AGENT_PIN: 'd71038b9aa967ff2e5780a5ad6adbd2a920a1673'
+  AGENT_PIN: 'a6d64b0647c4c0863b5dd078501f0c5b9365aedb'
   PYTHONDONTWRITEBYTECODE: '1'
   PYTHONUTF8: '1'
 jobs:
