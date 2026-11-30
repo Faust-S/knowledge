@@ -1,7 +1,7 @@
-name: D10 CRM addressed qualification
+name: D10 analytics identity addressed qualification
 on:
   push:
-    branches: [ci/once/d10-crm-addressed-996eabe4]
+    branches: [ci/once/d10-analytics-identity-4f64baf9]
     paths: [.github/workflows/d10-artbazi-crm-addressed-ci.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 996eabe4123bfefa1f4c9ea668e433cf06d55309
+          ref: 4f64baf90bb2a464f5ad3d6ba2b7b68449afefef
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -283,7 +283,7 @@ jobs:
             exit 1
           fi
           rm -f "$log"
-      - name: CASE009 and RevOps addressed browser routes
+      - name: CASE009 CASE010 and RevOps addressed browser routes
         if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
         working-directory: site
         shell: bash
@@ -292,7 +292,7 @@ jobs:
         run: |
           failed=0
           passed=0
-          for script in d10-case009-pipeline-kernel-browser d10-revops-action-kernel-browser; do
+          for script in d10-case009-pipeline-kernel-browser d10-case010-quotes-kernel-browser d10-revops-action-kernel-browser; do
             log="$RUNNER_TEMP/d10-t3-$script.log"
             if timeout --kill-after=10s 300s node "scripts/tests/$script.mjs" > "$log" 2>&1; then
               echo "D10_ADDRESSED_ROUTE_$script=PASS"
@@ -301,13 +301,39 @@ jobs:
               echo "::error::D10_ADDRESSED_ROUTE_$script=FAIL"
               failed=1
             fi
-            grep -E '^D10_(CASE009_KERNEL|REVOPS_LIVE)_[A-Z_]+=PASS$' "$log" || true
+            grep -E '^D10_(CASE009_KERNEL|CASE010_KERNEL|REVOPS_LIVE)_[A-Z_]+=PASS$' "$log" || true
             grep -E '^D10_CASE009_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
             grep -E '^D10_REVOPS_LIVE_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|FAILED_LINE=[0-9]+:[0-9]+)$' "$log" || true
             grep -E '^D10_CASE009_LOSS_FILTER_PROBE=' "$log" || true
+            grep -E '^D10_CASE009_PANEL_COUNTS=[0-9:]+
             rm -f "$log"
           done
-          echo "D10_ADDRESSED_ROUTES_PASSED=$passed/2"
+          echo "D10_ADDRESSED_ROUTES_PASSED=$passed/3"
+          exit "$failed"
+      - name: Delete private build logs
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$RUNNER_TEMP"/d10-t3-*.log "$RUNNER_TEMP/d10-inquiry-import-browser.log"
+          rm -f "$RUNNER_TEMP"/d10-t3-*_journey.count "$RUNNER_TEMP"/d10-t3-other_journeys.count
+          rm -rf "$RUNNER_TEMP/d10-t2-before-t3-dist" "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/d10-portable"
+ "$log" || true
+            grep -E '^D10_CASE010_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)
+            rm -f "$log"
+          done
+          echo "D10_ADDRESSED_ROUTES_PASSED=$passed/3"
+          exit "$failed"
+      - name: Delete private build logs
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$RUNNER_TEMP"/d10-t3-*.log "$RUNNER_TEMP/d10-inquiry-import-browser.log"
+          rm -f "$RUNNER_TEMP"/d10-t3-*_journey.count "$RUNNER_TEMP"/d10-t3-other_journeys.count
+          rm -rf "$RUNNER_TEMP/d10-t2-before-t3-dist" "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/d10-portable"
+ "$log" || true
+            rm -f "$log"
+          done
+          echo "D10_ADDRESSED_ROUTES_PASSED=$passed/3"
           exit "$failed"
       - name: Delete private build logs
         if: always()
