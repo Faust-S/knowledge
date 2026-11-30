@@ -1,4 +1,4 @@
-name: D09 HOP addressed editor transaction
+name: D09 HOP addressed fragment operations
 on:
   push:
     branches: ['ci/once/d09-hop-editor-addressed/**']
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: 1146379e1ef37fd199dda66a63160dfd930019b2
-      SUBJECT_PIN: c42903ad6fafad66ec65c6815339991eb92682c2
+      SITE_PIN: 847efc34a6092dbf3756b1e04573fac6a412c01b
+      SUBJECT_PIN: c9dda3e4f5af724fc01d17d11869c1d9b16a30d3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable editor request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-editor-addressed --profile hop-editor-save-transaction --revision site=1146379e1ef37fd199dda66a63160dfd930019b2 --revision subject=c42903ad6fafad66ec65c6815339991eb92682c2 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-editor-addressed --profile hop-editor-fragment-operations --revision site=847efc34a6092dbf3756b1e04573fac6a412c01b --revision subject=c9dda3e4f5af724fc01d17d11869c1d9b16a30d3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout original site at exact revision
         uses: actions/checkout@v4
         with:
@@ -53,9 +53,12 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = e2819af5193e9dbbf7e8d933320d91dbfa37bb73
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelAvatarEditor.tsx)" = 605100bed68eba099ce9e359235f84a434f95e9e
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 19272b88aa74986e38efc6f45760a3c714208110
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelAvatarEditor.tsx)" = f235eeb5bc1e0cbd6d45f92261300987db82a281
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelAvatarEditor.test.tsx)" = ebc1e3cc9bb9ddd7e8c4e9cbcd3f78e3807333b7
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-avatar.ts)" = 1e14d574c8700eeffdb090a37ddcaa0b74632a97
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-region.test.ts)" = bd7e3cf26d5443b17141a0d230fbd0333c943121
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelRegionEditor.test.tsx)" = 3fcfa49f07ca3a778fde051f1a9c6eeecaf0d958
           test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
           test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf
           node --input-type=module -e 'import {readFileSync} from "node:fs"; if(JSON.parse(readFileSync("private-site/runtime/t3-platform/0.4.0/release.json","utf8")).skills.sourceCommit!==process.env.SUBJECT_PIN)process.exit(1)'
@@ -75,7 +78,7 @@ jobs:
           set -euo pipefail
           area="$RUNNER_TEMP/d09-editor"
           failed=0
-          npm test -- src/components/hop/__tests__/PixelAvatarEditor.test.tsx src/components/hop/__tests__/PixelCommandReview.test.tsx src/components/hop/__tests__/PixelAvatarAssistantContext.test.tsx src/lib/__tests__/pixel-command-preview.test.ts --maxWorkers=1 --reporter=json --outputFile="$area/tests.json" > "$area/tests.log" 2>&1 || failed=1
+          npm test -- src/components/hop/__tests__/PixelAvatarEditor.test.tsx src/components/hop/__tests__/PixelCommandReview.test.tsx src/components/hop/__tests__/PixelAvatarAssistantContext.test.tsx src/lib/__tests__/pixel-command-preview.test.ts src/lib/__tests__/pixel-region.test.ts src/components/hop/__tests__/PixelRegionEditor.test.tsx --maxWorkers=1 --reporter=json --outputFile="$area/tests.json" > "$area/tests.log" 2>&1 || failed=1
           test -f "$area/tests.json"
           node --input-type=module - "$area/tests.json" <<'D09_EDITOR'
           import {readFileSync} from "node:fs";
@@ -87,7 +90,7 @@ jobs:
             console.log("D09_EDITOR_FILE="+JSON.stringify({index:i,passed:tests.filter(t=>t.status==="passed").length,failed:tests.filter(t=>t.status==="failed").length}));
             for(const [j,t] of tests.entries())if(t.status==="failed"){const m=(t.failureMessages??[]).join("\n");console.log("D09_EDITOR_FAILURE="+JSON.stringify({file:i,test:j,line:Number(m.match(/\.test\.tsx?:(\d+)/)?.[1]??0),kind:/AssertionError|expected .* to /i.test(m)?"ASSERTION":/timeout/i.test(m)?"TIMEOUT":"OTHER"}));}
           }
-          if(!r.success||r.numFailedTests!==0||r.numPendingTests!==0||r.numPassedTests!==30||r.numTotalTests!==30||files.length!==4)process.exit(1);
+          if(!r.success||r.numFailedTests!==0||r.numPendingTests!==0||r.numPassedTests!==38||r.numTotalTests!==38||files.length!==6)process.exit(1);
           D09_EDITOR
           test "$failed" = 0
           echo D09_EDITOR_TARGETED=PASS
