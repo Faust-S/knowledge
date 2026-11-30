@@ -62,6 +62,17 @@ jobs:
           grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log"
           (cd private-agent; python -c 'from tools.t3_one_core_payload import prepared_original_native_employee_owner_payload,PROTECTED_HISTORY_CANDIDATE_ID; rows=prepared_original_native_employee_owner_payload("../private-t3",qualification_kernel_candidate=PROTECTED_HISTORY_CANDIDATE_ID); assert any(name.endswith("/management-analysis-admission.mjs") for name,_ in rows); print("ORIGINAL_OWNER_STAGE_PASS",len(rows))') >"$log" 2>&1 || { echo ORIGINAL_OWNER_STAGE_FAIL; exit 1; }
           grep -E '^ORIGINAL_OWNER_STAGE_PASS [0-9]+$' "$log"
+      - name: Install exact Agent Core schema validation dependencies
+        working-directory: private-agent
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/agent-management-checks/deps.log"
+          grep -E '^(attrs|jsonschema|jsonschema-specifications|referencing|rpds-py)==' requirements.txt >"$RUNNER_TEMP/agent-management-checks/core-requirements.txt"
+          test "$(wc -l < "$RUNNER_TEMP/agent-management-checks/core-requirements.txt")" -eq 5
+          python -m pip install -r "$RUNNER_TEMP/agent-management-checks/core-requirements.txt" >"$log" 2>&1 || { echo AGENT_CORE_SCHEMA_DEPS_FAIL; exit 1; }
+          python -c 'from runtime.durable_automation import DurableAutomation' >"$log" 2>&1 || { echo AGENT_CORE_SCHEMA_IMPORT_FAIL; exit 1; }
+          echo AGENT_CORE_SCHEMA_DEPENDENCIES_PASS
       - name: Existing Python Task route and optional management source
         working-directory: private-agent
         shell: bash
