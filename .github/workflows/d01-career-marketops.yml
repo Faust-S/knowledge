@@ -175,6 +175,7 @@ jobs:
           set -eu
           npm run build:product:t3 >"$RUNNER_TEMP/d01-d08-build.log" 2>&1 || {
             echo D01_D08_BUILD_FAILED
+            node --input-type=module -e 'import {navigationTests} from "./scripts/build-learn-public-stage.mjs";import {spawnSync} from "node:child_process";const run=spawnSync(process.execPath,["--test","--test-reporter=tap",...navigationTests],{encoding:"utf8",maxBuffer:32*1024*1024});for(const l of (run.stdout||"").split("\n"))if(/^not ok [0-9]+ /.test(l))console.log(l.slice(0,150));console.log("D01_DIAGNOSTIC_EXIT="+run.status)' || true
             grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_:]+|error TS[0-9]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-d08-build.log" | sort -u | head -70 || true
             grep -Eo '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-d08-build.log" | head -40 || true
             grep -E '^✖ |^ℹ (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-d08-build.log" | sed -E 's/^(✖).*/\1 FAILED_TEST/' | head -50 || true
