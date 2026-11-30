@@ -1,0 +1,6 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "Obtain original K036 locked test-only IndexedDB dependency for exact recipient runtime acceptance",
+  "package": "fake-indexeddb@6.2.5",
+  "integrity": "sha512-CGnyrvbhPlWYMngksqrSSUT1BAVP49dZocrHuK0SvtR0D5TMs5wP0o3j7jexDJW01KSadjBp1M/71o/KR3nD1w=="
+}
