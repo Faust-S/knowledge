@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "akis-matrix-native",
+  "prepared_sha": "3c09050ad840fad02700ec0f1224c6e85f37bebd",
+  "profile": "s03-source-and-economic-replay",
+  "revisions": {
+    "science": "f188dc749120eadd06f3c071201f92b4576c7be9"
+  }
+}
