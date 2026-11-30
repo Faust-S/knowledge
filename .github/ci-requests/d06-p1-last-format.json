@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "site": "4943a4463f8f15f86471ede0bc87c0541cd7fac7",
+  "siteTree": "2549119ef81357013f2cec751a29c42c66da756b",
+  "profile": "p1-last-format-exact-leading-type-union",
+  "attempt": 1,
+  "formatRun": 46411773261,
+  "formatJob": 141824232405,
+  "workflow": "d06-p1-last-format",
+  "prepared": "8e63b0735ed708a6d18657d693109082868be96c",
+  "reason": "Finish the remaining locked Prettier formatting; allow the exact redundant leading type-union separator only; no private output or archive delivery"
+}
