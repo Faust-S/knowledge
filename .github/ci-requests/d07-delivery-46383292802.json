@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 deliver exact previously qualified dist bytes to existing recipient",
+  "site": "76828bc88ec4a0ec8eee9a8fea14c69e494564fa",
+  "siteTree": "31b7c38aecedcec490b62bdce3627ee484246928",
+  "domain": "ffe390681c312b4807cdfb8d9baaee96ce8217ff",
+  "domainTree": "cd84c6375caaa3512b5bcf5bc44ead5d43efd2f4",
+  "qualification": "46383292802",
+  "distTree": "0011569afbab2006350b6047e6185df08ab111d42427bea4a1186dced19693a4",
+  "retainedTree": "c45fa7e296f65cd0b24204a2fcaff72eeff1be5488b3f59575c349ed167c7c4c",
+  "scope": "exact-dist-delivery",
+  "publish": "ciphertext-only"
+}
