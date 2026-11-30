@@ -210,6 +210,19 @@ def cold(engine, digest, root, port, scope):
             detail["accepted_artifact_digest"] == proof["acceptedDigest"] and
             before == {p.name: file_sha(p) for p in records.glob("*.json")} and
             len(port.admissions) == 0, "ADMIN06_COLD_REOPEN_REPLAY_OR_CHANGED")
+    # Optional local bridge to the existing original Kernel qualification.
+    # This is not an export/authority operation. It carries only the exact
+    # cold-read Core callback and the original selection on this disposable
+    # runner. No artifact upload, reconstructed JSON, or public log content.
+    if os.environ.get("ADMIN06_RETAIN_COLD_SOURCE") == "1":
+        bridge = {"schema": "ADMIN06_SOURCE_TEST_COLD_BRIDGE/1",
+                  "selection": preview["selection"], "source": source,
+                  "proof": proof, "authorityFixture": True}
+        require(bridge["selection"]["contentSha256"] == proof["contentSha256"],
+                "ADMIN06_COLD_BRIDGE_DIGEST_CHANGED")
+        with (root / "cold-publication-source.json").open("x", encoding="utf-8") as out:
+            json.dump(bridge, out, ensure_ascii=False, sort_keys=True)
+        print("ADMIN06_COLD_SOURCE_BRIDGE_READY")
     print("ADMIN06_REAL_CORE_MANAGEMENT_COLD_NO_REPLAY_PASS")
 
 
