@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-t3-training-detail-qualification",
+  "prepared_sha": "9be41cf3812f850c20caa2c34dcd7c4994f47969",
+  "profile": "t3-040-protocol-release-regression-repair",
+  "revisions": {
+    "site": "5d10bd5597975e30de7ae8d12f265e7bc18d81ca",
+    "subject": "c131bafbaa21f249d2ad79ad726a5eea93db3bbc",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
