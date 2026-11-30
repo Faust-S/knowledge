@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-material-pages",
+  "prepared_sha": "5a99cf02f3ccbaa3199d26aa35c81706066a3ecf",
+  "profile": "0.4.0-product-next-ux-audit",
+  "revisions": {
+    "site": "6bacb343f049b82acf77e482bc9e8f9a2a863018",
+    "subject": "ac73ff56d0f1baa5f6d0b735f67d2680b15d9ccc",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
