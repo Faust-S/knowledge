@@ -14,7 +14,11 @@ import {qualifyProjectProcessSourceOwnerWithHarness} from '../src/modules/base/o
 import {createWorkspaceMethodAuthoringPort} from '../src/t3/workspace-method-authoring.mjs';
 import {canonicalStringify} from '../src/persistence/canonical-codec.mjs';
 
-export async function qualifyPersonalSignedProtectedWrite({writer,reconnect,anchorSchema,schemaVersion,serviceId,check,same}){
+// A physical browser witness supplies only the database enumeration through
+// its disposable transport; all persistence still belongs to original K036.
+// Existing Node qualification keeps its original IndexedDB substrate.
+export async function qualifyPersonalSignedProtectedWrite({writer,reconnect,anchorSchema,schemaVersion,serviceId,check,same,
+ listDatabases=()=>indexedDB.databases()}){
  const ws='workspace:personal:qualification',projectId='procurement',materialId='offers';
  const authority=createPersonalWorkspaceQualificationAuthority({workspaceId:ws});
  const clock=authority.clock,time=new Date(clock()).toISOString(),later=new Date(clock()+1000).toISOString();
@@ -110,7 +114,7 @@ export async function qualifyPersonalSignedProtectedWrite({writer,reconnect,anch
   recordId:'denied-r2',baseRevisionId:completed.method.projectRef.recordId,knowledgeAt:new Date(clock()+3000).toISOString()}));
  check('revoked ACTION leaves original DATA reader intact',dispatched===7&&
   (await reopened.listProjectMethods()).some(row=>row.projectId===projectId));
- same('only original Kernel database observed',(await indexedDB.databases()).map(d=>d.name),['iwxa-local']);
+ same('only original Kernel database observed',(await listDatabases()).map(d=>d.name),['iwxa-local']);
  return {status:'PASS',actualRuntime:true,realSignedPersonalProofs:authority.proofs,
   graphDispatches:dispatched,originalRuntimeReconnect:true,partialRevisionRecoveryAfterReconnect:true,retainedExactRequest:true,physicalBrowser:false,
   productionWriteActivation:false,productionGrant:false,qualificationHarnessOnly:true};
