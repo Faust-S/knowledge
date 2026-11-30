@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-t3-040-release",
+  "prepared_sha": "893bafcaf260039f57a5037a0f9131402350daba",
+  "profile": "t3-040-learn-source-runtime-registry-only",
+  "revisions": {
+    "site": "c1efbd543be97a3bfae5884dff00cb4ed2607af2",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "learn": "c645691029397df46f40d85a392298fcc9ef2da3"
+  }
+}
