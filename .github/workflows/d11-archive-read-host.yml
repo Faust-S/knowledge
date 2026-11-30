@@ -1,0 +1,79 @@
+name: D11 version-aware existing Host read qualification
+on:
+  push:
+    branches: ['ci/once/d11-archive-read-host/**']
+    paths: ['.github/ci-requests/d11-archive-read-host.json']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit exact request
+        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-archive-read-host --profile archive-read-host --revision domain=5cdd8dd9562442406c6e2f4d25ae57c1c5df0af4 --revision site=a1757dec7f577393b2968cf92ea116b5bd9f01c4
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics
+          ref: 5cdd8dd9562442406c6e2f4d25ae57c1c5df0af4
+          token: ${{ secrets.DOMEN }}
+          path: domain
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics.ru
+          ref: a1757dec7f577393b2968cf92ea116b5bd9f01c4
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify both exact revisions and canonical mirrors
+        shell: bash
+        run: |
+          set -eu
+          test "$(git -C domain rev-parse HEAD)" = "5cdd8dd9562442406c6e2f4d25ae57c1c5df0af4"
+          test "$(git -C site rev-parse HEAD)" = "a1757dec7f577393b2968cf92ea116b5bd9f01c4"
+          python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          m=json.loads(Path("site/runtime/d11-module/operations/source.json").read_text())
+          assert m["sourceCommit"] == "5cdd8dd9562442406c6e2f4d25ae57c1c5df0af4"
+          assert len(m["files"]) == 56
+          assert len({r["localPath"] for r in m["files"]}) == 56
+          for r in m["files"]:
+              for repo, path in [("domain",r["sourcePath"]),("site",r["localPath"])]:
+                  assert subprocess.check_output(["git","-C",repo,"rev-parse","HEAD:"+path],text=True).strip() == r["blob"]
+          print("D11_OPERATIONAL_MIRRORS=56/56 PASS")
+          PY
+      - name: Verify canonical and native read-only routes
+        shell: bash
+        run: |
+          set -eu
+          run_tests() {
+            label="$1"; shift
+            logfile="$RUNNER_TEMP/d11-$label.log"
+            set +e
+            node --test --test-reporter=tap "$@" > "$logfile" 2>&1
+            code=$?
+            set -e
+            echo "$label"
+            grep -E '^# (tests|pass|fail|skipped|cancelled|todo) [0-9]+$' "$logfile" || true
+            sed -nE 's/^not ok ([0-9]+).*/failed case \1/p' "$logfile"
+            rm -f "$logfile"
+            return "$code"
+          }
+          status=0
+          (cd domain && run_tests original tests/os-order-stock-control.test.mjs tests/os-order-stock-observation.test.mjs tests/os-observation-correction.test.mjs) || status=1
+          (cd domain && run_tests carryover tests/os-internal-observation-opening-carryover.test.mjs) || status=1
+          (cd site && run_tests host tests/d11-operational-observation-port.test.mjs tests/d11-observation-browse.test.mjs tests/d11-operational-pulse-ui.test.mjs tests/d11-coverage-navigation.test.mjs tests/d11-period-observation-ui.test.mjs) || status=1
+          test "$status" -eq 0
+      - name: Remove private inputs
+        if: always()
+        shell: bash
+        run: rm -rf domain site
