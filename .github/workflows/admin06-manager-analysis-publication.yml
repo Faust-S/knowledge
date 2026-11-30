@@ -1,0 +1,29 @@
+name: Original One Core management analysis publication
+on:
+  push:
+    branches: ['ci/once/kernel-protected-history-candidate/2a85af7bb28c84eba3e2a69f4191707d3347c107']
+    paths: ['.github/workflows/admin06-manager-analysis-publication.yml']
+permissions:
+  contents: read
+concurrency:
+  group: admin06-manager-analysis-publication
+  cancel-in-progress: false
+jobs:
+  original-workspace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '22b4dc0e6b56b340d693cbf84072998307d0c23c'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Existing original Workspace Object and Event owner
+        working-directory: packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '22b4dc0e6b56b340d693cbf84072998307d0c23c'
+          node --test tests/t3-original-management-analysis-publication.test.mjs tests/t3-original-company-workspace-persistence.test.mjs tests/t3-company-workspace-readback.test.mjs
