@@ -1,4 +1,4 @@
-name: D09 HOP T3 verified standing silhouette perspective staging
+name: D09 HOP T3 P1 saved literary copy cold reopening
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,7 +22,7 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: f5ff34a28a2ddfc49d91f3e71344ce3081e2bacb
+      SITE_PIN: f75cfbc8315669671adb311b136817703c7d8ebc
       SUBJECT_PIN: 7383a80cca2e634d806b7f88126a22c8e4b91c68
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=f5ff34a28a2ddfc49d91f3e71344ce3081e2bacb --revision subject=7383a80cca2e634d806b7f88126a22c8e4b91c68 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=f75cfbc8315669671adb311b136817703c7d8ebc --revision subject=7383a80cca2e634d806b7f88126a22c8e4b91c68 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 261fe573e8a45316ef2c8832206f3595619997c7" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 9a34d68324ba70cc869e2203da8d8e591d22f6bc" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -124,6 +124,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/harbor-route-witnesses.ts)" = cc4b2ec641d1fe06a03c21f1c9b3a1303ed91508
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/native-authored-route-coverage.ts)" = fff3bc151a44315c5771f01c36635cc92c6501f9
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-dialogue-text.ts)" = c0ece3f322b01bfa601144a721e1b1c54ad546cb
+          test "$(git -C private-site rev-parse HEAD:scripts/qualify-literary-copy-iwxa.ts)" = a2139fa18b7e6d2b657ea399552795f02427e77c
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-arrangement.ts)" = 91dfad21bee6f3f51b432f4afea1a65da6e9417d
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-placement-command.test.ts)" = ce4e09bb1329790668e39e31e1d18f7992a3b87e
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-perspective-arrangement.test.ts)" = 46c7a89cea86b4ac1888e29f9dfb930b4127722a
@@ -135,7 +136,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/__tests__/WorkDialogueRevisionPanel.test.tsx)" = 9a09c4c36dff35a9de4dafd2c634d38aae4b28ac
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-dialogue-text.test.ts)" = 50f90484856ef9df13335e49b2826700a7e10ca1
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/inspector/StageDialogueStudio.tsx)" = de8868af137bd649731f05e99ed672c2836ac731
-          test "$(git -C private-site rev-parse HEAD:src/components/workspace/inspector/__tests__/StageDialogueStudio.test.tsx)" = 7ba0ffb436e49286becae363d25b0a69077c0d15
+          test "$(git -C private-site rev-parse HEAD:src/components/workspace/inspector/__tests__/StageDialogueStudio.test.tsx)" = aa86c194869a8187eef6bb177e23a5ae79932dcf
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/composed-route-witnesses.ts)" = 302cb166a4457e40a75560a92ceaa1229105e09a
           test "$(git -C private-site rev-parse HEAD:src/templates/__tests__/harbor-after-storm.test.ts)" = 7c05090ef8239acf8c8ee1c2825361800d47a271
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/rgba-png.ts)" = 69841edd1b6deac21a0e0d237e73492cfeefed8b
@@ -458,7 +459,11 @@ jobs:
           area="$RUNNER_TEMP/d09-t3"
           failed=0
           for work in seventh-bell-theatre harbor-after-storm forgotten-doors signal-in-silence map-of-tides cloud-garden; do
-            if node_modules/.bin/tsx scripts/qualify-authored-works-iwxa.ts "$work" > "$area/FULL-WORK-$work.log" 2>&1; then
+            args=("$work")
+            if [ "$work" = "harbor-after-storm" ]; then
+              args+=("$area/P1-HARBOR-SOURCE.iwxa")
+            fi
+            if node_modules/.bin/tsx scripts/qualify-authored-works-iwxa.ts "${args[@]}" > "$area/FULL-WORK-$work.log" 2>&1; then
               grep '^D09_FULL_WORK_IWXA ' "$area/FULL-WORK-$work.log"
               grep '^D09_PREPARED_WORK_OPEN ' "$area/FULL-WORK-$work.log"
               if [ "$work" = "harbor-after-storm" ]; then
@@ -517,6 +522,43 @@ jobs:
             fi
           done
           exit "$failed"
+      - name: P1 save edited independent literary copy and cold native reopening
+        id: p1_literary_cold
+        if: ${{ !cancelled() && steps.whole_works.outcome == 'success' && matrix.lane == 'production' }}
+        working-directory: private-site
+        shell: bash
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          area="$RUNNER_TEMP/d09-t3"
+          source="$area/P1-HARBOR-SOURCE.iwxa"
+          copy="$area/P1-HARBOR-EDITED.iwxa"
+          evidence="$area/P1-HARBOR-EVIDENCE.json"
+          for mode in edit cold; do
+            if ! node_modules/.bin/tsx scripts/qualify-literary-copy-iwxa.ts "$mode" "$source" "$copy" "$evidence" > "$area/P1-LITERARY-$mode.log" 2>&1; then
+              echo "D09_P1_LITERARY_PHASE $mode FAIL"
+              node --input-type=module - "$area/P1-LITERARY-$mode.log" <<'D09_P1_FAILURE'
+          import {readFileSync} from "node:fs";
+          const log=readFileSync(process.argv[2],"utf8");
+          console.log("D09_P1_LITERARY_FAILURE="+JSON.stringify({kind:/heap out of memory/i.test(log)?"MEMORY":/AssertionError/.test(log)?"ASSERTION":/PACKAGE_LIMIT_EXCEEDED/.test(log)?"PACKAGE_LIMIT":"EXECUTION",line:Number(log.match(/qualify-literary-copy-iwxa\.ts:(\d+)/)?.[1]??0)}));
+          D09_P1_FAILURE
+              exit 1
+            fi
+          done
+          node --input-type=module - "$area/P1-LITERARY-edit.log" "$area/P1-LITERARY-cold.log" <<'D09_P1_GATE'
+          import {readFileSync} from "node:fs";
+          const read=(file,prefix)=>{
+            const rows=readFileSync(file,"utf8").split("\n").filter(l=>l.startsWith(prefix)).map(l=>JSON.parse(l.slice(prefix.length)));
+            if(rows.length!==1)process.exit(1);
+            return rows[0];
+          };
+          const edit=read(process.argv[2],"D09_P1_LITERARY_SAVED "),cold=read(process.argv[3],"D09_P1_LITERARY_COLD ");
+          for(const row of [edit,cold])if(row.scenes!==79||row.routeWitnesses!==350||row.endingWitnesses!==5||!Number.isSafeInteger(row.assets)||row.assets<=0||!Number.isSafeInteger(row.occurrences)||row.occurrences<=0)process.exit(1);
+          if(edit.assets!==cold.assets||edit.occurrences!==cold.occurrences||!edit.previewUnchanged||!edit.discardUnchanged||!edit.independentCopy||!Number.isSafeInteger(edit.archiveBytes)||edit.archiveBytes<=0||!cold.independentProcess||!cold.allObjectsRestored||!cold.allMediaRestored||!cold.editedDialogueRestored)process.exit(1);
+          console.log("D09_P1_LITERARY_SAVED "+JSON.stringify(edit));
+          console.log("D09_P1_LITERARY_COLD "+JSON.stringify(cold));
+          D09_P1_GATE
+          echo D09_P1_LITERARY_COLD=PASS
       - name: Physical prepared-work inventory contract
         working-directory: private-site
         run: |
@@ -935,6 +977,7 @@ jobs:
         if: ${{ !cancelled() && matrix.lane == 'production' }}
         run: |
           test "${{ steps.whole_works.outcome }}" = success
+          test "${{ steps.p1_literary_cold.outcome }}" = success
       - name: Remove private inputs, site and evidence
         if: always()
         shell: bash
