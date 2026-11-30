@@ -1,4 +1,4 @@
-name: D09 HOP illustrated letters and eight native card mechanisms
+name: D09 HOP whole artwork composition, illustrated letters and native brush
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru:9443
             preview: '1'
     env:
-      SITE_PIN: 0f8023b26c72cb622bc96dce97ae95ab6906d263
-      SUBJECT_PIN: 9f209ee0f3c55a896c9d457cb08b80aae8b08d06
+      SITE_PIN: dac70745dfc9f61878b98d8669665d0322bdbcdb
+      SUBJECT_PIN: 9f5294ad97ff034ab0cf77946e4a2ac132b5a9fd
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-four-lights-letter --revision site=0f8023b26c72cb622bc96dce97ae95ab6906d263 --revision subject=9f209ee0f3c55a896c9d457cb08b80aae8b08d06 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-atomic-painting-composition --revision site=dac70745dfc9f61878b98d8669665d0322bdbcdb --revision subject=9f5294ad97ff034ab0cf77946e4a2ac132b5a9fd --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,13 +74,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 1ca4a6237c46ef013f1ad8e63bc139c8eca98e08" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN a73bc509b9e809f83ca4ed15e06719789d518f69" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
             echo "D09_T3_INPUT $dir PASS"
           done
-          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = e0a66353512d3cf4ba8c546f21d2c45b0b3c8c64
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 939e1a61b12c84bdb12722d56aa5589154fbdb8f
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-proposal.ts)" = bbf9e0dcb1c5c00c16d07247fa27bf96c42f0cc9
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-proposal.test.ts)" = d1f027ea9aae0f2967777391ed80126656776884
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelCompositionStudio.tsx)" = b058c442cfac9e09752548197c9aee159485cc3c
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-large-artwork.test.ts)" = d6d8c5305c39906d5c7b862ee94b7406f08b7550
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/pixel-celebration.test.ts)" = e9c3b72a83b7dd3254abdcb2a9e61c4700803e79
           test "$(git -C private-site rev-parse HEAD:src/lib/artwork-collection-export.ts)" = 673438917bac4d087059517b85f59171b5b34711
@@ -90,8 +93,8 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-layers.test.ts)" = c220206bde7b89db414835fbde434b2847b4ae2d
           test "$(git -C private-site rev-parse HEAD:src/content/pixel-painting-layers.ts)" = efbf66517dc073407a22ff13bdcbce4df14418eb
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/pixel-painting-layers.test.ts)" = 6cded0602eda79a1cf32b309a515745f779c8821
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelLayerStudio.tsx)" = 00bce5b322d8eaabb55ac98fd0a56031f220bb23
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelLayerStudio.test.tsx)" = 63c9831e5ad23e88533542d5223287c3cb34bf95
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelLayerStudio.tsx)" = c8dbfa2f48e8fecbbab8b86e6f8c001d7485c1d3
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelLayerStudio.test.tsx)" = 547b1985af74b9cb7aa8e3588979bd295003f9ed
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/PopupCardPlanes.tsx)" = 592cac64bcae74ceba46d855ba7c10616a9c1d06
           test "$(git -C private-site rev-parse HEAD:src/integrations/pixel/artwork-collection-file.ts)" = 0c668b9b073a9db40e3d9975f98d8a52dbf64346
           test "$(git -C private-site rev-parse HEAD:src/integrations/pixel/__tests__/artwork-fragment-file.test.ts)" = 2415a73780b09483d20645d4e4b2e4353162fdfb
@@ -138,7 +141,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/harbor-route-witnesses.ts)" = cc4b2ec641d1fe06a03c21f1c9b3a1303ed91508
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/native-authored-route-coverage.ts)" = fff3bc151a44315c5771f01c36635cc92c6501f9
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-dialogue-text.ts)" = e7d7b0862d3f0b7bad500357fb0d24db766b351c
-          test "$(git -C private-site rev-parse HEAD:scripts/d09-assistant-guidance-check.mjs)" = 13d00d90308436cbddf62b02c3060a0a83033d7f
+          test "$(git -C private-site rev-parse HEAD:scripts/d09-assistant-guidance-check.mjs)" = df6647d3ee8450126a9714ee5b1a3a0e97b8ede3
           test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelAvatarEditor.tsx)" = ba0100e60644a9a41b6ebf2ba058f7d8bc078c8a
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-avatar.ts)" = 9e83d1afb76b6abc4aa775c21e6c25422706e4c1
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-command-preview.test.ts)" = 6a275957e4c9de4f4c92b22742e2259e0345f4a4
@@ -184,7 +187,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/components/hop/FeaturedWorkPreparation.tsx)" = 964646581c82afb9bfb161f3c058c53a5392fbd7
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/FeaturedWorkPreparation.test.tsx)" = aa7cbea2fa9856c2fd00a61ba24326dc75dc48a7
           test "$(git -C private-site rev-parse HEAD:src/components/player/PlayerPage.tsx)" = 947e3c5cbc5d9cde2b44d5b84f8a1c111e3efef5
-          test "$(git -C private-site rev-parse HEAD:src/components/workspace/WorkspacePage.tsx)" = a557c4854f36d2216b2476b523c016de441155f0
+          test "$(git -C private-site rev-parse HEAD:src/components/workspace/WorkspacePage.tsx)" = 0fa2abffcff0ba75768bbbb6397106b96773da53
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/featured-work-library.test.ts)" = 599cb102949de1e61a50779d5d197339f108f0be
           test "$(git -C private-site rev-parse HEAD:src/content/featured-work-library.ts)" = dbccbf2c329613e712f54b47fd52457549ecac17
           test "$(git -C private-site rev-parse HEAD:src/content/featured-work-progress.ts)" = 6f85abb56e25ff42fa5b1570a81d1f88dce87dfa
@@ -236,7 +239,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:scripts/lib/no-hop-extension.ts)" = 073ce8eed6297bf0ffc2a6761b902db8bccb7410
           test "$(git -C private-site rev-parse HEAD:tests/d09-legacy-extension.test.mjs)" = 0d18318e5ec104b207a61b0c71153ff5ae83bf69
 
-          test "$(git -C private-site rev-parse HEAD:runtime/t3-platform/0.4.0/release.json)" = d5ec539eb6d27dfd29ccb7fa70474503b8f34f72
+          test "$(git -C private-site rev-parse HEAD:runtime/t3-platform/0.4.0/release.json)" = 2e054a9e4115e5a2971307562a366966c06c1b69
           test "$(git -C private-site rev-parse HEAD:scripts/generate-pixel-painting-previews.ts)" = 5aa11019dc0d9b33e62e28b64a005cfb78688b29
           test "$(git -C private-site rev-parse HEAD:src/components/hop/ArtisticCardGallery.tsx)" = ef1d3364f1c0fb28ba92c4892b96b81866e5e867
           test "$(git -C private-site rev-parse HEAD:src/components/hop/HopExperienceSurface.tsx)" = 7192173d5f6ae81957637a1b2af88b3d6876c544
@@ -293,22 +296,22 @@ jobs:
           import {verifyAssistantGuidance} from "./private-site/scripts/d09-assistant-guidance-check.mjs";
           const raw=JSON.parse(readFileSync("./private-site/public/assets/hop-assistant-skills.json","utf8"));
           const pack=original.validateSkillPack(raw);
-          if(pack.version!=="1.1.48"||pack.domainId!=="ru.iwxa.hop"||pack.skills.length!==12)process.exit(1);
+          if(pack.version!=="1.1.49"||pack.domainId!=="ru.iwxa.hop"||pack.skills.length!==12)process.exit(1);
           const scenes=pack.skills.find(s=>s.id==="scenes");
           if(!scenes||!["масштаб группы","30 наборов","Своя декорация","одной командой","Копия выбранных рисунков","Выбрать рисунки","Добавить несколько рисунков","предпросмотре","Совместное действие героев","разные движения","Движения героев","кадры","Путь на композиции","Репетируй событие","Совместные пути","общее время","Посмотреть взаимодействие","начальные условия","стыковка путей","достигнутой точки","Продолжить путь после передачи","Кадр","масштаб и центр","плавный переход","появление композиции","Структура","Монтаж","Группа сцен","внешние выходы","по реплике","герою","Заменить персонажа","проверь движения","Ряд в перспективе","По видимому силуэту"].every(term=>scenes.steps.some(s=>s.includes(term))))process.exit(1);
           const local=pack.skills.find(s=>s.id==="local-files");
           if(!local||!local.steps.some(s=>s.includes("несколько исходных .iwxa"))||!local.help.includes("до восьми файлов")||!local.steps.some(s=>s.includes("Сохранить сборник")))process.exit(1);
           const pin=JSON.parse(readFileSync("./private-site/runtime/t3-platform/0.4.0/release.json","utf8"));
-          if(pin.skills.sourceCommit!==process.env.SUBJECT_PIN||pin.skills.blob!=="e0a66353512d3cf4ba8c546f21d2c45b0b3c8c64")process.exit(1);
+          if(pin.skills.sourceCommit!==process.env.SUBJECT_PIN||pin.skills.blob!=="939e1a61b12c84bdb12722d56aa5589154fbdb8f")process.exit(1);
           const motion=pack.skills.find(s=>s.id==="motion");
           if(!motion||motion.steps.join(" ").length>1000||!motion.steps.some(s=>s.includes("исключи цвета"))||!motion.steps.some(s=>s.includes("Цвета всех движений")))process.exit(1);
           const checked=verifyAssistantGuidance(original,pack);
-          if(checked.guidance!==31||checked.protocol!=="PASS"||checked.modelExecuted!==false||checked.browserExecuted!==false)process.exit(1);
+          if(checked.guidance!==34||checked.protocol!=="PASS"||checked.modelExecuted!==false||checked.browserExecuted!==false)process.exit(1);
           D09_SKILLS
           then
-            echo D09_T3_CANONICAL_SKILLS_1_1_48=PASS
+            echo D09_T3_CANONICAL_SKILLS_1_1_49=PASS
           else
-            echo D09_T3_CANONICAL_SKILLS_1_1_48=FAIL
+            echo D09_T3_CANONICAL_SKILLS_1_1_49=FAIL
             grep -oE 'T3_ASSISTANT_SKILLS_[A-Z_]+|AssertionError|ERR_ASSERTION|d09-assistant-guidance-check\.mjs:[0-9]+:[0-9]+' "$RUNNER_TEMP/d09-t3/skills.log" | sort -u | head -15 || true
             exit 1
           fi
@@ -338,7 +341,7 @@ jobs:
               failed=1
             fi
           done
-          npm test -- --maxWorkers=2 --reporter=json --outputFile="$RUNNER_TEMP/d09-t3/painting-unit.json" src/content/__tests__/pixel-celebration.test.ts src/lib/__tests__/pixel-layers.test.ts src/lib/__tests__/pixel-painting-layers.test.ts src/content/__tests__/pixel-painting-layers.test.ts src/components/hop/__tests__/PixelLayerStudio.test.tsx src/integrations/pixel/__tests__/artwork-fragment-file.test.ts src/lib/__tests__/pixel-avatar.test.ts src/lib/__tests__/pixel-painting-tools.test.ts src/lib/__tests__/pixel-card-opening.test.ts src/components/workspace/__tests__/CardOpeningSurface.test.tsx src/lib/__tests__/pixel-large-artwork.test.ts src/content/__tests__/pixel-paintings.test.ts src/content/__tests__/pixel-card-editions.test.ts src/integrations/pixel/card-edition-project.test.ts src/templates/__tests__/templates.test.ts src/components/hop/__tests__/PixelAvatarEditor.test.tsx src/components/hop/__tests__/PixelAvatarAssistantContext.test.tsx src/lib/__tests__/hop-startup-url.test.ts > "$RUNNER_TEMP/d09-t3/painting-unit.log" 2>&1 || failed=1
+          npm test -- --maxWorkers=2 --reporter=json --outputFile="$RUNNER_TEMP/d09-t3/painting-unit.json" src/lib/__tests__/pixel-composition-proposal.test.ts src/content/__tests__/pixel-celebration.test.ts src/lib/__tests__/pixel-layers.test.ts src/lib/__tests__/pixel-painting-layers.test.ts src/content/__tests__/pixel-painting-layers.test.ts src/components/hop/__tests__/PixelLayerStudio.test.tsx src/integrations/pixel/__tests__/artwork-fragment-file.test.ts src/lib/__tests__/pixel-avatar.test.ts src/lib/__tests__/pixel-painting-tools.test.ts src/lib/__tests__/pixel-card-opening.test.ts src/components/workspace/__tests__/CardOpeningSurface.test.tsx src/lib/__tests__/pixel-large-artwork.test.ts src/content/__tests__/pixel-paintings.test.ts src/content/__tests__/pixel-card-editions.test.ts src/integrations/pixel/card-edition-project.test.ts src/templates/__tests__/templates.test.ts src/components/hop/__tests__/PixelAvatarEditor.test.tsx src/components/hop/__tests__/PixelAvatarAssistantContext.test.tsx src/lib/__tests__/hop-startup-url.test.ts > "$RUNNER_TEMP/d09-t3/painting-unit.log" 2>&1 || failed=1
           node --input-type=module - "$RUNNER_TEMP/d09-t3/painting-unit.json" <<'JS'
           import {readFileSync} from 'node:fs';
           import {createHash} from 'node:crypto';
