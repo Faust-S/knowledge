@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
       - name: Admit one exact T3 request
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-native-carryover-t3 --profile native-carryover-t3 --revision domain=8736a2e6d00c889e33ee33bb47f0cb201d7f629a --revision site=f2c86e2c2ad4a02e7a79e147708a66a3d3f6e262 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-native-carryover-t3 --profile native-carryover-t3 --revision domain=8736a2e6d00c889e33ee33bb47f0cb201d7f629a --revision site=51690ce0e1b26b81505461fdb2fafaac907f94f8 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
           if ($LASTEXITCODE -ne 0) { throw "D11_REQUEST_INVALID" }
       - name: Verify published stable T3 engineering release
         env:
@@ -90,7 +90,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: f2c86e2c2ad4a02e7a79e147708a66a3d3f6e262
+          ref: 51690ce0e1b26b81505461fdb2fafaac907f94f8
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -119,13 +119,13 @@ jobs:
           node-version: '22.16.0'
       - name: Verify exact T3 source and 60 D11 canonical mirrors
         run: |
-          if ((git -C site rev-parse HEAD).Trim() -ne "f2c86e2c2ad4a02e7a79e147708a66a3d3f6e262" -or
+          if ((git -C site rev-parse HEAD).Trim() -ne "51690ce0e1b26b81505461fdb2fafaac907f94f8" -or
               (git -C domain rev-parse HEAD).Trim() -ne "8736a2e6d00c889e33ee33bb47f0cb201d7f629a" -or
               (git -C t3 rev-parse HEAD).Trim() -ne "55bce290ae6ae46504ce3952112d9ec80792b2a3" -or
               (git -C t3 rev-parse "HEAD^{tree}").Trim() -ne "defba0b7f2074bc8bd2ac6a981495454be9f7fbe" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core/src").Trim() -ne "ea6458132b8068102d90c63e6d37b100eafd26dc" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core").Trim() -ne "a47dcb97a932a9cc77b8870fdbba87bedd349ab3") { throw "D11_T3_PIN_MISMATCH" }
-          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "d7f4acd3e00e4ea1132a1b518b525b8725d749b1") { throw "D11_SITE_TREE_PIN_MISMATCH" }
+          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "fd013a8470ccb304f6b6ea05b14949140de58e7a") { throw "D11_SITE_TREE_PIN_MISMATCH" }
           $o=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/operations/source.json | ConvertFrom-Json
           $m=Get-Content -Raw -Encoding UTF8 site/src/lib/logistics/professional-methods-source.json | ConvertFrom-Json
           $a=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/os-work-areas-source.json | ConvertFrom-Json
@@ -135,7 +135,7 @@ jobs:
             if ((git -C domain rev-parse "HEAD:$($f.sourcePath)").Trim() -ne $f.blob -or (git -C site rev-parse "HEAD:$($f.localPath)").Trim() -ne $f.blob) { throw "D11_MIRROR_MISMATCH" }
           }
           Write-Output "D11_MIRRORS=60/60 PASS"
-          foreach ($row in @(@{path="src";sha="28515c3f357fa77daf078d1ad1e14d0b0a495dc9"},@{path="public";sha="69066db5f38a9d4f7b381d53150b7f56f51cc08c"},@{path="runtime/d11-module";sha="e25170f42097ce1a1da4ecabb9e22eef62864d89"})) {
+          foreach ($row in @(@{path="src";sha="28515c3f357fa77daf078d1ad1e14d0b0a495dc9"},@{path="public";sha="69066db5f38a9d4f7b381d53150b7f56f51cc08c"},@{path="runtime/d11-module";sha="42f6da22228f26fdf68b6be00ff9ee1c910f14f6"})) {
             if ((git -C site rev-parse "HEAD:$($row.path)").Trim() -ne $row.sha) { throw "D11_PRODUCT_TREE_CHANGED" }
           }
           Write-Output "D11_PRODUCT_TREE_PINNED=PASS"
