@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: faddca83a9d3b2a82d1a6903d17efbbbbb0afd84
+          ref: 8690243e8537f74cc41f310101c46a7a26b5093e
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
