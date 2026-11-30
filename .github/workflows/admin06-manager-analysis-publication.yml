@@ -1,4 +1,4 @@
-name: Original One Core management analysis publication
+name: Original One Core management analysis readback and publication
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/2a85af7bb28c84eba3e2a69f4191707d3347c107']
@@ -11,11 +11,11 @@ concurrency:
 jobs:
   original-workspace:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 'd6d5497236198bbc99da330175701ae8b485c25b'
+          ref: '7b66a5eb1a049681f43988cfb676626acfb525e4'
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -25,5 +25,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 'd6d5497236198bbc99da330175701ae8b485c25b'
+          test "$(git rev-parse HEAD)" = '7b66a5eb1a049681f43988cfb676626acfb525e4'
           node --test tests/t3-original-management-analysis-publication.test.mjs tests/t3-original-company-workspace-persistence.test.mjs tests/t3-company-workspace-readback.test.mjs tests/t3-corporate-business-exchange.test.mjs
+      - name: Existing Workspace readback presentation with real Object Event verification
+        working-directory: packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install vitest run tests/exchange/company-management-readback.dom.test.tsx tests/exchange/export-signed-whole-workspace.dom.test.tsx
+          npm run typecheck
+          npm run build
