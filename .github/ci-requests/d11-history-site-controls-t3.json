@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-history-site-controls-t3",
+  "prepared_sha": "115514ab2bbb59a5e7c625613e5a93c37a720daa",
+  "profile": "history-site-controls-t3",
+  "revisions": {
+    "domain": "7d894863ff6cd637e5cd2edcded4635c9e96a310",
+    "site": "b8e20248b3d14ca3f5daa8b4d19836bcde3931a3",
+    "t3": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
