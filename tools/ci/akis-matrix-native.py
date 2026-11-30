@@ -1,5 +1,6 @@
 """Read-only original matrix qualification. Publish aggregate verdicts only."""
 import ast
+import symtable
 import hashlib
 import json
 import os
@@ -104,46 +105,58 @@ def execute(root, temporary, label, script, args, expected):
     return report, run.returncode
 
 def dependency_audit(root):
-    """Conservative, read-only AST reachability and repository-wide references."""
-    module = ast.parse((root/GENERATOR).read_bytes())
+    """Audit global function references without confusing local names with globals."""
+    source_text = (root/GENERATOR).read_text(encoding='utf-8')
+    module = ast.parse(source_text)
+    tables = symtable.symtable(source_text, str(root/GENERATOR), 'exec')
     defs = [n for n in module.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
     names = {n.name for n in defs}
-    require(len(names) == len(defs), 'duplicate generator definitions')
+    require(len(names) == len(defs) == 159, 'generator definition inventory mismatch')
+    require('hloc' not in names, 'retired locator retained')
     def refs(nodes):
         return {n.id for item in nodes for n in ast.walk(item)
                 if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and n.id in names}
-    edges = {n.name:refs([n]) - {n.name} for n in defs}
-    def closure(roots):
+    def global_refs(table):
+        result = {s.get_name() for s in table.get_symbols()
+                  if s.is_global() and s.is_referenced() and s.get_name() in names}
+        for child in table.get_children():
+            result.update(global_refs(child))
+        return result
+    edges = {}
+    lexical = {}
+    children = {(t.get_name(), t.get_lineno()):t for t in tables.get_children()}
+    for node in defs:
+        table = children[(node.name,node.lineno)]
+        header = list(node.decorator_list) + list(node.args.defaults) + [x for x in node.args.kw_defaults if x is not None]
+        header += [x.annotation for x in [*node.args.posonlyargs,*node.args.args,*node.args.kwonlyargs] if x.annotation is not None]
+        header += [x.annotation for x in (node.args.vararg,node.args.kwarg) if x is not None and x.annotation is not None]
+        if node.returns is not None: header.append(node.returns)
+        edges[node.name] = (global_refs(table) | refs(header)) - {node.name}
+        lexical[node.name] = refs([node]) - {node.name}
+    def closure(roots, graph):
         seen, pending = set(), list(roots)
         while pending:
             key = pending.pop()
             if key not in seen:
                 seen.add(key)
-                pending.extend(edges[key] - seen)
+                pending.extend(graph[key] - seen)
         return seen
-    require('regenerate_current_matrix' in names, 'missing current entry')
-    active = closure({'regenerate_current_matrix'})
+    active = closure({'regenerate_current_matrix'},edges)
     boundaries = [i for i,node in enumerate(module.body)
         if isinstance(node,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='S' for t in node.targets)]
     require(len(boundaries)==1, 'historical entry boundary')
     tail = [n for n in module.body[boundaries[0]:] if not isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))]
-    historical = closure(refs(tail))
-    unclassified = [n for n in defs if n.name not in active | historical]
-    external_code, external_text, unreferenced = 0, 0, 0
-    for node in unclassified:
-        query = subprocess.run(['git','-C',str(root),'grep','-I','-l','-z','-w','-e',node.name,'--'],
+    historical = closure(refs(tail),edges)
+    outside = names - active - historical
+    require(outside == {'p01_costed_allocation','p01_r_delegation_distribution'}, 'unexplained generator dependency')
+    for name in sorted(outside):
+        query = subprocess.run(['git','-C',str(root),'grep','-I','-l','-z','-w','-e',name,'--','*.py'],
             stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
-        require(query.returncode in (0,1), 'repository reference search')
-        paths = [os.fsdecode(x) for x in query.stdout.split(b'\0') if x and os.fsdecode(x)!=GENERATOR]
-        code = [p for p in paths if Path(p).suffix.lower() in ('.py','.js','.mjs','.cjs','.ts','.tsx','.jsx','.sh','.ps1','.yml','.yaml')]
-        external_code += bool(code)
-        external_text += bool(paths)
-        unreferenced += not bool(paths)
-        ordinal = defs.index(node)+1
-        print(f'AKIS_DEPENDENCY_OUTSIDE_ENTRY={ordinal}:{len(code)}:{len(paths)}',flush=True)
-    print(f'AKIS_DEPENDENCY_COUNTS definitions={len(defs)} current={len(active)} historical_only={len(historical-active)} outside={len(unclassified)} external_code={external_code} external_text={external_text} no_external_reference={unreferenced}',flush=True)
-    # AST extraction used by the original successor verifier must retain all
-    # top-level generator dependencies of the functions explicitly selected.
+        paths = {os.fsdecode(x) for x in query.stdout.split(b'\0') if x and os.fsdecode(x)!=GENERATOR}
+        require(query.returncode == 0 and bool(paths), 'unreferenced verification function')
+    query = subprocess.run(['git','-C',str(root),'grep','-I','-l','-z','-w','-e','hloc','--','*.py','*.mjs','*.js','*.ts','*.tsx','*.sh','*.ps1'],
+                           stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+    require(query.returncode == 1 and not query.stdout, 'retired locator still referenced in code')
     verification = ast.parse((root/PROFESSIONAL).read_bytes())
     successor = next(n for n in verification.body if isinstance(n,ast.FunctionDef) and n.name=='successor_main')
     selected = set()
@@ -152,12 +165,24 @@ def dependency_audit(root):
             targets = node.targets if isinstance(node,ast.Assign) else [node.target]
             if any(isinstance(t,ast.Name) and t.id in ('names','joint_names') for t in targets):
                 selected.update(v.value for v in node.value.elts if isinstance(v,ast.Constant) and isinstance(v.value,str))
-    require(selected and selected <= names, 'invalid successor extraction')
-    missing = closure(selected)-selected
-    print(f'AKIS_SUCCESSOR_EXTRACTION selected={len(selected)} dependency_missing={len(missing)}',flush=True)
-    # The conservative static audit is informative, not a replacement for
-    # actual regression; name shadowing and indirect references may exist.
-    print('AKIS_DEPENDENCY_AST=PASS',flush=True)
+    require(len(selected)==88 and selected <= names, 'invalid successor extraction')
+    old_missing = closure(selected,lexical)-selected
+    missing = closure(selected,edges)-selected
+    print(f'AKIS_DEPENDENCY_COUNTS definitions={len(defs)} current={len(active)} historical_only={len(historical-active)} outside={len(outside)}',flush=True)
+    print(f'AKIS_SUCCESSOR_EXTRACTION selected={len(selected)} lexical_missing={len(old_missing)} global_missing={len(missing)}',flush=True)
+    require(not missing,'missing global successor dependency')
+    print('AKIS_RETIRED_LOCATOR=PASS',flush=True)
+    print('AKIS_DEPENDENCY_SCOPE=PASS',flush=True)
+    return True
+
+def successor(root,tmp):
+    got = execute(root,tmp,'SUCCESSOR',PROFESSIONAL,['--successor-only'],{'PASS'})
+    if got is None:
+        return False
+    report,code = got
+    require(report.get('source_mode')=='full matrix' and report.get('current_research_stages_verified')==18,'successor coverage mismatch')
+    print('AKIS_SUCCESSOR_RESEARCH_STAGES=18/18',flush=True)
+    print('AKIS_SUCCESSOR=PASS',flush=True)
     return True
 
 def source(root, tmp):
@@ -284,7 +309,7 @@ def main():
     result = False
     try:
         with tempfile.TemporaryDirectory(prefix='akis-native-', dir=os.environ['RUNNER_TEMP']) as tmp:
-            result = {'source':source,'projections':projections,'regeneration':regeneration}[phase](root,Path(tmp))
+            result = {'source':source,'projections':projections,'successor':successor,'regeneration':regeneration}[phase](root,Path(tmp))
     finally:
         unchanged = original == hashlib.sha256((root/MATRIX).read_bytes()).digest()
         try:
