@@ -1,0 +1,95 @@
+name: AKIS economic laboratory native source and SSR qualification
+on:
+  push:
+    branches: [work/2026-12-01-akis-economics-native]
+    paths: ['.github/workflows/akis-economics-native-2026-12-01.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: akis-economics-native-20261201
+  cancel-in-progress: true
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout pinned private site without persistent credentials
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: 140828a3e529f1e9a9616879cbc30b6c64414b2d
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Exact source and independent native Node checks
+        run: |
+          test "$(git rev-parse HEAD)" = '140828a3e529f1e9a9616879cbc30b6c64414b2d' || exit 1
+          echo 'SOURCE_IDENTITY=PASS'
+          node --test scripts/check-akis-economics.test.mjs > "$RUNNER_TEMP/economics-tests.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/economics-tests.log" || true; echo 'ECONOMICS_NODE=FAIL'; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/economics-tests.log"
+          node scripts/sync-akis-scientific-basis.mjs --check
+          echo 'ECONOMICS_NODE=PASS'
+      - name: Original general-model regression (report independent status)
+        run: |
+          set +e
+          node --test scripts/check-akis-model-integration.test.mjs scripts/check-akis-r1w2-parity.test.mjs > "$RUNNER_TEMP/general-tests.log" 2>&1
+          status=$?
+          set -e
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/general-tests.log" || true
+          if test "$status" = 0; then echo 'GENERAL_NODE=PASS'; else echo 'GENERAL_NODE=FAIL'; fi
+      - name: Frozen install
+        run: |
+          bun install --frozen-lockfile > "$RUNNER_TEMP/install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
+          echo 'INSTALL=PASS'
+      - name: Generate canonical routes and compile native site
+        env:
+          LOVABLE_BUILD_TARGET: static
+          NITRO_PRESET: node-server
+          SERVER_PRESET: node-server
+        run: |
+          npm run typecheck > "$RUNNER_TEMP/compile.log" 2>&1 || { grep -oE '(akis-economic[^ (:]*|science\.akis[^ (:]*)\([0-9]+,[0-9]+\): error TS[0-9]+' "$RUNNER_TEMP/compile.log" | head -20 || true; grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/compile.log" | sort | uniq -c | head -20 || true; echo 'TYPECHECK_OR_BUILD=FAIL'; exit 1; }
+          test -f .output/server/index.mjs || { echo 'SSR_SERVER_MISSING'; exit 1; }
+          test -d .output/public || { echo 'CLIENT_BUNDLE_MISSING'; exit 1; }
+          echo 'TYPECHECK=PASS'
+          echo 'BUILD=PASS'
+      - name: Request actual SSR pages without browser automation
+        env:
+          NITRO_PORT: '4179'
+          NITRO_HOST: '127.0.0.1'
+        run: |
+          node .output/server/index.mjs > "$RUNNER_TEMP/server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=0; for i in $(seq 1 40); do if curl -fsS --max-time 5 http://127.0.0.1:4179/science/akis-economics/ -o "$RUNNER_TEMP/economics.html"; then ready=1; break; fi; sleep 1; done
+          test "$ready" = 1 || { echo 'SSR_ROUTE=FAIL'; exit 1; }
+          curl -fsS --max-time 20 http://127.0.0.1:4179/science/akis/ -o "$RUNNER_TEMP/hub.html"
+          curl -fsS --max-time 20 http://127.0.0.1:4179/science/akis-model/ -o "$RUNNER_TEMP/general.html"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import {parse} from 'node-html-parser';
+          const root=process.env.RUNNER_TEMP;
+          const read=n=>parse(fs.readFileSync(root+'/'+n+'.html','utf8'));
+          const e=read('economics'),h=read('hub'),g=read('general');
+          function ok(v,n){if(!v){console.log('SSR_CHECK_FAIL='+n);process.exit(1)} console.log('SSR_CHECK_PASS='+n)}
+          ok(e.querySelectorAll('h1').length===1,'h1');
+          ok(e.querySelector('link[rel=canonical]')?.getAttribute('href')==='https://iwxa.ru/science/akis-economics/','canonical');
+          ok(e.querySelector('#ak-econ-experiment'),'experiment');
+          ok(e.querySelectorAll('#ak-econ-metric option').length===18,'metrics');
+          ok(e.querySelectorAll('input[id^=ak-input-]').length===34,'inputs');
+          ok(e.querySelectorAll('input[id^=ak-profile-]').length===9,'profile');
+          ok(e.querySelectorAll('svg[role=img]').length>=2,'responsive-charts');
+          for(const path of ['/science/akis-model/','/science/akis-production/','/science/akis-operator/','/science/akis-interfirm/'])ok(e.querySelector('a[href="'+path+'"]'),'case-link');
+          ok(h.querySelector('a[href="/science/akis-economics/"]'),'hub-link');
+          ok(g.querySelector('a[href="/science/akis-economics/"]'),'general-link');
+          console.log('SSR_ROUTE=PASS');
+          NODE
+      # No private files, generated HTML, source excerpts, logs, screenshots or artifacts are published.
