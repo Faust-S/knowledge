@@ -1,0 +1,18 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "site": "aba8bdd871352e4df14a5094197eb1f1db9f1ae9",
+  "siteTree": "627f10d788b91403dd376c5b613fea5c5a0aacbe",
+  "owner": "4df21492e6fd92d40f483b553e2a968f455dd7b1",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "coreTree": "a47dcb97a932a9cc77b8870fdbba87bedd349ab3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "archive": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+  "profile": "t3-040-p1-complete-product-regression",
+  "attempt": 1,
+  "ownerTree": "ad5be3ca41d55868c46bfa5e7487777fe7e0c9b7",
+  "addressedControlRun": 46406793512,
+  "addressedControlJob": 141807120397,
+  "workflow": "d06-p1-full-product-gate",
+  "prepared": "969dac68b535036e7e56f8df01e9ca08cd10086e",
+  "reason": "Full current P1 regression on the exact already addressed candidate, with original T3 assistant, offline and exchange; no P0 archive delivery or product acceptance"
+}
