@@ -1,0 +1,75 @@
+name: Admin Center 0.6 unused declarations and exact bundle comparison
+on:
+  push:
+    branches: ['ci/once/kernel-protected-history-candidate/2a85af7bb28c84eba3e2a69f4191707d3347c107']
+    paths: ['.github/workflows/admin06-release-cleanup.yml']
+permissions:
+  contents: read
+env:
+  BASE_PIN: '227aa2e83446de6e9635eef7c52bc047c353bddc'
+  CLEAN_PIN: '6a01e580d6244059a2d6e39417eae968a34c5e1f'
+jobs:
+  exact-cleanup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: ${{ env.CLEAN_PIN }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Atlas
+          ref: ec2a48aecb2efe1ca3a97739977be6992d4b8a60
+          path: vendor/atlas
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Br-test
+          ref: 7cfb17870042cac824644140b7f0a587e244a20e
+          path: vendor/brtest
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact source scope and compare production bytes with same dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CLEAN_PIN"
+          test "$(git rev-parse HEAD^)" = "$BASE_PIN"
+          node --input-type=module <<'JS'
+          import {execFileSync} from 'node:child_process';
+          import assert from 'node:assert/strict';
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8'});
+          const base=process.env.BASE_PIN,head=process.env.CLEAN_PIN;
+          const paths=git('diff','--name-only',base,head).trim().split('\n');
+          assert.equal(paths.length,16);
+          for(const p of paths){
+            assert.match(p,/^src\/[^/]+\.tsx$/);
+            let prior=git('show',base+':'+p);
+            const next=git('show',head+':'+p);
+            const re=/^import React,\s*(\{[^}\n]+\}\s*from\s*['"]react['"];?)$/m;
+            assert.match(prior,re);
+            prior=prior.replace(re,'import $1');
+            if(p==='src/ManagerContextPanel.tsx'){
+              const dead="const destinations:Record<string,Destination>={\n organization:'overview',workspace:'resources',person:'people',department:'people',\n assignment:'work','atlas-project':'resources','atlas-work':'resources'\n};\n";
+              assert.ok(prior.includes(dead));prior=prior.replace(dead,'');
+            }
+            assert.equal(next,prior,p);
+          }
+          console.log('CENTER_CLEANUP_EXACT_17_DECLARATIONS=PASS');
+          JS
+          git checkout --detach "$BASE_PIN"
+          npm install --no-audit --no-fund
+          npm run build
+          cp -a dist "$RUNNER_TEMP/center-dist-baseline"
+          git checkout --detach "$CLEAN_PIN"
+          npm run build
+          ./node_modules/.bin/tsc --noEmit --noUnusedLocals --noUnusedParameters
+          echo CENTER_UNUSED_DECLARATIONS=ZERO
+          npm test
+          diff -rq "$RUNNER_TEMP/center-dist-baseline" dist
+          echo CENTER_CLEANED_PRODUCTION_BUNDLE_BYTE_IDENTICAL=PASS
