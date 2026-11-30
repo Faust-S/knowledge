@@ -377,13 +377,23 @@ try{
   $script:phase='WAIT_DRAFT_SAVE_READBACK'
   $draftSaved=$false
   for($i=0;$i -lt 90;$i++){
-    if(HasText 'Черновики сохранены на этом компьютере'){
+    if(HasText 'Черновики и структура сохранены на этом компьютере. Подписанные полномочия не изменены.'){
       $draftSaved=$true;break
     }
     Start-Sleep -Milliseconds 250
   }
   Check $draftSaved 'G4_INSTALLED_FIRST_USE_MANAGER_SAVE_READBACK_MISSING'
   Write-Host 'G4_INSTALLED_FIRST_USE_MANAGER_SAVE_READBACK_PASS'
+  # Check durable ordinary organization and exact Workspace independently,
+  # before enrolling any signed owner. A UI notice alone is insufficient.
+  $script:phase='ORDINARY_DRAFT_COLD_CLOSE'
+  CloseCenter
+  $script:phase='ORDINARY_DRAFT_COLD_RESTART'
+  StartCenter
+  Check (WaitForText 'G4WindowsOrganization' 100) 'G4_INSTALLED_COLD_DRAFT_ORGANIZATION_NOT_RESTORED'
+  ClickButton 'Планы Atlas'
+  Check (WaitForOrdinaryWorkspace 'G4CorporateWorkspace') 'G4_INSTALLED_COLD_DRAFT_WORKSPACE_NOT_RESTORED'
+  Write-Host 'G4_INSTALLED_FIRST_USE_ORDINARY_DRAFT_COLD_READBACK_PASS'
   $script:phase='OPEN_RESULT_PANEL'
   ClickButton 'Результаты'
   Write-Host 'G4_INSTALLED_FIRST_USE_RESULTS_OPENED'
