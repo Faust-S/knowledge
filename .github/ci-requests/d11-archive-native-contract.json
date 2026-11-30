@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-archive-native-contract",
+  "prepared_sha": "07fb56064fb90aa2f70f9dfffe3c0f624be6432c",
+  "profile": "archive-native-contract",
+  "revisions": {
+    "domain": "c73e9e2a07322b934402b53875df0d334fb852cf",
+    "site": "df573cad156ae4a925a78fd68dda2b14bb976f6a",
+    "t3": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
