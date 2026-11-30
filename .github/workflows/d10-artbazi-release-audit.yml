@@ -1,7 +1,7 @@
-name: D10 public payload and static case qualification
+name: D10 exact public payload comparison and strict static link qualification
 on:
   push:
-    branches: [ci/once/d10-public-payload-9df9b1ee]
+    branches: [ci/once/d10-payload-links-f6e09d96]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 9df9b1ee36de9c74ffcc580b82d6c109cc5a7566
+          ref: f6e09d96b10aec648b5d3ab5663c4f1467d2b1e0
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -51,11 +51,12 @@ jobs:
           run_gate check:prerender-analytics
           run_gate check:types
           run_gate lint:semantic
+          run_gate check:published-output
           run_gate check:group-e
           run_gate check:materials
           run_gate build:static
-          run_gate check:links
-          run_gate check:assets
+          run_gate check:links:static
+          grep -E '^D10_DIST_LINKS(_SCOPE|_DEFERRED)?=(PASS|PUBLIC_PART|[0-9]+)$' "$RUNNER_TEMP/d10-coord-check-links-static.log"
           log="$RUNNER_TEMP/d10-coord-payload.log"
           if npm run check:public-payload > "$log" 2>&1; then
             grep -E '^D10_(PAYLOAD=[A-Z0-9]+:[0-9]+:[0-9]+:[0-9]+:[0-9]+:[0-9]+|PAYLOAD_CASE_SSR=[0-9]+|PAYLOAD_FONT_BYTES=[0-9]+|PUBLIC_PAYLOAD=PASS)$' "$log"
@@ -64,4 +65,35 @@ jobs:
             grep -oE 'D10_PAYLOAD_[A-Z_]+' "$log" | sort -u | head -20 || true
             exit 1
           fi
+          run_gate check:assets
           echo D10_PUBLIC_STATIC_CANDIDATE=PASS
+      - name: Checkout exact pre-optimization public baseline
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazi.ru
+          ref: 3bf558235241709b0f05603def2ae654381f483a
+          token: ${{ secrets.DOMEN }}
+          path: baseline
+          persist-credentials: false
+      - name: Measure previous compiled public tree with the same audit
+        working-directory: baseline
+        shell: bash
+        env:
+          VITE_ARTBAZI_T3_SITE_BUILD: "1"
+        run: |
+          trap 'rm -f "$RUNNER_TEMP"/d10-baseline-*.log' EXIT
+          bun install --frozen-lockfile > "$RUNNER_TEMP/d10-baseline-install.log" 2>&1
+          if npm run build:static > "$RUNNER_TEMP/d10-baseline-build.log" 2>&1; then
+            echo D10_BASELINE_STATIC=PASS
+          else
+            echo D10_BASELINE_STATIC=FAIL
+            exit 1
+          fi
+          cd ../site
+          if node scripts/check-public-payload.mjs ../baseline/dist --baseline > "$RUNNER_TEMP/d10-baseline-payload.log" 2>&1; then
+            grep -E '^D10_(PAYLOAD=[A-Z0-9]+:[0-9]+:[0-9]+:[0-9]+:[0-9]+:[0-9]+|PAYLOAD_CASE_SSR=[0-9]+|PAYLOAD_FONT_BYTES=[0-9]+|PUBLIC_PAYLOAD=BASELINE)$' "$RUNNER_TEMP/d10-baseline-payload.log" | sed 's/^D10_/D10_BASELINE_/'
+          else
+            echo "::error::D10_BASELINE_PAYLOAD=FAIL"
+            grep -oE 'D10_PAYLOAD_[A-Z_]+' "$RUNNER_TEMP/d10-baseline-payload.log" | sort -u | head -20 || true
+            exit 1
+          fi
