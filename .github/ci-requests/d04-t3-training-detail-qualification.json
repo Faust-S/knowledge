@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-t3-training-detail-qualification",
+  "prepared_sha": "f20a186706832bea174412524e4cb082141fd207",
+  "profile": "t3-040-care-arrangements-supplies",
+  "revisions": {
+    "site": "c41a39efa1c3fb62d4b754a7ec2cff5ab7e75dcd",
+    "subject": "f5129530b4501738f5329910e1d42033b2a25901",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
