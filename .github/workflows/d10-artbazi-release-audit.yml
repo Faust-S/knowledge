@@ -1,7 +1,7 @@
-name: D10 release qualification with exact case loading and persistent native form state
+name: D10 release qualification with precise CRM review focus and HCP article review
 on:
   push:
-    branches: [ci/once/d10-disclosure-release-d3e1c704]
+    branches: [ci/once/d10-review-focus-release-09ae4608]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: d3e1c704f6d80a8d931530a9056eadcb8c1a4f66
+          ref: 09ae46081daf39930a8b0991bb56bbe6476be7e6
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -589,6 +589,12 @@ jobs:
             started=$SECONDS
             echo "D10_T3_PRODUCT_JOURNEY_STARTED=$script"
             if timeout --kill-after=10s 300s node "scripts/tests/$script.mjs" > "$log" 2>&1; then
+              if ! grep -q '^D10_CASE010_KERNEL_PAYMENT_REVIEW_FOCUS=PASS$' "$log"; then
+                echo "::error::D10_CASE010_REVIEW_FOCUS_EVIDENCE_MISSING"
+                failed=1
+                continue
+              fi
+              grep -E '^D10_CASE010_KERNEL_PAYMENT_REVIEW_FOCUS=PASS$' "$log"
               echo "D10_T3_PRODUCT_JOURNEY_$script=PASS"
               grep -E '^D10_CASE010_KERNEL_CALENDAR_(ACCEPTED_TERMS|PLAN_READBACK|RECEIPT|REFUND_COLD_READBACK)=PASS$' "$log" || true
               grep -E '^D10_CASE010_KERNEL_ACCEPTED_ECONOMICS_(PLAN|RECEIPT|REFUND_COLD)=PASS$' "$log" || true
