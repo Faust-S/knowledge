@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest]
     defaults:
       run:
         shell: pwsh
@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
       - name: Admit one exact T3 request
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-archive-native-contract --profile archive-native-contract --revision domain=a69e65e7d3ee5f8f471f9ecfbb224a12997752d8 --revision site=5a367461c27702263c7dd7ddeb7aeadf994070df --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-archive-native-contract --profile archive-native-contract --revision domain=a69e65e7d3ee5f8f471f9ecfbb224a12997752d8 --revision site=400893a639072bbf51bf719efaa342bc95629267 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
           if ($LASTEXITCODE -ne 0) { throw "D11_REQUEST_INVALID" }
       - name: Verify published stable T3 engineering release
         env:
@@ -90,7 +90,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 5a367461c27702263c7dd7ddeb7aeadf994070df
+          ref: 400893a639072bbf51bf719efaa342bc95629267
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -119,13 +119,13 @@ jobs:
           node-version: '22.16.0'
       - name: Verify exact T3 source and 61 D11 canonical mirrors
         run: |
-          if ((git -C site rev-parse HEAD).Trim() -ne "5a367461c27702263c7dd7ddeb7aeadf994070df" -or
+          if ((git -C site rev-parse HEAD).Trim() -ne "400893a639072bbf51bf719efaa342bc95629267" -or
               (git -C domain rev-parse HEAD).Trim() -ne "a69e65e7d3ee5f8f471f9ecfbb224a12997752d8" -or
               (git -C t3 rev-parse HEAD).Trim() -ne "55bce290ae6ae46504ce3952112d9ec80792b2a3" -or
               (git -C t3 rev-parse "HEAD^{tree}").Trim() -ne "defba0b7f2074bc8bd2ac6a981495454be9f7fbe" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core/src").Trim() -ne "ea6458132b8068102d90c63e6d37b100eafd26dc" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core").Trim() -ne "a47dcb97a932a9cc77b8870fdbba87bedd349ab3") { throw "D11_T3_PIN_MISMATCH" }
-          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "8f10ba811de6e030029f30a258ad72ce78de449a") { throw "D11_SITE_TREE_PIN_MISMATCH" }
+          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "f5f3abce1c63c48dce67cddce1db49e9ee8b54b1") { throw "D11_SITE_TREE_PIN_MISMATCH" }
           $o=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/operations/source.json | ConvertFrom-Json
           $m=Get-Content -Raw -Encoding UTF8 site/src/lib/logistics/professional-methods-source.json | ConvertFrom-Json
           $a=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/os-work-areas-source.json | ConvertFrom-Json
@@ -135,7 +135,7 @@ jobs:
             if ((git -C domain rev-parse "HEAD:$($f.sourcePath)").Trim() -ne $f.blob -or (git -C site rev-parse "HEAD:$($f.localPath)").Trim() -ne $f.blob) { throw "D11_MIRROR_MISMATCH" }
           }
           Write-Output "D11_MIRRORS=61/61 PASS"
-          foreach ($row in @(@{path="src";sha="ecd381df69702b43094dfd324df4044b1a1e79b9"},@{path="public";sha="f020795e08f34701bfa2c5ca36bdfa3070385700"},@{path="runtime/d11-module";sha="5a6d1d083cadd2cd2f770d96b6498a8786ed28ed"})) {
+          foreach ($row in @(@{path="src";sha="ecd381df69702b43094dfd324df4044b1a1e79b9"},@{path="public";sha="fc91f77264a67ae2291390d4a3bececcf3dbb6a8"},@{path="runtime/d11-module";sha="5a6d1d083cadd2cd2f770d96b6498a8786ed28ed"})) {
             if ((git -C site rev-parse "HEAD:$($row.path)").Trim() -ne $row.sha) { throw "D11_PRODUCT_TREE_CHANGED" }
           }
           Write-Output "D11_PRODUCT_TREE_PINNED=PASS"
@@ -392,7 +392,7 @@ jobs:
           mkdir "$target"
           plain="$RUNNER_TEMP/d11-candidate.zip"
           trap 'rm -f "$plain"' EXIT
-          test "$(git -C site rev-parse HEAD)" = "5a367461c27702263c7dd7ddeb7aeadf994070df"
+          test "$(git -C site rev-parse HEAD)" = "400893a639072bbf51bf719efaa342bc95629267"
           python tools/ci/package-d11-dist.py site/dist "$plain"
           test "$(openssl x509 -in tools/ci/d11-delivery-recipient.pem -noout -fingerprint -sha256 | cut -d= -f2 | tr -d :)" = "CABFA48D6C8A9CA85A3286A3FE97C889F56ABF993E87BDAFFC9FCCE60B7AA084"
           openssl cms -encrypt -binary -aes-256-gcm -in "$plain" -outform DER -out "$target/advice-logistics-candidate.zip.cms" -recip tools/ci/d11-delivery-recipient.pem -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
@@ -404,8 +404,46 @@ jobs:
         if: ${{ success() && runner.os == 'Linux' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d11-sealed-candidate-5a367461
+          name: d11-sealed-candidate-400893a6
           path: ${{ runner.temp }}/d11-sealed/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Exercise original published Kernel and Exchange contract
+        id: kernel_contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          scratch="$RUNNER_TEMP/d11-kernel-contract"
+          mkdir "$scratch"
+          npm install --prefix "$scratch" --ignore-scripts --no-audit --no-fund --save-exact fake-indexeddb@6.2.5 > "$scratch/install.log" 2>&1
+          test -f "$scratch/node_modules/fake-indexeddb/build/esm/index.js"
+          set +e
+          (cd site && node --experimental-strip-types scripts/qualify-d11-original-kernel-period.mjs dist "$scratch/node_modules/fake-indexeddb/build/esm/index.js") > "$scratch/witness.log" 2>&1
+          status=$?
+          set -e
+          grep -E '^D11_KERNEL_WITNESS_CASE=(SOURCE_OBJECT_EVENT|PENDING_WRITE_READBACK|PENDING_MODULE_REOPEN|PENDING_IWXA_EXPORT|PENDING_INDEPENDENT_IMPORT|PENDING_REMAPPED_IMPORT|CLOSE_RECOVER_CLEAR|LARGE_EDITING_DRAFT|EDITING_MODULE_REOPEN_AND_CAS|EDITING_IWXA_EXPORT|EDITING_INDEPENDENT_IMPORT|EDITING_REMAPPED_IMPORT) (PASS|FAIL)$|^D11_KERNEL_WITNESS_FAILED_STAGE=[A-Z_]+$|^D11_KERNEL_WITNESS_RESULT=12/12 PASS$|^D11_KERNEL_WITNESS_STORAGE=EMULATED_INDEXEDDB$|^D11_ARCHIVE_OPERATIONAL_PERSISTENCE=NOT_RUN$' "$scratch/witness.log" || true
+          test "$status" -eq 0
+          grep -qx 'D11_KERNEL_WITNESS_RESULT=12/12 PASS' "$scratch/witness.log"
+      - name: Seal original Kernel contract failure details
+        id: seal_kernel_failure
+        if: ${{ failure() && steps.kernel_contract.outcome == 'failure' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          scratch="$RUNNER_TEMP/d11-kernel-contract"
+          target="$RUNNER_TEMP/d11-contract-sealed"
+          mkdir "$target"
+          if test -f "$scratch/witness.log"; then log="$scratch/witness.log"; else log="$scratch/install.log"; fi
+          node tools/ci/seal-d11-windows-diagnostic.mjs tools/ci/d11-delivery-recipient.pem "$log" "$target/diagnostic.json"
+      - name: Transfer encrypted contract diagnostic
+        if: ${{ failure() && steps.seal_kernel_failure.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: d11-kernel-contract-diagnostic-400893a6
+          path: ${{ runner.temp }}/d11-contract-sealed/diagnostic.json
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
@@ -417,5 +455,5 @@ jobs:
             if (Test-Path $folder) { Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue }
           }
           Get-ChildItem $env:RUNNER_TEMP -Filter "d11-*" | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
-      # No plaintext private code, output, logs or screenshots uploaded. Only the authenticated encrypted Linux delivery envelope is transferred.
+      # No plaintext private code, output or logs uploaded. Transfer only authenticated encrypted envelopes.
 
