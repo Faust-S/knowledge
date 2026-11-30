@@ -1,0 +1,10 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "90ecab40180cad87dfde4d76cfaea4caaa390ad7",
+  "profile": "agent067-first-run-workflow-availability",
+  "pins": {
+    "core": "70b17618303ab1d35c920f45fcdfa3d6c2df6139",
+    "coreTree": "1e9bbfa01f36d2bc412a0440e0e2ea3e6d988432"
+  },
+  "reason": "Qualify original Workflow negotiation after signed first-run creation and readback"
+}
