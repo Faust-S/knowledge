@@ -8,6 +8,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import stat
 import sys
 import zipfile
@@ -84,11 +85,16 @@ def build_files(root):
 def stage(base_archive, first, second, output, *, pinned_rebuild=False):
     # Admission belongs to the exact source-controlled public CI request.
     # No local developer or private Actions build may stage an unaccepted Kernel.
+    # The existing full Agent protected-history qualification already
+    # admits this exact candidate in the original One Dist and Setup
+    # selectors. Use its real CI context, not an environment impersonation.
+    repo, ref = os.environ.get('GITHUB_REPOSITORY'), os.environ.get('GITHUB_REF', '')
+    allowed = ((repo in ('Faust-S/knowledge', 'Faust-S/Center') and
+                re.fullmatch(r'refs/heads/ci/once/kernel-protected-history-candidate/[a-f0-9]{40}', ref)) or
+               (repo == 'Faust-S/Center' and
+                re.fullmatch(r'refs/heads/ci/once/agent067-protected-history/[a-f0-9]{40}', ref)))
     need(os.environ.get('GITHUB_ACTIONS') == 'true'
-         and os.environ.get('RUNNER_ENVIRONMENT') == 'github-hosted'
-         and os.environ.get('GITHUB_REPOSITORY') in ('Faust-S/knowledge', 'Faust-S/Center')
-         and bool(os.environ.get('GITHUB_REF', '').startswith(
-             'refs/heads/ci/once/kernel-protected-history-candidate/')),
+         and os.environ.get('RUNNER_ENVIRONMENT') == 'github-hosted' and allowed,
          'DISPOSABLE_RUNNER')
     need(base_archive.is_file() and not base_archive.is_symlink()
          and base_archive.stat().st_size <= MAX_BYTES, 'BASE_FILE')
