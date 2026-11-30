@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 canonical passport and final T3 assembly",
+  "site": "b6156314ec6e29cd07b1bd86e23f40c55440b3ed",
+  "domain": "ffe390681c312b4807cdfb8d9baaee96ce8217ff",
+  "siteTree": "ff6855dd2e2d7d8af673b55766438d7aae8519c1",
+  "domainTree": "cd84c6375caaa3512b5bcf5bc44ead5d43efd2f4",
+  "scope": "passport-fix-and-build",
+  "publish": false
+}
