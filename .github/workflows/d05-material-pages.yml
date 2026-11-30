@@ -1,4 +1,4 @@
-name: D05 T3 0.4 active checkpoint physical Exchange
+name: D05 T3 0.4 competing production draft revisions
 on:
   push:
     branches:
@@ -24,7 +24,7 @@ jobs:
       - name: Validate deliberate one-shot request
         shell: bash
         run: |
-          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.4.0-active-production-checkpoint-exchange --revision site=522afeea3eb7c94f5d5a2f42c4dd4981beed42c1 --revision subject=792cdf8dd6b5ce04d0f83330d89192b4a1094a5f --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.4.0-production-checkpoint-competing-revisions --revision site=a1632da165a642cd81d809c88de099624a50f2dd --revision subject=792cdf8dd6b5ce04d0f83330d89192b4a1094a5f --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
   linux:
     needs: admission
     runs-on: ubuntu-latest
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: 522afeea3eb7c94f5d5a2f42c4dd4981beed42c1
+          ref: a1632da165a642cd81d809c88de099624a50f2dd
           path: site
           fetch-depth: 190
           persist-credentials: false
@@ -79,8 +79,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "522afeea3eb7c94f5d5a2f42c4dd4981beed42c1"
-          test "$(git -C site rev-parse 'HEAD^{tree}')" = "2c3df96666fbfe727bd065451ede32f44c31c6ba"
+          test "$(git -C site rev-parse HEAD)" = "a1632da165a642cd81d809c88de099624a50f2dd"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "6a5f005ab45e373bd06f44cde5e61e45e0f0955b"
           git -C site merge-base --is-ancestor "2a3f20c2bfb8e5448c5b12ff73094bf8f388486a" HEAD
           test "$(git -C domain rev-parse HEAD)" = "792cdf8dd6b5ce04d0f83330d89192b4a1094a5f"
           test "$(git -C domain rev-parse 'HEAD^{tree}')" = "83feffb696eaa598eb36eb4da88096eebd0d640a"
@@ -132,7 +132,7 @@ jobs:
           assert blob("site","HEAD","scripts/lib/publish-comments.test.mjs")=="e4f682ccb738292d4d22b7c96c597e0f186da6ab"
           print("D05_PUBLICATION_AUDIT_EXACT_SCOPE_PASS")
           assert delta("site","476183ce872d8f13bbbf61a86e7b99a6daf63afe")==set(["docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md","runtime/t3-platform/0.4.0/domain-skills.json","scripts/d05-first-use-real-kernel-witness.mjs","scripts/prepare-cehovod-host-build.test.mjs","scripts/stage-cehovod-host.mjs","scripts/verify-pruned-ui.mjs","src/components/ui/accordion.tsx","src/components/ui/alert-dialog.tsx","src/components/ui/alert.tsx","src/components/ui/aspect-ratio.tsx","src/components/ui/avatar.tsx","src/components/ui/breadcrumb.tsx","src/components/ui/calendar.tsx","src/components/ui/card.tsx","src/components/ui/carousel.tsx","src/components/ui/chart.tsx","src/components/ui/checkbox.tsx","src/components/ui/collapsible.tsx","src/components/ui/command.tsx","src/components/ui/context-menu.tsx","src/components/ui/drawer.tsx","src/components/ui/dropdown-menu.tsx","src/components/ui/form.tsx","src/components/ui/hover-card.tsx","src/components/ui/input-otp.tsx","src/components/ui/menubar.tsx","src/components/ui/navigation-menu.tsx","src/components/ui/pagination.tsx","src/components/ui/popover.tsx","src/components/ui/radio-group.tsx","src/components/ui/resizable.tsx","src/components/ui/scroll-area.tsx","src/components/ui/select.tsx","src/components/ui/sidebar.tsx","src/components/ui/slider.tsx","src/components/ui/sonner.tsx","src/components/ui/switch.tsx","src/components/ui/tabs.tsx","src/components/ui/toggle-group.tsx","src/host/CehovodDefectPanel.tsx","src/host/CehovodDomainLifecycle.ts","src/host/CehovodHostApp.tsx","src/host/CehovodHostApp.ui-regression.test.ts","src/host/CehovodProductionInputCheckpoint.tsx","src/host/order-related-stages.test.ts","src/host/order-related-stages.ts","src/host/production-input-checkpoint.test.ts","src/host/production-input-checkpoint.ts","src/host/production-input-draft-port.test.ts","src/host/production-input-draft-port.ts","src/host/production-input-drafts.ts","src/host/production-input-focus.test.ts","src/host/production-input-focus.ts","src/host/production-transition-inputs.test.ts","src/lib/iwps/object-types.ts","src/lib/iwps/schemas/index.ts","src/lib/iwps/schemas/production-input-draft.schema.json","src/lib/object-type-contract.test.ts","src/lib/production-input-draft-write.test.ts","src/lib/production-input-draft-write.ts","src/lib/production-input-draft.test.ts","src/lib/production-input-draft.ts","src/lib/temporary-workspace.ts","t2-site-module/cehovod/command-error.ts","t2-site-module/cehovod/commands.ts","t2-site-module/cehovod/manifest.json","t2-site-module/cehovod/order-transition.ts","t2-site-module/cehovod/production-input-draft-boundary.ts","t2-site-module/cehovod/result-contract.ts","t2-site-module/cehovod/vendor/cehovod-lifecycle.d.ts"])
-          assert blob("site","HEAD","src/host/CehovodHostApp.ui-regression.test.ts")=="3a97f882e60e79951715c618c6e65f01f11d40bd"
+          assert blob("site","HEAD","src/host/CehovodHostApp.ui-regression.test.ts")=="27d5adfd8daf77c0341284cf67d282e1251cdb27"
           assert blob("site","HEAD","scripts/verify-pruned-ui.mjs")=="e7511a9e6891b5c82c3090b6fb3091a4278a6cac"
           print("D05_PRUNED_UI_EXACT_SCOPE_PASS")
           assert delta("site","61286b56ea1ce32f47f7d29e9e142292b5cf7948")==set(["docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md","runtime/t3-platform/0.4.0/domain-skills.json","scripts/d05-first-use-real-kernel-witness.mjs","scripts/prepare-cehovod-host-build.test.mjs","scripts/stage-cehovod-host.mjs","src/host/CehovodDefectPanel.tsx","src/host/CehovodDomainLifecycle.ts","src/host/CehovodHostApp.tsx","src/host/CehovodHostApp.ui-regression.test.ts","src/host/CehovodProductionInputCheckpoint.tsx","src/host/order-related-stages.test.ts","src/host/order-related-stages.ts","src/host/production-input-checkpoint.test.ts","src/host/production-input-checkpoint.ts","src/host/production-input-draft-port.test.ts","src/host/production-input-draft-port.ts","src/host/production-input-drafts.ts","src/host/production-input-focus.test.ts","src/host/production-input-focus.ts","src/host/production-transition-inputs.test.ts","src/lib/iwps/object-types.ts","src/lib/iwps/schemas/index.ts","src/lib/iwps/schemas/production-input-draft.schema.json","src/lib/object-type-contract.test.ts","src/lib/production-input-draft-write.test.ts","src/lib/production-input-draft-write.ts","src/lib/production-input-draft.test.ts","src/lib/production-input-draft.ts","src/lib/temporary-workspace.ts","t2-site-module/cehovod/command-error.ts","t2-site-module/cehovod/commands.ts","t2-site-module/cehovod/manifest.json","t2-site-module/cehovod/order-transition.ts","t2-site-module/cehovod/production-input-draft-boundary.ts","t2-site-module/cehovod/result-contract.ts","t2-site-module/cehovod/vendor/cehovod-lifecycle.d.ts"])
@@ -140,12 +140,12 @@ jobs:
           for path,expected in [("src/lib/production-input-draft.ts","edef4044ca657907b9b75b904dc5bc8420ced6fa"),("src/lib/production-input-draft.test.ts","fb68dee8a42a5652d8fe131961b2d0469b5b09fb")]:
               assert blob("site","HEAD",path)==expected
               assert blob("domain","HEAD",path)==expected
-          assert blob("site","HEAD","src/host/production-input-checkpoint.ts")=="955e48ba3f793c4e5b31fd987a3f573cd63556ee"
-          assert blob("site","HEAD","src/host/production-input-checkpoint.test.ts")=="246caecf23eb365e74bede159e3c1b6beb1b95ed"
+          assert blob("site","HEAD","src/host/production-input-checkpoint.ts")=="7e2f02f0a7edecf4469a869b8910f19ad5ef07b6"
+          assert blob("site","HEAD","src/host/production-input-checkpoint.test.ts")=="2c0461fd16c18fc7120d82f51f17eac530ca699e"
           assert blob("site","HEAD","src/host/production-input-focus.ts")=="13c81d2ac4aeee1725eb99b691ce049ad46caa63"
           assert blob("site","HEAD","src/host/production-input-focus.test.ts")=="d43f3cd8c8866070a5475ce122fe0a528005e34f"
           print("D05_PRODUCTION_INPUT_DRAFT_EXACT_SCOPE_PASS")
-          assert delta("site","05c43e03c0a0c87840ee265793e6484622862680")==set(["docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md","runtime/t3-platform/0.4.0/domain-skills.json","scripts/d05-first-use-real-kernel-witness.mjs","scripts/prepare-cehovod-host-build.test.mjs","scripts/stage-cehovod-host.mjs","src/host/CehovodDomainLifecycle.ts","src/host/CehovodHostApp.tsx","src/host/CehovodHostApp.ui-regression.test.ts","src/host/CehovodProductionInputCheckpoint.tsx","src/host/order-related-stages.test.ts","src/host/order-related-stages.ts","src/host/production-input-draft-port.test.ts","src/host/production-input-draft-port.ts","src/host/production-input-drafts.ts","src/host/production-transition-inputs.test.ts","src/lib/iwps/object-types.ts","src/lib/iwps/schemas/index.ts","src/lib/iwps/schemas/production-input-draft.schema.json","src/lib/object-type-contract.test.ts","src/lib/production-input-draft-write.test.ts","src/lib/production-input-draft-write.ts","src/lib/temporary-workspace.ts","t2-site-module/cehovod/command-error.ts","t2-site-module/cehovod/commands.ts","t2-site-module/cehovod/manifest.json","t2-site-module/cehovod/order-transition.ts","t2-site-module/cehovod/production-input-draft-boundary.ts","t2-site-module/cehovod/result-contract.ts","t2-site-module/cehovod/vendor/cehovod-lifecycle.d.ts"])
+          assert delta("site","05c43e03c0a0c87840ee265793e6484622862680")==set(["docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md","runtime/t3-platform/0.4.0/domain-skills.json","scripts/d05-first-use-real-kernel-witness.mjs","scripts/prepare-cehovod-host-build.test.mjs","scripts/stage-cehovod-host.mjs","src/host/CehovodDomainLifecycle.ts","src/host/CehovodHostApp.tsx","src/host/CehovodHostApp.ui-regression.test.ts","src/host/CehovodProductionInputCheckpoint.tsx","src/host/order-related-stages.test.ts","src/host/order-related-stages.ts","src/host/production-input-checkpoint.test.ts","src/host/production-input-checkpoint.ts","src/host/production-input-draft-port.test.ts","src/host/production-input-draft-port.ts","src/host/production-input-drafts.ts","src/host/production-transition-inputs.test.ts","src/lib/iwps/object-types.ts","src/lib/iwps/schemas/index.ts","src/lib/iwps/schemas/production-input-draft.schema.json","src/lib/object-type-contract.test.ts","src/lib/production-input-draft-write.test.ts","src/lib/production-input-draft-write.ts","src/lib/temporary-workspace.ts","t2-site-module/cehovod/command-error.ts","t2-site-module/cehovod/commands.ts","t2-site-module/cehovod/manifest.json","t2-site-module/cehovod/order-transition.ts","t2-site-module/cehovod/production-input-draft-boundary.ts","t2-site-module/cehovod/result-contract.ts","t2-site-module/cehovod/vendor/cehovod-lifecycle.d.ts"])
           assert delta("domain","fc066ce5366ac397cdfe930414ce25e4146783b4")==set(["src/lib/iwps/object-types.ts","src/lib/iwps/schemas/index.ts","src/lib/iwps/schemas/production-input-draft.schema.json","src/lib/production-input-draft-write.test.ts","src/lib/production-input-draft-write.ts","src/lib/temporary-workspace.ts"])
           assert blob("site","HEAD","src/lib/iwps/object-types.ts")=="caf808d8bea39913ed184337994f25a117228bc2"
           assert blob("domain","HEAD","src/lib/iwps/object-types.ts")=="caf808d8bea39913ed184337994f25a117228bc2"
@@ -168,42 +168,51 @@ jobs:
           assert blob("site","HEAD","t2-site-module/cehovod/production-input-draft-boundary.ts")=="7808b3686548bf42873ba542ebb3ef1cd50fa06c"
           assert blob("site","HEAD","src/host/production-input-draft-port.ts")=="779e79a9b3c9a7738334a8fe63d354026646d31c"
           assert blob("site","HEAD","src/host/production-input-draft-port.test.ts")=="e704ecb33b9288ce492be36db60eb456d9fdfacf"
-          assert blob("site","HEAD","src/host/CehovodProductionInputCheckpoint.tsx")=="a1429a4b36809a20bc4ca8bd5a2785517f80dac2"
-          assert blob("site","HEAD","src/host/CehovodHostApp.tsx")=="ac35848363ad1f5b1ad5b581dfd8a4c2af714678"
-          assert blob("site","HEAD","scripts/d05-first-use-real-kernel-witness.mjs")=="3541995bd2e0a6a0fa5855757148f52bd4eeddc8"
+          assert blob("site","HEAD","src/host/CehovodProductionInputCheckpoint.tsx")=="09a92703f640c6fcc9926ef055877c9e7c26fdad"
+          assert blob("site","HEAD","src/host/CehovodHostApp.tsx")=="29bf5d35c7ced051cce563bca7e4599f6e632988"
+          assert blob("site","HEAD","scripts/d05-first-use-real-kernel-witness.mjs")=="f0808754cd1e1f17939d308a77dc66a96647d70d"
           assert blob("domain","HEAD","src/lib/iwps/schemas/index.ts")=="7379becffe8355cd126d4db20ef2267c7d59a971"
           print("D05_PROTECTED_PRODUCTION_INPUT_EXACT_SCOPE_PASS")
-          assert delta("site","8dd914024f9eca28dcfba15879cf0f487c5b54d4")==set(["docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md","runtime/t3-platform/0.4.0/domain-skills.json","scripts/d05-first-use-real-kernel-witness.mjs","scripts/prepare-cehovod-host-build.test.mjs","scripts/stage-cehovod-host.mjs","src/host/CehovodHostApp.tsx","src/host/CehovodHostApp.ui-regression.test.ts","src/host/CehovodProductionInputCheckpoint.tsx","src/host/order-related-stages.test.ts","src/host/order-related-stages.ts","src/host/production-input-draft-port.test.ts","src/host/production-input-drafts.ts","src/host/production-transition-inputs.test.ts","src/lib/production-input-draft-write.ts","src/lib/temporary-workspace.ts"])
+          assert delta("site","8dd914024f9eca28dcfba15879cf0f487c5b54d4")==set(["docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md","runtime/t3-platform/0.4.0/domain-skills.json","scripts/d05-first-use-real-kernel-witness.mjs","scripts/prepare-cehovod-host-build.test.mjs","scripts/stage-cehovod-host.mjs","src/host/CehovodHostApp.tsx","src/host/CehovodHostApp.ui-regression.test.ts","src/host/CehovodProductionInputCheckpoint.tsx","src/host/order-related-stages.test.ts","src/host/order-related-stages.ts","src/host/production-input-checkpoint.test.ts","src/host/production-input-checkpoint.ts","src/host/production-input-draft-port.test.ts","src/host/production-input-drafts.ts","src/host/production-transition-inputs.test.ts","src/lib/production-input-draft-write.ts","src/lib/temporary-workspace.ts"])
           assert delta("domain","2d9ce879243a22f856f02eb3926d6a3a408fb578")==set(["src/lib/production-input-draft-write.ts","src/lib/temporary-workspace.ts"])
           assert blob("site","HEAD","src/host/order-related-stages.ts")=="9b0a75f7ffb6a50af85a8bbbcb9b858230faa3c6"
           assert blob("site","HEAD","src/host/order-related-stages.test.ts")=="d5453147fe8662b3434b0c44ebb5596fa91ee8b4"
           print("D05_CHECKPOINT_REGRESSION_REPAIR_EXACT_SCOPE_PASS")
-          assert delta("site","e9152187bd44d9cc7677d2b9c3f84569dadb4635")==set(["docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md","scripts/d05-first-use-real-kernel-witness.mjs","scripts/prepare-cehovod-host-build.test.mjs","scripts/stage-cehovod-host.mjs","src/host/CehovodHostApp.tsx","src/host/CehovodHostApp.ui-regression.test.ts","src/host/CehovodProductionInputCheckpoint.tsx","src/host/production-input-draft-port.test.ts","src/host/production-input-drafts.ts","src/host/production-transition-inputs.test.ts"])
-          assert blob("site","HEAD","docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md")=="c2e03dd964bd9b50427785652df7ce3270305c83"
-          assert blob("site","HEAD","scripts/d05-first-use-real-kernel-witness.mjs")=="3541995bd2e0a6a0fa5855757148f52bd4eeddc8"
+          assert delta("site","e9152187bd44d9cc7677d2b9c3f84569dadb4635")==set(["docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md","scripts/d05-first-use-real-kernel-witness.mjs","scripts/prepare-cehovod-host-build.test.mjs","scripts/stage-cehovod-host.mjs","src/host/CehovodHostApp.tsx","src/host/CehovodHostApp.ui-regression.test.ts","src/host/CehovodProductionInputCheckpoint.tsx","src/host/production-input-checkpoint.test.ts","src/host/production-input-checkpoint.ts","src/host/production-input-draft-port.test.ts","src/host/production-input-drafts.ts","src/host/production-transition-inputs.test.ts"])
+          assert blob("site","HEAD","docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md")=="168a6731992d71ef2afa57cb2b45da63ba8152ab"
+          assert blob("site","HEAD","scripts/d05-first-use-real-kernel-witness.mjs")=="f0808754cd1e1f17939d308a77dc66a96647d70d"
           assert blob("site","HEAD","scripts/prepare-cehovod-host-build.test.mjs")=="81c3972a2d4047dc9a3b7f11e2476fb09368d173"
           assert blob("site","HEAD","scripts/stage-cehovod-host.mjs")=="07e17b267e3a92b1b27ac5db5f8a20b9c941bee6"
-          assert blob("site","HEAD","src/host/CehovodHostApp.tsx")=="ac35848363ad1f5b1ad5b581dfd8a4c2af714678"
-          assert blob("site","HEAD","src/host/CehovodHostApp.ui-regression.test.ts")=="3a97f882e60e79951715c618c6e65f01f11d40bd"
+          assert blob("site","HEAD","src/host/CehovodHostApp.tsx")=="29bf5d35c7ced051cce563bca7e4599f6e632988"
+          assert blob("site","HEAD","src/host/CehovodHostApp.ui-regression.test.ts")=="27d5adfd8daf77c0341284cf67d282e1251cdb27"
           assert blob("site","HEAD","src/host/production-input-drafts.ts")=="32aea412f8c5eaac09dfcd5fa54dd4c4f9d3c0c1"
           assert blob("site","HEAD","src/host/production-transition-inputs.test.ts")=="2fce8f791ac8024519aa4f6fa3112aa30fec1e73"
           print("D05_PASSPORT_REPAIR_EXACT_SCOPE_PASS")
-          assert delta("site","053395c992393893ccd2f497dd1bb88528ed03c1")==set(["docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md","scripts/d05-first-use-real-kernel-witness.mjs","src/host/CehovodHostApp.tsx","src/host/CehovodHostApp.ui-regression.test.ts","src/host/CehovodProductionInputCheckpoint.tsx","src/host/production-input-draft-port.test.ts"])
-          assert blob("site","HEAD","docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md")=="c2e03dd964bd9b50427785652df7ce3270305c83"
-          assert blob("site","HEAD","src/host/CehovodHostApp.tsx")=="ac35848363ad1f5b1ad5b581dfd8a4c2af714678"
-          assert blob("site","HEAD","src/host/CehovodHostApp.ui-regression.test.ts")=="3a97f882e60e79951715c618c6e65f01f11d40bd"
-          assert blob("site","HEAD","src/host/CehovodProductionInputCheckpoint.tsx")=="a1429a4b36809a20bc4ca8bd5a2785517f80dac2"
+          assert delta("site","053395c992393893ccd2f497dd1bb88528ed03c1")==set(["docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md","scripts/d05-first-use-real-kernel-witness.mjs","src/host/CehovodHostApp.tsx","src/host/CehovodHostApp.ui-regression.test.ts","src/host/CehovodProductionInputCheckpoint.tsx","src/host/production-input-checkpoint.test.ts","src/host/production-input-checkpoint.ts","src/host/production-input-draft-port.test.ts"])
+          assert blob("site","HEAD","docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md")=="168a6731992d71ef2afa57cb2b45da63ba8152ab"
+          assert blob("site","HEAD","src/host/CehovodHostApp.tsx")=="29bf5d35c7ced051cce563bca7e4599f6e632988"
+          assert blob("site","HEAD","src/host/CehovodHostApp.ui-regression.test.ts")=="27d5adfd8daf77c0341284cf67d282e1251cdb27"
+          assert blob("site","HEAD","src/host/CehovodProductionInputCheckpoint.tsx")=="09a92703f640c6fcc9926ef055877c9e7c26fdad"
           assert blob("site","HEAD","src/host/production-input-draft-port.test.ts")=="e704ecb33b9288ce492be36db60eb456d9fdfacf"
           print("D05_SCOPED_CHECKPOINT_CONFIRMATION_EXACT_SCOPE_PASS")
-          assert delta("site","cf94bc13dc24247b014210bad239f4719816c6d8")==set(["docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md","scripts/d05-first-use-real-kernel-witness.mjs","src/host/CehovodHostApp.tsx"])
-          assert blob("site","HEAD","docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md")=="c2e03dd964bd9b50427785652df7ce3270305c83"
-          assert blob("site","HEAD","scripts/d05-first-use-real-kernel-witness.mjs")=="3541995bd2e0a6a0fa5855757148f52bd4eeddc8"
-          assert blob("site","HEAD","src/host/CehovodHostApp.tsx")=="ac35848363ad1f5b1ad5b581dfd8a4c2af714678"
+          assert delta("site","cf94bc13dc24247b014210bad239f4719816c6d8")==set(["docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md","scripts/d05-first-use-real-kernel-witness.mjs","src/host/CehovodHostApp.tsx","src/host/CehovodHostApp.ui-regression.test.ts","src/host/CehovodProductionInputCheckpoint.tsx","src/host/production-input-checkpoint.test.ts","src/host/production-input-checkpoint.ts"])
+          assert blob("site","HEAD","docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md")=="168a6731992d71ef2afa57cb2b45da63ba8152ab"
+          assert blob("site","HEAD","scripts/d05-first-use-real-kernel-witness.mjs")=="f0808754cd1e1f17939d308a77dc66a96647d70d"
+          assert blob("site","HEAD","src/host/CehovodHostApp.tsx")=="29bf5d35c7ced051cce563bca7e4599f6e632988"
           print("D05_INDEPENDENT_CHECKPOINT_EXACT_SCOPE_PASS")
-          assert delta("site","813aa42468f7af249e6a882fbb005cd75378317c")==set(["docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md","scripts/d05-first-use-real-kernel-witness.mjs"])
-          assert blob("site","HEAD","docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md")=="c2e03dd964bd9b50427785652df7ce3270305c83"
-          assert blob("site","HEAD","scripts/d05-first-use-real-kernel-witness.mjs")=="3541995bd2e0a6a0fa5855757148f52bd4eeddc8"
+          assert delta("site","813aa42468f7af249e6a882fbb005cd75378317c")==set(["docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md","scripts/d05-first-use-real-kernel-witness.mjs","src/host/CehovodHostApp.tsx","src/host/CehovodHostApp.ui-regression.test.ts","src/host/CehovodProductionInputCheckpoint.tsx","src/host/production-input-checkpoint.test.ts","src/host/production-input-checkpoint.ts"])
+          assert blob("site","HEAD","docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md")=="168a6731992d71ef2afa57cb2b45da63ba8152ab"
+          assert blob("site","HEAD","scripts/d05-first-use-real-kernel-witness.mjs")=="f0808754cd1e1f17939d308a77dc66a96647d70d"
           print("D05_ACTIVE_CHECKPOINT_EXCHANGE_EXACT_SCOPE_PASS")
+          assert delta("site","522afeea3eb7c94f5d5a2f42c4dd4981beed42c1")==set(["docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md","scripts/d05-first-use-real-kernel-witness.mjs","src/host/CehovodHostApp.tsx","src/host/CehovodHostApp.ui-regression.test.ts","src/host/CehovodProductionInputCheckpoint.tsx","src/host/production-input-checkpoint.test.ts","src/host/production-input-checkpoint.ts"])
+          assert blob("site","HEAD","docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md")=="168a6731992d71ef2afa57cb2b45da63ba8152ab"
+          assert blob("site","HEAD","scripts/d05-first-use-real-kernel-witness.mjs")=="f0808754cd1e1f17939d308a77dc66a96647d70d"
+          assert blob("site","HEAD","src/host/CehovodHostApp.tsx")=="29bf5d35c7ced051cce563bca7e4599f6e632988"
+          assert blob("site","HEAD","src/host/CehovodHostApp.ui-regression.test.ts")=="27d5adfd8daf77c0341284cf67d282e1251cdb27"
+          assert blob("site","HEAD","src/host/CehovodProductionInputCheckpoint.tsx")=="09a92703f640c6fcc9926ef055877c9e7c26fdad"
+          assert blob("site","HEAD","src/host/production-input-checkpoint.test.ts")=="2c0461fd16c18fc7120d82f51f17eac530ca699e"
+          assert blob("site","HEAD","src/host/production-input-checkpoint.ts")=="7e2f02f0a7edecf4469a869b8910f19ad5ef07b6"
+          print("D05_CHECKPOINT_COMPETING_REVISIONS_EXACT_SCOPE_PASS")
           for repo,base in [("site","44341ecf619fb7ccf6b38d84c38b464129a3d972"),("domain","e242a5c92f913c4732243e64c14162d8c85ab030")]:
               # The reviewed daily-loss helper extraction is pinned below; all other original algorithms stay immutable.
               assert blob(repo,"HEAD","src/lib/capacity-decision.ts")=="55bf95c2019371f93d72ab5ddee85458244a3b97"
@@ -703,7 +712,7 @@ jobs:
           grep -E '^D05_FIRST_USE_FAILURE_STAGE=[a-z-]+$' "$log" || true
           grep -E '^D05_T3_CASE001_OFFLINE_COUNTS \{"readbacks":[0-9]+,"restarts":[0-9]+\}$' "$log" || true
           test "$code" -eq 0
-          for marker in D05_CASE001_MANUAL_PORTFOLIO_REFRESH D05_CASE001_DETAILED_CALENDAR_OPENED D05_CASE001_DETAILED_CALENDAR_VIEW_RETAINED D05_CASE001_UNAPPLIED_CALENDAR_FORMS_RETAINED D05_CASE001_CAPACITY_AND_CASH_INPUTS_RETAINED D05_CASE001_CAPACITY_CHANGED_SOURCE_REQUIRES_REVIEW D05_CASE001_DISPATCH_FILTER_RETAINED D05_CASE001_DEFECT_DRAFT_REFRESH D05_CASE001_DEFECT_REJECTED_COMMENT_RETAINED D05_CASE001_PENDING_INPUT_VIEWPORT_768 D05_CASE001_PENDING_INPUT_VIEWPORT_1024 D05_CASE001_PENDING_INPUT_REFRESH_AND_RETURN D05_CASE001_PARTIAL_WORK_LIST_COVERAGE D05_CASE001_PREPARED_WORK_REFRESHED_ACCEPTANCE D05_CASE001_UNALLOCATED_CONTRACTOR_ACCEPTANCE D05_CASE001_REPLAN_FROM_REAL_ACCEPTANCE D05_CASE001_CONFIRMED_ACTUALS_CLEARED D05_CASE001_FINAL_REVIEW_PENDING_INPUT D05_CASE001_PENDING_CARD_DIRECT_NAVIGATION D05_CASE001_COMPLETE_PRODUCTION_PENDING_INPUT D05_CASE001_CLOSE_ORDER_PENDING_INPUT D05_CASE001_EVIDENCE_ATTEMPT_RELOAD_READ_ONLY D05_T3_CHECKPOINT_INDEPENDENT_EMPTY_SNAPSHOT D05_T3_CHECKPOINT_OFFLINE_SOURCE_CREATED D05_T3_PRODUCTION_INPUT_CHECKPOINT_COLD_RESTORE D05_T3_CHECKPOINT_CANCEL_AFTER_RETIRE D05_T3_CHECKPOINT_EXCHANGE_RECEIVER_EMPTY D05_T3_ACTIVE_CHECKPOINT_IWXA_EXPORTED D05_T3_ACTIVE_CHECKPOINT_IWXA_COLD_IMPORT_AND_ISOLATION D05_T3_ASSISTANT_EXPLICIT_ORDER_HANDOFF D05_T3_CASE001_RECEIVER_EMPTY_SNAPSHOT D05_T3_CASE001_SERVER_STOPPED D05_CASE001_ACTUALS_120_REWORK_4_SCRAP_0 D05_CASE001_TWENTY_SEVEN_RESULT_CLOSED_COLD_RECOVERY D05_T3_CASE001_OFFLINE_PRODUCTION_CLOSED D05_CASE001_PHYSICAL_IWXA_EXPORTED D05_CASE001_IWXA_CLEAN_PROFILE_27_RESULTS_AND_EVENTS D05_CASE001_IWXA_CLEAN_PROFILE_COLD_RECOVERY D05_T3_CASE001_OFFLINE_PHYSICAL_EXCHANGE D05_T3_CASE001_COLD_OFFLINE_COMPLETE D05_FIRST_USE_REAL_T2_CROSS_SERVICE; do
+          for marker in D05_CASE001_MANUAL_PORTFOLIO_REFRESH D05_CASE001_DETAILED_CALENDAR_OPENED D05_CASE001_DETAILED_CALENDAR_VIEW_RETAINED D05_CASE001_UNAPPLIED_CALENDAR_FORMS_RETAINED D05_CASE001_CAPACITY_AND_CASH_INPUTS_RETAINED D05_CASE001_CAPACITY_CHANGED_SOURCE_REQUIRES_REVIEW D05_CASE001_DISPATCH_FILTER_RETAINED D05_CASE001_DEFECT_DRAFT_REFRESH D05_CASE001_DEFECT_REJECTED_COMMENT_RETAINED D05_CASE001_PENDING_INPUT_VIEWPORT_768 D05_CASE001_PENDING_INPUT_VIEWPORT_1024 D05_CASE001_PENDING_INPUT_REFRESH_AND_RETURN D05_CASE001_PARTIAL_WORK_LIST_COVERAGE D05_CASE001_PREPARED_WORK_REFRESHED_ACCEPTANCE D05_CASE001_UNALLOCATED_CONTRACTOR_ACCEPTANCE D05_CASE001_REPLAN_FROM_REAL_ACCEPTANCE D05_CASE001_CONFIRMED_ACTUALS_CLEARED D05_CASE001_FINAL_REVIEW_PENDING_INPUT D05_CASE001_PENDING_CARD_DIRECT_NAVIGATION D05_CASE001_COMPLETE_PRODUCTION_PENDING_INPUT D05_CASE001_CLOSE_ORDER_PENDING_INPUT D05_CASE001_EVIDENCE_ATTEMPT_RELOAD_READ_ONLY D05_T3_CHECKPOINT_INDEPENDENT_EMPTY_SNAPSHOT D05_T3_CHECKPOINT_OFFLINE_SOURCE_CREATED D05_T3_PRODUCTION_INPUT_CHECKPOINT_COLD_RESTORE D05_T3_CHECKPOINT_CANCEL_AFTER_RETIRE D05_T3_CHECKPOINT_EXCHANGE_RECEIVER_EMPTY D05_T3_ACTIVE_CHECKPOINT_IWXA_EXPORTED D05_T3_ACTIVE_CHECKPOINT_IWXA_COLD_IMPORT_AND_ISOLATION D05_T3_CHECKPOINT_REPLACEMENT_COMPARISON D05_T3_CHECKPOINT_COMPETING_REVISIONS D05_T3_ASSISTANT_EXPLICIT_ORDER_HANDOFF D05_T3_CASE001_RECEIVER_EMPTY_SNAPSHOT D05_T3_CASE001_SERVER_STOPPED D05_CASE001_ACTUALS_120_REWORK_4_SCRAP_0 D05_CASE001_TWENTY_SEVEN_RESULT_CLOSED_COLD_RECOVERY D05_T3_CASE001_OFFLINE_PRODUCTION_CLOSED D05_CASE001_PHYSICAL_IWXA_EXPORTED D05_CASE001_IWXA_CLEAN_PROFILE_27_RESULTS_AND_EVENTS D05_CASE001_IWXA_CLEAN_PROFILE_COLD_RECOVERY D05_T3_CASE001_OFFLINE_PHYSICAL_EXCHANGE D05_T3_CASE001_COLD_OFFLINE_COMPLETE D05_FIRST_USE_REAL_T2_CROSS_SERVICE; do
             grep -Fxq "$marker=PASS" "$log"
           done
       - name: Destroy disposable private data and logs
