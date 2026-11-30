@@ -1,4 +1,4 @@
-name: D04 T3 0.4.0 observation to personal protocol
+name: D04 T3 0.4.0 protocol release regression repair
 on:
   workflow_dispatch:
   push:
@@ -31,9 +31,9 @@ jobs:
         run: |
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d04-t3-training-detail-qualification \
-            --profile t3-040-observation-to-personal-protocol \
-            --revision site=d5ab1a81619c876379f2ff8f663fa5e913b972f6 \
-            --revision subject=765dc6d4fa6801d5af4415b968221f423dab036c \
+            --profile t3-040-protocol-release-regression-repair \
+            --revision site=5d10bd5597975e30de7ae8d12f265e7bc18d81ca \
+            --revision subject=c131bafbaa21f249d2ad79ad726a5eea93db3bbc \
             --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
             --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Confirm existing authorized access to private source
@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: d5ab1a81619c876379f2ff8f663fa5e913b972f6
+          ref: 5d10bd5597975e30de7ae8d12f265e7bc18d81ca
           token: ${{ secrets.DOMEN }}
           path: d04-private/site
           persist-credentials: false
@@ -52,7 +52,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed
-          ref: 765dc6d4fa6801d5af4415b968221f423dab036c
+          ref: c131bafbaa21f249d2ad79ad726a5eea93db3bbc
           token: ${{ secrets.DOMEN }}
           path: d04-private/subject
           persist-credentials: false
@@ -74,10 +74,10 @@ jobs:
       - name: Verify immutable identities and canonical nutrition copies
         run: |
           set -euo pipefail
-          test "$(git -C d04-private/site rev-parse HEAD)" = "d5ab1a81619c876379f2ff8f663fa5e913b972f6"
-          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "811d3cb2d504370dc88de27ec6402161f9656b25"
-          test "$(git -C d04-private/subject rev-parse HEAD)" = "765dc6d4fa6801d5af4415b968221f423dab036c"
-          test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "6fa03ee10133dab9724d522874144fb49d2e66c0"
+          test "$(git -C d04-private/site rev-parse HEAD)" = "5d10bd5597975e30de7ae8d12f265e7bc18d81ca"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "e32fbc841be95931c7ef0dc37e760d2b6369ee43"
+          test "$(git -C d04-private/subject rev-parse HEAD)" = "c131bafbaa21f249d2ad79ad726a5eea93db3bbc"
+          test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "e77e4df83f79514accda8b4282e52be83ef07a7e"
           test "$(git -C original-platform rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
           test "$(git -C original-platform rev-parse HEAD^{tree})" = "defba0b7f2074bc8bd2ac6a981495454be9f7fbe"
           test "$(git -C d04-private/assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
