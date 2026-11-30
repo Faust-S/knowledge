@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-t3-040-release",
+  "prepared_sha": "bb2245cb75400c68529670206efbc5b1e1011447",
+  "profile": "t3-040-h6-15-participation-recovery-source",
+  "revisions": {
+    "site": "b63421b030366eb63fb3a0717c738af18256f0b6",
+    "subject": "b2d6af7182e72b0c31e0911887cc715396624fc9"
+  }
+}
