@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-installed-protected-personal-host",pins:{"core":"3811c9722ffa411f1bf1ec12831feeeb0f96b348","coreTree":"c0f70002ace5504da426f5de9c73de654fb79ab5"},reason:"Qualify canonical installed T3 0.4 protected receipt admission and native method routes"});
+assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-protected-one-dist-assembly",pins:{"core":"bbd57cd0b53ef246fe8561900740bf270540cfbd","coreTree":"402807520dfe09dd85785cb4a4b1e9ce2fe75f64"},reason:"Qualify the original accepted protected producer assembly path and existing product builders"});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');
