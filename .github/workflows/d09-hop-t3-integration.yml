@@ -1,4 +1,4 @@
-name: D09 HOP T3 observed rehearsal route and six-work native release
+name: D09 HOP T3 independent native archive route coverage
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: 2d45c2833fec66da58ea3c3e1c82173bfaea50dd
-      SUBJECT_PIN: 6c815cd046b12a11e4c9c939ff4ddc8a2ec0560a
+      SITE_PIN: 964967cefac02886d38170fbeab3aaae9b427fc9
+      SUBJECT_PIN: b691965c53530ecbfe924ccbe88c18bcf18ec2d9
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=2d45c2833fec66da58ea3c3e1c82173bfaea50dd --revision subject=6c815cd046b12a11e4c9c939ff4ddc8a2ec0560a --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=964967cefac02886d38170fbeab3aaae9b427fc9 --revision subject=b691965c53530ecbfe924ccbe88c18bcf18ec2d9 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 641b71546436f59f0fe17e76568e0677fed2f246" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 1ab804d9a9734f53c575a072b2b119c7bc35b2cd" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -112,13 +112,17 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/content/theatre-work.ts)" = d4b2969f4e6acd99513a907696ace1be4ca0e6a2
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/theatre-stage.test.ts)" = ad5772e8ed83cc6229602aa2370f0fd54dae1874
           test "$(git -C private-site rev-parse HEAD:src/content/curated-artworks.ts)" = 9294d6a1f4f7e53d3402fbd4f04c71305aacaada
-          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/composed-works.test.ts)" = d6eb4e487d40717a0dc84a7fd4dbe20191f10de9
+          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/composed-works.test.ts)" = f77fabad413187cb953b4b2f25604fd97461cba5
           test "$(git -C private-site rev-parse HEAD:src/content/signal-work.ts)" = f5b4cf00a5cf6c067761ea6f6655f4a435f9759f
           test "$(git -C private-site rev-parse HEAD:src/content/tide-work.ts)" = 6ced099bc6537c8dbd3d238671f8454b5b974ad0
           test "$(git -C private-site rev-parse HEAD:src/content/instantiate-cloud-garden.ts)" = aaa0680accf94809b3d2b8238df8254c2b597f3f
           test "$(git -C private-site rev-parse HEAD:src/components/hop/FeaturedWorksGallery.tsx)" = 45d39c882da6ab4a8f5af5814f29f34badedc412
           test "$(git -C private-site rev-parse HEAD:src/content/featured-works.ts)" = c59e2da90ed8c581fbec009b4cc1601ad2947713
-          test "$(git -C private-site rev-parse HEAD:scripts/qualify-authored-works-iwxa.ts)" = ebe4d9180d80a8a8ba3f17e4ba4a702c70b7068e
+          test "$(git -C private-site rev-parse HEAD:scripts/qualify-authored-works-iwxa.ts)" = 178915ebff6ffd6c0119c682e5c1e50201d07d3a
+          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/authored-route-oracle.ts)" = 0376287997825d1d6a5c4099d10f7981bd66c791
+          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/harbor-route-witnesses.ts)" = cc4b2ec641d1fe06a03c21f1c9b3a1303ed91508
+          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/native-authored-route-coverage.ts)" = 08c7328210f03a47ec4890451635619da186d6b4
+          test "$(git -C private-site rev-parse HEAD:src/templates/__tests__/harbor-after-storm.test.ts)" = 7c05090ef8239acf8c8ee1c2825361800d47a271
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/rgba-png.ts)" = 69841edd1b6deac21a0e0d237e73492cfeefed8b
           test "$(git -C private-site rev-parse HEAD:src/content/cloud-garden-novel.ts)" = 0aeeb71217750d387e160fe40f0bebff8cf393dd
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/cloud-garden.test.ts)" = 90b36b028990c8c58908740e62ca9ca6c1168715
@@ -376,6 +380,27 @@ jobs:
             if node_modules/.bin/tsx scripts/qualify-authored-works-iwxa.ts "$work" > "$area/FULL-WORK-$work.log" 2>&1; then
               grep '^D09_FULL_WORK_IWXA ' "$area/FULL-WORK-$work.log"
               grep '^D09_PREPARED_WORK_OPEN ' "$area/FULL-WORK-$work.log"
+              if ! node --input-type=module - "$area/FULL-WORK-$work.log" "$work" <<'D09_ROUTE_GATE'
+          import {readFileSync} from "node:fs";
+          const [file,work]=process.argv.slice(2);
+          const expected={
+            "seventh-bell-theatre":[51,48,8],"harbor-after-storm":[79,350,5],"forgotten-doors":[44,108,6],
+            "signal-in-silence":[43,32,6],"map-of-tides":[49,72,7],"cloud-garden":[56,96,8]
+          }[work];
+          const rows=readFileSync(file,"utf8").split("\n").filter(line=>line.startsWith("D09_NATIVE_ROUTE_COVERAGE ")).map(line=>JSON.parse(line.slice("D09_NATIVE_ROUTE_COVERAGE ".length)));
+          if(!expected||rows.length!==2||rows[0].mode!=="reader"||rows[1].mode!=="editor")process.exit(1);
+          for(const row of rows){
+            if(row.id!==work||JSON.stringify([row.scenes,row.routes,row.endings])!==JSON.stringify(expected)||!Number.isSafeInteger(row.actions)||row.actions<=0||
+              Object.values(row.counts??{}).reduce((n,v)=>n+v,0)!==expected[1])process.exit(1);
+          }
+          const {mode:a,...first}=rows[0],{mode:b,...second}=rows[1];
+          if(JSON.stringify(first)!==JSON.stringify(second))process.exit(1);
+          for(const row of rows)console.log("D09_NATIVE_ROUTE_COVERAGE "+JSON.stringify({id:row.id,mode:row.mode,scenes:row.scenes,routes:row.routes,endings:row.endings,actions:row.actions,pathScenes:row.pathScenes}));
+          D09_ROUTE_GATE
+              then
+                failed=1
+                echo "D09_NATIVE_ROUTE_GATE $work FAIL"
+              fi
             else
               failed=1
               echo "D09_FULL_WORK_IWXA $work FAIL"
@@ -394,7 +419,7 @@ jobs:
               console.log("D09_CONSTRUCTION_FAILURE "+JSON.stringify(safe));
             }catch{}
           }
-          console.log(JSON.stringify({kind:/heap out of memory/i.test(log)?"MEMORY":/AssertionError/.test(log)?"ASSERTION":/PACKAGE_LIMIT_EXCEEDED/.test(log)?"PACKAGE_LIMIT":"EXECUTION",line:Number(log.match(/qualify-authored-works-iwxa\.ts:(\d+)/)?.[1]??0)}));
+          console.log(JSON.stringify({kind:/heap out of memory/i.test(log)?"MEMORY":/AssertionError/.test(log)?"ASSERTION":/PACKAGE_LIMIT_EXCEEDED/.test(log)?"PACKAGE_LIMIT":"EXECUTION",line:Number(log.match(/qualify-authored-works-iwxa\.ts:(\d+)/)?.[1]??0),routeLine:Number(log.match(/native-authored-route-coverage\.ts:(\d+)/)?.[1]??0)}));
           D09_WORK_FAILURE
             fi
           done
