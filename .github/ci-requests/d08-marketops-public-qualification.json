@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-marketops-public-qualification",
+  "prepared_sha": "3ad44285cdab9aef4b2f9f10ebd31edaf21eece8",
+  "profile": "frontend-only-no-domain-acceptance",
+  "revisions": {
+    "site": "2cbc4382aa6d41c7622d7a949644a2fb131d3d8a"
+  },
+  "reason": "qualify-tool-catalog-isolation-and-full-site-adapters"
+}
