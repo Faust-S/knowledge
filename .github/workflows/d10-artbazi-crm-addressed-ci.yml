@@ -1,7 +1,7 @@
-name: D10 saved proposal and deal task context qualification
+name: D10 explicit proposal closure qualification
 on:
   push:
-    branches: [ci/once/d10-quote-task-results-5faddb12]
+    branches: [ci/once/d10-quote-closure-a5e56db0]
     paths: [.github/workflows/d10-artbazi-crm-addressed-ci.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 5faddb12878bae6b86aa233c3ed29136b6fd7489
+          ref: a5e56db05d45e25f1bce9b937e36e40a5fd335be
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi
-          ref: 62b340ddc07413a5d7e7151c3a194783800a47b9
+          ref: 18ef130d6bb137922ea7d61b16df7615eab5230f
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -161,6 +161,9 @@ jobs:
           cmp -s src/commercial/proposal-inquiry-evidence.mjs ../site/runtime/artbazi-module/runtime/proposal-inquiry-evidence.mjs
           cmp -s src/commercial/proposal-inquiry-evidence.d.mts ../site/runtime/artbazi-module/runtime/proposal-inquiry-evidence.d.mts
           echo "D10_T3_CANONICAL_INQUIRY_EVIDENCE=PASS"
+          cmp -s src/commercial/proposal-closure.mjs ../site/runtime/artbazi-module/runtime/proposal-closure.mjs
+          cmp -s src/commercial/proposal-closure.d.mts ../site/runtime/artbazi-module/runtime/proposal-closure.d.mts
+          echo "D10_T3_CANONICAL_PROPOSAL_CLOSURE=PASS"
           cmp -s src/commercial/proposal-economics-review.mjs ../site/runtime/artbazi-module/runtime/proposal-economics-review.mjs
           cmp -s src/commercial/proposal-economics-review.d.mts ../site/runtime/artbazi-module/runtime/proposal-economics-review.d.mts
           echo "D10_T3_CANONICAL_PROPOSAL_REVIEW=PASS"
