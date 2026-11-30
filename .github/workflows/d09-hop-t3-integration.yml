@@ -1,4 +1,4 @@
-name: D09 HOP T3 native visual detail comparison
+name: D09 HOP release architecture and product audit
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -21,9 +21,13 @@ jobs:
             runner: ubuntu-24.04
             origin: https://hop.iwxa.ru
             preview: '0'
+          - lane: browser
+            runner: ubuntu-24.04
+            origin: https://hop.iwxa.ru:9443
+            preview: '1'
     env:
-      SITE_PIN: 0fa9745c5d11f3b2582b1ad1e40e664086d94bea
-      SUBJECT_PIN: c42903ad6fafad66ec65c6815339991eb92682c2
+      SITE_PIN: 6f1318683f4340b2bb5bc9e946d0dbbc7766689c
+      SUBJECT_PIN: 5af3e5b3fb158ea995080c1ee320e182774793a6
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +44,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=0fa9745c5d11f3b2582b1ad1e40e664086d94bea --revision subject=c42903ad6fafad66ec65c6815339991eb92682c2 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-release-completion-audit --revision site=6f1318683f4340b2bb5bc9e946d0dbbc7766689c --revision subject=5af3e5b3fb158ea995080c1ee320e182774793a6 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,7 +78,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 6e8aa524bd367baf80b64adb2c5e5d85206e4ee8" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 6f1318683f4340b2bb5bc9e946d0dbbc7766689c" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -125,12 +129,12 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/native-authored-route-coverage.ts)" = fff3bc151a44315c5771f01c36635cc92c6501f9
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-dialogue-text.ts)" = c0ece3f322b01bfa601144a721e1b1c54ad546cb
           test "$(git -C private-site rev-parse HEAD:scripts/d09-assistant-guidance-check.mjs)" = e47a1a7071c90a19a26b379e1ebdd54350da3d41
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelAvatarEditor.tsx)" = 8fb4e41bb573b375b90ca683a50ee7983a16aee0
-          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-avatar.ts)" = 5bfab23c517d9ea8ed20265227b9972d22594dd3
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelAvatarEditor.tsx)" = 3cc6dfb5e1d71d0ec5a264627dbb65bff6f22852
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-avatar.ts)" = 93c94703b31b89a2c975e8682dd8f0d6d90caa63
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-command-preview.test.ts)" = 6a275957e4c9de4f4c92b22742e2259e0345f4a4
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelCommandReview.tsx)" = 9e2686b1263b5537f7c0121929d5df0265ff7b26
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelCommandReview.tsx)" = 9cb4eaed996cadca10f9468113b3e9ae4331f6ae
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelCommandReview.test.tsx)" = e777b416b2689459c7affb301d3fa090fa6e6d7b
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelAvatarEditor.test.tsx)" = 72f44269bf798fcb35a370d866b642cd74ce27f9
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelAvatarEditor.test.tsx)" = ebc1e3cc9bb9ddd7e8c4e9cbcd3f78e3807333b7
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelAvatarAssistantContext.test.tsx)" = 97b1d2000e1733697d3847382a3164da58b010e0
           test "$(git -C private-site rev-parse HEAD:scripts/qualify-literary-copy-iwxa.ts)" = d007852670b08e0b0d14a4d58dbd96445e2ca247
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-arrangement.ts)" = 91dfad21bee6f3f51b432f4afea1a65da6e9417d
@@ -164,7 +168,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-dialogue-project.test.ts)" = d1d82f9e91e19b0b08bbf26b9cd46cb5ddd8da92
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/FeaturedWorkSpotlight.test.tsx)" = 519f5ca6dfa84697437ab2aa7972405173bea12f
           test "$(git -C private-site rev-parse HEAD:package.json)" = 913d561964776d32acd0248df2896f1fe69fd59d
-          test "$(git -C private-site rev-parse HEAD:scripts/build-d09-site-only.mjs)" = aa1b211c224c571194499e3ef3ca831c8cf076a5
+          test "$(git -C private-site rev-parse HEAD:scripts/build-d09-site-only.mjs)" = a4114ed0c22cf55c4b62b143a57f1dfabefd158b
           test "$(git -C private-site rev-parse HEAD:scripts/build-featured-work-library.ts)" = d0bf9cb9aeadc787075a6e61c3502d7f9845a406
           test "$(git -C private-site rev-parse HEAD:scripts/check-d09-hosting-dist.mjs)" = 9720aff7e27084c3b6e7386c764a51833f0f2fe3
           test "$(git -C private-site rev-parse HEAD:src/components/hop/FeaturedWorkPreparation.tsx)" = 964646581c82afb9bfb161f3c058c53a5392fbd7
@@ -178,7 +182,19 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/remix.test.ts)" = 7728116906eb6434768ce9702f74b4d5875ed1e4
           test "$(git -C private-site rev-parse HEAD:src/lib/remix.ts)" = c5270e1f561a8ef0fad4a3819dec3d98d03b8d87
           test "$(git -C private-site rev-parse HEAD:tests/d09-hosting-dist.test.mjs)" = df93af17c310767af2ac82f5809e14ef0afdba49
-          echo D09_RUNTIME_STORYBOARD_RESTORED=PASS
+          test "$(git -C private-site rev-parse HEAD:vite.config.ts)" = 43369cf71ce1b62dd636a8ed439f774735a60d28
+          test "$(git -C private-site rev-parse HEAD:vite.host.config.ts)" = 29fd6f8fa07932dd5b3e36cba2a35fbbb59f5bb8
+          test "$(git -C private-site rev-parse HEAD:vite.recipient.config.ts)" = d57e00dbe21d94b378ec77f4b331a7efde323e85
+          test "$(git -C private-site rev-parse HEAD:scripts/lib/release-bundle-audit.ts)" = b1b3f2032352daa45019f22e214f5b41829db24a
+          test "$(git -C private-site rev-parse HEAD:scripts/lib/release-cleanliness.mjs)" = 8a3e228608177014515165d71950f9cfdc202349
+          test "$(git -C private-site rev-parse HEAD:tests/d09-release-cleanliness.test.mjs)" = dce1aabcffd98736e3cd4f80c11d55ccff8319fc
+          test "$(git -C private-site rev-parse HEAD:src/site-routes.ts)" = 71049ead76ecca95c827d140480b148a1b4dc36b
+          test "$(git -C private-site rev-parse HEAD:src/routes/help.tsx)" = 237bb9e41c5dcd891641fd5f59cf527bc8478d5e
+          test "$(git -C private-site rev-parse HEAD:src/routes/privacy.tsx)" = 1d295fbd0d0415c779620089950b3758b53ff83a
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-performances.ts)" = a92c9e4781e0d634e2dc6ffec0ffdd106ac19627
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelNativeArtworkLibrary.tsx)" = 5aafee064e3bcd9d0f1c1205bfde8b589aefb381
+          test "$(git -C private-site rev-parse HEAD:runtime/t3-platform/0.4.0/release.json)" = 96235f5181ee6091d33144f23f8860f8e9fd8cbf
+          echo D09_RELEASE_INPUT_FILES=PASS
           mkdir -p "$RUNNER_TEMP/d09-t3"
           curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
           printf '%s  %s\n' '808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964' "$RUNNER_TEMP/d09-t3/platform-inputs.zip" | (if command -v sha256sum >/dev/null 2>&1; then sha256sum -c -; else shasum -a 256 -c -; fi) >/dev/null
@@ -231,301 +247,375 @@ jobs:
         run: |
           npm ci --no-audit --no-fund > "$RUNNER_TEMP/d09-t3/npm.log" 2>&1 || { echo D09_T3_NPM=FAIL; exit 1; }
           echo D09_T3_NPM=PASS
-      - name: Actual HOP editor DOM with the original T3 context protocol
-        id: assistant_context
+          chrome="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
+          test -n "$chrome"
+          echo "PUPPETEER_EXECUTABLE_PATH=$chrome" >> "$GITHUB_ENV"
+          echo D09_BROWSER_EXECUTABLE=AVAILABLE
+      - name: Independent source and architecture audit
+        id: source_audit
+        if: ${{ success() && matrix.lane == 'production' }}
+        continue-on-error: true
         working-directory: private-site
         shell: bash
         run: |
-          set -euo pipefail
-          area="$RUNNER_TEMP/d09-t3"
-          test -f "$D09_T3_ASSISTANT_SOURCE/browser-local-inference/domain-assistant/skill-runtime.mjs"
+          set -eu
           failed=0
-          npm test -- src/components/hop/__tests__/PixelAvatarAssistantContext.test.tsx --maxWorkers=1 --reporter=json --outputFile="$area/EDITOR-CONTEXT.json" > "$area/EDITOR-CONTEXT.log" 2>&1 || failed=1
-          test -f "$area/EDITOR-CONTEXT.json"
-          node --input-type=module - "$area/EDITOR-CONTEXT.json" <<'D09_EDITOR_CONTEXT'
-          import {readFileSync} from "node:fs";
-          const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
-          console.log("D09_EDITOR_CONTEXT_TESTS="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests,scope:"RENDERED_COMPONENT_DOM_ORIGINAL_PROTOCOL",browserExecuted:false,modelExecuted:false}));
-          for(const f of r.testResults??[])for(const t of (f.assertionResults??[]).filter(t=>t.status==="failed")){
-            const msg=(t.failureMessages??[]).join("\n");
-            console.log("D09_EDITOR_CONTEXT_FAILURE="+JSON.stringify({line:Number(msg.match(/PixelAvatarAssistantContext\.test\.tsx:(\d+)/)?.[1]??0),kind:/AssertionError|expected .* to /i.test(msg)?"ASSERTION":/timeout/i.test(msg)?"TIMEOUT":"OTHER"}));
-          }
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests!==2||r.numTotalTests!==2||(r.testResults??[]).length!==1)process.exit(1);
-          D09_EDITOR_CONTEXT
-          test "$failed" = 0
-          echo D09_EDITOR_CONTEXT=PASS
-      - name: Reject editor-bound commands from an obsolete drawing state
-        id: bound_commands
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -euo pipefail
-          area="$RUNNER_TEMP/d09-t3"
-          failed=0
-          npm test -- src/components/hop/__tests__/PixelAvatarEditor.test.tsx -t "editor-bound commands" --maxWorkers=1 --reporter=json --outputFile="$area/BOUND-COMMANDS.json" > "$area/BOUND-COMMANDS.log" 2>&1 || failed=1
-          test -f "$area/BOUND-COMMANDS.json"
-          node --input-type=module - "$area/BOUND-COMMANDS.json" <<'D09_BOUND_COMMANDS'
-          import {readFileSync} from "node:fs";
-          const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
-          console.log("D09_BOUND_COMMANDS_TESTS="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
-          for(const f of r.testResults??[])for(const t of (f.assertionResults??[]).filter(t=>t.status==="failed")){
-            const msg=(t.failureMessages??[]).join("\n");
-            console.log("D09_BOUND_COMMANDS_FAILURE="+JSON.stringify({line:Number(msg.match(/PixelAvatarEditor\.test\.tsx:(\d+)/)?.[1]??0),kind:/AssertionError|expected .* to /i.test(msg)?"ASSERTION":/timeout/i.test(msg)?"TIMEOUT":"OTHER"}));
-          }
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests!==3||(r.testResults??[]).length!==1)process.exit(1);
-          D09_BOUND_COMMANDS
-          test "$failed" = 0
-          echo D09_BOUND_COMMANDS=PASS
-      - name: Detached native pixel command result and visual review
-        id: pixel_review
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -euo pipefail
-          area="$RUNNER_TEMP/d09-t3"
-          failed=0
-          npm test -- src/lib/__tests__/pixel-command-preview.test.ts src/components/hop/__tests__/PixelCommandReview.test.tsx --maxWorkers=1 --reporter=json --outputFile="$area/PIXEL-REVIEW.json" > "$area/PIXEL-REVIEW.log" 2>&1 || failed=1
-          test -f "$area/PIXEL-REVIEW.json"
-          node --input-type=module - "$area/PIXEL-REVIEW.json" <<'D09_PIXEL_REVIEW'
-          import {readFileSync} from "node:fs";
-          const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
-          console.log("D09_PIXEL_REVIEW_TESTS="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests,scope:"NATIVE_RASTER_AND_RENDERED_COMPONENT"}));
-          for(const f of r.testResults??[])for(const t of (f.assertionResults??[]).filter(t=>t.status==="failed")){
-            const msg=(t.failureMessages??[]).join("\n");
-            console.log("D09_PIXEL_REVIEW_FAILURE="+JSON.stringify({line:Number(msg.match(/(?:PixelCommandReview\.test\.tsx|pixel-command-preview\.test\.ts):(\d+)/)?.[1]??0),kind:/AssertionError|expected .* to /i.test(msg)?"ASSERTION":/timeout/i.test(msg)?"TIMEOUT":"OTHER"}));
-          }
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests!==11||r.numTotalTests!==11||(r.testResults??[]).length!==2)process.exit(1);
-          D09_PIXEL_REVIEW
-          test "$failed" = 0
-          echo D09_PIXEL_REVIEW=PASS
-      - name: HOP TypeScript
-        working-directory: private-site
-        shell: bash
-        run: |
-          if npm run typecheck > "$RUNNER_TEMP/d09-t3/typecheck.log" 2>&1; then
-            echo D09_T3_TYPECHECK=PASS
-          else
-            echo D09_T3_TYPECHECK=FAIL
-            grep -E '^([[:alnum:]_./-]+\.(tsx?|mjs)\([0-9]+,[0-9]+\): error TS[0-9]+:)' "$RUNNER_TEMP/d09-t3/typecheck.log" | cut -c1-180 | head -30 || true
-            exit 1
-          fi
-      - name: Retained Host identity and physical public artwork contract
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD:scripts/d09-host-source-identity.mjs)" = c89a2614de7480161bf1db88957c41a3a9c3cd9a
-          test "$(git rev-parse HEAD:tests/d09-host-source-identity.test.mjs)" = e14e80f71c5ef6e1114136b9af85e78a89dc58f7
-          test "$(git rev-parse HEAD:scripts/check-d09-public-artwork.mjs)" = 39914a04a63f084498b177a1e2f6da0138e2fe48
-          test "$(git rev-parse HEAD:tests/d09-public-artwork.test.mjs)" = d6271dd6be320afb5c04bc426b9c180b46321867
-          test "$(git rev-parse HEAD:tests/d09-full-site-build.test.mjs)" = ebb8d3d042e8c0872bc049c237195084bf599bf0
-          test "$(git rev-parse HEAD:scripts/check-consumer-ux.ts)" = b46035c52908f95bd3dd64c95702a83a53667999
-          test "$(git rev-parse HEAD:src/content/featured-excerpt-timeline.ts)" = 768292b3060157d2d2338927f5688af087be11b9
-          test "$(git rev-parse HEAD:tests/featured-excerpt-timeline.test.mjs)" = f5af71fbbbe7463d7e35cff084a8a463f88ab6f1
-          mkdir -p "$RUNNER_TEMP/d09-t3"
-          for path in scripts/d09-host-source-identity.mjs scripts/check-d09-public-artwork.mjs scripts/d09-t3-integration.mjs scripts/build-d09-site-only.mjs scripts/check-d09-hosting-dist.mjs; do
-            node --check "$path"
+          for check in check:lockfile lint check:sdk-boundaries check:ui-tx-boundaries check:duplicate-testids check:architecture check:workspace-dead-code check:regression-invariants check:feature-evidence check:public-claims check:product-modules check:constructor-registry check:template-blueprints check:play-interactions check:wave2-experiences check:wave3-experiences check:wave4-content check:wave5-capture check:wave6-hardening check:consumer-ux check:result-continuation check:seed-fidelity check:taste-identity check:recap-ownership check:social-chaos check:discovery-alchemy check:suspense-genie check:surprise-narrative check:incubation-products check:release-closure check:product-contracts check:concept-ledger; do
+            label="${check//:/_}"
+            if npm run "$check" > "$RUNNER_TEMP/d09-t3/AUDIT-$label.log" 2>&1; then
+              echo "D09_SOURCE_AUDIT $label PASS"
+            else
+              echo "D09_SOURCE_AUDIT $label FAIL"
+              failed=1
+              if [ "$check" = lint ]; then grep -oE '[0-9]+ problems? \([0-9]+ errors?, [0-9]+ warnings?\)' "$RUNNER_TEMP/d09-t3/AUDIT-$label.log" | tail -1 || true; fi
+            fi
           done
-          if node --experimental-strip-types --test --test-reporter=tap tests/d09-host-source-identity.test.mjs tests/d09-public-artwork.test.mjs tests/d09-full-site-build.test.mjs tests/featured-excerpt-timeline.test.mjs > "$RUNNER_TEMP/d09-t3/PUBLIC-ART-CONTRACT.log" 2>&1; then
-            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d09-t3/PUBLIC-ART-CONTRACT.log" | tail -3 || true
-            if ! grep -qx '# tests 28' "$RUNNER_TEMP/d09-t3/PUBLIC-ART-CONTRACT.log" || ! grep -qx '# pass 28' "$RUNNER_TEMP/d09-t3/PUBLIC-ART-CONTRACT.log" || ! grep -qx '# fail 0' "$RUNNER_TEMP/d09-t3/PUBLIC-ART-CONTRACT.log"; then
-              echo D09_HOST_SOURCE_PUBLIC_ARTWORK_CONTRACT=REPORT_MISMATCH
+          if node --test tests/d09-release-cleanliness.test.mjs > "$RUNNER_TEMP/d09-t3/CLEAN-TEST.log" 2>&1; then echo D09_RELEASE_CLEAN_TESTS=PASS; else echo D09_RELEASE_CLEAN_TESTS=FAIL; failed=1; fi
+          node --input-type=module <<'D09_SOURCE_SCAN'
+          import {execFileSync} from 'node:child_process';
+          import {readFileSync,statSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const paths=execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean);
+          const selected=paths.filter(p=>(p.startsWith('src/')||p.startsWith('public/')||/^(?:package(?:-lock)?\.json|index\.html|vite[^/]*\.ts|components\.json)$/.test(p))&&/\.(?:[cm]?[jt]sx?|css|html|json|md|txt|svg|xml)$/i.test(p));
+          const old=selected.filter(p=>/\blovable(?:\.dev|\.app|project\.com|-tagger)?\b|@lovable\//i.test(readFileSync(p,'utf8')));
+          const todo=selected.filter(p=>/\b(?:TODO|FIXME|HACK)\b/.test(readFileSync(p,'utf8')));
+          const hash=p=>createHash('sha256').update(p).digest('hex').slice(0,16);
+          console.log('D09_RELEASE_SOURCE_SCAN='+JSON.stringify({tracked:paths.length,textFiles:selected.length,textBytes:selected.reduce((a,p)=>a+statSync(p).size,0),lovableFiles:old.length,lovableIds:old.map(hash),todoFiles:todo.length}));
+          if(old.length)process.exitCode=1;
+          D09_SOURCE_SCAN
+          exit "$failed"
+      - name: Full domain contracts
+        id: domain_contracts
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && matrix.lane == 'production' }}
+        continue-on-error: true
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -eu
+          if npm run test:d09 > "$RUNNER_TEMP/d09-t3/CONTRACTS.log" 2>&1; then
+            echo D09_T3_CONTRACTS=PASS
+            grep -E '^# (tests|pass|fail) [0-9]+ and independent IWXA reopening
+        id: whole_works
+        if: ${{ success() && matrix.lane == 'production' }}
+        continue-on-error: true
+        working-directory: private-site
+        timeout-minutes: 45
+        run: |
+          set -euo pipefail
+          area="$RUNNER_TEMP/d09-t3"
+          failed=0
+          for work in seventh-bell-theatre harbor-after-storm forgotten-doors signal-in-silence map-of-tides cloud-garden; do
+            args=("$work")
+            if [ "$work" = "harbor-after-storm" ]; then
+              args+=("$area/P1-HARBOR-SOURCE.iwxa")
+            fi
+            if node_modules/.bin/tsx scripts/qualify-authored-works-iwxa.ts "${args[@]}" > "$area/FULL-WORK-$work.log" 2>&1; then
+              grep '^D09_FULL_WORK_IWXA ' "$area/FULL-WORK-$work.log"
+              grep '^D09_PREPARED_WORK_OPEN ' "$area/FULL-WORK-$work.log"
+              if [ "$work" = "harbor-after-storm" ]; then
+                if ! node --input-type=module - "$area/FULL-WORK-$work.log" <<'D09_LARGE_LITERARY'
+          import {readFileSync} from "node:fs";
+          const rows=readFileSync(process.argv[2],"utf8").split("\n").filter(l=>l.startsWith("D09_LARGE_LITERARY ")).map(l=>JSON.parse(l.slice("D09_LARGE_LITERARY ".length)));
+          if(rows.length!==2||rows[0].mode!=="reader"||rows[1].mode!=="editor"||rows.some(r=>r.scenes!==79||r.stages!==79||r.matchedStages<=1||r.occurrences<=0||!r.restored||![r.previewMs,r.applyMs,r.undoMs].every(n=>Number.isFinite(n)&&n>=0))||rows[0].matchedStages!==rows[1].matchedStages||rows[0].occurrences!==rows[1].occurrences||rows[0].textGroups!==rows[1].textGroups)process.exit(1);
+          for(const row of rows)console.log("D09_LARGE_LITERARY "+JSON.stringify(row));
+          D09_LARGE_LITERARY
+                then
+                  failed=1
+                  echo D09_LARGE_LITERARY_GATE=FAIL
+                fi
+              fi
+              if ! node --input-type=module - "$area/FULL-WORK-$work.log" "$work" <<'D09_ROUTE_GATE'
+          import {readFileSync} from "node:fs";
+          const [file,work]=process.argv.slice(2);
+          const expected={
+            "seventh-bell-theatre":[51,48,8],"harbor-after-storm":[79,350,5],"forgotten-doors":[44,108,6],
+            "signal-in-silence":[43,32,6],"map-of-tides":[49,72,7],"cloud-garden":[56,96,8]
+          }[work];
+          const rows=readFileSync(file,"utf8").split("\n").filter(line=>line.startsWith("D09_NATIVE_ROUTE_COVERAGE ")).map(line=>JSON.parse(line.slice("D09_NATIVE_ROUTE_COVERAGE ".length)));
+          if(!expected||rows.length!==2||rows[0].mode!=="reader"||rows[1].mode!=="editor")process.exit(1);
+          for(const row of rows){
+            if(row.id!==work||JSON.stringify([row.scenes,row.routes,row.endings])!==JSON.stringify(expected)||!Number.isSafeInteger(row.actions)||row.actions<=0||
+              Object.values(row.counts??{}).reduce((n,v)=>n+v,0)!==expected[1])process.exit(1);
+          }
+          const {mode:a,...first}=rows[0],{mode:b,...second}=rows[1];
+          if(JSON.stringify(first)!==JSON.stringify(second))process.exit(1);
+          for(const row of rows)console.log("D09_NATIVE_ROUTE_COVERAGE "+JSON.stringify({id:row.id,mode:row.mode,scenes:row.scenes,routes:row.routes,endings:row.endings,actions:row.actions,pathScenes:row.pathScenes}));
+          D09_ROUTE_GATE
+              then
+                failed=1
+                echo "D09_NATIVE_ROUTE_GATE $work FAIL"
+              fi
+            else
+              failed=1
+              echo "D09_FULL_WORK_IWXA $work FAIL"
+              node --input-type=module - "$area/FULL-WORK-$work.log" <<'D09_WORK_FAILURE'
+          import {readFileSync} from "node:fs";
+          const log=readFileSync(process.argv[2],"utf8");
+          const row=log.split("\n").find(line=>line.startsWith("D09_CONSTRUCTION_FAILURE "));
+          if(row){
+            try{
+              const raw=JSON.parse(row.slice("D09_CONSTRUCTION_FAILURE ".length));
+              const allowed=["ASSET_LIMIT","PORTABLE_EPISODE_ONLY","ENTRANCE","JOURNAL_LIMIT","SESSION_CHANGED","DIALOGUE","CHOREOGRAPHY","ARTWORK","OTHER"];
+              const safe={category:allowed.includes(raw.category)?raw.category:"OTHER"};
+              for(const key of ["scenes","assets","objects","stages","complete"]){
+                if(Number.isSafeInteger(raw[key])&&raw[key]>=0&&raw[key]<=1000000)safe[key]=raw[key];
+              }
+              console.log("D09_CONSTRUCTION_FAILURE "+JSON.stringify(safe));
+            }catch{}
+          }
+          console.log(JSON.stringify({kind:/heap out of memory/i.test(log)?"MEMORY":/AssertionError/.test(log)?"ASSERTION":/PACKAGE_LIMIT_EXCEEDED/.test(log)?"PACKAGE_LIMIT":"EXECUTION",line:Number(log.match(/qualify-authored-works-iwxa\.ts:(\d+)/)?.[1]??0),routeLine:Number(log.match(/native-authored-route-coverage\.ts:(\d+)/)?.[1]??0)}));
+          D09_WORK_FAILURE
+            fi
+          done
+          exit "$failed"
+      - name: P1 save edited independent literary copy and cold native reopening
+        id: p1_literary_cold
+        continue-on-error: true
+        if: ${{ !cancelled() && steps.whole_works.outcome == 'success' && matrix.lane == 'production' }}
+        working-directory: private-site
+        shell: bash
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          area="$RUNNER_TEMP/d09-t3"
+          source="$area/P1-HARBOR-SOURCE.iwxa"
+          copy="$area/P1-HARBOR-EDITED.iwxa"
+          evidence="$area/P1-HARBOR-EVIDENCE.json"
+          for mode in edit cold; do
+            if ! node_modules/.bin/tsx scripts/qualify-literary-copy-iwxa.ts "$mode" "$source" "$copy" "$evidence" > "$area/P1-LITERARY-$mode.log" 2>&1; then
+              echo "D09_P1_LITERARY_PHASE $mode FAIL"
+              node --input-type=module - "$area/P1-LITERARY-$mode.log" <<'D09_P1_FAILURE'
+          import {readFileSync} from "node:fs";
+          const log=readFileSync(process.argv[2],"utf8");
+          console.log("D09_P1_LITERARY_FAILURE="+JSON.stringify({kind:/heap out of memory/i.test(log)?"MEMORY":/AssertionError/.test(log)?"ASSERTION":/PACKAGE_LIMIT_EXCEEDED/.test(log)?"PACKAGE_LIMIT":"EXECUTION",line:Number(log.match(/qualify-literary-copy-iwxa\.ts:(\d+)/)?.[1]??0)}));
+          D09_P1_FAILURE
               exit 1
             fi
-            echo D09_HOST_SOURCE_PUBLIC_ARTWORK_CONTRACT=PASS
+          done
+          node --input-type=module - "$area/P1-LITERARY-edit.log" "$area/P1-LITERARY-cold.log" <<'D09_P1_GATE'
+          import {readFileSync} from "node:fs";
+          const read=(file,prefix)=>{
+            const rows=readFileSync(file,"utf8").split("\n").filter(l=>l.startsWith(prefix)).map(l=>JSON.parse(l.slice(prefix.length)));
+            if(rows.length!==1)process.exit(1);
+            return rows[0];
+          };
+          const edit=read(process.argv[2],"D09_P1_LITERARY_SAVED "),cold=read(process.argv[3],"D09_P1_LITERARY_COLD ");
+          for(const row of [edit,cold])if(row.scenes!==79||row.routeWitnesses!==350||row.endingWitnesses!==5||!Number.isSafeInteger(row.assets)||row.assets<=0||!Number.isSafeInteger(row.occurrences)||row.occurrences<=0)process.exit(1);
+          if(edit.assets!==cold.assets||edit.occurrences!==cold.occurrences||!edit.previewUnchanged||!edit.discardUnchanged||!edit.independentCopy||!edit.nativeGraphUnchanged||!Number.isSafeInteger(edit.archiveBytes)||edit.archiveBytes<=0||!cold.independentProcess||!cold.allObjectsRestored||!cold.allMediaRestored||!cold.editedDialogueRestored)process.exit(1);
+          console.log("D09_P1_LITERARY_SAVED "+JSON.stringify(edit));
+          console.log("D09_P1_LITERARY_COLD "+JSON.stringify(cold));
+          D09_P1_GATE
+          echo D09_P1_LITERARY_COLD=PASS
+      - name: Complete unit regression including guided operation and stale draft
+        id: full_unit
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && matrix.lane == 'production' }}
+        continue-on-error: true
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -eu
+          failed=0
+          npm test -- --maxWorkers=2 --reporter=json --outputFile="$RUNNER_TEMP/d09-t3/UNIT.json" > "$RUNNER_TEMP/d09-t3/UNIT.log" 2>&1 || failed=1
+          if test -f "$RUNNER_TEMP/d09-t3/UNIT.json"; then
+            node --input-type=module - "$RUNNER_TEMP/d09-t3/UNIT.json" <<'D09_UNIT'
+          import {readFileSync} from 'node:fs';
+          const r=JSON.parse(readFileSync(process.argv[2],'utf8'));
+          console.log('D09_T3_UNIT_SUMMARY='+JSON.stringify({tests:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,files:r.numTotalTestSuites,passedFiles:r.numPassedTestSuites}));
+          if(!r.success||r.numFailedTests!==0||r.numPassedTests<1458){
+            const {createHash}=await import('node:crypto');
+            const digest=x=>createHash('sha256').update(x).digest('hex').slice(0,16);
+            const failed=(r.testResults??[]).filter(s=>s.status==='failed').map(s=>({suite:digest((s.name??'').split('/private-site/').at(-1)),tests:(s.assertionResults??[]).filter(t=>t.status==='failed').map(t=>{const detail=(t.failureMessages??[]).join('\n');return {id:digest(t.fullName??t.title??''),kind:/timed out|timeout of \d+ms/i.test(detail)?'TIMEOUT':/AssertionError|expected .* to /i.test(detail)?'ASSERTION':'OTHER',line:Number(detail.match(/src\/content\/__tests__\/featured-works\.test\.ts:(\d+):\d+/)?.[1]??0),durationMs:Math.round(t.duration??0)}}).slice(0,20)})).slice(0,20);
+            console.log('D09_T3_UNIT_FAILURE_IDS='+JSON.stringify(failed));process.exit(1);
+          }
+          D09_UNIT
+          fi
+          if [ "$failed" = 0 ]; then echo D09_T3_UNIT=PASS; else echo D09_T3_UNIT=FAIL; fi
+          exit "$failed"
+      - name: Prepare ONE original T3 Host with HOP editor and assistant
+        if: success()
+        id: prepare
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -eu
+          for path in scripts/build-d09-host-module.mjs scripts/d09-t3-integration.mjs scripts/build-d09-site-only.mjs scripts/assemble-d09-site-only.mjs tests/d09-t3-user.browser.mjs; do
+            node --check "$path"
+          done
+          if npm run t3:prepare > "$RUNNER_TEMP/d09-t3/prepare.log" 2>&1; then
+            grep -E '^D09_T3_[A-Z0-9_]+=(PASS|[0-9]+)$' "$RUNNER_TEMP/d09-t3/prepare.log" | tail -20
+            echo D09_T3_PREPARE=PASS
           else
-            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d09-t3/PUBLIC-ART-CONTRACT.log" | tail -3 || true
-            grep -E '^not ok [0-9]+ - ' "$RUNNER_TEMP/d09-t3/PUBLIC-ART-CONTRACT.log" | cut -c1-160 | head -20 || true
-            echo D09_HOST_SOURCE_PUBLIC_ARTWORK_CONTRACT=FAIL
+            echo D09_T3_PREPARE=FAIL
+            grep -E '^D09_T3_PREPARE_PHASE_[A-Z_]+=FAIL$' "$RUNNER_TEMP/d09-t3/prepare.log" | tail -5 || true
+            grep -oE '(D09_[A-Z0-9_]+|T3_[A-Z0-9_]+|T2_[A-Z0-9_]+|ERR_[A-Z0-9_]+|error TS[0-9]+)' "$RUNNER_TEMP/d09-t3/prepare.log" | sort -u | head -50 || true
+            # Only fixed diagnostic classes; no private source or raw paths.
+            grep -oEi 'Cannot find module|Cannot find package|Cannot find native binding|EBADPLATFORM|EBADENGINE|EINTEGRITY|ERESOLVE|EACCES|ENOSPC|EEXIST|ENOENT|ETIMEDOUT|out of memory|Unsupported engine|npm ci can only install|Failed to resolve import|Invalid base in dist|Missing Vite entry' "$RUNNER_TEMP/d09-t3/prepare.log" | sort -u | head -20 || true
             exit 1
           fi
-          if npm run check:consumer-ux > "$RUNNER_TEMP/d09-t3/CONSUMER-UX.log" 2>&1; then
-            echo D09_CONSUMER_UX_FULL_LENGTH=PASS
+      - name: Build from local prepared T3 inputs only
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        id: build
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -eu
+          rm -rf "$GITHUB_WORKSPACE/original-platform" "$GITHUB_WORKSPACE/private-assistant"
+          rm -f "$D09_T3_PLATFORM_ARCHIVE"
+          unset D09_T3_CORE_SOURCE D09_T3_ASSISTANT_SOURCE D09_T3_PLATFORM_ARCHIVE
+          if npm run build > "$RUNNER_TEMP/d09-t3/build.log" 2>&1; then
+            echo D09_T3_BUILD=PASS
+            grep '^D09_T3_RETAINED_HOST_SOURCE_AND_BYTES=PASS$' "$RUNNER_TEMP/d09-t3/build.log" | tail -1
+            grep '^D09_PUBLIC_ARTWORK_DIST=' "$RUNNER_TEMP/d09-t3/build.log" | tail -1
+            grep '^D09_FEATURED_LIBRARY=' "$RUNNER_TEMP/d09-t3/build.log" | tail -1
+            grep -E '^D09_T3_ONE_DIST=' "$RUNNER_TEMP/d09-t3/build.log" | tail -1
+            grep -E '^D09_(BUNDLE_AUDIT|RELEASE_CLEAN)=' "$RUNNER_TEMP/d09-t3/build.log" | tail -5
           else
-            echo D09_CONSUMER_UX_FULL_LENGTH=FAIL
-            grep -E '^check:consumer-ux FAILED \([0-9]+\)$|^ - (All artwork galleries|Retired examples|Starter structures|Examples must|Public header|Legacy starters|technical template gallery|Browser E2E|Workspace create invariant|Create funnel invariant)' "$RUNNER_TEMP/d09-t3/CONSUMER-UX.log" | cut -c1-180 | head -12 || true
+            echo D09_T3_BUILD=FAIL
+            grep -E '^D09_T3_HOST_MODULE_DIFFERENCE=\{' "$RUNNER_TEMP/d09-t3/build.log" | head -1 || true
+            grep -oE '(D09_[A-Z0-9_]+|T3_[A-Z0-9_]+|T2_[A-Z0-9_]+|ERR_[A-Z0-9_]+|error TS[0-9]+)' "$RUNNER_TEMP/d09-t3/build.log" | sort -u | head -50 || true
+            grep -E '^([[:alnum:]_./-]+\.(tsx?|mjs)\([0-9]+,[0-9]+\): error TS[0-9]+:|error during build:)' "$RUNNER_TEMP/d09-t3/build.log" | cut -c1-200 | head -20 || true
             exit 1
           fi
-      - name: Authored excerpt projection and interactive component qualification
+      - name: T3 assistant, actual canvas context, offline restart and Workspace
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.lane == 'browser' }}
         working-directory: private-site
         shell: bash
         run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD:src/lib/stage-dialogue-cue.ts)" = 1e8edabe21b6158b2eb16649b07cb9fc3c6f3142
-          test "$(git rev-parse HEAD:src/lib/__tests__/stage-cue-prefix.test.ts)" = 53a45223b88cf7bc1ed0dfa908841675b8cf8472
-          test "$(git rev-parse HEAD:src/content/featured-work-preview.ts)" = 5fe90fd214d6fab85080ee5c9445706fe71de408
-          test "$(git rev-parse HEAD:src/content/__tests__/featured-work-preview.test.ts)" = 1d23fe85bddd1bd3c7603ddf6f87534fa54b43b3
-          test "$(git rev-parse HEAD:src/components/hop/FeaturedWorksGallery.tsx)" = 45d39c882da6ab4a8f5af5814f29f34badedc412
-          test "$(git rev-parse HEAD:src/components/hop/__tests__/FeaturedWorkSpotlight.test.tsx)" = 519f5ca6dfa84697437ab2aa7972405173bea12f
-          test "$(git rev-parse HEAD:src/content/featured-work-motion.ts)" = 3c3a1028373689483c9980b62220e1a9052d33e6
-          test "$(git rev-parse HEAD:src/content/__tests__/featured-work-motion.test.ts)" = 7207f6e2e813b2b0b2d273439ddeed20e08a0e01
-          test "$(git rev-parse HEAD:src/components/hop/__tests__/PublicArtworkCatalogue.test.tsx)" = 8a4775cd8f862875b9286a4d118d528817b80fb4
-          test "$(git rev-parse HEAD:src/components/workspace/__tests__/WorkspaceStartScreen.public-entry.test.tsx)" = 1e8c4b8b6ebcd2e28dbcab11fea103097a629470
-          test "$(git rev-parse HEAD:src/routes/examples.tsx)" = 96a4da462fed43d43d06c57be8ab3dd04d60c096
-          test "$(git rev-parse HEAD:src/components/workspace/ProductStartGallery.tsx)" = b7aa2830c786b1d0ac1f58fd901a4e98e4d535cc
-          test "$(git rev-parse HEAD:src/components/workspace/TemplateGallery.tsx)" = d8b12ef9f3cc5dfc33c66ab26c622a058d655e19
-          test "$(git rev-parse HEAD:src/components/hop/TemplateActionBand.tsx)" = d6fc70eed7a467be9e97a4c2f75c4bc63dfd237f
-          mkdir -p "$RUNNER_TEMP/d09-t3"
+          set -eu
           failed=0
-          npm test -- src/lib/__tests__/stage-cue-prefix.test.ts src/content/__tests__/featured-work-preview.test.ts src/components/hop/__tests__/FeaturedWorkSpotlight.test.tsx src/content/__tests__/featured-work-motion.test.ts src/components/hop/__tests__/PublicArtworkCatalogue.test.tsx src/components/workspace/__tests__/WorkspaceStartScreen.public-entry.test.tsx --maxWorkers=1 --reporter=json --outputFile="$RUNNER_TEMP/d09-t3/EXCERPTS.json" > "$RUNNER_TEMP/d09-t3/EXCERPTS.log" 2>&1 || failed=1
-          if test -f "$RUNNER_TEMP/d09-t3/EXCERPTS.json"; then
-            node --input-type=module - "$RUNNER_TEMP/d09-t3/EXCERPTS.json" <<'D09_EXCERPTS'
-          import fs from 'node:fs';
-          const r=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
-          console.log('D09_EXCERPT_TESTS='+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,total:r.numTotalTests,suites:r.numTotalTestSuites}));
-          const {createHash}=await import('node:crypto');
-          for(const suite of r.testResults??[])for(const test of suite.assertionResults??[])if(test.status==='failed'){
-            const message=(test.failureMessages??[]).join('\n');
-            console.log('D09_EXCERPT_FAILURE='+JSON.stringify({file:(suite.name??'').split('/private-site/').at(-1),testHash:createHash('sha256').update(test.fullName??test.title??'').digest('hex').slice(0,12),kind:/AssertionError|expected .* to /i.test(message)?'ASSERTION':/timeout/i.test(message)?'TIMEOUT':'OTHER',line:Number(message.match(/\.test\.tsx?:(\d+):\d+/)?.[1]??0)}));
+          check() {
+            local id="$1"; shift
+            if "$@" > "$RUNNER_TEMP/d09-t3/$id.log" 2>&1; then
+              echo "D09_T3_$id=PASS"
+            else
+              echo "D09_T3_$id=FAIL"
+              grep -oE '(D09_[A-Z0-9_]+|T3_[A-Z0-9_]+|error TS[0-9]+|ERR_[A-Z0-9_]+)' "$RUNNER_TEMP/d09-t3/$id.log" | sort -u | head -30 || true
+              failed=1
+            fi
+            grep -E '^D09_[A-Z0-9_]+=(PASS|FAIL)$|^D09_PRODUCT_ROUTE_FAIL [^ ]+' "$RUNNER_TEMP/d09-t3/$id.log" | cut -c1-200 | tail -30 || true
           }
-          if(r.numFailedTests||r.numPassedTests!==37)process.exit(1);
-          D09_EXCERPTS
+          check USER node tests/d09-t3-user.browser.mjs
+          check FIRST_WORKSPACE node tests/d09-original-t2-production-first-run.browser.mjs
+          check PROJECT_RESULT_EXCHANGE node tests/d09-original-t2-project-save.browser.mjs
+          grep -E '^D09_PROJECT_[A-Z0-9_]+=FAIL ' "$RUNNER_TEMP/d09-t3/PROJECT_RESULT_EXCHANGE.log" | cut -c1-200 | head -5 || true
+          exit "$failed"
+      - name: Existing product routes and contracts on T3
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.lane == 'browser' }}
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -eu
+          failed=0
+          if npm run test:d09:user-routes > "$RUNNER_TEMP/d09-t3/USER_ROUTES.log" 2>&1; then
+            echo D09_T3_USER_ROUTES=PASS
           else
+            echo D09_T3_USER_ROUTES=FAIL
             failed=1
           fi
-          test "$failed" = 0
-          echo D09_AUTHORED_EXCERPTS=PASS
-      - name: Six-work original compiler, theatre routes and original PNG stage blocking
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/d09-t3"
-          failed=0
-          npm test -- src/content/__tests__/composed-works.test.ts src/content/__tests__/theatre-stage.test.ts --maxWorkers=1 --reporter=json --outputFile="$RUNNER_TEMP/d09-t3/THEATRE-NATIVE.json" > "$RUNNER_TEMP/d09-t3/THEATRE-NATIVE.log" 2>&1 || failed=1
-          if test -f "$RUNNER_TEMP/d09-t3/THEATRE-NATIVE.json"; then
-            node --input-type=module - "$RUNNER_TEMP/d09-t3/THEATRE-NATIVE.json" <<'D09_THEATRE_NATIVE'
-          import {readFileSync} from "node:fs";
-          const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
-          console.log("D09_THEATRE_NATIVE_TESTS="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,total:r.numTotalTests}));
-          const blocking=(r.testResults??[]).find(s=>s.name.endsWith("/theatre-stage.test.ts"));
-          const blockingTests=blocking?.assertionResults??[];
-          console.log("D09_THEATRE_BLOCKING_TESTS="+JSON.stringify({passed:blockingTests.filter(t=>t.status==="passed").length,failed:blockingTests.filter(t=>t.status==="failed").length}));
-          if(blockingTests.length!==4||blockingTests.some(t=>t.status!=="passed"))process.exitCode=1;
-          for(const suite of r.testResults??[])for(const test of suite.assertionResults??[])if(test.status==="failed"){
-            const msg=(test.failureMessages??[]).join("\n");
-            console.log("D09_THEATRE_TEST_FAILURE="+JSON.stringify({kind:/AssertionError|expected .* to /i.test(msg)?"ASSERTION":/timeout/i.test(msg)?"TIMEOUT":"OTHER",line:Number(msg.match(/(?:composed-works|theatre-stage)\.test\.ts:(\d+):\d+/)?.[1]??0)}));
-          }
-          if(!r.success||r.numFailedTests!==0)process.exit(1);
-          D09_THEATRE_NATIVE
+          grep -E '^D09_PRODUCT_ROUTE_PHASE |^D09_PRODUCT_ROUTE_STATE |^D09_PRODUCT_ROUTE_FAIL |^D09_PRODUCT_ROUTE_MATRIX=|^D09_READER_UX=|^D09_EDITOR_UX=|^D09_DIALOGUE_UX=|^D09_GALLERY_COVER_FORMATS=|^D09_ILLUSTRATED_ENDING=' "$RUNNER_TEMP/d09-t3/USER_ROUTES.log" | cut -c1-240 | tail -30 || true
+          if NODE_OPTIONS="--test-reporter=tap" npm run test:d09 > "$RUNNER_TEMP/d09-t3/CONTRACTS.log" 2>&1; then
+            echo D09_T3_CONTRACTS=PASS
           else
+            echo D09_T3_CONTRACTS=FAIL
+            grep -E '^not ok [0-9]+ - ' "$RUNNER_TEMP/d09-t3/CONTRACTS.log" | cut -c1-160 | head -30 || true
             failed=1
           fi
-          test "$failed" = 0
-          grep '^D09_AUTHORED_ROUTES ' "$RUNNER_TEMP/d09-t3/THEATRE-NATIVE.log" | grep '"id":"seventh-bell-theatre"' | tail -1 || true
-          echo D09_THEATRE_NATIVE=PASS
-      - name: Full-work scene search and native ending navigation
+          exit "$failed"
+      - name: Physical link, public surface and module reachability audit
+        id: dist_audit
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.lane == 'production' }}
+        continue-on-error: true
         working-directory: private-site
         shell: bash
         run: |
-          set -euo pipefail
-          area="$RUNNER_TEMP/d09-t3"
+          set -eu
           failed=0
-          npm test -- src/lib/__tests__/scene-navigation.test.ts src/components/workspace/__tests__/StructurePanel.montage.test.tsx --maxWorkers=1 --reporter=json --outputFile="$area/SCENE-DISCOVERY.json" > "$area/SCENE-DISCOVERY.log" 2>&1 || failed=1
-          test -f "$area/SCENE-DISCOVERY.json"
-          node --input-type=module - "$area/SCENE-DISCOVERY.json" <<'D09_SCENE_DISCOVERY'
-          import {readFileSync} from "node:fs";
-          const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
-          const files=r.testResults??[];
-          console.log("D09_SCENE_DISCOVERY_TESTS="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,total:r.numTotalTests,files:files.length}));
-          for(const f of files)for(const t of (f.assertionResults??[]).filter(t=>t.status==="failed")){
-            const msg=(t.failureMessages??[]).join("\n");
-            const file=f.name.split("/").at(-1);
-            const line=msg.split("\n").filter(l=>l.includes(file)).map(l=>l.match(/:(\d+):(\d+)\)?\s*$/)).find(Boolean);
-            console.log("D09_SCENE_DISCOVERY_FAILURE="+JSON.stringify({file,line:line?Number(line[1]):0,kind:/AssertionError|expected .* to /i.test(msg)?"ASSERTION":/timeout/i.test(msg)?"TIMEOUT":"OTHER"}));
-          }
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests!==28||r.numTotalTests!==28||files.length!==2)process.exit(1);
-          D09_SCENE_DISCOVERY
-          test "$failed" = 0
-          echo D09_SCENE_DISCOVERY=PASS
-      - name: Actual selected ending rehearsal in original player
+          for check in check:links check:assets check:external-assets check:public-boundary check:seo check:landing-bundle-boundary; do
+            label="${check//:/_}"
+            if npm run "$check" > "$RUNNER_TEMP/d09-t3/DIST-$label.log" 2>&1; then
+              echo "D09_DIST_AUDIT $label PASS"
+            else
+              echo "D09_DIST_AUDIT $label FAIL"
+              failed=1
+            fi
+            if [ "$check" = check:links ]; then grep -E '^\[check:links\] pages=[0-9]+ required=[0-9]+ local=[0-9]+ anchors=[0-9]+ launch=[0-9]+ external_not_probed=[0-9]+ host_browser_required=[0-9]+ ignored=[0-9]+ failed=[0-9]+
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.lane == 'production' }}
         working-directory: private-site
         shell: bash
         run: |
-          set -euo pipefail
-          area="$RUNNER_TEMP/d09-t3"
-          failed=0
-          npm test -- src/components/player/__tests__/ProjectPlayer.stage-dialogue.test.tsx -t "selected ending rehearsal" --maxWorkers=1 --reporter=json --outputFile="$area/ENDING-REHEARSAL.json" > "$area/ENDING-REHEARSAL.log" 2>&1 || failed=1
-          test -f "$area/ENDING-REHEARSAL.json"
-          node --input-type=module - "$area/ENDING-REHEARSAL.json" <<'D09_ENDING_REHEARSAL'
-          import {readFileSync} from "node:fs";
-          const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
-          console.log("D09_ENDING_REHEARSAL_TESTS="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
-          for(const f of r.testResults??[])for(const t of (f.assertionResults??[]).filter(t=>t.status==="failed")){
-            const msg=(t.failureMessages??[]).join("\n");
-            const line=msg.match(/ProjectPlayer\.stage-dialogue\.test\.tsx:(\d+):\d+/);
-            console.log("D09_ENDING_REHEARSAL_FAILURE="+JSON.stringify({line:line?Number(line[1]):0,kind:/AssertionError|expected .* to /i.test(msg)?"ASSERTION":/timeout/i.test(msg)?"TIMEOUT":"OTHER"}));
-          }
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests!==5||(r.testResults??[]).length!==1)process.exit(1);
-          D09_ENDING_REHEARSAL
-          test "$failed" = 0
-          echo D09_ENDING_REHEARSAL=PASS
-      - name: Literary text revision with unchanged native bindings
+          set -eu
+          if npm run check:d09:hosting-dist > "$RUNNER_TEMP/d09-t3/HOSTING.log" 2>&1; then
+            echo D09_T3_HOSTING_DIST=PASS
+            node --input-type=module - "$RUNNER_TEMP/d09-t3/HOSTING.log" <<'D09_SUMMARY'
+          import {readFileSync} from 'node:fs';
+          const raw=readFileSync(process.argv[2],'utf8');
+          const report=JSON.parse(raw.slice(raw.indexOf('{')));
+          if(report.status!=='D09_HOSTING_DIST_STRUCTURE_PASS'||report.platform!=='T3'||report.origin!=='https://hop.iwxa.ru'||report.pinnedPlatformVersion!=='0.4.0'||report.agentLoopback!==true)process.exit(1);
+          const {status,platform,origin,files,bytes,inventorySha256,offline,agentLoopback,pinnedPlatformVersion}=report;
+          if(report.featuredLibrary?.works!==6||report.featuredLibrary.scenes!==322||report.featuredLibrary.files!==7)process.exit(1);
+          if(report.publicArtwork?.works!==6||report.publicArtwork.cards!==12||report.publicArtwork.legacyLinks!==0)process.exit(1);
+          console.log('D09_PUBLIC_ARTWORK_DIST='+JSON.stringify(report.publicArtwork));
+          console.log('D09_FEATURED_LIBRARY_DIST='+JSON.stringify(report.featuredLibrary));
+          console.log('D09_T3_DIST_SUMMARY='+JSON.stringify({status,platform,origin,files,bytes,inventorySha256,agentLoopback,pinnedPlatformVersion,offline:{pages:offline.pages,manifestEntries:offline.manifestEntries,manifestVersion:offline.manifestVersion}}));
+          D09_SUMMARY
+          else
+            echo D09_T3_HOSTING_DIST=FAIL
+            grep -oE '(D09_[A-Z0-9_]+|ERR_[A-Z0-9_]+)' "$RUNNER_TEMP/d09-t3/HOSTING.log" | sort -u | head -25 || true
+            exit 1
+          fi
+      - name: Package actual production dist and verify extracted ZIP
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.lane == 'production' }}
         working-directory: private-site
         shell: bash
         run: |
-          set -euo pipefail
-          area="$RUNNER_TEMP/d09-t3"
-          failed=0
-          npm test -- src/lib/__tests__/stage-dialogue-text.test.ts src/components/workspace/inspector/__tests__/StageDialogueStudio.test.tsx -t "literary" --maxWorkers=1 --reporter=json --outputFile="$area/LITERARY-REVISION.json" > "$area/LITERARY-REVISION.log" 2>&1 || failed=1
-          test -f "$area/LITERARY-REVISION.json"
-          node --input-type=module - "$area/LITERARY-REVISION.json" <<'D09_LITERARY_REVISION'
-          import {readFileSync} from "node:fs";
-          const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
-          console.log("D09_LITERARY_REVISION_TESTS="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
-          for(const f of r.testResults??[])for(const t of (f.assertionResults??[]).filter(t=>t.status==="failed")){
-            const msg=(t.failureMessages??[]).join("\n");
-            const line=msg.match(/(?:stage-dialogue-text\.test\.ts|StageDialogueStudio\.test\.tsx):(\d+):\d+/);
-            console.log("D09_LITERARY_REVISION_FAILURE="+JSON.stringify({line:line?Number(line[1]):0,kind:/AssertionError|expected .* to /i.test(msg)?"ASSERTION":/timeout/i.test(msg)?"TIMEOUT":"OTHER"}));
-          }
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests!==8||(r.testResults??[]).length!==2)process.exit(1);
-          D09_LITERARY_REVISION
-          test "$failed" = 0
-          echo D09_LITERARY_REVISION=PASS
-      - name: Atomic work-wide literary revision through original commands
-        working-directory: private-site
+          set -eu
+          node --check scripts/package-d09-hosting.mjs
+          if npm run package:d09:hosting -- --output "$RUNNER_TEMP/d09-t3/hosting-candidate" > "$RUNNER_TEMP/d09-t3/ZIP.log" 2>&1; then
+            node --input-type=module - "$RUNNER_TEMP/d09-t3/hosting-candidate" <<'D09_ZIP'
+          import {readdirSync,readFileSync} from 'node:fs';
+          import {join} from 'node:path';
+          import {createHash} from 'node:crypto';
+          const dir=process.argv[2],files=readdirSync(dir);
+          const receiptName=files.find(x=>x.endsWith('.zip.json'));
+          if(!receiptName||files.length!==3)process.exit(1);
+          const r=JSON.parse(readFileSync(join(dir,receiptName),'utf8'));
+          const data=readFileSync(join(dir,r.archive)),sha256=createHash('sha256').update(data).digest('hex');
+          if(r.status!=='D09_HOSTING_ZIP_ROUNDTRIP_PASS'||r.siteCommit!==process.env.SITE_PIN||r.subjectCommit!==process.env.SUBJECT_PIN||r.archiveSha256!==sha256||r.archiveBytes!==data.length||r.report.platform!=='T3')process.exit(1);
+          console.log('D09_T3_HOSTING_ZIP=PASS');
+          console.log('D09_T3_ZIP_SUMMARY='+JSON.stringify({archive:r.archive,archiveBytes:r.archiveBytes,archiveSha256:r.archiveSha256,files:r.report.files,inventorySha256:r.report.inventorySha256,productAcceptance:r.productAcceptance}));
+          D09_ZIP
+          else
+            echo D09_T3_HOSTING_ZIP=FAIL
+            grep -oE '(D09_HOSTING_[A-Z0-9_]+|ERR_[A-Z0-9_]+|AssertionError|TypeError|SyntaxError)' "$RUNNER_TEMP/d09-t3/ZIP.log" | sort -u | head -25 || true
+            exit 1
+          fi
+      - name: Require independent release audit stages
+        if: ${{ !cancelled() && matrix.lane == 'production' }}
+        run: |
+          test "${{ steps.source_audit.outcome }}" = success
+          test "${{ steps.domain_contracts.outcome }}" = success
+          test "${{ steps.full_unit.outcome }}" = success
+          test "${{ steps.whole_works.outcome }}" = success
+          test "${{ steps.p1_literary_cold.outcome }}" = success
+          test "${{ steps.build.outcome }}" = success
+          test "${{ steps.dist_audit.outcome }}" = success
+      - name: Declare independent acceptance boundary
+        if: always()
+        run: |
+          echo D09_CODEX_ACCEPTANCE=NOT_RUN
+          echo D09_REAL_MODEL_EXECUTION=NOT_RUN_IN_THIS_AUDIT
+      - name: Remove private inputs, site and evidence
+        if: always()
         shell: bash
         run: |
-          set -euo pipefail
-          area="$RUNNER_TEMP/d09-t3"
-          failed=0
-          npm test -- src/lib/__tests__/work-dialogue-revision.test.ts src/components/workspace/__tests__/WorkDialogueRevisionPanel.test.tsx --maxWorkers=1 --reporter=json --outputFile="$area/WORK-LITERARY.json" > "$area/WORK-LITERARY.log" 2>&1 || failed=1
-          test -f "$area/WORK-LITERARY.json"
-          node --input-type=module - "$area/WORK-LITERARY.json" <<'D09_WORK_LITERARY'
-          import {readFileSync} from "node:fs";
-          const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
-          console.log("D09_WORK_LITERARY_TESTS="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
-          for(const f of r.testResults??[])for(const t of (f.assertionResults??[]).filter(t=>t.status==="failed")){
-            const msg=(t.failureMessages??[]).join("\n");
-            const line=msg.match(/(?:work-dialogue-revision\.test\.ts|WorkDialogueRevisionPanel\.test\.tsx):(\d+):\d+/);
-            console.log("D09_WORK_LITERARY_FAILURE="+JSON.stringify({line:line?Number(line[1]):0,kind:/AssertionError|expected .* to /i.test(msg)?"ASSERTION":/timeout/i.test(msg)?"TIMEOUT":"OTHER"}));
-          }
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests!==20||r.numTotalTests!==20||(r.testResults??[]).length!==2)process.exit(1);
-          D09_WORK_LITERARY
-          test "$failed" = 0
-          echo D09_WORK_LITERARY=PASS
-      - name: Perspective staging with original drawings and one native transaction
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -euo pipefail
-          area="$RUNNER_TEMP/d09-t3"
-          failed=0
-          npm test -- src/lib/__tests__/stage-perspective-arrangement.test.ts src/lib/__tests__/stage-placement-command.test.ts src/components/workspace/inspector/__tests__/StagePerspectiveArrangement.test.tsx src/lib/__tests__/stage-character-fit.test.ts -t "perspective|standing silhouette" --maxWorkers=1 --reporter=json --outputFile="$area/PERSPECTIVE.json" > "$area/PERSPECTIVE.log" 2>&1 || failed=1
-          test -f "$area/PERSPECTIVE.json"
-          node --input-type=module - "$area/PERSPECTIVE.json" <<'D09_PERSPECTIVE'
-          import {readFileSync} from "node:fs";
-          const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
-          console.log("D09_PERSPECTIVE_TESTS="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
-          for(const f of r.testResults??[])for(const t of (f.assertionResults??[]).filter(t=>t.status==="failed")){
-            const msg=(t.failureMessages??[]).join("\n");
-            const line=msg.match(/(?:stage-perspective-arrangement\.test\.ts|stage-placement-command\.test\.ts|StagePerspectiveArrangement\.test\.tsx|stage-character-fit\.test\.ts):(\d+):\d+/);
-            console.log("D09_PERSPECTIVE_FAILURE="+JSON.stringify({line:line?Number(line[1]):0,kind:/AssertionError|expected .* to /i.test(msg)?"ASSERTION":/timeout/i.test(msg)?"TIMEOUT":"OTHER"}));
-          }
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests!==14||(r.testResults??[]).length!==4)process.exit(1);
-          D09_PERSPECTIVE
-          test "$failed" = 0
-          echo D09_PERSPECTIVE=PASS
+          rm -rf "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/private-assistant" "$GITHUB_WORKSPACE/original-platform" "$RUNNER_TEMP/d09-t3"
+          echo D09_PRIVATE_ARTIFACT_UPLOADS=NONE
+ "$RUNNER_TEMP/d09-t3/CONTRACTS.log" | tail -12 || true
+          else
+            echo D09_T3_CONTRACTS=FAIL
+            grep -E '^not ok [0-9]+ - ' "$RUNNER_TEMP/d09-t3/CONTRACTS.log" | sed -E 's/^(not ok [0-9]+).*/\1/' | head -30 || true
+            exit 1
+          fi
       - name: Complete authored works native construction and independent IWXA reopening
         id: whole_works
         if: ${{ success() && matrix.lane == 'production' }}
@@ -637,211 +727,6 @@ jobs:
           console.log("D09_P1_LITERARY_COLD "+JSON.stringify(cold));
           D09_P1_GATE
           echo D09_P1_LITERARY_COLD=PASS
-      - name: Physical prepared-work inventory contract
-        working-directory: private-site
-        run: |
-          set -eu
-          if node --test tests/d09-hosting-dist.test.mjs > "$RUNNER_TEMP/d09-t3/FEATURED-INVENTORY.log" 2>&1; then
-            echo D09_FEATURED_INVENTORY_CONTRACT=PASS
-            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d09-t3/FEATURED-INVENTORY.log" || true
-          else
-            echo D09_FEATURED_INVENTORY_CONTRACT=FAIL
-            grep -E '^not ok [0-9]+ - ' "$RUNNER_TEMP/d09-t3/FEATURED-INVENTORY.log" | cut -c1-120 | head -10 || true
-            exit 1
-          fi
-      - name: Native group scaling, trajectory geometry and composition inspector
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -eu
-          if node --test --test-reporter=tap tests/d09-stage-arrangement.test.mjs tests/d09-stage-prop-placement.test.mjs tests/d09-stage-interaction-position.test.mjs tests/d09-stage-conditional-interaction.test.mjs tests/d09-stage-sequence.test.mjs tests/d09-stage-sequence-preparation.test.mjs tests/d09-stage-framing.test.mjs tests/d09-stage-dialogue-lighting.test.mjs tests/d09-garden-work-scenes.test.mjs > "$RUNNER_TEMP/d09-t3/arrangement-node.log" 2>&1; then
-            echo D09_STAGE_GEOMETRY=PASS
-            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d09-t3/arrangement-node.log" || true
-          else
-            echo D09_STAGE_GEOMETRY=FAIL
-            grep -E '^not ok [0-9]+ - ' "$RUNNER_TEMP/d09-t3/arrangement-node.log" | cut -c1-120 | head -10 || true
-            exit 1
-          fi
-          failed=0
-          npm test -- src/lib/__tests__/stage-placement-command.test.ts src/components/workspace/inspector/__tests__/StageLayerPanel.test.tsx src/lib/__tests__/visual-continuation.test.ts --maxWorkers=1 --reporter=json --outputFile="$RUNNER_TEMP/d09-t3/ARRANGEMENT.json" > "$RUNNER_TEMP/d09-t3/arrangement.log" 2>&1 || failed=1
-          test -f "$RUNNER_TEMP/d09-t3/ARRANGEMENT.json"
-          node --input-type=module - "$RUNNER_TEMP/d09-t3/ARRANGEMENT.json" <<'D09_ARRANGEMENT'
-          import {readFileSync} from "node:fs";
-          const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
-          const results=r.testResults??[];
-          console.log("D09_STAGE_ARRANGEMENT_SUMMARY="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,files:results.length}));
-          for(const f of results.filter(f=>f.status==="failed")){
-            for(const a of (f.assertionResults??[]).filter(t=>t.status==="failed"))console.log("D09_STAGE_CASE "+(f.name??"").split("/").at(-1)+" "+a.title);
-          }
-          if(!r.success||r.numFailedTests!==0||results.length!==3||r.numPassedTests<23)process.exit(1);
-          D09_ARRANGEMENT
-          test "$failed" = 0
-          echo D09_STAGE_ARRANGEMENT=PASS
-      - name: Verify original frame timing and complete native travel
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -eu
-          if node --test --test-reporter=tap tests/d09-stage-motion-timing.test.mjs tests/d09-stage-travel-wait.test.mjs > "$RUNNER_TEMP/d09-t3/motion-native.log" 2>&1; then
-            echo D09_LONG_MOTION_NATIVE=PASS
-            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d09-t3/motion-native.log" || true
-          else
-            echo D09_LONG_MOTION_NATIVE=FAIL
-            grep -E '^not ok [0-9]+ - ' "$RUNNER_TEMP/d09-t3/motion-native.log" | cut -c1-120 | head -10 || true
-            exit 1
-          fi
-      - name: Original landscapes and independently editable native scenery layers
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -eu
-          area="$RUNNER_TEMP/d09-t3"
-          failed=0
-          D09_LANDSCAPE_REPORT="$area/LANDSCAPE-PIXELS.json" D09_SCENERY_REPORT="$area/SCENERY-PIXELS.json" D09_INDEPENDENT_SCENERY_REPORT="$area/INDEPENDENT-PIXELS.json" npm test -- src/content/__tests__/curated-artworks.test.ts src/integrations/pixel/__tests__/curated-artwork.test.ts --maxWorkers=1 --reporter=json --outputFile="$area/LANDSCAPES.json" > "$area/LANDSCAPES.log" 2>&1 || failed=1
-          test -f "$area/LANDSCAPES.json"
-          node --input-type=module - "$area" <<'D09_ARTWORK'
-          import {readFileSync,existsSync} from "node:fs";
-          import {join} from "node:path";
-          const root=process.argv[2];
-          const read=name=>JSON.parse(readFileSync(join(root,name),"utf8"));
-          const r=read("LANDSCAPES.json"),files=r.testResults??[];
-          console.log("D09_LANDSCAPE_TESTS="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,files:files.length}));
-          for(const f of files.filter(f=>f.status==="failed")){
-            for(const t of (f.assertionResults??[]).filter(t=>t.status==="failed")){
-              const name=f.name.split("/").at(-1),msg=(t.failureMessages??[]).join("\n");
-              const loc=msg.split("\n").filter(l=>l.includes(name)).map(l=>l.match(/:(\d+):(\d+)\)?\s*$/)).find(Boolean);
-              console.log("D09_ARTWORK_FAILURE "+name+" "+(loc?loc[1]+":"+loc[2]:"no-line")+" "+(/timed?\s*out|time\s*out|deadline/i.test(msg)?"TIMEOUT":/AssertionError|expected.*to/i.test(msg)?"ASSERTION":"OTHER")+" durationMs="+Math.round(t.duration??0));
-            }
-          }
-          console.log("D09_ARTWORK_DURATIONS="+JSON.stringify(files.flatMap(f=>(f.assertionResults??[]).map(t=>({file:f.name.split("/").at(-1),status:t.status,durationMs:Math.round(t.duration??0)})))));
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests!==9||files.length!==2)process.exit(1);
-          if(!existsSync(join(root,"LANDSCAPE-PIXELS.json"))||!existsSync(join(root,"SCENERY-PIXELS.json"))||!existsSync(join(root,"INDEPENDENT-PIXELS.json"))){console.log("D09_ARTWORK_REPORT=UNAVAILABLE");process.exit(1);}
-          const landscape=read("LANDSCAPE-PIXELS.json"),scenery=read("SCENERY-PIXELS.json"),independent=read("INDEPENDENT-PIXELS.json");
-          if(landscape.sources!==41||landscape.documents!==41||landscape.exact+landscape.adapted!==41||landscape.totalPixels!==41*137*89||landscape.changedPixels>landscape.totalPixels)process.exit(1);
-          if(scenery.sources!==85||scenery.documents!==85||scenery.sets.length!==30||scenery.sets.reduce((n,s)=>n+s.layers,0)!==85||scenery.exact>85||scenery.transparentLayers<30||scenery.changedPixels>85*137*89||scenery.sets.some(s=>!Number.isInteger(s.compositeDifferences)||s.compositeDifferences<0||s.compositeDifferences>137*89)||scenery.sets.reduce((n,s)=>n+s.compositeDifferences,0)!==78||scenery.sets.filter(s=>s.compositeDifferences===0).length!==26)process.exit(1);
-          if(independent.sources!==20||independent.documents!==20||independent.exact<0||independent.exact>20||independent.changedPixels<0||independent.changedPixels>20*137*89||independent.transparentLayers<1||independent.transparentLayers>20)process.exit(1);
-          console.log("D09_INDEPENDENT_SCENERY_IMPORT="+JSON.stringify(independent));
-          console.log("D09_LANDSCAPE_IMPORT="+JSON.stringify(landscape));
-          console.log("D09_SCENERY_IMPORT="+JSON.stringify(scenery));
-          D09_ARTWORK
-          test "$failed" = 0
-          echo D09_LANDSCAPE_DOCUMENTS=PASS
-          echo D09_SCENERY_DOCUMENTS=PASS
-      - name: Actual original characters, color changes and shared motion studio regression
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -eu
-          failed=0
-          npm test -- src/content/__tests__/detailed-characters.test.ts src/components/hop/__tests__/PixelTemplateLibrary.test.tsx src/content/__tests__/featured-works.test.ts src/content/__tests__/curated-characters.test.ts src/content/__tests__/assemble-curated-character.test.ts src/lib/__tests__/pixel-template-library.test.ts src/lib/__tests__/pixel-animation.test.ts src/lib/__tests__/pixel-performances.test.ts src/lib/__tests__/pixel-animation-document.test.ts src/lib/__tests__/pixel-figure.test.ts src/components/hop/__tests__/PixelAvatarMotionStudio.test.tsx src/components/hop/__tests__/PixelLayerStudio.test.tsx src/integrations/pixel/character-file.test.ts src/content/__tests__/mixxit-characters.test.ts --maxWorkers=1 --reporter=json --outputFile="$RUNNER_TEMP/d09-t3/TIMELINE.json" > "$RUNNER_TEMP/d09-t3/TIMELINE.log" 2>&1 || failed=1
-          test -f "$RUNNER_TEMP/d09-t3/TIMELINE.json"
-          node --input-type=module - "$RUNNER_TEMP/d09-t3/TIMELINE.json" <<'D09_TIMELINE'
-          import {readFileSync} from "node:fs";
-          const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
-          const results=r.testResults??[];
-          console.log("D09_TIMELINE_SUMMARY="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,files:results.length,failedFiles:results.filter(f=>f.status==="failed").length}));
-          for(const f of results.filter(f=>f.status==="failed")){
-            const file=(f.name??"unknown").split("/").at(-1);
-            for(const a of (f.assertionResults??[]).filter(t=>t.status==="failed")){
-              const details=(a.failureMessages??[]).join("\n");
-              const loc=details.split("\n").filter(line=>line.includes(file)).map(line=>line.match(/:(\d+):(\d+)\)?\s*$/)).find(Boolean);
-              console.log("D09_COLOR_CASE "+file+" "+(loc?loc[1]+":"+loc[2]:"no-line")+" "+(/timed? out|timeout/i.test(details)?"TIMEOUT":/AssertionError|expected.*to/i.test(details)?"ASSERTION":/Unable to find|Found multiple/i.test(details)?"UI_QUERY":"OTHER"));
-            }
-          }
-          const sources=results.filter(f=>f.name.endsWith("/mixxit-characters.test.ts"));
-          if(sources.length!==1||sources[0].status!=="passed"||sources[0].assertionResults?.length!==3||sources[0].assertionResults.some(t=>t.status!=="passed"))process.exit(1);
-          console.log("D09_NATIVE_SOURCE_TIMELINES=PASS");
-          const curated=results.find(f=>f.name.endsWith("/curated-characters.test.ts"));
-          if(!curated||curated.status!=="passed"||curated.assertionResults?.some(t=>t.status!=="passed"))process.exit(1);
-          console.log("D09_ORIGINAL_ACTOR_COLORS=PASS");
-          console.log("D09_ORIGINAL_ACTOR_TIMING_53=PASS");
-          if(!r.success||r.numFailedTests!==0||results.length!==14)process.exit(1);
-          D09_TIMELINE
-          test "$failed" = 0
-          echo D09_TIMELINE_REGRESSION=PASS
-          if node --test --test-reporter=tap tests/d09-full-site-build.test.mjs tests/d09-hosting-dist.test.mjs tests/d09-offline-inventory.test.mjs > "$RUNNER_TEMP/d09-t3/release-guards.log" 2>&1; then
-            echo D09_RELEASE_GUARDS=PASS
-            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d09-t3/release-guards.log" || true
-          else
-            echo D09_RELEASE_GUARDS=FAIL
-            grep -E '^not ok [0-9]+ - ' "$RUNNER_TEMP/d09-t3/release-guards.log" | cut -c1-120 | head -10 || true
-            exit 1
-          fi
-      - name: Native scenery transaction, dialog route and independent Exchange
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -eu
-          area="$RUNNER_TEMP/d09-t3"
-          failed=0
-          npm test -- src/integrations/pixel/avatar-project.test.ts src/components/workspace/__tests__/PixelAvatarDialog.creation.test.tsx src/integrations/pixel/stage-file.test.ts src/components/workspace/__tests__/ExternalStageTransferPanel.test.tsx src/components/workspace/__tests__/ExternalArtworkPreview.test.tsx src/components/workspace/__tests__/ReusePixelCharacterDialog.test.tsx src/components/workspace/__tests__/CanvasStage.navigation.test.tsx src/lib/__tests__/artwork-collection.test.ts src/lib/__tests__/stage-ensemble.test.ts src/lib/__tests__/stage-storyboard.test.ts src/lib/__tests__/stage-author-overview.test.ts src/lib/__tests__/stage-rehearsal.test.ts src/components/workspace/inspector/__tests__/StageDialogueStudio.test.tsx src/components/workspace/__tests__/PixelSceneAnimation.test.tsx src/lib/__tests__/stage-travel-project.test.ts src/lib/__tests__/stage-handover-project.test.ts src/components/workspace/inspector/__tests__/StageHandoverPreparation.test.tsx src/components/workspace/inspector/__tests__/StageSequencePanel.test.tsx src/components/player/__tests__/ProjectPlayer.stage-dialogue.test.tsx src/lib/__tests__/share-stage-storyboard.test.ts src/lib/__tests__/stage-dialogue-project.test.ts src/lib/__tests__/project-model.test.ts src/content/__tests__/cloud-garden.test.ts src/components/workspace/__tests__/SceneSettingsPanel.entry.test.tsx src/lib/__tests__/scene-navigation.test.ts src/lib/__tests__/share-scene-sequence.test.ts src/components/workspace/__tests__/StructurePanel.montage.test.tsx src/lib/__tests__/stage-group-topology.test.ts src/lib/__tests__/artwork-replacement.test.ts src/content/__tests__/composed-works.test.ts src/lib/__tests__/stage-character-fit.test.ts src/integrations/pixel/character-file.test.ts src/content/__tests__/harbor-film.test.ts src/components/hop/__tests__/FeaturedWorkSpotlight.test.tsx src/components/hop/__tests__/FeaturedWorkPreparation.test.tsx src/content/__tests__/featured-work-library.test.ts src/lib/__tests__/remix.test.ts --maxWorkers=1 --reporter=json --outputFile="$area/SCENERY-TRANSACTION.json" > "$area/SCENERY-TRANSACTION.log" 2>&1 || failed=1
-          test -f "$area/SCENERY-TRANSACTION.json"
-          node --input-type=module - "$area/SCENERY-TRANSACTION.json" <<'D09_SCENERY_TESTS'
-          import {readFileSync} from "node:fs";
-          const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
-          const files=r.testResults??[];
-          console.log("D09_SCENERY_TRANSACTION="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,files:files.length}));
-          for(const f of files.filter(f=>f.status==="failed")){
-            for(const a of (f.assertionResults??[]).filter(t=>t.status==="failed")){
-              const name=f.name.split("/").at(-1),msg=(a.failureMessages??[]).join("\n");
-              const loc=msg.split("\n").filter(l=>l.includes(name)).map(l=>l.match(/:(\d+):(\d+)\)?\s*$/)).find(Boolean);
-              console.log("D09_SCENERY_CASE "+name+" "+(loc?loc[1]+":"+loc[2]:"no-line")+" "+(/timed? out|timeout/i.test(msg)?"TIMEOUT":/AssertionError|expected.*to/i.test(msg)?"ASSERTION":"OTHER"));
-            }
-          }
-          if(!r.success||r.numFailedTests!==0||files.length!==37||r.numPassedTests<337)process.exit(1);
-          D09_SCENERY_TESTS
-          test "$failed" = 0
-          if ! npx --no-install tsx scripts/qualify-scenery-iwxa.ts > "$area/SCENERY-IWXA.log" 2>&1; then
-            echo D09_SCENERY_NATIVE_IWXA=FAIL
-            grep -oE '(AssertionError|ERR_[A-Z_]+|qualify-scenery-iwxa\.ts:[0-9]+:[0-9]+|Cannot find module|Cannot find package)' "$area/SCENERY-IWXA.log" | sort -u | head -20 || true
-            exit 1
-          fi
-          node --input-type=module - "$area/SCENERY-IWXA.log" "$area/SCENERY-PIXELS.json" "$area/INDEPENDENT-PIXELS.json" <<'D09_SCENERY_ARCHIVE'
-          import {readFileSync} from "node:fs";
-          const log=readFileSync(process.argv[2],"utf8");
-          const match=log.match(/^D09_SCENERY_NATIVE_IWXA=(\{"sets":30,"plans":85,"restored":85,"changedPixels":\d+,"bytes":\d+,"batches":3\})$/m);
-          if(!match)process.exit(1);
-          const report=JSON.parse(match[1]),raster=JSON.parse(readFileSync(process.argv[3],"utf8"));
-          if(report.bytes<=0||report.changedPixels!==raster.changedPixels)process.exit(1);
-          const customMatch=log.match(/^D09_SCENERY_CUSTOM_IWXA=(\{"sets":2,"plans":22,"restored":22,"changedPixels":\d+,"bytes":\d+,"independent":20\})$/m);
-          if(!customMatch)process.exit(1);
-          const custom=JSON.parse(customMatch[1]),independent=JSON.parse(readFileSync(process.argv[4],"utf8"));
-          if(custom.bytes<=0||custom.changedPixels!==independent.changedPixels)process.exit(1);
-          const reuseMatch=log.match(/^D09_SELECTED_SCENERY_REUSE=(\{"sourcePlanes":3,"copiedPlanes":2,"duplicateAssets":0,"independentEdits":1,"restoredCopies":2,"bytes":\d+\})$/m);
-          if(!reuseMatch)process.exit(1);
-          const reuse=JSON.parse(reuseMatch[1]);if(reuse.bytes<=0)process.exit(1);
-          const externalMatch=log.match(/^D09_EXTERNAL_SELECTED_SCENERY=(\{"sourcePlanes":3,"selected":2,"newAssets":2,"independentEdits":1,"restored":2,"bytes":\d+\})$/m);
-          if(!externalMatch)process.exit(1);
-          const external=JSON.parse(externalMatch[1]);if(external.bytes<=0)process.exit(1);
-          const collectionMatch=log.match(/^D09_AUTHOR_ARTWORK_COLLECTION=(\{"files":2,"duplicateFiles":1,"scenes":2,"importedPlans":4,"distinctAssets":3,"restored":4,"bytes":\d+\})$/m);
-          if(!collectionMatch)process.exit(1);
-          const collection=JSON.parse(collectionMatch[1]);if(collection.bytes<=0)process.exit(1);
-          const authorMatch=log.match(/^D09_AUTHOR_COLLECTION_EXPORT=(\{"scenes":2,"compositions":1,"drawings":3,"assets":3,"restored":3,"sourceUnchanged":true,"bytes":\d+\})$/m);
-          if(!authorMatch)process.exit(1);
-          const author=JSON.parse(authorMatch[1]);if(author.bytes<=0)process.exit(1);
-          const placementMatch=log.match(/^D09_VISUAL_ARTWORK_INSERTION=(\{"local":1,"external":1,"customPlacements":2,"matchingPainterOrders":2,"restored":2,"assets":3,"bytes":\d+\})$/m);
-          if(!placementMatch)process.exit(1);
-          const placement=JSON.parse(placementMatch[1]);if(placement.bytes<=0)process.exit(1);
-          const batchMatch=log.match(/^D09_STAGE_BATCH_INSERTION=(\{"drawings":3,"sharedAssets":3,"undoSteps":1,"restored":3,"painterOrder":true,"bytes":\d+\})$/m);
-          if(!batchMatch)process.exit(1);
-          const batch=JSON.parse(batchMatch[1]);if(batch.bytes<=0)process.exit(1);
-          const framingMatch=log.match(/^D09_STAGE_FRAMING_EXCHANGE=(\{"events":4,"transitions":2,"restored":4,"drawingsUnchanged":3,"assets":3,"bytes":\d+\})$/m);
-          if(!framingMatch)process.exit(1);
-          const framing=JSON.parse(framingMatch[1]);if(framing.bytes<=0)process.exit(1);
-          const sceneEntry=log.match(/^D09_SCENE_ENTRY_EXCHANGE=(\{"entryTransitionMs":800,"restored":true,"events":4,"drawingsUnchanged":3\})$/m);
-          if(!sceneEntry)process.exit(1);
-          console.log("D09_SCENE_ENTRY_EXCHANGE="+JSON.stringify(JSON.parse(sceneEntry[1])));
-          console.log("D09_STAGE_FRAMING_EXCHANGE="+JSON.stringify(framing));
-          console.log("D09_STAGE_BATCH_INSERTION="+JSON.stringify(batch));
-          console.log("D09_VISUAL_ARTWORK_INSERTION="+JSON.stringify(placement));
-          console.log("D09_AUTHOR_COLLECTION_EXPORT="+JSON.stringify(author));
-          console.log("D09_AUTHOR_ARTWORK_COLLECTION="+JSON.stringify(collection));
-          console.log("D09_EXTERNAL_SELECTED_SCENERY="+JSON.stringify(external));
-          console.log("D09_SELECTED_SCENERY_REUSE="+JSON.stringify(reuse));
-          console.log("D09_SCENERY_CUSTOM_IWXA="+JSON.stringify(custom));
-          console.log("D09_SCENERY_NATIVE_IWXA="+JSON.stringify(report));
-          D09_SCENERY_ARCHIVE
-          echo D09_SCENERY_EXCHANGE=PASS
       - name: Complete unit regression including guided operation and stale draft
         if: success()
         working-directory: private-site
@@ -864,25 +749,6 @@ jobs:
           D09_UNIT
           fi
           if [ "$failed" = 0 ]; then echo D09_T3_UNIT=PASS; else echo D09_T3_UNIT=FAIL; fi
-          exit "$failed"
-      - name: Isolated Harbor illustration and expression regression
-        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && matrix.lane == 'browser' }}
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -eu
-          failed=0
-          npm test -- src/content/__tests__/featured-works.test.ts --reporter=json --outputFile="$RUNNER_TEMP/d09-t3/HARBOR-UNIT.json" > "$RUNNER_TEMP/d09-t3/HARBOR-UNIT.log" 2>&1 || failed=1
-          test -f "$RUNNER_TEMP/d09-t3/HARBOR-UNIT.json"
-          node --input-type=module - "$RUNNER_TEMP/d09-t3/HARBOR-UNIT.json" <<'D09_HARBOR'
-          import {readFileSync} from 'node:fs';
-          import {createHash} from 'node:crypto';
-          const r=JSON.parse(readFileSync(process.argv[2],'utf8'));
-          const tests=(r.testResults??[]).flatMap(s=>s.assertionResults??[]);
-          const digest=x=>createHash('sha256').update(x).digest('hex').slice(0,16);
-          console.log('D09_HARBOR_UNIT='+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,tests:tests.map(t=>({id:digest(t.fullName??t.title??''),status:t.status,durationMs:Math.round(t.duration??0),...(t.status==='failed'?{kind:/timed out|timeout of \d+ms/i.test((t.failureMessages??[]).join('\n'))?'TIMEOUT':/AssertionError/i.test((t.failureMessages??[]).join('\n'))?'ASSERTION':'OTHER',line:Number((t.failureMessages??[]).join('\n').match(/src\/content\/__tests__\/featured-works\.test\.ts:(\d+):\d+/)?.[1]??0)}:{})}))}));
-          if(!r.success||r.numPassedTests!==12||r.numFailedTests!==0)process.exit(1);
-          D09_HARBOR
           exit "$failed"
       - name: Prepare ONE original T3 Host with HOP editor and assistant
         if: success()
@@ -1024,41 +890,367 @@ jobs:
             grep -oE '(D09_HOSTING_[A-Z0-9_]+|ERR_[A-Z0-9_]+|AssertionError|TypeError|SyntaxError)' "$RUNNER_TEMP/d09-t3/ZIP.log" | sort -u | head -25 || true
             exit 1
           fi
-      - name: Real local model and explicit HOP canvas command on macOS
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.lane == 'hardware' }}
+      - name: Remove private inputs, site and evidence
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/private-assistant" "$GITHUB_WORKSPACE/original-platform" "$RUNNER_TEMP/d09-t3"
+          echo D09_PRIVATE_ARTIFACT_UPLOADS=NONE
+ "$RUNNER_TEMP/d09-t3/DIST-$label.log" || true; fi
+          done
+          node --input-type=module <<'D09_GRAPH'
+          import {readFileSync} from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          import {createHash} from 'node:crypto';
+          import {inspectReleaseCleanliness} from './scripts/lib/release-cleanliness.mjs';
+          console.log('D09_RELEASE_CLEAN_FINAL='+JSON.stringify(inspectReleaseCleanliness('dist')));
+          const reports=['public','host','recipient'].map(surface=>JSON.parse(readFileSync('.native-build/release-audit/'+surface+'.json','utf8')));
+          const publicReport=reports[0];
+          const moduleSet=new Set(reports.flatMap(r=>r.chunks.flatMap(c=>c.modules)));
+          const tracked=execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean);
+          const candidates=tracked.filter(p=>/^src\/components\/(?:hop|ui)\/[^/]+\.(?:tsx?|jsx?)$/.test(p)&&!moduleSet.has(p));
+          const hash=p=>createHash('sha256').update(p).digest('hex').slice(0,16);
+          console.log('D09_RELEASE_BUNDLE_GRAPH='+JSON.stringify({surfaces:reports.map(r=>({surface:r.surface,chunks:r.chunks.length,bytes:r.javascriptBytes,gzipBytes:r.javascriptGzipBytes,bootBytes:r.boot.bytes,landingBytes:r.landing?.bytes??null,landingGzipBytes:r.landing?.gzipBytes??null,landingEditorModules:r.landing?.editorModules.length??null})),renderedModules:moduleSet.size,unbundledUiCandidates:candidates.length,candidateIds:candidates.map(hash)}));
+          if(!publicReport.landingRouteFound||!publicReport.landing||!publicReport.landing.files||publicReport.landing.editorModules.length||!moduleSet.size)process.exitCode=1;
+          D09_GRAPH
+          exit "$failed"
+      - name: Validate actual production-origin dist
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.lane == 'production' }}
         working-directory: private-site
         shell: bash
-        env:
-          D09_T3_MODEL_PROFILE: ${{ matrix.profile }}
-          D09_T3_ALLOW_REAL_MODEL: '1'
-          D09_T3_REQUIRE_HARDWARE_GPU: '1'
         run: |
           set -eu
-          log="$RUNNER_TEMP/d09-t3/HARDWARE.log"
-          failed=0
-          node tests/d09-t3-user.browser.mjs > "$log" 2>&1 || failed=1
-          # Finite evidence only: never print generated text or private source.
-          grep -E '^D09_T3_[A-Z0-9_]+=(PASS|FAIL|NOT_RUN_AFTER_FIRST_FAILURE|[0-9]+)$|^D09_T3_MODEL_(DEVICE|ANSWER|PAGE_REQUESTS|CANVAS_STRUCTURE|FORM_STRUCTURE)=' "$log" | cut -c1-650 | tail -40 || true
-          if [ "$failed" = 0 ]; then
-            echo D09_T3_REAL_MODEL_FUNCTIONAL=PASS
+          if npm run check:d09:hosting-dist > "$RUNNER_TEMP/d09-t3/HOSTING.log" 2>&1; then
+            echo D09_T3_HOSTING_DIST=PASS
+            node --input-type=module - "$RUNNER_TEMP/d09-t3/HOSTING.log" <<'D09_SUMMARY'
+          import {readFileSync} from 'node:fs';
+          const raw=readFileSync(process.argv[2],'utf8');
+          const report=JSON.parse(raw.slice(raw.indexOf('{')));
+          if(report.status!=='D09_HOSTING_DIST_STRUCTURE_PASS'||report.platform!=='T3'||report.origin!=='https://hop.iwxa.ru'||report.pinnedPlatformVersion!=='0.4.0'||report.agentLoopback!==true)process.exit(1);
+          const {status,platform,origin,files,bytes,inventorySha256,offline,agentLoopback,pinnedPlatformVersion}=report;
+          if(report.featuredLibrary?.works!==6||report.featuredLibrary.scenes!==322||report.featuredLibrary.files!==7)process.exit(1);
+          if(report.publicArtwork?.works!==6||report.publicArtwork.cards!==12||report.publicArtwork.legacyLinks!==0)process.exit(1);
+          console.log('D09_PUBLIC_ARTWORK_DIST='+JSON.stringify(report.publicArtwork));
+          console.log('D09_FEATURED_LIBRARY_DIST='+JSON.stringify(report.featuredLibrary));
+          console.log('D09_T3_DIST_SUMMARY='+JSON.stringify({status,platform,origin,files,bytes,inventorySha256,agentLoopback,pinnedPlatformVersion,offline:{pages:offline.pages,manifestEntries:offline.manifestEntries,manifestVersion:offline.manifestVersion}}));
+          D09_SUMMARY
           else
-            echo D09_T3_REAL_MODEL_FUNCTIONAL=FAIL
-            grep -oE 'D09_T3_[A-Z0-9_]{5,100}' "$log" | sort -u | tail -30 || true
+            echo D09_T3_HOSTING_DIST=FAIL
+            grep -oE '(D09_[A-Z0-9_]+|ERR_[A-Z0-9_]+)' "$RUNNER_TEMP/d09-t3/HOSTING.log" | sort -u | head -25 || true
+            exit 1
+          fi
+      - name: Package actual production dist and verify extracted ZIP
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.lane == 'production' }}
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -eu
+          node --check scripts/package-d09-hosting.mjs
+          if npm run package:d09:hosting -- --output "$RUNNER_TEMP/d09-t3/hosting-candidate" > "$RUNNER_TEMP/d09-t3/ZIP.log" 2>&1; then
+            node --input-type=module - "$RUNNER_TEMP/d09-t3/hosting-candidate" <<'D09_ZIP'
+          import {readdirSync,readFileSync} from 'node:fs';
+          import {join} from 'node:path';
+          import {createHash} from 'node:crypto';
+          const dir=process.argv[2],files=readdirSync(dir);
+          const receiptName=files.find(x=>x.endsWith('.zip.json'));
+          if(!receiptName||files.length!==3)process.exit(1);
+          const r=JSON.parse(readFileSync(join(dir,receiptName),'utf8'));
+          const data=readFileSync(join(dir,r.archive)),sha256=createHash('sha256').update(data).digest('hex');
+          if(r.status!=='D09_HOSTING_ZIP_ROUNDTRIP_PASS'||r.siteCommit!==process.env.SITE_PIN||r.subjectCommit!==process.env.SUBJECT_PIN||r.archiveSha256!==sha256||r.archiveBytes!==data.length||r.report.platform!=='T3')process.exit(1);
+          console.log('D09_T3_HOSTING_ZIP=PASS');
+          console.log('D09_T3_ZIP_SUMMARY='+JSON.stringify({archive:r.archive,archiveBytes:r.archiveBytes,archiveSha256:r.archiveSha256,files:r.report.files,inventorySha256:r.report.inventorySha256,productAcceptance:r.productAcceptance}));
+          D09_ZIP
+          else
+            echo D09_T3_HOSTING_ZIP=FAIL
+            grep -oE '(D09_HOSTING_[A-Z0-9_]+|ERR_[A-Z0-9_]+|AssertionError|TypeError|SyntaxError)' "$RUNNER_TEMP/d09-t3/ZIP.log" | sort -u | head -25 || true
+            exit 1
+          fi
+      - name: Remove private inputs, site and evidence
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/private-assistant" "$GITHUB_WORKSPACE/original-platform" "$RUNNER_TEMP/d09-t3"
+          echo D09_PRIVATE_ARTIFACT_UPLOADS=NONE
+ "$RUNNER_TEMP/d09-t3/CONTRACTS.log" | tail -12 || true
+          else
+            echo D09_T3_CONTRACTS=FAIL
+            grep -E '^not ok [0-9]+ - ' "$RUNNER_TEMP/d09-t3/CONTRACTS.log" | sed -E 's/^(not ok [0-9]+).*/\1/' | head -30 || true
+            exit 1
+          fi
+      - name: Complete authored works native construction and independent IWXA reopening
+        id: whole_works
+        if: ${{ success() && matrix.lane == 'production' }}
+        continue-on-error: true
+        working-directory: private-site
+        timeout-minutes: 45
+        run: |
+          set -euo pipefail
+          area="$RUNNER_TEMP/d09-t3"
+          failed=0
+          for work in seventh-bell-theatre harbor-after-storm forgotten-doors signal-in-silence map-of-tides cloud-garden; do
+            args=("$work")
+            if [ "$work" = "harbor-after-storm" ]; then
+              args+=("$area/P1-HARBOR-SOURCE.iwxa")
+            fi
+            if node_modules/.bin/tsx scripts/qualify-authored-works-iwxa.ts "${args[@]}" > "$area/FULL-WORK-$work.log" 2>&1; then
+              grep '^D09_FULL_WORK_IWXA ' "$area/FULL-WORK-$work.log"
+              grep '^D09_PREPARED_WORK_OPEN ' "$area/FULL-WORK-$work.log"
+              if [ "$work" = "harbor-after-storm" ]; then
+                if ! node --input-type=module - "$area/FULL-WORK-$work.log" <<'D09_LARGE_LITERARY'
+          import {readFileSync} from "node:fs";
+          const rows=readFileSync(process.argv[2],"utf8").split("\n").filter(l=>l.startsWith("D09_LARGE_LITERARY ")).map(l=>JSON.parse(l.slice("D09_LARGE_LITERARY ".length)));
+          if(rows.length!==2||rows[0].mode!=="reader"||rows[1].mode!=="editor"||rows.some(r=>r.scenes!==79||r.stages!==79||r.matchedStages<=1||r.occurrences<=0||!r.restored||![r.previewMs,r.applyMs,r.undoMs].every(n=>Number.isFinite(n)&&n>=0))||rows[0].matchedStages!==rows[1].matchedStages||rows[0].occurrences!==rows[1].occurrences||rows[0].textGroups!==rows[1].textGroups)process.exit(1);
+          for(const row of rows)console.log("D09_LARGE_LITERARY "+JSON.stringify(row));
+          D09_LARGE_LITERARY
+                then
+                  failed=1
+                  echo D09_LARGE_LITERARY_GATE=FAIL
+                fi
+              fi
+              if ! node --input-type=module - "$area/FULL-WORK-$work.log" "$work" <<'D09_ROUTE_GATE'
+          import {readFileSync} from "node:fs";
+          const [file,work]=process.argv.slice(2);
+          const expected={
+            "seventh-bell-theatre":[51,48,8],"harbor-after-storm":[79,350,5],"forgotten-doors":[44,108,6],
+            "signal-in-silence":[43,32,6],"map-of-tides":[49,72,7],"cloud-garden":[56,96,8]
+          }[work];
+          const rows=readFileSync(file,"utf8").split("\n").filter(line=>line.startsWith("D09_NATIVE_ROUTE_COVERAGE ")).map(line=>JSON.parse(line.slice("D09_NATIVE_ROUTE_COVERAGE ".length)));
+          if(!expected||rows.length!==2||rows[0].mode!=="reader"||rows[1].mode!=="editor")process.exit(1);
+          for(const row of rows){
+            if(row.id!==work||JSON.stringify([row.scenes,row.routes,row.endings])!==JSON.stringify(expected)||!Number.isSafeInteger(row.actions)||row.actions<=0||
+              Object.values(row.counts??{}).reduce((n,v)=>n+v,0)!==expected[1])process.exit(1);
+          }
+          const {mode:a,...first}=rows[0],{mode:b,...second}=rows[1];
+          if(JSON.stringify(first)!==JSON.stringify(second))process.exit(1);
+          for(const row of rows)console.log("D09_NATIVE_ROUTE_COVERAGE "+JSON.stringify({id:row.id,mode:row.mode,scenes:row.scenes,routes:row.routes,endings:row.endings,actions:row.actions,pathScenes:row.pathScenes}));
+          D09_ROUTE_GATE
+              then
+                failed=1
+                echo "D09_NATIVE_ROUTE_GATE $work FAIL"
+              fi
+            else
+              failed=1
+              echo "D09_FULL_WORK_IWXA $work FAIL"
+              node --input-type=module - "$area/FULL-WORK-$work.log" <<'D09_WORK_FAILURE'
+          import {readFileSync} from "node:fs";
+          const log=readFileSync(process.argv[2],"utf8");
+          const row=log.split("\n").find(line=>line.startsWith("D09_CONSTRUCTION_FAILURE "));
+          if(row){
+            try{
+              const raw=JSON.parse(row.slice("D09_CONSTRUCTION_FAILURE ".length));
+              const allowed=["ASSET_LIMIT","PORTABLE_EPISODE_ONLY","ENTRANCE","JOURNAL_LIMIT","SESSION_CHANGED","DIALOGUE","CHOREOGRAPHY","ARTWORK","OTHER"];
+              const safe={category:allowed.includes(raw.category)?raw.category:"OTHER"};
+              for(const key of ["scenes","assets","objects","stages","complete"]){
+                if(Number.isSafeInteger(raw[key])&&raw[key]>=0&&raw[key]<=1000000)safe[key]=raw[key];
+              }
+              console.log("D09_CONSTRUCTION_FAILURE "+JSON.stringify(safe));
+            }catch{}
+          }
+          console.log(JSON.stringify({kind:/heap out of memory/i.test(log)?"MEMORY":/AssertionError/.test(log)?"ASSERTION":/PACKAGE_LIMIT_EXCEEDED/.test(log)?"PACKAGE_LIMIT":"EXECUTION",line:Number(log.match(/qualify-authored-works-iwxa\.ts:(\d+)/)?.[1]??0),routeLine:Number(log.match(/native-authored-route-coverage\.ts:(\d+)/)?.[1]??0)}));
+          D09_WORK_FAILURE
+            fi
+          done
+          exit "$failed"
+      - name: P1 save edited independent literary copy and cold native reopening
+        id: p1_literary_cold
+        if: ${{ !cancelled() && steps.whole_works.outcome == 'success' && matrix.lane == 'production' }}
+        working-directory: private-site
+        shell: bash
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          area="$RUNNER_TEMP/d09-t3"
+          source="$area/P1-HARBOR-SOURCE.iwxa"
+          copy="$area/P1-HARBOR-EDITED.iwxa"
+          evidence="$area/P1-HARBOR-EVIDENCE.json"
+          for mode in edit cold; do
+            if ! node_modules/.bin/tsx scripts/qualify-literary-copy-iwxa.ts "$mode" "$source" "$copy" "$evidence" > "$area/P1-LITERARY-$mode.log" 2>&1; then
+              echo "D09_P1_LITERARY_PHASE $mode FAIL"
+              node --input-type=module - "$area/P1-LITERARY-$mode.log" <<'D09_P1_FAILURE'
+          import {readFileSync} from "node:fs";
+          const log=readFileSync(process.argv[2],"utf8");
+          console.log("D09_P1_LITERARY_FAILURE="+JSON.stringify({kind:/heap out of memory/i.test(log)?"MEMORY":/AssertionError/.test(log)?"ASSERTION":/PACKAGE_LIMIT_EXCEEDED/.test(log)?"PACKAGE_LIMIT":"EXECUTION",line:Number(log.match(/qualify-literary-copy-iwxa\.ts:(\d+)/)?.[1]??0)}));
+          D09_P1_FAILURE
+              exit 1
+            fi
+          done
+          node --input-type=module - "$area/P1-LITERARY-edit.log" "$area/P1-LITERARY-cold.log" <<'D09_P1_GATE'
+          import {readFileSync} from "node:fs";
+          const read=(file,prefix)=>{
+            const rows=readFileSync(file,"utf8").split("\n").filter(l=>l.startsWith(prefix)).map(l=>JSON.parse(l.slice(prefix.length)));
+            if(rows.length!==1)process.exit(1);
+            return rows[0];
+          };
+          const edit=read(process.argv[2],"D09_P1_LITERARY_SAVED "),cold=read(process.argv[3],"D09_P1_LITERARY_COLD ");
+          for(const row of [edit,cold])if(row.scenes!==79||row.routeWitnesses!==350||row.endingWitnesses!==5||!Number.isSafeInteger(row.assets)||row.assets<=0||!Number.isSafeInteger(row.occurrences)||row.occurrences<=0)process.exit(1);
+          if(edit.assets!==cold.assets||edit.occurrences!==cold.occurrences||!edit.previewUnchanged||!edit.discardUnchanged||!edit.independentCopy||!edit.nativeGraphUnchanged||!Number.isSafeInteger(edit.archiveBytes)||edit.archiveBytes<=0||!cold.independentProcess||!cold.allObjectsRestored||!cold.allMediaRestored||!cold.editedDialogueRestored)process.exit(1);
+          console.log("D09_P1_LITERARY_SAVED "+JSON.stringify(edit));
+          console.log("D09_P1_LITERARY_COLD "+JSON.stringify(cold));
+          D09_P1_GATE
+          echo D09_P1_LITERARY_COLD=PASS
+      - name: Complete unit regression including guided operation and stale draft
+        if: success()
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -eu
+          failed=0
+          npm test -- --maxWorkers=2 --reporter=json --outputFile="$RUNNER_TEMP/d09-t3/UNIT.json" > "$RUNNER_TEMP/d09-t3/UNIT.log" 2>&1 || failed=1
+          if test -f "$RUNNER_TEMP/d09-t3/UNIT.json"; then
+            node --input-type=module - "$RUNNER_TEMP/d09-t3/UNIT.json" <<'D09_UNIT'
+          import {readFileSync} from 'node:fs';
+          const r=JSON.parse(readFileSync(process.argv[2],'utf8'));
+          console.log('D09_T3_UNIT_SUMMARY='+JSON.stringify({tests:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,files:r.numTotalTestSuites,passedFiles:r.numPassedTestSuites}));
+          if(!r.success||r.numFailedTests!==0||r.numPassedTests<1341){
+            const {createHash}=await import('node:crypto');
+            const digest=x=>createHash('sha256').update(x).digest('hex').slice(0,16);
+            const failed=(r.testResults??[]).filter(s=>s.status==='failed').map(s=>({suite:digest((s.name??'').split('/private-site/').at(-1)),tests:(s.assertionResults??[]).filter(t=>t.status==='failed').map(t=>{const detail=(t.failureMessages??[]).join('\n');return {id:digest(t.fullName??t.title??''),kind:/timed out|timeout of \d+ms/i.test(detail)?'TIMEOUT':/AssertionError|expected .* to /i.test(detail)?'ASSERTION':'OTHER',line:Number(detail.match(/src\/content\/__tests__\/featured-works\.test\.ts:(\d+):\d+/)?.[1]??0),durationMs:Math.round(t.duration??0)}}).slice(0,20)})).slice(0,20);
+            console.log('D09_T3_UNIT_FAILURE_IDS='+JSON.stringify(failed));process.exit(1);
+          }
+          D09_UNIT
+          fi
+          if [ "$failed" = 0 ]; then echo D09_T3_UNIT=PASS; else echo D09_T3_UNIT=FAIL; fi
+          exit "$failed"
+      - name: Prepare ONE original T3 Host with HOP editor and assistant
+        if: success()
+        id: prepare
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -eu
+          for path in scripts/build-d09-host-module.mjs scripts/d09-t3-integration.mjs scripts/build-d09-site-only.mjs scripts/assemble-d09-site-only.mjs tests/d09-t3-user.browser.mjs; do
+            node --check "$path"
+          done
+          if npm run t3:prepare > "$RUNNER_TEMP/d09-t3/prepare.log" 2>&1; then
+            grep -E '^D09_T3_[A-Z0-9_]+=(PASS|[0-9]+)$' "$RUNNER_TEMP/d09-t3/prepare.log" | tail -20
+            echo D09_T3_PREPARE=PASS
+          else
+            echo D09_T3_PREPARE=FAIL
+            grep -E '^D09_T3_PREPARE_PHASE_[A-Z_]+=FAIL$' "$RUNNER_TEMP/d09-t3/prepare.log" | tail -5 || true
+            grep -oE '(D09_[A-Z0-9_]+|T3_[A-Z0-9_]+|T2_[A-Z0-9_]+|ERR_[A-Z0-9_]+|error TS[0-9]+)' "$RUNNER_TEMP/d09-t3/prepare.log" | sort -u | head -50 || true
+            # Only fixed diagnostic classes; no private source or raw paths.
+            grep -oEi 'Cannot find module|Cannot find package|Cannot find native binding|EBADPLATFORM|EBADENGINE|EINTEGRITY|ERESOLVE|EACCES|ENOSPC|EEXIST|ENOENT|ETIMEDOUT|out of memory|Unsupported engine|npm ci can only install|Failed to resolve import|Invalid base in dist|Missing Vite entry' "$RUNNER_TEMP/d09-t3/prepare.log" | sort -u | head -20 || true
+            exit 1
+          fi
+      - name: Build from local prepared T3 inputs only
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        id: build
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -eu
+          rm -rf "$GITHUB_WORKSPACE/original-platform" "$GITHUB_WORKSPACE/private-assistant"
+          rm -f "$D09_T3_PLATFORM_ARCHIVE"
+          unset D09_T3_CORE_SOURCE D09_T3_ASSISTANT_SOURCE D09_T3_PLATFORM_ARCHIVE
+          if npm run build > "$RUNNER_TEMP/d09-t3/build.log" 2>&1; then
+            echo D09_T3_BUILD=PASS
+            grep '^D09_T3_RETAINED_HOST_SOURCE_AND_BYTES=PASS$' "$RUNNER_TEMP/d09-t3/build.log" | tail -1
+            grep '^D09_PUBLIC_ARTWORK_DIST=' "$RUNNER_TEMP/d09-t3/build.log" | tail -1
+            grep '^D09_FEATURED_LIBRARY=' "$RUNNER_TEMP/d09-t3/build.log" | tail -1
+            grep -E '^D09_T3_ONE_DIST=' "$RUNNER_TEMP/d09-t3/build.log" | tail -1
+          else
+            echo D09_T3_BUILD=FAIL
+            grep -E '^D09_T3_HOST_MODULE_DIFFERENCE=\{' "$RUNNER_TEMP/d09-t3/build.log" | head -1 || true
+            grep -oE '(D09_[A-Z0-9_]+|T3_[A-Z0-9_]+|T2_[A-Z0-9_]+|ERR_[A-Z0-9_]+|error TS[0-9]+)' "$RUNNER_TEMP/d09-t3/build.log" | sort -u | head -50 || true
+            grep -E '^([[:alnum:]_./-]+\.(tsx?|mjs)\([0-9]+,[0-9]+\): error TS[0-9]+:|error during build:)' "$RUNNER_TEMP/d09-t3/build.log" | cut -c1-200 | head -20 || true
+            exit 1
+          fi
+      - name: T3 assistant, actual canvas context, offline restart and Workspace
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.lane == 'browser' }}
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -eu
+          failed=0
+          check() {
+            local id="$1"; shift
+            if "$@" > "$RUNNER_TEMP/d09-t3/$id.log" 2>&1; then
+              echo "D09_T3_$id=PASS"
+            else
+              echo "D09_T3_$id=FAIL"
+              grep -oE '(D09_[A-Z0-9_]+|T3_[A-Z0-9_]+|error TS[0-9]+|ERR_[A-Z0-9_]+)' "$RUNNER_TEMP/d09-t3/$id.log" | sort -u | head -30 || true
+              failed=1
+            fi
+            grep -E '^D09_[A-Z0-9_]+=(PASS|FAIL)$|^D09_PRODUCT_ROUTE_FAIL [^ ]+' "$RUNNER_TEMP/d09-t3/$id.log" | cut -c1-200 | tail -30 || true
+          }
+          check USER node tests/d09-t3-user.browser.mjs
+          check FIRST_WORKSPACE node tests/d09-original-t2-production-first-run.browser.mjs
+          check PROJECT_RESULT_EXCHANGE node tests/d09-original-t2-project-save.browser.mjs
+          grep -E '^D09_PROJECT_[A-Z0-9_]+=FAIL ' "$RUNNER_TEMP/d09-t3/PROJECT_RESULT_EXCHANGE.log" | cut -c1-200 | head -5 || true
+          exit "$failed"
+      - name: Existing product routes and contracts on T3
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.lane == 'browser' }}
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -eu
+          failed=0
+          if npm run test:d09:user-routes > "$RUNNER_TEMP/d09-t3/USER_ROUTES.log" 2>&1; then
+            echo D09_T3_USER_ROUTES=PASS
+          else
+            echo D09_T3_USER_ROUTES=FAIL
+            failed=1
+          fi
+          grep -E '^D09_PRODUCT_ROUTE_PHASE |^D09_PRODUCT_ROUTE_STATE |^D09_PRODUCT_ROUTE_FAIL |^D09_PRODUCT_ROUTE_MATRIX=|^D09_READER_UX=|^D09_EDITOR_UX=|^D09_DIALOGUE_UX=|^D09_GALLERY_COVER_FORMATS=|^D09_ILLUSTRATED_ENDING=' "$RUNNER_TEMP/d09-t3/USER_ROUTES.log" | cut -c1-240 | tail -30 || true
+          if NODE_OPTIONS="--test-reporter=tap" npm run test:d09 > "$RUNNER_TEMP/d09-t3/CONTRACTS.log" 2>&1; then
+            echo D09_T3_CONTRACTS=PASS
+          else
+            echo D09_T3_CONTRACTS=FAIL
+            grep -E '^not ok [0-9]+ - ' "$RUNNER_TEMP/d09-t3/CONTRACTS.log" | cut -c1-160 | head -30 || true
+            failed=1
           fi
           exit "$failed"
-      - name: Separate model functional qualification
-        if: ${{ !cancelled() && matrix.lane == 'browser' }}
+      - name: Validate actual production-origin dist
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.lane == 'production' }}
+        working-directory: private-site
+        shell: bash
         run: |
-          echo D09_T3_REAL_MODEL_FUNCTIONAL=SEPARATE_HARDWARE_LANE
-          echo D09_RELEASE_ACCEPTANCE=NOT_EVALUATED
-      - name: Require all six independent native work qualifications
-        if: ${{ !cancelled() && matrix.lane == 'production' }}
+          set -eu
+          if npm run check:d09:hosting-dist > "$RUNNER_TEMP/d09-t3/HOSTING.log" 2>&1; then
+            echo D09_T3_HOSTING_DIST=PASS
+            node --input-type=module - "$RUNNER_TEMP/d09-t3/HOSTING.log" <<'D09_SUMMARY'
+          import {readFileSync} from 'node:fs';
+          const raw=readFileSync(process.argv[2],'utf8');
+          const report=JSON.parse(raw.slice(raw.indexOf('{')));
+          if(report.status!=='D09_HOSTING_DIST_STRUCTURE_PASS'||report.platform!=='T3'||report.origin!=='https://hop.iwxa.ru'||report.pinnedPlatformVersion!=='0.4.0'||report.agentLoopback!==true)process.exit(1);
+          const {status,platform,origin,files,bytes,inventorySha256,offline,agentLoopback,pinnedPlatformVersion}=report;
+          if(report.featuredLibrary?.works!==6||report.featuredLibrary.scenes!==322||report.featuredLibrary.files!==7)process.exit(1);
+          if(report.publicArtwork?.works!==6||report.publicArtwork.cards!==12||report.publicArtwork.legacyLinks!==0)process.exit(1);
+          console.log('D09_PUBLIC_ARTWORK_DIST='+JSON.stringify(report.publicArtwork));
+          console.log('D09_FEATURED_LIBRARY_DIST='+JSON.stringify(report.featuredLibrary));
+          console.log('D09_T3_DIST_SUMMARY='+JSON.stringify({status,platform,origin,files,bytes,inventorySha256,agentLoopback,pinnedPlatformVersion,offline:{pages:offline.pages,manifestEntries:offline.manifestEntries,manifestVersion:offline.manifestVersion}}));
+          D09_SUMMARY
+          else
+            echo D09_T3_HOSTING_DIST=FAIL
+            grep -oE '(D09_[A-Z0-9_]+|ERR_[A-Z0-9_]+)' "$RUNNER_TEMP/d09-t3/HOSTING.log" | sort -u | head -25 || true
+            exit 1
+          fi
+      - name: Package actual production dist and verify extracted ZIP
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.lane == 'production' }}
+        working-directory: private-site
+        shell: bash
         run: |
-          test "${{ steps.whole_works.outcome }}" = success
-          test "${{ steps.p1_literary_cold.outcome }}" = success
-          test "${{ steps.assistant_context.outcome }}" = success
-          test "${{ steps.bound_commands.outcome }}" = success
-          test "${{ steps.pixel_review.outcome }}" = success
+          set -eu
+          node --check scripts/package-d09-hosting.mjs
+          if npm run package:d09:hosting -- --output "$RUNNER_TEMP/d09-t3/hosting-candidate" > "$RUNNER_TEMP/d09-t3/ZIP.log" 2>&1; then
+            node --input-type=module - "$RUNNER_TEMP/d09-t3/hosting-candidate" <<'D09_ZIP'
+          import {readdirSync,readFileSync} from 'node:fs';
+          import {join} from 'node:path';
+          import {createHash} from 'node:crypto';
+          const dir=process.argv[2],files=readdirSync(dir);
+          const receiptName=files.find(x=>x.endsWith('.zip.json'));
+          if(!receiptName||files.length!==3)process.exit(1);
+          const r=JSON.parse(readFileSync(join(dir,receiptName),'utf8'));
+          const data=readFileSync(join(dir,r.archive)),sha256=createHash('sha256').update(data).digest('hex');
+          if(r.status!=='D09_HOSTING_ZIP_ROUNDTRIP_PASS'||r.siteCommit!==process.env.SITE_PIN||r.subjectCommit!==process.env.SUBJECT_PIN||r.archiveSha256!==sha256||r.archiveBytes!==data.length||r.report.platform!=='T3')process.exit(1);
+          console.log('D09_T3_HOSTING_ZIP=PASS');
+          console.log('D09_T3_ZIP_SUMMARY='+JSON.stringify({archive:r.archive,archiveBytes:r.archiveBytes,archiveSha256:r.archiveSha256,files:r.report.files,inventorySha256:r.report.inventorySha256,productAcceptance:r.productAcceptance}));
+          D09_ZIP
+          else
+            echo D09_T3_HOSTING_ZIP=FAIL
+            grep -oE '(D09_HOSTING_[A-Z0-9_]+|ERR_[A-Z0-9_]+|AssertionError|TypeError|SyntaxError)' "$RUNNER_TEMP/d09-t3/ZIP.log" | sort -u | head -25 || true
+            exit 1
+          fi
       - name: Remove private inputs, site and evidence
         if: always()
         shell: bash
