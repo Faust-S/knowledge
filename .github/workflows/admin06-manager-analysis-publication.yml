@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '22b4dc0e6b56b340d693cbf84072998307d0c23c'
+          ref: 'd6d5497236198bbc99da330175701ae8b485c25b'
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -25,5 +25,5 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = '22b4dc0e6b56b340d693cbf84072998307d0c23c'
-          node --test tests/t3-original-management-analysis-publication.test.mjs tests/t3-original-company-workspace-persistence.test.mjs tests/t3-company-workspace-readback.test.mjs
+          test "$(git rev-parse HEAD)" = 'd6d5497236198bbc99da330175701ae8b485c25b'
+          node --test tests/t3-original-management-analysis-publication.test.mjs tests/t3-original-company-workspace-persistence.test.mjs tests/t3-company-workspace-readback.test.mjs tests/t3-corporate-business-exchange.test.mjs
