@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-porcelain-cobalt-t3",
+  "prepared_sha": "95f2bae9e352eae3f7ab6cc6341c6f4a3beef1a0",
+  "profile": "porcelain-cobalt-t3",
+  "revisions": {
+    "domain": "5cdd8dd9562442406c6e2f4d25ae57c1c5df0af4",
+    "site": "00b18239d2d5165c4a36b4fb767c987867bcd5e3",
+    "t3": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
