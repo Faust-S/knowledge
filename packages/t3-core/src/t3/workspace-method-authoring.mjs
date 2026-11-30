@@ -1,6 +1,8 @@
 // Native-only adapter for the existing Project/Work owner and method
 // lifecycle. No new store, owner, grant, raw Graph command or Task dispatch.
 import {createHash} from 'node:crypto';
+import {CanonicalInstant} from '../foundation/time.mjs';
+import {canonicalStringify} from '../persistence/canonical-codec.mjs';
 import {describeWorkspaceMethodSourceInputs} from '../modules/base/features/workspace/workspace-project-method.mjs';
 import {readWorkspaceMethodFromSourceOwner} from '../modules/base/owners/project-process-method-readback.mjs';
 import {createWorkspaceMethodThroughSourceOwner,readWorkspaceMethodCreationIntent,
@@ -23,6 +25,10 @@ const fields=Object.freeze({
  applyMethodRevision:['draft','expected',...attemptFields],
 });
 const revisionAttempt=verb=>['inspectMethodRevision','applyMethodRevision'].includes(verb);
+const creationRecordIds=(workspaceId,projectId,operationId,writeOrder)=>{
+ const prefix='method-create:'+digest([workspaceId,projectId,operationId]);
+ return {project:prefix+':project',works:Object.fromEntries(writeOrder.map(id=>[id,prefix+':'+digest(id)]))};
+};
 const methodView=method=>({workspaceId:method.workspaceId,projectId:method.projectId,
  draft:method.draft,expected:{projectRef:method.projectRef,workRefs:method.workRefs},
  executionAuthority:false});
@@ -61,17 +67,18 @@ export function createWorkspaceMethodAuthoringPort({owner,workspaceId,contextEpo
  async function request(verb,input){
   check(WORKFLOW_ROUTE_AUTHORING_METHODS.includes(verb)&&input&&typeof input==='object'&&!Array.isArray(input),
    'T3_METHOD_AUTHORING_REQUEST_INVALID');
-  const allowed=[...baseFields,...fields[verb],...(revisionAttempt(verb)?['excludeWorkIds']:[])];
-  check(Object.keys(input).every(k=>allowed.includes(k))&&
-   [...baseFields,...fields[verb]].every(k=>Object.hasOwn(input,k)),
+  const exactCreation=verb==='inspectMethodCreation'&&['draft',...attemptFields].some(k=>Object.hasOwn(input,k));
+  const required=[...baseFields,...fields[verb],...(exactCreation?['draft',...attemptFields]:[])];
+  const allowed=[...required,...(revisionAttempt(verb)?['excludeWorkIds']:[])];
+  check(Object.keys(input).every(k=>allowed.includes(k))&&required.every(k=>Object.hasOwn(input,k)),
    'T3_METHOD_AUTHORING_REQUEST_INVALID');
   // Snapshot before any await; do not accept a supplied owner or catalog.
   const value=structuredClone(input);
   check(value.workspaceId===workspaceId&&value.contextEpoch===contextEpoch&&validId(value.projectId),
    'T3_METHOD_AUTHORING_SCOPE_CHANGED');
-  if(fields[verb].includes('draft'))check(value.draft?.projectId===value.projectId,
+  if(required.includes('draft'))check(value.draft?.projectId===value.projectId,
    'T3_METHOD_AUTHORING_REQUEST_INVALID');
-  if(fields[verb].includes('operationId'))check(typeof value.operationId==='string'&&
+  if(required.includes('operationId'))check(typeof value.operationId==='string'&&
    /^[A-Za-z0-9_-]{1,128}$/u.test(value.operationId)&&typeof value.knowledgeAt==='string'&&
    value.knowledgeAt.length<=80,'T3_METHOD_AUTHORING_REQUEST_INVALID');
   check(!busy,'T3_METHOD_AUTHORING_IN_PROGRESS');
@@ -84,6 +91,17 @@ export function createWorkspaceMethodAuthoringPort({owner,workspaceId,contextEpo
     result=methodView(await readWorkspaceMethodFromSourceOwner(args));
    }else if(verb==='inspectMethodCreation'||verb==='resumeMethodCreation'){
     const intent=await readWorkspaceMethodCreationIntent(args);
+    if(exactCreation){
+     // Recover only the actual submitted first creation intent, never a
+     // different project that merely has the same logical ID.
+     const submitted=describeWorkspaceMethodSourceInputs({workspaceId,draft:value.draft});
+     const original=describeWorkspaceMethodSourceInputs({workspaceId,draft:intent.draft});
+     const ids=creationRecordIds(workspaceId,value.projectId,value.operationId,submitted.writeOrder);
+     check(!intent.alternativeOrigin&&canonicalStringify(ids)===canonicalStringify(intent.recordIds)&&
+      canonicalStringify(submitted)===canonicalStringify(original)&&
+      intent.knowledgeAt.compare(CanonicalInstant.parse(value.knowledgeAt))===0,
+      'METHOD_SOURCE_CREATE_CONFLICT');
+    }
     const {objects}=await catalog(intent.draft);
     if(verb==='inspectMethodCreation')result=await inspectWorkspaceMethodCreation({...args,objects});
     else{
@@ -95,9 +113,7 @@ export function createWorkspaceMethodAuthoringPort({owner,workspaceId,contextEpo
     if(verb==='createMethod'){
      // Stable identities for one explicitly retained creation request.
      // A changed draft with the same identity is rejected by original owner.
-     const prefix='method-create:'+digest([workspaceId,value.projectId,value.operationId]);
-     const recordIds={project:prefix+':project',works:Object.fromEntries(
-      plan.writeOrder.map(id=>[id,prefix+':'+digest(id)]))};
+     const recordIds=creationRecordIds(workspaceId,value.projectId,value.operationId,plan.writeOrder);
      const saved=await createWorkspaceMethodThroughSourceOwner({...args,objects,draft:value.draft,
       recordIds,knowledgeAt:value.knowledgeAt});
      result={...saved,method:methodView(saved.method)};

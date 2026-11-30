@@ -46,7 +46,7 @@ export function useWorkspaceMethodAuthoring({workspaceId,profileId,kernel,bindin
  const [state,setState]=useState<State>(()=>clean(scope));
  const current=state.scope===scope?state:clean(scope);
  const update=(patch:Partial<Omit<State,"scope">>)=>setState(old=>({...((old.scope===scope)?old:clean(scope)),...patch}));
- useEffect(()=>()=>{if(live.current===scope)live.current=null;},[scope]);
+ useEffect(()=>{live.current=scope;return()=>{if(live.current===scope)live.current=null;};},[scope]);
  const owner=port?.authoring;
  const base=current.opened?.projectId===draft?.projectId?current.opened:null;
  const preview=current.preview&&base&&same(current.preview.expected,base.expected)&&same(current.preview.draft,draft)?current.preview:null;
@@ -84,7 +84,7 @@ export function useWorkspaceMethodAuthoring({workspaceId,profileId,kernel,bindin
  const inspectSelected=()=>{const projectId=binding?.selectedProjectId;if(!projectId||locked)return;
   void run(async(o,ctx,valid)=>{
    const progress=await o.inspectMethodCreation({...ctx,projectId});if(!valid())return;
-   if(progress.state==="COMPLETE"){await accept(await o.openMethod({...ctx,projectId}),projectId,valid,false);return;}
+   if(progress.state==="COMPLETE"){update({notice:"Сохранение подтверждено. Откройте выбранную методику, когда будете готовы заменить текущий черновик."});return;}
    update({pending:{kind:"resume",input:{projectId}},progress:{state:progress.state,canResume:progress.resumeCandidate===true},
     notice:"Проверены исходные записи незавершённой методики."});
   });
@@ -124,7 +124,7 @@ export function useWorkspaceMethodAuthoring({workspaceId,profileId,kernel,bindin
    let result:any;
    if(attempt.kind==="revision")result=await o.inspectMethodRevision({...ctx,...attempt.input});
    else{
-    try{result=await o.inspectMethodCreation({...ctx,projectId});}
+    try{result=await o.inspectMethodCreation({...ctx,projectId,...(attempt.kind==="create"?attempt.input:{})});}
     catch(error){
      if(valid()&&attempt.kind==="create"&&code(error)==="METHOD_SOURCE_CREATION_UNAVAILABLE"){
       // Only the exact retained creation request may be tried, explicitly;
@@ -137,7 +137,20 @@ export function useWorkspaceMethodAuthoring({workspaceId,profileId,kernel,bindin
    }
    if(!valid())return;
    if(result.state==="COMPLETE"||result.state==="UNCHANGED"){
-    await accept(await o.openMethod({...ctx,projectId}),projectId,valid,true);return;
+    const raw=await o.openMethod({...ctx,projectId});if(!valid())return;
+    const observed=readOpened(raw,workspaceId,projectId);
+    const actual=[observed.expected.projectRef,...observed.expected.workRefs];
+    check(Array.isArray(result.records));
+    if(attempt.kind==="revision"){
+     const refs=result.records.filter((row:any)=>row.state!=="EXCLUDED_RETAINED").map((row:any)=>row.targetRef);
+     check(refs.length===actual.length&&refs.every(validRef)&&
+      refs.every((ref:any)=>actual.some(row=>same(row,ref))));
+    }else{
+     const refs=result.records.filter((row:any)=>row.state==="CONFIRMED").map((row:any)=>row.recordId);
+     check(refs.length===actual.length&&new Set(refs).size===actual.length&&
+      actual.every(row=>row.revision===1&&refs.includes(row.recordId)));
+    }
+    await accept(raw,projectId,valid,true);return;
    }
    update({progress:{state:result.state,canResume:result.resumeCandidate===true},
     notice:result.resumeCandidate===true?"Исходные записи проверены. Можно продолжить точное сохранение.":
@@ -146,8 +159,10 @@ export function useWorkspaceMethodAuthoring({workspaceId,profileId,kernel,bindin
  };
  const resume=()=>{
   const attempt=current.pending;if(!attempt||current.busy||!current.progress?.canResume)return;
-  const next:Attempt=attempt.kind==="create"&&current.progress.state==="PARTIAL"?{kind:"resume",input:{projectId:attempt.input.projectId}}:attempt;
-  void run((o,ctx,valid)=>dispatch(next,o,ctx,valid));
+  // Reuse the complete original creation/revision request, including its
+  // immutable operation identity; an explicit catalog recovery has its own
+  // original resume operation.
+  void run((o,ctx,valid)=>dispatch(attempt,o,ctx,valid));
  };
  if(!owner||!draft)return {controls:null,locked:false};
  const controls=<div className="space-y-2 border border-emerald-900/60 rounded p-2" aria-label="Сохранение методики">

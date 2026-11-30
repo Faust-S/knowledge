@@ -16,7 +16,8 @@ const basis={projectRef:ref("iwxa.project","project"),workRefs:[ref("iwxa.work",
 const view=(draft:WorkspaceMethodDraft=original,expected=basis,workspaceId=ws)=>({workspaceId,projectId,draft,expected,executionAuthority:false});
 function fixture(){
  const authoring={openMethod:vi.fn(async()=>view()),createMethod:vi.fn(async(input:any)=>({method:view(input.draft)})),
- inspectMethodCreation:vi.fn(async()=>({state:"COMPLETE",resumeCandidate:false})),resumeMethodCreation:vi.fn(async()=>({method:view()})),
+ inspectMethodCreation:vi.fn(async(_input:any)=>({state:"COMPLETE",resumeCandidate:false,
+  records:[basis.projectRef,...basis.workRefs].map(row=>({recordId:row.recordId,state:"CONFIRMED"}))})),resumeMethodCreation:vi.fn(async()=>({method:view()})),
  previewMethodRevision:vi.fn(async()=>({state:"CHANGES_PROPOSED",workspaceId:ws,projectId,baseRevisionSet:basis,counts:{create:0,revise:1,keep:1,releaseReview:0},removed:[]})),
  inspectMethodRevision:vi.fn(async()=>({state:"PARTIAL",resumeCandidate:true})),
  applyMethodRevision:vi.fn(async(input:any)=>({method:view(input.draft,{...basis,workRefs:[basis.workRefs[0],ref("iwxa.work","recommend",2)]})}))};
@@ -69,6 +70,21 @@ describe("existing Workspace method editor authoring",()=>{
   await screen.findByText("Методика сохранена. Исходные редакции подтверждены.");
   expect(f.authoring.createMethod).toHaveBeenCalledTimes(1);
   expect(f.authoring.inspectMethodCreation).toHaveBeenCalledTimes(1);
+  expect(f.authoring.inspectMethodCreation.mock.calls[0][0]).toMatchObject({
+   operationId:f.authoring.createMethod.mock.calls[0][0].operationId,knowledgeAt:f.authoring.createMethod.mock.calls[0][0].knowledgeAt,draft:original});
+ });
+ it("does not confirm recovery from a newer unrelated readback",async()=>{
+  const f=fixture();f.authoring.createMethod.mockRejectedValueOnce(Error("lost"));
+  f.authoring.openMethod.mockResolvedValueOnce(view(original,{...basis,projectRef:ref("iwxa.project","project",2)}));
+  render(<Editor binding={f.binding}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Сохранить методику"}));
+  await screen.findByRole("alert");
+  fireEvent.click(screen.getByRole("button",{name:"Проверить результат сохранения"}));
+  await waitFor(()=>expect(f.authoring.openMethod).toHaveBeenCalledTimes(1));
+  await screen.findByRole("alert");
+  expect(screen.queryByText("Методика сохранена. Исходные редакции подтверждены.")).toBeNull();
+  expect(f.binding.refreshSaved).not.toHaveBeenCalled();
+  expect(screen.getByLabelText("Цель работы")).toBeDisabled();
  });
  it("ignores late original readback from another Workspace",async()=>{
   const f=fixture();let resolve!:(value:any)=>void;

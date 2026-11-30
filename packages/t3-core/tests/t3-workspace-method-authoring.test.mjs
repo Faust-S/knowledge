@@ -28,6 +28,9 @@ test('original method creation, exact repeat and open preserve the original sour
  assert.equal(repeat.alreadyPresentCount,3);
  assert.deepEqual((await f.port.request('openMethod',base)).expected,saved.method.expected);
  assert.equal((await f.port.request('inspectMethodCreation',base)).state,'COMPLETE');
+ assert.equal((await f.port.request('inspectMethodCreation',create)).state,'COMPLETE');
+ await assert.rejects(f.port.request('inspectMethodCreation',{...create,operationId:'other-attempt'}),{code:'METHOD_SOURCE_CREATE_CONFLICT'});
+ await assert.rejects(f.port.request('inspectMethodCreation',{...create,knowledgeAt:'2026-11-30T10:01:00Z'}),{code:'METHOD_SOURCE_CREATE_CONFLICT'});
  assert.equal((await f.port.request('resumeMethodCreation',base)).alreadyPresentCount,3);
 });
 test('selective original revision retains unchanged predecessor and exact repeat',async()=>{
