@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "882eeddc24b81b16efec943bdcbf8d34b0cdedd2",
+  "profile": "hop-layered-paintings-popup-iwxa",
+  "revisions": {
+    "site": "f35e35d319b361da198f3015adec022d72124400",
+    "subject": "25a0e234ef33d6861760a0a5ae640049fbed4128",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
