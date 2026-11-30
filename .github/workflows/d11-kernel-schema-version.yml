@@ -70,10 +70,9 @@ jobs:
           set -eu
           log="$RUNNER_TEMP/d11-schema-version.log"
           set +e
-          node probe/check.mjs probe/runtime.mjs probe/current.json domain >"$log" 2>&1
-          code=$?
+          timeout 180s node probe/check.mjs probe/runtime.mjs probe/current.json domain 2>&1 | tee "$log" | grep --line-buffered -E '^D11_KERNEL_[A-Z0-9_]+=[A-Z0-9_]+$'
+          code=${PIPESTATUS[0]}
           set -e
-          grep -E '^D11_KERNEL_[A-Z0-9_]+=[A-Z0-9_]+$' "$log" || true
           if [ "$code" -ne 0 ]; then
             grep -Eo 'D11_[A-Z0-9_]+|ERR_[A-Z0-9_]+|AssertionError|TypeError|SyntaxError' "$log" | sort -u | head -30 || true
           fi
