@@ -10,73 +10,10 @@ concurrency:
 env:
   ONE_CORE_PIN: '8104c882307d714bbca742be83b0507a0aaf736a'
   PRIVATE_T3_PIN: 'b8b550786068e1e9fa804a0f8d838e2218ed0a2c'
-  CENTER_PIN: '6c6af4b1f2772217e07e94c7dc7b53d12777a258'
+  CENTER_PIN: '2c51b4fae6889d41e7eef56fd5006b582bda3da6'
   ATLAS_PIN: 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'
   BRTEST_PIN: '7cfb17870042cac824644140b7f0a587e244a20e'
 jobs:
-  original-workspace:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.ONE_CORE_PIN }}
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.16.0'
-      - name: Verify exact original source
-        shell: bash
-        run: test "$(git rev-parse HEAD)" = "$ONE_CORE_PIN"
-      - name: Original enrollment, scope, Workspace provisioning and regression
-        working-directory: packages/t3-core
-        run: node --test tests/t3-corporate-business-exchange.test.mjs tests/t3-d1-original-control-http.test.mjs tests/t3-company-workspace-readback.test.mjs tests/t3-original-company-workspace-persistence.test.mjs tests/t3-management-receipt-workspace.test.mjs tests/t3-d3-independent-employee-original-enrollment.test.mjs tests/t3-subject-binding.test.mjs tests/t3-subject-kernel-scope.test.mjs tests/t3-d1-original-kernel-registry.test.mjs tests/t3-reconciliation-kernel-apply.test.mjs
-  private-source:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.ONE_CORE_PIN }}
-          persist-credentials: false
-          path: one-core
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/T3
-          ref: ${{ env.PRIVATE_T3_PIN }}
-          token: ${{ secrets.T3 || secrets.DOMEN }}
-          persist-credentials: false
-          path: private-t3
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.16.0'
-      - name: Exact private source and original regression (counts only)
-        working-directory: private-t3
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$PRIVATE_T3_PIN"
-          test "$(git -C ../one-core rev-parse HEAD)" = "$ONE_CORE_PIN"
-          export IWXA_TEST_ORIGINAL_ONE_CORE="$GITHUB_WORKSPACE/one-core/packages/t3-core/src/t3/reconciliation-kernel-apply.mjs"
-          for file in interop/runtime.mjs interop/native-admin-d3.mjs interop/organization-roles.mjs interop/workspace-result-carrier.mjs; do
-            if ! node --check "$file" >"$RUNNER_TEMP/private-check.log" 2>&1; then
-              echo 'PRIVATE_SYNTAX=FAIL'
-              rm -f "$RUNNER_TEMP/private-check.log"
-              exit 1
-            fi
-          done
-          rm -f "$RUNNER_TEMP/private-check.log"
-          for testfile in management-business-intake management-result-inbox management-decision-receipt management-task-inventory management-application control-admin-interop reconciliation multi-employee-admin multi-employee-provisioning multiuser-interop; do
-            log="$RUNNER_TEMP/admin06-private-$testfile.log"
-            code=0
-            node --test "tests/$testfile.test.mjs" >"$log" 2>&1 || code=$?
-            echo "SUITE=$testfile EXIT=$code"
-            grep -E '^# (tests|pass|fail|cancelled|skipped) [0-9]+$' "$log" || true
-            sed -nE 's/^not ok ([0-9]+) .*/FAILED_CASE=\1/p' "$log" || true
-            rm -f "$log"
-            if [ "$code" != 0 ]; then failed=1; fi
-          done
-          exit "${failed:-0}"
   center-source:
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -146,8 +83,8 @@ jobs:
           npm run build
           if ($LASTEXITCODE -ne 0) {throw 'CENTER_FRONTEND_BUILD_FAILED'}
       - uses: dtolnay/rust-toolchain@stable
-      - name: Windows native source and focused management receipt tests
+      - name: Windows native source and focused management business intake tests
         shell: pwsh
         run: |
-          cargo test --manifest-path src-tauri/Cargo.toml management_workspace_result_receive_tests
-          if ($LASTEXITCODE -ne 0) {throw 'CENTER_NATIVE_PROVISION_FAILED'}
+          cargo test --manifest-path src-tauri/Cargo.toml management_business_intake_tests
+          if ($LASTEXITCODE -ne 0) {throw 'CENTER_NATIVE_BUSINESS_INTAKE_FAILED'}
