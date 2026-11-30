@@ -1,4 +1,4 @@
-name: D09 HOP exact cross-drawing fragment reuse
+name: D09 HOP native fragment collection
 on:
   push:
     branches: ['ci/once/d09-hop-editor-addressed/**']
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: aecb4d15756a91729b61cc1ca49c88c5dbb3cd65
-      SUBJECT_PIN: f5e22a130aef40c13248d4e926106aefc1543160
+      SITE_PIN: 9a21f2c1aa927354963d37fc63a873185641f2ef
+      SUBJECT_PIN: 3a52c5e10890b06edd1dac0dbd71a195b5007a7b
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable editor request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-editor-addressed --profile hop-editor-cross-drawing-fragments --revision site=aecb4d15756a91729b61cc1ca49c88c5dbb3cd65 --revision subject=f5e22a130aef40c13248d4e926106aefc1543160 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-editor-addressed --profile hop-editor-native-fragment-collection --revision site=9a21f2c1aa927354963d37fc63a873185641f2ef --revision subject=3a52c5e10890b06edd1dac0dbd71a195b5007a7b --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout original site at exact revision
         uses: actions/checkout@v4
         with:
@@ -53,8 +53,8 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 5a0ea287369c4f57ea8e62b4e42d446a719609f8
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelAvatarEditor.tsx)" = fe613a850a8c457e2429679581f7050e5e7e5db0
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 4896b951f3e064565b3b69afc2300a220794ab8e
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelAvatarEditor.tsx)" = f5aef4add78229e4974939b9f6a1042b92445734
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelAvatarEditor.test.tsx)" = ebc1e3cc9bb9ddd7e8c4e9cbcd3f78e3807333b7
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-avatar.ts)" = 93c94703b31b89a2c975e8682dd8f0d6d90caa63
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-region.test.ts)" = b774ce096a82aff92cada2dd1cf36f190bf23604
@@ -62,6 +62,11 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelCommandReview.tsx)" = 9cb4eaed996cadca10f9468113b3e9ae4331f6ae
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-fragment-paste.test.ts)" = 4ba8ccb712d28651c24d40fd3b9508506e81886f
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelFragmentPaste.test.tsx)" = 5955be2b782cf3ca783f709d0309f6ba546545d4
+          test "$(git -C private-site rev-parse HEAD:src/integrations/pixel/artwork-collection-file.ts)" = 2e4b07d318915850d8d02d30126fd7cfd408d4f6
+          test "$(git -C private-site rev-parse HEAD:src/lib/artwork-collection-export.ts)" = c16d581bfae7454bf77f5f6f1dd7a5174560ddd8
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelFragmentLibraryPanel.tsx)" = 189a06e9546da1fbb0c0547164fed6775d92bac4
+          test "$(git -C private-site rev-parse HEAD:src/integrations/pixel/__tests__/artwork-fragment-file.test.ts)" = 793811e54417dc8b3d73e6486467a8fb48017f59
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelFragmentLibraryPanel.test.tsx)" = c0b66eabe60aeee662d455db1896f5b629e4e7ae
           test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
           test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf
           node --input-type=module -e 'import {readFileSync} from "node:fs"; if(JSON.parse(readFileSync("private-site/runtime/t3-platform/0.4.0/release.json","utf8")).skills.sourceCommit!==process.env.SUBJECT_PIN)process.exit(1)'
@@ -81,7 +86,7 @@ jobs:
           set -euo pipefail
           area="$RUNNER_TEMP/d09-editor"
           failed=0
-          npm test -- src/components/hop/__tests__/PixelAvatarEditor.test.tsx src/components/hop/__tests__/PixelCommandReview.test.tsx src/components/hop/__tests__/PixelAvatarAssistantContext.test.tsx src/lib/__tests__/pixel-command-preview.test.ts src/lib/__tests__/pixel-region.test.ts src/components/hop/__tests__/PixelRegionEditor.test.tsx src/lib/__tests__/pixel-fragment-paste.test.ts src/components/hop/__tests__/PixelFragmentPaste.test.tsx --maxWorkers=1 --reporter=json --outputFile="$area/tests.json" > "$area/tests.log" 2>&1 || failed=1
+          npm test -- src/components/hop/__tests__/PixelAvatarEditor.test.tsx src/components/hop/__tests__/PixelCommandReview.test.tsx src/components/hop/__tests__/PixelAvatarAssistantContext.test.tsx src/lib/__tests__/pixel-command-preview.test.ts src/lib/__tests__/pixel-region.test.ts src/components/hop/__tests__/PixelRegionEditor.test.tsx src/lib/__tests__/pixel-fragment-paste.test.ts src/components/hop/__tests__/PixelFragmentPaste.test.tsx src/integrations/pixel/__tests__/artwork-fragment-file.test.ts src/components/hop/__tests__/PixelFragmentLibraryPanel.test.tsx src/lib/__tests__/artwork-collection.test.ts src/integrations/pixel/character-file.test.ts --maxWorkers=1 --reporter=json --outputFile="$area/tests.json" > "$area/tests.log" 2>&1 || failed=1
           test -f "$area/tests.json"
           node --input-type=module - "$area/tests.json" <<'D09_EDITOR'
           import {readFileSync} from "node:fs";
@@ -93,7 +98,7 @@ jobs:
             console.log("D09_EDITOR_FILE="+JSON.stringify({index:i,passed:tests.filter(t=>t.status==="passed").length,failed:tests.filter(t=>t.status==="failed").length}));
             for(const [j,t] of tests.entries())if(t.status==="failed"){const m=(t.failureMessages??[]).join("\n");console.log("D09_EDITOR_FAILURE="+JSON.stringify({file:i,test:j,line:Number(m.match(/\.test\.tsx?:(\d+)/)?.[1]??0),kind:/AssertionError|expected .* to /i.test(m)?"ASSERTION":/timeout/i.test(m)?"TIMEOUT":"OTHER"}));}
           }
-          if(!r.success||r.numFailedTests!==0||r.numPendingTests!==0||r.numPassedTests!==62||r.numTotalTests!==62||files.length!==8)process.exit(1);
+          if(!r.success||r.numFailedTests!==0||r.numPendingTests!==0||r.numPassedTests!==84||r.numTotalTests!==84||files.length!==12)process.exit(1);
           D09_EDITOR
           test "$failed" = 0
           echo D09_EDITOR_TARGETED=PASS
