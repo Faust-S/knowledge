@@ -251,6 +251,37 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
    assert.notEqual(lead.candidate.credentialKeyId,staff.candidate.credentialKeyId);
    assert.notEqual(lead.candidate.employeeProofKeyRecord.publicKey,staff.candidate.employeeProofKeyRecord.publicKey);
    publicResult('ADMIN06_NATIVE_TWO_INDEPENDENT_SIGNED_MEMBERSHIPS',true);
+   if(realModel){
+     // Return of a reviewed Result requires a fifth, independently signed
+     // Workspace DATA grant. Enrollment and a commercial seat must not imply it.
+     phase('DIRECTOR_WORKER_RESULT_RETURN_RIGHT');
+     const prior=await action('d3EmployeeWorkspaceGrantReadback',staff.binding);
+     assert.equal(prior.state,'ORIGINAL_EMPLOYEE_WORKSPACE_RIGHTS_ACTIVE');
+     assert.equal(prior.returnExportAvailable,false);
+     assert.equal(Object.keys(prior.attachments).length,4);
+     assert.equal(prior.attachments.exportAccess,undefined);
+     const granted=await action('d3EmployeeWorkspaceGrantIssue',{
+       ...staff.binding,confirmed:true,returnExport:true});
+     assert.equal(granted.state,'ORIGINAL_EMPLOYEE_WORKSPACE_RIGHTS_ACTIVE');
+     assert.equal(granted.originalReadback,true);
+     assert.equal(granted.returnExportAvailable,true);
+     assert.equal(Object.keys(granted.attachments).length,5);
+     const exp=granted.attachments.exportAccess;
+     assert.ok(id(exp.grantId));
+     assert.equal(exp.binding.holderPersonId,staff.binding.employeePersonId);
+     assert.deepEqual(exp.binding.actions,['workspace.exchange.export']);
+     assert.deepEqual(exp.binding.resources,[ws]);
+     assert.deepEqual(exp.binding.purposes,['workspace.exchange.export']);
+     for(const key of Object.keys(prior.attachments))
+       assert.equal(granted.attachments[key].grantId,prior.attachments[key].grantId);
+     const observed=await action('d3EmployeeWorkspaceGrantReadback',staff.binding);
+     assert.equal(observed.returnExportAvailable,true);
+     assert.equal(observed.attachments.exportAccess.grantId,exp.grantId);
+     const managerBaseline=await action('d3EmployeeWorkspaceGrantReadback',lead.binding);
+     assert.equal(managerBaseline.returnExportAvailable,false);
+     assert.equal(managerBaseline.attachments.exportAccess,undefined);
+     publicResult('ADMIN06_NATIVE_WORKER_RESULT_RETURN_RIGHT',true);
+   }
    if(seat){
      phase('ORIGINAL_SEAT_POLICY');
      let view=await action('d3EmployeeSeatView');
