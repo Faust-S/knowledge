@@ -1,0 +1,85 @@
+name: D11 original Kernel version registry probe
+on:
+  push:
+    branches: ['ci/once/d11-kernel-schema-version/**']
+    paths: ['.github/ci-requests/d11-kernel-schema-version.json']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit exact request
+        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-kernel-schema-version --profile kernel-schema-version --revision domain=8dc7153492eb0f98bd804b64d2a41a9a8f666315 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
+          path: platform
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics
+          ref: 8dc7153492eb0f98bd804b64d2a41a9a8f666315
+          token: ${{ secrets.DOMEN }}
+          path: domain
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Extract exact published original kernel and lock test IndexedDB dependency
+        shell: bash
+        run: |
+          set -eu
+          test "$(git -C platform rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+          test "$(git -C domain rev-parse HEAD)" = "8dc7153492eb0f98bd804b64d2a41a9a8f666315"
+          mkdir -p probe
+          python - <<'PY'
+          import hashlib,json,zipfile
+          from pathlib import Path
+          sha=lambda data:hashlib.sha256(data).hexdigest()
+          root=Path("platform/packages/t3-core")
+          archive=root/"qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip"
+          assert sha(archive.read_bytes())=="7075b8b9590ef1283e34ecb3c21dd9d1b7342697287e1aa150cd4f4a60860b68"
+          with zipfile.ZipFile(archive) as z:
+              for suffix,target,digest in [
+                  ("_iwxa/runtime/0.3.6/runtime.js","runtime.mjs","e1737245aba309e900203b458087ca07cb08d9ccc89901754e1122cbc9a01e78"),
+                  ("_iwxa/current.json","current.json","862e003a1b932e7ba20fa06a950404b4c565258e80c77365902b8e718847ee13")]:
+                  files=[n for n in z.namelist() if n.endswith(suffix)]
+                  assert len(files)==1
+                  data=z.read(files[0]);assert sha(data)==digest
+                  Path("probe",target).write_bytes(data)
+          lock=json.loads((root/"qualified-runtime-source/k036-atomic-graph/package-lock.json").read_text())
+          dep=lock["packages"]["node_modules/fake-indexeddb"]
+          assert dep["version"]=="6.2.5" and dep["integrity"]
+          p={"name":"d11-kernel-version-probe","version":"1.0.0","private":True,"type":"module","dependencies":{"fake-indexeddb":dep["version"]}}
+          Path("probe/package.json").write_text(json.dumps(p))
+          Path("probe/package-lock.json").write_text(json.dumps({"name":p["name"],"version":p["version"],"lockfileVersion":3,"requires":True,"packages":{"":{"name":p["name"],"version":p["version"],"dependencies":p["dependencies"]},"node_modules/fake-indexeddb":dep}}))
+          print("D11_KERNEL_ORIGINAL_BYTES=PASS")
+          PY
+          cp tools/ci/d11-kernel-schema-version-probe.mjs probe/check.mjs
+          (cd probe && npm ci --ignore-scripts --no-audit --no-fund)
+      - name: Test original version registry and Exchange
+        shell: bash
+        run: |
+          set -eu
+          log="$RUNNER_TEMP/d11-schema-version.log"
+          set +e
+          node probe/check.mjs probe/runtime.mjs probe/current.json domain >"$log" 2>&1
+          code=$?
+          set -e
+          grep -E '^D11_KERNEL_[A-Z0-9_]+=[A-Z0-9_]+$' "$log" || true
+          if [ "$code" -ne 0 ]; then
+            grep -Eo 'D11_[A-Z0-9_]+|ERR_[A-Z0-9_]+|AssertionError|TypeError|SyntaxError' "$log" | sort -u | head -30 || true
+          fi
+          rm -f "$log"
+          test "$code" -eq 0
+      - name: Remove private and temporary inputs
+        if: always()
+        shell: bash
+        run: rm -rf domain probe
