@@ -1,0 +1,139 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {pathToFileURL} from "node:url";
+import {createHash} from "node:crypto";
+import FDBFactory from "fake-indexeddb/lib/FDBFactory";
+import "fake-indexeddb/auto";
+
+const sha=b=>createHash("sha256").update(b).digest("hex");
+const runtimePath=resolve(process.argv[2]),currentPath=resolve(process.argv[3]),domainPath=resolve(process.argv[4]);
+assert.equal(sha(readFileSync(runtimePath)),"e1737245aba309e900203b458087ca07cb08d9ccc89901754e1122cbc9a01e78");
+assert.equal(sha(readFileSync(currentPath)),"862e003a1b932e7ba20fa06a950404b4c565258e80c77365902b8e718847ee13");
+const held=new Set();
+const locks={async request(name,opts,cb){if(typeof opts==="function")cb=opts;while(held.has(name))await new Promise(r=>setTimeout(r,0));held.add(name);try{return await cb({name})}finally{held.delete(name)}}};
+if(!globalThis.navigator)Object.defineProperty(globalThis,"navigator",{value:{},configurable:true});
+Object.defineProperty(globalThis.navigator,"locks",{value:locks,configurable:true});
+let stage="INITIAL";
+const mark=x=>{stage=x;console.log("D11_KERNEL_STAGE="+x)};
+const guard=setTimeout(()=>{console.log("D11_KERNEL_PROBE_TIMEOUT="+stage);process.exit(2)},150000);
+async function bounded(name,fn,ms=20000){
+ mark(name);
+ let timer;
+ try{return await Promise.race([Promise.resolve().then(fn),new Promise((_,reject)=>{timer=setTimeout(()=>{const e=Error("D11_KERNEL_STEP_TIMEOUT");e.code="STEP_TIMEOUT";reject(e)},ms)})])}
+ finally{clearTimeout(timer)}
+}
+mark("IMPORT_RUNTIME");
+const runtime=await bounded("LOAD_RUNTIME",()=>import(pathToFileURL(runtimePath).href));
+assert.equal(runtime.RUNTIME_VERSION,"0.3.6");assert.equal(typeof runtime.__resetKernelStoreForTests,"function");
+const current=JSON.parse(readFileSync(currentPath,"utf8"));
+assert.equal(current.contract_version,"1.3.0");
+const subject=await import(pathToFileURL(resolve(domainPath,"model/logistics/order-stock-observation.mjs")).href);
+const archive=await import(pathToFileURL(resolve(domainPath,"model/logistics/internal/observation-opening-carryover-study.mjs")).href);
+const schemaId=subject.ORDER_STOCK_OBSERVATION_SCHEMA_ID,legacy=subject.ORDER_STOCK_OBSERVATION_DECLARATION,v2=archive.ARCHIVE_OBSERVATION_DECLARATION;
+assert.equal(legacy.schema_version,"1.0.0");assert.equal(v2.schema_version,"2.0.0");
+const ws="d11-version-witness",id=n=>"d11:obs:00000000-0000-4000-8000-"+String(n).padStart(12,"0");
+const start="2026-11-01T06:00:00.000Z",end="2026-11-30T18:00:00.000Z";
+const input={subjectId:"schema-version-witness",systemId:"distribution",revision:"r1",openingAt:start,asOfAt:end,asOfDay:"2026-11-30",
+ basis:{revision:"r1",openingAt:start,throughAt:end,openingRef:"opening register",ordersRef:"order register",movementsRef:"movement register",ordersComplete:true,movementsComplete:true},
+ nodes:[{id:"warehouse",kind:"warehouse"}],products:[{id:"A",unit:"box"}],parties:[],
+ openingStock:[{nodeId:"warehouse",skuId:"A",unit:"box",at:start,onHandUnits:14,otherCommittedUnits:0,sourceRef:"opening register"}],
+ orders:[],movements:[{id:"receipt",sequence:1,at:"2026-11-30T08:00:00.000Z",kind:"receipt",nodeId:"warehouse",skuId:"A",unit:"box",units:6,sourceRef:"receipt document"}],physicalCounts:[]};
+mark("PREPARE_SUBJECT");
+const before={workspace_id:ws,object_id:id(1),revision:1,schema_id:schemaId,schema_version:"1.0.0",document:subject.prepareOrderStockObservation("Original stock",input).document};
+const after=archive.prepareVersionedArchiveOpening(before,id(2),before.object_id);
+assert.equal(after.schema_version,"2.0.0");
+const site=resolve(process.argv[5],"runtime/t2-config");
+const readConfig=p=>JSON.parse(readFileSync(resolve(site,p),"utf8"));
+const originalDomain=readConfig("domain.json"),workspace=readConfig("d11-workspace-passport.json"),auditor=readConfig("d11-read-only-auditor.json"),capability=readConfig("security/capability-control-plane.json");
+const origin=originalDomain.origin,services=[workspace.service_id,auditor.service_id];
+assert.deepEqual(originalDomain.modules.map(m=>m.service_id),services);
+assert.deepEqual(workspace.schemas[schemaId],legacy);
+assert.equal(Object.keys(auditor.schemas).length,0);
+const original=[workspace,auditor],snapshot=JSON.stringify(original);
+let passports=structuredClone(original);
+function candidate(mode){
+ const p=structuredClone(original);
+ if(mode==="compatibility-in-auditor")p[1].schemas[schemaId]=v2;
+ else if(mode==="legacy-in-auditor"){p[0].schemas[schemaId]=v2;p[1].schemas[schemaId]=legacy}
+ else if(mode!=="original")throw Error("D11_UNKNOWN_PROBE_MODE");
+ for(let i=0;i<p.length;i++){
+  assert.deepEqual(p[i].permissions,original[i].permissions);
+  assert.deepEqual(p[i].input_object_types,original[i].input_object_types);
+  assert.deepEqual(p[i].output_object_types,original[i].output_object_types);
+  assert.equal(p[i].service_id,original[i].service_id);assert.equal(p[i].base_path,original[i].base_path);
+ }
+ for(const [key,value] of Object.entries(workspace.schemas))if(key!==schemaId)assert.deepEqual(p[0].schemas[key],value);
+ assert.equal(JSON.stringify(original),snapshot);
+ return p;
+}
+globalThis.fetch=async url=>{
+ const u=String(url),json=v=>new Response(JSON.stringify(v),{status:200,headers:{"content-type":"application/json"}});
+ if(u.endsWith("/_iwxa/security/capability-control-plane.json"))return json(capability);
+ const p=passports.find(p=>u.endsWith("/_iwxa/services/"+p.service_id+".json"));
+ return p?json(p):new Response(null,{status:404});
+};
+const config=()=>structuredClone(originalDomain);
+async function connect(label="CONNECT",service=services[0]){const c=await bounded(label,()=>runtime.connect({service_id:service},{domain:config(),current,origin}));assert.equal(c.mode,"full");return c}
+function fresh(){globalThis.indexedDB=new FDBFactory();runtime.__resetKernelStoreForTests()}
+function code(e){const c=String(e?.code??"");return /^[A-Z][A-Z0-9_]{1,60}$/.test(c)?c:"ERROR"}
+async function outcome(fn){try{return {status:"ACCEPTED",value:await fn()}}catch(e){return {status:"REJECTED_"+code(e)}}}
+const report=(key,r)=>console.log("D11_KERNEL_"+key+"="+r.status);
+async function create(c,label="CREATE"){await bounded(label,()=>c.t1.createWorkspace({workspace_id:ws,profile:"organization",capabilities:[]}))}
+const put=(c,r)=>bounded(r.schema_version==="1.0.0"?"PUT_V1":"PUT_V2",()=>c.t1.putObject({workspace_id:ws,object_id:r.object_id,schema_id:r.schema_id,schema_version:r.schema_version,data:r.document,base_revision:0,event:{event_type:"d11.version.witness",payload:{object_id:r.object_id}}}));
+const get=(c,r)=>bounded(r.schema_version==="1.0.0"?"GET_V1":"GET_V2",()=>c.t1.getObject(ws,r.object_id));
+const read=(c,r)=>async(w,o)=>{const x=await c.t1.getObject(w,o);return x?{...x.object,document:x.object.data}:null};
+function exact(x,r){assert.equal(x.object.schema_version,r.schema_version);assert.equal(x.object.revision,1);assert.deepEqual(x.object.data,r.document)}
+async function exportRecords(c,n){
+ const artifact=await bounded("EXPORT_PACKAGE",()=>c.t2.exportPackage({workspaces:[ws]}));
+ assert.ok(artifact.bytes instanceof Uint8Array&&artifact.bytes.byteLength>0);
+ return artifact;
+}
+async function restore(artifact,records){
+ fresh();const c=await connect("RECIPIENT_CONNECT");assert.deepEqual(await bounded("RECIPIENT_EMPTY",()=>c.t1.listWorkspaces()),[]);
+ const p=await bounded("IMPORT_PREVIEW",()=>c.t2.importPreview(artifact.bytes));
+ const receipt=await bounded("IMPORT_COMMIT",()=>c.t2.importCommit({preview_token:p.preview_token,package_digest:p.package_digest,plan:{mode:"full"}}));
+ assert.equal(receipt.applied.objects_inserted,records.length);
+ for(const r of records)exact(await get(c,r),r);
+ return c;
+}
+async function verifyArchive(c){
+ const receipt=await archive.verifyVersionedArchiveObservation({workspaceId:ws,headObjectId:after.object_id},read(c,after));assert.equal(receipt.archiveLinks,1);assert.equal(receipt.archiveReady,false);
+ // Use the real service-scoped journal, not a fabricated event receipt.
+ const events=await bounded("READ_EVENTS",()=>c.t1.listEventsSince(ws,""));
+ assert.ok(Array.isArray(events)&&events.length>=2);
+ for(const r of [before,after])assert.ok(events.some(e=>e.event_type==="d11.version.witness"&&e.payload?.object_id===r.object_id),"D11_EVENT_READBACK");
+}
+passports=candidate("original");fresh();
+const originalClient=await connect("ORIGINAL_CONNECT");await create(originalClient);await put(originalClient,before);exact(await get(originalClient,before),before);
+const legacyPackage=await exportRecords(originalClient,1);
+console.log("D11_KERNEL_ORIGINAL_PASSPORT_CONTROL=PASS");
+const outcomes=[];
+for(const mode of ["compatibility-in-auditor","legacy-in-auditor"]){
+ const tag=mode==="compatibility-in-auditor"?"AUDITOR_V2":"AUDITOR_V1";
+ passports=candidate(mode);
+ const result=await outcome(async()=>{
+  const c=await restore(legacyPackage,[before]);await put(c,after);exact(await get(c,after),after);
+  const readonly=await connect("AUDITOR_CONNECT",services[1]);
+  exact(await get(readonly,before),before);exact(await get(readonly,after),after);
+  const denied=await outcome(()=>put(readonly,{...after,object_id:id(3)}));
+  assert.notEqual(denied.status,"ACCEPTED","D11_AUDITOR_WRITE_ACCEPTED");
+  report(tag+"_AUDITOR_WRITE",denied);
+  assert.equal(await get(c,{object_id:id(3),schema_version:"2.0.0"}),null);
+  await verifyArchive(c);
+  const mixed=await exportRecords(c,2),restored=await restore(mixed,[before,after]);await verifyArchive(restored);
+  console.log("D11_KERNEL_"+tag+"_MIXED_EXCHANGE=PASS");
+  // Confirm what an original 1.0.0-only receiver actually does. If it
+  // accepts a package with v2 embedded, the subject reader must still
+  // distinguish unsupported v2 records; do not mistake that for support.
+  passports=candidate("original");
+  const older=await outcome(()=>restore(mixed,[before,after]));report(tag+"_LEGACY_RECEIVER",older);
+  passports=candidate(mode);
+  return true;
+ });
+ report(tag,result);outcomes.push(result.status);
+}
+assert.equal(JSON.stringify(original),snapshot);
+console.log("D11_KERNEL_EXISTING_PASSPORTS_PROBE=COMPLETE");
+clearTimeout(guard);
+process.exit(outcomes.every(x=>x==="ACCEPTED")?0:1);
