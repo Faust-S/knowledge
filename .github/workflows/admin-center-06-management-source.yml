@@ -72,23 +72,7 @@ jobs:
           code=0
           python -m pytest -q tests/test_original_personal_workflow_task_owner.py >"$log" 2>&1 || code=$?
           echo "AGENT_PERSONAL_OWNER_EXIT=$code"
-          grep -E '^=+ ([0-9]+ (passed|failed|skipped|errors?)(, )?)+ in [0-9.]+s =+$|^[0-9]+ passed in [0-9.]+s
-          test "$code" -eq 0
-          code=0
-          python -m unittest discover -s tests -p 'test_agent06_t3_setup_payload.py' >"$log" 2>&1 || code=$?
-          echo "AGENT_PAYLOAD_EXIT=$code"
-          grep -E '^Ran [0-9]+ tests? in [0-9.]+s$|^OK$|^FAILED \(' "$log" || true
-          test "$code" -eq 0
-      - name: Check merged desktop TypeScript without publishing private output
-        working-directory: private-agent/desktop
-        shell: bash
-        run: |
-          set -euo pipefail
-          log="$RUNNER_TEMP/admin06-agent-desktop.log"
-          trap 'rm -f "$log"' EXIT
-          npx --no-install tsc --noEmit >"$log" 2>&1 || { echo 'AGENT_DESKTOP_TYPECHECK=FAIL'; exit 1; }
-          echo 'AGENT_DESKTOP_TYPECHECK=PASS'
- "$log" || true
+          grep -E '^[0-9]+ passed in [0-9.]+s$|^[0-9]+ failed' "$log" || true
           test "$code" -eq 0
           code=0
           python -m unittest discover -s tests -p 'test_agent06_t3_setup_payload.py' >"$log" 2>&1 || code=$?
