@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
       - name: Admit one exact T3 request
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-archive-native-contract --profile archive-native-contract --revision domain=a69e65e7d3ee5f8f471f9ecfbb224a12997752d8 --revision site=5a367461c27702263c7dd7ddeb7aeadf994070df --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-archive-native-contract --profile archive-native-contract --revision domain=a69e65e7d3ee5f8f471f9ecfbb224a12997752d8 --revision site=92fb8394790a61c34e409a6bce26d0eefb4a944f --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
           if ($LASTEXITCODE -ne 0) { throw "D11_REQUEST_INVALID" }
       - name: Verify published stable T3 engineering release
         env:
@@ -90,7 +90,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 5a367461c27702263c7dd7ddeb7aeadf994070df
+          ref: 92fb8394790a61c34e409a6bce26d0eefb4a944f
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -119,13 +119,13 @@ jobs:
           node-version: '22.16.0'
       - name: Verify exact T3 source and 61 D11 canonical mirrors
         run: |
-          if ((git -C site rev-parse HEAD).Trim() -ne "5a367461c27702263c7dd7ddeb7aeadf994070df" -or
+          if ((git -C site rev-parse HEAD).Trim() -ne "92fb8394790a61c34e409a6bce26d0eefb4a944f" -or
               (git -C domain rev-parse HEAD).Trim() -ne "a69e65e7d3ee5f8f471f9ecfbb224a12997752d8" -or
               (git -C t3 rev-parse HEAD).Trim() -ne "55bce290ae6ae46504ce3952112d9ec80792b2a3" -or
               (git -C t3 rev-parse "HEAD^{tree}").Trim() -ne "defba0b7f2074bc8bd2ac6a981495454be9f7fbe" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core/src").Trim() -ne "ea6458132b8068102d90c63e6d37b100eafd26dc" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core").Trim() -ne "a47dcb97a932a9cc77b8870fdbba87bedd349ab3") { throw "D11_T3_PIN_MISMATCH" }
-          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "8f10ba811de6e030029f30a258ad72ce78de449a") { throw "D11_SITE_TREE_PIN_MISMATCH" }
+          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "adf10952967d8c7ef7ee5085b2303f8366f0f32f") { throw "D11_SITE_TREE_PIN_MISMATCH" }
           $o=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/operations/source.json | ConvertFrom-Json
           $m=Get-Content -Raw -Encoding UTF8 site/src/lib/logistics/professional-methods-source.json | ConvertFrom-Json
           $a=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/os-work-areas-source.json | ConvertFrom-Json
@@ -395,7 +395,7 @@ jobs:
         if: ${{ failure() && steps.seal_windows_failure.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d11-windows-host-diagnostic-5a367461
+          name: d11-windows-host-diagnostic-92fb8394
           path: ${{ runner.temp }}/d11-windows-sealed/host-diagnostic.json
           if-no-files-found: error
           retention-days: 1
