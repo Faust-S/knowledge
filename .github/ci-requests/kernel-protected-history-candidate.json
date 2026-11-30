@@ -1,0 +1,10 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "8393387406aa6d09152dcbf38abbc22f94bd6ed6",
+  "profile": "agent067-t3-040-current-activation",
+  "pins": {
+    "core": "f06c9c62571489ce2bd547c8c1f5a7e254752136",
+    "coreTree": "6633b265bd126b7ca1a99c1e7e3140198c4fd714"
+  },
+  "reason": "Qualify exact T3 0.4 current protected producer receipt and native admission"
+}
