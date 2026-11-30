@@ -15,7 +15,7 @@ env:
   T2_PIN: '2a85af7bb28c84eba3e2a69f4191707d3347c107'
   T3_PIN: 'ec8a4df72ffb3a3853049c1bed241474adebdc58'
   AGENT_PIN: 'e77b4c28dbfaf74124a6af31dc682da1bf03bc2a'
-  CORE_PIN: 'd9b8802ccb58c7452f22d17263593aecc15b443a'
+  CORE_PIN: '9cb7dbb0e07961d04ff3079b5670747a3a77062b'
   CORE_BASE_PIN: 'd5c10e67849789a0f4ff2b5d62bc366d99388984'
   KERNEL_CANDIDATE_ID: 'iwxa-kernel-k036-protected-history-20261129-candidate.2'
   KERNEL_ARCHIVE_SHA: '4f7cb4a7b87fd6496c37235943545d09821721cb72ae7e9c7212524af0308c5c'
@@ -66,7 +66,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Verify exact product revisions and only qualification source changes
+      - name: Verify exact revisions and bounded registry delivery fix
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
@@ -74,7 +74,7 @@ jobs:
             if((& git -C $p[0] rev-parse HEAD).Trim() -cne $p[1]){throw 'ADMIN06_NATIVE_ROLE_PIN_CHANGED'}
           }
           $changed=@(& git -C one-core diff --name-only $env:CORE_BASE_PIN $env:CORE_PIN)
-          $expected=@('packages/t3-core/tests/admin06-native-signed-role-worker.py','packages/t3-core/tests/admin06-native-signed-roles.mjs','packages/t3-core/tests/t3-company-original-runtime-roundtrip.test.mjs')
+          $expected=@('packages/t3-core/tests/admin06-native-signed-role-worker.py','packages/t3-core/tests/admin06-native-signed-roles.mjs','packages/t3-core/tests/t3-company-original-runtime-roundtrip.test.mjs','packages/t3-core/tests/t3-d1-original-kernel-registry.test.mjs','packages/t3-core/src/t3/access/original-kernel-registry-state.mjs')
           if(@(Compare-Object ($changed|Sort-Object) ($expected|Sort-Object)).Count -ne 0){throw 'ADMIN06_NATIVE_ROLE_PRODUCT_DELTA_CHANGED'}
           & node --check one-core/packages/t3-core/tests/admin06-native-signed-roles.mjs
           if($LASTEXITCODE -ne 0){throw 'ADMIN06_NATIVE_ROLE_DRIVER_SYNTAX'}
@@ -127,6 +127,22 @@ jobs:
           "ADMIN06_BUILD_ROOT=$target"|Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "ADMIN06_KERNEL_IDENTITY=$(Join-Path $target 'archive/CANDIDATE_ARTIFACT_IDENTITY.json')"|Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           Write-Host 'UNIFIED_WINDOWS_ORIGINAL_KERNEL_AND_ONE_CORE=PASS'
+      - name: Original registry optional metadata and portable One Core regression
+        shell: pwsh
+        working-directory: one-core/packages/t3-core
+        run: |
+          $ErrorActionPreference='Stop'
+          $log=Join-Path $env:ADMIN06_BUILD_ROOT 'registry-regression.log'
+          & node --test tests/t3-d1-original-kernel-registry.test.mjs *> $log
+          $exitCode=$LASTEXITCODE
+          Get-Content -LiteralPath $log|Where-Object {$_ -match '^# (?:tests|pass|fail|skipped) [0-9]+$'}|Write-Host
+          if($exitCode -ne 0){throw 'ADMIN06_REGISTRY_DELIVERY_TARGETED_REGRESSION_FAIL'}
+          Write-Host 'ADMIN06_REGISTRY_DELIVERY_TARGETED_REGRESSION=PASS'
+          & npm.cmd run test:product:core *> $log
+          $exitCode=$LASTEXITCODE
+          Get-Content -LiteralPath $log|Where-Object {$_ -match '^# (?:tests|pass|fail|skipped) [0-9]+$'}|Write-Host
+          if($exitCode -ne 0){throw 'ADMIN06_REGISTRY_DELIVERY_PORTABLE_REGRESSION_FAIL'}
+          Write-Host 'ADMIN06_REGISTRY_DELIVERY_PORTABLE_REGRESSION=PASS'
       - name: Native original DPAPI issuer and independent manager and worker signed Task
         shell: pwsh
         working-directory: one-core/packages/t3-core
@@ -158,10 +174,11 @@ jobs:
             if($line -match '^(?:# )?(ADMIN06_NATIVE_(?:ROLE_PHASE|ROLE_CHILD_CODE|DIRECTOR_[A-Z_]+|TWO_INDEPENDENT_SIGNED_MEMBERSHIPS|MANAGER_[A-Z_]+|WORKER_INVITE_EXPORTED|WORKER_SIGNED_TASK_COLD|THREE_SIGNED_PROFILES_SOURCE_ONLY)=[A-Z0-9_]{1,115})$'){
               Write-Host $Matches[1]
             }
+            if($line -match '^(?:# )?(ADMIN06_NATIVE_ROLE_ABSENT_EVENT_FIELD=(?:OBJECT_ID|REVISION|CAUSATION_ID|CORRELATION_ID|IDEMPOTENCY_KEY))$'){Write-Host $Matches[1]}
             if($line -match '^# (?:tests|pass|fail|skipped) [0-9]+$'){Write-Host $line}
             if($exitCode -ne 0){
               if($line -match '^(?:# )?(ADMIN06_NATIVE_ROLE_FAILURE_(?:PHASE|CODE)=[A-Z0-9_]{1,120})$'){Write-Host $Matches[1]}
-              if($line -match '^(?:# )?(ADMIN06_NATIVE_ROLE_FAILURE_KIND=(?:AssertionError|Error|TypeError|ReferenceError|RangeError|SyntaxError|AggregateError|UnknownError))$'){Write-Host $Matches[1]}
+              if($line -match '^(?:# )?(ADMIN06_NATIVE_ROLE_FAILURE_KIND=(?:AccessError|T3OriginalKernelRegistryError|Error|TypeError|ReferenceError|RangeError|SyntaxError|AggregateError|UnknownError))$'){Write-Host $Matches[1]}
               if($line -match '^(?:# )?(ADMIN06_NATIVE_ROLE_FAILURE_FRAME=(?:admin06-native-signed-roles\.mjs|native-admin-d3\.mjs|organization-roles\.mjs|original-employee-enrollment\.mjs|original-kernel-registry-state\.mjs|runtime\.mjs|core\.mjs|iwxa-package\.mjs):\d{1,6}:\d{1,6})$'){Write-Host $Matches[1]}
             }
           }
