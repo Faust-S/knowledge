@@ -24,18 +24,18 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=e137fc69b51f30f5a46b74a0c6361c3788e7b69a --revision subject=1aac9053648b943a82b6fab9b85c663a58262b51 --revision marketops=db9de0503f587a82881a6845a6a8600383c1a23e --revision marketops_site=e182445d53741cc322b35901245e20c9ad05f00a --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=5a9143895545bce2e98c6de96f5739ef360ccdce --revision club_site=6392efa0d1109abf6ad3aeb429b2b73736e09137
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=30e7636368774e6680eb4092c774cd5a8ef9f180 --revision subject=1343456f83d5babea438baf4b82c54909fe012d9 --revision marketops=db9de0503f587a82881a6845a6a8600383c1a23e --revision marketops_site=e182445d53741cc322b35901245e20c9ad05f00a --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=5a9143895545bce2e98c6de96f5739ef360ccdce --revision club_site=6392efa0d1109abf6ad3aeb429b2b73736e09137
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: e137fc69b51f30f5a46b74a0c6361c3788e7b69a
+          ref: 30e7636368774e6680eb4092c774cd5a8ef9f180
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn
-          ref: 1aac9053648b943a82b6fab9b85c663a58262b51
+          ref: 1343456f83d5babea438baf4b82c54909fe012d9
           path: private/domain
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -87,8 +87,8 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = e137fc69b51f30f5a46b74a0c6361c3788e7b69a
-          test "$(git -C private/domain rev-parse HEAD)" = 1aac9053648b943a82b6fab9b85c663a58262b51
+          test "$(git -C private/site rev-parse HEAD)" = 30e7636368774e6680eb4092c774cd5a8ef9f180
+          test "$(git -C private/domain rev-parse HEAD)" = 1343456f83d5babea438baf4b82c54909fe012d9
           test "$(git -C private/marketops rev-parse HEAD)" = db9de0503f587a82881a6845a6a8600383c1a23e
           test "$(git -C private/marketops-site rev-parse HEAD)" = e182445d53741cc322b35901245e20c9ad05f00a
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
@@ -110,7 +110,7 @@ jobs:
             cmp --silent "private/club/logic/$file" "private/domain/learning-journey/club-inputs/$file"
             cmp --silent "private/club/logic/$file" "private/site/career/assets-r5/club-inputs/$file"
           done
-          for module in vacancy application interview job-search economics business marketops-routes preparation club-time business-coordination; do
+          for module in vacancy application interview job-search economics business marketops-routes preparation club-time business-coordination learning-navigation; do
             cmp --silent "private/domain/learning-journey/career-${module}.mjs" "private/site/career/assets-r5/career-${module}.mjs"
           done
           cmp --silent private/domain/models/assistant-skills.json private/site/assets/learn-assistant-skills.json
