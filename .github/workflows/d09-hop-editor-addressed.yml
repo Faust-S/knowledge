@@ -1,0 +1,111 @@
+name: D09 HOP addressed editor transaction
+on:
+  push:
+    branches: ['ci/once/d09-hop-editor-addressed/**']
+    paths: ['.github/ci-requests/d09-hop-editor-addressed.json']
+permissions:
+  contents: read
+concurrency:
+  group: d09-hop-editor-addressed
+  cancel-in-progress: false
+jobs:
+  editor:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      SITE_PIN: 1146379e1ef37fd199dda66a63160dfd930019b2
+      SUBJECT_PIN: c42903ad6fafad66ec65c6815339991eb92682c2
+      ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      - name: Checkout public request guard
+        uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit immutable editor request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-editor-addressed --profile hop-editor-save-transaction --revision site=1146379e1ef37fd199dda66a63160dfd930019b2 --revision subject=c42903ad6fafad66ec65c6815339991eb92682c2 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+      - name: Checkout original site at exact revision
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/hop.iwxa.ru
+          ref: ${{ env.SITE_PIN }}
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+      - name: Checkout original assistant runtime
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: ${{ env.ASSISTANT_PIN }}
+          token: ${{ secrets.DOMEN }}
+          path: private-assistant
+          persist-credentials: false
+          show-progress: false
+          sparse-checkout: |
+            browser-local-inference/domain-assistant
+      - name: Verify exact input identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = e2819af5193e9dbbf7e8d933320d91dbfa37bb73
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelAvatarEditor.tsx)" = 605100bed68eba099ce9e359235f84a434f95e9e
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelAvatarEditor.test.tsx)" = ebc1e3cc9bb9ddd7e8c4e9cbcd3f78e3807333b7
+          test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
+          test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; if(JSON.parse(readFileSync("private-site/runtime/t3-platform/0.4.0/release.json","utf8")).skills.sourceCommit!==process.env.SUBJECT_PIN)process.exit(1)'
+          mkdir -p "$RUNNER_TEMP/d09-editor"
+          echo "D09_T3_ASSISTANT_SOURCE=$GITHUB_WORKSPACE/private-assistant" >> "$GITHUB_ENV"
+          echo D09_EDITOR_INPUTS=PASS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install locked dependencies
+        working-directory: private-site
+        run: npm ci --no-audit --no-fund > "$RUNNER_TEMP/d09-editor/npm.log" 2>&1 || { echo D09_EDITOR_NPM=FAIL; exit 1; }
+      - name: Exercise original editor, raster, history and T3 context
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          area="$RUNNER_TEMP/d09-editor"
+          failed=0
+          npm test -- src/components/hop/__tests__/PixelAvatarEditor.test.tsx src/components/hop/__tests__/PixelCommandReview.test.tsx src/components/hop/__tests__/PixelAvatarAssistantContext.test.tsx src/lib/__tests__/pixel-command-preview.test.ts --maxWorkers=1 --reporter=json --outputFile="$area/tests.json" > "$area/tests.log" 2>&1 || failed=1
+          test -f "$area/tests.json"
+          node --input-type=module - "$area/tests.json" <<'D09_EDITOR'
+          import {readFileSync} from "node:fs";
+          const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
+          const files=r.testResults??[];
+          console.log("D09_EDITOR_SUMMARY="+JSON.stringify({total:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests,files:files.length,browserExecuted:false,modelExecuted:false}));
+          for(const [i,f] of files.entries()){
+            const tests=f.assertionResults??[];
+            console.log("D09_EDITOR_FILE="+JSON.stringify({index:i,passed:tests.filter(t=>t.status==="passed").length,failed:tests.filter(t=>t.status==="failed").length}));
+            for(const [j,t] of tests.entries())if(t.status==="failed"){const m=(t.failureMessages??[]).join("\n");console.log("D09_EDITOR_FAILURE="+JSON.stringify({file:i,test:j,line:Number(m.match(/\.test\.tsx?:(\d+)/)?.[1]??0),kind:/AssertionError|expected .* to /i.test(m)?"ASSERTION":/timeout/i.test(m)?"TIMEOUT":"OTHER"}));}
+          }
+          if(!r.success||r.numFailedTests!==0||r.numPendingTests!==0||r.numPassedTests!==30||r.numTotalTests!==30||files.length!==4)process.exit(1);
+          D09_EDITOR
+          test "$failed" = 0
+          echo D09_EDITOR_TARGETED=PASS
+      - name: TypeScript
+        if: always() && !cancelled()
+        working-directory: private-site
+        shell: bash
+        run: |
+          if npm run typecheck > "$RUNNER_TEMP/d09-editor/types.log" 2>&1; then
+            echo D09_EDITOR_TYPES=PASS
+          else
+            grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/d09-editor/types.log" | sort | uniq -c | head -30 || true
+            echo D09_EDITOR_TYPES=FAIL
+            exit 1
+          fi
+      - name: Remove private inputs and temporary evidence
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/private-assistant" "$RUNNER_TEMP/d09-editor"
+          echo D09_EDITOR_PRIVATE_ARTIFACTS=NONE
