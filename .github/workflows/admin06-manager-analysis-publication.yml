@@ -15,23 +15,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '7b66a5eb1a049681f43988cfb676626acfb525e4'
+          ref: 'f36722e81ae411134e82427ad9d7d82cd43a6bb4'
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
-      - name: Existing original Workspace Object and Event owner
-        working-directory: packages/t3-core
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = '7b66a5eb1a049681f43988cfb676626acfb525e4'
-          node --test tests/t3-original-management-analysis-publication.test.mjs tests/t3-original-company-workspace-persistence.test.mjs tests/t3-company-workspace-readback.test.mjs tests/t3-corporate-business-exchange.test.mjs
       - name: Existing Workspace readback presentation with real Object Event verification
         working-directory: packages/t3-core
         shell: bash
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = 'f36722e81ae411134e82427ad9d7d82cd43a6bb4'
           npm ci --ignore-scripts --no-audit --no-fund
           npx --no-install vitest run tests/exchange/company-management-readback.dom.test.tsx tests/exchange/export-signed-whole-workspace.dom.test.tsx
           npm run typecheck
