@@ -1,4 +1,4 @@
-name: D02 Club qualified local release runner
+name: D02 Club exact release assembly
 on:
   workflow_dispatch:
   push:
@@ -13,55 +13,120 @@ concurrency:
   group: d02-personal-activity-full-refs/heads/work/2026-11-24-d02-personal-activity-qualification
   cancel-in-progress: false
 jobs:
-  local-runner:
+  local-assembly:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false)
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
           fetch-depth: 2
           path: qualification
-      - name: Verify immutable request
+      - name: Admit the exact single-use assembly request
         working-directory: qualification
         run: |
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-t3-040-release \
-            --profile qualified-local-release-runner-exact-parent \
+            --profile qualified-local-release-real-assembly \
             --revision handoff=a1a6e10a5082de5de7415c0cf5d7d4a799cd8e36 \
-            --revision site=d6c285e0f4656c72fd7223ef62e72bf3aa55ce75
-      - uses: actions/checkout@v4
+            --revision site=d6c285e0f4656c72fd7223ef62e72bf3aa55ce75 \
+            --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
+            --revision bli=c9d83058f0b84f150379038819f3db7c680ce537 \
+            --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17
+      - name: Preserve Git bytes
+        run: git config --global core.autocrlf false
+      - name: Checkout the qualified release orchestration
+        uses: actions/checkout@v4
         with:
           repository: Faust-S/club.iwxa.ru
           ref: a1a6e10a5082de5de7415c0cf5d7d4a799cd8e36
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
-          fetch-depth: 2
           path: handoff-input
           sparse-checkout: |
             handoff/club-qualified-local-release.mjs
-            handoff/test-club-qualified-local-release.mjs
           sparse-checkout-cone-mode: false
+      - name: Checkout the exact qualified site
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/club.iwxa.ru
+          ref: d6c285e0f4656c72fd7223ef62e72bf3aa55ce75
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+      - name: Checkout original released T3
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
+          persist-credentials: false
+          path: one-core
+      - name: Checkout original domain assistant
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: bli-owner
+      - name: Checkout inherited Kernel preparation source
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: e70de29b72b83e2546f7ab74b17572685a728c17
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: t2
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
-      - name: Qualify only local assembly orchestration
-        working-directory: handoff-input
+      - name: Execute the exact local release path on real inputs
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 'd6c285e0f4656c72fd7223ef62e72bf3aa55ce75'
-          test "$(git rev-parse 'HEAD^1^{tree}')" = 'bc96ddb6b5d14aa3ac50dcbd4731748eae3c0301'
-          if ! node --test handoff/test-club-qualified-local-release.mjs > "$RUNNER_TEMP/private-runner.log" 2>&1; then
-            grep -E '^not ok|^# (tests|pass|fail) |^  (error|code|name|failureType):' "$RUNNER_TEMP/private-runner.log" | head -n 80 || true
+          test "$(git -C handoff-input hash-object handoff/club-qualified-local-release.mjs)" = 1f63e38567f2fafbb1278b2a3f646be2d1d3ff8d
+          if ! node handoff-input/handoff/club-qualified-local-release.mjs \
+            --site "$GITHUB_WORKSPACE/site" \
+            --inputs "$RUNNER_TEMP/d02-exact-local-inputs" --prepare \
+            --core "$GITHUB_WORKSPACE/one-core" \
+            --bli "$GITHUB_WORKSPACE/bli-owner" \
+            --t2 "$GITHUB_WORKSPACE/t2" > "$RUNNER_TEMP/d02-private-assembly.log" 2>&1; then
+            grep -E '^CLUB_QUALIFIED_STAGE=[a-z-]+$' "$RUNNER_TEMP/d02-private-assembly.log" || true
+            grep -Eo 'CLUB_QUALIFIED_RELEASE_[A-Z0-9_]+|CLUB_T3_[A-Z0-9_]+|CLUB_T2_[A-Z0-9_]+|CURRENT_STATIC_[A-Z0-9_]+|TS[0-9]{4}|npm (error|ERR!) code [A-Z0-9_]+' "$RUNNER_TEMP/d02-private-assembly.log" | sort -u | head -30 || true
+            echo D02_REAL_RELEASE_ASSEMBLY=FAIL
             exit 1
           fi
-          grep -E '^# (tests|pass|fail) ' "$RUNNER_TEMP/private-runner.log"
-          echo D02_LOCAL_RUNNER_FIXTURE_QUALIFICATION=PASS
-          echo D02_REAL_LOCAL_ASSEMBLY=NOT_RUN
-          echo D02_PRODUCT_ACCEPTED=false
-      - name: Discard private inputs and logs
-        if: always()
+          grep -E '^CLUB_QUALIFIED_STAGE=[a-z-]+$' "$RUNNER_TEMP/d02-private-assembly.log"
+          echo D02_REAL_RELEASE_ASSEMBLY=PASS
+      - name: Independently verify the produced archive and receipt
+        shell: bash
         run: |
-          rm -rf "$GITHUB_WORKSPACE/handoff-input" "$RUNNER_TEMP/private-runner.log"
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, pathlib, zipfile
+          root = pathlib.Path("site")
+          archive = root / "release/CLUB_HOSTING_STATIC.zip"
+          receipt = json.loads((root / "release/CLUB_QUALIFIED_LOCAL_RECEIPT.json").read_text())
+          digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+          assert receipt["siteCommit"] == "d6c285e0f4656c72fd7223ef62e72bf3aa55ce75"
+          assert receipt["siteTree"] == "bc96ddb6b5d14aa3ac50dcbd4731748eae3c0301"
+          assert receipt["status"] == "HOSTING_ARCHIVE_BUILT"
+          assert receipt["archiveValidation"] == receipt["staticHttp"] == "PASS"
+          assert receipt["sha256"] == digest and receipt["bytes"] == archive.stat().st_size
+          assert receipt["productAccepted"] is False
+          with zipfile.ZipFile(archive) as z:
+              assert z.testzip() is None
+              entries = len(z.infolist())
+          print("D02_RELEASE_ZIP_ENTRIES=" + str(entries))
+          print("D02_RELEASE_ZIP_BYTES=" + str(archive.stat().st_size))
+          print("D02_RELEASE_ZIP_SHA256=" + digest)
+          print("D02_REAL_RELEASE_RECEIPT=PASS")
+          PY
+          echo D02_PRIVATE_RETENTION=BLOCKED_PREVIOUS_ACCESS_DENIED
+          echo D02_PRODUCT_ACCEPTED=false
+      - name: Discard private source, prepared inputs, logs and release
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/handoff-input" "$GITHUB_WORKSPACE/bli-owner" "$GITHUB_WORKSPACE/t2" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP/d02-exact-local-inputs" "$RUNNER_TEMP/d02-private-assembly.log"
