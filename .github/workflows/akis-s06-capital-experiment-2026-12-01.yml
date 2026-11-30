@@ -1,0 +1,93 @@
+name: AKIS S06 retained professional capital experiments
+on:
+  push:
+    branches: ['ci/once/akis-s06-experiment/2026-12-01-retained-capital-a575f84']
+    paths: ['.github/workflows/akis-s06-capital-experiment-2026-12-01.yml']
+permissions:
+  contents: read
+concurrency:
+  group: akis-s06-experiment-a575f84
+  cancel-in-progress: false
+jobs:
+  experiment:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {enterprises: 100, periods: 12, lifetime: 2}
+          - {enterprises: 100, periods: 12, lifetime: 13}
+          - {enterprises: 1000, periods: 3, lifetime: 2}
+          - {enterprises: 1000, periods: 3, lifetime: 4}
+    steps:
+      - name: Verify existing authorized scientific read scope
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -eu
+          test -n "$GH_TOKEN" || { echo 'SCIENCE_READ=UNAVAILABLE'; exit 1; }
+          if ! gh api repos/Faust-S/iwxa/commits/a575f84cf6b23753725b4030b332f398cb4b714b --jq '.sha' > "$RUNNER_TEMP/science-pin.txt" 2>/dev/null; then
+            echo 'SCIENCE_READ=UNAVAILABLE'; exit 1
+          fi
+          test "$(cat "$RUNNER_TEMP/science-pin.txt")" = 'a575f84cf6b23753725b4030b332f398cb4b714b'
+          rm -f "$RUNNER_TEMP/science-pin.txt"
+          echo 'SCIENCE_READ=PASS'
+      - name: Checkout exact scientific source
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa
+          ref: a575f84cf6b23753725b4030b332f398cb4b714b
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: private-science
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install native Mesa
+        working-directory: private-science
+        run: |
+          test "$(git rev-parse HEAD)" = 'a575f84cf6b23753725b4030b332f398cb4b714b'
+          python -m pip install -r research/akis/qualitative_mesa/requirements.txt > "$RUNNER_TEMP/akis-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
+          python -c 'from importlib.metadata import version; assert version("mesa")=="3.5.2"; print("MESA_3_5_2=PASS")'
+      - name: Matched original capital trajectories
+        working-directory: private-science
+        env:
+          N: ${{ matrix.enterprises }}
+          T: ${{ matrix.periods }}
+          LIFE: ${{ matrix.lifetime }}
+        shell: bash
+        run: |
+          set +e
+          python - > "$RUNNER_TEMP/akis-experiment.log" 2>&1 <<'PY'
+          import json,os,time
+          from research.akis.qualitative_mesa.experiments.export_original_network_preparation import compare_professional_development
+          n,t,l=map(int,(os.environ["N"],os.environ["T"],os.environ["LIFE"]))
+          dev=dict(practitioner_payroll_minor=6000000,developer_payroll_minor=9000000,
+                   useful_minutes=10000,practitioner_minutes=3000,developer_minutes=1200,
+                   other_cost_minor=120000)
+          started=time.perf_counter()
+          r=compare_professional_development(n,t,development=dev,pattern_lifetime_periods=l)
+          v=r["professional_capital_economics"]
+          a=r["original_execution"]["reuse"]
+          result=dict(enterprises=n,periods=t,lifetime=l,development_minor=v["once_only_development_resource_cost_minor"],
+              accepted_original_works=a["accepted_original_works"],blocked_original_works=a["capacity_blocked_original_works"],
+              accepted_repetitions=v["accepted_repetitions"],other_repetitions=v["other_applied_repetitions"],
+              accepted_effect_minor=v["accepted_repetitions_effect_after_development_minor"],
+              total_effect_minor=v["all_attempts_effect_after_development_minor"],
+              current_versions=v["retained_current_accepted_versions_at_horizon"],
+              historic_versions=a["capital_retention"]["historically_accepted_operator_versions"],
+              original_events=a["original_events"],elapsed_seconds=round(time.perf_counter()-started,3))
+          print("AKIS_MODEL_RESULT="+json.dumps(result,sort_keys=True,separators=(",",":")))
+          PY
+          status=$?
+          set -e
+          if [ "$status" != 0 ]; then echo 'S06_EXPERIMENT=FAIL'; exit 1; fi
+          grep -E '^AKIS_MODEL_RESULT=\{[0-9a-z_":,.{}-]+\}$' "$RUNNER_TEMP/akis-experiment.log" || { echo 'SUMMARY=FAIL'; exit 1; }
+          echo 'S06_EXPERIMENT=PASS'
+      - name: Remove private source and temporary diagnostics
+        if: always()
+        shell: bash
+        run: rm -rf -- private-science "$RUNNER_TEMP/akis-install.log" "$RUNNER_TEMP/akis-experiment.log" "$RUNNER_TEMP/science-pin.txt"
