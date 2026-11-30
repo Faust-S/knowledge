@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-archive-boundary",
+  "prepared_sha": "6aea0419e9cc0797af1636f2f506e6eb33cfc729",
+  "profile": "archive-boundary",
+  "revisions": {
+    "research": "7ecf87517b0d41748ed42afb31bc9544124397bd"
+  }
+}
