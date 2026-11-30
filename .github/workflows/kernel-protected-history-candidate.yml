@@ -1,4 +1,4 @@
-name: Agent 0.6.7 W08.26 exact editor recovery
+name: Agent 0.6.7 W08.27 T3 0.4 current activation
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/**']
@@ -22,18 +22,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
-          ref: 3fe296403f467e65fd8a46eed097bb3d0c3aa500
+          ref: f06c9c62571489ce2bd547c8c1f5a7e254752136
           path: exact-core
           persist-credentials: false
           show-progress: false
       - name: Exact original T3 inputs
         run: |
-          test "$(git -C exact-core rev-parse HEAD)" = "3fe296403f467e65fd8a46eed097bb3d0c3aa500"
-          test "$(git -C exact-core rev-parse 'HEAD^{tree}')" = "2ab2fb81778abb8610cbe8006660d62d1074ba73"
+          test "$(git -C exact-core rev-parse HEAD)" = "f06c9c62571489ce2bd547c8c1f5a7e254752136"
+          test "$(git -C exact-core rev-parse 'HEAD^{tree}')" = "6633b265bd126b7ca1a99c1e7e3140198c4fd714"
       - name: Original T3 native Workflow, Control and transport regressions
         working-directory: exact-core/packages/t3-core
         run: |
-          node --test tests/t3-workspace-method-authoring.test.mjs tests/t3-personal-workflow-route-port.test.mjs tests/t3-d1-original-control-http.test.mjs tests/t3-d1-origin-isolated-kernel.test.mjs tests/t3-control-loopback-owner.test.mjs tests/c3-workspace-method-stage-input.test.mjs tests/c3-workspace-method-stage-results.test.mjs tests/t3-d1-real-ed25519-personal.test.mjs tests/t3-original-personal-workspace-access.test.mjs > "$RUNNER_TEMP/workflow-node.log" 2>&1 || { tail -n 100 "$RUNNER_TEMP/workflow-node.log"; exit 1; }
+          node --test tests/t3-current-protected-activation.test.mjs tests/t3-protected-history-agent-passport.test.mjs tests/t3-workspace-method-authoring.test.mjs tests/c3-project-process-source-owner.test.mjs tests/t3-personal-workflow-route-port.test.mjs tests/t3-d1-original-control-http.test.mjs tests/t3-d1-origin-isolated-kernel.test.mjs tests/t3-control-loopback-owner.test.mjs tests/c3-workspace-method-stage-input.test.mjs tests/c3-workspace-method-stage-results.test.mjs tests/t3-d1-real-ed25519-personal.test.mjs tests/t3-original-personal-workspace-access.test.mjs > "$RUNNER_TEMP/workflow-node.log" 2>&1 || { tail -n 100 "$RUNNER_TEMP/workflow-node.log"; exit 1; }
           grep -E '^# (tests|pass|fail|skipped) ' "$RUNNER_TEMP/workflow-node.log"
       - name: Install dependencies
         working-directory: exact-core/packages/t3-core

@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-method-editor-exact-recovery",pins:{"core":"3fe296403f467e65fd8a46eed097bb3d0c3aa500","coreTree":"2ab2fb81778abb8610cbe8006660d62d1074ba73"},reason:"Qualify exact retained creation recovery and revision readback"});
+assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-t3-040-current-activation",pins:{"core":"f06c9c62571489ce2bd547c8c1f5a7e254752136","coreTree":"6633b265bd126b7ca1a99c1e7e3140198c4fd714"},reason:"Qualify exact T3 0.4 current protected producer receipt and native admission"});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');
