@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-t3-040-current-activation",pins:{"core":"f06c9c62571489ce2bd547c8c1f5a7e254752136","coreTree":"6633b265bd126b7ca1a99c1e7e3140198c4fd714"},reason:"Qualify exact T3 0.4 current protected producer receipt and native admission"});
+assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-t3-040-binding-plan",pins:{"core":"190d080c9696915755f32af9750699c2fda252a8","coreTree":"8921fded20a0143aea553b2001404921d68cbf30"},reason:"Qualify the original activation binding plan against the exact current T3 0.4 subject"});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');
