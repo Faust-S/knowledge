@@ -1,0 +1,96 @@
+name: Admin Center 0.6 verified task title in result inbox
+on:
+  push:
+    branches: ['ci/once/kernel-protected-history-candidate/2a85af7bb28c84eba3e2a69f4191707d3347c107']
+    paths: ['.github/workflows/admin06-result-inbox-title.yml']
+permissions:
+  contents: read
+concurrency:
+  group: admin06-result-inbox-title
+  cancel-in-progress: false
+jobs:
+  center-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: '77b058260a9bffad20440a8650d44c1f38b972ba'
+          fetch-depth: 4
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Atlas
+          ref: ec2a48aecb2efe1ca3a97739977be6992d4b8a60
+          path: vendor/atlas
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Br-test
+          ref: 7cfb17870042cac824644140b7f0a587e244a20e
+          path: vendor/brtest
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact presentation source and management evidence/navigation
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '77b058260a9bffad20440a8650d44c1f38b972ba'
+          python3 - <<'PY'
+          import subprocess
+          paths=set(subprocess.check_output(['git','diff','--name-only','68de0506c1147b3dd2f84d29ba9daab0660eedda','HEAD'],text=True).splitlines())
+          expected={'src/ManagementResultPanel.tsx','src/management-result-document.mjs','tests/management-result-document.test.mjs'}
+          assert paths==expected, 'CENTER_PRESENTATION_SCOPE_CHANGED'
+          print('CENTER_PRESENTATION_SCOPE=PASS')
+          PY
+          node --test tests/management-result-document.test.mjs tests/management-overview.test.mjs tests/workspace-result-review.test.mjs
+      - name: Existing full Center source regression and TypeScript Vite
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+          npm run build
+
+  original-t3:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: '2a2cb7c8b3a6d38255ae09ffe356eef45c147718'
+          path: private-t3
+          fetch-depth: 2
+          token: ${{ secrets.T3 || secrets.DOMEN }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Original verified review title projection and existing management regression
+        shell: bash
+        working-directory: private-t3
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '2a2cb7c8b3a6d38255ae09ffe356eef45c147718'
+          python3 - <<'PY'
+          import subprocess
+          paths=set(subprocess.check_output(['git','diff','--name-only','5b79c20eddf52de4b2db8cb3bcc7a2e91ef14ed1','HEAD'],text=True).splitlines())
+          assert paths=={'interop/management-result-inbox.mjs','tests/management-result-inbox.test.mjs'},'T3_INBOX_SCOPE_CHANGED'
+          print('ADMIN06_T3_INBOX_SCOPE=PASS')
+          PY
+          log="$RUNNER_TEMP/admin06-inbox-private.log"
+          result=0
+          node --test tests/management-result-inbox.test.mjs tests/management-decision-receipt.test.mjs tests/management-task-inventory.test.mjs tests/control-admin-interop.test.mjs >"$log" 2>&1 || result=$?
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true
+          if [ "$result" -ne 0 ]; then echo ADMIN06_T3_INBOX_REGRESSION_FAIL; exit 1; fi
+          echo ADMIN06_T3_INBOX_TITLE=PASS
+      - name: Remove private source and logs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private-t3" "$RUNNER_TEMP/admin06-inbox-private.log"
+          test ! -e "$GITHUB_WORKSPACE/private-t3"
+          test ! -e "$RUNNER_TEMP/admin06-inbox-private.log"
