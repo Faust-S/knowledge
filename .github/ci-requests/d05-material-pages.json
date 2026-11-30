@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-material-pages",
+  "prepared_sha": "02d52df001afb5437f9875fa7bcf2ad6541cae05",
+  "profile": "0.4.0-evidence-attempt-native-freeze",
+  "revisions": {
+    "site": "aada5bdeea6d77c3485fdb3beb451c4ca0d480fd",
+    "subject": "7106fe2fda18851a4536a677033af5cf5e84f51f",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
