@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "akis-matrix-native",
+  "prepared_sha": "024374226455c8917a4c4d367d9ad3c49e925c4b",
+  "profile": "s04-successor-verifier-only",
+  "revisions": {
+    "science": "59e9f5dfb224cc27c011e4fdc1bffc3574cde17f"
+  }
+}
