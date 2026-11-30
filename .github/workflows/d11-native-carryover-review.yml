@@ -15,7 +15,7 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Admit exact request
-        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-native-carryover-review --profile native-carryover-review --revision domain=8736a2e6d00c889e33ee33bb47f0cb201d7f629a --revision site=f3a773148a0206436a2744dfcbb4ce54993dce2b
+        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-native-carryover-review --profile native-carryover-review --revision domain=8736a2e6d00c889e33ee33bb47f0cb201d7f629a --revision site=8676730771c0e5cc54201851644825e2560292ff
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: f3a773148a0206436a2744dfcbb4ce54993dce2b
+          ref: 8676730771c0e5cc54201851644825e2560292ff
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -38,7 +38,7 @@ jobs:
         run: |
           set -eu
           test "$(git -C domain rev-parse HEAD)" = "8736a2e6d00c889e33ee33bb47f0cb201d7f629a"
-          test "$(git -C site rev-parse HEAD)" = "f3a773148a0206436a2744dfcbb4ce54993dce2b"
+          test "$(git -C site rev-parse HEAD)" = "8676730771c0e5cc54201851644825e2560292ff"
           python - <<'PY'
           import json, subprocess
           from pathlib import Path
