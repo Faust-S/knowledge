@@ -26,7 +26,7 @@ const employee=(id,person)=>{
  }};
 };
 function setup({wrongManager=false,lostAck=false,pretrustEmployees=true,
- graphKernel=false,workflowTaskCeiling=false}={}){
+ graphKernel=false,workflowTaskCeiling=false,management=false}={}){
  const fixture=model(),north=fixture.all.north,
    auth=fixture.policy.authorities['issuer:north'];
  const alice=employee('key:buyer-alice','person:alice'),
@@ -52,6 +52,18 @@ function setup({wrongManager=false,lostAck=false,pretrustEmployees=true,
   'workspace.create':'ACTION','workspace.exchange.import':'ACTION',
    'workspace.exchange.export':'DATA'
  });
+ if(management){
+  const add=(target,values)=>{for(const value of values)
+   if(!target.includes(value))target.push(value);};
+  add(auth.roles,['reviewer']);
+  add(auth.rightClasses,['ACCEPTANCE']);
+  add(auth.actions,['activity.read','task.assign','package.accept','package.reject','application.apply']);
+  add(auth.purposes,['activity.read','package-reconciliation','application']);
+  Object.assign(fixture.policy.actionCatalog,{
+   'activity.read':'DATA','task.assign':'ACTION','package.accept':'ACCEPTANCE',
+   'package.reject':'ACCEPTANCE','application.apply':'ACTION'
+  });
+ }
  // The Kernel's immutable initial trust anchor must match the expanded
  // fixture policy exactly. The test-only model keeps an independent copy.
  fixture.state.policy=structuredClone(fixture.policy);
@@ -907,6 +919,242 @@ test('return-export revocation is retained by original signed registry; no new r
  await assert.rejects(s.owner.issueWorkspaceGrantSet({...args,returnExport:true}),
   {code:'T3_EMPLOYEE_WORKSPACE_RIGHTS_EXIST_USE_READBACK'});
  assert.equal(s.graphCalls.length,initial);
+});
+
+async function enrolledManagement(){
+ const s=setup({graphKernel:true,management:true});await s.init();
+ const started=await s.owner.begin(s.input(s.alice));
+ const enrolled=await s.owner.complete({enrollmentId:started.enrollmentId,
+  employeeProof:makeProof(started.request,started.challenge,NOW,s.alice.signer,'TEST')});
+ const args={organizationId:'org:north',employeePersonId:'person:alice',
+  enrollmentId:started.enrollmentId,managerPersonId:'person:operator',
+  managerGrantId:'grant:admin-north'};
+ const before=await s.owner.readManagementGrantSet(args);
+ return {s,args,enrolled,before};
+}
+test('management groups are separate original signed rights for an independent holder',async()=>{
+ const {s,args,enrolled,before}=await enrolledManagement();
+ assert.deepEqual(before.groupStates,{observe:'NOT_ISSUED',issue:'NOT_ISSUED',
+  review:'NOT_ISSUED',apply:'NOT_ISSUED',provision:'NOT_ISSUED',receive:'NOT_ISSUED'});
+ const initial=s.graphCalls.length;
+ const request={...args,confirmed:true,groups:['observe','issue','review','apply'],
+  ttlSeconds:300,expectedRegistryDigest:before.registryDigest};
+ await assert.rejects(s.owner.issueManagementGrantSet({...request,confirmed:false}),
+  {code:'T3_EMPLOYEE_MANAGEMENT_EXPLICIT_APPROVAL_REQUIRED'});
+ await assert.rejects(s.owner.issueManagementGrantSet({...request,groups:['access']}),
+  {code:'T3_EMPLOYEE_MANAGEMENT_GROUP_INVALID'});
+ await assert.rejects(s.owner.issueManagementGrantSet({...request,expectedRegistryDigest:'0'.repeat(64)}),
+  {code:'T3_EMPLOYEE_MANAGEMENT_REGISTRY_CHANGED'});
+ await assert.rejects(s.owner.issueManagementGrantSet({...request,ttlSeconds:601}),
+  {code:'T3_EMPLOYEE_MANAGEMENT_TTL_OUTSIDE_AUTHORITY'});
+ assert.equal(s.graphCalls.length,initial);
+ const issued=await s.owner.issueManagementGrantSet(request);
+ assert.equal(s.graphCalls.length,initial+1);
+ assert.equal(issued.grantIds.length,5);
+ assert.deepEqual(issued.groupStates,{observe:'SIGNED_ACTIVE',issue:'SIGNED_ACTIVE',
+  review:'SIGNED_ACTIVE',apply:'SIGNED_ACTIVE',provision:'NOT_ISSUED',receive:'NOT_ISSUED'});
+ assert.equal(issued.independentManagementSession,false);
+ assert.equal(issued.authorizationEstablished,false);
+ assert.equal(issued.invitationDelivered,false);
+ const state=await s.registry.readState();
+ const expected={
+  'management-workspace-read':['DATA','ws:north',['workspace.read']],
+  'management-activity-read':['DATA','ws:north',['activity.read']],
+  'management-task-assign':['ACTION','ws:north',['task.assign']],
+  'management-review':['ACCEPTANCE','workspace:ws:north',['package.accept','package.reject']],
+  'management-apply':['ACTION','ws:north',['application.apply']]
+ };
+ for(const [key,[rightClass,resource,actions]] of Object.entries(expected)){
+  const attachment=issued.attachments[key];
+  const grant=state.grants[attachment.grantId].payload;
+  assert.equal(grant.holderId,'person:alice');
+  assert.equal(grant.remainingDepth,0);
+  assert.equal(grant.rightClass,rightClass);
+  assert.deepEqual(grant.resources,[resource]);
+  assert.deepEqual(grant.actions,actions);
+  assert.equal(attachment.enrollment.payload.credentialPublicKeyRef,s.alice.signer.keyId);
+ }
+ // Reuse the original organizational-operation gate with the independent
+ // holder's own proof, not the manager's key or a role-name shortcut.
+ const a=issued.attachments['management-review'];
+ const profile={...s.north.profile,personId:'person:alice',
+  personalDataRootId:'root:personal:alice',personalPublicKeyRefs:['key:personal-alice']};
+ const selection={...s.north.selection,personId:'person:alice',
+  selectionId:'selection:alice:review',membershipId:a.membership.membershipId,
+  grantId:a.grantId,selectedAt:iso(NOW)};
+ const descriptors={
+  organizations:[s.north.descriptors.organizations[0]],
+  workspaces:[s.north.descriptors.workspaces[0]],
+  memberships:[a.membership],grants:[a.binding]
+ };
+ const inputs={profile,selection,descriptors,credential:a.credential,
+  enrollment:a.enrollment,asOf:iso(NOW),operation:{
+   operationId:'management:alice:review',productId:'IWXA_ADMIN_CENTER',
+   audience:'host:t3',resource:'workspace:ws:north',action:'package.accept',
+   purpose:'package-reconciliation',payloadDigest:'a'.repeat(64)
+ }};
+ const gate=createOrganizationalOperationGate({registry:s.registry});
+ const preview=await gate.preview(inputs),challenge='management-review-proof-challenge';
+ const auth={now:iso(NOW),challenge,
+  proof:makeProof(preview.request,challenge,NOW,s.alice.signer,'TEST')};
+ assert.equal((await gate.authorize(inputs,auth)).outcome,'PERMITTED');
+ assert.equal((await gate.authorize(inputs,{...auth,
+  proof:makeProof(preview.request,challenge,NOW,s.bob.signer,'TEST')})).allowed,false);
+ assert.equal((await gate.authorize({...inputs,operation:{...inputs.operation,
+  resource:'workspace:ws:south'}},auth)).allowed,false);
+ assert.equal((await gate.authorize({...inputs,operation:{...inputs.operation,
+  action:'application.apply',resource:'ws:north',purpose:'application'}},auth)).allowed,false);
+ const worker=await s.owner.readEnrollment(args);
+ assert.deepEqual(worker.grants,[enrolled.grantIds.work,enrolled.grantIds.export].sort());
+ assert.deepEqual((await s.owner.readManagementGrantSet(args)).grantIds,issued.grantIds);
+ await assert.rejects(s.owner.issueManagementGrantSet({...request,
+  expectedRegistryDigest:issued.registryDigest}),
+  {code:'T3_EMPLOYEE_MANAGEMENT_EXISTING_OR_UNAVAILABLE_USE_READBACK'});
+ assert.equal(s.graphCalls.length,initial+1);
+});
+test('management grant lost ACK is recovered from signed registry without reissue',async()=>{
+ const {s,args,before}=await enrolledManagement();
+ const initial=s.graphCalls.length,request={...args,confirmed:true,
+  groups:['review'],ttlSeconds:300,expectedRegistryDigest:before.registryDigest};
+ s.loseNext();
+ await assert.rejects(s.owner.issueManagementGrantSet(request),
+  /SIMULATED_LOST_ACK_AFTER_KERNEL_COMMIT/);
+ const recovered=await s.owner.readManagementGrantSet(args);
+ assert.equal(recovered.groupStates.review,'SIGNED_ACTIVE');
+ assert.equal(recovered.groupStates.apply,'NOT_ISSUED');
+ assert.equal(recovered.grantIds.length,1);
+ await assert.rejects(s.owner.issueManagementGrantSet({...request,
+  expectedRegistryDigest:recovered.registryDigest}),
+  {code:'T3_EMPLOYEE_MANAGEMENT_OUTCOME_UNKNOWN_READBACK'});
+ assert.equal(s.graphCalls.length,initial+1);
+});
+
+test('director authorizes one independent assigner to send Task only to a named enrolled employee',async()=>{
+ const s=setup({graphKernel:true,management:true,pretrustEmployees:false});await s.init();
+ const enrolled={};
+ for(const employee of [s.alice,s.bob]){
+  await s.registry.admitProofCredential(trustProof(s,{employee,proofSigner:employee.signer}));
+  const start=await s.owner.begin(s.input(employee));
+  enrolled[employee.record.subjectId]=await s.owner.complete({enrollmentId:start.enrollmentId,
+    employeeProof:makeProof(start.request,start.challenge,NOW,employee.signer,'TEST')});
+ }
+ const a=enrolled['person:alice'],b=enrolled['person:bob'];
+ const base={organizationId:'org:north',managerPersonId:'person:operator',managerGrantId:'grant:admin-north'};
+ const args={...base,employeePersonId:'person:bob',enrollmentId:b.enrollmentId,
+  assignerPersonId:'person:alice',assignerEnrollmentId:a.enrollmentId,confirmed:true};
+ const intent=async()=>({...args,expectedRegistryDigest:digest(await s.registry.readState())});
+ const initial=s.graphCalls.length;
+ await assert.rejects(s.owner.issueTaskGrant(await intent()),{code:'T3_EMPLOYEE_TASK_DELEGATED_ASSIGNMENT_REQUIRED'});
+ assert.equal(s.graphCalls.length,initial);
+ await s.owner.issueManagementGrantSet({...base,employeePersonId:'person:alice',
+  enrollmentId:a.enrollmentId,groups:['issue'],ttlSeconds:300,confirmed:true,
+  expectedRegistryDigest:digest(await s.registry.readState())});
+ const before=s.graphCalls.length;
+ await assert.rejects(s.owner.issueTaskGrant({...await intent(),confirmed:false}),
+  {code:'T3_EMPLOYEE_TASK_DELEGATED_INTENT_REQUIRED'});
+ await assert.rejects(s.owner.issueTaskGrant({...await intent(),expectedRegistryDigest:'0'.repeat(64)}),
+  {code:'T3_EMPLOYEE_TASK_DELEGATED_INTENT_REQUIRED'});
+ assert.equal(s.graphCalls.length,before);
+ const exported=await s.owner.issueTaskGrant(await intent());
+ assert.equal(s.graphCalls.length,before+1);
+ const grant=exported.grant.payload;
+ assert.equal(grant.holderId,'person:alice');
+ assert.equal(grant.rightClass,'DATA');
+ assert.deepEqual(grant.actions,['package.export']);
+ assert.deepEqual(grant.resources,['workspace:ws:north','subject:org:north','recipient:person:bob','field:task','operation:UPSERT']);
+ assert.equal(grant.remainingDepth,0);
+ assert.equal(grant.expiresAt,iso(NOW+300000));
+ assert.equal(exported.taskSigned,false);
+ assert.equal(exported.taskDelivered,false);
+ assert.equal((await s.owner.readTaskGrant({...base,employeePersonId:'person:bob',
+  enrollmentId:b.enrollmentId,managerPersonId:'person:alice'})).grantId,grant.id);
+ const state=await s.registry.readState();
+ const req={id:'task:delegated-export',actorId:'person:alice',principalId:'org:north',roleId:'assigner',
+  grantId:grant.id,audience:'host:t3',resource:'recipient:person:bob',action:'package.export',purpose:'assignment',
+  realmId:'realm:iwxa',operationDigest:'f'.repeat(64)};
+ const allowed=(request,signer)=>{const challenge='independent-management-recipient-proof';return evaluate(request,state,{
+  now:iso(NOW),challenge,proof:makeProof(request,challenge,NOW,signer,'TEST'),timeAssurance:'LOCAL_BEST_EFFORT'}).allowed;};
+ assert.equal(allowed(req,s.alice.signer),true);
+ assert.equal(allowed(req,s.bob.signer),false);
+ assert.equal(allowed({...req,resource:'recipient:person:operator'},s.alice.signer),false);
+ assert.equal(allowed({...req,action:'grant.issue'},s.alice.signer),false);
+ assert.deepEqual((await s.owner.readEnrollment({organizationId:'org:north',employeePersonId:'person:alice',
+  enrollmentId:a.enrollmentId})).grants,[a.grantIds.work,a.grantIds.export].sort());
+ await assert.rejects(s.owner.issueTaskGrant(await intent()),{code:'T3_EMPLOYEE_TASK_GRANT_EXISTS_USE_READBACK'});
+ assert.equal(s.graphCalls.length,before+1);
+});
+
+test('management receipt provisioning is independently issued under original workspace onboarding, not inferred from Apply',async()=>{
+ const {s,args,before}=await enrolledManagement();
+ const apply=await s.owner.issueManagementGrantSet({...args,confirmed:true,groups:['apply'],
+  ttlSeconds:300,expectedRegistryDigest:before.registryDigest});
+ assert.equal(apply.groupStates.provision,'NOT_ISSUED');
+ assert.equal(apply.attachments['management-provision'],undefined);
+ const initial=s.graphCalls.length;
+ const provision=await s.owner.issueManagementGrantSet({...args,confirmed:true,groups:['provision'],
+  ttlSeconds:300,expectedRegistryDigest:apply.registryDigest});
+ assert.equal(s.graphCalls.length,initial+1);
+ assert.equal(provision.groupStates.provision,'SIGNED_ACTIVE');
+ assert.equal(provision.groupStates.apply,'SIGNED_ACTIVE');
+ assert.equal(provision.grantIds.length,2);
+ const a=provision.attachments['management-provision'],state=await s.registry.readState();
+ const g=state.grants[a.grantId].payload;
+ assert.equal(g.holderId,'person:alice');assert.equal(g.rightClass,'ACTION');assert.equal(g.remainingDepth,0);
+ assert.deepEqual(g.actions,['workspace.create']);assert.deepEqual(g.purposes,['workspace.onboarding']);
+ assert.deepEqual(g.resources,['ws:north']);
+ assert.ok(g.evidenceRefs.includes('management-right:management-provision'));
+ assert.equal(a.enrollment.payload.credentialPublicKeyRef,s.alice.signer.keyId);
+ const profile={...s.north.profile,personId:'person:alice',personalDataRootId:'root:personal:alice',
+  personalPublicKeyRefs:['key:personal-alice']};
+ const inputs={profile,selection:{...s.north.selection,personId:'person:alice',
+   selectionId:'selection:alice:provision',membershipId:a.membership.membershipId,grantId:a.grantId,selectedAt:iso(NOW)},
+  descriptors:{organizations:[s.north.descriptors.organizations[0]],workspaces:[s.north.descriptors.workspaces[0]],
+   memberships:[a.membership],grants:[a.binding]},credential:a.credential,enrollment:a.enrollment,asOf:iso(NOW),
+  operation:{operationId:'management:alice:provision',productId:'IWXA_ADMIN_CENTER',audience:'host:t3',
+   resource:'ws:north',action:'workspace.create',purpose:'workspace.onboarding',payloadDigest:'b'.repeat(64)}};
+ const gate=createOrganizationalOperationGate({registry:s.registry});
+ const preview=await gate.preview(inputs),challenge='management-provision-proof-challenge';
+ const auth={now:iso(NOW),challenge,proof:makeProof(preview.request,challenge,NOW,s.alice.signer,'TEST')};
+ assert.equal((await gate.authorize(inputs,auth)).outcome,'PERMITTED');
+ assert.equal((await gate.authorize({...inputs,operation:{...inputs.operation,action:'application.apply',purpose:'application'}},auth)).allowed,false);
+});
+
+test('manager business Workspace intake issues only two original scoped ACTION rights, independent of receipt provision and worker write',async()=>{
+ const {s,args,before}=await enrolledManagement();
+ const issued=await s.owner.issueManagementGrantSet({...args,confirmed:true,groups:['receive'],
+  ttlSeconds:300,expectedRegistryDigest:before.registryDigest});
+ assert.equal(issued.groupStates.receive,'SIGNED_ACTIVE');
+ for(const k of ['observe','issue','review','apply','provision'])assert.equal(issued.groupStates[k],'NOT_ISSUED');
+ assert.equal(issued.grantIds.length,2);
+ assert.deepEqual(Object.keys(issued.attachments).sort(),['management-business-create','management-workspace-import']);
+ const state=await s.registry.readState();
+ for(const [kind,action,purpose] of [
+   ['management-business-create','workspace.create','workspace.onboarding'],
+   ['management-workspace-import','workspace.exchange.import','workspace.exchange.import']]){
+  const a=issued.attachments[kind],g=state.grants[a.grantId].payload;
+  assert.equal(g.holderId,'person:alice');assert.equal(g.rightClass,'ACTION');assert.equal(g.remainingDepth,0);
+  assert.deepEqual(g.actions,[action]);assert.deepEqual(g.resources,['ws:north']);assert.deepEqual(g.purposes,[purpose]);
+  assert.ok(g.evidenceRefs.includes('management-right:'+kind));
+  assert.equal(a.enrollment.payload.credentialPublicKeyRef,s.alice.signer.keyId);
+  const profile={...s.north.profile,personId:'person:alice',personalDataRootId:'root:personal:alice',personalPublicKeyRefs:['key:personal-alice']};
+  const input={profile,selection:{...s.north.selection,personId:'person:alice',
+    selectionId:'selection:alice:'+kind,membershipId:a.membership.membershipId,grantId:a.grantId,selectedAt:iso(NOW)},
+    descriptors:{organizations:[s.north.descriptors.organizations[0]],workspaces:[s.north.descriptors.workspaces[0]],
+      memberships:[a.membership],grants:[a.binding]},credential:a.credential,enrollment:a.enrollment,asOf:iso(NOW),
+    operation:{operationId:'operation:'+kind,productId:'IWXA_ADMIN_CENTER',audience:'host:t3',resource:'ws:north',
+      action,purpose,payloadDigest:'c'.repeat(64)}};
+  const gate=createOrganizationalOperationGate({registry:s.registry});
+  const preview=await gate.preview(input),challenge='management-business-intake-proof';
+  const auth={now:iso(NOW),challenge,proof:makeProof(preview.request,challenge,NOW,s.alice.signer,'TEST')};
+  assert.equal((await gate.authorize(input,auth)).outcome,'PERMITTED');
+  assert.equal((await gate.authorize({...input,operation:{...input.operation,resource:'ws:south'}},auth)).allowed,false);
+  assert.equal((await gate.authorize({...input,operation:{...input.operation,action:'object.write',purpose:'workspace.work'}},auth)).allowed,false);
+ }
+ assert.deepEqual((await s.owner.readWorkspaceGrantSet(args)).state,'ORIGINAL_EMPLOYEE_WORKSPACE_RIGHTS_NOT_FOUND');
+ const cold=await s.owner.readManagementGrantSet(args);
+ assert.equal(cold.groupStates.receive,'SIGNED_ACTIVE');assert.deepEqual(cold.grantIds,issued.grantIds);
+ await assert.rejects(s.owner.issueManagementGrantSet({...args,confirmed:true,groups:['receive'],
+   ttlSeconds:300,expectedRegistryDigest:cold.registryDigest}),{code:'T3_EMPLOYEE_MANAGEMENT_EXISTING_OR_UNAVAILABLE_USE_READBACK'});
 });
 
 

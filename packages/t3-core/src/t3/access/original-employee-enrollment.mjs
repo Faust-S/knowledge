@@ -535,7 +535,8 @@ export function createOriginalEmployeeEnrollmentOwner({
     finally{taskGrantInFlight=false;}
   }
   async function issueTaskGrantOnce({organizationId,employeePersonId,enrollmentId,
-    managerPersonId,managerGrantId,taskProfileVersion='1'}={}){
+    managerPersonId,managerGrantId,taskProfileVersion='1',assignerPersonId=null,assignerEnrollmentId=null,
+    expectedRegistryDigest=null,confirmed=false}={}){
     checkTaskProfile(taskProfileVersion);
     id(organizationId);id(employeePersonId);id(enrollmentId);
     id(managerPersonId);id(managerGrantId);
@@ -544,8 +545,32 @@ export function createOriginalEmployeeEnrollmentOwner({
       'T3_EMPLOYEE_TASK_GRANT_TRUSTED_SCOPE_REQUIRED');
     const at=now(),saved=await state(),org=pinnedOrganization;
     const enrolled=reconstruct({saved,employeePersonId,enrollmentId,at});
+    const delegated=assignerPersonId!==null||assignerEnrollmentId!==null;
+    let assignment=null,holder=null;
+    if(delegated){
+      check(taskProfileVersion==='1','T3_EMPLOYEE_TASK_DELEGATED_PROFILE_UNSUPPORTED');
+      id(assignerPersonId);id(assignerEnrollmentId);
+      check(confirmed===true&&assignerPersonId!==managerPersonId&&
+        assignerPersonId!==employeePersonId&&
+        /^[a-f0-9]{64}$/.test(expectedRegistryDigest??'')&&digest(saved)===expectedRegistryDigest,
+        'T3_EMPLOYEE_TASK_DELEGATED_INTENT_REQUIRED');
+      holder=reconstruct({saved,employeePersonId:assignerPersonId,enrollmentId:assignerEnrollmentId,
+        at,signEnrollment:false});
+      const rights=managementGrantReadback({organizationId,employeePersonId:assignerPersonId,
+        enrollmentId:assignerEnrollmentId,saved,at});
+      check(rights.groupStates.issue==='SIGNED_ACTIVE',
+        'T3_EMPLOYEE_TASK_DELEGATED_ASSIGNMENT_REQUIRED');
+      assignment=saved.grants[rights.attachments['management-task-assign'].grantId].payload;
+      const validHolderKey=(key,person)=>key?.subjectId===person&&key.status==='ACTIVE'&&
+        key.uses.includes('PROOF')&&!key.uses.some(use=>['GRANT','STATUS','LICENSE','LICENSE_STATUS'].includes(use))&&
+        timestamp(key.notBefore)<=at&&at<timestamp(key.expiresAt);
+      check(validHolderKey(saved.policy.keys[holder.credentialPublicKeyRef],assignerPersonId)&&
+        validHolderKey(saved.policy.keys[enrolled.credentialPublicKeyRef],employeePersonId),
+        'T3_EMPLOYEE_TASK_DELEGATED_HOLDER_KEY_REQUIRED');
+    }else check(expectedRegistryDigest===null,'T3_EMPLOYEE_TASK_DELEGATED_INTENT_REQUIRED');
+    const recipientOfRight=delegated?assignerPersonId:managerPersonId;
     const previous=relatedTaskGrants(saved,{enrollmentId,employeePersonId,
-      managerPersonId,taskProfileVersion});
+      managerPersonId:recipientOfRight,taskProfileVersion});
     check(previous.length===0,'T3_EMPLOYEE_TASK_GRANT_EXISTS_USE_READBACK');
     const authority=saved.policy.authorities[org.issuerAuthorityId];
     const resources=taskRecipientResources(org,employeePersonId,taskProfileVersion);
@@ -580,7 +605,9 @@ export function createOriginalEmployeeEnrollmentOwner({
       operationDigest:digest({schema:'IWXA_T3_ORIGINAL_EMPLOYEE_TASK_DATA_INTENT/1',
         organizationId,employeePersonId,enrollmentId,managerPersonId,
         managerGrantId,workGrantId:enrolled.grantIds.work,
-        ...(taskProfileVersion==='2'?{taskProfileVersion}:{}),resources})
+        ...(taskProfileVersion==='2'?{taskProfileVersion}:{}),resources,...(delegated?{assignerPersonId,assignerEnrollmentId,
+          assignmentGrantId:assignment.id,assignerCredentialKeyId:holder.credentialPublicKeyRef,
+          expectedRegistryDigest}:{})})
     };
     const challenge=randomUUID()+randomUUID();
     const managerProof=await proveManager({
@@ -592,13 +619,17 @@ export function createOriginalEmployeeEnrollmentOwner({
     check(decision.allowed===true&&decision.outcome==='PERMITTED',
       'T3_EMPLOYEE_TASK_MANAGER_NOT_AUTHORIZED');
     const ttlSeconds=Math.min(authority.maxTtlSeconds,86400,
+      ...(delegated?[timestamp(assignment.expiresAt),timestamp(saved.grants[holder.grantIds.work].payload.expiresAt),
+        timestamp(saved.policy.keys[holder.credentialPublicKeyRef].expiresAt),
+        timestamp(saved.policy.keys[enrolled.credentialPublicKeyRef].expiresAt)]
+        .map(until=>Math.floor((until-at)/1000)):[]),
       Math.floor((timestamp(enrolled.workGrant.payload.expiresAt)-at)/1000),
       Math.floor((timestamp(manager.expiresAt)-at)/1000),
       Math.floor((timestamp(issuerKey.expiresAt)-at)/1000));
     check(ttlSeconds>0,'T3_EMPLOYEE_TASK_GRANT_EXPIRY');
     const grantId='grant:'+randomUUID();
     const grant=coreGrant(saved,{id:grantId,organization:org,
-      employeePersonId,holderId:managerPersonId,roleId:'assigner',
+      employeePersonId,holderId:recipientOfRight,roleId:'assigner',
       rightClass:'DATA',resources,actions:['package.export'],
       purposes:['assignment'],ttlSeconds,enrollmentId,now:at,
       credentialKeyId:enrolled.credentialPublicKeyRef,
@@ -607,7 +638,10 @@ export function createOriginalEmployeeEnrollmentOwner({
         'task-recipient:'+employeePersonId,
         ...(taskProfileVersion==='2'?['task-profile:2']:[]),
         'employee-credential:'+enrolled.credentialPublicKeyRef,
-        'manager-approval:'+digest(decision)]});
+        'manager-approval:'+digest(decision),
+        ...(delegated?['management-task-export:'+assignerEnrollmentId,
+          'management-assignment-grant:'+assignment.id,
+          'management-holder-credential:'+holder.credentialPublicKeyRef]:[])]});
     const signed=signRecord(grant,issuerSigner);
     try{verifyRecord(signed,saved.policy,at,'GRANT');}
     catch{refuse('T3_EMPLOYEE_TASK_GRANT_ISSUER_SIGNATURE_INVALID');}
@@ -628,10 +662,13 @@ export function createOriginalEmployeeEnrollmentOwner({
     next.statusFloor[authorityId]=sequence;
     // From this point a lost response can follow the original Kernel write.
     // NEVER automatically issue a replacement under another grant ID.
+    if(delegated)check(digest(await state())===expectedRegistryDigest&&
+      timestamp(decision.validUntil)>now(),'T3_EMPLOYEE_TASK_DELEGATED_INTENT_CHANGED');
     taskGrantAttempted=true;
-    const kernelReceipt=await registry.commitSignedState(next);
+    const kernelReceipt=await registry.commitSignedState(next,
+      ...(delegated?[{expectedStateDigest:expectedRegistryDigest}]:[]));
     const readback=await readTaskGrant({
-      organizationId,employeePersonId,enrollmentId,managerPersonId,taskProfileVersion});
+      organizationId,employeePersonId,enrollmentId,managerPersonId:recipientOfRight,taskProfileVersion});
     check(readback.state==='ORIGINAL_MANAGER_TASK_DATA_ACTIVE'&&
       readback.grantId===grantId&&readback.statusSequence===sequence,
       'T3_EMPLOYEE_TASK_GRANT_ORIGINAL_READBACK_UNKNOWN');
@@ -892,12 +929,269 @@ export function createOriginalEmployeeEnrollmentOwner({
     return Object.freeze({...recovered,kernelReceipt});
   }
 
+
+  // Management rights are additional original grant/membership/credential
+  // attachments for the SAME independently proved person. The base worker
+  // enrollment and its two grants are not rewritten. These exact actions
+  // have an existing T3 contract; organization-wide administration, seats,
+  // staff admission and Atlas coordination need their own product ports.
+  const managementSpecs=Object.freeze([
+    {group:'observe',key:'management-workspace-read',roleId:'reviewer',rightClass:'DATA',
+      actions:['workspace.read'],purpose:'workspace.read',resource:trustedWorkspaceId},
+    {group:'observe',key:'management-activity-read',roleId:'reviewer',rightClass:'DATA',
+      actions:['activity.read'],purpose:'activity.read',resource:trustedWorkspaceId},
+    {group:'issue',key:'management-task-assign',roleId:'assigner',rightClass:'ACTION',
+      actions:['task.assign'],purpose:'assignment',resource:trustedWorkspaceId},
+    {group:'review',key:'management-review',roleId:'reviewer',rightClass:'ACCEPTANCE',
+      actions:['package.accept','package.reject'],purpose:'package-reconciliation',
+      resource:'workspace:'+trustedWorkspaceId},
+    {group:'apply',key:'management-apply',roleId:'reviewer',rightClass:'ACTION',
+      actions:['application.apply'],purpose:'application',resource:trustedWorkspaceId},
+    {group:'provision',key:'management-provision',roleId:'reviewer',rightClass:'ACTION',
+      actions:['workspace.create'],purpose:'workspace.onboarding',resource:trustedWorkspaceId},
+    // Distinct from administrative receipt provisioning and ordinary worker
+    // write rights. The independent holder can prepare the one business
+    // Workspace and merge a complete package through the original Exchange.
+    {group:'receive',key:'management-business-create',roleId:'reviewer',rightClass:'ACTION',
+      actions:['workspace.create'],purpose:'workspace.onboarding',resource:trustedWorkspaceId},
+    {group:'receive',key:'management-workspace-import',roleId:'reviewer',rightClass:'ACTION',
+      actions:['workspace.exchange.import'],purpose:'workspace.exchange.import',resource:trustedWorkspaceId}
+  ]);
+  const managementGroups=Object.freeze(['observe','issue','review','apply','provision','receive']);
+  const managementMarker=enrollmentId=>'employee-management-rights:'+enrollmentId;
+  const managementRows=(saved,enrollmentId,employeePersonId)=>Object.values(saved.grants).filter(env=>
+    env?.payload?.holderId===employeePersonId&&
+    env.payload.principalId===pinnedOrganization.organizationId&&
+    env.payload.authorityId===pinnedOrganization.issuerAuthorityId&&
+    env.payload.evidenceRefs?.includes(managementMarker(enrollmentId)));
+  const managementSpecAvailable=(saved,spec)=>{
+    const authority=saved.policy.authorities[pinnedOrganization.issuerAuthorityId];
+    return !!(authority?.principalId===pinnedOrganization.organizationId&&
+      authority.roles.includes(spec.roleId)&&authority.rightClasses.includes(spec.rightClass)&&
+      authority.resources.includes(spec.resource)&&authority.purposes.includes(spec.purpose)&&
+      spec.actions.every(action=>authority.actions.includes(action)&&
+        saved.policy.actionCatalog[action]===spec.rightClass));
+  };
+  function managementGrantReadback({organizationId,employeePersonId,enrollmentId,saved,at}){
+    const enrolled=reconstruct({saved,employeePersonId,enrollmentId,at,signEnrollment:false});
+    const related=managementRows(saved,enrollmentId,employeePersonId);
+    const status=validateStatusSnapshot(pinnedOrganization.issuerAuthorityId,saved,at);
+    const attachments={},groupStates={},grantIds=[];
+    // Unknown or conflicting records must never be interpreted as missing.
+    check(related.every(env=>managementSpecs.some(spec=>
+      env.payload.evidenceRefs.includes('management-right:'+spec.key))),
+      'T3_EMPLOYEE_MANAGEMENT_UNKNOWN_GRANT_HOLD');
+    for(const group of managementGroups){
+      const specs=managementSpecs.filter(spec=>spec.group===group);
+      const matches=specs.map(spec=>related.filter(env=>
+        env.payload.evidenceRefs.includes('management-right:'+spec.key)));
+      if(matches.every(rows=>rows.length===0)){
+        groupStates[group]=specs.every(spec=>managementSpecAvailable(saved,spec))?'NOT_ISSUED':'POLICY_UNAVAILABLE';
+        continue;
+      }
+      if(matches.some(rows=>rows.length!==1)){
+        groupStates[group]='HOLD';continue;
+      }
+      const staged={};let active=true;
+      try{
+        for(let i=0;i<specs.length;i++){
+          const spec=specs[i],env=matches[i][0],g=env.payload;
+          check(g.roleId===spec.roleId&&g.rightClass===spec.rightClass&&
+            g.remainingDepth===0&&g.parentGrantId===null&&g.renewalOf===null&&
+            env.keyId===issuerSigner.keyId&&
+            JSON.stringify(g.actions)===JSON.stringify(spec.actions)&&
+            JSON.stringify(g.resources)===JSON.stringify([spec.resource])&&
+            JSON.stringify(g.purposes)===JSON.stringify([spec.purpose])&&
+            g.evidenceRefs.includes('employee-credential:'+enrolled.credentialPublicKeyRef)&&
+            !g.evidenceRefs.includes('employee-enrollment:'+enrollmentId)&&
+            !grantIds.includes(g.id)&&
+            status.entries.some(row=>row.grantId===g.id&&row.state==='ACTIVE')&&
+            !hasRecordedTombstone(saved,g.id),
+            'T3_EMPLOYEE_MANAGEMENT_GRANT_HOLD');
+          verifyRecord(env,saved.policy,at,'GRANT');
+          verifiedChain(g.id,saved,at);
+          staged[spec.key]=workspaceAttachment({spec,env,saved,enrolled,status,at});
+        }
+      }catch{active=false;}
+      if(!active){groupStates[group]='HOLD';continue;}
+      Object.assign(attachments,staged);
+      grantIds.push(...Object.values(staged).map(row=>row.grantId));
+      groupStates[group]='SIGNED_ACTIVE';
+    }
+    return Object.freeze({schema:'IWXA_T3_ORIGINAL_EMPLOYEE_MANAGEMENT_RIGHTS/1',
+      organizationId,workspaceId:trustedWorkspaceId,employeePersonId,enrollmentId,
+      registryDigest:digest(saved),statusSequence:status.sequence,
+      groupStates:Object.freeze(groupStates),grantIds:Object.freeze(grantIds),
+      attachments:Object.freeze(attachments),originalReadback:true,
+      independentManagementSession:false,authorizationEstablished:false,
+      invitationDelivered:false,safeToReissue:false,productionActivation:false});
+  }
+  async function readManagementGrantSet({organizationId,employeePersonId,enrollmentId}={}){
+    id(organizationId);id(employeePersonId);id(enrollmentId);
+    check(organizationId===pinnedOrganization.organizationId,'T3_EMPLOYEE_MANAGEMENT_SCOPE_CHANGED');
+    const saved=await state();
+    return managementGrantReadback({organizationId,employeePersonId,enrollmentId,saved,at:now()});
+  }
+  let managementRightsBusy=false,managementOutcomeUnknown=false;
+  async function issueManagementGrantSet({organizationId,employeePersonId,enrollmentId,
+    managerPersonId,managerGrantId,groups,ttlSeconds,expectedRegistryDigest,confirmed=false}={}){
+    check(confirmed===true,'T3_EMPLOYEE_MANAGEMENT_EXPLICIT_APPROVAL_REQUIRED');
+    check(!managementRightsBusy&&!managementOutcomeUnknown,'T3_EMPLOYEE_MANAGEMENT_OUTCOME_UNKNOWN_READBACK');
+    id(organizationId);id(employeePersonId);id(enrollmentId);id(managerPersonId);id(managerGrantId);
+    check(organizationId===pinnedOrganization.organizationId&&employeePersonId!==managerPersonId,
+      'T3_EMPLOYEE_MANAGEMENT_SCOPE_CHANGED');
+    check(Array.isArray(groups)&&groups.length>0&&groups.length<=managementGroups.length&&
+      new Set(groups).size===groups.length&&groups.every(group=>managementGroups.includes(group)),
+      'T3_EMPLOYEE_MANAGEMENT_GROUP_INVALID');
+    check(Number.isSafeInteger(ttlSeconds)&&ttlSeconds>0&&/^[a-f0-9]{64}$/.test(expectedRegistryDigest??''),
+      'T3_EMPLOYEE_MANAGEMENT_INTENT_INVALID');
+    managementRightsBusy=true;
+    try{
+      const saved=await state(),at=now(),org=pinnedOrganization,authorityId=org.issuerAuthorityId;
+      check(digest(saved)===expectedRegistryDigest,'T3_EMPLOYEE_MANAGEMENT_REGISTRY_CHANGED');
+      const enrolled=reconstruct({saved,employeePersonId,enrollmentId,at,signEnrollment:false});
+      const prior=managementGrantReadback({organizationId,employeePersonId,enrollmentId,saved,at});
+      check(groups.every(group=>prior.groupStates[group]==='NOT_ISSUED'),
+        'T3_EMPLOYEE_MANAGEMENT_EXISTING_OR_UNAVAILABLE_USE_READBACK');
+      const specs=managementSpecs.filter(spec=>groups.includes(spec.group));
+      check(specs.every(spec=>managementSpecAvailable(saved,spec)),
+        'T3_EMPLOYEE_MANAGEMENT_POLICY_CEILING_REQUIRED');
+      const authority=saved.policy.authorities[authorityId],manager=saved.grants[managerGrantId]?.payload;
+      check(manager?.holderId===managerPersonId&&manager.principalId===organizationId&&
+        manager.authorityId===authorityId&&manager.rightClass==='ADMINISTRATION'&&
+        manager.actions.includes('grant.issue')&&manager.resources.includes('authority:'+authorityId)&&
+        manager.purposes.includes('access-administration'),
+        'T3_EMPLOYEE_MANAGEMENT_MANAGER_GRANT_REQUIRED');
+      const issuerKey=saved.policy.keys[issuerSigner.keyId],employeeKey=saved.policy.keys[enrolled.credentialPublicKeyRef];
+      check(issuerKey?.status==='ACTIVE'&&issuerKey.uses.includes('GRANT')&&issuerKey.uses.includes('STATUS')&&
+        timestamp(issuerKey.notBefore)<=at&&at<timestamp(issuerKey.expiresAt)&&
+        employeeKey?.subjectId===employeePersonId&&employeeKey.status==='ACTIVE'&&
+        employeeKey.uses.includes('PROOF')&&
+        !employeeKey.uses.some(use=>['GRANT','STATUS','LICENSE','LICENSE_STATUS'].includes(use))&&
+        !authority.issuerKeys.includes(enrolled.credentialPublicKeyRef)&&!authority.statusKeys.includes(enrolled.credentialPublicKeyRef)&&
+        timestamp(employeeKey.notBefore)<=at&&at<timestamp(employeeKey.expiresAt),
+        'T3_EMPLOYEE_MANAGEMENT_CREDENTIAL_SCOPE_INVALID');
+      const maximum=Math.min(authority.maxTtlSeconds,
+        Math.floor((timestamp(saved.grants[enrolled.grantIds.work].payload.expiresAt)-at)/1000),
+        Math.floor((timestamp(manager.expiresAt)-at)/1000),
+        Math.floor((timestamp(issuerKey.expiresAt)-at)/1000),
+        Math.floor((timestamp(employeeKey.expiresAt)-at)/1000));
+      check(ttlSeconds<=maximum,'T3_EMPLOYEE_MANAGEMENT_TTL_OUTSIDE_AUTHORITY');
+      const request={id:'employee-management-rights:'+randomUUID(),actorId:managerPersonId,
+        principalId:organizationId,roleId:manager.roleId,grantId:managerGrantId,
+        audience:manager.audience,resource:'authority:'+authorityId,
+        action:'grant.issue',purpose:'access-administration',realmId:org.realmId,
+        operationDigest:digest({schema:'IWXA_T3_ORIGINAL_EMPLOYEE_MANAGEMENT_INTENT/1',
+          organizationId,workspaceId:trustedWorkspaceId,employeePersonId,enrollmentId,
+          managerPersonId,managerGrantId,expectedRegistryDigest,
+          credentialKeyId:enrolled.credentialPublicKeyRef,ttlSeconds,
+          rights:specs.map(spec=>({key:spec.key,roleId:spec.roleId,rightClass:spec.rightClass,
+            actions:spec.actions,resource:spec.resource,purpose:spec.purpose}))})};
+      const challenge=randomUUID()+randomUUID();
+      const proof=await proveManager({request:copy(request),challenge,
+        asOf:iso(at),managerPersonId,organizationId});
+      const decision=evaluate(request,saved,{now:iso(at),challenge,proof,timeAssurance:'LOCAL_BEST_EFFORT'});
+      check(decision.allowed===true&&decision.outcome==='PERMITTED'&&
+        timestamp(decision.validUntil)>now(),'T3_EMPLOYEE_MANAGEMENT_MANAGER_NOT_AUTHORIZED');
+      check(digest(await state())===expectedRegistryDigest,
+        'T3_EMPLOYEE_MANAGEMENT_REGISTRY_CHANGED');
+      const next=copy(saved),granted=[];
+      for(const spec of specs){
+        const grant=coreGrant(saved,{id:'grant:'+randomUUID(),organization:org,
+          employeePersonId,roleId:spec.roleId,rightClass:spec.rightClass,
+          resources:[spec.resource],actions:spec.actions,purposes:[spec.purpose],
+          ttlSeconds,enrollmentId,now:at,credentialKeyId:enrolled.credentialPublicKeyRef,
+          employeeProofDigest:'management-grants-manager-proof',
+          evidenceRefs:[managementMarker(enrollmentId),'management-right:'+spec.key,
+            'employee-credential:'+enrolled.credentialPublicKeyRef,'manager-approval:'+digest(decision)]});
+        const envelope=signRecord(grant,issuerSigner);
+        verifyRecord(envelope,saved.policy,at,'GRANT');
+        next.grants[grant.id]=envelope;granted.push(grant);
+      }
+      const previous=next.statuses[authorityId].payload,sequence=previous.sequence+1;
+      const until=Math.min(at+saved.policy.offlineMaxAgeSeconds*1000,timestamp(issuerKey.expiresAt));
+      check(until>at,'T3_EMPLOYEE_MANAGEMENT_STATUS_WINDOW_INVALID');
+      next.statuses[authorityId]=signRecord({...previous,id:'status:'+randomUUID(),sequence,
+        issuedAt:iso(at),validUntil:iso(until),entries:[...previous.entries,...granted.map(g=>({
+          grantId:g.id,state:'ACTIVE',effectiveAt:iso(at),evidenceRef:managementMarker(enrollmentId)
+        }))].sort((a,b)=>a.grantId.localeCompare(b.grantId))},issuerSigner);
+      next.statusFloor[authorityId]=sequence;
+      // One original Kernel write, with exact CAS. Lost ACK blocks reissue;
+      // original readback remains available and cold reopen is required.
+      check(timestamp(decision.validUntil)>now(),
+        'T3_EMPLOYEE_MANAGEMENT_MANAGER_NOT_AUTHORIZED');
+      managementOutcomeUnknown=true;
+      const kernelReceipt=await registry.commitSignedState(next,{expectedStateDigest:expectedRegistryDigest});
+      const recovered=await readManagementGrantSet({organizationId,employeePersonId,enrollmentId});
+      check(recovered.statusSequence===sequence&&groups.every(group=>recovered.groupStates[group]==='SIGNED_ACTIVE')&&
+        granted.every(g=>recovered.grantIds.includes(g.id)),
+        'T3_EMPLOYEE_MANAGEMENT_ORIGINAL_READBACK_UNKNOWN');
+      managementOutcomeUnknown=false;
+      return Object.freeze({...recovered,kernelReceipt});
+    }finally{managementRightsBusy=false;}
+  }
+
+  // A director's explicit recipient-specific delegation uses the original
+  // Task DATA grant owner. The bounded view never hands an issuer key,
+  // registry snapshot or administrative privilege to the selected assignee.
+  async function readDelegatedTaskGrant({organizationId,assignerPersonId,assignerEnrollmentId,
+    employeePersonId,enrollmentId}={}){
+    [organizationId,assignerPersonId,assignerEnrollmentId,employeePersonId,enrollmentId].forEach(id);
+    check(organizationId===pinnedOrganization.organizationId&&assignerPersonId!==employeePersonId,
+      'T3_EMPLOYEE_TASK_DELEGATED_SCOPE_REQUIRED');
+    const saved=await state(),at=now();
+    const holder=reconstruct({saved,employeePersonId:assignerPersonId,enrollmentId:assignerEnrollmentId,
+      at,signEnrollment:false});
+    const target=reconstruct({saved,employeePersonId,enrollmentId,at,signEnrollment:false});
+    const rights=managementGrantReadback({organizationId,employeePersonId:assignerPersonId,
+      enrollmentId:assignerEnrollmentId,saved,at});
+    const assignment=rights.attachments['management-task-assign']?.grantId??null;
+    const resource=taskRecipientResources(pinnedOrganization,employeePersonId);
+    const rows=relatedTaskGrants(saved,{enrollmentId,employeePersonId,managerPersonId:assignerPersonId});
+    const authority=saved.policy.authorities[pinnedOrganization.issuerAuthorityId],
+      status=validateStatusSnapshot(pinnedOrganization.issuerAuthorityId,saved,at);
+    let recordState='HOLD',grantId=null,expiresAt=null;
+    if(rows.length===0)recordState=assignment===null?'ASSIGNMENT_REQUIRED':
+      resource.every(x=>authority.resources.includes(x))&&authority.roles.includes('assigner')&&
+      authority.rightClasses.includes('DATA')&&authority.actions.includes('package.export')&&
+      authority.purposes.includes('assignment')&&saved.policy.actionCatalog['package.export']==='DATA'
+        ?'NOT_ISSUED':'POLICY_UNAVAILABLE';
+    if(rows.length===1){
+      const env=rows[0],g=env.payload;
+      try{
+        check(assignment!==null&&g.principalId===organizationId&&g.authorityId===pinnedOrganization.issuerAuthorityId&&
+          g.holderId===assignerPersonId&&g.roleId==='assigner'&&g.rightClass==='DATA'&&
+          g.remainingDepth===0&&g.parentGrantId===null&&g.renewalOf===null&&env.keyId===issuerSigner.keyId&&
+          JSON.stringify(g.resources)===JSON.stringify(resource)&&JSON.stringify(g.actions)==='["package.export"]'&&
+          JSON.stringify(g.purposes)==='["assignment"]'&&g.audience===saved.grants[assignment].payload.audience&&
+          g.evidenceRefs.includes('management-task-export:'+assignerEnrollmentId)&&
+          g.evidenceRefs.includes('management-assignment-grant:'+assignment)&&
+          g.evidenceRefs.includes('management-holder-credential:'+holder.credentialPublicKeyRef)&&
+          g.evidenceRefs.includes('employee-credential:'+target.credentialPublicKeyRef)&&
+          timestamp(g.expiresAt)<=timestamp(saved.grants[assignment].payload.expiresAt)&&
+          timestamp(g.expiresAt)<=timestamp(saved.grants[holder.grantIds.work].payload.expiresAt)&&
+          timestamp(g.expiresAt)<=timestamp(saved.grants[target.grantIds.work].payload.expiresAt),
+          'T3_EMPLOYEE_TASK_DELEGATED_GRANT_SCOPE_CHANGED');
+        verifyRecord(env,saved.policy,at,'GRANT');verifiedChain(g.id,saved,at);
+        check(status.entries.some(e=>e.grantId===g.id&&e.state==='ACTIVE')&&!hasRecordedTombstone(saved,g.id),
+          'T3_EMPLOYEE_TASK_DELEGATED_GRANT_HOLD');
+        recordState='SIGNED_ACTIVE';grantId=g.id;expiresAt=g.expiresAt;
+      }catch{/* A retained or ambiguous right is not a missing grant. */}
+    }
+    return Object.freeze({schema:'IWXA_T3_DELEGATED_TASK_DATA_VIEW/1',
+      organizationId,workspaceId:trustedWorkspaceId,assignerPersonId,assignerEnrollmentId,
+      employeePersonId,enrollmentId,registryDigest:digest(saved),statusSequence:status.sequence,
+      recordState,assignmentGrantId:assignment,grantId,expiresAt,
+      originalReadback:true,taskSigned:false,taskDelivered:false});
+  }
+
   const corporateSeats=corporateSeatSource===null?null:createOriginalCorporateSeatOwner({
     registry,issuerSigner,proveManager,trustedOrganization:pinnedOrganization,clock,
     resolveEnrollment:reconstruct,readLicenseState:corporateSeatSource.read,
     installedTrust:corporateSeatSource.installedTrust});
   return Object.freeze({begin,complete,readEnrollment,cancelPending,
-    issueTaskGrant,readTaskGrant,issueWorkspaceGrantSet,readWorkspaceGrantSet,...(corporateSeats?{
+    issueTaskGrant,readTaskGrant,issueWorkspaceGrantSet,readWorkspaceGrantSet,
+    issueManagementGrantSet,readManagementGrantSet,readDelegatedTaskGrant,...(corporateSeats?{
       viewCorporateSeats:corporateSeats.view,changeCorporateSeat:corporateSeats.change,
       enableCorporateSeatPolicy:corporateSeats.enablePolicy,
       readCorporateSeatCommand:corporateSeats.readCommand}: {})});
