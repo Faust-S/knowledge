@@ -239,10 +239,16 @@ export async function qualifyPersonalSignedProtectedLifecycle({
  const imported=await Promise.all(raw.map(row=>independent.client.t1.getObjectRevision(targetWs,row.record.recordId)));
  for(let i=0;i<raw.length;i++){
   const original=raw[i],copy=imported[i];
-  check('signed readback of exact immutable origin '+original.record.recordId,
+  check('signed independent historical identity '+original.record.recordId,
    copy?.record?.refs?.workspaceId===targetWs&&copy.origin?.workspace_id===familyWs&&
-   canonicalStringify(copy.origin.record)===canonicalStringify(original.record)&&
    copy.schema_id===original.schema_id);
+  // Both snapshots are ALREADY canonical wire JSON. canonicalStringify is
+  // the encoder for decoded source values, and intentionally rejects a
+  // reserved $iwxaType in an ordinary object. Compare the full wire shape
+  // with Node's exact structural assertion, as in the existing Exchange
+  // qualification; do not normalize away raw provenance or temporal tags.
+  same('signed readback of exact immutable origin '+original.record.recordId,
+   copy.origin.record,original.record);
   same('signed copy transfer binding '+original.record.recordId,copy.origin.transfers,
    [{source_workspace_id:familyWs,target_workspace_id:targetWs,package_digest:archive.package_digest}]);
  }
