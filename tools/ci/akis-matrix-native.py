@@ -107,8 +107,8 @@ def source(root, tmp):
     if got is None:
         return False
     report, code = got
-    aggregate('GUARD', report, ('checks', 'source_guard_checks', 'pinned_address_checks', 'dated_event_checks'))
-    require(report['checks'] == 92 and report['source_guard_checks'] == 416 and report['pinned_address_checks'] == 31 and report['dated_event_checks'] == 15, 'guard coverage mismatch')
+    aggregate('GUARD', report, ('checks', 'source_guard_checks', 'pinned_address_checks', 'dated_event_checks', 'json_comparison_checks'))
+    require(report['checks'] == 92 and report['source_guard_checks'] == 416 and report['pinned_address_checks'] == 31 and report['dated_event_checks'] == 15 and report['json_comparison_checks'] == 46, 'guard coverage mismatch')
     print('AKIS_GUARD=PASS', flush=True)
     got = execute(root, tmp, 'SOURCE_INDEX', GUARD, ['--source-only'], {'PASS_MATRIX_SOURCE_INDEX'})
     if got is None:
@@ -152,9 +152,14 @@ def regeneration(root, tmp):
     counts = report['change_counts']
     require(set(counts) == {'historical','active','active_index'}, 'comparison categories mismatch')
     aggregate('REGENERATION_DIFF', counts, ('historical','active','active_index'))
+    aggregate('PYTHON_OBJECT_DIFF', report['python_change_counts'], ('historical','active','active_index'))
     require(type(report.get('semantic_equal')) is bool and type(report.get('byte_equal')) is bool, 'invalid comparison equality')
+    digest_equal = report['previous_sha256'] == report['candidate_sha256']
+    print('AKIS_JSON_DIGEST_EQUAL='+('PASS' if digest_equal else 'FAIL'), flush=True)
+    print('AKIS_JSON_BYTES_EQUAL='+('PASS' if report['byte_equal'] else 'FAIL'), flush=True)
+    require(not report['byte_equal'] or (report['semantic_equal'] and digest_equal), 'inconsistent byte comparison')
     print('AKIS_REGENERATION_COMPARISON='+report['status'], flush=True)
-    ok = code == 0 and report['status'] == 'IDENTICAL' and report['semantic_equal'] and report['byte_equal'] and not any(counts.values())
+    ok = code == 0 and report['status'] == 'IDENTICAL' and report['semantic_equal'] and report['byte_equal'] and digest_equal and not any(counts.values())
     print('AKIS_FULL_REGENERATION='+('PASS' if ok else 'FAIL'), flush=True)
     return ok
 
