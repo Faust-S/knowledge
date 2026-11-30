@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-editor-addressed",
+  "prepared_sha": "0f0d858de732841a2337f48dd91f04256f9144b1",
+  "profile": "hop-editor-cross-drawing-fragments",
+  "revisions": {
+    "site": "aecb4d15756a91729b61cc1ca49c88c5dbb3cd65",
+    "subject": "f5e22a130aef40c13248d4e926106aefc1543160",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
