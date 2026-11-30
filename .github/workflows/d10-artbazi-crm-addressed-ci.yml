@@ -1,7 +1,7 @@
-name: D10 linked inquiry and two-deal loss qualification
+name: D10 linked inquiry and saved proposal qualification
 on:
   push:
-    branches: [ci/once/d10-quote-inquiry-loss-81c56f85]
+    branches: [ci/once/d10-quote-inquiry-3d8f1d90]
     paths: [.github/workflows/d10-artbazi-crm-addressed-ci.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 81c56f85714730441cc0cabcfa5cca73ee93db41
+          ref: 3d8f1d9039aa94b451b9d92bd60477cc7da0146e
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -264,7 +264,7 @@ jobs:
             grep -oE 'D10_T3_(BUILD|ASSEMBLY)_PHASE=[A-Z_]+|D10_T3_(INPUT|SHELL)_[A-Z0-9_]+|T3_DOMAIN_OFFLINE_[A-Z0-9_]+|T3_PWA_[A-Z0-9_]+' "$RUNNER_TEMP/d10-t3-https.log" | tail -35 || true
             exit 1
           fi
-      - name: CASE009 loss and CASE010 linked inquiry and saved quote
+      - name: CASE010 linked inquiry and saved quote
         if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
         working-directory: site
         shell: bash
@@ -273,7 +273,7 @@ jobs:
         run: |
           failed=0
           passed=0
-          for script in d10-case009-pipeline-kernel-browser d10-case010-quotes-kernel-browser; do
+          for script in d10-case010-quotes-kernel-browser; do
             log="$RUNNER_TEMP/d10-t3-$script.log"
             if timeout --kill-after=10s 300s node "scripts/tests/$script.mjs" > "$log" 2>&1; then
               echo "D10_ADDRESSED_ROUTE_$script=PASS"
@@ -290,7 +290,7 @@ jobs:
             grep -E '^D10_CASE010_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
             rm -f "$log"
           done
-          echo "D10_ADDRESSED_ROUTES_PASSED=$passed/2"
+          echo "D10_ADDRESSED_ROUTES_PASSED=$passed/1"
           exit "$failed"
       - name: Delete private build logs
         if: always()
