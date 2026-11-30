@@ -1,0 +1,10 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "822325a2fc57ab5305fa0a94f451cd49d72f9c1c",
+  "profile": "agent067-method-authoring",
+  "pins": {
+    "core": "8fb1d374ef625cb0866837b06efdbfd0c3e4a662",
+    "coreTree": "fd2ab463212ffa454866146b3c9a5ab15c9e834c"
+  },
+  "reason": "Qualify original protected method authoring and lost acknowledgement transport"
+}
