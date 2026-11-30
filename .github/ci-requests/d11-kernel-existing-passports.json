@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-kernel-existing-passports",
+  "prepared_sha": "2d319dbbdc23d211e96212007a71fa43f692122c",
+  "profile": "kernel-existing-passports",
+  "revisions": {
+    "domain": "8dc7153492eb0f98bd804b64d2a41a9a8f666315",
+    "t3": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "site": "21070622e01a73316eb54f742ebab089befcd24c"
+  }
+}
