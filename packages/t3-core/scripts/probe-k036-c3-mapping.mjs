@@ -17,11 +17,12 @@ import { qualifyOriginalCompanySharedResultOnK036 } from "./qualify-k036-company
 import { PROJECT_PROCESS_PROTECTED_DECLARATIONS,PROJECT_PROCESS_PROTECTED_SCHEMA_IDS } from '../src/modules/base/owners/project-process-protected-declarations.mjs';
 import { qualifySignedProtectedRead } from "./qualify-k036-signed-protected-read.mjs";
 import { qualifyNativeSignedProtectedRead } from "./qualify-k036-native-signed-protected-read.mjs";
-import { qualifyPersonalSignedProtectedWrite } from "./qualify-k036-personal-signed-protected-write.mjs";
+import { qualifyPersonalSignedProtectedWrite,qualifyPersonalSignedProtectedLifecycle } from "./qualify-k036-personal-signed-protected-write.mjs";
 import { ORIGINAL_COMPANY_RECORD_SCHEMA } from "../src/t3/original-company-workspace-persistence.mjs";
 
 const root = resolve(import.meta.dirname, "..");
-const personalSignedWriteMode=process.argv[2]==="--protected-personal-signed-write";
+const personalSignedLifecycleMode=process.argv[2]==="--protected-personal-signed-lifecycle";
+const personalSignedWriteMode=process.argv[2]==="--protected-personal-signed-write"||personalSignedLifecycleMode;
 const nativeSignedReadMode=process.argv[2]==="--protected-native-signed-read";
 const signedReadMode=process.argv[2]==="--protected-signed-read"||nativeSignedReadMode;
 const originalFetch=globalThis.fetch.bind(globalThis);
@@ -219,10 +220,16 @@ try {
   check("writer composite operation granted",writer.granted_operations.includes("t1.commitObjectGraph"));
   check("reader composite operation not granted",!reader.granted_operations.includes("t1.commitObjectGraph"));
   if(personalSignedWriteMode){
-    report.observations.personalSignedProtectedWrite=await qualifyPersonalSignedProtectedWrite({
-      writer,anchorSchema,schemaVersion:version,serviceId:writerId,check,same,
-      reconnect:async()=>{runtime.__resetKernelStoreForTests();return connect();}});
-    report.status="PASS_PERSONAL_SIGNED_PROTECTED_WRITE_QUALIFICATION_ONLY";
+    const options={writer,anchorSchema,schemaVersion:version,serviceId:writerId,check,same,
+      reconnect:async()=>{runtime.__resetKernelStoreForTests();return connect();}};
+    if(personalSignedLifecycleMode){
+      report.observations.personalSignedProtectedLifecycle=await qualifyPersonalSignedProtectedLifecycle({...options,
+        openEmpty:async()=>{runtime.__resetKernelStoreForTests();globalThis.indexedDB=new IDBFactory();return connect();}});
+      report.status="PASS_PERSONAL_SIGNED_PROTECTED_LIFECYCLE_QUALIFICATION_ONLY";
+    }else{
+      report.observations.personalSignedProtectedWrite=await qualifyPersonalSignedProtectedWrite(options);
+      report.status="PASS_PERSONAL_SIGNED_PROTECTED_WRITE_QUALIFICATION_ONLY";
+    }
   }else if(nativeSignedReadMode){
     report.observations.nativeSignedProtectedRead=await qualifyNativeSignedProtectedRead({
       nativeRoot:resolve(process.argv[5]),originalFetch,writer,reader:await connect(historyReaderId),
@@ -442,5 +449,5 @@ try {
   const output=protectedRoot?process.argv[4]:process.argv[2];
   if(output)writeFileSync(output,JSON.stringify(report,null,2)+"\n");
   console.log(JSON.stringify(report,null,2));
-  process.exit(["PASS_PRIMITIVES_AND_OWNER_FIXTURE_ONLY","PASS_PROTECTED_ORIGINAL_OWNER_FIXTURE_ONLY","OBSERVED_PROTECTED_EXCHANGE_BOUNDARIES","PASS_PROTECTED_EXCHANGE_CLOSURE","PASS_PROTECTED_EXCHANGE_COPY","LEGACY_INCOMPLETE_FIXTURE_WRITTEN","PASS_SIGNED_PROTECTED_READ","PASS_NATIVE_SIGNED_PROTECTED_READ","PASS_PERSONAL_SIGNED_PROTECTED_WRITE_QUALIFICATION_ONLY"].includes(report.status)?0:1);
+  process.exit(["PASS_PRIMITIVES_AND_OWNER_FIXTURE_ONLY","PASS_PROTECTED_ORIGINAL_OWNER_FIXTURE_ONLY","OBSERVED_PROTECTED_EXCHANGE_BOUNDARIES","PASS_PROTECTED_EXCHANGE_CLOSURE","PASS_PROTECTED_EXCHANGE_COPY","LEGACY_INCOMPLETE_FIXTURE_WRITTEN","PASS_SIGNED_PROTECTED_READ","PASS_NATIVE_SIGNED_PROTECTED_READ","PASS_PERSONAL_SIGNED_PROTECTED_WRITE_QUALIFICATION_ONLY","PASS_PERSONAL_SIGNED_PROTECTED_LIFECYCLE_QUALIFICATION_ONLY"].includes(report.status)?0:1);
 }
