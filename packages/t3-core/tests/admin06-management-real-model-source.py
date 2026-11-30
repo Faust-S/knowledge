@@ -20,7 +20,8 @@ OBJECTIVE = (
     "Проанализируй производственный отчёт сотрудника. Определи отклонение "
     "от плана, причины и необходимые уточнения. Подготовь проект действий "
     "руководителя на следующую смену. Не считай неподтверждённые поставки "
-    "фактом и не утверждай исполнение действий."
+    "фактом и не утверждай исполнение действий. Краткая записка руководителю, "
+    "до 150 слов: отклонение, неопределённость и три следующих действия."
 )
 REPORT = [
     "Смена 30 ноября. Заказ М-241, партия кронштейнов. План 80 годных "
@@ -49,13 +50,14 @@ def open_core(root, agent_root):
         profile = json.loads((agent_root / "config" / "daily-driver.example.json").read_text(encoding="utf-8"))
         profile["slots"]["model"]["active_provider"] = "OLLAMA_LOCAL_V1"
         profile["instance_root"] = str(root / "instance")
-        profile["defaults"]["max_output_tokens"] = 512
-        profile["defaults"]["max_output_words"] = 256
+        # Preserve the original product generation budget. Thinking and
+        # answer tokens share num_predict; 512 was not a valid full report.
         with config.open("x", encoding="utf-8") as out:
             json.dump(profile, out, ensure_ascii=False, sort_keys=True)
     saved = json.loads(config.read_text(encoding="utf-8"))
     require(saved["slots"]["model"]["active_provider"] == "OLLAMA_LOCAL_V1" and
-            Path(saved["instance_root"]).resolve() == (root / "instance").resolve(),
+            Path(saved["instance_root"]).resolve() == (root / "instance").resolve() and
+            saved["defaults"]["max_output_tokens"] == 4096,
             "ADMIN06_MODEL_CONFIG_CHANGED")
     print('ADMIN06_MODEL_PHASE=CORE_OPEN', flush=True)
     engine = DailyDriverEngine(config)
@@ -123,6 +125,12 @@ def execute(engine, digest, root, port, scope, request):
         code = saved.get("error_code") or saved.get("failure_code") or run.get("error")
         print("ADMIN06_MODEL_JOB_FAILURE_CLASS", code if isinstance(code, str) and
               re.fullmatch(r"[A-Za-z0-9_]{2,100}", code) else "UNCLASSIFIED")
+        # Preserve a bounded failure witness; a length stop is NOT a Result.
+        if code == "ollama_output_truncated":
+            detail = engine.task_detail(task)
+            require(detail["status"] == "awaiting_result" and not detail.get("summary"),
+                    "ADMIN06_TRUNCATED_RESULT_WRONGLY_IMPORTED")
+            print("ADMIN06_TRUNCATED_OUTPUT_NOT_IMPORTED=PASS")
         raise AssertionError("ADMIN06_MODEL_JOB_FAILED")
     detail = engine.task_detail(task)
     require(detail.get("status") == "result_imported" and
@@ -131,7 +139,11 @@ def execute(engine, digest, root, port, scope, request):
             detail.get("provider", {}).get("model") == MODEL and
             bool(detail.get("summary", "").strip()) and detail.get("performed_external_actions") is False,
             "ADMIN06_REAL_MANAGEMENT_RESULT_REQUIRED")
-    require(len(port.admissions) == 2 and port.page_calls >= 4,
+    # Start admission, scheduler preflight and final provider preflight.
+    # One immutable employee source is read once at each gate in this case.
+    require(len(port.admissions) == 3 and port.page_calls == 3 and
+            all(row["objectiveSha256"] == select["objectiveSha256"] and
+                row["sources"] == request["sources"] for row in port.admissions),
             "ADMIN06_SOURCE_RECHECK_AT_INFERENCE_REQUIRED")
     record_id = run["result"]["run_record_id"]
     require(isinstance(record_id, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,120}", record_id),
@@ -139,9 +151,11 @@ def execute(engine, digest, root, port, scope, request):
     path = engine.work_root / "daily-driver-runs" / (record_id + ".json")
     record = json.loads(path.read_text(encoding="utf-8"))
     require(record["task_id"] == task and record["provider_id"] == "OLLAMA_LOCAL_V1" and
-            record["model"] == MODEL and all(HEX.fullmatch(str(record[k])) for k in
+            record["model"] == MODEL and record.get("usage", {}).get("finish_reason") == "stop" and
+            all(HEX.fullmatch(str(record[k])) for k in
                 ("raw_response_digest", "context_projection_digest", "normalized_result_digest")),
             "ADMIN06_REAL_MODEL_RECORD_REQUIRED")
+    print("ADMIN06_ORIGINAL_MANAGEMENT_PREFLIGHTS=3")
     print("ADMIN06_REAL_CORE_MANAGEMENT_INFERENCE_PASS")
     # Explicit source-test Human Review, not a claim of a GUI human action.
     print('ADMIN06_MODEL_PHASE=REVIEW_AND_PUBLICATION_SOURCE', flush=True)
