@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-protected-one-dist-assembly",pins:{"core":"bbd57cd0b53ef246fe8561900740bf270540cfbd","coreTree":"402807520dfe09dd85785cb4a4b1e9ce2fe75f64"},reason:"Qualify the original accepted protected producer assembly path and existing product builders"});
+assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-native-method-connection-ux",pins:{"core":"c4194a9a73b20325158624a78910680f98193158","coreTree":"881d4485540e07767231d4e1cea6f929b71b3308"},reason:"Qualify native method connection feedback and original signed Workspace regressions"});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');

@@ -1,4 +1,4 @@
-name: Agent 0.6.7 W08.32 original protected One Dist
+name: Agent 0.6.7 W08.38 native method connection UX
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/**']
@@ -22,14 +22,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
-          ref: bbd57cd0b53ef246fe8561900740bf270540cfbd
+          ref: c4194a9a73b20325158624a78910680f98193158
           path: exact-core
           persist-credentials: false
           show-progress: false
       - name: Exact original T3 inputs
         run: |
-          test "$(git -C exact-core rev-parse HEAD)" = "bbd57cd0b53ef246fe8561900740bf270540cfbd"
-          test "$(git -C exact-core rev-parse 'HEAD^{tree}')" = "402807520dfe09dd85785cb4a4b1e9ce2fe75f64"
+          test "$(git -C exact-core rev-parse HEAD)" = "c4194a9a73b20325158624a78910680f98193158"
+          test "$(git -C exact-core rev-parse 'HEAD^{tree}')" = "881d4485540e07767231d4e1cea6f929b71b3308"
       - name: Original T3 native Workflow, Control and transport regressions
         working-directory: exact-core/packages/t3-core
         run: |
