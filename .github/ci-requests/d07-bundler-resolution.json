@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 actual bundler resolution regression and canonical integrated build",
+  "site": "57b25cc6a4a69f777e85c35694d95647dfd3bb72",
+  "domain": "ffe390681c312b4807cdfb8d9baaee96ce8217ff",
+  "siteTree": "399e40b4da28039434cccf9fe7bdf13c53d1d765",
+  "domainTree": "cd84c6375caaa3512b5bcf5bc44ead5d43efd2f4",
+  "scope": "bundler-fix-and-build",
+  "publish": false
+}
