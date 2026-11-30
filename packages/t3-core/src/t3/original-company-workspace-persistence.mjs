@@ -6,7 +6,7 @@
 // supply content, an Access port, Kernel or a recipient.
 import {createHash} from 'node:crypto';
 import {createSubjectKernelBinding} from './subject-access-binding.mjs';
-import {companyWorkRecordKeyParts,companyWorkEventPayload} from './company-workspace-readback.mjs';
+import {companyWorkRecordKeyParts,companyWorkEventPayload,readOriginalCompanyTaskRecords} from './company-workspace-readback.mjs';
 
 export const ORIGINAL_COMPANY_RECORD_SCHEMA='iwxa.t3.company-work-record';
 const RECORD_SCHEMA='IWXA_T3_ORIGINAL_COMPANY_WORK_RECORD/1';
@@ -201,6 +201,40 @@ export function createTrustedOriginalCompanyWorkspacePersistence({
       artifactId,kind,originalKernelReadback:seen.record!==null,
       ...(seen.record?{originalObject:structuredClone(seen.record)}:{})});
   }
+  // Native-only, read-only selection for the existing signed Result export.
+  // Match the complete accepted Core artifact AGAIN against the original
+  // Object/Event and selected signed Task before the sender may sign it.
+  async function readAcceptedResultForTransfer(artifactId){
+    const task=await current();
+    const where=locator(task,'RESULT',artifactId);
+    const source=freezeSource(await readInstalledCompanyArtifact({
+      kind:'RESULT',artifactId,task:structuredClone(task)}),task,'RESULT',artifactId);
+    const originalTask=freezeSource(await readInstalledCompanyArtifact({
+      kind:'TASK',artifactId:task.taskId,task:structuredClone(task)}),task,'TASK',task.taskId);
+    await unchanged(task);
+    const reader=Object.freeze({sessionInfo:kernel.sessionInfo,
+      hasOperation:op=>['t1.getWorkspace','t1.getObject','t1.listEventsSince'].includes(op)&&kernel.hasOperation(op),
+      getWorkspace:ws=>signed('getWorkspace').getWorkspace(ws),
+      getObject:(ws,id)=>signed('getObject').getObject(ws,id),
+      listEventsSince:ws=>signed('listEventsSince').listEventsSince(ws)});
+    const readback=await readOriginalCompanyTaskRecords({
+      kernel:reader,organizationId:task.organizationId,workspaceId:task.workspaceId,
+      executorId:task.executorId,taskId:task.taskId,taskRevisionId:task.taskRevisionId,
+      taskPackageSha256:task.packageSha256,selectedResultObjectId:where.object_id});
+    await unchanged(task);
+    const r=readback.results[0];
+    const keys=['kind','artifactId','organizationId','workspaceId','executorId','taskId',
+      'taskRevisionId','taskPackageSha256','mimeType','text','sha256'];
+    requireThat(readback.results.length===1&&eq(r,source,keys)&&eq(readback.task,originalTask,keys)&&
+      eq(readback.selectedEvidence?.object?.data,source,[...keys,'operationId','sourceKind']),
+      'T3_COMPANY_ACCEPTED_RESULT_TRANSFER_SOURCE_CHANGED');
+    const recent=freezeSource(await readInstalledCompanyArtifact({
+      kind:'RESULT',artifactId,task:structuredClone(task)}),task,'RESULT',artifactId);
+    requireThat(eq(recent,source,Object.keys(source)),
+      'T3_COMPANY_ACCEPTED_RESULT_TRANSFER_SOURCE_CHANGED');
+    await unchanged(task);
+    return readback;
+  }
   async function recover(kind,artifactId){
     const seen=await read(kind,artifactId);
     // The absence of an Object after a lost ACK is not proof that the
@@ -278,6 +312,6 @@ export function createTrustedOriginalCompanyWorkspacePersistence({
       throw error;
     }finally{inFlight=false;}
   }
-  return Object.freeze({commit,read,recover,
+  return Object.freeze({commit,read,recover,readAcceptedResultForTransfer,
     get outcomeUnknown(){return unknown;}});
 }
