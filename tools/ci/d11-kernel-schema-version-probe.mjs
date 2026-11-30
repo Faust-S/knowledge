@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 import {createHash} from "node:crypto";
-import FDBFactory from "fake-indexeddb/lib/FDBFactory.js";
+import FDBFactory from "fake-indexeddb/lib/FDBFactory";
 import "fake-indexeddb/auto";
 
 const sha=b=>createHash("sha256").update(b).digest("hex");
