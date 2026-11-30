@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-verified-history-source",
+  "prepared_sha": "13f53d26fea3504c59002e077ee7a5b212075496",
+  "profile": "verified-history-source",
+  "revisions": {
+    "domain": "7d894863ff6cd637e5cd2edcded4635c9e96a310",
+    "site": "95721ff4fa50159b8c5141e3e491da0c37266b97",
+    "research": "6314eabe53dcca81e38ff3046104df9497baee9d"
+  }
+}
