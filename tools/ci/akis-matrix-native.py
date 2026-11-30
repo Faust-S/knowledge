@@ -176,11 +176,14 @@ def dependency_audit(root):
     return True
 
 def successor(root,tmp):
+    changed = set(git(root,'diff','--name-only','e2acac00bd743f70d1d97af4435bf8ef538bbd8f', 'HEAD').splitlines())
+    require(changed == {PROFESSIONAL, SOURCE+'/README.md'}, 'unexpected science changes')
+    print('AKIS_QUALIFIED_GENERATOR_AND_MATRIX_PRESERVED=PASS',flush=True)
     got = execute(root,tmp,'SUCCESSOR',PROFESSIONAL,['--successor-only'],{'PASS'})
     if got is None:
         return False
     report,code = got
-    require(report.get('source_mode')=='full matrix' and report.get('current_research_stages_verified')==18,'successor coverage mismatch')
+    require(report.get('source_mode')=='full matrix' and report.get('current_research_stages_verified')==18 and report.get('successor_continuations_verified')==18,'successor coverage mismatch')
     print('AKIS_SUCCESSOR_RESEARCH_STAGES=18/18',flush=True)
     print('AKIS_SUCCESSOR=PASS',flush=True)
     return True

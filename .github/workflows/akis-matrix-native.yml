@@ -1,4 +1,4 @@
-name: AKIS S04 final consolidation qualification
+name: AKIS S04 independent verifier correction qualification
 on:
   push:
     branches: ['ci/once/akis-matrix-native/**']
@@ -27,7 +27,7 @@ jobs:
           python-version: '3.12'
       - name: Admit exact qualification request
         working-directory: harness
-        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow akis-matrix-native --profile s04-final-consolidation --revision science=e2acac00bd743f70d1d97af4435bf8ef538bbd8f
+        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow akis-matrix-native --profile s04-successor-verifier-only --revision science=59e9f5dfb224cc27c011e4fdc1bffc3574cde17f
       - name: Verify existing authorized read scope
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
@@ -37,34 +37,23 @@ jobs:
           if [ -z "$GH_TOKEN" ]; then
             echo "AKIS_PRIVATE_READ_SCOPE=UNAVAILABLE"; exit 1
           fi
-          if ! gh api repos/Faust-S/iwxa/commits/e2acac00bd743f70d1d97af4435bf8ef538bbd8f --jq '.sha' > "$RUNNER_TEMP/akis-pin.txt" 2>/dev/null; then
+          if ! gh api repos/Faust-S/iwxa/commits/59e9f5dfb224cc27c011e4fdc1bffc3574cde17f --jq '.sha' > "$RUNNER_TEMP/akis-pin.txt" 2>/dev/null; then
             echo "AKIS_PRIVATE_READ_SCOPE=UNAVAILABLE"; exit 1
           fi
-          test "$(cat "$RUNNER_TEMP/akis-pin.txt")" = "e2acac00bd743f70d1d97af4435bf8ef538bbd8f"
+          test "$(cat "$RUNNER_TEMP/akis-pin.txt")" = "59e9f5dfb224cc27c011e4fdc1bffc3574cde17f"
           rm -f "$RUNNER_TEMP/akis-pin.txt"
           echo "AKIS_PRIVATE_READ_SCOPE=PASS"
       - name: Checkout exact original history
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa
-          ref: e2acac00bd743f70d1d97af4435bf8ef538bbd8f
+          ref: 59e9f5dfb224cc27c011e4fdc1bffc3574cde17f
           token: ${{ secrets.DOMEN }}
           fetch-depth: 0
           persist-credentials: false
           path: private-science
-      - name: Verify original revision and source addresses
-        id: source
-        run: python -B harness/tools/ci/akis-matrix-native.py private-science e2acac00bd743f70d1d97af4435bf8ef538bbd8f source
-      - name: Qualify existing S03 computational projections
-        id: projections
-        run: python -B harness/tools/ci/akis-matrix-native.py private-science e2acac00bd743f70d1d97af4435bf8ef538bbd8f projections
-      - name: Verify independent successor research route
-        id: successor
-        if: steps.source.outcome == 'success' && steps.projections.outcome == 'success'
-        run: python -B harness/tools/ci/akis-matrix-native.py private-science e2acac00bd743f70d1d97af4435bf8ef538bbd8f successor
-      - name: Non-destructive full matrix regeneration
-        if: always() && steps.source.outcome == 'success'
-        run: python -B harness/tools/ci/akis-matrix-native.py private-science e2acac00bd743f70d1d97af4435bf8ef538bbd8f regeneration
+      - name: Verify only approved verifier and documentation changes, then run successor checks
+        run: python -B harness/tools/ci/akis-matrix-native.py private-science 59e9f5dfb224cc27c011e4fdc1bffc3574cde17f successor
       - name: Remove private checkout and all temporary diagnostics
         if: always()
         run: rm -rf -- private-science "$RUNNER_TEMP/akis-pin.txt"
