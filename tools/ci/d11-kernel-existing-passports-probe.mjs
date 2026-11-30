@@ -105,6 +105,33 @@ async function restore(artifact,records){
  for(const r of records)exact(await get(c,r),r);
  return c;
 }
+async function inspectLegacyReceiver(artifact,tag){
+ fresh();const c=await connect("LEGACY_RECIPIENT_CONNECT");
+ assert.deepEqual(await bounded("LEGACY_RECIPIENT_EMPTY",()=>c.t1.listWorkspaces()),[]);
+ const pp=await outcome(()=>bounded("LEGACY_IMPORT_PREVIEW",()=>c.t2.importPreview(artifact.bytes)));
+ report(tag+"_LEGACY_PREVIEW",pp);
+ if(pp.status!=="ACCEPTED")return;
+ const p=pp.value,full=Array.isArray(p.allowed_modes)&&p.allowed_modes.includes("full");
+ console.log("D11_KERNEL_"+tag+"_LEGACY_FULL_OFFERED="+(full?"YES":"NO"));
+ console.log("D11_KERNEL_"+tag+"_LEGACY_PREVIEW_OBJECTS="+Number(p.preview?.totals?.objects??-1));
+ const applied=full?await outcome(()=>bounded("LEGACY_IMPORT_COMMIT",()=>c.t2.importCommit({preview_token:p.preview_token,package_digest:p.package_digest,plan:{mode:"full"}}))):{status:"NOT_RUN"};
+ report(tag+"_LEGACY_COMMIT",applied);
+ if(applied.status==="ACCEPTED"){
+  const receipt=applied.value;
+  console.log("D11_KERNEL_"+tag+"_LEGACY_INSERTED="+Number(receipt.applied?.objects_inserted??-1));
+ }
+ const inventory=await bounded("LEGACY_RECIPIENT_INVENTORY",()=>c.t1.listWorkspaces());
+ const present=inventory.some(r=>r.workspace_id===ws);
+ console.log("D11_KERNEL_"+tag+"_LEGACY_WORKSPACE="+(present?"PRESENT":"ABSENT"));
+ if(!present)return;
+ const l=await outcome(()=>get(c,before)),n=await outcome(()=>get(c,after));
+ const old=l.status==="ACCEPTED"&&!!l.value,newer=n.status==="ACCEPTED"&&!!n.value;
+ if(old)exact(l.value,before);if(newer)exact(n.value,after);
+ console.log("D11_KERNEL_"+tag+"_LEGACY_OBJECTS="+(old?"V1_PRESENT":"V1_ABSENT")+"_"+(newer?"V2_PRESENT":"V2_ABSENT"));
+ if(old&&newer){
+  const chain=await outcome(()=>verifyArchive(c));report(tag+"_LEGACY_CHAIN",chain);
+ }
+}
 async function verifyArchive(c){
  const receipt=await archive.verifyVersionedArchiveObservation({workspaceId:ws,headObjectId:after.object_id},read(c,after));assert.equal(receipt.archiveLinks,1);assert.equal(receipt.archiveReady,false);
  // Use the real service-scoped journal, not a fabricated event receipt.
@@ -135,7 +162,7 @@ for(const mode of ["compatibility-in-auditor","legacy-in-auditor","compatibility
   // accepts a package with v2 embedded, the subject reader must still
   // distinguish unsupported v2 records; do not mistake that for support.
   passports=candidate("original");
-  const older=await outcome(()=>restore(mixed,[before,after]));report(tag+"_LEGACY_RECEIVER",older);
+  await inspectLegacyReceiver(mixed,tag);
   passports=candidate(mode);
   return true;
  });
