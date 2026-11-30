@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
       - name: Admit one exact T3 request
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-archive-native-contract --profile archive-native-contract --revision domain=a69e65e7d3ee5f8f471f9ecfbb224a12997752d8 --revision site=4fff274a238b5bc108c42f76d1b389bf7126bc1e --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-archive-native-contract --profile archive-native-contract --revision domain=bfd639b36261cf2e2de0663ae9fbe916a18223d9 --revision site=69d51eae5f2a27793d0132af0b969b6722f39d4c --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
           if ($LASTEXITCODE -ne 0) { throw "D11_REQUEST_INVALID" }
       - name: Verify published stable T3 engineering release
         env:
@@ -90,14 +90,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 4fff274a238b5bc108c42f76d1b389bf7126bc1e
+          ref: 69d51eae5f2a27793d0132af0b969b6722f39d4c
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: a69e65e7d3ee5f8f471f9ecfbb224a12997752d8
+          ref: bfd639b36261cf2e2de0663ae9fbe916a18223d9
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -119,13 +119,13 @@ jobs:
           node-version: '22.16.0'
       - name: Verify exact T3 source and 61 D11 canonical mirrors
         run: |
-          if ((git -C site rev-parse HEAD).Trim() -ne "4fff274a238b5bc108c42f76d1b389bf7126bc1e" -or
-              (git -C domain rev-parse HEAD).Trim() -ne "a69e65e7d3ee5f8f471f9ecfbb224a12997752d8" -or
+          if ((git -C site rev-parse HEAD).Trim() -ne "69d51eae5f2a27793d0132af0b969b6722f39d4c" -or
+              (git -C domain rev-parse HEAD).Trim() -ne "bfd639b36261cf2e2de0663ae9fbe916a18223d9" -or
               (git -C t3 rev-parse HEAD).Trim() -ne "55bce290ae6ae46504ce3952112d9ec80792b2a3" -or
               (git -C t3 rev-parse "HEAD^{tree}").Trim() -ne "defba0b7f2074bc8bd2ac6a981495454be9f7fbe" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core/src").Trim() -ne "ea6458132b8068102d90c63e6d37b100eafd26dc" -or
               (git -C t3 rev-parse "HEAD:packages/t3-core").Trim() -ne "a47dcb97a932a9cc77b8870fdbba87bedd349ab3") { throw "D11_T3_PIN_MISMATCH" }
-          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "ae49a21866a03a1d19dac350f7d7327bf5777b79") { throw "D11_SITE_TREE_PIN_MISMATCH" }
+          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "09b80967d02de0e692b35f15f035b8f65a9a1139") { throw "D11_SITE_TREE_PIN_MISMATCH" }
           $o=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/operations/source.json | ConvertFrom-Json
           $m=Get-Content -Raw -Encoding UTF8 site/src/lib/logistics/professional-methods-source.json | ConvertFrom-Json
           $a=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/os-work-areas-source.json | ConvertFrom-Json
@@ -135,7 +135,7 @@ jobs:
             if ((git -C domain rev-parse "HEAD:$($f.sourcePath)").Trim() -ne $f.blob -or (git -C site rev-parse "HEAD:$($f.localPath)").Trim() -ne $f.blob) { throw "D11_MIRROR_MISMATCH" }
           }
           Write-Output "D11_MIRRORS=61/61 PASS"
-          foreach ($row in @(@{path="src";sha="ecd381df69702b43094dfd324df4044b1a1e79b9"},@{path="public";sha="fc91f77264a67ae2291390d4a3bececcf3dbb6a8"},@{path="runtime/d11-module";sha="5a6d1d083cadd2cd2f770d96b6498a8786ed28ed"})) {
+          foreach ($row in @(@{path="src";sha="ecd381df69702b43094dfd324df4044b1a1e79b9"},@{path="public";sha="fc91f77264a67ae2291390d4a3bececcf3dbb6a8"},@{path="runtime/d11-module";sha="e086674894b109896ca7008c9d04a9a89906be1e"})) {
             if ((git -C site rev-parse "HEAD:$($row.path)").Trim() -ne $row.sha) { throw "D11_PRODUCT_TREE_CHANGED" }
           }
           Write-Output "D11_PRODUCT_TREE_PINNED=PASS"
@@ -392,7 +392,7 @@ jobs:
           mkdir "$target"
           plain="$RUNNER_TEMP/d11-candidate.zip"
           trap 'rm -f "$plain"' EXIT
-          test "$(git -C site rev-parse HEAD)" = "4fff274a238b5bc108c42f76d1b389bf7126bc1e"
+          test "$(git -C site rev-parse HEAD)" = "69d51eae5f2a27793d0132af0b969b6722f39d4c"
           python tools/ci/package-d11-dist.py site/dist "$plain"
           test "$(openssl x509 -in tools/ci/d11-delivery-recipient.pem -noout -fingerprint -sha256 | cut -d= -f2 | tr -d :)" = "CABFA48D6C8A9CA85A3286A3FE97C889F56ABF993E87BDAFFC9FCCE60B7AA084"
           openssl cms -encrypt -binary -aes-256-gcm -in "$plain" -outform DER -out "$target/advice-logistics-candidate.zip.cms" -recip tools/ci/d11-delivery-recipient.pem -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
@@ -404,7 +404,7 @@ jobs:
         if: ${{ success() && runner.os == 'Linux' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d11-sealed-candidate-4fff274a
+          name: d11-sealed-candidate-69d51eae
           path: ${{ runner.temp }}/d11-sealed/
           if-no-files-found: error
           retention-days: 1
@@ -442,7 +442,7 @@ jobs:
         if: ${{ failure() && steps.seal_kernel_failure.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d11-kernel-contract-diagnostic-4fff274a
+          name: d11-kernel-contract-diagnostic-69d51eae
           path: ${{ runner.temp }}/d11-contract-sealed/diagnostic.json
           if-no-files-found: error
           retention-days: 1
