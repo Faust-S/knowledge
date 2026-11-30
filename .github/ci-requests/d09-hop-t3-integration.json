@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "a34b199c904d6ddd469a612408e8af1612fdff1e",
+  "profile": "hop-native-brush-layered-cards",
+  "revisions": {
+    "site": "477b8aee00fb0b4ed670fdb85afb239449c6ce63",
+    "subject": "21350c5e6f4c6c6b8fcc745c3de057e12a5eb50a",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
