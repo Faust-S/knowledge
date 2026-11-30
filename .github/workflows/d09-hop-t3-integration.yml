@@ -1,10 +1,10 @@
-name: D09 HOP authorial painting studies, native cards and multi-stage drafts
+name: D09 HOP hosting release with original AI artwork
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
     paths: ['.github/ci-requests/d09-hop-t3-integration.json']
 concurrency:
-  group: d09-hop-t3-integration
+  group: d09-hop-hosting-release
   cancel-in-progress: false
 permissions:
   contents: read
@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru:9443
             preview: '1'
     env:
-      SITE_PIN: 308824e0ccd197dcacf6b56fec6fc9e696433548
-      SUBJECT_PIN: 967a589218669db4b90f76cb4823fdc5211e10ea
+      SITE_PIN: 9188906b51062861b93809d9cedd224f8829fd72
+      SUBJECT_PIN: 3b179a93d88c60035402311ecce87a887c9863f9
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-authorial-painting-study --revision site=308824e0ccd197dcacf6b56fec6fc9e696433548 --revision subject=967a589218669db4b90f76cb4823fdc5211e10ea --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-hosting-release --revision site=9188906b51062861b93809d9cedd224f8829fd72 --revision subject=3b179a93d88c60035402311ecce87a887c9863f9 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 7e159f901104095b2d872724a70fa72b33469afc" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 5ddcb8a391ac9112bdbd220753a81f5b4286775f" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -88,7 +88,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-sequence.test.ts)" = e11838b18a62da0fc5280744750f8c731e0e5bd5
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-proposal.ts)" = d403cf1f62afc3a4e099d6be79e18a424d1622ea
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-proposal.test.ts)" = d1f027ea9aae0f2967777391ed80126656776884
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelCompositionStudio.tsx)" = 391322cb0fd8aad802f6daf0104788b90fb61a9e
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelCompositionStudio.tsx)" = d382fad3564165fd979a293cfa8224b3c84042a3
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-large-artwork.test.ts)" = e5b900be0e23fc6730e1ef7eb17d5558c6df9cd1
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/pixel-celebration.test.ts)" = e9c3b72a83b7dd3254abdcb2a9e61c4700803e79
           test "$(git -C private-site rev-parse HEAD:src/lib/artwork-collection-export.ts)" = 673438917bac4d087059517b85f59171b5b34711
@@ -244,19 +244,19 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:scripts/lib/no-hop-extension.ts)" = 073ce8eed6297bf0ffc2a6761b902db8bccb7410
           test "$(git -C private-site rev-parse HEAD:tests/d09-legacy-extension.test.mjs)" = 0d18318e5ec104b207a61b0c71153ff5ae83bf69
 
-          test "$(git -C private-site rev-parse HEAD:runtime/t3-platform/0.4.0/release.json)" = 194001c24cdcd78732a99d4a3ed928c1d0377b6b
+          test "$(git -C private-site rev-parse HEAD:runtime/t3-platform/0.4.0/release.json)" = c29d177e90635be59ad10a22c83798a03753a708
           test "$(git -C private-site rev-parse HEAD:scripts/generate-pixel-painting-previews.ts)" = 5aa11019dc0d9b33e62e28b64a005cfb78688b29
           test "$(git -C private-site rev-parse HEAD:src/components/hop/ArtisticCardGallery.tsx)" = ef1d3364f1c0fb28ba92c4892b96b81866e5e867
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/HopExperienceSurface.tsx)" = 7192173d5f6ae81957637a1b2af88b3d6876c544
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/HopExperienceSurface.tsx)" = 511b7622aee1bb1b50e4f2c8e40b86c96825f280
           test "$(git -C private-site rev-parse HEAD:src/components/hop/HopPublicFooter.tsx)" = 4887c3370a256480e793ea9426715bfc86518c5f
           test "$(git -C private-site rev-parse HEAD:src/components/hop/HopPublicHeader.tsx)" = 8bd49e46b6f7e70c6a7ca9870f9820b144c1a169
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelPaintingGallery.tsx)" = 0405967a98662e5f3c9e701ad632d4b2ec2e94ec
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelPaintingGallery.tsx)" = fb74124fae7c6e08eda168818a6b2c94682440c1
           test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelTemplateLibrary.tsx)" = e37fc50f64caeaab6199aa75f28e5eaad7df5849
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/pixel-card-editions.test.ts)" = c0c514d793d3533f6a68f184c8f08080ddb05fe7
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/pixel-paintings.test.ts)" = 7139c0bfb7edbddcd406e3331b6fe320c27f9f9e
           test "$(git -C private-site rev-parse HEAD:src/content/pixel-card-editions.ts)" = d07319d14f5c133c13a74dcddcecaf1c6fd9de74
-          test "$(git -C private-site rev-parse HEAD:src/content/pixel-painting-catalogue.ts)" = 66500a31358a3ad1708a6f004ae81f4260f7ec06
-          test "$(git -C private-site rev-parse HEAD:src/content/pixel-painting-recipes.ts)" = b62b331bcdef3e99b196884feb161a0def2e9fd9
+          test "$(git -C private-site rev-parse HEAD:src/content/pixel-painting-catalogue.ts)" = aeb2f140286ac9c2cde8ef6d7ea9ab09ab8244c0
+          test "$(git -C private-site rev-parse HEAD:src/content/pixel-painting-recipes.ts)" = 8d001aa6aed4d00154ae3e651caa28f6ce087ac2
           test "$(git -C private-site rev-parse HEAD:src/content/pixel-paintings.ts)" = fc8cd43446f1a55250f6d189388e448d20072a01
           test "$(git -C private-site rev-parse HEAD:src/integrations/pixel/card-edition-project.test.ts)" = 405649d27d4532bbbd0d096353ee8051a1e019e9
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/hop-startup-url.test.ts)" = 009f08e915e20599da784e05d256d1f72d4318d2
@@ -264,7 +264,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/hop-startup-url.ts)" = 36ea8da1f3e00730f81cb9a76d6063216062cd85
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-painting-tools.ts)" = e44ed74642b5876ff02d450f29bd66e63ae85780
           test "$(git -C private-site rev-parse HEAD:src/routeTree.gen.ts)" = 4184f740515792bfdc0445c7d0598c852d15d95d
-          test "$(git -C private-site rev-parse HEAD:src/routes/paintings.tsx)" = 84e1e90100c3a44f4d3637f36c7906b5cf3edc50
+          test "$(git -C private-site rev-parse HEAD:src/routes/paintings.tsx)" = 1b254d4f27ddf17248d87049a57952dacaa1ddd8
           test "$(git -C private-site rev-parse HEAD:src/site-routes.ts)" = 5cf78746ed1b8a1e77a3e21148f4f5e3090761f0
           test "$(git -C private-site rev-parse HEAD:src/templates/instantiate.ts)" = ebe04dd52e043bcfbc1df36a32e3cd37fd28d090
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/CardOpeningSurface.tsx)" = 63ebda35513e2c81e2ad2118d753b9da9350b0aa
@@ -404,6 +404,67 @@ jobs:
             grep -E '^([[:alnum:]_./-]+\.(tsx?|mjs)\([0-9]+,[0-9]+\): error TS[0-9]+:|error during build:)' "$RUNNER_TEMP/d09-t3/build.log" | cut -c1-200 | head -20 || true
             exit 1
           fi
+      - name: Verify and seal the single hosting archive
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        id: hosting_archive
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          npm run check:d09:hosting-dist > "$RUNNER_TEMP/d09-t3/hosting-gate.log" 2>&1 || { echo D09_HOSTING_GATE=FAIL; exit 1; }
+          echo D09_HOSTING_GATE=PASS
+          out="$RUNNER_TEMP/d09-t3/hosting"
+          mkdir -p "$out/sealed"
+          python3 - "$out" <<'PY'
+          import hashlib, json, pathlib, sys, zipfile
+          root=pathlib.Path("dist").resolve()
+          output=pathlib.Path(sys.argv[1])
+          assert (root/"index.html").is_file() and (root/".htaccess").is_file()
+          assert (root/"t3-offline-manifest.json").is_file()
+          paths=sorted(root.rglob("*"))
+          assert not any(p.is_symlink() for p in paths)
+          files=[p for p in paths if p.is_file()]
+          names=[p.relative_to(root).as_posix() for p in files]
+          assert len(names)==len(set(names)) and len(names)>100
+          assert not any(n.endswith(".map") or ".git" in pathlib.PurePosixPath(n).parts or "node_modules" in pathlib.PurePosixPath(n).parts for n in names)
+          target=output/"HOP-hosting.zip"
+          with zipfile.ZipFile(target,"w",zipfile.ZIP_DEFLATED,compresslevel=6) as archive:
+              for p,n in zip(files,names): archive.write(p,n)
+          with zipfile.ZipFile(target) as archive:
+              assert archive.testzip() is None and archive.namelist()==names
+              for p,n in zip(files,names):
+                  assert hashlib.sha256(archive.read(n)).digest()==hashlib.sha256(p.read_bytes()).digest()
+          metadata={"site":"9188906b51062861b93809d9cedd224f8829fd72","subject":"3b179a93d88c60035402311ecce87a887c9863f9","platform":"0.4.0","files":len(files),"bytes":target.stat().st_size,"sha256":hashlib.sha256(target.read_bytes()).hexdigest(),"status":"BUILD_CANDIDATE"}
+          (output/"sealed"/"manifest.json").write_text(json.dumps(metadata,separators=(",",":"))+"\n")
+          print("D09_HOSTING_ZIP="+json.dumps(metadata,separators=(",",":")))
+          PY
+          node --input-type=module - "$out" <<'JS'
+          import {readFileSync,writeFileSync} from "node:fs";
+          import {randomBytes,publicEncrypt,createCipheriv,constants,createHash} from "node:crypto";
+          import {join} from "node:path";
+          const out=process.argv[2],zip=readFileSync(join(out,"HOP-hosting.zip"));
+          const publicKey="-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAtsfmm0DDNn9qbbuqeSHi\n92t4qlBhoHSdY3XhX9Xq56WhHpkjWwskfEoJIP+RWrsA7y4wFIWeGvxS5uWQyv1l\ng1pXt6gdxz0lGsfL9kRDailRFiMhMOH4RR0Pcn2LmasiPDn2CZdzKwZ27sdLrvc3\nU94CXXdJ/Q+WUmWHpjOrY87T7In4TMsbSBl3R0wE1wkeMFg459cH9MP3FMHGsa52\n6BJCIArlWAJ5aN7wBpnHzXFBJLRdsrAC+2QQPrsZqhYuvQwrOKJ1Bi5YCkbMDUnk\noJMuikE6n7W5E0Gb+RrE5Maj630gdwBv6qWQfowqFFenKT3LxdF2uixAbwnUBKc4\n+kI8sQgtz+J/DbkA6uTZ/4yDtTMEVXpZ8sHT/YuDoj+KmuNuRxlPwz3gcmqAK2+m\nhGI/8t+V/Ma99Eu6fF1J5leWbFLXUfoB0nLqNWQQBTaVjTUdUA/7SrxUDfRSk9+s\nTh1Nf09JPleW5ubjIlK+p89B8BGFIQD2iIZcfbkdXFDxAgMBAAE=\n-----END PUBLIC KEY-----";
+          const key=randomBytes(32),iv=randomBytes(12);
+          const wrapped=publicEncrypt({key:publicKey,padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:"sha256"},key);
+          const length=Buffer.alloc(2);length.writeUInt16BE(wrapped.length);
+          const header=Buffer.concat([Buffer.from("HOPZIP01"),length,wrapped,iv]);
+          const cipher=createCipheriv("aes-256-gcm",key,iv);cipher.setAAD(header);
+          const encrypted=Buffer.concat([cipher.update(zip),cipher.final()]);
+          const sealed=Buffer.concat([header,cipher.getAuthTag(),encrypted]);
+          writeFileSync(join(out,"sealed","HOP-hosting.zip.sealed"),sealed,{mode:0o600});
+          key.fill(0);zip.fill(0);
+          console.log("D09_HOSTING_SEALED=PASS");
+          JS
+      - name: Retain only encrypted hosting candidate
+        if: ${{ !cancelled() && steps.hosting_archive.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: HOP-hosting-9188906b-sealed
+          path: ${{ runner.temp }}/d09-t3/hosting/sealed/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
       - name: Existing product routes and contracts on T3
         if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.lane == 'browser' }}
         working-directory: private-site
@@ -426,6 +487,42 @@ jobs:
             failed=1
           fi
           exit "$failed"
+      - name: Deliver qualified ZIP into the private site repository when writable
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="Faust-S/hop.iwxa.ru"
+          out="$RUNNER_TEMP/d09-t3/hosting"
+          if ! gh api "repos/$repo" > "$out/repo.json" 2>/dev/null; then
+            echo D09_PRIVATE_DELIVERY=NO_ACCESS
+            exit 0
+          fi
+          if ! python3 - "$out/repo.json" <<'PY'
+          import json, sys
+          info=json.load(open(sys.argv[1]))
+          sys.exit(0 if info.get("private") is True and info.get("permissions",{}).get("push") is True else 1)
+          PY
+          then
+            echo D09_PRIVATE_DELIVERY=WRITE_PERMISSION
+            exit 0
+          fi
+          tag="hosting-2026-12-01-${SITE_PIN:0:8}"
+          if gh release create "$tag" "$out/HOP-hosting.zip" --repo "$repo" --target "$SITE_PIN" --draft --title "HOP hosting ${SITE_PIN:0:8}" --notes "Qualified hosting archive. T3 0.4.0. Site: $SITE_PIN." > "$out/private-release.log" 2>&1; then
+            if gh release view "$tag" --repo "$repo" --json assets,isDraft,url > "$out/release.json" 2>/dev/null && python3 - "$out" <<'PY'
+          import json,pathlib,sys
+          p=pathlib.Path(sys.argv[1]);r=json.loads((p/"release.json").read_text());m=json.loads((p/"sealed"/"manifest.json").read_text())
+          a=[a for a in r.get("assets",[]) if a.get("name")=="HOP-hosting.zip" and a.get("size")==m["bytes"]]
+          assert r.get("isDraft") and len(a)==1
+          PY
+            then echo D09_PRIVATE_DELIVERY=PASS
+            else echo D09_PRIVATE_DELIVERY=VERIFY_FAILED
+            fi
+          else
+            echo D09_PRIVATE_DELIVERY=WRITE_FAILED
+          fi
       - name: Remove private inputs, site and evidence
         if: always()
         shell: bash
