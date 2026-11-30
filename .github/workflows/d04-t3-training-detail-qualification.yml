@@ -1,4 +1,4 @@
-name: D04 T3 0.4.0 daily and research presentation qualification
+name: D04 T3 0.4.0 sleep protocol work cycle qualification
 on:
   workflow_dispatch:
   push:
@@ -31,9 +31,9 @@ jobs:
         run: |
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d04-t3-training-detail-qualification \
-            --profile t3-040-daily-research-presentation-source-and-dist \
-            --revision site=b225b80f2a4d0f15c3cd446c6f574bc55084048b \
-            --revision subject=a1e9a34fed4ebc128f9fb9e890cdb6c2032318b4 \
+            --profile t3-040-sleep-protocol-cycle-source-and-dist \
+            --revision site=da72b0d39e20af0f85531fbaf6db0ada2194b134 \
+            --revision subject=9375accc835207cc371ebecbdb44e4739b8f266a \
             --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
             --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Confirm existing authorized access to private source
@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: b225b80f2a4d0f15c3cd446c6f574bc55084048b
+          ref: da72b0d39e20af0f85531fbaf6db0ada2194b134
           token: ${{ secrets.DOMEN }}
           path: d04-private/site
           persist-credentials: false
@@ -52,7 +52,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed
-          ref: a1e9a34fed4ebc128f9fb9e890cdb6c2032318b4
+          ref: 9375accc835207cc371ebecbdb44e4739b8f266a
           token: ${{ secrets.DOMEN }}
           path: d04-private/subject
           persist-credentials: false
@@ -74,10 +74,10 @@ jobs:
       - name: Verify immutable identities and canonical nutrition copies
         run: |
           set -euo pipefail
-          test "$(git -C d04-private/site rev-parse HEAD)" = "b225b80f2a4d0f15c3cd446c6f574bc55084048b"
-          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "7ee2d7b09bdb235c3a2855583a3de81e672fbc1d"
-          test "$(git -C d04-private/subject rev-parse HEAD)" = "a1e9a34fed4ebc128f9fb9e890cdb6c2032318b4"
-          test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "c88074127c6ab4ba02e052e0f7f7a600d4610be2"
+          test "$(git -C d04-private/site rev-parse HEAD)" = "da72b0d39e20af0f85531fbaf6db0ada2194b134"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "80ba51448fbf13e2a3d4b9fa5abea60ae99d6d80"
+          test "$(git -C d04-private/subject rev-parse HEAD)" = "9375accc835207cc371ebecbdb44e4739b8f266a"
+          test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "0fe0904d5a7ef19c3e153f59b303614947e2746f"
           test "$(git -C original-platform rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
           test "$(git -C original-platform rev-parse HEAD^{tree})" = "defba0b7f2074bc8bd2ac6a981495454be9f7fbe"
           test "$(git -C d04-private/assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
@@ -100,6 +100,10 @@ jobs:
           for name in LIFE_MODE_VIEW_V0_1.mjs LIFE_MODE_VIEW_V0_1.d.mts; do
             cmp --silent "d04-private/site/t2-site-module/bazmed/$name" "d04-private/subject/docs/life-os/$name"
           done
+          for name in LIFE_PROTOCOL_PLAN_V0_1.mjs LIFE_PROTOCOL_PLAN_V0_1.d.mts PERSONAL_GOAL_PROFILE_V0_1.mjs PERSONAL_GOAL_PROFILE_V0_1.d.mts; do
+            cmp --silent "d04-private/site/t2-site-module/bazmed/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          echo D04_CANONICAL_PROTOCOL_PLAN=4/4
           echo D04_CANONICAL_RESEARCH_MODES=2/2
           echo D04_CANONICAL_ACTIVITY_STUDY=4/4
           echo D04_CANONICAL_TRAINING=11/11
