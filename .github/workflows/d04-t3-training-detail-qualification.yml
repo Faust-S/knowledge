@@ -32,7 +32,7 @@ jobs:
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d04-t3-training-detail-qualification \
             --profile t3-040-product-regression-isolated-tools \
-            --revision site=d2af700232b72e6e3c8ca65ef3508b4afdf5ed70 \
+            --revision site=0fd821ecc1f72325b4e89a97bdc8dbad6f222728 \
             --revision subject=02b687af0a7aaa5cc3f6f276620ad42dc0229297 \
             --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
             --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: d2af700232b72e6e3c8ca65ef3508b4afdf5ed70
+          ref: 0fd821ecc1f72325b4e89a97bdc8dbad6f222728
           token: ${{ secrets.DOMEN }}
           path: d04-private/site
           persist-credentials: false
@@ -74,8 +74,8 @@ jobs:
       - name: Verify immutable identities and canonical nutrition copies
         run: |
           set -euo pipefail
-          test "$(git -C d04-private/site rev-parse HEAD)" = "d2af700232b72e6e3c8ca65ef3508b4afdf5ed70"
-          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "d7f401642ef893fb559a7d753a686bc7d0d073e1"
+          test "$(git -C d04-private/site rev-parse HEAD)" = "0fd821ecc1f72325b4e89a97bdc8dbad6f222728"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "f3837f3471da4de546a2c1a58a76a4da155923b6"
           test "$(git -C d04-private/subject rev-parse HEAD)" = "02b687af0a7aaa5cc3f6f276620ad42dc0229297"
           test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "a6b912b88f134a86bcce9ee7a1635f02b751fa06"
           test "$(git -C original-platform rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
@@ -236,7 +236,8 @@ jobs:
         working-directory: d04-private/site
         run: |
           set -euo pipefail
-          if npm run build >"$RUNNER_TEMP/d04-dist.log" 2>&1 && npm run release:check-dist >"$RUNNER_TEMP/d04-dist-check.log" 2>&1; then
+          if npm run build >"$RUNNER_TEMP/d04-dist.log" 2>&1 && npm run release:check-dist -- --manifest "$RUNNER_TEMP/d04-dist-inventory.json" >"$RUNNER_TEMP/d04-dist-check.log" 2>&1; then
+            grep -E '^D04_STATIC_(ROUTES|FILES|BYTES|CONTENT_SHA256)=[a-f0-9]+$' "$RUNNER_TEMP/d04-dist-check.log"
             echo D04_T3_ONE_DIST=PASS
           else
             echo D04_T3_ONE_DIST=FAIL
@@ -265,20 +266,23 @@ jobs:
             grep -E '^D04_(LINK_[A-Z_]+=[0-9]+$|HTTP_[A-Z_]+=(PASS|FAIL)$|FOOTPRINT_ROUTE=/[a-z0-9/_-]*;HTML_RAW=[0-9]+;HTML_GZIP=[0-9]+;JS_FILES=[0-9]+;JS_RAW=[0-9]+;JS_GZIP=[0-9]+;CSS_FILES=[0-9]+;CSS_RAW=[0-9]+;CSS_GZIP=[0-9]+$|FOOTPRINT_PUBLIC_PAGES=[0-9]+;MEDIAN_DECLARED_GZIP=[0-9]+;P95_DECLARED_GZIP=[0-9]+;MAX_DECLARED_GZIP=[0-9]+$|FOOTPRINT_SCOPE=HTML_AND_DECLARED_LOCAL_JS_CSS_ONLY$|EXTERNAL_ASSET_ISSUE=[A-Z_]+;HOST_ID=[0-9a-f]{16};COUNT=[0-9]+$|EXTERNAL_(ASSET_ISSUES|DOCUMENT_LINKS|DYNAMIC_FOOD_DOCUMENTS)=[0-9]+$)' "$log" || true
           done
           test "$failed" -eq 0
-      - name: Verify external navigation reachability with existing paced HTTP audit
-        id: external_http
-        if: steps.dist.outcome == 'success'
+      - name: Package verified single production dist without publishing private artifacts
+        id: package_dist
+        if: steps.dist.outcome == 'success' && steps.publication.outcome == 'success'
         continue-on-error: true
-        timeout-minutes: 25
+        timeout-minutes: 10
         working-directory: d04-private/site
         run: |
-          set +e
-          BAZMED_LINK_HTTP=1 npm run check:links >"$RUNNER_TEMP/d04-external-http.log" 2>&1
-          result=$?
-          set -e
-          grep -E '^D04_LINK_(DYNAMIC_FOOD_[A-Z_]+=[0-9]+$|EXTERNAL_TARGETS=[0-9]+$|HTTP_EXTERNAL_[A-Z_]+=([0-9]+|PASS|FAIL|UNCONFIRMED)$|EXTERNAL_PROGRESS=[0-9]+/[0-9]+$|BLOCKING_ISSUES=[0-9]+$)' "$RUNNER_TEMP/d04-external-http.log" || true
-          grep -E '^D04_LINK_EXTERNAL_ISSUE=(BROKEN|UNCONFIRMED);HTTP=[0-9]+;ID=[0-9a-f]{16};HOST=' "$RUNNER_TEMP/d04-external-http.log" | sed -E 's/;HOST=.*$//' || true
-          exit "$result"
+          set -euo pipefail
+          output="$RUNNER_TEMP/d04-hosting.zip"
+          trap 'rm -f "$output" "$RUNNER_TEMP/d04-dist-inventory.json"' EXIT
+          if python3 scripts/package-hosting-dist.py dist "$RUNNER_TEMP/d04-dist-inventory.json" "$output" >"$RUNNER_TEMP/d04-package.log" 2>&1; then
+            grep -E '^D04_HOSTING_ZIP(_FILES|_BYTES|_SHA256)?=([a-f0-9]+|PASS)$' "$RUNNER_TEMP/d04-package.log"
+          else
+            grep -Eo 'D04_ZIP_[A-Z0-9_]+' "$RUNNER_TEMP/d04-package.log" | sort -u || true
+            echo D04_HOSTING_ZIP=FAIL
+            exit 1
+          fi
       - name: Qualification result without private artifacts or browser claims
         if: always()
         env:
@@ -290,11 +294,12 @@ jobs:
           DIST: ${{ steps.dist.outcome }}
           LINT: ${{ steps.lint.outcome }}
           PUBLICATION: ${{ steps.publication.outcome }}
-          EXTERNAL_HTTP: ${{ steps.external_http.outcome }}
+          PACKAGE_DIST: ${{ steps.package_dist.outcome }}
         run: |
           printf 'D04_SUBJECT=%s\nD04_SITE=%s\nD04_TYPES=%s\nD04_ARCHIVE=%s\nD04_HOST=%s\nD04_DIST=%s\n' "$SUBJECT" "$SITE" "$TYPES" "$ARCHIVE" "$HOST" "$DIST"
           echo D04_BROWSER_KERNEL_WRITE_EXCHANGE=NOT_RUN
           echo D04_PRODUCT_ACCEPTED=false
           printf 'D04_LINT=%s\nD04_PUBLICATION=%s\n' "$LINT" "$PUBLICATION"
-          printf 'D04_EXTERNAL_HTTP=%s\n' "$EXTERNAL_HTTP"
-          test "$SUBJECT/$SITE/$TYPES/$ARCHIVE/$HOST/$DIST/$LINT/$PUBLICATION/$EXTERNAL_HTTP" = 'success/success/success/success/success/success/success/success/success'
+          echo D04_EXTERNAL_HTTP=NOT_REQUIRED_OWNER_DECISION
+          printf 'D04_PACKAGE_DIST=%s\n' "$PACKAGE_DIST"
+          test "$SUBJECT/$SITE/$TYPES/$ARCHIVE/$HOST/$DIST/$LINT/$PUBLICATION/$PACKAGE_DIST" = 'success/success/success/success/success/success/success/success/success'
