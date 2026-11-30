@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-method-editor",pins:{"core":"0eb8479e72482bb5c48a40c38cc62dbfad1d68ee","coreTree":"e5ac96483610aad4a2c90d790ccfb0740e88ca78"},reason:"Qualify original Workspace method editor save and recovery"});
+assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-method-editor-exact-recovery",pins:{"core":"3fe296403f467e65fd8a46eed097bb3d0c3aa500","coreTree":"2ab2fb81778abb8610cbe8006660d62d1074ba73"},reason:"Qualify exact retained creation recovery and revision readback"});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');

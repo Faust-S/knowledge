@@ -1,4 +1,4 @@
-name: Agent 0.6.7 W08.26 Workspace editor
+name: Agent 0.6.7 W08.26 exact editor recovery
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/**']
@@ -22,14 +22,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
-          ref: 0eb8479e72482bb5c48a40c38cc62dbfad1d68ee
+          ref: 3fe296403f467e65fd8a46eed097bb3d0c3aa500
           path: exact-core
           persist-credentials: false
           show-progress: false
       - name: Exact original T3 inputs
         run: |
-          test "$(git -C exact-core rev-parse HEAD)" = "0eb8479e72482bb5c48a40c38cc62dbfad1d68ee"
-          test "$(git -C exact-core rev-parse 'HEAD^{tree}')" = "e5ac96483610aad4a2c90d790ccfb0740e88ca78"
+          test "$(git -C exact-core rev-parse HEAD)" = "3fe296403f467e65fd8a46eed097bb3d0c3aa500"
+          test "$(git -C exact-core rev-parse 'HEAD^{tree}')" = "2ab2fb81778abb8610cbe8006660d62d1074ba73"
       - name: Original T3 native Workflow, Control and transport regressions
         working-directory: exact-core/packages/t3-core
         run: |
