@@ -1,0 +1,147 @@
+{
+  "schema": "IWXA_T3_C3_CURRENT_SUBJECT_TECHNICAL_REVIEW_V1",
+  "status": "CANDIDATE_GRAPH_READY_FOR_REVIEW_NOT_AUTHORIZED",
+  "graph": {
+    "schema": "IWXA_T2_PRODUCT_GRAPH_CANDIDATE_V1",
+    "status": "T3_040_PROTECTED_K036_SUCCESSOR_CANDIDATE_NOT_CURRENT",
+    "components": [
+      {
+        "id": "commonModules",
+        "version": "0.4.0",
+        "sha256": "208f0bd3e9f325c6b010626c53157b01e2b3d5af703ce2c328857b724d55fbbb"
+      },
+      {
+        "id": "domainEngineering",
+        "version": "0.4.0",
+        "sha256": "1ed01770c16780bd9bc6f941b2e023a88e0bb6f265373db11e28c10e5de7e64e"
+      },
+      {
+        "id": "domainKeys",
+        "version": "0.4.0",
+        "sha256": "c8e61b1e92ff87828ac0b8f910f1631965dab1cde754f6d2f1ac092e9c2e550f"
+      },
+      {
+        "id": "kernel",
+        "version": "0.3.6",
+        "sha256": "56d0df19f0c3e6a5c2768181f569f5a2ce9b83e7b1bacadcb689a3cbc82ae3d0"
+      },
+      {
+        "id": "studio",
+        "version": "0.4.0",
+        "sha256": "e506fc8ad90940b4ebf1df69d696b41debcb48bd46035cea43203c1b20b39330"
+      },
+      {
+        "id": "workspace",
+        "version": "0.4.0",
+        "sha256": "d4c4b5395e6171b94e084cbe35eaa023df425b8557bafc9b0b1dadcf87054c83"
+      }
+    ],
+    "componentsBindingSha256": "c9b427993e4d8349891ea5af91b64381b6e1aa3bda70ad1774d2f712f1d7b9eb",
+    "componentsBindingAlgorithm": "SHA256_CANONICAL_COMPONENT_IDENTITIES_JSON_V1",
+    "componentIdentityKinds": {
+      "commonModules": "ORIGINAL_FACTORY2_SOURCE_FILE_SEAL",
+      "domainEngineering": "ORIGINAL_FACTORY2_SOURCE_FILE_SEAL",
+      "domainKeys": "ORIGINAL_FACTORY2_SOURCE_FILE_SEAL",
+      "studio": "ORIGINAL_FACTORY2_SOURCE_FILE_SEAL",
+      "kernel": "ORIGINAL_PROTECTED_SOURCE_TREE_SHA256",
+      "workspace": "REPRODUCIBLE_COMPILED_WORKSPACE_ZIP_SHA256"
+    },
+    "consolidatedComponentVersionMeaning": "T3_PLATFORM_COMPOSITION_VERSION",
+    "coreSourceCommit": "105738cdba6c4ed6c412e989577ee01b709d50ba",
+    "coreTreeSha": "6548bed4f8387e4cb05fe77f77ac47bf5b4efb76",
+    "originalPredecessorReferenceSha256": "98e9562c0b255274c467567b23f555bc703c4f25b99b4ae54f25ca654387f680",
+    "historicalAuthorityTransfer": false,
+    "packageAuthority": "NOT_CLOSED",
+    "release_ready": false,
+    "productionActivation": false
+  },
+  "currentT3Subject": {
+    "platformVersion": "0.4.0",
+    "platformSourceCommit": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "platformArchiveSha256": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+    "platformManifestSha256": "49cec7522fa12c75933a9676d88e57998e91e57e1115fbd84395adb44b7d32e0",
+    "kernelVersion": "0.3.6",
+    "runtimeContractVersion": "1.3.0",
+    "kernelArtifactId": "iwxa-kernel-k036-protected-history-20261129-candidate.1",
+    "kernelSourceCommit": "0ef367272ce58d9f72d1126ed291590a0a3e45e2",
+    "kernelArchiveSha256": "97e59135e6cc692107ef3082c89ef23c79b48b454f3885f7a3d7014f81ac38e3",
+    "kernelRuntimeSha256": "3753c891d7712f7c47dda79696dccb427b0ec8245b034bf77f0e62ebc58bbbaa",
+    "serviceId": "iwxa.personal-agent.workspace",
+    "coreSourceCommit": "105738cdba6c4ed6c412e989577ee01b709d50ba",
+    "coreTreeSha": "6548bed4f8387e4cb05fe77f77ac47bf5b4efb76",
+    "nativeSourceCommit": "c80df61ca0970b638898e099d45bc74c469d984e",
+    "agentSourceCommit": "5493587baffe29c2fb2bd2e8b43b28ded0d99911",
+    "kernelSourceSha256": "56d0df19f0c3e6a5c2768181f569f5a2ce9b83e7b1bacadcb689a3cbc82ae3d0",
+    "workspaceSha256": "d4c4b5395e6171b94e084cbe35eaa023df425b8557bafc9b0b1dadcf87054c83",
+    "preAcceptanceDistSha256": "0b5b86eff33e0d968d859a0989d9b269135d2587dce3be919d2f23f8aaadf128",
+    "productGraphSha256": "c9b427993e4d8349891ea5af91b64381b6e1aa3bda70ad1774d2f712f1d7b9eb"
+  },
+  "subjectSha256": "a07b9c13f9c6b9473939e8ce7401b6345e0b1bb6b57c98c0eb806386d24e34a2",
+  "seals": {
+    "commonModules": {
+      "productId": "common-modules",
+      "fileCount": 32,
+      "sha256": "208f0bd3e9f325c6b010626c53157b01e2b3d5af703ce2c328857b724d55fbbb",
+      "identityKind": "ORIGINAL_FACTORY2_SOURCE_FILE_SEAL"
+    },
+    "domainEngineering": {
+      "productId": "domain-engineering",
+      "fileCount": 18,
+      "sha256": "1ed01770c16780bd9bc6f941b2e023a88e0bb6f265373db11e28c10e5de7e64e",
+      "identityKind": "ORIGINAL_FACTORY2_SOURCE_FILE_SEAL"
+    },
+    "domainKeys": {
+      "productId": "domain-keys",
+      "fileCount": 8,
+      "sha256": "c8e61b1e92ff87828ac0b8f910f1631965dab1cde754f6d2f1ac092e9c2e550f",
+      "identityKind": "ORIGINAL_FACTORY2_SOURCE_FILE_SEAL"
+    },
+    "studio": {
+      "productId": "domain-studio",
+      "fileCount": 7,
+      "sha256": "e506fc8ad90940b4ebf1df69d696b41debcb48bd46035cea43203c1b20b39330",
+      "identityKind": "ORIGINAL_FACTORY2_SOURCE_FILE_SEAL"
+    }
+  },
+  "evidenceReviewSha256": "026aae11612e1c8fe34327ed56467d6f3ecbbec965a1a0fc6dfe11d7a4d57009",
+  "observed": {
+    "oneDist": {
+      "run": "https://github.com/Faust-S/Center/actions/runs/46422557190/job/141861161728",
+      "sha256": "0b5b86eff33e0d968d859a0989d9b269135d2587dce3be919d2f23f8aaadf128"
+    },
+    "workspace": {
+      "run": "https://github.com/Faust-S/Center/actions/runs/46422557190/job/141861161728",
+      "sha256": "d4c4b5395e6171b94e084cbe35eaa023df425b8557bafc9b0b1dadcf87054c83"
+    },
+    "installed": {
+      "run": "https://github.com/Faust-S/Center/actions/runs/46416559384/job/141840630719",
+      "sha256": "2396a8bc01c62643d35bf490168f30e20c43cd3b2f131e3facd642aaadcfb8b3"
+    },
+    "recovery": {
+      "run": "https://github.com/Faust-S/Center/actions/runs/46420663428/job/141854679127",
+      "qualificationChecks": 27,
+      "signedProofs": 442,
+      "installedCoreRestart": false
+    }
+  },
+  "requiredChecks": [
+    "exactT3PlatformBuild",
+    "originalRuntimeReproducibility",
+    "originalEightFamilyLifecycle",
+    "signedPersonalProducer",
+    "protectedSameWorkspaceHistory",
+    "independentProtectedExchange",
+    "coldNativeRecovery",
+    "installedCandidateMethodRoute"
+  ],
+  "pending": [
+    "CURRENT_GRAPH_OWNER_ADOPTION",
+    "INSTALLED_CORE_SAVED_METHOD_RECOVERY",
+    "CURRENT_RUNTIME_ACCEPTANCE",
+    "CURRENT_D4"
+  ],
+  "productionWriteActivation": false,
+  "commonResultAcceptanceWrites": "FORBIDDEN",
+  "productAccepted": false,
+  "recordSha256": "72b0e7745bedad1c2b55ec80bfcde41602df31839ac6fbc6d48359116a827413"
+}
