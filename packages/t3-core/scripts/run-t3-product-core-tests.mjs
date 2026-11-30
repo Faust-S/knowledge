@@ -88,7 +88,10 @@ console.log("T3_PRODUCT_NODE_SELECTED", selected.length,
             "T2_NONPORTABLE_ARCHIVAL_FILES", archived.length);
 console.log("T2_NONPORTABLE_ARCHIVAL_FILENAMES", JSON.stringify(archived));
 const result = spawnSync(process.execPath,
-  ["--test", ...selected.map(name=>join(root,"tests",name))],
+  // The first-run tests directly import original .ts Host modules. Node
+  // 22.16 (our pinned runner) needs explicit type stripping, just as the
+  // existing test:first-run command does. Do not exclude those tests.
+  ["--experimental-strip-types", "--test", ...selected.map(name=>join(root,"tests",name))],
   {cwd:root,stdio:"inherit",shell:false});
 if(result.error)console.error("T3_PRODUCT_CORE_RUNNER_ERROR",result.error.message);
 process.exit(result.status??1);
