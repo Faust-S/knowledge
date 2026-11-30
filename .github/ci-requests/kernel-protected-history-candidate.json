@@ -1,0 +1,10 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "9dc64db19d2e23b77bb763a400fc000dd1af58e3",
+  "profile": "agent067-native-method-connection-ux",
+  "pins": {
+    "core": "c4194a9a73b20325158624a78910680f98193158",
+    "coreTree": "881d4485540e07767231d4e1cea6f929b71b3308"
+  },
+  "reason": "Qualify native method connection feedback and original signed Workspace regressions"
+}
