@@ -19,6 +19,18 @@ export const T3_CURRENT_C3_CHECKS=Object.freeze([
  'signedPersonalProducer','protectedSameWorkspaceHistory','independentProtectedExchange',
  'coldNativeRecovery','installedCandidateMethodRoute'
 ]);
+// The owner-approved two-stage order preserves the original eight full
+// product checks. Two narrower component checks are distinctly named,
+// and the actual installed checks remain mandatory before publication.
+export const T3_CURRENT_C3_PREBIND_CHECKS=Object.freeze([
+ ...T3_CURRENT_C3_CHECKS.slice(0,6),
+ 'joinedNativeRecoveryQualification','installedReadOnlyAndWitnessPreparation'
+]);
+export const T3_CURRENT_C3_FINAL_INSTALLED_CHECKS=Object.freeze([
+ 'installedCandidateMethodRoute','coldNativeRecovery','installedMethodHistory',
+ 'installedInterruptedProtectedWriteRecovery','independentFinalProductAcceptance'
+]);
+export const T3_CURRENT_C3_APPROVED_PREBIND_SCHEMA='IWXA_T3_C3_CURRENT_PREBIND_QUALIFICATION_V1';
 const req=(ok,code)=>{if(!ok)throw Object.assign(Error(code),{code});};
 const sha=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
 function stable(v){
@@ -50,6 +62,22 @@ function verifySubject(subject){
  return currentC3EvidenceDigest(subject);
 }
 
+// The recorded owner decision is exact to the already-reviewed subject.
+ // It permits preparation and final qualification, not publication.
+export function readCurrentT3C3OwnerDecision(subject){
+ const d=JSON.parse(readFileSync(new URL('../docs/C3_T3_040_K036_OWNER_DECISION_2026_11_30.json',import.meta.url),'utf8'));
+ req(d.schema==='IWXA_T3_C3_OWNER_RELEASE_QUALIFICATION_DECISION_V1'&&
+  d.decisionSource==='OWNER_EXPLICIT'&&d.decision==='ACCEPT_EXACT_RUNTIME_FOR_FINAL_PRODUCT_QUALIFICATION'&&
+  d.qualificationOrder==='PRE_BINDING_COMPONENTS_THEN_FINAL_INSTALLED_PRODUCT'&&
+  d.subjectSha256===currentC3EvidenceDigest(subject)&&
+  d.productGraphSha256===subject.productGraphSha256&&d.kernelSourceSha256===subject.kernelSourceSha256&&
+  d.kernelArchiveSha256===subject.kernelArchiveSha256&&d.preAcceptanceDistSha256===subject.preAcceptanceDistSha256&&
+  d.productionWriteActivation===false&&d.qualificationHarnessPersistent===false&&
+  d.productAccepted===false&&d.publicationAuthorizedBeforeFinalQualification===false,
+  'T3_C3_EXACT_OWNER_QUALIFICATION_DECISION_REQUIRED');
+ return {...d,decisionRecordSha256:currentC3EvidenceDigest(d)};
+}
+
 // One validation path for the pre-D4 subject and final immutable binding.
  // Do not infer approval from an observational review or a previous Runtime.
 function validateCurrentPreD4({currentT3Subject,qualification,ownerAdoptionApproval,runtimeAcceptance}={}){
@@ -58,12 +86,19 @@ function validateCurrentPreD4({currentT3Subject,qualification,ownerAdoptionAppro
  const s=structuredClone(currentT3Subject);
  const qualificationSha=exactHash(qualification,'receiptSha256','T3_C3_QUALIFICATION_HASH_REQUIRED');
  reviewSubject(qualification,subjectSha256);
- req(qualification.schema==='IWXA_T3_C3_CURRENT_QUALIFICATION_V1'&&qualification.status==='PASS'&&
+ const staged=qualification.schema===T3_CURRENT_C3_APPROVED_PREBIND_SCHEMA;
+ const decision=staged?readCurrentT3C3OwnerDecision(s):null;
+ const requiredChecks=staged?T3_CURRENT_C3_PREBIND_CHECKS:T3_CURRENT_C3_CHECKS;
+ if(staged)req(qualification.ownerDecisionRecordSha256===decision.decisionRecordSha256&&
+  qualification.finalInstalledQualification?.status==='PENDING'&&
+  stable(qualification.finalInstalledQualification?.requiredChecks)===stable(T3_CURRENT_C3_FINAL_INSTALLED_CHECKS)&&
+  qualification.productAccepted===false,'T3_C3_FINAL_INSTALLED_QUALIFICATION_REQUIRED');
+ req((staged||qualification.schema==='IWXA_T3_C3_CURRENT_QUALIFICATION_V1')&&qualification.status==='PASS'&&
   qualification.qualificationHarnessPersistent===false&&
   qualification.historicalRecoveryRequired===false&&sha(qualification.reproducibleBuildEvidenceSha256),
   'T3_C3_CURRENT_QUALIFICATION_REQUIRED');
- req(qualification.checks&&Object.keys(qualification.checks).length===T3_CURRENT_C3_CHECKS.length&&
-  T3_CURRENT_C3_CHECKS.every(key=>{
+ req(qualification.checks&&Object.keys(qualification.checks).length===requiredChecks.length&&
+  requiredChecks.every(key=>{
    const row=qualification.checks[key];
    return row?.status==='PASS'&&sha(row.evidenceSha256)&&
     /^https:\/\/github\.com\/Faust-S\/(knowledge|Center)\/actions\/runs\/[0-9]+(?:\/job\/[0-9]+)?$/u.test(row.runUrl??'');
@@ -77,6 +112,9 @@ function validateCurrentPreD4({currentT3Subject,qualification,ownerAdoptionAppro
   ownerAdoptionApproval.qualificationReceiptSha256===qualificationSha,
   'T3_C3_CURRENT_OWNER_ADOPTION_REQUIRED');
 
+ if(staged)req(ownerAdoptionApproval.decisionRecordSha256===decision.decisionRecordSha256&&
+  ownerAdoptionApproval.scope==='FINAL_PRODUCT_QUALIFICATION_ONLY','T3_C3_CURRENT_OWNER_ADOPTION_REQUIRED');
+
  const acceptanceSha=exactHash(runtimeAcceptance,'lockSha256','T3_C3_RUNTIME_ACCEPTANCE_HASH_REQUIRED');
  reviewSubject(runtimeAcceptance,subjectSha256);
  req(runtimeAcceptance.schema==='IWXA_T3_C3_CURRENT_RUNTIME_ACCEPTANCE_V1'&&
@@ -86,14 +124,17 @@ function validateCurrentPreD4({currentT3Subject,qualification,ownerAdoptionAppro
   runtimeAcceptance.releaseZipSha256===s.preAcceptanceDistSha256,
   'T3_C3_CURRENT_RUNTIME_ACCEPTANCE_REQUIRED');
 
- return {s,subjectSha256,qualificationSha,adoptionSha,acceptanceSha};
+ if(staged)req(runtimeAcceptance.decisionRecordSha256===decision.decisionRecordSha256&&
+  runtimeAcceptance.scope==='FINAL_PRODUCT_QUALIFICATION_ONLY'&&runtimeAcceptance.productAccepted===false,
+  'T3_C3_CURRENT_RUNTIME_ACCEPTANCE_REQUIRED');
+ return {s,subjectSha256,qualificationSha,adoptionSha,acceptanceSha,staged};
 }
 
 // Execution preparation, not Stage-D execution or a new acceptance policy.
 // The subject retains the full current T3 composition, not a legacy K035
 // kernel-only release ZIP. No gate binding or artifact promotion is performed.
 export function buildCurrentT3C3StageDSubject(evidence){
- const {s,subjectSha256,qualificationSha,adoptionSha,acceptanceSha}=validateCurrentPreD4(evidence);
+ const {s,subjectSha256,qualificationSha,adoptionSha,acceptanceSha,staged}=validateCurrentPreD4(evidence);
  req(config.writesAuthorized===false&&config.expectedActivationReceiptSha256===null,
   'T3_C3_D4_PREBIND_GATE_REQUIRED');
  return sealed({
@@ -110,6 +151,7 @@ export function buildCurrentT3C3StageDSubject(evidence){
   requiredExecution:{originalSourceReconstruction:true,originalRuntimeContractVersion:s.runtimeContractVersion,
    originalOneDistAssembly:true,independentBuildAndByteIdentity:true,
    releaseVerification:true,sourceIntegrity:true,rawStageDResultRequired:true},
+  ...(staged?{finalInstalledQualificationRequired:[...T3_CURRENT_C3_FINAL_INSTALLED_CHECKS]}:{}),
   stageDPassed:false,productionWriteActivation:false,qualificationHarnessPersistent:false,
   commonResultAcceptanceWrites:'FORBIDDEN',productAccepted:false
  },'executionSubjectSha256');
@@ -117,7 +159,7 @@ export function buildCurrentT3C3StageDSubject(evidence){
 
 export function buildCurrentT3C3ActivationReceipt(evidence={}){
  const {qualification,d4Evidence}=evidence;
- const {s,subjectSha256,qualificationSha,adoptionSha,acceptanceSha}=validateCurrentPreD4(evidence);
+ const {s,subjectSha256,qualificationSha,adoptionSha,acceptanceSha,staged}=validateCurrentPreD4(evidence);
  const d4Sha=exactHash(d4Evidence,'evidenceSha256','T3_C3_D4_HASH_REQUIRED');
  reviewSubject(d4Evidence,subjectSha256);
  req(d4Evidence.schema==='IWXA_T3_C3_CURRENT_D4_EVIDENCE_V1'&&d4Evidence.status==='PASS'&&
@@ -126,6 +168,9 @@ export function buildCurrentT3C3ActivationReceipt(evidence={}){
   d4Evidence.releaseZipSha256===s.preAcceptanceDistSha256&&
   d4Evidence.releaseByteIdentityToPreAcceptance===true&&sha(d4Evidence.rawStageDResultSha256),
   'T3_C3_CURRENT_D4_REQUIRED');
+ if(staged)req(d4Evidence.executionSubjectSha256===buildCurrentT3C3StageDSubject(evidence).executionSubjectSha256&&
+  d4Evidence.postAcceptanceExecuted===true&&d4Evidence.productAccepted===false,
+  'T3_C3_CURRENT_D4_POST_ACCEPTANCE_REQUIRED');
  const preflight=sealed({schema:'IWXA_T3_C3_CURRENT_D4_ACTIVATION_PREFLIGHT_V1',
   status:'READY_FOR_IMMUTABLE_ACTIVATION_RECEIPT_BINDING',subjectSha256,
   qualificationReceiptSha256:qualificationSha,ownerAdoptionApprovalSha256:adoptionSha,
@@ -141,6 +186,7 @@ export function buildCurrentT3C3ActivationReceipt(evidence={}){
   productGraphSha256:s.productGraphSha256,kernelSourceSha256:s.kernelSourceSha256,workspaceSha256:s.workspaceSha256,
   c3QualificationReceiptSha256:qualificationSha,r11ClosureSha256:qualification.reproducibleBuildEvidenceSha256,
   runtimeAcceptanceReceiptSha256:acceptanceSha,d4EvidenceSha256:d4Sha,releaseZipSha256:s.preAcceptanceDistSha256,
+  ...(staged?{finalInstalledQualificationRequired:[...T3_CURRENT_C3_FINAL_INSTALLED_CHECKS],publicationAuthorized:false}:{}),
   bindingEffect:{writesAuthorizedNow:false,qualificationHarnessPersistent:false,commonResultAcceptanceWrites:'FORBIDDEN'},
   invalidationRule:'Any bound current T3 subject identity change invalidates this receipt.'},'receiptSha256');
 }

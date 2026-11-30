@@ -1,0 +1,18 @@
+{
+  "schema": "IWXA_T3_C3_OWNER_RELEASE_QUALIFICATION_DECISION_V1",
+  "date": "2026-11-30",
+  "decisionSource": "OWNER_EXPLICIT",
+  "ownerReply": "да, завершай",
+  "question": "принимаем подготовленный защищённый Kernel 0.3.6 и переходим к окончательной квалификации установленной 0.6.7?",
+  "subjectSha256": "a07b9c13f9c6b9473939e8ce7401b6345e0b1bb6b57c98c0eb806386d24e34a2",
+  "productGraphSha256": "c9b427993e4d8349891ea5af91b64381b6e1aa3bda70ad1774d2f712f1d7b9eb",
+  "kernelSourceSha256": "56d0df19f0c3e6a5c2768181f569f5a2ce9b83e7b1bacadcb689a3cbc82ae3d0",
+  "kernelArchiveSha256": "97e59135e6cc692107ef3082c89ef23c79b48b454f3885f7a3d7014f81ac38e3",
+  "preAcceptanceDistSha256": "0b5b86eff33e0d968d859a0989d9b269135d2587dce3be919d2f23f8aaadf128",
+  "decision": "ACCEPT_EXACT_RUNTIME_FOR_FINAL_PRODUCT_QUALIFICATION",
+  "qualificationOrder": "PRE_BINDING_COMPONENTS_THEN_FINAL_INSTALLED_PRODUCT",
+  "productionWriteActivation": false,
+  "qualificationHarnessPersistent": false,
+  "productAccepted": false,
+  "publicationAuthorizedBeforeFinalQualification": false
+}
