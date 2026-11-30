@@ -1,4 +1,4 @@
-name: D09 HOP T3 P1 saved literary copy cold reopening
+name: D09 HOP T3 exact literary save and original assistant context
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: f75cfbc8315669671adb311b136817703c7d8ebc
-      SUBJECT_PIN: 7383a80cca2e634d806b7f88126a22c8e4b91c68
+      SITE_PIN: 19b2b085de9aec919e2e3f24df6cb315310d2a56
+      SUBJECT_PIN: 74d0e6c6f76c1d738c587200218dbceb48cdf794
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=f75cfbc8315669671adb311b136817703c7d8ebc --revision subject=7383a80cca2e634d806b7f88126a22c8e4b91c68 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=19b2b085de9aec919e2e3f24df6cb315310d2a56 --revision subject=74d0e6c6f76c1d738c587200218dbceb48cdf794 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,13 +74,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 9a34d68324ba70cc869e2203da8d8e591d22f6bc" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN f26565ab80c146d6c17c8ac2418ac1bfe2731213" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
             echo "D09_T3_INPUT $dir PASS"
           done
-          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 444a8c814183949487a4f485c2a732444be0c84c
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 0d90cb24b76b6fafc3f74b41a6ce3d8081a55456
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-storyboard.ts)" = bef2c789194370419abc1924e77a7fc59c38d10c
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-framing.ts)" = 73194b2bd4a31b3ab6e0ff662d241a07fc2eebc9
           test "$(git -C private-site rev-parse HEAD:src/lib/scene-navigation.ts)" = 1703a432f875d5d317bb99b98bf0e88e54627f35
@@ -124,14 +124,17 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/harbor-route-witnesses.ts)" = cc4b2ec641d1fe06a03c21f1c9b3a1303ed91508
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/native-authored-route-coverage.ts)" = fff3bc151a44315c5771f01c36635cc92c6501f9
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-dialogue-text.ts)" = c0ece3f322b01bfa601144a721e1b1c54ad546cb
-          test "$(git -C private-site rev-parse HEAD:scripts/qualify-literary-copy-iwxa.ts)" = a2139fa18b7e6d2b657ea399552795f02427e77c
+          test "$(git -C private-site rev-parse HEAD:scripts/d09-assistant-guidance-check.mjs)" = e47a1a7071c90a19a26b379e1ebdd54350da3d41
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelAvatarEditor.tsx)" = c95d97c7e7be2c43f00c7e90aa6f985fddc1b3c0
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelAvatarAssistantContext.test.tsx)" = fb1e7eabb54c11f00cf5cc3bef00d03944f53c18
+          test "$(git -C private-site rev-parse HEAD:scripts/qualify-literary-copy-iwxa.ts)" = d007852670b08e0b0d14a4d58dbd96445e2ca247
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-arrangement.ts)" = 91dfad21bee6f3f51b432f4afea1a65da6e9417d
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-placement-command.test.ts)" = ce4e09bb1329790668e39e31e1d18f7992a3b87e
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-perspective-arrangement.test.ts)" = 46c7a89cea86b4ac1888e29f9dfb930b4127722a
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/inspector/StageArrangementPanel.tsx)" = 71fce2a360bb6da7cc9921fb03ca7c7e402bdea1
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/inspector/ArrangementMap.tsx)" = 75df1afd9cf24332e48695a1355bb8727939375a
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/inspector/__tests__/StagePerspectiveArrangement.test.tsx)" = 86681f76fb1a14b7500e8610a26a34949b3b1ccc
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/work-dialogue-revision.test.ts)" = d37220861b091e454398fe3b8222d69f579300d6
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/work-dialogue-revision.test.ts)" = 2ec7ac1aa49cdae753551a1f0ec5a9b65dd8fe56
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/WorkDialogueRevisionPanel.tsx)" = 1f3ecaaafba599cd7930c0976ec0053abe9b25fa
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/__tests__/WorkDialogueRevisionPanel.test.tsx)" = 9a09c4c36dff35a9de4dafd2c634d38aae4b28ac
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-dialogue-text.test.ts)" = 50f90484856ef9df13335e49b2826700a7e10ca1
@@ -151,7 +154,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/integrations/pixel/stage-handover.ts)" = 85bbc8b3a31048bbba13ab75992ede99432bb8c1
           test "$(git -C private-site rev-parse HEAD:src/content/doors-work.ts)" = 3f56ae09fa46cd08ceb0d4b62b4e89f3e7cdbc01
           test "$(git -C private-site rev-parse HEAD:tests/d09-featured-works.browser.mjs)" = d636d21c91d0c22a5f5a4e4ffd2b33d011ea7fd6
-          test "$(git -C private-site rev-parse HEAD:src/lib/stage-dialogue-project.ts)" = 2999c218685c8e86eaa44548130d4efb999946a8
+          test "$(git -C private-site rev-parse HEAD:src/lib/stage-dialogue-project.ts)" = 55301123e6b9301d82bb84b6f829544db40156d1
           test "$(git -C private-site rev-parse HEAD:src/lib/harbor-actors.ts)" = 0d9bd06f1eb4c1e4cd54120557f81161fb6ce4b7
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-dialogue-project.test.ts)" = d1d82f9e91e19b0b08bbf26b9cd46cb5ddd8da92
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/FeaturedWorkSpotlight.test.tsx)" = 519f5ca6dfa84697437ab2aa7972405173bea12f
@@ -194,23 +197,26 @@ jobs:
           set -eu
           if node --input-type=module <<'D09_SKILLS' > "$RUNNER_TEMP/d09-t3/skills.log" 2>&1
           import { readFileSync } from "node:fs";
-          import { validateSkillPack } from "./private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs";
+          import * as original from "./private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs";
+          import {verifyAssistantGuidance} from "./private-site/scripts/d09-assistant-guidance-check.mjs";
           const raw=JSON.parse(readFileSync("./private-site/public/assets/hop-assistant-skills.json","utf8"));
-          const pack=validateSkillPack(raw);
-          if(pack.version!=="1.1.38"||pack.domainId!=="ru.iwxa.hop"||pack.skills.length!==11)process.exit(1);
+          const pack=original.validateSkillPack(raw);
+          if(pack.version!=="1.1.40"||pack.domainId!=="ru.iwxa.hop"||pack.skills.length!==11)process.exit(1);
           const scenes=pack.skills.find(s=>s.id==="scenes");
-          if(!scenes||!scenes.steps.some(s=>s.includes("масштаба группы"))||!scenes.steps.some(s=>s.includes("одной командой")&&s.includes("Своя декорация")&&s.includes("30 наборов"))||!scenes.steps.some(s=>s.includes("Копия выбранных рисунков"))||!scenes.steps.some(s=>s.includes("Выбрать рисунки"))||!scenes.steps.some(s=>s.includes("«Материалах»")&&s.includes("предпросмотре")&&s.includes("Добавить несколько рисунков"))||!scenes.steps.some(s=>s.includes("Совместное действие героев")&&s.includes("разные движения"))||!scenes.steps.some(s=>s.includes("«Обзоре»")&&s.includes("«Движения героев»")&&s.includes("посмотри кадры")&&s.includes("«Путь на композиции»")&&s.includes("Репетируй событие"))||!scenes.steps.some(s=>s.includes("«Совместные пути»")&&s.includes("общее время")&&s.includes("«Посмотреть взаимодействие»"))||!scenes.help.includes("начальные условия")||!scenes.help.includes("стыковку путей")||!scenes.steps.some(s=>s.includes("достигнутой точкой"))||!scenes.steps.some(s=>s.includes("«Продолжить путь после передачи»"))||!scenes.steps.some(s=>s.includes("«Кадр»")&&s.includes("масштаб и центр")&&s.includes("плавный переход")&&s.includes("появление композиции"))||!scenes.steps.some(s=>s.includes("«Структура»")&&s.includes("«Монтаж»"))||!scenes.steps.some(s=>s.includes("«Группа сцен»")&&s.includes("внешние выходы"))||!scenes.steps.some(s=>s.includes("по реплике")&&s.includes("герою"))||!scenes.steps.some(s=>s.includes("Заменить персонажа")&&s.includes("проверка движений")))process.exit(1);
+          if(!scenes||!["масштаб группы","30 наборов","Своя декорация","одной командой","Копия выбранных рисунков","Выбрать рисунки","Добавить несколько рисунков","предпросмотре","Совместное действие героев","разные движения","Движения героев","кадры","Путь на композиции","Репетируй событие","Совместные пути","общее время","Посмотреть взаимодействие","начальные условия","стыковка путей","достигнутой точки","Продолжить путь после передачи","Кадр","масштаб и центр","плавный переход","появление композиции","Структура","Монтаж","Группа сцен","внешние выходы","по реплике","герою","Заменить персонажа","проверь движения","Ряд в перспективе","По видимому силуэту"].every(term=>scenes.steps.some(s=>s.includes(term))))process.exit(1);
           const local=pack.skills.find(s=>s.id==="local-files");
           if(!local||!local.steps.some(s=>s.includes("несколько исходных .iwxa"))||!local.help.includes("до восьми файлов")||!local.steps.some(s=>s.includes("Сохранить сборник")))process.exit(1);
           const pin=JSON.parse(readFileSync("./private-site/runtime/t3-platform/0.4.0/release.json","utf8"));
-          if(pin.skills.sourceCommit!==process.env.SUBJECT_PIN||pin.skills.blob!=="444a8c814183949487a4f485c2a732444be0c84c")process.exit(1);
+          if(pin.skills.sourceCommit!==process.env.SUBJECT_PIN||pin.skills.blob!=="0d90cb24b76b6fafc3f74b41a6ce3d8081a55456")process.exit(1);
           const motion=pack.skills.find(s=>s.id==="motion");
           if(!motion||motion.steps.join(" ").length>1000||!motion.steps.some(s=>s.includes("исключи цвета"))||!motion.steps.some(s=>s.includes("Цвета всех движений")))process.exit(1);
+          const checked=verifyAssistantGuidance(original,pack);
+          if(checked.guidance!==16||checked.protocol!=="PASS"||checked.modelExecuted!==false||checked.browserExecuted!==false)process.exit(1);
           D09_SKILLS
           then
-            echo D09_T3_CANONICAL_SKILLS_1_1_37=PASS
+            echo D09_T3_CANONICAL_SKILLS_1_1_40=PASS
           else
-            echo D09_T3_CANONICAL_SKILLS_1_1_37=FAIL
+            echo D09_T3_CANONICAL_SKILLS_1_1_40=FAIL
             exit 1
           fi
       - name: Locked HOP dependencies
@@ -220,6 +226,29 @@ jobs:
         run: |
           npm ci --no-audit --no-fund > "$RUNNER_TEMP/d09-t3/npm.log" 2>&1 || { echo D09_T3_NPM=FAIL; exit 1; }
           echo D09_T3_NPM=PASS
+      - name: Actual HOP editor DOM with the original T3 context protocol
+        id: assistant_context
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          area="$RUNNER_TEMP/d09-t3"
+          test -f "$D09_T3_ASSISTANT_SOURCE/browser-local-inference/domain-assistant/skill-runtime.mjs"
+          failed=0
+          npm test -- src/components/hop/__tests__/PixelAvatarAssistantContext.test.tsx --maxWorkers=1 --reporter=json --outputFile="$area/EDITOR-CONTEXT.json" > "$area/EDITOR-CONTEXT.log" 2>&1 || failed=1
+          test -f "$area/EDITOR-CONTEXT.json"
+          node --input-type=module - "$area/EDITOR-CONTEXT.json" <<'D09_EDITOR_CONTEXT'
+          import {readFileSync} from "node:fs";
+          const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
+          console.log("D09_EDITOR_CONTEXT_TESTS="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests,scope:"RENDERED_COMPONENT_DOM_ORIGINAL_PROTOCOL",browserExecuted:false,modelExecuted:false}));
+          for(const f of r.testResults??[])for(const t of (f.assertionResults??[]).filter(t=>t.status==="failed")){
+            const msg=(t.failureMessages??[]).join("\n");
+            console.log("D09_EDITOR_CONTEXT_FAILURE="+JSON.stringify({line:Number(msg.match(/PixelAvatarAssistantContext\.test\.tsx:(\d+)/)?.[1]??0),kind:/AssertionError|expected .* to /i.test(msg)?"ASSERTION":/timeout/i.test(msg)?"TIMEOUT":"OTHER"}));
+          }
+          if(!r.success||r.numFailedTests!==0||r.numPassedTests!==2||r.numTotalTests!==2||(r.testResults??[]).length!==1)process.exit(1);
+          D09_EDITOR_CONTEXT
+          test "$failed" = 0
+          echo D09_EDITOR_CONTEXT=PASS
       - name: HOP TypeScript
         working-directory: private-site
         shell: bash
@@ -422,7 +451,7 @@ jobs:
             const line=msg.match(/(?:work-dialogue-revision\.test\.ts|WorkDialogueRevisionPanel\.test\.tsx):(\d+):\d+/);
             console.log("D09_WORK_LITERARY_FAILURE="+JSON.stringify({line:line?Number(line[1]):0,kind:/AssertionError|expected .* to /i.test(msg)?"ASSERTION":/timeout/i.test(msg)?"TIMEOUT":"OTHER"}));
           }
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests!==17||r.numTotalTests!==17||(r.testResults??[]).length!==2)process.exit(1);
+          if(!r.success||r.numFailedTests!==0||r.numPassedTests!==20||r.numTotalTests!==20||(r.testResults??[]).length!==2)process.exit(1);
           D09_WORK_LITERARY
           test "$failed" = 0
           echo D09_WORK_LITERARY=PASS
@@ -554,7 +583,7 @@ jobs:
           };
           const edit=read(process.argv[2],"D09_P1_LITERARY_SAVED "),cold=read(process.argv[3],"D09_P1_LITERARY_COLD ");
           for(const row of [edit,cold])if(row.scenes!==79||row.routeWitnesses!==350||row.endingWitnesses!==5||!Number.isSafeInteger(row.assets)||row.assets<=0||!Number.isSafeInteger(row.occurrences)||row.occurrences<=0)process.exit(1);
-          if(edit.assets!==cold.assets||edit.occurrences!==cold.occurrences||!edit.previewUnchanged||!edit.discardUnchanged||!edit.independentCopy||!Number.isSafeInteger(edit.archiveBytes)||edit.archiveBytes<=0||!cold.independentProcess||!cold.allObjectsRestored||!cold.allMediaRestored||!cold.editedDialogueRestored)process.exit(1);
+          if(edit.assets!==cold.assets||edit.occurrences!==cold.occurrences||!edit.previewUnchanged||!edit.discardUnchanged||!edit.independentCopy||!edit.nativeGraphUnchanged||!Number.isSafeInteger(edit.archiveBytes)||edit.archiveBytes<=0||!cold.independentProcess||!cold.allObjectsRestored||!cold.allMediaRestored||!cold.editedDialogueRestored)process.exit(1);
           console.log("D09_P1_LITERARY_SAVED "+JSON.stringify(edit));
           console.log("D09_P1_LITERARY_COLD "+JSON.stringify(cold));
           D09_P1_GATE
@@ -978,6 +1007,7 @@ jobs:
         run: |
           test "${{ steps.whole_works.outcome }}" = success
           test "${{ steps.p1_literary_cold.outcome }}" = success
+          test "${{ steps.assistant_context.outcome }}" = success
       - name: Remove private inputs, site and evidence
         if: always()
         shell: bash
