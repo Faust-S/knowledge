@@ -1,11 +1,11 @@
 {
   "schema": "IWXA_CI_ONCE/1",
   "workflow": "d09-hop-editor-addressed",
-  "prepared_sha": "f6958095d4988c0c3702fa7f10c9b40695aa911a",
-  "profile": "hop-editor-explicit-native-attachment",
+  "prepared_sha": "aa66784e058ea8f4d2d332bbb10aea1efda73fa8",
+  "profile": "hop-editor-native-attachment-suggestions",
   "revisions": {
-    "site": "5e696a3825e67ebe753c72522d8473a9dce7d79f",
-    "subject": "92400b0ce9f9f6855f981396c0b3d6f9bca99e95",
+    "site": "2519d384ae636609ff7c01014ada341b8b9fc412",
+    "subject": "805dc40e3edd98a39cbbd4b577b3367eba18898d",
     "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
   }
 }
