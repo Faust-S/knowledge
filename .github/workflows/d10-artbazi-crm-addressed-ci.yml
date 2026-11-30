@@ -1,7 +1,7 @@
-name: D10 scoped proposal request review qualification
+name: D10 saved proposal and deal task context qualification
 on:
   push:
-    branches: [ci/once/d10-inquiry-company-ed087396]
+    branches: [ci/once/d10-quote-task-results-5faddb12]
     paths: [.github/workflows/d10-artbazi-crm-addressed-ci.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: ed0873965897323eca4e46f849277e7173fed178
+          ref: 5faddb12878bae6b86aa233c3ed29136b6fd7489
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
