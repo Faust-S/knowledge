@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-t3-040-binding-plan",pins:{"core":"190d080c9696915755f32af9750699c2fda252a8","coreTree":"8921fded20a0143aea553b2001404921d68cbf30"},reason:"Qualify the original activation binding plan against the exact current T3 0.4 subject"});
+assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-method-editor-durable-recovery",pins:{"core":"2ad5cd3b9557a3a05c285748e380b2c9223d142f","coreTree":"79c1e2c9998da6c7ee4f7a2090cb6311db910d9c"},reason:"Qualify retained original method editor request restoration and explicit recovery route"});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');
