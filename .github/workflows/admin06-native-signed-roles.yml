@@ -26,6 +26,83 @@ env:
   GIT_CONFIG_KEY_0: core.autocrlf
   GIT_CONFIG_VALUE_0: 'false'
 jobs:
+  portable-regression:
+    # Public One Core only. No private checkouts or credentials in this job.
+    # Compare the exact pre-repair revision only when the candidate fails.
+    # This is an independent mandatory release gate, not a waiver.
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CORE_PIN }}
+          path: one-core
+          fetch-depth: 10
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Compare candidate and exact pre-repair portable regression
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $candidate=(Resolve-Path 'one-core').Path
+          $baselinePin='d9b8802ccb58c7452f22d17263593aecc15b443a'
+          function Run-PublicCore([string]$root,[string]$pin,[string]$label){
+            if((& git -C $root rev-parse HEAD).Trim() -cne $pin){throw 'ADMIN06_REGRESSION_PIN_CHANGED'}
+            Push-Location (Join-Path $root 'packages/t3-core')
+            try{
+              $log=Join-Path $env:RUNNER_TEMP ('admin06-portable-'+$label+'.log')
+              & npm.cmd ci --ignore-scripts --no-audit --no-fund *> $log
+              if($LASTEXITCODE -ne 0){throw ('ADMIN06_REGRESSION_DEPS_'+$label)}
+              & npm.cmd run build *> $log
+              if($LASTEXITCODE -ne 0){throw ('ADMIN06_REGRESSION_BUILD_'+$label)}
+              & npm.cmd run test:product:core *> $log
+              $status=$LASTEXITCODE
+              Write-Host ('ADMIN06_PORTABLE_REGRESSION_REVISION='+$label+':'+$pin)
+              foreach($line in (Get-Content -LiteralPath $log)){
+                if($line -match '^# (?:tests|pass|fail|skipped) [0-9]+$'){Write-Host $line}
+                # Public synthetic subtest names, not assertion values or stack text.
+                if($line -match '^not ok [0-9]+ - ([A-Za-z0-9][A-Za-z0-9 .,:;_()/+''-]{0,220})$'){
+                  Write-Host ('ADMIN06_PORTABLE_FAILED_TEST='+$Matches[1])
+                }
+                if($line -match "^\s+location:\s+['""]?.*?[\\/]tests[\\/]([A-Za-z0-9_./\\-]+\.test\.mjs):([0-9]+):([0-9]+)"){
+                  $testPath=$Matches[1].Replace('\','/')
+                  if($testPath -notmatch '\.\.'){
+                    Write-Host ('ADMIN06_PORTABLE_FAILURE_LOCATION='+$testPath+':'+$Matches[2]+':'+$Matches[3])
+                  }
+                }
+                if($line -match "^\s+code:\s+['""]?([A-Z][A-Z0-9_]{2,115})['""]?\s*$"){
+                  Write-Host ('ADMIN06_PORTABLE_FAILURE_CODE='+$Matches[1])
+                }
+              }
+              Write-Host ('ADMIN06_PORTABLE_REGRESSION_EXIT='+$label+':'+$status)
+              return $status
+            }finally{Pop-Location}
+          }
+          $candidateExit=Run-PublicCore $candidate $env:CORE_PIN 'CANDIDATE'
+          if($candidateExit -ne 0){
+            $baseline=Join-Path $env:RUNNER_TEMP 'admin06-portable-baseline'
+            & git -C $candidate worktree add --detach $baseline $baselinePin
+            if($LASTEXITCODE -ne 0){throw 'ADMIN06_REGRESSION_BASELINE_CHECKOUT'}
+            try{
+              $baselineExit=Run-PublicCore $baseline $baselinePin 'BASELINE'
+              Write-Host ('ADMIN06_PORTABLE_BASELINE_EXIT='+$baselineExit)
+            }finally{
+              & git -C $candidate worktree remove --force $baseline
+              if($LASTEXITCODE -ne 0){throw 'ADMIN06_REGRESSION_BASELINE_CLEANUP'}
+            }
+            throw 'ADMIN06_REGISTRY_DELIVERY_PORTABLE_REGRESSION_FAIL'
+          }
+          Write-Host 'ADMIN06_REGISTRY_DELIVERY_PORTABLE_REGRESSION=PASS'
+      - name: Remove public regression logs
+        if: always()
+        shell: pwsh
+        run: |
+          foreach($label in @('CANDIDATE','BASELINE')){
+            $log=Join-Path $env:RUNNER_TEMP ('admin06-portable-'+$label+'.log')
+            if(Test-Path -LiteralPath $log){Remove-Item -LiteralPath $log -Force}
+          }
   native-signed-roles:
     runs-on: windows-2022
     timeout-minutes: 35
@@ -127,7 +204,7 @@ jobs:
           "ADMIN06_BUILD_ROOT=$target"|Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "ADMIN06_KERNEL_IDENTITY=$(Join-Path $target 'archive/CANDIDATE_ARTIFACT_IDENTITY.json')"|Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           Write-Host 'UNIFIED_WINDOWS_ORIGINAL_KERNEL_AND_ONE_CORE=PASS'
-      - name: Original registry optional metadata and portable One Core regression
+      - name: Original registry optional metadata targeted regression
         shell: pwsh
         working-directory: one-core/packages/t3-core
         run: |
@@ -138,11 +215,6 @@ jobs:
           Get-Content -LiteralPath $log|Where-Object {$_ -match '^# (?:tests|pass|fail|skipped) [0-9]+$'}|Write-Host
           if($exitCode -ne 0){throw 'ADMIN06_REGISTRY_DELIVERY_TARGETED_REGRESSION_FAIL'}
           Write-Host 'ADMIN06_REGISTRY_DELIVERY_TARGETED_REGRESSION=PASS'
-          & npm.cmd run test:product:core *> $log
-          $exitCode=$LASTEXITCODE
-          Get-Content -LiteralPath $log|Where-Object {$_ -match '^# (?:tests|pass|fail|skipped) [0-9]+$'}|Write-Host
-          if($exitCode -ne 0){throw 'ADMIN06_REGISTRY_DELIVERY_PORTABLE_REGRESSION_FAIL'}
-          Write-Host 'ADMIN06_REGISTRY_DELIVERY_PORTABLE_REGRESSION=PASS'
       - name: Native original DPAPI issuer and independent manager and worker signed Task
         shell: pwsh
         working-directory: one-core/packages/t3-core
@@ -178,7 +250,7 @@ jobs:
             if($line -match '^# (?:tests|pass|fail|skipped) [0-9]+$'){Write-Host $line}
             if($exitCode -ne 0){
               if($line -match '^(?:# )?(ADMIN06_NATIVE_ROLE_FAILURE_(?:PHASE|CODE)=[A-Z0-9_]{1,120})$'){Write-Host $Matches[1]}
-              if($line -match '^(?:# )?(ADMIN06_NATIVE_ROLE_FAILURE_KIND=(?:AccessError|T3OriginalKernelRegistryError|Error|TypeError|ReferenceError|RangeError|SyntaxError|AggregateError|UnknownError))$'){Write-Host $Matches[1]}
+              if($line -match '^(?:# )?(ADMIN06_NATIVE_ROLE_FAILURE_KIND=(?:AccessError|T3OriginalKernelRegistryError|AssertionError|Error|TypeError|ReferenceError|RangeError|SyntaxError|AggregateError|UnknownError))$'){Write-Host $Matches[1]}
               if($line -match '^(?:# )?(ADMIN06_NATIVE_ROLE_FAILURE_FRAME=(?:admin06-native-signed-roles\.mjs|native-admin-d3\.mjs|organization-roles\.mjs|original-employee-enrollment\.mjs|original-kernel-registry-state\.mjs|runtime\.mjs|core\.mjs|iwxa-package\.mjs):\d{1,6}:\d{1,6})$'){Write-Host $Matches[1]}
             }
           }
