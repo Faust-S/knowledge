@@ -26,7 +26,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: 0f3fcedd4cd5eaec664bb3a5fc32b4b30ab718a0
+          ref: e3e902db77dc8fda88c803ac9c07bd8f707ec990
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -37,7 +37,7 @@ jobs:
           bun-version: latest
       - name: Verify exact source, publication test and canonical routes
         run: |
-          test "$(git rev-parse HEAD)" = '0f3fcedd4cd5eaec664bb3a5fc32b4b30ab718a0'
+          test "$(git rev-parse HEAD)" = 'e3e902db77dc8fda88c803ac9c07bd8f707ec990'
           echo 'SOURCE_IDENTITY=PASS'
           bun install --frozen-lockfile > "$RUNNER_TEMP/akis-static-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
@@ -107,6 +107,8 @@ jobs:
           check(model.querySelector('iframe[src="/interactive/akis-general-system.html"]'),'general-iframe');
           check(!model.querySelector('#ak-econ-experiment')&&!model.querySelector('#ak-econ-metric')&&!model.querySelector('input[id^=ak-input-]'),'separate-general-interface');
           check(!economic.querySelector('iframe[src="/interactive/akis-general-system.html"]'),'separate-economic-interface');
+          check(fs.readFileSync('dist-static/interactive/akis-general-system.html','utf8').includes('href="/science/akis-economics/" target="_blank"'),'standalone-model-link');
+          check(model.textContent.includes('не результат текущей сети выше'),'separate-experiment-explanation');
           check(!!model.querySelector('a[href="/science/akis-economics/"]')&&!!economic.querySelector('a[href="/science/akis-model/"]'),'mutual-navigation');
           check(fs.readFileSync('dist-static/interactive/akis-general-system.html','utf8')===fs.readFileSync('public/interactive/akis-general-system.html','utf8'),'general-asset-identity');
           console.log('STATIC_AKIS_FAMILY=PASS');
