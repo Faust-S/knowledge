@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
       - name: Admit exactly one request before private access
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-t3-040-qualification --profile complete-original-offline-exchange --revision domain=b4ea9b766f835b173c004229d29d15dffea7acd7 --revision site=12f80571cd07670f33decad70d1bfeb5aad9014d --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7 --revision d06_site=13aa40468b69d5da90dc793a11b9ed34b4726165 --revision d03_site=20786412752b27d899a307a93aef90d4ac665ab2 --revision d10_site=e626f93f96e8545a0a9438faf2934687be1982c7 --revision d05_site=a644e2883e5cedc91d7985fa23056377ef1e7f10 --reason qualify-production-ux-and-save-safety
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-t3-040-qualification --profile complete-original-offline-exchange --revision domain=b4ea9b766f835b173c004229d29d15dffea7acd7 --revision site=a9ca4f2a1a24b948041f5deebe93601602a239d7 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7 --revision d06_site=13aa40468b69d5da90dc793a11b9ed34b4726165 --revision d03_site=20786412752b27d899a307a93aef90d4ac665ab2 --revision d10_site=e626f93f96e8545a0a9438faf2934687be1982c7 --revision d05_site=a644e2883e5cedc91d7985fa23056377ef1e7f10 --reason qualify-production-ux-and-save-safety
       - name: Verify stable public platform and download exact input
         env:
           GH_TOKEN: ${{ github.token }}
@@ -42,7 +42,14 @@ jobs:
         run: |
           test -n "$GH_TOKEN"
           for repo in market-ops market-ops.ru T3 T2 komplektovod.ru artbazy.ru artbazi.ru cehovod.ru; do
-            gh api "repos/Faust-S/$repo" --jq '.id' >/dev/null 2>&1 || { echo D08_PRIVATE_READ_SCOPE=FAIL; exit 1; }
+            if ! gh api --include "repos/Faust-S/$repo" >"$RUNNER_TEMP/d08-scope-response" 2>"$RUNNER_TEMP/d08-scope-error"; then
+              echo D08_PRIVATE_READ_SCOPE=FAIL
+              echo "D08_PRIVATE_READ_SCOPE_REPO=$repo"
+              python -c 'import pathlib,re,sys; s=pathlib.Path(sys.argv[1]).read_text(errors="replace"); e=pathlib.Path(sys.argv[2]).read_text(errors="replace"); m=re.search(r"(?im)^HTTP/[^\\s]+\\s+([0-9]{3})",s) or re.search(r"HTTP ([0-9]{3})",e); q=re.search(r"(?im)^x-ratelimit-remaining:\\s*([0-9]+)",s); print("D08_PRIVATE_READ_SCOPE_HTTP="+(m.group(1) if m else "UNKNOWN")); print("D08_PRIVATE_READ_SCOPE_RATE_REMAINING="+(q.group(1) if q else "UNKNOWN"))' "$RUNNER_TEMP/d08-scope-response" "$RUNNER_TEMP/d08-scope-error"
+              rm -f "$RUNNER_TEMP/d08-scope-response" "$RUNNER_TEMP/d08-scope-error"
+              exit 1
+            fi
+            rm -f "$RUNNER_TEMP/d08-scope-response" "$RUNNER_TEMP/d08-scope-error"
           done
           echo D08_PRIVATE_READ_SCOPE=PASS
       - uses: actions/checkout@v4
@@ -55,7 +62,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops.ru
-          ref: 12f80571cd07670f33decad70d1bfeb5aad9014d
+          ref: a9ca4f2a1a24b948041f5deebe93601602a239d7
           path: site
           fetch-depth: 2
           persist-credentials: false
