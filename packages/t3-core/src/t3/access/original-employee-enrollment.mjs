@@ -1140,7 +1140,7 @@ export function createOriginalEmployeeEnrollmentOwner({
           g.evidenceRefs.includes('employee-credential:'+target.credentialPublicKeyRef)&&
           timestamp(g.expiresAt)<=timestamp(saved.grants[assignment].payload.expiresAt)&&
           timestamp(g.expiresAt)<=timestamp(saved.grants[holder.grantIds.work].payload.expiresAt)&&
-          timestamp(g.expiresAt)<=timestamp(target.workGrant.payload.expiresAt),
+          timestamp(g.expiresAt)<=timestamp(saved.grants[target.grantIds.work].payload.expiresAt),
           'T3_EMPLOYEE_TASK_DELEGATED_GRANT_SCOPE_CHANGED');
         verifyRecord(env,saved.policy,at,'GRANT');verifiedChain(g.id,saved,at);
         check(status.entries.some(e=>e.grantId===g.id&&e.state==='ACTIVE')&&!hasRecordedTombstone(saved,g.id),
