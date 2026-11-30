@@ -1,0 +1,72 @@
+name: D11 product audit source qualification
+on:
+  push:
+    branches: ['ci/once/d11-production-audit-2d4d1be6']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics.ru
+          ref: 2d4d1be69a0d08c263fff92ed421eabb0daef29f
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics
+          ref: 7d894863ff6cd637e5cd2edcded4635c9e96a310
+          token: ${{ secrets.DOMEN }}
+          path: domain
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact revisions and external mirrors
+        shell: bash
+        run: |
+          set -eu
+          test "$(git -C site rev-parse HEAD)" = "2d4d1be69a0d08c263fff92ed421eabb0daef29f"
+          test "$(git -C domain rev-parse HEAD)" = "7d894863ff6cd637e5cd2edcded4635c9e96a310"
+          python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          m=json.loads(Path('site/runtime/d11-module/operations/source.json').read_text())
+          assert m['sourceCommit']=='7d894863ff6cd637e5cd2edcded4635c9e96a310'
+          assert len(m['files'])==55
+          for row in m['files']:
+              src=subprocess.check_output(['git','-C','domain','rev-parse','HEAD:'+row['sourcePath']],text=True).strip()
+              dst=subprocess.check_output(['git','-C','site','hash-object',row['localPath']],text=True).strip()
+              assert src==dst==row['blob']
+          print('external operational mirrors: 55/55 PASS')
+          PY
+      - name: Install locked dependencies
+        working-directory: site
+        shell: bash
+        run: |
+          if npm ci --no-audit --no-fund > /tmp/d11-install.log 2>&1; then echo 'npm ci PASS'; else echo 'npm ci FAIL'; exit 1; fi
+      - name: Native site regression and types
+        working-directory: site
+        shell: bash
+        run: |
+          set +e
+          node --experimental-strip-types --test --test-reporter=tap tests/*.test.mjs >/tmp/d11-tests.log 2>&1
+          tests=$?
+          grep -E '^# (tests|suites|pass|fail|cancelled|skipped|todo|duration_ms) [0-9.]+' /tmp/d11-tests.log || true
+          sed -nE 's/^not ok ([0-9]+).*/failed case \1/p' /tmp/d11-tests.log
+          npx --no-install tsc --noEmit --pretty false >/tmp/d11-types.log 2>&1
+          types=$?
+          if [ "$types" -eq 0 ]; then echo 'TypeScript PASS'; else echo 'TypeScript FAIL'; grep -Eo 'error TS[0-9]+' /tmp/d11-types.log | sort | uniq -c; fi
+          node --experimental-strip-types --test --test-reporter=tap tests/d11-production-journeys.test.mjs >/tmp/d11-journeys.log 2>&1
+          journeys=$?
+          echo 'Production journeys:'
+          grep -E '^# (tests|pass|fail|skipped|cancelled) [0-9]+' /tmp/d11-journeys.log || true
+          sed -nE 's/^not ok ([0-9]+).*/failed journey \1/p' /tmp/d11-journeys.log
+          rm -f /tmp/d11-install.log /tmp/d11-tests.log /tmp/d11-types.log /tmp/d11-journeys.log
+          test "$tests" -eq 0 && test "$types" -eq 0 && test "$journeys" -eq 0
