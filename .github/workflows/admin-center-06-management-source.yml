@@ -13,11 +13,11 @@ env:
   CENTER_PIN: '2c51b4fae6889d41e7eef56fd5006b582bda3da6'
   ATLAS_PIN: 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'
   BRTEST_PIN: '7cfb17870042cac824644140b7f0a587e244a20e'
-  AGENT_PIN: 'b2dfec1d2b4e99b5344ba168803630ea9624270d'
+  AGENT_PIN: '7b85a41dfc74eb4cd977ba2a83793d0aa8b6c7d1'
 jobs:
   agent-source:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,7 +42,7 @@ jobs:
           trap 'rm -f "$log"' EXIT
           node --check runtime/t3_original_employee_worker.mjs >"$log" 2>&1 || { echo 'AGENT_SYNTAX=FAIL'; exit 1; }
           code=0
-          node --test tests/t3_original_workspace_transfer_fence.test.mjs tests/t3_original_management_decision_intake.test.mjs >"$log" 2>&1 || code=$?
+          node --test tests/t3_original_workspace_transfer_fence.test.mjs tests/t3_original_management_decision_intake.test.mjs desktop/tests/corporate-work-flow.test.mjs >"$log" 2>&1 || code=$?
           echo "AGENT_NODE_EXIT=$code"
           grep -E '^# (tests|pass|fail|cancelled|skipped) [0-9]+$' "$log" || true
           sed -nE 's/^not ok ([0-9]+) .*/FAILED_CASE=\1/p' "$log" || true
@@ -57,3 +57,23 @@ jobs:
           echo "AGENT_CORE_RESULT_EXIT=$code"
           grep -E '^Ran [0-9]+ tests? in [0-9.]+s$|^OK$|^FAILED \(' "$log" || true
           test "$code" -eq 0
+          code=0
+          python -m unittest discover -s tests -p 'test_original_personal_workflow_task_owner.py' >"$log" 2>&1 || code=$?
+          echo "AGENT_PERSONAL_OWNER_EXIT=$code"
+          grep -E '^Ran [0-9]+ tests? in [0-9.]+s$|^OK$|^FAILED \(' "$log" || true
+          test "$code" -eq 0
+          code=0
+          python -m unittest discover -s tests -p 'test_agent06_t3_setup_payload.py' >"$log" 2>&1 || code=$?
+          echo "AGENT_PAYLOAD_EXIT=$code"
+          grep -E '^Ran [0-9]+ tests? in [0-9.]+s$|^OK$|^FAILED \(' "$log" || true
+          test "$code" -eq 0
+      - name: Check merged desktop TypeScript without publishing private output
+        working-directory: private-agent/desktop
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/admin06-agent-desktop.log"
+          trap 'rm -f "$log"' EXIT
+          npm ci --ignore-scripts --no-audit --no-fund >"$log" 2>&1 || { echo 'AGENT_DESKTOP_DEPENDENCIES=FAIL'; exit 1; }
+          npx --no-install tsc --noEmit >"$log" 2>&1 || { echo 'AGENT_DESKTOP_TYPECHECK=FAIL'; exit 1; }
+          echo 'AGENT_DESKTOP_TYPECHECK=PASS'
