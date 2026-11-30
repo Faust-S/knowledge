@@ -146,3 +146,35 @@ test('recipient holds tampered analysis content, scope, or Event',async()=>{
   await assert.rejects(recipientFixture(f)());
  }
 });
+
+test('all management analyses have bounded independent pages and stable source identity',async()=>{
+ const f=fixture();await f.owner().commitManagementAnalysis(selection);
+ const read=await recipientFixture(f)(),base=read.managementAnalyses[0];
+ const records=Array.from({length:29},(_,i)=>({...base,
+   objectId:'company:analysis:'+i.toString(16).padStart(64,'0'),eventId:'event:analysis:'+i,
+   title:'Management work '+i,contentSha256:sha('analysis:'+i)})).reverse();
+ const original={...read,managementAnalyses:records};
+ const first=await projectCompanyManagementQueue(original,scope);
+ assert.equal(first.managementAnalyses.offset,0);
+ assert.equal(first.managementAnalyses.total,29);
+ const all=[];
+ for(const offset of [0,12,24]){
+   const page=await projectCompanyManagementQueue(original,{...scope,analysisOffset:offset,
+     expectedSourceDigest:first.sourceDigest});
+   assert.equal(page.status,'CURRENT_LOCAL_READBACK');
+   assert.equal(page.managementAnalyses.offset,offset);
+   assert.equal(page.managementAnalyses.rows.length,Math.min(12,29-offset));
+   assert.deepEqual(page.counts,first.counts);assert.deepEqual(page.rows,first.rows);
+   assert.ok(page.managementAnalyses.rows.every(row=>!Object.hasOwn(row,'text')));
+   all.push(...page.managementAnalyses.rows.map(row=>row.objectId));
+ }
+ assert.deepEqual(all,records.map(row=>row.objectId).sort());
+ for(const offset of [-1,1,13,36,0.5,'12']){
+   await assert.rejects(projectCompanyManagementQueue(original,{...scope,analysisOffset:offset}));
+ }
+ const changed=await projectCompanyManagementQueue({...original,managementAnalyses:records.slice(0,1)},
+   {...scope,analysisOffset:24,expectedSourceDigest:first.sourceDigest});
+ assert.equal(changed.status,'SOURCE_CHANGED');
+ assert.equal(Object.hasOwn(changed,'managementAnalyses'),false);
+ assert.equal((await projectCompanyManagementQueue({...read,managementAnalyses:[]},scope)).managementAnalyses.offset,0);
+});
