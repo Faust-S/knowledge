@@ -22,11 +22,11 @@ gate() {
 case "${1:-}" in
  source)
   test "$(git -C 'domain' rev-parse HEAD)" = 'b4ea9b766f835b173c004229d29d15dffea7acd7'
-test "$(git -C 'site' rev-parse HEAD)" = '812e43938232cfd3fa4de9994027da53f482d716'
+test "$(git -C 'site' rev-parse HEAD)" = '7ed96bfbec1d034ffa34903d1cef240e1c2de4b2'
 test "$(git -C 't3' rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
 test "$(git -C 'assistant' rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
 test "$(git -C 't2' rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
-  test "$(git -C site rev-parse HEAD^{tree})" = 'e4ad6e2e7161638752d9d08574bac45e6ee744b3'
+  test "$(git -C site rev-parse HEAD^{tree})" = 'ea09d501c0a6eaa612d026b0ebf13eca248c5931'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core/src)" = 'ea6458132b8068102d90c63e6d37b100eafd26dc'
   test "$(git -C d06-site rev-parse HEAD)" = '13aa40468b69d5da90dc793a11b9ed34b4726165'
@@ -144,7 +144,7 @@ print("D08_OFFLINE_DECLARED_FILES="+str(len(m["files"])))
 print("D08_PRODUCT_ACCEPTED=false")
 PY
   package_status=0
-  gate HOSTING_ZIP python scripts/package-hosting.py --platform t3 --expected-head 812e43938232cfd3fa4de9994027da53f482d716 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || package_status=$?
+  gate HOSTING_ZIP python scripts/package-hosting.py --platform t3 --expected-head 7ed96bfbec1d034ffa34903d1cef240e1c2de4b2 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || package_status=$?
   if test "$package_status" -eq 0; then
   python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY' || package_status=$?
 import json,sys
@@ -189,12 +189,12 @@ PY
   python - "$RUNNER_TEMP/d08-NATIVE_BROWSER.log" <<'PY'
 from pathlib import Path
 import re,sys
-allowed={"EXACT_ORIGIN_AND_ASSISTANT","CREATE_BUSINESS_AND_SAVE","EXPLICIT_OFFLINE_INSTALL","COLD_RESTART_WITH_SERVER_STOPPED","OFFLINE_IWXA_EXPORT","INDEPENDENT_IWXA_IMPORT_AND_RESTART","FULL_PROJECT_OFFLINE_EXCHANGE","OPENING_COOPERATION_EDITORS","OPENING_COOPERATION_REVISION","OPENING_COOPERATION_OFFLINE_HISTORY","PUBLIC_OPENING_ROUTES","PENDING_STRATEGY_SAVE_GUARD"}
+allowed={"EXACT_ORIGIN_AND_ASSISTANT","CREATE_BUSINESS_AND_SAVE","EXPLICIT_OFFLINE_INSTALL","COLD_RESTART_WITH_SERVER_STOPPED","OFFLINE_IWXA_EXPORT","INDEPENDENT_IWXA_IMPORT_AND_RESTART","FULL_PROJECT_OFFLINE_EXCHANGE","OPENING_COOPERATION_EDITORS","OPENING_COOPERATION_REVISION","OPENING_COOPERATION_OFFLINE_HISTORY","PUBLIC_OPENING_ROUTES","PENDING_STRATEGY_SAVE_GUARD","PENDING_BUSINESS_HANDOFF_PROTECTED"}
 for line in Path(sys.argv[1]).read_text(errors="replace").splitlines():
     m=re.fullmatch(r"D08_T3_BROWSER_([A-Z_]+)=PASS",line)
     if m and m[1] in allowed: print(line)
     if re.fullmatch(r"D08_T3_BROWSER_FAILURE_(?:PHASE|STEP)=[A-Z0-9_]{1,80}",line): print(line)
-    if re.fullmatch(r"D08_T3_BROWSER_FAILURE_TYPE=(?:AssertionError|TimeoutError|Error|ProtocolError|OTHER)",line): print(line)
+    if re.fullmatch(r"D08_T3_BROWSER_FAILURE_TYPE=(?:AssertionError|TimeoutError|Error|ProtocolError|TypeError|ReferenceError|SyntaxError|OTHER)",line): print(line)
     codes={"ROUTE_HTTP","RELEASE_ORIGIN","SECURE_CONTEXT","OFFLINE_DOCUMENT_NOT_FROM_WORKER","OFFLINE_STATUS_RECEIPT","BROWSER_MANIFEST_IDENTITY","NO_AUTOMATIC_INSTALL","ORIGINAL_KERNEL_PROJECT_READBACK","IWXA_PROJECT_HISTORY_MISSING","IWXA_DOWNLOAD_MISSING","WORKER_STATUS_TIMEOUT","D08_T3_PREVIEW_EXACT_CORE_SOURCE_REQUIRED","D08_T3_PREVIEW_CORE_SOURCE_MISMATCH","D08_T3_PREVIEW_EXACT_T3_DIST_REQUIRED","D08_T3_PREVIEW_LOOPBACK_REQUIRED","D08_T3_PREVIEW_CERTIFICATE_PIN","D08_T3_PREVIEW_TLS_TIMEOUT","T2_QUALIFICATION_EPHEMERAL_TLS_GENERATION_FAILED"}
     codes.update({"EXCHANGE_CHECKBOX_DISABLED","EXCHANGE_CONFIRMATION_GATE_MISSING","IWXA_ARTIFACT_SIZE_MISSING","IWXA_EXPORT_RECEIPT_MISMATCH","IWXA_IMPORT_PREVIEW_MISMATCH","IWXA_IMPORT_RECEIPT_MISMATCH","IWXA_ORIGINAL_SCOPE_NOT_ALLOWED"})
     if line.startswith("D08_T3_BROWSER_FAILURE_CODE="):
