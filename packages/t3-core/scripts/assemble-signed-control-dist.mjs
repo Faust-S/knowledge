@@ -9,7 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {assertInstalledOriginalKernelArtifact,takeQualificationKernelCandidate,
   requireProtectedActivationSelection,verifyInstalledProtectedAgentDist}
   from './installed-kernel-selection.mjs';
-import {qualificationKernelCandidateFields,selectQualificationKernelCandidate,PROTECTED_HISTORY_CANDIDATE_ARTIFACT}
+import {qualificationKernelCandidateFields,selectQualificationKernelCandidate,PROTECTED_HISTORY_CANDIDATE_ARTIFACT,UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT}
   from './installed-kernel-candidate.mjs';
 import {registerT3LocalInferenceService}
   from './register-t3-local-inference.mjs';
@@ -83,7 +83,8 @@ function registerInstalledAdminAppliedResult({domain,config,passport}){
     [ADMIN_ACCESS_SCHEMA,ADMIN_ACCESS_DECLARATION]];
   if(passport.service_id==="iwxa.admin-center.workspace")
     declarations.push([COMPANY_WORK_SCHEMA,COMPANY_WORK_DECLARATION],
-      [AGENT_D6_RESULT_SCHEMA,AGENT_D6_RESULT_DECLARATION]);
+      [AGENT_D6_RESULT_SCHEMA,AGENT_D6_RESULT_DECLARATION],
+      [MANAGEMENT_ANALYSIS_SCHEMA,MANAGEMENT_ANALYSIS_DECLARATION]);
   for(const [schema,declaration] of declarations){
     const existing=passport.schemas[schema];
     if(existing!==undefined&&
@@ -135,6 +136,29 @@ const COMPANY_WORK_DECLARATION=Object.freeze({
     required:['schema','kind','artifactId','operationId','organizationId',
       'workspaceId','executorId','taskId','taskRevisionId',
       'taskPackageSha256','mimeType','text','sha256','sourceKind'],
+  },embedded:{},
+});
+
+const MANAGEMENT_ANALYSIS_SCHEMA='iwxa.t3.management-analysis';
+const MANAGEMENT_ANALYSIS_DECLARATION=Object.freeze({
+  schema_version:'1.0.0',preserve_unknown:false,
+  json_schema:{type:'object',additionalProperties:false,
+    properties:{
+      schema:{const:'IWXA_T3_MANAGEMENT_ANALYSIS_RECORD/1'},
+      organizationId:{type:'string',pattern:'^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,159}$'},
+      workspaceId:{type:'string',pattern:'^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,159}$'},
+      personId:{type:'string',pattern:'^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,159}$'},
+      submissionId:{type:'string',pattern:'^[a-f0-9]{32}$'},
+      agentTaskId:{type:'string',pattern:'^TASK-CHAT-[a-f0-9]{24}$'},
+      objectiveSha256:{type:'string',pattern:'^[a-f0-9]{64}$'},
+      resultId:{type:'string',pattern:'^RES-[A-Za-z0-9_-]+$',maxLength:160},
+      contentSha256:{type:'string',pattern:'^[a-f0-9]{64}$'},
+      sourceCount:{type:'integer',minimum:0,maximum:8},
+      title:{type:'string',minLength:1,maxLength:6000},
+      mimeType:{const:'application/json'},
+      text:{type:'string',minLength:1,maxLength:2000000},
+    },required:['schema','organizationId','workspaceId','personId','submissionId','agentTaskId',
+      'objectiveSha256','resultId','contentSha256','sourceCount','title','mimeType','text'],
   },embedded:{},
 });
 
@@ -192,6 +216,7 @@ function registerInstalledAgentAcceptedResult({domain,config,passport}){
   for(const [schema,declaration] of [
     [AGENT_D6_RESULT_SCHEMA,AGENT_D6_RESULT_DECLARATION],
     [COMPANY_WORK_SCHEMA,COMPANY_WORK_DECLARATION],
+    [MANAGEMENT_ANALYSIS_SCHEMA,MANAGEMENT_ANALYSIS_DECLARATION],
     [ADMIN_ACCESS_SCHEMA,ADMIN_ACCESS_DECLARATION],
   ]){
     const existing=passport.schemas[schema];
@@ -327,11 +352,14 @@ export function assembleSignedControlDist({
     fail('PROTECTED_HISTORY_AGENT_ONLY');
   const gate=requireProtectedActivationSelection(qualificationKernelCandidate,activation);
   const candidate=selectQualificationKernelCandidate(qualificationKernelCandidate);
-  const protectedHistory=candidate?.artifactId===PROTECTED_HISTORY_CANDIDATE_ARTIFACT||writeProtected;
-  if(protectedHistory&&(!installedOriginalAgentD6||!desktopAgentControlOnly||installedOriginalAdminD3||androidAgentAssets))
-    fail('PROTECTED_HISTORY_AGENT_ONLY');
+  const unifiedProtected=candidate?.artifactId===UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT;
+  const protectedHistory=unifiedProtected||candidate?.artifactId===PROTECTED_HISTORY_CANDIDATE_ARTIFACT||writeProtected;
+  const agentProtected=protectedHistory&&installedOriginalAgentD6&&desktopAgentControlOnly&&!installedOriginalAdminD3&&!androidAgentAssets;
+  const adminUnified=unifiedProtected&&installedOriginalAdminD3&&desktopAdminControlOnly&&!installedOriginalAgentD6&&!androidAgentAssets;
+  if(protectedHistory&&!unifiedProtected&&!agentProtected)fail('PROTECTED_HISTORY_AGENT_ONLY');
   if(candidate&&(testOnlyUnqualifiedFixture||!(desktopAgentControlOnly||desktopAdminControlOnly)))
     fail('CANDIDATE_NATIVE_CORPORATE_QUALIFICATION_ONLY');
+  if(protectedHistory&&!(agentProtected||adminUnified))fail('PROTECTED_HISTORY_NATIVE_PROFILE_REQUIRED');
   if(![t2Dist,t3Build,outputDir].every(x=>typeof x==='string'&&x.trim()))
     fail('THREE_PATHS_REQUIRED');
   const source=realpathSync(resolve(t2Dist));
@@ -459,7 +487,7 @@ export function assembleSignedControlDist({
     if(writeProtected)
       registerInstalledAgentProtectedHistoryWrite({domain,config,passport:servicePassport,
         kernelRoot:source,activationReceipt:activation});
-    else if(protectedHistory)
+    else if(agentProtected)
       registerInstalledAgentProtectedHistoryRead({domain,config,passport:servicePassport});
   }
   // Keep the original product entry first. Only exact installed product IDs
@@ -581,7 +609,7 @@ export function assembleSignedControlDist({
       original_agent_d6_schema_registered:installedOriginalAgentD6,
       original_qualified_artifact:candidate?null:(qualified?.artifactId??'TEST_ONLY_UNQUALIFIED'),
       ...qualificationKernelCandidateFields(qualified),
-      ...(protectedHistory?{original_protected_history_read_registered:true,
+      ...(protectedHistory?{original_protected_history_read_registered:agentProtected,
         original_protected_history_write_activated:writeProtected}:{}),
       ...(writeProtected?{original_protected_activation_receipt_sha256:activation.receiptSha256,
         original_protected_activation_gate_sha256:gate.gateSha256,

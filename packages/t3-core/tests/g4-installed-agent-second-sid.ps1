@@ -5,7 +5,8 @@
 [CmdletBinding()]
 param(
   [Parameter(Mandatory=$true)][string]$Setup,
-  [Parameter(Mandatory=$true)][string]$AgentSourceSha
+  [Parameter(Mandatory=$true)][string]$AgentSourceSha,
+  [string]$ExpectedKernelIdentity=''
 )
 $ErrorActionPreference='Stop'
 $phase='PREPARE'
@@ -50,8 +51,17 @@ try {
     throw 'G4_AGENT_GUEST_SETUP_BYTES_CHANGED'
   }
   $request=Join-Path $root 'input.json'
-  [ordered]@{sourceSha=$AgentSourceSha;setup=$package;scope=$root
-  }|ConvertTo-Json -Compress|Set-Content -LiteralPath $request -Encoding UTF8
+  $candidate=$null
+  if($ExpectedKernelIdentity){
+    $candidate=Get-Content -LiteralPath $ExpectedKernelIdentity -Raw|ConvertFrom-Json
+    if($candidate.schema -cne 'IWXA_T2_KERNEL_CANDIDATE_ARCHIVE/1' -or
+       $candidate.releaseAccepted -ne $false -or $candidate.productionActivation -ne $false -or
+       $candidate.archiveSha256 -cnotmatch '^[a-f0-9]{64}$'){
+      throw 'G4_AGENT_GUEST_EXPECTED_KERNEL_IDENTITY_INVALID'
+    }
+  }
+  [ordered]@{sourceSha=$AgentSourceSha;setup=$package;scope=$root;kernelCandidate=$candidate
+  }|ConvertTo-Json -Depth 12 -Compress|Set-Content -LiteralPath $request -Encoding UTF8
 
   # Executed by the SECOND Windows SID, not the manager. Existing Setup Core
   # CLI is the only installer, product registry owner and uninstaller.
@@ -188,6 +198,42 @@ try {
   if($companyModules.Count -ne 1 -or $companyModules[0].Length -lt 1024){
     throw 'GUEST_ORIGINAL_T3_COMPANY_WORKSPACE_MODULE_MISSING'
   }
+  $kernelChecked=$false
+  if($null -ne $request.kernelCandidate){
+    $phase='SECOND_SID_INSTALLED_KERNEL_BYTES'
+    $candidate=$request.kernelCandidate
+    $receipts=@(Get-ChildItem -LiteralPath $program -Recurse -File -Filter 'one-dist-receipt.json' -ErrorAction Stop|
+      Where-Object {$_.Directory.Name -ceq 't3-one-core'})
+    if($receipts.Count -ne 1){throw 'GUEST_ORIGINAL_KERNEL_RECEIPT_MISSING'}
+    $receipt=Get-Content -LiteralPath $receipts[0].FullName -Raw|ConvertFrom-Json
+    if($receipt.schema -cne 'iwxa.t3.signed-control-one-dist/1' -or
+       $receipt.original_qualified_artifact -ne $null -or
+       $receipt.original_kernel_candidate_artifact -cne $candidate.artifactId -or
+       $receipt.original_kernel_candidate_archive_sha256 -cne $candidate.archiveSha256 -or
+       $receipt.original_kernel_release_accepted -isnot [bool] -or
+       $receipt.original_kernel_release_accepted -ne $false -or
+       $receipt.original_protected_history_read_registered -ne $true -or
+       $receipt.original_protected_history_write_activated -ne $false -or
+       $receipt.original_agent_d6_schema_registered -ne $true -or
+       $receipt.original_admin_d3_schema_registered -ne $false){
+      throw 'GUEST_ORIGINAL_KERNEL_CANDIDATE_MISMATCH'
+    }
+    $dist=Join-Path $receipts[0].Directory.Parent.FullName 't3-one-dist'
+    $expected=@('_iwxa/loader.js','_iwxa/validator.js','_iwxa/current.json','_iwxa/runtime/0.3.6/runtime.js')
+    if(@($candidate.files).Count -ne $expected.Count){throw 'GUEST_ORIGINAL_KERNEL_FILE_SET_INVALID'}
+    foreach($rel in $expected){
+      $rows=@($candidate.files|Where-Object {$_.path -ceq $rel})
+      if($rows.Count -ne 1 -or $rows[0].sha256 -cnotmatch '^[a-f0-9]{64}$'){
+        throw 'GUEST_ORIGINAL_KERNEL_FILE_SET_INVALID'
+      }
+      $file=Join-Path $dist $rel
+      if(!(Test-Path -LiteralPath $file -PathType Leaf) -or
+         (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() -cne $rows[0].sha256){
+        throw 'GUEST_ORIGINAL_KERNEL_BYTES_CHANGED'
+      }
+    }
+    $kernelChecked=$true
+  }
   $phase='SECOND_SID_NATIVE_FIRST_GUI'
   $native=LaunchNative
   ConfirmGuestEditor $native
@@ -197,7 +243,7 @@ try {
   $native=LaunchNative
   ConfirmGuestEditor $native
   $reply=[ordered]@{sid=$user;session=$session;pid=$native.Id;
-    coldHwnd=[int64]$native.MainWindowHandle}
+    coldHwnd=[int64]$native.MainWindowHandle;kernelCandidateVerified=$kernelChecked}
   [IO.File]::WriteAllText((Join-Path $ProofRoot 'ui-ready.json'),
     (ConvertTo-Json $reply -Compress),[Text.UTF8Encoding]::new($false))
   $ack=Join-Path $ProofRoot 'manager-uia-confirmed'
@@ -221,7 +267,8 @@ try {
   }
   [IO.File]::WriteAllText((Join-Path $ProofRoot 'guest-finished.json'),
     (ConvertTo-Json ([ordered]@{status='PASS';sid=$user;sourceSha=$request.sourceSha;
-      originalSetup=$true;nativeGuiCold=$true;uninstallPreservedData=$true
+      originalSetup=$true;nativeGuiCold=$true;uninstallPreservedData=$true;
+      kernelCandidateVerified=$kernelChecked
     }) -Compress),[Text.UTF8Encoding]::new($false))
 } catch {
   $allowed=@('GUEST_EXISTING_PRODUCT','GUEST_SETUP_FAILED','GUEST_SETUP_RECEIPT_MISSING',
@@ -231,7 +278,9 @@ try {
     'GUEST_SETUP_PREFLIGHT_FAILED','GUEST_ORIGINAL_INSTALL_NOT_REGISTERED',
     'GUEST_SETUP_FILE_VERIFICATION_FAILED','GUEST_MANAGER_UIA_ACK_MISSING',
     'GUEST_UNINSTALL_OR_DATA_PRESERVATION_FAILED',
-    'GUEST_LOCAL_USER_PROFILE_INVALID')
+    'GUEST_LOCAL_USER_PROFILE_INVALID','GUEST_ORIGINAL_KERNEL_RECEIPT_MISSING',
+    'GUEST_ORIGINAL_KERNEL_CANDIDATE_MISMATCH','GUEST_ORIGINAL_KERNEL_FILE_SET_INVALID',
+    'GUEST_ORIGINAL_KERNEL_BYTES_CHANGED')
   $reason=[string]$_.Exception.Message
   if($reason -cnotin $allowed){$reason='GUEST_UNKNOWN'}
   [IO.File]::WriteAllText((Join-Path $ProofRoot 'guest-failure.json'),
@@ -273,6 +322,10 @@ try {
      [int]$ready.pid -le 0){
     throw 'G4_AGENT_GUEST_NATIVE_PROCESS_NOT_SECOND_SID'
   }
+  if($ExpectedKernelIdentity -and
+     ($ready.kernelCandidateVerified -isnot [bool] -or $ready.kernelCandidateVerified -ne $true)){
+    throw 'G4_AGENT_GUEST_KERNEL_BYTES_NOT_ATTESTED'
+  }
   $nativePid=[int]$ready.pid
   $running=Get-Process -Id $nativePid -ErrorAction Stop
   if($running.SessionId -ne $managerSession -or
@@ -310,6 +363,9 @@ try {
     'NATIVE_COLD_TYPED_BOOL'
   }elseif(($result.uninstallPreservedData -isnot [bool]) -or $result.uninstallPreservedData -cne $true){
     'PRESERVED_DATA_TYPED_BOOL'
+  }elseif($ExpectedKernelIdentity -and
+    (($result.kernelCandidateVerified -isnot [bool]) -or $result.kernelCandidateVerified -cne $true)){
+    'EXACT_KERNEL_BYTES'
   }else{'NONE'}
   if($finalFailure -cne 'NONE'){
     # Fixed finite enum only; never publish SID, key, path or source bytes.
@@ -320,6 +376,7 @@ try {
   Write-Output 'G4_AGENT_INSTALLED_GUEST_ORIGINAL_SETUP_CORE_PASS'
   Write-Output 'G4_AGENT_INSTALLED_GUEST_NATIVE_GUI_COLD_UIA_PASS'
   Write-Output 'G4_AGENT_INSTALLED_GUEST_UNINSTALL_PRESERVE_PASS'
+  if($ExpectedKernelIdentity){Write-Output 'G4_AGENT_INSTALLED_GUEST_EXACT_UNACCEPTED_KERNEL_BYTES_PASS'}
   Write-Output 'G4_AGENT_INSTALLED_GUEST_NOT_CORPORATE_ACCEPT_APPLY'
 } catch {
   $reason=[string]$_.Exception.Message
@@ -331,7 +388,8 @@ try {
     'G4_AGENT_GUEST_INSTALLED_NATIVE_WINDOW_CHANGED',
     'G4_AGENT_GUEST_NATIVE_CROSS_SID_UIA_FAILED',
     'G4_AGENT_GUEST_PRESERVATION_RECEIPT_TIMEOUT',
-    'G4_AGENT_GUEST_ORIGINAL_SETUP_FINAL_RECEIPT_INVALID')
+    'G4_AGENT_GUEST_ORIGINAL_SETUP_FINAL_RECEIPT_INVALID',
+    'G4_AGENT_GUEST_EXPECTED_KERNEL_IDENTITY_INVALID','G4_AGENT_GUEST_KERNEL_BYTES_NOT_ATTESTED')
   if($reason -cnotin $allowed){$reason='G4_AGENT_GUEST_UNCLASSIFIED'}
   Write-Output ('G4_AGENT_GUEST_FAILURE_PHASE '+$phase)
   Write-Output ('G4_AGENT_GUEST_FAILURE_CODE '+$reason)

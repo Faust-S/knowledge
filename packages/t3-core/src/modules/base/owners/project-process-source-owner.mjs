@@ -29,7 +29,9 @@ const SOURCE_KINDS = Object.freeze([
   'event',
 ]);
 
-// Exact current protected producer subject for the T3 0.4.0 integration.
+// Historical exact protected producer subject for the T3 0.4.0 integration.
+// The new unified candidate.2 requires its own D4 binding; the candidate.1
+// receipt does not authorize protected writes in this working integration.
 // These are identities, NOT an approval or a new owner. The canonical
 // activation configuration remains the only write gate. Changing any
 // component requires a new current-subject receipt, not K035 acceptance.
@@ -48,10 +50,10 @@ export const T3_040_PROTECTED_ACTIVATION_SUBJECT=Object.freeze({
 });
 
 export const PROJECT_PROCESS_SOURCE_ACTIVATION = Object.freeze({
-  status: 'ACTIVATED_EXACT_RECEIPT_BOUND',
-  writesAuthorized: true,
-  expectedActivationReceiptSha256: 'd6c2e829d42afa63b9cb346a77ce2a7bbd4d6b7b80ef5ee706b722cf4b697c4c',
-  expectedActivationGateSha256: '4c27b580e0d2adc24b738eb740521894803916572addb03530dd18d376e9484e',
+  status: 'QUALIFICATION_AND_D4_PENDING',
+  writesAuthorized: false,
+  expectedActivationReceiptSha256: null,
+  expectedActivationGateSha256: null,
   qualificationHarnessPersistent: false,
   sourceKinds: SOURCE_KINDS,
   commonResultAcceptanceWrites: 'FORBIDDEN',

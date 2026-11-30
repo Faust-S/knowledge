@@ -178,6 +178,35 @@ function WaitForText([string]$fragment,[int]$maxPolls=55){
   }
   return $false
 }
+# Independent, read-only check of the saved draft at the original Center
+# product data location. Never print the document, actual paths or IDs.
+function ManagerDraftReadbackState(){
+  try{
+    $config=Get-ItemProperty -LiteralPath 'HKCU:\Software\IWXA\SetupCore\Products\iwxa.admin-center' -ErrorAction Stop
+    $rootPath=if($config.PSObject.Properties.Name -contains 'DataLocation'){
+      [string]$config.DataLocation
+    }else{
+      Join-Path $env:LOCALAPPDATA 'ru.iwxa.admin-center'
+    }
+    if([string]::IsNullOrWhiteSpace($rootPath)){return 'DATA_ROOT_UNAVAILABLE'}
+    $draftFile=Join-Path $rootPath 'atlas-store-v1/preparation/draft.json'
+    if(-not (Test-Path -LiteralPath $draftFile -PathType Leaf)){return 'FILE_MISSING'}
+    $draft=Get-Content -LiteralPath $draftFile -Raw -Encoding UTF8 -ErrorAction Stop |
+      ConvertFrom-Json -AsHashtable -ErrorAction Stop
+    if($draft.format -cne 'iwxa.admin-center.draft' -or $draft.version -ne 1){return 'SCHEMA_MISMATCH'}
+    $id=[string]$draft.activeOrganizationId
+    if($id -cnotmatch '^[A-Za-z0-9_-]{1,100}$'){return 'ACTIVE_SCOPE_INVALID'}
+    $organizations=@($draft.organizations|Where-Object {$_.id -ceq $id})
+    if($organizations.Count -ne 1 -or $organizations[0].name -cne 'G4WindowsOrganization' -or
+       $organizations[0].kind -cne 'ORGANIZATION'){return 'ORGANIZATION_MISMATCH'}
+    $workspaces=@($organizations[0].workspaces|Where-Object {$_.name -ceq 'G4CorporateWorkspace'})
+    if($workspaces.Count -ne 1 -or
+       ([string]$workspaces[0].id) -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,159}$'){return 'WORKSPACE_MISMATCH'}
+    return 'MATCH'
+  }catch{
+    return 'READ_FAILED'
+  }
+}
 function WaitForOrdinaryWorkspace([string]$name){
   # A physical Windows click returns before WebView2 has committed the React
   # update to the accessibility tree. The workspace is NOT accepted on click:
@@ -376,13 +405,26 @@ try{
   Write-Host 'G4_INSTALLED_FIRST_USE_MANAGER_SAVE_CLICKED'
   $script:phase='WAIT_DRAFT_SAVE_READBACK'
   $draftSaved=$false
+  $saveUi=$false
+  $diskState='NOT_OBSERVED'
   for($i=0;$i -lt 90;$i++){
-    if(HasText 'Черновики сохранены на этом компьютере'){
+    $saveUi=HasText 'Черновики и структура сохранены на этом компьютере. Подписанные полномочия не изменены.'
+    $diskState=ManagerDraftReadbackState
+    if($saveUi -and $diskState -ceq 'MATCH'){
       $draftSaved=$true;break
     }
     Start-Sleep -Milliseconds 250
   }
+  if(-not $draftSaved){
+    Write-Host "G4_INSTALLED_FIRST_USE_MANAGER_SAVE_UI_ACK $saveUi"
+    Write-Host "G4_INSTALLED_FIRST_USE_MANAGER_SAVE_DISK_STATE $diskState"
+    $signals=@('Есть несохранённые изменения','Сохранение выполняется','Не удалось сохранить черновик','Не удалось подтвердить сохранённую редакцию черновика')
+    for($index=0;$index -lt $signals.Count;$index++){
+      Write-Host "G4_INSTALLED_FIRST_USE_MANAGER_SAVE_UI_SIGNAL_$index $(HasText $signals[$index])"
+    }
+  }
   Check $draftSaved 'G4_INSTALLED_FIRST_USE_MANAGER_SAVE_READBACK_MISSING'
+  Write-Host 'G4_INSTALLED_FIRST_USE_MANAGER_SAVE_INDEPENDENT_DISK_READBACK_PASS'
   Write-Host 'G4_INSTALLED_FIRST_USE_MANAGER_SAVE_READBACK_PASS'
   $script:phase='OPEN_RESULT_PANEL'
   ClickButton 'Результаты'
@@ -393,8 +435,27 @@ try{
   $script:phase='CANCEL_T3_ENROLL'
   ClickButton 'Подключить организацию'
   ClickNativeChoice $false
-  Start-Sleep -Milliseconds 450
-  Check (HasText 'NOT_CONNECTED') 'G4_INSTALLED_FIRST_USE_CANCEL_ISSUED_OWNER'
+  # Native cancellation completes an async UI action and original owner
+  # refresh. The prior NOT_CONNECTED label alone may be stale while busy.
+  # Observe the exact cancellation and refreshed, enabled enrollment action
+  # before the next deliberate physical click; never retry enrollment here.
+  $cancelComplete=$false
+  for($i=0;$i -lt 90;$i++){
+    if((HasText 'CEN_D3_ENROLLMENT_CANCELLED') -and
+       (HasText 'NOT_CONNECTED:') -and
+       -not (HasText 'Подписанный T3 D3 получатель доступен') -and
+       -not (HasText 'OWNER_READ_FAILED:')){
+      $nextEnroll=$null
+      try{$nextEnroll=FindName 'Подключить организацию' 'Button' 1}catch{}
+      if($null -ne $nextEnroll){
+        try{
+          if($nextEnroll.Current.IsEnabled){$cancelComplete=$true;break}
+        }catch{}
+      }
+    }
+    Start-Sleep -Milliseconds 250
+  }
+  Check $cancelComplete 'G4_INSTALLED_FIRST_USE_CANCEL_READBACK_NOT_CONFIRMED'
   Write-Host 'G4_INSTALLED_FIRST_USE_NATIVE_CANCEL_NO_OWNER_PASS'
   $script:phase='CONFIRM_T3_ENROLL'
   ClickButton 'Подключить организацию'

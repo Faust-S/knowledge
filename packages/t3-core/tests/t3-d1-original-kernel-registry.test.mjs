@@ -209,3 +209,44 @@ test("an empty private partition cannot reset a populated legacy authority",asyn
   assert.equal(s.creates.length,0);
   assert.equal(s.original.calls.length,1);
 });
+
+test("original invitation delivery omits only absent Runtime 1.3 optional event metadata",async()=>{
+  const now=Date.now(),authority=createTemporaryOriginalPersonalAuthority({workspaceId:"ws:personal",now});
+  const initial=authority.snapshotSignedState(),base=originalKernelFixture();
+  let mode="normal";
+  const kernel={...base,async listEventsSince(ws){
+    return (await base.listEventsSince(ws)).map(event=>{
+      const row={...event,object_id:event.payload.object_id,revision:event.payload.revision,
+        correlation_id:"original:correlation",causation_id:undefined,idempotency_key:undefined,
+        service_id:"test:registry",occurred_at:new Date(now).toISOString()};
+      if(mode==="payload")row.payload.invalid=undefined;
+      if(mode==="unknown")row.unrecognized_metadata=undefined;
+      if(mode==="accessor")Object.defineProperty(row,"causation_id",{enumerable:true,get:()=>undefined});
+      if(mode==="required")row.event_id=undefined;
+      return row;
+    });
+  }};
+  const options={kernel,workspaceId:"workspace:host-access",trustedPolicy:initial.policy,clock:()=>now};
+  const registry=createOriginalKernelRegistryStatePort(options);
+  await registry.commitSignedState(initial);
+  authority.revoke();
+  await registry.commitSignedState(authority.snapshotSignedState());
+  const cold=createOriginalKernelRegistryStatePort(options);
+  const original=await kernel.listEventsSince(options.workspaceId),delivery=await cold.readRegistryDelivery();
+  assert.equal(delivery.events.length,2);
+  for(let index=0;index<original.length;index++){
+    const row=delivery.events[index];
+    assert.equal(Object.hasOwn(row,"causation_id"),false);
+    assert.equal(Object.hasOwn(row,"idempotency_key"),false);
+    const {causation_id,idempotency_key,...expected}=original[index];
+    assert.deepEqual(row,expected);
+    assert.equal(digest(row.payload),digest(original[index].payload));
+  }
+  assert.equal(Object.hasOwn(original[0],"causation_id"),true);
+  assert.equal(digest(delivery.record.data),digest(await cold.readState()));
+  for(const bad of ["payload","unknown","required","accessor"]){
+    mode=bad;
+    await assert.rejects(cold.readRegistryDelivery(),
+      {code:bad==="accessor"?"UNSAFE_PROPERTY":"PLAIN_DATA_REQUIRED"});
+  }
+});

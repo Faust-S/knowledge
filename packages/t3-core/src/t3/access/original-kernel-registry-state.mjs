@@ -11,6 +11,8 @@ import {
 import {CORPORATE_SEAT_ACTION,CORPORATE_SEAT_RESOURCE,CORPORATE_SEAT_PURPOSE,
   corporateSeatPolicyReady} from './product-contracts.mjs';
 
+import {createSubjectKernelBinding} from "../subject-access-binding.mjs";
+
 export const ORIGINAL_REGISTRY_SCHEMA="iwxa.t3.access.signed-registry";
 export const ORIGINAL_REGISTRY_EVENT="t3.access.signed_registry.persisted";
 // A product gate must be bound to the actual pinned original Kernel registry,
@@ -26,6 +28,26 @@ const no=code=>{const e=new Error(code);e.name="T3OriginalKernelRegistryError";
 const check=(condition,code)=>{if(!condition)no(code);};
 const same=(a,b)=>canonical(a)===canonical(b);
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+// Runtime Contract 1.3.0 IWXA Event: these five envelope fields are optional.
+// Native JS Kernel can return own undefined values for absent fields.
+// At the existing signed invitation JSON boundary, absence is omission.
+// Never normalize nested payload, unknown fields, nulls or accessors.
+const OPTIONAL_ORIGINAL_EVENT_FIELDS=Object.freeze([
+  "object_id","revision","causation_id","correlation_id","idempotency_key"
+]);
+function originalRegistryEventWire(event){
+  check(dictionary(event)&&
+    (Object.getPrototypeOf(event)===Object.prototype||Object.getPrototypeOf(event)===null),
+    "T3_ACCESS_REGISTRY_ORIGINAL_EVENT_ENVELOPE_INVALID");
+  const descriptors=Object.getOwnPropertyDescriptors(event);
+  for(const key of OPTIONAL_ORIGINAL_EVENT_FIELDS){
+    const field=descriptors[key];
+    if(field&&field.enumerable&&own(field,"value")&&field.value===undefined)
+      delete descriptors[key];
+  }
+  return Object.defineProperties(Object.create(null),descriptors);
+}
+
 const dictionary=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
 function assertNames(value,code) {
   check(dictionary(value),code);
@@ -318,6 +340,67 @@ export function originalEmployeeRegistryWorkspaceId({organizationId,authorityId,
   });
 }
 
+// Independent management holder: prepare only the existing deterministic
+// administrative Workspace. The original issuer registry is NOT replicated
+// or initialized by a holder; no signing authority is created. All Kernel
+// operations use the original D1 binding and an independently issued signed
+// workspace.create / workspace.onboarding grant. No implicit Apply.
+export function createOriginalManagementReceiptWorkspacePort({
+  kernel,access,organizationId,authorityId,workspaceId,isHostActive=()=>true,clock=Date.now
+}={}){
+  const storageId=originalEmployeeRegistryWorkspaceId({organizationId,authorityId,workspaceId});
+  check(storageId!==workspaceId&&typeof isHostActive==="function"&&
+    typeof clock==="function"&&kernel?.sessionInfo?.service_id==="iwxa.admin-center.workspace"&&
+    ["t1.getWorkspace","t1.createWorkspace"].every(op=>kernel.hasOperation?.(op)===true),
+    "T3_D3_MANAGEMENT_PROVISION_SCOPE_INVALID");
+  let inFlight=false,attempted=false;
+  const bound=createSubjectKernelBinding({kernel,access,isHostActive,clock,
+    managementProvisionScope:{workspaceId:storageId,organizationId,businessWorkspaceId:workspaceId},
+    onManagementWorkspaceCreateDispatch:()=>{attempted=true;}});
+  const live=()=>check(isHostActive()===true,"T3_D3_MANAGEMENT_PROVISION_HOST_CHANGED");
+  const read=async()=>{
+    live();let value;
+    try{value=await bound.getWorkspace(workspaceId);}
+    catch(error){if(error?.code==="WORKSPACE_NOT_FOUND")value=null;else throw error;}
+    live();
+    check(value===null||(value?.workspace_id===storageId&&value.profile==="generic"&&
+      value.deleted_at==null&&value.read_only!==true),
+      "T3_D3_MANAGEMENT_PROVISION_STORAGE_INVALID");
+    return value;
+  };
+  const receipt=(status,createDispatched=false)=>Object.freeze({
+    status,workspaceId,receiptWorkspaceId:storageId,
+    originalKernelReadback:status==="READY"||status==="NOT_CREATED",
+    createDispatched,automaticRetryAllowed:false,registryInitialized:false,
+    resultApplied:false
+  });
+  const readback=async()=>{
+    check(!inFlight,"T3_D3_MANAGEMENT_PROVISION_BUSY");
+    return receipt(await read()===null?"NOT_CREATED":"READY");
+  };
+  const initialize=async({confirmed=false}={})=>{
+    check(confirmed===true,"T3_D3_MANAGEMENT_PROVISION_CONFIRMATION_REQUIRED");
+    check(!inFlight,"T3_D3_MANAGEMENT_PROVISION_BUSY");
+    inFlight=true;
+    try{
+      if(await read()!==null)return receipt("READY");
+      check(!attempted,"T3_D3_MANAGEMENT_PROVISION_READBACK_REQUIRED");
+      try{
+        await bound.createWorkspace({workspace_id:workspaceId,profile:"generic"});
+      }catch(error){
+        // A denial before the actual Kernel hop is not a dispatched write.
+        if(!attempted)throw error;
+        // An exception after dispatch is never permission to issue another create.
+      }
+      try{
+        if(await read()!==null)return receipt("READY",attempted);
+      }catch{/* no fresh original readback */}
+      return receipt("OUTCOME_UNKNOWN",attempted);
+    }finally{inFlight=false;}
+  };
+  return Object.freeze({readback,initialize});
+}
+
 // Native Admin only. Resolve actual original Workspace placement before
 // delegating to the existing registry port. No data copying, new state
 // format, new signer, or second Store. Legacy data is still authoritative
@@ -536,7 +619,7 @@ export function createOriginalKernelRegistryStatePort({
     // The existing invitation carrier must sign this field, not a UI copy.
     if(!includeDelivery)return verified;
     const journal=events.filter(e=>e?.event_type===ORIGINAL_REGISTRY_EVENT&&e?.payload?.object_id===objectId);
-    return Object.freeze({...verified,delivery:{rootPolicy:copy(pinned),record:copy(record),events:copy(journal)}});
+    return Object.freeze({...verified,delivery:{rootPolicy:copy(pinned),record:copy(record),events:copy(journal.map(originalRegistryEventWire))}});
   };
   const commit=async(signedState,{expectedStateDigest=null}={})=>{
     const before=await read({allowAbsent:true});

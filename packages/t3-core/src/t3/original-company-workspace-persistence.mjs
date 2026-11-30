@@ -6,7 +6,7 @@
 // supply content, an Access port, Kernel or a recipient.
 import {createHash} from 'node:crypto';
 import {createSubjectKernelBinding} from './subject-access-binding.mjs';
-import {companyWorkRecordKeyParts,companyWorkEventPayload} from './company-workspace-readback.mjs';
+import {companyWorkRecordKeyParts,companyWorkEventPayload,readOriginalCompanyTaskRecords} from './company-workspace-readback.mjs';
 
 export const ORIGINAL_COMPANY_RECORD_SCHEMA='iwxa.t3.company-work-record';
 const RECORD_SCHEMA='IWXA_T3_ORIGINAL_COMPANY_WORK_RECORD/1';
@@ -175,27 +175,6 @@ async function observeCompanyRecord(task,kind,artifactId,reader,assertCurrent){
   return {where,record};
 }
 
-function acceptedCompanyArtifactId(row){
-  let value;
-  try{value=JSON.parse(row.result);}catch{fail('T3_COMPANY_ACCEPTED_COMPLETE_RESULT_REQUIRED');}
-  const artifactId=value?.origin?.agent_result_id;
-  requireThat(value?.schema==='IWXA_T3_COMPANY_ACCEPTED_RESULT/1'&&
-    typeof artifactId==='string'&&/^RES-[A-Za-z0-9_-]+$/.test(artifactId)&&id(artifactId)&&
-    value.accepted_result?.result_id===artifactId&&
-    value.human_review?.result_ref?.ref_id===artifactId&&
-    value.human_review?.decision==='approve_draft'&&
-    value.accepted_artifact?.result_ref?.ref_id===artifactId&&
-    value.accepted_artifact?.acceptance_kind==='HUMAN_ACCEPTED_DRAFT'&&
-    value.origin.agent_task_id===value.accepted_result.task_id&&
-    value.origin.review_id===value.human_review.review_id&&
-    value.origin.accepted_artifact_id===value.accepted_artifact.accepted_artifact_id&&
-    hex(value.origin.agent_result_sha256)&&hex(value.origin.accepted_artifact_sha256)&&
-    value.human_review.result_digest===value.origin.agent_result_sha256&&
-    value.accepted_artifact.artifact_digest===value.origin.accepted_artifact_sha256,
-    'T3_COMPANY_ACCEPTED_COMPLETE_RESULT_REQUIRED');
-  return artifactId;
-}
-
 // Native recipient-side readback, NOT a new ACCEPT operation or Store.
 // The trusted original recipient supplies its own current ledger observation;
 // the original signed Workspace DATA must independently read the same bytes.
@@ -250,9 +229,47 @@ export function createTrustedCompanyAcceptedWorkflowResultReader({
   return Object.freeze({readAccepted});
 }
 
+// Initiative manager work has no incoming signed assignment. Store its
+// already Human-accepted original Agent Result as one immutable business
+// document and Event in the SAME signed Workspace. It is not a Task carrier,
+// employee acceptance, separate Apply, or a second store.
+export {ORIGINAL_MANAGEMENT_ANALYSIS_SCHEMA} from './management-analysis-record.mjs';
+import {ORIGINAL_MANAGEMENT_ANALYSIS_SCHEMA,MANAGEMENT_RECORD,MANAGEMENT_EVENT,acceptedCompanyArtifactId,validManagementSources,managementKeyParts,parseManagementDocument,managementEvent} from './management-analysis-record.mjs';
+const managementScopeKeys=['organizationId','workspaceId','personId','contextEpoch'];
+const analysisKeys=[...managementScopeKeys,'submissionId','agentTaskId','objectiveSha256','resultId','sources','contentSha256'];
+function managementSelection(input){
+  requireThat(input&&typeof input==='object'&&!Array.isArray(input)&&
+    Object.keys(input).length===analysisKeys.length&&analysisKeys.every(k=>Object.hasOwn(input,k))&&
+    managementScopeKeys.slice(0,3).every(k=>id(input[k]))&&Number.isSafeInteger(input.contextEpoch)&&input.contextEpoch>=0&&
+    typeof input.submissionId==='string'&&/^[a-f0-9]{32}$/.test(input.submissionId)&&
+    input.agentTaskId==='TASK-CHAT-'+digest(input.submissionId).slice(0,24)&&
+    hex(input.objectiveSha256)&&id(input.resultId)&&/^RES-[A-Za-z0-9_-]+$/.test(input.resultId)&&
+    hex(input.contentSha256)&&validManagementSources(input.sources),
+    'T3_MANAGEMENT_ANALYSIS_PUBLICATION_SELECTION_INVALID');
+  return Object.freeze({...input,sources:Object.freeze(input.sources.map(r=>Object.freeze({...r})))});
+}
+function managementLocator(selection){
+  const token=digest(JSON.stringify(managementKeyParts(selection)));
+  return {workspace_id:selection.workspaceId,object_id:'company:analysis:'+token,idempotency_key:token};
+}
+function managementDocument(text,selection){
+  requireThat(typeof text==='string'&&digest(text)===selection.contentSha256,'T3_MANAGEMENT_ANALYSIS_PUBLICATION_CONTENT_CHANGED');
+  const doc=parseManagementDocument(text,selection);
+  requireThat(digest(doc.objective)===selection.objectiveSha256,'T3_MANAGEMENT_ANALYSIS_PUBLICATION_ACCEPTED_RESULT_REQUIRED');
+  return doc;
+}
+function managementData(selection,text){
+  const doc=managementDocument(text,selection);
+  return {schema:MANAGEMENT_RECORD,organizationId:selection.organizationId,workspaceId:selection.workspaceId,
+    personId:selection.personId,submissionId:selection.submissionId,agentTaskId:selection.agentTaskId,
+    objectiveSha256:selection.objectiveSha256,resultId:selection.resultId,
+    contentSha256:selection.contentSha256,sourceCount:selection.sources.length,
+    title:doc.objective,mimeType:'application/json',text};
+}
 export function createTrustedOriginalCompanyWorkspacePersistence({
   kernel,selectSignedAccess,readOriginalSignedTask,
   readInstalledCompanyArtifact,isHostActive,
+  readOriginalManagementHolder=null,readInstalledManagementAnalysis=null,
 }={}){
   requireThat(kernel?.sessionInfo?.contract_version==='1.3.0'&&
     typeof kernel.hasOperation==='function'&&
@@ -353,6 +370,40 @@ export function createTrustedOriginalCompanyWorkspacePersistence({
       sourceCurrentnessProven:false,workCompleted:false,resultReuseProven:false,
       executionAuthorized:false,writeAuthorized:false});
   }
+  // Native-only, read-only selection for the existing signed Result export.
+  // Match the complete accepted Core artifact AGAIN against the original
+  // Object/Event and selected signed Task before the sender may sign it.
+  async function readAcceptedResultForTransfer(artifactId){
+    const task=await current();
+    const where=locator(task,'RESULT',artifactId);
+    const source=freezeSource(await readInstalledCompanyArtifact({
+      kind:'RESULT',artifactId,task:structuredClone(task)}),task,'RESULT',artifactId);
+    const originalTask=freezeSource(await readInstalledCompanyArtifact({
+      kind:'TASK',artifactId:task.taskId,task:structuredClone(task)}),task,'TASK',task.taskId);
+    await unchanged(task);
+    const reader=Object.freeze({sessionInfo:kernel.sessionInfo,
+      hasOperation:op=>['t1.getWorkspace','t1.getObject','t1.listEventsSince'].includes(op)&&kernel.hasOperation(op),
+      getWorkspace:ws=>signed('getWorkspace').getWorkspace(ws),
+      getObject:(ws,id)=>signed('getObject').getObject(ws,id),
+      listEventsSince:ws=>signed('listEventsSince').listEventsSince(ws)});
+    const readback=await readOriginalCompanyTaskRecords({
+      kernel:reader,organizationId:task.organizationId,workspaceId:task.workspaceId,
+      executorId:task.executorId,taskId:task.taskId,taskRevisionId:task.taskRevisionId,
+      taskPackageSha256:task.packageSha256,selectedResultObjectId:where.object_id});
+    await unchanged(task);
+    const r=readback.results[0];
+    const keys=['kind','artifactId','organizationId','workspaceId','executorId','taskId',
+      'taskRevisionId','taskPackageSha256','mimeType','text','sha256'];
+    requireThat(readback.results.length===1&&eq(r,source,keys)&&eq(readback.task,originalTask,keys)&&
+      eq(readback.selectedEvidence?.object?.data,source,[...keys,'operationId','sourceKind']),
+      'T3_COMPANY_ACCEPTED_RESULT_TRANSFER_SOURCE_CHANGED');
+    const recent=freezeSource(await readInstalledCompanyArtifact({
+      kind:'RESULT',artifactId,task:structuredClone(task)}),task,'RESULT',artifactId);
+    requireThat(eq(recent,source,Object.keys(source)),
+      'T3_COMPANY_ACCEPTED_RESULT_TRANSFER_SOURCE_CHANGED');
+    await unchanged(task);
+    return readback;
+  }
   async function recover(kind,artifactId){
     const seen=await read(kind,artifactId);
     // The absence of an Object after a lost ACK is not proof that the
@@ -430,6 +481,137 @@ export function createTrustedOriginalCompanyWorkspacePersistence({
       throw error;
     }finally{inFlight=false;}
   }
-  return Object.freeze({commit,read,recover,readSharedResult,
+  function currentManagement(selection){
+    active();
+    requireThat(typeof readOriginalManagementHolder==='function'&&
+      typeof readInstalledManagementAnalysis==='function','T3_MANAGEMENT_ANALYSIS_PUBLICATION_OWNER_REQUIRED');
+    const view=readOriginalManagementHolder(selection);
+    requireThat(view?.schema==='IWXA_T3_ORIGINAL_MANAGEMENT_HOLDER_SESSION/1'&&
+      eq(view,selection,managementScopeKeys)&&view.originalReadback===true&&view.independentHolder===true&&
+      view.holderProofVerified===true&&Date.parse(view.holderProofValidUntil)>Date.now()&&
+      view.productionActivation===false&&view.authorizationEstablished===false&&id(view.credentialKeyId)&&
+      ['observe','issue','review','apply','provision','receive'].some(k=>view.groupStates?.[k]==='SIGNED_ACTIVE')&&
+      (selection.sources.length===0||view.groupStates?.review==='SIGNED_ACTIVE'),
+      'T3_MANAGEMENT_ANALYSIS_PUBLICATION_HOLDER_CHANGED');
+    return view.credentialKeyId;
+  }
+  async function observeManagement(selection,reader,assertCurrent){
+    const where=managementLocator(selection);
+    await assertCurrent();
+    const ws=await observeCompanyWorkspace(selection,reader);
+    requireThat(ws!==null,'T3_MANAGEMENT_ANALYSIS_PUBLICATION_WORKSPACE_REQUIRED');
+    let row;
+    try{row=await reader.getObject(where.workspace_id,where.object_id);}
+    catch(error){if(readOnlyAbsent(error))row=null;else throw error;}
+    if(!row){await assertCurrent();return {where,record:null};}
+    const record=row.object;
+    requireThat(record?.object_id===where.object_id&&record.workspace_id===where.workspace_id&&
+      record.schema_id===ORIGINAL_MANAGEMENT_ANALYSIS_SCHEMA&&record.schema_version==='1.0.0'&&
+      record.revision===1&&record.deleted!==true&&record.deleted_at==null,
+      'T3_MANAGEMENT_ANALYSIS_PUBLICATION_OBJECT_CHANGED');
+    const expected=managementData(selection,record.data?.text);
+    requireThat(Object.keys(record.data).length===Object.keys(expected).length&&eq(record.data,expected,Object.keys(expected)),
+      'T3_MANAGEMENT_ANALYSIS_PUBLICATION_CONTENT_CHANGED');
+    const e=managementEvent(expected,where),events=await reader.listEventsSince(where.workspace_id);
+    requireThat(events.filter(v=>v.workspace_id===where.workspace_id&&v.object_id===where.object_id&&
+      v.event_type===e.event_type&&v.revision===1&&v.idempotency_key===where.idempotency_key&&
+      Object.keys(v.payload??{}).length===Object.keys(e.payload).length&&eq(v.payload,e.payload,Object.keys(e.payload))).length===1,
+      'T3_MANAGEMENT_ANALYSIS_PUBLICATION_EVENT_CHANGED');
+    await assertCurrent();
+    return {where,record};
+  }
+  function managementReceipt(selection,seen,alreadyCommitted=false){
+    return Object.freeze({schema:'IWXA_T3_MANAGEMENT_ANALYSIS_PUBLICATION/1',
+      organizationId:selection.organizationId,workspaceId:selection.workspaceId,personId:selection.personId,
+      submissionId:selection.submissionId,agentTaskId:selection.agentTaskId,resultId:selection.resultId,
+      contentSha256:selection.contentSha256,originalObjectId:seen.where.object_id,
+      state:seen.record?'MANAGEMENT_ANALYSIS_PUBLISHED':'OUTCOME_UNKNOWN',
+      originalKernelReadback:seen.record!==null,alreadyCommitted,
+      retrySafe:false,deliveredToCompany:false,decisionMade:false,applicationPerformed:false});
+  }
+  async function managementReader(selection){
+    const credential=currentManagement(selection);
+    const shared=await sharedReadBinding({...selection,executorId:selection.personId});
+    const assertCurrent=async()=>{
+      requireThat(currentManagement(selection)===credential,'T3_MANAGEMENT_ANALYSIS_PUBLICATION_HOLDER_CHANGED');
+      await shared.currentContext();
+    };
+    await assertCurrent();
+    return {reader:shared.binding,assertCurrent,credential};
+  }
+  async function recoverManagementAnalysis(input){
+    const selection=managementSelection(input);
+    const {reader,assertCurrent}=await managementReader(selection);
+    const seen=await observeManagement(selection,reader,assertCurrent);
+    return managementReceipt(selection,seen,seen.record!==null);
+  }
+  async function commitManagementAnalysis(input){
+    requireThat(!inFlight&&!unknown,'T3_COMPANY_ORIGINAL_PREVIOUS_OUTCOME_UNKNOWN');
+    inFlight=true;
+    let dispatched=false;
+    try{
+      const selection=managementSelection(input);
+      const {reader,assertCurrent,credential}=await managementReader(selection);
+      const readCore=async()=>{
+        const value=await readInstalledManagementAnalysis(structuredClone(selection));
+        requireThat(value?.schema==='IWXA_AGENT_MANAGEMENT_ANALYSIS_PUBLICATION_SOURCE/1'&&
+          value.humanAccepted===true&&value.originalCoreReadback===true&&
+          value.contentSha256===selection.contentSha256,
+          'T3_MANAGEMENT_ANALYSIS_PUBLICATION_ACCEPTED_RESULT_REQUIRED');
+        const data=managementData(selection,value.text);
+        await assertCurrent();
+        return data;
+      };
+      const data=await readCore();
+      const existing=await observeManagement(selection,reader,assertCurrent);
+      if(existing.record)return managementReceipt(selection,existing,true);
+      const recent=await readCore();
+      requireThat(eq(recent,data,Object.keys(data)),'T3_MANAGEMENT_ANALYSIS_PUBLICATION_CONTENT_CHANGED');
+      const where=existing.where;
+      const access=selectSignedAccess('commitObjectGraph');
+      requireThat(access&&typeof access.currentContext==='function','T3_MANAGEMENT_ANALYSIS_PUBLICATION_WRITE_REQUIRED');
+      const checked=Object.freeze({
+        currentContext:async()=>{
+          active();
+          const ctx=await access.currentContext();
+          requireThat(ctx?.kind==='CORP'&&ctx.organization_id===selection.organizationId&&
+            ctx.principal_id===selection.organizationId&&ctx.actor_id===selection.personId&&
+            ctx.workspace_id===selection.workspaceId&&ctx.resource===selection.workspaceId&&
+            ctx.purpose==='workspace.work','T3_MANAGEMENT_ANALYSIS_PUBLICATION_WRITE_SCOPE_CHANGED');
+          return ctx;
+        },
+        actionFor:async operation=>{
+          const action=await access.actionFor(operation);
+          requireThat(action==='object.write','T3_MANAGEMENT_ANALYSIS_PUBLICATION_WRITE_REQUIRED');
+          return action;
+        },
+        operationDigest:value=>access.operationDigest(value),
+        authorize:request=>access.authorize(request),
+        verifyDecisionBinding:(request,decision)=>access.verifyDecisionBinding(request,decision),
+      });
+      const writer=createSubjectKernelBinding({kernel,access:checked,isHostActive,
+        commitObjectGraphPrecondition:({command})=>currentManagement(selection)===credential&&
+          command.object.object_id===where.object_id&&command.idempotency_key===where.idempotency_key&&
+          command.object.data.contentSha256===selection.contentSha256,
+        onCommitObjectGraphDispatch:()=>{dispatched=true;}});
+      await assertCurrent();
+      const receipt=await writer.commitObjectGraph({workspace_id:where.workspace_id,
+        idempotency_key:where.idempotency_key,
+        object:{object_id:where.object_id,schema_id:ORIGINAL_MANAGEMENT_ANALYSIS_SCHEMA,
+          schema_version:'1.0.0',base_revision:0,data},
+        relation_puts:[],relation_deletes:[],event:managementEvent(data,where)});
+      requireThat(receipt?.object?.object_id===where.object_id&&receipt.object.workspace_id===where.workspace_id,
+        'T3_MANAGEMENT_ANALYSIS_PUBLICATION_RECEIPT_CHANGED');
+      const seen=await observeManagement(selection,reader,assertCurrent);
+      requireThat(seen.record!==null,'T3_MANAGEMENT_ANALYSIS_PUBLICATION_READBACK_MISSING');
+      return managementReceipt(selection,seen);
+    }catch(error){
+      if(dispatched)unknown=true;
+      if(error&&typeof error==='object')error.outcome=dispatched||unknown?'UNKNOWN':'DENIED';
+      throw error;
+    }finally{inFlight=false;}
+  }
+  return Object.freeze({commit,read,recover,readSharedResult,readAcceptedResultForTransfer,
+    commitManagementAnalysis,recoverManagementAnalysis,
     get outcomeUnknown(){return unknown;}});
 }

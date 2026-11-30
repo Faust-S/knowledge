@@ -4,7 +4,7 @@ import {mkdtempSync,mkdirSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname,join} from 'node:path';
 import {BASE_KERNEL_ARTIFACT,CANDIDATE_KERNEL_ARTIFACT,selectQualificationKernelCandidate,
-  assertQualificationKernelCandidate,qualificationKernelCandidateFields,PROTECTED_HISTORY_CANDIDATE_ARTIFACT} from '../scripts/installed-kernel-candidate.mjs';
+  assertQualificationKernelCandidate,qualificationKernelCandidateFields,PROTECTED_HISTORY_CANDIDATE_ARTIFACT,UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT} from '../scripts/installed-kernel-candidate.mjs';
 
 const center={GITHUB_ACTIONS:'true',RUNNER_ENVIRONMENT:'github-hosted',GITHUB_REPOSITORY:'Faust-S/Center',
   GITHUB_REF:'refs/heads/work/2026-11-24-corporate-installed-one-core'};
@@ -72,4 +72,21 @@ test('protected candidate uses its own exact public one-shot contexts and observ
   for(const env of [center,knowledge,{...publicScope,GITHUB_REF:publicScope.GITHUB_REF+'-other'},{...publicScope,GITHUB_REPOSITORY:'Faust-S/T2'},{...publicScope,RUNNER_ENVIRONMENT:'self-hosted'}])
     assert.throws(()=>selectQualificationKernelCandidate(PROTECTED_HISTORY_CANDIDATE_ARTIFACT,env),/DISPOSABLE_PUBLIC_QUALIFICATION_REQUIRED/);
   assert.throws(()=>selectQualificationKernelCandidate(CANDIDATE_KERNEL_ARTIFACT,publicScope),/DISPOSABLE_PUBLIC_QUALIFICATION_REQUIRED/);
+});
+
+test('unified protected and corporate candidate keeps separate exact bytes and the existing public-only admission',()=>{
+  const scope={...knowledge,GITHUB_REF:'refs/heads/ci/once/kernel-protected-history-candidate/'+'c'.repeat(40)};
+  const old=selectQualificationKernelCandidate(PROTECTED_HISTORY_CANDIDATE_ARTIFACT,scope);
+  const next=selectQualificationKernelCandidate(UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT,scope);
+  assert.equal(next.archiveSha256,'4f7cb4a7b87fd6496c37235943545d09821721cb72ae7e9c7212524af0308c5c');
+  assert.equal(next.sourceCommit,'2a85af7bb28c84eba3e2a69f4191707d3347c107');
+  assert.equal(next.releaseAccepted,false);assert.equal(next.productionActivation,false);
+  assert.notEqual(next.archiveSha256,old.archiveSha256);
+  for(const row of next.files){
+    const prior=old.files.find(x=>x.path===row.path);
+    if(row.path.endsWith('/runtime.js'))assert.notEqual(row.sha256,prior.sha256);
+    else assert.equal(row.sha256,prior.sha256);
+  }
+  for(const env of [center,knowledge,{...scope,GITHUB_REPOSITORY:'Faust-S/T2'},{...scope,RUNNER_ENVIRONMENT:'self-hosted'}])
+    assert.throws(()=>selectQualificationKernelCandidate(UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT,env),/DISPOSABLE_PUBLIC_QUALIFICATION_REQUIRED/);
 });

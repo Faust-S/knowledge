@@ -159,7 +159,7 @@ test('installed Admin D3 requires an original service passport',()=>{
   }finally{rmSync(f.dir,{recursive:true,force:true});}
 });
 
-test('installed Agent D6 registers company work alongside accepted-result only in original T2 passport',()=>{
+test('installed Agent D6 registers company work and independent management analysis alongside accepted-result in original T2 passport',()=>{
   const f=fixture();
   try{
     const resultSchema='iwxa.agent.accepted-result';
@@ -201,17 +201,25 @@ test('installed Agent D6 registers company work alongside accepted-result only i
     for(const row of [passport.permissions.objects.read,
       passport.permissions.objects.write,passport.input_object_types,
       passport.output_object_types]){
-      assert.deepEqual(row,['existing.object',resultSchema,companySchema,
+      assert.deepEqual(row,['existing.object',resultSchema,companySchema,'iwxa.t3.management-analysis',
         'iwxa.t3.access.signed-registry']);
     }
     const domain=JSON.parse(readFileSync(join(f.out,'_iwxa/domain.json'),'utf8'));
     assert.deepEqual(domain.security.allowed_object_classes,
-      ['existing.object',resultSchema,companySchema,
+      ['existing.object',resultSchema,companySchema,'iwxa.t3.management-analysis',
         'iwxa.t3.access.signed-registry']);
     assert.equal(passport.schemas['iwxa.admin.applied-results'],undefined,
       'Agent D6 may not inherit unrelated Admin D3 object permissions');
     assert.equal(passport.schemas['iwxa.t3.access.signed-registry'].schema_version,'1.0.0',
       'reuse the original D1 signed AccessRegistry serialization');
+    const analysis=passport.schemas['iwxa.t3.management-analysis'];
+    assert.equal(analysis.schema_version,'1.0.0');
+    assert.equal(analysis.preserve_unknown,false);
+    assert.equal(analysis.json_schema.additionalProperties,false);
+    assert.equal(analysis.json_schema.properties.sourceCount.maximum,8);
+    assert.equal(analysis.json_schema.properties.text.maxLength,2000000);
+    assert.deepEqual(analysis.json_schema.required,['schema','organizationId','workspaceId','personId',
+      'submissionId','agentTaskId','objectiveSha256','resultId','contentSha256','sourceCount','title','mimeType','text']);
     const company=passport.schemas[companySchema];
     assert.equal(company.schema_version,'1.0.0');
     assert.equal(company.preserve_unknown,false);
