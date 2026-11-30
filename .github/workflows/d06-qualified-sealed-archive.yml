@@ -1,0 +1,158 @@
+{
+  "name": "D06 exact qualified hosting ZIP, authenticated encrypted delivery",
+  "on": {
+    "push": {
+      "branches": [
+        "ci/once/d06-qualified-sealed-archive/20261130-a"
+      ],
+      "paths": [
+        ".github/ci-requests/d06-qualified-sealed-archive.json"
+      ]
+    }
+  },
+  "concurrency": {
+    "group": "d06-t3-qualification",
+    "cancel-in-progress": false
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "jobs": {
+    "delivery": {
+      "name": "D06 qualified build and sealed recipient-only delivery",
+      "runs-on": "ubuntu-latest",
+      "timeout-minutes": 45,
+      "permissions": {
+        "contents": "read",
+        "actions": "read"
+      },
+      "env": {
+        "SITE": "d0233f462f36a9c6458b41a436c94bda43fe515e",
+        "SITE_TREE": "32070c4a7994f997e3738e9f41aac2f73ae51e04",
+        "CORE": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+        "CORE_TREE": "a47dcb97a932a9cc77b8870fdbba87bedd349ab3",
+        "ASSISTANT": "c9d83058f0b84f150379038819f3db7c680ce537",
+        "ARCHIVE": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+        "EVIDENCE": "c9efd9f549dd4fba129dd462a1ec58b84958d1db",
+        "PACKAGER": "32abdac07955c65f3f55086d166cbbc9c24ac3e1",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD": "1",
+        "PUPPETEER_SKIP_DOWNLOAD": "1",
+        "CI": "true"
+      },
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "ref": "${{ github.sha }}",
+            "path": "pipeline",
+            "persist-credentials": false,
+            "fetch-depth": 3
+          }
+        },
+        {
+          "name": "Admit exact one-time sealed archive request and recipient",
+          "shell": "bash",
+          "run": "set -euo pipefail\npython3 - <<'PY'\nimport os,json,subprocess,hashlib\nfrom pathlib import Path\ndef git(*args): return subprocess.check_output(['git',*args],text=True).strip()\npath='.github/ci-requests/d06-qualified-sealed-archive.json'\ncert='.github/d06/d06-qualified-archive-recipient.pem'\np=json.loads(Path(path).read_text())\ne=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())\nhead=git('rev-parse','HEAD')\nparent=git('rev-parse','HEAD^')\nassert os.environ['GITHUB_REPOSITORY']=='Faust-S/knowledge'\nassert os.environ['GITHUB_REF']=='refs/heads/ci/once/d06-qualified-sealed-archive/20261130-a'\nassert os.environ['GITHUB_RUN_ATTEMPT']=='1'\nassert os.environ['GITHUB_SHA']==head and e['after']==head and e['before']==parent and e['ref']==os.environ['GITHUB_REF']\nassert not any(e[x] for x in ('created','deleted','forced'))\nassert git('diff','--name-status','--no-renames',parent,head)=='A\\t'+path\nexpected={'schema':'IWXA_CI_ONCE/1','profile':'d06-exact-qualified-sealed-archive','attempt':1,'prepared':parent,'priorQualification':46475926763,'transportDiagnostic':46507415206,'site':os.environ['SITE'],'siteTree':os.environ['SITE_TREE'],'core':os.environ['CORE'],'coreTree':os.environ['CORE_TREE'],'assistant':os.environ['ASSISTANT'],'archive':os.environ['ARCHIVE'],'evidence':os.environ['EVIDENCE'],'packager':os.environ['PACKAGER'],'recipientSha256':'30681e84326e2dfde164230e16d2a0070cb6e5492b25583af301101aaaf72ffd'}\nassert p==expected\nassert hashlib.sha256(Path(cert).read_bytes()).hexdigest()==expected['recipientSha256']\nprint('D06_SEALED_REQUEST=PASS')\nPY\nopenssl x509 -in '.github/d06/d06-qualified-archive-recipient.pem' -noout -checkend 0 >/dev/null\necho D06_SEALED_RECIPIENT=PASS",
+          "working-directory": "pipeline"
+        },
+        {
+          "name": "Confirm prior technical qualification",
+          "shell": "bash",
+          "run": "set -euo pipefail\ngh api repos/Faust-S/knowledge/actions/runs/46475926763 --jq 'select(.conclusion==\"success\" and .status==\"completed\" and .head_sha==\"57ab05d83b654d116573ead0a227da1d99f86f53\") | .id' | grep -Fxq 46475926763\ngh api repos/Faust-S/knowledge/actions/jobs/142049954091 --jq 'select(.conclusion==\"success\" and .run_id==46475926763) | .id' | grep -Fxq 142049954091\necho D06_DELIVERY_PRIOR_QUALIFICATION=PASS\n",
+          "env": {
+            "GH_TOKEN": "${{ github.token }}"
+          }
+        },
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "repository": "Faust-S/komplektovod.ru",
+            "ref": "d0233f462f36a9c6458b41a436c94bda43fe515e",
+            "path": "private/site",
+            "persist-credentials": false,
+            "token": "${{ secrets.DOMEN }}"
+          }
+        },
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "repository": "Faust-S/T3",
+            "ref": "c9d83058f0b84f150379038819f3db7c680ce537",
+            "path": "private/assistant",
+            "persist-credentials": false,
+            "token": "${{ secrets.DOMEN }}"
+          }
+        },
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "repository": "Faust-S/knowledge",
+            "ref": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+            "path": "original-core",
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "repository": "Faust-S/komplektovod.ru",
+            "ref": "c9efd9f549dd4fba129dd462a1ec58b84958d1db",
+            "path": "private/evidence",
+            "persist-credentials": false,
+            "token": "${{ secrets.DOMEN }}",
+            "sparse-checkout": "qualification/package-d06-qualified-dist.py",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Verify exact candidate and immutable package inputs",
+          "shell": "bash",
+          "run": "set -euo pipefail\nset +x\ntest \"$(git rev-parse HEAD)\" = \"$SITE\"\ntest \"$(git rev-parse HEAD^{tree})\" = \"$SITE_TREE\"\ntest \"$(git -C \"$GITHUB_WORKSPACE/original-core\" rev-parse HEAD)\" = \"$CORE\"\ntest \"$(git -C \"$GITHUB_WORKSPACE/original-core\" rev-parse HEAD:packages/t3-core)\" = \"$CORE_TREE\"\ntest \"$(git -C \"$GITHUB_WORKSPACE/private/assistant\" rev-parse HEAD)\" = \"$ASSISTANT\"\ntest \"$(git -C \"$GITHUB_WORKSPACE/private/evidence\" rev-parse HEAD)\" = \"$EVIDENCE\"\ntest \"$(git hash-object \"$GITHUB_WORKSPACE/private/evidence/qualification/package-d06-qualified-dist.py\")\" = \"$PACKAGER\"\ntest -z \"$(git status --porcelain --untracked-files=normal)\"\ncurl -fsSL --retry 2 https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip -o \"$RUNNER_TEMP/d06-delivery-platform.zip\"\necho \"$ARCHIVE  $RUNNER_TEMP/d06-delivery-platform.zip\" | sha256sum -c -\necho D06_DELIVERY_EXACT_INPUTS=PASS\n",
+          "working-directory": "private/site"
+        },
+        {
+          "uses": "actions/setup-node@v4",
+          "with": {
+            "node-version": "24.18.1"
+          }
+        },
+        {
+          "name": "Install exact build dependencies and prerender browser",
+          "shell": "bash",
+          "run": "set -euo pipefail\nset +x\nlog=\"$RUNNER_TEMP/d06-delivery-install.private.log\"\nnpm install --global npm@11.16.0 > \"$log\" 2>&1 || { echo D06_DELIVERY_NPM_SETUP=FAIL; exit 1; }\ntest \"$(node --version)\" = v24.18.1\ntest \"$(npm --version)\" = 11.16.0\nnpm ci --no-audit --no-fund >> \"$log\" 2>&1 || { echo D06_DELIVERY_NPM_CI=FAIL; exit 1; }\necho D06_DELIVERY_NPM_CI=PASS\nprefix=\"$RUNNER_TEMP/d06-delivery-browser\"\nnpm install --prefix \"$prefix\" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.64.0 >> \"$log\" 2>&1 || { echo D06_DELIVERY_BROWSER=FAIL; exit 1; }\nnode \"$prefix/node_modules/playwright-core/cli.js\" install chromium >> \"$log\" 2>&1 || { echo D06_DELIVERY_BROWSER=FAIL; exit 1; }\nexecutable=\"$(node -e 'process.stdout.write(require(process.argv[1]).chromium.executablePath())' \"$prefix/node_modules/playwright-core\")\"\ntest -x \"$executable\"\n[[ \"$(\"$executable\" --version)\" == *156.0.8078.4* ]]\nprintf 'PLAYWRIGHT_CHROMIUM_EXECUTABLE=%s\\nPUPPETEER_EXECUTABLE_PATH=%s\\n' \"$executable\" \"$executable\" >> \"$GITHUB_ENV\"\necho D06_DELIVERY_BROWSER=PASS\n",
+          "working-directory": "private/site"
+        },
+        {
+          "name": "Build one production dist and package only its contents",
+          "shell": "bash",
+          "run": "set -euo pipefail\nset +x\nstage() {\n  local label=\"$1\"; shift\n  local log=\"$RUNNER_TEMP/d06-delivery-$label.private.log\"\n  if \"$@\" > \"$log\" 2>&1; then\n    printf 'D06_DELIVERY_%s=PASS\\n' \"$label\"\n  else\n    printf 'D06_DELIVERY_%s=FAIL\\n' \"$label\"\n    grep -E '^D06_[A-Z0-9_]+=(PASS|FAIL|NOT_RUN)$' \"$log\" | tail -30 || true\n    grep -Eo 'D06_T3_[A-Z0-9_]{3,100}' \"$log\" | sort -u | head -20 || true\n    exit 1\n  fi\n}\nzip=\"$RUNNER_TEMP/d06-delivery-platform.zip\"\nhost=\"$RUNNER_TEMP/d06-delivery-host\"\nstage PLATFORM npm run t3:verify-platform -- \"$zip\"\nstage HOST npm run t3:prepare-host -- \"$GITHUB_WORKSPACE/original-core/packages/t3-core\" \"$host\" \"$zip\" \"$GITHUB_WORKSPACE/private/assistant\" https://komplektovod.ru\nstage DIST npm run build -- \"$host\" \"$zip\"\nstage PUBLICATION node scripts/check-publication.mjs dist\nstage PACKAGE python \"$GITHUB_WORKSPACE/private/evidence/qualification/package-d06-qualified-dist.py\" dist \"$RUNNER_TEMP/komplektovod-t3-0.4.0-d0233f46.zip\"\npython - \"$RUNNER_TEMP/d06-delivery-PACKAGE.private.log\" <<'PY'\nimport json,sys,os,re\nfrom pathlib import Path\np=Path(sys.argv[1])\nr=json.loads(p.read_text())\nassert r[\"site_commit\"]==os.environ[\"SITE\"]\nassert r[\"files\"]==310 and r[\"byte_readback\"]==\"PASS\" and r[\"product_accepted\"] is False\nassert re.fullmatch(r\"[0-9a-f]{64}\",r[\"archive_sha256\"])\nassert 0<r[\"archive_bytes\"]<90*1024*1024\nr[\"archive\"]=Path(r[\"archive\"]).name\nr[\"qualification_run\"]=46475926763\nr[\"platform\"]=\"0.4.0\"\nr[\"archive_delivery_run\"]=int(os.environ[\"GITHUB_RUN_ID\"])\nout=Path(os.environ[\"RUNNER_TEMP\"])/\"d06-delivery-receipt.json\"\nout.write_text(json.dumps(r,indent=2)+\"\\n\")\nprint(\"D06_DELIVERY_ARCHIVE_SHA256=\"+r[\"archive_sha256\"])\nprint(\"D06_DELIVERY_ARCHIVE_BYTES=\"+str(r[\"archive_bytes\"]))\nprint(\"D06_DELIVERY_FILES=\"+str(r[\"files\"]))\nprint(\"D06_DELIVERY_DIST_BYTES=\"+str(r[\"dist_bytes\"]))\nprint(\"D06_DELIVERY_BYTE_READBACK=PASS\")\nPY\n",
+          "working-directory": "private/site"
+        },
+        {
+          "name": "Seal only the verified hosting ZIP for the pinned recipient",
+          "shell": "bash",
+          "run": "set -euo pipefail\nset +x\numask 077\nzip=\"$RUNNER_TEMP/komplektovod-t3-0.4.0-d0233f46.zip\"\nreceipt=\"$RUNNER_TEMP/d06-delivery-receipt.json\"\ncert=\"$GITHUB_WORKSPACE/pipeline/.github/d06/d06-qualified-archive-recipient.pem\"\necho '30681e84326e2dfde164230e16d2a0070cb6e5492b25583af301101aaaf72ffd  '\"$cert\" | sha256sum -c --status\npython3 - \"$zip\" \"$receipt\" <<'PY'\nimport json,hashlib,sys,os,zipfile\nfrom pathlib import Path\np=Path(sys.argv[1])\nr=json.loads(Path(sys.argv[2]).read_text())\nassert p.is_file() and not p.is_symlink()\nassert r['site_commit']==os.environ['SITE'] and r['archive']==p.name and r['archive_delivery_run']==int(os.environ['GITHUB_RUN_ID'])\nassert r['archive_sha256']==hashlib.sha256(p.read_bytes()).hexdigest()\nassert r['archive_bytes']==p.stat().st_size and r['files']==310 and r['byte_readback']=='PASS' and r['product_accepted'] is False\nwith zipfile.ZipFile(p) as z:\n    assert len(z.namelist())==310 and z.testzip() is None\nprint('D06_SEALED_INPUT=PASS')\nPY\nout=\"$RUNNER_TEMP/d06-sealed-transfer\"\nmkdir -m 700 \"$out\"\nopenssl cms -encrypt -binary -aes-256-gcm -outform DER -in \"$zip\" -out \"$out/komplektovod-t3-0.4.0-d0233f46.zip.cms\" -recip \"$cert\" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256\ntest -s \"$out/komplektovod-t3-0.4.0-d0233f46.zip.cms\"\ntest \"$(find \"$out\" -maxdepth 1 -type f | wc -l)\" -eq 1\nprintf 'D06_SEALED_CMS_SHA256=%s\\n' \"$(sha256sum \"$out/komplektovod-t3-0.4.0-d0233f46.zip.cms\" | cut -d' ' -f1)\"\necho D06_SEALED_CMS=PASS\necho D06_PLAINTEXT_PUBLIC_ARTIFACTS=0"
+        },
+        {
+          "name": "Retain authenticated ciphertext only",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "d06-sealed-qualified-hosting-d0233f46",
+            "path": "${{ runner.temp }}/d06-sealed-transfer/komplektovod-t3-0.4.0-d0233f46.zip.cms",
+            "if-no-files-found": "error",
+            "retention-days": 1,
+            "compression-level": 0
+          }
+        },
+        {
+          "name": "Always delete private runner outputs",
+          "shell": "bash",
+          "run": "set -euo pipefail\nrm -rf \"$GITHUB_WORKSPACE/private\" \"$GITHUB_WORKSPACE/original-core\" \"$RUNNER_TEMP/d06-delivery-host\" \"$RUNNER_TEMP/d06-delivery-browser\" \"$RUNNER_TEMP/d06-delivery-platform.zip\" \"$RUNNER_TEMP/komplektovod-t3-0.4.0-d0233f46.zip\" \"$RUNNER_TEMP/d06-delivery-receipt.json\" \"$RUNNER_TEMP/d06-sealed-transfer\" \"$RUNNER_TEMP\"/d06-delivery-*.private.log\necho D06_DELIVERY_PLAINTEXT_PUBLIC_ARTIFACTS=0\necho D06_DELIVERY_PUBLIC_LOGS=0\necho D06_DELIVERY_PRODUCT_ACCEPTED=false",
+          "if": "always()"
+        }
+      ],
+      "if": "github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == '1'"
+    }
+  }
+}
