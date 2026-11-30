@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-material-pages",
+  "prepared_sha": "ba05995702eb667240a88260cd4a35bd1c150140",
+  "profile": "0.4.0-evidence-attempt-recovery",
+  "revisions": {
+    "site": "d1196e7378e624c6e8e75fbee2f1e5c00bf71237",
+    "subject": "7106fe2fda18851a4536a677033af5cf5e84f51f",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
