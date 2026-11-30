@@ -12,5 +12,5 @@ assert.equal(event.ref,process.env.GITHUB_REF);assert.equal(git('rev-parse','HEA
 assert.equal(git('rev-list','--parents','-n','1',head),head+' '+before);
 assert.equal(git('diff','--name-status',before,head),'A\t'+path);
 const req=JSON.parse(readFileSync(path,'utf8'));
-assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-method-editor-abandonment",pins:{"core":"fa7fb0990ada924e6c6be85fc3ad58bcb5a0dceb","coreTree":"ec05e69affd2a884b6edbd65b648df60e210abef"},reason:"Qualify exact historical no-write review and explicit method request cancellation"});
+assert.deepEqual(req,{workflow,prepared:before,profile:"agent067-installed-protected-personal-host",pins:{"core":"3811c9722ffa411f1bf1ec12831feeeb0f96b348","coreTree":"c0f70002ace5504da426f5de9c73de654fb79ab5"},reason:"Qualify canonical installed T3 0.4 protected receipt admission and native method routes"});
 console.log('EXACT_PROTECTED_HISTORY_REQUEST_PASS');

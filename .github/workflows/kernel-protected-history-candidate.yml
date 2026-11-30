@@ -1,4 +1,4 @@
-name: Agent 0.6.7 W08.30 exact method editor cancellation
+name: Agent 0.6.7 W08.31 installed protected personal Host
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/**']
@@ -22,14 +22,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
-          ref: fa7fb0990ada924e6c6be85fc3ad58bcb5a0dceb
+          ref: 3811c9722ffa411f1bf1ec12831feeeb0f96b348
           path: exact-core
           persist-credentials: false
           show-progress: false
       - name: Exact original T3 inputs
         run: |
-          test "$(git -C exact-core rev-parse HEAD)" = "fa7fb0990ada924e6c6be85fc3ad58bcb5a0dceb"
-          test "$(git -C exact-core rev-parse 'HEAD^{tree}')" = "ec05e69affd2a884b6edbd65b648df60e210abef"
+          test "$(git -C exact-core rev-parse HEAD)" = "3811c9722ffa411f1bf1ec12831feeeb0f96b348"
+          test "$(git -C exact-core rev-parse 'HEAD^{tree}')" = "c0f70002ace5504da426f5de9c73de654fb79ab5"
       - name: Original T3 native Workflow, Control and transport regressions
         working-directory: exact-core/packages/t3-core
         run: |
