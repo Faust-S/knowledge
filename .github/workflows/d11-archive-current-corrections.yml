@@ -1,0 +1,51 @@
+name: D11 active segment correction research qualification
+on:
+  push:
+    branches: ['ci/once/d11-archive-current-corrections/**']
+    paths: ['.github/ci-requests/d11-archive-current-corrections.json']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit exact research request
+        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-archive-current-corrections --profile archive-current-corrections --revision research=7dda2993a172e38a81b19081650335a652e7ed28
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics
+          ref: 7dda2993a172e38a81b19081650335a652e7ed28
+          token: ${{ secrets.DOMEN }}
+          path: research
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify original observation and carryover research
+        working-directory: research
+        shell: bash
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "7dda2993a172e38a81b19081650335a652e7ed28"
+          set +e
+          node --test --test-reporter=tap tests/os-order-stock-control.test.mjs tests/os-order-stock-observation.test.mjs tests/os-observation-correction.test.mjs > "$RUNNER_TEMP/d11-original.log" 2>&1
+          original=$?
+          echo 'Original stock and observation:'
+          grep -E '^# (tests|pass|fail|skipped|cancelled|todo) [0-9]+$' "$RUNNER_TEMP/d11-original.log" || true
+          sed -nE 's/^not ok ([0-9]+).*/failed original case \1/p' "$RUNNER_TEMP/d11-original.log"
+          node --test --test-reporter=tap tests/os-internal-observation-opening-carryover.test.mjs > "$RUNNER_TEMP/d11-carryover.log" 2>&1
+          study=$?
+          echo 'Internal carryover next period:'
+          grep -E '^# (tests|pass|fail|skipped|cancelled|todo) [0-9]+$' "$RUNNER_TEMP/d11-carryover.log" || true
+          sed -nE 's/^not ok ([0-9]+).*/failed carryover case \1/p' "$RUNNER_TEMP/d11-carryover.log"
+          rm -f "$RUNNER_TEMP/d11-original.log" "$RUNNER_TEMP/d11-carryover.log"
+          test "$original" -eq 0 && test "$study" -eq 0
+      - name: Remove private inputs
+        if: always()
+        shell: bash
+        run: rm -rf research
