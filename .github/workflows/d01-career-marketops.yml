@@ -24,11 +24,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=cb2bfc766b4d6d16f4aa75160c83bb4c4996aaf6 --revision subject=30e66d228cb2678696bd7b074a042964ab0097a1 --revision marketops=db9de0503f587a82881a6845a6a8600383c1a23e --revision marketops_site=e182445d53741cc322b35901245e20c9ad05f00a --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=4a19965c3d8e85d03a3ad62f5e5b762f1ba69871 --revision club_site=71afe87289e84bd7c5d80b1536bf9f25766e2d96
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=8d149fb7ab80ebea56b8a96e1d8abfd3e42f8d78 --revision subject=30e66d228cb2678696bd7b074a042964ab0097a1 --revision marketops=db9de0503f587a82881a6845a6a8600383c1a23e --revision marketops_site=e182445d53741cc322b35901245e20c9ad05f00a --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=4a19965c3d8e85d03a3ad62f5e5b762f1ba69871 --revision club_site=71afe87289e84bd7c5d80b1536bf9f25766e2d96
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: cb2bfc766b4d6d16f4aa75160c83bb4c4996aaf6
+          ref: 8d149fb7ab80ebea56b8a96e1d8abfd3e42f8d78
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -87,7 +87,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = cb2bfc766b4d6d16f4aa75160c83bb4c4996aaf6
+          test "$(git -C private/site rev-parse HEAD)" = 8d149fb7ab80ebea56b8a96e1d8abfd3e42f8d78
           test "$(git -C private/domain rev-parse HEAD)" = 30e66d228cb2678696bd7b074a042964ab0097a1
           test "$(git -C private/marketops rev-parse HEAD)" = db9de0503f587a82881a6845a6a8600383c1a23e
           test "$(git -C private/marketops-site rev-parse HEAD)" = e182445d53741cc322b35901245e20c9ad05f00a
