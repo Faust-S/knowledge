@@ -24,18 +24,18 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=624154e72d4efc51d1bf55b73947a4b2da3dc5b6 --revision subject=7aa973a0e85aeb36425404dff384a1337949bade --revision marketops=db9de0503f587a82881a6845a6a8600383c1a23e --revision marketops_site=e182445d53741cc322b35901245e20c9ad05f00a --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=4a19965c3d8e85d03a3ad62f5e5b762f1ba69871 --revision club_site=71afe87289e84bd7c5d80b1536bf9f25766e2d96
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=5c8c6dd8080364c8d4d8cd6a11f0b45e89a9c30e --revision subject=38d64234d711f66b4fd80ce7e9cf9ee7a7ce5436 --revision marketops=db9de0503f587a82881a6845a6a8600383c1a23e --revision marketops_site=e182445d53741cc322b35901245e20c9ad05f00a --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=4a19965c3d8e85d03a3ad62f5e5b762f1ba69871 --revision club_site=71afe87289e84bd7c5d80b1536bf9f25766e2d96
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 624154e72d4efc51d1bf55b73947a4b2da3dc5b6
+          ref: 5c8c6dd8080364c8d4d8cd6a11f0b45e89a9c30e
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn
-          ref: 7aa973a0e85aeb36425404dff384a1337949bade
+          ref: 38d64234d711f66b4fd80ce7e9cf9ee7a7ce5436
           path: private/domain
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -87,8 +87,8 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = 624154e72d4efc51d1bf55b73947a4b2da3dc5b6
-          test "$(git -C private/domain rev-parse HEAD)" = 7aa973a0e85aeb36425404dff384a1337949bade
+          test "$(git -C private/site rev-parse HEAD)" = 5c8c6dd8080364c8d4d8cd6a11f0b45e89a9c30e
+          test "$(git -C private/domain rev-parse HEAD)" = 38d64234d711f66b4fd80ce7e9cf9ee7a7ce5436
           test "$(git -C private/marketops rev-parse HEAD)" = db9de0503f587a82881a6845a6a8600383c1a23e
           test "$(git -C private/marketops-site rev-parse HEAD)" = e182445d53741cc322b35901245e20c9ad05f00a
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
@@ -96,6 +96,7 @@ jobs:
           test "$(git -C private/club rev-parse HEAD)" = 4a19965c3d8e85d03a3ad62f5e5b762f1ba69871
           test "$(git -C private/club-site rev-parse HEAD)" = 71afe87289e84bd7c5d80b1536bf9f25766e2d96
           cmp --silent private/domain/learning-journey/career-review.mjs private/site/study/services/career-review.mjs
+          cmp --silent private/domain/learning-journey/study-planning.mjs private/site/study/services/study-planning.mjs
           for file in learning-route.mjs personal-week-plan.mjs cooperation-contact.mjs individual-work-ledger.mjs route-action-progress.mjs; do
             cmp --silent "private/club/logic/$file" "private/domain/learning-journey/club-inputs/$file"
             cmp --silent "private/club/logic/$file" "private/site/career/assets-r5/club-inputs/$file"
@@ -128,19 +129,19 @@ jobs:
             exit 1
           fi
           grep -E '^D01_D02_[A-Z_]+=' "$RUNNER_TEMP/d01-d02-source.log"
-      - name: Career native subject and site regression
+      - name: Career and Study native subject and site regression
         shell: bash
         run: |
           set -eu
           cd private/domain
-          node --test --test-reporter=tap learning-journey/career-*.test.mjs >"$RUNNER_TEMP/d01-d08-subject.log" 2>&1 || {
+          node --test --test-reporter=tap learning-journey/career-*.test.mjs learning-journey/study-planning.test.mjs >"$RUNNER_TEMP/d01-d08-subject.log" 2>&1 || {
             grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-d08-subject.log" | cut -c1-100 | head -45 || true
             exit 1
           }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-d08-subject.log"
           cd ../site
           npm ci --no-audit --no-fund >"$RUNNER_TEMP/d01-d08-deps.log" 2>&1 || { echo D01_D08_DEPS_FAILED; exit 1; }
-          node --test --test-reporter=tap scripts/test-career-*.mjs scripts/test-t2-owner-passports.mjs >"$RUNNER_TEMP/d01-d08-site.log" 2>&1 || {
+          node --test --test-reporter=tap scripts/test-career-*.mjs scripts/test-study-*.mjs scripts/unified/study-pages.test.mjs scripts/test-t2-owner-passports.mjs >"$RUNNER_TEMP/d01-d08-site.log" 2>&1 || {
             grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-d08-site.log" | cut -c1-120 | head -50 || true
             exit 1
           }
