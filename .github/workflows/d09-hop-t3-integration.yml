@@ -78,7 +78,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 56ad469d46ac68a0ec79fe8c352fac3b2bdfc97b" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 00a3123183bff5041d39da7e0750f7861f4554e1" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -479,7 +479,7 @@ jobs:
            if(!existsSync(p)){console.log("D09_GRAPH_MISSING="+name);process.exitCode=1;continue;}
            const r=JSON.parse(readFileSync(p,"utf8"));
            const l=r.landing;
-           console.log("D09_RELEASE_GRAPH="+JSON.stringify({surface:name,keys:Object.keys(r),chunks:r.chunks?.length??null,landingFound:r.landingRouteFound??null,editorModules:Array.isArray(l?.editorModules)?l.editorModules.length:null,raw:l?.rawBytes??null,gzip:l?.gzipBytes??null}));
+           console.log("D09_RELEASE_GRAPH="+JSON.stringify({surface:name,keys:Object.keys(r),chunks:r.chunks?.length??null,landingFound:r.landingRouteFound??null,editorModules:Array.isArray(l?.editorModules)?l.editorModules.length:null,raw:l?.bytes??null,gzip:l?.gzipBytes??null}));
            if(name==="public"&&(!r.landingRouteFound||!l||l.editorModules?.length))process.exitCode=1;
           }
           GRAPH
