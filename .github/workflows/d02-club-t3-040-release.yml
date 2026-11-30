@@ -35,17 +35,17 @@ jobs:
           set -euo pipefail
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-t3-040-release \
-            --profile t3-040-h6-12-cancellation-source --revision site=ccbdd185c105add1b5b9babe0351af0319adbffb
+            --profile t3-040-h6-12-cancellation-source-final --revision site=829bc559c9b0df0e344f6f8f0073671b94658846
       - name: Preserve original LF bytes
         run: git config --global core.autocrlf false
       - name: Exact private Club source
         uses: actions/checkout@v4
         with:
           repository: Faust-S/club.iwxa.ru
-          ref: ccbdd185c105add1b5b9babe0351af0319adbffb
+          ref: 829bc559c9b0df0e344f6f8f0073671b94658846
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
-          fetch-depth: 6
+          fetch-depth: 1
           path: site
       - uses: actions/setup-node@v4
         with:
@@ -55,13 +55,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "ccbdd185c105add1b5b9babe0351af0319adbffb"
+          test "$(git rev-parse HEAD)" = "829bc559c9b0df0e344f6f8f0073671b94658846"
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
           import {execFileSync} from 'node:child_process';
           const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
-          const paths=['runtime/club-module','runtime/t3-platform','src','_iwxa','workspace/workspace.config.json','package.json','package-lock.json','assets/club-joint-initiative.mjs','assets/club-assistant-skills.json'];
-          for(const path of paths)assert.equal(git('rev-parse','HEAD:'+path),git('rev-parse','f2b2426ebcc4f9cc7de0fb4edc4c33e3ab876ba9:'+path));
+          const pins={"runtime/club-module":"b93b006925d6769c5dd56e243d35b4d70fdfe87e","runtime/t3-platform":"521b549f29293fbe3c5c2b8467466504ad050642","src":"33bd6171985b476f02ea2cddd85d84c65f5483d9","_iwxa":"8a86e7ccd6c6902681a185676e0b004d0153ad0a","workspace/workspace.config.json":"591078a361ae3861c4cf4fc772f12f0c7c053b7b","package.json":"afa30aac828db5255a98bde3483a6e16568d26bf","package-lock.json":"c1d468f2e2f5fe5441a2e2f3871f2c2234a58b2f","assets/club-joint-initiative.mjs":"67d826a891a9c2d72f5b4b55f54bfac5164c47c9","assets/club-assistant-skills.json":"71c1fa2464bbb8b541f0d0daff012a87685e96d0"};
+          for(const [path,sha] of Object.entries(pins))assert.equal(git('rev-parse','HEAD:'+path),sha);
           console.log('D02_H6_12_ORIGINAL_MODULE_AND_PINS_UNCHANGED=PASS');
           NODE
       - name: Run changed and adjacent source suites once in original Node
