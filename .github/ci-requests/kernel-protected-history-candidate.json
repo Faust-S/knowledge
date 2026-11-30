@@ -1,0 +1,10 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "dc9fce916f3923b691b86d30bdcbcedc02540eaf",
+  "profile": "agent067-method-editor-abandonment",
+  "pins": {
+    "core": "fa7fb0990ada924e6c6be85fc3ad58bcb5a0dceb",
+    "coreTree": "ec05e69affd2a884b6edbd65b648df60e210abef"
+  },
+  "reason": "Qualify exact historical no-write review and explicit method request cancellation"
+}
