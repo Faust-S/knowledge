@@ -136,12 +136,12 @@ export function WorkspaceMethodEditor(props: {
     {props.authoringControls}
     <fieldset className="space-y-3 min-w-0" disabled={props.authoringLocked===true}>
     <div className="grid gap-2 lg:grid-cols-2">
-      <label className="text-xs text-slate-300">Название проекта<input value={draft.name} maxLength={240} className={field}
+      <label className="text-xs text-slate-300">Название проекта<input aria-label="Название проекта" autoFocus={!props.authoringLocked} value={draft.name} maxLength={240} className={field}
         onChange={event => update({name:event.target.value})} /></label>
-      <label className="text-xs text-slate-300">Области применения (через запятую)<input value={draft.domainApplicability.join(",")} maxLength={1000} className={field}
+      <label className="text-xs text-slate-300">Области применения (через запятую)<input aria-label="Области применения (через запятую)" value={draft.domainApplicability.join(",")} maxLength={1000} className={field}
         onChange={event => update({domainApplicability:event.target.value.split(",")})} /></label>
     </div>
-    <label className="block text-xs text-slate-300">Цель работы<textarea rows={2} value={draft.objective} maxLength={4000} className={field}
+    <label className="block text-xs text-slate-300">Цель работы<textarea aria-label="Цель работы" rows={2} value={draft.objective} maxLength={4000} className={field}
       onChange={event => update({objective:event.target.value})} /></label>
     <div className="flex flex-wrap items-center gap-2 border border-slate-800 p-2 rounded">
       <div className="flex-1 min-w-0"><p className="text-xs text-slate-200">Материалы методики: {draft.materials.length}</p>
@@ -177,13 +177,13 @@ export function WorkspaceMethodEditor(props: {
           <button type="button" className={button} disabled={!canDelete} onClick={()=>removeStep(current.id)}>Удалить этап</button>
         </div>
         {!canDelete && <p className="text-[11px] text-slate-400">Нельзя удалить последний этап или этап, на который ссылаются другие.</p>}
-        <label className="block text-xs text-slate-300">Название этапа<input value={current.name} maxLength={240} className={field}
+        <label className="block text-xs text-slate-300">Название этапа<input aria-label="Название этапа" value={current.name} maxLength={240} className={field}
           onChange={event=>updateStep(current,{name:event.target.value})} /></label>
-        <label className="block text-xs text-slate-300">Предполагаемый участник<select value={current.actor} className={field}
+        <label className="block text-xs text-slate-300">Предполагаемый участник<select aria-label="Предполагаемый участник" value={current.actor} className={field}
           onChange={event=>updateStep(current,{actor:event.target.value as WorkspaceMethodActor})}>
           {Object.entries(actorLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}
         </select></label>
-        <label className="block text-xs text-slate-300">Что сделать и получить<textarea value={current.instruction} rows={3} maxLength={8000} className={field}
+        <label className="block text-xs text-slate-300">Что сделать и получить<textarea aria-label="Что сделать и получить" value={current.instruction} rows={3} maxLength={8000} className={field}
           onChange={event=>updateStep(current,{instruction:event.target.value})}/></label>
         <div className="space-y-1">
           <h6 className="text-xs text-slate-200">Предшествующие этапы</h6>

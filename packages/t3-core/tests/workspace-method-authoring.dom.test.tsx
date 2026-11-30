@@ -4,7 +4,7 @@ import {afterEach,describe,expect,it,vi} from "vitest";
 import {useState} from "react";
 import {useWorkspaceMethodAuthoring} from "../src/modules/base/features/workspace/WorkspaceMethodAuthoringControls";
 import {WorkspaceMethodEditor} from "../src/modules/base/features/workspace/WorkspaceMethodEditor";
-import type {WorkspaceMethodDraft} from "../src/modules/base/features/workspace/workspace-project-method.mjs";
+import {createWorkspaceMethodDraft,type WorkspaceMethodDraft} from "../src/modules/base/features/workspace/workspace-project-method.mjs";
 import type {WorkspaceMethodAuthoringBinding} from "../src/modules/base/features/workspace/WorkspaceMethodRouteSelection";
 import type {WorkspaceMethodRoutePort} from "../src/t3/workspace-method-route-port.mjs";
 const ws="workspace:personal",projectId="purchase";
@@ -163,5 +163,41 @@ describe("existing Workspace method editor authoring",()=>{
   await act(async()=>resolve({method:view()}));
   expect(f.binding.refreshSaved).not.toHaveBeenCalled();
   expect(screen.queryByText("Методика сохранена. Исходные редакции подтверждены.")).toBeNull();
+ });
+});
+
+describe("method draft keyboard and accessibility route",()=>{
+ it("focuses the named first field and prepares two dependent steps without a writer",()=>{
+  function DraftEditor(){
+   const [draft,setDraft]=useState(()=>createWorkspaceMethodDraft({allocate:p=>p+"accessibility"}));
+   return <WorkspaceMethodEditor workspaceId={ws} draft={draft} objects={[]} selectedObjectIds={[]}
+    selectionNeedsReview={false} onChange={setDraft}/>;
+  }
+  render(<DraftEditor/>);
+  const name=screen.getByRole("textbox",{name:"Название проекта"});
+  expect(name).toHaveFocus();
+  fireEvent.change(name,{target:{value:"Supplier review"}});
+  fireEvent.change(screen.getByRole("textbox",{name:"Цель работы"}),{target:{value:"Compare two offers"}});
+  fireEvent.change(screen.getByRole("textbox",{name:"Название этапа"}),{target:{value:"Collect offers"}});
+  fireEvent.change(screen.getByRole("textbox",{name:"Что сделать и получить"}),{target:{value:"Collect two offers"}});
+  fireEvent.click(screen.getByRole("button",{name:"Добавить этап"}));
+  expect(screen.getByRole("textbox",{name:"Название этапа"})).toHaveValue("");
+  fireEvent.change(screen.getByRole("textbox",{name:"Название этапа"}),{target:{value:"Compare offers"}});
+  fireEvent.change(screen.getByRole("textbox",{name:"Что сделать и получить"}),{target:{value:"Compare cost and lead time"}});
+  fireEvent.change(screen.getByRole("combobox",{name:"Добавить предшествующий этап"}),{target:{value:"step-1"}});
+  fireEvent.click(screen.getByRole("button",{name:"Проверить структуру"}));
+  const preview=screen.getByTestId("workspace-method-preview");
+  expect(preview).toHaveTextContent("Группа 1");
+  expect(preview).toHaveTextContent("Группа 2");
+  expect(preview).toHaveTextContent("Collect offers");
+  expect(preview).toHaveTextContent("Compare offers");
+  expect(screen.queryByRole("button",{name:"Сохранить методику"})).toBeNull();
+ });
+ it("does not autofocus a locked pending request editor",()=>{
+  render(<WorkspaceMethodEditor workspaceId={ws} draft={original} objects={[]} selectedObjectIds={[]}
+   selectionNeedsReview={false} onChange={vi.fn()} authoringLocked/>);
+  const name=screen.getByRole("textbox",{name:"Название проекта"});
+  expect(name).toBeDisabled();
+  expect(name).not.toHaveFocus();
  });
 });
