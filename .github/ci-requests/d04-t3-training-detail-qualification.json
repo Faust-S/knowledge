@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-t3-training-detail-qualification",
+  "prepared_sha": "6110e22a223f0c324cfd5b38cde6cde24e55bf25",
+  "profile": "t3-040-care-navigation-continuity",
+  "revisions": {
+    "site": "358df67b1348ab30edb6e2a7fbbddc9cdf7076f7",
+    "subject": "0a67be699334e4a2dcdd3f8be05081508648c354",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
