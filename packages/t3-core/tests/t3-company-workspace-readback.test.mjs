@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {createTrustedOriginalCompanyWorkspacePersistence} from '../src/t3/original-company-workspace-persistence.mjs';
 import {companyWorkRecordKeyParts,companyWorkEventPayload,readOriginalCompanyWorkspace,
   readOriginalCompanyTaskRecords,companyResultCarrierArtifactId,projectCompanyManagementQueue,completeCompanyMergePlan,validateCompanyMergeReceipt} from '../src/t3/company-workspace-readback.mjs';
 const ws='ws:company',org='org:one';
@@ -242,4 +243,45 @@ test('carrier without exact immutable Object/Event, altered scope or changed byt
  const x=carrierFixture();x.add();
  await assert.rejects(readOriginalCompanyTaskRecords({...x.args,selectedResultObjectId:null}));
  assert.throws(()=>companyResultCarrierArtifactId('foreign'));
+});
+
+function acceptedTransferFixture(){
+ const x=carrierFixture(),d=x.f.rows[1].data,task=x.f.rows[0].data;
+ const selected={organizationId:d.organizationId,workspaceId:d.workspaceId,
+   executorId:d.executorId,taskId:d.taskId,taskRevisionId:d.taskRevisionId,packageSha256:d.taskPackageSha256};
+ const ctx={kind:'CORP',context_id:'context:worker',actor_id:d.executorId,
+   principal_id:d.organizationId,organization_id:d.organizationId,role_id:'worker',grant_id:'grant:read',
+   realm_id:'realm:one',audience:'host:t3',resource:ws,workspace_id:ws,purpose:'workspace.read',scope_revision:1};
+ const access={currentContext:()=>ctx,actionFor:()=> 'workspace.read',operationDigest:x=>sha(JSON.stringify(x)),
+  authorize:req=>({schema:'IWXA_T3_ORGANIZATION_OPERATION_DECISION/1',allowed:true,outcome:'PERMITTED',evidenceOnly:true,
+    requestDigest:sha(JSON.stringify(req)),policyDigest:sha('policy'),operationDigest:req.operationDigest,
+    evidenceDigest:sha('evidence'),statusSequence:1,organizationId:org,workspaceId:ws,grantId:ctx.grant_id,
+    productionActivation:false,doesNotTransferData:true,doesNotAcceptCorporateCopy:true,validUntil:new Date(Date.now()+60000).toISOString()}),
+  verifyDecisionBinding:(req,dec)=>dec.requestDigest===sha(JSON.stringify(req))};
+ const artifact=row=>{const {schema,...source}=row;return structuredClone(source);};
+ let changed=false,reads=0,active=true;
+ const p=createTrustedOriginalCompanyWorkspacePersistence({kernel:x.f.kernel,selectSignedAccess:()=>access,
+   readOriginalSignedTask:()=>selected,isHostActive:()=>active,
+   readInstalledCompanyArtifact:({kind})=>{
+     const source=artifact(kind==='TASK'?task:d);
+     if(kind==='RESULT'){reads++;if(changed&&reads>1){source.text+=' changed';source.sha256=sha(source.text);}}
+     return source;
+   }});
+ return {x,p,selected,change:()=>{changed=true;},stop:()=>{active=false}};
+}
+test('sender rereads the complete original accepted Core result and exact Task from signed Kernel before carrier preparation',async()=>{
+ const {x,p}=acceptedTransferFixture();
+ const r=await p.readAcceptedResultForTransfer('RES-1');
+ assert.equal(r.originalKernelReadback,true);assert.equal(r.signedReceiptVerified,false);
+ assert.equal(r.results[0].sha256,x.f.rows[1].data.sha256);
+ assert.equal(r.results[0].text,x.f.rows[1].data.text);
+ assert.equal(r.task.text,x.f.rows[0].data.text);
+ assert.equal(x.f.rows.length,2);assert.equal(x.f.events.length,2);
+});
+test('sender refuses stale Core content, changed original Task, absent Result or dead Host before signing',async()=>{
+ for(const change of [f=>f.change(),f=>f.selected.taskRevisionId='c'.repeat(64),
+   f=>{f.x.f.rows.pop();f.x.f.events.pop();},f=>f.stop()]){
+   const f=acceptedTransferFixture();change(f);
+   await assert.rejects(()=>f.p.readAcceptedResultForTransfer('RES-1'));
+ }
 });
