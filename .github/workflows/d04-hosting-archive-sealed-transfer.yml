@@ -1,0 +1,239 @@
+name: D04 qualified T3 hosting archive sealed transfer
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'ci/once/d04-hosting-archive-sealed-transfer/**'
+    paths:
+      - '.github/ci-requests/d04-hosting-archive-sealed-transfer.json'
+permissions:
+  contents: read
+concurrency:
+  group: d04-sealed-hosting-transfer
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout public qualification harness
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify deliberate immutable request
+        run: |
+          python3 tools/ci/verify_once_request.py \
+            --repository Faust-S/knowledge --workflow d04-hosting-archive-sealed-transfer \
+            --profile t3-040-sealed-hosting-archive \
+            --revision site=0fd821ecc1f72325b4e89a97bdc8dbad6f222728 \
+            --revision subject=02b687af0a7aaa5cc3f6f276620ad42dc0229297 \
+            --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
+            --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+      - name: Confirm existing authorized access to private source
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        run: bash scripts/d04-private-source-preflight.sh D04_DOMEN_ACCESS Faust-S/bazmed.ru Faust-S/bazmed Faust-S/T3
+      - name: Checkout exact site
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/bazmed.ru
+          ref: 0fd821ecc1f72325b4e89a97bdc8dbad6f222728
+          token: ${{ secrets.DOMEN }}
+          path: d04-private/site
+          persist-credentials: false
+      - name: Checkout exact subject
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/bazmed
+          ref: 02b687af0a7aaa5cc3f6f276620ad42dc0229297
+          token: ${{ secrets.DOMEN }}
+          path: d04-private/subject
+          persist-credentials: false
+      - name: Checkout original T3 platform
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
+          path: original-platform
+          persist-credentials: false
+      - name: Checkout original domain assistant
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          path: d04-private/assistant
+          persist-credentials: false
+      - name: Verify immutable identities and canonical nutrition copies
+        run: |
+          set -euo pipefail
+          test "$(git -C d04-private/site rev-parse HEAD)" = "0fd821ecc1f72325b4e89a97bdc8dbad6f222728"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "f3837f3471da4de546a2c1a58a76a4da155923b6"
+          test "$(git -C d04-private/subject rev-parse HEAD)" = "02b687af0a7aaa5cc3f6f276620ad42dc0229297"
+          test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "a6b912b88f134a86bcce9ee7a1635f02b751fa06"
+          test "$(git -C original-platform rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+          test "$(git -C original-platform rev-parse HEAD^{tree})" = "defba0b7f2074bc8bd2ac6a981495454be9f7fbe"
+          test "$(git -C d04-private/assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
+          for name in NUTRITION_COMPONENTS_V0_1.json NUTRITION_INTAKE_V0_1.mjs NUTRITION_INTAKE_V0_1.d.mts NUTRITION_DAY_RESULT_V0_1.mjs NUTRITION_DAY_RESULT_V0_1.d.mts NUTRITION_RECIPE_RESULT_V0_1.mjs NUTRITION_RECIPE_RESULT_V0_1.d.mts NUTRITION_SUPPLEMENT_RESULT_V0_1.mjs NUTRITION_SUPPLEMENT_RESULT_V0_1.d.mts NUTRITION_DIETARY_REFERENCES_RU_V0_1.json NUTRITION_DIETARY_COMPARISON_V0_1.mjs NUTRITION_DIETARY_COMPARISON_V0_1.d.mts; do
+            cmp --silent "d04-private/site/src/lib/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          for name in TRAINING_PLAN_FACT_V0_1.mjs TRAINING_PLAN_FACT_V0_1.d.mts TRAINING_EXERCISE_CATALOG_V0_1.json TRAINING_EXERCISE_CATALOG_V0_1.mjs TRAINING_EXERCISE_CATALOG_V0_1.d.mts TRAINING_SESSION_RESULT_V0_1.mjs TRAINING_SESSION_RESULT_V0_1.d.mts TRAINING_PROGRESS_V0_1.mjs TRAINING_PROGRESS_V0_1.d.mts TRAINING_PROGRAM_RESULT_V0_1.mjs TRAINING_PROGRAM_RESULT_V0_1.d.mts; do
+            cmp --silent "d04-private/site/src/lib/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          for name in LIFE_ACTIVITY_CONTEXT_V0_1.mjs LIFE_ACTIVITY_CONTEXT_V0_1.d.mts; do
+            cmp --silent "d04-private/site/src/lib/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          for name in LIFE_RETROSPECTIVE_V0_1.mjs LIFE_RETROSPECTIVE_V0_1.d.mts; do
+            cmp --silent "d04-private/site/t2-site-module/bazmed/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          for name in PERSONAL_GOAL_PROFILE_V0_1.mjs PERSONAL_GOAL_PROFILE_V0_1.d.mts; do
+            cmp --silent "d04-private/site/t2-site-module/bazmed/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          echo D04_CANONICAL_ACTIVITY_SCHEDULE_GOAL=2/2
+          for name in LIFE_MODE_VIEW_V0_1.mjs LIFE_MODE_VIEW_V0_1.d.mts; do
+            cmp --silent "d04-private/site/t2-site-module/bazmed/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          for name in LIFE_PROTOCOL_PLAN_V0_1.mjs LIFE_PROTOCOL_PLAN_V0_1.d.mts PERSONAL_GOAL_PROFILE_V0_1.mjs PERSONAL_GOAL_PROFILE_V0_1.d.mts; do
+            cmp --silent "d04-private/site/t2-site-module/bazmed/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          echo D04_CANONICAL_PROTOCOL_PLAN=4/4
+          for name in CARE_ORGANIZATION_V0_1.mjs CARE_ORGANIZATION_V0_1.d.mts; do
+            cmp --silent "d04-private/site/t2-site-module/bazmed/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          echo D04_CANONICAL_CARE_ORGANIZATION=2/2
+          for name in CARE_SCOPE_V0_1.mjs CARE_SCOPE_V0_1.d.mts; do
+            cmp --silent "d04-private/site/t2-site-module/bazmed/$name" "d04-private/subject/docs/life-os/$name"
+          done
+          echo D04_CANONICAL_CARE_SCOPE=2/2
+          echo D04_CANONICAL_RESEARCH_MODES=2/2
+          echo D04_CANONICAL_ACTIVITY_STUDY=4/4
+          echo D04_CANONICAL_TRAINING=11/11
+          echo D04_CANONICAL_NUTRITION=12/12
+          echo D04_EXACT_REVISIONS=PASS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install site dependencies
+        working-directory: d04-private/site
+        run: |
+          if npm ci --no-audit --no-fund --include=dev >"$RUNNER_TEMP/d04-install.log" 2>&1; then
+            echo D04_NPM_CI=PASS
+          else
+            echo D04_NPM_CI=FAIL
+            exit 1
+          fi
+      - name: Import verified original released T3 archive
+        id: archive
+        working-directory: d04-private/site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/platform-inputs.zip"
+          if ! gh api repos/Faust-S/knowledge/releases/assets/805470807 -H 'Accept: application/octet-stream' >"$archive" 2>"$RUNNER_TEMP/d04-archive-download.log"; then
+            echo D04_PLATFORM_DOWNLOAD=FAIL
+            exit 1
+          fi
+          printf '%s  %s\n' '808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964' "$archive" | sha256sum --check --status
+          if npm run t3:platform:import -- "$archive" >"$RUNNER_TEMP/d04-archive.log" 2>&1; then echo D04_ORIGINAL_T3_ARCHIVE=PASS; else echo D04_ORIGINAL_T3_ARCHIVE=FAIL; exit 1; fi
+      - name: Prepare and typecheck original T3 Host
+        id: host
+        working-directory: d04-private/site
+        run: |
+          set -euo pipefail
+          if npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original-platform/packages/t3-core" runtime/t3-platform/0.4.0/prepared-host runtime/t3-platform/0.4.0/platform-inputs.zip "$GITHUB_WORKSPACE/d04-private/assistant/browser-local-inference/domain-assistant" >"$RUNNER_TEMP/d04-host.log" 2>&1; then
+            echo D04_ORIGINAL_T3_HOST=PASS
+          else
+            echo D04_ORIGINAL_T3_HOST=FAIL
+            python3 "$GITHUB_WORKSPACE/tools/ci/d04_safe_diagnostics.py" types "$RUNNER_TEMP/d04-host.log" || true
+            grep -Eo 'BAZMED_T3_[A-Z0-9_]+|BAZMED_T2_[A-Z0-9_]+|error TS[0-9]+|ERR_[A-Z0-9_]+' "$RUNNER_TEMP/d04-host.log" | sort -u | head -30 || true
+            exit 1
+          fi
+      - name: Assemble and verify single production dist
+        id: dist
+        if: steps.host.outcome == 'success'
+        working-directory: d04-private/site
+        run: |
+          set -euo pipefail
+          if npm run build >"$RUNNER_TEMP/d04-dist.log" 2>&1 && npm run release:check-dist -- --manifest "$RUNNER_TEMP/d04-dist-inventory.json" >"$RUNNER_TEMP/d04-dist-check.log" 2>&1; then
+            grep -E '^D04_STATIC_(ROUTES|FILES|BYTES|CONTENT_SHA256)=[a-f0-9]+$' "$RUNNER_TEMP/d04-dist-check.log"
+            echo D04_T3_ONE_DIST=PASS
+          else
+            echo D04_T3_ONE_DIST=FAIL
+            grep -Eo 'T3_DOMAIN_OFFLINE_[A-Z0-9_]+|T3_PWA_[A-Z0-9_]+' "$RUNNER_TEMP/d04-dist.log" | sort -u | head -20 || true
+            grep -Eo 'BAZMED_T3_[A-Z0-9_]+|D04_[A-Z0-9_]+|error TS[0-9]+|ERR_[A-Z0-9_]+' "$RUNNER_TEMP/d04-dist.log" "$RUNNER_TEMP/d04-dist-check.log" 2>/dev/null | cut -d: -f2- | sort -u | head -30 || true
+            exit 1
+          fi
+      - name: Package the qualified production tree
+        id: package_dist
+        working-directory: d04-private/site
+        run: |
+          set -euo pipefail
+          if python3 scripts/package-hosting-dist.py dist "$RUNNER_TEMP/d04-dist-inventory.json" "$RUNNER_TEMP/BazMed-Life-OS-0fd821ecc1f7-hosting.zip" >"$RUNNER_TEMP/d04-package.log" 2>&1; then
+            grep -E '^D04_HOSTING_ZIP(_FILES|_BYTES|_SHA256)?=([a-f0-9]+|PASS)$' "$RUNNER_TEMP/d04-package.log"
+          else
+            grep -Eo 'D04_ZIP_[A-Z0-9_]+' "$RUNNER_TEMP/d04-package.log" | sort -u || true
+            echo D04_HOSTING_ZIP=FAIL
+            exit 1
+          fi
+      - name: Seal verified hosting ZIP for local recipient
+        id: seal
+        run: |
+          set -euo pipefail
+          umask 077
+          zip="$RUNNER_TEMP/BazMed-Life-OS-0fd821ecc1f7-hosting.zip"
+          cert="$RUNNER_TEMP/d04-recipient.pem"
+          sealed="$RUNNER_TEMP/d04-hosting-sealed.cms"
+          test -f "$zip"
+          cat >"$cert" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIEKzCCApOgAwIBAgIUIo64iolv/7pXCaLx1TRX0E7/gNQwDQYJKoZIhvcNAQEL
+          BQAwJTEjMCEGA1UEAwwaQmF6TWVkIFJDIHByaXZhdGUgdHJhbnNmZXIwHhcNMjYx
+          MTMwMjA1MTI5WhcNMjYxMjE0MjA1MTI5WjAlMSMwIQYDVQQDDBpCYXpNZWQgUkMg
+          cHJpdmF0ZSB0cmFuc2ZlcjCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGB
+          AKHOXPiCPwLwffp9Q6VV5plFGdcsCTIODqIpw6dyGAwqpPtno/9XDC4IZBI8AJ8T
+          sP/k7C/wycc7w7IWPktEsa0PaUCnyYSFI3TbyPk3WSgE9Z3pXrxFzpghIXtm8aRj
+          r15R021yyPbd95Qft+gfalSJnLu6Dw6YhHqcPx+yM8cpHX1/AuG3pDMURzBSfA4I
+          zyCvD1p/SVIVMsrfv/QXVx2FPmwomS4ksvM8uBy88M00YRRA/wSvcBWi+EDzMrQC
+          blRQYQk6Y5mPJejsm0ijqTMghuILajobjJROm/O34k137ndBwZvqvb5gahX38Dzy
+          iV24UNiMR4HggQNnqFAswYady13iOz6Gb32A8GxAMa//AWfBags7sV3tMcqOzrO3
+          c9GoYYGynJTcKEBM8myoJHLxSTm8RN9j5eAYG85cjXUT/QHsYMkS8Fq70te0RDkf
+          fradHUij6vG5cti9HYYKNslHZ6cRe1I0XciYeyfnu4xGOTbcP1cjtSTbOMdp+/X0
+          PwIDAQABo1MwUTAdBgNVHQ4EFgQULw9XEIWh/A2x/yUOFAzsZUa+ZnswHwYDVR0j
+          BBgwFoAULw9XEIWh/A2x/yUOFAzsZUa+ZnswDwYDVR0TAQH/BAUwAwEB/zANBgkq
+          hkiG9w0BAQsFAAOCAYEAje9bCqz0wW/kc6EHcNo0m1mt+7n5wwTOgpMZeIvOhRGk
+          B7pBdgIWD1Hyka2X4dWj8aQQtFodSsuCUG2AinUIwzuC2k4Oshw3DklKH+z3mxwh
+          3awqUzahqJdY4htXlqSSg+NnphaElCQjdMOGGwpXbQ6RnAwABzdZpLB47UKhjwv9
+          pPEAGm9RUUyTEcR/OG10c3QzyJjjqjg0oNMku7vhEnWLV5GKp40e/SDrPBPHXMaq
+          FQ0ZZe5f0eGfXe4CQGQ6S2HOmUo2BInB/6GBgGxqOho7D0/8KVqZD+0P8Mzu4oMF
+          pUqBo9LhJb+uWTwkiuiSqnoCM01JD33t0juF0/NvMRTZWJc9Rv5sftsV/G6D2JxQ
+          duslTWMF1mp8Etzv7dKJiUNlw8e6gPkPb+8O/+Sm2EoiZi9rnFHFyU3jxvlGr2Wt
+          ot1DtmgUcH7QkWW1KkWsPp0PDnfQcsx3q5YsqEVPM/Y6HdMkwD54CMWzTl0MnX6N
+          ffc7hEtBDYFJmTEo/B3S
+          -----END CERTIFICATE-----
+          CERT
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':')" = '819370B24A0E540E3818806A9A453FAFB7DFD3A32258C0E11D1B0711B81927B9'
+          openssl cms -encrypt -binary -aes-256-gcm -in "$zip" -outform DER -out "$sealed" "$cert"
+          test -s "$sealed"
+          echo "D04_SEALED_SHA256=$(sha256sum "$sealed" | cut -d' ' -f1)"
+          echo "D04_SEALED_BYTES=$(stat -c %s "$sealed")"
+          echo D04_SEALED_TRANSFER=PASS
+          rm -f -- "$zip" "$RUNNER_TEMP/d04-dist-inventory.json" "$cert"
+      - name: Transfer ciphertext only
+        uses: actions/upload-artifact@v4
+        with:
+          name: bazmed-0fd821ec-sealed
+          path: ${{ runner.temp }}/d04-hosting-sealed.cms
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - name: Clean temporary files
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/BazMed-Life-OS-0fd821ecc1f7-hosting.zip" "$RUNNER_TEMP/d04-dist-inventory.json" "$RUNNER_TEMP/d04-recipient.pem" "$RUNNER_TEMP/d04-hosting-sealed.cms"
