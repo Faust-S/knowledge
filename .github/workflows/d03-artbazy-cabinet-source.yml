@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/bba30ce91127061e0e52b29c415e7afb32382a32-static-cleanup-marketplace7-r2'
+      - 'ci/once/d03-artbazy-cabinet-source/be02edafe67411900818980ad8d8c52c73c972b5-static-cleanup-marketplace7-r3'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: bba30ce91127061e0e52b29c415e7afb32382a32
-      SITE_TREE: 76c2ddcd3f7aac6295ffb2a067ea49bd5b643b5a
+      SITE_PIN: be02edafe67411900818980ad8d8c52c73c972b5
+      SITE_TREE: 21cb9632e18bd6d6c40766611c594b4edcd68640
       SUBJECT_PIN: 5d959b23c22d0ab3fe1c1dd17846c02951247f65
       SKILLS_PIN: f828d94358f98df43028b826cd6dc3f0597f05a2
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
@@ -48,13 +48,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-artbazy-cabinet-source.json','utf8')),e=process.env;
-          if(q.workflow!=='d03-artbazy-cabinet-source'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.subject!==e.SUBJECT_PIN||q.skills!==e.SKILLS_PIN||q.core!==e.T3_PIN||q.d10!==e.D10_PIN||q.d10Plan!==e.D10_PLAN_PIN||q.d05Fact!==e.D05_FACT_PIN||q.d06Cost!==e.D06_COST_PIN||q.d07Work!==e.D07_WORK_PIN||q.d11Economics!==e.D11_ECONOMICS_PIN||q.d08Plan!==e.D08_PLAN_PIN||q.assistant!=='c9d83058f0b84f150379038819f3db7c680ce537'||q.build!==false||q.profile!=='unified-cabinet-source-typecheck-only-t3-0.4.0'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-source/'+e.SITE_PIN+'-static-cleanup-marketplace7-r2')process.exit(1);
+          if(q.workflow!=='d03-artbazy-cabinet-source'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.subject!==e.SUBJECT_PIN||q.skills!==e.SKILLS_PIN||q.core!==e.T3_PIN||q.d10!==e.D10_PIN||q.d10Plan!==e.D10_PLAN_PIN||q.d05Fact!==e.D05_FACT_PIN||q.d06Cost!==e.D06_COST_PIN||q.d07Work!==e.D07_WORK_PIN||q.d11Economics!==e.D11_ECONOMICS_PIN||q.d08Plan!==e.D08_PLAN_PIN||q.assistant!=='c9d83058f0b84f150379038819f3db7c680ce537'||q.build!==false||q.profile!=='unified-cabinet-source-typecheck-only-t3-0.4.0'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-source/'+e.SITE_PIN+'-static-cleanup-marketplace7-r3')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: bba30ce91127061e0e52b29c415e7afb32382a32
+          ref: be02edafe67411900818980ad8d8c52c73c972b5
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -392,7 +392,7 @@ jobs:
           phase ORIGINAL_ASSISTANT_PACKAGING node --test scripts/artbazy-original-assistant.test.mjs
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/ORIGINAL_ASSISTANT_PACKAGING.log" || true
           phase RETIREMENT_GUARD node --test scripts/check-t3-site-preservation.test.mjs
-          phase STATIC_DEPENDENCY_BOUNDARY node --input-type=module -e 'import {readFileSync,existsSync} from "node:fs";import {execFileSync} from "node:child_process";const p=JSON.parse(readFileSync("package.json","utf8")),l=readFileSync("bun.lock","utf8"),b=readFileSync("bunfig.toml","utf8");for(const k of ["@tanstack/react-start","@lovable.dev/vite-tanstack-config","nitro"])if(Object.hasOwn(p.dependencies??{},k)||Object.hasOwn(p.devDependencies??{},k))process.exit(1);if(/lovable-core-prod|@lovable\.dev\/|@tanstack\/react-start/.test(l)||/lovable/.test(b))process.exit(1);for(const f of ["src/server.ts","src/lib/error-capture.ts","src/lib/error-page.ts","src/lib/lovable-error-reporting.ts",".lovable"])if(existsSync(f))process.exit(1);const files=execFileSync("git",["ls-files","-z","src","vite.config.ts","vite.static.config.ts"],{encoding:"utf8",maxBuffer:32*1024*1024}).split("\0").filter(f=>/\.(?:tsx?|mts|cts|mjs|js)$/.test(f));for(const f of files)if(/@tanstack\/react-start|@lovable\.dev\/|lovable-error-reporting|lib\/error-capture|lib\/error-page|__lovableEvents/.test(readFileSync(f,"utf8"))){console.log("LEGACY_REFERENCE_FOUND");process.exit(1)}console.log("STATIC_DEPENDENCY_BOUNDARY=PASS");'
+          phase STATIC_DEPENDENCY_BOUNDARY node --input-type=module -e 'import {readFileSync,existsSync} from "node:fs";import {execFileSync} from "node:child_process";const p=JSON.parse(readFileSync("package.json","utf8")),l=readFileSync("bun.lock","utf8"),b=readFileSync("bunfig.toml","utf8");for(const k of ["@tanstack/react-start","@lovable.dev/vite-tanstack-config","nitro"])if(Object.hasOwn(p.dependencies??{},k)||Object.hasOwn(p.devDependencies??{},k))process.exit(1);if(/lovable-core-prod|@lovable\.dev\/|@tanstack\/react-start/.test(l)||/lovable/.test(b))process.exit(1);for(const f of ["src/start.ts","src/server.ts","src/lib/error-capture.ts","src/lib/error-page.ts","src/lib/lovable-error-reporting.ts",".lovable"])if(existsSync(f))process.exit(1);const files=execFileSync("git",["ls-files","-z","src","vite.config.ts","vite.static.config.ts"],{encoding:"utf8",maxBuffer:32*1024*1024}).split("\0").filter(f=>/\.(?:tsx?|mts|cts|mjs|js)$/.test(f));for(const f of files)if(/@tanstack\/react-start|@lovable\.dev\/|lovable-error-reporting|lib\/error-capture|lib\/error-page|__lovableEvents/.test(readFileSync(f,"utf8"))){console.log("LEGACY_REFERENCE_FOUND");process.exit(1)}console.log("STATIC_DEPENDENCY_BOUNDARY=PASS");'
           phase SITE_DEPENDENCIES bun install --frozen-lockfile --ignore-scripts
           if test -f node_modules/typescript/bin/tsc; then
             phase HR_PUBLIC_FORMS node --test scripts/hr-public-inputs.test.mjs
