@@ -1,0 +1,279 @@
+// Original Windows DPAPI issuer + two separately enrolled original employee
+// identities, one delegated signed Task and cold Agent IPC readback.
+// The actual original T2 runtime is supplied by the existing source witness.
+// No browser automation, no synthetic permission, no license bypass.
+// All native roots are disposable. Same Windows SID in this source test;
+// NOT the installed three-SID, real model execution or ACCEPT/APPLY witness.
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {createHash,randomUUID} from 'node:crypto';
+import {existsSync,mkdirSync,readFileSync,writeFileSync,realpathSync} from 'node:fs';
+import {dirname,join,resolve} from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {createSignedAccessHostPort} from '../src/t3/signed-access-host-port.mjs';
+import {createTrustedReconciliationKernelApply} from '../src/t3/reconciliation-kernel-apply.mjs';
+import {createOriginalKernelRegistryStatePort,prepareOriginalEmployeeRegistryRefresh,
+  originalEmployeeRegistryWorkspaceId} from '../src/t3/access/original-kernel-registry-state.mjs';
+import {createOriginalEmployeeEnrollmentOwner} from '../src/t3/access/original-employee-enrollment.mjs';
+import {createSubjectKernelBinding} from '../src/t3/subject-access-binding.mjs';
+import {readOriginalCompanyWorkspace,readOriginalCompanyTaskRecords,projectCompanyManagementQueue}
+  from '../src/t3/company-workspace-readback.mjs';
+
+const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+const phase=name=>console.log('ADMIN06_NATIVE_ROLE_PHASE='+name);
+const here=dirname(fileURLToPath(import.meta.url));
+const core=resolve(here,'..');
+const publicResult=(label,ok)=>{assert.ok(ok,label);console.log(label+'=PASS');};
+const put=(path,value)=>{writeFileSync(path,JSON.stringify(value),{encoding:'utf8',flag:'wx'});return path;};
+const id=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,159}$/.test(v);
+const hash=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+const importAt=(base,path)=>import(pathToFileURL(join(base,path)).href);
+const snapshot=owner=>owner.nativeState().view.snapshot;
+function actionFor(owner,organizationId){
+ return async(operation,input={},archivePath)=>{
+   const s=snapshot(owner);
+   const binding={organizationId,workspaceId:s.workspaceId,actorId:s.actorId,
+     contextId:s.contextId,contextEpoch:s.contextEpoch};
+   return (await owner.nativeAction({organizationId,operation,input,binding,
+     ...(archivePath?{archivePath}:{})})).result;
+ };
+}
+function childEnv(t3Root,agentRoot){
+ const env={};
+ for(const k of ['PATH','Path','SystemRoot','WINDIR','USERPROFILE','APPDATA','LOCALAPPDATA',
+   'HOMEDRIVE','HOMEPATH','HOME','PSModulePath','ComSpec','ProgramData','PATHEXT',
+   'TEMP','TMP','COMPUTERNAME','USERNAME','USERDOMAIN','NUMBER_OF_PROCESSORS','PROCESSOR_ARCHITECTURE']){
+   if(process.env[k])env[k]=process.env[k];
+ }
+ return {...env,PYTHONPATH:agentRoot,PYTHONUTF8:'1',PYTHONDONTWRITEBYTECODE:'1',
+   PYTHONNOUSERSITE:'1',IWXA_T3_ORIGINAL_OWNER_DIR:t3Root,IWXA_T3_ONE_CORE_ROOT:core};
+}
+function child(command,args,env,workRoot){
+ const result=spawnSync(command,args,{cwd:workRoot,env,encoding:'utf8',windowsHide:true,
+   timeout:120000,maxBuffer:512*1024});
+ if(result.status!==0){
+   const code=(result.stdout??'').match(/(?:G4_EMPLOYEE_BOOTSTRAP_FAILURE_CODE|ADMIN06_NATIVE_ROLE_WORKER_FAILURE)\s+([A-Z0-9_]{3,120})/);
+   if(code)console.log('ADMIN06_NATIVE_ROLE_CHILD_CODE='+code[1]);
+   throw Error('ADMIN06_NATIVE_ROLE_CHILD_FAILED');
+ }
+ return JSON.parse(result.stdout.trim());
+}
+const ownerFactories={createSignedAccessHostPort,createTrustedReconciliationKernelApply,
+ createOriginalKernelRegistryStatePort,createOriginalEmployeeEnrollmentOwner};
+
+export async function qualifyNativeSignedRoles({kernel,workRoot}){
+ assert.equal(process.platform,'win32','ADMIN06_NATIVE_WINDOWS_REQUIRED');
+ const t3Root=realpathSync(process.env.IWXA_NATIVE_ROLE_T3_ROOT);
+ const agentRoot=realpathSync(process.env.IWXA_NATIVE_ROLE_AGENT_ROOT);
+ const python=process.env.IWXA_NATIVE_ROLE_PYTHON??'python';
+ const env=childEnv(t3Root,agentRoot);
+ mkdirSync(workRoot,{recursive:true});workRoot=realpathSync(workRoot);
+ const org='org:admin06-native-roles',ws='workspace:admin06-native-roles';
+ const directorRoot=join(workRoot,'director'),managerRoot=join(workRoot,'manager'),workerRoot=join(workRoot,'worker');
+ const {runNativeAdminD3,openInstalledOriginalAdminD3HostPort,openInstalledOriginalManagementHolderHostPort}
+   =await importAt(t3Root,'interop/native-admin-d3.mjs');
+ const {inspectReconciliationIwxa}=await importAt(t3Root,'reconciliation/contracts.mjs');
+ const {originalWindowsEmployeeCandidate}=await importAt(t3Root,'interop/native-employee-d3.mjs');
+ let director=null,manager=null;
+ try{
+   phase('DIRECTOR_ENROLL');
+   const enrollment=runNativeAdminD3(['d3-enroll',directorRoot,org,
+     put(join(workRoot,'director-intent.json'),{organizationId:org,workspaceId:ws,
+       organizationName:'Производственное предприятие М-241'})]);
+   assert.equal(enrollment.view.status,'D3_OWNER_READY');
+   assert.equal(enrollment.productionActivation,false);
+   await kernel.createWorkspace({workspace_id:ws,profile:'generic'});
+   const openDirector=()=>openInstalledOriginalAdminD3HostPort({
+     root:directorRoot,organizationId:org,kernel,...ownerFactories,
+     confirmHumanReview:async()=>false,confirmSeparateApply:async()=>false,
+     isHostActive:()=>true,currentHostEpoch:()=>1});
+   director=openDirector();
+   let directorActor=snapshot(director).actorId;
+   assert.ok(id(directorActor));
+   let action=actionFor(director,org);
+   phase('ORIGINAL_REGISTRY');
+   const initial=await action('d3EmployeeRegistryReadback');
+   assert.equal(initial.state,'ORIGINAL_KERNEL_REGISTRY_NOT_FOUND');
+   const initialized=await action('d3EmployeeRegistryInitialize',{confirmed:true});
+   assert.equal(initialized.state,'ORIGINAL_KERNEL_REGISTRY_CONFIRMED');
+   assert.equal(initialized.originalKernel,true);
+   const profile=(await action('d3EmployeeBootstrapProfile')).profile;
+   const profilePath=put(join(workRoot,'public-bootstrap.json'),profile);
+   const registryWs=originalEmployeeRegistryWorkspaceId({organizationId:org,
+     authorityId:profile.authorityId,workspaceId:ws});
+   assert.notEqual(registryWs,ws);
+   assert.equal((await kernel.getObject(registryWs,'t3.access.signed-registry')).object.schema_id,
+     'iwxa.t3.access.signed-registry');
+   assert.equal(await kernel.getObject(ws,'t3.access.signed-registry'),null);
+   publicResult('ADMIN06_NATIVE_DIRECTOR_ORIGINAL_REGISTRY',true);
+   const bootstrapDriver=join(here,'g4-original-employee-bootstrap-driver.py');
+   function employee(root,mode,extra={}){
+     return child(python,[bootstrapDriver],{...env,G4_EMPLOYEE_BOOTSTRAP_MODE:mode,
+       G4_EMPLOYEE_BOOTSTRAP_ROOT:root,G4_EMPLOYEE_PUBLIC_PROFILE_PATH:profilePath,...extra},workRoot);
+   }
+   async function enroll(root,label){
+     phase(label+'_CANDIDATE');
+     const candidate=employee(root,'CREATE').candidate;
+     assert.notEqual(candidate.employeePersonId,directorActor);
+     assert.deepEqual(originalWindowsEmployeeCandidate(root),candidate);
+     const scope={employeePersonId:candidate.employeePersonId,credentialKeyId:candidate.credentialKeyId};
+     const proof=(request,challenge,stage)=>employee(root,'COLD_PROOF',{
+       G4_EMPLOYEE_PUBLIC_REQUEST_PATH:put(join(workRoot,label+'-'+stage+'.json'),request),
+       G4_EMPLOYEE_ORIGINAL_CHALLENGE:challenge}).proof;
+     phase(label+'_CREDENTIAL');
+     const begin=await action('d3EmployeeCredentialBegin',{...scope,keyRecord:candidate.employeeProofKeyRecord});
+     assert.equal(begin.state,'AWAITING_EMPLOYEE_CREDENTIAL_PROOF');
+     const admitted=await action('d3EmployeeCredentialAdmit',{...scope,admissionId:begin.admissionId,
+       employeeProof:proof(begin.employeeRequest,begin.employeeChallenge,'credential')});
+     assert.equal(admitted.state,'ORIGINAL_PROOF_CREDENTIAL_ADMITTED');
+     phase(label+'_MEMBERSHIP');
+     const start=await action('d3EmployeeBegin',scope);
+     assert.equal(start.state,'AWAITING_EMPLOYEE_PROOF');
+     const enrolled=await action('d3EmployeeComplete',{...scope,enrollmentId:start.enrollmentId,
+       employeeProof:proof(start.request,start.challenge,'membership')});
+     assert.equal(enrolled.state,'SIGNED_EMPLOYEE_ENROLLED_NOT_DELIVERED');
+     const binding={employeePersonId:scope.employeePersonId,enrollmentId:start.enrollmentId};
+     const read=await action('d3EmployeeRead',binding);
+     assert.equal(read.state,'ORIGINAL_GRANTS_ACTIVE');
+     assert.equal(read.originalReadback,true);
+     const rights=await action('d3EmployeeWorkspaceGrantIssue',{...binding,confirmed:true});
+     assert.equal(rights.state,'ORIGINAL_EMPLOYEE_WORKSPACE_RIGHTS_ACTIVE');
+     assert.equal(Object.keys(rights.attachments).length,4);
+     return {root,candidate,binding};
+   }
+   const lead=await enroll(managerRoot,'MANAGER'),staff=await enroll(workerRoot,'WORKER');
+   assert.equal(new Set([directorActor,lead.candidate.employeePersonId,staff.candidate.employeePersonId]).size,3);
+   assert.notEqual(lead.candidate.credentialKeyId,staff.candidate.credentialKeyId);
+   assert.notEqual(lead.candidate.employeeProofKeyRecord.publicKey,staff.candidate.employeeProofKeyRecord.publicKey);
+   publicResult('ADMIN06_NATIVE_TWO_INDEPENDENT_SIGNED_MEMBERSHIPS',true);
+   phase('DIRECTOR_DELEGATION');
+   const rights=await action('d3EmployeeManagementRightsReadback',lead.binding);
+   const groups=['observe','issue','review'];
+   assert.ok(groups.every(g=>rights.groupStates[g]==='NOT_ISSUED'));
+   const issued=await action('d3EmployeeManagementRightsIssue',{...lead.binding,groups,
+     ttlSeconds:Math.min(3600,rights.maxTtlSeconds),expectedRegistryDigest:rights.registryDigest,confirmed:true});
+   assert.ok(groups.every(g=>issued.groupStates[g]==='SIGNED_ACTIVE'));
+   assert.equal(issued.groupStates.apply,'NOT_ISSUED');
+   const delegation={assignerPersonId:lead.binding.employeePersonId,
+     assignerEnrollmentId:lead.binding.enrollmentId,...staff.binding};
+   const before=await action('d3EmployeeDelegatedTaskGrantReadback',delegation);
+   assert.equal(before.recordState,'NOT_ISSUED');
+   const delegated=await action('d3EmployeeDelegatedTaskGrantIssue',{...delegation,
+     expectedRegistryDigest:before.registryDigest,confirmed:true});
+   assert.equal(delegated.recordState,'SIGNED_ACTIVE');
+   assert.ok(id(delegated.grantId));
+   publicResult('ADMIN06_NATIVE_DIRECTOR_DELEGATED_NAMED_WORKER',true);
+   phase('FINAL_SIGNED_INVITATIONS');
+   const active=await action('d3EmployeeManagementRightsReadback',lead.binding);
+   const leadInvite=join(workRoot,'manager.iwxa'),staffInvite=join(workRoot,'worker.iwxa');
+   const invitation=await action('d3EmployeeExportInvite',{...lead.binding,includeManagementRights:true,
+     expectedManagementRegistryDigest:active.registryDigest},leadInvite);
+   assert.equal(invitation.originalSigned,true);
+   assert.equal(invitation.managementRightsIncluded,true);
+   assert.equal(invitation.invitationDelivered,false);
+   const staffInvitation=await action('d3EmployeeExportInvite',staff.binding,staffInvite);
+   assert.equal(staffInvitation.originalSigned,true);
+   await director.close();director=null;
+
+   phase('INDEPENDENT_MANAGER');
+   const openManager=(invitationPath=null)=>openInstalledOriginalManagementHolderHostPort({
+     root:lead.root,organizationId:org,currentHostEpoch:()=>1,isHostActive:()=>true,invitationPath,
+     qualifiedOriginalRegistryRefresh:prepareOriginalEmployeeRegistryRefresh});
+   manager=openManager(leadInvite);
+   const holder=snapshot(manager).managementHolder;
+   assert.equal(holder.personId,lead.binding.employeePersonId);
+   assert.equal(holder.credentialKeyId,lead.candidate.credentialKeyId);
+   assert.equal(holder.holderProofVerified,true);
+   assert.ok(groups.every(g=>holder.groupStates[g]==='SIGNED_ACTIVE'));
+   assert.notEqual(holder.groupStates.apply,'SIGNED_ACTIVE');
+   // Genuine original holder D1 read port on actual business Workspace.
+   manager.attachOriginalKernel({kernel,createSignedAccessHostPort,createSubjectKernelBinding,
+     readOriginalCompanyWorkspace,readOriginalCompanyTaskRecords,projectCompanyManagementQueue});
+   let managerAction=actionFor(manager,org);
+   const queue=await managerAction('d3ManagementQueueReadback',{});
+   assert.equal(queue.status,'CURRENT_LOCAL_READBACK');
+   assert.equal(queue.originalKernelReadback,true);
+   assert.equal(queue.signedReceiptVerified,false);
+   assert.equal(queue.counts.tasks,0);
+   publicResult('ADMIN06_NATIVE_MANAGER_SIGNED_ORIGINAL_QUEUE',true);
+   const targets=await managerAction('d3ManagementTaskTargets');
+   assert.equal(targets.total,1);
+   assert.equal(targets.rows[0].recipientId,staff.binding.employeePersonId);
+   assert.equal(targets.rows[0].grantId,delegated.grantId);
+   const target=targets.rows[0],taskId='task:admin06-'+randomUUID();
+   const task='По заказу М-241 сверить 58 принятых деталей с планом 80. Подтвердить остаток 12 заготовок и срок поставки, подготовить записку руководителю. Не считать обещанную поставку фактом.';
+   const intent={taskId,task,recipientId:target.recipientId,grantId:target.grantId,
+     expectedRegistryDigest:targets.registryDigest,confirmed:true};
+   phase('MANAGER_SIGN_TASK');
+   const wrong={...intent,recipientId:directorActor};
+   await assert.rejects(managerAction('d3ManagementTaskIssue',wrong));
+   const signed=await managerAction('d3ManagementTaskIssue',intent);
+   assert.equal(signed.status,'SIGNED_TASK_PERSISTED_NOT_DELIVERED');
+   assert.equal(signed.actorId,lead.binding.employeePersonId);
+   assert.equal(signed.recipientId,staff.binding.employeePersonId);
+   assert.equal(signed.taskDelivered,false);
+   assert.ok(hash(signed.packageSha256)&&hash(signed.taskRevisionId));
+   const taskPath=join(workRoot,'delegated-task.iwxa');
+   const exported=await managerAction('d3ManagementTaskExport',{taskId,recipientId:target.recipientId,
+     packageSha256:signed.packageSha256,expectedRegistryDigest:targets.registryDigest,confirmed:true},taskPath);
+   assert.equal(exported.status,'SIGNED_TASK_EXPORTED_NOT_DELIVERED');
+   const bytes=readFileSync(taskPath);
+   assert.equal(sha(bytes),signed.packageSha256);
+   const carrier=inspectReconciliationIwxa(bytes,{trustedKeys:{
+     [lead.candidate.credentialKeyId]:{publicKey:lead.candidate.employeeProofKeyRecord.publicKey,
+       producerId:lead.binding.employeePersonId}}});
+   assert.equal(carrier.signatureVerified,true);
+   assert.equal(carrier.proofKeyId,lead.candidate.credentialKeyId);
+   assert.equal(carrier.claims.scope.recipientId,staff.binding.employeePersonId);
+   assert.equal(carrier.claims.source.actorId,lead.binding.employeePersonId);
+   assert.equal(carrier.claims.changes[0].revisionId,signed.taskRevisionId);
+   assert.equal(carrier.claims.changes[0].body.task,task);
+   publicResult('ADMIN06_NATIVE_MANAGER_SIGNED_DELEGATED_TASK',true);
+   await manager.close();manager=null;
+
+   phase('WORKER_ORIGINAL_AGENT_IPC');
+   const expectedPath=put(join(workRoot,'expected-task.json'),{organizationId:org,workspaceId:ws,
+     executorId:staff.binding.employeePersonId,taskId,taskRevisionId:signed.taskRevisionId,
+     packageSha256:signed.packageSha256,task});
+   const workerDriver=join(here,'admin06-native-signed-role-worker.py');
+   const runWorker=mode=>child(python,[workerDriver],{...env,ADMIN06_NATIVE_ROLE_WORKER_MODE:mode,
+     ADMIN06_NATIVE_ROLE_AGENT_ROOT:agentRoot,ADMIN06_NATIVE_ROLE_WORKER_ROOT:staff.root,
+     ADMIN06_NATIVE_ROLE_TASK_EXPECTED:expectedPath,ADMIN06_NATIVE_ROLE_WORKER_INVITE:staffInvite,
+     ADMIN06_NATIVE_ROLE_TASK_PATH:taskPath},workRoot);
+   const receipt=runWorker('RECEIVE'),cold=runWorker('COLD');
+   assert.equal(receipt.verified,true);assert.equal(cold.verified,true);
+   assert.equal(receipt.submissionId,cold.submissionId);
+   publicResult('ADMIN06_NATIVE_WORKER_SIGNED_TASK_COLD',true);
+
+   phase('MANAGER_COLD_READBACK');
+   manager=openManager();managerAction=actionFor(manager,org);
+   const read=await managerAction('d3ManagementTaskReadback',{taskId});
+   assert.equal(read.originalReadback,true);
+   assert.equal(read.taskText,task);assert.equal(read.packageSha256,signed.packageSha256);
+   assert.equal(read.taskRevisionId,signed.taskRevisionId);
+   assert.equal(read.taskDelivered,false);
+   const inventory=await managerAction('d3ManagementTaskInventory',{offset:0,expectedCatalogDigest:null});
+   assert.equal(inventory.total,1);
+   assert.equal(inventory.rows[0].taskId,taskId);
+   assert.equal(inventory.rows[0].status,'SIGNED_TASK_PERSISTED_NOT_DELIVERED');
+   await assert.rejects(managerAction('d3ManagementTaskIssue',intent));
+   publicResult('ADMIN06_NATIVE_MANAGER_COLD_NO_DUPLICATE_TASK',true);
+   await manager.close();manager=null;
+
+   phase('DIRECTOR_COLD_REGISTRY');
+   director=openDirector();action=actionFor(director,org);
+   const recovered=await action('d3EmployeeRegistryReadback');
+   assert.equal(recovered.state,'ORIGINAL_KERNEL_REGISTRY_CONFIRMED');
+   assert.equal(recovered.originalReadback,true);
+   const d=await action('d3EmployeeDelegatedTaskGrantReadback',delegation);
+   assert.equal(d.recordState,'SIGNED_ACTIVE');assert.equal(d.grantId,delegated.grantId);
+   const record=await kernel.getObject(registryWs,'t3.access.signed-registry');
+   assert.ok(record.object.revision>=8);
+   assert.equal(await kernel.getObject(ws,'t3.access.signed-registry'),null);
+   publicResult('ADMIN06_NATIVE_DIRECTOR_COLD_SIGNED_REGISTRY',true);
+   console.log('ADMIN06_NATIVE_THREE_SIGNED_PROFILES_SOURCE_ONLY=PASS');
+ }finally{
+   if(manager)await manager.close();
+   if(director)await director.close();
+ }
+}
