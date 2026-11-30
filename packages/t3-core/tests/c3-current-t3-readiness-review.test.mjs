@@ -13,6 +13,16 @@ test('actual observed candidate review: six technical passes, two incomplete ins
  assert.equal(review.completedTechnicalChecks,6);assert.equal(review.partialChecks,2);
  assert.equal(review.checks.coldNativeRecovery.status,'PARTIAL');
  assert.equal(review.checks.installedCandidateMethodRoute.status,'PARTIAL');
+ assert.equal(review.joinedRecovery.status,'QUALIFICATION_ONLY_PASS');
+ assert.deepEqual([review.joinedRecovery.checks,review.joinedRecovery.signedProofs,
+  review.joinedRecovery.protectedCommits],[55,358,[4,2,0]]);
+ assert.equal(review.joinedRecovery.requestSidecar,false);
+ assert.equal(review.joinedRecovery.installedCoreEndToEnd,false);
+ assert.equal(review.joinedRecovery.installedGuiRoute,false);
+ assert.equal(review.savedMethodWitnessSource.controls,31);
+ assert.equal(review.savedMethodWitnessSource.installedCoreEndToEnd,false);
+ assert.equal(review.checks.coldNativeRecovery.evidence.length,3);
+ assert.equal(review.checks.installedCandidateMethodRoute.evidence.length,3);
  assert.equal(Object.values(review.checks).filter(x=>x.status==='TECHNICAL_PASS').length,6);
  assert.equal(review.ownerApprovalGranted,false);assert.equal(review.qualificationReceiptIssued,false);
  assert.deepEqual(PROJECT_PROCESS_SOURCE_ACTIVATION,before);
@@ -52,5 +62,24 @@ test('lost evidence, changed release bytes or relabeled unfinished recovery reje
   o=>o.observations.reproducibleLifecycle.markers.D4='PASS']){
   const [subject,observations]=fixture();change(observations);
   assert.throws(()=>reviewCurrentT3C3Readiness(subject,observations),e=>e.code.startsWith('C3_READINESS_OBSERVATION_MISMATCH:'));
+ }
+});
+
+test('joined recovery is exact and cannot be relabeled as installed-product evidence',()=>{
+ for(const change of [
+  o=>delete o.observations.joinedNativeRecovery,
+  o=>o.observations.joinedNativeRecovery.headSha='0'.repeat(40),
+  o=>o.observations.joinedNativeRecovery.markers.NO_REQUEST_SIDECAR='FAIL',
+  o=>o.observations.joinedNativeRecovery.markers.RESUME_JOINED_GRAPH_COMMITS='3',
+  o=>o.observations.joinedNativeRecovery.markers.VERIFY_JOINED_GRAPH_COMMITS='1',
+  o=>o.observations.joinedNativeRecovery.markers.CHECKPOINT_JOINED_JOURNAL_CHILD_EXIT='FAIL',
+  o=>o.observations.joinedNativeRecovery.markers.INSTALLED_CORE_PROCESS_RESTART='PASS',
+  o=>o.observations.joinedNativeRecovery.markers.INSTALLED_GUI_METHOD_ROUTE='PASS',
+  o=>o.observations.joinedNativeRecovery.markers.PRODUCTION_WRITE_ACTIVATED='true',
+  o=>o.observations.savedMethodWitnessSource.markers.INSTALLED_CORE_END_TO_END='PASS',
+  o=>o.observations.savedMethodWitnessSource.markers.SAVED_METHOD_SOURCE_CONTROLS='30/31'
+ ]){
+  const [subject,observations]=fixture();change(observations);
+  assert.throws(()=>reviewCurrentT3C3Readiness(subject,observations));
  }
 });
