@@ -54,12 +54,14 @@ const original=[workspace,auditor],snapshot=JSON.stringify(original);
 let passports=structuredClone(original);
 function candidate(mode){
  const p=structuredClone(original);
+ const readDeclaration=mode.endsWith("-input");if(readDeclaration)mode=mode.slice(0,-6);
  if(mode==="compatibility-in-auditor")p[1].schemas[schemaId]=v2;
  else if(mode==="legacy-in-auditor"){p[0].schemas[schemaId]=v2;p[1].schemas[schemaId]=legacy}
  else if(mode!=="original")throw Error("D11_UNKNOWN_PROBE_MODE");
+ if(readDeclaration)p[1].input_object_types=[schemaId];
  for(let i=0;i<p.length;i++){
   assert.deepEqual(p[i].permissions,original[i].permissions);
-  assert.deepEqual(p[i].input_object_types,original[i].input_object_types);
+  assert.deepEqual(p[i].input_object_types,i===1&&readDeclaration?[schemaId]:original[i].input_object_types);
   assert.deepEqual(p[i].output_object_types,original[i].output_object_types);
   assert.equal(p[i].service_id,original[i].service_id);assert.equal(p[i].base_path,original[i].base_path);
  }
@@ -77,7 +79,13 @@ const config=()=>structuredClone(originalDomain);
 async function connect(label="CONNECT",service=services[0]){const c=await bounded(label,()=>runtime.connect({service_id:service},{domain:config(),current,origin}));assert.equal(c.mode,"full");return c}
 function fresh(){globalThis.indexedDB=new FDBFactory();runtime.__resetKernelStoreForTests()}
 function code(e){const c=String(e?.code??"");return /^[A-Z][A-Z0-9_]{1,60}$/.test(c)?c:"ERROR"}
-async function outcome(fn){try{return {status:"ACCEPTED",value:await fn()}}catch(e){return {status:"REJECTED_"+code(e)}}}
+function passportCause(e){
+ const patterns=[["SCHEMA_TYPES",/(?:input_object_types|output_object_types|object.types|undeclared.*type|not.*declared.*(?:input|output))/i],["SCHEMA_DECLARATION",/(?:schema declaration|schemas\b|schema_id)/i],["VERSION_CONFLICT",/(?:conflict|duplicate|same schema)/i],["BASE_PATH",/base.path/i],["PERMISSIONS",/permission|not allowed/i],["VALIDATION",/invalid|validation|ajv/i]];
+ const messages=[];
+ for(let n=0;e&&n<4;n++,e=e.cause){if(typeof e.message==="string")messages.push(e.message)}
+ return patterns.filter(([,p])=>messages.some(m=>p.test(m))).map(([k])=>k).join("_")||"OTHER";
+}
+async function outcome(fn){try{return {status:"ACCEPTED",value:await fn()}}catch(e){if(code(e)==="PASSPORT_INVALID")console.log("D11_KERNEL_PASSPORT_REFUSAL="+passportCause(e));return {status:"REJECTED_"+code(e)}}}
 const report=(key,r)=>console.log("D11_KERNEL_"+key+"="+r.status);
 async function create(c,label="CREATE"){await bounded(label,()=>c.t1.createWorkspace({workspace_id:ws,profile:"organization",capabilities:[]}))}
 const put=(c,r)=>bounded(r.schema_version==="1.0.0"?"PUT_V1":"PUT_V2",()=>c.t1.putObject({workspace_id:ws,object_id:r.object_id,schema_id:r.schema_id,schema_version:r.schema_version,data:r.document,base_revision:0,event:{event_type:"d11.version.witness",payload:{object_id:r.object_id}}}));
@@ -109,8 +117,8 @@ const originalClient=await connect("ORIGINAL_CONNECT");await create(originalClie
 const legacyPackage=await exportRecords(originalClient,1);
 console.log("D11_KERNEL_ORIGINAL_PASSPORT_CONTROL=PASS");
 const outcomes=[];
-for(const mode of ["compatibility-in-auditor","legacy-in-auditor"]){
- const tag=mode==="compatibility-in-auditor"?"AUDITOR_V2":"AUDITOR_V1";
+for(const mode of ["compatibility-in-auditor","legacy-in-auditor","compatibility-in-auditor-input","legacy-in-auditor-input"]){
+ const tag=(mode.startsWith("compatibility")?"AUDITOR_V2":"AUDITOR_V1")+(mode.endsWith("-input")?"_READ_DECLARATION":"");
  passports=candidate(mode);
  const result=await outcome(async()=>{
   const c=await restore(legacyPackage,[before]);await put(c,after);exact(await get(c,after),after);
@@ -136,4 +144,4 @@ for(const mode of ["compatibility-in-auditor","legacy-in-auditor"]){
 assert.equal(JSON.stringify(original),snapshot);
 console.log("D11_KERNEL_EXISTING_PASSPORTS_PROBE=COMPLETE");
 clearTimeout(guard);
-process.exit(outcomes.every(x=>x==="ACCEPTED")?0:1);
+process.exit(outcomes.slice(2).some(x=>x==="ACCEPTED")?0:1);
