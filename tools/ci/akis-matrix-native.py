@@ -1,0 +1,133 @@
+"""Read-only original matrix qualification. Publish aggregate verdicts only."""
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+SOURCE = 'theory/synthesis'
+MATRIX = SOURCE + '/AKIS_CAUSAL_CONCORDANCE.json'
+GUARD = SOURCE + '/verify_matrix_regeneration.py'
+PROFESSIONAL = SOURCE + '/verify_p01_professional_capital.py'
+GENERATOR = SOURCE + '/build_concordance.py'
+
+def require(ok, label):
+    if not ok:
+        raise ValueError(label)
+
+def git(root, *args):
+    return subprocess.check_output(['git', '-C', str(root), *args], stderr=subprocess.DEVNULL).decode().strip()
+
+def aggregate(name, result, keys):
+    fields = []
+    for key in keys:
+        value = result.get(key)
+        require(type(value) is int and value >= 0, 'invalid aggregate')
+        fields.append(f'{key}={value}')
+    print('AKIS_' + name + '_COUNTS ' + ' '.join(fields), flush=True)
+
+def execute(root, temporary, label, script, args, expected):
+    path = temporary / (label + '.log')
+    with path.open('w', encoding='utf-8') as stream:
+        run = subprocess.run([sys.executable, '-B', script, *args], cwd=root, stdout=stream, stderr=subprocess.STDOUT)
+    try:
+        report = json.loads(path.read_text(encoding='utf-8').splitlines()[-1])
+        require(isinstance(report, dict) and report.get('status') in expected, 'invalid result status')
+    except (ValueError, IndexError, TypeError):
+        # Do not print private diagnostic strings. A script and line are enough
+        # to locate a failed assertion in the authorized original repository.
+        log = path.read_text(encoding='utf-8', errors='replace')
+        frames = re.findall(r'File "[^"\n]*[/\\](build_concordance\.py|verify_matrix_regeneration\.py|verify_p01_professional_capital\.py)", line ([0-9]+)', log)
+        if frames:
+            file, line = frames[-1]
+            print(f'AKIS_{label}_LOCATION={file}:{line}', flush=True)
+        print(f'AKIS_{label}=FAIL exit={run.returncode}', flush=True)
+        return None
+    if run.returncode != 0 and label != 'REGENERATION':
+        print(f'AKIS_{label}=FAIL exit={run.returncode}', flush=True)
+        return None
+    return report, run.returncode
+
+def source(root, tmp):
+    got = execute(root, tmp, 'GUARD', GUARD, [], {'PASS_MATRIX_REGENERATION_GUARD'})
+    if got is None:
+        return False
+    report, code = got
+    aggregate('GUARD', report, ('checks', 'source_guard_checks', 'pinned_address_checks'))
+    require(report['checks'] == 92 and report['source_guard_checks'] == 416 and report['pinned_address_checks'] == 31, 'guard coverage mismatch')
+    print('AKIS_GUARD=PASS', flush=True)
+    got = execute(root, tmp, 'SOURCE_INDEX', GUARD, ['--source-only'], {'PASS_MATRIX_SOURCE_INDEX'})
+    if got is None:
+        return False
+    report, code = got
+    aggregate('SOURCE_INDEX', report, ('primary_sources', 'pinned_rows', 'structural_checks'))
+    aggregate('PINNED_ADDRESSES', report['pinned_addresses'], ('line', 'paragraph', 'json_pointer', 'formula_numbers'))
+    require(report['primary_sources'] == 26 and report['pinned_rows'] == 332, 'source coverage mismatch')
+    require(report['pinned_addresses'] == {'line':150,'paragraph':136,'json_pointer':46,'formula_numbers':115}, 'address coverage mismatch')
+    require(report['coverage'] == {'formulas':115,'groups':6,'modes':{'C':34,'F':10,'H':10,'I':43,'S':18},'designs':6}, 'formula coverage mismatch')
+    print('AKIS_SOURCE_INDEX=PASS', flush=True)
+    return True
+
+def projections(root, tmp):
+    tasks = [
+        ('FOUNDATIONS','--s03-only','PASS_S03_LOCAL_IDENTITIES'),
+        ('CASH','--s03-cash-only','PASS_S03_DATED_CASH_PROJECTIONS'),
+        ('PRODUCT','--s03-product-only','PASS_S03_PRODUCT_CAPITAL_PROJECTIONS'),
+        ('PROFESSIONAL','--s03-professional-only','PASS_S03_PROFESSIONAL_COST_PROJECTIONS'),
+        ('GUARANTEES','--s03-guarantees-only','PASS_S03_GUARANTEE_PROJECTIONS'),
+        ('INVESTMENT','--s03-investment-only','PASS_S03_INVESTMENT_PROJECTIONS'),
+    ]
+    failed = []
+    for label, flag, expected in tasks:
+        print('AKIS_'+label+'=STARTED', flush=True)
+        got = execute(root, tmp, label, PROFESSIONAL, [flag], {expected})
+        if got is None:
+            failed.append(label)
+        else:
+            report, code = got
+            print('AKIS_'+label+'=PASS', flush=True)
+    print('AKIS_PROJECTIONS_PASSED='+str(len(tasks)-len(failed))+'/'+str(len(tasks)), flush=True)
+    return not failed
+
+def regeneration(root, tmp):
+    print('AKIS_FULL_REGENERATION=STARTED', flush=True)
+    got = execute(root, tmp, 'REGENERATION', GENERATOR, ['--theory-only','--check'], {'IDENTICAL','HISTORICAL_DRIFT','ACTIVE_DRIFT','SERIALIZATION_DRIFT'})
+    if got is None:
+        return False
+    report, code = got
+    counts = report['change_counts']
+    require(set(counts) == {'historical','active','active_index'}, 'comparison categories mismatch')
+    aggregate('REGENERATION_DIFF', counts, ('historical','active','active_index'))
+    require(type(report.get('semantic_equal')) is bool and type(report.get('byte_equal')) is bool, 'invalid comparison equality')
+    print('AKIS_REGENERATION_COMPARISON='+report['status'], flush=True)
+    ok = code == 0 and report['status'] == 'IDENTICAL' and report['semantic_equal'] and report['byte_equal'] and not any(counts.values())
+    print('AKIS_FULL_REGENERATION='+('PASS' if ok else 'FAIL'), flush=True)
+    return ok
+
+def main():
+    root = Path(sys.argv[1]).resolve()
+    revision, phase = sys.argv[2:]
+    require(re.fullmatch('[0-9a-f]{40}', revision) is not None, 'bad pin')
+    require(git(root,'rev-parse','HEAD') == revision, 'source identity')
+    require(git(root,'rev-parse','--is-shallow-repository') == 'false', 'shallow original history')
+    require(not git(root,'status','--porcelain','--untracked-files=all'), 'dirty checkout')
+    original = hashlib.sha256((root/MATRIX).read_bytes()).digest()
+    print('AKIS_SOURCE_IDENTITY=PASS', flush=True)
+    result = False
+    try:
+        with tempfile.TemporaryDirectory(prefix='akis-native-', dir=os.environ['RUNNER_TEMP']) as tmp:
+            result = {'source':source,'projections':projections,'regeneration':regeneration}[phase](root,Path(tmp))
+    finally:
+        unchanged = original == hashlib.sha256((root/MATRIX).read_bytes()).digest() and not git(root,'status','--porcelain','--untracked-files=all')
+        print('AKIS_ORIGINAL_UNCHANGED='+('PASS' if unchanged else 'FAIL'), flush=True)
+    return 0 if result and unchanged else 1
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError, AssertionError):
+        print('AKIS_HARNESS=FAIL', flush=True)
+        sys.exit(1)
