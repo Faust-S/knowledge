@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/d7d8664ff486c918d5b16a9d82a18e425d7d1039-market-native6'
+      - 'ci/once/d03-artbazy-cabinet-source/af6d033ea7d0781121369a2e2aabe0f7112c1695-customer-research6'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -13,10 +13,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: d7d8664ff486c918d5b16a9d82a18e425d7d1039
-      SITE_TREE: 65383c18bea263c88ae3e8b217de81a7707cca62
-      SUBJECT_PIN: 7a84830c41b050ccae36d89bc500b3dbbdda2466
-      SKILLS_PIN: 00fa1373c63e19adc5c637d332cd0acdd77f587d
+      SITE_PIN: af6d033ea7d0781121369a2e2aabe0f7112c1695
+      SITE_TREE: af0b1050dbb190462b7305beb7b053eca5afab05
+      SUBJECT_PIN: a0c28638dff251a0fd386f20d1bb6b9451a4273d
+      SKILLS_PIN: 235faa60a02c28587179407a86bb3a6a7deeec69
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       D10_PIN: 196cf5eef40c1a1b81a10c53ff005a9fd170838a
       D10_PLAN_PIN: 67d609b5fc65e8bd4df4db8a557233261771b3b6
@@ -48,13 +48,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-artbazy-cabinet-source.json','utf8')),e=process.env;
-          if(q.workflow!=='d03-artbazy-cabinet-source'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.subject!==e.SUBJECT_PIN||q.skills!==e.SKILLS_PIN||q.core!==e.T3_PIN||q.d10!==e.D10_PIN||q.d10Plan!==e.D10_PLAN_PIN||q.d05Fact!==e.D05_FACT_PIN||q.d06Cost!==e.D06_COST_PIN||q.d07Work!==e.D07_WORK_PIN||q.d11Economics!==e.D11_ECONOMICS_PIN||q.d08Plan!==e.D08_PLAN_PIN||q.assistant!=='c9d83058f0b84f150379038819f3db7c680ce537'||q.build!==false||q.profile!=='unified-cabinet-source-typecheck-only-t3-0.4.0'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-source/'+e.SITE_PIN+'-market-native6')process.exit(1);
+          if(q.workflow!=='d03-artbazy-cabinet-source'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.subject!==e.SUBJECT_PIN||q.skills!==e.SKILLS_PIN||q.core!==e.T3_PIN||q.d10!==e.D10_PIN||q.d10Plan!==e.D10_PLAN_PIN||q.d05Fact!==e.D05_FACT_PIN||q.d06Cost!==e.D06_COST_PIN||q.d07Work!==e.D07_WORK_PIN||q.d11Economics!==e.D11_ECONOMICS_PIN||q.d08Plan!==e.D08_PLAN_PIN||q.assistant!=='c9d83058f0b84f150379038819f3db7c680ce537'||q.build!==false||q.profile!=='unified-cabinet-source-typecheck-only-t3-0.4.0'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-source/'+e.SITE_PIN+'-customer-research6')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: d7d8664ff486c918d5b16a9d82a18e425d7d1039
+          ref: af6d033ea7d0781121369a2e2aabe0f7112c1695
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -80,7 +80,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 7a84830c41b050ccae36d89bc500b3dbbdda2466
+          ref: a0c28638dff251a0fd386f20d1bb6b9451a4273d
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -173,7 +173,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 00fa1373c63e19adc5c637d332cd0acdd77f587d
+          ref: 235faa60a02c28587179407a86bb3a6a7deeec69
           token: ${{ secrets.DOMEN }}
           path: private-assistant-skills
           sparse-checkout: models
