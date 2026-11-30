@@ -24,18 +24,18 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=cb35fe569f50b8ef22b79b62cb67d3ed1b63f1b3 --revision subject=3be16bc025673085602769acabf02890132415c8 --revision marketops=db9de0503f587a82881a6845a6a8600383c1a23e --revision marketops_site=e182445d53741cc322b35901245e20c9ad05f00a --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=4a19965c3d8e85d03a3ad62f5e5b762f1ba69871 --revision club_site=71afe87289e84bd7c5d80b1536bf9f25766e2d96
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=289d3d1241078f7028b678a788053cae975a9a70 --revision subject=1a15385d03b7064051842e9203bd9b076dbd2a06 --revision marketops=db9de0503f587a82881a6845a6a8600383c1a23e --revision marketops_site=e182445d53741cc322b35901245e20c9ad05f00a --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=4a19965c3d8e85d03a3ad62f5e5b762f1ba69871 --revision club_site=71afe87289e84bd7c5d80b1536bf9f25766e2d96
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: cb35fe569f50b8ef22b79b62cb67d3ed1b63f1b3
+          ref: 289d3d1241078f7028b678a788053cae975a9a70
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn
-          ref: 3be16bc025673085602769acabf02890132415c8
+          ref: 1a15385d03b7064051842e9203bd9b076dbd2a06
           path: private/domain
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -87,8 +87,8 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = cb35fe569f50b8ef22b79b62cb67d3ed1b63f1b3
-          test "$(git -C private/domain rev-parse HEAD)" = 3be16bc025673085602769acabf02890132415c8
+          test "$(git -C private/site rev-parse HEAD)" = 289d3d1241078f7028b678a788053cae975a9a70
+          test "$(git -C private/domain rev-parse HEAD)" = 1a15385d03b7064051842e9203bd9b076dbd2a06
           test "$(git -C private/marketops rev-parse HEAD)" = db9de0503f587a82881a6845a6a8600383c1a23e
           test "$(git -C private/marketops-site rev-parse HEAD)" = e182445d53741cc322b35901245e20c9ad05f00a
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
@@ -113,6 +113,17 @@ jobs:
           done
           cmp --silent private/domain/models/assistant-skills.json private/site/assets/learn-assistant-skills.json
           cmp --silent private/domain/models/assistant-service-scope.json private/site/scripts/t3-inputs/assistant-service-scope.json
+          for file in professional-variants.mjs professional-progress.mjs; do
+            cmp --silent "private/domain/practice/$file" "private/site/practice/$file"
+          done
+          cmp --silent private/domain/practice/professional-cases.mjs private/site/practice/assets-r6-clean/professional-cases.js
+          cmp --silent private/domain/practice/repeat-preparation.mjs private/site/practice/repeat-preparation.js
+          for case in professional-production-order professional-service-business professional-data-report; do
+            cmp --silent "private/domain/practice/models/$case.v1.json" "private/site/practice/models/$case.v1.json"
+          done
+          for file in study/services/practice-reviews.mjs t2/domain-modules/learn/practice-reviews.mjs t2/domain-modules/learn-results/practice-reviews.mjs; do
+            cmp --silent private/domain/learning-journey/practice-reviews.mjs "private/site/$file"
+          done
           echo D01_D08_INPUT_IDENTITY=PASS
       - name: Original MarketOps route, schema and business factory interoperability
         working-directory: private/site
@@ -141,14 +152,14 @@ jobs:
         run: |
           set -eu
           cd private/domain
-          node --test --test-reporter=tap learning-journey/career-*.test.mjs learning-journey/study-planning.test.mjs learning-journey/study-competency-planning.test.mjs learning-journey/study-subject-catalog.test.mjs learning-journey/study-subject-practice.test.mjs learning-journey/study-subject-progress.test.mjs >"$RUNNER_TEMP/d01-d08-subject.log" 2>&1 || {
+          node --test --test-reporter=tap learning-journey/career-*.test.mjs learning-journey/study-planning.test.mjs learning-journey/study-competency-planning.test.mjs learning-journey/study-subject-catalog.test.mjs learning-journey/study-subject-practice.test.mjs learning-journey/study-subject-progress.test.mjs practice/professional-cases.test.mjs >"$RUNNER_TEMP/d01-d08-subject.log" 2>&1 || {
             grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-d08-subject.log" | cut -c1-100 | head -45 || true
             exit 1
           }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-d08-subject.log"
           cd ../site
           npm ci --no-audit --no-fund >"$RUNNER_TEMP/d01-d08-deps.log" 2>&1 || { echo D01_D08_DEPS_FAILED; exit 1; }
-          node --test --test-reporter=tap scripts/test-career-*.mjs scripts/test-study-*.mjs scripts/unified/study-pages.test.mjs scripts/test-t2-owner-passports.mjs >"$RUNNER_TEMP/d01-d08-site.log" 2>&1 || {
+          node --test --test-reporter=tap scripts/test-career-*.mjs scripts/test-study-*.mjs scripts/unified/study-pages.test.mjs scripts/test-t2-owner-passports.mjs scripts/test-practice-professional-cases.mjs scripts/test-practice-player-flow.mjs >"$RUNNER_TEMP/d01-d08-site.log" 2>&1 || {
             grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-d08-site.log" | cut -c1-120 | head -50 || true
             exit 1
           }
