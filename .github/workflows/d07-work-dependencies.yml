@@ -2,7 +2,7 @@ name: D07 production journey UX and integrated qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-production-ux/7890d52ae387c43dd236b16df40ed47653f91f31'
+      - 'ci/once/d07-production-ux/83623a23b6f1a1c9f950169901831b95762a6ce2'
     paths:
       - '.github/ci-requests/d07-production-ux.json'
 permissions:
@@ -37,7 +37,7 @@ jobs:
           import json
           with open('.github/ci-requests/d07-production-ux.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 production journey UX and integrated qualification","site":"7890d52ae387c43dd236b16df40ed47653f91f31","domain":"ffe390681c312b4807cdfb8d9baaee96ce8217ff","siteTree":"22312f067f3b13948e1cf5a54292353e64765b84","domainTree":"cd84c6375caaa3512b5bcf5bc44ead5d43efd2f4","scope":"production-ux-and-build","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 production journey UX and integrated qualification","site":"83623a23b6f1a1c9f950169901831b95762a6ce2","domain":"ffe390681c312b4807cdfb8d9baaee96ce8217ff","siteTree":"b43680b472bc21b9989bafc56cdfed57456e8a9d","domainTree":"cd84c6375caaa3512b5bcf5bc44ead5d43efd2f4","scope":"production-ux-and-build","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 7890d52ae387c43dd236b16df40ed47653f91f31
+          ref: 83623a23b6f1a1c9f950169901831b95762a6ce2
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 4
@@ -66,8 +66,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '7890d52ae387c43dd236b16df40ed47653f91f31'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '22312f067f3b13948e1cf5a54292353e64765b84'
+          test "$(git -C private/site rev-parse HEAD)" = '83623a23b6f1a1c9f950169901831b95762a6ce2'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'b43680b472bc21b9989bafc56cdfed57456e8a9d'
           test "$(git -C private/domain rev-parse HEAD)" = 'ffe390681c312b4807cdfb8d9baaee96ce8217ff'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 'cd84c6375caaa3512b5bcf5bc44ead5d43efd2f4'
           python3 - <<'PY'
@@ -114,15 +114,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = '76828bc88ec4a0ec8eee9a8fea14c69e494564fa'
+          test "$(git rev-parse HEAD^^)" = '7890d52ae387c43dd236b16df40ed47653f91f31'
           python3 - <<'PY'
           import subprocess
-          changed=set(subprocess.check_output(['git','diff','--name-only','HEAD^','HEAD'],text=True).splitlines())
-          assert changed==set(["t2-site-module/uslugovod/UslugovodWorkspace.tsx","t2-site-module/uslugovod/workspace-section-navigation.ts","t2-site-module/uslugovod/ServiceOffersPanel.tsx","src/components/WorkspaceOrderEntry.tsx","src/routes/rabochaya-oblast.tsx","scripts/tests/d07-workspace-navigation-ux.test.mjs","docs/D07_PRODUCTION_UX_AUDIT_2026_11_30_RU.md"])
-          print('D07_UX_ONLY_DELTA=7/7')
-          print('D07_PRIOR_BUILD=46383292802')
+          changed=set(subprocess.check_output(['git','diff','--name-only','HEAD^^','HEAD'],text=True).splitlines())
+          assert changed==set(["src/lib/workspace-entry.ts","src/lib/d07-home-entry.ts","t2-site-module/uslugovod/order-inventory.ts","t2-site-module/uslugovod/UslugovodWorkspace.tsx","src/components/WorkspacePanel.tsx","scripts/tests/d07-home-workbench.test.mjs","scripts/tests/d07-order-inventory.test.mjs","scripts/tests/d07-order-inventory-wiring.test.mjs","scripts/tests/d07-legacy-workspace-nav.test.mjs","docs/D07_PRODUCTION_UX_AUDIT_2026_11_30_RU.md"])
+          print('D07_UX_ONLY_DELTA=10/10')
+          print('D07_PRIOR_BUILD=46388955205')
           PY
-          node --import tsx --test --test-concurrency=2 scripts/tests/d07-workspace-navigation-ux.test.mjs scripts/tests/d07-workspace-entry-public.test.mjs scripts/tests/d07-service-attention.test.mjs scripts/tests/d07-service-final-review.test.mjs scripts/tests/d07-workspace-reopen.test.mjs scripts/tests/d07-editor-focus-wiring.test.mjs scripts/tests/d07-editor-recheck-wiring.test.mjs scripts/tests/d07-host-module-tsx-parse.test.mjs scripts/tests/d07-workspace-direct-entry.test.mjs scripts/tests/d07-workspace-restore-onboarding.test.mjs scripts/tests/d07-product-experience.test.mjs scripts/tests/d07-home-workbench.test.mjs scripts/tests/d07-editor-workspace-focus.test.mjs scripts/tests/d07-case-workspace-isolation.test.mjs scripts/tests/d07-case-workspace-command-boundary.test.mjs scripts/tests/d07-current-lifecycle-workspace.test.mjs scripts/tests/d07-order-editor-service-choice.test.mjs scripts/tests/d07-workspace-stages.test.mjs scripts/tests/d07-legacy-workspace-nav.test.mjs > "$RUNNER_TEMP/d07-regression.log" 2>&1
+          node --import tsx --test --test-concurrency=2 scripts/tests/d07-workspace-navigation-ux.test.mjs scripts/tests/d07-workspace-entry-public.test.mjs scripts/tests/d07-service-attention.test.mjs scripts/tests/d07-service-final-review.test.mjs scripts/tests/d07-workspace-reopen.test.mjs scripts/tests/d07-editor-focus-wiring.test.mjs scripts/tests/d07-editor-recheck-wiring.test.mjs scripts/tests/d07-host-module-tsx-parse.test.mjs scripts/tests/d07-workspace-direct-entry.test.mjs scripts/tests/d07-workspace-restore-onboarding.test.mjs scripts/tests/d07-product-experience.test.mjs scripts/tests/d07-home-workbench.test.mjs scripts/tests/d07-editor-workspace-focus.test.mjs scripts/tests/d07-case-workspace-isolation.test.mjs scripts/tests/d07-case-workspace-command-boundary.test.mjs scripts/tests/d07-current-lifecycle-workspace.test.mjs scripts/tests/d07-order-editor-service-choice.test.mjs scripts/tests/d07-workspace-stages.test.mjs scripts/tests/d07-legacy-workspace-nav.test.mjs scripts/tests/d07-order-inventory.test.mjs scripts/tests/d07-order-inventory-wiring.test.mjs > "$RUNNER_TEMP/d07-regression.log" 2>&1
           echo D07_TARGETED_REGRESSION=PASS
       - name: Report only targeted test counts and failure locations
         if: ${{ always() && steps.install.outcome == 'success' }}
