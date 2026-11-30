@@ -1,0 +1,60 @@
+name: Agent 0.6.7 management Task output budget
+on:
+  push:
+    branches: ['ci/once/kernel-protected-history-candidate/2a85af7bb28c84eba3e2a69f4191707d3347c107']
+    paths: ['.github/workflows/admin06-management-budget.yml']
+permissions:
+  contents: read
+concurrency:
+  group: admin06-management-budget
+  cancel-in-progress: false
+env:
+  AGENT_PIN: '989aa3ca24d4a46491312b0aff7de38d7117d9ca'
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  management-budget:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-personal-agent
+          ref: ${{ env.AGENT_PIN }}
+          path: private-agent
+          token: ${{ secrets.AGENT || secrets.DOMEN || secrets.T3 }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare exact Agent source and CI dependencies
+        working-directory: private-agent
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$AGENT_PIN"
+          mkdir -p "$RUNNER_TEMP/admin06-budget"
+          python -m pip install -r requirements-ci.txt >"$RUNNER_TEMP/admin06-budget/deps.log" 2>&1 || { echo ADMIN06_BUDGET_DEPS_FAIL; exit 1; }
+      - name: Existing Core management task and ordinary dialogue budget regression
+        working-directory: private-agent
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/admin06-budget/pytest.log"
+          export PYTHONPATH="$PWD:$PWD/tests"
+          python -m pytest -q tests/test_daily_driver.py tests/test_agent067_management_analysis.py tests/test_agent067_management_assistance.py tests/test_fc3_ollama_provider_adapter.py >"$log" 2>&1 || {
+            echo ADMIN06_BUDGET_REGRESSION_FAIL
+            grep -E '^(FAILED|ERROR) tests/[a-zA-Z0-9_]+\.py::[a-zA-Z0-9_.:]+' "$log" | cut -d ' ' -f 1,2 || true
+            grep -E '^=+ [0-9]+ .* in [0-9.]+s =+$' "$log" || true
+            exit 1
+          }
+          grep -E '^[0-9]+ (passed|failed|skipped).+ in [0-9.]+s' "$log"
+          echo ADMIN06_MANAGEMENT_BUDGET_REGRESSION_PASS
+      - name: Remove private checkout and detailed logs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private-agent" "$RUNNER_TEMP/admin06-budget"
+          test ! -e "$GITHUB_WORKSPACE/private-agent"
+          test ! -e "$RUNNER_TEMP/admin06-budget"
