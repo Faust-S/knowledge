@@ -1,4 +1,4 @@
-name: D09 HOP T3 editor-bound prepared commands and literary copy
+name: D09 HOP T3 native visual pixel command review
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: bc0532a57456959765d85a618d6a3dfb2b11e904
-      SUBJECT_PIN: 74d0e6c6f76c1d738c587200218dbceb48cdf794
+      SITE_PIN: 1acdf19c05622b064613e17ddad1ddc0291c1a99
+      SUBJECT_PIN: baf4b1394a1e67742fdabe930e50acf3f7e45531
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=bc0532a57456959765d85a618d6a3dfb2b11e904 --revision subject=74d0e6c6f76c1d738c587200218dbceb48cdf794 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=1acdf19c05622b064613e17ddad1ddc0291c1a99 --revision subject=baf4b1394a1e67742fdabe930e50acf3f7e45531 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,13 +74,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 82af606a26a4752a8dfcdbbf9a98344c70fc129f" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN ce784b58b8b0ec7875956ca8ba483475b2e60e8d" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
             echo "D09_T3_INPUT $dir PASS"
           done
-          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 0d90cb24b76b6fafc3f74b41a6ce3d8081a55456
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 361ae6400ea8d12c591c4e8089bade2eda27db10
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-storyboard.ts)" = bef2c789194370419abc1924e77a7fc59c38d10c
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-framing.ts)" = 73194b2bd4a31b3ab6e0ff662d241a07fc2eebc9
           test "$(git -C private-site rev-parse HEAD:src/lib/scene-navigation.ts)" = 1703a432f875d5d317bb99b98bf0e88e54627f35
@@ -125,7 +125,11 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/native-authored-route-coverage.ts)" = fff3bc151a44315c5771f01c36635cc92c6501f9
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-dialogue-text.ts)" = c0ece3f322b01bfa601144a721e1b1c54ad546cb
           test "$(git -C private-site rev-parse HEAD:scripts/d09-assistant-guidance-check.mjs)" = e47a1a7071c90a19a26b379e1ebdd54350da3d41
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelAvatarEditor.tsx)" = 77c401de41d7097b6492cfffd443e795de11423d
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelAvatarEditor.tsx)" = 8fb4e41bb573b375b90ca683a50ee7983a16aee0
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-avatar.ts)" = d5b39e0e5b612d961949104db59e930365ca8936
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-command-preview.test.ts)" = 55402d00849c065a362038559567fc667bc44c9c
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelCommandReview.tsx)" = e27105962ba6df92fa02c5b9b95709847187ccc8
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelCommandReview.test.tsx)" = 6c0fd25a638793bd8eb11eeb7006bf30c67c2d27
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelAvatarEditor.test.tsx)" = a3e38ce09d8ee26edd9cddca6828f9c052fe0af6
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelAvatarAssistantContext.test.tsx)" = 97b1d2000e1733697d3847382a3164da58b010e0
           test "$(git -C private-site rev-parse HEAD:scripts/qualify-literary-copy-iwxa.ts)" = d007852670b08e0b0d14a4d58dbd96445e2ca247
@@ -202,22 +206,22 @@ jobs:
           import {verifyAssistantGuidance} from "./private-site/scripts/d09-assistant-guidance-check.mjs";
           const raw=JSON.parse(readFileSync("./private-site/public/assets/hop-assistant-skills.json","utf8"));
           const pack=original.validateSkillPack(raw);
-          if(pack.version!=="1.1.40"||pack.domainId!=="ru.iwxa.hop"||pack.skills.length!==11)process.exit(1);
+          if(pack.version!=="1.1.41"||pack.domainId!=="ru.iwxa.hop"||pack.skills.length!==11)process.exit(1);
           const scenes=pack.skills.find(s=>s.id==="scenes");
           if(!scenes||!["масштаб группы","30 наборов","Своя декорация","одной командой","Копия выбранных рисунков","Выбрать рисунки","Добавить несколько рисунков","предпросмотре","Совместное действие героев","разные движения","Движения героев","кадры","Путь на композиции","Репетируй событие","Совместные пути","общее время","Посмотреть взаимодействие","начальные условия","стыковка путей","достигнутой точки","Продолжить путь после передачи","Кадр","масштаб и центр","плавный переход","появление композиции","Структура","Монтаж","Группа сцен","внешние выходы","по реплике","герою","Заменить персонажа","проверь движения","Ряд в перспективе","По видимому силуэту"].every(term=>scenes.steps.some(s=>s.includes(term))))process.exit(1);
           const local=pack.skills.find(s=>s.id==="local-files");
           if(!local||!local.steps.some(s=>s.includes("несколько исходных .iwxa"))||!local.help.includes("до восьми файлов")||!local.steps.some(s=>s.includes("Сохранить сборник")))process.exit(1);
           const pin=JSON.parse(readFileSync("./private-site/runtime/t3-platform/0.4.0/release.json","utf8"));
-          if(pin.skills.sourceCommit!==process.env.SUBJECT_PIN||pin.skills.blob!=="0d90cb24b76b6fafc3f74b41a6ce3d8081a55456")process.exit(1);
+          if(pin.skills.sourceCommit!==process.env.SUBJECT_PIN||pin.skills.blob!=="361ae6400ea8d12c591c4e8089bade2eda27db10")process.exit(1);
           const motion=pack.skills.find(s=>s.id==="motion");
           if(!motion||motion.steps.join(" ").length>1000||!motion.steps.some(s=>s.includes("исключи цвета"))||!motion.steps.some(s=>s.includes("Цвета всех движений")))process.exit(1);
           const checked=verifyAssistantGuidance(original,pack);
           if(checked.guidance!==16||checked.protocol!=="PASS"||checked.modelExecuted!==false||checked.browserExecuted!==false)process.exit(1);
           D09_SKILLS
           then
-            echo D09_T3_CANONICAL_SKILLS_1_1_40=PASS
+            echo D09_T3_CANONICAL_SKILLS_1_1_41=PASS
           else
-            echo D09_T3_CANONICAL_SKILLS_1_1_40=FAIL
+            echo D09_T3_CANONICAL_SKILLS_1_1_41=FAIL
             exit 1
           fi
       - name: Locked HOP dependencies
@@ -272,6 +276,28 @@ jobs:
           D09_BOUND_COMMANDS
           test "$failed" = 0
           echo D09_BOUND_COMMANDS=PASS
+      - name: Detached native pixel command result and visual review
+        id: pixel_review
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          area="$RUNNER_TEMP/d09-t3"
+          failed=0
+          npm test -- src/lib/__tests__/pixel-command-preview.test.ts src/components/hop/__tests__/PixelCommandReview.test.tsx --maxWorkers=1 --reporter=json --outputFile="$area/PIXEL-REVIEW.json" > "$area/PIXEL-REVIEW.log" 2>&1 || failed=1
+          test -f "$area/PIXEL-REVIEW.json"
+          node --input-type=module - "$area/PIXEL-REVIEW.json" <<'D09_PIXEL_REVIEW'
+          import {readFileSync} from "node:fs";
+          const r=JSON.parse(readFileSync(process.argv[2],"utf8"));
+          console.log("D09_PIXEL_REVIEW_TESTS="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests,scope:"NATIVE_RASTER_AND_RENDERED_COMPONENT"}));
+          for(const f of r.testResults??[])for(const t of (f.assertionResults??[]).filter(t=>t.status==="failed")){
+            const msg=(t.failureMessages??[]).join("\n");
+            console.log("D09_PIXEL_REVIEW_FAILURE="+JSON.stringify({line:Number(msg.match(/(?:PixelCommandReview\.test\.tsx|pixel-command-preview\.test\.ts):(\d+)/)?.[1]??0),kind:/AssertionError|expected .* to /i.test(msg)?"ASSERTION":/timeout/i.test(msg)?"TIMEOUT":"OTHER"}));
+          }
+          if(!r.success||r.numFailedTests!==0||r.numPassedTests!==8||r.numTotalTests!==8||(r.testResults??[]).length!==2)process.exit(1);
+          D09_PIXEL_REVIEW
+          test "$failed" = 0
+          echo D09_PIXEL_REVIEW=PASS
       - name: HOP TypeScript
         working-directory: private-site
         shell: bash
@@ -1032,6 +1058,7 @@ jobs:
           test "${{ steps.p1_literary_cold.outcome }}" = success
           test "${{ steps.assistant_context.outcome }}" = success
           test "${{ steps.bound_commands.outcome }}" = success
+          test "${{ steps.pixel_review.outcome }}" = success
       - name: Remove private inputs, site and evidence
         if: always()
         shell: bash
