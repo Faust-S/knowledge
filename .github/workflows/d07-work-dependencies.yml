@@ -2,9 +2,9 @@ name: D07 production journey UX and integrated qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-production-ux/b943280a11d74c13400882a58928773ea6fae1b5'
+      - 'ci/once/d07-production-ux/b943280a11d74c13400882a58928773ea6fae1b5-delivery-r2'
     paths:
-      - '.github/ci-requests/d07-production-ux-b943280a.json'
+      - '.github/ci-requests/d07-production-ux-b943280a-delivery-r2.json'
 permissions:
   contents: read
 concurrency:
@@ -32,10 +32,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-production-ux-b943280a.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-production-ux-b943280a-delivery-r2.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-production-ux-b943280a.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-production-ux-b943280a-delivery-r2.json', encoding='utf-8') as f:
               value = json.load(f)
           assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 production journey UX and integrated qualification","site":"b943280a11d74c13400882a58928773ea6fae1b5","domain":"ffe390681c312b4807cdfb8d9baaee96ce8217ff","siteTree":"a5b47a202fb3beb4bd746a7708fc2bc8fee58b2b","domainTree":"cd84c6375caaa3512b5bcf5bc44ead5d43efd2f4","scope":"production-ux-and-build","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
@@ -306,74 +306,7 @@ jobs:
           test -f "$npmcli"
           sudo unshare --net -- bash -c 'ip link set lo up && exec setpriv --reuid "$1" --regid "$2" --init-groups env PATH="$3" "$4" "$5" run build' -- "$(id -u)" "$(id -g)" "$guard:$PATH" "$nodebin" "$npmcli" > "$RUNNER_TEMP/d07-ordinary-build.log" 2>&1 || {
             echo D07_ORDINARY_BUILD=FAIL
-            grep -E '^D07_PUBLIC_BUILD_STEP_(START|PASS|FAIL)=[a-zA-Z0-9:_-]+$|^D07_FORBIDDEN_ORDINARY_BUILD_TOOL
-        if: always()
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 request/.github/ci-scripts/d07-build-diagnostics.py --self-test
-          if test -d private/site/.git; then python3 request/.github/ci-scripts/d07-build-diagnostics.py; fi
-      - name: Record qualification boundary and numerical build evidence
-        if: always()
-        shell: bash
-        run: |
-          echo D07_RECOVERY_RUNTIME_STEP=${{ steps.recovery.outcome }}
-          echo D07_T3_BUILD_STEP=${{ steps.t3build.outcome }}
-          echo D07_T3_HTTP_AUDIT_STEP=${{ steps.httpaudit.outcome }}
-          python3 - <<'PY'
-          import json,os,re
-          from pathlib import Path
-          root=Path(os.environ['RUNNER_TEMP'])
-          for name in ('platform','baseline','kernel-support','host','t3-build','http-audit'):
-              p=root/('d07-'+name+'.log')
-              if not p.exists(): continue
-              s=p.read_text(encoding='utf-8',errors='replace')
-              # Only explicit error lines and allowlisted code tokens. Metrics
-              # such as D07_METHOD_HOST_REVIEW_REQUIRED=123 are not failures.
-              exact={'SOURCE_PATH_ESCAPE','OUTPUT_MUST_BE_OUTSIDE_WORKTREE','OUTPUT_ALREADY_EXISTS','PREDECESSOR_AUTHORITY_MISMATCH','EXACT_PACKAGE_MISMATCH','EXACT_BASE_MISMATCH','OVERLAY_BASE_MISMATCH','SOURCE_SYMLINK','SUCCESSOR_BYTES_MISMATCH','SUCCESSOR_TREE_MISMATCH','ENOENT','EACCES','ENOSPC','ENOMEM','EEXIST','ENOTDIR','EISDIR'}
-              prefixes=('D07_','T2_','IWXA_','K035_','K036_','FACTORY2_','ERR_')
-              codes=set()
-              for line in s.splitlines():
-                  if re.search(r'(?:Error|Exception)(?:\s*\[[A-Z0-9_]+\])?:|^\s*code:\s*[\'"]|^npm (?:ERR!|error)',line):
-                      for code in re.findall(r'\b[A-Z][A-Z_0-9]{3,100}\b',line):
-                          if code in exact or code.startswith(prefixes): codes.add(code)
-                      m=re.search(r'\b([A-Za-z]+Error|Error|Exception)\b',line)
-                      if m: print('D07_BUILD_EXCEPTION_CLASS='+m.group(1))
-                  if name=='http-audit' and re.fullmatch(r'D07_T3_PREVIEW_[A-Z0-9_]{3,80}',line.strip()):
-                      print('D07_HTTP_AUDIT_DIAGNOSTIC='+line.strip())
-                  if name=='http-audit' and line.startswith('D07_T3_PREVIEW_HTTP=PASS '):
-                      try: http=json.loads(line.split(' ',1)[1])
-                      except ValueError: http={}
-                      if isinstance(http,dict) and http.get('status')=='HTTP_RESOURCE_QUALIFICATION_ONLY':
-                          for k in ('files','bytes'):
-                              if type(http.get(k)) is int: print('D07_HTTP_'+k.upper()+'='+str(http[k]))
-                          for k in ('productionVersion','fixtureVersion'):
-                              if isinstance(http.get(k),str) and re.fullmatch(r'[a-f0-9]{64}',http[k]): print('D07_HTTP_'+k.upper()+'='+http[k])
-                          print('D07_HTTP_DEPLOYMENT_UNCHANGED='+str(http.get('productionUnchanged') is True).lower())
-                  if re.fullmatch(r'D07_CATALOG_[A-Z_]+=\d+|D07_CATALOG_BYTE_ROUNDTRIP=PASS|D07_RUNTIME_DOCUMENTS_EXCLUDED=\d+|D07_RUNTIME_RESEARCH_REPORTS_EXCLUDED=\d+|D07_BUILD_STAGE_(?:START|PASS)=[a-z0-9-]+|D07_INTEGRATED_[A-Z_]+=PASS|D07_PUBLIC_BUILD_STEP_(?:START|PASS)=[a-zA-Z0-9:_-]+',line):
-                      print('D07_BUILD_PROGRESS='+line)
-                  if line.startswith('{') and line.endswith('}'):
-                      try: obj=json.loads(line)
-                      except ValueError: obj={}
-                      if isinstance(obj,dict) and obj.get('moduleId')=='iwxa.domain.uslugovod' and obj.get('sourceScope')=='CANONICAL_DOMAIN_REPO': print('D07_CANONICAL_MODULE_STAGED=PASS')
-              for code in sorted(codes)[:30]: print('D07_BUILD_DIAGNOSTIC='+code)
-              for name in ('stage-t2-external-module.mjs','materialize-k035-atomic-graph-successor.mjs','materialize-k036-atomic-graph-qualified.mjs','factory2-k035-source-materializer.mjs','prepare-d07-t3-host.mjs','build-d07-integrated-site.mjs'):
-                  if re.search(re.escape(name)+r':\d+:\d+',s): print('D07_BUILD_STACK_SOURCE='+name)
-              for line in s.splitlines():
-                  if line.startswith('{') and line.endswith('}'):
-                      try: value=json.loads(line)
-                      except ValueError: continue
-                      if value.get('status')=='D07_T3_LOCAL_DIST_BUILT_NOT_PRODUCT_ACCEPTED':
-                          for k in ('baselineRoutes','professionalCards'):
-                              if type(value.get(k)) is int: print('D07_BUILD_'+k.upper()+'='+str(value[k]))
-                          for k in ('files','pages'):
-                              if type(value.get('offline',{}).get(k)) is int: print('D07_OFFLINE_'+k.upper()+'='+str(value['offline'][k]))
-                          print('D07_SHARED_ENGINE='+str(value.get('sharedEngine') is True).lower())
-          PY
-          echo D07_BROWSER_ACCEPTANCE=NOT_RUN
-          echo D07_PRODUCT_ACCEPTED=false
-          echo D07_PLAINTEXT_ARTIFACT_PUBLICATION=NONE
- "$RUNNER_TEMP/d07-ordinary-build.log" | tail -20 || true
+            grep -E '^D07_PUBLIC_BUILD_STEP_(START|PASS|FAIL)=[a-zA-Z0-9:_-]+$|^D07_FORBIDDEN_ORDINARY_BUILD_TOOL$' "$RUNNER_TEMP/d07-ordinary-build.log" | tail -20 || true
             grep -oE 'D07_[A-Z0-9_]{5,80}' "$RUNNER_TEMP/d07-ordinary-build.log" | sort -u | tail -15 || true
             exit 1
           }
@@ -499,4 +432,4 @@ jobs:
           PY
           echo D07_BROWSER_ACCEPTANCE=NOT_RUN
           echo D07_PRODUCT_ACCEPTED=false
-          echo D07_ARTIFACT_PUBLICATION=NONE
+          echo D07_PLAINTEXT_ARTIFACT_PUBLICATION=NONE
