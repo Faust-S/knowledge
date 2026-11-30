@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import stat
 from pathlib import Path
 
 SOURCE = 'theory/synthesis'
@@ -14,12 +15,62 @@ GUARD = SOURCE + '/verify_matrix_regeneration.py'
 PROFESSIONAL = SOURCE + '/verify_p01_professional_capital.py'
 GENERATOR = SOURCE + '/build_concordance.py'
 
+class QualificationError(ValueError):
+    pass
+
 def require(ok, label):
     if not ok:
-        raise ValueError(label)
+        raise QualificationError(label)
+
+def git_bytes(root, *args):
+    return subprocess.check_output(['git', '--no-optional-locks', '-C', str(root), *args], stderr=subprocess.DEVNULL)
 
 def git(root, *args):
-    return subprocess.check_output(['git', '-C', str(root), *args], stderr=subprocess.DEVNULL).decode().strip()
+    return git_bytes(root,*args).decode().strip()
+
+def verify_checkout(root, revision, label):
+    """Prove exact tracked bytes even when Git clean filters report normalization drift."""
+    require(git(root,'rev-parse','HEAD') == revision, 'source identity')
+    print('AKIS_'+label+'_HEAD=PASS', flush=True)
+    require(git(root,'rev-parse','--is-shallow-repository') == 'false', 'shallow original history')
+    print('AKIS_'+label+'_HISTORY=PASS', flush=True)
+    committed = {}
+    for item in git_bytes(root,'ls-tree','-r','-z','--full-tree',revision).split(b'\0'):
+        if not item: continue
+        meta,name = item.split(b'\t',1)
+        mode,kind,sha = meta.split()
+        require(kind == b'blob' and mode in (b'100644', b'100755'), 'unsupported tracked kind')
+        committed[name] = (mode, sha)
+    index = {}
+    for item in git_bytes(root,'ls-files','--stage','-z').split(b'\0'):
+        if not item: continue
+        meta,name = item.split(b'\t',1)
+        mode,sha,stage = meta.split()
+        require(stage == b'0' and name not in index,'invalid index stage')
+        index[name] = (mode,sha)
+    require(committed == index, 'index differs from commit')
+    print('AKIS_'+label+'_INDEX=PASS', flush=True)
+    mismatches = 0
+    for name,(mode,sha) in committed.items():
+        p = root / os.fsdecode(name)
+        if not p.is_file() or p.is_symlink():
+            mismatches += 1
+            continue
+        raw = p.read_bytes()
+        actual = hashlib.sha1(f'blob {len(raw)}\0'.encode('ascii') + raw).hexdigest().encode('ascii')
+        executable = bool(p.stat().st_mode & stat.S_IXUSR)
+        if actual != sha or executable != (mode == b'100755'):
+            mismatches += 1
+    print(f'AKIS_{label}_TRACKED_BYTES={len(committed)-mismatches}/{len(committed)}', flush=True)
+    require(mismatches == 0, 'tracked bytes or mode differ')
+    untracked = [x for x in git_bytes(root,'ls-files','--others','-z').split(b'\0') if x]
+    print(f'AKIS_{label}_UNTRACKED={len(untracked)}',flush=True)
+    require(not untracked, 'untracked checkout files')
+    # Status is diagnostic only; raw blobs, modes, index, and extra files above
+    # are the authoritative non-destructive checks.
+    reported = [x for x in git_bytes(root,'status','--porcelain','-z','--untracked-files=all').split(b'\0') if x]
+    print(f'AKIS_{label}_STATUS_RECORDS={len(reported)}',flush=True)
+    return len(committed)
 
 def aggregate(name, result, keys):
     fields = []
@@ -111,9 +162,7 @@ def main():
     root = Path(sys.argv[1]).resolve()
     revision, phase = sys.argv[2:]
     require(re.fullmatch('[0-9a-f]{40}', revision) is not None, 'bad pin')
-    require(git(root,'rev-parse','HEAD') == revision, 'source identity')
-    require(git(root,'rev-parse','--is-shallow-repository') == 'false', 'shallow original history')
-    require(not git(root,'status','--porcelain','--untracked-files=all'), 'dirty checkout')
+    verify_checkout(root, revision, 'BEFORE')
     original = hashlib.sha256((root/MATRIX).read_bytes()).digest()
     print('AKIS_SOURCE_IDENTITY=PASS', flush=True)
     result = False
@@ -121,13 +170,20 @@ def main():
         with tempfile.TemporaryDirectory(prefix='akis-native-', dir=os.environ['RUNNER_TEMP']) as tmp:
             result = {'source':source,'projections':projections,'regeneration':regeneration}[phase](root,Path(tmp))
     finally:
-        unchanged = original == hashlib.sha256((root/MATRIX).read_bytes()).digest() and not git(root,'status','--porcelain','--untracked-files=all')
+        unchanged = original == hashlib.sha256((root/MATRIX).read_bytes()).digest()
+        try:
+            verify_checkout(root, revision, 'AFTER')
+        except (ValueError, OSError, subprocess.CalledProcessError):
+            unchanged = False
         print('AKIS_ORIGINAL_UNCHANGED='+('PASS' if unchanged else 'FAIL'), flush=True)
     return 0 if result and unchanged else 1
 
 if __name__ == '__main__':
     try:
         sys.exit(main())
-    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError, AssertionError):
-        print('AKIS_HARNESS=FAIL', flush=True)
+    except QualificationError as error:
+        print('AKIS_HARNESS=FAIL '+str(error), flush=True)
+        sys.exit(1)
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError, AssertionError) as error:
+        print('AKIS_HARNESS=FAIL '+type(error).__name__, flush=True)
         sys.exit(1)
