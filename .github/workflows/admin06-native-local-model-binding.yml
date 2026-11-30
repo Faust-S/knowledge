@@ -1,0 +1,169 @@
+name: Admin Center 0.6 isolated native Agent local model binding
+on:
+  push:
+    branches: ['ci/once/kernel-protected-history-candidate/2a85af7bb28c84eba3e2a69f4191707d3347c107']
+    paths: ['.github/workflows/admin06-native-local-model-binding.yml']
+permissions:
+  contents: read
+concurrency:
+  group: admin06-native-local-model-binding
+  cancel-in-progress: false
+env:
+  AGENT_PIN: 'e77b4c28dbfaf74124a6af31dc682da1bf03bc2a'
+  WITNESS_PIN: '237b4a699d1b3dcc79900a4b44232fbe3c5ccb8f'
+  OLLAMA_VERSION: '0.34.1'
+  OLLAMA_WINDOWS_SHA: '428c94622a04764b318ddf13a061898edf69e32ffa896f638ed6015fd3f33288'
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  PIP_DISABLE_PIP_VERSION_CHECK: '1'
+jobs:
+  binding:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.WITNESS_PIN }}
+          path: witness
+          persist-credentials: false
+          sparse-checkout: |
+            packages/t3-core/tests/admin06-native-signed-role-worker.py
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-personal-agent
+          ref: ${{ env.AGENT_PIN }}
+          path: private-agent
+          token: ${{ secrets.AGENT || secrets.DOMEN || secrets.T3 }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact source and real Agent dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if((& git -C witness rev-parse HEAD).Trim() -cne $env:WITNESS_PIN -or (& git -C private-agent rev-parse HEAD).Trim() -cne $env:AGENT_PIN){throw 'ADMIN06_BINDING_PIN_CHANGED'}
+          & python -m pip install -r private-agent/requirements.txt *> (Join-Path $env:RUNNER_TEMP 'admin06-binding-deps-private.log')
+          if($LASTEXITCODE -ne 0){throw 'ADMIN06_BINDING_DEPS_FAIL'}
+          & python -m py_compile witness/packages/t3-core/tests/admin06-native-signed-role-worker.py
+          if($LASTEXITCODE -ne 0){throw 'ADMIN06_BINDING_SYNTAX_FAIL'}
+      - name: Verify exact public Windows Ollama runtime and actual local model weights
+        shell: pwsh
+        timeout-minutes: 25
+        run: |
+          $ErrorActionPreference='Stop'
+          $root=Join-Path $env:RUNNER_TEMP 'admin06-native-real-model'
+          New-Item -ItemType Directory -Path $root | Out-Null
+          $runtime=Join-Path $root 'runtime'
+          $models=Join-Path $root 'models'
+          New-Item -ItemType Directory -Path $runtime,$models | Out-Null
+          $archive=Join-Path $root 'ollama.zip'
+          $url="https://github.com/ollama/ollama/releases/download/v$env:OLLAMA_VERSION/ollama-windows-amd64.zip"
+          & curl.exe --fail --location --retry 2 --max-time 900 --silent --show-error $url --output $archive
+          if($LASTEXITCODE -ne 0){throw 'ADMIN06_OLLAMA_DOWNLOAD_FAIL'}
+          if((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -cne $env:OLLAMA_WINDOWS_SHA){throw 'ADMIN06_OLLAMA_RUNTIME_SHA_CHANGED'}
+          & tar.exe -xf $archive -C $runtime
+          if($LASTEXITCODE -ne 0){throw 'ADMIN06_OLLAMA_EXTRACT_FAIL'}
+          Remove-Item -LiteralPath $archive -Force
+          $executables=@(Get-ChildItem -LiteralPath $runtime -Recurse -File -Filter ollama.exe)
+          if($executables.Count -ne 1){throw 'ADMIN06_OLLAMA_EXECUTABLE_REQUIRED'}
+          $ollama=$executables[0].FullName
+          if(Get-NetTCPConnection -LocalPort 11434 -State Listen -ErrorAction SilentlyContinue){throw 'ADMIN06_OLLAMA_ENDPOINT_NOT_EXCLUSIVE'}
+          $env:OLLAMA_HOST='127.0.0.1:11434'
+          $env:OLLAMA_MODELS=$models
+          $env:OLLAMA_NUM_PARALLEL='1'
+          $env:OLLAMA_KEEP_ALIVE='0'
+          $env:CUDA_VISIBLE_DEVICES='-1'
+          $env:ROCR_VISIBLE_DEVICES='-1'
+          $process=Start-Process -FilePath $ollama -ArgumentList 'serve' -WorkingDirectory $executables[0].DirectoryName -WindowStyle Hidden -RedirectStandardOutput (Join-Path $root 'runtime-out.log') -RedirectStandardError (Join-Path $root 'runtime-err.log') -PassThru
+          @{pid=$process.Id;exe=$ollama}|ConvertTo-Json -Compress|Set-Content -LiteralPath (Join-Path $root 'process.json') -Encoding utf8
+          $version=$null
+          for($i=0;$i -lt 90;$i++){
+            try{$version=Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/version' -TimeoutSec 2;break}catch{Start-Sleep -Seconds 1}
+          }
+          if($version.version -cne $env:OLLAMA_VERSION -or $process.HasExited){throw 'ADMIN06_OLLAMA_RUNTIME_NOT_READY'}
+          $listeners=@(Get-NetTCPConnection -LocalPort 11434 -State Listen -ErrorAction Stop)
+          if(!$listeners.Count -or @($listeners|Where-Object {$_.OwningProcess -ne $process.Id -or $_.LocalAddress -ne '127.0.0.1'}).Count){throw 'ADMIN06_OLLAMA_LISTENER_IDENTITY_CHANGED'}
+          & $ollama pull 'qwen3:0.6b' *> (Join-Path $root 'pull.log')
+          if($LASTEXITCODE -ne 0){throw 'ADMIN06_OLLAMA_MODEL_PULL_FAIL'}
+          $catalog=Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 10
+          $rows=@($catalog.models|Where-Object {$_.name -ceq 'qwen3:0.6b'})
+          if($rows.Count -ne 1 -or $rows[0].size -le 100000000 -or $rows[0].digest -cnotmatch '^[a-f0-9]{64}$'){throw 'ADMIN06_OLLAMA_REAL_WEIGHTS_REQUIRED'}
+          "ADMIN06_NATIVE_REAL_MODEL_DIGEST=$($rows[0].digest)"|Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host 'ADMIN06_NATIVE_REAL_LOCAL_WEIGHTS=PASS'
+      - name: Isolate model source and persisted selection using the same native child environment
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $env:ADMIN06_BINDING_PYTHON=(Get-Command python).Source
+          $env:ADMIN06_BINDING_AGENT=(Resolve-Path 'private-agent').Path
+          $env:ADMIN06_BINDING_DRIVER=(Resolve-Path 'witness/packages/t3-core/tests/admin06-native-signed-role-worker.py').Path
+          $env:ADMIN06_BINDING_ROOT=Join-Path $env:RUNNER_TEMP 'admin06-binding-probe'
+          New-Item -ItemType Directory -Path $env:ADMIN06_BINDING_ROOT | Out-Null
+          @'
+          import {spawnSync} from 'node:child_process';
+          import assert from 'node:assert/strict';
+          const env={};
+          for(const k of ['PATH','Path','SystemRoot','WINDIR','USERPROFILE','APPDATA','LOCALAPPDATA',
+           'HOMEDRIVE','HOMEPATH','HOME','PSModulePath','ComSpec','ProgramData','PATHEXT',
+           'TEMP','TMP','COMPUTERNAME','USERNAME','USERDOMAIN','NUMBER_OF_PROCESSORS','PROCESSOR_ARCHITECTURE']){
+            if(process.env[k])env[k]=process.env[k];
+          }
+          Object.assign(env,{PYTHONPATH:process.env.ADMIN06_BINDING_AGENT,
+            PYTHONUTF8:'1',PYTHONDONTWRITEBYTECODE:'1',PYTHONNOUSERSITE:'1',
+            ADMIN06_NATIVE_ROLE_AGENT_ROOT:process.env.ADMIN06_BINDING_AGENT,
+            ADMIN06_NATIVE_ROLE_WORKER_MODE:'MODEL_BINDING_PROBE',
+            ADMIN06_NATIVE_MODEL_PROBE_ROOT:process.env.ADMIN06_BINDING_ROOT,
+            ADMIN06_NATIVE_REAL_MODEL_DIGEST:process.env.ADMIN06_NATIVE_REAL_MODEL_DIGEST,
+            IWXA_OLLAMA_BASE_URL:'http://127.0.0.1:11434',IWXA_OLLAMA_MODEL:'qwen3:0.6b'});
+          assert.match(env.ADMIN06_NATIVE_REAL_MODEL_DIGEST,/^[a-f0-9]{64}$/);
+          for(const outcome of ['FRESH','COLD']){
+            const result=spawnSync(process.env.ADMIN06_BINDING_PYTHON,[process.env.ADMIN06_BINDING_DRIVER],
+              {env,cwd:process.env.ADMIN06_BINDING_ROOT,encoding:'utf8',windowsHide:true,timeout:120000,maxBuffer:1048576});
+            if(result.status!==0){
+              for(const l of (result.stdout??'').split(/\r?\n/)){
+                if(/^ADMIN06_NATIVE_ROLE_WORKER_FAILURE(?:_PHASE)? [A-Z0-9_]{3,120}$/.test(l))console.log(l);
+              }
+              console.log('ADMIN06_BINDING_PROCESS_'+(result.error?.code==='ETIMEDOUT'?'TIMEOUT':'FAIL'));
+              process.exit(1);
+            }
+            let receipt;
+            try{receipt=JSON.parse(result.stdout.trim());}catch{throw Error('ADMIN06_BINDING_RECEIPT_INVALID');}
+            assert.ok(receipt.verified===true&&receipt.mode==='MODEL_BINDING_PROBE'&&receipt.outcome===outcome,
+              'ADMIN06_BINDING_RECEIPT_CHANGED');
+            console.log('ADMIN06_NATIVE_MODEL_BINDING_'+outcome+'=PASS');
+          }
+          '@ | & node --input-type=module
+          if($LASTEXITCODE -ne 0){throw 'ADMIN06_NATIVE_MODEL_BINDING_HOLD'}
+      - name: Stop only the qualification model runtime and remove its disposable files
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $root=Join-Path $env:RUNNER_TEMP 'admin06-native-real-model'
+          $receipt=Join-Path $root 'process.json'
+          if(Test-Path -LiteralPath $receipt){
+            $saved=Get-Content -LiteralPath $receipt -Raw|ConvertFrom-Json
+            $proc=Get-Process -Id $saved.pid -ErrorAction SilentlyContinue
+            if($proc){
+              if($proc.Path -ne $saved.exe -or !$proc.Path.StartsWith($root+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){throw 'ADMIN06_OLLAMA_CLEANUP_IDENTITY_CHANGED'}
+              & taskkill.exe /PID $saved.pid /T /F *> $null
+              if($LASTEXITCODE -ne 0 -and (Get-Process -Id $saved.pid -ErrorAction SilentlyContinue)){throw 'ADMIN06_OLLAMA_STOP_FAIL'}
+              Start-Sleep -Seconds 2
+            }
+          }
+          if(Test-Path -LiteralPath $root){Remove-Item -LiteralPath $root -Recurse -Force}
+          if(Test-Path -LiteralPath $root){throw 'ADMIN06_OLLAMA_CLEANUP_FAIL'}
+      - name: Remove private source and diagnostic state
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          foreach($full in @((Join-Path $env:GITHUB_WORKSPACE 'private-agent'),(Join-Path $env:RUNNER_TEMP 'admin06-binding-probe'),(Join-Path $env:RUNNER_TEMP 'admin06-binding-deps-private.log'))){
+            if(Test-Path -LiteralPath $full){Remove-Item -LiteralPath $full -Recurse -Force}
+            if(Test-Path -LiteralPath $full){throw 'ADMIN06_BINDING_CLEANUP_FAILED'}
+          }
