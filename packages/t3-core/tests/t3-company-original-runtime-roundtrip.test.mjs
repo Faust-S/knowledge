@@ -35,6 +35,8 @@ const artifactId='iwxa-kernel-k036-same-store-history-20261019-qualified.1';
 // This is a source witness, not the installed signed-holder ceremony:
 // the original Kernel and Exchange are real; admission is still a fixture.
 const bridgePath=process.env.IWXA_COMPANY_TEST_COLD_MANAGEMENT_SOURCE;
+const nativeRoles=process.env.IWXA_COMPANY_TEST_NATIVE_SIGNED_ROLES==='1';
+assert.ok(!(nativeRoles&&bridgePath),'SELECT_ONE_EXACT_QUALIFICATION_ROUTE');
 const bridge=bridgePath?JSON.parse(readFileSync(bridgePath,'utf8')):null;
 const sha=s=>createHash('sha256').update(s).digest('hex');
 if(bridge){
@@ -222,7 +224,7 @@ test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product
       const productStage={runtime,serviceId,origin,dist,db:new idb.IDBFactory(),domain:json(dist,'_iwxa/domain.json'),current:json(dist,'_iwxa/current.json')};
       staged.push(productStage);return productStage;
     }
-    const source=await stage('agent'),recipient=await stage('admin');
+    const source=nativeRoles?null:await stage('agent'),recipient=await stage('admin');
     const third=bridge?await stage('agent-third'):null;
     if(third)assert.ok(source.db!==recipient.db&&source.db!==third.db&&recipient.db!==third.db);
     setGlobal('fetch',async(input)=>{
@@ -266,6 +268,19 @@ test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product
           validUntil:new Date(Date.now()+60000).toISOString()}),verifyDecisionBinding:()=>true};
       const bound=createSubjectKernelBinding({kernel,access,previewSession:{},corporateBusinessExchange:true});
       return {product,exchange,kernel,bound,context,access};
+    }
+    if(nativeRoles){
+      const original=await activate(recipient);
+      const kernel={...original.kernel,
+        createWorkspace:(...args)=>original.product.t1.createWorkspace(...args),
+        putObject:(...args)=>original.product.t1.putObject(...args),
+        getObject:async(...args)=>{
+          try{return await original.product.t1.getObject(...args);}
+          catch(error){if(error?.code==='OBJECT_NOT_FOUND')return null;throw error;}
+        }};
+      const {qualifyNativeSignedRoles}=await import('./admin06-native-signed-roles.mjs');
+      await qualifyNativeSignedRoles({kernel,workRoot:join(tmp,'native-roles')});
+      return;
     }
     const a=await activate(source);
     await a.product.t1.createWorkspace({workspace_id:ws,profile:'generic'});
