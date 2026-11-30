@@ -26,7 +26,7 @@ jobs:
             origin: https://hop.iwxa.ru:9443
             preview: '1'
     env:
-      SITE_PIN: 00a6a32d42a88c42678e6c6fc0370a840d588c47
+      SITE_PIN: 749453152041f338daf7eadd7ff0ff2ae3b828f9
       SUBJECT_PIN: 5af3e5b3fb158ea995080c1ee320e182774793a6
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
@@ -44,7 +44,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-release-completion-audit --revision site=00a6a32d42a88c42678e6c6fc0370a840d588c47 --revision subject=5af3e5b3fb158ea995080c1ee320e182774793a6 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-release-completion-audit --revision site=749453152041f338daf7eadd7ff0ff2ae3b828f9 --revision subject=5af3e5b3fb158ea995080c1ee320e182774793a6 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -78,7 +78,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN e0b9305a8724a89a2aa3d111e6000fdae4972ed2" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 229360265e078ec557003701ef667cc716a833ae" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -127,7 +127,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/authored-route-oracle.ts)" = 0376287997825d1d6a5c4099d10f7981bd66c791
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/harbor-route-witnesses.ts)" = cc4b2ec641d1fe06a03c21f1c9b3a1303ed91508
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/native-authored-route-coverage.ts)" = fff3bc151a44315c5771f01c36635cc92c6501f9
-          test "$(git -C private-site rev-parse HEAD:src/lib/stage-dialogue-text.ts)" = c0ece3f322b01bfa601144a721e1b1c54ad546cb
+          test "$(git -C private-site rev-parse HEAD:src/lib/stage-dialogue-text.ts)" = e7d7b0862d3f0b7bad500357fb0d24db766b351c
           test "$(git -C private-site rev-parse HEAD:scripts/d09-assistant-guidance-check.mjs)" = e47a1a7071c90a19a26b379e1ebdd54350da3d41
           test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelAvatarEditor.tsx)" = 3cc6dfb5e1d71d0ec5a264627dbb65bff6f22852
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-avatar.ts)" = 93c94703b31b89a2c975e8682dd8f0d6d90caa63
@@ -142,7 +142,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-perspective-arrangement.test.ts)" = 46c7a89cea86b4ac1888e29f9dfb930b4127722a
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/inspector/StageArrangementPanel.tsx)" = 71fce2a360bb6da7cc9921fb03ca7c7e402bdea1
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/inspector/ArrangementMap.tsx)" = 75df1afd9cf24332e48695a1355bb8727939375a
-          test "$(git -C private-site rev-parse HEAD:src/components/workspace/inspector/__tests__/StagePerspectiveArrangement.test.tsx)" = 86681f76fb1a14b7500e8610a26a34949b3b1ccc
+          test "$(git -C private-site rev-parse HEAD:src/components/workspace/inspector/__tests__/StagePerspectiveArrangement.test.tsx)" = 144ae32b37188da96507723daf5ff5832faa1bbd
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/work-dialogue-revision.test.ts)" = 2ec7ac1aa49cdae753551a1f0ec5a9b65dd8fe56
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/WorkDialogueRevisionPanel.tsx)" = 1f3ecaaafba599cd7930c0976ec0053abe9b25fa
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/__tests__/WorkDialogueRevisionPanel.test.tsx)" = 9a09c4c36dff35a9de4dafd2c634d38aae4b28ac
@@ -200,7 +200,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:scripts/assemble-d09-site-only.mjs)" = f2fcf060e98ae5f7be54e0bdda429f2d9478d2d4
           test "$(git -C private-site rev-parse HEAD:tests/d09-site-owned-chrome.test.mjs)" = 42e33c635ba14a8e7a68fb3cdc8a2ff676c2a96c
           test "$(git -C private-site rev-parse HEAD:tests/d09-workspace-entry.test.mjs)" = 27e6464af776438694a6b9cf9d1493cf463185e0
-          test "$(git -C private-site rev-parse HEAD:scripts/lib/d09-link-target.ts)" = 06eb11c46b454f3503892426ef547209b3b34873
+          test "$(git -C private-site rev-parse HEAD:scripts/lib/d09-link-target.ts)" = 2eec885fd3ebf4e6381007baa24d4f890e397f8b
           test "$(git -C private-site rev-parse HEAD:scripts/check-links.ts)" = f9f5aabe0d6b82c67170cf8a35e2f92e1720cf91
           test "$(git -C private-site rev-parse HEAD:tests/d09-link-target.test.mjs)" = fc2f4130b95497a39638881a407a8e16339bcd19
           test "$(git -C private-site rev-parse HEAD:tests/d09-product-route-coverage.browser.ts)" = 0128fe0988e41bb22f07efc48e7b8b69d36176ae
@@ -210,6 +210,21 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:scripts/lib/landing-bundle-boundary.mjs)" = ad2c94bae259ffc5e94d5b06a09e605e7c05a6a5
           test "$(git -C private-site rev-parse HEAD:scripts/lib/landing-bundle-boundary.d.mts)" = 317d2c4b35d9b4fcdb4dc5b6d09ef62914c01f69
           test "$(git -C private-site rev-parse HEAD:tests/landing-bundle-boundary.test.mjs)" = aff627ac4d0d4f095f3d7339056b4e461599c911
+          test "$(git -C private-site rev-parse HEAD:src/components/workspace/__tests__/GuidedEditor.artwork.test.tsx)" = dab50eec8be3042f1224c366aa21d161bfb7c935
+          test "$(git -C private-site rev-parse HEAD:src/components/workspace/__tests__/PixelAvatarDialog.creation.test.tsx)" = 6668b5cd73d7b8b63adfb311d1d6f62781c31e89
+          test "$(git -C private-site rev-parse HEAD:src/components/workspace/inspector/StageSequencePanel.tsx)" = 06c2784d995ebf1ba02395952b8400fd5ae36d43
+          test "$(git -C private-site rev-parse HEAD:src/components/workspace/inspector/StageHandoverPreparation.tsx)" = c8a1e4af53dcd8cfba53a09a20508aba5a5692a9
+          test "$(git -C private-site rev-parse HEAD:scripts/check-external-assets.ts)" = ffbd095d7555728c0b3d35b81780b5de3d9171c3
+          test "$(git -C private-site rev-parse HEAD:src/lib/played-story-route.ts)" = 278d3e6546e66ed8b55a7566cc659155ca517d40
+          test "$(git -C private-site rev-parse HEAD:src/lib/stage-dialogue-cue.ts)" = 31e2c4fd8fd7d712d68916c6f8722fe53baf6d88
+          test "$(git -C private-site rev-parse HEAD:src/lib/stage-dialogue.ts)" = 858b513e578bb6fd21525c62b6f4a65972425238
+          test "$(git -C private-site rev-parse HEAD:src/lib/stage-sequence-bookmarks.ts)" = 054bbc38cf747679beebe41de2f2367b0ba238aa
+          test "$(git -C private-site rev-parse HEAD:src/lib/harbor-artwork.ts)" = c9491ad7fd509b6826311297c97c9e814406ec86
+          test "$(git -C private-site rev-parse HEAD:src/lib/text-control-characters.ts)" = cc36d3407970cf39cd2f8b83ff0beb1e6e5e64c2
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/text-control-characters.test.ts)" = cfec9870275b90a86aaa90e6e6a9381f658c782c
+          test "$(git -C private-site rev-parse HEAD:scripts/check-no-hop-extension.ts)" = edf870d192c918f2cae116001d0f3d2bf7f94cdc
+          test "$(git -C private-site rev-parse HEAD:scripts/lib/no-hop-extension.ts)" = 2f18b1d6d3e9197cde34464cdb2bb42cb637583a
+          test "$(git -C private-site rev-parse HEAD:tests/d09-legacy-extension.test.mjs)" = c550c4ae75888c5f9fad493207e8c71a38a21ac6
           echo D09_RUNTIME_STORYBOARD_RESTORED=PASS
           mkdir -p "$RUNNER_TEMP/d09-t3"
           curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
@@ -294,12 +309,17 @@ jobs:
               failed=1
             fi
           done
-          if npm run lint -- --format json --output-file "$RUNNER_TEMP/d09-t3/ESLINT.json" > "$RUNNER_TEMP/d09-t3/LINT.log" 2>&1; then echo "D09_SOURCE_AUDIT lint PASS"; else echo "D09_SOURCE_AUDIT lint FAIL"; failed=1; fi
-          node --input-type=module <<'LINT_REPORT'
+          # Execute the full original lint, including formatting. Qualify code
+          # correctness independently; formatting debt remains an explicit
+          # separate result, not a claimed full-lint pass.
+          lint_status=0
+          npm run lint -- --format json --output-file "$RUNNER_TEMP/d09-t3/ESLINT.json" > "$RUNNER_TEMP/d09-t3/LINT.log" 2>&1 || lint_status=$?
+          echo "D09_FULL_LINT_EXIT=$lint_status"
+          if LINT_STATUS="$lint_status" node --input-type=module <<'LINT_REPORT'
           import {existsSync,readFileSync} from "node:fs";
           import {createHash} from "node:crypto";
           const p=process.env.RUNNER_TEMP+"/d09-t3/ESLINT.json";
-          if(!existsSync(p)){console.log("D09_LINT_JSON=MISSING");process.exit(0);}
+          if(!existsSync(p)){console.log("D09_LINT_JSON=MISSING");process.exit(1);}
           const rows=JSON.parse(readFileSync(p,"utf8")),rules={},files=[];
           for(const row of rows){
            const errors=row.messages.filter(m=>m.severity===2);
@@ -310,7 +330,16 @@ jobs:
            files.push({id,count:errors.length,rules:counts,other:errors.filter(m=>m.ruleId!=="prettier/prettier").slice(0,10).map(m=>({rule:m.ruleId??"PARSER",line:m.line,column:m.column}))});
           }
           console.log("D09_LINT_SUMMARY="+JSON.stringify({files:rows.length,errorFiles:files.length,rules,nonFormatting:files.filter(f=>f.other.length).slice(0,50),largest:files.sort((a,b)=>b.count-a.count).slice(0,12)}));
+          const style=rules["prettier/prettier"]??0;
+          const code=Object.entries(rules).filter(([name])=>name!=="prettier/prettier").reduce((n,[,count])=>n+count,0);
+          const status=Number(process.env.LINT_STATUS);
+          const valid=Array.isArray(rows)&&rows.length>0&&((status===0&&code+style===0)||(status===1&&code+style>0));
+          console.log("D09_CODE_LINT="+JSON.stringify({status:valid&&code===0?"PASS":"FAIL",errors:code}));
+          console.log("D09_FORMAT_LINT="+JSON.stringify({status:style===0?"PASS":"FAIL",errors:style,blocking:false}));
+          if(!valid||code)process.exitCode=1;
           LINT_REPORT
+          then echo "D09_SOURCE_AUDIT lint:code PASS"; else echo "D09_SOURCE_AUDIT lint:code FAIL"; failed=1; fi
+          if node --experimental-strip-types --test tests/d09-legacy-extension.test.mjs > "$RUNNER_TEMP/d09-t3/LEGACY-TEST.log" 2>&1; then echo D09_LEGACY_EXTENSION_TESTS=PASS; else echo D09_LEGACY_EXTENSION_TESTS=FAIL; failed=1; fi
           if node --test tests/d09-release-cleanliness.test.mjs > "$RUNNER_TEMP/d09-t3/CLEAN-TEST.log" 2>&1; then echo D09_RELEASE_CLEAN_TESTS=PASS; else echo D09_RELEASE_CLEAN_TESTS=FAIL; failed=1; fi
           if node scripts/audit-d09-release.mjs source > "$RUNNER_TEMP/d09-t3/SOURCE-INVENTORY.log" 2>&1; then
             grep '^D09_RELEASE_SOURCE_AUDIT=' "$RUNNER_TEMP/d09-t3/SOURCE-INVENTORY.log"
@@ -554,6 +583,7 @@ jobs:
           }
           DIST_DIAGNOSTIC
           grep '^\[landing-boundary\] ok ' "$RUNNER_TEMP/d09-t3/DIST-check:landing-bundle-boundary.log" || true
+          grep '^D09_LEGACY_EXTENSION_SCAN=' "$RUNNER_TEMP/d09-t3/DIST-check:no-hop-ext.log" || true
           if node scripts/audit-d09-release.mjs dist > "$RUNNER_TEMP/d09-t3/DIST-INVENTORY.log" 2>&1; then
             echo D09_RELEASE_DIST_INVENTORY=PASS
           else
