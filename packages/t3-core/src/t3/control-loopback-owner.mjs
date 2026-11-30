@@ -2,7 +2,7 @@
 // Private Control/AccessRegistry/signers remain in the trusted local process.
 // This is an AppShell owner port, never an issuer, grant cache or new Kernel.
 // Only a trusted, explicitly compiled signed-workspace entry imports it.
-import {WORKFLOW_ROUTE_VERBS} from "./workspace-method-route-port.mjs";
+import {WORKFLOW_ROUTE_VERBS,workflowRouteOutcomeUnknown} from "./workspace-method-route-port.mjs";
 const LOCAL=/^https?:\/\/127\.0\.0\.1:[0-9]{1,5}$/;
 const TOKEN=/^[A-Za-z0-9_-]{40,128}$/;
 const KINDS=new Set(["kernel","activity"]);
@@ -295,11 +295,11 @@ export function createControlLoopbackOwner({origin,token,fetchImpl=globalThis.fe
     check(WORKFLOW_ROUTE_VERBS.includes(verb)&&validObject(payload),
       "T3_METHOD_ROUTE_REQUEST_INVALID");
     const epoch=await getEpoch();requireGeneration(generation);
-    const maySave=verb==="createPersonalDraft";
-    const lost=maySave?"T3_METHOD_DRAFT_OUTCOME_UNKNOWN":"T3_METHOD_ROUTE_OWNER_UNAVAILABLE";
+    const unknown=workflowRouteOutcomeUnknown(verb),maySave=unknown!==null;
+    const lost=unknown??"T3_METHOD_ROUTE_OWNER_UNAVAILABLE";
     const assertLive=()=>{
       if(invalidationLost||generation!==selectionGeneration)
-        fail(maySave?"T3_METHOD_DRAFT_OUTCOME_UNKNOWN":"STALE_CONTEXT_OPERATION");
+        fail(unknown??"STALE_CONTEXT_OPERATION");
     };
     let response;
     try{response=await fetchImpl(origin+"/api/t3/native-workflow",{
@@ -314,7 +314,7 @@ export function createControlLoopbackOwner({origin,token,fetchImpl=globalThis.fe
       try{const body=await response.json();
         if(typeof body?.error==="string"&&/^[A-Z0-9_]{5,100}$/.test(body.error))code=body.error;
       }catch{}
-      assertLive();fail(maySave?"T3_METHOD_DRAFT_OUTCOME_UNKNOWN":code);
+      assertLive();fail(unknown??code);
     }
     let body;
     try{body=await response.json();}catch{fail(lost);}

@@ -9,7 +9,8 @@ import {openProtectedProjectProcessReadOwner,openProtectedProjectProcessWriteOwn
   assertProtectedProjectProcessGraphCommit} from '../modules/base/owners/project-process-protected-persistence.mjs';
 import {projectProcessSourceActivationGateStatus} from '../modules/base/owners/project-process-source-owner.mjs';
 import {readWorkspaceMethodFromSourceOwner} from '../modules/base/owners/project-process-method-readback.mjs';
-import {WORKFLOW_ROUTE_READER_METHODS} from './workspace-method-route-port.mjs';
+import {WORKFLOW_ROUTE_READER_METHODS,WORKFLOW_ROUTE_AUTHORING_METHODS} from './workspace-method-route-port.mjs';
+import {createWorkspaceMethodAuthoringPort} from './workspace-method-authoring.mjs';
 import {compareWorkspaceMethodWithCreation,compareWorkspaceMethodWithOrigin} from '../modules/base/owners/project-process-method-comparison.mjs';
 import {runOriginalWorkspaceMethodAlternative,reopenOriginalSavedWorkspaceMethodAlternative} from './workspace-method-alternative-lifecycle.mjs';
 import { inspectWorkspaceMethodAgentPredecessorResults,readWorkspaceMethodInputOverview,
@@ -572,7 +573,7 @@ function createReader({kernel,accessForRead,currentWorkspace,
 export async function createTrustedWorkspaceMethodRoutePort({
   kernel,accessForRead,currentWorkspace,workspaceId,producerServiceId,
   currentEpoch,isHostActive,personalComposer=null,personalTaskOwner=null,
-  confirmPersonalDraft=null,
+  confirmPersonalDraft=null,protectedProjectProcessActivationReceipt=null,
 }={}){
   check(typeof currentEpoch==='function'&&typeof isHostActive==='function'&&
     typeof currentWorkspace?.get==='function'&&typeof accessForRead==='function',
@@ -597,11 +598,32 @@ export async function createTrustedWorkspaceMethodRoutePort({
     personalComposer,personalTaskOwner,confirmPersonalDraft,isHostActive:active,
   });
   const methods=WORKFLOW_ROUTE_READER_METHODS.filter(name=>typeof reader[name]==='function');
+  // Only an immutable receipt supplied by the trusted native composition can
+  // construct a writer. A browser request cannot switch this read-only route.
+  let authoring=null;
+  if(protectedProjectProcessActivationReceipt!==null){
+    const owner=await createTrustedProtectedProjectProcessWriteOwner({
+      kernel,selectSignedAccess:method=>accessForRead('t1.'+method),
+      workspaceId,producerServiceId,isHostActive:active,
+      activationReceipt:protectedProjectProcessActivationReceipt,
+    });
+    const access=await accessForRead('t1.getObject');
+    const context=canonicalStringify(await access.currentContext());
+    const originalGuard=async()=>{
+      await guard();
+      check(canonicalStringify(await access.currentContext())===context,'T3_METHOD_ROUTE_CONTEXT_CHANGED');
+      await guard();
+    };
+    const signed=createSubjectKernelBinding({kernel,access,isHostActive:active});
+    await originalGuard();
+    authoring=createWorkspaceMethodAuthoringPort({owner,workspaceId,contextEpoch:epoch,
+      guard:originalGuard,readObject:(ws,id)=>signed.getObject(ws,id)});
+  }
   async function request(verb,input={}){
     await guard();
     if(verb==='available'){
       check(Object.keys(input).length===0,'T3_METHOD_ROUTE_REQUEST_INVALID');
-      return {available:true,methods};
+      return {available:true,methods,...(authoring?{authoring:WORKFLOW_ROUTE_AUTHORING_METHODS}:{})};
     }
     check(input&&typeof input==='object'&&!Array.isArray(input)&&input.workspaceId===workspaceId,
       'T3_METHOD_ROUTE_CONTEXT_CHANGED');
@@ -633,6 +655,9 @@ export async function createTrustedWorkspaceMethodRoutePort({
         expected:{projectRef:observed.projectRef,workRefs:observed.workRefs},
         stages:observed.draft.steps.map(row=>({stepId:row.id,name:row.name,actor:row.actor})),
         personal,tasks};
+    }else if(WORKFLOW_ROUTE_AUTHORING_METHODS.includes(verb)){
+      check(authoring!==null,'T3_METHOD_ROUTE_OPERATION_UNAVAILABLE');
+      result=await authoring.request(verb,input);
     }else{
       check(methods.includes(verb),'T3_METHOD_ROUTE_OPERATION_UNAVAILABLE');
       result=await reader[verb](input);
@@ -650,6 +675,7 @@ export async function createTrustedWorkspaceMethodRoutePort({
 export async function mountTrustedNativePersonalWorkflow({
   kernel,accessForRead,currentEpoch,subscribeInvalidation,isHostActive,
   personalComposer=null,personalTaskOwner=null,confirmPersonalDraft=null,
+  protectedProjectProcessActivationReceipt=null,
 }={}){
   check(typeof accessForRead==='function'&&typeof currentEpoch==='function'&&
     typeof subscribeInvalidation==='function'&&typeof isHostActive==='function'&&
@@ -714,7 +740,7 @@ export async function mountTrustedNativePersonalWorkflow({
     const route=await createTrustedWorkspaceMethodRoutePort({
       kernel,accessForRead:selectedAccess,currentWorkspace,workspaceId,
       producerServiceId:kernel.sessionInfo.service_id,currentEpoch,isHostActive:active,
-      personalComposer,personalTaskOwner,confirmPersonalDraft,
+      personalComposer,personalTaskOwner,confirmPersonalDraft,protectedProjectProcessActivationReceipt,
     });
     await guard();
     return Object.freeze({request:route.request,dispose});

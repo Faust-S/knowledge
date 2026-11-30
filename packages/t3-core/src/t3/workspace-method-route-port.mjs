@@ -4,14 +4,27 @@ export const WORKFLOW_ROUTE_READER_METHODS=Object.freeze([
  'createPersonalDraft','recoverPersonalDraft','inspectPersonalTask','recoverPersonalTask',
  'previewContinuation','recoverContinuation',
 ]);
-export const WORKFLOW_ROUTE_VERBS=Object.freeze(['available','listMethods','selectMethod',...WORKFLOW_ROUTE_READER_METHODS]);
+export const WORKFLOW_ROUTE_AUTHORING_METHODS=Object.freeze([
+ 'openMethod','createMethod','inspectMethodCreation','resumeMethodCreation',
+ 'previewMethodRevision','inspectMethodRevision','applyMethodRevision',
+]);
+export function workflowRouteOutcomeUnknown(verb){
+ return verb==='createPersonalDraft'?'T3_METHOD_DRAFT_OUTCOME_UNKNOWN':
+  ['createMethod','resumeMethodCreation','applyMethodRevision'].includes(verb)?'T3_METHOD_SOURCE_OUTCOME_UNKNOWN':null;
+}
+export const WORKFLOW_ROUTE_VERBS=Object.freeze(['available','listMethods','selectMethod',...WORKFLOW_ROUTE_READER_METHODS,...WORKFLOW_ROUTE_AUTHORING_METHODS]);
 export function createWorkspaceMethodRoutePort(request,availability){
  if(typeof request!=='function'||availability?.available!==true||
    !Array.isArray(availability.methods)||new Set(availability.methods).size!==availability.methods.length||
    !availability.methods.every(name=>WORKFLOW_ROUTE_READER_METHODS.includes(name))||
    !['overview','inspect','previewHandoff','previewContinuation','recoverContinuation'].every(name=>availability.methods.includes(name)))
   throw Object.assign(Error('T3_METHOD_ROUTE_PORT_INVALID'),{code:'T3_METHOD_ROUTE_PORT_INVALID'});
+ const authoring=availability.authoring;
+ if(authoring!==undefined&&(!Array.isArray(authoring)||authoring.length!==WORKFLOW_ROUTE_AUTHORING_METHODS.length||
+  new Set(authoring).size!==authoring.length||!authoring.every(name=>WORKFLOW_ROUTE_AUTHORING_METHODS.includes(name))))
+  throw Object.assign(Error('T3_METHOD_ROUTE_PORT_INVALID'),{code:'T3_METHOD_ROUTE_PORT_INVALID'});
  return Object.freeze({
+  ...(authoring?{authoring:Object.freeze(Object.fromEntries(authoring.map(name=>[name,input=>request(name,input)])))}:{}),
   listMethods:workspaceId=>request('listMethods',{workspaceId}),
   selectMethod:input=>request('selectMethod',input),
   reader:Object.freeze(Object.fromEntries(availability.methods.map(name=>[name,input=>request(name,input)]))),

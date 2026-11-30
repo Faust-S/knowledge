@@ -5,13 +5,18 @@ export type WorkspaceMethodRouteSelection=WorkspaceMethodReaderSelection&Readonl
  contextEpoch:string;personal:boolean;stages:readonly Readonly<{stepId:string;name:string;actor:'human'|'agent'|'program'}>[];
  tasks:readonly Readonly<{taskId:string;title:string}>[];
 }>;
+export type WorkspaceMethodAuthoringVerb='openMethod'|'createMethod'|'inspectMethodCreation'|'resumeMethodCreation'|
+ 'previewMethodRevision'|'inspectMethodRevision'|'applyMethodRevision';
 export interface WorkspaceMethodRoutePort{
+ authoring?:Readonly<Record<WorkspaceMethodAuthoringVerb,(input:unknown)=>Promise<any>>>;
  listMethods(workspaceId:string):Promise<WorkspaceMethodCatalog>;
  selectMethod(input:{workspaceId:string;projectId:string;contextEpoch:string}):Promise<WorkspaceMethodRouteSelection>;
  reader:WorkspaceMethodStageReader;
 }
 export const WORKFLOW_ROUTE_READER_METHODS:readonly string[];
 export const WORKFLOW_ROUTE_VERBS:readonly string[];
+export const WORKFLOW_ROUTE_AUTHORING_METHODS:readonly WorkspaceMethodAuthoringVerb[];
+export function workflowRouteOutcomeUnknown(verb:string):string|null;
 export function createWorkspaceMethodRoutePort(request:(verb:string,input:unknown)=>Promise<any>,
  availability:unknown):WorkspaceMethodRoutePort;
 

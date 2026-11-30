@@ -7,7 +7,7 @@ import {timingSafeEqual,createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 import {strictJson} from "./access/strict-json.mjs";
 import {canonical} from "./access/core.mjs";
-import {WORKFLOW_ROUTE_VERBS} from "./workspace-method-route-port.mjs";
+import {WORKFLOW_ROUTE_VERBS,workflowRouteOutcomeUnknown} from "./workspace-method-route-port.mjs";
 
 const LOCAL=/^https?:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/;
 const TOKEN=/^[A-Za-z0-9_-]{40,128}$/;
@@ -483,7 +483,7 @@ export function createOriginalControlHttpHandler({
         requireThat(port&&typeof port.request==="function","T3_METHOD_ROUTE_OWNER_UNAVAILABLE");
         const result=await port.request(input.verb,input.payload);
         requireThat(before===await epochNow()&&authenticated(req),
-          input.verb==="createPersonalDraft"?"T3_METHOD_DRAFT_OUTCOME_UNKNOWN":"STALE_CONTEXT_OPERATION");
+          workflowRouteOutcomeUnknown(input.verb)??"STALE_CONTEXT_OPERATION");
         requireThat(result&&typeof result==="object"&&!Array.isArray(result),"T3_METHOD_ROUTE_RESPONSE_INVALID");
         reply(res,200,{result});
         return true;

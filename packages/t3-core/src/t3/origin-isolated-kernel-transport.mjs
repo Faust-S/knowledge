@@ -2,6 +2,7 @@
 // This module is ONLY a MessagePort carrier. It is not a second Kernel, Store,
 // Access evaluator, issuer or task engine. The trusted realm must supply the
 // existing Host's signed KernelFacade, which enforces JIT before original T2.
+import {workflowRouteOutcomeUnknown} from './workspace-method-route-port.mjs';
 const SCHEMA='IWXA_T3_ISOLATED_KERNEL_PORT/1';
 const METHODS=new Set([
   'listWorkspaces','getWorkspace','createWorkspace','listObjects','getObject','getObjectRevision',
@@ -115,8 +116,7 @@ export function bindSignedOriginalKernelPort({port,createSignedFacade,isActive,
           deny('T3_METHOD_ROUTE_OWNER_UNAVAILABLE');
         const result=await nativeWorkflowRequest(...args);
         if(!valid()||captured!==sequence)
-          deny(args[0]==='createPersonalDraft'?'T3_METHOD_DRAFT_OUTCOME_UNKNOWN':
-            'T3_D1_ORIGINAL_KERNEL_CONTEXT_CHANGED');
+          deny(workflowRouteOutcomeUnknown(args[0])??'T3_D1_ORIGINAL_KERNEL_CONTEXT_CHANGED');
         port.postMessage({schema:SCHEMA,kind:'result',id,result});
         return;
       }
@@ -238,8 +238,8 @@ export function createIsolatedKernelClient({port,isActive=()=>true,timeoutMs=120
       // An original Human ACCEPT/APPLY can remain pending in the installed
       // native product. Timeout or disconnect AFTER dispatch is UNKNOWN,
       // never a definite denial or automatic permission to replay a write.
-      const uncertainCode=method==='nativeWorkflowRequest'&&args[0]==='createPersonalDraft'
-        ?'T3_METHOD_DRAFT_OUTCOME_UNKNOWN':
+      const uncertainCode=method==='nativeWorkflowRequest'
+        ?workflowRouteOutcomeUnknown(args[0]):
         method==='nativeD6Request'&&args[0]==='continueSelected'
         ?'T3_D6_NATIVE_OUTCOME_UNKNOWN':
         method==='nativeD7Request'&&

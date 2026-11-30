@@ -136,6 +136,7 @@ export function createTrustedWorkspaceMethodRoutePort(input:{
   workspaceId:string;producerServiceId:string;currentEpoch:()=>number|string|Promise<number|string>;
   isHostActive:()=>boolean;personalComposer?:unknown;personalTaskOwner?:unknown;
   confirmPersonalDraft?:(preview:unknown)=>boolean|Promise<boolean>;
+  protectedProjectProcessActivationReceipt?:unknown;
 }):Promise<Readonly<{request(verb:string,input?:unknown):Promise<unknown>}>>;
 
 // Native-only source reader. Do not bind the material payload to the UI
@@ -220,4 +221,5 @@ export function mountTrustedNativePersonalWorkflow(input:{
  subscribeInvalidation:(listener:()=>void)=>()=>void;isHostActive:()=>boolean;
  personalComposer?:unknown;personalTaskOwner?:unknown;
  confirmPersonalDraft?:(preview:unknown)=>boolean|Promise<boolean>;
+ protectedProjectProcessActivationReceipt?:unknown;
 }):Promise<Readonly<{request(verb:string,input?:unknown):Promise<unknown>;dispose():void}>>;
