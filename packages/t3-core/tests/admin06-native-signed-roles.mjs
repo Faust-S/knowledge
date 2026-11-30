@@ -346,7 +346,7 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
    assert.equal(holder.credentialKeyId,lead.candidate.credentialKeyId);
    assert.equal(holder.holderProofVerified,true);
    assert.ok(groups.every(g=>holder.groupStates[g]==='SIGNED_ACTIVE'));
-   assert.equal(holder.groupStates.apply,separateApply?'SIGNED_ACTIVE':'NOT_ISSUED');
+   assert.equal(holder.groupStates.apply,separateApply?'SIGNED_ACTIVE':'NOT_RECEIVED');
    // Genuine original holder D1 read port on actual business Workspace.
    manager.attachOriginalKernel({kernel,createSignedAccessHostPort,createSubjectKernelBinding,
      readOriginalCompanyWorkspace,readOriginalCompanyTaskRecords,projectCompanyManagementQueue});
@@ -511,7 +511,7 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
      const inbox=await managerAction('d3ManagementResultInbox',{offset:0});
      assert.equal(inbox.total,1);
      assert.equal(inbox.rows[0].decisionState,'ACCEPTED');
-     assert.equal(snapshot(manager).managementHolder.groupStates.apply,separateApply?'SIGNED_ACTIVE':'NOT_ISSUED');
+     assert.equal(snapshot(manager).managementHolder.groupStates.apply,separateApply?'SIGNED_ACTIVE':'NOT_RECEIVED');
      const applicationSelection={packageSha256:accepted.packageSha256,acceptanceId:acceptedId,resultRevisionId:accepted.resultRevisionId};
      if(!separateApply){
        const denied=await managerAction('d3ManagementResultApplicationReadback',applicationSelection);
