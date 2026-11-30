@@ -81,7 +81,7 @@ def build_files(root):
     return files
 
 
-def stage(base_archive, first, second, output, *, pinned_rebuild=False):
+def stage(base_archive, first, second, output, *, pinned_rebuild=False, unified=False):
     # Admission belongs to the exact source-controlled public CI request.
     # No local developer or private Actions build may stage an unaccepted Kernel.
     need(os.environ.get('GITHUB_ACTIONS') == 'true'
@@ -116,22 +116,26 @@ def stage(base_archive, first, second, output, *, pinned_rebuild=False):
     need(read_archive(candidate) == result, 'ROUNDTRIP')
     need(not output.exists() and not output.is_symlink(), 'OUTPUT_EXISTS')
     output.mkdir(parents=False)
+    identity_path = Path(__file__).with_name(
+        'protected-k036-unified-candidate-identity.json' if unified else 'protected-k036-candidate-identity.json')
+    observed = json.loads(identity_path.read_text(encoding='utf-8')) if unified or pinned_rebuild else None
+    candidate_id = 'iwxa-kernel-k036-protected-history-20261129-candidate.2' if unified else CANDIDATE_ID
+    source_pin = '2a85af7bb28c84eba3e2a69f4191707d3347c107' if unified else SOURCE_PIN
     identity = {
         'schema': 'IWXA_T2_KERNEL_CANDIDATE_ARCHIVE/1',
-        'artifactId': CANDIDATE_ID, 'baseQualifiedArtifactId': BASE_ID,
+        'artifactId': candidate_id, 'baseQualifiedArtifactId': BASE_ID,
         'status': 'SOURCE_AND_BUILD_PASS_CANDIDATE_UNACCEPTED',
         'kernel': '0.3.6', 'contract': '1.3.0',
         'releaseAccepted': False, 'productionActivation': False,
-        'sourceCommit': SOURCE_PIN, 'baseArchiveSha256': BASE_SHA,
+        'sourceCommit': source_pin, 'baseArchiveSha256': BASE_SHA,
         'archiveSha256': sha(candidate), 'fileCount': len(result),
         'independentBuildCount': 2, 'changedFiles': sorted(changed),
         'files': [{'path': name, 'sha256': sha(data)} for name, data in a.items()],
     }
-    if pinned_rebuild:
-        observed = json.loads(Path(__file__).with_name('protected-k036-candidate-identity.json').read_text(encoding='utf-8'))
+    if unified or pinned_rebuild:
         need(all(observed.get(key) == value for key, value in identity.items()), 'PINNED_REBUILD_MISMATCH')
-        identity = {**observed, 'pinnedRebuildVerified': True}
-    (output / (CANDIDATE_ID + '.zip')).write_bytes(candidate)
+        identity = {**observed, **({'pinnedRebuildVerified': True} if pinned_rebuild else {})}
+    (output / (candidate_id + '.zip')).write_bytes(candidate)
     (output / 'CANDIDATE_ARTIFACT_IDENTITY.json').write_text(
         json.dumps(identity, indent=2) + '\n', encoding='utf-8', newline='\n')
     return identity
@@ -139,12 +143,16 @@ def stage(base_archive, first, second, output, *, pinned_rebuild=False):
 
 if __name__ == '__main__':
     try:
-        need(len(sys.argv) == 5, 'ARGS')
-        if sys.argv[1] == '--rebuild':
-            base, built, out = map(Path, sys.argv[2:])
-            result = stage(base, built, None, out, pinned_rebuild=True)
+        args = sys.argv[1:]
+        unified = bool(args and args[0] == '--unified')
+        if unified:
+            args = args[1:]
+        need(len(args) == 4, 'ARGS')
+        if args[0] == '--rebuild':
+            base, built, out = map(Path, args[1:])
+            result = stage(base, built, None, out, pinned_rebuild=True, unified=unified)
         else:
-            result = stage(*map(Path, sys.argv[1:]))
+            result = stage(*map(Path, args), unified=unified)
         print(json.dumps(result, separators=(',', ':')))
     except Exception as exc:
         code = str(exc)

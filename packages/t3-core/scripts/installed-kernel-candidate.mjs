@@ -26,6 +26,15 @@ const protectedPin=Object.freeze({
   archiveSha256:observedProtected.archiveSha256,
   files:Object.freeze(observedProtected.files.map(row=>Object.freeze({...row}))),
 });
+export const UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT='iwxa-kernel-k036-protected-history-20261129-candidate.2';
+const observedUnified=JSON.parse(readFileSync(new URL('./protected-k036-unified-candidate-identity.json',import.meta.url),'utf8'));
+const unifiedPin=Object.freeze({
+  artifactId:observedUnified.artifactId,baseQualifiedArtifactId:observedUnified.baseQualifiedArtifactId,
+  kernel:observedUnified.kernel,contract:observedUnified.contract,
+  releaseAccepted:false,productionActivation:false,sourceCommit:observedUnified.sourceCommit,
+  archiveSha256:observedUnified.archiveSha256,
+  files:Object.freeze(observedUnified.files.map(row=>Object.freeze({...row}))),
+});
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const deny=code=>{throw Error('T3_INSTALLED_KERNEL_CANDIDATE_'+code);};
 
@@ -34,12 +43,12 @@ const deny=code=>{throw Error('T3_INSTALLED_KERNEL_CANDIDATE_'+code);};
 // are necessary. The accepted-release selector remains separate and unchanged.
 export function selectQualificationKernelCandidate(requested,env=process.env){
   if(requested===undefined)return null;
-  if(requested===PROTECTED_HISTORY_CANDIDATE_ARTIFACT){
+  if(requested===PROTECTED_HISTORY_CANDIDATE_ARTIFACT||requested===UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT){
     const allowed=(env.GITHUB_REPOSITORY==='Faust-S/knowledge'&&/^refs\/heads\/ci\/once\/kernel-protected-history-candidate\/[a-f0-9]{40}$/.test(env.GITHUB_REF??''))||
       (env.GITHUB_REPOSITORY==='Faust-S/Center'&&/^refs\/heads\/ci\/once\/agent067-protected-history\/[a-f0-9]{40}$/.test(env.GITHUB_REF??''));
     if(env.GITHUB_ACTIONS!=='true'||env.RUNNER_ENVIRONMENT!=='github-hosted'||!allowed)
       deny('DISPOSABLE_PUBLIC_QUALIFICATION_REQUIRED');
-    return protectedPin;
+    return requested===UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT?unifiedPin:protectedPin;
   }
   if(requested!==CANDIDATE_KERNEL_ARTIFACT)deny('ID_INVALID');
   const allowed=(env.GITHUB_REPOSITORY==='Faust-S/Center'&&

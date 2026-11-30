@@ -13,7 +13,7 @@ import {materializeOriginalAdminT2Product} from '../scripts/materialize-original
 import {materializeOriginalAgentT2Product,buildOriginalAgentOneDist} from '../scripts/build-original-agent-one-dist.mjs';
 import {assembleSignedControlDist} from '../scripts/assemble-signed-control-dist.mjs';
 import {assertQualifiedKernelArtifact} from '../src/factory2/products/domain-completion/independent-browser-witness.mjs';
-import {CANDIDATE_KERNEL_ARTIFACT,selectQualificationKernelCandidate}
+import {CANDIDATE_KERNEL_ARTIFACT,UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT,selectQualificationKernelCandidate}
   from '../scripts/installed-kernel-candidate.mjs';
 import {assertInstalledOriginalKernelArtifact} from '../scripts/installed-kernel-selection.mjs';
 import {companyExchangeServiceId} from '../src/t3/company-exchange-profile.mjs';
@@ -26,6 +26,7 @@ const qualified=process.env.IWXA_COMPANY_TEST_QUALIFIED_T2;
 const idbModule=process.env.IWXA_COMPANY_TEST_IDB_MODULE;
 const candidateDir=process.env.IWXA_COMPANY_TEST_CANDIDATE_T2;
 const candidateReceipt=process.env.IWXA_COMPANY_TEST_CANDIDATE_RECEIPT;
+const requestedCandidate=process.env.IWXA_COMPANY_TEST_CANDIDATE_ID??CANDIDATE_KERNEL_ARTIFACT;
 const realCompiledUi=process.env.IWXA_COMPANY_TEST_COMPILED_T3;
 const artifactId='iwxa-kernel-k036-same-store-history-20261019-qualified.1';
 const ws='ws:corporate-roundtrip',org='org:corporate-roundtrip';
@@ -74,7 +75,8 @@ test('event wire equality only ignores absent original optional fields',()=>{
 function candidateSelection(verified){
   assert.equal(Boolean(candidateDir),Boolean(candidateReceipt),'CANDIDATE_INPUT_PAIR_REQUIRED');
   if(!candidateDir)return undefined;
-  const pin=selectQualificationKernelCandidate(CANDIDATE_KERNEL_ARTIFACT);
+  assert.ok([CANDIDATE_KERNEL_ARTIFACT,UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT].includes(requestedCandidate),'COMPANY_CANDIDATE_ID_INVALID');
+  const pin=selectQualificationKernelCandidate(requestedCandidate);
   const receipt=JSON.parse(readFileSync(candidateReceipt,'utf8'));
   assert.equal(receipt.schema,'IWXA_T2_KERNEL_CANDIDATE_ARCHIVE/1');
   assert.equal(receipt.status,'SOURCE_AND_BUILD_PASS_CANDIDATE_UNACCEPTED');
@@ -87,12 +89,12 @@ function candidateSelection(verified){
     if(row.path==='_iwxa/runtime/0.3.6/runtime.js')assert.notEqual(row.sha256,next.sha256);
     else assert.equal(row.sha256,next.sha256);
   }
-  assertInstalledOriginalKernelArtifact(candidateDir,CANDIDATE_KERNEL_ARTIFACT);
-  assert.throws(()=>assertInstalledOriginalKernelArtifact(qualified,CANDIDATE_KERNEL_ARTIFACT),
+  assertInstalledOriginalKernelArtifact(candidateDir,requestedCandidate);
+  assert.throws(()=>assertInstalledOriginalKernelArtifact(qualified,requestedCandidate),
     /FILE_DIGEST_MISMATCH/,'old accepted bytes cannot claim the candidate identity');
   assert.throws(()=>assertQualifiedKernelArtifact(candidateDir,{kernel:'0.3.6',contract:'1.3.0',artifactId}),
     /KERNEL_ARTIFACT_MISMATCH/,'candidate must not be admitted under the prior accepted ID');
-  return CANDIDATE_KERNEL_ARTIFACT;
+  return requestedCandidate;
 }
 test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product complete archive and repeated same-Workspace merge':
   'original qualified T2 cross-product complete archive and repeated same-Workspace merge',async()=>{
@@ -187,6 +189,10 @@ test(candidateDir?'original K036 source-built UNACCEPTED candidate cross-product
           assert.equal(receipt.original_kernel_release_accepted,false);
         }
       }else assert.equal(assembled.original_qualified_artifact,artifactId);
+      if(qualificationKernelCandidate===UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT){
+        assert.equal(assembled.original_protected_history_read_registered,agent);
+        assert.equal(assembled.original_protected_history_write_activated,false);
+      }
       const runtimePath=join(dist,'_iwxa/runtime/0.3.6/runtime.js');
       const runtime=await import(pathToFileURL(runtimePath).href);
       const productStage={runtime,serviceId,origin,dist,db:new idb.IDBFactory(),domain:json(dist,'_iwxa/domain.json'),current:json(dist,'_iwxa/current.json')};

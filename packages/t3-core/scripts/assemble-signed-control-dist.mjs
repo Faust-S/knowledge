@@ -8,7 +8,7 @@ import {basename, dirname, extname, isAbsolute, join, relative, resolve, sep} fr
 import {fileURLToPath} from 'node:url';
 import {assertInstalledOriginalKernelArtifact,takeQualificationKernelCandidate}
   from './installed-kernel-selection.mjs';
-import {qualificationKernelCandidateFields,selectQualificationKernelCandidate,PROTECTED_HISTORY_CANDIDATE_ARTIFACT}
+import {qualificationKernelCandidateFields,selectQualificationKernelCandidate,PROTECTED_HISTORY_CANDIDATE_ARTIFACT,UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT}
   from './installed-kernel-candidate.mjs';
 import {registerT3LocalInferenceService}
   from './register-t3-local-inference.mjs';
@@ -303,11 +303,14 @@ export function assembleSignedControlDist({
   if(installedOriginalAdminD3&&installedOriginalAgentD6)
     fail("INSTALLED_OWNER_PROFILES_MUST_BE_SEPARATE");
   const candidate=selectQualificationKernelCandidate(qualificationKernelCandidate);
-  const protectedHistory=candidate?.artifactId===PROTECTED_HISTORY_CANDIDATE_ARTIFACT;
-  if(protectedHistory&&(!installedOriginalAgentD6||!desktopAgentControlOnly||installedOriginalAdminD3||androidAgentAssets))
-    fail('PROTECTED_HISTORY_AGENT_ONLY');
+  const unifiedProtected=candidate?.artifactId===UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT;
+  const protectedHistory=unifiedProtected||candidate?.artifactId===PROTECTED_HISTORY_CANDIDATE_ARTIFACT;
+  const agentProtected=protectedHistory&&installedOriginalAgentD6&&desktopAgentControlOnly&&!installedOriginalAdminD3&&!androidAgentAssets;
+  const adminUnified=unifiedProtected&&installedOriginalAdminD3&&desktopAdminControlOnly&&!installedOriginalAgentD6&&!androidAgentAssets;
+  if(protectedHistory&&!unifiedProtected&&!agentProtected)fail('PROTECTED_HISTORY_AGENT_ONLY');
   if(candidate&&(testOnlyUnqualifiedFixture||!(desktopAgentControlOnly||desktopAdminControlOnly)))
     fail('CANDIDATE_NATIVE_CORPORATE_QUALIFICATION_ONLY');
+  if(protectedHistory&&!(agentProtected||adminUnified))fail('PROTECTED_HISTORY_NATIVE_PROFILE_REQUIRED');
   if(![t2Dist,t3Build,outputDir].every(x=>typeof x==='string'&&x.trim()))
     fail('THREE_PATHS_REQUIRED');
   const source=realpathSync(resolve(t2Dist));
@@ -431,7 +434,7 @@ export function assembleSignedControlDist({
       registerInstalledAdminAppliedResult({domain,config,passport:servicePassport});
     if(installedOriginalAgentD6)
       registerInstalledAgentAcceptedResult({domain,config,passport:servicePassport});
-    if(protectedHistory)
+    if(agentProtected)
       registerInstalledAgentProtectedHistoryRead({domain,config,passport:servicePassport});
   }
   // Keep the original product entry first. Only exact installed product IDs
@@ -553,7 +556,7 @@ export function assembleSignedControlDist({
       original_agent_d6_schema_registered:installedOriginalAgentD6,
       original_qualified_artifact:candidate?null:(qualified?.artifactId??'TEST_ONLY_UNQUALIFIED'),
       ...qualificationKernelCandidateFields(qualified),
-      ...(protectedHistory?{original_protected_history_read_registered:true,
+      ...(protectedHistory?{original_protected_history_read_registered:agentProtected,
         original_protected_history_write_activated:false}:{}),
       original_loader_sha256:hash(originalLoader),
       original_runtime_sha256:hash(originalRuntime),
