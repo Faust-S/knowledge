@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-t3-training-detail-qualification",
+  "prepared_sha": "5052f536e8c358eadc8ae2362430675eb1e660e6",
+  "profile": "t3-040-activity-study-source-and-dist",
+  "revisions": {
+    "site": "361e2b4336a1c3d72050e09670d22dbaec461817",
+    "subject": "4ff0ee8ad86df0d1cb92755724f8042047be6fdd",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
