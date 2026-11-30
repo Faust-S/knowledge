@@ -8,7 +8,11 @@ concurrency:
   group: admin-center-06-management-source
   cancel-in-progress: false
 env:
-  ONE_CORE_PIN: '175993d9c9b1e9a99334825dfd4ad6a66d7bdf1f'
+  ONE_CORE_PIN: 'f3926123ec6ac3846a5b9c3885241598045f2faf'
+  PRIVATE_T3_PIN: '5422958656517d077b61037ceb6d37f1dc482ea9'
+  CENTER_PIN: 'bfd79e2407b550df70e7bc5d6e4fb1d3148d8f63'
+  ATLAS_PIN: 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'
+  BRTEST_PIN: '7cfb17870042cac824644140b7f0a587e244a20e'
 jobs:
   original-workspace:
     runs-on: ubuntu-latest
@@ -26,4 +30,124 @@ jobs:
         run: test "$(git rev-parse HEAD)" = "$ONE_CORE_PIN"
       - name: Original enrollment, scope, Workspace provisioning and regression
         working-directory: packages/t3-core
-        run: node --test tests/t3-management-receipt-workspace.test.mjs tests/t3-d3-independent-employee-original-enrollment.test.mjs tests/t3-subject-binding.test.mjs tests/t3-subject-kernel-scope.test.mjs tests/t3-d1-original-kernel-registry.test.mjs tests/t3-reconciliation-kernel-apply.test.mjs
+        run: node --test tests/t3-company-workspace-readback.test.mjs tests/t3-original-company-workspace-persistence.test.mjs tests/t3-management-receipt-workspace.test.mjs tests/t3-d3-independent-employee-original-enrollment.test.mjs tests/t3-subject-binding.test.mjs tests/t3-subject-kernel-scope.test.mjs tests/t3-d1-original-kernel-registry.test.mjs tests/t3-reconciliation-kernel-apply.test.mjs
+  private-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.ONE_CORE_PIN }}
+          persist-credentials: false
+          path: one-core
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: ${{ env.PRIVATE_T3_PIN }}
+          token: ${{ secrets.T3 || secrets.DOMEN }}
+          persist-credentials: false
+          path: private-t3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Exact private source and original regression (counts only)
+        working-directory: private-t3
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PRIVATE_T3_PIN"
+          test "$(git -C ../one-core rev-parse HEAD)" = "$ONE_CORE_PIN"
+          export IWXA_TEST_ORIGINAL_ONE_CORE="$GITHUB_WORKSPACE/one-core/packages/t3-core/src/t3/reconciliation-kernel-apply.mjs"
+          for file in interop/runtime.mjs interop/native-admin-d3.mjs interop/organization-roles.mjs interop/workspace-result-carrier.mjs; do
+            if ! node --check "$file" >"$RUNNER_TEMP/private-check.log" 2>&1; then
+              echo 'PRIVATE_SYNTAX=FAIL'
+              rm -f "$RUNNER_TEMP/private-check.log"
+              exit 1
+            fi
+          done
+          rm -f "$RUNNER_TEMP/private-check.log"
+          for testfile in management-result-inbox management-decision-receipt management-task-inventory management-application control-admin-interop reconciliation multi-employee-admin multi-employee-provisioning multiuser-interop; do
+            log="$RUNNER_TEMP/admin06-private-$testfile.log"
+            code=0
+            node --test "tests/$testfile.test.mjs" >"$log" 2>&1 || code=$?
+            echo "SUITE=$testfile EXIT=$code"
+            grep -E '^# (tests|pass|fail|cancelled|skipped) [0-9]+$' "$log" || true
+            sed -nE 's/^not ok ([0-9]+) .*/FAILED_CASE=\1/p' "$log" || true
+            rm -f "$log"
+            if [ "$code" != 0 ]; then failed=1; fi
+          done
+          exit "${failed:-0}"
+  center-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: ${{ env.CENTER_PIN }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Atlas
+          ref: ${{ env.ATLAS_PIN }}
+          path: vendor/atlas
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Br-test
+          ref: ${{ env.BRTEST_PIN }}
+          path: vendor/brtest
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CENTER_PIN"
+          test "$(git -C vendor/atlas rev-parse HEAD)" = "$ATLAS_PIN"
+          test "$(git -C vendor/brtest rev-parse HEAD)" = "$BRTEST_PIN"
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+  native-source:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: ${{ env.CENTER_PIN }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Atlas
+          ref: ${{ env.ATLAS_PIN }}
+          path: vendor/atlas
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Br-test
+          ref: ${{ env.BRTEST_PIN }}
+          path: vendor/brtest
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Exact source and frontend build
+        shell: pwsh
+        run: |
+          if ((& git rev-parse HEAD).Trim() -cne $env:CENTER_PIN -or
+              (& git -C vendor/atlas rev-parse HEAD).Trim() -cne $env:ATLAS_PIN -or
+              (& git -C vendor/brtest rev-parse HEAD).Trim() -cne $env:BRTEST_PIN) {throw 'CENTER_SOURCE_PIN_MISMATCH'}
+          npm install --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) {throw 'CENTER_NPM_INSTALL_FAILED'}
+          npm run build
+          if ($LASTEXITCODE -ne 0) {throw 'CENTER_FRONTEND_BUILD_FAILED'}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Windows native source and focused management receipt tests
+        shell: pwsh
+        run: |
+          cargo test --manifest-path src-tauri/Cargo.toml management_workspace_result_receive_tests
+          if ($LASTEXITCODE -ne 0) {throw 'CENTER_NATIVE_PROVISION_FAILED'}
