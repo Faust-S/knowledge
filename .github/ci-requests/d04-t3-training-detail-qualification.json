@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-t3-training-detail-qualification",
+  "prepared_sha": "1bff7b43624f0089f992256ca424093e2e670dcf",
+  "profile": "t3-040-care-work-overview-diary",
+  "revisions": {
+    "site": "c45319864370841d7638c243b19e2e0b4e61e74c",
+    "subject": "0a67be699334e4a2dcdd3f8be05081508648c354",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
