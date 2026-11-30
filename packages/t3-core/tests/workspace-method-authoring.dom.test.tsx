@@ -19,7 +19,7 @@ function fixture(){
  inspectMethodCreation:vi.fn(async(_input:any)=>({state:"COMPLETE",resumeCandidate:false,
   records:[basis.projectRef,...basis.workRefs].map(row=>({recordId:row.recordId,state:"CONFIRMED"}))})),resumeMethodCreation:vi.fn(async()=>({method:view()})),
  previewMethodRevision:vi.fn(async()=>({state:"CHANGES_PROPOSED",workspaceId:ws,projectId,baseRevisionSet:basis,counts:{create:0,revise:1,keep:1,releaseReview:0},removed:[]})),
- inspectMethodRevision:vi.fn(async()=>({state:"PARTIAL",resumeCandidate:true})),
+ inspectMethodRevision:vi.fn(async(_input:any)=>({state:"PARTIAL",resumeCandidate:true})),
  applyMethodRevision:vi.fn(async(input:any)=>({method:view(input.draft,{...basis,workRefs:[basis.workRefs[0],ref("iwxa.work","recommend",2)]})}))};
  const port={authoring,listMethods:vi.fn(async(workspaceId:string)=>({workspaceId,contextEpoch:"1",methods:[{projectId,name:"Закупка",workCount:2}]}))} as unknown as WorkspaceMethodRoutePort;
  const binding:WorkspaceMethodAuthoringBinding={port,selectedProjectId:projectId,refreshSaved:vi.fn(async()=>{})};
@@ -28,8 +28,8 @@ function fixture(){
 function Editor({binding,workspaceId=ws,show=true}:{binding?:WorkspaceMethodAuthoringBinding;workspaceId?:string;show?:boolean}){
  const [draft,setDraft]=useState(()=>structuredClone(original));
  const a=useWorkspaceMethodAuthoring({workspaceId,profileId:"personal",binding,draft,adopt:setDraft});
- return show?<WorkspaceMethodEditor workspaceId={workspaceId} draft={draft} objects={[]} selectedObjectIds={[]} selectionNeedsReview={false}
- onChange={setDraft} authoringControls={a.controls} authoringLocked={a.locked}/>:null;
+ return show?<>{a.recoveryBanner}<WorkspaceMethodEditor workspaceId={workspaceId} draft={draft} objects={[]} selectedObjectIds={[]} selectionNeedsReview={false}
+ onChange={setDraft} authoringControls={a.controls} authoringLocked={a.locked}/></>:null;
 }
 afterEach(cleanup);
 describe("existing Workspace method editor authoring",()=>{
@@ -85,6 +85,38 @@ describe("existing Workspace method editor authoring",()=>{
   expect(screen.queryByText("Методика сохранена. Исходные редакции подтверждены.")).toBeNull();
   expect(f.binding.refreshSaved).not.toHaveBeenCalled();
   expect(screen.getByLabelText("Цель работы")).toBeDisabled();
+ });
+ it("restores a retained exact revision after remount without automatically writing",async()=>{
+  const f=fixture();
+  const changed={...original,objective:"Сохранённый запрос предыдущего запуска"};
+  const attempt={kind:"revision",input:{projectId,draft:changed,expected:basis,operationId:"previous-attempt",knowledgeAt:"2026-11-30T10:00:00Z"}};
+  const recovery={readPendingMethod:vi.fn(async()=>({sourceWorkspaceId:ws,digest:"a".repeat(64),attempt})),
+   acknowledgePendingMethod:vi.fn(async(_input:any)=>({cleared:true}))};
+  const binding={...f.binding,port:{...f.binding.port,recovery}};
+  render(<Editor binding={binding}/>);
+  await screen.findByText(/Найден запрос сохранения с предыдущего запуска/);
+  expect(f.authoring.applyMethodRevision).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button",{name:"Восстановить запрос вместо черновика"}));
+  expect(screen.getByLabelText("Цель работы")).toHaveValue(changed.objective);
+  expect(screen.getByLabelText("Цель работы")).toBeDisabled();
+  fireEvent.click(screen.getByRole("button",{name:"Проверить результат сохранения"}));
+  await screen.findByRole("button",{name:"Продолжить сохранение"});
+  expect(f.authoring.inspectMethodRevision.mock.calls[0][0]).toMatchObject({...attempt.input,workspaceId:ws,contextEpoch:"1"});
+  expect(f.authoring.applyMethodRevision).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button",{name:"Продолжить сохранение"}));
+  await screen.findByText("Методика сохранена. Исходные редакции подтверждены.");
+  expect(f.authoring.applyMethodRevision).toHaveBeenCalledTimes(1);
+  expect(f.authoring.applyMethodRevision.mock.calls[0][0]).toMatchObject(attempt.input);
+  expect(recovery.acknowledgePendingMethod).toHaveBeenCalledWith({workspaceId:ws,contextEpoch:"1",projectId,operationId:"previous-attempt"});
+ });
+ it("blocks new writes when durable recovery cannot be read",async()=>{
+  const f=fixture();
+  const recovery={readPendingMethod:vi.fn(async()=>{throw Error("unavailable");}),acknowledgePendingMethod:vi.fn()};
+  const binding={...f.binding,port:{...f.binding.port,recovery}};
+  render(<Editor binding={binding}/>);
+  await screen.findByText(/Не удалось проверить незавершённое сохранение/);
+  expect(screen.getByRole("button",{name:"Сохранить методику"})).toBeDisabled();
+  expect(f.authoring.createMethod).not.toHaveBeenCalled();
  });
  it("ignores late original readback from another Workspace",async()=>{
   const f=fixture();let resolve!:(value:any)=>void;

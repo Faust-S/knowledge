@@ -13,8 +13,8 @@ type AttemptInput={projectId:string;draft:WorkspaceMethodDraft;operationId:strin
 type Attempt={kind:"create"|"revision";input:AttemptInput}|{kind:"resume";input:{projectId:string}};
 type Preview={draft:WorkspaceMethodDraft;expected:Basis;counts:{create:number;revise:number;keep:number;releaseReview:number};removed:readonly {workId:string}[];state:string;exclusionsAccepted:boolean};
 type Progress={state:string;canResume:boolean};
-type State={scope:Scope;opened:Opened|null;preview:Preview|null;pending:Attempt|null;progress:Progress|null;notice:string;error:string;busy:boolean};
-const clean=(scope:Scope):State=>({scope,opened:null,preview:null,pending:null,progress:null,notice:"",error:"",busy:false});
+type State={scope:Scope;opened:Opened|null;preview:Preview|null;pending:Attempt|null;progress:Progress|null;notice:string;error:string;busy:boolean;recoveryChecked:boolean;recovered:boolean};
+const clean=(scope:Scope):State=>({scope,opened:null,preview:null,pending:null,progress:null,notice:"",error:"",busy:false,recoveryChecked:!scope.port?.recovery,recovered:false});
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 const validRef=(r:any)=>!!r&&typeof r.family==="string"&&typeof r.objectId==="string"&&typeof r.recordId==="string"&&Number.isSafeInteger(r.revision)&&r.revision>0;
 const check=(ok:unknown)=>{if(!ok)throw Error("T3_METHOD_AUTHORING_RESPONSE_INVALID");};
@@ -32,9 +32,23 @@ function readOpened(raw:any,workspaceId:string,projectId:string):Opened{
  return {projectId,draft:structuredClone(raw.draft),expected:structuredClone(raw.expected)};
 }
 
-// Session-only UI intent. The original native owner alone persists Project
-// and Work. Keep an uncertain exact attempt while this editor is collapsed;
-// no auto-dispatch, no second journal or browser-side storage.
+function readRetainedAttempt(raw:any,workspaceId:string):Attempt|null{
+ check(raw?.sourceWorkspaceId===workspaceId&&/^[a-f0-9]{64}$/.test(raw.digest??"")&&Object.hasOwn(raw,"attempt"));
+ if(raw.attempt===null)return null;
+ const {kind,input}=raw.attempt;
+ check((kind==="create"||kind==="revision")&&input&&typeof input.projectId==="string"&&
+  /^[A-Za-z0-9_-]{1,128}$/.test(input.operationId??"")&&typeof input.knowledgeAt==="string"&&
+  input.draft?.projectId===input.projectId);
+ if(kind==="revision")check(validRef(input.expected?.projectRef)&&Array.isArray(input.expected?.workRefs)&&
+  input.expected.workRefs.every(validRef)&&(!Object.hasOwn(input,"excludeWorkIds")||
+  Array.isArray(input.excludeWorkIds)&&input.excludeWorkIds.every((id:unknown)=>typeof id==="string")));
+ describeWorkspaceMethodSourceInputs({workspaceId,draft:input.draft});
+ return structuredClone(raw.attempt);
+}
+
+// Original native SessionRuntime optionally retains the submitted editor
+// request across restart. The original owner alone persists Project/Work.
+// Restoring the request never executes it; no browser-side persistence.
 export function useWorkspaceMethodAuthoring({workspaceId,profileId,kernel,binding,draft,adopt}:{
  workspaceId:string;profileId:string;kernel?:KernelFacade;binding?:WorkspaceMethodAuthoringBinding;
  draft:WorkspaceMethodDraft|null;adopt:(draft:WorkspaceMethodDraft)=>void;
@@ -48,12 +62,34 @@ export function useWorkspaceMethodAuthoring({workspaceId,profileId,kernel,bindin
  const update=(patch:Partial<Omit<State,"scope">>)=>setState(old=>({...((old.scope===scope)?old:clean(scope)),...patch}));
  useEffect(()=>{live.current=scope;return()=>{if(live.current===scope)live.current=null;};},[scope]);
  const owner=port?.authoring;
+ const recovery=port?.recovery;
+ const [recoveryRetry,setRecoveryRetry]=useState(0);
+ useEffect(()=>{
+  if(!port?.recovery)return;
+  let active=true;
+  const valid=()=>active&&live.current===scope;
+  setState(old=>({...((old.scope===scope)?old:clean(scope)),recoveryChecked:false,error:""}));
+  void (async()=>{
+   try{
+    const catalog=await port.listMethods(workspaceId);if(!valid())return;
+    check(catalog.workspaceId===workspaceId&&typeof catalog.contextEpoch==="string"&&catalog.contextEpoch.length>0);
+    const raw=await port.recovery!.readPendingMethod({workspaceId,contextEpoch:catalog.contextEpoch});
+    if(!valid())return;
+    const pending=readRetainedAttempt(raw,workspaceId);
+    setState(old=>({...((old.scope===scope)?old:clean(scope)),pending,recovered:pending!==null,recoveryChecked:true,
+     progress:null,error:"",notice:""}));
+   }catch{
+    if(valid())setState(old=>({...((old.scope===scope)?old:clean(scope)),error:"Не удалось проверить незавершённое сохранение. Повторите проверку."}));
+   }
+  })();
+  return()=>{active=false;};
+ },[scope,recoveryRetry]);
  const base=current.opened?.projectId===draft?.projectId?current.opened:null;
  const preview=current.preview&&base&&same(current.preview.expected,base.expected)&&same(current.preview.draft,draft)?current.preview:null;
- const locked=current.busy||current.pending!==null;
+ const locked=current.busy||current.pending!==null||!current.recoveryChecked;
  const dirty=!!draft&&(base?!same(draft,base.draft):!!(draft.name||draft.objective||draft.materials.length||draft.steps.some(s=>s.name||s.instruction)));
  const run=async(action:(owner:Owner,context:{workspaceId:string;contextEpoch:string},valid:()=>boolean)=>Promise<void>)=>{
-  if(!owner||!port||inFlight.current===scope||live.current!==scope)return;
+  if(!owner||!port||!current.recoveryChecked||inFlight.current===scope||live.current!==scope)return;
   inFlight.current=scope;const valid=()=>live.current===scope;
   update({busy:true,error:"",notice:""});
   try{
@@ -72,7 +108,7 @@ export function useWorkspaceMethodAuthoring({workspaceId,profileId,kernel,bindin
   if(!valid())return;
   const opened=readOpened(raw,workspaceId,projectId);
   adopt(opened.draft);
-  update({opened,preview:null,pending:null,progress:null,error:"",
+  update({opened,preview:null,pending:null,recovered:false,progress:null,error:"",
    notice:saved?"Методика сохранена. Исходные редакции подтверждены.":"Открыта сохранённая методика."});
   if(saved&&binding){
    try{await binding.refreshSaved(projectId);}catch{/* saving was already confirmed */}
@@ -99,11 +135,19 @@ export function useWorkspaceMethodAuthoring({workspaceId,profileId,kernel,bindin
     state:result.state,exclusionsAccepted:false},notice:result.state==="UNCHANGED"?"Изменений нет.":""});
   });
  };
+ const acknowledge=async(attempt:Attempt,ctx:{workspaceId:string;contextEpoch:string},valid:()=>boolean)=>{
+  if(!recovery||attempt.kind==="resume"||!valid())return;
+  const receipt:any=await recovery.acknowledgePendingMethod({...ctx,projectId:attempt.input.projectId,operationId:attempt.input.operationId});
+  if(valid())check(receipt?.cleared===true);
+ };
  const dispatch=async(attempt:Attempt,o:Owner,ctx:{workspaceId:string;contextEpoch:string},valid:()=>boolean)=>{
   if(!valid())return;
   update({pending:attempt,progress:null,notice:""});
   const input={...ctx,...attempt.input};
   const result=attempt.kind==="create"?await o.createMethod(input):attempt.kind==="revision"?await o.applyMethodRevision(input):await o.resumeMethodCreation(input);
+  if(!valid())return;
+  readOpened(result?.method,workspaceId,attempt.input.projectId);
+  await acknowledge(attempt,ctx,valid);
   await accept(result?.method,attempt.input.projectId,valid,true);
  };
  const save=()=>{
@@ -118,7 +162,7 @@ export function useWorkspaceMethodAuthoring({workspaceId,profileId,kernel,bindin
   void run((o,ctx,valid)=>dispatch(attempt,o,ctx,valid));
  };
  const inspectPending=()=>{
-  const attempt=current.pending;if(!attempt||current.busy)return;
+  const attempt=current.pending;if(!attempt||current.busy||current.recovered)return;
   void run(async(o,ctx,valid)=>{
    const projectId=attempt.input.projectId;
    let result:any;
@@ -150,6 +194,7 @@ export function useWorkspaceMethodAuthoring({workspaceId,profileId,kernel,bindin
      check(refs.length===actual.length&&new Set(refs).size===actual.length&&
       actual.every(row=>row.revision===1&&refs.includes(row.recordId)));
     }
+    await acknowledge(attempt,ctx,valid);
     await accept(raw,projectId,valid,true);return;
    }
    update({progress:{state:result.state,canResume:result.resumeCandidate===true},
@@ -158,13 +203,26 @@ export function useWorkspaceMethodAuthoring({workspaceId,profileId,kernel,bindin
   });
  };
  const resume=()=>{
-  const attempt=current.pending;if(!attempt||current.busy||!current.progress?.canResume)return;
+  const attempt=current.pending;if(!attempt||current.busy||current.recovered||!current.progress?.canResume)return;
   // Reuse the complete original creation/revision request, including its
   // immutable operation identity; an explicit catalog recovery has its own
   // original resume operation.
   void run((o,ctx,valid)=>dispatch(attempt,o,ctx,valid));
  };
- if(!owner||!draft)return {controls:null,locked:false};
+ const restore=()=>{
+  const attempt=current.pending;
+  if(!current.recovered||!attempt||attempt.kind==="resume"||live.current!==scope)return;
+  adopt(structuredClone(attempt.input.draft));
+  update({opened:null,preview:null,recovered:false,notice:"Запрос восстановлен. Проверьте исходные записи перед продолжением."});
+ };
+ const recoveryBanner=recovery&&!current.recoveryChecked?<div className="border border-slate-700 rounded p-2 space-y-2 text-xs">
+  <p role={current.error?"alert":"status"}>{current.error||"Проверяется незавершённое сохранение методики…"}</p>
+  {current.error&&<button type="button" className={btn} onClick={()=>setRecoveryRetry(n=>n+1)}>Повторить проверку сохранения</button>}
+ </div>:current.recovered&&current.pending?<div className="border border-amber-900/60 rounded p-2 space-y-2 text-xs text-amber-200">
+  <p role="status">Найден запрос сохранения с предыдущего запуска: {current.pending.input.projectId}. Работы автоматически не запускаются.</p>
+  <button type="button" className={btn} onClick={restore}>{draft?"Восстановить запрос вместо черновика":"Восстановить запрос сохранения"}</button>
+ </div>:null;
+ if(!owner||!draft)return {controls:null,locked,recoveryBanner};
  const controls=<div className="space-y-2 border border-emerald-900/60 rounded p-2" aria-label="Сохранение методики">
   <div className="flex flex-wrap gap-2">
    {binding?.selectedProjectId&&<button type="button" className={btn} disabled={locked}
@@ -185,8 +243,8 @@ export function useWorkspaceMethodAuthoring({workspaceId,profileId,kernel,bindin
     <span>Исключить {preview.removed.length} этапа из состава методики, сохранив исходные работы и историю.</span>
    </label>}
   </div>}
-  {current.pending&&<div className="space-y-2 text-xs text-amber-200">
-   <p>Подтверждение сохранения ожидается. Черновик и идентификатор операции сохранены в текущем редакторе. Не создавайте новую методику вместо проверки.</p>
+  {current.pending&&!current.recovered&&<div className="space-y-2 text-xs text-amber-200">
+   <p>Подтверждение сохранения ожидается. {recovery?"Запрос сохранён в Agent.":"Черновик и идентификатор операции сохранены в текущем редакторе."} Не создавайте новую методику вместо проверки.</p>
    <div className="flex flex-wrap gap-2">
     <button type="button" className={btn} disabled={current.busy} onClick={inspectPending}>Проверить результат сохранения</button>
     {current.progress?.canResume&&<button type="button" className={btn} disabled={current.busy} onClick={resume}>Продолжить сохранение</button>}
@@ -194,7 +252,7 @@ export function useWorkspaceMethodAuthoring({workspaceId,profileId,kernel,bindin
   </div>}
   {current.busy&&<p role="status" className="text-xs">Проверяется исходное хранилище…</p>}
   {current.notice&&<p role="status" className="text-xs text-emerald-200">{current.notice}</p>}
-  {current.error&&<p role="alert" className="text-xs text-rose-200">{current.error}</p>}
+  {current.error&&current.recoveryChecked&&<p role="alert" className="text-xs text-rose-200">{current.error}</p>}
  </div>;
- return {controls,locked};
+ return {controls,locked,recoveryBanner};
 }

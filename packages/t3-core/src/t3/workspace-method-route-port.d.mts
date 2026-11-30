@@ -9,6 +9,10 @@ export type WorkspaceMethodAuthoringVerb='openMethod'|'createMethod'|'inspectMet
  'previewMethodRevision'|'inspectMethodRevision'|'applyMethodRevision';
 export interface WorkspaceMethodRoutePort{
  authoring?:Readonly<Record<WorkspaceMethodAuthoringVerb,(input:unknown)=>Promise<any>>>;
+ recovery?:Readonly<{
+  readPendingMethod:(input:{workspaceId:string;contextEpoch:string})=>Promise<unknown>;
+  acknowledgePendingMethod:(input:{workspaceId:string;contextEpoch:string;projectId:string;operationId:string})=>Promise<unknown>;
+ }>;
  listMethods(workspaceId:string):Promise<WorkspaceMethodCatalog>;
  selectMethod(input:{workspaceId:string;projectId:string;contextEpoch:string}):Promise<WorkspaceMethodRouteSelection>;
  reader:WorkspaceMethodStageReader;
@@ -16,6 +20,7 @@ export interface WorkspaceMethodRoutePort{
 export const WORKFLOW_ROUTE_READER_METHODS:readonly string[];
 export const WORKFLOW_ROUTE_VERBS:readonly string[];
 export const WORKFLOW_ROUTE_AUTHORING_METHODS:readonly WorkspaceMethodAuthoringVerb[];
+export const WORKFLOW_ROUTE_RECOVERY_METHODS:readonly string[];
 export function workflowRouteOutcomeUnknown(verb:string):string|null;
 export function createWorkspaceMethodRoutePort(request:(verb:string,input:unknown)=>Promise<any>,
  availability:unknown):WorkspaceMethodRoutePort;

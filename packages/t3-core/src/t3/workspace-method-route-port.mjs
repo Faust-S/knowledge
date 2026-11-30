@@ -12,7 +12,8 @@ export function workflowRouteOutcomeUnknown(verb){
  return verb==='createPersonalDraft'?'T3_METHOD_DRAFT_OUTCOME_UNKNOWN':
   ['createMethod','resumeMethodCreation','applyMethodRevision'].includes(verb)?'T3_METHOD_SOURCE_OUTCOME_UNKNOWN':null;
 }
-export const WORKFLOW_ROUTE_VERBS=Object.freeze(['available','listMethods','selectMethod',...WORKFLOW_ROUTE_READER_METHODS,...WORKFLOW_ROUTE_AUTHORING_METHODS]);
+export const WORKFLOW_ROUTE_RECOVERY_METHODS=Object.freeze(['readPendingMethod','acknowledgePendingMethod']);
+export const WORKFLOW_ROUTE_VERBS=Object.freeze(['available','listMethods','selectMethod',...WORKFLOW_ROUTE_READER_METHODS,...WORKFLOW_ROUTE_AUTHORING_METHODS,...WORKFLOW_ROUTE_RECOVERY_METHODS]);
 export function createWorkspaceMethodRoutePort(request,availability){
  if(typeof request!=='function'||availability?.available!==true||
    !Array.isArray(availability.methods)||new Set(availability.methods).size!==availability.methods.length||
@@ -23,7 +24,13 @@ export function createWorkspaceMethodRoutePort(request,availability){
  if(authoring!==undefined&&(!Array.isArray(authoring)||authoring.length!==WORKFLOW_ROUTE_AUTHORING_METHODS.length||
   new Set(authoring).size!==authoring.length||!authoring.every(name=>WORKFLOW_ROUTE_AUTHORING_METHODS.includes(name))))
   throw Object.assign(Error('T3_METHOD_ROUTE_PORT_INVALID'),{code:'T3_METHOD_ROUTE_PORT_INVALID'});
+ if(availability.durableRecovery!==undefined&&(availability.durableRecovery!==true||!authoring))
+  throw Object.assign(Error('T3_METHOD_ROUTE_PORT_INVALID'),{code:'T3_METHOD_ROUTE_PORT_INVALID'});
  return Object.freeze({
+  ...(availability.durableRecovery===true?{recovery:Object.freeze({
+    readPendingMethod:input=>request('readPendingMethod',input),
+    acknowledgePendingMethod:input=>request('acknowledgePendingMethod',input),
+  })}:{}),
   ...(authoring?{authoring:Object.freeze(Object.fromEntries(authoring.map(name=>[name,input=>request(name,input)])))}:{}),
   listMethods:workspaceId=>request('listMethods',{workspaceId}),
   selectMethod:input=>request('selectMethod',input),

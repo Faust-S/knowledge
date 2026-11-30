@@ -720,6 +720,7 @@ export function RichWorkspaceReadModel(props: {
           {activeMethod?.open ? "Скрыть методику" : activeMethod ? "Продолжить методику" : "Методика"}
         </button>
       </nav>
+      {authoring.recoveryBanner}
       {methodError && <p role="alert" className="text-xs text-rose-200">{methodError}</p>}
       {restoredPresentation && (restoredPresentation.changedCount > 0 || restoredPresentation.unavailableCount > 0) && (
         <div className="border border-amber-900/60 rounded p-2 space-y-2 text-xs" data-testid="rich-workspace-view-restoration-warning">
