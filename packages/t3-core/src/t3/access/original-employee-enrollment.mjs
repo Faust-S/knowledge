@@ -925,9 +925,16 @@ export function createOriginalEmployeeEnrollmentOwner({
     {group:'apply',key:'management-apply',roleId:'reviewer',rightClass:'ACTION',
       actions:['application.apply'],purpose:'application',resource:trustedWorkspaceId},
     {group:'provision',key:'management-provision',roleId:'reviewer',rightClass:'ACTION',
-      actions:['workspace.create'],purpose:'workspace.onboarding',resource:trustedWorkspaceId}
+      actions:['workspace.create'],purpose:'workspace.onboarding',resource:trustedWorkspaceId},
+    // Distinct from administrative receipt provisioning and ordinary worker
+    // write rights. The independent holder can prepare the one business
+    // Workspace and merge a complete package through the original Exchange.
+    {group:'receive',key:'management-business-create',roleId:'reviewer',rightClass:'ACTION',
+      actions:['workspace.create'],purpose:'workspace.onboarding',resource:trustedWorkspaceId},
+    {group:'receive',key:'management-workspace-import',roleId:'reviewer',rightClass:'ACTION',
+      actions:['workspace.exchange.import'],purpose:'workspace.exchange.import',resource:trustedWorkspaceId}
   ]);
-  const managementGroups=Object.freeze(['observe','issue','review','apply','provision']);
+  const managementGroups=Object.freeze(['observe','issue','review','apply','provision','receive']);
   const managementMarker=enrollmentId=>'employee-management-rights:'+enrollmentId;
   const managementRows=(saved,enrollmentId,employeePersonId)=>Object.values(saved.grants).filter(env=>
     env?.payload?.holderId===employeePersonId&&
