@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-t3-040-release",
+  "prepared_sha": "aee483568e5d6034acce0fe9dccad1d43beba733",
+  "profile": "local-runner-only-career-integrated",
+  "revisions": {
+    "handoff": "e6d200b944cba95161119e65e6a4c4197baea12e",
+    "site": "ab48056376abfd284d03060c55bc651846c85f1e"
+  }
+}
