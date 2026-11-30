@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/3b4cd1e132d507a1a2600157ddfe6012fa8333af-r2'
+      - 'ci/once/d03-artbazy-cabinet-source/ab18c5c8a4e73f8baa322d8f4f41f948b6455670-hr2'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: 3b4cd1e132d507a1a2600157ddfe6012fa8333af
-      SITE_TREE: 0af4c1f732c39f7f425df8a680658ebccee18c74
+      SITE_PIN: ab18c5c8a4e73f8baa322d8f4f41f948b6455670
+      SITE_TREE: 29d3846cf75a0c984a1bebaf6a0e9ae40b961180
       SUBJECT_PIN: b3a9541e8f71fa2609ff33a3a6e5d572beebfd0d
       SKILLS_PIN: bc6bdefd01e61e9f745030282d5c330ee80eeb01
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
@@ -48,13 +48,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-artbazy-cabinet-source.json','utf8')),e=process.env;
-          if(q.workflow!=='d03-artbazy-cabinet-source'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.subject!==e.SUBJECT_PIN||q.skills!==e.SKILLS_PIN||q.core!==e.T3_PIN||q.d10!==e.D10_PIN||q.d10Plan!==e.D10_PLAN_PIN||q.d05Fact!==e.D05_FACT_PIN||q.d06Cost!==e.D06_COST_PIN||q.d07Work!==e.D07_WORK_PIN||q.d11Economics!==e.D11_ECONOMICS_PIN||q.d08Plan!==e.D08_PLAN_PIN||q.assistant!=='c9d83058f0b84f150379038819f3db7c680ce537'||q.build!==false||q.profile!=='unified-cabinet-source-typecheck-only-t3-0.4.0'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-source/'+e.SITE_PIN+'-r2')process.exit(1);
+          if(q.workflow!=='d03-artbazy-cabinet-source'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.subject!==e.SUBJECT_PIN||q.skills!==e.SKILLS_PIN||q.core!==e.T3_PIN||q.d10!==e.D10_PIN||q.d10Plan!==e.D10_PLAN_PIN||q.d05Fact!==e.D05_FACT_PIN||q.d06Cost!==e.D06_COST_PIN||q.d07Work!==e.D07_WORK_PIN||q.d11Economics!==e.D11_ECONOMICS_PIN||q.d08Plan!==e.D08_PLAN_PIN||q.assistant!=='c9d83058f0b84f150379038819f3db7c680ce537'||q.build!==false||q.profile!=='unified-cabinet-source-typecheck-only-t3-0.4.0'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-source/'+e.SITE_PIN+'-hr2')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 3b4cd1e132d507a1a2600157ddfe6012fa8333af
+          ref: ab18c5c8a4e73f8baa322d8f4f41f948b6455670
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -379,7 +379,7 @@ jobs:
           for(const m of [...s.matchAll(/(?:^|\n)([A-Za-z0-9_./$-]+\.(?:tsx?|mts|cts))\((\d+),(\d+)\): error (TS\d{4})/g)].slice(0,100))console.log('TYPE_ERROR '+m[1]+':'+m[2]+':'+m[3]+' '+m[4]);
           for(const c of [...new Set(s.match(/\b(?:OFFER_EFFECT_[A-Z0-9_]{3,100}|OFFER_PAYMENT_[A-Z0-9_]{3,100}|OFFER_DISPATCH_[A-Z0-9_]{3,100}|DISPATCH_DETAIL_[A-Z0-9_]{3,100}|OFFER_RETURN_[A-Z0-9_]{3,100}|RETURN_DETAIL_[A-Z0-9_]{3,100}|OFFER_CONTINUATION_[A-Z0-9_]{3,100}|OFFER_CASH_[A-Z0-9_]{3,100}|DECISION_EFFECT_[A-Z0-9_]{3,100}|ARTBAZY_[A-Z0-9_]{3,100}|T3_[A-Z0-9_]{3,100}|ERR_[A-Z0-9_]{3,80}|PUBLIC_[A-Z0-9_]{3,80}|SOURCE_SYNTAX|SERVICE_DISPATCH_MISSING|CALCULATOR_SOURCE_MISSING|SITE_ENTRY_ID|SITE_ENTRY_KIND|MODULE_NOT_FOUND|SyntaxError|AssertionError|TypeError|ReferenceError)\b/g)||[])].slice(0,40))console.log('ERROR_CODE='+c);
           for(const m of [...s.matchAll(/(?:^|\n)not ok (\d+) /g)].slice(0,40))console.log('FAILED_TEST_INDEX='+m[1]);
-          for(const m of [...s.matchAll(/(?:location:|at(?: [^\n]*?)? \()?[^\n]*?\b((?:cabinet-[a-z0-9-]+|w5-[a-z0-9-]+|verify-artbazy-subject-pin)\.test\.mjs):(\d+):(\d+)/g)].slice(0,50))console.log('FAILED_TEST_LOCATION='+m[1]+':'+m[2]+':'+m[3]);
+          for(const m of [...s.matchAll(/(?:location:|at(?: [^\n]*?)? \()?[^\n]*?\b((?:cabinet-[a-z0-9-]+|w5-[a-z0-9-]+|verify-artbazy-subject-pin|hr-public-inputs)\.test\.mjs):(\d+):(\d+)/g)].slice(0,50))console.log('FAILED_TEST_LOCATION='+m[1]+':'+m[2]+':'+m[3]);
           JS
             fi
           }
@@ -393,6 +393,8 @@ jobs:
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/ORIGINAL_ASSISTANT_PACKAGING.log" || true
           phase SITE_DEPENDENCIES bun install --frozen-lockfile --ignore-scripts
           if test -f node_modules/typescript/bin/tsc; then
+            phase HR_PUBLIC_FORMS node --test scripts/hr-public-inputs.test.mjs
+            grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/HR_PUBLIC_FORMS.log" || true
             phase ROUTE_SOURCE node --import tsx scripts/check-artbazy-cabinet-routes.mjs
             grep -E '^(PUBLIC_CALCULATOR_ROUTES|PUBLIC_SERVICE_ROUTES|CABINET_ROUTE_ENTRIES|NATIVE_CALCULATORS|RESULT_ACTION_DIRECT|RESULT_ACTION_NOT_FOUND|ROUTE_SOURCE_AUDIT)=' "$stage/ROUTE_SOURCE.log" || true
             phase PROFESSIONAL_CATALOG node --import tsx --input-type=module -e 'import {readFileSync} from "node:fs";import {professionalOffers,professionalOfferGroups,professionalOfferRoute} from "./src/data/professionalOffers.ts";import {allEntries} from "./scripts/generate-sitemap.ts";const source=JSON.parse(readFileSync(process.env.GITHUB_WORKSPACE+"/private-subject/PROGRAM/2026-11-21/OS_SERVICES/OS_SERVICE_OFFERS.json","utf8"));const routes=new Set(allEntries.map(e=>e.path.replace(/\/$/,"")));if(professionalOffers.length!==33||professionalOfferGroups.length!==4||new Set(professionalOffers.map(x=>x.id)).size!==33||source.proposed_offers.length!==33||!routes.has("/uslugi")||!professionalOffers.every((x,i)=>{const s=source.proposed_offers[i];return x.id===s.id&&x.title===s.name&&x.group===s.group&&x.situation===s.business_trigger&&x.outcome===s.expected_result&&routes.has(professionalOfferRoute(x).replace(/\/$/,""))&&!Object.hasOwn(x,"price")}))process.exit(1);console.log("PROFESSIONAL_CATALOG=PASS");'
