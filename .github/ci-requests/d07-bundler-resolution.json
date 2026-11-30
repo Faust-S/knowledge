@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 exact T3 release origin and complete HTTP qualification",
+  "site": "76828bc88ec4a0ec8eee9a8fea14c69e494564fa",
+  "domain": "ffe390681c312b4807cdfb8d9baaee96ce8217ff",
+  "siteTree": "31b7c38aecedcec490b62bdce3627ee484246928",
+  "domainTree": "cd84c6375caaa3512b5bcf5bc44ead5d43efd2f4",
+  "scope": "preview-fix-and-build",
+  "publish": false
+}
