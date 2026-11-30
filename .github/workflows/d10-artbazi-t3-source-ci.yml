@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 4d8005d5bb5b8ee97a9748a9030dbdce0a5e3410
+          ref: 33c0a3aac799c92be7e677ebc8b6bdb802d274a2
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi
-          ref: 5a3ada3bd6498162187dc3fa56135e0a074dcc7f
+          ref: bc51d9d16fa6995b94470a82821bc078593c432e
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -135,6 +135,16 @@ jobs:
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-price-volume.log"
           rm -f "$RUNNER_TEMP/d10-price-volume.log"
           echo "D10_PRICE_VOLUME=PASS"
+          cmp -s src/commercial/campaign-experiment.mjs ../site/runtime/artbazi-module/runtime/campaign-experiment.mjs
+          cmp -s src/commercial/campaign-experiment.d.mts ../site/runtime/artbazi-module/runtime/campaign-experiment.d.mts
+          for name in price-volume-scenario sales-plan sales-plan-input; do
+            cmp -s "src/services/$name.mjs" "../site/runtime/artbazi-module/services/$name.mjs"
+            cmp -s "src/services/$name.d.mts" "../site/runtime/artbazi-module/services/$name.d.mts"
+          done
+          node --test src/commercial/campaign-experiment.test.mjs > "$RUNNER_TEMP/d10-price-experiment.log" 2>&1 || { echo "::error::D10_PRICE_EXPERIMENT=FAIL"; rm -f "$RUNNER_TEMP/d10-price-experiment.log"; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-price-experiment.log"
+          rm -f "$RUNNER_TEMP/d10-price-experiment.log"
+          echo "D10_PRICE_EXPERIMENT=PASS"
           cmp -s src/commercial/commercial-review-context.mjs ../site/runtime/artbazi-module/runtime/commercial-review-context.mjs
           cmp -s src/commercial/offer-action-observation.mjs ../site/runtime/artbazi-module/runtime/offer-action-observation.mjs
           node --test src/commercial/campaign-budget-decision.test.mjs > "$RUNNER_TEMP/d10-budget-decision.log" 2>&1 || { echo "::error::D10_BUDGET_DECISION=FAIL"; rm -f "$RUNNER_TEMP/d10-budget-decision.log"; exit 1; }
