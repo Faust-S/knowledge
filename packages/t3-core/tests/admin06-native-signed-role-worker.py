@@ -51,9 +51,50 @@ def main():
                 status.get("executorId") == expected["executorId"] and
                 status.get("membershipState") == "ACTIVE",
                 "ADMIN06_NATIVE_WORKER_MEMBERSHIP_REQUIRED")
-        # Readback alone must not claim model admission, execution or Result.
-        print(json.dumps({"verified": True, "submissionId": submission,
-                          "mode": mode}, separators=(",", ":")))
+        evidence = {"verified": True, "submissionId": submission, "mode": mode}
+        grant = os.environ.get("ADMIN06_NATIVE_ROLE_SEAT_GRANT")
+        if grant:
+            binding = {k: actual[k] for k in KEYS}
+            if mode == "RECEIVE":
+                denied = port.call("authorize_corporate_execution", binding)
+                require(denied.get("allowed") is False and denied.get("outcome") == "DENIED",
+                        "ADMIN06_NATIVE_WORKER_UNLICENSED_EXECUTION_ALLOWED")
+                evidence["deniedBeforeLicense"] = True
+                port.call("select", {"context": "PERSONAL"})
+                fingerprint = os.environ["ADMIN06_NATIVE_ROLE_PUBLISHER_FINGERPRINT"]
+                trust = port.call("corporate_license_enroll",
+                                  {"path": os.environ["ADMIN06_NATIVE_ROLE_PUBLISHER_TRUST"],
+                                   "fingerprint": fingerprint, "confirmed": True}, consequential=True)
+                require(trust.get("fingerprint") == fingerprint,
+                        "ADMIN06_NATIVE_WORKER_PUBLISHER_TRUST_MISMATCH")
+                license_receipt = port.call("corporate_license_receive",
+                                           {"path": os.environ["ADMIN06_NATIVE_ROLE_PUBLISHER_LICENSE"],
+                                            "confirmed": True}, consequential=True)
+                require(license_receipt.get("signatureVerified") is True and
+                        license_receipt.get("status") == "ACTIVE",
+                        "ADMIN06_NATIVE_WORKER_LICENSE_UNVERIFIED")
+                port.call("select", {"context": "ORGANIZATION"})
+                port.call("select_task", {"taskId": expected["taskId"]})
+            stored = port.call("corporate_license_read")
+            require(stored.get("view", {}).get("revision") == 1,
+                    "ADMIN06_NATIVE_WORKER_LICENSE_COLD_MISMATCH")
+            observation = port.call("corporate_seat_observe", {})
+            require(observation.get("state") == "ASSIGNMENT_CURRENT" and
+                    observation.get("grantId") == grant and
+                    observation.get("subjectId") == expected["executorId"] and
+                    observation.get("observationOnly") is True and
+                    observation.get("executionAuthorized") is False,
+                    "ADMIN06_NATIVE_WORKER_SEAT_OBSERVATION_MISMATCH")
+            decision = port.call("authorize_corporate_execution", binding)
+            require(decision.get("allowed") is True and decision.get("outcome") == "PERMITTED" and
+                    decision.get("grantId") == grant and decision.get("authorityClass") == "ENTITLEMENT" and
+                    all(decision.get(k) == v for k, v in binding.items()) and
+                    decision.get("dataAuthority") is False and decision.get("actionAuthority") is False and
+                    decision.get("productionActivation") is False,
+                    "ADMIN06_NATIVE_WORKER_SEAT_ENTITLEMENT_MISMATCH")
+            evidence["entitlementVerified"] = True
+        # The commercial entitlement is not Kernel attachment, model admission or Result.
+        print(json.dumps(evidence, separators=(",", ":")))
     finally:
         port.close()
 

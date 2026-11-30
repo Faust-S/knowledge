@@ -6,7 +6,7 @@
 // NOT the installed three-SID, real model execution or ACCEPT/APPLY witness.
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {createHash,randomUUID} from 'node:crypto';
+import {createHash,generateKeyPairSync,randomUUID} from 'node:crypto';
 import {existsSync,mkdirSync,readFileSync,writeFileSync,realpathSync} from 'node:fs';
 import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -78,6 +78,66 @@ function child(command,args,env,workRoot){
 const ownerFactories={createSignedAccessHostPort,createTrustedReconciliationKernelApply,
  createOriginalKernelRegistryStatePort,createOriginalEmployeeEnrollmentOwner};
 
+// Extended source witness: disposable Publisher signing authority using the
+// original commercial contract and Windows Consumer. No installed Publisher
+// claim, no synthetic Access decision, no model admission or seat bypass.
+async function prepareOriginalSeatWitness({t3Root,workRoot,org,directorRoot}){
+  const commercial=await import('../src/t3/access/corporate-product-license.mjs');
+  const {keyObjectSigner}=await import('../src/t3/access/core.mjs');
+  const {createCorporateProductDeliveryIwxa}=await importAt(t3Root,'access-control/product-license-person-iwxa.mjs');
+  const {enrollWindowsCorporateProductConsumer,runWindowsCorporateProductConsumerOperation,
+    openWindowsCorporateProductConsumerOperator}=await importAt(t3Root,'access-control/product-license-corporate-windows.mjs');
+  const realm=JSON.parse(readFileSync(join(directorRoot,'identity.json'),'utf8')).realm;
+  assert.ok(id(realm));
+  const now=Date.now()-2000,day=86400000,iso=t=>new Date(t).toISOString();
+  const authority='publisher:admin06:authority',licenseKey='publisher:admin06:license',
+    statusKey='publisher:admin06:status';
+  const issuer=generateKeyPairSync('ed25519'),status=generateKeyPairSync('ed25519');
+  const key=(pair,use)=>({subjectId:'publisher:admin06',environment:'PRODUCTION',
+    status:'ACTIVE',uses:[use],publicKey:pair.publicKey.export({format:'pem',type:'spki'}),
+    notBefore:iso(now-day),expiresAt:iso(now+40*day)});
+  const features=['WORKSPACE','PERSONAL_AGENT_CORPORATE'];
+  const trust={policy:{environment:'PRODUCTION',realmId:realm,offlineMaxAgeSeconds:21600,
+    keys:{[licenseKey]:key(issuer,'LICENSE'),[statusKey]:key(status,'LICENSE_STATUS')},
+    authorities:{[authority]:{issuerKeys:[licenseKey],statusKeys:[statusKey]}}},
+    corporateLicenseIssuers:{[authority]:{environment:'PRODUCTION',productId:'IWXA_ADMIN_CENTER',
+      licenseKeyId:licenseKey,statusKeyId:statusKey,featureIds:features,
+      maxAdminCenterSeats:1,maxEmployeeLimit:2,maxPersonalAgentSeats:1,maxTtlDays:35}}};
+  const ownerState={...trust,trustOrigin:'HOST_PREINSTALLED_PUBLIC_POLICY'};
+  const request={schema:commercial.CORPORATE_REQUEST_SCHEMA,kind:'CORPORATE_LICENSE_REQUEST',
+    requestId:'request:admin06:seat',requestedAt:iso(now-1000),environment:'PRODUCTION',
+    subject:{type:'ORGANIZATION',id:org},product:{id:'IWXA_ADMIN_CENTER',version:'0.5.0-dev.1'},
+    tariff:{id:'TEAM',revision:2},featureIds:features,
+    limits:{adminCenterSeats:1,employeeLimit:2,personalAgentSeats:1,quotas:[]},
+    termDays:30,status:'UNSIGNED_REQUEST'};
+  const payload=commercial.createCorporateLicenseCandidate({request,ownerState,issuerAuthorityId:authority,
+    licenseId:'license:admin06:seat',lineageId:'lineage:admin06:seat',now});
+  const license=commercial.signCorporateLicenseCandidate({payload,ownerState,
+    signer:keyObjectSigner(licenseKey,issuer.privateKey),now});
+  const statusEnvelope=commercial.signCorporateLicenseStatus({license,ownerState,
+    signer:keyObjectSigner(statusKey,status.privateKey),sequence:1,state:'ACTIVE',
+    validUntil:iso(now+3600000),now});
+  const trustPath=put(join(workRoot,'publisher-public-trust.json'),trust);
+  const licensePath=join(workRoot,'publisher-corporate-license.iwxa');
+  const archive=createCorporateProductDeliveryIwxa({license,statusEnvelope},
+    {qualifiedCorporateContract:commercial,now}).archive;
+  writeFileSync(licensePath,archive,{flag:'wx'});
+  const fingerprint=sha(readFileSync(trustPath));
+  const consumerArgs={root:join(workRoot,'director-license-consumer'),organizationId:org,
+    qualifiedCorporateContract:commercial};
+  enrollWindowsCorporateProductConsumer({...consumerArgs,file:trustPath,expectedSha256:fingerprint});
+  const intake=runWindowsCorporateProductConsumerOperation({...consumerArgs,action:'receive',file:licensePath,
+    expectedSha256:sha(archive),expectedBytes:archive.length});
+  assert.equal(intake.signatureVerified,true);
+  assert.equal(intake.status,'ACTIVE');
+  const source={read(){
+    const port=openWindowsCorporateProductConsumerOperator(consumerArgs);
+    try{return port.readOriginalSeatLicenseState();}finally{port.close();}
+  }};
+  publicResult('ADMIN06_NATIVE_PUBLISHER_CONTRACT_CONSUMER',true);
+  return {source,trustPath,fingerprint,licensePath};
+}
+
 export async function qualifyNativeSignedRoles({kernel,workRoot}){
  assert.equal(process.platform,'win32','ADMIN06_NATIVE_WINDOWS_REQUIRED');
  const t3Root=realpathSync(process.env.IWXA_NATIVE_ROLE_T3_ROOT);
@@ -91,7 +151,8 @@ export async function qualifyNativeSignedRoles({kernel,workRoot}){
    =await importAt(t3Root,'interop/native-admin-d3.mjs');
  const {inspectReconciliationIwxa}=await importAt(t3Root,'reconciliation/contracts.mjs');
  const {originalWindowsEmployeeCandidate}=await importAt(t3Root,'interop/native-employee-d3.mjs');
- let director=null,manager=null;
+ const qualifySeat=process.env.IWXA_NATIVE_ROLE_CORPORATE_SEAT==='1';
+ let director=null,manager=null,seat=null,seatCommand=null,seatGrant=null;
  try{
    phase('DIRECTOR_ENROLL');
    const enrollment=runNativeAdminD3(['d3-enroll',directorRoot,org,
@@ -99,9 +160,14 @@ export async function qualifyNativeSignedRoles({kernel,workRoot}){
        organizationName:'Производственное предприятие М-241'})]);
    assert.equal(enrollment.view.status,'D3_OWNER_READY');
    assert.equal(enrollment.productionActivation,false);
+   if(qualifySeat){
+     phase('PUBLISHER_CORPORATE_CONSUMER');
+     seat=await prepareOriginalSeatWitness({t3Root,workRoot,org,directorRoot});
+   }
    await kernel.createWorkspace({workspace_id:ws,profile:'generic'});
    const openDirector=()=>openInstalledOriginalAdminD3HostPort({
      root:directorRoot,organizationId:org,kernel,...ownerFactories,
+     ...(seat?{corporateSeatSource:seat.source}:{}),
      confirmHumanReview:async()=>false,confirmSeparateApply:async()=>false,
      isHostActive:()=>true,currentHostEpoch:()=>1});
    director=openDirector();
@@ -163,6 +229,35 @@ export async function qualifyNativeSignedRoles({kernel,workRoot}){
    assert.notEqual(lead.candidate.credentialKeyId,staff.candidate.credentialKeyId);
    assert.notEqual(lead.candidate.employeeProofKeyRecord.publicKey,staff.candidate.employeeProofKeyRecord.publicKey);
    publicResult('ADMIN06_NATIVE_TWO_INDEPENDENT_SIGNED_MEMBERSHIPS',true);
+   if(seat){
+     phase('ORIGINAL_SEAT_POLICY');
+     let view=await action('d3EmployeeSeatView');
+     if(!view.seatPolicyReady){
+       const enabled=await action('d3EmployeeSeatPolicyEnable',{confirmed:true,expectedRegistryDigest:view.registryDigest});
+       assert.equal(enabled.originalReadback,true);
+       view=enabled.view;
+     }
+     assert.equal(view.seatPolicyReady,true);
+     assert.equal(view.availableSeats,1);
+     assert.equal(view.reservedSeats,0);
+     assert.equal(view.seatLimit,1);
+     assert.equal(view.independentlyEnrolledEmployees,2);
+     assert.ok(hash(view.licenseEvidenceDigest));
+     phase('DIRECTOR_ALLOCATES_WORKER_SEAT');
+     seatCommand={kind:'ASSIGN',commandId:'seat:admin06:worker',
+       expectedRegistryDigest:view.registryDigest,expectedLicenseDigest:view.licenseEvidenceDigest,
+       ...staff.binding,fromGrantId:null};
+     const issued=await action('d3EmployeeSeatChange',{...seatCommand,confirmed:true});
+     assert.equal(issued.outcome,'COMMITTED');
+     assert.equal(issued.originalReadback,true);
+     assert.ok(id(issued.grantId));
+     seatGrant=issued.grantId;
+     assert.equal(issued.view.reservedSeats,1);
+     assert.equal(issued.view.availableSeats,0);
+     assert.equal(issued.view.eligibleEmployees.find(e=>e.personId===staff.binding.employeePersonId)?.reserved,true);
+     assert.equal(issued.view.eligibleEmployees.find(e=>e.personId===lead.binding.employeePersonId)?.reserved,false);
+     publicResult('ADMIN06_NATIVE_WORKER_SEAT_ORIGINAL_REGISTRY',true);
+   }
    phase('DIRECTOR_DELEGATION');
    const rights=await action('d3EmployeeManagementRightsReadback',lead.binding);
    const groups=['observe','issue','review'];
@@ -283,11 +378,22 @@ export async function qualifyNativeSignedRoles({kernel,workRoot}){
    const runWorker=mode=>child(python,[workerDriver],{...env,ADMIN06_NATIVE_ROLE_WORKER_MODE:mode,
      ADMIN06_NATIVE_ROLE_AGENT_ROOT:agentRoot,ADMIN06_NATIVE_ROLE_WORKER_ROOT:staff.root,
      ADMIN06_NATIVE_ROLE_TASK_EXPECTED:expectedPath,ADMIN06_NATIVE_ROLE_WORKER_INVITE:staffInvite,
-     ADMIN06_NATIVE_ROLE_TASK_PATH:taskPath},workRoot);
+     ADMIN06_NATIVE_ROLE_TASK_PATH:taskPath,
+     ...(seat?{ADMIN06_NATIVE_ROLE_SEAT_GRANT:seatGrant,
+       ADMIN06_NATIVE_ROLE_PUBLISHER_TRUST:seat.trustPath,
+       ADMIN06_NATIVE_ROLE_PUBLISHER_FINGERPRINT:seat.fingerprint,
+       ADMIN06_NATIVE_ROLE_PUBLISHER_LICENSE:seat.licensePath}:{})},workRoot);
    const receipt=runWorker('RECEIVE'),cold=runWorker('COLD');
    assert.equal(receipt.verified,true);assert.equal(cold.verified,true);
    assert.equal(receipt.submissionId,cold.submissionId);
    publicResult('ADMIN06_NATIVE_WORKER_SIGNED_TASK_COLD',true);
+   if(seat){
+     assert.equal(receipt.deniedBeforeLicense,true);
+     assert.equal(receipt.entitlementVerified,true);
+     assert.equal(cold.entitlementVerified,true);
+     publicResult('ADMIN06_NATIVE_WORKER_SEAT_DENIAL_BEFORE_LICENSE',true);
+     publicResult('ADMIN06_NATIVE_WORKER_SEAT_JIT_COLD',true);
+   }
 
    phase('MANAGER_COLD_READBACK');
    manager=openManager();managerAction=actionFor(manager,org);
@@ -314,6 +420,15 @@ export async function qualifyNativeSignedRoles({kernel,workRoot}){
    const record=await kernel.getObject(registryWs,'t3.access.signed-registry');
    assert.ok(record.object.revision>=8);
    assert.equal(await kernel.getObject(ws,'t3.access.signed-registry'),null);
+   if(seat){
+     phase('DIRECTOR_COLD_SEAT_READBACK');
+     const recoveredSeat=await action('d3EmployeeSeatCommandReadback',seatCommand);
+     assert.equal(recoveredSeat.outcome,'ALREADY_COMMITTED');
+     assert.equal(recoveredSeat.grantId,seatGrant);
+     assert.equal(recoveredSeat.automaticRetryAllowed,false);
+     assert.equal(recoveredSeat.view.reservedSeats,1);
+     publicResult('ADMIN06_NATIVE_DIRECTOR_COLD_SEAT_NO_DUPLICATE',true);
+   }
    publicResult('ADMIN06_NATIVE_DIRECTOR_COLD_SIGNED_REGISTRY',true);
    console.log('ADMIN06_NATIVE_THREE_SIGNED_PROFILES_SOURCE_ONLY=PASS');
  }catch(error){
