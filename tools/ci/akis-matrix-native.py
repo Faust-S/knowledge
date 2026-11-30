@@ -103,8 +103,9 @@ def execute(root, temporary, label, script, args, expected):
     return report, run.returncode
 
 def source(root, tmp):
-    # One-time migration proof against the immutable pre-migration Git blob.
-    old = git_bytes(root, 'show', 'f188dc749120eadd06f3c071201f92b4576c7be9:'+MATRIX)
+    # The qualified baseline is immutable; only the exact roadmap status
+    # projection may differ in the current matrix before the full replay.
+    old = git_bytes(root, 'show', '5ff39fd55a3b0dc96c689d51ac7a5e03309bf009:'+MATRIX)
     new = (root/MATRIX).read_bytes()
     def unique_keys(pairs):
         result = {}
@@ -112,19 +113,26 @@ def source(root, tmp):
             require(key not in result, 'duplicate source JSON key')
             result[key] = value
         return result
-    def canonical(raw):
-        return json.dumps(json.loads(raw, object_pairs_hook=unique_keys),
-                          ensure_ascii=False, sort_keys=True,
+    def canonical(document):
+        return json.dumps(document, ensure_ascii=False, sort_keys=True,
                           separators=(',', ':'), allow_nan=False).encode('utf-8')
-    require(old != new and canonical(old) == new and canonical(new) == new,
-            'non-identical serialization migration')
-    print('AKIS_CANONICAL_MIGRATION=PASS', flush=True)
+    baseline = json.loads(old, object_pairs_hook=unique_keys)
+    require(canonical(baseline) == old, 'baseline serialization drift')
+    idx = baseline['active_model']['final_synthesis']
+    require(idx['stages'][2]['status'] == 'IN_PROGRESS' and idx['stages'][3]['status'] == 'PENDING', 'baseline stages')
+    idx['stages'][2]['status'] = 'COMPLETE'
+    idx['stages'][3]['status'] = 'IN_PROGRESS'
+    idx['status'] = 'MATRIX_CONSOLIDATION_IN_PROGRESS'
+    idx['semantic_revision'] = 'S03_INTERNAL_MATH_COMPLETE'
+    idx['s03_native_qualification'] = dict(revision='5ff39fd55a3b0dc96c689d51ac7a5e03309bf009', run_id=46467942133, attempt=2, status='PASS_FULL_REGENERATION')
+    require(canonical(baseline) == new, 'non-roadmap matrix change')
+    print('AKIS_QUALIFIED_BASELINE_PRESERVED=PASS', flush=True)
     got = execute(root, tmp, 'GUARD', GUARD, [], {'PASS_MATRIX_REGENERATION_GUARD'})
     if got is None:
         return False
     report, code = got
-    aggregate('GUARD', report, ('checks', 'source_guard_checks', 'pinned_address_checks', 'dated_event_checks', 'json_comparison_checks', 'numeric_publication_checks'))
-    require(report['checks'] == 92 and report['source_guard_checks'] == 416 and report['pinned_address_checks'] == 31 and report['dated_event_checks'] == 15 and report['json_comparison_checks'] == 50 and report['numeric_publication_checks'] == 15, 'guard coverage mismatch')
+    aggregate('GUARD', report, ('checks', 'source_guard_checks', 'pinned_address_checks', 'dated_event_checks', 'json_comparison_checks', 'numeric_publication_checks', 'calibration_link_checks'))
+    require(report['checks'] == 92 and report['source_guard_checks'] == 416 and report['pinned_address_checks'] == 31 and report['dated_event_checks'] == 15 and report['json_comparison_checks'] == 50 and report['numeric_publication_checks'] == 15 and report['calibration_link_checks'] == 27, 'guard coverage mismatch')
     print('AKIS_GUARD=PASS', flush=True)
     got = execute(root, tmp, 'SOURCE_INDEX', GUARD, ['--source-only'], {'PASS_MATRIX_SOURCE_INDEX'})
     if got is None:
