@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "d176c241b27dc8c3c6d874b6650ab5cb82b97d3b",
+  "profile": "hop-card-mechanics-6",
+  "revisions": {
+    "site": "487f8795a2f116fa1c40326aa926bccc7099ad5b",
+    "subject": "0bfd78a420e0185e8788dff863f96f795f81dd00",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
