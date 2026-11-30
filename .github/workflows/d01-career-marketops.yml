@@ -24,32 +24,32 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=40414f2c90b4196f20cd51c5a77c8e13f798417a --revision subject=d05107ed6c478f504d175ee2ddf86d1a35a876fb --revision marketops=8b0fbc34346b491a74ffc65302233d82278f80b4 --revision marketops_site=df779ec65fa6e277c0793e93a3e8b2aa2730be3f --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=29855545bd0910a4227e46b2a242609460d1de8b --revision subject=e443ae6c6f5fac80d176774cb12f91458e2d2da8 --revision marketops=cad637be12ddd884e99fc5fc75d5d5fb12ab5402 --revision marketops_site=1a741dfaa936b52a1f99a9463c209d9c2a84a964 --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=4a19965c3d8e85d03a3ad62f5e5b762f1ba69871 --revision club_site=16de49641be9aa63e91c36260f0a71b1316b0e60
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 40414f2c90b4196f20cd51c5a77c8e13f798417a
+          ref: 29855545bd0910a4227e46b2a242609460d1de8b
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn
-          ref: d05107ed6c478f504d175ee2ddf86d1a35a876fb
+          ref: e443ae6c6f5fac80d176774cb12f91458e2d2da8
           path: private/domain
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops
-          ref: 8b0fbc34346b491a74ffc65302233d82278f80b4
+          ref: cad637be12ddd884e99fc5fc75d5d5fb12ab5402
           path: private/marketops
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops.ru
-          ref: df779ec65fa6e277c0793e93a3e8b2aa2730be3f
+          ref: 1a741dfaa936b52a1f99a9463c209d9c2a84a964
           path: private/marketops-site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -66,6 +66,20 @@ jobs:
           ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
           path: original/core
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/club
+          ref: 4a19965c3d8e85d03a3ad62f5e5b762f1ba69871
+          path: private/club
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/club.iwxa.ru
+          ref: 16de49641be9aa63e91c36260f0a71b1316b0e60
+          path: private/club-site
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: '24.18.1'
@@ -73,13 +87,20 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = 40414f2c90b4196f20cd51c5a77c8e13f798417a
-          test "$(git -C private/domain rev-parse HEAD)" = d05107ed6c478f504d175ee2ddf86d1a35a876fb
-          test "$(git -C private/marketops rev-parse HEAD)" = 8b0fbc34346b491a74ffc65302233d82278f80b4
-          test "$(git -C private/marketops-site rev-parse HEAD)" = df779ec65fa6e277c0793e93a3e8b2aa2730be3f
+          test "$(git -C private/site rev-parse HEAD)" = 29855545bd0910a4227e46b2a242609460d1de8b
+          test "$(git -C private/domain rev-parse HEAD)" = e443ae6c6f5fac80d176774cb12f91458e2d2da8
+          test "$(git -C private/marketops rev-parse HEAD)" = cad637be12ddd884e99fc5fc75d5d5fb12ab5402
+          test "$(git -C private/marketops-site rev-parse HEAD)" = 1a741dfaa936b52a1f99a9463c209d9c2a84a964
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           test "$(git -C original/core rev-parse HEAD)" = 55bce290ae6ae46504ce3952112d9ec80792b2a3
-          for module in vacancy application interview job-search economics business marketops-routes preparation; do
+          test "$(git -C private/club rev-parse HEAD)" = 4a19965c3d8e85d03a3ad62f5e5b762f1ba69871
+          test "$(git -C private/club-site rev-parse HEAD)" = 16de49641be9aa63e91c36260f0a71b1316b0e60
+          cmp --silent private/domain/learning-journey/career-review.mjs private/site/study/services/career-review.mjs
+          for file in learning-route.mjs personal-week-plan.mjs cooperation-contact.mjs individual-work-ledger.mjs route-action-progress.mjs; do
+            cmp --silent "private/club/logic/$file" "private/domain/learning-journey/club-inputs/$file"
+            cmp --silent "private/club/logic/$file" "private/site/career/assets-r5/club-inputs/$file"
+          done
+          for module in vacancy application interview job-search economics business marketops-routes preparation club-time; do
             cmp --silent "private/domain/learning-journey/career-${module}.mjs" "private/site/career/assets-r5/career-${module}.mjs"
           done
           cmp --silent private/domain/models/assistant-skills.json private/site/assets/learn-assistant-skills.json
@@ -96,6 +117,17 @@ jobs:
             exit 1
           fi
           grep -E '^D01_D08_[A-Z_]+=' "$RUNNER_TEMP/d01-d08-source.log"
+      - name: Original Club time factories, native mapping and navigation
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -eu
+          if ! node scripts/verify-career-club-source.mjs ../club ../club-site >"$RUNNER_TEMP/d01-d02-source.log" 2>&1; then
+            grep -E '^D01_D02_[A-Z_]+=' "$RUNNER_TEMP/d01-d02-source.log" || true
+            grep -Eo 'AssertionError|SyntaxError|TypeError|ReferenceError|ERR_MODULE_NOT_FOUND|CAREER_CLUB_[A-Z_]+|CLUB_[A-Z_]+' "$RUNNER_TEMP/d01-d02-source.log" | sort -u | head -35 || true
+            exit 1
+          fi
+          grep -E '^D01_D02_[A-Z_]+=' "$RUNNER_TEMP/d01-d02-source.log"
       - name: Career native subject and site regression
         shell: bash
         run: |
@@ -154,4 +186,4 @@ jobs:
         shell: bash
         run: |
           rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d01-t3-host" "$RUNNER_TEMP/platform-inputs.zip"
-          rm -f "$RUNNER_TEMP/"d01-d08-*.log
+          rm -f "$RUNNER_TEMP/"d01-d08-*.log "$RUNNER_TEMP/"d01-d02-*.log
