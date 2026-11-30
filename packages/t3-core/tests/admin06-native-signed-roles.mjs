@@ -25,9 +25,9 @@ const phase=name=>{lastPhase=name;console.log('ADMIN06_NATIVE_ROLE_PHASE='+name)
 // Emit only bounded diagnostic codes and known source locations, never
 // assertion actual/expected objects, invitation bytes, keys or raw stacks.
 function reportFailure(error){
- const knownNames=['AssertionError','Error','TypeError','ReferenceError','RangeError','SyntaxError','AggregateError'];
+ const knownNames=['AccessError','AssertionError','Error','TypeError','ReferenceError','RangeError','SyntaxError','AggregateError','T3OriginalKernelRegistryError'];
  const kind=knownNames.includes(error?.name)?error.name:'UnknownError';
- const safeCode=/^(?:(?:ADMIN06|T3|INTEROP|CORP_SEAT|ERR)_[A-Z0-9_]{2,112}|ENOENT|EEXIST|EPERM|EACCES|EINVAL)$/;
+ const safeCode=/^(?:(?:ADMIN06|T3|INTEROP|CORP_SEAT|ERR)_[A-Z0-9_]{2,112}|PLAIN_DATA_REQUIRED|UNSAFE_PROPERTY|INPUT_TOO_DEEP|INVALID_STRING|INVALID_NUMBER|ARRAY_TOO_LARGE|OBJECT_TOO_LARGE|SPARSE_OR_ACCESSOR_ARRAY|ENOENT|EEXIST|EPERM|EACCES|EINVAL)$/;
  const code=[error?.code,error?.message].find(v=>typeof v==='string'&&safeCode.test(v))??'UNCLASSIFIED';
  console.log('ADMIN06_NATIVE_ROLE_FAILURE_PHASE='+lastPhase);
  console.log('ADMIN06_NATIVE_ROLE_FAILURE_KIND='+kind);
@@ -187,6 +187,15 @@ export async function qualifyNativeSignedRoles({kernel,workRoot}){
      'ADMIN06_NATIVE_ROLE_FINAL_MANAGEMENT_RIGHTS_INACTIVE');
    assert.notEqual(active.groupStates.apply,'SIGNED_ACTIVE','ADMIN06_NATIVE_ROLE_UNEXPECTED_APPLY_RIGHT');
    const leadInvite=join(workRoot,'manager.iwxa'),staffInvite=join(workRoot,'worker.iwxa');
+   // Inspect only names of absent optional native event metadata.
+   phase('ORIGINAL_REGISTRY_EVENT_METADATA');
+   const eventRows=(await kernel.listEventsSince(registryWs)).filter(e=>
+     e.event_type==='t3.access.signed_registry.persisted');
+   assert.ok(eventRows.length>=8);
+   for(const key of ['object_id','revision','causation_id','correlation_id','idempotency_key']){
+     if(eventRows.some(e=>Object.hasOwn(e,key)&&e[key]===undefined))
+       console.log('ADMIN06_NATIVE_ROLE_ABSENT_EVENT_FIELD='+key.toUpperCase());
+   }
    phase('FINAL_MANAGER_INVITE_EXPORT');
    const invitation=await action('d3EmployeeExportInvite',{...lead.binding,includeManagementRights:true,
      expectedManagementRegistryDigest:active.registryDigest},leadInvite);

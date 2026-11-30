@@ -28,6 +28,26 @@ const no=code=>{const e=new Error(code);e.name="T3OriginalKernelRegistryError";
 const check=(condition,code)=>{if(!condition)no(code);};
 const same=(a,b)=>canonical(a)===canonical(b);
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+// Runtime Contract 1.3.0 IWXA Event: these five envelope fields are optional.
+// Native JS Kernel can return own undefined values for absent fields.
+// At the existing signed invitation JSON boundary, absence is omission.
+// Never normalize nested payload, unknown fields, nulls or accessors.
+const OPTIONAL_ORIGINAL_EVENT_FIELDS=Object.freeze([
+  "object_id","revision","causation_id","correlation_id","idempotency_key"
+]);
+function originalRegistryEventWire(event){
+  check(dictionary(event)&&
+    (Object.getPrototypeOf(event)===Object.prototype||Object.getPrototypeOf(event)===null),
+    "T3_ACCESS_REGISTRY_ORIGINAL_EVENT_ENVELOPE_INVALID");
+  const descriptors=Object.getOwnPropertyDescriptors(event);
+  for(const key of OPTIONAL_ORIGINAL_EVENT_FIELDS){
+    const field=descriptors[key];
+    if(field&&field.enumerable&&own(field,"value")&&field.value===undefined)
+      delete descriptors[key];
+  }
+  return Object.defineProperties(Object.create(null),descriptors);
+}
+
 const dictionary=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
 function assertNames(value,code) {
   check(dictionary(value),code);
@@ -599,7 +619,7 @@ export function createOriginalKernelRegistryStatePort({
     // The existing invitation carrier must sign this field, not a UI copy.
     if(!includeDelivery)return verified;
     const journal=events.filter(e=>e?.event_type===ORIGINAL_REGISTRY_EVENT&&e?.payload?.object_id===objectId);
-    return Object.freeze({...verified,delivery:{rootPolicy:copy(pinned),record:copy(record),events:copy(journal)}});
+    return Object.freeze({...verified,delivery:{rootPolicy:copy(pinned),record:copy(record),events:copy(journal.map(originalRegistryEventWire))}});
   };
   const commit=async(signedState,{expectedStateDigest=null}={})=>{
     const before=await read({allowAbsent:true});
