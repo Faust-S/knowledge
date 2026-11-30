@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "b0a1570b9fc66c90c40d566cbaac0b99c4b43973",
+  "profile": "hop-painting-card-development",
+  "revisions": {
+    "site": "5759f6274adc41a9e9b1c6195495c1b500a34518",
+    "subject": "b64a06d257324b5821ccb5626f6fca8a53a41837",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
