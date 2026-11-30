@@ -1,7 +1,7 @@
-name: D10 linked inquiry and saved proposal qualification
+name: D10 immutable customer request evidence qualification
 on:
   push:
-    branches: [ci/once/d10-quote-inquiry-3d8f1d90]
+    branches: [ci/once/d10-inquiry-evidence-7dae44e2]
     paths: [.github/workflows/d10-artbazi-crm-addressed-ci.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 3d8f1d9039aa94b451b9d92bd60477cc7da0146e
+          ref: 7dae44e22d4e147e2ef2b94f55a5d084ea83058f
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi
-          ref: ecd91f65ed26de7e430c60073f035a9d3899d909
+          ref: 61bb0444ab7118a2b63f7d32b17f29f11989a89e
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
@@ -158,6 +158,9 @@ jobs:
           cmp -s src/commercial/proposal-economics.mjs ../site/runtime/artbazi-module/runtime/proposal-economics.mjs
           cmp -s src/commercial/proposal-economics.d.mts ../site/runtime/artbazi-module/runtime/proposal-economics.d.mts
           echo "D10_T3_CANONICAL_PROPOSAL_ECONOMICS=PASS"
+          cmp -s src/commercial/proposal-inquiry-evidence.mjs ../site/runtime/artbazi-module/runtime/proposal-inquiry-evidence.mjs
+          cmp -s src/commercial/proposal-inquiry-evidence.d.mts ../site/runtime/artbazi-module/runtime/proposal-inquiry-evidence.d.mts
+          echo "D10_T3_CANONICAL_INQUIRY_EVIDENCE=PASS"
           cmp -s src/commercial/proposal-economics-review.mjs ../site/runtime/artbazi-module/runtime/proposal-economics-review.mjs
           cmp -s src/commercial/proposal-economics-review.d.mts ../site/runtime/artbazi-module/runtime/proposal-economics-review.d.mts
           echo "D10_T3_CANONICAL_PROPOSAL_REVIEW=PASS"
@@ -264,7 +267,7 @@ jobs:
             grep -oE 'D10_T3_(BUILD|ASSEMBLY)_PHASE=[A-Z_]+|D10_T3_(INPUT|SHELL)_[A-Z0-9_]+|T3_DOMAIN_OFFLINE_[A-Z0-9_]+|T3_PWA_[A-Z0-9_]+' "$RUNNER_TEMP/d10-t3-https.log" | tail -35 || true
             exit 1
           fi
-      - name: CASE010 linked inquiry and saved quote
+      - name: CASE010 original and revised customer request comparison
         if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
         working-directory: site
         shell: bash
