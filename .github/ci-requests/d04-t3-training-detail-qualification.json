@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-t3-training-detail-qualification",
+  "prepared_sha": "60c7a2e57c37aa6aedc5f40651c56c0728b2225c",
+  "profile": "t3-040-sleep-protocol-cycle-source-and-dist",
+  "revisions": {
+    "site": "da72b0d39e20af0f85531fbaf6db0ada2194b134",
+    "subject": "9375accc835207cc371ebecbdb44e4739b8f266a",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
