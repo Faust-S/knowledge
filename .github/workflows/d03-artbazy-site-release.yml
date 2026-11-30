@@ -19,10 +19,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 110
     env:
-      SITE_PIN: 8d05c867e3f91c51792f8c8462af4d94cac3518e
-      SITE_TREE: eae903f3a26deaa0a3d1d3d55e1426dea7ad57f8
-      SUBJECT_PIN: b3a9541e8f71fa2609ff33a3a6e5d572beebfd0d
-      SKILLS_PIN: bc6bdefd01e61e9f745030282d5c330ee80eeb01
+      SITE_PIN: 6bcb1a60c836d9b203f5a31aa735db92d9344df7
+      SITE_TREE: fff67661124946a837ae550c0cc2a01c87860435
+      SUBJECT_PIN: 070d16da521ee9bb4c99c85bfc597f01a1a29e5c
+      SKILLS_PIN: 1c127e450249fbd14f620acc25c53b0616df0f30
       T2_PIN: 9c64951cd78411283e8a416641c36d71e169fc1d
       T2_TREE: 56e55a9458aeb3ce540ef87dbc2dd9549ae2fcb2
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
@@ -42,7 +42,7 @@ jobs:
       - name: Verify deliberate immutable request before private checkout
         working-directory: ci-harness
         run: |
-          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-artbazy-site-release --profile artbazy-integrated-site-release --revision site=8d05c867e3f91c51792f8c8462af4d94cac3518e --revision subject=b3a9541e8f71fa2609ff33a3a6e5d572beebfd0d --revision t2=9c64951cd78411283e8a416641c36d71e169fc1d --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision skills=bc6bdefd01e61e9f745030282d5c330ee80eeb01
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-artbazy-site-release --profile artbazy-integrated-site-release --revision site=6bcb1a60c836d9b203f5a31aa735db92d9344df7 --revision subject=070d16da521ee9bb4c99c85bfc597f01a1a29e5c --revision t2=9c64951cd78411283e8a416641c36d71e169fc1d --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision skills=1c127e450249fbd14f620acc25c53b0616df0f30
       - name: Identify exact private GitHub source access before build
         shell: bash
         env:
@@ -94,7 +94,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 8d05c867e3f91c51792f8c8462af4d94cac3518e
+          ref: 6bcb1a60c836d9b203f5a31aa735db92d9344df7
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -131,7 +131,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: b3a9541e8f71fa2609ff33a3a6e5d572beebfd0d
+          ref: 070d16da521ee9bb4c99c85bfc597f01a1a29e5c
           token: ${{ secrets.DOMEN }}
           path: private-subject
           sparse-checkout: PROGRAM/2026-11-21/OS_SERVICES
@@ -141,7 +141,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: bc6bdefd01e61e9f745030282d5c330ee80eeb01
+          ref: 1c127e450249fbd14f620acc25c53b0616df0f30
           token: ${{ secrets.DOMEN }}
           path: private-assistant-skills
           sparse-checkout: models
@@ -276,16 +276,21 @@ jobs:
           # Use the product's single standard release command, not an independent assembly path.
           phase SOURCE_LINKS npm run check:source-links
           phase SOURCE_LINK_TESTS npm run test:source-links
-          phase STATIC_CAPTURE_TESTS node --test scripts/capture-static-document.test.mjs
+          phase PRERENDER_SCHEDULER npm run test:prerender
           phase RELEASE_CONTRACT npm run test:release:transaction
           phase ASSISTANT_IDENTITY node --test scripts/artbazy-original-assistant.test.mjs
           echo "RUNNER_MEMORY_KIB=$(awk '/^MemTotal:/{print $2}' /proc/meminfo)"
           node -e 'console.log("NODE_HEAP_LIMIT_MIB="+Math.round(require("node:v8").getHeapStatistics().heap_size_limit/1048576))'
           export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium)"
           test -x "$PUPPETEER_EXECUTABLE_PATH"
+          export ARTBAZY_PRERENDER_WORKERS=3
+          echo ARTBAZY_PRERENDER_WORKERS=3
+          started=$(date +%s)
           phase ARTBAZY_ONE_DIST npm run release -- \
             "$GITHUB_WORKSPACE/original-t3/packages/t3-core" "$GITHUB_WORKSPACE/original-t2" "$GITHUB_WORKSPACE/original-assistant" \
             "$stage/platform-inputs.zip" "$stage/work" "$stage/ArtBazy-site.zip"
+          echo RELEASE_BUILD_SECONDS=$(($(date +%s)-started))
+          grep -E '^PRERENDER_PROGRESS completed=[0-9]+ total=[0-9]+ ok=[0-9]+ fail=[0-9]+ workers=[1-4]$' "$stage/ARTBAZY_ONE_DIST.log" | tail -5 || true
           grep -E '^\[(prerender|readability|hydration)\] (done\.|canonicalized [0-9]+ published internal links)' "$stage/ARTBAZY_ONE_DIST.log" || true
           node --input-type=module <<'JS'
           import {createHash} from 'node:crypto';
@@ -297,7 +302,7 @@ jobs:
           if(receipt.siteCommit!==process.env.SITE_PIN||receipt.siteTree!==process.env.SITE_TREE||
              receipt.subjectCommit!==process.env.SUBJECT_PIN||receipt.assistantSkillsCommit!==process.env.SKILLS_PIN||
              receipt.coreSourceCommit!==process.env.T3_PIN||receipt.platformArchiveSha256!==process.env.PLATFORM_SHA||
-             receipt.catalogBlob!=='2429128339c2a80a89095e2a9a7a15a541e68c8b'||receipt.assistantScopeBlob!=='056523c7ac721eaa03b0e851682671fd31460907'||
+             receipt.catalogBlob!=='c3dcec5d27839eda9b62bc4cf1ea4fe71e29433d'||receipt.assistantScopeBlob!=='431bc9bcc7347753b7ae100398839ef9819f6ef7'||
              receipt.zipSha256!==sha(readFileSync(stage+'/ArtBazy-site.zip'))||receipt.offlineManifestVersion!==manifest.version||
              receipt.offlineManifestSha256!==sha(readFileSync('dist/t3-offline-manifest.json'))||
              receipt.staticOffline!=='PASS'||receipt.originalKernelConnectAndT0!=='PASS'||receipt.browserOffline!=='NOT_RUN'||receipt.persistence!=='NOT_RUN'||receipt.productAccepted!==false)throw Error('ARTBAZY_RELEASE_RECEIPT');

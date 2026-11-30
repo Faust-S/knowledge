@@ -16,14 +16,14 @@ PINS = {
     'indexed': 881, 'calculators': 447, 'methods': 49,
     'controls': {'t3-domain-mode.mjs': '8f666e67d8966aeaa1eecd03b1caf0ce864a5038',
                  't3-sw.js': '2aa5b03b0524e520deac8370d312f07344231b64'},
-    'catalog_blob': '2429128339c2a80a89095e2a9a7a15a541e68c8b',
+    'catalog_blob': 'c3dcec5d27839eda9b62bc4cf1ea4fe71e29433d',
     'kernel': 'e1737245aba309e900203b458087ca07cb08d9ccc89901754e1122cbc9a01e78',
     'skills': 'b7ba4851596b6d823c95ad0961f875fdcdd72695',
     'proofs': {'google16dce79d77367d6f.html': 'e00d88abdf9eac6d343e8f90163f165886f5034e',
                'yandex_95e23e45501e02eb.html': '98101d34a80c463b6ad8c7e2a7feb5cbc51f020c'},
 }
-SITE_COMMIT = '8d05c867e3f91c51792f8c8462af4d94cac3518e'
-SITE_TREE = 'eae903f3a26deaa0a3d1d3d55e1426dea7ad57f8'
+SITE_COMMIT = '6bcb1a60c836d9b203f5a31aa735db92d9344df7'
+SITE_TREE = 'fff67661124946a837ae550c0cc2a01c87860435'
 KERNEL = '_iwxa/runtime/0.3.6/runtime.js'
 SKILLS = 'assets/artbazy-assistant-skills.json'
 MANIFEST = 't3-offline-manifest.json'
