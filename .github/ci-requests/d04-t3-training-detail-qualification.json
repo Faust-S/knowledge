@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-t3-training-detail-qualification",
+  "prepared_sha": "66ed404a9176c3f61bf7bfd9c8198c3a5aaeb98b",
+  "profile": "t3-040-separate-care-coordination-scope",
+  "revisions": {
+    "site": "7904ed3862d851fa7e0635a10e5fc37ca917ac5c",
+    "subject": "e095969d9980f88eafcc902157f33e8a65839b5b",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
