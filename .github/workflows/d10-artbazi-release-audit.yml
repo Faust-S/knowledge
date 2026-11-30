@@ -1,7 +1,7 @@
-name: D10 full release qualification and published tree audit
+name: D10 full release qualification, preview and bounded diagnostics
 on:
   push:
-    branches: [ci/once/d10-release-t3-only-2de3d06]
+    branches: [ci/once/d10-release-diagnostics-e205a102]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 2de3d06ffff9f8f0899377ffe5adf52a38de5931
+          ref: e205a10255f11936649d404f44b0a751fc49ce97
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -226,6 +226,26 @@ jobs:
             fi
           done
           exit "$failed"
+      - name: Audit retired tooling references and current source diagnostics
+        working-directory: site
+        shell: bash
+        run: |
+          node --test scripts/tests/d10-t2-site-theme.test.mjs > "$RUNNER_TEMP/d10-t3-site-theme.log" 2>&1
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d10-t3-site-theme.log"
+          echo "D10_CURRENT_THEME_CONTRACT=PASS"
+          for item in build-t2-integrated-site prepare-d10-engineering-input prepare-d10-product-contract run-d10-product-stage d10-migration-checks check-d10-hosting-release serve-d10-local-preview check-d10-preview-origin vite.preview.config 0.3.1-rc.1; do
+            count=$(git grep -l -F "$item" -- scripts src runtime package.json ':!*.md' | wc -l || true)
+            echo "D10_RETIRED_REFERENCE_COUNT=$item:$count"
+          done
+          status=0
+          npm run lint -- --format json --output-file "$RUNNER_TEMP/d10-t3-lint.json" > "$RUNNER_TEMP/d10-t3-lint.log" 2>&1 || status=$?
+          if [[ -s "$RUNNER_TEMP/d10-t3-lint.json" ]]; then
+            node --input-type=module -e 'import{readFileSync}from"node:fs";const rows=JSON.parse(readFileSync(process.argv[1],"utf8"));for(const key of ["errorCount","warningCount","fatalErrorCount"]) console.log("D10_LINT_"+key.toUpperCase()+"="+rows.reduce((n,r)=>n+(r[key]||0),0));console.log("D10_LINT_FILES="+rows.length);const counts=new Map();for(const row of rows)for(const m of row.messages||[])if(m.severity===2&&m.ruleId)counts.set(m.ruleId,(counts.get(m.ruleId)||0)+1);for(const [rule,n]of [...counts].sort((a,b)=>b[1]-a[1]).slice(0,12))if(/^[a-z0-9@/_-]+$/i.test(rule))console.log("D10_LINT_RULE="+rule+":"+n)' "$RUNNER_TEMP/d10-t3-lint.json"
+          else
+            echo "D10_LINT_REPORT=UNAVAILABLE"
+          fi
+          echo "D10_LINT_EXIT=$status"
+          rm -f "$RUNNER_TEMP/d10-t3-lint.json"
       - name: Compile original T3 Host with D10 and one original BLI engine
         working-directory: site
         shell: bash
@@ -342,21 +362,54 @@ jobs:
         shell: bash
         run: |
           echo "D10_T3_PRIVATE_RETAINED_INPUTS=NOT_ATTEMPTED_WRITE_PERMISSION_NOT_CONFIRMED"
-      - name: Build disposable HTTPS qualification dist
-        if: ${{ !cancelled() && steps.production_dist.outcome == 'success' }}
+      - name: Verify current T3 preview builds and serves the complete product
         id: https_dist
+        if: ${{ !cancelled() && steps.production_dist.outcome == 'success' }}
         working-directory: site
         shell: bash
-        env:
-          ARTBAZI_LOCAL_HTTPS_ORIGIN: https://127.0.0.1:4342
         run: |
-          if npm run build:t3:site > "$RUNNER_TEMP/d10-t3-https.log" 2>&1; then
-            echo "D10_T3_HTTPS_BUILD=PASS"
-          else
-            echo "::error::D10_T3_HTTPS_BUILD=FAIL"
-            grep -oE 'D10_T3_(BUILD|ASSEMBLY)_PHASE=[A-Z_]+|D10_T3_(INPUT|SHELL)_[A-Z0-9_]+|T3_DOMAIN_OFFLINE_[A-Z0-9_]+|T3_PWA_[A-Z0-9_]+' "$RUNNER_TEMP/d10-t3-https.log" | tail -35 || true
-            exit 1
-          fi
+          set -euo pipefail
+          umask 077
+          certdir=$(mktemp -d "$RUNNER_TEMP/d10-preview-tls.XXXXXXXX")
+          pid=""
+          stop() {
+            if [[ -n "$pid" ]]; then
+              kill -TERM -- "-$pid" 2>/dev/null || true
+              wait "$pid" 2>/dev/null || true
+              pid=""
+            fi
+          }
+          cleanup() { stop; rm -rf "$certdir"; }
+          trap cleanup EXIT
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout "$certdir/key.pem" -out "$certdir/cert.pem" -days 1 -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 > "$RUNNER_TEMP/d10-t3-preview-cert.log" 2>&1
+          check_preview() {
+            mode="$1"
+            log="$RUNNER_TEMP/d10-t3-preview-$mode.log"
+            setsid npm run "$mode" -- "$certdir/cert.pem" "$certdir/key.pem" > "$log" 2>&1 &
+            pid=$!
+            ready=0
+            for _ in $(seq 1 240); do
+              if grep -q '^D10_T3_MANUAL_PREVIEW=https://127.0.0.1:4342$' "$log" && curl --noproxy '*' --cacert "$certdir/cert.pem" --fail --silent --max-time 5 https://127.0.0.1:4342/ > /dev/null; then ready=1; break; fi
+              kill -0 "$pid" 2>/dev/null || break
+              sleep 1
+            done
+            if [[ "$ready" != 1 ]]; then
+              grep -oE 'D10_T3_PREVIEW_[A-Z0-9_]+|D10_T3_INPUT_[A-Z0-9_]+|TS[0-9]+|AssertionError|TypeError|ERR_[A-Z0-9_]+' "$log" | sort -u | head -20 || true
+              echo "::error::D10_PREVIEW_START_FAILED=$mode"
+              return 1
+            fi
+            for route in / /start/ /method/ /workspace/ /workspace/exchange/ /workspace/lifecycle/ /artbazi-t3-build.json; do
+              curl --noproxy '*' --cacert "$certdir/cert.pem" --fail --silent --max-time 10 "https://127.0.0.1:4342$route" > "$certdir/response"
+              test -s "$certdir/response"
+            done
+            node --input-type=module -e 'import assert from "node:assert/strict";import {readFileSync} from "node:fs";const r=JSON.parse(readFileSync(process.argv[1],"utf8"));assert.equal(r.platformVersion,"0.4.0");assert.equal(r.origin,"https://127.0.0.1:4342");assert.equal(r.qualificationOnly,true);assert.equal(r.publication,"NOT_ACTIVATED");assert.equal(r.productionGrantsIssued,false)' "$certdir/response"
+            test ! -e dist/artbazi-t2-build.json
+            stop
+            echo "D10_PREVIEW_$mode=PASS"
+          }
+          check_preview preview:local
+          check_preview preview
+          echo "D10_T3_PREVIEW_BUILD_AND_REOPEN=PASS"
       - name: Public home widgets and calculated service diagrams
         if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
         working-directory: site
@@ -658,6 +711,7 @@ jobs:
           status=0
           timeout --kill-after=10s 3600s npm run check:product-browser > "$log" 2>&1 || status=$?
           grep -E '^D10_PAGE_SWEEP_[A-Z_]+=[0-9]+$' "$log" || true
+          grep -E '^D10_PAGE_SWEEP_FINDING=(320|390|768|1024|1440):[1-9][0-9]{0,3}:(HTTP_STATUS|PAGE_RUNTIME|REACT_CONSOLE|LOCAL_REQUEST|ASSET_RESPONSE|PAGE_OVERFLOW|MISSING_CONTENT|NAVIGATION_TIMEOUT|BROWSER_EXCEPTION|EVIDENCE_CAPTURE|A11Y_[A-Z_]+):[1-9][0-9]{0,4}$' "$log" || true
           if [[ "$status" == 0 ]]; then
             echo "D10_PAGE_SWEEP=PASS"
           else
@@ -671,6 +725,6 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -f "$RUNNER_TEMP"/d10-t3-*.log
+          rm -f "$RUNNER_TEMP"/d10-t3-*.log "$RUNNER_TEMP/d10-t3-lint.json"
           rm -f "$RUNNER_TEMP"/d10-t3-*_journey.count "$RUNNER_TEMP"/d10-t3-other_journeys.count
           rm -rf "$RUNNER_TEMP/d10-page-sweep-private" "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/d10-portable"
