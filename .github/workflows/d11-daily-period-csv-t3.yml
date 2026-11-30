@@ -1,0 +1,510 @@
+name: D11 unified Logistics OS navigation and T3 0.4.0 qualification
+on:
+  push:
+    branches: ['ci/once/d11-daily-period-csv-t3/**']
+    paths: ['.github/ci-requests/d11-daily-period-csv-t3.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d11-daily-period-csv-t3
+  cancel-in-progress: false
+jobs:
+  browser:
+    name: D11 T3 0.4.0 ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit one exact T3 request
+        run: |
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-daily-period-csv-t3 --profile daily-period-csv-t3 --revision domain=7d894863ff6cd637e5cd2edcded4635c9e96a310 --revision site=aceed8a21d5a8262803232e9c54145bd86dd681a --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+          if ($LASTEXITCODE -ne 0) { throw "D11_REQUEST_INVALID" }
+      - name: Verify published stable T3 engineering release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $run=gh api "repos/Faust-S/knowledge/actions/runs/46173118526" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $run.conclusion -ne "success") { throw "D11_T3_ORIGINAL_QUALIFICATION_MISSING" }
+          $release=gh api "repos/Faust-S/knowledge/releases/tags/t3-platform-v0.4.0" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $release.prerelease -or $release.draft -or $release.target_commitish -ne "55bce290ae6ae46504ce3952112d9ec80792b2a3") { throw "D11_T3_STABLE_RELEASE_IDENTITY" }
+          $exact=@($release.assets | Where-Object { $_.id -eq 805470807 -and $_.name -eq "platform-inputs.zip" -and $_.digest -eq "sha256:808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964" })
+          if ($exact.Count -ne 1) { throw "D11_T3_RELEASE_ASSET_IDENTITY" }
+          Write-Output "D11_T3_STABLE_RELEASE=PASS"
+      - name: Download exact published public platform input
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $dir=Join-Path $env:RUNNER_TEMP "d11-t3-platform-input"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          & gh release download t3-platform-v0.4.0 --repo Faust-S/knowledge --pattern platform-inputs.zip --dir "$dir"
+          if ($LASTEXITCODE -ne 0) { throw "D11_T3_STABLE_DOWNLOAD_FAILED" }
+      - name: Read back every public T3 0.4.0 platform file before private checkout
+        id: public_archive
+        run: |
+          $archive=Join-Path $env:RUNNER_TEMP "d11-t3-platform-input/platform-inputs.zip"
+          if (!(Test-Path $archive) -or (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964") { throw "D11_T3_ARCHIVE_MISMATCH" }
+          $verify=@'
+          import hashlib, json, sys, zipfile
+          sha = lambda value: hashlib.sha256(value).hexdigest()
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              names = z.namelist()
+              manifest = z.read("t3-platform-inputs.json")
+              assert sha(manifest) == "49cec7522fa12c75933a9676d88e57998e91e57e1115fbd84395adb44b7d32e0"
+              m = json.loads(manifest)
+              assert m["version"] == "0.4.0" and m["sourceCommit"] == "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+              assert m["sourceTree"] == "ea6458132b8068102d90c63e6d37b100eafd26dc"
+              assert m["repositoryGitTree"] == "defba0b7f2074bc8bd2ac6a981495454be9f7fbe"
+              assert m["sourcePackageGitTree"] == "a47dcb97a932a9cc77b8870fdbba87bedd349ab3"
+              assert m["originalKernel"] == "0.3.6" and m["runtimeContract"] == "1.3.0" and m["webllm"] == "0.2.87"
+              assert m["status"] == "TECHNOLOGY_QUALIFIED_PORTABLE_INPUTS" and m["modelWeightsIncluded"] is False
+              assert m["installedProductAccepted"] is False and m["domainMigrationAutoAuthorized"] is False
+              files = m["files"]
+              assert len(files) == 174 and len(names) == 176 and len(set(names)) == 176
+              assert set(names) == {r["path"] for r in files} | {"t3-platform-inputs.json", "t3-platform-inputs.sha256"}
+              for r in files:
+                  content = z.read(r["path"])
+                  assert len(content) == r["bytes"] and sha(content) == r["sha256"]
+              checks = [r["sha256"] + "  " + r["path"] for r in files] + [sha(manifest) + "  t3-platform-inputs.json"]
+              assert z.read("t3-platform-inputs.sha256").decode("utf8").splitlines() == checks
+          print("D11_T3_PUBLIC_ARCHIVE_READBACK=174/174 PASS")
+          '@
+          & python -c $verify $archive
+          if ($LASTEXITCODE -ne 0) { throw "D11_T3_PUBLIC_ARCHIVE_READBACK_FAILED" }
+      - name: Existing private repository read scope
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:GH_TOKEN)) { throw "D11_DOMEN_UNAVAILABLE" }
+          $index=0
+          $missing=@()
+          foreach ($repo in @("Faust-S/advice-logistics.ru","Faust-S/advice-logistics","Faust-S/T3")) {
+            $index++
+            gh api "repos/$repo" --jq ".id" *> $null
+            if ($LASTEXITCODE -ne 0) { $missing += $index; Write-Output ("D11_READ_SCOPE_INDEX="+$index+":UNAVAILABLE") }
+            else { Write-Output ("D11_READ_SCOPE_INDEX="+$index+":PASS") }
+          }
+          if ($missing.Count -ne 0) { throw "D11_READ_SCOPE_UNAVAILABLE" }
+          Write-Output "D11_READ_SCOPE=PASS"
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics.ru
+          ref: aceed8a21d5a8262803232e9c54145bd86dd681a
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics
+          ref: 7d894863ff6cd637e5cd2edcded4635c9e96a310
+          token: ${{ secrets.DOMEN }}
+          path: domain
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
+          path: t3
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          path: assistant
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact T3 source and 59 D11 canonical mirrors
+        run: |
+          if ((git -C site rev-parse HEAD).Trim() -ne "aceed8a21d5a8262803232e9c54145bd86dd681a" -or
+              (git -C domain rev-parse HEAD).Trim() -ne "7d894863ff6cd637e5cd2edcded4635c9e96a310" -or
+              (git -C t3 rev-parse HEAD).Trim() -ne "55bce290ae6ae46504ce3952112d9ec80792b2a3" -or
+              (git -C t3 rev-parse "HEAD^{tree}").Trim() -ne "defba0b7f2074bc8bd2ac6a981495454be9f7fbe" -or
+              (git -C t3 rev-parse "HEAD:packages/t3-core/src").Trim() -ne "ea6458132b8068102d90c63e6d37b100eafd26dc" -or
+              (git -C t3 rev-parse "HEAD:packages/t3-core").Trim() -ne "a47dcb97a932a9cc77b8870fdbba87bedd349ab3") { throw "D11_T3_PIN_MISMATCH" }
+          if ((git -C site rev-parse "HEAD^{tree}").Trim() -ne "0ebf8e45b889577c37ca8c2f8e76d2dbd06eb8b3") { throw "D11_SITE_TREE_PIN_MISMATCH" }
+          $o=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/operations/source.json | ConvertFrom-Json
+          $m=Get-Content -Raw -Encoding UTF8 site/src/lib/logistics/professional-methods-source.json | ConvertFrom-Json
+          $a=Get-Content -Raw -Encoding UTF8 site/runtime/d11-module/os-work-areas-source.json | ConvertFrom-Json
+          $files=@($o.files)+@($m.files)+@([pscustomobject]@{sourcePath=$a.sourcePath;localPath=$a.localPath;blob=$a.sourceBlob})
+          if ($files.Count -ne 59 -or @($files.localPath | Sort-Object -Unique).Count -ne 59 -or @($files.sourcePath | Sort-Object -Unique).Count -ne 58) { throw "D11_MIRROR_MANIFEST_INVALID" }
+          foreach ($f in $files) {
+            if ((git -C domain rev-parse "HEAD:$($f.sourcePath)").Trim() -ne $f.blob -or (git -C site rev-parse "HEAD:$($f.localPath)").Trim() -ne $f.blob) { throw "D11_MIRROR_MISMATCH" }
+          }
+          Write-Output "D11_MIRRORS=59/59 PASS"
+          foreach ($row in @(@{path="src";sha="28515c3f357fa77daf078d1ad1e14d0b0a495dc9"},@{path="public";sha="69066db5f38a9d4f7b381d53150b7f56f51cc08c"},@{path="runtime/d11-module";sha="db08037857f67dbca5e5cf6a7c61161dbd823d4b"})) {
+            if ((git -C site rev-parse "HEAD:$($row.path)").Trim() -ne $row.sha) { throw "D11_PRODUCT_TREE_CHANGED" }
+          }
+          Write-Output "D11_PRODUCT_TREE_PINNED=PASS"
+          if ((git -C assistant rev-parse HEAD).Trim() -ne "c9d83058f0b84f150379038819f3db7c680ce537") { throw "D11_ASSISTANT_PIN_MISMATCH" }
+          $p=Get-Content -Raw -Encoding UTF8 site/runtime/t3-platform/0.4.0/domain-assistant.json | ConvertFrom-Json
+          if ($p.sourceCommit -ne "c9d83058f0b84f150379038819f3db7c680ce537" -or $p.sharedEngineSource -ne "55bce290ae6ae46504ce3952112d9ec80792b2a3" -or $p.files.Count -ne 4) { throw "D11_ASSISTANT_MANIFEST_MISMATCH" }
+          foreach ($f in $p.files) {
+            if ((git -C assistant rev-parse "HEAD:$($p.sourceRoot)/$($f.path)").Trim() -ne $f.blob) { throw "D11_ASSISTANT_BLOB_MISMATCH" }
+          }
+          $s=Get-Content -Raw -Encoding UTF8 site/runtime/t3-platform/0.4.0/domain-skills.json | ConvertFrom-Json
+          if ($s.sourceCommit -ne "636e365e47f42e6451e8e57067c3aaab2291f1f8" -or (git -C domain rev-parse "HEAD:$($s.sourcePath)").Trim() -ne $s.sourceBlob -or (git -C site rev-parse "HEAD:$($s.publishedPath)").Trim() -ne $s.sourceBlob) { throw "D11_SKILL_MIRROR_MISMATCH" }
+          Write-Output "D11_T3_ASSISTANT_FILES=4/4 PASS"
+          Write-Output "D11_T3_CANONICAL_SKILLS=PASS"
+          $archive=Join-Path $env:RUNNER_TEMP "d11-t3-platform-input/platform-inputs.zip"
+          if (!(Test-Path $archive) -or (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964") { throw "D11_T3_ARCHIVE_MISMATCH" }
+          Write-Output "D11_T3_ARCHIVE=PASS"
+          "IWXA_D11_T3_PLATFORM_ARCHIVE=$archive" >> $env:GITHUB_ENV
+          "IWXA_D11_T3_PREPARED_HOST=$(Join-Path $env:RUNNER_TEMP 'd11-t3-prepared-host')" >> $env:GITHUB_ENV
+      - name: Site dependencies and source regression
+        id: source
+        working-directory: site
+        run: |
+          $status=0
+          & npm ci --no-audit --no-fund *> (Join-Path $env:RUNNER_TEMP "d11-install.log")
+          if ($LASTEXITCODE -ne 0) { throw "D11_INSTALL_FAILED" }
+          $tests=@(Get-ChildItem tests -File -Filter "*.test.mjs" | ForEach-Object { $_.FullName })
+          if ($tests.Count -eq 0) { throw "D11_TESTS_MISSING" }
+          $log=Join-Path $env:RUNNER_TEMP "d11-site-regression.log"
+          & node --experimental-strip-types --test --test-reporter=tap @tests *> $log
+          $code=$LASTEXITCODE
+          $testNames=@($tests | ForEach-Object { [System.IO.Path]::GetFileName($_) })
+          $failedNumber=""
+          Get-Content $log | ForEach-Object {
+            if ($_ -match '^# (tests|pass|fail|skipped) [0-9]+$') { Write-Output $_ }
+            elseif ($_ -match '^not ok ([0-9]+)') { $failedNumber=$Matches[1]; Write-Output ("D11_FAILED_TEST_NUMBER="+$failedNumber) }
+            elseif ($failedNumber -ne "" -and $_ -match '^[ ]+location:.*[\\/]tests[\\/]([a-z0-9.-]+\.test\.mjs):([0-9]+):([0-9]+)') {
+              $index=[Array]::IndexOf($testNames,$Matches[1])
+              if ($index -ge 0) { Write-Output ("D11_FAILED_TEST_COORDINATE="+$failedNumber+":"+($index+1)+":"+$Matches[2]+":"+$Matches[3]) }
+              $failedNumber=""
+            }
+          }
+          if ($code -ne 0) { $status=1 }
+          & npx --no-install tsc --noEmit --pretty false *> (Join-Path $env:RUNNER_TEMP "d11-types.log")
+          if ($LASTEXITCODE -ne 0) {
+            $status=1
+            Write-Output "D11_TYPES=FAIL"
+            # Emit only relative public source coordinates and compiler codes.
+            # Never echo diagnostic messages, source lines or private values.
+            Get-Content (Join-Path $env:RUNNER_TEMP "d11-types.log") | ForEach-Object {
+              if ($_ -match '^(src/[A-Za-z0-9_./$-]+)\(([0-9]+),([0-9]+)\): error (TS[0-9]+):') {
+                $file=$Matches[1]; $line=$Matches[2]; $col=$Matches[3]; $code=$Matches[4]
+                if ($file -match '^src/(routes/|components/|lib/public-|site-routes|routeTree\.gen)') { Write-Output ("D11_TYPE_LOCATION="+$file+":"+$line+":"+$col+":"+$code) }
+                else { Write-Output ("D11_TYPE_OTHER="+$code) }
+              }
+            }
+          } else { Write-Output "D11_TYPES=PASS" }
+          if ($status -ne 0) { throw "D11_SOURCE_REGRESSION_FAILED" }
+          Write-Output "D11_T3_SITE_SOURCE=PASS"
+      - name: Canonical professional project guidance
+        working-directory: domain
+        run: |
+          $log=Join-Path $env:RUNNER_TEMP "d11-subject-project-guidance.log"
+          & node --test tests/os-public-assistant-project-guidance.test.mjs *> $log
+          $exit=$LASTEXITCODE
+          Get-Content $log | ForEach-Object {
+            if ($_ -match '^# (tests|pass|fail|skipped) [0-9]+$') { Write-Output $_ }
+          }
+          if ($exit -ne 0) { throw "D11_SUBJECT_PROJECT_GUIDANCE_FAILED" }
+          Write-Output "D11_SUBJECT_PROJECT_GUIDANCE=PASS"
+      - name: Original assistant validates actual public D11 skills
+        working-directory: site
+        run: |
+          $env:D11_ASSISTANT_SOURCE=Join-Path $env:GITHUB_WORKSPACE "assistant/browser-local-inference/domain-assistant"
+          $js=@'
+          import {readFileSync} from "node:fs";
+          import {resolve} from "node:path";
+          import {pathToFileURL} from "node:url";
+          const {validateSkillPack,rankSkills,routeSkill}=await import(pathToFileURL(resolve(process.env.D11_ASSISTANT_SOURCE,"skill-runtime.mjs")).href);
+          const p=validateSkillPack(JSON.parse(readFileSync("public/assets/d11-assistant-skills.json","utf8")));
+          if(p.skills.length!==18||p.version!=="1.5.0"||p.formHints.length!==15||p.resultHints.length!==16||p.formHints.flatMap(h=>h.fields).length!==72||p.formHints.flatMap(h=>h.fields).filter(f=>f.kind==="omit").length!==12)throw Error("D11_SKILL_SCOPE");
+          for(const s of p.skills)if(routeSkill(p,s.route)!==s||!rankSkills(p,s.triggers[0]).some(x=>x.id===s.id))throw Error("D11_SKILL_ROUTE");
+          console.log("D11_T3_SKILLS=18/18 PASS");
+          if(p.formHints.some(h=>h.skillId==="logistics-order-execution")||p.resultHints.flatMap(h=>h.advice||[]).length!==48)throw Error("D11_SKILL_SCOPE");
+          const {splitFormProposals}=await import(pathToFileURL(resolve(process.env.D11_ASSISTANT_SOURCE,"field-policy.mjs")).href);
+          const cases=[
+            ["inbound-yard-crossdock","docks",["2","3","4","6"],"доступные доки: 4","4"],
+            ["returnable-transport-packaging","fleet",["4","6","8"],"автомобилей доставки: 6","6"],
+            ["carrier-sla-invoices","fleetMode",["all","reduced"],"ограниченный парк подрядчиков","reduced"],
+            ["multimodal-container-control","trafficPercent",["100","120","150"],"трафик на дорогах: 120%","120"],
+            ["warehouse-peak-shifts","peakPercent",["80","100","120"],"сезонный спрос: 120%","120"],
+            ["warehouse-peak-shifts","peakPercent",["80","100","120"],"сезонный спрос: 999%",null],
+            ["multimodal-container-control","railCapacityTeu",["2","4","6"],"вместимость поезда: 6 TEU",null],
+            ["returnable-transport-packaging","returnDays",["1","2","3","4"],"возврат через 2 рабочих дня",null],
+            ["carrier-sla-invoices","fleetMode",["all","reduced"],"все согласованные автомобили или ограниченный парк подрядчиков",null],
+            ["inbound-yard-crossdock","inspection",["10","20","40"],"время входной проверки: 20 минут","20"]
+          ];
+          for(const [id,name,values,request,expected] of cases){
+            const hint=p.formHints.find(h=>h.skillId===id);
+            const row={input:{name,tagName:"SELECT",options:values.map(value=>({value,disabled:false}))}};
+            const observed=splitFormProposals([row],request,hint);
+            if(observed.remaining.length||observed.controlled!==1||
+               (expected===null?(observed.known.length!==0||observed.unresolved.length!==1):
+                 (observed.known.length!==1||observed.known[0].proposed!==expected||observed.unresolved.length!==0)))throw Error("D11_T3_FIELD_POLICY_CASE");
+          }
+          const docs=p.formHints.filter(h=>h.marker.startsWith("data-d11-doc-"));
+          if(docs.length!==6||docs.flatMap(h=>h.fields).length!==23||docs.some(h=>h.fallback!=="omit"||h.fields.some(f=>f.kind!=="nativeQuote")))throw Error("D11_DOCUMENT_SCOPE");
+          console.log("D11_T3_NATIVE_CONTEXT_FORMS=15/15 PASS");
+          console.log("D11_T3_NATIVE_CONTEXT_RESULTS=16/16 PASS");
+          console.log("D11_T3_NATIVE_FIELD_POLICY=10/10 PASS");
+          '@
+          & node --input-type=module -e $js
+          if ($LASTEXITCODE -ne 0) { throw "D11_T3_SKILL_VALIDATION_FAILED" }
+      - name: Verify exact portable T3 inputs
+        working-directory: site
+        run: |
+          & npm run verify:t3:inputs -- "$env:IWXA_D11_T3_PLATFORM_ARCHIVE" *> (Join-Path $env:RUNNER_TEMP "d11-t3-verify.log")
+          if ($LASTEXITCODE -ne 0) { throw "D11_T3_PORTABLE_VERIFY_FAILED" }
+          Write-Output "D11_T3_PORTABLE_FILES=174/174 PASS"
+      - name: Prepare original T3 Host with current D11 module and BLI
+        id: host
+        working-directory: site
+        run: |
+          $core=Join-Path $env:GITHUB_WORKSPACE "t3/packages/t3-core"
+          $log=Join-Path $env:RUNNER_TEMP "d11-t3-host.log"
+          $assistant=Join-Path $env:GITHUB_WORKSPACE "assistant/browser-local-inference/domain-assistant"
+          & npm run prepare:t3:host -- "$core" "$env:IWXA_D11_T3_PREPARED_HOST" "$env:IWXA_D11_T3_PLATFORM_ARCHIVE" "$assistant" *> $log
+          $code=$LASTEXITCODE
+          Get-Content $log | ForEach-Object {
+            if ($_ -match '(?:Error:|error:)\s*((?:D11_T3_|T3_|T2_|SOURCE_|EXACT_)[A-Z0-9_]+)\b') { Write-Output ("D11_T3_HOST_DIAGNOSTIC="+$Matches[1]) }
+            elseif ($_ -match '(?<path>[^()\r\n]+\.(?:ts|tsx|mts))\((?<line>[0-9]+),(?<col>[0-9]+)\): error TS(?<code>[0-9]{4})') {
+              $locPath=$Matches["path"].Trim().Replace('\','/')
+              $locLine=$Matches["line"]; $locCol=$Matches["col"]; $locCode=$Matches["code"]
+              # Only diagnostic coordinates and one-way filename identity;
+              # never output private source snippets, types or messages.
+              $nameHash=[Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($locPath))).ToLowerInvariant()
+              Write-Output ("D11_T3_HOST_TS_LOCATION="+$nameHash.Substring(0,16)+":"+$locLine+":"+$locCol+":TS"+$locCode)
+              Write-Output ("D11_T3_HOST_TYPESCRIPT=TS"+$locCode)
+            }
+            elseif ($_ -match '\berror TS([0-9]{4})\b') { Write-Output ("D11_T3_HOST_TYPESCRIPT=TS"+$Matches[1]) }
+            elseif ($_ -match '\b(ENOENT|EACCES|EPERM|EINVAL|ENAMETOOLONG|EAI_AGAIN|ECONNRESET|ERR_[A-Z0-9_]+)\b') { Write-Output ("D11_T3_HOST_OS_DIAGNOSTIC="+$Matches[1]) }
+            elseif ($_ -match '\bnpm (?:ERR!|error) code ([A-Z0-9_]+)\b') { Write-Output ("D11_T3_HOST_NPM_CODE="+$Matches[1]) }
+          }
+          if ($code -ne 0) { throw "D11_T3_HOST_PREPARE_FAILED" }
+          & npm run verify:t3:host -- "$env:IWXA_D11_T3_PREPARED_HOST" *> (Join-Path $env:RUNNER_TEMP "d11-t3-host-readback.log")
+          if ($LASTEXITCODE -ne 0) { throw "D11_T3_HOST_READBACK_FAILED" }
+          Write-Output "D11_T3_ORIGINAL_HOST_AND_SHARED_ASSISTANT=PASS"
+      - name: Ordinary product build on T3 only
+        id: build
+        working-directory: site
+        run: |
+          $log=Join-Path $env:RUNNER_TEMP "d11-t3-build.log"
+          & npm run build *> $log
+          $code=$LASTEXITCODE
+          Get-Content $log | ForEach-Object {
+            if ($_ -match '^D11_T3_ONE_DIST=PASS version=0\.3\.3 offline=[0-9]+$') { Write-Output $_ }
+            elseif ($_ -match '(?:Error:|error:)\s*((?:D11_T3_|T3_|T2_|SOURCE_|EXACT_)[A-Z0-9_]+)\b') { Write-Output ("D11_T3_BUILD_DIAGNOSTIC="+$Matches[1]) }
+            elseif ($_ -match '\berror TS([0-9]{4})\b') { Write-Output ("D11_T3_BUILD_TYPESCRIPT=TS"+$Matches[1]) }
+          }
+          if ($code -ne 0) { throw "D11_T3_BUILD_FAILED" }
+          foreach ($p in @("workspace/index.html","workspace/exchange/index.html","workspace/lifecycle/index.html","t3-domain-mode.mjs","t3-sw.js","t3-app-manifest.json","t3-offline-manifest.json","_iwxa/runtime/0.3.6/runtime.js")) {
+            if (!(Test-Path "dist/$p")) { throw "D11_T3_DIST_MISSING" }
+          }
+          if (!(Select-String -Path $log -SimpleMatch "D11_T3_ONE_DIST=PASS version=0.4.0" -Quiet)) { throw "D11_T3_BUILD_WITNESS_MISSING" }
+          if (Test-Path dist/_iwxa/diagnostics) { throw "D11_ENGINEERING_DIAGNOSTICS_INCLUDED" }
+          Write-Output "D11_T3_DIST=PASS"
+      - name: Static product and public page checks
+        id: static
+        continue-on-error: true
+        working-directory: site
+        run: |
+          $status=0
+          $env:D11_STATIC_SAFE_DIAGNOSTICS="1"
+          foreach ($check in @("readability","hydration","runtime","no-localhost","assets","external-assets","links","seo","htaccess")) {
+            $checkLog=Join-Path $env:RUNNER_TEMP "d11-$check.log"
+            & npm run "check:$check" *> $checkLog
+            $code=$LASTEXITCODE
+            if ($code -ne 0) {
+              $status=1
+              Write-Output "D11_STATIC_FAIL=$check"
+              $diagnostics=@(Get-Content $checkLog | Where-Object { $_ -match '^D11_STATIC_(?:LOCAL_REFERENCE|MISSING_ASSET)=[A-Z0-9a-f_:]+$' })
+              Write-Output ("D11_STATIC_DIAGNOSTICS_COUNT="+$diagnostics.Count)
+              $diagnostics | Select-Object -First 80 | ForEach-Object { Write-Output $_ }
+            } else { Write-Output "D11_STATIC_PASS=$check" }
+          }
+          if ($status -ne 0) { throw "D11_STATIC_FAILED" }
+          Write-Output "D11_STATIC=9/9 PASS"
+      - name: Online public routes and native product forms in compiled T3
+        id: ui
+        continue-on-error: true
+        working-directory: site
+        run: |
+          $log=Join-Path $env:RUNNER_TEMP "d11-live-ui.log"
+          & node scripts/d11-live-browser-acceptance.mjs *> $log
+          $code=$LASTEXITCODE
+          Get-Content $log | ForEach-Object {
+            if ($_ -match '^(D11_(?:LIVE_GUI|OWN_)[A-Z0-9_]*=([0-9/ ]*PASS))') { Write-Output $Matches[1] }
+            elseif ($_ -match '^(D11_LIVE_GUI_FAILED=[A-Z0-9_]+)') { Write-Output $Matches[1] }
+          }
+          if ($code -ne 0) { throw "D11_T3_ONLINE_PUBLIC_FAILED" }
+          Write-Output "D11_T3_ONLINE_PUBLIC=PASS"
+      - name: Native document constructor assistance in original compiled T3
+        id: documents
+        continue-on-error: true
+        working-directory: site
+        run: |
+          $log=Join-Path $env:RUNNER_TEMP "d11-document-assistant.log"
+          & node scripts/d11-live-document-assistant-acceptance.mjs *> $log
+          $code=$LASTEXITCODE
+          Get-Content $log | ForEach-Object {
+            if ($_ -match '^(D11_DOCUMENT_ASSISTANT_[A-Z0-9_]+=([0-9/ ]*PASS))$') { Write-Output $Matches[1] }
+            elseif ($_ -match '^(D11_DOCUMENT_ASSISTANT_(?:FAILED|FAILURE_KIND)=[A-Z0-9_]+)$') { Write-Output $Matches[1] }
+            elseif ($_ -match '^D11_DOCUMENT_HTTP_STATUS=([0-9]{1,3})$') { Write-Output $_ }
+          }
+          if ($code -ne 0) { throw "D11_DOCUMENT_ASSISTANT_GUI_FAILED" }
+          Write-Output "D11_T3_ONLINE_DOCUMENT_ASSISTANCE=PASS"
+      - name: Original inherited result readback and Exchange in T3
+        id: exchange
+        continue-on-error: true
+        working-directory: site
+        run: |
+          $log=Join-Path $env:RUNNER_TEMP "d11-live-exchange.log"
+          & node scripts/d11-live-t2-kernel-exchange-acceptance.mjs *> $log
+          $code=$LASTEXITCODE
+          Get-Content $log | ForEach-Object {
+            if ($_ -match '^(D11_[A-Z0-9_]+=([0-9/ ]*PASS))') { Write-Output $Matches[1] }
+            elseif ($_ -match '^(D11_(?:REAL_T2_FAILED|LIVE_FAILURE_KIND|EXCHANGE_STAGE)=[A-Z0-9_]+)') { Write-Output $Matches[1] }
+            elseif ($_ -match '^D11_WITNESS_REVIEW_STATE (.*)$') {
+              $v=$Matches[1] | ConvertFrom-Json
+              Write-Output ("D11_WITNESS_REVIEW_STATE preview="+[bool]$v.preview+" consent="+[bool]$v.consent+" disabled="+[bool]$v.saveDisabled+" selected="+[int]$v.selected+" loading="+[bool]$v.loading+" project="+[bool]$v.hasProject+" filtered="+[bool]$v.filtered+" rows="+[int]$v.rows+" opened="+[bool]$v.opened)
+            }
+            elseif ($_ -match '^D11_HANDOFF_RECEIVED_CASE=[0-9]{3}$') { Write-Output $_ }
+          }
+          if ($code -ne 0) { throw "D11_T3_ONLINE_EXCHANGE_FAILED" }
+          Write-Output "D11_T3_ONLINE_EXCHANGE=PASS"
+      - name: Original D11 operating route in compiled T3
+        id: os
+        continue-on-error: true
+        working-directory: site
+        run: |
+          $log=Join-Path $env:RUNNER_TEMP "d11-live-os.log"
+          & node scripts/d11-live-t2-kernel-exchange-acceptance.mjs --operational *> $log
+          $code=$LASTEXITCODE
+          Get-Content $log | ForEach-Object {
+            if ($_ -match '^(D11_[A-Z0-9_]+=([0-9/ ]*PASS))') { Write-Output $Matches[1] }
+            elseif ($_ -match '^(D11_(?:OS_STAGE|EXCHANGE_STAGE|REAL_T2_FAILED|LIVE_FAILURE_KIND|OS_DISPATCH_NOTICE|OS_FORM_INVALID_KIND|OS_HANDOFF_HIT|OS_PROFILE_ACTION_HIT)=[A-Z0-9_,]+)$') { Write-Output $Matches[1] }
+            elseif ($_ -match '^(D11_OS_FORM_INVALID_COUNT=[0-9]+)$') { Write-Output $Matches[1] }
+          }
+          if ($code -ne 0 -or !(Select-String -Path $log -SimpleMatch "D11_OS_CONSULTING_DOCUMENTARY_MATERIAL=PASS" -Quiet) -or !(Select-String -Path $log -SimpleMatch "D11_OS_ASSISTANT_PRIORITY_QUESTION=PASS" -Quiet)) { throw "D11_T3_ONLINE_OS_FAILED" }
+          if (!(Select-String -Path $log -SimpleMatch "D11_OS_CSV_DOCUMENTARY_ENTRY=PASS" -Quiet)) { throw "D11_CSV_ONLINE_WITNESS_MISSING" }
+          if (!(Select-String -Path $log -SimpleMatch "D11_OS_LIVE_MULTI_SITE_ENTRY=PASS" -Quiet)) { throw "D11_MULTI_SITE_ONLINE_WITNESS_MISSING" }
+          if (!(Select-String -Path $log -SimpleMatch "D11_OS_PERIOD_CSV_ENTRY=PASS" -Quiet)) { throw "D11_PERIOD_CSV_ONLINE_WITNESS_MISSING" }
+          Write-Output "D11_T3_ONLINE_OS=PASS"
+      - name: Original HTTPS cold witness prerequisite
+        run: |
+          if (!(Get-Command openssl -ErrorAction SilentlyContinue)) {
+            if ($IsWindows -and (Test-Path "$env:ProgramFiles/Git/usr/bin/openssl.exe")) {
+              "$env:ProgramFiles/Git/usr/bin" >> $env:GITHUB_PATH
+            } else { throw "D11_COLD_OPENSSL_UNAVAILABLE" }
+          }
+          "D11_ORIGINAL_T3_SOURCE=$(Join-Path $env:GITHUB_WORKSPACE 't3/packages/t3-core')" >> $env:GITHUB_ENV
+      - name: Actual public consultant, fixed installation controls, both themes and exact origin
+        id: floating
+        continue-on-error: true
+        working-directory: site
+        run: |
+          $log=Join-Path $env:RUNNER_TEMP "d11-floating.log"
+          & node scripts/d11-live-t3-floating-acceptance.mjs *> $log
+          $code=$LASTEXITCODE
+          Get-Content $log | ForEach-Object {
+            if ($_ -match '^D11_FLOATING_[A-Z0-9_]+=(?:[0-9/ ]*PASS|[A-Z0-9_]+)$' -or $_ -match '^D11_T3_FLOATING_QUALIFICATION=PASS$' -or $_ -match '^D11_T3_AGENT_OPT_IN_AND_INVALID_CODE=PASS$') { Write-Output $_ }
+          }
+          if ($code -ne 0 -or !(Select-String -Path $log -SimpleMatch "D11_T3_FLOATING_QUALIFICATION=PASS" -Quiet)) { throw "D11_T3_FLOATING_FAILED" }
+          if (!(Select-String -Path $log -SimpleMatch "D11_T3_AGENT_OPT_IN_AND_INVALID_CODE=PASS" -Quiet)) { throw "D11_T3_AGENT_OPT_IN_WITNESS_MISSING" }
+          Write-Output "D11_T3_FLOATING=PASS"
+      - name: Real offline install, server stop, cold operating chain and original Exchange
+        id: cold
+        working-directory: site
+        continue-on-error: true
+        run: |
+          $log=Join-Path $env:RUNNER_TEMP "d11-cold-os.log"
+          & node scripts/d11-live-t2-kernel-exchange-acceptance.mjs --operational --cold-offline *> $log
+          $code=$LASTEXITCODE
+          Get-Content $log | ForEach-Object {
+            if ($_ -match '^(D11_[A-Z0-9_]+=([0-9/ ]*PASS))$') { Write-Output $Matches[1] }
+            elseif ($_ -match '^(D11_(?:COLD_SNAPSHOT_FILES|OS_STAGE|EXCHANGE_STAGE|REAL_T2_FAILED|LIVE_FAILURE_KIND|OS_DISPATCH_NOTICE|OS_FORM_INVALID_KIND|OS_HANDOFF_HIT|OS_PROFILE_ACTION_HIT)=[A-Z0-9_,]+)$') { Write-Output $Matches[1] }
+            elseif ($_ -match '(?:AssertionError|Error):\s*(D11_COLD_[A-Z0-9_]+)') { Write-Output ("D11_COLD_DIAGNOSTIC="+$Matches[1]) }
+          }
+          if ($code -ne 0) { throw "D11_T3_COLD_OS_FAILED" }
+          if (!(Select-String -Path $log -SimpleMatch "D11_T3_COLD_OPERATIONAL_OS=PASS" -Quiet)) { throw "D11_T3_COLD_WITNESS_MISSING" }
+          if (!(Select-String -Path $log -SimpleMatch "D11_OS_CSV_DOCUMENTARY_ENTRY=PASS" -Quiet)) { throw "D11_CSV_COLD_WITNESS_MISSING" }
+          foreach ($gate in @("D11_OS_LIVE_MULTI_SITE_ENTRY=PASS","D11_OS_COLD_MULTI_SITE_ENTRY=PASS","D11_OS_IMPORTED_MULTI_SITE_ENTRY=PASS")) {
+            if (!(Select-String -Path $log -SimpleMatch $gate -Quiet)) { throw "D11_MULTI_SITE_COLD_WITNESS_MISSING" }
+          }
+          if (!(Select-String -Path $log -SimpleMatch "D11_OS_PERIOD_CSV_ENTRY=PASS" -Quiet)) { throw "D11_PERIOD_CSV_COLD_WITNESS_MISSING" }
+          Write-Output "D11_T3_COLD_OS=PASS"
+      - name: First entry, mobile navigation and optional discovery failure
+        id: entry
+        continue-on-error: true
+        working-directory: site
+        run: |
+          $log=Join-Path $env:RUNNER_TEMP "d11-first-entry.log"
+          & node --experimental-strip-types scripts/d11-ux-first-entry-browser-acceptance.mjs *> $log
+          $code=$LASTEXITCODE
+          Get-Content $log | ForEach-Object {
+            if ($_ -match '^(D11_UX_[A-Z0-9_]+=PASS)$') { Write-Output $Matches[1] }
+            elseif ($_ -match '^(D11_(?:KNOWLEDGE_(?:OFFLINE_ROUTES|ARTICLES|LIBRARY_FILTERS)|PUBLIC_(?:TASK_SELECTION|CONSULTING_CATALOGUE|CONSULTING_CONTINUITY|PRACTICE_MODELS|PRACTICE_RECALCULATION))=(?:[0-9/]+ )?PASS)$') { Write-Output $Matches[1] }
+            elseif ($_ -match '^(D11_UX_(?:BROWSER_FAILED|BROWSER_FAILURE_KIND)=[A-Z0-9_]+)') { Write-Output $Matches[1] }
+          }
+          if ($code -ne 0 -or !(Select-String -Path $log -SimpleMatch "D11_UX_FIRST_ENTRY_REAL_BROWSER=PASS" -Quiet) -or !(Select-String -Path $log -SimpleMatch "D11_UX_CONSULTING_FROM_AREA=PASS" -Quiet) -or !(Select-String -Path $log -SimpleMatch "D11_UX_ORIGINAL_ASSISTANT_QUESTION=PASS" -Quiet)) { throw "D11_FIRST_ENTRY_FAILED" }
+          foreach ($gate in @("D11_KNOWLEDGE_OFFLINE_ROUTES=7/7 PASS","D11_KNOWLEDGE_ARTICLES=6/6 PASS","D11_KNOWLEDGE_LIBRARY_FILTERS=PASS","D11_PUBLIC_TASK_SELECTION=PASS","D11_PUBLIC_CONSULTING_CATALOGUE=6/6 PASS","D11_PUBLIC_CONSULTING_CONTINUITY=PASS","D11_PUBLIC_PRACTICE_MODELS=3/3 PASS","D11_PUBLIC_PRACTICE_RECALCULATION=3/3 PASS")) {
+            if (!(Select-String -Path $log -SimpleMatch $gate -Quiet)) { throw "D11_PUBLIC_EXPERIENCE_WITNESS_MISSING" }
+          }
+          Write-Output "D11_T3_FIRST_ENTRY=PASS"
+      - name: Actual public result review metrics and original journal context
+        id: review
+        continue-on-error: true
+        working-directory: site
+        run: |
+          $log=Join-Path $env:RUNNER_TEMP "d11-public-result-review.log"
+          & node --experimental-strip-types scripts/d11-public-result-review-acceptance.mjs *> $log
+          $code=$LASTEXITCODE
+          Get-Content $log | ForEach-Object {
+            if ($_ -match '^(D11_PUBLIC_RESULT_REVIEW=10/10 PASS|D11_PUBLIC_RESULT_REVIEW_CONTEXT=PASS)$') { Write-Output $Matches[1] }
+            elseif ($_ -match '^(D11_REVIEW_(?:FAILED_STAGE|FAILURE_KIND)=[A-Z0-9_]+)$') { Write-Output $Matches[1] }
+          }
+          if ($code -ne 0 -or !(Select-String -Path $log -SimpleMatch "D11_PUBLIC_RESULT_REVIEW=10/10 PASS" -Quiet) -or !(Select-String -Path $log -SimpleMatch "D11_PUBLIC_RESULT_REVIEW_CONTEXT=PASS" -Quiet)) { throw "D11_PUBLIC_RESULT_REVIEW_FAILED" }
+      - name: Scoped customer project revisions, cross-service lineage and independent import
+        id: project
+        continue-on-error: true
+        working-directory: site
+        run: |
+          $log=Join-Path $env:RUNNER_TEMP "d11-project-continuity.log"
+          & node --experimental-strip-types scripts/d11-project-continuation-acceptance.mjs *> $log
+          $code=$LASTEXITCODE
+          Get-Content $log | ForEach-Object {
+            if ($_ -match '^(D11_[A-Z0-9_]+=PASS)(?:$| )') { Write-Output $Matches[1] }
+            elseif ($_ -match '^(D11_PROJECT_CONTINUATION_FAILED=[A-Z0-9_]+)') { Write-Output $Matches[1] }
+            elseif ($_ -match '^D11_PROJECT_CONTINUATION_FAILURE_KIND=[A-Z0-9_]+$') { Write-Output $_ }
+            elseif ($_ -match '^D11_WITNESS_REVIEW_STATE (.*)$') {
+              $v=$Matches[1] | ConvertFrom-Json
+              Write-Output ("D11_WITNESS_REVIEW_STATE preview="+[bool]$v.preview+" consent="+[bool]$v.consent+" disabled="+[bool]$v.saveDisabled+" selected="+[int]$v.selected+" loading="+[bool]$v.loading+" project="+[bool]$v.hasProject+" filtered="+[bool]$v.filtered+" rows="+[int]$v.rows+" opened="+[bool]$v.opened)
+            }
+          }
+          if ($code -ne 0) { throw "D11_PROJECT_CONTINUITY_FAILED" }
+          foreach ($gate in @("D11_PROJECT_CONTINUATION_REAL_T2=PASS","D11_PROJECT_INDEPENDENT_IWXA_EXCHANGE=PASS","D11_SELECTED_PROJECT_TO_NEW_TOOL_DIFFERENT_SOURCE_ID=PASS","D11_DIRECT_3PL_CARRIER_LINEAGE_COLD_READBACK=PASS","D11_DIRECT_WAREHOUSE_TRANSFER_COLD_READBACK=PASS","D11_PROFESSIONAL_PROJECT_DOCUMENTS=PASS","D11_PROFESSIONAL_DOCUMENT_DRAFT_ISOLATION=PASS","D11_PROFESSIONAL_DOCUMENT_TRANSFER=PASS","D11_PROFESSIONAL_DOCUMENT_STANDALONE=PASS","D11_PROFESSIONAL_NEW_PROJECT_FROM_BRIEF=PASS","D11_PROJECT_CATALOG_SEARCH_AND_DOCUMENTS=PASS","D11_PROFESSIONAL_IMPORTED_HOST=PASS","D11_PROFESSIONAL_PROJECT_RENAME_STABLE_ID_AND_LINEAGE=PASS","D11_PROJECT_CATALOG_MATCHED_WORK=PASS")) {
+            if (!(Select-String -Path $log -SimpleMatch $gate -Quiet)) { throw "D11_PROJECT_CONTINUITY_WITNESS_MISSING" }
+          }
+          Write-Output "D11_T3_PROJECT_CONTINUITY=PASS"
+      - name: Require all current D11 T3 0.4.0 routes
+        if: always()
+        run: |
+          if ("${{ steps.public_archive.outcome }}" -ne "success" -or "${{ steps.source.outcome }}" -ne "success" -or "${{ steps.host.outcome }}" -ne "success" -or "${{ steps.build.outcome }}" -ne "success" -or "${{ steps.static.outcome }}" -ne "success" -or "${{ steps.ui.outcome }}" -ne "success" -or "${{ steps.documents.outcome }}" -ne "success" -or "${{ steps.exchange.outcome }}" -ne "success" -or "${{ steps.os.outcome }}" -ne "success" -or "${{ steps.floating.outcome }}" -ne "success" -or "${{ steps.cold.outcome }}" -ne "success" -or "${{ steps.entry.outcome }}" -ne "success" -or "${{ steps.project.outcome }}" -ne "success" -or "${{ steps.review.outcome }}" -ne "success") { throw "D11_T3_040_QUALIFICATION_INCOMPLETE" }
+          Write-Output "D11_UNIFIED_OS_QUALIFICATION=PASS"
+      - name: Remove private inputs and diagnostics
+        if: always()
+        run: |
+          foreach ($name in @("domain","site","t3","assistant")) {
+            $folder=Join-Path $env:GITHUB_WORKSPACE $name
+            if (Test-Path $folder) { Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue }
+          }
+          Get-ChildItem $env:RUNNER_TEMP -Filter "d11-*" | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+      # No private code, output, logs, screenshots or artifacts uploaded.
+
