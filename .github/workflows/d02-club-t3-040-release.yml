@@ -38,8 +38,8 @@ jobs:
           set -euo pipefail
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-t3-040-release \
-            --profile t3-040-original-learn-context \
-            --revision site=d6938ef335b87deb81c7353e641637789fd90f0d \
+            --profile t3-040-complete-professional-history-runtime \
+            --revision site=9c82adb9de3f6f273a2273ee1d4a8607d1ff99b7 \
             --revision subject=0823c0a8576e4978af13afe1ae42c6b55fe09504 \
             --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 \
             --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
@@ -58,7 +58,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/club.iwxa.ru
-          ref: d6938ef335b87deb81c7353e641637789fd90f0d
+          ref: 9c82adb9de3f6f273a2273ee1d4a8607d1ff99b7
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -96,9 +96,13 @@ jobs:
           path: learn-input
           sparse-checkout: |
             _iwxa/service-catalog.json
-            _iwxa/services/ru.iwxa.learn.career.json
-            _iwxa/services/ru.iwxa.learn.practice.json
+            _iwxa/services
             _iwxa/schemas
+            scripts/t2-candidates/domain.json
+            scripts/t2-candidates/security
+            scripts/t2-candidates/services/ru.iwxa.learn.main.json
+            t2/service-passports/ru.iwxa.learn.practice.json
+            t2/service-passports/ru.iwxa.learn.study.json
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
