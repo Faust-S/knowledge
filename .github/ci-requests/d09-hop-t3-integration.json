@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "5fb205d61b9159a2b7be338e250d866b32fe95ad",
+  "profile": "hop-multistage-painting-draft",
+  "revisions": {
+    "site": "95fcf1301ff533483fd7227d2e561e54cb725f2c",
+    "subject": "d6c6964dee5a5a438cfc1f893567d4b72f67b7ee",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
