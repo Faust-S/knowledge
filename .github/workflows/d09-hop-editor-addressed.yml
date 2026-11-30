@@ -1,4 +1,4 @@
-name: D09 HOP native layer group appearance edits
+name: D09 HOP detached native artwork reuse
 on:
   push:
     branches: ['ci/once/d09-hop-editor-addressed/**']
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: 1258069d6177d621b1c1ba46eee9f895f056ca27
-      SUBJECT_PIN: 8db63ffcfca4bab17a970f84fed7c6060d0f1327
+      SITE_PIN: 2efd6471cca03cf39a007678fe1f5a181a627da4
+      SUBJECT_PIN: c420b9d0c4af010d8310f0dfc9a5671079c8d186
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable editor request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-editor-addressed --profile hop-editor-native-layer-group --revision site=1258069d6177d621b1c1ba46eee9f895f056ca27 --revision subject=8db63ffcfca4bab17a970f84fed7c6060d0f1327 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-editor-addressed --profile hop-editor-native-artwork-reuse --revision site=2efd6471cca03cf39a007678fe1f5a181a627da4 --revision subject=c420b9d0c4af010d8310f0dfc9a5671079c8d186 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout original site at exact revision
         uses: actions/checkout@v4
         with:
@@ -53,7 +53,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 010e04eb4dcdd792f21155c7b9c3b1b5df4bb5c5
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 7e3a183b1ba6b988dc5eeaf71b032b5e17632f2c
           test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelAvatarEditor.tsx)" = 3cc6dfb5e1d71d0ec5a264627dbb65bff6f22852
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelAvatarEditor.test.tsx)" = ebc1e3cc9bb9ddd7e8c4e9cbcd3f78e3807333b7
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-avatar.ts)" = 93c94703b31b89a2c975e8682dd8f0d6d90caa63
@@ -62,12 +62,12 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelCommandReview.tsx)" = 9cb4eaed996cadca10f9468113b3e9ae4331f6ae
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-fragment-paste.test.ts)" = 4ba8ccb712d28651c24d40fd3b9508506e81886f
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelFragmentPaste.test.tsx)" = 5955be2b782cf3ca783f709d0309f6ba546545d4
-          test "$(git -C private-site rev-parse HEAD:src/integrations/pixel/artwork-collection-file.ts)" = 51fc50c5610364621d22bf82eeada88ee5b0f23c
-          test "$(git -C private-site rev-parse HEAD:src/lib/artwork-collection-export.ts)" = c16d581bfae7454bf77f5f6f1dd7a5174560ddd8
+          test "$(git -C private-site rev-parse HEAD:src/integrations/pixel/artwork-collection-file.ts)" = 0207594d35d81a2e43a49a3c4336a66c1eb51a87
+          test "$(git -C private-site rev-parse HEAD:src/lib/artwork-collection-export.ts)" = b59eeb919cd64245c4109a55e0d0e332e5ee83de
           test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelFragmentLibraryPanel.tsx)" = 189a06e9546da1fbb0c0547164fed6775d92bac4
-          test "$(git -C private-site rev-parse HEAD:src/integrations/pixel/__tests__/artwork-fragment-file.test.ts)" = 5ec478f488576fbeb2647f1fb66f5fa5a77335bc
+          test "$(git -C private-site rev-parse HEAD:src/integrations/pixel/__tests__/artwork-fragment-file.test.ts)" = 2e933ad350766ba89141e7580104626353680dd1
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelFragmentLibraryPanel.test.tsx)" = c0b66eabe60aeee662d455db1896f5b629e4e7ae
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelLayerStudio.tsx)" = 67291933628b4ec39e6c5e7d373769350014238f
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelLayerStudio.tsx)" = 3444e8fd31bc4a5ba1cbc9c53cf2720303eeecc1
           test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelLinkedDetailEditor.tsx)" = c3edab831aa2818b9d1e52cb47ee6c635e23871e
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelLayerStudio.test.tsx)" = a45f1e39406f3b26c31ffcbc2ff3bf772ece8d90
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-native-layer-motion.ts)" = 124b10220fa827f3f25dd3c1a394b1f4c4bf1a80
@@ -77,7 +77,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelAvatarCreator.tsx)" = 56b24ea62d015c2ed57859faaf081e892cbfda0b
           test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelNativeAttachmentEditor.tsx)" = 9fa9403ccbdbe1cd3623386d651a69d206c7ff5c
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelNativeAttachmentEditor.test.tsx)" = 05200ac48cff5d3d07d6d4ab15613dedd23c3602
-          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-performances.ts)" = bac452d7bc14e657d9b916bcc177b9d2b433c10e
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-performances.ts)" = 4e5b6ea1ce0d9bcf70f278f0c2b0b8b32db4e5f4
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-native-attachment.test.ts)" = aebc2ad13d4ae1e6aa6b5b9b88309bfb1d45d831
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-native-attachment-suggestions.test.ts)" = 3e0dd7008ec636f778438d07aeb9989413de57e8
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-native-attachment-keyframes.test.ts)" = 0abb7a392fa6e8df9df88332eb0ea5fa4e7bef52
@@ -85,7 +85,9 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelFrameThumbnail.tsx)" = c02c780d1ffd609686205725216b638be73e6336
           test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelAvatarMotionStudio.test.tsx)" = 1d0d83938dc0e8fd6b23fc4b5690d2d2bb407930
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-native-attachment-transform.test.ts)" = c37eb60113955a3b96ed5b6b877b939ef34959bd
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-native-attachment-depth.test.ts)" = 369d1366fef53989a0640918099b59d438c3b091
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-native-attachment-depth.test.ts)" = c477a18b9043a0bbde6f2e509ba078f40cf6385d
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelNativeArtworkLibrary.tsx)" = b39f9af49c9e3f8b68e19bb93db07eba8f46afbc
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelNativeArtworkLibrary.test.tsx)" = 19a2ac61fd6f4a98e06bfa4546633e0dc162839d
           test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
           test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf
           node --input-type=module -e 'import {readFileSync} from "node:fs"; if(JSON.parse(readFileSync("private-site/runtime/t3-platform/0.4.0/release.json","utf8")).skills.sourceCommit!==process.env.SUBJECT_PIN)process.exit(1)'
@@ -106,7 +108,7 @@ jobs:
           set -euo pipefail
           area="$RUNNER_TEMP/d09-editor"
           failed=0
-          D09_NATIVE_GEOMETRY_REPORT="$area/geometry.json" D09_NATIVE_SUGGESTIONS_REPORT="$area/suggestions.json" npm test -- src/components/hop/__tests__/PixelAvatarEditor.test.tsx src/components/hop/__tests__/PixelCommandReview.test.tsx src/components/hop/__tests__/PixelAvatarAssistantContext.test.tsx src/lib/__tests__/pixel-command-preview.test.ts src/lib/__tests__/pixel-region.test.ts src/components/hop/__tests__/PixelRegionEditor.test.tsx src/lib/__tests__/pixel-fragment-paste.test.ts src/components/hop/__tests__/PixelFragmentPaste.test.tsx src/integrations/pixel/__tests__/artwork-fragment-file.test.ts src/components/hop/__tests__/PixelFragmentLibraryPanel.test.tsx src/lib/__tests__/artwork-collection.test.ts src/integrations/pixel/character-file.test.ts src/lib/__tests__/pixel-native-detail.test.ts src/lib/__tests__/pixel-performances.test.ts src/components/hop/__tests__/PixelLayerStudio.test.tsx src/content/__tests__/mixxit-characters.test.ts src/lib/__tests__/pixel-native-attachment.test.ts src/components/hop/__tests__/PixelNativeAttachmentEditor.test.tsx src/lib/__tests__/pixel-native-attachment-suggestions.test.ts src/lib/__tests__/pixel-native-attachment-keyframes.test.ts src/components/hop/__tests__/PixelAvatarMotionStudio.test.tsx src/lib/__tests__/pixel-native-attachment-transform.test.ts src/lib/__tests__/pixel-native-attachment-depth.test.ts --maxWorkers=1 --reporter=json --outputFile="$area/tests.json" > "$area/tests.log" 2>&1 || failed=1
+          D09_NATIVE_GEOMETRY_REPORT="$area/geometry.json" D09_NATIVE_SUGGESTIONS_REPORT="$area/suggestions.json" npm test -- src/components/hop/__tests__/PixelAvatarEditor.test.tsx src/components/hop/__tests__/PixelCommandReview.test.tsx src/components/hop/__tests__/PixelAvatarAssistantContext.test.tsx src/lib/__tests__/pixel-command-preview.test.ts src/lib/__tests__/pixel-region.test.ts src/components/hop/__tests__/PixelRegionEditor.test.tsx src/lib/__tests__/pixel-fragment-paste.test.ts src/components/hop/__tests__/PixelFragmentPaste.test.tsx src/integrations/pixel/__tests__/artwork-fragment-file.test.ts src/components/hop/__tests__/PixelFragmentLibraryPanel.test.tsx src/lib/__tests__/artwork-collection.test.ts src/integrations/pixel/character-file.test.ts src/lib/__tests__/pixel-native-detail.test.ts src/lib/__tests__/pixel-performances.test.ts src/components/hop/__tests__/PixelLayerStudio.test.tsx src/content/__tests__/mixxit-characters.test.ts src/lib/__tests__/pixel-native-attachment.test.ts src/components/hop/__tests__/PixelNativeAttachmentEditor.test.tsx src/lib/__tests__/pixel-native-attachment-suggestions.test.ts src/lib/__tests__/pixel-native-attachment-keyframes.test.ts src/components/hop/__tests__/PixelAvatarMotionStudio.test.tsx src/lib/__tests__/pixel-native-attachment-transform.test.ts src/lib/__tests__/pixel-native-attachment-depth.test.ts src/components/hop/__tests__/PixelNativeArtworkLibrary.test.tsx --maxWorkers=1 --reporter=json --outputFile="$area/tests.json" > "$area/tests.log" 2>&1 || failed=1
           test -f "$area/tests.json"
           node --input-type=module - "$area/tests.json" <<'D09_EDITOR'
           import {readFileSync} from "node:fs";
@@ -118,7 +120,7 @@ jobs:
             console.log("D09_EDITOR_FILE="+JSON.stringify({index:i,passed:tests.filter(t=>t.status==="passed").length,failed:tests.filter(t=>t.status==="failed").length}));
             for(const [j,t] of tests.entries())if(t.status==="failed"){const m=(t.failureMessages??[]).join("\n");console.log("D09_EDITOR_FAILURE="+JSON.stringify({file:i,test:j,line:Number(m.match(/\.test\.tsx?:(\d+)/)?.[1]??0),kind:/AssertionError|expected .* to /i.test(m)?"ASSERTION":/timeout/i.test(m)?"TIMEOUT":"OTHER"}));}
           }
-          if(!r.success||r.numFailedTests!==0||r.numPendingTests!==0||r.numPassedTests!==185||r.numTotalTests!==185||files.length!==23)process.exit(1);
+          if(!r.success||r.numFailedTests!==0||r.numPendingTests!==0||r.numPassedTests!==193||r.numTotalTests!==193||files.length!==24)process.exit(1);
           D09_EDITOR
           test "$failed" = 0
           node --input-type=module - "$area/geometry.json" <<'D09_GEOMETRY'
@@ -145,7 +147,7 @@ jobs:
             echo D09_EDITOR_TYPES=PASS
           else
             grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/d09-editor/types.log" | sort | uniq -c | head -30 || true
-            python3 -c 'import re,sys,json; files=["src/lib/pixel-native-layer-motion.ts","src/lib/__tests__/pixel-native-detail.test.ts","src/components/hop/PixelLayerStudio.tsx","src/components/hop/PixelLinkedDetailEditor.tsx","src/components/hop/__tests__/PixelLayerStudio.test.tsx","src/lib/pixel-performances.ts","src/lib/__tests__/pixel-native-attachment.test.ts","src/components/hop/PixelNativeAttachmentEditor.tsx","src/components/hop/__tests__/PixelNativeAttachmentEditor.test.tsx","src/components/hop/PixelAvatarCreator.tsx","src/content/__tests__/mixxit-characters.test.ts","src/lib/__tests__/pixel-native-attachment-suggestions.test.ts","src/lib/__tests__/pixel-native-attachment-keyframes.test.ts","src/components/hop/PixelAvatarMotionStudio.tsx","src/components/hop/PixelFrameThumbnail.tsx","src/components/hop/__tests__/PixelAvatarMotionStudio.test.tsx","src/lib/__tests__/pixel-native-attachment-transform.test.ts","src/lib/__tests__/pixel-native-attachment-depth.test.ts"]; matches=[m for line in open(sys.argv[1],encoding="utf-8",errors="replace") if (m:=re.match(r"([^\s]+)\((\d+),(\d+)\): error TS(\d+):",line))]; [print("D09_EDITOR_TYPE_LOCATION="+json.dumps(dict(file=files.index(p) if p in files else -1,line=int(row),column=int(col),code=int(code)))) for p,row,col,code in (m.groups() for m in matches)]' "$RUNNER_TEMP/d09-editor/types.log"
+            python3 -c 'import re,sys,json; files=["src/lib/pixel-native-layer-motion.ts","src/lib/__tests__/pixel-native-detail.test.ts","src/components/hop/PixelLayerStudio.tsx","src/components/hop/PixelLinkedDetailEditor.tsx","src/components/hop/__tests__/PixelLayerStudio.test.tsx","src/lib/pixel-performances.ts","src/lib/__tests__/pixel-native-attachment.test.ts","src/components/hop/PixelNativeAttachmentEditor.tsx","src/components/hop/__tests__/PixelNativeAttachmentEditor.test.tsx","src/components/hop/PixelAvatarCreator.tsx","src/content/__tests__/mixxit-characters.test.ts","src/lib/__tests__/pixel-native-attachment-suggestions.test.ts","src/lib/__tests__/pixel-native-attachment-keyframes.test.ts","src/components/hop/PixelAvatarMotionStudio.tsx","src/components/hop/PixelFrameThumbnail.tsx","src/components/hop/__tests__/PixelAvatarMotionStudio.test.tsx","src/lib/__tests__/pixel-native-attachment-transform.test.ts","src/lib/__tests__/pixel-native-attachment-depth.test.ts","src/components/hop/PixelNativeArtworkLibrary.tsx","src/components/hop/__tests__/PixelNativeArtworkLibrary.test.tsx","src/lib/artwork-collection-export.ts","src/integrations/pixel/artwork-collection-file.ts","src/integrations/pixel/__tests__/artwork-fragment-file.test.ts"]; matches=[m for line in open(sys.argv[1],encoding="utf-8",errors="replace") if (m:=re.match(r"([^\s]+)\((\d+),(\d+)\): error TS(\d+):",line))]; [print("D09_EDITOR_TYPE_LOCATION="+json.dumps(dict(file=files.index(p) if p in files else -1,line=int(row),column=int(col),code=int(code)))) for p,row,col,code in (m.groups() for m in matches)]' "$RUNNER_TEMP/d09-editor/types.log"
             echo D09_EDITOR_TYPES=FAIL
             exit 1
           fi
