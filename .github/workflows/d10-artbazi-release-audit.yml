@@ -1,7 +1,7 @@
-name: D10 verified numerical import and Russian user interface release qualification
+name: D10 final release recovery and Russian interface qualification
 on:
   push:
-    branches: [ci/once/d10-import-russian-release-b67a6dc]
+    branches: [ci/once/d10-release-recovery-4926e9c9]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: b67a6dc722bfd75afe20b9208e6dc24b511fad0e
+          ref: 4926e9c9aab095c11027bc669445c1e8559a0e2c
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
