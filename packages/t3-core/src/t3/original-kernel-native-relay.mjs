@@ -5,6 +5,8 @@
 // dispatch; this link carries only the already-authorized exact command.
 import {randomBytes} from "node:crypto";
 import {decodeOriginalKernelRelayAsset} from "./original-kernel-relay-asset-wire.mjs";
+import {projectProcessProtectedActivationGateStatus} from "../modules/base/owners/project-process-source-owner.mjs";
+import {assertProtectedProjectProcessGraphCommit} from "../modules/base/owners/project-process-protected-persistence.mjs";
 const METHODS=Object.freeze({
   getWorkspace:"t1.getWorkspace",
   createWorkspace:"t1.createWorkspace",
@@ -35,12 +37,14 @@ const validSession=s=>s&&typeof s==="object"&&!Array.isArray(s)&&
 export function createOriginalKernelNativeRelay({
   currentEpoch,onAttach,onDetach=()=>{},timeoutMs=20000,
   idleLeaseMs=30000,attachmentProfile=()=>"D3",
+  protectedProjectProcessActivationReceipt=null,protectedWorkspaceFor=()=>null,
 }={}){
   check(typeof currentEpoch==="function"&&typeof onAttach==="function"&&
-    typeof onDetach==="function"&&typeof attachmentProfile==="function"&&Number.isSafeInteger(timeoutMs)&&
+    typeof onDetach==="function"&&typeof attachmentProfile==="function"&&typeof protectedWorkspaceFor==="function"&&Number.isSafeInteger(timeoutMs)&&
     timeoutMs>=1000&&timeoutMs<=60000&&
     Number.isSafeInteger(idleLeaseMs)&&idleLeaseMs>=1000&&idleLeaseMs<=120000,
     "T3_D3_ORIGINAL_KERNEL_RELAY_HOST_REQUIRED");
+  const activationReceipt=protectedProjectProcessActivationReceipt===null?null:clone(protectedProjectProcessActivationReceipt);
   let live=null,pending=null,closed=false,nextId=1,attaching=null;
   const waitingReads=[];
   // Exactly one pending HTTP long-poll on the original Control. The signed
@@ -120,6 +124,12 @@ export function createOriginalKernelNativeRelay({
     check(!closed&&live&&live.epoch===epoch&&live.sessionId===sessionId&&
       live.grants.granted_operations.includes(METHODS[method]),
       "T3_D3_ORIGINAL_KERNEL_NOT_CONNECTED");
+    if(live.profile==="PERSONAL_WORKFLOW_WRITE"&&!READ_METHODS.has(method)){
+      check(method==="commitObjectGraph"&&activationReceipt!==null&&
+        assertProtectedProjectProcessGraphCommit(args[0],live.workspaceId)===true,
+        "T3_PROTECTED_OWNER_COMMAND_REQUIRED");
+      projectProcessProtectedActivationGateStatus({activationReceipt});
+    }
     const mayWait=pending!==null&&READ_METHODS.has(method)&&READ_METHODS.has(pending.method);
     check(pending===null||mayWait,"T3_D3_ORIGINAL_KERNEL_OPERATION_IN_PROGRESS");
     check(!mayWait||waitingReads.length<MAX_WAITING_READS,
@@ -158,19 +168,31 @@ export function createOriginalKernelNativeRelay({
         // contract intact. Personal Workflow can read without graph rights;
         // strip every mutating operation even if the original passport has it.
         const profile=attachmentProfile(requestEpoch);
-        check(profile==="D3"||profile==="PERSONAL_WORKFLOW_READ",
+        check(profile==="D3"||profile==="PERSONAL_WORKFLOW_READ"||profile==="PERSONAL_WORKFLOW_WRITE",
           "T3_D3_ORIGINAL_KERNEL_ATTACHMENT_PROFILE_INVALID");
         const required=profile==="D3"
           ?["commitObjectGraph","getWorkspace","getObject","listEventsSince"]
-          :[...READ_METHODS];
+          :[...READ_METHODS,...(profile==="PERSONAL_WORKFLOW_WRITE"?["commitObjectGraph"]:[])];
         check(required.every(name=>grants.granted_operations.includes(METHODS[name])),
           "T3_D3_ORIGINAL_KERNEL_OPERATIONS_REQUIRED");
-        if(profile==="PERSONAL_WORKFLOW_READ")
+        let workspaceId=null;
+        if(profile==="PERSONAL_WORKFLOW_WRITE"){
+          check(activationReceipt!==null&&grants.service_id==="iwxa.personal-agent.workspace"&&
+            grants.runtime_version==="0.3.6","T3_PROTECTED_OWNER_HOST_REQUIRED");
+          // Trusted native composition must establish one selected PERSONAL
+          // workspace; never use a value supplied by the browser session.
+          projectProcessProtectedActivationGateStatus({activationReceipt});
+          workspaceId=protectedWorkspaceFor(requestEpoch);
+          check(typeof workspaceId==="string"&&workspaceId.length>0,
+            "T3_PROTECTED_OWNER_HOST_REQUIRED");
+        }
+        if(profile!=="D3")
           grants.granted_operations=grants.granted_operations.filter(op=>
-            [...READ_METHODS].some(name=>METHODS[name]===op));
+            [...READ_METHODS].some(name=>METHODS[name]===op)||
+            profile==="PERSONAL_WORKFLOW_WRITE"&&op===METHODS.commitObjectGraph);
         const epoch=requestEpoch,sessionId=randomBytes(32).toString("base64url");
         const kernel=kernelFor(epoch,grants,sessionId);
-        const state={epoch,sessionId,grants,kernel};
+        const state={epoch,sessionId,grants,kernel,profile,workspaceId};
         live=state;
         attaching=state;
         try{

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {registerInstalledAgentProtectedHistoryRead} from '../scripts/assemble-signed-control-dist.mjs';
+import {registerInstalledAgentProtectedHistoryRead,registerInstalledAgentProtectedHistoryWrite} from '../scripts/assemble-signed-control-dist.mjs';
 import {PROJECT_PROCESS_PROTECTED_DECLARATIONS,PROJECT_PROCESS_PROTECTED_SCHEMA_IDS} from '../src/modules/base/owners/project-process-protected-declarations.mjs';
 function fixture(){
   const existing=['iwxa.agent.accepted-result','iwxa.t3.company-work-record','iwxa.t3.access.signed-registry'];
@@ -31,4 +31,11 @@ test('wrong product, production domain, existing wildcard or collision refused',
     x=>x.passport.schemas[PROJECT_PROCESS_PROTECTED_SCHEMA_IDS[0]]={},
     x=>x.passport.permissions.operations.push('t1.getObjectRevision'),
   ]){const x=fixture();mutate(x);assert.throws(()=>registerInstalledAgentProtectedHistoryRead(x),/PROTECTED_HISTORY/);}
+});
+
+test('candidate passport cannot acquire protected producer writes from an arbitrary receipt',()=>{
+ const x=fixture(),before=structuredClone(x);
+ assert.throws(()=>registerInstalledAgentProtectedHistoryWrite({...x,activationReceipt:{},
+  kernelIdentity:{releaseAccepted:true}}),{code:'PROJECT_PROCESS_SOURCE_WRITE_ACTIVATION_PENDING'});
+ assert.deepEqual(x,before);
 });

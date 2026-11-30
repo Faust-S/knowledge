@@ -7,7 +7,7 @@ import { canonicalClone,canonicalStringify } from '../persistence/canonical-code
 import { createSubjectKernelBinding } from './subject-access-binding.mjs';
 import {openProtectedProjectProcessReadOwner,openProtectedProjectProcessWriteOwner,
   assertProtectedProjectProcessGraphCommit} from '../modules/base/owners/project-process-protected-persistence.mjs';
-import {projectProcessSourceActivationGateStatus} from '../modules/base/owners/project-process-source-owner.mjs';
+import {projectProcessProtectedActivationGateStatus} from '../modules/base/owners/project-process-source-owner.mjs';
 import {readWorkspaceMethodFromSourceOwner} from '../modules/base/owners/project-process-method-readback.mjs';
 import {WORKFLOW_ROUTE_READER_METHODS,WORKFLOW_ROUTE_AUTHORING_METHODS} from './workspace-method-route-port.mjs';
 import {createWorkspaceMethodAuthoringPort} from './workspace-method-authoring.mjs';
@@ -97,11 +97,11 @@ export async function createTrustedProtectedProjectProcessReadOwner(options={}){
 export async function createTrustedProtectedProjectProcessWriteOwner({activationReceipt,...options}={}){
   // Current canonical owner configuration must already be activated. A
   // caller cannot supply a config override or an alternate fixture receipt.
-  const gate=projectProcessSourceActivationGateStatus({activationReceipt});
+  const gate=projectProcessProtectedActivationGateStatus({activationReceipt});
   const receipt=structuredClone(activationReceipt);
   const client=await createTrustedProtectedProjectProcessClient({...options,
     protectedProjectProcessPrecondition:()=>
-      projectProcessSourceActivationGateStatus({activationReceipt:receipt}).gateSha256===gate.gateSha256,
+      projectProcessProtectedActivationGateStatus({activationReceipt:receipt}).gateSha256===gate.gateSha256,
   });
   return openProtectedProjectProcessWriteOwner({client,workspaceId:options.workspaceId,
     serviceId:options.producerServiceId,activationReceipt:receipt});

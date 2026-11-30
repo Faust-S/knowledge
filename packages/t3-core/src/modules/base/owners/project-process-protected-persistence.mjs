@@ -8,7 +8,7 @@ import { CANONICAL_STORAGE_SCHEMA,OwnerWriteGateway } from '../../../persistence
 import { canonicalStringify,decodeCanonicalValue } from '../../../persistence/canonical-codec.mjs';
 import { CanonicalInstant } from '../../../foundation/time.mjs';
 import { projectProcessSourceBinding,assertProjectProcessSourceRecord } from './project-process-source-contract.mjs';
-import { projectProcessSourceObjectId,createProjectProcessSourceReadOwner,ProjectProcessSourceOwner,projectProcessSourceActivationGateStatus } from './project-process-source-owner.mjs';
+import { projectProcessSourceObjectId,createProjectProcessSourceReadOwner,ProjectProcessSourceOwner,projectProcessProtectedActivationGateStatus } from './project-process-source-owner.mjs';
 import { PROJECT_PROCESS_PROTECTED_SCHEMA_IDS } from './project-process-protected-declarations.mjs';
 
 const ownerId='iwxa.project-process.owner';
@@ -238,7 +238,7 @@ export async function openProtectedProjectProcessReadOwner({client,workspaceId,s
 // The real original producer. No qualification harness, activation-config
 // override or separate IndexedDB adapter is accepted here.
 export async function openProtectedProjectProcessWriteOwner({client,workspaceId,serviceId,activationReceipt}={}){
-  projectProcessSourceActivationGateStatus({activationReceipt});
+  projectProcessProtectedActivationGateStatus({activationReceipt});
   const {gateway,listProjectMethods}=await createProtectedRevisionGateway({
     client,workspaceId,serviceId,readOnly:false,
   });

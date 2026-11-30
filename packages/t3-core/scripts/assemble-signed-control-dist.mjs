@@ -15,6 +15,7 @@ import {registerT3LocalInferenceService}
 import {materializeDomainMode} from './materialize-t3-domain-mode.mjs';
 import {companyExchangeServiceId,originalCompanyExchangePassport} from "../src/t3/company-exchange-profile.mjs";
 import {PROJECT_PROCESS_PROTECTED_DECLARATIONS,PROJECT_PROCESS_PROTECTED_SCHEMA_IDS} from '../src/modules/base/owners/project-process-protected-declarations.mjs';
+import {projectProcessProtectedActivationGateStatus,T3_040_PROTECTED_ACTIVATION_SUBJECT} from '../src/modules/base/owners/project-process-source-owner.mjs';
 
 // The original D3 recipient writes this exact Object through T2
 // commitObjectGraph. Register only in an installed original Admin D3 dist.
@@ -232,6 +233,25 @@ export function registerInstalledAgentProtectedHistoryRead({domain,config,passpo
     for(const row of reads)row.push(id);
   }
   passport.permissions.operations.push('t1.getObjectRevision');
+}
+// Producer admission uses the same original owner gate as native dispatch.
+// Do not use it in qualification-only assembly of an unaccepted archive.
+// The caller must also have passed the accepted-distribution byte verifier.
+export function registerInstalledAgentProtectedHistoryWrite({domain,config,passport,kernelIdentity,activationReceipt}){
+  projectProcessProtectedActivationGateStatus({activationReceipt});
+  const subject=T3_040_PROTECTED_ACTIVATION_SUBJECT;
+  if(kernelIdentity?.releaseAccepted!==true||kernelIdentity?.artifactId!==subject.kernelArtifactId||
+     kernelIdentity?.archiveSha256!==subject.kernelArchiveSha256||
+     kernelIdentity?.runtimeSha256!==subject.kernelRuntimeSha256)
+    fail('ORIGINAL_AGENT_PROTECTED_ACCEPTED_ARTIFACT_REQUIRED');
+  // Candidate read registration and exact declarations remain unchanged.
+  // A future accepted build supplies the same service-specific schema rows.
+  registerInstalledAgentProtectedHistoryRead({domain,config,passport});
+  for(const id of PROJECT_PROCESS_PROTECTED_SCHEMA_IDS){
+    passport.output_object_types.push(id);
+    passport.permissions.objects.write.push(id);
+  }
+  // No generic delete, wildcard, Result/Acceptance or extra operation.
 }
 const allowedAssetExtensions=new Set([
   '.js','.mjs','.css','.json','.wasm','.png','.svg','.webp','.ico','.woff2',

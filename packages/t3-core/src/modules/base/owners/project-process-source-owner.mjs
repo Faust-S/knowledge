@@ -29,6 +29,23 @@ const SOURCE_KINDS = Object.freeze([
   'event',
 ]);
 
+// Exact current protected producer subject for the T3 0.4.0 integration.
+// These are identities, NOT an approval or a new owner. The canonical
+// activation configuration remains the only write gate. Changing any
+// component requires a new current-subject receipt, not K035 acceptance.
+export const T3_040_PROTECTED_ACTIVATION_SUBJECT=Object.freeze({
+  platformVersion:'0.4.0',
+  platformSourceCommit:'55bce290ae6ae46504ce3952112d9ec80792b2a3',
+  platformArchiveSha256:'808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964',
+  platformManifestSha256:'49cec7522fa12c75933a9676d88e57998e91e57e1115fbd84395adb44b7d32e0',
+  kernelVersion:'0.3.6',runtimeContractVersion:'1.3.0',
+  kernelArtifactId:'iwxa-kernel-k036-protected-history-20261129-candidate.1',
+  kernelSourceCommit:'0ef367272ce58d9f72d1126ed291590a0a3e45e2',
+  kernelArchiveSha256:'97e59135e6cc692107ef3082c89ef23c79b48b454f3885f7a3d7014f81ac38e3',
+  kernelRuntimeSha256:'3753c891d7712f7c47dda79696dccb427b0ec8245b034bf77f0e62ebc58bbbaa',
+  serviceId:'iwxa.personal-agent.workspace',
+});
+
 export const PROJECT_PROCESS_SOURCE_ACTIVATION = Object.freeze({
   status: 'QUALIFICATION_AND_D4_PENDING',
   writesAuthorized: false,
@@ -217,6 +234,33 @@ export function assertProjectProcessSourceActivationReceipt(
     );
   }
   return declaredReceiptSha256;
+}
+
+// Validate the bound release subject separately from the generic inherited
+// receipt parser. This is non-authorizing and usable for release preparation.
+export function assertT3ProtectedProjectProcessActivationSubject(receipt){
+  const s=receipt?.currentT3Subject;
+  const fixed=T3_040_PROTECTED_ACTIVATION_SUBJECT;
+  const exact=s&&typeof s==='object'&&!Array.isArray(s)&&
+    Object.keys(fixed).every(key=>s[key]===fixed[key])&&
+    Object.keys(s).length===Object.keys(fixed).length+5&&
+    ['coreSourceCommit','coreTreeSha','nativeSourceCommit','agentSourceCommit'].every(key=>
+      typeof s[key]==='string'&&/^[a-f0-9]{40}$/.test(s[key]))&&
+    typeof s.preAcceptanceDistSha256==='string'&&/^[a-f0-9]{64}$/.test(s.preAcceptanceDistSha256)&&
+    receipt.kernelSourceSha256===s.kernelRuntimeSha256&&
+    receipt.releaseZipSha256===s.preAcceptanceDistSha256;
+  if(!exact)throw new ProjectProcessSourceOwnerError(
+    'Exact T3 0.4.0 / K036 protected release subject required; historical K035 acceptance cannot be reused',
+    'PROJECT_PROCESS_T3_CURRENT_SUBJECT_MISMATCH');
+  return true;
+}
+
+// The same original canonical owner gate, plus exact current subject.
+// No override/config parameter may be supplied by the native or UI caller.
+export function projectProcessProtectedActivationGateStatus({activationReceipt}={}){
+  const gate=projectProcessSourceActivationGateStatus({activationReceipt});
+  assertT3ProtectedProjectProcessActivationSubject(activationReceipt);
+  return gate;
 }
 
 function registerApprovedFamilies(gateway) {
