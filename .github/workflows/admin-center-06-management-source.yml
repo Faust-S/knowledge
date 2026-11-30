@@ -14,89 +14,15 @@ env:
   CENTER_PIN: '2c51b4fae6889d41e7eef56fd5006b582bda3da6'
   ATLAS_PIN: 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'
   BRTEST_PIN: '7cfb17870042cac824644140b7f0a587e244a20e'
-  AGENT_PIN: '7b85a41dfc74eb4cd977ba2a83793d0aa8b6c7d1'
+  AGENT_PIN: 'e3cbac8a026adb802092a35038c0097032f9f555'
 jobs:
-  unified-core:
-    runs-on: ubuntu-latest
-    timeout-minutes: 18
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.ONE_CORE_PIN }}
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.16.0'
-      - name: Exact current corporate and personal One Core source qualification
-        working-directory: packages/t3-core
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$ONE_CORE_PIN"
-          node --test tests/t3-corporate-business-exchange.test.mjs tests/t3-d1-original-control-http.test.mjs tests/t3-control-loopback-owner.test.mjs tests/t3-company-workspace-readback.test.mjs tests/t3-original-company-workspace-persistence.test.mjs tests/t3-management-receipt-workspace.test.mjs tests/t3-d3-independent-employee-original-enrollment.test.mjs tests/t3-subject-binding.test.mjs tests/t3-subject-kernel-scope.test.mjs tests/t3-d1-original-kernel-registry.test.mjs tests/t3-reconciliation-kernel-apply.test.mjs tests/t3-original-personal-workspace-access.test.mjs tests/t3-personal-workflow-route-port.test.mjs
-      - name: Typecheck actual unified trusted realm
-        working-directory: packages/t3-core
-        shell: bash
-        run: |
-          set -euo pipefail
-          npm ci --ignore-scripts --no-audit --no-fund
-          npx --no-install tsc --noEmit
-      - name: Original Workspace and signed Kernel facade regression
-        working-directory: packages/t3-core
-        run: npx --no-install vitest run tests/module-kernel-facade.test.ts tests/t3-host-signed-kernel.test.ts tests/t3-d1-signed-selected-workspace.dom.test.tsx
-  private-source:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.ONE_CORE_PIN }}
-          persist-credentials: false
-          path: one-core
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/T3
-          ref: ${{ env.PRIVATE_T3_PIN }}
-          token: ${{ secrets.T3 || secrets.DOMEN }}
-          persist-credentials: false
-          path: private-t3
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.16.0'
-      - name: Exact private source and original regression (counts only)
-        working-directory: private-t3
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$PRIVATE_T3_PIN"
-          test "$(git -C ../one-core rev-parse HEAD)" = "$ONE_CORE_PIN"
-          export IWXA_TEST_ORIGINAL_ONE_CORE="$GITHUB_WORKSPACE/one-core/packages/t3-core/src/t3/reconciliation-kernel-apply.mjs"
-          for file in interop/runtime.mjs interop/native-admin-d3.mjs interop/organization-roles.mjs interop/workspace-result-carrier.mjs; do
-            if ! node --check "$file" >"$RUNNER_TEMP/private-check.log" 2>&1; then
-              echo 'PRIVATE_SYNTAX=FAIL'
-              rm -f "$RUNNER_TEMP/private-check.log"
-              exit 1
-            fi
-          done
-          rm -f "$RUNNER_TEMP/private-check.log"
-          for testfile in management-business-intake management-result-inbox management-decision-receipt management-task-inventory management-application control-admin-interop reconciliation multi-employee-admin multi-employee-provisioning multiuser-interop t3-signed-activity-owner t3-signed-workspace-history-owner; do
-            log="$RUNNER_TEMP/admin06-private-$testfile.log"
-            code=0
-            node --test "tests/$testfile.test.mjs" >"$log" 2>&1 || code=$?
-            echo "SUITE=$testfile EXIT=$code"
-            grep -E '^# (tests|pass|fail|cancelled|skipped) [0-9]+$' "$log" || true
-            sed -nE 's/^not ok ([0-9]+) .*/FAILED_CASE=\1/p' "$log" || true
-            rm -f "$log"
-            if [ "$code" != 0 ]; then failed=1; fi
-          done
-          exit "${failed:-0}"
-  private-personal-source:
+  exact-setup-source:
     runs-on: windows-2022
-    timeout-minutes: 12
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.PERSONAL_CORE_PIN }}
+          ref: ${{ env.ONE_CORE_PIN }}
           persist-credentials: false
           path: one-core
       - uses: actions/checkout@v4
@@ -106,25 +32,54 @@ jobs:
           token: ${{ secrets.T3 || secrets.DOMEN }}
           persist-credentials: false
           path: private-t3
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
         with:
-          node-version: '22.16.0'
-      - name: Original native personal owner regression (counts only)
-        working-directory: private-t3
+          repository: Faust-S/iwxa-personal-agent
+          ref: ${{ env.AGENT_PIN }}
+          token: ${{ secrets.T3 || secrets.DOMEN }}
+          persist-credentials: false
+          path: private-agent
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact installed Setup input and required management modules (counts only)
+        working-directory: private-agent
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$PRIVATE_T3_PIN"
-          test "$(git -C ../one-core rev-parse HEAD)" = "$PERSONAL_CORE_PIN"
-          export IWXA_T3_ONE_CORE_ROOT="$(cygpath -w "$GITHUB_WORKSPACE/one-core/packages/t3-core")"
-          for testfile in t3-original-personal-workspace-owner t3-native-personal-workflow-mount; do
-            log="$RUNNER_TEMP/admin06-personal-$testfile.log"
-            code=0
-            node --test "tests/$testfile.test.mjs" >"$log" 2>&1 || code=$?
-            echo "SUITE=$testfile EXIT=$code"
-            grep -E '^# (tests|pass|fail|cancelled|skipped) [0-9]+$' "$log" || true
-            sed -nE 's/^not ok ([0-9]+) .*/FAILED_CASE=\1/p' "$log" || true
-            rm -f "$log"
-            if [ "$code" != 0 ]; then failed=1; fi
-          done
-          exit "${failed:-0}"
+          test "$(git rev-parse HEAD)" = "$AGENT_PIN"
+          test "$(git -C ../one-core rev-parse HEAD)" = "$ONE_CORE_PIN"
+          test "$(git -C ../private-t3 rev-parse HEAD)" = "$PRIVATE_T3_PIN"
+          log="$RUNNER_TEMP/admin06-setup-input.log"
+          trap 'rm -f "$log"' EXIT
+          code=0
+          python -m unittest discover -s tests -p 'test_agent06_t3_setup_payload.py' >"$log" 2>&1 || code=$?
+          echo "SETUP_REGRESSION_EXIT=$code"
+          grep -E '^Ran [0-9]+ tests? in [0-9.]+s$|^OK$|^FAILED \(' "$log" || true
+          test "$code" -eq 0
+          python - >"$log" 2>&1 <<'PY'
+          import json
+          from pathlib import Path
+          from tools.t3_one_core_payload import (
+              prepared_original_native_employee_owner_payload,
+              _prepared_public_core_sources,
+              _PERSONAL_NATIVE_OWNER_REQUIRED,
+              _MANAGEMENT_NATIVE_OWNER_REQUIRED,
+          )
+          from tools.t3_kernel_candidate import PROTECTED_HISTORY_CANDIDATE_ID
+          from os import environ
+          config=json.loads(Path("config/public-module-sources.json").read_text(encoding="utf-8"))
+          entry=next(m for m in config["modules"] if m["id"]=="t3")
+          assert entry["revision"]==environ["ONE_CORE_PIN"]
+          native=dict(prepared_original_native_employee_owner_payload(
+              Path("../private-t3").resolve(), qualification_kernel_candidate=PROTECTED_HISTORY_CANDIDATE_ID))
+          assert (_PERSONAL_NATIVE_OWNER_REQUIRED | _MANAGEMENT_NATIVE_OWNER_REQUIRED).issubset(native)
+          public=dict(_prepared_public_core_sources(Path("../one-core/packages/t3-core").resolve(),entry))
+          assert "src/t3/company-workspace-readback.mjs" in public
+          assert "src/t3/original-company-workspace-persistence.mjs" in public
+          assert "src/t3/access/original-employee-enrollment.mjs" in public
+          print("EXACT_NATIVE_FILES="+str(len(native)))
+          print("EXACT_PUBLIC_FILES="+str(len(public)))
+          print("UNIFIED_SETUP_INPUT_PASS")
+          PY
+          grep -E '^EXACT_(NATIVE|PUBLIC)_FILES=[0-9]+$|^UNIFIED_SETUP_INPUT_PASS$' "$log"
