@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 env:
   AGENT_PIN: 'e77b4c28dbfaf74124a6af31dc682da1bf03bc2a'
-  WITNESS_PIN: '237b4a699d1b3dcc79900a4b44232fbe3c5ccb8f'
+  WITNESS_PIN: 'b60d77640a19964a03ad0723b3b7a889708a91d6'
   OLLAMA_VERSION: '0.34.1'
   OLLAMA_WINDOWS_SHA: '428c94622a04764b318ddf13a061898edf69e32ffa896f638ed6015fd3f33288'
   PYTHONUTF8: '1'
@@ -51,7 +51,7 @@ jobs:
           if($LASTEXITCODE -ne 0){throw 'ADMIN06_BINDING_DEPS_FAIL'}
           & python -m py_compile witness/packages/t3-core/tests/admin06-native-signed-role-worker.py
           if($LASTEXITCODE -ne 0){throw 'ADMIN06_BINDING_SYNTAX_FAIL'}
-      - name: Verify exact public Windows Ollama runtime and actual local model weights
+      - name: Verified runtime and direct fresh/cold Agent connection within one Windows step
         shell: pwsh
         timeout-minutes: 25
         run: |
@@ -93,12 +93,18 @@ jobs:
           $catalog=Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 10
           $rows=@($catalog.models|Where-Object {$_.name -ceq 'qwen3:0.6b'})
           if($rows.Count -ne 1 -or $rows[0].size -le 100000000 -or $rows[0].digest -cnotmatch '^[a-f0-9]{64}$'){throw 'ADMIN06_OLLAMA_REAL_WEIGHTS_REQUIRED'}
-          "ADMIN06_NATIVE_REAL_MODEL_DIGEST=$($rows[0].digest)"|Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          $env:ADMIN06_NATIVE_REAL_MODEL_DIGEST=$rows[0].digest
           Write-Host 'ADMIN06_NATIVE_REAL_LOCAL_WEIGHTS=PASS'
-      - name: Isolate model source and persisted selection using the same native child environment
-        shell: pwsh
-        run: |
-          $ErrorActionPreference='Stop'
+          # Keep the verified daemon and the isolated child in the same job step.
+          # A PowerShell web cmdlet succeeding is not evidence that direct
+          # Python/curl loopback transport can reach that listener.
+          function Read-DirectVersion {
+            $versionText=& curl.exe --noproxy '*' --fail --silent --max-time 5 'http://127.0.0.1:11434/api/version' 2>$null
+            if($LASTEXITCODE -ne 0){return $false}
+            try{return (($versionText|ConvertFrom-Json).version -ceq $env:OLLAMA_VERSION)}catch{return $false}
+          }
+          if(!(Read-DirectVersion)){throw 'ADMIN06_BINDING_DIRECT_CURL_BEFORE_FAIL'}
+          Write-Host 'ADMIN06_BINDING_DIRECT_CURL_BEFORE=PASS'
           $env:ADMIN06_BINDING_PYTHON=(Get-Command python).Source
           $env:ADMIN06_BINDING_AGENT=(Resolve-Path 'private-agent').Path
           $env:ADMIN06_BINDING_DRIVER=(Resolve-Path 'witness/packages/t3-core/tests/admin06-native-signed-role-worker.py').Path
@@ -138,7 +144,12 @@ jobs:
             console.log('ADMIN06_NATIVE_MODEL_BINDING_'+outcome+'=PASS');
           }
           '@ | & node --input-type=module
-          if($LASTEXITCODE -ne 0){throw 'ADMIN06_NATIVE_MODEL_BINDING_HOLD'}
+          $probeExit=$LASTEXITCODE
+          $live=Get-Process -Id $process.Id -ErrorAction SilentlyContinue
+          if($live){Write-Host 'ADMIN06_BINDING_OWNED_SERVER_ALIVE=YES'}else{Write-Host 'ADMIN06_BINDING_OWNED_SERVER_ALIVE=NO'}
+          if(Read-DirectVersion){Write-Host 'ADMIN06_BINDING_DIRECT_CURL_AFTER=PASS'}else{Write-Host 'ADMIN06_BINDING_DIRECT_CURL_AFTER=FAIL'}
+          if($probeExit -ne 0){throw 'ADMIN06_NATIVE_MODEL_BINDING_HOLD'}
+          if(!$live -or !(Read-DirectVersion)){throw 'ADMIN06_BINDING_SERVER_LOST'}
       - name: Stop only the qualification model runtime and remove its disposable files
         if: always()
         shell: pwsh
