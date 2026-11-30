@@ -1,0 +1,57 @@
+name: D11 opening history exact source qualification
+on:
+  push:
+    branches: [ci/once/d11-opening-history-201c044d]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  domain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics
+          ref: 201c044d595b28f19a12dcbd8ef7115e28508ac7
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: domain
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy
+          ref: f5858032830317a9c0b9cb153c1c98fc08cfe4c2
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: artbazy
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact owner revisions and private test results
+        working-directory: domain
+        env:
+          ARTBAZY_ROOT: ${{ github.workspace }}/artbazy
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "201c044d595b28f19a12dcbd8ef7115e28508ac7"
+          test "$(git -C "$ARTBAZY_ROOT" rev-parse HEAD)" = "f5858032830317a9c0b9cb153c1c98fc08cfe4c2"
+          status=0
+          run_private() {
+            local label="$1"; shift
+            local log="$RUNNER_TEMP/d11-$label.log"
+            local code=0
+            node --experimental-strip-types --test --test-reporter=tap "$@" > "$log" 2>&1 || code=$?
+            printf '%s exit=%s\n' "$label" "$code"
+            grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$log" || true
+            if [ "$code" -ne 0 ]; then
+              # Only numeric TAP case indices and generic error classes; no private source or documents.
+              sed -nE 's/^not ok ([0-9]+).*/failed case \1/p' "$log"
+              grep -Eo 'D11_[A-Z_]{3,80}|ERR_ASSERTION|ERR_MODULE_NOT_FOUND|SyntaxError|ReferenceError|TypeError' "$log" | sort -u | head -30 || true
+              status=1
+            fi
+          }
+          run_private horizon tests/os-internal-agent-horizon-activity.test.mjs
+          run_private fulfillment tests/os-internal-customer-fulfillment.test.mjs
+          run_private economics tests/run-network-customer-economics-artbazy.mjs
+          exit "$status"
