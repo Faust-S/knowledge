@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {readInstalledProtectedProjectProcessActivation} from '../src/t3/workspace-method-stage-reader.mjs';
 import {assertT3ProtectedProjectProcessActivationSubject,T3_040_PROTECTED_ACTIVATION_SUBJECT,
  projectProcessProtectedActivationGateStatus} from '../src/modules/base/owners/project-process-source-owner.mjs';
 import {createOriginalKernelNativeRelay} from '../src/t3/original-kernel-native-relay.mjs';
@@ -48,4 +51,15 @@ test('native PERSONAL write attachment is unavailable without the canonical curr
    assert.equal(relay.attached,false);assert.equal(attached,0);assert.equal(relay.nativeKernel,null);
   }finally{relay.close();}
  }
+});
+
+test('installed PERSONAL Host does not invent activation from a missing or injected receipt',t=>{
+ const root=mkdtempSync(join(tmpdir(),'iwxa-t304-installed-protected-'));
+ t.after(()=>rmSync(root,{recursive:true,force:true}));
+ assert.equal(readInstalledProtectedProjectProcessActivation(root),null);
+ mkdirSync(join(root,'_iwxa'));
+ const file=join(root,'_iwxa','protected-project-process-activation.json');
+ writeFileSync(file,JSON.stringify(receipt()));
+ assert.throws(()=>readInstalledProtectedProjectProcessActivation(root),
+  {code:'PROJECT_PROCESS_SOURCE_WRITE_ACTIVATION_PENDING'});
 });

@@ -33,6 +33,7 @@ const SOURCE_KINDS = Object.freeze([
 // These are identities, NOT an approval or a new owner. The canonical
 // activation configuration remains the only write gate. Changing any
 // component requires a new current-subject receipt, not K035 acceptance.
+export const T3_PROTECTED_ACTIVATION_FILE='_iwxa/protected-project-process-activation.json';
 export const T3_040_PROTECTED_ACTIVATION_SUBJECT=Object.freeze({
   platformVersion:'0.4.0',
   platformSourceCommit:'55bce290ae6ae46504ce3952112d9ec80792b2a3',

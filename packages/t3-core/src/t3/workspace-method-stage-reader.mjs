@@ -3,11 +3,15 @@
 // original Agent readAccepted. No UI-selected owner, no new IAM, Task,
 // Store or native dispatch. Do not mount before product owner adoption.
 import {createHash} from 'node:crypto';
+import {readFileSync,lstatSync} from 'node:fs';
+import {join} from 'node:path';
 import { canonicalClone,canonicalStringify } from '../persistence/canonical-codec.mjs';
 import { createSubjectKernelBinding } from './subject-access-binding.mjs';
 import {openProtectedProjectProcessReadOwner,openProtectedProjectProcessWriteOwner,
   assertProtectedProjectProcessGraphCommit} from '../modules/base/owners/project-process-protected-persistence.mjs';
-import {projectProcessProtectedActivationGateStatus} from '../modules/base/owners/project-process-source-owner.mjs';
+import {projectProcessProtectedActivationGateStatus,PROJECT_PROCESS_SOURCE_ACTIVATION,
+  T3_040_PROTECTED_ACTIVATION_SUBJECT,T3_PROTECTED_ACTIVATION_FILE} from '../modules/base/owners/project-process-source-owner.mjs';
+import {PROJECT_PROCESS_PROTECTED_SCHEMA_IDS} from '../modules/base/owners/project-process-protected-declarations.mjs';
 import {readWorkspaceMethodFromSourceOwner} from '../modules/base/owners/project-process-method-readback.mjs';
 import {WORKFLOW_ROUTE_READER_METHODS,WORKFLOW_ROUTE_AUTHORING_METHODS} from './workspace-method-route-port.mjs';
 import {createWorkspaceMethodAuthoringPort} from './workspace-method-authoring.mjs';
@@ -23,6 +27,58 @@ import {saveOriginalPersonalWorkflowDraft,inspectOriginalPersonalWorkflowTask,cr
 
 function deny(code){throw Object.assign(new Error(code),{code,outcome:'DENIED'});}
 function check(ok,code){if(!ok)deny(code);}
+/** Read the fixed receipt from the ONE verified installed distribution.
+ * The canonical owner remains the sole gate. A pending release without
+ * a receipt stays read-only; an injected/obsolete receipt never enables
+ * authoring, even if its service passport claims to allow graph writes.
+ */
+export function readInstalledProtectedProjectProcessActivation(distRoot){
+  check(typeof distRoot==='string'&&distRoot.length>0,'T3_PROTECTED_OWNER_HOST_REQUIRED');
+  const receiptFile=join(distRoot,T3_PROTECTED_ACTIVATION_FILE);
+  let stat;
+  try{stat=lstatSync(receiptFile);}
+  catch(error){
+    if(error?.code!=='ENOENT')throw error;
+    check(PROJECT_PROCESS_SOURCE_ACTIVATION.writesAuthorized===false,
+      'T3_PROTECTED_INSTALLED_RECEIPT_REQUIRED');
+    return null;
+  }
+  check(stat.isFile()&&!stat.isSymbolicLink()&&stat.size>0&&stat.size<=128*1024,
+    'T3_PROTECTED_INSTALLED_RECEIPT_INVALID');
+  const receipt=JSON.parse(readFileSync(receiptFile,'utf8'));
+  projectProcessProtectedActivationGateStatus({activationReceipt:receipt});
+  // Only after the immutable receipt is confirmed, verify the actual
+  // installed original bytes and service transport ceiling. No injected
+  // verifier, environment-supplied receipt or candidate promotion.
+  const subject=T3_040_PROTECTED_ACTIVATION_SUBJECT;
+  const bytes=(path,max)=>{
+    const file=join(distRoot,path),info=lstatSync(file);
+    check(info.isFile()&&!info.isSymbolicLink()&&info.size>0&&info.size<=max,
+      'T3_PROTECTED_INSTALLED_FILE_INVALID');
+    return readFileSync(file);
+  };
+  const json=path=>JSON.parse(bytes(path,4*1024*1024).toString('utf8'));
+  const sha=value=>createHash('sha256').update(value).digest('hex');
+  check(sha(bytes('_iwxa/runtime/0.3.6/runtime.js',128*1024*1024))===subject.kernelRuntimeSha256,
+    'T3_PROTECTED_INSTALLED_RUNTIME_MISMATCH');
+  const domain=json('_iwxa/domain.json'),config=json('workspace/workspace.config.json');
+  const catalog=json('_iwxa/service-catalog.json');
+  const service=subject.serviceId,passportPath='_iwxa/services/'+service+'.json';
+  const rows=catalog?.entries?.filter(row=>row.service_id===service)??[];
+  const raw=bytes(passportPath,4*1024*1024),passport=JSON.parse(raw.toString('utf8'));
+  check(domain?.domain_id==='iwxa.personal-agent'&&config?.domain_id===domain.domain_id&&
+    config.workspace_service_id===service&&config.host?.required_contract_version===subject.runtimeContractVersion&&
+    config.host?.required_runtime_version===subject.kernelVersion&&rows.length===1&&
+    rows[0].file===passportPath&&rows[0].sha256===sha(raw)&&passport.service_id===service&&
+    passport.base_path===config.base_path&&passport.permissions?.operations?.includes('t1.commitObjectGraph')&&
+    passport.permissions?.operations?.includes('t1.getObjectRevision')&&
+    PROJECT_PROCESS_PROTECTED_SCHEMA_IDS.every(id=>passport.schemas?.[id]?.schema_version==='1.0.0'&&
+      passport.input_object_types?.includes(id)&&passport.output_object_types?.includes(id)&&
+      passport.permissions.objects?.read?.includes(id)&&passport.permissions.objects?.write?.includes(id)),
+    'T3_PROTECTED_INSTALLED_PRODUCER_PASSPORT_MISMATCH');
+  return structuredClone(receipt);
+}
+
 // Mount the existing original source reader on the same signed Kernel
 // facade used by Workflow. History uses its independently selected DATA
 // grant, not the ordinary read grant or a raw persistent write capability.

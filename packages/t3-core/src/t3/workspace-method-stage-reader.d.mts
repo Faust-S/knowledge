@@ -223,3 +223,6 @@ export function mountTrustedNativePersonalWorkflow(input:{
  confirmPersonalDraft?:(preview:unknown)=>boolean|Promise<boolean>;
  protectedProjectProcessActivationReceipt?:unknown;
 }):Promise<Readonly<{request(verb:string,input?:unknown):Promise<unknown>;dispose():void}>>;
+
+/** Native-only admission of the immutable original receipt from the verified installed dist. */
+export function readInstalledProtectedProjectProcessActivation(distRoot:string):unknown|null;
