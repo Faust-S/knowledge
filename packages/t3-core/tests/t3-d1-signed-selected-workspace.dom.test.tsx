@@ -473,3 +473,74 @@ it("first-run diagnostic never exposes untyped private exception detail or treat
   expect(createWorkspace).not.toHaveBeenCalled();
   expect(screen.queryByTestId("t3-d1-create-selected-workspace")).toBeNull();
 });
+
+it("routes only the read-back PERSONAL selection into the original Workspace, including a new mount",async()=>{
+  const selected={kind:"PERSONAL" as const,organization_id:null,workspace_id:"ws:personal-route",resource:"ws:personal-route"};
+  const selectedContext=vi.fn(async()=>selected);
+  const getWorkspace=vi.fn(async(id:string)=>({workspace_id:id,profile:"generic"}));
+  const createWorkspace=vi.fn();
+  const listWorkspaces=vi.fn();
+  const facade={getWorkspace,createWorkspace,listWorkspaces,hasOperation:()=>true} as unknown as KernelFacade;
+  const open=vi.fn();
+  const view=()=> <SignedSelectedWorkspaceGate required kernel={facade} profile="generic"
+    trustedSelectedContext={selectedContext} onOpenPersonalWorkspace={open}>
+    <p data-testid="personal-route-ready">Ready</p>
+  </SignedSelectedWorkspaceGate>;
+  const first=render(view());
+  await screen.findByTestId("personal-route-ready");
+  await waitFor(()=>expect(open).toHaveBeenCalledTimes(1));
+  expect(open).toHaveBeenCalledWith(selected.workspace_id);
+  first.rerender(view());
+  expect(open).toHaveBeenCalledTimes(1);
+  first.unmount();
+  render(view());
+  await screen.findByTestId("personal-route-ready");
+  await waitFor(()=>expect(open).toHaveBeenCalledTimes(2));
+  expect(getWorkspace).toHaveBeenCalledWith(selected.workspace_id);
+  expect(createWorkspace).not.toHaveBeenCalled();
+  expect(listWorkspaces).not.toHaveBeenCalled();
+});
+
+it("never enters a PERSONAL route when the signed Kernel returns a different record",async()=>{
+  const getWorkspace=vi.fn(async()=>({workspace_id:"ws:other",profile:"generic"}));
+  const facade={getWorkspace,hasOperation:()=>true} as unknown as KernelFacade;
+  const open=vi.fn();
+  render(<SignedSelectedWorkspaceGate required kernel={facade} profile="generic"
+    trustedSelectedContext={async()=>({kind:"PERSONAL",organization_id:null,workspace_id:"ws:personal",resource:"ws:personal"})}
+    onOpenPersonalWorkspace={open}>
+    <p data-testid="wrong-personal-route">Wrong</p>
+  </SignedSelectedWorkspaceGate>);
+  await screen.findByTestId("t3-d1-selected-workspace-diagnostic");
+  expect(open).not.toHaveBeenCalled();
+  expect(screen.queryByTestId("wrong-personal-route")).toBeNull();
+});
+
+it("does not change the corporate landing or enumerate the signed selection",async()=>{
+  const getWorkspace=vi.fn(async(id:string)=>({workspace_id:id,profile:"generic"}));
+  const facade={getWorkspace,hasOperation:()=>true} as unknown as KernelFacade;
+  const open=vi.fn();
+  render(<SignedSelectedWorkspaceGate required kernel={facade} profile="generic"
+    trustedSelectedContext={async()=>({kind:"CORP",organization_id:"org:one",workspace_id:"ws:company",resource:"ws:company"})}
+    onOpenPersonalWorkspace={open} showPersonalWorkspaceEntry>
+    <p data-testid="corporate-route-ready">Ready</p>
+  </SignedSelectedWorkspaceGate>);
+  await screen.findByTestId("corporate-route-ready");
+  expect(open).not.toHaveBeenCalled();
+  expect(screen.queryByRole("button",{name:"Открыть личную Workspace"})).toBeNull();
+});
+
+it("offers an explicit return from Overview to the verified PERSONAL Workspace",async()=>{
+  const getWorkspace=vi.fn(async(id:string)=>({workspace_id:id,profile:"generic"}));
+  const facade={getWorkspace,hasOperation:()=>true} as unknown as KernelFacade;
+  const open=vi.fn();
+  render(<SignedSelectedWorkspaceGate required kernel={facade} profile="generic"
+    trustedSelectedContext={async()=>({kind:"PERSONAL",organization_id:null,workspace_id:"ws:personal",resource:"ws:personal"})}
+    onOpenPersonalWorkspace={open} showPersonalWorkspaceEntry>
+    <p>Overview</p>
+  </SignedSelectedWorkspaceGate>);
+  const button=await screen.findByRole("button",{name:"Открыть личную Workspace"});
+  await waitFor(()=>expect(open).toHaveBeenCalledTimes(1));
+  fireEvent.click(button);
+  expect(open).toHaveBeenCalledTimes(2);
+  expect(open).toHaveBeenLastCalledWith("ws:personal");
+});

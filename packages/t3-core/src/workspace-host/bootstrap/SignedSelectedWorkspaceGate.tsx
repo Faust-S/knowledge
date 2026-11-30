@@ -62,7 +62,8 @@ async function readSelectedBeforeWrite(kernel:KernelFacade,workspaceId:string){
 
 export function SignedSelectedWorkspaceGate({
   required,kernel,profile,signedKernelAccess,trustedSelectedContext,
-  autoCreateSignedCorporate=true,firstRunExchange=null,children,
+  autoCreateSignedCorporate=true,firstRunExchange=null,onOpenPersonalWorkspace,
+  showPersonalWorkspaceEntry=false,children,
 }:{
   required:boolean;
   kernel:KernelFacade|null;
@@ -74,6 +75,9 @@ export function SignedSelectedWorkspaceGate({
     organization_id?:string|null;
   }|null>;
   firstRunExchange?:FirstRunExchange|null;
+  /** Navigate only after the original signed PERSONAL record is read back. */
+  onOpenPersonalWorkspace?:(workspaceId:string)=>void;
+  showPersonalWorkspaceEntry?:boolean;
   children:ReactNode;
 }){
   const [inspection,setInspection]=useState<Inspection>({kernel:null,phase:"checking"});
@@ -217,8 +221,42 @@ export function SignedSelectedWorkspaceGate({
   },[autoCreateSignedCorporate,required,kernel,phase,profile,
       trustedSelectedContext,create,inspection.scope]);
 
+  // An installed PERSONAL owner cannot enumerate arbitrary Workspaces.
+  // The isolated UI initially lands on Overview after discarding its bearer.
+  // Enter the actual Workspace only using the verified original selection.
+  const openedPersonal=useRef<{kernel:KernelFacade;workspaceId:string}|null>(null);
+  const [personalNavigationFailed,setPersonalNavigationFailed]=useState(false);
+  const personalScope=phase==="ready"&&inspection.scope?.kind==="PERSONAL"
+    ?inspection.scope:null;
+  useEffect(()=>{
+    if(!required||!kernel||!personalScope||!onOpenPersonalWorkspace)return;
+    const id=personalScope.workspace_id;
+    if(openedPersonal.current?.kernel===kernel&&openedPersonal.current.workspaceId===id)return;
+    try{
+      onOpenPersonalWorkspace(id);
+      openedPersonal.current={kernel,workspaceId:id};
+      setPersonalNavigationFailed(false);
+    }catch{
+      setPersonalNavigationFailed(true);
+    }
+  },[required,kernel,personalScope,onOpenPersonalWorkspace]);
+
   if(!required)return <>{children}</>;
-  if(phase==="ready")return <>{children}</>;
+  if(phase==="ready")return <>
+    {personalScope&&onOpenPersonalWorkspace&&(showPersonalWorkspaceEntry||personalNavigationFailed)&&
+      <div className="p-3 space-y-2">
+        {personalNavigationFailed&&<p role="alert">Не удалось открыть выбранную личную Workspace.</p>}
+        <button type="button" className="rounded border px-3 py-2 text-sm min-h-[44px]"
+          onClick={()=>{
+            try{
+              onOpenPersonalWorkspace(personalScope.workspace_id);
+              openedPersonal.current=kernel?{kernel,workspaceId:personalScope.workspace_id}:null;
+              setPersonalNavigationFailed(false);
+            }catch{setPersonalNavigationFailed(true);}
+          }}>Открыть личную Workspace</button>
+      </div>}
+    {children}
+  </>;
   return (
     <section aria-live="polite" data-testid="t3-d1-selected-workspace-gate"
       className="mx-auto max-w-xl p-6 space-y-3">

@@ -248,6 +248,12 @@ function HostShellContent(props: HostShellContentProps) {
 
   const match = useHostRouteMatch(runtime?.router ?? null);
   const breadcrumbRoute = hostRouteMatchToBreadcrumbRoute(match);
+  const openVerifiedPersonalWorkspace = useCallback((workspaceId:string)=>{
+    if(!runtime)throw new Error("T3_PERSONAL_WORKSPACE_ROUTE_UNAVAILABLE");
+    runtime.router.navigate(hostRouteRefs.base.workspace,{workspaceId},{replace:true});
+  },[runtime]);
+  const showPersonalWorkspaceEntry=!match||match.binding.routeRef.id===hostRouteRefs.base.home.id||
+    match.binding.routeRef.id===hostRouteRefs.base.workspaces.id;
 
   // The selected Workspace follows the active Host route, not a second
   // domain-specific focus store. Kernel authorizes each read before claiming.
@@ -411,6 +417,8 @@ function HostShellContent(props: HostShellContentProps) {
               <SignedSelectedWorkspaceGate required={signedOwnerRequired} kernel={kernel}
                 profile={profileId} signedKernelAccess={signedKernelAccess}
                 trustedSelectedContext={trustedSelectedContext}
+                onOpenPersonalWorkspace={openVerifiedPersonalWorkspace}
+                showPersonalWorkspaceEntry={showPersonalWorkspaceEntry}
                 firstRunExchange={firstRunExchange}>
                 {productFirst && <HostPanelSurface slot="sidebar" />}
                 <HostDashboardSurface />
