@@ -11,7 +11,7 @@ function fixture(n:number,workspace=ws){
   const submissionId=n.toString(16).padStart(32,"0");
   const agentTaskId="TASK-CHAT-"+sha(submissionId).slice(0,24),resultId="RES-"+n;
   const objective="Производственное решение "+n;
-  const objectiveSha256=sha(objective),sources=[];
+  const objectiveSha256=sha(objective),sources:{packageSha256:string;previewDigest:string}[]=[];
   const acceptedResultText=JSON.stringify({schema:"IWXA_T3_COMPANY_ACCEPTED_RESULT/1",
     origin:{agent_task_id:agentTaskId,agent_result_id:resultId,review_id:"REV-"+n,
       accepted_artifact_id:"ACC-"+n,agent_result_sha256:"a".repeat(64),accepted_artifact_sha256:"b".repeat(64)},
