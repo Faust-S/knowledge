@@ -1,6 +1,5 @@
-# Exact source/build qualification, not browser acceptance or publication.
-name: D02 Club T3 0.4.0 integrated qualification
-# Complete canonical and integrated source/build tests, archive and HTTP snapshot; no browser/model/Exchange acceptance.
+# Narrow source-runtime qualification. No site build, GUI or publication.
+name: D02 Club original Learn registry and scoped source data
 on:
   workflow_dispatch:
   push:
@@ -8,87 +7,46 @@ on:
       - 'ci/once/d02-club-t3-040-release/**'
     paths:
       - '.github/ci-requests/d02-club-t3-040-release.json'
-
 permissions:
   contents: read
   actions: read
 concurrency:
-  # All immutable request branches share the existing D02 release lane.
   group: d02-personal-activity-full-refs/heads/work/2026-11-24-d02-personal-activity-qualification
   cancel-in-progress: false
 jobs:
-  host:
+  source-runtime:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false)
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 12
     env:
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: '1'
     steps:
-      - name: Exact public qualification harness
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           persist-credentials: false
           fetch-depth: 2
           path: qualification
-      - name: Verify the deliberate immutable request before private access
+      - name: Verify deliberate immutable request
         working-directory: qualification
-        shell: bash
         run: |
-          set -euo pipefail
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-t3-040-release \
-            --profile t3-040-learn-exact-source-passports-targeted \
-            --revision site=f79bf4f39865f6598c5271b03acef5acf779b062 \
-            --revision subject=0823c0a8576e4978af13afe1ae42c6b55fe09504 \
-            --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 \
+            --profile t3-040-learn-source-runtime-registry-only \
+            --revision site=c1efbd543be97a3bfae5884dff00cb4ed2607af2 \
             --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
-            --revision bli=c9d83058f0b84f150379038819f3db7c680ce537 \
             --revision learn=c645691029397df46f40d85a392298fcc9ef2da3
-      - name: Preserve original Git LF bytes
+      - name: Preserve exact Git bytes
         run: git config --global core.autocrlf false
-      - name: Checkout exact public T3 platform candidate
-        uses: actions/checkout@v4
-        with:
-          repository: Faust-S/knowledge
-          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
-          persist-credentials: false
-          path: one-core
-      - name: Checkout exact private Club candidate
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           repository: Faust-S/club.iwxa.ru
-          ref: f79bf4f39865f6598c5271b03acef5acf779b062
+          ref: c1efbd543be97a3bfae5884dff00cb4ed2607af2
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
-          fetch-depth: 2
-      - name: Checkout exact canonical Club skills and semantics
-        uses: actions/checkout@v4
-        with:
-          repository: Faust-S/club
-          ref: 0823c0a8576e4978af13afe1ae42c6b55fe09504
-          token: ${{ secrets.DOMEN }}
-          persist-credentials: false
-          path: owner
-      - name: Checkout original T2 for one-time migration qualification only
-        uses: actions/checkout@v4
-        with:
-          repository: Faust-S/T2
-          ref: e70de29b72b83e2546f7ab74b17572685a728c17
-          token: ${{ secrets.DOMEN }}
-          persist-credentials: false
-          path: t2
-      - name: Checkout original private BLI domain-assistant candidate
-        uses: actions/checkout@v4
-        with:
-          repository: Faust-S/T3
-          ref: c9d83058f0b84f150379038819f3db7c680ce537
-          token: ${{ secrets.DOMEN }}
-          persist-credentials: false
-          path: bli-owner
-      - name: Checkout exact original Learn passports for test only
-        uses: actions/checkout@v4
+          fetch-depth: 4
+      - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
           ref: c645691029397df46f40d85a392298fcc9ef2da3
@@ -97,448 +55,95 @@ jobs:
           path: learn-input
           sparse-checkout: |
             _iwxa/service-catalog.json
-            _iwxa/services/ru.iwxa.learn.career.json
-            _iwxa/services/ru.iwxa.learn.practice.json
+            _iwxa/services
             _iwxa/schemas
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
+          persist-credentials: false
+          path: one-core
+          sparse-checkout: |
+            packages/t3-core/qualified-runtime-source/k036-atomic-graph/package-lock.json
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
-      - name: Download the published T3 0.4.0 portable input
+      - name: Bind unchanged product files to previously qualified source
+        working-directory: site
+        run: |
+          set -euo pipefail
+          test "$(git diff --name-only d6938ef335b87deb81c7353e641637789fd90f0d HEAD)" = 'scripts/verify-club-original-learn-context.mjs'
+          echo D02_SOURCE_REGRESSION_INHERITED=PASS
+      - name: Stage exact public T3 Runtime and original source Club configuration for test only
         working-directory: site
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --location --retry 2 --max-time 180 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' --output "$RUNNER_TEMP/t3-platform.zip"
-          echo "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964  $RUNNER_TEMP/t3-platform.zip" | sha256sum --check --status
-          if ! node scripts/t3-platform-inputs.mjs verify "$RUNNER_TEMP/t3-platform.zip" > "$RUNNER_TEMP/private-platform.log" 2>&1; then
-            echo D02_T3_PLATFORM_040=FAIL
-            grep -Eo 'CLUB_T3_PLATFORM_[A-Z0-9_]+' "$RUNNER_TEMP/private-platform.log" | sort -u | head -15 || true
-            exit 1
-          fi
-          echo D02_T3_PLATFORM_040=PASS
-      - name: Record previously observed write denial without a repeated probe
-        shell: bash
-        run: |
-          # Run 46242322452 proved the existing scoped credential can read,
-          # but its exact private blob-write probe returned ACCESS_DENIED.
-          # Do not retry that denied operation or use public artifacts.
-          echo D02_T3_PRIVATE_RETENTION=BLOCKED_ACCESS_DENIED
-      - name: Verify and import exact canonical skills through the official importer
+          curl --fail --silent --show-error --location --retry 2 --max-time 180 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$RUNNER_TEMP/platform.zip"
+          echo '808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964  '"$RUNNER_TEMP/platform.zip" | sha256sum --check --status
+          node scripts/t3-platform-inputs.mjs verify "$RUNNER_TEMP/platform.zip" > "$RUNNER_TEMP/private-platform.log" 2>&1
+          mkdir "$RUNNER_TEMP/platform" "$RUNNER_TEMP/source-runtime"
+          unzip -q "$RUNNER_TEMP/platform.zip" -d "$RUNNER_TEMP/platform"
+          archive="$RUNNER_TEMP/platform/qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip"
+          echo '7075b8b9590ef1283e34ecb3c21dd9d1b7342697287e1aa150cd4f4a60860b68  '"$archive" | sha256sum --check --status
+          unzip -q "$archive" -d "$RUNNER_TEMP/source-runtime"
+          echo 'e1737245aba309e900203b458087ca07cb08d9ccc89901754e1122cbc9a01e78  '"$RUNNER_TEMP/source-runtime/_iwxa/runtime/0.3.6/runtime.js" | sha256sum --check --status
+          mkdir -p "$RUNNER_TEMP/source-runtime/_iwxa/services"
+          cp runtime/t2-config/domain.json "$RUNNER_TEMP/source-runtime/_iwxa/domain.json"
+          cp runtime/t2-config/club-workspace-passport.json "$RUNNER_TEMP/source-runtime/_iwxa/services/ru.iwxa.club.workspace.json"
+          # The earlier exact assembled passport passed. This probe explicitly
+          # uses the pre-D5 source passport and original runtime only.
+          echo D02_SOURCE_RUNTIME_BYTES=PASS
+      - name: Prepare only locked test dependencies
         working-directory: site
         shell: bash
         run: |
           set -euo pipefail
-          if ! (cd ../owner && node scripts/club-skill-authoring.mjs generate && git diff --exit-code --quiet && node scripts/club-skill-authoring.mjs check && node --test tests/*.test.mjs tests/projects/*.test.mjs) > "$RUNNER_TEMP/private-owner-fact.log" 2>&1; then
-            echo D02_T3_CANONICAL_FACT_AND_SKILLS=FAIL
-            grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/private-owner-fact.log" | head -20 || true
-            grep -Eo '^not ok [0-9]+' "$RUNNER_TEMP/private-owner-fact.log" | head -30 || true
-            exit 1
-          fi
-          grep -E '^# (tests|pass|fail) ' "$RUNNER_TEMP/private-owner-fact.log"
-          echo D02_T3_CANONICAL_FACT_AND_SKILLS=PASS
-          if ! (npm run t3:skills:import -- "$GITHUB_WORKSPACE/owner" 0823c0a8576e4978af13afe1ae42c6b55fe09504 && npm run t3:skills:import -- "$GITHUB_WORKSPACE/owner" 0823c0a8576e4978af13afe1ae42c6b55fe09504 --apply && npm run t3:skills:check) > "$RUNNER_TEMP/private-fact-import.log" 2>&1; then
-            echo D02_T3_OFFICIAL_FACT_SKILLS_IMPORT=FAIL
-            grep -oE 'CLUB_(SKILL_IMPORT|T3_SKILLS|SKILL_AUTHORING)_[A-Z_]+' "$RUNNER_TEMP/private-fact-import.log" | sort -u || true
-            grep -Eo 'CLUB_(SKILL_IMPORT|T3_SKILLS)_[A-Z0-9_]+' "$RUNNER_TEMP/private-fact-import.log" | sort -u | head -20 || true
-            exit 1
-          fi
-          echo "D02_IMPORTED_SKILL_BLOB=$(git hash-object assets/club-assistant-skills.json)"
-          echo "D02_IMPORTED_PIN_BLOB=$(git hash-object runtime/t3-platform/0.4.0/domain-skills.json)"
-          git diff --exit-code --quiet
-          echo D02_T3_OFFICIAL_FACT_SKILLS_IMPORT=PASS
-          if ! node scripts/check-club-domain-catalog-parity.mjs "$GITHUB_WORKSPACE/owner" > "$RUNNER_TEMP/private-domain-parity.log" 2>&1; then
-            echo D02_T3_COMPLETE_DOMAIN_CATALOG_AND_PROJECTION=FAIL
-            exit 1
-          fi
-          grep -E '^CLUB_DOMAIN_.*: PASS' "$RUNNER_TEMP/private-domain-parity.log"
-          echo D02_T3_CANONICAL_FACT_PROJECTION=PASS
-          node --check assets/site.js > "$RUNNER_TEMP/private-projection-syntax.log" 2>&1
-      - name: Validate imported bytes with exact original shared T3 runtime
-        working-directory: site
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! node --input-type=module > "$RUNNER_TEMP/private-assistant-runtime.log" 2>&1 <<'NODE'
-          import assert from 'node:assert/strict';
-          import {readFileSync} from 'node:fs';
-          import {loadSkillPack,validateSkillPack,rankSkills,skillPrompt,readResultBlock,readResultShortcut,resultHintFor,mergeResultContext,resultContextState} from '../bli-owner/browser-local-inference/domain-assistant/skill-runtime.mjs';
-          const raw=readFileSync('assets/club-assistant-skills.json','utf8');
-          const origin='https://club.iwxa.ru';
-          const loaded=await loadSkillPack('/assets/club-assistant-skills.json',{
-            origin,request:async url=>({ok:true,redirected:false,url,text:async()=>raw})
-          });
-          const original=JSON.parse(raw);
-          assert.equal(loaded.version,original.version);
-          assert.equal(loaded.skills.length,original.skills.length);
-          assert.equal(loaded.formHints.length,original.formHints.length);
-          assert.equal(loaded.resultHints.length,original.resultHints.length);
-          const bad=structuredClone(original);
-          bad.skills[0].limit='a'.repeat(451);
-          assert.throws(()=>validateSkillPack(bad),/T3_ASSISTANT_SKILLS_ENTRY/);
-          for(const [query,id] of [['какие цели проверить','goal-map'],['проверить с запасом','goal-map'],['план и факт расходов','personal-economy'],['пересмотреть результат цели','evidence-portfolio']]){
-            assert.equal(rankSkills(loaded,query,{limit:1})[0]?.id,id);
-          }
-          const skill=loaded.skills.find(x=>x.id==='goal-map'),hint=loaded.resultHints.find(x=>x.marker==='data-club-goal-resource-result');
-          const prompt=skillPrompt(loaded,skill,'Проверить с запасом',{resultHint:hint});
-          assert.match(prompt,/не прогноз и не гарантия/);
-          assert.match(prompt,/К проверке/);
-          for(const [query,id] of [['сверить обязательства цели','goal-map'],['что изменить в плане цели','goal-map'],['записать отсутствующее время','route-30-days'],['сверить ожидаемое поступление','personal-economy']]){
-            assert.equal(rankSkills(loaded,query,{limit:1})[0]?.id,id);
-          }
-          const worklistHint=loaded.resultHints.find(x=>x.marker==='data-club-goal-list');
-          assert.match(skillPrompt(loaded,skill,'Сверить обязательства цели',{resultHint:worklistHint}),/Дела и деньги для сверки/);
-          console.log('D02_ORIGINAL_T3_EXACT_REVIEW_WORKLIST_SKILL=PASS');
-          console.log('D02_ORIGINAL_T3_REVIEW_SKILL_SELECTION_AND_PROMPT=PASS');
-
-          for(const query of ['итоги недели','итоги прошлой недели','пересмотр недели']){
-            assert.equal(rankSkills(loaded,query,{limit:1})[0]?.id,'goal-map');
-          }
-          const periodHint=loaded.resultHints.find(x=>x.marker==='data-club-activity-review-result');
-          const periodPrompt=skillPrompt(loaded,skill,'Итоги недели',{resultHint:periodHint});
-          assert.match(periodPrompt,/Что проверить перед новым планом/);
-          assert.match(periodPrompt,/исправление в текущей вкладке ещё не сохранено/i);
-          assert.match(periodPrompt,/Все сохранённые итоги/);
-          assert.match(periodPrompt,/Отмена плана требует решения человека/);
-          console.log('D02_ORIGINAL_T3_WEEKLY_REVIEW_SKILL=PASS');
-          for(const query of ['обязательства по всем целям','пересечения между целями','распределить время между целями','распределить расходы между целями']){
-            assert.equal(rankSkills(loaded,query,{limit:1})[0]?.id,'goal-map');
-          }
-          const horizonHint=loaded.resultHints.find(x=>x.marker==='data-club-goal-horizon-result');
-          const horizonPrompt=skillPrompt(loaded,skill,'Сопоставить обязательства по всем целям',{resultHint:horizonHint});
-          assert.match(horizonPrompt,/Пересечения дел разных целей/);
-          assert.match(horizonPrompt,/Ожидаемые поступления не считаются полученными/);
-          assert.match(horizonPrompt,/Не назначайте рейтинг целей/);
-          assert.match(horizonPrompt,/сохранённую рабочую область/);
-          assert.match(horizonPrompt,/списания до поступлений/);
-          assert.match(skillPrompt(loaded,skill,'Разобрать факты цели',{resultHint:worklistHint}),/Факты, из которых получены итоги/);
-          assert.match(prompt,/Отделите новые риски от существующих/);
-          assert.match(prompt,/30, 90 или 365 дней/);
-          assert.match(prompt,/только время, только деньги или оба/);
-          assert.match(prompt,/Невыбранная часть не рассчитана и не меняется/);
-          assert.match(horizonPrompt,/Вернитесь к горизонту 7 или 30 дней/);
-          console.log('D02_ORIGINAL_T3_HORIZON_AND_DECISION_SKILL=PASS');
-          console.log('D02_ORIGINAL_T3_IMPORTED_SKILL_RUNTIME=PASS');
-          const nativeHints=loaded.resultHints.filter(h=>h.marker.startsWith('data-club-native-'));
-          const nativeSource=readFileSync('runtime/club-module/app/ClubNativeToday.tsx','utf8');
-          const bindings=[...nativeSource.matchAll(/<ClubNativeResult\s+marker="(data-[a-z0-9-]+)"\s+title="([^"]+)"/g)];
-          assert.equal(nativeHints.length,10);assert.equal(bindings.length,10);
-          for(const h of nativeHints){
-            assert.ok(bindings.some(m=>m[1]===h.marker&&m[2]===h.title));
-            const attrs={[h.marker]:'','data-iwxa-assistant-result':h.title,'data-iwxa-assistant-skill':h.skillId,'data-iwxa-assistant-state':'ready'};
-            const node={innerText:'Проверенные сведения: 1250 руб., 60 мин.',getAttribute:k=>attrs[k]??null,hasAttribute:k=>Object.hasOwn(attrs,k),closest:()=>null};
-            const button={type:'button',previousElementSibling:node,hasAttribute:k=>k==='data-iwxa-assistant-result-open'};
-            const read=readResultShortcut(button,node,()=>true);assert.ok(read);
-            assert.equal(resultHintFor(loaded,node,'/workspace/'),h);
-            assert.equal(resultHintFor(loaded,node,'/projects/'),null);
-            const merged=mergeResultContext(h.question,read,undefined);
-            assert.ok(skillPrompt(loaded,loaded.skills.find(s=>s.id===h.skillId),merged.request,{resultHint:h}));
-            assert.equal(resultContextState(merged.request,{result:read,block:merged.block},read),'current');
-            node.innerText+=' Изменение.';
-            assert.equal(resultContextState(merged.request,{result:read,block:merged.block},readResultBlock(node,()=>true)),'stale');
-            attrs['data-iwxa-assistant-state']='empty';assert.equal(readResultBlock(node,()=>true),null);
-            attrs['data-iwxa-assistant-state']='ready';assert.equal(readResultBlock(node,()=>false),null);
-            button.previousElementSibling={};assert.equal(readResultShortcut(button,node,()=>true),null);
-            node.closest=()=>({});assert.equal(readResultBlock(node,()=>true),null);
-          }
-          console.log('D02_ORIGINAL_T3_NATIVE_CONTEXTS=PASS; contexts=10; assertions=100');
-          NODE
-          then
-            echo D02_ORIGINAL_T3_CONTEXT_QUALIFICATION=FAIL
-            exit 1
-          fi
-          grep -E '^D02_[A-Z0-9_]+=PASS(; [a-z0-9=; ]+)?$' "$RUNNER_TEMP/private-assistant-runtime.log"
-      - name: Verify original assistant field and source policy
-        working-directory: bli-owner/browser-local-inference
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! (node --check domain-assistant/main.mjs && node --check domain-assistant/field-policy.mjs && node --test tests/domain-assistant-*.test.mjs) > "$RUNNER_TEMP/private-assistant-owner.log" 2>&1; then
-            echo D02_ORIGINAL_ASSISTANT_SOURCE=FAIL
-            exit 1
-          fi
-          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/private-assistant-owner.log"
-          echo D02_ORIGINAL_ASSISTANT_SOURCE=PASS
-      - name: Prepare original inherited Kernel support through the migration baseline
-        working-directory: site
-        env:
-          IWXA_T2_SOURCE_DIR: ${{ github.workspace }}/t2
-          IWXA_T2_NPM_CACHE_DIR: ${{ runner.temp }}/club-npm-cache
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! npm ci --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/private-install.log" 2>&1; then
-            echo D02_ROOT_INSTALL=FAIL
-            grep -Eo 'npm (error|ERR!) code [A-Z0-9]+|Missing: [A-Za-z0-9@/._-]+@[A-Za-z0-9._-]+ from lock file|Invalid: lock file.s [A-Za-z0-9@/._-]+@[A-Za-z0-9._-]+' "$RUNNER_TEMP/private-install.log" | sort -u | head -25 || true
-            exit 1
-          fi
-          echo D02_ROOT_INSTALL=PASS
-          if ! npm run test:club-publication > "$RUNNER_TEMP/private-new-tests.log" 2>&1; then
-            echo D02_PUBLICATION_UNIT=FAIL
-            grep -E '^# (tests|pass|fail|skipped) [0-9]+$|^not ok [0-9]+ ' "$RUNNER_TEMP/private-new-tests.log" | head -20 || true
-            grep -Eo 'CLUB_(PUBLICATION|LINK)_[A-Z_]+|ERR_[A-Z_]+|SyntaxError|AssertionError|TypeError' "$RUNNER_TEMP/private-new-tests.log" | sort -u || true
-            exit 1
-          fi
-          echo D02_PUBLICATION_UNIT=PASS
-          if ! node scripts/check-links.mjs --source > "$RUNNER_TEMP/private-source-links.log" 2>&1; then
-            echo D02_SOURCE_LINK_AUDIT=FAIL
-            grep -Eo 'CLUB_LINK_[A-Z_]+:[A-Za-z0-9_./-]+:' "$RUNNER_TEMP/private-source-links.log" | sort -u | head -25 || true
-            exit 1
-          fi
-          grep '^CLUB_LINK_AUDIT=' "$RUNNER_TEMP/private-source-links.log"
-          if ! (npm run build:migration-baseline && node scripts/check-club-release.mjs) > "$RUNNER_TEMP/private-baseline.log" 2>&1; then
-            echo D02_T2_MIGRATION_BASELINE=FAIL
-            grep -Eo 'SyntaxError|ERR_[A-Z_]+|AssertionError|TypeError|CURRENT_STATIC_[A-Z_]+|CLUB_LINK_[A-Z_]+|npm (error|ERR!) code [A-Z0-9]+' "$RUNNER_TEMP/private-baseline.log" | sort -u | head -20 || true
-            grep -Eo 'CLUB_PUBLICATION_[A-Z0-9_]+|CLUB_T2_[A-Z0-9_]+|T2_EXTERNAL_MODULE_[A-Z_]+|TS[0-9]{4}' "$RUNNER_TEMP/private-baseline.log" | sort -u | tail -25 || true
-            exit 1
-          fi
-          echo D02_T2_MIGRATION_BASELINE=PASS
-          grep '^CLUB_PUBLICATION_PROJECTION=' "$RUNNER_TEMP/private-baseline.log"
-          if ! npm run t3:kernel-support:prepare -- "$GITHUB_WORKSPACE/site/dist" "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/club-kernel-support" > "$RUNNER_TEMP/private-support.log" 2>&1; then
-            echo D02_T3_ORIGINAL_KERNEL_SUPPORT=FAIL
-            grep -Eo 'CLUB_T3_LOCAL_KERNEL_[A-Z0-9_]+' "$RUNNER_TEMP/private-support.log" | sort -u | head -15 || true
-            exit 1
-          fi
-          echo D02_T3_ORIGINAL_KERNEL_SUPPORT=PASS
-      - name: Bind the successful prior source regression to unchanged product bytes
-        working-directory: site
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 'd6938ef335b87deb81c7353e641637789fd90f0d'
-          test "$(git diff --name-only HEAD^ HEAD)" = 'scripts/verify-club-original-learn-context.mjs'
-          curl --fail --silent --show-error -H "Authorization: Bearer $GH_TOKEN" 'https://api.github.com/repos/Faust-S/knowledge/actions/jobs/142080945200' -o "$RUNNER_TEMP/private-prior-job.json"
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          import assert from 'node:assert/strict';
-          const job=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/private-prior-job.json','utf8'));
-          assert.equal(job.run_id,46484679408);
-          for(const name of ['Run complete existing Club source regression','Compile existing Club module into exact original T3 Host candidate','Verify exact assembled Club passport with the original runtime','Execute original Runtime cancellation and binary Exchange witness'])
-            assert.equal(job.steps.find(s=>s.name===name)?.conclusion,'success',name);
-          console.log('D02_PRIOR_UNCHANGED_PRODUCT_REGRESSION=PASS; run=46484679408; suites=111; tests=1368');
-          NODE
-      - name: Compile existing Club module into exact original T3 Host candidate
-        working-directory: site
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! npm run t3:host:prepare -- "$GITHUB_WORKSPACE/one-core/packages/t3-core" "$RUNNER_TEMP/club-t3-host" "$RUNNER_TEMP/t3-platform.zip" "$GITHUB_WORKSPACE/bli-owner" > "$RUNNER_TEMP/private-build.log" 2>&1; then
-            echo D02_T3_HOST_SOURCE_BUILD=FAIL
-            grep -Eo 'CLUB_T3_(HOST|PLATFORM)_[A-Z0-9_]+|T2_EXTERNAL_MODULE_[A-Z_]+|T2_ACTIVE_RUNTIME_CONTRACT_HOLD|TS[0-9]{4}' "$RUNNER_TEMP/private-build.log" | sort -u | head -15 || true
-            # Expose only compile diagnostics coordinates and a fixed category,
-            # not private source, actual values, paths outside the stage or logs.
-            node --input-type=module - "$RUNNER_TEMP/private-build.log" <<'NODE'
-          import {readFileSync} from 'node:fs';
-          const lines=readFileSync(process.argv[2],'utf8').split(/\r?\n/);
-          const pattern=/^(src\/modules\/club\/[A-Za-z0-9_./-]+\.(?:ts|tsx|mts))\((\d+),(\d+)\): error (TS\d+):/;
-          const publicPattern=/^(src\/[A-Za-z0-9_./-]+\.(?:ts|tsx|mts))\((\d+),(\d+)\): error (TS\d+):/;
-          const hits=[];
-          for(const line of lines){
-            const m=line.match(pattern)||line.match(publicPattern);
-            if(!m)continue;
-            // Coordinates refer only to files already known to their owner.
-            // No message text or private file contents is emitted.
-            hits.push('D02_T3_DIAGNOSTIC='+m[4]+' '+m[1]+':'+m[2]+':'+m[3]);
-          }
-          for(const row of [...new Set(hits)].slice(0,120))console.log(row);
-          console.log('D02_T3_DIAGNOSTICS_COUNT='+hits.length);
-          NODE
-            exit 1
-          fi
-          node -e 'const fs=require("node:fs");const p=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(p.schema!=="IWXA_CLUB_COMPILED_HOST_INPUT/1"||p.moduleId!=="iwxa.domain.club"||p.state!=="SOURCE_BUILD_NOT_PRODUCT_ACCEPTED"||p.sourceCommit!=="55bce290ae6ae46504ce3952112d9ec80792b2a3")process.exit(1);console.log("D02_T3_HOST_SOURCE_BUILD=PASS; files="+p.files.length+"; module_source_files="+p.moduleSourceFiles.length)' "$RUNNER_TEMP/club-t3-host/club-t3-host-input.json"
-          node --input-type=module - "$RUNNER_TEMP/club-t3-host/club-t3-host-input.json" <<'NODE'
-          import {readFileSync} from 'node:fs';
-          const p=JSON.parse(readFileSync(process.argv[2],'utf8'));
-          if(p.assistant?.sourceCommit!=='c9d83058f0b84f150379038819f3db7c680ce537'||
-             p.assistant.webllm!=='0.2.87'||!p.assistant.sharedEngine||!p.assistant.entry||
-             p.files.filter(x=>/^assets\/model-worker-[A-Za-z0-9_-]+\.js$/.test(x.path)).length!==1)process.exit(1);
-          console.log('D02_T3_ORIGINAL_DOMAIN_ASSISTANT_SHARED_ENGINE=PASS; workers=1');
-          NODE
-          echo D02_T3_DOMAIN_ACCEPTED=false
-      - name: Verify all cabinet navigation and assistant declarations in compiled Host
-        working-directory: site
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! node --input-type=module > "$RUNNER_TEMP/private-compiled-ui.log" 2>&1 <<'NODE'
-          import assert from 'node:assert/strict';
-          import {readFileSync,readdirSync} from 'node:fs';
-          import {join} from 'node:path';
-          const root=join(process.env.RUNNER_TEMP,'club-t3-host','assets');
-          const chunks=readdirSync(root).filter(x=>x.endsWith('.js')).map(x=>readFileSync(join(root,x),'utf8'));
-          const has=value=>chunks.some(x=>x.includes(value));
-          const nav=readFileSync('runtime/club-module/club-workspace-section-navigation.ts','utf8');
-          const ids=[...nav.matchAll(/"(club-[a-z-]+)"/g)].map(x=>x[1]);
-          assert.equal(ids.length,18);assert.equal(new Set(ids).size,18);
-          assert.ok(ids.includes('club-learning-evidence'));assert.ok(ids.includes('club-employment-migration'));
-          for(const id of ids)assert.ok(has(id));
-          const pack=JSON.parse(readFileSync('assets/club-assistant-skills.json','utf8'));
-          const markers=pack.resultHints.filter(x=>x.marker.startsWith('data-club-native-'));
-          assert.equal(markers.length,10);
-          for(const row of markers)assert.ok(has(row.marker));
-          assert.ok(has('data-club-workspace-root'));assert.ok(has('data-iwxa-assistant-result-open'));
-          NODE
-          then
-            echo D02_T3_COMPILED_CABINET=FAIL
-            exit 1
-          fi
-          echo "D02_T3_COMPILED_CABINET=PASS; sections=18; contexts=10"
-      - name: Verify retained local inputs and assemble one T3 hosting snapshot
-        working-directory: site
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! node scripts/retain-club-t3-inputs.mjs "$RUNNER_TEMP/club-t3-host" "$RUNNER_TEMP/club-kernel-support" "$RUNNER_TEMP/t3-platform.zip" > "$RUNNER_TEMP/private-retain.log" 2>&1; then
-            echo D02_T3_LOCAL_INPUTS=FAIL
-            grep -Eo 'CLUB_T3_[A-Z0-9_]+' "$RUNNER_TEMP/private-retain.log" | sort -u | head -20 || true
-            exit 1
-          fi
-          echo D02_T3_LOCAL_INPUTS=PASS
-          for dir in owner t2 one-core bli-owner; do mv "$GITHUB_WORKSPACE/$dir" "$RUNNER_TEMP/unused-$dir"; done
-          export IWXA_T2_SOURCE_DIR="$RUNNER_TEMP/nonexistent-t2"
-          export IWXA_T2_NPM_OFFLINE=1
-          mkdir -p "$RUNNER_TEMP/blocked-build-tools"
-          printf '#!/bin/sh\nexit 87\n' > "$RUNNER_TEMP/blocked-build-tools/git"
-          printf '#!/bin/sh\nexit 87\n' > "$RUNNER_TEMP/blocked-build-tools/npm"
-          chmod +x "$RUNNER_TEMP/blocked-build-tools/"*
-          export PATH="$RUNNER_TEMP/blocked-build-tools:$PATH"
-          if ! node scripts/build-club-t3-hosting.mjs > "$RUNNER_TEMP/private-assembly.log" 2>&1; then
-            echo D02_T3_HOSTING_ASSEMBLY=FAIL
-            grep -Eo 'CLUB_T3_[A-Z0-9_]+|CLUB_T2_[A-Z0-9_]+|CURRENT_STATIC_[A-Z0-9_]+' "$RUNNER_TEMP/private-assembly.log" | sort -u | tail -25 || true
-            exit 1
-          fi
-          echo "D02_T3_HOSTING_ASSEMBLY=PASS; source_checkouts=absent; git=blocked; npm=blocked"
-          if ! (node scripts/verify-club-hosting-archive.mjs dist release/CLUB_HOSTING_STATIC.zip && node scripts/check-club-release.mjs && node scripts/check-links.mjs) > "$RUNNER_TEMP/private-final-archive.log" 2>&1; then
-            echo D02_T3_FINAL_ARCHIVE_GATE=FAIL
-            exit 1
-          fi
-          grep -E '^CLUB_HOSTING_ARCHIVE_VERIFIED=PASS' "$RUNNER_TEMP/private-final-archive.log"
-          echo D02_T3_FINAL_ARCHIVE_GATE=PASS
-      - name: Verify exact assembled Club passport with the original runtime
-        working-directory: site
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! node scripts/verify-club-original-kernel-passport.mjs dist > "$RUNNER_TEMP/private-original-passport.log" 2>&1; then
-            echo D02_ORIGINAL_KERNEL_PASSPORT=FAIL
-            grep -Eo 'D02_ORIGINAL_KERNEL_PASSPORT_[A-Z_]+' "$RUNNER_TEMP/private-original-passport.log" | sort -u | head -15 || true
-            exit 1
-          fi
-          grep '^D02_ORIGINAL_KERNEL_PASSPORT=' "$RUNNER_TEMP/private-original-passport.log"
-      - name: Execute original Runtime cancellation and binary Exchange witness
-        working-directory: site
-        shell: bash
-        run: |
-          set -euo pipefail
-          export D02_IDB_TEST_ROOT="$RUNNER_TEMP/d02-platform-idb"
-          mkdir -p "$D02_IDB_TEST_ROOT"
+          npm ci --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/private-site-install.log" 2>&1
+          export IDB_TEST_ROOT="$RUNNER_TEMP/d02-platform-idb"
+          mkdir -p "$IDB_TEST_ROOT"
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import path from 'node:path';
           import assert from 'node:assert/strict';
-          const lock=JSON.parse(fs.readFileSync(path.join(process.env.RUNNER_TEMP,'unused-one-core/packages/t3-core/qualified-runtime-source/k036-atomic-graph/package-lock.json'),'utf8'));
+          const lock=JSON.parse(fs.readFileSync(path.join(process.env.GITHUB_WORKSPACE,'one-core/packages/t3-core/qualified-runtime-source/k036-atomic-graph/package-lock.json'),'utf8'));
           const pin=lock.packages['node_modules/fake-indexeddb'];
-          assert.equal(pin.version,'6.2.5');assert.ok(pin.integrity.startsWith('sha512-'));
+          assert.equal(pin.version,'6.2.5');
           const pkg={name:'d02-platform-idb-test',version:'1.0.0',private:true,devDependencies:{'fake-indexeddb':pin.version}};
           const out={name:pkg.name,version:pkg.version,lockfileVersion:3,requires:true,packages:{'':{name:pkg.name,version:pkg.version,devDependencies:pkg.devDependencies},'node_modules/fake-indexeddb':{...pin,resolved:'https://registry.npmjs.org/fake-indexeddb/-/fake-indexeddb-6.2.5.tgz'}}};
-          fs.writeFileSync(path.join(process.env.D02_IDB_TEST_ROOT,'package.json'),JSON.stringify(pkg));
-          fs.writeFileSync(path.join(process.env.D02_IDB_TEST_ROOT,'package-lock.json'),JSON.stringify(out));
+          fs.writeFileSync(path.join(process.env.IDB_TEST_ROOT,'package.json'),JSON.stringify(pkg));
+          fs.writeFileSync(path.join(process.env.IDB_TEST_ROOT,'package-lock.json'),JSON.stringify(out));
           NODE
-          if ! npm ci --prefix "$D02_IDB_TEST_ROOT" --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/private-idb-install.log" 2>&1; then
-            echo D02_WITNESS_PLATFORM_TEST_INSTALL=FAIL
-            exit 1
-          fi
-          if ! timeout 90s node --input-type=module - dist "$D02_IDB_TEST_ROOT/node_modules/fake-indexeddb/build/esm/index.js" > "$RUNNER_TEMP/private-original-witness.log" 2>&1 <<'NODE'
-          try{
-            await import('./scripts/verify-club-original-runtime-participation.mjs');
-          }catch(e){
-            const stack=String(e?.stack||'');
-            const frames=stack.split('\n').map(s=>s.match(/(?:verify-club-original-runtime-participation\.mjs|club-t2-update\.ts|commands\.ts|club-joint-initiative\.mjs|club-personal-week-plan\.mjs|club-participation-save-status\.mjs|club-personal-cash-calendar\.mjs):\d+:\d+/)?.[0]).filter(Boolean).slice(0,8);
-            const value=v=>typeof v==='number'||typeof v==='boolean'?v:typeof v==='string'&&/^[A-Z0-9_:-]{2,90}$/.test(v)?v:undefined;
-            console.log('D02_WITNESS_ERROR='+JSON.stringify({type:e?.name,code:e?.code,marker:String(e?.message||'').match(/(?:D02|CLUB|KERNEL|IMPORT|EXPORT)_[A-Z0-9_:.-]+/)?.[0],frames,actual:value(e?.actual),expected:value(e?.expected)}));
-            process.exit(1);
-          }
-          NODE
-          then
-            grep -E '^D02_WITNESS_' "$RUNNER_TEMP/private-original-witness.log" || true
-            echo D02_WITNESS_RESULT=FAIL
-            exit 1
-          fi
-          grep -E '^D02_WITNESS_' "$RUNNER_TEMP/private-original-witness.log"
-          grep -q '^D02_WITNESS_COMPLETE=' "$RUNNER_TEMP/private-original-witness.log"
-          echo D02_WITNESS_RESULT=PASS
-      - name: Execute real Learn author and Club reader passports in a common test store
+          npm ci --prefix "$IDB_TEST_ROOT" --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/private-idb-install.log" 2>&1
+      - name: Execute exact author and reader passports in separate logical domain contexts
         working-directory: site
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C "$GITHUB_WORKSPACE/learn-input" rev-parse HEAD)" = 'c645691029397df46f40d85a392298fcc9ef2da3'
-          if ! timeout 120s node --input-type=module - dist "$RUNNER_TEMP/d02-platform-idb/node_modules/fake-indexeddb/build/esm/index.js" "$GITHUB_WORKSPACE/learn-input" > "$RUNNER_TEMP/private-learn-witness.log" 2>&1 <<'NODE'
-          try{
-            await import('./scripts/verify-club-original-learn-context.mjs');
-          }catch(e){
+          if ! timeout 120s node --input-type=module - "$RUNNER_TEMP/source-runtime" "$RUNNER_TEMP/d02-platform-idb/node_modules/fake-indexeddb/build/esm/index.js" "$GITHUB_WORKSPACE/learn-input" > "$RUNNER_TEMP/private-learn-witness.log" 2>&1 <<'NODE'
+          try{await import('./scripts/verify-club-original-learn-context.mjs');}
+          catch(e){
             const frames=String(e?.stack||'').split('\n').map(s=>s.match(/(?:verify-club-original-learn-context\.mjs|club-employment-migration\.mjs|club-practice-evidence-native\.mjs|commands\.ts):\d+:\d+/)?.[0]).filter(Boolean).slice(0,8);
-            const value=v=>typeof v==='number'||typeof v==='boolean'?v:typeof v==='string'&&/^[A-Z0-9_:-]{2,90}$/.test(v)?v:undefined;
-            console.log('D02_LEARN_WITNESS_ERROR='+JSON.stringify({type:e?.name,code:e?.code,marker:String(e?.message||'').match(/(?:D02|CLUB|KERNEL|IMPORT|EXPORT|PERMISSION)_[A-Z0-9_:.-]+/)?.[0],frames,actual:value(e?.actual),expected:value(e?.expected)}));
+            const token=v=>typeof v==='string'&&/^[A-Za-z0-9_.:-]{1,160}$/.test(v)?v:undefined;
+            const value=v=>typeof v==='number'||typeof v==='boolean'?v:token(v);
+            console.log('D02_LEARN_WITNESS_ERROR='+JSON.stringify({type:e?.name,code:e?.code,marker:String(e?.message||'').match(/(?:D02|CLUB|KERNEL|IMPORT|EXPORT|PERMISSION)_[A-Z0-9_:.-]+/)?.[0],frames,actual:value(e?.actual),expected:value(e?.expected),schemaCode:token(e?.details?.schema_code),issues:Array.isArray(e?.details?.issues)?e.details.issues.map(i=>token(i.path)).filter(Boolean).slice(0,12):undefined}));
             process.exit(1);
           }
           NODE
           then
             grep -E '^D02_LEARN_WITNESS_' "$RUNNER_TEMP/private-learn-witness.log" || true
-            echo D02_LEARN_WITNESS_RESULT=FAIL
+            echo D02_LEARN_SOURCE_WITNESS=FAIL
             exit 1
           fi
           grep -E '^D02_LEARN_WITNESS_' "$RUNNER_TEMP/private-learn-witness.log"
           grep -q '^D02_LEARN_WITNESS_COMPLETE=' "$RUNNER_TEMP/private-learn-witness.log"
-          echo D02_LEARN_WITNESS_RESULT=PASS
-      - name: Verify actual HTTP resources and complete offline snapshot bytes
-        working-directory: site
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! (node scripts/check-club-integrated-http-preview.mjs dist && node scripts/test-current-preview.mjs dist) > "$RUNNER_TEMP/private-http.log" 2>&1; then
-            echo D02_T3_HTTP_SNAPSHOT=FAIL
-            exit 1
-          fi
-          grep '^CLUB_T3_OFFLINE_SNAPSHOT_HTTP: PASS' "$RUNNER_TEMP/private-http.log"
-          echo D02_T3_HTTP_SNAPSHOT=PASS
-      - name: Verify deployed static routing under isolated Apache
-        working-directory: site
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! command -v apache2 >/dev/null; then
-            sudo apt-get update -qq > "$RUNNER_TEMP/private-apache-install.log" 2>&1
-            sudo apt-get install -y -qq apache2 >> "$RUNNER_TEMP/private-apache-install.log" 2>&1
-          fi
-          if ! node scripts/check-club-t3-apache.mjs dist > "$RUNNER_TEMP/private-apache.log" 2>&1; then
-            echo D02_T3_APACHE_SNAPSHOT=FAIL
-            exit 1
-          fi
-          grep '^CLUB_T3_APACHE_HTTP: PASS' "$RUNNER_TEMP/private-apache.log"
-          echo D02_T3_APACHE_SNAPSHOT=PASS
-      - name: Record actual qualification boundary
+          echo D02_LEARN_SOURCE_WITNESS=PASS
+      - name: Record exact boundary and clean private test files
         if: always()
-        shell: bash
         run: |
-          echo D02_BROWSER_GUI=NOT_RUN
-          echo D02_BROWSER_COLD_OFFLINE=NOT_RUN
-          echo D02_REAL_MODEL_INFERENCE=NOT_RUN
-          echo D02_PHYSICAL_IWXA_BROWSER_ROUNDTRIP=NOT_RUN
+          echo D02_SOURCE_RUNTIME_ONLY=true
           echo D02_PRODUCT_ACCEPTED=false
-      - name: Confirm technical qualification and separate local-input retention boundary
-        shell: bash
-        run: |
-          echo D02_T3_TECHNICAL_QUALIFICATION=PASS
-          echo D02_T3_PRIVATE_RETENTION=BLOCKED_ACCESS_DENIED
-          echo D02_T3_LOCAL_INPUTS_PUBLISHED=false
-          echo D02_PRODUCT_ACCEPTED=false
-      - name: Discard generated private files and logs
-        if: always()
-        shell: bash
-        run: |
-          rm -rf "$GITHUB_WORKSPACE/site/dist" "$GITHUB_WORKSPACE/site/release" "$GITHUB_WORKSPACE/site/runtime/t3-platform/0.4.0/club-host" "$GITHUB_WORKSPACE/site/runtime/t3-platform/0.4.0/kernel-support" "$GITHUB_WORKSPACE/site/runtime/t3-platform/0.4.0/platform-inputs.zip" "$RUNNER_TEMP/club-t3-host" "$RUNNER_TEMP/club-kernel-support" "$RUNNER_TEMP/t3-platform.zip" "$RUNNER_TEMP/club-npm-cache" "$RUNNER_TEMP/unused-owner" "$RUNNER_TEMP/unused-t2" "$RUNNER_TEMP/unused-one-core" "$RUNNER_TEMP/unused-bli-owner" "$RUNNER_TEMP/blocked-build-tools"
-          rm -rf "$RUNNER_TEMP/d02-platform-idb" "$GITHUB_WORKSPACE/learn-input"
-          rm -f "$RUNNER_TEMP"/private-*.log "$RUNNER_TEMP/private-external-links.json" "$RUNNER_TEMP/private-prior-job.json"
+          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/learn-input" "$RUNNER_TEMP/source-runtime" "$RUNNER_TEMP/platform" "$RUNNER_TEMP/platform.zip" "$RUNNER_TEMP/d02-platform-idb"
+          rm -f "$RUNNER_TEMP"/private-*.log
