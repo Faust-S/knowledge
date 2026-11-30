@@ -1,0 +1,10 @@
+{
+  "workflow": "kernel-protected-history-candidate",
+  "prepared": "1d3005e3910aa45788cc13a9aa61ef54a9fa34fc",
+  "profile": "agent067-t3-040-binding-plan",
+  "pins": {
+    "core": "190d080c9696915755f32af9750699c2fda252a8",
+    "coreTree": "8921fded20a0143aea553b2001404921d68cbf30"
+  },
+  "reason": "Qualify the original activation binding plan against the exact current T3 0.4 subject"
+}
