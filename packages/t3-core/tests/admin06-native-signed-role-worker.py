@@ -14,7 +14,7 @@ import re
 import sys
 from runtime.t3_original_employee_port import CorporateT3Error, OriginalEmployeePort
 
-MODEL = "qwen3:0.6b"
+MODEL = os.environ.get("ADMIN06_NATIVE_REAL_MODEL_NAME", "qwen3:0.6b")
 ENDPOINT = "http://127.0.0.1:11434"
 HEX = re.compile(r"[a-f0-9]{64}\Z")
 KEYS = ("organizationId", "workspaceId", "executorId", "taskId",
@@ -44,6 +44,7 @@ def select_signed_task(port, expected):
 def open_real_core(root, agent):
     """Use exactly the existing Core-owned employee port and result reader."""
     from runtime.daily_driver_engine import DailyDriverEngine
+    require(MODEL in ("qwen3:0.6b", "qwen3:1.7b"), "ADMIN06_NATIVE_REAL_MODEL_NAME_INVALID")
     root.mkdir(parents=True, exist_ok=True)
     config = root / "qualification-config.json"
     if not config.exists():
@@ -173,9 +174,12 @@ def execute_signed_model(port, engine, expected, submission, model_digest, proof
     checked = json.dumps({k: detail[k] for k in (
         "summary", "claims", "uncertainties", "draft_artifacts")},
         ensure_ascii=False).lower()
-    require(re.search(r"(?<!\d)22(?!\d)", checked) and re.search(r"(?<!\d)12(?!\d)", checked) and
-            re.search(r"не\s+подтверж|неизвест|уточн|неопредел", checked),
-            "ADMIN06_NATIVE_REAL_RESULT_FACT_CHECK_REQUIRED")
+    phase("REAL_RESULT_FACT_CHECK")
+    facts = {"PLAN_REMAINDER": bool(re.search(r"(?<!\d)22(?!\d)", checked)),
+             "STOCK_REMAINDER": bool(re.search(r"(?<!\d)12(?!\d)", checked)),
+             "SUPPLY_UNCERTAINTY": bool(re.search(r"не\s+подтверж|неизвест|уточн|неопредел", checked))}
+    missing = [name for name, present in facts.items() if not present]
+    require(not missing, "ADMIN06_NATIVE_REAL_FACTS_MISSING_" + "_".join(missing))
     phase("ORIGINAL_CORE_HUMAN_REVIEW")
     reviewed = engine.review(task_id, "approve")
     company = reviewed.get("companyWorkspace") or {}

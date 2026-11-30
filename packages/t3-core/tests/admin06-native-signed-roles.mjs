@@ -167,6 +167,8 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
  const {originalWindowsEmployeeCandidate}=await importAt(t3Root,'interop/native-employee-d3.mjs');
  const qualifySeat=process.env.IWXA_NATIVE_ROLE_CORPORATE_SEAT==='1';
  const realModel=process.env.IWXA_NATIVE_ROLE_REAL_MODEL==='1';
+ const modelName=process.env.ADMIN06_NATIVE_REAL_MODEL_NAME??'qwen3:0.6b';
+ assert.ok(!realModel||['qwen3:0.6b','qwen3:1.7b'].includes(modelName),'ADMIN06_NATIVE_REAL_MODEL_NAME_INVALID');
  const returnDecision=process.env.IWXA_NATIVE_ROLE_RETURN_DECISION==='1';
  const separateApply=process.env.IWXA_NATIVE_ROLE_SEPARATE_APPLY==='1';
  assert.ok(!separateApply||returnDecision,'ADMIN06_NATIVE_APPLY_REQUIRES_RETURNED_DECISION');
@@ -399,7 +401,8 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
    const workerDriver=join(here,'admin06-native-signed-role-worker.py');
    const workerEnv=mode=>({...env,
      ...(realModel?{ADMIN06_NATIVE_REAL_MODEL_DIGEST:process.env.ADMIN06_NATIVE_REAL_MODEL_DIGEST,
-       IWXA_OLLAMA_BASE_URL:'http://127.0.0.1:11434',IWXA_OLLAMA_MODEL:'qwen3:0.6b'}:{}),
+       ADMIN06_NATIVE_REAL_MODEL_NAME:modelName,
+       IWXA_OLLAMA_BASE_URL:'http://127.0.0.1:11434',IWXA_OLLAMA_MODEL:modelName}:{}),
      ADMIN06_NATIVE_ROLE_WORKER_MODE:mode,
      ADMIN06_NATIVE_ROLE_AGENT_ROOT:agentRoot,ADMIN06_NATIVE_ROLE_WORKER_ROOT:staff.root,
      ADMIN06_NATIVE_ROLE_TASK_EXPECTED:expectedPath,ADMIN06_NATIVE_ROLE_WORKER_INVITE:staffInvite,
