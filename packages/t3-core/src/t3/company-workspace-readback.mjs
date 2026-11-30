@@ -10,6 +10,15 @@ const SHA=/^[a-f0-9]{64}$/;
 const id=v=>typeof v==='string'&&ID.test(v);
 const hex=v=>typeof v==='string'&&SHA.test(v);
 const requireThat=(ok,code)=>{if(!ok)throw Object.assign(Error(code),{code});};
+// One original signed Result carrier can travel WITH the complete business
+// Workspace as an immutable HISTORY record. No second result or ACK format.
+// A bounded textual representation of the original .iwxa bytes, never a
+// new signature or authorization supplied by the Object/Event projection.
+export function companyResultCarrierArtifactId(resultArtifactId){
+  requireThat(typeof resultArtifactId==='string'&&/^RES-[A-Za-z0-9_-]{1,120}$/.test(resultArtifactId),
+    'T3_COMPANY_RESULT_CARRIER_ID_INVALID');
+  return 'result-carrier:'+resultArtifactId;
+}
 export function companyWorkRecordKeyParts(data){
   return [data.organizationId,data.workspaceId,data.taskId,
     data.taskRevisionId,data.kind,data.artifactId];
@@ -148,10 +157,11 @@ export async function readOriginalCompanyWorkspace({
 // This proves local readback, not an employee signature or D3 acceptance.
 export async function readOriginalCompanyTaskRecords({kernel,organizationId,
   workspaceId,executorId,taskId,taskRevisionId,taskPackageSha256,
-  selectedResultObjectId=null}={}){
+  selectedResultObjectId=null,includeResultCarrier=false}={}){
   requireThat([organizationId,workspaceId,executorId,taskId].every(id)&&
     !workspaceId.startsWith('workspace:registry:')&&
-    hex(taskRevisionId)&&hex(taskPackageSha256)&&
+    hex(taskRevisionId)&&hex(taskPackageSha256)&&typeof includeResultCarrier==='boolean'&&
+    (!includeResultCarrier||selectedResultObjectId!==null)&&
     (selectedResultObjectId===null||typeof selectedResultObjectId==='string'&&
       /^company:work:[a-f0-9]{64}$/.test(selectedResultObjectId))&&
     kernel?.sessionInfo?.contract_version==='1.3.0'&&
@@ -213,6 +223,28 @@ export async function readOriginalCompanyTaskRecords({kernel,organizationId,
   requireThat(tasks.length<=1&&(results.length===0||tasks.length===1)&&
     (selectedResultObjectId===null||tasks.length===1&&results.length===1&&selectedEvidence!==null),
     'T3_COMPANY_READBACK_SIGNED_TASK_MISMATCH');
+  let resultCarrier=null;
+  if(includeResultCarrier){
+    const result=results[0],artifactId=companyResultCarrierArtifactId(result.artifactId);
+    const key=await sha256Text(JSON.stringify(companyWorkRecordKeyParts({
+      organizationId,workspaceId,taskId,taskRevisionId,kind:'HISTORY',artifactId})));
+    const objectId='company:work:'+key;
+    const matching=eventIndex.get(objectId)??[];
+    let record;
+    try{record=(await kernel.getObject(workspaceId,objectId))?.object??null;}
+    catch(error){if(error?.code!=='OBJECT_NOT_FOUND')throw error;record=null;}
+    requireThat((record===null&&matching.length===0)||(record!==null&&matching.length===1),
+      'T3_COMPANY_RESULT_CARRIER_READBACK_HOLD');
+    if(record!==null){
+      requireThat(record.object_id===objectId&&record.data?.kind==='HISTORY'&&
+        record.data.artifactId===artifactId&&record.data.taskId===taskId&&
+        record.data.taskRevisionId===taskRevisionId&&record.data.taskPackageSha256===taskPackageSha256&&
+        record.data.executorId===executorId&&record.data.mimeType==='text/plain'&&
+        record.data.sourceKind==='ORIGINAL_COMPANY_WORKAREA',
+        'T3_COMPANY_RESULT_CARRIER_READBACK_HOLD');
+      resultCarrier=await verifyCompanyWorkRecord(record,{workspaceId,organizationId,eventIndex});
+    }
+  }
   const after=await kernel.getWorkspace(workspaceId);
   requireThat(after?.workspace_id===workspaceId&&after.deleted_at==null&&
     typeof before.updated_at==='string'&&after.updated_at===before.updated_at,
@@ -221,7 +253,8 @@ export async function readOriginalCompanyTaskRecords({kernel,organizationId,
   return Object.freeze({workspaceId,organizationId,executorId,taskId,
     taskRevisionId,taskPackageSha256,originalKernelReadback:true,
     signedReceiptVerified:false,task:tasks[0]??null,results:Object.freeze(results),
-    ...(selectedResultObjectId===null?{}:{selectedEvidence})});
+    ...(selectedResultObjectId===null?{}:{selectedEvidence}),
+    ...(includeResultCarrier?{resultCarrier}:{})});
 }
 
 // Original T2's atomic importer skips byte-equivalent existing objects and
@@ -358,7 +391,9 @@ export async function projectCompanyManagementQueue(readback,{
       records:sorted.slice(recordOffset,recordOffset+detailSize).map(r=>({
         objectId:r.objectId,eventId:r.eventId,executorId:r.executorId,taskRevisionId:r.taskRevisionId,
         taskPackageSha256:r.taskPackageSha256,kind:r.kind,artifactId:r.artifactId,sha256:r.sha256,
-        excerpt:clipped(r.text,600),textTruncated:r.text.length>600}))};
+        excerpt:r.kind==='HISTORY'&&r.artifactId.startsWith('result-carrier:')?
+          'Подписанный исходный Result (.iwxa)':clipped(r.text,600),
+        textTruncated:r.kind==='HISTORY'&&r.artifactId.startsWith('result-carrier:')||r.text.length>600}))};
   }else requireThat(recordOffset===0,'T3_MANAGEMENT_QUEUE_SELECTION_INVALID');
   return Object.freeze({...base,status:'CURRENT_LOCAL_READBACK',counts:{
     tasks:inventory.length,records:rows.length,executors:people.length,

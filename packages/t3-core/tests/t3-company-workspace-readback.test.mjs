@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {companyWorkRecordKeyParts,companyWorkEventPayload,readOriginalCompanyWorkspace,
-  readOriginalCompanyTaskRecords,projectCompanyManagementQueue,completeCompanyMergePlan,validateCompanyMergeReceipt} from '../src/t3/company-workspace-readback.mjs';
+  readOriginalCompanyTaskRecords,companyResultCarrierArtifactId,projectCompanyManagementQueue,completeCompanyMergePlan,validateCompanyMergeReceipt} from '../src/t3/company-workspace-readback.mjs';
 const ws='ws:company',org='org:one';
 const sha=s=>createHash('sha256').update(s,'utf8').digest('hex');
 const data=(kind,artifactId,text)=>({schema:'IWXA_T3_ORIGINAL_COMPANY_WORK_RECORD/1',
@@ -195,4 +195,51 @@ test('management queue differentiates empty inventory, conflicting package evide
  assert.equal(clipped.selected.records[0].textTruncated,true);
  await assert.rejects(projectCompanyManagementQueue(readback,{...query,offset:16}));
  await assert.rejects(projectCompanyManagementQueue(readback,{...query,recordOffset:12}));
+});
+
+function carrierFixture(){
+ const f=fixture(),d=f.rows[1].data;
+ d.artifactId='RES-1';d.operationId='accepted:RES-1';
+ f.rows[1].object_id='company:work:'+sha(JSON.stringify(companyWorkRecordKeyParts(d)));
+ Object.assign(f.events[1],{object_id:f.rows[1].object_id,idempotency_key:f.rows[1].object_id.slice(13),
+  payload:companyWorkEventPayload(d,f.rows[1].object_id)});
+ // The original record key prefix is "company:work:" (13 bytes).
+ const artifactId=companyResultCarrierArtifactId(d.artifactId);
+ const c={...data('HISTORY',artifactId,'UEsDBAoAAAA='),sourceKind:'ORIGINAL_COMPANY_WORKAREA'};
+ const objectId='company:work:'+sha(JSON.stringify(companyWorkRecordKeyParts(c)));
+ const record={workspace_id:ws,object_id:objectId,schema_id:'iwxa.t3.company-work-record',schema_version:'1.0.0',revision:1,data:c};
+ const event={workspace_id:ws,object_id:objectId,event_id:'evt:carrier',revision:1,
+  idempotency_key:objectId.slice(13),event_type:'iwxa.company.work-record.committed',payload:companyWorkEventPayload(c,objectId)};
+ const args={kernel:f.kernel,organizationId:org,workspaceId:ws,executorId:d.executorId,
+  taskId:d.taskId,taskRevisionId:d.taskRevisionId,taskPackageSha256:d.taskPackageSha256,
+  selectedResultObjectId:f.rows[1].object_id,includeResultCarrier:true};
+ return {f,record,event,args,add(){f.rows.push(record);f.events.push(event);}};
+}
+test('selected Workspace Result reads its exact existing signed carrier HISTORY in the same snapshot, never asserts signature',async()=>{
+ const x=carrierFixture();
+ assert.equal((await readOriginalCompanyTaskRecords(x.args)).resultCarrier,null);
+ x.add();
+ const r=await readOriginalCompanyTaskRecords(x.args);
+ assert.equal(r.resultCarrier.objectId,x.record.object_id);
+ assert.equal(r.resultCarrier.text,x.record.data.text);
+ assert.equal(r.signedReceiptVerified,false);
+ const {includeResultCarrier,...regular}=x.args;
+ assert.equal(Object.hasOwn(await readOriginalCompanyTaskRecords(regular),'resultCarrier'),false);
+ const wsRead=await readOriginalCompanyWorkspace({kernel:x.f.kernel,workspaceId:ws,organizationId:org});
+ const page=await projectCompanyManagementQueue(wsRead,{organizationId:org,workspaceId:ws,taskId:'task:1'});
+ const shown=page.selected.records.find(row=>row.objectId===x.record.object_id);
+ assert.equal(shown.excerpt,'Подписанный исходный Result (.iwxa)');
+ assert.equal(shown.textTruncated,true);
+ assert.equal(page.counts.RESULT_PRESENT,1);
+});
+test('carrier without exact immutable Object/Event, altered scope or changed bytes is HOLD',async()=>{
+ for(const change of [x=>x.f.rows.pop(),x=>x.f.events.pop(),x=>x.record.data.text='changed',
+   x=>x.record.data.executorId='person:other',x=>x.record.data.taskPackageSha256='c'.repeat(64),
+   x=>x.f.events.push(structuredClone(x.event)),x=>x.record.revision=2]){
+   const x=carrierFixture();x.add();change(x);
+   await assert.rejects(readOriginalCompanyTaskRecords(x.args));
+ }
+ const x=carrierFixture();x.add();
+ await assert.rejects(readOriginalCompanyTaskRecords({...x.args,selectedResultObjectId:null}));
+ assert.throws(()=>companyResultCarrierArtifactId('foreign'));
 });
