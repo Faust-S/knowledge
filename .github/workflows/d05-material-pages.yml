@@ -1,4 +1,4 @@
-name: D05 T3 0.4 active checkpoint physical Exchange
+name: D05 T3 0.4 qualified hosting archive
 on:
   push:
     branches:
@@ -24,7 +24,7 @@ jobs:
       - name: Validate deliberate one-shot request
         shell: bash
         run: |
-          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.4.0-active-production-checkpoint-exchange --revision site=522afeea3eb7c94f5d5a2f42c4dd4981beed42c1 --revision subject=792cdf8dd6b5ce04d0f83330d89192b4a1094a5f --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.4.0-qualified-hosting-archive --revision site=522afeea3eb7c94f5d5a2f42c4dd4981beed42c1 --revision subject=792cdf8dd6b5ce04d0f83330d89192b4a1094a5f --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
   linux:
     needs: admission
     runs-on: ubuntu-latest
@@ -261,6 +261,34 @@ jobs:
           assert.equal(r.head_sha,"7b122f9ddb5ae5a96b34903d0b19e7b49bcb943c");
           assert.equal(r.conclusion,"success");
           console.log("D05_QUALITY_COOPERATION_PREVIOUS_QUALIFICATION_PASS");
+          JS
+      - name: Confirm prior complete protected qualification of the identical source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/Faust-S/knowledge/actions/runs/46474889492 >"$RUNNER_TEMP/d05-prior-release.json"
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import {readFileSync} from "node:fs";
+          const r=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d05-prior-release.json","utf8"));
+          assert.equal(r.head_sha,"ad5c32f642accd0770d55a5fa1430d2b4d862ab9");
+          assert.equal(r.status,"completed");
+          assert.equal(r.conclusion,"success");
+          console.log("D05_PRIOR_COMPLETE_PROTECTED_QUALIFICATION=PASS");
+          JS
+          gh api repos/Faust-S/knowledge/actions/jobs/142046370180 >"$RUNNER_TEMP/d05-prior-job.json"
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import {readFileSync} from "node:fs";
+          const r=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/d05-prior-job.json","utf8"));
+          assert.equal(r.run_id,46474889492);
+          assert.equal(r.conclusion,"success");
+          for (const name of ["Validate generated passport using the original Kernel validator","Real offline costed production, physical Exchange and independent cold recovery"]) {
+            assert.equal(r.steps.find(s=>s.name===name)?.conclusion,"success");
+          }
+          console.log("D05_PRIOR_KERNEL_AND_PHYSICAL_EXCHANGE=PASS");
           JS
       - name: Install locked dependencies and normalize only edited surfaces
         shell: bash
@@ -515,6 +543,7 @@ jobs:
           EXPECTED_TREE: ${{ steps.normalized.outputs.tree }}
         run: |
           set -euo pipefail
+          test "$EXPECTED_TREE" = "11a6c2cb1aed49238bdb6da65b86c853f1cd27bc"
           test "$(git write-tree)" = "$EXPECTED_TREE"
           git diff --exit-code --quiet
           git -c user.name="D05 Qualification" -c user.email="d05-ci@example.invalid" commit --allow-empty --no-verify -m "Disposable normalized qualification source" >"$RUNNER_TEMP/d05-040-normalized-commit.log" 2>&1 || { echo D05_NORMALIZED_COMMIT_FAIL; exit 1; }
@@ -619,96 +648,63 @@ jobs:
           done
           test "$failed" -eq 0
           git diff --exit-code --quiet
-      - name: Prepare exact protected loopback product after canonical qualification
-        id: protected_build
-        if: ${{ !cancelled() && steps.canonical_dist.outcome == 'success' }}
+      - name: Package only the verified canonical hosting distribution
+        id: package_hosting
         shell: bash
         working-directory: site
         run: |
           set -euo pipefail
-          log="$RUNNER_TEMP/d05-040-protected-build.log"
-          code=0
-          (npm run prepare:t3-host -- "$GITHUB_WORKSPACE/one-core/packages/t3-core" "$RUNNER_TEMP/d05-040-loopback-host" "$RUNNER_TEMP/platform-inputs.zip" "$GITHUB_WORKSPACE/assistant" https://127.0.0.1:34567 && node scripts/build-cehovod-t3-local-site.mjs "$RUNNER_TEMP/d05-040-loopback-host" "$RUNNER_TEMP/platform-inputs.zip") >"$log" 2>&1 || code=$?
-          grep -Eo 'CEHOVOD_[A-Z0-9_]+|IWXA_[A-Z0-9_]+|TS[0-9]{4,6}|TimeoutError|AssertionError|ERR_[A-Z0-9_]+' "$log" | sort -u | head -50 || true
-          test "$code" = 0
-          git diff --exit-code --quiet
-          echo D05_T3_PROTECTED_LOOPBACK_PASS
-      - name: Install original independent witness dependencies
-        id: protected_deps
-        if: ${{ !cancelled() && steps.protected_build.outcome == 'success' }}
-        working-directory: one-core/packages/t3-core
-        env:
-          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
-        run: |
-          set -euo pipefail
-          npm ci --include=dev --no-audit --no-fund >"$RUNNER_TEMP/d05-040-protected-witness-npm.log" 2>&1 || { echo D05_T3_WITNESS_NPM_FAIL; exit 1; }
-          npx --no-install playwright install chromium >"$RUNNER_TEMP/d05-040-protected-browser-install.log" 2>&1 || { echo D05_T3_WITNESS_BROWSER_INSTALL_FAIL; exit 1; }
-      - name: Validate generated passport using the original Kernel validator
-        id: protected_passport
-        if: ${{ !cancelled() && steps.protected_deps.outcome == 'success' }}
-        working-directory: site
-        run: |
-          set -euo pipefail
-          node --experimental-strip-types --input-type=module <<'JS'
-          import {readFileSync} from "node:fs";
-          import {join} from "node:path";
-          import {pathToFileURL} from "node:url";
-          const read=p=>JSON.parse(readFileSync(p,"utf8"));
-          try {
-            const path=join(process.env.GITHUB_WORKSPACE,"one-core/packages/t3-core/qualified-runtime-source/k036-atomic-graph/src/contracts/passport.ts");
-            const {validateServicePassport}=await import(pathToFileURL(path).href);
-            const catalog=read("dist/_iwxa/service-catalog.json");
-            let draftOwner=null;
-            const owner="ru.5ibs.productionops.host", schema="ru.5ibs.productionops.production-input-draft";
-            for(const entry of catalog.entries){
-              if(!/^_iwxa\/services\/[A-Za-z0-9._-]+\.json$/.test(entry.file)) throw Error("CATALOG_FILE");
-              const passport=read(join("dist",entry.file));
-              if(!validateServicePassport(passport,{expected_service_id:entry.service_id}).ok) throw Error("PASSPORT_REJECTED");
-              if(entry.service_id===owner) draftOwner=passport;
-            }
-            const declaration=draftOwner?.schemas?.[schema];
-            if(!declaration||declaration.preserve_unknown!==false||declaration.json_schema.additionalProperties!==false||
-               declaration.json_schema.properties.value.additionalProperties!==false) throw Error("DRAFT_NOT_CLOSED");
-            const invalid=structuredClone(draftOwner);
-            invalid.schemas[schema].preserve_unknown=true;
-            if(validateServicePassport(invalid,{expected_service_id:owner}).ok) throw Error("NEGATIVE_CONTROL_ACCEPTED");
-            console.log("D05_T3_ORIGINAL_PASSPORT_VALIDATOR=PASS");
-          }catch{
-            console.log("D05_T3_ORIGINAL_PASSPORT_VALIDATOR=FAIL");
-            process.exitCode=1;
-          }
-          JS
-      - name: Check exact combined witness syntax
-        id: protected_syntax
-        if: ${{ !cancelled() && steps.protected_passport.outcome == 'success' }}
-        working-directory: site
-        run: node --check scripts/d05-first-use-real-kernel-witness.mjs
-      - name: Real offline costed production, physical Exchange and independent cold recovery
-        if: ${{ !cancelled() && steps.protected_syntax.outcome == 'success' }}
-        working-directory: site
-        env:
-          D05_T2_WITNESS_COPY: ${{ github.workspace }}/one-core/packages/t3-core
-          D05_T3_WITNESS_MATERIALIZER: ${{ github.workspace }}/one-core/packages/t3-core/scripts/materialize-t3-domain-mode.mjs
-          D05_FIRST_USE_T3: '1'
-          D05_FIRST_USE_T3_OFFLINE_CASE001: '1'
-          D05_FIRST_USE_CASE001: '1'
-          D05_FIRST_USE_CASE001_COSTED: '1'
-          D05_FIRST_USE_CASE001_EXCHANGE: '1'
-        run: |
-          set -euo pipefail
-          log="$RUNNER_TEMP/d05-040-protected-case001.log"
-          code=0
-          node scripts/d05-first-use-real-kernel-witness.mjs >"$log" 2>&1 || code=$?
-          grep -E '^D05_(T3_[A-Z0-9_]+=PASS|CASE001_[A-Z0-9_]+=(PASS|FAIL|NOT_RUN)|CASE001_FAILURE_STAGE=[a-z0-9-]+|FIRST_USE_(FAILURE_CODE|FAILURE_CATEGORY|FAILURE_CLASS)=[A-Z0-9_]+|FIRST_USE_[A-Z0-9_]+=(PASS|FAIL))$' "$log" || true
-          grep -E '^D05_FIRST_USE_FAILURE_STAGE=[a-z-]+$' "$log" || true
-          grep -E '^D05_T3_CASE001_OFFLINE_COUNTS \{"readbacks":[0-9]+,"restarts":[0-9]+\}$' "$log" || true
-          test "$code" -eq 0
-          for marker in D05_CASE001_MANUAL_PORTFOLIO_REFRESH D05_CASE001_DETAILED_CALENDAR_OPENED D05_CASE001_DETAILED_CALENDAR_VIEW_RETAINED D05_CASE001_UNAPPLIED_CALENDAR_FORMS_RETAINED D05_CASE001_CAPACITY_AND_CASH_INPUTS_RETAINED D05_CASE001_CAPACITY_CHANGED_SOURCE_REQUIRES_REVIEW D05_CASE001_DISPATCH_FILTER_RETAINED D05_CASE001_DEFECT_DRAFT_REFRESH D05_CASE001_DEFECT_REJECTED_COMMENT_RETAINED D05_CASE001_PENDING_INPUT_VIEWPORT_768 D05_CASE001_PENDING_INPUT_VIEWPORT_1024 D05_CASE001_PENDING_INPUT_REFRESH_AND_RETURN D05_CASE001_PARTIAL_WORK_LIST_COVERAGE D05_CASE001_PREPARED_WORK_REFRESHED_ACCEPTANCE D05_CASE001_UNALLOCATED_CONTRACTOR_ACCEPTANCE D05_CASE001_REPLAN_FROM_REAL_ACCEPTANCE D05_CASE001_CONFIRMED_ACTUALS_CLEARED D05_CASE001_FINAL_REVIEW_PENDING_INPUT D05_CASE001_PENDING_CARD_DIRECT_NAVIGATION D05_CASE001_COMPLETE_PRODUCTION_PENDING_INPUT D05_CASE001_CLOSE_ORDER_PENDING_INPUT D05_CASE001_EVIDENCE_ATTEMPT_RELOAD_READ_ONLY D05_T3_CHECKPOINT_INDEPENDENT_EMPTY_SNAPSHOT D05_T3_CHECKPOINT_OFFLINE_SOURCE_CREATED D05_T3_PRODUCTION_INPUT_CHECKPOINT_COLD_RESTORE D05_T3_CHECKPOINT_CANCEL_AFTER_RETIRE D05_T3_CHECKPOINT_EXCHANGE_RECEIVER_EMPTY D05_T3_ACTIVE_CHECKPOINT_IWXA_EXPORTED D05_T3_ACTIVE_CHECKPOINT_IWXA_COLD_IMPORT_AND_ISOLATION D05_T3_ASSISTANT_EXPLICIT_ORDER_HANDOFF D05_T3_CASE001_RECEIVER_EMPTY_SNAPSHOT D05_T3_CASE001_SERVER_STOPPED D05_CASE001_ACTUALS_120_REWORK_4_SCRAP_0 D05_CASE001_TWENTY_SEVEN_RESULT_CLOSED_COLD_RECOVERY D05_T3_CASE001_OFFLINE_PRODUCTION_CLOSED D05_CASE001_PHYSICAL_IWXA_EXPORTED D05_CASE001_IWXA_CLEAN_PROFILE_27_RESULTS_AND_EVENTS D05_CASE001_IWXA_CLEAN_PROFILE_COLD_RECOVERY D05_T3_CASE001_OFFLINE_PHYSICAL_EXCHANGE D05_T3_CASE001_COLD_OFFLINE_COMPLETE D05_FIRST_USE_REAL_T2_CROSS_SERVICE; do
-            grep -Fxq "$marker=PASS" "$log"
-          done
+          node scripts/verify-cehovod-t3-product.mjs --production >"$RUNNER_TEMP/d05-040-final-verify.log" 2>&1 || { echo D05_FINAL_PRODUCTION_VERIFY_FAIL; exit 1; }
+          node scripts/audit-cehovod-product.mjs --dist >"$RUNNER_TEMP/d05-040-final-audit.log"
+          python3 - <<'PY'
+          import hashlib,json,os,re,stat,zipfile
+          from pathlib import Path
+          root=Path("dist").resolve()
+          out=Path(os.environ["RUNNER_TEMP"])/"cehovod-hosting-delivery"
+          out.mkdir(mode=0o700)
+          rows=sorted(p for p in root.rglob("*") if p.is_file())
+          assert len(rows)==724, "D05_RELEASE_FILE_COUNT"
+          assert sum(p.stat().st_size for p in rows)==37505593, "D05_RELEASE_BYTE_COUNT"
+          names={p.relative_to(root).as_posix() for p in rows}
+          required={"index.html","404.html",".htaccess","robots.txt","sitemap.xml","llms.txt","workspace/index.html","workspace/exchange/index.html","t3-domain-mode.mjs","t3-sw.js","t3-offline-manifest.json","_iwxa/runtime/0.3.6/runtime.js"}
+          assert required<=names, "D05_RELEASE_REQUIRED_FILE_MISSING"
+          assert not any(p.is_symlink() for p in root.rglob("*")), "D05_RELEASE_SYMLINK"
+          assert not any(re.search(r"(?:^|/)(?:node_modules|\.git|\.env(?:\.[^/]+)?|\.native-build|\.build|fixtures|factory|qa|studio)(?:/|$)|\.(?:map|log|gguf|safetensors|onnx|pem|key|pfx|p12|sqlite|db)$", n,re.I) for n in names), "D05_RELEASE_FORBIDDEN_FILE"
+          manifest=json.loads((root/"t3-offline-manifest.json").read_text(encoding="utf-8"))
+          assert manifest["domain_origin"]=="https://cehovod.ru" and manifest["complete_static_tree"] is True, "D05_RELEASE_ORIGIN"
+          audit=json.loads((Path(os.environ["RUNNER_TEMP"])/"d05-040-final-audit.log").read_text().split("D05_PROJECT_DIST_AUDIT ",1)[1])
+          assert not any(audit[k] for k in ("editorMarkers","genericMentions","sourceMapFiles","sourceMapDirectives","parseFailures","domainRawComments","apacheCommentLines")), "D05_RELEASE_PUBLICATION_HYGIENE"
+          target=out/"cehovod-hosting-522afeea.zip"
+          with zipfile.ZipFile(target,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
+              for p in rows:
+                  name=p.relative_to(root).as_posix()
+                  entry=zipfile.ZipInfo(name,date_time=(2026,11,30,0,0,0))
+                  entry.create_system=3
+                  entry.external_attr=(stat.S_IFREG|0o644)<<16
+                  entry.compress_type=zipfile.ZIP_DEFLATED
+                  z.writestr(entry,p.read_bytes(),compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
+          with zipfile.ZipFile(target) as z:
+              assert z.testzip() is None, "D05_RELEASE_ZIP_CRC"
+              assert set(z.namelist())==names and len(z.namelist())==len(names), "D05_RELEASE_ZIP_INVENTORY"
+              for name in z.namelist():
+                  assert hashlib.sha256(z.read(name)).digest()==hashlib.sha256((root/name).read_bytes()).digest(), "D05_RELEASE_ZIP_BYTES"
+          digest=hashlib.sha256(target.read_bytes()).hexdigest()
+          (out/(target.name+".sha256")).write_text(digest+"  "+target.name+"\n",encoding="ascii")
+          print("D05_HOSTING_ARCHIVE="+json.dumps({"files":len(rows),"uncompressedBytes":sum(p.stat().st_size for p in rows),"zipBytes":target.stat().st_size,"sha256":digest,"origin":"https://cehovod.ru","site":"522afeea3eb7c94f5d5a2f42c4dd4981beed42c1","platform":"0.4.0"}))
+          PY
+      - name: Publish the hosting archive for the owner to download
+        uses: actions/upload-artifact@v4
+        with:
+          name: cehovod-hosting-522afeea
+          path: ${{ runner.temp }}/cehovod-hosting-delivery/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
       - name: Destroy disposable private data and logs
         if: always()
         shell: bash
         run: |
+          rm -rf "$RUNNER_TEMP/cehovod-hosting-delivery"
+          rm -f "$RUNNER_TEMP/d05-prior-release.json" "$RUNNER_TEMP/d05-prior-job.json"
           rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP/d05-040-canonical-host" "$RUNNER_TEMP/d05-040-loopback-host"
           rm -f "$RUNNER_TEMP"/d05-040-*.log "$RUNNER_TEMP"/d05-040-*.json "$RUNNER_TEMP"/d05-004-*.log "$RUNNER_TEMP"/d05-004-*.json "$RUNNER_TEMP/platform-inputs.zip" "$RUNNER_TEMP/d05-040-offline-build.sh"
