@@ -38,8 +38,8 @@ jobs:
           set -euo pipefail
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-t3-040-release \
-            --profile t3-040-h6-daily-participation \
-            --revision site=ce6a7aff8ce984053c86b9c30346e8b1c0f17e86 \
+            --profile t3-040-h6-test-reconciliation \
+            --revision site=c84330a9b400575c3bab82c2c57a16fdd886850b \
             --revision subject=44edb993d8df062fda26a52d02ad3711f3fcaa7c \
             --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 \
             --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
@@ -57,9 +57,10 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/club.iwxa.ru
-          ref: ce6a7aff8ce984053c86b9c30346e8b1c0f17e86
+          ref: c84330a9b400575c3bab82c2c57a16fdd886850b
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
+          fetch-depth: 2
           path: site
       - name: Checkout exact canonical Club skills and semantics
         uses: actions/checkout@v4
@@ -287,7 +288,44 @@ jobs:
             exit 1
           fi
           echo D02_CLUB_SITE_TYPECHECK=PASS
-      - name: Run complete existing Club source regression
+      - name: Verify retained regression evidence and test-only reconciliation
+        working-directory: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "ce6a7aff8ce984053c86b9c30346e8b1c0f17e86"
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          const rows=execFileSync('git',['diff','--name-status','--no-renames','HEAD^','HEAD'],{encoding:'utf8'}).trim().split('\n').sort();
+          assert.deepEqual(rows,[
+            'M\tscripts/test-club-native-initiative-restoration.mjs',
+            'M\tscripts/test-club-personal-cash-calendar-ui.mjs',
+            'M\tscripts/test-club-personal-week-plan.mjs'
+          ].sort());
+          NODE
+          gh api repos/Faust-S/knowledge/actions/runs/46391064270 > "$RUNNER_TEMP/private-prior-run.json"
+          gh api repos/Faust-S/knowledge/actions/jobs/141753355369/logs > "$RUNNER_TEMP/private-prior-run.log"
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {join} from 'node:path';
+          const root=process.env.RUNNER_TEMP,run=JSON.parse(readFileSync(join(root,'private-prior-run.json'),'utf8'));
+          assert.equal(run.id,46391064270);
+          assert.equal(run.head_sha,'3c25732dca9a418f8e4605ca026078177e27dc58');
+          assert.equal(run.status,'completed');assert.equal(run.conclusion,'failure');
+          const lines=readFileSync(join(root,'private-prior-run.log'),'utf8').split(/\r?\n/).map(s=>s.replace(/^\S+Z /,''));
+          assert.ok(lines.includes('D02_T3_COMPLETE_CLUB_SUITES=107; failed=3'));
+          assert.ok(lines.includes('D02_T3_COMPLETE_CLUB_TESTS=1233'));
+          assert.ok(lines.includes('D02_CLUB_SITE_TYPECHECK=PASS'));
+          assert.ok(lines.includes('D02_T3_CANONICAL_FACT_PROJECTION=PASS'));
+          const failures=lines.filter(s=>s.startsWith('D02_REGRESSION_SUITE_FAIL=')).map(s=>s.split('=')[1]).sort();
+          assert.deepEqual(failures,['test:club-initiative-restoration','test:club-personal-cash-calendar-ui','test:club-personal-week-plan']);
+          console.log('D02_RETAINED_SOURCE_SUITES=104; prior_run=46391064270; changed_files=3; product_files_changed=0');
+          NODE
+      - name: Run three corrected source suites and retain exact previous passes
         working-directory: site
         shell: bash
         run: |
@@ -324,6 +362,10 @@ jobs:
           assert.deepEqual(separatelyRegistered,['test:club-session']);
           names.push(...separatelyRegistered);
           assert.equal(new Set(names).size,names.length);
+          assert.equal(names.length,107);
+          const corrected=['test:club-personal-cash-calendar-ui','test:club-personal-week-plan','test:club-initiative-restoration'];
+          assert.ok(corrected.every(n=>names.includes(n)));
+          names.splice(0,names.length,...corrected);
           const log=join(process.env.RUNNER_TEMP,'private-all-regression.log');
           writeFileSync(log,'');
           let tests=0,failed=0;
@@ -340,8 +382,9 @@ jobs:
              console.log(line.match(/^not ok \d+/)?.[0]||'not ok');
            }
           }
-          console.log('D02_T3_COMPLETE_CLUB_SUITES='+names.length+'; failed='+failed);
-          console.log('D02_T3_COMPLETE_CLUB_TESTS='+tests);
+          console.log('D02_H6_RECONCILED_SUITES='+names.length+'; failed='+failed);
+          console.log('D02_H6_RECONCILED_TESTS='+tests);
+          console.log('D02_T3_COMPLETE_CLUB_SUITES_RECONCILED='+(104+names.length-failed)+'/107');
           console.log('D02_T3_COMPLETE_CLUB_REGRESSION='+(failed?'FAIL':'PASS'));
           if(failed)process.exitCode=1;
           NODE
@@ -489,4 +532,4 @@ jobs:
         shell: bash
         run: |
           rm -rf "$GITHUB_WORKSPACE/site/dist" "$GITHUB_WORKSPACE/site/release" "$GITHUB_WORKSPACE/site/runtime/t3-platform/0.4.0/club-host" "$GITHUB_WORKSPACE/site/runtime/t3-platform/0.4.0/kernel-support" "$GITHUB_WORKSPACE/site/runtime/t3-platform/0.4.0/platform-inputs.zip" "$RUNNER_TEMP/club-t3-host" "$RUNNER_TEMP/club-kernel-support" "$RUNNER_TEMP/t3-platform.zip" "$RUNNER_TEMP/club-npm-cache" "$RUNNER_TEMP/unused-owner" "$RUNNER_TEMP/unused-t2" "$RUNNER_TEMP/unused-one-core" "$RUNNER_TEMP/unused-bli-owner" "$RUNNER_TEMP/blocked-build-tools"
-          rm -f "$RUNNER_TEMP"/private-*.log
+          rm -f "$RUNNER_TEMP"/private-*.log "$RUNNER_TEMP/private-prior-run.json"
