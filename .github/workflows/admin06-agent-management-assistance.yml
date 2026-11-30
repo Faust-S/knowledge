@@ -10,7 +10,8 @@ concurrency:
   group: admin06-agent-management-assistance-source
   cancel-in-progress: false
 env:
-  AGENT_PIN: 'a6d64b0647c4c0863b5dd078501f0c5b9365aedb'
+  AGENT_PIN: 'a984950fed49c6ceac76437563d989e2ab56d1ac'
+  T3_PIN: 'acd2bbfbe81b147fd91b1a78da83a884eccdd803'
   PYTHONDONTWRITEBYTECODE: '1'
   PYTHONUTF8: '1'
 jobs:
@@ -24,6 +25,14 @@ jobs:
           ref: ${{ env.AGENT_PIN }}
           path: private-agent
           token: ${{ secrets.AGENT || secrets.DOMEN || secrets.T3 }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: ${{ env.T3_PIN }}
+          path: private-t3
+          token: ${{ secrets.T3 || secrets.DOMEN }}
           persist-credentials: false
           show-progress: false
       - uses: actions/setup-node@v4
@@ -43,6 +52,82 @@ jobs:
           node --test tests/t3_original_management_assistance.test.mjs >"$log" 2>&1 || { echo MANAGEMENT_ADAPTER_TEST_FAIL; exit 1; }
           grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log"
           echo MANAGEMENT_ADAPTER_PASS
+      - name: Original T3 analysis authority and exact installed owner staging
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private-t3 rev-parse HEAD)" = "$T3_PIN"
+          log="$RUNNER_TEMP/agent-management-checks/t3.log"
+          (cd private-t3; node --check interop/runtime.mjs && node --test tests/management-analysis-admission.test.mjs) >"$log" 2>&1 || { echo ORIGINAL_T3_ANALYSIS_FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+
+        working-directory: private-agent
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/agent-management-checks/python.log"
+          python -m py_compile runtime/t3_management_analysis.py runtime/t3_original_employee_port.py runtime/daily_driver_engine.py cells/interaction_surface.py >"$log" 2>&1 || { echo MANAGEMENT_PYTHON_SYNTAX_FAIL; exit 1; }
+          for pattern in test_agent06_corporate_t3_employee.py test_agent067_management_assistance.py test_agent067_management_analysis.py test_agent06_t3_setup_payload.py; do
+            python -m unittest discover -s tests -p "$pattern" >"$log" 2>&1 || { echo "PYTHON_QUALIFICATION_FAIL:$pattern"; grep -E '^(FAIL|ERROR): test_[a-zA-Z0-9_]+ |^Ran [0-9]+ tests? in [0-9.]+s$' "$log" || true; exit 1; }
+            echo "$pattern"
+            grep -E '^Ran [0-9]+ tests? in [0-9.]+s$|^OK$' "$log"
+          done
+      - name: Desktop exact workflow regression, TypeScript and core build
+        working-directory: private-agent/desktop
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/agent-management-checks/desktop.log"
+          npm ci --ignore-scripts --no-audit --no-fund >"$log" 2>&1 || { echo DESKTOP_DEPS_FAIL; exit 1; }
+          node --test tests/corporate-work-flow.test.mjs >"$log" 2>&1 || { echo DESKTOP_WORKFLOW_TEST_FAIL; grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true; exit 1; }
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log"
+          npx --no-install tsc --noEmit >"$log" 2>&1 || { echo DESKTOP_TYPECHECK_FAIL; grep -oE '^src/[a-zA-Z0-9_.\/-]+\([0-9]+,[0-9]+\): error TS[0-9]+' "$log" | head -40 || true; exit 1; }
+          echo DESKTOP_TYPECHECK_PASS
+          npm run build:core >"$log" 2>&1 || { echo DESKTOP_CORE_BUILD_FAIL; exit 1; }
+          echo DESKTOP_CORE_BUILD_PASS
+      - name: Remove private checkout and all detailed local logs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private-agent" "$GITHUB_WORKSPACE/private-t3" "$RUNNER_TEMP/agent-management-checks"
+          test ! -e "$GITHUB_WORKSPACE/private-agent"
+          test ! -e "$GITHUB_WORKSPACE/private-t3"
+          test ! -e "$RUNNER_TEMP/agent-management-checks"
+          echo PRIVATE_SOURCE_NOT_PUBLISHED
+ "$log"
+          (cd private-agent; python -c 'from tools.t3_one_core_payload import prepared_original_native_employee_owner_payload,PROTECTED_HISTORY_CANDIDATE_ID; rows=prepared_original_native_employee_owner_payload("../private-t3",qualification_kernel_candidate=PROTECTED_HISTORY_CANDIDATE_ID); assert any(name.endswith("/management-analysis-admission.mjs") for name,_ in rows); print("ORIGINAL_OWNER_STAGE_PASS",len(rows))') >"$log" 2>&1 || { echo ORIGINAL_OWNER_STAGE_FAIL; exit 1; }
+          grep -E '^ORIGINAL_OWNER_STAGE_PASS [0-9]+
+        working-directory: private-agent
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/agent-management-checks/python.log"
+          for pattern in test_agent06_corporate_t3_employee.py test_agent067_management_assistance.py; do
+            python -m unittest discover -s tests -p "$pattern" >"$log" 2>&1 || { echo "PYTHON_QUALIFICATION_FAIL:$pattern"; grep -E '^(FAIL|ERROR): test_[a-zA-Z0-9_]+ |^Ran [0-9]+ tests? in [0-9.]+s$' "$log" || true; exit 1; }
+            echo "$pattern"
+            grep -E '^Ran [0-9]+ tests? in [0-9.]+s$|^OK$' "$log"
+          done
+      - name: Desktop exact workflow regression, TypeScript and core build
+        working-directory: private-agent/desktop
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/agent-management-checks/desktop.log"
+          npm ci --ignore-scripts --no-audit --no-fund >"$log" 2>&1 || { echo DESKTOP_DEPS_FAIL; exit 1; }
+          node --test tests/corporate-work-flow.test.mjs >"$log" 2>&1 || { echo DESKTOP_WORKFLOW_TEST_FAIL; grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true; exit 1; }
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log"
+          npx --no-install tsc --noEmit >"$log" 2>&1 || { echo DESKTOP_TYPECHECK_FAIL; grep -oE '^src/[a-zA-Z0-9_.\/-]+\([0-9]+,[0-9]+\): error TS[0-9]+' "$log" | head -40 || true; exit 1; }
+          echo DESKTOP_TYPECHECK_PASS
+          npm run build:core >"$log" 2>&1 || { echo DESKTOP_CORE_BUILD_FAIL; exit 1; }
+          echo DESKTOP_CORE_BUILD_PASS
+      - name: Remove private checkout and all detailed local logs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private-agent" "$RUNNER_TEMP/agent-management-checks"
+          test ! -e "$GITHUB_WORKSPACE/private-agent"
+          test ! -e "$RUNNER_TEMP/agent-management-checks"
+          echo PRIVATE_SOURCE_NOT_PUBLISHED
+ "$log"
       - name: Existing Python Task route and optional management source
         working-directory: private-agent
         shell: bash
