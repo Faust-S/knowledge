@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "eeb6ecd6fef90f932d4178e458b88f50e2b02292",
+  "profile": "hop-four-lights-letter",
+  "revisions": {
+    "site": "0f8023b26c72cb622bc96dce97ae95ab6906d263",
+    "subject": "9f209ee0f3c55a896c9d457cb08b80aae8b08d06",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
