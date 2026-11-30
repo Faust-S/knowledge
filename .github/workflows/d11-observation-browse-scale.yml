@@ -1,0 +1,102 @@
+name: D11 observation browse scale qualification
+on:
+  push:
+    branches: ['ci/once/d11-observation-browse-scale/**']
+    paths: ['.github/ci-requests/d11-observation-browse-scale.json']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit exact source request
+        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-observation-browse-scale --profile observation-browse-scale --revision domain=7d894863ff6cd637e5cd2edcded4635c9e96a310 --revision site=55f64f4c18cb0f7b6be086774ceb986a11753344
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics.ru
+          ref: 55f64f4c18cb0f7b6be086774ceb986a11753344
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics
+          ref: 7d894863ff6cd637e5cd2edcded4635c9e96a310
+          token: ${{ secrets.DOMEN }}
+          path: domain
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact revisions and external mirrors
+        shell: bash
+        run: |
+          set -eu
+          test "$(git -C site rev-parse HEAD)" = "55f64f4c18cb0f7b6be086774ceb986a11753344"
+          test "$(git -C domain rev-parse HEAD)" = "7d894863ff6cd637e5cd2edcded4635c9e96a310"
+          python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          m=json.loads(Path('site/runtime/d11-module/operations/source.json').read_text())
+          assert m['sourceCommit']=='7d894863ff6cd637e5cd2edcded4635c9e96a310'
+          assert len(m['files'])==55
+          for row in m['files']:
+              src=subprocess.check_output(['git','-C','domain','rev-parse','HEAD:'+row['sourcePath']],text=True).strip()
+              dst=subprocess.check_output(['git','-C','site','hash-object',row['localPath']],text=True).strip()
+              assert src==dst==row['blob']
+          print('external operational mirrors: 55/55 PASS')
+          PY
+      - name: Install locked dependencies
+        working-directory: site
+        shell: bash
+        run: |
+          if npm ci --no-audit --no-fund > /tmp/d11-install.log 2>&1; then echo 'npm ci PASS'; else echo 'npm ci FAIL'; exit 1; fi
+      - name: Native site regression and types
+        working-directory: site
+        shell: bash
+        run: |
+          set +e
+          node --experimental-strip-types --test --test-reporter=tap tests/*.test.mjs >/tmp/d11-tests.log 2>&1
+          tests=$?
+          grep -E '^# D11_BROWSE_MODEL orders=[0-9]+ positions=[0-9]+ bytes=[0-9]+ prepare_ms=[0-9]+ readback_ms=[0-9]+ index_ms=[0-9]+ searches_100_ms=[0-9]+$' /tmp/d11-tests.log || true
+          grep -E '^# (tests|suites|pass|fail|cancelled|skipped|todo|duration_ms) [0-9.]+' /tmp/d11-tests.log || true
+          sed -nE 's/^not ok ([0-9]+).*/failed case \1/p' /tmp/d11-tests.log
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          files=sorted(Path('tests').glob('*.test.mjs'))
+          lines=Path('/tmp/d11-tests.log').read_text(errors='replace').splitlines()
+          for i,line in enumerate(lines):
+              m=re.match(r'^not ok (\d+)',line)
+              if not m: continue
+              block=[]
+              for v in lines[i+1:]:
+                  if v.startswith('# Subtest:') or re.match(r'^(ok|not ok) \d+',v): break
+                  block.append(v)
+              for v in block:
+                  n=re.search(r'[/\\]tests[/\\]([\w.-]+\.test\.mjs):(\d+):(\d+)',v)
+                  if n:
+                      ix=next((k+1 for k,f in enumerate(files) if f.name==n.group(1)),0)
+                      print('failed coordinate',m.group(1),ix,n.group(2),n.group(3))
+                      break
+              for v in block:
+                  e=re.match(r'^\s*(?:error|code|name):\s*[\x27\x22]?(AssertionError|TypeError|ReferenceError|ERR_ASSERTION|ERR_TEST_FAILURE|SyntaxError)\b',v)
+                  if e: print('failure kind',m.group(1),e.group(1))
+          PY
+          npx --no-install tsc --noEmit --pretty false >/tmp/d11-types.log 2>&1
+          types=$?
+          if [ "$types" -eq 0 ]; then echo 'TypeScript PASS'; else echo 'TypeScript FAIL'; grep -Eo 'error TS[0-9]+' /tmp/d11-types.log | sort | uniq -c; fi
+          node --experimental-strip-types --test --test-reporter=tap tests/d11-snapshot-table-import.test.mjs >/tmp/d11-journeys.log 2>&1
+          journeys=$?
+          echo 'CSV documentary entry:'
+          grep -E '^# (tests|pass|fail|skipped|cancelled) [0-9]+' /tmp/d11-journeys.log || true
+          sed -nE 's/^not ok ([0-9]+).*/failed CSV case \1/p' /tmp/d11-journeys.log
+          rm -f /tmp/d11-install.log /tmp/d11-tests.log /tmp/d11-types.log /tmp/d11-journeys.log
+          test "$tests" -eq 0 && test "$types" -eq 0 && test "$journeys" -eq 0
