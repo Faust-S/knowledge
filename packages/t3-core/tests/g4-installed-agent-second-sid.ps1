@@ -206,10 +206,16 @@ try {
       Where-Object {$_.Directory.Name -ceq 't3-one-core'})
     if($receipts.Count -ne 1){throw 'GUEST_ORIGINAL_KERNEL_RECEIPT_MISSING'}
     $receipt=Get-Content -LiteralPath $receipts[0].FullName -Raw|ConvertFrom-Json
-    if($receipt.original_kernel_candidate_artifact -cne $candidate.artifactId -or
+    if($receipt.schema -cne 'iwxa.t3.signed-control-one-dist/1' -or
+       $receipt.original_qualified_artifact -ne $null -or
+       $receipt.original_kernel_candidate_artifact -cne $candidate.artifactId -or
        $receipt.original_kernel_candidate_archive_sha256 -cne $candidate.archiveSha256 -or
+       $receipt.original_kernel_release_accepted -isnot [bool] -or
        $receipt.original_kernel_release_accepted -ne $false -or
-       $receipt.production_activation -ne $false){
+       $receipt.original_protected_history_read_registered -ne $true -or
+       $receipt.original_protected_history_write_activated -ne $false -or
+       $receipt.original_agent_d6_schema_registered -ne $true -or
+       $receipt.original_admin_d3_schema_registered -ne $false){
       throw 'GUEST_ORIGINAL_KERNEL_CANDIDATE_MISMATCH'
     }
     $dist=Join-Path $receipts[0].Directory.Parent.FullName 't3-one-dist'
