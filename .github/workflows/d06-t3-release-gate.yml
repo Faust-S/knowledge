@@ -11,14 +11,14 @@ permissions:
   contents: read
 jobs:
   qualify:
-    name: D06 Russian cases exact corrected source and T3 qualification
+    name: D06 Russian cases visual contract and complete T3 qualification
     runs-on: ubuntu-latest
     timeout-minutes: 150
     permissions:
       contents: read
     env:
-      SITE: '39cbc55dd61f46a8f0ffc6a187e57a407a9f7957'
-      SITE_TREE: '261b03f737c55dcb4f6905e56b74f8dd65076fda'
+      SITE: '178325d1ccf3822ec7e1eb6ee85ba48cb590f1d1'
+      SITE_TREE: '7bdd44c589f4e4b4d38618fa5484d6b0a4347157'
       OWNER: '4df21492e6fd92d40f483b553e2a968f455dd7b1'
       OWNER_TREE: 'ad5be3ca41d55868c46bfa5e7487777fe7e0c9b7'
       CORE: '55bce290ae6ae46504ce3952112d9ec80792b2a3'
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: '39cbc55dd61f46a8f0ffc6a187e57a407a9f7957'
+          ref: '178325d1ccf3822ec7e1eb6ee85ba48cb590f1d1'
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
@@ -161,6 +161,9 @@ jobs:
               except Exception: print('D06_LAST_NPM_SCRIPT_UNAVAILABLE',name)
               for index,mark in enumerate(('AssertionError','TimeoutError','ReferenceError','TypeError','ERR_MODULE_NOT_FOUND','ERR_ASSERTION','ENOSPC','ENOMEM','SIGKILL','ERR_PNPM','ERR_ELECTRON','Error:')):
                   if mark in s: print('D06_FAILURE_KIND',name,index)
+              if name=='SOURCE_VISUAL_CONTRACT':
+                  for rule in sorted(set(re.findall(r'^  - \[(\d{1,2})\]',s,re.M)),key=int):
+                      if 1<=int(rule)<=16: print('D06_VISUAL_RULE_FAILURE',rule)
               if name=='LINT_DIAGNOSTIC':
                   try:
                       for row in json.loads(s):
@@ -196,6 +199,7 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SITE"
           test "$(git rev-parse HEAD:src/services/cases/russia-cleaning.ts)" = "be60168fc6a7b7b4cb30a2cc04ff4e7cea6dca84"
+          test "$(git rev-parse HEAD:src/components/cases/RussiaBakeryCase.tsx)" = "f30b28ce28ee45ba590d545e6d1fa5cbde417c8e"
           test "$(git rev-parse HEAD:src/rules/russia-washer-example.ts)" = "188b4a866411555cf98aefc27069ad299205ecbc"
           test "$(git -C "$GITHUB_WORKSPACE/private/domain" rev-parse HEAD:src/rules/russia-washer-example.ts)" = "69223b83cd25f21c5e56aca48bd2ed665e11ad8b"
           test "$(git rev-parse HEAD:src/services/capacity-quantity/russia-bakery-example.ts)" = "fb2cd6e9f2d2751945031b45f7c31ac151225c36"
@@ -215,7 +219,7 @@ jobs:
           JS
           node "$GITHUB_WORKSPACE/pipeline/.github/d06/check-clean-subject.mjs"
           echo D06_Q_RETAINED_FORMAT_TREE=PASS
-          echo D06_Q_TYPE_CORRECTION_SCOPE=PASS
+          echo D06_Q_CORRECTED_SOURCE_PINS=PASS
       - name: Verify canonical skill projection and released platform
         working-directory: private/site
         shell: bash
@@ -244,7 +248,28 @@ jobs:
           failed=0
           source_ok=0
           build_ok=0
-          if run_stage SOURCE_CHECK npm run check; then
+          # The exact original npm check chain, with every subcheck reported.
+          # Continue through independent source checks on failure; none may be omitted.
+          node --input-type=module <<'JS'
+          import {readFileSync} from "node:fs";
+          const scripts=JSON.parse(readFileSync("package.json","utf8")).scripts;
+          const checks=["check:package","check:playwright-cli","check:type","check:lint","check:registry","check:schemas","check:session-docs","check:contracts","check:adapter-boundary","check:service-save-api","check:e2e-antipatterns","check:design-system","check:visual-contract"];
+          if(scripts.check!==checks.map(name=>"npm run "+name).join(" && ")||
+            checks.some(name=>typeof scripts[name]!=="string"||!scripts[name].trim())){
+            console.error("D06_Q_SOURCE_CHAIN=FAIL");
+            process.exit(1);
+          }
+          console.log("D06_Q_SOURCE_CHAIN=PASS");
+          JS
+          source_failed=0
+          for check in check:package check:playwright-cli check:type check:lint check:registry check:schemas check:session-docs check:contracts check:adapter-boundary check:service-save-api check:e2e-antipatterns check:design-system check:visual-contract; do
+            stage="${check#check:}"
+            stage="${stage//-/_}"
+            stage="SOURCE_${stage^^}"
+            run_stage "$stage" npm run "$check" || source_failed=1
+          done
+          if [ "$source_failed" -eq 0 ]; then
+            echo D06_Q_SOURCE_CHECK=PASS
             source_ok=1
             run_stage SUBJECT_TEST npm run test || failed=1
             if run_stage STATIC_BUILD npm run build:static; then
@@ -264,12 +289,11 @@ jobs:
             fi
           else
             failed=1
+            echo D06_Q_SOURCE_CHECK=FAIL
             echo D06_Q_SUBJECT_TEST=NOT_RUN
             echo D06_Q_STATIC_BUILD=NOT_RUN
             echo D06_Q_STATIC_CHECK=NOT_RUN
             echo D06_Q_STATIC_E2E=NOT_RUN
-            run_stage TYPE_DIAGNOSTIC npm run --silent check:type || true
-            run_stage LINT_DIAGNOSTIC npm run --silent check:lint -- --format json || true
           fi
           if [ -f "$RUNNER_TEMP/d06-e2e.private.json" ]; then
             node "$GITHUB_WORKSPACE/pipeline/.github/d06/browser-result-summary.mjs" "$RUNNER_TEMP/d06-e2e.private.json" || failed=1

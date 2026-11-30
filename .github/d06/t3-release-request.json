@@ -1,13 +1,13 @@
 {
   "schema": "IWXA_D06_T3_QUALIFICATION/1",
-  "site": "39cbc55dd61f46a8f0ffc6a187e57a407a9f7957",
-  "siteTree": "261b03f737c55dcb4f6905e56b74f8dd65076fda",
+  "site": "178325d1ccf3822ec7e1eb6ee85ba48cb590f1d1",
+  "siteTree": "7bdd44c589f4e4b4d38618fa5484d6b0a4347157",
   "owner": "4df21492e6fd92d40f483b553e2a968f455dd7b1",
   "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
   "coreTree": "a47dcb97a932a9cc77b8870fdbba87bedd349ab3",
   "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
   "archive": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
-  "profile": "t3-040-russian-cases-046-050-exact-type-correction-static-native",
-  "attempt": 2,
+  "profile": "t3-040-russian-cases-046-050-visual-contract-corrected-static-native",
+  "attempt": 3,
   "ownerTree": "ad5be3ca41d55868c46bfa5e7487777fe7e0c9b7"
 }
