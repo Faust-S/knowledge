@@ -1,0 +1,16 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "site": "d214e951b92aab59bbeb5956d94bf4f25a57820e",
+  "siteTree": "e0ca686f9462ba4d5b31c46fb738309840f02d5f",
+  "owner": "4df21492e6fd92d40f483b553e2a968f455dd7b1",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "coreTree": "a47dcb97a932a9cc77b8870fdbba87bedd349ab3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "archive": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+  "profile": "t3-040-russian-cases-046-050-formatted-static-native",
+  "attempt": 1,
+  "ownerTree": "ad5be3ca41d55868c46bfa5e7487777fe7e0c9b7",
+  "workflow": "d06-t3-release-gate",
+  "prepared": "965a51d66576e2c4a854f4f927c1dadd89b60a99",
+  "reason": "Consolidated Russian case qualification: exact five fixtures, formatting-only replay, full static regression and original T3"
+}
