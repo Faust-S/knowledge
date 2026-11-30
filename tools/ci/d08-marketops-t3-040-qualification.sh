@@ -21,12 +21,12 @@ gate() {
 }
 case "${1:-}" in
  source)
-  test "$(git -C 'domain' rev-parse HEAD)" = '9f3ad5cab1519910ba3e5d254246582bd64fdde1'
-test "$(git -C 'site' rev-parse HEAD)" = 'e2454fdc0b55b0a663d0e7957ae8a1ceb1869eda'
+  test "$(git -C 'domain' rev-parse HEAD)" = '522b6295517744ac649d3f90da1859e95e38d5dd'
+test "$(git -C 'site' rev-parse HEAD)" = '15c8cae1b0d75a6dd8b88ea8e11734376dea2773'
 test "$(git -C 't3' rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
 test "$(git -C 'assistant' rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
 test "$(git -C 't2' rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
-  test "$(git -C site rev-parse HEAD^{tree})" = '705e8f560c08ccd0b4d5226fca54b1b94fece364'
+  test "$(git -C site rev-parse HEAD^{tree})" = 'a15c75ed0a61aae4aa758c70a6b94796f7f19ee1'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core/src)" = 'ea6458132b8068102d90c63e6d37b100eafd26dc'
   test "$(git -C d06-site rev-parse HEAD)" = '13aa40468b69d5da90dc793a11b9ed34b4726165'
@@ -46,9 +46,9 @@ for path,blob in a.items():
         if p in b:
             assert blob==b[p],"D08_MIRROR_MISMATCH"
             n+=1
-assert n==158,"D08_MIRROR_COUNT"
+assert n==172,"D08_MIRROR_COUNT"
 assert a["model/domain-assistant-skills.json"]==b["public/assets/d08-assistant-skills.json"]
-print("D08_CANONICAL_MIRRORS=158/158 PASS")
+print("D08_CANONICAL_MIRRORS=172/172 PASS")
 PY
   cd domain
   gate SUBJECT node --test tests/*.test.mjs
@@ -69,6 +69,8 @@ PY
   gate PASSPORT npm run test:d08:project-passport
   gate TYPES npm run check:types
   gate ADAPTERS npm run test:d08:adapters
+  gate RETENTION_AND_CLEANLINESS npm run test:d08:t3:retention
+  gate PRERENDER_UNIT npm run test:d08:prerender
   source_status=0
   gate HOSTING_UNIT python -m unittest discover -s tests -p test_package_hosting.py || source_status=1
   gate LOCK npm run check:npm-lock || source_status=1
@@ -154,6 +156,7 @@ PY
   gate RETAIN_INPUTS npm run retain:t3:inputs -- "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$archive"
   gate RETAIN_READBACK npm run check:t3:retained
   gate DIST npm run build
+  gate LOCAL_LINKS npm run check:links
   echo D08_NORMAL_BUILD_T3=PASS
   python - "$GITHUB_WORKSPACE/site/dist" <<'PY'
 from pathlib import Path
@@ -168,7 +171,7 @@ print("D08_OFFLINE_DECLARED_FILES="+str(len(m["files"])))
 print("D08_PRODUCT_ACCEPTED=false")
 PY
   hosting_status=0
-  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head e2454fdc0b55b0a663d0e7957ae8a1ceb1869eda --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || hosting_status=$?
+  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 15c8cae1b0d75a6dd8b88ea8e11734376dea2773 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || hosting_status=$?
   if test "$hosting_status" -eq 0; then
   python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY'
 import json,sys
