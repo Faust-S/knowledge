@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "80663b38e6afe260455685a79091ea7131d30769",
+  "profile": "hop-atomic-painting-composition",
+  "revisions": {
+    "site": "dac70745dfc9f61878b98d8669665d0322bdbcdb",
+    "subject": "9f5294ad97ff034ab0cf77946e4a2ac132b5a9fd",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
