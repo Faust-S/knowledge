@@ -597,7 +597,7 @@ export function createOriginalEmployeeEnrollmentOwner({
     check(decision.allowed===true&&decision.outcome==='PERMITTED',
       'T3_EMPLOYEE_TASK_MANAGER_NOT_AUTHORIZED');
     const ttlSeconds=Math.min(authority.maxTtlSeconds,86400,
-      ...(delegated?[timestamp(assignment.expiresAt),timestamp(holder.workGrant.payload.expiresAt),
+      ...(delegated?[timestamp(assignment.expiresAt),timestamp(saved.grants[holder.grantIds.work].payload.expiresAt),
         timestamp(saved.policy.keys[holder.credentialPublicKeyRef].expiresAt),
         timestamp(saved.policy.keys[enrolled.credentialPublicKeyRef].expiresAt)]
         .map(until=>Math.floor((until-at)/1000)):[]),
@@ -1139,7 +1139,7 @@ export function createOriginalEmployeeEnrollmentOwner({
           g.evidenceRefs.includes('management-holder-credential:'+holder.credentialPublicKeyRef)&&
           g.evidenceRefs.includes('employee-credential:'+target.credentialPublicKeyRef)&&
           timestamp(g.expiresAt)<=timestamp(saved.grants[assignment].payload.expiresAt)&&
-          timestamp(g.expiresAt)<=timestamp(holder.workGrant.payload.expiresAt)&&
+          timestamp(g.expiresAt)<=timestamp(saved.grants[holder.grantIds.work].payload.expiresAt)&&
           timestamp(g.expiresAt)<=timestamp(target.workGrant.payload.expiresAt),
           'T3_EMPLOYEE_TASK_DELEGATED_GRANT_SCOPE_CHANGED');
         verifyRecord(env,saved.policy,at,'GRANT');verifiedChain(g.id,saved,at);
