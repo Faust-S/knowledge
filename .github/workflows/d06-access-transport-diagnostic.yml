@@ -1,0 +1,63 @@
+{
+  "name": "D06 read-only access and public synthetic transport diagnostic",
+  "on": {
+    "push": {
+      "branches": [
+        "ci/once/d06-access-transport-diagnostic/20261130-a"
+      ],
+      "paths": [
+        ".github/ci-requests/d06-access-transport-diagnostic.json"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "d06-access-transport-diagnostic",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "diagnostic": {
+      "if": "github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == '1'",
+      "runs-on": "ubuntu-latest",
+      "timeout-minutes": 8,
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "fetch-depth": 2,
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Confirm one deliberate synthetic diagnostic request",
+          "shell": "bash",
+          "run": "set -euo pipefail\npython3 - <<'PY'\nimport json, os, subprocess\nfrom pathlib import Path\npath='.github/ci-requests/d06-access-transport-diagnostic.json'\np=json.loads(Path(path).read_text())\ne=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())\nhead=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()\nparent=subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()\nassert os.environ['GITHUB_REPOSITORY']=='Faust-S/knowledge'\nassert os.environ['GITHUB_REF']=='refs/heads/ci/once/d06-access-transport-diagnostic/20261130-a'\nassert os.environ['GITHUB_RUN_ATTEMPT']=='1'\nassert e['after']==head and e['before']==parent and e['ref']==os.environ['GITHUB_REF']\nassert not any(e[x] for x in ('created','deleted','forced'))\nassert p=={'schema':'IWXA_CI_ONCE/1','profile':'d06-read-only-access-public-fixture','prepared':parent,'attempt':1}\nassert subprocess.check_output(['git','diff','--name-status','--no-renames',parent,head],text=True).strip()=='A\\t'+path\nprint('D06_DIAGNOSTIC_REQUEST=PASS')\nPY"
+        },
+        {
+          "name": "Probe only the read stages preceding the denied REST write",
+          "shell": "bash",
+          "env": {
+            "GH_TOKEN": "${{ secrets.DOMEN }}"
+          },
+          "run": "set -euo pipefail\nset +x\npython3 - <<'PY'\nimport json, os, urllib.request, urllib.error\nfrom urllib.parse import quote\nroot='https://api.github.com/repos/Faust-S/komplektovod.ru'\nbranch='test/2026-11-25-d06-t3-production-inputs-ready'\nbase='be7e994af3aba9837d6ee2c3ce17373e47dd1cdc'\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self,*args,**kwargs):\n        return None\nopener=urllib.request.build_opener(NoRedirect)\ntoken=os.environ.get('GH_TOKEN','')\nif not token:\n    print('D06_TOKEN_PRESENT=NO')\n    raise SystemExit(1)\nprint('D06_TOKEN_PRESENT=YES')\ndef get(label,suffix):\n    req=urllib.request.Request(root+suffix,headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},method='GET')\n    try:\n        with opener.open(req,timeout=30) as response:\n            value=json.load(response)\n            print('D06_GET_'+label+'=HTTP_'+str(response.status))\n            if label=='REPO':\n                scopes=response.headers.get('X-OAuth-Scopes')\n                print('D06_CLASSIC_REPO_SCOPE='+('NOT_RETURNED' if scopes is None else 'PRESENT' if 'repo' in [x.strip() for x in scopes.split(',')] else 'ABSENT'))\n            return value\n    except urllib.error.HTTPError as error:\n        print('D06_GET_'+label+'=HTTP_'+str(error.code))\n    except Exception:\n        print('D06_GET_'+label+'=UNAVAILABLE')\n    return {}\nrepo=get('REPO','')\nprint('D06_REPO_SCOPE='+('PASS' if repo.get('full_name')=='Faust-S/komplektovod.ru' and repo.get('private') is True else 'UNCONFIRMED'))\nprint('D06_METADATA_PUSH='+('TRUE' if repo.get('permissions',{}).get('push') is True else 'UNCONFIRMED'))\nb=get('BRANCH','/branches/'+quote(branch,safe=''))\nprint('D06_BRANCH_POLICY='+('UNPROTECTED' if b.get('name')==branch and b.get('protected') is False else 'UNCONFIRMED'))\nr=get('REF','/git/ref/heads/'+quote(branch,safe='/'))\nprint('D06_REF_UNCHANGED='+('PASS' if r.get('object',{}).get('sha')==base else 'UNCONFIRMED'))\nc=get('COMMIT','/git/commits/'+base)\ntree=c.get('tree',{}).get('sha','')\nif isinstance(tree,str) and len(tree)==40 and all(x in '0123456789abcdef' for x in tree):\n    t=get('TREE','/git/trees/'+tree+'?recursive=1')\n    print('D06_TREE_READ='+('PASS' if t.get('truncated') is False else 'UNCONFIRMED'))\nelse:\n    print('D06_GET_TREE=NOT_RUN')\nprint('D06_WRITE_ATTEMPTS=0')\nPY"
+        },
+        {
+          "name": "Create only known public synthetic fixture",
+          "shell": "bash",
+          "run": "set -euo pipefail\nmkdir \"$RUNNER_TEMP/d06-public-fixture\"\nprintf '%s\\n' 'D06_PUBLIC_TRANSPORT_FIXTURE_V1' > \"$RUNNER_TEMP/d06-public-fixture/fixture.txt\"\nsha256sum \"$RUNNER_TEMP/d06-public-fixture/fixture.txt\" | cut -d' ' -f1\necho D06_PRIVATE_OUTPUT_UPLOADS=0"
+        },
+        {
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "d06-public-transport-fixture",
+            "path": "${{ runner.temp }}/d06-public-fixture/fixture.txt",
+            "if-no-files-found": "error",
+            "retention-days": 1
+          }
+        }
+      ]
+    }
+  }
+}
