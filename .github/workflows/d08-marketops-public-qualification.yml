@@ -1,0 +1,57 @@
+name: D08 MarketOps public frontend qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: ['ci/once/d08-marketops-public-qualification/**']
+    paths: ['.github/ci-requests/d08-marketops-public-qualification.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d08-marketops-release-qualification
+  cancel-in-progress: false
+jobs:
+  public-frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit exactly one frontend-only request
+        run: |
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-public-qualification --profile frontend-only-no-domain-acceptance --revision site=62b2e85ff403333f08fd5b9cc83f8107b613582c --reason qualify-public-dependency-pruning-and-route-loading
+      - name: Confirm existing site read permission only
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        run: |
+          test -n "$GH_TOKEN"
+          if ! gh api repos/Faust-S/market-ops.ru --jq '.id' >/dev/null 2>"$RUNNER_TEMP/d08-public-scope.log"; then
+            echo D08_SITE_READ_SCOPE=FAIL
+            code="$(grep -oE 'HTTP (401|403|404|429|5[0-9][0-9])' "$RUNNER_TEMP/d08-public-scope.log" | head -n 1 | cut -d' ' -f2 || true)"
+            echo "D08_SITE_READ_SCOPE_HTTP=${code:-UNKNOWN}"
+            exit 1
+          fi
+          echo D08_SITE_READ_SCOPE=PASS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops.ru
+          ref: 62b2e85ff403333f08fd5b9cc83f8107b613582c
+          path: site
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Qualify public dependency graph, static app and observed route resources
+        run: bash tools/ci/d08-marketops-public-qualification.sh
+      # This isolated check is not a T3 candidate and publishes no files.
+      - name: Remove private checkout and transient evidence
+        if: always()
+        run: |
+          rm -rf -- "$GITHUB_WORKSPACE/site"
+          rm -f -- "$RUNNER_TEMP"/d08-public-*.log
