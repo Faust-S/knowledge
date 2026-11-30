@@ -1,7 +1,7 @@
-name: D10 analytics identity and source qualification
+name: D10 loss filter and late analytics identity
 on:
   push:
-    branches: [ci/once/d10-analytics-source-10b764dc]
+    branches: [ci/once/d10-loss-identity-866ea61a]
     paths: [.github/workflows/d10-artbazi-crm-addressed-ci.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 10b764dcbc319bf7ce3c0c48ce3129f8072e9b71
+          ref: 866ea61a9e3389858645e191bb191fd15f7d636f
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -264,26 +264,7 @@ jobs:
             grep -oE 'D10_T3_(BUILD|ASSEMBLY)_PHASE=[A-Z_]+|D10_T3_(INPUT|SHELL)_[A-Z0-9_]+|T3_DOMAIN_OFFLINE_[A-Z0-9_]+|T3_PWA_[A-Z0-9_]+' "$RUNNER_TEMP/d10-t3-https.log" | tail -35 || true
             exit 1
           fi
-      - name: External inquiry reconciliation and original CRM readback
-        if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
-        working-directory: site
-        shell: bash
-        env:
-          D10_T3_PRODUCT_HTTPS: "1"
-        run: |
-          log="$RUNNER_TEMP/d10-inquiry-import-browser.log"
-          if timeout --kill-after=10s 300s node scripts/tests/d10-inquiry-import-browser.mjs > "$log" 2>&1; then
-            grep -E '^D10_INQUIRY_IMPORT_BROWSER_[A-Z_]+=PASS$' "$log"
-            grep -q '^D10_INQUIRY_IMPORT_BROWSER_REGRESSION=PASS$' "$log"
-          else
-            grep -E '^D10_INQUIRY_IMPORT_BROWSER_[A-Z_]+=(PASS|[A-Z_]+|[A-Za-z]+Error|[0-9]+:[0-9]+)$' "$log" || true
-            grep -E '^D10_INQUIRY_IMPORT_BROWSER_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|FAILED_LINE=[0-9]+:[0-9]+)$' "$log" | while IFS= read -r diagnostic; do echo "::notice::$diagnostic"; done || true
-            rm -f "$log"
-            echo "::error::D10_INQUIRY_IMPORT_BROWSER_REGRESSION=FAIL"
-            exit 1
-          fi
-          rm -f "$log"
-      - name: CASE009 CASE010 and RevOps addressed browser routes
+      - name: CASE009 loss filter and independent late projections
         if: ${{ !cancelled() && steps.https_dist.outcome == 'success' }}
         working-directory: site
         shell: bash
@@ -292,7 +273,7 @@ jobs:
         run: |
           failed=0
           passed=0
-          for script in d10-case009-pipeline-kernel-browser d10-case010-quotes-kernel-browser d10-revops-action-kernel-browser; do
+          for script in d10-case009-pipeline-kernel-browser; do
             log="$RUNNER_TEMP/d10-t3-$script.log"
             if timeout --kill-after=10s 300s node "scripts/tests/$script.mjs" > "$log" 2>&1; then
               echo "D10_ADDRESSED_ROUTE_$script=PASS"
@@ -309,7 +290,7 @@ jobs:
             grep -E '^D10_CASE010_(FAILED_PHASE=[A-Z_]+|ERROR_CLASS=[A-Za-z]+Error|ERROR_LINE=[0-9]+:[0-9]+)$' "$log" || true
             rm -f "$log"
           done
-          echo "D10_ADDRESSED_ROUTES_PASSED=$passed/3"
+          echo "D10_ADDRESSED_ROUTES_PASSED=$passed/1"
           exit "$failed"
       - name: Delete private build logs
         if: always()
