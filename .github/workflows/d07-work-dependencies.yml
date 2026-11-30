@@ -1,14 +1,14 @@
-name: D07 explicit build retry after Atlas executable staging fix
+name: D07 final journey fixes and exact original build-stage qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-runtime-stage-recovery/c32a6f7c659ddf09a1531d35926097a42697ae05'
+      - 'ci/once/d07-final-journey-build/f645d05eb1e9c60eb3ec10eab3591ef7ee82de8a'
     paths:
-      - '.github/ci-requests/d07-runtime-stage-recovery.json'
+      - '.github/ci-requests/d07-final-journey-build.json'
 permissions:
   contents: read
 concurrency:
-  group: d07-runtime-stage-recovery
+  group: d07-final-journey-build
   cancel-in-progress: false
 jobs:
   source:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-runtime-stage-recovery.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-final-journey-build.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-runtime-stage-recovery.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-final-journey-build.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 explicit build retry after Atlas executable staging fix","site":"c32a6f7c659ddf09a1531d35926097a42697ae05","domain":"e6d0035b42931d62a96e83f4c7dc0333e450259a","siteTree":"7bab573cf065270ac7320cf5caa0c1ab82a34d4a","domainTree":"847f660649f57cdf8ad72dd9f800b79904f9ac1a","scope":"targeted-build-recovery","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 final journey fixes and exact original build-stage qualification","site":"f645d05eb1e9c60eb3ec10eab3591ef7ee82de8a","domain":"e6d0035b42931d62a96e83f4c7dc0333e450259a","siteTree":"08e4e868f0db325f9d2b7d8064ca0d970ac038ae","domainTree":"847f660649f57cdf8ad72dd9f800b79904f9ac1a","scope":"final-journey-build","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: c32a6f7c659ddf09a1531d35926097a42697ae05
+          ref: f645d05eb1e9c60eb3ec10eab3591ef7ee82de8a
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 2
@@ -66,8 +66,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = 'c32a6f7c659ddf09a1531d35926097a42697ae05'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '7bab573cf065270ac7320cf5caa0c1ab82a34d4a'
+          test "$(git -C private/site rev-parse HEAD)" = 'f645d05eb1e9c60eb3ec10eab3591ef7ee82de8a'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '08e4e868f0db325f9d2b7d8064ca0d970ac038ae'
           test "$(git -C private/domain rev-parse HEAD)" = 'e6d0035b42931d62a96e83f4c7dc0333e450259a'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '847f660649f57cdf8ad72dd9f800b79904f9ac1a'
           python3 - <<'PY'
@@ -114,15 +114,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = '354950e393808b81101bf48171c1a0bd426af772'
+          test "$(git rev-parse HEAD^)" = 'c32a6f7c659ddf09a1531d35926097a42697ae05'
           python3 - <<'PY'
           import subprocess
           changed=set(subprocess.check_output(['git','diff','--name-only','HEAD^','HEAD'],text=True).splitlines())
-          assert changed=={'package.json','scripts/build-d07-integrated-site.mjs','scripts/prepare-d07-t3-host.mjs','scripts/lib/d07-copy-runtime-module.mjs','scripts/tests/d07-runtime-module-docs.test.mjs'}
-          print('D07_BUILD_RECOVERY_DELTA=5/5')
+          assert changed=={'t2-site-module/uslugovod/UslugovodWorkspace.tsx','t2-site-module/uslugovod/ServiceFinalReviewPanel.tsx','t2-site-module/uslugovod/ServiceWorkDependenciesPanel.tsx','scripts/tests/d07-service-final-review.test.mjs','scripts/build-d07-integrated-site.mjs','scripts/prepare-d07-t3-host.mjs','docs/D07_T3_INDEPENDENT_ACCEPTANCE_RU.md'}
+          print('D07_BUILD_RECOVERY_DELTA=7/7')
           print('D07_SOURCE_REGRESSION_PREVIOUS=46367756950')
           PY
-          node --import tsx --test --test-concurrency=2 scripts/tests/d07-runtime-module-docs.test.mjs scripts/tests/d07-work-forecast.test.mjs scripts/tests/d07-atlas-planning-upstream.test.mjs scripts/tests/d07-t3-local-build.test.mjs scripts/tests/d07-private-release.test.mjs > "$RUNNER_TEMP/d07-regression.log" 2>&1
+          node --import tsx --test --test-concurrency=2 scripts/tests/d07-service-final-review.test.mjs scripts/tests/d07-work-dependencies.test.mjs scripts/tests/d07-service-lifecycle.test.mjs scripts/tests/d07-workspace-restore-onboarding.test.mjs scripts/tests/d07-editor-workspace-focus.test.mjs scripts/tests/d07-runtime-module-docs.test.mjs scripts/tests/d07-private-release.test.mjs scripts/tests/d07-host-module-tsx-parse.test.mjs scripts/tests/d07-source-scope-regression.test.mjs > "$RUNNER_TEMP/d07-regression.log" 2>&1
           echo D07_TARGETED_REGRESSION=PASS
       - name: Report only targeted numerical evidence and safe failure locations
         if: ${{ always() && steps.install.outcome == 'success' }}
@@ -139,6 +139,18 @@ jobs:
           for m in re.finditer(r"location: ['\"][^'\"\n]*?/(scripts/tests/[a-z0-9-]+\.test\.mjs):(\d+):(\d+)['\"]",s):
               print('D07_FAILURE_LOCATION='+m.group(1)+':'+m.group(2)+':'+m.group(3))
           PY
+      - name: TypeScript check for final navigation changes
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          if npm run check:types > "$RUNNER_TEMP/d07-types.log" 2>&1; then
+            echo D07_TYPES=PASS
+          else
+            echo D07_TYPES=FAIL
+            grep -Eo 'error TS[0-9]+' "$RUNNER_TEMP/d07-types.log" | sort -u | head -20 || true
+            exit 1
+          fi
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/T2
@@ -226,12 +238,26 @@ jobs:
               p=root/('d07-'+name+'.log')
               if not p.exists(): continue
               s=p.read_text(encoding='utf-8',errors='replace')
-              for code in sorted(set(re.findall(r'\b(?:D07_|T2_EXTERNAL_MODULE_|IWXA_|ERR_)[A-Z][A-Z_0-9]{4,90}\b',s)))[:60]:
-                  if code.startswith(('T2_EXTERNAL_MODULE_','ERR_')) or code.endswith(('_INVALID','_MISMATCH','_OVERFLOW','_MISSING','_FAILED','_INCOMPLETE','_NOT_READY','_DIRTY','_CHANGED','_REQUIRED','_SIZE','_EXTENSION')): print('D07_BUILD_DIAGNOSTIC='+code)
+              # Only explicit error lines and allowlisted code tokens. Metrics
+              # such as D07_METHOD_HOST_REVIEW_REQUIRED=123 are not failures.
+              exact={'SOURCE_PATH_ESCAPE','OUTPUT_MUST_BE_OUTSIDE_WORKTREE','OUTPUT_ALREADY_EXISTS','PREDECESSOR_AUTHORITY_MISMATCH','EXACT_PACKAGE_MISMATCH','EXACT_BASE_MISMATCH','OVERLAY_BASE_MISMATCH','SOURCE_SYMLINK','SUCCESSOR_BYTES_MISMATCH','SUCCESSOR_TREE_MISMATCH','ENOENT','EACCES','ENOSPC','ENOMEM','EEXIST','ENOTDIR','EISDIR'}
+              prefixes=('D07_','T2_','IWXA_','K035_','K036_','FACTORY2_','ERR_')
+              codes=set()
               for line in s.splitlines():
-                  if re.fullmatch(r'D07_RUNTIME_DOCUMENTS_EXCLUDED=\d+|D07_RUNTIME_RESEARCH_REPORTS_EXCLUDED=\d+|D07_INTEGRATED_[A-Z_]+=PASS|D07_PUBLIC_BUILD_STEP_(?:START|PASS)=[a-zA-Z0-9:_-]+',line):
+                  if re.search(r'(?:Error|Exception)(?:\s*\[[A-Z0-9_]+\])?:|^\s*code:\s*[\'"]|^npm (?:ERR!|error)',line):
+                      for code in re.findall(r'\b[A-Z][A-Z_0-9]{3,100}\b',line):
+                          if code in exact or code.startswith(prefixes): codes.add(code)
+                      m=re.search(r'\b([A-Za-z]+Error|Error|Exception)\b',line)
+                      if m: print('D07_BUILD_EXCEPTION_CLASS='+m.group(1))
+                  if re.fullmatch(r'D07_RUNTIME_DOCUMENTS_EXCLUDED=\d+|D07_RUNTIME_RESEARCH_REPORTS_EXCLUDED=\d+|D07_BUILD_STAGE_(?:START|PASS)=[a-z0-9-]+|D07_INTEGRATED_[A-Z_]+=PASS|D07_PUBLIC_BUILD_STEP_(?:START|PASS)=[a-zA-Z0-9:_-]+',line):
                       print('D07_BUILD_PROGRESS='+line)
-              for code in sorted(set(re.findall(r'\b(?:error TS\d{4}|ENOSPC|EACCES|ENOMEM|ENOENT)\b',s)))[:20]: print('D07_BUILD_SYSTEM='+code)
+                  if line.startswith('{') and line.endswith('}'):
+                      try: obj=json.loads(line)
+                      except ValueError: obj={}
+                      if isinstance(obj,dict) and obj.get('moduleId')=='iwxa.domain.uslugovod' and obj.get('sourceScope')=='CANONICAL_DOMAIN_REPO': print('D07_CANONICAL_MODULE_STAGED=PASS')
+              for code in sorted(codes)[:30]: print('D07_BUILD_DIAGNOSTIC='+code)
+              for name in ('stage-t2-external-module.mjs','materialize-k035-atomic-graph-successor.mjs','materialize-k036-atomic-graph-qualified.mjs','factory2-k035-source-materializer.mjs','prepare-d07-t3-host.mjs','build-d07-integrated-site.mjs'):
+                  if re.search(re.escape(name)+r':\d+:\d+',s): print('D07_BUILD_STACK_SOURCE='+name)
               for line in s.splitlines():
                   if line.startswith('{') and line.endswith('}'):
                       try: value=json.loads(line)
