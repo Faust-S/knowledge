@@ -1,11 +1,12 @@
 # Original product builders only. No private source, binary, log or plaintext artifact leaves the disposable runner.
-name: Admin Center 0.6 and Agent 0.6.7 management analysis archive roundtrip and exact installed Setup
+name: Admin Center 0.6 and Agent 0.6.7 exact installed Setup (prior Exchange verified)
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/2a85af7bb28c84eba3e2a69f4191707d3347c107']
     paths: ['.github/workflows/admin06-unified-kernel-identity.yml']
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: admin06-unified-original-setup
   cancel-in-progress: false
@@ -26,75 +27,47 @@ env:
   GIT_CONFIG_KEY_0: core.autocrlf
   GIT_CONFIG_VALUE_0: 'false'
 jobs:
-  one-dist-roundtrip:
+  previous-one-dist-evidence:
+    name: Verify exact previously passed binary Exchange (no repeat)
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/knowledge
-          ref: ${{ env.CORE_PIN }}
-          path: one-core
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/T2
-          ref: ${{ env.T2_PIN }}
-          path: exact-t2
-          token: ${{ secrets.DOMEN }}
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.16.0'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Rebuild exact unified original Kernel and verify immutable archive
+      - name: Verify immutable prior run, source pins and Exchange step
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git -C exact-t2 rev-parse HEAD)" = "$T2_PIN"
-          test "$(git -C one-core rev-parse HEAD)" = "$CORE_PIN"
-          ROOT="$GITHUB_WORKSPACE/exact-t2"
-          BASE="$ROOT/t2/current/final-successor"
-          TARGET="$RUNNER_TEMP/admin06-unified"
-          CORE="$GITHUB_WORKSPACE/one-core/packages/t3-core"
-          LOG="$RUNNER_TEMP/admin06-kernel-private.log"
-          mkdir "$TARGET"
-          node "$BASE/canonical-source/scripts/materialize-k035-atomic-graph-successor.mjs" "$BASE/canonical-source-inputs/k035-rc20/SOURCE_AUTHORITY.json" "$ROOT" "$TARGET/k035" > "$LOG" 2>&1 || { echo K035_MATERIALIZE_FAIL; exit 1; }
-          node "$BASE/canonical-source/scripts/materialize-k036-atomic-graph-qualified.mjs" "$TARGET/k035" "$TARGET/k036" >> "$LOG" 2>&1 || { echo K036_MATERIALIZE_FAIL; exit 1; }
-          node "$BASE/canonical-source/scripts/create-k036-import-time-candidate.mjs" "$TARGET/k036" "$TARGET/timestamp" >> "$LOG" 2>&1 || { echo K036_TIMESTAMP_FAIL; exit 1; }
-          node "$BASE/canonical-source/scripts/create-k036-same-store-history-candidate.mjs" "$TARGET/timestamp" "$TARGET/db8" >> "$LOG" 2>&1 || { echo K036_DB8_FAIL; exit 1; }
-          node "$BASE/kernel-successors/k036-protected-object-history-candidate/create-candidate.mjs" "$TARGET/db8" "$TARGET/protected" >> "$LOG" 2>&1 || { echo UNIFIED_SOURCE_FAIL; exit 1; }
-          (cd "$TARGET/protected" && npm ci --ignore-scripts --no-audit --no-fund && node scripts/build.mjs) >> "$LOG" 2>&1 || { echo UNIFIED_KERNEL_BUILD_FAIL; exit 1; }
-          python "$CORE/scripts/prepare-protected-k036-candidate.py" --unified --rebuild "$CORE/qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip" "$TARGET/protected/dist" "$TARGET/archive"
-          python -m zipfile -e "$TARGET/archive/$KERNEL_CANDIDATE_ID.zip" "$TARGET/candidate"
-          python -m zipfile -e "$CORE/qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip" "$TARGET/qualified"
-          echo 'UNIFIED_KERNEL_REBUILD=PASS'
-      - name: Build actual compiled original Workspace and verify candidate admission
-        working-directory: one-core/packages/t3-core
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm run build
-          node --test tests/installed-kernel-candidate.test.mjs tests/t3-protected-history-agent-passport.test.mjs tests/t3-d1-signed-control-dist.test.mjs
-      - name: Real original binary two-way corporate Exchange and cold readback in separate product One Dists
-        working-directory: one-core/packages/t3-core
-        shell: bash
-        run: |
-          set -euo pipefail
-          TARGET="$RUNNER_TEMP/admin06-unified"
-          export IWXA_COMPANY_TEST_QUALIFIED_T2="$TARGET/qualified"
-          export IWXA_COMPANY_TEST_CANDIDATE_T2="$TARGET/candidate"
-          export IWXA_COMPANY_TEST_CANDIDATE_RECEIPT="$TARGET/archive/CANDIDATE_ARTIFACT_IDENTITY.json"
-          export IWXA_COMPANY_TEST_CANDIDATE_ID="$KERNEL_CANDIDATE_ID"
-          export IWXA_COMPANY_TEST_COMPILED_T3="$PWD/dist"
-          export IWXA_COMPANY_TEST_IDB_MODULE="$(cd "$TARGET/protected" && node --input-type=module -e "import {fileURLToPath} from 'node:url'; console.log(fileURLToPath(import.meta.resolve('fake-indexeddb')))")"
-          node --test tests/t3-company-original-runtime-roundtrip.test.mjs
-      - name: Remove private checkout and temporary Kernel bytes
-        if: always()
-        run: rm -rf exact-t2 "$RUNNER_TEMP/admin06-unified" "$RUNNER_TEMP/admin06-kernel-private.log"
+          gh api repos/Faust-S/knowledge/actions/runs/46406069258 > "$RUNNER_TEMP/admin06-prior-run.json"
+          gh api repos/Faust-S/knowledge/actions/jobs/141804611321 > "$RUNNER_TEMP/admin06-prior-job.json"
+          gh api 'repos/Faust-S/knowledge/contents/.github/workflows/admin06-unified-kernel-identity.yml?ref=417979542676ccda9ef9afb64d5cddc925bd3d16' > "$RUNNER_TEMP/admin06-prior-source.json"
+          python - <<'PY'
+          import base64, json, os, pathlib, re
+          root = pathlib.Path(os.environ["RUNNER_TEMP"])
+          run = json.loads((root / "admin06-prior-run.json").read_text())
+          job = json.loads((root / "admin06-prior-job.json").read_text())
+          source = json.loads((root / "admin06-prior-source.json").read_text())
+          if run["id"] != 46406069258 or run["head_sha"] != "417979542676ccda9ef9afb64d5cddc925bd3d16" or run["status"] != "completed":
+              raise SystemExit("PRIOR_EXCHANGE_RUN_IDENTITY_MISMATCH")
+          if job["id"] != 141804611321 or job["run_id"] != run["id"] or job["name"] != "one-dist-roundtrip" or job["conclusion"] != "success":
+              raise SystemExit("PRIOR_EXCHANGE_JOB_NOT_PASSED")
+          expected_steps = (
+              "Rebuild exact unified original Kernel and verify immutable archive",
+              "Build actual compiled original Workspace and verify candidate admission",
+              "Real original binary two-way corporate Exchange and cold readback in separate product One Dists",
+          )
+          for name in expected_steps:
+              if sum(s.get("name") == name and s.get("conclusion") == "success" for s in job["steps"]) != 1:
+                  raise SystemExit("PRIOR_EXCHANGE_STEP_NOT_PASSED")
+          workflow = base64.b64decode(source["content"]).decode("utf-8")
+          for key in ("T2_PIN", "CORE_PIN", "KERNEL_CANDIDATE_ID", "KERNEL_ARCHIVE_SHA"):
+              match = re.search(r"^  " + key + r": '([^']+)'$", workflow, re.M)
+              if not match or match.group(1) != os.environ[key]:
+                  raise SystemExit("PRIOR_EXCHANGE_INPUT_CHANGED:" + key)
+          print("PRIOR_ORIGINAL_BINARY_EXCHANGE=PASS_REUSED")
+          PY
   windows-original-setup:
-    needs: one-dist-roundtrip
+    needs: previous-one-dist-evidence
     runs-on: windows-2022
     timeout-minutes: 180
     steps:
@@ -211,6 +184,37 @@ jobs:
             if($LASTEXITCODE -ne 0){throw 'ADMIN_PRODUCT_PROFILE_REGRESSION_FAILED'}
           }finally{Pop-Location}
           Write-Host 'UNIFIED_EXACT_SOURCE_AND_NATIVE_PARSER=PASS'
+      - name: Install exact Agent Core schema validation dependencies
+        working-directory: private-agent
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/admin06-agent-deps-private.log"
+          req="$RUNNER_TEMP/admin06-agent-schema-requirements.txt"
+          trap 'rm -f "$log" "$req"' EXIT
+          tr -d '\r' < requirements.txt | grep -E '^(attrs|jsonschema|jsonschema-specifications|referencing|rpds-py)==' >"$req"
+          test "$(wc -l < "$req")" -eq 5
+          python -m pip install -r "$req" >"$log" 2>&1 || { echo AGENT_CORE_SCHEMA_DEPS_FAIL; exit 1; }
+          python -c 'from runtime.durable_automation import DurableAutomation; from runtime.personal_agent import _verify_state_artifacts' >"$log" 2>&1 || { echo AGENT_CORE_SCHEMA_IMPORT_FAIL; exit 1; }
+          echo AGENT_CORE_SCHEMA_DEPENDENCIES_PASS
+      - name: Validate original Agent candidate and exact source payload before native compilation
+        working-directory: private-agent
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/admin06-agent-regression-private.log"
+          trap 'rm -f "$log"' EXIT
+          for pattern in test_t3_kernel_candidate.py test_agent06_t3_setup_payload.py test_agent067_management_analysis.py; do
+            echo "QUALIFY:$pattern"
+            if ! python -m unittest discover -s tests -p "$pattern" >"$log" 2>&1; then
+              echo "AGENT_SOURCE_QUALIFICATION_FAIL:$pattern"
+              tr -d '\r' < "$log" | grep -E '^Ran [0-9]+ tests? in [0-9.]+s$|^FAILED \((failures|errors)=[0-9]+(, (failures|errors)=[0-9]+)*\)$' || true
+              tr -d '\r' < "$log" | grep -oE '^(ModuleNotFoundError|ImportError|AssertionError|FileNotFoundError|PermissionError|OSError|ValueError|TypeError):' | sort -u || true
+              exit 1
+            fi
+            tr -d '\r' < "$log" | grep -E '^Ran [0-9]+ tests? in [0-9.]+s$|^OK$'
+          done
+          echo 'AGENT_UNIFIED_SETUP_RECEIPT=PASS'
       - name: Rebuild same immutable original Kernel and compiled One Core on Windows
         shell: pwsh
         run: |
@@ -254,20 +258,6 @@ jobs:
           "ADMIN06_BUILD_ROOT=$target"|Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "ADMIN06_KERNEL_IDENTITY=$(Join-Path $target 'archive/CANDIDATE_ARTIFACT_IDENTITY.json')"|Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           Write-Host 'UNIFIED_WINDOWS_ORIGINAL_KERNEL_AND_ONE_CORE=PASS'
-      - name: Validate original Agent candidate and exact source payload before native compilation
-        working-directory: private-agent
-        shell: bash
-        run: |
-          set -euo pipefail
-          log="$RUNNER_TEMP/admin06-agent-regression-private.log"
-          trap 'rm -f "$log"' EXIT
-          python -m unittest discover -s tests -p 'test_t3_kernel_candidate.py' >"$log" 2>&1 || { echo AGENT_KERNEL_RECEIPT_TEST_FAIL; exit 1; }
-          grep -E '^Ran [0-9]+ tests? in [0-9.]+s$|^OK$' "$log" || true
-          python -m unittest discover -s tests -p 'test_agent06_t3_setup_payload.py' >"$log" 2>&1 || { echo AGENT_PAYLOAD_TEST_FAIL; exit 1; }
-          grep -E '^Ran [0-9]+ tests? in [0-9.]+s$|^OK$' "$log" || true
-          python -m unittest discover -s tests -p 'test_agent067_management_analysis.py' >"$log" 2>&1 || { echo AGENT_MANAGEMENT_ANALYSIS_SOURCE_FAIL; exit 1; }
-          grep -E '^Ran [0-9]+ tests? in [0-9.]+s$|^OK$' "$log" || true
-          echo 'AGENT_UNIFIED_SETUP_RECEIPT=PASS'
       - name: Original Admin Center signed native owner and Setup Core
         shell: pwsh
         timeout-minutes: 60
