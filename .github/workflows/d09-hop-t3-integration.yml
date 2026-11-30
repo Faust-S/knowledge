@@ -1,4 +1,4 @@
-name: D09 HOP T3 perspective staging and precise literary revision
+name: D09 HOP T3 verified standing silhouette perspective staging
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru
             preview: '0'
     env:
-      SITE_PIN: 26d32ba657b14c84b985519ae0dd4177fed84d0b
-      SUBJECT_PIN: 7df712ea96993e2996243727c51d458c3878ba79
+      SITE_PIN: f5ff34a28a2ddfc49d91f3e71344ce3081e2bacb
+      SUBJECT_PIN: 7383a80cca2e634d806b7f88126a22c8e4b91c68
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=26d32ba657b14c84b985519ae0dd4177fed84d0b --revision subject=7df712ea96993e2996243727c51d458c3878ba79 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-original-t3-040 --revision site=f5ff34a28a2ddfc49d91f3e71344ce3081e2bacb --revision subject=7383a80cca2e634d806b7f88126a22c8e4b91c68 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN c0d1aa69a3621ecfd4b21f7c0708a70d98a42b49" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 261fe573e8a45316ef2c8832206f3595619997c7" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -101,7 +101,8 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/artwork-replacement.test.ts)" = 4376f8dfcdd570568cbe8ebc16ac8ec4a2e0acd2
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-character-transfer.ts)" = b38ea624c6cbc5cf291bbaf6bb45097174780d35
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-artwork-rebind.ts)" = 66955e7843c5d49184b78b28628648ba4964abfe
-          test "$(git -C private-site rev-parse HEAD:src/lib/stage-character-fit.ts)" = f2c9c6e571d80bf52dfeb0bd0be8744258a77988
+          test "$(git -C private-site rev-parse HEAD:src/lib/stage-character-fit.ts)" = ab93d17cd1941414d1f3bbe856360630c2234763
+          test "$(git -C private-site rev-parse HEAD:src/lib/stage-placement-command.ts)" = 5cba25d86a7d345fd480b61bfdbef4650905e83e
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-character-fit.test.ts)" = 3f2dbdf13d04f7a9a33bbed9b46ae4a09ad84033
           test "$(git -C private-site rev-parse HEAD:src/integrations/pixel/character-file.ts)" = 2b5315def12d4f205895a8900dc34cb56127e880
           test "$(git -C private-site rev-parse HEAD:src/integrations/pixel/character-file.test.ts)" = 1d7b906928ff3e2036b3634b107f8afdd31a02e3
@@ -123,12 +124,12 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/harbor-route-witnesses.ts)" = cc4b2ec641d1fe06a03c21f1c9b3a1303ed91508
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/support/native-authored-route-coverage.ts)" = fff3bc151a44315c5771f01c36635cc92c6501f9
           test "$(git -C private-site rev-parse HEAD:src/lib/stage-dialogue-text.ts)" = c0ece3f322b01bfa601144a721e1b1c54ad546cb
-          test "$(git -C private-site rev-parse HEAD:src/lib/stage-arrangement.ts)" = af8241ac8ac2d9844054a788711be3eaba037dfa
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-placement-command.test.ts)" = 7946252fcb6a5e74bd86602f740a5de8dcc988a4
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-perspective-arrangement.test.ts)" = 759b6435e64511ff35f4fa5c16044aebe1688617
-          test "$(git -C private-site rev-parse HEAD:src/components/workspace/inspector/StageArrangementPanel.tsx)" = 920b7eebdbde8948b2d89da025708d99e29fc9d1
+          test "$(git -C private-site rev-parse HEAD:src/lib/stage-arrangement.ts)" = 91dfad21bee6f3f51b432f4afea1a65da6e9417d
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-placement-command.test.ts)" = ce4e09bb1329790668e39e31e1d18f7992a3b87e
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/stage-perspective-arrangement.test.ts)" = 46c7a89cea86b4ac1888e29f9dfb930b4127722a
+          test "$(git -C private-site rev-parse HEAD:src/components/workspace/inspector/StageArrangementPanel.tsx)" = 71fce2a360bb6da7cc9921fb03ca7c7e402bdea1
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/inspector/ArrangementMap.tsx)" = 75df1afd9cf24332e48695a1355bb8727939375a
-          test "$(git -C private-site rev-parse HEAD:src/components/workspace/inspector/__tests__/StagePerspectiveArrangement.test.tsx)" = dae51709f42b9da3013d2aa26de8a9a7c74ffeca
+          test "$(git -C private-site rev-parse HEAD:src/components/workspace/inspector/__tests__/StagePerspectiveArrangement.test.tsx)" = 86681f76fb1a14b7500e8610a26a34949b3b1ccc
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/work-dialogue-revision.test.ts)" = d37220861b091e454398fe3b8222d69f579300d6
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/WorkDialogueRevisionPanel.tsx)" = 1f3ecaaafba599cd7930c0976ec0053abe9b25fa
           test "$(git -C private-site rev-parse HEAD:src/components/workspace/__tests__/WorkDialogueRevisionPanel.test.tsx)" = 9a09c4c36dff35a9de4dafd2c634d38aae4b28ac
@@ -431,7 +432,7 @@ jobs:
           set -euo pipefail
           area="$RUNNER_TEMP/d09-t3"
           failed=0
-          npm test -- src/lib/__tests__/stage-perspective-arrangement.test.ts src/lib/__tests__/stage-placement-command.test.ts src/components/workspace/inspector/__tests__/StagePerspectiveArrangement.test.tsx -t "perspective" --maxWorkers=1 --reporter=json --outputFile="$area/PERSPECTIVE.json" > "$area/PERSPECTIVE.log" 2>&1 || failed=1
+          npm test -- src/lib/__tests__/stage-perspective-arrangement.test.ts src/lib/__tests__/stage-placement-command.test.ts src/components/workspace/inspector/__tests__/StagePerspectiveArrangement.test.tsx src/lib/__tests__/stage-character-fit.test.ts -t "perspective|standing silhouette" --maxWorkers=1 --reporter=json --outputFile="$area/PERSPECTIVE.json" > "$area/PERSPECTIVE.log" 2>&1 || failed=1
           test -f "$area/PERSPECTIVE.json"
           node --input-type=module - "$area/PERSPECTIVE.json" <<'D09_PERSPECTIVE'
           import {readFileSync} from "node:fs";
@@ -439,10 +440,10 @@ jobs:
           console.log("D09_PERSPECTIVE_TESTS="+JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
           for(const f of r.testResults??[])for(const t of (f.assertionResults??[]).filter(t=>t.status==="failed")){
             const msg=(t.failureMessages??[]).join("\n");
-            const line=msg.match(/(?:stage-perspective-arrangement\.test\.ts|stage-placement-command\.test\.ts|StagePerspectiveArrangement\.test\.tsx):(\d+):\d+/);
+            const line=msg.match(/(?:stage-perspective-arrangement\.test\.ts|stage-placement-command\.test\.ts|StagePerspectiveArrangement\.test\.tsx|stage-character-fit\.test\.ts):(\d+):\d+/);
             console.log("D09_PERSPECTIVE_FAILURE="+JSON.stringify({line:line?Number(line[1]):0,kind:/AssertionError|expected .* to /i.test(msg)?"ASSERTION":/timeout/i.test(msg)?"TIMEOUT":"OTHER"}));
           }
-          if(!r.success||r.numFailedTests!==0||r.numPassedTests!==7||(r.testResults??[]).length!==3)process.exit(1);
+          if(!r.success||r.numFailedTests!==0||r.numPassedTests!==14||(r.testResults??[]).length!==4)process.exit(1);
           D09_PERSPECTIVE
           test "$failed" = 0
           echo D09_PERSPECTIVE=PASS
