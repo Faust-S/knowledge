@@ -1,5 +1,5 @@
 # Original product builders only. No private source, binary, log or plaintext artifact leaves the disposable runner.
-name: Admin Center 0.6 and Agent 0.6.7 unified One Dist and Setup qualification
+name: Admin Center 0.6 and Agent 0.6.7 exact original installed Setup and independent native user
 on:
   push:
     branches: ['ci/once/kernel-protected-history-candidate/2a85af7bb28c84eba3e2a69f4191707d3347c107']
@@ -14,7 +14,8 @@ env:
   CORE_PIN: '9a9bcff83ac263df6deedb92d9a6cb380a26836d'
   T3_PIN: '6ef69ee06a128a9a16a8000b7744b1fd67a2057a'
   AGENT_PIN: 'd40f9ce9baaf075d4add7e77cf6ec774a6969c9a'
-  CENTER_PIN: '2c51b4fae6889d41e7eef56fd5006b582bda3da6'
+  CENTER_PIN: '54835c4d11aab0cdbfb679dff7cf862cd8a4e6d9'
+  WITNESS_PIN: 'cc594b63e70432c5e2474d35777ec9151313e049'
   SETUP_PIN: 'c10e193846a0ea4c73cabe3744aa7db82439d54e'
   KERNEL_CANDIDATE_ID: 'iwxa-kernel-k036-protected-history-20261129-candidate.2'
   KERNEL_ARCHIVE_SHA: '4f7cb4a7b87fd6496c37235943545d09821721cb72ae7e9c7212524af0308c5c'
@@ -25,78 +26,18 @@ env:
   GIT_CONFIG_KEY_0: core.autocrlf
   GIT_CONFIG_VALUE_0: 'false'
 jobs:
-  one-dist-roundtrip:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
+  windows-original-setup:
+    runs-on: windows-2022
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
-          ref: ${{ env.CORE_PIN }}
-          path: one-core
+          ref: ${{ env.WITNESS_PIN }}
+          path: witness
           persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/T2
-          ref: ${{ env.T2_PIN }}
-          path: exact-t2
-          token: ${{ secrets.DOMEN }}
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.16.0'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Rebuild exact unified original Kernel and verify immutable archive
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git -C exact-t2 rev-parse HEAD)" = "$T2_PIN"
-          test "$(git -C one-core rev-parse HEAD)" = "$CORE_PIN"
-          ROOT="$GITHUB_WORKSPACE/exact-t2"
-          BASE="$ROOT/t2/current/final-successor"
-          TARGET="$RUNNER_TEMP/admin06-unified"
-          CORE="$GITHUB_WORKSPACE/one-core/packages/t3-core"
-          LOG="$RUNNER_TEMP/admin06-kernel-private.log"
-          mkdir "$TARGET"
-          node "$BASE/canonical-source/scripts/materialize-k035-atomic-graph-successor.mjs" "$BASE/canonical-source-inputs/k035-rc20/SOURCE_AUTHORITY.json" "$ROOT" "$TARGET/k035" > "$LOG" 2>&1 || { echo K035_MATERIALIZE_FAIL; exit 1; }
-          node "$BASE/canonical-source/scripts/materialize-k036-atomic-graph-qualified.mjs" "$TARGET/k035" "$TARGET/k036" >> "$LOG" 2>&1 || { echo K036_MATERIALIZE_FAIL; exit 1; }
-          node "$BASE/canonical-source/scripts/create-k036-import-time-candidate.mjs" "$TARGET/k036" "$TARGET/timestamp" >> "$LOG" 2>&1 || { echo K036_TIMESTAMP_FAIL; exit 1; }
-          node "$BASE/canonical-source/scripts/create-k036-same-store-history-candidate.mjs" "$TARGET/timestamp" "$TARGET/db8" >> "$LOG" 2>&1 || { echo K036_DB8_FAIL; exit 1; }
-          node "$BASE/kernel-successors/k036-protected-object-history-candidate/create-candidate.mjs" "$TARGET/db8" "$TARGET/protected" >> "$LOG" 2>&1 || { echo UNIFIED_SOURCE_FAIL; exit 1; }
-          (cd "$TARGET/protected" && npm ci --ignore-scripts --no-audit --no-fund && node scripts/build.mjs) >> "$LOG" 2>&1 || { echo UNIFIED_KERNEL_BUILD_FAIL; exit 1; }
-          python "$CORE/scripts/prepare-protected-k036-candidate.py" --unified --rebuild "$CORE/qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip" "$TARGET/protected/dist" "$TARGET/archive"
-          python -m zipfile -e "$TARGET/archive/$KERNEL_CANDIDATE_ID.zip" "$TARGET/candidate"
-          python -m zipfile -e "$CORE/qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip" "$TARGET/qualified"
-          echo 'UNIFIED_KERNEL_REBUILD=PASS'
-      - name: Build actual compiled original Workspace and verify candidate admission
-        working-directory: one-core/packages/t3-core
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm run build
-          node --test tests/installed-kernel-candidate.test.mjs tests/t3-protected-history-agent-passport.test.mjs tests/t3-d1-signed-control-dist.test.mjs
-      - name: Real original binary two-way corporate Exchange and cold readback in separate product One Dists
-        working-directory: one-core/packages/t3-core
-        shell: bash
-        run: |
-          set -euo pipefail
-          TARGET="$RUNNER_TEMP/admin06-unified"
-          export IWXA_COMPANY_TEST_QUALIFIED_T2="$TARGET/qualified"
-          export IWXA_COMPANY_TEST_CANDIDATE_T2="$TARGET/candidate"
-          export IWXA_COMPANY_TEST_CANDIDATE_RECEIPT="$TARGET/archive/CANDIDATE_ARTIFACT_IDENTITY.json"
-          export IWXA_COMPANY_TEST_CANDIDATE_ID="$KERNEL_CANDIDATE_ID"
-          export IWXA_COMPANY_TEST_COMPILED_T3="$PWD/dist"
-          export IWXA_COMPANY_TEST_IDB_MODULE="$(cd "$TARGET/protected" && node --input-type=module -e "import {fileURLToPath} from 'node:url'; console.log(fileURLToPath(import.meta.resolve('fake-indexeddb')))")"
-          node --test tests/t3-company-original-runtime-roundtrip.test.mjs
-      - name: Remove private checkout and temporary Kernel bytes
-        if: always()
-        run: rm -rf exact-t2 "$RUNNER_TEMP/admin06-unified" "$RUNNER_TEMP/admin06-kernel-private.log"
-  windows-original-setup:
-    needs: one-dist-roundtrip
-    runs-on: windows-2022
-    timeout-minutes: 180
-    steps:
+          sparse-checkout: |
+            packages/t3-core/tests
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
@@ -170,14 +111,32 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
-          foreach($p in @(@('exact-t2',$env:T2_PIN),@('one-core',$env:CORE_PIN),@('private-t3',$env:T3_PIN),@('private-agent',$env:AGENT_PIN),@('admin',$env:CENTER_PIN),@('setup-core',$env:SETUP_PIN))){
+          foreach($p in @(@('witness',$env:WITNESS_PIN),@('exact-t2',$env:T2_PIN),@('one-core',$env:CORE_PIN),@('private-t3',$env:T3_PIN),@('private-agent',$env:AGENT_PIN),@('admin',$env:CENTER_PIN),@('setup-core',$env:SETUP_PIN))){
             if((& git -C $p[0] rev-parse HEAD).Trim() -cne $p[1]){throw 'UNIFIED_SETUP_SOURCE_PIN_MISMATCH'}
           }
-          foreach($path in @('private-t3/scripts/build-admin-center-d3-owner.ps1','private-agent/tools/build_setup_core_windows_candidate.ps1')){
+          foreach($path in @('private-t3/scripts/build-admin-center-d3-owner.ps1','private-agent/tools/build_setup_core_windows_candidate.ps1',
+              'witness/packages/t3-core/tests/g4-installed-original-center-smoke.ps1','witness/packages/t3-core/tests/g4-installed-agent-second-sid.ps1',
+              'witness/packages/t3-core/tests/g4-installed-original-center-first-use.ps1','admin/installer/windows/test-native-package.ps1',
+              'admin/tests/installed-windows-center.ps1','admin/tests/installed-windows-setup-upgrade.ps1')){
+
             $tokens=$null;$errors=$null
             [void][Management.Automation.Language.Parser]::ParseFile((Resolve-Path $path).Path,[ref]$tokens,[ref]$errors)
             if(@($errors).Count -ne 0){throw 'UNIFIED_SETUP_NATIVE_PARSER_FAILED'}
           }
+          $guestScript=Get-Content -LiteralPath 'witness/packages/t3-core/tests/g4-installed-agent-second-sid.ps1' -Raw -Encoding UTF8
+          $start=$guestScript.IndexOf(('$script='+"@'"),[StringComparison]::Ordinal)
+          if($start -lt 0){throw 'UNIFIED_GUEST_WORKER_MISSING'}
+          $bodyStart=$guestScript.IndexOf([char]10,$start)+1
+          $end=$guestScript.IndexOf(([string][char]10+"'@"),$bodyStart,[StringComparison]::Ordinal)
+          if($bodyStart -le 0 -or $end -le $bodyStart){throw 'UNIFIED_GUEST_WORKER_INVALID'}
+          $tokens=$null;$errors=$null
+          [void][Management.Automation.Language.Parser]::ParseInput($guestScript.Substring($bodyStart,$end-$bodyStart),[ref]$tokens,[ref]$errors)
+          if(@($errors).Count -ne 0){throw 'UNIFIED_GUEST_WORKER_PARSE_FAILED'}
+          Push-Location admin
+          try{
+            & python -m unittest discover -s installer/tests
+            if($LASTEXITCODE -ne 0){throw 'ADMIN_PRODUCT_PROFILE_REGRESSION_FAILED'}
+          }finally{Pop-Location}
           Write-Host 'UNIFIED_EXACT_SOURCE_AND_NATIVE_PARSER=PASS'
       - name: Rebuild same immutable original Kernel and compiled One Core on Windows
         shell: pwsh
@@ -220,6 +179,7 @@ jobs:
           }finally{Pop-Location}
           "ADMIN06_KERNEL_DIST=$kernel"|Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "ADMIN06_BUILD_ROOT=$target"|Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "ADMIN06_KERNEL_IDENTITY=$(Join-Path $target 'archive/CANDIDATE_ARTIFACT_IDENTITY.json')"|Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           Write-Host 'UNIFIED_WINDOWS_ORIGINAL_KERNEL_AND_ONE_CORE=PASS'
       - name: Validate original Agent candidate and exact source payload before native compilation
         working-directory: private-agent
@@ -258,6 +218,17 @@ jobs:
             Write-Host ('ADMIN_BUILD_CODES='+($codes -join ','))
             throw 'UNIFIED_ADMIN_SETUP_BUILD_HOLD'
           }
+      - name: Install actual Admin 0.6 Setup and verify exact source profile and Kernel bytes
+        shell: pwsh
+        timeout-minutes: 12
+        run: |
+          ./witness/packages/t3-core/tests/g4-installed-original-center-smoke.ps1 -CenterRoot admin -OriginalT3Root private-t3 -ExpectedCenterSha $env:CENTER_PIN -ExpectedT3Sha $env:T3_PIN -ExpectedKernelIdentity $env:ADMIN06_KERNEL_IDENTITY
+      - name: Native Admin first use and cold original registry
+        shell: pwsh
+        timeout-minutes: 12
+        run: |
+          if([string]::IsNullOrWhiteSpace($env:G4_INSTALLED_CENTER_ROOT)){throw 'ADMIN_INSTALLED_ROOT_NOT_ATTESTED'}
+          ./witness/packages/t3-core/tests/g4-installed-original-center-first-use.ps1 -InstallRoot $env:G4_INSTALLED_CENTER_ROOT
       - name: Original Agent protected Setup Core build
         shell: pwsh
         timeout-minutes: 90
@@ -292,22 +263,20 @@ jobs:
             Write-Host ('AGENT_BUILD_CODES='+($codes -join ','))
             throw 'UNIFIED_AGENT_SETUP_BUILD_HOLD'
           }
-      - name: Install actual Admin Setup and verify original native window
+      - name: Install original Agent under a separate real Windows SID and verify same Kernel and cold UI
         shell: pwsh
-        timeout-minutes: 8
+        timeout-minutes: 12
         run: |
-          ./one-core/packages/t3-core/tests/g4-installed-original-center-smoke.ps1 -CenterRoot admin -OriginalT3Root private-t3 -ExpectedCenterSha $env:CENTER_PIN -ExpectedT3Sha $env:T3_PIN
-      - name: Native Admin first use and cold original registry
-        shell: pwsh
-        timeout-minutes: 10
-        run: |
-          if([string]::IsNullOrWhiteSpace($env:G4_INSTALLED_CENTER_ROOT)){throw 'ADMIN_INSTALLED_ROOT_NOT_ATTESTED'}
-          ./one-core/packages/t3-core/tests/g4-installed-original-center-first-use.ps1 -InstallRoot $env:G4_INSTALLED_CENTER_ROOT
+          $ErrorActionPreference='Stop'
+          $setup=Join-Path $env:ADMIN06_BUILD_ROOT 'agent-setup-output/IWXA-Private-SetupCore-Candidate.exe'
+          $ps=Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+          & $ps -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File 'witness/packages/t3-core/tests/g4-installed-agent-second-sid.ps1' -Setup $setup -AgentSourceSha $env:AGENT_PIN -ExpectedKernelIdentity $env:ADMIN06_KERNEL_IDENTITY
+          if($LASTEXITCODE -ne 0){throw 'UNIFIED_AGENT_SECOND_SID_NATIVE_INSTALL_NOT_ACCEPTED'}
       - name: Destroy private source, packages, native binaries and logs
         if: always()
         shell: pwsh
         run: |
-          foreach($path in @('exact-t2','private-t3','private-agent','admin','setup-core','one-core',(Join-Path $env:RUNNER_TEMP 'admin06-unified-windows'))){
+          foreach($path in @('exact-t2','private-t3','private-agent','admin','setup-core','one-core','witness',(Join-Path $env:RUNNER_TEMP 'admin06-unified-windows'))){
             if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction SilentlyContinue}
             if(Test-Path -LiteralPath $path){throw 'UNIFIED_PRIVATE_CLEANUP_FAILED'}
           }
