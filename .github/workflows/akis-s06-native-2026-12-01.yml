@@ -1,0 +1,65 @@
+name: AKIS S06 native experiment qualification
+on:
+  push:
+    branches: ['ci/once/akis-s06-native/2026-12-01-retention-a575f84']
+    paths: ['.github/workflows/akis-s06-native-2026-12-01.yml']
+permissions:
+  contents: read
+concurrency:
+  group: akis-s06-native-retention-a575f84
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - name: Verify existing authorized scientific read scope
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -eu
+          test -n "$GH_TOKEN" || { echo 'SCIENCE_READ=UNAVAILABLE'; exit 1; }
+          if ! gh api repos/Faust-S/iwxa/commits/a575f84cf6b23753725b4030b332f398cb4b714b --jq '.sha' > "$RUNNER_TEMP/science-pin.txt" 2>/dev/null; then
+            echo 'SCIENCE_READ=UNAVAILABLE'; exit 1
+          fi
+          test "$(cat "$RUNNER_TEMP/science-pin.txt")" = 'a575f84cf6b23753725b4030b332f398cb4b714b'
+          rm -f "$RUNNER_TEMP/science-pin.txt"
+          echo 'SCIENCE_READ=PASS'
+      - name: Checkout pinned scientific source
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa
+          ref: a575f84cf6b23753725b4030b332f398cb4b714b
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: private-science
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Native Mesa dependency installation
+        working-directory: private-science
+        run: |
+          test "$(git rev-parse HEAD)" = 'a575f84cf6b23753725b4030b332f398cb4b714b'
+          python -m pip install -r research/akis/qualitative_mesa/requirements.txt pytest > "$RUNNER_TEMP/akis-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
+          python -c 'from importlib.metadata import version; assert version("mesa")=="3.5.2"; print("MESA_3_5_2=PASS")'
+      - name: Original cash, preparation, professional cost and retained capital
+        working-directory: private-science
+        shell: bash
+        run: |
+          set +e
+          python -m pytest -q --tb=no -rN research/akis/qualitative_mesa/tests/test_theory_cash_bridge.py research/akis/qualitative_mesa/tests/test_original_network_preparation_mesa.py research/akis/qualitative_mesa/tests/test_professional_development_mesa.py research/akis/qualitative_mesa/tests/test_professional_capital_retention_mesa.py > "$RUNNER_TEMP/akis-tests.log" 2>&1
+          status=$?
+          set -e
+          grep -E '^=+ ([0-9]+ (failed|passed|skipped|errors?)(, )?)+ in [0-9.]+s.*=+$' "$RUNNER_TEMP/akis-tests.log" | tail -1 || true
+          if [ "$status" != 0 ]; then echo "S06_NATIVE=FAIL"; exit 1; fi
+          if grep -Eq '[0-9]+ skipped' "$RUNNER_TEMP/akis-tests.log"; then echo 'S06_NATIVE=SKIPPED'; exit 1; fi
+          echo 'S06_NATIVE=PASS'
+      - name: Remove temporary private source and diagnostic files
+        if: always()
+        shell: bash
+        run: rm -rf -- private-science "$RUNNER_TEMP/akis-install.log" "$RUNNER_TEMP/akis-tests.log" "$RUNNER_TEMP/science-pin.txt"
