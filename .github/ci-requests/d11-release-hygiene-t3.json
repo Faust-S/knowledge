@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-release-hygiene-t3",
+  "prepared_sha": "a5b0f8f0f1b0228fc8d642cda2008d7177fff7dd",
+  "profile": "release-hygiene-t3",
+  "revisions": {
+    "domain": "5cdd8dd9562442406c6e2f4d25ae57c1c5df0af4",
+    "site": "7cbf5f47340c683dd51738174370bb47d84cbc7f",
+    "t3": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
