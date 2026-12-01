@@ -1,14 +1,14 @@
 name: AKIS integrated release qualification
 on:
   push:
-    branches: [work/2026-12-01-akis-release-integration-ci]
-    paths: ['.github/workflows/akis-release-integration-2026-12-01.yml']
+    branches: ['ci/once/akis-release-integration-2026-12-01/*']
+    paths: ['.github/ci-requests/akis-release-integration-2026-12-01.json']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: akis-integrated-release-20261201
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   hosting:
     runs-on: ubuntu-latest
@@ -22,11 +22,39 @@ jobs:
       run:
         shell: bash
     steps:
+      - name: Checkout the one-shot public request
+        if: github.event_name == 'push'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify one-shot request before private source access
+        if: github.event_name == 'push'
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, subprocess
+          ev=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          before,after=ev['before'],ev['after']
+          assert not any(ev.get(k) for k in ('created','deleted','forced'))
+          assert len(before)==40 and len(after)==40
+          assert ev['ref']=='refs/heads/ci/once/akis-release-integration-2026-12-01/'+before
+          assert subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).split()==[after,before]
+          p='.github/ci-requests/akis-release-integration-2026-12-01.json'
+          assert subprocess.check_output(['git','diff','--name-status',before,after],text=True).splitlines()==['A\t'+p]
+          request=json.loads(pathlib.Path(p).read_text())
+          assert request['workflow']=='akis-release-integration-2026-12-01'
+          assert request['prepared_sha']==before
+          assert request['site_sha']=='d72cef42a63ea4d9a4420a14ce999baeb7588eee'
+          assert request['profile']=='D12_AKIS_AND_S01_S05_STATIC_RELEASE'
+          assert request['reason']=='qualify merged AKIS models and published software studies'
+          assert set(request)=={'workflow','prepared_sha','site_sha','profile','reason'}
+          print('ONE_SHOT_REQUEST=PASS')
+          PY
       - name: Checkout pinned private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: e3e902db77dc8fda88c803ac9c07bd8f707ec990
+          ref: d72cef42a63ea4d9a4420a14ce999baeb7588eee
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -37,7 +65,7 @@ jobs:
           bun-version: latest
       - name: Verify exact source, publication test and canonical routes
         run: |
-          test "$(git rev-parse HEAD)" = 'e3e902db77dc8fda88c803ac9c07bd8f707ec990'
+          test "$(git rev-parse HEAD)" = 'd72cef42a63ea4d9a4420a14ce999baeb7588eee'
           echo 'SOURCE_IDENTITY=PASS'
           bun install --frozen-lockfile > "$RUNNER_TEMP/akis-static-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
@@ -47,11 +75,19 @@ jobs:
           node scripts/sync-akis-scientific-basis.mjs --check
           node scripts/sync-route-tree.mjs > "$RUNNER_TEMP/akis-static-routes.log" 2>&1 || { echo 'ROUTES=FAIL'; exit 1; }
           npx tsx scripts/generate-sitemap.ts > "$RUNNER_TEMP/akis-static-sitemap.log" 2>&1 || { echo 'SITEMAP=FAIL'; exit 1; }
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const routes=[...fs.readFileSync('src/lib/static-routes.ts','utf8').matchAll(/^\s*"([^"]+)",\s*$/gm)].map(x=>x[1]);
+          const cov=JSON.parse(fs.readFileSync('translation/coverage.json','utf8'));
+          const sitemap=fs.readFileSync('public/sitemap.xml','utf8');
+          if(routes.length!==121||new Set(routes).size!==121||cov.source_route_count!==121||JSON.stringify(cov.routes.map(x=>x.route))!==JSON.stringify(routes)||routes.some(x=>!sitemap.includes('<loc>https://iwxa.ru'+x+'</loc>')))process.exit(1);
+          console.log('SOURCE_ROUTES_AND_COVERAGE=121/121');
+          NODE
           echo 'ROUTES_AND_SITEMAP=PASS'
       - name: Native regression of both models and scientific parity
         run: |
           status=0
-          for check in 'check:akis:model' 'check:akis:economics' 'check:akis:hub' 'check:akis:production' 'check:akis:article' 'check:akis:interfirm' 'check:akis:dependence'; do
+          for check in 'check:akis:model' 'check:akis:economics' 'check:akis:hub' 'check:akis:production' 'check:akis:article' 'check:akis:interfirm' 'check:akis:dependence' 'check:software' 'check:site-navigation'; do
             if npm run "$check" > "$RUNNER_TEMP/akis-native-regression.log" 2>&1; then
               grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/akis-native-regression.log" || true
               echo "NATIVE_CHECK=$check:PASS"
@@ -63,6 +99,11 @@ jobs:
             fi
           done
           test "$status" = 0
+      - name: Verify publication catalogue of both lines
+        run: |
+          node --import tsx --test scripts/check-publication-catalogue.test.ts > "$RUNNER_TEMP/akis-catalogue.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/akis-catalogue.log" || true; echo 'CATALOGUE=FAIL'; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/akis-catalogue.log"
+          echo 'CATALOGUE=PASS'
       - name: Build original production site and generate real static hosting files
         run: |
           npx vite build > "$RUNNER_TEMP/akis-static-build.log" 2>&1 || { echo 'BUILD=FAIL'; exit 1; }
@@ -134,6 +175,8 @@ jobs:
           done
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4179/science/akis-absent-probe/)" = 404
           echo 'STATIC_HTTP=PASS'
+          node --import tsx scripts/check-software-series-ssr.mjs http://127.0.0.1:4179 > "$RUNNER_TEMP/akis-software-static.log" 2>&1 || { echo 'SOFTWARE_SERIES_STATIC=FAIL'; exit 1; }
+          echo 'SOFTWARE_SERIES_STATIC=PASS'
           node scripts/check-akis-economics-firefox.mjs > "$RUNNER_TEMP/akis-static-firefox.log" 2>&1 || { grep -E '^AKIS_(FIREFOX_PASS=|FIREFOX_COUNT=|FIREFOX=PASS|FIREFOX_FAIL=|BROWSER_ENGINE=)' "$RUNNER_TEMP/akis-static-firefox.log" || true; echo 'STATIC_BROWSER=FAIL'; exit 1; }
           grep -E '^AKIS_(FIREFOX_PASS=|FIREFOX_COUNT=|FIREFOX=PASS|FIREFOX_FAIL=|BROWSER_ENGINE=)' "$RUNNER_TEMP/akis-static-firefox.log"
           echo 'STATIC_BROWSER=PASS'
