@@ -32,7 +32,7 @@ jobs:
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d04-hosting-archive-sealed-transfer \
             --profile t3-040-sealed-hosting-archive \
-            --revision site=0fd821ecc1f72325b4e89a97bdc8dbad6f222728 \
+            --revision site=b85528a325c44a3148b8bf3c720675c75757e9b2 \
             --revision subject=02b687af0a7aaa5cc3f6f276620ad42dc0229297 \
             --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
             --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: 0fd821ecc1f72325b4e89a97bdc8dbad6f222728
+          ref: b85528a325c44a3148b8bf3c720675c75757e9b2
           token: ${{ secrets.DOMEN }}
           path: d04-private/site
           persist-credentials: false
@@ -74,8 +74,8 @@ jobs:
       - name: Verify immutable identities and canonical nutrition copies
         run: |
           set -euo pipefail
-          test "$(git -C d04-private/site rev-parse HEAD)" = "0fd821ecc1f72325b4e89a97bdc8dbad6f222728"
-          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "f3837f3471da4de546a2c1a58a76a4da155923b6"
+          test "$(git -C d04-private/site rev-parse HEAD)" = "b85528a325c44a3148b8bf3c720675c75757e9b2"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "e47c3dfa0f7475f0d77398f8b0ea30541326f7df"
           test "$(git -C d04-private/subject rev-parse HEAD)" = "02b687af0a7aaa5cc3f6f276620ad42dc0229297"
           test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "a6b912b88f134a86bcce9ee7a1635f02b751fa06"
           test "$(git -C original-platform rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
@@ -176,7 +176,7 @@ jobs:
         working-directory: d04-private/site
         run: |
           set -euo pipefail
-          if python3 scripts/package-hosting-dist.py dist "$RUNNER_TEMP/d04-dist-inventory.json" "$RUNNER_TEMP/BazMed-Life-OS-0fd821ecc1f7-hosting.zip" >"$RUNNER_TEMP/d04-package.log" 2>&1; then
+          if python3 scripts/package-hosting-dist.py dist "$RUNNER_TEMP/d04-dist-inventory.json" "$RUNNER_TEMP/BazMed-Life-OS-b85528a325c4-hosting.zip" >"$RUNNER_TEMP/d04-package.log" 2>&1; then
             grep -E '^D04_HOSTING_ZIP(_FILES|_BYTES|_SHA256)?=([a-f0-9]+|PASS)$' "$RUNNER_TEMP/d04-package.log"
           else
             grep -Eo 'D04_ZIP_[A-Z0-9_]+' "$RUNNER_TEMP/d04-package.log" | sort -u || true
@@ -188,38 +188,38 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          zip="$RUNNER_TEMP/BazMed-Life-OS-0fd821ecc1f7-hosting.zip"
+          zip="$RUNNER_TEMP/BazMed-Life-OS-b85528a325c4-hosting.zip"
           cert="$RUNNER_TEMP/d04-recipient.pem"
           sealed="$RUNNER_TEMP/d04-hosting-sealed.cms"
           test -f "$zip"
           cat >"$cert" <<'CERT'
           -----BEGIN CERTIFICATE-----
-          MIIEKzCCApOgAwIBAgIUIo64iolv/7pXCaLx1TRX0E7/gNQwDQYJKoZIhvcNAQEL
-          BQAwJTEjMCEGA1UEAwwaQmF6TWVkIFJDIHByaXZhdGUgdHJhbnNmZXIwHhcNMjYx
-          MTMwMjA1MTI5WhcNMjYxMjE0MjA1MTI5WjAlMSMwIQYDVQQDDBpCYXpNZWQgUkMg
-          cHJpdmF0ZSB0cmFuc2ZlcjCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGB
-          AKHOXPiCPwLwffp9Q6VV5plFGdcsCTIODqIpw6dyGAwqpPtno/9XDC4IZBI8AJ8T
-          sP/k7C/wycc7w7IWPktEsa0PaUCnyYSFI3TbyPk3WSgE9Z3pXrxFzpghIXtm8aRj
-          r15R021yyPbd95Qft+gfalSJnLu6Dw6YhHqcPx+yM8cpHX1/AuG3pDMURzBSfA4I
-          zyCvD1p/SVIVMsrfv/QXVx2FPmwomS4ksvM8uBy88M00YRRA/wSvcBWi+EDzMrQC
-          blRQYQk6Y5mPJejsm0ijqTMghuILajobjJROm/O34k137ndBwZvqvb5gahX38Dzy
-          iV24UNiMR4HggQNnqFAswYady13iOz6Gb32A8GxAMa//AWfBags7sV3tMcqOzrO3
-          c9GoYYGynJTcKEBM8myoJHLxSTm8RN9j5eAYG85cjXUT/QHsYMkS8Fq70te0RDkf
-          fradHUij6vG5cti9HYYKNslHZ6cRe1I0XciYeyfnu4xGOTbcP1cjtSTbOMdp+/X0
-          PwIDAQABo1MwUTAdBgNVHQ4EFgQULw9XEIWh/A2x/yUOFAzsZUa+ZnswHwYDVR0j
-          BBgwFoAULw9XEIWh/A2x/yUOFAzsZUa+ZnswDwYDVR0TAQH/BAUwAwEB/zANBgkq
-          hkiG9w0BAQsFAAOCAYEAje9bCqz0wW/kc6EHcNo0m1mt+7n5wwTOgpMZeIvOhRGk
-          B7pBdgIWD1Hyka2X4dWj8aQQtFodSsuCUG2AinUIwzuC2k4Oshw3DklKH+z3mxwh
-          3awqUzahqJdY4htXlqSSg+NnphaElCQjdMOGGwpXbQ6RnAwABzdZpLB47UKhjwv9
-          pPEAGm9RUUyTEcR/OG10c3QzyJjjqjg0oNMku7vhEnWLV5GKp40e/SDrPBPHXMaq
-          FQ0ZZe5f0eGfXe4CQGQ6S2HOmUo2BInB/6GBgGxqOho7D0/8KVqZD+0P8Mzu4oMF
-          pUqBo9LhJb+uWTwkiuiSqnoCM01JD33t0juF0/NvMRTZWJc9Rv5sftsV/G6D2JxQ
-          duslTWMF1mp8Etzv7dKJiUNlw8e6gPkPb+8O/+Sm2EoiZi9rnFHFyU3jxvlGr2Wt
-          ot1DtmgUcH7QkWW1KkWsPp0PDnfQcsx3q5YsqEVPM/Y6HdMkwD54CMWzTl0MnX6N
-          ffc7hEtBDYFJmTEo/B3S
+          MIIENzCCAp+gAwIBAgIUSpIJcihyceYkBkAgxN300WEiWW8wDQYJKoZIhvcNAQEL
+          BQAwKzEpMCcGA1UEAwwgQmF6TWVkIGI4NTUyOGEzIHByaXZhdGUgdHJhbnNmZXIw
+          HhcNMjYxMjAxMjEzMDEwWhcNMjYxMjE1MjEzMDEwWjArMSkwJwYDVQQDDCBCYXpN
+          ZWQgYjg1NTI4YTMgcHJpdmF0ZSB0cmFuc2ZlcjCCAaIwDQYJKoZIhvcNAQEBBQAD
+          ggGPADCCAYoCggGBANgufWrjKHJ1Rk4cO7+OosKFWwiB3lk6JRNsaRqeznXT0Uy5
+          1mF7Xy1ks+QOd5R2NicP6ad1mhXcBXnHtRanVbVQ6D1RfErSI4mQv8QoKdPL8OxN
+          WXeibNCfAdkuk4zCoUFQyen/DGsdxk3dr/f4ufQmf5SMts1+1rIPSltObje5/Ed3
+          LJDh+kblBghQ7JLx3G7YJE+ou3Xu81VB4f0TXLBhKwLBE3hjzHUtlqcIOHx8isel
+          ocyFRbr3qVaejswO/d4YV8tTwcz4bcMU5r6+UBFVn1a3mjKMM2vIY3k1SPNTmUWo
+          M6i0yHoUVEd234lPnapWr2OZx9i3jjB/B+jbvVz4ZfRdcmdQY3TZNi6xNZD8dqiT
+          g3Gp0rjbSBz6nGhBsDXFxLhrsvfE2a8uoP9IgisTRMMzuNFdZKVCCHHexdZvN23T
+          CRMuPwvihrchpO3VtwSrruUJzj0EFrFBLggoXmPnFX1roNxIrlPJXhcF4jh0pGw+
+          98JKL+yRUFyBHtyF9wIDAQABo1MwUTAdBgNVHQ4EFgQUDzK/pM7cgS0NwuIja0Uz
+          vfnQLhQwHwYDVR0jBBgwFoAUDzK/pM7cgS0NwuIja0UzvfnQLhQwDwYDVR0TAQH/
+          BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAYEAbspXEL8ja4fQ/h3x5fwAgKJJd9/0
+          SBt7q7P+nH/rYAnKFvDxV9kQux8p5qH+2dZfgpey2dZn/k5ppMld7LM10kho1lFb
+          tC1+SPdYjFOUIQsPaW8hirBWNXefQjTRG3AwLAwbyeRqZR4tZdV/xptPaWf89xLB
+          Pw8guSGkwghzpDsSg06MJEEakvKpKSub1ZCjJSl11Ang6KFtnciOS+DTfp1ZTPOX
+          +TTv+7D2vAY342afPRtLckY0G88kJmCEzfRDdKafqFjnysBwPpqmkaq/YJMRGmBg
+          bd5JaLhjh51/ZCAg/H/ycxcyjnMcnq5S7fKlcUFTFGUxZdnyVpBsXxy8VVQbhrCh
+          7rZrtNZBL0y73VeWV6ow5o7/nNEMbBb5vgUHv+bUa/66QTHvXkjraEXoCgs+N0xi
+          Dbil33fa0hG00eRfIej909hGu9f/ZhOyr6LFfYNvyv6854QQH/nbVcVwS4OfjxZX
+          LM8xgSW5WsiUXdNlXfn2lfCqFz9VTgwDE68u
           -----END CERTIFICATE-----
           CERT
-          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':')" = '819370B24A0E540E3818806A9A453FAFB7DFD3A32258C0E11D1B0711B81927B9'
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':')" = '8E5B1F51E31A93CC0034D541DD004EE7AFA68AA27F1308CD263408E22E808E40'
           openssl cms -encrypt -binary -aes-256-gcm -in "$zip" -outform DER -out "$sealed" "$cert"
           test -s "$sealed"
           echo "D04_SEALED_SHA256=$(sha256sum "$sealed" | cut -d' ' -f1)"
@@ -229,11 +229,11 @@ jobs:
       - name: Transfer ciphertext only
         uses: actions/upload-artifact@v4
         with:
-          name: bazmed-0fd821ec-sealed
+          name: bazmed-b85528a3-sealed
           path: ${{ runner.temp }}/d04-hosting-sealed.cms
           compression-level: 0
           retention-days: 1
           if-no-files-found: error
       - name: Clean temporary files
         if: always()
-        run: rm -f -- "$RUNNER_TEMP/BazMed-Life-OS-0fd821ecc1f7-hosting.zip" "$RUNNER_TEMP/d04-dist-inventory.json" "$RUNNER_TEMP/d04-recipient.pem" "$RUNNER_TEMP/d04-hosting-sealed.cms"
+        run: rm -f -- "$RUNNER_TEMP/BazMed-Life-OS-b85528a325c4-hosting.zip" "$RUNNER_TEMP/d04-dist-inventory.json" "$RUNNER_TEMP/d04-recipient.pem" "$RUNNER_TEMP/d04-hosting-sealed.cms"
