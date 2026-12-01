@@ -1,0 +1,20 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "c441d6e8a8d8535fb9f6161796aec9c26db44d76",
+  "site": "ffee2f728923e686d9aa8b8ebcf67e15c5682281",
+  "siteTree": "40b7d0fa273afb7d21d52efb7c5e79ec2c85c44e",
+  "subject": "643ac9a7209d195bf83daa099f2b6872c72fe599",
+  "skills": "649f1233e0720a62d3365862e850f9480a94788b",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "d06Cost": "162bc31cf246ed5969a8df572de01ba6eaaa95df",
+  "d07Work": "a43b73bf5a512fd431e3c4221eb0a63d352ab999",
+  "d11Economics": "b38fcd3d32b92de6c2d9527bc514f9958cc17af5",
+  "d08Plan": "9004029859ebd69388bb7c7efc35f0892b8c70bd",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify cumulative corporate training and software cost models, missing phases, nonduplicated analytics, capacity, and editable role scenarios."
+}
