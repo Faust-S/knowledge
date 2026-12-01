@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
       - name: Admit exactly one request before private access
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-t3-040-qualification --profile complete-original-offline-exchange --revision domain=0168e3fe867007b7260b7353fbf41543022d2814 --revision site=276581818b5f02f6580a462882a628d9caa242de --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7 --revision d06_site=13aa40468b69d5da90dc793a11b9ed34b4726165 --revision d03_site=20786412752b27d899a307a93aef90d4ac665ab2 --revision d10_site=e626f93f96e8545a0a9438faf2934687be1982c7 --revision d05_site=a644e2883e5cedc91d7985fa23056377ef1e7f10 --reason qualify-d08-stale-revision-review-and-scoped-confirmation
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-t3-040-qualification --profile complete-original-offline-exchange --revision domain=0168e3fe867007b7260b7353fbf41543022d2814 --revision site=276581818b5f02f6580a462882a628d9caa242de --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7 --revision d06_site=13aa40468b69d5da90dc793a11b9ed34b4726165 --revision d03_site=20786412752b27d899a307a93aef90d4ac665ab2 --revision d10_site=e626f93f96e8545a0a9438faf2934687be1982c7 --revision d05_site=a644e2883e5cedc91d7985fa23056377ef1e7f10 --reason package-qualified-d08-encrypted-owner-delivery
       - name: Verify stable public platform and download exact input
         env:
           GH_TOKEN: ${{ github.token }}
@@ -122,13 +122,45 @@ jobs:
           python-version: '3.12'
       - name: Independent passport validator dependency
         run: python -m pip install 'jsonschema>=4,<5' --quiet
-      - name: Qualify canonical source inputs and original D05 D06 D10 factories
-        run: bash tools/ci/d08-marketops-t3-040-qualification.sh source
-      - name: Build retained T3 inputs, normal dist, ZIP and real browser
-        run: bash tools/ci/d08-marketops-t3-040-qualification.sh build
-      # No upload, private logs, publication, write-back, or product acceptance.
+      - name: Reproduce qualified dist and encrypt delivery
+        run: |
+          set -euo pipefail
+          export IWXA_T2_SOURCE_DIR="$GITHUB_WORKSPACE/t2"
+          export IWXA_D08_ORIGINAL_ASSISTANT="$GITHUB_WORKSPACE/assistant"
+          export IWXA_T3_CORE_SOURCE_DIR="$GITHUB_WORKSPACE/t3/packages/t3-core"
+          export PUPPETEER_SKIP_DOWNLOAD=1 CI=true PYTHONDONTWRITEBYTECODE=1
+          export NODE_OPTIONS="--max-old-space-size=6144"
+          archive="$RUNNER_TEMP/d08-platform/platform-inputs.zip"
+          cd site
+          test "$(git rev-parse HEAD)" = 276581818b5f02f6580a462882a628d9caa242de
+          {
+            npm ci --no-audit --no-fund
+            chrome="$(command -v google-chrome || command -v chromium || true)"
+            if test -z "$chrome"; then
+              node node_modules/puppeteer/lib/cjs/puppeteer/node/cli.js browsers install chrome
+              chrome="$(find "$HOME/.cache/puppeteer" -type f -name chrome -print -quit)"
+            fi
+            test -x "$chrome"
+            export PUPPETEER_EXECUTABLE_PATH="$chrome"
+            npm run prepare:t3:host -- "$GITHUB_WORKSPACE/t3/packages/t3-core" "$RUNNER_TEMP/d08-host" "$archive" "$GITHUB_WORKSPACE/assistant"
+            npm run prepare:t3:kernel -- "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-kernel"
+            npm run retain:t3:inputs -- "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$archive"
+            npm run build
+            git restore --worktree -- src/routeTree.gen.ts
+            python scripts/package-hosting.py --expected-head 276581818b5f02f6580a462882a628d9caa242de --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip"
+          } >"$RUNNER_TEMP/d08-package.log" 2>&1 || { echo D08_PACKAGE=FAIL; exit 1; }
+          openssl cms -encrypt -binary -aes-256-gcm -in "$RUNNER_TEMP/d08-hosting-qualification.zip" -outform DER -out "$RUNNER_TEMP/d08-delivery.cms" "$GITHUB_WORKSPACE/tools/ci/d08-delivery-public.pem"
+          test -s "$RUNNER_TEMP/d08-delivery.cms"
+          echo D08_ENCRYPTED_PACKAGE=PASS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: marketops-encrypted-hosting
+          path: ${{ runner.temp }}/d08-delivery.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
       - name: Remove private checkouts and transient outputs
         if: always()
         run: |
           rm -rf -- "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t2" "$GITHUB_WORKSPACE/t3" "$GITHUB_WORKSPACE/d06-site" "$GITHUB_WORKSPACE/d03-site" "$GITHUB_WORKSPACE/d10-site" "$GITHUB_WORKSPACE/d05-site"
-          rm -rf -- "$RUNNER_TEMP/d08-platform" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP"/d08-*.log "$RUNNER_TEMP"/d08-*.json "$RUNNER_TEMP"/d08-*.zip "$RUNNER_TEMP/d08-d05-project.iwxa"
+          rm -rf -- "$RUNNER_TEMP/d08-platform" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP"/d08-*.log "$RUNNER_TEMP"/d08-*.json "$RUNNER_TEMP"/d08-*.zip "$RUNNER_TEMP/d08-d05-project.iwxa" "$RUNNER_TEMP/d08-delivery.cms"
