@@ -32,7 +32,7 @@ jobs:
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d04-t3-training-detail-qualification \
             --profile t3-040-product-regression-isolated-tools \
-            --revision site=51e7cdf191f590b3a314651c261c9a8df345157e \
+            --revision site=807375fc85f296119965641cc31cf7dd76434ee4 \
             --revision subject=02b687af0a7aaa5cc3f6f276620ad42dc0229297 \
             --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
             --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: 51e7cdf191f590b3a314651c261c9a8df345157e
+          ref: 807375fc85f296119965641cc31cf7dd76434ee4
           token: ${{ secrets.DOMEN }}
           path: d04-private/site
           persist-credentials: false
@@ -74,8 +74,8 @@ jobs:
       - name: Verify immutable identities and canonical nutrition copies
         run: |
           set -euo pipefail
-          test "$(git -C d04-private/site rev-parse HEAD)" = "51e7cdf191f590b3a314651c261c9a8df345157e"
-          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "eb4f3153ee21c108b670f6f31ecc06eb8f339dda"
+          test "$(git -C d04-private/site rev-parse HEAD)" = "807375fc85f296119965641cc31cf7dd76434ee4"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "e58795bfb0d016fbabd0846a6be480e4a4f45d42"
           test "$(git -C d04-private/subject rev-parse HEAD)" = "02b687af0a7aaa5cc3f6f276620ad42dc0229297"
           test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "a6b912b88f134a86bcce9ee7a1635f02b751fa06"
           test "$(git -C original-platform rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
@@ -236,11 +236,50 @@ jobs:
         working-directory: d04-private/site
         run: |
           set -euo pipefail
-          if npm run build >"$RUNNER_TEMP/d04-dist.log" 2>&1 && npm run release:check-dist -- --manifest "$RUNNER_TEMP/d04-dist-inventory.json" >"$RUNNER_TEMP/d04-dist-check.log" 2>&1; then
+          build_status=0
+          npm run build >"$RUNNER_TEMP/d04-dist.log" 2>&1 || build_status=$?
+          echo "D04_BUILD_EXIT=$build_status"
+          gate_status=125
+          if [ "$build_status" -eq 0 ]; then
+            gate_status=0
+            npm run release:check-dist -- --manifest "$RUNNER_TEMP/d04-dist-inventory.json" >"$RUNNER_TEMP/d04-dist-check.log" 2>&1 || gate_status=$?
+          fi
+          echo "D04_DIST_GATE_EXIT=$gate_status"
+          if [ "$build_status" -eq 0 ] && [ "$gate_status" -eq 0 ]; then
             grep -E '^D04_STATIC_(ROUTES|FILES|BYTES|CONTENT_SHA256)=[a-f0-9]+$' "$RUNNER_TEMP/d04-dist-check.log"
             echo D04_T3_ONE_DIST=PASS
           else
             echo D04_T3_ONE_DIST=FAIL
+            # Report only fixed diagnostic classes and stage counters, never raw private logs.
+            python3 - "$RUNNER_TEMP/d04-dist.log" "$RUNNER_TEMP/d04-dist-check.log" <<'PY'
+          import pathlib, re, sys
+          for i, name in enumerate(sys.argv[1:]):
+              p = pathlib.Path(name)
+              if not p.is_file():
+                  continue
+              s = p.read_text(encoding="utf-8", errors="replace")
+              patterns = {
+                  "VITE_BUILD": r"(?i)vite v[0-9].*building",
+                  "BUILD_ERROR": r"(?i)error during build|build failed",
+                  "UNRESOLVED_IMPORT": r"(?i)failed to resolve import|could not resolve|unresolved import|failed to load url",
+                  "MODULE_NOT_FOUND": r"(?i)cannot find module|cannot find package|module not found",
+                  "SSR_STARTED": r"BAZMED_T3_SSR_(?:PAGES|HTML|FOOTER|STATUS|INPUT|SPECIALIZED_PAGE)",
+                  "SYNTAX_ERROR": r"(?i)SyntaxError|Unexpected token|Expected.*but found",
+                  "TYPE_ERROR": r"TypeError",
+                  "REFERENCE_ERROR": r"ReferenceError",
+                  "ROLLUP_ERROR": r"RollupError",
+                  "ESBUILD_ERROR": r"(?i)transform failed|esbuild.*error",
+                  "RESOURCE_LIMIT": r"(?i)out of memory|heap limit|SIGKILL|ENOSPC",
+                  "CHILD_PROCESS": r"Command failed|ERR_CHILD_PROCESS",
+                  "FINALIZE": r"\[finalize-static\]",
+                  "ASSEMBLY": r"BAZMED_T3_ASSEMBLY_",
+              }
+              for key, pat in patterns.items():
+                  if re.search(pat, s):
+                      print(f"D04_DIST_DIAG={i}:{key}")
+              for code in sorted(set(re.findall(r"\b(?:BAZMED_T3_[A-Z0-9_]+|D04_[A-Z0-9_]+|ERR_[A-Z0-9_]+|ENOENT|EACCES|ECONNREFUSED|TS[0-9]{4})\b", s)))[:50]:
+                  print(f"D04_DIST_CODE={i}:{code}")
+          PY
             grep -Eo 'T3_DOMAIN_OFFLINE_[A-Z0-9_]+|T3_PWA_[A-Z0-9_]+' "$RUNNER_TEMP/d04-dist.log" | sort -u | head -20 || true
             grep -Eo 'BAZMED_T3_[A-Z0-9_]+|D04_[A-Z0-9_]+|error TS[0-9]+|ERR_[A-Z0-9_]+' "$RUNNER_TEMP/d04-dist.log" "$RUNNER_TEMP/d04-dist-check.log" 2>/dev/null | cut -d: -f2- | sort -u | head -30 || true
             exit 1
