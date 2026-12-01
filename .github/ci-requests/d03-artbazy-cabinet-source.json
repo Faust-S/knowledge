@@ -1,0 +1,20 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "3630b4c0be28bc4bb4e46bfe537101a9156eafdf",
+  "site": "7835936daa7928951fe0898370a4a067bcc98da0",
+  "siteTree": "5d06d0324822e576a351ae4e7c25c225a158fcb3",
+  "subject": "46aedfb4bfffcfb9457ccd1c4672184fbbd6784a",
+  "skills": "8ad6155bf505c39f15566270809416b0571abcc7",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "d06Cost": "162bc31cf246ed5969a8df572de01ba6eaaa95df",
+  "d07Work": "a43b73bf5a512fd431e3c4221eb0a63d352ab999",
+  "d11Economics": "b38fcd3d32b92de6c2d9527bc514f9958cc17af5",
+  "d08Plan": "9004029859ebd69388bb7c7efc35f0892b8c70bd",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify repaired Media Mix navigation and metric tree JSX in cumulative seasonal cash candidate; gate general regression on addressed navigation and public types."
+}
