@@ -141,3 +141,34 @@ body[data-t2-site-owned] {
     color-scheme: inherit;
   }
 }
+
+/* Mobile Agent: one ordinary scroll surface, the same light/green presentation as Agent. */
+[data-agent-mobile] { min-width:0; font-size:14px; --workspace-accent:#38975d; }
+[data-agent-mobile="light"] {
+  color-scheme:light; background:#f6f8f6; color:#22332a;
+  --color-slate-50:#13251b; --color-slate-100:#20392a; --color-slate-200:#344a3c;
+  --color-slate-300:#455b4c; --color-slate-400:#53695a; --color-slate-500:#64766a;
+  --color-slate-600:#a9b7ad; --color-slate-700:#c8d4cb; --color-slate-800:#e2eae4;
+  --color-slate-900:#ffffff; --color-slate-950:#f6f8f6;
+  --color-amber-300:#85540f; --color-amber-200:#74470c; --color-amber-900:#f7e9cd;
+  --color-rose-200:#8f2634; --color-rose-900:#fae2e5; --color-red-300:#9a2424;
+}
+body:has([data-agent-mobile="light"]) { background:#f6f8f6; color:#22332a; color-scheme:light; }
+[data-agent-mobile] [data-shell-content] { display:block; width:100%; max-width:none; padding:0 12px 20px; }
+[data-agent-mobile] [hidden] { display:none !important; }
+[data-agent-mobile] [data-t2-ui="sidebar"] { border:0; }
+[data-agent-mobile] [data-t2-ui="content"] { min-width:0; overflow-wrap:anywhere; }
+[data-agent-mobile] .agent-workspace-header { position:sticky; top:0; z-index:10; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 12px; min-height:54px; border-bottom:1px solid var(--color-slate-800); background:#0b0d10; }
+[data-agent-mobile="light"] .agent-workspace-header { background:#f6f8f6; }
+[data-agent-mobile] .agent-workspace-header h1 { font-size:15px; font-weight:650; min-width:0; }
+[data-agent-mobile] .agent-workspace-header a, [data-agent-mobile] .agent-workspace-header button { display:flex; align-items:center; min-height:44px; flex-shrink:0; padding:0 8px; color:inherit; }
+[data-agent-mobile="light"] button[class*="bg-emerald-"] { color:#fff; background:#237247; }
+[data-agent-mobile] input, [data-agent-mobile] select, [data-agent-mobile] textarea { max-width:100%; min-width:0; }
+[data-agent-mobile] details > summary { cursor:pointer; min-height:44px; padding:10px 0; }
+[data-agent-mobile] .agent-workspace-actions { display:grid; gap:8px; }
+[data-agent-mobile] .agent-workspace-actions > button { width:100%; text-align:center; }
+[data-agent-mobile] .agent-workspace-name { font-size:16px; font-weight:650; overflow-wrap:anywhere; }
+[data-agent-mobile] .agent-workspace-filters { padding:4px 0; }
+[data-agent-mobile] .agent-workspace-filters > div { display:grid; gap:8px; }
+[data-agent-mobile] [data-testid="workspace-card"] { min-width:0; border-radius:10px; padding:14px; }
+[data-agent-mobile] pre { max-width:100%; overflow-x:auto; }

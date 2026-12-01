@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { CommandsFacade, KernelFacade } from "@/workspace-contract";
 import type { WorkspaceCatalogItem } from "./catalog-types";
-import { formatWorkspaceDate } from "./workspace-format";
+import { formatWorkspaceDate, mobileWorkspaceTitle } from "./workspace-format";
+import { useMobileAgentPresentation } from "../../../../workspace-host/shell/DomainShellProvider";
 
 export interface WorkspaceCardProps {
   item: WorkspaceCatalogItem;
@@ -30,6 +31,7 @@ export function WorkspaceCard({
   onExport,
 }: WorkspaceCardProps) {
   const w = item.workspace;
+  const mobile = useMobileAgentPresentation();
   const isActiveProfile = w.profile === activeProfileId;
   const profileLabel = isActiveProfile
     ? activeProfileLabel
@@ -62,6 +64,29 @@ export function WorkspaceCard({
       setBusy(false);
     }
   };
+
+  if (mobile) return (
+    <li className="p-3 border border-slate-800 rounded bg-slate-900 flex flex-col gap-2" data-testid="workspace-card">
+      <h3 className="agent-workspace-name" title={w.workspace_id}>{mobileWorkspaceTitle(w.workspace_id)}</h3>
+      <p className="text-xs text-slate-400">Обновлено: {formatWorkspaceDate(w.updated_at)}</p>
+      {w.read_only && <span data-testid="workspace-card-readonly" className="text-xs text-amber-200">Только чтение</span>}
+      {sensitivity.map(c => <span key={c} className="text-xs text-rose-200">{c}</span>)}
+      <button type="button" className="min-h-[44px] rounded bg-emerald-800 px-3 text-sm font-medium" onClick={() => onOpen(w.workspace_id)}>Открыть</button>
+      <details>
+        <summary className="text-sm text-slate-400">Действия и сведения</summary>
+        <dl className="text-xs text-slate-400 grid gap-1">
+          <dt>Идентификатор</dt><dd className="break-all"><code>{w.workspace_id}</code></dd>
+          <dt>Создано</dt><dd>{formatWorkspaceDate(w.created_at)}</dd>
+          <dt>Профиль</dt><dd>{profileLabel}</dd>
+        </dl>
+        <div className="agent-workspace-actions mt-2">
+          {canExport && <button type="button" className="rounded min-h-[44px] bg-slate-800" onClick={() => onExport(w.workspace_id)}>Экспортировать</button>}
+          {canSoftDelete && <button type="button" data-testid="workspace-card-soft-delete" className="min-h-[44px] rounded bg-rose-900/60 text-rose-200" disabled={busy} onClick={() => void onSoftDelete()}>{busy ? "…" : "В корзину"}</button>}
+        </div>
+      </details>
+      {error && <p role="alert" className="text-sm text-rose-200" data-testid="workspace-card-soft-delete-error">Не удалось переместить в корзину: {error}</p>}
+    </li>
+  );
 
   return (
     <li

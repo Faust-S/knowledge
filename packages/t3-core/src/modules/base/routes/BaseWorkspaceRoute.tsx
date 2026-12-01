@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useMobileAgentPresentation } from "../../../workspace-host/shell/DomainShellProvider";
 import { useWorkspaceModuleRuntime } from "../../../workspace-host/rendering/ModuleRenderContext";
 import { WorkspaceView } from "../features/workspace/WorkspaceView";
 import { useWorkspaceHostRuntimeHandle } from "../../../workspace-host/runtime/WorkspaceHostRuntimeProvider";
@@ -7,6 +8,7 @@ import { makeBaseNavigation } from "./base-runtime";
 
 export default function BaseWorkspaceRoute() {
   const { context, params } = useWorkspaceModuleRuntime();
+  const mobile = useMobileAgentPresentation();
   const rt=useWorkspaceHostRuntimeHandle();
   const workspaceId = params.workspaceId ?? "";
   const kernel = context.kernel;
@@ -15,7 +17,7 @@ export default function BaseWorkspaceRoute() {
   const canOpenLocalModel = context.commands.has("iwxa.t3.local-inference.open");
   return (
     <BaseRouteFrame
-      title={workspaceId ? `Рабочая область · ${workspaceId}` : "Рабочая область"}
+      title={mobile ? "Рабочая область" : workspaceId ? `Рабочая область · ${workspaceId}` : "Рабочая область"}
       kernelReady={!!kernel}
     >
       {kernel && workspaceId && canOpenLocalModel && (
@@ -24,7 +26,7 @@ export default function BaseWorkspaceRoute() {
             onClick={() => { setLocalModelError(""); void context.commands.invoke("iwxa.t3.local-inference.open").catch((error: unknown) => {
               setLocalModelError(error instanceof Error ? error.message : "Локальная модель недоступна.");
             }); }}>
-            Открыть локальную модель для этой рабочей области
+            {mobile ? "Работать с Agent" : "Открыть локальную модель для этой рабочей области"}
           </button>
           {localModelError && <p role="alert" className="mt-2 text-sm text-rose-300">{localModelError}</p>}
         </div>

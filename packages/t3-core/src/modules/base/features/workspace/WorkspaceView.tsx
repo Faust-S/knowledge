@@ -29,7 +29,9 @@ import {
 import {
   formatWorkspaceDate,
   compareWorkspaceDatesDesc,
+  mobileWorkspaceTitle,
 } from "../workspaces/workspace-format";
+import { useMobileAgentPresentation } from "../../../../workspace-host/shell/DomainShellProvider";
 
 export interface WorkspaceViewProps {
   kernel: KernelFacade;
@@ -269,6 +271,7 @@ interface CatalogSurfaceProps {
 }
 
 function WorkspaceCatalogSurface(props: CatalogSurfaceProps) {
+  const mobile = useMobileAgentPresentation();
   const {
     workspaceId, backButton, onExportThis, onOpenObject, onBack, kernel, commands,
     ws, rawProfile, activeProfileId, activeProfileLabel, isFallback,
@@ -348,79 +351,7 @@ function WorkspaceCatalogSurface(props: CatalogSurfaceProps) {
   const changeSort = (v: ObjectCatalogSortId) => { setSort(v); setPage(0); };
 
   const readOnlyLabel = ws.read_only ? "Только чтение" : "Доступно для изменений";
-
-  return (
-    <div className="space-y-5" data-testid="workspace-view">
-      {backButton}
-
-      <header className="space-y-2">
-        <div className="flex items-center flex-wrap gap-2">
-          <span
-            className="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded bg-slate-800 text-slate-200"
-            data-testid="active-profile-label"
-          >
-            {activeProfileLabel}
-          </span>
-          <span
-            className="text-[11px] px-2 py-0.5 rounded border border-slate-700 text-slate-300"
-            data-testid="workspace-read-only-badge"
-          >
-            {readOnlyLabel}
-          </span>
-          {sensitivityLabels.map((s) => (
-            <span
-              key={s}
-              className="text-[11px] px-2 py-0.5 rounded border border-slate-700 text-slate-300"
-            >
-              {s}
-            </span>
-          ))}
-        </div>
-        <h3 className="text-base font-semibold text-slate-100 break-all">
-          {ws.workspace_id}
-        </h3>
-
-        {isFallback && (
-          <p
-            role="status"
-            data-testid="workspace-profile-fallback"
-            className="text-xs text-amber-200 border border-amber-800/60 rounded p-2"
-          >
-            Профиль «{rawProfile}» не распознан этой версией Workspace.
-            Содержимое показано в универсальном режиме без изменения исходных данных.
-          </p>
-        )}
-
-        <dl className="text-xs text-slate-400 grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-0.5">
-          <dt>Создано</dt><dd className="text-slate-200">{formatWorkspaceDate(ws.created_at)}</dd>
-          <dt>Обновлено</dt><dd className="text-slate-200">{formatWorkspaceDate(ws.updated_at)}</dd>
-          <dt>Объектов</dt><dd className="text-slate-200">{counts.objects ?? "—"}</dd>
-          <dt>Событий</dt><dd className="text-slate-200">{counts.events ?? "—"}</dd>
-          <dt>Связей</dt><dd className="text-slate-200">{counts.relations ?? "—"}</dd>
-          <dt>Последняя активность</dt>
-          <dd className="text-slate-200">{formatWorkspaceDate(lastEventAt)}</dd>
-        </dl>
-
-        <details className="mt-1 text-xs">
-          <summary className="cursor-pointer text-slate-500 min-h-[44px] flex items-center">
-            Технические сведения
-          </summary>
-          <dl className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-slate-400">
-            <dt>current_shell_service_id</dt><dd className="text-slate-200 break-all"><code>{currentShellServiceId}</code></dd>
-            <dt>workspace_id</dt><dd className="text-slate-200 break-all"><code>{ws.workspace_id}</code></dd>
-            <dt>raw profile</dt><dd className="text-slate-200 break-all"><code>{rawProfile}</code></dd>
-            <dt>active profile</dt><dd className="text-slate-200 break-all"><code>{activeProfileId}</code></dd>
-            <dt>created_at</dt><dd className="text-slate-200 break-all"><code>{ws.created_at}</code></dd>
-            <dt>updated_at</dt><dd className="text-slate-200 break-all"><code>{ws.updated_at}</code></dd>
-            {lastEventAt && (
-              <>
-                <dt>последнее событие</dt>
-                <dd className="text-slate-200 break-all"><code>{lastEventAt}</code></dd>
-              </>
-            )}
-          </dl>
-        </details>
-
+  const areaActions = (
         <div className="flex flex-wrap gap-2">
           {kernel.hasOperation("t1.listEventsSince") && (
             <button type="button" data-testid="workspace-load-history"
@@ -457,6 +388,94 @@ function WorkspaceCatalogSurface(props: CatalogSurfaceProps) {
             />
           )}
         </div>
+  );
+
+  return (
+    <div className="space-y-5" data-testid="workspace-view">
+      {backButton}
+
+      <header className="space-y-2">
+        <div className="flex items-center flex-wrap gap-2">
+          <span
+            className="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded bg-slate-800 text-slate-200"
+            data-testid="active-profile-label"
+          >
+            {activeProfileLabel}
+          </span>
+          <span
+            className="text-[11px] px-2 py-0.5 rounded border border-slate-700 text-slate-300"
+            data-testid="workspace-read-only-badge"
+          >
+            {readOnlyLabel}
+          </span>
+          {sensitivityLabels.map((s) => (
+            <span
+              key={s}
+              className="text-[11px] px-2 py-0.5 rounded border border-slate-700 text-slate-300"
+            >
+              {s}
+            </span>
+          ))}
+        </div>
+        <h3 className="text-base font-semibold text-slate-100 break-all">
+          {mobile ? mobileWorkspaceTitle(ws.workspace_id) : ws.workspace_id}
+        </h3>
+
+        {isFallback && (
+          <p
+            role="status"
+            data-testid="workspace-profile-fallback"
+            className="text-xs text-amber-200 border border-amber-800/60 rounded p-2"
+          >
+            Профиль «{rawProfile}» не распознан этой версией Workspace.
+            Содержимое показано в универсальном режиме без изменения исходных данных.
+          </p>
+        )}
+
+        {mobile ? <p className="text-xs text-slate-400">Материалы: {counts.objects ?? "загрузка"} · Обновлено: {formatWorkspaceDate(ws.updated_at)}</p> : (
+        <dl className="text-xs text-slate-400 grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-0.5">
+          <dt>Создано</dt><dd className="text-slate-200">{formatWorkspaceDate(ws.created_at)}</dd>
+          <dt>Обновлено</dt><dd className="text-slate-200">{formatWorkspaceDate(ws.updated_at)}</dd>
+          <dt>Объектов</dt><dd className="text-slate-200">{counts.objects ?? "—"}</dd>
+          <dt>Событий</dt><dd className="text-slate-200">{counts.events ?? "—"}</dd>
+          <dt>Связей</dt><dd className="text-slate-200">{counts.relations ?? "—"}</dd>
+          <dt>Последняя активность</dt>
+          <dd className="text-slate-200">{formatWorkspaceDate(lastEventAt)}</dd>
+        </dl>
+        )}
+
+        <details className="mt-1 text-xs">
+          <summary className="cursor-pointer text-slate-500 min-h-[44px] flex items-center">
+            {mobile ? "Сведения об области" : "Технические сведения"}
+          </summary>
+          {mobile && (
+        <dl className="text-xs text-slate-400 grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-0.5">
+          <dt>Создано</dt><dd className="text-slate-200">{formatWorkspaceDate(ws.created_at)}</dd>
+          <dt>Обновлено</dt><dd className="text-slate-200">{formatWorkspaceDate(ws.updated_at)}</dd>
+          <dt>Объектов</dt><dd className="text-slate-200">{counts.objects ?? "—"}</dd>
+          <dt>Событий</dt><dd className="text-slate-200">{counts.events ?? "—"}</dd>
+          <dt>Связей</dt><dd className="text-slate-200">{counts.relations ?? "—"}</dd>
+          <dt>Последняя активность</dt>
+          <dd className="text-slate-200">{formatWorkspaceDate(lastEventAt)}</dd>
+        </dl>
+          )}
+          <dl className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-slate-400">
+            <dt>current_shell_service_id</dt><dd className="text-slate-200 break-all"><code>{currentShellServiceId}</code></dd>
+            <dt>workspace_id</dt><dd className="text-slate-200 break-all"><code>{ws.workspace_id}</code></dd>
+            <dt>raw profile</dt><dd className="text-slate-200 break-all"><code>{rawProfile}</code></dd>
+            <dt>active profile</dt><dd className="text-slate-200 break-all"><code>{activeProfileId}</code></dd>
+            <dt>created_at</dt><dd className="text-slate-200 break-all"><code>{ws.created_at}</code></dd>
+            <dt>updated_at</dt><dd className="text-slate-200 break-all"><code>{ws.updated_at}</code></dd>
+            {lastEventAt && (
+              <>
+                <dt>последнее событие</dt>
+                <dd className="text-slate-200 break-all"><code>{lastEventAt}</code></dd>
+              </>
+            )}
+          </dl>
+        </details>
+
+        {mobile ? <details className="agent-workspace-filters"><summary>Действия с областью</summary>{areaActions}</details> : areaActions}
       </header>
 
       {/* Objects surface */}
@@ -503,8 +522,7 @@ function WorkspaceCatalogSurface(props: CatalogSurfaceProps) {
           <p className="text-sm text-slate-500">Загрузка объектов…</p>
         ) : businessObjects.length === 0 ? (
           <p className="text-sm text-slate-400" data-testid="workspace-empty">
-            В этой рабочей области пока нет объектов. Они появятся после работы
-            в совместимых сервисах или импорта пакета .iwxa.
+            {mobile ? "Здесь будут материалы и результаты вашей работы. Начните работу с Agent или импортируйте сохранённые материалы." : "В этой рабочей области пока нет объектов. Они появятся после работы в совместимых сервисах или импорта пакета .iwxa."}
           </p>
         ) : (
           <>
