@@ -1,0 +1,20 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "25ea4ddac9d8ca9dbf9580497ad9d59f6d612247",
+  "site": "2394a60bbf915a1a4d2f4af7bb3d491b24a6daee",
+  "siteTree": "f7490ae41a07582bc1dee1a0e644286ac856487e",
+  "subject": "b04c949e6b3e875fe5812ad518164d666eb83a2b",
+  "skills": "dcade37fb3eb4a42c4d59ecd373e8e4c92793bb8",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "d06Cost": "162bc31cf246ed5969a8df572de01ba6eaaa95df",
+  "d07Work": "a43b73bf5a512fd431e3c4221eb0a63d352ab999",
+  "d11Economics": "b38fcd3d32b92de6c2d9527bc514f9958cc17af5",
+  "d08Plan": "9004029859ebd69388bb7c7efc35f0892b8c70bd",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify canonical startup valuation with aligned scenario bounds and editable post-round cap table, gated on addressed navigation and site types."
+}
