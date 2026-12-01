@@ -1,0 +1,7 @@
+{
+  "workflow": "akis-release-integration-2026-12-01",
+  "prepared_sha": "b49ac1fa283a8004e86ef6b609d8dd90e81a1e0e",
+  "site_sha": "d72cef42a63ea4d9a4420a14ce999baeb7588eee",
+  "profile": "D12_AKIS_AND_S01_S05_STATIC_RELEASE",
+  "reason": "qualify merged AKIS models and published software studies"
+}
