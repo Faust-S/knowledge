@@ -1,0 +1,214 @@
+name: IWXA encrypted hosting release
+on:
+  push:
+    branches: ['ci/once/iwxa-hosting-20261201/a6e76a70']
+    paths: ['.github/ci-requests/iwxa-hosting-20261201.json']
+permissions:
+  contents: read
+concurrency:
+  group: akis-integrated-release-20261201
+  cancel-in-progress: false
+jobs:
+  hosting:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LOVABLE_BUILD_TARGET: static
+      NITRO_PRESET: node-server
+      SERVER_PRESET: node-server
+      NODE_OPTIONS: --max-old-space-size=4096
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout pinned private site
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: a6e76a7049a24685fc6d9c470d94e7b94c850324
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Verify exact source, publication test and canonical routes
+        run: |
+          test "$(git rev-parse HEAD)" = 'a6e76a7049a24685fc6d9c470d94e7b94c850324'
+          echo 'SOURCE_IDENTITY=PASS'
+          bun install --frozen-lockfile > "$RUNNER_TEMP/akis-static-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
+          echo 'INSTALL=PASS'
+          node --test scripts/verify-publication-entrypoints.test.mjs > "$RUNNER_TEMP/akis-static-unit.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/akis-static-unit.log" || true; echo 'PUBLICATION_UNIT=FAIL'; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/akis-static-unit.log"
+          echo 'PUBLICATION_UNIT=PASS'
+          node scripts/sync-akis-scientific-basis.mjs --check
+          node scripts/sync-route-tree.mjs > "$RUNNER_TEMP/akis-static-routes.log" 2>&1 || { echo 'ROUTES=FAIL'; exit 1; }
+          npx tsx scripts/generate-sitemap.ts > "$RUNNER_TEMP/akis-static-sitemap.log" 2>&1 || { echo 'SITEMAP=FAIL'; exit 1; }
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const routes=[...fs.readFileSync('src/lib/static-routes.ts','utf8').matchAll(/^\s*"([^"]+)",\s*$/gm)].map(x=>x[1]);
+          const cov=JSON.parse(fs.readFileSync('translation/coverage.json','utf8'));
+          const sitemap=fs.readFileSync('public/sitemap.xml','utf8');
+          if(routes.length!==125||new Set(routes).size!==125||cov.source_route_count!==125||JSON.stringify(cov.routes.map(x=>x.route))!==JSON.stringify(routes)||routes.some(x=>!sitemap.includes('<loc>https://iwxa.ru'+x+'</loc>')))process.exit(1);
+          console.log('SOURCE_ROUTES_AND_COVERAGE=125/125');
+          NODE
+          echo 'ROUTES_AND_SITEMAP=PASS'
+      - name: Native regression of both models and scientific parity
+        run: |
+          status=0
+          for check in 'check:akis:model' 'check:akis:economics' 'check:akis:hub' 'check:akis:production' 'check:akis:article' 'check:akis:interfirm' 'check:akis:dependence' 'check:software' 'check:site-navigation'; do
+            if npm run "$check" > "$RUNNER_TEMP/akis-native-regression.log" 2>&1; then
+              grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/akis-native-regression.log" || true
+              echo "NATIVE_CHECK=$check:PASS"
+            else
+              grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/akis-native-regression.log" || true
+              awk '/^not ok [0-9]+ / {print "FAILED_TEST_ORDINAL=" $3}' "$RUNNER_TEMP/akis-native-regression.log"
+              echo "NATIVE_CHECK=$check:FAIL"
+              status=1
+            fi
+          done
+          test "$status" = 0
+      - name: Verify publication catalogue of both lines
+        run: |
+          node --import tsx --test scripts/check-publication-catalogue.test.ts > "$RUNNER_TEMP/akis-catalogue.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/akis-catalogue.log" || true; echo 'CATALOGUE=FAIL'; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/akis-catalogue.log"
+          echo 'CATALOGUE=PASS'
+      - name: Build original production site and generate real static hosting files
+        run: |
+          npx vite build > "$RUNNER_TEMP/akis-static-build.log" 2>&1 || { echo 'BUILD=FAIL'; exit 1; }
+          echo 'BUILD=PASS'
+          npx tsc --noEmit > "$RUNNER_TEMP/akis-integrated-types.log" 2>&1 || { echo 'TYPECHECK=FAIL'; exit 1; }
+          echo 'TYPECHECK=PASS'
+          node scripts/prerender-hosting-fast.mjs > "$RUNNER_TEMP/akis-static-hosting.log" 2>&1 || { grep -E '^\[hosting\] generated [0-9]+/[0-9]+ missing pages$' "$RUNNER_TEMP/akis-static-hosting.log" | tail -2 || true; echo 'STATIC_HOSTING=FAIL'; exit 1; }
+          grep -E '^\[hosting\] COMPLETE [0-9]+/[0-9]+ static pages in dist-static/$' "$RUNNER_TEMP/akis-static-hosting.log"
+          echo 'STATIC_HOSTING=PASS'
+      - name: Verify physical pages and original scientific research
+        run: |
+          status=0
+          for check in 'check:akis:hub:static' 'check:akis:static' 'check:publication' 'check:llms' 'check:hosting-clean'; do
+            if npm run "$check" > "$RUNNER_TEMP/akis-static-check.log" 2>&1; then
+              grep -E '^AKIS_(HUB_STATIC|ARTICLE_STATIC)=PASS|^\[publication\] PASS:|^\[check-hosting-clean\] ok -' "$RUNNER_TEMP/akis-static-check.log" || true
+              echo "STATIC_CHECK=$check:PASS"
+            else
+              echo "STATIC_CHECK=$check:FAIL"
+              status=1
+            fi
+          done
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import {parse} from 'node-html-parser';
+          const all=['/science/akis/','/science/akis-model/','/science/akis-economics/','/science/akis-production/','/science/akis-operator/','/science/akis-interfirm/'];
+          const sitemap=fs.readFileSync('dist-static/sitemap.xml','utf8');
+          const check=(v,label)=>{if(!v){console.log('STATIC_AKIS_FAIL='+label);process.exit(1)} console.log('STATIC_AKIS_PASS='+label)};
+          for(const [i,route] of all.entries()){
+            const html=fs.readFileSync('dist-static'+route+'index.html','utf8');
+            const root=parse(html);
+            check(root.querySelectorAll('h1').length===1,'heading-'+i);
+            check(root.querySelector('link[rel=canonical]')?.getAttribute('href')==='https://iwxa.ru'+route,'canonical-'+i);
+            check(sitemap.includes('<loc>https://iwxa.ru'+route+'</loc>'),'sitemap-'+i);
+            for(const [j,target] of all.entries())if(i!==j)check(root.querySelector('a[href="'+target+'"]'),'link-'+i+'-'+j);
+          }
+          const economic=parse(fs.readFileSync('dist-static/science/akis-economics/index.html','utf8'));
+          check(economic.querySelectorAll('#ak-econ-metric option').length===18,'metrics');
+          check(economic.querySelectorAll('input[id^=ak-input-]').length===34,'inputs');
+          check(economic.querySelectorAll('input[id^=ak-profile-]').length===9,'profiles');
+          check(economic.querySelectorAll('[aria-label="Готовые сценарии"] button').length===7,'presets');
+          const model=parse(fs.readFileSync('dist-static/science/akis-model/index.html','utf8'));
+          check(model.querySelector('iframe[src="/interactive/akis-general-system.html"]'),'general-iframe');
+          check(!model.querySelector('#ak-econ-experiment')&&!model.querySelector('#ak-econ-metric')&&!model.querySelector('input[id^=ak-input-]'),'separate-general-interface');
+          check(!economic.querySelector('iframe[src="/interactive/akis-general-system.html"]'),'separate-economic-interface');
+          check(fs.readFileSync('dist-static/interactive/akis-general-system.html','utf8').includes('href="/science/akis-economics/" target="_blank"'),'standalone-model-link');
+          check(model.textContent.includes('не результат текущей сети выше'),'separate-experiment-explanation');
+          check(!!model.querySelector('a[href="/science/akis-economics/"]')&&!!economic.querySelector('a[href="/science/akis-model/"]'),'mutual-navigation');
+          check(fs.readFileSync('dist-static/interactive/akis-general-system.html','utf8')===fs.readFileSync('public/interactive/akis-general-system.html','utf8'),'general-asset-identity');
+          console.log('STATIC_AKIS_FAMILY=PASS');
+          NODE
+          test "$status" = 0
+      - name: Exercise the actual static hosting tree in Firefox (no SSR)
+        env:
+          AKIS_TEST_ORIGIN: http://127.0.0.1:4179
+        run: |
+          command -v firefox >/dev/null || { echo 'FIREFOX_MISSING'; exit 1; }
+          command -v geckodriver >/dev/null || { echo 'GECKODRIVER_MISSING'; exit 1; }
+          node --check scripts/check-akis-economics-firefox.mjs
+          python3 -m http.server 4179 --bind 127.0.0.1 --directory dist-static > "$RUNNER_TEMP/akis-static-browser-server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=0; for i in $(seq 1 30); do if curl -fsS --max-time 5 http://127.0.0.1:4179/science/akis-economics/ -o "$RUNNER_TEMP/akis-static-served.html"; then ready=1; break; fi; sleep 1; done
+          test "$ready" = 1 || { echo 'STATIC_HTTP=FAIL'; exit 1; }
+          cmp -s "$RUNNER_TEMP/akis-static-served.html" dist-static/science/akis-economics/index.html || { echo 'STATIC_BYTES=FAIL'; exit 1; }
+          echo 'STATIC_BYTES=PASS'
+          for page in akis akis-model akis-production akis-operator akis-interfirm; do
+            curl -fsS --max-time 10 "http://127.0.0.1:4179/science/$page/" -o "$RUNNER_TEMP/akis-static-served.html"
+            cmp -s "$RUNNER_TEMP/akis-static-served.html" "dist-static/science/$page/index.html" || { echo 'STATIC_BYTES=FAIL'; exit 1; }
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4179/science/akis-absent-probe/)" = 404
+          echo 'STATIC_HTTP=PASS'
+          node --import tsx scripts/check-software-series-ssr.mjs http://127.0.0.1:4179 > "$RUNNER_TEMP/akis-software-static.log" 2>&1 || { echo 'SOFTWARE_SERIES_STATIC=FAIL'; exit 1; }
+          echo 'SOFTWARE_SERIES_STATIC=PASS'
+          node scripts/check-akis-economics-firefox.mjs > "$RUNNER_TEMP/akis-static-firefox.log" 2>&1 || { grep -E '^AKIS_(FIREFOX_PASS=|FIREFOX_COUNT=|FIREFOX=PASS|FIREFOX_FAIL=|BROWSER_ENGINE=)' "$RUNNER_TEMP/akis-static-firefox.log" || true; echo 'STATIC_BROWSER=FAIL'; exit 1; }
+          grep -E '^AKIS_(FIREFOX_PASS=|FIREFOX_COUNT=|FIREFOX=PASS|FIREFOX_FAIL=|BROWSER_ENGINE=)' "$RUNNER_TEMP/akis-static-firefox.log"
+          echo 'STATIC_BROWSER=PASS'
+      - name: Package and encrypt hosting
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY'
+          import pathlib, zipfile, os
+          root=pathlib.Path('dist-static')
+          assert (root/'index.html').is_file()
+          files=sorted(root.rglob('*'))
+          assert not any(p.is_symlink() for p in files)
+          with zipfile.ZipFile(pathlib.Path(os.environ['RUNNER_TEMP'])/'iwxa-hosting.zip','w',zipfile.ZIP_DEFLATED) as z:
+              for p in files:
+                  if p.is_file():
+                      n=p.relative_to(root).as_posix()
+                      assert not n.endswith('.map') and '.git' not in p.parts and 'node_modules' not in p.parts
+                      z.write(p,n)
+          with zipfile.ZipFile(pathlib.Path(os.environ['RUNNER_TEMP'])/'iwxa-hosting.zip') as z:
+              assert z.testzip() is None
+              print('ZIP_FILES='+str(len(z.namelist())))
+          PY
+          cat > "$RUNNER_TEMP/iwxa-cert.pem" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIIEDzCCAnegAwIBAgIUWA/EDCANb/DZBc+2P0j0UY7rr9AwDQYJKoZIhvcNAQEL
+          BQAwFzEVMBMGA1UEAwwMSVdYQS1ob3N0aW5nMB4XDTI2MTIwMTEwMTM1MFoXDTI2
+          MTIwODEwMTM1MFowFzEVMBMGA1UEAwwMSVdYQS1ob3N0aW5nMIIBojANBgkqhkiG
+          9w0BAQEFAAOCAY8AMIIBigKCAYEAsg1BhehOn0uensg3HWAXLzLO72dQY+nCMu4d
+          mjusEwd28md0e0amujvgv495PamEkaX3cjLg0086fS5C4K3WY+66NA+01iKqby7/
+          ywqBo3t2pQIawMA8vCybFBB8mVjZHz4YkmwznGp1SaFfPYrRhLRW5fTpW6LCHrx9
+          ZLZZr4ABEod9Iy49Jq+5ukvytNCCyFDnl1+7DYjHvaVtkCBmtvJ2zYPf/yCcLK1C
+          iqDeREYQ9kHQYczpd4stF4jSsCIR+7OEQaRvprjtH1Y8dWCx1YAi70UIq5cY69M7
+          jCUR427RN8DMVX9vd0Xts2Zf+UMo2DTxROQWRIf6lm7PpwpemwLgn0eEm7h5TwLH
+          g/HGazDjykVfgAwKs+6Vlr25nC3szENZw1n4qC+iscgwdFLAoLw76P/E9y0NhaZ9
+          UgXZdHENG44u5e3O8+dsRc8x1pvgW6lMIkKDp3JAJdHdW944FC6/304mwMLKm3HB
+          /99sI5smjhtcB+OhE89XsCWLVfFHAgMBAAGjUzBRMB0GA1UdDgQWBBS+Vq2NZrnQ
+          y8XxuDE2+3Jz6bVgijAfBgNVHSMEGDAWgBS+Vq2NZrnQy8XxuDE2+3Jz6bVgijAP
+          BgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQAlWA+I2TS4Jz2ElsCo
+          D4ayEwi1R5i8qxzsNLZzG28nksnBeQXioy+2yrlizNmdLLrdi/VkHSrHfCS3q5Tn
+          bBL2aPTC+El4skYL12koU6W4bXK9G+Rnh9kbygnVeceIZD/8qnYileHFOmUCGD14
+          bNT+oEgg+HkVXtZp9szb0kDrRj/LfkkCm79DkxChDQ3X6q7EDIYqnxrYr1UiYDX0
+          JTGqv+V6PT/tJ5RHbmoTa5rMosvk5J1nbHVA6qO3vwu+VW18CnOuJJ7wwH2FyycE
+          86KfyzIoITetXba2P9rb2MjVsES7jPhIsgv47IYggCJ+AEkDrQcdmnCTJt60ggHu
+          pldfM+RkX25/PqDS8A9/hS4UNPa7g0D5SVJ5CvXjZohTnd0nMNim3P8YlAyXz+yy
+          T0abQ4MRhtDONFiVFtIlCJqMM9cQZRSuXTIbV44RMw1eKe6NdZF8NiJGxnGNPnUe
+          x6Wj35n+JgPZW/fEvDvjvzHBuCfCVkbQIv+7Rewtj3RSEHk=
+          -----END CERTIFICATE-----
+          PEM
+          openssl cms -encrypt -binary -aes-256-gcm -in "$RUNNER_TEMP/iwxa-hosting.zip" -outform DER -out "$RUNNER_TEMP/iwxa-delivery.cms" "$RUNNER_TEMP/iwxa-cert.pem"
+          test -s "$RUNNER_TEMP/iwxa-delivery.cms"
+          echo IWXA_ENCRYPTED_PACKAGE=PASS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iwxa-encrypted-hosting
+          path: ${{ runner.temp }}/iwxa-delivery.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Cleanup
+        if: always()
+        run: |
+          rm -rf "$GITHUB_WORKSPACE"/* "$GITHUB_WORKSPACE"/.git "$RUNNER_TEMP"/iwxa-hosting.zip "$RUNNER_TEMP"/iwxa-delivery.cms "$RUNNER_TEMP"/akis-*.log
+
