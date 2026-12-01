@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: a6e76a7049a24685fc6d9c470d94e7b94c850324
+          ref: a9a476ec7c8685b3e26898eaae57e9c5f8322833
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -36,7 +36,7 @@ jobs:
           bun-version: latest
       - name: Verify exact source, publication test and canonical routes
         run: |
-          test "$(git rev-parse HEAD)" = 'a6e76a7049a24685fc6d9c470d94e7b94c850324'
+          test "$(git rev-parse HEAD)" = 'a9a476ec7c8685b3e26898eaae57e9c5f8322833'
           echo 'SOURCE_IDENTITY=PASS'
           bun install --frozen-lockfile > "$RUNNER_TEMP/akis-static-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
@@ -173,28 +173,28 @@ jobs:
           PY
           cat > "$RUNNER_TEMP/iwxa-cert.pem" <<'PEM'
           -----BEGIN CERTIFICATE-----
-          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
+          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
           -----END CERTIFICATE-----
           PEM
           openssl cms -encrypt -binary -aes-256-gcm -in "$RUNNER_TEMP/iwxa-hosting.zip" -outform DER -out "$RUNNER_TEMP/iwxa-delivery.cms" "$RUNNER_TEMP/iwxa-cert.pem"
