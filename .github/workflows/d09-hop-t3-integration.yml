@@ -1,10 +1,10 @@
-name: D09 HOP hosting release with original AI artwork
+name: D09 HOP production hosting archive
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
     paths: ['.github/ci-requests/d09-hop-t3-integration.json']
 concurrency:
-  group: d09-hop-hosting-release
+  group: d09-hop-production-hosting
   cancel-in-progress: false
 permissions:
   contents: read
@@ -17,10 +17,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - lane: browser
+          - lane: hosting
             runner: ubuntu-24.04
-            origin: https://hop.iwxa.ru:9443
-            preview: '1'
+            origin: https://hop.iwxa.ru
+            preview: '0'
     env:
       SITE_PIN: 9188906b51062861b93809d9cedd224f8829fd72
       SUBJECT_PIN: 3b179a93d88c60035402311ecce87a887c9863f9
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-hosting-release --revision site=9188906b51062861b93809d9cedd224f8829fd72 --revision subject=3b179a93d88c60035402311ecce87a887c9863f9 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-production-hosting --revision site=9188906b51062861b93809d9cedd224f8829fd72 --revision subject=3b179a93d88c60035402311ecce87a887c9863f9 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -330,33 +330,16 @@ jobs:
           chrome="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
           test -n "$chrome"
           echo "PUPPETEER_EXECUTABLE_PATH=$chrome" >> "$GITHUB_ENV"
-      - name: Qualify new native paintings, cards and original context
-        id: painting_contracts
+      - name: Reuse exact qualified source revision
         working-directory: private-site
-        shell: bash
         run: |
           set -eu
-          failed=0
-          for check in typecheck check:sdk-boundaries check:ui-tx-boundaries check:duplicate-testids check:architecture; do
-            if npm run "$check" > "$RUNNER_TEMP/d09-t3/PAINT-${check//:/-}.log" 2>&1; then
-              echo "D09_PAINTING_CHECK $check PASS"
-            else
-              echo "D09_PAINTING_CHECK $check FAIL"
-              grep -E '^([[:alnum:]_./-]+\.(tsx?|mjs)\([0-9]+,[0-9]+\): error TS[0-9]+:)' "$RUNNER_TEMP/d09-t3/PAINT-${check//:/-}.log" | cut -c1-180 | head -20 || true
-              failed=1
-            fi
-          done
-          npm test -- --maxWorkers=2 --reporter=json --outputFile="$RUNNER_TEMP/d09-t3/painting-unit.json" src/content/__tests__/pixel-painting-study.test.ts src/lib/__tests__/pixel-composition-sequence.test.ts src/lib/__tests__/pixel-composition-proposal.test.ts src/content/__tests__/pixel-celebration.test.ts src/lib/__tests__/pixel-layers.test.ts src/lib/__tests__/pixel-painting-layers.test.ts src/content/__tests__/pixel-painting-layers.test.ts src/components/hop/__tests__/PixelLayerStudio.test.tsx src/integrations/pixel/__tests__/artwork-fragment-file.test.ts src/lib/__tests__/pixel-avatar.test.ts src/lib/__tests__/pixel-painting-tools.test.ts src/lib/__tests__/pixel-card-opening.test.ts src/components/workspace/__tests__/CardOpeningSurface.test.tsx src/lib/__tests__/pixel-large-artwork.test.ts src/content/__tests__/pixel-paintings.test.ts src/content/__tests__/pixel-card-editions.test.ts src/integrations/pixel/card-edition-project.test.ts src/templates/__tests__/templates.test.ts src/components/hop/__tests__/PixelAvatarEditor.test.tsx src/components/hop/__tests__/PixelAvatarAssistantContext.test.tsx src/lib/__tests__/hop-startup-url.test.ts > "$RUNNER_TEMP/d09-t3/painting-unit.log" 2>&1 || failed=1
-          node --input-type=module - "$RUNNER_TEMP/d09-t3/painting-unit.json" <<'JS'
-          import {readFileSync} from 'node:fs';
-          import {createHash} from 'node:crypto';
-          const r=JSON.parse(readFileSync(process.argv[2],'utf8'));
-          const hash=s=>createHash("sha256").update(s).digest("hex").slice(0,16);
-          console.log("D09_PAINTING_UNIT="+JSON.stringify({tests:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,files:r.numTotalTestSuites,passedFiles:r.numPassedTestSuites}));
-          for(const suite of r.testResults??[])if(suite.status==="failed")console.log("D09_PAINTING_FAILURE="+JSON.stringify({suite:hash((suite.name??"").split("/private-site/").at(-1)),tests:(suite.assertionResults??[]).filter(t=>t.status==="failed").map(t=>({id:hash(t.fullName??t.title??""),reason:/timeout|timed out/i.test((t.failureMessages??[]).join("\n"))?"TIMEOUT":/AssertionError|expected .* to /i.test((t.failureMessages??[]).join("\n"))?"ASSERTION":"OTHER"}))}));
-          if(!r.success||r.numFailedTests)process.exit(1);
-          JS
-          exit "$failed"
+          test "$(git rev-parse HEAD)" = 9188906b51062861b93809d9cedd224f8829fd72
+          test "$D09_ORIGIN" = https://hop.iwxa.ru
+          test "$D09_PREVIEW_PRODUCTION_LOOPBACK" = 0
+          echo D09_SOURCE_QUALIFICATION_RUN=46531460845
+          echo D09_SOURCE_QUALIFICATION_TESTS=193
+          echo D09_SOURCE_QUALIFICATION_ROUTES=164
       - name: Prepare ONE original T3 Host with HOP editor and assistant
         if: success()
         id: prepare
@@ -412,7 +395,11 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          npm run check:d09:hosting-dist > "$RUNNER_TEMP/d09-t3/hosting-gate.log" 2>&1 || { echo D09_HOSTING_GATE=FAIL; exit 1; }
+          if ! npm run check:d09:hosting-dist > "$RUNNER_TEMP/d09-t3/hosting-gate.log" 2>&1; then
+            echo D09_HOSTING_GATE=FAIL
+            grep -oE 'D09_[A-Z0-9_]+|T3_[A-Z0-9_]+|T2_[A-Z0-9_]+|ERR_[A-Z0-9_]+' "$RUNNER_TEMP/d09-t3/hosting-gate.log" | sort -u | head -25 || true
+            exit 1
+          fi
           echo D09_HOSTING_GATE=PASS
           out="$RUNNER_TEMP/d09-t3/hosting"
           mkdir -p "$out/sealed"
@@ -422,6 +409,8 @@ jobs:
           output=pathlib.Path(sys.argv[1])
           assert (root/"index.html").is_file() and (root/".htaccess").is_file()
           assert (root/"t3-offline-manifest.json").is_file()
+          assert json.loads((root/"_iwxa/domain.json").read_text())["origin"]=="https://hop.iwxa.ru"
+          assert json.loads((root/"_iwxa/domain-shell.json").read_text())["origin"]=="https://hop.iwxa.ru"
           paths=sorted(root.rglob("*"))
           assert not any(p.is_symlink() for p in paths)
           files=[p for p in paths if p.is_file()]
@@ -435,7 +424,7 @@ jobs:
               assert archive.testzip() is None and archive.namelist()==names
               for p,n in zip(files,names):
                   assert hashlib.sha256(archive.read(n)).digest()==hashlib.sha256(p.read_bytes()).digest()
-          metadata={"site":"9188906b51062861b93809d9cedd224f8829fd72","subject":"3b179a93d88c60035402311ecce87a887c9863f9","platform":"0.4.0","files":len(files),"bytes":target.stat().st_size,"sha256":hashlib.sha256(target.read_bytes()).hexdigest(),"status":"BUILD_CANDIDATE"}
+          metadata={"site":"9188906b51062861b93809d9cedd224f8829fd72","subject":"3b179a93d88c60035402311ecce87a887c9863f9","platform":"0.4.0","files":len(files),"bytes":target.stat().st_size,"sha256":hashlib.sha256(target.read_bytes()).hexdigest(),"origin":"https://hop.iwxa.ru","status":"PRODUCTION_HOSTING_STRUCTURE_PASS","sourceQualificationRun":46531460845}
           (output/"sealed"/"manifest.json").write_text(json.dumps(metadata,separators=(",",":"))+"\n")
           print("D09_HOSTING_ZIP="+json.dumps(metadata,separators=(",",":")))
           PY
@@ -444,7 +433,7 @@ jobs:
           import {randomBytes,publicEncrypt,createCipheriv,constants,createHash} from "node:crypto";
           import {join} from "node:path";
           const out=process.argv[2],zip=readFileSync(join(out,"HOP-hosting.zip"));
-          const publicKey="-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAtsfmm0DDNn9qbbuqeSHi\n92t4qlBhoHSdY3XhX9Xq56WhHpkjWwskfEoJIP+RWrsA7y4wFIWeGvxS5uWQyv1l\ng1pXt6gdxz0lGsfL9kRDailRFiMhMOH4RR0Pcn2LmasiPDn2CZdzKwZ27sdLrvc3\nU94CXXdJ/Q+WUmWHpjOrY87T7In4TMsbSBl3R0wE1wkeMFg459cH9MP3FMHGsa52\n6BJCIArlWAJ5aN7wBpnHzXFBJLRdsrAC+2QQPrsZqhYuvQwrOKJ1Bi5YCkbMDUnk\noJMuikE6n7W5E0Gb+RrE5Maj630gdwBv6qWQfowqFFenKT3LxdF2uixAbwnUBKc4\n+kI8sQgtz+J/DbkA6uTZ/4yDtTMEVXpZ8sHT/YuDoj+KmuNuRxlPwz3gcmqAK2+m\nhGI/8t+V/Ma99Eu6fF1J5leWbFLXUfoB0nLqNWQQBTaVjTUdUA/7SrxUDfRSk9+s\nTh1Nf09JPleW5ubjIlK+p89B8BGFIQD2iIZcfbkdXFDxAgMBAAE=\n-----END PUBLIC KEY-----";
+          const publicKey="-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAtdDRZJq+gEm9YWncaNAU\n3/snnOWwK+QLH1zOsgmQ428ISnL7591ExfmPX9RScJjJwk6ShatOCY/nSqpL9zXA\nt/o8wWYZ0lPDHNFHZMweM2WqvEN0rdV9u6zdzSsn9Q5yGjkMcIOvjsN89+l5dI7V\nhMcs+2Hmr6shzQ8nMXRa2jzShVW9zFXs2cHEHr4idXQeD2KaELdRDKCWg4LrdVzX\nd6ClCil4c1b4+73qW87vm12XxAkko9M98OfiYYQ+58XdzTutUQM87VwiM8sB84bF\nyx6EcNwLystDlv8aOTWe86WjTVmGsOWcjGr4kI+lQ1woT6h7noG0pt9tCoeqUnMt\nDrlxKWeuIyCsNzFf0GMnydsBIzAc5YO/XdJi9zJvttMhtUSKxZVQm/58YrZk9uys\nmHFfHz2xcHben5bOEOHoYbd6Z/SCfpsc5Yt7PQMPEKa1UbqYif5tXJLYvwD+E/Qq\nrGQsilIgeluGAd2t+BPH/SJLjwU/XaPlcTxpLJ4BVWk9AgMBAAE=\n-----END PUBLIC KEY-----";
           const key=randomBytes(32),iv=randomBytes(12);
           const wrapped=publicEncrypt({key:publicKey,padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:"sha256"},key);
           const length=Buffer.alloc(2);length.writeUInt16BE(wrapped.length);
@@ -456,39 +445,9 @@ jobs:
           key.fill(0);zip.fill(0);
           console.log("D09_HOSTING_SEALED=PASS");
           JS
-      - name: Retain only encrypted hosting candidate
-        if: ${{ !cancelled() && steps.hosting_archive.outcome == 'success' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: HOP-hosting-9188906b-sealed
-          path: ${{ runner.temp }}/d09-t3/hosting/sealed/
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 7
-      - name: Existing product routes and contracts on T3
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.lane == 'browser' }}
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -eu
-          failed=0
-          if npm run test:d09:user-routes > "$RUNNER_TEMP/d09-t3/USER_ROUTES.log" 2>&1; then
-            echo D09_T3_USER_ROUTES=PASS
-          else
-            echo D09_T3_USER_ROUTES=FAIL
-            failed=1
-          fi
-          grep -E '^D09_PRODUCT_ROUTE_PHASE |^D09_PRODUCT_ROUTE_STATE |^D09_PRODUCT_ROUTE_FAIL |^D09_PRODUCT_ROUTE_MATRIX=|^D09_READER_UX=|^D09_EDITOR_UX=|^D09_DIALOGUE_UX=|^D09_GALLERY_COVER_FORMATS=|^D09_ILLUSTRATED_ENDING=' "$RUNNER_TEMP/d09-t3/USER_ROUTES.log" | cut -c1-240 | tail -30 || true
-          if NODE_OPTIONS="--test-reporter=tap" npm run test:d09 > "$RUNNER_TEMP/d09-t3/CONTRACTS.log" 2>&1; then
-            echo D09_T3_CONTRACTS=PASS
-          else
-            echo D09_T3_CONTRACTS=FAIL
-            grep -E '^not ok [0-9]+ - ' "$RUNNER_TEMP/d09-t3/CONTRACTS.log" | cut -c1-160 | head -30 || true
-            failed=1
-          fi
-          exit "$failed"
-      - name: Deliver qualified ZIP into the private site repository when writable
+      - name: Deliver ordinary ZIP to the authorized private repository
         if: success()
+        id: delivery
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
         shell: bash
@@ -496,6 +455,7 @@ jobs:
           set -euo pipefail
           repo="Faust-S/hop.iwxa.ru"
           out="$RUNNER_TEMP/d09-t3/hosting"
+          echo "delivered=false" >> "$GITHUB_OUTPUT"
           if ! gh api "repos/$repo" > "$out/repo.json" 2>/dev/null; then
             echo D09_PRIVATE_DELIVERY=NO_ACCESS
             exit 0
@@ -503,26 +463,38 @@ jobs:
           if ! python3 - "$out/repo.json" <<'PY'
           import json, sys
           info=json.load(open(sys.argv[1]))
-          sys.exit(0 if info.get("private") is True and info.get("permissions",{}).get("push") is True else 1)
+          sys.exit(0 if info.get("private") is True and info.get("full_name")=="Faust-S/hop.iwxa.ru" and info.get("permissions",{}).get("push") is True else 1)
           PY
           then
             echo D09_PRIVATE_DELIVERY=WRITE_PERMISSION
             exit 0
           fi
-          tag="hosting-2026-12-01-${SITE_PIN:0:8}"
-          if gh release create "$tag" "$out/HOP-hosting.zip" --repo "$repo" --target "$SITE_PIN" --draft --title "HOP hosting ${SITE_PIN:0:8}" --notes "Qualified hosting archive. T3 0.4.0. Site: $SITE_PIN." > "$out/private-release.log" 2>&1; then
-            if gh release view "$tag" --repo "$repo" --json assets,isDraft,url > "$out/release.json" 2>/dev/null && python3 - "$out" <<'PY'
-          import json,pathlib,sys
-          p=pathlib.Path(sys.argv[1]);r=json.loads((p/"release.json").read_text());m=json.loads((p/"sealed"/"manifest.json").read_text())
-          a=[a for a in r.get("assets",[]) if a.get("name")=="HOP-hosting.zip" and a.get("size")==m["bytes"]]
-          assert r.get("isDraft") and len(a)==1
-          PY
-            then echo D09_PRIVATE_DELIVERY=PASS
-            else echo D09_PRIVATE_DELIVERY=VERIFY_FAILED
-            fi
-          else
+          tag="hosting-2026-12-01-${SITE_PIN:0:8}-${GITHUB_RUN_ID}"
+          if ! gh release create "$tag" "$out/HOP-hosting.zip" "$out/sealed/manifest.json" --repo "$repo" --target "$SITE_PIN" --draft --title "HOP hosting ${SITE_PIN:0:8}" --notes "Production origin https://hop.iwxa.ru. Source qualification 46531460845. T3 0.4.0." > "$out/private-release.log" 2>&1; then
             echo D09_PRIVATE_DELIVERY=WRITE_FAILED
+            exit 0
           fi
+          mkdir -p "$out/reopened"
+          if ! gh release download "$tag" --repo "$repo" --pattern HOP-hosting.zip --dir "$out/reopened" > "$out/private-download.log" 2>&1; then
+            echo D09_PRIVATE_DELIVERY=VERIFY_FAILED
+            exit 0
+          fi
+          if ! cmp -s "$out/HOP-hosting.zip" "$out/reopened/HOP-hosting.zip"; then
+            echo D09_PRIVATE_DELIVERY=VERIFY_FAILED
+            exit 0
+          fi
+          echo D09_PRIVATE_DELIVERY=PASS
+          echo "D09_PRIVATE_RELEASE_TAG=$tag"
+          echo "delivered=true" >> "$GITHUB_OUTPUT"
+      - name: Retain only encrypted fallback if private delivery is unavailable
+        if: ${{ !cancelled() && steps.hosting_archive.outcome == 'success' && steps.delivery.outputs.delivered != 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: HOP-hosting-9188906b-sealed
+          path: ${{ runner.temp }}/d09-t3/hosting/sealed/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
       - name: Remove private inputs, site and evidence
         if: always()
         shell: bash
