@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "2028a706765361a87a9b7be4405a474d7c997267",
+  "profile": "hop-production-hosting",
+  "revisions": {
+    "site": "9188906b51062861b93809d9cedd224f8829fd72",
+    "subject": "3b179a93d88c60035402311ecce87a887c9863f9",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
