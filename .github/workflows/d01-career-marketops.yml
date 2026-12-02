@@ -24,11 +24,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=9f5d9b53ff73087b89272b713501d9ad8261328c --revision subject=403d30bff136c58aa81c1b2a687ae87ae9145c77 --revision marketops=db9de0503f587a82881a6845a6a8600383c1a23e --revision marketops_site=e182445d53741cc322b35901245e20c9ad05f00a --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=5a9143895545bce2e98c6de96f5739ef360ccdce --revision club_site=6392efa0d1109abf6ad3aeb429b2b73736e09137
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=93b4c0d5950355e30a3a839b9a0da4440cd1b26e --revision subject=403d30bff136c58aa81c1b2a687ae87ae9145c77 --revision marketops=db9de0503f587a82881a6845a6a8600383c1a23e --revision marketops_site=e182445d53741cc322b35901245e20c9ad05f00a --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=5a9143895545bce2e98c6de96f5739ef360ccdce --revision club_site=6392efa0d1109abf6ad3aeb429b2b73736e09137
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 9f5d9b53ff73087b89272b713501d9ad8261328c
+          ref: 93b4c0d5950355e30a3a839b9a0da4440cd1b26e
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -87,7 +87,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = 9f5d9b53ff73087b89272b713501d9ad8261328c
+          test "$(git -C private/site rev-parse HEAD)" = 93b4c0d5950355e30a3a839b9a0da4440cd1b26e
           test "$(git -C private/domain rev-parse HEAD)" = 403d30bff136c58aa81c1b2a687ae87ae9145c77
           test "$(git -C private/marketops rev-parse HEAD)" = db9de0503f587a82881a6845a6a8600383c1a23e
           test "$(git -C private/marketops-site rev-parse HEAD)" = e182445d53741cc322b35901245e20c9ad05f00a
@@ -261,8 +261,17 @@ jobs:
           npm run audit:links >"$RUNNER_TEMP/d01-d08-links.log" 2>&1
           node --input-type=module -e 'import{readFileSync}from"node:fs";const x=JSON.parse(readFileSync("dist/D01_SITE_BUILD_MANIFEST.json","utf8"));console.log(JSON.stringify({status:x.status,version:x.platform.version,pages:x.pages,browserAcceptance:x.browserAcceptance}))'
           grep -E '^D01_LINK_AUDIT=' "$RUNNER_TEMP/d01-d08-links.log" | head -1 || true
+          grep -E '^D01_T3_PUBLISHED_CONTROLS=' "$RUNNER_TEMP/d01-d08-build.log" | tail -1
           node scripts/audit-learn-editorial.mjs dist
           echo D01_D08_BUILD_AND_LINKS=PASS
+      - name: Verify the actual hosting ZIP without publishing private bytes
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -eu
+          python3 scripts/package-learn-hosting.py "$RUNNER_TEMP/d01-learn-hosting.zip" >"$RUNNER_TEMP/d01-d08-package.log" 2>&1 || { echo D01_HOSTING_PACKAGE_FAILED; exit 1; }
+          python3 -c 'import json,sys; from pathlib import Path; data=json.loads(Path(sys.argv[1]).read_text().splitlines()[-1]); assert data["status"]=="PACKAGED_NOT_DEPLOYED" and data["zip_readback"]=="PASS"; print("D01_HOSTING_PACKAGE="+json.dumps(data,separators=(",",":")))' "$RUNNER_TEMP/d01-d08-package.log"
+          rm -f "$RUNNER_TEMP/d01-learn-hosting.zip"
       - name: Public external links (aggregate only, no URLs)
         working-directory: private/site
         shell: bash
@@ -274,5 +283,5 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d01-t3-host" "$RUNNER_TEMP/platform-inputs.zip"
+          rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d01-t3-host" "$RUNNER_TEMP/platform-inputs.zip" "$RUNNER_TEMP/d01-learn-hosting.zip"
           rm -f "$RUNNER_TEMP/"d01-d08-*.log "$RUNNER_TEMP/"d01-d02-*.log "$RUNNER_TEMP/"d02-*.log
