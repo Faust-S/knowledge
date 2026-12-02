@@ -1,4 +1,4 @@
-name: D09 HOP iterative creative refinement and native painting effects
+name: D09 HOP last tram authorial artwork and cumulative painting qualification
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,8 +22,8 @@ jobs:
             origin: https://hop.iwxa.ru:9443
             preview: '1'
     env:
-      SITE_PIN: 4bef3133b7d0e0b8c4ea0ede6eedd2874bbb93be
-      SUBJECT_PIN: 0dd986799486fd4847b547fe77bec0a7fce188b2
+      SITE_PIN: 30ad3825392457aaf5d87c2e5eec41425f5b88c6
+      SUBJECT_PIN: cdecb1ed6799fa29e81cce2f69962a7ce402867f
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       D09_ORIGIN: ${{ matrix.origin }}
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-creative-refinement-effects --revision site=4bef3133b7d0e0b8c4ea0ede6eedd2874bbb93be --revision subject=0dd986799486fd4847b547fe77bec0a7fce188b2 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-last-tram-native-study --revision site=30ad3825392457aaf5d87c2e5eec41425f5b88c6 --revision subject=cdecb1ed6799fa29e81cce2f69962a7ce402867f --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in "private-site $SITE_PIN 4b2f93f436a207a5fde89d98bc177b945c35fb04" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
+          for spec in "private-site $SITE_PIN 4a3e7db09f76368907d6f16f6d89364a546ae9e0" "original-platform $T3_PIN defba0b7f2074bc8bd2ac6a981495454be9f7fbe" "private-assistant $ASSISTANT_PIN 9dbe6273b2e38f4dec5c984257fd9e782de18cdf"; do
             read -r dir sha tree <<< "$spec"
             test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
             test "$(git -C "$dir" rev-parse 'HEAD^{tree}')" = "$tree"
@@ -82,8 +82,8 @@ jobs:
           done
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = e9417c4b86116b5636a01e2f48bb8ba8b585a155
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-test-equality.ts)" = 05ebb4cf82bffbbe41fdada05aecfa8933c7e826
-          test "$(git -C private-site rev-parse HEAD:src/content/pixel-painting-study.ts)" = 8d90b5333d4a48700e546fc52c375a4280339180
-          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/pixel-painting-study.test.ts)" = d61306fc0e5f84722b1d802b7e4e8104ee690a56
+          test "$(git -C private-site rev-parse HEAD:src/content/pixel-painting-study.ts)" = d95da3f77f1f3c3a3443c48bca57591610023709
+          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/pixel-painting-study.test.ts)" = 3c7a5d935422615cef00139b333ea9c9e51177a3
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-sequence.ts)" = 7200b0cc385d739e83b8408b75b9e710fa7a1a5a
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-sequence.test.ts)" = 9c738e6ed7fa58ca0280336538aa8d2e412c2165
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-proposal.ts)" = 255620dad23c4a59ce75db78c1353d2afb72d1c1
@@ -244,19 +244,19 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:scripts/lib/no-hop-extension.ts)" = 073ce8eed6297bf0ffc2a6761b902db8bccb7410
           test "$(git -C private-site rev-parse HEAD:tests/d09-legacy-extension.test.mjs)" = 0d18318e5ec104b207a61b0c71153ff5ae83bf69
 
-          test "$(git -C private-site rev-parse HEAD:runtime/t3-platform/0.4.0/release.json)" = e398340336f74ddcd8b087a680a8bb0d3ba915c1
+          test "$(git -C private-site rev-parse HEAD:runtime/t3-platform/0.4.0/release.json)" = a4482f04c1665502bd9d1bd1275f7817891735a6
           test "$(git -C private-site rev-parse HEAD:scripts/generate-pixel-painting-previews.ts)" = 5aa11019dc0d9b33e62e28b64a005cfb78688b29
           test "$(git -C private-site rev-parse HEAD:src/components/hop/ArtisticCardGallery.tsx)" = ef1d3364f1c0fb28ba92c4892b96b81866e5e867
           test "$(git -C private-site rev-parse HEAD:src/components/hop/HopExperienceSurface.tsx)" = 511b7622aee1bb1b50e4f2c8e40b86c96825f280
           test "$(git -C private-site rev-parse HEAD:src/components/hop/HopPublicFooter.tsx)" = 4887c3370a256480e793ea9426715bfc86518c5f
           test "$(git -C private-site rev-parse HEAD:src/components/hop/HopPublicHeader.tsx)" = 8bd49e46b6f7e70c6a7ca9870f9820b144c1a169
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelPaintingGallery.tsx)" = fb74124fae7c6e08eda168818a6b2c94682440c1
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelPaintingGallery.tsx)" = 51950ab75d5eb552ad15566bcf3e180eac835bf4
           test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelTemplateLibrary.tsx)" = e37fc50f64caeaab6199aa75f28e5eaad7df5849
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/pixel-card-editions.test.ts)" = c0c514d793d3533f6a68f184c8f08080ddb05fe7
-          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/pixel-paintings.test.ts)" = 7139c0bfb7edbddcd406e3331b6fe320c27f9f9e
+          test "$(git -C private-site rev-parse HEAD:src/content/__tests__/pixel-paintings.test.ts)" = 2a507ca0fa8a6ad9cd3b85ea63310b377dc294ed
           test "$(git -C private-site rev-parse HEAD:src/content/pixel-card-editions.ts)" = d07319d14f5c133c13a74dcddcecaf1c6fd9de74
-          test "$(git -C private-site rev-parse HEAD:src/content/pixel-painting-catalogue.ts)" = aeb2f140286ac9c2cde8ef6d7ea9ab09ab8244c0
-          test "$(git -C private-site rev-parse HEAD:src/content/pixel-painting-recipes.ts)" = 8d001aa6aed4d00154ae3e651caa28f6ce087ac2
+          test "$(git -C private-site rev-parse HEAD:src/content/pixel-painting-catalogue.ts)" = af052116324cc3d03c909c41e45118c25292833c
+          test "$(git -C private-site rev-parse HEAD:src/content/pixel-painting-recipes.ts)" = 47f968eab8b65759173854c515ce4f6188c0abb8
           test "$(git -C private-site rev-parse HEAD:src/content/pixel-paintings.ts)" = fc8cd43446f1a55250f6d189388e448d20072a01
           test "$(git -C private-site rev-parse HEAD:src/integrations/pixel/card-edition-project.test.ts)" = 405649d27d4532bbbd0d096353ee8051a1e019e9
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/hop-startup-url.test.ts)" = 009f08e915e20599da784e05d256d1f72d4318d2
@@ -289,6 +289,7 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/components/hop/CompositionArtworkPreview.tsx)" = 8d6d93e743d5c88ea00536f1d504f368e4032059
           test "$(git -C private-site rev-parse HEAD:src/components/hop/CompositionRefinementPanel.tsx)" = 1d6d1b35dd495368ab7e1020e9101def23cef037
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-effects.test.ts)" = 83fdc2afe63eeeff96b4d35fb01010ab20f0771e
+          test "$(git -C private-site rev-parse HEAD:src/content/pixel-painting-rainy-tram.ts)" = 5b379b234f6523050652dd88d2d478b715761899
           echo D09_RUNTIME_STORYBOARD_RESTORED=PASS
           mkdir -p "$RUNNER_TEMP/d09-t3"
           curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
