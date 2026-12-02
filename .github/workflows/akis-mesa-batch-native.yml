@@ -1,7 +1,7 @@
-name: AKIS Mesa corrected original resource opening qualification
+name: AKIS Mesa inherited original program qualification
 on:
   push:
-    branches: ['ci/once/akis-mesa-batch/ae7e4bdbfd6ac2f863694be1b67847efe9d47a03']
+    branches: ['ci/once/akis-mesa-batch/24b7289e1233e0437fb4189b12a7e9a3ef7d9d87']
     paths: ['.github/workflows/akis-mesa-batch-native.yml']
 permissions:
   contents: read
@@ -24,16 +24,16 @@ jobs:
         run: |
           set -eu
           test -n "$GH_TOKEN" || { echo 'SCIENCE_READ=UNAVAILABLE'; exit 1; }
-          if ! gh api repos/Faust-S/iwxa/commits/ae7e4bdbfd6ac2f863694be1b67847efe9d47a03 --jq '.sha' > "$RUNNER_TEMP/akis-batch-pin.txt" 2>/dev/null; then
+          if ! gh api repos/Faust-S/iwxa/commits/24b7289e1233e0437fb4189b12a7e9a3ef7d9d87 --jq '.sha' > "$RUNNER_TEMP/akis-batch-pin.txt" 2>/dev/null; then
             echo 'SCIENCE_READ=UNAVAILABLE'; exit 1
           fi
-          test "$(cat "$RUNNER_TEMP/akis-batch-pin.txt")" = 'ae7e4bdbfd6ac2f863694be1b67847efe9d47a03'
+          test "$(cat "$RUNNER_TEMP/akis-batch-pin.txt")" = '24b7289e1233e0437fb4189b12a7e9a3ef7d9d87'
           echo 'SCIENCE_READ=PASS'
       - name: Checkout exact private scientific source
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa
-          ref: ae7e4bdbfd6ac2f863694be1b67847efe9d47a03
+          ref: 24b7289e1233e0437fb4189b12a7e9a3ef7d9d87
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private-science
@@ -45,7 +45,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = 'ae7e4bdbfd6ac2f863694be1b67847efe9d47a03'
+          test "$(git rev-parse HEAD)" = '24b7289e1233e0437fb4189b12a7e9a3ef7d9d87'
           echo 'SOURCE_IDENTITY=PASS'
           python -m pip install --disable-pip-version-check --no-cache-dir -r research/akis/qualitative_mesa/requirements.txt 'pytest>=8,<10' > "$RUNNER_TEMP/akis-batch-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           python -c 'from importlib.metadata import version; assert version("mesa")=="3.5.2"; import mesa; print("MESA_3_5_2=PASS")'
@@ -57,7 +57,7 @@ jobs:
           set -eu
           root=research/akis/qualitative_mesa/tests
           rc=0
-          python -m pytest -q --tb=short -rN "$root/test_enterprise_joint_operator_tax_reserves.py" "$root/test_enterprise_joint_operator_tax_reserves_mesa.py" "$root/test_enterprise_completed_cash_stock_result.py" "$root/test_enterprise_completed_cash_stock_result_mesa.py" "$root/test_enterprise_completed_operator_cash_stock_result.py" "$root/test_enterprise_completed_operator_cash_stock_result_mesa.py" "$root/test_enterprise_completed_reproduction.py" "$root/test_enterprise_completed_reproduction_mesa.py" "$root/test_enterprise_completed_operator_reproduction.py" "$root/test_enterprise_completed_operator_reproduction_mesa.py" "$root/test_enterprise_completed_tax_opening.py" "$root/test_enterprise_completed_tax_opening_mesa.py" "$root/test_enterprise_completed_operator_tax_opening.py" "$root/test_enterprise_completed_operator_tax_opening_mesa.py" "$root/test_enterprise_completed_cycle_opening.py" "$root/test_enterprise_completed_cycle_opening_mesa.py" "$root/test_enterprise_completed_operator_cycle_opening.py" "$root/test_enterprise_completed_operator_cycle_opening_mesa.py" "$root/test_enterprise_next_resource_opening.py" "$root/test_enterprise_next_resource_opening_mesa.py" --junitxml="$RUNNER_TEMP/akis-batch-results.xml" > "$RUNNER_TEMP/akis-batch-pytest.log" 2>&1 || rc=$?
+          python -m pytest -q --tb=short -rN "$root/test_enterprise_joint_operator_tax_reserves.py" "$root/test_enterprise_joint_operator_tax_reserves_mesa.py" "$root/test_enterprise_completed_cash_stock_result.py" "$root/test_enterprise_completed_cash_stock_result_mesa.py" "$root/test_enterprise_completed_operator_cash_stock_result.py" "$root/test_enterprise_completed_operator_cash_stock_result_mesa.py" "$root/test_enterprise_completed_reproduction.py" "$root/test_enterprise_completed_reproduction_mesa.py" "$root/test_enterprise_completed_operator_reproduction.py" "$root/test_enterprise_completed_operator_reproduction_mesa.py" "$root/test_enterprise_completed_tax_opening.py" "$root/test_enterprise_completed_tax_opening_mesa.py" "$root/test_enterprise_completed_operator_tax_opening.py" "$root/test_enterprise_completed_operator_tax_opening_mesa.py" "$root/test_enterprise_completed_cycle_opening.py" "$root/test_enterprise_completed_cycle_opening_mesa.py" "$root/test_enterprise_completed_operator_cycle_opening.py" "$root/test_enterprise_completed_operator_cycle_opening_mesa.py" "$root/test_enterprise_next_resource_opening.py" "$root/test_enterprise_next_resource_opening_mesa.py" "$root/test_enterprise_inherited_programs.py" "$root/test_enterprise_inherited_programs_mesa.py" --junitxml="$RUNNER_TEMP/akis-batch-results.xml" > "$RUNNER_TEMP/akis-batch-pytest.log" 2>&1 || rc=$?
           python - "$RUNNER_TEMP/akis-batch-results.xml" "$rc" <<'PY'
           import sys
           from xml.etree import ElementTree as ET
@@ -68,7 +68,7 @@ jobs:
               totals = {k: sum(int(s.get(k, '0')) for s in rows) for k in ('tests','failures','errors','skipped')}
               for k, v in totals.items():
                   print('TARGET_'+k.upper()+'='+str(v))
-              ok = rc == '0' and totals['tests'] == 377 and not any(totals[k] for k in ('failures','errors','skipped'))
+              ok = rc == '0' and totals['tests'] == 412 and not any(totals[k] for k in ('failures','errors','skipped'))
           except Exception:
               print('TARGET_REPORT=UNAVAILABLE')
               ok = False
@@ -89,7 +89,7 @@ jobs:
               for k, v in totals.items():
                   print('MESA_'+k.upper()+'='+str(v))
               print('MESA_PASSED='+str(totals['tests']-sum(totals[k] for k in ('failures','errors','skipped'))))
-              ok = rc == '0' and totals['tests'] == 5153 and not any(totals[k] for k in ('failures','errors','skipped'))
+              ok = rc == '0' and totals['tests'] == 5188 and not any(totals[k] for k in ('failures','errors','skipped'))
           except Exception:
               print('MESA_REPORT=UNAVAILABLE')
               ok = False
@@ -139,7 +139,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: akis-mesa-encrypted-diagnostics-ae7e4bdb
+          name: akis-mesa-encrypted-diagnostics-24b7289e
           path: ${{ runner.temp }}/akis-batch-diagnostics.cms
           if-no-files-found: ignore
           retention-days: 1
