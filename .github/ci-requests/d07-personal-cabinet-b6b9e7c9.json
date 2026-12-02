@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 personal cabinet, order views and original T3 integration",
+  "site": "b6b9e7c9ff690ef00327fe220789e7102d01a9a9",
+  "domain": "82fdc020ddcb91140f59ada4f0f32a270f0e6fc0",
+  "siteTree": "eccaca7ee1a129598245372aee3a0ea5a1cb0cfe",
+  "domainTree": "15272ebe327137540070d62b768d85e2bf152d4e",
+  "scope": "cabinet-integrated-qualification",
+  "publish": false
+}
