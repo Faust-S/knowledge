@@ -1,7 +1,7 @@
-name: D10 production archive qualification
+name: D10 qualified production archive sealed delivery
 on:
   push:
-    branches: [ci/once/d10-hosting-37ea84ed]
+    branches: [ci/once/d10-hosting-delivery-37ea84ed]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -412,7 +412,52 @@ jobs:
           python3 scripts/pack-d10-hosting.py dist "$out/repeated.zip" > "$out/repeat.log" 2>&1
           cmp -s "$out/artbazi-hosting.zip" "$out/repeated.zip"
           echo "D10_HOSTING_REPEATED_ZIP=PASS"
-          echo "D10_HOSTING_PRIVATE_DELIVERY=NOT_RUN"
+          cert="$out/recipient.pem"
+          cat > "$cert" <<'RECIPIENT'
+          -----BEGIN CERTIFICATE-----
+          MIIEPTCCAqWgAwIBAgIUF0jQAqUTr6D9Z0ub0AiGu5XNMaUwDQYJKoZIhvcNAQEL
+          BQAwLjEsMCoGA1UEAwwjQXJ0QmF6aSB0ZW1wb3JhcnkgYXJjaGl2ZSByZWNpcGll
+          bnQwHhcNMjYxMjAyMTcyODE0WhcNMjYxMjA0MTcyODE0WjAuMSwwKgYDVQQDDCNB
+          cnRCYXppIHRlbXBvcmFyeSBhcmNoaXZlIHJlY2lwaWVudDCCAaIwDQYJKoZIhvcN
+          AQEBBQADggGPADCCAYoCggGBALGDVxp74DDbBmLdMxjVTatjMYNeV7WwY0cc/yNV
+          V16SYbC3e+4UrsgYi0DCnR4kuI6xuasHnTer1Qb8YsxNAQJF3g1xNQUm+QfidLVD
+          dzI8XCAbqxUVk9r1VwIIebEl+DCf4/jR0M2M0XSeAx5w+0NfTJueoyv8fCaZ/i3u
+          IHAFkaMOeKTKhPTRY5ceNB1omJm5xHyPTolAPtE4c+Ovuswac2RZ18RAp6YwNzl4
+          hq3wiRhVrKC/SZ/2Zr34MUhcfDtyayiC6XtUfOxhe+QbXUOOD2Wx2AgccC/Luj4I
+          PowkBUl4b+xX3TBFZQxlMkFDlEFXkVaOF6gnfKGRne68DwXxY6gBA8pQg7T0PY4v
+          Jm5t5aEy5UtuHyM6JzoEuv3u6X/0SqC82M5lPGIYjXJkSEhT+0uzZxOzA6h+PbBT
+          JINJ2Q1cM0D1L7EjfPAFy1VfoThVluuJCmjnfLFc+gBcncHXgD5W3DvHntxEgsZG
+          aX/EYsLMseNNwR5WgSoi4twDqwIDAQABo1MwUTAdBgNVHQ4EFgQUEoMg6TEMGN0E
+          C7gH+7rfVz1jYmMwHwYDVR0jBBgwFoAUEoMg6TEMGN0EC7gH+7rfVz1jYmMwDwYD
+          VR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAYEAZQUqnM7iDfYPzign3RH+
+          DrKVV3lp3MR4qwfNDE5Quxmye1peFGOkCPpMDCGLfy7gcAt9kYTFabDibN/6++7s
+          ghYl6m9yMdwmpvI+3bLe7dlZRNkZRg3/r1UF22wu8mRnAiav1z4xIGrPEGBwq+11
+          T8gc5iwH7oYY/L0tdrgs+dS3uaCZpXGj8a7zkOrAZDfBYpKwZpo4Nd1ZXE+c1U+b
+          qlzQjNE/iC0hnvPNFBnHvdrFWjGS9D8Segpo5OucfriiQFd1s0POgIoDDwL1wM6C
+          TIILHhtwniLCwroC8IBZdVD6dCPRz9HNLGu+COpZn3tfsg+HxRnQuwh4kqg8L0dS
+          oPDUogINRMMZQ+Z5qgytsus+MVK+fW1KJcpT83BORHh/xe747u8PfM2VxvNMewr7
+          c3ZoSGkZYt2LbnycypscMlQmJJwO2RAAZe0ufcK7EfBuXLlxtYId0mbn7kYEmKgO
+          RsmaSmuwKnKs1JGg1ItuIVW5oW/1VQSkHF+IYEnQlbpf
+          -----END CERTIFICATE-----
+          RECIPIENT
+          test "$(openssl x509 -in "$cert" -outform DER | sha256sum | cut -d ' ' -f 1)" = "d9b254d93b39d0bca454e24279b8b397a9e342fb4e5046362525c01a8db3b914"
+          sealed="$RUNNER_TEMP/d10-hosting-sealed"
+          mkdir -m 700 "$sealed"
+          openssl cms -encrypt -binary -aes-256-gcm -outform DER -in "$out/artbazi-hosting.zip" -out "$sealed/artbazi-hosting.zip.cms" -recip "$cert" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
+          test -s "$sealed/artbazi-hosting.zip.cms"
+          echo "D10_HOSTING_ENCRYPTED_TRANSFER=PASS"
+      - name: Retain only encrypted production ZIP for recipient
+        uses: actions/upload-artifact@v4
+        with:
+          name: artbazi-hosting-37ea84ed-sealed-20261202
+          path: ${{ runner.temp }}/d10-hosting-sealed/artbazi-hosting.zip.cms
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - name: Remove sealed delivery staging
+        if: always()
+        shell: bash
+        run: rm -rf "$RUNNER_TEMP/d10-hosting-sealed"
       - name: Delete private build logs
         if: always()
         shell: bash
