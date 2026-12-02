@@ -3,7 +3,8 @@ import json
 import sys
 from pathlib import Path
 
-METRIC_FIELDS = {"chunks", "bytes", "gzipBytes", "fullCatalog", "catalogIndex"}
+FLAGS = ("fullCatalog", "catalogIndex", "fullGlossary", "glossaryIndex", "glossaryDetail", "partnerDetail")
+METRIC_FIELDS = {"chunks", "bytes", "gzipBytes", *FLAGS}
 ROUTES = {
     "/": "HOME",
     "/business/": "BUSINESS",
@@ -14,13 +15,15 @@ ROUTES = {
     "/tools/supplier-check/": "SUPPLIER_CHECK",
     "/categories/legal/": "CATEGORY",
     "/partners/:slug/": "PARTNER_SAMPLE",
+    "/glossary/": "GLOSSARY_INDEX",
+    "/glossary/mrr/": "GLOSSARY_TERM",
 }
 
 def valid(row):
     return isinstance(row, dict) and set(row) == METRIC_FIELDS and all(
         type(row[k]) is int and 0 < row[k] < 10**10
         for k in ("chunks", "bytes", "gzipBytes")
-    ) and all(type(row[k]) is bool for k in ("fullCatalog", "catalogIndex"))
+    ) and all(type(row[k]) is bool for k in FLAGS)
 
 def emit(label, row):
     print("D08_PUBLIC_JS_" + label + "=" + json.dumps(row, separators=(",", ":")))
@@ -55,15 +58,38 @@ def main(path):
     # These measured pages need no partner catalog at initial load.
     independent = ("/", "/business/", "/tools/", "/tools/launch-map/",
                    "/tools/launch-budget/", "/tools/supplier-check/")
-    isolated = all(not observed[r]["fullCatalog"] and not observed[r]["catalogIndex"]
-                   for r in independent)
-    # The catalog and individual profile must still have their own data.
-    retained = (observed["/catalog/"]["catalogIndex"] and
-                observed["/categories/legal/"]["catalogIndex"] and
-                observed["/partners/:slug/"]["fullCatalog"])
+    isolated = not any(graph["entry"][flag] for flag in FLAGS) and all(
+        not any(observed[r][flag] for flag in FLAGS) for r in independent)
+    expected = {
+        "/catalog/": "catalogIndex",
+        "/categories/legal/": "catalogIndex",
+        "/partners/:slug/": "partnerDetail",
+        "/glossary/": "glossaryIndex",
+        "/glossary/mrr/": "glossaryDetail",
+    }
+    retained = all(observed[route][flag] and not any(
+        observed[route][other] for other in FLAGS if other != flag)
+        for route, flag in expected.items())
+    no_full_corpus = all(not row["fullCatalog"] and not row["fullGlossary"]
+                         for row in observed.values())
+    # Compare measured Vite JS against the last successful full qualification.
+    baseline = {"ENTRY": (1110784, 265748), "HOME": (1246656, 300528),
+                "BUSINESS": (2667289, 672475), "PARTNER_SAMPLE": (4229503, 822631)}
+    current = {"ENTRY": graph["entry"], **{label: observed[route]
+                for route, label in ROUTES.items()}}
+    reduced = True
+    for label, (old, old_gzip) in baseline.items():
+        row = current[label]
+        delta = old - row["bytes"]
+        gzip_delta = old_gzip - row["gzipBytes"]
+        print("D08_PUBLIC_JS_DELTA_" + label + "=" + str(delta) +
+              " gzipBytes=" + str(gzip_delta))
+        reduced = reduced and delta > 0 and gzip_delta > 0
     print("D08_PUBLIC_CATALOG_ISOLATION=" + ("PASS" if isolated else "FAIL"))
     print("D08_PUBLIC_CATALOG_DATA_RETAINED=" + ("PASS" if retained else "FAIL"))
-    return 0 if isolated and retained else 1
+    print("D08_PUBLIC_REFERENCE_FULL_CORPUS_EXCLUDED=" + ("PASS" if no_full_corpus else "FAIL"))
+    print("D08_PUBLIC_JS_REDUCTION=" + ("PASS" if reduced else "FAIL"))
+    return 0 if isolated and retained and no_full_corpus and reduced else 1
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1]))
