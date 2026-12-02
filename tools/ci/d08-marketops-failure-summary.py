@@ -40,6 +40,17 @@ def summarize(text, name, status):
         code = re.search(r"(?m)^\s*code:\s*['\"]?(ERR_ASSERTION|ERR_MODULE_NOT_FOUND|ERR_REQUIRE_ESM|ERR_TEST_FAILURE|ERR_TEST_TIMEOUT|ENOENT|EACCES|EPERM|EAI_AGAIN|ENOTFOUND|ECONNRESET|ENOMEM|ETIMEDOUT)['\"]?\s*$", block)
         if code:
             fields.append('code='+code.group(1))
+        # Emit only fixed diagnostic categories, never the original message.
+        known = {
+            'React is not defined': 'JSX_REACT_REFERENCE',
+            'MARKETOPS_OFFER_EXTERNAL_TARGET': 'OFFER_EXTERNAL_TARGET',
+            'MARKETOPS_D05_ROUTE_TARGET': 'D05_ROUTE_TARGET',
+            'MARKETOPS_DOMAIN_ALTERNATIVE_MONTH_REQUIRED': 'STRATEGY_MONTH_REQUIRED',
+            'MARKETOPS_DOMAIN_ALTERNATIVE_TARGET_UNAVAILABLE': 'STRATEGY_TARGET_UNAVAILABLE',
+        }
+        for phrase, category in known.items():
+            if phrase in block:
+                fields.append('diagnostic='+category)
         out.append(' '.join(fields))
     # Existing allowlisted error codes, but omit successful extractor notices.
     codes = sorted(set(re.findall(r'\b(?:TS[0-9]{4}|D08_T3_[A-Z0-9_]+|MARKETOPS_T2_[A-Z0-9_]+|ERR_MODULE_NOT_FOUND|ERR_REQUIRE_ESM|EAI_AGAIN|ENOTFOUND|ECONNRESET|ENOMEM|ETIMEDOUT)\b', text)) - {'MARKETOPS_T2_ZIP_EXTRACT_FALLBACK'})
