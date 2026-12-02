@@ -1,4 +1,4 @@
-name: D09 HOP Qwen3 exact drawing commands 1.1.71
+name: D09 HOP Qwen3 schema-constrained drawing 1.1.71
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      SITE_PIN: 29fa5652a2fff8e23de82643dfa878f6b29425e2
+      SITE_PIN: 0e468b47004058afbd8410a5a9c949f803a03e44
       SUBJECT_PIN: 1decd23e84aa25b09b9d572224a55d1d7df1129e
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-command-diagnostics-1-1-71 --revision site=29fa5652a2fff8e23de82643dfa878f6b29425e2 --revision subject=1decd23e84aa25b09b9d572224a55d1d7df1129e --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-command-schema-1-1-71 --revision site=0e468b47004058afbd8410a5a9c949f803a03e44 --revision subject=1decd23e84aa25b09b9d572224a55d1d7df1129e --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -57,14 +57,14 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_MODEL_PIN_FAIL=site-commit; exit 1; }
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 732c6df556ead00f68d068e06875d1afc92c150f || { echo D09_MODEL_PIN_FAIL=site-tree; exit 1; }
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 60b222e48c2ecc0def513c4de6d5a89da9f7fa42 || { echo D09_MODEL_PIN_FAIL=site-tree; exit 1; }
           test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN" || { echo D09_MODEL_PIN_FAIL=assistant-commit; exit 1; }
           test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf || { echo D09_MODEL_PIN_FAIL=assistant-tree; exit 1; }
           test "$(git -C private-assistant rev-parse HEAD:browser-local-inference/domain-assistant/skill-runtime.mjs)" = 9a9704df6b2b41df119827dd357d7ac2058bdd34 || { echo D09_MODEL_PIN_FAIL=assistant-blob-5; exit 1; }
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 50a76088f144c0fd120fea3fcb602b71760022b3 || { echo D09_MODEL_PIN_FAIL=site-blob-6; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-evaluation.ts)" = 5648a0f00815c153fca4c4d77322547b08ad36d4 || { echo D09_MODEL_PIN_FAIL=site-blob-7; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-evaluation.test.ts)" = ac96f86dba9b9f1a9aa736032db0ca3d9dfc6de2 || { echo D09_MODEL_PIN_FAIL=site-blob-8; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:scripts/qualify-painting-model.ts)" = 0601e8caa9d638dabaf0817f2a618286f24f702c || { echo D09_MODEL_PIN_FAIL=site-blob-9; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:scripts/qualify-painting-model.ts)" = bcd50ad558c41b69cd9d00c6d79dd59b1c0a6f19 || { echo D09_MODEL_PIN_FAIL=site-blob-9; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-reply-diagnostics.ts)" = 648b25d60f2e48488f3993a1f0a9276626860b39 || { echo D09_MODEL_PIN_FAIL=site-blob-10; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts)" = 3ed90c60641d05c85347924bc9fb117c76498309 || { echo D09_MODEL_PIN_FAIL=site-blob-11; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-assistant-json.ts)" = d09f4af2d3e37d0ae43be3099112eddb6c4efb6c || { echo D09_MODEL_PIN_FAIL=site-blob-12; exit 1; }
@@ -82,6 +82,8 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-prompt.test.ts)" = 25e71fa339babf91df80787286781e2b4ea5568c || { echo D09_MODEL_PIN_FAIL=site-blob-24; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-command-diagnostics.ts)" = ff721b11481b265d2bad88e889a3505f02ae8508 || { echo D09_MODEL_PIN_FAIL=site-command-1; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-command-diagnostics.test.ts)" = 789f017c6b5049a8584abdbed2aa443bfea4da88 || { echo D09_MODEL_PIN_FAIL=site-command-2; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:scripts/painting-model-drawing-schema.ts)" = 4586d745a002db2728fb981d27acc7ac731b71fd || { echo D09_MODEL_PIN_FAIL=site-drawing-schema-1; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts)" = aa75cde024c7ddffc8bbc5fb4aa1374912f7301c || { echo D09_MODEL_PIN_FAIL=site-drawing-schema-2; exit 1; }
           node --input-type=module <<'CHECK'
           import assert from 'node:assert/strict';
           import {readFileSync} from 'node:fs';
@@ -116,13 +118,13 @@ jobs:
           npm ci --no-audit --no-fund >"$dir/npm.log" 2>&1 || { echo D09_MODEL_NPM=FAIL; exit 1; }
           npm run typecheck >"$dir/types.log" 2>&1 || { echo D09_MODEL_TYPES=FAIL; grep -E '^([[:alnum:]_./-]+\.(tsx?|mjs)\([0-9]+,[0-9]+\): error TS[0-9]+:)' "$dir/types.log" | cut -d: -f1-2 | head -20 || true; exit 1; }
           set +e
-          npm test -- --maxWorkers=2 --reporter=json --outputFile="$dir/unit.json" src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/__tests__/pixel-composition-critique.test.ts src/lib/__tests__/pixel-painting-critique-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-composition-response-guide.test.ts src/lib/__tests__/pixel-composition-proposal.test.ts src/lib/__tests__/pixel-composition-sequence.test.ts src/lib/__tests__/pixel-composition-analysis.test.ts src/lib/__tests__/pixel-composition-color-forms.test.ts src/lib/__tests__/pixel-composition-color-map.test.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/__tests__/pixel-composition-plan.test.ts src/lib/__tests__/pixel-composition-variants.test.ts src/lib/__tests__/pixel-painting-model-prompt.test.ts src/lib/__tests__/pixel-painting-command-diagnostics.test.ts >"$dir/unit.log" 2>&1
+          npm test -- --maxWorkers=2 --reporter=json --outputFile="$dir/unit.json" src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/__tests__/pixel-composition-critique.test.ts src/lib/__tests__/pixel-painting-critique-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-composition-response-guide.test.ts src/lib/__tests__/pixel-composition-proposal.test.ts src/lib/__tests__/pixel-composition-sequence.test.ts src/lib/__tests__/pixel-composition-analysis.test.ts src/lib/__tests__/pixel-composition-color-forms.test.ts src/lib/__tests__/pixel-composition-color-map.test.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/__tests__/pixel-composition-plan.test.ts src/lib/__tests__/pixel-composition-variants.test.ts src/lib/__tests__/pixel-painting-model-prompt.test.ts src/lib/__tests__/pixel-painting-command-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts >"$dir/unit.log" 2>&1
           rc=$?
           set -e
           if test -f "$dir/unit.json"; then
             node - "$dir/unit.json" <<'UNIT'
             const r=require(process.argv[2]);
-            const names={"pixel-composition-critique.test.ts":"critique","pixel-painting-model-evaluation.test.ts":"paired","pixel-painting-critique-diagnostics.test.ts":"diagnostics","pixel-painting-model-reply-diagnostics.test.ts":"reply-structure","pixel-composition-response-guide.test.ts":"response-guide","pixel-composition-proposal.test.ts":"proposal","pixel-composition-sequence.test.ts":"sequence","pixel-composition-analysis.test.ts":"analysis","pixel-composition-color-forms.test.ts":"color-forms","pixel-composition-color-map.test.ts":"color-map","pixel-composition-refinement.test.ts":"refinement","pixel-composition-plan.test.ts":"plan","pixel-composition-variants.test.ts":"variants","pixel-painting-model-prompt.test.ts":"prompt-preparation","pixel-painting-command-diagnostics.test.ts":"command-diagnostics"};
+            const names={"pixel-composition-critique.test.ts":"critique","pixel-painting-model-evaluation.test.ts":"paired","pixel-painting-critique-diagnostics.test.ts":"diagnostics","pixel-painting-model-reply-diagnostics.test.ts":"reply-structure","pixel-composition-response-guide.test.ts":"response-guide","pixel-composition-proposal.test.ts":"proposal","pixel-composition-sequence.test.ts":"sequence","pixel-composition-analysis.test.ts":"analysis","pixel-composition-color-forms.test.ts":"color-forms","pixel-composition-color-map.test.ts":"color-map","pixel-composition-refinement.test.ts":"refinement","pixel-composition-plan.test.ts":"plan","pixel-composition-variants.test.ts":"variants","pixel-painting-model-prompt.test.ts":"prompt-preparation","pixel-painting-command-diagnostics.test.ts":"command-diagnostics","pixel-painting-model-drawing-schema.test.ts":"drawing-schema"};
             const observed=new Set();
             let total=0,passed=0;
             let duplicate=false;
@@ -134,10 +136,10 @@ jobs:
               const tests=s.assertionResults??[];
               total+=tests.length;
               passed+=tests.filter(a=>a.status==="passed").length;
-              const failed=tests.flatMap((a,i)=>a.status==="failed"?[{ordinal:i+1,lines:(a.failureMessages??[]).flatMap(m=>[...m.matchAll(/(?:pixel-composition-critique|pixel-painting-model-evaluation|pixel-painting-critique-diagnostics|pixel-painting-model-reply-diagnostics|pixel-composition-response-guide|pixel-composition-proposal|pixel-composition-sequence|pixel-composition-analysis|pixel-composition-color-forms|pixel-composition-color-map|pixel-composition-refinement|pixel-composition-plan|pixel-composition-variants|pixel-painting-model-prompt|pixel-painting-command-diagnostics)\.test\.ts:(\d+):\d+/g)].map(x=>Number(x[1]))).slice(0,5)}]:[]);
+              const failed=tests.flatMap((a,i)=>a.status==="failed"?[{ordinal:i+1,lines:(a.failureMessages??[]).flatMap(m=>[...m.matchAll(/(?:pixel-composition-critique|pixel-painting-model-evaluation|pixel-painting-critique-diagnostics|pixel-painting-model-reply-diagnostics|pixel-composition-response-guide|pixel-composition-proposal|pixel-composition-sequence|pixel-composition-analysis|pixel-composition-color-forms|pixel-composition-color-map|pixel-composition-refinement|pixel-composition-plan|pixel-composition-variants|pixel-painting-model-prompt|pixel-painting-command-diagnostics|pixel-painting-model-drawing-schema)\.test\.ts:(\d+):\d+/g)].map(x=>Number(x[1]))).slice(0,5)}]:[]);
               console.log("D09_MODEL_SUITE="+JSON.stringify({suite:key,tests:tests.length,passed:tests.filter(a=>a.status==="passed").length,failed}));
             }
-            console.log("D09_MODEL_PROCEDURE="+JSON.stringify({tests:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,expectedSuites:15,observedSuites:observed.size}));
+            console.log("D09_MODEL_PROCEDURE="+JSON.stringify({tests:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,expectedSuites:16,observedSuites:observed.size}));
             if(duplicate||observed.size!==Object.keys(names).length||total===0||total!==r.numTotalTests||passed!==total||r.numPassedTests!==total||r.numFailedTests!==0)process.exitCode=1;
           UNIT
           else
@@ -158,7 +160,7 @@ jobs:
           printf '%s  %s\n' "$MODEL_SHA" "$dir/model.gguf" | sha256sum -c -
           echo "D09_MODEL_WEIGHTS_SHA256=$MODEL_SHA"
           echo "D09_MODEL_LLAMA_SHA256=$LLAMA_SHA"
-      - name: Compare exact command tasks in free and JSON object modes
+      - name: Compare identical command tasks in JSON object and JSON schema modes
         working-directory: private-site
         shell: bash
         run: |
@@ -220,6 +222,7 @@ jobs:
                   assert ex["step"]=="stage-1"
                   authentic=ex.get("sent") is True and digest(ex.get("replySha256")) and ex.get("responseModel")==os.environ["MODEL_ALIAS"]
                   verified+=int(authentic)
+                  assert digest(ex.get("responseSchemaSha256")) if fmt=="json_schema" and ex.get("sent") is True else ex.get("responseSchemaSha256") is None
                   shape=ex.get("structure") or {}
                   metrics={k:count(row.get(k)) for k in ("expectedChanged","visibleChanged","wrongVisiblePixels","wrongTargetLayerPixels")}
                   exact=all(checks.values()) and row["nativeAccepted"] and metrics["visibleChanged"]==EXPECTED[cid] and metrics["wrongVisiblePixels"]==0 and metrics["wrongTargetLayerPixels"]==0
@@ -227,14 +230,14 @@ jobs:
                   passed+=int(exact and authentic)
                   emit("D09_REAL_COMMAND_CASE",{"responseFormat":fmt,"case":cid,"replyVerified":authentic,"nativeAccepted":row["nativeAccepted"],"passed":row["passed"],"checks":checks,"metrics":metrics,
                         "rejectionCode":enum(row.get("rejectionCode"),REJECTIONS) if not row["nativeAccepted"] else None,
-                        "exchange":{"sent":flag(ex.get("sent")),"failureKind":enum(ex.get("failureKind"),FAILURES) if ex.get("failureKind") else None,"finish":enum(ex.get("finishReason"),{"stop","length","tool_calls","content_filter","function_call"}),
+                        "exchange":{"schemaBound":digest(ex.get("responseSchemaSha256")),"sent":flag(ex.get("sent")),"failureKind":enum(ex.get("failureKind"),FAILURES) if ex.get("failureKind") else None,"finish":enum(ex.get("finishReason"),{"stop","length","tool_calls","content_filter","function_call"}),
                         **{k:count(ex.get(k)) for k in ("contextChars","serializedContextChars","taskChars","mergedChars","promptChars","promptTokens","completionTokens")},
                         "structure":{"format":enum(shape.get("format"),{"empty","oversized","invalid","json","fenced-json"}),**{k:flag(shape.get(k)) for k in ("object","schemaMatches","contextMatches")},**{k:count(shape.get(k)) for k in ("characters","unexpectedFields","missingFields","itemCount","operationCount","invalidItems")}}}})
               emit("D09_REAL_COMMAND_GATE",{"responseFormat":fmt,"cases":len(rows),"passed":passed,"verifiedReplies":verified,"consistent":consistent})
               assert consistent and passed==len(EXPECTED) and verified==len(EXPECTED)
           def paired(root):
-              a=load(os.path.join(root,"free-command","report.json"),"free")
-              b=load(os.path.join(root,"json_object-command","report.json"),"json_object")
+              a=load(os.path.join(root,"json_object-command","report.json"),"json_object")
+              b=load(os.path.join(root,"json_schema-command","report.json"),"json_schema")
               matches={}
               for cid in EXPECTED:
                   x=a[cid]["exchanges"][0].get("promptSha256")
@@ -261,8 +264,8 @@ jobs:
             test "$rc" = 0 && test "$summary_rc" = 0
           }
           failed=0
-          if ! run_trial free; then failed=1; fi
           if ! run_trial json_object; then failed=1; fi
+          if ! run_trial json_schema; then failed=1; fi
           python3 "$dir/command-summary.py" paired "$dir" || failed=1
           test "$failed" = 0
       - name: Remove private sources and local evidence
