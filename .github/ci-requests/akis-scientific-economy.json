@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "akis-scientific-economy",
+  "prepared_sha": "8f9670158a134f4b8d98880a6c77970d751af91e",
+  "inputs": {
+    "site_sha": "c9c2f3b253587861130b4502bf9a4588749c0156",
+    "science_sha": "d592036a99897de61d198a7e40b4806d9a786c6d",
+    "communication_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-firefox"
+  },
+  "reason": "Final chapter navigation, keyboard focus and return paths after successful qualification of the preceding economic showcase revision."
+}
