@@ -57,7 +57,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-monograph-static","workflow")
           require(r["prepared_sha"]==prepared,"prepared-sha")
-          require(r["inputs"]=={"site_sha":"211dc958c9f187eefe195c39fb5c21dc5299b353","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
+          require(r["inputs"]=={"site_sha":"0068c62d3aa33728647c85d54b39138b542dbf29","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
           print("CI_REQUEST=PASS")
           PY
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: 211dc958c9f187eefe195c39fb5c21dc5299b353
+          ref: 0068c62d3aa33728647c85d54b39138b542dbf29
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -77,7 +77,7 @@ jobs:
           bun-version: latest
       - name: Exact source and dependency identity
         run: |
-          test "$(git rev-parse HEAD)" = '211dc958c9f187eefe195c39fb5c21dc5299b353'
+          test "$(git rev-parse HEAD)" = '0068c62d3aa33728647c85d54b39138b542dbf29'
           test -f scripts/check-monograph-study.test.mjs
           bun install --frozen-lockfile > "$RUNNER_TEMP/monograph-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
@@ -85,9 +85,10 @@ jobs:
       - name: Native research tests and catalogue contracts
         run: |
           status=0
-          for task in monograph catalogue publication; do
+          for task in monograph experiments catalogue publication; do
             case "$task" in
               monograph) cmd=(node --test scripts/check-monograph-study.test.mjs);;
+              experiments) cmd=(node --test scripts/check-monograph-research-experiments.test.mjs);;
               catalogue) cmd=(node --import tsx --test scripts/check-publication-catalogue.test.ts);;
               publication) cmd=(node --test scripts/verify-publication-entrypoints.test.mjs);;
             esac
@@ -178,12 +179,12 @@ jobs:
             }
             if(i>0){
               const sourceLinks=root.querySelectorAll(".mono-research-sources li a");
-              check(sourceLinks.length===[0,2,3,2,3][i],"references-"+i);
+              check(sourceLinks.length===[0,5,6,6,6][i],"references-"+i);
               check(sourceLinks.every(a=>(a.getAttribute("href")||"").startsWith("https://")),"reference-urls-"+i);
               for(let k=1;k<=sourceLinks.length;k++)check(root.querySelector("#reference-"+k)&&root.querySelectorAll("a[href]").some(a=>a.getAttribute("href")==="#reference-"+k),"citation-"+i+"-"+k);
             }
           }
-          check(roots[0].querySelectorAll(".mono-section").length===6,"overview-sections");
+          check(roots[0].querySelectorAll(".mono-section").length===5,"overview-sections");
           check(roots[0].querySelectorAll(".mono-chapter-entry").length===10,"ten-chapters");
           check(roots[0].querySelectorAll(".mono-growth-track button").length===8,"growth-ladder");
           check(roots[0].querySelectorAll(".mono-personal-scene,.mono-index-atlas,.mono-evidence-scene").length===0,"overview-no-experiments");
@@ -198,6 +199,11 @@ jobs:
           check(roots[4].querySelectorAll(".mono-evidence-criteria input[type=range]").length===7,"portability-criteria");
           check(roots[4].querySelectorAll(".mono-exit-plot svg").length===2,"exit-cost-plots");
           check(roots[4].querySelectorAll(".mono-risk-row input[type=range]").length===5,"capture-criteria");
+          for(const name of ["production","operator","interfirm"]){
+            const root=parse(fs.readFileSync("dist-static/science/akis-"+name+"/index.html","utf8"));
+            check(root.querySelector("#methodology"),"akis-method-"+name);
+          }
+          check(roots[1].querySelectorAll(".mono-evidence-qualify input[type=checkbox]").length===6,"evidence-conditions");
           console.log("MONOGRAPH_STATIC_ASSERTIONS="+n);
           console.log("MONOGRAPH_STATIC=PASS");
           NODE
