@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-material-pages",
+  "prepared_sha": "90eef7d94e35a807957397fb5a4b88f3dd5b1e01",
+  "profile": "0.4.0-article-editorial-cutting-cooperation",
+  "revisions": {
+    "site": "e652858adaf85e0fb692525c128bc7b170ad5c04",
+    "subject": "792cdf8dd6b5ce04d0f83330d89192b4a1094a5f",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
