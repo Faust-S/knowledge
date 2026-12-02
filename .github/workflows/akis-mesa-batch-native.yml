@@ -1,7 +1,7 @@
-name: AKIS Mesa registered enterprise capacity accumulated regression
+name: AKIS Mesa completed cycles and retained capability accumulated regression
 on:
   push:
-    branches: ['ci/once/akis-mesa-batch/cfe9b65f80a03941fc673b1f49ceee3babaf7ded']
+    branches: ['ci/once/akis-mesa-batch/6bdab2e37b3734831e49efa64cb51c13a0dcc66d']
     paths: ['.github/workflows/akis-mesa-batch-native.yml']
 permissions:
   contents: read
@@ -24,16 +24,16 @@ jobs:
         run: |
           set -eu
           test -n "$GH_TOKEN" || { echo 'SCIENCE_READ=UNAVAILABLE'; exit 1; }
-          if ! gh api repos/Faust-S/iwxa/commits/cfe9b65f80a03941fc673b1f49ceee3babaf7ded --jq '.sha' > "$RUNNER_TEMP/akis-batch-pin.txt" 2>/dev/null; then
+          if ! gh api repos/Faust-S/iwxa/commits/6bdab2e37b3734831e49efa64cb51c13a0dcc66d --jq '.sha' > "$RUNNER_TEMP/akis-batch-pin.txt" 2>/dev/null; then
             echo 'SCIENCE_READ=UNAVAILABLE'; exit 1
           fi
-          test "$(cat "$RUNNER_TEMP/akis-batch-pin.txt")" = 'cfe9b65f80a03941fc673b1f49ceee3babaf7ded'
+          test "$(cat "$RUNNER_TEMP/akis-batch-pin.txt")" = '6bdab2e37b3734831e49efa64cb51c13a0dcc66d'
           echo 'SCIENCE_READ=PASS'
       - name: Checkout exact private scientific source
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa
-          ref: cfe9b65f80a03941fc673b1f49ceee3babaf7ded
+          ref: 6bdab2e37b3734831e49efa64cb51c13a0dcc66d
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private-science
@@ -45,7 +45,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = 'cfe9b65f80a03941fc673b1f49ceee3babaf7ded'
+          test "$(git rev-parse HEAD)" = '6bdab2e37b3734831e49efa64cb51c13a0dcc66d'
           echo 'SOURCE_IDENTITY=PASS'
           python -m pip install --disable-pip-version-check --no-cache-dir -r research/akis/qualitative_mesa/requirements.txt 'pytest>=8,<10' > "$RUNNER_TEMP/akis-batch-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           python -c 'from importlib.metadata import version; assert version("mesa")=="3.5.2"; import mesa; print("MESA_3_5_2=PASS")'
@@ -125,7 +125,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: akis-mesa-encrypted-diagnostics-cfe9b65f
+          name: akis-mesa-encrypted-diagnostics-6bdab2e3
           path: ${{ runner.temp }}/akis-batch-diagnostics.cms
           if-no-files-found: ignore
           retention-days: 1
