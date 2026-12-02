@@ -1,4 +1,4 @@
-name: D09 HOP real Qwen3 factual critique diagnostics
+name: D09 HOP real Qwen3 comparison and factual diagnostics
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      SITE_PIN: 5e7f3c350ddbcbe6e7a78492f204c3c5d9295f9b
-      SUBJECT_PIN: 4887da8dbb78bb7bb7b31d7cf39e1cf8834fba3c
+      SITE_PIN: 08ad36a0a55abcb7f160984cb706968379716a21
+      SUBJECT_PIN: aa006922d8758d58c64184b3dce6103b50ca916c
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-critique-diagnostics --revision site=5e7f3c350ddbcbe6e7a78492f204c3c5d9295f9b --revision subject=4887da8dbb78bb7bb7b31d7cf39e1cf8834fba3c --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-comparison-and-factual-diagnostics --revision site=08ad36a0a55abcb7f160984cb706968379716a21 --revision subject=aa006922d8758d58c64184b3dce6103b50ca916c --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -57,7 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 3fc4d55a69035477d2835b011749e046afac3440
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = f4db3d6ae57db54626bc0b71616956bb716ed3c6
           test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
           test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf
           test "$(git -C private-assistant rev-parse HEAD:browser-local-inference/domain-assistant/skill-runtime.mjs)" = 9a9704df6b2b41df119827dd357d7ac2058bdd34
@@ -67,6 +67,8 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:scripts/qualify-painting-model.ts)" = d3c3001441aaf7615ca2654c2f05f72390c372de
           test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-critique-diagnostics.ts)" = 014d5569fcb7b8ab7fdb4edda2c241d55efaba31
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-critique-diagnostics.test.ts)" = 8caa3209b1f23d10f9ebe3f1042f2e03524300f3
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-critique.ts)" = 264ef85ab46818e1716e8859115eeaf7c34756bd
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-critique.test.ts)" = 24a4e5fd31d90861bec8742119d8043752819a69
           node --input-type=module <<'CHECK'
           import assert from 'node:assert/strict';
           import {readFileSync} from 'node:fs';
@@ -97,7 +99,21 @@ jobs:
           rc=$?
           set -e
           if test -f "$dir/unit.json"; then
-            node -e 'const r=require(process.argv[1]);console.log("D09_MODEL_PROCEDURE="+JSON.stringify({tests:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests}))' "$dir/unit.json"
+            node - "$dir/unit.json" <<'UNIT'
+            const r=require(process.argv[2]);
+            const names={"pixel-composition-critique.test.ts":"critique","pixel-painting-model-evaluation.test.ts":"paired","pixel-painting-critique-diagnostics.test.ts":"diagnostics"};
+            let files=0;
+            for(const s of r.testResults??[]){
+              const key=names[s.name.split("/").pop()];
+              if(!key)continue;
+              files++;
+              const tests=s.assertionResults??[];
+              const failed=tests.flatMap((a,i)=>a.status==="failed"?[{ordinal:i+1,lines:(a.failureMessages??[]).flatMap(m=>[...m.matchAll(/(?:pixel-composition-critique|pixel-painting-model-evaluation|pixel-painting-critique-diagnostics)\.test\.ts:(\d+):\d+/g)].map(x=>Number(x[1]))).slice(0,5)}]:[]);
+              console.log("D09_MODEL_SUITE="+JSON.stringify({suite:key,tests:tests.length,passed:tests.filter(a=>a.status==="passed").length,failed}));
+            }
+            console.log("D09_MODEL_PROCEDURE="+JSON.stringify({tests:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,expectedSuites:3,observedSuites:files}));
+            if(files!==3)process.exitCode=1;
+          UNIT
           fi
           test "$rc" = 0
       - name: Download and verify public llama.cpp and model bytes
@@ -113,7 +129,7 @@ jobs:
           printf '%s  %s\n' "$MODEL_SHA" "$dir/model.gguf" | sha256sum -c -
           echo "D09_MODEL_WEIGHTS_SHA256=$MODEL_SHA"
           echo "D09_MODEL_LLAMA_SHA256=$LLAMA_SHA"
-      - name: Real model independent factual critique diagnostics
+      - name: Real model painting and independent factual diagnostics
         working-directory: private-site
         shell: bash
         run: |
@@ -134,12 +150,14 @@ jobs:
           done
           test "$ready" = 1 || { echo D09_MODEL_SERVER=FAIL; exit 1; }
           echo D09_MODEL_SERVER=READY
+          diagnose() (
           set +e
-          npx --no-install tsx scripts/qualify-painting-model.ts --runtime "$GITHUB_WORKSPACE/private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs" --server http://127.0.0.1:8080/ --model "$MODEL_ALIAS" --output "$dir/evidence" --mode diagnostic --seed 42 --timeout-ms 900000 >"$dir/evaluation.log" 2>&1
+          npx --no-install tsx scripts/qualify-painting-model.ts --runtime "$GITHUB_WORKSPACE/private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs" --server http://127.0.0.1:8080/ --model "$MODEL_ALIAS" --output "$dir/diagnostic-evidence" --mode diagnostic --seed 42 --timeout-ms 900000 >"$dir/diagnostic.log" 2>&1
           rc=$?
           set -e
-          if ! test -f "$dir/evidence/report.json"; then echo D09_MODEL_EVALUATION=NO_REPORT; exit 1; fi
-          python3 - "$dir/evidence/report.json" <<'SUMMARY'
+          if ! test -f "$dir/diagnostic-evidence/report.json"; then echo D09_CRITIQUE_EVALUATION=NO_REPORT; return 1; fi
+          set +e
+          python3 - "$dir/diagnostic-evidence/report.json" <<'SUMMARY'
           import json,os,re,sys
           data=json.load(open(sys.argv[1],encoding="utf-8"))
           assert data["model"] == os.environ["MODEL_ALIAS"]
@@ -165,7 +183,43 @@ jobs:
               print("D09_CRITIQUE_DIAGNOSTIC="+json.dumps({"case":cid,"actualModelReplies":replies,"schemaValid":case["schemaValid"],"passed":case["passed"],"expected":expected[cid],"actual":actual,"checks":checks,"changed":case["changed"],"autonomousArtwork":False},separators=(",",":")))
               assert replies == 1, "NO_VERIFIED_MODEL_REPLY"
           SUMMARY
-          test "$rc" = 0
+          summary_rc=$?
+          set -e
+          echo "D09_DIAGNOSTIC_EXIT=$rc/$summary_rc"
+          test "$rc" = 0 && test "$summary_rc" = 0
+          )
+          compare_painting() (
+          set +e
+          npx --no-install tsx scripts/qualify-painting-model.ts --runtime "$GITHUB_WORKSPACE/private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs" --server http://127.0.0.1:8080/ --model "$MODEL_ALIAS" --output "$dir/comparison-evidence" --case station-night --mode compare --seed 42 --timeout-ms 900000 >"$dir/comparison.log" 2>&1
+          rc=$?
+          set -e
+          if ! test -f "$dir/comparison-evidence/report.json"; then echo D09_MODEL_EVALUATION=NO_REPORT; return 1; fi
+          set +e
+          python3 - "$dir/comparison-evidence/report.json" <<'SUMMARY'
+          import json,os,re,sys
+          data=json.load(open(sys.argv[1],encoding="utf-8"))
+          assert data["model"] == os.environ["MODEL_ALIAS"]
+          assert data["mode"] == "compare" and data["assistantVersion"] == "1.1.69"
+          for case in data["cases"]:
+              attempts=case["attempts"]
+              compare=case.get("comparison") or {}
+              guided=compare.get("guided") or {}
+              steps=attempts+guided.get("attempts",[])
+              exchanges=case["exchanges"]
+              assert all(x["step"] in {"plan","stage-1","stage-2","stage-3","stage-4","stage-5","refine","critique","guided-refine","recritique"} for x in steps+exchanges)
+              actual=sum(bool(re.fullmatch(r"[a-f0-9]{64}",x.get("replySha256",""))) and x.get("responseModel")==os.environ["MODEL_ALIAS"] for x in exchanges)
+              print("D09_MODEL_RESULT="+json.dumps({"case":"station-night","actualModelReplies":actual,"requests":len(exchanges),"steps":[{"step":x["step"],"accepted":x["accepted"],"visibleChanged":x.get("visibleChanged"),"operations":x.get("operations")} for x in steps],"baselinePassed":case["passed"],"baselineChecks":case["checks"],"metrics":case["metrics"],"directAccepted":compare.get("directAccepted",False),"commonRasterAvailable":bool(compare.get("commonRasterSha256")),"guidedStatus":guided.get("status","not-run"),"guidedRefinement":guided.get("refinement"),"guidedLayerRefinement":guided.get("layerRefinement"),"browserExecuted":False,"artisticQuality":"NOT_REVIEWED"},separators=(",",":")))
+              assert actual > 0, "NO_VERIFIED_MODEL_REPLY"
+          SUMMARY
+          summary_rc=$?
+          set -e
+          echo "D09_COMPARISON_EXIT=$rc/$summary_rc"
+          test "$rc" = 0 && test "$summary_rc" = 0
+          )
+          failed=0
+          if ! diagnose; then failed=1; fi
+          if ! compare_painting; then failed=1; fi
+          test "$failed" = 0
       - name: Remove private sources and local evidence
         if: always()
         shell: bash
