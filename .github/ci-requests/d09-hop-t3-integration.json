@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "d571dde990c3b0f95fb8ffe8ad43eee071c53b4f",
+  "profile": "hop-real-qwen3-method-1-1-71",
+  "revisions": {
+    "site": "7a7de37065eb49628f47bae08022f0c406c84d4f",
+    "subject": "1decd23e84aa25b09b9d572224a55d1d7df1129e",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
