@@ -38,7 +38,7 @@ jobs:
           set -euo pipefail
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-t3-040-release \
-            --profile t3-040-unified-cabinet-guides-node-20261203 \
+            --profile t3-040-unified-cabinet-final-gates-20261203 \
             --revision site=de309d6ad44186ef0590da61e5d1cd8db5d91931 \
             --revision subject=3db06ce10c87848c5efa4ef8e80b23db6c976e1a \
             --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 \
@@ -460,11 +460,29 @@ jobs:
             exit 1
           fi
           echo "D02_T3_HOSTING_ASSEMBLY=PASS; source_checkouts=absent; git=blocked; npm=blocked"
-          if ! (node scripts/verify-club-hosting-archive.mjs dist release/CLUB_HOSTING_STATIC.zip && node scripts/check-club-release.mjs && node scripts/check-links.mjs) > "$RUNNER_TEMP/private-final-archive.log" 2>&1; then
+          if ! node scripts/verify-club-hosting-archive.mjs dist release/CLUB_HOSTING_STATIC.zip > "$RUNNER_TEMP/private-final-archive.log" 2>&1; then
+            echo D02_T3_FINAL_ARCHIVE_VERIFY=FAIL
+            grep -Eo 'CLUB_HOSTING_ARCHIVE_[A-Z0-9_]+' "$RUNNER_TEMP/private-final-archive.log" | sort -u | head -20 || true
             echo D02_T3_FINAL_ARCHIVE_GATE=FAIL
             exit 1
           fi
-          grep -E '^CLUB_HOSTING_ARCHIVE_VERIFIED=PASS' "$RUNNER_TEMP/private-final-archive.log"
+          grep -E '^CLUB_HOSTING_ARCHIVE_VERIFIED=PASS entries=[0-9]+ sha256=[a-f0-9]{64}$' "$RUNNER_TEMP/private-final-archive.log"
+          echo D02_T3_FINAL_ARCHIVE_VERIFY=PASS
+          if ! node scripts/check-club-release.mjs > "$RUNNER_TEMP/private-final-release.log" 2>&1; then
+            echo D02_T3_FINAL_RELEASE_CONTENT=FAIL
+            grep -Eo 'CLUB_[A-Z0-9_]+' "$RUNNER_TEMP/private-final-release.log" | sort -u | head -20 || true
+            echo D02_T3_FINAL_ARCHIVE_GATE=FAIL
+            exit 1
+          fi
+          echo D02_T3_FINAL_RELEASE_CONTENT=PASS
+          if ! node --experimental-strip-types scripts/check-links.mjs > "$RUNNER_TEMP/private-final-links.log" 2>&1; then
+            echo D02_T3_FINAL_LINKS=FAIL
+            grep -Eo 'CLUB_LINK_[A-Z0-9_]+|ERR_UNKNOWN_FILE_EXTENSION' "$RUNNER_TEMP/private-final-links.log" | sort -u | head -20 || true
+            echo D02_T3_FINAL_ARCHIVE_GATE=FAIL
+            exit 1
+          fi
+          grep -E '^CLUB_LINK_AUDIT=PASS \{"pages":[0-9]+,"localRefs":[0-9]+,"anchors":[0-9]+,"exampleLinks":[0-9]+,"hostLinks":[0-9]+,"externalRefs":[0-9]+,"externalTargets":[0-9]+\}$' "$RUNNER_TEMP/private-final-links.log"
+          echo D02_T3_FINAL_LINKS=PASS
           echo D02_T3_FINAL_ARCHIVE_GATE=PASS
       - name: Verify actual HTTP resources and complete offline snapshot bytes
         working-directory: site
