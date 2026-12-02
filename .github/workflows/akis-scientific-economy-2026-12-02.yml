@@ -1,0 +1,158 @@
+name: AKIS scientific economic showcase qualification
+on:
+  push:
+    branches: [work/2026-12-02-akis-economic-scientific-qualification]
+    paths: ['.github/workflows/akis-scientific-economy-2026-12-02.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: akis-scientific-economy-20261202
+  cancel-in-progress: true
+jobs:
+  hosting:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LOVABLE_BUILD_TARGET: static
+      NITRO_PRESET: node-server
+      SERVER_PRESET: node-server
+      NODE_OPTIONS: --max-old-space-size=4096
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout pinned private site
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: bc8dca714e5e71bacb647139ae3b0f906381f3cc
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Checkout accepted scientific source
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa
+          ref: d592036a99897de61d198a7e40b4806d9a786c6d
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: .akis-science-source
+          sparse-checkout: theory/synthesis/AKIS_CAUSAL_CONCORDANCE.json
+          sparse-checkout-cone-mode: false
+      - name: Verify accepted scientific projection
+        run: |
+          trap 'rm -rf .akis-science-source' EXIT
+          test "$(git -C .akis-science-source rev-parse HEAD)" = 'd592036a99897de61d198a7e40b4806d9a786c6d'
+          node scripts/sync-akis-economic-evidence.mjs --source .akis-science-source/theory/synthesis/AKIS_CAUSAL_CONCORDANCE.json > "$RUNNER_TEMP/akis-evidence-source.log" 2>&1 || { echo 'ECONOMIC_EVIDENCE_SOURCE=FAIL'; exit 1; }
+          echo 'ECONOMIC_EVIDENCE_SOURCE=PASS'
+      - name: Verify exact source, publication test and canonical routes
+        run: |
+          test "$(git rev-parse HEAD)" = 'bc8dca714e5e71bacb647139ae3b0f906381f3cc'
+          echo 'SOURCE_IDENTITY=PASS'
+          bun install --frozen-lockfile > "$RUNNER_TEMP/akis-static-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
+          echo 'INSTALL=PASS'
+          node --test scripts/verify-publication-entrypoints.test.mjs > "$RUNNER_TEMP/akis-static-unit.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/akis-static-unit.log" || true; echo 'PUBLICATION_UNIT=FAIL'; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/akis-static-unit.log"
+          echo 'PUBLICATION_UNIT=PASS'
+          node scripts/sync-akis-scientific-basis.mjs --check
+          node scripts/sync-route-tree.mjs > "$RUNNER_TEMP/akis-static-routes.log" 2>&1 || { echo 'ROUTES=FAIL'; exit 1; }
+          npx tsx scripts/generate-sitemap.ts > "$RUNNER_TEMP/akis-static-sitemap.log" 2>&1 || { echo 'SITEMAP=FAIL'; exit 1; }
+          echo 'ROUTES_AND_SITEMAP=PASS'
+      - name: Native regression of both models and scientific parity
+        run: |
+          status=0
+          for check in 'check:akis:model' 'check:akis:economics' 'check:akis:hub' 'check:akis:production' 'check:akis:article' 'check:akis:interfirm' 'check:akis:dependence'; do
+            if npm run "$check" > "$RUNNER_TEMP/akis-native-regression.log" 2>&1; then
+              grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/akis-native-regression.log" || true
+              echo "NATIVE_CHECK=$check:PASS"
+            else
+              grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/akis-native-regression.log" || true
+              awk '/^not ok [0-9]+ / {print "FAILED_TEST_ORDINAL=" $3}' "$RUNNER_TEMP/akis-native-regression.log"
+              echo "NATIVE_CHECK=$check:FAIL"
+              status=1
+            fi
+          done
+          test "$status" = 0
+      - name: Build original production site and generate real static hosting files
+        run: |
+          npx vite build > "$RUNNER_TEMP/akis-static-build.log" 2>&1 || { echo 'BUILD=FAIL'; exit 1; }
+          echo 'BUILD=PASS'
+          npx tsc --noEmit > "$RUNNER_TEMP/akis-integrated-types.log" 2>&1 || { echo 'TYPECHECK=FAIL'; exit 1; }
+          echo 'TYPECHECK=PASS'
+          node scripts/prerender-hosting-fast.mjs > "$RUNNER_TEMP/akis-static-hosting.log" 2>&1 || { grep -E '^\[hosting\] generated [0-9]+/[0-9]+ missing pages$' "$RUNNER_TEMP/akis-static-hosting.log" | tail -2 || true; echo 'STATIC_HOSTING=FAIL'; exit 1; }
+          grep -E '^\[hosting\] COMPLETE [0-9]+/[0-9]+ static pages in dist-static/$' "$RUNNER_TEMP/akis-static-hosting.log"
+          echo 'STATIC_HOSTING=PASS'
+      - name: Verify physical pages and original scientific research
+        run: |
+          status=0
+          for check in 'check:akis:hub:static' 'check:akis:static' 'check:publication' 'check:llms' 'check:hosting-clean'; do
+            if npm run "$check" > "$RUNNER_TEMP/akis-static-check.log" 2>&1; then
+              grep -E '^AKIS_(HUB_STATIC|ARTICLE_STATIC)=PASS|^\[publication\] PASS:|^\[check-hosting-clean\] ok -' "$RUNNER_TEMP/akis-static-check.log" || true
+              echo "STATIC_CHECK=$check:PASS"
+            else
+              echo "STATIC_CHECK=$check:FAIL"
+              status=1
+            fi
+          done
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import {parse} from 'node-html-parser';
+          const all=['/science/akis/','/science/akis-model/','/science/akis-economics/','/science/akis-production/','/science/akis-operator/','/science/akis-interfirm/'];
+          const sitemap=fs.readFileSync('dist-static/sitemap.xml','utf8');
+          const check=(v,label)=>{if(!v){console.log('STATIC_AKIS_FAIL='+label);process.exit(1)} console.log('STATIC_AKIS_PASS='+label)};
+          for(const [i,route] of all.entries()){
+            const html=fs.readFileSync('dist-static'+route+'index.html','utf8');
+            const root=parse(html);
+            check(root.querySelectorAll('h1').length===1,'heading-'+i);
+            check(root.querySelector('link[rel=canonical]')?.getAttribute('href')==='https://iwxa.ru'+route,'canonical-'+i);
+            check(sitemap.includes('<loc>https://iwxa.ru'+route+'</loc>'),'sitemap-'+i);
+            for(const [j,target] of all.entries())if(i!==j)check(root.querySelector('a[href="'+target+'"]'),'link-'+i+'-'+j);
+          }
+          const economic=parse(fs.readFileSync('dist-static/science/akis-economics/index.html','utf8'));
+          check(economic.querySelectorAll('#ak-econ-metric option').length===18,'metrics');
+          check(economic.querySelectorAll('input[id^=ak-input-]').length===34,'inputs');
+          check(economic.querySelectorAll('input[id^=ak-profile-]').length===9,'profiles');
+          check(economic.querySelectorAll('[aria-label="Готовые сценарии"] button').length===7,'presets');
+          for(const id of ['portfolio','professional','ai','development','scale','capital'])check(economic.querySelector('#ak-econ-'+id),'scientific-'+id);
+          const model=parse(fs.readFileSync('dist-static/science/akis-model/index.html','utf8'));
+          check(!model.querySelector('#ak-econ-portfolio')&&!model.querySelector('#ak-econ-scale'),'scientific-view-separate');
+          check(model.querySelector('iframe[src="/interactive/akis-general-system.html"]'),'general-iframe');
+          check(!model.querySelector('#ak-econ-experiment')&&!model.querySelector('#ak-econ-metric')&&!model.querySelector('input[id^=ak-input-]'),'separate-general-interface');
+          check(!economic.querySelector('iframe[src="/interactive/akis-general-system.html"]'),'separate-economic-interface');
+          check(fs.readFileSync('dist-static/interactive/akis-general-system.html','utf8').includes('href="/science/akis-economics/" target="_blank"'),'standalone-model-link');
+          check(model.textContent.includes('не результат текущей сети выше'),'separate-experiment-explanation');
+          check(!!model.querySelector('a[href="/science/akis-economics/"]')&&!!economic.querySelector('a[href="/science/akis-model/"]'),'mutual-navigation');
+          check(fs.readFileSync('dist-static/interactive/akis-general-system.html','utf8')===fs.readFileSync('public/interactive/akis-general-system.html','utf8'),'general-asset-identity');
+          console.log('STATIC_AKIS_FAMILY=PASS');
+          NODE
+          test "$status" = 0
+      - name: Exercise the actual static hosting tree in Firefox (no SSR)
+        env:
+          AKIS_TEST_ORIGIN: http://127.0.0.1:4179
+        run: |
+          command -v firefox >/dev/null || { echo 'FIREFOX_MISSING'; exit 1; }
+          command -v geckodriver >/dev/null || { echo 'GECKODRIVER_MISSING'; exit 1; }
+          node --check scripts/check-akis-economics-firefox.mjs
+          python3 -m http.server 4179 --bind 127.0.0.1 --directory dist-static > "$RUNNER_TEMP/akis-static-browser-server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=0; for i in $(seq 1 30); do if curl -fsS --max-time 5 http://127.0.0.1:4179/science/akis-economics/ -o "$RUNNER_TEMP/akis-static-served.html"; then ready=1; break; fi; sleep 1; done
+          test "$ready" = 1 || { echo 'STATIC_HTTP=FAIL'; exit 1; }
+          cmp -s "$RUNNER_TEMP/akis-static-served.html" dist-static/science/akis-economics/index.html || { echo 'STATIC_BYTES=FAIL'; exit 1; }
+          echo 'STATIC_BYTES=PASS'
+          for page in akis akis-model akis-production akis-operator akis-interfirm; do
+            curl -fsS --max-time 10 "http://127.0.0.1:4179/science/$page/" -o "$RUNNER_TEMP/akis-static-served.html"
+            cmp -s "$RUNNER_TEMP/akis-static-served.html" "dist-static/science/$page/index.html" || { echo 'STATIC_BYTES=FAIL'; exit 1; }
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4179/science/akis-absent-probe/)" = 404
+          echo 'STATIC_HTTP=PASS'
+          node scripts/check-akis-economics-firefox.mjs > "$RUNNER_TEMP/akis-static-firefox.log" 2>&1 || { grep -E '^AKIS_(FIREFOX_PASS=|FIREFOX_COUNT=|FIREFOX=PASS|FIREFOX_FAIL=|BROWSER_ENGINE=)' "$RUNNER_TEMP/akis-static-firefox.log" || true; echo 'STATIC_BROWSER=FAIL'; exit 1; }
+          grep -E '^AKIS_(FIREFOX_PASS=|FIREFOX_COUNT=|FIREFOX=PASS|FIREFOX_FAIL=|BROWSER_ENGINE=)' "$RUNNER_TEMP/akis-static-firefox.log"
+          echo 'STATIC_BROWSER=PASS'
+      # This qualification does not publish or upload the private site, HTML, screenshots, or archive.
