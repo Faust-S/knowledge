@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "5565523506038f08a55491a45a67d96ad35e323d",
+  "profile": "hop-connected-color-forms",
+  "revisions": {
+    "site": "580b59796bd878292f098082bba9e2cb64a741cd",
+    "subject": "fb5313562055b90926d6b3cd3a726dee290ae9c9",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
