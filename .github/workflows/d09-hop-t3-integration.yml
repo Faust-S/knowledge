@@ -56,30 +56,30 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 7a7de37065eb49628f47bae08022f0c406c84d4f
-          test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
-          test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf
-          test "$(git -C private-assistant rev-parse HEAD:browser-local-inference/domain-assistant/skill-runtime.mjs)" = 9a9704df6b2b41df119827dd357d7ac2058bdd34
-          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 50a76088f144c0fd120fea3fcb602b71760022b3
-          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-evaluation.ts)" = 5648a0f00815c153fca4c4d77322547b08ad36d4
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-evaluation.test.ts)" = ac96f86dba9b9f1a9aa736032db0ca3d9dfc6de2
-          test "$(git -C private-site rev-parse HEAD:scripts/qualify-painting-model.ts)" = a9ae1e04d641c573206aff5e92f447b0924c9474
-          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-reply-diagnostics.ts)" = 648b25d60f2e48488f3993a1f0a9276626860b39
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts)" = 3ed90c60641d05c85347924bc9fb117c76498309
-          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-assistant-json.ts)" = d09f4af2d3e37d0ae43be3099112eddb6c4efb6c
-          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-critique-diagnostics.ts)" = 014d5569fcb7b8ab7fdb4edda2c241d55efaba31
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-critique-diagnostics.test.ts)" = 8caa3209b1f23d10f9ebe3f1042f2e03524300f3
-          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-critique.ts)" = 3c87e9e5b8b622d66dbf0bf13d46d17debdfb2a6
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-critique.test.ts)" = 210d17956f23fe79a2c1265549cfc207b4a8c245
-          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-response-guide.ts)" = 0c20cabb75e7f57f77250cf14e6a6feb4ab53368
-          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-proposal.ts)" = e7f4160c187b04de7dbbde9860ecc32149a4f6e5
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-response-guide.test.ts)" = 9429873c2190ba801961b26e431d0b045c901817
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-proposal.test.ts)" = a1a6c8446a557b931e93c48645c586410f82494b
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-sequence.test.ts)" = 70f4765832f1df3f9cd830fd143c66043a81c9a8
-          test "$(git -C private-site rev-parse HEAD:scripts/d09-assistant-guidance-check.mjs)" = 2362aa64cc6cf92b74dd8ecacca01e467c689074
-          test "$(git -C private-site rev-parse HEAD:scripts/painting-model-prompt.ts)" = 3280883af204f4154bfd2b7670b6a1dc29679574
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-prompt.test.ts)" = 25e71fa339babf91df80787286781e2b4ea5568c
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_MODEL_PIN_FAIL=site-commit; exit 1; }
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 3c3f8d8b64aa64fe79182136f1ba2ce98f711fb2 || { echo D09_MODEL_PIN_FAIL=site-tree; exit 1; }
+          test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN" || { echo D09_MODEL_PIN_FAIL=assistant-commit; exit 1; }
+          test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf || { echo D09_MODEL_PIN_FAIL=assistant-tree; exit 1; }
+          test "$(git -C private-assistant rev-parse HEAD:browser-local-inference/domain-assistant/skill-runtime.mjs)" = 9a9704df6b2b41df119827dd357d7ac2058bdd34 || { echo D09_MODEL_PIN_FAIL=assistant-blob-5; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 50a76088f144c0fd120fea3fcb602b71760022b3 || { echo D09_MODEL_PIN_FAIL=site-blob-6; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-evaluation.ts)" = 5648a0f00815c153fca4c4d77322547b08ad36d4 || { echo D09_MODEL_PIN_FAIL=site-blob-7; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-evaluation.test.ts)" = ac96f86dba9b9f1a9aa736032db0ca3d9dfc6de2 || { echo D09_MODEL_PIN_FAIL=site-blob-8; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:scripts/qualify-painting-model.ts)" = a9ae1e04d641c573206aff5e92f447b0924c9474 || { echo D09_MODEL_PIN_FAIL=site-blob-9; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-reply-diagnostics.ts)" = 648b25d60f2e48488f3993a1f0a9276626860b39 || { echo D09_MODEL_PIN_FAIL=site-blob-10; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts)" = 3ed90c60641d05c85347924bc9fb117c76498309 || { echo D09_MODEL_PIN_FAIL=site-blob-11; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-assistant-json.ts)" = d09f4af2d3e37d0ae43be3099112eddb6c4efb6c || { echo D09_MODEL_PIN_FAIL=site-blob-12; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-critique-diagnostics.ts)" = 014d5569fcb7b8ab7fdb4edda2c241d55efaba31 || { echo D09_MODEL_PIN_FAIL=site-blob-13; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-critique-diagnostics.test.ts)" = 8caa3209b1f23d10f9ebe3f1042f2e03524300f3 || { echo D09_MODEL_PIN_FAIL=site-blob-14; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-critique.ts)" = 3c87e9e5b8b622d66dbf0bf13d46d17debdfb2a6 || { echo D09_MODEL_PIN_FAIL=site-blob-15; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-critique.test.ts)" = 210d17956f23fe79a2c1265549cfc207b4a8c245 || { echo D09_MODEL_PIN_FAIL=site-blob-16; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-response-guide.ts)" = 0c20cabb75e7f57f77250cf14e6a6feb4ab53368 || { echo D09_MODEL_PIN_FAIL=site-blob-17; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-proposal.ts)" = e7f4160c187b04de7dbbde9860ecc32149a4f6e5 || { echo D09_MODEL_PIN_FAIL=site-blob-18; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-response-guide.test.ts)" = 9429873c2190ba801961b26e431d0b045c901817 || { echo D09_MODEL_PIN_FAIL=site-blob-19; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-proposal.test.ts)" = a1a6c8446a557b931e93c48645c586410f82494b || { echo D09_MODEL_PIN_FAIL=site-blob-20; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-sequence.test.ts)" = 70f4765832f1df3f9cd830fd143c66043a81c9a8 || { echo D09_MODEL_PIN_FAIL=site-blob-21; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:scripts/d09-assistant-guidance-check.mjs)" = 2362aa64cc6cf92b74dd8ecacca01e467c689074 || { echo D09_MODEL_PIN_FAIL=site-blob-22; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:scripts/painting-model-prompt.ts)" = 3280883af204f4154bfd2b7670b6a1dc29679574 || { echo D09_MODEL_PIN_FAIL=site-blob-23; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-prompt.test.ts)" = 25e71fa339babf91df80787286781e2b4ea5568c || { echo D09_MODEL_PIN_FAIL=site-blob-24; exit 1; }
           node --input-type=module <<'CHECK'
           import assert from 'node:assert/strict';
           import {readFileSync} from 'node:fs';
