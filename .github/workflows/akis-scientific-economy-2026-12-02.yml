@@ -1,14 +1,14 @@
 name: AKIS scientific economic showcase qualification
 on:
   push:
-    branches: [work/2026-12-02-akis-economic-scientific-qualification]
-    paths: ['.github/workflows/akis-scientific-economy-2026-12-02.yml']
+    branches: ['ci/once/akis-scientific-economy/*']
+    paths: ['.github/ci-requests/akis-scientific-economy.json']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: akis-scientific-economy-20261202
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   hosting:
     runs-on: ubuntu-latest
@@ -22,11 +22,49 @@ jobs:
       run:
         shell: bash
     steps:
+      - name: Checkout public request for one-time preflight
+        if: github.event_name == 'push'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: .ci-request-check
+      - name: Validate isolated request and pinned qualification inputs
+        if: github.event_name == 'push'
+        working-directory: .ci-request-check
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          def require(condition, label):
+              if not condition:
+                  raise SystemExit("CI_REQUEST_FAIL=" + label)
+          def git(*args):
+              return subprocess.check_output(["git", *args], text=True).strip()
+          event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          require(not any(event.get(k) for k in ("created", "deleted", "forced")), "ordinary-fast-forward")
+          sha = os.environ["GITHUB_SHA"]
+          require(git("rev-parse", "HEAD") == sha and event.get("after") == sha, "head")
+          parents = git("rev-list", "--parents", "-n", "1", "HEAD").split()
+          require(len(parents) == 2, "one-parent")
+          prepared = parents[1]
+          require(event.get("before") == prepared, "event-parent")
+          require(os.environ["GITHUB_REF"] == "refs/heads/ci/once/akis-scientific-economy/" + prepared, "isolated-ref")
+          request_path = ".github/ci-requests/akis-scientific-economy.json"
+          require(git("diff-tree", "--no-commit-id", "--name-status", "-r", "--no-renames", "HEAD") == "A\t" + request_path, "only-request-added")
+          request = json.loads(Path(request_path).read_text())
+          require(set(request) == {"schema", "workflow", "prepared_sha", "inputs", "reason"}, "request-schema")
+          require(request["schema"] == "IWXA_CI_ONCE/1" and request["workflow"] == "akis-scientific-economy", "workflow")
+          require(request["prepared_sha"] == prepared, "prepared-sha")
+          require(request["inputs"] == {"site_sha": "2fa56e95aa17b885e5c3ca340a0edc94f57f3540", "science_sha": "d592036a99897de61d198a7e40b4806d9a786c6d", "communication_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644", "profile": "native-static-firefox"}, "pinned-inputs")
+          require(isinstance(request["reason"], str) and 0 < len(request["reason"]) <= 300, "reason")
+          print("CI_REQUEST=PASS")
+          PY
       - name: Checkout pinned private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: 9ccf247fdfb8b20eff115663e66b7b7c241539d0
+          ref: 2fa56e95aa17b885e5c3ca340a0edc94f57f3540
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -53,7 +91,7 @@ jobs:
           echo 'ECONOMIC_EVIDENCE_SOURCE=PASS'
       - name: Verify exact source, publication test and canonical routes
         run: |
-          test "$(git rev-parse HEAD)" = '9ccf247fdfb8b20eff115663e66b7b7c241539d0'
+          test "$(git rev-parse HEAD)" = '2fa56e95aa17b885e5c3ca340a0edc94f57f3540'
           echo 'SOURCE_IDENTITY=PASS'
           bun install --frozen-lockfile > "$RUNNER_TEMP/akis-static-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
@@ -127,6 +165,8 @@ jobs:
           check(economic.querySelectorAll('[data-economic-guide] a').length===7,'economic-guide-count');
           check(economic.querySelectorAll('details[data-economic-chapter-body][open]').length===0,'economic-compact-initial-state');
           check(economic.querySelectorAll('[data-economic-chapter] details[data-economic-chapter-body]').length===7,'economic-native-details');
+          for(const id of ['portfolio-calendar','professional-balance','scale-qualification','commercial-outcomes','commercial-comparison'])check(economic.querySelector('#ak-econ-'+id),'visual-'+id);
+          check(economic.querySelectorAll('#ak-econ-professional-balance figure').length===3,'professional-balanced-charts');
           const model=parse(fs.readFileSync('dist-static/science/akis-model/index.html','utf8'));
           check(!model.querySelector('#ak-econ-portfolio')&&!model.querySelector('#ak-econ-scale'),'scientific-view-separate');
           check(model.querySelector('iframe[src="/interactive/akis-general-system.html"]'),'general-iframe');
