@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "463ec64104f5c358ab365702b200947b9cb49ecd",
+  "profile": "hop-ground-effects-qualification",
+  "revisions": {
+    "site": "49512bcb903422109a2d19c54939c78e8262b4e0",
+    "subject": "97ded68023e08c86e3069a83ecb0b27d7341c57b",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
