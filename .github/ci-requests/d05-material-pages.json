@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-material-pages",
+  "prepared_sha": "75c056d430c8e4d25f900d7d714d8e89ea6766b3",
+  "profile": "0.4.0-article-editorial-economics-complete",
+  "revisions": {
+    "site": "d9ead764b102fe8d8f1abd4d010ff6dd1801d460",
+    "subject": "792cdf8dd6b5ce04d0f83330d89192b4a1094a5f",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
