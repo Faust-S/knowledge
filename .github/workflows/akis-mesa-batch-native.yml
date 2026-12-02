@@ -1,7 +1,7 @@
-name: AKIS Mesa original cash period partition qualification
+name: AKIS Mesa separate cash horizon and observation qualification
 on:
   push:
-    branches: ['ci/once/akis-mesa-batch/eef2c432a8032599f6f68afa65144da3daac4ca6']
+    branches: ['ci/once/akis-mesa-batch/5befc5e6083c2c56be0edcb2de2e6fc7fe44f15f']
     paths: ['.github/workflows/akis-mesa-batch-native.yml']
 permissions:
   contents: read
@@ -24,16 +24,16 @@ jobs:
         run: |
           set -eu
           test -n "$GH_TOKEN" || { echo 'SCIENCE_READ=UNAVAILABLE'; exit 1; }
-          if ! gh api repos/Faust-S/iwxa/commits/eef2c432a8032599f6f68afa65144da3daac4ca6 --jq '.sha' > "$RUNNER_TEMP/akis-batch-pin.txt" 2>/dev/null; then
+          if ! gh api repos/Faust-S/iwxa/commits/5befc5e6083c2c56be0edcb2de2e6fc7fe44f15f --jq '.sha' > "$RUNNER_TEMP/akis-batch-pin.txt" 2>/dev/null; then
             echo 'SCIENCE_READ=UNAVAILABLE'; exit 1
           fi
-          test "$(cat "$RUNNER_TEMP/akis-batch-pin.txt")" = 'eef2c432a8032599f6f68afa65144da3daac4ca6'
+          test "$(cat "$RUNNER_TEMP/akis-batch-pin.txt")" = '5befc5e6083c2c56be0edcb2de2e6fc7fe44f15f'
           echo 'SCIENCE_READ=PASS'
       - name: Checkout exact private scientific source
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa
-          ref: eef2c432a8032599f6f68afa65144da3daac4ca6
+          ref: 5befc5e6083c2c56be0edcb2de2e6fc7fe44f15f
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private-science
@@ -45,7 +45,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = 'eef2c432a8032599f6f68afa65144da3daac4ca6'
+          test "$(git rev-parse HEAD)" = '5befc5e6083c2c56be0edcb2de2e6fc7fe44f15f'
           echo 'SOURCE_IDENTITY=PASS'
           python -m pip install --disable-pip-version-check --no-cache-dir -r research/akis/qualitative_mesa/requirements.txt 'pytest>=8,<10' > "$RUNNER_TEMP/akis-batch-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           python -c 'from importlib.metadata import version; assert version("mesa")=="3.5.2"; import mesa; print("MESA_3_5_2=PASS")'
@@ -68,7 +68,7 @@ jobs:
               totals = {k: sum(int(s.get(k, '0')) for s in rows) for k in ('tests','failures','errors','skipped')}
               for k, v in totals.items():
                   print('TARGET_'+k.upper()+'='+str(v))
-              ok = rc == '0' and totals['tests'] == 444 and not any(totals[k] for k in ('failures','errors','skipped'))
+              ok = rc == '0' and totals['tests'] == 446 and not any(totals[k] for k in ('failures','errors','skipped'))
           except Exception:
               print('TARGET_REPORT=UNAVAILABLE')
               ok = False
@@ -89,7 +89,7 @@ jobs:
               for k, v in totals.items():
                   print('MESA_'+k.upper()+'='+str(v))
               print('MESA_PASSED='+str(totals['tests']-sum(totals[k] for k in ('failures','errors','skipped'))))
-              ok = rc == '0' and totals['tests'] == 5220 and not any(totals[k] for k in ('failures','errors','skipped'))
+              ok = rc == '0' and totals['tests'] == 5222 and not any(totals[k] for k in ('failures','errors','skipped'))
           except Exception:
               print('MESA_REPORT=UNAVAILABLE')
               ok = False
@@ -105,23 +105,23 @@ jobs:
           cd "$RUNNER_TEMP"
           cat > akis-batch-recipient.crt <<'CERT'
           -----BEGIN CERTIFICATE-----
-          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
+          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
           -----END CERTIFICATE-----
           CERT
           files=()
@@ -139,7 +139,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: akis-mesa-encrypted-diagnostics-eef2c432
+          name: akis-mesa-encrypted-diagnostics-5befc5e6
           path: ${{ runner.temp }}/akis-batch-diagnostics.cms
           if-no-files-found: ignore
           retention-days: 1
