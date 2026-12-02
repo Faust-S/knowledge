@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "f0adbb4d0a053f3a50999e7473f76ff22d704551",
+  "inputs": {
+    "site_sha": "858483adc33c64a2abae5a77bec5847a7f986a96",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Cumulative qualification after personal, corporate and operator scenes; diagnose prior static route parity failure without exporting private source or raw logs."
+}
