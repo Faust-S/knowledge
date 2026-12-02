@@ -1,0 +1,162 @@
+name: D12 monograph native static qualification
+on:
+  push:
+    branches: ['ci/once/d12-monograph-static/*']
+    paths: ['.github/ci-requests/d12-monograph-static.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: d12-monograph-static
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LOVABLE_BUILD_TARGET: static
+      NITRO_PRESET: node-server
+      SERVER_PRESET: node-server
+      NODE_OPTIONS: --max-old-space-size=4096
+    defaults:
+      run:
+        shell: bash
+        working-directory: site
+    steps:
+      - name: Checkout isolated public request
+        if: github.event_name == 'push'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: request
+      - name: Verify one-time request before private checkout
+        if: github.event_name == 'push'
+        working-directory: request
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          def require(condition,label):
+              if not condition:
+                  raise SystemExit("CI_REQUEST_FAIL=" + label)
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          require(not any(event.get(k) for k in ("created","deleted","forced")),"fast-forward")
+          sha=os.environ["GITHUB_SHA"]
+          require(git("rev-parse","HEAD")==sha and event.get("after")==sha,"head")
+          parents=git("rev-list","--parents","-n","1","HEAD").split()
+          require(len(parents)==2,"one-parent")
+          prepared=parents[1]
+          require(event.get("before")==prepared,"event-parent")
+          require(os.environ["GITHUB_REF"]=="refs/heads/ci/once/d12-monograph-static/"+prepared,"isolated-branch")
+          path=".github/ci-requests/d12-monograph-static.json"
+          require(git("diff-tree","--no-commit-id","--name-status","-r","--no-renames","HEAD")=="A\t"+path,"only-request-added")
+          r=json.loads(Path(path).read_text())
+          require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
+          require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-monograph-static","workflow")
+          require(r["prepared_sha"]==prepared,"prepared-sha")
+          require(r["inputs"]=={"site_sha":"a721cfa25a2e1848c764e7ba126627e036280826","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
+          require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
+          print("CI_REQUEST=PASS")
+          PY
+      - name: Checkout exact private site revision
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: a721cfa25a2e1848c764e7ba126627e036280826
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Exact source and dependency identity
+        run: |
+          test "$(git rev-parse HEAD)" = 'a721cfa25a2e1848c764e7ba126627e036280826'
+          test -f scripts/check-monograph-study.test.mjs
+          bun install --frozen-lockfile > "$RUNNER_TEMP/monograph-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
+          echo 'INSTALL=PASS'
+          echo 'SITE_IDENTITY=PASS'
+      - name: Native research tests and catalogue contracts
+        run: |
+          status=0
+          for task in monograph catalogue publication; do
+            case "$task" in
+              monograph) cmd=(node --test scripts/check-monograph-study.test.mjs);;
+              catalogue) cmd=(node --import tsx --test scripts/check-publication-catalogue.test.ts);;
+              publication) cmd=(node --test scripts/verify-publication-entrypoints.test.mjs);;
+            esac
+            if "${cmd[@]}" > "$RUNNER_TEMP/monograph-${task}.log" 2>&1; then
+              echo "NATIVE_TEST=$task:PASS"
+            else
+              echo "NATIVE_TEST=$task:FAIL"
+              awk '/^not ok [0-9]+ / {print "FAILED_TEST_ORDINAL=" $3}' "$RUNNER_TEMP/monograph-${task}.log"
+              status=1
+            fi
+            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/monograph-${task}.log" || true
+          done
+          test "$status" = 0
+      - name: Generate route tree and complete production site
+        run: |
+          node scripts/sync-akis-scientific-basis.mjs --check > "$RUNNER_TEMP/monograph-basis.log" 2>&1 || { echo 'SCIENTIFIC_BASIS=FAIL'; exit 1; }
+          echo 'SCIENTIFIC_BASIS=PASS'
+          node scripts/sync-route-tree.mjs > "$RUNNER_TEMP/monograph-routes.log" 2>&1 || { echo 'ROUTE_TREE=FAIL'; exit 1; }
+          echo 'ROUTE_TREE=PASS'
+          npx tsx scripts/generate-sitemap.ts > "$RUNNER_TEMP/monograph-sitemap.log" 2>&1 || { echo 'SITEMAP=FAIL'; exit 1; }
+          echo 'SITEMAP=PASS'
+          npx vite build > "$RUNNER_TEMP/monograph-build.log" 2>&1 || { echo 'BUILD=FAIL'; exit 1; }
+          echo 'BUILD=PASS'
+          npx tsc --noEmit > "$RUNNER_TEMP/monograph-types.log" 2>&1 || {
+            echo 'TYPECHECK=FAIL'
+            grep -oE 'src/(components/site/monograph[^(: ]*|routes/science\.monograph[^(: ]*|route-data/monograph[^(: ]*|lib/monograph[^(: ]*)\([0-9]+,[0-9]+\): error TS[0-9]+' "$RUNNER_TEMP/monograph-types.log" | head -20 || true
+            grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/monograph-types.log" | sort | uniq -c || true
+            exit 1
+          }
+          echo 'TYPECHECK=PASS'
+          node scripts/prerender-hosting-fast.mjs > "$RUNNER_TEMP/monograph-hosting.log" 2>&1 || { echo 'STATIC_HOSTING=FAIL'; exit 1; }
+          grep -E '^\[hosting\] COMPLETE [0-9]+/[0-9]+ static pages in dist-static/$' "$RUNNER_TEMP/monograph-hosting.log" || true
+          echo 'STATIC_HOSTING=PASS'
+      - name: Static site and publication regression
+        run: |
+          status=0
+          for check in check:publication check:routes check:llms check:links check:schema check:seo check:hosting-clean check:no-localhost check:htaccess; do
+            if npm run "$check" > "$RUNNER_TEMP/monograph-static-check.log" 2>&1; then
+              echo "STATIC_CHECK=$check:PASS"
+              grep -E '^\[publication\] PASS:|^\[check-hosting-clean\] ok -' "$RUNNER_TEMP/monograph-static-check.log" || true
+            else
+              echo "STATIC_CHECK=$check:FAIL"
+              status=1
+            fi
+          done
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import {parse} from "node-html-parser";
+          const a="/science/monograph/",b="/science/monograph-study/";
+          const roots=[a,b].map(r=>parse(fs.readFileSync("dist-static"+r+"index.html","utf8")));
+          let n=0;const check=(ok,label)=>{if(!ok){console.log("MONOGRAPH_STATIC_FAIL="+label);process.exit(1)}n++};
+          const sitemap=fs.readFileSync("dist-static/sitemap.xml","utf8");
+          for(const [i,r] of [a,b].entries()){
+            const root=roots[i];
+            check(root.querySelectorAll("h1").length===1,"h1-"+i);
+            check(root.querySelector("link[rel=canonical]")?.getAttribute("href")==="https://iwxa.ru"+r,"canonical-"+i);
+            check(sitemap.includes("<loc>https://iwxa.ru"+r+"</loc>"),"sitemap-"+i);
+            check(root.querySelector("a[href=\""+(i===0?b:a)+"\"]"),"reciprocal-"+i);
+            check(root.querySelector("meta[name=\"twitter:title\"]"),"twitter-"+i);
+          }
+          check(roots[0].querySelectorAll(".mono-section").length===11,"chapter-sections");
+          check(roots[0].querySelectorAll(".mono-chapter-entry").length===10,"ten-chapters");
+          check(roots[0].querySelectorAll(".mono-growth-track button").length===8,"growth-ladder");
+          check(roots[1].querySelectorAll(".mono-field-picker button").length===8,"field-picker");
+          check(roots[1].querySelectorAll(".mono-projection-verdicts > div").length===4,"subject-verdicts");
+          check(roots[1].querySelectorAll(".mono-layer").length===4,"projection-layers");
+          check(roots[1].querySelector(".mono-projection-space svg"),"projection-graph");
+          console.log("MONOGRAPH_STATIC_ASSERTIONS="+n);
+          console.log("MONOGRAPH_STATIC=PASS");
+          NODE
+          test "$status" = 0
+      # No private source, raw logs, HTML, assets or archives are published.
