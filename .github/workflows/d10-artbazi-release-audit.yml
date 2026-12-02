@@ -1,7 +1,7 @@
-name: D10 final dist and complete unified UX verification
+name: D10 production archive qualification
 on:
   push:
-    branches: [ci/once/d10-dist-ux-bc8aadd1]
+    branches: [ci/once/d10-hosting-37ea84ed]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: bc8aadd1bc62da7843b1563e74f540487279cab9
+          ref: 37ea84ed4882d4a2e291095b30e03a2399080f62
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -394,6 +394,25 @@ jobs:
             exit 1
           }
           grep -E '^D10_UNIFIED_UX_[A-Z_]+=(PASS|NOT_RUN|[0-9]+)$' "$RUNNER_TEMP/d10-t3-unified-ux.log"
+      - name: Verify the production hosting archive without retaining private files
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          out="$(mktemp -d "$RUNNER_TEMP/d10-hosting.XXXXXXXX")"
+          trap 'rm -rf "$out"' EXIT
+          python3 scripts/tests/test_pack_d10_hosting.py > "$out/tests.log" 2>&1 || { echo "::error::D10_HOSTING_TESTS=FAIL"; exit 1; }
+          echo "D10_HOSTING_TESTS=PASS"
+          python3 scripts/pack-d10-hosting.py dist "$out/artbazi-hosting.zip" > "$out/pack.log" 2>&1 || {
+            grep -oE 'D10_HOSTING_[A-Z_]+' "$out/pack.log" | sort -u | head -20 || true
+            exit 1
+          }
+          grep -E '^D10_HOSTING_[A-Z_]+=(PASS|[0-9]+|[a-f0-9]{64})$' "$out/pack.log"
+          python3 scripts/pack-d10-hosting.py dist "$out/repeated.zip" > "$out/repeat.log" 2>&1
+          cmp -s "$out/artbazi-hosting.zip" "$out/repeated.zip"
+          echo "D10_HOSTING_REPEATED_ZIP=PASS"
+          echo "D10_HOSTING_PRIVATE_DELIVERY=NOT_RUN"
       - name: Delete private build logs
         if: always()
         shell: bash
