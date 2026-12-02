@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "9026e510b0dd06d54e77fe915589e1d13774ea93",
+  "inputs": {
+    "site_sha": "a6cf2538256e3d703b717619522e0c4ca8bad37e",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify M09 corporate memory: source dependence, external facts, undetected errors, exact economic threshold, nine articles and full static regression."
+}
