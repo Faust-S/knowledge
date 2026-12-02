@@ -9,6 +9,7 @@ def digest(value):
 
 
 def summarize(text, name, status):
+    text = re.sub(r'\x1b\[[0-9;]*m', '', text)
     out = ['D08_'+name+'='+('PASS' if status == '0' else 'FAIL')]
     for key in ('tests', 'pass', 'fail', 'cancelled', 'skipped'):
         values = re.findall(r'^# '+key+r' ([0-9]+)\s*$', text, re.M)
@@ -26,6 +27,27 @@ def summarize(text, name, status):
     if status == '0':
         return out
     out.append('D08_'+name+'_EXIT='+status)
+    if name in ('ROUTE_TREE', 'TYPES'):
+        # Fixed diagnostic labels only: never publish private compiler messages.
+        categories = {
+            'D08_ROUTE_TREE_GENERATION_FAILED': 'ROUTE_TREE_GENERATION',
+            'JavaScript heap out of memory': 'V8_HEAP_EXHAUSTED',
+            'Reached heap limit': 'V8_HEAP_EXHAUSTED',
+            'Allocation failed': 'V8_ALLOCATION_FAILED',
+            'SIGKILL': 'PROCESS_KILLED',
+            'Killed': 'PROCESS_KILLED',
+            'EADDRINUSE': 'ADDRESS_IN_USE',
+            'ERR_MODULE_NOT_FOUND': 'MODULE_NOT_FOUND',
+            'ERR_PACKAGE_PATH_NOT_EXPORTED': 'PACKAGE_EXPORT',
+            'EACCES': 'ACCESS_DENIED',
+            'ENOENT': 'FILE_NOT_FOUND',
+            'EAGAIN': 'RESOURCE_UNAVAILABLE',
+            'Maximum call stack size exceeded': 'STACK_LIMIT',
+            'Cannot find module': 'MODULE_NOT_FOUND',
+            'UnhandledPromiseRejection': 'UNHANDLED_REJECTION',
+        }
+        for category in sorted(set(v for k,v in categories.items() if k in text)):
+            out.append('D08_'+name+'_DIAGNOSTIC='+category)
     rows = list(re.finditer(r'(?m)^([ \t]*)not ok ([0-9]+) - ([^\r\n]+)\r?\n[ \t]+---\s*$', text))
     for row in rows[:30]:
         # Only the structured TAP failure metadata, never error messages,

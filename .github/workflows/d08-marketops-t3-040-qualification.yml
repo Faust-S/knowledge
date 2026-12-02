@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
       - name: Admit exactly one request before private access
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-t3-040-qualification --profile complete-original-offline-exchange --revision domain=cab75d70cc283612f8689af9a29f03eee7068eac --revision site=6eccf2e2413f2b0b217487fe5824214e63930e91 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7 --revision d06_site=13aa40468b69d5da90dc793a11b9ed34b4726165 --revision d03_site=20786412752b27d899a307a93aef90d4ac665ab2 --revision d10_site=e626f93f96e8545a0a9438faf2934687be1982c7 --revision d05_site=a644e2883e5cedc91d7985fa23056377ef1e7f10 --reason qualify-d08-five-glossary-packets-public-search-and-offline-reading
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-t3-040-qualification --profile complete-original-offline-exchange --revision domain=dfe2389118d9e36f60f93cb8da8ced1116078193 --revision site=07e35c115e90004636b4306b7f1eee1936cd3efe --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7 --revision d06_site=13aa40468b69d5da90dc793a11b9ed34b4726165 --revision d03_site=20786412752b27d899a307a93aef90d4ac665ab2 --revision d10_site=e626f93f96e8545a0a9438faf2934687be1982c7 --revision d05_site=a644e2883e5cedc91d7985fa23056377ef1e7f10 --reason qualify-d08-six-glossary-packets-and-diagnose-type-gate
       - name: Verify stable public platform and download exact input
         env:
           GH_TOKEN: ${{ github.token }}
@@ -54,14 +54,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops
-          ref: cab75d70cc283612f8689af9a29f03eee7068eac
+          ref: dfe2389118d9e36f60f93cb8da8ced1116078193
           path: domain
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops.ru
-          ref: 6eccf2e2413f2b0b217487fe5824214e63930e91
+          ref: 07e35c115e90004636b4306b7f1eee1936cd3efe
           path: site
           fetch-depth: 2
           persist-credentials: false

@@ -21,12 +21,12 @@ gate() {
 }
 case "${1:-}" in
  source)
-  test "$(git -C 'domain' rev-parse HEAD)" = 'cab75d70cc283612f8689af9a29f03eee7068eac'
-test "$(git -C 'site' rev-parse HEAD)" = '6eccf2e2413f2b0b217487fe5824214e63930e91'
+  test "$(git -C 'domain' rev-parse HEAD)" = 'dfe2389118d9e36f60f93cb8da8ced1116078193'
+test "$(git -C 'site' rev-parse HEAD)" = '07e35c115e90004636b4306b7f1eee1936cd3efe'
 test "$(git -C 't3' rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
 test "$(git -C 'assistant' rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
 test "$(git -C 't2' rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
-  test "$(git -C site rev-parse HEAD^{tree})" = 'c04d82a94d6765034720b32a226b8891170a7e9f'
+  test "$(git -C site rev-parse HEAD^{tree})" = 'dd14d9d56784bb481805e74179d42c81048b135d'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core/src)" = 'ea6458132b8068102d90c63e6d37b100eafd26dc'
   test "$(git -C d06-site rev-parse HEAD)" = '13aa40468b69d5da90dc793a11b9ed34b4726165'
@@ -69,7 +69,8 @@ PY
   test -s "$D08_D06_SOURCE_JSON" && test -s "$D08_D10_SOURCE_JSON" && test -s "$D08_D05_SOURCE_JSON" && test -s "$D08_D05_ROUTE_JSON" && test -s "$D08_D05_LEAD_JSON"
   echo D08_ORIGINAL_COOPERATION_FIXTURES=PASS
   gate PASSPORT npm run test:d08:project-passport
-  gate TYPES npm run check:types
+  gate ROUTE_TREE node scripts/refresh-route-tree.mjs
+  gate TYPES ./node_modules/.bin/tsc --noEmit --pretty false
   gate ADAPTERS npm run test:d08:adapters
   gate RETENTION_AND_CLEANLINESS npm run test:d08:t3:retention
   gate PRERENDER_UNIT npm run test:d08:prerender
@@ -174,7 +175,7 @@ print("D08_OFFLINE_DECLARED_FILES="+str(len(m["files"])))
 print("D08_PRODUCT_ACCEPTED=false")
 PY
   hosting_status=0
-  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 6eccf2e2413f2b0b217487fe5824214e63930e91 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || hosting_status=$?
+  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 07e35c115e90004636b4306b7f1eee1936cd3efe --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || hosting_status=$?
   if test "$hosting_status" -eq 0; then
   python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY'
 import json,sys
@@ -201,7 +202,7 @@ PY
   python - "$RUNNER_TEMP/d08-NATIVE_BROWSER.log" <<'PY'
 from pathlib import Path
 import re,sys
-allowed={"STANDALONE_OFFER_ROUTES","STANDALONE_OFFER_COPY","FINANCIAL_FORM_RECOVERY","PUBLIC_OPENING_ROUTES","EXACT_ORIGIN_AND_ASSISTANT","CREATE_BUSINESS_AND_SAVE","EXPLICIT_OFFLINE_INSTALL","COLD_RESTART_WITH_SERVER_STOPPED","OFFLINE_IWXA_EXPORT","INDEPENDENT_IWXA_IMPORT_AND_RESTART","FULL_PROJECT_OFFLINE_EXCHANGE","OPENING_COOPERATION_EDITORS","OPENING_COOPERATION_REVISION","OPENING_COOPERATION_OFFLINE_HISTORY","SAVED_SOURCE_INDEPENDENT_RESTORE_UI"}
+allowed={"GLOSSARY_PUBLIC_ROUTES","GLOSSARY_OFFLINE_TERM","STANDALONE_OFFER_ROUTES","STANDALONE_OFFER_COPY","FINANCIAL_FORM_RECOVERY","PUBLIC_OPENING_ROUTES","EXACT_ORIGIN_AND_ASSISTANT","CREATE_BUSINESS_AND_SAVE","EXPLICIT_OFFLINE_INSTALL","COLD_RESTART_WITH_SERVER_STOPPED","OFFLINE_IWXA_EXPORT","INDEPENDENT_IWXA_IMPORT_AND_RESTART","FULL_PROJECT_OFFLINE_EXCHANGE","OPENING_COOPERATION_EDITORS","OPENING_COOPERATION_REVISION","OPENING_COOPERATION_OFFLINE_HISTORY","SAVED_SOURCE_INDEPENDENT_RESTORE_UI"}
 for line in Path(sys.argv[1]).read_text(errors="replace").splitlines():
     m=re.fullmatch(r"D08_T3_BROWSER_([A-Z_]+)=PASS",line)
     if m and m[1] in allowed: print(line)
