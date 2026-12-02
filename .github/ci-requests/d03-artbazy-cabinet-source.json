@@ -1,0 +1,20 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "3ff568e0621b9b988bca1d792f7a31592f459162",
+  "site": "a0b87f4b85c1143a3effcd57eb792ddfef3c389b",
+  "siteTree": "e25b211c2b806d062a1f51b28e53d8fad3f968ef",
+  "subject": "d386e5ce7c53d4100822d25b0b0b8c399f2c3476",
+  "skills": "83f4a60efc83d8eab77f4a6d75a920cc9898248a",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "d06Cost": "162bc31cf246ed5969a8df572de01ba6eaaa95df",
+  "d07Work": "a43b73bf5a512fd431e3c4221eb0a63d352ab999",
+  "d11Economics": "b38fcd3d32b92de6c2d9527bc514f9958cc17af5",
+  "d08Plan": "9004029859ebd69388bb7c7efc35f0892b8c70bd",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify standalone WB/Ozon SKU monthly economics, 27 editable inputs, 49 metrics, final buyout and losses, selected cost bases, 5 sensitivity scenarios and full report; 388 typed / 59 related calculators."
+}
