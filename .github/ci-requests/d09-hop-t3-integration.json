@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "ff0f4ebc10c94d570d6d2aa325d1dd8aa193ad17",
+  "profile": "hop-exact-color-map-protected-refinement",
+  "revisions": {
+    "site": "5b9873307aa56958d309b5330947aaf5758e9ca6",
+    "subject": "95b9928a894608dad87a866af35068a7037215d0",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
