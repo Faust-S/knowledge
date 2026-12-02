@@ -158,7 +158,11 @@ jobs:
           status=0
           npm run build > "$RUNNER_TEMP/d11-dist-build.log" 2>&1 || status=$?
           grep -E '^D11_T3_ONE_DIST=PASS version=0\.4\.0 offline=[0-9]+$|^D11_PUBLICATION_(BASELINE|FINAL)=PASS files=[0-9]+( comments_removed=[0-9]+)? bytes=[0-9]+$' "$RUNNER_TEMP/d11-dist-build.log" || true
-          if [ "$status" -ne 0 ]; then echo D11_PRODUCT_DIST=FAIL; exit "$status"; fi
+          if [ "$status" -ne 0 ]; then
+            node --input-type=module -e 'import fs from "node:fs";const s=fs.readFileSync(process.argv[1],"utf8");const codes=[...new Set(s.match(/\b(?:D11_(?:T3|PUBLICATION|ROUTE|PRERENDER|SSR|SITE|BUILD|ASSET|HYDRATION)[A-Z0-9_]*|ERR_[A-Z0-9_]+|ENOENT|EACCES|EPERM|ENAMETOOLONG|ENOMEM|EPIPE|TS[0-9]{4})\b/g)||[])];for(const code of codes.slice(0,40))console.log("D11_DIST_CODE="+code);for(const pattern of [["VITE_TRANSFORM",/transforming\.\.\./],["VITE_BUNDLE",/rendering chunks/],["VITE_DONE",/built in [\d.]+s/],["SSR",/ssr-prerender\.mjs/],["ASSEMBLY",/assemble-d11-t3-dist\.mjs/],["BASELINE",/D11_PUBLICATION_BASELINE=PASS/],["SYNTAX",/SyntaxError/],["ROLLUP",/RollupError/],["MODULE_RESOLUTION",/Could not resolve|Cannot find module/],["CHILD_PROCESS",/Command failed/]])if(pattern[1].test(s))console.log("D11_DIST_STAGE="+pattern[0]);' "$RUNNER_TEMP/d11-dist-build.log"
+            echo D11_PRODUCT_DIST=FAIL
+            exit "$status"
+          fi
           grep -q '^D11_T3_ONE_DIST=PASS version=0\.4\.0' "$RUNNER_TEMP/d11-dist-build.log"
           for p in workspace/index.html workspace/exchange/index.html workspace/lifecycle/index.html t3-domain-mode.mjs t3-sw.js t3-app-manifest.json t3-offline-manifest.json _iwxa/runtime/0.3.6/runtime.js; do test -f "dist/$p"; done
           test ! -e dist/_iwxa/diagnostics
