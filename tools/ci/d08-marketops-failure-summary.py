@@ -14,6 +14,15 @@ def summarize(text, name, status):
         values = re.findall(r'^# '+key+r' ([0-9]+)\s*$', text, re.M)
         if values:
             out.append('D08_'+name+'_'+key.upper()+'='+values[-1])
+    if name == 'PASSPORT':
+        # Only machine-readable counts, fixed error tokens and fixture hashes.
+        patterns = (
+            r'D08_BUSINESS_PROJECT_SCHEMA=[0-9]+/[0-9]+',
+            r'D08_BUSINESS_PROJECT_SCHEMA_FIXTURE_GENERATION=FAIL',
+            r'D08_BUSINESS_PROJECT_SCHEMA_FIXTURE_CODE=(?:MARKETOPS_[A-Z0-9_]{1,100}|OTHER)',
+            r'D08_BUSINESS_PROJECT_SCHEMA_MISMATCH=[a-f0-9]{64} expected=(?:valid|invalid) errors=[0-9]+',
+        )
+        out.extend(line for line in text.splitlines() if any(re.fullmatch(p, line) for p in patterns))
     if status == '0':
         return out
     out.append('D08_'+name+'_EXIT='+status)
