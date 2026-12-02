@@ -1,7 +1,7 @@
-name: D10 pipeline and focused analytics qualification
+name: D10 unified shell and theme qualification
 on:
   push:
-    branches: [ci/once/d10-pipeline-analytics-9f88c06f]
+    branches: [ci/once/d10-shell-theme-795fcbe1]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 9f88c06fd250415a70284acd1c786adc147195ff
+          ref: 795fcbe1f356137684be7605c12827a637875ddd
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
