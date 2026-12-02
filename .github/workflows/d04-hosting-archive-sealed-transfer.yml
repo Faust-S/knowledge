@@ -194,32 +194,32 @@ jobs:
           test -f "$zip"
           cat >"$cert" <<'CERT'
           -----BEGIN CERTIFICATE-----
-          MIIENzCCAp+gAwIBAgIUSpIJcihyceYkBkAgxN300WEiWW8wDQYJKoZIhvcNAQEL
-          BQAwKzEpMCcGA1UEAwwgQmF6TWVkIGI4NTUyOGEzIHByaXZhdGUgdHJhbnNmZXIw
-          HhcNMjYxMjAxMjEzMDEwWhcNMjYxMjE1MjEzMDEwWjArMSkwJwYDVQQDDCBCYXpN
-          ZWQgYjg1NTI4YTMgcHJpdmF0ZSB0cmFuc2ZlcjCCAaIwDQYJKoZIhvcNAQEBBQAD
-          ggGPADCCAYoCggGBANgufWrjKHJ1Rk4cO7+OosKFWwiB3lk6JRNsaRqeznXT0Uy5
-          1mF7Xy1ks+QOd5R2NicP6ad1mhXcBXnHtRanVbVQ6D1RfErSI4mQv8QoKdPL8OxN
-          WXeibNCfAdkuk4zCoUFQyen/DGsdxk3dr/f4ufQmf5SMts1+1rIPSltObje5/Ed3
-          LJDh+kblBghQ7JLx3G7YJE+ou3Xu81VB4f0TXLBhKwLBE3hjzHUtlqcIOHx8isel
-          ocyFRbr3qVaejswO/d4YV8tTwcz4bcMU5r6+UBFVn1a3mjKMM2vIY3k1SPNTmUWo
-          M6i0yHoUVEd234lPnapWr2OZx9i3jjB/B+jbvVz4ZfRdcmdQY3TZNi6xNZD8dqiT
-          g3Gp0rjbSBz6nGhBsDXFxLhrsvfE2a8uoP9IgisTRMMzuNFdZKVCCHHexdZvN23T
-          CRMuPwvihrchpO3VtwSrruUJzj0EFrFBLggoXmPnFX1roNxIrlPJXhcF4jh0pGw+
-          98JKL+yRUFyBHtyF9wIDAQABo1MwUTAdBgNVHQ4EFgQUDzK/pM7cgS0NwuIja0Uz
-          vfnQLhQwHwYDVR0jBBgwFoAUDzK/pM7cgS0NwuIja0UzvfnQLhQwDwYDVR0TAQH/
-          BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAYEAbspXEL8ja4fQ/h3x5fwAgKJJd9/0
-          SBt7q7P+nH/rYAnKFvDxV9kQux8p5qH+2dZfgpey2dZn/k5ppMld7LM10kho1lFb
-          tC1+SPdYjFOUIQsPaW8hirBWNXefQjTRG3AwLAwbyeRqZR4tZdV/xptPaWf89xLB
-          Pw8guSGkwghzpDsSg06MJEEakvKpKSub1ZCjJSl11Ang6KFtnciOS+DTfp1ZTPOX
-          +TTv+7D2vAY342afPRtLckY0G88kJmCEzfRDdKafqFjnysBwPpqmkaq/YJMRGmBg
-          bd5JaLhjh51/ZCAg/H/ycxcyjnMcnq5S7fKlcUFTFGUxZdnyVpBsXxy8VVQbhrCh
-          7rZrtNZBL0y73VeWV6ow5o7/nNEMbBb5vgUHv+bUa/66QTHvXkjraEXoCgs+N0xi
-          Dbil33fa0hG00eRfIej909hGu9f/ZhOyr6LFfYNvyv6854QQH/nbVcVwS4OfjxZX
-          LM8xgSW5WsiUXdNlXfn2lfCqFz9VTgwDE68u
+          MIIERTCCAq2gAwIBAgIUaMt/MYfKH55YaW8KMgBAEC66Av8wDQYJKoZIhvcNAQEL
+          BQAwMjEwMC4GA1UEAwwnQmF6TWVkIGI4NTUyOGEzIG93bmVyIHRyYW5zZmVyIDIw
+          MjYxMjAyMB4XDTI2MTIwMjA3MjQ0MFoXDTI2MTIxNjA3MjQ0MFowMjEwMC4GA1UE
+          AwwnQmF6TWVkIGI4NTUyOGEzIG93bmVyIHRyYW5zZmVyIDIwMjYxMjAyMIIBojAN
+          BgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA7fJzGghtr8lC3vPRpl3V/ebg0N8K
+          1KnWKpAZO55io5ubtVry21c4FRh6ULve0F9czeYpaPLjWOlZhulTNUOSqsoaLztx
+          kwhuZYefjd2RBhk4LKzfAhCDaOeZaRpiUJQBZRC87t50FQc834/qIk20uADnGlnO
+          6+t2ZrZHMfg9xueFvfNbjuMxFX5bBTO2tKWpolAyljzw9C+5552dZ+eFlcf8d8N3
+          HCRKWQlQOVNtSVR8GnC14X8dJEBHpk9MhZt9bZq2+v4VXo4n1ufW99D0vIbKApq0
+          gczeMTnQQrk+mPY0IztqbXYJMxIYkezMA+aAgt2BP6hdvpYz5i1Ys7A5CUT2Lve2
+          Znwq1RGYY1dTNDaI11xBITHuOZIYDyHJjD7+Y1QKwFlJANzaBzG6UM8UNidRbEEh
+          AKP6/MUO2f6sLUBI+rFVuu8DFoU311m/BpdM1S4AtTD7zdSYQ3LS4ra01DaJ3OyG
+          9LCADIz8Yot9CX1+irnNMKR8R5G2nVhCC2cPAgMBAAGjUzBRMB0GA1UdDgQWBBRN
+          HZcH0LjfIXUac4ntEoKkO1rK8TAfBgNVHSMEGDAWgBRNHZcH0LjfIXUac4ntEoKk
+          O1rK8TAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQAfNMvlUpIY
+          XNU/vcOSw9cWoh6C5DXHJu520WT2RgLjyNkTpnp9A/JnD9Jm9nWANtncOAgGFC8R
+          OIRyE4WAwu4VlzlHF9JAVIpsmW+VwABDnDdcGqhJLVsEMP0s0Tky2MhfTLn4dq0U
+          t5FBXtnAkqy72XhkpdUMl2e4L+BG71W31pLTN94DqPGw559aylIZQHUTcepFCUt4
+          fXA+//Rc0ylI0pRdahN+1NGQwDy6AXMh5ORweBzwZs80lmk9xR08TvjecccBxWkR
+          Wv62qQ8Hkq4TKowxgVBQ/tohPPEzrjRr9MqIwMUcvLJIP/9qlEeacqmF9wMnWd1j
+          zMBG4uXaQKATYHXRwMqEaiho/ZvOf/Vrv29wK7HqemLu8sftBl3i8vnv1ouBA6qV
+          ilXpG2yi+3k84RHYVe9AHodm5kLQnkPW+gOV3NHLlPCBfnB1yD+W0foXXxJfNy4I
+          2dREny/e2vipz8LkPWRWbQfXKA3+oaHVLbjS65n/ok2gHNggcCW2diU=
           -----END CERTIFICATE-----
           CERT
-          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':')" = '8E5B1F51E31A93CC0034D541DD004EE7AFA68AA27F1308CD263408E22E808E40'
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':')" = '2CD4FAF2755B3E1416AB1E62BCFECAFCA6135ED99A52D2384BCBA566EEF57F8B'
           openssl cms -encrypt -binary -aes-256-gcm -in "$zip" -outform DER -out "$sealed" "$cert"
           test -s "$sealed"
           echo "D04_SEALED_SHA256=$(sha256sum "$sealed" | cut -d' ' -f1)"
