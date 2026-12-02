@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "81aaa40ea72e89e564b7feb0730a8088c5a9162a",
+  "profile": "hop-composition-rhythm",
+  "revisions": {
+    "site": "b92bd20aed80e5ba450d583d3030c55e9bf4695f",
+    "subject": "727e0afb88b9cb8e60ae131f659733b4ec636eb8",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
