@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "919a9d91f2d051a97eaf8e6af80f2c1eef0a8d72",
+  "profile": "hop-silhouettes-layer-occlusion",
+  "revisions": {
+    "site": "5ec8623021206cd47fe8ef7f5a5569b16042587f",
+    "subject": "f3f93565faf426158c73536d6879861f82a56632",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
