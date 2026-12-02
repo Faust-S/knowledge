@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-material-pages",
+  "prepared_sha": "a645235b3da46cc541b7d05ec0cad46b3dc070b4",
+  "profile": "0.4.0-article-editorial-economics-replanning",
+  "revisions": {
+    "site": "c5472a0f7a7fbd9926d4ed972888bb28e65140fa",
+    "subject": "792cdf8dd6b5ce04d0f83330d89192b4a1094a5f",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
