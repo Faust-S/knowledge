@@ -1,7 +1,7 @@
-name: AKIS accumulated Mesa native qualification
+name: AKIS Mesa batch correction and full native regression
 on:
   push:
-    branches: ['ci/once/akis-mesa-batch/4251fc5f2e53da50b9e591d75650d22fe8beec18']
+    branches: ['ci/once/akis-mesa-batch/7ed56bf22c109993a59698378e6bf846847845bc']
     paths: ['.github/workflows/akis-mesa-batch-native.yml']
 permissions:
   contents: read
@@ -24,16 +24,16 @@ jobs:
         run: |
           set -eu
           test -n "$GH_TOKEN" || { echo 'SCIENCE_READ=UNAVAILABLE'; exit 1; }
-          if ! gh api repos/Faust-S/iwxa/commits/4251fc5f2e53da50b9e591d75650d22fe8beec18 --jq '.sha' > "$RUNNER_TEMP/akis-batch-pin.txt" 2>/dev/null; then
+          if ! gh api repos/Faust-S/iwxa/commits/7ed56bf22c109993a59698378e6bf846847845bc --jq '.sha' > "$RUNNER_TEMP/akis-batch-pin.txt" 2>/dev/null; then
             echo 'SCIENCE_READ=UNAVAILABLE'; exit 1
           fi
-          test "$(cat "$RUNNER_TEMP/akis-batch-pin.txt")" = '4251fc5f2e53da50b9e591d75650d22fe8beec18'
+          test "$(cat "$RUNNER_TEMP/akis-batch-pin.txt")" = '7ed56bf22c109993a59698378e6bf846847845bc'
           echo 'SCIENCE_READ=PASS'
       - name: Checkout exact private scientific source
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa
-          ref: 4251fc5f2e53da50b9e591d75650d22fe8beec18
+          ref: 7ed56bf22c109993a59698378e6bf846847845bc
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private-science
@@ -45,10 +45,35 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = '4251fc5f2e53da50b9e591d75650d22fe8beec18'
+          test "$(git rev-parse HEAD)" = '7ed56bf22c109993a59698378e6bf846847845bc'
           echo 'SOURCE_IDENTITY=PASS'
           python -m pip install --disable-pip-version-check --no-cache-dir -r research/akis/qualitative_mesa/requirements.txt 'pytest>=8,<10' > "$RUNNER_TEMP/akis-batch-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           python -c 'from importlib.metadata import version; assert version("mesa")=="3.5.2"; import mesa; print("MESA_3_5_2=PASS")'
+      - name: Recheck the three corrected test modules
+        working-directory: private-science
+        shell: bash
+        run: |
+          set -eu
+          root=research/akis/qualitative_mesa/tests
+          rc=0
+          python -m pytest -q --tb=short -rN "$root/test_general_system.py" "$root/test_enterprise_org_scope_mesa.py" "$root/test_professional_preparation_economics_mesa.py" --junitxml="$RUNNER_TEMP/akis-batch-results.xml" > "$RUNNER_TEMP/akis-batch-pytest.log" 2>&1 || rc=$?
+          python - "$RUNNER_TEMP/akis-batch-results.xml" "$rc" <<'PY'
+          import sys
+          from xml.etree import ElementTree as ET
+          report, rc = sys.argv[1:]
+          try:
+              root = ET.parse(report).getroot()
+              rows = [root] if root.tag == 'testsuite' else list(root.findall('testsuite'))
+              totals = {k: sum(int(s.get(k, '0')) for s in rows) for k in ('tests','failures','errors','skipped')}
+              for k, v in totals.items():
+                  print('CORRECTED_MODULES_'+k.upper()+'='+str(v))
+              ok = rc == '0' and totals['tests'] > 0 and not any(totals[k] for k in ('failures','errors','skipped'))
+          except Exception:
+              print('CORRECTED_MODULES_REPORT=UNAVAILABLE')
+              ok = False
+          print('CORRECTED_MODULES='+('PASS' if ok else 'FAIL_OR_INCOMPLETE'))
+          raise SystemExit(0 if ok else 1)
+          PY
       - name: One full original regression with aggregate counts
         id: regression
         working-directory: private-science
@@ -125,7 +150,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: akis-mesa-encrypted-diagnostics-4251fc5f
+          name: akis-mesa-encrypted-diagnostics-7ed56bf2
           path: ${{ runner.temp }}/akis-batch-diagnostics.cms
           if-no-files-found: ignore
           retention-days: 1
