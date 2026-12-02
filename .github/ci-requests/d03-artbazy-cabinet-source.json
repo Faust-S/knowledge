@@ -1,0 +1,20 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "8d2912a9edfc666377f1e66beaab13712df3e6e3",
+  "site": "3a5c95011b530d7258adb1598d242b7fb9ddf9e4",
+  "siteTree": "54b3ca725900a3013ac0b3defa745814fcad26e4",
+  "subject": "5d55b7b7a2b63f182693a47d427172646b5b614b",
+  "skills": "fcd149174b46de23142b8ca03a45e363240c3ce7",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "d06Cost": "162bc31cf246ed5969a8df572de01ba6eaaa95df",
+  "d07Work": "a43b73bf5a512fd431e3c4221eb0a63d352ab999",
+  "d11Economics": "b38fcd3d32b92de6c2d9527bc514f9958cc17af5",
+  "d08Plan": "9004029859ebd69388bb7c7efc35f0892b8c70bd",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify direct editable margin and markup: all three modes, currencies, exact money rounding, undefined denominators, separate gross-margin continuation; 372 typed / 75 related calculators."
+}
