@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "akis-scientific-economy",
+  "prepared_sha": "5aa10789dde298eaa6d06984130296461fecfd45",
+  "inputs": {
+    "site_sha": "2fa56e95aa17b885e5c3ca340a0edc94f57f3540",
+    "science_sha": "d592036a99897de61d198a7e40b4806d9a786c6d",
+    "communication_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-firefox"
+  },
+  "reason": "Accumulated economic research, compact navigation, author voice and visual balances; native build and Firefox qualification unavailable in the current execution environment."
+}
