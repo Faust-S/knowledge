@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "f180e2a877db7c361471e09fd268fd02b568e8e8",
+  "profile": "hop-creative-planning",
+  "revisions": {
+    "site": "330993e8b4ba4705dc5fa05ad03698b3138b8a84",
+    "subject": "8c8bfe4bfe68db3cf7fca883fd3b27f6a789cd62",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
