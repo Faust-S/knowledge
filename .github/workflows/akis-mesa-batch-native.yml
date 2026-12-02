@@ -1,7 +1,7 @@
-name: AKIS Mesa owner and operator resource opening qualification
+name: AKIS Mesa corrected original resource opening qualification
 on:
   push:
-    branches: ['ci/once/akis-mesa-batch/87525d45df7bbeb6accd4b0c8ccec352f32b15ab']
+    branches: ['ci/once/akis-mesa-batch/ae7e4bdbfd6ac2f863694be1b67847efe9d47a03']
     paths: ['.github/workflows/akis-mesa-batch-native.yml']
 permissions:
   contents: read
@@ -24,16 +24,16 @@ jobs:
         run: |
           set -eu
           test -n "$GH_TOKEN" || { echo 'SCIENCE_READ=UNAVAILABLE'; exit 1; }
-          if ! gh api repos/Faust-S/iwxa/commits/87525d45df7bbeb6accd4b0c8ccec352f32b15ab --jq '.sha' > "$RUNNER_TEMP/akis-batch-pin.txt" 2>/dev/null; then
+          if ! gh api repos/Faust-S/iwxa/commits/ae7e4bdbfd6ac2f863694be1b67847efe9d47a03 --jq '.sha' > "$RUNNER_TEMP/akis-batch-pin.txt" 2>/dev/null; then
             echo 'SCIENCE_READ=UNAVAILABLE'; exit 1
           fi
-          test "$(cat "$RUNNER_TEMP/akis-batch-pin.txt")" = '87525d45df7bbeb6accd4b0c8ccec352f32b15ab'
+          test "$(cat "$RUNNER_TEMP/akis-batch-pin.txt")" = 'ae7e4bdbfd6ac2f863694be1b67847efe9d47a03'
           echo 'SCIENCE_READ=PASS'
       - name: Checkout exact private scientific source
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa
-          ref: 87525d45df7bbeb6accd4b0c8ccec352f32b15ab
+          ref: ae7e4bdbfd6ac2f863694be1b67847efe9d47a03
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private-science
@@ -45,7 +45,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = '87525d45df7bbeb6accd4b0c8ccec352f32b15ab'
+          test "$(git rev-parse HEAD)" = 'ae7e4bdbfd6ac2f863694be1b67847efe9d47a03'
           echo 'SOURCE_IDENTITY=PASS'
           python -m pip install --disable-pip-version-check --no-cache-dir -r research/akis/qualitative_mesa/requirements.txt 'pytest>=8,<10' > "$RUNNER_TEMP/akis-batch-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           python -c 'from importlib.metadata import version; assert version("mesa")=="3.5.2"; import mesa; print("MESA_3_5_2=PASS")'
@@ -105,29 +105,23 @@ jobs:
           cd "$RUNNER_TEMP"
           cat > akis-batch-recipient.crt <<'CERT'
           -----BEGIN CERTIFICATE-----
-          MIIENzCCAp+gAwIBAgIUdQeu1p4XxYOq7pPKtYlfQL/M+vcwDQYJKoZIhvcNAQEL
-          BQAwKzEpMCcGA1UEAwwgQUtJUyBNZXNhIHF1YWxpZmljYXRpb24gNTQ4NzljNzkw
-          HhcNMjYxMjAyMTkyMzMyWhcNMjYxMjA5MTkyMzMyWjArMSkwJwYDVQQDDCBBS0lT
-          IE1lc2EgcXVhbGlmaWNhdGlvbiA1NDg3OWM3OTCCAaIwDQYJKoZIhvcNAQEBBQAD
-          ggGPADCCAYoCggGBAPkGeBA6yL3sY7qa2JnkYJMiaE/mCk2Zrn3Y11pLlRaZ7EjT
-          NUYSdvVWAqCjD24hlmZnJuDBk8/p9OZUDeSeN+pWdQSte9OGYgaRlQDVA/Z66j63
-          cryWFpQydEgasuHA9FKkwsYpWjib3lhskeYK9e3UzJgVdjmoJ3vqeq1WbckZHft+
-          Y90npkxQwRQZhVkVyME8Y1h2RhB5uKOSVEdOysF7LjdBpzrhRAuEJnzbt4bCrtEq
-          7wx8UpD7LQgJ8q9T9J22DObykPvlaKSTvfFRdPVI9G+1XABNSVmVrnq+OUsx+W/w
-          Rdla3mOYZWyWM1Q9hvMdZzosAe3OYSrLnQMN40VuLRCdaL0pVzdtMYnfcV+SNoqn
-          PRVUWvNLu6IISeiaWoMBB83h+P6woDpqo8iOehRjRmjyF+VdIKrJJF8AtrClpVBF
-          e1Vy5UAyWdIwYW9+8k9ZX5WMJ7+7k0HS0EN6Fkjp8PVvDbrrhMWt/z5PA2Ra/l4C
-          AuVqUmHc5NRQZYRTiQIDAQABo1MwUTAdBgNVHQ4EFgQUSL/csqLqqC8BqAPey3h3
-          liS2J28wHwYDVR0jBBgwFoAUSL/csqLqqC8BqAPey3h3liS2J28wDwYDVR0TAQH/
-          BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAYEAzfceE74qTKz2CLwbY90US4Yzdzoa
-          9obKHjjkzYiR88aqf286faZOlxKxteOLF10SvytCyYSVoQw0QDYtoKOa16lBTtDf
-          2giFH7BmY+st/1ptM156c3Tdm4IWTj3Qj685m8JqLXo+89ATeHNr4eUXvyb+m6J0
-          yIX1qVSGz45ui+oi6YIawBxjicKxtsdpdVKmfbDpMErlunG0KVJFpnqdaIvzYGAC
-          8fEoUHEdHFwJup3nLBgfij7H/LwQOW7icaKFrNK37sVbl9U4dUji9z+mGQeXZRIm
-          SFHeoP84uSsyHSpfcqL1NLV9FzAcA/CD9g1uwG9nPRPeDgrwU34c2jYKqo/TfWqs
-          16nhT5os8gdccx6hI2dlxpMHsyyYIrBKFlCQmS2V/4YgWNihoYh7hUnpGk7iflae
-          5mcBY28SFaZ5Tgk7pNygntGN58bTbxq4fwx7JYib9wFSwavouHHJ1IBtLO6ctKXl
-          PKKCYHxwSGq6hqlAv4FMneY6YsURsWpwwp1I
+          MIIDKDCCAhCgAwIBAgITK7rU+Hn6Hz2NCKz5bgQ1dw42iDANBgkqhkiG9w0BAQsF
+          ADAkMSIwIAYDVQQDDBlBS0lTIHJlc291cmNlIGRpYWdub3N0aWNzMB4XDTI2MTIw
+          MjIwNTUzNVoXDTI2MTIwOTIwNTUzNVowJDEiMCAGA1UEAwwZQUtJUyByZXNvdXJj
+          ZSBkaWFnbm9zdGljczCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAOY/
+          /1a93erE1c2ZsmUQT1+fibg1cZ9oicS3vKm4LADpCu550tUJkZ6D/doa03GeOKYq
+          qCZghoEj5xg9i1/RXKXMHP0f1844LqS/Bg0Q5N1BVoeSVrZvXqw8VBIVSfHrHqaZ
+          DshCwvQnkc/R8LfP2NAVxjQ0lgRlFLl8Fcr49hGtwLBin/wANzzuTlVj2xYerQM9
+          w0xyE+y1TyKReQDytLVmj66RWT+zGLJ9o5HZreOAuo12PgwKFys32adHskW5RQMf
+          Zp+nst/G0FI+yZJFw3K8xWbeKYjfb04Xazc2d7TjsoncOmrki8VWbfiuPZ3Q29uO
+          tuUVulpNJnkLY6Za+zsCAwEAAaNTMFEwHQYDVR0OBBYEFOux0hvUjzjqtuDee+fa
+          eZ2aZiezMB8GA1UdIwQYMBaAFOux0hvUjzjqtuDee+faeZ2aZiezMA8GA1UdEwEB
+          /wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggEBALcZ4pIjniMVYjIVK9rykrDv9IBL
+          aBOlzDpdBqz9pOEm8vdSX2X00Leo23BBybkpmEUqWyzM4I5SkNJGNJowWeK18TR/
+          98znYL9/jNSyNuMPM0JhIKs1aHFU7wZrCh21QwDE/6f2ypIXQIbEwaLNrT8071Kr
+          0JBOL7I3IW95WmGFNy5ObPXjDjPVsyqMk1rHB/ovoAl+nNSpmeQOc9afEuxDX1Fv
+          69NYqi7H3In1cIY4GsNWHU3iy2Npe6MXfV8o+AHriu5m5n4hyvbIhaoOtm/mu8q7
+          +AIBuk3rINsyIe8IorZ3icmBlpHjE8HBz33wI8h/l51K6gTVd/BjppitSLM=
           -----END CERTIFICATE-----
           CERT
           files=()
@@ -145,7 +139,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: akis-mesa-encrypted-diagnostics-87525d45
+          name: akis-mesa-encrypted-diagnostics-ae7e4bdb
           path: ${{ runner.temp }}/akis-batch-diagnostics.cms
           if-no-files-found: ignore
           retention-days: 1
