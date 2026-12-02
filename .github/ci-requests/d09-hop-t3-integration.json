@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "a5e1e0c4f835e28f0c91316516b945b71f5082c0",
+  "profile": "hop-raster-creative-variants",
+  "revisions": {
+    "site": "cb3e69d8553987ded9dfe516c5a535e18d51c8f6",
+    "subject": "ec0fde1fc2dc3e81ed01cfb4a11e1cbfd93cce62",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
