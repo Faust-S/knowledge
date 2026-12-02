@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 offer assistant and independent original T3 build qualification",
+  "site": "efa477bf41241f62c9600b61ed79ccfec6bc76d9",
+  "domain": "36169d51046c76283440ba4dbfaf76556bbeb64f",
+  "siteTree": "141ab8417c31ab4c5dd2054adfb31c5f69a81731",
+  "domainTree": "fd3825e61c7cb45ca967fe370fa518543010b086",
+  "scope": "cabinet-integrated-qualification",
+  "publish": false
+}
