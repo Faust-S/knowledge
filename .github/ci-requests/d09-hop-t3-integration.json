@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "dff6131b489f6bd4011afd77d32eb898f920b7ff",
+  "profile": "hop-real-qwen3-command-diagnostics-1-1-71",
+  "revisions": {
+    "site": "29fa5652a2fff8e23de82643dfa878f6b29425e2",
+    "subject": "1decd23e84aa25b09b9d572224a55d1d7df1129e",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
