@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "281c74effcda3a00f209fbce468e52161e81e416",
+  "profile": "hop-evidence-critique",
+  "revisions": {
+    "site": "d697ee8f131a52e50315c52e4462e64a60ed6fc6",
+    "subject": "e187195a6d7647d2518b1008ad461a476905f404",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
