@@ -1,68 +1,86 @@
-name: D11 type and lint diagnosis
+name: D11 OS working UX source qualification
 on:
+  push:
+    branches: [qualify/2026-12-02-d11-os-workflow-ux]
+    paths: [.github/workflows/d11-diagnostics.yml]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   diagnose:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - name: Read exact authorized site revision
+        uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: work/2026-11-12-case001-logistics-engineering
+          ref: bd9ceb6c3d1d154656720f455a016325efedcd10
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install dependencies without exposing logs
-        shell: pwsh
+      - name: Verify revision and install dependencies
+        id: install
+        shell: bash
         run: |
-          & npm ci --no-audit --no-fund *> (Join-Path $env:RUNNER_TEMP "install.txt")
-          if ($LASTEXITCODE -ne 0) { throw "D11_NPM_CI_FAILED" }
-      - name: Report compiler diagnostics without source
-        continue-on-error: true
-        shell: pwsh
+          test "$(git rev-parse HEAD)" = "bd9ceb6c3d1d154656720f455a016325efedcd10"
+          echo D11_SITE_REVISION=bd9ceb6c3d1d154656720f455a016325efedcd10
+          if ! npm ci --no-audit --no-fund > "$RUNNER_TEMP/install.txt" 2>&1; then
+            echo D11_NPM_CI=FAIL
+            exit 1
+          fi
+          echo D11_NPM_CI=PASS
+      - name: Run addressable UX tests
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
         run: |
-          $log=Join-Path $env:RUNNER_TEMP "typescript.txt"
-          & npx tsc --noEmit --pretty false *> $log
-          $typeExit=$LASTEXITCODE
-          $errors=@(Get-Content $log | Select-String 'error TS[0-9]+:')
-          Write-Output "D11_TYPES_COUNT=$($errors.Count)"
-          foreach ($line in ($errors | Select-Object -First 48)) {
-            if ($line.Line -match '^(.+)\(([0-9]+),([0-9]+)\): error (TS[0-9]+): (.+)$') {
-              $where=$Matches[1];$lineno=$Matches[2];$code=$Matches[4];$reason=$Matches[5]
-              if ($reason.Length -gt 340) { $reason=$reason.Substring(0,340) }
-              Write-Output "D11_TS_DIAG=$($where):$lineno $code $reason"
-            }
-          }
-          if ($typeExit -ne 0 -or $errors.Count -gt 0) { throw "D11_TYPECHECK_STILL_FAILING" }
-          Write-Output "D11_TYPECHECK=PASS"
-      - name: Report lint counts by file and rule without source
-        continue-on-error: true
-        shell: pwsh
+          set +e
+          node --experimental-strip-types --test tests/d11-working-stock-view.test.mjs tests/d11-cold-entry.test.mjs > "$RUNNER_TEMP/ux-tests.txt" 2>&1
+          status=$?
+          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$RUNNER_TEMP/ux-tests.txt" || true
+          exit "$status"
+      - name: Run full site contract regression
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
         run: |
-          $log=Join-Path $env:RUNNER_TEMP "eslint.json"
-          & npx eslint . --format json *> $log
-          $lintExit=$LASTEXITCODE
-          $rows=Get-Content $log -Raw | ConvertFrom-Json
-          $total=($rows | Measure-Object -Property errorCount -Sum).Sum
-          $bad=@($rows | Where-Object {$_.errorCount -gt 0})
-          Write-Output "D11_LINT_ERRORS=$total FILES=$($bad.Count)"
-          $rules=$bad | ForEach-Object {$_.messages} | Where-Object {$_.severity -eq 2} |
-            Group-Object ruleId | Sort-Object Count -Descending | Select-Object -First 12
-          foreach ($r in $rules) { Write-Output "D11_LINT_RULE=$($r.Name):$($r.Count)" }
-          foreach ($item in $bad) {
-            foreach ($message in $item.messages) {
-              if ($message.severity -eq 2 -and $message.ruleId -ne "prettier/prettier") {
-                Write-Output "D11_LINT_SUBSTANTIVE=$([IO.Path]::GetFileName($item.filePath)):$($message.line):$($message.column) rule:$($message.ruleId)"
-              }
-            }
-          }
-          foreach ($item in ($bad | Sort-Object errorCount -Descending | Select-Object -First 12)) {
-            Write-Output "D11_LINT_FILE=$([IO.Path]::GetFileName($item.filePath)):$($item.errorCount)"
-          }
-          if ($lintExit -ne 0 -or $total -gt 0) { throw "D11_LINT_STILL_FAILING" }
-          Write-Output "D11_LINT=PASS"
+          set +e
+          node --experimental-strip-types --test tests/d11-*.test.mjs > "$RUNNER_TEMP/regression.txt" 2>&1
+          status=$?
+          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$RUNNER_TEMP/regression.txt" || true
+          exit "$status"
+      - name: Parse changed React surfaces
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        run: |
+          failed=0
+          for file in src/components/SiteLayout.tsx src/components/tools/ColdInputEditor.tsx src/routes/tools.cold-chain-control.tsx runtime/d11-module/D11WorkspaceCard.tsx runtime/d11-module/D11WorkCenter.tsx runtime/d11-module/operations/D11OperationsPanel.tsx runtime/d11-module/operations/D11OperationalPulse.tsx; do
+            if node_modules/.bin/esbuild "$file" --format=esm --outfile="$RUNNER_TEMP/d11-parser.mjs" > "$RUNNER_TEMP/parser.txt" 2>&1; then
+              echo "PARSE_PASS=$(basename "$file")"
+            else
+              echo "PARSE_FAIL=$(basename "$file")"
+              failed=1
+            fi
+          done
+          exit "$failed"
+      - name: Site TypeScript
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        run: |
+          set +e
+          node_modules/.bin/tsc --noEmit --pretty false > "$RUNNER_TEMP/typecheck.txt" 2>&1
+          status=$?
+          grep -Eo 'error TS[0-9]+' "$RUNNER_TEMP/typecheck.txt" | sort | uniq -c || true
+          if [ "$status" = 0 ]; then echo D11_TYPECHECK=PASS; else echo D11_TYPECHECK=FAIL; fi
+          exit "$status"
+      - name: Site lint
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        run: |
+          set +e
+          node_modules/.bin/eslint . --format json > "$RUNNER_TEMP/lint.json" 2> "$RUNNER_TEMP/lint-errors.txt"
+          status=$?
+          node --input-type=module -e 'import fs from "node:fs";try{const rows=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));console.log("D11_LINT_ERRORS="+rows.reduce((n,r)=>n+r.errorCount,0));console.log("D11_LINT_WARNINGS="+rows.reduce((n,r)=>n+r.warningCount,0));}catch{console.log("D11_LINT_REPORT=UNAVAILABLE")}' "$RUNNER_TEMP/lint.json"
+          exit "$status"
+      # No private sources, test logs, generated site, or credentials are published.
