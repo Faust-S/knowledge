@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "550889256e69dede757da459c14e505c52797fa4",
+  "inputs": {
+    "site_sha": "74d9e692b4993c8d51ad6bd157d3e9b04dae1e54",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify the independent income article, monetary participation bounds, citations, all previous studies and integrated site routes."
+}
