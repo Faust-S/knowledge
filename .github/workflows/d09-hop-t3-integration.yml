@@ -1,4 +1,4 @@
-name: D09 HOP Qwen3 full structured painting 1.1.72
+name: D09 HOP Qwen3 verified schema sampling 1.1.72
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      SITE_PIN: e97925b5f034927257acbe4ea4a9202b7f0b0abb
+      SITE_PIN: badc730e09b6b7926827a4125ad923f87bb7d78a
       SUBJECT_PIN: 479efcdae93b1e7f776e1bd7ee0ecb5f0354a674
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-full-schema-1-1-72 --revision site=e97925b5f034927257acbe4ea4a9202b7f0b0abb --revision subject=479efcdae93b1e7f776e1bd7ee0ecb5f0354a674 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-proven-schema-1-1-72 --revision site=badc730e09b6b7926827a4125ad923f87bb7d78a --revision subject=479efcdae93b1e7f776e1bd7ee0ecb5f0354a674 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -57,14 +57,14 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_MODEL_PIN_FAIL=site-commit; exit 1; }
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = ae4d5d8d31ac6b5c9fbc800a2496f5150e05cae0 || { echo D09_MODEL_PIN_FAIL=site-tree; exit 1; }
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = f914e6f4bcc58f163478b42f42ee33fbbfbc23c5 || { echo D09_MODEL_PIN_FAIL=site-tree; exit 1; }
           test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN" || { echo D09_MODEL_PIN_FAIL=assistant-commit; exit 1; }
           test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf || { echo D09_MODEL_PIN_FAIL=assistant-tree; exit 1; }
           test "$(git -C private-assistant rev-parse HEAD:browser-local-inference/domain-assistant/skill-runtime.mjs)" = 9a9704df6b2b41df119827dd357d7ac2058bdd34 || { echo D09_MODEL_PIN_FAIL=assistant-blob-5; exit 1; }
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 5b8a91f8b0c8a5a91e96b899d7a274e83a845e39 || { echo D09_MODEL_PIN_FAIL=site-blob-6; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-evaluation.ts)" = 1548327b19b253051137591b993b975380aac68f || { echo D09_MODEL_PIN_FAIL=site-blob-7; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-evaluation.test.ts)" = ac96f86dba9b9f1a9aa736032db0ca3d9dfc6de2 || { echo D09_MODEL_PIN_FAIL=site-blob-8; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:scripts/qualify-painting-model.ts)" = f036ad51c5588e1a90311693dfa4199a9d0cd437 || { echo D09_MODEL_PIN_FAIL=site-blob-9; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:scripts/qualify-painting-model.ts)" = d1e64d0fda191723e564816eb00328de7ce2415c || { echo D09_MODEL_PIN_FAIL=site-blob-9; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-reply-diagnostics.ts)" = 648b25d60f2e48488f3993a1f0a9276626860b39 || { echo D09_MODEL_PIN_FAIL=site-blob-10; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts)" = 3ed90c60641d05c85347924bc9fb117c76498309 || { echo D09_MODEL_PIN_FAIL=site-blob-11; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-assistant-json.ts)" = d09f4af2d3e37d0ae43be3099112eddb6c4efb6c || { echo D09_MODEL_PIN_FAIL=site-blob-12; exit 1; }
@@ -84,8 +84,8 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-command-diagnostics.test.ts)" = 789f017c6b5049a8584abdbed2aa443bfea4da88 || { echo D09_MODEL_PIN_FAIL=site-command-2; exit 1; }
           test "$(git -C private-site rev-parse HEAD:scripts/painting-model-drawing-schema.ts)" = 4586d745a002db2728fb981d27acc7ac731b71fd || { echo D09_MODEL_PIN_FAIL=site-drawing-schema-1; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts)" = aa75cde024c7ddffc8bbc5fb4aa1374912f7301c || { echo D09_MODEL_PIN_FAIL=site-drawing-schema-2; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:scripts/painting-model-response-schema.ts)" = dac9c867f462d3d1d174b3d6c92876afede2f642 || { echo D09_MODEL_PIN_FAIL=site-response-schema-1; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-response-schema.test.ts)" = 95daaac535b1007d8c5c6be1be559ee4c26be4d2 || { echo D09_MODEL_PIN_FAIL=site-response-schema-2; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:scripts/painting-model-response-schema.ts)" = 81c6989d3931fd77f9c4f036b483d01db4526770 || { echo D09_MODEL_PIN_FAIL=site-response-schema-1; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-response-schema.test.ts)" = 89435d7ace33730d35230434edba008515cec10d || { echo D09_MODEL_PIN_FAIL=site-response-schema-2; exit 1; }
           node --input-type=module <<'CHECK'
           import assert from 'node:assert/strict';
           import {readFileSync} from 'node:fs';
@@ -162,7 +162,7 @@ jobs:
           printf '%s  %s\n' "$MODEL_SHA" "$dir/model.gguf" | sha256sum -c -
           echo "D09_MODEL_WEIGHTS_SHA256=$MODEL_SHA"
           echo "D09_MODEL_LLAMA_SHA256=$LLAMA_SHA"
-      - name: Qualify full painting and critique in JSON object and schema modes
+      - name: Prove schema sampling and qualify commands, critique and full painting
         working-directory: private-site
         shell: bash
         run: |
@@ -200,17 +200,32 @@ jobs:
               return v if type(v) is bool else None
           def enum(v,allowed):
               return v if isinstance(v,str) and v in allowed else "other"
-          def exchange(row,fmt):
+          def digest(value):
+              return isinstance(value,str) and bool(re.fullmatch(r"[a-f0-9]{64}",value))
+          command_expected={"command-dot":1,"command-masses":111,"command-current-revision":12,"command-new-layer":20}
+          command_checks={"exactRaster","exactLayer","basePreserved","undo","originUnchanged"}
+          painting_checks={"fullSequence","coverage","palette","layers","focusedRefinement","undo","originUnchanged"}
+          critique_checks={"goal","stage","uncertainty","groundedFocus"}
+          failures={"prompt_binding","prompt_budget","prompt_context","prompt_error","response_schema_binding","http_error","timeout","no_text","other"}
+          def probe_ok(probe):
+              return isinstance(probe,dict) and probe.get("passed") is True and digest(probe.get("responseFormatSha256")) and digest(probe.get("replySha256"))
+          def probe_report(path):
+              try:
+                  passed=probe_ok(read(path))
+              except (OSError,ValueError,TypeError):
+                  passed=False
+              emit("D09_SCHEMA_PROBE",{"passed":passed})
+              assert passed
+          def exchange(row):
               assert row["step"] in steps
               shape=row.get("structure") or {}
-              schema_bound=bool(re.fullmatch(r"[a-f0-9]{64}",row.get("responseSchemaSha256","")))
-              assert schema_bound if fmt=="json_schema" and row.get("sent") is True else not schema_bound
-              return {"step":row["step"],"replyVerified":bool(re.fullmatch(r"[a-f0-9]{64}",row.get("replySha256",""))) and row.get("responseModel")==os.environ["MODEL_ALIAS"],
-                      "schemaBound":schema_bound,"finish":enum(row.get("finishReason"),{"stop","length","tool_calls","content_filter","function_call"}),
-                      "failureKind":enum(row.get("failureKind"),{"prompt_binding","prompt_budget","prompt_context","prompt_error","response_schema_binding","http_error","timeout","no_text","other"}) if row.get("failureKind") else None,"httpStatus":count(row.get("httpStatus")),
-                      "sent":flag(row.get("sent")),
-                      **{k:count(row.get(k)) for k in ("contextChars","serializedContextChars","taskChars","mergedChars","promptChars")},
-                      "promptTokens":count(row.get("promptTokens")),"completionTokens":count(row.get("completionTokens")),
+              reply_verified=digest(row.get("replySha256")) and row.get("responseModel")==os.environ["MODEL_ALIAS"]
+              schema_bound=digest(row.get("responseSchemaSha256")) and digest(row.get("responseFormatSha256"))
+              return {"step":row["step"],"replyVerified":reply_verified,"schemaBound":schema_bound,
+                      "schemaConformant":flag(row.get("schemaConformant")),
+                      "finish":enum(row.get("finishReason"),{"stop","length","tool_calls","content_filter","function_call"}),
+                      "failureKind":enum(row.get("failureKind"),failures) if row.get("failureKind") else None,"httpStatus":count(row.get("httpStatus")),"sent":flag(row.get("sent")),
+                      **{k:count(row.get(k)) for k in ("contextChars","serializedContextChars","taskChars","mergedChars","promptChars","promptTokens","completionTokens")},
                       "structure":{"kind":enum(shape.get("kind"),{"plan","critique","drawing"}),"format":enum(shape.get("format"),{"empty","oversized","invalid","json","fenced-json"}),
                       **{k:flag(shape.get(k)) for k in ("object","schemaMatches","contextMatches")},
                       **{k:count(shape.get(k)) for k in ("characters","unexpectedFields","missingFields","itemCount","operationCount","invalidItems")}}}
@@ -218,84 +233,91 @@ jobs:
               assert row["step"] in steps
               return {"step":row["step"],"accepted":flag(row.get("accepted")),"rejectionCode":enum(row.get("rejectionCode"),codes) if not row.get("accepted") else None,
                       "operations":count(row.get("operations")),"visibleChanged":count(row.get("visibleChanged"))}
-          def summary(path,mode,fmt):
+          def checks_for(row,keys):
+              value=row["checks"]
+              assert set(value)==keys and all(type(v) is bool for v in value.values())
+              return value
+          def summary(path,mode):
               data=read(path)
               assert data["model"]==os.environ["MODEL_ALIAS"] and data["assistantVersion"]=="1.1.72"
-              assert data["mode"]==mode and data["responseFormat"]==fmt and data["browserExecuted"] is False and data["seed"]==42
+              assert data["mode"]==mode and data["responseFormat"]=="json_schema" and data["browserExecuted"] is False and data["seed"]==42
+              assert data["temperature"]==0.2 and data["maxTokens"]==4096 and probe_ok(data.get("schemaProbe"))
               cases=data["cases"]
-              assert len(cases)==(3 if mode=="diagnostic" else 1)
-              if mode=="diagnostic":
+              expected_ids=command_expected if mode=="command-diagnostic" else expected if mode=="diagnostic" else {"station-night":True}
+              assert len(cases)==len(expected_ids) and sorted(row["caseId"] for row in cases)==sorted(expected_ids)
+              if mode!="compare":
                   assert data["autonomousArtwork"] is False
-                  assert sorted(row["caseId"] for row in cases)==sorted(expected)
               replies=0
+              conformant=0
               all_verified=True
+              all_passed=True
               for case in cases:
                   cid=case["caseId"]
-                  exchanges=[exchange(r,fmt) for r in case["exchanges"]]
+                  exchanges=[exchange(r) for r in case["exchanges"]]
                   replies+=sum(row["replyVerified"] for row in exchanges)
-                  all_verified=all_verified and bool(exchanges) and all(row["replyVerified"] and row["sent"] is True for row in exchanges)
-                  if mode=="diagnostic":
-                      assert cid in expected and case["expected"]==expected[cid] and len(exchanges)==1
+                  conformant+=sum(row["schemaConformant"] is True for row in exchanges)
+                  all_verified=all_verified and bool(exchanges) and all(row["replyVerified"] and row["sent"] is True and row["schemaBound"] and row["schemaConformant"] is True for row in exchanges)
+                  assert type(case["passed"]) is bool
+                  all_passed=all_passed and case["passed"]
+                  if mode=="command-diagnostic":
+                      assert len(exchanges)==1 and exchanges[0]["step"]=="stage-1"
+                      checks=checks_for(case,command_checks)
+                      metrics={k:count(case.get(k)) for k in ("expectedChanged","visibleChanged","wrongVisiblePixels","wrongTargetLayerPixels")}
+                      assert type(case["nativeAccepted"]) is bool and metrics["expectedChanged"]==command_expected[cid] and all(v is not None for v in metrics.values())
+                      exact=all(checks.values()) and case["nativeAccepted"] and metrics["visibleChanged"]==command_expected[cid] and metrics["wrongVisiblePixels"]==0 and metrics["wrongTargetLayerPixels"]==0
+                      assert exact==case["passed"]
+                      emit("D09_REAL_COMMAND_CASE",{"responseFormat":"json_schema","case":cid,"nativeAccepted":case["nativeAccepted"],"passed":case["passed"],"checks":checks,"metrics":metrics,"rejectionCode":enum(case.get("rejectionCode"),codes) if not case["nativeAccepted"] else None,"exchange":exchanges[0]})
+                  elif mode=="diagnostic":
+                      assert case["expected"]==expected[cid] and len(exchanges)==1 and exchanges[0]["step"]=="critique"
                       inside,outside=counts[cid]
                       assert case["changed"]=={"inside":inside,"outside":outside,"total":inside+outside}
+                      checks=checks_for(case,critique_checks)
                       actual=case.get("actual")
                       if actual is not None:
-                          assert set(actual)=={"goal","stage","note"}
-                          actual={k:enum(v,{"met","needs_work","uncertain"}) for k,v in actual.items()}
-                      emit("D09_REAL_FORMAT_DIAGNOSTIC",{"responseFormat":fmt,"case":cid,"schemaValid":flag(case.get("schemaValid")),"passed":flag(case.get("passed")),"rejectionCode":enum(case.get("rejectionCode"),codes) if not case.get("schemaValid") else None,
-                           "expected":expected[cid],"actual":actual,"checks":{k:flag(case["checks"].get(k)) for k in ("goal","stage","uncertainty","groundedFocus")},"exchanges":exchanges})
+                          assert set(actual)=={"goal","stage","note"} and all(v in {"met","needs_work","uncertain"} for v in actual.values())
+                      assert type(case["schemaValid"]) is bool and case["passed"]==(case["schemaValid"] and all(checks.values()))
+                      emit("D09_REAL_FORMAT_DIAGNOSTIC",{"responseFormat":"json_schema","case":cid,"schemaValid":case["schemaValid"],"passed":case["passed"],"rejectionCode":enum(case.get("rejectionCode"),codes) if not case["schemaValid"] else None,"expected":expected[cid],"actual":actual,"checks":checks,"exchanges":exchanges})
                   else:
-                      assert cid=="station-night"
                       compare=case.get("comparison") or {};guided=compare.get("guided") or {}
                       rows=case["attempts"]+guided.get("attempts",[])
-                      metrics=case.get("metrics") or {};checks=case.get("checks") or {}
-                      emit("D09_REAL_FORMAT_PAINTING",{"responseFormat":fmt,"case":cid,"actualModelReplies":sum(row["replyVerified"] for row in exchanges),"passed":flag(case.get("passed")),
-                           "metrics":{k:count(metrics.get(k)) for k in ("painted","total","colors","layers","strongEdges")},
-                           "checks":{k:flag(checks.get(k)) for k in ("fullSequence","coverage","palette","layers","focusedRefinement","undo","originUnchanged")},
-                           "commonRasterAvailable":bool(compare.get("commonRasterSha256")),"directAccepted":flag(compare.get("directAccepted")),"guidedStatus":enum(guided.get("status"),{"invalid","keep","uncertain","refined"}),
+                      metrics=case["metrics"];checks=checks_for(case,painting_checks)
+                      assert case["passed"]==all(checks.values())
+                      assert len(rows)==len(exchanges)>0
+                      assert [row["step"] for row in rows]==[row["step"] for row in exchanges]
+                      assert len(set(row["step"] for row in rows))==len(rows)
+                      emit("D09_REAL_FORMAT_PAINTING",{"responseFormat":"json_schema","case":cid,"actualModelReplies":sum(row["replyVerified"] for row in exchanges),"passed":case["passed"],
+                           "metrics":{k:count(metrics.get(k)) for k in ("painted","total","colors","layers","strongEdges")},"checks":checks,
+                           "commonRasterAvailable":digest(compare.get("commonRasterSha256")),"directAccepted":flag(compare.get("directAccepted")),"guidedStatus":enum(guided.get("status"),{"invalid","keep","uncertain","refined"}),
                            "attempts":[attempt(row) for row in rows],"exchanges":exchanges,"artisticQuality":"NOT_REVIEWED"})
-              emit("D09_REAL_FORMAT_REPLY_GATE",{"mode":mode,"responseFormat":fmt,"replies":replies,"allVerified":all_verified})
-              assert replies>0 and all_verified
-          def paired(root):
-              for mode in ("diagnostic","compare"):
-                  paths=[os.path.join(root,fmt+"-"+mode,"report.json") for fmt in ("json_object","json_schema")]
-                  if not all(os.path.isfile(p) for p in paths):
-                      emit("D09_REAL_FORMAT_IDENTICAL_PROMPTS",{"mode":mode,"available":False})
-                      continue
-                  a,b=map(read,paths)
-                  left={row["caseId"]:{e["step"]:e.get("promptSha256") for e in row["exchanges"]} for row in a["cases"]}
-                  right={row["caseId"]:{e["step"]:e.get("promptSha256") for e in row["exchanges"]} for row in b["cases"]}
-                  for cid in sorted(left.keys()&right.keys()):
-                      assert cid in expected or cid=="station-night"
-                      common=sorted(left[cid].keys()&right[cid].keys())
-                      assert all(step in steps for step in common)
-                      emit("D09_REAL_FORMAT_IDENTICAL_PROMPTS",{"mode":mode,"case":cid,"steps":[{"step":step,"identical":bool(left[cid][step]) and left[cid][step]==right[cid][step]} for step in common]})
-          if sys.argv[1]=="paired":
-              paired(sys.argv[2])
+                      all_passed=all_passed and guided.get("status") in {"keep","uncertain","refined"}
+              emit("D09_REAL_SCHEMA_GATE",{"mode":mode,"cases":len(cases),"replies":replies,"schemaConformant":conformant,"allVerified":all_verified,"allPassed":all_passed})
+              assert replies>0 and all_verified and all_passed
+          if sys.argv[1]=="probe":
+              probe_report(sys.argv[2])
           else:
-              summary(sys.argv[1],sys.argv[2],sys.argv[3])
+              summary(sys.argv[1],sys.argv[2])
           SUMMARY
+          python3 -m py_compile "$dir/summary.py" || { echo D09_SCHEMA_SUMMARY_SYNTAX=FAIL; exit 1; }
           run_trial() {
-            local mode="$1" fmt="$2" rc=0 summary_rc=0
-            local out="$dir/$fmt-$mode"
+            local mode="$1" rc=0 summary_rc=0 probe_rc=0
+            local out="$dir/json_schema-$mode"
             local extra=()
             if test "$mode" = compare; then extra=(--case station-night); fi
-            npx --no-install tsx scripts/qualify-painting-model.ts --runtime "$GITHUB_WORKSPACE/private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs" --server http://127.0.0.1:8080/ --model "$MODEL_ALIAS" --output "$out" --mode "$mode" --response-format "$fmt" --seed 42 --timeout-ms 900000 "${extra[@]}" >"$dir/$fmt-$mode.log" 2>&1 || rc=$?
+            npx --no-install tsx scripts/qualify-painting-model.ts --runtime "$GITHUB_WORKSPACE/private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs" --server http://127.0.0.1:8080/ --model "$MODEL_ALIAS" --output "$out" --mode "$mode" --response-format json_schema --seed 42 --timeout-ms 900000 "${extra[@]}" >"$dir/json_schema-$mode.log" 2>&1 || rc=$?
+            python3 "$dir/summary.py" probe "$out/schema-probe.json" || probe_rc=$?
             if test -f "$out/report.json"; then
-              python3 "$dir/summary.py" "$out/report.json" "$mode" "$fmt" || summary_rc=$?
+              python3 "$dir/summary.py" "$out/report.json" "$mode" || summary_rc=$?
             else
-              echo "D09_REAL_FORMAT_NO_REPORT=$fmt/$mode"
+              echo "D09_REAL_SCHEMA_NO_REPORT=$mode"
               summary_rc=1
             fi
-            echo "D09_REAL_FORMAT_EXIT=$fmt/$mode/$rc/$summary_rc"
-            test "$rc" = 0 && test "$summary_rc" = 0
+            echo "D09_REAL_SCHEMA_EXIT=$mode/$rc/$probe_rc/$summary_rc"
+            test "$rc" = 0 && test "$probe_rc" = 0 && test "$summary_rc" = 0
           }
           failed=0
-          if ! run_trial compare json_schema; then failed=1; fi
-          if ! run_trial diagnostic json_schema; then failed=1; fi
-          if ! run_trial compare json_object; then failed=1; fi
-          if ! run_trial diagnostic json_object; then failed=1; fi
-          python3 "$dir/summary.py" paired "$dir" || failed=1
+          if ! run_trial command-diagnostic; then failed=1; fi
+          if ! run_trial diagnostic; then failed=1; fi
+          if ! run_trial compare; then failed=1; fi
           test "$failed" = 0
       - name: Remove private sources and local evidence
         if: always()
