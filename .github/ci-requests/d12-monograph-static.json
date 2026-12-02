@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "974efc91e2f66353c90aeac03976e5ba384c3cfd",
+  "inputs": {
+    "site_sha": "85bf0a23c7c380cfa2dda63100f362d62364648b",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify M10 rights model, ten articles, native tests and full static regression."
+}
