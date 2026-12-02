@@ -1,7 +1,7 @@
-name: D10 unified interface source and static qualification
+name: D10 cabinet entry and unified interface qualification
 on:
   push:
-    branches: [ci/once/d10-unified-ux-5602da9f]
+    branches: [ci/once/d10-cabinet-entry-aedacc93]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 5602da9f0ab81bea3e86a9a655d55ae7d7736f4b
+          ref: aedacc93434db8258827963fb098c80f829ab060
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
