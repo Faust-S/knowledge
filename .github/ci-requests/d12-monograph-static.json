@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "f0f541a2b60cc0b945d0b28a6a93895b02973d87",
+  "inputs": {
+    "site_sha": "2e7f432209f8c7d3335c176698eefffacdddc280",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify M07 institutional evidence, exact freshness bound, seven articles and preserved AKIS science catalogue."
+}
