@@ -1,7 +1,7 @@
-name: AKIS Mesa owner tax reserves and joint programs qualification
+name: AKIS Mesa operator reserves and completed cash stock qualification
 on:
   push:
-    branches: ['ci/once/akis-mesa-batch/11ee48215ee1b0984db0ab37127b00269d1180f1']
+    branches: ['ci/once/akis-mesa-batch/28e6382264ed09e260757871721a1eaf8042a778']
     paths: ['.github/workflows/akis-mesa-batch-native.yml']
 permissions:
   contents: read
@@ -24,16 +24,16 @@ jobs:
         run: |
           set -eu
           test -n "$GH_TOKEN" || { echo 'SCIENCE_READ=UNAVAILABLE'; exit 1; }
-          if ! gh api repos/Faust-S/iwxa/commits/11ee48215ee1b0984db0ab37127b00269d1180f1 --jq '.sha' > "$RUNNER_TEMP/akis-batch-pin.txt" 2>/dev/null; then
+          if ! gh api repos/Faust-S/iwxa/commits/28e6382264ed09e260757871721a1eaf8042a778 --jq '.sha' > "$RUNNER_TEMP/akis-batch-pin.txt" 2>/dev/null; then
             echo 'SCIENCE_READ=UNAVAILABLE'; exit 1
           fi
-          test "$(cat "$RUNNER_TEMP/akis-batch-pin.txt")" = '11ee48215ee1b0984db0ab37127b00269d1180f1'
+          test "$(cat "$RUNNER_TEMP/akis-batch-pin.txt")" = '28e6382264ed09e260757871721a1eaf8042a778'
           echo 'SCIENCE_READ=PASS'
       - name: Checkout exact private scientific source
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa
-          ref: 11ee48215ee1b0984db0ab37127b00269d1180f1
+          ref: 28e6382264ed09e260757871721a1eaf8042a778
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private-science
@@ -45,7 +45,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = '11ee48215ee1b0984db0ab37127b00269d1180f1'
+          test "$(git rev-parse HEAD)" = '28e6382264ed09e260757871721a1eaf8042a778'
           echo 'SOURCE_IDENTITY=PASS'
           python -m pip install --disable-pip-version-check --no-cache-dir -r research/akis/qualitative_mesa/requirements.txt 'pytest>=8,<10' > "$RUNNER_TEMP/akis-batch-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           python -c 'from importlib.metadata import version; assert version("mesa")=="3.5.2"; import mesa; print("MESA_3_5_2=PASS")'
@@ -57,7 +57,7 @@ jobs:
           set -eu
           root=research/akis/qualitative_mesa/tests
           rc=0
-          python -m pytest -q --tb=short -rN "$root/test_enterprise_receipt_tax_reserve.py" "$root/test_enterprise_completed_tax_reserve_mesa.py" "$root/test_enterprise_joint_receipt_tax_reserves.py" "$root/test_enterprise_joint_receipt_tax_reserves_mesa.py" --junitxml="$RUNNER_TEMP/akis-batch-results.xml" > "$RUNNER_TEMP/akis-batch-pytest.log" 2>&1 || rc=$?
+          python -m pytest -q --tb=short -rN "$root/test_enterprise_joint_operator_tax_reserves.py" "$root/test_enterprise_joint_operator_tax_reserves_mesa.py" "$root/test_enterprise_completed_cash_stock_result.py" "$root/test_enterprise_completed_cash_stock_result_mesa.py" --junitxml="$RUNNER_TEMP/akis-batch-results.xml" > "$RUNNER_TEMP/akis-batch-pytest.log" 2>&1 || rc=$?
           python - "$RUNNER_TEMP/akis-batch-results.xml" "$rc" <<'PY'
           import sys
           from xml.etree import ElementTree as ET
@@ -68,7 +68,7 @@ jobs:
               totals = {k: sum(int(s.get(k, '0')) for s in rows) for k in ('tests','failures','errors','skipped')}
               for k, v in totals.items():
                   print('TARGET_'+k.upper()+'='+str(v))
-              ok = rc == '0' and totals['tests'] == 56 and not any(totals[k] for k in ('failures','errors','skipped'))
+              ok = rc == '0' and totals['tests'] == 69 and not any(totals[k] for k in ('failures','errors','skipped'))
           except Exception:
               print('TARGET_REPORT=UNAVAILABLE')
               ok = False
@@ -144,7 +144,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: akis-mesa-encrypted-diagnostics-11ee4821
+          name: akis-mesa-encrypted-diagnostics-28e63822
           path: ${{ runner.temp }}/akis-batch-diagnostics.cms
           if-no-files-found: ignore
           retention-days: 1
