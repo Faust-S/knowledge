@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "85ced33da429c90bc69addff77aa5673c1111c99",
+  "profile": "hop-perspective-native-objects",
+  "revisions": {
+    "site": "a25098ed1bf9865f8a3f90559d516df20adebbb4",
+    "subject": "7cb27f2f82c65ea82ac9ea6c46df11eaee15fc92",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
