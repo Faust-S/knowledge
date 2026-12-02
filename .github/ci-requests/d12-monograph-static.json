@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "e71c619d0de7520870994769fe00525805b6e3b4",
+  "inputs": {
+    "site_sha": "036294b2b5c0d3c04654cd31d3e0995d34e8a9b4",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify M08 constrained delegation, independent exhaustive checks, eight research articles, full static production and reciprocal navigation."
+}
