@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "0263f225689eee2bdcc459e90c4f8ff46c02a3d9",
+  "profile": "hop-artistic-technique-library",
+  "revisions": {
+    "site": "c73048159f56b93a8df6117de6987da1fa4361b6",
+    "subject": "f0dd7b5e66a3b98d98aa9ad9400d26513f8d32e9",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
