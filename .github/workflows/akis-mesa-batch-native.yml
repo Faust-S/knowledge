@@ -1,7 +1,7 @@
-name: AKIS Mesa signed original cash period review qualification
+name: AKIS Mesa multi-owner original cash paths qualification
 on:
   push:
-    branches: ['ci/once/akis-mesa-batch/497e227ed2d19b0e346b6b2b69e00f012e5a5ff8']
+    branches: ['ci/once/akis-mesa-batch/78cf3f0caefb2b7fdaf8450594a0432d07080456']
     paths: ['.github/workflows/akis-mesa-batch-native.yml']
 permissions:
   contents: read
@@ -24,16 +24,16 @@ jobs:
         run: |
           set -eu
           test -n "$GH_TOKEN" || { echo 'SCIENCE_READ=UNAVAILABLE'; exit 1; }
-          if ! gh api repos/Faust-S/iwxa/commits/497e227ed2d19b0e346b6b2b69e00f012e5a5ff8 --jq '.sha' > "$RUNNER_TEMP/akis-batch-pin.txt" 2>/dev/null; then
+          if ! gh api repos/Faust-S/iwxa/commits/78cf3f0caefb2b7fdaf8450594a0432d07080456 --jq '.sha' > "$RUNNER_TEMP/akis-batch-pin.txt" 2>/dev/null; then
             echo 'SCIENCE_READ=UNAVAILABLE'; exit 1
           fi
-          test "$(cat "$RUNNER_TEMP/akis-batch-pin.txt")" = '497e227ed2d19b0e346b6b2b69e00f012e5a5ff8'
+          test "$(cat "$RUNNER_TEMP/akis-batch-pin.txt")" = '78cf3f0caefb2b7fdaf8450594a0432d07080456'
           echo 'SCIENCE_READ=PASS'
       - name: Checkout exact private scientific source
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa
-          ref: 497e227ed2d19b0e346b6b2b69e00f012e5a5ff8
+          ref: 78cf3f0caefb2b7fdaf8450594a0432d07080456
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private-science
@@ -45,7 +45,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = '497e227ed2d19b0e346b6b2b69e00f012e5a5ff8'
+          test "$(git rev-parse HEAD)" = '78cf3f0caefb2b7fdaf8450594a0432d07080456'
           echo 'SOURCE_IDENTITY=PASS'
           python -m pip install --disable-pip-version-check --no-cache-dir -r research/akis/qualitative_mesa/requirements.txt 'pytest>=8,<10' > "$RUNNER_TEMP/akis-batch-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           python -c 'from importlib.metadata import version; assert version("mesa")=="3.5.2"; import mesa; print("MESA_3_5_2=PASS")'
@@ -57,7 +57,7 @@ jobs:
           set -eu
           root=research/akis/qualitative_mesa/tests
           rc=0
-          python -m pytest -q --tb=short -rN "$root/test_enterprise_joint_operator_tax_reserves.py" "$root/test_enterprise_joint_operator_tax_reserves_mesa.py" "$root/test_enterprise_completed_cash_stock_result.py" "$root/test_enterprise_completed_cash_stock_result_mesa.py" "$root/test_enterprise_completed_operator_cash_stock_result.py" "$root/test_enterprise_completed_operator_cash_stock_result_mesa.py" "$root/test_enterprise_completed_reproduction.py" "$root/test_enterprise_completed_reproduction_mesa.py" "$root/test_enterprise_completed_operator_reproduction.py" "$root/test_enterprise_completed_operator_reproduction_mesa.py" "$root/test_enterprise_completed_tax_opening.py" "$root/test_enterprise_completed_tax_opening_mesa.py" "$root/test_enterprise_completed_operator_tax_opening.py" "$root/test_enterprise_completed_operator_tax_opening_mesa.py" "$root/test_enterprise_completed_cycle_opening.py" "$root/test_enterprise_completed_cycle_opening_mesa.py" "$root/test_enterprise_completed_operator_cycle_opening.py" "$root/test_enterprise_completed_operator_cycle_opening_mesa.py" "$root/test_enterprise_next_resource_opening.py" "$root/test_enterprise_next_resource_opening_mesa.py" "$root/test_enterprise_inherited_programs.py" "$root/test_enterprise_inherited_programs_mesa.py" "$root/test_enterprise_cash_period_partition.py" "$root/test_enterprise_cash_period_partition_mesa.py" "$root/test_enterprise_cash_period_review.py" "$root/test_enterprise_cash_period_review_mesa.py" --junitxml="$RUNNER_TEMP/akis-batch-results.xml" > "$RUNNER_TEMP/akis-batch-pytest.log" 2>&1 || rc=$?
+          python -m pytest -q --tb=short -rN "$root/test_enterprise_joint_operator_tax_reserves.py" "$root/test_enterprise_joint_operator_tax_reserves_mesa.py" "$root/test_enterprise_completed_cash_stock_result.py" "$root/test_enterprise_completed_cash_stock_result_mesa.py" "$root/test_enterprise_completed_operator_cash_stock_result.py" "$root/test_enterprise_completed_operator_cash_stock_result_mesa.py" "$root/test_enterprise_completed_reproduction.py" "$root/test_enterprise_completed_reproduction_mesa.py" "$root/test_enterprise_completed_operator_reproduction.py" "$root/test_enterprise_completed_operator_reproduction_mesa.py" "$root/test_enterprise_completed_tax_opening.py" "$root/test_enterprise_completed_tax_opening_mesa.py" "$root/test_enterprise_completed_operator_tax_opening.py" "$root/test_enterprise_completed_operator_tax_opening_mesa.py" "$root/test_enterprise_completed_cycle_opening.py" "$root/test_enterprise_completed_cycle_opening_mesa.py" "$root/test_enterprise_completed_operator_cycle_opening.py" "$root/test_enterprise_completed_operator_cycle_opening_mesa.py" "$root/test_enterprise_next_resource_opening.py" "$root/test_enterprise_next_resource_opening_mesa.py" "$root/test_enterprise_inherited_programs.py" "$root/test_enterprise_inherited_programs_mesa.py" "$root/test_enterprise_cash_period_partition.py" "$root/test_enterprise_cash_period_partition_mesa.py" "$root/test_enterprise_cash_period_review.py" "$root/test_enterprise_cash_period_review_mesa.py" "$root/test_enterprise_inherited_cash_paths.py" "$root/test_enterprise_inherited_cash_paths_mesa.py" --junitxml="$RUNNER_TEMP/akis-batch-results.xml" > "$RUNNER_TEMP/akis-batch-pytest.log" 2>&1 || rc=$?
           python - "$RUNNER_TEMP/akis-batch-results.xml" "$rc" <<'PY'
           import sys
           from xml.etree import ElementTree as ET
@@ -68,7 +68,7 @@ jobs:
               totals = {k: sum(int(s.get(k, '0')) for s in rows) for k in ('tests','failures','errors','skipped')}
               for k, v in totals.items():
                   print('TARGET_'+k.upper()+'='+str(v))
-              ok = rc == '0' and totals['tests'] == 478 and not any(totals[k] for k in ('failures','errors','skipped'))
+              ok = rc == '0' and totals['tests'] == 508 and not any(totals[k] for k in ('failures','errors','skipped'))
           except Exception:
               print('TARGET_REPORT=UNAVAILABLE')
               ok = False
@@ -89,7 +89,7 @@ jobs:
               for k, v in totals.items():
                   print('MESA_'+k.upper()+'='+str(v))
               print('MESA_PASSED='+str(totals['tests']-sum(totals[k] for k in ('failures','errors','skipped'))))
-              ok = rc == '0' and totals['tests'] == 5254 and not any(totals[k] for k in ('failures','errors','skipped'))
+              ok = rc == '0' and totals['tests'] == 5284 and not any(totals[k] for k in ('failures','errors','skipped'))
           except Exception:
               print('MESA_REPORT=UNAVAILABLE')
               ok = False
@@ -105,23 +105,24 @@ jobs:
           cd "$RUNNER_TEMP"
           cat > akis-batch-recipient.crt <<'CERT'
           -----BEGIN CERTIFICATE-----
-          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
+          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
+          9rzf
           -----END CERTIFICATE-----
           CERT
           files=()
@@ -139,7 +140,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: akis-mesa-encrypted-diagnostics-497e227e
+          name: akis-mesa-encrypted-diagnostics-78cf3f0c
           path: ${{ runner.temp }}/akis-batch-diagnostics.cms
           if-no-files-found: ignore
           retention-days: 1
