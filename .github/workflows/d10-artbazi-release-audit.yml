@@ -1,7 +1,7 @@
-name: D10 cabinet entry and unified interface qualification
+name: D10 catalog and CRM unified UX qualification
 on:
   push:
-    branches: [ci/once/d10-cabinet-entry-aedacc93]
+    branches: [ci/once/d10-catalog-crm-1e6569e7]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: aedacc93434db8258827963fb098c80f829ab060
+          ref: 1e6569e77a3eba379d0d61dc28ab472795cf2e35
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
