@@ -1,7 +1,7 @@
-name: AKIS Mesa enterprise lifecycle accumulated native regression
+name: AKIS Mesa retained capital and future calendar accumulated regression
 on:
   push:
-    branches: ['ci/once/akis-mesa-batch/92325b20052a60b4f261e0425eb3e85c7e86d575']
+    branches: ['ci/once/akis-mesa-batch/322cde2d0ee48627eeadaeed8667c70a79eead3c']
     paths: ['.github/workflows/akis-mesa-batch-native.yml']
 permissions:
   contents: read
@@ -24,16 +24,16 @@ jobs:
         run: |
           set -eu
           test -n "$GH_TOKEN" || { echo 'SCIENCE_READ=UNAVAILABLE'; exit 1; }
-          if ! gh api repos/Faust-S/iwxa/commits/92325b20052a60b4f261e0425eb3e85c7e86d575 --jq '.sha' > "$RUNNER_TEMP/akis-batch-pin.txt" 2>/dev/null; then
+          if ! gh api repos/Faust-S/iwxa/commits/322cde2d0ee48627eeadaeed8667c70a79eead3c --jq '.sha' > "$RUNNER_TEMP/akis-batch-pin.txt" 2>/dev/null; then
             echo 'SCIENCE_READ=UNAVAILABLE'; exit 1
           fi
-          test "$(cat "$RUNNER_TEMP/akis-batch-pin.txt")" = '92325b20052a60b4f261e0425eb3e85c7e86d575'
+          test "$(cat "$RUNNER_TEMP/akis-batch-pin.txt")" = '322cde2d0ee48627eeadaeed8667c70a79eead3c'
           echo 'SCIENCE_READ=PASS'
       - name: Checkout exact private scientific source
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa
-          ref: 92325b20052a60b4f261e0425eb3e85c7e86d575
+          ref: 322cde2d0ee48627eeadaeed8667c70a79eead3c
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private-science
@@ -45,7 +45,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = '92325b20052a60b4f261e0425eb3e85c7e86d575'
+          test "$(git rev-parse HEAD)" = '322cde2d0ee48627eeadaeed8667c70a79eead3c'
           echo 'SOURCE_IDENTITY=PASS'
           python -m pip install --disable-pip-version-check --no-cache-dir -r research/akis/qualitative_mesa/requirements.txt 'pytest>=8,<10' > "$RUNNER_TEMP/akis-batch-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           python -c 'from importlib.metadata import version; assert version("mesa")=="3.5.2"; import mesa; print("MESA_3_5_2=PASS")'
@@ -86,29 +86,29 @@ jobs:
           cd "$RUNNER_TEMP"
           cat > akis-batch-recipient.crt <<'CERT'
           -----BEGIN CERTIFICATE-----
-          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
+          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
+          qD4McUEJLbeDPr+ubB7U35lq6P0T+o0=
           -----END CERTIFICATE-----
           CERT
           files=()
@@ -125,7 +125,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: akis-mesa-encrypted-diagnostics-92325b20
+          name: akis-mesa-encrypted-diagnostics-322cde2d
           path: ${{ runner.temp }}/akis-batch-diagnostics.cms
           if-no-files-found: ignore
           retention-days: 1
