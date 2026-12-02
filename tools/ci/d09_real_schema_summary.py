@@ -1,0 +1,142 @@
+import json,os,re,sys
+
+def read(path):
+    with open(path,encoding="utf-8") as f:
+        return json.load(f)
+steps={"plan","stage-1","stage-2","stage-3","stage-4","stage-5","refine","critique","guided-refine","recritique"}
+codes={"missing_reply","json_unreadable","source_limit","context_or_envelope","plan_tasks","critique_coverage","critique_findings","critique_item_fields","critique_criterion","critique_status","critique_reason","critique_evidence_shape","critique_evidence_required","critique_evidence_id","critique_evidence_duplicate","critique_correction","layer_fields","layer_revision","layer_budget","command_fields","command_geometry","command_color","command_budget","no_change","focus_violation","other"}
+expected={"focus-correct":{"goal":"met","stage":"met","note":"uncertain"},"focus-missing":{"goal":"needs_work","stage":"needs_work","note":"uncertain"},"focus-spill":{"goal":"met","stage":"needs_work","note":"uncertain"}}
+counts={"focus-correct":(1,0),"focus-missing":(0,1),"focus-spill":(1,1)}
+def emit(label,data):
+    print(label+"="+json.dumps(data,separators=(",",":")),flush=True)
+def count(v):
+    return v if type(v) is int and 0<=v<=10000000 else None
+def flag(v):
+    return v if type(v) is bool else None
+def enum(v,allowed):
+    return v if isinstance(v,str) and v in allowed else "other"
+def digest(value):
+    return isinstance(value,str) and bool(re.fullmatch(r"[a-f0-9]{64}",value))
+command_expected={"command-dot":1,"command-masses":111,"command-current-revision":12,"command-new-layer":20}
+command_checks={"exactRaster","exactLayer","basePreserved","undo","originUnchanged"}
+painting_checks={"fullSequence","coverage","palette","layers","focusedRefinement","undo","originUnchanged"}
+critique_checks={"goal","stage","uncertainty","groundedFocus"}
+failures={"prompt_binding","prompt_budget","prompt_context","prompt_error","response_schema_binding","http_error","timeout","no_text","other"}
+def probe_ok(probe):
+    return isinstance(probe,dict) and probe.get("passed") is True and digest(probe.get("responseFormatSha256")) and digest(probe.get("replySha256"))
+def probe_report(path):
+    try:
+        passed=probe_ok(read(path))
+    except (OSError,ValueError,TypeError):
+        passed=False
+    emit("D09_SCHEMA_PROBE",{"passed":passed})
+    assert passed
+def exchange(row):
+    assert row["step"] in steps
+    shape=row.get("structure") or {}
+    reply_verified=digest(row.get("replySha256")) and row.get("responseModel")==os.environ["MODEL_ALIAS"]
+    schema_bound=digest(row.get("responseSchemaSha256")) and digest(row.get("responseFormatSha256"))
+    return {"step":row["step"],"replyVerified":reply_verified,"schemaBound":schema_bound,
+            "schemaConformant":flag(row.get("schemaConformant")),
+            "finish":enum(row.get("finishReason"),{"stop","length","tool_calls","content_filter","function_call"}),
+            "failureKind":enum(row.get("failureKind"),failures) if row.get("failureKind") else None,"httpStatus":count(row.get("httpStatus")),"sent":flag(row.get("sent")),
+            **{k:count(row.get(k)) for k in ("contextChars","serializedContextChars","taskChars","mergedChars","promptChars","promptTokens","completionTokens")},
+            "structure":{"kind":enum(shape.get("kind"),{"plan","critique","drawing"}),"format":enum(shape.get("format"),{"empty","oversized","invalid","json","fenced-json"}),
+            **{k:flag(shape.get(k)) for k in ("object","schemaMatches","contextMatches")},
+            **{k:count(shape.get(k)) for k in ("characters","unexpectedFields","missingFields","itemCount","operationCount","invalidItems")}}}
+def attempt(row):
+    assert row["step"] in steps
+    return {"step":row["step"],"accepted":flag(row.get("accepted")),"rejectionCode":enum(row.get("rejectionCode"),codes) if not row.get("accepted") else None,
+            "operations":count(row.get("operations")),"visibleChanged":count(row.get("visibleChanged"))}
+def checks_for(row,keys):
+    value=row["checks"]
+    assert set(value)==keys and all(type(v) is bool for v in value.values())
+    return value
+
+def validate_layer_audit(case,checks,metrics):
+    layer_audit=case.get("layerAudit")
+    if not case["nativeAccepted"]:
+        assert layer_audit is None
+        return None
+    assert isinstance(layer_audit,dict)
+    counts_fields={"finalLayers","createdLayers","editedLayers"}
+    flags_fields={"targetPresent","targetIdentityMatches","targetVisible","targetAligned"}
+    mask_fields={"wrongInside","wrongOutside","opaqueOutside"}
+    assert set(layer_audit)==counts_fields|flags_fields|mask_fields
+    assert all(count(layer_audit[k]) is not None for k in counts_fields)
+    assert layer_audit["finalLayers"]>=1
+    assert all(type(layer_audit[k]) is bool for k in flags_fields)
+    if layer_audit["targetPresent"]:
+        assert all(count(layer_audit[k]) is not None for k in mask_fields)
+        assert layer_audit["wrongInside"]+layer_audit["wrongOutside"]==metrics["wrongTargetLayerPixels"]
+    else:
+        assert all(layer_audit[k] is None for k in mask_fields)
+    if checks["exactLayer"]:
+        assert layer_audit["targetPresent"] and layer_audit["targetIdentityMatches"] and layer_audit["targetVisible"] and layer_audit["targetAligned"]
+        assert layer_audit["wrongInside"]==0 and layer_audit["wrongOutside"]==0
+    return layer_audit
+
+def summary(path,mode):
+    data=read(path)
+    assert data["model"]==os.environ["MODEL_ALIAS"] and data["assistantVersion"]=="1.1.73"
+    assert data["mode"]==mode and data["responseFormat"]=="json_schema" and data["browserExecuted"] is False and data["seed"]==42
+    assert data["temperature"]==0.2 and data["maxTokens"]==4096 and probe_ok(data.get("schemaProbe"))
+    cases=data["cases"]
+    expected_ids=command_expected if mode=="command-diagnostic" else expected if mode=="diagnostic" else {"station-night":True}
+    assert len(cases)==len(expected_ids) and sorted(row["caseId"] for row in cases)==sorted(expected_ids)
+    if mode!="compare":
+        assert data["autonomousArtwork"] is False
+    replies=0
+    conformant=0
+    all_verified=True
+    all_passed=True
+    for case in cases:
+        cid=case["caseId"]
+        exchanges=[exchange(r) for r in case["exchanges"]]
+        replies+=sum(row["replyVerified"] for row in exchanges)
+        conformant+=sum(row["schemaConformant"] is True for row in exchanges)
+        all_verified=all_verified and bool(exchanges) and all(row["replyVerified"] and row["sent"] is True and row["schemaBound"] and row["schemaConformant"] is True for row in exchanges)
+        assert type(case["passed"]) is bool
+        all_passed=all_passed and case["passed"]
+        if mode=="command-diagnostic":
+            assert len(exchanges)==1 and exchanges[0]["step"]=="stage-1"
+            checks=checks_for(case,command_checks)
+            metrics={k:count(case.get(k)) for k in ("expectedChanged","visibleChanged","wrongVisiblePixels","wrongTargetLayerPixels")}
+            assert type(case["nativeAccepted"]) is bool and metrics["expectedChanged"]==command_expected[cid] and all(v is not None for v in metrics.values())
+            exact=all(checks.values()) and case["nativeAccepted"] and metrics["visibleChanged"]==command_expected[cid] and metrics["wrongVisiblePixels"]==0 and metrics["wrongTargetLayerPixels"]==0
+            assert exact==case["passed"]
+            layer_audit=validate_layer_audit(case,checks,metrics)
+            emit("D09_REAL_COMMAND_CASE",{"responseFormat":"json_schema","case":cid,"nativeAccepted":case["nativeAccepted"],"passed":case["passed"],"checks":checks,"metrics":metrics,"layerAudit":layer_audit,"rejectionCode":enum(case.get("rejectionCode"),codes) if not case["nativeAccepted"] else None,"exchange":exchanges[0]})
+        elif mode=="diagnostic":
+            assert case["expected"]==expected[cid] and len(exchanges)==1 and exchanges[0]["step"]=="critique"
+            inside,outside=counts[cid]
+            assert case["changed"]=={"inside":inside,"outside":outside,"total":inside+outside}
+            checks=checks_for(case,critique_checks)
+            actual=case.get("actual")
+            if actual is not None:
+                assert set(actual)=={"goal","stage","note"} and all(v in {"met","needs_work","uncertain"} for v in actual.values())
+            assert type(case["schemaValid"]) is bool and case["passed"]==(case["schemaValid"] and all(checks.values()))
+            emit("D09_REAL_FORMAT_DIAGNOSTIC",{"responseFormat":"json_schema","case":cid,"schemaValid":case["schemaValid"],"passed":case["passed"],"rejectionCode":enum(case.get("rejectionCode"),codes) if not case["schemaValid"] else None,"expected":expected[cid],"actual":actual,"checks":checks,"exchanges":exchanges})
+        else:
+            compare=case.get("comparison") or {};guided=compare.get("guided") or {}
+            rows=case["attempts"]+guided.get("attempts",[])
+            metrics=case["metrics"];checks=checks_for(case,painting_checks)
+            assert case["passed"]==all(checks.values())
+            assert len(rows)==len(exchanges)>0
+            assert [row["step"] for row in rows]==[row["step"] for row in exchanges]
+            assert len(set(row["step"] for row in rows))==len(rows)
+            emit("D09_REAL_FORMAT_PAINTING",{"responseFormat":"json_schema","case":cid,"actualModelReplies":sum(row["replyVerified"] for row in exchanges),"passed":case["passed"],
+                 "metrics":{k:count(metrics.get(k)) for k in ("painted","total","colors","layers","strongEdges")},"checks":checks,
+                 "commonRasterAvailable":digest(compare.get("commonRasterSha256")),"directAccepted":flag(compare.get("directAccepted")),"guidedStatus":enum(guided.get("status"),{"invalid","keep","uncertain","refined"}),
+                 "attempts":[attempt(row) for row in rows],"exchanges":exchanges,"artisticQuality":"NOT_REVIEWED"})
+            all_passed=all_passed and guided.get("status") in {"keep","uncertain","refined"}
+    emit("D09_REAL_SCHEMA_GATE",{"mode":mode,"cases":len(cases),"replies":replies,"schemaConformant":conformant,"allVerified":all_verified,"allPassed":all_passed})
+    assert replies>0 and all_verified and all_passed
+
+if __name__=="__main__":
+    assert len(sys.argv)==3
+    if sys.argv[1]=="probe":
+        probe_report(sys.argv[2])
+    else:
+        assert sys.argv[2] in {"command-diagnostic","diagnostic","compare"}
+        summary(sys.argv[1],sys.argv[2])
