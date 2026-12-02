@@ -25,12 +25,17 @@ def summarize(text, name, status):
         )
         out.extend(line for line in text.splitlines() if any(re.fullmatch(p, line) for p in patterns))
     if status == '0':
+        if name == 'ROUTE_TREE' and 'D08_ROUTE_TREE_REQUIRED_ROUTES=PASS' in text.splitlines():
+            out.append('D08_ROUTE_TREE_REQUIRED_ROUTES=PASS')
         return out
     out.append('D08_'+name+'_EXIT='+status)
     if name in ('ROUTE_TREE', 'TYPES'):
         # Fixed diagnostic labels only: never publish private compiler messages.
         categories = {
             'D08_ROUTE_TREE_GENERATION_FAILED': 'ROUTE_TREE_GENERATION',
+            'D08_ROUTE_TREE_GENERATOR_FAILED': 'GENERATOR_EXECUTION',
+            'D08_ROUTE_TREE_REQUIRED_ROUTE_MISSING': 'REQUIRED_ROUTE_MISSING',
+            'D08_ROUTE_TREE_REQUIRED_IMPORT_MISSING': 'REQUIRED_IMPORT_MISSING',
             'JavaScript heap out of memory': 'V8_HEAP_EXHAUSTED',
             'Reached heap limit': 'V8_HEAP_EXHAUSTED',
             'Allocation failed': 'V8_ALLOCATION_FAILED',
