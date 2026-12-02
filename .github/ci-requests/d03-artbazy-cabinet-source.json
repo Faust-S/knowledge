@@ -1,0 +1,20 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "5deb0942979bae8263f6e5ff3932182814a8b998",
+  "site": "56dfba6393ec867c4ab2d01ac56ab93685846741",
+  "siteTree": "615244ed4dccdd59ffb3ec39f0b9c04383744016",
+  "subject": "1b959594bff0f26f175022080f9716bb74187f06",
+  "skills": "272f8e2d598962b4532306814b490d3ca2c38c4f",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "d06Cost": "162bc31cf246ed5969a8df572de01ba6eaaa95df",
+  "d07Work": "a43b73bf5a512fd431e3c4221eb0a63d352ab999",
+  "d11Economics": "b38fcd3d32b92de6c2d9527bc514f9958cc17af5",
+  "d08Plan": "9004029859ebd69388bb7c7efc35f0892b8c70bd",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify PSN 2026 exact calendar dates, previous and current income limits, eligible contributions and editable workspace scenario."
+}
