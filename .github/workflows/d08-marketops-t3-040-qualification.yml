@@ -24,7 +24,14 @@ jobs:
           persist-credentials: false
       - name: Admit exactly one request before private access
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-t3-040-qualification --profile complete-original-offline-exchange --revision domain=88220e8cec2329e7bf6b3ce9b93eb285333c8a66 --revision site=ffbf59e853565c99738aa3c04e476e1d9e626f02 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7 --revision d06_site=13aa40468b69d5da90dc793a11b9ed34b4726165 --revision d03_site=20786412752b27d899a307a93aef90d4ac665ab2 --revision d10_site=e626f93f96e8545a0a9438faf2934687be1982c7 --revision d05_site=a644e2883e5cedc91d7985fa23056377ef1e7f10 --reason qualify-d08-saved-result-funding-native-scope-and-safe-offer-return
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-t3-040-qualification --profile complete-original-offline-exchange --revision domain=88220e8cec2329e7bf6b3ce9b93eb285333c8a66 --revision site=ffbf59e853565c99738aa3c04e476e1d9e626f02 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7 --revision d06_site=13aa40468b69d5da90dc793a11b9ed34b4726165 --revision d03_site=20786412752b27d899a307a93aef90d4ac665ab2 --revision d10_site=e626f93f96e8545a0a9438faf2934687be1982c7 --revision d05_site=a644e2883e5cedc91d7985fa23056377ef1e7f10 --reason release-qualified-d08-hosting-zip-encrypted-owner-handoff
+      - name: Verify previous successful exact qualification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/46917192468 --jq '.conclusion')" = success
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/46917192468 --jq '.head_sha')" = '6e88f4af52d1f4d09e1dcdbd81331bae2c9954f9'
+          echo D08_PREVIOUS_QUALIFICATION=PASS
       - name: Verify stable public platform and download exact input
         env:
           GH_TOKEN: ${{ github.token }}
@@ -126,9 +133,30 @@ jobs:
         run: bash tools/ci/d08-marketops-t3-040-qualification.sh source
       - name: Build retained T3 inputs, normal dist, ZIP and real browser
         run: bash tools/ci/d08-marketops-t3-040-qualification.sh build
-      # No upload, private logs, publication, write-back, or product acceptance.
+      # Only ciphertext and authenticated metadata may leave the runner.
+      - name: Seal exact qualified hosting archive
+        env:
+          D08_RECIPIENT_PUBLIC_KEY: 'MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAl8/bUYkPDNBYt/eUXLrfaYJgwWa/WnmfhRtGJwrNquJtnwW/1j/4qhxTniQdZADeJcmiaRjCLm3eD5AnISd2Zt6SPDOyqz8AFYJZBCKI1MCis7HhJkXw9Nwra7K+ym5lFSqdFc2xXdnEkhLX6nhkVBge1ssNzMkY7MhUT6kK9mRR0BgnIJ64O2MiZ+j61mMgIzUNQyDuE2A9v9JmIV4qwkHzfOQNN9a9AwkZ0ZWv9hhbO3ll7/515mGyju862Hg7gkw86++AVNWglxNFslWj48Qr7g1hlFXsk7uDwj+PLnDLB5ew1Rzg8HAoxYN+YpHHZ3y2Du/TTPvHOe7hXQk3iOY8mkw48giW8Me/B/4LwbTNvJpUWGb8n7G5waBsxZFHq2R1uPc+dCTquNP5dC3Jr7A4zf3HOkJKf9SL1Bmjlzg1F9IcsCKLDdlxQEIPfe4cAjeim1qKV3jtKTpiAE+Mg2qFkWrCZ/YDRziA1l47Q0v/41Vha5s3n1u88c/QmI0/AgMBAAE='
+        run: |
+          set -euo pipefail
+          test "$(git -C site rev-parse HEAD)" = 'ffbf59e853565c99738aa3c04e476e1d9e626f02'
+          test "$(git -C domain rev-parse HEAD)" = '88220e8cec2329e7bf6b3ce9b93eb285333c8a66'
+          test "$(printf '%s' "$D08_RECIPIENT_PUBLIC_KEY" | base64 -d | sha256sum | cut -d' ' -f1)" = '72f80f5f770380b7866b4c4754ad992c24a3ba618e2f44964bbd41680e94af94'
+          echo "d287d986756cb1a24c99e434e6e700c9bc1f080b7d2aeb621687c9add842a43b  tools/ci/d08-marketops-seal-hosting.mjs" | sha256sum -c --status
+          node tools/ci/d08-marketops-seal-hosting.mjs "$RUNNER_TEMP/d08-hosting-qualification.zip" "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" "$RUNNER_TEMP/d08-sealed" 'ffbf59e853565c99738aa3c04e476e1d9e626f02' '88220e8cec2329e7bf6b3ce9b93eb285333c8a66' "$GITHUB_RUN_ID" "$D08_RECIPIENT_PUBLIC_KEY"
+      - name: Retain only encrypted hosting handoff
+        uses: actions/upload-artifact@v4
+        with:
+          name: d08-marketops-hosting-encrypted-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/d08-sealed/header.json
+            ${{ runner.temp }}/d08-sealed/payload.bin
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+      # No plaintext archive, private logs, publication, write-back or product acceptance.
       - name: Remove private checkouts and transient outputs
         if: always()
         run: |
           rm -rf -- "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t2" "$GITHUB_WORKSPACE/t3" "$GITHUB_WORKSPACE/d06-site" "$GITHUB_WORKSPACE/d03-site" "$GITHUB_WORKSPACE/d10-site" "$GITHUB_WORKSPACE/d05-site"
-          rm -rf -- "$RUNNER_TEMP/d08-platform" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP"/d08-*.log "$RUNNER_TEMP"/d08-*.json "$RUNNER_TEMP"/d08-*.zip "$RUNNER_TEMP/d08-d05-project.iwxa"
+          rm -rf -- "$RUNNER_TEMP/d08-sealed" "$RUNNER_TEMP/d08-platform" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP"/d08-*.log "$RUNNER_TEMP"/d08-*.json "$RUNNER_TEMP"/d08-*.zip "$RUNNER_TEMP/d08-d05-project.iwxa"
