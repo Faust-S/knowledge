@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-t3-040-release",
+  "prepared_sha": "44b0bd1ed5627f6f7ba80a87de1c62c985cf3142",
+  "profile": "t3-040-unified-cabinet-theme-regression-20261203",
+  "revisions": {
+    "site": "40ee32fa344d41d493b71e9d1c31b0d79acf1bd2",
+    "subject": "3db06ce10c87848c5efa4ef8e80b23db6c976e1a",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "bli": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
