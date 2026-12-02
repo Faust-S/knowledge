@@ -1,4 +1,4 @@
-name: D09 HOP Qwen3 exact response guidance 1.1.70
+name: D09 HOP Qwen3 exact response guidance 1.1.71
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      SITE_PIN: c99cd26fc4997df83e27276c6f6eb178614dce1b
-      SUBJECT_PIN: f1985a7268f660e27f77ebd7c323df671a0fe42c
+      SITE_PIN: 1a61d8d04c3c7a7afc65fb4be4ada44c7087f385
+      SUBJECT_PIN: 1decd23e84aa25b09b9d572224a55d1d7df1129e
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-method-1-1-70 --revision site=c99cd26fc4997df83e27276c6f6eb178614dce1b --revision subject=f1985a7268f660e27f77ebd7c323df671a0fe42c --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-method-1-1-71 --revision site=1a61d8d04c3c7a7afc65fb4be4ada44c7087f385 --revision subject=1decd23e84aa25b09b9d572224a55d1d7df1129e --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -57,11 +57,11 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 4b30e7431442a48fd91912a576fcb5f0bb25abf6
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 1a61d8d04c3c7a7afc65fb4be4ada44c7087f385
           test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
           test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf
           test "$(git -C private-assistant rev-parse HEAD:browser-local-inference/domain-assistant/skill-runtime.mjs)" = 9a9704df6b2b41df119827dd357d7ac2058bdd34
-          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = f0c1c2926cee33b147f1e432ac5cb01cbf40d5d4
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 50a76088f144c0fd120fea3fcb602b71760022b3
           test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-evaluation.ts)" = 5648a0f00815c153fca4c4d77322547b08ad36d4
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-evaluation.test.ts)" = ac96f86dba9b9f1a9aa736032db0ca3d9dfc6de2
           test "$(git -C private-site rev-parse HEAD:scripts/qualify-painting-model.ts)" = 114b08e28389f3e5099d3a5256292b447f88eec1
@@ -77,16 +77,25 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-response-guide.test.ts)" = 9429873c2190ba801961b26e431d0b045c901817
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-proposal.test.ts)" = a1a6c8446a557b931e93c48645c586410f82494b
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-sequence.test.ts)" = 70f4765832f1df3f9cd830fd143c66043a81c9a8
+          test "$(git -C private-site rev-parse HEAD:scripts/d09-assistant-guidance-check.mjs)" = 2362aa64cc6cf92b74dd8ecacca01e467c689074
           node --input-type=module <<'CHECK'
           import assert from 'node:assert/strict';
           import {readFileSync} from 'node:fs';
-          import {validateSkillPack} from './private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs';
+          import * as original from './private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs';
+          import {verifyAssistantGuidance} from './private-site/scripts/d09-assistant-guidance-check.mjs';
+          const {validateSkillPack}=original;
           const p=validateSkillPack(JSON.parse(readFileSync('private-site/public/assets/hop-assistant-skills.json','utf8')));
           const r=JSON.parse(readFileSync('private-site/runtime/t3-platform/0.4.0/release.json','utf8'));
-          assert.equal(p.version,'1.1.70');
+          assert.equal(p.version,'1.1.71');
           assert.equal(r.skills.sourceCommit,process.env.SUBJECT_PIN);
           assert.equal(r.sourceCommit,process.env.T3_PIN);
           assert.equal(r.assistant.sourceCommit,process.env.ASSISTANT_PIN);
+          const guidance=verifyAssistantGuidance(original,p);
+          assert.equal(guidance.guidance,39);
+          assert.equal(guidance.protocol,'PASS');
+          assert.equal(guidance.paintingPromptCases,200);
+          assert.ok(guidance.maxPaintingPrompt<=6000);
+          console.log('D09_MODEL_PROMPT_BUDGET='+JSON.stringify({guidance:guidance.guidance,cases:guidance.paintingPromptCases,max:guidance.maxPaintingPrompt}));
           console.log('D09_MODEL_SOURCE_PINS=PASS');
           CHECK
       - name: Node 24
@@ -199,7 +208,7 @@ jobs:
                       "operations":count(row.get("operations")),"visibleChanged":count(row.get("visibleChanged"))}
           def summary(path,mode,fmt):
               data=read(path)
-              assert data["model"]==os.environ["MODEL_ALIAS"] and data["assistantVersion"]=="1.1.70"
+              assert data["model"]==os.environ["MODEL_ALIAS"] and data["assistantVersion"]=="1.1.71"
               assert data["mode"]==mode and data["responseFormat"]==fmt and data["browserExecuted"] is False and data["seed"]==42
               cases=data["cases"]
               assert len(cases)==(3 if mode=="diagnostic" else 1)
