@@ -24,6 +24,15 @@ def summarize(text, name, status):
             r'D08_BUSINESS_PROJECT_SCHEMA_MISMATCH=[a-f0-9]{64} expected=(?:valid|invalid) errors=[0-9]+',
         )
         out.extend(line for line in text.splitlines() if any(re.fullmatch(p, line) for p in patterns))
+    if name == 'ROUTE_TREE':
+        patterns = (
+            r'D08_ROUTE_TREE_PARSE_FILES=[0-9]{1,6}',
+            r'D08_ROUTE_TREE_PARSE_ERROR path_sha256=[a-f0-9]{64} line=[0-9]{1,8} column=[0-9]{1,8} reason=(?:UnexpectedToken|MissingSemicolon|VarRedeclaration|DuplicateExport|InvalidLhs|UnterminatedJsxContent|MissingClosingTagElement|MissingClosingTagFragment|UnterminatedString|UnterminatedTemplate|ImportOutsideModule|InvalidOrMissingExponent|InvalidDigit|OTHER)',
+            r'D08_ROUTE_TREE_FAILURE_KIND=(?:TRANSFORM|DUPLICATE_ROUTE|ROOT_ROUTE|ROUTE_DECLARATION|FILESYSTEM_PERMISSION|FILESYSTEM_MISSING|SYNTAX|STACK_LIMIT|OTHER)',
+            r'D08_ROUTE_TREE_FAILURE_PATH_SHA256=[a-f0-9]{64}',
+        )
+        # These fixed-format values contain no private paths or source text.
+        out.extend(line for line in text.splitlines() if any(re.fullmatch(p, line) for p in patterns))
     if status == '0':
         if name == 'ROUTE_TREE' and 'D08_ROUTE_TREE_REQUIRED_ROUTES=PASS' in text.splitlines():
             out.append('D08_ROUTE_TREE_REQUIRED_ROUTES=PASS')
@@ -34,6 +43,7 @@ def summarize(text, name, status):
         categories = {
             'D08_ROUTE_TREE_GENERATION_FAILED': 'ROUTE_TREE_GENERATION',
             'D08_ROUTE_TREE_GENERATOR_FAILED': 'GENERATOR_EXECUTION',
+            'D08_ROUTE_TREE_SOURCE_PARSE_FAILED': 'SOURCE_PARSE',
             'D08_ROUTE_TREE_REQUIRED_ROUTE_MISSING': 'REQUIRED_ROUTE_MISSING',
             'D08_ROUTE_TREE_REQUIRED_IMPORT_MISSING': 'REQUIRED_IMPORT_MISSING',
             'JavaScript heap out of memory': 'V8_HEAP_EXHAUSTED',
