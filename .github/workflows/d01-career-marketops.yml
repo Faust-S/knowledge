@@ -83,6 +83,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24.18.1'
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: 70b597b029c0f8918357700a3fdb068fe05d14ba
+          path: original/owner-delivery
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare the existing owner envelope before building
+        shell: bash
+        run: |
+          set -eu
+          python -m pip install --disable-pip-version-check --no-cache-dir cryptography==46.0.4
+          python ci-harness/tools/ci/learn-owner-delivery.py preflight original/owner-delivery
       - name: Original subject and website identity
         shell: bash
         run: |
@@ -269,6 +284,29 @@ jobs:
         shell: bash
         run: |
           set -eu
+          node --test --test-reporter=tap scripts/test-finalize-learn-delivery.mjs >"$RUNNER_TEMP/d01-d08-delivery-test.log" 2>&1 || { echo D01_DELIVERY_TEST_FAILED; grep -E '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+' "$RUNNER_TEMP/d01-d08-delivery-test.log"; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+          python3 scripts/package-learn-hosting.py "$RUNNER_TEMP/d01-learn-hosting.zip" >"$RUNNER_TEMP/d01-d08-package.log" 2>&1 || { echo D01_HOSTING_PACKAGE_FAILED; exit 1; }
+          python3 -c 'import json,sys; from pathlib import Path; data=json.loads(Path(sys.argv[1]).read_text().splitlines()[-1]); assert data["status"]=="PACKAGED_NOT_DEPLOYED" and data["zip_readback"]=="PASS"; print("D01_HOSTING_PACKAGE="+json.dumps(data,separators=(",",":")))' "$RUNNER_TEMP/d01-d08-package.log"
+      - name: Public external links (aggregate only, no URLs)
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -eu
+          node scripts/audit-external-links.mjs --dir dist --network --report-only >"$RUNNER_TEMP/d01-d08-external.log" 2>&1 || { echo D01_EXTERNAL_AUDIT_EXECUTION_FAILED; exit 1; }
+          grep -E '^D01_EXTERNAL_LINK_(AUDIT|GROUPS)=' "$RUNNER_TEMP/d01-d08-external.log"
+      - name: Seal the verified ZIP to the existing owner recipient
+        shell: bash
+        run: |
+          set -eu
+          python ci-harness/tools/ci/learn-owner-delivery.py seal original/owner-delivery "$RUNNER_TEMP/d01-learn-hosting.zip" "$RUNNER_TEMP/d01-d08-package.log" "$RUNNER_TEMP/d01-learn-owner-delivery"
+      - name: Remove private checkouts and transient outputs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d01-t3-host" "$RUNNER_TEMP/platform-inputs.zip" "$RUNNER_TEMP/d01-learn-hosting.zip"
+          rm -f "$RUNNER_TEMP/"d01-d08-*.log "$RUNNER_TEMP/"d01-d02-*.log "$RUNNER_TEMP/"d02-*.log
+ "$RUNNER_TEMP/d01-d08-delivery-test.log"
+          test "$(git rev-parse HEAD^{tree})" = afcb323def3c527948387cba14ca5862ce3aa7c7
           python3 scripts/package-learn-hosting.py "$RUNNER_TEMP/d01-learn-hosting.zip" >"$RUNNER_TEMP/d01-d08-package.log" 2>&1 || { echo D01_HOSTING_PACKAGE_FAILED; exit 1; }
           python3 -c 'import json,sys; from pathlib import Path; data=json.loads(Path(sys.argv[1]).read_text().splitlines()[-1]); assert data["status"]=="PACKAGED_NOT_DEPLOYED" and data["zip_readback"]=="PASS"; print("D01_HOSTING_PACKAGE="+json.dumps(data,separators=(",",":")))' "$RUNNER_TEMP/d01-d08-package.log"
           rm -f "$RUNNER_TEMP/d01-learn-hosting.zip"
@@ -285,3 +323,11 @@ jobs:
         run: |
           rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d01-t3-host" "$RUNNER_TEMP/platform-inputs.zip" "$RUNNER_TEMP/d01-learn-hosting.zip"
           rm -f "$RUNNER_TEMP/"d01-d08-*.log "$RUNNER_TEMP/"d01-d02-*.log "$RUNNER_TEMP/"d02-*.log
+      - name: Deliver ciphertext only after successful qualification and cleanup
+        uses: actions/upload-artifact@v4
+        with:
+          name: IWXA-Learn-93b4c0d5-hosting-owner-encrypted
+          path: ${{ runner.temp }}/d01-learn-owner-delivery/
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
