@@ -1,4 +1,4 @@
-name: D05 T3 0.4 complete fifty production articles
+name: D05 T3 0.4 article reader navigation and isolated practice modules
 on:
   push:
     branches:
@@ -24,7 +24,7 @@ jobs:
       - name: Validate deliberate one-shot request
         shell: bash
         run: |
-          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.4.0-article-editorial-all-fifty --revision site=6ed02fd35c8abc4a185283bf40cc1192171c6d91 --revision subject=792cdf8dd6b5ce04d0f83330d89192b4a1094a5f --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.4.0-article-editorial-reader-performance --revision site=e6447ed77ff950234965b00a576ec1a225b61de7 --revision subject=792cdf8dd6b5ce04d0f83330d89192b4a1094a5f --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
   linux:
     needs: admission
     runs-on: ubuntu-latest
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: 6ed02fd35c8abc4a185283bf40cc1192171c6d91
+          ref: e6447ed77ff950234965b00a576ec1a225b61de7
           path: site
           fetch-depth: 190
           persist-credentials: false
@@ -81,22 +81,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "6ed02fd35c8abc4a185283bf40cc1192171c6d91"
-          test "$(git -C site rev-parse 'HEAD^{tree}')" = "4a2799252aa994bc78a9171f6be5a32c7d9e6163"
-          test "$(git -C site rev-parse HEAD^)" = "318f3eab44b94e86100a42e6e7bc6d9d5eed8c7c"
-          test "$(git -C site rev-parse 'HEAD^1^{tree}')" = "490c8024fe32fcd6792e2e0d17844c4d72ece49e"
-          test "$(git -C site rev-parse HEAD^^)" = "d9ead764b102fe8d8f1abd4d010ff6dd1801d460"
-          test "$(git -C site rev-parse HEAD^^^)" = "1092ee077922c1af0640e4e8e292c0d9ad45b01c"
-          test "$(git -C site rev-parse HEAD^^^^)" = "9201eef8dd3452da6861f09fe7b34f58d00d1e6d"
-          test "$(git -C site rev-parse HEAD^^^^^)" = "e652858adaf85e0fb692525c128bc7b170ad5c04"
-          test "$(git -C site rev-parse HEAD^^^^^^)" = "0cbae38cb8abcd14aa686b809588c2142d5ad136"
-          test "$(git -C site rev-parse HEAD^^^^^^^)" = "5adac7b59804d03a78509b48c359a68ddfe3e98f"
-          test "$(git -C site rev-parse HEAD^^^^^^^^)" = "9348a820558a9bc89f0e5cf0c28d6c9f1f5f8f62"
-          test "$(git -C site rev-parse HEAD^^^^^^^^^)" = "c39b34a70618c138e10a9e866fb206ac5bb05a4d"
-          test "$(git -C site rev-parse HEAD^^^^^^^^^^)" = "e8758c84c3f8088ec13b40cfeb0886bf0e09f7f3"
-          test "$(git -C site rev-parse HEAD^^^^^^^^^^^)" = "c5472a0f7a7fbd9926d4ed972888bb28e65140fa"
-          test "$(git -C site rev-parse HEAD^^^^^^^^^^^^)" = "b10c6c923f58d6b6d7eed2bd78cb49d54fd30790"
-          test "$(git -C site rev-parse HEAD^^^^^^^^^^^^^)" = "522afeea3eb7c94f5d5a2f42c4dd4981beed42c1"
+          test "$(git -C site rev-parse HEAD)" = "e6447ed77ff950234965b00a576ec1a225b61de7"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "d3dac93170a997cc49c5d734d7c4e11a4d90b2ef"
+          test "$(git -C site rev-parse HEAD^)" = "6ed02fd35c8abc4a185283bf40cc1192171c6d91"
+          test "$(git -C site rev-parse 'HEAD^1^{tree}')" = "4a2799252aa994bc78a9171f6be5a32c7d9e6163"
+          test "$(git -C site rev-parse HEAD^^)" = "318f3eab44b94e86100a42e6e7bc6d9d5eed8c7c"
+          test "$(git -C site rev-parse HEAD^^^)" = "d9ead764b102fe8d8f1abd4d010ff6dd1801d460"
+          test "$(git -C site rev-parse HEAD^^^^)" = "1092ee077922c1af0640e4e8e292c0d9ad45b01c"
+          test "$(git -C site rev-parse HEAD^^^^^)" = "9201eef8dd3452da6861f09fe7b34f58d00d1e6d"
+          test "$(git -C site rev-parse HEAD^^^^^^)" = "e652858adaf85e0fb692525c128bc7b170ad5c04"
+          test "$(git -C site rev-parse HEAD^^^^^^^)" = "0cbae38cb8abcd14aa686b809588c2142d5ad136"
+          test "$(git -C site rev-parse HEAD^^^^^^^^)" = "5adac7b59804d03a78509b48c359a68ddfe3e98f"
+          test "$(git -C site rev-parse HEAD^^^^^^^^^)" = "9348a820558a9bc89f0e5cf0c28d6c9f1f5f8f62"
+          test "$(git -C site rev-parse HEAD^^^^^^^^^^)" = "c39b34a70618c138e10a9e866fb206ac5bb05a4d"
+          test "$(git -C site rev-parse HEAD^^^^^^^^^^^)" = "e8758c84c3f8088ec13b40cfeb0886bf0e09f7f3"
+          test "$(git -C site rev-parse HEAD^^^^^^^^^^^^)" = "c5472a0f7a7fbd9926d4ed972888bb28e65140fa"
+          test "$(git -C site rev-parse HEAD^^^^^^^^^^^^^)" = "b10c6c923f58d6b6d7eed2bd78cb49d54fd30790"
+          test "$(git -C site rev-parse HEAD^^^^^^^^^^^^^^)" = "522afeea3eb7c94f5d5a2f42c4dd4981beed42c1"
           test "$(git -C domain rev-parse HEAD)" = "792cdf8dd6b5ce04d0f83330d89192b4a1094a5f"
           test "$(git -C domain rev-parse 'HEAD^{tree}')" = "83feffb696eaa598eb36eb4da88096eebd0d640a"
           test "$(git -C assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
@@ -106,7 +107,7 @@ jobs:
           import subprocess,json
           def git(repo,*args):
               return subprocess.check_output(["git","-C",repo,*args],text=True).strip()
-          expected=set(["docs/product/ARTICLE_EDITORIAL_REVIEW_2026_12_02_RU.md","scripts/check-material-pages.ts","src/components/articles/ProductionArticlePractice.tsx","src/data/article-order-practice.ts","src/data/article-quality-practice.ts","src/data/article-development-practice.ts","src/data/article-industry-practice.ts","src/data/article-economics-practice.ts","src/data/article-labor-practice.ts","src/data/article-practice.test.ts","src/data/article-practice.ts","src/data/materials.ts","src/routes/stati.$slug.tsx"])
+          expected=set(["docs/product/ARTICLE_EDITORIAL_REVIEW_2026_12_02_RU.md","scripts/check-material-pages.ts","src/components/articles/ProductionArticlePractice.tsx","src/data/article-order-practice.ts","src/data/article-quality-practice.ts","src/data/article-development-practice.ts","src/data/article-industry-practice.ts","src/data/article-economics-practice.ts","src/data/article-labor-practice.ts","src/data/article-practice.test.ts","src/data/article-practice.ts","src/data/materials.ts","src/routes/stati.$slug.tsx","src/components/articles/ArticlePracticeUI.tsx","src/components/articles/practices/AccelerationExample.tsx","src/components/articles/practices/AssemblyIndustryExample.tsx","src/components/articles/practices/AutomationExample.tsx","src/components/articles/practices/BatchEconomicsExample.tsx","src/components/articles/practices/BrigadeExample.tsx","src/components/articles/practices/CashExample.tsx","src/components/articles/practices/ContractorHistoryExample.tsx","src/components/articles/practices/ContractorSplitExample.tsx","src/components/articles/practices/CooperationExample.tsx","src/components/articles/practices/CustomerDependenceExample.tsx","src/components/articles/practices/CuttingExample.tsx","src/components/articles/practices/DrawingExample.tsx","src/components/articles/practices/EquipmentExample.tsx","src/components/articles/practices/FabricExample.tsx","src/components/articles/practices/FlowExample.tsx","src/components/articles/practices/FurnitureExample.tsx","src/components/articles/practices/GoodOutputExample.tsx","src/components/articles/practices/HandoverExample.tsx","src/components/articles/practices/IncrementalOrderExample.tsx","src/components/articles/practices/InspectionExample.tsx","src/components/articles/practices/KnowledgeExample.tsx","src/components/articles/practices/LaborOutputExample.tsx","src/components/articles/practices/LaunchCashExample.tsx","src/components/articles/practices/MachineInvestmentExample.tsx","src/components/articles/practices/MaterialExample.tsx","src/components/articles/practices/MetalLayoutExample.tsx","src/components/articles/practices/NormExample.tsx","src/components/articles/practices/OrderMixExample.tsx","src/components/articles/practices/OutsourcingExample.tsx","src/components/articles/practices/OverheadExample.tsx","src/components/articles/practices/PortfolioExample.tsx","src/components/articles/practices/PriceExample.tsx","src/components/articles/practices/QualityCostExample.tsx","src/components/articles/practices/QualityExample.tsx","src/components/articles/practices/RecoveryExample.tsx","src/components/articles/practices/ReleaseExample.tsx","src/components/articles/practices/RepairDecisionExample.tsx","src/components/articles/practices/ReplanExample.tsx","src/components/articles/practices/ResourceReturnExample.tsx","src/components/articles/practices/RouteExample.tsx","src/components/articles/practices/ShiftOutputExample.tsx","src/components/articles/practices/SpecializationExample.tsx","src/components/articles/practices/StockExample.tsx","src/components/articles/practices/SubstitutionExample.tsx","src/components/articles/practices/TechnologyExample.tsx","src/components/articles/practices/TransferCostExample.tsx","src/components/articles/practices/UrgentExample.tsx","src/components/articles/practices/WindowExample.tsx","src/components/articles/practices/WindowPlacementExample.tsx","src/components/articles/practices/WipValueExample.tsx"])
           assert set(git("site","diff","--name-only","--no-renames","522afeea3eb7c94f5d5a2f42c4dd4981beed42c1","HEAD").splitlines())==expected
           assert git("site","rev-parse","HEAD:src/data/article-practice.ts")=="a87996208aef8ffa09d4c8a72d07214d6ee67110"
           assert git("site","rev-parse","HEAD:src/data/article-order-practice.ts")=="18943e2f812cae8dc3eb8236d2832b0a065e941f"
@@ -115,20 +116,21 @@ jobs:
           assert git("site","rev-parse","HEAD:src/data/article-industry-practice.ts")=="b9ba615c798f63fd067185ec076d2402f6d4c60b"
           assert git("site","rev-parse","HEAD:src/data/article-economics-practice.ts")=="65bc1caedd728a427382a54ea050fc2d383867a6"
           assert git("site","rev-parse","HEAD:src/data/article-labor-practice.ts")=="0b89519a5eebd80a645d84e3039f4e92c7c0f793"
-          assert git("site","rev-parse","HEAD:src/components/articles/ProductionArticlePractice.tsx")=="aaefc640db5c4db53da7a46c93a93cb016acd4c9"
-          assert git("site","rev-parse","HEAD:scripts/check-material-pages.ts")=="c28c765ee173e07d3c0cd1a318d56af71f2581a7"
-          assert set(git("site","diff","--name-only","--no-renames","d9ead764b102fe8d8f1abd4d010ff6dd1801d460","HEAD").splitlines())==expected-{"src/routes/stati.$slug.tsx","src/data/article-order-practice.ts","src/data/article-quality-practice.ts","src/data/article-development-practice.ts","src/data/article-industry-practice.ts","src/data/article-economics-practice.ts"}
-          assert set(git("site","diff","--name-only","--no-renames","318f3eab44b94e86100a42e6e7bc6d9d5eed8c7c","HEAD").splitlines())=={"docs/product/ARTICLE_EDITORIAL_REVIEW_2026_12_02_RU.md","scripts/check-material-pages.ts","src/components/articles/ProductionArticlePractice.tsx","src/data/article-labor-practice.ts","src/data/article-practice.test.ts"}
-          assert set(git("site","diff","--name-only","--no-renames","1092ee077922c1af0640e4e8e292c0d9ad45b01c","HEAD").splitlines())==expected-{"src/routes/stati.$slug.tsx","src/data/article-order-practice.ts","src/data/article-quality-practice.ts","src/data/article-development-practice.ts","src/data/article-industry-practice.ts"}
-          assert set(git("site","diff","--name-only","--no-renames","9201eef8dd3452da6861f09fe7b34f58d00d1e6d","HEAD").splitlines())==expected-{"src/routes/stati.$slug.tsx","src/data/article-order-practice.ts","src/data/article-quality-practice.ts","src/data/article-development-practice.ts"}
-          assert set(git("site","diff","--name-only","--no-renames","e652858adaf85e0fb692525c128bc7b170ad5c04","HEAD").splitlines())==expected-{"src/routes/stati.$slug.tsx","src/data/article-order-practice.ts","src/data/article-quality-practice.ts"}
-          assert set(git("site","diff","--name-only","--no-renames","0cbae38cb8abcd14aa686b809588c2142d5ad136","HEAD").splitlines())==expected-{"src/routes/stati.$slug.tsx","src/data/article-order-practice.ts","src/data/article-quality-practice.ts"}
-          assert set(git("site","diff","--name-only","--no-renames","5adac7b59804d03a78509b48c359a68ddfe3e98f","HEAD").splitlines())==expected-{"src/routes/stati.$slug.tsx","src/data/article-order-practice.ts","src/data/article-quality-practice.ts"}
-          assert set(git("site","diff","--name-only","--no-renames","9348a820558a9bc89f0e5cf0c28d6c9f1f5f8f62","HEAD").splitlines())==expected-{"src/routes/stati.$slug.tsx","src/data/article-order-practice.ts"}
-          assert set(git("site","diff","--name-only","--no-renames","c39b34a70618c138e10a9e866fb206ac5bb05a4d","HEAD").splitlines())==expected-{"src/routes/stati.$slug.tsx"}
-          assert set(git("site","diff","--name-only","--no-renames","e8758c84c3f8088ec13b40cfeb0886bf0e09f7f3","HEAD").splitlines())==expected-{"src/routes/stati.$slug.tsx"}
-          assert set(git("site","diff","--name-only","--no-renames","c5472a0f7a7fbd9926d4ed972888bb28e65140fa","HEAD").splitlines())==expected-{"src/routes/stati.$slug.tsx"}
-          assert set(git("site","diff","--name-only","--no-renames","b10c6c923f58d6b6d7eed2bd78cb49d54fd30790","HEAD").splitlines())==expected-{"src/routes/stati.$slug.tsx"}
+          assert git("site","rev-parse","HEAD:src/components/articles/ProductionArticlePractice.tsx")=="2d969ec51a91edd07e52935788cdabd2bed67cc9"
+          assert git("site","rev-parse","HEAD:src/components/articles/ArticlePracticeUI.tsx")=="2404f0019f6fb50f4e5a2aa35056902dee3cc42e"
+          assert git("site","rev-parse","HEAD:scripts/check-material-pages.ts")=="8f46e1d2d47ea7d8eb44ff6c67e3d69f4dd96673"
+          assert git("site","rev-parse","HEAD:src/routes/stati.$slug.tsx")=="8c436811d9f8d033250f670249fe60165900578c"
+          assert git("site","rev-parse","HEAD:src/data/article-practice.test.ts")=="9630ae30848465dc7c1589a39b51cd9aefdb00e7"
+          assert set(git("site","diff","--name-only","--no-renames","6ed02fd35c8abc4a185283bf40cc1192171c6d91","HEAD").splitlines())==set(["docs/product/ARTICLE_EDITORIAL_REVIEW_2026_12_02_RU.md","src/components/articles/ProductionArticlePractice.tsx","src/components/articles/ArticlePracticeUI.tsx","scripts/check-material-pages.ts","src/routes/stati.$slug.tsx","src/data/article-practice.test.ts","src/components/articles/practices/AccelerationExample.tsx","src/components/articles/practices/AssemblyIndustryExample.tsx","src/components/articles/practices/AutomationExample.tsx","src/components/articles/practices/BatchEconomicsExample.tsx","src/components/articles/practices/BrigadeExample.tsx","src/components/articles/practices/CashExample.tsx","src/components/articles/practices/ContractorHistoryExample.tsx","src/components/articles/practices/ContractorSplitExample.tsx","src/components/articles/practices/CooperationExample.tsx","src/components/articles/practices/CustomerDependenceExample.tsx","src/components/articles/practices/CuttingExample.tsx","src/components/articles/practices/DrawingExample.tsx","src/components/articles/practices/EquipmentExample.tsx","src/components/articles/practices/FabricExample.tsx","src/components/articles/practices/FlowExample.tsx","src/components/articles/practices/FurnitureExample.tsx","src/components/articles/practices/GoodOutputExample.tsx","src/components/articles/practices/HandoverExample.tsx","src/components/articles/practices/IncrementalOrderExample.tsx","src/components/articles/practices/InspectionExample.tsx","src/components/articles/practices/KnowledgeExample.tsx","src/components/articles/practices/LaborOutputExample.tsx","src/components/articles/practices/LaunchCashExample.tsx","src/components/articles/practices/MachineInvestmentExample.tsx","src/components/articles/practices/MaterialExample.tsx","src/components/articles/practices/MetalLayoutExample.tsx","src/components/articles/practices/NormExample.tsx","src/components/articles/practices/OrderMixExample.tsx","src/components/articles/practices/OutsourcingExample.tsx","src/components/articles/practices/OverheadExample.tsx","src/components/articles/practices/PortfolioExample.tsx","src/components/articles/practices/PriceExample.tsx","src/components/articles/practices/QualityCostExample.tsx","src/components/articles/practices/QualityExample.tsx","src/components/articles/practices/RecoveryExample.tsx","src/components/articles/practices/ReleaseExample.tsx","src/components/articles/practices/RepairDecisionExample.tsx","src/components/articles/practices/ReplanExample.tsx","src/components/articles/practices/ResourceReturnExample.tsx","src/components/articles/practices/RouteExample.tsx","src/components/articles/practices/ShiftOutputExample.tsx","src/components/articles/practices/SpecializationExample.tsx","src/components/articles/practices/StockExample.tsx","src/components/articles/practices/SubstitutionExample.tsx","src/components/articles/practices/TechnologyExample.tsx","src/components/articles/practices/TransferCostExample.tsx","src/components/articles/practices/UrgentExample.tsx","src/components/articles/practices/WindowExample.tsx","src/components/articles/practices/WindowPlacementExample.tsx","src/components/articles/practices/WipValueExample.tsx"])
+          import re
+          prior=git("site","show","6ed02fd35c8abc4a185283bf40cc1192171c6d91:src/components/articles/ProductionArticlePractice.tsx")
+          found=list(re.finditer(r"^(?:export )?(?:function|const|type|interface) (\w+)",prior,re.M))
+          bodies={m.group(1):prior[m.start():found[i+1].start() if i+1<len(found) else len(prior)].rstrip() for i,m in enumerate(found)}
+          for path in ["src/components/articles/practices/AccelerationExample.tsx","src/components/articles/practices/AssemblyIndustryExample.tsx","src/components/articles/practices/AutomationExample.tsx","src/components/articles/practices/BatchEconomicsExample.tsx","src/components/articles/practices/BrigadeExample.tsx","src/components/articles/practices/CashExample.tsx","src/components/articles/practices/ContractorHistoryExample.tsx","src/components/articles/practices/ContractorSplitExample.tsx","src/components/articles/practices/CooperationExample.tsx","src/components/articles/practices/CustomerDependenceExample.tsx","src/components/articles/practices/CuttingExample.tsx","src/components/articles/practices/DrawingExample.tsx","src/components/articles/practices/EquipmentExample.tsx","src/components/articles/practices/FabricExample.tsx","src/components/articles/practices/FlowExample.tsx","src/components/articles/practices/FurnitureExample.tsx","src/components/articles/practices/GoodOutputExample.tsx","src/components/articles/practices/HandoverExample.tsx","src/components/articles/practices/IncrementalOrderExample.tsx","src/components/articles/practices/InspectionExample.tsx","src/components/articles/practices/KnowledgeExample.tsx","src/components/articles/practices/LaborOutputExample.tsx","src/components/articles/practices/LaunchCashExample.tsx","src/components/articles/practices/MachineInvestmentExample.tsx","src/components/articles/practices/MaterialExample.tsx","src/components/articles/practices/MetalLayoutExample.tsx","src/components/articles/practices/NormExample.tsx","src/components/articles/practices/OrderMixExample.tsx","src/components/articles/practices/OutsourcingExample.tsx","src/components/articles/practices/OverheadExample.tsx","src/components/articles/practices/PortfolioExample.tsx","src/components/articles/practices/PriceExample.tsx","src/components/articles/practices/QualityCostExample.tsx","src/components/articles/practices/QualityExample.tsx","src/components/articles/practices/RecoveryExample.tsx","src/components/articles/practices/ReleaseExample.tsx","src/components/articles/practices/RepairDecisionExample.tsx","src/components/articles/practices/ReplanExample.tsx","src/components/articles/practices/ResourceReturnExample.tsx","src/components/articles/practices/RouteExample.tsx","src/components/articles/practices/ShiftOutputExample.tsx","src/components/articles/practices/SpecializationExample.tsx","src/components/articles/practices/StockExample.tsx","src/components/articles/practices/SubstitutionExample.tsx","src/components/articles/practices/TechnologyExample.tsx","src/components/articles/practices/TransferCostExample.tsx","src/components/articles/practices/UrgentExample.tsx","src/components/articles/practices/WindowExample.tsx","src/components/articles/practices/WindowPlacementExample.tsx","src/components/articles/practices/WipValueExample.tsx"]:
+              name=path.rsplit("/",1)[1][:-4]
+              text=git("site","show","HEAD:"+path)
+              assert text.split("export default ",1)[1].rstrip()==bodies[name]
+          print("D05_ARTICLE_PRACTICE_BODY_PARITY=PASS")
           release=json.load(open("site/runtime/t3-platform/0.4.0/release.json"))
           assert release["sourceCommit"]=="55bce290ae6ae46504ce3952112d9ec80792b2a3"
           assert release["archiveSha256"]=="808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964"
