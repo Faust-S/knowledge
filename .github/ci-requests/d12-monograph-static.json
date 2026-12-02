@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "be99cccffba76766d7e2f9949732add16c5cebac",
+  "inputs": {
+    "site_sha": "009767b2ecdf4a18e142af65f4aa17009fc6c6cc",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify M06 exact monetary trajectory, individual participation, exit evidence, six independent articles and production static routes."
+}
