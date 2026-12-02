@@ -22,11 +22,11 @@ gate() {
 case "${1:-}" in
  source)
   test "$(git -C 'domain' rev-parse HEAD)" = '88220e8cec2329e7bf6b3ce9b93eb285333c8a66'
-test "$(git -C 'site' rev-parse HEAD)" = '60cad8dfa261e55b13b01a8744042e3eb372a5e9'
+test "$(git -C 'site' rev-parse HEAD)" = 'ffbf59e853565c99738aa3c04e476e1d9e626f02'
 test "$(git -C 't3' rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
 test "$(git -C 'assistant' rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
 test "$(git -C 't2' rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
-  test "$(git -C site rev-parse HEAD^{tree})" = 'cafa7d83b78455aea6d956b363e82dbeafd6e81e'
+  test "$(git -C site rev-parse HEAD^{tree})" = 'c87f7502336f6489b0500332dcd22aeabf6e6685'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core/src)" = 'ea6458132b8068102d90c63e6d37b100eafd26dc'
   test "$(git -C d06-site rev-parse HEAD)" = '13aa40468b69d5da90dc793a11b9ed34b4726165'
@@ -172,7 +172,7 @@ print("D08_OFFLINE_DECLARED_FILES="+str(len(m["files"])))
 print("D08_PRODUCT_ACCEPTED=false")
 PY
   hosting_status=0
-  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 60cad8dfa261e55b13b01a8744042e3eb372a5e9 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || hosting_status=$?
+  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head ffbf59e853565c99738aa3c04e476e1d9e626f02 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || hosting_status=$?
   if test "$hosting_status" -eq 0; then
   python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY'
 import json,sys
