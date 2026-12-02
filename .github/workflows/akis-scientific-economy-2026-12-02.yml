@@ -26,7 +26,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: bc8dca714e5e71bacb647139ae3b0f906381f3cc
+          ref: 4abcc69621089e01c02246f33d6178bbc9b10de1
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -53,7 +53,7 @@ jobs:
           echo 'ECONOMIC_EVIDENCE_SOURCE=PASS'
       - name: Verify exact source, publication test and canonical routes
         run: |
-          test "$(git rev-parse HEAD)" = 'bc8dca714e5e71bacb647139ae3b0f906381f3cc'
+          test "$(git rev-parse HEAD)" = '4abcc69621089e01c02246f33d6178bbc9b10de1'
           echo 'SOURCE_IDENTITY=PASS'
           bun install --frozen-lockfile > "$RUNNER_TEMP/akis-static-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
@@ -120,6 +120,8 @@ jobs:
           check(economic.querySelectorAll('input[id^=ak-profile-]').length===9,'profiles');
           check(economic.querySelectorAll('[aria-label="Готовые сценарии"] button').length===7,'presets');
           for(const id of ['portfolio','professional','ai','development','scale','capital'])check(economic.querySelector('#ak-econ-'+id),'scientific-'+id);
+          for(const id of ['professional-stages','professional-program','capital-reproduction'])check(economic.querySelector('#ak-econ-'+id),'scientific-'+id);
+          check(economic.querySelectorAll('#ak-evidence-professional-program option').length===11,'professional-programs');
           const model=parse(fs.readFileSync('dist-static/science/akis-model/index.html','utf8'));
           check(!model.querySelector('#ak-econ-portfolio')&&!model.querySelector('#ak-econ-scale'),'scientific-view-separate');
           check(model.querySelector('iframe[src="/interactive/akis-general-system.html"]'),'general-iframe');
