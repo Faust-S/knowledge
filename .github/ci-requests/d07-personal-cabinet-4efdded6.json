@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 native brief assistance and original T3 integrated qualification",
+  "site": "4efdded6a6fd9f07f7974acf67aaa91e0aba877b",
+  "domain": "589799a03d40a08c4738995c5a7efb8d6432c4ac",
+  "siteTree": "efbe17f3d5e03f48e502ef5dd31968dc371cdcf1",
+  "domainTree": "8391d97dd4a1d60b3c61e13842063bc74f6a973a",
+  "scope": "cabinet-integrated-qualification",
+  "publish": false
+}
