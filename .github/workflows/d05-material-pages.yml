@@ -1,4 +1,4 @@
-name: D05 T3 0.4 complete production economics articles
+name: D05 T3 0.4 complete fifty production articles
 on:
   push:
     branches:
@@ -24,7 +24,7 @@ jobs:
       - name: Validate deliberate one-shot request
         shell: bash
         run: |
-          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.4.0-article-editorial-economics-complete --revision site=d9ead764b102fe8d8f1abd4d010ff6dd1801d460 --revision subject=792cdf8dd6b5ce04d0f83330d89192b4a1094a5f --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.4.0-article-editorial-all-fifty --revision site=6ed02fd35c8abc4a185283bf40cc1192171c6d91 --revision subject=792cdf8dd6b5ce04d0f83330d89192b4a1094a5f --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
   linux:
     needs: admission
     runs-on: ubuntu-latest
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: d9ead764b102fe8d8f1abd4d010ff6dd1801d460
+          ref: 6ed02fd35c8abc4a185283bf40cc1192171c6d91
           path: site
           fetch-depth: 190
           persist-credentials: false
@@ -81,20 +81,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "d9ead764b102fe8d8f1abd4d010ff6dd1801d460"
-          test "$(git -C site rev-parse 'HEAD^{tree}')" = "ab6ba4c6c28e433bb53fd9f7fcc6add87e3b6e2e"
-          test "$(git -C site rev-parse HEAD^)" = "1092ee077922c1af0640e4e8e292c0d9ad45b01c"
-          test "$(git -C site rev-parse 'HEAD^1^{tree}')" = "1f7088b6b50cef0502a76d48a11be290c04c4c50"
-          test "$(git -C site rev-parse HEAD^^)" = "9201eef8dd3452da6861f09fe7b34f58d00d1e6d"
-          test "$(git -C site rev-parse HEAD^^^)" = "e652858adaf85e0fb692525c128bc7b170ad5c04"
-          test "$(git -C site rev-parse HEAD^^^^)" = "0cbae38cb8abcd14aa686b809588c2142d5ad136"
-          test "$(git -C site rev-parse HEAD^^^^^)" = "5adac7b59804d03a78509b48c359a68ddfe3e98f"
-          test "$(git -C site rev-parse HEAD^^^^^^)" = "9348a820558a9bc89f0e5cf0c28d6c9f1f5f8f62"
-          test "$(git -C site rev-parse HEAD^^^^^^^)" = "c39b34a70618c138e10a9e866fb206ac5bb05a4d"
-          test "$(git -C site rev-parse HEAD^^^^^^^^)" = "e8758c84c3f8088ec13b40cfeb0886bf0e09f7f3"
-          test "$(git -C site rev-parse HEAD^^^^^^^^^)" = "c5472a0f7a7fbd9926d4ed972888bb28e65140fa"
-          test "$(git -C site rev-parse HEAD^^^^^^^^^^)" = "b10c6c923f58d6b6d7eed2bd78cb49d54fd30790"
-          test "$(git -C site rev-parse HEAD^^^^^^^^^^^)" = "522afeea3eb7c94f5d5a2f42c4dd4981beed42c1"
+          test "$(git -C site rev-parse HEAD)" = "6ed02fd35c8abc4a185283bf40cc1192171c6d91"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "4a2799252aa994bc78a9171f6be5a32c7d9e6163"
+          test "$(git -C site rev-parse HEAD^)" = "318f3eab44b94e86100a42e6e7bc6d9d5eed8c7c"
+          test "$(git -C site rev-parse 'HEAD^1^{tree}')" = "490c8024fe32fcd6792e2e0d17844c4d72ece49e"
+          test "$(git -C site rev-parse HEAD^^)" = "d9ead764b102fe8d8f1abd4d010ff6dd1801d460"
+          test "$(git -C site rev-parse HEAD^^^)" = "1092ee077922c1af0640e4e8e292c0d9ad45b01c"
+          test "$(git -C site rev-parse HEAD^^^^)" = "9201eef8dd3452da6861f09fe7b34f58d00d1e6d"
+          test "$(git -C site rev-parse HEAD^^^^^)" = "e652858adaf85e0fb692525c128bc7b170ad5c04"
+          test "$(git -C site rev-parse HEAD^^^^^^)" = "0cbae38cb8abcd14aa686b809588c2142d5ad136"
+          test "$(git -C site rev-parse HEAD^^^^^^^)" = "5adac7b59804d03a78509b48c359a68ddfe3e98f"
+          test "$(git -C site rev-parse HEAD^^^^^^^^)" = "9348a820558a9bc89f0e5cf0c28d6c9f1f5f8f62"
+          test "$(git -C site rev-parse HEAD^^^^^^^^^)" = "c39b34a70618c138e10a9e866fb206ac5bb05a4d"
+          test "$(git -C site rev-parse HEAD^^^^^^^^^^)" = "e8758c84c3f8088ec13b40cfeb0886bf0e09f7f3"
+          test "$(git -C site rev-parse HEAD^^^^^^^^^^^)" = "c5472a0f7a7fbd9926d4ed972888bb28e65140fa"
+          test "$(git -C site rev-parse HEAD^^^^^^^^^^^^)" = "b10c6c923f58d6b6d7eed2bd78cb49d54fd30790"
+          test "$(git -C site rev-parse HEAD^^^^^^^^^^^^^)" = "522afeea3eb7c94f5d5a2f42c4dd4981beed42c1"
           test "$(git -C domain rev-parse HEAD)" = "792cdf8dd6b5ce04d0f83330d89192b4a1094a5f"
           test "$(git -C domain rev-parse 'HEAD^{tree}')" = "83feffb696eaa598eb36eb4da88096eebd0d640a"
           test "$(git -C assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
@@ -104,14 +106,19 @@ jobs:
           import subprocess,json
           def git(repo,*args):
               return subprocess.check_output(["git","-C",repo,*args],text=True).strip()
-          expected=set(["docs/product/ARTICLE_EDITORIAL_REVIEW_2026_12_02_RU.md","scripts/check-material-pages.ts","src/components/articles/ProductionArticlePractice.tsx","src/data/article-order-practice.ts","src/data/article-quality-practice.ts","src/data/article-development-practice.ts","src/data/article-industry-practice.ts","src/data/article-economics-practice.ts","src/data/article-practice.test.ts","src/data/article-practice.ts","src/data/materials.ts","src/routes/stati.$slug.tsx"])
+          expected=set(["docs/product/ARTICLE_EDITORIAL_REVIEW_2026_12_02_RU.md","scripts/check-material-pages.ts","src/components/articles/ProductionArticlePractice.tsx","src/data/article-order-practice.ts","src/data/article-quality-practice.ts","src/data/article-development-practice.ts","src/data/article-industry-practice.ts","src/data/article-economics-practice.ts","src/data/article-labor-practice.ts","src/data/article-practice.test.ts","src/data/article-practice.ts","src/data/materials.ts","src/routes/stati.$slug.tsx"])
           assert set(git("site","diff","--name-only","--no-renames","522afeea3eb7c94f5d5a2f42c4dd4981beed42c1","HEAD").splitlines())==expected
-          assert git("site","rev-parse","HEAD:src/data/article-practice.ts")=="e70a12d6c7664e811137825c39e5900d8896cda4"
+          assert git("site","rev-parse","HEAD:src/data/article-practice.ts")=="a87996208aef8ffa09d4c8a72d07214d6ee67110"
           assert git("site","rev-parse","HEAD:src/data/article-order-practice.ts")=="18943e2f812cae8dc3eb8236d2832b0a065e941f"
           assert git("site","rev-parse","HEAD:src/data/article-quality-practice.ts")=="b0e8c69b3dea46a6469dbe1ded50ac92a7e93d72"
           assert git("site","rev-parse","HEAD:src/data/article-development-practice.ts")=="6ad48943e8fa088fcd994c38d82e66ce77d6c091"
           assert git("site","rev-parse","HEAD:src/data/article-industry-practice.ts")=="b9ba615c798f63fd067185ec076d2402f6d4c60b"
           assert git("site","rev-parse","HEAD:src/data/article-economics-practice.ts")=="65bc1caedd728a427382a54ea050fc2d383867a6"
+          assert git("site","rev-parse","HEAD:src/data/article-labor-practice.ts")=="0b89519a5eebd80a645d84e3039f4e92c7c0f793"
+          assert git("site","rev-parse","HEAD:src/components/articles/ProductionArticlePractice.tsx")=="aaefc640db5c4db53da7a46c93a93cb016acd4c9"
+          assert git("site","rev-parse","HEAD:scripts/check-material-pages.ts")=="c28c765ee173e07d3c0cd1a318d56af71f2581a7"
+          assert set(git("site","diff","--name-only","--no-renames","d9ead764b102fe8d8f1abd4d010ff6dd1801d460","HEAD").splitlines())==expected-{"src/routes/stati.$slug.tsx","src/data/article-order-practice.ts","src/data/article-quality-practice.ts","src/data/article-development-practice.ts","src/data/article-industry-practice.ts","src/data/article-economics-practice.ts"}
+          assert set(git("site","diff","--name-only","--no-renames","318f3eab44b94e86100a42e6e7bc6d9d5eed8c7c","HEAD").splitlines())=={"docs/product/ARTICLE_EDITORIAL_REVIEW_2026_12_02_RU.md","scripts/check-material-pages.ts","src/components/articles/ProductionArticlePractice.tsx","src/data/article-labor-practice.ts","src/data/article-practice.test.ts"}
           assert set(git("site","diff","--name-only","--no-renames","1092ee077922c1af0640e4e8e292c0d9ad45b01c","HEAD").splitlines())==expected-{"src/routes/stati.$slug.tsx","src/data/article-order-practice.ts","src/data/article-quality-practice.ts","src/data/article-development-practice.ts","src/data/article-industry-practice.ts"}
           assert set(git("site","diff","--name-only","--no-renames","9201eef8dd3452da6861f09fe7b34f58d00d1e6d","HEAD").splitlines())==expected-{"src/routes/stati.$slug.tsx","src/data/article-order-practice.ts","src/data/article-quality-practice.ts","src/data/article-development-practice.ts"}
           assert set(git("site","diff","--name-only","--no-renames","e652858adaf85e0fb692525c128bc7b170ad5c04","HEAD").splitlines())==expected-{"src/routes/stati.$slug.tsx","src/data/article-order-practice.ts","src/data/article-quality-practice.ts"}
