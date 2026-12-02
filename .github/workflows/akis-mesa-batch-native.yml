@@ -1,12 +1,12 @@
-name: AKIS Mesa owner and operator resource opening qualification
+name: AKIS Mesa exact resource opening diagnostics
 on:
   push:
-    branches: ['ci/once/akis-mesa-batch/87525d45df7bbeb6accd4b0c8ccec352f32b15ab']
+    branches: ['ci/once/akis-mesa-resource-diagnostic/87525d45df7bbeb6accd4b0c8ccec352f32b15ab']
     paths: ['.github/workflows/akis-mesa-batch-native.yml']
 permissions:
   contents: read
 concurrency:
-  group: akis-mesa-batch-native
+  group: akis-mesa-resource-diagnostic
   cancel-in-progress: false
 jobs:
   native:
@@ -49,7 +49,7 @@ jobs:
           echo 'SOURCE_IDENTITY=PASS'
           python -m pip install --disable-pip-version-check --no-cache-dir -r research/akis/qualitative_mesa/requirements.txt 'pytest>=8,<10' > "$RUNNER_TEMP/akis-batch-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           python -c 'from importlib.metadata import version; assert version("mesa")=="3.5.2"; import mesa; print("MESA_3_5_2=PASS")'
-      - name: Targeted gate then one cumulative original regression
+      - name: Targeted original resource opening diagnostics
         id: regression
         working-directory: private-science
         shell: bash
@@ -57,7 +57,7 @@ jobs:
           set -eu
           root=research/akis/qualitative_mesa/tests
           rc=0
-          python -m pytest -q --tb=short -rN "$root/test_enterprise_joint_operator_tax_reserves.py" "$root/test_enterprise_joint_operator_tax_reserves_mesa.py" "$root/test_enterprise_completed_cash_stock_result.py" "$root/test_enterprise_completed_cash_stock_result_mesa.py" "$root/test_enterprise_completed_operator_cash_stock_result.py" "$root/test_enterprise_completed_operator_cash_stock_result_mesa.py" "$root/test_enterprise_completed_reproduction.py" "$root/test_enterprise_completed_reproduction_mesa.py" "$root/test_enterprise_completed_operator_reproduction.py" "$root/test_enterprise_completed_operator_reproduction_mesa.py" "$root/test_enterprise_completed_tax_opening.py" "$root/test_enterprise_completed_tax_opening_mesa.py" "$root/test_enterprise_completed_operator_tax_opening.py" "$root/test_enterprise_completed_operator_tax_opening_mesa.py" "$root/test_enterprise_completed_cycle_opening.py" "$root/test_enterprise_completed_cycle_opening_mesa.py" "$root/test_enterprise_completed_operator_cycle_opening.py" "$root/test_enterprise_completed_operator_cycle_opening_mesa.py" "$root/test_enterprise_next_resource_opening.py" "$root/test_enterprise_next_resource_opening_mesa.py" --junitxml="$RUNNER_TEMP/akis-batch-results.xml" > "$RUNNER_TEMP/akis-batch-pytest.log" 2>&1 || rc=$?
+          python -m pytest -q --tb=short -rN "$root/test_enterprise_next_resource_opening.py" "$root/test_enterprise_next_resource_opening_mesa.py" --junitxml="$RUNNER_TEMP/akis-batch-results.xml" > "$RUNNER_TEMP/akis-batch-pytest.log" 2>&1 || rc=$?
           python - "$RUNNER_TEMP/akis-batch-results.xml" "$rc" <<'PY'
           import sys
           from xml.etree import ElementTree as ET
@@ -68,32 +68,11 @@ jobs:
               totals = {k: sum(int(s.get(k, '0')) for s in rows) for k in ('tests','failures','errors','skipped')}
               for k, v in totals.items():
                   print('TARGET_'+k.upper()+'='+str(v))
-              ok = rc == '0' and totals['tests'] == 377 and not any(totals[k] for k in ('failures','errors','skipped'))
+              ok = rc == '0' and totals['tests'] == 50 and not any(totals[k] for k in ('failures','errors','skipped'))
           except Exception:
               print('TARGET_REPORT=UNAVAILABLE')
               ok = False
           print('TARGET_GATE='+('PASS' if ok else 'FAIL'))
-          raise SystemExit(0 if ok else 1)
-          PY
-          rc=0
-          python -m pytest -q --tb=short -rN "$root" --junitxml="$RUNNER_TEMP/akis-batch-results.xml" > "$RUNNER_TEMP/akis-batch-pytest.log" 2>&1 || rc=$?
-          python - "$RUNNER_TEMP/akis-batch-results.xml" "$rc" <<'PY'
-          import sys
-          from pathlib import Path
-          from xml.etree import ElementTree as ET
-          report, rc = sys.argv[1:]
-          try:
-              suites = ET.parse(report).getroot()
-              rows = [suites] if suites.tag == 'testsuite' else list(suites.findall('testsuite'))
-              totals = {k: sum(int(s.get(k, '0')) for s in rows) for k in ('tests','failures','errors','skipped')}
-              for k, v in totals.items():
-                  print('MESA_'+k.upper()+'='+str(v))
-              print('MESA_PASSED='+str(totals['tests']-sum(totals[k] for k in ('failures','errors','skipped'))))
-              ok = rc == '0' and totals['tests'] == 5153 and not any(totals[k] for k in ('failures','errors','skipped'))
-          except Exception:
-              print('MESA_REPORT=UNAVAILABLE')
-              ok = False
-          print('MESA_REGRESSION='+('PASS' if ok else 'FAIL_OR_INCOMPLETE'))
           raise SystemExit(0 if ok else 1)
           PY
       - name: Encrypt failure diagnostics for authorized local review
@@ -105,29 +84,23 @@ jobs:
           cd "$RUNNER_TEMP"
           cat > akis-batch-recipient.crt <<'CERT'
           -----BEGIN CERTIFICATE-----
-          MIIENzCCAp+gAwIBAgIUdQeu1p4XxYOq7pPKtYlfQL/M+vcwDQYJKoZIhvcNAQEL
-          BQAwKzEpMCcGA1UEAwwgQUtJUyBNZXNhIHF1YWxpZmljYXRpb24gNTQ4NzljNzkw
-          HhcNMjYxMjAyMTkyMzMyWhcNMjYxMjA5MTkyMzMyWjArMSkwJwYDVQQDDCBBS0lT
-          IE1lc2EgcXVhbGlmaWNhdGlvbiA1NDg3OWM3OTCCAaIwDQYJKoZIhvcNAQEBBQAD
-          ggGPADCCAYoCggGBAPkGeBA6yL3sY7qa2JnkYJMiaE/mCk2Zrn3Y11pLlRaZ7EjT
-          NUYSdvVWAqCjD24hlmZnJuDBk8/p9OZUDeSeN+pWdQSte9OGYgaRlQDVA/Z66j63
-          cryWFpQydEgasuHA9FKkwsYpWjib3lhskeYK9e3UzJgVdjmoJ3vqeq1WbckZHft+
-          Y90npkxQwRQZhVkVyME8Y1h2RhB5uKOSVEdOysF7LjdBpzrhRAuEJnzbt4bCrtEq
-          7wx8UpD7LQgJ8q9T9J22DObykPvlaKSTvfFRdPVI9G+1XABNSVmVrnq+OUsx+W/w
-          Rdla3mOYZWyWM1Q9hvMdZzosAe3OYSrLnQMN40VuLRCdaL0pVzdtMYnfcV+SNoqn
-          PRVUWvNLu6IISeiaWoMBB83h+P6woDpqo8iOehRjRmjyF+VdIKrJJF8AtrClpVBF
-          e1Vy5UAyWdIwYW9+8k9ZX5WMJ7+7k0HS0EN6Fkjp8PVvDbrrhMWt/z5PA2Ra/l4C
-          AuVqUmHc5NRQZYRTiQIDAQABo1MwUTAdBgNVHQ4EFgQUSL/csqLqqC8BqAPey3h3
-          liS2J28wHwYDVR0jBBgwFoAUSL/csqLqqC8BqAPey3h3liS2J28wDwYDVR0TAQH/
-          BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAYEAzfceE74qTKz2CLwbY90US4Yzdzoa
-          9obKHjjkzYiR88aqf286faZOlxKxteOLF10SvytCyYSVoQw0QDYtoKOa16lBTtDf
-          2giFH7BmY+st/1ptM156c3Tdm4IWTj3Qj685m8JqLXo+89ATeHNr4eUXvyb+m6J0
-          yIX1qVSGz45ui+oi6YIawBxjicKxtsdpdVKmfbDpMErlunG0KVJFpnqdaIvzYGAC
-          8fEoUHEdHFwJup3nLBgfij7H/LwQOW7icaKFrNK37sVbl9U4dUji9z+mGQeXZRIm
-          SFHeoP84uSsyHSpfcqL1NLV9FzAcA/CD9g1uwG9nPRPeDgrwU34c2jYKqo/TfWqs
-          16nhT5os8gdccx6hI2dlxpMHsyyYIrBKFlCQmS2V/4YgWNihoYh7hUnpGk7iflae
-          5mcBY28SFaZ5Tgk7pNygntGN58bTbxq4fwx7JYib9wFSwavouHHJ1IBtLO6ctKXl
-          PKKCYHxwSGq6hqlAv4FMneY6YsURsWpwwp1I
+          MIIDKDCCAhCgAwIBAgITK7rU+Hn6Hz2NCKz5bgQ1dw42iDANBgkqhkiG9w0BAQsF
+          ADAkMSIwIAYDVQQDDBlBS0lTIHJlc291cmNlIGRpYWdub3N0aWNzMB4XDTI2MTIw
+          MjIwNTUzNVoXDTI2MTIwOTIwNTUzNVowJDEiMCAGA1UEAwwZQUtJUyByZXNvdXJj
+          ZSBkaWFnbm9zdGljczCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAOY/
+          /1a93erE1c2ZsmUQT1+fibg1cZ9oicS3vKm4LADpCu550tUJkZ6D/doa03GeOKYq
+          qCZghoEj5xg9i1/RXKXMHP0f1844LqS/Bg0Q5N1BVoeSVrZvXqw8VBIVSfHrHqaZ
+          DshCwvQnkc/R8LfP2NAVxjQ0lgRlFLl8Fcr49hGtwLBin/wANzzuTlVj2xYerQM9
+          w0xyE+y1TyKReQDytLVmj66RWT+zGLJ9o5HZreOAuo12PgwKFys32adHskW5RQMf
+          Zp+nst/G0FI+yZJFw3K8xWbeKYjfb04Xazc2d7TjsoncOmrki8VWbfiuPZ3Q29uO
+          tuUVulpNJnkLY6Za+zsCAwEAAaNTMFEwHQYDVR0OBBYEFOux0hvUjzjqtuDee+fa
+          eZ2aZiezMB8GA1UdIwQYMBaAFOux0hvUjzjqtuDee+faeZ2aZiezMA8GA1UdEwEB
+          /wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggEBALcZ4pIjniMVYjIVK9rykrDv9IBL
+          aBOlzDpdBqz9pOEm8vdSX2X00Leo23BBybkpmEUqWyzM4I5SkNJGNJowWeK18TR/
+          98znYL9/jNSyNuMPM0JhIKs1aHFU7wZrCh21QwDE/6f2ypIXQIbEwaLNrT8071Kr
+          0JBOL7I3IW95WmGFNy5ObPXjDjPVsyqMk1rHB/ovoAl+nNSpmeQOc9afEuxDX1Fv
+          69NYqi7H3In1cIY4GsNWHU3iy2Npe6MXfV8o+AHriu5m5n4hyvbIhaoOtm/mu8q7
+          +AIBuk3rINsyIe8IorZ3icmBlpHjE8HBz33wI8h/l51K6gTVd/BjppitSLM=
           -----END CERTIFICATE-----
           CERT
           files=()
