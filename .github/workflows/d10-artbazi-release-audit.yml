@@ -1,7 +1,7 @@
-name: D10 unified shell and theme qualification
+name: D10 final dist and complete unified UX verification
 on:
   push:
-    branches: [ci/once/d10-shell-theme-795fcbe1]
+    branches: [ci/once/d10-dist-ux-bc8aadd1]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 795fcbe1f356137684be7605c12827a637875ddd
+          ref: bc8aadd1bc62da7843b1563e74f540487279cab9
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -258,16 +258,8 @@ jobs:
             count=$(git grep -l -F "$item" -- scripts src runtime package.json ':!*.md' | wc -l || true)
             echo "D10_RETIRED_REFERENCE_COUNT=$item:$count"
           done
-          status=0
-          npm run lint -- --format json --output-file "$RUNNER_TEMP/d10-t3-lint.json" > "$RUNNER_TEMP/d10-t3-lint.log" 2>&1 || status=$?
-          if [[ -s "$RUNNER_TEMP/d10-t3-lint.json" ]]; then
-            node --input-type=module -e 'import{readFileSync}from"node:fs";const rows=JSON.parse(readFileSync(process.argv[1],"utf8"));for(const key of ["errorCount","warningCount","fatalErrorCount"]) console.log("D10_LINT_"+key.toUpperCase()+"="+rows.reduce((n,r)=>n+(r[key]||0),0));console.log("D10_LINT_FILES="+rows.length);const counts=new Map();for(const row of rows)for(const m of row.messages||[])if(m.severity===2&&m.ruleId)counts.set(m.ruleId,(counts.get(m.ruleId)||0)+1);for(const [rule,n]of [...counts].sort((a,b)=>b[1]-a[1]).slice(0,12))if(/^[a-z0-9@/_-]+$/i.test(rule))console.log("D10_LINT_RULE="+rule+":"+n)' "$RUNNER_TEMP/d10-t3-lint.json"
-            node --input-type=module -e 'import{readFileSync}from"node:fs";import{createHash}from"node:crypto";import{relative}from"node:path";const rows=JSON.parse(readFileSync(process.argv[1],"utf8"));for(const row of rows)for(const m of row.messages||[]){if(m.severity!==2||m.ruleId==="prettier/prettier"||!m.ruleId||!Number.isSafeInteger(m.line)||!Number.isSafeInteger(m.column)||!(/^[a-z0-9@/_-]+$/i.test(m.ruleId)))continue;const h=createHash("sha256").update(relative(process.cwd(),row.filePath)).digest("hex").slice(0,12);console.log("D10_LINT_LOCATION="+h+":"+m.line+":"+m.column+":"+m.ruleId)}' "$RUNNER_TEMP/d10-t3-lint.json"
-          else
-            echo "D10_LINT_REPORT=UNAVAILABLE"
-          fi
-          echo "D10_LINT_EXIT=$status"
-          rm -f "$RUNNER_TEMP/d10-t3-lint.json"
+          echo "D10_FORMATTING_AUDIT_REFERENCE=46928610461"
+          echo "D10_FORMATTING_AUDIT_NOT_REPEATED=1"
       - name: Require semantic lint and verify single current prerender
         working-directory: site
         shell: bash
@@ -319,10 +311,94 @@ jobs:
             echo "D10_T3_ONE_REPO_DIST=PASS"
           else
             echo "::error::D10_T3_ONE_REPO_DIST=FAIL"
-            grep -oE 'MATERIAL_[A-Z_]+|check-materials-dist\.mjs:[0-9]+:[0-9]+' "$RUNNER_TEMP/d10-t3-build.log" | sort -u | head -20 || true
+            grep -oE 'MATERIAL_[A-Z_]+|D10_HOME_[A-Z_]+|D10_UX_[A-Z_]+|check-materials-dist\.mjs:[0-9]+:[0-9]+' "$RUNNER_TEMP/d10-t3-build.log" | sort -u | head -20 || true
             grep -E '^D10_MATERIAL_LINK_(FROM|TO)=/([a-z0-9-]+/)*$' "$RUNNER_TEMP/d10-t3-build.log" || true
             grep -oE 'D10_T3_(BUILD|ASSEMBLY)_PHASE=[A-Z_]+|\[prerender:ssr-fail\]|\[prerender\] SSR done\. ok=[0-9]+ fail=[0-9]+' "$RUNNER_TEMP/d10-t3-build.log" | tail -30 || true
             grep -oE 'TS[0-9]{4}|D10_T3_(INPUT|SHELL)_[A-Z0-9_]+|T3_DOMAIN_OFFLINE_[A-Z0-9_]+|T3_PWA_[A-Z0-9_]+|ERR_[A-Z0-9_]+|MODULE_NOT_FOUND|ENOENT|ERESOLVE' "$RUNNER_TEMP/d10-t3-build.log" | sort | uniq -c | head -40 || true
+            grep -E '^D10_(HOME|MATERIALS|UNIFIED_UX)_[A-Z_]+=(PASS|NOT_RUN|[0-9]+) and complete static snapshot
+        working-directory: site
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync} from "node:fs";
+          import {createHash} from "node:crypto";
+          import assert from "node:assert/strict";
+          const hash=p=>createHash("sha256").update(readFileSync(p)).digest("hex");
+          const manifest=JSON.parse(readFileSync("dist/t3-offline-manifest.json","utf8"));
+          assert.equal(hash("dist/_iwxa/runtime/0.3.6/runtime.js"),"e1737245aba309e900203b458087ca07cb08d9ccc89901754e1122cbc9a01e78");
+          assert.equal(manifest.complete_static_tree,true);
+          assert.equal(manifest.domain_origin,"https://artbazi.ru");
+          console.log("D10_T3_ORIGINAL_RUNTIME=PASS");
+          console.log("D10_T3_OFFLINE_MANIFEST_ROWS="+manifest.files.length);
+          console.log("D10_T3_OFFLINE_MANIFEST_BYTES="+manifest.total_bytes);
+          console.log("D10_T3_BUILD_CANDIDATE=PASS");
+          console.log("D10_T3_INDEPENDENT_PRODUCT_ACCEPTANCE=NOT_RUN");
+          NODE
+      - name: Verify every material page and complete offline coverage
+        working-directory: site
+        shell: bash
+        run: |
+          if npm run check:materials:dist > "$RUNNER_TEMP/d10-t3-materials.log" 2>&1; then
+            grep -E '^D10_MATERIALS_(STATIC_PAGES|OFFLINE_PAGES|ASSISTANT_PAGES|REVERSE_SERVICES|REVERSE_CASES|GLOSSARY_GROUPS|FORMULAS|TERMS_WITH_ARTICLES|READING_PATHS|SOURCED_ARTICLES|SOURCED_TERMS|EXERCISES|DIST)=(PASS|[0-9]+)$' "$RUNNER_TEMP/d10-t3-materials.log"
+          else
+            echo "::error::D10_MATERIALS_DIST=FAIL"
+            grep -oE 'MATERIAL_[A-Z_]+' "$RUNNER_TEMP/d10-t3-materials.log" | sort -u | head -20 || true
+            exit 1
+          fi
+      - name: Check final published pages, links, metadata and assets
+        working-directory: site
+        shell: bash
+        run: |
+          failed=0
+          for gate in check:links check:seo check:assets check:published-tree; do
+            log="$RUNNER_TEMP/d10-t3-${gate//:/-}.log"
+            if npm run "$gate" > "$log" 2>&1; then
+              echo "D10_PUBLISHED_$gate=PASS"
+            else
+              echo "::error::D10_PUBLISHED_$gate=FAIL"
+              failed=1
+            fi
+            grep -E '^D10_(DIST|PUBLISHED_TREE)_[A-Z_]+=(PASS|FAIL|[0-9]+)$' "$log" || true
+          done
+          exit "$failed"
+      - name: Exact production snapshot on real Apache
+        if: ${{ !cancelled() && steps.production_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        run: |
+          if ! command -v apache2 >/dev/null; then
+            sudo apt-get update > "$RUNNER_TEMP/d10-t3-apache-install.log" 2>&1
+            sudo apt-get install -y apache2 >> "$RUNNER_TEMP/d10-t3-apache-install.log" 2>&1
+          fi
+          if python3 scripts/tests/d10-t3-apache-http.py dist > "$RUNNER_TEMP/d10-t3-apache.log" 2>&1; then
+            grep -E '^D10_T3_APACHE(_PHYSICAL|_ALIASES)?=(PASS|[0-9]+)$' "$RUNNER_TEMP/d10-t3-apache.log"
+          else
+            echo "::error::D10_T3_APACHE=FAIL"
+            grep -oE 'D10_T3_APACHE_[A-Z_]+' "$RUNNER_TEMP/d10-t3-apache.log" | sort -u | head -20 || true
+            exit 1
+          fi
+          if npm run check:htaccess > "$RUNNER_TEMP/d10-t3-htaccess.log" 2>&1; then
+            echo "D10_T3_HTACCESS_GATE=PASS"
+          else
+            echo "::error::D10_T3_HTACCESS_GATE=FAIL"; exit 1
+          fi
+      - name: Confirm unified UX assets on every published product route
+        working-directory: site
+        shell: bash
+        run: |
+          npm run check:unified-ux:dist > "$RUNNER_TEMP/d10-t3-unified-ux.log" 2>&1 || {
+            grep -oE 'D10_UX_[A-Z_]+' "$RUNNER_TEMP/d10-t3-unified-ux.log" | sort -u | head -30 || true
+            exit 1
+          }
+          grep -E '^D10_UNIFIED_UX_[A-Z_]+=(PASS|NOT_RUN|[0-9]+)$' "$RUNNER_TEMP/d10-t3-unified-ux.log"
+      - name: Delete private build logs
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$RUNNER_TEMP"/d10-t3-*.log "$RUNNER_TEMP/d10-t3-lint.json"
+          rm -f "$RUNNER_TEMP"/d10-t3-*_journey.count "$RUNNER_TEMP"/d10-t3-other_journeys.count
+          rm -rf "$RUNNER_TEMP/d10-page-sweep-private" "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/d10-portable"
+ "$RUNNER_TEMP/d10-t3-build.log" || true
             exit 1
           fi
       - name: Confirm exact original runtime and complete static snapshot
@@ -392,28 +468,15 @@ jobs:
           else
             echo "::error::D10_T3_HTACCESS_GATE=FAIL"; exit 1
           fi
-      - name: Confirm unified UX assets on all published surfaces
+      - name: Confirm unified UX assets on every published product route
         working-directory: site
         shell: bash
         run: |
-          node --input-type=module <<'NODE'
-          import assert from "node:assert/strict";
-          import {readFileSync} from "node:fs";
-          const paths=["index.html","situations/index.html","workspace/index.html","workspace/exchange/index.html","workspace/lifecycle/index.html"];
-          for(const path of paths){
-            const html=readFileSync("dist/"+path,"utf8");
-            assert.ok(html.includes('data-artbazi-theme-toggle'));
-            assert.ok(html.includes('/artbazi-ui.js'));
-            assert.ok(html.includes('data-artbazi-site-header'));
-            if(path.startsWith("workspace/"))assert.ok(html.includes('data-artbazi-cabinet-navigation'));
+          npm run check:unified-ux:dist > "$RUNNER_TEMP/d10-t3-unified-ux.log" 2>&1 || {
+            grep -oE 'D10_UX_[A-Z_]+' "$RUNNER_TEMP/d10-t3-unified-ux.log" | sort -u | head -30 || true
+            exit 1
           }
-          const manifest=JSON.parse(readFileSync("dist/t3-offline-manifest.json","utf8"));
-          assert.ok(JSON.stringify(manifest.files).includes("artbazi-ui.js"));
-          assert.ok(readFileSync("dist/artbazi-ui.js","utf8").includes("artbazi.public.theme.v1"));
-          console.log("D10_UNIFIED_UX_STATIC_SURFACES=5");
-          console.log("D10_UNIFIED_UX_OFFLINE_ASSET=PASS");
-          console.log("D10_UNIFIED_UX_BROWSER=NOT_RUN");
-          NODE
+          grep -E '^D10_UNIFIED_UX_[A-Z_]+=(PASS|NOT_RUN|[0-9]+)$' "$RUNNER_TEMP/d10-t3-unified-ux.log"
       - name: Delete private build logs
         if: always()
         shell: bash
