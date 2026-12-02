@@ -31,9 +31,9 @@ jobs:
         run: |
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d04-t3-training-detail-qualification \
-            --profile t3-040-product-regression-glossary-package20 \
-            --revision site=a899cf20bdf7c5fe93d06d4c48f7d9a43f8b594e \
-            --revision subject=e05f41ade58edfa56f376c4a38211b14765fc70a \
+            --profile t3-040-product-regression-glossary-package21 \
+            --revision site=17ad3fd87f938f3a533e737422ce689342496319 \
+            --revision subject=ec65322472e42815894ff41a6fbe95ce612c5e1a \
             --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
             --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Confirm existing authorized access to private source
@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: a899cf20bdf7c5fe93d06d4c48f7d9a43f8b594e
+          ref: 17ad3fd87f938f3a533e737422ce689342496319
           token: ${{ secrets.DOMEN }}
           path: d04-private/site
           persist-credentials: false
@@ -52,7 +52,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed
-          ref: e05f41ade58edfa56f376c4a38211b14765fc70a
+          ref: ec65322472e42815894ff41a6fbe95ce612c5e1a
           token: ${{ secrets.DOMEN }}
           path: d04-private/subject
           persist-credentials: false
@@ -74,10 +74,10 @@ jobs:
       - name: Verify immutable identities and canonical nutrition copies
         run: |
           set -euo pipefail
-          test "$(git -C d04-private/site rev-parse HEAD)" = "a899cf20bdf7c5fe93d06d4c48f7d9a43f8b594e"
-          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "ea40951840ccb0ecd214a652a8084d61a8a68b59"
-          test "$(git -C d04-private/subject rev-parse HEAD)" = "e05f41ade58edfa56f376c4a38211b14765fc70a"
-          test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "922a3cd7f2240e012fd559752bbe6465f5188208"
+          test "$(git -C d04-private/site rev-parse HEAD)" = "17ad3fd87f938f3a533e737422ce689342496319"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "75ffc75a8c74e4cfb6da5ecb2578b69ff10e6444"
+          test "$(git -C d04-private/subject rev-parse HEAD)" = "ec65322472e42815894ff41a6fbe95ce612c5e1a"
+          test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "3186ccd966c631a41165beec73dbd2190306a214"
           test "$(git -C original-platform rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
           test "$(git -C original-platform rev-parse HEAD^{tree})" = "defba0b7f2074bc8bd2ac6a981495454be9f7fbe"
           test "$(git -C d04-private/assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
@@ -117,7 +117,7 @@ jobs:
           echo D04_CANONICAL_TRAINING=11/11
           echo D04_CANONICAL_NUTRITION=12/12
           cmp --silent d04-private/site/src/lib/glossary-entries.json d04-private/subject/docs/glossary/BAZMED_GLOSSARY_V0_1.json
-          grep -Fq 'GLOSSARY_SOURCE_COMMIT="e05f41ade58edfa56f376c4a38211b14765fc70a"' d04-private/site/src/lib/glossary-index.mjs
+          grep -Fq 'GLOSSARY_SOURCE_COMMIT="ec65322472e42815894ff41a6fbe95ce612c5e1a"' d04-private/site/src/lib/glossary-index.mjs
           echo D04_CANONICAL_GLOSSARY=PASS
           echo D04_EXACT_REVISIONS=PASS
       - uses: actions/setup-node@v4
