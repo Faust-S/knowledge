@@ -299,6 +299,13 @@ function WorkspaceCatalogSurface(props: CatalogSurfaceProps) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<ObjectCatalogSortId>("updated");
   const [page, setPage] = useState(0);
+  // Presentation only: retain the original rich surface after its first
+  // explicit opening, without mounting it by default on a phone.
+  const mobileScope = JSON.stringify([workspaceId, activeProfileId]);
+  const [mobileChoice, setMobileChoice] = useState<{ scope: string; panel: "materials" | "tools" } | null>(null);
+  const toolsOpened = mobileChoice?.scope === mobileScope;
+  const toolsActive = mobile && toolsOpened && mobileChoice?.panel === "tools";
+  useEffect(() => { setMobileChoice(null); }, [kernel, workspaceId, activeProfileId]);
   // Opening the catalog must never enumerate relation detail for every object.
   // Keep the explicit request scoped to the live kernel, workspace and profile.
   const [relationRequest, setRelationRequest] = useState<{
@@ -377,7 +384,7 @@ function WorkspaceCatalogSurface(props: CatalogSurfaceProps) {
               className="px-3 py-1.5 text-xs rounded bg-slate-800 hover:bg-slate-700 min-h-[44px]"
               data-testid="workspace-export-action"
             >
-              Экспортировать рабочую область
+              {mobile ? "Обмен материалами" : "Экспортировать рабочую область"}
             </button>
           )}
           {!ws.read_only && commands?.has("lifecycle.soft-delete-workspace") && (
@@ -392,7 +399,10 @@ function WorkspaceCatalogSurface(props: CatalogSurfaceProps) {
 
   return (
     <div className="space-y-5" data-testid="workspace-view">
-      {backButton}
+      {toolsActive ? (
+        <button type="button" className="text-sm min-h-[44px] text-slate-400"
+          onClick={() => setMobileChoice({ scope: mobileScope, panel: "materials" })}>← К материалам</button>
+      ) : backButton}
 
       <header className="space-y-2">
         <div className="flex items-center flex-wrap gap-2">
@@ -475,13 +485,25 @@ function WorkspaceCatalogSurface(props: CatalogSurfaceProps) {
           </dl>
         </details>
 
-        {mobile ? <details className="agent-workspace-filters"><summary>Действия с областью</summary>{areaActions}</details> : areaActions}
+        {!mobile && areaActions}
       </header>
 
+      {mobile && <nav aria-label="Режим рабочей области" className="agent-workspace-mode-tabs">
+        <button type="button" data-testid="mobile-workspace-materials-tab" aria-pressed={!toolsActive}
+          aria-controls="mobile-workspace-materials-panel"
+          onClick={() => { if (toolsOpened) setMobileChoice({ scope: mobileScope, panel: "materials" }); }}>Материалы</button>
+        <button type="button" data-testid="mobile-workspace-tools-tab" aria-pressed={toolsActive}
+          aria-controls="mobile-workspace-tools-panel"
+          onClick={() => setMobileChoice({ scope: mobileScope, panel: "tools" })}>Инструменты</button>
+      </nav>}
+
       {/* Objects surface */}
-      <section aria-labelledby="ws-objects" className="space-y-3">
+      <section aria-labelledby="ws-objects" className="space-y-3"
+        id={mobile ? "mobile-workspace-materials-panel" : undefined}
+        data-testid={mobile ? "mobile-workspace-materials-panel" : undefined}
+        hidden={toolsActive}>
         <h4 id="ws-objects" className="text-sm font-medium text-slate-200">
-          Содержимое
+          {mobile ? "Материалы и результаты" : "Содержимое"}
         </h4>
 
         {objectIntegrityWarnings.length > 0 && (
@@ -618,6 +640,14 @@ function WorkspaceCatalogSurface(props: CatalogSurfaceProps) {
         )}
       </section>
 
+      <div className={mobile ? "space-y-4" : "contents"} hidden={mobile && !toolsActive}
+        id={mobile ? "mobile-workspace-tools-panel" : undefined}
+        data-testid={mobile ? "mobile-workspace-tools-panel" : undefined}>
+      {mobile && toolsOpened && <section className="space-y-2">
+        <h4 className="text-sm font-medium text-slate-200">Действия с областью</h4>
+        {areaActions}
+      </section>}
+      {(!mobile || toolsOpened) && <>
       {profileDefinition && (objectsState === "ready" || objectsState === "loading" || objectsState === "error") && (
         <RichWorkspaceReadModel
           key={JSON.stringify([workspaceId, profileDefinition.id])}
@@ -695,6 +725,8 @@ function WorkspaceCatalogSurface(props: CatalogSurfaceProps) {
           )}
         </section>
       )}
+      </>}
+      </div>
     </div>
   );
 }

@@ -172,3 +172,12 @@ body:has([data-agent-mobile="light"]) { background:#f6f8f6; color:#22332a; color
 [data-agent-mobile] .agent-workspace-filters > div { display:grid; gap:8px; }
 [data-agent-mobile] [data-testid="workspace-card"] { min-width:0; border-radius:10px; padding:14px; }
 [data-agent-mobile] pre { max-width:100%; overflow-x:auto; }
+
+/* The mobile catalog and its advanced tools share data, not screen space. */
+[data-agent-mobile] .agent-workspace-mode-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+[data-agent-mobile] .agent-workspace-mode-tabs button { min-height:44px; padding:8px; border:1px solid var(--color-slate-700); border-radius:9px; font-weight:600; }
+[data-agent-mobile] .agent-workspace-mode-tabs button[aria-pressed="true"] { background:#237247; color:#fff; border-color:#237247; }
+[data-agent-mobile] .agent-workspace-create > [data-t2-ui="dialog"] { max-width:none; border-radius:12px; }
+[data-agent-mobile] .agent-workspace-create [data-t2-ui="dialog"] > div:last-child { flex-wrap:wrap; }
+[data-agent-mobile] [data-testid="object-preview-card"] { border-radius:10px; min-width:0; }
+[data-agent-mobile] [data-testid="object-preview-card"] header > span { text-transform:none; letter-spacing:normal; }

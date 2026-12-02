@@ -10,6 +10,7 @@ import { CatalogErrorNotice } from "./CatalogErrorNotice";
 import {
   compareWorkspaceDatesDesc,
   compareWorkspaceIds,
+  mobileWorkspaceTitle,
 } from "./workspace-format";
 
 export interface WorkspacesViewProps {
@@ -59,7 +60,8 @@ export function WorkspacesView({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     let out = catalog.items.filter((i) =>
-      !q || i.workspace.workspace_id.toLowerCase().includes(q),
+      !q || i.workspace.workspace_id.toLowerCase().includes(q) ||
+        (mobile && mobileWorkspaceTitle(i.workspace.workspace_id).toLowerCase().includes(q)),
     );
     if (profileFilter === "current") {
       out = out.filter((i) => i.workspace.profile === activeProfileId);
@@ -82,7 +84,7 @@ export function WorkspacesView({
       const d = compareWorkspaceDatesDesc(a.workspace.updated_at, b.workspace.updated_at);
       return d !== 0 ? d : compareWorkspaceIds(a.workspace.workspace_id, b.workspace.workspace_id);
     });
-  }, [catalog.items, query, profileFilter, modeFilter, sort, activeProfileId]);
+  }, [catalog.items, query, profileFilter, modeFilter, sort, activeProfileId, mobile]);
 
   const cancelCreateDialog = () => {
     setDialogOpen(false);
@@ -111,6 +113,13 @@ export function WorkspacesView({
   const blockingError = catalog.status === "error" && !hasItems;
   const inlineError = catalog.status === "error" && hasItems;
 
+  if (mobile && dialogOpen) return (
+    <div className="space-y-4" data-testid="workspaces-view">
+      <CreateWorkspaceDialog inline open={dialogOpen} profileLabel={profileDefinition.label}
+        disabled={!canCreate} onCancel={cancelCreateDialog} onCreate={createAndOpenWorkspace} />
+    </div>
+  );
+
   return (
     <div className="space-y-4" data-testid="workspaces-view">
       <header className="space-y-1">
@@ -137,6 +146,8 @@ export function WorkspacesView({
 
 
       {mobile && canCreate && <button type="button" ref={openBtnRef} onClick={() => setDialogOpen(true)} data-testid="new-workspace-toggle" className="w-full min-h-[44px] rounded bg-emerald-800 text-sm font-medium">Новая рабочая область</button>}
+      {mobile && canImport && hasItems && <button type="button" className="w-full min-h-[44px] rounded bg-slate-800 text-sm"
+        onClick={onOpenImport} data-testid="mobile-workspaces-exchange">Обмен материалами</button>}
       <div className="flex flex-wrap gap-2 items-center">
         <input
           type="search"
@@ -263,7 +274,7 @@ export function WorkspacesView({
         <p className="text-sm text-slate-400" role="status">Загрузка каталога…</p>
       ) : !hasItems ? (
         <EmptyCatalog
-          canCreate={canCreate}
+          canCreate={canCreate && !mobile}
           canImport={canImport}
           onCreate={() => setDialogOpen(true)}
           onImport={onOpenImport}

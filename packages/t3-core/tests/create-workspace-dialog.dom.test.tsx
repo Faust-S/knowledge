@@ -125,3 +125,19 @@ describe("CreateWorkspaceDialog — focus semantics", () => {
     });
   });
 });
+
+describe("Mobile inline workspace creation", () => {
+  afterEach(() => cleanup());
+  it("uses the same create and cancel callbacks without a modal overlay", async () => {
+    const cancel=vi.fn(),create=vi.fn(async()=>{});
+    render(<CreateWorkspaceDialog inline open profileLabel="Generic" onCreate={create} onCancel={cancel}/>);
+    const region=screen.getByTestId("create-workspace-dialog");
+    expect(region).toHaveAttribute("role","region");
+    expect(region).not.toHaveAttribute("aria-modal");
+    expect(region).not.toHaveAttribute("data-t2-ui","dialog-overlay");
+    act(()=>screen.getByRole("button",{name:"Отмена"}).click());
+    expect(cancel).toHaveBeenCalledTimes(1);
+    await act(async()=>{screen.getByTestId("create-workspace-confirm").click();});
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+});
