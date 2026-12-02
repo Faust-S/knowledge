@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 cabinet assistant scope and original T3 integrated qualification",
+  "site": "874bed82338a6492d183fc414305ceef23c2a938",
+  "domain": "82fdc020ddcb91140f59ada4f0f32a270f0e6fc0",
+  "siteTree": "c8b30caacc53ca14a940ada013e7f70ca4cbeec5",
+  "domainTree": "15272ebe327137540070d62b768d85e2bf152d4e",
+  "scope": "cabinet-integrated-qualification",
+  "publish": false
+}
