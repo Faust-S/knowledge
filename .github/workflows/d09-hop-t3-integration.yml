@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      SITE_PIN: 1a61d8d04c3c7a7afc65fb4be4ada44c7087f385
+      SITE_PIN: 7a7de37065eb49628f47bae08022f0c406c84d4f
       SUBJECT_PIN: 1decd23e84aa25b09b9d572224a55d1d7df1129e
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-method-1-1-71 --revision site=1a61d8d04c3c7a7afc65fb4be4ada44c7087f385 --revision subject=1decd23e84aa25b09b9d572224a55d1d7df1129e --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-method-1-1-71 --revision site=7a7de37065eb49628f47bae08022f0c406c84d4f --revision subject=1decd23e84aa25b09b9d572224a55d1d7df1129e --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -57,14 +57,14 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 1a61d8d04c3c7a7afc65fb4be4ada44c7087f385
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 7a7de37065eb49628f47bae08022f0c406c84d4f
           test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
           test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf
           test "$(git -C private-assistant rev-parse HEAD:browser-local-inference/domain-assistant/skill-runtime.mjs)" = 9a9704df6b2b41df119827dd357d7ac2058bdd34
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 50a76088f144c0fd120fea3fcb602b71760022b3
           test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-evaluation.ts)" = 5648a0f00815c153fca4c4d77322547b08ad36d4
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-evaluation.test.ts)" = ac96f86dba9b9f1a9aa736032db0ca3d9dfc6de2
-          test "$(git -C private-site rev-parse HEAD:scripts/qualify-painting-model.ts)" = 114b08e28389f3e5099d3a5256292b447f88eec1
+          test "$(git -C private-site rev-parse HEAD:scripts/qualify-painting-model.ts)" = a9ae1e04d641c573206aff5e92f447b0924c9474
           test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-reply-diagnostics.ts)" = 648b25d60f2e48488f3993a1f0a9276626860b39
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts)" = 3ed90c60641d05c85347924bc9fb117c76498309
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-assistant-json.ts)" = d09f4af2d3e37d0ae43be3099112eddb6c4efb6c
@@ -78,6 +78,8 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-proposal.test.ts)" = a1a6c8446a557b931e93c48645c586410f82494b
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-sequence.test.ts)" = 70f4765832f1df3f9cd830fd143c66043a81c9a8
           test "$(git -C private-site rev-parse HEAD:scripts/d09-assistant-guidance-check.mjs)" = 2362aa64cc6cf92b74dd8ecacca01e467c689074
+          test "$(git -C private-site rev-parse HEAD:scripts/painting-model-prompt.ts)" = 3280883af204f4154bfd2b7670b6a1dc29679574
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-prompt.test.ts)" = 25e71fa339babf91df80787286781e2b4ea5568c
           node --input-type=module <<'CHECK'
           import assert from 'node:assert/strict';
           import {readFileSync} from 'node:fs';
@@ -112,13 +114,13 @@ jobs:
           npm ci --no-audit --no-fund >"$dir/npm.log" 2>&1 || { echo D09_MODEL_NPM=FAIL; exit 1; }
           npm run typecheck >"$dir/types.log" 2>&1 || { echo D09_MODEL_TYPES=FAIL; grep -E '^([[:alnum:]_./-]+\.(tsx?|mjs)\([0-9]+,[0-9]+\): error TS[0-9]+:)' "$dir/types.log" | cut -d: -f1-2 | head -20 || true; exit 1; }
           set +e
-          npm test -- --maxWorkers=2 --reporter=json --outputFile="$dir/unit.json" src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/__tests__/pixel-composition-critique.test.ts src/lib/__tests__/pixel-painting-critique-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-composition-response-guide.test.ts src/lib/__tests__/pixel-composition-proposal.test.ts src/lib/__tests__/pixel-composition-sequence.test.ts src/lib/__tests__/pixel-composition-analysis.test.ts src/lib/__tests__/pixel-composition-color-forms.test.ts src/lib/__tests__/pixel-composition-color-map.test.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/__tests__/pixel-composition-plan.test.ts src/lib/__tests__/pixel-composition-variants.test.ts >"$dir/unit.log" 2>&1
+          npm test -- --maxWorkers=2 --reporter=json --outputFile="$dir/unit.json" src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/__tests__/pixel-composition-critique.test.ts src/lib/__tests__/pixel-painting-critique-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-composition-response-guide.test.ts src/lib/__tests__/pixel-composition-proposal.test.ts src/lib/__tests__/pixel-composition-sequence.test.ts src/lib/__tests__/pixel-composition-analysis.test.ts src/lib/__tests__/pixel-composition-color-forms.test.ts src/lib/__tests__/pixel-composition-color-map.test.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/__tests__/pixel-composition-plan.test.ts src/lib/__tests__/pixel-composition-variants.test.ts src/lib/__tests__/pixel-painting-model-prompt.test.ts >"$dir/unit.log" 2>&1
           rc=$?
           set -e
           if test -f "$dir/unit.json"; then
             node - "$dir/unit.json" <<'UNIT'
             const r=require(process.argv[2]);
-            const names={"pixel-composition-critique.test.ts":"critique","pixel-painting-model-evaluation.test.ts":"paired","pixel-painting-critique-diagnostics.test.ts":"diagnostics","pixel-painting-model-reply-diagnostics.test.ts":"reply-structure","pixel-composition-response-guide.test.ts":"response-guide","pixel-composition-proposal.test.ts":"proposal","pixel-composition-sequence.test.ts":"sequence","pixel-composition-analysis.test.ts":"analysis","pixel-composition-color-forms.test.ts":"color-forms","pixel-composition-color-map.test.ts":"color-map","pixel-composition-refinement.test.ts":"refinement","pixel-composition-plan.test.ts":"plan","pixel-composition-variants.test.ts":"variants"};
+            const names={"pixel-composition-critique.test.ts":"critique","pixel-painting-model-evaluation.test.ts":"paired","pixel-painting-critique-diagnostics.test.ts":"diagnostics","pixel-painting-model-reply-diagnostics.test.ts":"reply-structure","pixel-composition-response-guide.test.ts":"response-guide","pixel-composition-proposal.test.ts":"proposal","pixel-composition-sequence.test.ts":"sequence","pixel-composition-analysis.test.ts":"analysis","pixel-composition-color-forms.test.ts":"color-forms","pixel-composition-color-map.test.ts":"color-map","pixel-composition-refinement.test.ts":"refinement","pixel-composition-plan.test.ts":"plan","pixel-composition-variants.test.ts":"variants","pixel-painting-model-prompt.test.ts":"prompt-preparation"};
             const observed=new Set();
             let total=0,passed=0;
             let duplicate=false;
@@ -130,10 +132,10 @@ jobs:
               const tests=s.assertionResults??[];
               total+=tests.length;
               passed+=tests.filter(a=>a.status==="passed").length;
-              const failed=tests.flatMap((a,i)=>a.status==="failed"?[{ordinal:i+1,lines:(a.failureMessages??[]).flatMap(m=>[...m.matchAll(/(?:pixel-composition-critique|pixel-painting-model-evaluation|pixel-painting-critique-diagnostics|pixel-painting-model-reply-diagnostics|pixel-composition-response-guide|pixel-composition-proposal|pixel-composition-sequence|pixel-composition-analysis|pixel-composition-color-forms|pixel-composition-color-map|pixel-composition-refinement|pixel-composition-plan|pixel-composition-variants)\.test\.ts:(\d+):\d+/g)].map(x=>Number(x[1]))).slice(0,5)}]:[]);
+              const failed=tests.flatMap((a,i)=>a.status==="failed"?[{ordinal:i+1,lines:(a.failureMessages??[]).flatMap(m=>[...m.matchAll(/(?:pixel-composition-critique|pixel-painting-model-evaluation|pixel-painting-critique-diagnostics|pixel-painting-model-reply-diagnostics|pixel-composition-response-guide|pixel-composition-proposal|pixel-composition-sequence|pixel-composition-analysis|pixel-composition-color-forms|pixel-composition-color-map|pixel-composition-refinement|pixel-composition-plan|pixel-composition-variants|pixel-painting-model-prompt)\.test\.ts:(\d+):\d+/g)].map(x=>Number(x[1]))).slice(0,5)}]:[]);
               console.log("D09_MODEL_SUITE="+JSON.stringify({suite:key,tests:tests.length,passed:tests.filter(a=>a.status==="passed").length,failed}));
             }
-            console.log("D09_MODEL_PROCEDURE="+JSON.stringify({tests:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,expectedSuites:13,observedSuites:observed.size}));
+            console.log("D09_MODEL_PROCEDURE="+JSON.stringify({tests:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,expectedSuites:14,observedSuites:observed.size}));
             if(duplicate||observed.size!==Object.keys(names).length||total===0||total!==r.numTotalTests||passed!==total||r.numPassedTests!==total||r.numFailedTests!==0)process.exitCode=1;
           UNIT
           else
@@ -197,7 +199,9 @@ jobs:
               shape=row.get("structure") or {}
               return {"step":row["step"],"replyVerified":bool(re.fullmatch(r"[a-f0-9]{64}",row.get("replySha256",""))) and row.get("responseModel")==os.environ["MODEL_ALIAS"],
                       "finish":enum(row.get("finishReason"),{"stop","length","tool_calls","content_filter","function_call"}),
-                      "failureKind":enum(row.get("failureKind"),{"http_error","timeout","no_text","other"}) if row.get("failureKind") else None,"httpStatus":count(row.get("httpStatus")),
+                      "failureKind":enum(row.get("failureKind"),{"prompt_binding","prompt_budget","prompt_context","prompt_error","http_error","timeout","no_text","other"}) if row.get("failureKind") else None,"httpStatus":count(row.get("httpStatus")),
+                      "sent":flag(row.get("sent")),
+                      **{k:count(row.get(k)) for k in ("contextChars","serializedContextChars","taskChars","mergedChars","promptChars")},
                       "promptTokens":count(row.get("promptTokens")),"completionTokens":count(row.get("completionTokens")),
                       "structure":{"kind":enum(shape.get("kind"),{"plan","critique","drawing"}),"format":enum(shape.get("format"),{"empty","oversized","invalid","json","fenced-json"}),
                       **{k:flag(shape.get(k)) for k in ("object","schemaMatches","contextMatches")},
@@ -221,7 +225,7 @@ jobs:
                   cid=case["caseId"]
                   exchanges=[exchange(r) for r in case["exchanges"]]
                   replies+=sum(row["replyVerified"] for row in exchanges)
-                  all_verified=all_verified and bool(exchanges) and all(row["replyVerified"] for row in exchanges)
+                  all_verified=all_verified and bool(exchanges) and all(row["replyVerified"] and row["sent"] is True for row in exchanges)
                   if mode=="diagnostic":
                       assert cid in expected and case["expected"]==expected[cid] and len(exchanges)<=1
                       inside,outside=counts[cid]
