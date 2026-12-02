@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      SITE_PIN: badc730e09b6b7926827a4125ad923f87bb7d78a
+      SITE_PIN: 4d14a7db369300d803ab527386b3000db8fc946d
       SUBJECT_PIN: 479efcdae93b1e7f776e1bd7ee0ecb5f0354a674
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-proven-schema-1-1-72 --revision site=badc730e09b6b7926827a4125ad923f87bb7d78a --revision subject=479efcdae93b1e7f776e1bd7ee0ecb5f0354a674 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-proven-schema-1-1-72 --revision site=4d14a7db369300d803ab527386b3000db8fc946d --revision subject=479efcdae93b1e7f776e1bd7ee0ecb5f0354a674 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -57,14 +57,14 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_MODEL_PIN_FAIL=site-commit; exit 1; }
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = f914e6f4bcc58f163478b42f42ee33fbbfbc23c5 || { echo D09_MODEL_PIN_FAIL=site-tree; exit 1; }
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = c6348bf3f9bd953e9a261a6c8341b7c7aeffadba || { echo D09_MODEL_PIN_FAIL=site-tree; exit 1; }
           test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN" || { echo D09_MODEL_PIN_FAIL=assistant-commit; exit 1; }
           test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf || { echo D09_MODEL_PIN_FAIL=assistant-tree; exit 1; }
           test "$(git -C private-assistant rev-parse HEAD:browser-local-inference/domain-assistant/skill-runtime.mjs)" = 9a9704df6b2b41df119827dd357d7ac2058bdd34 || { echo D09_MODEL_PIN_FAIL=assistant-blob-5; exit 1; }
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 5b8a91f8b0c8a5a91e96b899d7a274e83a845e39 || { echo D09_MODEL_PIN_FAIL=site-blob-6; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-evaluation.ts)" = 1548327b19b253051137591b993b975380aac68f || { echo D09_MODEL_PIN_FAIL=site-blob-7; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-evaluation.test.ts)" = ac96f86dba9b9f1a9aa736032db0ca3d9dfc6de2 || { echo D09_MODEL_PIN_FAIL=site-blob-8; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:scripts/qualify-painting-model.ts)" = d1e64d0fda191723e564816eb00328de7ce2415c || { echo D09_MODEL_PIN_FAIL=site-blob-9; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:scripts/qualify-painting-model.ts)" = 0128cd82f3d146914104a4bcbe90029bd4678088 || { echo D09_MODEL_PIN_FAIL=site-blob-9; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-reply-diagnostics.ts)" = 648b25d60f2e48488f3993a1f0a9276626860b39 || { echo D09_MODEL_PIN_FAIL=site-blob-10; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts)" = 3ed90c60641d05c85347924bc9fb117c76498309 || { echo D09_MODEL_PIN_FAIL=site-blob-11; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-assistant-json.ts)" = d09f4af2d3e37d0ae43be3099112eddb6c4efb6c || { echo D09_MODEL_PIN_FAIL=site-blob-12; exit 1; }
@@ -84,8 +84,8 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-command-diagnostics.test.ts)" = 789f017c6b5049a8584abdbed2aa443bfea4da88 || { echo D09_MODEL_PIN_FAIL=site-command-2; exit 1; }
           test "$(git -C private-site rev-parse HEAD:scripts/painting-model-drawing-schema.ts)" = 4586d745a002db2728fb981d27acc7ac731b71fd || { echo D09_MODEL_PIN_FAIL=site-drawing-schema-1; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts)" = aa75cde024c7ddffc8bbc5fb4aa1374912f7301c || { echo D09_MODEL_PIN_FAIL=site-drawing-schema-2; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:scripts/painting-model-response-schema.ts)" = 81c6989d3931fd77f9c4f036b483d01db4526770 || { echo D09_MODEL_PIN_FAIL=site-response-schema-1; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-response-schema.test.ts)" = 89435d7ace33730d35230434edba008515cec10d || { echo D09_MODEL_PIN_FAIL=site-response-schema-2; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:scripts/painting-model-response-schema.ts)" = c6a22915b151abc5fee7127f4957d648909571fa || { echo D09_MODEL_PIN_FAIL=site-response-schema-1; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-response-schema.test.ts)" = 7bd9f3a8d162f8fdb29ba7ef5c8b488be0107892 || { echo D09_MODEL_PIN_FAIL=site-response-schema-2; exit 1; }
           node --input-type=module <<'CHECK'
           import assert from 'node:assert/strict';
           import {readFileSync} from 'node:fs';
