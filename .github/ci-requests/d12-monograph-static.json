@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "bf5d2d5a6cc1e67f78a35ffa50001ff0d8a9c151",
+  "inputs": {
+    "site_sha": "187c7f07c678b075b8fdf9e515c15652e824203f",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Requalify corrected publication cardinality, extended financing range and six complete scientific articles."
+}
