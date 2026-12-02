@@ -138,6 +138,7 @@ export function CreateWorkspaceDialog(props: CreateWorkspaceDialogProps) {
         <div className="flex justify-end gap-2 pt-2">
           <button
             ref={cancelRef}
+            data-iwxa-mobile-back={inline ? "" : undefined}
             data-t2-ui="secondary-action"
             type="button"
             onClick={requestCancel}

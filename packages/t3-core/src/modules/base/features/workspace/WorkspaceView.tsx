@@ -400,7 +400,7 @@ function WorkspaceCatalogSurface(props: CatalogSurfaceProps) {
   return (
     <div className="space-y-5" data-testid="workspace-view">
       {toolsActive ? (
-        <button type="button" className="text-sm min-h-[44px] text-slate-400"
+        <button type="button" data-iwxa-mobile-back="" className="text-sm min-h-[44px] text-slate-400"
           onClick={() => setMobileChoice({ scope: mobileScope, panel: "materials" })}>← К материалам</button>
       ) : backButton}
 

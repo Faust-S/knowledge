@@ -359,7 +359,7 @@ function HostShellContent(props: HostShellContentProps) {
         <header className="agent-workspace-header">
           <a href="/" data-testid="domain-brand-home" aria-label="Вернуться в Agent">‹ Agent</a>
           <h1>Рабочие области</h1>
-          <button type="button" data-testid="mobile-workspace-menu" aria-expanded={mobileMenu} aria-controls="mobile-workspace-sections" onClick={() => setMobileMenu(v => !v)}>{mobileMenu ? "Закрыть" : "Разделы"}</button>
+          <button type="button" data-testid="mobile-workspace-menu" data-iwxa-mobile-back={mobileMenu ? "" : undefined} aria-expanded={mobileMenu} aria-controls="mobile-workspace-sections" onClick={() => setMobileMenu(v => !v)}>{mobileMenu ? "Закрыть" : "Разделы"}</button>
         </header>
       )}
       {mobileAgent && showKernelStatus && <KernelStatus state={state} onRetry={onRetry} />}

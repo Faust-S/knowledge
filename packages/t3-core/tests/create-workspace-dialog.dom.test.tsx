@@ -135,7 +135,9 @@ describe("Mobile inline workspace creation", () => {
     expect(region).toHaveAttribute("role","region");
     expect(region).not.toHaveAttribute("aria-modal");
     expect(region).not.toHaveAttribute("data-t2-ui","dialog-overlay");
-    act(()=>screen.getByRole("button",{name:"Отмена"}).click());
+    const back=screen.getByRole("button",{name:"Отмена"});
+    expect(back).toHaveAttribute("data-iwxa-mobile-back");
+    act(()=>back.click());
     expect(cancel).toHaveBeenCalledTimes(1);
     await act(async()=>{screen.getByTestId("create-workspace-confirm").click();});
     expect(create).toHaveBeenCalledTimes(1);

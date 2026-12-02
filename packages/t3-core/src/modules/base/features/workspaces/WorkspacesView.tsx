@@ -274,7 +274,8 @@ export function WorkspacesView({
         <p className="text-sm text-slate-400" role="status">Загрузка каталога…</p>
       ) : !hasItems ? (
         <EmptyCatalog
-          canCreate={canCreate && !mobile}
+          canCreate={canCreate}
+          showCreateAction={!mobile}
           canImport={canImport}
           onCreate={() => setDialogOpen(true)}
           onImport={onOpenImport}
@@ -326,11 +327,13 @@ export function WorkspacesView({
 
 function EmptyCatalog({
   canCreate,
+  showCreateAction = true,
   canImport,
   onCreate,
   onImport,
 }: {
   canCreate: boolean;
+  showCreateAction?: boolean;
   canImport: boolean;
   onCreate: () => void;
   onImport: () => void;
@@ -352,7 +355,7 @@ function EmptyCatalog({
         </p>
       ) : (
         <div className="flex flex-wrap gap-2">
-          {canCreate && (
+          {canCreate && showCreateAction && (
             <button
               type="button"
               onClick={onCreate}
