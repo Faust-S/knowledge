@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 work planning, acceptance assistant and repaired original Host",
+  "site": "41a03031670fc14f6facdf0e75c3985613fc427f",
+  "domain": "63ab85beefb49a8229b5a346248631b780209604",
+  "siteTree": "a6c68bcecea5e7cdc86a11279a02733d711d31b3",
+  "domainTree": "90fb169eecf5adc12103d0002f96bfcfc6e5154f",
+  "scope": "cabinet-integrated-qualification",
+  "publish": false
+}
