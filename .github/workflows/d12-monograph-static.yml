@@ -57,7 +57,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-monograph-static","workflow")
           require(r["prepared_sha"]==prepared,"prepared-sha")
-          require(r["inputs"]=={"site_sha":"a721cfa25a2e1848c764e7ba126627e036280826","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
+          require(r["inputs"]=={"site_sha":"858483adc33c64a2abae5a77bec5847a7f986a96","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
           print("CI_REQUEST=PASS")
           PY
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: a721cfa25a2e1848c764e7ba126627e036280826
+          ref: 858483adc33c64a2abae5a77bec5847a7f986a96
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -77,7 +77,7 @@ jobs:
           bun-version: latest
       - name: Exact source and dependency identity
         run: |
-          test "$(git rev-parse HEAD)" = 'a721cfa25a2e1848c764e7ba126627e036280826'
+          test "$(git rev-parse HEAD)" = '858483adc33c64a2abae5a77bec5847a7f986a96'
           test -f scripts/check-monograph-study.test.mjs
           bun install --frozen-lockfile > "$RUNNER_TEMP/monograph-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
@@ -130,6 +130,33 @@ jobs:
               grep -E '^\[publication\] PASS:|^\[check-hosting-clean\] ok -' "$RUNNER_TEMP/monograph-static-check.log" || true
             else
               echo "STATIC_CHECK=$check:FAIL"
+              if [ "$check" = 'check:routes' ]; then
+                python3 - "$RUNNER_TEMP/monograph-static-check.log" <<'PY'
+          import re, sys, collections
+          from pathlib import Path
+          log=Path(sys.argv[1]).read_text(errors="replace")
+          sitemap=Path("dist-static/sitemap.xml").read_text(errors="replace")
+          public={x.removeprefix("https://iwxa.ru") for x in re.findall(r"<loc>(https://iwxa\.ru/[^<]*)</loc>",sitemap)}
+          allowed={"router","router missing","registry missing","missing html","extra html","missing 404","sitemap","sitemap host","sitemap dup","sitemap miss","robots","hreflang","lang","canonical","og:url","trailing","l5e","lovable","localhost"}
+          counts=collections.Counter()
+          addresses=collections.Counter()
+          for line in log.splitlines():
+              m=re.match(r"^\s*\[([a-z0-9 :]+)\]\s*(.*)",line)
+              if not m or m.group(1) not in allowed:
+                  continue
+              category=m.group(1)
+              counts[category]+=1
+              match=re.match(r"(?:https://iwxa\.ru)?(/[A-Za-z0-9/_.$-]*)(?:\s|$)",m.group(2))
+              if match and match.group(1) in public:
+                  addresses[(category,match.group(1))]+=1
+          for category,count in sorted(counts.items()):
+              print("ROUTE_DIAGNOSTIC_CATEGORY="+category+":"+str(count))
+          for (category,route),count in sorted(addresses.items())[:40]:
+              print("ROUTE_DIAGNOSTIC_PUBLIC="+category+":"+route+":"+str(count))
+          if not counts:
+              print("ROUTE_DIAGNOSTIC_NO_CLASSIFIED_LINES=1")
+          PY
+              fi
               status=1
             fi
           done
@@ -155,6 +182,11 @@ jobs:
           check(roots[1].querySelectorAll(".mono-projection-verdicts > div").length===4,"subject-verdicts");
           check(roots[1].querySelectorAll(".mono-layer").length===4,"projection-layers");
           check(roots[1].querySelector(".mono-projection-space svg"),"projection-graph");
+          check(roots[0].querySelectorAll(".mono-corporate-orbit svg").length===1,"corporate-scene");
+          check(roots[0].querySelectorAll(".mono-operator-cost-plot svg").length===1,"operator-scene");
+          check(roots[0].querySelectorAll(".mono-corporate-scene input[type=range]").length===8,"corporate-criteria");
+          check(roots[0].querySelectorAll(".mono-operator-learning input[type=range]").length===14,"operator-criteria-costs");
+          check(roots[0].querySelectorAll(".mono-personal-scene").length===3,"three-quantitative-scenes");
           console.log("MONOGRAPH_STATIC_ASSERTIONS="+n);
           console.log("MONOGRAPH_STATIC=PASS");
           NODE
