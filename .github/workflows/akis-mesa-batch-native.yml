@@ -1,0 +1,137 @@
+name: AKIS accumulated Mesa native qualification
+on:
+  push:
+    branches: ['ci/once/akis-mesa-batch/4251fc5f2e53da50b9e591d75650d22fe8beec18']
+    paths: ['.github/workflows/akis-mesa-batch-native.yml']
+permissions:
+  contents: read
+concurrency:
+  group: akis-mesa-batch-native
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - name: Verify existing authorized private science read scope
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -eu
+          test -n "$GH_TOKEN" || { echo 'SCIENCE_READ=UNAVAILABLE'; exit 1; }
+          if ! gh api repos/Faust-S/iwxa/commits/4251fc5f2e53da50b9e591d75650d22fe8beec18 --jq '.sha' > "$RUNNER_TEMP/akis-batch-pin.txt" 2>/dev/null; then
+            echo 'SCIENCE_READ=UNAVAILABLE'; exit 1
+          fi
+          test "$(cat "$RUNNER_TEMP/akis-batch-pin.txt")" = '4251fc5f2e53da50b9e591d75650d22fe8beec18'
+          echo 'SCIENCE_READ=PASS'
+      - name: Checkout exact private scientific source
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa
+          ref: 4251fc5f2e53da50b9e591d75650d22fe8beec18
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: private-science
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install official Mesa and original requirements
+        working-directory: private-science
+        shell: bash
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = '4251fc5f2e53da50b9e591d75650d22fe8beec18'
+          echo 'SOURCE_IDENTITY=PASS'
+          python -m pip install --disable-pip-version-check --no-cache-dir -r research/akis/qualitative_mesa/requirements.txt 'pytest>=8,<10' > "$RUNNER_TEMP/akis-batch-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
+          python -c 'from importlib.metadata import version; assert version("mesa")=="3.5.2"; import mesa; print("MESA_3_5_2=PASS")'
+      - name: One full original regression with aggregate counts
+        id: regression
+        working-directory: private-science
+        shell: bash
+        run: |
+          set -eu
+          root=research/akis/qualitative_mesa/tests
+          rc=0
+          python -m pytest -q --tb=short -rN "$root" --junitxml="$RUNNER_TEMP/akis-batch-results.xml" > "$RUNNER_TEMP/akis-batch-pytest.log" 2>&1 || rc=$?
+          python - "$RUNNER_TEMP/akis-batch-results.xml" "$rc" <<'PY'
+          import sys
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          report, rc = sys.argv[1:]
+          try:
+              suites = ET.parse(report).getroot()
+              rows = [suites] if suites.tag == 'testsuite' else list(suites.findall('testsuite'))
+              totals = {k: sum(int(s.get(k, '0')) for s in rows) for k in ('tests','failures','errors','skipped')}
+              for k, v in totals.items():
+                  print('MESA_'+k.upper()+'='+str(v))
+              print('MESA_PASSED='+str(totals['tests']-sum(totals[k] for k in ('failures','errors','skipped'))))
+              ok = rc == '0' and totals['tests'] > 0 and not any(totals[k] for k in ('failures','errors','skipped'))
+          except Exception:
+              print('MESA_REPORT=UNAVAILABLE')
+              ok = False
+          print('MESA_REGRESSION='+('PASS' if ok else 'FAIL_OR_INCOMPLETE'))
+          raise SystemExit(0 if ok else 1)
+          PY
+      - name: Encrypt failure diagnostics for authorized local review
+        if: failure()
+        shell: bash
+        run: |
+          set -eu
+          umask 077
+          cd "$RUNNER_TEMP"
+          cat > akis-batch-recipient.crt <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIEJTCCAo2gAwIBAgIUShQKlxpLiReCXGZfJxDcNp/NQ7EwDQYJKoZIhvcNAQEL
+          BQAwIjEgMB4GA1UEAwwXQUtJUyBuYXRpdmUgZGlhZ25vc3RpY3MwHhcNMjYxMjAy
+          MTAyNjMwWhcNMjYxMjE2MTAyNjMwWjAiMSAwHgYDVQQDDBdBS0lTIG5hdGl2ZSBk
+          aWFnbm9zdGljczCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGBAKi/UWL1
+          Uj86/w0BY5oN6cBN5K1w3hDnj+sj2UtEA7opXFRJm2I8FLEHUxPdkXXBktSTgXtm
+          kNXhPt0XkezB8NQtZqp8NEdsOr2WbI0YzUSWTYm00g+JTDJsyiPqpdNKM//DeqRS
+          UfAtUsneRRiEDsGK6CxeAzDYgqIh5FZ0sT/4O13v05g6jdawnbq+0hxwMFZxk+BN
+          Z3ocC0rq9/26DoB3zH1XS2aw1gAe9plO15023At9Kjtnn5dklOrPXvBy9Ms18vTm
+          er/m+RYm6/LB8u4Y/P0YMmcvvCPXCXflOO0atXNxTZgVvH/Ig/Ls1ZJMRWIOsrCl
+          VIMKO0XwZx8+Pzptil80xD0Noxutruxn5HOGbIRYrweZxuPoxzAdIEtlXOnCj5HT
+          +5FfvLSZEnDMrVGUlondjju0XKbZUzUmSlvAw3JUOyviSyHX1Imac9eh+HEDWSDU
+          b5sLHSIULiLtlYBWn0DwWibYN9QpTQhHNuYhI+JNbpvuJNvuggGRum341QIDAQAB
+          o1MwUTAdBgNVHQ4EFgQUDN19t1v9w2tQ1umB3nTwtpMgCuswHwYDVR0jBBgwFoAU
+          DN19t1v9w2tQ1umB3nTwtpMgCuswDwYDVR0TAQH/BAUwAwEB/zANBgkqhkiG9w0B
+          AQsFAAOCAYEAKNiQ/DtwbuKl6L0bc9sN2J2ChbVjjBDiJ9sBKdqPJcbJ6DaEOLwE
+          I87RUgCv0FpSBR4YvFKzHAoB3aMILqDEr89tqRTnEwYW1u0izM61VrwEIAPQdlDk
+          8bhjW+bCr79tJtdzcVgpwD55w7uu3SReRfPOCsurqIyfPe1vUqOEHHvwYUh9QYQ1
+          wOJnXMzEojzTCT/xxwH8QUHCRCvsBlBhwqnfenJSQqNtJEVbgSQb6GKpGqEiwIYn
+          l+8k+cG81UG+I8RlkBqtp+XeiQa47oDY8970y3cxCbYht+P4e6mAM73rVZxnxQo5
+          dGySMJVyhwMM+tvgMsQB/t77UO2enwc4CXkWtsyb4zvQv3qnFVT4B+C/3cjC/3sn
+          b4DQNFHKpFrlOObQG2yJV0NZkIjFeNgsXYwJOzPth3Dga/GteN6eFtT40J0TxroX
+          E4gpAyBww4o9dYu8Y3BBq4aryfRoKe1mZlRg1KXoVl7gZVNLrYKXG4qlA71k4EOu
+          /IhQuMhJZT80
+          -----END CERTIFICATE-----
+          CERT
+          files=()
+          for f in akis-batch-install.log akis-batch-pytest.log akis-batch-results.xml; do
+            if test -f "$f"; then files+=("$f"); fi
+          done
+          if test "${#files[@]}" = 0; then
+            echo 'ENCRYPTED_DIAGNOSTICS=NO_LOGS'; exit 0
+          fi
+          tar -czf akis-batch-diagnostics.tar.gz "${files[@]}"
+          openssl cms -encrypt -binary -aes-256-gcm -in akis-batch-diagnostics.tar.gz -outform DER -out akis-batch-diagnostics.cms akis-batch-recipient.crt
+          echo 'ENCRYPTED_DIAGNOSTICS=READY'
+      - name: Retain encrypted diagnostics only
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: akis-mesa-encrypted-diagnostics-4251fc5f
+          path: ${{ runner.temp }}/akis-batch-diagnostics.cms
+          if-no-files-found: ignore
+          retention-days: 1
+      - name: Remove private checkout and plaintext diagnostic files
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- private-science
+          rm -f -- "$RUNNER_TEMP"/akis-batch-{pin.txt,install.log,pytest.log,results.xml,recipient.crt,diagnostics.tar.gz,diagnostics.cms}
