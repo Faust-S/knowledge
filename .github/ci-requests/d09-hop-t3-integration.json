@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "41356628df245c1c93228e916bf97b0a83c07f08",
+  "profile": "hop-last-tram-responsive-qualification",
+  "revisions": {
+    "site": "f3be2cad95addfd4510103b6b5d13f6a67ba0940",
+    "subject": "cdecb1ed6799fa29e81cce2f69962a7ce402867f",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
