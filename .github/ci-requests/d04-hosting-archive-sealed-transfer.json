@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-hosting-archive-sealed-transfer",
+  "prepared_sha": "d7f30d3393d82fdbe165e73a478f895a48acce63",
+  "profile": "t3-040-sealed-hosting-archive",
+  "revisions": {
+    "site": "b85528a325c44a3148b8bf3c720675c75757e9b2",
+    "subject": "02b687af0a7aaa5cc3f6f276620ad42dc0229297",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
