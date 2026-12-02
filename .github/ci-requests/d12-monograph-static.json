@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "4d0af3b62ff057592ab5ad674360c9e69f111b7c",
+  "inputs": {
+    "site_sha": "211dc958c9f187eefe195c39fb5c21dc5299b353",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify the integrated site with one overview and four research articles, model tests, scholarly references and safe route parity diagnostics."
+}
