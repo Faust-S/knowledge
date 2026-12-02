@@ -1,10 +1,10 @@
-name: D07 cabinet theme, restored order editors and original T3 integration
+name: D07 cabinet assistant scope and original T3 integrated qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-personal-cabinet/f5ba6fa5ed29eb68d24dc24f979d7ad11e96d9f7'
+      - 'ci/once/d07-personal-cabinet/874bed82338a6492d183fc414305ceef23c2a938'
     paths:
-      - '.github/ci-requests/d07-personal-cabinet-f5ba6fa5.json'
+      - '.github/ci-requests/d07-personal-cabinet-874bed82.json'
 permissions:
   contents: read
 concurrency:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-personal-cabinet-f5ba6fa5.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-personal-cabinet-874bed82.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-personal-cabinet-f5ba6fa5.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-personal-cabinet-874bed82.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 cabinet theme, restored order editors and original T3 integration","site":"f5ba6fa5ed29eb68d24dc24f979d7ad11e96d9f7","domain":"82fdc020ddcb91140f59ada4f0f32a270f0e6fc0","siteTree":"a6a6fa00ca175003cfa42f784713221106894ddc","domainTree":"15272ebe327137540070d62b768d85e2bf152d4e","scope":"cabinet-integrated-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 cabinet assistant scope and original T3 integrated qualification","site":"874bed82338a6492d183fc414305ceef23c2a938","domain":"82fdc020ddcb91140f59ada4f0f32a270f0e6fc0","siteTree":"c8b30caacc53ca14a940ada013e7f70ca4cbeec5","domainTree":"15272ebe327137540070d62b768d85e2bf152d4e","scope":"cabinet-integrated-qualification","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: f5ba6fa5ed29eb68d24dc24f979d7ad11e96d9f7
+          ref: 874bed82338a6492d183fc414305ceef23c2a938
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -66,8 +66,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = 'f5ba6fa5ed29eb68d24dc24f979d7ad11e96d9f7'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'a6a6fa00ca175003cfa42f784713221106894ddc'
+          test "$(git -C private/site rev-parse HEAD)" = '874bed82338a6492d183fc414305ceef23c2a938'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'c8b30caacc53ca14a940ada013e7f70ca4cbeec5'
           test "$(git -C private/domain rev-parse HEAD)" = '82fdc020ddcb91140f59ada4f0f32a270f0e6fc0'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '15272ebe327137540070d62b768d85e2bf152d4e'
           python3 - <<'PY'
@@ -114,11 +114,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          selected=( scripts/tests/d07-cabinet-overview.test.mjs scripts/tests/d07-site-owned-chrome.test.mjs scripts/tests/d07-stage-host-restore.test.mjs scripts/tests/d07-cabinet-exchange.test.mjs scripts/tests/d07-personal-cabinet.test.mjs scripts/tests/d07-workspace-direct-entry.test.mjs scripts/tests/d07-workspace-entry-public.test.mjs scripts/tests/d07-workspace-reopen.test.mjs scripts/tests/d07-workspace-restore-onboarding.test.mjs scripts/tests/d07-workspace-stages.test.mjs scripts/tests/d07-product-experience.test.mjs scripts/tests/d07-workspace-navigation-ux.test.mjs scripts/tests/d07-order-inventory.test.mjs scripts/tests/d07-order-inventory-wiring.test.mjs scripts/tests/d07-editor-focus-wiring.test.mjs scripts/tests/d07-host-module-tsx-parse.test.mjs scripts/tests/d07-portfolio-amounts.test.mjs scripts/tests/d07-service-attention.test.mjs scripts/tests/d07-current-lifecycle-workspace.test.mjs scripts/tests/d07-product-contract.test.mjs scripts/tests/d07-cabinet-materials.test.mjs scripts/tests/d07-order-panes.test.mjs scripts/tests/d07-case-001-order-t2.test.mjs scripts/tests/d07-pending-write-integration.test.mjs scripts/tests/d07-panel-draft-wiring.test.mjs scripts/tests/d07-service-regular.test.mjs scripts/tests/d07-service-settlement.test.mjs scripts/tests/d07-service-schedule.test.mjs scripts/tests/d07-work-dependencies.test.mjs scripts/tests/d07-service-quality.test.mjs scripts/tests/d07-service-final-review.test.mjs scripts/tests/d07-service-offer-history.test.mjs scripts/tests/d07-service-offer-alignment.test.mjs scripts/tests/d07-shared-theme.test.mjs )
-          test "${#selected[@]}" = 34
-          test "$(printf '%s\n' "${selected[@]}" | sort -u | wc -l)" = 34
+          selected=( scripts/tests/d07-cabinet-overview.test.mjs scripts/tests/d07-site-owned-chrome.test.mjs scripts/tests/d07-stage-host-restore.test.mjs scripts/tests/d07-cabinet-exchange.test.mjs scripts/tests/d07-personal-cabinet.test.mjs scripts/tests/d07-workspace-direct-entry.test.mjs scripts/tests/d07-workspace-entry-public.test.mjs scripts/tests/d07-workspace-reopen.test.mjs scripts/tests/d07-workspace-restore-onboarding.test.mjs scripts/tests/d07-workspace-stages.test.mjs scripts/tests/d07-product-experience.test.mjs scripts/tests/d07-workspace-navigation-ux.test.mjs scripts/tests/d07-order-inventory.test.mjs scripts/tests/d07-order-inventory-wiring.test.mjs scripts/tests/d07-editor-focus-wiring.test.mjs scripts/tests/d07-host-module-tsx-parse.test.mjs scripts/tests/d07-portfolio-amounts.test.mjs scripts/tests/d07-service-attention.test.mjs scripts/tests/d07-current-lifecycle-workspace.test.mjs scripts/tests/d07-product-contract.test.mjs scripts/tests/d07-cabinet-materials.test.mjs scripts/tests/d07-order-panes.test.mjs scripts/tests/d07-case-001-order-t2.test.mjs scripts/tests/d07-pending-write-integration.test.mjs scripts/tests/d07-panel-draft-wiring.test.mjs scripts/tests/d07-service-regular.test.mjs scripts/tests/d07-service-settlement.test.mjs scripts/tests/d07-service-schedule.test.mjs scripts/tests/d07-work-dependencies.test.mjs scripts/tests/d07-service-quality.test.mjs scripts/tests/d07-service-final-review.test.mjs scripts/tests/d07-service-offer-history.test.mjs scripts/tests/d07-service-offer-alignment.test.mjs scripts/tests/d07-shared-theme.test.mjs scripts/tests/d07-order-assistant-context.test.mjs scripts/tests/d07-stage-advice-wiring.test.mjs scripts/tests/d07-stage-advice.test.mjs scripts/tests/d07-t3-local-build.test.mjs )
+          test "${#selected[@]}" = 38
+          test "$(printf '%s\n' "${selected[@]}" | sort -u | wc -l)" = 38
           for test_file in "${selected[@]}"; do test -f "$test_file"; done
-          echo D07_CABINET_TEST_FILES=34
+          echo D07_CABINET_TEST_FILES=38
           node --import tsx --test --test-concurrency=2 "${selected[@]}" > "$RUNNER_TEMP/d07-regression.log" 2>&1
           echo D07_TARGETED_REGRESSION=PASS
       - name: Report only targeted test counts and failure locations
@@ -360,6 +360,12 @@ jobs:
               for code in sorted(set(re.findall(r'\b(?:D07|IWXA|T2|T3)_[A-Z0-9_]{4,80}\b',content)))[:45]:
                   if 'FAIL' in code or 'ERROR' in code or 'INVALID' in code or 'MISSING' in code or 'ANCHOR' in code: print('D07_DIAGNOSTIC='+name+':'+code)
               for code in sorted(set(re.findall(r'\berror TS[0-9]+\b',content)))[:20]: print('D07_DIAGNOSTIC='+name+':'+code)
+              for line in content.splitlines():
+                  m=re.search(r'((?:src/)[A-Za-z0-9_./$-]+\.(?:tsx?|mts|mjs))\((\d+),(\d+)\): error (TS\d+):',line)
+                  if not m: continue
+                  print('D07_HOST_TYPE_LOCATION='+name+':'+':'.join(m.groups()))
+                  prop=re.search(r"Property '([A-Za-z_$][A-Za-z0-9_$]{0,79})' does not exist",line)
+                  if prop: print('D07_HOST_TYPE_PROPERTY='+prop.group(1))
           PY
           echo D07_BUILD_OUTCOME=${{ steps.t3build.outcome }}
           echo D07_HTTP_OUTCOME=${{ steps.httpaudit.outcome }}
