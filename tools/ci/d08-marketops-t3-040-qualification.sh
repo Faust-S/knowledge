@@ -22,7 +22,7 @@ gate() {
 case "${1:-}" in
  source)
   test "$(git -C 'domain' rev-parse HEAD)" = 'a5f0901c903a5273fc6d01b0714cc42e78ab9580'
-test "$(git -C 'site' rev-parse HEAD)" = 'cd70774e7ccd5322064524fcd8715b0b5071d149'
+test "$(git -C 'site' rev-parse HEAD)" = 'c4d97945f47954c544949b11f3f72320224ce112'
 test "$(git -C 't3' rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
 test "$(git -C 'assistant' rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
 test "$(git -C 't2' rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
@@ -175,7 +175,7 @@ print("D08_OFFLINE_DECLARED_FILES="+str(len(m["files"])))
 print("D08_PRODUCT_ACCEPTED=false")
 PY
   hosting_status=0
-  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head cd70774e7ccd5322064524fcd8715b0b5071d149 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || hosting_status=$?
+  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head c4d97945f47954c544949b11f3f72320224ce112 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || hosting_status=$?
   if test "$hosting_status" -eq 0; then
   python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY'
 import json,sys
