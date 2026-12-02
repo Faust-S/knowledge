@@ -24,11 +24,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=11887c0bef73a9ab1b43fc19ae63d836f916b0e2 --revision subject=5f3aa2c1c606a21cc898228fdf1b3dc30bcdb994 --revision marketops=db9de0503f587a82881a6845a6a8600383c1a23e --revision marketops_site=e182445d53741cc322b35901245e20c9ad05f00a --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=5a9143895545bce2e98c6de96f5739ef360ccdce --revision club_site=6392efa0d1109abf6ad3aeb429b2b73736e09137
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=ff05796c1479cf14a38751e020b5c308206866f1 --revision subject=5f3aa2c1c606a21cc898228fdf1b3dc30bcdb994 --revision marketops=db9de0503f587a82881a6845a6a8600383c1a23e --revision marketops_site=e182445d53741cc322b35901245e20c9ad05f00a --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=5a9143895545bce2e98c6de96f5739ef360ccdce --revision club_site=6392efa0d1109abf6ad3aeb429b2b73736e09137
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 11887c0bef73a9ab1b43fc19ae63d836f916b0e2
+          ref: ff05796c1479cf14a38751e020b5c308206866f1
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -87,7 +87,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = 11887c0bef73a9ab1b43fc19ae63d836f916b0e2
+          test "$(git -C private/site rev-parse HEAD)" = ff05796c1479cf14a38751e020b5c308206866f1
           test "$(git -C private/domain rev-parse HEAD)" = 5f3aa2c1c606a21cc898228fdf1b3dc30bcdb994
           test "$(git -C private/marketops rev-parse HEAD)" = db9de0503f587a82881a6845a6a8600383c1a23e
           test "$(git -C private/marketops-site rev-parse HEAD)" = e182445d53741cc322b35901245e20c9ad05f00a
@@ -220,6 +220,9 @@ jobs:
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-d08-subject.log"
           cd ../site
           npm ci --no-audit --no-fund >"$RUNNER_TEMP/d01-d08-deps.log" 2>&1 || { echo D01_D08_DEPS_FAILED; exit 1; }
+          node --check mind/app/casual/city-entry.mjs
+          node --check mind/app/casual/city-story.mjs
+          node --check mind/app/casual/city-music.mjs
           node --test --test-reporter=tap scripts/test-career-*.mjs scripts/test-study-*.mjs scripts/unified/study-pages.test.mjs scripts/test-t2-owner-passports.mjs scripts/test-t2-host-frame-boundary.mjs t2/domain-modules/learn-results/learning-navigation.test.mjs scripts/test-practice-professional-cases.mjs scripts/test-practice-history.mjs scripts/test-practice-player-flow.mjs scripts/test-practice-library.mjs scripts/test-practice-history-presentation.mjs scripts/test-practice-authoring-wizard.mjs scripts/test-practice-program-wizard.mjs scripts/test-practice-program-progress.mjs scripts/test-mind-visual-preservation.mjs scripts/test-casual-city.mjs scripts/test-mind-complete-history.mjs scripts/test-learn-navigation.mjs scripts/unified/section-journeys.test.mjs scripts/test-mind-route-context.mjs scripts/test-mind-training-presets.mjs scripts/test-mind-document-area.mjs scripts/test-mind-editors.mjs scripts/test-calculator-*.mjs scripts/unified/public-editorial.test.mjs scripts/unified/site.test.mjs scripts/unified/native-pages.test.mjs scripts/test-learn-t3-frame-boundary.mjs scripts/test-learn-t3-assembly.mjs scripts/test-professional-work.mjs >"$RUNNER_TEMP/d01-d08-site.log" 2>&1 || {
             grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-d08-site.log" | cut -c1-120 | head -50 || true
             exit 1
@@ -253,6 +256,7 @@ jobs:
             echo D01_D08_BUILD_FAILED
             grep -E '^D01_(PUBLIC_HYGIENE|NATIVE_OVERLAY_HYGIENE|PUBLICATION_AUDIT)=\{("[a-zA-Z]+":[0-9]+,?)+\}$' "$RUNNER_TEMP/d01-d08-build.log" || true
             node --input-type=module -e 'import {navigationTests} from "./scripts/build-learn-public-stage.mjs";import {spawnSync} from "node:child_process";const run=spawnSync(process.execPath,["--test","--test-reporter=tap",...navigationTests],{encoding:"utf8",maxBuffer:32*1024*1024});for(const l of (run.stdout||"").split("\n"))if(/^not ok [0-9]+ /.test(l))console.log(l.slice(0,150));console.log("D01_DIAGNOSTIC_EXIT="+run.status)' || true
+            grep -Eo 'D01_ORIGINAL_KERNEL_PASSPORT_CONNECT:[a-zA-Z0-9_.:-]{1,160}:[a-zA-Z0-9_.:-]{1,160}(:[a-zA-Z0-9_.,:-]{1,600})?' "$RUNNER_TEMP/d01-d08-build.log" | sort -u | head -8 || true
             grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_:]+|error TS[0-9]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-d08-build.log" | sort -u | head -70 || true
             grep -Eo '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-d08-build.log" | head -40 || true
             grep -E '^✖ |^ℹ (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-d08-build.log" | sed -E 's/^(✖).*/\1 FAILED_TEST/' | head -50 || true
