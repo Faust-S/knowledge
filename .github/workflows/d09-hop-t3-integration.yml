@@ -1,4 +1,4 @@
-name: D09 HOP Qwen3 verified schema sampling 1.1.72
+name: D09 HOP Qwen3 verified schema sampling 1.1.73
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      SITE_PIN: 4d14a7db369300d803ab527386b3000db8fc946d
-      SUBJECT_PIN: 479efcdae93b1e7f776e1bd7ee0ecb5f0354a674
+      SITE_PIN: 0ebbc29649a35f1c940a269afa68ad20c67b21b0
+      SUBJECT_PIN: 3c9e77f866b7b7b026cc1336311b8580c8626cd9
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-proven-schema-1-1-72 --revision site=4d14a7db369300d803ab527386b3000db8fc946d --revision subject=479efcdae93b1e7f776e1bd7ee0ecb5f0354a674 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-proven-schema-1-1-73 --revision site=0ebbc29649a35f1c940a269afa68ad20c67b21b0 --revision subject=3c9e77f866b7b7b026cc1336311b8580c8626cd9 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -57,13 +57,13 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_MODEL_PIN_FAIL=site-commit; exit 1; }
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = c6348bf3f9bd953e9a261a6c8341b7c7aeffadba || { echo D09_MODEL_PIN_FAIL=site-tree; exit 1; }
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = a274d06b6ac5822aecc7ac9f927040caa11c583e || { echo D09_MODEL_PIN_FAIL=site-tree; exit 1; }
           test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN" || { echo D09_MODEL_PIN_FAIL=assistant-commit; exit 1; }
           test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf || { echo D09_MODEL_PIN_FAIL=assistant-tree; exit 1; }
           test "$(git -C private-assistant rev-parse HEAD:browser-local-inference/domain-assistant/skill-runtime.mjs)" = 9a9704df6b2b41df119827dd357d7ac2058bdd34 || { echo D09_MODEL_PIN_FAIL=assistant-blob-5; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 5b8a91f8b0c8a5a91e96b899d7a274e83a845e39 || { echo D09_MODEL_PIN_FAIL=site-blob-6; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-evaluation.ts)" = 1548327b19b253051137591b993b975380aac68f || { echo D09_MODEL_PIN_FAIL=site-blob-7; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-evaluation.test.ts)" = ac96f86dba9b9f1a9aa736032db0ca3d9dfc6de2 || { echo D09_MODEL_PIN_FAIL=site-blob-8; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 736b85f3fa251125c661c02a39a118807056d7e5 || { echo D09_MODEL_PIN_FAIL=site-blob-6; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-evaluation.ts)" = 96f4d167085e9f4509e0950c64bf1e1f4822e174 || { echo D09_MODEL_PIN_FAIL=site-blob-7; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-evaluation.test.ts)" = ab6d327db412625ff54dc0b80abbf570252bd01e || { echo D09_MODEL_PIN_FAIL=site-blob-8; exit 1; }
           test "$(git -C private-site rev-parse HEAD:scripts/qualify-painting-model.ts)" = 0128cd82f3d146914104a4bcbe90029bd4678088 || { echo D09_MODEL_PIN_FAIL=site-blob-9; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-reply-diagnostics.ts)" = 648b25d60f2e48488f3993a1f0a9276626860b39 || { echo D09_MODEL_PIN_FAIL=site-blob-10; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts)" = 3ed90c60641d05c85347924bc9fb117c76498309 || { echo D09_MODEL_PIN_FAIL=site-blob-11; exit 1; }
@@ -72,16 +72,16 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-critique-diagnostics.test.ts)" = 194a420b07402006c497c619ae25bd977f13a4e5 || { echo D09_MODEL_PIN_FAIL=site-blob-14; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-critique.ts)" = 3c87e9e5b8b622d66dbf0bf13d46d17debdfb2a6 || { echo D09_MODEL_PIN_FAIL=site-blob-15; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-critique.test.ts)" = 210d17956f23fe79a2c1265549cfc207b4a8c245 || { echo D09_MODEL_PIN_FAIL=site-blob-16; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-response-guide.ts)" = 0c20cabb75e7f57f77250cf14e6a6feb4ab53368 || { echo D09_MODEL_PIN_FAIL=site-blob-17; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-response-guide.ts)" = 13ab8c2f455e29c37bb1e70b2e8b72c7d6786d6f || { echo D09_MODEL_PIN_FAIL=site-blob-17; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-proposal.ts)" = e7f4160c187b04de7dbbde9860ecc32149a4f6e5 || { echo D09_MODEL_PIN_FAIL=site-blob-18; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-response-guide.test.ts)" = 9429873c2190ba801961b26e431d0b045c901817 || { echo D09_MODEL_PIN_FAIL=site-blob-19; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-response-guide.test.ts)" = 7234f7a60d94c8d1d91ed70980304e3d0a5d08e2 || { echo D09_MODEL_PIN_FAIL=site-blob-19; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-proposal.test.ts)" = a1a6c8446a557b931e93c48645c586410f82494b || { echo D09_MODEL_PIN_FAIL=site-blob-20; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-sequence.test.ts)" = 70f4765832f1df3f9cd830fd143c66043a81c9a8 || { echo D09_MODEL_PIN_FAIL=site-blob-21; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:scripts/d09-assistant-guidance-check.mjs)" = 266262c13bb59ffd99bd221044cfe1d3d4624095 || { echo D09_MODEL_PIN_FAIL=site-blob-22; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:scripts/d09-assistant-guidance-check.mjs)" = 85881928576e05c8a6792940b4e99cba26568ae9 || { echo D09_MODEL_PIN_FAIL=site-blob-22; exit 1; }
           test "$(git -C private-site rev-parse HEAD:scripts/painting-model-prompt.ts)" = 3280883af204f4154bfd2b7670b6a1dc29679574 || { echo D09_MODEL_PIN_FAIL=site-blob-23; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-prompt.test.ts)" = 25e71fa339babf91df80787286781e2b4ea5568c || { echo D09_MODEL_PIN_FAIL=site-blob-24; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-command-diagnostics.ts)" = ff721b11481b265d2bad88e889a3505f02ae8508 || { echo D09_MODEL_PIN_FAIL=site-command-1; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-command-diagnostics.test.ts)" = 789f017c6b5049a8584abdbed2aa443bfea4da88 || { echo D09_MODEL_PIN_FAIL=site-command-2; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-command-diagnostics.ts)" = e7212612cdbc5c374b151c82ade6ccdeff2e63fc || { echo D09_MODEL_PIN_FAIL=site-command-1; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-command-diagnostics.test.ts)" = f857a1a48b89e1091ffc39bc8a0aee6a4c2dbd10 || { echo D09_MODEL_PIN_FAIL=site-command-2; exit 1; }
           test "$(git -C private-site rev-parse HEAD:scripts/painting-model-drawing-schema.ts)" = 4586d745a002db2728fb981d27acc7ac731b71fd || { echo D09_MODEL_PIN_FAIL=site-drawing-schema-1; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts)" = aa75cde024c7ddffc8bbc5fb4aa1374912f7301c || { echo D09_MODEL_PIN_FAIL=site-drawing-schema-2; exit 1; }
           test "$(git -C private-site rev-parse HEAD:scripts/painting-model-response-schema.ts)" = c6a22915b151abc5fee7127f4957d648909571fa || { echo D09_MODEL_PIN_FAIL=site-response-schema-1; exit 1; }
@@ -94,7 +94,7 @@ jobs:
           const {validateSkillPack}=original;
           const p=validateSkillPack(JSON.parse(readFileSync('private-site/public/assets/hop-assistant-skills.json','utf8')));
           const r=JSON.parse(readFileSync('private-site/runtime/t3-platform/0.4.0/release.json','utf8'));
-          assert.equal(p.version,'1.1.72');
+          assert.equal(p.version,'1.1.73');
           assert.equal(r.skills.sourceCommit,process.env.SUBJECT_PIN);
           assert.equal(r.sourceCommit,process.env.T3_PIN);
           assert.equal(r.assistant.sourceCommit,process.env.ASSISTANT_PIN);
@@ -239,7 +239,7 @@ jobs:
               return value
           def summary(path,mode):
               data=read(path)
-              assert data["model"]==os.environ["MODEL_ALIAS"] and data["assistantVersion"]=="1.1.72"
+              assert data["model"]==os.environ["MODEL_ALIAS"] and data["assistantVersion"]=="1.1.73"
               assert data["mode"]==mode and data["responseFormat"]=="json_schema" and data["browserExecuted"] is False and data["seed"]==42
               assert data["temperature"]==0.2 and data["maxTokens"]==4096 and probe_ok(data.get("schemaProbe"))
               cases=data["cases"]
@@ -266,7 +266,27 @@ jobs:
                       assert type(case["nativeAccepted"]) is bool and metrics["expectedChanged"]==command_expected[cid] and all(v is not None for v in metrics.values())
                       exact=all(checks.values()) and case["nativeAccepted"] and metrics["visibleChanged"]==command_expected[cid] and metrics["wrongVisiblePixels"]==0 and metrics["wrongTargetLayerPixels"]==0
                       assert exact==case["passed"]
-                      emit("D09_REAL_COMMAND_CASE",{"responseFormat":"json_schema","case":cid,"nativeAccepted":case["nativeAccepted"],"passed":case["passed"],"checks":checks,"metrics":metrics,"rejectionCode":enum(case.get("rejectionCode"),codes) if not case["nativeAccepted"] else None,"exchange":exchanges[0]})
+                      layer_audit=case.get("layerAudit")
+                  if case["nativeAccepted"]:
+                      assert isinstance(layer_audit,dict)
+                      counts_fields={"finalLayers","createdLayers","editedLayers"}
+                      flags_fields={"targetPresent","targetIdentityMatches","targetVisible","targetAligned"}
+                      mask_fields={"wrongInside","wrongOutside","opaqueOutside"}
+                      assert set(layer_audit)==counts_fields|flags_fields|mask_fields
+                      assert all(count(layer_audit[k]) is not None for k in counts_fields)
+                      assert layer_audit["finalLayers"]>=1
+                      assert all(type(layer_audit[k]) is bool for k in flags_fields)
+                      if layer_audit["targetPresent"]:
+                          assert all(count(layer_audit[k]) is not None for k in mask_fields)
+                          assert layer_audit["wrongInside"]+layer_audit["wrongOutside"]==metrics["wrongTargetLayerPixels"]
+                      else:
+                          assert all(layer_audit[k] is None for k in mask_fields)
+                      if checks["exactLayer"]:
+                          assert layer_audit["targetPresent"] and layer_audit["targetIdentityMatches"] and layer_audit["targetVisible"] and layer_audit["targetAligned"]
+                          assert layer_audit["wrongInside"]==0 and layer_audit["wrongOutside"]==0
+                  else:
+                      assert layer_audit is None
+                  emit("D09_REAL_COMMAND_CASE",{"responseFormat":"json_schema","case":cid,"nativeAccepted":case["nativeAccepted"],"passed":case["passed"],"checks":checks,"metrics":metrics,"layerAudit":layer_audit,"rejectionCode":enum(case.get("rejectionCode"),codes) if not case["nativeAccepted"] else None,"exchange":exchanges[0]})
                   elif mode=="diagnostic":
                       assert case["expected"]==expected[cid] and len(exchanges)==1 and exchanges[0]["step"]=="critique"
                       inside,outside=counts[cid]
