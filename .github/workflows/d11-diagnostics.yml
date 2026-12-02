@@ -15,7 +15,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 479249c7ebf077b1bbd2abf893785f2cc895438d
+          ref: 74233fd205cbbedf108cfc14335799c1ecc6eb10
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -25,8 +25,8 @@ jobs:
         id: install
         shell: bash
         run: |
-          test "$(git rev-parse HEAD)" = "479249c7ebf077b1bbd2abf893785f2cc895438d"
-          echo D11_SITE_REVISION=479249c7ebf077b1bbd2abf893785f2cc895438d
+          test "$(git rev-parse HEAD)" = "74233fd205cbbedf108cfc14335799c1ecc6eb10"
+          echo D11_SITE_REVISION=74233fd205cbbedf108cfc14335799c1ecc6eb10
           if ! npm ci --no-audit --no-fund > "$RUNNER_TEMP/install.txt" 2>&1; then
             echo D11_NPM_CI=FAIL
             exit 1
@@ -37,7 +37,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          node --experimental-strip-types --test tests/d11-working-stock-view.test.mjs tests/d11-cold-entry.test.mjs tests/d11-period-daily-entry.test.mjs tests/d11-work-area-presentation.test.mjs > "$RUNNER_TEMP/ux-tests.txt" 2>&1
+          node --experimental-strip-types --test tests/d11-working-stock-view.test.mjs tests/d11-cold-entry.test.mjs tests/d11-period-daily-entry.test.mjs tests/d11-work-area-presentation.test.mjs tests/d11-transport-work-view.test.mjs > "$RUNNER_TEMP/ux-tests.txt" 2>&1
           status=$?
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$RUNNER_TEMP/ux-tests.txt" || true
           exit "$status"
@@ -56,7 +56,7 @@ jobs:
         shell: bash
         run: |
           failed=0
-          for file in src/components/SiteLayout.tsx src/components/tools/ColdInputEditor.tsx src/routes/tools.cold-chain-control.tsx runtime/d11-module/D11WorkspaceCard.tsx runtime/d11-module/D11WorkCenter.tsx runtime/d11-module/operations/D11OperationsPanel.tsx runtime/d11-module/operations/D11OperationalPulse.tsx runtime/d11-module/operations/D11ObservationViewer.tsx runtime/d11-module/operations/D11PeriodObservationEditor.tsx runtime/d11-module/operations/D11ArchiveTransitionPanel.tsx tests/host-dom/d11-observation.dom.test.tsx; do
+          for file in src/components/SiteLayout.tsx src/components/tools/ColdInputEditor.tsx src/routes/tools.cold-chain-control.tsx runtime/d11-module/D11WorkspaceCard.tsx runtime/d11-module/D11WorkCenter.tsx runtime/d11-module/operations/D11OperationsPanel.tsx runtime/d11-module/operations/D11OperationalPulse.tsx runtime/d11-module/operations/D11DispatchPanel.tsx runtime/d11-module/operations/D11DispatchDetails.tsx runtime/d11-module/operations/D11ExecutionPanel.tsx runtime/d11-module/operations/D11ExecutionEditor.tsx runtime/d11-module/operations/D11ExecutionDetails.tsx runtime/d11-module/operations/D11ObservationViewer.tsx runtime/d11-module/operations/D11PeriodObservationEditor.tsx runtime/d11-module/operations/D11ArchiveTransitionPanel.tsx tests/host-dom/d11-observation.dom.test.tsx; do
             if node_modules/.bin/esbuild "$file" --format=esm --outfile="$RUNNER_TEMP/d11-parser.mjs" > "$RUNNER_TEMP/parser.txt" 2>&1; then
               echo "PARSE_PASS=$(basename "$file")"
             else
@@ -114,7 +114,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 479249c7ebf077b1bbd2abf893785f2cc895438d
+          ref: 74233fd205cbbedf108cfc14335799c1ecc6eb10
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -135,7 +135,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = "479249c7ebf077b1bbd2abf893785f2cc895438d"
+          test "$(git rev-parse HEAD)" = "74233fd205cbbedf108cfc14335799c1ecc6eb10"
           test "$(git -C ../assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           export IWXA_D11_T3_PLATFORM_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip"
           export IWXA_D11_T3_PREPARED_HOST="$RUNNER_TEMP/d11-t3-prepared-host"
@@ -159,7 +159,7 @@ jobs:
           npm run build > "$RUNNER_TEMP/d11-dist-build.log" 2>&1 || status=$?
           grep -E '^D11_T3_ONE_DIST=PASS version=0\.4\.0 offline=[0-9]+$|^D11_PUBLICATION_(BASELINE|FINAL)=PASS files=[0-9]+( comments_removed=[0-9]+)? bytes=[0-9]+$' "$RUNNER_TEMP/d11-dist-build.log" || true
           if [ "$status" -ne 0 ]; then
-            node --input-type=module -e 'import fs from "node:fs";const s=fs.readFileSync(process.argv[1],"utf8");const codes=[...new Set(s.match(/\b(?:D11_(?:T3|PUBLICATION|ROUTE|PRERENDER|SSR|SITE|BUILD|ASSET|HYDRATION)[A-Z0-9_]*|ERR_[A-Z0-9_]+|ENOENT|EACCES|EPERM|ENAMETOOLONG|ENOMEM|EPIPE|TS[0-9]{4})\b/g)||[])];for(const code of codes.slice(0,40))console.log("D11_DIST_CODE="+code);for(const pattern of [["VITE_TRANSFORM",/transforming\.\.\./],["VITE_BUNDLE",/rendering chunks/],["VITE_DONE",/built in [\d.]+s/],["SSR",/ssr-prerender\.mjs/],["ASSEMBLY",/assemble-d11-t3-dist\.mjs/],["BASELINE",/D11_PUBLICATION_BASELINE=PASS/],["SYNTAX",/SyntaxError/],["ROLLUP",/RollupError/],["MODULE_RESOLUTION",/Could not resolve|Cannot find module/],["CHILD_PROCESS",/Command failed/]])if(pattern[1].test(s))console.log("D11_DIST_STAGE="+pattern[0]);' "$RUNNER_TEMP/d11-dist-build.log"
+            node --input-type=module -e 'import fs from "node:fs";const s=fs.readFileSync(process.argv[1],"utf8");const codes=[...new Set(s.match(/\b(?:D11_(?:T3|PUBLICATION|CASE|ARTICLE|ROUTE|PRERENDER|SSR|SITE|BUILD|ASSET|HYDRATION)[A-Z0-9_]*|ERR_[A-Z0-9_]+|ENOENT|EACCES|EPERM|ENAMETOOLONG|ENOMEM|EPIPE|TS[0-9]{4})\b/g)||[])];for(const code of codes.slice(0,40))console.log("D11_DIST_CODE="+code);for(const pattern of [["VITE_TRANSFORM",/transforming\.\.\./],["VITE_BUNDLE",/rendering chunks/],["VITE_DONE",/built in [\d.]+s/],["SSR",/ssr-prerender\.mjs/],["ASSEMBLY",/assemble-d11-t3-dist\.mjs/],["BASELINE",/D11_PUBLICATION_BASELINE=PASS/],["SYNTAX",/SyntaxError/],["ROLLUP",/RollupError/],["MODULE_RESOLUTION",/Could not resolve|Cannot find module/],["CHILD_PROCESS",/Command failed/]])if(pattern[1].test(s))console.log("D11_DIST_STAGE="+pattern[0]);' "$RUNNER_TEMP/d11-dist-build.log"
             echo D11_PRODUCT_DIST=FAIL
             exit "$status"
           fi
