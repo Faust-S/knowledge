@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "936902536d38690d3099953c2fc1300111f074a6",
+  "profile": "hop-native-artistic-objects",
+  "revisions": {
+    "site": "1619407e2f433b53a4519a21b82dcccbe2693144",
+    "subject": "5160a7d884f151746feddd229f9b7960853c0fb6",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
