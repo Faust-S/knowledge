@@ -24,18 +24,18 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=b4140b4e13d7a2a5d091bd72b233b7084c501cba --revision subject=8b022856ac1f2960a3d5b9468945790b53a2936d --revision marketops=db9de0503f587a82881a6845a6a8600383c1a23e --revision marketops_site=e182445d53741cc322b35901245e20c9ad05f00a --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=5a9143895545bce2e98c6de96f5739ef360ccdce --revision club_site=6392efa0d1109abf6ad3aeb429b2b73736e09137
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=94bb87a8dba19165b0df8d6c794b6036144b870c --revision subject=517a31c114b08b061c7d312081e36ca4fd574675 --revision marketops=db9de0503f587a82881a6845a6a8600383c1a23e --revision marketops_site=e182445d53741cc322b35901245e20c9ad05f00a --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=5a9143895545bce2e98c6de96f5739ef360ccdce --revision club_site=6392efa0d1109abf6ad3aeb429b2b73736e09137
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: b4140b4e13d7a2a5d091bd72b233b7084c501cba
+          ref: 94bb87a8dba19165b0df8d6c794b6036144b870c
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn
-          ref: 8b022856ac1f2960a3d5b9468945790b53a2936d
+          ref: 517a31c114b08b061c7d312081e36ca4fd574675
           path: private/domain
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -87,8 +87,8 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = b4140b4e13d7a2a5d091bd72b233b7084c501cba
-          test "$(git -C private/domain rev-parse HEAD)" = 8b022856ac1f2960a3d5b9468945790b53a2936d
+          test "$(git -C private/site rev-parse HEAD)" = 94bb87a8dba19165b0df8d6c794b6036144b870c
+          test "$(git -C private/domain rev-parse HEAD)" = 517a31c114b08b061c7d312081e36ca4fd574675
           test "$(git -C private/marketops rev-parse HEAD)" = db9de0503f587a82881a6845a6a8600383c1a23e
           test "$(git -C private/marketops-site rev-parse HEAD)" = e182445d53741cc322b35901245e20c9ad05f00a
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
