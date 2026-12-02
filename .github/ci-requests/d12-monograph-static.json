@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "0ba06c11cc3885ac7447bd8df3245201a3ab3739",
+  "inputs": {
+    "site_sha": "6b9df14fe388a11ddb8b7a48ebd980862df8faea",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Requalify the scientific revision with distinct index and experiment roots, integrated reading links, and expanded literature."
+}
