@@ -285,7 +285,9 @@ jobs:
         run: |
           set -eu
           node --test --test-reporter=tap scripts/test-finalize-learn-delivery.mjs >"$RUNNER_TEMP/d01-d08-delivery-test.log" 2>&1 || { echo D01_DELIVERY_TEST_FAILED; grep -E '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+' "$RUNNER_TEMP/d01-d08-delivery-test.log"; exit 1; }
-          grep -E '^# (tests|pass|fail) [0-9]+          python3 scripts/package-learn-hosting.py "$RUNNER_TEMP/d01-learn-hosting.zip" >"$RUNNER_TEMP/d01-d08-package.log" 2>&1 || { echo D01_HOSTING_PACKAGE_FAILED; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-d08-delivery-test.log"
+          test "$(git rev-parse HEAD^{tree})" = afcb323def3c527948387cba14ca5862ce3aa7c7
+          python3 scripts/package-learn-hosting.py "$RUNNER_TEMP/d01-learn-hosting.zip" >"$RUNNER_TEMP/d01-d08-package.log" 2>&1 || { echo D01_HOSTING_PACKAGE_FAILED; exit 1; }
           python3 -c 'import json,sys; from pathlib import Path; data=json.loads(Path(sys.argv[1]).read_text().splitlines()[-1]); assert data["status"]=="PACKAGED_NOT_DEPLOYED" and data["zip_readback"]=="PASS"; print("D01_HOSTING_PACKAGE="+json.dumps(data,separators=(",",":")))' "$RUNNER_TEMP/d01-d08-package.log"
       - name: Public external links (aggregate only, no URLs)
         working-directory: private/site
@@ -299,24 +301,6 @@ jobs:
         run: |
           set -eu
           python ci-harness/tools/ci/learn-owner-delivery.py seal original/owner-delivery "$RUNNER_TEMP/d01-learn-hosting.zip" "$RUNNER_TEMP/d01-d08-package.log" "$RUNNER_TEMP/d01-learn-owner-delivery"
-      - name: Remove private checkouts and transient outputs
-        if: always()
-        shell: bash
-        run: |
-          rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d01-t3-host" "$RUNNER_TEMP/platform-inputs.zip" "$RUNNER_TEMP/d01-learn-hosting.zip"
-          rm -f "$RUNNER_TEMP/"d01-d08-*.log "$RUNNER_TEMP/"d01-d02-*.log "$RUNNER_TEMP/"d02-*.log
- "$RUNNER_TEMP/d01-d08-delivery-test.log"
-          test "$(git rev-parse HEAD^{tree})" = afcb323def3c527948387cba14ca5862ce3aa7c7
-          python3 scripts/package-learn-hosting.py "$RUNNER_TEMP/d01-learn-hosting.zip" >"$RUNNER_TEMP/d01-d08-package.log" 2>&1 || { echo D01_HOSTING_PACKAGE_FAILED; exit 1; }
-          python3 -c 'import json,sys; from pathlib import Path; data=json.loads(Path(sys.argv[1]).read_text().splitlines()[-1]); assert data["status"]=="PACKAGED_NOT_DEPLOYED" and data["zip_readback"]=="PASS"; print("D01_HOSTING_PACKAGE="+json.dumps(data,separators=(",",":")))' "$RUNNER_TEMP/d01-d08-package.log"
-          rm -f "$RUNNER_TEMP/d01-learn-hosting.zip"
-      - name: Public external links (aggregate only, no URLs)
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -eu
-          node scripts/audit-external-links.mjs --dir dist --network --report-only >"$RUNNER_TEMP/d01-d08-external.log" 2>&1 || { echo D01_EXTERNAL_AUDIT_EXECUTION_FAILED; exit 1; }
-          grep -E '^D01_EXTERNAL_LINK_(AUDIT|GROUPS)=' "$RUNNER_TEMP/d01-d08-external.log"
       - name: Remove private checkouts and transient outputs
         if: always()
         shell: bash
