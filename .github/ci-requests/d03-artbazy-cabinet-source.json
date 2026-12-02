@@ -1,0 +1,20 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "11ec20b8debd02dc5a915855d1149dc6cda738d3",
+  "site": "d304291b4b81c72751641b2aff407e2a172feba0",
+  "siteTree": "dd44a184628da3dfd82ccdd8816810125b42a165",
+  "subject": "60ca51afdc2003e764e98a346d589d1ab8fa9201",
+  "skills": "af0587342d7a7176adef98e0fccfee182d5ccc63",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "d06Cost": "162bc31cf246ed5969a8df572de01ba6eaaa95df",
+  "d07Work": "a43b73bf5a512fd431e3c4221eb0a63d352ab999",
+  "d11Economics": "b38fcd3d32b92de6c2d9527bc514f9958cc17af5",
+  "d08Plan": "9004029859ebd69388bb7c7efc35f0892b8c70bd",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify cumulative loan comparison, exact monetary schedules, fee-adjusted cash-flow annual rate and editable offer scenarios."
+}
