@@ -57,7 +57,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-monograph-static","workflow")
           require(r["prepared_sha"]==prepared,"prepared-sha")
-          require(r["inputs"]=={"site_sha":"009767b2ecdf4a18e142af65f4aa17009fc6c6cc","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
+          require(r["inputs"]=={"site_sha":"187c7f07c678b075b8fdf9e515c15652e824203f","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
           print("CI_REQUEST=PASS")
           PY
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: 009767b2ecdf4a18e142af65f4aa17009fc6c6cc
+          ref: 187c7f07c678b075b8fdf9e515c15652e824203f
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -77,7 +77,7 @@ jobs:
           bun-version: latest
       - name: Exact source and dependency identity
         run: |
-          test "$(git rev-parse HEAD)" = '009767b2ecdf4a18e142af65f4aa17009fc6c6cc'
+          test "$(git rev-parse HEAD)" = '187c7f07c678b075b8fdf9e515c15652e824203f'
           test -f scripts/check-monograph-study.test.mjs
           bun install --frozen-lockfile > "$RUNNER_TEMP/monograph-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
