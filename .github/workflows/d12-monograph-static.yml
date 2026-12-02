@@ -57,7 +57,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-monograph-static","workflow")
           require(r["prepared_sha"]==prepared,"prepared-sha")
-          require(r["inputs"]=={"site_sha":"187c7f07c678b075b8fdf9e515c15652e824203f","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
+          require(r["inputs"]=={"site_sha":"2e7f432209f8c7d3335c176698eefffacdddc280","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
           print("CI_REQUEST=PASS")
           PY
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: 187c7f07c678b075b8fdf9e515c15652e824203f
+          ref: 2e7f432209f8c7d3335c176698eefffacdddc280
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -77,7 +77,7 @@ jobs:
           bun-version: latest
       - name: Exact source and dependency identity
         run: |
-          test "$(git rev-parse HEAD)" = '187c7f07c678b075b8fdf9e515c15652e824203f'
+          test "$(git rev-parse HEAD)" = '2e7f432209f8c7d3335c176698eefffacdddc280'
           test -f scripts/check-monograph-study.test.mjs
           bun install --frozen-lockfile > "$RUNNER_TEMP/monograph-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
@@ -85,12 +85,14 @@ jobs:
       - name: Native research tests and catalogue contracts
         run: |
           status=0
-          for task in monograph experiments income network catalogue publication; do
+          for task in monograph experiments income network institution catalogue publication akis-network; do
             case "$task" in
               monograph) cmd=(node --test scripts/check-monograph-study.test.mjs);;
               experiments) cmd=(node --test scripts/check-monograph-research-experiments.test.mjs);;
               income) cmd=(node --test scripts/check-monograph-income.test.mjs);;
               network) cmd=(node --test scripts/check-monograph-network.test.mjs);;
+              institution) cmd=(node --test scripts/check-monograph-institution.test.mjs);;
+              akis-network) cmd=(node --test scripts/check-akis-network-integration.test.mjs);;
               catalogue) cmd=(node --import tsx --test scripts/check-publication-catalogue.test.ts);;
               publication) cmd=(node --test scripts/verify-publication-entrypoints.test.mjs);;
             esac
@@ -166,7 +168,7 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from "node:fs";
           import {parse} from "node-html-parser";
-          const family=["/science/monograph/","/science/monograph-study/","/science/monograph-capital/","/science/monograph-operator/","/science/monograph-portability/","/science/monograph-income/","/science/monograph-network/"];
+          const family=["/science/monograph/","/science/monograph-study/","/science/monograph-capital/","/science/monograph-operator/","/science/monograph-portability/","/science/monograph-income/","/science/monograph-network/","/science/monograph-institution/"];
           const roots=family.map(r=>parse(fs.readFileSync("dist-static"+r+"index.html","utf8")));
           let n=0;const check=(ok,label)=>{if(!ok){console.log("MONOGRAPH_STATIC_FAIL="+label);process.exit(1)}n++};
           const sitemap=fs.readFileSync("dist-static/sitemap.xml","utf8");
@@ -181,7 +183,7 @@ jobs:
             }
             if(i>0){
               const sourceLinks=root.querySelectorAll(".mono-research-sources li a");
-              check(sourceLinks.length===[0,5,9,6,6,8,9][i],"references-"+i);
+              check(sourceLinks.length===[0,5,9,6,6,8,9,9][i],"references-"+i);
               check(sourceLinks.every(a=>(a.getAttribute("href")||"").startsWith("https://")),"reference-urls-"+i);
               for(let k=1;k<=sourceLinks.length;k++)check(root.querySelector("#reference-"+k)&&root.querySelectorAll("a[href]").some(a=>a.getAttribute("href")==="#reference-"+k),"citation-"+i+"-"+k);
             }
@@ -215,12 +217,12 @@ jobs:
           check(roots[4].querySelectorAll('[data-research-experiment="exit-plan"] details input[type=range]').length===6,"exit-cost-controls");
           check(roots[4].querySelectorAll('[data-research-experiment="exit-plan"] input[type=checkbox]').length===1,"exit-authority");
           check(roots[4].querySelectorAll('[data-research-experiment="exit-plan"] .mono-personal-presets button').length===4,"exit-presets");
-          for(const [i,selector] of [[1,"evidence"],[2,"accepted-work"],[3,"operator-lifecycle"],[4,"exit-plan"],[5,"income"],[6,"network"]]){
+          for(const [i,selector] of [[1,"evidence"],[2,"accepted-work"],[3,"operator-lifecycle"],[4,"exit-plan"],[5,"income"],[6,"network"],[7,"institution"]]){
             check(roots[i].querySelectorAll('[data-research-experiment="'+selector+'"]').length===1,"unique-experiment-"+selector);
           }
           const overview=roots[0];
           const sectionLinks=(id)=>overview.querySelector("#"+id).querySelectorAll(".pr-reading-list a").map(a=>a.getAttribute("href"));
-          check(sectionLinks("cores").join("|")==="/science/monograph-capital/","embedded-capital");
+          check(sectionLinks("cores").join("|")==="/science/monograph-capital/|/science/monograph-institution/","embedded-cores");
           check(sectionLinks("event").join("|")==="/science/monograph-study/|/science/monograph-portability/","embedded-event-exit");
           check(sectionLinks("growth").join("|")==="/science/monograph-operator/|/science/monograph-income/|/science/monograph-network/","embedded-economy");
           const income=roots[5].querySelector('[data-research-experiment="income"]');
@@ -239,6 +241,18 @@ jobs:
           check(network.querySelectorAll(".mono-network-table tbody tr").length===12,"network-periods");
           check(roots[6].querySelector("#validation"),"network-validation");
           check(roots[6].querySelectorAll(".mono-income-formulas strong").length===4,"network-finance-proof");
+          const institution=roots[7].querySelector('[data-research-experiment="institution"]');
+          check(institution,"institution-root");
+          check(institution.querySelectorAll("input[type=range]").length===17,"institution-controls");
+          check(institution.querySelectorAll("input[type=checkbox]").length===7,"institution-gates");
+          check(institution.querySelectorAll('.mono-personal-presets[aria-label="Условия проверки"] button').length===6,"institution-presets");
+          check(institution.querySelectorAll('.mono-personal-presets[aria-label="Режим журнала"] button').length===3,"institution-log-modes");
+          check(institution.querySelectorAll('.mono-network-table table').length===2,"institution-tables");
+          check(institution.querySelectorAll('table').at(-1).querySelectorAll("tbody tr").length===30,"institution-log-days");
+          check(roots[7].querySelectorAll(".mono-income-formulas strong").length===6,"institution-formulas");
+          check(roots[7].querySelector("#validation"),"institution-validation");
+          const catalogue=parse(fs.readFileSync("dist-static/science/index.html","utf8"));
+          check(catalogue.querySelector('#scientific-models a.packet__overlay[href="/science/akis-network/"]'),"akis-network-main-catalogue");
           const doctoral=parse(fs.readFileSync("dist-static/science/doctoral/index.html","utf8"));
           for(const route of ["/science/akis-production/","/science/akis-operator/","/science/akis-interfirm/","/science/monograph/","/science/monograph-study/"]){
             check(doctoral.querySelectorAll(".pr-reading-list a").some(a=>a.getAttribute("href")===route),"doctoral-article-"+route);
