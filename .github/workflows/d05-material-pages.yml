@@ -1,4 +1,4 @@
-name: D05 T3 0.4 complete small-production development articles
+name: D05 T3 0.4 complete industry articles
 on:
   push:
     branches:
@@ -24,7 +24,7 @@ jobs:
       - name: Validate deliberate one-shot request
         shell: bash
         run: |
-          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.4.0-article-editorial-development-complete --revision site=9201eef8dd3452da6861f09fe7b34f58d00d1e6d --revision subject=792cdf8dd6b5ce04d0f83330d89192b4a1094a5f --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.4.0-article-editorial-industry-complete --revision site=1092ee077922c1af0640e4e8e292c0d9ad45b01c --revision subject=792cdf8dd6b5ce04d0f83330d89192b4a1094a5f --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
   linux:
     needs: admission
     runs-on: ubuntu-latest
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: 9201eef8dd3452da6861f09fe7b34f58d00d1e6d
+          ref: 1092ee077922c1af0640e4e8e292c0d9ad45b01c
           path: site
           fetch-depth: 190
           persist-credentials: false
@@ -81,18 +81,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "9201eef8dd3452da6861f09fe7b34f58d00d1e6d"
-          test "$(git -C site rev-parse 'HEAD^{tree}')" = "15fd8e14776375945547fabedc1e42c64d2f4e96"
-          test "$(git -C site rev-parse HEAD^)" = "e652858adaf85e0fb692525c128bc7b170ad5c04"
-          test "$(git -C site rev-parse 'HEAD^1^{tree}')" = "f10f5a3499a81e9a2f90715a7e23400eab85fe1b"
-          test "$(git -C site rev-parse HEAD^^)" = "0cbae38cb8abcd14aa686b809588c2142d5ad136"
-          test "$(git -C site rev-parse HEAD^^^)" = "5adac7b59804d03a78509b48c359a68ddfe3e98f"
-          test "$(git -C site rev-parse HEAD^^^^)" = "9348a820558a9bc89f0e5cf0c28d6c9f1f5f8f62"
-          test "$(git -C site rev-parse HEAD^^^^^)" = "c39b34a70618c138e10a9e866fb206ac5bb05a4d"
-          test "$(git -C site rev-parse HEAD^^^^^^)" = "e8758c84c3f8088ec13b40cfeb0886bf0e09f7f3"
-          test "$(git -C site rev-parse HEAD^^^^^^^)" = "c5472a0f7a7fbd9926d4ed972888bb28e65140fa"
-          test "$(git -C site rev-parse HEAD^^^^^^^^)" = "b10c6c923f58d6b6d7eed2bd78cb49d54fd30790"
-          test "$(git -C site rev-parse HEAD^^^^^^^^^)" = "522afeea3eb7c94f5d5a2f42c4dd4981beed42c1"
+          test "$(git -C site rev-parse HEAD)" = "1092ee077922c1af0640e4e8e292c0d9ad45b01c"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "1f7088b6b50cef0502a76d48a11be290c04c4c50"
+          test "$(git -C site rev-parse HEAD^)" = "9201eef8dd3452da6861f09fe7b34f58d00d1e6d"
+          test "$(git -C site rev-parse 'HEAD^1^{tree}')" = "15fd8e14776375945547fabedc1e42c64d2f4e96"
+          test "$(git -C site rev-parse HEAD^^)" = "e652858adaf85e0fb692525c128bc7b170ad5c04"
+          test "$(git -C site rev-parse HEAD^^^)" = "0cbae38cb8abcd14aa686b809588c2142d5ad136"
+          test "$(git -C site rev-parse HEAD^^^^)" = "5adac7b59804d03a78509b48c359a68ddfe3e98f"
+          test "$(git -C site rev-parse HEAD^^^^^)" = "9348a820558a9bc89f0e5cf0c28d6c9f1f5f8f62"
+          test "$(git -C site rev-parse HEAD^^^^^^)" = "c39b34a70618c138e10a9e866fb206ac5bb05a4d"
+          test "$(git -C site rev-parse HEAD^^^^^^^)" = "e8758c84c3f8088ec13b40cfeb0886bf0e09f7f3"
+          test "$(git -C site rev-parse HEAD^^^^^^^^)" = "c5472a0f7a7fbd9926d4ed972888bb28e65140fa"
+          test "$(git -C site rev-parse HEAD^^^^^^^^^)" = "b10c6c923f58d6b6d7eed2bd78cb49d54fd30790"
+          test "$(git -C site rev-parse HEAD^^^^^^^^^^)" = "522afeea3eb7c94f5d5a2f42c4dd4981beed42c1"
           test "$(git -C domain rev-parse HEAD)" = "792cdf8dd6b5ce04d0f83330d89192b4a1094a5f"
           test "$(git -C domain rev-parse 'HEAD^{tree}')" = "83feffb696eaa598eb36eb4da88096eebd0d640a"
           test "$(git -C assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
@@ -102,12 +103,14 @@ jobs:
           import subprocess,json
           def git(repo,*args):
               return subprocess.check_output(["git","-C",repo,*args],text=True).strip()
-          expected=set(["docs/product/ARTICLE_EDITORIAL_REVIEW_2026_12_02_RU.md","scripts/check-material-pages.ts","src/components/articles/ProductionArticlePractice.tsx","src/data/article-order-practice.ts","src/data/article-quality-practice.ts","src/data/article-development-practice.ts","src/data/article-practice.test.ts","src/data/article-practice.ts","src/data/materials.ts","src/routes/stati.$slug.tsx"])
+          expected=set(["docs/product/ARTICLE_EDITORIAL_REVIEW_2026_12_02_RU.md","scripts/check-material-pages.ts","src/components/articles/ProductionArticlePractice.tsx","src/data/article-order-practice.ts","src/data/article-quality-practice.ts","src/data/article-development-practice.ts","src/data/article-industry-practice.ts","src/data/article-practice.test.ts","src/data/article-practice.ts","src/data/materials.ts","src/routes/stati.$slug.tsx"])
           assert set(git("site","diff","--name-only","--no-renames","522afeea3eb7c94f5d5a2f42c4dd4981beed42c1","HEAD").splitlines())==expected
-          assert git("site","rev-parse","HEAD:src/data/article-practice.ts")=="ae8a0159b79e160e5c0652511f208c60f0314379"
+          assert git("site","rev-parse","HEAD:src/data/article-practice.ts")=="8e8833fe7eb8971c91e70d80506dd5bd772689c0"
           assert git("site","rev-parse","HEAD:src/data/article-order-practice.ts")=="18943e2f812cae8dc3eb8236d2832b0a065e941f"
           assert git("site","rev-parse","HEAD:src/data/article-quality-practice.ts")=="b0e8c69b3dea46a6469dbe1ded50ac92a7e93d72"
           assert git("site","rev-parse","HEAD:src/data/article-development-practice.ts")=="6ad48943e8fa088fcd994c38d82e66ce77d6c091"
+          assert git("site","rev-parse","HEAD:src/data/article-industry-practice.ts")=="b9ba615c798f63fd067185ec076d2402f6d4c60b"
+          assert set(git("site","diff","--name-only","--no-renames","9201eef8dd3452da6861f09fe7b34f58d00d1e6d","HEAD").splitlines())==expected-{"src/routes/stati.$slug.tsx","src/data/article-order-practice.ts","src/data/article-quality-practice.ts","src/data/article-development-practice.ts"}
           assert set(git("site","diff","--name-only","--no-renames","e652858adaf85e0fb692525c128bc7b170ad5c04","HEAD").splitlines())==expected-{"src/routes/stati.$slug.tsx","src/data/article-order-practice.ts","src/data/article-quality-practice.ts"}
           assert set(git("site","diff","--name-only","--no-renames","0cbae38cb8abcd14aa686b809588c2142d5ad136","HEAD").splitlines())==expected-{"src/routes/stati.$slug.tsx","src/data/article-order-practice.ts","src/data/article-quality-practice.ts"}
           assert set(git("site","diff","--name-only","--no-renames","5adac7b59804d03a78509b48c359a68ddfe3e98f","HEAD").splitlines())==expected-{"src/routes/stati.$slug.tsx","src/data/article-order-practice.ts","src/data/article-quality-practice.ts"}
@@ -133,9 +136,11 @@ jobs:
           gh api repos/Faust-S/knowledge/actions/runs/46967769871 >"$RUNNER_TEMP/d05-040-prior-planning.json"
           gh api repos/Faust-S/knowledge/actions/runs/46969460723 >"$RUNNER_TEMP/d05-040-prior-order.json"
           gh api repos/Faust-S/knowledge/actions/runs/46971719657 >"$RUNNER_TEMP/d05-040-prior-order-complete.json"
+          gh api repos/Faust-S/knowledge/actions/runs/46975886012 >"$RUNNER_TEMP/d05-040-prior-cooperation.json"
+          gh api repos/Faust-S/knowledge/actions/runs/46976747776 >"$RUNNER_TEMP/d05-040-prior-development.json"
           python3 - <<'PY'
           import os,json
-          for name,sha in [("hosting","c899800d796b9e364f02db0472e8ebed81a40823"),("protected","ad5c32f642accd0770d55a5fa1430d2b4d862ab9"),("editorial","84df672c564c2a7f56d67fbb7f069964614ce80c"),("planning","7aafa2495cb315bc154eede5c90e36460be4c344"),("order","6847603356b7e9498f23869d91e002e4bbd16fa1"),("order-complete","b3b5fdd5aac006e3b96812fe0eae85f549d713d5")]:
+          for name,sha in [("hosting","c899800d796b9e364f02db0472e8ebed81a40823"),("protected","ad5c32f642accd0770d55a5fa1430d2b4d862ab9"),("editorial","84df672c564c2a7f56d67fbb7f069964614ce80c"),("planning","7aafa2495cb315bc154eede5c90e36460be4c344"),("order","6847603356b7e9498f23869d91e002e4bbd16fa1"),("order-complete","b3b5fdd5aac006e3b96812fe0eae85f549d713d5"),("cooperation","29dc42c999b1cb86213768191701f366096cd215"),("development","419df039a873e8b3597ab9ba9a2ae1daa48b5680")]:
               r=json.load(open(os.environ["RUNNER_TEMP"]+"/d05-040-prior-"+name+".json"))
               assert r["head_sha"]==sha and r["status"]=="completed" and r["conclusion"]=="success"
           print("D05_ARTICLE_BASELINE_QUALIFICATION=PASS")
