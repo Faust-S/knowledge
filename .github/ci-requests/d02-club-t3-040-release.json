@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-t3-040-release",
+  "prepared_sha": "63e04e74f14b1eaa2189be5426bbefa6134d2cd4",
+  "profile": "t3-040-unified-cabinet-parity-20261202",
+  "revisions": {
+    "site": "58bf10161d6efa4c7283d30538f52b4164837363",
+    "subject": "3db06ce10c87848c5efa4ef8e80b23db6c976e1a",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "bli": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
