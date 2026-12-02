@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "16f861dbc2b9a2fed059c9b6e49dc2950d424fa5",
+  "inputs": {
+    "site_sha": "0068c62d3aa33728647c85d54b39138b542dbf29",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify revised scientific articles, comparative experiments, integrated reading blocks, and exact standalone HTML route handling."
+}
