@@ -33,6 +33,13 @@ def summarize(text, name, status):
         )
         # These fixed-format values contain no private paths or source text.
         out.extend(line for line in text.splitlines() if any(re.fullmatch(p, line) for p in patterns))
+    if name == 'DIST':
+        issue = r'(?:INDEX_SCOPE|INDEX_TERMS|INDEX_PHASE|INDEX_NAVIGATION|TERM_IDENTITY|TERM_TITLE|TERM_DEFINITION|TERM_EXPLANATION|TERM_EXAMPLE|TERM_BOUNDARY|TERM_FORMULA|TERM_ALIASES|TERM_TOPIC|TERM_RELATED|TERM_TOOL|TERM_SCENARIO|TERM_APPLICATION|TERM_SOURCES|TERM_SOURCE_LINK|TERM_LEGAL_CONTEXT|TERM_CANONICAL|DOCUMENT_UNAVAILABLE)'
+        patterns = (
+            r'D08_GLOSSARY_PUBLICATION=PASS terms=[0-9]{1,6} topics=[0-9]{1,4}',
+            r'D08_GLOSSARY_DOCUMENT_FAILURE path_sha256=[a-f0-9]{64} codes=' + issue + r'(?:,' + issue + r'){0,21}',
+        )
+        out.extend(line for line in text.splitlines() if any(re.fullmatch(p, line) for p in patterns))
     if status == '0':
         if name == 'ROUTE_TREE' and 'D08_ROUTE_TREE_REQUIRED_ROUTES=PASS' in text.splitlines():
             out.append('D08_ROUTE_TREE_REQUIRED_ROUTES=PASS')
