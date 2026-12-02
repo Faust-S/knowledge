@@ -26,7 +26,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: ff0ae37da2a022137c0688a6415b41f59eaa2d3c
+          ref: 3421d526e447e3eac9f49af7ae741c65de326bfa
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -53,7 +53,7 @@ jobs:
           echo 'ECONOMIC_EVIDENCE_SOURCE=PASS'
       - name: Verify exact source, publication test and canonical routes
         run: |
-          test "$(git rev-parse HEAD)" = 'ff0ae37da2a022137c0688a6415b41f59eaa2d3c'
+          test "$(git rev-parse HEAD)" = '3421d526e447e3eac9f49af7ae741c65de326bfa'
           echo 'SOURCE_IDENTITY=PASS'
           bun install --frozen-lockfile > "$RUNNER_TEMP/akis-static-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
