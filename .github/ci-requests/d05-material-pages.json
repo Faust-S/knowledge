@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-material-pages",
+  "prepared_sha": "49271d9b0816b78fe9b138a690ea850a9c91b2a1",
+  "profile": "0.4.0-article-editorial-order-preparation",
+  "revisions": {
+    "site": "c39b34a70618c138e10a9e866fb206ac5bb05a4d",
+    "subject": "792cdf8dd6b5ce04d0f83330d89192b4a1094a5f",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
