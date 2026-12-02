@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "75615844dbb50cd3eeaf4cb559be58b3eac00796",
+  "inputs": {
+    "site_sha": "a721cfa25a2e1848c764e7ba126627e036280826",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Full native build and static route checks require private site dependencies unavailable to the connector execution environment."
+}
