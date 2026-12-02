@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-material-pages",
+  "prepared_sha": "342b469ca51e0a928c828b90730985dacf937fa0",
+  "profile": "0.4.0-article-editorial-technology-batch-stock",
+  "revisions": {
+    "site": "0cbae38cb8abcd14aa686b809588c2142d5ad136",
+    "subject": "792cdf8dd6b5ce04d0f83330d89192b4a1094a5f",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
