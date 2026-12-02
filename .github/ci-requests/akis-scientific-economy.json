@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "akis-scientific-economy",
+  "prepared_sha": "a1627d8233224ce51607f5956c79cffaf21b819f",
+  "inputs": {
+    "site_sha": "e9624877275ea43f0b7652e71d2939c9b3c64371",
+    "science_sha": "d592036a99897de61d198a7e40b4806d9a786c6d",
+    "communication_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-firefox",
+    "whole_economy_sha": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  },
+  "reason": "Reconcile partial portfolio scope, parameter feedback, equal-date and horizon comparisons, and verify the existing scientific mathematical program with its whole-economy boundary."
+}
