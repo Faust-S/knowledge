@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "5aac9b6eea78bdab9b0159ca2116a2bac7ce96c2",
+  "inputs": {
+    "site_sha": "703c856283d7589e0a35b28a9dcb54d86db3f610",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Fix JSX syntax; qualify M07 M08 M10 evidence and risk corrections, cross-study model test, all twelve articles and static regression."
+}
