@@ -31,21 +31,23 @@ jobs:
         run: |
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d04-t3-training-detail-qualification \
-            --profile t3-040-product-regression-glossary-package43 \
-            --revision site=9209bbe610c6aba32ab7363aaa0ff6b783bc182b \
+            --profile t3-040-product-regression-glossary-package44 \
+            --revision site=a96039d4a7ae5f30db1397a080fe8bc12788e23a \
             --revision subject=57f189096304697c2d13d5a5b537f5ba73510d69 \
             --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
             --revision assistant=c638c055dd45f0ac48020a21eeda657381e88853 \
             --revision agent=1bc501fca3a69f4318b43e536f7df163d5a946ef
-      - name: Confirm existing authorized access to private source
+      - name: Verify the bounded Git read preflight against offline doubles
+        run: bash scripts/test-d04-private-source-git-preflight.sh
+      - name: Confirm existing authorized Git read access to private source
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
-        run: bash scripts/d04-private-source-preflight.sh D04_DOMEN_ACCESS Faust-S/bazmed.ru Faust-S/bazmed Faust-S/T3
+        run: bash scripts/d04-private-source-git-preflight.sh Faust-S/bazmed.ru Faust-S/bazmed Faust-S/T3
       - name: Checkout exact site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: 9209bbe610c6aba32ab7363aaa0ff6b783bc182b
+          ref: a96039d4a7ae5f30db1397a080fe8bc12788e23a
           token: ${{ secrets.DOMEN }}
           path: d04-private/site
           persist-credentials: false
@@ -75,8 +77,8 @@ jobs:
       - name: Verify immutable identities and canonical nutrition copies
         run: |
           set -euo pipefail
-          test "$(git -C d04-private/site rev-parse HEAD)" = "9209bbe610c6aba32ab7363aaa0ff6b783bc182b"
-          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "f24eb2b153aa427b07d3fafc11b4c36031e069fe"
+          test "$(git -C d04-private/site rev-parse HEAD)" = "a96039d4a7ae5f30db1397a080fe8bc12788e23a"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "ad409f6e50e3c72ba00b919e64fa555aafa7eca5"
           test "$(git -C d04-private/subject rev-parse HEAD)" = "57f189096304697c2d13d5a5b537f5ba73510d69"
           test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "106346ea4534e53bec3e910bbc8e0d46c550810d"
           test "$(git -C original-platform rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
@@ -162,6 +164,7 @@ jobs:
           p=json.load(open(sys.argv[1],encoding="utf-8"))
           assert len(p["cases"])==12 and sum(len(c["turns"]) for c in p["cases"])==17
           assert p["semanticReview"]=="NOT_REVIEWED" and p["modelAcceptance"] is False
+          assert p["sourceEncoding"]=="EXACT"
           assert all(0<len(t["prompt"])<=6000 for c in p["cases"] for t in c["turns"])
           print("D04_MODEL_TEST_PLAN=12/17")
           PY
@@ -373,18 +376,22 @@ jobs:
         run: |
           python tools/ci/verify_once_request.py `
             --repository Faust-S/knowledge --workflow d04-t3-training-detail-qualification `
-            --profile t3-040-product-regression-glossary-package43 `
-            --revision site=9209bbe610c6aba32ab7363aaa0ff6b783bc182b `
+            --profile t3-040-product-regression-glossary-package44 `
+            --revision site=a96039d4a7ae5f30db1397a080fe8bc12788e23a `
             --revision subject=57f189096304697c2d13d5a5b537f5ba73510d69 `
             --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 `
             --revision assistant=c638c055dd45f0ac48020a21eeda657381e88853 `
             --revision agent=1bc501fca3a69f4318b43e536f7df163d5a946ef
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Preserve canonical source line endings on the disposable Windows runner
+        run: |
+          git config --global core.autocrlf false
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: 9209bbe610c6aba32ab7363aaa0ff6b783bc182b
+          ref: a96039d4a7ae5f30db1397a080fe8bc12788e23a
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: d04-private/site
@@ -435,7 +442,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $pins = @(
-            @('site','9209bbe610c6aba32ab7363aaa0ff6b783bc182b','f24eb2b153aa427b07d3fafc11b4c36031e069fe'),
+            @('site','a96039d4a7ae5f30db1397a080fe8bc12788e23a','ad409f6e50e3c72ba00b919e64fa555aafa7eca5'),
             @('assistant','c638c055dd45f0ac48020a21eeda657381e88853','c74970ba93081b626db022d89a1e68ca6d0a4246'),
             @('agent','1bc501fca3a69f4318b43e536f7df163d5a946ef','70243c6f2e57183852170ab4159e9cef4da9ca12')
           )
@@ -462,7 +469,22 @@ jobs:
           $report = Join-Path $env:RUNNER_TEMP 'd04-native-answer-private.json'
           python (Join-Path $site 'qualification/run-d04-native-answer-qualification.py') --agent $agent --assistant $assistant --report $report *> $log
           $rc = $LASTEXITCODE
-          Get-Content -LiteralPath $log | Where-Object { $_ -cmatch '^D04_MODEL_(WEIGHTS=VERIFIED|GENERATED=[0-9]+/17|REFERENCES_MATCH=[0-9]+|REFERENCE_MISMATCH=[0-9]+|NO_REFERENCES=[0-9]+|EMPTY=[0-9]+|SEMANTIC_REVIEW=NOT_REVIEWED|PRODUCT_ACCEPTED=false|NATIVE=FAIL)$' }
+          Get-Content -LiteralPath $log | Where-Object { $_ -cmatch '^D04_MODEL_(WEIGHTS=VERIFIED|GENERATED=[0-9]+/17|REFERENCES_MATCH=[0-9]+|REFERENCE_MISMATCH=[0-9]+|NO_REFERENCES=[0-9]+|EMPTY=[0-9]+|SEMANTIC_REVIEW=NOT_REVIEWED|PRODUCT_ACCEPTED=false|NATIVE=FAIL|PLAN=PASS|SOURCE_ENCODING=(EXACT|CRLF_CHECKOUT)|STAGE=(ARGUMENTS|PLAN|ENVIRONMENT|AGENT_IMPORT|AGENT_CORE|RUNTIME_INSTALL|MODEL_DOWNLOAD|MODEL_BINDING|PROVIDER_READY|FOLLOWUP|INVOKE|IDENTITY|INSPECT|REPORT)|FAILURE_STAGE=(ARGUMENTS|PLAN|ENVIRONMENT|AGENT_IMPORT|AGENT_CORE|RUNTIME_INSTALL|MODEL_DOWNLOAD|MODEL_BINDING|PROVIDER_READY|FOLLOWUP|INVOKE|IDENTITY|INSPECT|REPORT)|FAILURE_KIND=[A-Z_]{1,40}|TURN_FAILURE=[A-Z_]{1,30}:[A-Z_]{1,40})
+          if ($rc -ne 0) { exit $rc }
+          if (-not (Test-Path -LiteralPath $report -PathType Leaf)) { throw 'D04_MODEL_REPORT_MISSING' }
+          Write-Output 'D04_MODEL_REAL_NATIVE_GENERATION=PASS'
+          Write-Output 'D04_MODEL_BROWSER=NOT_RUN'
+      - name: Erase private test inputs and reports
+        if: always()
+        run: |
+          foreach ($name in @('d04-native-install.log','d04-native-answer.log','d04-native-answer-private.json')) {
+            $path = Join-Path $env:RUNNER_TEMP $name
+            if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
+          }
+          $private = Join-Path $env:GITHUB_WORKSPACE 'd04-private'
+          if (Test-Path -LiteralPath $private) { Remove-Item -LiteralPath $private -Recurse -Force }
+          Write-Output 'D04_MODEL_PUBLIC_TRANSCRIPTS=NONE'
+ }
           if ($rc -ne 0) { exit $rc }
           if (-not (Test-Path -LiteralPath $report -PathType Leaf)) { throw 'D04_MODEL_REPORT_MISSING' }
           Write-Output 'D04_MODEL_REAL_NATIVE_GENERATION=PASS'
