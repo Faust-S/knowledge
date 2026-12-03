@@ -195,12 +195,14 @@ spatial_expected={
     "spatial-single-table":(1,{"mood":"amber","horizonPercent":45,"vanishingPercent":55,"items":[{"objectId":"table","side":"left","depth":"near","size":"medium","mirror":True}]}),
     "spatial-city-accent":(3,{"mood":"blue","horizonPercent":40,"vanishingPercent":50,"items":[{"objectId":"tram","side":"left","depth":"near","size":"medium","mirror":False},{"objectId":"pine","side":"right","depth":"far","size":"small","mirror":False},{"objectId":"lantern","side":"center","depth":"middle","size":"small","mirror":False}]})
 }
-spatial_checks={"authorParameters","bounds","depthOrder","basePreserved","visibleChange","undo","originUnchanged"}
+spatial_checks={"authorParameters","paletteApplied","bounds","depthOrder","basePreserved","visibleChange","undo","originUnchanged"}
 spatial_failures={"missing_reply","spatial_context","spatial_packet","spatial_native","native_preview"}
 
 def summarize_spatial(case,exchanges):
     cid=case["caseId"]
     base,expected_params=spatial_expected[cid]
+    palette_mode="atmosphere" if cid=="spatial-city-accent" else "catalogue"
+    assert case["paletteMode"]==palette_mode and count(case["paletteAdaptedObjects"]) is not None
     assert len(exchanges)==1 and exchanges[0]["step"]=="spatial-design"
     assert exchanges[0]["retryIndex"]==0 and exchanges[0]["canvasBound"] is None and exchanges[0]["primitiveOnly"] is None
     checks=checks_for(case,spatial_checks)
@@ -226,19 +228,22 @@ def summarize_spatial(case,exchanges):
         assert checks["authorParameters"]==(params==expected_params)
         assert checks["visibleChange"]==(case["visibleChanged"]>0)
         assert case["objects"]==len(params["items"]) and 0<case["operations"]<=384 and 1<=case["createdLayers"]<=case["objects"]
+        assert 0<=case["paletteAdaptedObjects"]<=case["objects"]
+        if checks["paletteApplied"]:
+            assert case["paletteAdaptedObjects"]==(case["objects"] if palette_mode=="atmosphere" else 0)
         assert case["passed"]==all(checks.values())
     else:
         assert params is None and case.get("failure") in spatial_failures and not case["passed"]
-        assert all(case[k]==0 for k in ("operations","objects","createdLayers","visibleChanged"))
+        assert all(case[k]==0 for k in ("operations","objects","createdLayers","visibleChanged","paletteAdaptedObjects"))
         assert metrics["painted"]==(76800 if base==3 else 0)
         assert not any(checks[k] for k in spatial_checks-{"originUnchanged"})
     emit("D09_REAL_SPATIAL_CHOICE",{"case":cid,"nativeAccepted":case["nativeAccepted"],"passed":case["passed"],"checks":checks,"metrics":metrics,
-         **{k:case[k] for k in ("operations","objects","baseLayers","createdLayers","visibleChanged")},"parameters":params,"failure":case.get("failure"),"exchange":exchanges[0],
+         **{k:case[k] for k in ("operations","objects","baseLayers","createdLayers","visibleChanged","paletteMode","paletteAdaptedObjects")},"parameters":params,"failure":case.get("failure"),"exchange":exchanges[0],
          "renderedBy":"EXISTING_NATIVE_SPATIAL_TOOLS","artisticQuality":"NOT_REVIEWED"})
 
 def summary(path,mode):
     data=read(path)
-    assert data["model"]==os.environ["MODEL_ALIAS"] and data["assistantVersion"]=="1.1.76"
+    assert data["model"]==os.environ["MODEL_ALIAS"] and data["assistantVersion"]=="1.1.77"
     assert data["mode"]==mode and data["responseFormat"]=="json_schema" and data["browserExecuted"] is False and data["seed"]==42
     assert data.get("drawingBounds")=="canvas"
     assert data["temperature"]==0.2 and data["maxTokens"]==4096 and probe_ok(data.get("schemaProbe"))

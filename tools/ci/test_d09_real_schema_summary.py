@@ -25,7 +25,7 @@ def exchange(step):
 
 
 def report(mode, cases):
-    return {"model": MODEL, "assistantVersion": "1.1.76", "mode": mode, "drawingBounds": "canvas",
+    return {"model": MODEL, "assistantVersion": "1.1.77", "mode": mode, "drawingBounds": "canvas",
             "responseFormat": "json_schema", "browserExecuted": False,
             "seed": 42, "temperature": 0.2, "maxTokens": 4096,
             "autonomousArtwork": False, "schemaProbe": copy.deepcopy(PROBE),
@@ -87,6 +87,7 @@ def spatial():
     for cid,(base,params) in gate.spatial_expected.items():
         cases.append({"caseId":cid,"nativeAccepted":True,"passed":True,"checks":dict.fromkeys(gate.spatial_checks,True),
             "parameters":copy.deepcopy(params),"operations":62,"objects":len(params["items"]),"baseLayers":base,"createdLayers":1,"visibleChanged":5000,
+            "paletteMode":"atmosphere" if cid=="spatial-city-accent" else "catalogue","paletteAdaptedObjects":len(params["items"]) if cid=="spatial-city-accent" else 0,
             "metrics":{"painted":76800 if base==3 else 5000,"total":76800,"colors":32,"layers":base+1,"strongEdges":100},
             "exchanges":[exchange("spatial-design")]})
     return report("spatial-design",cases)
@@ -344,6 +345,18 @@ class SummaryTests(unittest.TestCase):
         self.check_report(data,False)
         data=spatial()
         data["cases"][1]["visibleChanged"]=0
+        self.check_report(data,False)
+
+    def test_spatial_palette_mode_is_explicit_and_consistent(self):
+        data=spatial()
+        self.assertIn('"paletteAdaptedObjects":3',self.check_report(data))
+        data["cases"][1]["paletteAdaptedObjects"]=0
+        self.check_report(data,False)
+        data=spatial()
+        data["cases"][0]["paletteMode"]="atmosphere"
+        self.check_report(data,False)
+        data=spatial()
+        data["cases"][1]["checks"]["paletteApplied"]=False
         self.check_report(data,False)
 
     def test_spatial_report_rejects_extra_item_fields(self):
