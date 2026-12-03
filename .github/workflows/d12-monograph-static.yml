@@ -57,7 +57,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-monograph-static","workflow")
           require(r["prepared_sha"]==prepared,"prepared-sha")
-          require(r["inputs"]=={"site_sha":"caf98e6713eee6cb08e8c5d5750cfdae7eb800bb","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
+          require(r["inputs"]=={"site_sha":"d2ef773939154bea139db5694d71c57f9158b0bd","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
           print("CI_REQUEST=PASS")
           PY
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: caf98e6713eee6cb08e8c5d5750cfdae7eb800bb
+          ref: d2ef773939154bea139db5694d71c57f9158b0bd
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -77,7 +77,7 @@ jobs:
           bun-version: latest
       - name: Exact source and dependency identity
         run: |
-          test "$(git rev-parse HEAD)" = 'caf98e6713eee6cb08e8c5d5750cfdae7eb800bb'
+          test "$(git rev-parse HEAD)" = 'd2ef773939154bea139db5694d71c57f9158b0bd'
           test -f scripts/check-monograph-study.test.mjs
           bun install --frozen-lockfile > "$RUNNER_TEMP/monograph-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
@@ -360,6 +360,23 @@ jobs:
           check(doctoral.textContent.includes("Версия 0.7.41"),"doctoral-version");
           for(const route of ["/science/akis-production/","/science/akis-operator/","/science/akis-interfirm/","/science/monograph/","/science/monograph-study/"]){
             check(doctoral.querySelectorAll(".pr-reading-list a").some(a=>a.getAttribute("href")===route),"doctoral-article-"+route);
+          }
+          for(const [key,version] of [["model","0.5.6"],["economics","0.4.2"],["network","0.2.1"]]) {
+            const route="/science/akis-"+key+"/";
+            const model=parse(fs.readFileSync("dist-static"+route+"index.html","utf8"));
+            check(model.querySelector("[data-akis-model-version]")?.textContent.trim()==="v. "+version,"model-version-"+key);
+            check(catalogue.querySelector('a.model-row[href="'+route+'"] .model-meta')?.textContent.includes("v. "+version),"model-catalogue-version-"+key);
+            const hub=parse(fs.readFileSync("dist-static/science/akis/index.html","utf8"));
+            check(hub.textContent.includes("v. "+version),"hub-version-"+key);
+            check(model.querySelectorAll('script[type="application/ld+json"]').some(s=>{try{return JSON.parse(s.textContent).version===version}catch{return false}}),"schema-version-"+key);
+          }
+          for(const [route,h3count] of [["about",3],["competencies",5]]){
+            const profile=parse(fs.readFileSync("dist-static/"+route+"/index.html","utf8"));
+            const main=profile.querySelector("main.author-profile");
+            check(Boolean(main),"profile-desktop-scope-"+route);
+            check(main.querySelectorAll(".page-head h1").length===1,"profile-title-"+route);
+            check(main.querySelectorAll(".section-label h2").length>=8,"profile-sections-"+route);
+            check(main.querySelectorAll("h3").filter(h=>h.getAttribute("style")?.includes("var(--author-heading-h3,")).length>=h3count,"profile-subheading-scale-"+route);
           }
           console.log("MONOGRAPH_STATIC_ASSERTIONS="+n);
           console.log("MONOGRAPH_STATIC=PASS");
