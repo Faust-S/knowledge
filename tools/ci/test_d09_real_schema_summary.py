@@ -25,7 +25,7 @@ def exchange(step):
 
 
 def report(mode, cases):
-    return {"model": MODEL, "assistantVersion": "1.1.74", "mode": mode, "drawingBounds": "canvas",
+    return {"model": MODEL, "assistantVersion": "1.1.75", "mode": mode, "drawingBounds": "canvas",
             "responseFormat": "json_schema", "browserExecuted": False,
             "seed": 42, "temperature": 0.2, "maxTokens": 4096,
             "autonomousArtwork": False, "schemaProbe": copy.deepcopy(PROBE),
@@ -72,6 +72,16 @@ def painting():
         "exchanges": [{**exchange(step), "contextId": "station-"+step, **({"techniqueId": "sky-ramp"} if step=="stage-1" else {})} for step in main + guided]}]), "stageRetries": 1, "stageRecovery": "simplify", "techniqueGuidance": "library"}
 
 
+def scenes():
+    cases=[]
+    for cid,(total,params) in gate.scene_expected.items():
+        cases.append({"caseId":cid,"nativeAccepted":True,"passed":True,"checks":dict.fromkeys(gate.scene_checks,True),
+            "parameters":copy.deepcopy(params),"operations":110,"objects":2*params["lampsPerSide"],
+            "metrics":{"painted":total,"total":total,"colors":32,"layers":2+int(params["shadows"])+int(params["reflections"]),"strongEdges":100},
+            "exchanges":[exchange("scene-design")]})
+    return report("scene-design",cases)
+
+
 class SummaryTests(unittest.TestCase):
     def check_report(self, data, passed=True):
         with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, {"MODEL_ALIAS": MODEL}):
@@ -86,8 +96,8 @@ class SummaryTests(unittest.TestCase):
                         gate.summary(path, data["mode"])
             return output.getvalue()
 
-    def test_all_three_report_modes(self):
-        for data in [commands(), critiques(), painting()]:
+    def test_all_four_report_modes(self):
+        for data in [commands(), critiques(), painting(), scenes()]:
             with self.subTest(mode=data["mode"]):
                 self.assertIn('"allPassed":true', self.check_report(data))
 
@@ -275,6 +285,36 @@ class SummaryTests(unittest.TestCase):
         self.check_report(data,False)
         data=critiques()
         data["cases"][0]["exchanges"][0]["canvasBound"]=True
+        self.check_report(data,False)
+
+    def test_native_scene_reports_do_not_claim_autonomous_artwork(self):
+        data=scenes()
+        output=self.check_report(data)
+        self.assertIn('"renderedBy":"EXISTING_NATIVE_SCENE_TOOL"',output)
+        self.assertIn('"allPassed":true',output)
+        data["autonomousArtwork"]=True
+        self.check_report(data,False)
+
+    def test_valid_but_wrong_scene_parameters_not_accepted(self):
+        data=scenes()
+        case=data["cases"][0]
+        case["parameters"]["mood"]="rose"
+        self.check_report(data,False)
+        case["checks"]["authorParameters"]=False
+        case["passed"]=False
+        self.assertIn('"allPassed":false',self.check_report(data,False))
+
+    def test_scene_rejects_extra_parameters_in_report(self):
+        data=scenes()
+        data["cases"][0]["parameters"]["private"]="not allowed"
+        self.check_report(data,False)
+
+    def test_scene_checks_full_coverage_and_native_object_count(self):
+        data=scenes()
+        data["cases"][0]["metrics"]["painted"]-=1
+        self.check_report(data,False)
+        data=scenes()
+        data["cases"][0]["objects"]+=1
         self.check_report(data,False)
 
     def test_incomplete_painting_not_counted_as_success(self):

@@ -3,7 +3,7 @@ import json,os,re,sys
 def read(path):
     with open(path,encoding="utf-8") as f:
         return json.load(f)
-steps={"plan","stage-1","stage-2","stage-3","stage-4","stage-5","refine","critique","guided-refine","recritique"}
+steps={"scene-design","plan","stage-1","stage-2","stage-3","stage-4","stage-5","refine","critique","guided-refine","recritique"}
 codes={"missing_reply","json_unreadable","source_limit","context_or_envelope","plan_tasks","critique_coverage","critique_findings","critique_item_fields","critique_criterion","critique_status","critique_reason","critique_evidence_shape","critique_evidence_required","critique_evidence_id","critique_evidence_duplicate","critique_correction","layer_fields","layer_revision","layer_budget","command_fields","command_geometry","command_color","command_budget","object_geometry","perspective_geometry","expanded_budget","composite_palette","no_change","focus_violation","other"}
 expected={"focus-correct":{"goal":"met","stage":"met","note":"uncertain"},"focus-missing":{"goal":"needs_work","stage":"needs_work","note":"uncertain"},"focus-spill":{"goal":"met","stage":"needs_work","note":"uncertain"}}
 counts={"focus-correct":(1,0),"focus-missing":(0,1),"focus-spill":(1,1)}
@@ -48,7 +48,7 @@ def exchange(row):
             "finish":enum(row.get("finishReason"),{"stop","length","tool_calls","content_filter","function_call"}),
             "failureKind":enum(row.get("failureKind"),failures) if row.get("failureKind") else None,"httpStatus":count(row.get("httpStatus")),"sent":flag(row.get("sent")),
             **{k:count(row.get(k)) for k in ("contextChars","serializedContextChars","taskChars","mergedChars","promptChars","promptTokens","completionTokens")},
-            "structure":{"kind":enum(shape.get("kind"),{"plan","critique","drawing"}),"format":enum(shape.get("format"),{"empty","oversized","invalid","json","fenced-json"}),
+            "structure":{"kind":enum(shape.get("kind"),{"plan","critique","drawing","scene"}),"format":enum(shape.get("format"),{"empty","oversized","invalid","json","fenced-json"}),
             **{k:flag(shape.get(k)) for k in ("object","schemaMatches","contextMatches")},
             **{k:count(shape.get(k)) for k in ("characters","unexpectedFields","missingFields","itemCount","operationCount","invalidItems")}}}
 def attempt(row):
@@ -152,14 +152,53 @@ def technique_trace(rows,passed):
         assert selected
     return {"mode":"library","delivered":len(selected),"distinct":len(set(selected)),"ids":selected}
 
+scene_expected={
+    "night-wet-alley":(76800,{"mood":"blue","horizonPercent":40,"vanishingPercent":50,"lampsPerSide":2,"shadows":False,"reflections":True,"shadowDirection":"right"}),
+    "rose-dry-alley":(589824,{"mood":"rose","horizonPercent":40,"vanishingPercent":50,"lampsPerSide":3,"shadows":True,"reflections":False,"shadowDirection":"left"})
+}
+scene_checks={"authorParameters","coverage","palette","layers","undo","originUnchanged"}
+scene_failures={"missing_reply","scene_packet","scene_context","scene_native","native_preview"}
+
+def summarize_scene(case,exchanges):
+    cid=case["caseId"]
+    total,expected_params=scene_expected[cid]
+    assert len(exchanges)==1 and exchanges[0]["step"]=="scene-design"
+    assert exchanges[0]["retryIndex"]==0 and exchanges[0]["canvasBound"] is None and exchanges[0]["primitiveOnly"] is None
+    checks=checks_for(case,scene_checks)
+    metrics=case["metrics"]
+    assert set(metrics)=={"painted","total","colors","layers","strongEdges"} and all(count(v) is not None for v in metrics.values())
+    assert metrics["total"]==total and 0<=metrics["painted"]<=total
+    assert type(case["nativeAccepted"]) is bool and type(case["passed"]) is bool
+    assert count(case["operations"]) is not None and count(case["objects"]) is not None
+    params=case.get("parameters")
+    if case["nativeAccepted"]:
+        assert case.get("failure") is None
+        assert isinstance(params,dict) and set(params)==set(expected_params)
+        assert params["mood"] in {"blue","rose","amber"} and params["shadowDirection"] in {"left","right"}
+        for key,lo,hi in (("horizonPercent",30,55),("vanishingPercent",35,65),("lampsPerSide",2,3)):
+            assert type(params[key]) is int and lo<=params[key]<=hi
+        assert type(params["shadows"]) is bool and type(params["reflections"]) is bool
+        assert checks["authorParameters"]==(params==expected_params)
+        assert checks["coverage"]==(metrics["painted"]==total) and checks["palette"]==(metrics["colors"]>=6)
+        assert checks["layers"]==(metrics["layers"]==2+int(params["shadows"])+int(params["reflections"]))
+        assert case["objects"]==2*params["lampsPerSide"] and 0<case["operations"]<=384
+        assert case["passed"]==all(checks.values())
+    else:
+        assert params is None and case.get("failure") in scene_failures and not case["passed"]
+        assert case["operations"]==0 and case["objects"]==0 and metrics["painted"]==0
+        assert not any(checks[k] for k in scene_checks-{"originUnchanged"})
+    emit("D09_REAL_SCENE_CHOICE",{"case":cid,"nativeAccepted":case["nativeAccepted"],"passed":case["passed"],"checks":checks,"metrics":metrics,
+         "operations":case["operations"],"objects":case["objects"],"parameters":params,"failure":case.get("failure"),"exchange":exchanges[0],
+         "renderedBy":"EXISTING_NATIVE_SCENE_TOOL","artisticQuality":"NOT_REVIEWED"})
+
 def summary(path,mode):
     data=read(path)
-    assert data["model"]==os.environ["MODEL_ALIAS"] and data["assistantVersion"]=="1.1.74"
+    assert data["model"]==os.environ["MODEL_ALIAS"] and data["assistantVersion"]=="1.1.75"
     assert data["mode"]==mode and data["responseFormat"]=="json_schema" and data["browserExecuted"] is False and data["seed"]==42
     assert data.get("drawingBounds")=="canvas"
     assert data["temperature"]==0.2 and data["maxTokens"]==4096 and probe_ok(data.get("schemaProbe"))
     cases=data["cases"]
-    expected_ids=command_expected if mode=="command-diagnostic" else expected if mode=="diagnostic" else {"station-night":True}
+    expected_ids=scene_expected if mode=="scene-design" else command_expected if mode=="command-diagnostic" else expected if mode=="diagnostic" else {"station-night":True}
     assert len(cases)==len(expected_ids) and sorted(row["caseId"] for row in cases)==sorted(expected_ids)
     if mode!="compare":
         assert data["autonomousArtwork"] is False
@@ -179,7 +218,9 @@ def summary(path,mode):
         all_verified=all_verified and bool(exchanges) and all(row["replyVerified"] and row["sent"] is True and row["schemaBound"] and row["schemaConformant"] is True for row in exchanges)
         assert type(case["passed"]) is bool
         all_passed=all_passed and case["passed"]
-        if mode=="command-diagnostic":
+        if mode=="scene-design":
+            summarize_scene(case,exchanges)
+        elif mode=="command-diagnostic":
             assert len(exchanges)==1 and exchanges[0]["step"]=="stage-1"
             checks=checks_for(case,command_checks)
             metrics={k:count(case.get(k)) for k in ("expectedChanged","visibleChanged","wrongVisiblePixels","wrongTargetLayerPixels")}
@@ -218,5 +259,5 @@ if __name__=="__main__":
     if sys.argv[1]=="probe":
         probe_report(sys.argv[2])
     else:
-        assert sys.argv[2] in {"command-diagnostic","diagnostic","compare"}
+        assert sys.argv[2] in {"command-diagnostic","diagnostic","compare","scene-design"}
         summary(sys.argv[1],sys.argv[2])
