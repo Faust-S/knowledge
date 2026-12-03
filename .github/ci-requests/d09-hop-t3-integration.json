@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "430d1b38943a798ca618b62ef4614f21d8cf13c1",
+  "profile": "hop-real-qwen3-primitive-recovery-1-1-74",
+  "revisions": {
+    "site": "d87370a7c5c4e091f19f0d9fc2e3aadc5c26f350",
+    "subject": "ec99b1008451667e827b70a64548b6c5da9fb0f6",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
