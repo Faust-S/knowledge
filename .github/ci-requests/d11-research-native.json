@@ -1,0 +1,7 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "3edab66ce800f9f4f9271e2c6d49ef992ec2430f",
+  "domain_sha": "44b6f7db12f26a063a265537511c0d14ecf1bfce",
+  "profile": "Q34_NATIVE_EVENT_LOSS",
+  "reason": "Original public dependency unavailable locally"
+}
