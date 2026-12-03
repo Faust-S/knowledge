@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d06-dependency-repair-plan",
+  "site": "95b36c951d6400062c87858e9aa68778495c24c6",
+  "siteTree": "4c863e3e1261bfa947b179d79dd2528bc649e882",
+  "profile": "locked-public-npm-dependency-review",
+  "attempt": 1,
+  "prepared": "1e907770fd9b325159be7d4388daf173f90157bd"
+}
