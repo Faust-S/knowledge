@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-node-ssr-dependency-resolution",
+  "prepared_sha": "a8dbf9ad33c7218eb4b8f3f2d6aa5595788f1fe9",
+  "profile": "0.4.0-node-ssr-dependency-resolution",
+  "revisions": {
+    "site": "e3688bb177086287ac46e3c224978312d2d4dc29"
+  }
+}
