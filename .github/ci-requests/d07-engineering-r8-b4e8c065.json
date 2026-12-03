@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 exact release qualification of synchronized order reviews and current journal observers",
+  "site": "b4e8c065da3689eec4f289f1571563adf165f44c",
+  "domain": "5ff402ef993d72f5765950994c1cce0e45f3461b",
+  "siteTree": "5cf932ad98f65a999dc4dcddefdf0a4ea58f89d7",
+  "domainTree": "609711c7407c80b7dd0079c1da2ae1b50b157678",
+  "scope": "engineering-qualification",
+  "publish": false
+}
