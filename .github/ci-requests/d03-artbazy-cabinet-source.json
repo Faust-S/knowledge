@@ -1,0 +1,20 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "b078b4e89c3ef6c87b631a5209500a450691baa7",
+  "site": "6296f82415e474159dadf73ff10ce71d7b3ab686",
+  "siteTree": "a26aa1f0c8a20087092fe216dd11660c2f5e3943",
+  "subject": "a0e0bee435f9640c8434b29235bf2fa81a79c3b9",
+  "skills": "43786144619d9ca87d3082b00e1f4041cff6bfda",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "d06Cost": "162bc31cf246ed5969a8df572de01ba6eaaa95df",
+  "d07Work": "a43b73bf5a512fd431e3c4221eb0a63d352ab999",
+  "d11Economics": "b38fcd3d32b92de6c2d9527bc514f9958cc17af5",
+  "d08Plan": "9004029859ebd69388bb7c7efc35f0892b8c70bd",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify 423 typed and 24 related calculator routes; event ticket sales and refunds, expected attendance, conservative capacity, full event expenses, sponsorship, exact feasible integer break-even and margin thresholds, and historical linked calculation continuation."
+}
