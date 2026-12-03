@@ -2,9 +2,9 @@ name: D07 dependency patch qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-dependency-patch/c3cabb01006a2109dad7fb421d611364b6e5edbe'
+      - 'ci/once/d07-dependency-patch-r2/c3cabb01006a2109dad7fb421d611364b6e5edbe'
     paths:
-      - '.github/ci-requests/d07-dependency-patch-c3cabb01.json'
+      - '.github/ci-requests/d07-dependency-patch-r2-c3cabb01.json'
 permissions:
   contents: read
 concurrency:
@@ -26,11 +26,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-dependency-patch-c3cabb01.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-dependency-patch-r2-c3cabb01.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-dependency-patch-c3cabb01.json', encoding='utf-8') as f:
-              assert json.load(f)==json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 compatible dependency security patch proposal","site":"c3cabb01006a2109dad7fb421d611364b6e5edbe","siteTree":"730f92db7a54cb2e9418d20bf0cc7179cd5ed6fa","scope":"dependency-lock-only","publish":false}')
+          with open('.github/ci-requests/d07-dependency-patch-r2-c3cabb01.json', encoding='utf-8') as f:
+              assert json.load(f)==json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 security dependency lock candidate with bounded public registry delta","site":"c3cabb01006a2109dad7fb421d611364b6e5edbe","siteTree":"730f92db7a54cb2e9418d20bf0cc7179cd5ed6fa","scope":"dependency-lock-only","publish":false}')
           PY
       - uses: actions/checkout@v4
         with:
@@ -78,6 +78,13 @@ jobs:
           rc=$?
           set -e
           echo D07_PATCH_RESOLVER_EXIT=$rc
+          # Allow a second remediation pass for root constraints only.
+          # Candidate remains isolated until source compatibility is qualified.
+          set +e
+          timeout 180s bun audit fix --latest --ignore-scripts --json > "$RUNNER_TEMP/d07-fix-latest.json" 2>"$RUNNER_TEMP/d07-fix-latest.log"
+          extra=$?
+          set -e
+          echo D07_PATCH_LATEST_EXIT=$extra
           set +e
           bun audit --json > "$RUNNER_TEMP/d07-audit-after.json" 2>"$RUNNER_TEMP/d07-audit-after.log"
           audit=$?
@@ -100,8 +107,10 @@ jobs:
                       assert re.fullmatch(r'(?:@[a-z0-9._-]+/)?[a-z0-9._-]+',p)
                       assert re.fullmatch(r'[0-9A-Za-z.~^<>=|* +_-]+',v)
                       print('D07_PATCH_RANGE='+json.dumps({'group':group,'package':p,'from':before[p],'to':v}))
-          report=json.loads((root/'d07-fix-report.json').read_text())
-          assert isinstance(report,dict) and 'remaining' in report
+          first=json.loads((root/'d07-fix-report.json').read_text())
+          report=json.loads((root/'d07-fix-latest.json').read_text())
+          assert all(isinstance(x,dict) and 'remaining' in x for x in (first,report))
+          print('D07_PATCH_FIRST='+json.dumps({k:v for k,v in first.items() if k in ('fixed','remaining','dryRun') and isinstance(v,(int,bool))}))
           print('D07_PATCH_RESULT='+json.dumps({k:v for k,v in report.items() if k in ('fixed','remaining','dryRun') and isinstance(v,(int,bool))}))
           for key in ('blocked','unfixable','unmatched','unaudited'):
               val=report.get(key)
@@ -162,7 +171,31 @@ jobs:
             }
             diff.push({kind:"package",key,value});
           }
-          if(diff.length>200||Buffer.byteLength(JSON.stringify(diff))>120000)throw Error("D07_LOCK_DELTA_LIMIT");
+          const size=Buffer.byteLength(JSON.stringify(diff));
+          console.log("D07_LOCK_DELTA_SHAPE="+JSON.stringify({rows:diff.length,bytes:size,packagesBefore:Object.keys(old.packages).length,packagesAfter:Object.keys(next.packages).length}));
+          if(diff.length>750||size>300000)throw Error("D07_LOCK_DELTA_LIMIT");
+          // Confirm the public registry publication dates of each newly introduced version.
+          // Preserve the existing 24-hour supply-chain boundary.
+          const oldVersions=new Set(Object.values(old.packages).map(row=>row[0]));
+          const changedVersions=[...new Set(diff.filter(row=>row.kind==="package"&&row.value&&!oldVersions.has(row.value[0])).map(row=>row.value[0]))];
+          const groups=new Map();
+          for(const id of changedVersions){
+            const at=id.lastIndexOf("@"),name=id.slice(0,at),version=id.slice(at+1);
+            if(!groups.has(name))groups.set(name,[]);
+            groups.get(name).push(version);
+          }
+          let verified=0;
+          for(const [name,versions] of groups){
+            const response=await fetch("https://registry.npmjs.org/"+encodeURIComponent(name),{signal:AbortSignal.timeout(15000),redirect:"error"});
+            if(!response.ok)throw Error("D07_LOCK_REGISTRY_UNAVAILABLE");
+            const info=await response.json();
+            for(const v of versions){
+              const published=Date.parse(info.time?.[v]??"");
+              if(!Number.isFinite(published)||Date.now()-published<86400000)throw Error("D07_LOCK_RELEASE_AGE");
+              verified++;
+            }
+          }
+          console.log("D07_LOCK_VERSION_AGE_VERIFIED="+verified);
           for(const row of diff)console.log("D07_LOCK_DELTA="+JSON.stringify(row));
           console.log("D07_LOCK_DELTA_COUNT="+diff.length);
           console.log("D07_LOCK_CANONICAL_SHA256="+createHash("sha256").update(text(next)).digest("hex"));
