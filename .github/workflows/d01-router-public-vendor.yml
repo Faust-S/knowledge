@@ -1,0 +1,38 @@
+name: D01 reproducible public Router vendor
+on:
+  push:
+    branches:
+      - 'ci/once/d01-router-public-vendor/**'
+    paths:
+      - '.github/ci-requests/d01-router-public-vendor.json'
+permissions:
+  contents: read
+jobs:
+  vendor:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      CI: 'true'
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact public-only generation request
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-router-public-vendor --profile learn-public-router-vendor --revision probe=354d2848352ef76e7ffdeb897bda829d07ab458c
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Rebuild only public library and report exact bytes
+        working-directory: tools/ci/router-public-vendor
+        shell: bash
+        run: |
+          set -euo pipefail
+          node check-lock.mjs --audit
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org >"$RUNNER_TEMP/router-public-install.log" 2>&1
+          node generate.mjs
+      - name: Remove temporary installation
+        if: always()
+        run: rm -rf tools/ci/router-public-vendor/node_modules "$RUNNER_TEMP/router-public-install.log"
