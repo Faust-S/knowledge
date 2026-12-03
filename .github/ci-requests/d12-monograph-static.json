@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "8b5d450d9a423b1023e3cce8143d659c94570f18",
+  "inputs": {
+    "site_sha": "06971cc0e3008fbf3d9013a8f75cc6b40ff853df",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify native candidate dissertation reconstruction, all eight original chapters, separate scientific article catalogue, existing scientific models and publication contracts."
+}
