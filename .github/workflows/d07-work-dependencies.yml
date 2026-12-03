@@ -1,14 +1,14 @@
-name: D07 remaining tooling advisories
+name: D07 TanStack version alignment
 on:
   push:
     branches:
-      - 'ci/once/d07-minimatch-remediation/de1e74105fd760644dd60f1df92dd99c8d5503a1'
+      - 'ci/once/d07-tanstack-alignment/dc1163809f467ed7c8f50c84d152362f8c959e57'
     paths:
-      - '.github/ci-requests/d07-minimatch-remediation-de1e7410.json'
+      - '.github/ci-requests/d07-tanstack-alignment-dc116380.json'
 permissions:
   contents: read
 concurrency:
-  group: d07-minimatch-remediation
+  group: d07-tanstack-alignment
   cancel-in-progress: false
 jobs:
   audit:
@@ -26,16 +26,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-minimatch-remediation-de1e7410.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-tanstack-alignment-dc116380.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-minimatch-remediation-de1e7410.json', encoding='utf-8') as f:
-              assert json.load(f)==json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 compatible remaining tooling advisory remediation","site":"de1e74105fd760644dd60f1df92dd99c8d5503a1","siteTree":"141bd341e5f2a1a97b75e8160e1c6111a1f24009","scope":"dependency-lock-only","publish":false}')
+          with open('.github/ci-requests/d07-tanstack-alignment-dc116380.json', encoding='utf-8') as f:
+              assert json.load(f)==json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 align direct TanStack packages with authenticated secure Start dependency family","site":"dc1163809f467ed7c8f50c84d152362f8c959e57","siteTree":"c5033ae1eb1e5f11f4a3281845ca6811fc7cbd3b","scope":"dependency-lock-only","publish":false}')
           PY
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: de1e74105fd760644dd60f1df92dd99c8d5503a1
+          ref: dc1163809f467ed7c8f50c84d152362f8c959e57
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           sparse-checkout: |
@@ -49,8 +49,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 'de1e74105fd760644dd60f1df92dd99c8d5503a1'
-          test "$(git rev-parse 'HEAD^{tree}')" = '141bd341e5f2a1a97b75e8160e1c6111a1f24009'
+          test "$(git rev-parse HEAD)" = 'dc1163809f467ed7c8f50c84d152362f8c959e57'
+          test "$(git rev-parse 'HEAD^{tree}')" = 'c5033ae1eb1e5f11f4a3281845ca6811fc7cbd3b'
           python3 - <<'PY'
           import json,re
           manifest=json.load(open('package.json',encoding='utf-8'))
@@ -73,20 +73,20 @@ jobs:
           set -euo pipefail
           cp bun.lock "$RUNNER_TEMP/d07-lock-before"
           cp package.json "$RUNNER_TEMP/d07-package-before"
-          # Read public registry metadata for a compatible newer consumer.
+          # Align only direct packages to exact versions required by the
+          # already qualified security-fixed Start and its plugin core.
           bun - <<'JS'
-          for(const name of ["typescript-eslint","@typescript-eslint/typescript-estree","minimatch"]){
-            const res=await fetch("https://registry.npmjs.org/"+encodeURIComponent(name),{signal:AbortSignal.timeout(15000),redirect:"error"});
-            if(!res.ok)throw Error("D07_REGISTRY_UNAVAILABLE");
-            const data=await res.json(),latest=data["dist-tags"].latest,v=data.versions[latest];
-            console.log("D07_REGISTRY_VERSION="+JSON.stringify({name,latest,minimatch:v.dependencies?.minimatch??null,estree:v.dependencies?.["@typescript-eslint/typescript-estree"]??null,ageHours:Math.floor((Date.now()-Date.parse(data.time[latest]))/3600000)}));
-          }
+          import {readFileSync} from "node:fs";
+          const lock=Bun.JSON5.parse(readFileSync("bun.lock","utf8"));
+          const deps=lock.packages["@tanstack/react-start"][2].dependencies;
+          const plugin=lock.packages["@tanstack/start-plugin-core"][2].dependencies;
+          if(deps["@tanstack/react-router"]!=="1.170.41"||
+             plugin["@tanstack/router-plugin"]!=="1.168.42"||
+             plugin["@tanstack/router-generator"]!=="1.167.40")throw Error("D07_TANSTACK_FAMILY_CHANGED");
           JS
-          set +e
-          timeout 180s bun update typescript-eslint --ignore-scripts > "$RUNNER_TEMP/d07-tooling-update.log" 2>&1
-          tooling=$?
-          set -e
-          echo D07_TOOLING_UPDATE_EXIT=$tooling
+          bun add --exact --ignore-scripts @tanstack/react-router@1.170.41 @tanstack/router-plugin@1.168.42 > "$RUNNER_TEMP/d07-align-router.log" 2>&1
+          bun add --dev --exact --ignore-scripts @tanstack/router-generator@1.167.40 > "$RUNNER_TEMP/d07-align-generator.log" 2>&1
+          echo D07_TANSTACK_FAMILY_ALIGNMENT=PASS
           set +e
           timeout 360s bun audit fix --ignore-scripts --json > "$RUNNER_TEMP/d07-fix-report.json" 2>"$RUNNER_TEMP/d07-fix.log"
           rc=$?
