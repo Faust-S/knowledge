@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-production-fulfillment-history-source",
+  "prepared_sha": "5551926311b853f5e2092263d9f92c43dd279491",
+  "profile": "0.4.0-production-fulfillment-history-source",
+  "revisions": {
+    "site": "6477e83f0dafddc65e51e504fa397e73f71cb400",
+    "subject": "c78df30b5714c3644331abe7ae84bcd37959452a",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
