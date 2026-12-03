@@ -1,0 +1,18 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d06-result-list-release-gate",
+  "site": "19f84f5509442af44b97bc8732a9ceec50022eca",
+  "siteTree": "36e2e253932b1b0bceda89b4033825ade0cf4aa5",
+  "owner": "aa252933664ee6245b69bce99524b34db52c27e6",
+  "ownerTree": "e2bcb9fa56fc5db3e443256eacc07094b50dc4d4",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "coreTree": "a47dcb97a932a9cc77b8870fdbba87bedd349ab3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "archive": "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964",
+  "profile": "saved-result-search-early-source-targeted-full-original-t3",
+  "previousEngineeringRun": 47164283269,
+  "attempt": 1,
+  "manifest": "0f4b1d90259dba594247dfba6eef8d5beb41eb36",
+  "lock": "8fbb85a72fc9330f8a84b6ec23a29b3db645f41c",
+  "prepared": "5a1a0d9812e52b44d7f2e3ef1183f291a0d6f8e3"
+}
