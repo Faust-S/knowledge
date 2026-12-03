@@ -1,4 +1,4 @@
-name: D09 HOP blind artwork review 1.1.88
+name: D09 HOP real Qwen3 artistic cycle 1.1.88
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -9,7 +9,7 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  artistic-refinement-regression:
+  real-model:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -19,6 +19,9 @@ jobs:
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
+      MODEL_ALIAS: hop-qwen3-4b-instruct-2507-q4km
+      MODEL_SHA: 8cdb57cbb880d313736a9bc4e3d3d2485f145b5e19cf33783746e753e82641fc
+      LLAMA_SHA: 7c1de2b2a139aa90e28b88d44a75f5966485604f68aa0ccdc2339959bca9b5f6
 
 
 
@@ -31,7 +34,15 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-blind-artwork-review-regression-1-1-88 --revision site=f10c3ce89da2ab66d3b7230dfbc8c46640623fd1 --revision subject=ab32a16a0078fe531e5ad21491506ab693794215 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-improvement-1-1-88 --revision site=f10c3ce89da2ab66d3b7230dfbc8c46640623fd1 --revision subject=ab32a16a0078fe531e5ad21491506ab693794215 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+      - name: Test sanitized improvement report gate
+        working-directory: ci-harness/tools/ci
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object d09_real_schema_summary.py)" = c62e37421bd36f81b5b7d3f6cd948d3eeec0aa40
+          python3 -m py_compile d09_real_improvement_summary.py test_d09_real_improvement_summary.py
+          python3 -m unittest -v test_d09_real_improvement_summary
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -230,6 +241,49 @@ jobs:
             exit 1
           fi
           test "$rc" = 0
+      - name: Download and verify public llama.cpp and model bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/d09-real-model"
+          curl --fail --location --retry 3 --silent --show-error --output "$dir/llama.tar.gz" https://github.com/ggml-org/llama.cpp/releases/download/b11827/llama-b11827-bin-ubuntu-x64.tar.gz
+          printf '%s  %s\n' "$LLAMA_SHA" "$dir/llama.tar.gz" | sha256sum -c -
+          mkdir -p "$dir/llama"
+          tar -xzf "$dir/llama.tar.gz" -C "$dir/llama"
+          curl --fail --location --retry 3 --silent --show-error --output "$dir/model.gguf" https://huggingface.co/lmstudio-community/Qwen3-4B-Instruct-2507-GGUF/resolve/fe59b38c2d9a56304c3fde5cc7320a6a057e8ba5/Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+          printf '%s  %s\n' "$MODEL_SHA" "$dir/model.gguf" | sha256sum -c -
+          echo "D09_MODEL_WEIGHTS_SHA256=$MODEL_SHA"
+          echo "D09_MODEL_LLAMA_SHA256=$LLAMA_SHA"
+      - name: Execute actual model and check blind-pair eligibility
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/d09-real-model"
+          server="$(find "$dir/llama" -type f -name llama-server -print -quit)"
+          test -n "$server"
+          export LD_LIBRARY_PATH="$(dirname "$server"):${LD_LIBRARY_PATH:-}"
+          "$server" --version >"$dir/version.log" 2>&1
+          "$server" -m "$dir/model.gguf" --alias "$MODEL_ALIAS" --host 127.0.0.1 --port 8080 -c 8192 -np 1 -ngl 0 -t "$(nproc)" >"$dir/server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for i in $(seq 1 180); do
+            kill -0 "$pid" 2>/dev/null || break
+            if curl --silent --fail --max-time 3 http://127.0.0.1:8080/health >"$dir/health.json"; then ready=1; break; fi
+            sleep 2
+          done
+          test "$ready" = 1 || { echo D09_MODEL_SERVER=FAIL; exit 1; }
+          echo D09_MODEL_SERVER=READY
+          rc=0
+          probe_rc=0
+          summary_rc=0
+          out="$dir/json_schema-improve"
+          npx --no-install tsx scripts/qualify-painting-model.ts --runtime "$GITHUB_WORKSPACE/private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs" --server http://127.0.0.1:8080/ --model "$MODEL_ALIAS" --output "$out" --mode improve --case station-night --response-format json_schema --seed 42 --timeout-ms 900000 --drawing-bounds canvas --stage-retries 1 --stage-recovery simplify --technique-guidance library >"$dir/improve.log" 2>&1 || rc=$?
+          python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/d09_real_schema_summary.py" probe "$out/schema-probe.json" || probe_rc=$?
+          python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/d09_real_improvement_summary.py" "$out" || summary_rc=$?
+          echo "D09_REAL_IMPROVEMENT_EXIT=$rc/$probe_rc/$summary_rc"
+          test "$rc" = 0 && test "$probe_rc" = 0 && test "$summary_rc" = 0
       - name: Remove private sources and local evidence
         if: always()
         shell: bash

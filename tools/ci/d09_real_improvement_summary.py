@@ -1,0 +1,128 @@
+"""Fixed public counters only. All model data and images remain runner-local."""
+import hashlib
+import json
+import os
+import sys
+from pathlib import Path
+
+import d09_real_schema_summary as common
+
+common.steps |= {"improvement-choice", "grade-choice", "placement-choice"}
+MAIN = ["plan", "stage-1", "stage-2", "stage-3", "stage-4", "stage-5", "refine"]
+CHOICES = {"light", "shadow", "texture", "keep", "color", "composition", "uncertain",
+           "warm", "cool", "contrast", "first", "center", "last"}
+STATUS = {"invalid", "keep", "uncertain", "refined", "unavailable"}
+RUNTIME = "9a9704df6b2b41df119827dd357d7ac2058bdd34"
+
+def require(ok):
+    if not ok:
+        raise ValueError("REPORT_INCONSISTENT")
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+def positive(n):
+    return type(n) is int and 0 < n <= 10000000
+
+def check_pair(case, directory):
+    trial = case.get("improvement")
+    review = case.get("blindReview")
+    require(isinstance(review, dict))
+    if not trial:
+        require(review.get("status") == "not-eligible")
+        return "unavailable", False, False
+    status = trial.get("status")
+    require(status in STATUS and type(trial.get("originUnchanged")) is bool
+            and type(trial.get("replayVerified")) is bool)
+    a, b = trial.get("commonRasterSha256"), trial.get("resultRasterSha256")
+    require(common.digest(a) and common.digest(b))
+    pair = review.get("status") == "awaiting-independent-review"
+    eligible = (status == "refined" and trial["originUnchanged"] and trial["replayVerified"]
+                and positive(trial.get("changed")) and positive(trial.get("operations"))
+                and a != b)
+    require(pair == eligible)
+    if pair:
+        key = common.read(directory / "review-key.json")
+        response = common.read(directory / "blind-review" / "review-response.json")
+        require(key["schema"] == "hop.painting-blind-key/1"
+                and response["schema"] == "hop.painting-blind-response/1")
+        require(common.digest(key["pairId"]) and key["pairId"] == review["pairId"] == response["pairId"])
+        require(common.digest(key["goalSha256"]))
+        require({key["A"]["branch"], key["B"]["branch"]} == {"common", "improved"})
+        mapping = {key[s]["branch"]: key[s]["sha256"] for s in ("A", "B")}
+        require(mapping == {"common": a, "improved": b})
+        pair_id = hashlib.sha256(("hop-painting-pair/1\n" + key["goalSha256"] + "\n"
+                                  + key["A"]["sha256"] + "\n" + key["B"]["sha256"]).encode()).hexdigest()
+        require(pair_id == key["pairId"])
+        require(response["overall"] is None and response["reason"] == ""
+                and set(response["criteria"]) == {"intent", "composition", "color", "finish", "coherence"}
+                and all(v is None for v in response["criteria"].values()))
+        require((directory / "blind-review" / "review.html").is_file())
+        require(all((directory / name).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+                    for name in ("before-refinement.png", "improved.png")))
+    else:
+        require(review.get("status") == "not-eligible")
+    return status, pair, trial["originUnchanged"]
+
+def summarize(root):
+    root = Path(root)
+    data = common.read(root / "report.json")
+    require(data["model"] == os.environ["MODEL_ALIAS"] and data["assistantVersion"] == "1.1.88"
+            and data["originalRuntimeBlob"] == RUNTIME and data["mode"] == "improve"
+            and data["scope"] == "LOCAL_MODEL_ENDPOINT_WITH_ORIGINAL_T3_PROMPTS"
+            and data["responseFormat"] == "json_schema" and data["browserExecuted"] is False
+            and data["seed"] == 42 and data["temperature"] == 0.2 and data["maxTokens"] == 4096
+            and data["drawingBounds"] == "canvas" and data["stageRetries"] == 1
+            and data["stageRecovery"] == "simplify" and data["techniqueGuidance"] == "library"
+            and common.probe_ok(data.get("schemaProbe")))
+    require(sha(root / "schema-probe.reply.txt") == data["schemaProbe"]["replySha256"])
+    require(len(data["cases"]) == 1 and data["cases"][0]["caseId"] == "station-night")
+    case = data["cases"][0]
+    directory = root / "station-night"
+    require(common.read(directory / "report.json") == case)
+    checks = common.checks_for(case, common.painting_checks)
+    require(type(case["passed"]) is bool and (not case["passed"] or all(checks.values())))
+    trial = case.get("improvement") or {}
+    rows = case["attempts"] + trial.get("attempts", [])
+    exchanges = case["exchanges"]
+    # Existing gate checks each original context, allowed retry and chronological order.
+    recovery = common.validate_attempt_trace(rows, exchanges, 1, case["passed"], "simplify")
+    technique = common.technique_trace(exchanges, case["passed"])
+    sanitized = []
+    for row, ex in zip(rows, exchanges):
+        safe = common.exchange(ex)
+        name = ex["step"] + ("-retry-1" if ex.get("retryIndex") == 1 else "")
+        if ex.get("replySha256"):
+            require(sha(directory / (name + ".reply.txt")) == ex["replySha256"])
+        if ex.get("promptSha256"):
+            require(sha(directory / (name + ".prompt.txt")) == ex["promptSha256"])
+        if ex.get("responseSchemaSha256"):
+            require(sha(directory / (name + ".schema.json")) == ex["responseSchemaSha256"])
+        sanitized.append({**safe, "nativeAccepted": row["accepted"],
+                          "rejectionCode": common.attempt(row)["rejectionCode"]})
+    status, pair, unchanged = check_pair(case, directory)
+    metrics = {k: common.count(case["metrics"].get(k)) for k in ("painted", "total", "colors", "layers", "strongEdges")}
+    require(all(v is not None for v in metrics.values()) and metrics["painted"] <= metrics["total"])
+    replies = sum(x["replyVerified"] for x in sanitized)
+    conformant = sum(x["schemaConformant"] is True for x in sanitized)
+    verified = bool(sanitized) and all(x["sent"] is True and x["replyVerified"]
+                                      and x["schemaBound"] and x["schemaConformant"] is True for x in sanitized)
+    common.emit("D09_REAL_IMPROVEMENT", {"case": "station-night", "passed": case["passed"], "checks": checks,
+        "metrics": metrics, "status": status, "choice": common.enum(trial.get("choice"), CHOICES),
+        "finalChoice": common.enum(trial.get("finalChoice"), CHOICES),
+        "changed": common.count(trial.get("changed")), "operations": common.count(trial.get("operations")),
+        "originUnchanged": unchanged, "replayVerified": trial.get("replayVerified") is True,
+        "blindPairCreated": pair, "artisticQuality": "NOT_REVIEWED",
+        "replies": replies, "schemaConformant": conformant, "allVerified": verified,
+        "recovery": recovery, "techniqueGuidance": technique, "exchanges": sanitized})
+    return case["passed"] and verified and unchanged and status in {"keep", "uncertain", "refined"}
+
+if __name__ == "__main__":
+    try:
+        ok = len(sys.argv) == 2 and summarize(sys.argv[1])
+    except Exception:
+        # No exception details or raw report material can reach the public log.
+        print("D09_REAL_IMPROVEMENT_GATE=INVALID_REPORT", flush=True)
+        sys.exit(1)
+    print("D09_REAL_IMPROVEMENT_GATE=" + ("PASS" if ok else "FAIL"), flush=True)
+    sys.exit(0 if ok else 1)
