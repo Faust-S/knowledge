@@ -41,6 +41,16 @@ def summarize(text, name, status):
             r'D08_GLOSSARY_DOCUMENT_FAILURE path_sha256=[a-f0-9]{64} codes=' + issue + r'(?:,' + issue + r'){0,21}',
         )
         out.extend(line for line in text.splitlines() if any(re.fullmatch(p, line) for p in patterns))
+    if name == 'ORIGINAL_T3_ENDPOINTS':
+        out.extend(line for line in text.splitlines() if re.fullmatch(
+            r'D08_ORIGINAL_T3_ENDPOINT_READBACK=PASS files=2 checks=28', line))
+    if name == 'LOCAL_ENDPOINTS':
+        families = r'(?:ORIGINAL_T3_CONTROL|ORIGINAL_T3_WORKER|PUBLIC_VENDOR|HOST_MAIN|HOST_PROFILE|HOST_ASSISTANT|HOST_OTHER|KERNEL|HTML|DATA|PUBLIC_JS|OTHER)'
+        patterns = (
+            r'D08_LOCAL_ENDPOINT_COUNTS files=[0-9]{1,6} failed_files=[0-9]{1,6} hits=[0-9]{1,9} exact_t3=[0-2]',
+            r'D08_LOCAL_ENDPOINT_FAILURE path_sha256=[a-f0-9]{64} content_sha256=[a-f0-9]{64} family='+families+r' hits=[0-9]{1,9}',
+        )
+        out.extend(line for line in text.splitlines() if any(re.fullmatch(pattern,line) for pattern in patterns))
     if status == '0':
         if name == 'ROUTE_TREE' and 'D08_ROUTE_TREE_REQUIRED_ROUTES=PASS' in text.splitlines():
             out.append('D08_ROUTE_TREE_REQUIRED_ROUTES=PASS')
