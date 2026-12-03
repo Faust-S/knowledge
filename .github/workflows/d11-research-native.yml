@@ -1,4 +1,4 @@
-name: D11 research Q27 frozen robust local rules
+name: D11 research Q28 holding cost cash reservation
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -37,7 +37,7 @@ jobs:
           parents=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(parents)==2 and parents[0]==sha
           parent=parents[1]
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='9dcfad6a04f4b79b966d2304f68334aa8700ccf3',profile='Q27_NATIVE_FROZEN_RULES',reason='Original public dependency unavailable locally')
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='fb832c0090207fab04be0f78ee71510eec7e0f20',profile='Q28_NATIVE_HOLDING_CASH',reason='Original public dependency unavailable locally')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           assert event['before']==parent and event['after']==sha
@@ -52,13 +52,13 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          got=$(gh api "repos/Faust-S/advice-logistics/commits/9dcfad6a04f4b79b966d2304f68334aa8700ccf3" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          test "$got" = "9dcfad6a04f4b79b966d2304f68334aa8700ccf3" || exit 1
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/fb832c0090207fab04be0f78ee71510eec7e0f20" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "fb832c0090207fab04be0f78ee71510eec7e0f20" || exit 1
           echo PRIVATE_READ=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: 9dcfad6a04f4b79b966d2304f68334aa8700ccf3
+          ref: fb832c0090207fab04be0f78ee71510eec7e0f20
           token: ${{ secrets.DOMEN }}
           path: private-domain
           persist-credentials: false
@@ -72,15 +72,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private-domain rev-parse HEAD)" = 9dcfad6a04f4b79b966d2304f68334aa8700ccf3
+          test "$(git -C private-domain rev-parse HEAD)" = fb832c0090207fab04be0f78ee71510eec7e0f20
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_supplynetpy_factory.py)" = 1872e272ee7f149e626b0f923b13d20a7f6cd6c2
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_d11_projection.mjs)" = 7c633bfe5b385e609cbea2e1c821b49d60ca3694
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/emit_factory_observations.py)" = 0d35decb8ea39f1267ea2ac7125d2b731b096293
           test "$(git -C private-domain rev-parse HEAD:model/logistics/order-stock-control.mjs)" = b4818e08716ad68c3d35b04e8f90db4fd99f674f
           test "$(git -C private-domain rev-parse HEAD:model/logistics/order-stock-observation.mjs)" = 005ed075401029a2a62b029f0fd346d3d4a3b1ef
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_cash_admission.py)" = a157fc241b0abc5ea581b2986cb73ef9c00f16b2
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_policy_tuning.py)" = dbc47d5f6695cef88a27b208145e36dabf98545a
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_resource_design.py)" = 4db84f779c3422a4c51e3db9b1b55f0400841d2a
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_cash_admission.py)" = e54dc2008c6fa0953b5226ca1f3b15723a917b4d
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_policy_tuning.py)" = 6a895dd080106558e6d70d98c89fc0254b0aff96
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_resource_design.py)" = 26151234a94d1647a57a07706bc5a50f5c240cde
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_adaptive_agents.py)" = 67ff5ca2c5908996792ff1392042233be73999ac
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_upstream_ppo.py)" = 4462332419c03577d3e6740cb086360a094fd540
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_ppo_report.mjs)" = 70f13451dbe9919442286e11acafa669973e3700
@@ -88,6 +88,7 @@ jobs:
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_robust_rules.py)" = 264ab349e5f5045675fe65ad7c8549bd874d3576
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/select_factory_robust_rules.mjs)" = c97832447c8eddbebd96c1f1ffe0946d29982ab1
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q27_PREREGISTERED_RULES.json)" = 114090ac10c5cc5f2266de7e1de65af52bbcef9d
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_holding_cash.py)" = e6a348d5f2d38dd87e1dc0da6adaa74cc39672bf
           echo SOURCE_IDENTITY=PASS
           git init -q upstream
           git -C upstream remote add origin https://github.com/SupplyChainSimulation/SupplyNetPy.git
@@ -95,91 +96,101 @@ jobs:
           git -C upstream checkout -q --detach FETCH_HEAD
           test "$(git -C upstream rev-parse HEAD)" = c4a61632a80d5eaea130e0142e89ea5f123f2868
           echo UPSTREAM_IDENTITY=PASS
-          python -m pip install --disable-pip-version-check --no-cache-dir simpy==4.1.1 networkx==3.4.2 matplotlib==3.7.5 numpy==1.23.5 hatchling==1.27.0 > "$RUNNER_TEMP/d11-q27-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
-          python -m pip install --no-deps --no-build-isolation ./upstream >> "$RUNNER_TEMP/d11-q27-install.log" 2>&1 || { echo ORIGINAL_INSTALL=FAIL; exit 1; }
+          python -m pip install --disable-pip-version-check --no-cache-dir simpy==4.1.1 networkx==3.4.2 matplotlib==3.7.5 numpy==1.23.5 hatchling==1.27.0 > "$RUNNER_TEMP/d11-q28-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
+          python -m pip install --no-deps --no-build-isolation ./upstream >> "$RUNNER_TEMP/d11-q28-install.log" 2>&1 || { echo ORIGINAL_INSTALL=FAIL; exit 1; }
           python -c 'from importlib.metadata import version; import SupplyNetPy.Components; assert version("supplynetpy")=="0.5.1" and version("simpy")=="4.1.1"; print("DEPENDENCIES=PASS")'
-      - name: Verify frozen selection and execute Q27
+      - name: Execute Q28 native cash reservation and independent checks
         working-directory: private-domain
         shell: bash
         run: |
           set -euo pipefail
-          script=research/agentic-logistics/l2/verify_factory_robust_rules.py
-          selector=research/agentic-logistics/l2/select_factory_robust_rules.mjs
-          evidence=research/agentic-logistics/originals/QUALIFICATION_26_NATIVE.json
-          plan=research/agentic-logistics/originals/Q27_PREREGISTERED_RULES.json
+          script=research/agentic-logistics/l2/verify_factory_holding_cash.py
           python -m py_compile "$script"
-          node --check "$selector"
-          node "$selector" "$evidence" > "$RUNNER_TEMP/d11-q27-plan.json"
-          python - "$plan" "$RUNNER_TEMP/d11-q27-plan.json" <<'PY'
-          import json,sys
-          from pathlib import Path
-          a,b=(json.loads(Path(p).read_text()) for p in sys.argv[1:])
-          assert a==b,'Q27_PLAN_CHANGED'
-          print('Q27_PLAN=PASS')
-          PY
           python "$script" --self-test
           for trial in 1 2; do
-            if ! python "$script" > "$RUNNER_TEMP/d11-q27-result-$trial.json" 2> "$RUNNER_TEMP/d11-q27.err"; then
-              echo Q27_EXECUTION=FAIL
-              python - "$RUNNER_TEMP/d11-q27.err" <<'PY'
+            if ! python "$script" > "$RUNNER_TEMP/d11-q28-result-$trial.json" 2> "$RUNNER_TEMP/d11-q28.err"; then
+              echo Q28_EXECUTION=FAIL
+              python - "$RUNNER_TEMP/d11-q28.err" <<'PY'
           import re,sys
           from pathlib import Path
           s=Path(sys.argv[1]).read_text()
-          for f,n in re.findall(r'File "[^"\n]*/(verify_factory_robust_rules|verify_factory_single_review_effects|verify_factory_adaptive_agents|verify_factory_resource_design|verify_factory_policy_tuning|verify_factory_cash_admission|verify_supplynetpy_factory)\.py", line (\d+)',s):
-              print('Q27_TEST_LINE='+f+':'+n)
-          for label in sorted(set(re.findall(r'(?:Q27|INTERVENTION|EXTERNAL|INTERNAL|COMMITTED|NON_INTEGER|RAW_A|RAW_B|FACTORY|DISTRIBUTOR|CUSTOMER)_[A-Z_]+',s))):print('Q27_ASSERTION='+label)
+          for f,n in re.findall(r'File "[^"\n]*/(verify_factory_holding_cash|verify_factory_robust_rules|verify_factory_adaptive_agents|verify_factory_resource_design|verify_factory_policy_tuning|verify_factory_cash_admission|verify_supplynetpy_factory)\.py", line (\d+)',s):
+              print('Q28_TEST_LINE='+f+':'+n)
+          for label in sorted(set(re.findall(r'(?:Q28|Q27|HOLDING|INVALID|EXTERNAL|INTERNAL|COMMITTED|NON_INTEGER|RAW_A|RAW_B|FACTORY|DISTRIBUTOR|CUSTOMER)_[A-Z_]+',s))):print('Q28_ASSERTION='+label)
           for kind in ('AssertionError','AttributeError','TypeError','ValueError','KeyError','RuntimeError','ModuleNotFoundError','ImportError','StopIteration'):
-              if re.search(r'^'+kind+r'[:\n]',s,re.M):print('Q27_ERROR_TYPE='+kind)
+              if re.search(r'^'+kind+r'[:\n]',s,re.M):print('Q28_ERROR_TYPE='+kind)
           PY
               exit 1
             fi
-            echo Q27_TRIAL=$trial
+            echo Q28_TRIAL=$trial
           done
-          cmp -s "$RUNNER_TEMP/d11-q27-result-1.json" "$RUNNER_TEMP/d11-q27-result-2.json" || { echo Q27_REPEAT=FAIL; exit 1; }
-          python - "$RUNNER_TEMP/d11-q27-result-1.json" "$plan" <<'PY'
+          cmp -s "$RUNNER_TEMP/d11-q28-result-1.json" "$RUNNER_TEMP/d11-q28-result-2.json" || { echo Q28_REPEAT=FAIL; exit 1; }
+          python - "$RUNNER_TEMP/d11-q28-result-1.json" <<'PY'
           import json,sys,hashlib
           from pathlib import Path
-          raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw);plan=json.loads(Path(sys.argv[2]).read_text())
-          assert d['scope']=='E32_NATIVE_FROZEN_ROBUST_RULES'
-          assert (d['physicalRuns'],d['snapshots'],d['q26Regression'],d['staticEquivalence'],d['futureControls'],len(d['trainingRows']),len(d['evaluations']))==(312,18720,24,32,20,120,160)
-          assert d['selfTest']==dict(positive=5)
-          assert [c['plan'] for c in d['contexts']]==plan['contexts']
+          raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw)
+          assert d['scope']=='E33_NATIVE_HOLDING_CASH_RESERVATION'
+          assert (d['physicalRuns'],d['snapshots'],d['q27Regression'],d['futureControls'],len(d['trainingRows']),len(d['evaluations']))==(312,18720,32,20,120,160)
+          assert d['selfTest']==dict(positive=9,negative=3)
+          modes=('legacy','accrued','fixed_both','releasing_both','releasing_factory')
           def key(x):return (tuple(x['capital']),x['reserve'],x['world'],x['future'])
+          def lower(rows,base):
+              lo=[max(max(base[key(x)]['owner'][i]-x['owner'][i],-x['closingAvailable'][i]) for x in rows) for i in range(5)]
+              if sum(lo)>0:return None
+              lo[4]-=sum(lo);return lo
           def accepted(x,b,u):return all(x['owner'][i]+u[i]>=b['owner'][i] and x['closingAvailable'][i]+u[i]>=0 for i in range(5))
           for field,count in [('trainingRows',6),('evaluations',8)]:
-              rows=d[field];base={key(x):x for x in rows if x['strategy']=='static'}
-              assert len(base)==4*count
-              assert len({(key(x),x['strategy']) for x in rows})==len(rows)
+              rows=d[field];base={key(x):x for x in rows if x['strategy']=='legacy'}
+              assert len(base)==4*count and len({(key(x),x['strategy']) for x in rows})==len(rows)
               for ctx in d['contexts']:
-                  for name in ('static','time','coarse','rich','direct'):
-                      rr=[x for x in rows if x['capital']==ctx['capital'] and x['reserve']==ctx['reserve'] and x['strategy']==name]
+                  for mode in modes:
+                      rr=[x for x in rows if x['capital']==ctx['capital'] and x['reserve']==ctx['reserve'] and x['strategy']==mode]
                       assert len(rr)==count
                       for x in rr:
                           b=base[key(x)]
                           assert x['score']==x['net']-4000*x['lost'] and x['delivered']+x['lost']==b['delivered']+b['lost']==(600 if x['future'] else 480)
-                          assert min(x['minFree'])>=0 and sum(a[0]+a[1] for a in x['actionCounts'])==x['triggered']<=1
-                      p=ctx['plan']['picks'].get(name);u=p['transfer'] if p else [0]*5
-                      assert sum(u)==0
-                      s=ctx['training' if field=='trainingRows' else 'strategies'][name]
+                          assert min(x['minFree'])>=0
+                          available=[(x['closingCash'][i]-1000)*40-x['holding'][i] for i in range(3)]+[x['free'][i]*40-x['holding'][i+3] for i in range(2)]
+                          assert available==x['closingAvailable']
+                          assert all(a<=b for a,b in zip(x['minAccruedAvailable'],available))
+                          assert 0<=x['reserveLimitedReviews']<=x['reserveReviews']<=x['decisions']
+                          assert x['maxRestricted'][0]<=952 and x['maxRestricted'][1]<=7616
+                          if mode=='legacy':assert x['maxRestricted']==[0,0] and x['closingRestricted']==[0,0]
+                          if mode=='fixed_both':assert x['closingRestricted']==[952,7616] and min(x['minRestrictedFree'])>=0
+                          if mode in ('accrued','releasing_both','releasing_factory'):
+                              assert x['closingRestricted'][0]==(x['holding'][3]+39)//40
+                              assert x['closingRestricted'][1]==(0 if mode=='releasing_factory' else (x['holding'][4]+39)//40)
+                          if mode in ('releasing_both','fixed_both'):assert min(x['minAccruedAvailable'][3:])>=0 and min(x['minRestrictedFree'])>=0
+                          if mode=='releasing_factory':assert x['minAccruedAvailable'][3]>=0 and x['minRestrictedFree'][0]>=0
+                      s=ctx['training' if field=='trainingRows' else 'strategies'][mode]
+                      u=ctx['training'][mode]['transfer']
+                      if field=='trainingRows':assert u==lower(rr,base)
+                      if u is not None:assert sum(u)==0
                       net=sum(x['net']-base[key(x)]['net'] for x in rr);score=sum(x['score']-base[key(x)]['score'] for x in rr)
                       delta=[x['delivered']-base[key(x)]['delivered'] for x in rr]
-                      accept=sum(accepted(x,base[key(x)],u) for x in rr)
-                      assert (s['netDelta'],s['scoreDelta'],s['deliveredDelta'],s['acceptedWorlds'],s['deliveryVsBase'],s['triggers'])==(net,score,sum(delta),accept,[sum(a>0 for a in delta),sum(a==0 for a in delta),sum(a<0 for a in delta)],sum(x['triggered'] for x in rr))
-                      if field=='evaluations' and name!='static':
-                          expected='STATIC_RETAINED' if not p else 'IMPROVEMENT_ON_TEST_SET' if min(delta)>=0 and net>0 and score>0 and accept==count else 'CANDIDATE_NOT_QUALIFIED'
-                          assert s['qualification']==expected
-          print('Q27_EXECUTION=PASS')
-          print('Q27_INDEPENDENT_REPORT=PASS')
-          print('Q27_REPEAT=BYTE_IDENTICAL')
-          print('Q27_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('Q27_COUNTS=312,18720,24,32,20,120,160')
-          for ctx in d['contexts']:print('Q27_CONTEXT='+json.dumps(ctx,sort_keys=True,separators=(',',':')))
-          for row in d['trainingRows']:print('Q27_TRAIN='+json.dumps(row,sort_keys=True,separators=(',',':')))
-          for row in d['evaluations']:print('Q27_CASE='+json.dumps(row,sort_keys=True,separators=(',',':')))
+                      accept=None if u is None else sum(accepted(x,base[key(x)],u) for x in rr)
+                      assert s['transfer']==u
+                      assert (s['netDelta'],s['scoreDelta'],s['deliveredDelta'],s['acceptedWorlds'],s['deliveryVsBase'])==(net,score,sum(delta),accept,[sum(a>0 for a in delta),sum(a==0 for a in delta),sum(a<0 for a in delta)])
+                      assert s['periodShortfalls']==sum(min(x['minAccruedAvailable'])<0 for x in rr)
+                      assert s['closingShortfalls']==sum(min(x['closingAvailable'])<0 for x in rr)
+                      assert s['delivered']==sum(x['delivered'] for x in rr)
+          for ctx in d['contexts']:
+              t=ctx['training'];prud=[m for m in modes[1:] if t[m]['periodShortfalls']==0]
+              vol=[m for m in prud if t[m]['transfer'] is not None and t[m]['deliveryVsBase'][2]==0 and t[m]['netDelta']>0 and t[m]['scoreDelta']>0]
+              def choose(ms):return max(ms,key=lambda m:(t[m]['delivered'],t[m]['score'],t[m]['net'],-modes.index(m))) if ms else None
+              assert ctx['selection']==dict(prudential=choose(prud),voluntary=choose(vol))
+          print('Q28_EXECUTION=PASS')
+          print('Q28_INDEPENDENT_REPORT=PASS')
+          print('Q28_REPEAT=BYTE_IDENTICAL')
+          print('Q28_SHA256='+hashlib.sha256(raw).hexdigest())
+          print('Q28_COUNTS=312,18720,32,20,120,160')
+          for ctx in d['contexts']:print('Q28_CONTEXT='+json.dumps(ctx,sort_keys=True,separators=(',',':')))
+          for row in d['trainingRows']:print('Q28_TRAIN='+json.dumps(row,sort_keys=True,separators=(',',':')))
+          for row in d['evaluations']:print('Q28_CASE='+json.dumps(row,sort_keys=True,separators=(',',':')))
           PY
       - name: Remove private checkout and diagnostics
         if: always()
         shell: bash
         run: |
           rm -rf -- private-domain upstream
-          rm -f -- "$RUNNER_TEMP"/d11-q27-*
+          rm -f -- "$RUNNER_TEMP"/d11-q28-*
