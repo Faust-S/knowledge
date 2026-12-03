@@ -1,10 +1,10 @@
-name: D07 engineering review and complete regression
+name: D07 engineering security and complete regression
 on:
   push:
     branches:
-      - 'ci/once/d07-engineering-r2/1e31aa7480c470fc45806d2fca28ca3582bef8a3'
+      - 'ci/once/d07-engineering-r4/13872a40d1269a5c3b8da098db25840e2119462e'
     paths:
-      - '.github/ci-requests/d07-engineering-r2-1e31aa74.json'
+      - '.github/ci-requests/d07-engineering-r4-13872a40.json'
 permissions:
   contents: read
 concurrency:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-engineering-r2-1e31aa74.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-engineering-r4-13872a40.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-engineering-r2-1e31aa74.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-engineering-r4-13872a40.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 engineering review and complete regression","site":"1e31aa7480c470fc45806d2fca28ca3582bef8a3","domain":"5ff402ef993d72f5765950994c1cce0e45f3461b","siteTree":"5ac5f1811d1820c7048550a9c794d3600bb5d4dd","domainTree":"609711c7407c80b7dd0079c1da2ae1b50b157678","scope":"engineering-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 full engineering qualification with secured dependency graph and compressed service data","site":"13872a40d1269a5c3b8da098db25840e2119462e","domain":"5ff402ef993d72f5765950994c1cce0e45f3461b","siteTree":"226d1704bed6658dcc5524377d6c46ed60004b6b","domainTree":"609711c7407c80b7dd0079c1da2ae1b50b157678","scope":"engineering-qualification","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 1e31aa7480c470fc45806d2fca28ca3582bef8a3
+          ref: 13872a40d1269a5c3b8da098db25840e2119462e
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -66,8 +66,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '1e31aa7480c470fc45806d2fca28ca3582bef8a3'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '5ac5f1811d1820c7048550a9c794d3600bb5d4dd'
+          test "$(git -C private/site rev-parse HEAD)" = '13872a40d1269a5c3b8da098db25840e2119462e'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '226d1704bed6658dcc5524377d6c46ed60004b6b'
           test "$(git -C private/domain rev-parse HEAD)" = '5ff402ef993d72f5765950994c1cce0e45f3461b'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '609711c7407c80b7dd0079c1da2ae1b50b157678'
           python3 - <<'PY'
@@ -101,7 +101,7 @@ jobs:
           node-version: '22.23.5'
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: '1.3.2'
+          bun-version: '1.4.5'
       - name: Install frozen dependency lock
         id: install
         working-directory: private/site
@@ -432,50 +432,75 @@ jobs:
           echo D07_ENGINEERING_EXIT=$e
           echo D07_SEO_EXIT=$s
           test "$e" = 0 && test "$s" = 0
-      - name: Inspect lint and public dependency advisories
+      - name: Inspect logic lint independently of formatting
         id: hygiene
         if: ${{ always() && steps.install.outcome == 'success' }}
         working-directory: private/site
-        timeout-minutes: 12
+        timeout-minutes: 10
         shell: bash
         run: |
           set +e
-          timeout 240s ./node_modules/.bin/eslint . --format json --output-file "$RUNNER_TEMP/d07-lint.json" > "$RUNNER_TEMP/d07-lint.log" 2>&1
+          timeout 360s ./node_modules/.bin/eslint src scripts t2-site-module vite.config.ts --rule 'prettier/prettier: off' --format json --output-file "$RUNNER_TEMP/d07-lint.json" > "$RUNNER_TEMP/d07-lint.log" 2>&1
           l=$?
-          timeout 120s bun audit --json > "$RUNNER_TEMP/d07-advisories.json" 2>"$RUNNER_TEMP/d07-advisories.log"
-          a=$?
           set -e
-          LINT_EXIT="$l" AUDIT_EXIT="$a" python3 - <<'PY'
+          echo D07_LOGIC_LINT_EXIT=$l
+          python3 - <<'PY'
           import collections,json,os,re
           from pathlib import Path
           root=Path(os.environ['RUNNER_TEMP'])
-          print('D07_LINT_EXIT='+os.environ['LINT_EXIT'])
-          print('D07_DEPENDENCY_AUDIT_EXIT='+os.environ['AUDIT_EXIT'])
-          try:
-              rows=json.loads((root/'d07-lint.json').read_text())
-              assert isinstance(rows,list)
-              rules=collections.Counter()
-              for row in rows:
-                  for m in row.get('messages',[]):
-                      key=m.get('ruleId') or 'parser'
-                      if m.get('severity')==2 and re.fullmatch(r'[a-zA-Z0-9@/_-]+',key): rules[key]+=1
-              print('D07_LINT_COUNTS='+json.dumps({'files':len(rows),'errors':sum(r.get('errorCount',0) for r in rows),'warnings':sum(r.get('warningCount',0) for r in rows),'errorRules':dict(rules)}))
-          except Exception: print('D07_LINT_REPORT=UNAVAILABLE')
-          try:
-              obj=json.loads((root/'d07-advisories.json').read_text())
+          rows=json.loads((root/'d07-lint.json').read_text())
+          assert isinstance(rows,list)
+          rules=collections.Counter(); locations=[]
+          for row in rows:
+              rel=Path(row['filePath']).relative_to(Path.cwd()).as_posix()
+              for m in row.get('messages',[]):
+                  key=m.get('ruleId') or 'parser'
+                  if m.get('severity')==2 and re.fullmatch(r'[a-zA-Z0-9@/_-]+',key):
+                      rules[key]+=1
+                      if re.fullmatch(r'[A-Za-z0-9_.$/-]+',rel): locations.append((rel,m.get('line',0),m.get('column',0),key))
+          print('D07_LOGIC_LINT_COUNTS='+json.dumps({'files':len(rows),'errors':sum(r.get('errorCount',0) for r in rows),'warnings':sum(r.get('warningCount',0) for r in rows),'errorRules':dict(rules)}))
+          for row in locations[:150]: print('D07_LOGIC_ERROR='+':'.join(map(str,row)))
+          PY
+          test "$l" = 0
+      - name: Verify public dependency advisory gate on exact locked graph
+        id: security
+        if: ${{ always() && steps.install.outcome == 'success' }}
+        working-directory: private/site
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          for scope in all prod; do
+            opts=()
+            if test "$scope" = prod; then opts=(--prod); fi
+            set +e
+            timeout 90s bun audit "${opts[@]}" --json > "$RUNNER_TEMP/d07-audit-$scope.json" 2>"$RUNNER_TEMP/d07-audit-$scope.log"
+            a=$?
+            set -e
+            echo "D07_ADVISORY_SCOPE_EXIT=$scope:$a"
+          done
+          python3 - <<'PY'
+          import collections,json,os,re
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP']); failures=0
+          for scope in ('all','prod'):
+              obj=json.loads((root/('d07-audit-'+scope+'.json')).read_text())
               assert isinstance(obj,dict) and 'error' not in obj
               counts=collections.Counter()
-              if 'metadata' in obj and 'vulnerabilities' in obj['metadata']:
-                  counts.update({k:v for k,v in obj['metadata']['vulnerabilities'].items() if k in ('info','low','moderate','high','critical') and isinstance(v,int)})
-              else:
-                  for v in obj.values():
-                      assert isinstance(v,list)
-                      for item in v:
-                          severity=item.get('severity')
-                          assert severity in ('info','low','moderate','high','critical')
-                          counts[severity]+=1
-              print('D07_DEPENDENCY_ADVISORIES='+json.dumps(dict(counts)))
-          except Exception: print('D07_DEPENDENCY_AUDIT_REPORT=UNAVAILABLE')
+              for pkg,items in sorted(obj.items()):
+                  assert re.fullmatch(r'(?:@[a-z0-9._-]+/)?[a-z0-9._-]+',pkg) and isinstance(items,list)
+                  for row in items:
+                      severity=row.get('severity')
+                      assert severity in ('info','low','moderate','high','critical')
+                      counts[severity]+=1
+                      match=re.search(r'GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}',str(row.get('url','')),re.I)
+                      print('D07_ADVISORY='+scope+':'+json.dumps({'package':pkg,'severity':severity,'ghsa':match[0] if match else None}))
+              failures+=sum(counts.values())
+              print('D07_ADVISORY_COUNTS='+scope+':'+json.dumps(dict(counts)))
+          if failures:
+              print('D07_DEPENDENCY_SECURITY_GATE=FAIL')
+              raise SystemExit(1)
+          print('D07_DEPENDENCY_SECURITY_GATE=PASS')
           PY
       - name: Require remaining historical and final HTML regression files
         id: extended
@@ -535,7 +560,7 @@ jobs:
           PY
           done
           test "$failed" = 0
-          echo D07_COMPLETE_FILE_REGRESSION=PASS
+          echo D07_EXTENDED_FILE_REGRESSION=PASS
       - name: Report only safe build diagnostics
         if: always()
         shell: bash
@@ -566,6 +591,8 @@ jobs:
           echo D07_ACCEPTANCE_PLAN_OUTCOME=${{ steps.acceptanceplan.outcome }}
           echo D07_ENGINEERING_OUTCOME=${{ steps.engineering.outcome }}
           echo D07_HYGIENE_OUTCOME=${{ steps.hygiene.outcome }}
+          echo D07_SECURITY_OUTCOME=${{ steps.security.outcome }}
+          if test '${{ steps.regression.outcome }}' = success && test '${{ steps.extended.outcome }}' = success; then echo D07_COMPLETE_FILE_REGRESSION=PASS; else echo D07_COMPLETE_FILE_REGRESSION=FAIL; fi
           echo D07_EXTENDED_OUTCOME=${{ steps.extended.outcome }}
           echo D07_BROWSER_ACCEPTANCE=NOT_RUN
           echo D07_PRODUCT_ACCEPTED=false
