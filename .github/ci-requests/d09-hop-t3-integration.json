@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "b3ef358ee512a37c5d6d09e4317592ba1c417511",
+  "profile": "hop-editorial-fixes-2026-12-03",
+  "revisions": {
+    "site": "0855b1e934e63430a461e667b6102b8c609353cd",
+    "subject": "7e2be8d86dd6c14b69524b0e22a8166c87245e7d",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
