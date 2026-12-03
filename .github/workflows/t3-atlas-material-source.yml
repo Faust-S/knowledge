@@ -39,4 +39,5 @@ jobs:
         working-directory: packages/t3-core
         run: |
           node --test tests/t3-original-personal-atlas-material.test.mjs tests/t3-original-personal-workspace-access.test.mjs tests/t3-subject-binding.test.mjs tests/t3-subject-kernel-scope.test.mjs tests/t3-original-company-workspace-persistence.test.mjs tests/t3-personal-workflow-route-port.test.mjs tests/t3-d1-signed-control-dist.test.mjs
+          npm run test:workspace -- tests/workspace-atlas-materials.dom.test.tsx tests/workspace-method-route-selection.dom.test.tsx
           npm run typecheck
