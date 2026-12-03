@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-t3-040-release",
+  "prepared_sha": "2abc19d3f67c9cd6eb077d85bbe23b0b31a8d0b1",
+  "profile": "t3-040-engineering-audit-20261203",
+  "revisions": {
+    "site": "7054bc7d71a4c834de126666c9751f34240adc3a",
+    "subject": "a992b934dde1dd23bbdadea532511c55f6d54394",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "bli": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
