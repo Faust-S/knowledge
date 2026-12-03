@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-t3-training-detail-qualification",
+  "prepared_sha": "703fe70c39af9830f0248feee729b3a5a1b83a58",
+  "profile": "t3-040-product-regression-glossary-package31",
+  "revisions": {
+    "site": "406cf9b12be783f542245acb4c3afa388c85efe5",
+    "subject": "2e22e4189818a0f2685b057639ca418e03b1a213",
+    "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
