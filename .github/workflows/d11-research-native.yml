@@ -1,4 +1,4 @@
-name: D11 research Q38 reliability and working capital
+name: D11 research Q39 revolving finance
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -37,7 +37,7 @@ jobs:
           parents=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(parents)==2 and parents[0]==sha
           parent=parents[1]
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='5525b7caa8b0f3aa4e8381e8d82f6db584c82aa6',profile='Q38_NATIVE_RELIABILITY_FINANCE',reason='Original public dependency unavailable locally')
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='07241cbc8c8ff3fb487c4ec92583b344e7f11ebd',profile='Q39_NATIVE_REVOLVING_FINANCE',reason='Original public dependency unavailable locally')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           assert event['before']==parent and event['after']==sha
@@ -52,13 +52,13 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          got=$(gh api "repos/Faust-S/advice-logistics/commits/5525b7caa8b0f3aa4e8381e8d82f6db584c82aa6" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          test "$got" = "5525b7caa8b0f3aa4e8381e8d82f6db584c82aa6" || exit 1
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/07241cbc8c8ff3fb487c4ec92583b344e7f11ebd" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "07241cbc8c8ff3fb487c4ec92583b344e7f11ebd" || exit 1
           echo PRIVATE_READ=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: 5525b7caa8b0f3aa4e8381e8d82f6db584c82aa6
+          ref: 07241cbc8c8ff3fb487c4ec92583b344e7f11ebd
           token: ${{ secrets.DOMEN }}
           path: private-domain
           persist-credentials: false
@@ -72,7 +72,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private-domain rev-parse HEAD)" = 5525b7caa8b0f3aa4e8381e8d82f6db584c82aa6
+          test "$(git -C private-domain rev-parse HEAD)" = 07241cbc8c8ff3fb487c4ec92583b344e7f11ebd
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_supplynetpy_factory.py)" = 1872e272ee7f149e626b0f923b13d20a7f6cd6c2
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_d11_projection.mjs)" = 7c633bfe5b385e609cbea2e1c821b49d60ca3694
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/emit_factory_observations.py)" = 0d35decb8ea39f1267ea2ac7125d2b731b096293
@@ -130,6 +130,22 @@ jobs:
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_reliability_finance.py)" = 6dca3678c95ed25af449e9708d34910b50b74b90
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_reliability_finance_report.mjs)" = cdfd4573a6f7fd8c75cc244f0bb1d8b4368636f7
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_LOCAL_FINANCE_AUDIT.json)" = 707c7949391ba62cecea4ea60e93fd3c4013d99b
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_1_Q35_DIAGNOSTIC.json)" = 809b352177d00a8102d854396d62130792cc0d62
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_1_Q36_EXPOSED.json)" = 9ea442bd37f5c05b1ec322448f98920d27d86f57
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_1_Q38_NEW.json)" = 33d361eeb4dd7bea705145c25ffd4dc407168815
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_2_Q35_DIAGNOSTIC.json)" = 6484f5bb47721f07bbc214125e5f6972b288e2d7
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_2_Q36_EXPOSED.json)" = 3865b6d6ac2117103e676836e31c6347f873abcb
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_2_Q38_NEW.json)" = 865bec7837053955d4099fdb45069a6a8765ddb7
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_3_Q35_DIAGNOSTIC.json)" = ce4378a9befddb3ee1ccc7e8c8699e7654efc221
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_3_Q36_EXPOSED.json)" = 8bc8c7b675cec5ddf223d0113eede97c184e58e4
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_3_Q38_NEW.json)" = 767f3be14b7a0c5272951ffdedb5699cf3b992ef
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_4_Q35_DIAGNOSTIC.json)" = c6cd69267d5b31c21ed58e75ece32eceb340f697
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_4_Q36_EXPOSED.json)" = 9ed09dd626b1faf5181d9d4324e9bdc9a5e52df8
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_4_Q38_NEW.json)" = 2c6e1d276026c30590623eace66fa94f7fdb847a
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/QUALIFICATION_38_NATIVE.json)" = e733ad8d4c98263bb3e20c992b0842aa044eb9c7
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_reliability_revolving.py)" = 3dea0d65ae9204c9f347aaed1f09271e66a038cf
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_reliability_revolving_report.mjs)" = 281e7a462f1deba6c2651bac9f297896731a316c
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q39_LOCAL_REVOLVING_AUDIT.json)" = 6654c41c8dfd08432c5918b877e516372af13ba4
           echo SOURCE_IDENTITY=PASS
           git init -q upstream
           git -C upstream remote add origin https://github.com/SupplyChainSimulation/SupplyNetPy.git
@@ -137,82 +153,70 @@ jobs:
           git -C upstream checkout -q --detach FETCH_HEAD
           test "$(git -C upstream rev-parse HEAD)" = c4a61632a80d5eaea130e0142e89ea5f123f2868
           echo UPSTREAM_IDENTITY=PASS
-          python -m pip install --disable-pip-version-check --no-cache-dir simpy==4.1.1 networkx==3.4.2 matplotlib==3.7.5 numpy==1.23.5 hatchling==1.27.0 > "$RUNNER_TEMP/d11-q38-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
-          python -m pip install --no-deps --no-build-isolation ./upstream >> "$RUNNER_TEMP/d11-q38-install.log" 2>&1 || { echo ORIGINAL_INSTALL=FAIL; exit 1; }
+          python -m pip install --disable-pip-version-check --no-cache-dir simpy==4.1.1 networkx==3.4.2 matplotlib==3.7.5 numpy==1.23.5 hatchling==1.27.0 > "$RUNNER_TEMP/d11-q39-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
+          python -m pip install --no-deps --no-build-isolation ./upstream >> "$RUNNER_TEMP/d11-q39-install.log" 2>&1 || { echo ORIGINAL_INSTALL=FAIL; exit 1; }
           python -c 'from importlib.metadata import version; import SupplyNetPy.Components; assert version("supplynetpy")=="0.5.1" and version("simpy")=="4.1.1"; print("DEPENDENCIES=PASS")'
-      - name: Reproduce Q37 diagnostic and execute Q38 native experiment
+      - name: Execute Q39 native revolving finance experiment and independent audit
         working-directory: private-domain
         shell: bash
         run: |
           set -euo pipefail
           root=research/agentic-logistics
-          script=$root/l2/verify_factory_reliability_finance.py
-          oracle=$root/l2/verify_factory_reliability_finance_report.mjs
-          if ! node "$root/l2/verify_reliability_settlement_bounds.mjs" > "$RUNNER_TEMP/d11-q38-q37.json" 2> "$RUNNER_TEMP/d11-q38-q37.err"; then
-            echo Q37_REPRODUCTION=FAIL
-            grep -oE 'Q37_[A-Z0-9_]+' "$RUNNER_TEMP/d11-q38-q37.err" | sort -u || true
-            exit 1
-          fi
-          python - "$RUNNER_TEMP/d11-q38-q37.json" "$root/originals/Q37_RELIABILITY_SETTLEMENT_DIAGNOSTIC.json" <<'PY'
-          import json,sys
-          from pathlib import Path
-          a,b=[json.loads(Path(p).read_text()) for p in sys.argv[1:]]
-          assert a==b and a['oracleCases']==7875 and a['observations']==576
-          print('Q37_REPRODUCTION=PASS')
-          PY
+          script=$root/l2/verify_factory_reliability_revolving.py
+          oracle=$root/l2/verify_factory_reliability_revolving_report.mjs
           python -m py_compile "$script"
           python "$script" --self-test
           node "$oracle" --self-test
           for trial in 1 2; do
-            if ! python "$script" > "$RUNNER_TEMP/d11-q38-result-$trial.json" 2> "$RUNNER_TEMP/d11-q38.err"; then
-              echo Q38_EXECUTION=FAIL
-              python - "$RUNNER_TEMP/d11-q38.err" <<'PY'
+            if ! python "$script" > "$RUNNER_TEMP/d11-q39-result-$trial.json" 2> "$RUNNER_TEMP/d11-q39.err"; then
+              echo Q39_EXECUTION=FAIL
+              python - "$RUNNER_TEMP/d11-q39.err" <<'PY'
           import re,sys
           from pathlib import Path
           s=Path(sys.argv[1]).read_text()
-          for f,n in re.findall(r'File "[^"\n]*/(verify_factory_reliability_finance|verify_factory_reliability_sensitivity|verify_factory_partial_service|verify_factory_event_loss_diagnosis|verify_factory_matched_information|verify_factory_shared_position|verify_factory_holding_cash|verify_factory_working_capital|verify_factory_resource_design|verify_factory_policy_tuning|verify_factory_cash_admission|verify_supplynetpy_factory|core)\.py", line (\d+)',s):
-              print('Q38_TEST_LINE='+f+':'+n)
-          for label in sorted(set(re.findall(r'(?:Q38|Q36|Q35|Q34|Q33|SHARED|HOLDING|EXTERNAL|INTERNAL|COMMITTED|NON_INTEGER|RAW_A|RAW_B|FACTORY|DISTRIBUTOR|CUSTOMER)_[A-Z_]+',s))):print('Q38_ASSERTION='+label)
+          for f,n in re.findall(r'File "[^"\n]*/(verify_factory_reliability_revolving|verify_factory_reliability_finance|verify_factory_reliability_sensitivity|verify_factory_revolving_finance|verify_factory_partial_service|verify_factory_event_loss_diagnosis|verify_factory_matched_information|verify_factory_shared_position|verify_factory_holding_cash|verify_factory_working_capital|verify_factory_resource_design|verify_factory_policy_tuning|verify_factory_cash_admission|verify_supplynetpy_factory|core)\.py", line (\d+)',s):
+              print('Q39_TEST_LINE='+f+':'+n)
+          for label in sorted(set(re.findall(r'(?:Q39|Q38|Q36|Q35|Q34|Q33|FINANCE|SHARED|HOLDING|EXTERNAL|INTERNAL|COMMITTED|NON_INTEGER|RAW_A|RAW_B|FACTORY|DISTRIBUTOR|CUSTOMER)_[A-Z_]+',s))):print('Q39_ASSERTION='+label)
           for kind in ('AssertionError','AttributeError','TypeError','ValueError','KeyError','RuntimeError','ModuleNotFoundError','ImportError','StopIteration'):
-              if re.search(r'^'+kind+r'[:\n]',s,re.M):print('Q38_ERROR_TYPE='+kind)
+              if re.search(r'^'+kind+r'[:\n]',s,re.M):print('Q39_ERROR_TYPE='+kind)
           PY
               exit 1
             fi
-            if ! node "$oracle" "$RUNNER_TEMP/d11-q38-result-$trial.json" > "$RUNNER_TEMP/d11-q38-audit-$trial.json" 2> "$RUNNER_TEMP/d11-q38-oracle.err"; then
-              echo Q38_INDEPENDENT_REPORT=FAIL
-              grep -oE 'Q38_[A-Z0-9_]+' "$RUNNER_TEMP/d11-q38-oracle.err" | sort -u || true
+            if ! node "$oracle" "$RUNNER_TEMP/d11-q39-result-$trial.json" > "$RUNNER_TEMP/d11-q39-audit-$trial.json" 2> "$RUNNER_TEMP/d11-q39-oracle.err"; then
+              echo Q39_INDEPENDENT_REPORT=FAIL
+              grep -oE 'Q39_[A-Z0-9_]+' "$RUNNER_TEMP/d11-q39-oracle.err" | sort -u || true
               exit 1
             fi
-            echo Q38_TRIAL=$trial
+            echo Q39_TRIAL=$trial
           done
-          cmp -s "$RUNNER_TEMP/d11-q38-result-1.json" "$RUNNER_TEMP/d11-q38-result-2.json" || { echo Q38_REPEAT=FAIL; exit 1; }
-          cmp -s "$RUNNER_TEMP/d11-q38-audit-1.json" "$RUNNER_TEMP/d11-q38-audit-2.json" || { echo Q38_AUDIT_REPEAT=FAIL; exit 1; }
-          python - "$RUNNER_TEMP/d11-q38-result-1.json" "$RUNNER_TEMP/d11-q38-audit-1.json" <<'PY'
+          cmp -s "$RUNNER_TEMP/d11-q39-result-1.json" "$RUNNER_TEMP/d11-q39-result-2.json" || { echo Q39_REPEAT=FAIL; exit 1; }
+          cmp -s "$RUNNER_TEMP/d11-q39-audit-1.json" "$RUNNER_TEMP/d11-q39-audit-2.json" || { echo Q39_AUDIT_REPEAT=FAIL; exit 1; }
+          python - "$RUNNER_TEMP/d11-q39-result-1.json" "$RUNNER_TEMP/d11-q39-audit-1.json" <<'PY'
           import json,sys,hashlib
           from pathlib import Path
           raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw)
           audit=json.loads(Path(sys.argv[2]).read_text())
-          assert d['scope']=='E43_NATIVE_RELIABILITY_OPENING_FINANCE'
-          assert d['selfTest']==dict(openingAndMaturity=30)
-          assert (d['physicalRuns'],d['snapshots'],d['q36Regression'],d['futureControls'],len(d['rows']))==(1344,80640,384,168,1344)
-          assert audit['scope']=='Q38_INDEPENDENT_FINANCE_REPORT'
-          assert (audit['rows'],audit['events'],audit['statusCount'],audit['regression'],audit['prefixes'])==(1344,80640,161280,384,168)
-          assert audit['selfTest']==dict(oracleCases=5625,settlementControls=2)
-          assert (len(audit['summaries']),len(audit['factorial']),len(audit['contracts']))==(144,48,32)
-          print('Q38_EXECUTION=PASS')
-          print('Q38_INDEPENDENT_REPORT=PASS')
-          print('Q38_REPEAT=BYTE_IDENTICAL')
-          print('Q38_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('Q38_COUNTS=1344,80640,384,168,80640,161280,144,48,32')
-          print('Q38_SCHEMA='+json.dumps({k:d[k] for k in ('principals','modes','metrics','testCases','contexts')},sort_keys=True,separators=(',',':')))
-          for row in d['rows']:print('Q38_CASE='+json.dumps(row,sort_keys=True,separators=(',',':')))
-          for row in audit['summaries']:print('Q38_SUMMARY='+json.dumps(row,sort_keys=True,separators=(',',':')))
-          for row in audit['factorial']:print('Q38_FACTORIAL='+json.dumps(row,sort_keys=True,separators=(',',':')))
-          for row in audit['contracts']:print('Q38_CONTRACT='+json.dumps(row,sort_keys=True,separators=(',',':')))
+          assert d['scope']=='E44_NATIVE_REVOLVING_VS_OPENING'
+          assert (d['physicalRuns'],d['snapshots'],d['q38Regression'],d['futureControls'],d['zeroFacilityControls'],len(d['rows']))==(1440,86400,448,176,32,1408)
+          assert audit['scope']=='Q39_INDEPENDENT_REVOLVING_REPORT'
+          assert (audit['rows'],audit['events'],audit['statusCount'],audit['regression'],audit['prefixes'])==(1408,84480,168960,448,176)
+          assert audit['selfTest']==dict(oracleCases=18900)
+          assert (len(audit['summaries']),len(audit['contracts']))==(160,32)
+          print('Q39_EXECUTION=PASS')
+          print('Q39_INDEPENDENT_REPORT=PASS')
+          print('Q39_REPEAT=BYTE_IDENTICAL')
+          print('Q39_SHA256='+hashlib.sha256(raw).hexdigest())
+          print('Q39_COUNTS=1440,86400,448,176,32,84480,168960,160,32')
+          print('Q39_FINANCE_REVIEWS='+str(audit['reviews']))
+          print('Q39_FINANCE_TRANSFERS='+str(audit['transfers']))
+          print('Q39_SCHEMA='+json.dumps({k:d[k] for k in ('options','buffer','cutoff','metrics','testCases','contexts','upstreamSelfTest')},sort_keys=True,separators=(',',':')))
+          for row in d['rows']:print('Q39_CASE='+json.dumps(row,sort_keys=True,separators=(',',':')))
+          for row in audit['summaries']:print('Q39_SUMMARY='+json.dumps(row,sort_keys=True,separators=(',',':')))
+          for row in audit['contracts']:print('Q39_CONTRACT='+json.dumps(row,sort_keys=True,separators=(',',':')))
           PY
       - name: Remove private checkout and diagnostics
         if: always()
         shell: bash
         run: |
           rm -rf -- private-domain upstream
-          rm -f -- "$RUNNER_TEMP"/d11-q38-*
+          rm -f -- "$RUNNER_TEMP"/d11-q39-*
