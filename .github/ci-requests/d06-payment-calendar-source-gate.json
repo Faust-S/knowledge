@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d06-payment-calendar-source-gate",
+  "site": "335bce6d99769890fc0ac1f5193251838ff36300",
+  "siteTree": "8bccd684f7b942e7f1eecd65825f3dd4af54aefc",
+  "owner": "64144ca5493df6774dc461bcca9c848b86927505",
+  "ownerTree": "66742b7f826eee800b980e0a1f5253f024fa65e1",
+  "profile": "source-only-payment-calendar",
+  "attempt": 1,
+  "prepared": "4f62d06add1961d06fadafd1747421c7e5389321"
+}
