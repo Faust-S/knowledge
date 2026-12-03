@@ -9,28 +9,40 @@ permissions:
 jobs:
   diagnose:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: '1'
     steps:
       - name: Read exact authorized site revision
         uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: c8f7e5b3acfec9bdf10efccb5d1f12d1307cdda1
+          ref: a7beeba996268e851211c92cb9128700d5b910e5
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '22.16.0'
       - name: Verify revision and install dependencies
         id: install
         shell: bash
         run: |
-          test "$(git rev-parse HEAD)" = "c8f7e5b3acfec9bdf10efccb5d1f12d1307cdda1"
-          echo D11_SITE_REVISION=c8f7e5b3acfec9bdf10efccb5d1f12d1307cdda1
+          test "$(git rev-parse HEAD)" = "a7beeba996268e851211c92cb9128700d5b910e5"
+          echo D11_SITE_REVISION=a7beeba996268e851211c92cb9128700d5b910e5
           if ! npm ci --no-audit --no-fund > "$RUNNER_TEMP/install.txt" 2>&1; then
             echo D11_NPM_CI=FAIL
             exit 1
           fi
+          status=0
+          node scripts/d11-prepare-dependency-candidate.mjs > "$RUNNER_TEMP/d11-candidate.log" 2>&1 || status=$?
+          grep -E '^D11_CANDIDATE_(DIRECT_BEFORE|DIRECT_AFTER|LOCK_BEFORE|LOCK_AFTER)=[0-9]+$|^D11_CANDIDATE_LOCK_SHA256=[a-f0-9]{64}$|^D11_CANDIDATE_RESOLUTION=PASS$|^D11_CANDIDATE_PUBLIC_VERSION=\{"package":"(@[a-z0-9._-]+/)?[a-z0-9._-]+","version":"[0-9A-Za-z.+-]+","integrity":"sha(512|384|256)-[A-Za-z0-9+/=]+"\}$' "$RUNNER_TEMP/d11-candidate.log" || true
+          if [ "$status" -ne 0 ]; then
+            grep -oE 'D11_CANDIDATE_[A-Z_]+' "$RUNNER_TEMP/d11-candidate.log" | sort -u || true
+            echo D11_CANDIDATE_RESOLUTION=FAIL
+            exit 1
+          fi
+          if ! npm ci --no-audit --no-fund > "$RUNNER_TEMP/d11-candidate-install.log" 2>&1; then echo D11_CANDIDATE_NPM_CI=FAIL; exit 1; fi
+          echo D11_CANDIDATE_NPM_CI=PASS
           echo D11_NPM_CI=PASS
       - name: Run addressable UX tests
         if: always() && steps.install.outcome == 'success'
@@ -107,6 +119,8 @@ jobs:
     name: Original T3 0.4.0 Host and one dist
     runs-on: ubuntu-latest
     timeout-minutes: 80
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: '1'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -131,7 +145,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: c8f7e5b3acfec9bdf10efccb5d1f12d1307cdda1
+          ref: a7beeba996268e851211c92cb9128700d5b910e5
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -152,11 +166,21 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = "c8f7e5b3acfec9bdf10efccb5d1f12d1307cdda1"
+          test "$(git rev-parse HEAD)" = "a7beeba996268e851211c92cb9128700d5b910e5"
           test "$(git -C ../assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           export IWXA_D11_T3_PLATFORM_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip"
           export IWXA_D11_T3_PREPARED_HOST="$RUNNER_TEMP/d11-t3-prepared-host"
           if ! npm ci --no-audit --no-fund > "$RUNNER_TEMP/d11-host-install.log" 2>&1; then echo D11_HOST_DEPENDENCIES=FAIL; exit 1; fi
+          status=0
+          node scripts/d11-prepare-dependency-candidate.mjs > "$RUNNER_TEMP/d11-candidate.log" 2>&1 || status=$?
+          grep -E '^D11_CANDIDATE_(DIRECT_BEFORE|DIRECT_AFTER|LOCK_BEFORE|LOCK_AFTER)=[0-9]+$|^D11_CANDIDATE_LOCK_SHA256=[a-f0-9]{64}$|^D11_CANDIDATE_RESOLUTION=PASS$|^D11_CANDIDATE_PUBLIC_VERSION=\{"package":"(@[a-z0-9._-]+/)?[a-z0-9._-]+","version":"[0-9A-Za-z.+-]+","integrity":"sha(512|384|256)-[A-Za-z0-9+/=]+"\}$' "$RUNNER_TEMP/d11-candidate.log" || true
+          if [ "$status" -ne 0 ]; then
+            grep -oE 'D11_CANDIDATE_[A-Z_]+' "$RUNNER_TEMP/d11-candidate.log" | sort -u || true
+            echo D11_CANDIDATE_RESOLUTION=FAIL
+            exit 1
+          fi
+          if ! npm ci --no-audit --no-fund > "$RUNNER_TEMP/d11-candidate-install.log" 2>&1; then echo D11_CANDIDATE_NPM_CI=FAIL; exit 1; fi
+          echo D11_CANDIDATE_NPM_CI=PASS
           if ! npm run verify:t3:inputs -- "$IWXA_D11_T3_PLATFORM_ARCHIVE" > "$RUNNER_TEMP/d11-host-inputs.log" 2>&1; then echo D11_HOST_PLATFORM_INPUTS=FAIL; exit 1; fi
           echo D11_HOST_PLATFORM_INPUTS=PASS
           status=0
