@@ -10,7 +10,7 @@ try {
  assert.equal(env.GITHUB_RUN_ATTEMPT,"1");
  assert.equal(git("rev-parse","HEAD").trim(),head);
  assert.equal(env.GITHUB_REF,"refs/heads/ci/once/"+pin.workflow+"/"+parent);
- assert.equal(git("rev-list","--parents","-n","1",parent).trim(),parent+" "+"764e53acbeaa7ca36374413d7edcd938f8cc9b66");
+ assert.equal(git("rev-list","--parents","-n","1",parent).trim(),parent+" "+"948e73d52ee37ce178bc9bea81c0297d6be7f15d");
  assert.equal(git("rev-list","--parents","-n","1",head).trim(),head+" "+parent);
  assert.deepEqual(git("diff","--name-status","-z","--no-renames",parent,head).split("\0").filter(Boolean),["A",".github/ci-requests/d06-payment-format-gate.json"]);
  assert.deepEqual(read(".github/ci-requests/d06-payment-format-gate.json"),{...pin,prepared:parent});
