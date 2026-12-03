@@ -1,0 +1,8 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 compatible dependency security patch proposal",
+  "site": "c3cabb01006a2109dad7fb421d611364b6e5edbe",
+  "siteTree": "730f92db7a54cb2e9418d20bf0cc7179cd5ed6fa",
+  "scope": "dependency-lock-only",
+  "publish": false
+}
