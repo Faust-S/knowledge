@@ -1,0 +1,214 @@
+// Native composition of the existing Agent calculation reader, PERSONAL
+// Access and original T2 Kernel. No Store, ledger, signer or model call.
+import {createHash} from 'node:crypto';
+import {canonicalStringify} from '../modules/persistence/canonical-codec.mjs';
+import {createSubjectKernelBinding} from './subject-access-binding.mjs';
+import {ATLAS_CALCULATION_MATERIAL_SCHEMA as SCHEMA,
+ ATLAS_CALCULATION_MATERIAL_VERSION as VERSION,
+ ATLAS_CALCULATION_MATERIAL_EVENT as EVENT,
+ ATLAS_CALCULATION_MATERIAL_PREFIX as PREFIX,
+ ATLAS_CALCULATION_MATERIAL_KIND as KIND,
+ ATLAS_MATERIAL_OPERATIONS as OPERATIONS} from './atlas-calculation-material-contract.mjs';
+
+const hex=/^[a-f0-9]{64}$/;
+const id=/^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,159}$/;
+const trr=/^TRR-[A-Za-z0-9_-]{1,100}$/;
+const sha=text=>createHash('sha256').update(text,'utf8').digest('hex');
+const canonical=canonicalStringify;
+const equal=(a,b)=>canonical(a)===canonical(b);
+const exact=(x,keys)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&
+ Object.keys(x).sort().join(',')===keys.slice().sort().join(',');
+const check=(ok,code)=>{if(!ok)throw Object.assign(Error(code),{code});};
+const labels=Object.freeze({
+ 'portfolio.schedule':'График портфеля','portfolio.resources':'Ресурсы портфеля',
+ 'project.inspect':'Состояние проекта','project.forecast':'Прогноз проекта',
+ 'project.recovery':'Варианты восстановления плана','resource.inspect':'Загрузка ресурса',
+ 'resource.compare':'Сравнение вариантов использования ресурса',
+});
+const scopeFields=['kind','context_id','actor_id','principal_id','role_id','realm_id',
+ 'audience','resource','purpose','workspace_id','organization_id','scope_revision'];
+const scope=c=>canonical(scopeFields.map(k=>c?.[k]));
+const bindingFields=['subjectKind','sourceWorkspaceId','agentWorkspaceId','contextEpoch'];
+
+function buildMaterial(workspaceId,receiptId,data,observed){
+ check(exact(observed,['sourceWorkspaceId','agentWorkspaceId','receiptId','outputDigest',
+  'attachment','sha256','readOnly','currentPlanClaimed'])&&
+  observed.sourceWorkspaceId===workspaceId&&observed.agentWorkspaceId==='personal'&&
+  observed.receiptId===receiptId&&hex.test(observed.outputDigest??'')&&
+  hex.test(observed.sha256??'')&&observed.readOnly===true&&observed.currentPlanClaimed===false,
+  'T3_ATLAS_MATERIAL_NATIVE_READBACK_CHANGED');
+ const attachment=observed.attachment;
+ check(exact(attachment,['name','text'])&&attachment.name==='tool-read-'+receiptId+'.txt'&&
+  typeof attachment.text==='string'&&attachment.text.trim()&&!attachment.text.includes('\0')&&
+  Buffer.byteLength(attachment.text,'utf8')<=44000&&sha(attachment.text)===observed.sha256,
+  'T3_ATLAS_MATERIAL_ATTACHMENT_CHANGED');
+ // Agent verifies the original TRR using its own exact digest codec. Never
+ // recalculate Python's receipt digest from JavaScript number serialization.
+ // Independently ensure the exact verified text contains this same selection.
+ let parsed;
+ try{
+  const start=attachment.text.indexOf('\n\n');
+  check(start>=0,'T3_ATLAS_MATERIAL_ATTACHMENT_CHANGED');
+  parsed=JSON.parse(attachment.text.slice(start+2));
+ }catch{check(false,'T3_ATLAS_MATERIAL_ATTACHMENT_CHANGED');}
+ check(equal(parsed,data)&&data.owner==='iwxa.atlas'&&data.status==='CALCULATED'&&
+  data.readOnly===true&&data.liveNativeHead===false&&data.acceptanceConfirmed===false&&
+  data.workspace_id==='personal'&&OPERATIONS.includes(data.operation)&&
+  /^[a-f0-9]{40}$/.test(data.atlas_source_commit??'')&&
+  typeof data.source?.revision==='string'&&/^(0|[1-9][0-9]*)$/.test(data.source.revision),
+  'T3_ATLAS_MATERIAL_CALCULATION_REQUIRED');
+ return {schema:KIND,title:'Atlas. '+labels[data.operation],sourceWorkspaceId:workspaceId,
+  agentWorkspaceId:'personal',receiptId,outputDigest:observed.outputDigest,
+  sha256:observed.sha256,operation:data.operation,atlasSourceCommit:data.atlas_source_commit,
+  atlasRevision:data.source.revision,currentPlanClaimed:false,attachment:structuredClone(attachment)};
+}
+function commandFor(workspaceId,data){
+ const key=sha(canonical([workspaceId,data.receiptId]));
+ return {workspace_id:workspaceId,idempotency_key:key,
+  object:{object_id:PREFIX+key,schema_id:SCHEMA,schema_version:VERSION,base_revision:0,data},
+  relation_puts:[],relation_deletes:[],
+  event:{event_type:EVENT,payload:{receiptId:data.receiptId,
+   outputDigest:data.outputDigest,sha256:data.sha256,operation:data.operation}}};
+}
+export function createTrustedPersonalAtlasMaterialOwner({
+ kernel,selectSignedAccess,workspaceId,isHostActive,personalComposer,personalTaskOwner,clock=Date.now,
+}={}){
+ check(id.test(workspaceId??'')&&typeof isHostActive==='function'&&typeof clock==='function'&&
+  typeof selectSignedAccess==='function'&&kernel?.sessionInfo?.contract_version==='1.3.0'&&
+  kernel.sessionInfo.service_id==='iwxa.personal-agent.workspace'&&
+  ['getWorkspace','getObject','listEventsSince','commitObjectGraph'].every(m=>
+   typeof kernel[m]==='function'&&kernel.hasOperation('t1.'+m))&&
+  typeof personalComposer?.currentBinding==='function'&&
+  typeof personalTaskOwner?.readAtlasCalculationMaterial==='function',
+  'T3_ATLAS_MATERIAL_ORIGINAL_OWNER_REQUIRED');
+ const active=()=>check(isHostActive()===true,'T3_ATLAS_MATERIAL_CONTEXT_CHANGED');
+ const binding=async()=>{
+  active();const b=structuredClone(await personalComposer.currentBinding());active();
+  check(exact(b,bindingFields)&&b.subjectKind==='PERSONAL'&&
+   b.sourceWorkspaceId===workspaceId&&b.agentWorkspaceId==='personal'&&hex.test(b.contextEpoch??''),
+   'T3_ATLAS_MATERIAL_CONTEXT_CHANGED');
+  return b;
+ };
+ function validScope(c){
+  check(c?.kind==='PERSONAL'&&c.organization_id===null&&
+   c.workspace_id===workspaceId&&c.resource===workspaceId&&
+   typeof c.actor_id==='string'&&c.actor_id===c.principal_id,
+   'T3_ATLAS_MATERIAL_PERSONAL_SCOPE_REQUIRED');
+  return scope(c);
+ }
+ async function getAccess(operation,identity,requiredAction){
+  active();const access=await selectSignedAccess('t1.'+operation);
+  check(typeof access?.currentContext==='function','T3_ATLAS_MATERIAL_SIGNED_ACCESS_REQUIRED');
+  const first=await access.currentContext(),observed=validScope(first);
+  check(identity===null||identity===observed,'T3_ATLAS_MATERIAL_CONTEXT_CHANGED');
+  const guard=async()=>{
+   active();const current=await access.currentContext();active();
+   check(validScope(current)===observed&&current.grant_id===first.grant_id,
+    'T3_ATLAS_MATERIAL_CONTEXT_CHANGED');
+   return current;
+  };
+  return {identity:observed,grant:first.grant_id,guard,access:{
+   currentContext:guard,
+   actionFor:async op=>{const action=await access.actionFor(op);
+    check(action===requiredAction,'T3_ATLAS_MATERIAL_SIGNED_ACCESS_REQUIRED');return action;},
+   operationDigest:args=>access.operationDigest(args),
+   authorize:request=>access.authorize(request),
+   verifyDecisionBinding:(request,decision)=>access.verifyDecisionBinding(request,decision),
+  }};
+ }
+ let busy=false;
+ // Only a live, possibly dispatched command is tracked. Kernel's own
+ // deterministic idempotency key remains the durable authority on restart.
+ const uncertain=new Set();
+ async function prepare(input){
+  check(trr.test(input.receiptId??'')&&input.data!==null&&typeof input.data==='object'&&
+   !Array.isArray(input.data),'T3_ATLAS_MATERIAL_SELECTION_INVALID');
+  const b=await binding(),read=await getAccess('getObject',null,'workspace.read');
+  const reader=createSubjectKernelBinding({kernel,access:read.access,clock,isHostActive});
+  const ws=await reader.getWorkspace(workspaceId);
+  check(ws?.workspace_id===workspaceId&&ws.deleted_at==null,'T3_ATLAS_MATERIAL_WORKSPACE_REQUIRED');
+  const observed=await personalTaskOwner.readAtlasCalculationMaterial(input.receiptId,input.data,b);
+  const data=buildMaterial(workspaceId,input.receiptId,input.data,observed);
+  const command=commandFor(workspaceId,data);
+  const current=async()=>{
+   await read.guard();check(equal(await binding(),b),'T3_ATLAS_MATERIAL_CONTEXT_CHANGED');
+  };
+  await current();
+  return {reader,read,b,current,command,
+   digest:sha(canonical({binding:b,command}))};
+ }
+ async function observe(p){
+  const {command,reader}=p,objectId=command.object.object_id;
+  let result;
+  try{result=await reader.getObject(workspaceId,objectId);}
+  catch(e){if(e?.code!=='OBJECT_NOT_FOUND')throw e;result=null;}
+  await p.current();
+  if(result==null)return null;
+  const o=result.object;
+  check(o?.workspace_id===workspaceId&&o.object_id===objectId&&
+   o.schema_id===SCHEMA&&o.schema_version===VERSION&&o.revision===1&&
+   o.deleted!==true&&o.deleted_at==null&&equal(o.data,command.object.data),
+   'T3_ATLAS_MATERIAL_OBJECT_CHANGED');
+  const events=await reader.listEventsSince(workspaceId);
+  const matching=events.filter(e=>e.object_id===objectId);
+  check(matching.length===1&&matching[0].workspace_id===workspaceId&&
+   matching[0].revision===1&&matching[0].idempotency_key===command.idempotency_key&&
+   matching[0].event_type===EVENT&&equal(matching[0].payload,command.event.payload)&&
+   id.test(matching[0].event_id??''),'T3_ATLAS_MATERIAL_EVENT_CHANGED');
+  await p.current();
+  return {objectId,revision:1,eventId:matching[0].event_id};
+ }
+ function receipt(p,seen,alreadyCommitted){
+  const data=p.command.object.data;
+  return Object.freeze({state:'SAVED',workspaceId,...seen,receiptId:data.receiptId,
+   outputDigest:data.outputDigest,sha256:data.sha256,alreadyCommitted,
+   originalKernelReadback:true,currentPlanClaimed:false});
+ }
+ async function preview(raw){
+  check(exact(raw,['receiptId','data']),'T3_ATLAS_MATERIAL_SELECTION_INVALID');
+  const input=structuredClone(raw),p=await prepare(input),seen=await observe(p);
+  const data=p.command.object.data;
+  return Object.freeze({state:seen?'ALREADY_SAVED':uncertain.has(p.command.object.object_id)?
+   'OUTCOME_UNKNOWN':'READY_TO_SAVE',workspaceId,objectId:p.command.object.object_id,
+   title:data.title,receiptId:data.receiptId,sha256:data.sha256,
+   atlasRevision:data.atlasRevision,operation:data.operation,candidateDigest:p.digest,
+   currentPlanClaimed:false,requiresConfirmation:!seen});
+ }
+ async function save(raw){
+  check(exact(raw,['receiptId','data','expectedCandidateDigest','confirm'])&&
+   raw.confirm===true&&hex.test(raw.expectedCandidateDigest??'')&&!busy,
+   'T3_ATLAS_MATERIAL_CONFIRMATION_REQUIRED');
+  const input=structuredClone(raw);busy=true;
+  let dispatched=false,objectId=null;
+  try{
+   const p=await prepare(input);
+   check(p.digest===input.expectedCandidateDigest,'T3_ATLAS_MATERIAL_PREVIEW_CHANGED');
+   objectId=p.command.object.object_id;
+   let seen=await observe(p);
+   if(seen){uncertain.delete(objectId);return receipt(p,seen,true);}
+   check(!uncertain.has(objectId),'T3_ATLAS_MATERIAL_OUTCOME_UNKNOWN');
+   const write=await getAccess('commitObjectGraph',p.read.identity,'object.write');
+   check(write.grant!==p.read.grant,'T3_ATLAS_MATERIAL_SEPARATE_ACTION_REQUIRED');
+   await p.current();await write.guard();
+   const writer=createSubjectKernelBinding({kernel,access:write.access,clock,isHostActive,
+    atlasMaterialPrecondition:({command,context})=>isHostActive()===true&&
+     validScope(context)===p.read.identity&&equal(command,p.command),
+    onCommitObjectGraphDispatch:()=>{dispatched=true;}});
+   await writer.commitObjectGraph(p.command);
+   seen=await observe(p);
+   check(seen!==null,'T3_ATLAS_MATERIAL_WRITE_READBACK_REQUIRED');
+   uncertain.delete(objectId);return receipt(p,seen,false);
+  }catch(e){
+   if(dispatched&&objectId!==null){uncertain.add(objectId);if(e&&typeof e==='object')e.outcome='UNKNOWN';}
+   throw e;
+  }finally{busy=false;}
+ }
+ async function recover(raw){
+  check(exact(raw,['receiptId','data']),'T3_ATLAS_MATERIAL_SELECTION_INVALID');
+  const p=await prepare(structuredClone(raw)),seen=await observe(p);
+  if(seen){uncertain.delete(p.command.object.object_id);return receipt(p,seen,true);}
+  return Object.freeze({state:'OUTCOME_UNKNOWN',workspaceId,
+   objectId:p.command.object.object_id,originalKernelReadback:false,retrySafe:false});
+ }
+ return Object.freeze({preview,save,recover});
+}
