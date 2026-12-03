@@ -646,7 +646,8 @@ jobs:
             code=0
             node --import tsx "scripts/$script.ts" >"$log" 2>&1 || code=$?
             grep -E '^(D05_[A-Z0-9_]+(=[A-Z_]+| [0-9]+)?|CEHOVOD_[A-Z0-9_]+(=[A-Z_]+|_[0-9]+)?|\{"status":"(D05_MATERIAL_(STATIC|PAGES)_PASS|CEHOVOD_T3_(CORNER_PASS|ASSISTANT_NO_MODEL_PASS))".*\})$' "$log" | tail -100 || true
-            grep -E '^D05_(PAGE_PERFORMANCE|PREPARATION_FAILURE) \{.*\}
+            grep -E '^D05_(PAGE_PERFORMANCE|PREPARATION_FAILURE) \{.*\}$' "$log" || true
+            if [ "$code" -ne 0 ]; then
               grep -Eo 'D05_[A-Z0-9_]+|MATERIAL_[A-Z0-9_]+|CEHOVOD_[A-Z0-9_]+|TimeoutError|AssertionError|ReferenceError|TypeError' "$log" | sort -u | tail -40 || true
               echo "D05_PUBLIC_RECHECK $script FAIL"; failed=1
             else echo "D05_PUBLIC_RECHECK $script PASS"; fi
@@ -655,15 +656,6 @@ jobs:
           npm run check:htaccess:strict >"$RUNNER_TEMP/d05-040-apache.log" 2>&1 || code=$?
           grep -E '^[[:space:]]+(Static syntax|Forbidden rules|ErrorDocument rule|Apache integration)[[:space:]]+:[[:space:]]+(PASS|FAIL|SKIPPED)' "$RUNNER_TEMP/d05-040-apache.log" || true
           if [ "$code" -ne 0 ]; then echo D05_APACHE_POLICY_FAIL; failed=1; else echo D05_APACHE_POLICY_PASS; fi
-          test "$failed" -eq 0
-          for width in 375 1440; do grep -Fxq "D05_ARTICLE_PRACTICE_VIEWPORT_PASS $width" "$RUNNER_TEMP/d05-040-check-material-pages.log"; done
-          git diff --exit-code --quiet
- "$log" || true
-            if [ "$code" -ne 0 ]; then
-              grep -Eo 'D05_[A-Z0-9_]+|MATERIAL_[A-Z0-9_]+|CEHOVOD_[A-Z0-9_]+|TimeoutError|AssertionError|ReferenceError|TypeError' "$log" | sort -u | tail -40 || true
-              echo "D05_PUBLIC_RECHECK $script FAIL"; failed=1
-            else echo "D05_PUBLIC_RECHECK $script PASS"; fi
-          done
           test "$failed" -eq 0
           for width in 375 1440; do grep -Fxq "D05_ARTICLE_PRACTICE_VIEWPORT_PASS $width" "$RUNNER_TEMP/d05-040-check-material-pages.log"; done
           git diff --exit-code --quiet
