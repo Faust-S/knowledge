@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "aa680ca41afd0461d5aee65ca1d6b9d7c5cc9b84",
+  "profile": "hop-real-qwen3-native-scene-1-1-75",
+  "revisions": {
+    "site": "fbaa8c5839bfed61ba8a127eff6350dd2c332355",
+    "subject": "a8e55194068266b878aaf17bd3b72e2d922bf043",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
