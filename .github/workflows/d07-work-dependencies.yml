@@ -1,10 +1,10 @@
-name: D07 selected service load performance qualification
+name: D07 exact optimized hosting delivery
 on:
   push:
     branches:
-      - 'ci/once/d07-load-performance-r2/76e194d9f98bc1fbbd1ead539531e2a119ba80ed'
+      - 'ci/once/d07-optimized-delivery-r1/76e194d9f98bc1fbbd1ead539531e2a119ba80ed'
     paths:
-      - '.github/ci-requests/d07-load-performance-r2-76e194d9.json'
+      - '.github/ci-requests/d07-optimized-delivery-r1-76e194d9.json'
 permissions:
   contents: read
 concurrency:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-load-performance-r2-76e194d9.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-optimized-delivery-r1-76e194d9.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-load-performance-r2-76e194d9.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-optimized-delivery-r1-76e194d9.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 selected-service lazy preview and complete release regression","site":"76e194d9f98bc1fbbd1ead539531e2a119ba80ed","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"d08319afc4fe833562720857d1a5502c3b5a31c7","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"load-performance-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 encrypted delivery of exact optimized hosting candidate, original cabinet unchanged","site":"76e194d9f98bc1fbbd1ead539531e2a119ba80ed","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"d08319afc4fe833562720857d1a5502c3b5a31c7","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"qualified-encrypted-delivery","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -748,6 +748,74 @@ jobs:
           done
           test "$failed" = 0
           echo D07_EXTENDED_FILE_REGRESSION=PASS
+      - name: Seal exact previously qualified ZIP to the recipient key
+        id: encrypted_delivery
+        if: ${{ success() && steps.hostingzip.outcome == 'success' && steps.extended.outcome == 'success' && steps.security.outcome == 'success' }}
+        shell: bash
+        env:
+          D07_RECIPIENT_PUBLIC_KEY: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAt/lOvxPyZKSgz6o0gsqD80j0fYqRDU0RP/3iWDWWLqpNR7g5NmhfEDsJLpJ76weEYzN0P1w6CaXc9eR/swoT8jBPekbDnkBlciu672Hj/ZeP4R14YUJReWI2bNX/7JAaWe2dWy5+MMNs0HkizOchCalh7A4+FKtPalMry22ZsLFHKpXqdNdSHo7Jqm5pU9b0CoXfZ5515nGR/YKoGONuEKcxSvUZXb+NZyzrbRM7iep7sTlIu5/neGAeyIqc8MTeXoRfA32jiMTha1YvjH7c3pmEJXM6R86fwuHFWRBEQrNCjh81ubOAHbHgchLO3u3x2TDLSAYyMv3XDwCUgmFEw4908Ie5Fsu6T55gvl+t9osp9lOHwP7AUd0DPB4soXn3584Djmjke32BlRerDQ1qIbUZGoFyHIl2dsBFePGpoemU/qMIx+mLQVpV4MDhAdhgbnXdLZTeMWzXiuJu7+ioDcLi4qdhFsBc8lIkXkON4Co8zWD3upsmN58yAdbf8xoBAgMBAAE=
+        run: |
+          set -euo pipefail
+          set +x
+          node --input-type=module <<'JS'
+          import {createCipheriv,createHash,createPublicKey,publicEncrypt,randomBytes,constants} from 'node:crypto';
+          import {readFileSync,writeFileSync,lstatSync,mkdirSync,rmSync} from 'node:fs';
+          import {join} from 'node:path';
+          import assert from 'node:assert/strict';
+          const sha=b=>createHash('sha256').update(b).digest('hex');
+          const root=process.env.RUNNER_TEMP,run=process.env.GITHUB_RUN_ID;
+          assert.match(run,/^[1-9][0-9]{0,19}$/);
+          const identity={schema:'IWXA_D07_HOSTING_TRANSIT/1',
+            site:'76e194d9f98bc1fbbd1ead539531e2a119ba80ed',
+            domain:'c699c95a82fef55deb01ca42513777e27f907567',
+            qualification:'47193597562',run,filename:'D07-76e194d9-hosting.zip',
+            bytes:49733740,sha256:'ee7ecf13bfaa6110da34a5b0d76f0f5699f8567b3c5be556a322891e76e94e03',
+            distTree:'6c9a76296fd0e661d100c83d48aa70ce2db0f51216081cae6e21ffcbd7394c7f',
+            files:1403,uncompressedBytes:246581088,
+            recipientSha256:'eec47aef0894d4d7b73b2bcbc776e6c51c8b8a8f8ac857fe6d03c5c0ca7c6925'};
+          const planLine=readFileSync(join(root,'d07-final-plan.log'),'utf8').split('\n').find(s=>s.startsWith('D07_ACCEPTANCE_PLAN=PASS '));
+          assert.ok(planLine);
+          const plan=JSON.parse(planLine.slice('D07_ACCEPTANCE_PLAN=PASS '.length));
+          assert.equal(plan.distTreeSha256,identity.distTree);
+          assert.equal(plan.distPhysicalFiles,identity.files);
+          const input=join(root,'D07-qualified-hosting.zip'),out=join(root,'d07-encrypted-delivery');
+          assert.ok(lstatSync(input).isFile());
+          const clear=readFileSync(input);
+          assert.equal(clear.length,identity.bytes);
+          assert.equal(sha(clear),identity.sha256);
+          const publicKey=createPublicKey({key:Buffer.from(process.env.D07_RECIPIENT_PUBLIC_KEY,'base64'),format:'der',type:'spki'});
+          assert.equal(publicKey.asymmetricKeyType,'rsa');
+          assert.equal(publicKey.asymmetricKeyDetails.modulusLength,3072);
+          assert.equal(sha(publicKey.export({type:'spki',format:'der'})),identity.recipientSha256);
+          const key=randomBytes(32),nonce=randomBytes(12);
+          let created=false;
+          try {
+            const cipher=createCipheriv('aes-256-gcm',key,nonce,{authTagLength:16});
+            cipher.setAAD(Buffer.from(JSON.stringify(Object.values(identity)),'utf8'));
+            const ciphertext=Buffer.concat([cipher.update(clear),cipher.final()]);
+            const wrapped=publicEncrypt({key:publicKey,padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key);
+            const header={identity,nonce:nonce.toString('base64'),tag:cipher.getAuthTag().toString('base64'),wrappedKey:wrapped.toString('base64')};
+            mkdirSync(out,{mode:0o700});created=true;
+            writeFileSync(join(out,'archive.enc'),ciphertext,{flag:'wx',mode:0o600});
+            writeFileSync(join(out,'header.json'),JSON.stringify(header)+'\n',{flag:'wx',mode:0o600});
+            console.log('D07_HOSTING_TRANSIT_SEAL=PASS '+JSON.stringify({run,qualification:identity.qualification,bytes:ciphertext.length,sha256:sha(ciphertext),recipientSha256:identity.recipientSha256,encryptedOnly:true}));
+          } catch(e){if(created)rmSync(out,{recursive:true,force:true});throw e;}
+          finally {key.fill(0);clear.fill(0);}
+          JS
+          test "$(find "$RUNNER_TEMP/d07-encrypted-delivery" -maxdepth 1 -type f | wc -l)" = 2
+          test -s "$RUNNER_TEMP/d07-encrypted-delivery/archive.enc"
+          test -s "$RUNNER_TEMP/d07-encrypted-delivery/header.json"
+      - name: Retain only recipient-encrypted archive for one day
+        if: ${{ success() && steps.encrypted_delivery.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: D07-76e194d9-encrypted-hosting
+          path: |
+            ${{ runner.temp }}/d07-encrypted-delivery/archive.enc
+            ${{ runner.temp }}/d07-encrypted-delivery/header.json
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
       - name: Report only safe build diagnostics
         if: always()
         shell: bash
