@@ -1,4 +1,4 @@
-name: D09 HOP Signal measured staging and complete T3 navigation
+name: D09 HOP engineering audit and bounded public artwork
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -16,8 +16,8 @@ jobs:
     timeout-minutes: 75
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: c5f7de95567abc388eecb2deac408d3136860999
-      SUBJECT_PIN: 40b495c17eaf8b12c9f1f6f99451ebc481dae542
+      SITE_PIN: a4348918bb2dbd9afddeb9d54eb45005d2da9329
+      SUBJECT_PIN: 8562f6bd911908489e3e78b22b1bc9fcdf2e5372
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -27,12 +27,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-signal-staging-2026-12-03 --revision site=c5f7de95567abc388eecb2deac408d3136860999 --revision subject=40b495c17eaf8b12c9f1f6f99451ebc481dae542 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-engineering-audit-2026-12-03 --revision site=a4348918bb2dbd9afddeb9d54eb45005d2da9329 --revision subject=8562f6bd911908489e3e78b22b1bc9fcdf2e5372 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: c5f7de95567abc388eecb2deac408d3136860999
+          ref: a4348918bb2dbd9afddeb9d54eb45005d2da9329
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -41,7 +41,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop
-          ref: 40b495c17eaf8b12c9f1f6f99451ebc481dae542
+          ref: 8562f6bd911908489e3e78b22b1bc9fcdf2e5372
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -51,10 +51,10 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 13fe1943426a6afb64d01b9265d0e2d91a20dcff
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 698988808246b8282efd2f9bf4401e9a4d41a0e1
           test "$(git -C private-subject rev-parse HEAD)" = "$SUBJECT_PIN"
-          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = 9be11e5f141c87b060b9b16e9c0cbaa8834910ef
-          for p in src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts; do
+          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = f66726995317e46d7e1145945af2d3f2120dff17
+          for p in src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts; do
             cmp -s "private-site/$p" "private-subject/$p" || { echo D09_EDITORIAL_PARITY=FAIL; exit 1; }
           done
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 3c41503d85a692feb8501997ea99f11e138059df
@@ -67,6 +67,69 @@ jobs:
         shell: bash
         run: |
           if npm ci --no-audit --no-fund > "$RUNNER_TEMP/hop-install.log" 2>&1; then echo D09_INSTALL=PASS; else echo D09_INSTALL=FAIL; exit 1; fi
+      - name: Source inventory and dependency security
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -uo pipefail
+          if npm run generate:featured-public > "$RUNNER_TEMP/hop-projection.log" 2>&1; then echo D09_PROJECTION=PASS; else echo D09_PROJECTION=FAIL; exit 1; fi
+          node scripts/audit-d09-release.mjs source > "$RUNNER_TEMP/hop-source-audit.log" 2>&1
+          grep '^D09_RELEASE_SOURCE_AUDIT=' "$RUNNER_TEMP/hop-source-audit.log" || echo D09_SOURCE_AUDIT=FAIL
+          for kind in production all; do
+            flags=()
+            if [ "$kind" = production ]; then flags+=(--omit=dev); fi
+            npm audit "${flags[@]}" --json > "$RUNNER_TEMP/hop-audit-$kind.json" 2>"$RUNNER_TEMP/hop-audit-$kind.log" || true
+          done
+          python3 - "$RUNNER_TEMP" <<'PY'
+          import json,sys,pathlib
+          for kind in ("production","all"):
+              try:
+                  data=json.loads((pathlib.Path(sys.argv[1])/("hop-audit-"+kind+".json")).read_text())
+                  severity=data["metadata"]["vulnerabilities"]
+                  packages={k:v.get("severity") for k,v in data.get("vulnerabilities",{}).items()}
+                  print("D09_DEPENDENCY_AUDIT="+json.dumps({"kind":kind,"severity":severity,"packages":packages},separators=(",",":")))
+                  if severity["high"] or severity["critical"]: (pathlib.Path(sys.argv[1])/"hop-security-failure").touch()
+              except (KeyError,ValueError,OSError):
+                  print("D09_DEPENDENCY_AUDIT_UNAVAILABLE="+kind)
+                  (pathlib.Path(sys.argv[1])/"hop-security-failure").touch()
+          PY
+          for gate in check:lockfile check:architecture check:sdk-boundaries check:ui-tx-boundaries check:duplicate-testids check:workspace-dead-code check:product-modules check:regression-invariants; do
+            if npm run "$gate" > "$RUNNER_TEMP/hop-source-gate.log" 2>&1; then echo "$gate=PASS"; else echo "$gate=FAIL"; touch "$RUNNER_TEMP/hop-source-failure"; fi
+          done
+          if npx --no-install eslint . --format json -o "$RUNNER_TEMP/hop-lint.json" > "$RUNNER_TEMP/hop-lint.log" 2>&1; then echo D09_LINT=PASS; else echo D09_LINT=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
+          python3 - "$RUNNER_TEMP/hop-lint.json" <<'PY'
+          import json,sys,collections
+          try:
+              data=json.load(open(sys.argv[1]))
+              rules=collections.Counter((m.get("ruleId") or "parser") for f in data for m in f.get("messages",[]) if m.get("severity")==2)
+              print("D09_LINT_SUMMARY="+json.dumps({"files":len(data),"errors":sum(f["errorCount"] for f in data),"warnings":sum(f["warningCount"] for f in data),"rules":dict(rules)},separators=(",",":")))
+          except (ValueError,OSError): print("D09_LINT_REPORT=UNAVAILABLE")
+          PY
+      - name: Checkout baseline for like-for-like bundle comparison
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/hop.iwxa.ru
+          ref: c5f7de95567abc388eecb2deac408d3136860999
+          token: ${{ secrets.DOMEN }}
+          path: private-baseline
+          persist-credentials: false
+          show-progress: false
+      - name: Compile baseline with its pinned dependencies
+        working-directory: private-baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium || true)"
+          if npm ci --no-audit --no-fund > "$RUNNER_TEMP/hop-baseline-install.log" 2>&1 && npm run build:public-stage > "$RUNNER_TEMP/hop-baseline-build.log" 2>&1; then
+            echo D09_BASELINE_BUILD=PASS
+          else
+            echo D09_BASELINE_BUILD=FAIL
+            touch "$RUNNER_TEMP/hop-source-failure"
+          fi
+      - name: Boundary unit tests
+        working-directory: private-site
+        run: |
+          if node --test tests/landing-bundle-boundary.test.mjs > "$RUNNER_TEMP/hop-boundary-tests.log" 2>&1; then echo D09_BOUNDARY_TESTS=PASS; else echo D09_BOUNDARY_TESTS=FAIL; exit 1; fi
       - name: Typecheck and targeted regression
         working-directory: private-site
         shell: bash
@@ -74,7 +137,7 @@ jobs:
           set -uo pipefail
           failures=0
           if npm run typecheck > "$RUNNER_TEMP/hop-types.log" 2>&1; then echo D09_TYPES=PASS; else echo D09_TYPES=FAIL; python3 -c 'import re,sys; print("TYPE_ERROR_CODES="+",".join(sorted(set(re.findall(r"error TS[0-9]+",open(sys.argv[1]).read())))))' "$RUNNER_TEMP/hop-types.log"; failures=1; fi
-          npm test -- src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts src/content/__tests__/featured-work-preview.test.ts src/content/__tests__/featured-work-motion.test.ts src/content/__tests__/featured-work-geometry.test.ts src/components/hop/__tests__/FeaturedWorkSpotlight.test.tsx src/content/__tests__/featured-work-library.test.ts src/content/__tests__/featured-works.test.ts src/content/__tests__/curated-artworks.test.ts src/content/__tests__/curated-characters.test.ts src/content/__tests__/assemble-curated-character.test.ts src/lib/__tests__/pixel-hand-items.test.ts src/lib/__tests__/pixel-figure.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-regression.json" > "$RUNNER_TEMP/hop-regression.log" 2>&1 || failures=1
+          npm test -- src/content/__tests__/featured-public-projection.test.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts src/content/__tests__/featured-work-preview.test.ts src/content/__tests__/featured-work-motion.test.ts src/content/__tests__/featured-work-geometry.test.ts src/components/hop/__tests__/FeaturedWorkSpotlight.test.tsx src/content/__tests__/featured-work-library.test.ts src/content/__tests__/featured-works.test.ts src/content/__tests__/curated-artworks.test.ts src/content/__tests__/curated-characters.test.ts src/content/__tests__/assemble-curated-character.test.ts src/lib/__tests__/pixel-hand-items.test.ts src/lib/__tests__/pixel-figure.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-regression.json" > "$RUNNER_TEMP/hop-regression.log" 2>&1 || failures=1
           python3 - "$RUNNER_TEMP/hop-regression.json" <<'PY' || failures=1
           import json,sys
           d=json.load(open(sys.argv[1]))
@@ -177,9 +240,39 @@ jobs:
             fi
           done
           exit "$failures"
+      - name: Measure emitted bundle and inspect complete distribution
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -uo pipefail
+          failures=0
+          node scripts/audit-d09-release.mjs dist > "$RUNNER_TEMP/hop-dist-audit.log" 2>&1 || failures=1
+          grep '^D09_RELEASE_DIST_AUDIT=' "$RUNNER_TEMP/hop-dist-audit.log" || failures=1
+          node --input-type=module <<'JS' || failures=1
+          import {readFileSync} from "node:fs";
+          import {resolve} from "node:path";
+          import {inspectLandingBundleBoundary} from "./scripts/lib/landing-bundle-boundary.mjs";
+          import {parse} from "node-html-parser";
+          const audit=(root)=>{
+            const receipt=JSON.parse(readFileSync(resolve(root,".native-build/release-audit/public.json"),"utf8"));
+            const html=parse(readFileSync(resolve(root,"dist/index.html"),"utf8"));
+            const seeds=[...new Set([...html.querySelectorAll('script[type="module"][src],link[rel="modulepreload"][href]')].map(e=>e.getAttribute("src")??e.getAttribute("href")??"").filter(s=>s.startsWith("/assets/")&&s.endsWith(".js")).map(s=>s.slice(1)))];
+            return inspectLandingBundleBoundary(receipt,seeds,file=>readFileSync(resolve(root,"dist",file)));
+          };
+          const before=audit("../private-baseline"),after=audit(".");
+          console.log("D09_LANDING_COMPARISON="+JSON.stringify({before,after,savedBytes:before.bytes-after.bytes,savedGzipBytes:before.gzipBytes-after.gzipBytes}));
+          if(after.gzipBytes>=before.gzipBytes||after.fullStoryModules)process.exitCode=1;
+          JS
+          for gate in check:htaccess check:public-boundary check:no-localhost check:assets check:external-assets check:no-hop-ext check:network-privacy check:hydration check:runtime; do
+            if npm run "$gate" > "$RUNNER_TEMP/hop-dist-gate.log" 2>&1; then echo "$gate=PASS"; else echo "$gate=FAIL"; failures=1; fi
+          done
+          for flag in "$RUNNER_TEMP/hop-source-failure" "$RUNNER_TEMP/hop-security-failure"; do
+            if test -f "$flag"; then failures=1; fi
+          done
+          exit "$failures"
       - name: Remove private working data
         if: always()
         shell: bash
         run: |
-          rm -rf private-site private-subject private-assistant original-core "$RUNNER_TEMP/hop-platform"
+          rm -rf private-baseline private-site private-subject private-assistant original-core "$RUNNER_TEMP/hop-platform"
           rm -f "$RUNNER_TEMP"/hop-*.log "$RUNNER_TEMP"/hop-*.json "$RUNNER_TEMP"/map-of-tides.iwxa "$RUNNER_TEMP"/harbor-after-storm.iwxa "$RUNNER_TEMP"/map-of-tides.log "$RUNNER_TEMP"/harbor-after-storm.log
