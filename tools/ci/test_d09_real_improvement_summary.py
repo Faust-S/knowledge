@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from d09_real_improvement_summary import check_pair
+from d09_real_improvement_summary import check_pair, geometry_summary, GEOMETRY_KEYS
 
 A, B, G = "a"*64, "b"*64, "c"*64
 
@@ -46,6 +46,20 @@ class PairTests(unittest.TestCase):
             case["blindReview"]["status"]="not-eligible"
             with self.assertRaises(ValueError):
                 check_pair(case, root)
+
+class GeometryTests(unittest.TestCase):
+    def test_geometry_counts_are_bounded_and_match_reported_commands(self):
+        safe = {"step":"stage-1","replyVerified":True,"structure":{"operationCount":3}}
+        value = dict.fromkeys(GEOMETRY_KEYS, 0)
+        value.update(operations=3, boxOverflow=1)
+        self.assertEqual(geometry_summary({"geometry":value}, safe), value)
+        for bad in [{**value,"boxOverflow":4},{**value,"operations":2},{**value,"unknown":0},
+                    {**value,"axisOutside":True},{**value,"polygonRepeated":-1}]:
+            with self.assertRaises(ValueError):
+                geometry_summary({"geometry":bad}, safe)
+        with self.assertRaises(ValueError):
+            geometry_summary({}, safe)
+        self.assertIsNone(geometry_summary({}, {"step":"plan","replyVerified":True,"structure":{"operationCount":None}}))
 
 if __name__ == "__main__":
     unittest.main()

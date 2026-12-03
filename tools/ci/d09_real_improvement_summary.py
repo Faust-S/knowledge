@@ -8,6 +8,7 @@ from pathlib import Path
 import d09_real_schema_summary as common
 
 common.steps |= {"improvement-choice", "grade-choice", "placement-choice"}
+common.primitive_recovery_codes |= {"command_geometry"}
 MAIN = ["plan", "stage-1", "stage-2", "stage-3", "stage-4", "stage-5", "refine"]
 CHOICES = {"light", "shadow", "texture", "keep", "color", "composition", "uncertain",
            "warm", "cool", "contrast", "first", "center", "last"}
@@ -64,6 +65,22 @@ def check_pair(case, directory):
         require(review.get("status") == "not-eligible")
     return status, pair, trial["originUnchanged"]
 
+GEOMETRY_KEYS = {"operations", "axisOutside", "boxOverflow", "boxNonpositive", "objectTooSmall",
+                 "polygonMalformed", "polygonRepeated", "polygonCollinear", "brushColorPair"}
+
+def geometry_summary(row, safe):
+    if "geometry" not in row:
+        require(not (safe["replyVerified"] and safe["step"] in common.drawing_steps
+                     and safe["structure"]["operationCount"] is not None))
+        return None
+    value = row["geometry"]
+    require(isinstance(value, dict) and set(value) == GEOMETRY_KEYS)
+    require(safe["step"] in common.drawing_steps)
+    total = common.count(value["operations"])
+    require(total is not None and total == safe["structure"]["operationCount"])
+    require(all(common.count(v) is not None and v <= total for v in value.values()))
+    return {k: value[k] for k in sorted(GEOMETRY_KEYS)}
+
 def summarize(root):
     root = Path(root)
     data = common.read(root / "report.json")
@@ -98,7 +115,7 @@ def summarize(root):
             require(sha(directory / (name + ".prompt.txt")) == ex["promptSha256"])
         if ex.get("responseSchemaSha256"):
             require(sha(directory / (name + ".schema.json")) == ex["responseSchemaSha256"])
-        sanitized.append({**safe, "nativeAccepted": row["accepted"],
+        sanitized.append({**safe, "geometry": geometry_summary(ex, safe), "nativeAccepted": row["accepted"],
                           "rejectionCode": common.attempt(row)["rejectionCode"]})
     status, pair, unchanged = check_pair(case, directory)
     metrics = {k: common.count(case["metrics"].get(k)) for k in ("painted", "total", "colors", "layers", "strongEdges")}
