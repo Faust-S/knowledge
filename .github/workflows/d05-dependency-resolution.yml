@@ -1,0 +1,50 @@
+name: D05 compatible dependency resolution
+on:
+  push:
+    branches:
+      - 'ci/once/d05-dependency-resolution/*'
+    paths:
+      - '.github/ci-requests/d05-dependency-resolution.json'
+permissions:
+  contents: read
+concurrency:
+  group: d05-dependency-resolution
+  cancel-in-progress: false
+jobs:
+  dependency-candidate:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate deliberate immutable request
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-dependency-resolution --profile 0.4.0-dependency-resolution --revision site=2a5cf1543ec8cf4764fa081d400dcb886bfd7a70 --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
+      - name: Checkout exact private site
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/cehovod.ru
+          ref: 2a5cf1543ec8cf4764fa081d400dcb886bfd7a70
+          path: site
+          fetch-depth: 1
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Resolve compatible dependency fixes without private writes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C site rev-parse HEAD)" = "2a5cf1543ec8cf4764fa081d400dcb886bfd7a70"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "5ced0c46f3279b6597a2670240ae3f1b442db64a"
+          node --check tools/ci/d05_dependency_candidate.mjs
+          node tools/ci/d05_dependency_candidate.mjs site
+      - name: Destroy disposable private checkout
+        if: always()
+        run: rm -rf "$GITHUB_WORKSPACE/site"
