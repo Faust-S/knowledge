@@ -31,10 +31,14 @@ def emit(label, row):
 def main(path):
     observed = {}
     graph = None
+    opening_observations = []
     for line in Path(path).read_text(errors="replace").splitlines():
         try:
             if line.startswith("D08_PUBLIC_JS_GRAPH="):
                 graph = json.loads(line.split("=", 1)[1])
+            elif line.startswith("D08_PUBLIC_OPENING_FORM_OBSERVED="):
+                value = line.split("=", 1)[1]
+                opening_observations.append(value)
             elif line.startswith("D08_PUBLIC_JS_OBSERVED={"):
                 row = json.loads(line.split("=", 1)[1])
                 route = row.pop("route")
@@ -45,6 +49,12 @@ def main(path):
     if not isinstance(graph, dict) or not all(valid(graph.get(k)) for k in ("entry", "total")):
         print("D08_PUBLIC_JS_MEASUREMENT=FAIL")
         return 1
+    opening = graph.get("openingForm")
+    opening_isolated = (type(opening) is dict and set(opening) == {"present", "entry", "business"}
+                        and all(type(value) is bool for value in opening.values())
+                        and opening == {"present": True, "entry": False, "business": False}
+                        and opening_observations == ["false"])
+    print("D08_PUBLIC_OPENING_FORM_ISOLATION=" + ("PASS" if opening_isolated else "FAIL"))
     emit("ENTRY", graph["entry"])
     emit("TOTAL", graph["total"])
     print("D08_PUBLIC_JS_OBSERVED_ROUTE_COUNT=" + str(len(observed)))
@@ -91,7 +101,7 @@ def main(path):
     print("D08_PUBLIC_CATALOG_DATA_RETAINED=" + ("PASS" if retained else "FAIL"))
     print("D08_PUBLIC_REFERENCE_FULL_CORPUS_EXCLUDED=" + ("PASS" if no_full_corpus else "FAIL"))
     print("D08_PUBLIC_JS_REDUCTION=" + ("PASS" if reduced else "FAIL"))
-    return 0 if isolated and retained and no_full_corpus and reduced else 1
+    return 0 if isolated and retained and no_full_corpus and reduced and opening_isolated else 1
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1]))
