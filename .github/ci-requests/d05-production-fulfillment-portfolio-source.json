@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-production-fulfillment-portfolio-source",
+  "prepared_sha": "10f0f4267d5ba1c2d712c0464bf8ff77cec25a01",
+  "profile": "0.4.0-production-fulfillment-portfolio-source",
+  "revisions": {
+    "site": "1c2a0098b759f434078dbe1b64578b040984915e",
+    "subject": "a0d857e7cd312b9b8953722318cb1e50a8b3bade",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
