@@ -1,4 +1,4 @@
-name: D05 T3 0.4 article reader navigation and isolated practice modules
+name: D05 T3 0.4 production workspace desk and protected navigation
 on:
   push:
     branches:
@@ -24,11 +24,11 @@ jobs:
       - name: Validate deliberate one-shot request
         shell: bash
         run: |
-          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.4.0-article-editorial-reader-performance --revision site=e6447ed77ff950234965b00a576ec1a225b61de7 --revision subject=792cdf8dd6b5ce04d0f83330d89192b4a1094a5f --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.4.0-production-workspace-desk --revision site=a63c173b848bbfb6c719e1c4697a214e81a6d556 --revision subject=792cdf8dd6b5ce04d0f83330d89192b4a1094a5f --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
   linux:
     needs: admission
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     outputs:
       tree: ${{ steps.normalized.outputs.tree }}
     env:
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: e6447ed77ff950234965b00a576ec1a225b61de7
+          ref: a63c173b848bbfb6c719e1c4697a214e81a6d556
           path: site
           fetch-depth: 190
           persist-credentials: false
@@ -75,29 +75,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
-      - name: Verify exact editorial delta against the fully qualified hosting source
+      - name: Verify the exact production workspace delta and qualified platform
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "e6447ed77ff950234965b00a576ec1a225b61de7"
-          test "$(git -C site rev-parse 'HEAD^{tree}')" = "d3dac93170a997cc49c5d734d7c4e11a4d90b2ef"
-          test "$(git -C site rev-parse HEAD^)" = "6ed02fd35c8abc4a185283bf40cc1192171c6d91"
-          test "$(git -C site rev-parse 'HEAD^1^{tree}')" = "4a2799252aa994bc78a9171f6be5a32c7d9e6163"
-          test "$(git -C site rev-parse HEAD^^)" = "318f3eab44b94e86100a42e6e7bc6d9d5eed8c7c"
-          test "$(git -C site rev-parse HEAD^^^)" = "d9ead764b102fe8d8f1abd4d010ff6dd1801d460"
-          test "$(git -C site rev-parse HEAD^^^^)" = "1092ee077922c1af0640e4e8e292c0d9ad45b01c"
-          test "$(git -C site rev-parse HEAD^^^^^)" = "9201eef8dd3452da6861f09fe7b34f58d00d1e6d"
-          test "$(git -C site rev-parse HEAD^^^^^^)" = "e652858adaf85e0fb692525c128bc7b170ad5c04"
-          test "$(git -C site rev-parse HEAD^^^^^^^)" = "0cbae38cb8abcd14aa686b809588c2142d5ad136"
-          test "$(git -C site rev-parse HEAD^^^^^^^^)" = "5adac7b59804d03a78509b48c359a68ddfe3e98f"
-          test "$(git -C site rev-parse HEAD^^^^^^^^^)" = "9348a820558a9bc89f0e5cf0c28d6c9f1f5f8f62"
-          test "$(git -C site rev-parse HEAD^^^^^^^^^^)" = "c39b34a70618c138e10a9e866fb206ac5bb05a4d"
-          test "$(git -C site rev-parse HEAD^^^^^^^^^^^)" = "e8758c84c3f8088ec13b40cfeb0886bf0e09f7f3"
-          test "$(git -C site rev-parse HEAD^^^^^^^^^^^^)" = "c5472a0f7a7fbd9926d4ed972888bb28e65140fa"
-          test "$(git -C site rev-parse HEAD^^^^^^^^^^^^^)" = "b10c6c923f58d6b6d7eed2bd78cb49d54fd30790"
-          test "$(git -C site rev-parse HEAD^^^^^^^^^^^^^^)" = "522afeea3eb7c94f5d5a2f42c4dd4981beed42c1"
+          test "$(git -C site rev-parse HEAD)" = "a63c173b848bbfb6c719e1c4697a214e81a6d556"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "9081cd1ea51302091f9286333cca345d35cbb071"
+          test "$(git -C site rev-parse HEAD^)" = "d131dabbc838205b90564e78078405bfaf80b890"
+          test "$(git -C site rev-parse 'HEAD^1^{tree}')" = "056dbc05d84c4d405c2eb1a351369ad642f10631"
+          test "$(git -C site rev-parse HEAD^^)" = "e6447ed77ff950234965b00a576ec1a225b61de7"
+          test "$(git -C site rev-parse 'HEAD^2^{tree}')" = "d3dac93170a997cc49c5d734d7c4e11a4d90b2ef"
           test "$(git -C domain rev-parse HEAD)" = "792cdf8dd6b5ce04d0f83330d89192b4a1094a5f"
           test "$(git -C domain rev-parse 'HEAD^{tree}')" = "83feffb696eaa598eb36eb4da88096eebd0d640a"
           test "$(git -C assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
@@ -107,30 +96,8 @@ jobs:
           import subprocess,json
           def git(repo,*args):
               return subprocess.check_output(["git","-C",repo,*args],text=True).strip()
-          expected=set(["docs/product/ARTICLE_EDITORIAL_REVIEW_2026_12_02_RU.md","scripts/check-material-pages.ts","src/components/articles/ProductionArticlePractice.tsx","src/data/article-order-practice.ts","src/data/article-quality-practice.ts","src/data/article-development-practice.ts","src/data/article-industry-practice.ts","src/data/article-economics-practice.ts","src/data/article-labor-practice.ts","src/data/article-practice.test.ts","src/data/article-practice.ts","src/data/materials.ts","src/routes/stati.$slug.tsx","src/components/articles/ArticlePracticeUI.tsx","src/components/articles/practices/AccelerationExample.tsx","src/components/articles/practices/AssemblyIndustryExample.tsx","src/components/articles/practices/AutomationExample.tsx","src/components/articles/practices/BatchEconomicsExample.tsx","src/components/articles/practices/BrigadeExample.tsx","src/components/articles/practices/CashExample.tsx","src/components/articles/practices/ContractorHistoryExample.tsx","src/components/articles/practices/ContractorSplitExample.tsx","src/components/articles/practices/CooperationExample.tsx","src/components/articles/practices/CustomerDependenceExample.tsx","src/components/articles/practices/CuttingExample.tsx","src/components/articles/practices/DrawingExample.tsx","src/components/articles/practices/EquipmentExample.tsx","src/components/articles/practices/FabricExample.tsx","src/components/articles/practices/FlowExample.tsx","src/components/articles/practices/FurnitureExample.tsx","src/components/articles/practices/GoodOutputExample.tsx","src/components/articles/practices/HandoverExample.tsx","src/components/articles/practices/IncrementalOrderExample.tsx","src/components/articles/practices/InspectionExample.tsx","src/components/articles/practices/KnowledgeExample.tsx","src/components/articles/practices/LaborOutputExample.tsx","src/components/articles/practices/LaunchCashExample.tsx","src/components/articles/practices/MachineInvestmentExample.tsx","src/components/articles/practices/MaterialExample.tsx","src/components/articles/practices/MetalLayoutExample.tsx","src/components/articles/practices/NormExample.tsx","src/components/articles/practices/OrderMixExample.tsx","src/components/articles/practices/OutsourcingExample.tsx","src/components/articles/practices/OverheadExample.tsx","src/components/articles/practices/PortfolioExample.tsx","src/components/articles/practices/PriceExample.tsx","src/components/articles/practices/QualityCostExample.tsx","src/components/articles/practices/QualityExample.tsx","src/components/articles/practices/RecoveryExample.tsx","src/components/articles/practices/ReleaseExample.tsx","src/components/articles/practices/RepairDecisionExample.tsx","src/components/articles/practices/ReplanExample.tsx","src/components/articles/practices/ResourceReturnExample.tsx","src/components/articles/practices/RouteExample.tsx","src/components/articles/practices/ShiftOutputExample.tsx","src/components/articles/practices/SpecializationExample.tsx","src/components/articles/practices/StockExample.tsx","src/components/articles/practices/SubstitutionExample.tsx","src/components/articles/practices/TechnologyExample.tsx","src/components/articles/practices/TransferCostExample.tsx","src/components/articles/practices/UrgentExample.tsx","src/components/articles/practices/WindowExample.tsx","src/components/articles/practices/WindowPlacementExample.tsx","src/components/articles/practices/WipValueExample.tsx"])
-          assert set(git("site","diff","--name-only","--no-renames","522afeea3eb7c94f5d5a2f42c4dd4981beed42c1","HEAD").splitlines())==expected
-          assert git("site","rev-parse","HEAD:src/data/article-practice.ts")=="a87996208aef8ffa09d4c8a72d07214d6ee67110"
-          assert git("site","rev-parse","HEAD:src/data/article-order-practice.ts")=="18943e2f812cae8dc3eb8236d2832b0a065e941f"
-          assert git("site","rev-parse","HEAD:src/data/article-quality-practice.ts")=="b0e8c69b3dea46a6469dbe1ded50ac92a7e93d72"
-          assert git("site","rev-parse","HEAD:src/data/article-development-practice.ts")=="6ad48943e8fa088fcd994c38d82e66ce77d6c091"
-          assert git("site","rev-parse","HEAD:src/data/article-industry-practice.ts")=="b9ba615c798f63fd067185ec076d2402f6d4c60b"
-          assert git("site","rev-parse","HEAD:src/data/article-economics-practice.ts")=="65bc1caedd728a427382a54ea050fc2d383867a6"
-          assert git("site","rev-parse","HEAD:src/data/article-labor-practice.ts")=="0b89519a5eebd80a645d84e3039f4e92c7c0f793"
-          assert git("site","rev-parse","HEAD:src/components/articles/ProductionArticlePractice.tsx")=="2d969ec51a91edd07e52935788cdabd2bed67cc9"
-          assert git("site","rev-parse","HEAD:src/components/articles/ArticlePracticeUI.tsx")=="2404f0019f6fb50f4e5a2aa35056902dee3cc42e"
-          assert git("site","rev-parse","HEAD:scripts/check-material-pages.ts")=="8f46e1d2d47ea7d8eb44ff6c67e3d69f4dd96673"
-          assert git("site","rev-parse","HEAD:src/routes/stati.$slug.tsx")=="8c436811d9f8d033250f670249fe60165900578c"
-          assert git("site","rev-parse","HEAD:src/data/article-practice.test.ts")=="9630ae30848465dc7c1589a39b51cd9aefdb00e7"
-          assert set(git("site","diff","--name-only","--no-renames","6ed02fd35c8abc4a185283bf40cc1192171c6d91","HEAD").splitlines())==set(["docs/product/ARTICLE_EDITORIAL_REVIEW_2026_12_02_RU.md","src/components/articles/ProductionArticlePractice.tsx","src/components/articles/ArticlePracticeUI.tsx","scripts/check-material-pages.ts","src/routes/stati.$slug.tsx","src/data/article-practice.test.ts","src/components/articles/practices/AccelerationExample.tsx","src/components/articles/practices/AssemblyIndustryExample.tsx","src/components/articles/practices/AutomationExample.tsx","src/components/articles/practices/BatchEconomicsExample.tsx","src/components/articles/practices/BrigadeExample.tsx","src/components/articles/practices/CashExample.tsx","src/components/articles/practices/ContractorHistoryExample.tsx","src/components/articles/practices/ContractorSplitExample.tsx","src/components/articles/practices/CooperationExample.tsx","src/components/articles/practices/CustomerDependenceExample.tsx","src/components/articles/practices/CuttingExample.tsx","src/components/articles/practices/DrawingExample.tsx","src/components/articles/practices/EquipmentExample.tsx","src/components/articles/practices/FabricExample.tsx","src/components/articles/practices/FlowExample.tsx","src/components/articles/practices/FurnitureExample.tsx","src/components/articles/practices/GoodOutputExample.tsx","src/components/articles/practices/HandoverExample.tsx","src/components/articles/practices/IncrementalOrderExample.tsx","src/components/articles/practices/InspectionExample.tsx","src/components/articles/practices/KnowledgeExample.tsx","src/components/articles/practices/LaborOutputExample.tsx","src/components/articles/practices/LaunchCashExample.tsx","src/components/articles/practices/MachineInvestmentExample.tsx","src/components/articles/practices/MaterialExample.tsx","src/components/articles/practices/MetalLayoutExample.tsx","src/components/articles/practices/NormExample.tsx","src/components/articles/practices/OrderMixExample.tsx","src/components/articles/practices/OutsourcingExample.tsx","src/components/articles/practices/OverheadExample.tsx","src/components/articles/practices/PortfolioExample.tsx","src/components/articles/practices/PriceExample.tsx","src/components/articles/practices/QualityCostExample.tsx","src/components/articles/practices/QualityExample.tsx","src/components/articles/practices/RecoveryExample.tsx","src/components/articles/practices/ReleaseExample.tsx","src/components/articles/practices/RepairDecisionExample.tsx","src/components/articles/practices/ReplanExample.tsx","src/components/articles/practices/ResourceReturnExample.tsx","src/components/articles/practices/RouteExample.tsx","src/components/articles/practices/ShiftOutputExample.tsx","src/components/articles/practices/SpecializationExample.tsx","src/components/articles/practices/StockExample.tsx","src/components/articles/practices/SubstitutionExample.tsx","src/components/articles/practices/TechnologyExample.tsx","src/components/articles/practices/TransferCostExample.tsx","src/components/articles/practices/UrgentExample.tsx","src/components/articles/practices/WindowExample.tsx","src/components/articles/practices/WindowPlacementExample.tsx","src/components/articles/practices/WipValueExample.tsx"])
-          import re
-          prior=git("site","show","6ed02fd35c8abc4a185283bf40cc1192171c6d91:src/components/articles/ProductionArticlePractice.tsx")
-          found=list(re.finditer(r"^(?:export )?(?:function|const|type|interface) (\w+)",prior,re.M))
-          bodies={m.group(1):prior[m.start():found[i+1].start() if i+1<len(found) else len(prior)].rstrip() for i,m in enumerate(found)}
-          for path in ["src/components/articles/practices/AccelerationExample.tsx","src/components/articles/practices/AssemblyIndustryExample.tsx","src/components/articles/practices/AutomationExample.tsx","src/components/articles/practices/BatchEconomicsExample.tsx","src/components/articles/practices/BrigadeExample.tsx","src/components/articles/practices/CashExample.tsx","src/components/articles/practices/ContractorHistoryExample.tsx","src/components/articles/practices/ContractorSplitExample.tsx","src/components/articles/practices/CooperationExample.tsx","src/components/articles/practices/CustomerDependenceExample.tsx","src/components/articles/practices/CuttingExample.tsx","src/components/articles/practices/DrawingExample.tsx","src/components/articles/practices/EquipmentExample.tsx","src/components/articles/practices/FabricExample.tsx","src/components/articles/practices/FlowExample.tsx","src/components/articles/practices/FurnitureExample.tsx","src/components/articles/practices/GoodOutputExample.tsx","src/components/articles/practices/HandoverExample.tsx","src/components/articles/practices/IncrementalOrderExample.tsx","src/components/articles/practices/InspectionExample.tsx","src/components/articles/practices/KnowledgeExample.tsx","src/components/articles/practices/LaborOutputExample.tsx","src/components/articles/practices/LaunchCashExample.tsx","src/components/articles/practices/MachineInvestmentExample.tsx","src/components/articles/practices/MaterialExample.tsx","src/components/articles/practices/MetalLayoutExample.tsx","src/components/articles/practices/NormExample.tsx","src/components/articles/practices/OrderMixExample.tsx","src/components/articles/practices/OutsourcingExample.tsx","src/components/articles/practices/OverheadExample.tsx","src/components/articles/practices/PortfolioExample.tsx","src/components/articles/practices/PriceExample.tsx","src/components/articles/practices/QualityCostExample.tsx","src/components/articles/practices/QualityExample.tsx","src/components/articles/practices/RecoveryExample.tsx","src/components/articles/practices/ReleaseExample.tsx","src/components/articles/practices/RepairDecisionExample.tsx","src/components/articles/practices/ReplanExample.tsx","src/components/articles/practices/ResourceReturnExample.tsx","src/components/articles/practices/RouteExample.tsx","src/components/articles/practices/ShiftOutputExample.tsx","src/components/articles/practices/SpecializationExample.tsx","src/components/articles/practices/StockExample.tsx","src/components/articles/practices/SubstitutionExample.tsx","src/components/articles/practices/TechnologyExample.tsx","src/components/articles/practices/TransferCostExample.tsx","src/components/articles/practices/UrgentExample.tsx","src/components/articles/practices/WindowExample.tsx","src/components/articles/practices/WindowPlacementExample.tsx","src/components/articles/practices/WipValueExample.tsx"]:
-              name=path.rsplit("/",1)[1][:-4]
-              text=git("site","show","HEAD:"+path)
-              assert text.split("export default ",1)[1].rstrip()==bodies[name]
-          print("D05_ARTICLE_PRACTICE_BODY_PARITY=PASS")
+          expected=set(["docs/product/PRODUCTION_WORKSPACE_REORGANIZATION_2026_12_03_RU.md","scripts/d05-first-use-real-kernel-witness.mjs","scripts/site-owned-chrome.mjs","scripts/site-owned-chrome.test.mjs","src/components/home/StartOrderCTA.tsx","src/components/site/Header.tsx","src/data/navigation.ts","src/host/CehovodDispatchQueue.deadlines.test.tsx","src/host/CehovodDispatchQueue.tsx","src/host/CehovodDispatchQueue.ui-regression.test.ts","src/host/CehovodHostApp.tsx","src/host/CehovodHostApp.ui-regression.test.ts","src/host/workspace-overview.test.ts","src/host/workspace-overview.ts","src/routes/index.tsx","src/routes/workspace.tsx"])
+          assert set(git("site","diff","--name-only","--no-renames","e6447ed77ff950234965b00a576ec1a225b61de7","HEAD").splitlines())==expected
           release=json.load(open("site/runtime/t3-platform/0.4.0/release.json"))
           assert release["sourceCommit"]=="55bce290ae6ae46504ce3952112d9ec80792b2a3"
           assert release["archiveSha256"]=="808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964"
@@ -138,25 +105,18 @@ jobs:
           assert pin["sourceCommit"]==git("domain","rev-parse","HEAD")
           assert pin["sourceBlob"]==git("domain","rev-parse","HEAD:models/assistant-skills.json")
           assert pin["sourceCatalogBlob"]==git("domain","rev-parse","HEAD:src/lib/iwps/registry-snapshot.generated.json")
-          print("D05_ARTICLE_EDITORIAL_EXACT_SCOPE=PASS")
+          print("D05_PRODUCTION_WORKSPACE_EXACT_SCOPE=PASS")
           PY
           cmp -s domain/models/assistant-skills.json site/public/assets/cehovod-assistant-skills.json
           cmp -s domain/src/lib/iwps/registry-snapshot.generated.json site/src/lib/iwps/registry-snapshot.generated.json
-          gh api repos/Faust-S/knowledge/actions/runs/46483638568 >"$RUNNER_TEMP/d05-040-prior-hosting.json"
+          gh api repos/Faust-S/knowledge/actions/runs/47071772234 >"$RUNNER_TEMP/d05-040-prior-hosting.json"
           gh api repos/Faust-S/knowledge/actions/runs/46474889492 >"$RUNNER_TEMP/d05-040-prior-protected.json"
-          gh api repos/Faust-S/knowledge/actions/runs/46959127305 >"$RUNNER_TEMP/d05-040-prior-editorial.json"
-          gh api repos/Faust-S/knowledge/actions/runs/46967769871 >"$RUNNER_TEMP/d05-040-prior-planning.json"
-          gh api repos/Faust-S/knowledge/actions/runs/46969460723 >"$RUNNER_TEMP/d05-040-prior-order.json"
-          gh api repos/Faust-S/knowledge/actions/runs/46971719657 >"$RUNNER_TEMP/d05-040-prior-order-complete.json"
-          gh api repos/Faust-S/knowledge/actions/runs/46975886012 >"$RUNNER_TEMP/d05-040-prior-cooperation.json"
-          gh api repos/Faust-S/knowledge/actions/runs/46976747776 >"$RUNNER_TEMP/d05-040-prior-development.json"
-          gh api repos/Faust-S/knowledge/actions/runs/46980415472 >"$RUNNER_TEMP/d05-040-prior-industry.json"
           python3 - <<'PY'
           import os,json
-          for name,sha in [("hosting","c899800d796b9e364f02db0472e8ebed81a40823"),("protected","ad5c32f642accd0770d55a5fa1430d2b4d862ab9"),("editorial","84df672c564c2a7f56d67fbb7f069964614ce80c"),("planning","7aafa2495cb315bc154eede5c90e36460be4c344"),("order","6847603356b7e9498f23869d91e002e4bbd16fa1"),("order-complete","b3b5fdd5aac006e3b96812fe0eae85f549d713d5"),("cooperation","29dc42c999b1cb86213768191701f366096cd215"),("development","419df039a873e8b3597ab9ba9a2ae1daa48b5680"),("industry","f8acf3e5f0031fd042497571d51d6ad4fdeab4c6")]:
+          for name,sha in [("hosting","01e7eea66e02eabece477e105b1c659e5e4c1522"),("protected","ad5c32f642accd0770d55a5fa1430d2b4d862ab9")]:
               r=json.load(open(os.environ["RUNNER_TEMP"]+"/d05-040-prior-"+name+".json"))
               assert r["head_sha"]==sha and r["status"]=="completed" and r["conclusion"]=="success"
-          print("D05_ARTICLE_BASELINE_QUALIFICATION=PASS")
+          print("D05_PRODUCTION_WORKSPACE_BASELINE_QUALIFICATION=PASS")
           PY
       - name: Verify stable CASE-023 qualification
         shell: bash
@@ -320,6 +280,7 @@ jobs:
               grep -Eo '(src/(host/(production-input-draft-port|production-input-checkpoint|order-related-stages|CehovodProductionInputCheckpoint)|lib/production-input-draft)[A-Za-z0-9_.-]*\.tsx?\([0-9]+,[0-9]+\))' "$log" | sort -u | head -25 || true
               grep -Eo '(src/(lib/(production-experience|production-history|production-duration-review|production-template-review|reviewed-repeat-order|reviewed-repeat-cost|contractor-experience-review|contractor-offer-comparison|capacity-contractor-risk|repeat-order|temporary-workspace|plan-fact-assembler|completed-production|capacity-cash|capacity-program|capacity-clock|capacity-work-revision|capacity-admission|capacity-route-duration|capacity-resource-calendar|capacity-resource-diagnostic|capacity-work-plan|shop-capacity|capacity-shift|production-calendar|order-preparation-overview)[A-Za-z0-9_.-]*|components/design/(OperationRouteChart|MaterialCoverageChart|production-visual-model)[A-Za-z0-9_.-]*|host/(CehovodReviewedRepeatPanel|CehovodContractorExperience|CehovodContractorOfferComparison|CehovodContractorRiskPanel|dispatch-contractor-risk|CehovodProductionHistoryPanel|CehovodDomainLifecycle|production-history-readback|CehovodProductionExperience|CehovodCompletedProductionPanel|CehovodDefectPanel|CehovodSubcontractEditor|CehovodQualityCooperationVisuals|quality-cooperation-visual-model|CehovodMaterialNeedsPanel|CehovodProductionVisuals|CehovodPlanFactView|capacity-visuals|CehovodProgramCostsPanel|dispatch-program-costs|CehovodProgramRecoveryPanel|CehovodManagementComparison|CehovodProgramCommitmentsPanel|dispatch-program-commitments|CehovodHostApp|CehovodProgramRevisionPanel|CehovodAdmissionAuxiliarySummary|capacity-cash-inputs|CehovodCashPanel|CehovodCashOrderEditor|dispatch-admission|dispatch-capacity|CehovodAdmissionProgramPanel|CehovodAdmissionPanel|CehovodCapacityPanel|CehovodResourceCalendarEditor|CehovodResourceDiagnosticPanel|CehovodPreparedWorkPanel|CehovodWorkRevisionPanel|CehovodDispatchQueue)[A-Za-z0-9_.-]*|routes/(instrumenty[.]sebestoimost-zakaza|zakaz-v-ceh|instrumenty[.]marshrut-i-srok|instrumenty[.]materialy-i-specifikaciya|instrumenty[.]karta-kachestva)[A-Za-z0-9_.-]*)\.tsx?\([0-9]+,[0-9]+\))' "$log" | sort -u | head -35 || true
               grep -Eo '(src/(cases/(laser-shop-004|print-shop-005|turning-shop-006|coating-shop-007|assembly-shop-008|housing-shop-009|repeat-shop-010|shared-setup-011|seasonal-stock-012|fixture-life-013|inspection-lot-014|profile-cutting-015|transfer-flow-016|release-flow-017|idle-window-018|order-mix-019|cooperation-020|cooperation-recovery-021|cooperation-history-022|cooperation-split-023)|routes/keisy[.][a-z0-9-]+|site-routes|data/materials)[A-Za-z0-9_./-]*|scripts/(check-portfolio-cases|lib/case-(00[456789]|01[0123456789]|02[0123])-witness)[A-Za-z0-9_./-]*)\.tsx?\([0-9]+,[0-9]+\)' "$log" | sort -u | head -20 || true
+              grep -Eo '(src/(host/(workspace-overview|CehovodDispatchQueue|CehovodHostApp)|routes/(workspace|index)|components/(site/Header|home/StartOrderCTA)|data/navigation)[A-Za-z0-9_.-]*\.tsx?\([0-9]+,[0-9]+\))' "$log" | sort -u | head -25 || true
               failed=1
             fi
           done
@@ -540,6 +501,93 @@ jobs:
           test "$failed" -eq 0
           for width in 375 1440; do grep -Fxq "D05_ARTICLE_PRACTICE_VIEWPORT_PASS $width" "$RUNNER_TEMP/d05-040-check-material-pages.log"; done
           git diff --exit-code --quiet
+      - name: Prepare exact protected loopback product after canonical qualification
+        id: protected_build
+        if: ${{ success() && steps.canonical_dist.outcome == 'success' }}
+        shell: bash
+        working-directory: site
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/d05-040-protected-build.log"
+          code=0
+          (npm run prepare:t3-host -- "$GITHUB_WORKSPACE/one-core/packages/t3-core" "$RUNNER_TEMP/d05-040-loopback-host" "$RUNNER_TEMP/platform-inputs.zip" "$GITHUB_WORKSPACE/assistant" https://127.0.0.1:34567 && node scripts/build-cehovod-t3-local-site.mjs "$RUNNER_TEMP/d05-040-loopback-host" "$RUNNER_TEMP/platform-inputs.zip") >"$log" 2>&1 || code=$?
+          grep -Eo 'CEHOVOD_[A-Z0-9_]+|IWXA_[A-Z0-9_]+|TS[0-9]{4,6}|TimeoutError|AssertionError|ERR_[A-Z0-9_]+' "$log" | sort -u | head -50 || true
+          test "$code" = 0
+          git diff --exit-code --quiet
+          echo D05_T3_PROTECTED_LOOPBACK_PASS
+      - name: Install original independent witness dependencies
+        id: protected_deps
+        if: ${{ !cancelled() && steps.protected_build.outcome == 'success' }}
+        working-directory: one-core/packages/t3-core
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: |
+          set -euo pipefail
+          npm ci --include=dev --no-audit --no-fund >"$RUNNER_TEMP/d05-040-protected-witness-npm.log" 2>&1 || { echo D05_T3_WITNESS_NPM_FAIL; exit 1; }
+          npx --no-install playwright install chromium >"$RUNNER_TEMP/d05-040-protected-browser-install.log" 2>&1 || { echo D05_T3_WITNESS_BROWSER_INSTALL_FAIL; exit 1; }
+      - name: Validate generated passport using the original Kernel validator
+        id: protected_passport
+        if: ${{ !cancelled() && steps.protected_deps.outcome == 'success' }}
+        working-directory: site
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types --input-type=module <<'JS'
+          import {readFileSync} from "node:fs";
+          import {join} from "node:path";
+          import {pathToFileURL} from "node:url";
+          const read=p=>JSON.parse(readFileSync(p,"utf8"));
+          try {
+            const path=join(process.env.GITHUB_WORKSPACE,"one-core/packages/t3-core/qualified-runtime-source/k036-atomic-graph/src/contracts/passport.ts");
+            const {validateServicePassport}=await import(pathToFileURL(path).href);
+            const catalog=read("dist/_iwxa/service-catalog.json");
+            let draftOwner=null;
+            const owner="ru.5ibs.productionops.host", schema="ru.5ibs.productionops.production-input-draft";
+            for(const entry of catalog.entries){
+              if(!/^_iwxa\/services\/[A-Za-z0-9._-]+\.json$/.test(entry.file)) throw Error("CATALOG_FILE");
+              const passport=read(join("dist",entry.file));
+              if(!validateServicePassport(passport,{expected_service_id:entry.service_id}).ok) throw Error("PASSPORT_REJECTED");
+              if(entry.service_id===owner) draftOwner=passport;
+            }
+            const declaration=draftOwner?.schemas?.[schema];
+            if(!declaration||declaration.preserve_unknown!==false||declaration.json_schema.additionalProperties!==false||
+               declaration.json_schema.properties.value.additionalProperties!==false) throw Error("DRAFT_NOT_CLOSED");
+            const invalid=structuredClone(draftOwner);
+            invalid.schemas[schema].preserve_unknown=true;
+            if(validateServicePassport(invalid,{expected_service_id:owner}).ok) throw Error("NEGATIVE_CONTROL_ACCEPTED");
+            console.log("D05_T3_ORIGINAL_PASSPORT_VALIDATOR=PASS");
+          }catch{
+            console.log("D05_T3_ORIGINAL_PASSPORT_VALIDATOR=FAIL");
+            process.exitCode=1;
+          }
+          JS
+      - name: Check exact combined witness syntax
+        id: protected_syntax
+        if: ${{ !cancelled() && steps.protected_passport.outcome == 'success' }}
+        working-directory: site
+        run: node --check scripts/d05-first-use-real-kernel-witness.mjs
+      - name: Real offline costed production, physical Exchange and independent cold recovery
+        if: ${{ !cancelled() && steps.protected_syntax.outcome == 'success' }}
+        working-directory: site
+        env:
+          D05_T2_WITNESS_COPY: ${{ github.workspace }}/one-core/packages/t3-core
+          D05_T3_WITNESS_MATERIALIZER: ${{ github.workspace }}/one-core/packages/t3-core/scripts/materialize-t3-domain-mode.mjs
+          D05_FIRST_USE_T3: '1'
+          D05_FIRST_USE_T3_OFFLINE_CASE001: '1'
+          D05_FIRST_USE_CASE001: '1'
+          D05_FIRST_USE_CASE001_COSTED: '1'
+          D05_FIRST_USE_CASE001_EXCHANGE: '1'
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/d05-040-protected-case001.log"
+          code=0
+          node scripts/d05-first-use-real-kernel-witness.mjs >"$log" 2>&1 || code=$?
+          grep -E '^D05_(T3_[A-Z0-9_]+=PASS|CASE001_[A-Z0-9_]+=(PASS|FAIL|NOT_RUN)|CASE001_FAILURE_STAGE=[a-z0-9-]+|FIRST_USE_(FAILURE_CODE|FAILURE_CATEGORY|FAILURE_CLASS)=[A-Z0-9_]+|FIRST_USE_[A-Z0-9_]+=(PASS|FAIL))$' "$log" || true
+          grep -E '^D05_FIRST_USE_FAILURE_STAGE=[a-z-]+$' "$log" || true
+          grep -E '^D05_T3_CASE001_OFFLINE_COUNTS \{"readbacks":[0-9]+,"restarts":[0-9]+\}$' "$log" || true
+          test "$code" -eq 0
+          for marker in D05_CASE001_PRODUCTION_DESKS_RETAINED_INPUT D05_CASE001_MANUAL_PORTFOLIO_REFRESH D05_CASE001_DETAILED_CALENDAR_OPENED D05_CASE001_DETAILED_CALENDAR_VIEW_RETAINED D05_CASE001_UNAPPLIED_CALENDAR_FORMS_RETAINED D05_CASE001_CAPACITY_AND_CASH_INPUTS_RETAINED D05_CASE001_CAPACITY_CHANGED_SOURCE_REQUIRES_REVIEW D05_CASE001_DISPATCH_FILTER_RETAINED D05_CASE001_DEFECT_DRAFT_REFRESH D05_CASE001_DEFECT_REJECTED_COMMENT_RETAINED D05_CASE001_PENDING_INPUT_VIEWPORT_768 D05_CASE001_PENDING_INPUT_VIEWPORT_1024 D05_CASE001_PENDING_INPUT_REFRESH_AND_RETURN D05_CASE001_PARTIAL_WORK_LIST_COVERAGE D05_CASE001_PREPARED_WORK_REFRESHED_ACCEPTANCE D05_CASE001_UNALLOCATED_CONTRACTOR_ACCEPTANCE D05_CASE001_REPLAN_FROM_REAL_ACCEPTANCE D05_CASE001_CONFIRMED_ACTUALS_CLEARED D05_CASE001_FINAL_REVIEW_PENDING_INPUT D05_CASE001_PENDING_CARD_DIRECT_NAVIGATION D05_CASE001_COMPLETE_PRODUCTION_PENDING_INPUT D05_CASE001_CLOSE_ORDER_PENDING_INPUT D05_CASE001_EVIDENCE_ATTEMPT_RELOAD_READ_ONLY D05_T3_CHECKPOINT_INDEPENDENT_EMPTY_SNAPSHOT D05_T3_CHECKPOINT_OFFLINE_SOURCE_CREATED D05_T3_PRODUCTION_INPUT_CHECKPOINT_COLD_RESTORE D05_T3_CHECKPOINT_CANCEL_AFTER_RETIRE D05_T3_CHECKPOINT_EXCHANGE_RECEIVER_EMPTY D05_T3_ACTIVE_CHECKPOINT_IWXA_EXPORTED D05_T3_ACTIVE_CHECKPOINT_IWXA_COLD_IMPORT_AND_ISOLATION D05_T3_ASSISTANT_EXPLICIT_ORDER_HANDOFF D05_T3_CASE001_RECEIVER_EMPTY_SNAPSHOT D05_T3_CASE001_SERVER_STOPPED D05_CASE001_ACTUALS_120_REWORK_4_SCRAP_0 D05_CASE001_TWENTY_SEVEN_RESULT_CLOSED_COLD_RECOVERY D05_T3_CASE001_OFFLINE_PRODUCTION_CLOSED D05_CASE001_PHYSICAL_IWXA_EXPORTED D05_CASE001_IWXA_CLEAN_PROFILE_27_RESULTS_AND_EVENTS D05_CASE001_IWXA_CLEAN_PROFILE_COLD_RECOVERY D05_T3_CASE001_OFFLINE_PHYSICAL_EXCHANGE D05_T3_CASE001_COLD_OFFLINE_COMPLETE D05_FIRST_USE_REAL_T2_CROSS_SERVICE; do
+            grep -Fxq "$marker=PASS" "$log"
+          done
       - name: Destroy disposable private data and logs
         if: always()
         shell: bash
