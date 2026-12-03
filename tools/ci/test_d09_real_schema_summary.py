@@ -24,7 +24,7 @@ def exchange(step):
 
 
 def report(mode, cases):
-    return {"model": MODEL, "assistantVersion": "1.1.73", "mode": mode,
+    return {"model": MODEL, "assistantVersion": "1.1.74", "mode": mode,
             "responseFormat": "json_schema", "browserExecuted": False,
             "seed": 42, "temperature": 0.2, "maxTokens": 4096,
             "autonomousArtwork": False, "schemaProbe": copy.deepcopy(PROBE),

@@ -1,4 +1,4 @@
-name: D09 HOP Qwen3 verified schema sampling 1.1.73
+name: D09 HOP Qwen3 verified schema sampling 1.1.74
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      SITE_PIN: 1b061eb55afb7f1276edf034efc3cdd05d8905bf
-      SUBJECT_PIN: 3c9e77f866b7b7b026cc1336311b8580c8626cd9
+      SITE_PIN: 5f9a53f77f60b306dfcca400a421f4754d3bdf8f
+      SUBJECT_PIN: ec99b1008451667e827b70a64548b6c5da9fb0f6
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
@@ -31,14 +31,14 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-stage-recovery-1-1-73 --revision site=1b061eb55afb7f1276edf034efc3cdd05d8905bf --revision subject=3c9e77f866b7b7b026cc1336311b8580c8626cd9 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-measured-context-1-1-74 --revision site=5f9a53f77f60b306dfcca400a421f4754d3bdf8f --revision subject=ec99b1008451667e827b70a64548b6c5da9fb0f6 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Qualify public report gate before model execution
         working-directory: ci-harness/tools/ci
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git hash-object d09_real_schema_summary.py)" = 9d764cbf70f1bdb75cbe3810e3d04f47bfb43c39
-          test "$(git hash-object test_d09_real_schema_summary.py)" = 0050f53d5d677a541af0ab419b9298040caffc66
+          test "$(git hash-object d09_real_schema_summary.py)" = d76dfe880b1c76ee7208684b19fc049b62cfdbea
+          test "$(git hash-object test_d09_real_schema_summary.py)" = 518583a7604aac43219e6457c0e3f35ac4cfd4d1
           python3 -m py_compile d09_real_schema_summary.py test_d09_real_schema_summary.py
           python3 -m unittest -v test_d09_real_schema_summary
           echo D09_SCHEMA_SUMMARY_SELFTEST=PASS
@@ -67,26 +67,26 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_MODEL_PIN_FAIL=site-commit; exit 1; }
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 72590f115aec3cf63a066dbedbf4e2bb9d1464ea || { echo D09_MODEL_PIN_FAIL=site-tree; exit 1; }
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 6c23b5a2f9416981be5e9b98ba75821da1c428e9 || { echo D09_MODEL_PIN_FAIL=site-tree; exit 1; }
           test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN" || { echo D09_MODEL_PIN_FAIL=assistant-commit; exit 1; }
           test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf || { echo D09_MODEL_PIN_FAIL=assistant-tree; exit 1; }
           test "$(git -C private-assistant rev-parse HEAD:browser-local-inference/domain-assistant/skill-runtime.mjs)" = 9a9704df6b2b41df119827dd357d7ac2058bdd34 || { echo D09_MODEL_PIN_FAIL=assistant-blob-5; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 736b85f3fa251125c661c02a39a118807056d7e5 || { echo D09_MODEL_PIN_FAIL=site-blob-6; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-evaluation.ts)" = e76cb32b24c53c000408335bfdf9eba73fa739d6 || { echo D09_MODEL_PIN_FAIL=site-blob-7; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-evaluation.test.ts)" = d15104899bd0aa9d8b39e2eb2e31440f85c2873c || { echo D09_MODEL_PIN_FAIL=site-blob-8; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 8cf148f8d0e72ffbf867c8dfbb3c785125e27556 || { echo D09_MODEL_PIN_FAIL=site-blob-6; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-evaluation.ts)" = 3768eeb23fd5d33982178e88e2482be348e7320c || { echo D09_MODEL_PIN_FAIL=site-blob-7; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-evaluation.test.ts)" = ea34c3016263a8f8cafb443220738ef4e90b2c47 || { echo D09_MODEL_PIN_FAIL=site-blob-8; exit 1; }
           test "$(git -C private-site rev-parse HEAD:scripts/qualify-painting-model.ts)" = 56b98ce4fb37beba9d30c92f425eaa99811f2070 || { echo D09_MODEL_PIN_FAIL=site-blob-9; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-reply-diagnostics.ts)" = 648b25d60f2e48488f3993a1f0a9276626860b39 || { echo D09_MODEL_PIN_FAIL=site-blob-10; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts)" = 3ed90c60641d05c85347924bc9fb117c76498309 || { echo D09_MODEL_PIN_FAIL=site-blob-11; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-assistant-json.ts)" = d09f4af2d3e37d0ae43be3099112eddb6c4efb6c || { echo D09_MODEL_PIN_FAIL=site-blob-12; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-critique-diagnostics.ts)" = a15610e5a0d60b2ae74e7ecc9e9aad9cf6888d3e || { echo D09_MODEL_PIN_FAIL=site-blob-13; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-critique-diagnostics.test.ts)" = 194a420b07402006c497c619ae25bd977f13a4e5 || { echo D09_MODEL_PIN_FAIL=site-blob-14; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-critique.ts)" = 3c87e9e5b8b622d66dbf0bf13d46d17debdfb2a6 || { echo D09_MODEL_PIN_FAIL=site-blob-15; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-critique.test.ts)" = 210d17956f23fe79a2c1265549cfc207b4a8c245 || { echo D09_MODEL_PIN_FAIL=site-blob-16; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-response-guide.ts)" = 13ab8c2f455e29c37bb1e70b2e8b72c7d6786d6f || { echo D09_MODEL_PIN_FAIL=site-blob-17; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-proposal.ts)" = e7f4160c187b04de7dbbde9860ecc32149a4f6e5 || { echo D09_MODEL_PIN_FAIL=site-blob-18; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-response-guide.test.ts)" = 7234f7a60d94c8d1d91ed70980304e3d0a5d08e2 || { echo D09_MODEL_PIN_FAIL=site-blob-19; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-proposal.test.ts)" = a1a6c8446a557b931e93c48645c586410f82494b || { echo D09_MODEL_PIN_FAIL=site-blob-20; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-sequence.test.ts)" = 70f4765832f1df3f9cd830fd143c66043a81c9a8 || { echo D09_MODEL_PIN_FAIL=site-blob-21; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-critique-diagnostics.ts)" = 36578ef7dc7bcbaa2f2c922f993ee2a616609d2d || { echo D09_MODEL_PIN_FAIL=site-blob-13; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-critique-diagnostics.test.ts)" = a042bb0c999098439491c09ff62ccf3fb1c57483 || { echo D09_MODEL_PIN_FAIL=site-blob-14; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-critique.ts)" = fe5dd9a4b7d94b30a5541c834a15070ee258e3c9 || { echo D09_MODEL_PIN_FAIL=site-blob-15; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-critique.test.ts)" = e4be1c1cbae07ecbfac52f49c39b1fe2791eb5c0 || { echo D09_MODEL_PIN_FAIL=site-blob-16; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-response-guide.ts)" = ac3977e4dcda2bcd40396bb5ee7a54cb3da211d6 || { echo D09_MODEL_PIN_FAIL=site-blob-17; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-proposal.ts)" = 7464492b4aef4f22664edb60ae823303f3fd0b08 || { echo D09_MODEL_PIN_FAIL=site-blob-18; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-response-guide.test.ts)" = 5a226772ba8a9737700407a4bebb2f135da8153a || { echo D09_MODEL_PIN_FAIL=site-blob-19; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-proposal.test.ts)" = 28a094570c939929330783600933a2f0e75778cd || { echo D09_MODEL_PIN_FAIL=site-blob-20; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-sequence.test.ts)" = 09a8ef72ef073331aa00540c71cc516dd3d3bf2c || { echo D09_MODEL_PIN_FAIL=site-blob-21; exit 1; }
           test "$(git -C private-site rev-parse HEAD:scripts/d09-assistant-guidance-check.mjs)" = 85881928576e05c8a6792940b4e99cba26568ae9 || { echo D09_MODEL_PIN_FAIL=site-blob-22; exit 1; }
           test "$(git -C private-site rev-parse HEAD:scripts/painting-model-prompt.ts)" = 3280883af204f4154bfd2b7670b6a1dc29679574 || { echo D09_MODEL_PIN_FAIL=site-blob-23; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-prompt.test.ts)" = 25e71fa339babf91df80787286781e2b4ea5568c || { echo D09_MODEL_PIN_FAIL=site-blob-24; exit 1; }
@@ -104,7 +104,7 @@ jobs:
           const {validateSkillPack}=original;
           const p=validateSkillPack(JSON.parse(readFileSync('private-site/public/assets/hop-assistant-skills.json','utf8')));
           const r=JSON.parse(readFileSync('private-site/runtime/t3-platform/0.4.0/release.json','utf8'));
-          assert.equal(p.version,'1.1.73');
+          assert.equal(p.version,'1.1.74');
           assert.equal(r.skills.sourceCommit,process.env.SUBJECT_PIN);
           assert.equal(r.sourceCommit,process.env.T3_PIN);
           assert.equal(r.assistant.sourceCommit,process.env.ASSISTANT_PIN);

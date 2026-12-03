@@ -118,7 +118,7 @@ def validate_attempt_trace(rows,exchanges,retry_budget,passed):
 
 def summary(path,mode):
     data=read(path)
-    assert data["model"]==os.environ["MODEL_ALIAS"] and data["assistantVersion"]=="1.1.73"
+    assert data["model"]==os.environ["MODEL_ALIAS"] and data["assistantVersion"]=="1.1.74"
     assert data["mode"]==mode and data["responseFormat"]=="json_schema" and data["browserExecuted"] is False and data["seed"]==42
     assert data["temperature"]==0.2 and data["maxTokens"]==4096 and probe_ok(data.get("schemaProbe"))
     cases=data["cases"]
