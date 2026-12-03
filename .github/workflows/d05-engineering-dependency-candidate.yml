@@ -21,11 +21,11 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Validate deliberate immutable request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-engineering-dependency-candidate --profile 0.4.0-engineering-dependency-candidate --revision site=2a5cf1543ec8cf4764fa081d400dcb886bfd7a70
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-engineering-dependency-candidate --profile 0.4.0-engineering-dependency-candidate --revision site=cf7d6be6505c01a5f1a33188d9e57c1de2efe321
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: 2a5cf1543ec8cf4764fa081d400dcb886bfd7a70
+          ref: cf7d6be6505c01a5f1a33188d9e57c1de2efe321
           path: site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -36,8 +36,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "2a5cf1543ec8cf4764fa081d400dcb886bfd7a70"
-          test "$(git -C site rev-parse 'HEAD^{tree}')" = "5ced0c46f3279b6597a2670240ae3f1b442db64a"
+          test "$(git -C site rev-parse HEAD)" = "cf7d6be6505c01a5f1a33188d9e57c1de2efe321"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "afa3838e24a1a29fdfac85ebeb9c856e7cd3a945"
           test "$(git -C site hash-object package-lock.json)" = "d3bb887280724c8bd9566e6cb4690e24b9b829c2"
           echo D05_DEPENDENCY_BASE_PASS
       - name: Resolve compatible npm fixes and audit public metadata
