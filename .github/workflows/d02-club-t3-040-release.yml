@@ -39,7 +39,7 @@ jobs:
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-t3-040-release \
             --profile t3-040-engineering-audit-20261203 \
-            --revision site=7fd25c30fec4976400c1d400449f56ba25760d26 \
+            --revision site=9747f7f32b048cc1acc5c0a5478abd678f6b2620 \
             --revision subject=a992b934dde1dd23bbdadea532511c55f6d54394 \
             --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 \
             --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
@@ -57,7 +57,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/club.iwxa.ru
-          ref: 7fd25c30fec4976400c1d400449f56ba25760d26
+          ref: 9747f7f32b048cc1acc5c0a5478abd678f6b2620
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 2
