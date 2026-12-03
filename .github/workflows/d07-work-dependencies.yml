@@ -1,10 +1,10 @@
-name: D07 current cabinet contracts and complete independent regression groups
+name: D07 engineering review and complete regression
 on:
   push:
     branches:
-      - 'ci/once/d07-cabinet-final/663c4b2b93bc744f6f3a2eb077ffcf0e034fdc14'
+      - 'ci/once/d07-engineering/1e31aa7480c470fc45806d2fca28ca3582bef8a3'
     paths:
-      - '.github/ci-requests/d07-cabinet-final-663c4b2b.json'
+      - '.github/ci-requests/d07-engineering-1e31aa74.json'
 permissions:
   contents: read
 concurrency:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-cabinet-final-663c4b2b.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-engineering-1e31aa74.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-cabinet-final-663c4b2b.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-engineering-1e31aa74.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 current cabinet contracts and complete independent regression groups","site":"663c4b2b93bc744f6f3a2eb077ffcf0e034fdc14","domain":"5ff402ef993d72f5765950994c1cce0e45f3461b","siteTree":"5ae37a15a402afdf36f107504becabb5cbb338bd","domainTree":"609711c7407c80b7dd0079c1da2ae1b50b157678","scope":"cabinet-integrated-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 engineering review and complete regression","site":"1e31aa7480c470fc45806d2fca28ca3582bef8a3","domain":"5ff402ef993d72f5765950994c1cce0e45f3461b","siteTree":"5ac5f1811d1820c7048550a9c794d3600bb5d4dd","domainTree":"609711c7407c80b7dd0079c1da2ae1b50b157678","scope":"engineering-qualification","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 663c4b2b93bc744f6f3a2eb077ffcf0e034fdc14
+          ref: 1e31aa7480c470fc45806d2fca28ca3582bef8a3
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -66,8 +66,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '663c4b2b93bc744f6f3a2eb077ffcf0e034fdc14'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '5ae37a15a402afdf36f107504becabb5cbb338bd'
+          test "$(git -C private/site rev-parse HEAD)" = '1e31aa7480c470fc45806d2fca28ca3582bef8a3'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '5ac5f1811d1820c7048550a9c794d3600bb5d4dd'
           test "$(git -C private/domain rev-parse HEAD)" = '5ff402ef993d72f5765950994c1cce0e45f3461b'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '609711c7407c80b7dd0079c1da2ae1b50b157678'
           python3 - <<'PY'
@@ -139,6 +139,7 @@ jobs:
           if not p.exists(): print('D07_REGRESSION_LOG=ABSENT'); raise SystemExit(0)
           s=p.read_text(encoding='utf-8',errors='replace')
           for line in s.splitlines():
+              if re.fullmatch(r'# D07_PACK_PROFILE=\{[0-9A-Za-z_":,.{} -]+\}',line): print(line[2:])
               if re.fullmatch(r'# (?:tests|suites|pass|fail|cancelled|skipped|todo) \d+',line): print(line)
           for m in re.finditer(r"location: ['\"][^'\"\n]*?/(scripts/tests/[a-z0-9-]+\.test\.mjs):(\d+):(\d+)['\"]",s):
               print('D07_FAILURE_LOCATION='+m.group(1)+':'+m.group(2)+':'+m.group(3))
@@ -414,6 +415,252 @@ jobs:
           set -euo pipefail
           node --import tsx scripts/d07-t3-acceptance-case-plan.mjs --check dist > "$RUNNER_TEMP/d07-final-plan.log" 2>&1
           grep -E '^D07_ACCEPTANCE_PLAN=PASS \{' "$RUNNER_TEMP/d07-final-plan.log"
+      - name: Measure published resources and SEO contracts
+        id: engineering
+        if: ${{ always() && steps.t3build.outcome == 'success' }}
+        working-directory: private/site
+        shell: bash
+        run: |
+          set +e
+          node scripts/audit-d07-engineering.mjs dist > "$RUNNER_TEMP/d07-engineering.log" 2>&1
+          e=$?
+          node --import tsx scripts/check-seo.ts > "$RUNNER_TEMP/d07-seo.log" 2>&1
+          s=$?
+          set -e
+          grep -E '^D07_ENGINEERING=\{|^D07_ENGINEERING_[A-Z_]+
+        id: extended
+        if: ${{ always() && steps.install.outcome == 'success' && steps.t3build.outcome == 'success' }}
+        timeout-minutes: 30
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t remaining < <(comm -23 "$RUNNER_TEMP/d07-all-tests.txt" "$RUNNER_TEMP/d07-selected-tests.txt")
+          test "${#remaining[@]}" = 170
+          # Independently account for every file; do not infer product acceptance
+          # from historical tests or execute a browser driver.
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          files=sorted(set((root/'d07-all-tests.txt').read_text().splitlines())-set((root/'d07-selected-tests.txt').read_text().splitlines()))
+          blocked=[]; source=[]; html=[]
+          for p in files:
+              body=Path(p).read_text(encoding='utf-8')
+              # Stop and report tests that directly import a prohibited driver.
+              if re.search(r"""(?:from\s*|import\s*\(\s*|require\s*\(\s*|import\s*)['"](?:@playwright/test|playwright(?:-core)?|puppeteer(?:-core)?|selenium-webdriver)(?:/[^'"]*)?['"]""",body):
+                  blocked.append(p)
+              elif p.endswith('-html.test.mjs'): html.append(p)
+              else: source.append(p)
+          for name,rows in [('source',source),('html',html),('blocked',blocked)]:
+              (root/('d07-extended-'+name+'.txt')).write_text(''.join(x+'\n' for x in rows))
+              print('D07_EXTENDED_'+name.upper()+'_FILES='+str(len(rows)))
+          for path in blocked: print('D07_EXTENDED_DRIVER_NOT_RUN='+path)
+          assert len(source)+len(html)+len(blocked)==170
+          PY
+          # Execute in the same network-isolated environment used by ordinary
+          # builds; local fixture servers still work on loopback.
+          nodebin="$(command -v node)"
+          failed=0
+          if test -s "$RUNNER_TEMP/d07-extended-blocked.txt"; then failed=1; fi
+          for group in source html; do
+            mapfile -t paths < "$RUNNER_TEMP/d07-extended-$group.txt"
+            if [ "${#paths[@]}" = 0 ]; then echo "D07_EXTENDED_$group=EMPTY"; continue; fi
+            set +e
+            sudo unshare --net -- bash -c 'ip link set lo up && exec setpriv --reuid "$1" --regid "$2" --init-groups "${@:3}"' -- "$(id -u)" "$(id -g)" timeout 720s "$nodebin" --import tsx --test --test-concurrency=2 "${paths[@]}" > "$RUNNER_TEMP/d07-extended-$group.log" 2>&1
+            rc=$?
+            set -e
+            echo "D07_EXTENDED_$group""_EXIT=$rc"
+            if test "$rc" != 0; then failed=1; fi
+            GROUP="$group" python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP']); group=os.environ['GROUP']
+          s=(root/('d07-extended-'+group+'.log')).read_text(encoding='utf-8',errors='replace')
+          for line in s.splitlines():
+              if re.fullmatch(r'# (?:tests|suites|pass|fail|cancelled|skipped|todo) \d+',line): print('D07_EXTENDED_'+group.upper()+' '+line)
+          for m in re.finditer(r"location: ['\"][^'\"\n]*?/(scripts/tests/[a-z0-9-]+\.test\.mjs):(\d+):(\d+)['\"]",s):
+              print('D07_EXTENDED_FAILURE_LOCATION='+m.group(1)+':'+m.group(2)+':'+m.group(3))
+          # Never expose assertion values, exception bodies or source contents.
+          PY
+          done
+          test "$failed" = 0
+          echo D07_COMPLETE_FILE_REGRESSION=PASS
+      - name: Report only safe build diagnostics
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          for name in ['baseline','kernel-support','host','t3-build','http-audit','final-plan']:
+              p=root/('d07-'+name+'.log')
+              if not p.is_file(): continue
+              content=p.read_text(encoding='utf-8',errors='replace')
+              for code in sorted(set(re.findall(r'\b(?:D07|IWXA|T2|T3)_[A-Z0-9_]{4,80}\b',content)))[:45]:
+                  if name in ['http-audit','final-plan'] or 'FAIL' in code or 'ERROR' in code or 'INVALID' in code or 'MISSING' in code or 'ANCHOR' in code: print('D07_DIAGNOSTIC='+name+':'+code)
+              for code in sorted(set(re.findall(r'\berror TS[0-9]+\b',content)))[:20]: print('D07_DIAGNOSTIC='+name+':'+code)
+              for line in content.splitlines():
+                  m=re.search(r'((?:src/)[A-Za-z0-9_./$-]+\.(?:tsx?|mts|mjs))\((\d+),(\d+)\): error (TS\d+):',line)
+                  if not m: continue
+                  print('D07_HOST_TYPE_LOCATION='+name+':'+':'.join(m.groups()))
+                  prop=re.search(r"Property '([A-Za-z_$][A-Za-z0-9_$]{0,79})' does not exist",line)
+                  if prop: print('D07_HOST_TYPE_PROPERTY='+prop.group(1))
+          PY
+          echo D07_REGRESSION_OUTCOME=${{ steps.regression.outcome }}
+          echo D07_HOST_OUTCOME=${{ steps.host.outcome }}
+          echo D07_BUILD_OUTCOME=${{ steps.t3build.outcome }}
+          echo D07_HTTP_OUTCOME=${{ steps.httpaudit.outcome }}
+          echo D07_RECOVERY_OUTCOME=${{ steps.recovery.outcome }}
+          echo D07_ACCEPTANCE_PLAN_OUTCOME=${{ steps.acceptanceplan.outcome }}
+          echo D07_ENGINEERING_OUTCOME=${{ steps.engineering.outcome }}
+          echo D07_HYGIENE_OUTCOME=${{ steps.hygiene.outcome }}
+          echo D07_EXTENDED_OUTCOME=${{ steps.extended.outcome }}
+          echo D07_BROWSER_ACCEPTANCE=NOT_RUN
+          echo D07_PRODUCT_ACCEPTED=false
+          echo D07_PLAINTEXT_ARTIFACT_PUBLICATION=NONE
+ "$RUNNER_TEMP/d07-engineering.log" || true
+          grep -E '^D07_SEO_FAILURE_COUNTS=\{|^\[check-seo\] OK, [0-9]+ HTML; indexed: [0-9]+
+        id: extended
+        if: ${{ always() && steps.install.outcome == 'success' && steps.t3build.outcome == 'success' }}
+        timeout-minutes: 30
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t remaining < <(comm -23 "$RUNNER_TEMP/d07-all-tests.txt" "$RUNNER_TEMP/d07-selected-tests.txt")
+          test "${#remaining[@]}" = 170
+          # Independently account for every file; do not infer product acceptance
+          # from historical tests or execute a browser driver.
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          files=sorted(set((root/'d07-all-tests.txt').read_text().splitlines())-set((root/'d07-selected-tests.txt').read_text().splitlines()))
+          blocked=[]; source=[]; html=[]
+          for p in files:
+              body=Path(p).read_text(encoding='utf-8')
+              # Stop and report tests that directly import a prohibited driver.
+              if re.search(r"""(?:from\s*|import\s*\(\s*|require\s*\(\s*|import\s*)['"](?:@playwright/test|playwright(?:-core)?|puppeteer(?:-core)?|selenium-webdriver)(?:/[^'"]*)?['"]""",body):
+                  blocked.append(p)
+              elif p.endswith('-html.test.mjs'): html.append(p)
+              else: source.append(p)
+          for name,rows in [('source',source),('html',html),('blocked',blocked)]:
+              (root/('d07-extended-'+name+'.txt')).write_text(''.join(x+'\n' for x in rows))
+              print('D07_EXTENDED_'+name.upper()+'_FILES='+str(len(rows)))
+          for path in blocked: print('D07_EXTENDED_DRIVER_NOT_RUN='+path)
+          assert len(source)+len(html)+len(blocked)==170
+          PY
+          # Execute in the same network-isolated environment used by ordinary
+          # builds; local fixture servers still work on loopback.
+          nodebin="$(command -v node)"
+          failed=0
+          if test -s "$RUNNER_TEMP/d07-extended-blocked.txt"; then failed=1; fi
+          for group in source html; do
+            mapfile -t paths < "$RUNNER_TEMP/d07-extended-$group.txt"
+            if [ "${#paths[@]}" = 0 ]; then echo "D07_EXTENDED_$group=EMPTY"; continue; fi
+            set +e
+            sudo unshare --net -- bash -c 'ip link set lo up && exec setpriv --reuid "$1" --regid "$2" --init-groups "${@:3}"' -- "$(id -u)" "$(id -g)" timeout 720s "$nodebin" --import tsx --test --test-concurrency=2 "${paths[@]}" > "$RUNNER_TEMP/d07-extended-$group.log" 2>&1
+            rc=$?
+            set -e
+            echo "D07_EXTENDED_$group""_EXIT=$rc"
+            if test "$rc" != 0; then failed=1; fi
+            GROUP="$group" python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP']); group=os.environ['GROUP']
+          s=(root/('d07-extended-'+group+'.log')).read_text(encoding='utf-8',errors='replace')
+          for line in s.splitlines():
+              if re.fullmatch(r'# (?:tests|suites|pass|fail|cancelled|skipped|todo) \d+',line): print('D07_EXTENDED_'+group.upper()+' '+line)
+          for m in re.finditer(r"location: ['\"][^'\"\n]*?/(scripts/tests/[a-z0-9-]+\.test\.mjs):(\d+):(\d+)['\"]",s):
+              print('D07_EXTENDED_FAILURE_LOCATION='+m.group(1)+':'+m.group(2)+':'+m.group(3))
+          # Never expose assertion values, exception bodies or source contents.
+          PY
+          done
+          test "$failed" = 0
+          echo D07_COMPLETE_FILE_REGRESSION=PASS
+      - name: Report only safe build diagnostics
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          for name in ['baseline','kernel-support','host','t3-build','http-audit','final-plan']:
+              p=root/('d07-'+name+'.log')
+              if not p.is_file(): continue
+              content=p.read_text(encoding='utf-8',errors='replace')
+              for code in sorted(set(re.findall(r'\b(?:D07|IWXA|T2|T3)_[A-Z0-9_]{4,80}\b',content)))[:45]:
+                  if name in ['http-audit','final-plan'] or 'FAIL' in code or 'ERROR' in code or 'INVALID' in code or 'MISSING' in code or 'ANCHOR' in code: print('D07_DIAGNOSTIC='+name+':'+code)
+              for code in sorted(set(re.findall(r'\berror TS[0-9]+\b',content)))[:20]: print('D07_DIAGNOSTIC='+name+':'+code)
+              for line in content.splitlines():
+                  m=re.search(r'((?:src/)[A-Za-z0-9_./$-]+\.(?:tsx?|mts|mjs))\((\d+),(\d+)\): error (TS\d+):',line)
+                  if not m: continue
+                  print('D07_HOST_TYPE_LOCATION='+name+':'+':'.join(m.groups()))
+                  prop=re.search(r"Property '([A-Za-z_$][A-Za-z0-9_$]{0,79})' does not exist",line)
+                  if prop: print('D07_HOST_TYPE_PROPERTY='+prop.group(1))
+          PY
+          echo D07_REGRESSION_OUTCOME=${{ steps.regression.outcome }}
+          echo D07_HOST_OUTCOME=${{ steps.host.outcome }}
+          echo D07_BUILD_OUTCOME=${{ steps.t3build.outcome }}
+          echo D07_HTTP_OUTCOME=${{ steps.httpaudit.outcome }}
+          echo D07_RECOVERY_OUTCOME=${{ steps.recovery.outcome }}
+          echo D07_ACCEPTANCE_PLAN_OUTCOME=${{ steps.acceptanceplan.outcome }}
+          echo D07_EXTENDED_OUTCOME=${{ steps.extended.outcome }}
+          echo D07_BROWSER_ACCEPTANCE=NOT_RUN
+          echo D07_PRODUCT_ACCEPTED=false
+          echo D07_PLAINTEXT_ARTIFACT_PUBLICATION=NONE
+ "$RUNNER_TEMP/d07-seo.log" || true
+          echo D07_ENGINEERING_EXIT=$e
+          echo D07_SEO_EXIT=$s
+          test "$e" = 0 && test "$s" = 0
+      - name: Inspect lint and public dependency advisories
+        id: hygiene
+        if: ${{ always() && steps.install.outcome == 'success' }}
+        working-directory: private/site
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          set +e
+          timeout 240s ./node_modules/.bin/eslint . --format json --output-file "$RUNNER_TEMP/d07-lint.json" > "$RUNNER_TEMP/d07-lint.log" 2>&1
+          l=$?
+          timeout 120s bun audit --json > "$RUNNER_TEMP/d07-advisories.json" 2>"$RUNNER_TEMP/d07-advisories.log"
+          a=$?
+          set -e
+          LINT_EXIT="$l" AUDIT_EXIT="$a" python3 - <<'PY'
+          import collections,json,os,re
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          print('D07_LINT_EXIT='+os.environ['LINT_EXIT'])
+          print('D07_DEPENDENCY_AUDIT_EXIT='+os.environ['AUDIT_EXIT'])
+          try:
+              rows=json.loads((root/'d07-lint.json').read_text())
+              assert isinstance(rows,list)
+              rules=collections.Counter()
+              for row in rows:
+                  for m in row.get('messages',[]):
+                      key=m.get('ruleId') or 'parser'
+                      if m.get('severity')==2 and re.fullmatch(r'[a-zA-Z0-9@/_-]+',key): rules[key]+=1
+              print('D07_LINT_COUNTS='+json.dumps({'files':len(rows),'errors':sum(r.get('errorCount',0) for r in rows),'warnings':sum(r.get('warningCount',0) for r in rows),'errorRules':dict(rules)}))
+          except Exception: print('D07_LINT_REPORT=UNAVAILABLE')
+          try:
+              obj=json.loads((root/'d07-advisories.json').read_text())
+              assert isinstance(obj,dict) and 'error' not in obj
+              counts=collections.Counter()
+              if 'metadata' in obj and 'vulnerabilities' in obj['metadata']:
+                  counts.update({k:v for k,v in obj['metadata']['vulnerabilities'].items() if k in ('info','low','moderate','high','critical') and isinstance(v,int)})
+              else:
+                  for v in obj.values():
+                      assert isinstance(v,list)
+                      for item in v:
+                          severity=item.get('severity')
+                          assert severity in ('info','low','moderate','high','critical')
+                          counts[severity]+=1
+              print('D07_DEPENDENCY_ADVISORIES='+json.dumps(dict(counts)))
+          except Exception: print('D07_DEPENDENCY_AUDIT_REPORT=UNAVAILABLE')
+          PY
       - name: Require remaining historical and final HTML regression files
         id: extended
         if: ${{ always() && steps.install.outcome == 'success' && steps.t3build.outcome == 'success' }}
