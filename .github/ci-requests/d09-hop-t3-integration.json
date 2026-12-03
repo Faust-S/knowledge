@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "505c89ca08aa373631aea261660c67475aec2287",
+  "profile": "hop-real-qwen3-spatial-group-1-1-76",
+  "revisions": {
+    "site": "9d1ddce3b335f8b21558f4ff42ec132f6ed017cb",
+    "subject": "da63c434fa6bd44435848187598a7f9bbb8562c4",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
