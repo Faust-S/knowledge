@@ -1,0 +1,7 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "202ab8028c35e280e701cdf8da0995f5599a399d",
+  "domain_sha": "9dcfad6a04f4b79b966d2304f68334aa8700ccf3",
+  "profile": "Q27_NATIVE_FROZEN_RULES",
+  "reason": "Original public dependency unavailable locally"
+}
