@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "08d5346f35a65575d7ffeaa5172871ac2e7cec9a",
+  "profile": "hop-artistic-placement-regression-1-1-88",
+  "revisions": {
+    "site": "669fd665297d8db3d43e818f1c659313c14b8de4",
+    "subject": "a53cc286e9bfb14a8b030d2d484e2284a82bd23c",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
