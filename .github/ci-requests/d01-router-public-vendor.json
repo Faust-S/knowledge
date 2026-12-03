@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-router-public-vendor",
+  "profile": "learn-public-router-vendor",
+  "prepared_sha": "33c2068a4ef7371c0d1d25f3bb3ad151cfab7803",
+  "revisions": {
+    "probe": "354d2848352ef76e7ffdeb897bda829d07ab458c"
+  }
+}
