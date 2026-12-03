@@ -17,7 +17,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: cb130123530d42948df1c044e7525bad0dd85e19
+          ref: a59e8627bbed351f9caf9812d620c1399097c29c
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -27,8 +27,8 @@ jobs:
         id: install
         shell: bash
         run: |
-          test "$(git rev-parse HEAD)" = "cb130123530d42948df1c044e7525bad0dd85e19"
-          echo D11_SITE_REVISION=cb130123530d42948df1c044e7525bad0dd85e19
+          test "$(git rev-parse HEAD)" = "a59e8627bbed351f9caf9812d620c1399097c29c"
+          echo D11_SITE_REVISION=a59e8627bbed351f9caf9812d620c1399097c29c
           if ! npm install --package-lock-only --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/d11-lock-reconcile.log" 2>&1; then
             echo D11_LOCK_RECONCILE=FAIL
             exit 1
@@ -160,7 +160,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: cb130123530d42948df1c044e7525bad0dd85e19
+          ref: a59e8627bbed351f9caf9812d620c1399097c29c
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -181,7 +181,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = "cb130123530d42948df1c044e7525bad0dd85e19"
+          test "$(git rev-parse HEAD)" = "a59e8627bbed351f9caf9812d620c1399097c29c"
           test "$(git -C ../assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           export IWXA_D11_T3_PLATFORM_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip"
           export IWXA_D11_T3_PREPARED_HOST="$RUNNER_TEMP/d11-t3-prepared-host"
