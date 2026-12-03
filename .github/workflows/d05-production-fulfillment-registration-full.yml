@@ -46,7 +46,7 @@ jobs:
           repository: Faust-S/cehovod.ru
           ref: c3c0f3cd979a4e71c7045ba28decb7fcd593e299
           path: site
-          fetch-depth: 190
+          fetch-depth: 256
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
@@ -82,6 +82,11 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C site rev-parse HEAD)" = "c3c0f3cd979a4e71c7045ba28decb7fcd593e299"
+          for baseline in 44341ecf619fb7ccf6b38d84c38b464129a3d972 2a3f20c2bfb8e5448c5b12ff73094bf8f388486a; do
+            git -C site cat-file -e "${baseline}^{commit}" 2>/dev/null || { echo D05_SITE_HISTORY_MISSING; exit 1; }
+            git -C site merge-base --is-ancestor "$baseline" HEAD || { echo D05_SITE_BASELINE_MISMATCH; exit 1; }
+          done
+          echo D05_SITE_HISTORY_PASS
           test "$(git -C site rev-parse 'HEAD^{tree}')" = "2b6ad55899a6da70125b6f1d6fed7822a5e7ea18"
           test "$(git -C site rev-parse HEAD~1)" = "1c2a0098b759f434078dbe1b64578b040984915e"
           test "$(git -C site rev-parse 'HEAD~1^{tree}')" = "223227a5d3fe283cc058d865f8a56460575261b3"
