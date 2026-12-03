@@ -1,4 +1,4 @@
-name: D09 HOP dependency and semantic diagnostics
+name: D09 HOP semantic and dependency modernization
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -16,8 +16,8 @@ jobs:
     timeout-minutes: 75
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: a4348918bb2dbd9afddeb9d54eb45005d2da9329
-      SUBJECT_PIN: 8562f6bd911908489e3e78b22b1bc9fcdf2e5372
+      SITE_PIN: 35542d843193a6ac716b619e2c10ab2312a04a4d
+      SUBJECT_PIN: ba2fc8fe7b61ae401f3cc581b138bac9c56182c8
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -27,12 +27,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-engineering-diagnostics-2026-12-04 --revision site=a4348918bb2dbd9afddeb9d54eb45005d2da9329 --revision subject=8562f6bd911908489e3e78b22b1bc9fcdf2e5372 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-security-modernization-2026-12-04 --revision site=35542d843193a6ac716b619e2c10ab2312a04a4d --revision subject=ba2fc8fe7b61ae401f3cc581b138bac9c56182c8 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: a4348918bb2dbd9afddeb9d54eb45005d2da9329
+          ref: 35542d843193a6ac716b619e2c10ab2312a04a4d
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -41,7 +41,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop
-          ref: 8562f6bd911908489e3e78b22b1bc9fcdf2e5372
+          ref: ba2fc8fe7b61ae401f3cc581b138bac9c56182c8
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -51,10 +51,10 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 698988808246b8282efd2f9bf4401e9a4d41a0e1
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = b4a1ae7157fc28f2243533c7268f02c935ed756b
           test "$(git -C private-subject rev-parse HEAD)" = "$SUBJECT_PIN"
-          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = f66726995317e46d7e1145945af2d3f2120dff17
-          for p in src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts; do
+          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = 6c8f7f249672e714256b6cb39728eb85277d3424
+          for p in src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/lib/control-characters.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts; do
             cmp -s "private-site/$p" "private-subject/$p" || { echo D09_EDITORIAL_PARITY=FAIL; exit 1; }
           done
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 3c41503d85a692feb8501997ea99f11e138059df
@@ -67,64 +67,81 @@ jobs:
         shell: bash
         run: |
           if npm ci --no-audit --no-fund > "$RUNNER_TEMP/hop-install.log" 2>&1; then echo D09_INSTALL=PASS; else echo D09_INSTALL=FAIL; exit 1; fi
-      - name: Locate semantic lint defects without exposing source
+      - name: Confirm compatible lock audit and semantic source checks
         working-directory: private-site
         shell: bash
         run: |
           set -euo pipefail
-          npm run generate:featured-public > "$RUNNER_TEMP/hop-projection.log" 2>&1
           npm run pretypecheck > "$RUNNER_TEMP/hop-generate.log" 2>&1
-          npx --no-install eslint . --rule 'prettier/prettier: off' --format json -o "$RUNNER_TEMP/hop-lint-semantic.json" > "$RUNNER_TEMP/hop-lint-semantic.log" 2>&1 || true
-          python3 - "$RUNNER_TEMP/hop-lint-semantic.json" <<'PY'
+          npm audit --json > "$RUNNER_TEMP/hop-audit-compatible.json" 2>"$RUNNER_TEMP/hop-audit-compatible.log" || true
+          python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("D09_COMPATIBLE_AUDIT="+json.dumps(d["metadata"]["vulnerabilities"],separators=(",",":"))); assert d["metadata"]["vulnerabilities"]["critical"]==0' "$RUNNER_TEMP/hop-audit-compatible.json"
+          if npm run lint -- --format json -o "$RUNNER_TEMP/hop-lint.json" > "$RUNNER_TEMP/hop-lint.log" 2>&1; then echo D09_SEMANTIC_LINT=PASS; else echo D09_SEMANTIC_LINT=FAIL; fi
+          python3 - "$RUNNER_TEMP/hop-lint.json" <<'PY'
           import json,sys,os
           data=json.load(open(sys.argv[1]))
+          print("D09_LINT_SUMMARY="+json.dumps({"errors":sum(f["errorCount"] for f in data),"warnings":sum(f["warningCount"] for f in data)},separators=(",",":")))
           for f in data:
               errors=[{"rule":m.get("ruleId"),"line":m.get("line"),"column":m.get("column")} for m in f.get("messages",[]) if m.get("severity")==2]
-              if errors: print("D09_SEMANTIC_LINT="+json.dumps({"file":os.path.relpath(f["filePath"]),"errors":errors},separators=(",",":")))
-          print("D09_SEMANTIC_TOTAL="+str(sum(f["errorCount"] for f in data)))
+              if errors: print("D09_LINT_REMAINING="+json.dumps({"file":os.path.relpath(f["filePath"]),"errors":errors},separators=(",",":")))
           PY
-      - name: Determine exact advisories and compatible npm repair
+          if npm run typecheck > "$RUNNER_TEMP/hop-types.log" 2>&1; then echo D09_COMPATIBLE_TYPES=PASS; else echo D09_COMPATIBLE_TYPES=FAIL; python3 -c 'import re,sys; print("TYPE_ERROR_CODES="+",".join(sorted(set(re.findall(r"error TS[0-9]+",open(sys.argv[1]).read())))))' "$RUNNER_TEMP/hop-types.log"; fi
+      - name: Materialize candidate for remaining audited package chains
         working-directory: private-site
         shell: bash
         run: |
           set -euo pipefail
           cp package-lock.json "$RUNNER_TEMP/hop-lock-before.json"
-          npm audit --json > "$RUNNER_TEMP/hop-audit-before.json" 2>"$RUNNER_TEMP/hop-audit.log" || true
-          npm audit fix --package-lock-only --ignore-scripts --no-fund > "$RUNNER_TEMP/hop-audit-fix.log" 2>&1 || true
-          npm audit --json > "$RUNNER_TEMP/hop-audit-after.json" 2>"$RUNNER_TEMP/hop-audit.log" || true
+          cp package.json "$RUNNER_TEMP/hop-package-before.json"
+          if npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-dev puppeteer@26.0.0 'vitest@^4.1.12' '@vitest/ui@^4.1.12' > "$RUNNER_TEMP/hop-modernize-tools.log" 2>&1; then echo D09_MODERNIZE_TOOLS=PASS; else echo D09_MODERNIZE_TOOLS=FAIL; exit 1; fi
+          if npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save zod@4.6.7 > "$RUNNER_TEMP/hop-modernize-zod.log" 2>&1; then echo D09_MODERNIZE_ZOD=PASS; else echo D09_MODERNIZE_ZOD=FAIL; exit 1; fi
+          npm audit fix --package-lock-only --ignore-scripts --no-fund > "$RUNNER_TEMP/hop-modernize-fix.log" 2>&1 || true
+          npm audit --json > "$RUNNER_TEMP/hop-audit-candidate.json" 2>"$RUNNER_TEMP/hop-audit-candidate.log" || true
+          npm audit --omit=dev --json > "$RUNNER_TEMP/hop-audit-prod.json" 2>"$RUNNER_TEMP/hop-audit-prod.log" || true
           python3 - "$RUNNER_TEMP" <<'PY'
           import json,sys,pathlib
           tmp=pathlib.Path(sys.argv[1])
-          for stage in ("before","after"):
-              d=json.loads((tmp/("hop-audit-"+stage+".json")).read_text())
-              assert "metadata" in d
-              print("D09_AUDIT_"+stage.upper()+"="+json.dumps(d["metadata"]["vulnerabilities"],separators=(",",":")))
-              for k,v in d.get("vulnerabilities",{}).items():
-                  via=[{"name":a.get("name"),"severity":a.get("severity"),"range":a.get("range"),"url":a.get("url"),"source":a.get("source")} if isinstance(a,dict) else a for a in v.get("via",[])]
-                  print("D09_ADVISORY_"+stage.upper()+"="+json.dumps({"package":k,"range":v.get("range"),"direct":v.get("isDirect"),"via":via,"fix":v.get("fixAvailable")},separators=(",",":")))
+          for kind in ("candidate","prod"):
+              d=json.loads((tmp/("hop-audit-"+kind+".json")).read_text())
+              print("D09_MODERNIZED_AUDIT="+json.dumps({"kind":kind,"severity":d["metadata"]["vulnerabilities"],"packages":{k:{"severity":v.get("severity"),"fix":v.get("fixAvailable")} for k,v in d.get("vulnerabilities",{}).items()}},separators=(",",":")))
           before=json.loads((tmp/"hop-lock-before.json").read_text())["packages"]
           after=json.load(open("package-lock.json"))["packages"]
           changed=[p for p in sorted(set(before)|set(after)) if before.get(p)!=after.get(p)]
-          print("D09_LOCK_CHANGES="+json.dumps({"total":len(changed),"added":sum(p not in before for p in changed),"removed":sum(p not in after for p in changed)},separators=(",",":")))
+          print("D09_MODERNIZED_LOCK_CHANGES="+str(len(changed)))
           for p in changed:
-              if not p: continue
+              if not p:
+                  continue
               row=after.get(p)
-              # Only public registry package metadata, not project data or code.
               assert p.startswith("node_modules/") and (row is None or row.get("resolved","").startswith("https://registry.npmjs.org/"))
-              print("D09_LOCK_PACKAGE="+json.dumps({"path":p,"before":(before.get(p) or {}).get("version"),"after":row},separators=(",",":")))
+              print("D09_MODERNIZED_LOCK_PACKAGE="+json.dumps({"path":p,"before":(before.get(p) or {}).get("version"),"after":row},separators=(",",":")))
+          old=json.loads((tmp/"hop-package-before.json").read_text())
+          new=json.load(open("package.json"))
+          for group in ("dependencies","devDependencies","overrides"):
+              a=old.get(group,{})
+              b=new.get(group,{})
+              for name in sorted(set(a)|set(b)):
+                  if a.get(name)!=b.get(name): print("D09_MODERNIZED_MANIFEST="+json.dumps({"group":group,"name":name,"before":a.get(name),"after":b.get(name)},separators=(",",":")))
           PY
-          cp "$RUNNER_TEMP/hop-lock-before.json" package-lock.json
-      - name: Inspect static reachability candidates
+          if npm ci --no-audit --no-fund > "$RUNNER_TEMP/hop-modernize-install.log" 2>&1; then echo D09_MODERNIZED_INSTALL=PASS; else echo D09_MODERNIZED_INSTALL=FAIL; exit 1; fi
+      - name: Candidate typecheck and focused regression
         working-directory: private-site
+        shell: bash
         run: |
-          D09_RELEASE_AUDIT_REPORT="$RUNNER_TEMP/hop-source-audit.json" node scripts/audit-d09-release.mjs source
-          python3 - "$RUNNER_TEMP/hop-source-audit.json" <<'PY'
-          import json,sys
+          set -uo pipefail
+          failures=0
+          if npm run typecheck > "$RUNNER_TEMP/hop-types-candidate.log" 2>&1; then echo D09_MODERNIZED_TYPES=PASS; else echo D09_MODERNIZED_TYPES=FAIL; python3 -c 'import re,sys; print("TYPE_ERROR_CODES="+",".join(sorted(set(re.findall(r"error TS[0-9]+",open(sys.argv[1]).read())))))' "$RUNNER_TEMP/hop-types-candidate.log"; failures=1; fi
+          if npm run lint -- --format json -o "$RUNNER_TEMP/hop-lint-candidate.json" > "$RUNNER_TEMP/hop-lint-candidate.log" 2>&1; then echo D09_MODERNIZED_LINT=PASS; else echo D09_MODERNIZED_LINT=FAIL; failures=1; fi
+          npm test -- src/lib/__tests__/control-characters.test.ts src/lib/__tests__/pixel-composition-sequence.test.ts src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts src/content/__tests__/featured-public-projection.test.ts src/components/hop/__tests__/FeaturedWorkSpotlight.test.tsx src/lib/__tests__ --reporter=json --outputFile="$RUNNER_TEMP/hop-regression.json" > "$RUNNER_TEMP/hop-regression.log" 2>&1 || failures=1
+          python3 - "$RUNNER_TEMP/hop-regression.json" <<'PY' || failures=1
+          import json,sys,os
           d=json.load(open(sys.argv[1]))
-          for f in d["findings"]:
-              if f["kind"] in ("dependency-review-candidate","unresolved-static-candidate"):
-                  print("D09_SOURCE_CANDIDATE="+json.dumps(f,separators=(",",":")))
+          keys=("numTotalTests","numPassedTests","numFailedTests","numPendingTests","numTotalTestSuites","numPassedTestSuites","numFailedTestSuites")
+          print("D09_MODERNIZED_REGRESSION="+json.dumps({k:d.get(k) for k in keys},separators=(",",":")))
+          for suite in d.get("testResults",[]):
+              failed=[i for i,t in enumerate(suite.get("assertionResults",[])) if t.get("status")=="failed"]
+              if failed: print("D09_MODERNIZED_FAILURE_INDEX="+json.dumps({"file":os.path.basename(suite.get("name","")),"indices":failed},separators=(",",":")))
+          assert d.get("numTotalTests",0)>0 and d.get("success")
           PY
+          exit "$failures"
       - name: Remove private working data
         if: always()
         run: |
