@@ -1,0 +1,8 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 dependency advisory diagnosis, no source publication",
+  "site": "205b777b4e5f6ffe40a34787e48d717a62fd19de",
+  "siteTree": "133f3a8dbf4286ea7ef6c09aacca921dab6a2d91",
+  "scope": "dependency-only",
+  "publish": false
+}
