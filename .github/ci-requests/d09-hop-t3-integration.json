@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "85db2fda3ca141c94e6773491ebeb40b1da7bd0c",
+  "profile": "hop-native-spatial-author-lighting-1-1-77",
+  "revisions": {
+    "site": "e7c82643464982ba0fa2c308a185c4e83a3d72ef",
+    "subject": "9a46a6190aa524f5252e641936e2f40db53a93b5",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
