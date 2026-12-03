@@ -1,0 +1,225 @@
+name: d06-stabilization-gate
+on:
+  push:
+    branches: ['ci/once/d06-stabilization-gate/*']
+    paths: ['.github/ci-requests/d06-stabilization-gate.json']
+permissions:
+  contents: read
+concurrency:
+  group: d06-t3-qualification
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      CI: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          path: pipeline
+          persist-credentials: false
+      - name: Admit exact one-time request
+        working-directory: pipeline
+        run: node .github/d06/verify-d06-stabilization-gate.mjs
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/komplektovod.ru
+          ref: 'a95a8d5f091adca75cee2dc24bb3d601ba078d6c'
+          token: ${{ secrets.DOMEN }}
+          path: private/site
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/komplektovod.ru
+          ref: '8b8b0afb2201e93e8ee9c466e54584b213b4ae12'
+          token: ${{ secrets.DOMEN }}
+          path: private/baseline
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/komplektovod
+          ref: '4f04b4480edd96dde2c8e4e6dc6214155625b0fb'
+          token: ${{ secrets.DOMEN }}
+          path: private/domain
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Check exact inputs and install fixed tools
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 'a95a8d5f091adca75cee2dc24bb3d601ba078d6c'
+          test "$(git rev-parse HEAD^{tree})" = '1bf24c3a6e5226014a3d40572bd8d2cdd3e256f5'
+          test "$(git -C ../baseline rev-parse HEAD)" = '8b8b0afb2201e93e8ee9c466e54584b213b4ae12'
+          test "$(git -C ../baseline rev-parse HEAD^{tree})" = 'be5aa997ac4015cd18c162ae1d484271d4adf335'
+          test "$(git -C ../domain rev-parse HEAD)" = '4f04b4480edd96dde2c8e4e6dc6214155625b0fb'
+          test "$(git -C ../domain rev-parse HEAD^{tree})" = 'b9bdf2b782b4725748ce016eec4a0eddcfd8f4b1'
+          for name in commercial-offer offer-payment-journal; do
+            test "$(git rev-parse "HEAD:src/schemas/komplektovod/$name.schema.json")" = "$(git -C ../domain rev-parse "HEAD:src/schemas/komplektovod/$name.schema.json")"
+          done
+          for module in offer-payment-schedule offer-payment-actuals offer-payment-journal-contract offer-payment-source acquisition-payment-calendar monthly-payment-series; do
+            test "$(git rev-parse "HEAD:t2-site-module/komplektovod/$module.ts")" = "$(git -C ../domain rev-parse "HEAD:model/$module.ts")"
+          done
+          test "$(git hash-object package-lock.json)" = '8fbb85a72fc9330f8a84b6ec23a29b3db645f41c'
+          test "$(git hash-object package.json)" = 'e5696251fbf396255ebf77d2244d4660964c04ff'
+          echo D06_AUDIT_CANONICAL=PASS
+          npm install --global npm@11.16.0 > "$RUNNER_TEMP/d06-audit-install.private.log" 2>&1 || { echo D06_AUDIT_INSTALL=FAIL; exit 1; }
+          test "$(node --version)" = v24.18.1
+          test "$(npm --version)" = 11.16.0
+          npm ci --no-audit --no-fund >> "$RUNNER_TEMP/d06-audit-install.private.log" 2>&1 || { echo D06_AUDIT_INSTALL=FAIL; exit 1; }
+          (cd ../baseline && npm ci --no-audit --no-fund) >> "$RUNNER_TEMP/d06-audit-install.private.log" 2>&1 || { echo D06_AUDIT_BASE_INSTALL=FAIL; exit 1; }
+          prefix="$RUNNER_TEMP/d06-fixed-browser"
+          npm install --prefix "$prefix" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.64.0 >> "$RUNNER_TEMP/d06-audit-install.private.log" 2>&1 || { echo D06_AUDIT_BROWSER=FAIL; exit 1; }
+          node "$prefix/node_modules/playwright-core/cli.js" install chromium >> "$RUNNER_TEMP/d06-audit-install.private.log" 2>&1 || { echo D06_AUDIT_BROWSER=FAIL; exit 1; }
+          executable="$(node -e 'process.stdout.write(require(process.argv[1]).chromium.executablePath())' "$prefix/node_modules/playwright-core")"
+          test -x "$executable"
+          [[ "$("$executable" --version)" == *156.0.8078.4* ]]
+          printf 'PLAYWRIGHT_CHROMIUM_EXECUTABLE=%s\nPUPPETEER_EXECUTABLE_PATH=%s\n' "$executable" "$executable" >> "$GITHUB_ENV"
+          echo D06_AUDIT_INSTALL=PASS
+      - name: Inspect dependencies without publishing advisory bodies
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          audit_failed=0
+          for scope in production all; do
+            code=0
+            if [ "$scope" = production ]; then
+              npm audit --omit=dev --json > "$RUNNER_TEMP/d06-audit-$scope.private.log" 2>&1 || code=$?
+            else
+              npm audit --json > "$RUNNER_TEMP/d06-audit-$scope.private.log" 2>&1 || code=$?
+            fi
+            python - "$RUNNER_TEMP/d06-audit-$scope.private.log" "$scope" "$code" <<'PY' || audit_failed=1
+          import json,sys
+          try:
+              data=json.load(open(sys.argv[1]))
+              counts=data["metadata"]["vulnerabilities"]
+              keys=("info","low","moderate","high","critical","total")
+              if not all(type(counts.get(k)) is int and counts[k]>=0 for k in keys): raise ValueError()
+              print("D06_AUDIT_DEPENDENCIES="+sys.argv[2]+":"+json.dumps({k:counts[k] for k in keys},separators=(",",":")))
+              ok=counts["total"]==0 and sys.argv[3]=="0"
+              print("D06_AUDIT_DEPENDENCY_STATUS="+sys.argv[2]+":"+("PASS" if ok else "FAIL"))
+          except Exception:
+              print("D06_AUDIT_DEPENDENCY_STATUS="+sys.argv[2]+":UNAVAILABLE")
+              ok=False
+          sys.exit(0 if ok else 1)
+          PY
+          done
+          exit "$audit_failed"
+      - name: Format candidate in private checkout
+        if: always()
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          code=0
+          node "$GITHUB_WORKSPACE/pipeline/.github/d06/format-d06-payment-format-gate.cjs" > "$RUNNER_TEMP/d06-audit-format.private.log" 2>&1 || code=$?
+          python - "$RUNNER_TEMP/d06-audit-format.private.log" <<'PY'
+          import re,sys,json
+          allowed={9,10,13,32,34,39,40,41,44,58,59,91,92,93,96,123,124,125}
+          for line in open(sys.argv[1],encoding="utf-8",errors="replace"):
+              s=line.strip()
+              if re.fullmatch(r'D06_FMT_BLOB=\d+:[a-f0-9]{40}:[a-f0-9]{40}:\d+',s) or re.fullmatch(r'D06_FMT_MISMATCH=\d+:\d+:\d+:\d+:\d+',s) or re.fullmatch(r'D06_FMT_(?:COORD_FILES|COORD_TOTAL|COORD_UNSUPPORTED|UNSUPPORTED)=\d+',s) or re.fullmatch(r'D06_LINT_COORD=\d+:\d+:\d+:[12]:[A-Za-z0-9@_/-]+',s) or re.fullmatch(r'D06_LINT_REMAINING=\d+',s) or re.fullmatch(r'D06_FMT_(?:CANDIDATE_LINT|COORD_ENGINE)=(?:PASS|FAIL)',s):
+                  print(s)
+              elif s.startswith("D06_FMT_COORD="):
+                  m=re.fullmatch(r'D06_FMT_COORD=(\d+):([\[\],0-9]+)',s)
+                  if not m: raise ValueError("format record")
+                  edits=json.loads(m[2])
+                  if not all(len(e)==3 and type(e[0]) is int and e[0]>=0 and type(e[1]) is int and e[1]>=0 and isinstance(e[2],list) and all(type(c) is int and c in allowed for c in e[2]) for e in edits): raise ValueError("format alphabet")
+                  print(s)
+          PY
+          git diff --check > "$RUNNER_TEMP/d06-audit-diff.private.log" 2>&1 || exit 1
+          exit "$code"
+      - name: Full qualification and paired public load measurement
+        if: always()
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d node_modules
+          failed=0
+          stage() {
+            local name="$1"; shift
+            local log="$RUNNER_TEMP/d06-audit-$name.private.log" code=0
+            "$@" > "$log" 2>&1 || code=$?
+            if [ "$code" -eq 0 ]; then echo "D06_AUDIT_$name=PASS"; else echo "D06_AUDIT_$name=FAIL"; failed=1; fi
+            python - "$log" "$name" <<'PY'
+          import sys,re,json
+          s=open(sys.argv[1],encoding="utf-8",errors="replace").read()
+          name=sys.argv[2]
+          for k,v in re.findall(r'^(?:#|ℹ) (tests|pass|fail|skipped) (\d+)$',s,re.M):
+              print("D06_AUDIT_"+name+"_"+k.upper()+"="+v)
+          for p,l,c,e in re.findall(r'((?:src|t2-site-module|tests|scripts)/[A-Za-z0-9_./-]+)\((\d+),(\d+)\): error (TS\d+)',s)[:80]:
+              print("D06_AUDIT_TYPE_COORD",p,l,c,e)
+          routes={"/","/services/","/services/offer-normalizer/","/workspace/","/cases/"}
+          fields={"requests","external","bytes","jsBytes","jsRequests","domMs","fcpMs","lcpMs","layoutShiftMilli"}
+          for line in s.splitlines():
+              if line.startswith("D06_LOAD_METRICS="):
+                  try:
+                      x=json.loads(line.split("=",1)[1])
+                      if set(x)!=fields|{"route","profile","trials"} or x["route"] not in routes or x["profile"] not in {"desktop","mobile"} or x["trials"]!=3 or not all(type(x[k]) is int and x[k]>=0 for k in fields): continue
+                      print("D06_AUDIT_"+name+"_METRICS="+json.dumps(x,separators=(",",":")))
+                  except Exception: pass
+              elif re.fullmatch(r'\[seo\] \d+ failures:',line) or re.fullmatch(r'\[seo\] OK: \d+ pages, sitemap.xml and robots.txt validated against https://komplektovod.ru',line):
+                  print("D06_AUDIT_SEO="+line)
+              elif re.fullmatch(r'D06_PUBLICATION_[A-Z_]+(?:=PASS| [A-Za-z0-9_./-]+)',line):
+                  print(line)
+              elif re.fullmatch(r'D06_PUBLICATION_SIZE=\{"files":\d+,"bytes":\d+,"scriptBytes":\d+,"scriptGzipBytes":\d+,"problems":\[\]\}',line):
+                  print(line)
+              elif re.fullmatch(r'\s*\d+ (?:passed|failed|skipped)(?: \([0-9.hm s]+\))?\s*',line):
+                  print("D06_AUDIT_E2E_COUNT="+line.strip())
+          PY
+            return "$code"
+          }
+          stage CHECK npm run check || true
+          stage TEST npm run test || true
+          stage DOMAIN bash -c 'cd ../domain && node --experimental-strip-types --test tests/offer-payment-schedule.test.mjs tests/offer-payment-actuals.test.mjs tests/offer-payment-journal-contract.test.mjs tests/offer-payment-source.test.mjs tests/acquisition-payment-calendar.test.mjs tests/monthly-payment-series.test.mjs' || true
+          stage HOST npm run build:host-module || true
+          if stage BUILD npm run build:static; then
+            stage STATIC npm run check:static || true
+            export PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/d06-audit-e2e.private.json"
+            stage E2E npm run test:e2e || true
+            python - "$PLAYWRIGHT_JSON_OUTPUT_FILE" <<'PY' || failed=1
+          import json,re,sys
+          try:
+              doc=json.load(open(sys.argv[1],encoding="utf-8"))
+              stats=doc.get("stats",{})
+              keys=("expected","unexpected","flaky","skipped")
+              if not all(type(stats.get(k)) is int and stats[k]>=0 for k in keys): raise ValueError()
+              print("D06_AUDIT_E2E_REPORT="+json.dumps({k:stats[k] for k in keys},separators=(",",":")))
+              def walk(suite):
+                  for spec in suite.get("specs",[]):
+                      f=spec.get("file","").replace("\\","/")
+                      l=spec.get("line",0); c=spec.get("column",0)
+                      if f.startswith("tests/e2e/"): f=f[len("tests/e2e/"):]
+                      if not re.fullmatch(r'[A-Za-z0-9_/-]+(?:\.[A-Za-z0-9_/-]+)*\.spec\.ts',f) or not(type(l) is int and l>0 and type(c) is int and c>=0): continue
+                      for t in spec.get("tests",[]):
+                          if t.get("status") in {"unexpected","flaky"}:
+                              print("D06_AUDIT_E2E_FAILURE_COORD="+f+":"+str(l)+":"+str(c)+":"+t["status"])
+                  for child in suite.get("suites",[]): walk(child)
+              for suite in doc.get("suites",[]): walk(suite)
+          except Exception:
+              print("D06_AUDIT_E2E_REPORT=UNAVAILABLE")
+              sys.exit(1)
+          PY
+            stage CANDIDATE_LOAD ./node_modules/.bin/tsx scripts/audit-public-load.ts dist || true
+          fi
+          if stage BASE_BUILD bash -c 'cd ../baseline && npm run build:static'; then
+            stage BASE_LOAD ./node_modules/.bin/tsx scripts/audit-public-load.ts ../baseline/dist || true
+          fi
+          exit "$failed"
+      - name: Cleanup
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP"/d06-audit-*.private.log "$RUNNER_TEMP"/d06-audit-*.private.json
+          echo D06_PRIVATE_SOURCE_UPLOADS=0
+          echo D06_PRIVATE_LOG_UPLOADS=0
+          echo D06_PRIVATE_DIST_UPLOADS=0
