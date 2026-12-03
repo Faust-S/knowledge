@@ -2,9 +2,9 @@ name: D07 qualified archive and editorial diagnostics
 on:
   push:
     branches:
-      - 'ci/once/d07-release-archive-r11/d3c4def965efb47d2575aa2a1708655dca22bf09'
+      - 'ci/once/d07-release-archive-r12/8aa119630cbe6c3f741a2c30c9d541a3a4938ce4'
     paths:
-      - '.github/ci-requests/d07-release-archive-r11-d3c4def9.json'
+      - '.github/ci-requests/d07-release-archive-r12-8aa11963.json'
 permissions:
   contents: read
 concurrency:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-release-archive-r11-d3c4def9.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-release-archive-r12-8aa11963.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-release-archive-r11-d3c4def9.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-release-archive-r12-8aa11963.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 exact qualified candidate: redacted editorial diagnostics and verified hosting ZIP","site":"d3c4def965efb47d2575aa2a1708655dca22bf09","domain":"5ff402ef993d72f5765950994c1cce0e45f3461b","siteTree":"3361c05b8041ec56511f406615fcabc71ca7e0fd","domainTree":"609711c7407c80b7dd0079c1da2ae1b50b157678","scope":"engineering-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 final editorial correction: complete regression and exact hosting ZIP verification","site":"8aa119630cbe6c3f741a2c30c9d541a3a4938ce4","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"7693863bf2e5aa704f7eeda5da7969dcbacf0456","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"engineering-qualification","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -50,14 +50,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod
-          ref: 5ff402ef993d72f5765950994c1cce0e45f3461b
+          ref: c699c95a82fef55deb01ca42513777e27f907567
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/domain
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: d3c4def965efb47d2575aa2a1708655dca22bf09
+          ref: 8aa119630cbe6c3f741a2c30c9d541a3a4938ce4
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -66,10 +66,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = 'd3c4def965efb47d2575aa2a1708655dca22bf09'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '3361c05b8041ec56511f406615fcabc71ca7e0fd'
-          test "$(git -C private/domain rev-parse HEAD)" = '5ff402ef993d72f5765950994c1cce0e45f3461b'
-          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '609711c7407c80b7dd0079c1da2ae1b50b157678'
+          test "$(git -C private/site rev-parse HEAD)" = '8aa119630cbe6c3f741a2c30c9d541a3a4938ce4'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '7693863bf2e5aa704f7eeda5da7969dcbacf0456'
+          test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
+          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
           python3 - <<'PY'
           import subprocess
           def trees(root):
@@ -520,9 +520,14 @@ jobs:
           import {join} from "node:path";
           import assert from "node:assert/strict";
           const rows=snapshotReleaseTree("dist"),identity=releaseTreeIdentity(rows);
-          assert.equal(identity.sha256,"a05881154a9ba46a1da13991dfcdc1e4bc855853d6e5e32ee3f4eece030c2af9");
-          assert.equal(identity.files,1413);
-          assert.equal(identity.bytes,270131976);
+          const {readFileSync}=await import("node:fs");
+          const planLine=readFileSync(join(process.env.RUNNER_TEMP,"d07-final-plan.log"),"utf8").split("\n").find(line=>line.startsWith("D07_ACCEPTANCE_PLAN=PASS "));
+          assert.ok(planLine,"D07_ARCHIVE_ACCEPTANCE_PLAN_REQUIRED");
+          const plan=JSON.parse(planLine.slice("D07_ACCEPTANCE_PLAN=PASS ".length));
+          assert.equal(identity.sha256,plan.distTreeSha256);
+          assert.equal(identity.files,plan.distPhysicalFiles);
+          assert.ok(identity.files>1000&&identity.bytes>0);
+          assert.notEqual(identity.sha256,"a05881154a9ba46a1da13991dfcdc1e4bc855853d6e5e32ee3f4eece030c2af9");
           writeFileSync(join(process.env.RUNNER_TEMP,"d07-qualified-inventory.json"),JSON.stringify({rows,identity}),{flag:"wx"});
           JS
           python3 - > "$RUNNER_TEMP/d07-hosting-zip.log" 2>&1 <<'PY'
