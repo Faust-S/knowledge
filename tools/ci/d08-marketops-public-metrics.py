@@ -74,7 +74,8 @@ def main(path):
                          for row in observed.values())
     # Compare measured Vite JS against the last successful full qualification.
     baseline = {"ENTRY": (1110784, 265748), "HOME": (1246656, 300528),
-                "BUSINESS": (2667289, 672475), "PARTNER_SAMPLE": (4229503, 822631)}
+                "BUSINESS": (2667289, 672475), "PARTNER_SAMPLE": (4229503, 822631),
+                "CATALOG": (1478924, 325872), "CATEGORY": (1554491, 353768)}
     current = {"ENTRY": graph["entry"], **{label: observed[route]
                 for route, label in ROUTES.items()}}
     reduced = True
