@@ -1,0 +1,18 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-marketops-t3-040-qualification",
+  "prepared_sha": "691bb1f60345429d902dbf9b8ce97bc3dc205fa7",
+  "profile": "complete-original-offline-exchange",
+  "revisions": {
+    "domain": "a5f0901c903a5273fc6d01b0714cc42e78ab9580",
+    "site": "84ae6f7315b27b5a269bd7ef3075c22bf844639f",
+    "t3": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7",
+    "d06_site": "13aa40468b69d5da90dc793a11b9ed34b4726165",
+    "d03_site": "20786412752b27d899a307a93aef90d4ac665ab2",
+    "d10_site": "e626f93f96e8545a0a9438faf2934687be1982c7",
+    "d05_site": "a644e2883e5cedc91d7985fa23056377ef1e7f10"
+  },
+  "reason": "qualify-d08-engineering-revision-security-seo-and-cold-entry"
+}
