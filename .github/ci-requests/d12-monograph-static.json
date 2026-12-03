@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "5a751f3073a6118bd7b4e1dae810487025fde544",
+  "inputs": {
+    "site_sha": "a0229570fe92dd40b80001f20565a70ed648618a",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Fourth scientific review: complete voluntary exit, unnoticed stale records, independent maturity trial completeness, role dispute and missing comparison outcomes, full native and static qualification."
+}
