@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "4750462bcca0824e81e64e07e71cc9468a66c5b0",
+  "inputs": {
+    "site_sha": "1a9c50b7b25c866af0dafa2f786375805c09b457",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify exact numeric network controls, full exit regression and editorial research cycle."
+}
