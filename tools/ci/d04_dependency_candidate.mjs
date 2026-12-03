@@ -106,26 +106,49 @@ try{
  npm(["ci","--ignore-scripts","--no-fund","--no-audit","--include=dev"],"LOCK_CI");
  if(!same(read(join(here,"package-lock.json")),fixed))throw Error("LOCK_CHANGED_DURING_CI");
  console.log("D04_CANDIDATE_NPM_CI=PASS");
- const delta=[];
+ const delta=[],patch=[],keys=new Map();
+ const keyId=path=>{let h=14695981039346656037n;for(let i=0;i<path.length;i++)h=((h^BigInt(path.charCodeAt(i)))*1099511628211n)&((1n<<64n)-1n);return h.toString(16).padStart(16,"0");};
+ const blobId=value=>{const data=Buffer.from(JSON.stringify(canonical(value)));return createHash("sha1").update("blob "+data.length+"\0").update(data).digest("hex");};
+ for(const key of Object.keys(old.packages).filter(Boolean)){
+  const id=keyId(key);if(keys.has(id))throw Error("KEY_COLLISION");keys.set(id,key);
+ }
  for(const key of [...new Set([...Object.keys(old.packages),...Object.keys(fixed.packages)])].sort()){
   if(!key||same(old.packages[key],fixed.packages[key]))continue;
   if(!pathId.test(key))throw Error("PACKAGE_PATH");
-  const row=fixed.packages[key];
+  const row=fixed.packages[key],prior=old.packages[key];
   if(row&&!validRecord(key,row))throw Error("NONPUBLIC_OR_UNRECOGNIZED_METADATA");
   delta.push([key,row??null]);
+  if(!row){patch.push(["remove",keyId(key)]);continue;}
+  if(!prior){patch.push(["add",key,row]);continue;}
+  const set=[],unset=[];
+  for(const field of [...new Set([...Object.keys(prior),...Object.keys(row)])].sort()){
+   if(same(prior[field],row[field]))continue;
+   if(!Object.hasOwn(row,field))unset.push(field);else set.push([field,row[field]]);
+  }
+  patch.push(["update",keyId(key),set,unset]);
  }
- // No full private lockfile or root manifest is exported. The delta is capped,
- // registry package paths and strictly validated public package metadata only.
- const bytes=Buffer.byteLength(JSON.stringify(delta));
- if(delta.length>130||bytes>90000)throw Error("DELTA_LIMIT");
- if(prod.total>=19||all.total>=32)throw Error("NO_AUDIT_IMPROVEMENT");
+ const bytes=Buffer.byteLength(JSON.stringify(patch));
+ console.log("D04_REGISTRY_PATCH_SIZE=ROWS:"+patch.length+";BYTES:"+bytes);
+ // Only changed public registry fields, opaque keys for existing entries,
+ // no full private file, no private root metadata. Bound diagnostics.
+ if(patch.length>600||bytes>180000)throw Error("DELTA_LIMIT");
+ if(prod.total!==0||all.total!==0)throw Error("AUDIT_NOT_ZERO");
  const root=structuredClone(old.packages[""]);for(const pkg of removals)delete root.dependencies[pkg];
  const reconstructed=structuredClone(old);reconstructed.packages[""]=root;
- for(const [key,row] of delta){if(row===null)delete reconstructed.packages[key];else reconstructed.packages[key]=row;}
+ for(const op of patch){
+  const [kind,id,set,unset]=op;
+  if(kind==="add"){if(Object.hasOwn(reconstructed.packages,id))throw Error("PATCH_ADD");reconstructed.packages[id]=set;}
+  else if(kind==="remove"){if(!keys.has(id))throw Error("PATCH_REMOVE");delete reconstructed.packages[keys.get(id)];}
+  else if(kind==="update"){
+   const key=keys.get(id),row=reconstructed.packages[key];if(!row)throw Error("PATCH_UPDATE");
+   for(const [field,value] of set)row[field]=value;
+   for(const field of unset)delete row[field];
+  }else throw Error("PATCH_KIND");
+ }
  if(!same(reconstructed,fixed))throw Error("DELTA_RECONSTRUCTION");
- console.log("D04_REGISTRY_DELTA_HEADER="+JSON.stringify({count:delta.length,base:digest(old),candidate:digest(fixed),removedRoots:removals}));
- for(const row of delta)console.log("D04_REGISTRY_DELTA="+JSON.stringify(row));
- console.log("D04_REGISTRY_DELTA=COMPLETE");
+ console.log("D04_REGISTRY_PATCH_HEADER="+JSON.stringify({count:patch.length,baseBlob:blobId(old),candidateBlob:blobId(fixed),removedRoots:removals}));
+ for(const row of patch)console.log("D04_REGISTRY_PATCH="+JSON.stringify(row));
+ console.log("D04_REGISTRY_PATCH=COMPLETE");
 }catch(error){
  const code=error?.message;
  console.log("D04_CANDIDATE=FAIL;CODE="+(/^[A-Z_]+$/.test(code)?code:"UNCLASSIFIED"));
