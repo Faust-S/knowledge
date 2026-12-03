@@ -57,7 +57,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-monograph-static","workflow")
           require(r["prepared_sha"]==prepared,"prepared-sha")
-          require(r["inputs"]=={"site_sha":"d2ef773939154bea139db5694d71c57f9158b0bd","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
+          require(r["inputs"]=={"site_sha":"5a991b562270f33d3395df31f65babb0ccfaf93c","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
           print("CI_REQUEST=PASS")
           PY
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: d2ef773939154bea139db5694d71c57f9158b0bd
+          ref: 5a991b562270f33d3395df31f65babb0ccfaf93c
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -77,7 +77,7 @@ jobs:
           bun-version: latest
       - name: Exact source and dependency identity
         run: |
-          test "$(git rev-parse HEAD)" = 'd2ef773939154bea139db5694d71c57f9158b0bd'
+          test "$(git rev-parse HEAD)" = '5a991b562270f33d3395df31f65babb0ccfaf93c'
           test -f scripts/check-monograph-study.test.mjs
           bun install --frozen-lockfile > "$RUNNER_TEMP/monograph-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
@@ -85,7 +85,7 @@ jobs:
       - name: Native research tests and catalogue contracts
         run: |
           status=0
-          for task in monograph experiments income network institution delegation corporate-memory rights maturity pilot catalogue publication akis-network candidate akis-hub; do
+          for task in monograph experiments income network institution delegation corporate-memory rights maturity pilot catalogue publication akis-network candidate akis-hub architecture general-model; do
             case "$task" in
               monograph) cmd=(node --test scripts/check-monograph-study.test.mjs);;
               experiments) cmd=(node --test scripts/check-monograph-research-experiments.test.mjs);;
@@ -102,6 +102,8 @@ jobs:
               publication) cmd=(node --test scripts/verify-publication-entrypoints.test.mjs);;
               candidate) cmd=(node --test scripts/check-candidate-integration.test.mjs);;
               akis-hub) cmd=(node --import tsx --test scripts/check-akis-hub.test.ts);;
+              architecture) cmd=(node --test scripts/check-akis-architecture.test.mjs);;
+              general-model) cmd=(node --test scripts/check-akis-model-integration.test.mjs);;
             esac
             if "${cmd[@]}" > "$RUNNER_TEMP/monograph-${task}.log" 2>&1; then
               echo "NATIVE_TEST=$task:PASS"
@@ -378,6 +380,16 @@ jobs:
             check(main.querySelectorAll(".section-label h2").length>=8,"profile-sections-"+route);
             check(main.querySelectorAll("h3").filter(h=>h.getAttribute("style")?.includes("var(--author-heading-h3,")).length>=h3count,"profile-subheading-scale-"+route);
           }
+          const architecture=parse(fs.readFileSync("dist-static/science/akis-architecture/index.html","utf8"));
+          check(architecture.querySelectorAll("h1").length===1,"akis-architecture-heading");
+          check(architecture.querySelectorAll(".akis-arch-components>div").length===9,"akis-nine-components");
+          check(architecture.querySelectorAll(".akis-arch-signs li").length===7,"akis-seven-signs");
+          check(architecture.querySelectorAll("#akis-arch-scenario option").length===7,"akis-seven-variants");
+          check(architecture.querySelectorAll("#akis-arch-seed option").length===10,"akis-ten-pairs");
+          check(architecture.querySelectorAll(".akis-arch-chart button").length===7,"akis-seven-controls");
+          check(architecture.querySelectorAll(".akis-arch-references li").length===5,"akis-five-sources");
+          check(architecture.querySelectorAll('script[type="application/ld+json"]').some(s=>{try{return JSON.parse(s.textContent)["@type"]==="ScholarlyArticle"}catch{return false}}),"akis-architecture-schema");
+          check(doctoral.querySelector('.pr-reading-list a[href="/science/akis-architecture/"]'),"doctoral-architecture-link");
           console.log("MONOGRAPH_STATIC_ASSERTIONS="+n);
           console.log("MONOGRAPH_STATIC=PASS");
           NODE
