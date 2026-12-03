@@ -1,0 +1,121 @@
+name: d06-catalog-import-audit
+on:
+  push:
+    branches: ['ci/once/d06-catalog-import-audit/*']
+    paths: ['.github/ci-requests/d06-catalog-import-audit.json']
+permissions:
+  contents: read
+concurrency:
+  group: d06-t3-qualification
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CI: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          path: pipeline
+          persist-credentials: false
+      - name: Admit exact one-time request
+        working-directory: pipeline
+        run: node .github/d06/verify-d06-catalog-import-audit.mjs
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/komplektovod.ru
+          ref: '9b89eac622d2b505eec6ebce873a14904a8a6334'
+          token: ${{ secrets.DOMEN }}
+          path: private/site
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Verify pinned tree and install locked dependencies
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '9b89eac622d2b505eec6ebce873a14904a8a6334'
+          test "$(git rev-parse HEAD^{tree})" = 'a20dfa20a94c1ad7b5f96be68ac0d4b22e016974'
+          test "$(git rev-parse HEAD:src/lib/ux/catalogPresentation.ts)" = '40d31a68f64096218bb6279da253606ffc5c30cc'
+          test "$(git rev-parse HEAD:src/services/evaluate-offers/delimited-table.ts)" = '55be4b1921fecc7d6318b6b80a9bed47a254701a'
+          test "$(git rev-parse HEAD:src/lib/ux/localImportGate.ts)" = '772d16851d96a5b8e5fda1764dea59a0705c5fb6'
+          echo D06_CATALOG_IMPORT_EXACT_SOURCE=PASS
+          npm install --global npm@11.16.0 > "$RUNNER_TEMP/d06-ci-import-install.private.log" 2>&1 || { echo D06_CATALOG_IMPORT_INSTALL=FAIL; exit 1; }
+          test "$(node --version)" = v24.18.1
+          test "$(npm --version)" = 11.16.0
+          npm ci --no-audit --no-fund >> "$RUNNER_TEMP/d06-ci-import-install.private.log" 2>&1 || { echo D06_CATALOG_IMPORT_INSTALL=FAIL; exit 1; }
+          echo D06_CATALOG_IMPORT_INSTALL=PASS
+      - name: Format candidate using only bounded punctuation coordinates
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          code=0
+          node "$GITHUB_WORKSPACE/pipeline/.github/d06/format-d06-payment-format-gate.cjs" > "$RUNNER_TEMP/d06-ci-import-format.private.log" 2>&1 || code=$?
+          python - "$RUNNER_TEMP/d06-ci-import-format.private.log" <<'PY'
+          import re,sys,json
+          allowed={9,10,13,32,34,39,40,41,44,58,59,91,92,93,96,123,124,125}
+          for line in open(sys.argv[1],encoding="utf-8",errors="replace"):
+              s=line.strip()
+              if re.fullmatch(r'D06_FMT_BLOB=\d+:[a-f0-9]{40}:[a-f0-9]{40}:\d+',s) or re.fullmatch(r'D06_FMT_MISMATCH=\d+:\d+:\d+:\d+:\d+',s) or re.fullmatch(r'D06_FMT_(?:COORD_FILES|COORD_TOTAL|COORD_UNSUPPORTED|UNSUPPORTED)=\d+',s) or re.fullmatch(r'D06_LINT_COORD=\d+:\d+:\d+:[12]:[A-Za-z0-9@_/-]+',s) or re.fullmatch(r'D06_LINT_REMAINING=\d+',s) or re.fullmatch(r'D06_FMT_(?:CANDIDATE_LINT|COORD_ENGINE)=(?:PASS|FAIL)',s):
+                  print(s)
+              elif s.startswith("D06_FMT_COORD="):
+                  m=re.fullmatch(r'D06_FMT_COORD=(\d+):([\[\],0-9]+)',s)
+                  if not m: raise ValueError("format record")
+                  edits=json.loads(m[2])
+                  if not all(len(e)==3 and type(e[0]) is int and e[0]>=0 and type(e[1]) is int and e[1]>=0 and isinstance(e[2],list) and all(type(c) is int and c in allowed for c in e[2]) for e in edits): raise ValueError("format alphabet")
+                  print(s)
+          PY
+          git diff --check > "$RUNNER_TEMP/d06-ci-import-diff.private.log" 2>&1 || exit 1
+          exit "$code"
+      - name: Targeted catalog and offer regressions
+        if: always()
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d node_modules
+          failed=0
+          stage() {
+            local name="$1"; shift
+            local log="$RUNNER_TEMP/d06-ci-import-$name.private.log" code=0
+            "$@" > "$log" 2>&1 || code=$?
+            if [ "$code" -eq 0 ]; then echo "D06_CATALOG_IMPORT_$name=PASS"; else echo "D06_CATALOG_IMPORT_$name=FAIL"; failed=1; fi
+            python - "$log" "$name" <<'PY'
+          import sys,re
+          s=open(sys.argv[1],encoding="utf-8",errors="replace").read()
+          name=sys.argv[2]
+          for k,v in re.findall(r'^(?:#|ℹ) (tests|pass|fail|skipped) (\d+)$',s,re.M):
+              print("D06_CATALOG_IMPORT_"+name+"_"+k.upper()+"="+v)
+          for p,l,c,e in re.findall(r'((?:src|t2-site-module|tests|scripts)/[A-Za-z0-9_./-]+)\((\d+),(\d+)\): error (TS\d+)',s)[:60]:
+              print("D06_CATALOG_IMPORT_TYPE_COORD",p,l,c,e)
+          for m in re.finditer(r'^PD13 -> PD10 CSV response: (\d+)/(\d+) PASS$',s,re.M):
+              print("D06_CATALOG_IMPORT_CSV_COUNTS="+m[1]+"/"+m[2])
+          for p,l,c in re.findall(r'((?:src|t2-site-module|tests|scripts)/[A-Za-z0-9_./-]+\.(?:ts|tsx|mjs)):(\d+):(\d+)',s)[:20]:
+              print("D06_CATALOG_IMPORT_FAILURE_COORD",p,l,c)
+          PY
+            return "$code"
+          }
+          stage TYPE npm run check:type || true
+          stage CATALOG node --experimental-strip-types --test tests/catalogPresentation.test.mjs tests/catalogIndex.test.mjs tests/ownershipCalendar.test.mjs tests/productVisuals.test.mjs tests/paymentJournalPresentation.test.mjs || true
+          stage CSV npm run test:pd13-pd10:csv || true
+          stage JSON npm run test:pd13-pd10:json || true
+          stage OFFERS npm run test:workflow:offers || true
+          stage NAVIGATION npm run test:production-navigation || true
+          stage HOST npm run build:host-module || true
+          exit "$failed"
+      - name: Cleanup
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP"/d06-ci-import-*.private.log
+          echo D06_PRIVATE_SOURCE_UPLOADS=0
+          echo D06_PRIVATE_LOG_UPLOADS=0
+          echo D06_PRIVATE_DIST_UPLOADS=0
