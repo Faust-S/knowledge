@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-dependency-resolution",
+  "prepared_sha": "92de8854d46ddab345992e23f59a68d1e86e5f91",
+  "profile": "0.4.0-dependency-resolution",
+  "revisions": {
+    "site": "2a5cf1543ec8cf4764fa081d400dcb886bfd7a70",
+    "subject": "a0d857e7cd312b9b8953722318cb1e50a8b3bade",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
