@@ -1,7 +1,0 @@
-{
-  "workflow": "d11-research-native",
-  "prepared_sha": "52b76c41f6cd2dfdf1b9d3c86d52859a8c2498a4",
-  "domain_sha": "cc9e095e379dee4d9958b616680bc600c6fa2f00",
-  "profile": "Q32_NATIVE_LOT_DIAGNOSIS",
-  "reason": "Original public dependency unavailable locally"
-}
