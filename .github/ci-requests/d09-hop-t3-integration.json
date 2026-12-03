@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "13b03c33d7a38f87e6c8f11622ad3d9cf9b69c13",
+  "profile": "hop-native-artwork-and-final-links-2026-12-03",
+  "revisions": {
+    "site": "8e3177fb8ccc1e786f800ef1a3c0ca12d91f5ce0",
+    "subject": "ae57f2144c9b4cb0e857cf00786f6a239f85a900",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
