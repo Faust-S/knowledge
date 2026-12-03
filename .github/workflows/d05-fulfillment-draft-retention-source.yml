@@ -22,7 +22,7 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Validate deliberate request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-fulfillment-draft-retention-source --profile 0.4.0-production-fulfillment-portfolio-source --revision site=ee49835f07a9542394ef6ffdedec22640c4dfaed --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-fulfillment-draft-retention-source --profile 0.4.0-fulfillment-draft-retention-source --revision site=ee49835f07a9542394ef6ffdedec22640c4dfaed --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
   source:
     needs: admission
     runs-on: ubuntu-latest
