@@ -1,4 +1,4 @@
-name: D09 HOP measured artwork and complete T3 navigation
+name: D09 HOP Signal measured staging and complete T3 navigation
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -16,8 +16,8 @@ jobs:
     timeout-minutes: 75
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 8e3177fb8ccc1e786f800ef1a3c0ca12d91f5ce0
-      SUBJECT_PIN: ae57f2144c9b4cb0e857cf00786f6a239f85a900
+      SITE_PIN: c5f7de95567abc388eecb2deac408d3136860999
+      SUBJECT_PIN: 40b495c17eaf8b12c9f1f6f99451ebc481dae542
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -27,12 +27,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-native-artwork-and-final-links-2026-12-03 --revision site=8e3177fb8ccc1e786f800ef1a3c0ca12d91f5ce0 --revision subject=ae57f2144c9b4cb0e857cf00786f6a239f85a900 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-signal-staging-2026-12-03 --revision site=c5f7de95567abc388eecb2deac408d3136860999 --revision subject=40b495c17eaf8b12c9f1f6f99451ebc481dae542 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 8e3177fb8ccc1e786f800ef1a3c0ca12d91f5ce0
+          ref: c5f7de95567abc388eecb2deac408d3136860999
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -41,7 +41,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop
-          ref: ae57f2144c9b4cb0e857cf00786f6a239f85a900
+          ref: 40b495c17eaf8b12c9f1f6f99451ebc481dae542
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -51,10 +51,10 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 39532eee6caf1172d56b68900e81623a44c02d15
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 13fe1943426a6afb64d01b9265d0e2d91a20dcff
           test "$(git -C private-subject rev-parse HEAD)" = "$SUBJECT_PIN"
-          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = efeccdbfc02911dec3cdc8e0589c8d6c54257519
-          for p in src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts; do
+          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = 9be11e5f141c87b060b9b16e9c0cbaa8834910ef
+          for p in src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts; do
             cmp -s "private-site/$p" "private-subject/$p" || { echo D09_EDITORIAL_PARITY=FAIL; exit 1; }
           done
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 3c41503d85a692feb8501997ea99f11e138059df
@@ -80,6 +80,13 @@ jobs:
           d=json.load(open(sys.argv[1]))
           keys=("numTotalTests","numPassedTests","numFailedTests","numPendingTests","numTotalTestSuites","numPassedTestSuites","numFailedTestSuites")
           print("D09_EDITORIAL_REGRESSION="+json.dumps({k:d.get(k) for k in keys},separators=(",",":")))
+          for suite in d.get("testResults",[]):
+              failed=[i for i,t in enumerate(suite.get("assertionResults",[])) if t.get("status")=="failed"]
+              if failed:
+                  from pathlib import Path
+                  name=Path(suite.get("name","")).name
+                  if name in ("featured-work-geometry.test.ts","featured-work-preview.test.ts","featured-work-motion.test.ts","FeaturedWorkSpotlight.test.tsx","composed-works.test.ts"):print("D09_EDITORIAL_FAILURE_INDEX="+json.dumps({"file":name,"indices":failed},separators=(",",":")))
+                  else:print("D09_EDITORIAL_OTHER_FAILURE_COUNT="+str(len(failed)))
           if d.get("numTotalTests",0)==0 or not d.get("success"):sys.exit(1)
           PY
           grep '^D09_TIDE_VISIBLE_GEOMETRY ' "$RUNNER_TEMP/hop-regression.log" || true
