@@ -68,7 +68,7 @@ def painting():
                            {"step": step, "contextId": "station-"+step, "accepted": True} for step in guided]}},
         "metrics": {"painted": 24576, "total": 24576, "colors": 8, "layers": 3, "strongEdges": 10},
         "checks": dict.fromkeys(gate.painting_checks, True),
-        "exchanges": [{**exchange(step), "contextId": "station-"+step, **({"techniqueId": "sky-ramp"} if step=="stage-1" else {})} for step in main + guided]}]), "stageRetries": 1, "techniqueGuidance": "library"}
+        "exchanges": [{**exchange(step), "contextId": "station-"+step, **({"techniqueId": "sky-ramp"} if step=="stage-1" else {})} for step in main + guided]}]), "stageRetries": 1, "stageRecovery": "native", "techniqueGuidance": "library"}
 
 
 class SummaryTests(unittest.TestCase):
@@ -183,6 +183,23 @@ class SummaryTests(unittest.TestCase):
         data=self.retry_report()
         data["cases"][0]["attempts"][2]["rejectionCode"]="layer_revision"
         self.check_report(data,False)
+
+    def test_native_recovery_allows_only_correctable_rejection_codes(self):
+        for code in sorted(gate.native_recovery_codes):
+            data=self.retry_report()
+            data["cases"][0]["attempts"][2]["rejectionCode"]=code
+            self.assertIn('"recoveredStages":1',self.check_report(data))
+        for code in ("other","layer_revision","context_or_envelope","focus_violation","missing_reply","command_fields"):
+            data=self.retry_report()
+            data["cases"][0]["attempts"][2]["rejectionCode"]=code
+            self.check_report(data,False)
+
+    def test_native_recovery_requires_explicit_mode(self):
+        data=self.retry_report()
+        data["cases"][0]["attempts"][2]["rejectionCode"]="object_geometry"
+        for mode in ("no-change","invalid",None):
+            data["stageRecovery"]=mode
+            self.check_report(data,False)
 
     def test_retry_without_first_attempt_rejected(self):
         data=self.retry_report()

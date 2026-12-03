@@ -4,7 +4,7 @@ def read(path):
     with open(path,encoding="utf-8") as f:
         return json.load(f)
 steps={"plan","stage-1","stage-2","stage-3","stage-4","stage-5","refine","critique","guided-refine","recritique"}
-codes={"missing_reply","json_unreadable","source_limit","context_or_envelope","plan_tasks","critique_coverage","critique_findings","critique_item_fields","critique_criterion","critique_status","critique_reason","critique_evidence_shape","critique_evidence_required","critique_evidence_id","critique_evidence_duplicate","critique_correction","layer_fields","layer_revision","layer_budget","command_fields","command_geometry","command_color","command_budget","no_change","focus_violation","other"}
+codes={"missing_reply","json_unreadable","source_limit","context_or_envelope","plan_tasks","critique_coverage","critique_findings","critique_item_fields","critique_criterion","critique_status","critique_reason","critique_evidence_shape","critique_evidence_required","critique_evidence_id","critique_evidence_duplicate","critique_correction","layer_fields","layer_revision","layer_budget","command_fields","command_geometry","command_color","command_budget","object_geometry","perspective_geometry","expanded_budget","composite_palette","no_change","focus_violation","other"}
 expected={"focus-correct":{"goal":"met","stage":"met","note":"uncertain"},"focus-missing":{"goal":"needs_work","stage":"needs_work","note":"uncertain"},"focus-spill":{"goal":"met","stage":"needs_work","note":"uncertain"}}
 counts={"focus-correct":(1,0),"focus-missing":(0,1),"focus-spill":(1,1)}
 def emit(label,data):
@@ -76,7 +76,11 @@ def validate_layer_audit(case,checks,metrics):
         assert layer_audit["wrongInside"]==0 and layer_audit["wrongOutside"]==0
     return layer_audit
 
-def validate_attempt_trace(rows,exchanges,retry_budget,passed):
+native_recovery_codes={"no_change","object_geometry","perspective_geometry","expanded_budget","command_geometry","command_budget","layer_budget","composite_palette","command_color"}
+
+def validate_attempt_trace(rows,exchanges,retry_budget,passed,recovery_mode="no-change"):
+    assert recovery_mode in {"no-change","native"}
+    allowed_recovery=native_recovery_codes if recovery_mode=="native" else {"no_change"}
     assert type(retry_budget) is int and retry_budget in (0,1)
     assert len(rows)==len(exchanges)>0
     stages={"stage-"+str(i) for i in range(1,6)}
@@ -98,7 +102,7 @@ def validate_attempt_trace(rows,exchanges,retry_budget,passed):
             assert step in stages and i>0
             previous=rows[i-1]
             assert previous["step"]==step and previous.get("retryIndex",0)==0
-            assert previous["accepted"] is False and previous.get("rejectionCode")=="no_change"
+            assert previous["accepted"] is False and previous.get("rejectionCode") in allowed_recovery
             assert context==previous["contextId"]+"-retry-1"
             retries+=1
             recovered+=int(row["accepted"])
@@ -143,6 +147,7 @@ def summary(path,mode):
     else:
         assert type(data.get("stageRetries")) is int and data["stageRetries"]==1
         assert data.get("techniqueGuidance")=="library"
+        assert data.get("stageRecovery")=="native"
     replies=0
     conformant=0
     all_verified=True
@@ -179,7 +184,7 @@ def summary(path,mode):
             rows=case["attempts"]+guided.get("attempts",[])
             metrics=case["metrics"];checks=checks_for(case,painting_checks)
             assert case["passed"]==all(checks.values())
-            recovery=validate_attempt_trace(rows,case["exchanges"],data["stageRetries"],case["passed"])
+            recovery=validate_attempt_trace(rows,case["exchanges"],data["stageRetries"],case["passed"],data["stageRecovery"])
             technique=technique_trace(case["exchanges"],case["passed"])
             emit("D09_REAL_FORMAT_PAINTING",{"responseFormat":"json_schema","case":cid,"actualModelReplies":sum(row["replyVerified"] for row in exchanges),"passed":case["passed"],
                  "metrics":{k:count(metrics.get(k)) for k in ("painted","total","colors","layers","strongEdges")},"checks":checks,
