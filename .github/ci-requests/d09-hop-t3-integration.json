@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "2d17edab3e5af6c9db48300d51494e8b9b4aed39",
+  "profile": "hop-artistic-brush-regression-1-1-79",
+  "revisions": {
+    "site": "8d0bfb7561b1ce861a39dd0ead8f03f274eb3399",
+    "subject": "91b5398caf6ee862768e47fe7636a31ad777f031",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
