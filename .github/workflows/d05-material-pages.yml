@@ -545,9 +545,7 @@ jobs:
             grep -Fxq "D05_ARTICLE_PRACTICE_VIEWPORT_PASS $width" "$RUNNER_TEMP/d05-040-check-material-pages.log"
             grep -Fxq "D05_ARTICLE_READER_NAVIGATION_PASS $width" "$RUNNER_TEMP/d05-040-check-material-pages.log"
           done
-          grep -E '^\{"status":"D05_ARTICLE_MODULE_CHUNKS","count":50,.*\}
-          git diff --exit-code --quiet
- "$RUNNER_TEMP/d05-040-check-material-pages.log"
+          grep -E '^\{"status":"D05_ARTICLE_MODULE_CHUNKS","count":50,.*\}$' "$RUNNER_TEMP/d05-040-check-material-pages.log"
           git diff --exit-code --quiet
       - name: Package verified canonical hosting distribution
         id: package_hosting
