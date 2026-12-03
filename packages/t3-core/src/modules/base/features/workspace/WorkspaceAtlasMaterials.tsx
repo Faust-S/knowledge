@@ -16,6 +16,7 @@ export function WorkspaceAtlasMaterials({port,workspaceId,contextEpoch}:Props){
  const epoch=useRef(0),flight=useRef(false);
  const live=useRef<Props|null>(null);live.current={port,workspaceId,contextEpoch};
  useEffect(()=>{
+  live.current={port,workspaceId,contextEpoch};
   epoch.current++;flight.current=false;setBusy(false);setTasks(null);setTask("");setMaterials(null);
   setReceipt("");setPreview(null);setSaved(null);setUnknown(false);setError("");
   return()=>{epoch.current++;flight.current=false;live.current=null;};
