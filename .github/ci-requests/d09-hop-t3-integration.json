@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "8254db04275042d7029091cd3b3407d0da071662",
+  "profile": "hop-real-qwen3-spatial-palette-1-1-77",
+  "revisions": {
+    "site": "e10cd72bea43e5d971b7a468f5b30f07332159a3",
+    "subject": "9a46a6190aa524f5252e641936e2f40db53a93b5",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
