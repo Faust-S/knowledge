@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-production-wip-portfolio-source",
+  "prepared_sha": "e6d557dc85c1cdeb3c8a3d40ec9c7bcead568da1",
+  "profile": "0.4.0-production-wip-portfolio-source",
+  "revisions": {
+    "site": "c38a773c3770e82f4176056c7d78d0c628c0d163",
+    "subject": "4b7f48c25fec344c4f432aa433fe2c2783e65400",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
