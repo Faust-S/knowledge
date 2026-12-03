@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 current cabinet contracts and complete independent regression groups",
+  "site": "663c4b2b93bc744f6f3a2eb077ffcf0e034fdc14",
+  "domain": "5ff402ef993d72f5765950994c1cce0e45f3461b",
+  "siteTree": "5ae37a15a402afdf36f107504becabb5cbb338bd",
+  "domainTree": "609711c7407c80b7dd0079c1da2ae1b50b157678",
+  "scope": "cabinet-integrated-qualification",
+  "publish": false
+}
