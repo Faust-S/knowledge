@@ -57,7 +57,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-monograph-static","workflow")
           require(r["prepared_sha"]==prepared,"prepared-sha")
-          require(r["inputs"]=={"site_sha":"d089a18c0d49c23eab6166f406634a2d49654279","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
+          require(r["inputs"]=={"site_sha":"a0229570fe92dd40b80001f20565a70ed648618a","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
           print("CI_REQUEST=PASS")
           PY
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: d089a18c0d49c23eab6166f406634a2d49654279
+          ref: a0229570fe92dd40b80001f20565a70ed648618a
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -77,7 +77,7 @@ jobs:
           bun-version: latest
       - name: Exact source and dependency identity
         run: |
-          test "$(git rev-parse HEAD)" = 'd089a18c0d49c23eab6166f406634a2d49654279'
+          test "$(git rev-parse HEAD)" = 'a0229570fe92dd40b80001f20565a70ed648618a'
           test -f scripts/check-monograph-study.test.mjs
           bun install --frozen-lockfile > "$RUNNER_TEMP/monograph-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
@@ -247,7 +247,8 @@ jobs:
           const network=roots[6].querySelector('[data-research-experiment="network"]');
           check(network,"network-root");
           check(network.querySelectorAll("input[type=range]").length===19,"network-controls");
-          check(network.querySelectorAll(".mono-personal-presets button").length===6,"network-presets");
+          check(network.querySelectorAll(".mono-personal-presets button").length===7,"network-presets");
+          check(network.querySelectorAll("input[type=checkbox]").length===1,"network-voluntary-exit");
           check(network.querySelector(".mono-network-table table"),"network-months");
           check(network.querySelectorAll(".mono-network-table tbody tr").length===12,"network-periods");
           check(roots[6].querySelector("#validation"),"network-validation");
@@ -274,8 +275,8 @@ jobs:
           check(roots[8].querySelector("#validation"),"delegation-validation");
           const memory=roots[9].querySelector('[data-research-experiment="corporate-memory"]');
           check(memory,"corporate-memory-root");
-          check(memory.querySelectorAll("input[type=range]").length===27,"corporate-memory-controls");
-          check(memory.querySelectorAll(".mono-personal-presets button").length===6,"corporate-memory-presets");
+          check(memory.querySelectorAll("input[type=range]").length===28,"corporate-memory-controls");
+          check(memory.querySelectorAll(".mono-personal-presets button").length===7,"corporate-memory-presets");
           check(memory.querySelectorAll(".mono-network-table table").length===3,"corporate-memory-tables");
           check(memory.querySelectorAll("table").at(-1).querySelectorAll("tbody tr").length===4,"corporate-memory-observation-rows");
           check(roots[9].querySelectorAll(".mono-income-formulas strong").length===5,"corporate-memory-formulas");
@@ -288,7 +289,7 @@ jobs:
           check(roots[10].querySelector("#validation"),"rights-validation");
           const maturity=roots[11].querySelector('[data-research-experiment="maturity"]');
           check(maturity,"maturity-root");
-          check(maturity.querySelectorAll("input[type=range]").length===3,"maturity-ranges");
+          check(maturity.querySelectorAll("input[type=range]").length===4,"maturity-ranges");
           check(maturity.querySelectorAll("input[type=checkbox]").length===1,"maturity-spread");
           check(maturity.querySelectorAll("select").length===3,"maturity-selectors");
           check(maturity.querySelectorAll("table").length===5,"maturity-tables");
@@ -296,8 +297,8 @@ jobs:
           check(roots[11].querySelector("#validation"),"maturity-validation");
           const pilot=roots[12].querySelector('[data-research-experiment="pilot"]');
           check(pilot,"pilot-root");
-          check(pilot.querySelectorAll("input[type=range]").length===4,"pilot-ranges");
-          check(pilot.querySelectorAll("input[type=checkbox]").length===5,"pilot-flags");
+          check(pilot.querySelectorAll("input[type=range]").length===5,"pilot-ranges");
+          check(pilot.querySelectorAll("input[type=checkbox]").length===6,"pilot-flags");
           check(pilot.querySelectorAll("select").length===2,"pilot-selectors");
           check(pilot.querySelectorAll("table").length===4,"pilot-tables");
           check(pilot.querySelectorAll("table").at(-1).querySelectorAll("tbody tr").length===10,"pilot-requests");
