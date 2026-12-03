@@ -1,4 +1,4 @@
-name: D11 research Q11 independent native CP-SAT qualification
+name: D11 research Q12 native warehouse transport and return replanning
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -13,10 +13,6 @@ jobs:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      PYTHONDONTWRITEBYTECODE: '1'
-      PYTHONUTF8: '1'
-      OPENBLAS_NUM_THREADS: '1'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,7 +33,7 @@ jobs:
           assert len(parents)==2 and parents[0]==sha
           parent=parents[1]
           req=json.loads(Path(p).read_text())
-          assert req==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='7b6dc8cf4b4dc91caa050b4f6422ff843655d0cd',profile='Q11_NATIVE_CP_SAT',reason='Independent original solver unavailable locally')
+          assert req==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='00f7991f91d5807095cdc65772e419452780482c',profile='Q12_NATIVE_WAREHOUSE_RETURN',reason='Original private D11 TypeScript checkout unavailable locally')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           assert event['before']==parent and event['after']==sha
@@ -52,65 +48,88 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          got=$(gh api "repos/Faust-S/advice-logistics/commits/7b6dc8cf4b4dc91caa050b4f6422ff843655d0cd" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          test "$got" = "7b6dc8cf4b4dc91caa050b4f6422ff843655d0cd" || { echo PRIVATE_READ=WRONG_REVISION; exit 1; }
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/00f7991f91d5807095cdc65772e419452780482c" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "00f7991f91d5807095cdc65772e419452780482c" || { echo PRIVATE_READ=WRONG_REVISION; exit 1; }
           echo PRIVATE_READ=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: 7b6dc8cf4b4dc91caa050b4f6422ff843655d0cd
+          ref: 00f7991f91d5807095cdc65772e419452780482c
           token: ${{ secrets.DOMEN }}
           path: private-domain
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: '3.12'
-      - name: Verify pinned input and install original public solvers
+          node-version: '22.16.0'
+      - name: Verify original source identities and local research checks
+        working-directory: private-domain
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private-domain rev-parse HEAD)" = 7b6dc8cf4b4dc91caa050b4f6422ff843655d0cd
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_transport_arcs.py)" = 40dddb3f24a159e8ff64ce0685bd86f8baf8bc88
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_cooperative_transport.py)" = e048b3280d98bcb0b6a54a37d989e424486c33a1
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/DIRECT_ARC_HIGHS_RESULTS.json.gz)" = 2c2ff9e148062464b01dfbaf15b2bdd9f36ead90
+          test "$(git rev-parse HEAD)" = 00f7991f91d5807095cdc65772e419452780482c
+          test "$(git rev-parse HEAD:research/agentic-logistics/l2/verify_native_transport_warehouse.mjs)" = 96bedd4095b23ceb9179a7027368d286e159b82c
+          test "$(git rev-parse HEAD:model/logistics/engine.ts)" = b6d2025beacb69d0fff503d7c5392809679d6854
+          test "$(git rev-parse HEAD:model/logistics/warehouse.ts)" = 33edb68e6c8a7a967cb74c551eb7727b86b2e6d3
+          test "$(git rev-parse HEAD:model/logistics/inventory.ts)" = 5ecba3431293a46c479a6b3c81255b211fcadca3
+          test "$(git rev-parse HEAD:model/logistics/route-optimization-study.mjs)" = 8bdddac70c7b9b9ca870c96c934ddea3dcf02adb
+          test "$(git rev-parse HEAD:model/logistics/execution.ts)" = 8708af8efbe6669991c5e478545fe999ed4ec070
           echo SOURCE_IDENTITY=PASS
-          python -m pip install --disable-pip-version-check --no-cache-dir 'ortools==9.11.4210' 'scipy==1.17.0' 'numpy==2.3.5' 'networkx==3.6.1' > "$RUNNER_TEMP/d11-research-install.log" 2>&1 || { echo INSTALL=FAIL; exit 1; }
-          python -c 'import ortools,scipy,numpy,networkx; from ortools.sat.python import cp_model; assert ortools.__version__=="9.11.4210" and scipy.__version__=="1.17.0" and numpy.__version__=="2.3.5" and networkx.__version__=="3.6.1"; print("DEPENDENCIES=PASS")'
-      - name: Execute original CP-SAT and compare all objectives with private archive
-        working-directory: private-domain/research/agentic-logistics/l2
+          node --check research/agentic-logistics/l2/verify_native_transport_warehouse.mjs
+          node research/agentic-logistics/l2/verify_native_transport_warehouse.mjs --self-test
+      - name: Execute Q12 and original focused regressions
+        working-directory: private-domain
         shell: bash
         run: |
           set -euo pipefail
-          if ! python verify_transport_arcs.py --backend cp_sat > "$RUNNER_TEMP/d11-research-Q11.out" 2> "$RUNNER_TEMP/d11-research-Q11.err"; then
-            echo Q11_EXECUTION=FAIL
-            python - "$RUNNER_TEMP/d11-research-Q11.err" <<'PY'
+          result=0
+          if node --experimental-strip-types research/agentic-logistics/l2/verify_native_transport_warehouse.mjs > "$RUNNER_TEMP/d11-research-Q12.out" 2> "$RUNNER_TEMP/d11-research-Q12.err"; then
+            python - "$RUNNER_TEMP/d11-research-Q12.out" <<'PY'
+          import json,sys
+          from pathlib import Path
+          d=json.loads(Path(sys.argv[1]).read_text())
+          assert d['scope']=='ORIGINAL_D11_FINITE_REPLAY_AND_DAY_BOUNDARY_RETURN_REPLAN'
+          assert len(d['rows'])==9 and len(d['dynamic'])==4
+          assert d['checked']==22639 and d['accepted']+d['rejected']==22639
+          assert d['selfTest']==dict(generatorChecks=36,baseArithmetic=2)
+          assert all(r['restricted']['valid']>0 and r['pooled']['valid']>0 for r in d['rows'])
+          print('Q12_EXECUTION=PASS')
+          print('Q12_CHECKED='+str(d['checked'])+';Q12_ACCEPTED='+str(d['accepted'])+';Q12_REJECTED='+str(d['rejected']))
+          for r in d['rows']:
+              a,b=r['restricted'],r['pooled']
+              print('Q12_CASE='+r['world']+';RESTRICTED='+str(a['served'])+';POOLED='+str(b['served'])+';COST_A='+str(a['cost'])+';COST_B='+str(b['cost'])+';SAME_COVERAGE='+str(r['sameCoverage'])+';DELTA='+str(r['costDelta']))
+          for r in d['dynamic']:
+              print('Q12_DYNAMIC='+r['name']+';SCHEDULED='+str(r['scheduled'])+';EXECUTED='+str(r['executed'])+';REFUSED='+str(r['refused'])+';RECOVERED='+str(r['recovered'])+';PENDING='+str(r['pending'])+';FIXED_EXECUTED='+str(r['unreplannedExecuted']))
+          PY
+          else
+            echo Q12_EXECUTION=FAIL
+            python - "$RUNNER_TEMP/d11-research-Q12.err" <<'PY'
           import re,sys
           from pathlib import Path
           s=Path(sys.argv[1]).read_text()
-          for n in re.findall(r'File "[^"\n]*/verify_transport_arcs\.py", line (\d+)',s):
-              print('PRIVATE_TEST_LINE='+n)
+          for line in re.findall(r'verify_native_transport_warehouse\.mjs:(\d+):\d+',s):
+              print('PRIVATE_TEST_LINE='+line)
+          for name in ('base','dock_delay','stock_scarce','replenished','pick_limit','volume_limit','vehicle_outage','completion_window','return_base','unchanged','customer_refusal','dock_delay_refusal','last_day_refusal'):
+              if re.search(r'AssertionError.*:\s*'+name+r'(?:\s|$)',s):
+                  print('Q12_ASSERTION_CASE='+name)
           PY
-            exit 1
+            result=1
           fi
-          python - "$RUNNER_TEMP/d11-research-Q11.out" <<'PY'
-          import gzip,json,sys,hashlib
+          rc=0
+          node --experimental-strip-types --test tests/os-route-optimization-study.test.mjs tests/case001-inventory.test.mjs tests/case001-operations.test.mjs tests/case001-warehouse.test.mjs > "$RUNNER_TEMP/d11-research-regression.log" 2>&1 || rc=$?
+          python - "$RUNNER_TEMP/d11-research-regression.log" "$rc" <<'PY' || result=1
+          import re,sys
           from pathlib import Path
-          native=json.loads(Path(sys.argv[1]).read_text())
-          raw=gzip.decompress(Path('DIRECT_ARC_HIGHS_RESULTS.json.gz').read_bytes())
-          assert hashlib.sha256(raw).hexdigest()=='6899a76500f333d373cce9a15b7385f2cefa0eb278f820311ecbc39af60e2830'
-          reference=json.loads(raw)
-          assert native['backend']=='cp_sat' and native['versions']['ortools']=='9.11.4210'
-          def values(d):
-              rows=d['rows']
-              k=lambda x:(x['world'],x['coalition'],x['mode'])
-              assert len(rows)==len({k(x) for x in rows})==164
-              return {k(x):(x['status'],x['result']['cost'] if x['result'] is not None else None) for x in rows}
-          assert values(native)==values(reference)
-          assert native['cases']==164 and native['optimal']==148
-          assert native['solver_infeasible']==7 and native['preflight_infeasible']==9
-          print('Q11_EXECUTION=PASS')
-          print('Q11_CASES=164;Q11_NATIVE_SOLVES=155;Q11_OPTIMAL=148;Q11_SOLVER_INFEASIBLE=7;Q11_PREFLIGHT_INFEASIBLE=9;Q11_AGREEMENT=164')
+          s=Path(sys.argv[1]).read_text()
+          fields={}
+          for k in ('tests','pass','fail','cancelled','skipped','todo'):
+              m=re.findall(r'^# '+k+r' (\d+)\s*$',s,re.M)
+              if m: fields[k]=int(m[-1])
+          for k,v in fields.items():print('FOCUSED_'+k.upper()+'='+str(v))
+          ok=sys.argv[2]=='0' and set(fields)=={'tests','pass','fail','cancelled','skipped','todo'} and fields['tests']==fields['pass']>0 and not any(fields[k] for k in ('fail','cancelled','skipped','todo'))
+          print('FOCUSED_REGRESSION='+('PASS' if ok else 'FAIL_OR_INCOMPLETE'))
+          raise SystemExit(0 if ok else 1)
           PY
+          exit "$result"
       - name: Remove private checkout and diagnostics
         if: always()
         shell: bash
