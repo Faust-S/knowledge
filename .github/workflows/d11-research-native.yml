@@ -1,0 +1,151 @@
+name: D11 research original Mesa focused qualification
+on:
+  push:
+    branches: ['ci/once/d11-research-native/**']
+    paths: ['.github/ci-requests/d11-research-native.json']
+permissions:
+  contents: read
+concurrency:
+  group: d11-research-native
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate one-shot request and exact fixed scope before private access
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          p='.github/ci-requests/d11-research-native.json'
+          def git(*args): return subprocess.check_output(['git',*args],text=True).strip()
+          sha=git('rev-parse','HEAD')
+          parents=git('rev-list','--parents','-n','1','HEAD').split()
+          assert len(parents)==2 and parents[0]==sha
+          parent=parents[1]
+          req=json.loads(Path(p).read_text())
+          assert req==dict(workflow='d11-research-native',prepared_sha=parent,akis_sha='497e227ed2d19b0e346b6b2b69e00f012e5a5ff8',domain_sha='20d584763a92be32c6675c0d5b2a010b2c5a5b46',profile='Q6_Q7_FOCUSED_ORIGINAL_MESA',reason='Official Mesa unavailable locally')
+          assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
+          event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          assert event['before']==parent and event['after']==sha
+          assert not any(event[k] for k in ('created','deleted','forced'))
+          assert git('diff','--name-status',parent,sha)=='A\t'+p
+          print('REQUEST=PASS')
+          PY
+      - name: Check existing read grant without revealing private contents
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          for item in 'iwxa 497e227ed2d19b0e346b6b2b69e00f012e5a5ff8' 'advice-logistics 20d584763a92be32c6675c0d5b2a010b2c5a5b46'; do
+            read -r repo pin <<< "$item"
+            got=$(gh api "repos/Faust-S/$repo/commits/$pin" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+            test "$got" = "$pin" || { echo PRIVATE_READ=WRONG_REVISION; exit 1; }
+          done
+          echo PRIVATE_READ=PASS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa
+          ref: 497e227ed2d19b0e346b6b2b69e00f012e5a5ff8
+          token: ${{ secrets.DOMEN }}
+          path: private-science
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics
+          ref: 20d584763a92be32c6675c0d5b2a010b2c5a5b46
+          token: ${{ secrets.DOMEN }}
+          path: private-domain
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify original pins and install official public dependency
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private-science rev-parse HEAD)" = 497e227ed2d19b0e346b6b2b69e00f012e5a5ff8
+          test "$(git -C private-domain rev-parse HEAD)" = 20d584763a92be32c6675c0d5b2a010b2c5a5b46
+          test "$(git -C private-science rev-parse HEAD:research/akis/qualitative_mesa/requirements.txt)" = 25949a181523d7749a5eda07f52bc39007413032
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l3/verify_akis_dynamic_material.py)" = 1728a560a1bf225f8e11f8ccb337769a8330568d
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l3/verify_akis_recovery_economics.py)" = efd97f27c34671aae7209fe2ede14d9eafac5cc8
+          echo SOURCE_IDENTITY=PASS
+          python -m pip install --disable-pip-version-check --no-cache-dir 'mesa==3.5.2' 'pytest>=8,<10' > "$RUNNER_TEMP/d11-research-install.log" 2>&1 || { echo INSTALL=FAIL; exit 1; }
+          python -c 'from importlib.metadata import version; assert version("mesa")=="3.5.2"; import mesa; print("MESA_3_5_2=PASS")'
+      - name: Run both research experiments and original focused regressions
+        working-directory: private-science
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONPATH="$PWD"
+          root="$GITHUB_WORKSPACE/private-domain/research/agentic-logistics/l3"
+          result=0
+          for item in 'Q6 verify_akis_dynamic_material.py' 'Q7 verify_akis_recovery_economics.py'; do
+            read -r stage file <<< "$item"
+            if python "$root/$file" > "$RUNNER_TEMP/d11-research-$stage.out" 2> "$RUNNER_TEMP/d11-research-$stage.err"; then
+              echo "${stage}_EXECUTION=PASS"
+              python - "$stage" "$RUNNER_TEMP/d11-research-$stage.out" <<'PY'
+          import json, sys
+          from pathlib import Path
+          stage, path = sys.argv[1:]
+          d=json.loads(Path(path).read_text())
+          assert d['mesa']=='3.5.2'
+          if stage=='Q6':
+              assert len(d['cases'])==5 and sum(x['checkpoints'] for x in d['cases'])==55
+              assert all(x['original_output_unchanged'] for x in d['cases'])
+              assert sum(x['completed'] for x in d['cases'])==4
+              print('Q6_CASES=5;Q6_CHECKPOINTS=55;Q6_COMPLETED=4')
+          else:
+              assert len(d['costs'])==7 and len(d['unfinished'])==3 and len(d['forecasts'])==7
+              assert d['explicit_refusal_preserves_prior']
+              print('Q7_COST_CASES=7;Q7_OPEN_CASES=3;Q7_OUTLOOK_CASES=7;Q7_REFUSAL=PASS')
+          PY
+            else
+              echo "${stage}_EXECUTION=FAIL"
+              python - "$RUNNER_TEMP/d11-research-$stage.err" "$file" <<'PY'
+          import re, sys
+          from pathlib import Path
+          for n in re.findall(r'File "[^"\n]*/'+re.escape(sys.argv[2])+r'", line (\d+)',Path(sys.argv[1]).read_text()):
+              print('PRIVATE_TEST_LINE='+n)
+          PY
+              result=1
+            fi
+          done
+          rc=0
+          tests=research/akis/qualitative_mesa/tests
+          python -m pytest -q --tb=short "$tests/test_original_material_replenishment_mesa.py" "$tests/test_r3_three_period_original_owner_economics_mesa.py" --junitxml="$RUNNER_TEMP/d11-research-regression.xml" > "$RUNNER_TEMP/d11-research-regression.log" 2>&1 || rc=$?
+          python - "$RUNNER_TEMP/d11-research-regression.xml" "$rc" <<'PY' || result=1
+          import sys
+          from xml.etree import ElementTree as ET
+          try:
+              r=ET.parse(sys.argv[1]).getroot()
+              rows=[r] if r.tag=='testsuite' else list(r.findall('testsuite'))
+              totals={k:sum(int(s.get(k,'0')) for s in rows) for k in ('tests','failures','errors','skipped')}
+              for k,v in totals.items(): print('FOCUSED_'+k.upper()+'='+str(v))
+              ok=sys.argv[2]=='0' and totals['tests']>0 and not any(totals[k] for k in ('failures','errors','skipped'))
+          except Exception:
+              ok=False
+          print('FOCUSED_REGRESSION='+('PASS' if ok else 'FAIL_OR_INCOMPLETE'))
+          raise SystemExit(0 if ok else 1)
+          PY
+          exit "$result"
+      - name: Remove private checkout and private diagnostic files
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- private-science private-domain
+          rm -f -- "$RUNNER_TEMP"/d11-research-*
