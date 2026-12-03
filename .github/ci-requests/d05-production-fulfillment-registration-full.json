@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-production-fulfillment-registration-full",
+  "prepared_sha": "c254235de02643b0157d795271ec324d087dc599",
+  "profile": "0.4.0-production-fulfillment-registration-full",
+  "revisions": {
+    "site": "ee49835f07a9542394ef6ffdedec22640c4dfaed",
+    "subject": "a0d857e7cd312b9b8953722318cb1e50a8b3bade",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
