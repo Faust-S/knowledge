@@ -17,6 +17,8 @@ import {materializeDomainMode} from './materialize-t3-domain-mode.mjs';
 import {companyExchangeServiceId,originalCompanyExchangePassport} from "../src/t3/company-exchange-profile.mjs";
 import {PROJECT_PROCESS_PROTECTED_DECLARATIONS,PROJECT_PROCESS_PROTECTED_SCHEMA_IDS} from '../src/modules/base/owners/project-process-protected-declarations.mjs';
 import {T3_PROTECTED_ACTIVATION_FILE} from '../src/modules/base/owners/project-process-source-owner.mjs';
+import {ATLAS_CALCULATION_MATERIAL_SCHEMA,ATLAS_CALCULATION_MATERIAL_DECLARATION}
+  from '../src/t3/atlas-calculation-material-contract.mjs';
 
 // The original D3 recipient writes this exact Object through T2
 // commitObjectGraph. Register only in an installed original Admin D3 dist.
@@ -218,6 +220,9 @@ function registerInstalledAgentAcceptedResult({domain,config,passport}){
     [COMPANY_WORK_SCHEMA,COMPANY_WORK_DECLARATION],
     [MANAGEMENT_ANALYSIS_SCHEMA,MANAGEMENT_ANALYSIS_DECLARATION],
     [ADMIN_ACCESS_SCHEMA,ADMIN_ACCESS_DECLARATION],
+    ...(passport.service_id==='iwxa.personal-agent.workspace'?[
+      [ATLAS_CALCULATION_MATERIAL_SCHEMA,ATLAS_CALCULATION_MATERIAL_DECLARATION],
+    ]:[]),
   ]){
     const existing=passport.schemas[schema];
     if(existing!==undefined&&
