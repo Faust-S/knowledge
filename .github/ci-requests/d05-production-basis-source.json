@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-production-basis-source",
+  "prepared_sha": "bd9f1d0c2b17c6d0b0ef7cf23f06b3a1bbdfb2e4",
+  "profile": "0.4.0-production-basis-source",
+  "revisions": {
+    "site": "d8c4942f81c0cbef1d9a06e364898ef609515cdc",
+    "subject": "6e2ae6b70e17adffc3e8aea0d6760b0632118288",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
