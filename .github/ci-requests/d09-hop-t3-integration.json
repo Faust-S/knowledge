@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "59adb19e524dc0136b73701e1b84892c02536a28",
+  "profile": "hop-candidate-compatibility-diagnostics-2026-12-04",
+  "revisions": {
+    "site": "630812315e7ecdcc8d70a4dd03a7639cb584a018",
+    "subject": "ba2fc8fe7b61ae401f3cc581b138bac9c56182c8",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
