@@ -29,6 +29,16 @@ const scopeFields=['kind','context_id','actor_id','principal_id','role_id','real
  'audience','resource','purpose','workspace_id','organization_id','scope_revision'];
 const scope=c=>canonical(scopeFields.map(k=>c?.[k]));
 const bindingFields=['subjectKind','sourceWorkspaceId','agentWorkspaceId','contextEpoch'];
+const acceptedFields=['taskId','snapshotId','sourcePath','sha256','receiptId'];
+const acceptedRef=value=>exact(value,acceptedFields)&&
+ /^TASK-[A-Za-z0-9_-]{1,80}$/.test(value.taskId??'')&&
+ /^CSN-[A-Za-z0-9_-]{1,100}$/.test(value.snapshotId??'')&&
+ trr.test(value.receiptId??'')&&hex.test(value.sha256??'')&&
+ typeof value.sourcePath==='string'&&/^attachments\/[0-9]{2}-tool-read-TRR-[A-Za-z0-9_-]{1,100}\.txt$/.test(value.sourcePath)&&
+ value.sourcePath.endsWith('-tool-read-'+value.receiptId+'.txt');
+const rawSelection=value=>exact(value,['receiptId','data'])||
+ (exact(value,['acceptedSource'])&&acceptedRef(value.acceptedSource));
+
 
 function buildMaterial(workspaceId,receiptId,data,observed){
  check(exact(observed,['sourceWorkspaceId','agentWorkspaceId','receiptId','outputDigest',
@@ -121,22 +131,34 @@ export function createTrustedPersonalAtlasMaterialOwner({
  // Only a live, possibly dispatched command is tracked. Kernel's own
  // deterministic idempotency key remains the durable authority on restart.
  const uncertain=new Set();
+ const acceptedAvailable=['listAcceptedTasks','listAcceptedAtlasMaterials','readAcceptedAtlasMaterial']
+  .every(name=>typeof personalTaskOwner[name]==='function');
  async function prepare(input){
-  check(trr.test(input.receiptId??'')&&input.data!==null&&typeof input.data==='object'&&
-   !Array.isArray(input.data),'T3_ATLAS_MATERIAL_SELECTION_INVALID');
+  const accepted=input.acceptedSource;
+  check(accepted===undefined?(trr.test(input.receiptId??'')&&input.data!==null&&typeof input.data==='object'&&
+   !Array.isArray(input.data)):(acceptedAvailable&&acceptedRef(accepted)),'T3_ATLAS_MATERIAL_SELECTION_INVALID');
   const b=await binding(),read=await getAccess('getObject',null,'workspace.read');
   const reader=createSubjectKernelBinding({kernel,access:read.access,clock,isHostActive});
   const ws=await reader.getWorkspace(workspaceId);
   check(ws?.workspace_id===workspaceId&&ws.deleted_at==null,'T3_ATLAS_MATERIAL_WORKSPACE_REQUIRED');
-  const observed=await personalTaskOwner.readAtlasCalculationMaterial(input.receiptId,input.data,b);
-  const data=buildMaterial(workspaceId,input.receiptId,input.data,observed);
+  let selected,observed,receiptId;
+  if(accepted!==undefined){
+   const result=await personalTaskOwner.readAcceptedAtlasMaterial(accepted,b);
+   check(exact(result,['material','data'])&&result.material?.sha256===accepted.sha256,
+    'T3_ATLAS_MATERIAL_NATIVE_READBACK_CHANGED');
+   selected=result.data;observed=result.material;receiptId=accepted.receiptId;
+  }else{
+   selected=input.data;receiptId=input.receiptId;
+   observed=await personalTaskOwner.readAtlasCalculationMaterial(receiptId,selected,b);
+  }
+  const data=buildMaterial(workspaceId,receiptId,selected,observed);
   const command=commandFor(workspaceId,data);
   const current=async()=>{
    await read.guard();check(equal(await binding(),b),'T3_ATLAS_MATERIAL_CONTEXT_CHANGED');
   };
   await current();
   return {reader,read,b,current,command,
-   digest:sha(canonical({binding:b,command}))};
+   digest:sha(canonical({binding:b,command,...(accepted?{acceptedSource:accepted}:{})}))};
  }
  async function observe(p){
   const {command,reader}=p,objectId=command.object.object_id;
@@ -166,7 +188,7 @@ export function createTrustedPersonalAtlasMaterialOwner({
    originalKernelReadback:true,currentPlanClaimed:false});
  }
  async function preview(raw){
-  check(exact(raw,['receiptId','data']),'T3_ATLAS_MATERIAL_SELECTION_INVALID');
+  check(rawSelection(raw),'T3_ATLAS_MATERIAL_SELECTION_INVALID');
   const input=structuredClone(raw),p=await prepare(input),seen=await observe(p);
   const data=p.command.object.data;
   return Object.freeze({state:seen?'ALREADY_SAVED':uncertain.has(p.command.object.object_id)?
@@ -176,7 +198,8 @@ export function createTrustedPersonalAtlasMaterialOwner({
    currentPlanClaimed:false,requiresConfirmation:!seen});
  }
  async function save(raw){
-  check(exact(raw,['receiptId','data','expectedCandidateDigest','confirm'])&&
+  check((exact(raw,['receiptId','data','expectedCandidateDigest','confirm'])||
+    (exact(raw,['acceptedSource','expectedCandidateDigest','confirm'])&&acceptedRef(raw.acceptedSource)))&&
    raw.confirm===true&&hex.test(raw.expectedCandidateDigest??'')&&!busy,
    'T3_ATLAS_MATERIAL_CONFIRMATION_REQUIRED');
   const input=structuredClone(raw);busy=true;
@@ -205,11 +228,39 @@ export function createTrustedPersonalAtlasMaterialOwner({
   }finally{busy=false;}
  }
  async function recover(raw){
-  check(exact(raw,['receiptId','data']),'T3_ATLAS_MATERIAL_SELECTION_INVALID');
+  check(rawSelection(raw),'T3_ATLAS_MATERIAL_SELECTION_INVALID');
   const p=await prepare(structuredClone(raw)),seen=await observe(p);
   if(seen){uncertain.delete(p.command.object.object_id);return receipt(p,seen,true);}
   return Object.freeze({state:'OUTCOME_UNKNOWN',workspaceId,
    objectId:p.command.object.object_id,originalKernelReadback:false,retrySafe:false});
  }
- return Object.freeze({preview,save,recover});
+ // Catalog is bounded and only the explicitly selected accepted Task is
+ // opened. Return locators, not content, to the original Workspace UI.
+ async function listAcceptedTasks(raw){
+  check(acceptedAvailable&&exact(raw,[]),'T3_ATLAS_MATERIAL_SELECTION_INVALID');
+  const b=await binding(),read=await getAccess('getObject',null,'workspace.read');
+  const reader=createSubjectKernelBinding({kernel,access:read.access,clock,isHostActive});
+  const ws=await reader.getWorkspace(workspaceId);
+  check(ws?.workspace_id===workspaceId&&ws.deleted_at==null,'T3_ATLAS_MATERIAL_WORKSPACE_REQUIRED');
+  const tasks=await personalTaskOwner.listAcceptedTasks(b);
+  check(Array.isArray(tasks)&&tasks.length<=200&&new Set(tasks.map(r=>r?.taskId)).size===tasks.length&&
+    tasks.every(r=>exact(r,['taskId','title'])&&/^TASK-[A-Za-z0-9_-]{1,80}$/.test(r.taskId??'')&&
+     typeof r.title==='string'&&r.title.trim()&&r.title.length<=240),'T3_ATLAS_MATERIAL_CATALOG_INVALID');
+  await read.guard();check(equal(await binding(),b),'T3_ATLAS_MATERIAL_CONTEXT_CHANGED');
+  return {workspaceId,tasks:structuredClone(tasks)};
+ }
+ async function listAcceptedMaterials(raw){
+  check(acceptedAvailable&&exact(raw,['taskId'])&&/^TASK-[A-Za-z0-9_-]{1,80}$/.test(raw.taskId??''),
+   'T3_ATLAS_MATERIAL_SELECTION_INVALID');
+  const taskId=raw.taskId,b=await binding(),read=await getAccess('getObject',null,'workspace.read');
+  const reader=createSubjectKernelBinding({kernel,access:read.access,clock,isHostActive});
+  const ws=await reader.getWorkspace(workspaceId);
+  check(ws?.workspace_id===workspaceId&&ws.deleted_at==null,'T3_ATLAS_MATERIAL_WORKSPACE_REQUIRED');
+  const materials=await personalTaskOwner.listAcceptedAtlasMaterials(taskId,b);
+  check(Array.isArray(materials)&&materials.length<=8&&materials.every(r=>acceptedRef(r)&&r.taskId===taskId)&&
+   new Set(materials.map(r=>r.receiptId)).size===materials.length,'T3_ATLAS_MATERIAL_CATALOG_INVALID');
+  await read.guard();check(equal(await binding(),b),'T3_ATLAS_MATERIAL_CONTEXT_CHANGED');
+  return {workspaceId,taskId,materials:structuredClone(materials)};
+ }
+ return Object.freeze({preview,save,recover,...(acceptedAvailable?{listAcceptedTasks,listAcceptedMaterials}:{})});
 }
