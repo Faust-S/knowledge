@@ -3,7 +3,7 @@ import json,os,re,sys
 def read(path):
     with open(path,encoding="utf-8") as f:
         return json.load(f)
-steps={"scene-design","plan","stage-1","stage-2","stage-3","stage-4","stage-5","refine","critique","guided-refine","recritique"}
+steps={"spatial-design","scene-design","plan","stage-1","stage-2","stage-3","stage-4","stage-5","refine","critique","guided-refine","recritique"}
 codes={"missing_reply","json_unreadable","source_limit","context_or_envelope","plan_tasks","critique_coverage","critique_findings","critique_item_fields","critique_criterion","critique_status","critique_reason","critique_evidence_shape","critique_evidence_required","critique_evidence_id","critique_evidence_duplicate","critique_correction","layer_fields","layer_revision","layer_budget","command_fields","command_geometry","command_color","command_budget","object_geometry","perspective_geometry","expanded_budget","composite_palette","no_change","focus_violation","other"}
 expected={"focus-correct":{"goal":"met","stage":"met","note":"uncertain"},"focus-missing":{"goal":"needs_work","stage":"needs_work","note":"uncertain"},"focus-spill":{"goal":"met","stage":"needs_work","note":"uncertain"}}
 counts={"focus-correct":(1,0),"focus-missing":(0,1),"focus-spill":(1,1)}
@@ -48,7 +48,7 @@ def exchange(row):
             "finish":enum(row.get("finishReason"),{"stop","length","tool_calls","content_filter","function_call"}),
             "failureKind":enum(row.get("failureKind"),failures) if row.get("failureKind") else None,"httpStatus":count(row.get("httpStatus")),"sent":flag(row.get("sent")),
             **{k:count(row.get(k)) for k in ("contextChars","serializedContextChars","taskChars","mergedChars","promptChars","promptTokens","completionTokens")},
-            "structure":{"kind":enum(shape.get("kind"),{"plan","critique","drawing","scene"}),"format":enum(shape.get("format"),{"empty","oversized","invalid","json","fenced-json"}),
+            "structure":{"kind":enum(shape.get("kind"),{"plan","critique","drawing","scene","spatial"}),"format":enum(shape.get("format"),{"empty","oversized","invalid","json","fenced-json"}),
             **{k:flag(shape.get(k)) for k in ("object","schemaMatches","contextMatches")},
             **{k:count(shape.get(k)) for k in ("characters","unexpectedFields","missingFields","itemCount","operationCount","invalidItems")}}}
 def attempt(row):
@@ -191,14 +191,59 @@ def summarize_scene(case,exchanges):
          "operations":case["operations"],"objects":case["objects"],"parameters":params,"failure":case.get("failure"),"exchange":exchanges[0],
          "renderedBy":"EXISTING_NATIVE_SCENE_TOOL","artisticQuality":"NOT_REVIEWED"})
 
+spatial_expected={
+    "spatial-single-table":(1,{"mood":"amber","horizonPercent":45,"vanishingPercent":55,"items":[{"objectId":"table","side":"left","depth":"near","size":"medium","mirror":True}]}),
+    "spatial-city-accent":(3,{"mood":"blue","horizonPercent":40,"vanishingPercent":50,"items":[{"objectId":"tram","side":"left","depth":"near","size":"medium","mirror":False},{"objectId":"pine","side":"right","depth":"far","size":"small","mirror":False},{"objectId":"lantern","side":"center","depth":"middle","size":"small","mirror":False}]})
+}
+spatial_checks={"authorParameters","bounds","depthOrder","basePreserved","visibleChange","undo","originUnchanged"}
+spatial_failures={"missing_reply","spatial_context","spatial_packet","spatial_native","native_preview"}
+
+def summarize_spatial(case,exchanges):
+    cid=case["caseId"]
+    base,expected_params=spatial_expected[cid]
+    assert len(exchanges)==1 and exchanges[0]["step"]=="spatial-design"
+    assert exchanges[0]["retryIndex"]==0 and exchanges[0]["canvasBound"] is None and exchanges[0]["primitiveOnly"] is None
+    checks=checks_for(case,spatial_checks)
+    metrics=case["metrics"]
+    assert set(metrics)=={"painted","total","colors","layers","strongEdges"} and all(count(v) is not None for v in metrics.values())
+    assert metrics["total"]==76800 and 0<=metrics["painted"]<=76800
+    assert type(case["nativeAccepted"]) is bool and type(case["passed"]) is bool
+    assert all(count(case[k]) is not None for k in ("operations","objects","baseLayers","createdLayers","visibleChanged"))
+    assert case["baseLayers"]==base and metrics["layers"]==base+case["createdLayers"] and case["visibleChanged"]<=76800
+    params=case.get("parameters")
+    if case["nativeAccepted"]:
+        assert case.get("failure") is None
+        assert isinstance(params,dict) and set(params)==set(expected_params)
+        assert params["mood"] in {"blue","rose","amber"}
+        for key,lo,hi in (("horizonPercent",30,55),("vanishingPercent",35,65)):
+            assert type(params[key]) is int and lo<=params[key]<=hi
+        assert isinstance(params["items"],list) and 1<=len(params["items"])<=4
+        for item in params["items"]:
+            assert isinstance(item,dict) and set(item)=={"objectId","side","depth","size","mirror"}
+            assert item["objectId"] in {"facade","tram","pine","table","lantern"}
+            assert item["side"] in {"left","center","right"} and item["depth"] in {"far","middle","near"} and item["size"] in {"small","medium","large"}
+            assert type(item["mirror"]) is bool
+        assert checks["authorParameters"]==(params==expected_params)
+        assert checks["visibleChange"]==(case["visibleChanged"]>0)
+        assert case["objects"]==len(params["items"]) and 0<case["operations"]<=384 and 1<=case["createdLayers"]<=case["objects"]
+        assert case["passed"]==all(checks.values())
+    else:
+        assert params is None and case.get("failure") in spatial_failures and not case["passed"]
+        assert all(case[k]==0 for k in ("operations","objects","createdLayers","visibleChanged"))
+        assert metrics["painted"]==(76800 if base==3 else 0)
+        assert not any(checks[k] for k in spatial_checks-{"originUnchanged"})
+    emit("D09_REAL_SPATIAL_CHOICE",{"case":cid,"nativeAccepted":case["nativeAccepted"],"passed":case["passed"],"checks":checks,"metrics":metrics,
+         **{k:case[k] for k in ("operations","objects","baseLayers","createdLayers","visibleChanged")},"parameters":params,"failure":case.get("failure"),"exchange":exchanges[0],
+         "renderedBy":"EXISTING_NATIVE_SPATIAL_TOOLS","artisticQuality":"NOT_REVIEWED"})
+
 def summary(path,mode):
     data=read(path)
-    assert data["model"]==os.environ["MODEL_ALIAS"] and data["assistantVersion"]=="1.1.75"
+    assert data["model"]==os.environ["MODEL_ALIAS"] and data["assistantVersion"]=="1.1.76"
     assert data["mode"]==mode and data["responseFormat"]=="json_schema" and data["browserExecuted"] is False and data["seed"]==42
     assert data.get("drawingBounds")=="canvas"
     assert data["temperature"]==0.2 and data["maxTokens"]==4096 and probe_ok(data.get("schemaProbe"))
     cases=data["cases"]
-    expected_ids=scene_expected if mode=="scene-design" else command_expected if mode=="command-diagnostic" else expected if mode=="diagnostic" else {"station-night":True}
+    expected_ids=spatial_expected if mode=="spatial-design" else scene_expected if mode=="scene-design" else command_expected if mode=="command-diagnostic" else expected if mode=="diagnostic" else {"station-night":True}
     assert len(cases)==len(expected_ids) and sorted(row["caseId"] for row in cases)==sorted(expected_ids)
     if mode!="compare":
         assert data["autonomousArtwork"] is False
@@ -218,7 +263,9 @@ def summary(path,mode):
         all_verified=all_verified and bool(exchanges) and all(row["replyVerified"] and row["sent"] is True and row["schemaBound"] and row["schemaConformant"] is True for row in exchanges)
         assert type(case["passed"]) is bool
         all_passed=all_passed and case["passed"]
-        if mode=="scene-design":
+        if mode=="spatial-design":
+            summarize_spatial(case,exchanges)
+        elif mode=="scene-design":
             summarize_scene(case,exchanges)
         elif mode=="command-diagnostic":
             assert len(exchanges)==1 and exchanges[0]["step"]=="stage-1"
@@ -259,5 +306,5 @@ if __name__=="__main__":
     if sys.argv[1]=="probe":
         probe_report(sys.argv[2])
     else:
-        assert sys.argv[2] in {"command-diagnostic","diagnostic","compare","scene-design"}
+        assert sys.argv[2] in {"command-diagnostic","diagnostic","compare","scene-design","spatial-design"}
         summary(sys.argv[1],sys.argv[2])

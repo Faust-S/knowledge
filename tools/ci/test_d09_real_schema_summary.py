@@ -25,7 +25,7 @@ def exchange(step):
 
 
 def report(mode, cases):
-    return {"model": MODEL, "assistantVersion": "1.1.75", "mode": mode, "drawingBounds": "canvas",
+    return {"model": MODEL, "assistantVersion": "1.1.76", "mode": mode, "drawingBounds": "canvas",
             "responseFormat": "json_schema", "browserExecuted": False,
             "seed": 42, "temperature": 0.2, "maxTokens": 4096,
             "autonomousArtwork": False, "schemaProbe": copy.deepcopy(PROBE),
@@ -82,6 +82,16 @@ def scenes():
     return report("scene-design",cases)
 
 
+def spatial():
+    cases=[]
+    for cid,(base,params) in gate.spatial_expected.items():
+        cases.append({"caseId":cid,"nativeAccepted":True,"passed":True,"checks":dict.fromkeys(gate.spatial_checks,True),
+            "parameters":copy.deepcopy(params),"operations":62,"objects":len(params["items"]),"baseLayers":base,"createdLayers":1,"visibleChanged":5000,
+            "metrics":{"painted":76800 if base==3 else 5000,"total":76800,"colors":32,"layers":base+1,"strongEdges":100},
+            "exchanges":[exchange("spatial-design")]})
+    return report("spatial-design",cases)
+
+
 class SummaryTests(unittest.TestCase):
     def check_report(self, data, passed=True):
         with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, {"MODEL_ALIAS": MODEL}):
@@ -96,8 +106,8 @@ class SummaryTests(unittest.TestCase):
                         gate.summary(path, data["mode"])
             return output.getvalue()
 
-    def test_all_four_report_modes(self):
-        for data in [commands(), critiques(), painting(), scenes()]:
+    def test_all_five_report_modes(self):
+        for data in [commands(), critiques(), painting(), scenes(), spatial()]:
             with self.subTest(mode=data["mode"]):
                 self.assertIn('"allPassed":true', self.check_report(data))
 
@@ -315,6 +325,30 @@ class SummaryTests(unittest.TestCase):
         self.check_report(data,False)
         data=scenes()
         data["cases"][0]["objects"]+=1
+        self.check_report(data,False)
+
+    def test_spatial_report_separates_native_geometry_from_author_intent(self):
+        data=spatial()
+        self.assertIn('"renderedBy":"EXISTING_NATIVE_SPATIAL_TOOLS"',self.check_report(data))
+        case=data["cases"][0]
+        case["parameters"]["items"][0]["side"]="right"
+        self.check_report(data,False)
+        case["checks"]["authorParameters"]=False
+        case["passed"]=False
+        self.assertIn('"allPassed":false',self.check_report(data,False))
+
+    def test_spatial_report_requires_preserved_origin_and_visible_change(self):
+        data=spatial()
+        case=data["cases"][1]
+        case["baseLayers"]=1
+        self.check_report(data,False)
+        data=spatial()
+        data["cases"][1]["visibleChanged"]=0
+        self.check_report(data,False)
+
+    def test_spatial_report_rejects_extra_item_fields(self):
+        data=spatial()
+        data["cases"][0]["parameters"]["items"][0]["private"]="not allowed"
         self.check_report(data,False)
 
     def test_incomplete_painting_not_counted_as_success(self):
