@@ -1,0 +1,8 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 isolated public build and logic warning diagnosis",
+  "site": "de1e74105fd760644dd60f1df92dd99c8d5503a1",
+  "siteTree": "141bd341e5f2a1a97b75e8160e1c6111a1f24009",
+  "scope": "public-build-diagnosis",
+  "publish": false
+}
