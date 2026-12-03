@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-production-allocation-result-source",
+  "prepared_sha": "dd8cf6021e89d79e6213a3eb6ad4729dff152ded",
+  "profile": "0.4.0-production-allocation-result-source",
+  "revisions": {
+    "site": "5a295d4a97b081a568978f6437bfb3ae66388886",
+    "subject": "2e93f24d4fda5212b43b132337726aeb6fc7cad3",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
