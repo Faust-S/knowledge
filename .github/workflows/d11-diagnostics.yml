@@ -17,7 +17,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 4b7d19229fb171814b2ff89631726dc7bd6d8a0b
+          ref: 07cf5e7c3a8922915ae2a443db72787b3d7c640b
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -27,8 +27,8 @@ jobs:
         id: install
         shell: bash
         run: |
-          test "$(git rev-parse HEAD)" = "4b7d19229fb171814b2ff89631726dc7bd6d8a0b"
-          echo D11_SITE_REVISION=4b7d19229fb171814b2ff89631726dc7bd6d8a0b
+          test "$(git rev-parse HEAD)" = "07cf5e7c3a8922915ae2a443db72787b3d7c640b"
+          echo D11_SITE_REVISION=07cf5e7c3a8922915ae2a443db72787b3d7c640b
           if ! npm ci --no-audit --no-fund > "$RUNNER_TEMP/install.txt" 2>&1; then
             echo D11_NPM_CI=FAIL
             exit 1
@@ -144,7 +144,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 4b7d19229fb171814b2ff89631726dc7bd6d8a0b
+          ref: 07cf5e7c3a8922915ae2a443db72787b3d7c640b
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -165,7 +165,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = "4b7d19229fb171814b2ff89631726dc7bd6d8a0b"
+          test "$(git rev-parse HEAD)" = "07cf5e7c3a8922915ae2a443db72787b3d7c640b"
           test "$(git -C ../assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           export IWXA_D11_T3_PLATFORM_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip"
           export IWXA_D11_T3_PREPARED_HOST="$RUNNER_TEMP/d11-t3-prepared-host"
@@ -212,7 +212,7 @@ jobs:
         run: |
           set -eu
           failed=0
-          for check in seo routes htaccess assets external-assets no-localhost load; do
+          for check in seo routes htaccess assets external-assets no-localhost readability load; do
             status=0
             npm run "check:$check" > "$RUNNER_TEMP/d11-check-$check.log" 2>&1 || status=$?
             grep -E '^D11_(SEO_DEFECT|ROUTE_INTEGRITY|LOAD_|STATIC_MISSING_ASSET|STATIC_LOCAL_REFERENCE)[A-Z_]*=' "$RUNNER_TEMP/d11-check-$check.log" || true
