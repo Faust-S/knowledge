@@ -1,0 +1,20 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "4a845375b79cb6031f0ef38cecd9c7d9889a59fd",
+  "site": "aee3b37e37a9394ab75e64e2e7eda9e5f4883830",
+  "siteTree": "254400aef998fbecad2ecba2bdb8337de711e1fd",
+  "subject": "5ac46ce49a18dd052f5b6523413c30f8b8312922",
+  "skills": "b3748f635fbc878153a47f4489d36394c63d3423",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "d06Cost": "162bc31cf246ed5969a8df572de01ba6eaaa95df",
+  "d07Work": "a43b73bf5a512fd431e3c4221eb0a63d352ab999",
+  "d11Economics": "b38fcd3d32b92de6c2d9527bc514f9958cc17af5",
+  "d08Plan": "9004029859ebd69388bb7c7efc35f0892b8c70bd",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify 412 typed and 35 related calculator routes; native NOI operating study with rental loss decomposition, occupancy thresholds, editable scenarios and historical property projections; original T3 and site type checks."
+}
