@@ -37,7 +37,7 @@ jobs:
           parents=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(parents)==2 and parents[0]==sha
           parent=parents[1]
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='63154680c496d55fd09410e8e8189e657becee90',profile='Q25_NATIVE_UPSTREAM_PPO',reason='Original public dependency unavailable locally')
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='2a606773b623bcd17c2cea8828fdfd3d411c84fd',profile='Q25_NATIVE_UPSTREAM_PPO',reason='Original public dependency unavailable locally')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           assert event['before']==parent and event['after']==sha
@@ -52,13 +52,13 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          got=$(gh api "repos/Faust-S/advice-logistics/commits/63154680c496d55fd09410e8e8189e657becee90" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          test "$got" = "63154680c496d55fd09410e8e8189e657becee90" || exit 1
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/2a606773b623bcd17c2cea8828fdfd3d411c84fd" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "2a606773b623bcd17c2cea8828fdfd3d411c84fd" || exit 1
           echo PRIVATE_READ=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: 63154680c496d55fd09410e8e8189e657becee90
+          ref: 2a606773b623bcd17c2cea8828fdfd3d411c84fd
           token: ${{ secrets.DOMEN }}
           path: private-domain
           persist-credentials: false
@@ -72,9 +72,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private-domain rev-parse HEAD)" = 63154680c496d55fd09410e8e8189e657becee90
+          test "$(git -C private-domain rev-parse HEAD)" = 2a606773b623bcd17c2cea8828fdfd3d411c84fd
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_supplynetpy_factory.py)" = 1872e272ee7f149e626b0f923b13d20a7f6cd6c2
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_d11_projection.mjs)" = 2b55a25320b6fdb21adc879eaf020e9f28d86c34
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_d11_projection.mjs)" = 7c633bfe5b385e609cbea2e1c821b49d60ca3694
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/emit_factory_observations.py)" = 0d35decb8ea39f1267ea2ac7125d2b731b096293
           test "$(git -C private-domain rev-parse HEAD:model/logistics/order-stock-control.mjs)" = b4818e08716ad68c3d35b04e8f90db4fd99f674f
           test "$(git -C private-domain rev-parse HEAD:model/logistics/order-stock-observation.mjs)" = 005ed075401029a2a62b029f0fd346d3d4a3b1ef
@@ -82,7 +82,8 @@ jobs:
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_policy_tuning.py)" = dbc47d5f6695cef88a27b208145e36dabf98545a
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_resource_design.py)" = 4db84f779c3422a4c51e3db9b1b55f0400841d2a
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_adaptive_agents.py)" = 4189b4da98f20e194d1cd4cf1fd1974834e555ac
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_upstream_ppo.py)" = 577c790a589dc385496f8d50c9233120e3c9b479
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_upstream_ppo.py)" = 4462332419c03577d3e6740cb086360a094fd540
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_ppo_report.mjs)" = 70f13451dbe9919442286e11acafa669973e3700
           echo SOURCE_IDENTITY=PASS
           git init -q upstream
           git -C upstream remote add origin https://github.com/SupplyChainSimulation/SupplyNetPy.git
@@ -110,7 +111,10 @@ jobs:
           script=research/agentic-logistics/l2/verify_factory_upstream_ppo.py
           projection=research/agentic-logistics/l2/verify_factory_d11_projection.mjs
           python -m py_compile "$script" research/agentic-logistics/l2/verify_factory_adaptive_agents.py
+          oracle=research/agentic-logistics/l2/verify_factory_ppo_report.mjs
           node --check "$projection"
+          node --check "$oracle"
+          node "$oracle" --self-test
           safe_error() {
             python - "$RUNNER_TEMP/d11-q25.err" <<'PY'
           import re,sys
@@ -132,6 +136,16 @@ jobs:
             if ! python "$script" "$RUNNER_TEMP/d11-q25-input-$trial.json" > "$RUNNER_TEMP/d11-q25-result-$trial.json" 2> "$RUNNER_TEMP/d11-q25.err"; then
               echo Q25_EXECUTION=FAIL; safe_error; exit 1
             fi
+            if ! node "$oracle" "$RUNNER_TEMP/d11-q25-result-$trial.json" > "$RUNNER_TEMP/d11-q25-oracle-$trial.json" 2> "$RUNNER_TEMP/d11-q25.err"; then
+              echo Q25_ORACLE=FAIL
+              python - "$RUNNER_TEMP/d11-q25.err" <<'PY'
+          import re,sys
+          from pathlib import Path
+          s=Path(sys.argv[1]).read_text()
+          for label in sorted(set(re.findall(r'Q25_REPORT_[A-Z_]+',s))): print('Q25_ORACLE_ERROR='+label)
+          PY
+              exit 1
+            fi
             if ! node "$projection" "$RUNNER_TEMP/d11-q25-input-$trial.json" > "$RUNNER_TEMP/d11-q25-projection-$trial.json" 2> "$RUNNER_TEMP/d11-q25.err"; then
               echo Q25_D11=FAIL
               python - "$RUNNER_TEMP/d11-q25.err" <<'PY'
@@ -139,13 +153,13 @@ jobs:
           from pathlib import Path
           s=Path(sys.argv[1]).read_text()
           for n in re.findall(r'verify_factory_d11_projection\.mjs:(\d+):\d+',s):print('Q25_PROJECTION_LINE='+n)
-          for label in sorted(set(re.findall(r'D11_[A-Z_]+',s))):print('D11_ERROR='+label)
+          for label in sorted(set(re.findall(r'(?:D11|Q25)_[A-Z_]+',s))):print('D11_ERROR='+label)
           PY
               exit 1
             fi
             echo Q25_TRIAL=$trial
           done
-          for part in input result projection; do
+          for part in input result projection oracle; do
             cmp -s "$RUNNER_TEMP/d11-q25-$part-1.json" "$RUNNER_TEMP/d11-q25-$part-2.json" || { echo Q25_REPEAT=FAIL; exit 1; }
           done
           python - "$RUNNER_TEMP/d11-q25-result-1.json" "$RUNNER_TEMP/d11-q25-projection-1.json" <<'PY'
@@ -160,8 +174,11 @@ jobs:
           assert d['selfTest']==dict(controls=9,algorithm='SB3_PPO')
           assert (p['sourceCases'],p['checkpoints'],p['positionChecks'],p['transferChecks'],p['fullHistoryChecks'],p['negativeControls'])==(12,720,5040,2880,12,3)
           print('Q25_EXECUTION=PASS')
+          assert p['scope']=='E30_NATIVE_Q25_D11_MATERIAL_PROJECTION'
+          assert sum(len(x['validationRows']) for x in d['contexts'])==72
           print('Q25_D11=PASS')
           print('Q25_REPEAT=BYTE_IDENTICAL')
+          print('Q25_ORACLE=PASS')
           print('Q25_SHA256='+hashlib.sha256(raw).hexdigest())
           print('Q25_D11_SHA256='+hashlib.sha256(Path(sys.argv[2]).read_bytes()).hexdigest())
           print('Q25_VERSIONS='+json.dumps(d['versions'],sort_keys=True))
@@ -172,6 +189,7 @@ jobs:
           for row in d['evaluations']:
               print('Q25_CASE='+json.dumps(row,sort_keys=True,separators=(',',':')))
           PY
+          echo "Q25_ORACLE_RESULT=$(cat \"$RUNNER_TEMP/d11-q25-oracle-1.json\")"
       - name: Remove private checkout and diagnostics
         if: always()
         shell: bash
