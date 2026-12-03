@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "0b6da5422e6141f7a7d7b1387763a71045b75b84",
+  "profile": "hop-blind-artwork-review-regression-1-1-88",
+  "revisions": {
+    "site": "f10c3ce89da2ab66d3b7230dfbc8c46640623fd1",
+    "subject": "ab32a16a0078fe531e5ad21491506ab693794215",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
