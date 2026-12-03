@@ -58,3 +58,26 @@ it("discards a stale accepted-task reply after Workspace scope changes",async()=
  await waitFor(()=>expect(screen.queryByText("Старая задача")).toBeNull());
  expect(screen.queryByText("Сохранить в материалы методики")).toBeNull();
 });
+
+it("saves a completed Graph step directly without selecting or creating a Task",async()=>{
+ const f=fixture(),graph={executionId:"atlas-exec",graphId:"atlas-chain",graphDigest:"d".repeat(64)};
+ const graphSource={executionId:graph.executionId,nodeId:"calculate",graphDigest:graph.graphDigest,artifactDigest:"e".repeat(64)};
+ const listGraphs=vi.fn(async()=>({workspaceId:ws,executions:[graph]}));
+ const listMaterials=vi.fn(async()=>({workspaceId:ws,executionId:graph.executionId,graphDigest:graph.graphDigest,materials:[graphSource]}));
+ const port={...f.port,atlasGraphMaterials:{listAtlasMaterialGraphs:listGraphs,listAtlasGraphMaterials:listMaterials}};
+ render(<WorkspaceAtlasMaterials port={port} {...scope}/>);
+ fireEvent.click(screen.getByText("Материалы Atlas"));
+ fireEvent.click(screen.getByText("Из цепочки"));
+ fireEvent.click(screen.getByText("Выбрать расчёт из цепочки"));
+ fireEvent.change(await screen.findByLabelText("Сохранённая цепочка Atlas"),{target:{value:graph.executionId}});
+ fireEvent.change(await screen.findByLabelText("Завершённый шаг Atlas"),{target:{value:graphSource.nodeId}});
+ fireEvent.click(screen.getByText("Проверить исходный расчёт"));
+ await screen.findByText("Редакция Atlas: 12");
+ expect(f.writers.previewAtlasMaterial).toHaveBeenCalledWith({...scope,graphSource});
+ expect(f.readers.listAtlasMaterialTasks).not.toHaveBeenCalled();
+ expect(f.writers.saveAtlasMaterial).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByText("Сохранить в материалы методики"));
+ await screen.findByText("Расчёт сохранён в исходной Workspace.");
+ expect(f.writers.saveAtlasMaterial).toHaveBeenCalledWith({...scope,graphSource,
+  expectedCandidateDigest:preview.candidateDigest,confirm:true});
+});
