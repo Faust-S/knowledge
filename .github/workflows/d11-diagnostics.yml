@@ -15,7 +15,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: cf44c0a35c24a2ad4932e0cbe134c526a7c41794
+          ref: 5db38028cd65bc3e7e60759c2ce8bd9b0c4dc2fa
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -25,8 +25,8 @@ jobs:
         id: install
         shell: bash
         run: |
-          test "$(git rev-parse HEAD)" = "cf44c0a35c24a2ad4932e0cbe134c526a7c41794"
-          echo D11_SITE_REVISION=cf44c0a35c24a2ad4932e0cbe134c526a7c41794
+          test "$(git rev-parse HEAD)" = "5db38028cd65bc3e7e60759c2ce8bd9b0c4dc2fa"
+          echo D11_SITE_REVISION=5db38028cd65bc3e7e60759c2ce8bd9b0c4dc2fa
           if ! npm ci --no-audit --no-fund > "$RUNNER_TEMP/install.txt" 2>&1; then
             echo D11_NPM_CI=FAIL
             exit 1
@@ -37,7 +37,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          node --experimental-strip-types --test tests/d11-working-stock-view.test.mjs tests/d11-cold-entry.test.mjs tests/d11-period-daily-entry.test.mjs tests/d11-work-area-presentation.test.mjs tests/d11-transport-work-view.test.mjs tests/d11-transfer-work-view.test.mjs tests/d11-period-observation-ui.test.mjs tests/d11-local-supply-ui.test.mjs tests/d11-economics-work-view.test.mjs tests/d11-network-draft-navigation.test.mjs tests/d11-warehouse-entry.test.mjs tests/d11-carrier-entry.test.mjs tests/d11-dashboard-projection.test.mjs tests/d11-delivery-entry.test.mjs tests/d11-depot-entry.test.mjs tests/d11-ux-navigation.test.mjs tests/d11-public-result-review.test.mjs tests/d11-network-entry.test.mjs tests/d11-case002-contract.test.mjs tests/d11-case003-contract.test.mjs > "$RUNNER_TEMP/ux-tests.txt" 2>&1
+          node --experimental-strip-types --test tests/d11-working-stock-view.test.mjs tests/d11-cold-entry.test.mjs tests/d11-period-daily-entry.test.mjs tests/d11-work-area-presentation.test.mjs tests/d11-transport-work-view.test.mjs tests/d11-transfer-work-view.test.mjs tests/d11-period-observation-ui.test.mjs tests/d11-local-supply-ui.test.mjs tests/d11-economics-work-view.test.mjs tests/d11-network-draft-navigation.test.mjs tests/d11-warehouse-entry.test.mjs tests/d11-carrier-entry.test.mjs tests/d11-dashboard-projection.test.mjs tests/d11-delivery-entry.test.mjs tests/d11-depot-entry.test.mjs tests/d11-ux-navigation.test.mjs tests/d11-public-result-review.test.mjs tests/d11-network-entry.test.mjs tests/d11-case002-contract.test.mjs tests/d11-case003-contract.test.mjs tests/d11-case003-resume.test.mjs tests/d11-yard-entry.test.mjs tests/d11-case005-contract.test.mjs > "$RUNNER_TEMP/ux-tests.txt" 2>&1
           status=$?
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$RUNNER_TEMP/ux-tests.txt" || true
           exit "$status"
@@ -56,7 +56,7 @@ jobs:
         shell: bash
         run: |
           failed=0
-          for file in src/components/SiteLayout.tsx src/components/tools/ColdInputEditor.tsx src/components/tools/WarehouseInputEditor.tsx src/components/tools/OperationalInputFields.tsx src/components/tools/CarrierInputEditor.tsx src/components/tools/DeliveryInputEditor.tsx src/components/tools/DepotInputEditor.tsx src/components/tools/OperationalStockFields.tsx src/components/tools/NetworkInputEditor.tsx src/routes/tools.distribution-network-expansion.tsx src/routes/tools.depot-maintenance-supply.tsx src/routes/tools.delivery-network-planner.tsx src/routes/tools.carrier-sla-invoices.tsx src/routes/tools.cold-chain-control.tsx src/routes/tools.warehouse-peak-shifts.tsx runtime/d11-module/D11WorkspaceCard.tsx runtime/d11-module/D11WorkCenter.tsx runtime/d11-module/operations/D11OperationsPanel.tsx runtime/d11-module/operations/D11OperationalPulse.tsx runtime/d11-module/operations/D11DispatchPanel.tsx runtime/d11-module/operations/D11DispatchDetails.tsx runtime/d11-module/operations/D11ExecutionPanel.tsx runtime/d11-module/operations/D11ExecutionEditor.tsx runtime/d11-module/operations/D11ExecutionDetails.tsx runtime/d11-module/operations/D11NetworkEconomicsCenter.tsx runtime/d11-module/operations/D11NetworkEconomicsDetails.tsx runtime/d11-module/operations/D11NetworkInvoiceCenter.tsx runtime/d11-module/operations/D11TransferInvoiceCenter.tsx runtime/d11-module/operations/D11ExternalServiceReconciliation.tsx runtime/d11-module/operations/D11NetworkCooperation.tsx runtime/d11-module/operations/D11NetworkActivityCenter.tsx runtime/d11-module/operations/D11NetworkCenter.tsx runtime/d11-module/operations/D11ObservationViewer.tsx runtime/d11-module/operations/D11PeriodObservationEditor.tsx runtime/d11-module/operations/D11ArchiveTransitionPanel.tsx tests/host-dom/d11-observation.dom.test.tsx; do
+          for file in src/components/SiteLayout.tsx src/components/tools/ColdInputEditor.tsx src/components/tools/WarehouseInputEditor.tsx src/components/tools/OperationalInputFields.tsx src/components/tools/CarrierInputEditor.tsx src/components/tools/DeliveryInputEditor.tsx src/components/tools/DepotInputEditor.tsx src/components/tools/OperationalStockFields.tsx src/components/tools/NetworkInputEditor.tsx src/components/tools/YardInputEditor.tsx src/routes/tools.inbound-yard-crossdock.tsx src/routes/tools.distribution-network-expansion.tsx src/routes/tools.depot-maintenance-supply.tsx src/routes/tools.delivery-network-planner.tsx src/routes/tools.carrier-sla-invoices.tsx src/routes/tools.cold-chain-control.tsx src/routes/tools.warehouse-peak-shifts.tsx runtime/d11-module/D11WorkspaceCard.tsx runtime/d11-module/D11WorkCenter.tsx runtime/d11-module/operations/D11OperationsPanel.tsx runtime/d11-module/operations/D11OperationalPulse.tsx runtime/d11-module/operations/D11DispatchPanel.tsx runtime/d11-module/operations/D11DispatchDetails.tsx runtime/d11-module/operations/D11ExecutionPanel.tsx runtime/d11-module/operations/D11ExecutionEditor.tsx runtime/d11-module/operations/D11ExecutionDetails.tsx runtime/d11-module/operations/D11NetworkEconomicsCenter.tsx runtime/d11-module/operations/D11NetworkEconomicsDetails.tsx runtime/d11-module/operations/D11NetworkInvoiceCenter.tsx runtime/d11-module/operations/D11TransferInvoiceCenter.tsx runtime/d11-module/operations/D11ExternalServiceReconciliation.tsx runtime/d11-module/operations/D11NetworkCooperation.tsx runtime/d11-module/operations/D11NetworkActivityCenter.tsx runtime/d11-module/operations/D11NetworkCenter.tsx runtime/d11-module/operations/D11ObservationViewer.tsx runtime/d11-module/operations/D11PeriodObservationEditor.tsx runtime/d11-module/operations/D11ArchiveTransitionPanel.tsx tests/host-dom/d11-observation.dom.test.tsx; do
             if node_modules/.bin/esbuild "$file" --format=esm --outfile="$RUNNER_TEMP/d11-parser.mjs" > "$RUNNER_TEMP/parser.txt" 2>&1; then
               echo "PARSE_PASS=$(basename "$file")"
             else
@@ -114,7 +114,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: cf44c0a35c24a2ad4932e0cbe134c526a7c41794
+          ref: 5db38028cd65bc3e7e60759c2ce8bd9b0c4dc2fa
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -135,7 +135,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = "cf44c0a35c24a2ad4932e0cbe134c526a7c41794"
+          test "$(git rev-parse HEAD)" = "5db38028cd65bc3e7e60759c2ce8bd9b0c4dc2fa"
           test "$(git -C ../assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           export IWXA_D11_T3_PLATFORM_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip"
           export IWXA_D11_T3_PREPARED_HOST="$RUNNER_TEMP/d11-t3-prepared-host"
