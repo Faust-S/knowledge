@@ -1,4 +1,4 @@
-name: D11 research Q28 holding cost cash reservation
+name: D11 research Q29 internal working capital
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -37,7 +37,7 @@ jobs:
           parents=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(parents)==2 and parents[0]==sha
           parent=parents[1]
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='fb832c0090207fab04be0f78ee71510eec7e0f20',profile='Q28_NATIVE_HOLDING_CASH',reason='Original public dependency unavailable locally')
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='32bbf5668987b2fd2bb99e07dd71e34804b1b885',profile='Q29_NATIVE_WORKING_CAPITAL',reason='Original public dependency unavailable locally')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           assert event['before']==parent and event['after']==sha
@@ -52,13 +52,13 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          got=$(gh api "repos/Faust-S/advice-logistics/commits/fb832c0090207fab04be0f78ee71510eec7e0f20" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          test "$got" = "fb832c0090207fab04be0f78ee71510eec7e0f20" || exit 1
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/32bbf5668987b2fd2bb99e07dd71e34804b1b885" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "32bbf5668987b2fd2bb99e07dd71e34804b1b885" || exit 1
           echo PRIVATE_READ=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: fb832c0090207fab04be0f78ee71510eec7e0f20
+          ref: 32bbf5668987b2fd2bb99e07dd71e34804b1b885
           token: ${{ secrets.DOMEN }}
           path: private-domain
           persist-credentials: false
@@ -72,7 +72,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private-domain rev-parse HEAD)" = fb832c0090207fab04be0f78ee71510eec7e0f20
+          test "$(git -C private-domain rev-parse HEAD)" = 32bbf5668987b2fd2bb99e07dd71e34804b1b885
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_supplynetpy_factory.py)" = 1872e272ee7f149e626b0f923b13d20a7f6cd6c2
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_d11_projection.mjs)" = 7c633bfe5b385e609cbea2e1c821b49d60ca3694
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/emit_factory_observations.py)" = 0d35decb8ea39f1267ea2ac7125d2b731b096293
@@ -89,6 +89,8 @@ jobs:
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/select_factory_robust_rules.mjs)" = c97832447c8eddbebd96c1f1ffe0946d29982ab1
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q27_PREREGISTERED_RULES.json)" = 114090ac10c5cc5f2266de7e1de65af52bbcef9d
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_holding_cash.py)" = e6a348d5f2d38dd87e1dc0da6adaa74cc39672bf
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_working_capital.py)" = 2f4dcfe595c6431a84a0b93deabd39c2501570b6
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/QUALIFICATION_28_NATIVE.json)" = db4d2d6fde4d7480dd9871759aab11b946cc1f2a
           echo SOURCE_IDENTITY=PASS
           git init -q upstream
           git -C upstream remote add origin https://github.com/SupplyChainSimulation/SupplyNetPy.git
@@ -96,101 +98,141 @@ jobs:
           git -C upstream checkout -q --detach FETCH_HEAD
           test "$(git -C upstream rev-parse HEAD)" = c4a61632a80d5eaea130e0142e89ea5f123f2868
           echo UPSTREAM_IDENTITY=PASS
-          python -m pip install --disable-pip-version-check --no-cache-dir simpy==4.1.1 networkx==3.4.2 matplotlib==3.7.5 numpy==1.23.5 hatchling==1.27.0 > "$RUNNER_TEMP/d11-q28-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
-          python -m pip install --no-deps --no-build-isolation ./upstream >> "$RUNNER_TEMP/d11-q28-install.log" 2>&1 || { echo ORIGINAL_INSTALL=FAIL; exit 1; }
+          python -m pip install --disable-pip-version-check --no-cache-dir simpy==4.1.1 networkx==3.4.2 matplotlib==3.7.5 numpy==1.23.5 hatchling==1.27.0 > "$RUNNER_TEMP/d11-q29-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
+          python -m pip install --no-deps --no-build-isolation ./upstream >> "$RUNNER_TEMP/d11-q29-install.log" 2>&1 || { echo ORIGINAL_INSTALL=FAIL; exit 1; }
           python -c 'from importlib.metadata import version; import SupplyNetPy.Components; assert version("supplynetpy")=="0.5.1" and version("simpy")=="4.1.1"; print("DEPENDENCIES=PASS")'
-      - name: Execute Q28 native cash reservation and independent checks
+      - name: Execute Q29 internal financing and independent checks
         working-directory: private-domain
         shell: bash
         run: |
           set -euo pipefail
-          script=research/agentic-logistics/l2/verify_factory_holding_cash.py
+          script=research/agentic-logistics/l2/verify_factory_working_capital.py
           python -m py_compile "$script"
           python "$script" --self-test
           for trial in 1 2; do
-            if ! python "$script" > "$RUNNER_TEMP/d11-q28-result-$trial.json" 2> "$RUNNER_TEMP/d11-q28.err"; then
-              echo Q28_EXECUTION=FAIL
-              python - "$RUNNER_TEMP/d11-q28.err" <<'PY'
+            if ! python "$script" > "$RUNNER_TEMP/d11-q29-result-$trial.json" 2> "$RUNNER_TEMP/d11-q29.err"; then
+              echo Q29_EXECUTION=FAIL
+              python - "$RUNNER_TEMP/d11-q29.err" <<'PY'
           import re,sys
           from pathlib import Path
           s=Path(sys.argv[1]).read_text()
-          for f,n in re.findall(r'File "[^"\n]*/(verify_factory_holding_cash|verify_factory_robust_rules|verify_factory_adaptive_agents|verify_factory_resource_design|verify_factory_policy_tuning|verify_factory_cash_admission|verify_supplynetpy_factory)\.py", line (\d+)',s):
-              print('Q28_TEST_LINE='+f+':'+n)
-          for label in sorted(set(re.findall(r'(?:Q28|Q27|HOLDING|INVALID|EXTERNAL|INTERNAL|COMMITTED|NON_INTEGER|RAW_A|RAW_B|FACTORY|DISTRIBUTOR|CUSTOMER)_[A-Z_]+',s))):print('Q28_ASSERTION='+label)
+          for f,n in re.findall(r'File "[^"\n]*/(verify_factory_working_capital|verify_factory_holding_cash|verify_factory_resource_design|verify_factory_policy_tuning|verify_factory_cash_admission|verify_supplynetpy_factory)\.py", line (\d+)',s):
+              print('Q29_TEST_LINE='+f+':'+n)
+          for label in sorted(set(re.findall(r'(?:Q29|Q28|PRINCIPAL|HOLDING|NO_SAFE|EXTERNAL|INTERNAL|COMMITTED|NON_INTEGER|RAW_A|RAW_B|FACTORY|DISTRIBUTOR|CUSTOMER)_[A-Z_]+',s))):print('Q29_ASSERTION='+label)
           for kind in ('AssertionError','AttributeError','TypeError','ValueError','KeyError','RuntimeError','ModuleNotFoundError','ImportError','StopIteration'):
-              if re.search(r'^'+kind+r'[:\n]',s,re.M):print('Q28_ERROR_TYPE='+kind)
+              if re.search(r'^'+kind+r'[:\n]',s,re.M):print('Q29_ERROR_TYPE='+kind)
           PY
               exit 1
             fi
-            echo Q28_TRIAL=$trial
+            echo Q29_TRIAL=$trial
           done
-          cmp -s "$RUNNER_TEMP/d11-q28-result-1.json" "$RUNNER_TEMP/d11-q28-result-2.json" || { echo Q28_REPEAT=FAIL; exit 1; }
-          python - "$RUNNER_TEMP/d11-q28-result-1.json" <<'PY'
+          cmp -s "$RUNNER_TEMP/d11-q29-result-1.json" "$RUNNER_TEMP/d11-q29-result-2.json" || { echo Q29_REPEAT=FAIL; exit 1; }
+          python - "$RUNNER_TEMP/d11-q29-result-1.json" <<'PY'
           import json,sys,hashlib
           from pathlib import Path
           raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw)
-          assert d['scope']=='E33_NATIVE_HOLDING_CASH_RESERVATION'
-          assert (d['physicalRuns'],d['snapshots'],d['q27Regression'],d['futureControls'],len(d['trainingRows']),len(d['evaluations']))==(312,18720,32,20,120,160)
-          assert d['selfTest']==dict(positive=9,negative=3)
-          modes=('legacy','accrued','fixed_both','releasing_both','releasing_factory')
-          def key(x):return (tuple(x['capital']),x['reserve'],x['world'],x['future'])
-          def lower(rows,base):
-              lo=[max(max(base[key(x)]['owner'][i]-x['owner'][i],-x['closingAvailable'][i]) for x in rows) for i in range(5)]
+          assert d['scope']=='E34_NATIVE_INTERNAL_WORKING_CAPITAL' and d['scale']==400
+          assert (d['physicalRuns'],d['snapshots'],d['q28Regression'],d['futureControls'],len(d['trainingRows']),len(d['evaluations']))==(536,32160,96,16,312,128)
+          assert d['selfTest']==dict(positive=6,negative=3)
+          principal=(0,250,500,1000,2000,4000)
+          grid=[('legacy',0)]+[(m,l) for m in ('fixed_both','releasing_both') for l in principal]
+          assert d['principals']==list(principal) and d['grid']==[list(k) for k in grid]
+          def world(x):return (x['world'],x['future'])
+          def context(x):return (tuple(x['capital']),x['reserve'])
+          def key(x):return (x['mode'],x['principal'])
+          def safe(rows):
+              return all(min(x['minAccruedAvailable'])>=0 and x['principalPayable'] and min(x['closingAvailable'])>=0 for x in rows)
+          def effect(rows,base):
+              delta=[x['delivered']-y['delivered'] for x,y in zip(rows,base)]
+              return dict(deliveredDelta=sum(delta),netDelta=sum(x['net']-y['net'] for x,y in zip(rows,base)),scoreDelta=sum(x['score']-y['score'] for x,y in zip(rows,base)),deliveryVsBase=[sum(z>0 for z in delta),sum(z==0 for z in delta),sum(z<0 for z in delta)])
+          def accept(x,y,z,u):
+              return all(x['owner'][i]+u[i]>=max(y['owner'][i],z['owner'][i]) and x['closingAvailable'][i]+u[i]>=0 for i in range(5))
+          def contract(rows,b,s):
+              if not safe(rows):return None
+              if any(x['delivered']<max(y['delivered'],z['delivered']) for x,y,z in zip(rows,b,s)):return None
+              for ref in (b,s):
+                  if any(sum(x[k]-y[k] for x,y in zip(rows,ref))<=0 for k in ('net','score')):return None
+              lo=[max(max(max(y['owner'][i],z['owner'][i])-x['owner'][i],-x['closingAvailable'][i]) for x,y,z in zip(rows,b,s)) for i in range(5)]
               if sum(lo)>0:return None
               lo[4]-=sum(lo);return lo
-          def accepted(x,b,u):return all(x['owner'][i]+u[i]>=b['owner'][i] and x['closingAvailable'][i]+u[i]>=0 for i in range(5))
-          for field,count in [('trainingRows',6),('evaluations',8)]:
-              rows=d[field];base={key(x):x for x in rows if x['strategy']=='legacy'}
-              assert len(base)==4*count and len({(key(x),x['strategy']) for x in rows})==len(rows)
-              for ctx in d['contexts']:
-                  for mode in modes:
-                      rr=[x for x in rows if x['capital']==ctx['capital'] and x['reserve']==ctx['reserve'] and x['strategy']==mode]
-                      assert len(rr)==count
-                      for x in rr:
-                          b=base[key(x)]
-                          assert x['score']==x['net']-4000*x['lost'] and x['delivered']+x['lost']==b['delivered']+b['lost']==(600 if x['future'] else 480)
-                          assert min(x['minFree'])>=0
-                          available=[(x['closingCash'][i]-1000)*40-x['holding'][i] for i in range(3)]+[x['free'][i]*40-x['holding'][i+3] for i in range(2)]
-                          assert available==x['closingAvailable']
-                          assert all(a<=b for a,b in zip(x['minAccruedAvailable'],available))
-                          assert 0<=x['reserveLimitedReviews']<=x['reserveReviews']<=x['decisions']
-                          assert x['maxRestricted'][0]<=952 and x['maxRestricted'][1]<=7616
-                          if mode=='legacy':assert x['maxRestricted']==[0,0] and x['closingRestricted']==[0,0]
-                          if mode=='fixed_both':assert x['closingRestricted']==[952,7616] and min(x['minRestrictedFree'])>=0
-                          if mode in ('accrued','releasing_both','releasing_factory'):
-                              assert x['closingRestricted'][0]==(x['holding'][3]+39)//40
-                              assert x['closingRestricted'][1]==(0 if mode=='releasing_factory' else (x['holding'][4]+39)//40)
-                          if mode in ('releasing_both','fixed_both'):assert min(x['minAccruedAvailable'][3:])>=0 and min(x['minRestrictedFree'])>=0
-                          if mode=='releasing_factory':assert x['minAccruedAvailable'][3]>=0 and x['minRestrictedFree'][0]>=0
-                      s=ctx['training' if field=='trainingRows' else 'strategies'][mode]
-                      u=ctx['training'][mode]['transfer']
-                      if field=='trainingRows':assert u==lower(rr,base)
-                      if u is not None:assert sum(u)==0
-                      net=sum(x['net']-base[key(x)]['net'] for x in rr);score=sum(x['score']-base[key(x)]['score'] for x in rr)
-                      delta=[x['delivered']-base[key(x)]['delivered'] for x in rr]
-                      accept=None if u is None else sum(accepted(x,base[key(x)],u) for x in rr)
-                      assert s['transfer']==u
-                      assert (s['netDelta'],s['scoreDelta'],s['deliveredDelta'],s['acceptedWorlds'],s['deliveryVsBase'])==(net,score,sum(delta),accept,[sum(a>0 for a in delta),sum(a==0 for a in delta),sum(a<0 for a in delta)])
-                      assert s['periodShortfalls']==sum(min(x['minAccruedAvailable'])<0 for x in rr)
-                      assert s['closingShortfalls']==sum(min(x['closingAvailable'])<0 for x in rr)
-                      assert s['delivered']==sum(x['delivered'] for x in rr)
+          def audit_row(x):
+              cap=x['capital'];l=x['principal'];m=x['mode'];p=[0,0,0,-l,l]
+              assert key(x) in grid
+              assert x['fundedCapital']==[cap[0]+l,cap[1]-l]
+              assert sum(x['fundedCapital'])==sum(cap)
+              assert x['closingCash']==[a+b for a,b in zip(x['closingCashBeforeRepayment'],p)]
+              assert x['closingAvailable']==[a+40*b for a,b in zip(x['closingAvailableBeforeRepayment'],p)]
+              assert sum(x['closingCash'])==sum(x['closingCashBeforeRepayment'])
+              assert x['free']==[x['closingCash'][i+3]-x['commitments'][i]-1000 for i in range(2)]
+              assert x['closingAvailable']==[(x['closingCash'][i]-1000)*40-x['holding'][i] for i in range(3)]+[x['free'][i]*40-x['holding'][i+3] for i in range(2)]
+              opening=[50000]*3+cap
+              assert x['cashDelta']==[40*(a-b) for a,b in zip(x['closingCash'],opening)]
+              assert x['owner']==[a+b-c-h for a,b,c,h in zip(x['cashDelta'],x['ownerAssets'],x['openingOwnerAssets'],x['holding'])]
+              assert x['net']==sum(x['cashDelta'])+x['closingAssets']-x['openingAssets']-sum(x['holding'])==sum(x['owner'])-x['markupChange']
+              assert x['score']==x['net']-4000*x['lost']
+              assert x['delivered']+x['lost']==(600 if x['future'] else 480)
+              short=max(0,40*l-x['closingAvailableBeforeRepayment'][3]) if l else 0
+              assert x['principalShortfall']==short and x['principalPayable']==(short==0)
+              assert min(x['minFree'])>=0 and all(a<=b for a,b in zip(x['minAccruedAvailable'],x['closingAvailableBeforeRepayment']))
+              if m!='legacy':assert min(x['minRestrictedFree'])>=0 and min(x['minAccruedAvailable'][3:])>=0
+              if m=='fixed_both':assert x['closingRestricted']==[952,7616]
+              if m=='releasing_both':assert x['closingRestricted']==[(x['holding'][3]+39)//40,(x['holding'][4]+39)//40]
+              if m=='legacy':assert x['closingRestricted']==[0,0]
+          def audit_summary(s,rows,b,solo,u):
+              assert [world(x) for x in rows]==[world(x) for x in b]==[world(x) for x in solo]
+              assert s['mode']==rows[0]['mode'] and s['principal']==rows[0]['principal']
+              assert s['versusLegacy']==effect(rows,b) and s['versusStandalone']==effect(rows,solo)
+              assert s['safe']==safe(rows) and s['transfer']==u
+              assert s['periodShortfalls']==sum(min(x['minAccruedAvailable'])<0 for x in rows)
+              assert s['closingShortfallsBeforeRepayment']==sum(min(x['closingAvailableBeforeRepayment'])<0 for x in rows)
+              assert s['closingShortfallsAfterRepayment']==sum(min(x['closingAvailable'])<0 for x in rows)
+              assert s['repaymentShortfalls']==sum(not x['principalPayable'] for x in rows)
+              assert s['worstPrincipalShortfall']==max(x['principalShortfall'] for x in rows)
+              assert s['acceptedBoth']==(None if u is None else sum(accept(x,y,z,u) for x,y,z in zip(rows,b,solo)))
+              if u is not None:assert sum(u)==0
+              for k in ('delivered','lost','net','score'):assert s[k]==sum(x[k] for x in rows)
+          for x in d['trainingRows']+d['evaluations']:audit_row(x)
+          assert len({(context(x),key(x),world(x)) for x in d['trainingRows']})==312
+          assert len({(context(x),x['strategy'],world(x)) for x in d['evaluations']})==128
           for ctx in d['contexts']:
-              t=ctx['training'];prud=[m for m in modes[1:] if t[m]['periodShortfalls']==0]
-              vol=[m for m in prud if t[m]['transfer'] is not None and t[m]['deliveryVsBase'][2]==0 and t[m]['netDelta']>0 and t[m]['scoreDelta']>0]
-              def choose(ms):return max(ms,key=lambda m:(t[m]['delivered'],t[m]['score'],t[m]['net'],-modes.index(m))) if ms else None
-              assert ctx['selection']==dict(prudential=choose(prud),voluntary=choose(vol))
-          print('Q28_EXECUTION=PASS')
-          print('Q28_INDEPENDENT_REPORT=PASS')
-          print('Q28_REPEAT=BYTE_IDENTICAL')
-          print('Q28_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('Q28_COUNTS=312,18720,32,20,120,160')
-          for ctx in d['contexts']:print('Q28_CONTEXT='+json.dumps(ctx,sort_keys=True,separators=(',',':')))
-          for row in d['trainingRows']:print('Q28_TRAIN='+json.dumps(row,sort_keys=True,separators=(',',':')))
-          for row in d['evaluations']:print('Q28_CASE='+json.dumps(row,sort_keys=True,separators=(',',':')))
+              tr=[x for x in d['trainingRows'] if context(x)==context(ctx)]
+              te=[x for x in d['evaluations'] if context(x)==context(ctx)]
+              groups={k:[x for x in tr if key(x)==k] for k in grid}
+              assert all(len(rs)==6 for rs in groups.values())
+              b=groups[grid[0]]
+              def rank(k):return (sum(x['delivered'] for x in groups[k]),sum(x['score'] for x in groups[k]),sum(x['net'] for x in groups[k]),-k[1],-grid.index(k))
+              admiss=[k for k in grid[1:] if safe(groups[k])]
+              solo=max((k for k in admiss if k[1]==0),key=rank)
+              prud=max(admiss,key=rank)
+              transfers={k:contract(groups[k],b,groups[solo]) for k in grid if k[1]>0}
+              coop=[k for k,u in transfers.items() if u is not None]
+              chosen=max(coop,key=rank) if coop else None
+              u=transfers[chosen] if chosen else None
+              assert ctx['selection']==dict(standalone=list(solo),prudential=list(prud),cooperative=list(chosen) if chosen else None,transfer=u,safeCandidates=len(admiss),cooperativeCandidates=len(coop))
+              assert [tuple(t['key']) for t in ctx['training']]==grid
+              for t in ctx['training']:
+                  k=tuple(t['key']);audit_summary(t['summary'],groups[k],b,groups[solo],transfers.get(k))
+              arms=dict(legacy=grid[0],standalone=solo,prudential=prud,cooperative=chosen or solo)
+              ts={m:[x for x in te if x['strategy']==m] for m in arms}
+              for m,k in arms.items():
+                  assert len(ts[m])==8 and all(key(x)==k for x in ts[m])
+                  audit_summary(ctx['strategies'][m],ts[m],ts['legacy'],ts['standalone'],u if m=='cooperative' else [0]*5)
+              sc=ctx['strategies']['cooperative'];sp=ctx['strategies']['prudential']
+              good=sc['safe'] and sc['acceptedBoth']==8 and all(sc[k]['netDelta']>0 and sc[k]['scoreDelta']>0 and sc[k]['deliveryVsBase'][2]==0 for k in ('versusLegacy','versusStandalone'))
+              assert sc['qualification']==('NO_CANDIDATE' if not chosen else 'COOPERATIVE_IMPROVEMENT_ON_TEST_SET' if good else 'CANDIDATE_NOT_QUALIFIED')
+              assert sp['qualification']==('SAFE_ON_TEST_SET' if sp['safe'] else 'PRUDENTIAL_NOT_QUALIFIED')
+          print('Q29_EXECUTION=PASS')
+          print('Q29_INDEPENDENT_REPORT=PASS')
+          print('Q29_REPEAT=BYTE_IDENTICAL')
+          print('Q29_SHA256='+hashlib.sha256(raw).hexdigest())
+          print('Q29_COUNTS=536,32160,96,16,312,128')
+          for ctx in d['contexts']:print('Q29_CONTEXT='+json.dumps(ctx,sort_keys=True,separators=(',',':')))
+          for row in d['trainingRows']:print('Q29_TRAIN='+json.dumps(row,sort_keys=True,separators=(',',':')))
+          for row in d['evaluations']:print('Q29_CASE='+json.dumps(row,sort_keys=True,separators=(',',':')))
           PY
       - name: Remove private checkout and diagnostics
         if: always()
         shell: bash
         run: |
           rm -rf -- private-domain upstream
-          rm -f -- "$RUNNER_TEMP"/d11-q28-*
+          rm -f -- "$RUNNER_TEMP"/d11-q29-*
