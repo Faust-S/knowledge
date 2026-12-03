@@ -8,17 +8,25 @@ export const WORKFLOW_ROUTE_AUTHORING_METHODS=Object.freeze([
  'openMethod','createMethod','inspectMethodCreation','resumeMethodCreation',
  'previewMethodRevision','inspectMethodRevision','applyMethodRevision',
 ]);
+export const WORKFLOW_ROUTE_ATLAS_MATERIAL_METHODS=Object.freeze(['previewAtlasMaterial','saveAtlasMaterial','recoverAtlasMaterial']);
 export function workflowRouteOutcomeUnknown(verb){
+ if(verb==='saveAtlasMaterial')return 'T3_ATLAS_MATERIAL_OUTCOME_UNKNOWN';
  return verb==='createPersonalDraft'?'T3_METHOD_DRAFT_OUTCOME_UNKNOWN':
   ['createMethod','resumeMethodCreation','applyMethodRevision'].includes(verb)?'T3_METHOD_SOURCE_OUTCOME_UNKNOWN':null;
 }
 export const WORKFLOW_ROUTE_RECOVERY_METHODS=Object.freeze(['readPendingMethod','acknowledgePendingMethod','abandonPendingMethod']);
-export const WORKFLOW_ROUTE_VERBS=Object.freeze(['available','listMethods','selectMethod',...WORKFLOW_ROUTE_READER_METHODS,...WORKFLOW_ROUTE_AUTHORING_METHODS,...WORKFLOW_ROUTE_RECOVERY_METHODS]);
+export const WORKFLOW_ROUTE_VERBS=Object.freeze(['available','listMethods','selectMethod',...WORKFLOW_ROUTE_READER_METHODS,...WORKFLOW_ROUTE_AUTHORING_METHODS,...WORKFLOW_ROUTE_RECOVERY_METHODS,...WORKFLOW_ROUTE_ATLAS_MATERIAL_METHODS]);
 export function createWorkspaceMethodRoutePort(request,availability){
  if(typeof request!=='function'||availability?.available!==true||
    !Array.isArray(availability.methods)||new Set(availability.methods).size!==availability.methods.length||
    !availability.methods.every(name=>WORKFLOW_ROUTE_READER_METHODS.includes(name))||
    !['overview','inspect','previewHandoff','previewContinuation','recoverContinuation'].every(name=>availability.methods.includes(name)))
+  throw Object.assign(Error('T3_METHOD_ROUTE_PORT_INVALID'),{code:'T3_METHOD_ROUTE_PORT_INVALID'});
+ const atlasMaterials=availability.atlasMaterials;
+ if(atlasMaterials!==undefined&&(!Array.isArray(atlasMaterials)||
+  atlasMaterials.length!==WORKFLOW_ROUTE_ATLAS_MATERIAL_METHODS.length||
+  new Set(atlasMaterials).size!==atlasMaterials.length||
+  !atlasMaterials.every(name=>WORKFLOW_ROUTE_ATLAS_MATERIAL_METHODS.includes(name))))
   throw Object.assign(Error('T3_METHOD_ROUTE_PORT_INVALID'),{code:'T3_METHOD_ROUTE_PORT_INVALID'});
  const authoring=availability.authoring;
  if(authoring!==undefined&&(!Array.isArray(authoring)||authoring.length!==WORKFLOW_ROUTE_AUTHORING_METHODS.length||
@@ -32,6 +40,7 @@ export function createWorkspaceMethodRoutePort(request,availability){
     acknowledgePendingMethod:input=>request('acknowledgePendingMethod',input),
     abandonPendingMethod:input=>request('abandonPendingMethod',input),
   })}:{}),
+  ...(atlasMaterials?{atlasMaterials:Object.freeze(Object.fromEntries(atlasMaterials.map(name=>[name,input=>request(name,input)])))}:{}),
   ...(authoring?{authoring:Object.freeze(Object.fromEntries(authoring.map(name=>[name,input=>request(name,input)])))}:{}),
   listMethods:workspaceId=>request('listMethods',{workspaceId}),
   selectMethod:input=>request('selectMethod',input),
