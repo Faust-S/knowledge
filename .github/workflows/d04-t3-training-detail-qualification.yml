@@ -32,8 +32,8 @@ jobs:
         run: |
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d04-t3-training-detail-qualification \
-            --profile t3-040-product-regression-glossary-package60 \
-            --revision site=69281bfd5b86e155a15c2f4d74c2c72861aac9ff \
+            --profile t3-040-product-regression-glossary-package61 \
+            --revision site=ca29705d732feab876896865c5b9517950e9c01a \
             --revision subject=57f189096304697c2d13d5a5b537f5ba73510d69 \
             --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
             --revision assistant=c638c055dd45f0ac48020a21eeda657381e88853 \
@@ -48,7 +48,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: 69281bfd5b86e155a15c2f4d74c2c72861aac9ff
+          ref: ca29705d732feab876896865c5b9517950e9c01a
           token: ${{ secrets.DOMEN }}
           path: d04-private/site
           persist-credentials: false
@@ -78,8 +78,8 @@ jobs:
       - name: Verify immutable identities and canonical nutrition copies
         run: |
           set -euo pipefail
-          test "$(git -C d04-private/site rev-parse HEAD)" = "69281bfd5b86e155a15c2f4d74c2c72861aac9ff"
-          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "2adbf76ee1dbbe598a65c7daf66aa2263d65ae41"
+          test "$(git -C d04-private/site rev-parse HEAD)" = "ca29705d732feab876896865c5b9517950e9c01a"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "fb770049bdb66ada80684ec963d891c492fec93e"
           test "$(git -C d04-private/subject rev-parse HEAD)" = "57f189096304697c2d13d5a5b537f5ba73510d69"
           test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "106346ea4534e53bec3e910bbc8e0d46c550810d"
           test "$(git -C original-platform rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
