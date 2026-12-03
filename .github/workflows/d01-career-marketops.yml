@@ -24,18 +24,18 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=1d79cec258a46fe177667dedc9564b47aee12b95 --revision subject=37304314fefecc0a39a9ed64f5ec332b0c78b41e --revision marketops=db9de0503f587a82881a6845a6a8600383c1a23e --revision marketops_site=e182445d53741cc322b35901245e20c9ad05f00a --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=5a9143895545bce2e98c6de96f5739ef360ccdce --revision club_site=6392efa0d1109abf6ad3aeb429b2b73736e09137
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=687c36d0ae74fb47bf8719a6370bc7b8d7aa3390 --revision subject=3d5bf1c1b5dc7c0119da8ef9fa55f7562105dd69 --revision marketops=db9de0503f587a82881a6845a6a8600383c1a23e --revision marketops_site=e182445d53741cc322b35901245e20c9ad05f00a --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=5a9143895545bce2e98c6de96f5739ef360ccdce --revision club_site=6392efa0d1109abf6ad3aeb429b2b73736e09137
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 1d79cec258a46fe177667dedc9564b47aee12b95
+          ref: 687c36d0ae74fb47bf8719a6370bc7b8d7aa3390
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn
-          ref: 37304314fefecc0a39a9ed64f5ec332b0c78b41e
+          ref: 3d5bf1c1b5dc7c0119da8ef9fa55f7562105dd69
           path: private/domain
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -87,8 +87,8 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = 1d79cec258a46fe177667dedc9564b47aee12b95
-          test "$(git -C private/domain rev-parse HEAD)" = 37304314fefecc0a39a9ed64f5ec332b0c78b41e
+          test "$(git -C private/site rev-parse HEAD)" = 687c36d0ae74fb47bf8719a6370bc7b8d7aa3390
+          test "$(git -C private/domain rev-parse HEAD)" = 3d5bf1c1b5dc7c0119da8ef9fa55f7562105dd69
           test "$(git -C private/marketops rev-parse HEAD)" = db9de0503f587a82881a6845a6a8600383c1a23e
           test "$(git -C private/marketops-site rev-parse HEAD)" = e182445d53741cc322b35901245e20c9ad05f00a
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
@@ -109,6 +109,7 @@ jobs:
           cmp --silent private/domain/mind/casual/city-strategy-review.mjs private/site/mind/app/casual/city-strategy-review.mjs
           cmp --silent private/domain/mind/casual/rail-strategy-review.mjs private/site/mind/app/casual/rail-strategy-review.mjs
           cmp --silent private/domain/mind/casual/bureau-strategy-review.mjs private/site/mind/app/casual/bureau-strategy-review.mjs
+          cmp --silent private/domain/mind/casual/garden-strategy-review.mjs private/site/mind/app/casual/garden-strategy-review.mjs
           cmp --silent private/domain/mind/casual/cognitive-guides.v1.json private/site/scripts/content/cognitive-guides.v1.json
           cmp --silent private/domain/learning-journey/career-review.mjs private/site/study/services/career-review.mjs
           cmp --silent private/domain/learning-journey/career-vacancy-preparation.mjs private/site/study/services/career-vacancy-preparation.mjs
