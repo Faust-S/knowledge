@@ -18,13 +18,14 @@ PROBE = {"passed": True, "responseFormatSha256": HASH, "replySha256": HASH}
 
 def exchange(step):
     return {"step": step, "sent": True, "replySha256": HASH,
+            **({"canvasBound": True} if step in gate.drawing_steps else {}),
             "responseModel": MODEL, "responseSchemaSha256": HASH,
             "responseFormatSha256": HASH, "schemaConformant": True,
             "finishReason": "stop"}
 
 
 def report(mode, cases):
-    return {"model": MODEL, "assistantVersion": "1.1.74", "mode": mode,
+    return {"model": MODEL, "assistantVersion": "1.1.74", "mode": mode, "drawingBounds": "canvas",
             "responseFormat": "json_schema", "browserExecuted": False,
             "seed": 42, "temperature": 0.2, "maxTokens": 4096,
             "autonomousArtwork": False, "schemaProbe": copy.deepcopy(PROBE),
@@ -235,6 +236,24 @@ class SummaryTests(unittest.TestCase):
         self.check_report(data,False)
         data=painting()
         data["cases"][0]["exchanges"][0]["techniqueId"]="sky-ramp"
+        self.check_report(data,False)
+
+    def test_canvas_binding_is_required_for_actual_drawing(self):
+        for make in (commands,painting):
+            data=make()
+            self.assertIn('"canvasBound":true',self.check_report(data))
+            row=next(r for r in data["cases"][0]["exchanges"] if r["step"] in gate.drawing_steps)
+            row["canvasBound"]=False
+            self.check_report(data,False)
+            del row["canvasBound"]
+            self.check_report(data,False)
+
+    def test_canvas_mode_and_non_drawing_binding(self):
+        data=painting()
+        data["drawingBounds"]="generic"
+        self.check_report(data,False)
+        data=critiques()
+        data["cases"][0]["exchanges"][0]["canvasBound"]=True
         self.check_report(data,False)
 
     def test_incomplete_painting_not_counted_as_success(self):

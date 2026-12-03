@@ -31,12 +31,17 @@ def probe_report(path):
         passed=False
     emit("D09_SCHEMA_PROBE",{"passed":passed})
     assert passed
+drawing_steps={"stage-"+str(i) for i in range(1,6)}|{"refine","guided-refine"}
 def exchange(row):
     assert row["step"] in steps
+    if row["step"] in drawing_steps and row.get("sent") is True:
+        assert row.get("canvasBound") is True
+    elif row["step"] not in drawing_steps:
+        assert "canvasBound" not in row
     shape=row.get("structure") or {}
     reply_verified=digest(row.get("replySha256")) and row.get("responseModel")==os.environ["MODEL_ALIAS"]
     schema_bound=digest(row.get("responseSchemaSha256")) and digest(row.get("responseFormatSha256"))
-    return {"step":row["step"],"retryIndex":row.get("retryIndex",0),"replyVerified":reply_verified,"schemaBound":schema_bound,
+    return {"step":row["step"],"retryIndex":row.get("retryIndex",0),"replyVerified":reply_verified,"schemaBound":schema_bound,"canvasBound":flag(row.get("canvasBound")),
             "schemaConformant":flag(row.get("schemaConformant")),
             "finish":enum(row.get("finishReason"),{"stop","length","tool_calls","content_filter","function_call"}),
             "failureKind":enum(row.get("failureKind"),failures) if row.get("failureKind") else None,"httpStatus":count(row.get("httpStatus")),"sent":flag(row.get("sent")),
@@ -138,6 +143,7 @@ def summary(path,mode):
     data=read(path)
     assert data["model"]==os.environ["MODEL_ALIAS"] and data["assistantVersion"]=="1.1.74"
     assert data["mode"]==mode and data["responseFormat"]=="json_schema" and data["browserExecuted"] is False and data["seed"]==42
+    assert data.get("drawingBounds")=="canvas"
     assert data["temperature"]==0.2 and data["maxTokens"]==4096 and probe_ok(data.get("schemaProbe"))
     cases=data["cases"]
     expected_ids=command_expected if mode=="command-diagnostic" else expected if mode=="diagnostic" else {"station-night":True}
