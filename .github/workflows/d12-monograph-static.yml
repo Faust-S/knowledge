@@ -57,7 +57,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-monograph-static","workflow")
           require(r["prepared_sha"]==prepared,"prepared-sha")
-          require(r["inputs"]=={"site_sha":"703c856283d7589e0a35b28a9dcb54d86db3f610","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
+          require(r["inputs"]=={"site_sha":"d089a18c0d49c23eab6166f406634a2d49654279","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
           print("CI_REQUEST=PASS")
           PY
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: 703c856283d7589e0a35b28a9dcb54d86db3f610
+          ref: d089a18c0d49c23eab6166f406634a2d49654279
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -77,7 +77,7 @@ jobs:
           bun-version: latest
       - name: Exact source and dependency identity
         run: |
-          test "$(git rev-parse HEAD)" = '703c856283d7589e0a35b28a9dcb54d86db3f610'
+          test "$(git rev-parse HEAD)" = 'd089a18c0d49c23eab6166f406634a2d49654279'
           test -f scripts/check-monograph-study.test.mjs
           bun install --frozen-lockfile > "$RUNNER_TEMP/monograph-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
@@ -202,6 +202,7 @@ jobs:
           check(roots[0].querySelectorAll(".mono-growth-track button").length===8,"growth-ladder");
           check(roots[0].querySelectorAll(".mono-personal-scene,.mono-index-atlas,.mono-evidence-scene").length===0,"overview-no-experiments");
           check(roots[1].querySelectorAll(".mono-field-picker button").length===8,"field-picker");
+          check(roots[1].querySelectorAll(".mono-flags input[type=checkbox]").length===8,"independent-event-bases");
           check(roots[1].querySelectorAll(".mono-projection-verdicts > div").length===4,"subject-verdicts");
           check(roots[1].querySelectorAll(".mono-layer").length===4,"projection-layers");
           check(roots[1].querySelector(".mono-projection-space svg"),"projection-graph");
@@ -221,11 +222,11 @@ jobs:
           check(roots[4].querySelectorAll('[data-evidence-index="portability"] details input[type=range]').length===7,"portability-weights");
           check(roots[2].querySelectorAll('[data-research-experiment="accepted-work"] input[type=range]').length===4,"accepted-work-controls");
           check(roots[2].querySelectorAll('[data-research-experiment="accepted-work"] input[type=checkbox]').length===1,"accepted-work-comparable");
-          check(roots[3].querySelectorAll('[data-research-experiment="operator-lifecycle"] input[type=range]').length===4,"operator-lifecycle-controls");
-          check(roots[4].querySelectorAll('[data-research-experiment="exit-plan"] .mono-evidence-criteria input[type=range]').length===4,"exit-partition-controls");
+          check(roots[3].querySelectorAll('[data-research-experiment="operator-lifecycle"] input[type=range]').length===5,"operator-lifecycle-controls");
+          check(roots[4].querySelectorAll('[data-research-experiment="exit-plan"] .mono-evidence-criteria input[type=range]').length===5,"exit-partition-controls");
           check(roots[4].querySelectorAll('[data-research-experiment="exit-plan"] details input[type=range]').length===6,"exit-cost-controls");
           check(roots[4].querySelectorAll('[data-research-experiment="exit-plan"] input[type=checkbox]').length===1,"exit-authority");
-          check(roots[4].querySelectorAll('[data-research-experiment="exit-plan"] .mono-personal-presets button').length===4,"exit-presets");
+          check(roots[4].querySelectorAll('[data-research-experiment="exit-plan"] .mono-personal-presets button').length===5,"exit-presets");
           for(const [i,selector] of [[1,"evidence"],[2,"accepted-work"],[3,"operator-lifecycle"],[4,"exit-plan"],[5,"income"],[6,"network"],[7,"institution"],[8,"delegation"],[9,"corporate-memory"],[10,"rights"],[11,"maturity"],[12,"pilot"]]){
             check(roots[i].querySelectorAll('[data-research-experiment="'+selector+'"]').length===1,"unique-experiment-"+selector);
           }
