@@ -469,22 +469,7 @@ jobs:
           $report = Join-Path $env:RUNNER_TEMP 'd04-native-answer-private.json'
           python (Join-Path $site 'qualification/run-d04-native-answer-qualification.py') --agent $agent --assistant $assistant --report $report *> $log
           $rc = $LASTEXITCODE
-          Get-Content -LiteralPath $log | Where-Object { $_ -cmatch '^D04_MODEL_(WEIGHTS=VERIFIED|GENERATED=[0-9]+/17|REFERENCES_MATCH=[0-9]+|REFERENCE_MISMATCH=[0-9]+|NO_REFERENCES=[0-9]+|EMPTY=[0-9]+|SEMANTIC_REVIEW=NOT_REVIEWED|PRODUCT_ACCEPTED=false|NATIVE=FAIL|PLAN=PASS|SOURCE_ENCODING=(EXACT|CRLF_CHECKOUT)|STAGE=(ARGUMENTS|PLAN|ENVIRONMENT|AGENT_IMPORT|AGENT_CORE|RUNTIME_INSTALL|MODEL_DOWNLOAD|MODEL_BINDING|PROVIDER_READY|FOLLOWUP|INVOKE|IDENTITY|INSPECT|REPORT)|FAILURE_STAGE=(ARGUMENTS|PLAN|ENVIRONMENT|AGENT_IMPORT|AGENT_CORE|RUNTIME_INSTALL|MODEL_DOWNLOAD|MODEL_BINDING|PROVIDER_READY|FOLLOWUP|INVOKE|IDENTITY|INSPECT|REPORT)|FAILURE_KIND=[A-Z_]{1,40}|TURN_FAILURE=[A-Z_]{1,30}:[A-Z_]{1,40})
-          if ($rc -ne 0) { exit $rc }
-          if (-not (Test-Path -LiteralPath $report -PathType Leaf)) { throw 'D04_MODEL_REPORT_MISSING' }
-          Write-Output 'D04_MODEL_REAL_NATIVE_GENERATION=PASS'
-          Write-Output 'D04_MODEL_BROWSER=NOT_RUN'
-      - name: Erase private test inputs and reports
-        if: always()
-        run: |
-          foreach ($name in @('d04-native-install.log','d04-native-answer.log','d04-native-answer-private.json')) {
-            $path = Join-Path $env:RUNNER_TEMP $name
-            if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
-          }
-          $private = Join-Path $env:GITHUB_WORKSPACE 'd04-private'
-          if (Test-Path -LiteralPath $private) { Remove-Item -LiteralPath $private -Recurse -Force }
-          Write-Output 'D04_MODEL_PUBLIC_TRANSCRIPTS=NONE'
- }
+          Get-Content -LiteralPath $log | Where-Object { $_ -cmatch '^D04_MODEL_(WEIGHTS=VERIFIED|GENERATED=[0-9]+/17|REFERENCES_MATCH=[0-9]+|REFERENCE_MISMATCH=[0-9]+|NO_REFERENCES=[0-9]+|EMPTY=[0-9]+|SEMANTIC_REVIEW=NOT_REVIEWED|PRODUCT_ACCEPTED=false|NATIVE=FAIL|PLAN=PASS|SOURCE_ENCODING=(EXACT|CRLF_CHECKOUT)|STAGE=(ARGUMENTS|PLAN|ENVIRONMENT|AGENT_IMPORT|AGENT_CORE|RUNTIME_INSTALL|MODEL_DOWNLOAD|MODEL_BINDING|PROVIDER_READY|FOLLOWUP|INVOKE|IDENTITY|INSPECT|REPORT)|FAILURE_STAGE=(ARGUMENTS|PLAN|ENVIRONMENT|AGENT_IMPORT|AGENT_CORE|RUNTIME_INSTALL|MODEL_DOWNLOAD|MODEL_BINDING|PROVIDER_READY|FOLLOWUP|INVOKE|IDENTITY|INSPECT|REPORT)|FAILURE_KIND=[A-Z_]{1,40}|TURN_FAILURE=[A-Z_]{1,30}:[A-Z_]{1,40})$' }
           if ($rc -ne 0) { exit $rc }
           if (-not (Test-Path -LiteralPath $report -PathType Leaf)) { throw 'D04_MODEL_REPORT_MISSING' }
           Write-Output 'D04_MODEL_REAL_NATIVE_GENERATION=PASS'
