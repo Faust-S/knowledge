@@ -1,0 +1,128 @@
+name: D05 engineering audit addressed source qualification
+on:
+  push:
+    branches:
+      - 'ci/once/d05-engineering-audit-addressed-source/*'
+    paths:
+      - '.github/ci-requests/d05-engineering-audit-addressed-source.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d05-engineering-audit-addressed-source
+  cancel-in-progress: false
+jobs:
+  admission:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate deliberate request
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-engineering-audit-addressed-source --profile 0.4.0-engineering-audit-addressed-source --revision site=1b63d55e1b913f7b19bb17eb2637c3f8aa1b9baf --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
+  source:
+    needs: admission
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/cehovod.ru
+          ref: 1b63d55e1b913f7b19bb17eb2637c3f8aa1b9baf
+          path: site
+          fetch-depth: 256
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/cehovod
+          ref: a0d857e7cd312b9b8953722318cb1e50a8b3bade
+          path: domain
+          fetch-depth: 1
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify immutable revisions and exact subject mirrors
+        run: |
+          set -euo pipefail
+          test "$(git -C site rev-parse HEAD)" = "1b63d55e1b913f7b19bb17eb2637c3f8aa1b9baf"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "cb9a54a803c4b170777fbed27be426cceb787585"
+          test "$(git -C domain rev-parse HEAD)" = "a0d857e7cd312b9b8953722318cb1e50a8b3bade"
+          test "$(git -C domain rev-parse 'HEAD^{tree}')" = "9ee50271b05c85cfad56607ada4acdd54ec2038f"
+          test "$(git -C site rev-parse HEAD~2)" = "9c7ffcf0bee4f4cc971773110640cc79a90fbbe3"
+          python3 - <<'PY'
+          import subprocess
+          expected=set(["scripts/audit-cehovod-product.mjs","scripts/lib/publish-comments.mjs","scripts/lib/release-hygiene-verdict.mjs","scripts/lib/release-hygiene-verdict.test.mjs","src/data/article-catalog.ts","src/data/materials.test.ts","src/data/materials.ts"])
+          actual=set(subprocess.check_output(["git","-C","site","diff","--name-only","HEAD~2","HEAD"],text=True).splitlines())
+          assert actual==expected,"D05_ENGINEERING_DELTA_MISMATCH"
+          print("D05_ENGINEERING_DELTA_PASS",len(actual))
+          PY
+          for path in src/lib/{production-basis,production-basis-labels,production-basis.test,order-route,order-route.test,order-readiness,order-readiness.test,production-order,production-order.test,capacity-finance,capacity-finance.test,version-manifest,operation-execution,cooperation-facts,cooperation-facts.test,production-economics,production-economics.test,production-cost-allocation,production-cost-allocation.test,production-cost-allocation-review,production-cost-allocation-review.test,production-cost-allocation-result,production-cost-allocation-result.test,production-allocation-portfolio,production-allocation-portfolio.test,production-realization,production-realization.test,production-fulfillment,production-fulfillment.test,production-fulfillment-result,production-fulfillment-result.test,production-fulfillment-portfolio,production-fulfillment-portfolio.test,production-cost-readback,production-input-draft,production-input-draft.test}.ts; do
+            cmp -s "site/$path" "domain/$path"
+          done
+          cmp -s domain/models/assistant-skills.json site/public/assets/cehovod-assistant-skills.json
+          cmp -s domain/src/lib/iwps/registry-snapshot.generated.json site/src/lib/iwps/registry-snapshot.generated.json
+          cmp -s domain/src/lib/iwps/inventory.generated.md site/src/lib/iwps/inventory.generated.md
+          cmp -s domain/src/lib/iwps/schemas/production-input-draft.schema.json site/src/lib/iwps/schemas/production-input-draft.schema.json
+          cmp -s domain/src/lib/iwps/schemas/production-cost-allocation.schema.json site/src/lib/iwps/schemas/production-cost-allocation.schema.json
+          cmp -s domain/src/lib/iwps/schemas/production-fulfillment-fact.schema.json site/src/lib/iwps/schemas/production-fulfillment-fact.schema.json
+          cmp -s domain/src/lib/iwps/object-types.ts site/src/lib/iwps/object-types.ts
+          node -e 'const fs=require("fs");const p=JSON.parse(fs.readFileSync("site/runtime/t3-platform/0.4.0/domain-skills.json"));const r=JSON.parse(fs.readFileSync("site/runtime/t3-platform/0.4.0/release.json"));if(p.sourceCommit!=="a0d857e7cd312b9b8953722318cb1e50a8b3bade"||r.sourceCommit!=="55bce290ae6ae46504ce3952112d9ec80792b2a3"||r.archiveSha256!=="808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964")process.exit(1);'
+          echo D05_ECONOMICS_EXACT_MIRRORS_PASS
+      - name: Install locked dependencies
+        working-directory: site
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund >"$RUNNER_TEMP/d05-economics-install.log" 2>&1 || { echo D05_ECONOMICS_INSTALL_FAIL; exit 1; }
+          echo D05_ECONOMICS_INSTALL_PASS
+      - name: Verify generated files and exact source without browser or full build
+        working-directory: site
+        run: |
+          set -euo pipefail
+          npm run prepare:static >"$RUNNER_TEMP/d05-economics-generate.log" 2>&1 || { echo D05_ENGINEERING_GENERATE_FAIL; exit 1; }
+          cmp -s ../domain/src/lib/iwps/registry-snapshot.generated.json src/lib/iwps/registry-snapshot.generated.json
+          cmp -s ../domain/src/lib/iwps/inventory.generated.md src/lib/iwps/inventory.generated.md
+          failed=0
+          for gate in verify:generated typecheck; do
+            code=0
+            npm run "$gate" >"$RUNNER_TEMP/d05-economics-$gate.log" 2>&1 || code=$?
+            if [ "$code" -ne 0 ]; then
+              echo "D05_ENGINEERING $gate FAIL"
+              grep -Eo '(src|scripts)/[A-Za-z0-9_./$-]+\.tsx?\([0-9]+,[0-9]+\): error TS[0-9]+' "$RUNNER_TEMP/d05-economics-$gate.log" | sort -u | head -40 || true
+              failed=1
+            else echo "D05_ENGINEERING $gate PASS"; fi
+          done
+          node --check scripts/audit-cehovod-product.mjs
+          code=0
+          node --test scripts/lib/publish-comments.test.mjs scripts/lib/release-hygiene-verdict.test.mjs >"$RUNNER_TEMP/d05-economics-hygiene.log" 2>&1 || code=$?
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d05-economics-hygiene.log" || true
+          if [ "$code" -ne 0 ]; then failed=1; echo D05_ENGINEERING_HYGIENE_FAIL; else echo D05_ENGINEERING_HYGIENE_PASS; fi
+          code=0
+          report="$RUNNER_TEMP/d05-economics-materials.json"
+          npx --no-install vitest run src/data/materials.test.ts src/lib/terminology.test.ts src/lib/seo.test.ts src/site-routes.test.ts src/static-checks-contract.test.ts --reporter=json --outputFile="$report" >"$RUNNER_TEMP/d05-economics-materials.log" 2>&1 || code=$?
+          REPORT="$report" node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const report=JSON.parse(fs.readFileSync(process.env.REPORT,"utf8"));
+          console.log("D05_ENGINEERING_TEST_COUNTS",JSON.stringify({total:report.numTotalTests,passed:report.numPassedTests,failed:report.numFailedTests,pending:report.numPendingTests}));
+          for(const suite of report.testResults??[]){
+            const rows=suite.assertionResults??[];
+            console.log("D05_ENGINEERING_SUITE",JSON.stringify({file:suite.name.split("/site/").at(-1),total:rows.length,passed:rows.filter(r=>r.status==="passed").length,failed:rows.filter(r=>r.status==="failed").length}));
+            for(const [i,row] of rows.entries())if(row.status==="failed"){
+              const loc=(row.failureMessages??[]).flatMap(v=>Array.from(String(v).matchAll(/(?:src\/)[a-zA-Z0-9_./-]+\.tsx?:[0-9]+:[0-9]+/g),m=>m[0])).slice(0,5);
+              console.log("D05_ENGINEERING_FAILED_LOCATION",JSON.stringify({index:i+1,locations:loc}));
+            }
+          }
+          JS
+          if [ "$code" -ne 0 ]; then failed=1; fi
+          test "$failed" = 0
+          echo D05_ENGINEERING_ADDRESSED_SOURCE_PASS
+      - name: Destroy disposable checkouts and private logs
+        if: always()
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/domain" "$RUNNER_TEMP"/d05-economics-*
