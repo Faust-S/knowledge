@@ -34,33 +34,33 @@ jobs:
           mkdir -p "$RUNNER_TEMP/d06-delivery-private" "$RUNNER_TEMP/d06-delivery-upload"
           cat > "$RUNNER_TEMP/d06-delivery-private/recipient.pem" <<'PEM'
           -----BEGIN CERTIFICATE-----
-          MIIEITCCAomgAwIBAgIUNEyALb6jpvtodYh8OZGbeJZuRpMwDQYJKoZIhvcNAQEL
-          BQAwIDEeMBwGA1UEAwwVRDA2LWRlbGl2ZXJ5LTIwMjYxMjAzMB4XDTI2MTIwMzIw
-          MjQwOVoXDTI2MTIwNTIwMjQwOVowIDEeMBwGA1UEAwwVRDA2LWRlbGl2ZXJ5LTIw
-          MjYxMjAzMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAyU8sscMUIrNn
-          /LdpFDfoCevgqTuX1t10gTrnJDjWxzcXog9Dr8Bjp3LZmiL1SgiUWkJpxpnymJCN
-          sGex/LimqTNQ6OJNannZy+v9xqGtUTc6ZEn4sa5CkW3oeBguRwEMZ/pQEP2WFuMf
-          Qrq0AhTRHc1HvVSLQJJn6JWE/o8I/G8Mx8fXMsBEVuqO+XTnac5Tss5nYSvmn1ZL
-          suQAHgVm71DRK0K1j0aa+M1t81CqUDk05I7C+ESj1J78K47QzOF3SfsvR3xDmW3O
-          Gj7nwJk2GOIuoKaftoOnDlLrwERZ0p/U8wx3XAFswNnxXHyXaaRNQVpma2SUoAuj
-          87JiI36zdJVpaJPon/UiAOHsBYYAVq1eh9J0WUKFicjXpNpn7vYpQP4F2vS02l4k
-          7UeAHUqb5GwZETq9I5muAScy5Eo89uq6EQqBvCDp9QoNhVe3t0jdVoqOwHWf+myJ
-          o19pXKtDB8cdroQBsASwXjCf4/PWWW+cd+tThdt7TMRLEqHiOkvtAgMBAAGjUzBR
-          MB0GA1UdDgQWBBSDs4AibfypvypWhmsxAGfl5+wQnTAfBgNVHSMEGDAWgBSDs4Ai
-          bfypvypWhmsxAGfl5+wQnTAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUA
-          A4IBgQBAXsoUmjLZuFmM3wHkErifDxwIpgUNh7kgOMptVOuwxRBemv1+fkSIFi8x
-          0fyPm8fCWmqurLoNBPYzZxP40Z5lHhOi1FQr9oPteE1Q+RzVPvBM7YxzNE5iNv9b
-          xfnfNecGFB+8+fVA74MUMPQGbUl6YRD02Owdz/InTJ8bmzo6/8MbYpE4MYOAeh1/
-          pAkonuh2mma7Jq1yiPmIBRziTC6aJFAVb+8QaVGTovsFDxmx2rK1Afac7S3BWWDn
-          iFJcnU4setOQoujbXfzoXjF7aGX4Q5U7x4bLRqADR/ROCXCRh2N1uIzIEDYTWQSh
-          avEiE9NTTWbgxcSDKYyby9Eyjx2PlbsysBP0uiJ4nQS2sLCCBtMX/iJTkvDVWe6a
-          ekDOZnHxqHXgRX6imXKLxm5n6KfpSJ2eQnwHqHIYNldvnWfNH2SdwYId1Pxo3Yzs
-          P/brLFyQH9NzNH+zSjXnZU9w8FzOTs3yNQp+Aa9vNShfmyBAoEUsdB/OCyE7gPIU
-          5MKlfgg=
+          MIIEMzCCApugAwIBAgIUGT8SsJfNTAcQjw6CJ403rrclnVswDQYJKoZIhvcNAQEL
+          BQAwKTEnMCUGA1UEAwweRDA2LWRlbGl2ZXJ5LXJlY292ZXJ5LTIwMjYxMjA0MB4X
+          DTI2MTIwMzIxMDkxMloXDTI2MTIwNjIxMDkxMlowKTEnMCUGA1UEAwweRDA2LWRl
+          bGl2ZXJ5LXJlY292ZXJ5LTIwMjYxMjA0MIIBojANBgkqhkiG9w0BAQEFAAOCAY8A
+          MIIBigKCAYEArZ1nmGqH5zSzXFj1O23VOMbxOBk3M1LjllC6e+MXEsyccmzWxbnK
+          mJzrzphiu368Dz+cWBfPkep1OOpTjdEWAExKYoQCE7FqMnauQswkMlU0fRKfYD5Z
+          TylMHYXhxABBLcg2oZMMnpxvxIgqPfrXxCPqXN0dNzX32tdCtD188j8YtTJcnC5A
+          XX6RudBAjSQoUydpLvU7VLXnuQ2HeqXhVDfA6uqeVW6oYsrwqougq32AGqXv5hTG
+          VMYY21qPPPspXHL4wwbWTvV4HP881XZNYIzz+HNHrw9WA4vPq6b0rmZiyOY52LAP
+          KDq7lnipMBX53wrIHf5JOIrqbh6QcoZoOAiGRhRXOOJtswVgDjEdeq8k1+HuoYkm
+          bJSyl5jUuQHdUOX5npIHV3sX7QN703iQ3ZFGqSR0lrmSwUMsahQEXykjqh5dINnk
+          uPn+uQZeWVbWUb6AqAL2Hm5PxotO2sA663m9WC5Thf1elm5H1jSxrdNuPx7lyS7H
+          AhyV+Wu1Ih2xAgMBAAGjUzBRMB0GA1UdDgQWBBRnv9oNkoAa7j2jtKPfrYfLPAdd
+          8DAfBgNVHSMEGDAWgBRnv9oNkoAa7j2jtKPfrYfLPAdd8DAPBgNVHRMBAf8EBTAD
+          AQH/MA0GCSqGSIb3DQEBCwUAA4IBgQAWMi0Yo62KT2Q177zswCWIDlHweJPcFvIR
+          CguHWChiI2K3e6e2bSsN1KbmhRoj5FNDPbD9nhZnHRDNkpurx1m9Ui3t+Z2zLQhr
+          B1z1diwgXGQAP3HYZbAYMgtdVnFFV229H0H85qiMxC2oCAfcsFCP4aoWH2N8Wvtj
+          KDhlnggZwjPTme1/U/UT3VYaBuPeimpzxnGu65d5UOYczihyIzjyVcR10RWq2co2
+          0giRIoqtRin/j7sonhiCVVPWLBIMKj036/dm2m8sXnMswoDp1w0vDUAasGw8Lf0A
+          vs8rcKzzJd3dttSfdMcbIuOWZP5N9Tn6IDvP+fNtniChj60wVs8nCthAZHjFbbp1
+          Lc2obKA7zZxi44g2vwmJFHMtnKk1CuPn6bkU3nbQo0C1Du/iBfcVf3jP1MPIxsX5
+          shd+pUabSdOSv4TZGZHeIn/6s7UFOjVPIfVmyVLhf4ZwcCVB4Kp7SuY1Ll1zIB0k
+          1M3CXY7TpyxPabei4Zhjzzsz8k1uiWI=
           -----END CERTIFICATE-----
           PEM
           actual="$(openssl x509 -in "$RUNNER_TEMP/d06-delivery-private/recipient.pem" -outform DER | sha256sum | cut -d' ' -f1)"
-          test "$actual" = 7cbc6fc3d372b299b9873b0b524aae580a337cf1dee3016e0c63be5a2ee5dfe4
+          test "$actual" = d8306f3a6da0e9554dc5e958a9395d1a029801b2c8036765935f5b4b780df472
           echo D06_DELIVERY_RECIPIENT=PASS
       - uses: actions/checkout@v4
         with:
