@@ -1,0 +1,7 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "5e58e05168e9c5ced070894f16d81c31390a80ca",
+  "domain_sha": "9de9bd265b6995c78cfea27901120515e9c97a37",
+  "profile": "Q17_NATIVE_SUPPLYNETPY",
+  "reason": "Original public dependency unavailable locally"
+}
