@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-engineering-dependency-candidate",
+  "prepared_sha": "226c4084455d5f989533b413bca78f9ddce5033b",
+  "profile": "0.4.0-engineering-dependency-candidate",
+  "revisions": {
+    "site": "2a5cf1543ec8cf4764fa081d400dcb886bfd7a70"
+  }
+}
