@@ -16,12 +16,10 @@ jobs:
     permissions:
       contents: read
     env:
-      SITE: 'c69ded21bde6b1bd84adddbef46171e6f88fd34f'
-      SITE_TREE: '62dd77587ff69f826970f10dc7befe1acaa7603d'
-      OWNER: '4df21492e6fd92d40f483b553e2a968f455dd7b1'
-      OWNER_TREE: 'ad5be3ca41d55868c46bfa5e7487777fe7e0c9b7'
-      PAYMENT_OWNER: '4f04b4480edd96dde2c8e4e6dc6214155625b0fb'
-      PAYMENT_OWNER_TREE: 'b9bdf2b782b4725748ce016eec4a0eddcfd8f4b1'
+      SITE: '6fac03d1351ff703860910f58c86a0e73ada41b9'
+      SITE_TREE: 'cb156a18db49932f9fe3a051a21a588a092017f1'
+      OWNER: 'aa252933664ee6245b69bce99524b34db52c27e6'
+      OWNER_TREE: 'e2bcb9fa56fc5db3e443256eacc07094b50dc4d4'
       CORE: '55bce290ae6ae46504ce3952112d9ec80792b2a3'
       CORE_TREE: 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
       ASSISTANT: 'c9d83058f0b84f150379038819f3db7c680ce537'
@@ -42,23 +40,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: 'c69ded21bde6b1bd84adddbef46171e6f88fd34f'
+          ref: '6fac03d1351ff703860910f58c86a0e73ada41b9'
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod
-          ref: '4df21492e6fd92d40f483b553e2a968f455dd7b1'
+          ref: 'aa252933664ee6245b69bce99524b34db52c27e6'
           token: ${{ secrets.DOMEN }}
           path: private/domain
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/komplektovod
-          ref: '4f04b4480edd96dde2c8e4e6dc6214155625b0fb'
-          token: ${{ secrets.DOMEN }}
-          path: private/payment-owner
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
@@ -81,8 +72,6 @@ jobs:
           test "$(git -C private/site rev-parse HEAD^{tree})" = "$SITE_TREE"
           test "$(git -C private/domain rev-parse HEAD)" = "$OWNER"
           test "$(git -C private/domain rev-parse HEAD^{tree})" = "$OWNER_TREE"
-          test "$(git -C private/payment-owner rev-parse HEAD)" = "$PAYMENT_OWNER"
-          test "$(git -C private/payment-owner rev-parse HEAD^{tree})" = "$PAYMENT_OWNER_TREE"
           test "$(git -C private/site rev-parse HEAD:package.json)" = 'e5696251fbf396255ebf77d2244d4660964c04ff'
           test "$(git -C private/site rev-parse HEAD:package-lock.json)" = '8fbb85a72fc9330f8a84b6ec23a29b3db645f41c'
           test "$(git -C private/assistant rev-parse HEAD)" = "$ASSISTANT"
@@ -242,13 +231,13 @@ jobs:
           node "$GITHUB_WORKSPACE/pipeline/.github/d06/check-clean-subject.mjs"
           echo D06_Q_CURRENT_SOURCE_PINS=PASS
           for name in commercial-offer offer-payment-journal; do
-            test "$(git rev-parse "HEAD:src/schemas/komplektovod/$name.schema.json")" = "$(git -C "$GITHUB_WORKSPACE/private/payment-owner" rev-parse "HEAD:src/schemas/komplektovod/$name.schema.json")"
+            test "$(git rev-parse "HEAD:src/schemas/komplektovod/$name.schema.json")" = "$(git -C "$GITHUB_WORKSPACE/private/domain" rev-parse "HEAD:src/schemas/komplektovod/$name.schema.json")"
           done
           for module in offer-payment-schedule offer-payment-actuals offer-payment-journal-contract offer-payment-source acquisition-payment-calendar monthly-payment-series; do
-            test "$(git rev-parse "HEAD:t2-site-module/komplektovod/$module.ts")" = "$(git -C "$GITHUB_WORKSPACE/private/payment-owner" rev-parse "HEAD:model/$module.ts")"
+            test "$(git rev-parse "HEAD:t2-site-module/komplektovod/$module.ts")" = "$(git -C "$GITHUB_WORKSPACE/private/domain" rev-parse "HEAD:model/$module.ts")"
           done
           echo D06_Q_PAYMENT_PROJECTION=PASS
-          echo D06_PREVIOUS_ENGINEERING_RUN=47109384710
+          echo D06_PREVIOUS_ENGINEERING_RUN=47119089694
       - name: Verify canonical skill projection and released platform
         working-directory: private/site
         shell: bash
@@ -258,6 +247,8 @@ jobs:
           for file in src/rules/operating-budget.ts src/rules/maintenance-plan.ts scripts/test-operating-budget.mjs scripts/test-maintenance-plan.mjs src/rules/acquisition-source-binding.ts scripts/test-received-candidate-comparison.mjs; do
             cmp -s "$file" "$GITHUB_WORKSPACE/private/domain/$file"
           done
+          run_stage OWNER_SKILL_AUTHORING bash -c 'cd "$GITHUB_WORKSPACE/private/domain" && node scripts/d06-skill-authoring.mjs check'
+          IWXA_ORIGINAL_ASSISTANT_ROOT="$GITHUB_WORKSPACE/private/assistant/browser-local-inference/domain-assistant" run_stage OWNER_SKILL_RUNTIME bash -c 'cd "$GITHUB_WORKSPACE/private/domain" && node scripts/test-assistant-skills.mjs'
           run_stage OWNER_PROJECTION node scripts/d06-assistant-skills.mjs import "$GITHUB_WORKSPACE/private/domain" "$OWNER"
           run_stage SKILLS npm run --silent t3:skills:check
           run_stage RELEASE npm run --silent t3:verify-platform -- "$RUNNER_TEMP/d06-platform.zip"
@@ -289,7 +280,7 @@ jobs:
               sys.exit(1)
           PY
           done
-          run_stage PAYMENT_DOMAIN bash -c 'cd "$GITHUB_WORKSPACE/private/payment-owner" && node --experimental-strip-types --test tests/offer-payment-schedule.test.mjs tests/offer-payment-actuals.test.mjs tests/offer-payment-journal-contract.test.mjs tests/offer-payment-source.test.mjs tests/acquisition-payment-calendar.test.mjs tests/monthly-payment-series.test.mjs'
+          run_stage PAYMENT_DOMAIN bash -c 'cd "$GITHUB_WORKSPACE/private/domain" && node --experimental-strip-types --test tests/offer-payment-schedule.test.mjs tests/offer-payment-actuals.test.mjs tests/offer-payment-journal-contract.test.mjs tests/offer-payment-source.test.mjs tests/acquisition-payment-calendar.test.mjs tests/monthly-payment-series.test.mjs'
       - name: Complete exact static product gate
         working-directory: private/site
         shell: bash
