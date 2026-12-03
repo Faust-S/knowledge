@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "8913ba5218aab19388b2228a9ea641caf129df38",
+  "inputs": {
+    "site_sha": "be987e2b40adb07b916dec09f1ff27c700619468",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify standalone VLO reconstruction and version labels, direct scholarly exposition, unchanged dissertation source and scientific calculation contracts."
+}
