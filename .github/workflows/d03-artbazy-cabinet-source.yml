@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/66b9f2b3dcafabf9000c30d6a6c2e3fe1c0c525c-nav-types-gate'
+      - 'ci/once/d03-artbazy-cabinet-source/84d0101bc01811e29bd3d3745de8ed8c9e805706-nav-types-gate'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -13,10 +13,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: 66b9f2b3dcafabf9000c30d6a6c2e3fe1c0c525c
-      SITE_TREE: 2bbf2d4ec3812920f49032bb7d46f1a9d5847ed2
-      SUBJECT_PIN: 9b76d07b701cf72d4b54ca22968b7bfd1c965a14
-      SKILLS_PIN: d1a27f9cc344ff0a509bdf0f25c730d77e99fb11
+      SITE_PIN: 84d0101bc01811e29bd3d3745de8ed8c9e805706
+      SITE_TREE: e80f57266f76c94901e1acfbc62fce6be990f1fb
+      SUBJECT_PIN: f675517f8b62a91592e5a164ecbfd576b10fcaec
+      SKILLS_PIN: b5ae799cc165c8e8133515b9c243d8cca98dcb06
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       D10_PIN: 196cf5eef40c1a1b81a10c53ff005a9fd170838a
       D10_PLAN_PIN: 67d609b5fc65e8bd4df4db8a557233261771b3b6
@@ -54,7 +54,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 66b9f2b3dcafabf9000c30d6a6c2e3fe1c0c525c
+          ref: 84d0101bc01811e29bd3d3745de8ed8c9e805706
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -80,7 +80,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 9b76d07b701cf72d4b54ca22968b7bfd1c965a14
+          ref: f675517f8b62a91592e5a164ecbfd576b10fcaec
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -173,7 +173,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: d1a27f9cc344ff0a509bdf0f25c730d77e99fb11
+          ref: b5ae799cc165c8e8133515b9c243d8cca98dcb06
           token: ${{ secrets.DOMEN }}
           path: private-assistant-skills
           sparse-checkout: models
