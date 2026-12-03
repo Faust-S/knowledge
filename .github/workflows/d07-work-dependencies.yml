@@ -1,10 +1,10 @@
-name: D07 engineering security and complete regression
+name: D07 qualified archive and editorial diagnostics
 on:
   push:
     branches:
-      - 'ci/once/d07-engineering-r10/d3c4def965efb47d2575aa2a1708655dca22bf09'
+      - 'ci/once/d07-release-archive-r11/d3c4def965efb47d2575aa2a1708655dca22bf09'
     paths:
-      - '.github/ci-requests/d07-engineering-r10-d3c4def9.json'
+      - '.github/ci-requests/d07-release-archive-r11-d3c4def9.json'
 permissions:
   contents: read
 concurrency:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-engineering-r10-d3c4def9.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-release-archive-r11-d3c4def9.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-engineering-r10-d3c4def9.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-release-archive-r11-d3c4def9.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 complete qualification after lifecycle proof guard regression alignment","site":"d3c4def965efb47d2575aa2a1708655dca22bf09","domain":"5ff402ef993d72f5765950994c1cce0e45f3461b","siteTree":"3361c05b8041ec56511f406615fcabc71ca7e0fd","domainTree":"609711c7407c80b7dd0079c1da2ae1b50b157678","scope":"engineering-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 exact qualified candidate: redacted editorial diagnostics and verified hosting ZIP","site":"d3c4def965efb47d2575aa2a1708655dca22bf09","domain":"5ff402ef993d72f5765950994c1cce0e45f3461b","siteTree":"3361c05b8041ec56511f406615fcabc71ca7e0fd","domainTree":"609711c7407c80b7dd0079c1da2ae1b50b157678","scope":"engineering-qualification","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -432,6 +432,136 @@ jobs:
           echo D07_ENGINEERING_EXIT=$e
           echo D07_SEO_EXIT=$s
           test "$e" = 0 && test "$s" = 0
+      - name: Locate residual editorial marks without exposing source or rendered text
+        id: editoriallocations
+        if: ${{ always() && steps.engineering.outcome == 'success' }}
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module > "$RUNNER_TEMP/d07-editorial-locations.log" 2>&1 <<'JS'
+          import {readFileSync,readdirSync} from "node:fs";
+          import {join} from "node:path";
+          import {createHash} from "node:crypto";
+          import {execFileSync} from "node:child_process";
+          import assert from "node:assert/strict";
+          import {parse} from "node-html-parser";
+          import {auditEngineering} from "./scripts/audit-d07-engineering.mjs";
+          const sha=x=>createHash("sha256").update(x).digest("hex");
+          const root="dist",paths=[];
+          function walk(dir,prefix=""){
+            for(const e of readdirSync(dir,{withFileTypes:true})){
+              const rel=prefix+e.name;
+              if(e.isDirectory())walk(join(dir,e.name),rel+"/");
+              else if(e.isFile()&&rel.endsWith(".html")&&!rel.startsWith("workspace/")&&!rel.startsWith("_iwxa/")&&!/^(?:google[0-9a-z]+|yandex_[0-9a-z]+)\.html$/.test(rel))paths.push(rel);
+            }
+          }
+          walk(root);paths.sort();
+          const tracked=execFileSync("git",["ls-files","-z"],{encoding:"utf8",maxBuffer:16*1024*1024}).split("\0").filter(Boolean).sort();
+          const mark="\u2014",normalize=s=>s.replace(/&mdash;|&#8212;|&#x2014;|\\u2014/gi,mark).replace(/\s+/g," ");
+          const candidates=[];
+          for(const [ordinal,path] of tracked.entries()){
+            if(!/^(?:src|public|scripts|t2-site-module)\//.test(path)||!/\.(?:tsx?|mjs|mts|json|html|md|txt|css|js)$/.test(path))continue;
+            const lines=readFileSync(path,"utf8").split("\n");
+            for(let i=0;i<lines.length;i++){
+              if(!/\u2014|&mdash;|&#8212;|&#x2014;|\\u2014/i.test(lines[i]))continue;
+              const value=normalize(lines[i]);candidates.push({ordinal,line:i+1,pathHash:sha(path),value});
+            }
+          }
+          let pages=0,marks=0;
+          for(const [ordinal,path] of paths.entries()){
+            const doc=parse(readFileSync(join(root,path),"utf8"));
+            for(const node of doc.querySelectorAll("script,style,template,noscript,svg,code,pre"))node.remove();
+            const body=doc.querySelector("body");
+            if(!body?.text.includes(mark))continue;
+            pages++;
+            const leaves=[];
+            function scan(node){
+              if(node.nodeType===3){if(node.text.includes(mark))leaves.push({value:node.text,tag:node.parentNode?.rawTagName??"text"});return;}
+              for(const child of node.childNodes??[])scan(child);
+            }
+            scan(body);assert.ok(leaves.length);
+            const reports=[];
+            for(const [leafIndex,leaf] of leaves.entries()){
+              const value=normalize(leaf.value),positions=[...value.matchAll(/\u2014/g)].map(x=>x.index);
+              marks+=positions.length;
+              for(const pos of positions){
+                const before=value.slice(Math.max(0,pos-30),pos).trim(),after=value.slice(pos+1,pos+31).trim();
+                const ranked=[];
+                for(const c of candidates)for(const hit of c.value.matchAll(/\u2014/g)){
+                  const a=c.value.slice(Math.max(0,hit.index-30),hit.index).trim(),b=c.value.slice(hit.index+1,hit.index+31).trim();
+                  let left=0,right=0;
+                  while(left<Math.min(a.length,before.length)&&a[a.length-1-left]===before[before.length-1-left])left++;
+                  while(right<Math.min(b.length,after.length)&&b[right]===after[right])right++;
+                  const score=left+right;
+                  if(score>=10)ranked.push({ordinal:c.ordinal,line:c.line,pathHash:c.pathHash,score});
+                }
+                ranked.sort((a,b)=>b.score-a.score||a.ordinal-b.ordinal||a.line-b.line);
+                const unique=ranked.filter((r,i)=>ranked.findIndex(q=>q.ordinal===r.ordinal&&q.line===r.line)===i).slice(0,8);
+                reports.push({leafIndex,tag:/^[a-z0-9-]+$/i.test(leaf.tag)?leaf.tag:"text",textHash:sha(value),sourceCandidates:unique});
+              }
+            }
+            console.log("D07_EDITORIAL_LOCATION="+JSON.stringify({ordinal,pathHash:sha(path),marks:reports.length,reports}));
+          }
+          assert.equal(pages,auditEngineering(root).seo.publicEmDashPages);
+          console.log("D07_EDITORIAL_DIAGNOSTIC="+JSON.stringify({pages,marks,trackedPaths:tracked.length,htmlPaths:paths.length,sourceCandidateLines:candidates.length,rawContentPublished:false}));
+          JS
+          grep -E '^D07_EDITORIAL_(LOCATION|DIAGNOSTIC)=\{' "$RUNNER_TEMP/d07-editorial-locations.log"
+      - name: Verify private hosting ZIP matches the complete qualified dist byte for byte
+        id: hostingzip
+        if: ${{ always() && steps.acceptanceplan.outcome == 'success' }}
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --import tsx --input-type=module > "$RUNNER_TEMP/d07-archive-inventory.log" 2>&1 <<'JS'
+          import {snapshotReleaseTree,releaseTreeIdentity} from "./scripts/prepare-d07-private-release.mjs";
+          import {writeFileSync} from "node:fs";
+          import {join} from "node:path";
+          import assert from "node:assert/strict";
+          const rows=snapshotReleaseTree("dist"),identity=releaseTreeIdentity(rows);
+          assert.equal(identity.sha256,"a05881154a9ba46a1da13991dfcdc1e4bc855853d6e5e32ee3f4eece030c2af9");
+          assert.equal(identity.files,1413);
+          assert.equal(identity.bytes,270131976);
+          writeFileSync(join(process.env.RUNNER_TEMP,"d07-qualified-inventory.json"),JSON.stringify({rows,identity}),{flag:"wx"});
+          JS
+          python3 - > "$RUNNER_TEMP/d07-hosting-zip.log" 2>&1 <<'PY'
+          import hashlib, json, os, stat, zipfile
+          from pathlib import Path, PurePosixPath
+          root=Path("dist").resolve()
+          tmp=Path(os.environ["RUNNER_TEMP"])
+          evidence=json.loads((tmp/"d07-qualified-inventory.json").read_text(encoding="utf8"))
+          rows=evidence["rows"]; identity=evidence["identity"]
+          output=tmp/"D07-qualified-hosting.zip"
+          def digest(stream):
+              h=hashlib.sha256()
+              while chunk:=stream.read(1024*1024): h.update(chunk)
+              return h.hexdigest()
+          with zipfile.ZipFile(output,"x",compression=zipfile.ZIP_DEFLATED,compresslevel=6,allowZip64=True) as archive:
+              for row in rows:
+                  name=row["path"]; path=PurePosixPath(name)
+                  assert not path.is_absolute() and ".." not in path.parts and "\\" not in name
+                  source=root.joinpath(*path.parts)
+                  assert source.is_file() and not source.is_symlink()
+                  data=source.read_bytes()
+                  assert len(data)==row["bytes"] and hashlib.sha256(data).hexdigest()==row["sha256"]
+                  info=zipfile.ZipInfo(name,date_time=(1980,1,1,0,0,0))
+                  info.create_system=3
+                  info.external_attr=(stat.S_IFREG|0o644)<<16
+                  archive.writestr(info,data,compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)
+          with zipfile.ZipFile(output,"r") as archive:
+              names=archive.namelist()
+              assert names==[row["path"] for row in rows] and len(names)==len(set(names))
+              assert {"index.html",".htaccess","t3-offline-manifest.json","workspace/index.html","workspace/exchange/index.html","workspace/lifecycle/index.html"}.issubset(names)
+              for row in rows:
+                  info=archive.getinfo(row["path"])
+                  assert info.file_size==row["bytes"] and stat.S_ISREG(info.external_attr>>16)
+                  with archive.open(info) as stream: assert digest(stream)==row["sha256"]
+              assert archive.testzip() is None
+          with output.open("rb") as stream: checksum=digest(stream)
+          print("D07_HOSTING_ZIP="+json.dumps({"files":len(rows),"uncompressedBytes":identity["bytes"],"archiveBytes":output.stat().st_size,"archiveSha256":checksum,"distTreeSha256":identity["sha256"],"allBytesVerified":True,"rootLayoutVerified":True,"published":False},separators=(",",":")))
+          PY
+          grep -E '^D07_HOSTING_ZIP=\{' "$RUNNER_TEMP/d07-hosting-zip.log"
       - name: Inspect logic lint independently of formatting
         id: hygiene
         if: ${{ always() && steps.install.outcome == 'success' }}
