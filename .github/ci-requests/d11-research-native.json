@@ -1,0 +1,8 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "db6158c8ce6d0e35036e89fd986e6a390d7d185b",
+  "akis_sha": "2ad3d7417e732d01c4118f0c301a2f0130731456",
+  "domain_sha": "d300c625eea141460a5d5bea0bea1a33a98ead4f",
+  "profile": "Q8_CORRECTED_HOMOGENEOUS_SCOPE",
+  "reason": "Correct homogeneous cash scope after first Q8 execution"
+}
