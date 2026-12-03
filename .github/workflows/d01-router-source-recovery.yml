@@ -1,0 +1,97 @@
+name: D01 isolated historical root source recovery
+on:
+  push:
+    branches:
+      - 'ci/once/d01-router-source-recovery/**'
+    paths:
+      - '.github/ci-requests/d01-router-source-recovery.json'
+permissions:
+  contents: read
+concurrency:
+  group: d01-root-source-recovery
+  cancel-in-progress: false
+jobs:
+  recovery:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      CI: 'true'
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact one-shot request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-router-source-recovery --profile learn-root-source-recovery --revision source=a48cbcd1bd5b9d48fe7d65ff8e210b22d3310ea7
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/learn.iwxa.ru
+          ref: a48cbcd1bd5b9d48fe7d65ff8e210b22d3310ea7
+          path: private/recovery
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Historical source and lock tests
+        working-directory: private/recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = a48cbcd1bd5b9d48fe7d65ff8e210b22d3310ea7
+          if ! node scripts/check-router-recovery.mjs >"$RUNNER_TEMP/d01-recovery-lock.log" 2>&1; then
+            echo D01_RECOVERY_LOCK=FAIL
+            exit 1
+          fi
+          echo D01_RECOVERY_LOCK=PASS
+          if ! node --test scripts/test-router-recovery.mjs >"$RUNNER_TEMP/d01-recovery-test.log" 2>&1; then
+            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-recovery-test.log" || true
+            exit 1
+          fi
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-recovery-test.log"
+      - name: Full public coordinates audit
+        working-directory: private/recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          status=0
+          node scripts/qualify-router-recovery.mjs --audit >"$RUNNER_TEMP/d01-recovery-audit.log" 2>&1 || status=$?
+          grep -E '^D01_RECOVERY_ADVISORIES=\{"checked":350,"affected":[0-9]+,"advisories":[0-9]+,"routerAdvisories":[0-9]+\}$|^RECOVERY_[A-Z_]+$' "$RUNNER_TEMP/d01-recovery-audit.log" || true
+          # Only validated npm coordinates and public advisory IDs are reported.
+          grep -E '^D01_RECOVERY_ADVISORY=\{"name":"(@[A-Za-z0-9_.-]+/)?[A-Za-z0-9_.-]+","version":"[0-9]+\.[0-9]+\.[0-9]+([-+][A-Za-z0-9.-]+)?","id":"[A-Z][A-Za-z0-9-]{2,100}"\}$' "$RUNNER_TEMP/d01-recovery-audit.log" || true
+          exit "$status"
+      - name: Install exact audited dependencies without lifecycle scripts
+        working-directory: private/recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org >"$RUNNER_TEMP/d01-recovery-install.log" 2>&1; then
+            echo D01_RECOVERY_INSTALL=FAIL
+            exit 1
+          fi
+          if ! node scripts/check-router-recovery.mjs --installed >"$RUNNER_TEMP/d01-recovery-installed.log" 2>&1; then
+            echo D01_RECOVERY_INSTALLED=FAIL
+            exit 1
+          fi
+          echo D01_RECOVERY_INSTALL=PASS
+          echo D01_RECOVERY_INSTALLED=PASS
+      - name: Two isolated Vite builds and typecheck
+        working-directory: private/recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          status=0
+          node scripts/qualify-router-recovery.mjs --build >"$RUNNER_TEMP/d01-recovery-build.log" 2>&1 || status=$?
+          grep -E '^D01_RECOVERY_TYPECHECK=PASS$|^D01_RECOVERY_BUILD=\{"builds":2,"files":[0-9]+,"bytes":[0-9]+,"digest":"[a-f0-9]{64}","routerMarkers":1\}$|^RECOVERY_[A-Z_]+$' "$RUNNER_TEMP/d01-recovery-build.log" || true
+          exit "$status"
+      - name: Remove historical sources and local diagnostics
+        if: always()
+        shell: bash
+        run: |
+          rm -rf private/recovery
+          rm -f "$RUNNER_TEMP"/d01-recovery-*.log
