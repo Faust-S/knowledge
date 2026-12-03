@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "8b601c0ae5224e6b6ea1e8dabfa859f67a31f496",
+  "inputs": {
+    "site_sha": "dd6024e3e014811203c7a3c169b4b43248518cab",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "First complete-cycle scientific revision: M05 disputed-claim reserves, M06 cash boundary, M09 independent observation, M12 economic distinction. Full native/static regression."
+}
