@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-production-economics-source",
+  "prepared_sha": "94653201cdb5f860cc0901fc102c6fc99a61960f",
+  "profile": "0.4.0-production-economics-source",
+  "revisions": {
+    "site": "570c30039940499e651f0048bc6cb9879b9aaa9e",
+    "subject": "3a6612ba4c6635f082b928ef6564d923aa1b075c",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
