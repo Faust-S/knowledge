@@ -1,0 +1,7 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "604bc8aa0365c072a8e729fabe983ccb573861e7",
+  "domain_sha": "657d7b2a0bc256a7fe41a7523cffa6dbf509aa79",
+  "profile": "Q22_NATIVE_FACTORY_POLICY_TUNING",
+  "reason": "Original public dependency unavailable locally"
+}
