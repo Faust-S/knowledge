@@ -1,4 +1,4 @@
-name: D05 T3 0.4 article reader navigation and isolated practice modules
+name: D05 T3 0.4 qualified hosting archive with fifty practical articles
 on:
   push:
     branches:
@@ -24,7 +24,7 @@ jobs:
       - name: Validate deliberate one-shot request
         shell: bash
         run: |
-          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.4.0-article-editorial-reader-performance --revision site=e6447ed77ff950234965b00a576ec1a225b61de7 --revision subject=792cdf8dd6b5ce04d0f83330d89192b4a1094a5f --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.4.0-article-editorial-qualified-hosting --revision site=e6447ed77ff950234965b00a576ec1a225b61de7 --revision subject=792cdf8dd6b5ce04d0f83330d89192b4a1094a5f --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
   linux:
     needs: admission
     runs-on: ubuntu-latest
@@ -151,9 +151,12 @@ jobs:
           gh api repos/Faust-S/knowledge/actions/runs/46975886012 >"$RUNNER_TEMP/d05-040-prior-cooperation.json"
           gh api repos/Faust-S/knowledge/actions/runs/46976747776 >"$RUNNER_TEMP/d05-040-prior-development.json"
           gh api repos/Faust-S/knowledge/actions/runs/46980415472 >"$RUNNER_TEMP/d05-040-prior-industry.json"
+          gh api repos/Faust-S/knowledge/actions/runs/46982379587 >"$RUNNER_TEMP/d05-040-prior-economics.json"
+          gh api repos/Faust-S/knowledge/actions/runs/46983451705 >"$RUNNER_TEMP/d05-040-prior-fifty.json"
+          gh api repos/Faust-S/knowledge/actions/runs/46984498982 >"$RUNNER_TEMP/d05-040-prior-reader.json"
           python3 - <<'PY'
           import os,json
-          for name,sha in [("hosting","c899800d796b9e364f02db0472e8ebed81a40823"),("protected","ad5c32f642accd0770d55a5fa1430d2b4d862ab9"),("editorial","84df672c564c2a7f56d67fbb7f069964614ce80c"),("planning","7aafa2495cb315bc154eede5c90e36460be4c344"),("order","6847603356b7e9498f23869d91e002e4bbd16fa1"),("order-complete","b3b5fdd5aac006e3b96812fe0eae85f549d713d5"),("cooperation","29dc42c999b1cb86213768191701f366096cd215"),("development","419df039a873e8b3597ab9ba9a2ae1daa48b5680"),("industry","f8acf3e5f0031fd042497571d51d6ad4fdeab4c6")]:
+          for name,sha in [("hosting","c899800d796b9e364f02db0472e8ebed81a40823"),("protected","ad5c32f642accd0770d55a5fa1430d2b4d862ab9"),("editorial","84df672c564c2a7f56d67fbb7f069964614ce80c"),("planning","7aafa2495cb315bc154eede5c90e36460be4c344"),("order","6847603356b7e9498f23869d91e002e4bbd16fa1"),("order-complete","b3b5fdd5aac006e3b96812fe0eae85f549d713d5"),("cooperation","29dc42c999b1cb86213768191701f366096cd215"),("development","419df039a873e8b3597ab9ba9a2ae1daa48b5680"),("industry","f8acf3e5f0031fd042497571d51d6ad4fdeab4c6"),("economics","d296ad370d8fc93844acfc1f19afa6e3f40f39d4"),("fifty","c21365f1d64fb3cf3c0849b290065afee0cd2ce1"),("reader","fed7002f31c59cca5b907d090c38978a1ef4b4ec")]:
               r=json.load(open(os.environ["RUNNER_TEMP"]+"/d05-040-prior-"+name+".json"))
               assert r["head_sha"]==sha and r["status"]=="completed" and r["conclusion"]=="success"
           print("D05_ARTICLE_BASELINE_QUALIFICATION=PASS")
@@ -538,11 +541,81 @@ jobs:
             else echo "D05_PUBLIC_RECHECK $script PASS"; fi
           done
           test "$failed" -eq 0
-          for width in 375 1440; do grep -Fxq "D05_ARTICLE_PRACTICE_VIEWPORT_PASS $width" "$RUNNER_TEMP/d05-040-check-material-pages.log"; done
+          for width in 375 1440; do
+            grep -Fxq "D05_ARTICLE_PRACTICE_VIEWPORT_PASS $width" "$RUNNER_TEMP/d05-040-check-material-pages.log"
+            grep -Fxq "D05_ARTICLE_READER_NAVIGATION_PASS $width" "$RUNNER_TEMP/d05-040-check-material-pages.log"
+          done
+          grep -E '^\{"status":"D05_ARTICLE_MODULE_CHUNKS","count":50,.*\}
           git diff --exit-code --quiet
+ "$RUNNER_TEMP/d05-040-check-material-pages.log"
+          git diff --exit-code --quiet
+      - name: Package verified canonical hosting distribution
+        id: package_hosting
+        shell: bash
+        working-directory: site
+        run: |
+          set -euo pipefail
+          node scripts/verify-cehovod-t3-product.mjs --production >"$RUNNER_TEMP/d05-040-final-verify.log" 2>&1 || { echo D05_FINAL_PRODUCTION_VERIFY_FAIL; exit 1; }
+          node scripts/audit-cehovod-product.mjs --dist >"$RUNNER_TEMP/d05-040-final-audit.log"
+          python3 - <<'PY'
+          import gzip,hashlib,json,os,re,stat,zipfile
+          from pathlib import Path
+          root=Path("dist").resolve()
+          out=Path(os.environ["RUNNER_TEMP"])/"cehovod-hosting-delivery"
+          out.mkdir(mode=0o700)
+          rows=sorted(p for p in root.rglob("*") if p.is_file())
+          assert len(rows)==792, "D05_RELEASE_FILE_COUNT"
+          assert sum(p.stat().st_size for p in rows)==38023725, "D05_RELEASE_BYTE_COUNT"
+          names={p.relative_to(root).as_posix() for p in rows}
+          required={"index.html","404.html",".htaccess","robots.txt","sitemap.xml","llms.txt","workspace/index.html","workspace/exchange/index.html","t3-domain-mode.mjs","t3-sw.js","t3-offline-manifest.json","_iwxa/runtime/0.3.6/runtime.js"}
+          assert required<=names, "D05_RELEASE_REQUIRED_FILE_MISSING"
+          assert not any(p.is_symlink() for p in root.rglob("*")), "D05_RELEASE_SYMLINK"
+          assert not any(re.search(r"(?:^|/)(?:node_modules|\.git|\.env(?:\.[^/]+)?|\.native-build|\.build|fixtures|factory|qa|studio)(?:/|$)|\.(?:map|log|gguf|safetensors|onnx|pem|key|pfx|p12|sqlite|db)$",n,re.I) for n in names), "D05_RELEASE_FORBIDDEN_FILE"
+          manifest=json.loads((root/"t3-offline-manifest.json").read_text(encoding="utf-8"))
+          assert manifest["domain_origin"]=="https://cehovod.ru" and manifest["complete_static_tree"] is True, "D05_RELEASE_ORIGIN"
+          audit=json.loads((Path(os.environ["RUNNER_TEMP"])/"d05-040-final-audit.log").read_text().split("D05_PROJECT_DIST_AUDIT ",1)[1])
+          assert not any(audit[k] for k in ("editorMarkers","genericMentions","sourceMapFiles","sourceMapDirectives","parseFailures","domainRawComments","apacheCommentLines")), "D05_RELEASE_PUBLICATION_HYGIENE"
+          practice_names={p.stem for p in Path("src/components/articles/practices").glob("*.tsx")}
+          assert len(practice_names)==50, "D05_RELEASE_ARTICLE_SOURCE_COUNT"
+          practice_files=sorted(n for n in names if n.startswith("assets/") and n.endswith(".js") and re.sub(r"-[A-Za-z0-9_-]+\.js$","",Path(n).name) in practice_names)
+          assert len(practice_files)==50, "D05_RELEASE_ARTICLE_CHUNK_COUNT"
+          manifest_paths={r["path"].lstrip("/"):r for r in manifest["files"]}
+          for n in practice_files:
+              data=(root/n).read_bytes()
+              assert n in manifest_paths, "D05_RELEASE_OFFLINE_ARTICLE_MISSING"
+              assert manifest_paths[n]["bytes"]==len(data) and manifest_paths[n]["sha256"]==hashlib.sha256(data).hexdigest(), "D05_RELEASE_OFFLINE_ARTICLE_HASH"
+          sizes=[(root/n).stat().st_size for n in practice_files]
+          compressed=[len(gzip.compress((root/n).read_bytes(),compresslevel=9,mtime=0)) for n in practice_files]
+          print("D05_ARTICLE_RELEASE_MODULES="+json.dumps({"count":len(sizes),"allBytes":sum(sizes),"minBytes":min(sizes),"maxBytes":max(sizes),"allGzipBytes":sum(compressed),"minGzipBytes":min(compressed),"maxGzipBytes":max(compressed),"offlineVerified":len(sizes)}))
+          target=out/"cehovod-hosting-e6447ed7.zip"
+          with zipfile.ZipFile(target,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
+              for p in rows:
+                  entry=zipfile.ZipInfo(p.relative_to(root).as_posix(),date_time=(2026,12,3,0,0,0))
+                  entry.create_system=3
+                  entry.external_attr=(stat.S_IFREG|0o644)<<16
+                  entry.compress_type=zipfile.ZIP_DEFLATED
+                  z.writestr(entry,p.read_bytes(),compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
+          with zipfile.ZipFile(target) as z:
+              assert z.testzip() is None, "D05_RELEASE_ZIP_CRC"
+              assert set(z.namelist())==names and len(z.namelist())==len(names), "D05_RELEASE_ZIP_INVENTORY"
+              for name in z.namelist():
+                  assert hashlib.sha256(z.read(name)).digest()==hashlib.sha256((root/name).read_bytes()).digest(), "D05_RELEASE_ZIP_BYTES"
+          digest=hashlib.sha256(target.read_bytes()).hexdigest()
+          (out/(target.name+".sha256")).write_text(digest+"  "+target.name+"\n",encoding="ascii")
+          print("D05_HOSTING_ARCHIVE="+json.dumps({"files":len(rows),"uncompressedBytes":sum(p.stat().st_size for p in rows),"zipBytes":target.stat().st_size,"sha256":digest,"origin":"https://cehovod.ru","site":"e6447ed77ff950234965b00a576ec1a225b61de7","platform":"0.4.0"}))
+          PY
+      - name: Publish the hosting archive for the owner to download
+        uses: actions/upload-artifact@v4
+        with:
+          name: cehovod-hosting-e6447ed7
+          path: ${{ runner.temp }}/cehovod-hosting-delivery/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
       - name: Destroy disposable private data and logs
         if: always()
         shell: bash
         run: |
+          rm -rf "$RUNNER_TEMP/cehovod-hosting-delivery"
           rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP/d05-040-canonical-host" "$RUNNER_TEMP/d05-040-loopback-host"
           rm -f "$RUNNER_TEMP"/d05-040-*.log "$RUNNER_TEMP"/d05-040-*.json "$RUNNER_TEMP"/d05-004-*.log "$RUNNER_TEMP"/d05-004-*.json "$RUNNER_TEMP/platform-inputs.zip" "$RUNNER_TEMP/d05-040-offline-build.sh"
