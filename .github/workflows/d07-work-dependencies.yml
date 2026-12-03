@@ -1,10 +1,10 @@
-name: D07 selected service load performance qualification
+name: D07 selected plan loading and complete qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-load-performance-r2/76e194d9f98bc1fbbd1ead539531e2a119ba80ed'
+      - 'ci/once/d07-selected-plan-r1/2f3c1031fa8dcff2915284c4270ef73694dd5d1d'
     paths:
-      - '.github/ci-requests/d07-load-performance-r2-76e194d9.json'
+      - '.github/ci-requests/d07-selected-plan-r1-2f3c1031.json'
 permissions:
   contents: read
 concurrency:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-load-performance-r2-76e194d9.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-selected-plan-r1-2f3c1031.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-load-performance-r2-76e194d9.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-selected-plan-r1-2f3c1031.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 selected-service lazy preview and complete release regression","site":"76e194d9f98bc1fbbd1ead539531e2a119ba80ed","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"d08319afc4fe833562720857d1a5502c3b5a31c7","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"load-performance-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 selected order plan loading: original Host and full release qualification","site":"2f3c1031fa8dcff2915284c4270ef73694dd5d1d","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"8e93b7ef3a3d362a94568e0a13303f967ccbdcb3","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"load-performance-qualification","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 76e194d9f98bc1fbbd1ead539531e2a119ba80ed
+          ref: 2f3c1031fa8dcff2915284c4270ef73694dd5d1d
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -66,8 +66,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '76e194d9f98bc1fbbd1ead539531e2a119ba80ed'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'd08319afc4fe833562720857d1a5502c3b5a31c7'
+          test "$(git -C private/site rev-parse HEAD)" = '2f3c1031fa8dcff2915284c4270ef73694dd5d1d'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '8e93b7ef3a3d362a94568e0a13303f967ccbdcb3'
           test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
           python3 - <<'PY'
@@ -482,6 +482,51 @@ jobs:
           console.log('D07_PREVIEW_DIST_GATE=PASS');
           JS
           grep -E '^D07_PREVIEW_DIST=\{|^D07_PREVIEW_DIST_GATE=PASS$' "$RUNNER_TEMP/d07-preview-dist.log"
+      - name: Verify actual workspace plan packet delivery and exclude eager plan payload
+        id: planpacketdist
+        if: ${{ always() && steps.t3build.outcome == 'success' }}
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module > "$RUNNER_TEMP/d07-plan-packet-dist.log" 2>&1 <<'JS'
+          import {readdirSync,readFileSync} from 'node:fs';
+          import {join,basename} from 'node:path';
+          import {gzipSync} from 'node:zlib';
+          import assert from 'node:assert/strict';
+          import ts from 'typescript';
+          const root='dist/workspace/assets';
+          const names=readdirSync(root).filter(n=>n.endsWith('.js'));
+          const size=name=>readFileSync(join(root,name));
+          const packets=names.filter(n=>/^service-plan-packet-\d\d\.generated-[A-Za-z0-9_-]+\.js$/.test(n));
+          assert.equal(packets.length,64,'D07_PLAN_PACKET_CHUNK_COUNT');
+          const packetSet=new Set(packets);
+          const other=names.filter(n=>!packetSet.has(n));
+          const maxPacketRaw=Math.max(...packets.map(n=>size(n).length));
+          const maxPacketGzip=Math.max(...packets.map(n=>gzipSync(size(n)).length));
+          const oldIdentityRaw=9190000;
+          const identity=other.filter(n=>/^service-order-identity-/.test(n));
+          const identityRaw=identity.reduce((a,n)=>a+size(n).length,0);
+          let staticEdges=0,dynamicEdges=0;
+          const reachable=new Set();
+          for(const name of other){
+            const parsed=ts.createSourceFile(name,size(name).toString('utf8'),ts.ScriptTarget.Latest,false,ts.ScriptKind.JS);
+            function visit(n){
+              if((ts.isImportDeclaration(n)||ts.isExportDeclaration(n))&&n.moduleSpecifier&&ts.isStringLiteral(n.moduleSpecifier)&&packetSet.has(basename(n.moduleSpecifier.text)))staticEdges++;
+              if(ts.isCallExpression(n)&&n.expression.kind===ts.SyntaxKind.ImportKeyword&&n.arguments.length===1&&ts.isStringLiteral(n.arguments[0])&&packetSet.has(basename(n.arguments[0].text))){dynamicEdges++;reachable.add(basename(n.arguments[0].text));}
+              ts.forEachChild(n,visit);
+            }
+            visit(parsed);
+          }
+          const maximumOther=Math.max(...other.map(n=>size(n).length));
+          console.log('D07_PLAN_PACKET_DIST='+JSON.stringify({packets:packets.length,staticEdges,dynamicEdges,reachable:reachable.size,maxPacketRaw,maxPacketGzip,identityRaw,oldIdentityRaw,maximumOther}));
+          assert.equal(staticEdges,0,'D07_PLAN_PACKET_EAGER_IMPORT');
+          assert.equal(reachable.size,packets.length,'D07_PLAN_PACKET_UNREACHABLE');
+          assert.ok(maxPacketRaw<600000&&maxPacketGzip<200000,'D07_PLAN_PACKET_TRANSFER');
+          assert.ok(identityRaw<oldIdentityRaw/2,'D07_PLAN_PACKET_IDENTITY_MONOLITH');
+          console.log('D07_PLAN_PACKET_DIST_GATE=PASS');
+          JS
+          grep -E '^D07_PLAN_PACKET_DIST=\{|^D07_PLAN_PACKET_DIST_GATE=PASS$' "$RUNNER_TEMP/d07-plan-packet-dist.log"
       - name: Locate residual editorial marks without exposing source or rendered text
         id: editoriallocations
         if: ${{ always() && steps.engineering.outcome == 'success' }}
