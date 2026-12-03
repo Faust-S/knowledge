@@ -1,0 +1,7 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "23cad2088f7318da4b0d270137d260330362d069",
+  "domain_sha": "2a606773b623bcd17c2cea8828fdfd3d411c84fd",
+  "profile": "Q25_NATIVE_UPSTREAM_PPO",
+  "reason": "Original public dependency unavailable locally"
+}
