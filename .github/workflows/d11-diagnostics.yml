@@ -1,7 +1,7 @@
-name: D11 OS working UX source qualification
+name: D11 temporary encrypted hosting distribution
 on:
   push:
-    branches: [qualify/2026-12-02-d11-os-workflow-ux]
+    branches: [qualify/2026-12-03-d11-hosting-encrypted]
     paths: [.github/workflows/d11-diagnostics.yml]
   workflow_dispatch:
 permissions:
@@ -17,7 +17,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 440838203d7ed16929fc40ccd3a1cd2a87909181
+          ref: 335825545c86750fb84cd6b37ec78efb03fd28cf
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -27,8 +27,8 @@ jobs:
         id: install
         shell: bash
         run: |
-          test "$(git rev-parse HEAD)" = "440838203d7ed16929fc40ccd3a1cd2a87909181"
-          echo D11_SITE_REVISION=440838203d7ed16929fc40ccd3a1cd2a87909181
+          test "$(git rev-parse HEAD)" = "335825545c86750fb84cd6b37ec78efb03fd28cf"
+          echo D11_SITE_REVISION=335825545c86750fb84cd6b37ec78efb03fd28cf
           if ! npm install --package-lock-only --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/d11-lock-reconcile.log" 2>&1; then
             echo D11_LOCK_RECONCILE=FAIL
             exit 1
@@ -131,7 +131,8 @@ jobs:
       # No private sources, test logs, generated site, or credentials are published.
 
   original-host:
-    name: Original T3 0.4.0 Host and one dist
+    needs: diagnose
+    name: Verified T3 hosting distribution
     runs-on: ubuntu-latest
     timeout-minutes: 80
     env:
@@ -160,7 +161,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 440838203d7ed16929fc40ccd3a1cd2a87909181
+          ref: 335825545c86750fb84cd6b37ec78efb03fd28cf
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -181,7 +182,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = "440838203d7ed16929fc40ccd3a1cd2a87909181"
+          test "$(git rev-parse HEAD)" = "335825545c86750fb84cd6b37ec78efb03fd28cf"
           test "$(git -C ../assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           export IWXA_D11_T3_PLATFORM_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip"
           export IWXA_D11_T3_PREPARED_HOST="$RUNNER_TEMP/d11-t3-prepared-host"
@@ -236,10 +237,64 @@ jobs:
             if [ "$status" -eq 0 ]; then echo "D11_CHECK_${code}=PASS"; else echo "D11_CHECK_${code}=FAIL"; failed=1; fi
           done
           exit "$failed"
+      - name: Package verified hosting root and encrypt with recipient public key
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test -f dist/.htaccess
+          test -f dist/index.html
+          test -f dist/workspace/index.html
+          test -z "$(find dist -type l -print -quit)"
+          mkdir -p "$RUNNER_TEMP/d11-hosting-transfer"
+          (cd dist && zip -q -r -X "$RUNNER_TEMP/d11-hosting.zip" .)
+          unzip -tq "$RUNNER_TEMP/d11-hosting.zip" >/dev/null
+          cat > "$RUNNER_TEMP/d11-public.pem" <<'PUBLIC_KEY'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEArHBbnX98FFcg29Rd+NvI
+          FGVm4KyZJ/q5c5nkxWwKaBlJZM/3s6swhIWVZvFKCFx7CxQIFkxIf483GSaCeB5N
+          rm675K/YV2efBSklwM6aCjWhQ6YcSfMBr/G52iSf2GKZTLdMNW+cJMnQ2eXljMqI
+          iJ2WyGvI21c5eBRVWwfxP/fGAl/XI61M95B5W2PNoZ86d6yXy++Y8sw5KOaOG6BM
+          bpf0JV4eTRSV5y4G4p9jxMze9ajfc5gXskIWn1i+9yYcyns598MNlTQ8zhvi1+Z9
+          rrGwFM2jkmJSNJpUEAZy2dDRqtPsqbkdBNyzU9y68Fi46TArXXW85nJKwlRsPvB4
+          vFiZqePOu6gv7o+JKkeKfHxHc2xoJIycs1QKQH6DnHNjHWwUXY1ncCeEOTDMF3eT
+          ka0NZmsQ6KSMaXOINV2mj6iHXyhoNX5bjqfuxCcpJ8O03aLF1K6eUMWg/7kHe+AV
+          CUOXAh2YQA5+M+588edVtAFrQgvBhJOsMR0Cb/IQSWi3AgMBAAE=
+          -----END PUBLIC KEY-----
+          PUBLIC_KEY
+          node --input-type=module - "$RUNNER_TEMP" <<'NODE'
+          import fs from "node:fs";
+          import path from "node:path";
+          import crypto from "node:crypto";
+          import { pipeline } from "node:stream/promises";
+          const root=process.argv[2],out=path.join(root,"d11-hosting-transfer");
+          const zip=path.join(root,"d11-hosting.zip");
+          const key=crypto.randomBytes(32),iv=crypto.randomBytes(12);
+          const cipher=crypto.createCipheriv("aes-256-gcm",key,iv);
+          await pipeline(fs.createReadStream(zip),cipher,fs.createWriteStream(path.join(out,"hosting.zip.enc")));
+          const wrapped=crypto.publicEncrypt({key:fs.readFileSync(path.join(root,"d11-public.pem")),padding:crypto.constants.RSA_PKCS1_OAEP_PADDING,oaepHash:"sha256"},key);
+          fs.writeFileSync(path.join(out,"key.bin"),wrapped);
+          const digest=crypto.createHash("sha256");
+          for await(const bytes of fs.createReadStream(zip))digest.update(bytes);
+          const metadata={format:"D11-HOSTING-ENVELOPE-1",siteRevision:"335825545c86750fb84cd6b37ec78efb03fd28cf",platform:"T3 0.4.0",filename:"advice-logistics-hosting.zip",algorithm:"AES-256-GCM",keyAlgorithm:"RSA-OAEP-SHA256",iv:iv.toString("hex"),tag:cipher.getAuthTag().toString("hex"),plaintextBytes:fs.statSync(zip).size,sha256:digest.digest("hex")};
+          fs.writeFileSync(path.join(out,"envelope.json"),JSON.stringify(metadata,null,2)+"\n");
+          key.fill(0);
+          fs.unlinkSync(zip);
+          console.log("D11_HOSTING_ENCRYPTED=PASS bytes="+metadata.plaintextBytes+" sha256="+metadata.sha256);
+          NODE
+      - name: Upload encrypted temporary hosting artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: advice-logistics-hosting-encrypted
+          path: ${{ runner.temp }}/d11-hosting-transfer/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
       - name: Remove private inputs and diagnostics
         if: always()
         shell: bash
         run: |
           rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t3" "$RUNNER_TEMP"/d11-* "$RUNNER_TEMP/platform-inputs.zip"
-      # No private sources, test logs, generated site, screenshots or artifacts are published.
+      # Only authenticated encrypted hosting bytes are published temporarily; no source or cleartext archive.
 
