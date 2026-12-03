@@ -31,11 +31,12 @@ jobs:
         run: |
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d04-t3-training-detail-qualification \
-            --profile t3-040-product-regression-glossary-package42 \
-            --revision site=5e307c79f991a2ec8f550666685e8651a1c6c389 \
+            --profile t3-040-product-regression-glossary-package43 \
+            --revision site=9209bbe610c6aba32ab7363aaa0ff6b783bc182b \
             --revision subject=57f189096304697c2d13d5a5b537f5ba73510d69 \
             --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
-            --revision assistant=56a553b9229cc1763ac844f8e09e988a103284c4
+            --revision assistant=c638c055dd45f0ac48020a21eeda657381e88853 \
+            --revision agent=1bc501fca3a69f4318b43e536f7df163d5a946ef
       - name: Confirm existing authorized access to private source
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
@@ -44,7 +45,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: 5e307c79f991a2ec8f550666685e8651a1c6c389
+          ref: 9209bbe610c6aba32ab7363aaa0ff6b783bc182b
           token: ${{ secrets.DOMEN }}
           path: d04-private/site
           persist-credentials: false
@@ -67,21 +68,21 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/T3
-          ref: 56a553b9229cc1763ac844f8e09e988a103284c4
+          ref: c638c055dd45f0ac48020a21eeda657381e88853
           token: ${{ secrets.DOMEN }}
           path: d04-private/assistant
           persist-credentials: false
       - name: Verify immutable identities and canonical nutrition copies
         run: |
           set -euo pipefail
-          test "$(git -C d04-private/site rev-parse HEAD)" = "5e307c79f991a2ec8f550666685e8651a1c6c389"
-          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "7a54d5b3ae8c820c399f7aa18d4fb847e021453a"
+          test "$(git -C d04-private/site rev-parse HEAD)" = "9209bbe610c6aba32ab7363aaa0ff6b783bc182b"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "f24eb2b153aa427b07d3fafc11b4c36031e069fe"
           test "$(git -C d04-private/subject rev-parse HEAD)" = "57f189096304697c2d13d5a5b537f5ba73510d69"
           test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "106346ea4534e53bec3e910bbc8e0d46c550810d"
           test "$(git -C original-platform rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
           test "$(git -C original-platform rev-parse HEAD^{tree})" = "defba0b7f2074bc8bd2ac6a981495454be9f7fbe"
-          test "$(git -C d04-private/assistant rev-parse HEAD)" = "56a553b9229cc1763ac844f8e09e988a103284c4"
-          test "$(git -C d04-private/assistant rev-parse HEAD^{tree})" = "5c6529ff838765160e2171ac950787ee5561be6a"
+          test "$(git -C d04-private/assistant rev-parse HEAD)" = "c638c055dd45f0ac48020a21eeda657381e88853"
+          test "$(git -C d04-private/assistant rev-parse HEAD^{tree})" = "c74970ba93081b626db022d89a1e68ca6d0a4246"
           for name in NUTRITION_COMPONENTS_V0_1.json NUTRITION_INTAKE_V0_1.mjs NUTRITION_INTAKE_V0_1.d.mts NUTRITION_DAY_RESULT_V0_1.mjs NUTRITION_DAY_RESULT_V0_1.d.mts NUTRITION_RECIPE_RESULT_V0_1.mjs NUTRITION_RECIPE_RESULT_V0_1.d.mts NUTRITION_SUPPLEMENT_RESULT_V0_1.mjs NUTRITION_SUPPLEMENT_RESULT_V0_1.d.mts NUTRITION_DIETARY_REFERENCES_RU_V0_1.json NUTRITION_DIETARY_COMPARISON_V0_1.mjs NUTRITION_DIETARY_COMPARISON_V0_1.d.mts; do
             cmp --silent "d04-private/site/src/lib/$name" "d04-private/subject/docs/life-os/$name"
           done
@@ -147,6 +148,23 @@ jobs:
           grep -E '^# (tests|pass|fail|skipped|cancelled) [0-9]+$' "$RUNNER_TEMP/d04-assistant.log" | tail -7 || true
           if [ "$result" -ne 0 ]; then echo D04_ASSISTANT_SOURCE=FAIL; exit "$result"; fi
           echo D04_ASSISTANT_SOURCE=PASS
+      - name: Verify source-grounded answer qualification plan without invoking a model
+        working-directory: d04-private/site
+        run: |
+          set -euo pipefail
+          node --check qualification/d04-public-knowledge-answer-qualification.mjs
+          python3 -m py_compile qualification/run-d04-native-answer-qualification.py
+          output="$RUNNER_TEMP/d04-answer-plan.json"
+          trap 'rm -f "$output"' EXIT
+          node qualification/d04-public-knowledge-answer-qualification.mjs prepare "$GITHUB_WORKSPACE/d04-private/assistant/browser-local-inference/domain-assistant" >"$output"
+          python3 - "$output" <<'PY'
+          import json,sys
+          p=json.load(open(sys.argv[1],encoding="utf-8"))
+          assert len(p["cases"])==12 and sum(len(c["turns"]) for c in p["cases"])==17
+          assert p["semanticReview"]=="NOT_REVIEWED" and p["modelAcceptance"] is False
+          assert all(0<len(t["prompt"])<=6000 for c in p["cases"] for t in c["turns"])
+          print("D04_MODEL_TEST_PLAN=12/17")
+          PY
       - name: All existing canonical subject tests
         id: subject
         continue-on-error: true
@@ -327,3 +345,135 @@ jobs:
           echo D04_EXTERNAL_HTTP=NOT_REQUIRED_OWNER_DECISION
           printf 'D04_PACKAGE_DIST=%s\n' "$PACKAGE_DIST"
           test "$SUBJECT/$SITE/$TYPES/$ARCHIVE/$HOST/$DIST/$LINT/$PUBLICATION/$PACKAGE_DIST" = 'success/success/success/success/success/success/success/success/success'
+
+  native-model:
+    # Source-level real CPU inference, not a browser or installed-product claim.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false)
+    runs-on: windows-2022
+    timeout-minutes: 80
+    env:
+      PYTHONUTF8: '1'
+      PYTHONIOENCODING: 'utf-8'
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout public qualification harness
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify deliberate immutable model qualification request
+        run: |
+          python tools/ci/verify_once_request.py `
+            --repository Faust-S/knowledge --workflow d04-t3-training-detail-qualification `
+            --profile t3-040-product-regression-glossary-package43 `
+            --revision site=9209bbe610c6aba32ab7363aaa0ff6b783bc182b `
+            --revision subject=57f189096304697c2d13d5a5b537f5ba73510d69 `
+            --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 `
+            --revision assistant=c638c055dd45f0ac48020a21eeda657381e88853 `
+            --revision agent=1bc501fca3a69f4318b43e536f7df163d5a946ef
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Checkout exact private site
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/bazmed.ru
+          ref: 9209bbe610c6aba32ab7363aaa0ff6b783bc182b
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: d04-private/site
+      - name: Checkout exact original assistant
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c638c055dd45f0ac48020a21eeda657381e88853
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: d04-private/assistant
+          sparse-checkout: |
+            browser-local-inference/domain-assistant
+      - name: Stage exact original Agent source using established authorized access
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-personal-agent
+          ref: 1bc501fca3a69f4318b43e536f7df163d5a946ef
+          token: ${{ secrets.AGENT || secrets.DOMEN || secrets.T3 }}
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /desktop/
+            /runtime/
+            /tools/
+            /config/
+            /adapters/
+            /cells/
+            /providers/
+            /schemas/
+            /profiles/
+            /surfaces/
+            /skills/
+            /operational-skills/
+            /automation/
+            /authority/
+            /Human/
+            /scripts/
+            /webui/
+            /windows/
+            /requirements.txt
+            /requirements-ci.txt
+            /.gitignore
+            /AGENTS.md
+          path: d04-private/agent
+      - name: Verify immutable model qualification source identities
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pins = @(
+            @('site','9209bbe610c6aba32ab7363aaa0ff6b783bc182b','f24eb2b153aa427b07d3fafc11b4c36031e069fe'),
+            @('assistant','c638c055dd45f0ac48020a21eeda657381e88853','c74970ba93081b626db022d89a1e68ca6d0a4246'),
+            @('agent','1bc501fca3a69f4318b43e536f7df163d5a946ef','70243c6f2e57183852170ab4159e9cef4da9ca12')
+          )
+          foreach ($pin in $pins) {
+            $source = Join-Path $env:GITHUB_WORKSPACE ('d04-private/' + $pin[0])
+            if ((& git -C $source rev-parse HEAD).Trim() -cne $pin[1]) { throw 'D04_MODEL_SOURCE_PIN' }
+            if ((& git -C $source rev-parse 'HEAD^{tree}').Trim() -cne $pin[2]) { throw 'D04_MODEL_TREE_PIN' }
+          }
+          Write-Output 'D04_MODEL_SOURCE_PINS=PASS'
+      - name: Install existing Agent Python dependencies without exposing private log
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'd04-native-install.log'
+          python -m pip install --disable-pip-version-check -r d04-private/agent/requirements-ci.txt *> $log
+          $rc = $LASTEXITCODE
+          if ($rc -ne 0) { Write-Output 'D04_MODEL_DEPENDENCIES=FAIL'; exit $rc }
+          Write-Output 'D04_MODEL_DEPENDENCIES=PASS'
+      - name: Run real verified Qwen3 CPU through original Agent ModelProviderPort
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $site = Join-Path $env:GITHUB_WORKSPACE 'd04-private/site'
+          $assistant = Join-Path $env:GITHUB_WORKSPACE 'd04-private/assistant/browser-local-inference/domain-assistant'
+          $agent = Join-Path $env:GITHUB_WORKSPACE 'd04-private/agent'
+          $log = Join-Path $env:RUNNER_TEMP 'd04-native-answer.log'
+          $report = Join-Path $env:RUNNER_TEMP 'd04-native-answer-private.json'
+          python (Join-Path $site 'qualification/run-d04-native-answer-qualification.py') --agent $agent --assistant $assistant --report $report *> $log
+          $rc = $LASTEXITCODE
+          Get-Content -LiteralPath $log | Where-Object { $_ -cmatch '^D04_MODEL_(WEIGHTS=VERIFIED|GENERATED=[0-9]+/17|REFERENCES_MATCH=[0-9]+|REFERENCE_MISMATCH=[0-9]+|NO_REFERENCES=[0-9]+|EMPTY=[0-9]+|SEMANTIC_REVIEW=NOT_REVIEWED|PRODUCT_ACCEPTED=false|NATIVE=FAIL)$' }
+          if ($rc -ne 0) { exit $rc }
+          if (-not (Test-Path -LiteralPath $report -PathType Leaf)) { throw 'D04_MODEL_REPORT_MISSING' }
+          Write-Output 'D04_MODEL_REAL_NATIVE_GENERATION=PASS'
+          Write-Output 'D04_MODEL_BROWSER=NOT_RUN'
+      - name: Erase private test inputs and reports
+        if: always()
+        run: |
+          foreach ($name in @('d04-native-install.log','d04-native-answer.log','d04-native-answer-private.json')) {
+            $path = Join-Path $env:RUNNER_TEMP $name
+            if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
+          }
+          $private = Join-Path $env:GITHUB_WORKSPACE 'd04-private'
+          if (Test-Path -LiteralPath $private) { Remove-Item -LiteralPath $private -Recurse -Force }
+          Write-Output 'D04_MODEL_PUBLIC_TRANSCRIPTS=NONE'
