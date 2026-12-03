@@ -2,9 +2,9 @@ name: D07 engineering security and complete regression
 on:
   push:
     branches:
-      - 'ci/once/d07-engineering-r4/13872a40d1269a5c3b8da098db25840e2119462e'
+      - 'ci/once/d07-engineering-r5/92b5108eab837eb74016d55b78c087a247ea0dbe'
     paths:
-      - '.github/ci-requests/d07-engineering-r4-13872a40.json'
+      - '.github/ci-requests/d07-engineering-r5-92b5108e.json'
 permissions:
   contents: read
 concurrency:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-engineering-r4-13872a40.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-engineering-r5-92b5108e.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-engineering-r4-13872a40.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-engineering-r5-92b5108e.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 full engineering qualification with secured dependency graph and compressed service data","site":"13872a40d1269a5c3b8da098db25840e2119462e","domain":"5ff402ef993d72f5765950994c1cce0e45f3461b","siteTree":"226d1704bed6658dcc5524377d6c46ed60004b6b","domainTree":"609711c7407c80b7dd0079c1da2ae1b50b157678","scope":"engineering-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 full release engineering regression after coherent secure routing update","site":"92b5108eab837eb74016d55b78c087a247ea0dbe","domain":"5ff402ef993d72f5765950994c1cce0e45f3461b","siteTree":"352b9eb5cf7eba2beabd7982640ea661e8361e16","domainTree":"609711c7407c80b7dd0079c1da2ae1b50b157678","scope":"engineering-qualification","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 13872a40d1269a5c3b8da098db25840e2119462e
+          ref: 92b5108eab837eb74016d55b78c087a247ea0dbe
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -66,8 +66,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '13872a40d1269a5c3b8da098db25840e2119462e'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '226d1704bed6658dcc5524377d6c46ed60004b6b'
+          test "$(git -C private/site rev-parse HEAD)" = '92b5108eab837eb74016d55b78c087a247ea0dbe'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '352b9eb5cf7eba2beabd7982640ea661e8361e16'
           test "$(git -C private/domain rev-parse HEAD)" = '5ff402ef993d72f5765950994c1cce0e45f3461b'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '609711c7407c80b7dd0079c1da2ae1b50b157678'
           python3 - <<'PY'
@@ -576,7 +576,20 @@ jobs:
               for code in sorted(set(re.findall(r'\b(?:D07|IWXA|T2|T3)_[A-Z0-9_]{4,80}\b',content)))[:45]:
                   if name in ['http-audit','final-plan'] or 'FAIL' in code or 'ERROR' in code or 'INVALID' in code or 'MISSING' in code or 'ANCHOR' in code: print('D07_DIAGNOSTIC='+name+':'+code)
               for code in sorted(set(re.findall(r'\berror TS[0-9]+\b',content)))[:20]: print('D07_DIAGNOSTIC='+name+':'+code)
+              content=re.sub(r'\x1b\[[0-9;]*[A-Za-z]','',content)
+              emitted=set()
               for line in content.splitlines():
+                  if re.fullmatch(r'D07_PUBLIC_BUILD_(?:STEP_(?:START|PASS|FAIL)|GATE_(?:CRITICAL|REPORT))=[A-Za-z0-9_:\-]+',line):
+                      print('D07_DIAGNOSTIC='+name+':'+line)
+                  for pattern,label in [
+                      (r"Cannot read properties of (?:undefined|null) \(reading '([A-Za-z_$][A-Za-z0-9_$]{0,64})'\)",'PROPERTY'),
+                      (r"does not provide an export named '([A-Za-z_$][A-Za-z0-9_$]{0,64})'",'EXPORT'),
+                      (r"['\"]([A-Za-z_$][A-Za-z0-9_$]{0,64})['\"] is not exported by",'EXPORT'),
+                      (r"\b(D07_STATIC_ROUTER_[A-Z_]{3,70})\b",'STATIC_CODE')]:
+                      m=re.search(pattern,line)
+                      if m and (label,m[1]) not in emitted:
+                          emitted.add((label,m[1]))
+                          print('D07_BUILD_'+label+'='+name+':'+m[1])
                   m=re.search(r'((?:src/)[A-Za-z0-9_./$-]+\.(?:tsx?|mts|mjs))\((\d+),(\d+)\): error (TS\d+):',line)
                   if not m: continue
                   print('D07_HOST_TYPE_LOCATION='+name+':'+':'.join(m.groups()))
