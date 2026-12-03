@@ -1,10 +1,10 @@
-name: D07 qualified archive and editorial diagnostics
+name: D07 selected service load performance qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-release-archive-r12/8aa119630cbe6c3f741a2c30c9d541a3a4938ce4'
+      - 'ci/once/d07-load-performance-r2/76e194d9f98bc1fbbd1ead539531e2a119ba80ed'
     paths:
-      - '.github/ci-requests/d07-release-archive-r12-8aa11963.json'
+      - '.github/ci-requests/d07-load-performance-r2-76e194d9.json'
 permissions:
   contents: read
 concurrency:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-release-archive-r12-8aa11963.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-load-performance-r2-76e194d9.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-release-archive-r12-8aa11963.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-load-performance-r2-76e194d9.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 final editorial correction: complete regression and exact hosting ZIP verification","site":"8aa119630cbe6c3f741a2c30c9d541a3a4938ce4","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"7693863bf2e5aa704f7eeda5da7969dcbacf0456","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"engineering-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 selected-service lazy preview and complete release regression","site":"76e194d9f98bc1fbbd1ead539531e2a119ba80ed","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"d08319afc4fe833562720857d1a5502c3b5a31c7","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"load-performance-qualification","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 8aa119630cbe6c3f741a2c30c9d541a3a4938ce4
+          ref: 76e194d9f98bc1fbbd1ead539531e2a119ba80ed
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -66,8 +66,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '8aa119630cbe6c3f741a2c30c9d541a3a4938ce4'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '7693863bf2e5aa704f7eeda5da7969dcbacf0456'
+          test "$(git -C private/site rev-parse HEAD)" = '76e194d9f98bc1fbbd1ead539531e2a119ba80ed'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'd08319afc4fe833562720857d1a5502c3b5a31c7'
           test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
           python3 - <<'PY'
@@ -139,7 +139,7 @@ jobs:
           if not p.exists(): print('D07_REGRESSION_LOG=ABSENT'); raise SystemExit(0)
           s=p.read_text(encoding='utf-8',errors='replace')
           for line in s.splitlines():
-              if re.fullmatch(r'# D07_(?:PACK|DIRECTORY)_PROFILE=\{[0-9A-Za-z_":,.{} -]+\}',line): print(line[2:])
+              if re.fullmatch(r'# D07_(?:PACK|DIRECTORY|PREVIEW)_PROFILE=\{[0-9A-Za-z_":,.{} -]+\}',line): print(line[2:])
               if re.fullmatch(r'# (?:tests|suites|pass|fail|cancelled|skipped|todo) \d+',line): print(line)
           for m in re.finditer(r"location: ['\"][^'\"\n]*?/(scripts/tests/[a-z0-9-]+\.test\.mjs):(\d+):(\d+)['\"]",s):
               print('D07_FAILURE_LOCATION='+m.group(1)+':'+m.group(2)+':'+m.group(3))
@@ -432,6 +432,56 @@ jobs:
           echo D07_ENGINEERING_EXIT=$e
           echo D07_SEO_EXIT=$s
           test "$e" = 0 && test "$s" = 0
+      - name: Verify emitted preview chunks and static dependency closure
+        id: previewdist
+        if: ${{ always() && steps.t3build.outcome == 'success' }}
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module > "$RUNNER_TEMP/d07-preview-dist.log" 2>&1 <<'JS'
+          import {readdirSync,readFileSync} from 'node:fs';
+          import {join,basename} from 'node:path';
+          import {gzipSync} from 'node:zlib';
+          import assert from 'node:assert/strict';
+          import ts from 'typescript';
+          const root='dist/assets';
+          const names=readdirSync(root).filter(n=>n.endsWith('.js'));
+          const sizes=new Map(),deps=new Map();
+          const read=name=>{
+            if(sizes.has(name))return;
+            const code=readFileSync(join(root,name),'utf8');
+            sizes.set(name,{raw:Buffer.byteLength(code),gzip:gzipSync(code).length});
+            const source=ts.createSourceFile(name,code,ts.ScriptTarget.Latest,false,ts.ScriptKind.JS);
+            const imports=source.statements.flatMap(s=>
+              (ts.isImportDeclaration(s)||ts.isExportDeclaration(s))&&s.moduleSpecifier&&ts.isStringLiteral(s.moduleSpecifier)
+              ?[s.moduleSpecifier.text]:[]);
+            const local=imports.filter(s=>s.startsWith('./')&&s.endsWith('.js')).map(s=>basename(s));
+            assert.ok(local.every(s=>names.includes(s)));
+            deps.set(name,local);
+          };
+          const entries=names.filter(n=>/^(?:ServiceMethodologyPreview|d07-service-preview-method)-[A-Za-z0-9_-]+\.js$/.test(n));
+          assert.ok(entries.some(n=>n.startsWith('ServiceMethodologyPreview-')),'D07_PREVIEW_OUTPUT_MISSING');
+          assert.ok(entries.length>=1&&entries.length<=2,'D07_PREVIEW_OUTPUT_COUNT');
+          const closure=new Set(),visit=n=>{
+            if(closure.has(n))return;
+            closure.add(n);read(n);
+            for(const d of deps.get(n))visit(d);
+          };
+          for(const n of entries)visit(n);
+          const total=[...closure].reduce((o,n)=>({raw:o.raw+sizes.get(n).raw,gzip:o.gzip+sizes.get(n).gzip}),{raw:0,gzip:0});
+          const direct=entries.reduce((o,n)=>({raw:o.raw+sizes.get(n).raw,gzip:o.gzip+sizes.get(n).gzip}),{raw:0,gzip:0});
+          const maxStatic=Math.max(...[...closure].map(n=>sizes.get(n).raw));
+          const result={entryCount:entries.length,staticChunks:closure.size,directRawBytes:direct.raw,directGzipBytes:direct.gzip,staticRawBytes:total.raw,staticGzipBytes:total.gzip,maxStaticRawBytes:maxStatic,oldPreviewRawBytes:22505638,oldPreviewZipBytes:3661324};
+          console.log('D07_PREVIEW_DIST='+JSON.stringify(result));
+          // Independent gate on the actual emitted chunks, not just an isolated Vite test.
+          // The static closure includes common site resources already present on category pages;
+          // one dynamically selected bucket is separately bounded in the source regression.
+          assert.ok(direct.raw<22505638/10&&maxStatic<22505638/5,'D07_PREVIEW_DIST_MONOLITH');
+          assert.ok(total.gzip<3661324/2,'D07_PREVIEW_DIST_TRANSFER');
+          console.log('D07_PREVIEW_DIST_GATE=PASS');
+          JS
+          grep -E '^D07_PREVIEW_DIST=\{|^D07_PREVIEW_DIST_GATE=PASS$' "$RUNNER_TEMP/d07-preview-dist.log"
       - name: Locate residual editorial marks without exposing source or rendered text
         id: editoriallocations
         if: ${{ always() && steps.engineering.outcome == 'success' }}
