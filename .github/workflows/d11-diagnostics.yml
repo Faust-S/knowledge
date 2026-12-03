@@ -17,7 +17,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 07cf5e7c3a8922915ae2a443db72787b3d7c640b
+          ref: 2bd3681af6673785d199513a48fe28befb2f0bab
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -27,13 +27,23 @@ jobs:
         id: install
         shell: bash
         run: |
-          test "$(git rev-parse HEAD)" = "07cf5e7c3a8922915ae2a443db72787b3d7c640b"
-          echo D11_SITE_REVISION=07cf5e7c3a8922915ae2a443db72787b3d7c640b
+          test "$(git rev-parse HEAD)" = "2bd3681af6673785d199513a48fe28befb2f0bab"
+          echo D11_SITE_REVISION=2bd3681af6673785d199513a48fe28befb2f0bab
+          if ! npm install --package-lock-only --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/d11-lock-reconcile.log" 2>&1; then
+            echo D11_LOCK_RECONCILE=FAIL
+            exit 1
+          fi
+          if ! git diff --quiet -- package.json package-lock.json; then
+            echo D11_LOCK_RECONCILE=CHANGED
+            exit 1
+          fi
+          rm -f "$RUNNER_TEMP/d11-lock-reconcile.log"
+          echo D11_LOCK_RECONCILE=PASS
           if ! npm ci --no-audit --no-fund > "$RUNNER_TEMP/install.txt" 2>&1; then
             echo D11_NPM_CI=FAIL
             exit 1
           fi
-          printf '%s  %s\n' 480091720f6972f8b4aa8113b844b42126eec3c1f46afded3c14ebe7c6705060 package-lock.json | sha256sum --check --status
+          printf '%s  %s\n' a07dfc537ce7064170a72594a4a9243fb60f47cfd3fc2b673ac686b4e4912b04 package-lock.json | sha256sum --check --status
           test -z "$(git status --porcelain --untracked-files=normal)"
           echo D11_COMMITTED_LOCK=PASS
           echo D11_NPM_CI=PASS
@@ -85,7 +95,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          node_modules/.bin/eslint . --format json > "$RUNNER_TEMP/lint.json" 2> "$RUNNER_TEMP/lint-errors.txt"
+          node_modules/.bin/eslint . --max-warnings=0 --format json > "$RUNNER_TEMP/lint.json" 2> "$RUNNER_TEMP/lint-errors.txt"
           status=$?
           node --input-type=module -e 'import fs from "node:fs";try{const rows=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));console.log("D11_LINT_ERRORS="+rows.reduce((n,r)=>n+r.errorCount,0));console.log("D11_LINT_WARNINGS="+rows.reduce((n,r)=>n+r.warningCount,0));for(const r of rows)for(const m of r.messages)if(m.severity===2)console.log("LINT_LOCATION="+r.filePath.split("/").slice(-3).join("/")+":"+m.line+":"+m.column+" "+(m.ruleId??"parser"));else if(m.severity===1&&/^(?:react-hooks\/exhaustive-deps|react-refresh\/only-export-components)$/.test(m.ruleId??"")&&/^[A-Za-z0-9_.$-]+$/.test(r.filePath.split("/").at(-1)))console.log("D11_LINT_WARNING_LOCATION="+r.filePath.split("/").at(-1)+":"+m.line+":"+m.column+" "+m.ruleId);}catch{console.log("D11_LINT_REPORT=UNAVAILABLE")}' "$RUNNER_TEMP/lint.json"
           exit "$status"
@@ -97,6 +107,12 @@ jobs:
           failed=0
           if npm run check:source > "$RUNNER_TEMP/d11-source-audit.log" 2>&1; then
             grep -E '^D11_CODE_[A-Z_]+=[0-9]+$|^D11_CODE_DIRECT_PACKAGE_(USED|CANDIDATE)=(@[a-z0-9._-]+/)?[a-z0-9._-]+$' "$RUNNER_TEMP/d11-source-audit.log" || true
+            if ! grep -qx 'D11_CODE_QUERY_SOURCE_CONSUMERS=0' "$RUNNER_TEMP/d11-source-audit.log"; then
+              echo D11_QUERY_ISOLATION=FAIL
+              failed=1
+            else
+              echo D11_QUERY_ISOLATION=PASS
+            fi
             echo D11_CHECK_SOURCE=PASS
           else
             echo D11_CHECK_SOURCE=FAIL
@@ -144,7 +160,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 07cf5e7c3a8922915ae2a443db72787b3d7c640b
+          ref: 2bd3681af6673785d199513a48fe28befb2f0bab
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -165,12 +181,12 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = "07cf5e7c3a8922915ae2a443db72787b3d7c640b"
+          test "$(git rev-parse HEAD)" = "2bd3681af6673785d199513a48fe28befb2f0bab"
           test "$(git -C ../assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           export IWXA_D11_T3_PLATFORM_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip"
           export IWXA_D11_T3_PREPARED_HOST="$RUNNER_TEMP/d11-t3-prepared-host"
           if ! npm ci --no-audit --no-fund > "$RUNNER_TEMP/d11-host-install.log" 2>&1; then echo D11_HOST_DEPENDENCIES=FAIL; exit 1; fi
-          printf '%s  %s\n' 480091720f6972f8b4aa8113b844b42126eec3c1f46afded3c14ebe7c6705060 package-lock.json | sha256sum --check --status
+          printf '%s  %s\n' a07dfc537ce7064170a72594a4a9243fb60f47cfd3fc2b673ac686b4e4912b04 package-lock.json | sha256sum --check --status
           test -z "$(git status --porcelain --untracked-files=normal)"
           echo D11_COMMITTED_LOCK=PASS
           if ! npm run verify:t3:inputs -- "$IWXA_D11_T3_PLATFORM_ARCHIVE" > "$RUNNER_TEMP/d11-host-inputs.log" 2>&1; then echo D11_HOST_PLATFORM_INPUTS=FAIL; exit 1; fi
