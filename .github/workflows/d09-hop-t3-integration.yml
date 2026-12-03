@@ -1,4 +1,4 @@
-name: D09 HOP real Qwen3 artistic cycle 1.1.88
+name: D09 HOP Qwen3 fitted retry geometry 1.1.88
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      SITE_PIN: f10c3ce89da2ab66d3b7230dfbc8c46640623fd1
+      SITE_PIN: 524963fb6e1186c0728018a91ef05b9a5e99d1e6
       SUBJECT_PIN: ab32a16a0078fe531e5ad21491506ab693794215
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
@@ -34,7 +34,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-improvement-1-1-88 --revision site=f10c3ce89da2ab66d3b7230dfbc8c46640623fd1 --revision subject=ab32a16a0078fe531e5ad21491506ab693794215 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-fitted-retry-1-1-88 --revision site=524963fb6e1186c0728018a91ef05b9a5e99d1e6 --revision subject=ab32a16a0078fe531e5ad21491506ab693794215 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Test sanitized improvement report gate
         working-directory: ci-harness/tools/ci
         shell: bash
@@ -68,7 +68,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_MODEL_PIN_FAIL=site-commit; exit 1; }
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 0de35c79dec0e75bae10a9ee98b57ba9d6a7a574 || { echo D09_MODEL_PIN_FAIL=site-tree; exit 1; }
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = bacf97caa8c1cc0d56be8b0dd6694f21c0d6ca97 || { echo D09_MODEL_PIN_FAIL=site-tree; exit 1; }
           test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN" || { echo D09_MODEL_PIN_FAIL=assistant-commit; exit 1; }
           test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf || { echo D09_MODEL_PIN_FAIL=assistant-tree; exit 1; }
           test "$(git -C private-assistant rev-parse HEAD:browser-local-inference/domain-assistant/skill-runtime.mjs)" = 9a9704df6b2b41df119827dd357d7ac2058bdd34 || { echo D09_MODEL_PIN_FAIL=assistant-blob-5; exit 1; }
@@ -119,8 +119,8 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-prompt.test.ts)" = 25e71fa339babf91df80787286781e2b4ea5568c || { echo D09_MODEL_PIN_FAIL=site-blob-24; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-command-diagnostics.ts)" = b5d4260e18435fd4f2a4c584021f70501bc73c9d || { echo D09_MODEL_PIN_FAIL=site-command-1; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-command-diagnostics.test.ts)" = f857a1a48b89e1091ffc39bc8a0aee6a4c2dbd10 || { echo D09_MODEL_PIN_FAIL=site-command-2; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:scripts/painting-model-drawing-schema.ts)" = 232d8c05e3b162dcd6cdc5116755fe657906c437 || { echo D09_MODEL_PIN_FAIL=site-drawing-schema-1; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts)" = 84d9cb8454e71ae1818f5329283f1e033a150675 || { echo D09_MODEL_PIN_FAIL=site-drawing-schema-2; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:scripts/painting-model-drawing-schema.ts)" = b0feabac90af56566d4305206a1f04d2c39fd556 || { echo D09_MODEL_PIN_FAIL=site-drawing-schema-1; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts)" = c077f0ca3255d7ae6d77c0222d3b6e958cb870b8 || { echo D09_MODEL_PIN_FAIL=site-drawing-schema-2; exit 1; }
           test "$(git -C private-site rev-parse HEAD:scripts/painting-model-response-schema.ts)" = cb9e36958778c44b03da0e3220c490e5ec9b9ba0 || { echo D09_MODEL_PIN_FAIL=site-response-schema-1; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-response-schema.test.ts)" = ea98f635ec54a28ae7699e343fbe35d97bbd6058 || { echo D09_MODEL_PIN_FAIL=site-response-schema-2; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/content/pixel-painting-techniques.ts)" = 45f8bd5ad87bfbe2bab3af7ed0320889ddaaca75 || { echo D09_MODEL_PIN_FAIL=site-technique-1; exit 1; }
