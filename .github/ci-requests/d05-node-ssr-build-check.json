@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-node-ssr-build-check",
+  "prepared_sha": "9bd05d967e62073ad92405d80d48cd7e4bae18f2",
+  "profile": "0.4.0-node-ssr-build-check",
+  "revisions": {
+    "site": "8a501d7c1d28c2271da1f4ca080f8bed101294d4"
+  }
+}
