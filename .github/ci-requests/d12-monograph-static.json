@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "b9be58ddd4a887d5a58b8cdd1c869caa8b1c0474",
+  "inputs": {
+    "site_sha": "b77a30679b80d78e221c860584ab627473e24f35",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify exact final presentation changes, transfer preset state, lifecycle labels and theme contrast before independent acceptance."
+}
