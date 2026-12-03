@@ -37,7 +37,7 @@ jobs:
           parents=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(parents)==2 and parents[0]==sha
           parent=parents[1]
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='839a124faa93f709055297dcbf28271a96e4c60d',profile='Q16_NATIVE_STOCKPYL',reason='Original public dependency unavailable locally')
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='f93ac901af0ebde8bc6cb278ab704f34a76f6811',profile='Q16_NATIVE_STOCKPYL',reason='Original public dependency unavailable locally')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           assert event['before']==parent and event['after']==sha
@@ -52,13 +52,13 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          got=$(gh api "repos/Faust-S/advice-logistics/commits/839a124faa93f709055297dcbf28271a96e4c60d" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          test "$got" = "839a124faa93f709055297dcbf28271a96e4c60d" || exit 1
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/f93ac901af0ebde8bc6cb278ab704f34a76f6811" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "f93ac901af0ebde8bc6cb278ab704f34a76f6811" || exit 1
           echo PRIVATE_READ=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: 839a124faa93f709055297dcbf28271a96e4c60d
+          ref: f93ac901af0ebde8bc6cb278ab704f34a76f6811
           token: ${{ secrets.DOMEN }}
           path: private-domain
           persist-credentials: false
@@ -69,8 +69,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private-domain rev-parse HEAD)" = 839a124faa93f709055297dcbf28271a96e4c60d
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_stockpyl_serial.py)" = 87d7bc493b2657b9f9ae9c25909f06fd0f917600
+          test "$(git -C private-domain rev-parse HEAD)" = f93ac901af0ebde8bc6cb278ab704f34a76f6811
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_stockpyl_serial.py)" = e1924bee27a0153a0da7921d8fdd0ecc617bd5d7
           echo SOURCE_IDENTITY=PASS
           git init -q upstream
           git -C upstream remote add origin https://github.com/LarrySnyder/stockpyl.git
@@ -99,6 +99,9 @@ jobs:
           for n in re.findall(r'File "[^"\n]*/verify_stockpyl_serial\.py", line (\d+)',s): print('PRIVATE_TEST_LINE='+n)
           for name in ('NODE_MATERIAL_BALANCE','INTERNAL_LINK_BALANCE','RECEIPT_DURING_INTERRUPTION','UNRELEASED_RECEIPT_WITHOUT_INTERRUPTION','CUSTOMER_BACKLOG_BALANCE','NETWORK_MATERIAL_BALANCE','NATIVE_BACKLOG_IDENTITY','NATIVE_COST_RECONCILIATION','NATIVE_FILL_RATE','FUTURE_LEAKAGE'):
               if 'AssertionError: '+name in s: print('Q16_ASSERTION='+name)
+          for file,n in re.findall(r'File "[^"\n]*/stockpyl/([A-Za-z_]+\.py)", line (\d+)',s): print('UPSTREAM_FRAME='+file+':'+n)
+          for attr in ('fixed_cost','inventory_capacity','inventory_capacity_type'):
+              if re.search(r"AttributeError: .* has no attribute '"+attr+"'",s): print('UPSTREAM_MISSING_ATTRIBUTE='+attr)
           for name in ('AssertionError','AttributeError','TypeError','ValueError','KeyError','ModuleNotFoundError'):
               if re.search(r'^'+name+r'[:\n]',s,re.M): print('Q16_ERROR_TYPE='+name)
           PY
