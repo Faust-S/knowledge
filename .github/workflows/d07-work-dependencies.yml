@@ -1,20 +1,20 @@
-name: D07 dependency advisory qualification
+name: D07 dependency patch qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-dependency-qualification/205b777b4e5f6ffe40a34787e48d717a62fd19de'
+      - 'ci/once/d07-dependency-patch/c3cabb01006a2109dad7fb421d611364b6e5edbe'
     paths:
-      - '.github/ci-requests/d07-dependency-qualification-205b777b.json'
+      - '.github/ci-requests/d07-dependency-patch-c3cabb01.json'
 permissions:
   contents: read
 concurrency:
-  group: d07-dependency-qualification
+  group: d07-dependency-patch
   cancel-in-progress: false
 jobs:
   audit:
     if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,16 +26,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-dependency-qualification-205b777b.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-dependency-patch-c3cabb01.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-dependency-qualification-205b777b.json', encoding='utf-8') as f:
-              assert json.load(f)==json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 dependency advisory diagnosis, no source publication","site":"205b777b4e5f6ffe40a34787e48d717a62fd19de","siteTree":"133f3a8dbf4286ea7ef6c09aacca921dab6a2d91","scope":"dependency-only","publish":false}')
+          with open('.github/ci-requests/d07-dependency-patch-c3cabb01.json', encoding='utf-8') as f:
+              assert json.load(f)==json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 compatible dependency security patch proposal","site":"c3cabb01006a2109dad7fb421d611364b6e5edbe","siteTree":"730f92db7a54cb2e9418d20bf0cc7179cd5ed6fa","scope":"dependency-lock-only","publish":false}')
           PY
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 205b777b4e5f6ffe40a34787e48d717a62fd19de
+          ref: c3cabb01006a2109dad7fb421d611364b6e5edbe
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           sparse-checkout: |
@@ -49,8 +49,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = '205b777b4e5f6ffe40a34787e48d717a62fd19de'
-          test "$(git rev-parse 'HEAD^{tree}')" = '133f3a8dbf4286ea7ef6c09aacca921dab6a2d91'
+          test "$(git rev-parse HEAD)" = 'c3cabb01006a2109dad7fb421d611364b6e5edbe'
+          test "$(git rev-parse 'HEAD^{tree}')" = '730f92db7a54cb2e9418d20bf0cc7179cd5ed6fa'
           python3 - <<'PY'
           import json,re
           manifest=json.load(open('package.json',encoding='utf-8'))
@@ -65,53 +65,105 @@ jobs:
           PY
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: '1.3.2'
-      - name: Report identified public dependency advisories by scope
+          bun-version: '1.4.5'
+      - name: Resolve compatible advisory fixes without running package scripts
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
-          for scope in all prod; do
-            opts=()
-            if test "$scope" = prod; then opts=(--prod); fi
-            set +e
-            bun audit "${opts[@]}" --json > "$RUNNER_TEMP/d07-advisories-$scope.json" 2>"$RUNNER_TEMP/d07-advisories-$scope.log"
-            rc=$?
-            set -e
-            echo "D07_ADVISORY_SCOPE_EXIT=$scope:$rc"
-          done
+          cp bun.lock "$RUNNER_TEMP/d07-lock-before"
+          cp package.json "$RUNNER_TEMP/d07-package-before"
+          set +e
+          timeout 360s bun audit fix --ignore-scripts --json > "$RUNNER_TEMP/d07-fix-report.json" 2>"$RUNNER_TEMP/d07-fix.log"
+          rc=$?
+          set -e
+          echo D07_PATCH_RESOLVER_EXIT=$rc
+          set +e
+          bun audit --json > "$RUNNER_TEMP/d07-audit-after.json" 2>"$RUNNER_TEMP/d07-audit-after.log"
+          audit=$?
+          set -e
+          echo D07_PATCH_AUDIT_EXIT=$audit
           python3 - <<'PY'
-          import collections,json,os,re
+          import json,os,collections,re
           from pathlib import Path
           root=Path(os.environ['RUNNER_TEMP'])
           manifest=json.load(open('package.json',encoding='utf-8'))
-          locked=collections.defaultdict(set)
-          for line in open('bun.lock',encoding='utf-8'):
-              m=re.match(r'\s*"[^"]+":\s*\["((?:@[a-z0-9._-]+/)?[a-z0-9._-]+)@([0-9][0-9A-Za-z.+-]*)"',line)
-              if m: locked[m[1]].add(m[2])
-          name=re.compile(r'(?:@[a-z0-9._-]+/)?[a-z0-9._-]+')
-          severity={'info','low','moderate','high','critical'}
-          for scope in ('all','prod'):
-              path=root/('d07-advisories-'+scope+'.json')
-              try:
-                  obj=json.loads(path.read_text())
-                  assert isinstance(obj,dict) and 'error' not in obj
-                  rows=[]; counts=collections.Counter()
-                  for pkg,advisories in sorted(obj.items()):
-                      assert name.fullmatch(pkg) and isinstance(advisories,list)
-                      for a in advisories:
-                          level=a.get('severity')
-                          assert level in severity
-                          counts[level]+=1
-                          ident=str(a.get('id',''))
-                          url=str(a.get('url',''))
-                          ghsa=re.search(r'GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}',url,re.I)
-                          vr=a.get('vulnerable_versions','')
-                          assert isinstance(vr,str) and re.fullmatch(r'[0-9A-Za-z.~^<>=|* +_,-]{0,240}',vr)
-                          rows.append({'package':pkg,'severity':level,'id':ident if ident.isdigit() else None,'ghsa':ghsa[0] if ghsa else None,'range':vr,'installed':sorted(locked[pkg]),'direct':pkg in manifest.get('dependencies',{}) or pkg in manifest.get('devDependencies',{})})
-                  print('D07_ADVISORY_COUNTS='+scope+':'+json.dumps(dict(counts),sort_keys=True))
-                  for row in rows: print('D07_ADVISORY='+scope+':'+json.dumps(row,sort_keys=True))
-              except Exception:
-                  print('D07_ADVISORY_REPORT_UNAVAILABLE='+scope)
-                  raise SystemExit(1)
+          original=json.loads((root/'d07-package-before').read_text())
+          groups=('dependencies','devDependencies','optionalDependencies','peerDependencies','overrides')
+          assert {k:v for k,v in manifest.items() if k not in groups}=={k:v for k,v in original.items() if k not in groups}
+          for group in groups:
+              before=original.get(group,{})
+              after=manifest.get(group,{})
+              assert before.keys()==after.keys()
+              for p,v in after.items():
+                  if before[p]!=v:
+                      assert re.fullmatch(r'(?:@[a-z0-9._-]+/)?[a-z0-9._-]+',p)
+                      assert re.fullmatch(r'[0-9A-Za-z.~^<>=|* +_-]+',v)
+                      print('D07_PATCH_RANGE='+json.dumps({'group':group,'package':p,'from':before[p],'to':v}))
+          report=json.loads((root/'d07-fix-report.json').read_text())
+          assert isinstance(report,dict) and 'remaining' in report
+          print('D07_PATCH_RESULT='+json.dumps({k:v for k,v in report.items() if k in ('fixed','remaining','dryRun') and isinstance(v,(int,bool))}))
+          for key in ('blocked','unfixable','unmatched','unaudited'):
+              val=report.get(key)
+              if isinstance(val,(list,dict)):
+                  print('D07_PATCH_'+key.upper()+'_COUNT='+str(len(val)))
+          obj=json.loads((root/'d07-audit-after.json').read_text())
+          assert isinstance(obj,dict) and 'error' not in obj
+          counts=collections.Counter()
+          for pkg,advs in sorted(obj.items()):
+              assert re.fullmatch(r'(?:@[a-z0-9._-]+/)?[a-z0-9._-]+',pkg) and isinstance(advs,list)
+              for a in advs:
+                  assert a['severity'] in ('low','moderate','high','critical','info')
+                  counts[a['severity']]+=1
+                  ident=re.search(r'GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}',str(a.get('url','')),re.I)
+                  vr=a.get('vulnerable_versions','')
+                  assert isinstance(vr,str) and re.fullmatch(r'[0-9A-Za-z.~^<>=|* +_,-]{0,240}',vr)
+                  print('D07_PATCH_REMAINING='+json.dumps({'package':pkg,'severity':a['severity'],'ghsa':ident[0] if ident else None,'range':vr}))
+          print('D07_PATCH_REMAINING_COUNTS='+json.dumps(dict(counts)))
           PY
+          # Emit only bounded deltas of already public npm package metadata.
+          # Do not emit the application manifest, scripts, source or whole lock.
+          bun - <<'JS'
+          import {readFileSync} from "node:fs";
+          import {createHash} from "node:crypto";
+          const read=p=>Bun.JSON5.parse(readFileSync(p,"utf8"));
+          const old=read(process.env.RUNNER_TEMP+"/d07-lock-before"),next=read("bun.lock");
+          const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
+          const text=v=>JSON.stringify(canonical(v));
+          const publicName=/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+(?:\/(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+)*$/;
+          const diff=[];
+          for(const key of new Set([...Object.keys(old),...Object.keys(next)])){
+            if(key==="packages"||key==="workspaces")continue;
+            if(text(old[key])!==text(next[key])){
+              if(!["lockfileVersion","configVersion"].includes(key)||!Number.isInteger(next[key]))throw Error("D07_LOCK_METADATA_CHANGED");
+              diff.push({kind:"metadata",key,value:next[key]});
+            }
+          }
+          if(Object.keys(old.workspaces).join()!==""||Object.keys(next.workspaces).join()!=="")throw Error("D07_LOCK_WORKSPACE_CHANGED");
+          for(const k of new Set([...Object.keys(old.workspaces[""]),...Object.keys(next.workspaces[""])])){
+            if(text(old.workspaces[""][k])===text(next.workspaces[""][k]))continue;
+            if(!["dependencies","devDependencies","optionalDependencies","peerDependencies"].includes(k))throw Error("D07_LOCK_WORKSPACE_FIELD_CHANGED");
+            const a=old.workspaces[""][k]??{},b=next.workspaces[""][k]??{};
+            for(const pkg of new Set([...Object.keys(a),...Object.keys(b)])){
+              if(a[pkg]===b[pkg])continue;
+              if(!publicName.test(pkg)||typeof b[pkg]!=="string"||!/^[0-9A-Za-z.~^<>=|* +_-]+$/.test(b[pkg]))throw Error("D07_LOCK_WORKSPACE_RANGE");
+              diff.push({kind:"range",group:k,key:pkg,value:b[pkg]});
+            }
+          }
+          for(const key of [...new Set([...Object.keys(old.packages),...Object.keys(next.packages)])].sort()){
+            if(text(old.packages[key])===text(next.packages[key]))continue;
+            if(!publicName.test(key))throw Error("D07_LOCK_PACKAGE_KEY");
+            const value=next.packages[key]??null;
+            if(value!==null){
+              if(!Array.isArray(value)||typeof value[0]!=="string"||!/^(@[a-z0-9._-]+\/)?[a-z0-9._-]+@[0-9][0-9A-Za-z.+-]*$/.test(value[0])||
+                 typeof value[1]!=="string"||!(value[1]===""||value[1].startsWith("https://registry.npmjs.org/"))||
+                 typeof value.at(-1)!=="string"||!/^sha(?:1|256|512)-[A-Za-z0-9+/=]+$/.test(value.at(-1)))throw Error("D07_LOCK_PACKAGE_ROW");
+              if(/(?:git\+|git@|file:|workspace:|https?:\/\/(?!registry\.npmjs\.org\/))/.test(JSON.stringify(value)))throw Error("D07_LOCK_NONPUBLIC_SOURCE");
+            }
+            diff.push({kind:"package",key,value});
+          }
+          if(diff.length>200||Buffer.byteLength(JSON.stringify(diff))>120000)throw Error("D07_LOCK_DELTA_LIMIT");
+          for(const row of diff)console.log("D07_LOCK_DELTA="+JSON.stringify(row));
+          console.log("D07_LOCK_DELTA_COUNT="+diff.length);
+          console.log("D07_LOCK_CANONICAL_SHA256="+createHash("sha256").update(text(next)).digest("hex"));
+          JS
