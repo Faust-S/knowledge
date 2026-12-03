@@ -69,7 +69,7 @@ def painting():
                            {"step": step, "contextId": "station-"+step, "accepted": True} for step in guided]}},
         "metrics": {"painted": 24576, "total": 24576, "colors": 8, "layers": 3, "strongEdges": 10},
         "checks": dict.fromkeys(gate.painting_checks, True),
-        "exchanges": [{**exchange(step), "contextId": "station-"+step, **({"techniqueId": "sky-ramp"} if step=="stage-1" else {})} for step in main + guided]}]), "stageRetries": 1, "stageRecovery": "native", "techniqueGuidance": "library"}
+        "exchanges": [{**exchange(step), "contextId": "station-"+step, **({"techniqueId": "sky-ramp"} if step=="stage-1" else {})} for step in main + guided]}]), "stageRetries": 1, "stageRecovery": "simplify", "techniqueGuidance": "library"}
 
 
 class SummaryTests(unittest.TestCase):
@@ -189,6 +189,8 @@ class SummaryTests(unittest.TestCase):
         for code in sorted(gate.native_recovery_codes):
             data=self.retry_report()
             data["cases"][0]["attempts"][2]["rejectionCode"]=code
+            if code in gate.primitive_recovery_codes:
+                data["cases"][0]["exchanges"][3]["primitiveOnly"]=True
             self.assertIn('"recoveredStages":1',self.check_report(data))
         for code in ("other","layer_revision","context_or_envelope","focus_violation","missing_reply","command_fields"):
             data=self.retry_report()
@@ -198,9 +200,28 @@ class SummaryTests(unittest.TestCase):
     def test_native_recovery_requires_explicit_mode(self):
         data=self.retry_report()
         data["cases"][0]["attempts"][2]["rejectionCode"]="object_geometry"
-        for mode in ("no-change","invalid",None):
+        for mode in ("no-change","native","invalid",None):
             data["stageRecovery"]=mode
             self.check_report(data,False)
+
+    def test_simplified_retry_is_required_after_compound_failure(self):
+        for code in gate.primitive_recovery_codes:
+            data=self.retry_report()
+            case=data["cases"][0]
+            case["attempts"][2]["rejectionCode"]=code
+            self.check_report(data,False)
+            case["exchanges"][3]["primitiveOnly"]=True
+            self.assertIn('"simplifiedRetries":1,"simplifiedRecoveredStages":1',self.check_report(data))
+            case["exchanges"][3]["primitiveOnly"]=False
+            self.check_report(data,False)
+
+    def test_unrelated_attempt_cannot_claim_simplification(self):
+        data=self.retry_report()
+        data["cases"][0]["exchanges"][3]["primitiveOnly"]=True
+        self.check_report(data,False)
+        data=painting()
+        data["cases"][0]["exchanges"][1]["primitiveOnly"]=True
+        self.check_report(data,False)
 
     def test_retry_without_first_attempt_rejected(self):
         data=self.retry_report()

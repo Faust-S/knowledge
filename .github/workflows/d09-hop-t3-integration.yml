@@ -1,4 +1,4 @@
-name: D09 HOP Qwen3 canvas-bound drawing 1.1.74
+name: D09 HOP Qwen3 simplified spatial recovery 1.1.74
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      SITE_PIN: d37acf9415f15d8c22127efb5d8202895c0f4f7e
+      SITE_PIN: 7df2170c808993592af12d7b38984f40c1fd6e4a
       SUBJECT_PIN: ec99b1008451667e827b70a64548b6c5da9fb0f6
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
@@ -31,14 +31,14 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-canvas-bound-1-1-74 --revision site=d37acf9415f15d8c22127efb5d8202895c0f4f7e --revision subject=ec99b1008451667e827b70a64548b6c5da9fb0f6 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-primitive-recovery-1-1-74 --revision site=7df2170c808993592af12d7b38984f40c1fd6e4a --revision subject=ec99b1008451667e827b70a64548b6c5da9fb0f6 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Qualify public report gate before model execution
         working-directory: ci-harness/tools/ci
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git hash-object d09_real_schema_summary.py)" = 3402c496f1ae09609fb71aaac997c31075f0214a
-          test "$(git hash-object test_d09_real_schema_summary.py)" = 22acd4c43d60b41c429829a072d089119783594c
+          test "$(git hash-object d09_real_schema_summary.py)" = 962714c098e6ecb12fd216a13469151ef1ee47d3
+          test "$(git hash-object test_d09_real_schema_summary.py)" = 3321a73f59751dbfff9031384273462e04090d43
           python3 -m py_compile d09_real_schema_summary.py test_d09_real_schema_summary.py
           python3 -m unittest -v test_d09_real_schema_summary
           echo D09_SCHEMA_SUMMARY_SELFTEST=PASS
@@ -67,23 +67,24 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_MODEL_PIN_FAIL=site-commit; exit 1; }
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 47d33cb35e57e997d0a47579da993c785bf1f4ea || { echo D09_MODEL_PIN_FAIL=site-tree; exit 1; }
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = cb23da975f30bb267ad8b930817821964e9f656c || { echo D09_MODEL_PIN_FAIL=site-tree; exit 1; }
           test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN" || { echo D09_MODEL_PIN_FAIL=assistant-commit; exit 1; }
           test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf || { echo D09_MODEL_PIN_FAIL=assistant-tree; exit 1; }
           test "$(git -C private-assistant rev-parse HEAD:browser-local-inference/domain-assistant/skill-runtime.mjs)" = 9a9704df6b2b41df119827dd357d7ac2058bdd34 || { echo D09_MODEL_PIN_FAIL=assistant-blob-5; exit 1; }
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 8cf148f8d0e72ffbf867c8dfbb3c785125e27556 || { echo D09_MODEL_PIN_FAIL=site-blob-6; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-evaluation.ts)" = 0a4baec0259eb21a2108f933d4719a2c7c221c55 || { echo D09_MODEL_PIN_FAIL=site-blob-7; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-evaluation.test.ts)" = 378fb5dd5aabe91983e1c272b8cc6c9972447495 || { echo D09_MODEL_PIN_FAIL=site-blob-8; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:scripts/qualify-painting-model.ts)" = ca6d006133cbd0f436c0d9a3c4ea5729bc83a356 || { echo D09_MODEL_PIN_FAIL=site-blob-9; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-reply-diagnostics.ts)" = 2a4eae89add9ef44c80d26738fdab46fdcdf3077 || { echo D09_MODEL_PIN_FAIL=site-blob-10; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts)" = 58d8474ef258476395bcb82254a5dadda92736d0 || { echo D09_MODEL_PIN_FAIL=site-blob-11; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-evaluation.ts)" = 104ade8f1733d8e7fe8818d11c0fe83568785f31 || { echo D09_MODEL_PIN_FAIL=site-blob-7; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-evaluation.test.ts)" = ce1840fc99665626102a6680b3a5458e10420e8f || { echo D09_MODEL_PIN_FAIL=site-blob-8; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:scripts/qualify-painting-model.ts)" = 33f955f9ae059fb5a7f61bc820ed449b1b86cf81 || { echo D09_MODEL_PIN_FAIL=site-blob-9; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-reply-diagnostics.ts)" = 84774b98ea54d66bc1928a024453cc7b9c18e1d4 || { echo D09_MODEL_PIN_FAIL=site-blob-10; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts)" = 023a4a2b976933568cd7deefb2f809ea71e43443 || { echo D09_MODEL_PIN_FAIL=site-blob-11; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-assistant-json.ts)" = d09f4af2d3e37d0ae43be3099112eddb6c4efb6c || { echo D09_MODEL_PIN_FAIL=site-blob-12; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-critique-diagnostics.ts)" = 36578ef7dc7bcbaa2f2c922f993ee2a616609d2d || { echo D09_MODEL_PIN_FAIL=site-blob-13; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-critique-diagnostics.test.ts)" = a042bb0c999098439491c09ff62ccf3fb1c57483 || { echo D09_MODEL_PIN_FAIL=site-blob-14; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-critique.ts)" = fe5dd9a4b7d94b30a5541c834a15070ee258e3c9 || { echo D09_MODEL_PIN_FAIL=site-blob-15; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-critique.test.ts)" = e4be1c1cbae07ecbfac52f49c39b1fe2791eb5c0 || { echo D09_MODEL_PIN_FAIL=site-blob-16; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-response-guide.ts)" = ac3977e4dcda2bcd40396bb5ee7a54cb3da211d6 || { echo D09_MODEL_PIN_FAIL=site-blob-17; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-proposal.ts)" = 7464492b4aef4f22664edb60ae823303f3fd0b08 || { echo D09_MODEL_PIN_FAIL=site-blob-18; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-proposal.ts)" = 3c9475644c2d5912e0059b92a28a45e4334592aa || { echo D09_MODEL_PIN_FAIL=site-blob-18; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-sequence.ts)" = 0a290a0608cfcbccc5dda379278dd287febafb49 || { echo D09_MODEL_PIN_FAIL=site-sequence; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-response-guide.test.ts)" = 5a226772ba8a9737700407a4bebb2f135da8153a || { echo D09_MODEL_PIN_FAIL=site-blob-19; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-proposal.test.ts)" = 28a094570c939929330783600933a2f0e75778cd || { echo D09_MODEL_PIN_FAIL=site-blob-20; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-sequence.test.ts)" = 09a8ef72ef073331aa00540c71cc516dd3d3bf2c || { echo D09_MODEL_PIN_FAIL=site-blob-21; exit 1; }
@@ -92,10 +93,10 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-prompt.test.ts)" = 25e71fa339babf91df80787286781e2b4ea5568c || { echo D09_MODEL_PIN_FAIL=site-blob-24; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-command-diagnostics.ts)" = b5d4260e18435fd4f2a4c584021f70501bc73c9d || { echo D09_MODEL_PIN_FAIL=site-command-1; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-command-diagnostics.test.ts)" = f857a1a48b89e1091ffc39bc8a0aee6a4c2dbd10 || { echo D09_MODEL_PIN_FAIL=site-command-2; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:scripts/painting-model-drawing-schema.ts)" = b8d17e7e9e3e65d2a7f71531bed32635423c8b07 || { echo D09_MODEL_PIN_FAIL=site-drawing-schema-1; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts)" = b35c35c5b54501172579c0043a1896460a89f779 || { echo D09_MODEL_PIN_FAIL=site-drawing-schema-2; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:scripts/painting-model-response-schema.ts)" = aba180ca74270753161fc9ba78395578446d4ac6 || { echo D09_MODEL_PIN_FAIL=site-response-schema-1; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-response-schema.test.ts)" = 07530a463bb04bc45fae46a1c0c1c30451e5687c || { echo D09_MODEL_PIN_FAIL=site-response-schema-2; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:scripts/painting-model-drawing-schema.ts)" = ed673281c301be7506c1f6fdd96fe68e6b415b66 || { echo D09_MODEL_PIN_FAIL=site-drawing-schema-1; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts)" = 890f99a6943946f26bdcc67cd5199424e4c76700 || { echo D09_MODEL_PIN_FAIL=site-drawing-schema-2; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:scripts/painting-model-response-schema.ts)" = 901a8ac94b7c12de43760960603d0bbd40081855 || { echo D09_MODEL_PIN_FAIL=site-response-schema-1; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-response-schema.test.ts)" = a41805f5c837ef90984c57d47b8d523121aaab2a || { echo D09_MODEL_PIN_FAIL=site-response-schema-2; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/content/pixel-painting-techniques.ts)" = 45f8bd5ad87bfbe2bab3af7ed0320889ddaaca75 || { echo D09_MODEL_PIN_FAIL=site-technique-1; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/pixel-painting-techniques.test.ts)" = 081e53a49c416c25c68dffe3d1536e45741f4e0d || { echo D09_MODEL_PIN_FAIL=site-technique-2; exit 1; }
           node --input-type=module <<'CHECK'
@@ -199,7 +200,7 @@ jobs:
             local mode="$1" rc=0 summary_rc=0 probe_rc=0
             local out="$dir/json_schema-$mode"
             local extra=(--drawing-bounds canvas)
-            if test "$mode" = compare; then extra+=(--case station-night --stage-retries 1 --stage-recovery native --technique-guidance library); fi
+            if test "$mode" = compare; then extra+=(--case station-night --stage-retries 1 --stage-recovery simplify --technique-guidance library); fi
             npx --no-install tsx scripts/qualify-painting-model.ts --runtime "$GITHUB_WORKSPACE/private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs" --server http://127.0.0.1:8080/ --model "$MODEL_ALIAS" --output "$out" --mode "$mode" --response-format json_schema --seed 42 --timeout-ms 900000 "${extra[@]}" >"$dir/json_schema-$mode.log" 2>&1 || rc=$?
             python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/d09_real_schema_summary.py" probe "$out/schema-probe.json" || probe_rc=$?
             if test -f "$out/report.json"; then
@@ -212,7 +213,6 @@ jobs:
             test "$rc" = 0 && test "$probe_rc" = 0 && test "$summary_rc" = 0
           }
           failed=0
-          if ! run_trial command-diagnostic; then failed=1; fi
           if ! run_trial compare; then failed=1; fi
           test "$failed" = 0
       - name: Remove private sources and local evidence

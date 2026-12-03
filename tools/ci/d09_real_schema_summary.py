@@ -38,10 +38,12 @@ def exchange(row):
         assert row.get("canvasBound") is True
     elif row["step"] not in drawing_steps:
         assert "canvasBound" not in row
+    if "primitiveOnly" in row:
+        assert row["primitiveOnly"] is True and row.get("retryIndex")==1 and row["step"] in {"stage-"+str(i) for i in range(1,6)}
     shape=row.get("structure") or {}
     reply_verified=digest(row.get("replySha256")) and row.get("responseModel")==os.environ["MODEL_ALIAS"]
     schema_bound=digest(row.get("responseSchemaSha256")) and digest(row.get("responseFormatSha256"))
-    return {"step":row["step"],"retryIndex":row.get("retryIndex",0),"replyVerified":reply_verified,"schemaBound":schema_bound,"canvasBound":flag(row.get("canvasBound")),
+    return {"step":row["step"],"retryIndex":row.get("retryIndex",0),"replyVerified":reply_verified,"schemaBound":schema_bound,"canvasBound":flag(row.get("canvasBound")),"primitiveOnly":flag(row.get("primitiveOnly")),
             "schemaConformant":flag(row.get("schemaConformant")),
             "finish":enum(row.get("finishReason"),{"stop","length","tool_calls","content_filter","function_call"}),
             "failureKind":enum(row.get("failureKind"),failures) if row.get("failureKind") else None,"httpStatus":count(row.get("httpStatus")),"sent":flag(row.get("sent")),
@@ -83,9 +85,11 @@ def validate_layer_audit(case,checks,metrics):
 
 native_recovery_codes={"no_change","object_geometry","perspective_geometry","expanded_budget","command_geometry","command_budget","layer_budget","composite_palette","command_color"}
 
+primitive_recovery_codes={"object_geometry","perspective_geometry","expanded_budget"}
+
 def validate_attempt_trace(rows,exchanges,retry_budget,passed,recovery_mode="no-change"):
-    assert recovery_mode in {"no-change","native"}
-    allowed_recovery=native_recovery_codes if recovery_mode=="native" else {"no_change"}
+    assert recovery_mode in {"no-change","native","simplify"}
+    allowed_recovery=native_recovery_codes if recovery_mode!="no-change" else {"no_change"}
     assert type(retry_budget) is int and retry_budget in (0,1)
     assert len(rows)==len(exchanges)>0
     stages={"stage-"+str(i) for i in range(1,6)}
@@ -93,6 +97,8 @@ def validate_attempt_trace(rows,exchanges,retry_budget,passed,recovery_mode="no-
     contexts=set()
     retries=0
     recovered=0
+    simplified=0
+    simplified_recovered=0
     accepted_main=[]
     for i,(row,ex) in enumerate(zip(rows,exchanges)):
         step=row["step"]
@@ -109,10 +115,17 @@ def validate_attempt_trace(rows,exchanges,retry_budget,passed,recovery_mode="no-
             assert previous["step"]==step and previous.get("retryIndex",0)==0
             assert previous["accepted"] is False and previous.get("rejectionCode") in allowed_recovery
             assert context==previous["contextId"]+"-retry-1"
+            needs_simple=recovery_mode=="simplify" and previous.get("rejectionCode") in primitive_recovery_codes
+            if ex.get("sent") is True:
+                assert (ex.get("primitiveOnly") is True)==needs_simple
+            if ex.get("primitiveOnly") is True:
+                assert needs_simple
+                simplified+=1
+                simplified_recovered+=int(row["accepted"])
             retries+=1
             recovered+=int(row["accepted"])
         else:
-            assert (step,1) not in seen
+            assert (step,1) not in seen and "primitiveOnly" not in ex
         seen.add((step,retry))
         contexts.add(context)
         if row["accepted"] and step in stages|{"plan","refine"}:
@@ -123,7 +136,7 @@ def validate_attempt_trace(rows,exchanges,retry_budget,passed,recovery_mode="no-
         for i,row in enumerate(rows):
             if row["step"] in stages|{"plan","refine"} and not row["accepted"]:
                 assert i+1<len(rows) and rows[i+1]["step"]==row["step"] and rows[i+1].get("retryIndex")==1
-    return {"retries":retries,"recoveredStages":recovered}
+    return {"retries":retries,"recoveredStages":recovered,"simplifiedRetries":simplified,"simplifiedRecoveredStages":simplified_recovered}
 
 technique_ids={"atmospheric-depth","water-reflection","floor-perspective","local-lights","overlapping-ridges","sky-ramp","street-perspective","facade-depth","sparse-grain","radial-glow"}
 def technique_trace(rows,passed):
@@ -153,7 +166,7 @@ def summary(path,mode):
     else:
         assert type(data.get("stageRetries")) is int and data["stageRetries"]==1
         assert data.get("techniqueGuidance")=="library"
-        assert data.get("stageRecovery")=="native"
+        assert data.get("stageRecovery")=="simplify"
     replies=0
     conformant=0
     all_verified=True
