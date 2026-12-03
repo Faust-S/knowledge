@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "171a93f564b12436186a9987cf64fa218cc61deb",
+  "profile": "hop-landscape-regression-1-1-82",
+  "revisions": {
+    "site": "c78fc93b56d86774c105f5bf12f1d01bff33ce37",
+    "subject": "140cedfee2af904943f8f1d48e5c2fa45230f429",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
