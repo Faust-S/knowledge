@@ -21,7 +21,7 @@ const removals=["@tanstack/zod-adapter","zod"];
 const npm=(args,label,allowed=[0])=>{
  const r=spawnSync("npm",args,{cwd:here,encoding:"utf8",timeout:240000,maxBuffer:16*1024*1024,env:{...process.env,npm_config_registry:"https://registry.npmjs.org/",npm_config_ignore_scripts:"true",npm_config_fetch_retries:"1",npm_config_fetch_timeout:"30000",npm_config_loglevel:"error"}});
  if(r.status!==0){
-  const stderr=r.stderr??"";
+  const stderr=(r.stderr??"")+"\n"+(r.stdout??"");
   let code=stderr.match(/^npm (?:error|ERR!) code ([A-Z][A-Z0-9_]+)\s*$/m)?.[1]??"UNKNOWN";
   try{const v=JSON.parse(r.stdout);const c=v.error?.code;if(typeof c==="string"&&/^[A-Z0-9_]+$/.test(c))code=c;}catch{}
   const category=/Invalid comparator/.test(stderr)?"INVALID_COMPARATOR":
@@ -29,7 +29,9 @@ const npm=(args,label,allowed=[0])=>{
     /ETARGET/.test(stderr)?"MISSING_VERSION":
     /EOVERRIDE/.test(stderr)?"OVERRIDE_CONFLICT":
     /ETIMEDOUT|EAI_AGAIN|ENETUNREACH/.test(stderr)?"NETWORK":"OTHER";
-  console.log("D05_NPM_DIAGNOSTIC="+label+";EXIT="+r.status+";CODE="+code+";CATEGORY="+category);
+  console.log("D05_NPM_DIAGNOSTIC="+label+";EXIT="+r.status+";CODE="+code+";CATEGORY="+category+";STDERR_BYTES="+Buffer.byteLength(r.stderr??"")+";STDOUT_BYTES="+Buffer.byteLength(r.stdout??""));
+  const peer=/peer(?:Optional)?\s+((?:@[a-z0-9_.-]+\/)?[a-z0-9_.-]+)@"?([~^<>=*0-9][A-Za-z0-9.*^~<>=| +_-]{0,100})"?\s+from\s+((?:@[a-z0-9_.-]+\/)?[a-z0-9_.-]+)@(\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?)/gi;
+  for(const m of [...stderr.matchAll(peer)].slice(0,8))console.log("D05_NPM_PEER="+JSON.stringify({package:m[1],range:m[2].trim(),requiredBy:m[3],version:m[4]}));
  }
  if(!allowed.includes(r.status))throw Error(label);
  return r;
@@ -99,25 +101,21 @@ try{
  if(resolver.status===0)throw Error("ZOD_RESOLVER_STILL_USED");
  if(resolver.status!==1)throw Error("SOURCE_SCAN");
  console.log("D05_CANDIDATE_UNUSED_ROOTS=2");
- // Diagnose the old alias under the same solver before changing it.
- write(join(here,"package.json"),manifest);write(join(here,"package-lock.json"),old);
- npm(["update","@tanstack/react-start","@tanstack/react-router","@tanstack/router-plugin","--package-lock-only","--ignore-scripts","--no-audit","--no-fund","--prefer-online","--json"],"LEGACY_ALIAS_PROBE",[0,1]);
  const override=manifest.overrides;
  if(!override||Object.keys(override).length!==1||override["h3-v2"]!=="npm:h3@2.0.1-rc.22")throw Error("UNEXPECTED_OVERRIDE");
  const aliasSource=spawnSync("git",["-C",site,"grep","-I","-l","-F","h3-v2","--","src","scripts","t2-site-module","vite.config.ts","vite.host.config.ts"],{encoding:"utf8"});
- if(aliasSource.status===0){console.log("D05_ALIAS_SOURCE_USERS="+aliasSource.stdout.trim().split("\n").filter(Boolean).length);throw Error("ALIAS_STILL_USED");}
+ if(aliasSource.status===0)throw Error("ALIAS_STILL_USED");
  if(aliasSource.status!==1)throw Error("SOURCE_SCAN");
- delete manifest.overrides;
- console.log("D05_ALIAS_OVERRIDE_CANDIDATE_REMOVED");
+ const removedOverrides=[];
  write(join(here,"package.json"),manifest);
- rmSync(join(here,"package-lock.json"),{force:true});
+ write(join(here,"package-lock.json"),old);
  const diagnostic=(r,label)=>{
   let code="NONE";
   try{const v=JSON.parse(r.stdout);const c=v.error?.code;if(typeof c==="string"&&/^[A-Z0-9_]+$/.test(c))code=c;}catch{}
   console.log("D05_CANDIDATE_RESOLUTION="+label+";EXIT="+r.status+";ERROR="+code);
  };
  const flags=["--package-lock-only","--no-fund","--ignore-scripts","--prefer-online"];
- const resolveLock=()=>npm(["install",...flags,"--no-audit"],"RESOLVE");
+ const resolveLock=()=>npm(["install",...flags,"--no-audit","--json"],"RESOLVE",[0,1]);
  const auditFix=()=>diagnostic(npm(["audit","fix",...flags,"--json"],"COMPATIBLE_FIX",[0,1]),"AUDIT_FIX");
  function evaluateSolved(label){
   const solved=read(join(here,"package-lock.json"));
@@ -146,23 +144,40 @@ try{
   }
   return {fixed,prod,all};
  }
- resolveLock();
- const updateTargets=["@tanstack/react-start","@tanstack/react-router","@tanstack/router-plugin","vite","vitest","@vitest/coverage-v8","puppeteer-core","wrangler","typescript-eslint"];
- diagnostic(npm(["update",...updateTargets,...flags,"--no-audit","--json"],"COMPATIBLE_UPDATE",[0,1]),"TARGETED_UPDATE");
+ const initial=resolveLock();
+ if(initial.status!==0)throw Error("INITIAL_RESOLVE");
  auditFix();
- let {fixed,prod,all}=evaluateSolved("targeted");
+ let {fixed,prod,all}=evaluateSolved("retained-lock-audit");
+ const updateTargets=["@tanstack/react-start","@tanstack/react-router","@tanstack/router-plugin","vite","vitest","@vitest/coverage-v8","puppeteer-core","wrangler","typescript-eslint"];
  if(prod.total||all.total){
-  // The historical lock may constrain npm's compatible solver. Re-resolve
-  // under the unchanged declared ranges, never --force or legacy peers.
-  rmSync(join(here,"package-lock.json"));
-  resolveLock();
+  diagnostic(npm(["update",...updateTargets,...flags,"--no-audit","--json"],"COMPATIBLE_UPDATE",[0,1]),"TARGETED_UPDATE");
   auditFix();
-  ({fixed,prod,all}=evaluateSolved("fresh-compatible"));
+  ({fixed,prod,all}=evaluateSolved("targeted"));
+ }
+ if(prod.total||all.total){
+  // Test a candidate without the historical npm alias override but keep
+  // the already resolved lock as the starting graph.
+  delete manifest.overrides;
+  write(join(here,"package.json"),manifest);
+  const aliasFree=resolveLock();
+  if(aliasFree.status!==0)throw Error("ALIAS_FREE_RESOLVE");
+  diagnostic(npm(["update",...updateTargets,...flags,"--no-audit","--json"],"ALIAS_FREE_UPDATE",[0,1]),"ALIAS_FREE_UPDATE");
+  auditFix();
+  ({fixed,prod,all}=evaluateSolved("alias-free-retained-lock"));
  }
  if(prod.total||all.total)throw Error("AUDIT_NOT_ZERO");
  const aliasConsumers=Object.entries(fixed.packages).filter(([key,row])=>key.endsWith("/h3-v2")||["dependencies","optionalDependencies","peerDependencies"].some(group=>Object.hasOwn(row[group]??{},"h3-v2")));
- if(aliasConsumers.length)throw Error("ALIAS_REMAINS_IN_RESOLVED_GRAPH");
- console.log("D05_ALIAS_UNUSED_IN_RESOLVED_GRAPH=PASS");
+ console.log("D05_ALIAS_RESOLVED_CONSUMERS="+aliasConsumers.length);
+ if(aliasConsumers.length===0){
+  delete manifest.overrides;
+  removedOverrides.push("h3-v2");
+  write(join(here,"package.json"),manifest);
+  console.log("D05_ALIAS_UNUSED_IN_RESOLVED_GRAPH=PASS");
+ }else if(!manifest.overrides){
+  // An override-free graph containing the old alias is not the intended
+  // candidate. Do not silently change the historical alias contract.
+  throw Error("ALIAS_REMAINS_IN_RESOLVED_GRAPH");
+ }
  npm(["ci","--ignore-scripts","--no-fund","--no-audit","--include=dev"],"LOCK_CI");
  if(!same(read(join(here,"package-lock.json")),fixed))throw Error("LOCK_CHANGED_DURING_CI");
  console.log("D05_CANDIDATE_NPM_CI=PASS");
@@ -206,7 +221,7 @@ try{
   }else throw Error("PATCH_KIND");
  }
  if(!same(reconstructed,fixed))throw Error("DELTA_RECONSTRUCTION");
- console.log("D05_REGISTRY_PATCH_HEADER="+JSON.stringify({count:patch.length,baseBlob:blobId(old),candidateBlob:blobId(fixed),removedRoots:removals,removedOverrides:["h3-v2"]}));
+ console.log("D05_REGISTRY_PATCH_HEADER="+JSON.stringify({count:patch.length,baseBlob:blobId(old),candidateBlob:blobId(fixed),removedRoots:removals,removedOverrides}));
  for(const row of patch)console.log("D05_REGISTRY_PATCH="+JSON.stringify(row));
  console.log("D05_REGISTRY_PATCH=COMPLETE");
  // Only the explicitly disposable checkout receives the audited manifests.
