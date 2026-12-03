@@ -1,0 +1,7 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "8a83d5736ae28637aa5e6801a83db58fb69f6d4a",
+  "domain_sha": "54deefb3acaa8c49ce6d02bb47ac73f5697e021c",
+  "profile": "Q31_NATIVE_SHARED_POSITION",
+  "reason": "Original public dependency unavailable locally"
+}
