@@ -1,10 +1,10 @@
-name: D07 selected plan loading and complete qualification
+name: D07 hosting dist and complete qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-selected-plan-r2/4c2f8d9653aec68320816303be67fe409791520a'
+      - 'ci/once/d07-hosting-dist-r1/7b3e284dda0baae35075b86b27611b1ce0efb809'
     paths:
-      - '.github/ci-requests/d07-selected-plan-r2-4c2f8d96.json'
+      - '.github/ci-requests/d07-hosting-dist-r1-7b3e284d.json'
 permissions:
   contents: read
 concurrency:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-selected-plan-r2-4c2f8d96.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-hosting-dist-r1-7b3e284d.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-selected-plan-r2-4c2f8d96.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-hosting-dist-r1-7b3e284d.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 selected order plan loading: fix original Host viewer name collision and guarded assertions","site":"4c2f8d9653aec68320816303be67fe409791520a","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"9efd853a79ef336a5f0f14be1e68701b0bcfa5a4","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"load-performance-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 hosting dist: compact card hydration and actual decoded plan-packet closure","site":"7b3e284dda0baae35075b86b27611b1ce0efb809","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"34a2a751ed869b41ad825a2b17a2bd6195969dd7","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"load-performance-qualification","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 4c2f8d9653aec68320816303be67fe409791520a
+          ref: 7b3e284dda0baae35075b86b27611b1ce0efb809
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -66,8 +66,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '4c2f8d9653aec68320816303be67fe409791520a'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '9efd853a79ef336a5f0f14be1e68701b0bcfa5a4'
+          test "$(git -C private/site rev-parse HEAD)" = '7b3e284dda0baae35075b86b27611b1ce0efb809'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '34a2a751ed869b41ad825a2b17a2bd6195969dd7'
           test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
           python3 - <<'PY'
@@ -482,51 +482,110 @@ jobs:
           console.log('D07_PREVIEW_DIST_GATE=PASS');
           JS
           grep -E '^D07_PREVIEW_DIST=\{|^D07_PREVIEW_DIST_GATE=PASS$' "$RUNNER_TEMP/d07-preview-dist.log"
-      - name: Verify actual workspace plan packet delivery and exclude eager plan payload
+      - name: Verify actual workspace plan data and dynamic dependency closure
         id: planpacketdist
         if: ${{ always() && steps.t3build.outcome == 'success' }}
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
-          node --input-type=module > "$RUNNER_TEMP/d07-plan-packet-dist.log" 2>&1 <<'JS'
+          node --input-type=module <<'JS'
           import {readdirSync,readFileSync} from 'node:fs';
           import {join,basename} from 'node:path';
-          import {gzipSync} from 'node:zlib';
-          import assert from 'node:assert/strict';
+          import {gzipSync,gunzipSync} from 'node:zlib';
+          import {createHash} from 'node:crypto';
           import ts from 'typescript';
-          const root='dist/workspace/assets';
-          const names=readdirSync(root).filter(n=>n.endsWith('.js'));
-          const size=name=>readFileSync(join(root,name));
-          const packets=names.filter(n=>/^service-plan-packet-\d\d\.generated-[A-Za-z0-9_-]+\.js$/.test(n));
-          assert.equal(packets.length,64,'D07_PLAN_PACKET_CHUNK_COUNT');
-          const packetSet=new Set(packets);
-          const other=names.filter(n=>!packetSet.has(n));
-          const maxPacketRaw=Math.max(...packets.map(n=>size(n).length));
-          const maxPacketGzip=Math.max(...packets.map(n=>gzipSync(size(n)).length));
-          const oldIdentityRaw=9190000;
-          const identity=other.filter(n=>/^service-order-identity-/.test(n));
-          const identityRaw=identity.reduce((a,n)=>a+size(n).length,0);
-          let staticEdges=0,dynamicEdges=0;
-          const reachable=new Set();
-          for(const name of other){
-            const parsed=ts.createSourceFile(name,size(name).toString('utf8'),ts.ScriptTarget.Latest,false,ts.ScriptKind.JS);
-            function visit(n){
-              if((ts.isImportDeclaration(n)||ts.isExportDeclaration(n))&&n.moduleSpecifier&&ts.isStringLiteral(n.moduleSpecifier)&&packetSet.has(basename(n.moduleSpecifier.text)))staticEdges++;
-              if(ts.isCallExpression(n)&&n.expression.kind===ts.SyntaxKind.ImportKeyword&&n.arguments.length===1&&ts.isStringLiteral(n.arguments[0])&&packetSet.has(basename(n.arguments[0].text))){dynamicEdges++;reachable.add(basename(n.arguments[0].text));}
-              ts.forEachChild(n,visit);
+          import {planPacketBucket,PLAN_PACKET_COUNT} from './t2-site-module/uslugovod/service-plan-packets.mjs';
+          const fail=code=>{console.log('D07_PLAN_PACKET_DIST_FAIL='+code);process.exit(1);};
+          try {
+            const root='dist/workspace/assets';
+            const names=readdirSync(root).filter(n=>n.endsWith('.js'));
+            const data=new Map(names.map(n=>[n,readFileSync(join(root,n))]));
+            const packets=new Map(),ids=new Set(),buckets=new Set();
+            let foreignMonolith=0,criteriaRows=0,planRows=0,maxDecoded=0,maxPacketRaw=0,maxPacketGzip=0,planBytes=0;
+            for(const [name,bytes] of data){
+              const code=bytes.toString('utf8');
+              for(const m of code.matchAll(/["'](H4sI[A-Za-z0-9+/=]{80,})["']/g)){
+                let row;
+                try{row=JSON.parse(gunzipSync(Buffer.from(m[1],'base64'),{maxOutputLength:128*1024*1024}).toString('utf8'));}catch{continue;}
+                if(row?.version!==1||row.generated!==true||!Array.isArray(row.services)||!row.services.length)continue;
+                if(row.services.every(x=>Array.isArray(x.briefFields)&&Array.isArray(x.proposalCheck))){
+                  criteriaRows+=row.services.length;continue;
+                }
+                if(!row.services.every(x=>typeof x.serviceId==='string'&&Array.isArray(x.works)))continue;
+                const bucket=planPacketBucket(row.services[0].serviceId);
+                if(!row.services.every(x=>planPacketBucket(x.serviceId)===bucket)){foreignMonolith++;continue;}
+                if(packets.has(name)||buckets.has(bucket))fail('DUPLICATE_PACKET');
+                buckets.add(bucket);packets.set(name,row.services.length);planRows+=row.services.length;
+                for(const item of row.services){if(ids.has(item.serviceId))fail('DUPLICATE_SERVICE');ids.add(item.serviceId);}
+                maxDecoded=Math.max(maxDecoded,Buffer.byteLength(JSON.stringify(row)));
+                maxPacketRaw=Math.max(maxPacketRaw,bytes.length);
+                maxPacketGzip=Math.max(maxPacketGzip,gzipSync(bytes).length);
+                planBytes+=bytes.length;
+              }
             }
-            visit(parsed);
-          }
-          const maximumOther=Math.max(...other.map(n=>size(n).length));
-          console.log('D07_PLAN_PACKET_DIST='+JSON.stringify({packets:packets.length,staticEdges,dynamicEdges,reachable:reachable.size,maxPacketRaw,maxPacketGzip,identityRaw,oldIdentityRaw,maximumOther}));
-          assert.equal(staticEdges,0,'D07_PLAN_PACKET_EAGER_IMPORT');
-          assert.equal(reachable.size,packets.length,'D07_PLAN_PACKET_UNREACHABLE');
-          assert.ok(maxPacketRaw<600000&&maxPacketGzip<200000,'D07_PLAN_PACKET_TRANSFER');
-          assert.ok(identityRaw<oldIdentityRaw/2,'D07_PLAN_PACKET_IDENTITY_MONOLITH');
-          console.log('D07_PLAN_PACKET_DIST_GATE=PASS');
+            let staticEdges=0,dynamicEdges=0;
+            const reachable=new Set();
+            for(const [name,bytes] of data){
+              if(packets.has(name))continue;
+              const parsed=ts.createSourceFile(name,bytes.toString('utf8'),ts.ScriptTarget.Latest,false,ts.ScriptKind.JS);
+              function visit(n){
+                if((ts.isImportDeclaration(n)||ts.isExportDeclaration(n))&&n.moduleSpecifier&&ts.isStringLiteral(n.moduleSpecifier)&&packets.has(basename(n.moduleSpecifier.text)))staticEdges++;
+                if(ts.isCallExpression(n)&&n.expression.kind===ts.SyntaxKind.ImportKeyword&&n.arguments.length===1&&ts.isStringLiteral(n.arguments[0])&&packets.has(basename(n.arguments[0].text))){dynamicEdges++;reachable.add(basename(n.arguments[0].text));}
+                ts.forEachChild(n,visit);
+              }
+              visit(parsed);
+            }
+            const manifest=JSON.parse(readFileSync('dist/t3-offline-manifest.json','utf8'));
+            const byPath=new Map(manifest.files.map(x=>[x.path,x]));
+            let offlineMatched=0;
+            for(const name of packets.keys()){
+              const entry=byPath.get('/workspace/assets/'+name),bytes=data.get(name);
+              if(entry&&entry.bytes===bytes.length&&entry.sha256===createHash('sha256').update(bytes).digest('hex'))offlineMatched++;
+            }
+            const identityRaw=[...data].filter(([n])=>/^service-order-identity-/.test(n)).reduce((a,[,v])=>a+v.length,0);
+            console.log('D07_PLAN_PACKET_DIST='+JSON.stringify({packets:packets.size,buckets:buckets.size,planRows,unique:ids.size,criteriaRows,foreignMonolith,staticEdges,dynamicEdges,reachable:reachable.size,offlineMatched,maxDecoded,maxPacketRaw,maxPacketGzip,planBytes,identityRaw,workspaceChunks:data.size}));
+            if(packets.size!==PLAN_PACKET_COUNT||planRows!==1000||ids.size!==1000||criteriaRows!==1001||foreignMonolith!==0)fail('COVERAGE');
+            if(staticEdges!==0||reachable.size!==packets.size)fail('IMPORT_CLOSURE');
+            if(offlineMatched!==packets.size)fail('OFFLINE_CLOSURE');
+            if(maxDecoded>2*1024*1024||maxPacketRaw>600000||maxPacketGzip>200000)fail('TRANSFER');
+            if(identityRaw>=9190000/2)fail('IDENTITY_MONOLITH');
+            console.log('D07_PLAN_PACKET_DIST_GATE=PASS');
+          }catch(e){fail('AUDIT_EXCEPTION');}
           JS
-          grep -E '^D07_PLAN_PACKET_DIST=\{|^D07_PLAN_PACKET_DIST_GATE=PASS$' "$RUNNER_TEMP/d07-plan-packet-dist.log"
+      - name: Verify unchanged rendered cards and reduced serialized data
+        id: carddist
+        if: ${{ always() && steps.t3build.outcome == 'success' }}
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          import re, hashlib, json
+          def fail(code):
+              print('D07_CARD_DIST_FAIL='+code)
+              raise SystemExit(1)
+          root=Path('dist')
+          rows=[]; raw=0; router=0; professional=0
+          for path in sorted((root/'uslugi').glob('*/*/index.html')):
+              s=path.read_text(encoding='utf-8')
+              body=re.search(r'<body(?:\s[^>]*)?>[\s\S]*?</body>',s)
+              if not body: fail('BODY')
+              markup=re.sub(r'<script\b[^>]*>[\s\S]*?</script>',lambda m:m.group() if m.group().startswith('<script type="application/ld+json">') else '',body.group())
+              rows.append([path.relative_to(root).as_posix(),hashlib.sha256(markup.encode()).hexdigest()])
+              raw+=len(s.encode())
+              if 'data-testid="d07-professional-service-card"' in s:
+                  payload=re.search(r'<script data-tsr-stream-part="">\$_TSR.router=[\s\S]*?</script>',s)
+                  if not payload: fail('ROUTER_PAYLOAD')
+                  router+=len(payload.group().encode());professional+=1
+          digest=hashlib.sha256(json.dumps(rows,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
+          print('D07_CARD_DIST='+json.dumps(dict(pages=len(rows),professional=professional,htmlBytes=raw,routerBytes=router,previousRouterBytes=61530041,bodySha256=digest,previousBodySha256='04a717c8df4e18ee951a96bd4bbdb3a56516648ae7837088605d7d2699554245'),separators=(',',':')))
+          if len(rows)!=1000 or professional!=1000: fail('COUNT')
+          if digest!='04a717c8df4e18ee951a96bd4bbdb3a56516648ae7837088605d7d2699554245': fail('RENDERED_BODY_CHANGED')
+          if router>=61530041*.8: fail('ROUTER_PAYLOAD_BUDGET')
+          print('D07_CARD_DIST_GATE=PASS')
+          PY
       - name: Locate residual editorial marks without exposing source or rendered text
         id: editoriallocations
         if: ${{ always() && steps.engineering.outcome == 'success' }}
