@@ -1,0 +1,8 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "77c91562c642efadbfbdc84d0ca765a6a8fcac70",
+  "akis_sha": "497e227ed2d19b0e346b6b2b69e00f012e5a5ff8",
+  "domain_sha": "66ef21f90cef7609959a86e1a6387d2cf1b841c0",
+  "profile": "Q6_CORRECTED_ORIGINAL_MESA",
+  "reason": "Correct Q6 obligation oracle after native failure"
+}
