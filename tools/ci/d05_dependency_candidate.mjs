@@ -89,26 +89,55 @@ try{
  if(resolver.status!==1)throw Error("SOURCE_SCAN");
  console.log("D05_CANDIDATE_UNUSED_ROOTS=2");
  write(join(here,"package.json"),manifest);write(join(here,"package-lock.json"),old);
- npm(["install","--package-lock-only","--no-audit","--no-fund","--ignore-scripts"],"RESOLVE");
- npm(["audit","fix","--package-lock-only","--no-fund","--ignore-scripts","--json"],"COMPATIBLE_FIX",[0,1]);
- const solved=read(join(here,"package-lock.json"));
- if(solved.lockfileVersion!==3||!same(solved.packages[""].dependencies,manifest.dependencies)||!same(solved.packages[""].devDependencies,manifest.devDependencies))throw Error("SOLVED_ROOT");
- const fixed=structuredClone(solved);
- // Avoid exporting unchanged metadata and funding URLs. Keep original rows
- // when only npm-added funding/resolved/integrity differs for the same version.
- // All changed version records retain public integrity/resolved fields.
- for(const [key,row] of Object.entries(fixed.packages)){
-  if(!key)continue;
-  const before=old.packages[key];
-  if(before&&before.version===row.version){
-   const minimal=structuredClone(row),prior=structuredClone(before);
-   for(const field of ["funding","resolved","integrity","license"]){delete minimal[field];delete prior[field];}
-   if(same(minimal,prior)){fixed.packages[key]=before;continue;}
+ const diagnostic=(r,label)=>{
+  let code="NONE";
+  try{const v=JSON.parse(r.stdout);const c=v.error?.code;if(typeof c==="string"&&/^[A-Z0-9_]+$/.test(c))code=c;}catch{}
+  console.log("D05_CANDIDATE_RESOLUTION="+label+";EXIT="+r.status+";ERROR="+code);
+ };
+ const flags=["--package-lock-only","--no-fund","--ignore-scripts","--prefer-online"];
+ const resolveLock=()=>npm(["install",...flags,"--no-audit"],"RESOLVE");
+ const auditFix=()=>diagnostic(npm(["audit","fix",...flags,"--json"],"COMPATIBLE_FIX",[0,1]),"AUDIT_FIX");
+ function evaluateSolved(label){
+  const solved=read(join(here,"package-lock.json"));
+  if(solved.lockfileVersion!==3||!same(solved.packages[""].dependencies,manifest.dependencies)||!same(solved.packages[""].devDependencies,manifest.devDependencies))throw Error("SOLVED_ROOT");
+  const fixed=structuredClone(solved);
+  // Reuse identical public package records rather than emitting metadata churn.
+  for(const [key,row] of Object.entries(fixed.packages)){
+   if(!key)continue;
+   const before=old.packages[key];
+   if(before&&before.version===row.version){
+    const minimal=structuredClone(row),prior=structuredClone(before);
+    for(const field of ["funding","resolved","integrity","license"]){delete minimal[field];delete prior[field];}
+    if(same(minimal,prior)){fixed.packages[key]=before;continue;}
+   }
+   delete row.funding;
   }
-  delete row.funding;
+  write(join(here,"package-lock.json"),fixed);
+  console.log("D05_CANDIDATE_VARIANT="+label);
+  const prod=dependencyAudit("prod"),all=dependencyAudit("all");
+  // These versions were independently audited in the sibling domain; no
+  // sibling lock records or source are copied into this resolution.
+  const reference={"@tanstack/react-router":"1.170.46","@tanstack/react-start":"1.170.0","@tanstack/router-plugin":"1.170.0","seroval":"1.8.5","vite":"8.4.1","typescript-eslint":"8.74.0","puppeteer-core":"25.19.0"};
+  for(const [pkg,version] of Object.entries(reference)){
+   const actual=fixed.packages["node_modules/"+pkg]?.version;
+   if(actual&&release.test(actual))console.log("D05_CANDIDATE_REFERENCE="+pkg+";RESOLVED="+actual+";D04="+version);
+  }
+  return {fixed,prod,all};
  }
- write(join(here,"package-lock.json"),fixed);
- const prod=dependencyAudit("prod"),all=dependencyAudit("all");
+ resolveLock();
+ const updateTargets=["@tanstack/react-start","@tanstack/react-router","@tanstack/router-plugin","@tailwindcss/vite","tailwindcss","typescript-eslint","vite","vitest","@vitest/coverage-v8","puppeteer-core","wrangler","nitro","vite-tsconfig-paths"];
+ diagnostic(npm(["update",...updateTargets,...flags,"--no-audit","--json"],"COMPATIBLE_UPDATE",[0,1]),"TARGETED_UPDATE");
+ auditFix();
+ let {fixed,prod,all}=evaluateSolved("targeted");
+ if(prod.total||all.total){
+  // The historical lock may constrain npm's compatible solver. Re-resolve
+  // under the unchanged declared ranges, never --force or legacy peers.
+  rmSync(join(here,"package-lock.json"));
+  resolveLock();
+  auditFix();
+  ({fixed,prod,all}=evaluateSolved("fresh-compatible"));
+ }
+ if(prod.total||all.total)throw Error("AUDIT_NOT_ZERO");
  npm(["ci","--ignore-scripts","--no-fund","--no-audit","--include=dev"],"LOCK_CI");
  if(!same(read(join(here,"package-lock.json")),fixed))throw Error("LOCK_CHANGED_DURING_CI");
  console.log("D05_CANDIDATE_NPM_CI=PASS");
