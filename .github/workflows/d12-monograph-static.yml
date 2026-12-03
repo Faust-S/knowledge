@@ -57,7 +57,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-monograph-static","workflow")
           require(r["prepared_sha"]==prepared,"prepared-sha")
-          require(r["inputs"]=={"site_sha":"91d42856c33af12b0c538ee3c9319850faec1407","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
+          require(r["inputs"]=={"site_sha":"06971cc0e3008fbf3d9013a8f75cc6b40ff853df","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
           print("CI_REQUEST=PASS")
           PY
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: 91d42856c33af12b0c538ee3c9319850faec1407
+          ref: 06971cc0e3008fbf3d9013a8f75cc6b40ff853df
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -77,7 +77,7 @@ jobs:
           bun-version: latest
       - name: Exact source and dependency identity
         run: |
-          test "$(git rev-parse HEAD)" = '91d42856c33af12b0c538ee3c9319850faec1407'
+          test "$(git rev-parse HEAD)" = '06971cc0e3008fbf3d9013a8f75cc6b40ff853df'
           test -f scripts/check-monograph-study.test.mjs
           bun install --frozen-lockfile > "$RUNNER_TEMP/monograph-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
@@ -85,7 +85,7 @@ jobs:
       - name: Native research tests and catalogue contracts
         run: |
           status=0
-          for task in monograph experiments income network institution delegation corporate-memory rights maturity pilot catalogue publication akis-network; do
+          for task in monograph experiments income network institution delegation corporate-memory rights maturity pilot catalogue publication akis-network candidate akis-hub; do
             case "$task" in
               monograph) cmd=(node --test scripts/check-monograph-study.test.mjs);;
               experiments) cmd=(node --test scripts/check-monograph-research-experiments.test.mjs);;
@@ -100,6 +100,8 @@ jobs:
               akis-network) cmd=(node --test scripts/check-akis-network-integration.test.mjs);;
               catalogue) cmd=(node --import tsx --test scripts/check-publication-catalogue.test.ts);;
               publication) cmd=(node --test scripts/verify-publication-entrypoints.test.mjs);;
+              candidate) cmd=(node --test scripts/check-candidate-integration.test.mjs);;
+              akis-hub) cmd=(node --import tsx --test scripts/check-akis-hub.test.ts);;
             esac
             if "${cmd[@]}" > "$RUNNER_TEMP/monograph-${task}.log" 2>&1; then
               echo "NATIVE_TEST=$task:PASS"
@@ -121,7 +123,7 @@ jobs:
           echo 'SITEMAP=PASS'
           npx tsc --noEmit > "$RUNNER_TEMP/monograph-types.log" 2>&1 || {
             echo 'TYPECHECK=FAIL'
-            grep -oE 'src/(components/site/monograph[^(: ]*|routes/science\.monograph[^(: ]*|route-data/monograph[^(: ]*|lib/monograph[^(: ]*)\([0-9]+,[0-9]+\): error TS[0-9]+' "$RUNNER_TEMP/monograph-types.log" | head -20 || true
+            grep -oE 'src/(components/site/monograph[^(: ]*|routes/science\.(monograph|candidate|articles|index)[^(: ]*|route-data/(monograph|candidate)[^(: ]*|lib/(monograph|candidate)[^(: ]*|components/site/candidate[^(: ]*|data/science-catalogue[^(: ]*)\([0-9]+,[0-9]+\): error TS[0-9]+' "$RUNNER_TEMP/monograph-types.log" | head -20 || true
             grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/monograph-types.log" | sort | uniq -c || true
             exit 1
           }
@@ -321,7 +323,23 @@ jobs:
           check(pilot.querySelectorAll("table").at(-1).querySelectorAll("tbody tr").length===10,"pilot-requests");
           check(roots[12].querySelector("#validation"),"pilot-validation");
           const catalogue=parse(fs.readFileSync("dist-static/science/index.html","utf8"));
-          check(catalogue.querySelector('#scientific-models a.packet__overlay[href="/science/akis-network/"]'),"akis-network-main-catalogue");
+          check(catalogue.querySelector('#scientific-models a.model-row[href="/science/akis-network/"]'),"akis-network-main-catalogue");
+          const candidate=parse(fs.readFileSync("dist-static/science/candidate/index.html","utf8"));
+          check(candidate.querySelectorAll("h1").length===1,"candidate-one-heading");
+          check(catalogue.querySelector('a[href="/science/candidate/"]'),"candidate-catalogue-link");
+          const articleCatalogue=parse(fs.readFileSync("dist-static/science/articles/index.html","utf8"));
+          check(articleCatalogue.querySelectorAll(".article-record").length===18,"science-articles-count");
+          for(const k of ["structure","formation","chain","participants","search","discount","risk"])check(candidate.querySelector("#candidate-lab-"+k),"candidate-lab-"+k);
+          let candidateImages=0,candidateMath=0,candidateTables=0;
+          for(const k of ["intro","chapter-1","chapter-2","chapter-3","conclusion","sources","appendix-1","appendix-2"]){
+            const ch=parse(fs.readFileSync("dist-static/science/candidate/"+k+"/index.html","utf8"));
+            check(ch.querySelectorAll("h1").length===1,"candidate-heading-"+k);
+            const body=ch.querySelector(".candidate-chapter");
+            check(body&&body.textContent.length>100,"candidate-original-"+k);
+            candidateImages+=body.querySelectorAll("img").length;candidateMath+=body.querySelectorAll("math").length;candidateTables+=body.querySelectorAll("table").length;
+            check(ch.querySelector('a[href="/science/candidate/#candidate-experiment"]'),"candidate-return-"+k);
+          }
+          check(candidateImages===80&&candidateMath===7&&candidateTables===35,"candidate-source-counts");
           const doctoral=parse(fs.readFileSync("dist-static/science/doctoral/index.html","utf8"));
           for(const route of ["/science/akis-production/","/science/akis-operator/","/science/akis-interfirm/","/science/monograph/","/science/monograph-study/"]){
             check(doctoral.querySelectorAll(".pr-reading-list a").some(a=>a.getAttribute("href")===route),"doctoral-article-"+route);
