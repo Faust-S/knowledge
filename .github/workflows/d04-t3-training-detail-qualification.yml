@@ -31,11 +31,11 @@ jobs:
         run: |
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d04-t3-training-detail-qualification \
-            --profile t3-040-product-regression-glossary-package37 \
-            --revision site=9e71e7a07c00aa11b8ecf80908b0623f68f6c363 \
+            --profile t3-040-product-regression-glossary-package38 \
+            --revision site=1d1a7b60eae784c8fb43e7f3183b886d3da4f72a \
             --revision subject=6f2fa0202cb339247fd6818be4d24c4c31a6d945 \
             --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
-            --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+            --revision assistant=48ea81900fc3b929236a70195bd3de8bfad22305
       - name: Confirm existing authorized access to private source
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: 9e71e7a07c00aa11b8ecf80908b0623f68f6c363
+          ref: 1d1a7b60eae784c8fb43e7f3183b886d3da4f72a
           token: ${{ secrets.DOMEN }}
           path: d04-private/site
           persist-credentials: false
@@ -67,20 +67,21 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/T3
-          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          ref: 48ea81900fc3b929236a70195bd3de8bfad22305
           token: ${{ secrets.DOMEN }}
           path: d04-private/assistant
           persist-credentials: false
       - name: Verify immutable identities and canonical nutrition copies
         run: |
           set -euo pipefail
-          test "$(git -C d04-private/site rev-parse HEAD)" = "9e71e7a07c00aa11b8ecf80908b0623f68f6c363"
-          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "acdadfc0e30f8b2af94e18be24538904d7c89cde"
+          test "$(git -C d04-private/site rev-parse HEAD)" = "1d1a7b60eae784c8fb43e7f3183b886d3da4f72a"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "8dc3e7122e236c0125c552f0b4426fc835574237"
           test "$(git -C d04-private/subject rev-parse HEAD)" = "6f2fa0202cb339247fd6818be4d24c4c31a6d945"
           test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "41f0642ad96c7d0296b76ca5ca0ce268bccdec12"
           test "$(git -C original-platform rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
           test "$(git -C original-platform rev-parse HEAD^{tree})" = "defba0b7f2074bc8bd2ac6a981495454be9f7fbe"
-          test "$(git -C d04-private/assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
+          test "$(git -C d04-private/assistant rev-parse HEAD)" = "48ea81900fc3b929236a70195bd3de8bfad22305"
+          test "$(git -C d04-private/assistant rev-parse HEAD^{tree})" = "69c4c6bc1d7c77096a134fceaffa8adca489ddbc"
           for name in NUTRITION_COMPONENTS_V0_1.json NUTRITION_INTAKE_V0_1.mjs NUTRITION_INTAKE_V0_1.d.mts NUTRITION_DAY_RESULT_V0_1.mjs NUTRITION_DAY_RESULT_V0_1.d.mts NUTRITION_RECIPE_RESULT_V0_1.mjs NUTRITION_RECIPE_RESULT_V0_1.d.mts NUTRITION_SUPPLEMENT_RESULT_V0_1.mjs NUTRITION_SUPPLEMENT_RESULT_V0_1.d.mts NUTRITION_DIETARY_REFERENCES_RU_V0_1.json NUTRITION_DIETARY_COMPARISON_V0_1.mjs NUTRITION_DIETARY_COMPARISON_V0_1.d.mts; do
             cmp --silent "d04-private/site/src/lib/$name" "d04-private/subject/docs/life-os/$name"
           done
@@ -134,6 +135,16 @@ jobs:
             echo D04_NPM_CI=FAIL
             exit 1
           fi
+      - name: Original assistant source regression
+        working-directory: d04-private/assistant
+        run: |
+          set +e
+          node --test browser-local-inference/tests/domain-assistant*.test.mjs >"$RUNNER_TEMP/d04-assistant.log" 2>&1
+          result=$?
+          set -e
+          grep -E '^# (tests|pass|fail|skipped|cancelled) [0-9]+$' "$RUNNER_TEMP/d04-assistant.log" | tail -7 || true
+          if [ "$result" -ne 0 ]; then echo D04_ASSISTANT_SOURCE=FAIL; exit "$result"; fi
+          echo D04_ASSISTANT_SOURCE=PASS
       - name: All existing canonical subject tests
         id: subject
         continue-on-error: true
@@ -228,6 +239,7 @@ jobs:
           set -euo pipefail
           if npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original-platform/packages/t3-core" runtime/t3-platform/0.4.0/prepared-host runtime/t3-platform/0.4.0/platform-inputs.zip "$GITHUB_WORKSPACE/d04-private/assistant/browser-local-inference/domain-assistant" >"$RUNNER_TEMP/d04-host.log" 2>&1; then
             grep -E '^D04_GLOSSARY_HOST_DETAIL_CHUNKS=32;MAX_JS_BYTES=[0-9]+$' "$RUNNER_TEMP/d04-host.log"
+            grep -Fx 'D04_GLOSSARY_ASSISTANT_KNOWLEDGE=594' "$RUNNER_TEMP/d04-host.log"
             echo D04_ORIGINAL_T3_HOST=PASS
           else
             echo D04_ORIGINAL_T3_HOST=FAIL
