@@ -1,4 +1,4 @@
-name: D09 HOP Qwen3 spatial intent and palette 1.1.77
+name: D09 HOP Qwen3 native lighting choice 1.1.78
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      SITE_PIN: e10cd72bea43e5d971b7a468f5b30f07332159a3
-      SUBJECT_PIN: 9a46a6190aa524f5252e641936e2f40db53a93b5
+      SITE_PIN: 76464176e08357b930648a90512d128d6e95520c
+      SUBJECT_PIN: 388fe4d6f415b026b2a710cb16e604156c54e00a
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
@@ -31,14 +31,14 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-spatial-palette-1-1-77 --revision site=e10cd72bea43e5d971b7a468f5b30f07332159a3 --revision subject=9a46a6190aa524f5252e641936e2f40db53a93b5 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-lighting-1-1-78 --revision site=76464176e08357b930648a90512d128d6e95520c --revision subject=388fe4d6f415b026b2a710cb16e604156c54e00a --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Qualify public report gate before model execution
         working-directory: ci-harness/tools/ci
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git hash-object d09_real_schema_summary.py)" = 463c0d20216aa3e22379ccdd4b577436f5c87def
-          test "$(git hash-object test_d09_real_schema_summary.py)" = 8dd50fb6cd37b5c8ede722ebfa03b0323561a8ea
+          test "$(git hash-object d09_real_schema_summary.py)" = c62e37421bd36f81b5b7d3f6cd948d3eeec0aa40
+          test "$(git hash-object test_d09_real_schema_summary.py)" = 2d758d1d91896cc022febcda88ef8465b52c3b5f
           python3 -m py_compile d09_real_schema_summary.py test_d09_real_schema_summary.py
           python3 -m unittest -v test_d09_real_schema_summary
           echo D09_SCHEMA_SUMMARY_SELFTEST=PASS
@@ -67,15 +67,15 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_MODEL_PIN_FAIL=site-commit; exit 1; }
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 849ceb3bcb393d3e0a202847065969756c9f4bf5 || { echo D09_MODEL_PIN_FAIL=site-tree; exit 1; }
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = cd1070badff94072089e300ef13893b0efdc6d3b || { echo D09_MODEL_PIN_FAIL=site-tree; exit 1; }
           test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN" || { echo D09_MODEL_PIN_FAIL=assistant-commit; exit 1; }
           test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf || { echo D09_MODEL_PIN_FAIL=assistant-tree; exit 1; }
           test "$(git -C private-assistant rev-parse HEAD:browser-local-inference/domain-assistant/skill-runtime.mjs)" = 9a9704df6b2b41df119827dd357d7ac2058bdd34 || { echo D09_MODEL_PIN_FAIL=assistant-blob-5; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = dd8341545b0f87e843f5954146051f2b128e5aee || { echo D09_MODEL_PIN_FAIL=site-blob-6; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-evaluation.ts)" = e5beb8cbafaa7231960e5569cd390784d7cc0732 || { echo D09_MODEL_PIN_FAIL=site-blob-7; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 732d1c3cf2c4e9f80b5d8368317ad0b9dc57a25d || { echo D09_MODEL_PIN_FAIL=site-blob-6; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-evaluation.ts)" = 2e1c8d75b2a870730556446cf2fbf1d41973118d || { echo D09_MODEL_PIN_FAIL=site-blob-7; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-evaluation.test.ts)" = fd0afe64aa58c9d00c39d17981a7fb6e576102c0 || { echo D09_MODEL_PIN_FAIL=site-blob-8; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:scripts/qualify-painting-model.ts)" = d2444b46422ebb9fa92574eca246c461ae69424e || { echo D09_MODEL_PIN_FAIL=site-blob-9; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-reply-diagnostics.ts)" = d1c585c3fea4b3044d3445ecf8a7735386836db5 || { echo D09_MODEL_PIN_FAIL=site-blob-10; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:scripts/qualify-painting-model.ts)" = 0fa7134966059f9e79601d65ac9bde61cbfb0aea || { echo D09_MODEL_PIN_FAIL=site-blob-9; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-reply-diagnostics.ts)" = 7bc0be05ad14d04281144e54912684ea8fc36872 || { echo D09_MODEL_PIN_FAIL=site-blob-10; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts)" = 023a4a2b976933568cd7deefb2f809ea71e43443 || { echo D09_MODEL_PIN_FAIL=site-blob-11; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-assistant-json.ts)" = d09f4af2d3e37d0ae43be3099112eddb6c4efb6c || { echo D09_MODEL_PIN_FAIL=site-blob-12; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-critique-diagnostics.ts)" = 36578ef7dc7bcbaa2f2c922f993ee2a616609d2d || { echo D09_MODEL_PIN_FAIL=site-blob-13; exit 1; }
@@ -87,10 +87,20 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-sequence.ts)" = 0a290a0608cfcbccc5dda379278dd287febafb49 || { echo D09_MODEL_PIN_FAIL=site-sequence; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-painting-scene.ts)" = fd11185b980f40c56ba523b23419b9ab5396fbcb || { echo D09_MODEL_PIN_FAIL=site-scene-1; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-painting-scene-assistant.ts)" = 5532bfa38f1cbd60e3358f3709fe4942a0c127ab || { echo D09_MODEL_PIN_FAIL=site-scene-2; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-painting-spatial-assistant.ts)" = 51de80fb3c1cdc2a43940db42c63983734fc6c66 || { echo D09_MODEL_PIN_FAIL=site-spatial-1; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-painting-spatial-assistant.ts)" = 125ee4fbaeb4824a9896f76de5d970a5ff7db2bc || { echo D09_MODEL_PIN_FAIL=site-spatial-1; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-painting-ground-effects.ts)" = 80416e0e08e430477b50af5f980bcfc5f342c920 || { echo D09_MODEL_PIN_FAIL=site-light-1; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PaintingSpatialChoiceEditor.tsx)" = d31ab6a651c53fbb767655ea19b181a609c2cd7e || { echo D09_MODEL_PIN_FAIL=site-light-2; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-ground-effects.test.ts)" = fc7ac22b646f859cf52de757ef79702e4ca7c941 || { echo D09_MODEL_PIN_FAIL=site-light-3; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-perspective.test.ts)" = f741671415a106fd63ec6e2b502f3c192df3f517 || { echo D09_MODEL_PIN_FAIL=site-light-4; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-arrangement.test.ts)" = 5b42951610d8b9c7d2c0d57028e4ea7c48166fd2 || { echo D09_MODEL_PIN_FAIL=site-light-5; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelCompositionStudio.test.tsx)" = fa0e2b3fcb04dd8793a4ac91d22739ffd95c0812 || { echo D09_MODEL_PIN_FAIL=site-light-6; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-painting-spatial-lighting.ts)" = 1c6ceaab78fdd3b20195a862d33522b6b3127599 || { echo D09_MODEL_PIN_FAIL=site-light-7; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PaintingSpatialLightingPanel.tsx)" = fe0c2b7c438f0be19f90d774b2a7bf0b7eed633c || { echo D09_MODEL_PIN_FAIL=site-light-8; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-lighting-model-evaluation.ts)" = 97ca2d9633feb08374f8bb46a3c4cf10ce631196 || { echo D09_MODEL_PIN_FAIL=site-light-9; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-spatial-lighting.test.ts)" = 607f675da27b4ae4bef172afae131c2a4043c9bb || { echo D09_MODEL_PIN_FAIL=site-light-10; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-spatial-model-evaluation.ts)" = c127b98e3ac285114030f7c5b28eddf02c0149ac || { echo D09_MODEL_PIN_FAIL=site-spatial-2; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-spatial-assistant.test.ts)" = a4de7569f9f75bdbfb3dc927ba52f3c3fa768539 || { echo D09_MODEL_PIN_FAIL=site-spatial-3; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/PaintingArrangementPanel.tsx)" = d0fffd99a0e52fb5141bde75f799c4014fdef573 || { echo D09_MODEL_PIN_FAIL=site-spatial-4; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-spatial-assistant.test.ts)" = a283da98b14fdb2240423af05d1cda2495ea1232 || { echo D09_MODEL_PIN_FAIL=site-spatial-3; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PaintingArrangementPanel.tsx)" = 62a9dfa4c1b18f79e27e46f1a4fa2166b441fab1 || { echo D09_MODEL_PIN_FAIL=site-spatial-4; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-painting-perspective.ts)" = b0b5fa01abe637f4993e9b5490c1bb6d527f0858 || { echo D09_MODEL_PIN_FAIL=site-spatial-5; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-painting-arrangement.ts)" = 9806418eb8ccc51a93533bfbd78abbd7e8fcb9a4 || { echo D09_MODEL_PIN_FAIL=site-spatial-6; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-painting-objects.ts)" = dc37912eba0b72ea172c84b7e06a94cb7338e909 || { echo D09_MODEL_PIN_FAIL=site-spatial-7; exit 1; }
@@ -99,18 +109,18 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-scene.test.ts)" = 9c06dc9cdfebc993dc22238a62aad6d12f1926a2 || { echo D09_MODEL_PIN_FAIL=site-scene-5; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/components/hop/PaintingScenePanel.tsx)" = b043c8007f51acff110acada45532373648d98fe || { echo D09_MODEL_PIN_FAIL=site-scene-6; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/components/hop/PixelCompositionStudio.tsx)" = 85703f000098c7a44a8463634a3dee73a2c33d69 || { echo D09_MODEL_PIN_FAIL=site-scene-7; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:runtime/t3-platform/0.4.0/release.json)" = bbe10d2b158a0d25aac24afb5d028e70dca5eb94 || { echo D09_MODEL_PIN_FAIL=site-scene-8; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:runtime/t3-platform/0.4.0/release.json)" = 2c1a99168dac4eddcd493582595a003d7b83fa89 || { echo D09_MODEL_PIN_FAIL=site-scene-8; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-response-guide.test.ts)" = 5a226772ba8a9737700407a4bebb2f135da8153a || { echo D09_MODEL_PIN_FAIL=site-blob-19; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-proposal.test.ts)" = 768a10d8bf04b47af887b6f8941d9bff75c793d9 || { echo D09_MODEL_PIN_FAIL=site-blob-20; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-composition-sequence.test.ts)" = b41f4866e70a86b2b032073dd80c0742f1534a50 || { echo D09_MODEL_PIN_FAIL=site-blob-21; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:scripts/d09-assistant-guidance-check.mjs)" = cc9c2cda0c23d9aaec7b3a7b49242b25b7e69c68 || { echo D09_MODEL_PIN_FAIL=site-blob-22; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:scripts/d09-assistant-guidance-check.mjs)" = 389f9cc537507ce87470c07d94d53ec3a1d42333 || { echo D09_MODEL_PIN_FAIL=site-blob-22; exit 1; }
           test "$(git -C private-site rev-parse HEAD:scripts/painting-model-prompt.ts)" = 3280883af204f4154bfd2b7670b6a1dc29679574 || { echo D09_MODEL_PIN_FAIL=site-blob-23; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-prompt.test.ts)" = 25e71fa339babf91df80787286781e2b4ea5568c || { echo D09_MODEL_PIN_FAIL=site-blob-24; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-command-diagnostics.ts)" = b5d4260e18435fd4f2a4c584021f70501bc73c9d || { echo D09_MODEL_PIN_FAIL=site-command-1; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-command-diagnostics.test.ts)" = f857a1a48b89e1091ffc39bc8a0aee6a4c2dbd10 || { echo D09_MODEL_PIN_FAIL=site-command-2; exit 1; }
           test "$(git -C private-site rev-parse HEAD:scripts/painting-model-drawing-schema.ts)" = ed673281c301be7506c1f6fdd96fe68e6b415b66 || { echo D09_MODEL_PIN_FAIL=site-drawing-schema-1; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts)" = 890f99a6943946f26bdcc67cd5199424e4c76700 || { echo D09_MODEL_PIN_FAIL=site-drawing-schema-2; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:scripts/painting-model-response-schema.ts)" = 76ee68f504c48a6e531c84672971b9be9a6a1965 || { echo D09_MODEL_PIN_FAIL=site-response-schema-1; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:scripts/painting-model-response-schema.ts)" = 2bdec14cc9e9bb4bd319e2dba728e2d6111a4687 || { echo D09_MODEL_PIN_FAIL=site-response-schema-1; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-response-schema.test.ts)" = a41805f5c837ef90984c57d47b8d523121aaab2a || { echo D09_MODEL_PIN_FAIL=site-response-schema-2; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/content/pixel-painting-techniques.ts)" = 45f8bd5ad87bfbe2bab3af7ed0320889ddaaca75 || { echo D09_MODEL_PIN_FAIL=site-technique-1; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/content/__tests__/pixel-painting-techniques.test.ts)" = 081e53a49c416c25c68dffe3d1536e45741f4e0d || { echo D09_MODEL_PIN_FAIL=site-technique-2; exit 1; }
@@ -122,14 +132,14 @@ jobs:
           const {validateSkillPack}=original;
           const p=validateSkillPack(JSON.parse(readFileSync('private-site/public/assets/hop-assistant-skills.json','utf8')));
           const r=JSON.parse(readFileSync('private-site/runtime/t3-platform/0.4.0/release.json','utf8'));
-          assert.equal(p.version,'1.1.77');
+          assert.equal(p.version,'1.1.78');
           assert.equal(r.skills.sourceCommit,process.env.SUBJECT_PIN);
           assert.equal(r.sourceCommit,process.env.T3_PIN);
           assert.equal(r.assistant.sourceCommit,process.env.ASSISTANT_PIN);
           const guidance=verifyAssistantGuidance(original,p);
           assert.equal(guidance.guidance,39);
           assert.equal(guidance.protocol,'PASS');
-          assert.equal(guidance.paintingPromptCases,280);
+          assert.equal(guidance.paintingPromptCases,320);
           assert.ok(guidance.maxPaintingPrompt<=6000);
           console.log('D09_MODEL_PROMPT_BUDGET='+JSON.stringify({guidance:guidance.guidance,cases:guidance.paintingPromptCases,max:guidance.maxPaintingPrompt}));
           console.log('D09_MODEL_SOURCE_PINS=PASS');
@@ -148,13 +158,13 @@ jobs:
           npm ci --no-audit --no-fund >"$dir/npm.log" 2>&1 || { echo D09_MODEL_NPM=FAIL; exit 1; }
           npm run typecheck >"$dir/types.log" 2>&1 || { echo D09_MODEL_TYPES=FAIL; grep -E '^([[:alnum:]_./-]+\.(tsx?|mjs)\([0-9]+,[0-9]+\): error TS[0-9]+:)' "$dir/types.log" | cut -d: -f1-2 | head -20 || true; exit 1; }
           set +e
-          npm test -- --maxWorkers=2 --reporter=json --outputFile="$dir/unit.json" src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/__tests__/pixel-composition-critique.test.ts src/lib/__tests__/pixel-painting-critique-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-composition-response-guide.test.ts src/lib/__tests__/pixel-composition-proposal.test.ts src/lib/__tests__/pixel-composition-sequence.test.ts src/lib/__tests__/pixel-composition-analysis.test.ts src/lib/__tests__/pixel-composition-color-forms.test.ts src/lib/__tests__/pixel-composition-color-map.test.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/__tests__/pixel-composition-plan.test.ts src/lib/__tests__/pixel-composition-variants.test.ts src/lib/__tests__/pixel-painting-model-prompt.test.ts src/lib/__tests__/pixel-painting-command-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts src/lib/__tests__/pixel-painting-model-response-schema.test.ts src/content/__tests__/pixel-painting-techniques.test.ts src/lib/__tests__/pixel-painting-scene.test.ts src/lib/__tests__/pixel-painting-scene-assistant.test.ts src/lib/__tests__/pixel-painting-spatial-assistant.test.ts >"$dir/unit.log" 2>&1
+          npm test -- --maxWorkers=2 --reporter=json --outputFile="$dir/unit.json" src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/__tests__/pixel-composition-critique.test.ts src/lib/__tests__/pixel-painting-critique-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-composition-response-guide.test.ts src/lib/__tests__/pixel-composition-proposal.test.ts src/lib/__tests__/pixel-composition-sequence.test.ts src/lib/__tests__/pixel-composition-analysis.test.ts src/lib/__tests__/pixel-composition-color-forms.test.ts src/lib/__tests__/pixel-composition-color-map.test.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/__tests__/pixel-composition-plan.test.ts src/lib/__tests__/pixel-composition-variants.test.ts src/lib/__tests__/pixel-painting-model-prompt.test.ts src/lib/__tests__/pixel-painting-command-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts src/lib/__tests__/pixel-painting-model-response-schema.test.ts src/content/__tests__/pixel-painting-techniques.test.ts src/lib/__tests__/pixel-painting-scene.test.ts src/lib/__tests__/pixel-painting-scene-assistant.test.ts src/lib/__tests__/pixel-painting-spatial-assistant.test.ts src/lib/__tests__/pixel-painting-ground-effects.test.ts src/lib/__tests__/pixel-painting-perspective.test.ts src/lib/__tests__/pixel-painting-arrangement.test.ts src/components/hop/__tests__/PixelCompositionStudio.test.tsx src/lib/__tests__/pixel-painting-spatial-lighting.test.ts >"$dir/unit.log" 2>&1
           rc=$?
           set -e
           if test -f "$dir/unit.json"; then
             node - "$dir/unit.json" <<'UNIT'
             const r=require(process.argv[2]);
-            const names={"pixel-composition-critique.test.ts":"critique","pixel-painting-model-evaluation.test.ts":"paired","pixel-painting-critique-diagnostics.test.ts":"diagnostics","pixel-painting-model-reply-diagnostics.test.ts":"reply-structure","pixel-composition-response-guide.test.ts":"response-guide","pixel-composition-proposal.test.ts":"proposal","pixel-composition-sequence.test.ts":"sequence","pixel-composition-analysis.test.ts":"analysis","pixel-composition-color-forms.test.ts":"color-forms","pixel-composition-color-map.test.ts":"color-map","pixel-composition-refinement.test.ts":"refinement","pixel-composition-plan.test.ts":"plan","pixel-composition-variants.test.ts":"variants","pixel-painting-model-prompt.test.ts":"prompt-preparation","pixel-painting-command-diagnostics.test.ts":"command-diagnostics","pixel-painting-model-drawing-schema.test.ts":"drawing-schema","pixel-painting-model-response-schema.test.ts":"response-schema","pixel-painting-techniques.test.ts":"technique-library","pixel-painting-scene.test.ts":"native-scene","pixel-painting-scene-assistant.test.ts":"scene-assistant","pixel-painting-spatial-assistant.test.ts":"spatial-assistant"};
+            const names={"pixel-composition-critique.test.ts":"critique","pixel-painting-model-evaluation.test.ts":"paired","pixel-painting-critique-diagnostics.test.ts":"diagnostics","pixel-painting-model-reply-diagnostics.test.ts":"reply-structure","pixel-composition-response-guide.test.ts":"response-guide","pixel-composition-proposal.test.ts":"proposal","pixel-composition-sequence.test.ts":"sequence","pixel-composition-analysis.test.ts":"analysis","pixel-composition-color-forms.test.ts":"color-forms","pixel-composition-color-map.test.ts":"color-map","pixel-composition-refinement.test.ts":"refinement","pixel-composition-plan.test.ts":"plan","pixel-composition-variants.test.ts":"variants","pixel-painting-model-prompt.test.ts":"prompt-preparation","pixel-painting-command-diagnostics.test.ts":"command-diagnostics","pixel-painting-model-drawing-schema.test.ts":"drawing-schema","pixel-painting-model-response-schema.test.ts":"response-schema","pixel-painting-techniques.test.ts":"technique-library","pixel-painting-scene.test.ts":"native-scene","pixel-painting-scene-assistant.test.ts":"scene-assistant","pixel-painting-spatial-assistant.test.ts":"spatial-assistant","pixel-painting-ground-effects.test.ts":"ground-effects","pixel-painting-perspective.test.ts":"perspective","pixel-painting-arrangement.test.ts":"arrangement","PixelCompositionStudio.test.tsx":"composition-studio","pixel-painting-spatial-lighting.test.ts":"lighting-assistant"};
             const observed=new Set();
             let total=0,passed=0;
             let duplicate=false;
@@ -166,10 +176,10 @@ jobs:
               const tests=s.assertionResults??[];
               total+=tests.length;
               passed+=tests.filter(a=>a.status==="passed").length;
-              const failed=tests.flatMap((a,i)=>a.status==="failed"?[{ordinal:i+1,lines:(a.failureMessages??[]).flatMap(m=>[...m.matchAll(/(?:pixel-composition-critique|pixel-painting-model-evaluation|pixel-painting-critique-diagnostics|pixel-painting-model-reply-diagnostics|pixel-composition-response-guide|pixel-composition-proposal|pixel-composition-sequence|pixel-composition-analysis|pixel-composition-color-forms|pixel-composition-color-map|pixel-composition-refinement|pixel-composition-plan|pixel-composition-variants|pixel-painting-model-prompt|pixel-painting-command-diagnostics|pixel-painting-model-drawing-schema|pixel-painting-model-response-schema|pixel-painting-techniques|pixel-painting-scene|pixel-painting-scene-assistant|pixel-painting-spatial-assistant)\.test\.ts:(\d+):\d+/g)].map(x=>Number(x[1]))).slice(0,5)}]:[]);
+              const failed=tests.flatMap((a,i)=>a.status==="failed"?[{ordinal:i+1,lines:(a.failureMessages??[]).flatMap(m=>[...m.matchAll(/(?:pixel-composition-critique|pixel-painting-model-evaluation|pixel-painting-critique-diagnostics|pixel-painting-model-reply-diagnostics|pixel-composition-response-guide|pixel-composition-proposal|pixel-composition-sequence|pixel-composition-analysis|pixel-composition-color-forms|pixel-composition-color-map|pixel-composition-refinement|pixel-composition-plan|pixel-composition-variants|pixel-painting-model-prompt|pixel-painting-command-diagnostics|pixel-painting-model-drawing-schema|pixel-painting-model-response-schema|pixel-painting-techniques|pixel-painting-scene|pixel-painting-scene-assistant|pixel-painting-spatial-assistant|pixel-painting-ground-effects|pixel-painting-perspective|pixel-painting-arrangement|PixelCompositionStudio|pixel-painting-spatial-lighting)\.test\.tsx?:(\d+):\d+/g)].map(x=>Number(x[1]))).slice(0,5)}]:[]);
               console.log("D09_MODEL_SUITE="+JSON.stringify({suite:key,tests:tests.length,passed:tests.filter(a=>a.status==="passed").length,failed}));
             }
-            console.log("D09_MODEL_PROCEDURE="+JSON.stringify({tests:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,expectedSuites:21,observedSuites:observed.size}));
+            console.log("D09_MODEL_PROCEDURE="+JSON.stringify({tests:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,expectedSuites:26,observedSuites:observed.size}));
             if(duplicate||observed.size!==Object.keys(names).length||total===0||total!==r.numTotalTests||passed!==total||r.numPassedTests!==total||r.numFailedTests!==0)process.exitCode=1;
           UNIT
           else
@@ -228,7 +238,7 @@ jobs:
             test "$rc" = 0 && test "$probe_rc" = 0 && test "$summary_rc" = 0
           }
           failed=0
-          if ! run_trial spatial-design; then failed=1; fi
+          if ! run_trial lighting-design; then failed=1; fi
           test "$failed" = 0
       - name: Remove private sources and local evidence
         if: always()

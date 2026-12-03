@@ -25,7 +25,7 @@ def exchange(step):
 
 
 def report(mode, cases):
-    return {"model": MODEL, "assistantVersion": "1.1.77", "mode": mode, "drawingBounds": "canvas",
+    return {"model": MODEL, "assistantVersion": "1.1.78", "mode": mode, "drawingBounds": "canvas",
             "responseFormat": "json_schema", "browserExecuted": False,
             "seed": 42, "temperature": 0.2, "maxTokens": 4096,
             "autonomousArtwork": False, "schemaProbe": copy.deepcopy(PROBE),
@@ -93,6 +93,18 @@ def spatial():
     return report("spatial-design",cases)
 
 
+def lighting():
+    cases=[]
+    for cid,(choice,objects) in gate.lighting_expected.items():
+        reflection=29 if choice.endswith("-wet") else 0
+        cases.append({"caseId":cid,"nativeAccepted":True,"passed":True,"checks":dict.fromkeys(gate.lighting_checks,True),
+            "available":sorted(gate.lighting_ids),"choice":choice,"operations":objects*29+objects+reflection,"objects":objects,
+            "objectLayers":1,"shadowLayers":1,"reflectionLayers":int(bool(reflection)),"shadowCommands":objects,"reflectionCommands":reflection,"effectPixels":1500,
+            "metrics":{"painted":76800,"total":76800,"colors":32,"layers":3+int(bool(reflection)),"strongEdges":100},
+            "exchanges":[exchange("lighting-design")]})
+    return {**report("lighting-design",cases),"scope":"NATIVE_LIGHTING_WITH_MODEL_SELECTED_PRESET"}
+
+
 class SummaryTests(unittest.TestCase):
     def check_report(self, data, passed=True):
         with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, {"MODEL_ALIAS": MODEL}):
@@ -107,8 +119,8 @@ class SummaryTests(unittest.TestCase):
                         gate.summary(path, data["mode"])
             return output.getvalue()
 
-    def test_all_five_report_modes(self):
-        for data in [commands(), critiques(), painting(), scenes(), spatial()]:
+    def test_all_six_report_modes(self):
+        for data in [commands(), critiques(), painting(), scenes(), spatial(), lighting()]:
             with self.subTest(mode=data["mode"]):
                 self.assertIn('"allPassed":true', self.check_report(data))
 
@@ -362,6 +374,37 @@ class SummaryTests(unittest.TestCase):
     def test_spatial_report_rejects_extra_item_fields(self):
         data=spatial()
         data["cases"][0]["parameters"]["items"][0]["private"]="not allowed"
+        self.check_report(data,False)
+
+    def test_lighting_is_a_native_tool_result_not_autonomous_art(self):
+        data=lighting()
+        self.assertIn('"renderedBy":"EXISTING_NATIVE_GROUND_EFFECTS"',self.check_report(data))
+        data["scope"]="AUTONOMOUS_PAINTING"
+        self.check_report(data,False)
+        data=lighting()
+        data["autonomousArtwork"]=True
+        self.check_report(data,False)
+
+    def test_lighting_rejects_invented_or_unavailable_variants(self):
+        data=lighting()
+        data["cases"][0]["choice"]="invented"
+        self.check_report(data,False)
+        data=lighting()
+        data["cases"][0]["available"].remove(data["cases"][0]["choice"])
+        self.check_report(data,False)
+        data=lighting()
+        data["cases"][0]["available"].append("private")
+        self.check_report(data,False)
+
+    def test_lighting_requires_visible_effects_and_consistent_layers(self):
+        data=lighting()
+        data["cases"][0]["effectPixels"]=0
+        self.check_report(data,False)
+        data=lighting()
+        data["cases"][0]["reflectionLayers"]=0
+        self.check_report(data,False)
+        data=lighting()
+        data["cases"][1]["shadowCommands"]=0
         self.check_report(data,False)
 
     def test_incomplete_painting_not_counted_as_success(self):
