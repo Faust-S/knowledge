@@ -2,9 +2,9 @@ name: D07 engineering security and complete regression
 on:
   push:
     branches:
-      - 'ci/once/d07-engineering-r6/8f0af7b288b5328b0d5969a72f8b3edb5efe9987'
+      - 'ci/once/d07-engineering-r7/69d57210457b977ae77a4c2d1a8987a7d4e1d6e3'
     paths:
-      - '.github/ci-requests/d07-engineering-r6-8f0af7b2.json'
+      - '.github/ci-requests/d07-engineering-r7-69d57210.json'
 permissions:
   contents: read
 concurrency:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-engineering-r6-8f0af7b2.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-engineering-r7-69d57210.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-engineering-r6-8f0af7b2.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-engineering-r7-69d57210.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 complete release qualification of error boundary, coherent routes and current draft context","site":"8f0af7b288b5328b0d5969a72f8b3edb5efe9987","domain":"5ff402ef993d72f5765950994c1cce0e45f3461b","siteTree":"30c53280c3b4cf2a3b35784560c5dec1be738eaf","domainTree":"609711c7407c80b7dd0079c1da2ae1b50b157678","scope":"engineering-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 complete engineering qualification of stable editor callbacks, compact catalogue and bounded public packet cache","site":"69d57210457b977ae77a4c2d1a8987a7d4e1d6e3","domain":"5ff402ef993d72f5765950994c1cce0e45f3461b","siteTree":"661192cceea3737dc143d59854483e81af456c17","domainTree":"609711c7407c80b7dd0079c1da2ae1b50b157678","scope":"engineering-qualification","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 8f0af7b288b5328b0d5969a72f8b3edb5efe9987
+          ref: 69d57210457b977ae77a4c2d1a8987a7d4e1d6e3
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -66,8 +66,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '8f0af7b288b5328b0d5969a72f8b3edb5efe9987'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '30c53280c3b4cf2a3b35784560c5dec1be738eaf'
+          test "$(git -C private/site rev-parse HEAD)" = '69d57210457b977ae77a4c2d1a8987a7d4e1d6e3'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '661192cceea3737dc143d59854483e81af456c17'
           test "$(git -C private/domain rev-parse HEAD)" = '5ff402ef993d72f5765950994c1cce0e45f3461b'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '609711c7407c80b7dd0079c1da2ae1b50b157678'
           python3 - <<'PY'
@@ -139,7 +139,7 @@ jobs:
           if not p.exists(): print('D07_REGRESSION_LOG=ABSENT'); raise SystemExit(0)
           s=p.read_text(encoding='utf-8',errors='replace')
           for line in s.splitlines():
-              if re.fullmatch(r'# D07_PACK_PROFILE=\{[0-9A-Za-z_":,.{} -]+\}',line): print(line[2:])
+              if re.fullmatch(r'# D07_(?:PACK|DIRECTORY)_PROFILE=\{[0-9A-Za-z_":,.{} -]+\}',line): print(line[2:])
               if re.fullmatch(r'# (?:tests|suites|pass|fail|cancelled|skipped|todo) \d+',line): print(line)
           for m in re.finditer(r"location: ['\"][^'\"\n]*?/(scripts/tests/[a-z0-9-]+\.test\.mjs):(\d+):(\d+)['\"]",s):
               print('D07_FAILURE_LOCATION='+m.group(1)+':'+m.group(2)+':'+m.group(3))
