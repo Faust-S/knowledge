@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "6f0ada61cd537fcccc440c4eb8f9b25086299d45",
+  "profile": "hop-real-qwen3-lighting-1-1-78",
+  "revisions": {
+    "site": "76464176e08357b930648a90512d128d6e95520c",
+    "subject": "388fe4d6f415b026b2a710cb16e604156c54e00a",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
