@@ -1,0 +1,7 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "894f1124a66e04772eff5eba6590b02548a7bf82",
+  "domain_sha": "7b6dc8cf4b4dc91caa050b4f6422ff843655d0cd",
+  "profile": "Q11_NATIVE_CP_SAT",
+  "reason": "Independent original solver unavailable locally"
+}
