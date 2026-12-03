@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-production-allocation-registration-full",
+  "prepared_sha": "7bb7faffffdca9d5b253a419d4617ec683a89b90",
+  "profile": "0.4.0-production-allocation-registration",
+  "revisions": {
+    "site": "a2250d3a13b30a3978d0030522a1d7804295d654",
+    "subject": "2e93f24d4fda5212b43b132337726aeb6fc7cad3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
