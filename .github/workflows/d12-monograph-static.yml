@@ -57,7 +57,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-monograph-static","workflow")
           require(r["prepared_sha"]==prepared,"prepared-sha")
-          require(r["inputs"]=={"site_sha":"893b5b9b23d0d926b62c0b43c6fce3f7f7602bcb","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
+          require(r["inputs"]=={"site_sha":"dd6024e3e014811203c7a3c169b4b43248518cab","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
           print("CI_REQUEST=PASS")
           PY
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: 893b5b9b23d0d926b62c0b43c6fce3f7f7602bcb
+          ref: dd6024e3e014811203c7a3c169b4b43248518cab
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -77,7 +77,7 @@ jobs:
           bun-version: latest
       - name: Exact source and dependency identity
         run: |
-          test "$(git rev-parse HEAD)" = '893b5b9b23d0d926b62c0b43c6fce3f7f7602bcb'
+          test "$(git rev-parse HEAD)" = 'dd6024e3e014811203c7a3c169b4b43248518cab'
           test -f scripts/check-monograph-study.test.mjs
           bun install --frozen-lockfile > "$RUNNER_TEMP/monograph-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
@@ -233,10 +233,10 @@ jobs:
           check(sectionLinks("growth").join("|")==="/science/monograph-operator/|/science/monograph-income/|/science/monograph-network/|/science/monograph-maturity/|/science/monograph-pilot/","embedded-economy");
           const income=roots[5].querySelector('[data-research-experiment="income"]');
           check(income,"income-root");
-          check(income.querySelectorAll("input[type=range]").length===27,"income-controls");
-          check(income.querySelectorAll(".mono-personal-presets button").length===5,"income-presets");
+          check(income.querySelectorAll("input[type=range]").length===29,"income-controls");
+          check(income.querySelectorAll(".mono-personal-presets button").length===6,"income-presets");
           check(income.querySelector(".mono-income-interval"),"income-interval");
-          check(income.querySelectorAll(".mono-income-comparison-row").length===8,"income-comparison");
+          check(income.querySelectorAll(".mono-income-comparison-row").length===9,"income-comparison");
           check(roots[5].querySelector("#validation"),"income-validation");
           check(roots[5].querySelectorAll(".mono-income-formulas strong").length===2,"income-inequalities");
           const network=roots[6].querySelector('[data-research-experiment="network"]');
