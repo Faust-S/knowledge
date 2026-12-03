@@ -5,8 +5,8 @@ import {execFileSync} from 'node:child_process';
 import {TextDecoder} from 'node:util';
 
 const repo='Faust-S/club.iwxa.ru';
-const target='heads/work/2026-12-03-club-guides-prepared-inputs';
-const candidate='de309d6ad44186ef0590da61e5d1cd8db5d91931';
+const target='heads/work/2026-12-03-club-guides-assistant-prepared-inputs';
+const candidate='4a5c58ac2c07eb72f0c42d16c2a36ee317ebf47b';
 const root='runtime/t3-platform/0.4.0/';
 const shaOK=s=>typeof s==='string'&&/^[0-9a-f]{40}$/.test(s);
 const require=(ok,code)=>{if(!ok)throw Error(code)};

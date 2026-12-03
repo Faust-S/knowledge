@@ -1,8 +1,7 @@
 # Exact source/build qualification, not browser acceptance or publication.
-name: D02 Club T3 0.4.0 qualified guides input retention
+name: D02 Club T3 0.4.0 qualified guides and assistant 1.43.1 input retention
 # Rebuild only missing retained inputs after verified completed technical qualification.
 on:
-  workflow_dispatch:
   push:
     branches:
       - 'ci/once/d02-club-t3-040-retain/**'
@@ -18,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   host:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false)
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-latest
     timeout-minutes: 55
     env:
@@ -38,9 +37,9 @@ jobs:
           set -euo pipefail
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-t3-040-retain \
-            --profile qualified-guides-retention-only-20261203 \
-            --revision site=de309d6ad44186ef0590da61e5d1cd8db5d91931 \
-            --revision subject=3db06ce10c87848c5efa4ef8e80b23db6c976e1a \
+            --profile qualified-guides-assistant-1431-retention-only-20261203 \
+            --revision site=4a5c58ac2c07eb72f0c42d16c2a36ee317ebf47b \
+            --revision subject=f8162691260ed6d53f4b0bba5b4db656f3a33869 \
             --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 \
             --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
             --revision bli=c9d83058f0b84f150379038819f3db7c680ce537
@@ -53,19 +52,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api repos/Faust-S/knowledge/actions/runs/46984516043 > "$RUNNER_TEMP/d02-prior-run.json"
-          gh api repos/Faust-S/knowledge/actions/runs/46984516043/jobs > "$RUNNER_TEMP/d02-prior-jobs.json"
+          gh api repos/Faust-S/knowledge/actions/runs/47075212752 > "$RUNNER_TEMP/d02-prior-run.json"
+          gh api repos/Faust-S/knowledge/actions/runs/47075212752/jobs > "$RUNNER_TEMP/d02-prior-jobs.json"
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
           import {readFileSync} from 'node:fs';
           import {join} from 'node:path';
           const read=name=>JSON.parse(readFileSync(join(process.env.RUNNER_TEMP,name),'utf8'));
           const run=read('d02-prior-run.json'),jobs=read('d02-prior-jobs.json');
-          assert.equal(run.id,46984516043);
+          assert.equal(run.id,47075212752);
           assert.equal(run.status,'completed');assert.equal(run.conclusion,'success');
-          assert.equal(run.head_sha,'631e71fa4450bcd09668d8f357ea5c562e63bfa2');
+          assert.equal(run.head_sha,'524dc3fabf5d9f4bed084ce038be21ecd29577cd');
           assert.equal(run.path,'.github/workflows/d02-club-t3-040-release.yml');
-          assert.equal(jobs.total_count,1);assert.equal(jobs.jobs[0].id,143834451974);
+          assert.equal(jobs.total_count,1);assert.equal(jobs.jobs[0].id,144144540867);
           assert.equal(jobs.jobs[0].conclusion,'success');
           const required=[
             'Verify the deliberate immutable request before private access',
@@ -103,11 +102,31 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/club.iwxa.ru
-          ref: de309d6ad44186ef0590da61e5d1cd8db5d91931
+          ref: 4a5c58ac2c07eb72f0c42d16c2a36ee317ebf47b
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 2
           path: site
+      - name: Check exact qualified assistant source pin before preparing inputs
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const pin=JSON.parse(readFileSync('runtime/t3-platform/0.4.0/domain-skills.json','utf8'));
+          assert.equal(pin.sourceRepository,'Faust-S/club');
+          assert.equal(pin.sourceCommit,'f8162691260ed6d53f4b0bba5b4db656f3a33869');
+          assert.equal(pin.sourceBlob,'a51f9eec4a39953d795f604e216f662cf4b14fc4');
+          assert.equal(pin.version,'1.43.1');
+          assert.equal(pin.publishedPath,'assets/club-assistant-skills.json');
+          const bytes=readFileSync(pin.publishedPath);
+          const blob=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+          assert.equal(blob,pin.sourceBlob);
+          console.log('D02_QUALIFIED_ASSISTANT_PIN=PASS');
+          NODE
       - name: Checkout original T2 for one-time migration qualification only
         uses: actions/checkout@v4
         with:
@@ -285,7 +304,7 @@ jobs:
           GIT_TERMINAL_PROMPT: '0'
         run: |
           set -euo pipefail
-          [ "$(git rev-parse HEAD)" = "de309d6ad44186ef0590da61e5d1cd8db5d91931" ]
+          [ "$(git rev-parse HEAD)" = "4a5c58ac2c07eb72f0c42d16c2a36ee317ebf47b" ]
           git diff --exit-code --quiet
           root=runtime/t3-platform/0.4.0
           git add -- "$root/club-host" "$root/kernel-support" "$root/platform-inputs.zip"
