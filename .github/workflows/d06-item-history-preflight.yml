@@ -1,0 +1,221 @@
+name: d06-item-history-preflight
+on:
+  push:
+    branches: ['ci/once/d06-item-history-preflight/*']
+    paths: ['.github/ci-requests/d06-item-history-preflight.json']
+concurrency:
+  group: d06-t3-qualification
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  preflight:
+    name: D06 item history exact source and targeted browser preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      SITE: '2c879cb43f5a1c5f76c27a955afd21ce7982e11a'
+      SITE_TREE: '691057c612bd0ba4eaceab1a55c22744252541a6'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+          path: pipeline
+      - name: Admit exact one-time D06 request
+        working-directory: pipeline
+        run: node .github/d06/verify-d06-item-history-preflight.mjs
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/komplektovod.ru
+          ref: '2c879cb43f5a1c5f76c27a955afd21ce7982e11a'
+          token: ${{ secrets.DOMEN }}
+          path: private/site
+          persist-credentials: false
+      - name: Confirm exact candidate and unchanged dependency lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private/site rev-parse HEAD)" = "$SITE"
+          test "$(git -C private/site rev-parse HEAD^{tree})" = "$SITE_TREE"
+          test "$(git -C private/site rev-parse HEAD:package.json)" = 'e5696251fbf396255ebf77d2244d4660964c04ff'
+          test "$(git -C private/site rev-parse HEAD:package-lock.json)" = '8fbb85a72fc9330f8a84b6ec23a29b3db645f41c'
+          echo D06_Q_EXACT_INPUTS=PASS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Install unchanged dependencies
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --global npm@11.16.0 > "$RUNNER_TEMP/d06-install-private.log" 2>&1 || { echo D06_Q_NPM_SETUP=FAIL; exit 1; }
+          test "$(node --version)" = v24.18.1
+          test "$(npm --version)" = 11.16.0
+          npm ci --no-audit --no-fund >> "$RUNNER_TEMP/d06-install-private.log" 2>&1 || { echo D06_Q_NPM_CI=FAIL; exit 1; }
+          echo D06_Q_NPM_CI=PASS
+      - name: Private log collector with bounded diagnostic metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/d06-stage.sh" <<'SH'
+          run_stage() {
+            local name="$1"; shift
+            local log="$RUNNER_TEMP/d06-$name.private.log" code=0
+            "$@" > "$log" 2>&1 || code=$?
+            if [ "$code" -eq 0 ]; then echo "D06_Q_$name=PASS"; else echo "D06_Q_$name=FAIL"; fi
+            echo "D06_Q_${name}_EXIT=$code"
+            python - "$log" "$name" "$code" <<'PY'
+          import json,re,sys,os
+          from pathlib import Path
+          p,name,code=sys.argv[1:]
+          s=re.sub(r'\x1b\[[0-9;]*[A-Za-z]','',Path(p).read_text(errors='replace'))
+          for line in s.splitlines():
+              if re.fullmatch(r'D06_[A-Z0-9_]+=(?:PASS|FAIL|NOT_RUN)',line) or re.fullmatch(r'D06_NATIVE_STAGE=[A-Z0-9_]{1,80}',line) or re.fullmatch(r'D06_NATIVE_PD16_(?:STORAGE_CODE=(?:D06|IWXA|T2|T3)_[A-Z0-9_]{3,100}|CONTEXT_BYTES=\d{1,9})',line):
+                  print(line)
+              if re.fullmatch(r'D06_T3_FORM_SELECTION_STATE=\d{1,3}:-?\d{1,3}:[01]:[01]:[01]',line) or re.fullmatch(r'D06_T3_OFFLINE_PACKAGE_FAILURE_MASK=[01]{10}',line):
+                  print(line)
+          for line in s.splitlines():
+              if line.startswith('D06_PUBLICATION_SIZE='):
+                  try:
+                      d=json.loads(line.split('=',1)[1])
+                      keys=('files','bytes','scriptBytes','scriptGzipBytes')
+                      if all(type(d.get(k)) is int and 0<=d[k]<=10**12 for k in keys) and d.get('problems')==[]:
+                          print('D06_Q_PUBLICATION_SIZE',name,json.dumps({k:d[k] for k in keys},sort_keys=True))
+                  except Exception: pass
+              m=re.fullmatch(r'\[links\] OK: (\d+) local targets; (\d+) static anchors; (\d+) runtime anchors not statically verified; (\d+) external URLs not fetched',line)
+              if m: print('D06_Q_LINK_COUNTS',name,*m.groups())
+          counts=re.findall(r'^(?:#|ℹ) (tests|pass|fail|skipped) (\d+)$',s,re.M)
+          if counts:
+              total={}
+              for k,v in counts: total[k]=total.get(k,0)+int(v)
+              print(name+'_TAP_COUNTS='+json.dumps(total,sort_keys=True))
+          for m in re.findall(r'^\s*(\d+) (passed|failed|skipped|flaky)(?:\s|$)',s,re.M)[-12:]:
+              print(name+'_BROWSER_COUNT='+m[1]+':'+m[0])
+          if name in ('STATIC_BUILD','LOOPBACK_DIST','PRODUCTION_DIST'):
+              # Report only stage markers, known route ordinals and reason classes.
+              markers=('check:browser','generate:sitemap','generate:build-info','vite build','scripts/prerender.ts')
+              seen=[i for i,m in enumerate(markers) if m in s]
+              print('D06_BUILD_LAST_STAGE',name,max(seen,default=-1))
+              for m in re.findall(r'\[prerender\] done\. ok=(\d+) fail=(\d+)',s):
+                  print('D06_PRERENDER_COUNTS',name,*m)
+              for m in re.findall(r'\[prerender\] missing (\d+) prerendered pages before puppeteer:',s):
+                  print('D06_PRERENDER_MISSING',name,m)
+              route_source=Path('src/site-routes.ts').read_text()
+              route_table=re.findall(r'^\s*"(/(?:[a-zA-Z0-9_-]+/)*)",\s*$',route_source,re.M)
+              for match in re.finditer(r'^\[prerender:fail\] (/\S*?) - ([^\n]*)$',s,re.M):
+                  route,reason=match.groups()
+                  if route not in route_table: continue
+                  classes=('HTTP ','empty <title>','no <h1>','body.innerText too short','no anchors','keyword ','pageerror','console.error','page.content() suspiciously short','Navigation timeout','Timeout','Target closed','Execution context was destroyed','Minified React error','Invariant failed','Cannot read properties','is not a function')
+                  print('D06_PRERENDER_ROUTE',name,route_table.index(route),','.join(str(i) for i,m in enumerate(classes) if m in reason) or 'other')
+                  for m in re.findall(r'Minified React error #(\d{1,4})',reason)[:2]:
+                      print('D06_PRERENDER_REACT_CODE',name,route_table.index(route),m)
+              for line in s.splitlines():
+                  m=re.fullmatch(r'\s*-\s+(/\S*)',line)
+                  if m and m[1] in route_table and 'prerendered pages before puppeteer' in s:
+                      print('D06_PRERENDER_MISSING_ROUTE',name,route_table.index(m[1]))
+              for code_name in ('BROWSER_NOT_FOUND','BROWSER_LAUNCH_FAILED','BROWSER_NAVIGATION_BLOCKED','LOCAL_HTTP_BLOCKED','BROWSER_JAVASCRIPT_FAILED','RollupError','Could not resolve','Build failed','SyntaxError','ENOMEM','ENOSPC','SIGKILL'):
+                  if code_name in s: print('D06_BUILD_REASON_CLASS',name,code_name)
+          if code!='0':
+              try:
+                  allowed=json.loads(Path('package.json').read_text())['scripts']
+                  started=re.findall(r'^>\s+\S+@\S+\s+([A-Za-z0-9:_-]+)\s*$',s,re.M)
+                  started=[item for item in started if item in allowed]
+                  if started: print('D06_LAST_NPM_SCRIPT',name,started[-1])
+              except Exception: print('D06_LAST_NPM_SCRIPT_UNAVAILABLE',name)
+              for index,mark in enumerate(('AssertionError','TimeoutError','ReferenceError','TypeError','ERR_MODULE_NOT_FOUND','ERR_ASSERTION','ENOSPC','ENOMEM','SIGKILL','ERR_PNPM','ERR_ELECTRON','Error:')):
+                  if mark in s: print('D06_FAILURE_KIND',name,index)
+              if name=='SOURCE_VISUAL_CONTRACT':
+                  for rule in sorted(set(re.findall(r'^  - \[(\d{1,2})\]',s,re.M)),key=int):
+                      if 1<=int(rule)<=16: print('D06_VISUAL_RULE_FAILURE',rule)
+              if name=='LINT_DIAGNOSTIC':
+                  try:
+                      for row in json.loads(s):
+                          rel=os.path.relpath(row['filePath'])
+                          if rel.startswith('..'): continue
+                          if row['messages']:
+                              by={}
+                              for d in row['messages']:
+                                  key=d.get('ruleId') or 'parse'
+                                  by[key]=by.get(key,0)+1
+                              print('LINT_FILE',rel,json.dumps(by,sort_keys=True))
+                              for d in row['messages'][:3]:
+                                  print('LINT_COORD',rel,d.get('line'),d.get('column'),d.get('ruleId') or 'parse')
+                  except Exception: print('LINT_DIAGNOSTICS_UNAVAILABLE')
+              for m in re.findall(r'((?:(?:src|scripts|tests|t2-site-module)/[A-Za-z0-9_./-]+)|vite\.config\.ts|eslint\.config\.js)\((\d+),(\d+)\): error (TS\d+)',s)[:80]:
+                  print('TYPE_COORD',*m)
+              for diagnostic in sorted(set(re.findall(r'\berror (TS\d{4})\b',s)))[:30]:
+                  print('TYPE_CODE',name,diagnostic)
+              for value in sorted(set(re.findall(r'\b(?:D06|IWXA|T3|T2)_[A-Z0-9_]{5,100}\b',s)))[:35]:
+                  print('FAILURE_CODE',value)
+              for m in sorted(set(re.findall(r'((?:src|scripts|tests|t2-site-module)/[A-Za-z0-9_./-]+\.(?:mjs|ts|tsx)):(\d+):(\d+)',s)))[:30]:
+                  print('FAILURE_COORD',*m)
+              for mark in ('TimeoutError','AssertionError','strict mode violation','toBeVisible','toHaveCount','toHaveText','toHaveValue','toBeEnabled','TypeError','net::ERR'):
+                  if mark in s: print('FAILURE_CLASS',mark)
+          PY
+            return "$code"
+          }
+          SH
+      - name: Source formatting typing and affected domain regressions
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/d06-stage.sh"
+          failed=0
+          if ! run_stage SOURCE_LINT npm run check:lint; then
+            failed=1
+            run_stage LINT_DIAGNOSTIC node node_modules/eslint/bin/eslint.js . --format json --max-warnings=0 || true
+          fi
+          run_stage SOURCE_TYPE npm run check:type || failed=1
+          run_stage SOURCE_E2E_ANTIPATTERNS npm run check:e2e-antipatterns || failed=1
+          run_stage HISTORY_ADDRESS_TESTS node --experimental-strip-types --test tests/itemRouteContext.test.mjs tests/itemKitPresentation.test.mjs tests/solutionRouteContext.test.mjs tests/procurementPresentation.test.mjs tests/nativeResultOwnership.test.mjs || failed=1
+          for path in scripts/verify-native-transfer.mjs tests/t3/payment-journal-witness.mjs; do
+            node --check "$path" > "$RUNNER_TEMP/d06-syntax.private.log" 2>&1 || failed=1
+          done
+          if [ "$failed" -eq 0 ]; then echo D06_Q_ITEM_HISTORY_SOURCE=PASS; else echo D06_Q_ITEM_HISTORY_SOURCE=FAIL; fi
+          test "$failed" -eq 0
+      - name: Install existing qualification browser
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          prefix="$RUNNER_TEMP/d06-fixed-browser"
+          npm install --prefix "$prefix" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.64.0 >> "$RUNNER_TEMP/d06-install-private.log" 2>&1 || { echo D06_Q_BROWSER_INSTALL=FAIL; exit 1; }
+          node "$prefix/node_modules/playwright-core/cli.js" install chromium >> "$RUNNER_TEMP/d06-install-private.log" 2>&1 || { echo D06_Q_BROWSER_INSTALL=FAIL; exit 1; }
+          executable="$(node -e 'process.stdout.write(require(process.argv[1]).chromium.executablePath())' "$prefix/node_modules/playwright-core")"
+          test -x "$executable"
+          [[ "$("$executable" --version)" == *156.0.8078.4* ]]
+          printf 'PLAYWRIGHT_CHROMIUM_EXECUTABLE=%s\nPUPPETEER_EXECUTABLE_PATH=%s\n' "$executable" "$executable" >> "$GITHUB_ENV"
+          echo D06_Q_BROWSER_INSTALL=PASS
+      - name: Targeted cabinet history and procurement browser regression
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/d06-stage.sh"
+          run_stage STATIC_BUILD npm run build:static
+          PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/d06-e2e.private.json" run_stage HISTORY_E2E npm run test:e2e -- tests/e2e/d06-item-context.spec.ts tests/e2e/case-040-procurement-workspace.spec.ts
+          node --input-type=module - "$RUNNER_TEMP/d06-e2e.private.json" <<'JS'
+          import {readFileSync} from "node:fs";
+          const {stats}=JSON.parse(readFileSync(process.argv[2],"utf8"));
+          const valid=Number.isSafeInteger(stats?.expected)&&stats.expected>=2&&
+            ["unexpected","flaky","skipped"].every(key=>stats[key]===0);
+          console.log("D06_Q_HISTORY_E2E_COVERAGE="+(valid?"PASS":"FAIL"));
+          if(!valid)process.exitCode=1;
+          JS
+          echo D06_Q_ITEM_HISTORY_PREFLIGHT=PASS
+      - name: Privacy boundary and cleanup
+        if: always()
+        shell: bash
+        run: |
+          rm -rf private "$RUNNER_TEMP/d06-fixed-browser" "$RUNNER_TEMP"/d06-*.log "$RUNNER_TEMP"/d06-*.json "$RUNNER_TEMP/d06-stage.sh"
+          echo D06_T3_PRIVATE_OUTPUT_UPLOADS=0
+          echo D06_T3_PRIVATE_LOGS_UPLOADED=0
+          echo D06_T3_PRODUCT_ACCEPTED=false
