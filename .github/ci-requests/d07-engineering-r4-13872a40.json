@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 full engineering qualification with secured dependency graph and compressed service data",
+  "site": "13872a40d1269a5c3b8da098db25840e2119462e",
+  "domain": "5ff402ef993d72f5765950994c1cce0e45f3461b",
+  "siteTree": "226d1704bed6658dcc5524377d6c46ed60004b6b",
+  "domainTree": "609711c7407c80b7dd0079c1da2ae1b50b157678",
+  "scope": "engineering-qualification",
+  "publish": false
+}
