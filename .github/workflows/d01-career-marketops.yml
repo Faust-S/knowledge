@@ -316,9 +316,17 @@ jobs:
           # Only allowlisted public package names and versions are sent to OSV.
           node --input-type=module -e 'import {readFileSync} from "node:fs";const m=JSON.parse(readFileSync("dist/D01_SITE_BUILD_MANIFEST.json","utf8")),r=m.routerReplacement;if(r?.version!=="7.18.5"||r.clients!==2||r.apiBindings!==15||r.uniqueApis!==9||r.sourcePreserved!==2||!Number.isSafeInteger(r.vendorBytes)||r.vendorBytes<=0||! /^[a-f0-9]{64}$/.test(r.vendorSha256)||Object.keys(r).length!==7)throw Error("D01_OFFICIAL_ROUTER_REPORT");console.log("D01_OFFICIAL_ROUTER="+JSON.stringify(r))'
           node scripts/audit-learn-dependencies.mjs --live
+      - name: Verify complete Learn preview delivery and hosting ZIP readback
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -eu
+          node "$GITHUB_WORKSPACE/tools/ci/verify_learn_preview.mjs" "$PWD"
+          python3 scripts/package-learn-hosting.py "$RUNNER_TEMP/d01-learn-hosting.zip" >"$RUNNER_TEMP/d01-d08-package.log" 2>&1 || { echo D01_HOSTING_ZIP_FAILED; exit 1; }
+          node --input-type=module -e 'import {readFileSync,statSync} from "node:fs";const root=process.env.RUNNER_TEMP,r=JSON.parse(readFileSync(root+"/d01-d08-package.log","utf8").trim().split("\n").at(-1));if(r.status!=="PACKAGED_NOT_DEPLOYED"||r.zip_readback!=="PASS"||r.name!=="d01-learn-hosting.zip"||!Number.isSafeInteger(r.files)||r.files<1||!Number.isSafeInteger(r.bytes)||r.bytes<1||r.bytes!==statSync(root+"/d01-learn-hosting.zip").size||! /^[a-f0-9]{64}$/.test(r.sha256))throw Error("D01_HOSTING_ZIP_RECEIPT");console.log("D01_HOSTING_ZIP="+JSON.stringify({status:r.status,files:r.files,bytes:r.bytes,sha256:r.sha256,zip_readback:r.zip_readback}))'
       - name: Remove private checkouts and transient outputs
         if: always()
         shell: bash
         run: |
-          rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d01-t3-host" "$RUNNER_TEMP/platform-inputs.zip"
+          rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d01-t3-host" "$RUNNER_TEMP/platform-inputs.zip" "$RUNNER_TEMP/d01-learn-hosting.zip"
           rm -f "$RUNNER_TEMP/"d01-d08-*.log "$RUNNER_TEMP/"d01-d02-*.log "$RUNNER_TEMP/"d02-*.log
