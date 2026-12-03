@@ -1,0 +1,46 @@
+name: T3 public portable dependency diagnosis
+on:
+  push:
+    branches: ['ci/once/t3-platform-dependency-diagnosis/**']
+    paths: ['.github/ci-requests/t3-platform-dependency-diagnosis.json']
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Validate immutable request
+        run: |
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow t3-platform-dependency-diagnosis --profile public-t3-040-lock-audit --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Test the diagnosis parser
+        run: node --test tools/ci/t3-platform-dependency-diagnosis.test.mjs
+      - name: Audit exact public portable dependency lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          curl --fail --silent --show-error --location --retry 2 --max-time 180 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$dir/platform.zip"
+          echo "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964  $dir/platform.zip" | sha256sum --check --status
+          unzip -p "$dir/platform.zip" package.json > "$dir/package.json"
+          unzip -p "$dir/platform.zip" package-lock.json > "$dir/package-lock.json"
+          echo "958696aa95f2cc7ed7534a7572db9b4d5eae0ccbffce6fdd6ddd5bbbf1479e85  $dir/package-lock.json" | sha256sum --check --status
+          node --version
+          npm --version
+          echo T3_PUBLIC_LOCK_DIGEST=PASS
+          set +e
+          (cd "$dir" && npm audit --json --package-lock-only --ignore-scripts --registry=https://registry.npmjs.org --include=dev --audit-level=info) > "$dir/all.json" 2>"$dir/all.stderr"
+          all=$?
+          (cd "$dir" && npm audit --json --package-lock-only --ignore-scripts --registry=https://registry.npmjs.org --omit=dev --audit-level=info) > "$dir/prod.json" 2>"$dir/prod.stderr"
+          prod=$?
+          set -e
+          node tools/ci/t3-platform-dependency-diagnosis.mjs "$dir/all.json" "$dir/prod.json" "$all" "$prod"
