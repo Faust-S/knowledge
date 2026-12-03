@@ -1,0 +1,8 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 align direct TanStack packages with authenticated secure Start dependency family",
+  "site": "dc1163809f467ed7c8f50c84d152362f8c959e57",
+  "siteTree": "c5033ae1eb1e5f11f4a3281845ca6811fc7cbd3b",
+  "scope": "dependency-lock-only",
+  "publish": false
+}
