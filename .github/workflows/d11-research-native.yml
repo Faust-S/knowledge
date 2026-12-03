@@ -1,4 +1,4 @@
-name: D11 research Q35 partial service intervention
+name: D11 research Q36 reliability sensitivity
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -37,7 +37,7 @@ jobs:
           parents=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(parents)==2 and parents[0]==sha
           parent=parents[1]
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='366a377850734afcb832f5c4e1ed57df4654c1b4',profile='Q35_NATIVE_PARTIAL_SERVICE',reason='Original public dependency unavailable locally')
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='9338df943f814b8d9224b49e594749ee71c72ce4',profile='Q36_NATIVE_RELIABILITY',reason='Original public dependency unavailable locally')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           assert event['before']==parent and event['after']==sha
@@ -52,13 +52,13 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          got=$(gh api "repos/Faust-S/advice-logistics/commits/366a377850734afcb832f5c4e1ed57df4654c1b4" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          test "$got" = "366a377850734afcb832f5c4e1ed57df4654c1b4" || exit 1
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/9338df943f814b8d9224b49e594749ee71c72ce4" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "9338df943f814b8d9224b49e594749ee71c72ce4" || exit 1
           echo PRIVATE_READ=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: 366a377850734afcb832f5c4e1ed57df4654c1b4
+          ref: 9338df943f814b8d9224b49e594749ee71c72ce4
           token: ${{ secrets.DOMEN }}
           path: private-domain
           persist-credentials: false
@@ -72,7 +72,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private-domain rev-parse HEAD)" = 366a377850734afcb832f5c4e1ed57df4654c1b4
+          test "$(git -C private-domain rev-parse HEAD)" = 9338df943f814b8d9224b49e594749ee71c72ce4
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_supplynetpy_factory.py)" = 1872e272ee7f149e626b0f923b13d20a7f6cd6c2
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_d11_projection.mjs)" = 7c633bfe5b385e609cbea2e1c821b49d60ca3694
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/emit_factory_observations.py)" = 0d35decb8ea39f1267ea2ac7125d2b731b096293
@@ -103,12 +103,19 @@ jobs:
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_event_loss_report.mjs)" = 6e279164a1c809aa30f39181f7435697092d169b
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/QUALIFICATION_33_NATIVE.json)" = ee94cc2d4e4d472333b14cf270199ed922e20203
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_partial_service.py)" = 6fab60b4b76351b249aa348d36afdd5283f693c7
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_partial_service_report.mjs)" = 1b907b18d6eadd85707eec0ffff680bfd4c8f29f
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_partial_service_report.mjs)" = 30da5603adeba9079646d321799a243aea595c77
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/QUALIFICATION_34_NATIVE.json)" = 9872fd92e225ce7c85802598edb3c7ef207290de
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q34_WITNESSES_CONTEXT_1.json)" = 0527bdc1e70f6c26db58bfd89e5f51f444d87bd7
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q34_WITNESSES_CONTEXT_2.json)" = afa27b5cb5599aaa887e9a18897ce401cfd38b9c
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q34_WITNESSES_CONTEXT_3.json)" = bb3314626641ed8797998109946bac40f3656d1b
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q34_WITNESSES_CONTEXT_4.json)" = 110fb71c6292edb74390baae8694b24f5aa3884a
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_reliability_sensitivity.py)" = 4e412dce9cec62ab417b5cc7451f5b6790ccaed8
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_reliability_report.mjs)" = 96c49adbce3a3ff61b3ea890a7611715736b31f7
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/QUALIFICATION_35_NATIVE.json)" = b07ab5ea02517a3517011a1322ebb6bce1318696
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q35_ROWS_CONTEXT_1.json)" = 0c9d24924b65dd318ec7d4891244cae6b2e14826
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q35_ROWS_CONTEXT_2.json)" = 55f651fe997a589e4ed3ceccb660fcd9ecdb1f3a
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q35_ROWS_CONTEXT_3.json)" = 55ea8f925ad4d54c81a07d8474c3c3373027224b
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q35_ROWS_CONTEXT_4.json)" = d9c0fdec3154e343563610728a07b1ecff24dafd
           echo SOURCE_IDENTITY=PASS
           git init -q upstream
           git -C upstream remote add origin https://github.com/SupplyChainSimulation/SupplyNetPy.git
@@ -116,66 +123,67 @@ jobs:
           git -C upstream checkout -q --detach FETCH_HEAD
           test "$(git -C upstream rev-parse HEAD)" = c4a61632a80d5eaea130e0142e89ea5f123f2868
           echo UPSTREAM_IDENTITY=PASS
-          python -m pip install --disable-pip-version-check --no-cache-dir simpy==4.1.1 networkx==3.4.2 matplotlib==3.7.5 numpy==1.23.5 hatchling==1.27.0 > "$RUNNER_TEMP/d11-q35-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
-          python -m pip install --no-deps --no-build-isolation ./upstream >> "$RUNNER_TEMP/d11-q35-install.log" 2>&1 || { echo ORIGINAL_INSTALL=FAIL; exit 1; }
+          python -m pip install --disable-pip-version-check --no-cache-dir simpy==4.1.1 networkx==3.4.2 matplotlib==3.7.5 numpy==1.23.5 hatchling==1.27.0 > "$RUNNER_TEMP/d11-q36-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
+          python -m pip install --no-deps --no-build-isolation ./upstream >> "$RUNNER_TEMP/d11-q36-install.log" 2>&1 || { echo ORIGINAL_INSTALL=FAIL; exit 1; }
           python -c 'from importlib.metadata import version; import SupplyNetPy.Components; assert version("supplynetpy")=="0.5.1" and version("simpy")=="4.1.1"; print("DEPENDENCIES=PASS")'
-      - name: Execute Q35 native partial service and independent checks
+      - name: Execute Q36 native reliability sensitivity and independent checks
         working-directory: private-domain
         shell: bash
         run: |
           set -euo pipefail
-          script=research/agentic-logistics/l2/verify_factory_partial_service.py
-          oracle=research/agentic-logistics/l2/verify_factory_partial_service_report.mjs
+          script=research/agentic-logistics/l2/verify_factory_reliability_sensitivity.py
+          oracle=research/agentic-logistics/l2/verify_factory_reliability_report.mjs
           python -m py_compile "$script"
           python "$script" --self-test
           node "$oracle" --self-test
           for trial in 1 2; do
-            if ! python "$script" > "$RUNNER_TEMP/d11-q35-result-$trial.json" 2> "$RUNNER_TEMP/d11-q35.err"; then
-              echo Q35_EXECUTION=FAIL
-              python - "$RUNNER_TEMP/d11-q35.err" <<'PY'
+            if ! python "$script" > "$RUNNER_TEMP/d11-q36-result-$trial.json" 2> "$RUNNER_TEMP/d11-q36.err"; then
+              echo Q36_EXECUTION=FAIL
+              python - "$RUNNER_TEMP/d11-q36.err" <<'PY'
           import re,sys
           from pathlib import Path
           s=Path(sys.argv[1]).read_text()
-          for f,n in re.findall(r'File "[^"\n]*/(verify_factory_partial_service|verify_factory_event_loss_diagnosis|verify_factory_matched_information|verify_factory_shared_position|verify_factory_holding_cash|verify_factory_resource_design|verify_factory_policy_tuning|verify_factory_cash_admission|verify_supplynetpy_factory|core)\.py", line (\d+)',s):
-              print('Q35_TEST_LINE='+f+':'+n)
-          for label in sorted(set(re.findall(r'(?:Q35|Q34|Q33|SHARED|HOLDING|EXTERNAL|INTERNAL|COMMITTED|NON_INTEGER|RAW_A|RAW_B|FACTORY|DISTRIBUTOR|CUSTOMER)_[A-Z_]+',s))):print('Q35_ASSERTION='+label)
+          for f,n in re.findall(r'File "[^"\n]*/(verify_factory_reliability_sensitivity|verify_factory_partial_service|verify_factory_event_loss_diagnosis|verify_factory_matched_information|verify_factory_shared_position|verify_factory_holding_cash|verify_factory_resource_design|verify_factory_policy_tuning|verify_factory_cash_admission|verify_supplynetpy_factory|core)\.py", line (\d+)',s):
+              print('Q36_TEST_LINE='+f+':'+n)
+          for label in sorted(set(re.findall(r'(?:Q36|Q35|Q34|Q33|SHARED|HOLDING|EXTERNAL|INTERNAL|COMMITTED|NON_INTEGER|RAW_A|RAW_B|FACTORY|DISTRIBUTOR|CUSTOMER)_[A-Z_]+',s))):print('Q36_ASSERTION='+label)
           for kind in ('AssertionError','AttributeError','TypeError','ValueError','KeyError','RuntimeError','ModuleNotFoundError','ImportError','StopIteration'):
-              if re.search(r'^'+kind+r'[:\n]',s,re.M):print('Q35_ERROR_TYPE='+kind)
+              if re.search(r'^'+kind+r'[:\n]',s,re.M):print('Q36_ERROR_TYPE='+kind)
           PY
               exit 1
             fi
-            if ! node "$oracle" "$RUNNER_TEMP/d11-q35-result-$trial.json" > "$RUNNER_TEMP/d11-q35-audit-$trial.json" 2> "$RUNNER_TEMP/d11-q35-oracle.err"; then
-              echo Q35_INDEPENDENT_REPORT=FAIL
-              grep -oE 'Q35_[A-Z0-9_]+' "$RUNNER_TEMP/d11-q35-oracle.err" | sort -u || true
+            if ! node "$oracle" "$RUNNER_TEMP/d11-q36-result-$trial.json" > "$RUNNER_TEMP/d11-q36-audit-$trial.json" 2> "$RUNNER_TEMP/d11-q36-oracle.err"; then
+              echo Q36_INDEPENDENT_REPORT=FAIL
+              grep -oE 'Q36_[A-Z0-9_]+' "$RUNNER_TEMP/d11-q36-oracle.err" | sort -u || true
               exit 1
             fi
-            echo Q35_TRIAL=$trial
+            echo Q36_TRIAL=$trial
           done
-          cmp -s "$RUNNER_TEMP/d11-q35-result-1.json" "$RUNNER_TEMP/d11-q35-result-2.json" || { echo Q35_REPEAT=FAIL; exit 1; }
-          cmp -s "$RUNNER_TEMP/d11-q35-audit-1.json" "$RUNNER_TEMP/d11-q35-audit-2.json" || { echo Q35_AUDIT_REPEAT=FAIL; exit 1; }
-          python - "$RUNNER_TEMP/d11-q35-result-1.json" "$RUNNER_TEMP/d11-q35-audit-1.json" <<'PY'
+          cmp -s "$RUNNER_TEMP/d11-q36-result-1.json" "$RUNNER_TEMP/d11-q36-result-2.json" || { echo Q36_REPEAT=FAIL; exit 1; }
+          cmp -s "$RUNNER_TEMP/d11-q36-audit-1.json" "$RUNNER_TEMP/d11-q36-audit-2.json" || { echo Q36_AUDIT_REPEAT=FAIL; exit 1; }
+          python - "$RUNNER_TEMP/d11-q36-result-1.json" "$RUNNER_TEMP/d11-q36-audit-1.json" <<'PY'
           import json,sys,hashlib
           from pathlib import Path
           raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw)
           audit=json.loads(Path(sys.argv[2]).read_text())
-          assert d['scope']=='E40_NATIVE_PARTIAL_SERVICE_INTERVENTION'
-          assert d['selfTest']==dict(positive=4,boundaries=1040,negative=4)
-          assert (d['physicalRuns'],d['snapshots'],d['q34Regression'],d['observerEquivalence'],d['futureControls'],len(d['rows']),len(d['pairs']),len(d['groups']))==(768,46080,96,384,48,384,192,24)
-          assert audit==dict(scope='Q35_INDEPENDENT_SERVICE_REPORT',rows=384,events=23040,pairs=192,groups=24,futureControls=48)
-          print('Q35_EXECUTION=PASS')
-          print('Q35_INDEPENDENT_REPORT=PASS')
-          print('Q35_REPEAT=BYTE_IDENTICAL')
-          print('Q35_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('Q35_COUNTS=768,46080,96,384,48,384,192,24,23040')
-          print('Q35_SCHEMA='+json.dumps({k:d[k] for k in ('fields','metrics','testCases')},sort_keys=True,separators=(',',':')))
-          for ctx in d['contexts']:print('Q35_CONTEXT='+json.dumps(ctx,sort_keys=True,separators=(',',':')))
-          for row in d['rows']:print('Q35_CASE='+json.dumps(row,sort_keys=True,separators=(',',':')))
-          for row in d['pairs']:print('Q35_PAIR='+json.dumps(row,sort_keys=True,separators=(',',':')))
-          for row in d['groups']:print('Q35_GROUP='+json.dumps(row,sort_keys=True,separators=(',',':')))
+          assert d['scope']=='E41_NATIVE_RELIABILITY_SENSITIVITY'
+          assert d['selfTest']==dict(scheduleCases=480,absentControl=1)
+          assert (d['physicalRuns'],d['snapshots'],d['q35Regression'],d['monitorEquivalence'],d['futureControls'],len(d['rows']),len(d['pairs']),len(d['groups']))==(864,51840,96,96,96,768,192,24)
+          assert audit==dict(scope='Q36_INDEPENDENT_RELIABILITY_REPORT',rows=768,events=46080,statusCount=92160,pairs=192,groups=24,futureControls=96,absentControls=d['absentControls'])
+          print('Q36_EXECUTION=PASS')
+          print('Q36_INDEPENDENT_REPORT=PASS')
+          print('Q36_REPEAT=BYTE_IDENTICAL')
+          print('Q36_SHA256='+hashlib.sha256(raw).hexdigest())
+          print('Q36_COUNTS=864,51840,96,96,96,768,192,24,46080,92160')
+          print('Q36_ABSENT_CONTROLS='+str(d['absentControls']))
+          print('Q36_SCHEMA='+json.dumps({k:d[k] for k in ('fields','metrics','testCases','maxDown')},sort_keys=True,separators=(',',':')))
+          for ctx in d['contexts']:print('Q36_CONTEXT='+json.dumps(ctx,sort_keys=True,separators=(',',':')))
+          for row in d['rows']:print('Q36_CASE='+json.dumps(row,sort_keys=True,separators=(',',':')))
+          for row in d['pairs']:print('Q36_PAIR='+json.dumps(row,sort_keys=True,separators=(',',':')))
+          for row in d['groups']:print('Q36_GROUP='+json.dumps(row,sort_keys=True,separators=(',',':')))
           PY
       - name: Remove private checkout and diagnostics
         if: always()
         shell: bash
         run: |
           rm -rf -- private-domain upstream
-          rm -f -- "$RUNNER_TEMP"/d11-q35-*
+          rm -f -- "$RUNNER_TEMP"/d11-q36-*
