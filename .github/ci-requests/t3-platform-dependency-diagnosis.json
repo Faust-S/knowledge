@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "t3-platform-dependency-diagnosis",
+  "prepared_sha": "bf2fd304be494c7ea9bf15c2db06c83d726d87cf",
+  "profile": "public-t3-040-lock-audit",
+  "revisions": {
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
