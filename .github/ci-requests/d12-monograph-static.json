@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "14ec5ad6dfea44df63a2fa0d43fa8da045d70901",
+  "inputs": {
+    "site_sha": "91d42856c33af12b0c538ee3c9319850faec1407",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify distinct monograph article entry, twelve direct links in the science catalogue, and all existing publication obligations."
+}
