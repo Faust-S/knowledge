@@ -86,7 +86,7 @@ jobs:
           test "$(git -C site rev-parse HEAD^)" = "d131dabbc838205b90564e78078405bfaf80b890"
           test "$(git -C site rev-parse 'HEAD^1^{tree}')" = "056dbc05d84c4d405c2eb1a351369ad642f10631"
           test "$(git -C site rev-parse HEAD^^)" = "e6447ed77ff950234965b00a576ec1a225b61de7"
-          test "$(git -C site rev-parse 'HEAD^2^{tree}')" = "d3dac93170a997cc49c5d734d7c4e11a4d90b2ef"
+          test "$(git -C site rev-parse 'HEAD~2^{tree}')" = "d3dac93170a997cc49c5d734d7c4e11a4d90b2ef"
           test "$(git -C domain rev-parse HEAD)" = "792cdf8dd6b5ce04d0f83330d89192b4a1094a5f"
           test "$(git -C domain rev-parse 'HEAD^{tree}')" = "83feffb696eaa598eb36eb4da88096eebd0d640a"
           test "$(git -C assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
