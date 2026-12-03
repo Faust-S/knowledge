@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-production-economics-full",
+  "prepared_sha": "3d4e1f8f99e81c0e0e2430700b7cb1ca1db935a2",
+  "profile": "0.4.0-production-economics-allocation",
+  "revisions": {
+    "site": "12e3670ed6053d7c2069a8168e3d475afafd9ead",
+    "subject": "183547db00945f10d550879df24f34d7ad8c95d4",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
