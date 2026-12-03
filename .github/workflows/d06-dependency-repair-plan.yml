@@ -1,0 +1,60 @@
+name: d06-dependency-repair-plan
+on:
+  push:
+    branches: ['ci/once/d06-dependency-repair-plan/*']
+    paths: ['.github/ci-requests/d06-dependency-repair-plan.json']
+permissions:
+  contents: read
+jobs:
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      CI: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          path: pipeline
+          persist-credentials: false
+      - name: Admit exact request
+        working-directory: pipeline
+        run: node .github/d06/verify-d06-dependency-repair-plan.mjs
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/komplektovod.ru
+          ref: '95b36c951d6400062c87858e9aa68778495c24c6'
+          token: ${{ secrets.DOMEN }}
+          path: private/site
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Compute non-forced lock repair in private scratch checkout
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '95b36c951d6400062c87858e9aa68778495c24c6'
+          test "$(git rev-parse HEAD^{tree})" = '4c863e3e1261bfa947b179d79dd2528bc649e882'
+          npm install --global npm@11.16.0 > "$RUNNER_TEMP/d06-dep-install.private.log" 2>&1 || { echo D06_DEP_INSTALL=FAIL; exit 1; }
+          test "$(npm --version)" = 11.16.0
+          cp package-lock.json "$RUNNER_TEMP/d06-dep-old.private.json"
+          cp package.json "$RUNNER_TEMP/d06-dep-manifest.private.json"
+          npm audit --json > "$RUNNER_TEMP/d06-dep-before.private.json" 2>&1 || true
+          npm audit fix --package-lock-only --ignore-scripts --no-fund --json > "$RUNNER_TEMP/d06-dep-fix.private.json" 2>&1 || true
+          npm audit --json > "$RUNNER_TEMP/d06-dep-after.private.json" 2>&1 || true
+          node "$GITHUB_WORKSPACE/pipeline/.github/d06/inspect-d06-dependency-repair-plan.cjs" "$RUNNER_TEMP/d06-dep-old.private.json" package-lock.json "$RUNNER_TEMP/d06-dep-before.private.json" "$RUNNER_TEMP/d06-dep-after.private.json" "$RUNNER_TEMP/d06-dep-manifest.private.json" package.json || { echo D06_DEP_PLAN=FAIL; exit 1; }
+          npm ci --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/d06-dep-ci.private.log" 2>&1 || { echo D06_DEP_CANDIDATE_INSTALL=FAIL; exit 1; }
+          echo D06_DEP_CANDIDATE_INSTALL=PASS
+      - name: Cleanup
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP"/d06-dep-*.private.*
+          echo D06_PRIVATE_SOURCE_UPLOADS=0
+          echo D06_PRIVATE_LOG_UPLOADS=0
+          echo D06_PRIVATE_DIST_UPLOADS=0
