@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "6759da9cf32478764cb75c2da0c6b62a1e6fb73e",
+  "profile": "hop-engineering-diagnostics-2026-12-04",
+  "revisions": {
+    "site": "a4348918bb2dbd9afddeb9d54eb45005d2da9329",
+    "subject": "8562f6bd911908489e3e78b22b1bc9fcdf2e5372",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
