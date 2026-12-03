@@ -1,10 +1,11 @@
-name: D09 HOP public navigation and authored staging
+name: D09 HOP measured artwork and complete T3 navigation
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
     paths: ['.github/ci-requests/d09-hop-t3-integration.json']
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: d09-hop-editorial-fixes
   cancel-in-progress: false
@@ -15,8 +16,8 @@ jobs:
     timeout-minutes: 75
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 0855b1e934e63430a461e667b6102b8c609353cd
-      SUBJECT_PIN: 7e2be8d86dd6c14b69524b0e22a8166c87245e7d
+      SITE_PIN: 8e3177fb8ccc1e786f800ef1a3c0ca12d91f5ce0
+      SUBJECT_PIN: ae57f2144c9b4cb0e857cf00786f6a239f85a900
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -26,12 +27,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-editorial-fixes-2026-12-03 --revision site=0855b1e934e63430a461e667b6102b8c609353cd --revision subject=7e2be8d86dd6c14b69524b0e22a8166c87245e7d --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-native-artwork-and-final-links-2026-12-03 --revision site=8e3177fb8ccc1e786f800ef1a3c0ca12d91f5ce0 --revision subject=ae57f2144c9b4cb0e857cf00786f6a239f85a900 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 0855b1e934e63430a461e667b6102b8c609353cd
+          ref: 8e3177fb8ccc1e786f800ef1a3c0ca12d91f5ce0
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -40,7 +41,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop
-          ref: 7e2be8d86dd6c14b69524b0e22a8166c87245e7d
+          ref: ae57f2144c9b4cb0e857cf00786f6a239f85a900
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -50,14 +51,17 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 0c0928f5b4ec80ec860590a0fc7fc8c0d8629c22
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 39532eee6caf1172d56b68900e81623a44c02d15
           test "$(git -C private-subject rev-parse HEAD)" = "$SUBJECT_PIN"
-          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = 5b2269b897ef9830072378dbdef3346a13f1821f
-          for p in src/content/tide-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts; do
+          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = efeccdbfc02911dec3cdc8e0589c8d6c54257519
+          for p in src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts; do
             cmp -s "private-site/$p" "private-subject/$p" || { echo D09_EDITORIAL_PARITY=FAIL; exit 1; }
           done
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 3c41503d85a692feb8501997ea99f11e138059df
           echo D09_EDITORIAL_PARITY=PASS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - name: Install pinned dependencies
         working-directory: private-site
         shell: bash
@@ -70,7 +74,7 @@ jobs:
           set -uo pipefail
           failures=0
           if npm run typecheck > "$RUNNER_TEMP/hop-types.log" 2>&1; then echo D09_TYPES=PASS; else echo D09_TYPES=FAIL; python3 -c 'import re,sys; print("TYPE_ERROR_CODES="+",".join(sorted(set(re.findall(r"error TS[0-9]+",open(sys.argv[1]).read())))))' "$RUNNER_TEMP/hop-types.log"; failures=1; fi
-          npm test -- src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts src/content/__tests__/featured-work-preview.test.ts src/content/__tests__/featured-work-motion.test.ts src/content/__tests__/featured-work-library.test.ts src/content/__tests__/featured-works.test.ts src/content/__tests__/curated-artworks.test.ts src/content/__tests__/curated-characters.test.ts src/content/__tests__/assemble-curated-character.test.ts src/lib/__tests__/pixel-hand-items.test.ts src/lib/__tests__/pixel-figure.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-regression.json" > "$RUNNER_TEMP/hop-regression.log" 2>&1 || failures=1
+          npm test -- src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts src/content/__tests__/featured-work-preview.test.ts src/content/__tests__/featured-work-motion.test.ts src/content/__tests__/featured-work-geometry.test.ts src/components/hop/__tests__/FeaturedWorkSpotlight.test.tsx src/content/__tests__/featured-work-library.test.ts src/content/__tests__/featured-works.test.ts src/content/__tests__/curated-artworks.test.ts src/content/__tests__/curated-characters.test.ts src/content/__tests__/assemble-curated-character.test.ts src/lib/__tests__/pixel-hand-items.test.ts src/lib/__tests__/pixel-figure.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-regression.json" > "$RUNNER_TEMP/hop-regression.log" 2>&1 || failures=1
           python3 - "$RUNNER_TEMP/hop-regression.json" <<'PY' || failures=1
           import json,sys
           d=json.load(open(sys.argv[1]))
@@ -78,44 +82,97 @@ jobs:
           print("D09_EDITORIAL_REGRESSION="+json.dumps({k:d.get(k) for k in keys},separators=(",",":")))
           if d.get("numTotalTests",0)==0 or not d.get("success"):sys.exit(1)
           PY
+          grep '^D09_TIDE_VISIBLE_GEOMETRY ' "$RUNNER_TEMP/hop-regression.log" || true
           exit "$failures"
-      - name: Native work construction and archive roundtrip
+      - name: Checkout exact original public T3 Core
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
+          path: original-core
+          sparse-checkout: packages/t3-core
+          persist-credentials: false
+          show-progress: false
+      - name: Checkout exact original assistant
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          path: private-assistant
+          sparse-checkout: browser-local-inference/domain-assistant
+          persist-credentials: false
+          show-progress: false
+      - name: Retrieve qualified public platform inputs
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: Faust-S/knowledge
+          run-id: 46173118526
+          name: iwxa-t3-platform-inputs-0.4.0-55bce290ae6ae46504ce3952112d9ec80792b2a3
+          path: ${{ runner.temp }}/hop-platform
+      - name: Prepare original T3 and build all six native works
         working-directory: private-site
         shell: bash
         run: |
-          set -uo pipefail
-          failures=0
-          for id in map-of-tides harbor-after-storm; do
-            if npx --no-install tsx scripts/qualify-authored-works-iwxa.ts "$id" "$RUNNER_TEMP/$id.iwxa" > "$RUNNER_TEMP/$id.log" 2>&1; then
-              echo "D09_ARCHIVE_$id=PASS"
-              test -s "$RUNNER_TEMP/$id.iwxa" || failures=1
-              python3 - "$RUNNER_TEMP/$id.log" "$id" <<'PY' || failures=1
-          import json,sys
-          lines=[x for x in open(sys.argv[1]) if x.startswith("D09_FULL_WORK_IWXA ")]
-          assert len(lines)==1
-          d=json.loads(lines[0].split(" ",1)[1]); assert d["id"]==sys.argv[2]
-          print("D09_ARCHIVE_SUMMARY="+json.dumps({"id":d["id"],**{k:d[k] for k in ("scenes","events","archiveBytes","constructionMs","nativeCycleMs","elapsedMs") if type(d.get(k)) is int}},separators=(",",":")))
-          PY
-            else
-              echo "D09_ARCHIVE_$id=FAIL"; failures=1
-            fi
-          done
-          exit "$failures"
-      - name: Public static build and navigation checks
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -uo pipefail
+          set -euo pipefail
+          export D09_T3_CORE_SOURCE="$GITHUB_WORKSPACE/original-core/packages/t3-core"
+          export D09_T3_ASSISTANT_SOURCE="$GITHUB_WORKSPACE/private-assistant"
+          export D09_T3_PLATFORM_ARCHIVE="$RUNNER_TEMP/hop-platform/platform-inputs.zip"
+          export D09_ORIGIN=https://hop.iwxa.ru
           export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium || true)"
-          if npm run build:public-stage > "$RUNNER_TEMP/hop-public-stage.log" 2>&1; then echo D09_PUBLIC_STAGE=PASS; else echo D09_PUBLIC_STAGE=FAIL; exit 1; fi
+          echo "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964  $D09_T3_PLATFORM_ARCHIVE" | sha256sum -c --status
+          if npm run t3:prepare > "$RUNNER_TEMP/hop-prepare.log" 2>&1; then echo D09_T3_PREPARE=PASS; else
+            echo D09_T3_PREPARE=FAIL
+            grep -oE 'D09_T3_PREPARE_PHASE_[A-Z_]+=FAIL|D09_T3_[A-Z_]{3,80}' "$RUNNER_TEMP/hop-prepare.log" | sort -u | tail -12 || true
+            exit 1
+          fi
+          if npm run build > "$RUNNER_TEMP/hop-final-build.log" 2>&1; then echo D09_FINAL_BUILD=PASS; else
+            echo D09_FINAL_BUILD=FAIL
+            grep -oE 'D09_FULL_BUILD_[A-Z_]{3,100}|D09_T3_[A-Z_]{3,80}' "$RUNNER_TEMP/hop-final-build.log" | sort -u | tail -15 || true
+            exit 1
+          fi
+          test -f dist/workspace/index.html
+          test -f dist/workspace/exchange/index.html
+          test -f dist/workspace/lifecycle/index.html
+          test -f dist/featured-works/library.json
+          grep -E '^D09_FEATURED_LIBRARY=|^D09_T3_ONE_DIST=' "$RUNNER_TEMP/hop-final-build.log" || true
+          python3 - "$RUNNER_TEMP/hop-final-build.log" <<'PY'
+          import json,sys
+          lines=[json.loads(x.split(" ",1)[1]) for x in open(sys.argv[1]) if x.startswith("D09_FULL_WORK_IWXA ")]
+          assert len(lines)==6
+          assert sum(d["scenes"] for d in lines)==322
+          for d in lines:
+            print("D09_ARCHIVE_SUMMARY="+json.dumps({k:d[k] for k in ("id","scenes","events","archiveBytes","constructionMs","nativeCycleMs","elapsedMs") if k in d},separators=(",",":")))
+          PY
+      - name: Validate navigation of the final integrated product
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -uo pipefail
           failures=0
-          for gate in check:links check:seo check:public-claims check:consumer-ux check:landing-bundle-boundary; do
-            if npm run "$gate" > "$RUNNER_TEMP/hop-gate.log" 2>&1; then echo "$gate=PASS"; else echo "$gate=FAIL"; failures=1; fi
+          for gate in check:links check:seo check:public-claims check:consumer-ux check:landing-bundle-boundary check:d09:hosting-dist; do
+            if npm run "$gate" > "$RUNNER_TEMP/hop-gate.log" 2>&1; then echo "$gate=PASS"; else
+              echo "$gate=FAIL"; failures=1
+            fi
+            if [ "$gate" = check:links ]; then
+              grep -E '^\[check:links\] pages=[0-9]+ required=[0-9]+ local=[0-9]+ anchors=[0-9]+ launch=[0-9]+ external_not_probed=[0-9]+ host_browser_required=[0-9]+ ignored=[0-9]+ failed=[0-9]+$' "$RUNNER_TEMP/hop-gate.log" || true
+              python3 - "$RUNNER_TEMP/hop-gate.log" <<'PY'
+          import sys,re,json,collections
+          groups=collections.Counter()
+          for line in open(sys.argv[1]):
+              if not line.startswith("[check:links] ") or " -> " not in line: continue
+              reason=line.split(" -> ",1)[1].strip()
+              label="missing_physical_entry" if reason=="missing physical entry" else "missing_file" if reason.startswith("missing ") and not reason.startswith("missing fragment") else "missing_fragment" if reason.startswith("missing fragment") else "invalid_target"
+              groups[label]+=1
+          print("D09_LINK_FAILURE_CLASSES="+json.dumps(groups,separators=(",",":")))
+          PY
+            fi
           done
           exit "$failures"
       - name: Remove private working data
         if: always()
         shell: bash
         run: |
-          rm -rf private-site private-subject
+          rm -rf private-site private-subject private-assistant original-core "$RUNNER_TEMP/hop-platform"
           rm -f "$RUNNER_TEMP"/hop-*.log "$RUNNER_TEMP"/hop-*.json "$RUNNER_TEMP"/map-of-tides.iwxa "$RUNNER_TEMP"/harbor-after-storm.iwxa "$RUNNER_TEMP"/map-of-tides.log "$RUNNER_TEMP"/harbor-after-storm.log
