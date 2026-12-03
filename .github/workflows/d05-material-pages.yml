@@ -24,7 +24,7 @@ jobs:
       - name: Validate deliberate one-shot request
         shell: bash
         run: |
-          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.4.0-production-workspace-desk --revision site=822f875d2ae2634c69e178acfe63eb9e0be14935 --revision subject=04e050df8562a7009232c735c2a9b972b7fbd49f --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-material-pages --profile 0.4.0-production-workspace-desk --revision site=e40d2c40af73025214345951f2ab2f3fa43af3a8 --revision subject=04e050df8562a7009232c735c2a9b972b7fbd49f --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
   linux:
     needs: admission
     runs-on: ubuntu-latest
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: 822f875d2ae2634c69e178acfe63eb9e0be14935
+          ref: e40d2c40af73025214345951f2ab2f3fa43af3a8
           path: site
           fetch-depth: 190
           persist-credentials: false
@@ -81,30 +81,32 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "822f875d2ae2634c69e178acfe63eb9e0be14935"
-          test "$(git -C site rev-parse 'HEAD^{tree}')" = "4bfda703fb470b86353899de2e6e78a3e1730eed"
-          test "$(git -C site rev-parse HEAD~1)" = "c9cf27b6566071402d42732813235c6abec2239e"
-          test "$(git -C site rev-parse 'HEAD~1^{tree}')" = "6bfa845d18cfbdb8978e164b9976c38407c094cc"
-          test "$(git -C site rev-parse HEAD~2)" = "fd239eb01d6ca3e08321d9eccbe8b61f97c6d0ae"
-          test "$(git -C site rev-parse 'HEAD~2^{tree}')" = "8bec29ecf1faad317d87fa1dc9f35ccca5a64494"
-          test "$(git -C site rev-parse HEAD~3)" = "a164e54160db0f08725619b66a57d6aaab53a919"
-          test "$(git -C site rev-parse 'HEAD~3^{tree}')" = "e1aa8826138475d0dae2b80d1fa0284b0703e711"
-          test "$(git -C site rev-parse HEAD~4)" = "47eedcd428deaab7ddc66be7ad22c1b68ef30ce9"
-          test "$(git -C site rev-parse 'HEAD~4^{tree}')" = "3477107542b644394dc96d702bc5b8b8c6a73f40"
-          test "$(git -C site rev-parse HEAD~5)" = "46b3796ad8bbf1ba2899a37672e263a6e710fbe3"
-          test "$(git -C site rev-parse 'HEAD~5^{tree}')" = "f51fe3634e1a17b9712ebe32d5a22c13f68cad17"
-          test "$(git -C site rev-parse HEAD~6)" = "3cab0299005d556f68a99ea0ba53e14b095e409b"
-          test "$(git -C site rev-parse 'HEAD~6^{tree}')" = "d152baddcad3344d631aa393e551151545489c8e"
-          test "$(git -C site rev-parse HEAD~7)" = "cf05823d3fb227b7f34b93f5deec7f897efe8842"
-          test "$(git -C site rev-parse 'HEAD~7^{tree}')" = "584f981296dcf75a32a5a16fd9e7e0d531fa6ac8"
-          test "$(git -C site rev-parse HEAD~8)" = "f30d08e5ee230851182357bcb256950471444c80"
-          test "$(git -C site rev-parse 'HEAD~8^{tree}')" = "77a4b0b8d9f7541cf3a115a67d4cae1a0f6125e2"
-          test "$(git -C site rev-parse HEAD~9)" = "a63c173b848bbfb6c719e1c4697a214e81a6d556"
-          test "$(git -C site rev-parse 'HEAD~9^{tree}')" = "9081cd1ea51302091f9286333cca345d35cbb071"
-          test "$(git -C site rev-parse HEAD~10)" = "d131dabbc838205b90564e78078405bfaf80b890"
-          test "$(git -C site rev-parse 'HEAD~10^{tree}')" = "056dbc05d84c4d405c2eb1a351369ad642f10631"
-          test "$(git -C site rev-parse HEAD~11)" = "e6447ed77ff950234965b00a576ec1a225b61de7"
-          test "$(git -C site rev-parse 'HEAD~11^{tree}')" = "d3dac93170a997cc49c5d734d7c4e11a4d90b2ef"
+          test "$(git -C site rev-parse HEAD)" = "e40d2c40af73025214345951f2ab2f3fa43af3a8"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "28734e3d0379b85602a16f09caccc1db5accf87a"
+          test "$(git -C site rev-parse HEAD~1)" = "822f875d2ae2634c69e178acfe63eb9e0be14935"
+          test "$(git -C site rev-parse 'HEAD~1^{tree}')" = "4bfda703fb470b86353899de2e6e78a3e1730eed"
+          test "$(git -C site rev-parse HEAD~2)" = "c9cf27b6566071402d42732813235c6abec2239e"
+          test "$(git -C site rev-parse 'HEAD~2^{tree}')" = "6bfa845d18cfbdb8978e164b9976c38407c094cc"
+          test "$(git -C site rev-parse HEAD~3)" = "fd239eb01d6ca3e08321d9eccbe8b61f97c6d0ae"
+          test "$(git -C site rev-parse 'HEAD~3^{tree}')" = "8bec29ecf1faad317d87fa1dc9f35ccca5a64494"
+          test "$(git -C site rev-parse HEAD~4)" = "a164e54160db0f08725619b66a57d6aaab53a919"
+          test "$(git -C site rev-parse 'HEAD~4^{tree}')" = "e1aa8826138475d0dae2b80d1fa0284b0703e711"
+          test "$(git -C site rev-parse HEAD~5)" = "47eedcd428deaab7ddc66be7ad22c1b68ef30ce9"
+          test "$(git -C site rev-parse 'HEAD~5^{tree}')" = "3477107542b644394dc96d702bc5b8b8c6a73f40"
+          test "$(git -C site rev-parse HEAD~6)" = "46b3796ad8bbf1ba2899a37672e263a6e710fbe3"
+          test "$(git -C site rev-parse 'HEAD~6^{tree}')" = "f51fe3634e1a17b9712ebe32d5a22c13f68cad17"
+          test "$(git -C site rev-parse HEAD~7)" = "3cab0299005d556f68a99ea0ba53e14b095e409b"
+          test "$(git -C site rev-parse 'HEAD~7^{tree}')" = "d152baddcad3344d631aa393e551151545489c8e"
+          test "$(git -C site rev-parse HEAD~8)" = "cf05823d3fb227b7f34b93f5deec7f897efe8842"
+          test "$(git -C site rev-parse 'HEAD~8^{tree}')" = "584f981296dcf75a32a5a16fd9e7e0d531fa6ac8"
+          test "$(git -C site rev-parse HEAD~9)" = "f30d08e5ee230851182357bcb256950471444c80"
+          test "$(git -C site rev-parse 'HEAD~9^{tree}')" = "77a4b0b8d9f7541cf3a115a67d4cae1a0f6125e2"
+          test "$(git -C site rev-parse HEAD~10)" = "a63c173b848bbfb6c719e1c4697a214e81a6d556"
+          test "$(git -C site rev-parse 'HEAD~10^{tree}')" = "9081cd1ea51302091f9286333cca345d35cbb071"
+          test "$(git -C site rev-parse HEAD~11)" = "d131dabbc838205b90564e78078405bfaf80b890"
+          test "$(git -C site rev-parse 'HEAD~11^{tree}')" = "056dbc05d84c4d405c2eb1a351369ad642f10631"
+          test "$(git -C site rev-parse HEAD~12)" = "e6447ed77ff950234965b00a576ec1a225b61de7"
+          test "$(git -C site rev-parse 'HEAD~12^{tree}')" = "d3dac93170a997cc49c5d734d7c4e11a4d90b2ef"
           test "$(git -C domain rev-parse HEAD)" = "04e050df8562a7009232c735c2a9b972b7fbd49f"
           test "$(git -C domain rev-parse 'HEAD^{tree}')" = "a5d701c139232a14d27c843dfa3d8fe876b3f007"
           test "$(git -C assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
@@ -114,7 +116,7 @@ jobs:
           import subprocess,json
           def git(repo,*args):
               return subprocess.check_output(["git","-C",repo,*args],text=True).strip()
-          expected=set(["docs/product/PRODUCTION_BASIS_INTEGRATION_2026_12_03_RU.md","docs/product/PRODUCTION_EXECUTION_DESK_2026_12_03_RU.md","docs/product/PRODUCTION_RESOURCE_DESK_2026_12_03_RU.md","docs/product/PRODUCTION_WORKSPACE_REORGANIZATION_2026_12_03_RU.md","public/assets/cehovod-assistant-skills.json","runtime/t3-platform/0.4.0/domain-skills.json","scripts/cehovod-assistant-skills.test.mjs","scripts/d05-first-use-real-kernel-witness.mjs","scripts/site-owned-chrome.mjs","scripts/site-owned-chrome.test.mjs","src/components/home/StartOrderCTA.tsx","src/components/order/OrderPassportHeader.tsx","src/components/site/Header.tsx","src/data/navigation.ts","src/host/CehovodDispatchQueue.deadlines.test.tsx","src/host/CehovodDispatchQueue.tsx","src/host/CehovodDispatchQueue.ui-regression.test.ts","src/host/CehovodDomainLifecycle.ts","src/host/CehovodHostApp.tsx","src/host/CehovodHostApp.ui-regression.test.ts","src/host/CehovodProductionExecutionPanel.tsx","src/host/CehovodProductionResourcesPanel.tsx","src/host/dispatch-queue.test.ts","src/host/dispatch-queue.ts","src/host/dispatch-work-plan.test.ts","src/host/draft-kernel-handoff.test.ts","src/host/draft-kernel-handoff.ts","src/host/production-operation-overview.ts","src/host/production-request.test.ts","src/host/production-request.ts","src/host/production-resource-overview.ts","src/host/workspace-overview.test.ts","src/host/workspace-overview.ts","src/lib/capacity-finance.test.ts","src/lib/capacity-finance.ts","src/lib/iwps/inventory.generated.md","src/lib/iwps/registry-snapshot.generated.json","src/lib/order-readiness.test.ts","src/lib/order-readiness.ts","src/lib/order-route.test.ts","src/lib/order-route.ts","src/lib/production-basis-labels.ts","src/lib/production-basis.test.ts","src/lib/production-basis.ts","src/lib/production-order.test.ts","src/lib/production-order.ts","src/lib/version-manifest.ts","src/routes/index.tsx","src/routes/workspace.tsx","src/routes/zakaz-v-ceh.tsx","src/routes/zakaz-v-ceh.ui-regression.test.ts","t2-site-module/cehovod/commands.ts","t2-site-module/cehovod/production-request-evidence.ts","t2-site-module/cehovod/vendor/cehovod-lifecycle.d.ts"])
+          expected=set(["docs/product/PRODUCTION_BASIS_INTEGRATION_2026_12_03_RU.md","docs/product/PRODUCTION_EXECUTION_DESK_2026_12_03_RU.md","docs/product/PRODUCTION_MATERIALS_DESK_2026_12_03_RU.md","docs/product/PRODUCTION_RESOURCE_DESK_2026_12_03_RU.md","docs/product/PRODUCTION_WORKSPACE_REORGANIZATION_2026_12_03_RU.md","public/assets/cehovod-assistant-skills.json","runtime/t3-platform/0.4.0/domain-skills.json","scripts/cehovod-assistant-skills.test.mjs","scripts/d05-first-use-real-kernel-witness.mjs","scripts/d05-management-ui-witness.ts","scripts/site-owned-chrome.mjs","scripts/site-owned-chrome.test.mjs","src/components/home/StartOrderCTA.tsx","src/components/order/OrderPassportHeader.tsx","src/components/site/Header.tsx","src/data/navigation.ts","src/host/CehovodCapacityPanel.tsx","src/host/CehovodDispatchQueue.deadlines.test.tsx","src/host/CehovodDispatchQueue.tsx","src/host/CehovodDispatchQueue.ui-regression.test.ts","src/host/CehovodDomainLifecycle.ts","src/host/CehovodHostApp.tsx","src/host/CehovodHostApp.ui-regression.test.ts","src/host/CehovodMaterialNeedsPanel.tsx","src/host/CehovodProductionExecutionPanel.tsx","src/host/CehovodProductionMaterialsPanel.tsx","src/host/CehovodProductionResourcesPanel.tsx","src/host/dispatch-material-needs.test.ts","src/host/dispatch-queue.test.ts","src/host/dispatch-queue.ts","src/host/dispatch-work-plan.test.ts","src/host/draft-kernel-handoff.test.ts","src/host/draft-kernel-handoff.ts","src/host/production-material-overview.ts","src/host/production-operation-overview.ts","src/host/production-request.test.ts","src/host/production-request.ts","src/host/production-resource-overview.ts","src/host/workspace-overview.test.ts","src/host/workspace-overview.ts","src/lib/capacity-finance.test.ts","src/lib/capacity-finance.ts","src/lib/iwps/inventory.generated.md","src/lib/iwps/registry-snapshot.generated.json","src/lib/order-readiness.test.ts","src/lib/order-readiness.ts","src/lib/order-route.test.ts","src/lib/order-route.ts","src/lib/production-basis-labels.ts","src/lib/production-basis.test.ts","src/lib/production-basis.ts","src/lib/production-order.test.ts","src/lib/production-order.ts","src/lib/version-manifest.ts","src/routes/index.tsx","src/routes/workspace.tsx","src/routes/zakaz-v-ceh.tsx","src/routes/zakaz-v-ceh.ui-regression.test.ts","t2-site-module/cehovod/commands.ts","t2-site-module/cehovod/production-request-evidence.ts","t2-site-module/cehovod/vendor/cehovod-lifecycle.d.ts"])
           assert set(git("site","diff","--name-only","--no-renames","e6447ed77ff950234965b00a576ec1a225b61de7","HEAD").splitlines())==expected
           release=json.load(open("site/runtime/t3-platform/0.4.0/release.json"))
           assert release["sourceCommit"]=="55bce290ae6ae46504ce3952112d9ec80792b2a3"
@@ -607,7 +609,7 @@ jobs:
           grep -E '^D05_FIRST_USE_FAILURE_STAGE=[a-z-]+$' "$log" || true
           grep -E '^D05_T3_CASE001_OFFLINE_COUNTS \{"readbacks":[0-9]+,"restarts":[0-9]+\}$' "$log" || true
           test "$code" -eq 0
-          for marker in D05_CASE001_PRODUCTION_DESKS_RETAINED_INPUT D05_CASE001_RESOURCE_DESK_EXACT_OPERATION D05_CASE001_EXECUTION_DESK_EXACT_OPERATION D05_CASE001_MANUAL_PORTFOLIO_REFRESH D05_CASE001_DETAILED_CALENDAR_OPENED D05_CASE001_DETAILED_CALENDAR_VIEW_RETAINED D05_CASE001_UNAPPLIED_CALENDAR_FORMS_RETAINED D05_CASE001_CAPACITY_AND_CASH_INPUTS_RETAINED D05_CASE001_CAPACITY_CHANGED_SOURCE_REQUIRES_REVIEW D05_CASE001_DISPATCH_FILTER_RETAINED D05_CASE001_DEFECT_DRAFT_REFRESH D05_CASE001_DEFECT_REJECTED_COMMENT_RETAINED D05_CASE001_PENDING_INPUT_VIEWPORT_768 D05_CASE001_PENDING_INPUT_VIEWPORT_1024 D05_CASE001_PENDING_INPUT_REFRESH_AND_RETURN D05_CASE001_PARTIAL_WORK_LIST_COVERAGE D05_CASE001_PREPARED_WORK_REFRESHED_ACCEPTANCE D05_CASE001_UNALLOCATED_CONTRACTOR_ACCEPTANCE D05_CASE001_REPLAN_FROM_REAL_ACCEPTANCE D05_CASE001_CONFIRMED_ACTUALS_CLEARED D05_CASE001_FINAL_REVIEW_PENDING_INPUT D05_CASE001_PENDING_CARD_DIRECT_NAVIGATION D05_CASE001_COMPLETE_PRODUCTION_PENDING_INPUT D05_CASE001_CLOSE_ORDER_PENDING_INPUT D05_CASE001_EVIDENCE_ATTEMPT_RELOAD_READ_ONLY D05_T3_CHECKPOINT_INDEPENDENT_EMPTY_SNAPSHOT D05_T3_CHECKPOINT_OFFLINE_SOURCE_CREATED D05_T3_PRODUCTION_INPUT_CHECKPOINT_COLD_RESTORE D05_T3_CHECKPOINT_CANCEL_AFTER_RETIRE D05_T3_CHECKPOINT_EXCHANGE_RECEIVER_EMPTY D05_T3_ACTIVE_CHECKPOINT_IWXA_EXPORTED D05_T3_ACTIVE_CHECKPOINT_IWXA_COLD_IMPORT_AND_ISOLATION D05_T3_ASSISTANT_EXPLICIT_ORDER_HANDOFF D05_T3_CASE001_RECEIVER_EMPTY_SNAPSHOT D05_T3_CASE001_SERVER_STOPPED D05_CASE001_ACTUALS_120_REWORK_4_SCRAP_0 D05_CASE001_TWENTY_SEVEN_RESULT_CLOSED_COLD_RECOVERY D05_T3_CASE001_OFFLINE_PRODUCTION_CLOSED D05_CASE001_PHYSICAL_IWXA_EXPORTED D05_CASE001_IWXA_CLEAN_PROFILE_27_RESULTS_AND_EVENTS D05_CASE001_IWXA_CLEAN_PROFILE_COLD_RECOVERY D05_T3_CASE001_OFFLINE_PHYSICAL_EXCHANGE D05_T3_CASE001_COLD_OFFLINE_COMPLETE D05_FIRST_USE_REAL_T2_CROSS_SERVICE; do
+          for marker in D05_CASE001_PRODUCTION_DESKS_RETAINED_INPUT D05_CASE001_MATERIAL_DESK_EXACT_SOURCE D05_CASE001_RESOURCE_DESK_EXACT_OPERATION D05_CASE001_EXECUTION_DESK_EXACT_OPERATION D05_CASE001_MANUAL_PORTFOLIO_REFRESH D05_CASE001_DETAILED_CALENDAR_OPENED D05_CASE001_DETAILED_CALENDAR_VIEW_RETAINED D05_CASE001_UNAPPLIED_CALENDAR_FORMS_RETAINED D05_CASE001_CAPACITY_AND_CASH_INPUTS_RETAINED D05_CASE001_CAPACITY_CHANGED_SOURCE_REQUIRES_REVIEW D05_CASE001_DISPATCH_FILTER_RETAINED D05_CASE001_DEFECT_DRAFT_REFRESH D05_CASE001_DEFECT_REJECTED_COMMENT_RETAINED D05_CASE001_PENDING_INPUT_VIEWPORT_768 D05_CASE001_PENDING_INPUT_VIEWPORT_1024 D05_CASE001_PENDING_INPUT_REFRESH_AND_RETURN D05_CASE001_PARTIAL_WORK_LIST_COVERAGE D05_CASE001_PREPARED_WORK_REFRESHED_ACCEPTANCE D05_CASE001_UNALLOCATED_CONTRACTOR_ACCEPTANCE D05_CASE001_REPLAN_FROM_REAL_ACCEPTANCE D05_CASE001_CONFIRMED_ACTUALS_CLEARED D05_CASE001_FINAL_REVIEW_PENDING_INPUT D05_CASE001_PENDING_CARD_DIRECT_NAVIGATION D05_CASE001_COMPLETE_PRODUCTION_PENDING_INPUT D05_CASE001_CLOSE_ORDER_PENDING_INPUT D05_CASE001_EVIDENCE_ATTEMPT_RELOAD_READ_ONLY D05_T3_CHECKPOINT_INDEPENDENT_EMPTY_SNAPSHOT D05_T3_CHECKPOINT_OFFLINE_SOURCE_CREATED D05_T3_PRODUCTION_INPUT_CHECKPOINT_COLD_RESTORE D05_T3_CHECKPOINT_CANCEL_AFTER_RETIRE D05_T3_CHECKPOINT_EXCHANGE_RECEIVER_EMPTY D05_T3_ACTIVE_CHECKPOINT_IWXA_EXPORTED D05_T3_ACTIVE_CHECKPOINT_IWXA_COLD_IMPORT_AND_ISOLATION D05_T3_ASSISTANT_EXPLICIT_ORDER_HANDOFF D05_T3_CASE001_RECEIVER_EMPTY_SNAPSHOT D05_T3_CASE001_SERVER_STOPPED D05_CASE001_ACTUALS_120_REWORK_4_SCRAP_0 D05_CASE001_TWENTY_SEVEN_RESULT_CLOSED_COLD_RECOVERY D05_T3_CASE001_OFFLINE_PRODUCTION_CLOSED D05_CASE001_PHYSICAL_IWXA_EXPORTED D05_CASE001_IWXA_CLEAN_PROFILE_27_RESULTS_AND_EVENTS D05_CASE001_IWXA_CLEAN_PROFILE_COLD_RECOVERY D05_T3_CASE001_OFFLINE_PHYSICAL_EXCHANGE D05_T3_CASE001_COLD_OFFLINE_COMPLETE D05_FIRST_USE_REAL_T2_CROSS_SERVICE; do
             grep -Fxq "$marker=PASS" "$log"
           done
       - name: Destroy disposable private data and logs
