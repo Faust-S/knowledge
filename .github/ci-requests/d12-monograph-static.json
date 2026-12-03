@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "05ce52d07cdbe672a72c9ef6196dcefd3a0704b6",
+  "inputs": {
+    "site_sha": "319eafd12f7d85519c16e2a20a511d858f5a93d4",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Requalify the expanded doctoral reading block and architecture article after correcting its stale source assertion. Preserve all previous regression and production checks."
+}
