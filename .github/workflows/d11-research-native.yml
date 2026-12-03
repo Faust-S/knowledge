@@ -1,4 +1,4 @@
-name: D11 research Q21 original factory cash admission and D11 material qualification
+name: D11 research Q22 original factory economic valuation and policy tuning
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -37,7 +37,7 @@ jobs:
           parents=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(parents)==2 and parents[0]==sha
           parent=parents[1]
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='74ed387dd02d93ed1ad820c4d68be78abaa1c37a',profile='Q21_NATIVE_FACTORY_CASH_ADMISSION',reason='Original public dependency unavailable locally')
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='657d7b2a0bc256a7fe41a7523cffa6dbf509aa79',profile='Q22_NATIVE_FACTORY_POLICY_TUNING',reason='Original public dependency unavailable locally')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           assert event['before']==parent and event['after']==sha
@@ -52,13 +52,13 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          got=$(gh api "repos/Faust-S/advice-logistics/commits/74ed387dd02d93ed1ad820c4d68be78abaa1c37a" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          test "$got" = "74ed387dd02d93ed1ad820c4d68be78abaa1c37a" || exit 1
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/657d7b2a0bc256a7fe41a7523cffa6dbf509aa79" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "657d7b2a0bc256a7fe41a7523cffa6dbf509aa79" || exit 1
           echo PRIVATE_READ=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: 74ed387dd02d93ed1ad820c4d68be78abaa1c37a
+          ref: 657d7b2a0bc256a7fe41a7523cffa6dbf509aa79
           token: ${{ secrets.DOMEN }}
           path: private-domain
           persist-credentials: false
@@ -72,13 +72,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private-domain rev-parse HEAD)" = 74ed387dd02d93ed1ad820c4d68be78abaa1c37a
+          test "$(git -C private-domain rev-parse HEAD)" = 657d7b2a0bc256a7fe41a7523cffa6dbf509aa79
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_supplynetpy_factory.py)" = 1872e272ee7f149e626b0f923b13d20a7f6cd6c2
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_d11_projection.mjs)" = b6d9e10e54e050c69a8d07b9b4ef78bab165a338
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/emit_factory_observations.py)" = 0d35decb8ea39f1267ea2ac7125d2b731b096293
           test "$(git -C private-domain rev-parse HEAD:model/logistics/order-stock-control.mjs)" = b4818e08716ad68c3d35b04e8f90db4fd99f674f
           test "$(git -C private-domain rev-parse HEAD:model/logistics/order-stock-observation.mjs)" = 005ed075401029a2a62b029f0fd346d3d4a3b1ef
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_cash_admission.py)" = a157fc241b0abc5ea581b2986cb73ef9c00f16b2
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_policy_tuning.py)" = dbc47d5f6695cef88a27b208145e36dabf98545a
           echo SOURCE_IDENTITY=PASS
           git init -q upstream
           git -C upstream remote add origin https://github.com/SupplyChainSimulation/SupplyNetPy.git
@@ -86,36 +87,36 @@ jobs:
           git -C upstream checkout -q --detach FETCH_HEAD
           test "$(git -C upstream rev-parse HEAD)" = c4a61632a80d5eaea130e0142e89ea5f123f2868
           echo UPSTREAM_IDENTITY=PASS
-          python -m pip install --disable-pip-version-check --no-cache-dir simpy==4.1.1 networkx==3.4.2 matplotlib==3.7.5 numpy==1.23.5 hatchling==1.27.0 > "$RUNNER_TEMP/d11-q21-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
-          python -m pip install --no-deps --no-build-isolation ./upstream >> "$RUNNER_TEMP/d11-q21-install.log" 2>&1 || { echo ORIGINAL_INSTALL=FAIL; exit 1; }
+          python -m pip install --disable-pip-version-check --no-cache-dir simpy==4.1.1 networkx==3.4.2 matplotlib==3.7.5 numpy==1.23.5 hatchling==1.27.0 > "$RUNNER_TEMP/d11-q22-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
+          python -m pip install --no-deps --no-build-isolation ./upstream >> "$RUNNER_TEMP/d11-q22-install.log" 2>&1 || { echo ORIGINAL_INSTALL=FAIL; exit 1; }
           python -c 'from importlib.metadata import version; import SupplyNetPy.Components; assert version("supplynetpy")=="0.5.1" and version("simpy")=="4.1.1"; print("DEPENDENCIES=PASS")'
-      - name: Execute Q21 financial admission and physical continuation
+      - name: Execute Q22 valuation and finite policy tuning
         working-directory: private-domain
         shell: bash
         run: |
           set -euo pipefail
-          script=research/agentic-logistics/l2/verify_factory_cash_admission.py
+          script=research/agentic-logistics/l2/verify_factory_policy_tuning.py
           projection=research/agentic-logistics/l2/verify_factory_d11_projection.mjs
           python -m py_compile "$script"
           python "$script" --self-test
           for trial in 1 2; do
-            if ! python "$script" "$RUNNER_TEMP/d11-q21-input-$trial.json" > "$RUNNER_TEMP/d11-q21-result-$trial.json" 2> "$RUNNER_TEMP/d11-q21.err"; then
-              echo Q21_EXECUTION=FAIL
-              python - "$RUNNER_TEMP/d11-q21.err" <<'PY'
+            if ! python "$script" "$RUNNER_TEMP/d11-q22-input-$trial.json" > "$RUNNER_TEMP/d11-q22-result-$trial.json" 2> "$RUNNER_TEMP/d11-q22.err"; then
+              echo Q22_EXECUTION=FAIL
+              python - "$RUNNER_TEMP/d11-q22.err" <<'PY'
           import re,sys
           from pathlib import Path
           s=Path(sys.argv[1]).read_text()
-          for file,line in re.findall(r'File "[^"\n]*/(verify_factory_cash_admission|verify_supplynetpy_factory)\.py", line (\d+)',s):print('PRIVATE_TEST_LINE='+file+':'+line)
-          for label in ('NON_INTEGER_MODEL_AMOUNT','INTERNAL_TRANSFER_NOT_CANCELLED','UNBALANCED_RAW_COMMITMENT','DROPPED_PRODUCT_NOT_SUPPORTED','SUPPLIER_CASH_NEGATIVE','COMMITTED_CASH_SHORTFALL','NONBINDING_GATE_CHANGED_EXECUTION','CASH_OBSERVER_CHANGED_EXECUTION','OBSERVED_BOM','BATCH_DURATION','BATCH_OUTPUT','SOURCE_ISSUE','RAW_A_BALANCE','RAW_B_BALANCE','FACTORY_ISSUE','DISTRIBUTOR_BALANCE','CUSTOMER_BALANCE','CAPACITY'):
-              if label in s:print('Q21_ASSERTION='+label)
+          for file,line in re.findall(r'File "[^"\n]*/(verify_factory_policy_tuning|verify_factory_cash_admission|verify_supplynetpy_factory)\.py", line (\d+)',s):print('PRIVATE_TEST_LINE='+file+':'+line)
+          for label in ('EXTERNAL_ASSET_FLOW','EXTERNAL_MARGIN','INTERNAL_MARKUP_ELIMINATION','INVALID_PRODUCT_LOSS','E26_BASELINE_CHANGED','NON_INTEGER_MODEL_AMOUNT','INTERNAL_TRANSFER_NOT_CANCELLED','DROPPED_PRODUCT_NOT_SUPPORTED','SUPPLIER_CASH_NEGATIVE','COMMITTED_CASH_SHORTFALL','OBSERVED_BOM','BATCH_DURATION','BATCH_OUTPUT','SOURCE_ISSUE','RAW_A_BALANCE','RAW_B_BALANCE','FACTORY_ISSUE','DISTRIBUTOR_BALANCE','CUSTOMER_BALANCE','CAPACITY'):
+              if label in s:print('Q22_ASSERTION='+label)
           for kind in ('AssertionError','AttributeError','TypeError','ValueError','KeyError','RuntimeError'):
-              if re.search(r'^'+kind+r'[:\n]',s,re.M):print('Q21_ERROR_TYPE='+kind)
+              if re.search(r'^'+kind+r'[:\n]',s,re.M):print('Q22_ERROR_TYPE='+kind)
           PY
               exit 1
             fi
-            if ! node "$projection" "$RUNNER_TEMP/d11-q21-input-$trial.json" > "$RUNNER_TEMP/d11-q21-d11-$trial.json" 2> "$RUNNER_TEMP/d11-q21.err"; then
-              echo Q21_D11=FAIL
-              python - "$RUNNER_TEMP/d11-q21.err" <<'PY'
+            if ! node "$projection" "$RUNNER_TEMP/d11-q22-input-$trial.json" > "$RUNNER_TEMP/d11-q22-d11-$trial.json" 2> "$RUNNER_TEMP/d11-q22.err"; then
+              echo Q22_D11=FAIL
+              python - "$RUNNER_TEMP/d11-q22.err" <<'PY'
           import re,sys
           from pathlib import Path
           s=Path(sys.argv[1]).read_text()
@@ -126,31 +127,33 @@ jobs:
             fi
           done
           for part in input result d11; do
-            cmp -s "$RUNNER_TEMP/d11-q21-$part-1.json" "$RUNNER_TEMP/d11-q21-$part-2.json" || { echo Q21_REPEAT=FAIL; exit 1; }
+            cmp -s "$RUNNER_TEMP/d11-q22-$part-1.json" "$RUNNER_TEMP/d11-q22-$part-2.json" || { echo Q22_REPEAT=FAIL; exit 1; }
           done
-          python - "$RUNNER_TEMP/d11-q21-result-1.json" "$RUNNER_TEMP/d11-q21-d11-1.json" <<'PY'
+          python - "$RUNNER_TEMP/d11-q22-result-1.json" "$RUNNER_TEMP/d11-q22-d11-1.json" <<'PY'
           import json,sys,hashlib
           from pathlib import Path
           raw=Path(sys.argv[1]).read_bytes(); d=json.loads(raw)
           p=json.loads(Path(sys.argv[2]).read_bytes())
-          assert d['scope']=='E26_NATIVE_CASH_ADMISSION'
-          assert (d['comparisons'],d['highControls'],d['futureControls'],d['snapshots'])==(70,14,3,5400)
-          assert d['selfTest']==dict(boundaries=6,negative=2)
+          assert d['scope']=='E27_NATIVE_SS_FINITE_TUNING'
+          assert (d['contexts'],d['candidates'],d['trainingRuns'],d['comparisonRows'],d['baselineRegression'])==(4,9,108,140,28)
+          assert d['selfTest']==dict(positive=4,negative=2)
           assert (p['sourceCases'],p['checkpoints'],p['positionChecks'],p['transferChecks'],p['fullHistoryChecks'],p['negativeControls'])==(14,840,5880,3360,14,3)
-          assert len(d['rows'])==70 and len(p['cases'])==14
-          assert sum(r['gated'] for r in d['rows'])==42
-          print('Q21_EXECUTION=PASS')
-          print('Q21_D11=PASS')
-          print('Q21_REPEAT=BYTE_IDENTICAL')
-          print('Q21_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('Q21_D11_SHA256='+hashlib.sha256(Path(sys.argv[2]).read_bytes()).hexdigest())
-          print('Q21_COUNTS=70,14,3,5400')
-          print('Q21_D11_COUNTS=14,840,5880,3360,14,3')
-          for row in d['rows']:print('Q21_CASE='+json.dumps(row,sort_keys=True,separators=(',',':')))
+          assert len(d['rows'])==4 and len(d['evaluations'])==140 and len(p['cases'])==14
+          assert d['physicalRuns']==108+d['futureControls']*9 and d['snapshots']==d['physicalRuns']*60
+          print('Q22_EXECUTION=PASS')
+          print('Q22_D11=PASS')
+          print('Q22_REPEAT=BYTE_IDENTICAL')
+          print('Q22_SHA256='+hashlib.sha256(raw).hexdigest())
+          print('Q22_D11_SHA256='+hashlib.sha256(Path(sys.argv[2]).read_bytes()).hexdigest())
+          print('Q22_COUNTS='+','.join(str(d[k]) for k in ('contexts','trainingRuns','comparisonRows','physicalRuns','snapshots','baselineRegression','futureControls')))
+          print('Q22_D11_COUNTS=14,840,5880,3360,14,3')
+          for row in d['rows']:print('Q22_CONTEXT='+json.dumps(row,sort_keys=True,separators=(',',':')))
+          for row in d['evaluations']:
+              print('Q22_CASE='+json.dumps({k:row[k] for k in ('strategy','world','capital','reserve','levels','delivered','lost','net','score','owner','holding','halfRecovery','minFree','closingAssets')},sort_keys=True,separators=(',',':')))
           PY
       - name: Remove private checkout and diagnostics
         if: always()
         shell: bash
         run: |
           rm -rf -- private-domain upstream
-          rm -f -- "$RUNNER_TEMP"/d11-q21-*
+          rm -f -- "$RUNNER_TEMP"/d11-q22-*
