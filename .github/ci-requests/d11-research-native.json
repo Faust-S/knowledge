@@ -1,0 +1,8 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "dac47fc31b65fdf5c723db707ced8746c4f7a22d",
+  "akis_sha": "497e227ed2d19b0e346b6b2b69e00f012e5a5ff8",
+  "domain_sha": "20d584763a92be32c6675c0d5b2a010b2c5a5b46",
+  "profile": "Q6_Q7_FOCUSED_ORIGINAL_MESA",
+  "reason": "Official Mesa unavailable locally"
+}
