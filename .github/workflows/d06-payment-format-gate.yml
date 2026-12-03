@@ -13,10 +13,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      SITE: '347a0731f4dcf0a684dfe2c34912b3a62b44a5c4'
-      SITE_TREE: '467cb86378bca1316c4b154bbf1a943de79f1939'
-      OWNER: '64144ca5493df6774dc461bcca9c848b86927505'
-      OWNER_TREE: '66742b7f826eee800b980e0a1f5253f024fa65e1'
+      SITE: '32ff80340f0b63084a9a142c546877d412cc2e28'
+      SITE_TREE: 'e4cbb6faf605f198dc61d5c600715cb92d5de9de'
+      OWNER: '4f04b4480edd96dde2c8e4e6dc6214155625b0fb'
+      OWNER_TREE: 'b9bdf2b782b4725748ce016eec4a0eddcfd8f4b1'
       CI: 'true'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: '1'
@@ -33,14 +33,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: '347a0731f4dcf0a684dfe2c34912b3a62b44a5c4'
+          ref: '32ff80340f0b63084a9a142c546877d412cc2e28'
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod
-          ref: '64144ca5493df6774dc461bcca9c848b86927505'
+          ref: '4f04b4480edd96dde2c8e4e6dc6214155625b0fb'
           token: ${{ secrets.DOMEN }}
           path: private/domain
           persist-credentials: false
@@ -59,7 +59,9 @@ jobs:
           for name in commercial-offer offer-payment-journal; do
             test "$(git rev-parse "HEAD:src/schemas/komplektovod/$name.schema.json")" = "$(git -C ../domain rev-parse "HEAD:src/schemas/komplektovod/$name.schema.json")"
           done
-          test "$(git rev-parse HEAD:t2-site-module/komplektovod/monthly-payment-series.ts)" = "$(git -C ../domain rev-parse HEAD:model/monthly-payment-series.ts)"
+          for module in offer-payment-schedule offer-payment-actuals offer-payment-journal-contract offer-payment-source acquisition-payment-calendar monthly-payment-series; do
+            test "$(git rev-parse "HEAD:t2-site-module/komplektovod/$module.ts")" = "$(git -C ../domain rev-parse "HEAD:model/$module.ts")"
+          done
           echo D06_MONTHLY_SERIES_CANONICAL=PASS
           npm install --global npm@11.16.0 > "$RUNNER_TEMP/d06-fmt-install.private.log" 2>&1 || { echo D06_FORMAT_INSTALL=FAIL; exit 1; }
           npm ci --no-audit --no-fund >> "$RUNNER_TEMP/d06-fmt-install.private.log" 2>&1 || { echo D06_FORMAT_INSTALL=FAIL; exit 1; }
@@ -81,7 +83,7 @@ jobs:
               m=re.fullmatch(r'FAILED: (\d+) check\(s\)\s*',line)
               if m: print("D06_SCHEMA_FAILED="+m[1])
           PY
-          if [ "$code" -eq 0 ]; then echo D06_FORMAT_SCHEMAS=PASS; else echo D06_FORMAT_SCHEMAS=FAIL; fi
+          if [ "$code" -eq 0 ]; then echo D06_FORMAT_SCHEMAS=PASS; else echo D06_FORMAT_SCHEMAS=FAIL; exit "$code"; fi
       - name: Compute formatting coordinates on disposable checkout
         working-directory: private/site
         shell: bash
@@ -129,7 +131,12 @@ jobs:
           PY
           }
           stage TYPE npm run check:type
-          stage SERIES node --experimental-strip-types --test tests/monthly-payment-series.test.mjs
+          stage DOMAIN bash -c 'cd ../domain && node --experimental-strip-types --test tests/offer-payment-schedule.test.mjs tests/offer-payment-actuals.test.mjs tests/offer-payment-journal-contract.test.mjs tests/offer-payment-source.test.mjs tests/acquisition-payment-calendar.test.mjs tests/monthly-payment-series.test.mjs'
+          stage ALLOCATION node --experimental-strip-types --test tests/offer-payment-journal-contract.test.mjs
+          stage REGISTRY npm run check:registry
+          stage CONTRACTS npm run check:contracts
+          stage ADAPTER npm run check:adapter-boundary
+          stage SAVE_API npm run check:service-save-api
           stage UNIT npm run test:unit
           stage NATIVE npm run test:native
           stage HOST_MODULE npm run build:host-module
