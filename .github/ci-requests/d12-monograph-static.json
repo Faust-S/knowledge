@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "c0c34ebe4f7c1945e7935a59b18b7cd6e4cef37d",
+  "inputs": {
+    "site_sha": "5a991b562270f33d3395df31f65babb0ccfaf93c",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify the first doctoral architecture article, reproduce original-engine evidence, run general AKIS integration and verify catalogue, static controls and all production regressions."
+}
