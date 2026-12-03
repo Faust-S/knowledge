@@ -1,0 +1,76 @@
+name: D11 verified development lock reconstruction
+on:
+  push:
+    branches: [qualify/2026-12-02-d11-os-workflow-ux]
+    paths: [.github/workflows/d11-dev-lock-reconstruction.yml]
+permissions:
+  contents: read
+jobs:
+  reconstruct:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics.ru
+          ref: f2c5ceaaca34b2154dd2a510a5abffa04555b064
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Reproduce qualified lock and export only verified public npm metadata
+        shell: bash
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = f2c5ceaaca34b2154dd2a510a5abffa04555b064
+          cp package-lock.json "$RUNNER_TEMP/d11-dev-lock-before.json"
+          node scripts/d11-prepare-dev-security-candidate.mjs > "$RUNNER_TEMP/d11-dev-lock-resolve.log" 2>&1
+          cat > "$RUNNER_TEMP/d11-dev-lock-delta.mjs" <<'D11_DELTA'
+          import fs from "node:fs";
+          import crypto from "node:crypto";
+          import {isDeepStrictEqual as equal} from "node:util";
+          import {execFileSync} from "node:child_process";
+          const fail=c=>{console.log("D11_DEV_LOCK_DELTA="+c);process.exit(1)};
+          const read=p=>JSON.parse(fs.readFileSync(p,"utf8"));
+          const hash=s=>crypto.createHash("sha256").update(s).digest("hex");
+          const before=read(process.argv[2]),raw=fs.readFileSync("package-lock.json","utf8"),after=JSON.parse(raw);
+          if(hash(raw)!=="480091720f6972f8b4aa8113b844b42126eec3c1f46afded3c14ebe7c6705060")fail("HASH");
+          const manifest=read("package.json");
+          const expected={"@isaacs/nonrecursive-glob-match":"1.1.0","ignore":"7.0.17","brace-expansion":"5.1.2","minimatch":"11.0.10","semver":"7.8.6","cross-spawn":"7.1.2","typescript-eslint":"8.74.0","ws":"8.23.1",...Object.fromEntries(["eslint-plugin","parser","project-service","scope-manager","tsconfig-utils","type-utils","types","typescript-estree","utils","visitor-keys"].map(x=>["@typescript-eslint/"+x,"8.74.0"]))};
+          const root={...before.packages[""],devDependencies:{...before.packages[""].devDependencies,"typescript-eslint":"8.74.0"}};
+          if(!equal(root,after.packages[""])||JSON.stringify(root)!==JSON.stringify(after.packages[""]))fail("ROOT");
+          const registryEntry=(key,v)=>{const name=key.slice(key.lastIndexOf("node_modules/")+13);return v?.dev===true&&/^(@[a-z0-9._-]+\/)?[a-z0-9._-]+$/.test(name)&&typeof v.resolved==="string"&&v.resolved.startsWith("https://registry.npmjs.org/"+name+"/-/")&&/^sha(?:512|384|256)-[A-Za-z0-9+/=]+$/.test(v.integrity??"")?name:null};
+          const paths=[...new Set([...Object.keys(before.packages),...Object.keys(after.packages)])].sort(),delta=[];
+          const allowedMeta=new Set(["license","funding","dependencies","optionalDependencies","peerDependencies","peerDependenciesMeta","engines","bin","os","cpu","libc"]);
+          for(const key of paths){
+           if(!key||JSON.stringify(before.packages[key])===JSON.stringify(after.packages[key]))continue;
+           const a=before.packages[key],b=after.packages[key],name=registryEntry(key,b??a);
+           if(!name||!Object.hasOwn(expected,name)||!b||b.version!==expected[name]||a&&!registryEntry(key,a))fail("PACKAGE_SCOPE");
+           if(!/^(?:node_modules\/(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+)(?:\/node_modules\/(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+)*$/.test(key))fail("PATH");
+           // Every ancestor must also be a public npm package, not a private project name.
+           let p=key;while(p.includes("/node_modules/")){p=p.slice(0,p.lastIndexOf("/node_modules/"));const v=after.packages[p]??before.packages[p];if(!registryEntry(p,v))fail("ANCESTOR")}
+           let m;try{m=JSON.parse(execFileSync("npm",["view",name+"@"+b.version,"--registry=https://registry.npmjs.org","--json"],{encoding:"utf8",timeout:30000,maxBuffer:8*1024*1024}))}catch{fail("REGISTRY")}
+           if(m.name!==name||m.version!==b.version||m.dist?.tarball!==b.resolved||m.dist?.integrity!==b.integrity)fail("REGISTRY_IDENTITY");
+           for(const [field,value] of Object.entries(b)){
+            if(["version","resolved","integrity"].includes(field))continue;
+            if(["dev","optional","devOptional","peer","hasInstallScript"].includes(field)&&typeof value==="boolean"){
+             if(field==="hasInstallScript"&&value!==Boolean(m.scripts?.install||m.scripts?.preinstall||m.scripts?.postinstall))fail("INSTALL_SCRIPT");
+             continue;
+            }
+            if(!allowedMeta.has(field)||!equal(value,m[field]))fail("METADATA_"+field.toUpperCase());
+           }
+           delta.push([key,b]);
+          }
+          if(delta.length!==18)fail("COUNT");
+          const merged={...before.packages,...Object.fromEntries(delta),"":root};
+          const rebuilt={...before,packages:Object.fromEntries(Object.keys(merged).sort().map(k=>[k,merged[k]]))};
+          if(JSON.stringify(rebuilt,null,2)+"\n"!==raw)fail("REPLAY");
+          for(const row of delta)console.log("D11_DEV_LOCK_PUBLIC_ENTRY="+JSON.stringify(row));
+          console.log("D11_DEV_LOCK_DELTA=PASS");
+          D11_DELTA
+          node "$RUNNER_TEMP/d11-dev-lock-delta.mjs" "$RUNNER_TEMP/d11-dev-lock-before.json"
+      - name: Remove private inputs
+        if: always()
+        shell: bash
+        run: rm -rf "$GITHUB_WORKSPACE"/* "$GITHUB_WORKSPACE"/.git "$RUNNER_TEMP"/d11-dev-lock-*
