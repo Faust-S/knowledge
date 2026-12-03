@@ -44,6 +44,13 @@ def summarize(text, name, status):
     if name == 'ORIGINAL_T3_ENDPOINTS':
         out.extend(line for line in text.splitlines() if re.fullmatch(
             r'D08_ORIGINAL_T3_ENDPOINT_READBACK=PASS files=2 checks=28', line))
+    if name == 'HOSTING_HEADERS':
+        codes = r'(?:HTACCESS_MISSING|INDEXES_NOT_DISABLED|INDEXES_ENABLED|SPA_FALLBACK|DIRECTORY_INDEX|ERROR_DOCUMENT|MUTABLE_CACHE|MUTABLE_REVALIDATION|DOCUMENT_MISSING|DOCUMENT_INDEXABLE|DOCUMENT_HEADING|DOCUMENT_CONTENT|DOCUMENT_NAVIGATION|T3_CONTROLLER_IDENTITY|UNEXPECTED_T3_CONTROLLER|DOCUMENT_EXECUTABLE)'
+        out.extend(line for line in text.splitlines() if line == 'D08_HOSTING_DOCUMENT_STATIC=PASS' or re.fullmatch(r'D08_HOSTING_HEADER_FAILURE='+codes,line))
+    if name == 'PUBLIC_QUERY_AUDIT':
+        fields = ('publicFiles','sharedFiles','bootstrapHits','otherPublicHits','sharedHits','rootDependencyRefs','queryInternalRefs','externalPackageRefs')
+        pattern = r'D08_PUBLIC_QUERY_CENSUS=\{' + ','.join('"'+field+r'":[0-9]{1,6}' for field in fields) + r'\}'
+        out.extend(line for line in text.splitlines() if re.fullmatch(pattern,line))
     if name == 'LOCAL_ENDPOINTS':
         families = r'(?:ORIGINAL_T3_CONTROL|ORIGINAL_T3_WORKER|PUBLIC_VENDOR|HOST_MAIN|HOST_PROFILE|HOST_ASSISTANT|HOST_OTHER|KERNEL|HTML|DATA|PUBLIC_JS|OTHER)'
         patterns = (

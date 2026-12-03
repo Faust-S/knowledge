@@ -22,11 +22,11 @@ gate() {
 case "${1:-}" in
  source)
   test "$(git -C 'domain' rev-parse HEAD)" = 'a5f0901c903a5273fc6d01b0714cc42e78ab9580'
-test "$(git -C 'site' rev-parse HEAD)" = '89be63fc7d09c8880f93f7bd4adc06670ec3d0af'
+test "$(git -C 'site' rev-parse HEAD)" = 'b8a0d238f8f7bf84caa61e23ec08983226cbe4d4'
 test "$(git -C 't3' rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
 test "$(git -C 'assistant' rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
 test "$(git -C 't2' rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
-  test "$(git -C site rev-parse HEAD^{tree})" = 'fdd88e0a18ab9c9d0bb8e352c7f890cbb571b80a'
+  test "$(git -C site rev-parse HEAD^{tree})" = 'd05bcefb1da4421b22e7f1b4c6a1ba5aa4ac78e3'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core/src)" = 'ea6458132b8068102d90c63e6d37b100eafd26dc'
   test "$(git -C d06-site rev-parse HEAD)" = '13aa40468b69d5da90dc793a11b9ed34b4726165'
@@ -73,6 +73,7 @@ PY
   gate TYPES ./node_modules/.bin/tsc --noEmit --pretty false
   gate ADAPTERS npm run test:d08:adapters
   gate RETENTION_AND_CLEANLINESS npm run test:d08:t3:retention
+  gate PUBLIC_QUERY_AUDIT node scripts/audit-public-query.mjs
   gate ORIGINAL_T3_ENDPOINTS node scripts/verify-original-t3-endpoints.mjs "$GITHUB_WORKSPACE/t3/packages/t3-core"
   gate PRERENDER_UNIT npm run test:d08:prerender
   source_status=0
@@ -166,8 +167,10 @@ PY
   gate READABILITY npm run check:readability
   gate ASSETS npm run check:assets
   gate EXTERNAL_ASSETS npm run check:external-assets
-  gate HOSTING_HEADERS npm run check:htaccess
-  gate LOCAL_ENDPOINTS npm run check:no-localhost
+  static_security_status=0
+  gate HOSTING_HEADERS npm run check:htaccess || static_security_status=1
+  gate LOCAL_ENDPOINTS npm run check:no-localhost || static_security_status=1
+  if test "$static_security_status" -ne 0; then exit "$static_security_status"; fi
   echo D08_NORMAL_BUILD_T3=PASS
   python - "$GITHUB_WORKSPACE/site/dist" <<'PY'
 from pathlib import Path
@@ -182,7 +185,7 @@ print("D08_OFFLINE_DECLARED_FILES="+str(len(m["files"])))
 print("D08_PRODUCT_ACCEPTED=false")
 PY
   hosting_status=0
-  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 89be63fc7d09c8880f93f7bd4adc06670ec3d0af --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || hosting_status=$?
+  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head b8a0d238f8f7bf84caa61e23ec08983226cbe4d4 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || hosting_status=$?
   if test "$hosting_status" -eq 0; then
   python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY'
 import json,sys
