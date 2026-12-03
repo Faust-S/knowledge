@@ -21,11 +21,11 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Validate deliberate immutable request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-node-ssr-dependency-resolution --profile 0.4.0-node-ssr-dependency-resolution --revision site=c74f2b0a0aed86fb1bd4757cadb48bc3dd05b73f
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-node-ssr-dependency-resolution --profile 0.4.0-node-ssr-dependency-resolution --revision site=e3688bb177086287ac46e3c224978312d2d4dc29
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: c74f2b0a0aed86fb1bd4757cadb48bc3dd05b73f
+          ref: e3688bb177086287ac46e3c224978312d2d4dc29
           path: site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -36,8 +36,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "c74f2b0a0aed86fb1bd4757cadb48bc3dd05b73f"
-          test "$(git -C site rev-parse 'HEAD^{tree}')" = "b79496546e5a587d451544c8169bf1ad7a30a589"
+          test "$(git -C site rev-parse HEAD)" = "e3688bb177086287ac46e3c224978312d2d4dc29"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "494aa6d597eb3cc576b3820904db1e1672d5dea7"
           test "$(git -C site hash-object package-lock.json)" = "d3bb887280724c8bd9566e6cb4690e24b9b829c2"
           test "$(node --version)" = v22.23.5
           test "$(npm --version)" = 10.9.9
@@ -80,7 +80,7 @@ jobs:
           fi
           code=0
           report="$RUNNER_TEMP/d05-candidate-tests.json"
-          npx --no-install vitest run src/lib/production-work-search.test.ts src/routes/zakaz-v-ceh.ui-regression.test.ts src/data/materials.test.ts src/lib/terminology.test.ts src/lib/seo.test.ts src/site-routes.test.ts src/static-checks-contract.test.ts scripts/lib/relocate-nitro-output.test.ts --reporter=json --outputFile="$report" >"$RUNNER_TEMP/d05-candidate-tests.log" 2>&1 || code=$?
+          npx --no-install vitest run src/lib/production-work-search.test.ts src/routes/zakaz-v-ceh.ui-regression.test.ts src/data/materials.test.ts src/lib/terminology.test.ts src/lib/seo.test.ts src/site-routes.test.ts src/static-checks-contract.test.ts scripts/lib/relocate-nitro-output.test.ts scripts/lib/resolve-browser-executable.test.ts --reporter=json --outputFile="$report" >"$RUNNER_TEMP/d05-candidate-tests.log" 2>&1 || code=$?
           REPORT="$report" node --input-type=module <<'JS'
           import fs from "node:fs";
           const report=JSON.parse(fs.readFileSync(process.env.REPORT,"utf8"));
