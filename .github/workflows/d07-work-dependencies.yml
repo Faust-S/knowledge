@@ -1,10 +1,10 @@
-name: D07 complete cabinet and single calendar full file regression
+name: D07 current cabinet contracts and complete independent regression groups
 on:
   push:
     branches:
-      - 'ci/once/d07-cabinet-final/dfaf9768626b82c152e064d21ff0fdc001e2a2ff'
+      - 'ci/once/d07-cabinet-final/663c4b2b93bc744f6f3a2eb077ffcf0e034fdc14'
     paths:
-      - '.github/ci-requests/d07-cabinet-final-dfaf9768.json'
+      - '.github/ci-requests/d07-cabinet-final-663c4b2b.json'
 permissions:
   contents: read
 concurrency:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-cabinet-final-dfaf9768.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-cabinet-final-663c4b2b.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-cabinet-final-dfaf9768.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-cabinet-final-663c4b2b.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 complete cabinet and single calendar full file regression","site":"dfaf9768626b82c152e064d21ff0fdc001e2a2ff","domain":"5ff402ef993d72f5765950994c1cce0e45f3461b","siteTree":"7dc96d1e3385b8d7fee230702399abf1811efba7","domainTree":"609711c7407c80b7dd0079c1da2ae1b50b157678","scope":"cabinet-integrated-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 current cabinet contracts and complete independent regression groups","site":"663c4b2b93bc744f6f3a2eb077ffcf0e034fdc14","domain":"5ff402ef993d72f5765950994c1cce0e45f3461b","siteTree":"5ae37a15a402afdf36f107504becabb5cbb338bd","domainTree":"609711c7407c80b7dd0079c1da2ae1b50b157678","scope":"cabinet-integrated-qualification","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: dfaf9768626b82c152e064d21ff0fdc001e2a2ff
+          ref: 663c4b2b93bc744f6f3a2eb077ffcf0e034fdc14
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -66,8 +66,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = 'dfaf9768626b82c152e064d21ff0fdc001e2a2ff'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '7dc96d1e3385b8d7fee230702399abf1811efba7'
+          test "$(git -C private/site rev-parse HEAD)" = '663c4b2b93bc744f6f3a2eb077ffcf0e034fdc14'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '5ae37a15a402afdf36f107504becabb5cbb338bd'
           test "$(git -C private/domain rev-parse HEAD)" = '5ff402ef993d72f5765950994c1cce0e45f3461b'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '609711c7407c80b7dd0079c1da2ae1b50b157678'
           python3 - <<'PY'
@@ -415,7 +415,8 @@ jobs:
           node --import tsx scripts/d07-t3-acceptance-case-plan.mjs --check dist > "$RUNNER_TEMP/d07-final-plan.log" 2>&1
           grep -E '^D07_ACCEPTANCE_PLAN=PASS \{' "$RUNNER_TEMP/d07-final-plan.log"
       - name: Require remaining historical and final HTML regression files
-        if: success()
+        id: extended
+        if: ${{ always() && steps.install.outcome == 'success' && steps.t3build.outcome == 'success' }}
         timeout-minutes: 30
         working-directory: private/site
         shell: bash
@@ -500,6 +501,7 @@ jobs:
           echo D07_HTTP_OUTCOME=${{ steps.httpaudit.outcome }}
           echo D07_RECOVERY_OUTCOME=${{ steps.recovery.outcome }}
           echo D07_ACCEPTANCE_PLAN_OUTCOME=${{ steps.acceptanceplan.outcome }}
+          echo D07_EXTENDED_OUTCOME=${{ steps.extended.outcome }}
           echo D07_BROWSER_ACCEPTANCE=NOT_RUN
           echo D07_PRODUCT_ACCEPTED=false
           echo D07_PLAINTEXT_ARTIFACT_PUBLICATION=NONE
