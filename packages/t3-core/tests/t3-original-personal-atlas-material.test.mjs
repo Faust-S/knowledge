@@ -21,6 +21,9 @@ const input={receiptId:rid,data:source};
 const sourceText='Original Atlas receipt '+rid+'\n\n'+JSON.stringify(source);
 const acceptedSource={taskId:'TASK-atlas',snapshotId:'CSN-atlas',
  sourcePath:'attachments/01-tool-read-'+rid+'.txt',sha256:sha(sourceText),receiptId:rid};
+const graphSource={executionId:'atlas-exec',nodeId:'calculate',
+ graphDigest:'d'.repeat(64),artifactDigest:'e'.repeat(64)};
+const graphRow={executionId:graphSource.executionId,graphId:'atlas-chain',graphDigest:graphSource.graphDigest};
 
 function fixture({lostAck=false}={}){
  const authority=createPersonalWorkspaceQualificationAuthority({workspaceId:ws});
@@ -43,6 +46,14 @@ function fixture({lostAck=false}={}){
   assert.equal(taskId,acceptedSource.taskId);assert.deepEqual(binding,bind());return [structuredClone(acceptedSource)];};
  native.readAcceptedAtlasMaterial=async(selection,binding)=>{
   assert.deepEqual(selection,acceptedSource);
+  return {material:await native.readAtlasCalculationMaterial(rid,source,binding),data:structuredClone(source)};
+ };
+ native.listAtlasGraphExecutions=async binding=>{assert.deepEqual(binding,bind());return [structuredClone(graphRow)];};
+ native.listAtlasGraphMaterials=async(executionId,graphDigest,binding)=>{
+  assert.equal(executionId,graphSource.executionId);assert.equal(graphDigest,graphSource.graphDigest);
+  assert.deepEqual(binding,bind());return [structuredClone(graphSource)];};
+ native.readGraphAtlasMaterial=async(selection,binding)=>{
+  assert.deepEqual(selection,graphSource);
   return {material:await native.readAtlasCalculationMaterial(rid,source,binding),data:structuredClone(source)};
  };
  const kernel={
@@ -169,5 +180,26 @@ test('accepted Task catalog returns locators only and saves the exact original s
  assert.equal((await f.make().recover(raw)).objectId,result.objectId);
  assert.equal(f.commits,1);
  await assert.rejects(owner.preview({acceptedSource:{...acceptedSource,sourcePath:'../private'}}),
+  {code:'T3_ATLAS_MATERIAL_SELECTION_INVALID'});
+});
+
+test('direct committed Graph material shares the exact original object with the accepted Task source',async()=>{
+ const f=fixture(),owner=f.make(),raw={graphSource};
+ assert.deepEqual(await owner.listGraphExecutions({}),{workspaceId:ws,executions:[graphRow]});
+ assert.deepEqual(await owner.listGraphMaterials({executionId:graphSource.executionId,graphDigest:graphSource.graphDigest}),
+  {workspaceId:ws,executionId:graphSource.executionId,graphDigest:graphSource.graphDigest,materials:[graphSource]});
+ const plan=await owner.preview(raw),task=await owner.preview({acceptedSource});
+ assert.equal(plan.objectId,task.objectId);
+ assert.notEqual(plan.candidateDigest,task.candidateDigest);
+ assert.equal(plan.sha256,acceptedSource.sha256);
+ await assert.rejects(owner.save({...raw,expectedCandidateDigest:task.candidateDigest,confirm:true}),
+  {code:'T3_ATLAS_MATERIAL_PREVIEW_CHANGED'});
+ assert.equal(f.commits,0);
+ const result=await owner.save({...raw,expectedCandidateDigest:plan.candidateDigest,confirm:true});
+ assert.equal(result.state,'SAVED');assert.equal(f.commits,1);
+ assert.equal((await f.make().recover({acceptedSource})).objectId,result.objectId);
+ assert.equal((await f.make().recover(raw)).objectId,result.objectId);
+ assert.equal(f.commits,1);
+ await assert.rejects(owner.preview({graphSource:{...graphSource,artifactDigest:'bad'}}),
   {code:'T3_ATLAS_MATERIAL_SELECTION_INVALID'});
 });
