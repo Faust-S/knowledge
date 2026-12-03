@@ -68,7 +68,7 @@ def painting():
                            {"step": step, "contextId": "station-"+step, "accepted": True} for step in guided]}},
         "metrics": {"painted": 24576, "total": 24576, "colors": 8, "layers": 3, "strongEdges": 10},
         "checks": dict.fromkeys(gate.painting_checks, True),
-        "exchanges": [{**exchange(step), "contextId": "station-"+step} for step in main + guided]}]), "stageRetries": 1}
+        "exchanges": [{**exchange(step), "contextId": "station-"+step, **({"techniqueId": "sky-ramp"} if step=="stage-1" else {})} for step in main + guided]}]), "stageRetries": 1, "techniqueGuidance": "library"}
 
 
 class SummaryTests(unittest.TestCase):
@@ -206,6 +206,18 @@ class SummaryTests(unittest.TestCase):
     def test_unrecovered_stage_cannot_pass(self):
         data=self.retry_report()
         data["cases"][0]["attempts"][3].update(accepted=False,rejectionCode="no_change")
+        self.check_report(data,False)
+
+    def test_technique_delivery_and_known_source(self):
+        data=painting()
+        self.assertIn('"delivered":1',self.check_report(data))
+        del data["cases"][0]["exchanges"][1]["techniqueId"]
+        self.check_report(data,False)
+        data=painting()
+        data["cases"][0]["exchanges"][1]["techniqueId"]="unknown"
+        self.check_report(data,False)
+        data=painting()
+        data["cases"][0]["exchanges"][0]["techniqueId"]="sky-ramp"
         self.check_report(data,False)
 
     def test_incomplete_painting_not_counted_as_success(self):

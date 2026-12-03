@@ -116,6 +116,20 @@ def validate_attempt_trace(rows,exchanges,retry_budget,passed):
                 assert i+1<len(rows) and rows[i+1]["step"]==row["step"] and rows[i+1].get("retryIndex")==1
     return {"retries":retries,"recoveredStages":recovered}
 
+technique_ids={"atmospheric-depth","water-reflection","floor-perspective","local-lights","overlapping-ridges","sky-ramp","street-perspective","facade-depth","sparse-grain","radial-glow"}
+def technique_trace(rows,passed):
+    selected=[]
+    for row in rows:
+        if "techniqueId" not in row:
+            continue
+        assert row["techniqueId"] in technique_ids
+        assert row["step"] in {"stage-"+str(i) for i in range(1,6)}
+        if row.get("sent") is True:
+            selected.append(row["techniqueId"])
+    if passed:
+        assert selected
+    return {"mode":"library","delivered":len(selected),"distinct":len(set(selected)),"ids":selected}
+
 def summary(path,mode):
     data=read(path)
     assert data["model"]==os.environ["MODEL_ALIAS"] and data["assistantVersion"]=="1.1.74"
@@ -128,6 +142,7 @@ def summary(path,mode):
         assert data["autonomousArtwork"] is False
     else:
         assert type(data.get("stageRetries")) is int and data["stageRetries"]==1
+        assert data.get("techniqueGuidance")=="library"
     replies=0
     conformant=0
     all_verified=True
@@ -165,10 +180,11 @@ def summary(path,mode):
             metrics=case["metrics"];checks=checks_for(case,painting_checks)
             assert case["passed"]==all(checks.values())
             recovery=validate_attempt_trace(rows,case["exchanges"],data["stageRetries"],case["passed"])
+            technique=technique_trace(case["exchanges"],case["passed"])
             emit("D09_REAL_FORMAT_PAINTING",{"responseFormat":"json_schema","case":cid,"actualModelReplies":sum(row["replyVerified"] for row in exchanges),"passed":case["passed"],
                  "metrics":{k:count(metrics.get(k)) for k in ("painted","total","colors","layers","strongEdges")},"checks":checks,
                  "commonRasterAvailable":digest(compare.get("commonRasterSha256")),"directAccepted":flag(compare.get("directAccepted")),"guidedStatus":enum(guided.get("status"),{"invalid","keep","uncertain","refined"}),
-                 "attempts":[attempt(row) for row in rows],"exchanges":exchanges,"stageRecovery":recovery,"artisticQuality":"NOT_REVIEWED"})
+                 "attempts":[attempt(row) for row in rows],"exchanges":exchanges,"stageRecovery":recovery,"techniqueGuidance":technique,"artisticQuality":"NOT_REVIEWED"})
             all_passed=all_passed and guided.get("status") in {"keep","uncertain","refined"}
     emit("D09_REAL_SCHEMA_GATE",{"mode":mode,"cases":len(cases),"replies":replies,"schemaConformant":conformant,"allVerified":all_verified,"allPassed":all_passed})
     assert replies>0 and all_verified and all_passed
