@@ -57,7 +57,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-monograph-static","workflow")
           require(r["prepared_sha"]==prepared,"prepared-sha")
-          require(r["inputs"]=={"site_sha":"a0229570fe92dd40b80001f20565a70ed648618a","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
+          require(r["inputs"]=={"site_sha":"cf3f6823c18b7bd46ac027fb770ccdd8dab11188","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
           print("CI_REQUEST=PASS")
           PY
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: a0229570fe92dd40b80001f20565a70ed648618a
+          ref: cf3f6823c18b7bd46ac027fb770ccdd8dab11188
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -77,7 +77,7 @@ jobs:
           bun-version: latest
       - name: Exact source and dependency identity
         run: |
-          test "$(git rev-parse HEAD)" = 'a0229570fe92dd40b80001f20565a70ed648618a'
+          test "$(git rev-parse HEAD)" = 'cf3f6823c18b7bd46ac027fb770ccdd8dab11188'
           test -f scripts/check-monograph-study.test.mjs
           bun install --frozen-lockfile > "$RUNNER_TEMP/monograph-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
@@ -181,16 +181,30 @@ jobs:
           const roots=family.map(r=>parse(fs.readFileSync("dist-static"+r+"index.html","utf8")));
           let n=0;const check=(ok,label)=>{if(!ok){console.log("MONOGRAPH_STATIC_FAIL="+label);process.exit(1)}n++};
           const sitemap=fs.readFileSync("dist-static/sitemap.xml","utf8");
+          const researchData=fs.readFileSync("src/route-data/monograph-research.ts","utf8");
+          const articles=JSON.parse(researchData.match(/export const MONOGRAPH_RESEARCH = ([\s\S]*?) as const;/)[1]);
+          const reading=JSON.parse(researchData.match(/export const MONOGRAPH_READING = ([\s\S]*?) as const satisfies/)[1]);
           for(const [i,r] of family.entries()){
             const root=roots[i];
             check(root.querySelectorAll("h1").length===1,"h1-"+i);
             check(root.querySelector("link[rel=canonical]")?.getAttribute("href")==="https://iwxa.ru"+r,"canonical-"+i);
             check(sitemap.includes("<loc>https://iwxa.ru"+r+"</loc>"),"sitemap-"+i);
             check(root.querySelector('meta[name="twitter:title"]'),"twitter-"+i);
-            for(const other of family.filter(v=>v!==r)){
-              check(root.querySelectorAll("a[href]").some(a=>a.getAttribute("href")===other),"series-link-"+i+"-"+family.indexOf(other));
+            const hrefs=root.querySelectorAll("a[href]").map(a=>a.getAttribute("href"));
+            if(i===0){
+              for(const other of family.slice(1))check(hrefs.includes(other),"complete-overview-link-"+family.indexOf(other));
             }
             if(i>0){
+              const article=articles.find(a=>a.path===r);
+              check(Boolean(article),"reading-article-"+i);
+              const related=root.querySelector('section[aria-label="Продолжение чтения"]');
+              check(Boolean(related),"related-reading-section-"+i);
+              const targets=related.querySelectorAll(".pr-reading-list a").map(a=>a.getAttribute("href"));
+              const expected=reading[article.key].topics.map(k=>articles.find(a=>a.key===k).path);
+              check(targets.length===3&&new Set(targets).size===3&&!targets.includes(r),"related-reading-count-"+i);
+              check(JSON.stringify(targets)===JSON.stringify(expected),"related-reading-order-"+i);
+              const actions=related.querySelectorAll(".pr-reading-actions a").map(a=>a.getAttribute("href"));
+              check(actions.includes(family[0])&&actions.includes("/science/publications/"),"complete-reading-access-"+i);
               const sourceLinks=root.querySelectorAll(".mono-research-sources li a");
               check(sourceLinks.length===[0,5,9,6,6,8,9,9,9,9,9,10,10][i],"references-"+i);
               check(sourceLinks.every(a=>(a.getAttribute("href")||"").startsWith("https://")),"reference-urls-"+i);
