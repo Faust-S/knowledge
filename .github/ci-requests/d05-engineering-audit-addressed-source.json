@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-engineering-audit-addressed-source",
+  "prepared_sha": "ded4f0cb92d8ef93fdd4af3bc701dd033ff7d9bd",
+  "profile": "0.4.0-engineering-audit-addressed-source",
+  "revisions": {
+    "site": "1b63d55e1b913f7b19bb17eb2637c3f8aa1b9baf",
+    "subject": "a0d857e7cd312b9b8953722318cb1e50a8b3bade",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
