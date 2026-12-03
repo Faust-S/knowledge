@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "ced4c1b751c1b35ef593140fee1a2f58cb9337c7",
+  "inputs": {
+    "site_sha": "d2ef773939154bea139db5694d71c57f9158b0bd",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify the three AKIS version labels and source registry, author and competencies desktop typography scope, and full existing scientific publication and production static regressions."
+}
