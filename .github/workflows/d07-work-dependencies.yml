@@ -1,10 +1,10 @@
-name: D07 qualified archive and editorial diagnostics
+name: D07 selected service load performance qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-release-archive-r12/8aa119630cbe6c3f741a2c30c9d541a3a4938ce4'
+      - 'ci/once/d07-load-performance-r1/76e194d9f98bc1fbbd1ead539531e2a119ba80ed'
     paths:
-      - '.github/ci-requests/d07-release-archive-r12-8aa11963.json'
+      - '.github/ci-requests/d07-load-performance-r1-76e194d9.json'
 permissions:
   contents: read
 concurrency:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-release-archive-r12-8aa11963.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-load-performance-r1-76e194d9.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-release-archive-r12-8aa11963.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-load-performance-r1-76e194d9.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 final editorial correction: complete regression and exact hosting ZIP verification","site":"8aa119630cbe6c3f741a2c30c9d541a3a4938ce4","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"7693863bf2e5aa704f7eeda5da7969dcbacf0456","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"engineering-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 selected-service lazy preview and complete release regression","site":"76e194d9f98bc1fbbd1ead539531e2a119ba80ed","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"d08319afc4fe833562720857d1a5502c3b5a31c7","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"load-performance-qualification","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 8aa119630cbe6c3f741a2c30c9d541a3a4938ce4
+          ref: 76e194d9f98bc1fbbd1ead539531e2a119ba80ed
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -66,8 +66,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '8aa119630cbe6c3f741a2c30c9d541a3a4938ce4'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '7693863bf2e5aa704f7eeda5da7969dcbacf0456'
+          test "$(git -C private/site rev-parse HEAD)" = '76e194d9f98bc1fbbd1ead539531e2a119ba80ed'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'd08319afc4fe833562720857d1a5502c3b5a31c7'
           test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
           python3 - <<'PY'
@@ -139,7 +139,7 @@ jobs:
           if not p.exists(): print('D07_REGRESSION_LOG=ABSENT'); raise SystemExit(0)
           s=p.read_text(encoding='utf-8',errors='replace')
           for line in s.splitlines():
-              if re.fullmatch(r'# D07_(?:PACK|DIRECTORY)_PROFILE=\{[0-9A-Za-z_":,.{} -]+\}',line): print(line[2:])
+              if re.fullmatch(r'# D07_(?:PACK|DIRECTORY|PREVIEW)_PROFILE=\{[0-9A-Za-z_":,.{} -]+\}',line): print(line[2:])
               if re.fullmatch(r'# (?:tests|suites|pass|fail|cancelled|skipped|todo) \d+',line): print(line)
           for m in re.finditer(r"location: ['\"][^'\"\n]*?/(scripts/tests/[a-z0-9-]+\.test\.mjs):(\d+):(\d+)['\"]",s):
               print('D07_FAILURE_LOCATION='+m.group(1)+':'+m.group(2)+':'+m.group(3))
@@ -432,6 +432,370 @@ jobs:
           echo D07_ENGINEERING_EXIT=$e
           echo D07_SEO_EXIT=$s
           test "$e" = 0 && test "$s" = 0
+      - name: Verify emitted preview chunks and static dependency closure
+        id: previewdist
+        if: ${{ always() && steps.t3build.outcome == 'success' }}
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module > "$RUNNER_TEMP/d07-preview-dist.log" 2>&1 <<'JS'
+          import {readdirSync,readFileSync} from 'node:fs';
+          import {join,basename} from 'node:path';
+          import {gzipSync} from 'node:zlib';
+          import assert from 'node:assert/strict';
+          import ts from 'typescript';
+          const root='dist/assets';
+          const names=readdirSync(root).filter(n=>n.endsWith('.js'));
+          const sizes=new Map(),deps=new Map();
+          const read=name=>{
+            if(sizes.has(name))return;
+            const code=readFileSync(join(root,name),'utf8');
+            sizes.set(name,{raw:Buffer.byteLength(code),gzip:gzipSync(code).length});
+            const source=ts.createSourceFile(name,code,ts.ScriptTarget.Latest,false,ts.ScriptKind.JS);
+            const imports=source.statements.flatMap(s=>
+              (ts.isImportDeclaration(s)||ts.isExportDeclaration(s))&&s.moduleSpecifier&&ts.isStringLiteral(s.moduleSpecifier)
+              ?[s.moduleSpecifier.text]:[]);
+            const local=imports.filter(s=>s.startsWith('./')&&s.endsWith('.js')).map(s=>basename(s));
+            assert.ok(local.every(s=>names.includes(s)));
+            deps.set(name,local);
+          };
+          const entries=names.filter(n=>/^(?:ServiceMethodologyPreview|d07-service-preview-method)-[A-Za-z0-9_-]+\.js$/.test(n));
+          assert.ok(entries.some(n=>n.startsWith('ServiceMethodologyPreview-')),'D07_PREVIEW_OUTPUT_MISSING');
+          assert.ok(entries.length>=1&&entries.length<=2,'D07_PREVIEW_OUTPUT_COUNT');
+          const closure=new Set(),visit=n=>{
+            if(closure.has(n))return;
+            closure.add(n);read(n);
+            for(const d of deps.get(n))visit(d);
+          };
+          for(const n of entries)visit(n);
+          const total=[...closure].reduce((o,n)=>({raw:o.raw+sizes.get(n).raw,gzip:o.gzip+sizes.get(n).gzip}),{raw:0,gzip:0});
+          const direct=entries.reduce((o,n)=>({raw:o.raw+sizes.get(n).raw,gzip:o.gzip+sizes.get(n).gzip}),{raw:0,gzip:0});
+          const maxStatic=Math.max(...[...closure].map(n=>sizes.get(n).raw));
+          const result={entryCount:entries.length,staticChunks:closure.size,directRawBytes:direct.raw,directGzipBytes:direct.gzip,staticRawBytes:total.raw,staticGzipBytes:total.gzip,maxStaticRawBytes:maxStatic,oldPreviewRawBytes:22505638,oldPreviewZipBytes:3661324};
+          console.log('D07_PREVIEW_DIST='+JSON.stringify(result));
+          // Independent gate on the actual emitted chunks, not just an isolated Vite test.
+          // The static closure includes common site resources already present on category pages;
+          // one dynamically selected bucket is separately bounded in the source regression.
+          assert.ok(direct.raw<22505638/10&&maxStatic<22505638/5,'D07_PREVIEW_DIST_MONOLITH');
+          assert.ok(total.gzip<3661324/2,'D07_PREVIEW_DIST_TRANSFER');
+          console.log('D07_PREVIEW_DIST_GATE=PASS');
+          JS
+          grep -E '^D07_PREVIEW_DIST=\{|^D07_PREVIEW_DIST_GATE=PASS        id: editoriallocations
+        if: ${{ always() && steps.engineering.outcome == 'success' }}
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module > "$RUNNER_TEMP/d07-editorial-locations.log" 2>&1 <<'JS'
+          import {readFileSync,readdirSync} from "node:fs";
+          import {join} from "node:path";
+          import {createHash} from "node:crypto";
+          import {execFileSync} from "node:child_process";
+          import assert from "node:assert/strict";
+          import {parse} from "node-html-parser";
+          import {auditEngineering} from "./scripts/audit-d07-engineering.mjs";
+          const sha=x=>createHash("sha256").update(x).digest("hex");
+          const root="dist",paths=[];
+          function walk(dir,prefix=""){
+            for(const e of readdirSync(dir,{withFileTypes:true})){
+              const rel=prefix+e.name;
+              if(e.isDirectory())walk(join(dir,e.name),rel+"/");
+              else if(e.isFile()&&rel.endsWith(".html")&&!rel.startsWith("workspace/")&&!rel.startsWith("_iwxa/")&&!/^(?:google[0-9a-z]+|yandex_[0-9a-z]+)\.html$/.test(rel))paths.push(rel);
+            }
+          }
+          walk(root);paths.sort();
+          const tracked=execFileSync("git",["ls-files","-z"],{encoding:"utf8",maxBuffer:16*1024*1024}).split("\0").filter(Boolean).sort();
+          const mark="\u2014",normalize=s=>s.replace(/&mdash;|&#8212;|&#x2014;|\\u2014/gi,mark).replace(/\s+/g," ");
+          const candidates=[];
+          for(const [ordinal,path] of tracked.entries()){
+            if(!/^(?:src|public|scripts|t2-site-module)\//.test(path)||!/\.(?:tsx?|mjs|mts|json|html|md|txt|css|js)$/.test(path))continue;
+            const lines=readFileSync(path,"utf8").split("\n");
+            for(let i=0;i<lines.length;i++){
+              if(!/\u2014|&mdash;|&#8212;|&#x2014;|\\u2014/i.test(lines[i]))continue;
+              const value=normalize(lines[i]);candidates.push({ordinal,line:i+1,pathHash:sha(path),value});
+            }
+          }
+          let pages=0,marks=0;
+          for(const [ordinal,path] of paths.entries()){
+            const doc=parse(readFileSync(join(root,path),"utf8"));
+            for(const node of doc.querySelectorAll("script,style,template,noscript,svg,code,pre"))node.remove();
+            const body=doc.querySelector("body");
+            if(!body?.text.includes(mark))continue;
+            pages++;
+            const leaves=[];
+            function scan(node){
+              if(node.nodeType===3){if(node.text.includes(mark))leaves.push({value:node.text,tag:node.parentNode?.rawTagName??"text"});return;}
+              for(const child of node.childNodes??[])scan(child);
+            }
+            scan(body);assert.ok(leaves.length);
+            const reports=[];
+            for(const [leafIndex,leaf] of leaves.entries()){
+              const value=normalize(leaf.value),positions=[...value.matchAll(/\u2014/g)].map(x=>x.index);
+              marks+=positions.length;
+              for(const pos of positions){
+                const before=value.slice(Math.max(0,pos-30),pos).trim(),after=value.slice(pos+1,pos+31).trim();
+                const ranked=[];
+                for(const c of candidates)for(const hit of c.value.matchAll(/\u2014/g)){
+                  const a=c.value.slice(Math.max(0,hit.index-30),hit.index).trim(),b=c.value.slice(hit.index+1,hit.index+31).trim();
+                  let left=0,right=0;
+                  while(left<Math.min(a.length,before.length)&&a[a.length-1-left]===before[before.length-1-left])left++;
+                  while(right<Math.min(b.length,after.length)&&b[right]===after[right])right++;
+                  const score=left+right;
+                  if(score>=10)ranked.push({ordinal:c.ordinal,line:c.line,pathHash:c.pathHash,score});
+                }
+                ranked.sort((a,b)=>b.score-a.score||a.ordinal-b.ordinal||a.line-b.line);
+                const unique=ranked.filter((r,i)=>ranked.findIndex(q=>q.ordinal===r.ordinal&&q.line===r.line)===i).slice(0,8);
+                reports.push({leafIndex,tag:/^[a-z0-9-]+$/i.test(leaf.tag)?leaf.tag:"text",textHash:sha(value),sourceCandidates:unique});
+              }
+            }
+            console.log("D07_EDITORIAL_LOCATION="+JSON.stringify({ordinal,pathHash:sha(path),marks:reports.length,reports}));
+          }
+          assert.equal(pages,auditEngineering(root).seo.publicEmDashPages);
+          console.log("D07_EDITORIAL_DIAGNOSTIC="+JSON.stringify({pages,marks,trackedPaths:tracked.length,htmlPaths:paths.length,sourceCandidateLines:candidates.length,rawContentPublished:false}));
+          JS
+          grep -E '^D07_EDITORIAL_(LOCATION|DIAGNOSTIC)=\{' "$RUNNER_TEMP/d07-editorial-locations.log"
+      - name: Verify private hosting ZIP matches the complete qualified dist byte for byte
+        id: hostingzip
+        if: ${{ always() && steps.acceptanceplan.outcome == 'success' }}
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --import tsx --input-type=module > "$RUNNER_TEMP/d07-archive-inventory.log" 2>&1 <<'JS'
+          import {snapshotReleaseTree,releaseTreeIdentity} from "./scripts/prepare-d07-private-release.mjs";
+          import {writeFileSync} from "node:fs";
+          import {join} from "node:path";
+          import assert from "node:assert/strict";
+          const rows=snapshotReleaseTree("dist"),identity=releaseTreeIdentity(rows);
+          const {readFileSync}=await import("node:fs");
+          const planLine=readFileSync(join(process.env.RUNNER_TEMP,"d07-final-plan.log"),"utf8").split("\n").find(line=>line.startsWith("D07_ACCEPTANCE_PLAN=PASS "));
+          assert.ok(planLine,"D07_ARCHIVE_ACCEPTANCE_PLAN_REQUIRED");
+          const plan=JSON.parse(planLine.slice("D07_ACCEPTANCE_PLAN=PASS ".length));
+          assert.equal(identity.sha256,plan.distTreeSha256);
+          assert.equal(identity.files,plan.distPhysicalFiles);
+          assert.ok(identity.files>1000&&identity.bytes>0);
+          assert.notEqual(identity.sha256,"a05881154a9ba46a1da13991dfcdc1e4bc855853d6e5e32ee3f4eece030c2af9");
+          writeFileSync(join(process.env.RUNNER_TEMP,"d07-qualified-inventory.json"),JSON.stringify({rows,identity}),{flag:"wx"});
+          JS
+          python3 - > "$RUNNER_TEMP/d07-hosting-zip.log" 2>&1 <<'PY'
+          import hashlib, json, os, stat, zipfile
+          from pathlib import Path, PurePosixPath
+          root=Path("dist").resolve()
+          tmp=Path(os.environ["RUNNER_TEMP"])
+          evidence=json.loads((tmp/"d07-qualified-inventory.json").read_text(encoding="utf8"))
+          rows=evidence["rows"]; identity=evidence["identity"]
+          output=tmp/"D07-qualified-hosting.zip"
+          def digest(stream):
+              h=hashlib.sha256()
+              while chunk:=stream.read(1024*1024): h.update(chunk)
+              return h.hexdigest()
+          with zipfile.ZipFile(output,"x",compression=zipfile.ZIP_DEFLATED,compresslevel=6,allowZip64=True) as archive:
+              for row in rows:
+                  name=row["path"]; path=PurePosixPath(name)
+                  assert not path.is_absolute() and ".." not in path.parts and "\\" not in name
+                  source=root.joinpath(*path.parts)
+                  assert source.is_file() and not source.is_symlink()
+                  data=source.read_bytes()
+                  assert len(data)==row["bytes"] and hashlib.sha256(data).hexdigest()==row["sha256"]
+                  info=zipfile.ZipInfo(name,date_time=(1980,1,1,0,0,0))
+                  info.create_system=3
+                  info.external_attr=(stat.S_IFREG|0o644)<<16
+                  archive.writestr(info,data,compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)
+          with zipfile.ZipFile(output,"r") as archive:
+              names=archive.namelist()
+              assert names==[row["path"] for row in rows] and len(names)==len(set(names))
+              assert {"index.html",".htaccess","t3-offline-manifest.json","workspace/index.html","workspace/exchange/index.html","workspace/lifecycle/index.html"}.issubset(names)
+              for row in rows:
+                  info=archive.getinfo(row["path"])
+                  assert info.file_size==row["bytes"] and stat.S_ISREG(info.external_attr>>16)
+                  with archive.open(info) as stream: assert digest(stream)==row["sha256"]
+              assert archive.testzip() is None
+          with output.open("rb") as stream: checksum=digest(stream)
+          print("D07_HOSTING_ZIP="+json.dumps({"files":len(rows),"uncompressedBytes":identity["bytes"],"archiveBytes":output.stat().st_size,"archiveSha256":checksum,"distTreeSha256":identity["sha256"],"allBytesVerified":True,"rootLayoutVerified":True,"published":False},separators=(",",":")))
+          PY
+          grep -E '^D07_HOSTING_ZIP=\{' "$RUNNER_TEMP/d07-hosting-zip.log"
+      - name: Inspect logic lint independently of formatting
+        id: hygiene
+        if: ${{ always() && steps.install.outcome == 'success' }}
+        working-directory: private/site
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set +e
+          timeout 360s ./node_modules/.bin/eslint src scripts t2-site-module vite.config.ts --rule 'prettier/prettier: off' --format json --output-file "$RUNNER_TEMP/d07-lint.json" > "$RUNNER_TEMP/d07-lint.log" 2>&1
+          l=$?
+          set -e
+          echo D07_LOGIC_LINT_EXIT=$l
+          python3 - <<'PY'
+          import collections,json,os,re
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          rows=json.loads((root/'d07-lint.json').read_text())
+          assert isinstance(rows,list)
+          rules=collections.Counter(); locations=[]
+          for row in rows:
+              rel=Path(row['filePath']).relative_to(Path.cwd()).as_posix()
+              for m in row.get('messages',[]):
+                  key=m.get('ruleId') or 'parser'
+                  if m.get('severity')==1 and re.fullmatch(r'[a-zA-Z0-9@/_-]+',key) and re.fullmatch(r'[A-Za-z0-9_.$/-]+',rel):
+                      print('D07_LOGIC_WARNING='+rel+':'+str(m.get('line',0))+':'+str(m.get('column',0))+':'+key)
+                  if m.get('severity')==2 and re.fullmatch(r'[a-zA-Z0-9@/_-]+',key):
+                      rules[key]+=1
+                      if re.fullmatch(r'[A-Za-z0-9_.$/-]+',rel): locations.append((rel,m.get('line',0),m.get('column',0),key))
+          print('D07_LOGIC_LINT_COUNTS='+json.dumps({'files':len(rows),'errors':sum(r.get('errorCount',0) for r in rows),'warnings':sum(r.get('warningCount',0) for r in rows),'errorRules':dict(rules)}))
+          for row in locations[:150]: print('D07_LOGIC_ERROR='+':'.join(map(str,row)))
+          PY
+          test "$l" = 0
+      - name: Verify public dependency advisory gate on exact locked graph
+        id: security
+        if: ${{ always() && steps.install.outcome == 'success' }}
+        working-directory: private/site
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          for scope in all prod; do
+            opts=()
+            if test "$scope" = prod; then opts=(--prod); fi
+            set +e
+            timeout 90s bun audit "${opts[@]}" --json > "$RUNNER_TEMP/d07-audit-$scope.json" 2>"$RUNNER_TEMP/d07-audit-$scope.log"
+            a=$?
+            set -e
+            echo "D07_ADVISORY_SCOPE_EXIT=$scope:$a"
+          done
+          python3 - <<'PY'
+          import collections,json,os,re
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP']); failures=0
+          for scope in ('all','prod'):
+              obj=json.loads((root/('d07-audit-'+scope+'.json')).read_text())
+              assert isinstance(obj,dict) and 'error' not in obj
+              counts=collections.Counter()
+              for pkg,items in sorted(obj.items()):
+                  assert re.fullmatch(r'(?:@[a-z0-9._-]+/)?[a-z0-9._-]+',pkg) and isinstance(items,list)
+                  for row in items:
+                      severity=row.get('severity')
+                      assert severity in ('info','low','moderate','high','critical')
+                      counts[severity]+=1
+                      match=re.search(r'GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}',str(row.get('url','')),re.I)
+                      print('D07_ADVISORY='+scope+':'+json.dumps({'package':pkg,'severity':severity,'ghsa':match[0] if match else None}))
+              failures+=sum(counts.values())
+              print('D07_ADVISORY_COUNTS='+scope+':'+json.dumps(dict(counts)))
+          if failures:
+              print('D07_DEPENDENCY_SECURITY_GATE=FAIL')
+              raise SystemExit(1)
+          print('D07_DEPENDENCY_SECURITY_GATE=PASS')
+          PY
+      - name: Require remaining historical and final HTML regression files
+        id: extended
+        if: ${{ always() && steps.install.outcome == 'success' && steps.t3build.outcome == 'success' }}
+        timeout-minutes: 30
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t remaining < <(comm -23 "$RUNNER_TEMP/d07-all-tests.txt" "$RUNNER_TEMP/d07-selected-tests.txt")
+          test "${#remaining[@]}" = 170
+          # Independently account for every file; do not infer product acceptance
+          # from historical tests or execute a browser driver.
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          files=sorted(set((root/'d07-all-tests.txt').read_text().splitlines())-set((root/'d07-selected-tests.txt').read_text().splitlines()))
+          blocked=[]; source=[]; html=[]
+          for p in files:
+              body=Path(p).read_text(encoding='utf-8')
+              # Stop and report tests that directly import a prohibited driver.
+              if re.search(r"""(?:from\s*|import\s*\(\s*|require\s*\(\s*|import\s*)['"](?:@playwright/test|playwright(?:-core)?|puppeteer(?:-core)?|selenium-webdriver)(?:/[^'"]*)?['"]""",body):
+                  blocked.append(p)
+              elif p.endswith('-html.test.mjs'): html.append(p)
+              else: source.append(p)
+          for name,rows in [('source',source),('html',html),('blocked',blocked)]:
+              (root/('d07-extended-'+name+'.txt')).write_text(''.join(x+'\n' for x in rows))
+              print('D07_EXTENDED_'+name.upper()+'_FILES='+str(len(rows)))
+          for path in blocked: print('D07_EXTENDED_DRIVER_NOT_RUN='+path)
+          assert len(source)+len(html)+len(blocked)==170
+          PY
+          # Execute in the same network-isolated environment used by ordinary
+          # builds; local fixture servers still work on loopback.
+          nodebin="$(command -v node)"
+          failed=0
+          if test -s "$RUNNER_TEMP/d07-extended-blocked.txt"; then failed=1; fi
+          for group in source html; do
+            mapfile -t paths < "$RUNNER_TEMP/d07-extended-$group.txt"
+            if [ "${#paths[@]}" = 0 ]; then echo "D07_EXTENDED_$group=EMPTY"; continue; fi
+            set +e
+            sudo unshare --net -- bash -c 'ip link set lo up && exec setpriv --reuid "$1" --regid "$2" --init-groups "${@:3}"' -- "$(id -u)" "$(id -g)" timeout 720s "$nodebin" --import tsx --test --test-concurrency=2 "${paths[@]}" > "$RUNNER_TEMP/d07-extended-$group.log" 2>&1
+            rc=$?
+            set -e
+            echo "D07_EXTENDED_$group""_EXIT=$rc"
+            if test "$rc" != 0; then failed=1; fi
+            GROUP="$group" python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP']); group=os.environ['GROUP']
+          s=(root/('d07-extended-'+group+'.log')).read_text(encoding='utf-8',errors='replace')
+          for line in s.splitlines():
+              if re.fullmatch(r'# (?:tests|suites|pass|fail|cancelled|skipped|todo) \d+',line): print('D07_EXTENDED_'+group.upper()+' '+line)
+          for m in re.finditer(r"location: ['\"][^'\"\n]*?/(scripts/tests/[a-z0-9-]+\.test\.mjs):(\d+):(\d+)['\"]",s):
+              print('D07_EXTENDED_FAILURE_LOCATION='+m.group(1)+':'+m.group(2)+':'+m.group(3))
+          # Never expose assertion values, exception bodies or source contents.
+          PY
+          done
+          test "$failed" = 0
+          echo D07_EXTENDED_FILE_REGRESSION=PASS
+      - name: Report only safe build diagnostics
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          for name in ['baseline','kernel-support','host','t3-build','http-audit','final-plan']:
+              p=root/('d07-'+name+'.log')
+              if not p.is_file(): continue
+              content=p.read_text(encoding='utf-8',errors='replace')
+              for code in sorted(set(re.findall(r'\b(?:D07|IWXA|T2|T3)_[A-Z0-9_]{4,80}\b',content)))[:45]:
+                  if name in ['http-audit','final-plan'] or 'FAIL' in code or 'ERROR' in code or 'INVALID' in code or 'MISSING' in code or 'ANCHOR' in code: print('D07_DIAGNOSTIC='+name+':'+code)
+              for code in sorted(set(re.findall(r'\berror TS[0-9]+\b',content)))[:20]: print('D07_DIAGNOSTIC='+name+':'+code)
+              content=re.sub(r'\x1b\[[0-9;]*[A-Za-z]','',content)
+              emitted=set()
+              for line in content.splitlines():
+                  if re.fullmatch(r'D07_PUBLIC_BUILD_(?:STEP_(?:START|PASS|FAIL)|GATE_(?:CRITICAL|REPORT))=[A-Za-z0-9_:\-]+',line):
+                      print('D07_DIAGNOSTIC='+name+':'+line)
+                  for pattern,label in [
+                      (r"Cannot read properties of (?:undefined|null) \(reading '([A-Za-z_$][A-Za-z0-9_$]{0,64})'\)",'PROPERTY'),
+                      (r"does not provide an export named '([A-Za-z_$][A-Za-z0-9_$]{0,64})'",'EXPORT'),
+                      (r"['\"]([A-Za-z_$][A-Za-z0-9_$]{0,64})['\"] is not exported by",'EXPORT'),
+                      (r"\b(D07_STATIC_ROUTER_[A-Z_]{3,70})\b",'STATIC_CODE')]:
+                      m=re.search(pattern,line)
+                      if m and (label,m[1]) not in emitted:
+                          emitted.add((label,m[1]))
+                          print('D07_BUILD_'+label+'='+name+':'+m[1])
+                  m=re.search(r'((?:src/)[A-Za-z0-9_./$-]+\.(?:tsx?|mts|mjs))\((\d+),(\d+)\): error (TS\d+):',line)
+                  if not m: continue
+                  print('D07_HOST_TYPE_LOCATION='+name+':'+':'.join(m.groups()))
+                  prop=re.search(r"Property '([A-Za-z_$][A-Za-z0-9_$]{0,79})' does not exist",line)
+                  if prop: print('D07_HOST_TYPE_PROPERTY='+prop.group(1))
+          PY
+          echo D07_REGRESSION_OUTCOME=${{ steps.regression.outcome }}
+          echo D07_HOST_OUTCOME=${{ steps.host.outcome }}
+          echo D07_BUILD_OUTCOME=${{ steps.t3build.outcome }}
+          echo D07_HTTP_OUTCOME=${{ steps.httpaudit.outcome }}
+          echo D07_RECOVERY_OUTCOME=${{ steps.recovery.outcome }}
+          echo D07_ACCEPTANCE_PLAN_OUTCOME=${{ steps.acceptanceplan.outcome }}
+          echo D07_ENGINEERING_OUTCOME=${{ steps.engineering.outcome }}
+          echo D07_HYGIENE_OUTCOME=${{ steps.hygiene.outcome }}
+          echo D07_SECURITY_OUTCOME=${{ steps.security.outcome }}
+          if test '${{ steps.regression.outcome }}' = success && test '${{ steps.extended.outcome }}' = success; then echo D07_COMPLETE_FILE_REGRESSION=PASS; else echo D07_COMPLETE_FILE_REGRESSION=FAIL; fi
+          echo D07_EXTENDED_OUTCOME=${{ steps.extended.outcome }}
+          echo D07_BROWSER_ACCEPTANCE=NOT_RUN
+          echo D07_PRODUCT_ACCEPTED=false
+          echo D07_PLAINTEXT_ARTIFACT_PUBLICATION=NONE
+ "$RUNNER_TEMP/d07-preview-dist.log"
       - name: Locate residual editorial marks without exposing source or rendered text
         id: editoriallocations
         if: ${{ always() && steps.engineering.outcome == 'success' }}
