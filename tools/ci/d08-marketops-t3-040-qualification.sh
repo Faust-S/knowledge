@@ -22,11 +22,11 @@ gate() {
 case "${1:-}" in
  source)
   test "$(git -C 'domain' rev-parse HEAD)" = 'a5f0901c903a5273fc6d01b0714cc42e78ab9580'
-test "$(git -C 'site' rev-parse HEAD)" = '01d410eab7ac98e81dbfa0ff0596fe1aaf1c4fa7'
+test "$(git -C 'site' rev-parse HEAD)" = '85ac0b8cb795650566d299d7ea4c31da2ed80616'
 test "$(git -C 't3' rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
 test "$(git -C 'assistant' rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
 test "$(git -C 't2' rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
-  test "$(git -C site rev-parse HEAD^{tree})" = '4e0843a30cb64f843e4da8d944e64da0538439da'
+  test "$(git -C site rev-parse HEAD^{tree})" = '514c34d442dde2b0e7d6ea3824799543ed4f424b'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core/src)" = 'ea6458132b8068102d90c63e6d37b100eafd26dc'
   test "$(git -C d06-site rev-parse HEAD)" = '13aa40468b69d5da90dc793a11b9ed34b4726165'
@@ -70,6 +70,13 @@ try {
   const keys = ['info','low','moderate','high','critical','total'];
   if (!keys.every(k => Number.isSafeInteger(v[k]) && v[k] >= 0)) throw Error('incomplete audit');
   console.log('D08_NPM_AUDIT_' + scope.toUpperCase() + '=' + JSON.stringify(Object.fromEntries(keys.map(k => [k,v[k]]))));
+  if (scope === 'all') {
+    const rows = JSON.parse(fs.readFileSync(path, 'utf8')).vulnerabilities;
+    const reviewed = Object.entries(rows || {}).filter(([name, row]) =>
+      /^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/.test(name) && ['high','critical'].includes(row.severity))
+      .map(([name, row]) => ({name, severity: row.severity, direct: row.isDirect === true}));
+    console.log('D08_NPM_HIGH_CRITICAL_PUBLIC_PACKAGES=' + JSON.stringify(reviewed));
+  }
 } catch {
   console.log('D08_NPM_AUDIT_' + scope.toUpperCase() + '=NOT_AVAILABLE');
 }
@@ -203,7 +210,7 @@ print("D08_OFFLINE_DECLARED_FILES="+str(len(m["files"])))
 print("D08_PRODUCT_ACCEPTED=false")
 PY
   hosting_status=0
-  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 01d410eab7ac98e81dbfa0ff0596fe1aaf1c4fa7 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || hosting_status=$?
+  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 85ac0b8cb795650566d299d7ea4c31da2ed80616 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || hosting_status=$?
   if test "$hosting_status" -eq 0; then
   python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY'
 import json,sys
