@@ -1,14 +1,14 @@
-name: D07 dependency patch qualification
+name: D07 remaining tooling advisories
 on:
   push:
     branches:
-      - 'ci/once/d07-dependency-patch-r2/c3cabb01006a2109dad7fb421d611364b6e5edbe'
+      - 'ci/once/d07-minimatch-remediation/de1e74105fd760644dd60f1df92dd99c8d5503a1'
     paths:
-      - '.github/ci-requests/d07-dependency-patch-r2-c3cabb01.json'
+      - '.github/ci-requests/d07-minimatch-remediation-de1e7410.json'
 permissions:
   contents: read
 concurrency:
-  group: d07-dependency-patch
+  group: d07-minimatch-remediation
   cancel-in-progress: false
 jobs:
   audit:
@@ -26,16 +26,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-dependency-patch-r2-c3cabb01.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-minimatch-remediation-de1e7410.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-dependency-patch-r2-c3cabb01.json', encoding='utf-8') as f:
-              assert json.load(f)==json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 security dependency lock candidate with bounded public registry delta","site":"c3cabb01006a2109dad7fb421d611364b6e5edbe","siteTree":"730f92db7a54cb2e9418d20bf0cc7179cd5ed6fa","scope":"dependency-lock-only","publish":false}')
+          with open('.github/ci-requests/d07-minimatch-remediation-de1e7410.json', encoding='utf-8') as f:
+              assert json.load(f)==json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 compatible remaining tooling advisory remediation","site":"de1e74105fd760644dd60f1df92dd99c8d5503a1","siteTree":"141bd341e5f2a1a97b75e8160e1c6111a1f24009","scope":"dependency-lock-only","publish":false}')
           PY
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: c3cabb01006a2109dad7fb421d611364b6e5edbe
+          ref: de1e74105fd760644dd60f1df92dd99c8d5503a1
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           sparse-checkout: |
@@ -49,8 +49,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 'c3cabb01006a2109dad7fb421d611364b6e5edbe'
-          test "$(git rev-parse 'HEAD^{tree}')" = '730f92db7a54cb2e9418d20bf0cc7179cd5ed6fa'
+          test "$(git rev-parse HEAD)" = 'de1e74105fd760644dd60f1df92dd99c8d5503a1'
+          test "$(git rev-parse 'HEAD^{tree}')" = '141bd341e5f2a1a97b75e8160e1c6111a1f24009'
           python3 - <<'PY'
           import json,re
           manifest=json.load(open('package.json',encoding='utf-8'))
@@ -73,6 +73,20 @@ jobs:
           set -euo pipefail
           cp bun.lock "$RUNNER_TEMP/d07-lock-before"
           cp package.json "$RUNNER_TEMP/d07-package-before"
+          # Read public registry metadata for a compatible newer consumer.
+          bun - <<'JS'
+          for(const name of ["typescript-eslint","@typescript-eslint/typescript-estree","minimatch"]){
+            const res=await fetch("https://registry.npmjs.org/"+encodeURIComponent(name),{signal:AbortSignal.timeout(15000),redirect:"error"});
+            if(!res.ok)throw Error("D07_REGISTRY_UNAVAILABLE");
+            const data=await res.json(),latest=data["dist-tags"].latest,v=data.versions[latest];
+            console.log("D07_REGISTRY_VERSION="+JSON.stringify({name,latest,minimatch:v.dependencies?.minimatch??null,estree:v.dependencies?.["@typescript-eslint/typescript-estree"]??null,ageHours:Math.floor((Date.now()-Date.parse(data.time[latest]))/3600000)}));
+          }
+          JS
+          set +e
+          timeout 180s bun update typescript-eslint --ignore-scripts > "$RUNNER_TEMP/d07-tooling-update.log" 2>&1
+          tooling=$?
+          set -e
+          echo D07_TOOLING_UPDATE_EXIT=$tooling
           set +e
           timeout 360s bun audit fix --ignore-scripts --json > "$RUNNER_TEMP/d07-fix-report.json" 2>"$RUNNER_TEMP/d07-fix.log"
           rc=$?
