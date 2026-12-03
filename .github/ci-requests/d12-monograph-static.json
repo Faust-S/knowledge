@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "a8323b1b586258ed5992211b37a991e3c4838275",
+  "inputs": {
+    "site_sha": "cf3f6823c18b7bd46ac027fb770ccdd8dab11188",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Fix stale M11 regression, verify source audit, editorial abstracts and exact contextual reading routes, full native and static qualification."
+}
