@@ -1,0 +1,224 @@
+name: d06-encrypted-hosting-delivery
+on:
+  push:
+    branches: ['ci/once/d06-encrypted-hosting/2026-12-03-d8677bbd']
+    paths: ['.github/workflows/d06-encrypted-hosting-delivery.yml']
+permissions:
+  contents: read
+concurrency:
+  group: d06-encrypted-hosting-d8677bbd
+  cancel-in-progress: false
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      SITE: d8677bbd1297195ca011cb0051c191a0db8b43f0
+      SITE_TREE: 9a93751e6e06bfee26d707251aa6d34bbb0114d0
+      OWNER: aa252933664ee6245b69bce99524b34db52c27e6
+      OWNER_TREE: e2bcb9fa56fc5db3e443256eacc07094b50dc4d4
+      CORE: 55bce290ae6ae46504ce3952112d9ec80792b2a3
+      CORE_TREE: a47dcb97a932a9cc77b8870fdbba87bedd349ab3
+      ASSISTANT: c9d83058f0b84f150379038819f3db7c680ce537
+      EVIDENCE: e6773a10525d3ad9e58b611246f08fd08c1a1adb
+      PLATFORM_SHA: 808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+      CI: 'true'
+    steps:
+      - name: Recipient certificate and local privacy boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/d06-delivery-private" "$RUNNER_TEMP/d06-delivery-upload"
+          cat > "$RUNNER_TEMP/d06-delivery-private/recipient.pem" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIIEITCCAomgAwIBAgIUNEyALb6jpvtodYh8OZGbeJZuRpMwDQYJKoZIhvcNAQEL
+          BQAwIDEeMBwGA1UEAwwVRDA2LWRlbGl2ZXJ5LTIwMjYxMjAzMB4XDTI2MTIwMzIw
+          MjQwOVoXDTI2MTIwNTIwMjQwOVowIDEeMBwGA1UEAwwVRDA2LWRlbGl2ZXJ5LTIw
+          MjYxMjAzMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAyU8sscMUIrNn
+          /LdpFDfoCevgqTuX1t10gTrnJDjWxzcXog9Dr8Bjp3LZmiL1SgiUWkJpxpnymJCN
+          sGex/LimqTNQ6OJNannZy+v9xqGtUTc6ZEn4sa5CkW3oeBguRwEMZ/pQEP2WFuMf
+          Qrq0AhTRHc1HvVSLQJJn6JWE/o8I/G8Mx8fXMsBEVuqO+XTnac5Tss5nYSvmn1ZL
+          suQAHgVm71DRK0K1j0aa+M1t81CqUDk05I7C+ESj1J78K47QzOF3SfsvR3xDmW3O
+          Gj7nwJk2GOIuoKaftoOnDlLrwERZ0p/U8wx3XAFswNnxXHyXaaRNQVpma2SUoAuj
+          87JiI36zdJVpaJPon/UiAOHsBYYAVq1eh9J0WUKFicjXpNpn7vYpQP4F2vS02l4k
+          7UeAHUqb5GwZETq9I5muAScy5Eo89uq6EQqBvCDp9QoNhVe3t0jdVoqOwHWf+myJ
+          o19pXKtDB8cdroQBsASwXjCf4/PWWW+cd+tThdt7TMRLEqHiOkvtAgMBAAGjUzBR
+          MB0GA1UdDgQWBBSDs4AibfypvypWhmsxAGfl5+wQnTAfBgNVHSMEGDAWgBSDs4Ai
+          bfypvypWhmsxAGfl5+wQnTAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUA
+          A4IBgQBAXsoUmjLZuFmM3wHkErifDxwIpgUNh7kgOMptVOuwxRBemv1+fkSIFi8x
+          0fyPm8fCWmqurLoNBPYzZxP40Z5lHhOi1FQr9oPteE1Q+RzVPvBM7YxzNE5iNv9b
+          xfnfNecGFB+8+fVA74MUMPQGbUl6YRD02Owdz/InTJ8bmzo6/8MbYpE4MYOAeh1/
+          pAkonuh2mma7Jq1yiPmIBRziTC6aJFAVb+8QaVGTovsFDxmx2rK1Afac7S3BWWDn
+          iFJcnU4setOQoujbXfzoXjF7aGX4Q5U7x4bLRqADR/ROCXCRh2N1uIzIEDYTWQSh
+          avEiE9NTTWbgxcSDKYyby9Eyjx2PlbsysBP0uiJ4nQS2sLCCBtMX/iJTkvDVWe6a
+          ekDOZnHxqHXgRX6imXKLxm5n6KfpSJ2eQnwHqHIYNldvnWfNH2SdwYId1Pxo3Yzs
+          P/brLFyQH9NzNH+zSjXnZU9w8FzOTs3yNQp+Aa9vNShfmyBAoEUsdB/OCyE7gPIU
+          5MKlfgg=
+          -----END CERTIFICATE-----
+          PEM
+          actual="$(openssl x509 -in "$RUNNER_TEMP/d06-delivery-private/recipient.pem" -outform DER | sha256sum | cut -d' ' -f1)"
+          test "$actual" = 7cbc6fc3d372b299b9873b0b524aae580a337cf1dee3016e0c63be5a2ee5dfe4
+          echo D06_DELIVERY_RECIPIENT=PASS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/komplektovod.ru
+          ref: d8677bbd1297195ca011cb0051c191a0db8b43f0
+          token: ${{ secrets.DOMEN }}
+          path: private/site
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/komplektovod
+          ref: aa252933664ee6245b69bce99524b34db52c27e6
+          token: ${{ secrets.DOMEN }}
+          path: private/domain
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          path: private/assistant
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
+          path: original-core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/komplektovod.ru
+          ref: e6773a10525d3ad9e58b611246f08fd08c1a1adb
+          token: ${{ secrets.DOMEN }}
+          path: private/evidence
+          persist-credentials: false
+          sparse-checkout: qualification/package-d06-qualified-dist.py
+          sparse-checkout-cone-mode: false
+      - name: Confirm exact admitted release inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          check_pin() {
+            local label="$1" repository="$2" object="$3" expected="$4"
+            if [ "$(git -C "$repository" rev-parse --verify "$object" 2>/dev/null)" != "$expected" ]; then
+              echo "D06_DELIVERY_PIN_${label}=FAIL"
+              exit 1
+            fi
+            echo "D06_DELIVERY_PIN_${label}=PASS"
+          }
+          check_pin SITE private/site HEAD "$SITE"
+          check_pin SITE_TREE private/site 'HEAD^{tree}' "$SITE_TREE"
+          check_pin OWNER private/domain HEAD "$OWNER"
+          check_pin OWNER_TREE private/domain 'HEAD^{tree}' "$OWNER_TREE"
+          check_pin MANIFEST private/site HEAD:package.json 0f4b1d90259dba594247dfba6eef8d5beb41eb36
+          check_pin LOCK private/site HEAD:package-lock.json 8fbb85a72fc9330f8a84b6ec23a29b3db645f41c
+          check_pin ASSISTANT private/assistant HEAD "$ASSISTANT"
+          check_pin CORE original-core HEAD "$CORE"
+          check_pin CORE_TREE original-core HEAD:packages/t3-core "$CORE_TREE"
+          check_pin EVIDENCE private/evidence HEAD "$EVIDENCE"
+          check_pin PACKAGER private/evidence HEAD:qualification/package-d06-qualified-dist.py 7bc82342711c088c5f92108a5b66396618273095
+          test "$(git hash-object private/evidence/qualification/package-d06-qualified-dist.py)" = 7bc82342711c088c5f92108a5b66396618273095
+          curl -fsSL --retry 2 https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip -o "$RUNNER_TEMP/d06-platform.zip"
+          echo "$PLATFORM_SHA  $RUNNER_TEMP/d06-platform.zip" | sha256sum -c -
+          echo D06_DELIVERY_EXACT_INPUTS=PASS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Install locked dependencies and required prerender executable
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/d06-delivery-private/install.log"
+          npm install --global npm@11.16.0 > "$log" 2>&1 || { echo D06_DELIVERY_NPM_SETUP=FAIL; exit 1; }
+          test "$(node --version)" = v24.18.1
+          test "$(npm --version)" = 11.16.0
+          npm ci --no-audit --no-fund >> "$log" 2>&1 || { echo D06_DELIVERY_NPM_CI=FAIL; exit 1; }
+          echo D06_DELIVERY_NPM_CI=PASS
+          prefix="$RUNNER_TEMP/d06-fixed-browser"
+          npm install --prefix "$prefix" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.64.0 >> "$log" 2>&1 || { echo D06_DELIVERY_BROWSER_SETUP=FAIL; exit 1; }
+          node "$prefix/node_modules/playwright-core/cli.js" install chromium >> "$log" 2>&1 || { echo D06_DELIVERY_BROWSER_SETUP=FAIL; exit 1; }
+          executable="$(node -e 'process.stdout.write(require(process.argv[1]).chromium.executablePath())' "$prefix/node_modules/playwright-core")"
+          test -x "$executable"
+          [[ "$("$executable" --version)" == *156.0.8078.4* ]]
+          printf 'PLAYWRIGHT_CHROMIUM_EXECUTABLE=%s\nPUPPETEER_EXECUTABLE_PATH=%s\n' "$executable" "$executable" >> "$GITHUB_ENV"
+          echo D06_DELIVERY_PRERENDER_ENV=PASS
+      - name: Build exact production dist (no repeated qualification)
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage() {
+            local name="$1"; shift
+            local code=0 log="$RUNNER_TEMP/d06-delivery-private/$name.log"
+            "$@" > "$log" 2>&1 || code=$?
+            if [ "$code" -ne 0 ]; then
+              echo "D06_DELIVERY_$name=FAIL"
+              echo "D06_DELIVERY_${name}_EXIT=$code"
+              grep -E '^D06_T3_LOCAL_STAGE_[A-Z_]+=(PASS|FAIL)$' "$log" || true
+              exit "$code"
+            fi
+            echo "D06_DELIVERY_$name=PASS"
+          }
+          core="$GITHUB_WORKSPACE/original-core/packages/t3-core"
+          assistant="$GITHUB_WORKSPACE/private/assistant"
+          zip="$RUNNER_TEMP/d06-platform.zip"
+          production="$RUNNER_TEMP/d06-production-host"
+          stage PLATFORM npm run --silent t3:verify-platform -- "$zip"
+          stage PRODUCTION_HOST npm run --silent t3:prepare-host -- "$core" "$production" "$zip" "$assistant" https://komplektovod.ru
+          stage PRODUCTION_DIST npm run build -- "$production" "$zip"
+          stage PUBLICATION node scripts/check-publication.mjs dist
+          test "$(git rev-parse HEAD)" = "$SITE"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$SITE_TREE"
+          git diff --quiet
+          git diff --cached --quiet
+          echo D06_DELIVERY_SOURCE_UNCHANGED=PASS
+      - name: Verify, package and authenticate encrypted delivery
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          private="$RUNNER_TEMP/d06-delivery-private"
+          upload="$RUNNER_TEMP/d06-delivery-upload"
+          archive="$private/komplektovod-t3-0.4.0-d8677bbd.zip"
+          python "$GITHUB_WORKSPACE/private/evidence/qualification/package-d06-qualified-dist.py" dist "$archive" --site-commit "$SITE" --expected-files 352 > "$private/packaging.json" 2> "$private/package.log" || { echo D06_DELIVERY_PACKAGE=FAIL; exit 1; }
+          python - "$private" <<'PY'
+          import json,os,sys,hashlib,zipfile
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          a=p/"komplektovod-t3-0.4.0-d8677bbd.zip"
+          r=json.loads((p/"packaging.json").read_text())
+          assert r["site_commit"]==os.environ["SITE"] and r["files"]==352 and r["byte_readback"]=="PASS"
+          assert r["archive_sha256"]==hashlib.sha256(a.read_bytes()).hexdigest() and r["archive_bytes"]==a.stat().st_size
+          r.update(archive=a.name,qualification_run=47175580945,qualification_dist_bytes=25854234,qualification_dist_files=352,build_source="one_time_ci_rebuild",delivery_run=int(os.environ["GITHUB_RUN_ID"]),site_tree=os.environ["SITE_TREE"],domain_commit=os.environ["OWNER"],domain_tree=os.environ["OWNER_TREE"],core_commit=os.environ["CORE"],core_tree=os.environ["CORE_TREE"],assistant_commit=os.environ["ASSISTANT"],platform_sha256=os.environ["PLATFORM_SHA"],node="24.18.1",npm="11.16.0",publication="PASS",independent_product_acceptance="NOT_RUN")
+          (p/"delivery-receipt.json").write_text(json.dumps(r,indent=2)+"\n",encoding="utf-8")
+          with zipfile.ZipFile(p/"delivery-envelope.zip","x",compression=zipfile.ZIP_STORED) as z:
+              for f in (a,p/"delivery-receipt.json"): z.write(f,f.name)
+          print("D06_DELIVERY_PACKAGE=PASS")
+          print("D06_DELIVERY_BYTE_READBACK=PASS")
+          print("D06_DELIVERY_FILE_COUNT=352")
+          PY
+          openssl cms -encrypt -binary -aes-256-gcm -in "$private/delivery-envelope.zip" -out "$upload/d06-hosting-delivery.cms" -outform DER -recip "$private/recipient.pem" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 2> "$private/encrypt.log" || { echo D06_DELIVERY_ENCRYPTION=FAIL; exit 1; }
+          test -s "$upload/d06-hosting-delivery.cms"
+          test "$(find "$upload" -type f | wc -l)" = 1
+          echo D06_DELIVERY_ENCRYPTION=PASS
+      - name: Upload only encrypted envelope (one day)
+        uses: actions/upload-artifact@v4
+        with:
+          name: d06-hosting-d8677bbd-encrypted
+          path: ${{ runner.temp }}/d06-delivery-upload/d06-hosting-delivery.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Erase temporary build and plaintext
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original-core" "$RUNNER_TEMP/d06-delivery-private" "$RUNNER_TEMP/d06-delivery-upload" "$RUNNER_TEMP/d06-production-host" "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-fixed-browser"
+          echo D06_DELIVERY_PLAINTEXT_UPLOADS=0
+          echo D06_DELIVERY_PRODUCT_ACCEPTED=false
