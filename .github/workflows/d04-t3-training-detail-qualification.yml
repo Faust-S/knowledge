@@ -321,48 +321,7 @@ jobs:
               echo "D04_PUBLICATION_CHECK=$name:FAIL"
               failed=1
             fi
-            grep -E '^D04_PUBLIC_AUDIT_ISSUE=[A-Z_]+;PAGE=[a-f0-9]{64};CODE=[A-Z0-9_]+[A-Z_]+=[0-9]+$|HTTP_[A-Z_]+=(PASS|FAIL)$|FOOTPRINT_ROUTE=/[a-z0-9/_-]*;HTML_RAW=[0-9]+;HTML_GZIP=[0-9]+;JS_FILES=[0-9]+;JS_RAW=[0-9]+;JS_GZIP=[0-9]+;CSS_FILES=[0-9]+;CSS_RAW=[0-9]+;CSS_GZIP=[0-9]+$|FOOTPRINT_PUBLIC_PAGES=[0-9]+;MEDIAN_DECLARED_GZIP=[0-9]+;P95_DECLARED_GZIP=[0-9]+;MAX_DECLARED_GZIP=[0-9]+$|FOOTPRINT_SCOPE=HTML_AND_DECLARED_LOCAL_JS_CSS_ONLY$|FOOTPRINT_JS_CHUNK=[0-9a-f]{16};PAGES=[0-9]+;RAW=[0-9]+;GZIP=[0-9]+$|EXTERNAL_ASSET_ISSUE=[A-Z_]+;HOST_ID=[0-9a-f]{16};COUNT=[0-9]+$|EXTERNAL_(ASSET_ISSUES|DOCUMENT_LINKS|DYNAMIC_FOOD_DOCUMENTS)=[0-9]+$)' "$log" || true
-          done
-          test "$failed" -eq 0
-      - name: Package verified single production dist without publishing private artifacts
-        id: package_dist
-        if: steps.dist.outcome == 'success' && steps.publication.outcome == 'success'
-        continue-on-error: true
-        timeout-minutes: 10
-        working-directory: d04-private/site
-        run: |
-          set -euo pipefail
-          output="$RUNNER_TEMP/d04-hosting.zip"
-          trap 'rm -f "$output" "$RUNNER_TEMP/d04-dist-inventory.json"' EXIT
-          if python3 scripts/package-hosting-dist.py dist "$RUNNER_TEMP/d04-dist-inventory.json" "$output" >"$RUNNER_TEMP/d04-package.log" 2>&1; then
-            grep -E '^D04_HOSTING_ZIP(_FILES|_BYTES|_SHA256)?=([a-f0-9]+|PASS)$' "$RUNNER_TEMP/d04-package.log"
-          else
-            grep -Eo 'D04_ZIP_[A-Z0-9_]+' "$RUNNER_TEMP/d04-package.log" | sort -u || true
-            echo D04_HOSTING_ZIP=FAIL
-            exit 1
-          fi
-      - name: Qualification result without private artifacts or browser claims
-        if: always()
-        env:
-          SUBJECT: ${{ steps.subject.outcome }}
-          SITE: ${{ steps.site.outcome }}
-          TYPES: ${{ steps.types.outcome }}
-          ARCHIVE: ${{ steps.archive.outcome }}
-          HOST: ${{ steps.host.outcome }}
-          DIST: ${{ steps.dist.outcome }}
-          LINT: ${{ steps.lint.outcome }}
-          PUBLICATION: ${{ steps.publication.outcome }}
-          PACKAGE_DIST: ${{ steps.package_dist.outcome }}
-        run: |
-          printf 'D04_SUBJECT=%s\nD04_SITE=%s\nD04_TYPES=%s\nD04_ARCHIVE=%s\nD04_HOST=%s\nD04_DIST=%s\n' "$SUBJECT" "$SITE" "$TYPES" "$ARCHIVE" "$HOST" "$DIST"
-          echo D04_BROWSER_KERNEL_WRITE_EXCHANGE=NOT_RUN
-          echo D04_PRODUCT_ACCEPTED=false
-          printf 'D04_LINT=%s\nD04_PUBLICATION=%s\n' "$LINT" "$PUBLICATION"
-          echo D04_EXTERNAL_HTTP=NOT_REQUIRED_OWNER_DECISION
-          printf 'D04_PACKAGE_DIST=%s\n' "$PACKAGE_DIST"
-          test "$SUBJECT/$SITE/$TYPES/$ARCHIVE/$HOST/$DIST/$LINT/$PUBLICATION/$PACKAGE_DIST" = 'success/success/success/success/success/success/success/success/success'
-
- "$log" | sort | uniq -c | head -30 || true
+            grep -E '^D04_PUBLIC_AUDIT_ISSUE=[A-Z_]+;PAGE=[a-f0-9]{64};CODE=[A-Z0-9_]+$' "$log" | sort | uniq -c | head -30 || true
             grep -E '^D04_(LINK_[A-Z_]+=[0-9]+$|HTTP_[A-Z_]+=(PASS|FAIL)$|FOOTPRINT_ROUTE=/[a-z0-9/_-]*;HTML_RAW=[0-9]+;HTML_GZIP=[0-9]+;JS_FILES=[0-9]+;JS_RAW=[0-9]+;JS_GZIP=[0-9]+;CSS_FILES=[0-9]+;CSS_RAW=[0-9]+;CSS_GZIP=[0-9]+$|FOOTPRINT_PUBLIC_PAGES=[0-9]+;MEDIAN_DECLARED_GZIP=[0-9]+;P95_DECLARED_GZIP=[0-9]+;MAX_DECLARED_GZIP=[0-9]+$|FOOTPRINT_SCOPE=HTML_AND_DECLARED_LOCAL_JS_CSS_ONLY$|FOOTPRINT_JS_CHUNK=[0-9a-f]{16};PAGES=[0-9]+;RAW=[0-9]+;GZIP=[0-9]+$|EXTERNAL_ASSET_ISSUE=[A-Z_]+;HOST_ID=[0-9a-f]{16};COUNT=[0-9]+$|EXTERNAL_(ASSET_ISSUES|DOCUMENT_LINKS|DYNAMIC_FOOD_DOCUMENTS)=[0-9]+$)' "$log" || true
           done
           test "$failed" -eq 0
@@ -431,7 +390,7 @@ jobs:
       - name: Confirm authorized private read
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
-        run: bash scripts/d04-private-source-git-preflight.sh Faust-S/bazmed.ru
+        run: bash scripts/d04-private-source-git-preflight.sh Faust-S/bazmed.ru Faust-S/bazmed Faust-S/T3
       - name: Checkout exact site
         uses: actions/checkout@v4
         with:
