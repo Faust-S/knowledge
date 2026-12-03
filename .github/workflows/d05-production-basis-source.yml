@@ -22,7 +22,7 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Validate deliberate request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-production-basis-source --profile 0.4.0-production-basis-source --revision site=cf05823d3fb227b7f34b93f5deec7f897efe8842 --revision subject=7c927cafa314d59c471768d7fd45b99487e03cda --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-production-basis-source --profile 0.4.0-production-basis-source --revision site=3cab0299005d556f68a99ea0ba53e14b095e409b --revision subject=8ede372289dee01bce98289d2ba41b1dff016db7 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
   source:
     needs: admission
     runs-on: ubuntu-latest
@@ -31,15 +31,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: cf05823d3fb227b7f34b93f5deec7f897efe8842
+          ref: 3cab0299005d556f68a99ea0ba53e14b095e409b
           path: site
-          fetch-depth: 2
+          fetch-depth: 190
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod
-          ref: 7c927cafa314d59c471768d7fd45b99487e03cda
+          ref: 8ede372289dee01bce98289d2ba41b1dff016db7
           path: domain
           fetch-depth: 1
           persist-credentials: false
@@ -50,17 +50,18 @@ jobs:
       - name: Verify immutable revisions and exact subject mirrors
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "cf05823d3fb227b7f34b93f5deec7f897efe8842"
-          test "$(git -C site rev-parse 'HEAD^{tree}')" = "584f981296dcf75a32a5a16fd9e7e0d531fa6ac8"
-          test "$(git -C domain rev-parse HEAD)" = "7c927cafa314d59c471768d7fd45b99487e03cda"
-          test "$(git -C domain rev-parse 'HEAD^{tree}')" = "cc57b7167611f6c0b6632b5b3b32d3eaa3459b49"
-          test "$(git -C site rev-parse HEAD~1)" = "f30d08e5ee230851182357bcb256950471444c80"
-          for path in src/lib/{production-basis,production-basis-labels,production-basis.test,order-route,order-route.test,order-readiness,order-readiness.test,production-order,production-order.test}.ts; do
+          test "$(git -C site rev-parse HEAD)" = "3cab0299005d556f68a99ea0ba53e14b095e409b"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "d152baddcad3344d631aa393e551151545489c8e"
+          test "$(git -C domain rev-parse HEAD)" = "8ede372289dee01bce98289d2ba41b1dff016db7"
+          test "$(git -C domain rev-parse 'HEAD^{tree}')" = "d2ee9a8d868d047d9d45f4474b4aa4b7404bc5a9"
+          test "$(git -C site rev-parse HEAD~1)" = "cf05823d3fb227b7f34b93f5deec7f897efe8842"
+          for path in src/lib/{production-basis,production-basis-labels,production-basis.test,order-route,order-route.test,order-readiness,order-readiness.test,production-order,production-order.test,capacity-finance,version-manifest}.ts; do
             cmp -s "site/$path" "domain/$path"
           done
           cmp -s domain/models/assistant-skills.json site/public/assets/cehovod-assistant-skills.json
           cmp -s domain/src/lib/iwps/registry-snapshot.generated.json site/src/lib/iwps/registry-snapshot.generated.json
-          node -e 'const fs=require("fs");const p=JSON.parse(fs.readFileSync("site/runtime/t3-platform/0.4.0/domain-skills.json"));const r=JSON.parse(fs.readFileSync("site/runtime/t3-platform/0.4.0/release.json"));if(p.sourceCommit!=="7c927cafa314d59c471768d7fd45b99487e03cda"||r.sourceCommit!=="55bce290ae6ae46504ce3952112d9ec80792b2a3"||r.archiveSha256!=="808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964")process.exit(1);'
+          cmp -s domain/src/lib/iwps/inventory.generated.md site/src/lib/iwps/inventory.generated.md
+          node -e 'const fs=require("fs");const p=JSON.parse(fs.readFileSync("site/runtime/t3-platform/0.4.0/domain-skills.json"));const r=JSON.parse(fs.readFileSync("site/runtime/t3-platform/0.4.0/release.json"));if(p.sourceCommit!=="8ede372289dee01bce98289d2ba41b1dff016db7"||r.sourceCommit!=="55bce290ae6ae46504ce3952112d9ec80792b2a3"||r.archiveSha256!=="808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964")process.exit(1);'
           echo D05_BASIS_EXACT_MIRRORS_PASS
       - name: Install locked dependencies
         working-directory: site
@@ -70,12 +71,24 @@ jobs:
           set -euo pipefail
           npm ci --no-audit --no-fund >"$RUNNER_TEMP/d05-basis-install.log" 2>&1 || { echo D05_BASIS_INSTALL_FAIL; exit 1; }
           echo D05_BASIS_INSTALL_PASS
+      - name: Generate canonical files and router as in the product qualification
+        working-directory: site
+        run: |
+          set -euo pipefail
+          for pass in 1 2; do
+            git diff --name-only --diff-filter=AM -z 2a3f20c2bfb8e5448c5b12ff73094bf8f388486a HEAD -- '*.ts' '*.tsx' '*.mjs' | xargs -0 -r npx --no-install prettier --write >"$RUNNER_TEMP/d05-basis-format.log" 2>&1 || { echo D05_BASIS_FORMAT_FAIL; exit 1; }
+          done
+          npm run prepare:static >"$RUNNER_TEMP/d05-basis-generate.log" 2>&1 || { echo D05_BASIS_GENERATE_FAIL; exit 1; }
+          cmp -s ../domain/src/lib/iwps/registry-snapshot.generated.json src/lib/iwps/registry-snapshot.generated.json
+          cmp -s ../domain/src/lib/iwps/inventory.generated.md src/lib/iwps/inventory.generated.md
+          VITE_CEHOVOD_T3_BUILD=1 IWXA_CEHOVOD_HOST_ORIGIN=https://cehovod.ru node node_modules/vite/bin/vite.js build >"$RUNNER_TEMP/d05-basis-router.log" 2>&1 || { echo D05_BASIS_ROUTER_FAIL; exit 1; }
+          echo D05_BASIS_GENERATION_PASS
       - name: Verify subject model and source integration without browser automation
         working-directory: site
         run: |
           set -euo pipefail
           failed=0
-          for gate in verify:generated typecheck; do
+          for gate in verify:generated verify:docs typecheck verify:t3-skills; do
             if npm run "$gate" >"$RUNNER_TEMP/d05-basis-$gate.log" 2>&1; then
               echo "D05_BASIS $gate PASS"
             else
@@ -87,14 +100,14 @@ jobs:
           log="$RUNNER_TEMP/d05-basis-tests.log"
           report="$RUNNER_TEMP/d05-basis-tests.json"
           code=0
-          npx --no-install vitest run src/lib/production-basis.test.ts src/lib/order-route.test.ts src/lib/order-readiness.test.ts src/lib/production-order.test.ts src/lib/production-lifecycle.test.ts src/lib/production-lifecycle.matrix.test.ts src/lib/order-preparation-overview.test.ts src/lib/temporary-workspace.test.ts src/lib/temporary-workspace.storage.test.ts src/host/draft-kernel-handoff.test.ts src/host/production-request.test.ts --reporter=json --outputFile="$report" >"$log" 2>&1 || code=$?
+          npx --no-install vitest run --reporter=json --outputFile="$report" >"$log" 2>&1 || code=$?
           REPORT="$report" node --input-type=module <<'JS'
           import fs from "node:fs";
           const report=JSON.parse(fs.readFileSync(process.env.REPORT,"utf8"));
           console.log("D05_BASIS_TEST_COUNTS",JSON.stringify({total:report.numTotalTests,passed:report.numPassedTests,failed:report.numFailedTests,pending:report.numPendingTests}));
           for(const suite of report.testResults??[]){
             const rows=suite.assertionResults??[];
-            console.log("D05_BASIS_SUITE",JSON.stringify({file:suite.name.split("/site/").at(-1),total:rows.length,passed:rows.filter(r=>r.status==="passed").length,failed:rows.filter(r=>r.status==="failed").length}));
+            if(/production-basis|production-request|draft-kernel-handoff|order-route|order-readiness|production-order|capacity-finance|zakaz-v-ceh/.test(suite.name)||rows.some(r=>r.status==="failed")) console.log("D05_BASIS_SUITE",JSON.stringify({file:suite.name.split("/site/").at(-1),total:rows.length,passed:rows.filter(r=>r.status==="passed").length,failed:rows.filter(r=>r.status==="failed").length}));
             for(const [i,row] of rows.entries())if(row.status==="failed"){
               const loc=(row.failureMessages??[]).flatMap(v=>Array.from(String(v).matchAll(/(?:src\/)[a-zA-Z0-9_./-]+\.tsx?:[0-9]+:[0-9]+/g),m=>m[0])).slice(0,5);
               console.log("D05_BASIS_FAILED_LOCATION",JSON.stringify({index:i+1,locations:loc}));
