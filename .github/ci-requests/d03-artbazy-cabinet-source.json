@@ -1,0 +1,20 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "2b3e3fbba4be1dd6613655db3d6041a7be6ed461",
+  "site": "acd6a82d35cd8ead9b6b3057e4d0af5d5df8a867",
+  "siteTree": "a1100060f0339258bf8082b404a66acb9331140a",
+  "subject": "d485784693f1fdf067da68d165a23635d7b162d0",
+  "skills": "b02742df128e4b8382d53cc3098295911261c2d2",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "d06Cost": "162bc31cf246ed5969a8df572de01ba6eaaa95df",
+  "d07Work": "a43b73bf5a512fd431e3c4221eb0a63d352ab999",
+  "d11Economics": "b38fcd3d32b92de6c2d9527bc514f9958cc17af5",
+  "d08Plan": "9004029859ebd69388bb7c7efc35f0892b8c70bd",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify direct project margin: 18 editable inputs, 59 metrics, baseline and earned value, invoice cohort receipts, forecast cost to complete and own target margin; historical related continuation. 402 typed and 45 related calculators; original T3 regression."
+}
