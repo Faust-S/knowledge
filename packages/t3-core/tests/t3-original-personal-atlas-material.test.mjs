@@ -18,6 +18,10 @@ const source={owner:'iwxa.atlas',workspace_id:'personal',operation:'project.insp
  source:{revision:'12',snapshotSha256:'a'.repeat(64)},atlas_source_commit:'b'.repeat(40),
  input:{projectId:'project-1'},value:{durationDays:24}};
 const input={receiptId:rid,data:source};
+const sourceText='Original Atlas receipt '+rid+'\n\n'+JSON.stringify(source);
+const acceptedSource={taskId:'TASK-atlas',snapshotId:'CSN-atlas',
+ sourcePath:'attachments/01-tool-read-'+rid+'.txt',sha256:sha(sourceText),receiptId:rid};
+
 function fixture({lostAck=false}={}){
  const authority=createPersonalWorkspaceQualificationAuthority({workspaceId:ws});
  const objects=new Map(),events=[];
@@ -33,6 +37,13 @@ function fixture({lostAck=false}={}){
     attachment:{name:'tool-read-'+rid+'.txt',text},sha256:sha(text),
     readOnly:true,currentPlanClaimed:false,...malformed};
   },
+ };
+ native.listAcceptedTasks=async binding=>{assert.deepEqual(binding,bind());return [{taskId:acceptedSource.taskId,title:'Inspect plan'}];};
+ native.listAcceptedAtlasMaterials=async(taskId,binding)=>{
+  assert.equal(taskId,acceptedSource.taskId);assert.deepEqual(binding,bind());return [structuredClone(acceptedSource)];};
+ native.readAcceptedAtlasMaterial=async(selection,binding)=>{
+  assert.deepEqual(selection,acceptedSource);
+  return {material:await native.readAtlasCalculationMaterial(rid,source,binding),data:structuredClone(source)};
  };
  const kernel={
   sessionInfo:{contract_version:'1.3.0',runtime_version:'0.3.6',service_id:'iwxa.personal-agent.workspace'},
@@ -143,4 +154,20 @@ test('optional original Workflow route negotiates only the three exact material 
  assert.throws(()=>createWorkspaceMethodRoutePort(request,{available:true,methods,atlasMaterials:['saveAtlasMaterial']}));
  assert.equal(DECLARATION.json_schema.additionalProperties,false);
  assert.equal(DECLARATION.json_schema.properties.currentPlanClaimed.const,false);
+});
+
+test('accepted Task catalog returns locators only and saves the exact original selected calculation',async()=>{
+ const f=fixture(),owner=f.make();
+ assert.deepEqual(await owner.listAcceptedTasks({}),{workspaceId:ws,tasks:[{taskId:'TASK-atlas',title:'Inspect plan'}]});
+ assert.deepEqual(await owner.listAcceptedMaterials({taskId:'TASK-atlas'}),{workspaceId:ws,taskId:'TASK-atlas',materials:[acceptedSource]});
+ const raw={acceptedSource},plan=await owner.preview(raw);
+ assert.equal(plan.sha256,acceptedSource.sha256);
+ assert.equal(f.commits,0);
+ const result=await owner.save({...raw,expectedCandidateDigest:plan.candidateDigest,confirm:true});
+ assert.equal(result.state,'SAVED');
+ assert.equal(f.objects.get(result.objectId).data.attachment.text,sourceText);
+ assert.equal((await f.make().recover(raw)).objectId,result.objectId);
+ assert.equal(f.commits,1);
+ await assert.rejects(owner.preview({acceptedSource:{...acceptedSource,sourcePath:'../private'}}),
+  {code:'T3_ATLAS_MATERIAL_SELECTION_INVALID'});
 });
