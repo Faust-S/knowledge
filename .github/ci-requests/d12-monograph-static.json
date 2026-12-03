@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "4b7b9d75440ad056a29d7b9dfd50beda67d5127d",
+  "inputs": {
+    "site_sha": "5d146edf29e1d3ad9260f8f69e15284d998cd819",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify exact unified reading registry and structurally inactive controls, retaining all publication and site regression checks."
+}
