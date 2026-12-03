@@ -1,0 +1,124 @@
+name: D05 Node SSR build candidate
+on:
+  push:
+    branches:
+      - 'ci/once/d05-node-ssr-build-check/*'
+    paths:
+      - '.github/ci-requests/d05-node-ssr-build-check.json'
+permissions:
+  contents: read
+concurrency:
+  group: d05-node-ssr-build-check
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      VITE_CEHOVOD_T3_BUILD: '1'
+      IWXA_CEHOVOD_HOST_ORIGIN: https://127.0.0.1:7443
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate immutable request
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-node-ssr-build-check --profile 0.4.0-node-ssr-build-check --revision site=8a501d7c1d28c2271da1f4ca080f8bed101294d4
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/cehovod.ru
+          ref: 8a501d7c1d28c2271da1f4ca080f8bed101294d4
+          path: site
+          fetch-depth: 2
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact candidate and unchanged lock
+        run: |
+          set -euo pipefail
+          test "$(git -C site rev-parse HEAD)" = "8a501d7c1d28c2271da1f4ca080f8bed101294d4"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "4cf71a3fbc52f7793f6cac85d65dc88149049b36"
+          test "$(git -C site rev-parse HEAD~1)" = "cf7d6be6505c01a5f1a33188d9e57c1de2efe321"
+          test "$(git -C site hash-object package-lock.json)" = "d3bb887280724c8bd9566e6cb4690e24b9b829c2"
+          test "$(git -C site hash-object scripts/lib/node-ssr-process.mjs)" = "542766e509ad67eed8d68569ee63ae8f1b1418e6"
+          test "$(git -C site hash-object scripts/lib/node-ssr-process.test.mjs)" = "fae80a97881b6745cb4b7323ce9f1c8e9da87b10"
+          python3 - <<'PY'
+          import subprocess
+          expected={"vite.config.ts","scripts/prerender.ts","scripts/lib/node-ssr-process.mjs","scripts/lib/node-ssr-process.test.mjs"}
+          actual=set(subprocess.check_output(["git","-C","site","diff","--name-only","HEAD~1","HEAD"],text=True).splitlines())
+          assert actual==expected,"D05_NODE_SSR_SCOPE_MISMATCH"
+          print("D05_NODE_SSR_SCOPE_PASS")
+          PY
+      - name: Node process lifecycle tests
+        working-directory: site
+        run: node --test scripts/lib/node-ssr-process.test.mjs
+      - name: Build real Nitro node server on existing dependencies
+        working-directory: site
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund >"$RUNNER_TEMP/d05-node-ssr-install.log" 2>&1 || { echo D05_NODE_SSR_INSTALL_FAIL; exit 1; }
+          npm run prepare:static >"$RUNNER_TEMP/d05-node-ssr-generate.log" 2>&1 || { echo D05_NODE_SSR_GENERATE_FAIL; exit 1; }
+          npm run build:source >"$RUNNER_TEMP/d05-node-ssr-build.log" 2>&1 || { echo D05_NODE_SSR_BUILD_FAIL; grep -Eo 'CEHOVOD_[A-Z0-9_]+|[A-Za-z]+Error|TS[0-9]{4}' "$RUNNER_TEMP/d05-node-ssr-build.log" | sort -u | head -30 || true; exit 1; }
+          test -f .build/source/server/index.mjs
+          test ! -e .build/source/server/wrangler.json
+          test ! -e dist
+          echo D05_NODE_SSR_BUILD_PASS
+      - name: Verify real HTTP server with staged client assets
+        working-directory: site
+        run: |
+          set -euo pipefail
+          node --import tsx --input-type=module <<'JS' >"$RUNNER_TEMP/d05-node-ssr-http.log" 2>&1 || { echo D05_NODE_SSR_HTTP_FAIL; grep -Eo 'D05_[A-Z0-9_]+|CEHOVOD_[A-Z0-9_]+|[A-Za-z]+Error' "$RUNNER_TEMP/d05-node-ssr-http.log" | sort -u | head -30 || true; exit 1; }
+          import assert from "node:assert/strict";
+          import fs from "node:fs";
+          import path from "node:path";
+          import {parse} from "node-html-parser";
+          import {startLocalSsr} from "./scripts/lib/node-ssr-process.mjs";
+          import {ensurePort} from "./scripts/lib/free-port.ts";
+          const server=await startLocalSsr(".build/source/server",await ensurePort(3037));
+          try{
+            const res=await fetch(server.origin+"/",{redirect:"manual",signal:AbortSignal.timeout(15000)});
+            assert.equal(res.status,200,"D05_NODE_SSR_ROOT_STATUS");
+            const html=await res.text();
+            const doc=parse(html);
+            assert.ok(doc.querySelector("h1")?.text.trim(),"D05_NODE_SSR_ROOT_CONTENT");
+            const assets=[...new Set(doc.querySelectorAll("script[src], link[rel=stylesheet][href], link[rel=modulepreload][href]").map(el=>el.getAttribute("src")??el.getAttribute("href")).filter(x=>x&&x.startsWith("/assets/")))];
+            assert.ok(assets.some(x=>/\.m?js(?:\?|$)/.test(x))&&assets.some(x=>/\.css(?:\?|$)/.test(x)),"D05_NODE_SSR_ASSET_LIST");
+            for(const asset of assets){
+              const url=new URL(asset,server.origin);
+              assert.equal(url.origin,server.origin);
+              const f=path.resolve(".build/source/client","."+decodeURIComponent(url.pathname));
+              assert.ok(f.startsWith(path.resolve(".build/source/client")+path.sep),"D05_NODE_SSR_ASSET_PATH");
+              const r=await fetch(url,{redirect:"manual",signal:AbortSignal.timeout(10000)});
+              assert.equal(r.status,200,"D05_NODE_SSR_ASSET_STATUS");
+              assert.ok(Buffer.from(await r.arrayBuffer()).equals(fs.readFileSync(f)),"D05_NODE_SSR_ASSET_BYTES");
+            }
+            const absent=await fetch(server.origin+"/__d05_missing_node_ssr_route__/",{redirect:"manual",signal:AbortSignal.timeout(15000)});
+            assert.equal(absent.status,404,"D05_NODE_SSR_404");
+            console.log("D05_NODE_SSR_HTTP_PASS;ASSETS="+assets.length);
+          }finally{await server.close();}
+          JS
+          grep -E '^D05_NODE_SSR_HTTP_PASS;ASSETS=[0-9]+$' "$RUNNER_TEMP/d05-node-ssr-http.log"
+      - name: Render every registered page through Node SSR without browser
+        working-directory: site
+        run: |
+          set -euo pipefail
+          code=0
+          npx --no-install tsx scripts/prerender.ts --diagnostic-ssr-only >"$RUNNER_TEMP/d05-node-ssr-render.log" 2>&1 || code=$?
+          grep -E '^\[prerender\] done\. ok=[0-9]+ fail=[0-9]+$|^\[prerender\] dist artefacts ok \([0-9]+ required files\)$' "$RUNNER_TEMP/d05-node-ssr-render.log" || true
+          if [ "$code" -ne 0 ]; then
+            echo D05_NODE_SSR_RENDER_FAIL
+            grep -Eo 'D05_[A-Z0-9_]+|CEHOVOD_[A-Z0-9_]+|[A-Za-z]+Error' "$RUNNER_TEMP/d05-node-ssr-render.log" | sort -u | head -30 || true
+            exit 1
+          fi
+          test -f dist/index.html
+          test -f dist/404.html
+          test ! -e dist/server
+          test ! -e dist/wrangler.json
+          echo D05_NODE_SSR_STATIC_RENDER_PASS
+      - name: Destroy disposable checkout and logs
+        if: always()
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$RUNNER_TEMP"/d05-node-ssr-*
