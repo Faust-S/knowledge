@@ -24,7 +24,7 @@ jobs:
       - name: Validate deliberate one-shot request
         shell: bash
         run: |
-          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-production-fulfillment-registration-full --profile 0.4.0-production-fulfillment-registration-full --revision site=ee49835f07a9542394ef6ffdedec22640c4dfaed --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-production-fulfillment-registration-full --profile 0.4.0-production-fulfillment-registration-full --revision site=9c7ffcf0bee4f4cc971773110640cc79a90fbbe3 --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
   linux:
     needs: admission
     runs-on: ubuntu-latest
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: ee49835f07a9542394ef6ffdedec22640c4dfaed
+          ref: 9c7ffcf0bee4f4cc971773110640cc79a90fbbe3
           path: site
           fetch-depth: 256
           persist-credentials: false
@@ -81,109 +81,119 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "ee49835f07a9542394ef6ffdedec22640c4dfaed"
-          test "$(git -C site rev-parse 'HEAD^{tree}')" = "04b5c236e4940ad7f125bb9e61bfa7eb28718f26"
-          test "$(git -C site rev-parse HEAD~1)" = "c3c0f3cd979a4e71c7045ba28decb7fcd593e299"
+          test "$(git -C site rev-parse HEAD)" = "9c7ffcf0bee4f4cc971773110640cc79a90fbbe3"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "56e4a0668fe2a6a0d6304efbdeadf77ae4db144c"
+          test "$(git -C site rev-parse HEAD~1)" = "2b5a1358df7f90f74ad90f86e59a8875ae7f59f3"
+          test "$(git -C site rev-parse 'HEAD~1^{tree}')" = "d7ec26a54ff18ef3ae0cb55878a675a88afe6e01"
+          test "$(git -C site rev-parse HEAD~2)" = "cd89b1e1d1ab04d18aea1551f7f848ab0544c818"
+          test "$(git -C site rev-parse 'HEAD~2^{tree}')" = "e70d215084265929d982080551f15d0897aa39d9"
+          test "$(git -C site rev-parse HEAD~3)" = "b51e4f623a19ba64c0188dd1309a0aefffb7809e"
+          test "$(git -C site rev-parse 'HEAD~3^{tree}')" = "a793b2a46093f53118f8d8aef61cc82d489c537f"
+          test "$(git -C site rev-parse HEAD~4)" = "97dd856b98351e4e0d39ad83b5c9fd7d05ccc7fd"
+          test "$(git -C site rev-parse 'HEAD~4^{tree}')" = "a3d40eee51eebfb6551dd64fbe3bc32e795705af"
+          test "$(git -C site rev-parse HEAD~5)" = "ee49835f07a9542394ef6ffdedec22640c4dfaed"
+          test "$(git -C site rev-parse 'HEAD~5^{tree}')" = "04b5c236e4940ad7f125bb9e61bfa7eb28718f26"
+          test "$(git -C site rev-parse HEAD~6)" = "c3c0f3cd979a4e71c7045ba28decb7fcd593e299"
           for baseline in 44341ecf619fb7ccf6b38d84c38b464129a3d972 2a3f20c2bfb8e5448c5b12ff73094bf8f388486a; do
             git -C site cat-file -e "${baseline}^{commit}" 2>/dev/null || { echo D05_SITE_HISTORY_MISSING; exit 1; }
             git -C site merge-base --is-ancestor "$baseline" HEAD || { echo D05_SITE_BASELINE_MISMATCH; exit 1; }
           done
           echo D05_SITE_HISTORY_PASS
-          test "$(git -C site rev-parse 'HEAD~1^{tree}')" = "2b6ad55899a6da70125b6f1d6fed7822a5e7ea18"
-          test "$(git -C site rev-parse HEAD~2)" = "1c2a0098b759f434078dbe1b64578b040984915e"
-          test "$(git -C site rev-parse 'HEAD~2^{tree}')" = "223227a5d3fe283cc058d865f8a56460575261b3"
-          test "$(git -C site rev-parse HEAD~3)" = "b5254e65ac8bc1ed6564a6131c6b72a78a75af72"
-          test "$(git -C site rev-parse 'HEAD~3^{tree}')" = "0e156330a26f2f0e4796222e2191fbe883d48e8b"
-          test "$(git -C site rev-parse HEAD~4)" = "fdf25955c37314cf0791db1c50379a3073fdd01e"
-          test "$(git -C site rev-parse 'HEAD~4^{tree}')" = "0ee44c8c154c33d48e4011adfc5255170be21650"
-          test "$(git -C site rev-parse HEAD~5)" = "30ec9934ed9d7eeaab5c906b6b507e69f1425229"
-          test "$(git -C site rev-parse 'HEAD~5^{tree}')" = "c2ac476176720da794ce0aa7461d423500707b28"
-          test "$(git -C site rev-parse HEAD~6)" = "680a7933aedfd6737e2a9f2608ac19aa31e74310"
-          test "$(git -C site rev-parse 'HEAD~6^{tree}')" = "df7f24a3de7f42836852f13f83835ec208a0400b"
-          test "$(git -C site rev-parse HEAD~7)" = "13165d6a58744638da1ccc192d53cfd36f8870d5"
-          test "$(git -C site rev-parse 'HEAD~7^{tree}')" = "81a6029cef9bc70545978d43844c69e1ec799d82"
-          test "$(git -C site rev-parse HEAD~8)" = "c8c4c47e40d7c5219ab0a589beffcd2e5fa74cbd"
-          test "$(git -C site rev-parse 'HEAD~8^{tree}')" = "ef71f9a208741ed16c06a15e924ee723e1818a93"
-          test "$(git -C site rev-parse HEAD~9)" = "5ecaf89c9dce545e18c3b74ebc5bd86ed7c44293"
-          test "$(git -C site rev-parse 'HEAD~9^{tree}')" = "08aa2223717cf979d526eded5e1729e9b1ab7c75"
-          test "$(git -C site rev-parse HEAD~10)" = "6477e83f0dafddc65e51e504fa397e73f71cb400"
-          test "$(git -C site rev-parse 'HEAD~10^{tree}')" = "6a8fbacf3cf03c6b7a1b7da7dd5beb3ef91d4985"
-          test "$(git -C site rev-parse HEAD~11)" = "51a044bd80d994c63138b964f12bb78a569e8573"
-          test "$(git -C site rev-parse 'HEAD~11^{tree}')" = "61d236ed36072aebde4eb8b6fe9de2d519dd0508"
-          test "$(git -C site rev-parse HEAD~12)" = "380386bb221ab6096c6dfb30e1e530b355f71821"
-          test "$(git -C site rev-parse 'HEAD~12^{tree}')" = "36c18fd4a5c24567849952b2b9851d6b19a053b3"
-          test "$(git -C site rev-parse HEAD~13)" = "078c150f899bbf9b4b2c70342fbcc3112698dd01"
-          test "$(git -C site rev-parse 'HEAD~13^{tree}')" = "0533f13c2b15b0cc867c2f0bf291b6abcfb05468"
-          test "$(git -C site rev-parse HEAD~14)" = "6b72e762f565f7ace2663be03ddd10c5fbd3b2e2"
-          test "$(git -C site rev-parse 'HEAD~14^{tree}')" = "df08ff07bccc9f98585061d7e4b512bef8c9b959"
-          test "$(git -C site rev-parse HEAD~15)" = "c38a773c3770e82f4176056c7d78d0c628c0d163"
-          test "$(git -C site rev-parse 'HEAD~15^{tree}')" = "c326c73cb97b7eef8eb0064ecb505e3ded2b66bc"
-          test "$(git -C site rev-parse HEAD~16)" = "c40b01af61d3276d790986744d2f1a7d69918fe9"
-          test "$(git -C site rev-parse 'HEAD~16^{tree}')" = "344d225c1178f93be822671c30b90f6d10ad0514"
-          test "$(git -C site rev-parse HEAD~17)" = "a2250d3a13b30a3978d0030522a1d7804295d654"
-          test "$(git -C site rev-parse 'HEAD~17^{tree}')" = "81dd11f8983ef6548b8a001036d3bb79ba5f1642"
-          test "$(git -C site rev-parse HEAD~18)" = "1838810656e00698087ffc2b957bb2ef23a71872"
-          test "$(git -C site rev-parse 'HEAD~18^{tree}')" = "419b3c7bf06f8a11d7b6d98d4f2634e33a73b817"
-          test "$(git -C site rev-parse HEAD~19)" = "0d59d5cbaddb69d7e0137425bb5957f26303209d"
-          test "$(git -C site rev-parse 'HEAD~19^{tree}')" = "56b78d0a7552c3151322a72577dfecfdb0530c85"
-          test "$(git -C site rev-parse HEAD~20)" = "5a295d4a97b081a568978f6437bfb3ae66388886"
-          test "$(git -C site rev-parse 'HEAD~20^{tree}')" = "4e52a6c7007ad754478ff3f060090f6967d51ce2"
-          test "$(git -C site rev-parse HEAD~21)" = "94fce62fddbf15ffa6a26271fe4429b877124ae0"
-          test "$(git -C site rev-parse 'HEAD~21^{tree}')" = "a37360e506561aa97840ef5b7f47bb92ac586e1d"
-          test "$(git -C site rev-parse HEAD~22)" = "e6dcc3df9c87c109fc6d1bc6483472a389879cd0"
-          test "$(git -C site rev-parse 'HEAD~22^{tree}')" = "7e7e1c0a2c3b477f5d24791d75589f45c7053347"
-          test "$(git -C site rev-parse HEAD~23)" = "7197e34771593224c01648574b8cc5bb648e3514"
-          test "$(git -C site rev-parse 'HEAD~23^{tree}')" = "eec5e65903214619fb1b60e0cd98b395ac127c13"
-          test "$(git -C site rev-parse HEAD~24)" = "b03e81d9dc42c7261b3acd266cf149804c1aaa69"
-          test "$(git -C site rev-parse 'HEAD~24^{tree}')" = "85ed53928e85d56b88d32b6fda7ed83764d39ae3"
-          test "$(git -C site rev-parse HEAD~25)" = "fbf18eb9d8f5948c7be93b649c085fe54f5bf1cb"
-          test "$(git -C site rev-parse 'HEAD~25^{tree}')" = "fbb46069ea68afe8e4e7b87c395e95c843d736bf"
-          test "$(git -C site rev-parse HEAD~26)" = "12e3670ed6053d7c2069a8168e3d475afafd9ead"
-          test "$(git -C site rev-parse 'HEAD~26^{tree}')" = "88a17cce091a509b4292dc2d903e99f5679be77a"
-          test "$(git -C site rev-parse HEAD~27)" = "f57aecc4558c84beb7cc83afdf3bb4c57a4d1a69"
-          test "$(git -C site rev-parse 'HEAD~27^{tree}')" = "99c862bd4b47c111ebf4c946603d95bd91d13800"
-          test "$(git -C site rev-parse HEAD~28)" = "570c30039940499e651f0048bc6cb9879b9aaa9e"
-          test "$(git -C site rev-parse 'HEAD~28^{tree}')" = "ccf6cef540f99757a4737e57dfa5ba222051a8d6"
-          test "$(git -C site rev-parse HEAD~29)" = "b7071230327d9f206fc9e6bdbfd9918180f7f274"
-          test "$(git -C site rev-parse 'HEAD~29^{tree}')" = "3ea265dda09b47b63293c70db84e15d2cbba694c"
-          test "$(git -C site rev-parse HEAD~30)" = "d8c4942f81c0cbef1d9a06e364898ef609515cdc"
-          test "$(git -C site rev-parse 'HEAD~30^{tree}')" = "29adbd941b437835c618a24e2bfa46fd376257a4"
-          test "$(git -C site rev-parse HEAD~31)" = "fc50c422497bf76f2730ee1786c918390a8634dc"
-          test "$(git -C site rev-parse 'HEAD~31^{tree}')" = "77d3f13845d718b04efc4396232e1de2de2390a9"
-          test "$(git -C site rev-parse HEAD~32)" = "aedf70a6a7b1d108d2a36edc8247ab43bf82fe9d"
-          test "$(git -C site rev-parse 'HEAD~32^{tree}')" = "942ff7927b79b0f5b5d4bb1b52d2a327449c6592"
-          test "$(git -C site rev-parse HEAD~33)" = "aef824f46f39d94c064702ccc4d11175c79aa845"
-          test "$(git -C site rev-parse 'HEAD~33^{tree}')" = "f3153a541766ea01b33c384b8717f6ba3b54e58d"
-          test "$(git -C site rev-parse HEAD~34)" = "d172e16189db0ddf9b80d41c478b25bb3ba540eb"
-          test "$(git -C site rev-parse 'HEAD~34^{tree}')" = "91fdcdea172d2e7eaab3402fc055a72b750252e3"
-          test "$(git -C site rev-parse HEAD~35)" = "cf83719884abba7c4fa6cb3e72fd1452666e100d"
-          test "$(git -C site rev-parse 'HEAD~35^{tree}')" = "b50b012e010f16c0746e08c4c4447007de192fd2"
-          test "$(git -C site rev-parse HEAD~36)" = "e40d2c40af73025214345951f2ab2f3fa43af3a8"
-          test "$(git -C site rev-parse 'HEAD~36^{tree}')" = "28734e3d0379b85602a16f09caccc1db5accf87a"
-          test "$(git -C site rev-parse HEAD~37)" = "822f875d2ae2634c69e178acfe63eb9e0be14935"
-          test "$(git -C site rev-parse 'HEAD~37^{tree}')" = "4bfda703fb470b86353899de2e6e78a3e1730eed"
-          test "$(git -C site rev-parse HEAD~38)" = "c9cf27b6566071402d42732813235c6abec2239e"
-          test "$(git -C site rev-parse 'HEAD~38^{tree}')" = "6bfa845d18cfbdb8978e164b9976c38407c094cc"
-          test "$(git -C site rev-parse HEAD~39)" = "fd239eb01d6ca3e08321d9eccbe8b61f97c6d0ae"
-          test "$(git -C site rev-parse 'HEAD~39^{tree}')" = "8bec29ecf1faad317d87fa1dc9f35ccca5a64494"
-          test "$(git -C site rev-parse HEAD~40)" = "a164e54160db0f08725619b66a57d6aaab53a919"
-          test "$(git -C site rev-parse 'HEAD~40^{tree}')" = "e1aa8826138475d0dae2b80d1fa0284b0703e711"
-          test "$(git -C site rev-parse HEAD~41)" = "47eedcd428deaab7ddc66be7ad22c1b68ef30ce9"
-          test "$(git -C site rev-parse 'HEAD~41^{tree}')" = "3477107542b644394dc96d702bc5b8b8c6a73f40"
-          test "$(git -C site rev-parse HEAD~42)" = "46b3796ad8bbf1ba2899a37672e263a6e710fbe3"
-          test "$(git -C site rev-parse 'HEAD~42^{tree}')" = "f51fe3634e1a17b9712ebe32d5a22c13f68cad17"
-          test "$(git -C site rev-parse HEAD~43)" = "3cab0299005d556f68a99ea0ba53e14b095e409b"
-          test "$(git -C site rev-parse 'HEAD~43^{tree}')" = "d152baddcad3344d631aa393e551151545489c8e"
-          test "$(git -C site rev-parse HEAD~44)" = "cf05823d3fb227b7f34b93f5deec7f897efe8842"
-          test "$(git -C site rev-parse 'HEAD~44^{tree}')" = "584f981296dcf75a32a5a16fd9e7e0d531fa6ac8"
-          test "$(git -C site rev-parse HEAD~45)" = "f30d08e5ee230851182357bcb256950471444c80"
-          test "$(git -C site rev-parse 'HEAD~45^{tree}')" = "77a4b0b8d9f7541cf3a115a67d4cae1a0f6125e2"
-          test "$(git -C site rev-parse HEAD~46)" = "a63c173b848bbfb6c719e1c4697a214e81a6d556"
-          test "$(git -C site rev-parse 'HEAD~46^{tree}')" = "9081cd1ea51302091f9286333cca345d35cbb071"
-          test "$(git -C site rev-parse HEAD~47)" = "d131dabbc838205b90564e78078405bfaf80b890"
-          test "$(git -C site rev-parse 'HEAD~47^{tree}')" = "056dbc05d84c4d405c2eb1a351369ad642f10631"
-          test "$(git -C site rev-parse HEAD~48)" = "e6447ed77ff950234965b00a576ec1a225b61de7"
-          test "$(git -C site rev-parse 'HEAD~48^{tree}')" = "d3dac93170a997cc49c5d734d7c4e11a4d90b2ef"
+          test "$(git -C site rev-parse 'HEAD~6^{tree}')" = "2b6ad55899a6da70125b6f1d6fed7822a5e7ea18"
+          test "$(git -C site rev-parse HEAD~7)" = "1c2a0098b759f434078dbe1b64578b040984915e"
+          test "$(git -C site rev-parse 'HEAD~7^{tree}')" = "223227a5d3fe283cc058d865f8a56460575261b3"
+          test "$(git -C site rev-parse HEAD~8)" = "b5254e65ac8bc1ed6564a6131c6b72a78a75af72"
+          test "$(git -C site rev-parse 'HEAD~8^{tree}')" = "0e156330a26f2f0e4796222e2191fbe883d48e8b"
+          test "$(git -C site rev-parse HEAD~9)" = "fdf25955c37314cf0791db1c50379a3073fdd01e"
+          test "$(git -C site rev-parse 'HEAD~9^{tree}')" = "0ee44c8c154c33d48e4011adfc5255170be21650"
+          test "$(git -C site rev-parse HEAD~10)" = "30ec9934ed9d7eeaab5c906b6b507e69f1425229"
+          test "$(git -C site rev-parse 'HEAD~10^{tree}')" = "c2ac476176720da794ce0aa7461d423500707b28"
+          test "$(git -C site rev-parse HEAD~11)" = "680a7933aedfd6737e2a9f2608ac19aa31e74310"
+          test "$(git -C site rev-parse 'HEAD~11^{tree}')" = "df7f24a3de7f42836852f13f83835ec208a0400b"
+          test "$(git -C site rev-parse HEAD~12)" = "13165d6a58744638da1ccc192d53cfd36f8870d5"
+          test "$(git -C site rev-parse 'HEAD~12^{tree}')" = "81a6029cef9bc70545978d43844c69e1ec799d82"
+          test "$(git -C site rev-parse HEAD~13)" = "c8c4c47e40d7c5219ab0a589beffcd2e5fa74cbd"
+          test "$(git -C site rev-parse 'HEAD~13^{tree}')" = "ef71f9a208741ed16c06a15e924ee723e1818a93"
+          test "$(git -C site rev-parse HEAD~14)" = "5ecaf89c9dce545e18c3b74ebc5bd86ed7c44293"
+          test "$(git -C site rev-parse 'HEAD~14^{tree}')" = "08aa2223717cf979d526eded5e1729e9b1ab7c75"
+          test "$(git -C site rev-parse HEAD~15)" = "6477e83f0dafddc65e51e504fa397e73f71cb400"
+          test "$(git -C site rev-parse 'HEAD~15^{tree}')" = "6a8fbacf3cf03c6b7a1b7da7dd5beb3ef91d4985"
+          test "$(git -C site rev-parse HEAD~16)" = "51a044bd80d994c63138b964f12bb78a569e8573"
+          test "$(git -C site rev-parse 'HEAD~16^{tree}')" = "61d236ed36072aebde4eb8b6fe9de2d519dd0508"
+          test "$(git -C site rev-parse HEAD~17)" = "380386bb221ab6096c6dfb30e1e530b355f71821"
+          test "$(git -C site rev-parse 'HEAD~17^{tree}')" = "36c18fd4a5c24567849952b2b9851d6b19a053b3"
+          test "$(git -C site rev-parse HEAD~18)" = "078c150f899bbf9b4b2c70342fbcc3112698dd01"
+          test "$(git -C site rev-parse 'HEAD~18^{tree}')" = "0533f13c2b15b0cc867c2f0bf291b6abcfb05468"
+          test "$(git -C site rev-parse HEAD~19)" = "6b72e762f565f7ace2663be03ddd10c5fbd3b2e2"
+          test "$(git -C site rev-parse 'HEAD~19^{tree}')" = "df08ff07bccc9f98585061d7e4b512bef8c9b959"
+          test "$(git -C site rev-parse HEAD~20)" = "c38a773c3770e82f4176056c7d78d0c628c0d163"
+          test "$(git -C site rev-parse 'HEAD~20^{tree}')" = "c326c73cb97b7eef8eb0064ecb505e3ded2b66bc"
+          test "$(git -C site rev-parse HEAD~21)" = "c40b01af61d3276d790986744d2f1a7d69918fe9"
+          test "$(git -C site rev-parse 'HEAD~21^{tree}')" = "344d225c1178f93be822671c30b90f6d10ad0514"
+          test "$(git -C site rev-parse HEAD~22)" = "a2250d3a13b30a3978d0030522a1d7804295d654"
+          test "$(git -C site rev-parse 'HEAD~22^{tree}')" = "81dd11f8983ef6548b8a001036d3bb79ba5f1642"
+          test "$(git -C site rev-parse HEAD~23)" = "1838810656e00698087ffc2b957bb2ef23a71872"
+          test "$(git -C site rev-parse 'HEAD~23^{tree}')" = "419b3c7bf06f8a11d7b6d98d4f2634e33a73b817"
+          test "$(git -C site rev-parse HEAD~24)" = "0d59d5cbaddb69d7e0137425bb5957f26303209d"
+          test "$(git -C site rev-parse 'HEAD~24^{tree}')" = "56b78d0a7552c3151322a72577dfecfdb0530c85"
+          test "$(git -C site rev-parse HEAD~25)" = "5a295d4a97b081a568978f6437bfb3ae66388886"
+          test "$(git -C site rev-parse 'HEAD~25^{tree}')" = "4e52a6c7007ad754478ff3f060090f6967d51ce2"
+          test "$(git -C site rev-parse HEAD~26)" = "94fce62fddbf15ffa6a26271fe4429b877124ae0"
+          test "$(git -C site rev-parse 'HEAD~26^{tree}')" = "a37360e506561aa97840ef5b7f47bb92ac586e1d"
+          test "$(git -C site rev-parse HEAD~27)" = "e6dcc3df9c87c109fc6d1bc6483472a389879cd0"
+          test "$(git -C site rev-parse 'HEAD~27^{tree}')" = "7e7e1c0a2c3b477f5d24791d75589f45c7053347"
+          test "$(git -C site rev-parse HEAD~28)" = "7197e34771593224c01648574b8cc5bb648e3514"
+          test "$(git -C site rev-parse 'HEAD~28^{tree}')" = "eec5e65903214619fb1b60e0cd98b395ac127c13"
+          test "$(git -C site rev-parse HEAD~29)" = "b03e81d9dc42c7261b3acd266cf149804c1aaa69"
+          test "$(git -C site rev-parse 'HEAD~29^{tree}')" = "85ed53928e85d56b88d32b6fda7ed83764d39ae3"
+          test "$(git -C site rev-parse HEAD~30)" = "fbf18eb9d8f5948c7be93b649c085fe54f5bf1cb"
+          test "$(git -C site rev-parse 'HEAD~30^{tree}')" = "fbb46069ea68afe8e4e7b87c395e95c843d736bf"
+          test "$(git -C site rev-parse HEAD~31)" = "12e3670ed6053d7c2069a8168e3d475afafd9ead"
+          test "$(git -C site rev-parse 'HEAD~31^{tree}')" = "88a17cce091a509b4292dc2d903e99f5679be77a"
+          test "$(git -C site rev-parse HEAD~32)" = "f57aecc4558c84beb7cc83afdf3bb4c57a4d1a69"
+          test "$(git -C site rev-parse 'HEAD~32^{tree}')" = "99c862bd4b47c111ebf4c946603d95bd91d13800"
+          test "$(git -C site rev-parse HEAD~33)" = "570c30039940499e651f0048bc6cb9879b9aaa9e"
+          test "$(git -C site rev-parse 'HEAD~33^{tree}')" = "ccf6cef540f99757a4737e57dfa5ba222051a8d6"
+          test "$(git -C site rev-parse HEAD~34)" = "b7071230327d9f206fc9e6bdbfd9918180f7f274"
+          test "$(git -C site rev-parse 'HEAD~34^{tree}')" = "3ea265dda09b47b63293c70db84e15d2cbba694c"
+          test "$(git -C site rev-parse HEAD~35)" = "d8c4942f81c0cbef1d9a06e364898ef609515cdc"
+          test "$(git -C site rev-parse 'HEAD~35^{tree}')" = "29adbd941b437835c618a24e2bfa46fd376257a4"
+          test "$(git -C site rev-parse HEAD~36)" = "fc50c422497bf76f2730ee1786c918390a8634dc"
+          test "$(git -C site rev-parse 'HEAD~36^{tree}')" = "77d3f13845d718b04efc4396232e1de2de2390a9"
+          test "$(git -C site rev-parse HEAD~37)" = "aedf70a6a7b1d108d2a36edc8247ab43bf82fe9d"
+          test "$(git -C site rev-parse 'HEAD~37^{tree}')" = "942ff7927b79b0f5b5d4bb1b52d2a327449c6592"
+          test "$(git -C site rev-parse HEAD~38)" = "aef824f46f39d94c064702ccc4d11175c79aa845"
+          test "$(git -C site rev-parse 'HEAD~38^{tree}')" = "f3153a541766ea01b33c384b8717f6ba3b54e58d"
+          test "$(git -C site rev-parse HEAD~39)" = "d172e16189db0ddf9b80d41c478b25bb3ba540eb"
+          test "$(git -C site rev-parse 'HEAD~39^{tree}')" = "91fdcdea172d2e7eaab3402fc055a72b750252e3"
+          test "$(git -C site rev-parse HEAD~40)" = "cf83719884abba7c4fa6cb3e72fd1452666e100d"
+          test "$(git -C site rev-parse 'HEAD~40^{tree}')" = "b50b012e010f16c0746e08c4c4447007de192fd2"
+          test "$(git -C site rev-parse HEAD~41)" = "e40d2c40af73025214345951f2ab2f3fa43af3a8"
+          test "$(git -C site rev-parse 'HEAD~41^{tree}')" = "28734e3d0379b85602a16f09caccc1db5accf87a"
+          test "$(git -C site rev-parse HEAD~42)" = "822f875d2ae2634c69e178acfe63eb9e0be14935"
+          test "$(git -C site rev-parse 'HEAD~42^{tree}')" = "4bfda703fb470b86353899de2e6e78a3e1730eed"
+          test "$(git -C site rev-parse HEAD~43)" = "c9cf27b6566071402d42732813235c6abec2239e"
+          test "$(git -C site rev-parse 'HEAD~43^{tree}')" = "6bfa845d18cfbdb8978e164b9976c38407c094cc"
+          test "$(git -C site rev-parse HEAD~44)" = "fd239eb01d6ca3e08321d9eccbe8b61f97c6d0ae"
+          test "$(git -C site rev-parse 'HEAD~44^{tree}')" = "8bec29ecf1faad317d87fa1dc9f35ccca5a64494"
+          test "$(git -C site rev-parse HEAD~45)" = "a164e54160db0f08725619b66a57d6aaab53a919"
+          test "$(git -C site rev-parse 'HEAD~45^{tree}')" = "e1aa8826138475d0dae2b80d1fa0284b0703e711"
+          test "$(git -C site rev-parse HEAD~46)" = "47eedcd428deaab7ddc66be7ad22c1b68ef30ce9"
+          test "$(git -C site rev-parse 'HEAD~46^{tree}')" = "3477107542b644394dc96d702bc5b8b8c6a73f40"
+          test "$(git -C site rev-parse HEAD~47)" = "46b3796ad8bbf1ba2899a37672e263a6e710fbe3"
+          test "$(git -C site rev-parse 'HEAD~47^{tree}')" = "f51fe3634e1a17b9712ebe32d5a22c13f68cad17"
+          test "$(git -C site rev-parse HEAD~48)" = "3cab0299005d556f68a99ea0ba53e14b095e409b"
+          test "$(git -C site rev-parse 'HEAD~48^{tree}')" = "d152baddcad3344d631aa393e551151545489c8e"
+          test "$(git -C site rev-parse HEAD~49)" = "cf05823d3fb227b7f34b93f5deec7f897efe8842"
+          test "$(git -C site rev-parse 'HEAD~49^{tree}')" = "584f981296dcf75a32a5a16fd9e7e0d531fa6ac8"
+          test "$(git -C site rev-parse HEAD~50)" = "f30d08e5ee230851182357bcb256950471444c80"
+          test "$(git -C site rev-parse 'HEAD~50^{tree}')" = "77a4b0b8d9f7541cf3a115a67d4cae1a0f6125e2"
+          test "$(git -C site rev-parse HEAD~51)" = "a63c173b848bbfb6c719e1c4697a214e81a6d556"
+          test "$(git -C site rev-parse 'HEAD~51^{tree}')" = "9081cd1ea51302091f9286333cca345d35cbb071"
+          test "$(git -C site rev-parse HEAD~52)" = "d131dabbc838205b90564e78078405bfaf80b890"
+          test "$(git -C site rev-parse 'HEAD~52^{tree}')" = "056dbc05d84c4d405c2eb1a351369ad642f10631"
+          test "$(git -C site rev-parse HEAD~53)" = "e6447ed77ff950234965b00a576ec1a225b61de7"
+          test "$(git -C site rev-parse 'HEAD~53^{tree}')" = "d3dac93170a997cc49c5d734d7c4e11a4d90b2ef"
           test "$(git -C domain rev-parse HEAD)" = "a0d857e7cd312b9b8953722318cb1e50a8b3bade"
           test "$(git -C domain rev-parse 'HEAD^{tree}')" = "9ee50271b05c85cfad56607ada4acdd54ec2038f"
           test "$(git -C assistant rev-parse HEAD)" = "c9d83058f0b84f150379038819f3db7c680ce537"
@@ -193,9 +203,11 @@ jobs:
           import subprocess,json
           def git(repo,*args):
               return subprocess.check_output(["git","-C",repo,*args],text=True).strip()
-          expected=set(["docs/product/PRODUCTION_BASIS_INTEGRATION_2026_12_03_RU.md","docs/product/PRODUCTION_COOPERATION_DESK_2026_12_03_RU.md","docs/product/PRODUCTION_COOPERATION_FACTS_2026_12_03_RU.md","docs/product/PRODUCTION_EXECUTION_DESK_2026_12_03_RU.md","docs/product/PRODUCTION_MATERIALS_DESK_2026_12_03_RU.md","docs/product/PRODUCTION_QUALITY_DESK_2026_12_03_RU.md","docs/product/PRODUCTION_RESOURCE_DESK_2026_12_03_RU.md","docs/product/PRODUCTION_WORKSPACE_REORGANIZATION_2026_12_03_RU.md","public/assets/cehovod-assistant-skills.json","runtime/t3-platform/0.4.0/domain-skills.json","scripts/cehovod-assistant-skills.test.mjs","scripts/d05-first-use-real-kernel-witness.mjs","scripts/d05-management-ui-witness.ts","scripts/site-owned-chrome.mjs","scripts/site-owned-chrome.test.mjs","scripts/stage-cehovod-host.mjs","src/components/home/StartOrderCTA.tsx","src/components/order/OrderPassportHeader.tsx","src/components/site/Header.tsx","src/data/navigation.ts","src/host/CehovodAllocationPortfolioSummary.tsx","src/host/CehovodCapacityPanel.tsx","src/host/CehovodCooperationFactEditor.tsx","src/host/CehovodCostAllocationPreview.tsx","src/host/CehovodDispatchQueue.deadlines.test.tsx","src/host/CehovodDispatchQueue.tsx","src/host/CehovodDispatchQueue.ui-regression.test.ts","src/host/CehovodDomainLifecycle.ts","src/host/CehovodFulfillmentPortfolioSummary.tsx","src/host/CehovodFulfillmentReview.tsx","src/host/CehovodHostApp.tsx","src/host/CehovodHostApp.ui-regression.test.ts","src/host/CehovodMaterialNeedsPanel.tsx","src/host/CehovodProductionCooperationPanel.tsx","src/host/CehovodProductionEconomicsPanel.tsx","src/host/CehovodProductionExecutionPanel.tsx","src/host/CehovodProductionHistoryPanel.tsx","src/host/CehovodProductionMaterialsPanel.tsx","src/host/CehovodProductionQualityPanel.tsx","src/host/CehovodProductionResourcesPanel.tsx","src/host/CehovodRealizationOverview.tsx","src/host/cooperation-fact-editor.test.ts","src/host/dispatch-material-needs.test.ts","src/host/dispatch-program-commitments.test.ts","src/host/dispatch-queue.test.ts","src/host/dispatch-queue.ts","src/host/dispatch-work-plan.test.ts","src/host/draft-kernel-handoff.test.ts","src/host/draft-kernel-handoff.ts","src/host/fulfillment-registration-errors.ts","src/host/fulfillment-registration-form.test.ts","src/host/fulfillment-registration-form.ts","src/host/native-port.ts","src/host/operation-draft-actions.ts","src/host/order-related-stages.test.ts","src/host/order-related-stages.ts","src/host/production-cooperation-overview.ts","src/host/production-cost-allocation-port.test.ts","src/host/production-cost-allocation-port.ts","src/host/production-cost-readback.ts","src/host/production-economics-readback.ts","src/host/production-fulfillment-port.test.ts","src/host/production-fulfillment-port.ts","src/host/production-material-overview.ts","src/host/production-operation-overview.ts","src/host/production-progress.ts","src/host/production-quality-overview.ts","src/host/production-request.test.ts","src/host/production-request.ts","src/host/production-resource-overview.ts","src/host/workspace-overview.test.ts","src/host/workspace-overview.ts","src/lib/capacity-finance.test.ts","src/lib/capacity-finance.ts","src/lib/cooperation-facts.test.ts","src/lib/cooperation-facts.ts","src/lib/iwps/inventory.generated.md","src/lib/iwps/object-types.ts","src/lib/iwps/registry-snapshot.generated.json","src/lib/iwps/schemas/index.ts","src/lib/iwps/schemas/production-cost-allocation.schema.json","src/lib/iwps/schemas/production-fulfillment-fact.schema.json","src/lib/iwps/schemas/production-input-draft.schema.json","src/lib/object-type-contract.test.ts","src/lib/operation-execution.ts","src/lib/order-readiness.test.ts","src/lib/order-readiness.ts","src/lib/order-route.test.ts","src/lib/order-route.ts","src/lib/production-allocation-portfolio.test.ts","src/lib/production-allocation-portfolio.ts","src/lib/production-basis-labels.ts","src/lib/production-basis.test.ts","src/lib/production-basis.ts","src/lib/production-cost-allocation-result.test.ts","src/lib/production-cost-allocation-result.ts","src/lib/production-cost-allocation-review.test.ts","src/lib/production-cost-allocation-review.ts","src/lib/production-cost-allocation.test.ts","src/lib/production-cost-allocation.ts","src/lib/production-cost-readback.ts","src/lib/production-economics.test.ts","src/lib/production-economics.ts","src/lib/production-fulfillment-portfolio.test.ts","src/lib/production-fulfillment-portfolio.ts","src/lib/production-fulfillment-result.test.ts","src/lib/production-fulfillment-result.ts","src/lib/production-fulfillment.test.ts","src/lib/production-fulfillment.ts","src/lib/production-input-draft.test.ts","src/lib/production-input-draft.ts","src/lib/production-order.test.ts","src/lib/production-order.ts","src/lib/production-realization.test.ts","src/lib/production-realization.ts","src/lib/temporary-workspace.ts","src/lib/version-manifest.ts","src/routes/index.tsx","src/routes/workspace.tsx","src/routes/zakaz-v-ceh.tsx","src/routes/zakaz-v-ceh.ui-regression.test.ts","t2-site-module/cehovod/commands.ts","t2-site-module/cehovod/manifest.json","t2-site-module/cehovod/operation-baseline.ts","t2-site-module/cehovod/operation-command.ts","t2-site-module/cehovod/production-request-evidence.ts","t2-site-module/cehovod/result-contract.ts","t2-site-module/cehovod/site-host-port.ts","t2-site-module/cehovod/vendor/cehovod-lifecycle.d.ts"])
+          expected=set(["AGENTS.md","docs/product/PRODUCTION_BASIS_INTEGRATION_2026_12_03_RU.md","docs/product/PRODUCTION_COOPERATION_DESK_2026_12_03_RU.md","docs/product/PRODUCTION_COOPERATION_FACTS_2026_12_03_RU.md","docs/product/PRODUCTION_EXECUTION_DESK_2026_12_03_RU.md","docs/product/PRODUCTION_MATERIALS_DESK_2026_12_03_RU.md","docs/product/PRODUCTION_QUALITY_DESK_2026_12_03_RU.md","docs/product/PRODUCTION_RESOURCE_DESK_2026_12_03_RU.md","docs/product/PRODUCTION_WORKSPACE_REORGANIZATION_2026_12_03_RU.md","public/.htaccess","public/assets/cehovod-assistant-skills.json","public/llms.txt","runtime/t3-platform/0.4.0/domain-skills.json","scripts/cehovod-assistant-skills.test.mjs","scripts/check-htaccess.ts","scripts/check-material-pages.ts","scripts/check-order-preparation-browser.ts","scripts/check-release-performance.ts","scripts/d05-first-use-real-kernel-witness.mjs","scripts/d05-management-ui-witness.ts","scripts/site-owned-chrome.mjs","scripts/site-owned-chrome.test.mjs","scripts/stage-cehovod-host.mjs","src/components/brand/LocalModeIndicator.tsx","src/components/home/LocalLoopBlock.tsx","src/components/home/StartOrderCTA.tsx","src/components/order/OrderPassportHeader.tsx","src/components/site/Footer.tsx","src/components/site/Header.tsx","src/data/navigation.ts","src/host/CehovodAllocationPortfolioSummary.tsx","src/host/CehovodCapacityPanel.tsx","src/host/CehovodCooperationFactEditor.tsx","src/host/CehovodCostAllocationPreview.tsx","src/host/CehovodDispatchQueue.deadlines.test.tsx","src/host/CehovodDispatchQueue.tsx","src/host/CehovodDispatchQueue.ui-regression.test.ts","src/host/CehovodDomainLifecycle.ts","src/host/CehovodFulfillmentPortfolioSummary.tsx","src/host/CehovodFulfillmentReview.tsx","src/host/CehovodHostApp.tsx","src/host/CehovodHostApp.ui-regression.test.ts","src/host/CehovodMaterialNeedsPanel.tsx","src/host/CehovodProductionCooperationPanel.tsx","src/host/CehovodProductionEconomicsPanel.tsx","src/host/CehovodProductionExecutionPanel.tsx","src/host/CehovodProductionHistoryPanel.tsx","src/host/CehovodProductionMaterialsPanel.tsx","src/host/CehovodProductionQualityPanel.tsx","src/host/CehovodProductionResourcesPanel.tsx","src/host/CehovodRealizationOverview.tsx","src/host/cooperation-fact-editor.test.ts","src/host/dispatch-material-needs.test.ts","src/host/dispatch-program-commitments.test.ts","src/host/dispatch-queue.test.ts","src/host/dispatch-queue.ts","src/host/dispatch-work-plan.test.ts","src/host/draft-kernel-handoff.test.ts","src/host/draft-kernel-handoff.ts","src/host/fulfillment-registration-errors.ts","src/host/fulfillment-registration-form.test.ts","src/host/fulfillment-registration-form.ts","src/host/native-port.ts","src/host/operation-draft-actions.ts","src/host/order-related-stages.test.ts","src/host/order-related-stages.ts","src/host/production-cooperation-overview.ts","src/host/production-cost-allocation-port.test.ts","src/host/production-cost-allocation-port.ts","src/host/production-cost-readback.ts","src/host/production-economics-readback.ts","src/host/production-fulfillment-port.test.ts","src/host/production-fulfillment-port.ts","src/host/production-material-overview.ts","src/host/production-operation-overview.ts","src/host/production-progress.ts","src/host/production-quality-overview.ts","src/host/production-request.test.ts","src/host/production-request.ts","src/host/production-resource-overview.ts","src/host/workspace-overview.test.ts","src/host/workspace-overview.ts","src/lib/capacity-finance.test.ts","src/lib/capacity-finance.ts","src/lib/cooperation-facts.test.ts","src/lib/cooperation-facts.ts","src/lib/iwps/inventory.generated.md","src/lib/iwps/object-types.ts","src/lib/iwps/registry-snapshot.generated.json","src/lib/iwps/schemas/index.ts","src/lib/iwps/schemas/production-cost-allocation.schema.json","src/lib/iwps/schemas/production-fulfillment-fact.schema.json","src/lib/iwps/schemas/production-input-draft.schema.json","src/lib/object-type-contract.test.ts","src/lib/operation-execution.ts","src/lib/order-readiness.test.ts","src/lib/order-readiness.ts","src/lib/order-route.test.ts","src/lib/order-route.ts","src/lib/production-allocation-portfolio.test.ts","src/lib/production-allocation-portfolio.ts","src/lib/production-basis-labels.ts","src/lib/production-basis.test.ts","src/lib/production-basis.ts","src/lib/production-cost-allocation-result.test.ts","src/lib/production-cost-allocation-result.ts","src/lib/production-cost-allocation-review.test.ts","src/lib/production-cost-allocation-review.ts","src/lib/production-cost-allocation.test.ts","src/lib/production-cost-allocation.ts","src/lib/production-cost-readback.ts","src/lib/production-economics.test.ts","src/lib/production-economics.ts","src/lib/production-fulfillment-portfolio.test.ts","src/lib/production-fulfillment-portfolio.ts","src/lib/production-fulfillment-result.test.ts","src/lib/production-fulfillment-result.ts","src/lib/production-fulfillment.test.ts","src/lib/production-fulfillment.ts","src/lib/production-input-draft.test.ts","src/lib/production-input-draft.ts","src/lib/production-order.test.ts","src/lib/production-order.ts","src/lib/production-realization.test.ts","src/lib/production-realization.ts","src/lib/seo.test.ts","src/lib/seo.ts","src/lib/temporary-workspace.ts","src/lib/version-manifest.ts","src/routes/glossariy.$slug.tsx","src/routes/index.tsx","src/routes/metodika.tsx","src/routes/o-proekte.tsx","src/routes/privacy.tsx","src/routes/stati.$slug.tsx","src/routes/workspace.tsx","src/routes/zakaz-v-ceh.tsx","src/routes/zakaz-v-ceh.ui-regression.test.ts","src/site-routes.ts","t2-site-module/cehovod/commands.ts","t2-site-module/cehovod/manifest.json","t2-site-module/cehovod/operation-baseline.ts","t2-site-module/cehovod/operation-command.ts","t2-site-module/cehovod/production-request-evidence.ts","t2-site-module/cehovod/result-contract.ts","t2-site-module/cehovod/site-host-port.ts","t2-site-module/cehovod/vendor/cehovod-lifecycle.d.ts"])
           assert set(git("site","diff","--name-only","--no-renames","e6447ed77ff950234965b00a576ec1a225b61de7","HEAD").splitlines())==expected
-          assert set(git("site","diff","--name-only","--no-renames","HEAD~1","HEAD").splitlines())==set(["scripts/d05-first-use-real-kernel-witness.mjs","src/host/CehovodFulfillmentReview.tsx","src/host/CehovodProductionEconomicsPanel.tsx","src/host/fulfillment-registration-form.test.ts","src/host/fulfillment-registration-form.ts"])
+          assert set(git("site","diff","--name-only","--no-renames","HEAD~6","HEAD~5").splitlines())==set(["scripts/d05-first-use-real-kernel-witness.mjs","src/host/CehovodFulfillmentReview.tsx","src/host/CehovodProductionEconomicsPanel.tsx","src/host/fulfillment-registration-form.test.ts","src/host/fulfillment-registration-form.ts"])
+          assert set(git("site","diff","--name-only","--no-renames","ee49835f07a9542394ef6ffdedec22640c4dfaed","HEAD").splitlines())==set(["AGENTS.md","public/.htaccess","public/llms.txt","scripts/check-htaccess.ts","scripts/check-material-pages.ts","scripts/check-order-preparation-browser.ts","scripts/check-release-performance.ts","scripts/site-owned-chrome.mjs","scripts/site-owned-chrome.test.mjs","src/components/brand/LocalModeIndicator.tsx","src/components/home/LocalLoopBlock.tsx","src/components/site/Footer.tsx","src/lib/seo.test.ts","src/lib/seo.ts","src/routes/glossariy.$slug.tsx","src/routes/metodika.tsx","src/routes/o-proekte.tsx","src/routes/privacy.tsx","src/routes/stati.$slug.tsx","src/routes/workspace.tsx","src/routes/zakaz-v-ceh.tsx","src/site-routes.ts"])
+          print("D05_ENGINEERING_AUDIT_EXACT_SCOPE=PASS")
           print("D05_FULFILLMENT_DRAFT_RETENTION_SCOPE=PASS")
           release=json.load(open("site/runtime/t3-platform/0.4.0/release.json"))
           assert release["sourceCommit"]=="55bce290ae6ae46504ce3952112d9ec80792b2a3"
@@ -248,6 +260,33 @@ jobs:
           assert.equal(r.head_sha,"7b122f9ddb5ae5a96b34903d0b19e7b49bcb943c");
           assert.equal(r.conclusion,"success");
           console.log("D05_QUALITY_COOPERATION_PREVIOUS_QUALIFICATION_PASS");
+          JS
+      - name: Audit locked npm dependencies without publishing raw reports
+        shell: bash
+        working-directory: site
+        run: |
+          set -euo pipefail
+          npm audit --package-lock-only --omit=dev --json >"$RUNNER_TEMP/d05-040-audit-production.json" 2>"$RUNNER_TEMP/d05-040-audit-production.log" || true
+          npm audit --package-lock-only --json >"$RUNNER_TEMP/d05-040-audit-all.json" 2>"$RUNNER_TEMP/d05-040-audit-all.log" || true
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          let blocked=false;
+          for(const scope of ["production","all"]){
+            try{
+              const data=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/d05-040-audit-"+scope+".json","utf8"));
+              const stats=data.metadata?.vulnerabilities;
+              if(data.error||!stats||!["info","low","moderate","high","critical","total"].every(k=>Number.isInteger(stats[k])))throw Error("AUDIT_INCOMPLETE");
+              console.log("D05_DEPENDENCY_AUDIT",JSON.stringify({scope,...stats}));
+              if(scope==="production"&&(stats.high>0||stats.critical>0))blocked=true;
+              for(const [name,entry] of Object.entries(data.vulnerabilities??{})){
+                if(/^(?:@[a-z0-9_.-]+\/)?[a-z0-9_.-]+$/i.test(name))console.log("D05_DEPENDENCY_FINDING",JSON.stringify({scope,package:name,severity:entry.severity,direct:entry.isDirect,fixAvailable:!!entry.fixAvailable}));
+              }
+            }catch{
+              console.log("D05_DEPENDENCY_AUDIT_UNAVAILABLE",scope);
+              blocked=true;
+            }
+          }
+          fs.writeFileSync(process.env.RUNNER_TEMP+"/d05-040-audit-gate.json",JSON.stringify({blocked}));
           JS
       - name: Install locked dependencies and normalize only edited surfaces
         shell: bash
@@ -409,6 +448,9 @@ jobs:
             const errors=rows.reduce((n,row)=>n+row.errorCount,0);
             const warnings=rows.reduce((n,row)=>n+row.warningCount,0);
             console.log("D05_PORTFOLIO_LINT_COUNTS "+JSON.stringify({errors,warnings}));
+            const warningRules={};
+            for(const row of rows)for(const m of row.messages.filter(m=>m.severity===1)){const k=m.ruleId??"unknown";warningRules[k]=(warningRules[k]??0)+1;}
+            console.log("D05_LINT_WARNING_RULES",JSON.stringify(warningRules));
             const grouped=new Map();
             const changed=new Set(["AGENTS.md","DEPLOYMENT.md","README.md","docs/product/ACTIVE_PLAN.md","docs/product/HOME_UX_NEXT_2026_11_29_RU.md","docs/product/PRODUCTION_USABILITY_AUDIT_2026_11_30_RU.md","ops/DOMAIN_STATE.md","public/assets/cehovod-theme.js","runtime/t3-platform/0.4.0/domain-skills.json","scripts/audit-cehovod-product.mjs","scripts/build-cehovod-entry.mjs","scripts/build-cehovod-entry.test.mjs","scripts/build-cehovod-t3-local-site.mjs","scripts/build-default-t3.test.mjs","scripts/cehovod-assistant-skills.mjs","scripts/cehovod-assistant-skills.test.mjs","scripts/cehovod-theme.test.mjs","scripts/check-order-preparation-browser.ts","scripts/check-program-revision-browser.ts","scripts/check-t3-corner-controls.ts","scripts/check-t3-dist-reproducibility.mjs","scripts/check-t3-retained-checkout.mjs","scripts/check-t3-retained-git.test.mjs","scripts/d05-first-use-real-kernel-witness.mjs","scripts/fixtures/cehovod-program-revision.html","scripts/fixtures/cehovod-program-revision.tsx","scripts/lib/cehovod-product-invocation.mjs","scripts/lib/cehovod-product-invocation.test.mjs","scripts/lib/dist-inventory.mjs","scripts/lib/dist-inventory.test.mjs","scripts/lib/publish-comments.mjs","scripts/lib/publish-comments.test.mjs","scripts/lib/retained-checkout-inputs.mjs","scripts/lib/retained-checkout-inputs.test.mjs","scripts/serve-cehovod-t2.mjs","scripts/serve-cehovod-t2.test.mjs","scripts/site-owned-chrome.mjs","scripts/site-owned-chrome.test.mjs","scripts/stage-cehovod-host.mjs","scripts/verify-pruned-ui.mjs","src/cases/cooperation-recovery-021/evaluate.test.ts","src/components/design/MaterialCoverageChart.tsx","src/components/design/OperationRouteChart.tsx","src/components/design/production-visual-model.test.ts","src/components/design/production-visual-model.ts","src/components/order/OrderPreparationOverviewPanel.tsx","src/components/order/OrderStatusPanel.tsx","src/components/site/Header.tsx","src/components/site/ThemeToggle.tsx","src/components/site/ToolLayout.tsx","src/components/site/useOrderToolContext.test.ts","src/components/site/useOrderToolContext.ts","src/components/ui/accordion.tsx","src/components/ui/alert-dialog.tsx","src/components/ui/alert.tsx","src/components/ui/aspect-ratio.tsx","src/components/ui/avatar.tsx","src/components/ui/breadcrumb.tsx","src/components/ui/calendar.tsx","src/components/ui/card.tsx","src/components/ui/carousel.tsx","src/components/ui/chart.tsx","src/components/ui/checkbox.tsx","src/components/ui/collapsible.tsx","src/components/ui/command.tsx","src/components/ui/context-menu.tsx","src/components/ui/drawer.tsx","src/components/ui/dropdown-menu.tsx","src/components/ui/form.tsx","src/components/ui/hover-card.tsx","src/components/ui/input-otp.tsx","src/components/ui/menubar.tsx","src/components/ui/navigation-menu.tsx","src/components/ui/pagination.tsx","src/components/ui/popover.tsx","src/components/ui/radio-group.tsx","src/components/ui/resizable.tsx","src/components/ui/scroll-area.tsx","src/components/ui/select.tsx","src/components/ui/sidebar.tsx","src/components/ui/slider.tsx","src/components/ui/sonner.tsx","src/components/ui/switch.tsx","src/components/ui/tabs.tsx","src/components/ui/toggle-group.tsx","src/host/CehovodAdmissionAuxiliarySummary.tsx","src/host/CehovodAdmissionEconomicsPanel.tsx","src/host/CehovodAdmissionPanel.tsx","src/host/CehovodAdmissionProgramPanel.tsx","src/host/CehovodCalendarExceptions.tsx","src/host/CehovodCapacityPanel.regression.test.ts","src/host/CehovodCapacityPanel.tsx","src/host/CehovodCashOrderEditor.tsx","src/host/CehovodCashPanel.tsx","src/host/CehovodCompletedProductionPanel.tsx","src/host/CehovodContinuityEditor.tsx","src/host/CehovodContractorExperience.test.tsx","src/host/CehovodContractorExperience.tsx","src/host/CehovodContractorOfferComparison.tsx","src/host/CehovodContractorRiskPanel.tsx","src/host/CehovodDefectPanel.tsx","src/host/CehovodDispatchQueue.tsx","src/host/CehovodDispatchQueue.ui-regression.test.ts","src/host/CehovodDomainLifecycle.ts","src/host/CehovodHostApp.tsx","src/host/CehovodHostApp.ui-regression.test.ts","src/host/CehovodManagementComparison.tsx","src/host/CehovodMaterialNeedsPanel.tsx","src/host/CehovodPlanFactView.test.tsx","src/host/CehovodPlanFactView.tsx","src/host/CehovodPreparedWorkPanel.tsx","src/host/CehovodProductionExperience.test.tsx","src/host/CehovodProductionExperience.tsx","src/host/CehovodProductionHistoryPanel.test.tsx","src/host/CehovodProductionHistoryPanel.tsx","src/host/CehovodProductionInputCheckpoint.tsx","src/host/CehovodProductionVisuals.tsx","src/host/CehovodProgramCommitmentsPanel.tsx","src/host/CehovodProgramCostsPanel.tsx","src/host/CehovodProgramRecoveryPanel.tsx","src/host/CehovodProgramRevisionPanel.tsx","src/host/CehovodQualityCooperationVisuals.tsx","src/host/CehovodResourceCalendarEditor.tsx","src/host/CehovodResourceDiagnosticPanel.tsx","src/host/CehovodReviewedRepeatPanel.tsx","src/host/CehovodSubcontractEditor.tsx","src/host/CehovodWorkRevisionPanel.tsx","src/host/capacity-admission-inputs.test.ts","src/host/capacity-admission-inputs.ts","src/host/capacity-calendar-drafts.test.ts","src/host/capacity-calendar-drafts.ts","src/host/capacity-cash-inputs.test.ts","src/host/capacity-cash-inputs.ts","src/host/capacity-date.ts","src/host/capacity-program-inputs.test.ts","src/host/capacity-program-inputs.ts","src/host/capacity-scenario-inputs.test.ts","src/host/capacity-scenario-inputs.ts","src/host/capacity-visuals.test.ts","src/host/capacity-visuals.ts","src/host/dispatch-admission.test.ts","src/host/dispatch-admission.ts","src/host/dispatch-capacity.test.ts","src/host/dispatch-capacity.ts","src/host/dispatch-contractor-risk.test.ts","src/host/dispatch-contractor-risk.ts","src/host/dispatch-program-commitments.test.ts","src/host/dispatch-program-commitments.ts","src/host/dispatch-program-costs.ts","src/host/dispatch-queue.test.ts","src/host/dispatch-queue.ts","src/host/evidence-attempt.test.ts","src/host/evidence-attempt.ts","src/host/final-fact-review.test.ts","src/host/final-fact-review.ts","src/host/operation-draft-actions.ts","src/host/order-related-stages.test.ts","src/host/order-related-stages.ts","src/host/prepared-work-coverage.test.ts","src/host/prepared-work-coverage.ts","src/host/production-history-readback.ts","src/host/production-input-checkpoint.test.ts","src/host/production-input-checkpoint.ts","src/host/production-input-draft-port.test.ts","src/host/production-input-draft-port.ts","src/host/production-input-drafts.test.ts","src/host/production-input-drafts.ts","src/host/production-input-focus.test.ts","src/host/production-input-focus.ts","src/host/production-transition-inputs.test.ts","src/host/quality-cooperation-visual-model.test.ts","src/host/quality-cooperation-visual-model.ts","src/host/save-new-evidence-readback.test.ts","src/host/save-new-evidence.ts","src/host/use-capacity-calendar-draft.ts","src/host/workspace-overview.test.ts","src/host/workspace-overview.ts","src/lib/capacity-admission-auxiliary.test.ts","src/lib/capacity-admission-auxiliary.ts","src/lib/capacity-admission-economics.test.ts","src/lib/capacity-admission-economics.ts","src/lib/capacity-admission-program.test.ts","src/lib/capacity-admission-program.ts","src/lib/capacity-admission.test.ts","src/lib/capacity-admission.ts","src/lib/capacity-cash.ts","src/lib/capacity-clock-breaks.test.ts","src/lib/capacity-clock.test.ts","src/lib/capacity-continuity.test.ts","src/lib/capacity-continuity.ts","src/lib/capacity-contractor-risk.test.ts","src/lib/capacity-contractor-risk.ts","src/lib/capacity-decision.ts","src/lib/capacity-finance.ts","src/lib/capacity-free-intervals.test.ts","src/lib/capacity-material-needs.ts","src/lib/capacity-outsource-choice.ts","src/lib/capacity-program-cash.test.ts","src/lib/capacity-program-cash.ts","src/lib/capacity-program-commitments.test.ts","src/lib/capacity-program-commitments.ts","src/lib/capacity-program-costs.test.ts","src/lib/capacity-program-costs.ts","src/lib/capacity-program-materials.test.ts","src/lib/capacity-program-materials.ts","src/lib/capacity-program-recovery.test.ts","src/lib/capacity-program-recovery.ts","src/lib/capacity-program-revision.test.ts","src/lib/capacity-program-revision.ts","src/lib/capacity-program-supply.test.ts","src/lib/capacity-resource-calendar.test.ts","src/lib/capacity-resource-diagnostic.ts","src/lib/capacity-route-duration.ts","src/lib/capacity-shift.ts","src/lib/capacity-work-plan.ts","src/lib/capacity-work-revision.ts","src/lib/completed-production.test.ts","src/lib/completed-production.ts","src/lib/contractor-experience-review.test.ts","src/lib/contractor-experience-review.ts","src/lib/contractor-offer-comparison.test.ts","src/lib/contractor-offer-comparison.ts","src/lib/iwps/inventory.generated.md","src/lib/iwps/object-types.ts","src/lib/iwps/registry-snapshot.generated.json","src/lib/iwps/schemas/index.ts","src/lib/iwps/schemas/production-input-draft.schema.json","src/lib/linked-route-evidence.ts","src/lib/object-type-contract.test.ts","src/lib/operation-route.ts","src/lib/order-preparation-overview.fixture.ts","src/lib/order-preparation-overview.test.ts","src/lib/order-preparation-overview.ts","src/lib/order-route.test.ts","src/lib/order-route.ts","src/lib/plan-fact-assembler.test.ts","src/lib/plan-fact-assembler.ts","src/lib/production-calendar.test.ts","src/lib/production-duration-review.test.ts","src/lib/production-duration-review.ts","src/lib/production-experience.test.ts","src/lib/production-experience.ts","src/lib/production-history-readback.ts","src/lib/production-history.test.ts","src/lib/production-history.ts","src/lib/production-input-draft-write.test.ts","src/lib/production-input-draft-write.ts","src/lib/production-input-draft.test.ts","src/lib/production-input-draft.ts","src/lib/production-template-review.test.ts","src/lib/production-template-review.ts","src/lib/repeat-order.ts","src/lib/reviewed-repeat-cost.ts","src/lib/reviewed-repeat-order.test.ts","src/lib/reviewed-repeat-order.ts","src/lib/shop-capacity.ts","src/lib/temporary-workspace.storage.test.ts","src/lib/temporary-workspace.test.ts","src/lib/temporary-workspace.ts","src/lib/version-manifest.ts","src/routes/__root.tsx","src/routes/instrumenty.karta-kachestva.tsx","src/routes/instrumenty.marshrut-i-srok.tsx","src/routes/instrumenty.materialy-i-specifikaciya.tsx","src/routes/instrumenty.sebestoimost-zakaza.tsx","src/routes/zakaz-v-ceh.tsx","src/routes/zakaz-v-ceh.ui-regression.test.ts","src/static-checks-contract.test.ts","src/styles.css","t2-site-module/cehovod/command-error.ts","t2-site-module/cehovod/commands.ts","t2-site-module/cehovod/manifest.json","t2-site-module/cehovod/order-transition.ts","t2-site-module/cehovod/production-input-draft-boundary.ts","t2-site-module/cehovod/result-contract.ts","t2-site-module/cehovod/vendor/cehovod-lifecycle.d.ts"]);
             for(const row of rows){
@@ -599,11 +641,24 @@ jobs:
         run: |
           set -euo pipefail
           failed=0
-          for script in check-material-pages check-portfolio-cases check-order-preparation-browser check-program-revision-browser check-t3-corner-controls check-t3-assistant-browser; do
+          for script in check-release-performance check-material-pages check-portfolio-cases check-order-preparation-browser check-program-revision-browser check-t3-corner-controls check-t3-assistant-browser; do
             log="$RUNNER_TEMP/d05-040-$script.log"
             code=0
             node --import tsx "scripts/$script.ts" >"$log" 2>&1 || code=$?
             grep -E '^(D05_[A-Z0-9_]+(=[A-Z_]+| [0-9]+)?|CEHOVOD_[A-Z0-9_]+(=[A-Z_]+|_[0-9]+)?|\{"status":"(D05_MATERIAL_(STATIC|PAGES)_PASS|CEHOVOD_T3_(CORNER_PASS|ASSISTANT_NO_MODEL_PASS))".*\})$' "$log" | tail -100 || true
+            grep -E '^D05_(PAGE_PERFORMANCE|PREPARATION_FAILURE) \{.*\}
+              grep -Eo 'D05_[A-Z0-9_]+|MATERIAL_[A-Z0-9_]+|CEHOVOD_[A-Z0-9_]+|TimeoutError|AssertionError|ReferenceError|TypeError' "$log" | sort -u | tail -40 || true
+              echo "D05_PUBLIC_RECHECK $script FAIL"; failed=1
+            else echo "D05_PUBLIC_RECHECK $script PASS"; fi
+          done
+          code=0
+          npm run check:htaccess:strict >"$RUNNER_TEMP/d05-040-apache.log" 2>&1 || code=$?
+          grep -E '^[[:space:]]+(Static syntax|Forbidden rules|ErrorDocument rule|Apache integration)[[:space:]]+:[[:space:]]+(PASS|FAIL|SKIPPED)' "$RUNNER_TEMP/d05-040-apache.log" || true
+          if [ "$code" -ne 0 ]; then echo D05_APACHE_POLICY_FAIL; failed=1; else echo D05_APACHE_POLICY_PASS; fi
+          test "$failed" -eq 0
+          for width in 375 1440; do grep -Fxq "D05_ARTICLE_PRACTICE_VIEWPORT_PASS $width" "$RUNNER_TEMP/d05-040-check-material-pages.log"; done
+          git diff --exit-code --quiet
+ "$log" || true
             if [ "$code" -ne 0 ]; then
               grep -Eo 'D05_[A-Z0-9_]+|MATERIAL_[A-Z0-9_]+|CEHOVOD_[A-Z0-9_]+|TimeoutError|AssertionError|ReferenceError|TypeError' "$log" | sort -u | tail -40 || true
               echo "D05_PUBLIC_RECHECK $script FAIL"; failed=1
@@ -720,6 +775,11 @@ jobs:
           for marker in D05_CASE001_PRODUCTION_DESKS_RETAINED_INPUT D05_CASE001_MATERIAL_DESK_EXACT_SOURCE D05_CASE001_RESOURCE_DESK_EXACT_OPERATION D05_CASE001_EXECUTION_DESK_EXACT_OPERATION D05_CASE001_QUALITY_DESK_EXACT_DEFECT D05_CASE001_COOPERATION_DESK_EXACT_OPERATION D05_CASE001_COOPERATION_FACTS_TRANSFER D05_CASE001_COOPERATION_FACTS_RETAIN_REPORT D05_CASE001_ECONOMICS_COST_ORIGINS D05_CASE001_ALLOCATION_PREVIEW D05_CASE001_ALLOCATION_REGISTERED D05_CASE001_ALLOCATION_CORRECTION D05_CASE001_ALLOCATION_STALE_AFTER_CLOSURE D05_CASE001_ALLOCATION_WITHDRAWN D05_CASE001_ALLOCATION_COLD_RECOVERY D05_CASE001_ALLOCATION_EXCHANGE_ISOLATION D05_CASE001_FULFILLMENT_DRAFT_FILTER_RETENTION D05_CASE001_FULFILLMENT_ADVANCE D05_CASE001_FULFILLMENT_TRANSFER D05_CASE001_FULFILLMENT_ACCEPTANCE_LIMIT D05_CASE001_FULFILLMENT_INDEPENDENT_RETURNS D05_CASE001_FULFILLMENT_CORRECTION D05_CASE001_FULFILLMENT_VOID_AND_PORTFOLIO D05_CASE001_FULFILLMENT_COLD_RECOVERY D05_CASE001_FULFILLMENT_EXCHANGE_ISOLATION D05_CASE001_MANUAL_PORTFOLIO_REFRESH D05_CASE001_DETAILED_CALENDAR_OPENED D05_CASE001_DETAILED_CALENDAR_VIEW_RETAINED D05_CASE001_UNAPPLIED_CALENDAR_FORMS_RETAINED D05_CASE001_CAPACITY_AND_CASH_INPUTS_RETAINED D05_CASE001_CAPACITY_CHANGED_SOURCE_REQUIRES_REVIEW D05_CASE001_DISPATCH_FILTER_RETAINED D05_CASE001_DEFECT_DRAFT_REFRESH D05_CASE001_DEFECT_REJECTED_COMMENT_RETAINED D05_CASE001_PENDING_INPUT_VIEWPORT_768 D05_CASE001_PENDING_INPUT_VIEWPORT_1024 D05_CASE001_PENDING_INPUT_REFRESH_AND_RETURN D05_CASE001_PARTIAL_WORK_LIST_COVERAGE D05_CASE001_PREPARED_WORK_REFRESHED_ACCEPTANCE D05_CASE001_UNALLOCATED_CONTRACTOR_ACCEPTANCE D05_CASE001_REPLAN_FROM_REAL_ACCEPTANCE D05_CASE001_CONFIRMED_ACTUALS_CLEARED D05_CASE001_FINAL_REVIEW_PENDING_INPUT D05_CASE001_PENDING_CARD_DIRECT_NAVIGATION D05_CASE001_COMPLETE_PRODUCTION_PENDING_INPUT D05_CASE001_CLOSE_ORDER_PENDING_INPUT D05_CASE001_EVIDENCE_ATTEMPT_RELOAD_READ_ONLY D05_T3_CHECKPOINT_INDEPENDENT_EMPTY_SNAPSHOT D05_T3_CHECKPOINT_OFFLINE_SOURCE_CREATED D05_T3_PRODUCTION_INPUT_CHECKPOINT_COLD_RESTORE D05_T3_CHECKPOINT_CANCEL_AFTER_RETIRE D05_T3_CHECKPOINT_EXCHANGE_RECEIVER_EMPTY D05_T3_ACTIVE_CHECKPOINT_IWXA_EXPORTED D05_T3_ACTIVE_CHECKPOINT_IWXA_COLD_IMPORT_AND_ISOLATION D05_T3_ASSISTANT_EXPLICIT_ORDER_HANDOFF D05_T3_CASE001_RECEIVER_EMPTY_SNAPSHOT D05_T3_CASE001_SERVER_STOPPED D05_CASE001_ACTUALS_120_REWORK_4_SCRAP_0 D05_CASE001_TWENTY_SEVEN_RESULT_CLOSED_COLD_RECOVERY D05_T3_CASE001_OFFLINE_PRODUCTION_CLOSED D05_CASE001_PHYSICAL_IWXA_EXPORTED D05_CASE001_IWXA_CLEAN_PROFILE_27_RESULTS_AND_EVENTS D05_CASE001_IWXA_CLEAN_PROFILE_COLD_RECOVERY D05_T3_CASE001_OFFLINE_PHYSICAL_EXCHANGE D05_T3_CASE001_COLD_OFFLINE_COMPLETE D05_FIRST_USE_REAL_T2_CROSS_SERVICE; do
             grep -Fxq "$marker=PASS" "$log"
           done
+      - name: Enforce dependency security findings after functional checks
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          node -e 'const fs=require("node:fs");const path=process.env.RUNNER_TEMP+"/d05-040-audit-gate.json";const ok=fs.existsSync(path)&&JSON.parse(fs.readFileSync(path,"utf8")).blocked===false;console.log(ok?"D05_DEPENDENCY_SECURITY_PASS":"D05_DEPENDENCY_SECURITY_FAIL");if(!ok)process.exit(1)'
       - name: Destroy disposable private data and logs
         if: always()
         shell: bash
