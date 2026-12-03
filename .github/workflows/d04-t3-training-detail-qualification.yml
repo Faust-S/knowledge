@@ -18,6 +18,7 @@ jobs:
     timeout-minutes: 90
     env:
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      PUPPETEER_SKIP_DOWNLOAD: '1'
     defaults:
       run:
         shell: bash
@@ -31,8 +32,8 @@ jobs:
         run: |
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d04-t3-training-detail-qualification \
-            --profile t3-040-product-regression-glossary-package46 \
-            --revision site=a0cb42d384abd816f46e5a3b5912bf340ff906b9 \
+            --profile t3-040-product-regression-glossary-package46-secure \
+            --revision site=248cf0e63ffd9c343d210320b128c01751bf637a \
             --revision subject=57f189096304697c2d13d5a5b537f5ba73510d69 \
             --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
             --revision assistant=c638c055dd45f0ac48020a21eeda657381e88853 \
@@ -47,7 +48,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: a0cb42d384abd816f46e5a3b5912bf340ff906b9
+          ref: 248cf0e63ffd9c343d210320b128c01751bf637a
           token: ${{ secrets.DOMEN }}
           path: d04-private/site
           persist-credentials: false
@@ -77,8 +78,8 @@ jobs:
       - name: Verify immutable identities and canonical nutrition copies
         run: |
           set -euo pipefail
-          test "$(git -C d04-private/site rev-parse HEAD)" = "a0cb42d384abd816f46e5a3b5912bf340ff906b9"
-          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "6c880d3d394b6bedfa354c0152a3f26bec544694"
+          test "$(git -C d04-private/site rev-parse HEAD)" = "248cf0e63ffd9c343d210320b128c01751bf637a"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "a8ab8719d2e9cfc8d899e284d998be6826638242"
           test "$(git -C d04-private/subject rev-parse HEAD)" = "57f189096304697c2d13d5a5b537f5ba73510d69"
           test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "106346ea4534e53bec3e910bbc8e0d46c550810d"
           test "$(git -C original-platform rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
@@ -142,9 +143,11 @@ jobs:
           fi
       - name: Dependency audit with bounded public diagnostics
         id: dependency_audit
+        continue-on-error: true
         working-directory: d04-private/site
         run: |
           set -euo pipefail
+          audit_blocked=0
           for scope in prod all; do
             report="$RUNNER_TEMP/d04-audit-$scope.json"
             rc=0
@@ -152,7 +155,9 @@ jobs:
             else npm audit --json >"$report" 2>"$RUNNER_TEMP/d04-audit-$scope.stderr" || rc=$?
             fi
             python3 "$GITHUB_WORKSPACE/tools/ci/d04_dependency_audit.py" "$scope" "$report" "$rc"
+            if [ "$rc" -ne 0 ]; then audit_blocked=1; fi
           done
+          test "$audit_blocked" -eq 0
       - name: Original assistant source regression
         working-directory: d04-private/assistant
         run: |
@@ -327,7 +332,7 @@ jobs:
           test "$failed" -eq 0
       - name: Package verified single production dist without publishing private artifacts
         id: package_dist
-        if: steps.dist.outcome == 'success' && steps.publication.outcome == 'success'
+        if: steps.dist.outcome == 'success' && steps.publication.outcome == 'success' && steps.dependency_audit.outcome == 'success' && steps.types.outcome == 'success' && steps.lint.outcome == 'success'
         continue-on-error: true
         timeout-minutes: 10
         working-directory: d04-private/site
@@ -345,6 +350,7 @@ jobs:
       - name: Qualification result without private artifacts or browser claims
         if: always()
         env:
+          DEPENDENCIES: ${{ steps.dependency_audit.outcome }}
           SUBJECT: ${{ steps.subject.outcome }}
           SITE: ${{ steps.site.outcome }}
           TYPES: ${{ steps.types.outcome }}
@@ -361,46 +367,7 @@ jobs:
           printf 'D04_LINT=%s\nD04_PUBLICATION=%s\n' "$LINT" "$PUBLICATION"
           echo D04_EXTERNAL_HTTP=NOT_REQUIRED_OWNER_DECISION
           printf 'D04_PACKAGE_DIST=%s\n' "$PACKAGE_DIST"
-          test "$SUBJECT/$SITE/$TYPES/$ARCHIVE/$HOST/$DIST/$LINT/$PUBLICATION/$PACKAGE_DIST" = 'success/success/success/success/success/success/success/success/success'
+          printf 'D04_DEPENDENCIES=%s\n' "$DEPENDENCIES"
+          test "$SUBJECT/$SITE/$TYPES/$ARCHIVE/$HOST/$DIST/$LINT/$PUBLICATION/$PACKAGE_DIST/$DEPENDENCIES" = 'success/success/success/success/success/success/success/success/success/success'
 
 
-  dependency-candidate:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
-      PUPPETEER_SKIP_DOWNLOAD: '1'
-    steps:
-      - name: Checkout public qualification harness
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          fetch-depth: 2
-      - name: Verify deliberate immutable request
-        run: |
-          python3 tools/ci/verify_once_request.py \
-            --repository Faust-S/knowledge --workflow d04-t3-training-detail-qualification \
-            --profile t3-040-product-regression-glossary-package46 \
-            --revision site=a0cb42d384abd816f46e5a3b5912bf340ff906b9 \
-            --revision subject=57f189096304697c2d13d5a5b537f5ba73510d69 \
-            --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
-            --revision assistant=c638c055dd45f0ac48020a21eeda657381e88853 \
-            --revision agent=1bc501fca3a69f4318b43e536f7df163d5a946ef
-      - name: Confirm authorized private read
-        env:
-          GH_TOKEN: ${{ secrets.DOMEN }}
-        run: bash scripts/d04-private-source-git-preflight.sh Faust-S/bazmed.ru Faust-S/bazmed Faust-S/T3
-      - name: Checkout exact site
-        uses: actions/checkout@v4
-        with:
-          repository: Faust-S/bazmed.ru
-          ref: a0cb42d384abd816f46e5a3b5912bf340ff906b9
-          token: ${{ secrets.DOMEN }}
-          path: d04-private/site
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Resolve compatible npm fixes in a temporary directory
-        run: node tools/ci/d04_dependency_candidate.mjs d04-private/site
