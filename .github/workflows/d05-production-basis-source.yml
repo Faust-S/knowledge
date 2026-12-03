@@ -22,7 +22,7 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Validate deliberate request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-production-basis-source --profile 0.4.0-production-basis-source --revision site=aef824f46f39d94c064702ccc4d11175c79aa845 --revision subject=04e050df8562a7009232c735c2a9b972b7fbd49f --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-production-basis-source --profile 0.4.0-production-basis-source --revision site=aedf70a6a7b1d108d2a36edc8247ab43bf82fe9d --revision subject=c9d4998f8c3757dfe2362bf2c2c35500a4065809 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
   source:
     needs: admission
     runs-on: ubuntu-latest
@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: aef824f46f39d94c064702ccc4d11175c79aa845
+          ref: aedf70a6a7b1d108d2a36edc8247ab43bf82fe9d
           path: site
           fetch-depth: 190
           persist-credentials: false
@@ -39,7 +39,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod
-          ref: 04e050df8562a7009232c735c2a9b972b7fbd49f
+          ref: c9d4998f8c3757dfe2362bf2c2c35500a4065809
           path: domain
           fetch-depth: 1
           persist-credentials: false
@@ -50,18 +50,19 @@ jobs:
       - name: Verify immutable revisions and exact subject mirrors
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "aef824f46f39d94c064702ccc4d11175c79aa845"
-          test "$(git -C site rev-parse 'HEAD^{tree}')" = "f3153a541766ea01b33c384b8717f6ba3b54e58d"
-          test "$(git -C domain rev-parse HEAD)" = "04e050df8562a7009232c735c2a9b972b7fbd49f"
-          test "$(git -C domain rev-parse 'HEAD^{tree}')" = "a5d701c139232a14d27c843dfa3d8fe876b3f007"
-          test "$(git -C site rev-parse HEAD~1)" = "d172e16189db0ddf9b80d41c478b25bb3ba540eb"
-          for path in src/lib/{production-basis,production-basis-labels,production-basis.test,order-route,order-route.test,order-readiness,order-readiness.test,production-order,production-order.test,capacity-finance,capacity-finance.test,version-manifest}.ts; do
+          test "$(git -C site rev-parse HEAD)" = "aedf70a6a7b1d108d2a36edc8247ab43bf82fe9d"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "942ff7927b79b0f5b5d4bb1b52d2a327449c6592"
+          test "$(git -C domain rev-parse HEAD)" = "c9d4998f8c3757dfe2362bf2c2c35500a4065809"
+          test "$(git -C domain rev-parse 'HEAD^{tree}')" = "df2165df911fccca1504b4f35dbc5c1b5396142f"
+          test "$(git -C site rev-parse HEAD~1)" = "aef824f46f39d94c064702ccc4d11175c79aa845"
+          for path in src/lib/{production-basis,production-basis-labels,production-basis.test,order-route,order-route.test,order-readiness,order-readiness.test,production-order,production-order.test,capacity-finance,capacity-finance.test,version-manifest,operation-execution,cooperation-facts,cooperation-facts.test,production-input-draft,production-input-draft.test}.ts; do
             cmp -s "site/$path" "domain/$path"
           done
           cmp -s domain/models/assistant-skills.json site/public/assets/cehovod-assistant-skills.json
           cmp -s domain/src/lib/iwps/registry-snapshot.generated.json site/src/lib/iwps/registry-snapshot.generated.json
           cmp -s domain/src/lib/iwps/inventory.generated.md site/src/lib/iwps/inventory.generated.md
-          node -e 'const fs=require("fs");const p=JSON.parse(fs.readFileSync("site/runtime/t3-platform/0.4.0/domain-skills.json"));const r=JSON.parse(fs.readFileSync("site/runtime/t3-platform/0.4.0/release.json"));if(p.sourceCommit!=="04e050df8562a7009232c735c2a9b972b7fbd49f"||r.sourceCommit!=="55bce290ae6ae46504ce3952112d9ec80792b2a3"||r.archiveSha256!=="808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964")process.exit(1);'
+          cmp -s domain/src/lib/iwps/schemas/production-input-draft.schema.json site/src/lib/iwps/schemas/production-input-draft.schema.json
+          node -e 'const fs=require("fs");const p=JSON.parse(fs.readFileSync("site/runtime/t3-platform/0.4.0/domain-skills.json"));const r=JSON.parse(fs.readFileSync("site/runtime/t3-platform/0.4.0/release.json"));if(p.sourceCommit!=="c9d4998f8c3757dfe2362bf2c2c35500a4065809"||r.sourceCommit!=="55bce290ae6ae46504ce3952112d9ec80792b2a3"||r.archiveSha256!=="808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964")process.exit(1);'
           echo D05_BASIS_EXACT_MIRRORS_PASS
       - name: Install locked dependencies
         working-directory: site
@@ -107,7 +108,7 @@ jobs:
           console.log("D05_BASIS_TEST_COUNTS",JSON.stringify({total:report.numTotalTests,passed:report.numPassedTests,failed:report.numFailedTests,pending:report.numPendingTests}));
           for(const suite of report.testResults??[]){
             const rows=suite.assertionResults??[];
-            if(/production-basis|production-request|draft-kernel-handoff|order-route|order-readiness|production-order|capacity-finance|zakaz-v-ceh|dispatch-work-plan|dispatch-material-needs|CehovodDispatchQueue/.test(suite.name)||rows.some(r=>r.status==="failed")) console.log("D05_BASIS_SUITE",JSON.stringify({file:suite.name.split("/site/").at(-1),total:rows.length,passed:rows.filter(r=>r.status==="passed").length,failed:rows.filter(r=>r.status==="failed").length}));
+            if(/production-basis|production-request|draft-kernel-handoff|order-route|order-readiness|production-order|capacity-finance|zakaz-v-ceh|dispatch-work-plan|dispatch-material-needs|CehovodDispatchQueue|cooperation-fact|production-input-draft/.test(suite.name)||rows.some(r=>r.status==="failed")) console.log("D05_BASIS_SUITE",JSON.stringify({file:suite.name.split("/site/").at(-1),total:rows.length,passed:rows.filter(r=>r.status==="passed").length,failed:rows.filter(r=>r.status==="failed").length}));
             for(const [i,row] of rows.entries())if(row.status==="failed"){
               const loc=(row.failureMessages??[]).flatMap(v=>Array.from(String(v).matchAll(/(?:src\/)[a-zA-Z0-9_./-]+\.tsx?:[0-9]+:[0-9]+/g),m=>m[0])).slice(0,5);
               console.log("D05_BASIS_FAILED_LOCATION",JSON.stringify({index:i+1,locations:loc}));
