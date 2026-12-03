@@ -1,0 +1,7 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "76e58ac418f94e75f6be80f16f7d09c86978b940",
+  "domain_sha": "00f7991f91d5807095cdc65772e419452780482c",
+  "profile": "Q12_NATIVE_WAREHOUSE_RETURN",
+  "reason": "Original private D11 TypeScript checkout unavailable locally"
+}
