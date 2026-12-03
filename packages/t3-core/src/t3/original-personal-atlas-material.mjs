@@ -36,8 +36,13 @@ const acceptedRef=value=>exact(value,acceptedFields)&&
  trr.test(value.receiptId??'')&&hex.test(value.sha256??'')&&
  typeof value.sourcePath==='string'&&/^attachments\/[0-9]{2}-tool-read-TRR-[A-Za-z0-9_-]{1,100}\.txt$/.test(value.sourcePath)&&
  value.sourcePath.endsWith('-tool-read-'+value.receiptId+'.txt');
+const graphId=/^[A-Za-z0-9_.:-]{1,160}$/;
+const graphRef=value=>exact(value,['executionId','nodeId','graphDigest','artifactDigest'])&&
+ graphId.test(value.executionId??'')&&graphId.test(value.nodeId??'')&&
+ hex.test(value.graphDigest??'')&&hex.test(value.artifactDigest??'');
 const rawSelection=value=>exact(value,['receiptId','data'])||
- (exact(value,['acceptedSource'])&&acceptedRef(value.acceptedSource));
+ (exact(value,['acceptedSource'])&&acceptedRef(value.acceptedSource))||
+ (exact(value,['graphSource'])&&graphRef(value.graphSource));
 
 
 function buildMaterial(workspaceId,receiptId,data,observed){
@@ -133,16 +138,25 @@ export function createTrustedPersonalAtlasMaterialOwner({
  const uncertain=new Set();
  const acceptedAvailable=['listAcceptedTasks','listAcceptedAtlasMaterials','readAcceptedAtlasMaterial']
   .every(name=>typeof personalTaskOwner[name]==='function');
+ const graphAvailable=['listAtlasGraphExecutions','listAtlasGraphMaterials','readGraphAtlasMaterial']
+  .every(name=>typeof personalTaskOwner[name]==='function');
  async function prepare(input){
-  const accepted=input.acceptedSource;
-  check(accepted===undefined?(trr.test(input.receiptId??'')&&input.data!==null&&typeof input.data==='object'&&
-   !Array.isArray(input.data)):(acceptedAvailable&&acceptedRef(accepted)),'T3_ATLAS_MATERIAL_SELECTION_INVALID');
+  const accepted=input.acceptedSource,graph=input.graphSource;
+  check(graph!==undefined?(graphAvailable&&graphRef(graph)):
+   accepted!==undefined?(acceptedAvailable&&acceptedRef(accepted)):
+   (trr.test(input.receiptId??'')&&input.data!==null&&typeof input.data==='object'&&!Array.isArray(input.data)),
+   'T3_ATLAS_MATERIAL_SELECTION_INVALID');
   const b=await binding(),read=await getAccess('getObject',null,'workspace.read');
   const reader=createSubjectKernelBinding({kernel,access:read.access,clock,isHostActive});
   const ws=await reader.getWorkspace(workspaceId);
   check(ws?.workspace_id===workspaceId&&ws.deleted_at==null,'T3_ATLAS_MATERIAL_WORKSPACE_REQUIRED');
   let selected,observed,receiptId;
-  if(accepted!==undefined){
+  if(graph!==undefined){
+   const result=await personalTaskOwner.readGraphAtlasMaterial(graph,b);
+   check(exact(result,['material','data'])&&trr.test(result.material?.receiptId??''),
+    'T3_ATLAS_MATERIAL_NATIVE_READBACK_CHANGED');
+   selected=result.data;observed=result.material;receiptId=observed.receiptId;
+  }else if(accepted!==undefined){
    const result=await personalTaskOwner.readAcceptedAtlasMaterial(accepted,b);
    check(exact(result,['material','data'])&&result.material?.sha256===accepted.sha256,
     'T3_ATLAS_MATERIAL_NATIVE_READBACK_CHANGED');
@@ -158,7 +172,7 @@ export function createTrustedPersonalAtlasMaterialOwner({
   };
   await current();
   return {reader,read,b,current,command,
-   digest:sha(canonical({binding:b,command,...(accepted?{acceptedSource:accepted}:{})}))};
+   digest:sha(canonical({binding:b,command,...(accepted?{acceptedSource:accepted}:{}),...(graph?{graphSource:graph}:{})}))};
  }
  async function observe(p){
   const {command,reader}=p,objectId=command.object.object_id;
@@ -199,7 +213,8 @@ export function createTrustedPersonalAtlasMaterialOwner({
  }
  async function save(raw){
   check((exact(raw,['receiptId','data','expectedCandidateDigest','confirm'])||
-    (exact(raw,['acceptedSource','expectedCandidateDigest','confirm'])&&acceptedRef(raw.acceptedSource)))&&
+    (exact(raw,['acceptedSource','expectedCandidateDigest','confirm'])&&acceptedRef(raw.acceptedSource))||
+    (exact(raw,['graphSource','expectedCandidateDigest','confirm'])&&graphRef(raw.graphSource)))&&
    raw.confirm===true&&hex.test(raw.expectedCandidateDigest??'')&&!busy,
    'T3_ATLAS_MATERIAL_CONFIRMATION_REQUIRED');
   const input=structuredClone(raw);busy=true;
@@ -262,5 +277,34 @@ export function createTrustedPersonalAtlasMaterialOwner({
   await read.guard();check(equal(await binding(),b),'T3_ATLAS_MATERIAL_CONTEXT_CHANGED');
   return {workspaceId,taskId,materials:structuredClone(materials)};
  }
- return Object.freeze({preview,save,recover,...(acceptedAvailable?{listAcceptedTasks,listAcceptedMaterials}:{})});
+ async function readGraphCatalog(readCatalog){
+  const b=await binding(),read=await getAccess('getObject',null,'workspace.read');
+  const reader=createSubjectKernelBinding({kernel,access:read.access,clock,isHostActive});
+  const ws=await reader.getWorkspace(workspaceId);
+  check(ws?.workspace_id===workspaceId&&ws.deleted_at==null,'T3_ATLAS_MATERIAL_WORKSPACE_REQUIRED');
+  const result=await readCatalog(b);
+  await read.guard();check(equal(await binding(),b),'T3_ATLAS_MATERIAL_CONTEXT_CHANGED');
+  return result;
+ }
+ async function listGraphExecutions(raw){
+  check(graphAvailable&&exact(raw,[]),'T3_ATLAS_MATERIAL_SELECTION_INVALID');
+  const executions=await readGraphCatalog(b=>personalTaskOwner.listAtlasGraphExecutions(b));
+  check(Array.isArray(executions)&&executions.length<=100&&
+   executions.every(r=>exact(r,['executionId','graphId','graphDigest'])&&
+    graphId.test(r.executionId??'')&&graphId.test(r.graphId??'')&&hex.test(r.graphDigest??''))&&
+   new Set(executions.map(r=>r.executionId)).size===executions.length,'T3_ATLAS_MATERIAL_CATALOG_INVALID');
+  return {workspaceId,executions:structuredClone(executions)};
+ }
+ async function listGraphMaterials(raw){
+  check(graphAvailable&&exact(raw,['executionId','graphDigest'])&&
+   graphId.test(raw.executionId??'')&&hex.test(raw.graphDigest??''),'T3_ATLAS_MATERIAL_SELECTION_INVALID');
+  const {executionId,graphDigest}=raw;
+  const materials=await readGraphCatalog(b=>personalTaskOwner.listAtlasGraphMaterials(executionId,graphDigest,b));
+  check(Array.isArray(materials)&&materials.length<=128&&materials.every(r=>graphRef(r)&&
+   r.executionId===executionId&&r.graphDigest===graphDigest)&&
+   new Set(materials.map(r=>r.nodeId)).size===materials.length,'T3_ATLAS_MATERIAL_CATALOG_INVALID');
+  return {workspaceId,executionId,graphDigest,materials:structuredClone(materials)};
+ }
+ return Object.freeze({preview,save,recover,...(acceptedAvailable?{listAcceptedTasks,listAcceptedMaterials}:{}),
+  ...(graphAvailable?{listGraphExecutions,listGraphMaterials}:{})});
 }
