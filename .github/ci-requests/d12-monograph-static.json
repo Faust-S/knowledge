@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "86b4af41023b24e5b17dddcc4adf77292b18fa56",
+  "inputs": {
+    "site_sha": "d089a18c0d49c23eab6166f406634a2d49654279",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Third scientific review: independent recognized traces, exact productivity comparison, realized repetition envelope, unknown transfer, bibliography and full site qualification."
+}
