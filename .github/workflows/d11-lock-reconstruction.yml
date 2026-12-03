@@ -1,0 +1,76 @@
+name: D11 verified dependency lock reconstruction
+on:
+  push:
+    branches: [qualify/2026-12-02-d11-os-workflow-ux]
+    paths: [.github/workflows/d11-lock-reconstruction.yml]
+permissions:
+  contents: read
+jobs:
+  reconstruct:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics.ru
+          ref: a7beeba996268e851211c92cb9128700d5b910e5
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Derive only a verified numeric delta of public registry entries
+        shell: bash
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = a7beeba996268e851211c92cb9128700d5b910e5
+          cp package-lock.json "$RUNNER_TEMP/d11-lock-before.json"
+          npm ci --no-audit --no-fund > "$RUNNER_TEMP/d11-install.log" 2>&1
+          node scripts/d11-prepare-dependency-candidate.mjs > "$RUNNER_TEMP/d11-resolve.log" 2>&1
+          cat > "$RUNNER_TEMP/d11-lock-delta.mjs" <<'D11_DELTA'
+          import fs from "node:fs";
+          import crypto from "node:crypto";
+          const fail=code=>{console.log("D11_LOCK_DELTA="+code);process.exit(1)};
+          const before=JSON.parse(fs.readFileSync(process.argv[2],"utf8")), afterText=fs.readFileSync("package-lock.json","utf8"), after=JSON.parse(afterText);
+          const manifest=JSON.parse(fs.readFileSync("package.json","utf8"));
+          const hash=s=>crypto.createHash("sha256").update(s).digest("hex");
+          const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+          if(hash(afterText)!=="0022a175d3863217725e19893737b78c877d9561a681f4c30b179ab4594e5892")fail("HASH");
+          const oldKeys=Object.keys(before.packages), nextKeys=Object.keys(after.packages);
+          if(!same(nextKeys,oldKeys.filter(k=>Object.hasOwn(after.packages,k))))fail("ORDER_OR_NEW_PATH");
+          const fields=["dev","optional","devOptional","peer"], replacements={
+           zod:{version:"4.6.7",resolved:"https://registry.npmjs.org/zod/-/zod-4.6.7.tgz",integrity:"sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg=="},
+           seroval:{version:"1.6.12",resolved:"https://registry.npmjs.org/seroval/-/seroval-1.6.12.tgz",integrity:"sha512-CqbIVfk/7GL3ITwZI55lcPbpQbjHZ2DD5cUj4iH7E9YsCfHNJV1mx7yNp86Z84w5IpmkZZS/2s5vPOWmVWSdQg=="}
+          };
+          const rebuilt={...before,packages:{"":{...before.packages[""],dependencies:manifest.dependencies}}};
+          const removed=[], changed=[];
+          const publicEntry=v=>typeof v?.resolved==="string"&&v.resolved.startsWith("https://registry.npmjs.org/")&&/^sha(?:512|384|256)-[A-Za-z0-9+/=]+$/.test(v.integrity??"");
+          for(let i=1;i<oldKeys.length;i++){
+           const k=oldKeys[i],a=before.packages[k],b=after.packages[k];
+           if(!b){if(!publicEntry(a))fail("NONPUBLIC_REMOVAL");removed.push(i);continue}
+           if(same(a,b)){rebuilt.packages[k]=a;continue}
+           if(!publicEntry(a)||!publicEntry(b))fail("NONPUBLIC_CHANGE");
+           const keys=Object.keys(a),out={},ops=[];
+           for(const field of Object.keys(b)){
+            const ix=keys.indexOf(field);
+            if(ix>=0&&same(a[field],b[field])){out[field]=a[field];ops.push(ix);continue}
+            if(fields.includes(field)&&b[field]===true){out[field]=true;ops.push(100+fields.indexOf(field));continue}
+            const ver=replacements[k.split("/").at(-1)], vi=["version","resolved","integrity"].indexOf(field);
+            if(ver&&vi>=0&&b[field]===ver[field]){out[field]=ver[field];ops.push(200+vi);continue}
+            fail("UNSUPPORTED_PUBLIC_CHANGE");
+           }
+           if(!same(out,b))fail("ENTRY");
+           changed.push([i,ops]);rebuilt.packages[k]=out;
+          }
+          if(JSON.stringify(rebuilt,null,2)+"\n"!==afterText)fail("REPLAY");
+          console.log("D11_LOCK_REMOVED="+JSON.stringify(removed));
+          console.log("D11_LOCK_CHANGED="+JSON.stringify(changed));
+          console.log("D11_LOCK_DELTA=PASS");
+          D11_DELTA
+          node "$RUNNER_TEMP/d11-lock-delta.mjs" "$RUNNER_TEMP/d11-lock-before.json"
+      - name: Remove private inputs
+        if: always()
+        shell: bash
+        run: rm -rf "$GITHUB_WORKSPACE"/* "$GITHUB_WORKSPACE"/.git "$RUNNER_TEMP"/d11-*
