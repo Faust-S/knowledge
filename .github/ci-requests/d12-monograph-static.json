@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "dca483da75005b1ec26eeb3e88fccf48fc42e319",
+  "inputs": {
+    "site_sha": "5f1bd32b05572ead162ee3c1088a6d1ef6b74871",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify cumulative research cycle, M06 controls, article reading navigation and theme contrast."
+}
