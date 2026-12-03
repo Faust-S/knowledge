@@ -13,10 +13,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      SITE: '4cad102454f6829d96777276cbb9a0efb7f9582d'
-      SITE_TREE: 'c1030e4174cc7cfca7bf1a3289130273f8169323'
-      OWNER: 'a9de33d52097ac6d82b3b85d3c525525357de7a6'
-      OWNER_TREE: '049defa6b273815b20ccd1ed0d137f0ffcbe47f2'
+      SITE: '1fe5bba1e7e819340c08b83b2d0518bb60d59923'
+      SITE_TREE: '4566688c4329f2f8936170abad0fdfd0a3863cf0'
+      OWNER: '2e073dc146778c3f38e6d162efce41c73a4303d0'
+      OWNER_TREE: 'd5c530120384e9e1f327ee13a28781a8b7dbc91d'
       CI: 'true'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: '1'
@@ -33,14 +33,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: '4cad102454f6829d96777276cbb9a0efb7f9582d'
+          ref: '1fe5bba1e7e819340c08b83b2d0518bb60d59923'
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod
-          ref: 'a9de33d52097ac6d82b3b85d3c525525357de7a6'
+          ref: '2e073dc146778c3f38e6d162efce41c73a4303d0'
           token: ${{ secrets.DOMEN }}
           path: private/domain
           persist-credentials: false
