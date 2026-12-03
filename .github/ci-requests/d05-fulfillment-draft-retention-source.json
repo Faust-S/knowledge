@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-fulfillment-draft-retention-source",
+  "prepared_sha": "7e5fa79332c0236b0283a845e9fad4742febed82",
+  "profile": "0.4.0-fulfillment-draft-retention-source",
+  "revisions": {
+    "site": "ee49835f07a9542394ef6ffdedec22640c4dfaed",
+    "subject": "a0d857e7cd312b9b8953722318cb1e50a8b3bade",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
