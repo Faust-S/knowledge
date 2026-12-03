@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "7af928e7f43444bdf030a098382da5f14e195ba7",
+  "profile": "hop-native-nature-regression-1-1-81",
+  "revisions": {
+    "site": "0edc7e58f58115b56fca03a67ed9743848ae5c44",
+    "subject": "f6c7b291d824adfaa093b97c722079ea987e9dc0",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
