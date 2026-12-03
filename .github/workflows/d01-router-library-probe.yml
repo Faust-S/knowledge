@@ -1,0 +1,76 @@
+name: D01 isolated official Router library replacement probe
+on:
+  push:
+    branches:
+      - 'ci/once/d01-router-library-probe/**'
+    paths:
+      - '.github/ci-requests/d01-router-library-probe.json'
+permissions:
+  contents: read
+concurrency:
+  group: d01-router-library-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CI: 'true'
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify exact immutable one-shot request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-router-library-probe --profile learn-official-router-library-probe --revision site=354d2848352ef76e7ffdeb897bda829d07ab458c
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/learn.iwxa.ru
+          ref: 354d2848352ef76e7ffdeb897bda829d07ab458c
+          path: private/site
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Check pinned public coordinates and OSV before installing
+        working-directory: private/site/scripts/router-recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 354d2848352ef76e7ffdeb897bda829d07ab458c
+          status=0
+          node check-lock.mjs --audit >"$RUNNER_TEMP/d01-router-probe-audit.log" 2>&1 || status=$?
+          grep -E '^D01_ROUTER_PROBE_LOCK=\{"packages":[0-9]+\}$|^D01_ROUTER_PROBE_OSV=\{"checked":[0-9]+,"affected":[0-9]+,"advisories":[0-9]+\}$|^D01_ROUTER_PROBE_ADVISORY=\{"name":"(@[a-z0-9-]+/)?[a-z0-9-]+","version":"[0-9]+\.[0-9]+\.[0-9]+","id":"[A-Z][A-Za-z0-9-]{2,100}"\}$' "$RUNNER_TEMP/d01-router-probe-audit.log" || true
+          grep -Eo 'D01_ROUTER_PROBE_[A-Z_]+|ERR_[A-Z_]+' "$RUNNER_TEMP/d01-router-probe-audit.log" | sort -u || true
+          exit "$status"
+      - name: Install exact probe toolchain without lifecycle scripts
+        working-directory: private/site/scripts/router-recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org >"$RUNNER_TEMP/d01-router-probe-install.log" 2>&1; then
+            echo D01_ROUTER_PROBE_INSTALL=FAIL
+            exit 1
+          fi
+          echo D01_ROUTER_PROBE_INSTALL=PASS
+      - name: Compare official library with exact retained application interfaces
+        working-directory: private/site/scripts/router-recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          status=0
+          node probe.mjs >"$RUNNER_TEMP/d01-router-probe.log" 2>&1 || status=$?
+          grep -E '^D01_ROUTER_PROBE_SECTION=\{"section":"(career|lad)","bindings":[0-9]+,"external":[0-9]+,"originalRouterChars":[0-9]+,"registered":[0-9]+,"patterns":[0-9]+,"sourcePreserved":1\}$|^D01_ROUTER_PROBE_RESULT=\{"sections":2,"checks":[0-9]+,"routeChecks":[0-9]+,"apis":[0-9]+,"deterministic":1,"vendorBytes":[0-9]+,"vendorSha256":"[a-f0-9]{64}","releaseModified":0\}$' "$RUNNER_TEMP/d01-router-probe.log" || true
+          grep -Eo 'D01_ROUTER_PROBE_[A-Z_]+|ERR_[A-Z_]+|AssertionError|SyntaxError|TypeError|ReferenceError' "$RUNNER_TEMP/d01-router-probe.log" | sort -u || true
+          exit "$status"
+      - name: Remove private source and local logs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf private/site
+          rm -f "$RUNNER_TEMP"/d01-router-probe*.log
