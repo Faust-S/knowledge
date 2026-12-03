@@ -1,8 +1,8 @@
 {
   "schema": "IWXA_CI_ONCE/1",
   "workflow": "d09-hop-t3-integration",
-  "prepared_sha": "e151fd0ab8163d5bf2359f1840bb89197b9cb39d",
-  "profile": "hop-engineering-audit-2026-12-03",
+  "prepared_sha": "ed4da889f1e31c1ceae0e8ca24f0ad3678e512d5",
+  "profile": "hop-engineering-diagnostics-2026-12-04",
   "revisions": {
     "site": "a4348918bb2dbd9afddeb9d54eb45005d2da9329",
     "subject": "8562f6bd911908489e3e78b22b1bc9fcdf2e5372",
