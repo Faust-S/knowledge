@@ -22,11 +22,11 @@ gate() {
 case "${1:-}" in
  source)
   test "$(git -C 'domain' rev-parse HEAD)" = 'a5f0901c903a5273fc6d01b0714cc42e78ab9580'
-test "$(git -C 'site' rev-parse HEAD)" = 'd063fda8fc01c27231b48d36684c2ce9c8aaf8f6'
+test "$(git -C 'site' rev-parse HEAD)" = '7781d5024e0fba1495e4ba6d3742746c471060ec'
 test "$(git -C 't3' rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
 test "$(git -C 'assistant' rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
 test "$(git -C 't2' rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
-  test "$(git -C site rev-parse HEAD^{tree})" = 'b470053e06b53047b801e21bb47df80a4f87bf76'
+  test "$(git -C site rev-parse HEAD^{tree})" = 'adcae77ccda3290ba165337f2644ed04783c5849'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core/src)" = 'ea6458132b8068102d90c63e6d37b100eafd26dc'
   test "$(git -C d06-site rev-parse HEAD)" = '13aa40468b69d5da90dc793a11b9ed34b4726165'
@@ -175,7 +175,7 @@ print("D08_OFFLINE_DECLARED_FILES="+str(len(m["files"])))
 print("D08_PRODUCT_ACCEPTED=false")
 PY
   hosting_status=0
-  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head d063fda8fc01c27231b48d36684c2ce9c8aaf8f6 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || hosting_status=$?
+  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 7781d5024e0fba1495e4ba6d3742746c471060ec --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || hosting_status=$?
   if test "$hosting_status" -eq 0; then
   python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY'
 import json,sys
@@ -199,9 +199,9 @@ PY
   fi
   browser_status=0
   gate NATIVE_BROWSER node tests/d08-t3-release-browser.mjs || browser_status=$?
-  python - "$RUNNER_TEMP/d08-NATIVE_BROWSER.log" <<'PY'
+  python - "$RUNNER_TEMP/d08-NATIVE_BROWSER.log" "$browser_status" <<'PY'
 from pathlib import Path
-import re,sys
+import json,re,sys
 allowed={"GLOSSARY_PUBLIC_ROUTES","GLOSSARY_OFFLINE_TERM","STANDALONE_OFFER_ROUTES","STANDALONE_OFFER_COPY","FINANCIAL_FORM_RECOVERY","PUBLIC_OPENING_ROUTES","EXACT_ORIGIN_AND_ASSISTANT","CREATE_BUSINESS_AND_SAVE","EXPLICIT_OFFLINE_INSTALL","COLD_RESTART_WITH_SERVER_STOPPED","OFFLINE_IWXA_EXPORT","INDEPENDENT_IWXA_IMPORT_AND_RESTART","FULL_PROJECT_OFFLINE_EXCHANGE","OPENING_COOPERATION_EDITORS","OPENING_COOPERATION_REVISION","OPENING_COOPERATION_OFFLINE_HISTORY","SAVED_SOURCE_INDEPENDENT_RESTORE_UI"}
 for line in Path(sys.argv[1]).read_text(errors="replace").splitlines():
     m=re.fullmatch(r"D08_T3_BROWSER_([A-Z_]+)=PASS",line)
@@ -213,6 +213,32 @@ for line in Path(sys.argv[1]).read_text(errors="replace").splitlines():
     if line.startswith("D08_T3_BROWSER_FAILURE_CODE="):
         code=line.split("=",1)[1]
         if code in codes or re.fullmatch(r"UX_[A-Z0-9_]{1,76}",code) or re.fullmatch(r"COOPERATION_[A-Z0-9_]+",code) or re.fullmatch(r"EXCHANGE_TERMINAL_STATE_(EXPORT|IMPORT)_(ERROR|INCOMPLETE|UNCONFIRMED|EXPIRED)",code): print(line)
+# Emit only bounded numeric observations under fixed public labels.
+# Do not print arbitrary log contents or identifiers.
+timing_labels={"HOME_DESKTOP_READY","HOME_NARROW_READY","BUSINESS_DESKTOP_READY","BUSINESS_NARROW_READY","GLOSSARY_DESKTOP_READY","GLOSSARY_NARROW_READY","GLOSSARY_SEARCH","TOOL_FORM_OPEN","TOOL_FORM_RELOAD","PRODUCT_CALCULATION","CONTINUATION_INDEX_READY","BUSINESS_RESUME"}
+timing_fields=("n","minMs","medianMs","p95Ms","maxMs")
+timings={}
+timing_invalid=False
+if sys.argv[2]=="0":
+    for line in Path(sys.argv[1]).read_text(errors="replace").splitlines():
+        if not line.startswith("D08_UI_TIMING="): continue
+        try:
+            row=json.loads(line.split("=",1)[1])
+            if type(row) is not dict or set(row)!={"label",*timing_fields}: raise ValueError()
+            label=row["label"]
+            if type(label) is not str or label not in timing_labels or label in timings: raise ValueError()
+            if any(type(row[k]) is not int for k in timing_fields): raise ValueError()
+            if not (1<=row["n"]<=1000 and 0<=row["minMs"]<=row["medianMs"]<=row["p95Ms"]<=row["maxMs"]<=600000): raise ValueError()
+            timings[label]={k:row[k] for k in timing_fields}
+        except (ValueError,TypeError,KeyError):
+            timing_invalid=True
+if not timing_invalid and set(timings)==timing_labels:
+    for label in sorted(timing_labels):
+        print("D08_UI_TIMING_"+label+"="+json.dumps(timings[label],separators=(",",":")))
+    print("D08_UI_TIMINGS=PASS")
+else:
+    print("D08_UI_TIMINGS=NOT_AVAILABLE")
+
 PY
   if test "$shared_status" -ne 0; then exit "$shared_status"; fi
   if test "$hosting_status" -ne 0; then exit "$hosting_status"; fi
