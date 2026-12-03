@@ -181,13 +181,36 @@ jobs:
           fi
           if ! npm ci --no-audit --no-fund > "$RUNNER_TEMP/d11-candidate-install.log" 2>&1; then echo D11_CANDIDATE_NPM_CI=FAIL; exit 1; fi
           echo D11_CANDIDATE_NPM_CI=PASS
+          # The original Host requires a clean, committed site and binds its
+          # receipt to that exact HEAD. Commit only the candidate dependency
+          # files in this disposable checkout; never push the local commit.
+          base_revision="$(git rev-parse HEAD)"
+          test "$base_revision" = a7beeba996268e851211c92cb9128700d5b910e5
+          expected_changes="$(printf ' M package-lock.json\n M package.json')"
+          if [ "$(git status --porcelain --untracked-files=normal)" != "$expected_changes" ]; then
+            echo D11_CANDIDATE_CHECKOUT=UNEXPECTED_CHANGES
+            exit 1
+          fi
+          if ! printf '%s  %s\n' 0022a175d3863217725e19893737b78c877d9561a681f4c30b179ab4594e5892 package-lock.json | sha256sum --check --status; then
+            echo D11_CANDIDATE_CHECKOUT=LOCK_MISMATCH
+            exit 1
+          fi
+          git add -- package.json package-lock.json
+          if ! git -c user.name='D11 Qualification' -c user.email='qualification@users.noreply.github.com' -c commit.gpgsign=false commit --quiet -m 'D11 isolated dependency qualification' > "$RUNNER_TEMP/d11-candidate-commit.log" 2>&1; then
+            echo D11_CANDIDATE_CHECKOUT=COMMIT_FAILED
+            exit 1
+          fi
+          test "$(git rev-parse HEAD^)" = "$base_revision"
+          test "$(git diff-tree --no-commit-id --name-only -r HEAD)" = "$(printf 'package-lock.json\npackage.json')"
+          test -z "$(git status --porcelain --untracked-files=normal)"
+          echo D11_CANDIDATE_CHECKOUT=PASS
           if ! npm run verify:t3:inputs -- "$IWXA_D11_T3_PLATFORM_ARCHIVE" > "$RUNNER_TEMP/d11-host-inputs.log" 2>&1; then echo D11_HOST_PLATFORM_INPUTS=FAIL; exit 1; fi
           echo D11_HOST_PLATFORM_INPUTS=PASS
           status=0
           npm run prepare:t3:host -- "$GITHUB_WORKSPACE/t3/packages/t3-core" "$IWXA_D11_T3_PREPARED_HOST" "$IWXA_D11_T3_PLATFORM_ARCHIVE" "$GITHUB_WORKSPACE/assistant/browser-local-inference/domain-assistant" > "$RUNNER_TEMP/d11-host-build.log" 2>&1 || status=$?
           grep -E '^D11_ARCHIVE_DOM=7/7 PASS$|^D11_T3_HOST_DOM_DIAGNOSTIC=[A-Z0-9_]+$|^D11_T3_HOST_STAGE_FAILED=[A-Z0-9_]+$' "$RUNNER_TEMP/d11-host-build.log" || true
           if [ "$status" -ne 0 ]; then
-            grep -oE 'D11_T3_HOST_(SKILL_PROJECTION|ASSISTANT_SOURCE_IDENTITY|ASSISTANT_SOURCE_PATH|ASSISTANT_SOURCE_BLOB|ASSISTANT_PROJECT_ROUTE|ASSISTANT_SHARED_ENGINE|ASSISTANT_ENTRY)' "$RUNNER_TEMP/d11-host-build.log" | sort -u || true
+            grep -oE 'D11_T3_HOST_(SKILL_PROJECTION|ASSISTANT_SOURCE_IDENTITY|ASSISTANT_SOURCE_PATH|ASSISTANT_SOURCE_BLOB|ASSISTANT_PROJECT_ROUTE|ASSISTANT_SHARED_ENGINE|ASSISTANT_ENTRY|SITE_CHECKOUT_DIRTY|ORIGINAL_SOURCE_IDENTITY|OUTPUT_ISOLATION|CORE_VERSION|RUN_VIA_NPM|SITE_INPUTS_CHANGED)' "$RUNNER_TEMP/d11-host-build.log" | sort -u || true
             echo D11_ORIGINAL_HOST=FAIL
             exit "$status"
           fi
