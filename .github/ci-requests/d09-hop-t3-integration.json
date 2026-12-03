@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "7d87b677d9568db54ef4dd77fa1765fd138a0376",
+  "profile": "hop-measured-improvement-regression-1-1-88",
+  "revisions": {
+    "site": "b5bdcc17b3fce48b417f797cb2bfaf48ed7ad9f8",
+    "subject": "1b75a44e93055a2af7308a71b364206de8b2fcba",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
