@@ -2,9 +2,9 @@ name: D07 engineering security and complete regression
 on:
   push:
     branches:
-      - 'ci/once/d07-engineering-r5/92b5108eab837eb74016d55b78c087a247ea0dbe'
+      - 'ci/once/d07-engineering-r6/8f0af7b288b5328b0d5969a72f8b3edb5efe9987'
     paths:
-      - '.github/ci-requests/d07-engineering-r5-92b5108e.json'
+      - '.github/ci-requests/d07-engineering-r6-8f0af7b2.json'
 permissions:
   contents: read
 concurrency:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-engineering-r5-92b5108e.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-engineering-r6-8f0af7b2.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-engineering-r5-92b5108e.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-engineering-r6-8f0af7b2.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 full release engineering regression after coherent secure routing update","site":"92b5108eab837eb74016d55b78c087a247ea0dbe","domain":"5ff402ef993d72f5765950994c1cce0e45f3461b","siteTree":"352b9eb5cf7eba2beabd7982640ea661e8361e16","domainTree":"609711c7407c80b7dd0079c1da2ae1b50b157678","scope":"engineering-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 complete release qualification of error boundary, coherent routes and current draft context","site":"8f0af7b288b5328b0d5969a72f8b3edb5efe9987","domain":"5ff402ef993d72f5765950994c1cce0e45f3461b","siteTree":"30c53280c3b4cf2a3b35784560c5dec1be738eaf","domainTree":"609711c7407c80b7dd0079c1da2ae1b50b157678","scope":"engineering-qualification","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 92b5108eab837eb74016d55b78c087a247ea0dbe
+          ref: 8f0af7b288b5328b0d5969a72f8b3edb5efe9987
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -66,8 +66,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '92b5108eab837eb74016d55b78c087a247ea0dbe'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '352b9eb5cf7eba2beabd7982640ea661e8361e16'
+          test "$(git -C private/site rev-parse HEAD)" = '8f0af7b288b5328b0d5969a72f8b3edb5efe9987'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '30c53280c3b4cf2a3b35784560c5dec1be738eaf'
           test "$(git -C private/domain rev-parse HEAD)" = '5ff402ef993d72f5765950994c1cce0e45f3461b'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '609711c7407c80b7dd0079c1da2ae1b50b157678'
           python3 - <<'PY'
@@ -455,6 +455,8 @@ jobs:
               rel=Path(row['filePath']).relative_to(Path.cwd()).as_posix()
               for m in row.get('messages',[]):
                   key=m.get('ruleId') or 'parser'
+                  if m.get('severity')==1 and re.fullmatch(r'[a-zA-Z0-9@/_-]+',key) and re.fullmatch(r'[A-Za-z0-9_.$/-]+',rel):
+                      print('D07_LOGIC_WARNING='+rel+':'+str(m.get('line',0))+':'+str(m.get('column',0))+':'+key)
                   if m.get('severity')==2 and re.fullmatch(r'[a-zA-Z0-9@/_-]+',key):
                       rules[key]+=1
                       if re.fullmatch(r'[A-Za-z0-9_.$/-]+',rel): locations.append((rel,m.get('line',0),m.get('column',0),key))
