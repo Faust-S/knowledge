@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "c66dbca4bddb735a58d9c02eea9327c9afadb151",
+  "profile": "hop-secure-integrated-qualification-2026-12-04",
+  "revisions": {
+    "site": "fb796dbcd82734378530f21ec69b60bcab643855",
+    "subject": "bb7b46ee27e5c67cf1fc5e7b8054f4ad9fdb6b0c",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
