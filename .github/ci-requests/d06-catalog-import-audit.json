@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d06-catalog-import-audit",
+  "site": "9b89eac622d2b505eec6ebce873a14904a8a6334",
+  "siteTree": "a20dfa20a94c1ad7b5f96be68ac0d4b22e016974",
+  "profile": "catalog-index-local-import-and-host-regression",
+  "attempt": 1,
+  "priorAudit": 47099346043,
+  "prepared": "1c729d4e4b9c6a39c592a161ad812d52f55e698c"
+}
