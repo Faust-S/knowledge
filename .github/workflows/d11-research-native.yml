@@ -1,4 +1,4 @@
-name: D11 research Q32 paired lot diagnosis
+name: D11 research Q33 matched information value
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -37,7 +37,7 @@ jobs:
           parents=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(parents)==2 and parents[0]==sha
           parent=parents[1]
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='cc9e095e379dee4d9958b616680bc600c6fa2f00',profile='Q32_NATIVE_LOT_DIAGNOSIS',reason='Original public dependency unavailable locally')
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='0b021d48d31fd600fe9cd59d29e3f66baddd740f',profile='Q33_NATIVE_MATCHED_INFORMATION',reason='Original public dependency unavailable locally')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           assert event['before']==parent and event['after']==sha
@@ -52,13 +52,13 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          got=$(gh api "repos/Faust-S/advice-logistics/commits/cc9e095e379dee4d9958b616680bc600c6fa2f00" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          test "$got" = "cc9e095e379dee4d9958b616680bc600c6fa2f00" || exit 1
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/0b021d48d31fd600fe9cd59d29e3f66baddd740f" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "0b021d48d31fd600fe9cd59d29e3f66baddd740f" || exit 1
           echo PRIVATE_READ=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: cc9e095e379dee4d9958b616680bc600c6fa2f00
+          ref: 0b021d48d31fd600fe9cd59d29e3f66baddd740f
           token: ${{ secrets.DOMEN }}
           path: private-domain
           persist-credentials: false
@@ -72,7 +72,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private-domain rev-parse HEAD)" = cc9e095e379dee4d9958b616680bc600c6fa2f00
+          test "$(git -C private-domain rev-parse HEAD)" = 0b021d48d31fd600fe9cd59d29e3f66baddd740f
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_supplynetpy_factory.py)" = 1872e272ee7f149e626b0f923b13d20a7f6cd6c2
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_d11_projection.mjs)" = 7c633bfe5b385e609cbea2e1c821b49d60ca3694
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/emit_factory_observations.py)" = 0d35decb8ea39f1267ea2ac7125d2b731b096293
@@ -93,10 +93,12 @@ jobs:
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/QUALIFICATION_28_NATIVE.json)" = db4d2d6fde4d7480dd9871759aab11b946cc1f2a
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_revolving_finance.py)" = 019c0d2f1ef4403719b4f80fb770805d867fc362
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/QUALIFICATION_29_NATIVE.json)" = 74860aafdad2cbd15d97e646b634a8c965bb15e7
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_shared_position.py)" = 04f128ef7cb458daafb999132e5d413a1482a311
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_shared_position.py)" = 961db4637a89e8532168e490fe51c84ac1b2e81f
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/QUALIFICATION_30_NATIVE.json)" = bea17e528efbcb176ab5cc829912eda84f9fbda5
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_lot_diagnosis.py)" = f9022e97b0d450418a88196dc605cc51a93159df
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/QUALIFICATION_31_NATIVE.json)" = dec69dc508656708cf841c09424c657e39881ea3
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_matched_information.py)" = bf63c408c5b1728b4aa1e9ef930a6e6e5d05b11c
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/QUALIFICATION_32_NATIVE.json)" = 8d756ab4de0e917a0c6ebaa024c604dc2b5dd6f5
           echo SOURCE_IDENTITY=PASS
           git init -q upstream
           git -C upstream remote add origin https://github.com/SupplyChainSimulation/SupplyNetPy.git
@@ -104,116 +106,160 @@ jobs:
           git -C upstream checkout -q --detach FETCH_HEAD
           test "$(git -C upstream rev-parse HEAD)" = c4a61632a80d5eaea130e0142e89ea5f123f2868
           echo UPSTREAM_IDENTITY=PASS
-          python -m pip install --disable-pip-version-check --no-cache-dir simpy==4.1.1 networkx==3.4.2 matplotlib==3.7.5 numpy==1.23.5 hatchling==1.27.0 > "$RUNNER_TEMP/d11-q32-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
-          python -m pip install --no-deps --no-build-isolation ./upstream >> "$RUNNER_TEMP/d11-q32-install.log" 2>&1 || { echo ORIGINAL_INSTALL=FAIL; exit 1; }
+          python -m pip install --disable-pip-version-check --no-cache-dir simpy==4.1.1 networkx==3.4.2 matplotlib==3.7.5 numpy==1.23.5 hatchling==1.27.0 > "$RUNNER_TEMP/d11-q33-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
+          python -m pip install --no-deps --no-build-isolation ./upstream >> "$RUNNER_TEMP/d11-q33-install.log" 2>&1 || { echo ORIGINAL_INSTALL=FAIL; exit 1; }
           python -c 'from importlib.metadata import version; import SupplyNetPy.Components; assert version("supplynetpy")=="0.5.1" and version("simpy")=="4.1.1"; print("DEPENDENCIES=PASS")'
-      - name: Execute Q32 paired lot diagnosis and independent checks
+      - name: Execute Q33 matched information and independent checks
         working-directory: private-domain
         shell: bash
         run: |
           set -euo pipefail
-          script=research/agentic-logistics/l2/verify_factory_lot_diagnosis.py
+          script=research/agentic-logistics/l2/verify_factory_matched_information.py
           python -m py_compile "$script" research/agentic-logistics/l2/verify_factory_shared_position.py
           python "$script" --self-test
           for trial in 1 2; do
-            if ! python "$script" > "$RUNNER_TEMP/d11-q32-result-$trial.json" 2> "$RUNNER_TEMP/d11-q32.err"; then
-              echo Q32_EXECUTION=FAIL
-              python - "$RUNNER_TEMP/d11-q32.err" <<'PY'
+            if ! python "$script" > "$RUNNER_TEMP/d11-q33-result-$trial.json" 2> "$RUNNER_TEMP/d11-q33.err"; then
+              echo Q33_EXECUTION=FAIL
+              python - "$RUNNER_TEMP/d11-q33.err" <<'PY'
           import re,sys
           from pathlib import Path
           s=Path(sys.argv[1]).read_text()
-          for f,n in re.findall(r'File "[^"\n]*/(verify_factory_lot_diagnosis|verify_factory_shared_position|verify_factory_holding_cash|verify_factory_resource_design|verify_factory_policy_tuning|verify_factory_cash_admission|verify_supplynetpy_factory)\.py", line (\d+)',s):
-              print('Q32_TEST_LINE='+f+':'+n)
-          for label in sorted(set(re.findall(r'(?:Q32|Q31|SHARED|HOLDING|EXTERNAL|INTERNAL|COMMITTED|NON_INTEGER|RAW_A|RAW_B|FACTORY|DISTRIBUTOR|CUSTOMER)_[A-Z_]+',s))):print('Q32_ASSERTION='+label)
+          for f,n in re.findall(r'File "[^"\n]*/(verify_factory_matched_information|verify_factory_lot_diagnosis|verify_factory_shared_position|verify_factory_holding_cash|verify_factory_resource_design|verify_factory_policy_tuning|verify_factory_cash_admission|verify_supplynetpy_factory)\.py", line (\d+)',s):
+              print('Q33_TEST_LINE='+f+':'+n)
+          for label in sorted(set(re.findall(r'(?:Q33|Q32|SHARED|HOLDING|EXTERNAL|INTERNAL|COMMITTED|NON_INTEGER|RAW_A|RAW_B|FACTORY|DISTRIBUTOR|CUSTOMER)_[A-Z_]+',s))):print('Q33_ASSERTION='+label)
           for kind in ('AssertionError','AttributeError','TypeError','ValueError','KeyError','RuntimeError','ModuleNotFoundError','ImportError','StopIteration'):
-              if re.search(r'^'+kind+r'[:\n]',s,re.M):print('Q32_ERROR_TYPE='+kind)
+              if re.search(r'^'+kind+r'[:\n]',s,re.M):print('Q33_ERROR_TYPE='+kind)
           PY
               exit 1
             fi
-            echo Q32_TRIAL=$trial
+            echo Q33_TRIAL=$trial
           done
-          cmp -s "$RUNNER_TEMP/d11-q32-result-1.json" "$RUNNER_TEMP/d11-q32-result-2.json" || { echo Q32_REPEAT=FAIL; exit 1; }
-          python - "$RUNNER_TEMP/d11-q32-result-1.json" <<'PY'
+          cmp -s "$RUNNER_TEMP/d11-q33-result-1.json" "$RUNNER_TEMP/d11-q33-result-2.json" || { echo Q33_REPEAT=FAIL; exit 1; }
+          python - "$RUNNER_TEMP/d11-q33-result-1.json" <<'PY'
           import json,sys,hashlib
           from pathlib import Path
+          from itertools import product
           raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw)
-          assert d['scope']=='E37_NATIVE_PAIRED_FACTORIAL_LOT_DIAGNOSIS' and d['scale']==400
-          assert (d['physicalRuns'],d['snapshots'],d['q31Regression'],d['futureControls'],len(d['rows']),len(d['pairs']))==(352,21120,64,32,352,88)
-          assert d['selfTest']==dict(positive=6,boundaries=83076)
-          arms=('base','early','cap','both')
-          cohorts={'training_diagnostic':6,'q31_diagnostic':8,'new_replication':8}
+          assert d['scope']=='E38_NATIVE_MATCHED_INFORMATION_LOT_FLOOR' and d['scale']==400
+          assert (d['physicalRuns'],d['snapshots'],d['q32Regression'],d['futureControls'],len(d['trainingRows']),len(d['evaluations']))==(2160,129600,64,24,1936,192)
+          assert d['selfTest']==dict(positive=7,boundaries=186921)
+          floors=(16,24,32);cutoffs=(0,16,32)
+          classic=[('classic',f,g,0) for f,g in product(range(3),repeat=2)]
+          local=[('early_local',2,2,m) for m in floors]
+          shared=[('early_shared',m,g,0) for m,g in product(floors,cutoffs)]
+          grid=[('legacy',2,2,0)]+classic+local+shared
+          assert d['grid']==[list(k) for k in grid]
           def context(x):return (tuple(x['capital']),x['reserve'])
           def world(x):return (x['world'],x['future'])
-          def key(x):return (context(x),x['cohort'],world(x))
-          def metric(x):
-              return dict(delivered=x['delivered'],net=x['net'],score=x['score'],grossMargin=x['grossMargin'],
-                  shipping=x['shipping'],holdingTotal=sum(x['holding']),accessCost=x['accessCost'],
-                  actualFactoryOrders=x['actualOrders'][0],actualDistributorOrders=x['actualOrders'][1],
-                  actualFactoryUnits=x['actualUnits'][0],actualDistributorUnits=x['actualUnits'][1])
-          groups={}
-          for x in d['rows']:
-              assert x['cohort'] in cohorts and x['arm'] in arms
-              a=x['arm'];assert x['policyKey']==(['local',2,2,0] if a=='base' else ['shared',2,2,128])
-              assert x['principalPayable'] and min(x['minFree'])>=0 and min(x['minRestrictedFree'])>=0
-              assert x['closingRestricted']==[952,7616] and min(x['minAccruedAvailable'][3:])>=0
+          def key(x):return tuple(x['strategyKey'])
+          def match(k):return ('early_local',2,2,k[1])
+          def safe(rows):return all(x['principalPayable'] and min(x['minAccruedAvailable'])>=0 and min(x['closingAvailable'])>=0 for x in rows)
+          def effect(rows,ref):
+              assert [world(x) for x in rows]==[world(x) for x in ref]
+              ds=[x['delivered']-y['delivered'] for x,y in zip(rows,ref)]
+              return dict(deliveredDelta=sum(ds),netDelta=sum(x['net']-y['net'] for x,y in zip(rows,ref)),scoreDelta=sum(x['score']-y['score'] for x,y in zip(rows,ref)),deliveryVsBase=[sum(z>0 for z in ds),sum(z==0 for z in ds),sum(z<0 for z in ds)])
+          def improves(rows,ref):
+              e=effect(rows,ref)
+              return e['netDelta']>0 and e['scoreDelta']>0 and e['deliveryVsBase'][2]==0
+          def accept(x,refs,u):
+              return all(x['owner'][i]+u[i]>=max(y['owner'][i] for y in refs) and x['closingAvailable'][i]+u[i]>=0 for i in range(5))
+          def contract(rows,refs):
+              if not safe(rows) or not all(improves(rows,ref) for ref in refs):return None
+              bounds=[max(max(max(ref[j]['owner'][i] for ref in refs)-x['owner'][i],-x['closingAvailable'][i]) for j,x in enumerate(rows)) for i in range(5)]
+              if sum(bounds)>0:return None
+              bounds[4]-=sum(bounds);return bounds
+          for x in d['trainingRows']+d['evaluations']:
+              k=key(x);kind=k[0];assert k in grid and x['principalPayable']
               assert x['delivered']+x['lost']==(600 if x['future'] else 480)
               assert x['score']==x['net']-4000*x['lost']
+              assert x['grossMargin']==5400*x['delivered'] and x['accessCost']==(40000 if x['reserve'] else 0)
+              assert x['net']==x['grossMargin']-x['shipping']-sum(x['holding'])-x['accessCost']
               assert x['free']==[x['closingCash'][i+3]-x['commitments'][i]-1000 for i in range(2)]
               assert x['closingAvailable']==[(x['closingCash'][i]-1000)*40-x['holding'][i] for i in range(3)]+[x['free'][i]*40-x['holding'][i+3] for i in range(2)]
-              links=x['links'];assert [y['link'] for y in links]==['L1','L2','L3','LD']
-              for y,rate in zip(links,(40000,48000,40000,48000)):
-                  assert y['orders']>=0 and y['units']>=y['orders'] and 0<=y['received']<=y['units']
-                  assert y['freight']==y['orders']*rate
-              if not x['reserve']:assert all(links[1][k]==0 for k in ('orders','units','received','freight'))
-              assert links[0]['orders']+links[1]['orders']==links[2]['orders']
-              assert links[0]['units']+links[1]['units']==2*links[2]['units']
-              assert x['actualOrders']==[links[2]['orders'],links[3]['orders']]
-              assert x['actualUnits']==[links[2]['units'],links[3]['units']]
-              assert all(a<=b for a,b in zip(x['actualOrders'],x['admittedOrders'])) and all(a<=b for a,b in zip(x['actualUnits'],x['admittedUnits']))
-              assert x['pendingRaw']==[y['units']-y['received'] for y in links[:3]]
-              assert x['pendingFinished']==links[3]['units']-links[3]['received']
-              assert x['shipping']==sum(y['freight'] for y in links)
-              assert x['accessCost']==(40000 if x['reserve'] else 0) and x['grossMargin']==5400*x['delivered']
-              assert x['net']==x['grossMargin']-x['shipping']-sum(x['holding'])-x['accessCost']
-              assert x['cashDelta']==[40*(a-b) for a,b in zip(x['closingCash'],[50000]*3+x['capital'])]
-              assert x['owner']==[a+b-c-h for a,b,c,h in zip(x['cashDelta'],x['ownerAssets'],x['openingOwnerAssets'],x['holding'])]
-              assert x['net']==sum(x['cashDelta'])+x['closingAssets']-x['openingAssets']-sum(x['holding'])==sum(x['owner'])-x['markupChange']
-              assert x['openingAssets']==3*x['rawCapacity']*200+72*8600
-              g=groups.setdefault(key(x),{});assert x['arm'] not in g;g[x['arm']]=metric(x)
-          assert len(groups)==88 and all(set(g)==set(arms) for g in groups.values())
-          pairs={}
-          for p in d['pairs']:
-              k=key(p);assert k not in pairs
-              g=groups[k];b=g['base'];early=g['early'];cap=g['cap'];both=g['both']
-              expected={name:{f:g[name][f]-b[f] for f in b} for name in arms[1:]}
-              expected['interaction']={f:both[f]-early[f]-cap[f]+b[f] for f in b}
-              assert p['effects']==expected
-              for v in expected.values():
-                  assert v['net']==v['grossMargin']-v['shipping']-v['holdingTotal']-v['accessCost']
-                  assert v['score']==v['net']+4000*v['delivered']
-              pairs[k]=expected
-          assert set(pairs)==set(groups)
-          assert len(d['contexts'])==4 and len({context(x) for x in d['contexts']})==4
+              assert min(x['minFree'])>=0
+              assert x['closingRestricted']==([0,0] if kind=='legacy' else [952,7616])
+              if kind!='legacy':assert min(x['minRestrictedFree'])>=0 and min(x['minAccruedAvailable'][3:])>=0
+              assert x['cappedOrders']==x['suppressedOrders']==0
+              assert x['informationReads']==(60 if kind=='early_shared' else 0)
+              assert x['sharedReviews']==(60 if kind.startswith('early') else 0)
+              assert x['earlyRequests']==x['advancedOrders'] and 0<=x['earlyRequests']<=x['sharedReviews']
+              if kind.startswith('early'):
+                  floor=k[1] if kind=='early_shared' else k[3]
+                  assert floor*x['earlyRequests']<=x['earlyRequestedUnits']<=39*x['earlyRequests']
+              else:assert x['earlyRequests']==x['earlyRequestedUnits']==0
+          assert len({(context(x),key(x),world(x)) for x in d['trainingRows']})==1936
+          assert len({(context(x),x['arm'],world(x)) for x in d['evaluations']})==192
+          def audit(s,rows,b,solo,control,u):
+              assert tuple(s['strategyKey'])==key(rows[0])
+              assert s['safe']==safe(rows) and s['transfer']==u
+              assert s['versusLegacy']==effect(rows,b) and s['versusStandalone']==effect(rows,solo) and s['versusMatched']==effect(rows,control)
+              assert s['periodShortfalls']==sum(min(x['minAccruedAvailable'])<0 for x in rows)
+              assert s['closingShortfalls']==sum(min(x['closingAvailable'])<0 for x in rows)
+              assert s['acceptedBoth']==(None if u is None else sum(accept(x,(y,z),u) for x,y,z in zip(rows,b,solo)))
+              assert s['acceptedAll']==(None if u is None else sum(accept(x,(y,z,w),u) for x,y,z,w in zip(rows,b,solo,control)))
+              if u is not None:assert sum(u)==0
+              for f in ('delivered','lost','net','score','shipping','grossMargin','accessCost','earlyRequests','earlyRequestedUnits','informationReads'):assert s[f]==sum(x[f] for x in rows)
+              assert s['holding']==sum(sum(x['holding']) for x in rows)
+              for f in ('actualOrders','actualUnits'):assert s[f]==[sum(x[f][i] for x in rows) for i in range(2)]
           for ctx in d['contexts']:
-              assert set(ctx['groups'])==set(cohorts)
-              for name,n in cohorts.items():
-                  ks=[k for k in groups if k[0]==context(ctx) and k[1]==name];assert len(ks)==n
-                  sample=groups[ks[0]]['base']
-                  ag={a:{f:sum(groups[k][a][f] for k in ks) for f in sample} for a in arms}
-                  eff={a:{f:sum(pairs[k][a][f] for k in ks) for f in sample} for a in ('early','cap','both','interaction')}
-                  assert ctx['groups'][name]==dict(arms=ag,effects=eff)
-          print('Q32_EXECUTION=PASS')
-          print('Q32_INDEPENDENT_REPORT=PASS')
-          print('Q32_REPEAT=BYTE_IDENTICAL')
-          print('Q32_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('Q32_COUNTS=352,21120,64,32,352,88')
-          for ctx in d['contexts']:print('Q32_CONTEXT='+json.dumps(ctx,sort_keys=True,separators=(',',':')))
-          for row in d['rows']:print('Q32_CASE='+json.dumps(row,sort_keys=True,separators=(',',':')))
-          for row in d['pairs']:print('Q32_PAIR='+json.dumps(row,sort_keys=True,separators=(',',':')))
+              tr=[x for x in d['trainingRows'] if context(x)==context(ctx)]
+              te=[x for x in d['evaluations'] if context(x)==context(ctx)]
+              groups={k:[x for x in tr if key(x)==k] for k in grid}
+              assert all(len(rs)==22 for rs in groups.values())
+              b=groups[grid[0]]
+              def rank(k):return (sum(x['delivered'] for x in groups[k]),sum(x['score'] for x in groups[k]),sum(x['net'] for x in groups[k]),-sum(x['earlyRequests'] for x in groups[k]),-grid.index(k))
+              admiss_local=[k for k in classic+local if safe(groups[k])]
+              admiss_shared=[k for k in shared if safe(groups[k])]
+              solo=max(admiss_local,key=rank)
+              coord=max(admiss_shared,key=rank) if admiss_shared else None
+              transfers={k:contract(groups[k],(b,groups[solo],groups[match(k)])) for k in admiss_shared}
+              eligible=[k for k,u in transfers.items() if u is not None]
+              coop=max(eligible,key=rank) if eligible else None
+              u=transfers[coop] if coop else None
+              assert ctx['selection']==dict(standalone=list(solo),coordination=list(coord) if coord else None,cooperative=list(coop) if coop else None,transfer=u,safeLocal=len(admiss_local),safeShared=len(admiss_shared),cooperativeCandidates=len(eligible))
+              assert [tuple(x['key']) for x in ctx['training']]==grid
+              for t in ctx['training']:
+                  k=tuple(t['key']);rs=groups[k];audit(t['summary'],rs,b,groups[solo],groups[match(k)] if k in shared else rs,transfers.get(k))
+              arms=dict(legacy=grid[0],standalone=solo,coordination=coord or solo,matched_coordination=match(coord) if coord else solo,cooperative=coop or solo,matched_cooperative=match(coop) if coop else solo)
+              ts={n:[x for x in te if x['arm']==n] for n in arms}
+              for n,k in arms.items():
+                  rs=ts[n];assert len(rs)==8 and all(key(x)==k for x in rs)
+                  control=ts['matched_coordination'] if n=='coordination' else ts['matched_cooperative'] if n=='cooperative' else rs
+                  audit(ctx['strategies'][n],rs,ts['legacy'],ts['standalone'],control,u if n=='cooperative' else [0]*5)
+              report=ctx['strategies']['cooperative']
+              good=report['safe'] and report['acceptedAll']==8 and all(improves(ts['cooperative'],ref) for ref in (ts['legacy'],ts['standalone'],ts['matched_cooperative']))
+              assert report['qualification']==('NO_CANDIDATE' if coop is None else 'COOPERATIVE_INFORMATION_GAIN_ON_TEST_SET' if good else 'CANDIDATE_NOT_QUALIFIED')
+          expected={(context(x),world(x),x['arm']):x for x in d['evaluations'] if x['arm'] in ('coordination','matched_coordination','cooperative','matched_cooperative') and key(x)[0].startswith('early')}
+          witness_count=0
+          for w in d['reviewWitnesses']:
+              x=expected.pop((context(w),world(w),w['arm']));k=key(x)
+              assert key(w)==k and len(w['reviews'])==60
+              assert hashlib.sha256(json.dumps(w['reviews'],sort_keys=True,separators=(',',':')).encode()).hexdigest()==x['reviewDigest']
+              info=k[0]=='early_shared';floor=k[1] if info else k[3];cutoff=k[2] if info else None
+              early=units=total=local_total=orders=0
+              for t,(review,f,g,l,n) in enumerate(w['reviews']):
+                  assert t==review and (g is not None)==info
+                  baseline=80-f if f<=40 else 0
+                  wanted=baseline if baseline else 80-f if f<=80-floor and (not info or g<=cutoff) else 0
+                  assert l==baseline and n==wanted
+                  early+=l==0 and n>0;units+=n if l==0 else 0
+                  total+=n;local_total+=l;orders+=n>0;witness_count+=1
+              assert (early,units,total,local_total,orders)==(x['earlyRequests'],x['earlyRequestedUnits'],x['requestedUnits'],x['localRequestedUnits'],x['sharedOrders'])
+          assert not expected
+          print('Q33_EXECUTION=PASS')
+          print('Q33_INDEPENDENT_REPORT=PASS')
+          print('Q33_REPEAT=BYTE_IDENTICAL')
+          print('Q33_SHA256='+hashlib.sha256(raw).hexdigest())
+          print('Q33_COUNTS=2160,129600,64,24,1936,192')
+          print('Q33_REVIEW_WITNESSES='+str(witness_count))
+          for ctx in d['contexts']:print('Q33_CONTEXT='+json.dumps(ctx,sort_keys=True,separators=(',',':')))
+          for row in d['trainingRows']:print('Q33_TRAIN='+json.dumps(row,sort_keys=True,separators=(',',':')))
+          for row in d['evaluations']:print('Q33_CASE='+json.dumps(row,sort_keys=True,separators=(',',':')))
+          for row in d['reviewWitnesses']:print('Q33_WITNESS='+json.dumps(row,sort_keys=True,separators=(',',':')))
           PY
       - name: Remove private checkout and diagnostics
         if: always()
         shell: bash
         run: |
           rm -rf -- private-domain upstream
-          rm -f -- "$RUNNER_TEMP"/d11-q32-*
+          rm -f -- "$RUNNER_TEMP"/d11-q33-*
