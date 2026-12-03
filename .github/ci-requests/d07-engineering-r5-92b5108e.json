@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 full release engineering regression after coherent secure routing update",
+  "site": "92b5108eab837eb74016d55b78c087a247ea0dbe",
+  "domain": "5ff402ef993d72f5765950994c1cce0e45f3461b",
+  "siteTree": "352b9eb5cf7eba2beabd7982640ea661e8361e16",
+  "domainTree": "609711c7407c80b7dd0079c1da2ae1b50b157678",
+  "scope": "engineering-qualification",
+  "publish": false
+}
