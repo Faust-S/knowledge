@@ -57,7 +57,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-monograph-static","workflow")
           require(r["prepared_sha"]==prepared,"prepared-sha")
-          require(r["inputs"]=={"site_sha":"06971cc0e3008fbf3d9013a8f75cc6b40ff853df","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
+          require(r["inputs"]=={"site_sha":"be987e2b40adb07b916dec09f1ff27c700619468","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
           print("CI_REQUEST=PASS")
           PY
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: 06971cc0e3008fbf3d9013a8f75cc6b40ff853df
+          ref: be987e2b40adb07b916dec09f1ff27c700619468
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -77,7 +77,7 @@ jobs:
           bun-version: latest
       - name: Exact source and dependency identity
         run: |
-          test "$(git rev-parse HEAD)" = '06971cc0e3008fbf3d9013a8f75cc6b40ff853df'
+          test "$(git rev-parse HEAD)" = 'be987e2b40adb07b916dec09f1ff27c700619468'
           test -f scripts/check-monograph-study.test.mjs
           bun install --frozen-lockfile > "$RUNNER_TEMP/monograph-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
@@ -329,7 +329,23 @@ jobs:
           check(catalogue.querySelector('a[href="/science/candidate/"]'),"candidate-catalogue-link");
           const articleCatalogue=parse(fs.readFileSync("dist-static/science/articles/index.html","utf8"));
           check(articleCatalogue.querySelectorAll(".article-record").length===18,"science-articles-count");
-          for(const k of ["structure","formation","chain","participants","search","discount","risk"])check(candidate.querySelector("#candidate-lab-"+k),"candidate-lab-"+k);
+          const lab=parse(fs.readFileSync("dist-static/science/candidate-reconstruction/index.html","utf8"));
+          check(lab.querySelectorAll("h1").length===1,"vlo-one-heading");
+          check(candidate.querySelector('h3 a[href="/science/candidate-reconstruction/"]'),"vlo-clickable-title");
+          check(!candidate.querySelector(".candidate-experiment"),"vlo-independent-page");
+          check(!candidate.querySelector(".candidate-cta").textContent.includes("В разработке"),"vlo-no-development-status");
+          check(candidate.querySelector(".candidate-cta").textContent.includes("0.4.1")&&lab.querySelector(".vlo-version").textContent.includes("0.4.1"),"vlo-version");
+          for(const k of ["structure","formation","chain","participants","search","discount","risk"])check(lab.querySelector("#candidate-lab-"+k)&&!candidate.querySelector("#candidate-lab-"+k),"candidate-lab-"+k);
+          check(lab.querySelector('a[href="/science/candidate/"]'),"vlo-return");
+          check(catalogue.querySelector("#works").textContent.includes("0.8.11"),"catalogue-monograph-version");
+          check(catalogue.querySelector("#works").textContent.includes("0.7.41"),"catalogue-doctoral-version");
+          const monograph=parse(fs.readFileSync("dist-static/science/monograph/index.html","utf8"));
+          check(monograph.querySelector(".mono-byline").textContent.includes("0.8.11"),"monograph-version");
+          for(const p of family.slice(1)){
+            const page=parse(fs.readFileSync("dist-static"+p+"index.html","utf8"));
+            const refs=page.querySelector(".mono-research-sources");
+            check(refs&&refs.textContent.includes("Теоретическое основание исследования:")&&!/Библиографические записи сверялись|не являются независимой проверкой|Такая сверка/.test(refs.textContent),"editorial-"+p);
+          }
           let candidateImages=0,candidateMath=0,candidateTables=0;
           for(const k of ["intro","chapter-1","chapter-2","chapter-3","conclusion","sources","appendix-1","appendix-2"]){
             const ch=parse(fs.readFileSync("dist-static/science/candidate/"+k+"/index.html","utf8"));
@@ -337,10 +353,11 @@ jobs:
             const body=ch.querySelector(".candidate-chapter");
             check(body&&body.textContent.length>100,"candidate-original-"+k);
             candidateImages+=body.querySelectorAll("img").length;candidateMath+=body.querySelectorAll("math").length;candidateTables+=body.querySelectorAll("table").length;
-            check(ch.querySelector('a[href="/science/candidate/#candidate-experiment"]'),"candidate-return-"+k);
+            check(ch.querySelector('a[href="/science/candidate-reconstruction/"]'),"candidate-return-"+k);
           }
           check(candidateImages===80&&candidateMath===7&&candidateTables===35,"candidate-source-counts");
           const doctoral=parse(fs.readFileSync("dist-static/science/doctoral/index.html","utf8"));
+          check(doctoral.textContent.includes("Версия 0.7.41"),"doctoral-version");
           for(const route of ["/science/akis-production/","/science/akis-operator/","/science/akis-interfirm/","/science/monograph/","/science/monograph-study/"]){
             check(doctoral.querySelectorAll(".pr-reading-list a").some(a=>a.getAttribute("href")===route),"doctoral-article-"+route);
           }
