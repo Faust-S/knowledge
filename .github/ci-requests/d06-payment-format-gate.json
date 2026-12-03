@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d06-payment-format-gate",
+  "site": "32ff80340f0b63084a9a142c546877d412cc2e28",
+  "siteTree": "e4cbb6faf605f198dc61d5c600715cb92d5de9de",
+  "owner": "4f04b4480edd96dde2c8e4e6dc6214155625b0fb",
+  "ownerTree": "b9bdf2b782b4725748ce016eec4a0eddcfd8f4b1",
+  "profile": "format-coordinates-and-schema-check",
+  "attempt": 1,
+  "prepared": "d43aeebdc99e1a19a7d3c7463fd4ef964db01c27"
+}
