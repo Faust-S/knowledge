@@ -437,7 +437,7 @@ jobs:
              p.files.filter(x=>/^assets\/model-worker-[A-Za-z0-9_-]+\.js$/.test(x.path)).length!==1)process.exit(1);
           console.log('D02_T3_ORIGINAL_DOMAIN_ASSISTANT_SHARED_ENGINE=PASS; workers=1');
           NODE
-          grep -E '^CLUB_CABINET_DEFERRED=PASS \{"views":5,"chunks":[0-9]+,"bytes":[0-9]+\}$' "$RUNNER_TEMP/private-build.log"
+          grep -E '^CLUB_CABINET_DEFERRED=PASS \{"views":7,"chunks":[0-9]+,"bytes":[0-9]+\}$' "$RUNNER_TEMP/private-build.log"
           echo D02_CLUB_SITE_TYPECHECK=PASS
           echo D02_T3_DOMAIN_ACCEPTED=false
       - name: Verify all cabinet navigation and assistant declarations in compiled Host
