@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "a78bd757104dc3280822e5fa60ba65c97c2a6c1a",
+  "inputs": {
+    "site_sha": "caf98e6713eee6cb08e8c5d5750cfdae7eb800bb",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify final scholarly editorial revision and regression against previously accepted standalone VLO structure and scientific publication contracts."
+}
