@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "5b8a2a7737ad26c2651dea9684d66f1922d46211",
+  "inputs": {
+    "site_sha": "f1d1a24a36bd443b43e411d8854bfd0255b9c9d7",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Reproduce both doctoral article experiments and qualify new article controls, catalogue count, reading links, model versions and author typography on the complete production static site."
+}
