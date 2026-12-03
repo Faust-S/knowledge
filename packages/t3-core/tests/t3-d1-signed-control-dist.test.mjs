@@ -330,6 +330,17 @@ test('installed corporate services retain narrow product passports and stage a p
       assert.equal(result.permissions.workspace.restore,false);
       assert.ok(!result.permissions.objects.read.includes('*'));
       assert.ok(!result.permissions.objects.write.includes('*'));
+      const atlas='iwxa.atlas.calculation-material',agent=service==='iwxa.personal-agent.workspace';
+      assert.equal(Object.hasOwn(result.schemas,atlas),agent);
+      for(const rows of [result.permissions.objects.read,result.permissions.objects.write,
+        result.input_object_types,result.output_object_types])assert.equal(rows.includes(atlas),agent);
+      if(agent){
+        const declaration=result.schemas[atlas];
+        assert.equal(declaration.schema_version,'1.0.0');
+        assert.equal(declaration.json_schema.additionalProperties,false);
+        assert.equal(declaration.json_schema.properties.currentPlanClaimed.const,false);
+        assert.deepEqual(result.permissions.operations,['t1.commitObjectGraph']);
+      }
       const exchangeId=service.replace(/\.workspace$/,'.exchange.workspace');
       const exchange=JSON.parse(readFileSync(join(f.out,'_iwxa/services/'+exchangeId+'.json'),'utf8'));
       assert.deepEqual(exchange.permissions.packages,{export:true,import:true,export_scope:'workspace',import_scope:'workspace'});
