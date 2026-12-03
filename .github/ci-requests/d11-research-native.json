@@ -1,0 +1,7 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "94537146e29acce15b74340da6a4c848685bae9e",
+  "domain_sha": "f499ceed6c0adc02050762f1888794d3e7b9672c",
+  "profile": "Q30_NATIVE_REVOLVING_FINANCE",
+  "reason": "Original public dependency unavailable locally"
+}
