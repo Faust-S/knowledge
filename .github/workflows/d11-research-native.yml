@@ -1,4 +1,4 @@
-name: D11 research Q8 corrected original retained cash scope
+name: D11 research Q9 inherited heterogeneous portfolio
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -36,7 +36,7 @@ jobs:
           assert len(parents)==2 and parents[0]==sha
           parent=parents[1]
           req=json.loads(Path(p).read_text())
-          assert req==dict(workflow='d11-research-native',prepared_sha=parent,akis_sha='2ad3d7417e732d01c4118f0c301a2f0130731456',domain_sha='d300c625eea141460a5d5bea0bea1a33a98ead4f',profile='Q8_CORRECTED_HOMOGENEOUS_SCOPE',reason='Correct homogeneous cash scope after first Q8 execution')
+          assert req==dict(workflow='d11-research-native',prepared_sha=parent,akis_sha='2ad3d7417e732d01c4118f0c301a2f0130731456',domain_sha='34ab25f4b234dc9404c748a08d0929f5e9fac9de',profile='Q9_INHERITED_PROGRAM',reason='Official Mesa qualification of new Q9 experiment')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           assert event['before']==parent and event['after']==sha
@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          for item in 'iwxa 2ad3d7417e732d01c4118f0c301a2f0130731456' 'advice-logistics d300c625eea141460a5d5bea0bea1a33a98ead4f'; do
+          for item in 'iwxa 2ad3d7417e732d01c4118f0c301a2f0130731456' 'advice-logistics 34ab25f4b234dc9404c748a08d0929f5e9fac9de'; do
             read -r repo pin <<< "$item"
             got=$(gh api "repos/Faust-S/$repo/commits/$pin" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
             test "$got" = "$pin" || { echo PRIVATE_READ=WRONG_REVISION; exit 1; }
@@ -67,7 +67,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: d300c625eea141460a5d5bea0bea1a33a98ead4f
+          ref: 34ab25f4b234dc9404c748a08d0929f5e9fac9de
           token: ${{ secrets.DOMEN }}
           path: private-domain
           persist-credentials: false
@@ -79,48 +79,74 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-science rev-parse HEAD)" = 2ad3d7417e732d01c4118f0c301a2f0130731456
-          test "$(git -C private-domain rev-parse HEAD)" = d300c625eea141460a5d5bea0bea1a33a98ead4f
+          test "$(git -C private-domain rev-parse HEAD)" = 34ab25f4b234dc9404c748a08d0929f5e9fac9de
           test "$(git -C private-science rev-parse HEAD:research/akis/qualitative_mesa/requirements.txt)" = 25949a181523d7749a5eda07f52bc39007413032
-          test "$(git -C private-science rev-parse HEAD:research/akis/qualitative_mesa/tests/test_retained_capability_link_mesa.py)" = 8f60d672826ebf1499b977cb6521976284ae4d17
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l3/verify_akis_retained_logistics.py)" = c0ca6e686996956a9137b5c1672fcaae4fd3da1a
+          test "$(git -C private-science rev-parse HEAD:research/akis/qualitative_mesa/tests/test_enterprise_inherited_programs_mesa.py)" = 7aa91de30f432fcacc0320229e2220c035b0169d
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l3/verify_akis_inherited_logistics_program.py)" = 5adabe3b83c5e634c7bce2ea2b0f32b85a271a3e
           echo SOURCE_IDENTITY=PASS
           python -m pip install --disable-pip-version-check --no-cache-dir 'mesa==3.5.2' 'pytest>=8,<10' > "$RUNNER_TEMP/d11-research-install.log" 2>&1 || { echo INSTALL=FAIL; exit 1; }
           python -c 'from importlib.metadata import version; assert version("mesa")=="3.5.2"; import mesa; print("MESA_3_5_2=PASS")'
-      - name: Execute corrected Q8 only and report aggregate observations
+      - name: Execute Q9 and focused original regression
         working-directory: private-science
         shell: bash
         run: |
           set -euo pipefail
           export PYTHONPATH="$PWD"
           root="$GITHUB_WORKSPACE/private-domain/research/agentic-logistics/l3"
-          if ! python "$root/verify_akis_retained_logistics.py" > "$RUNNER_TEMP/d11-research-Q8.out" 2> "$RUNNER_TEMP/d11-research-Q8.err"; then
-            echo Q8_EXECUTION=FAIL
-            python - "$RUNNER_TEMP/d11-research-Q8.err" <<'PY'
-          import re,sys
-          from pathlib import Path
-          s=Path(sys.argv[1]).read_text()
-          for n in re.findall(r'File "[^"\n]*/verify_akis_retained_logistics\.py", line (\d+)',s):
-              print('PRIVATE_TEST_LINE='+n)
-          match=re.search(r'(?m)^AssertionError: (reference|above_boundary|boundary|below_boundary|lower_receipt|partial_acquisition|partial_prior_receipt|heterogeneous_prior)$',s)
-          if match: print('Q8_ASSERTION_CASE='+match.group(1))
-          PY
+          script="$root/verify_akis_inherited_logistics_program.py"
+          result=0
+          if python -m py_compile "$script" > "$RUNNER_TEMP/d11-research-compile.log" 2>&1 && python "$script" --self-test > "$RUNNER_TEMP/d11-research-self.log" 2>&1; then
+            echo Q9_SYNTAX_SELFTEST=PASS
+          else
+            echo Q9_SYNTAX_SELFTEST=FAIL
             exit 1
           fi
-          python - "$RUNNER_TEMP/d11-research-Q8.out" <<'PY'
+          if python "$script" > "$RUNNER_TEMP/d11-research-Q9.out" 2> "$RUNNER_TEMP/d11-research-Q9.err"; then
+            python - "$RUNNER_TEMP/d11-research-Q9.out" <<'PY'
           import json,sys
           from pathlib import Path
           d=json.loads(Path(sys.argv[1]).read_text())
           rows=d['cases']
-          assert d['mesa']=='3.5.2' and len(rows)==8
-          assert sum(x['prior_cash_qualified'] for x in rows)==6
-          assert sum(x['adoption_applied'] for x in rows)==4
-          assert sum(x['increased_capacity_usable'] for x in rows)==3
-          assert sum(x['third_result_accepted'] for x in rows)==3
-          assert all(x['prior_results_preserved'] and x['purchase_result_accepted'] and x['replay_equal'] and not x['future_receipt_supplied'] for x in rows)
-          assert not next(x for x in rows if x['case']=='heterogeneous_prior')['prior_cash_qualified']
-          print('Q8_EXECUTION=PASS')
-          print('Q8_CASES=8;Q8_CASH_QUALIFIED=6;Q8_ADOPTIONS=4;Q8_USABLE=3;Q8_THIRD_ACCEPTED=3;Q8_REPLAY=8')
+          assert d['mesa']=='3.5.2' and len(rows)==10
+          assert sum(x['qualified'] for x in rows)==9
+          assert sum(x['joint_admissible'] is True for x in rows)==4
+          assert sum(x['joint_admissible'] is False for x in rows)==5
+          assert sum(x['joint_admissible'] is None for x in rows)==1
+          assert all(x['history_unchanged'] and x['cash_unchanged'] and x['replay_equal'] and not x['future_commitments_created'] for x in rows)
+          print('Q9_EXECUTION=PASS')
+          print('Q9_CASES=10;Q9_QUALIFIED=9;Q9_JOINT_ALLOWED=4;Q9_JOINT_BLOCKED=5;Q9_UNKNOWN=1;Q9_REPLAY=10')
           PY
+          else
+            echo Q9_EXECUTION=FAIL
+            python - "$RUNNER_TEMP/d11-research-Q9.err" <<'PY'
+          import re,sys
+          from pathlib import Path
+          s=Path(sys.argv[1]).read_text()
+          for n in re.findall(r'File "[^"\n]*/verify_akis_inherited_logistics_program\.py", line (\d+)',s):
+              print('PRIVATE_TEST_LINE='+n)
+          match=re.search(r'(?m)^AssertionError: (efficient|reference|above|boundary|below|extra_consumption|stock_limited|next_stock_demand|next_capacity_limit|unqualified_consumption)$',s)
+          if match: print('Q9_ASSERTION_CASE='+match.group(1))
+          PY
+            result=1
+          fi
+          rc=0
+          tests=research/akis/qualitative_mesa/tests
+          python -m pytest -q --tb=short "$tests/test_enterprise_product_portfolio_mesa.py" "$tests/test_enterprise_completed_material_stock_mesa.py" "$tests/test_enterprise_stock_carryover_mesa.py" "$tests/test_enterprise_completed_reproduction_mesa.py" "$tests/test_enterprise_completed_cycle_opening_mesa.py" "$tests/test_enterprise_next_resource_opening_mesa.py" "$tests/test_enterprise_inherited_programs_mesa.py" --junitxml="$RUNNER_TEMP/d11-research-regression.xml" > "$RUNNER_TEMP/d11-research-regression.log" 2>&1 || rc=$?
+          python - "$RUNNER_TEMP/d11-research-regression.xml" "$rc" <<'PY' || result=1
+          import sys
+          from xml.etree import ElementTree as ET
+          try:
+              root=ET.parse(sys.argv[1]).getroot()
+              rows=[root] if root.tag=='testsuite' else list(root.findall('testsuite'))
+              totals={k:sum(int(s.get(k,'0')) for s in rows) for k in ('tests','failures','errors','skipped')}
+              for k,v in totals.items(): print('FOCUSED_'+k.upper()+'='+str(v))
+              ok=sys.argv[2]=='0' and totals['tests']>0 and not any(totals[k] for k in ('failures','errors','skipped'))
+          except Exception:
+              ok=False
+          print('FOCUSED_REGRESSION='+('PASS' if ok else 'FAIL_OR_INCOMPLETE'))
+          raise SystemExit(0 if ok else 1)
+          PY
+          exit "$result"
       - name: Remove private checkout and diagnostics
         if: always()
         shell: bash
