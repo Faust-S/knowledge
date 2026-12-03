@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d06-dependency-repair-candidate",
+  "site": "8891db74b3049096546c949a05c76cbd8c0ea2fa",
+  "siteTree": "e761f8d6863f8402445b7cbfbf7f3e9a39dd6450",
+  "profile": "non-forced-dependency-repair-zod4",
+  "attempt": 1,
+  "prepared": "5fc17ae23fd24a4e18cac5d964b762fbe3e2431d"
+}
