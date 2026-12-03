@@ -1,0 +1,114 @@
+name: d06-payment-format-gate
+on:
+  push:
+    branches: ['ci/once/d06-payment-format-gate/*']
+    paths: ['.github/ci-requests/d06-payment-format-gate.json']
+permissions:
+  contents: read
+concurrency:
+  group: d06-t3-qualification
+  cancel-in-progress: false
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SITE: '4cad102454f6829d96777276cbb9a0efb7f9582d'
+      SITE_TREE: 'c1030e4174cc7cfca7bf1a3289130273f8169323'
+      OWNER: 'a9de33d52097ac6d82b3b85d3c525525357de7a6'
+      OWNER_TREE: '049defa6b273815b20ccd1ed0d137f0ffcbe47f2'
+      CI: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          path: pipeline
+          persist-credentials: false
+      - name: Admit one-time request
+        working-directory: pipeline
+        run: node .github/d06/verify-d06-payment-format-gate.mjs
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/komplektovod.ru
+          ref: '4cad102454f6829d96777276cbb9a0efb7f9582d'
+          token: ${{ secrets.DOMEN }}
+          path: private/site
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/komplektovod
+          ref: 'a9de33d52097ac6d82b3b85d3c525525357de7a6'
+          token: ${{ secrets.DOMEN }}
+          path: private/domain
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Exact inputs and locked dependencies
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SITE"
+          test "$(git rev-parse HEAD^{tree})" = "$SITE_TREE"
+          test "$(git -C ../domain rev-parse HEAD)" = "$OWNER"
+          test "$(git -C ../domain rev-parse HEAD^{tree})" = "$OWNER_TREE"
+          for name in commercial-offer offer-payment-journal; do
+            test "$(git rev-parse "HEAD:src/schemas/komplektovod/$name.schema.json")" = "$(git -C ../domain rev-parse "HEAD:src/schemas/komplektovod/$name.schema.json")"
+          done
+          npm install --global npm@11.16.0 > "$RUNNER_TEMP/d06-fmt-install.private.log" 2>&1 || { echo D06_FORMAT_INSTALL=FAIL; exit 1; }
+          npm ci --no-audit --no-fund >> "$RUNNER_TEMP/d06-fmt-install.private.log" 2>&1 || { echo D06_FORMAT_INSTALL=FAIL; exit 1; }
+          echo D06_FORMAT_INSTALL=PASS
+      - name: Validate generated schemas (bounded diagnostics)
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          code=0
+          npm run check:schemas > "$RUNNER_TEMP/d06-fmt-schema.private.log" 2>&1 || code=$?
+          python - "$RUNNER_TEMP/d06-fmt-schema.private.log" <<'PY'
+          import re,sys
+          for line in open(sys.argv[1],encoding="utf-8",errors="replace"):
+              m=re.fullmatch(r'\[schemas\] generated schema drift: ([A-Za-z0-9_., -]+)\s*',line)
+              if m: print("D06_SCHEMA_DRIFT="+m[1])
+              m=re.fullmatch(r'schemas validation: (\d+)/(\d+) passed\s*',line)
+              if m: print("D06_SCHEMA_COUNTS="+m[1]+"/"+m[2])
+              m=re.fullmatch(r'FAILED: (\d+) check\(s\)\s*',line)
+              if m: print("D06_SCHEMA_FAILED="+m[1])
+          PY
+          if [ "$code" -eq 0 ]; then echo D06_FORMAT_SCHEMAS=PASS; else echo D06_FORMAT_SCHEMAS=FAIL; fi
+      - name: Compute formatting coordinates on disposable checkout
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          code=0
+          node "$GITHUB_WORKSPACE/pipeline/.github/d06/format-d06-payment-format-gate.cjs" > "$RUNNER_TEMP/d06-fmt-coordinates.private.log" 2>&1 || code=$?
+          python - "$RUNNER_TEMP/d06-fmt-coordinates.private.log" <<'PY'
+          import re,sys,json
+          allowed={9,10,13,32,34,39,40,41,44,58,59,91,92,93,96,123,124,125}
+          for line in open(sys.argv[1],encoding="utf-8",errors="replace"):
+              s=line.strip()
+              if re.fullmatch(r'D06_FMT_BLOB=\d+:[a-f0-9]{40}:[a-f0-9]{40}:\d+',s) or re.fullmatch(r'D06_FMT_MISMATCH=\d+:\d+:\d+:\d+:\d+',s) or re.fullmatch(r'D06_FMT_(?:COORD_FILES|COORD_TOTAL|COORD_UNSUPPORTED|UNSUPPORTED)=\d+',s) or re.fullmatch(r'D06_LINT_COORD=\d+:\d+:\d+:[12]:[A-Za-z0-9@_/-]+',s) or re.fullmatch(r'D06_LINT_REMAINING=\d+',s) or re.fullmatch(r'D06_FMT_(?:CANDIDATE_LINT|COORD_ENGINE)=(?:PASS|FAIL)',s):
+                  print(s)
+              elif s.startswith("D06_FMT_COORD="):
+                  m=re.fullmatch(r'D06_FMT_COORD=(\d+):([\[\],0-9]+)',s)
+                  if not m: raise ValueError("format record")
+                  edits=json.loads(m[2])
+                  if not all(len(e)==3 and type(e[0]) is int and e[0]>=0 and type(e[1]) is int and e[1]>=0 and isinstance(e[2],list) and all(type(c) is int and c in allowed for c in e[2]) for e in edits): raise ValueError("format alphabet")
+                  print(s)
+          PY
+          git diff --check > "$RUNNER_TEMP/d06-fmt-diff.private.log" 2>&1 || { echo D06_FORMAT_DIFF=FAIL; exit 1; }
+          echo D06_FORMAT_DIFF=PASS
+          exit "$code"
+      - name: Cleanup
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP"/d06-fmt-*.private.log
+          echo D06_PRIVATE_SOURCE_UPLOADS=0
+          echo D06_PRIVATE_LOG_UPLOADS=0
+          echo D06_PRIVATE_DIST_UPLOADS=0
