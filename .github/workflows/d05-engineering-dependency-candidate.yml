@@ -1,0 +1,95 @@
+name: D05 compatible dependency candidate and source validation
+on:
+  push:
+    branches:
+      - 'ci/once/d05-engineering-dependency-candidate/*'
+    paths:
+      - '.github/ci-requests/d05-engineering-dependency-candidate.json'
+permissions:
+  contents: read
+concurrency:
+  group: d05-engineering-dependency-candidate
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate deliberate immutable request
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-engineering-dependency-candidate --profile 0.4.0-engineering-dependency-candidate --revision site=2a5cf1543ec8cf4764fa081d400dcb886bfd7a70
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/cehovod.ru
+          ref: 2a5cf1543ec8cf4764fa081d400dcb886bfd7a70
+          path: site
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact source and original lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C site rev-parse HEAD)" = "2a5cf1543ec8cf4764fa081d400dcb886bfd7a70"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "5ced0c46f3279b6597a2670240ae3f1b442db64a"
+          test "$(git -C site hash-object package-lock.json)" = "d3bb887280724c8bd9566e6cb4690e24b9b829c2"
+          echo D05_DEPENDENCY_BASE_PASS
+      - name: Resolve compatible npm fixes and audit public metadata
+        run: node tools/ci/d05_dependency_candidate.mjs site --qualify-disposable
+      - name: Install exact candidate in disposable source
+        working-directory: site
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: |
+          set -euo pipefail
+          before=$(git hash-object package-lock.json)
+          npm ci --no-audit --no-fund --ignore-scripts >"$RUNNER_TEMP/d05-candidate-install.log" 2>&1 || { echo D05_CANDIDATE_SOURCE_INSTALL_FAIL; exit 1; }
+          test "$(git hash-object package-lock.json)" = "$before"
+          echo D05_CANDIDATE_SOURCE_INSTALL_PASS
+      - name: Regenerate canonical files and router before typecheck
+        working-directory: site
+        run: |
+          set -euo pipefail
+          npm run prepare:static >"$RUNNER_TEMP/d05-candidate-generate.log" 2>&1 || { echo D05_CANDIDATE_GENERATE_FAIL; exit 1; }
+          VITE_CEHOVOD_T3_BUILD=1 IWXA_CEHOVOD_HOST_ORIGIN=https://cehovod.ru node node_modules/vite/bin/vite.js build >"$RUNNER_TEMP/d05-candidate-build.log" 2>&1 || { echo D05_CANDIDATE_BUILD_FAIL; grep -Eo '((src|scripts)/[A-Za-z0-9_./$-]+\.tsx?[:(][0-9]+|TS[0-9]{4}|[A-Za-z]+Error)' "$RUNNER_TEMP/d05-candidate-build.log" | sort -u | head -40 || true; exit 1; }
+          echo D05_CANDIDATE_ROUTER_BUILD_PASS
+      - name: Typecheck and run addressed source tests
+        working-directory: site
+        run: |
+          set -euo pipefail
+          failed=0
+          if npm run typecheck >"$RUNNER_TEMP/d05-candidate-types.log" 2>&1; then
+            echo D05_CANDIDATE_TYPECHECK_PASS
+          else
+            echo D05_CANDIDATE_TYPECHECK_FAIL
+            grep -Eo '(src|scripts)/[A-Za-z0-9_./$-]+\.tsx?\([0-9]+,[0-9]+\): error TS[0-9]+' "$RUNNER_TEMP/d05-candidate-types.log" | sort -u | head -50 || true
+            failed=1
+          fi
+          code=0
+          report="$RUNNER_TEMP/d05-candidate-tests.json"
+          npx --no-install vitest run src/lib/production-work-search.test.ts src/routes/zakaz-v-ceh.ui-regression.test.ts src/data/materials.test.ts src/lib/terminology.test.ts src/lib/seo.test.ts src/site-routes.test.ts src/static-checks-contract.test.ts --reporter=json --outputFile="$report" >"$RUNNER_TEMP/d05-candidate-tests.log" 2>&1 || code=$?
+          REPORT="$report" node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const report=JSON.parse(fs.readFileSync(process.env.REPORT,"utf8"));
+          console.log("D05_CANDIDATE_TEST_COUNTS",JSON.stringify({total:report.numTotalTests,passed:report.numPassedTests,failed:report.numFailedTests,pending:report.numPendingTests}));
+          for(const suite of report.testResults??[]){
+            const rows=suite.assertionResults??[];
+            console.log("D05_CANDIDATE_SUITE",JSON.stringify({file:suite.name.split("/site/").at(-1),total:rows.length,passed:rows.filter(r=>r.status==="passed").length,failed:rows.filter(r=>r.status==="failed").length}));
+          }
+          JS
+          if [ "$code" -ne 0 ]; then failed=1; fi
+          code=0
+          node --test scripts/lib/publish-comments.test.mjs scripts/lib/release-hygiene-verdict.test.mjs >"$RUNNER_TEMP/d05-candidate-hygiene.log" 2>&1 || code=$?
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d05-candidate-hygiene.log" || true
+          if [ "$code" -ne 0 ]; then failed=1; fi
+          test "$failed" = 0
+          echo D05_CANDIDATE_SOURCE_PASS
+      - name: Destroy disposable checkout and private logs
+        if: always()
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$RUNNER_TEMP"/d05-candidate-*
