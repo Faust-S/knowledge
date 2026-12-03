@@ -49,11 +49,10 @@ jobs:
             exit 1
           fi
           echo D01_RECOVERY_LOCK=PASS
-          if ! node --test scripts/test-router-recovery.mjs >"$RUNNER_TEMP/d01-recovery-test.log" 2>&1; then
-            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-recovery-test.log" || true
-            exit 1
-          fi
-          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-recovery-test.log"
+          status=0
+          node --test --test-reporter=tap scripts/test-router-recovery.mjs >"$RUNNER_TEMP/d01-recovery-test.log" 2>&1 || status=$?
+          node --input-type=module -e 'import {readFileSync} from "node:fs";const lines=readFileSync(process.env.RUNNER_TEMP+"/d01-recovery-test.log","utf8").split(/\r?\n/);const expected=["all 350 public coordinates come from exact registry lock entries","OSV batching, pagination and exact failure closure","build evidence detects older Router or changed output"];let count=0;for(const name of expected){const matches=lines.filter(l=>/^(?:not )?ok [0-9]+ - /.test(l)&&l.endsWith(" - "+name));const status=matches.length===1?(matches[0].startsWith("ok ")?"PASS":"FAIL"):"NOT_REPORTED";count+=Number(status==="PASS");console.log("D01_RECOVERY_TEST_"+(expected.indexOf(name)+1)+"="+status)}for(const line of lines){if(/^# (?:tests|pass|fail|cancelled|skipped) [0-9]+$/.test(line))console.log(line);else{const code=line.match(/^\s+(?:code|error): ["\x27]?(RECOVERY_[A-Z_]+|ERR_[A-Z_]+|SyntaxError|ReferenceError|TypeError|AssertionError)["\x27]?\s*$/);if(code)console.log("D01_RECOVERY_TEST_CODE="+code[1])}}if(count!==expected.length)process.exitCode=1' || status=1
+          exit "$status"
       - name: Full public coordinates audit
         working-directory: private/recovery
         shell: bash
