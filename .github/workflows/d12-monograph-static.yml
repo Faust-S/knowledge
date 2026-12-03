@@ -57,7 +57,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-monograph-static","workflow")
           require(r["prepared_sha"]==prepared,"prepared-sha")
-          require(r["inputs"]=={"site_sha":"5f1bd32b05572ead162ee3c1088a6d1ef6b74871","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
+          require(r["inputs"]=={"site_sha":"5d146edf29e1d3ad9260f8f69e15284d998cd819","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
           print("CI_REQUEST=PASS")
           PY
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: 5f1bd32b05572ead162ee3c1088a6d1ef6b74871
+          ref: 5d146edf29e1d3ad9260f8f69e15284d998cd819
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -77,7 +77,7 @@ jobs:
           bun-version: latest
       - name: Exact source and dependency identity
         run: |
-          test "$(git rev-parse HEAD)" = '5f1bd32b05572ead162ee3c1088a6d1ef6b74871'
+          test "$(git rev-parse HEAD)" = '5d146edf29e1d3ad9260f8f69e15284d998cd819'
           test -f scripts/check-monograph-study.test.mjs
           bun install --frozen-lockfile > "$RUNNER_TEMP/monograph-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
@@ -144,6 +144,9 @@ jobs:
               grep -E '^\[publication\] PASS:|^\[check-hosting-clean\] ok -' "$RUNNER_TEMP/monograph-static-check.log" || true
             else
               echo "STATIC_CHECK=$check:FAIL"
+              if [ "$check" = 'check:publication' ]; then
+                grep -Ec '^\[publication\] FAIL:' "$RUNNER_TEMP/monograph-static-check.log" | sed 's/^/PUBLICATION_FAILURE_COUNT=/' || true
+              fi
               if [ "$check" = 'check:routes' ]; then
                 python3 - "$RUNNER_TEMP/monograph-static-check.log" <<'PY'
           import re, sys, collections
@@ -183,7 +186,7 @@ jobs:
           const sitemap=fs.readFileSync("dist-static/sitemap.xml","utf8");
           const researchData=fs.readFileSync("src/route-data/monograph-research.ts","utf8");
           const articles=JSON.parse(researchData.match(/export const MONOGRAPH_RESEARCH = ([\s\S]*?) as const;/)[1]);
-          const reading=JSON.parse(researchData.match(/export const MONOGRAPH_READING = ([\s\S]*?) as const satisfies/)[1]);
+          const {MONOGRAPH_READING:reading}=await import("./src/lib/monograph-reading.mjs");
           for(const [i,r] of family.entries()){
             const root=roots[i];
             check(root.querySelectorAll("h1").length===1,"h1-"+i);
