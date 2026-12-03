@@ -1,10 +1,10 @@
 {
   "workflow": "d03-artbazy-cabinet-source",
-  "prepared": "55522411d0c0fe1aec9ff4a1dc733adde8c3b3a0",
-  "site": "ea53a384249999f6936eb027f62a6cd4bcea7b6c",
-  "siteTree": "c3ae66c17b5f5b92962dd8aa37500d4d602f9788",
-  "subject": "db716f4100ee86a0ac66d6b24c94ecf8425c173e",
-  "skills": "359905895006cc21107ec7c9dfa22c6c63bdb590",
+  "prepared": "b70271128d92fb571eedfe60aab1c56c8464426d",
+  "site": "841aa5b4762497e6dc70abf8ff3545e34f09b447",
+  "siteTree": "9dd4f977ec8a4adcedb833501c5cf141edaa782d",
+  "subject": "1b873b209288a80e85d455835f4be0d5a6d9e8c6",
+  "skills": "3ca9912437fe5bbb2ae4dd1b3973b0aedefa13a9",
   "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
   "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
   "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
@@ -16,5 +16,5 @@
   "d08Plan": "9004029859ebd69388bb7c7efc35f0892b8c70bd",
   "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
   "build": false,
-  "reason": "Qualify direct revenue per square metre: 17 editable inputs, 51 metrics, separate productive and total area, utilization and variable/fixed expenses, independent scenario and explicit coverage thresholds, historical continuation compatibility. 400 typed and 47 related calculators; original T3 regression."
+  "reason": "Qualify direct billable utilization: 17 editable inputs, 52 metrics, separate eligible hours, invoiced value and cohort receipts, fixed and variable costs, scenario and exact coverage thresholds; historical related calculation continuation. 401 typed and 46 related calculators; original T3 regression."
 }
