@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d06-stabilization-gate",
+  "baseline": "8b8b0afb2201e93e8ee9c466e54584b213b4ae12",
+  "baselineTree": "be5aa997ac4015cd18c162ae1d484271d4adf335",
+  "site": "a95a8d5f091adca75cee2dc24bb3d601ba078d6c",
+  "siteTree": "1bf24c3a6e5226014a3d40572bd8d2cdd3e256f5",
+  "owner": "4f04b4480edd96dde2c8e4e6dc6214155625b0fb",
+  "ownerTree": "b9bdf2b782b4725748ce016eec4a0eddcfd8f4b1",
+  "profile": "stabilization-audited-dependencies-full-static-regression-paired-load",
+  "attempt": 1,
+  "prepared": "a00179ae0d931556fd51ac4a836713c6cf4c2304"
+}
