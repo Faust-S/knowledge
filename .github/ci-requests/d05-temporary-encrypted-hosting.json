@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-temporary-encrypted-hosting",
+  "prepared_sha": "d0ca5f5d6cc5cf64e58b04411e6c5e5d9751f68e",
+  "profile": "0.4.0-temporary-encrypted-hosting",
+  "revisions": {
+    "site": "9c7ffcf0bee4f4cc971773110640cc79a90fbbe3",
+    "subject": "a0d857e7cd312b9b8953722318cb1e50a8b3bade",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
