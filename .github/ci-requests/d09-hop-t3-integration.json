@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "1278b35d5ca6ccc3a762f15b7244a0e3707030eb",
+  "profile": "hop-artistic-refinement-color-grade-regression-1-1-87-r2",
+  "revisions": {
+    "site": "67601bf4d6332e792bac485bc77c6921472b4900",
+    "subject": "2be8779dcb98aac52b2739e675cdf86d4442cda3",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
