@@ -1,4 +1,4 @@
-name: D09 HOP Qwen3 spatial intent and palette 1.1.77
+name: D09 HOP native semantic editing and lighting 1.1.77
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -9,19 +9,16 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  real-model:
+  native-editor:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 30
     env:
-      SITE_PIN: e10cd72bea43e5d971b7a468f5b30f07332159a3
+      SITE_PIN: e7c82643464982ba0fa2c308a185c4e83a3d72ef
       SUBJECT_PIN: 9a46a6190aa524f5252e641936e2f40db53a93b5
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      MODEL_ALIAS: hop-qwen3-4b-instruct-2507-q4km
-      MODEL_SHA: 8cdb57cbb880d313736a9bc4e3d3d2485f145b5e19cf33783746e753e82641fc
-      LLAMA_SHA: 7c1de2b2a139aa90e28b88d44a75f5966485604f68aa0ccdc2339959bca9b5f6
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -31,17 +28,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-spatial-palette-1-1-77 --revision site=e10cd72bea43e5d971b7a468f5b30f07332159a3 --revision subject=9a46a6190aa524f5252e641936e2f40db53a93b5 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
-      - name: Qualify public report gate before model execution
-        working-directory: ci-harness/tools/ci
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git hash-object d09_real_schema_summary.py)" = 463c0d20216aa3e22379ccdd4b577436f5c87def
-          test "$(git hash-object test_d09_real_schema_summary.py)" = 8dd50fb6cd37b5c8ede722ebfa03b0323561a8ea
-          python3 -m py_compile d09_real_schema_summary.py test_d09_real_schema_summary.py
-          python3 -m unittest -v test_d09_real_schema_summary
-          echo D09_SCHEMA_SUMMARY_SELFTEST=PASS
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-native-spatial-author-lighting-1-1-77 --revision site=e7c82643464982ba0fa2c308a185c4e83a3d72ef --revision subject=9a46a6190aa524f5252e641936e2f40db53a93b5 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout HOP site
         uses: actions/checkout@v4
         with:
@@ -67,7 +54,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_MODEL_PIN_FAIL=site-commit; exit 1; }
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 849ceb3bcb393d3e0a202847065969756c9f4bf5 || { echo D09_MODEL_PIN_FAIL=site-tree; exit 1; }
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 0626691a944bf2be11f4f883e543ad814cf33ff3 || { echo D09_MODEL_PIN_FAIL=site-tree; exit 1; }
           test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN" || { echo D09_MODEL_PIN_FAIL=assistant-commit; exit 1; }
           test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf || { echo D09_MODEL_PIN_FAIL=assistant-tree; exit 1; }
           test "$(git -C private-assistant rev-parse HEAD:browser-local-inference/domain-assistant/skill-runtime.mjs)" = 9a9704df6b2b41df119827dd357d7ac2058bdd34 || { echo D09_MODEL_PIN_FAIL=assistant-blob-5; exit 1; }
@@ -87,10 +74,16 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-composition-sequence.ts)" = 0a290a0608cfcbccc5dda379278dd287febafb49 || { echo D09_MODEL_PIN_FAIL=site-sequence; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-painting-scene.ts)" = fd11185b980f40c56ba523b23419b9ab5396fbcb || { echo D09_MODEL_PIN_FAIL=site-scene-1; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-painting-scene-assistant.ts)" = 5532bfa38f1cbd60e3358f3709fe4942a0c127ab || { echo D09_MODEL_PIN_FAIL=site-scene-2; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-painting-spatial-assistant.ts)" = 51de80fb3c1cdc2a43940db42c63983734fc6c66 || { echo D09_MODEL_PIN_FAIL=site-spatial-1; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-painting-spatial-assistant.ts)" = 125ee4fbaeb4824a9896f76de5d970a5ff7db2bc || { echo D09_MODEL_PIN_FAIL=site-spatial-1; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/pixel-painting-ground-effects.ts)" = 80416e0e08e430477b50af5f980bcfc5f342c920 || { echo D09_MODEL_PIN_FAIL=site-native-light-1; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PaintingSpatialChoiceEditor.tsx)" = 23a5132e09f763c4f07fe5a5614ef6822b27cde6 || { echo D09_MODEL_PIN_FAIL=site-native-light-2; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-ground-effects.test.ts)" = fc7ac22b646f859cf52de757ef79702e4ca7c941 || { echo D09_MODEL_PIN_FAIL=site-native-light-3; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-perspective.test.ts)" = f741671415a106fd63ec6e2b502f3c192df3f517 || { echo D09_MODEL_PIN_FAIL=site-native-light-4; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-arrangement.test.ts)" = 5b42951610d8b9c7d2c0d57028e4ea7c48166fd2 || { echo D09_MODEL_PIN_FAIL=site-native-light-5; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/__tests__/PixelCompositionStudio.test.tsx)" = 195f3cd2f9de0e5dbdca407e1182dd2fce0f6849 || { echo D09_MODEL_PIN_FAIL=site-native-light-6; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-spatial-model-evaluation.ts)" = c127b98e3ac285114030f7c5b28eddf02c0149ac || { echo D09_MODEL_PIN_FAIL=site-spatial-2; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-spatial-assistant.test.ts)" = a4de7569f9f75bdbfb3dc927ba52f3c3fa768539 || { echo D09_MODEL_PIN_FAIL=site-spatial-3; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/components/hop/PaintingArrangementPanel.tsx)" = d0fffd99a0e52fb5141bde75f799c4014fdef573 || { echo D09_MODEL_PIN_FAIL=site-spatial-4; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-spatial-assistant.test.ts)" = eb74617567cb49e7a5d6226e6c561217f9fccb4d || { echo D09_MODEL_PIN_FAIL=site-spatial-3; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/components/hop/PaintingArrangementPanel.tsx)" = f7b013bc8dc4c5d4968ed29ccd2cef38b81eb266 || { echo D09_MODEL_PIN_FAIL=site-spatial-4; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-painting-perspective.ts)" = b0b5fa01abe637f4993e9b5490c1bb6d527f0858 || { echo D09_MODEL_PIN_FAIL=site-spatial-5; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-painting-arrangement.ts)" = 9806418eb8ccc51a93533bfbd78abbd7e8fcb9a4 || { echo D09_MODEL_PIN_FAIL=site-spatial-6; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-painting-objects.ts)" = dc37912eba0b72ea172c84b7e06a94cb7338e909 || { echo D09_MODEL_PIN_FAIL=site-spatial-7; exit 1; }
@@ -138,7 +131,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Install locked dependencies and qualify comparison procedure
+      - name: Qualify native editor and component routes
         working-directory: private-site
         shell: bash
         run: |
@@ -148,13 +141,13 @@ jobs:
           npm ci --no-audit --no-fund >"$dir/npm.log" 2>&1 || { echo D09_MODEL_NPM=FAIL; exit 1; }
           npm run typecheck >"$dir/types.log" 2>&1 || { echo D09_MODEL_TYPES=FAIL; grep -E '^([[:alnum:]_./-]+\.(tsx?|mjs)\([0-9]+,[0-9]+\): error TS[0-9]+:)' "$dir/types.log" | cut -d: -f1-2 | head -20 || true; exit 1; }
           set +e
-          npm test -- --maxWorkers=2 --reporter=json --outputFile="$dir/unit.json" src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/__tests__/pixel-composition-critique.test.ts src/lib/__tests__/pixel-painting-critique-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-composition-response-guide.test.ts src/lib/__tests__/pixel-composition-proposal.test.ts src/lib/__tests__/pixel-composition-sequence.test.ts src/lib/__tests__/pixel-composition-analysis.test.ts src/lib/__tests__/pixel-composition-color-forms.test.ts src/lib/__tests__/pixel-composition-color-map.test.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/__tests__/pixel-composition-plan.test.ts src/lib/__tests__/pixel-composition-variants.test.ts src/lib/__tests__/pixel-painting-model-prompt.test.ts src/lib/__tests__/pixel-painting-command-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts src/lib/__tests__/pixel-painting-model-response-schema.test.ts src/content/__tests__/pixel-painting-techniques.test.ts src/lib/__tests__/pixel-painting-scene.test.ts src/lib/__tests__/pixel-painting-scene-assistant.test.ts src/lib/__tests__/pixel-painting-spatial-assistant.test.ts >"$dir/unit.log" 2>&1
+          npm test -- --maxWorkers=2 --reporter=json --outputFile="$dir/unit.json" src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/__tests__/pixel-composition-critique.test.ts src/lib/__tests__/pixel-painting-critique-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-composition-response-guide.test.ts src/lib/__tests__/pixel-composition-proposal.test.ts src/lib/__tests__/pixel-composition-sequence.test.ts src/lib/__tests__/pixel-composition-analysis.test.ts src/lib/__tests__/pixel-composition-color-forms.test.ts src/lib/__tests__/pixel-composition-color-map.test.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/__tests__/pixel-composition-plan.test.ts src/lib/__tests__/pixel-composition-variants.test.ts src/lib/__tests__/pixel-painting-model-prompt.test.ts src/lib/__tests__/pixel-painting-command-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts src/lib/__tests__/pixel-painting-model-response-schema.test.ts src/content/__tests__/pixel-painting-techniques.test.ts src/lib/__tests__/pixel-painting-scene.test.ts src/lib/__tests__/pixel-painting-scene-assistant.test.ts src/lib/__tests__/pixel-painting-spatial-assistant.test.ts src/lib/__tests__/pixel-painting-ground-effects.test.ts src/lib/__tests__/pixel-painting-perspective.test.ts src/lib/__tests__/pixel-painting-arrangement.test.ts src/components/hop/__tests__/PixelCompositionStudio.test.tsx >"$dir/unit.log" 2>&1
           rc=$?
           set -e
           if test -f "$dir/unit.json"; then
             node - "$dir/unit.json" <<'UNIT'
             const r=require(process.argv[2]);
-            const names={"pixel-composition-critique.test.ts":"critique","pixel-painting-model-evaluation.test.ts":"paired","pixel-painting-critique-diagnostics.test.ts":"diagnostics","pixel-painting-model-reply-diagnostics.test.ts":"reply-structure","pixel-composition-response-guide.test.ts":"response-guide","pixel-composition-proposal.test.ts":"proposal","pixel-composition-sequence.test.ts":"sequence","pixel-composition-analysis.test.ts":"analysis","pixel-composition-color-forms.test.ts":"color-forms","pixel-composition-color-map.test.ts":"color-map","pixel-composition-refinement.test.ts":"refinement","pixel-composition-plan.test.ts":"plan","pixel-composition-variants.test.ts":"variants","pixel-painting-model-prompt.test.ts":"prompt-preparation","pixel-painting-command-diagnostics.test.ts":"command-diagnostics","pixel-painting-model-drawing-schema.test.ts":"drawing-schema","pixel-painting-model-response-schema.test.ts":"response-schema","pixel-painting-techniques.test.ts":"technique-library","pixel-painting-scene.test.ts":"native-scene","pixel-painting-scene-assistant.test.ts":"scene-assistant","pixel-painting-spatial-assistant.test.ts":"spatial-assistant"};
+            const names={"pixel-composition-critique.test.ts":"critique","pixel-painting-model-evaluation.test.ts":"paired","pixel-painting-critique-diagnostics.test.ts":"diagnostics","pixel-painting-model-reply-diagnostics.test.ts":"reply-structure","pixel-composition-response-guide.test.ts":"response-guide","pixel-composition-proposal.test.ts":"proposal","pixel-composition-sequence.test.ts":"sequence","pixel-composition-analysis.test.ts":"analysis","pixel-composition-color-forms.test.ts":"color-forms","pixel-composition-color-map.test.ts":"color-map","pixel-composition-refinement.test.ts":"refinement","pixel-composition-plan.test.ts":"plan","pixel-composition-variants.test.ts":"variants","pixel-painting-model-prompt.test.ts":"prompt-preparation","pixel-painting-command-diagnostics.test.ts":"command-diagnostics","pixel-painting-model-drawing-schema.test.ts":"drawing-schema","pixel-painting-model-response-schema.test.ts":"response-schema","pixel-painting-techniques.test.ts":"technique-library","pixel-painting-scene.test.ts":"native-scene","pixel-painting-scene-assistant.test.ts":"scene-assistant","pixel-painting-spatial-assistant.test.ts":"spatial-assistant","pixel-painting-ground-effects.test.ts":"ground-effects","pixel-painting-perspective.test.ts":"perspective","pixel-painting-arrangement.test.ts":"arrangement","PixelCompositionStudio.test.tsx":"composition-studio"};
             const observed=new Set();
             let total=0,passed=0;
             let duplicate=false;
@@ -166,10 +159,10 @@ jobs:
               const tests=s.assertionResults??[];
               total+=tests.length;
               passed+=tests.filter(a=>a.status==="passed").length;
-              const failed=tests.flatMap((a,i)=>a.status==="failed"?[{ordinal:i+1,lines:(a.failureMessages??[]).flatMap(m=>[...m.matchAll(/(?:pixel-composition-critique|pixel-painting-model-evaluation|pixel-painting-critique-diagnostics|pixel-painting-model-reply-diagnostics|pixel-composition-response-guide|pixel-composition-proposal|pixel-composition-sequence|pixel-composition-analysis|pixel-composition-color-forms|pixel-composition-color-map|pixel-composition-refinement|pixel-composition-plan|pixel-composition-variants|pixel-painting-model-prompt|pixel-painting-command-diagnostics|pixel-painting-model-drawing-schema|pixel-painting-model-response-schema|pixel-painting-techniques|pixel-painting-scene|pixel-painting-scene-assistant|pixel-painting-spatial-assistant)\.test\.ts:(\d+):\d+/g)].map(x=>Number(x[1]))).slice(0,5)}]:[]);
+              const failed=tests.flatMap((a,i)=>a.status==="failed"?[{ordinal:i+1,lines:(a.failureMessages??[]).flatMap(m=>[...m.matchAll(/(?:pixel-composition-critique|pixel-painting-model-evaluation|pixel-painting-critique-diagnostics|pixel-painting-model-reply-diagnostics|pixel-composition-response-guide|pixel-composition-proposal|pixel-composition-sequence|pixel-composition-analysis|pixel-composition-color-forms|pixel-composition-color-map|pixel-composition-refinement|pixel-composition-plan|pixel-composition-variants|pixel-painting-model-prompt|pixel-painting-command-diagnostics|pixel-painting-model-drawing-schema|pixel-painting-model-response-schema|pixel-painting-techniques|pixel-painting-scene|pixel-painting-scene-assistant|pixel-painting-spatial-assistant|pixel-painting-ground-effects|pixel-painting-perspective|pixel-painting-arrangement|PixelCompositionStudio)\.test\.tsx?:(\d+):\d+/g)].map(x=>Number(x[1]))).slice(0,5)}]:[]);
               console.log("D09_MODEL_SUITE="+JSON.stringify({suite:key,tests:tests.length,passed:tests.filter(a=>a.status==="passed").length,failed}));
             }
-            console.log("D09_MODEL_PROCEDURE="+JSON.stringify({tests:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,expectedSuites:21,observedSuites:observed.size}));
+            console.log("D09_MODEL_PROCEDURE="+JSON.stringify({tests:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,expectedSuites:25,observedSuites:observed.size}));
             if(duplicate||observed.size!==Object.keys(names).length||total===0||total!==r.numTotalTests||passed!==total||r.numPassedTests!==total||r.numFailedTests!==0)process.exitCode=1;
           UNIT
           else
@@ -177,59 +170,8 @@ jobs:
             exit 1
           fi
           test "$rc" = 0
-      - name: Download and verify public llama.cpp and model bytes
-        shell: bash
-        run: |
-          set -euo pipefail
-          dir="$RUNNER_TEMP/d09-real-model"
-          curl --fail --location --retry 3 --silent --show-error --output "$dir/llama.tar.gz" https://github.com/ggml-org/llama.cpp/releases/download/b11827/llama-b11827-bin-ubuntu-x64.tar.gz
-          printf '%s  %s\n' "$LLAMA_SHA" "$dir/llama.tar.gz" | sha256sum -c -
-          mkdir -p "$dir/llama"
-          tar -xzf "$dir/llama.tar.gz" -C "$dir/llama"
-          curl --fail --location --retry 3 --silent --show-error --output "$dir/model.gguf" https://huggingface.co/lmstudio-community/Qwen3-4B-Instruct-2507-GGUF/resolve/fe59b38c2d9a56304c3fde5cc7320a6a057e8ba5/Qwen3-4B-Instruct-2507-Q4_K_M.gguf
-          printf '%s  %s\n' "$MODEL_SHA" "$dir/model.gguf" | sha256sum -c -
-          echo "D09_MODEL_WEIGHTS_SHA256=$MODEL_SHA"
-          echo "D09_MODEL_LLAMA_SHA256=$LLAMA_SHA"
-      - name: Prove schema sampling and qualify commands, critique and full painting
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -euo pipefail
-          dir="$RUNNER_TEMP/d09-real-model"
-          server="$(find "$dir/llama" -type f -name llama-server -print -quit)"
-          test -n "$server"
-          export LD_LIBRARY_PATH="$(dirname "$server"):${LD_LIBRARY_PATH:-}"
-          "$server" --version >"$dir/version.log" 2>&1
-          "$server" -m "$dir/model.gguf" --alias "$MODEL_ALIAS" --host 127.0.0.1 --port 8080 -c 8192 -np 1 -ngl 0 -t "$(nproc)" >"$dir/server.log" 2>&1 &
-          pid=$!
-          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
-          ready=0
-          for i in $(seq 1 180); do
-            kill -0 "$pid" 2>/dev/null || break
-            if curl --silent --fail --max-time 3 http://127.0.0.1:8080/health >"$dir/health.json"; then ready=1; break; fi
-            sleep 2
-          done
-          test "$ready" = 1 || { echo D09_MODEL_SERVER=FAIL; exit 1; }
-          echo D09_MODEL_SERVER=READY
-          run_trial() {
-            local mode="$1" rc=0 summary_rc=0 probe_rc=0
-            local out="$dir/json_schema-$mode"
-            local extra=(--drawing-bounds canvas)
-            if test "$mode" = compare; then extra+=(--case station-night --stage-retries 1 --stage-recovery simplify --technique-guidance library); fi
-            npx --no-install tsx scripts/qualify-painting-model.ts --runtime "$GITHUB_WORKSPACE/private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs" --server http://127.0.0.1:8080/ --model "$MODEL_ALIAS" --output "$out" --mode "$mode" --response-format json_schema --seed 42 --timeout-ms 900000 "${extra[@]}" >"$dir/json_schema-$mode.log" 2>&1 || rc=$?
-            python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/d09_real_schema_summary.py" probe "$out/schema-probe.json" || probe_rc=$?
-            if test -f "$out/report.json"; then
-              python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/d09_real_schema_summary.py" "$out/report.json" "$mode" || summary_rc=$?
-            else
-              echo "D09_REAL_SCHEMA_NO_REPORT=$mode"
-              summary_rc=1
-            fi
-            echo "D09_REAL_SCHEMA_EXIT=$mode/$rc/$probe_rc/$summary_rc"
-            test "$rc" = 0 && test "$probe_rc" = 0 && test "$summary_rc" = 0
-          }
-          failed=0
-          if ! run_trial spatial-design; then failed=1; fi
-          test "$failed" = 0
+      - name: Record native editor qualification scope
+        run: echo D09_NATIVE_EDITOR_SCOPE=COMPONENT_AND_NATIVE_TESTS_ONLY
       - name: Remove private sources and local evidence
         if: always()
         shell: bash
