@@ -1,7 +1,7 @@
 // Native composition of the existing Agent calculation reader, PERSONAL
 // Access and original T2 Kernel. No Store, ledger, signer or model call.
 import {createHash} from 'node:crypto';
-import {canonicalStringify} from '../modules/persistence/canonical-codec.mjs';
+import {canonicalStringify} from '../persistence/canonical-codec.mjs';
 import {createSubjectKernelBinding} from './subject-access-binding.mjs';
 import {ATLAS_CALCULATION_MATERIAL_SCHEMA as SCHEMA,
  ATLAS_CALCULATION_MATERIAL_VERSION as VERSION,
@@ -53,6 +53,7 @@ function buildMaterial(workspaceId,receiptId,data,observed){
  }catch{check(false,'T3_ATLAS_MATERIAL_ATTACHMENT_CHANGED');}
  check(equal(parsed,data)&&data.owner==='iwxa.atlas'&&data.status==='CALCULATED'&&
   data.readOnly===true&&data.liveNativeHead===false&&data.acceptanceConfirmed===false&&
+  (data.mode==='VERIFIED_ARCHIVE_CALCULATION'||(data.mode==='VERIFIED_NATIVE_HEAD_CALCULATION'&&data.nativeHeadRechecked===true))&&
   data.workspace_id==='personal'&&OPERATIONS.includes(data.operation)&&
   /^[a-f0-9]{40}$/.test(data.atlas_source_commit??'')&&
   typeof data.source?.revision==='string'&&/^(0|[1-9][0-9]*)$/.test(data.source.revision),
