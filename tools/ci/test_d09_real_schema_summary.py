@@ -61,14 +61,14 @@ def critiques():
 def painting():
     main = ["plan", "stage-1", "stage-2", "stage-3", "stage-4", "stage-5", "refine"]
     guided = ["critique", "guided-refine", "recritique"]
-    return report("compare", [{"caseId": "station-night", "passed": True,
-        "attempts": [{"step": step, "accepted": True} for step in main],
+    return {**report("compare", [{"caseId": "station-night", "passed": True,
+        "attempts": [{"step": step, "contextId": "station-"+step, "accepted": True} for step in main],
         "comparison": {"directAccepted": True, "commonRasterSha256": HASH,
                        "guided": {"status": "refined", "attempts": [
-                           {"step": step, "accepted": True} for step in guided]}},
+                           {"step": step, "contextId": "station-"+step, "accepted": True} for step in guided]}},
         "metrics": {"painted": 24576, "total": 24576, "colors": 8, "layers": 3, "strongEdges": 10},
         "checks": dict.fromkeys(gate.painting_checks, True),
-        "exchanges": [exchange(step) for step in main + guided]}])
+        "exchanges": [{**exchange(step), "contextId": "station-"+step} for step in main + guided]}]), "stageRetries": 1}
 
 
 class SummaryTests(unittest.TestCase):
@@ -161,6 +161,52 @@ class SummaryTests(unittest.TestCase):
         data = painting()
         data["cases"][0]["exchanges"].pop()
         self.check_report(data, False)
+
+    def retry_report(self):
+        data=painting()
+        case=data["cases"][0]
+        row=case["attempts"][2]
+        ex=case["exchanges"][2]
+        case["attempts"].insert(2,{**row,"accepted":False,"rejectionCode":"no_change"})
+        row.update(retryIndex=1,contextId=row["contextId"]+"-retry-1")
+        case["exchanges"].insert(2,dict(ex))
+        ex.update(retryIndex=1,contextId=row["contextId"])
+        return data
+
+    def test_recovery_keeps_first_rejected_attempt(self):
+        data=self.retry_report()
+        out=self.check_report(data)
+        self.assertIn('"retries":1,"recoveredStages":1',out)
+        self.assertIn('"rejectionCode":"no_change"',out)
+
+    def test_retry_of_other_failure_rejected(self):
+        data=self.retry_report()
+        data["cases"][0]["attempts"][2]["rejectionCode"]="layer_revision"
+        self.check_report(data,False)
+
+    def test_retry_without_first_attempt_rejected(self):
+        data=self.retry_report()
+        case=data["cases"][0]
+        case["attempts"].pop(2)
+        case["exchanges"].pop(2)
+        self.check_report(data,False)
+
+    def test_retry_context_mismatch_rejected(self):
+        data=self.retry_report()
+        data["cases"][0]["exchanges"][3]["contextId"]="wrong"
+        self.check_report(data,False)
+
+    def test_duplicate_retry_rejected(self):
+        data=self.retry_report()
+        case=data["cases"][0]
+        case["attempts"].insert(4,copy.deepcopy(case["attempts"][3]))
+        case["exchanges"].insert(4,copy.deepcopy(case["exchanges"][3]))
+        self.check_report(data,False)
+
+    def test_unrecovered_stage_cannot_pass(self):
+        data=self.retry_report()
+        data["cases"][0]["attempts"][3].update(accepted=False,rejectionCode="no_change")
+        self.check_report(data,False)
 
     def test_incomplete_painting_not_counted_as_success(self):
         data = painting()

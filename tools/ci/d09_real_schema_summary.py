@@ -36,7 +36,7 @@ def exchange(row):
     shape=row.get("structure") or {}
     reply_verified=digest(row.get("replySha256")) and row.get("responseModel")==os.environ["MODEL_ALIAS"]
     schema_bound=digest(row.get("responseSchemaSha256")) and digest(row.get("responseFormatSha256"))
-    return {"step":row["step"],"replyVerified":reply_verified,"schemaBound":schema_bound,
+    return {"step":row["step"],"retryIndex":row.get("retryIndex",0),"replyVerified":reply_verified,"schemaBound":schema_bound,
             "schemaConformant":flag(row.get("schemaConformant")),
             "finish":enum(row.get("finishReason"),{"stop","length","tool_calls","content_filter","function_call"}),
             "failureKind":enum(row.get("failureKind"),failures) if row.get("failureKind") else None,"httpStatus":count(row.get("httpStatus")),"sent":flag(row.get("sent")),
@@ -46,7 +46,7 @@ def exchange(row):
             **{k:count(shape.get(k)) for k in ("characters","unexpectedFields","missingFields","itemCount","operationCount","invalidItems")}}}
 def attempt(row):
     assert row["step"] in steps
-    return {"step":row["step"],"accepted":flag(row.get("accepted")),"rejectionCode":enum(row.get("rejectionCode"),codes) if not row.get("accepted") else None,
+    return {"step":row["step"],"retryIndex":row.get("retryIndex",0),"accepted":flag(row.get("accepted")),"rejectionCode":enum(row.get("rejectionCode"),codes) if not row.get("accepted") else None,
             "operations":count(row.get("operations")),"visibleChanged":count(row.get("visibleChanged"))}
 def checks_for(row,keys):
     value=row["checks"]
@@ -76,6 +76,46 @@ def validate_layer_audit(case,checks,metrics):
         assert layer_audit["wrongInside"]==0 and layer_audit["wrongOutside"]==0
     return layer_audit
 
+def validate_attempt_trace(rows,exchanges,retry_budget,passed):
+    assert type(retry_budget) is int and retry_budget in (0,1)
+    assert len(rows)==len(exchanges)>0
+    stages={"stage-"+str(i) for i in range(1,6)}
+    seen=set()
+    contexts=set()
+    retries=0
+    recovered=0
+    accepted_main=[]
+    for i,(row,ex) in enumerate(zip(rows,exchanges)):
+        step=row["step"]
+        retry=row.get("retryIndex",0)
+        context=row.get("contextId")
+        assert type(retry) is int and retry in (0,1) and retry<=retry_budget
+        assert step in steps and step==ex["step"] and retry==ex.get("retryIndex",0)
+        assert isinstance(context,str) and bool(re.fullmatch(r"[A-Za-z0-9_-]{1,80}",context))
+        assert context==ex.get("contextId") and context not in contexts
+        assert (step,retry) not in seen and type(row["accepted"]) is bool
+        if retry:
+            assert step in stages and i>0
+            previous=rows[i-1]
+            assert previous["step"]==step and previous.get("retryIndex",0)==0
+            assert previous["accepted"] is False and previous.get("rejectionCode")=="no_change"
+            assert context==previous["contextId"]+"-retry-1"
+            retries+=1
+            recovered+=int(row["accepted"])
+        else:
+            assert (step,1) not in seen
+        seen.add((step,retry))
+        contexts.add(context)
+        if row["accepted"] and step in stages|{"plan","refine"}:
+            accepted_main.append(step)
+    if passed:
+        assert accepted_main==["plan"]+["stage-"+str(i) for i in range(1,6)]+["refine"]
+        assert retries==recovered
+        for i,row in enumerate(rows):
+            if row["step"] in stages|{"plan","refine"} and not row["accepted"]:
+                assert i+1<len(rows) and rows[i+1]["step"]==row["step"] and rows[i+1].get("retryIndex")==1
+    return {"retries":retries,"recoveredStages":recovered}
+
 def summary(path,mode):
     data=read(path)
     assert data["model"]==os.environ["MODEL_ALIAS"] and data["assistantVersion"]=="1.1.73"
@@ -86,6 +126,8 @@ def summary(path,mode):
     assert len(cases)==len(expected_ids) and sorted(row["caseId"] for row in cases)==sorted(expected_ids)
     if mode!="compare":
         assert data["autonomousArtwork"] is False
+    else:
+        assert type(data.get("stageRetries")) is int and data["stageRetries"]==1
     replies=0
     conformant=0
     all_verified=True
@@ -122,13 +164,11 @@ def summary(path,mode):
             rows=case["attempts"]+guided.get("attempts",[])
             metrics=case["metrics"];checks=checks_for(case,painting_checks)
             assert case["passed"]==all(checks.values())
-            assert len(rows)==len(exchanges)>0
-            assert [row["step"] for row in rows]==[row["step"] for row in exchanges]
-            assert len(set(row["step"] for row in rows))==len(rows)
+            recovery=validate_attempt_trace(rows,case["exchanges"],data["stageRetries"],case["passed"])
             emit("D09_REAL_FORMAT_PAINTING",{"responseFormat":"json_schema","case":cid,"actualModelReplies":sum(row["replyVerified"] for row in exchanges),"passed":case["passed"],
                  "metrics":{k:count(metrics.get(k)) for k in ("painted","total","colors","layers","strongEdges")},"checks":checks,
                  "commonRasterAvailable":digest(compare.get("commonRasterSha256")),"directAccepted":flag(compare.get("directAccepted")),"guidedStatus":enum(guided.get("status"),{"invalid","keep","uncertain","refined"}),
-                 "attempts":[attempt(row) for row in rows],"exchanges":exchanges,"artisticQuality":"NOT_REVIEWED"})
+                 "attempts":[attempt(row) for row in rows],"exchanges":exchanges,"stageRecovery":recovery,"artisticQuality":"NOT_REVIEWED"})
             all_passed=all_passed and guided.get("status") in {"keep","uncertain","refined"}
     emit("D09_REAL_SCHEMA_GATE",{"mode":mode,"cases":len(cases),"replies":replies,"schemaConformant":conformant,"allVerified":all_verified,"allPassed":all_passed})
     assert replies>0 and all_verified and all_passed

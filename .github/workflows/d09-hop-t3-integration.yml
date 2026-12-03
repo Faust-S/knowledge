@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      SITE_PIN: 0ebbc29649a35f1c940a269afa68ad20c67b21b0
+      SITE_PIN: 1b061eb55afb7f1276edf034efc3cdd05d8905bf
       SUBJECT_PIN: 3c9e77f866b7b7b026cc1336311b8580c8626cd9
       T3_PIN: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
@@ -31,14 +31,14 @@ jobs:
           persist-credentials: false
       - name: Admit immutable domain request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-proven-schema-1-1-73 --revision site=0ebbc29649a35f1c940a269afa68ad20c67b21b0 --revision subject=3c9e77f866b7b7b026cc1336311b8580c8626cd9 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-real-qwen3-stage-recovery-1-1-73 --revision site=1b061eb55afb7f1276edf034efc3cdd05d8905bf --revision subject=3c9e77f866b7b7b026cc1336311b8580c8626cd9 --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Qualify public report gate before model execution
         working-directory: ci-harness/tools/ci
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git hash-object d09_real_schema_summary.py)" = 64676304229b071d26e4bf6dbf142db3a79e8abe
-          test "$(git hash-object test_d09_real_schema_summary.py)" = d0065605e826d48c5c7b308ab5f46912b3942c23
+          test "$(git hash-object d09_real_schema_summary.py)" = 9d764cbf70f1bdb75cbe3810e3d04f47bfb43c39
+          test "$(git hash-object test_d09_real_schema_summary.py)" = 0050f53d5d677a541af0ab419b9298040caffc66
           python3 -m py_compile d09_real_schema_summary.py test_d09_real_schema_summary.py
           python3 -m unittest -v test_d09_real_schema_summary
           echo D09_SCHEMA_SUMMARY_SELFTEST=PASS
@@ -67,14 +67,14 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN" || { echo D09_MODEL_PIN_FAIL=site-commit; exit 1; }
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = a274d06b6ac5822aecc7ac9f927040caa11c583e || { echo D09_MODEL_PIN_FAIL=site-tree; exit 1; }
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 72590f115aec3cf63a066dbedbf4e2bb9d1464ea || { echo D09_MODEL_PIN_FAIL=site-tree; exit 1; }
           test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN" || { echo D09_MODEL_PIN_FAIL=assistant-commit; exit 1; }
           test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf || { echo D09_MODEL_PIN_FAIL=assistant-tree; exit 1; }
           test "$(git -C private-assistant rev-parse HEAD:browser-local-inference/domain-assistant/skill-runtime.mjs)" = 9a9704df6b2b41df119827dd357d7ac2058bdd34 || { echo D09_MODEL_PIN_FAIL=assistant-blob-5; exit 1; }
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 736b85f3fa251125c661c02a39a118807056d7e5 || { echo D09_MODEL_PIN_FAIL=site-blob-6; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-evaluation.ts)" = 96f4d167085e9f4509e0950c64bf1e1f4822e174 || { echo D09_MODEL_PIN_FAIL=site-blob-7; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-evaluation.test.ts)" = ab6d327db412625ff54dc0b80abbf570252bd01e || { echo D09_MODEL_PIN_FAIL=site-blob-8; exit 1; }
-          test "$(git -C private-site rev-parse HEAD:scripts/qualify-painting-model.ts)" = 0128cd82f3d146914104a4bcbe90029bd4678088 || { echo D09_MODEL_PIN_FAIL=site-blob-9; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-evaluation.ts)" = e76cb32b24c53c000408335bfdf9eba73fa739d6 || { echo D09_MODEL_PIN_FAIL=site-blob-7; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-evaluation.test.ts)" = d15104899bd0aa9d8b39e2eb2e31440f85c2873c || { echo D09_MODEL_PIN_FAIL=site-blob-8; exit 1; }
+          test "$(git -C private-site rev-parse HEAD:scripts/qualify-painting-model.ts)" = 56b98ce4fb37beba9d30c92f425eaa99811f2070 || { echo D09_MODEL_PIN_FAIL=site-blob-9; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/qualification/painting-model-reply-diagnostics.ts)" = 648b25d60f2e48488f3993a1f0a9276626860b39 || { echo D09_MODEL_PIN_FAIL=site-blob-10; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts)" = 3ed90c60641d05c85347924bc9fb117c76498309 || { echo D09_MODEL_PIN_FAIL=site-blob-11; exit 1; }
           test "$(git -C private-site rev-parse HEAD:src/lib/pixel-assistant-json.ts)" = d09f4af2d3e37d0ae43be3099112eddb6c4efb6c || { echo D09_MODEL_PIN_FAIL=site-blob-12; exit 1; }
@@ -197,7 +197,7 @@ jobs:
             local mode="$1" rc=0 summary_rc=0 probe_rc=0
             local out="$dir/json_schema-$mode"
             local extra=()
-            if test "$mode" = compare; then extra=(--case station-night); fi
+            if test "$mode" = compare; then extra=(--case station-night --stage-retries 1); fi
             npx --no-install tsx scripts/qualify-painting-model.ts --runtime "$GITHUB_WORKSPACE/private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs" --server http://127.0.0.1:8080/ --model "$MODEL_ALIAS" --output "$out" --mode "$mode" --response-format json_schema --seed 42 --timeout-ms 900000 "${extra[@]}" >"$dir/json_schema-$mode.log" 2>&1 || rc=$?
             python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/d09_real_schema_summary.py" probe "$out/schema-probe.json" || probe_rc=$?
             if test -f "$out/report.json"; then
