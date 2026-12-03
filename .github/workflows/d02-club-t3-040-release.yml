@@ -39,8 +39,8 @@ jobs:
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-t3-040-release \
             --profile t3-040-engineering-audit-20261203 \
-            --revision site=fa61fb132f42852d12f2e6f4b32d9f7433728095 \
-            --revision subject=f0ecb9d9fea7186725576a171ce576589ef12701 \
+            --revision site=2889e66a8b62718baca367ed47d01a106970df27 \
+            --revision subject=e68646334d5ca64e53fb588dd34c053e72d5e1bd \
             --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 \
             --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
             --revision bli=c9d83058f0b84f150379038819f3db7c680ce537
@@ -57,7 +57,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/club.iwxa.ru
-          ref: fa61fb132f42852d12f2e6f4b32d9f7433728095
+          ref: 2889e66a8b62718baca367ed47d01a106970df27
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 2
@@ -66,7 +66,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/club
-          ref: f0ecb9d9fea7186725576a171ce576589ef12701
+          ref: e68646334d5ca64e53fb588dd34c053e72d5e1bd
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 2
@@ -116,8 +116,8 @@ jobs:
         run: |
           set -euo pipefail
           # The exact canonical candidate improves cash projections. Verify its parent and unchanged skill and catalog blobs.
-          test "$(git -C ../owner rev-parse HEAD)" = "f0ecb9d9fea7186725576a171ce576589ef12701"
-          test "$(git -C ../owner rev-parse HEAD^)" = "29447e366a36b342228fb9de8841a04466a9aee0"
+          test "$(git -C ../owner rev-parse HEAD)" = "e68646334d5ca64e53fb588dd34c053e72d5e1bd"
+          test "$(git -C ../owner rev-parse HEAD^)" = "f0ecb9d9fea7186725576a171ce576589ef12701"
           test "$(git -C ../owner rev-parse HEAD:models/assistant-skills.json)" = "a51f9eec4a39953d795f604e216f662cf4b14fc4"
           test "$(git -C ../owner rev-parse HEAD:models/service-catalog.json)" = "8c403fdfd079ab13abf75bbb6208ea3f0242eb8d"
           echo D02_CABINET_SKILL_SOURCE_PIN=PASS
@@ -128,7 +128,7 @@ jobs:
           fi
           grep -E '^# (tests|pass|fail) ' "$RUNNER_TEMP/private-owner-fact.log"
           echo D02_T3_CANONICAL_FACT_AND_SKILLS=PASS
-          if ! (npm run t3:skills:import -- "$GITHUB_WORKSPACE/owner" f0ecb9d9fea7186725576a171ce576589ef12701 && npm run t3:skills:import -- "$GITHUB_WORKSPACE/owner" f0ecb9d9fea7186725576a171ce576589ef12701 --apply && npm run t3:skills:check) > "$RUNNER_TEMP/private-fact-import.log" 2>&1; then
+          if ! (npm run t3:skills:import -- "$GITHUB_WORKSPACE/owner" e68646334d5ca64e53fb588dd34c053e72d5e1bd && npm run t3:skills:import -- "$GITHUB_WORKSPACE/owner" e68646334d5ca64e53fb588dd34c053e72d5e1bd --apply && npm run t3:skills:check) > "$RUNNER_TEMP/private-fact-import.log" 2>&1; then
             echo D02_T3_OFFICIAL_FACT_SKILLS_IMPORT=FAIL
             grep -oE 'CLUB_(SKILL_IMPORT|T3_SKILLS|SKILL_AUTHORING)_[A-Z_]+' "$RUNNER_TEMP/private-fact-import.log" | sort -u || true
             grep -Eo 'CLUB_(SKILL_IMPORT|T3_SKILLS)_[A-Z0-9_]+' "$RUNNER_TEMP/private-fact-import.log" | sort -u | head -20 || true
