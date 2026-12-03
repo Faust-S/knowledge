@@ -1,4 +1,4 @@
-name: D11 research Q25 native upstream PPO
+name: D11 research Q26 single-review effects
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -37,7 +37,7 @@ jobs:
           parents=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(parents)==2 and parents[0]==sha
           parent=parents[1]
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='2a606773b623bcd17c2cea8828fdfd3d411c84fd',profile='Q25_NATIVE_UPSTREAM_PPO',reason='Original public dependency unavailable locally')
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='9aa5fe86e3f6389b4ab26cac1c4e2e9c8fc3d714',profile='Q26_NATIVE_SINGLE_REVIEW',reason='Original public dependency unavailable locally')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           assert event['before']==parent and event['after']==sha
@@ -52,13 +52,13 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          got=$(gh api "repos/Faust-S/advice-logistics/commits/2a606773b623bcd17c2cea8828fdfd3d411c84fd" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          test "$got" = "2a606773b623bcd17c2cea8828fdfd3d411c84fd" || exit 1
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/9aa5fe86e3f6389b4ab26cac1c4e2e9c8fc3d714" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "9aa5fe86e3f6389b4ab26cac1c4e2e9c8fc3d714" || exit 1
           echo PRIVATE_READ=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: 2a606773b623bcd17c2cea8828fdfd3d411c84fd
+          ref: 9aa5fe86e3f6389b4ab26cac1c4e2e9c8fc3d714
           token: ${{ secrets.DOMEN }}
           path: private-domain
           persist-credentials: false
@@ -72,7 +72,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private-domain rev-parse HEAD)" = 2a606773b623bcd17c2cea8828fdfd3d411c84fd
+          test "$(git -C private-domain rev-parse HEAD)" = 9aa5fe86e3f6389b4ab26cac1c4e2e9c8fc3d714
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_supplynetpy_factory.py)" = 1872e272ee7f149e626b0f923b13d20a7f6cd6c2
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_d11_projection.mjs)" = 7c633bfe5b385e609cbea2e1c821b49d60ca3694
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/emit_factory_observations.py)" = 0d35decb8ea39f1267ea2ac7125d2b731b096293
@@ -81,9 +81,10 @@ jobs:
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_cash_admission.py)" = a157fc241b0abc5ea581b2986cb73ef9c00f16b2
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_policy_tuning.py)" = dbc47d5f6695cef88a27b208145e36dabf98545a
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_resource_design.py)" = 4db84f779c3422a4c51e3db9b1b55f0400841d2a
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_adaptive_agents.py)" = 4189b4da98f20e194d1cd4cf1fd1974834e555ac
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_adaptive_agents.py)" = 67ff5ca2c5908996792ff1392042233be73999ac
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_upstream_ppo.py)" = 4462332419c03577d3e6740cb086360a094fd540
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_ppo_report.mjs)" = 70f13451dbe9919442286e11acafa669973e3700
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_single_review_effects.py)" = 7377c90e30d0e1318bef2184809c3bb9452b5754
           echo SOURCE_IDENTITY=PASS
           git init -q upstream
           git -C upstream remote add origin https://github.com/SupplyChainSimulation/SupplyNetPy.git
@@ -91,108 +92,77 @@ jobs:
           git -C upstream checkout -q --detach FETCH_HEAD
           test "$(git -C upstream rev-parse HEAD)" = c4a61632a80d5eaea130e0142e89ea5f123f2868
           echo UPSTREAM_IDENTITY=PASS
-          python -m pip install --disable-pip-version-check --no-cache-dir simpy==4.1.1 networkx==3.4.2 matplotlib==3.7.5 numpy==1.23.5 hatchling==1.27.0 > "$RUNNER_TEMP/d11-q25-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
-          python -m pip install --no-deps --no-build-isolation ./upstream >> "$RUNNER_TEMP/d11-q25-install.log" 2>&1 || { echo ORIGINAL_INSTALL=FAIL; exit 1; }
+          python -m pip install --disable-pip-version-check --no-cache-dir simpy==4.1.1 networkx==3.4.2 matplotlib==3.7.5 numpy==1.23.5 hatchling==1.27.0 > "$RUNNER_TEMP/d11-q26-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
+          python -m pip install --no-deps --no-build-isolation ./upstream >> "$RUNNER_TEMP/d11-q26-install.log" 2>&1 || { echo ORIGINAL_INSTALL=FAIL; exit 1; }
           python -c 'from importlib.metadata import version; import SupplyNetPy.Components; assert version("supplynetpy")=="0.5.1" and version("simpy")=="4.1.1"; print("DEPENDENCIES=PASS")'
-          git init -q ppo-upstream
-          git -C ppo-upstream remote add origin https://github.com/DLR-RM/stable-baselines3.git
-          git -C ppo-upstream fetch -q --depth=1 origin 285e01f64aa8ba4bd15aa339c45876d56ed0c3b4
-          git -C ppo-upstream checkout -q --detach FETCH_HEAD
-          test "$(git -C ppo-upstream rev-parse HEAD)" = 285e01f64aa8ba4bd15aa339c45876d56ed0c3b4
-          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.3.1+cpu >> "$RUNNER_TEMP/d11-q25-install.log" 2>&1 || { echo TORCH_INSTALL=FAIL; exit 1; }
-          python -m pip install --disable-pip-version-check --no-cache-dir gymnasium==0.29.1 pandas==2.1.4 cloudpickle==3.0.0 farama-notifications==0.0.4 >> "$RUNNER_TEMP/d11-q25-install.log" 2>&1 || { echo PPO_DEPENDENCIES=FAIL; exit 1; }
-          python -m pip install --no-deps --no-build-isolation ./ppo-upstream >> "$RUNNER_TEMP/d11-q25-install.log" 2>&1 || { echo PPO_ORIGINAL_INSTALL=FAIL; exit 1; }
-          python -c 'from importlib.metadata import version; import torch; import stable_baselines3; assert version("stable-baselines3")=="2.3.2" and version("gymnasium")=="0.29.1" and version("numpy")=="1.23.5" and torch.__version__=="2.3.1+cpu"; print("PPO_ORIGINAL=PASS")'
-      - name: Execute Q25 native PPO
+      - name: Execute Q26 interventions
         working-directory: private-domain
         shell: bash
         run: |
           set -euo pipefail
-          script=research/agentic-logistics/l2/verify_factory_upstream_ppo.py
-          projection=research/agentic-logistics/l2/verify_factory_d11_projection.mjs
+          script=research/agentic-logistics/l2/verify_factory_single_review_effects.py
           python -m py_compile "$script" research/agentic-logistics/l2/verify_factory_adaptive_agents.py
-          oracle=research/agentic-logistics/l2/verify_factory_ppo_report.mjs
-          node --check "$projection"
-          node --check "$oracle"
-          node "$oracle" --self-test
-          safe_error() {
-            python - "$RUNNER_TEMP/d11-q25.err" <<'PY'
-          import re,sys
-          from pathlib import Path
-          s=Path(sys.argv[1]).read_text()
-          for f,n in re.findall(r'File "[^"\n]*/(verify_factory_upstream_ppo|verify_factory_adaptive_agents|verify_factory_resource_design|verify_factory_policy_tuning|verify_factory_cash_admission|verify_supplynetpy_factory|ppo|buffers|policies|base_class)\.py", line (\d+)',s):
-              print('Q25_TEST_LINE='+f+':'+n)
-          for label in ('Q24_STATIC_REGRESSION','Q25_FUTURE_LEAK','Q25_STATIC_EQUIVALENCE','Q25_FROZEN_POLICY','NETWORK_REWARD_IDENTITY','NO_SYNTHETIC_ROLLOUT','EXTERNAL_ASSET_FLOW','EXTERNAL_MARGIN','INTERNAL_MARKUP_ELIMINATION','NON_INTEGER_MODEL_AMOUNT','INTERNAL_TRANSFER_NOT_CANCELLED','DROPPED_PRODUCT_NOT_SUPPORTED','COMMITTED_CASH_SHORTFALL','OBSERVED_BOM','BATCH_DURATION','BATCH_OUTPUT','SOURCE_ISSUE','RAW_A_BALANCE','RAW_B_BALANCE','FACTORY_ISSUE','DISTRIBUTOR_BALANCE','CUSTOMER_BALANCE','CAPACITY'):
-              if label in s:print('Q25_ASSERTION='+label)
-          for kind in ('AssertionError','AttributeError','TypeError','ValueError','KeyError','RuntimeError','ModuleNotFoundError','ImportError'):
-              if re.search(r'^'+kind+r'[:\n]',s,re.M):print('Q25_ERROR_TYPE='+kind)
-          PY
-          }
-          if ! python "$script" --self-test > "$RUNNER_TEMP/d11-q25-self.json" 2> "$RUNNER_TEMP/d11-q25.err"; then
-            echo Q25_SELF=FAIL; safe_error; exit 1
-          fi
-          cat "$RUNNER_TEMP/d11-q25-self.json"
+          python "$script" --self-test
           for trial in 1 2; do
-            if ! python "$script" "$RUNNER_TEMP/d11-q25-input-$trial.json" > "$RUNNER_TEMP/d11-q25-result-$trial.json" 2> "$RUNNER_TEMP/d11-q25.err"; then
-              echo Q25_EXECUTION=FAIL; safe_error; exit 1
-            fi
-            if ! node "$oracle" "$RUNNER_TEMP/d11-q25-result-$trial.json" > "$RUNNER_TEMP/d11-q25-oracle-$trial.json" 2> "$RUNNER_TEMP/d11-q25.err"; then
-              echo Q25_ORACLE=FAIL
-              python - "$RUNNER_TEMP/d11-q25.err" <<'PY'
+            if ! python "$script" > "$RUNNER_TEMP/d11-q26-result-$trial.json" 2> "$RUNNER_TEMP/d11-q26.err"; then
+              echo Q26_EXECUTION=FAIL
+              python - "$RUNNER_TEMP/d11-q26.err" <<'PY'
           import re,sys
           from pathlib import Path
           s=Path(sys.argv[1]).read_text()
-          for label in sorted(set(re.findall(r'Q25_REPORT_[A-Z_]+',s))): print('Q25_ORACLE_ERROR='+label)
+          for f,n in re.findall(r'File "[^"\n]*/(verify_factory_single_review_effects|verify_factory_adaptive_agents|verify_factory_resource_design|verify_factory_policy_tuning|verify_factory_cash_admission|verify_supplynetpy_factory)\.py", line (\d+)',s):
+              print('Q26_TEST_LINE='+f+':'+n)
+          for label in ('INTERVENTION_PHYSICAL_PREFIX','INTERVENTION_CASH_PREFIX','INTERVENTION_ORDER_PREFIX','INTERVENTION_OBSERVATION','INTERVENTION_ACTION_COUNT','INTERVENTION_RICH_PREFIX','INTERVENTION_RICH_OBSERVATION','Q25_REFERENCE_CHANGED','EXTERNAL_ASSET_FLOW','EXTERNAL_MARGIN','INTERNAL_MARKUP_ELIMINATION','NON_INTEGER_MODEL_AMOUNT','INTERNAL_TRANSFER_NOT_CANCELLED','COMMITTED_CASH_SHORTFALL','RAW_A_BALANCE','RAW_B_BALANCE','FACTORY_ISSUE','DISTRIBUTOR_BALANCE','CUSTOMER_BALANCE','CAPACITY'):
+              if label in s:print('Q26_ASSERTION='+label)
+          for kind in ('AssertionError','AttributeError','TypeError','ValueError','KeyError','RuntimeError','ModuleNotFoundError','ImportError'):
+              if re.search(r'^'+kind+r'[:\n]',s,re.M):print('Q26_ERROR_TYPE='+kind)
           PY
               exit 1
             fi
-            if ! node "$projection" "$RUNNER_TEMP/d11-q25-input-$trial.json" > "$RUNNER_TEMP/d11-q25-projection-$trial.json" 2> "$RUNNER_TEMP/d11-q25.err"; then
-              echo Q25_D11=FAIL
-              python - "$RUNNER_TEMP/d11-q25.err" <<'PY'
-          import re,sys
-          from pathlib import Path
-          s=Path(sys.argv[1]).read_text()
-          for n in re.findall(r'verify_factory_d11_projection\.mjs:(\d+):\d+',s):print('Q25_PROJECTION_LINE='+n)
-          for label in sorted(set(re.findall(r'(?:D11|Q25)_[A-Z_]+',s))):print('D11_ERROR='+label)
-          PY
-              exit 1
-            fi
-            echo Q25_TRIAL=$trial
+            echo Q26_TRIAL=$trial
           done
-          for part in input result projection oracle; do
-            cmp -s "$RUNNER_TEMP/d11-q25-$part-1.json" "$RUNNER_TEMP/d11-q25-$part-2.json" || { echo Q25_REPEAT=FAIL; exit 1; }
-          done
-          python - "$RUNNER_TEMP/d11-q25-result-1.json" "$RUNNER_TEMP/d11-q25-projection-1.json" <<'PY'
+          cmp -s "$RUNNER_TEMP/d11-q26-result-1.json" "$RUNNER_TEMP/d11-q26-result-2.json" || { echo Q26_REPEAT=FAIL; exit 1; }
+          python - "$RUNNER_TEMP/d11-q26-result-1.json" <<'PY'
           import json,sys,hashlib
           from pathlib import Path
+          from itertools import product
           raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw)
-          p=json.loads(Path(sys.argv[2]).read_bytes())
-          assert d['scope']=='E30_NATIVE_UPSTREAM_PPO_INDEPENDENT_ABLATION'
-          assert d['upstream']=='285e01f64aa8ba4bd15aa339c45876d56ed0c3b4'
-          assert len(d['contexts'])==4 and len(d['evaluations'])==216
-          assert tuple(d[k] for k in ('trainingRuns','physicalRuns','snapshots','baselineRegression','staticEquivalence','futureControls'))==(768,1120,67200,40,24,36)
-          assert d['selfTest']==dict(controls=9,algorithm='SB3_PPO')
-          assert (p['sourceCases'],p['checkpoints'],p['positionChecks'],p['transferChecks'],p['fullHistoryChecks'],p['negativeControls'])==(12,720,5040,2880,12,3)
-          print('Q25_EXECUTION=PASS')
-          assert p['scope']=='E30_NATIVE_Q25_D11_MATERIAL_PROJECTION'
-          assert sum(len(x['validationRows']) for x in d['contexts'])==72
-          print('Q25_D11=PASS')
-          print('Q25_REPEAT=BYTE_IDENTICAL')
-          print('Q25_ORACLE=PASS')
-          print('Q25_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('Q25_D11_SHA256='+hashlib.sha256(Path(sys.argv[2]).read_bytes()).hexdigest())
-          print('Q25_VERSIONS='+json.dumps(d['versions'],sort_keys=True))
-          print('Q25_COUNTS=4,768,216,1120,67200,40,24,36')
-          print('Q25_D11_COUNTS=12,720,5040,2880,12,3')
-          for ctx in d['contexts']:
-              print('Q25_CONTEXT='+json.dumps(ctx,sort_keys=True,separators=(',',':')))
-          for row in d['evaluations']:
-              print('Q25_CASE='+json.dumps(row,sort_keys=True,separators=(',',':')))
+          assert d['scope']=='E31_NATIVE_SINGLE_REVIEW_INTERVENTIONS'
+          assert (d['physicalRuns'],d['snapshots'],d['q25Regression'],len(d['baselineRows']),len(d['interventionRows']))==(816,48960,24,24,768)
+          assert d['selfTest']==dict(positive=4,negative=2)
+          assert len(d['contexts'])==4 and d['reviews']==[0,5,10,20,30,40,50,55] and d['modes']==[0,1]
+          def key(x):return (tuple(x['capital']),x['reserve'],x['world'],x['future'])
+          base={key(x):x for x in d['baselineRows']}
+          assert len(base)==24
+          expected={(k,i,t,m) for k,i,t,m in product(base,(0,1),d['reviews'],d['modes'])}
+          for row in d['interventionRows']:
+              k=key(row);q=(k,row['agent'],row['review'],row['mode'])
+              assert q in expected;expected.remove(q)
+              delta=row['delta']
+              assert delta['score']==delta['net']+4000*delta['delivered']
+              assert row['servicePreserved']==(delta['delivered']>=0)
+              assert row['jointImprovement']==(delta['delivered']>=0 and delta['net']>0 and delta['score']>0)
+              assert min(row['minFree'])>=0
+              u=row['retrospectiveTransfer'];lo=[max(-delta['owner'][i],-row['closingAvailable'][i]) for i in range(5)]
+              if sum(lo)>0:assert u is None
+              else:
+                  lo[4]-=sum(lo);assert u==lo and sum(u)==0
+              assert row['directAccepted']==(min(delta['owner'])>=0 and min(row['closingAvailable'])>=0)
+          assert not expected
+          print('Q26_EXECUTION=PASS')
+          print('Q26_INDEPENDENT_MANIFEST=PASS')
+          print('Q26_REPEAT=BYTE_IDENTICAL')
+          print('Q26_SHA256='+hashlib.sha256(raw).hexdigest())
+          print('Q26_COUNTS=816,48960,24,24,768')
+          print('Q26_SUMMARY='+json.dumps(d['summary'],sort_keys=True,separators=(',',':')))
+          print('Q26_ALIAS='+json.dumps(d['alias'],sort_keys=True,separators=(',',':')))
+          for ctx in d['contexts']:print('Q26_CONTEXT='+json.dumps(ctx,sort_keys=True,separators=(',',':')))
+          for row in d['baselineRows']:print('Q26_BASE='+json.dumps(row,sort_keys=True,separators=(',',':')))
+          for row in d['interventionRows']:print('Q26_CASE='+json.dumps(row,sort_keys=True,separators=(',',':')))
           PY
-          echo "Q25_ORACLE_RESULT=$(cat \"$RUNNER_TEMP/d11-q25-oracle-1.json\")"
       - name: Remove private checkout and diagnostics
         if: always()
         shell: bash
         run: |
-          rm -rf -- private-domain upstream ppo-upstream
-          rm -f -- "$RUNNER_TEMP"/d11-q25-*
+          rm -rf -- private-domain upstream
+          rm -f -- "$RUNNER_TEMP"/d11-q26-*
