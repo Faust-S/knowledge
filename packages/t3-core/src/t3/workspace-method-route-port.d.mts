@@ -7,13 +7,21 @@ export type WorkspaceMethodRouteSelection=WorkspaceMethodReaderSelection&Readonl
 }>;
 export type WorkspaceMethodAuthoringVerb='openMethod'|'createMethod'|'inspectMethodCreation'|'resumeMethodCreation'|
  'previewMethodRevision'|'inspectMethodRevision'|'applyMethodRevision';
-export type AtlasMaterialSelection=Readonly<{workspaceId:string;contextEpoch:string;receiptId:string;data:Record<string,unknown>}>;
+export type AtlasAcceptedMaterialRef=Readonly<{taskId:string;snapshotId:string;sourcePath:string;sha256:string;receiptId:string}>;
+export type AtlasMaterialScope=Readonly<{workspaceId:string;contextEpoch:string}>;
+export type AtlasMaterialSelection=AtlasMaterialScope&(Readonly<{receiptId:string;data:Record<string,unknown>}>|Readonly<{acceptedSource:AtlasAcceptedMaterialRef}>);
+export type AtlasMaterialPreview=Readonly<{state:'READY_TO_SAVE'|'ALREADY_SAVED'|'OUTCOME_UNKNOWN';workspaceId:string;objectId:string;title:string;receiptId:string;sha256:string;atlasRevision:string;operation:string;candidateDigest:string;currentPlanClaimed:false;requiresConfirmation:boolean}>;
+export type AtlasMaterialReceipt=Readonly<{state:'SAVED'|'OUTCOME_UNKNOWN';workspaceId:string;objectId:string;revision?:number;originalKernelReadback:boolean;receiptId?:string;sha256?:string;currentPlanClaimed?:false}>;
 export type AtlasMaterialVerb='previewAtlasMaterial'|'saveAtlasMaterial'|'recoverAtlasMaterial';
 export interface WorkspaceMethodRoutePort{
  atlasMaterials?:Readonly<{
-  previewAtlasMaterial:(input:AtlasMaterialSelection)=>Promise<unknown>;
-  saveAtlasMaterial:(input:AtlasMaterialSelection&Readonly<{expectedCandidateDigest:string;confirm:true}>)=>Promise<unknown>;
-  recoverAtlasMaterial:(input:AtlasMaterialSelection)=>Promise<unknown>;
+  previewAtlasMaterial:(input:AtlasMaterialSelection)=>Promise<AtlasMaterialPreview>;
+  saveAtlasMaterial:(input:AtlasMaterialSelection&Readonly<{expectedCandidateDigest:string;confirm:true}>)=>Promise<AtlasMaterialReceipt>;
+  recoverAtlasMaterial:(input:AtlasMaterialSelection)=>Promise<AtlasMaterialReceipt>;
+ }>;
+ atlasTaskMaterials?:Readonly<{
+  listAtlasMaterialTasks:(input:AtlasMaterialScope)=>Promise<{workspaceId:string;tasks:readonly {taskId:string;title:string}[]}>;
+  listAcceptedAtlasMaterials:(input:AtlasMaterialScope&{taskId:string})=>Promise<{workspaceId:string;taskId:string;materials:readonly AtlasAcceptedMaterialRef[]}>;
  }>;
  authoring?:Readonly<Record<WorkspaceMethodAuthoringVerb,(input:unknown)=>Promise<any>>>;
  recovery?:Readonly<{
@@ -30,6 +38,7 @@ export const WORKFLOW_ROUTE_VERBS:readonly string[];
 export const WORKFLOW_ROUTE_AUTHORING_METHODS:readonly WorkspaceMethodAuthoringVerb[];
 export const WORKFLOW_ROUTE_RECOVERY_METHODS:readonly string[];
 export const WORKFLOW_ROUTE_ATLAS_MATERIAL_METHODS:readonly AtlasMaterialVerb[];
+export const WORKFLOW_ROUTE_ATLAS_TASK_MATERIAL_METHODS:readonly ('listAtlasMaterialTasks'|'listAcceptedAtlasMaterials')[];
 export function workflowRouteOutcomeUnknown(verb:string):string|null;
 export function createWorkspaceMethodRoutePort(request:(verb:string,input:unknown)=>Promise<any>,
  availability:unknown):WorkspaceMethodRoutePort;
