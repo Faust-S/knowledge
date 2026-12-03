@@ -15,7 +15,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 47a95974a9637a844a31f91fd62d798a63f1a343
+          ref: c8f7e5b3acfec9bdf10efccb5d1f12d1307cdda1
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -25,8 +25,8 @@ jobs:
         id: install
         shell: bash
         run: |
-          test "$(git rev-parse HEAD)" = "47a95974a9637a844a31f91fd62d798a63f1a343"
-          echo D11_SITE_REVISION=47a95974a9637a844a31f91fd62d798a63f1a343
+          test "$(git rev-parse HEAD)" = "c8f7e5b3acfec9bdf10efccb5d1f12d1307cdda1"
+          echo D11_SITE_REVISION=c8f7e5b3acfec9bdf10efccb5d1f12d1307cdda1
           if ! npm ci --no-audit --no-fund > "$RUNNER_TEMP/install.txt" 2>&1; then
             echo D11_NPM_CI=FAIL
             exit 1
@@ -37,7 +37,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          node --experimental-strip-types --test tests/d11-working-stock-view.test.mjs tests/d11-cold-entry.test.mjs tests/d11-period-daily-entry.test.mjs tests/d11-work-area-presentation.test.mjs tests/d11-transport-work-view.test.mjs tests/d11-transfer-work-view.test.mjs tests/d11-period-observation-ui.test.mjs tests/d11-local-supply-ui.test.mjs tests/d11-economics-work-view.test.mjs tests/d11-network-draft-navigation.test.mjs tests/d11-warehouse-entry.test.mjs tests/d11-carrier-entry.test.mjs tests/d11-dashboard-projection.test.mjs tests/d11-delivery-entry.test.mjs tests/d11-depot-entry.test.mjs tests/d11-ux-navigation.test.mjs tests/d11-public-result-review.test.mjs tests/d11-network-entry.test.mjs tests/d11-case002-contract.test.mjs tests/d11-case003-contract.test.mjs tests/d11-case003-resume.test.mjs tests/d11-yard-entry.test.mjs tests/d11-case005-contract.test.mjs tests/d11-pack-entry.test.mjs tests/d11-case006-contract.test.mjs tests/d11-t3-release-build.test.mjs tests/d11-container-entry.test.mjs tests/d11-case008-contract.test.mjs tests/d11-order-entry.test.mjs tests/d11-case010-contract.test.mjs tests/d11-calculation-scope.test.mjs tests/d11-handoff.test.mjs tests/d11-os-work-center.test.mjs tests/d11-stock-calculation-entry.test.mjs tests/d11-stock-resource-calculation.test.mjs tests/d11-case009-day-resources.test.mjs tests/d11-delivery-day-conditions.test.mjs tests/d11-supply-day-resources.test.mjs tests/d11-engineering-audit.test.mjs tests/d11-public-articles.test.mjs tests/d11-publication-hygiene.test.mjs > "$RUNNER_TEMP/ux-tests.txt" 2>&1
+          node --experimental-strip-types --test tests/d11-working-stock-view.test.mjs tests/d11-cold-entry.test.mjs tests/d11-period-daily-entry.test.mjs tests/d11-work-area-presentation.test.mjs tests/d11-transport-work-view.test.mjs tests/d11-transfer-work-view.test.mjs tests/d11-period-observation-ui.test.mjs tests/d11-local-supply-ui.test.mjs tests/d11-economics-work-view.test.mjs tests/d11-network-draft-navigation.test.mjs tests/d11-warehouse-entry.test.mjs tests/d11-carrier-entry.test.mjs tests/d11-dashboard-projection.test.mjs tests/d11-delivery-entry.test.mjs tests/d11-depot-entry.test.mjs tests/d11-ux-navigation.test.mjs tests/d11-public-result-review.test.mjs tests/d11-network-entry.test.mjs tests/d11-case002-contract.test.mjs tests/d11-case003-contract.test.mjs tests/d11-case003-resume.test.mjs tests/d11-yard-entry.test.mjs tests/d11-case005-contract.test.mjs tests/d11-pack-entry.test.mjs tests/d11-case006-contract.test.mjs tests/d11-t3-release-build.test.mjs tests/d11-container-entry.test.mjs tests/d11-case008-contract.test.mjs tests/d11-order-entry.test.mjs tests/d11-case010-contract.test.mjs tests/d11-calculation-scope.test.mjs tests/d11-handoff.test.mjs tests/d11-os-work-center.test.mjs tests/d11-stock-calculation-entry.test.mjs tests/d11-stock-resource-calculation.test.mjs tests/d11-case009-day-resources.test.mjs tests/d11-delivery-day-conditions.test.mjs tests/d11-supply-day-resources.test.mjs tests/d11-engineering-audit.test.mjs tests/d11-public-articles.test.mjs tests/d11-publication-hygiene.test.mjs tests/d11-glossary-loading.test.mjs tests/d11-dependency-audit.test.mjs > "$RUNNER_TEMP/ux-tests.txt" 2>&1
           status=$?
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$RUNNER_TEMP/ux-tests.txt" || true
           exit "$status"
@@ -82,8 +82,25 @@ jobs:
           set +e
           node_modules/.bin/eslint . --format json > "$RUNNER_TEMP/lint.json" 2> "$RUNNER_TEMP/lint-errors.txt"
           status=$?
-          node --input-type=module -e 'import fs from "node:fs";try{const rows=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));console.log("D11_LINT_ERRORS="+rows.reduce((n,r)=>n+r.errorCount,0));console.log("D11_LINT_WARNINGS="+rows.reduce((n,r)=>n+r.warningCount,0));for(const r of rows)for(const m of r.messages)if(m.severity===2)console.log("LINT_LOCATION="+r.filePath.split("/").slice(-3).join("/")+":"+m.line+":"+m.column+" "+(m.ruleId??"parser"));}catch{console.log("D11_LINT_REPORT=UNAVAILABLE")}' "$RUNNER_TEMP/lint.json"
+          node --input-type=module -e 'import fs from "node:fs";try{const rows=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));console.log("D11_LINT_ERRORS="+rows.reduce((n,r)=>n+r.errorCount,0));console.log("D11_LINT_WARNINGS="+rows.reduce((n,r)=>n+r.warningCount,0));for(const r of rows)for(const m of r.messages)if(m.severity===2)console.log("LINT_LOCATION="+r.filePath.split("/").slice(-3).join("/")+":"+m.line+":"+m.column+" "+(m.ruleId??"parser"));else if(m.severity===1&&/^(?:react-hooks\/exhaustive-deps|react-refresh\/only-export-components)$/.test(m.ruleId??"")&&/^[A-Za-z0-9_.$-]+$/.test(r.filePath.split("/").at(-1)))console.log("D11_LINT_WARNING_LOCATION="+r.filePath.split("/").at(-1)+":"+m.line+":"+m.column+" "+m.ruleId);}catch{console.log("D11_LINT_REPORT=UNAVAILABLE")}' "$RUNNER_TEMP/lint.json"
           exit "$status"
+      - name: Dependency security and reachability diagnostics
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        run: |
+          set -eu
+          failed=0
+          if npm run check:source > "$RUNNER_TEMP/d11-source-audit.log" 2>&1; then
+            grep -E '^D11_CODE_[A-Z_]+=[0-9]+$|^D11_CODE_DIRECT_PACKAGE_(USED|CANDIDATE)=(@[a-z0-9._-]+/)?[a-z0-9._-]+$' "$RUNNER_TEMP/d11-source-audit.log" || true
+            echo D11_CHECK_SOURCE=PASS
+          else
+            echo D11_CHECK_SOURCE=FAIL
+            failed=1
+          fi
+          npm audit --omit=dev --json > "$RUNNER_TEMP/d11-audit.json" 2>/dev/null || true
+          node scripts/d11-npm-audit-summary.mjs "$RUNNER_TEMP/d11-audit.json" || failed=1
+          rm -f "$RUNNER_TEMP/d11-audit.json" "$RUNNER_TEMP/d11-source-audit.log"
+          exit "$failed"
       # No private sources, test logs, generated site, or credentials are published.
 
   original-host:
@@ -114,7 +131,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 47a95974a9637a844a31f91fd62d798a63f1a343
+          ref: c8f7e5b3acfec9bdf10efccb5d1f12d1307cdda1
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -135,7 +152,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = "47a95974a9637a844a31f91fd62d798a63f1a343"
+          test "$(git rev-parse HEAD)" = "c8f7e5b3acfec9bdf10efccb5d1f12d1307cdda1"
           test "$(git -C ../assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           export IWXA_D11_T3_PLATFORM_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip"
           export IWXA_D11_T3_PREPARED_HOST="$RUNNER_TEMP/d11-t3-prepared-host"
@@ -186,15 +203,6 @@ jobs:
             code=$(printf '%s' "$check" | tr '[:lower:]-' '[:upper:]_')
             if [ "$status" -eq 0 ]; then echo "D11_CHECK_${code}=PASS"; else echo "D11_CHECK_${code}=FAIL"; failed=1; fi
           done
-          if npm run check:source > "$RUNNER_TEMP/d11-source-audit.log" 2>&1; then
-            grep -E '^D11_CODE_[A-Z_]+=[0-9]+$' "$RUNNER_TEMP/d11-source-audit.log" || true
-            echo D11_CHECK_SOURCE=PASS
-          else
-            echo D11_CHECK_SOURCE=FAIL
-            failed=1
-          fi
-          npm audit --omit=dev --json > "$RUNNER_TEMP/d11-audit.json" 2>/dev/null || true
-          node --input-type=module -e 'import fs from "node:fs";try{const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));const v=r.metadata?.vulnerabilities;if(r.error||!v||!Number.isInteger(v.total))throw Error("unavailable");for(const k of ["info","low","moderate","high","critical","total"])console.log("D11_DEPENDENCIES_"+k.toUpperCase()+"="+v[k]);console.log("D11_DEPENDENCY_AUDIT="+(v.high||v.critical?"FAIL":v.total?"REVIEW":"PASS"));if(v.high||v.critical)process.exitCode=1}catch{console.log("D11_DEPENDENCY_AUDIT=UNAVAILABLE");process.exitCode=1}' "$RUNNER_TEMP/d11-audit.json" || failed=1
           exit "$failed"
       - name: Remove private inputs and diagnostics
         if: always()
