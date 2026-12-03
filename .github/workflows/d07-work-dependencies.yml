@@ -2,9 +2,9 @@ name: D07 engineering security and complete regression
 on:
   push:
     branches:
-      - 'ci/once/d07-engineering-r9/713ed1386765528134196cd582eae4740717aadf'
+      - 'ci/once/d07-engineering-r10/d3c4def965efb47d2575aa2a1708655dca22bf09'
     paths:
-      - '.github/ci-requests/d07-engineering-r9-713ed138.json'
+      - '.github/ci-requests/d07-engineering-r10-d3c4def9.json'
 permissions:
   contents: read
 concurrency:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-engineering-r9-713ed138.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-engineering-r10-d3c4def9.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-engineering-r9-713ed138.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-engineering-r10-d3c4def9.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 complete qualification of editorial case narratives and unsaved editor exit guard","site":"713ed1386765528134196cd582eae4740717aadf","domain":"5ff402ef993d72f5765950994c1cce0e45f3461b","siteTree":"e4b9f2118ff1dd621b753e94165bf8562c428457","domainTree":"609711c7407c80b7dd0079c1da2ae1b50b157678","scope":"engineering-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 complete qualification after lifecycle proof guard regression alignment","site":"d3c4def965efb47d2575aa2a1708655dca22bf09","domain":"5ff402ef993d72f5765950994c1cce0e45f3461b","siteTree":"3361c05b8041ec56511f406615fcabc71ca7e0fd","domainTree":"609711c7407c80b7dd0079c1da2ae1b50b157678","scope":"engineering-qualification","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 713ed1386765528134196cd582eae4740717aadf
+          ref: d3c4def965efb47d2575aa2a1708655dca22bf09
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -66,8 +66,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '713ed1386765528134196cd582eae4740717aadf'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'e4b9f2118ff1dd621b753e94165bf8562c428457'
+          test "$(git -C private/site rev-parse HEAD)" = 'd3c4def965efb47d2575aa2a1708655dca22bf09'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '3361c05b8041ec56511f406615fcabc71ca7e0fd'
           test "$(git -C private/domain rev-parse HEAD)" = '5ff402ef993d72f5765950994c1cce0e45f3461b'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '609711c7407c80b7dd0079c1da2ae1b50b157678'
           python3 - <<'PY'
