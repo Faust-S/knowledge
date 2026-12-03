@@ -1,4 +1,4 @@
-name: D11 research Q16 original Stockpyl inventory qualification
+name: D11 research Q17 original SupplyNetPy factory and reserve supply qualification
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -37,7 +37,7 @@ jobs:
           parents=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(parents)==2 and parents[0]==sha
           parent=parents[1]
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='f93ac901af0ebde8bc6cb278ab704f34a76f6811',profile='Q16_NATIVE_STOCKPYL',reason='Original public dependency unavailable locally')
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='9de9bd265b6995c78cfea27901120515e9c97a37',profile='Q17_NATIVE_SUPPLYNETPY',reason='Original public dependency unavailable locally')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           assert event['before']==parent and event['after']==sha
@@ -52,13 +52,13 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          got=$(gh api "repos/Faust-S/advice-logistics/commits/f93ac901af0ebde8bc6cb278ab704f34a76f6811" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          test "$got" = "f93ac901af0ebde8bc6cb278ab704f34a76f6811" || exit 1
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/9de9bd265b6995c78cfea27901120515e9c97a37" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "9de9bd265b6995c78cfea27901120515e9c97a37" || exit 1
           echo PRIVATE_READ=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: f93ac901af0ebde8bc6cb278ab704f34a76f6811
+          ref: 9de9bd265b6995c78cfea27901120515e9c97a37
           token: ${{ secrets.DOMEN }}
           path: private-domain
           persist-credentials: false
@@ -69,68 +69,65 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private-domain rev-parse HEAD)" = f93ac901af0ebde8bc6cb278ab704f34a76f6811
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_stockpyl_serial.py)" = e1924bee27a0153a0da7921d8fdd0ecc617bd5d7
+          test "$(git -C private-domain rev-parse HEAD)" = 9de9bd265b6995c78cfea27901120515e9c97a37
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_supplynetpy_factory.py)" = 1872e272ee7f149e626b0f923b13d20a7f6cd6c2
           echo SOURCE_IDENTITY=PASS
           git init -q upstream
-          git -C upstream remote add origin https://github.com/LarrySnyder/stockpyl.git
-          git -C upstream fetch -q --depth=1 origin 0bae176c9671ad73bbe1f2fbe34f503fdf48349d
+          git -C upstream remote add origin https://github.com/SupplyChainSimulation/SupplyNetPy.git
+          git -C upstream fetch -q --depth=1 origin c4a61632a80d5eaea130e0142e89ea5f123f2868
           git -C upstream checkout -q --detach FETCH_HEAD
-          test "$(git -C upstream rev-parse HEAD)" = 0bae176c9671ad73bbe1f2fbe34f503fdf48349d
+          test "$(git -C upstream rev-parse HEAD)" = c4a61632a80d5eaea130e0142e89ea5f123f2868
           echo UPSTREAM_IDENTITY=PASS
-          python -m pip install --disable-pip-version-check --no-cache-dir numpy==1.23.5 scipy==1.10.0 networkx==2.8.8 matplotlib==3.7.5 jsonpickle==3.0.3 tabulate==0.9.0 tqdm==4.66.5 setuptools==75.8.0 wheel==0.45.1 > "$RUNNER_TEMP/d11-q16-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
-          python -m pip install --no-deps --no-build-isolation ./upstream >> "$RUNNER_TEMP/d11-q16-install.log" 2>&1 || { echo ORIGINAL_INSTALL=FAIL; exit 1; }
-          python -c 'from importlib.metadata import version; from stockpyl import sim; assert version("stockpyl")=="1.0.2"; print("DEPENDENCIES=PASS")'
-      - name: Execute original simulation and audit
+          python -m pip install --disable-pip-version-check --no-cache-dir simpy==4.1.1 networkx==3.4.2 matplotlib==3.7.5 numpy==1.23.5 hatchling==1.27.0 > "$RUNNER_TEMP/d11-q17-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
+          python -m pip install --no-deps --no-build-isolation ./upstream >> "$RUNNER_TEMP/d11-q17-install.log" 2>&1 || { echo ORIGINAL_INSTALL=FAIL; exit 1; }
+          python -c 'from importlib.metadata import version; import SupplyNetPy.Components; assert version("supplynetpy")=="0.5.1" and version("simpy")=="4.1.1"; print("DEPENDENCIES=PASS")'
+      - name: Execute original factory simulation and material audit
         working-directory: private-domain
         shell: bash
         run: |
           set -euo pipefail
-          script=research/agentic-logistics/l2/verify_stockpyl_serial.py
+          script=research/agentic-logistics/l2/verify_supplynetpy_factory.py
           python -m py_compile "$script"
           python "$script" --self-test
           for trial in 1 2; do
-            if ! python "$script" > "$RUNNER_TEMP/d11-q16-$trial.json" 2> "$RUNNER_TEMP/d11-q16.err"; then
-              echo Q16_EXECUTION=FAIL
-              python - "$RUNNER_TEMP/d11-q16.err" <<'PY'
+            if ! python "$script" > "$RUNNER_TEMP/d11-q17-$trial.json" 2> "$RUNNER_TEMP/d11-q17.err"; then
+              echo Q17_EXECUTION=FAIL
+              python - "$RUNNER_TEMP/d11-q17.err" <<'PY'
           import re,sys
           from pathlib import Path
           s=Path(sys.argv[1]).read_text()
-          for n in re.findall(r'File "[^"\n]*/verify_stockpyl_serial\.py", line (\d+)',s): print('PRIVATE_TEST_LINE='+n)
-          for name in ('NODE_MATERIAL_BALANCE','INTERNAL_LINK_BALANCE','RECEIPT_DURING_INTERRUPTION','UNRELEASED_RECEIPT_WITHOUT_INTERRUPTION','CUSTOMER_BACKLOG_BALANCE','NETWORK_MATERIAL_BALANCE','NATIVE_BACKLOG_IDENTITY','NATIVE_COST_RECONCILIATION','NATIVE_FILL_RATE','FUTURE_LEAKAGE'):
-              if 'AssertionError: '+name in s: print('Q16_ASSERTION='+name)
-          for file,n in re.findall(r'File "[^"\n]*/stockpyl/([A-Za-z_]+\.py)", line (\d+)',s): print('UPSTREAM_FRAME='+file+':'+n)
-          for attr in ('fixed_cost','inventory_capacity','inventory_capacity_type'):
-              if re.search(r"AttributeError: .* has no attribute '"+attr+"'",s): print('UPSTREAM_MISSING_ATTRIBUTE='+attr)
+          for n in re.findall(r'File "[^"\n]*/verify_supplynetpy_factory\.py", line (\d+)',s):
+              print('PRIVATE_TEST_LINE='+n)
+          for file,n in re.findall(r'File "[^"\n]*/SupplyNetPy/Components/([A-Za-z_]+\.py)", line (\d+)',s):
+              print('UPSTREAM_FRAME='+file+':'+n)
+          for name in ('SOURCE_ISSUE','NEGATIVE_RAW_TRANSIT','RAW_A_BALANCE','RAW_B_BALANCE','FACTORY_ISSUE','NEGATIVE_FINISHED_TRANSIT','DISTRIBUTOR_BALANCE','CUSTOMER_BALANCE','CAPACITY','WIP_STATUS','OBSERVED_BOM','BATCH_OUTPUT','BATCH_DURATION','UPSTREAM_GENERATOR_CHANGED','NATIVE_MANUFACTURED','BATCH_ACCOUNTING','NATIVE_RAW_RECEIPTS','NATIVE_PRODUCT_RECEIPTS','CUSTOMER_NO_WAITING','INSTRUMENTATION_CHANGED_EXECUTION','FUTURE_LEAKAGE'):
+              if 'AssertionError: '+name in s: print('Q17_ASSERTION='+name)
           for name in ('AssertionError','AttributeError','TypeError','ValueError','KeyError','ModuleNotFoundError'):
-              if re.search(r'^'+name+r'[:\n]',s,re.M): print('Q16_ERROR_TYPE='+name)
+              if re.search(r'^'+name+r'[:\n]',s,re.M): print('Q17_ERROR_TYPE='+name)
           PY
               exit 1
             fi
           done
-          cmp -s "$RUNNER_TEMP/d11-q16-1.json" "$RUNNER_TEMP/d11-q16-2.json"
-          python - "$RUNNER_TEMP/d11-q16-1.json" <<'PY'
+          cmp -s "$RUNNER_TEMP/d11-q17-1.json" "$RUNNER_TEMP/d11-q17-2.json"
+          python - "$RUNNER_TEMP/d11-q17-1.json" <<'PY'
           import json,sys,hashlib
           from pathlib import Path
           raw=Path(sys.argv[1]).read_bytes(); d=json.loads(raw)
-          assert d['scope']=='E21_NATIVE_STOCKPYL_SERIAL_RECEIPT_INTERRUPTION'
-          assert d['revision']=='0bae176c9671ad73bbe1f2fbe34f503fdf48349d'
-          assert d['train_runs']==256 and d['heldout_runs']==12 and d['future_controls']==2
-          assert d['node_period_checks']==19440 and len(d['training'])==128 and len(d['evaluation'])==12
-          assert d['self_test']==dict(fixtures=8,grid=64,negative_controls=3)
-          print('Q16_EXECUTION=PASS')
-          print('Q16_REPEAT=BYTE_IDENTICAL')
-          print('Q16_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('Q16_VERSIONS='+json.dumps(d['versions'],sort_keys=True,separators=(',',':')))
-          print('Q16_PYTHON='+d['python'])
-          print('Q16_COUNTS=256,12,2,19440')
-          print('Q16_TUNED='+json.dumps(d['tuned'],sort_keys=True,separators=(',',':')))
-          print('Q16_SUMMARY='+json.dumps(d['summary'],sort_keys=True,separators=(',',':')))
-          for row in d['evaluation']: print('Q16_CASE='+json.dumps(row,sort_keys=True,separators=(',',':')))
+          assert d['scope']=='E22_ORIGINAL_SUPPLYNETPY_BOM_AND_RESERVE'
+          assert d['revision']=='c4a61632a80d5eaea130e0142e89ea5f123f2868'
+          assert d['comparisons']==14 and d['observer_controls']==14 and d['future_controls']==2 and d['snapshot_checks']==1800
+          assert d['self_test']==dict(worlds=7,negative_controls=7)
+          assert len({(r['world'],r['reserve']) for r in d['rows']})==len(d['rows'])==14
+          print('Q17_EXECUTION=PASS')
+          print('Q17_REPEAT=BYTE_IDENTICAL')
+          print('Q17_SHA256='+hashlib.sha256(raw).hexdigest())
+          print('Q17_VERSIONS='+json.dumps(d['versions'],sort_keys=True,separators=(',',':')))
+          print('Q17_COUNTS=14,14,2,1800')
+          for row in d['rows']: print('Q17_CASE='+json.dumps(row,sort_keys=True,separators=(',',':')))
           PY
       - name: Remove private checkout and diagnostics
         if: always()
         shell: bash
         run: |
           rm -rf -- private-domain upstream
-          rm -f -- "$RUNNER_TEMP"/d11-q16-*
+          rm -f -- "$RUNNER_TEMP"/d11-q17-*
