@@ -1,10 +1,10 @@
-name: D07 current cabinet contracts and complete independent regression groups
+name: D07 exact qualified hosting ZIP encrypted handoff
 on:
   push:
     branches:
-      - 'ci/once/d07-cabinet-final/663c4b2b93bc744f6f3a2eb077ffcf0e034fdc14'
+      - 'ci/once/d07-hosting-zip/663c4b2b93bc744f6f3a2eb077ffcf0e034fdc14'
     paths:
-      - '.github/ci-requests/d07-cabinet-final-663c4b2b.json'
+      - '.github/ci-requests/d07-hosting-zip-663c4b2b.json'
 permissions:
   contents: read
 concurrency:
@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-cabinet-final-663c4b2b.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-hosting-zip-663c4b2b.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-cabinet-final-663c4b2b.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-hosting-zip-663c4b2b.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 current cabinet contracts and complete independent regression groups","site":"663c4b2b93bc744f6f3a2eb077ffcf0e034fdc14","domain":"5ff402ef993d72f5765950994c1cce0e45f3461b","siteTree":"5ae37a15a402afdf36f107504becabb5cbb338bd","domainTree":"609711c7407c80b7dd0079c1da2ae1b50b157678","scope":"cabinet-integrated-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 exact qualified hosting ZIP encrypted handoff","site":"663c4b2b93bc744f6f3a2eb077ffcf0e034fdc14","domain":"5ff402ef993d72f5765950994c1cce0e45f3461b","siteTree":"5ae37a15a402afdf36f107504becabb5cbb338bd","domainTree":"609711c7407c80b7dd0079c1da2ae1b50b157678","scope":"qualified-hosting-zip","publish":false,"qualifiedRun":47086897541,"distTree":"ccca9ff18e9739e5a7ad0e800315cdd07bc7731c9f7ff1864e24d5b312d10c2f","transit":"ciphertext-only"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -473,6 +473,44 @@ jobs:
           done
           test "$failed" = 0
           echo D07_COMPLETE_FILE_REGRESSION=PASS
+      - name: Test qualified ZIP packaging and authenticated recovery
+        if: success()
+        working-directory: request
+        shell: bash
+        run: node --test scripts/test-d07-hosting-handoff.mjs
+      - name: Package and reopen the exact qualified hosting ZIP before sealing
+        id: hostingzip
+        if: success()
+        working-directory: private/site
+        shell: bash
+        env:
+          D07_TRANSIT_PUBLIC_KEY: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAyu3QM39pM7tMob7J8+8kHiTivJWNG2pPmwuN0Q5JOv8AQYVK1y1RjlSMmTEK9XXATfQ4zIYoQa0bF5TsXQF9hpUhguCmEvzWf1FS7zVL7EvjHq4OS/+vKgFGZoLNyZgtucrlp1WGx7ryguL+xbOrE7S9D55U+2oIkMkFhHjSWYZxjI7P06khz50rEIEaZi+bL3EDCa1FAk0JDb5PZL+lXJ9ydA3qGeG5LtzKmfmo5FvTBEViq1hSeb0ztYMLC4pqdG/u97mN2BjbmTUqeSHOez67mcXqqjaHHodixeT2Vd0Gjdfy99T+w1VW5obgcIkdDS6rFqWiS7af8/MOGXsRBHOKpHeb8auikCtyUznRIF4x9n92MG06/6S0ECiechbNzhOPGsv3RahDYiPF0DrqFV4FLrHDkltDfEIN1kB0IofRou52fjSW5lxc0Pfe54tyFCqPcX06Ap0V8BnCQw24i+m0NOnKwQcOSc27Mc7jNj4HTdY6MmW7ncE9rKGLsJ+fAgMBAAE=
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '663c4b2b93bc744f6f3a2eb077ffcf0e034fdc14'
+          node "$GITHUB_WORKSPACE/request/scripts/d07-hosting-handoff.mjs" seal "$PWD/dist" "$RUNNER_TEMP/d07-hosting-sealed" '663c4b2b93bc744f6f3a2eb077ffcf0e034fdc14' 'ccca9ff18e9739e5a7ad0e800315cdd07bc7731c9f7ff1864e24d5b312d10c2f' 1338 47086897541 "$GITHUB_RUN_ID"
+          test "$(find "$RUNNER_TEMP/d07-hosting-sealed" -type f | wc -l)" = 2
+          test -f "$RUNNER_TEMP/d07-hosting-sealed/header.json"
+          test -f "$RUNNER_TEMP/d07-hosting-sealed/payload.bin"
+          echo D07_HOSTING_ZIP_ROUNDTRIP=PASS
+      - name: Retain ciphertext only for the existing recipient
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d07-qualified-hosting-663c4b2b-encrypted
+          path: |
+            ${{ runner.temp }}/d07-hosting-sealed/header.json
+            ${{ runner.temp }}/d07-hosting-sealed/payload.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - name: Record delivery limits
+        if: always()
+        shell: bash
+        run: |
+          echo D07_HOSTING_ZIP_OUTCOME=${{ steps.hostingzip.outcome }}
+          echo D07_HOSTING_RECIPIENT_RECOVERY=NOT_RUN
+          echo D07_HOSTING_PLAINTEXT_ARTIFACT=NONE
       - name: Report only safe build diagnostics
         if: always()
         shell: bash
