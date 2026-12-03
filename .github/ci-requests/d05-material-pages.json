@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-material-pages",
+  "prepared_sha": "3401a04a4bc84fa1fd9ecfa47feb4cd196993095",
+  "profile": "0.4.0-production-workspace-desk",
+  "revisions": {
+    "site": "d8c4942f81c0cbef1d9a06e364898ef609515cdc",
+    "subject": "6e2ae6b70e17adffc3e8aea0d6760b0632118288",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
