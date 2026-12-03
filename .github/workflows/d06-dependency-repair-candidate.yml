@@ -1,0 +1,89 @@
+name: d06-dependency-repair-candidate
+on:
+  push:
+    branches: ['ci/once/d06-dependency-repair-candidate/*']
+    paths: ['.github/ci-requests/d06-dependency-repair-candidate.json']
+permissions:
+  contents: read
+jobs:
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      CI: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          path: pipeline
+          persist-credentials: false
+      - name: Admit exact request
+        working-directory: pipeline
+        run: node .github/d06/verify-d06-dependency-repair-candidate.mjs
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/komplektovod.ru
+          ref: '8891db74b3049096546c949a05c76cbd8c0ea2fa'
+          token: ${{ secrets.DOMEN }}
+          path: private/site
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Resolve only public npm packages, without force
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '8891db74b3049096546c949a05c76cbd8c0ea2fa'
+          test "$(git rev-parse HEAD^{tree})" = 'e761f8d6863f8402445b7cbfbf7f3e9a39dd6450'
+          npm install --global npm@11.16.0 > "$RUNNER_TEMP/d06-repair-install.private.log" 2>&1 || { echo D06_DEP_REPAIR_INSTALL=FAIL; exit 1; }
+          test "$(npm --version)" = 11.16.0
+          cp package-lock.json "$RUNNER_TEMP/d06-repair-old.private.json"
+          cp package.json "$RUNNER_TEMP/d06-repair-manifest.private.json"
+          node -e 'const fs=require("node:fs");const p=JSON.parse(fs.readFileSync("package.json","utf8"));if(p.dependencies.zod!=="^3.24.2")throw Error("pin");p.dependencies.zod="4.6.7";fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n");'
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/d06-repair-resolution.private.log" 2>&1 || { echo D06_DEP_REPAIR_RESOLUTION=FAIL; exit 1; }
+          npm audit fix --package-lock-only --ignore-scripts --no-fund --json > "$RUNNER_TEMP/d06-repair-fix.private.json" 2>&1 || true
+          npm audit --omit=dev --json > "$RUNNER_TEMP/d06-repair-production.private.json" 2>&1 || true
+          npm audit --json > "$RUNNER_TEMP/d06-repair-all.private.json" 2>&1 || true
+          npm ci --no-audit --no-fund > "$RUNNER_TEMP/d06-repair-ci.private.log" 2>&1 || { echo D06_DEP_REPAIR_CANDIDATE_INSTALL=FAIL; exit 1; }
+          echo D06_DEP_REPAIR_CANDIDATE_INSTALL=PASS
+          node "$GITHUB_WORKSPACE/pipeline/.github/d06/inspect-d06-dependency-repair-candidate.cjs" "$RUNNER_TEMP/d06-repair-old.private.json" package-lock.json "$RUNNER_TEMP/d06-repair-manifest.private.json" package.json "$RUNNER_TEMP/d06-repair-production.private.json" "$RUNNER_TEMP/d06-repair-all.private.json" > "$RUNNER_TEMP/d06-repair-delta.private.log" 2>&1 || { grep -E '^D06_DEP_DELTA_UNSUPPORTED=[0-9]+$' "$RUNNER_TEMP/d06-repair-delta.private.log" || true; echo D06_DEP_REPAIR_DELTA=FAIL; exit 1; }
+          cat "$RUNNER_TEMP/d06-repair-delta.private.log"
+      - name: Check migration compatibility
+        if: always()
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d node_modules
+          failed=0
+          stage() {
+            local name="$1"; shift
+            local log="$RUNNER_TEMP/d06-repair-$name.private.log" code=0
+            "$@" > "$log" 2>&1 || code=$?
+            if [ "$code" -eq 0 ]; then echo "D06_DEP_REPAIR_$name=PASS"; else echo "D06_DEP_REPAIR_$name=FAIL"; failed=1; fi
+            python - "$log" "$name" <<'PY'
+          import sys,re
+          s=open(sys.argv[1],encoding="utf-8",errors="replace").read()
+          for p,l,c,e in re.findall(r'((?:src|t2-site-module|tests|scripts)/[A-Za-z0-9_./-]+)\((\d+),(\d+)\): error (TS\d+)',s)[:100]:
+              print("D06_DEP_REPAIR_TYPE_COORD",p,l,c,e)
+          for k,v in re.findall(r'^(?:#|ℹ) (tests|pass|fail|skipped) (\d+)$',s,re.M):
+              print("D06_DEP_REPAIR_"+sys.argv[2]+"_"+k.upper()+"="+v)
+          PY
+          }
+          stage TYPE npm run check:type
+          stage TEST npm run test
+          stage HOST npm run build:host-module
+          exit "$failed"
+      - name: Cleanup
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP"/d06-repair-*.private.*
+          echo D06_PRIVATE_SOURCE_UPLOADS=0
+          echo D06_PRIVATE_LOG_UPLOADS=0
+          echo D06_PRIVATE_DIST_UPLOADS=0
