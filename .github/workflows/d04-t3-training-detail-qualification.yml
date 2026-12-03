@@ -31,11 +31,11 @@ jobs:
         run: |
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d04-t3-training-detail-qualification \
-            --profile t3-040-product-regression-glossary-package39 \
-            --revision site=eb2b318609323379dcd801c6da3d646ca158ddf6 \
+            --profile t3-040-product-regression-glossary-package40 \
+            --revision site=741b744fa225edafee301315705d4afb3d8f2b73 \
             --revision subject=57f189096304697c2d13d5a5b537f5ba73510d69 \
             --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
-            --revision assistant=48ea81900fc3b929236a70195bd3de8bfad22305
+            --revision assistant=af04192fd216cfd92c60a111cad64a208f1d8a59
       - name: Confirm existing authorized access to private source
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: eb2b318609323379dcd801c6da3d646ca158ddf6
+          ref: 741b744fa225edafee301315705d4afb3d8f2b73
           token: ${{ secrets.DOMEN }}
           path: d04-private/site
           persist-credentials: false
@@ -67,21 +67,21 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/T3
-          ref: 48ea81900fc3b929236a70195bd3de8bfad22305
+          ref: af04192fd216cfd92c60a111cad64a208f1d8a59
           token: ${{ secrets.DOMEN }}
           path: d04-private/assistant
           persist-credentials: false
       - name: Verify immutable identities and canonical nutrition copies
         run: |
           set -euo pipefail
-          test "$(git -C d04-private/site rev-parse HEAD)" = "eb2b318609323379dcd801c6da3d646ca158ddf6"
-          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "6a106db1ad50a5f913d595941d25adb42a525d4b"
+          test "$(git -C d04-private/site rev-parse HEAD)" = "741b744fa225edafee301315705d4afb3d8f2b73"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "f76f6416a3b6c5010c11e5a8d9d9ad7a8e644bab"
           test "$(git -C d04-private/subject rev-parse HEAD)" = "57f189096304697c2d13d5a5b537f5ba73510d69"
           test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "106346ea4534e53bec3e910bbc8e0d46c550810d"
           test "$(git -C original-platform rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
           test "$(git -C original-platform rev-parse HEAD^{tree})" = "defba0b7f2074bc8bd2ac6a981495454be9f7fbe"
-          test "$(git -C d04-private/assistant rev-parse HEAD)" = "48ea81900fc3b929236a70195bd3de8bfad22305"
-          test "$(git -C d04-private/assistant rev-parse HEAD^{tree})" = "69c4c6bc1d7c77096a134fceaffa8adca489ddbc"
+          test "$(git -C d04-private/assistant rev-parse HEAD)" = "af04192fd216cfd92c60a111cad64a208f1d8a59"
+          test "$(git -C d04-private/assistant rev-parse HEAD^{tree})" = "e2b1c2cb2dbc0e9b75e36ef31319681f3ddd4789"
           for name in NUTRITION_COMPONENTS_V0_1.json NUTRITION_INTAKE_V0_1.mjs NUTRITION_INTAKE_V0_1.d.mts NUTRITION_DAY_RESULT_V0_1.mjs NUTRITION_DAY_RESULT_V0_1.d.mts NUTRITION_RECIPE_RESULT_V0_1.mjs NUTRITION_RECIPE_RESULT_V0_1.d.mts NUTRITION_SUPPLEMENT_RESULT_V0_1.mjs NUTRITION_SUPPLEMENT_RESULT_V0_1.d.mts NUTRITION_DIETARY_REFERENCES_RU_V0_1.json NUTRITION_DIETARY_COMPARISON_V0_1.mjs NUTRITION_DIETARY_COMPARISON_V0_1.d.mts; do
             cmp --silent "d04-private/site/src/lib/$name" "d04-private/subject/docs/life-os/$name"
           done
@@ -242,7 +242,8 @@ jobs:
           if npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original-platform/packages/t3-core" runtime/t3-platform/0.4.0/prepared-host runtime/t3-platform/0.4.0/platform-inputs.zip "$GITHUB_WORKSPACE/d04-private/assistant/browser-local-inference/domain-assistant" >"$RUNNER_TEMP/d04-host.log" 2>&1; then
             grep -E '^D04_GLOSSARY_HOST_DETAIL_CHUNKS=32;MAX_JS_BYTES=[0-9]+$' "$RUNNER_TEMP/d04-host.log"
             grep -Fx 'D04_GLOSSARY_ASSISTANT_KNOWLEDGE=594' "$RUNNER_TEMP/d04-host.log"
-            grep -Fx 'D04_GLOSSARY_NATURAL_QUESTIONS=138;COMBINED=102' "$RUNNER_TEMP/d04-host.log"
+            grep -Fx 'D04_GLOSSARY_NATURAL_QUESTIONS=138;COMBINED=138' "$RUNNER_TEMP/d04-host.log"
+            grep -Fx 'D04_GLOSSARY_JOINT_REFERENCES=FULL:132;TITLES:6;PAIRS:1272;UNIQUE:906;MAX_PROMPT:5980' "$RUNNER_TEMP/d04-host.log"
             echo D04_ORIGINAL_T3_HOST=PASS
           else
             echo D04_ORIGINAL_T3_HOST=FAIL
