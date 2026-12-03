@@ -1,0 +1,109 @@
+name: D05 production basis source qualification
+on:
+  push:
+    branches:
+      - 'ci/once/d05-production-basis-source/*'
+    paths:
+      - '.github/ci-requests/d05-production-basis-source.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d05-production-basis-source
+  cancel-in-progress: false
+jobs:
+  admission:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate deliberate request
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-production-basis-source --profile 0.4.0-production-basis-source --revision site=cf05823d3fb227b7f34b93f5deec7f897efe8842 --revision subject=7c927cafa314d59c471768d7fd45b99487e03cda --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
+  source:
+    needs: admission
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/cehovod.ru
+          ref: cf05823d3fb227b7f34b93f5deec7f897efe8842
+          path: site
+          fetch-depth: 2
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/cehovod
+          ref: 7c927cafa314d59c471768d7fd45b99487e03cda
+          path: domain
+          fetch-depth: 1
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify immutable revisions and exact subject mirrors
+        run: |
+          set -euo pipefail
+          test "$(git -C site rev-parse HEAD)" = "cf05823d3fb227b7f34b93f5deec7f897efe8842"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "584f981296dcf75a32a5a16fd9e7e0d531fa6ac8"
+          test "$(git -C domain rev-parse HEAD)" = "7c927cafa314d59c471768d7fd45b99487e03cda"
+          test "$(git -C domain rev-parse 'HEAD^{tree}')" = "cc57b7167611f6c0b6632b5b3b32d3eaa3459b49"
+          test "$(git -C site rev-parse HEAD~1)" = "f30d08e5ee230851182357bcb256950471444c80"
+          for path in src/lib/{production-basis,production-basis-labels,production-basis.test,order-route,order-route.test,order-readiness,order-readiness.test,production-order,production-order.test}.ts; do
+            cmp -s "site/$path" "domain/$path"
+          done
+          cmp -s domain/models/assistant-skills.json site/public/assets/cehovod-assistant-skills.json
+          cmp -s domain/src/lib/iwps/registry-snapshot.generated.json site/src/lib/iwps/registry-snapshot.generated.json
+          node -e 'const fs=require("fs");const p=JSON.parse(fs.readFileSync("site/runtime/t3-platform/0.4.0/domain-skills.json"));const r=JSON.parse(fs.readFileSync("site/runtime/t3-platform/0.4.0/release.json"));if(p.sourceCommit!=="7c927cafa314d59c471768d7fd45b99487e03cda"||r.sourceCommit!=="55bce290ae6ae46504ce3952112d9ec80792b2a3"||r.archiveSha256!=="808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964")process.exit(1);'
+          echo D05_BASIS_EXACT_MIRRORS_PASS
+      - name: Install locked dependencies
+        working-directory: site
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund >"$RUNNER_TEMP/d05-basis-install.log" 2>&1 || { echo D05_BASIS_INSTALL_FAIL; exit 1; }
+          echo D05_BASIS_INSTALL_PASS
+      - name: Verify subject model and source integration without browser automation
+        working-directory: site
+        run: |
+          set -euo pipefail
+          failed=0
+          for gate in verify:generated typecheck; do
+            if npm run "$gate" >"$RUNNER_TEMP/d05-basis-$gate.log" 2>&1; then
+              echo "D05_BASIS $gate PASS"
+            else
+              echo "D05_BASIS $gate FAIL"
+              grep -Eo 'src/[A-Za-z0-9_./-]+\.tsx?\([0-9]+,[0-9]+\): error TS[0-9]+' "$RUNNER_TEMP/d05-basis-$gate.log" | sort -u | head -35 || true
+              failed=1
+            fi
+          done
+          log="$RUNNER_TEMP/d05-basis-tests.log"
+          report="$RUNNER_TEMP/d05-basis-tests.json"
+          code=0
+          npx --no-install vitest run src/lib/production-basis.test.ts src/lib/order-route.test.ts src/lib/order-readiness.test.ts src/lib/production-order.test.ts src/lib/production-lifecycle.test.ts src/lib/production-lifecycle.matrix.test.ts src/lib/order-preparation-overview.test.ts src/lib/temporary-workspace.test.ts src/lib/temporary-workspace.storage.test.ts src/host/draft-kernel-handoff.test.ts src/host/production-request.test.ts --reporter=json --outputFile="$report" >"$log" 2>&1 || code=$?
+          REPORT="$report" node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const report=JSON.parse(fs.readFileSync(process.env.REPORT,"utf8"));
+          console.log("D05_BASIS_TEST_COUNTS",JSON.stringify({total:report.numTotalTests,passed:report.numPassedTests,failed:report.numFailedTests,pending:report.numPendingTests}));
+          for(const suite of report.testResults??[]){
+            const rows=suite.assertionResults??[];
+            console.log("D05_BASIS_SUITE",JSON.stringify({file:suite.name.split("/site/").at(-1),total:rows.length,passed:rows.filter(r=>r.status==="passed").length,failed:rows.filter(r=>r.status==="failed").length}));
+            for(const [i,row] of rows.entries())if(row.status==="failed"){
+              const loc=(row.failureMessages??[]).flatMap(v=>Array.from(String(v).matchAll(/(?:src\/)[a-zA-Z0-9_./-]+\.tsx?:[0-9]+:[0-9]+/g),m=>m[0])).slice(0,5);
+              console.log("D05_BASIS_FAILED_LOCATION",JSON.stringify({index:i+1,locations:loc}));
+            }
+          }
+          JS
+          if [ "$code" -ne 0 ]; then failed=1; fi
+          test "$failed" = 0
+          echo D05_BASIS_SOURCE_PASS
+      - name: Destroy disposable checkouts and private logs
+        if: always()
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/domain" "$RUNNER_TEMP"/d05-basis-*
