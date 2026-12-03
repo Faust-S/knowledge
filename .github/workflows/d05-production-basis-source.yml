@@ -22,7 +22,7 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Validate deliberate request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-production-basis-source --profile 0.4.0-production-basis-source --revision site=47eedcd428deaab7ddc66be7ad22c1b68ef30ce9 --revision subject=04e050df8562a7009232c735c2a9b972b7fbd49f --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-production-basis-source --profile 0.4.0-production-basis-source --revision site=a164e54160db0f08725619b66a57d6aaab53a919 --revision subject=04e050df8562a7009232c735c2a9b972b7fbd49f --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
   source:
     needs: admission
     runs-on: ubuntu-latest
@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: 47eedcd428deaab7ddc66be7ad22c1b68ef30ce9
+          ref: a164e54160db0f08725619b66a57d6aaab53a919
           path: site
           fetch-depth: 190
           persist-credentials: false
@@ -50,11 +50,11 @@ jobs:
       - name: Verify immutable revisions and exact subject mirrors
         run: |
           set -euo pipefail
-          test "$(git -C site rev-parse HEAD)" = "47eedcd428deaab7ddc66be7ad22c1b68ef30ce9"
-          test "$(git -C site rev-parse 'HEAD^{tree}')" = "3477107542b644394dc96d702bc5b8b8c6a73f40"
+          test "$(git -C site rev-parse HEAD)" = "a164e54160db0f08725619b66a57d6aaab53a919"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "e1aa8826138475d0dae2b80d1fa0284b0703e711"
           test "$(git -C domain rev-parse HEAD)" = "04e050df8562a7009232c735c2a9b972b7fbd49f"
           test "$(git -C domain rev-parse 'HEAD^{tree}')" = "a5d701c139232a14d27c843dfa3d8fe876b3f007"
-          test "$(git -C site rev-parse HEAD~1)" = "46b3796ad8bbf1ba2899a37672e263a6e710fbe3"
+          test "$(git -C site rev-parse HEAD~1)" = "47eedcd428deaab7ddc66be7ad22c1b68ef30ce9"
           for path in src/lib/{production-basis,production-basis-labels,production-basis.test,order-route,order-route.test,order-readiness,order-readiness.test,production-order,production-order.test,capacity-finance,capacity-finance.test,version-manifest}.ts; do
             cmp -s "site/$path" "domain/$path"
           done
