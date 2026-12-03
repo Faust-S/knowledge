@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "567719cc034f97fed5bd76f4e38c96590526060f",
+  "inputs": {
+    "site_sha": "893b5b9b23d0d926b62c0b43c6fce3f7f7602bcb",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify M12 consolidated economics, paired pilot protocol, twelve articles, native tests and full static regression."
+}
