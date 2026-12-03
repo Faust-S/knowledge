@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "54fa02c42f878d23a981b4af3534c66f4abdeb93",
+  "inputs": {
+    "site_sha": "c8b1b59d983881e08f05bb41507f487a469b3ee1",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify M11 original index integration, robust ranges, independent trials and eleven article static regression."
+}
