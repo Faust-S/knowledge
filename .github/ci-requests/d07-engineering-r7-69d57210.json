@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 complete engineering qualification of stable editor callbacks, compact catalogue and bounded public packet cache",
+  "site": "69d57210457b977ae77a4c2d1a8987a7d4e1d6e3",
+  "domain": "5ff402ef993d72f5765950994c1cce0e45f3461b",
+  "siteTree": "661192cceea3737dc143d59854483e81af456c17",
+  "domainTree": "609711c7407c80b7dd0079c1da2ae1b50b157678",
+  "scope": "engineering-qualification",
+  "publish": false
+}
