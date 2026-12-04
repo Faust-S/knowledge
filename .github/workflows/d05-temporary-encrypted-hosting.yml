@@ -529,33 +529,32 @@ jobs:
           d="$RUNNER_TEMP/d05-hosting-delivery"
           cat >"$d/recipient.pem" <<'PEM'
           -----BEGIN CERTIFICATE-----
-          MIIETTCCArWgAwIBAgIULvHIPU7vYBHjdk3txYcK0qKb8g0wDQYJKoZIhvcNAQEL
-          BQAwNjE0MDIGA1UEAwwrY2Vob3ZvZC10ZW1wb3JhcnktaG9zdGluZy10cmFuc2Zl
-          ci1yZWNvdmVyeTAeFw0yNjEyMDMyMTU0MzlaFw0yNjEyMTAyMTU0MzlaMDYxNDAy
-          BgNVBAMMK2NlaG92b2QtdGVtcG9yYXJ5LWhvc3RpbmctdHJhbnNmZXItcmVjb3Zl
-          cnkwggGiMA0GCSqGSIb3DQEBAQUAA4IBjwAwggGKAoIBgQDpokU55nfsnXe/7szn
-          vbhDH5s04+yEzOwa/bh68VdZhZ6nOyWhCQftZxNwhpOHWIe23Bjm3Y31/No0PLO9
-          tbRNNqs/6JIbrFssSxy5GDFR65Q7wMYXIIHGJ/7uLmtjW7bnARspahdV/XM5cmLh
-          5xDTZKqdkyHFj+28Ir+E6Kc2bjrEtJlZZ1IL9LMMFk5yT4hZYkMio2P5JUZWVbHv
-          ula0OMDF6poqeA+h5iC8HRs5b0Ul3ibIVBGwpqe1TslMTbRDaZ4TnATTcfotjiOZ
-          6O7BAmLo3SRegTqj2IeF3d8nrYuQleI12SbE1HCS+5nj1/t2ciQJsJsPd95yTLrS
-          wpt3vhyhDhshHNSXgUDKI/k0IGD+lzG4qQWW4071JFvKEh//QYVyRoUMNBIHxTTz
-          Hm6UAq2Wf+gMkQLJVLzGJ55v8+LCn+J93pCwtqgPxnRBF7jnuEyHAWcnrHBr7gTL
-          iI+0w4xYKP/FKIwZF1lqCTGJ++Z79AAPgmLLivpM0VQjVC8CAwEAAaNTMFEwHQYD
-          VR0OBBYEFKW8ImGCVxeoNTyDqJlUAAKsSwhwMB8GA1UdIwQYMBaAFKW8ImGCVxeo
-          NTyDqJlUAAKsSwhwMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggGB
-          AG7FzK8dHWFTJ5kEFP8HyoiCz2lGVUkIDgWfaIh2KMrCT/0pUJQumAbHemyQPqZh
-          xd2jTFSgm9G5g+3SzXY3W1Qr9ZpHmvK4ge3JKK0hkjMxdu2kSuMEw5ADhVpGuDCS
-          djmhwE3DWNHdkCjkF2eO+elwY0zIfwQ+Q0whSCCa50sgkJll2tOLxdr95yavbtnb
-          VZtW0dQwYNOgWUDgaZhnvNFeyhIYNgOmr6MLYH3xHuz6NBnvHfn5s/FjSpqmiGrx
-          iOipL1p78v2lCdsiFwIZQHzAPFFm5Q7LuTsM6BVwl3PycwcTNVOGXyxaAibtclAb
-          9O31fvDqBvYQP9177F2d0Cte4tiITzEI8VUzxnYYHCpMVUDS0Jv77ZyTQhyv/JNs
-          G+dMBpnV3Xrfe3GyvB7t/M1BLh/DQaEJvFRry1h+cMPVm4nOTo9/YcEb6bAwvAwt
-          aV4LZtR2phY2ruX8D+Q8UMTTev9U7h+QEGacq7X+EeeeD2vl4EA5HRNiIYB03IRV
-          sA==
+          MIIEMzCCApugAwIBAgIUPzu15m5731goysBHWaCUQEYBAhMwDQYJKoZIhvcNAQEL
+          BQAwKTEnMCUGA1UEAwweY2Vob3ZvZC1ob3N0aW5nLTIwMjYxMjA0LWZpbmFsMB4X
+          DTI2MTIwNDA3MzU1NVoXDTI2MTIwNzA3MzU1NVowKTEnMCUGA1UEAwweY2Vob3Zv
+          ZC1ob3N0aW5nLTIwMjYxMjA0LWZpbmFsMIIBojANBgkqhkiG9w0BAQEFAAOCAY8A
+          MIIBigKCAYEAmNkX8GHJadzU00U2xDjKBtRraMji4MGuYkhRfbYIRR32ZBMw0zYW
+          dttnI4TrpvMaIR7E0GRo0qy+x8Sgen9V80xGPbNHHQYOVY7L1gRvODKhMjg5VUjm
+          xlh2pqPmgJaxmTpaQP6v/K5StLFvbUcapdXsEKwSp9nvDJiuVOj7ERQc0dzRuqr2
+          paHYtXKr6zcbceruGu0WQC+kDRVCyRka2af5Mt81hd+YtYvw0+DTlKNmX/NxyRfH
+          RGQd0MxLFYakQSOlVLwgReSIQPYOi/fU9Tshsb9TttrvgISJzV59RHmWVVYUCjxP
+          yoKzT5WG2Ya7X1ZJIyv8tNyhfdfI2+tLv+s5rxaup5Uwxs9MVX9yutRlzE7s46up
+          ADqQKyFUpvfVe2wqqi+0XrvNZ6olJkSAmm1WVA1OS2XYSSnZ5V2SAuFCXNEC69zC
+          NMfoQGnbjG9Pf1F0xoX/j2ujer88U/XBhjieD/aTTX67dRAumL4e6EtCabKB7ZB7
+          l8cykrrB1LfHAgMBAAGjUzBRMB0GA1UdDgQWBBT7vPMf5Twh5ugfNgSZq8qbP0xE
+          ijAfBgNVHSMEGDAWgBT7vPMf5Twh5ugfNgSZq8qbP0xEijAPBgNVHRMBAf8EBTAD
+          AQH/MA0GCSqGSIb3DQEBCwUAA4IBgQAE/dXAy+TOzaPPw0aigRUfwNuJE2QPjCqh
+          afNYLABiaoElF9ZyzHwqjTEEkF4WpNTkDBBjbjrJtV3UHZ2e4r+LKAZnwZtWyzUe
+          eU21pwsAgAo4tA3H/9l3p9EeEWYuMt9qk3oeCluw2Qdx3wVC6u2S2y8m4FrQaYND
+          2iX502uBnWI098hGDOV6WaNZiRSHPcg5Vxz7KbIezTu0bCwNE3uuS8lctrz5EVP1
+          trO8QUMkTFFkJSOGQLy6/MmGWiHQJedNX5tLCXBrWCEBsqtaR9dO/XJ9Ho5MxATf
+          xwre5C8CE5bUarAPfw0FbXhne001tkqr178w0fseNSIbG6k2X+mG7WmMmcNx7Xwy
+          mr4ZzD6mqgTWco37MpfNvqsoG87XAmlz+1h9ZUj1dkthcpu2uWJHnBVCMMjyUMgn
+          LimJGo2dxeYJE+H0rEGzy93blCNuTzt8P298TwW/KZAowpTn/bVMi4eSZTZ0RT5N
+          gv86SCI6Bckc87CDZ9/SFUjYEcRX4qI=
           -----END CERTIFICATE-----
           PEM
-          test "$(openssl x509 -in "$d/recipient.pem" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':')" = "F38238B240275818B8A13BB4D6D43FC542987F15985EF7617918D9C05287EA9D"
+          test "$(openssl x509 -in "$d/recipient.pem" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':')" = "CB766AEC82CF79840F391147B31498F91E47D92B3B2D9AE85524873D05FF1550"
           mkdir -p "$RUNNER_TEMP/d05-hosting-encrypted"
           openssl cms -encrypt -binary -aes-256-gcm -in "$d/cehovod-hosting.zip" -outform DER -out "$RUNNER_TEMP/d05-hosting-encrypted/cehovod-hosting.zip.cms" "$d/recipient.pem"
           test -s "$RUNNER_TEMP/d05-hosting-encrypted/cehovod-hosting.zip.cms"
