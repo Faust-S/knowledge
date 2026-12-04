@@ -780,5 +780,57 @@
       "installedProductsSeparate": true,
       "domainMigrationAutoAuthorized": false
     }
+  },
+  "corporateSecurityDependencyIntegration20261204": {
+    "status": "SOURCE_DEPENDENCY_CONVERGENCE_ONLY",
+    "officialRelease": {
+      "sourceCommit": "d055952b2fb56371dcf36559187d2afb9b70db89",
+      "version": "0.4.1",
+      "releaseArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+      "archiveSha256": "3c7dbbb0fe4d2ee4ac24d4f90b9eccf3fd069ee2b8e708791bb92c94181f07cd",
+      "runtimeSha256": "6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75",
+      "independentBrowser": "NOT_ACCEPTED_PARTIAL"
+    },
+    "corporateBase": "d6f96faed5d52241b2b525561118e1849c15d74e",
+    "host": {
+      "packageVersion": "0.4.0",
+      "releaseDependencySource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+      "sourceBlobs": {
+        "package": "fc72ea0e36b956427fbdea37da80cbfad71aa7eb",
+        "lock": "4b6a9ee31bdf416b239a61a5eb54ef17514caccd"
+      },
+      "lockEntries": 336,
+      "changedEntries": 75,
+      "graphComparison": "EXACT_RELEASE_TRANSITIVE_GRAPH_AND_ROOT_DEPENDENCIES; KEEP_CORPORATE_VERSION_AND_SCRIPTS",
+      "localInstall": "NOT_RUN",
+      "build": "NOT_RUN",
+      "audit": "NOT_RUN"
+    },
+    "kernel": {
+      "currentQualificationArtifact": "iwxa-kernel-k036-protected-history-20261129-candidate.2",
+      "sourceCommit": "2a85af7bb28c84eba3e2a69f4191707d3347c107",
+      "archiveSha256": "4f7cb4a7b87fd6496c37235943545d09821721cb72ae7e9c7212524af0308c5c",
+      "runtimeSha256": "acac9576b9c30868592ae85c5983c8c00755c3c5c4b5f9e48d101a8735c7c60d",
+      "newDependencyInputPath": "qualified-runtime-source/k036-security-20261204/",
+      "dependencyInputSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+      "dependencyInputBlobs": {
+        "package.json": "1d2b7aae4f644ab0110a952ca7b546cce8645e61",
+        "package-lock.json": "db3d0647b268f4017b60fbcd5fb101e83e48b4a4",
+        "DEPENDENCY_RECEIPT.json": "ed9b802a6e203d129e367f80dfc2cd2f4af5306a"
+      },
+      "combinedProtectedKernelBuilt": false,
+      "combinedProtectedKernelQualified": false,
+      "releaseAccepted": false,
+      "productionActivation": false
+    },
+    "decision": "Keep existing native corporate source, protected candidate identities, release selectors and gates. Do not substitute the accepted portable security archive for candidate.2 or label this branch as released 0.4.1. Rebuild and qualify a new protected successor with the exact official security dependency input through the original owner before changing the native Kernel pin.",
+    "unchanged": [
+      "T2 normative and candidate branches",
+      "official release branches",
+      "native signed T3",
+      "Agent stable and working code",
+      "Atlas",
+      "Publisher"
+    ]
   }
 }
