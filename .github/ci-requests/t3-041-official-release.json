@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "t3-041-official-release",
+  "prepared_sha": "4ff37578b96edda03a7ab66ea40874e4277e44c0",
+  "profile": "public-041-stable-publication-only",
+  "revisions": {
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89"
+  }
+}
