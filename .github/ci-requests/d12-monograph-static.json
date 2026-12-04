@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "c16845ba0d6c9bb5da6e383529efcd675e86c426",
+  "inputs": {
+    "site_sha": "efa2dbce547d88b50d1a59a591d999c63f3bf2ba",
+    "science_sha": "eff6f668d71dd92d9003324452566908075b83e6",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify DAK.03 with the original doctoral morphology, analytical cost bounds and all previous scientific publication regressions."
+}
