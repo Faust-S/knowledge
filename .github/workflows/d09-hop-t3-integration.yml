@@ -1,4 +1,4 @@
-name: D09 HOP portable prerender and integrated qualification
+name: D09 HOP portable HTML, clean dependencies and session projection
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 75
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 47d613428f4a82083cdb62d3f6ee123fe324f7c7
+      SITE_PIN: bb4181b0c218a620e27ec292c6952b4fd4ee1091
       SUBJECT_PIN: bb7b46ee27e5c67cf1fc5e7b8054f4ad9fdb6b0c
     steps:
       - name: Checkout public request guard
@@ -27,12 +27,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-portable-html-integrated-2026-12-04 --revision site=47d613428f4a82083cdb62d3f6ee123fe324f7c7 --revision subject=bb7b46ee27e5c67cf1fc5e7b8054f4ad9fdb6b0c --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-prerender-session-and-clean-dependencies-2026-12-04 --revision site=bb4181b0c218a620e27ec292c6952b4fd4ee1091 --revision subject=bb7b46ee27e5c67cf1fc5e7b8054f4ad9fdb6b0c --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 47d613428f4a82083cdb62d3f6ee123fe324f7c7
+          ref: bb4181b0c218a620e27ec292c6952b4fd4ee1091
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 34a8909b46fb844d05d424ef365e1ad4ab75756b
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 92a37ddcd2aa843cba0104c777926eccc7327976
           test "$(git -C private-subject rev-parse HEAD)" = "$SUBJECT_PIN"
           test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = ded92d914793bde42854cbadc0d7b1973888182c
           for p in src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/lib/control-characters.ts src/lib/__tests__/pixel-artwork-frame.test.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts; do
@@ -67,12 +67,22 @@ jobs:
         shell: bash
         run: |
           if npm ci --no-audit --no-fund > "$RUNNER_TEMP/hop-install.log" 2>&1; then echo D09_INSTALL=PASS; else echo D09_INSTALL=FAIL; exit 1; fi
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import {readFileSync,existsSync} from "node:fs";
+          const pkg=JSON.parse(readFileSync("package.json","utf8")),lock=JSON.parse(readFileSync("package-lock.json","utf8"));
+          assert.deepEqual(pkg.dependencies,lock.packages[""].dependencies);
+          for(const name of ["@hookform/resolvers","date-fns","zod"])assert.ok(!(name in pkg.dependencies));
+          assert.ok(!existsSync("node_modules/@hookform/resolvers"));
+          assert.ok(!existsSync("node_modules/@standard-schema/utils"));
+          console.log("D09_DIRECT_DEPENDENCIES="+JSON.stringify({count:Object.keys(pkg.dependencies).length,removedDirect:3,removedInstalled:2}));
+          JS
       - name: Source inventory and dependency security
         working-directory: private-site
         shell: bash
         run: |
           set -uo pipefail
-          if npm run generate:featured-public > "$RUNNER_TEMP/hop-projection.log" 2>&1; then echo D09_PROJECTION=PASS; else echo D09_PROJECTION=FAIL; exit 1; fi
+          if npm run pretypecheck > "$RUNNER_TEMP/hop-projection.log" 2>&1; then echo D09_PROJECTION=PASS; else echo D09_PROJECTION=FAIL; exit 1; fi
           D09_RELEASE_AUDIT_REPORT="$RUNNER_TEMP/hop-source-audit.json" node scripts/audit-d09-release.mjs source > "$RUNNER_TEMP/hop-source-audit.log" 2>&1 || touch "$RUNNER_TEMP/hop-source-failure"
           grep '^D09_RELEASE_SOURCE_AUDIT=' "$RUNNER_TEMP/hop-source-audit.log" || touch "$RUNNER_TEMP/hop-source-failure"
           python3 - "$RUNNER_TEMP/hop-source-audit.json" <<'PY' || touch "$RUNNER_TEMP/hop-source-failure"
@@ -99,7 +109,6 @@ jobs:
                   print("D09_DEPENDENCY_AUDIT_UNAVAILABLE="+kind)
                   (pathlib.Path(sys.argv[1])/"hop-security-failure").touch()
           PY
-          npm run pretypecheck > "$RUNNER_TEMP/hop-generate.log" 2>&1 || exit 1
           for gate in check:lockfile check:architecture check:sdk-boundaries check:ui-tx-boundaries check:duplicate-testids check:workspace-dead-code check:product-modules check:regression-invariants; do
             if npm run "$gate" > "$RUNNER_TEMP/hop-source-gate.log" 2>&1; then echo "$gate=PASS"; else echo "$gate=FAIL"; touch "$RUNNER_TEMP/hop-source-failure"; fi
           done
@@ -128,7 +137,7 @@ jobs:
           PY
             exit 1
           fi
-          npm test -- src/__tests__/prerender-origin.test.ts src/lib/__tests__/use-context-identity.test.tsx src/__tests__/central-hop-invariants.test.ts src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-targeted.json" > "$RUNNER_TEMP/hop-targeted.log" 2>&1 || touch "$RUNNER_TEMP/hop-source-failure"
+          npm test -- src/__tests__/prerender-origin.test.ts src/lib/__tests__/use-context-identity.test.tsx src/components/workspace/__tests__/ProjectSettingsPanel.session.test.tsx src/components/workspace/__tests__/SceneSettingsPanel.entry.test.tsx src/components/workspace/__tests__/ActionsInspector.pixel-reaction.test.tsx src/__tests__/central-hop-invariants.test.ts src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-targeted.json" > "$RUNNER_TEMP/hop-targeted.log" 2>&1 || touch "$RUNNER_TEMP/hop-source-failure"
           python3 - "$RUNNER_TEMP/hop-targeted.json" <<'PY' || touch "$RUNNER_TEMP/hop-source-failure"
           import json,sys,os
           d=json.load(open(sys.argv[1]))
@@ -281,7 +290,10 @@ jobs:
               if not m:continue
               path=pathlib.Path("dist")/m[1]
               if path.is_file() and path.resolve().is_relative_to(pathlib.Path("dist").resolve()):
-                  print("D09_LOCAL_ADDRESS_FINDING="+json.dumps({"path":m[1],"label":m[2],"count":int(m[3]),"sha256":hashlib.sha256(path.read_bytes()).hexdigest()},separators=(",",":")))
+                  data=path.read_bytes()
+                  text=data.decode("utf-8",errors="replace")
+                  absolute=len(re.findall(r"(?:https?|wss?)://(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?=[:/?#\s\"']|$)",text,re.I))
+                  print("D09_LOCAL_ADDRESS_FINDING="+json.dumps({"path":m[1],"label":m[2],"count":int(m[3]),"absoluteLoopbackURLs":absolute,"sha256":hashlib.sha256(data).hexdigest()},separators=(",",":")))
           PY
             fi
             if [ "$gate" = check:final-runtime ]; then
