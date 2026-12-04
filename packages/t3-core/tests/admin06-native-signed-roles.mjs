@@ -168,6 +168,8 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
  const {originalWindowsEmployeeCandidate}=await importAt(t3Root,'interop/native-employee-d3.mjs');
  const departmentContext=process.env.IWXA_NATIVE_ROLE_DEPARTMENT_CONTEXT==='1';
  const taskWorkspaceScope=process.env.IWXA_NATIVE_ROLE_TASK_WORKSPACE_SCOPE==='1';
+ const assignedObservation=process.env.IWXA_NATIVE_ROLE_ASSIGNED_OBSERVATION==='1';
+ assert.ok(!assignedObservation||taskWorkspaceScope,'ADMIN06_NATIVE_ASSIGNED_OBSERVATION_REQUIRES_SCOPE_WITNESS');
  const qualifySeat=process.env.IWXA_NATIVE_ROLE_CORPORATE_SEAT==='1';
  const realModel=process.env.IWXA_NATIVE_ROLE_REAL_MODEL==='1';
  const modelName=process.env.ADMIN06_NATIVE_REAL_MODEL_NAME??'qwen3:0.6b';
@@ -316,12 +318,19 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
    }
    phase('DIRECTOR_DELEGATION');
    const rights=await action('d3EmployeeManagementRightsReadback',lead.binding);
-   const groups=['observe','issue','review',...(separateApply?['apply']:[])];
+   const groups=[assignedObservation?'observeAssigned':'observe','issue','review',...(separateApply?['apply']:[])];
    assert.ok(groups.every(g=>rights.groupStates[g]==='NOT_ISSUED'));
    const issued=await action('d3EmployeeManagementRightsIssue',{...lead.binding,groups,
      ttlSeconds:Math.min(3600,rights.maxTtlSeconds),expectedRegistryDigest:rights.registryDigest,confirmed:true});
    assert.ok(groups.every(g=>issued.groupStates[g]==='SIGNED_ACTIVE'));
    assert.equal(issued.groupStates.apply,separateApply?'SIGNED_ACTIVE':'NOT_ISSUED');
+   if(assignedObservation){
+     assert.equal(issued.groupStates.observe,'NOT_ISSUED');
+     assert.equal(issued.managementGrantIds.length,separateApply?4:3);
+     await assert.rejects(action('d3EmployeeManagementRightsIssue',{...lead.binding,groups:['observe'],
+       ttlSeconds:300,expectedRegistryDigest:issued.registryDigest,confirmed:true}));
+     publicResult('ADMIN06_NATIVE_DIRECTOR_ASSIGNED_OBSERVATION_SIGNED',true);
+   }
    const delegation={assignerPersonId:lead.binding.employeePersonId,
      assignerEnrollmentId:lead.binding.enrollmentId,...staff.binding};
    const before=await action('d3EmployeeDelegatedTaskGrantReadback',delegation);
@@ -405,12 +414,41 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
      readOriginalCompanyWorkspace,readOriginalCompanyTaskRecords,readOriginalCompanyManagementTaskWorkspace,projectCompanyManagementQueue});
    attachManagerQueue();
    let managerAction=actionFor(manager,org);
-   const queue=await managerAction('d3ManagementQueueReadback',{});
-   assert.equal(queue.status,'CURRENT_LOCAL_READBACK');
-   assert.equal(queue.originalKernelReadback,true);
-   assert.equal(queue.signedReceiptVerified,false);
-   assert.equal(queue.counts.tasks,0);
-   publicResult('ADMIN06_NATIVE_MANAGER_SIGNED_ORIGINAL_QUEUE',true);
+   if(assignedObservation){
+     phase('MANAGER_ASSIGNED_OBSERVATION_DENY_WIDE');
+     const snapshotView=snapshot(manager);
+     assert.equal(snapshotView.managementWorkspaceAvailable,false);
+     assert.equal(snapshotView.managementBusinessReceiveAvailable,false);
+     assert.equal(snapshotView.managementQueueAvailable,false);
+     assert.equal(snapshotView.managementTaskScopedConnectAvailable,true);
+     assert.equal(snapshotView.managementHolder.groupStates.observe,'NOT_RECEIVED');
+     assert.equal(snapshotView.managementHolder.groupStates.observeAssigned,'SIGNED_ACTIVE');
+     for(const input of [{},{readScope:'WORKSPACE'}]){
+       const denied=await managerAction('d3ManagementQueueReadback',input);
+       assert.equal(denied.status,'ACCESS_REQUIRED');
+       assert.equal(denied.originalKernelReadback,false);
+       assert.equal(Object.hasOwn(denied,'rows'),false);
+     }
+     // Observe the original native HTTP owner-selection callback; no
+     // synthetic access grants are supplied and no generic route is opened.
+     const dispatch=manager.mountOriginalControlHttp({
+       createOriginalControlHttpHandler:config=>config.ownerFor,
+       createSignedAccessHostPort,origin:'http://127.0.0.1:1420',
+       token:'test-only',readToken:()=> 'test-only',subscribeInvalidation:()=>()=>{},
+       uiOrigin:'http://127.0.0.1:1421',serviceId:'iwxa.admin-center.workspace',
+       assetForPath:()=>null,originalKernelRelayFor:()=>null});
+     for(const operation of ['getWorkspace','listObjects','getObject','listEventsSince','createWorkspace','importPreview'])
+       assert.equal(await dispatch({scope:'kernel',operation}),null);
+     assert.equal(await dispatch({scope:'activity',operation:'activity.read'}),null);
+     publicResult('ADMIN06_NATIVE_MANAGER_ASSIGNED_OBSERVATION_DENIES_WIDE',true);
+   }else{
+     const queue=await managerAction('d3ManagementQueueReadback',{});
+     assert.equal(queue.status,'CURRENT_LOCAL_READBACK');
+     assert.equal(queue.originalKernelReadback,true);
+     assert.equal(queue.signedReceiptVerified,false);
+     assert.equal(queue.counts.tasks,0);
+     publicResult('ADMIN06_NATIVE_MANAGER_SIGNED_ORIGINAL_QUEUE',true);
+   }
    let emptyTaskScope=null,firstTaskScope=null,ownObjectId=null,foreignObjectId=null,otherRevisionObjectId=null;
    if(taskWorkspaceScope){
      phase('MANAGER_SCOPED_EMPTY_READBACK');
@@ -593,6 +631,11 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
      assert.equal(page.status,'CURRENT_LOCAL_READBACK');
      assert.equal(page.sourceDigest,firstTaskScope.sourceDigest);
      assert.equal(page.taskScopeDigest,firstTaskScope.taskScopeDigest);
+     if(assignedObservation){
+       assert.equal(snapshot(manager).managementWorkspaceAvailable,false);
+       assert.equal((await managerAction('d3ManagementQueueReadback',{})).status,'ACCESS_REQUIRED');
+       publicResult('ADMIN06_NATIVE_MANAGER_ASSIGNED_OBSERVATION_COLD_DENIES_WIDE',true);
+     }
      assert.deepEqual(objectReads,[ownObjectId]);
      assert.ok(!objectReads.includes(foreignObjectId)&&!objectReads.includes(otherRevisionObjectId));
      publicResult('ADMIN06_NATIVE_MANAGER_SCOPED_COLD_READBACK',true);
