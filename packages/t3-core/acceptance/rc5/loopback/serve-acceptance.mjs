@@ -6,8 +6,9 @@ import {createServer} from "node:http";
 import {dirname,join,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 const base=dirname(fileURLToPath(import.meta.url)),dist=join(base,"dist");
-const origin="http://localhost:18443";
 const receipt=JSON.parse(readFileSync(join(base,"acceptance-receipt.json"),"utf8"));
+const port=receipt.version==="0.4.1"?18444:18443;
+const origin="http://localhost:"+port;
 assert.equal(receipt.schema,"IWXA_T3_RC5_ACCEPTANCE_DELIVERY/1");
 const candidatePath=join(base,"platform-candidate-receipt.json");
 if(existsSync(candidatePath)){
@@ -38,7 +39,7 @@ for(const row of manifest.files){
 paths.set("/t3-offline-manifest.json",join(dist,"t3-offline-manifest.json"));
 const mime={html:"text/html; charset=utf-8",js:"text/javascript; charset=utf-8",mjs:"text/javascript; charset=utf-8",json:"application/json",webmanifest:"application/manifest+json",css:"text/css; charset=utf-8",svg:"image/svg+xml",ico:"image/x-icon",png:"image/png",wasm:"application/wasm",woff2:"font/woff2",txt:"text/plain; charset=utf-8"};
 const server=createServer((req,res)=>{
- if(req.socket.remoteAddress!=="127.0.0.1"||req.headers.host!=="localhost:18443"){res.writeHead(421).end();return;}
+ if(req.socket.remoteAddress!=="127.0.0.1"||req.headers.host!=="localhost:"+port){res.writeHead(421).end();return;}
  if(req.method!=="GET"&&req.method!=="HEAD"){res.writeHead(405).end();return;}
  let path;
  try{path=new URL(req.url,origin).pathname;}catch{res.writeHead(400).end();return;}
@@ -52,6 +53,6 @@ const server=createServer((req,res)=>{
   res.end(req.method==="HEAD"?undefined:bytes);
  }catch{res.writeHead(500).end("Local delivery file unavailable");}
 });
-await new Promise((ok,bad)=>{server.once("error",bad);server.listen(18443,"127.0.0.1",ok);});
-console.log("T3_RC5_LOCAL_LOOPBACK_READY "+origin+"/workspace/ | Ctrl+C to stop");
+await new Promise((ok,bad)=>{server.once("error",bad);server.listen(port,"127.0.0.1",ok);});
+console.log((receipt.version==="0.4.1"?"T3_041_LOCAL_LOOPBACK_READY ":"T3_RC5_LOCAL_LOOPBACK_READY ")+origin+"/workspace/ | Ctrl+C to stop");
 for(const sig of ["SIGINT","SIGTERM"])process.on(sig,()=>server.close(()=>process.exit(0)));

@@ -1,6 +1,6 @@
 {
   "schema": "iwxa.t3.consolidation-sources/1",
-  "status": "SHARED_LOCAL_MODEL_ENGINEERING_QUALIFIED_STABLE_PUBLISHED",
+  "status": "AGENT_NATIVE_STABLE_INPUT_ADOPTION_SOURCE_CANDIDATE",
   "base": "3056eef0665fb3503294d49b89d937af2ea060e2",
   "rc2": "4b3314079600f5d95b3dd9e0defe3be8e845378e",
   "corporate": "8db847058cab231d2d39c34df46024b60564d2ad",
@@ -222,8 +222,8 @@
     "packages/t3-core/docs/EXCHANGE_RECEIPT_EXISTING_RECORDS_2026_11_27_RU.md"
   ],
   "qualification": "Generic T3 exact Host, accepted Kernel, complete .iwxa restore, cold autonomy, BLI and portable artifact. Separate original corporate installed A-B-A qualification remains open, not a domain/platform release prerequisite.",
-  "version": "0.4.0",
-  "snapshot": "0.4.0 stable published from qualified 0.4.0-rc.3 by metadata-only promotion. This working-branch update records publication; immutable release archive and source tag remain unchanged.",
+  "version": "0.4.1",
+  "snapshot": "Retain original personal and corporate native source owners; ordinary Agent uses exact stable T3 0.4.1 dependency inputs and accepted security Kernel. Specialized protected candidates remain separate and unchanged. Installed Agent acceptance not run.",
   "qualificationAttempts": [
     {
       "candidate": "f3d0404da883c98fed4188fdff9006aa43c07eec",
@@ -832,5 +832,37 @@
       "Atlas",
       "Publisher"
     ]
+  },
+  "dependencySecurityRelease": {
+    "candidateSource": "7c996333f96f3291cf074464ae00d053adb15aa6",
+    "candidateArchiveSha256": "9b07c7187d7b18bc155d5b03be53bb26ff25ef6a14320859a2dd80f7af959eb6",
+    "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+    "qualificationRuns": [
+      47290181106,
+      47290910512,
+      47291774296,
+      47292811013,
+      47293663853,
+      47294074345
+    ],
+    "hostTests": 2551,
+    "kernelTests": 173,
+    "fullAndProductionAudit": 0,
+    "ownerDecision": "2026-12-04: correct local display and release 0.4.1",
+    "independentReport": "https://github.com/Faust-S/T3/issues/4#issuecomment-7406635580",
+    "independentCodex": "NOT_ACCEPTED_PARTIAL",
+    "compiledHostAndKernelUnchangedFromCandidate": true,
+    "domainMigrationAutoAuthorized": false
+  },
+  "agentNativeStableInputAdoption20261204": {
+    "base": "f03b97c788f73717d58e41c22c2a55aa6462205e",
+    "stable": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "artifactId": 15824762826,
+    "platformArchiveSha256": "26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172",
+    "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+    "kernelArchiveSha256": "3c7dbbb0fe4d2ee4ac24d4f90b9eccf3fd069ee2b8e708791bb92c94181f07cd",
+    "sourceOnly": true,
+    "installedProductAccepted": false,
+    "specializedCandidatePinsUnchanged": true
   }
 }

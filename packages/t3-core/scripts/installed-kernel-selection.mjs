@@ -8,9 +8,11 @@ import {fileURLToPath} from 'node:url';
 import {projectProcessProtectedActivationGateStatus,T3_040_PROTECTED_ACTIVATION_SUBJECT,
   T3_PROTECTED_ACTIVATION_FILE} from '../src/modules/base/owners/project-process-source-owner.mjs';
 import {readInstalledProtectedProjectProcessActivation} from '../src/t3/workspace-method-stage-reader.mjs';
-import {BASE_KERNEL_ARTIFACT,assertQualificationKernelCandidate,
+import {assertQualificationKernelCandidate,
   selectQualificationKernelCandidate} from './installed-kernel-candidate.mjs';
 
+// Exact ordinary T3 0.4.1 release. The specialized candidate registry keeps its historical base.
+export const PORTABLE_KERNEL_ARTIFACT='iwxa-kernel-k036-security-20261204-qualified.1';
 const fail=code=>{throw Object.assign(Error(code),{code});};
 export function requireProtectedActivationSelection(qualificationKernelCandidate,activationReceipt=null){
   if(activationReceipt===null)return null;
@@ -43,7 +45,7 @@ export function assertInstalledOriginalKernelArtifact(root,qualificationKernelCa
     return selected;
   }
   return qualificationKernelCandidate===undefined
-    ?assertQualifiedKernelArtifact(root,{kernel:'0.3.6',contract:'1.3.0',artifactId:BASE_KERNEL_ARTIFACT})
+    ?assertQualifiedKernelArtifact(root,{kernel:'0.3.6',contract:'1.3.0',artifactId:PORTABLE_KERNEL_ARTIFACT})
     :assertQualificationKernelCandidate(root,qualificationKernelCandidate);
 }
 

@@ -10,9 +10,9 @@ import {dirname,resolve,relative,isAbsolute,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {assembleSignedControlDist} from './assemble-signed-control-dist.mjs';
 import {assertInstalledOriginalKernelArtifact,takeQualificationKernelCandidate,
-  requireProtectedActivationSelection,readProtectedActivationReceiptFile}
+  requireProtectedActivationSelection,readProtectedActivationReceiptFile,PORTABLE_KERNEL_ARTIFACT}
   from './installed-kernel-selection.mjs';
-import {BASE_KERNEL_ARTIFACT,qualificationKernelCandidateFields}
+import {qualificationKernelCandidateFields}
   from './installed-kernel-candidate.mjs';
 import {stageVerifiedKernelFiles} from './stage-verified-kernel.mjs';
 
@@ -72,8 +72,7 @@ function originalAgentProfile(path,androidAgentAssets=false){
      profile.localStoreName!=='iwxa-local'||
      profile.kernelVersion!=='0.3.6'||
      profile.runtimeContract!=='1.3.0'||
-     profile.qualifiedArtifactId!==
-       'iwxa-kernel-k036-same-store-history-20261019-qualified.1'||
+     profile.qualifiedArtifactId!==PORTABLE_KERNEL_ARTIFACT||
      profile.authorizedNativeOwner!==(androidAgentAssets?null:'ORIGINAL_T3_SIGNED_EMPLOYEE')||
      // Product-neutral One Dist has NO implied Atlas or other recipient.
      // Each native recipient needs original signed D1 and explicit disclosure.
