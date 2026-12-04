@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "0b4c67cf3cb5ea397d73b4bd7e3f4aa2632b85ea",
+  "inputs": {
+    "site_sha": "d2876d01cac842dc47e0fa86b3977f6a89e581e9",
+    "science_sha": "15b50004ca2a2690378b415dbe4ac89c9d50e20e",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify DAK.10 eight formation phases, nine onboarding costs and the sequential accepted-experience model; retain previous scientific publication regressions."
+}
