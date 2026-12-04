@@ -92,8 +92,10 @@ final class CarrierStorage {
             }
             if ($old !== null && hash_equals($old['sha256'], $metadata['sha256']) &&
                 $old['filename'] === $filename) {
+                $persisted = $this->get($owner, $slot);
+                unset($persisted['payload']);
                 $this->db->commit();
-                return $old;
+                return $persisted;
             }
             $q = $this->db->prepare('SELECT COUNT(*) AS n, COALESCE(SUM(size_bytes),0) AS total
                 FROM t4_archive WHERE owner_key=?');
@@ -118,6 +120,26 @@ final class CarrierStorage {
             unset($saved['payload']);
             $this->db->commit();
             return $saved;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
+    }
+    public function remove(string $owner, string $slot, string $expected): void {
+        $slot = carrierSlot($slot);
+        // The same account lock orders removals with saves and quota checks.
+        $this->db->beginTransaction();
+        try {
+            $q = $this->db->prepare('SELECT owner_key FROM t4_archive_namespace WHERE owner_key=? FOR UPDATE');
+            $q->execute([$owner]); $q->fetchColumn(); $q->closeCursor();
+            $row = $this->row($owner, $slot);
+            if ($row === null) throw new CarrierError(404, 'NOT_FOUND');
+            if (!hash_equals($row['revision'], $expected)) throw new CarrierError(409, 'REVISION_CONFLICT');
+            $q = $this->db->prepare('DELETE FROM t4_archive WHERE owner_key=? AND slot_id=? AND revision=?');
+            $q->execute([$owner,$slot,$expected]);
+            if ($q->rowCount() !== 1 || $this->row($owner,$slot) !== null)
+                throw new CarrierError(500, 'DELETE_READBACK_FAILED');
+            $this->db->commit();
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) $this->db->rollBack();
             throw $e;
