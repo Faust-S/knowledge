@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "t3-041-core-qualification",
+  "prepared_sha": "92711dd43a553f0052821c86a7dab8ed10bfa1e7",
+  "profile": "public-041-rc1-core-build",
+  "revisions": {
+    "platform": "9055975a51109c7b01657c11b55859d9d8594388"
+  }
+}
