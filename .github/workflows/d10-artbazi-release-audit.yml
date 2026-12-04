@@ -1,7 +1,7 @@
-name: D10 domain 0.4.2 original T3 0.4.1 adoption
+name: D10 domain 0.4.2 CRM search and original T3 qualification
 on:
   push:
-    branches: [ci/once/d10-t3041-artbazi042-6680b1fb]
+    branches: [ci/once/d10-artbazi042-search-db2e774f]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 6680b1fba218507a19da26de2329f65bf660f9c6
+          ref: db2e774ff9990e87f315c710905cd33e49384309
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
