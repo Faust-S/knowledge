@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-042-first-order-save",
+  "prepared_sha": "420bace068dc731beb8adb4f6485a9a037fe8990",
+  "profile": "domain-0.4.2-first-order-save",
+  "revisions": {
+    "site": "b9d97786bc315243e253ca0c175aa2796c24bccd",
+    "subject": "a0d857e7cd312b9b8953722318cb1e50a8b3bade",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89"
+  }
+}
