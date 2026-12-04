@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createTrustedOriginalCompanyWorkspacePersistence} from '../src/t3/original-company-workspace-persistence.mjs';
 import {companyWorkRecordKeyParts,companyWorkEventPayload,readOriginalCompanyWorkspace,
-  readOriginalCompanyTaskRecords,readOriginalCompanyManagementTaskWorkspace,companyResultCarrierArtifactId,projectCompanyManagementQueue,completeCompanyMergePlan,validateCompanyMergeReceipt} from '../src/t3/company-workspace-readback.mjs';
+  readOriginalCompanyTaskRecords,readOriginalCompanyManagementTaskWorkspace,readOriginalCompanyTaskMaterialSelection,companyResultCarrierArtifactId,projectCompanyManagementQueue,completeCompanyMergePlan,validateCompanyMergeReceipt} from '../src/t3/company-workspace-readback.mjs';
 const ws='ws:company',org='org:one';
 const sha=s=>createHash('sha256').update(s,'utf8').digest('hex');
 const data=(kind,artifactId,text)=>({schema:'IWXA_T3_ORIGINAL_COMPANY_WORK_RECORD/1',
@@ -379,4 +379,114 @@ test('task-scoped read denies malformed selected Event, altered Object and a cha
  const x=scopedManagementFixture();
  const readback=await readOriginalCompanyManagementTaskWorkspace(x.input);
  await assert.rejects(projectCompanyManagementQueue({...readback,managementAnalyses:[{}]},{organizationId:org,workspaceId:ws}));
+});
+
+function materialSelectionFixture(){
+ const x=scopedManagementFixture();
+ function add(kind,artifactId,text,overrides={}){
+   const d={...data(kind,artifactId,text),sourceKind:'ORIGINAL_COMPANY_WORKAREA',...overrides};
+   const objectId='company:work:'+sha(JSON.stringify(companyWorkRecordKeyParts(d)));
+   const row={workspace_id:ws,object_id:objectId,schema_id:'iwxa.t3.company-work-record',
+     schema_version:'1.0.0',revision:1,data:d};
+   const event={workspace_id:ws,object_id:objectId,event_id:'evt:material:'+x.f.rows.length,
+     revision:1,idempotency_key:objectId.slice(13),event_type:'iwxa.company.work-record.committed',
+     payload:companyWorkEventPayload(d,objectId)};
+   x.f.rows.push(row);x.f.events.push(event);return {row,event};
+ }
+ const doc=add('DOCUMENT','doc:own','Complete approved technical document');
+ const history=add('HISTORY','history:own','Work history');
+ const hidden=add('DOCUMENT','doc:other','Unselected private content');
+ const carrier=add('HISTORY','result-carrier:RES-1','Signed carrier already has dedicated route');
+ const choice=row=>({kind:row.data.kind,artifactId:row.data.artifactId,sha256:row.data.sha256});
+ const input={kernel:x.input.kernel,organizationId:org,workspaceId:ws,
+   ...x.binding,taskSha256:x.own.sha256,materials:[choice(doc.row),choice(history.row)]};
+ return {...x,input,doc,history,hidden,carrier,choice};
+}
+test('material selection retrieves complete exact selected source Object/Event plus original Task, not unselected records',async()=>{
+ const x=materialSelectionFixture(),result=await readOriginalCompanyTaskMaterialSelection(x.input);
+ assert.equal(result.task.record.kind,'TASK');
+ assert.deepEqual(result.task.evidence.object,x.f.rows[0]);
+ assert.deepEqual(result.task.evidence.events,[x.f.events[0]]);
+ assert.equal(result.selected.length,2);
+ assert.deepEqual(new Set(x.reads),new Set([x.f.rows[0].object_id,x.doc.row.object_id,x.history.row.object_id]));
+ for(const selected of result.selected){
+   const source=[x.doc,x.history].find(v=>v.row.object_id===selected.record.objectId);
+   assert.deepEqual(selected.evidence,{object:source.row,events:[source.event]});
+   assert.equal(selected.record.text,source.row.data.text);
+ }
+ assert.equal(result.originalKernelReadback,true);
+ assert.equal(result.signedReceiptVerified,false);
+ assert.doesNotMatch(JSON.stringify(result),/Unselected private|Foreign department|Other revision|Verified route|Signed carrier already/);
+ const again=await readOriginalCompanyTaskMaterialSelection({...x.input,materials:[...x.input.materials].reverse()});
+ assert.equal(again.selectionDigest,result.selectionDigest);
+});
+test('invalid or stale material choices fail before fetching any Object; no whole Workspace fallback',async()=>{
+ for(const change of [
+   x=>{x.input.materials.push(x.input.materials[0]);},
+   x=>{x.input.materials=[];},
+   x=>{x.input.materials=[x.choice(x.carrier.row)];},
+   x=>{x.input.materials=[x.choice(x.f.rows[1])];},
+   x=>{x.input.materials[0].sha256='f'.repeat(64);},
+   x=>{x.input.materials[0].text='not a selection';},
+   x=>{x.doc.event.payload.executorId='person:other';},
+   x=>{x.f.events.push(structuredClone(x.doc.event));},
+   x=>{x.f.events.splice(x.f.events.indexOf(x.history.event),1);},
+   x=>{x.input.taskSha256='c'.repeat(64);}
+ ]){
+   const x=materialSelectionFixture();change(x);
+   await assert.rejects(readOriginalCompanyTaskMaterialSelection(x.input));
+   assert.deepEqual(x.reads,[]);
+ }
+});
+test('material selection refuses changed data, excess evidence and inconsistent Workspace observation',async()=>{
+ for(const change of [
+   x=>{x.doc.row.data.text+='changed';},
+   x=>{x.doc.row.data.extraPrivateField='unrelated data';},
+   x=>{x.doc.row.data.text='аб'.repeat(600000);x.doc.row.data.sha256=sha(x.doc.row.data.text);
+      x.doc.event.payload=companyWorkEventPayload(x.doc.row.data,x.doc.row.object_id);
+      x.input.materials[0]=x.choice(x.doc.row);},
+   x=>{let n=0;x.input.kernel.getWorkspace=async()=>({workspace_id:ws,updated_at:String(++n)});}
+ ]){
+   const x=materialSelectionFixture();change(x);
+   await assert.rejects(readOriginalCompanyTaskMaterialSelection(x.input));
+ }
+});
+function materialOwnerFixture(){
+ const x=materialSelectionFixture();
+ const task={organizationId:org,workspaceId:ws,executorId:x.binding.executorId,taskId:x.binding.taskId,
+   taskRevisionId:x.binding.taskRevisionId,packageSha256:x.binding.taskPackageSha256};
+ const ctx={kind:'CORP',context_id:'context:employee',actor_id:task.executorId,principal_id:org,
+   organization_id:org,role_id:'worker',grant_id:'grant:read',realm_id:'realm:one',
+   audience:'host:t3',resource:ws,workspace_id:ws,purpose:'workspace.read',scope_revision:1};
+ let active=true,changeSource=false,reads=0;
+ const access={currentContext:()=>({...ctx}),actionFor:()=> 'workspace.read',operationDigest:x=>sha(JSON.stringify(x)),
+  authorize:req=>({schema:'IWXA_T3_ORGANIZATION_OPERATION_DECISION/1',allowed:true,outcome:'PERMITTED',evidenceOnly:true,
+    requestDigest:sha(JSON.stringify(req)),policyDigest:sha('policy'),operationDigest:req.operationDigest,
+    evidenceDigest:sha('evidence'),statusSequence:1,organizationId:org,workspaceId:ws,grantId:ctx.grant_id,
+    productionActivation:false,doesNotTransferData:true,doesNotAcceptCorporateCopy:true,validUntil:new Date(Date.now()+60000).toISOString()}),
+  verifyDecisionBinding:(req,dec)=>dec.requestDigest===sha(JSON.stringify(req))};
+ const p=createTrustedOriginalCompanyWorkspacePersistence({kernel:x.input.kernel,selectSignedAccess:()=>access,
+   readOriginalSignedTask:()=>task,isHostActive:()=>active,
+   readInstalledCompanyArtifact:({kind,artifactId})=>{
+     const source=structuredClone(x.f.rows.find(v=>v.data.kind===kind&&v.data.artifactId===artifactId).data);
+     delete source.schema;
+     if(changeSource&&kind==='DOCUMENT'&&++reads>1){source.text+='changed';source.sha256=sha(source.text);}
+     return source;
+   }});
+ return {x,p,task,ctx,stop:()=>{active=false;},change:()=>{changeSource=true;}};
+}
+test('native sender rereads selected complete installed artifacts and original signed Task, without writing',async()=>{
+ const {x,p}=materialOwnerFixture(),n=x.f.rows.length,e=x.f.events.length;
+ const observed=await p.readTaskMaterialsForTransfer(x.input.materials);
+ assert.equal(observed.selected.length,2);
+ assert.equal(observed.task.record.sha256,x.own.sha256);
+ assert.equal(x.f.rows.length,n);assert.equal(x.f.events.length,e);
+ assert.equal(p.outcomeUnknown,false);
+});
+test('native material source refuses changed installed text, lost task/Host and wrong signed subject',async()=>{
+ for(const change of [f=>f.change(),f=>f.stop(),f=>{f.task.packageSha256='d'.repeat(64);},
+   f=>{f.ctx.actor_id='person:foreign';}]){
+   const f=materialOwnerFixture();change(f);
+   await assert.rejects(f.p.readTaskMaterialsForTransfer(f.x.input.materials));
+ }
 });

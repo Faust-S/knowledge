@@ -6,7 +6,7 @@
 // supply content, an Access port, Kernel or a recipient.
 import {createHash} from 'node:crypto';
 import {createSubjectKernelBinding} from './subject-access-binding.mjs';
-import {companyWorkRecordKeyParts,companyWorkEventPayload,readOriginalCompanyTaskRecords} from './company-workspace-readback.mjs';
+import {companyWorkRecordKeyParts,companyWorkEventPayload,readOriginalCompanyTaskRecords,readOriginalCompanyTaskMaterialSelection} from './company-workspace-readback.mjs';
 
 export const ORIGINAL_COMPANY_RECORD_SCHEMA='iwxa.t3.company-work-record';
 const RECORD_SCHEMA='IWXA_T3_ORIGINAL_COMPANY_WORK_RECORD/1';
@@ -404,6 +404,51 @@ export function createTrustedOriginalCompanyWorkspacePersistence({
     await unchanged(task);
     return readback;
   }
+  // Native-only source selection for a future original signed transfer. The
+  // request contains identifiers and expected content hashes, never payload
+  // text, a recipient grant, authority, or a caller-supplied Object/Event.
+  async function readTaskMaterialsForTransfer(materials){
+    const code='T3_COMPANY_TASK_MATERIAL_SOURCE_CHANGED';
+    requireThat(Array.isArray(materials)&&materials.length>0&&materials.length<=64,code);
+    const choices=materials.map(x=>{
+      requireThat(x&&typeof x==='object'&&!Array.isArray(x)&&
+        Object.keys(x).sort().join(',')==='artifactId,kind,sha256'&&
+        ['DRAFT','DOCUMENT','HISTORY'].includes(x.kind)&&id(x.artifactId)&&hex(x.sha256)&&
+        !x.artifactId.startsWith('result-carrier:'),code);
+      return Object.freeze({kind:x.kind,artifactId:x.artifactId,sha256:x.sha256});
+    });
+    requireThat(new Set(choices.map(x=>JSON.stringify([x.kind,x.artifactId]))).size===choices.length,code);
+    const task=await current();
+    const sources=[];
+    const selections=[{kind:'TASK',artifactId:task.taskId},...choices];
+    const readSource=async x=>freezeSource(await readInstalledCompanyArtifact({
+      kind:x.kind,artifactId:x.artifactId,task:structuredClone(task)}),task,x.kind,x.artifactId);
+    for(const choice of selections){
+      const value=await readSource(choice);
+      requireThat(choice.sha256===undefined||value.sha256===choice.sha256,code);
+      sources.push(value);
+      await unchanged(task);
+    }
+    const fenced=await sharedReadBinding(task),bound=fenced.binding;
+    const reader=Object.freeze({sessionInfo:kernel.sessionInfo,
+      hasOperation:op=>['t1.getWorkspace','t1.getObject','t1.listEventsSince'].includes(op)&&kernel.hasOperation(op),
+      getWorkspace:bound.getWorkspace,getObject:bound.getObject,listEventsSince:bound.listEventsSince});
+    const observation=await readOriginalCompanyTaskMaterialSelection({
+      kernel:reader,organizationId:task.organizationId,workspaceId:task.workspaceId,
+      executorId:task.executorId,taskId:task.taskId,taskRevisionId:task.taskRevisionId,
+      taskPackageSha256:task.packageSha256,taskSha256:sources[0].sha256,materials:choices});
+    for(const [i,choice] of selections.entries()){
+      const source=sources[i],recent=await readSource(choice);
+      const observed=i===0?observation.task:observation.selected.find(x=>
+        x.record.kind===choice.kind&&x.record.artifactId===choice.artifactId);
+      requireThat(observed&&eq(recent,source,Object.keys(source))&&
+        eq(observed.evidence.object.data,source,Object.keys(source)),code);
+      await unchanged(task);
+    }
+    await fenced.currentContext();
+    await unchanged(task);
+    return observation;
+  }
   async function recover(kind,artifactId){
     const seen=await read(kind,artifactId);
     // The absence of an Object after a lost ACK is not proof that the
@@ -611,7 +656,7 @@ export function createTrustedOriginalCompanyWorkspacePersistence({
       throw error;
     }finally{inFlight=false;}
   }
-  return Object.freeze({commit,read,recover,readSharedResult,readAcceptedResultForTransfer,
+  return Object.freeze({commit,read,recover,readSharedResult,readAcceptedResultForTransfer,readTaskMaterialsForTransfer,
     commitManagementAnalysis,recoverManagementAnalysis,
     get outcomeUnknown(){return unknown;}});
 }

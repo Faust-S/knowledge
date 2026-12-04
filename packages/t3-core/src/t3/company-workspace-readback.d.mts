@@ -38,6 +38,24 @@ export function readOriginalCompanyManagementTaskWorkspace(input:{
   taskBindings:readonly CompanyManagementTaskBinding[];
 }):Promise<CompanyWorkspaceReadback & Readonly<{taskScopeDigest:string}>>;
 
+export interface CompanyTaskMaterialChoice {
+  readonly kind:'DRAFT'|'DOCUMENT'|'HISTORY';readonly artifactId:string;readonly sha256:string;
+}
+export interface CompanyTaskMaterialEvidence {
+  readonly record:CompanyWorkReadbackRecord;
+  readonly evidence:{readonly object:unknown;readonly events:readonly unknown[]};
+}
+export function readOriginalCompanyTaskMaterialSelection(input:{
+  kernel:Pick<KernelFacade,'sessionInfo'|'hasOperation'|'getWorkspace'|'getObject'|'listEventsSince'>;
+  organizationId:string;workspaceId:string;executorId:string;taskId:string;
+  taskRevisionId:string;taskPackageSha256:string;taskSha256:string;
+  materials:readonly CompanyTaskMaterialChoice[];
+}):Promise<Readonly<CompanyManagementTaskBinding & {
+  organizationId:string;workspaceId:string;task:CompanyTaskMaterialEvidence;
+  selected:readonly CompanyTaskMaterialEvidence[];selectionDigest:string;
+  originalKernelReadback:true;signedReceiptVerified:false;
+}>>;
+
 export function completeCompanyMergePlan(preview:unknown,plan:unknown,workspaceId:string):boolean;
 export function validateCompanyMergeReceipt(preview:unknown,plan:unknown,receipt:unknown):readonly string[];
 
