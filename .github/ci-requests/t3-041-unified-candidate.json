@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "t3-041-unified-candidate",
+  "prepared_sha": "45e00ee19de42d147d505c431b1eb351bfb092dc",
+  "profile": "public-041-rc1-one-portable-input",
+  "revisions": {
+    "platform": "f818c2a09e81007410a8615d429ea6cee9fad98f",
+    "originalT2": "9c64951cd78411283e8a416641c36d71e169fc1d"
+  }
+}
