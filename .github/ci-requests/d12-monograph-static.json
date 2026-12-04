@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "907bf3f73676afb410f139e57e3e2880b848f1a5",
+  "inputs": {
+    "site_sha": "62386d0da3df7179eea532f8439daf02b71fdb17",
+    "science_sha": "928314ed52b4a35f4ca31b3d194d93281b94d231",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify DAK.06 with unchanged M09 corporate memory, economic decomposition, quality constraints and all preceding publications."
+}
