@@ -1,4 +1,4 @@
-name: D01 Learn 0.4.2 unify public design and preserve active Mind conditions
+name: D01 Learn 0.4.2 qualified hosting delivery
 on:
   workflow_dispatch:
   push:
@@ -35,27 +35,6 @@ jobs:
           token: ${{ secrets.DOMEN }}
       - uses: actions/checkout@v4
         with:
-          repository: Faust-S/learn
-          ref: df308ed1eaabfe9ddaa378e3ffbb38c9610ffd6f
-          path: private/domain
-          persist-credentials: false
-          token: ${{ secrets.DOMEN }}
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/market-ops
-          ref: db9de0503f587a82881a6845a6a8600383c1a23e
-          path: private/marketops
-          persist-credentials: false
-          token: ${{ secrets.DOMEN }}
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/market-ops.ru
-          ref: e182445d53741cc322b35901245e20c9ad05f00a
-          path: private/marketops-site
-          persist-credentials: false
-          token: ${{ secrets.DOMEN }}
-      - uses: actions/checkout@v4
-        with:
           repository: Faust-S/T3
           ref: c9d83058f0b84f150379038819f3db7c680ce537
           path: private/assistant
@@ -67,203 +46,33 @@ jobs:
           ref: d055952b2fb56371dcf36559187d2afb9b70db89
           path: original/core
           persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/club
-          ref: 5a9143895545bce2e98c6de96f5739ef360ccdce
-          path: private/club
-          persist-credentials: false
-          token: ${{ secrets.DOMEN }}
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/club.iwxa.ru
-          ref: 6392efa0d1109abf6ad3aeb429b2b73736e09137
-          path: private/club-site
-          persist-credentials: false
-          token: ${{ secrets.DOMEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: '24.18.1'
-      - name: Original subject and website identity
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: 70b597b029c0f8918357700a3fdb068fe05d14ba
+          path: original/owner-delivery
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare the temporary recipient and verify original envelope
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = c36b0706d7539c5e59c2cb01968a7280c37bc9a5
-          test "$(git -C private/domain rev-parse HEAD)" = df308ed1eaabfe9ddaa378e3ffbb38c9610ffd6f
-          test "$(git -C private/marketops rev-parse HEAD)" = db9de0503f587a82881a6845a6a8600383c1a23e
-          test "$(git -C private/marketops-site rev-parse HEAD)" = e182445d53741cc322b35901245e20c9ad05f00a
-          test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
-          test "$(git -C original/core rev-parse HEAD)" = d055952b2fb56371dcf36559187d2afb9b70db89
-          test "$(git -C private/club rev-parse HEAD)" = 5a9143895545bce2e98c6de96f5739ef360ccdce
-          test "$(git -C private/club-site rev-parse HEAD)" = 6392efa0d1109abf6ad3aeb429b2b73736e09137
-          cmp --silent private/domain/models/assistant-skills.json private/site/assets/learn-assistant-skills.json
-          cmp --silent private/domain/models/assistant-service-scope.json private/site/scripts/t3-inputs/assistant-service-scope.json
-          cmp --silent private/domain/models/assistant-consultation-cases.json private/site/qa/d01-product-witness-2026-10-26/assistant-consultation-cases.json
-          cmp --silent private/domain/mind/services/service-document-1.0.0.schema.json private/site/_iwxa/schemas/learning.mind.service-document-1.0.0.schema.json
-          cmp --silent private/domain/mind/casual/city-of-makers.mjs private/site/mind/app/casual/city-of-makers.mjs
-          cmp --silent private/domain/mind/casual/city-district-stories.mjs private/site/mind/app/casual/city-district-stories.mjs
-          cmp --silent private/domain/mind/casual/lost-and-found.mjs private/site/mind/app/casual/lost-and-found.mjs
-          cmp --silent private/domain/mind/casual/bureau-story.mjs private/site/mind/app/casual/bureau-story.mjs
-          cmp --silent private/domain/mind/casual/railway-valley.mjs private/site/mind/app/casual/railway-valley.mjs
-          cmp --silent private/domain/mind/casual/traveler-garden.mjs private/site/mind/app/casual/traveler-garden.mjs
-          cmp --silent private/domain/mind/casual/game-review.mjs private/site/mind/app/casual/game-review.mjs
-          cmp --silent private/domain/mind/casual/city-strategy-review.mjs private/site/mind/app/casual/city-strategy-review.mjs
-          cmp --silent private/domain/mind/casual/rail-strategy-review.mjs private/site/mind/app/casual/rail-strategy-review.mjs
-          cmp --silent private/domain/mind/casual/bureau-strategy-review.mjs private/site/mind/app/casual/bureau-strategy-review.mjs
-          cmp --silent private/domain/mind/casual/garden-strategy-review.mjs private/site/mind/app/casual/garden-strategy-review.mjs
-          cmp --silent private/domain/mind/casual/cognitive-guides.v1.json private/site/scripts/content/cognitive-guides.v1.json
-          cmp --silent private/domain/learning-journey/career-review.mjs private/site/study/services/career-review.mjs
-          cmp --silent private/domain/learning-journey/career-vacancy-preparation.mjs private/site/study/services/career-vacancy-preparation.mjs
-          cmp --silent private/domain/learning-journey/career-vacancy-preparation.mjs private/site/t2/domain-modules/learn/career-vacancy-preparation.mjs
-          cmp --silent private/domain/learning-journey/study-planning.mjs private/site/study/services/study-planning.mjs
-          cmp --silent private/domain/learning-journey/study-planning.mjs private/site/t2/domain-modules/learn-results/study-planning.mjs
-          cmp --silent private/domain/learning-journey/daily-learning.mjs private/site/t2/domain-modules/learn-results/daily-learning.mjs
-          cmp --silent private/domain/learning-journey/daily-learning.d.mts private/site/t2/domain-modules/learn-results/daily-learning.d.mts
-          cmp --silent private/domain/learning-journey/study-competency-planning.mjs private/site/study/services/study-competency-planning.mjs
-          cmp --silent private/domain/calculators/model-bank.mjs private/site/calculators/model-bank.mjs
-          cmp --silent private/domain/calculators/result-consistency.mjs private/site/calculators/result-consistency.mjs
-          cmp --silent private/domain/learning-journey/study-subject-catalog.mjs private/site/study/services/study-subject-catalog.mjs
-          cmp --silent private/domain/learning-journey/study-subject-visuals.mjs private/site/study/services/study-subject-visuals.mjs
-          cmp --silent private/domain/learning-journey/study-subject-exercises.mjs private/site/study/services/study-subject-exercises.mjs
-          cmp --silent private/domain/learning-journey/study-subject-practice.mjs private/site/study/services/study-subject-practice.mjs
-          cmp --silent private/domain/learning-journey/study-subject-variants.mjs private/site/study/services/study-subject-variants.mjs
-          cmp --silent private/domain/learning-journey/study-subject-progress.mjs private/site/study/services/study-subject-progress.mjs
-          cmp --silent private/domain/learning-journey/practice-support.mjs private/site/study/services/practice-support.mjs
-          cmp --silent private/domain/learning-journey/practice-support.d.mts private/site/study/services/practice-support.d.mts
-          cmp --silent private/domain/learning-journey/practice-support.mjs private/site/t2/domain-modules/learn-results/practice-support.mjs
-          cmp --silent private/domain/learning-journey/practice-support.d.mts private/site/t2/domain-modules/learn-results/practice-support.d.mts
-          for file in learning-route.mjs personal-week-plan.mjs cooperation-contact.mjs individual-work-ledger.mjs route-action-progress.mjs; do
-            cmp --silent "private/club/logic/$file" "private/domain/learning-journey/club-inputs/$file"
-            cmp --silent "private/club/logic/$file" "private/site/career/assets-r5/club-inputs/$file"
-          done
-          for module in vacancy application interview job-search economics business marketops-routes preparation club-time business-coordination learning-navigation; do
-            cmp --silent "private/domain/learning-journey/career-${module}.mjs" "private/site/career/assets-r5/career-${module}.mjs"
-          done
-          cmp --silent private/domain/models/assistant-skills.json private/site/assets/learn-assistant-skills.json
-          cmp --silent private/domain/models/assistant-service-scope.json private/site/scripts/t3-inputs/assistant-service-scope.json
-          for file in professional-variants.mjs professional-progress.mjs; do
-            cmp --silent "private/domain/practice/$file" "private/site/practice/$file"
-          done
-          cmp --silent private/domain/practice/professional-cases.mjs private/site/practice/assets-r6-clean/professional-cases.js
-          cmp --silent private/domain/practice/repeat-preparation.mjs private/site/practice/repeat-preparation.js
-          for case in professional-production-order professional-service-business professional-data-report professional-warehouse-order professional-software-release; do
-            cmp --silent "private/domain/practice/models/$case.v1.json" "private/site/practice/models/$case.v1.json"
-          done
-          for file in study/services/practice-reviews.mjs t2/domain-modules/learn/practice-reviews.mjs t2/domain-modules/learn-results/practice-reviews.mjs; do
-            cmp --silent private/domain/learning-journey/practice-reviews.mjs "private/site/$file"
-          done
-          for file in study/services/topic-work.mjs t2/domain-modules/learn/topic-work.mjs t2/domain-modules/learn-results/topic-work.mjs; do
-            cmp --silent private/domain/learning-journey/topic-work.mjs "private/site/$file"
-          done
-          cmp --silent private/domain/models/assistant-consultation-cases.json private/site/qa/d01-product-witness-2026-10-26/assistant-consultation-cases.json
-          cmp --silent private/domain/learning-journey/professional-work.mjs private/site/study/services/professional-work.mjs
-          cmp --silent private/domain/learning-journey/professional-repeat-plan.mjs private/site/study/services/professional-repeat-plan.mjs
-          cmp --silent private/domain/learning-journey/professional-curriculum.mjs private/site/study/services/professional-curriculum.mjs
-          cmp --silent private/domain/learning-journey/professional-work.mjs private/site/t2/domain-modules/learn-results/professional-work.mjs
-          (cd private/site && node scripts/audit-learn-architecture.mjs ../domain)
-          echo D01_D08_INPUT_IDENTITY=PASS
-      - name: Original MarketOps route, schema and business factory interoperability
+          python -m pip install --disable-pip-version-check --no-cache-dir cryptography==46.0.4
+          python ci-harness/tools/ci/learn-owner-delivery.py preflight original/owner-delivery
+      - name: Verify exact qualified site and install its build dependencies
         working-directory: private/site
         shell: bash
         run: |
           set -eu
-          if ! node scripts/verify-career-marketops-source.mjs ../marketops ../marketops-site >"$RUNNER_TEMP/d01-d08-source.log" 2>&1; then
-            grep -E '^D01_D08_[A-Z_]+=' "$RUNNER_TEMP/d01-d08-source.log" || true
-            grep -Eo 'AssertionError|SyntaxError|TypeError|ReferenceError|ERR_MODULE_NOT_FOUND|CAREER_BUSINESS_[A-Z_]+|MARKETOPS_[A-Z_]+' "$RUNNER_TEMP/d01-d08-source.log" | sort -u | head -40 || true
-            exit 1
-          fi
-          grep -E '^D01_D08_[A-Z_]+=' "$RUNNER_TEMP/d01-d08-source.log"
-      - name: Original Club time factories, native mapping and navigation
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -eu
-          if ! node scripts/verify-career-club-source.mjs ../club ../club-site >"$RUNNER_TEMP/d01-d02-source.log" 2>&1; then
-            grep -E '^D01_D02_[A-Z_]+=' "$RUNNER_TEMP/d01-d02-source.log" || true
-            grep -Eo 'AssertionError|SyntaxError|TypeError|ReferenceError|ERR_MODULE_NOT_FOUND|CAREER_CLUB_[A-Z_]+|CLUB_[A-Z_]+' "$RUNNER_TEMP/d01-d02-source.log" | sort -u | head -35 || true
-            exit 1
-          fi
-          grep -E '^D01_D02_[A-Z_]+=' "$RUNNER_TEMP/d01-d02-source.log"
-      - name: Club employment and native continuation
-        shell: bash
-        run: |
-          set -euo pipefail
-          cmp --silent private/club/logic/employment-project.mjs private/domain/learning-journey/club-employment-input.mjs
-          node --test --test-reporter=tap private/club/tests/employment-project.test.mjs >"$RUNNER_TEMP/d02-employment-subject.log" 2>&1
-          node --experimental-strip-types --test --test-reporter=tap private/club-site/scripts/test-club-employment.mjs private/club-site/scripts/test-club-native-edit-route.mjs private/club-site/scripts/test-club-employment-migration.mjs >"$RUNNER_TEMP/d02-employment-site.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d02-employment-site.log" | cut -c1-120 | head -40; exit 1; }
-          grep -E '^# (tests|pass|fail) ' "$RUNNER_TEMP/d02-employment-subject.log" "$RUNNER_TEMP/d02-employment-site.log"
-          echo D02_EMPLOYMENT_ADDRESS_TESTS=PASS
-      - name: Original Learn professional-work portfolio interoperability
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Club retains the exact previously published 15-scenario reader. Do not silently adopt the new challenge projection in Club.
-          test "$(git hash-object private/club/logic/learn-inputs/professional-work.mjs)" = fa8939751bc167f0bdc015a18b5c40b1c85d2fbc
-          test "$(git hash-object private/club-site/assets/learn-inputs/professional-work.mjs)" = fa8939751bc167f0bdc015a18b5c40b1c85d2fbc
-          echo D01_D02_CHALLENGE_PORTFOLIO_ADOPTION=PENDING
-          for f in practice-reviews.mjs practice-associations.mjs practice-study-reference.mjs continuation.mjs prerequisites.mjs; do
-            cmp --silent "private/domain/learning-journey/$f" "private/club/logic/learn-inputs/$f"
-            cmp --silent "private/domain/learning-journey/$f" "private/club-site/assets/learn-inputs/$f"
-          done
-          node --input-type=module - <<'NODE'
-          import assert from 'node:assert/strict';
-          import {readFileSync} from 'node:fs';
-          const read=p=>JSON.parse(readFileSync(p,'utf8'));
-          const club=read('private/club-site/runtime/t2-config/club-workspace-passport.json');
-          const learn=read('private/site/t2/service-passports/ru.iwxa.learn.practice.json');
-          const schema='learning.practice.result';
-          assert.deepEqual(club.schemas[schema],learn.schemas[schema]);
-          assert.ok(club.input_object_types.includes(schema)&&club.permissions.objects.read.includes(schema));
-          assert.ok(![club.output_object_types,club.permissions.objects.write,club.permissions.objects.delete].some(a=>a.includes(schema)));
-          NODE
-          LEARN_ORIGINAL_ROOT="$GITHUB_WORKSPACE/private/domain" node --experimental-strip-types --test --test-reporter=tap private/club-site/scripts/test-club-learn-practice-evidence.mjs >"$RUNNER_TEMP/d02-learning-evidence.log" 2>&1 || {
-            grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d02-learning-evidence.log" | cut -c1-120 | head -30 || true
-            exit 1
-          }
-          grep -E '^# (tests|pass|fail) ' "$RUNNER_TEMP/d02-learning-evidence.log"
-          echo D01_D02_ORIGINAL_PRACTICE_PORTFOLIO=PASS
-      - name: Career and Study native subject and site regression
-        shell: bash
-        run: |
-          set -eu
-          cd private/domain
-          node --test --test-reporter=tap calculators/*.test.mjs learning-journey/*.test.mjs mind/services/*.test.mjs mind/casual/*.test.mjs practice/*.test.mjs tests/*.test.mjs >"$RUNNER_TEMP/d01-d08-subject.log" 2>&1 || {
-            grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-d08-subject.log" | cut -c1-100 | head -45 || true
-            exit 1
-          }
-          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-d08-subject.log"
-          cd ../site
-          npm ci --ignore-scripts --no-audit --no-fund >"$RUNNER_TEMP/d01-d08-deps.log" 2>&1 || { echo D01_D08_DEPS_FAILED; exit 1; }
-          node scripts/audit-learn-dependencies.mjs --build-only --live
-          node --check mind/app/casual/city-entry.mjs
-          node --check mind/app/casual/city-district-stories.mjs
-          node --check mind/app/casual/city-board.mjs
-          node --check mind/app/casual/city-guide.mjs
-          node --check mind/app/casual/bureau-presentation.mjs
-          node --check mind/app/casual/bureau-entry.mjs
-          node --check mind/app/casual/railway-valley.mjs
-          node --check mind/app/casual/rail-presentation.mjs
-          node --check mind/app/casual/rail-entry.mjs
-          node --check mind/app/casual/rail-audio.mjs
-          node --check mind/app/casual/traveler-garden.mjs
-          node --check mind/app/casual/garden-presentation.mjs
-          node --check mind/app/casual/garden-entry.mjs
-          node --check mind/app/casual/garden-audio.mjs
-          node --check mind/app/casual/series-library.mjs
-          node --check mind/app/casual/series-entry.mjs
-          node --check mind/app/casual/bureau-story.mjs
-          node --check mind/app/casual/bureau-audio.mjs
-          node --check mind/app/casual/city-music.mjs
-          node --check mind/app/casual/city-story.mjs
-          node --check mind/app/casual/city-music.mjs
-          node --test --test-reporter=tap scripts/test-career-*.mjs scripts/test-study-*.mjs scripts/unified/study-pages.test.mjs scripts/test-t2-owner-passports.mjs scripts/test-t2-host-frame-boundary.mjs t2/domain-modules/learn-results/learning-navigation.test.mjs scripts/test-practice-professional-cases.mjs scripts/test-practice-history.mjs scripts/test-practice-player-flow.mjs scripts/test-practice-library.mjs scripts/test-practice-history-presentation.mjs scripts/test-practice-authoring-wizard.mjs scripts/test-practice-program-wizard.mjs scripts/test-practice-program-progress.mjs scripts/test-mind-visual-preservation.mjs scripts/test-casual-city.mjs scripts/test-casual-city-stories.mjs scripts/test-casual-bureau.mjs scripts/test-casual-bureau-linked.mjs scripts/test-casual-rail.mjs scripts/test-casual-garden.mjs scripts/test-casual-cognition.mjs scripts/test-mind-complete-history.mjs scripts/test-learn-navigation.mjs scripts/unified/section-journeys.test.mjs scripts/test-mind-route-context.mjs scripts/test-mind-training-presets.mjs scripts/test-mind-document-area.mjs scripts/test-mind-editors.mjs scripts/test-calculator-*.mjs scripts/unified/public-editorial.test.mjs scripts/unified/site.test.mjs scripts/unified/native-pages.test.mjs scripts/test-learn-t3-frame-boundary.mjs scripts/test-learn-t3-assembly.mjs scripts/test-professional-work.mjs >"$RUNNER_TEMP/d01-d08-site.log" 2>&1 || {
-            grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-d08-site.log" | cut -c1-120 | head -50 || true
-            exit 1
-          }
-          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-d08-site.log"
-          npm run test:mind >"$RUNNER_TEMP/d01-d08-mind.log" 2>&1 || { echo D01_MIND_TEST_FAILED; exit 1; }
-          node -e 'const l=require("node:fs").readFileSync(process.env.RUNNER_TEMP+"/d01-d08-mind.log","utf8").trim().split("\n").at(-1);const x=JSON.parse(l);console.log("D01_MIND_REGRESSION="+JSON.stringify({status:x.status,checks:x.checks,games:x.games}))'
-          echo D01_D08_CAREER_REGRESSION=PASS
+          test "$(git rev-parse HEAD)" = c36b0706d7539c5e59c2cb01968a7280c37bc9a5
+          test "$(git rev-parse HEAD^{tree})" = b423eac2ddfecb10b1bc8a440637c4e3ffb04aaa
+          npm ci --no-audit --no-fund >"$RUNNER_TEMP/d01-d08-deps.log" 2>&1 || { echo D01_D08_DEPS_FAILED; exit 1; }
+          npm run audit:dependencies:build:live
       - name: Fetch exact owner-approved T3 0.4.1 artifact and verify both archive identities
         shell: bash
         env:
@@ -332,9 +141,25 @@ jobs:
           node "$GITHUB_WORKSPACE/ci-harness/tools/ci/verify_learn_preview.mjs" "$PWD"
           python3 scripts/package-learn-hosting.py "$RUNNER_TEMP/d01-learn-hosting.zip" >"$RUNNER_TEMP/d01-d08-package.log" 2>&1 || { echo D01_HOSTING_ZIP_FAILED; exit 1; }
           node --input-type=module -e 'import {readFileSync,statSync} from "node:fs";const root=process.env.RUNNER_TEMP,r=JSON.parse(readFileSync(root+"/d01-d08-package.log","utf8").trim().split("\n").at(-1));if(r.status!=="PACKAGED_NOT_DEPLOYED"||r.zip_readback!=="PASS"||r.name!=="d01-learn-hosting.zip"||!Number.isSafeInteger(r.files)||r.files<1||!Number.isSafeInteger(r.bytes)||r.bytes<1||r.bytes!==statSync(root+"/d01-learn-hosting.zip").size||! /^[a-f0-9]{64}$/.test(r.sha256))throw Error("D01_HOSTING_ZIP_RECEIPT");console.log("D01_HOSTING_ZIP="+JSON.stringify({status:r.status,files:r.files,bytes:r.bytes,sha256:r.sha256,zip_readback:r.zip_readback}))'
+      - name: Seal the verified ZIP to the temporary chat recipient
+        shell: bash
+        run: |
+          set -eu
+          python ci-harness/tools/ci/learn-owner-delivery.py seal original/owner-delivery "$RUNNER_TEMP/d01-learn-hosting.zip" "$RUNNER_TEMP/d01-d08-package.log" "$RUNNER_TEMP/d01-learn-owner-delivery"
       - name: Remove private checkouts and transient outputs
         if: always()
         shell: bash
         run: |
           rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d01-t3-host" "$RUNNER_TEMP/platform-inputs.zip" "$RUNNER_TEMP/t3-041-owner-inputs.zip" "$RUNNER_TEMP/d01-learn-hosting.zip"
           rm -f "$RUNNER_TEMP/"d01-d08-*.log "$RUNNER_TEMP/"d01-d02-*.log "$RUNNER_TEMP/"d02-*.log
+      - name: Deliver owner-encrypted hosting archive only after successful cleanup
+        uses: actions/upload-artifact@v4
+        with:
+          name: IWXA-Learn-c36b0706-hosting-chat-encrypted
+          path: |
+            ${{ runner.temp }}/d01-learn-owner-delivery/IWXA-Learn-c36b0706-hosting.zip.iwxae
+            ${{ runner.temp }}/d01-learn-owner-delivery/IWXA-Learn-c36b0706-hosting.zip.iwxae.sha256
+            ${{ runner.temp }}/d01-learn-owner-delivery/metadata.json
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
