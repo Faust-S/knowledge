@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "t3-041-original-k036-build",
+  "prepared_sha": "13e2e5a546629dac54a9111fd2df9c7a832f8a8c",
+  "profile": "public-041-original-k036-security-candidate",
+  "revisions": {
+    "platform": "3b40755fbd38e103ed9159d399388c5733c0a9b0",
+    "originalT2": "9c64951cd78411283e8a416641c36d71e169fc1d"
+  }
+}
