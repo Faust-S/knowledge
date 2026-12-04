@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "a84a414305263cc4f7e909a69dfbdffdeb208233",
+  "profile": "hop-042-rippled-water-reflection-2026-12-04",
+  "revisions": {
+    "site": "ecb70ebd946e3a9666396735be1aef6c1e5f4bc8",
+    "subject": "a94ac8bd752e473346652f507a64971217a4eb77",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
