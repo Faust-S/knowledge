@@ -57,7 +57,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-monograph-static","workflow")
           require(r["prepared_sha"]==prepared,"prepared-sha")
-          require(r["inputs"]=={"site_sha":"d2876d01cac842dc47e0fa86b3977f6a89e581e9","science_sha":"15b50004ca2a2690378b415dbe4ac89c9d50e20e","profile":"native-static-monograph"},"pinned-inputs")
+          require(r["inputs"]=={"site_sha":"4a5acb648e89f930aa5b31394223a54708b736f1","science_sha":"cf9067e00a38b72596626595add0ca323a471119","profile":"native-static-monograph"},"pinned-inputs")
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
           print("CI_REQUEST=PASS")
           PY
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: d2876d01cac842dc47e0fa86b3977f6a89e581e9
+          ref: 4a5acb648e89f930aa5b31394223a54708b736f1
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -77,7 +77,7 @@ jobs:
           bun-version: latest
       - name: Exact source and dependency identity
         run: |
-          test "$(git rev-parse HEAD)" = 'd2876d01cac842dc47e0fa86b3977f6a89e581e9'
+          test "$(git rev-parse HEAD)" = '4a5acb648e89f930aa5b31394223a54708b736f1'
           test -f scripts/check-monograph-study.test.mjs
           bun install --frozen-lockfile > "$RUNNER_TEMP/monograph-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
@@ -85,7 +85,7 @@ jobs:
       - name: Native research tests and catalogue contracts
         run: |
           status=0
-          for task in monograph experiments income network institution delegation corporate-memory rights maturity pilot catalogue publication akis-network candidate akis-hub architecture general-model organizational-code process-debt delegation-costs coordination configurations agency-control trace-value semantic-economy formation; do
+          for task in monograph experiments income network institution delegation corporate-memory rights maturity pilot catalogue publication akis-network candidate akis-hub architecture general-model organizational-code process-debt delegation-costs coordination configurations agency-control trace-value semantic-economy formation negative-model; do
             case "$task" in
               monograph) cmd=(node --test scripts/check-monograph-study.test.mjs);;
               experiments) cmd=(node --test scripts/check-monograph-research-experiments.test.mjs);;
@@ -113,6 +113,7 @@ jobs:
               trace-value) cmd=(node --test scripts/check-akis-trace-value.test.mjs);;
               semantic-economy) cmd=(node --test scripts/check-akis-semantic-economy.test.mjs);;
               formation) cmd=(node --test scripts/check-akis-formation.test.mjs);;
+              negative-model) cmd=(node --test scripts/check-akis-negative-model.test.mjs);;
             esac
             if "${cmd[@]}" > "$RUNNER_TEMP/monograph-${task}.log" 2>&1; then
               echo "NATIVE_TEST=$task:PASS"
@@ -500,7 +501,19 @@ jobs:
           check(doctoral.querySelector('.pr-reading-list a[href="/science/akis-formation/"]'),"doctoral-formation-link");
           check(semantic.querySelector('a[href="/science/akis-formation/"]'),"semantic-formation-link");
           check(formation.querySelector('a[href="/science/akis-economics/"]'),"formation-original-model-link");
-          for(const [article,count] of [[architecture,7],[organizationalCode,6],[debt,7],[costs,8],[coordination,7],[configurations,7],[agency,7],[trace,8],[semantic,8],[formation,8]]){
+          const negative=parse(fs.readFileSync("dist-static/science/akis-negative-model/index.html","utf8"));
+          check(negative.querySelectorAll("h1").length===1,"negative-heading");
+          check(negative.querySelectorAll(".akis-debt-inputs input[type=range]").length===9,"negative-nine-parameters");
+          for(const key of ["orders","onset","delay","repair","rate","loss","fanout","checkMinutes","exitLoss"])check(negative.querySelector("#akis-negative-"+key),"negative-parameter-"+key);
+          check(negative.querySelectorAll("#akis-negative-fault option").length===9,"negative-eight-distortions-and-control");
+          check(negative.querySelector("#akis-negative-fallback")&&negative.querySelector("#akis-negative-recovery"),"negative-recovery-conditions");
+          check(negative.querySelectorAll("#distortions tbody tr").length===8,"negative-eight-cases");
+          check(negative.querySelectorAll(".akis-arch-references li").length===8,"negative-eight-sources");
+          check(negative.querySelectorAll('script[type="application/ld+json"]').some(s=>{try{return JSON.parse(s.textContent)["@type"]==="ScholarlyArticle"}catch{return false}}),"negative-schema");
+          check(doctoral.querySelector('.pr-reading-list a[href="/science/akis-negative-model/"]'),"doctoral-negative-link");
+          check(formation.querySelector('a[href="/science/akis-negative-model/"]'),"formation-negative-link");
+          check(negative.querySelector('a[href="/science/monograph-rights/"]'),"negative-original-rights-link");
+          for(const [article,count] of [[architecture,7],[organizationalCode,6],[debt,7],[costs,8],[coordination,7],[configurations,7],[agency,7],[trace,8],[semantic,8],[formation,8],[negative,8]]){
             for(let i=1;i<=count;i++){const id="reference-"+i;check(article.querySelector('a[href="#'+id+'"]')&&article.querySelector("#"+id+" a[href]"),"article-reference-"+count+"-"+i);}
           }
           console.log("MONOGRAPH_STATIC_ASSERTIONS="+n);
