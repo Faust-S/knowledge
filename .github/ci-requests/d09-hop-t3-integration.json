@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "52224a87e572911a2b29d64ec4c1075a8db5515d",
+  "profile": "hop-042-protected-local-artwork-refinement-2026-12-04",
+  "revisions": {
+    "site": "488e46a2c71944b695e32a1f01b4881880dd9656",
+    "subject": "16c1f6cce941f481b6e2f03535edd12f1e2a76ec",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
