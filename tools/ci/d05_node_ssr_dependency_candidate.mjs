@@ -7,6 +7,7 @@ import {readFileSync,writeFileSync,mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {createHash} from "node:crypto";
+import {createRequire} from "node:module";
 const site=resolve(process.argv[2]||"");
 const here=mkdtempSync(join(tmpdir(),"d05-dependency-"));
 const read=p=>JSON.parse(readFileSync(p,"utf8"));
@@ -175,8 +176,17 @@ try{
  if(!same(read(join(here,"package.json")),probe))throw Error("RESOLVER_ROOT_DRIFT");
  const solved=read(join(here,"package-lock.json"));
  if(solved.lockfileVersion!==3||!same(solved.packages[""].dependencies,manifest.dependencies)||!same(solved.packages[""].devDependencies,manifest.devDependencies))throw Error("SOLVED_ROOT");
- // Reject unexpected new direct roots or version downgrades. The caller
- // verifies npm ci with the site's supported npm, not the scratch solver.
+ // Validate the direct versions using the semver already bundled with
+ // the isolated npm resolver, without adding another project dependency.
+ const semver=createRequire(process.env.D05_RESOLVER_CLI)("semver");
+ for(const group of ["dependencies","devDependencies"])for(const [name,range] of Object.entries(manifest[group])){
+  const key="node_modules/"+name,before=old.packages[key]?.version,after=solved.packages[key]?.version;
+  if(!before||!after||!semver.valid(before)||!semver.valid(after)||!semver.satisfies(after,range)||semver.lt(after,before)){
+   console.log("D05_DIRECT_VERSION_INVALID="+name);
+   throw Error("DIRECT_VERSION_INVALID");
+  }
+ }
+ console.log("D05_DIRECT_VERSION_COMPATIBILITY=PASS");
  const fixed=structuredClone(old);
  fixed.packages={"":{...structuredClone(old.packages[""]),dependencies:manifest.dependencies,devDependencies:manifest.devDependencies}};
  for(const [key,row] of Object.entries(solved.packages)){
