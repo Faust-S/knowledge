@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "b1366ccf1ea4cbcb21708c288f0eaf1aa84d5327",
+  "inputs": {
+    "site_sha": "725af0da54a5bfe161fbf5df58d02dfce231ae27",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Reproduce 30 economic trajectories, 530 audited periods, individual owner comparisons, equal-profile control and complete static production qualification for the five doctoral articles."
+}
