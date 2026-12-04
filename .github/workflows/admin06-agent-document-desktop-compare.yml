@@ -1,0 +1,83 @@
+name: Compare Agent document workbench desktop against exact parent
+on:
+  push:
+    branches: ['ci/once/admin06-agent-document-desktop-compare/cacf735d5e171b74916c88407eab4611c528fb7e']
+    paths: ['.github/ci-requests/admin06-agent-document-desktop-compare.json']
+permissions:
+  contents: read
+jobs:
+  desktop:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify exact request
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$GITHUB_REF" = refs/heads/ci/once/admin06-agent-document-desktop-compare/cacf735d5e171b74916c88407eab4611c528fb7e
+          test "$(git rev-parse HEAD^)" = 7da7085f78b7ca927daebb13311c3401090b74fb
+          python -c 'import json; q=json.load(open(".github/ci-requests/admin06-agent-document-desktop-compare.json")); assert q=={"agent":"cacf735d5e171b74916c88407eab4611c528fb7e","parent":"e111afcda273da26524cfd7ffbdc7d08508b0121","publish":False}'
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-personal-agent
+          ref: 'cacf735d5e171b74916c88407eab4611c528fb7e'
+          fetch-depth: 2
+          path: private-agent
+          token: ${{ secrets.AGENT || secrets.DOMEN || secrets.T3 }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Exact targeted tests and build plus full parent comparison
+        working-directory: private-agent/desktop
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = cacf735d5e171b74916c88407eab4611c528fb7e
+          test "$(git rev-parse HEAD^)" = e111afcda273da26524cfd7ffbdc7d08508b0121
+          git diff --quiet HEAD^ HEAD -- package-lock.json package.json
+          npm ci --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/admin06-private-deps.log" 2>&1
+          set +e
+          node --test tests/corporate-work-flow.test.mjs tests/document-readback.test.mjs tests/document-workflow-projections.test.mjs tests/work-area-flow.test.mjs > "$RUNNER_TEMP/admin06-target.log" 2>&1
+          targeted=$?
+          npm run build:core > "$RUNNER_TEMP/admin06-build.log" 2>&1
+          build=$?
+          npm test > "$RUNNER_TEMP/admin06-candidate.log" 2>&1
+          candidate=$?
+          set -e
+          git checkout --detach e111afcda273da26524cfd7ffbdc7d08508b0121 > "$RUNNER_TEMP/admin06-parent-checkout.log" 2>&1
+          set +e
+          npm test > "$RUNNER_TEMP/admin06-parent.log" 2>&1
+          parent=$?
+          set -e
+          echo "TARGETED_EXIT=$targeted CORE_BUILD_EXIT=$build CANDIDATE_FULL_EXIT=$candidate PARENT_FULL_EXIT=$parent"
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/admin06-target.log" || true
+          python - <<'PY'
+          import os, re
+          from pathlib import Path
+          from collections import Counter
+          root=Path(os.environ["RUNNER_TEMP"])
+          def parse(name):
+              text=(root/f"admin06-{name}.log").read_text(errors="replace")
+              totals=dict(re.findall(r"^# (tests|pass|fail|skipped) ([0-9]+)$",text,re.M))
+              bad=Counter(re.findall(r"^\s*not ok [0-9]+ - (.+)$",text,re.M))
+              print(name.upper()+"_TOTALS="+str(totals))
+              return bad
+          old,new=parse("parent"),parse("candidate")
+          print("SHARED_FAILURE_NAMES="+str(sum((old&new).values())))
+          print("NEW_FAILURE_NAMES="+str(sum((new-old).values())))
+          print("RESOLVED_FAILURE_NAMES="+str(sum((old-new).values())))
+          (root/"admin06-comparison-ok").write_text("1" if not (new-old) else "0")
+          PY
+          grep -E 'error TS[0-9]+:' "$RUNNER_TEMP/admin06-build.log" | sed -E 's/^.*error (TS[0-9]+):.*$/\1/' | sort | uniq -c || true
+          comparison="$(cat "$RUNNER_TEMP/admin06-comparison-ok")"
+          rm -f "$RUNNER_TEMP/admin06-private-deps.log" "$RUNNER_TEMP/admin06-target.log" "$RUNNER_TEMP/admin06-build.log" "$RUNNER_TEMP/admin06-candidate.log" "$RUNNER_TEMP/admin06-parent.log" "$RUNNER_TEMP/admin06-parent-checkout.log" "$RUNNER_TEMP/admin06-comparison-ok"
+          test "$targeted" = 0
+          test "$build" = 0
+          test "$comparison" = 1
+          echo ADMIN06_DOCUMENT_DESKTOP_NO_NEW_FAILURES=PASS
