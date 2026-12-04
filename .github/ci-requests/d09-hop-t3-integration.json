@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "35d6b6423ff6ea7d778db49093d54d26991a14b9",
+  "profile": "hop-runtime-and-source-diagnostics-2026-12-04",
+  "revisions": {
+    "site": "a8e0617b93892fe6b423fa9dc11f20fd3abc17b1",
+    "subject": "bb7b46ee27e5c67cf1fc5e7b8054f4ad9fdb6b0c",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
