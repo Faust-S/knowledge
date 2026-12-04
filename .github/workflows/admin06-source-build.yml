@@ -1,0 +1,57 @@
+name: Admin Center source build after fixture correction
+on:
+  push:
+    branches: ['ci/once/admin06-source-build/903b1b267333b2cf1bdc25e1a3962b91fd6eb65c']
+    paths: ['.github/ci-requests/admin06-source-build.json']
+permissions:
+  contents: read
+jobs:
+  center:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          path: request
+      - name: Admit immutable source request
+        working-directory: request
+        run: |
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$GITHUB_REF" = refs/heads/ci/once/admin06-source-build/903b1b267333b2cf1bdc25e1a3962b91fd6eb65c
+          test "$(git rev-parse HEAD^)" = f03b97c788f73717d58e41c22c2a55aa6462205e
+          python3 -c 'import json; q=json.load(open(".github/ci-requests/admin06-source-build.json")); assert q["center"]=="903b1b267333b2cf1bdc25e1a3962b91fd6eb65c" and q["oneCore"]=="f03b97c788f73717d58e41c22c2a55aa6462205e" and q["publish"] is False'
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: '903b1b267333b2cf1bdc25e1a3962b91fd6eb65c'
+          path: center
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Atlas
+          ref: 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'
+          path: center/vendor/atlas
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Br-test
+          ref: '7cfb17870042cac824644140b7f0a587e244a20e'
+          path: center/vendor/brtest
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Existing Center source build and regression
+        working-directory: center
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 903b1b267333b2cf1bdc25e1a3962b91fd6eb65c
+          npm install --no-audit --no-fund
+          npm test
+          npm run build
+          echo CENTER_SOURCE_BUILD=PASS

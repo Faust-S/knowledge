@@ -1,0 +1,8 @@
+{
+  "schema": "IWXA_ADMIN06_SOURCE_BUILD/1",
+  "center": "903b1b267333b2cf1bdc25e1a3962b91fd6eb65c",
+  "oneCore": "f03b97c788f73717d58e41c22c2a55aa6462205e",
+  "previousRun": 47329769697,
+  "reason": "Correct one missing original module in isolated no-Atlas test fixture; run full Center Node and TS/Vite build. Kernel, Native T3 and One Core are not repeated.",
+  "publish": false
+}
