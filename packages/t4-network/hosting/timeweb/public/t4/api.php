@@ -78,9 +78,11 @@ try {
             'max_bytes'=>$c['max_bytes']]);
     }
     if ($owner === null) throw new CarrierError(401,'LOGIN_REQUIRED');
-    if (in_array($method,['PUT','POST','DELETE'],true)) {
+    // Every authenticated request is bound to the session observed by this tab.
+    // Reads need the same binding: a different account can sign in in another tab.
+    if (in_array($method,['PUT','POST','DELETE'],true) || ($method === 'GET' && in_array($action,['list','download'],true))) {
         $csrf = $_SERVER['HTTP_X_IWXA_CSRF'] ?? '';
-        if (($_SERVER['HTTP_ORIGIN'] ?? '') !== $c['origin'] ||
+        if (($method !== 'GET' && ($_SERVER['HTTP_ORIGIN'] ?? '') !== $c['origin']) ||
             !is_string($csrf) || !hash_equals($_SESSION['carrier']['csrf'],$csrf))
             throw new CarrierError(403,'CSRF');
     }
