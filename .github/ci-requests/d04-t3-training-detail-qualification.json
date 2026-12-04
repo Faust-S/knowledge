@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d04-t3-training-detail-qualification",
+  "prepared_sha": "73360c3f27db090f353512a19f0f0cae006d4152",
+  "profile": "bazmed-domain-042-t3-041-adoption-manifest-path-fix",
+  "revisions": {
+    "site": "c751116c83bc292ba7a0e2e439314afb19e2a354",
+    "subject": "57f189096304697c2d13d5a5b537f5ba73510d69",
+    "core": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c638c055dd45f0ac48020a21eeda657381e88853",
+    "agent": "1bc501fca3a69f4318b43e536f7df163d5a946ef"
+  }
+}
