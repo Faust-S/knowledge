@@ -1,0 +1,11 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "53130bf55e61a4043fe90cd8506a5c6bb42fbc29",
+  "site": "d3b5a0a65c98e51aac1bcf49c2649d854fa684e9",
+  "subject": "6fa43dc0d40546fc9210f841b53b019147409e34",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_T3_0_4_1_FULL_REGRESSION_HOST_DIST",
+  "reason": "Qualify the one-time original T3 0.4.1 and exact security Kernel migration in domain 0.4.2; private checkouts and complete Host build require the authorized public runner."
+}
