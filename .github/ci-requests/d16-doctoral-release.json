@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d16-doctoral-release",
+  "prepared_sha": "6bccd78b5ba04d46c611ffb6f215b191961964f4",
+  "inputs": {
+    "site_sha": "9e9773824656c9e4fca67ea68d652875c56c50aa",
+    "science_sha": "791ae707a0b5dc872232685504f0f8bd6c7e8718",
+    "profile": "native-static-doctoral"
+  },
+  "reason": "Qualify doctoral overview, 16 research articles and production static site"
+}
