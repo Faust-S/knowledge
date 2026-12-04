@@ -782,7 +782,7 @@
     }
   },
   "corporateSecurityDependencyIntegration20261204": {
-    "status": "SOURCE_DEPENDENCY_CONVERGENCE_ONLY",
+    "status": "COMBINED_PROTECTED_CANDIDATE_SOURCE_ARCHIVE_AND_NATIVE_DEPARTMENT_PASS_NOT_RELEASED",
     "officialRelease": {
       "sourceCommit": "d055952b2fb56371dcf36559187d2afb9b70db89",
       "version": "0.4.1",
@@ -802,9 +802,9 @@
       "lockEntries": 336,
       "changedEntries": 75,
       "graphComparison": "EXACT_RELEASE_TRANSITIVE_GRAPH_AND_ROOT_DEPENDENCIES; KEEP_CORPORATE_VERSION_AND_SCRIPTS",
-      "localInstall": "NOT_RUN",
-      "build": "NOT_RUN",
-      "audit": "NOT_RUN"
+      "localInstall": "NOT_RUN_LOCAL_CI_NPM_CI_PASS",
+      "build": "PASS_47329769697_1335_PRODUCT_NODE_TESTS_AND_47346877646_WINDOWS_COMPILE",
+      "audit": "NOT_RUN_FOR_CORPORATE_HOST"
     },
     "kernel": {
       "currentQualificationArtifact": "iwxa-kernel-k036-protected-history-20261129-candidate.2",
@@ -818,12 +818,30 @@
         "package-lock.json": "db3d0647b268f4017b60fbcd5fb101e83e48b4a4",
         "DEPENDENCY_RECEIPT.json": "ed9b802a6e203d129e367f80dfc2cd2f4af5306a"
       },
-      "combinedProtectedKernelBuilt": false,
-      "combinedProtectedKernelQualified": false,
+      "combinedProtectedKernelBuilt": true,
+      "combinedProtectedKernelQualified": true,
       "releaseAccepted": false,
-      "productionActivation": false
+      "productionActivation": false,
+      "qualificationScope": "SOURCE_BUILD_ARCHIVE_AND_NATIVE_SIGNED_DEPARTMENT_TASK_COLD_WITNESS_ONLY",
+      "combinedCandidate": {
+        "artifactId": "iwxa-kernel-k036-protected-history-20261204-candidate.3",
+        "archiveSha256": "fe04ed17c7f7caf3354e3e576224b8693df2df699e22b83e30643c665375365e",
+        "runtimeSha256": "0428bdfeade544f3c962cb2913f3c48c98f1069b4928130a2bd225afa80c823e",
+        "archiveBytes": 1655637,
+        "sourceRun": 47329201071,
+        "archiveRun": 47346214565,
+        "nativeWindowsRun": 47346877646,
+        "independentCleanBuilds": 2,
+        "windowsReproduction": "PASS_EXACT_ARCHIVE",
+        "selectionTests": "9/9 PASS",
+        "nativeSourceWitness": "2/2 PASS",
+        "scope": "Explicit one-shot disposable Windows qualification only",
+        "archivePublished": false,
+        "releaseAccepted": false,
+        "productionActivation": false
+      }
     },
-    "decision": "Keep existing native corporate source, protected candidate identities, release selectors and gates. Do not substitute the accepted portable security archive for candidate.2 or label this branch as released 0.4.1. Rebuild and qualify a new protected successor with the exact official security dependency input through the original owner before changing the native Kernel pin.",
+    "decision": "Candidate.3 is a separate observed immutable artifact identity admitted only to the explicit original native qualification route. Retain default/base and candidate.2 pins, release gate and official 0.4.1 reference unchanged. Windows native source witness validates signed department description, original Task and cold reads; installed product/GUI, complete Result and Workspace exchange, and scoped department authority remain pending.",
     "unchanged": [
       "T2 normative and candidate branches",
       "official release branches",
@@ -831,6 +849,24 @@
       "Agent stable and working code",
       "Atlas",
       "Publisher"
-    ]
+    ],
+    "nativeDepartmentQualification": {
+      "oneCoreSource": "5a7a1610700ea0accc6f83a1726ee7c3f16d1f1c",
+      "nativeT3": "15cda197c8d0f07c8b541ac247a5df2400762b36",
+      "agent": "43fdb801be6a60f9cf1daf78d8fdffcfc07cf595",
+      "run": 47346877646,
+      "job": 145088779862,
+      "conclusion": "SUCCESS",
+      "departmentInvitation": "PASS",
+      "signedReadback": "PASS",
+      "coldReadback": "PASS",
+      "plainInvitationRefresh": "PASS",
+      "signedDelegatedTask": "PASS",
+      "workerOriginalAgentIpcCold": "PASS",
+      "nativeProfiles": "PASS_SOURCE_ONLY_SAME_WINDOWS_SID",
+      "actualModel": "NOT_RUN",
+      "installedGui": "NOT_RUN",
+      "departmentReadReviewScope": "NOT_IMPLEMENTED"
+    }
   }
 }
