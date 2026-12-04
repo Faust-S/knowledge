@@ -1,0 +1,176 @@
+name: Corporate original protected Kernel plus T3 0.4.1 dependencies
+on:
+  push:
+    branches: ['ci/once/k036-protected-security/f03b97c788f73717d58e41c22c2a55aa6462205e']
+    paths: ['.github/ci-requests/k036-protected-security.json']
+permissions:
+  contents: read
+jobs:
+  kernel:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      npm_config_registry: https://registry.npmjs.org
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          path: public
+      - name: Verify immutable request
+        working-directory: public
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$GITHUB_REF" = refs/heads/ci/once/k036-protected-security/f03b97c788f73717d58e41c22c2a55aa6462205e
+          test "$(git rev-parse HEAD^)" = f03b97c788f73717d58e41c22c2a55aa6462205e
+          python3 -c 'import json; q=json.load(open(".github/ci-requests/k036-protected-security.json")); assert q["oneCore"]=="f03b97c788f73717d58e41c22c2a55aa6462205e" and q["originalT2"]=="2a85af7bb28c84eba3e2a69f4191707d3347c107" and q["publish"] is False'
+          git diff --exit-code HEAD^ HEAD -- packages/t3-core
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: '2a85af7bb28c84eba3e2a69f4191707d3347c107'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          fetch-depth: 1
+          path: original-t2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Reconstruct exact protected original source, no repository changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          owner="$GITHUB_WORKSPACE/original-t2"
+          base="$owner/t2/current/final-successor"
+          out="$RUNNER_TEMP/k036-protected-security"
+          mkdir "$out"
+          test "$(git -C "$owner" rev-parse HEAD)" = 2a85af7bb28c84eba3e2a69f4191707d3347c107
+          run_original() {
+            label="$1"; shift
+            node "$@" > "$RUNNER_TEMP/kernel-private.log" 2>&1 || { echo "K036_${label}=FAIL"; exit 1; }
+            echo "K036_${label}=PASS"
+          }
+          run_original K035 "$base/canonical-source/scripts/materialize-k035-atomic-graph-successor.mjs" "$base/canonical-source-inputs/k035-rc20/SOURCE_AUTHORITY.json" "$owner" "$out/k035"
+          run_original K036 "$base/canonical-source/scripts/materialize-k036-atomic-graph-qualified.mjs" "$out/k035" "$out/k036"
+          run_original TIMESTAMP "$base/canonical-source/scripts/create-k036-import-time-candidate.mjs" "$out/k036" "$out/timestamp"
+          run_original DB8 "$base/canonical-source/scripts/create-k036-same-store-history-candidate.mjs" "$out/timestamp" "$out/db8"
+          run_original PROTECTED "$base/kernel-successors/k036-protected-object-history-candidate/create-candidate.mjs" "$out/db8" "$out/protected"
+          test -f "$out/protected/tests/protected-revision.test.ts"
+          test -f "$out/protected/tests/same-workspace-event-merge.test.ts"
+          git -C "$owner" diff --exit-code
+      - name: Reuse original audited dependency overlay and build
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/k036-protected-security/protected"
+          public="$GITHUB_WORKSPACE/public"
+          helper="$public/tools/ci/t3-041-original-k036-build.mjs"
+          node "$helper" prepare "$root" "$public/packages/t3-core/qualified-runtime-source/k036-security-20261204" > "$RUNNER_TEMP/kernel-private.log" 2>&1 || { echo K036_EXACT_DEPENDENCY_OVERLAY=FAIL; exit 1; }
+          echo K036_EXACT_DEPENDENCY_OVERLAY=PASS
+          cd "$root"
+          npm ci --ignore-scripts --include=dev --no-audit --no-fund > "$RUNNER_TEMP/kernel-private.log" 2>&1 || { echo K036_INSTALL=FAIL; exit 1; }
+          echo K036_INSTALL=PASS
+          for scope in all prod; do
+            if test "$scope" = all; then flag=--include=dev; else flag=--omit=dev; fi
+            npm audit "$flag" --audit-level=info --json > "$RUNNER_TEMP/k036-audit-$scope.json" 2>&1 || { echo "K036_AUDIT_$scope=FAIL"; exit 1; }
+          done
+          node --input-type=module -e 'import fs from "node:fs";for(const n of ["all","prod"]){const r=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/k036-audit-"+n+".json"));if(r.error||r.metadata?.vulnerabilities?.total!==0)process.exit(1);console.log("K036_AUDIT_"+n.toUpperCase()+"=0")}'
+          npm run typecheck > "$RUNNER_TEMP/kernel-private.log" 2>&1 || { echo K036_TYPECHECK=FAIL; grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/kernel-private.log" | sort | uniq -c || true; exit 1; }
+          echo K036_TYPECHECK=PASS
+          node scripts/build.mjs > "$RUNNER_TEMP/kernel-private.log" 2>&1 || { echo K036_BUILD=FAIL; exit 1; }
+          echo K036_BUILD=PASS
+          node "$helper" verify "$root" > "$RUNNER_TEMP/kernel-verify.log" 2>&1 || { echo K036_SOURCE_AND_RUNTIME_VERIFICATION=FAIL; exit 1; }
+          grep -E '^K036_(INSTALLED_DEPENDENCY=|CANDIDATE_RESOURCE=|ORIGINAL_SOURCE_BYTES_PRESERVED=PASS|CONTRACT_AND_LOADER=PASS)' "$RUNNER_TEMP/kernel-verify.log"
+      - name: Original protected revision, corporate Event merge and exchange regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/k036-protected-security/protected"
+          report="$RUNNER_TEMP/k036-protected-tests.json"
+          set +e
+          node node_modules/vitest/vitest.mjs run --config vitest.config.ts --fileParallelism=false --reporter=json --outputFile="$report" tests/protected-revision.test.ts tests/same-workspace-event-merge.test.ts tests/same-store-event-history.test.ts tests/import-commit-atomicity.test.ts tests/atomic-object-graph.test.ts tests/config-validator.test.ts tests/domain-config.test.ts tests/canonical-validator-parity.test.ts tests/schema-self-validation.test.ts tests/passport-validator.test.ts tests/capability-grant04-validation.test.ts tests/capability-negative-boundaries.test.ts tests/import-negative.test.ts tests/import-safety.test.ts tests/round-trip.test.ts tests/export.test.ts tests/workspace-lifecycle-export.test.ts tests/contract-parity.test.ts tests/public-contract-parity.test.ts > "$RUNNER_TEMP/kernel-private.log" 2>&1
+          code=$?
+          set -e
+          test -s "$report" || { echo K036_TEST_REPORT=UNAVAILABLE; exit 1; }
+          node "$GITHUB_WORKSPACE/public/tools/ci/t3-041-original-k036-build.mjs" tests "$report"
+          test "$code" = 0
+          npm run test:built > "$RUNNER_TEMP/kernel-built-private.log" 2>&1 || { echo K036_BUILT_RUNTIME_TESTS=FAIL; exit 1; }
+          echo K036_BUILT_RUNTIME_TESTS=PASS
+          echo K036_COMBINED_SOURCE_BUILD=PASS
+          echo K036_RELEASE_ACCEPTED=false
+          echo K036_PRODUCTION_ACTIVATION=false
+  center-and-native:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          path: core
+      - name: Verify request and source pin
+        working-directory: core
+        run: |
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$GITHUB_REF" = refs/heads/ci/once/k036-protected-security/f03b97c788f73717d58e41c22c2a55aa6462205e
+          test "$(git rev-parse HEAD^)" = f03b97c788f73717d58e41c22c2a55aa6462205e
+          git diff --exit-code HEAD^ HEAD -- packages/t3-core
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: '015f5db7d98f4a56095a9bc0ed68d199955369a0'
+          persist-credentials: false
+          path: center
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: '15cda197c8d0f07c8b541ac247a5df2400762b36'
+          token: ${{ secrets.T3 || secrets.DOMEN }}
+          persist-credentials: false
+          path: native
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Native signed-management regression, private logs not exported
+        working-directory: native
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 15cda197c8d0f07c8b541ac247a5df2400762b36
+          for path in interop/management-department-context.mjs interop/organization-roles.mjs interop/runtime.mjs interop/native-admin-d3.mjs; do
+            node --check "$path" > "$RUNNER_TEMP/native-private.log" 2>&1 || { echo NATIVE_SYNTAX=FAIL; exit 1; }
+          done
+          set +e
+          node --test tests/management-department-context.test.mjs tests/management-decision-receipt.test.mjs tests/management-result-inbox.test.mjs tests/management-task-inventory.test.mjs tests/control-admin-interop.test.mjs > "$RUNNER_TEMP/native-private.log" 2>&1
+          code=$?
+          set -e
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/native-private.log" || true
+          test "$code" = 0
+          echo NATIVE_MANAGEMENT_REGRESSION=PASS
+      - name: Center Node regression and full TypeScript Vite build
+        working-directory: center
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 015f5db7d98f4a56095a9bc0ed68d199955369a0
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+          npm run build
+          echo CENTER_SOURCE_BUILD=PASS
+      - name: Corporate One Core source build with updated Host dependencies
+        working-directory: core/packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+          npm run build
+          echo CORPORATE_ONE_CORE_SOURCE_BUILD=PASS
+      # No artifact, model, source, private logs, key or installed package is published.
