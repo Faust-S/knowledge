@@ -1,0 +1,20 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "244048a71367d325c1489bc4b8bf77d2c7ead960",
+  "site": "553ddbe242553dea3c6caee0e657e11056e6d4ac",
+  "siteTree": "989d05b680912d0474af52b517dbc89e75eeefea",
+  "subject": "9e897dcdc28a6dbcc6e597f84bec19d5b74fdc43",
+  "skills": "2e07df858d44a27d784a0347f23d4f56c187766a",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "d06Cost": "162bc31cf246ed5969a8df572de01ba6eaaa95df",
+  "d07Work": "a43b73bf5a512fd431e3c4221eb0a63d352ab999",
+  "d11Economics": "b38fcd3d32b92de6c2d9527bc514f9958cc17af5",
+  "d08Plan": "9004029859ebd69388bb7c7efc35f0892b8c70bd",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Requalify 430 native routes, 395 operational models and 17 related routes after normalizing IEEE-754 zero in independent insurance renewal test expectations. No calculation change or deployment."
+}
