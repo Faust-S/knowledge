@@ -246,9 +246,19 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
      const read=await action('d3EmployeeRead',binding);
      assert.equal(read.state,'ORIGINAL_GRANTS_ACTIVE');
      assert.equal(read.originalReadback,true);
-     const rights=await action('d3EmployeeWorkspaceGrantIssue',{...binding,confirmed:true});
-     assert.equal(rights.state,'ORIGINAL_EMPLOYEE_WORKSPACE_RIGHTS_ACTIVE');
-     assert.equal(Object.keys(rights.attachments).length,4);
+     if(assignedObservation&&label==='MANAGER'){
+       // A management-only holder must not obtain the worker's four
+       // independent Workspace grants as a side effect of enrollment.
+       const rights=await action('d3EmployeeWorkspaceGrantReadback',binding);
+       assert.equal(rights.state,'ORIGINAL_EMPLOYEE_WORKSPACE_RIGHTS_NOT_FOUND');
+       assert.equal(rights.returnExportAvailable,false);
+       assert.ok(!rights.attachments);
+       publicResult('ADMIN06_NATIVE_MANAGER_NO_WORKER_WORKSPACE_RIGHTS',true);
+     }else{
+       const rights=await action('d3EmployeeWorkspaceGrantIssue',{...binding,confirmed:true});
+       assert.equal(rights.state,'ORIGINAL_EMPLOYEE_WORKSPACE_RIGHTS_ACTIVE');
+       assert.equal(Object.keys(rights.attachments).length,4);
+     }
      return {root,candidate,binding};
    }
    const lead=await enroll(managerRoot,'MANAGER'),staff=await enroll(workerRoot,'WORKER');
@@ -284,7 +294,8 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
      assert.equal(observed.attachments.exportAccess.grantId,exp.grantId);
      const managerBaseline=await action('d3EmployeeWorkspaceGrantReadback',lead.binding);
      assert.equal(managerBaseline.returnExportAvailable,false);
-     assert.equal(managerBaseline.attachments.exportAccess,undefined);
+     assert.equal(managerBaseline.attachments?.exportAccess,undefined);
+     if(assignedObservation)assert.equal(managerBaseline.state,'ORIGINAL_EMPLOYEE_WORKSPACE_RIGHTS_NOT_FOUND');
      publicResult('ADMIN06_NATIVE_WORKER_RESULT_RETURN_RIGHT',true);
    }
    if(seat){
@@ -372,6 +383,11 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
    const departmentPlan={units:[{id:'department:production',name:'Производственный отдел',members:[
      {personId:staff.binding.employeePersonId,enrollmentId:staff.binding.enrollmentId,name:'Инженер'},
      {personId:'person:unconfirmed',enrollmentId:'enroll:unconfirmed',name:'Не подключён'}]}]};
+   if(assignedObservation){
+     const independent=await action('d3EmployeeWorkspaceGrantReadback',lead.binding);
+     assert.equal(independent.state,'ORIGINAL_EMPLOYEE_WORKSPACE_RIGHTS_NOT_FOUND');
+     assert.ok(!independent.attachments);
+   }
    const invitation=await action('d3EmployeeExportInvite',{...lead.binding,includeManagementRights:true,
      expectedManagementRegistryDigest:active.registryDigest,
      ...(departmentContext?{managementDepartmentPlan:departmentPlan}:{})},leadInvite);
