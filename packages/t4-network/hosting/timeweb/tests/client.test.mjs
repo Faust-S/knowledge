@@ -32,6 +32,7 @@ test("create + SHA verified second network read",async()=>{
   assert.equal((await api.save({slot,filename:item.filename,bytes})).sha256,item.sha256);
   assert.equal(calls.length,3);assert.equal(calls[1].options.headers["If-None-Match"],"*");
   assert.equal(calls[1].options.headers["X-IWXA-CSRF"],"session-proof");
+  assert.equal(calls[2].options.headers["X-IWXA-CSRF"],"session-proof");
   assert.ok(calls.every(x=>x.options.credentials==="same-origin"&&x.options.cache==="no-store"&&x.options.redirect==="error"));
 });
 test("replace uses exact revision and cannot silently overwrite",async()=>{
@@ -53,6 +54,7 @@ test("revision changed while downloading refused",async()=>{
 });
 test("list, remove and logout use original session",async()=>{
   const {api,calls}=fixture();await api.session();assert.equal((await api.list())[0].slot_id,slot);
+  assert.equal(calls[1].options.headers["X-IWXA-CSRF"],"session-proof");
   await api.remove(item);assert.equal(calls[2].options.headers["If-Match"],'"'+revision+'"');
   await api.logout();await assert.rejects(api.list(),{code:"LOGIN_REQUIRED"});
 });
