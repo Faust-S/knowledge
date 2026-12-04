@@ -1,4 +1,4 @@
-name: D11 research Q44 joint order payment planning
+name: D11 research Q45 dispatch timing
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -12,20 +12,20 @@ jobs:
   native:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 25
     env:
       PYTHONHASHSEED: '0'
       MPLBACKEND: Agg
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
-      DOMAIN_SHA: f14bf7feaf71207e8680c10f9c4df6e23c95ffa9
+      DOMAIN_SHA: 37b0e5e0c4be0f890239e7636d26f22e840526a8
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
           fetch-depth: 2
           persist-credentials: false
-      - name: Validate one-shot request
+      - name: Validate exact one-shot request
         shell: bash
         run: |
           set -euo pipefail
@@ -36,8 +36,8 @@ jobs:
           def git(*a):return subprocess.check_output(['git',*a],text=True).strip()
           sha=git('rev-parse','HEAD'); parents=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(parents)==2 and parents[0]==sha
-          parent=parents[1];event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha=os.environ['DOMAIN_SHA'],profile='Q44_NATIVE_ORDER_PAYMENT',reason='Original public dependency unavailable locally')
+          parent=parents[1]; event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha=os.environ['DOMAIN_SHA'],profile='Q45_NATIVE_DISPATCH',reason='Original public dependency unavailable locally')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           assert event['before']==parent and event['after']==sha and not any(event[k] for k in ('created','deleted','forced'))
           assert git('diff','--name-status',parent,sha)=='A\t'+p
@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: f14bf7feaf71207e8680c10f9c4df6e23c95ffa9
+          ref: 37b0e5e0c4be0f890239e7636d26f22e840526a8
           token: ${{ secrets.DOMEN }}
           path: private-domain
           persist-credentials: false
@@ -66,23 +66,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
-      - name: Verify source and install original runtime
+      - name: Source identity and original runtime
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/q44-private"
+          mkdir -p "$RUNNER_TEMP/q45-private"
           test "$(git -C private-domain rev-parse HEAD)" = "$DOMAIN_SHA"
           root=research/agentic-logistics
           for entry in \
             'l2/verify_supplynetpy_factory.py 1872e272ee7f149e626b0f923b13d20a7f6cd6c2' \
-            'l2/verify_factory_cash_admission.py 214d8d1777c14a24c33007a472b41e72485be61c' \
             'l2/verify_joint_lot_finance.py 0a044ad9b61e9c2e764990bfd19b648e0d5a4782' \
-            'l2/q44_plan.py 25e1a17ab1b1f60f31b04b62f0837e2657ca5277' \
-            'l2/test_q44_plan.py 4e334970654dbd1c853a8d58704c855e5b523c6e' \
-            'l2/verify_joint_order_payment_plan.py 36a6fe707e68bb2c6c8da31662ae1044b128de1d' \
-            'l2/verify_q44_order_payment_report.mjs 8f4f24de6d8cd0a9f7c9a3663230c431896f7330' \
-            'originals/QUALIFICATION_42_NATIVE.json 8b0aaeee85fd7624d0b97b1ad872e9f777d4d625' \
-            'originals/Q43_JOINT_FINANCE_BOUNDS.json 8c03f5546e07af572a23bc9de82ed7dda72474d3'; do
+            'l2/q45_dispatch.py 93796a4b34779921928da97e9cfc74278b54da62' \
+            'l2/test_q45_dispatch.py 195768acfc0d00456c54403bde72be09eb17ebbf' \
+            'l2/verify_dispatch_timing.py 3b73f6bb9ee70552f5a78b580e76021b7d3214d1' \
+            'l2/verify_q45_dispatch_report.mjs 9eb3bbce9194f53fef07656e86163e14ef59d79a' \
+            'originals/Q45_BASELINE_MANIFEST.json a78e758a2557d75011ae2a84790f7fa981e65912' \
+            'originals/Q44_NATIVE_SUMMARY.json bc36a1e339aa8de5fffd5f30ee3f22105f6368f9'; do
             read -r path sha <<< "$entry"
             test "$(git -C private-domain rev-parse HEAD:$root/$path)" = "$sha"
           done
@@ -92,71 +91,44 @@ jobs:
           git -C upstream fetch -q --depth=1 origin c4a61632a80d5eaea130e0142e89ea5f123f2868
           git -C upstream checkout -q --detach FETCH_HEAD
           test "$(git -C upstream rev-parse HEAD)" = c4a61632a80d5eaea130e0142e89ea5f123f2868
-          python -m pip install --disable-pip-version-check --no-cache-dir simpy==4.1.1 networkx==3.4.2 matplotlib==3.7.5 numpy==1.23.5 hatchling==1.27.0 > "$RUNNER_TEMP/q44-private/install.log" 2>&1
-          python -m pip install --no-deps --no-build-isolation ./upstream >> "$RUNNER_TEMP/q44-private/install.log" 2>&1
+          p="$RUNNER_TEMP/q45-private"
+          python -m pip install --disable-pip-version-check --no-cache-dir simpy==4.1.1 networkx==3.4.2 matplotlib==3.7.5 numpy==1.23.5 hatchling==1.27.0 > "$p/install.log" 2>&1
+          python -m pip install --no-deps --no-build-isolation ./upstream >> "$p/install.log" 2>&1
           python -c 'from importlib.metadata import version; import SupplyNetPy.Components; assert version("supplynetpy")=="0.5.1" and version("simpy")=="4.1.1"; print("DEPENDENCIES=PASS")'
-      - name: Reproduce archived Q42 and Q43, qualify Q44
+      - name: Qualify Q45 native dispatch
         working-directory: private-domain
         shell: bash
         run: |
           set -euo pipefail
           root=research/agentic-logistics
-          p="$RUNNER_TEMP/q44-private"
+          p="$RUNNER_TEMP/q45-private"
           stage=initial
-          trap 'echo "Q44_FAILED_STAGE=$stage"; python - "$p" <<'"'"'PY'"'"'
+          trap 'echo "Q45_FAILED_STAGE=$stage"; python - "$p" <<'"'"'PY'"'"'
           import re,sys
           from pathlib import Path
           for path in Path(sys.argv[1]).glob("*.err"):
               s=path.read_text(errors="replace")
-              for file,line in re.findall(r"File \"[^\"\n]*/(verify_[a-z_]+|q44_plan|test_q44_plan|core)\.py\", line (\d+)",s):
-                  print("Q44_ERROR_LINE="+file+":"+line)
-              for label in sorted(set(re.findall(r"(?:Q4[1-4]|Q39|FINANCE|HOLDING|SHARED|COMMITTED|FACTORY|DISTRIBUTOR|CUSTOMER)_[A-Z0-9_]+",s))):print("Q44_ASSERTION="+label)
+              for file,line in re.findall(r"File \"[^\"\n]*/(verify_[a-z_]+|q45_dispatch|test_q45_dispatch|core)\.py\", line (\d+)",s):
+                  print("Q45_ERROR_LINE="+file+":"+line)
+              for label in sorted(set(re.findall(r"(?:Q4[1-5]|Q39|FINANCE|HOLDING|SHARED|COMMITTED|FACTORY|DISTRIBUTOR|CUSTOMER)_[A-Z0-9_]+",s))):print("Q45_ASSERTION="+label)
               for k in ("AssertionError","TypeError","ValueError","KeyError","AttributeError","ModuleNotFoundError","ImportError","RuntimeError","SyntaxError","StopIteration"):
-                  if re.search(r"^"+k+r"[:\n]",s,re.M):print("Q44_ERROR_TYPE="+k)
+                  if re.search(r"^"+k+r"[:\n]",s,re.M):print("Q45_ERROR_TYPE="+k)
           PY
           exit 1' ERR
-          stage=archive42
-          python - "$root/originals" "$p/q42.json" <<'PY'
-          import json,sys
-          from pathlib import Path
-          root=Path(sys.argv[1]);a=json.loads((root/'QUALIFICATION_42_NATIVE.json').read_text())
-          assert a['runner']['status']=='SUCCESS'
-          a['rows']=[x for name in a['rowFiles'] for x in json.loads((root/name).read_text())]
-          assert len(a['rows'])==2944
-          Path(sys.argv[2]).write_text(json.dumps(a,separators=(',',':')))
-          PY
-          node "$root/l2/verify_joint_lot_finance_report.mjs" "$p/q42.json" > "$p/q42-audit.json" 2> "$p/q42.err"
-          python - "$p/q42.json" "$p/q42-audit.json" <<'PY'
-          import json,sys
-          from pathlib import Path
-          a,b=[json.loads(Path(x).read_text()) for x in sys.argv[1:]]
-          assert a['summaries']==b['summaries'] and a['contracts']==b['contracts']
-          print('Q42_ARCHIVE=PASS')
-          PY
-          rm "$p/q42.json"
-          stage=archive43
-          node "$root/l2/diagnose_joint_finance_bounds.mjs" > "$p/q43.json" 2> "$p/q43.err"
-          python - "$p/q43.json" "$root/originals/Q43_JOINT_FINANCE_BOUNDS.json" <<'PY'
-          import json,sys
-          from pathlib import Path
-          a,b=[json.loads(Path(x).read_text()) for x in sys.argv[1:]]
-          assert a==b
-          print('Q43_ARCHIVE=PASS')
-          PY
           stage=preflight
-          python -m py_compile "$root/l2/q44_plan.py" "$root/l2/test_q44_plan.py" "$root/l2/verify_joint_order_payment_plan.py" 2> "$p/compile.err"
-          node --check "$root/l2/verify_q44_order_payment_report.mjs" 2> "$p/node-check.err"
-          python "$root/l2/test_q44_plan.py" > "$p/local-test.log" 2> "$p/local-test.err"
+          python -m py_compile "$root/l2/q45_dispatch.py" "$root/l2/test_q45_dispatch.py" "$root/l2/verify_dispatch_timing.py" 2> "$p/compile.err"
+          node --check "$root/l2/verify_q45_dispatch_report.mjs" 2> "$p/node-check.err"
+          python "$root/l2/test_q45_dispatch.py" > "$p/local-test.log" 2> "$p/local-test.err"
           cat "$p/local-test.log"
           stage=smoke
-          python "$root/l2/verify_joint_order_payment_plan.py" --smoke > "$p/smoke.log" 2> "$p/smoke.err"
-          grep -Fx Q44_SMOKE=PASS "$p/smoke.log"
+          python "$root/l2/verify_dispatch_timing.py" --smoke > "$p/smoke.log" 2> "$p/smoke.err"
+          grep -Fx Q45_SMOKE=PASS "$p/smoke.log"
           for trial in 1 2; do
             stage=native-$trial
-            python "$root/l2/verify_joint_order_payment_plan.py" > "$p/result-$trial.json" 2> "$p/native-$trial.err"
+            python "$root/l2/verify_dispatch_timing.py" > "$p/result-$trial.json" 2> "$p/native-$trial.err"
             stage=audit-$trial
-            node "$root/l2/verify_q44_order_payment_report.mjs" "$p/result-$trial.json" > "$p/audit-$trial.json" 2> "$p/audit-$trial.err"
-            echo Q44_TRIAL=$trial
+            node "$root/l2/verify_q45_dispatch_report.mjs" "$p/result-$trial.json" > "$p/audit-$trial.json" 2> "$p/audit-$trial.err"
+            echo Q45_TRIAL=$trial
           done
           stage=repeat
           cmp -s "$p/result-1.json" "$p/result-2.json"
@@ -167,37 +139,32 @@ jobs:
           from pathlib import Path
           p=Path(sys.argv[1]);raw=(p/'result-1.json').read_bytes()
           d=json.loads(raw);a=json.loads((p/'audit-1.json').read_text())
-          assert d['scope']=='E48_NATIVE_JOINT_ORDER_PAYMENT_PLAN'
-          assert [d[k] for k in ('physicalRuns','snapshots','q42Controls','futureControls','zeroControls')]==[3520,211200,512,440,512]
-          assert a['scope']=='Q44_INDEPENDENT_REPORT'
-          assert [a[k] for k in ('rows','referenceRows','controls','zeros','prefixes')]==[2048,2944,512,512,256]
-          def aggregate(rows,fields):
-              return {k:sum(x[k] for x in rows) for k in fields}
+          fields=('physicalRuns','snapshots','q44ArchiveRows','nativeControls','futureControls','dispatchReviews')
+          assert d['scope']=='E49_NATIVE_DISPATCH_TIMING'
+          assert [d[k] for k in fields]==[896,53760,128,128,112,46080]
+          assert a['scope']=='Q45_INDEPENDENT_DISPATCH_REPORT'
+          assert [a[k] for k in ('rows','dispatchReviews','archiveRows','nativeControls','prefixes','summaryCount','contractCount')]==[768,46080,128,128,112,96,32]
+          def agg(rows,fields):return {k:sum(x[k] for x in rows) for k in fields}
           result=[]
-          for cohort in ('q42_exposed','q44_new'):
+          for cohort in ('q44_exposed','q45_new'):
               for mode in ('base','both'):
                   for arm in ('standalone','coordination'):
-                      for policy in ('control','position','payment','combined'):
-                          for limit in (0,2000):
-                              rr=[x for x in d['summaries'] if (x['cohort'],x['mode'],x['arm'],x['policy'],x['limit'])==(cohort,mode,arm,policy,limit)]
-                              bb=[x for x in a['binding'] if (x['cohort'],x['mode'],x['arm'],x['policy'],x['limit'])==(cohort,mode,arm,policy,limit)]
-                              assert len(rr)==len(bb)==4
-                              result.append(dict(cohort=cohort,mode=mode,arm=arm,policy=policy,limit=limit,
-                                  **aggregate(rr,('safe','active','factoryReviews','capped','plannedPayments','protectedPayments')),
-                                  **aggregate(bb,('positionBinding','paymentBinding')),
-                                  metrics=aggregate([x['metrics'] for x in rr],rr[0]['metrics']),
-                                  delta=aggregate([x['delta'] for x in rr],rr[0]['delta'])))
-          contracts={k:dict(qualified=sum(x[k]['qualified'] for x in d['contracts']),
-                    hindsightStrict=[sum(x[k]['hindsightStrict'][i] for x in d['contracts']) for i in (0,1)]) for k in ('original','allQ42')}
-          report=dict(scope=d['scope'],sourceRevision='f14bf7feaf71207e8680c10f9c4df6e23c95ffa9',
-                    nativeSha256=hashlib.sha256(raw).hexdigest(),counts={k:d[k] for k in ('physicalRuns','snapshots','q42Controls','futureControls','zeroControls')},
-                    audit={k:a[k] for k in ('reviews','positionBinding','paymentBinding','qualifiedOriginal','qualifiedAllQ42')},
-                    contracts=contracts,aggregates=result)
+                      for policy in ('control','local','shared'):
+                          rr=[x for x in d['summaries'] if (x['cohort'],x['mode'],x['arm'],x['policy'])==(cohort,mode,arm,policy)]
+                          assert len(rr)==4
+                          result.append(dict(cohort=cohort,mode=mode,arm=arm,policy=policy,
+                              **agg(rr,('safe','ordinary','opportunities','earlyRequested','earlyAdmitted','earlyUnits','earlyBelowMarginFloor','informationReads','refusedByReadiness')),
+                              metrics=agg([x['metrics'] for x in rr],rr[0]['metrics']),
+                              delta=agg([x['delta'] for x in rr],rr[0]['delta'])))
+          contracts={policy:dict(qualified=sum(x['restrictedNoCredit']['qualified'] for x in d['contracts'] if x['policy']==policy),
+                    hindsightStrict=[sum(x['restrictedNoCredit']['hindsightStrict'][i] for x in d['contracts'] if x['policy']==policy) for i in (0,1)]) for policy in ('local','shared')}
+          report=dict(scope=d['scope'],sourceRevision='37b0e5e0c4be0f890239e7636d26f22e840526a8',nativeSha256=hashlib.sha256(raw).hexdigest(),
+                    counts={k:d[k] for k in fields},audit=a,contracts=contracts,aggregates=result)
           (p/'report.json').write_text(json.dumps(report,sort_keys=True,separators=(',',':')))
-          print('Q44_NATIVE=PASS')
-          print('Q44_AUDIT=PASS')
-          print('Q44_REPEAT=BYTE_IDENTICAL')
-          print('Q44_REPORT='+json.dumps(report,sort_keys=True,separators=(',',':')))
+          print('Q45_NATIVE=PASS')
+          print('Q45_AUDIT=PASS')
+          print('Q45_REPEAT=BYTE_IDENTICAL')
+          print('Q45_REPORT='+json.dumps(report,sort_keys=True,separators=(',',':')))
           PY
           rm "$p/result-2.json" "$p/audit-2.json"
       - name: Encrypt full results before upload
@@ -205,22 +172,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          p="$RUNNER_TEMP/q44-private"
+          p="$RUNNER_TEMP/q45-private"
           if ! test -d "$p"; then echo NO_PRIVATE_RESULT; exit 0; fi
-          mkdir -p "$RUNNER_TEMP/q44-export"
-          tar -C "$p" -czf "$RUNNER_TEMP/q44-result.tar.gz" .
-          openssl cms -encrypt -binary -aes-256-gcm -outform DER -in "$RUNNER_TEMP/q44-result.tar.gz" -out "$RUNNER_TEMP/q44-export/q44-result.cms" .github/ci-requests/q44-result-cert.pem
-          sha256sum "$RUNNER_TEMP/q44-export/q44-result.cms" | sed 's| .*/|  |' > "$RUNNER_TEMP/q44-export/SHA256SUMS"
-          echo Q44_ENCRYPTED=PASS
+          mkdir -p "$RUNNER_TEMP/q45-export"
+          tar -C "$p" -czf "$RUNNER_TEMP/q45-result.tar.gz" .
+          openssl cms -encrypt -binary -aes-256-gcm -outform DER -in "$RUNNER_TEMP/q45-result.tar.gz" -out "$RUNNER_TEMP/q45-export/q45-result.cms" .github/ci-requests/q44-result-cert.pem
+          sha256sum "$RUNNER_TEMP/q45-export/q45-result.cms" | sed 's| .*/|  |' > "$RUNNER_TEMP/q45-export/SHA256SUMS"
+          echo Q45_ENCRYPTED=PASS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: q44-research-encrypted
-          path: ${{ runner.temp }}/q44-export/
+          name: q45-research-encrypted
+          path: ${{ runner.temp }}/q45-export/
           if-no-files-found: ignore
           retention-days: 7
-      - name: Remove private checkout and temporary results
+      - name: Remove private checkout and results
         if: always()
         shell: bash
         run: |
-          rm -rf -- private-domain upstream "$RUNNER_TEMP/q44-private" "$RUNNER_TEMP/q44-export" "$RUNNER_TEMP/q44-result.tar.gz"
+          rm -rf -- private-domain upstream "$RUNNER_TEMP/q45-private" "$RUNNER_TEMP/q45-export" "$RUNNER_TEMP/q45-result.tar.gz"
