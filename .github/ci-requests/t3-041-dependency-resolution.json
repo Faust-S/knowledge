@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "t3-041-dependency-resolution",
+  "prepared_sha": "1aea006119b25dfca22eb15b7ddabfa90358f389",
+  "profile": "public-040-to-041-locks",
+  "revisions": {
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3"
+  }
+}
