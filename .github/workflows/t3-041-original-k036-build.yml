@@ -1,0 +1,137 @@
+name: T3 0.4.1 original Kernel dependency-only candidate build
+on:
+  push:
+    branches: ['ci/once/t3-041-original-k036-build/**']
+    paths: ['.github/ci-requests/t3-041-original-k036-build.json']
+permissions:
+  contents: read
+jobs:
+  host-package:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      npm_config_registry: https://registry.npmjs.org
+      npm_config_omit_lockfile_registry_resolved: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 5
+      - name: Verify exact public candidate and unchanged Host sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow t3-041-original-k036-build --profile public-041-original-k036-security-candidate --revision platform=3b40755fbd38e103ed9159d399388c5733c0a9b0 --revision originalT2=9c64951cd78411283e8a416641c36d71e169fc1d
+          test "$(git rev-parse HEAD^^)" = '3b40755fbd38e103ed9159d399388c5733c0a9b0'
+          git checkout --detach '3b40755fbd38e103ed9159d399388c5733c0a9b0'
+          git diff --exit-code 9055975a51109c7b01657c11b55859d9d8594388 HEAD -- packages/t3-core/src packages/t3-core/integration-sources packages/t3-core/package.json packages/t3-core/package-lock.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Compile exact already-qualified Host and check corrected package
+        working-directory: packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "c17349ecdc574f3e3b1898a5c7c1e7ded805fbdac720107ce927cfad04ed06b8  package-lock.json" | sha256sum -c -
+          npm ci --ignore-scripts --include=dev --no-audit --no-fund
+          node scripts/qualify-bli-inherited-host.mjs
+          echo "ff9f3d5d39049378ce6f528dc1e0b54d47a8eca0f5dcf923e99865f81df06955  package-lock.json" | sha256sum -c -
+          npm audit --include=dev --audit-level=info
+          npm audit --omit=dev --audit-level=info
+          node scripts/package-t3-portable-platform.mjs "$RUNNER_TEMP/host-package" '3b40755fbd38e103ed9159d399388c5733c0a9b0' "$GITHUB_RUN_ID"
+          mkdir "$RUNNER_TEMP/extracted"
+          unzip -q "$RUNNER_TEMP/host-package/platform-inputs.zip" -d "$RUNNER_TEMP/extracted"
+          (cd "$RUNNER_TEMP/extracted" && sha256sum --check --quiet t3-platform-inputs.sha256)
+          echo T3_041_PACKAGING_CORRECTION=PASS
+          echo T3_041_OLD_KERNEL_ARCHIVE_NOT_RETAINED
+  kernel-build:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      npm_config_registry: https://registry.npmjs.org
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+          path: public
+      - name: Verify explicit immutable public CI request
+        working-directory: public
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow t3-041-original-k036-build --profile public-041-original-k036-security-candidate --revision platform=3b40755fbd38e103ed9159d399388c5733c0a9b0 --revision originalT2=9c64951cd78411283e8a416641c36d71e169fc1d
+          test "$(git rev-parse HEAD^^)" = '3b40755fbd38e103ed9159d399388c5733c0a9b0'
+          git diff --exit-code '3b40755fbd38e103ed9159d399388c5733c0a9b0' HEAD -- packages/t3-core/qualified-runtime-source
+      - name: Read-only checkout original T2 for temporary qualification
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: '9c64951cd78411283e8a416641c36d71e169fc1d'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          fetch-depth: 1
+          path: original-t2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Reconstruct the exact original accepted Kernel without changing T2
+        working-directory: original-t2/t2/current/final-successor/canonical-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '9c64951cd78411283e8a416641c36d71e169fc1d'
+          {
+            npm run materialize:k035:atomic-successor -- ../canonical-source-inputs/k035-rc20/SOURCE_AUTHORITY.json ../../../.. "$RUNNER_TEMP/k035"
+            node scripts/materialize-k036-atomic-graph-qualified.mjs "$RUNNER_TEMP/k035" "$RUNNER_TEMP/k036"
+            node scripts/create-k036-import-time-candidate.mjs "$RUNNER_TEMP/k036" "$RUNNER_TEMP/k036-time"
+            node scripts/create-k036-same-store-history-candidate.mjs "$RUNNER_TEMP/k036-time" "$RUNNER_TEMP/k036-issue3"
+          } > "$RUNNER_TEMP/k036-materialize.log" 2>&1 || { echo K036_EXACT_SOURCE_MATERIALIZATION=FAIL; exit 1; }
+          echo K036_EXACT_SOURCE_MATERIALIZATION=PASS
+      - name: Apply only the audited dependency files and compile original Kernel
+        shell: bash
+        run: |
+          set -euo pipefail
+          script="$GITHUB_WORKSPACE/public/tools/ci/t3-041-original-k036-build.mjs"
+          root="$RUNNER_TEMP/k036-issue3"
+          node "$script" prepare "$root" "$GITHUB_WORKSPACE/public/packages/t3-core/qualified-runtime-source/k036-security-20261204"
+          cd "$root"
+          npm ci --ignore-scripts --include=dev --no-audit --no-fund > "$RUNNER_TEMP/k036-install.log" 2>&1 || { echo K036_INSTALL=FAIL; exit 1; }
+          echo K036_INSTALL=PASS
+          npm audit --include=dev --audit-level=info --json > "$RUNNER_TEMP/k036-audit-all.json" 2>&1 || { echo K036_FULL_AUDIT=FAIL; exit 1; }
+          npm audit --omit=dev --audit-level=info --json > "$RUNNER_TEMP/k036-audit-prod.json" 2>&1 || { echo K036_PRODUCTION_AUDIT=FAIL; exit 1; }
+          node --input-type=module -e 'import fs from "node:fs";for(const n of ["all","prod"]){const r=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/k036-audit-"+n+".json"));if(r.error||r.metadata?.vulnerabilities?.total!==0)process.exit(1);console.log("K036_AUDIT_"+n.toUpperCase()+"=0")}'
+          npm run typecheck > "$RUNNER_TEMP/k036-typecheck.log" 2>&1 || { echo K036_TYPECHECK=FAIL; grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/k036-typecheck.log" | sort | uniq -c || true; exit 1; }
+          echo K036_TYPECHECK=PASS
+          npm run build > "$RUNNER_TEMP/k036-build.log" 2>&1 || { echo K036_BUILD=FAIL; grep -oE 'error TS[0-9]+|Error: [A-Z][A-Z0-9_]+' "$RUNNER_TEMP/k036-build.log" | sort | uniq -c || true; exit 1; }
+          echo K036_BUILD=PASS
+          node "$script" verify "$root"
+      - name: Existing original Kernel validation, atomic graph and exchange regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/k036-issue3"
+          script="$GITHUB_WORKSPACE/public/tools/ci/t3-041-original-k036-build.mjs"
+          report="$RUNNER_TEMP/k036-security-tests.json"
+          set +e
+          node node_modules/vitest/vitest.mjs run --config vitest.config.ts --fileParallelism=false --reporter=json --outputFile="$report" tests/same-store-event-history.test.ts tests/import-commit-atomicity.test.ts tests/atomic-object-graph.test.ts tests/config-validator.test.ts tests/domain-config.test.ts tests/canonical-validator-parity.test.ts tests/schema-self-validation.test.ts tests/passport-validator.test.ts tests/capability-grant04-validation.test.ts tests/capability-negative-boundaries.test.ts tests/import-negative.test.ts tests/import-safety.test.ts tests/round-trip.test.ts tests/export.test.ts tests/workspace-lifecycle-export.test.ts > "$RUNNER_TEMP/k036-tests.log" 2>&1
+          code=$?
+          set -e
+          if test -s "$report"; then
+            node "$script" tests "$report"
+          else
+            echo K036_TEST_REPORT=UNAVAILABLE
+            exit 1
+          fi
+          test "$code" -eq 0
+          echo K036_SECURITY_CANDIDATE_SOURCE_BUILD_TESTS=PASS
+          echo K036_INDEPENDENT_BROWSER=NOT_RUN
+          echo K036_RELEASE=NOT_RELEASED
+      # Original private checkout, reconstructed source and build logs are
+      # never uploaded; this run records only public dependency metadata,
+      # test counts and hashes of the four existing public runtime resources.
