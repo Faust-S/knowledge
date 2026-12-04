@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d15-monograph-static",
+  "prepared_sha": "28902b011808d097a7410192763a2002220b9429",
+  "inputs": {
+    "site_sha": "7517f25ba3804d07e0ff6ffbe110634565f94041",
+    "science_sha": "1d3817b997755a1b0d106f0dd51fc1e2b2bbde4f",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Cumulative native and static qualification of fifteen doctoral articles; sanitized totals only."
+}
