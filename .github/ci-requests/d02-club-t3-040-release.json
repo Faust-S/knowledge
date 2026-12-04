@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-t3-040-release",
+  "prepared_sha": "a027da94b3fd08f7a6cf5c8775abb91b4de46f48",
+  "profile": "t3-041-club-042-tab-comparison-20261204",
+  "revisions": {
+    "site": "729938ece30789a2837e3442ebbebd32e2a83578",
+    "subject": "a992b934dde1dd23bbdadea532511c55f6d54394",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "bli": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
