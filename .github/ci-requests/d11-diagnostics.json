@@ -1,0 +1,11 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "3fd7f740dce837cb10c9b3c1ebb6b666d49a38c6",
+  "site": "cb7c8d8ecee2598b6da85003ec5147450f5020f3",
+  "subject": "6fa43dc0d40546fc9210f841b53b019147409e34",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_THEME_LEGAL_CANDIDATE",
+  "reason": "Qualify unified local theme persistence and draft legal pages after direct local theme tests; authorized private checkout and integrated build are unavailable locally."
+}
