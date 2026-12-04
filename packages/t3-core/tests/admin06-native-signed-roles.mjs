@@ -16,7 +16,7 @@ import {createOriginalKernelRegistryStatePort,prepareOriginalEmployeeRegistryRef
   originalEmployeeRegistryWorkspaceId} from '../src/t3/access/original-kernel-registry-state.mjs';
 import {createOriginalEmployeeEnrollmentOwner} from '../src/t3/access/original-employee-enrollment.mjs';
 import {createSubjectKernelBinding} from '../src/t3/subject-access-binding.mjs';
-import {readOriginalCompanyWorkspace,readOriginalCompanyTaskRecords,readOriginalCompanyManagementTaskWorkspace,
+import {readOriginalCompanyWorkspace,readOriginalCompanyTaskRecords,readOriginalCompanyManagementTaskWorkspace,readOriginalCompanyTaskMaterialSelection,
   companyWorkRecordKeyParts,companyWorkEventPayload,projectCompanyManagementQueue}
   from '../src/t3/company-workspace-readback.mjs';
 
@@ -668,6 +668,46 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
      assert.ok(!objectReads.includes(foreignObjectId)&&!objectReads.includes(otherRevisionObjectId));
      publicResult('ADMIN06_NATIVE_MANAGER_SCOPED_COLD_READBACK',true);
      manager.detachOriginalKernel();
+     if(process.env.IWXA_NATIVE_ROLE_TASK_MATERIAL_SOURCE==='1'){
+       phase('ORIGINAL_TASK_MATERIAL_SELECTION');
+       // Original Kernel source witness, not installed Agent document generation.
+       const base={schema:'IWXA_T3_ORIGINAL_COMPANY_WORK_RECORD/1',
+         organizationId:org,workspaceId:ws,executorId:target.recipientId,
+         taskId,taskRevisionId:signed.taskRevisionId,taskPackageSha256:signed.packageSha256,
+         mimeType:'text/plain',sourceKind:'ORIGINAL_COMPANY_WORKAREA'};
+       const put=async(kind,artifactId,text,scope={})=>{
+         const d={...base,kind,artifactId,text,sha256:sha(text),operationId:'operation:'+randomUUID(),...scope};
+         const token=sha(JSON.stringify(companyWorkRecordKeyParts(d))),objectId='company:work:'+token;
+         const receipt=await kernel.commitObjectGraph({workspace_id:ws,idempotency_key:token,
+           object:{object_id:objectId,schema_id:'iwxa.t3.company-work-record',schema_version:'1.0.0',data:d,base_revision:0},
+           event:{event_type:'iwxa.company.work-record.committed',payload:companyWorkEventPayload(d,objectId)}});
+         assert.equal(receipt.object.object_id,objectId);
+         return {objectId,choice:{kind,artifactId,sha256:d.sha256}};
+       };
+       const doc=await put('DOCUMENT','doc:technical','Technical manufacturing document M-241');
+       const history=await put('HISTORY','history:shift','Production shift history');
+       const unselected=await put('DRAFT','draft:unselected','Unselected draft');
+       const other=await put('DOCUMENT','doc:other','Unrelated work',{taskId:'task:other-'+randomUUID()});
+       const select={kernel:observedKernel,organizationId:org,workspaceId:ws,
+         executorId:base.executorId,taskId,taskRevisionId:base.taskRevisionId,
+         taskPackageSha256:base.taskPackageSha256,taskSha256:sha(task),materials:[doc.choice,history.choice]};
+       scopedOnly=true;objectReads.length=0;
+       const source=await readOriginalCompanyTaskMaterialSelection(select);
+       assert.equal(source.originalKernelReadback,true);assert.equal(source.signedReceiptVerified,false);
+       assert.ok(hash(source.selectionDigest));assert.equal(source.selected.length,2);
+       assert.deepEqual(new Set(objectReads),new Set([ownObjectId,doc.objectId,history.objectId]));
+       assert.ok(!objectReads.includes(unselected.objectId)&&!objectReads.includes(other.objectId));
+       for(const row of source.selected){
+         assert.deepEqual(row.evidence.object,(await kernel.getObject(ws,row.record.objectId)).object);
+         assert.equal(row.evidence.events[0].event_id,row.record.eventId);
+       }
+       objectReads.length=0;
+       await assert.rejects(readOriginalCompanyTaskMaterialSelection({...select,materials:[other.choice]}));
+       assert.deepEqual(objectReads,[]);
+       const same=await readOriginalCompanyTaskMaterialSelection({...select,materials:[history.choice,doc.choice]});
+       assert.equal(same.selectionDigest,source.selectionDigest);
+       publicResult('ADMIN06_NATIVE_ORIGINAL_TASK_MATERIAL_SOURCE',true);
+     }
    }
    if(realModel){
      phase('DELEGATED_MANAGER_RECEIVE_REAL_RESULT');

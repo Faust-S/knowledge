@@ -490,3 +490,18 @@ test('native material source refuses changed installed text, lost task/Host and 
    await assert.rejects(f.p.readTaskMaterialsForTransfer(f.x.input.materials));
  }
 });
+
+test('material source digest binds exact original evidence independent of property and selection order',async()=>{
+ const x=materialSelectionFixture(),first=await readOriginalCompanyTaskMaterialSelection(x.input);
+ x.doc.row.data=Object.fromEntries(Object.entries(x.doc.row.data).reverse());
+ x.doc.event.payload=Object.fromEntries(Object.entries(x.doc.event.payload).reverse());
+ const reorder=await readOriginalCompanyTaskMaterialSelection({...x.input,materials:[...x.input.materials].reverse()});
+ assert.equal(reorder.selectionDigest,first.selectionDigest);
+ x.doc.row.data.operationId='operation:changed';
+ x.doc.event.payload=companyWorkEventPayload(x.doc.row.data,x.doc.row.object_id);
+ const changed=await readOriginalCompanyTaskMaterialSelection(x.input);
+ assert.notEqual(changed.selectionDigest,first.selectionDigest);
+ x.f.events[0].event_id='evt:other-task-origin';
+ const differentTask=await readOriginalCompanyTaskMaterialSelection(x.input);
+ assert.notEqual(differentTask.selectionDigest,changed.selectionDigest);
+});

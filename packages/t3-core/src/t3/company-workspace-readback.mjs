@@ -324,14 +324,15 @@ export async function readOriginalCompanyTaskMaterialSelection({
     requireThat(!requested.has(objectId),code);
     requested.set(objectId,{kind,artifactId,sha256,token});
   }
-  await select('TASK',taskId,taskSha256);
-  for(const row of materials){
+  const selection=materials.map(row=>{
     requireThat(row&&typeof row==='object'&&!Array.isArray(row)&&
       Object.keys(row).sort().join(',')==='artifactId,kind,sha256'&&
       MATERIAL_KINDS.has(row.kind)&&id(row.artifactId)&&hex(row.sha256)&&
       !row.artifactId.startsWith('result-carrier:'),code);
-    await select(row.kind,row.artifactId,row.sha256);
-  }
+    return Object.freeze({kind:row.kind,artifactId:row.artifactId,sha256:row.sha256});
+  });
+  await select('TASK',taskId,taskSha256);
+  for(const row of selection)await select(row.kind,row.artifactId,row.sha256);
   const before=await kernel.getWorkspace(workspaceId);
   requireThat(before?.workspace_id===workspaceId&&before.deleted_at==null&&typeof before.updated_at==='string',code);
   const allEvents=await kernel.listEventsSince(workspaceId);
@@ -373,11 +374,15 @@ export async function readOriginalCompanyTaskMaterialSelection({
   }
   const after=await kernel.getWorkspace(workspaceId);
   requireThat(after?.workspace_id===workspaceId&&after.deleted_at==null&&after.updated_at===before.updated_at,code);
-  requireThat(task!==null&&selected.length===materials.length,code);
+  requireThat(task!==null&&selected.length===selection.length,code);
   selected.sort((a,b)=>a.record.objectId.localeCompare(b.record.objectId));
-  const selectionDigest=await sha256Text(JSON.stringify([
-    'IWXA_T3_COMPANY_TASK_MATERIAL_SOURCE/1',Object.values(identity),task.record.sha256,
-    selected.map(x=>[x.record.objectId,x.record.eventId,x.record.kind,x.record.artifactId,x.record.sha256])]));
+  // Bind complete original evidence; property ordering on the wire is immaterial.
+  const canonical=value=>JSON.stringify(value,(_key,v)=>
+    v&&typeof v==='object'&&!Array.isArray(v)?
+      Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+  const selectionDigest=await sha256Text(canonical([
+    'IWXA_T3_COMPANY_TASK_MATERIAL_SOURCE/1',identity,task.evidence,
+    selected.map(x=>x.evidence)]));
   return { ...identity,task,selected,selectionDigest,originalKernelReadback:true,
     signedReceiptVerified:false };
 }
