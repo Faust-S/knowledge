@@ -22,11 +22,11 @@ gate() {
 case "${1:-}" in
  source)
   test "$(git -C 'domain' rev-parse HEAD)" = 'a5f0901c903a5273fc6d01b0714cc42e78ab9580'
-test "$(git -C 'site' rev-parse HEAD)" = '85ac0b8cb795650566d299d7ea4c31da2ed80616'
+test "$(git -C 'site' rev-parse HEAD)" = 'cdb89130da8e422e341eff74daba050949f024c6'
 test "$(git -C 't3' rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
 test "$(git -C 'assistant' rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
 test "$(git -C 't2' rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
-  test "$(git -C site rev-parse HEAD^{tree})" = '514c34d442dde2b0e7d6ea3824799543ed4f424b'
+  test "$(git -C site rev-parse HEAD^{tree})" = '25f032aa8e1b5a62b6a850f0ca788c2ea8b6df20'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
   test "$(git -C t3 rev-parse HEAD:packages/t3-core/src)" = 'ea6458132b8068102d90c63e6d37b100eafd26dc'
   test "$(git -C d06-site rev-parse HEAD)" = '13aa40468b69d5da90dc793a11b9ed34b4726165'
@@ -195,8 +195,30 @@ PY
   static_security_status=0
   gate HOSTING_HEADERS npm run check:htaccess || static_security_status=1
   gate LOCAL_ENDPOINTS npm run check:no-localhost || static_security_status=1
-  if test "$static_security_status" -ne 0; then exit "$static_security_status"; fi
-  echo D08_NORMAL_BUILD_T3=PASS
+  # Keep the release blocked, but collect the existing independent browser and ZIP results.
+  if test "$static_security_status" -ne 0; then
+    echo D08_STATIC_RELEASE_GATES=FAIL
+    python - "$RUNNER_TEMP/d08-LOCAL_ENDPOINTS.log" <<'PY'
+import hashlib,json,re,sys
+from pathlib import Path
+for line in Path(sys.argv[1]).read_text(errors="replace").splitlines():
+    m=re.fullmatch(r"\s*-\s+([^:]+):\d+: ([^ ]+) in (\".*\")",line)
+    if not m: continue
+    path,token,raw=m.groups()
+    try: context=json.loads(raw)
+    except ValueError: continue
+    if not isinstance(context,str): continue
+    kind=("DEV_PORT" if re.fullmatch(r":(?:4173|4178|5173)",token)
+          else "URL" if "://" in token else "VITE" if token.lower()=="vite/client" else "HOST_LITERAL")
+    patterns={"URL_PARSER":r"\bnew\s+URL\s*\(", "NETWORK":r"\b(?:fetch|WebSocket|EventSource|sendBeacon|Request)\s*\(",
+              "HOSTNAME":r"\bhostname\b", "VALIDATOR":r"\b(?:refine|startsWith|endsWith|message)\b",
+              "ORIGIN":r"\borigin\b", "NUMERIC":r"(?<![A-Za-z0-9_])(?:4173|4178|5173)(?![A-Za-z0-9_])"}
+    hints=[name for name,pattern in patterns.items() if re.search(pattern,context)]
+    print("D08_LOCAL_ENDPOINT_CONTEXT path_sha256="+hashlib.sha256(path.encode()).hexdigest()+" token="+kind+" hints="+(",".join(hints) or "OTHER"))
+PY
+  else
+    echo D08_NORMAL_BUILD_T3=PASS
+  fi
   python - "$GITHUB_WORKSPACE/site/dist" <<'PY'
 from pathlib import Path
 import json,sys
@@ -210,7 +232,7 @@ print("D08_OFFLINE_DECLARED_FILES="+str(len(m["files"])))
 print("D08_PRODUCT_ACCEPTED=false")
 PY
   hosting_status=0
-  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head 85ac0b8cb795650566d299d7ea4c31da2ed80616 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || hosting_status=$?
+  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head cdb89130da8e422e341eff74daba050949f024c6 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || hosting_status=$?
   if test "$hosting_status" -eq 0; then
   python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY'
 import json,sys
@@ -277,6 +299,7 @@ else:
     if sys.argv[2]=="0": sys.exit(1)
 
 PY
+  if test "$static_security_status" -ne 0; then exit "$static_security_status"; fi
   if test "$shared_status" -ne 0; then exit "$shared_status"; fi
   if test "$hosting_status" -ne 0; then exit "$hosting_status"; fi
   exit "$browser_status"
