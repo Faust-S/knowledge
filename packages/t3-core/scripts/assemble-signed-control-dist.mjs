@@ -9,7 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {assertInstalledOriginalKernelArtifact,takeQualificationKernelCandidate,
   requireProtectedActivationSelection,verifyInstalledProtectedAgentDist}
   from './installed-kernel-selection.mjs';
-import {qualificationKernelCandidateFields,selectQualificationKernelCandidate,PROTECTED_HISTORY_CANDIDATE_ARTIFACT,UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT}
+import {qualificationKernelCandidateFields,selectQualificationKernelCandidate,PROTECTED_HISTORY_CANDIDATE_ARTIFACT,UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT,COMBINED_PROTECTED_SECURITY_CANDIDATE_ARTIFACT}
   from './installed-kernel-candidate.mjs';
 import {registerT3LocalInferenceService}
   from './register-t3-local-inference.mjs';
@@ -352,7 +352,7 @@ export function assembleSignedControlDist({
     fail('PROTECTED_HISTORY_AGENT_ONLY');
   const gate=requireProtectedActivationSelection(qualificationKernelCandidate,activation);
   const candidate=selectQualificationKernelCandidate(qualificationKernelCandidate);
-  const unifiedProtected=candidate?.artifactId===UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT;
+  const unifiedProtected=[UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT,COMBINED_PROTECTED_SECURITY_CANDIDATE_ARTIFACT].includes(candidate?.artifactId);
   const protectedHistory=unifiedProtected||candidate?.artifactId===PROTECTED_HISTORY_CANDIDATE_ARTIFACT||writeProtected;
   const agentProtected=protectedHistory&&installedOriginalAgentD6&&desktopAgentControlOnly&&!installedOriginalAdminD3&&!androidAgentAssets;
   const adminUnified=unifiedProtected&&installedOriginalAdminD3&&desktopAdminControlOnly&&!installedOriginalAgentD6&&!androidAgentAssets;

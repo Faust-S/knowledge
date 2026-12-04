@@ -165,6 +165,7 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
    =await importAt(t3Root,'interop/native-admin-d3.mjs');
  const {inspectReconciliationIwxa}=await importAt(t3Root,'reconciliation/contracts.mjs');
  const {originalWindowsEmployeeCandidate}=await importAt(t3Root,'interop/native-employee-d3.mjs');
+ const departmentContext=process.env.IWXA_NATIVE_ROLE_DEPARTMENT_CONTEXT==='1';
  const qualifySeat=process.env.IWXA_NATIVE_ROLE_CORPORATE_SEAT==='1';
  const realModel=process.env.IWXA_NATIVE_ROLE_REAL_MODEL==='1';
  const modelName=process.env.ADMIN06_NATIVE_REAL_MODEL_NAME??'qwen3:0.6b';
@@ -345,8 +346,21 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
        console.log('ADMIN06_NATIVE_ROLE_ABSENT_EVENT_FIELD='+key.toUpperCase());
    }
    phase('FINAL_MANAGER_INVITE_EXPORT');
+   const departmentPlan={units:[{id:'department:production',name:'Производственный отдел',members:[
+     {personId:staff.binding.employeePersonId,enrollmentId:staff.binding.enrollmentId,name:'Инженер'},
+     {personId:'person:unconfirmed',enrollmentId:'enroll:unconfirmed',name:'Не подключён'}]}]};
    const invitation=await action('d3EmployeeExportInvite',{...lead.binding,includeManagementRights:true,
-     expectedManagementRegistryDigest:active.registryDigest},leadInvite);
+     expectedManagementRegistryDigest:active.registryDigest,
+     ...(departmentContext?{managementDepartmentPlan:departmentPlan}:{})},leadInvite);
+   const plainInvite=departmentContext?join(workRoot,'manager-plain.iwxa'):null;
+   if(departmentContext){
+     assert.ok(hash(invitation.managementDepartmentContextDigest),'ADMIN06_NATIVE_MANAGER_DEPARTMENT_SIGNATURE_RECEIPT_REQUIRED');
+     const plain=await action('d3EmployeeExportInvite',{...lead.binding,includeManagementRights:true,
+       expectedManagementRegistryDigest:active.registryDigest},plainInvite);
+     assert.equal(plain.managementDepartmentContextDigest,undefined);
+     assert.equal(plain.managementRegistryDigest,invitation.managementRegistryDigest);
+     publicResult('ADMIN06_NATIVE_MANAGER_DEPARTMENT_INVITATION_EXPORTED',true);
+   }
    phase('FINAL_MANAGER_INVITE_VERIFY');
    assert.equal(invitation.originalSigned,true,'ADMIN06_NATIVE_ROLE_MANAGER_INVITE_NOT_SIGNED');
    assert.equal(invitation.managementRightsIncluded,true,'ADMIN06_NATIVE_ROLE_MANAGER_INVITE_RIGHTS_MISSING');
@@ -393,6 +407,24 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
    assert.equal(targets.rows[0].recipientId,staff.binding.employeePersonId);
    assert.equal(targets.rows[0].grantId,delegated.grantId);
    const target=targets.rows[0],taskId='task:admin06-'+randomUUID();
+   const verifyDepartments=async(page)=>{
+     const received=page.departmentContext;
+     const {digest}=await importAt(t3Root,'access-control/core.mjs');
+     assert.equal(received?.schema,'IWXA_T3_MANAGEMENT_DEPARTMENT_CONTEXT/1');
+     assert.equal(received.organizationId,org);assert.equal(received.workspaceId,ws);
+     assert.equal(received.personId,lead.binding.employeePersonId);
+     assert.equal(received.enrollmentId,lead.binding.enrollmentId);
+     assert.equal(received.assignmentGrantId,target.assignmentGrantId);
+     assert.deepEqual(received.units,[{id:'department:production',name:'Производственный отдел',
+       memberTotal:2,members:[{personId:staff.binding.employeePersonId,enrollmentId:staff.binding.enrollmentId,
+         name:'Инженер',grantId:delegated.grantId}]}]);
+     assert.equal(digest(received),invitation.managementDepartmentContextDigest);
+   };
+   if(departmentContext){
+     phase('MANAGER_DEPARTMENT_READBACK');
+     await verifyDepartments(targets);
+     publicResult('ADMIN06_NATIVE_MANAGER_DEPARTMENT_SIGNED_READBACK',true);
+   }else assert.equal(targets.departmentContext,undefined);
    const task=realModel?
      'Заказ М-241. Исходные данные смены: план 80 годных деталей; ОТК принял 58 деталей; 3 детали находятся на доработке и ещё не приняты; по складскому листу осталось 12 заготовок; срок обещанной поставки не подтверждён. Подготовь краткую записку руководителю на русском языке. Вначале отдельной строкой рассчитай остаток до плана: из 80 вычти 58 (учитывай только принятые ОТК детали, не прибавляй детали на доработке). Покажи числовое выражение и результат цифрами с единицей измерения. Затем отдельно укажи числом остаток заготовок и состояние подтверждения срока поставки. В конце предложи три конкретных действия для следующей смены. Не утверждай, что действия выполнены или материалы уже поступили. Включи вычисленный итог в поле summary результата, не ограничивайся повторением исходных данных.':
      'По заказу М-241 сверить 58 принятых деталей с планом 80. Подтвердить остаток 12 заготовок и срок поставки, подготовить записку руководителю. Не считать обещанную поставку фактом.';
@@ -478,6 +510,11 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
    }
    phase('MANAGER_COLD_READBACK');
    manager=openManager();managerAction=actionFor(manager,org);
+   if(departmentContext){
+     phase('MANAGER_DEPARTMENT_COLD');
+     await verifyDepartments(await managerAction('d3ManagementTaskTargets'));
+     publicResult('ADMIN06_NATIVE_MANAGER_DEPARTMENT_COLD',true);
+   }
    const read=await managerAction('d3ManagementTaskReadback',{taskId});
    assert.equal(read.originalReadback,true);
    assert.equal(read.taskText,task);assert.equal(read.packageSha256,signed.packageSha256);
@@ -716,6 +753,15 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
      }
    }
    await manager.close();manager=null;
+   if(departmentContext){
+     phase('MANAGER_DEPARTMENT_REFRESH_PLAIN');
+     manager=openManager(plainInvite);managerAction=actionFor(manager,org);
+     const refreshed=await managerAction('d3ManagementTaskTargets');
+     assert.equal(refreshed.departmentContext,undefined,'ADMIN06_NATIVE_MANAGER_DEPARTMENT_STALE_CONTEXT');
+     assert.equal(refreshed.total,1);assert.equal(refreshed.rows[0].grantId,delegated.grantId);
+     await manager.close();manager=null;
+     publicResult('ADMIN06_NATIVE_MANAGER_DEPARTMENT_PLAIN_REFRESH',true);
+   }
 
    phase('DIRECTOR_COLD_REGISTRY');
    director=openDirector();action=actionFor(director,org);

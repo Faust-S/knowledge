@@ -4,7 +4,7 @@ import {mkdtempSync,mkdirSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname,join} from 'node:path';
 import {BASE_KERNEL_ARTIFACT,CANDIDATE_KERNEL_ARTIFACT,selectQualificationKernelCandidate,
-  assertQualificationKernelCandidate,qualificationKernelCandidateFields,PROTECTED_HISTORY_CANDIDATE_ARTIFACT,UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT} from '../scripts/installed-kernel-candidate.mjs';
+  assertQualificationKernelCandidate,qualificationKernelCandidateFields,PROTECTED_HISTORY_CANDIDATE_ARTIFACT,UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT,COMBINED_PROTECTED_SECURITY_CANDIDATE_ARTIFACT} from '../scripts/installed-kernel-candidate.mjs';
 
 const center={GITHUB_ACTIONS:'true',RUNNER_ENVIRONMENT:'github-hosted',GITHUB_REPOSITORY:'Faust-S/Center',
   GITHUB_REF:'refs/heads/work/2026-11-24-corporate-installed-one-core'};
@@ -89,4 +89,20 @@ test('unified protected and corporate candidate keeps separate exact bytes and t
   }
   for(const env of [center,knowledge,{...scope,GITHUB_REPOSITORY:'Faust-S/T2'},{...scope,RUNNER_ENVIRONMENT:'self-hosted'}])
     assert.throws(()=>selectQualificationKernelCandidate(UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT,env),/DISPOSABLE_PUBLIC_QUALIFICATION_REQUIRED/);
+});
+
+test('combined security candidate is separate, immutable and restricted to its own disposable native qualification',()=>{
+  const scope={...knowledge,GITHUB_REF:'refs/heads/ci/once/admin06-combined-native/'+'a'.repeat(40)};
+  const pin=selectQualificationKernelCandidate(COMBINED_PROTECTED_SECURITY_CANDIDATE_ARTIFACT,scope);
+  assert.equal(pin.archiveSha256,'fe04ed17c7f7caf3354e3e576224b8693df2df699e22b83e30643c665375365e');
+  assert.deepEqual(pin.files,[{"path":"_iwxa/loader.js","sha256":"f38f9e716dab71b37b41d74864a55f69d064eacb85ed8a43adbd234376f30126"},{"path":"_iwxa/validator.js","sha256":"457fee8f254eb061b9184c5bfcaeb31a3348c8f8b9fc9eee4755eb6bab16eba9"},{"path":"_iwxa/current.json","sha256":"862e003a1b932e7ba20fa06a950404b4c565258e80c77365902b8e718847ee13"},{"path":"_iwxa/runtime/0.3.6/runtime.js","sha256":"0428bdfeade544f3c962cb2913f3c48c98f1069b4928130a2bd225afa80c823e"}]);
+  assert.equal(pin.releaseAccepted,false);assert.equal(pin.productionActivation,false);
+  assert.throws(()=>{pin.files[3].sha256='fake';},TypeError);
+  assert.equal(selectQualificationKernelCandidate(undefined,scope),null);
+  for(const env of [center,knowledge,{}, {...scope,GITHUB_REPOSITORY:'Faust-S/T2'},
+    {...scope,GITHUB_REF:'refs/heads/ci/once/kernel-protected-history-candidate/'+'b'.repeat(40)},
+    {...scope,GITHUB_REF:'refs/heads/ci/once/k036-protected-security-archive/'+'b'.repeat(40)},
+    {...scope,RUNNER_ENVIRONMENT:'self-hosted'}])
+    assert.throws(()=>selectQualificationKernelCandidate(COMBINED_PROTECTED_SECURITY_CANDIDATE_ARTIFACT,env),/DISPOSABLE_PUBLIC_QUALIFICATION_REQUIRED/);
+  assert.throws(()=>selectQualificationKernelCandidate(UNIFIED_PROTECTED_HISTORY_CANDIDATE_ARTIFACT,scope),/DISPOSABLE_PUBLIC_QUALIFICATION_REQUIRED/);
 });

@@ -98,9 +98,10 @@ def stage(base_archive, first, second, output, *, pinned_rebuild=False, unified=
                (repo == 'Faust-S/Center' and
                 re.fullmatch(r'refs/heads/ci/once/agent067-protected-history/[a-f0-9]{40}', ref)))
     if combined_security:
-        need(not unified and not pinned_rebuild, 'COMBINED_MODE')
+        need(not unified, 'COMBINED_MODE')
+        family = 'admin06-combined-native' if pinned_rebuild else 'k036-protected-security-archive'
         allowed = (repo == 'Faust-S/knowledge' and
-                   re.fullmatch(r'refs/heads/ci/once/k036-protected-security-archive/[a-f0-9]{40}', ref))
+                   re.fullmatch(r'refs/heads/ci/once/' + family + r'/[a-f0-9]{40}', ref))
     need(os.environ.get('GITHUB_ACTIONS') == 'true'
          and os.environ.get('RUNNER_ENVIRONMENT') == 'github-hosted' and allowed,
          'DISPOSABLE_RUNNER')
@@ -134,8 +135,9 @@ def stage(base_archive, first, second, output, *, pinned_rebuild=False, unified=
     need(not output.exists() and not output.is_symlink(), 'OUTPUT_EXISTS')
     output.mkdir(parents=False)
     identity_path = Path(__file__).with_name(
+        'protected-k036-combined-security-candidate-identity.json' if combined_security else
         'protected-k036-unified-candidate-identity.json' if unified else 'protected-k036-candidate-identity.json')
-    observed = json.loads(identity_path.read_text(encoding='utf-8')) if unified or pinned_rebuild else None
+    observed = json.loads(identity_path.read_text(encoding='utf-8')) if unified or pinned_rebuild or combined_security else None
     candidate_id = 'iwxa-kernel-k036-protected-history-20261129-candidate.2' if unified else CANDIDATE_ID
     source_pin = '2a85af7bb28c84eba3e2a69f4191707d3347c107' if unified else SOURCE_PIN
     identity = {
@@ -154,7 +156,7 @@ def stage(base_archive, first, second, output, *, pinned_rebuild=False, unified=
         identity.update(artifactId=candidate_id, sourceCommit=COMBINED_SECURITY_SOURCE_PIN,
                         dependencySourceCommit=COMBINED_SECURITY_DEPENDENCY_SOURCE,
                         priorSourceQualificationRun=47329201071)
-    if unified or pinned_rebuild:
+    if unified or pinned_rebuild or combined_security:
         need(all(observed.get(key) == value for key, value in identity.items()), 'PINNED_REBUILD_MISMATCH')
         identity = {**observed, **({'pinnedRebuildVerified': True} if pinned_rebuild else {})}
     (output / (candidate_id + '.zip')).write_bytes(candidate)
