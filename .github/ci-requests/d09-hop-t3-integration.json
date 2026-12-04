@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "12868049b83c3b5333bd5ab4758587d008656160",
+  "profile": "hop-042-mixed-color-placement-detail-2026-12-04",
+  "revisions": {
+    "site": "35cb104af65d1447019e941805d63c117f92ec3e",
+    "subject": "ffe412d62f364d5641cc9297d8b3f0ed794f0412",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
