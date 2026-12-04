@@ -1,0 +1,71 @@
+name: Original Agent company document selection and workbench
+on:
+  push:
+    branches: ['ci/once/admin06-agent-document-workbench/cacf735d5e171b74916c88407eab4611c528fb7e']
+    paths: ['.github/ci-requests/admin06-agent-document-workbench.json']
+permissions:
+  contents: read
+jobs:
+  agent-source:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify exact qualification request
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$GITHUB_REF" = refs/heads/ci/once/admin06-agent-document-workbench/cacf735d5e171b74916c88407eab4611c528fb7e
+          test "$(git rev-parse HEAD^)" = 7da7085f78b7ca927daebb13311c3401090b74fb
+          python -c 'import json; q=json.load(open(".github/ci-requests/admin06-agent-document-workbench.json")); assert q=={"agent":"cacf735d5e171b74916c88407eab4611c528fb7e","publish":False}'
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-personal-agent
+          ref: 'cacf735d5e171b74916c88407eab4611c528fb7e'
+          path: private-agent
+          token: ${{ secrets.AGENT || secrets.DOMEN || secrets.T3 }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Qualify exact Agent source
+        working-directory: private-agent
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = cacf735d5e171b74916c88407eab4611c528fb7e
+          python -m pip install -r requirements.txt > "$RUNNER_TEMP/admin06-private-deps.log" 2>&1
+          python -m py_compile runtime/t3_company_saved_document.py runtime/t3_original_employee_port.py cells/interaction_surface.py
+          node --check runtime/t3_original_employee_worker.mjs > "$RUNNER_TEMP/admin06-private-syntax.log" 2>&1
+          set +e
+          python -m unittest tests.test_agent06_company_saved_document_route tests.test_agent06_company_original_core_result tests.test_agent06_corporate_t3_employee tests.test_agent06_original_t3_result_owner tests.test_t3_result_projection > "$RUNNER_TEMP/admin06-private-tests.log" 2>&1
+          rc=$?
+          set -e
+          grep -E '^Ran [0-9]+ tests? in [0-9.]+s$|^OK( \(skipped=[0-9]+\))?$|^FAILED \([A-Za-z0-9=, ]+\)$' "$RUNNER_TEMP/admin06-private-tests.log" || true
+          rm -f "$RUNNER_TEMP/admin06-private-"*.log
+          test "$rc" = 0
+          echo ADMIN06_AGENT_DOCUMENT_ROUTE_SOURCE=PASS
+      - name: Exact desktop regression and core-only build
+        working-directory: private-agent/desktop
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/admin06-desktop-deps.log" 2>&1
+          set +e
+          npm test > "$RUNNER_TEMP/admin06-desktop-tests.log" 2>&1
+          tests=$?
+          npm run build:core > "$RUNNER_TEMP/admin06-desktop-build.log" 2>&1
+          build=$?
+          set -e
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/admin06-desktop-tests.log" || true
+          grep -E 'error TS[0-9]+:' "$RUNNER_TEMP/admin06-desktop-build.log" | sed -E 's/^.*error (TS[0-9]+):.*$/\1/' | sort | uniq -c || true
+          rm -f "$RUNNER_TEMP/admin06-desktop-"*.log
+          test "$tests" = 0
+          test "$build" = 0
+          echo ADMIN06_AGENT_DOCUMENT_DESKTOP=PASS
