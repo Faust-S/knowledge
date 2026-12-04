@@ -1,0 +1,205 @@
+name: AKIS whole economy native qualification
+on:
+  push:
+    branches: ['ci/once/akis-whole-economy-native/*']
+    paths: ['.github/ci-requests/akis-whole-economy-native.json']
+permissions:
+  contents: read
+concurrency:
+  group: akis-whole-economy-native
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact one-time request
+        run: |
+          python - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          path='.github/ci-requests/akis-whole-economy-native.json'
+          parent=subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()
+          expected={'kind':'AKIS_WHOLE_ECONOMY_NATIVE_ONCE/1','prepared':parent,'source':'827b7124df34258cc4d05785aabb7713706b3fc1','scope':'native-regression-read-only-raw-byte-integrity'}
+          assert json.loads(Path(path).read_text(encoding='utf-8'))==expected
+          assert os.environ['GITHUB_REF_NAME']=='ci/once/akis-whole-economy-native/'+parent
+          assert subprocess.check_output(['git','diff','--name-status','HEAD^','HEAD'],text=True).splitlines()==['A\t'+path]
+          print('REQUEST=PASS')
+          PY
+      - name: Verify existing authorized scientific read scope
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        run: |
+          test -n "$GH_TOKEN" || { echo SCIENCE_READ=UNAVAILABLE; exit 1; }
+          actual="$(gh api repos/Faust-S/iwxa/commits/827b7124df34258cc4d05785aabb7713706b3fc1 --jq '.sha' 2>/dev/null)" || { echo SCIENCE_READ=UNAVAILABLE; exit 1; }
+          test "$actual" = '827b7124df34258cc4d05785aabb7713706b3fc1' || { echo SCIENCE_READ=PIN_MISMATCH; exit 1; }
+          echo SCIENCE_READ=PASS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa
+          ref: 827b7124df34258cc4d05785aabb7713706b3fc1
+          token: ${{ secrets.DOMEN }}
+          path: private-science
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify pinned raw tracked bytes before dependencies
+        working-directory: private-science
+        run: |
+          mkdir -p "$RUNNER_TEMP/akis-native"
+          cat > "$RUNNER_TEMP/akis-native/guard.py" <<'PY'
+          import hashlib
+          import json
+          import os
+          import stat
+          import subprocess
+          import sys
+          from pathlib import Path
+          
+          
+          def git(*args):
+              return subprocess.check_output(['git', *args], stderr=subprocess.DEVNULL)
+          
+          
+          def inventory(expected):
+              head = git('rev-parse', 'HEAD').decode('ascii').strip()
+              if head != expected:
+                  raise ValueError('HEAD_MISMATCH')
+              tree = {}
+              for entry in git('ls-tree', '-r', '-z', 'HEAD').split(b'\0'):
+                  if not entry:
+                      continue
+                  meta, name = entry.split(b'\t', 1)
+                  mode, kind, oid = meta.split()
+                  if kind != b'blob' or mode not in (b'100644', b'100755'):
+                      raise ValueError('UNSUPPORTED_TRACKED_KIND')
+                  tree[name] = (mode, oid)
+              index = {}
+              for entry in git('ls-files', '--stage', '-z').split(b'\0'):
+                  if not entry:
+                      continue
+                  meta, name = entry.split(b'\t', 1)
+                  mode, oid, stage = meta.split()
+                  if stage != b'0' or name in index:
+                      raise ValueError('INDEX_CONFLICT')
+                  index[name] = (mode, oid)
+              if not tree or tree != index:
+                  raise ValueError('INDEX_MISMATCH')
+              rows = {}
+              for name, (mode, oid) in sorted(tree.items()):
+                  path = Path(os.fsdecode(name))
+                  st = path.lstat()
+                  if not stat.S_ISREG(st.st_mode) or bool(st.st_mode & stat.S_IXUSR) != (mode == b'100755'):
+                      raise ValueError('TRACKED_TYPE_OR_MODE')
+                  data = path.read_bytes()
+                  blob = hashlib.sha1(b'blob ' + str(len(data)).encode('ascii') + b'\0' + data).hexdigest()
+                  if blob != oid.decode('ascii'):
+                      raise ValueError('TRACKED_BLOB_MISMATCH')
+                  rows[os.fsdecode(name)] = [mode.decode('ascii'), oid.decode('ascii'), len(data), hashlib.sha256(data).hexdigest(), stat.S_IMODE(st.st_mode)]
+              return {'head': head, 'files': rows}
+          
+          
+          def main():
+              phase, expected, location = sys.argv[1:]
+              try:
+                  current = inventory(expected)
+                  path = Path(location)
+                  if phase == 'before':
+                      with path.open('x', encoding='utf-8') as out:
+                          json.dump(current, out, sort_keys=True, separators=(',', ':'))
+                  elif phase == 'after':
+                      if current != json.loads(path.read_text(encoding='utf-8')):
+                          raise ValueError('SNAPSHOT_MISMATCH')
+                  else:
+                      raise ValueError('PHASE')
+              except (ValueError, OSError, subprocess.SubprocessError, TypeError):
+                  print('TRACKED_BYTES_' + phase.upper() + '=FAIL', flush=True)
+                  return 1
+              print('TRACKED_FILES_' + phase.upper() + '=' + str(len(current['files'])), flush=True)
+              print('TRACKED_BYTES_' + phase.upper() + '=PASS', flush=True)
+              return 0
+          
+          
+          if __name__ == '__main__':
+              raise SystemExit(main())
+          PY
+          python "$RUNNER_TEMP/akis-native/guard.py" before '827b7124df34258cc4d05785aabb7713706b3fc1' "$RUNNER_TEMP/akis-native/tracked-before.json"
+      - name: Install original dependencies
+        working-directory: private-science
+        run: |
+          mkdir -p "$RUNNER_TEMP/akis-native"
+          python -m pip install --disable-pip-version-check pytest==9.0.2 -r research/akis/qualitative_mesa/requirements.txt >"$RUNNER_TEMP/akis-native/install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
+          python -c 'from importlib.metadata import version; assert version("mesa")=="3.5.2"; print("MESA_3_5_2=PASS")'
+      - name: Execute original financial regression
+        working-directory: private-science
+        run: |
+          python - <<'PY'
+          import hashlib,os,subprocess,sys,xml.etree.ElementTree as ET
+          from pathlib import Path
+          temp=Path(os.environ['RUNNER_TEMP'])/'akis-native'
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='827b7124df34258cc4d05785aabb7713706b3fc1'
+          tests=sorted(Path('theory/synthesis').glob('test_whole_economy*.py'))
+          print('TEST_FILES='+str(len(tests)),flush=True)
+          if len(tests)!=27:raise SystemExit(1)
+          xml=temp/'result.xml'
+          plugin=temp/'akis_native_probe.py'
+          plugin.write_text("""import hashlib, pathlib
+          import pytest
+          @pytest.hookimpl(hookwrapper=True)
+          def pytest_runtest_makereport(item, call):
+              outcome=yield
+              report=outcome.get_result()
+              if not report.failed or call.excinfo is None:return
+              token=hashlib.sha256(item.nodeid.encode()).hexdigest()[:16]
+              entries=call.excinfo.traceback
+              typ=call.excinfo.type.__name__
+              if typ not in ('AssertionError','ValueError','TypeError','KeyError','AttributeError','NameError','IndexError','ImportError','ModuleNotFoundError','ZeroDivisionError','RuntimeError'):typ='Other'
+              lines=[]
+              for frame in entries:
+                  path=pathlib.Path(str(frame.path))
+                  name=path.name
+                  if name=='whole_economy_projection.py' or name.startswith('test_whole_economy'):
+                      label='MODEL' if name=='whole_economy_projection.py' else 'TEST'
+                      lines.append(label+':'+str(frame.lineno+1))
+              print('DIAG='+token+' '+typ+' '+','.join(lines[-8:]),flush=True)
+          """,encoding='utf-8')
+          env={**os.environ,'PYTHONPATH':str(temp)+os.pathsep+os.getcwd()+os.pathsep+os.environ.get('PYTHONPATH','')}
+          log=temp/'test.log'
+          with log.open('w',encoding='utf-8') as out:
+              p=subprocess.run([sys.executable,'-m','pytest','-q','-s','--tb=no','-p','no:cacheprovider','-p','akis_native_probe','--junitxml='+str(xml),*map(str,tests)],stdout=out,stderr=subprocess.STDOUT,env=env)
+          import re
+          for line in log.read_text(encoding='utf-8',errors='replace').splitlines():
+              for match in re.finditer(r'DIAG=[0-9a-f]{16} (?:AssertionError|ValueError|TypeError|KeyError|AttributeError|NameError|IndexError|ImportError|ModuleNotFoundError|ZeroDivisionError|RuntimeError|Other) (?:(?:MODEL|TEST):[0-9]+,?)*',line):
+                  print(match.group(0),flush=True)
+          if not xml.is_file():
+              print('NATIVE_REGRESSION=NO_REPORT',flush=True)
+              raise SystemExit(1)
+          root=ET.parse(xml).getroot()
+          suites=[root] if root.tag=='testsuite' else list(root.findall('testsuite'))
+          counts={k:sum(int(s.attrib.get(k,'0')) for s in suites) for k in ('tests','failures','errors','skipped')}
+          for k,v in counts.items():print('NATIVE_'+k.upper()+'='+str(v),flush=True)
+          print('NATIVE_PASSED='+str(counts['tests']-counts['failures']-counts['errors']-counts['skipped']),flush=True)
+          for test in root.iter('testcase'):
+              for kind in ('failure','error','skipped'):
+                  if test.find(kind) is not None:
+                      token=hashlib.sha256((test.attrib.get('classname','')+'::'+test.attrib.get('name','')).encode()).hexdigest()[:16]
+                      print('CASE_'+kind.upper()+'='+token,flush=True)
+          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','827b7124df34258cc4d05785aabb7713706b3fc1',str(temp/'tracked-before.json')]).returncode==0
+          print('TRACKED_SOURCE_UNCHANGED='+('PASS' if unchanged else 'FAIL'),flush=True)
+          ok=p.returncode==0 and counts['tests']>0 and not any(counts[k] for k in ('failures','errors','skipped')) and unchanged
+          print('NATIVE_REGRESSION='+('PASS' if ok else 'FAIL'),flush=True)
+          raise SystemExit(0 if ok else 1)
+          PY
+      - name: Remove temporary private checkout and diagnostics
+        if: always()
+        run: rm -rf -- private-science "$RUNNER_TEMP/akis-native"
+      # No private source, diagnostic messages or generated data are uploaded.
