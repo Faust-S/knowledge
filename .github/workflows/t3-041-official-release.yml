@@ -1,0 +1,109 @@
+name: T3 0.4.1 official stable publication only
+on:
+  push:
+    branches: ['ci/once/t3-041-official-release/**']
+    paths: ['.github/ci-requests/t3-041-official-release.json']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: t3-041-official-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: Faust-S/knowledge
+      TAG: t3-platform-v0.4.1
+      SOURCE: 'd055952b2fb56371dcf36559187d2afb9b70db89'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Validate exact publication request
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow t3-041-official-release --profile public-041-stable-publication-only --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
+          test "$(git rev-parse HEAD^^)" = "$SOURCE"
+          git checkout --detach "$SOURCE"
+      - uses: actions/download-artifact@v4
+        with:
+          name: iwxa-t3-041-stable-release-ready
+          run-id: 47304096596
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/stable
+      - name: Prepare unchanged official release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/stable"
+          sha256sum -c SHA256SUMS.txt
+          echo '26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172  platform-inputs.zip' | sha256sum -c -
+          python3 - <<'PY'
+          import json,hashlib,os
+          from pathlib import Path
+          from zipfile import ZipFile
+          p=Path('.')
+          r=json.loads((p/'candidate-receipt.json').read_text())
+          assert r['version']=='0.4.1' and r['sourceCommit']==os.environ['SOURCE']
+          assert r['status']=='TECHNOLOGY_QUALIFIED_DOMAIN_NOT_ACCEPTED'
+          assert r['originalKernelReleaseAccepted'] is True
+          assert r['kernelArtifact']=='iwxa-kernel-k036-security-20261204-qualified.1'
+          assert r['kernelArchiveSha256']=='3c7dbbb0fe4d2ee4ac24d4f90b9eccf3fd069ee2b8e708791bb92c94181f07cd'
+          assert r['acceptanceBasis']=='OWNER_DIRECTED_ENGINEERING_RELEASE'
+          assert r['independentBrowser']=='NOT_ACCEPTED_PARTIAL'
+          sha=lambda b: hashlib.sha256(b).hexdigest()
+          with ZipFile('platform-inputs.zip') as z:
+              m=z.read('t3-platform-inputs.json')
+              assert sha(m)==r['manifestSha256']
+              manifest=json.loads(m)
+              assert manifest['version']=='0.4.1'
+              assert manifest['sourceCommit']==r['sourceCommit']
+              assert len(manifest['files'])==162
+              assert len(z.namelist())==164
+              for row in manifest['files']:
+                  data=z.read(row['path'])
+                  assert len(data)==row['bytes'] and sha(data)==row['sha256']
+              for name in ['t3-platform-inputs.json','t3-platform-inputs.sha256']:
+                  (p/name).write_bytes(z.read(name))
+          delivery=json.loads((p/'acceptance-host-loopback-receipt.json').read_text())
+          assert delivery['staticHttpReadback']=='PASS'
+          assert delivery['sourceCommit']==r['sourceCommit']
+          assert delivery['archiveSha256']==r['archiveSha256']
+          assert delivery['origin']=='http://localhost:18444'
+          assert sha((p/'acceptance-host-loopback.zip').read_bytes())==delivery['deliveryArchiveSha256']
+          result={'schema':'IWXA_T3_041_STABLE_PROMOTION/1','version':'0.4.1','source':os.environ['SOURCE'],'engineeringQualification':'PASS','ownerDecision':'2026-12-04 approved stable engineering release','publicationRun':int(os.environ['GITHUB_RUN_ID']),'deliveryRun':47304096596,'deliveryArtifactId':15824762826,'hostTests':{'passed':2551,'total':2551,'run':47290910512},'kernelTests':{'passed':173,'total':173,'run':47292811013},'dependencyAudit':{'host':{'full':0,'production':0},'kernel':{'full':0,'production':0}},'compiledAssetsIdentical':61,'platformFiles':162,'independentCodex':'NOT_ACCEPTED_PARTIAL','independentReport':'https://github.com/Faust-S/T3/issues/4#issuecomment-7406635580','installedProductAccepted':False,'domainMigrationAutoAuthorized':False,'receipt':r}
+          (p/'qualification-result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          with (p/'SHA256SUMS.txt').open('w') as out:
+              for f in sorted(p.iterdir()):
+                  if f.is_file() and f.name!='SHA256SUMS.txt':out.write(sha(f.read_bytes())+'  '+f.name+'\n')
+          PY
+          sha256sum -c SHA256SUMS.txt
+          echo T3_041_OFFICIAL_ASSETS_VERIFIED
+      - name: Create and verify stable GitHub Release using the standard release route
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = t3-platform-v0.4.0
+          test "$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.tag_name=="t3-platform-v0.4.1") | .id')" = ''
+          test -z "$(git ls-remote --tags origin "refs/tags/$TAG")"
+          cd "$RUNNER_TEMP/stable"
+          gh release create "$TAG" ./* --repo "$GH_REPO" --target "$SOURCE" --title 'IWXA T3 0.4.1 | Исправление зависимостей' --draft --latest=false --notes-file RELEASE_NOTES_RU.md
+          gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.tag_name=="t3-platform-v0.4.1")' > "$RUNNER_TEMP/draft.json"
+          python3 - <<'PY'
+          import json,hashlib,os
+          from pathlib import Path
+          r=json.loads((Path(os.environ['RUNNER_TEMP'])/'draft.json').read_text())
+          assert r['draft'] and not r['prerelease'] and r['target_commitish']==os.environ['SOURCE']
+          assert {a['name']:a['digest'] for a in r['assets']}=={x.name:'sha256:'+hashlib.sha256(x.read_bytes()).hexdigest() for x in Path('.').iterdir() if x.is_file()}
+          PY
+          gh release edit "$TAG" --repo "$GH_REPO" --draft=false --latest=true
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" = "$SOURCE"
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = "$TAG"
+          gh api "repos/$GH_REPO/releases/tags/$TAG" --jq '{tag_name,target_commitish,draft,prerelease,html_url,assets:[.assets[]|{name,size,digest}]}'
+          echo T3_041_OFFICIAL_STABLE_PUBLISHED
