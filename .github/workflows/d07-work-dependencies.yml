@@ -2,9 +2,9 @@ name: D07 0.4.2 original T3 0.4.1 qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-042-t3-041-r1/6dd1724f4f246adc571b4816d8d0c6f374531175'
+      - 'ci/once/d07-042-t3-041-r2/4199422bf4d917b67bea8984c14efb10176a3226'
     paths:
-      - '.github/ci-requests/d07-042-t3-041-r1-6dd1724f.json'
+      - '.github/ci-requests/d07-042-t3-041-r2-4199422b.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-042-t3-041-r1-6dd1724f.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-042-t3-041-r2-4199422b.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-042-t3-041-r1-6dd1724f.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-042-t3-041-r2-4199422b.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.2 first qualification of original T3 0.4.1 and exact security-qualified K036","site":"6dd1724f4f246adc571b4816d8d0c6f374531175","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"effd6eb023fb7b9fa3232bcc36a3a8387b62b740","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"t3-041-migration-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.2 full repeat qualification with exact preview Kernel and complete test inventory","site":"4199422bf4d917b67bea8984c14efb10176a3226","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"1be3f3c04ad518435d5308a96c3539c69fd8790e","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"t3-041-migration-qualification","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 6dd1724f4f246adc571b4816d8d0c6f374531175
+          ref: 4199422bf4d917b67bea8984c14efb10176a3226
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -67,8 +67,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '6dd1724f4f246adc571b4816d8d0c6f374531175'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'effd6eb023fb7b9fa3232bcc36a3a8387b62b740'
+          test "$(git -C private/site rev-parse HEAD)" = '4199422bf4d917b67bea8984c14efb10176a3226'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '1be3f3c04ad518435d5308a96c3539c69fd8790e'
           test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
           python3 - <<'PY'
@@ -124,9 +124,9 @@ jobs:
           echo D07_CABINET_TEST_FILES=182
           printf '%s\n' "${selected[@]}" | sort > "$RUNNER_TEMP/d07-selected-tests.txt"
           find scripts/tests -maxdepth 1 -type f -name '*.test.mjs' | sort > "$RUNNER_TEMP/d07-all-tests.txt"
-          test "$(wc -l < "$RUNNER_TEMP/d07-all-tests.txt")" = 352
+          test "$(wc -l < "$RUNNER_TEMP/d07-all-tests.txt")" = 353
           test -z "$(comm -23 "$RUNNER_TEMP/d07-selected-tests.txt" "$RUNNER_TEMP/d07-all-tests.txt")"
-          echo D07_ALL_TEST_FILES=352
+          echo D07_ALL_TEST_FILES=353
           node --import tsx --test --test-concurrency=2 "${selected[@]}" > "$RUNNER_TEMP/d07-regression.log" 2>&1
           echo D07_TARGETED_REGRESSION=PASS
       - name: Report only targeted test counts and failure locations
@@ -711,7 +711,7 @@ jobs:
         run: |
           set -euo pipefail
           mapfile -t remaining < <(comm -23 "$RUNNER_TEMP/d07-all-tests.txt" "$RUNNER_TEMP/d07-selected-tests.txt")
-          test "${#remaining[@]}" = 170
+          test "${#remaining[@]}" = 171
           # Independently account for every file; do not infer product acceptance
           # from historical tests or execute a browser driver.
           python3 - <<'PY'
@@ -731,7 +731,7 @@ jobs:
               (root/('d07-extended-'+name+'.txt')).write_text(''.join(x+'\n' for x in rows))
               print('D07_EXTENDED_'+name.upper()+'_FILES='+str(len(rows)))
           for path in blocked: print('D07_EXTENDED_DRIVER_NOT_RUN='+path)
-          assert len(source)+len(html)+len(blocked)==170
+          assert len(source)+len(html)+len(blocked)==171
           PY
           # Execute in the same network-isolated environment used by ordinary
           # builds; local fixture servers still work on loopback.
@@ -742,7 +742,8 @@ jobs:
             mapfile -t paths < "$RUNNER_TEMP/d07-extended-$group.txt"
             if [ "${#paths[@]}" = 0 ]; then echo "D07_EXTENDED_$group=EMPTY"; continue; fi
             set +e
-            sudo unshare --net -- bash -c 'ip link set lo up && exec setpriv --reuid "$1" --regid "$2" --init-groups "${@:3}"' -- "$(id -u)" "$(id -g)" timeout 720s "$nodebin" --import tsx --test --test-concurrency=2 "${paths[@]}" > "$RUNNER_TEMP/d07-extended-$group.log" 2>&1
+            export D07_T3_TEST_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip"
+            sudo --preserve-env=D07_T3_TEST_ARCHIVE unshare --net -- bash -c 'ip link set lo up && exec setpriv --reuid "$1" --regid "$2" --init-groups "${@:3}"' -- "$(id -u)" "$(id -g)" timeout 720s "$nodebin" --import tsx --test --test-concurrency=2 "${paths[@]}" > "$RUNNER_TEMP/d07-extended-$group.log" 2>&1
             rc=$?
             set -e
             echo "D07_EXTENDED_$group""_EXIT=$rc"
