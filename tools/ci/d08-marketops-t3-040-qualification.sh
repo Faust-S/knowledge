@@ -22,13 +22,13 @@ gate() {
 case "${1:-}" in
  source)
   test "$(git -C 'domain' rev-parse HEAD)" = 'a5f0901c903a5273fc6d01b0714cc42e78ab9580'
-test "$(git -C 'site' rev-parse HEAD)" = 'b9a49569a6c3624f502846eb4ea50fa9c2e13726'
-test "$(git -C 't3' rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
+test "$(git -C 'site' rev-parse HEAD)" = 'f0b0b0239b8d39b637da01c6bbd308613f8f142b'
+test "$(git -C 't3' rev-parse HEAD)" = 'd055952b2fb56371dcf36559187d2afb9b70db89'
 test "$(git -C 'assistant' rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
 test "$(git -C 't2' rev-parse HEAD)" = '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
-  test "$(git -C site rev-parse HEAD^{tree})" = '6a8f051a5d7331184f725aa3915c7f2d91335c7b'
-  test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 'a47dcb97a932a9cc77b8870fdbba87bedd349ab3'
-  test "$(git -C t3 rev-parse HEAD:packages/t3-core/src)" = 'ea6458132b8068102d90c63e6d37b100eafd26dc'
+  test "$(git -C site rev-parse HEAD^{tree})" = '67a80812e2afa8f3aae7d8c9706e0dc76705c73f'
+  test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = '1c6172775013095b2b8c3a0197c48c029533c02a'
+  test "$(git -C t3 rev-parse HEAD:packages/t3-core/src)" = '62e1fb1d4459f8f0e5d21775bb389b0568f5b211'
   test "$(git -C d06-site rev-parse HEAD)" = '13aa40468b69d5da90dc793a11b9ed34b4726165'
   test "$(git -C d03-site rev-parse HEAD)" = '20786412752b27d899a307a93aef90d4ac665ab2'
   test "$(git -C d10-site rev-parse HEAD)" = 'e626f93f96e8545a0a9438faf2934687be1982c7'
@@ -182,7 +182,7 @@ PY
   if test "$shared_status" -ne 0; then unset D08_D05_PROJECT_ARCHIVE_OUTPUT; fi
   gate HOST npm run prepare:t3:host -- "$GITHUB_WORKSPACE/t3/packages/t3-core" "$RUNNER_TEMP/d08-host" "$archive" "$GITHUB_WORKSPACE/assistant"
   gate HOST_VERIFY npm run check:t3:host -- "$RUNNER_TEMP/d08-host"
-  gate KERNEL npm run prepare:t3:kernel -- "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-kernel"
+  gate KERNEL npm run prepare:t3:kernel -- "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-kernel" "$archive"
   gate RETAIN_INPUTS npm run retain:t3:inputs -- "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$archive"
   gate RETAIN_READBACK npm run check:t3:retained
   gate DIST npm run build
@@ -232,13 +232,13 @@ print("D08_OFFLINE_DECLARED_FILES="+str(len(m["files"])))
 print("D08_PRODUCT_ACCEPTED=false")
 PY
   hosting_status=0
-  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head b9a49569a6c3624f502846eb4ea50fa9c2e13726 --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || hosting_status=$?
+  gate HOSTING_ZIP python scripts/package-hosting.py --expected-head f0b0b0239b8d39b637da01c6bbd308613f8f142b --dist "$GITHUB_WORKSPACE/site/dist" --output "$RUNNER_TEMP/d08-hosting-qualification.zip" || hosting_status=$?
   if test "$hosting_status" -eq 0; then
   python - "$RUNNER_TEMP/d08-hosting-qualification.manifest.json" <<'PY'
 import json,sys
 from pathlib import Path
 m=json.loads(Path(sys.argv[1]).read_text())
-assert m["platform"]=="T3 0.4.0" and m["verified_zip_readback"] is True and m["upload_performed"] is False
+assert m["platform"]=="T3 0.4.1" and m["verified_zip_readback"] is True and m["upload_performed"] is False
 print("D08_HOSTING_ZIP_READBACK=PASS")
 print("D08_HOSTING_FILE_COUNT="+str(m["file_count"]))
 PY
