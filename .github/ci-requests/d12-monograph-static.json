@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "ecf0eb53b60abaf754d9f9cade0b20fdd9eb4c78",
+  "inputs": {
+    "site_sha": "7ae19300d8130f4051eb40c070100a0f69979720",
+    "science_sha": "2444c16f4a4832f651a6b89bfdd81c088b1d9b15",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Requalify DAK.03 after updating two pre-existing exact registry expectations; economic and scientific checks unchanged."
+}
