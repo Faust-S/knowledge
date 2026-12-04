@@ -1,4 +1,4 @@
-name: D11 research Q42 joint lot finance
+name: D11 research Q44 joint order payment planning
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -12,36 +12,34 @@ jobs:
   native:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 40
     env:
       PYTHONHASHSEED: '0'
       MPLBACKEND: Agg
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
+      DOMAIN_SHA: f14bf7feaf71207e8680c10f9c4df6e23c95ffa9
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
           fetch-depth: 2
           persist-credentials: false
-      - name: Validate exact one-shot request
+      - name: Validate one-shot request
         shell: bash
         run: |
           set -euo pipefail
           python - <<'PY'
-          import json, os, subprocess
+          import json,os,subprocess
           from pathlib import Path
           p='.github/ci-requests/d11-research-native.json'
-          def git(*args): return subprocess.check_output(['git',*args],text=True).strip()
-          sha=git('rev-parse','HEAD')
-          parents=git('rev-list','--parents','-n','1','HEAD').split()
+          def git(*a):return subprocess.check_output(['git',*a],text=True).strip()
+          sha=git('rev-parse','HEAD'); parents=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(parents)==2 and parents[0]==sha
-          parent=parents[1]
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='8a33620ec009b8a151878bf5fcf7735443685457',profile='Q42_NATIVE_JOINT_FINANCE',reason='Original public dependency unavailable locally')
+          parent=parents[1];event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha=os.environ['DOMAIN_SHA'],profile='Q44_NATIVE_ORDER_PAYMENT',reason='Original public dependency unavailable locally')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
-          event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-          assert event['before']==parent and event['after']==sha
-          assert not any(event[k] for k in ('created','deleted','forced'))
+          assert event['before']==parent and event['after']==sha and not any(event[k] for k in ('created','deleted','forced'))
           assert git('diff','--name-status',parent,sha)=='A\t'+p
           print('REQUEST=PASS')
           PY
@@ -52,13 +50,13 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          got=$(gh api "repos/Faust-S/advice-logistics/commits/8a33620ec009b8a151878bf5fcf7735443685457" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
-          test "$got" = "8a33620ec009b8a151878bf5fcf7735443685457" || exit 1
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/$DOMAIN_SHA" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "$DOMAIN_SHA"
           echo PRIVATE_READ=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: 8a33620ec009b8a151878bf5fcf7735443685457
+          ref: f14bf7feaf71207e8680c10f9c4df6e23c95ffa9
           token: ${{ secrets.DOMEN }}
           path: private-domain
           persist-credentials: false
@@ -68,204 +66,161 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
-      - name: Verify pinned public original and dependencies
+      - name: Verify source and install original runtime
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private-domain rev-parse HEAD)" = 8a33620ec009b8a151878bf5fcf7735443685457
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_supplynetpy_factory.py)" = 1872e272ee7f149e626b0f923b13d20a7f6cd6c2
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_d11_projection.mjs)" = 7c633bfe5b385e609cbea2e1c821b49d60ca3694
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/emit_factory_observations.py)" = 0d35decb8ea39f1267ea2ac7125d2b731b096293
-          test "$(git -C private-domain rev-parse HEAD:model/logistics/order-stock-control.mjs)" = b4818e08716ad68c3d35b04e8f90db4fd99f674f
-          test "$(git -C private-domain rev-parse HEAD:model/logistics/order-stock-observation.mjs)" = 005ed075401029a2a62b029f0fd346d3d4a3b1ef
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_cash_admission.py)" = 214d8d1777c14a24c33007a472b41e72485be61c
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_policy_tuning.py)" = 5ba2c570231d992f20f0de4c327cd76f374d46c9
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_resource_design.py)" = ac25a02313c0a6955756bebbfc2b664a849e99eb
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_adaptive_agents.py)" = 67ff5ca2c5908996792ff1392042233be73999ac
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_upstream_ppo.py)" = 4462332419c03577d3e6740cb086360a094fd540
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_ppo_report.mjs)" = 70f13451dbe9919442286e11acafa669973e3700
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_single_review_effects.py)" = 7377c90e30d0e1318bef2184809c3bb9452b5754
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_robust_rules.py)" = 264ab349e5f5045675fe65ad7c8549bd874d3576
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/select_factory_robust_rules.mjs)" = c97832447c8eddbebd96c1f1ffe0946d29982ab1
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q27_PREREGISTERED_RULES.json)" = 114090ac10c5cc5f2266de7e1de65af52bbcef9d
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_holding_cash.py)" = 1e7316b741e52125c50060a5875a5095e4d50276
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_working_capital.py)" = 2f4dcfe595c6431a84a0b93deabd39c2501570b6
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/QUALIFICATION_28_NATIVE.json)" = db4d2d6fde4d7480dd9871759aab11b946cc1f2a
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_revolving_finance.py)" = 019c0d2f1ef4403719b4f80fb770805d867fc362
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/QUALIFICATION_29_NATIVE.json)" = 74860aafdad2cbd15d97e646b634a8c965bb15e7
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_shared_position.py)" = 961db4637a89e8532168e490fe51c84ac1b2e81f
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/QUALIFICATION_30_NATIVE.json)" = bea17e528efbcb176ab5cc829912eda84f9fbda5
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_lot_diagnosis.py)" = f9022e97b0d450418a88196dc605cc51a93159df
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/QUALIFICATION_31_NATIVE.json)" = dec69dc508656708cf841c09424c657e39881ea3
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_matched_information.py)" = bf63c408c5b1728b4aa1e9ef930a6e6e5d05b11c
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/QUALIFICATION_32_NATIVE.json)" = 8d756ab4de0e917a0c6ebaa024c604dc2b5dd6f5
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_event_loss_diagnosis.py)" = 958fd6183d5b37cbe451eebb31859052894be7a5
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_event_loss_report.mjs)" = 6e279164a1c809aa30f39181f7435697092d169b
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/QUALIFICATION_33_NATIVE.json)" = ee94cc2d4e4d472333b14cf270199ed922e20203
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_partial_service.py)" = 6fab60b4b76351b249aa348d36afdd5283f693c7
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_partial_service_report.mjs)" = 30da5603adeba9079646d321799a243aea595c77
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/QUALIFICATION_34_NATIVE.json)" = 9872fd92e225ce7c85802598edb3c7ef207290de
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q34_WITNESSES_CONTEXT_1.json)" = 0527bdc1e70f6c26db58bfd89e5f51f444d87bd7
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q34_WITNESSES_CONTEXT_2.json)" = afa27b5cb5599aaa887e9a18897ce401cfd38b9c
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q34_WITNESSES_CONTEXT_3.json)" = bb3314626641ed8797998109946bac40f3656d1b
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q34_WITNESSES_CONTEXT_4.json)" = 110fb71c6292edb74390baae8694b24f5aa3884a
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_reliability_sensitivity.py)" = 4e412dce9cec62ab417b5cc7451f5b6790ccaed8
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_reliability_report.mjs)" = 96c49adbce3a3ff61b3ea890a7611715736b31f7
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/QUALIFICATION_35_NATIVE.json)" = b07ab5ea02517a3517011a1322ebb6bce1318696
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q35_ROWS_CONTEXT_1.json)" = 0c9d24924b65dd318ec7d4891244cae6b2e14826
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q35_ROWS_CONTEXT_2.json)" = 55f651fe997a589e4ed3ceccb660fcd9ecdb1f3a
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q35_ROWS_CONTEXT_3.json)" = 55ea8f925ad4d54c81a07d8474c3c3373027224b
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q35_ROWS_CONTEXT_4.json)" = d9c0fdec3154e343563610728a07b1ecff24dafd
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q36_ROWS_CONTEXT_1_NEW_REPLICATION.json)" = e9bd281c4a1ebd212b3754f3e7de6ad010b89211
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q36_ROWS_CONTEXT_1_Q35_DIAGNOSTIC.json)" = 970fa184035189af8d2e4403b513da3fd67b02d5
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q36_ROWS_CONTEXT_2_NEW_REPLICATION.json)" = fe06ac111c41c81c2f3105a6c10becc341d1e2ba
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q36_ROWS_CONTEXT_2_Q35_DIAGNOSTIC.json)" = 7350e5abc03d977c50772b84da0baaa7c2948bdb
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q36_ROWS_CONTEXT_3_NEW_REPLICATION.json)" = 69b9444557ace51d1806480e6e31983765072c48
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q36_ROWS_CONTEXT_3_Q35_DIAGNOSTIC.json)" = 42d6c4ed97ddd5eb84ab3c468ee772961c2a7074
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q36_ROWS_CONTEXT_4_NEW_REPLICATION.json)" = b3b11bfc82a05fd01e9ebc8826e0bab52b68f045
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q36_ROWS_CONTEXT_4_Q35_DIAGNOSTIC.json)" = 7f760041e1d228f347bb0d621642fe82d37ee5dd
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/QUALIFICATION_36_NATIVE.json)" = defe5e21307595eb342bb1648dd3d9016ea7b735
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_reliability_settlement_bounds.mjs)" = 0851a222877b3447e23b98697f0eed77c4b664c7
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q37_RELIABILITY_SETTLEMENT_DIAGNOSTIC.json)" = 4088e6046ce389d27388c4c9f9e849336c1e1fc7
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_reliability_finance.py)" = 6dca3678c95ed25af449e9708d34910b50b74b90
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_reliability_finance_report.mjs)" = cdfd4573a6f7fd8c75cc244f0bb1d8b4368636f7
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_LOCAL_FINANCE_AUDIT.json)" = 707c7949391ba62cecea4ea60e93fd3c4013d99b
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_1_Q35_DIAGNOSTIC.json)" = 809b352177d00a8102d854396d62130792cc0d62
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_1_Q36_EXPOSED.json)" = 9ea442bd37f5c05b1ec322448f98920d27d86f57
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_1_Q38_NEW.json)" = 33d361eeb4dd7bea705145c25ffd4dc407168815
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_2_Q35_DIAGNOSTIC.json)" = 6484f5bb47721f07bbc214125e5f6972b288e2d7
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_2_Q36_EXPOSED.json)" = 3865b6d6ac2117103e676836e31c6347f873abcb
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_2_Q38_NEW.json)" = 865bec7837053955d4099fdb45069a6a8765ddb7
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_3_Q35_DIAGNOSTIC.json)" = ce4378a9befddb3ee1ccc7e8c8699e7654efc221
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_3_Q36_EXPOSED.json)" = 8bc8c7b675cec5ddf223d0113eede97c184e58e4
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_3_Q38_NEW.json)" = 767f3be14b7a0c5272951ffdedb5699cf3b992ef
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_4_Q35_DIAGNOSTIC.json)" = c6cd69267d5b31c21ed58e75ece32eceb340f697
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_4_Q36_EXPOSED.json)" = 9ed09dd626b1faf5181d9d4324e9bdc9a5e52df8
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q38_ROWS_CONTEXT_4_Q38_NEW.json)" = 2c6e1d276026c30590623eace66fa94f7fdb847a
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/QUALIFICATION_38_NATIVE.json)" = e733ad8d4c98263bb3e20c992b0842aa044eb9c7
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_reliability_revolving.py)" = 3dea0d65ae9204c9f347aaed1f09271e66a038cf
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_factory_reliability_revolving_report.mjs)" = 281e7a462f1deba6c2651bac9f297896731a316c
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q39_LOCAL_REVOLVING_AUDIT.json)" = 6654c41c8dfd08432c5918b877e516372af13ba4
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q39_ROWS_CONTEXT_1_Q38_EXPOSED_BASE.json)" = fd9b7d5c62e315848e841f92e42d03f398fca9d3
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q39_ROWS_CONTEXT_1_Q38_EXPOSED_BOTH.json)" = b0e219996f5a392edff5a4bb44c99b55462c2b39
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q39_ROWS_CONTEXT_1_Q39_NEW_BASE.json)" = b5cebf581c40e51b8473abb54dbfb3ef8d8c424c
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q39_ROWS_CONTEXT_1_Q39_NEW_BOTH.json)" = 8c5cb235d4c599794e1d4406b5aa623ca658098b
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q39_ROWS_CONTEXT_2_Q38_EXPOSED_BASE.json)" = 3e1282234a9129e774efe8ccc534148a1461ab9e
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q39_ROWS_CONTEXT_2_Q38_EXPOSED_BOTH.json)" = 99da9208448a37c2eafa8e78ffdb951db829f7cb
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q39_ROWS_CONTEXT_2_Q39_NEW_BASE.json)" = 8b3d9f76dc9975822e20baaa48a618a31ea11df9
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q39_ROWS_CONTEXT_2_Q39_NEW_BOTH.json)" = 2a2981418f3af5582d6b675291aab72abfd2d282
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q39_ROWS_CONTEXT_3_Q38_EXPOSED_BASE.json)" = 96f72e48a003593177eeef53e5f916b043386dd2
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q39_ROWS_CONTEXT_3_Q38_EXPOSED_BOTH.json)" = 34036d1798a11713ee1b2461cdb0d6437dffa69f
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q39_ROWS_CONTEXT_3_Q39_NEW_BASE.json)" = 3e677b76f5f0350df7e3eb22a5842447156f7304
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q39_ROWS_CONTEXT_3_Q39_NEW_BOTH.json)" = cc2912f313d852dcbf83c148ee99872df0ebcf73
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q39_ROWS_CONTEXT_4_Q38_EXPOSED_BASE.json)" = 39682c1e37ecc498699e0cc60b12eee1db5643e9
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q39_ROWS_CONTEXT_4_Q38_EXPOSED_BOTH.json)" = d6dac8889e16711474be6dfc42b85e8df271c2fc
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q39_ROWS_CONTEXT_4_Q39_NEW_BASE.json)" = 00b8bf0d7d4791c40c7feda0551b853871ee80ad
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q39_ROWS_CONTEXT_4_Q39_NEW_BOTH.json)" = 143727513b46fd3dc420ce499857ba3227c988d4
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/QUALIFICATION_39_NATIVE.json)" = fc1678f5a22606ead8bed0063c9ee6229532ea09
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/diagnose_financed_order_economics.mjs)" = cb9e5b8d1b7fb5a7c263759d66f3b1f96b280ec0
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q40_FINANCED_ORDER_ECONOMICS.json)" = 8bef9c2daaae7130b91003e353609d1ff0b71b0a
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_financed_lot_screen.py)" = 0b37b516772f97f7690fac93cf9b97054341d42e
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_financed_lot_screen_report.mjs)" = 9ea0d8f421f8b67ecbdfa2db38ce58c0382eabd4
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q41_LOCAL_LOT_SCREEN_AUDIT.json)" = 653530e5afb010700acb7a9641f0db3ee9f49590
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_joint_lot_finance.py)" = 0a044ad9b61e9c2e764990bfd19b648e0d5a4782
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/verify_joint_lot_finance_report.mjs)" = 316dfaf3371e9dcdeed59bab3404c5f4b77c7985
-          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/QUALIFICATION_41_NATIVE.json)" = 461732afd9b148a4e59e9b7087d5eb134b673bc1
+          mkdir -p "$RUNNER_TEMP/q44-private"
+          test "$(git -C private-domain rev-parse HEAD)" = "$DOMAIN_SHA"
+          root=research/agentic-logistics
+          for entry in \
+            'l2/verify_supplynetpy_factory.py 1872e272ee7f149e626b0f923b13d20a7f6cd6c2' \
+            'l2/verify_factory_cash_admission.py 214d8d1777c14a24c33007a472b41e72485be61c' \
+            'l2/verify_joint_lot_finance.py 0a044ad9b61e9c2e764990bfd19b648e0d5a4782' \
+            'l2/q44_plan.py 25e1a17ab1b1f60f31b04b62f0837e2657ca5277' \
+            'l2/test_q44_plan.py 4e334970654dbd1c853a8d58704c855e5b523c6e' \
+            'l2/verify_joint_order_payment_plan.py 36a6fe707e68bb2c6c8da31662ae1044b128de1d' \
+            'l2/verify_q44_order_payment_report.mjs 8f4f24de6d8cd0a9f7c9a3663230c431896f7330' \
+            'originals/QUALIFICATION_42_NATIVE.json 8b0aaeee85fd7624d0b97b1ad872e9f777d4d625' \
+            'originals/Q43_JOINT_FINANCE_BOUNDS.json 8c03f5546e07af572a23bc9de82ed7dda72474d3'; do
+            read -r path sha <<< "$entry"
+            test "$(git -C private-domain rev-parse HEAD:$root/$path)" = "$sha"
+          done
           echo SOURCE_IDENTITY=PASS
           git init -q upstream
           git -C upstream remote add origin https://github.com/SupplyChainSimulation/SupplyNetPy.git
           git -C upstream fetch -q --depth=1 origin c4a61632a80d5eaea130e0142e89ea5f123f2868
           git -C upstream checkout -q --detach FETCH_HEAD
           test "$(git -C upstream rev-parse HEAD)" = c4a61632a80d5eaea130e0142e89ea5f123f2868
-          echo UPSTREAM_IDENTITY=PASS
-          python -m pip install --disable-pip-version-check --no-cache-dir simpy==4.1.1 networkx==3.4.2 matplotlib==3.7.5 numpy==1.23.5 hatchling==1.27.0 > "$RUNNER_TEMP/d11-q42-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
-          python -m pip install --no-deps --no-build-isolation ./upstream >> "$RUNNER_TEMP/d11-q42-install.log" 2>&1 || { echo ORIGINAL_INSTALL=FAIL; exit 1; }
+          python -m pip install --disable-pip-version-check --no-cache-dir simpy==4.1.1 networkx==3.4.2 matplotlib==3.7.5 numpy==1.23.5 hatchling==1.27.0 > "$RUNNER_TEMP/q44-private/install.log" 2>&1
+          python -m pip install --no-deps --no-build-isolation ./upstream >> "$RUNNER_TEMP/q44-private/install.log" 2>&1
           python -c 'from importlib.metadata import version; import SupplyNetPy.Components; assert version("supplynetpy")=="0.5.1" and version("simpy")=="4.1.1"; print("DEPENDENCIES=PASS")'
-      - name: Verify archived Q41 and execute Q42 native joint finance
+      - name: Reproduce archived Q42 and Q43, qualify Q44
         working-directory: private-domain
         shell: bash
         run: |
           set -euo pipefail
           root=research/agentic-logistics
-          script=$root/l2/verify_joint_lot_finance.py
-          oracle=$root/l2/verify_joint_lot_finance_report.mjs
-          python - "$root/originals" "$RUNNER_TEMP/d11-q42-q41.json" <<'PY'
-          import json,sys
-          from pathlib import Path
-          root=Path(sys.argv[1])
-          a=json.loads((root/'QUALIFICATION_41_NATIVE.json').read_text())
-          assert a['runner']['status']=='SUCCESS'
-          a['rows']=[x for name in a['rowFiles'] for x in json.loads((root/name).read_text())]
-          assert len(a['rows'])==2176
-          Path(sys.argv[2]).write_text(json.dumps(a,separators=(',',':')))
-          PY
-          if ! node "$root/l2/verify_financed_lot_screen_report.mjs" "$RUNNER_TEMP/d11-q42-q41.json" > "$RUNNER_TEMP/d11-q42-q41-audit.json" 2> "$RUNNER_TEMP/d11-q42-q41.err"; then
-            echo Q41_ARCHIVE_REPRODUCTION=FAIL
-            grep -oE 'Q41_[A-Z0-9_]+' "$RUNNER_TEMP/d11-q42-q41.err" | sort -u || true
-            exit 1
-          fi
-          python - "$RUNNER_TEMP/d11-q42-q41.json" "$RUNNER_TEMP/d11-q42-q41-audit.json" <<'PY'
-          import json,sys
-          from pathlib import Path
-          a,b=[json.loads(Path(p).read_text()) for p in sys.argv[1:]]
-          assert a['summaries']==b['summaries'] and a['contracts']==b['contracts']
-          assert (b['rows'],b['events'],b['reviews'],b['localReviews'],b['rejected'])==(2176,130560,22583,3847,1821)
-          print('Q41_ARCHIVE_REPRODUCTION=PASS')
-          PY
-          python -m py_compile "$script"
-          python "$script" --self-test
-          node "$oracle" --self-test
-          for trial in 1 2; do
-            if ! python "$script" > "$RUNNER_TEMP/d11-q42-result-$trial.json" 2> "$RUNNER_TEMP/d11-q42.err"; then
-              echo Q42_EXECUTION=FAIL
-              python - "$RUNNER_TEMP/d11-q42.err" <<'PY'
+          p="$RUNNER_TEMP/q44-private"
+          stage=initial
+          trap 'echo "Q44_FAILED_STAGE=$stage"; python - "$p" <<'"'"'PY'"'"'
           import re,sys
           from pathlib import Path
-          s=Path(sys.argv[1]).read_text()
-          for f,n in re.findall(r'File "[^"\n]*/(verify_joint_lot_finance|verify_financed_lot_screen|verify_factory_reliability_revolving|verify_factory_reliability_finance|verify_factory_reliability_sensitivity|verify_factory_revolving_finance|verify_factory_partial_service|verify_factory_event_loss_diagnosis|verify_factory_matched_information|verify_factory_shared_position|verify_factory_holding_cash|verify_factory_resource_design|verify_factory_policy_tuning|verify_factory_cash_admission|verify_supplynetpy_factory|core)\.py", line (\d+)',s):
-              print('Q42_TEST_LINE='+f+':'+n)
-          for label in sorted(set(re.findall(r'(?:Q42|Q41|Q39|Q38|Q36|Q35|Q34|Q33|FINANCE|SHARED|HOLDING|EXTERNAL|INTERNAL|COMMITTED|NON_INTEGER|RAW_A|RAW_B|FACTORY|DISTRIBUTOR|CUSTOMER)_[A-Z_]+',s))):print('Q42_ASSERTION='+label)
-          for kind in ('AssertionError','AttributeError','TypeError','ValueError','KeyError','RuntimeError','ModuleNotFoundError','ImportError','StopIteration'):
-              if re.search(r'^'+kind+r'[:\n]',s,re.M):print('Q42_ERROR_TYPE='+kind)
+          for path in Path(sys.argv[1]).glob("*.err"):
+              s=path.read_text(errors="replace")
+              for file,line in re.findall(r"File \"[^\"\n]*/(verify_[a-z_]+|q44_plan|test_q44_plan|core)\.py\", line (\d+)",s):
+                  print("Q44_ERROR_LINE="+file+":"+line)
+              for label in sorted(set(re.findall(r"(?:Q4[1-4]|Q39|FINANCE|HOLDING|SHARED|COMMITTED|FACTORY|DISTRIBUTOR|CUSTOMER)_[A-Z0-9_]+",s))):print("Q44_ASSERTION="+label)
+              for k in ("AssertionError","TypeError","ValueError","KeyError","AttributeError","ModuleNotFoundError","ImportError","RuntimeError","SyntaxError","StopIteration"):
+                  if re.search(r"^"+k+r"[:\n]",s,re.M):print("Q44_ERROR_TYPE="+k)
           PY
-              exit 1
-            fi
-            if ! node "$oracle" "$RUNNER_TEMP/d11-q42-result-$trial.json" > "$RUNNER_TEMP/d11-q42-audit-$trial.json" 2> "$RUNNER_TEMP/d11-q42-oracle.err"; then
-              echo Q42_INDEPENDENT_REPORT=FAIL
-              grep -oE 'Q42_[A-Z0-9_]+' "$RUNNER_TEMP/d11-q42-oracle.err" | sort -u || true
-              exit 1
-            fi
-            echo Q42_TRIAL=$trial
-          done
-          cmp -s "$RUNNER_TEMP/d11-q42-result-1.json" "$RUNNER_TEMP/d11-q42-result-2.json" || { echo Q42_REPEAT=FAIL; exit 1; }
-          cmp -s "$RUNNER_TEMP/d11-q42-audit-1.json" "$RUNNER_TEMP/d11-q42-audit-2.json" || { echo Q42_AUDIT_REPEAT=FAIL; exit 1; }
-          python - "$RUNNER_TEMP/d11-q42-result-1.json" "$RUNNER_TEMP/d11-q42-audit-1.json" <<'PY'
-          import json,sys,hashlib
+          exit 1' ERR
+          stage=archive42
+          python - "$root/originals" "$p/q42.json" <<'PY'
+          import json,sys
           from pathlib import Path
-          raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw)
-          audit=json.loads(Path(sys.argv[2]).read_text())
-          assert d['scope']=='E47_NATIVE_JOINT_LOT_FINANCE'
-          assert (d['physicalRuns'],d['snapshots'],d['q41Regression'],d['futureControls'],d['zeroControls'],len(d['rows']))==(2944,176640,1088,368,256,2944)
-          assert audit['scope']=='Q42_INDEPENDENT_JOINT_LOT_REPORT'
-          assert (audit['rows'],audit['events'],audit['statusCount'],audit['regression'],audit['prefixes'],audit['zeros'])==(2944,176640,353280,1088,368,256)
-          assert audit['selfTest']==d['selfTest']==dict(gateCases=15128,drawCases=36162,boundaries=2)
-          assert (len(audit['summaries']),len(audit['contracts']))==(352,32)
-          print('Q42_EXECUTION=PASS')
-          print('Q42_INDEPENDENT_REPORT=PASS')
-          print('Q42_REPEAT=BYTE_IDENTICAL')
-          print('Q42_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('Q42_COUNTS=2944,176640,1088,368,256,353280,352,32')
-          print('Q42_FINANCE_REVIEWS='+str(audit['reviews']))
-          print('Q42_LOCAL_REVIEWS='+str(audit['localReviews']))
-          print('Q42_REJECTED='+str(audit['rejected']))
-          print('Q42_SCHEMA='+json.dumps({k:d[k] for k in ('options','buffer','cutoff','metrics','testCases','contexts','selfTest')},sort_keys=True,separators=(',',':')))
-          for row in d['rows']:print('Q42_CASE='+json.dumps(row,sort_keys=True,separators=(',',':')))
-          for row in audit['summaries']:print('Q42_SUMMARY='+json.dumps(row,sort_keys=True,separators=(',',':')))
-          for row in audit['contracts']:print('Q42_CONTRACT='+json.dumps(row,sort_keys=True,separators=(',',':')))
+          root=Path(sys.argv[1]);a=json.loads((root/'QUALIFICATION_42_NATIVE.json').read_text())
+          assert a['runner']['status']=='SUCCESS'
+          a['rows']=[x for name in a['rowFiles'] for x in json.loads((root/name).read_text())]
+          assert len(a['rows'])==2944
+          Path(sys.argv[2]).write_text(json.dumps(a,separators=(',',':')))
           PY
-      - name: Remove private checkout and diagnostics
+          node "$root/l2/verify_joint_lot_finance_report.mjs" "$p/q42.json" > "$p/q42-audit.json" 2> "$p/q42.err"
+          python - "$p/q42.json" "$p/q42-audit.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          a,b=[json.loads(Path(x).read_text()) for x in sys.argv[1:]]
+          assert a['summaries']==b['summaries'] and a['contracts']==b['contracts']
+          print('Q42_ARCHIVE=PASS')
+          PY
+          rm "$p/q42.json"
+          stage=archive43
+          node "$root/l2/diagnose_joint_finance_bounds.mjs" > "$p/q43.json" 2> "$p/q43.err"
+          python - "$p/q43.json" "$root/originals/Q43_JOINT_FINANCE_BOUNDS.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          a,b=[json.loads(Path(x).read_text()) for x in sys.argv[1:]]
+          assert a==b
+          print('Q43_ARCHIVE=PASS')
+          PY
+          stage=preflight
+          python -m py_compile "$root/l2/q44_plan.py" "$root/l2/test_q44_plan.py" "$root/l2/verify_joint_order_payment_plan.py" 2> "$p/compile.err"
+          node --check "$root/l2/verify_q44_order_payment_report.mjs" 2> "$p/node-check.err"
+          python "$root/l2/test_q44_plan.py" > "$p/local-test.log" 2> "$p/local-test.err"
+          cat "$p/local-test.log"
+          stage=smoke
+          python "$root/l2/verify_joint_order_payment_plan.py" --smoke > "$p/smoke.log" 2> "$p/smoke.err"
+          grep -Fx Q44_SMOKE=PASS "$p/smoke.log"
+          for trial in 1 2; do
+            stage=native-$trial
+            python "$root/l2/verify_joint_order_payment_plan.py" > "$p/result-$trial.json" 2> "$p/native-$trial.err"
+            stage=audit-$trial
+            node "$root/l2/verify_q44_order_payment_report.mjs" "$p/result-$trial.json" > "$p/audit-$trial.json" 2> "$p/audit-$trial.err"
+            echo Q44_TRIAL=$trial
+          done
+          stage=repeat
+          cmp -s "$p/result-1.json" "$p/result-2.json"
+          cmp -s "$p/audit-1.json" "$p/audit-2.json"
+          stage=report
+          python - "$p" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          p=Path(sys.argv[1]);raw=(p/'result-1.json').read_bytes()
+          d=json.loads(raw);a=json.loads((p/'audit-1.json').read_text())
+          assert d['scope']=='E48_NATIVE_JOINT_ORDER_PAYMENT_PLAN'
+          assert [d[k] for k in ('physicalRuns','snapshots','q42Controls','futureControls','zeroControls')]==[3520,211200,512,440,512]
+          assert a['scope']=='Q44_INDEPENDENT_REPORT'
+          assert [a[k] for k in ('rows','referenceRows','controls','zeros','prefixes')]==[2048,2944,512,512,256]
+          def aggregate(rows,fields):
+              return {k:sum(x[k] for x in rows) for k in fields}
+          result=[]
+          for cohort in ('q42_exposed','q44_new'):
+              for mode in ('base','both'):
+                  for arm in ('standalone','coordination'):
+                      for policy in ('control','position','payment','combined'):
+                          for limit in (0,2000):
+                              rr=[x for x in d['summaries'] if (x['cohort'],x['mode'],x['arm'],x['policy'],x['limit'])==(cohort,mode,arm,policy,limit)]
+                              bb=[x for x in a['binding'] if (x['cohort'],x['mode'],x['arm'],x['policy'],x['limit'])==(cohort,mode,arm,policy,limit)]
+                              assert len(rr)==len(bb)==4
+                              result.append(dict(cohort=cohort,mode=mode,arm=arm,policy=policy,limit=limit,
+                                  **aggregate(rr,('safe','active','factoryReviews','capped','plannedPayments','protectedPayments')),
+                                  **aggregate(bb,('positionBinding','paymentBinding')),
+                                  metrics=aggregate([x['metrics'] for x in rr],rr[0]['metrics']),
+                                  delta=aggregate([x['delta'] for x in rr],rr[0]['delta'])))
+          contracts={k:dict(qualified=sum(x[k]['qualified'] for x in d['contracts']),
+                    hindsightStrict=[sum(x[k]['hindsightStrict'][i] for x in d['contracts']) for i in (0,1)]) for k in ('original','allQ42')}
+          report=dict(scope=d['scope'],sourceRevision='f14bf7feaf71207e8680c10f9c4df6e23c95ffa9',
+                    nativeSha256=hashlib.sha256(raw).hexdigest(),counts={k:d[k] for k in ('physicalRuns','snapshots','q42Controls','futureControls','zeroControls')},
+                    audit={k:a[k] for k in ('reviews','positionBinding','paymentBinding','qualifiedOriginal','qualifiedAllQ42')},
+                    contracts=contracts,aggregates=result)
+          (p/'report.json').write_text(json.dumps(report,sort_keys=True,separators=(',',':')))
+          print('Q44_NATIVE=PASS')
+          print('Q44_AUDIT=PASS')
+          print('Q44_REPEAT=BYTE_IDENTICAL')
+          print('Q44_REPORT='+json.dumps(report,sort_keys=True,separators=(',',':')))
+          PY
+          rm "$p/result-2.json" "$p/audit-2.json"
+      - name: Encrypt full results before upload
         if: always()
         shell: bash
         run: |
-          rm -rf -- private-domain upstream
-          rm -f -- "$RUNNER_TEMP"/d11-q42-*
+          set -euo pipefail
+          p="$RUNNER_TEMP/q44-private"
+          if ! test -d "$p"; then echo NO_PRIVATE_RESULT; exit 0; fi
+          mkdir -p "$RUNNER_TEMP/q44-export"
+          tar -C "$p" -czf "$RUNNER_TEMP/q44-result.tar.gz" .
+          openssl cms -encrypt -binary -aes-256-gcm -outform DER -in "$RUNNER_TEMP/q44-result.tar.gz" -out "$RUNNER_TEMP/q44-export/q44-result.cms" .github/ci-requests/q44-result-cert.pem
+          sha256sum "$RUNNER_TEMP/q44-export/q44-result.cms" | sed 's| .*/|  |' > "$RUNNER_TEMP/q44-export/SHA256SUMS"
+          echo Q44_ENCRYPTED=PASS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: q44-research-encrypted
+          path: ${{ runner.temp }}/q44-export/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Remove private checkout and temporary results
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- private-domain upstream "$RUNNER_TEMP/q44-private" "$RUNNER_TEMP/q44-export" "$RUNNER_TEMP/q44-result.tar.gz"
