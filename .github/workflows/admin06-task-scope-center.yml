@@ -1,0 +1,72 @@
+name: Admin Center assigned Task workbench source and native boundary
+on:
+  push:
+    branches: ['ci/once/admin06-task-scope-center/b63bf7eddd509bdefee71bd702032fb5b435b777']
+    paths: ['.github/ci-requests/admin06-task-scope-center.json']
+permissions:
+  contents: read
+jobs:
+  center:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: request
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check exact one-shot request
+        shell: bash
+        working-directory: request
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$GITHUB_REF" = refs/heads/ci/once/admin06-task-scope-center/b63bf7eddd509bdefee71bd702032fb5b435b777
+          test "$(git rev-parse HEAD^)" = 87e088784bac751dcb7874baf6a5cd065be42e25
+          python -c 'import json; q=json.load(open(".github/ci-requests/admin06-task-scope-center.json")); assert q=={"center":"b63bf7eddd509bdefee71bd702032fb5b435b777","publish":False}'
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: 'b63bf7eddd509bdefee71bd702032fb5b435b777'
+          path: center
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Atlas
+          ref: 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'
+          path: center/vendor/atlas
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Br-test
+          ref: '7cfb17870042cac824644140b7f0a587e244a20e'
+          path: center/vendor/brtest
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Build exact Center source
+        shell: bash
+        working-directory: center
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = b63bf7eddd509bdefee71bd702032fb5b435b777
+          npm install --no-audit --no-fund
+          npm run build
+      - name: Existing Center source regression
+        if: matrix.os == 'ubuntu-latest'
+        working-directory: center
+        run: npm test
+      - uses: dtolnay/rust-toolchain@stable
+        if: matrix.os == 'windows-2022'
+      - name: Native query boundary tests
+        if: matrix.os == 'windows-2022'
+        working-directory: center
+        run: cargo test --manifest-path src-tauri/Cargo.toml --bin iwxa-admin-center management_analysis_page_boundary_tests -- --nocapture
