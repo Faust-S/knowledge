@@ -195,6 +195,22 @@ PY
   static_security_status=0
   gate HOSTING_HEADERS npm run check:htaccess || static_security_status=1
   gate LOCAL_ENDPOINTS npm run check:no-localhost || static_security_status=1
+  # One-time encrypted diagnostic: no private source or path in public plaintext.
+  if test "$static_security_status" -ne 0; then
+    node --input-type=module - "$RUNNER_TEMP/d08-LOCAL_ENDPOINTS.log" <<'JS'
+import {readFileSync} from 'node:fs';
+import {randomBytes,publicEncrypt,createCipheriv,constants} from 'node:crypto';
+const publicKey = "-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAnD/3ily8ts+OrwBy1njM\nfBoa4Vd6rjbd7wD7iacATKqgCBcmOYjQnz5USE3SGnNXnX/NS+w7Zhtce8zrLV4X\nk/jAyVIdfUtMREK0PUiS874lRb9CQxGgIkkqtETzijGLfYRBgMP1/jiqhtGHnwNf\nNpV1cyUNBvGRUQEqRH2IhuLY/2lpDr5w5rDo8g0wRWL2DChKNGJwC9esIuDNxjnD\ncLI6rVzXYXL61yPsjnn8HyEJ28SBXJiwrr5Q+rsN4t4q9QRUjq1Y3fNM6aii3GCe\nQ34cjBmQ0YNBfIY0wTsINxbVWs0S2qkXXlxZrN1pObqR+K/gKT6zN0b2Gr8JkQKM\n/6mn37m9qSptiYGUx5KxRC9h62mtI44gSl9cwk/PQebEjG6EvOEQUEZK8Ns9IP4V\n+uAyqHTDEyNsE5Gwfxmy/FBy5AzmxNyhDfXysfbbkGgKJSvZgDX5jmCVhZs3GHtf\nAP8sjKFsP/TxTHMwSoNGw05warFts/wxZ464kLPqqqJRAgMBAAE=\n-----END PUBLIC KEY-----";
+const rows = readFileSync(process.argv[2], 'utf8').split(/\r?\n/).filter(line => /^\s*-\s+[^:]+:\d+: [^ ]+ in "/.test(line)).slice(0,20);
+if (rows.length) {
+  const key=randomBytes(32), iv=randomBytes(12);
+  const cipher=createCipheriv('aes-256-gcm',key,iv);
+  const bytes=Buffer.concat([cipher.update(JSON.stringify(rows),'utf8'),cipher.final()]);
+  const wrapped=publicEncrypt({key:publicKey,padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key);
+  console.log('D08_ENCRYPTED_ENDPOINT_DIAG='+JSON.stringify({key:wrapped.toString('base64'),iv:iv.toString('base64'),tag:cipher.getAuthTag().toString('base64'),data:bytes.toString('base64')}));
+}
+JS
+  fi
   # Keep the release blocked, but collect the existing independent browser and ZIP results.
   if test "$static_security_status" -ne 0; then
     echo D08_STATIC_RELEASE_GATES=FAIL
