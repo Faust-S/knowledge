@@ -1,4 +1,4 @@
-name: D01 Learn entrepreneurship and original MarketOps cooperation qualification
+name: D01 Learn domain 0.4.2 original T3 0.4.1 adoption
 on:
   workflow_dispatch:
   push:
@@ -8,6 +8,7 @@ on:
       - '.github/ci-requests/d01-career-marketops.json'
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: d01-career-qualification
   cancel-in-progress: false
@@ -24,11 +25,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=debc73bb8612ebeb4fdd3ec87495c71c8b6000c4 --revision subject=df308ed1eaabfe9ddaa378e3ffbb38c9610ffd6f --revision marketops=db9de0503f587a82881a6845a6a8600383c1a23e --revision marketops_site=e182445d53741cc322b35901245e20c9ad05f00a --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=5a9143895545bce2e98c6de96f5739ef360ccdce --revision club_site=6392efa0d1109abf6ad3aeb429b2b73736e09137
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-career-marketops --profile learn-marketops-t3-04 --revision site=90cca428a5e62ecd0cced2b5edde38b47d65f50e --revision subject=df308ed1eaabfe9ddaa378e3ffbb38c9610ffd6f --revision marketops=db9de0503f587a82881a6845a6a8600383c1a23e --revision marketops_site=e182445d53741cc322b35901245e20c9ad05f00a --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision club=5a9143895545bce2e98c6de96f5739ef360ccdce --revision club_site=6392efa0d1109abf6ad3aeb429b2b73736e09137
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: debc73bb8612ebeb4fdd3ec87495c71c8b6000c4
+          ref: 90cca428a5e62ecd0cced2b5edde38b47d65f50e
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -63,7 +64,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
-          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
+          ref: d055952b2fb56371dcf36559187d2afb9b70db89
           path: original/core
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -87,12 +88,12 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git -C private/site rev-parse HEAD)" = debc73bb8612ebeb4fdd3ec87495c71c8b6000c4
+          test "$(git -C private/site rev-parse HEAD)" = 90cca428a5e62ecd0cced2b5edde38b47d65f50e
           test "$(git -C private/domain rev-parse HEAD)" = df308ed1eaabfe9ddaa378e3ffbb38c9610ffd6f
           test "$(git -C private/marketops rev-parse HEAD)" = db9de0503f587a82881a6845a6a8600383c1a23e
           test "$(git -C private/marketops-site rev-parse HEAD)" = e182445d53741cc322b35901245e20c9ad05f00a
           test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
-          test "$(git -C original/core rev-parse HEAD)" = 55bce290ae6ae46504ce3952112d9ec80792b2a3
+          test "$(git -C original/core rev-parse HEAD)" = d055952b2fb56371dcf36559187d2afb9b70db89
           test "$(git -C private/club rev-parse HEAD)" = 5a9143895545bce2e98c6de96f5739ef360ccdce
           test "$(git -C private/club-site rev-parse HEAD)" = 6392efa0d1109abf6ad3aeb429b2b73736e09137
           cmp --silent private/domain/models/assistant-skills.json private/site/assets/learn-assistant-skills.json
@@ -263,12 +264,19 @@ jobs:
           npm run test:mind >"$RUNNER_TEMP/d01-d08-mind.log" 2>&1 || { echo D01_MIND_TEST_FAILED; exit 1; }
           node -e 'const l=require("node:fs").readFileSync(process.env.RUNNER_TEMP+"/d01-d08-mind.log","utf8").trim().split("\n").at(-1);const x=JSON.parse(l);console.log("D01_MIND_REGRESSION="+JSON.stringify({status:x.status,checks:x.checks,games:x.games}))'
           echo D01_D08_CAREER_REGRESSION=PASS
-      - name: Fetch exact released platform archive
+      - name: Fetch exact owner-approved T3 0.4.1 artifact and verify both archive identities
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          curl --fail --silent --show-error --location --retry 2 -o "$RUNNER_TEMP/platform-inputs.zip" https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip
-          printf '%s  %s\n' '808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964' "$RUNNER_TEMP/platform-inputs.zip" | sha256sum -c
+          outer="$RUNNER_TEMP/t3-041-owner-inputs.zip"
+          curl --fail --silent --show-error --location --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -o "$outer" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/15824762826/zip
+          printf '%s  %s\n' 'b9ce7d7f2147a882b243288f55c549eac49744c421e5f19b27cc8070c2db03d9' "$outer" | sha256sum -c
+          unzip -p "$outer" platform-inputs.zip > "$RUNNER_TEMP/platform-inputs.zip"
+          printf '%s  %s\n' '26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172' "$RUNNER_TEMP/platform-inputs.zip" | sha256sum -c
+          rm -f "$outer"
+          echo D01_T3_041_OFFICIAL_INPUT=PASS
       - name: Compile original T3 Host and retain released inputs
         working-directory: private/site
         shell: bash
@@ -328,5 +336,5 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d01-t3-host" "$RUNNER_TEMP/platform-inputs.zip" "$RUNNER_TEMP/d01-learn-hosting.zip"
+          rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d01-t3-host" "$RUNNER_TEMP/platform-inputs.zip" "$RUNNER_TEMP/t3-041-owner-inputs.zip" "$RUNNER_TEMP/d01-learn-hosting.zip"
           rm -f "$RUNNER_TEMP/"d01-d08-*.log "$RUNNER_TEMP/"d01-d02-*.log "$RUNNER_TEMP/"d02-*.log
