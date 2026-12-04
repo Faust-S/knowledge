@@ -128,16 +128,7 @@ try{
   manifest[group][pkg]=version;
   rootUpdates[group][pkg]=version;
  }
- function versionList(pkg){
-  const q=npm(["view",pkg+"@4","version","--json"],"PUBLIC_VERSION_LOOKUP");
-  const v=JSON.parse(q.stdout);
-  return (Array.isArray(v)?v:[v]).filter(x=>typeof x==="string"&&/^4\.\d+\.\d+$/.test(x));
- }
- const compare=(a,b)=>{const x=a.split(".").map(Number),y=b.split(".").map(Number);return x[0]-y[0]||x[1]-y[1]||x[2]-y[2];};
- const coverage=new Set(versionList("@vitest/coverage-v8"));
- const joint=versionList("vitest").filter(x=>coverage.has(x)&&compare(x,"4.1.10")>=0).sort(compare);
- if(!joint.length)throw Error("NO_COMMON_VITEST_VERSION");
- const testVersion=joint.at(-1);
+ const testVersion="4.1.12";
  pins.devDependencies.vitest=testVersion;
  pins.devDependencies["@vitest/coverage-v8"]=testVersion;
  for(const [group,values] of Object.entries(pins))for(const [pkg,version] of Object.entries(values)){
@@ -152,7 +143,21 @@ try{
  const probe={name:"d05-public-package-resolution",version:"1.0.0",private:true,dependencies:manifest.dependencies,devDependencies:manifest.devDependencies};
  write(join(here,"package.json"),probe);
  console.log("D05_REMOVED_BUILD_ROOTS=3;OVERRIDES=1");
- const resolved=npm(["install","--package-lock-only","--no-audit","--no-fund","--ignore-scripts","--json"],"EXPLICIT_FRESH_RESOLVE");
+ // Use the previously installable lock as an incremental seed, with an
+ // anonymous root. Avoid resolving all unrelated packages from scratch.
+ // Only public registry records enter the scratch manifest.
+ for(const [path,row] of Object.entries(old.packages)){
+  if(!path)continue;
+  if(!pathId.test(path)||!row||!release.test(row.version)||row.link||
+    (row.resolved!==undefined&&!/^https:\/\/registry\.npmjs\.org\/[A-Za-z0-9@_./%+-]+$/.test(row.resolved)))throw Error("NONPUBLIC_SEED");
+ }
+ const seed={name:probe.name,version:probe.version,lockfileVersion:3,requires:true,packages:{...structuredClone(old.packages),"":{name:probe.name,version:probe.version,dependencies:structuredClone(old.packages[""].dependencies),devDependencies:structuredClone(old.packages[""].devDependencies)}}};
+ write(join(here,"package-lock.json"),seed);
+ npm(["install","--package-lock-only","--no-audit","--no-fund","--ignore-scripts","--json"],"EXPLICIT_INCREMENTAL_RESOLVE");
+ // Compatible transitives only; no force, no root-version drift and
+ // no permission to accept a nonzero final audit.
+ npm(["audit","fix","--package-lock-only","--ignore-scripts","--no-fund","--json"],"COMPATIBLE_TRANSITIVE_AUDIT_FIX",[0,1]);
+ if(!same(read(join(here,"package.json")),probe))throw Error("RESOLVER_ROOT_DRIFT");
  const solved=read(join(here,"package-lock.json"));
  if(solved.lockfileVersion!==3||!same(solved.packages[""].dependencies,manifest.dependencies)||!same(solved.packages[""].devDependencies,manifest.devDependencies))throw Error("SOLVED_ROOT");
  const fixed=structuredClone(old);
