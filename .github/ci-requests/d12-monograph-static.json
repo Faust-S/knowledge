@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "1e8c69d1c8a48a9ded6a9592349b4aa97814556c",
+  "inputs": {
+    "site_sha": "4a5acb648e89f930aa5b31394223a54708b736f1",
+    "science_sha": "cf9067e00a38b72596626595add0ca323a471119",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify DAK.09 negative model, temporal observation, recovery conditions, cost and publication regression."
+}
