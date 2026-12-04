@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 author order and protected local drawing grammar
+name: D09 HOP 0.4.2 local colored artistic detail
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -13,14 +13,11 @@ jobs:
   editorial:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 30
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 912719f9545110ecf820332d4aeef6fd7461aebf
-      SUBJECT_PIN: 2f53ae4b3a4a94b180357bd8c837f6dcb15aa247
-      MODEL_ALIAS: hop-qwen3-4b-instruct-2507-q4km
-      MODEL_SHA: 8cdb57cbb880d313736a9bc4e3d3d2485f145b5e19cf33783746e753e82641fc
-      LLAMA_SHA: 7c1de2b2a139aa90e28b88d44a75f5966485604f68aa0ccdc2339959bca9b5f6
+      SITE_PIN: 0c11b51be1790613de0866ffeb808fde44a16261
+      SUBJECT_PIN: 246ec61d58412df59211c5deae8e41e898fbf338
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -30,12 +27,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-author-order-and-protected-grammar-2026-12-04 --revision site=912719f9545110ecf820332d4aeef6fd7461aebf --revision subject=2f53ae4b3a4a94b180357bd8c837f6dcb15aa247 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-local-colored-detail-2026-12-04 --revision site=0c11b51be1790613de0866ffeb808fde44a16261 --revision subject=246ec61d58412df59211c5deae8e41e898fbf338 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 912719f9545110ecf820332d4aeef6fd7461aebf
+          ref: 0c11b51be1790613de0866ffeb808fde44a16261
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -44,7 +41,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop
-          ref: 2f53ae4b3a4a94b180357bd8c837f6dcb15aa247
+          ref: 246ec61d58412df59211c5deae8e41e898fbf338
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -54,10 +51,10 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = f6ad321e7c3fb9c9e3c80b05d1eb8f48162370a1
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 815f7be00ad57c7760f30d42fd526308545556ec
           test "$(git -C private-subject rev-parse HEAD)" = "$SUBJECT_PIN"
-          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = 4f24b6fed01f5aa3e315a12e5f818f8bc54db216
-          for p in src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/lib/control-characters.ts src/lib/__tests__/pixel-artwork-frame.test.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/lib/pixel-painting-color-grade.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/lib/qualification/painting-sequence-model-evaluation.ts src/lib/qualification/painting-model-evaluation.ts src/lib/qualification/painting-model-reply-diagnostics.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/pixel-composition-focus.ts src/lib/pixel-composition-proposal.ts src/lib/__tests__/pixel-composition-refinement.test.ts; do
+          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = a41c5cf3a610ddd85737e1ab01d6405cfbce2210
+          for p in src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/lib/control-characters.ts src/lib/__tests__/pixel-artwork-frame.test.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/lib/pixel-painting-color-grade.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/lib/qualification/painting-sequence-model-evaluation.ts src/lib/qualification/painting-model-evaluation.ts src/lib/qualification/painting-model-reply-diagnostics.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/pixel-composition-focus.ts src/lib/pixel-composition-proposal.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/pixel-painting-detail.ts src/lib/pixel-painting-detail-assistant.ts src/lib/__tests__/pixel-painting-detail.test.ts src/lib/__tests__/pixel-painting-detail-assistant.test.ts; do
             cmp -s "private-site/$p" "private-subject/$p" || { echo D09_EDITORIAL_PARITY=FAIL; exit 1; }
           done
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
@@ -97,7 +94,7 @@ jobs:
           PY
             exit 1
           fi
-          npm test -- src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts src/lib/__tests__/pixel-composition-proposal.test.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/__tests__/pixel-composition-analysis.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-response-schema.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/lib/__tests__/pixel-painting-improvement-trial.test.ts src/lib/__tests__/pixel-painting-alternatives.test.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/components/hop/__tests__/PixelCompositionStudio.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-targeted.json" > "$RUNNER_TEMP/hop-targeted.log" 2>&1 || touch "$RUNNER_TEMP/hop-source-failure"
+          npm test -- src/lib/__tests__/pixel-painting-detail.test.ts src/lib/__tests__/pixel-painting-detail-assistant.test.ts src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts src/lib/__tests__/pixel-composition-proposal.test.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/__tests__/pixel-composition-analysis.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-response-schema.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/lib/__tests__/pixel-painting-improvement-trial.test.ts src/lib/__tests__/pixel-painting-alternatives.test.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/components/hop/__tests__/PixelCompositionStudio.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-targeted.json" > "$RUNNER_TEMP/hop-targeted.log" 2>&1 || touch "$RUNNER_TEMP/hop-source-failure"
           python3 - "$RUNNER_TEMP/hop-targeted.json" <<'PY' || touch "$RUNNER_TEMP/hop-source-failure"
           import json,sys,os
           d=json.load(open(sys.argv[1]))
@@ -107,6 +104,9 @@ jobs:
           assert d.get("numTotalTests",0)>0 and d.get("success")
           PY
           echo D09_PRIOR_FULL_REGRESSION_RUN=47345870520
+          echo D09_PRIOR_AUTHOR_ORDER_PASS=47380179500
+          echo D09_PRIOR_AUTONOMOUS_PAINTING_NOT_PASS=47380179500
+          echo D09_PROTECTED_MODEL_LOCAL_NOT_RUN=47380179500
           if npm run test:d09 > "$RUNNER_TEMP/hop-contract.log" 2>&1; then echo D09_NATIVE_CONTRACT=PASS; else echo D09_NATIVE_CONTRACT=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
           grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/hop-contract.log" | tail -8 || true
       - name: Checkout exact original assistant
@@ -136,122 +136,8 @@ jobs:
           then grep '^D09_ARTISTIC_GUIDANCE=' "$RUNNER_TEMP/hop-guidance.log" || touch "$RUNNER_TEMP/hop-source-failure"
           else echo D09_ARTISTIC_GUIDANCE=FAIL; touch "$RUNNER_TEMP/hop-source-failure"
           fi
-          if npx --no-install eslint scripts/painting-model-drawing-schema.ts src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts src/lib/pixel-composition-focus.ts src/lib/pixel-composition-proposal.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts scripts/qualify-painting-model.ts scripts/painting-model-response-schema.ts src/lib/qualification/painting-sequence-model-evaluation.ts src/lib/qualification/painting-model-evaluation.ts src/lib/qualification/painting-model-reply-diagnostics.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-response-schema.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/pixel-painting-color-grade.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/components/hop/PaintingDetailSequencePanel.tsx src/components/hop/PaintingAlternativesPanel.tsx src/components/hop/PaintingColorGradePanel.tsx src/components/hop/PaintingPlacementPanel.tsx src/components/hop/CompositionRefinementPanel.tsx src/components/hop/CompositionCritiquePanel.tsx src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/components/hop/__tests__/PixelCompositionStudio.test.tsx > "$RUNNER_TEMP/hop-artistic-lint.log" 2>&1; then echo D09_ARTISTIC_LINT=PASS; else echo D09_ARTISTIC_LINT=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
+          if npx --no-install eslint src/lib/pixel-painting-detail.ts src/lib/pixel-painting-detail-assistant.ts src/lib/__tests__/pixel-painting-detail.test.ts src/lib/__tests__/pixel-painting-detail-assistant.test.ts src/components/hop/PaintingDetailPanel.tsx scripts/painting-model-drawing-schema.ts src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts src/lib/pixel-composition-focus.ts src/lib/pixel-composition-proposal.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts scripts/qualify-painting-model.ts scripts/painting-model-response-schema.ts src/lib/qualification/painting-sequence-model-evaluation.ts src/lib/qualification/painting-model-evaluation.ts src/lib/qualification/painting-model-reply-diagnostics.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-response-schema.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/pixel-painting-color-grade.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/components/hop/PaintingDetailSequencePanel.tsx src/components/hop/PaintingAlternativesPanel.tsx src/components/hop/PaintingColorGradePanel.tsx src/components/hop/PaintingPlacementPanel.tsx src/components/hop/CompositionRefinementPanel.tsx src/components/hop/CompositionCritiquePanel.tsx src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/components/hop/__tests__/PixelCompositionStudio.test.tsx > "$RUNNER_TEMP/hop-artistic-lint.log" 2>&1; then echo D09_ARTISTIC_LINT=PASS; else echo D09_ARTISTIC_LINT=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
           test ! -f "$RUNNER_TEMP/hop-source-failure"
-      - name: Download and verify public llama.cpp and model bytes
-        shell: bash
-        run: |
-          set -euo pipefail
-          dir="$RUNNER_TEMP/d09-real-model"
-          mkdir -p "$dir"
-          curl --fail --location --retry 3 --silent --show-error --output "$dir/llama.tar.gz" https://github.com/ggml-org/llama.cpp/releases/download/b11827/llama-b11827-bin-ubuntu-x64.tar.gz
-          printf '%s  %s\n' "$LLAMA_SHA" "$dir/llama.tar.gz" | sha256sum -c -
-          mkdir -p "$dir/llama"
-          tar -xzf "$dir/llama.tar.gz" -C "$dir/llama"
-          curl --fail --location --retry 3 --silent --show-error --output "$dir/model.gguf" https://huggingface.co/lmstudio-community/Qwen3-4B-Instruct-2507-GGUF/resolve/fe59b38c2d9a56304c3fde5cc7320a6a057e8ba5/Qwen3-4B-Instruct-2507-Q4_K_M.gguf
-          printf '%s  %s\n' "$MODEL_SHA" "$dir/model.gguf" | sha256sum -c -
-          echo "D09_MODEL_WEIGHTS_SHA256=$MODEL_SHA"
-          echo "D09_MODEL_LLAMA_SHA256=$LLAMA_SHA"
-      - name: Execute real Qwen3 in agreed order and protected local drawing
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -euo pipefail
-          dir="$RUNNER_TEMP/d09-real-model"
-          server="$(find "$dir/llama" -type f -name llama-server -print -quit)"
-          test -n "$server"
-          export LD_LIBRARY_PATH="$(dirname "$server"):${LD_LIBRARY_PATH:-}"
-          "$server" --version >"$dir/version.log" 2>&1
-          "$server" -m "$dir/model.gguf" --alias "$MODEL_ALIAS" --host 127.0.0.1 --port 8080 -c 8192 -np 1 -ngl 0 -t "$(nproc)" >"$dir/server.log" 2>&1 &
-          pid=$!
-          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
-          ready=0
-          for i in $(seq 1 180); do
-            kill -0 "$pid" 2>/dev/null || break
-            if curl --silent --fail --max-time 3 http://127.0.0.1:8080/health >"$dir/health.json"; then ready=1; break; fi
-            sleep 2
-          done
-          test "$ready" = 1 || { echo D09_MODEL_SERVER=FAIL; exit 1; }
-          echo D09_MODEL_SERVER=READY
-          echo D09_PRIOR_FREE_SEQUENCE_NOT_PASS=47361033101
-          echo D09_PRIOR_FOCUS_NOT_PASS=47372404958
-          failed=0
-          seq_rc=0
-          seq_probe=0
-          seq_summary=0
-          out="$dir/json_schema-sequence"
-          npx --no-install tsx scripts/qualify-painting-model.ts --runtime "$GITHUB_WORKSPACE/private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs" --server http://127.0.0.1:8080/ --model "$MODEL_ALIAS" --output "$out" --mode sequence-design --case sequence-lake --sequence-order author --sequence-revision 0 --response-format json_schema --seed 42 --timeout-ms 900000 --drawing-bounds canvas >"$dir/sequence.log" 2>&1 || seq_rc=$?
-          python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/d09_real_schema_summary.py" probe "$out/schema-probe.json" || seq_probe=$?
-          python3 - "$out/report.json" <<'PY' || seq_summary=$?
-          import json,sys,os,re
-          try:
-              d=json.load(open(sys.argv[1]))
-              assert d["scope"]=="NATIVE_MIXED_SEQUENCE_ON_AUTHORED_FIXTURE" and d["model"]==os.environ["MODEL_ALIAS"] and d["mode"]=="sequence-design" and d["browserExecuted"] is False and d["autonomousArtwork"] is False
-              assert d["responseFormat"]=="json_schema" and d["schemaProbe"]["passed"] is True and d["sequenceRevision"] is False and d["sequenceOrder"]=="author"
-              assert len(d["cases"])==1
-              r=d["cases"][0]
-              assert r["caseId"]=="sequence-lake"
-              keys=("authorIntent","replay","undo","originUnchanged","localScope","geometryPreserved","critiqueValid")
-              checks={k:r["checks"][k] is True for k in keys}
-              exchanges=r["exchanges"]
-              assert [e["step"] for e in exchanges] in (["sequence-design"],["sequence-design","recritique"])
-              assert len({e["contextId"] for e in exchanges})==len(exchanges)
-              proven=[e for e in exchanges if e.get("sent") is True and e.get("responseModel")==d["model"] and isinstance(e.get("replySha256"),str) and re.fullmatch("[0-9a-f]{64}",e["replySha256"])]
-              failure=r.get("failure")
-              if failure not in (None,"missing_reply","native_plan","critique_reply","critique_native","revision_reply","revision_native"):failure="other"
-              counts={k:r[k] if type(r[k]) is int and 0<=r[k]<=1000000 else None for k in ("steps","changed","operations")}
-              intent={k:r["intentChecks"][k] is True for k in ("placement","texture","warmth","count")}
-              assert checks["authorIntent"]==all(intent.values())
-              def safe_steps(values):
-                  executed=[]
-                  assert isinstance(values,list) and len(values)<=3
-                  for e in values:
-                      assert type(e["pixels"]) is int and 0<=e["pixels"]<=1000000
-                      if e.get("tool")=="placement":
-                          assert e.get("axis") in ("horizontal","vertical") and e.get("position") in ("first","center","last")
-                          executed.append({"tool":"placement","axis":e["axis"],"position":e["position"],"pixels":e["pixels"]})
-                      elif e.get("tool")=="detail":
-                          assert e.get("mode") in ("light","shadow","texture") and e.get("profile") in ("fine","horizontal","vertical","grain","hatch")
-                          executed.append({"tool":"detail","mode":e["mode"],"profile":e["profile"],"pixels":e["pixels"]})
-                      elif e.get("tool")=="grade":
-                          assert e.get("mode") in ("warm","cool","contrast") and type(e.get("strength")) is int and 10<=e["strength"]<=60 and e["strength"]%5==0
-                          executed.append({"tool":"grade","mode":e["mode"],"strength":e["strength"],"pixels":e["pixels"]})
-                      else: raise ValueError("unrecognized tool")
-                  return executed
-              executed=safe_steps(r["executed"])
-              assert len(executed)==r["steps"]
-              rv=r["revision"]
-              status=rv["status"]
-              assert status=="disabled"
-              first_intent={k:rv["firstIntent"][k] is True for k in ("placement","texture","warmth","count")}
-              first_executed=safe_steps(rv["firstExecuted"])
-              assert type(rv["firstChanged"]) is int and 0<=rv["firstChanged"]<=1000000
-              assert all(e.get("retryIndex",0)==0 for e in exchanges)
-              assert rv["firstNative"] is r["nativeAccepted"]
-              if r["nativeAccepted"]:
-                  assert first_executed==executed and first_intent==intent and rv["firstChanged"]==r["changed"]
-              else:
-                  assert not first_executed
-              revision={"status":status,"firstIntent":first_intent,"firstExecuted":first_executed,"firstChanged":rv["firstChanged"],"firstNative":rv["firstNative"] is True}
-              result={"planningMode":"AUTHOR_ORDER","autonomousToolSelection":False,"revision":revision,"intentChecks":intent,"executed":executed,"nativeAccepted":r["nativeAccepted"] is True,"passed":r["passed"] is True,"failure":failure,"checks":checks,**counts,"actualReplies":len(proven),"schemaConformant":sum(e.get("schemaConformant") is True for e in proven),"requested":len(exchanges),"artisticQuality":"not_independently_assessed","autonomousArtwork":False}
-              print("D09_REAL_AUTHOR_ORDER="+json.dumps(result,separators=(",",":")))
-              assert result["passed"] and result["nativeAccepted"] and all(checks.values()) and status=="disabled" and len(proven)==2 and result["schemaConformant"]==len(proven) and result["steps"]==3 and result["changed"]>0
-          except Exception:
-              print("D09_REAL_AUTHOR_ORDER_QUALIFICATION=NOT_PASS")
-              sys.exit(1)
-          PY
-          echo "D09_REAL_AUTHOR_ORDER_EXIT=$seq_rc/$seq_probe/$seq_summary"
-          if test "$seq_rc" != 0 || test "$seq_probe" != 0 || test "$seq_summary" != 0; then failed=1; fi
-          rc=0
-          probe_rc=0
-          summary_rc=0
-          out="$dir/json_schema-improve"
-          npx --no-install tsx scripts/qualify-painting-model.ts --runtime "$GITHUB_WORKSPACE/private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs" --server http://127.0.0.1:8080/ --model "$MODEL_ALIAS" --output "$out" --mode improve --case station-night --response-format json_schema --seed 42 --timeout-ms 900000 --drawing-bounds canvas --stage-retries 1 --stage-recovery simplify --technique-guidance library >"$dir/improve.log" 2>&1 || rc=$?
-          python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/d09_real_schema_summary.py" probe "$out/schema-probe.json" || probe_rc=$?
-          python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/d09_real_improvement_summary.py" "$out" || summary_rc=$?
-          echo "D09_REAL_IMPROVEMENT_EXIT=$rc/$probe_rc/$summary_rc"
-          if test "$rc" != 0 || test "$probe_rc" != 0 || test "$summary_rc" != 0; then failed=1; fi
-          test "$failed" = 0
       - name: Remove private working data
         if: always()
         shell: bash
