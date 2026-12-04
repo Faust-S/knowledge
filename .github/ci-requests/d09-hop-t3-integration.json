@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "bd40e082771122c25049ab17e104f8c47e762b6e",
+  "profile": "hop-042-mixed-artistic-refinements-2026-12-04",
+  "revisions": {
+    "site": "1113d11c9174f2df62f3f65798b20e3755cee4c4",
+    "subject": "0a5805afa51655dc03402ff17bd8dce189a48bf1",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
