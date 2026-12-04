@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "61e7335b57afa4ddb2e2d6ab0367375ed0b9cafe",
+  "profile": "hop-042-author-order-and-protected-grammar-2026-12-04",
+  "revisions": {
+    "site": "912719f9545110ecf820332d4aeef6fd7461aebf",
+    "subject": "2f53ae4b3a4a94b180357bd8c837f6dcb15aa247",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
