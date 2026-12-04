@@ -25,11 +25,11 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Validate deliberate immutable request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-first-order-save --profile domain-0.4.2-first-order-save --revision site=05232b868041e2554032d6baee2fcef76aaaa6e9 --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-first-order-save --profile domain-0.4.2-first-order-save --revision site=f6c6a18809a8567de796628a888e4ba28c81fdd4 --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: 05232b868041e2554032d6baee2fcef76aaaa6e9
+          ref: f6c6a18809a8567de796628a888e4ba28c81fdd4
           path: site
           fetch-depth: 256
           persist-credentials: false
@@ -61,8 +61,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = '05232b868041e2554032d6baee2fcef76aaaa6e9'
-          test "$(git rev-parse 'HEAD^{tree}')" = '6e98f2e794c061c76ca3e3047514de5451c19ec4'
+          test "$(git rev-parse HEAD)" = 'f6c6a18809a8567de796628a888e4ba28c81fdd4'
+          test "$(git rev-parse 'HEAD^{tree}')" = '0817c471f16dd7d88896297695e8cd486b210238'
           test "$(git hash-object package-lock.json)" = 'd3bb887280724c8bd9566e6cb4690e24b9b829c2'
           test "$(git -C ../one-core rev-parse HEAD)" = 'd055952b2fb56371dcf36559187d2afb9b70db89'
           test "$(git -C ../one-core rev-parse HEAD:packages/t3-core)" = '1c6172775013095b2b8c3a0197c48c029533c02a'
@@ -106,6 +106,8 @@ jobs:
         run: |
           set -euo pipefail
           node --check scripts/check-first-order-publication.mjs
+          node --test scripts/lib/first-order-receipt.test.mjs > "$RUNNER_TEMP/d05-042-p0-receipt-tests.log" 2>&1 || { echo D05_P0_RECEIPT_TEST_FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-p0-receipt-tests.log"
           report="$RUNNER_TEMP/d05-042-p0-tests.json"
           code=0
           npx --no-install vitest run src/host/workspace-overview.test.ts src/host/create-personal-workspace.test.ts src/host/CehovodHostApp.ui-regression.test.ts src/host/draft-kernel-handoff.test.ts --reporter=json --outputFile="$report" >"$RUNNER_TEMP/d05-042-p0-tests.log" 2>&1 || code=$?
@@ -171,6 +173,7 @@ jobs:
             exec runuser -u "$1" -- env -i HOME="$2" PATH="$3" TMPDIR="$4" USER="$1" LOGNAME="$1" PUPPETEER_EXECUTABLE_PATH="$5" CI=true node scripts/check-first-order-publication.mjs
           ' bash "$(id -un)" "$HOME" "$PATH" "$RUNNER_TEMP" "$PUPPETEER_EXECUTABLE_PATH" >"$log" 2>&1 || code=$?
           grep -E '^D05_P0_[A-Z0-9_]+(=([A-Z0-9_]+))?$' "$log" || true
+          grep -E '^D05_P0_RECEIPT_DIAGNOSTIC \{"mode":"(DIRECT|CATALOG)","receiptParsed":(true|false),"matchedEvents":[0-9]+,"exactReceipt":(true|false)\}$' "$log" || true
           grep -E '^D05_P0_FAILURE \{"phase":"[A-Z_]+","kind":"[A-Za-z0-9_]+","location":(null|"[0-9]+:[0-9]+")\}$' "$log" || true
           if [ "$code" -ne 0 ]; then
             grep -Eo 'CEHOVOD_[A-Z0-9_]{3,120}|IWXA_[A-Z0-9_]{3,120}|ERR_[A-Z0-9_]+|TimeoutError|AssertionError|TypeError|PUBLICATION_[A-Z_]+|FRESH_[A-Z_]+|SAVED_[A-Z_]+|COLD_[A-Z_]+' "$log" | sort -u | head -40 || true
