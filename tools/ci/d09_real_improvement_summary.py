@@ -115,8 +115,12 @@ def summarize(root):
             require(sha(directory / (name + ".prompt.txt")) == ex["promptSha256"])
         if ex.get("responseSchemaSha256"):
             require(sha(directory / (name + ".schema.json")) == ex["responseSchemaSha256"])
-        sanitized.append({**safe, "geometry": geometry_summary(ex, safe), "nativeAccepted": row["accepted"],
+        focus_bound = ex.get("focusBound") is True
+        require(focus_bound == (ex["step"] in {"refine", "guided-refine"} and bool(ex.get("responseSchemaSha256"))))
+        sanitized.append({**safe, "focusBound": focus_bound, "geometry": geometry_summary(ex, safe), "nativeAccepted": row["accepted"],
                           "rejectionCode": common.attempt(row)["rejectionCode"]})
+    if case["passed"]:
+        require(any(x["step"] == "refine" and x["focusBound"] and x["nativeAccepted"] for x in sanitized))
     status, pair, unchanged = check_pair(case, directory)
     metrics = {k: common.count(case["metrics"].get(k)) for k in ("painted", "total", "colors", "layers", "strongEdges")}
     require(all(v is not None for v in metrics.values()) and metrics["painted"] <= metrics["total"])
