@@ -1,6 +1,5 @@
 name: D08 MarketOps T3 0.4.0 cabinet and integrated candidate qualification
 on:
-  workflow_dispatch:
   push:
     branches: ['ci/once/d08-marketops-t3-040-qualification/**']
     paths: ['.github/ci-requests/d08-marketops-t3-040-qualification.json']
@@ -24,12 +23,13 @@ jobs:
           persist-credentials: false
       - name: Admit exactly one request before private access
         run: |
-          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-t3-040-qualification --profile complete-original-offline-exchange --revision domain=a5f0901c903a5273fc6d01b0714cc42e78ab9580 --revision site=b9a49569a6c3624f502846eb4ea50fa9c2e13726 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7 --revision d06_site=13aa40468b69d5da90dc793a11b9ed34b4726165 --revision d03_site=20786412752b27d899a307a93aef90d4ac665ab2 --revision d10_site=e626f93f96e8545a0a9438faf2934687be1982c7 --revision d05_site=a644e2883e5cedc91d7985fa23056377ef1e7f10 --reason qualify-d08-release-after-exact-endpoint-review
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-t3-040-qualification --profile complete-original-offline-exchange --revision domain=a5f0901c903a5273fc6d01b0714cc42e78ab9580 --revision site=b9a49569a6c3624f502846eb4ea50fa9c2e13726 --revision t3=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7 --revision d06_site=13aa40468b69d5da90dc793a11b9ed34b4726165 --revision d03_site=20786412752b27d899a307a93aef90d4ac665ab2 --revision d10_site=e626f93f96e8545a0a9438faf2934687be1982c7 --revision d05_site=a644e2883e5cedc91d7985fa23056377ef1e7f10 --reason deliver-qualified-d08-release-encrypted-once
       - name: Verify stable public platform and download exact input
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           test "$(gh api repos/Faust-S/knowledge/actions/runs/46173118526 --jq '.conclusion')" = success
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/47293162891 --jq '.conclusion')" = success
           test "$(gh api repos/Faust-S/knowledge/releases/tags/t3-platform-v0.4.0 --jq '.target_commitish')" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
           test "$(gh api repos/Faust-S/knowledge/releases/tags/t3-platform-v0.4.0 --jq '.assets[] | select(.name=="platform-inputs.zip") | .digest')" = 'sha256:808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964'
           mkdir -p "$RUNNER_TEMP/d08-platform"
@@ -126,9 +126,84 @@ jobs:
         run: bash tools/ci/d08-marketops-t3-040-qualification.sh source
       - name: Build retained T3 inputs, normal dist, ZIP and real browser
         run: bash tools/ci/d08-marketops-t3-040-qualification.sh build
-      # No upload, private logs, publication, write-back, or product acceptance.
+      - name: Seal verified hosting archive for temporary delivery
+        run: |
+          set -euo pipefail
+          umask 077
+          private="$RUNNER_TEMP/d08-delivery-private"
+          upload="$RUNNER_TEMP/d08-delivery-upload"
+          mkdir -p "$private" "$upload"
+          cat > "$private/recipient.pem" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIIEPzCCAqegAwIBAgIUInQUXINcSJ/mnKjxxLLou29HdLUwDQYJKoZIhvcNAQEL
+          BQAwLzEtMCsGA1UEAwwkTWFya2V0T3BzIHRlbXBvcmFyeSBob3N0aW5nIGRlbGl2
+          ZXJ5MB4XDTI2MTIwNDA4MDEzOVoXDTI2MTIxMTA4MDEzOVowLzEtMCsGA1UEAwwk
+          TWFya2V0T3BzIHRlbXBvcmFyeSBob3N0aW5nIGRlbGl2ZXJ5MIIBojANBgkqhkiG
+          9w0BAQEFAAOCAY8AMIIBigKCAYEAvy5/VeXcV02ume1npWo6i+sWB6SFOcb1AvYP
+          e6dZMelt9KQbxqP2TvEDgYYYKueQWwUo0uwizPMgPUlHBc0+X6neqINkDb0fYYUy
+          /h0dNnwHowAOH6lnTYqgu53T5grcdTix1L6QO5qFaO/vBIrDeTTJfleoqu28yry/
+          yK5IytaN6gaqqO8cFsRfhBGisJd/eaBPk+ThaFadOI39TAwAaQ+tAMsdRmuKq2st
+          M2zycqsccWp+aSt3N8apEr8SiOMCM5uebJolk5CNsP0K2FZhQOVezNGHbII+lNwT
+          4/81YyJ3PcituZuiSyCWGPL3S6IDar4J3FvbPM3wrXO60WxScSq6kndvrdYJ0btL
+          YAwpO8xXOdz1pCE578Ov0GHVshi2dd3aybJaSsnRVwQPeJajtKewyuW8QxDHGFwr
+          V6rjXuZ2aHzYAyfj9B7CBnKbqsJfsLuqukaildDRI2M35ylYbmng8zuHTqYxKoCH
+          Zumq+wZ7zp2mIP3Dje7CwSubEhuRAgMBAAGjUzBRMB0GA1UdDgQWBBQBJfAhe9jH
+          ZiD/7mjKc56rOuogczAfBgNVHSMEGDAWgBQBJfAhe9jHZiD/7mjKc56rOuogczAP
+          BgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQCpUnpthb/r9o+mJ8Br
+          Tw7jfB7S2N+TwdpNoQu292ZsKUTqREhqs/7kQsJogM2VQ+TKsvkMnIhDpBhRdBP5
+          YpyRarJcNwkrjH32JEHiK+GSnAaAJ3wxMEwJ2IrdWge2zZ256FLmgoqAcjb4PFqy
+          wi/NaC1tuN3VKQg6m4Eccf0GoYatR9n/0FG5U13wyD4FpPr61PUPr35EV0OQRnKu
+          MehRNp5VWfJxtwrAG1qVQQR4TM8yg2+jaGjYFLNzyuqAD0yDY+PC/wtR+ZxNrP5C
+          +o7cucuUOS3goAMng14j1D0WMPj4K6mW6DXvDTFfNbo1MOvx9czSQFwWswXCpVHk
+          zNEg16Da0RLFTWID1Adrgv+UK4aJHJ9M5nYgkYVBsg2wnV+rtMVX2CCEoR3/NS1I
+          wZcXarxKGPctQ35UpBta1mqi8Q0O7jc0h8x96jupjH8KXb3kuyvC0LimhWl+AuNZ
+          +NyavTTNIJrjw1sq+80M0GxVylganyj1UFo3Hjc+TRW+I+o=
+          -----END CERTIFICATE-----
+          PEM
+          test "$(openssl x509 -in "$private/recipient.pem" -outform DER | sha256sum | cut -d' ' -f1)" = 350d26c65fa8fb9157880e47418f89715b809d5f562f57edb913554f1d6224e2
+          openssl x509 -in "$private/recipient.pem" -checkend 0 -noout >/dev/null
+          python - "$RUNNER_TEMP" "$private" <<'PY'
+          import hashlib,json,os,sys,zipfile
+          from pathlib import Path
+          root,private=map(Path,sys.argv[1:])
+          archive=root/"d08-hosting-qualification.zip"
+          manifest=root/"d08-hosting-qualification.manifest.json"
+          r=json.loads(manifest.read_text())
+          assert r["site_head"]=="b9a49569a6c3624f502846eb4ea50fa9c2e13726"
+          assert r["origin"]=="https://market-ops.ru" and r["platform"]=="T3 0.4.0"
+          assert r["verified_zip_readback"] is True and r["upload_performed"] is False
+          assert r["file_count"]==1741 and r["archive_name"]==archive.name
+          assert r["archive_bytes"]==archive.stat().st_size
+          with archive.open("rb") as f: digest=hashlib.file_digest(f,"sha256").hexdigest()
+          assert r["archive_sha256"]==digest
+          with zipfile.ZipFile(archive) as z:
+              assert len(z.infolist())==1741 and z.testzip() is None
+          r.update(qualification_run=47293162891,delivery_run=int(os.environ["GITHUB_RUN_ID"]),site_tree="6a8f051a5d7331184f725aa3915c7f2d91335c7b",independent_product_acceptance="NOT_RUN")
+          receipt=private/"delivery-receipt.json"
+          receipt.write_text(json.dumps(r,indent=2)+"\n",encoding="utf-8")
+          with zipfile.ZipFile(private/"envelope.zip","x",compression=zipfile.ZIP_STORED) as z:
+              z.write(archive,archive.name)
+              z.write(receipt,receipt.name)
+          print("D08_DELIVERY_VERIFIED_ARCHIVE=PASS")
+          print("D08_DELIVERY_ARCHIVE_BYTES="+str(r["archive_bytes"]))
+          print("D08_DELIVERY_ARCHIVE_SHA256="+digest)
+          PY
+          openssl cms -encrypt -binary -aes-256-gcm -in "$private/envelope.zip" -out "$upload/marketops-hosting-b9a49569.cms" -outform DER -recip "$private/recipient.pem" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 2>"$private/encrypt.log"
+          test -s "$upload/marketops-hosting-b9a49569.cms"
+          test "$(find "$upload" -type f | wc -l)" = 1
+          echo D08_DELIVERY_ENCRYPTION=PASS
+      - name: Upload only encrypted envelope for one day
+        uses: actions/upload-artifact@v4
+        with:
+          name: marketops-hosting-b9a49569-encrypted
+          path: ${{ runner.temp }}/d08-delivery-upload/marketops-hosting-b9a49569.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      # No plaintext upload, private logs, publication, write-back, or product acceptance.
       - name: Remove private checkouts and transient outputs
         if: always()
         run: |
           rm -rf -- "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t2" "$GITHUB_WORKSPACE/t3" "$GITHUB_WORKSPACE/d06-site" "$GITHUB_WORKSPACE/d03-site" "$GITHUB_WORKSPACE/d10-site" "$GITHUB_WORKSPACE/d05-site"
           rm -rf -- "$RUNNER_TEMP/d08-platform" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP"/d08-*.log "$RUNNER_TEMP"/d08-*.json "$RUNNER_TEMP"/d08-*.zip "$RUNNER_TEMP/d08-d05-project.iwxa"
+          rm -rf -- "$RUNNER_TEMP/d08-delivery-private" "$RUNNER_TEMP/d08-delivery-upload"
