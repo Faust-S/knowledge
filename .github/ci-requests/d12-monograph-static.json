@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "670960aa92ec845d4608e53a3f56bc215d97adb9",
+  "inputs": {
+    "site_sha": "8ded4ec79260411a8bdece33abb241f0182da691",
+    "science_sha": "782f065b084f6d21d807cd7dc3bfd37889649d45",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify DAK.11 enterprise switching, authorized context recognition, equal complete output, cost of readiness and all preceding research."
+}
