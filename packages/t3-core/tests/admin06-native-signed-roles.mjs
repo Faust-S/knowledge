@@ -329,6 +329,15 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
      assert.equal(issued.managementGrantIds.length,separateApply?4:3);
      await assert.rejects(action('d3EmployeeManagementRightsIssue',{...lead.binding,groups:['observe'],
        ttlSeconds:300,expectedRegistryDigest:issued.registryDigest,confirmed:true}));
+     // A rejected administrative write requires cold reopening of the
+     // original owner. Never continue with a stale native session.
+     await director.close();director=null;
+     director=openDirector();action=actionFor(director,org);
+     const recovered=await action('d3EmployeeManagementRightsReadback',lead.binding);
+     assert.equal(recovered.registryDigest,issued.registryDigest);
+     assert.equal(recovered.groupStates.observe,'NOT_ISSUED');
+     assert.equal(recovered.groupStates.observeAssigned,'SIGNED_ACTIVE');
+     assert.deepEqual(recovered.managementGrantIds,issued.managementGrantIds);
      publicResult('ADMIN06_NATIVE_DIRECTOR_ASSIGNED_OBSERVATION_SIGNED',true);
    }
    const delegation={assignerPersonId:lead.binding.employeePersonId,
