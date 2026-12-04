@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d16-doctoral-release",
+  "prepared_sha": "ecdc1c349e69148348f5bcbe9a872c7cbe1633e0",
+  "inputs": {
+    "site_sha": "bfb0d054359d70bb492183aad9d7c3007a947e05",
+    "science_sha": "791ae707a0b5dc872232685504f0f8bd6c7e8718",
+    "profile": "native-static-doctoral"
+  },
+  "reason": "Requalify corrected doctoral navigation, article cycle, catalogue and complete static production site"
+}
