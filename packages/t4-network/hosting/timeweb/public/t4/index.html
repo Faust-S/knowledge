@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Ивикса | Сетевые копии рабочих пространств</title>
+<link rel="stylesheet" href="./carrier.css">
+<script type="module" src="./portal.mjs"></script>
+</head>
+<body>
+<main>
+<header><p class="eyebrow">ИВИКСА · T4</p><h1>Сетевые копии рабочих пространств</h1>
+<p>Сохраните сформированный в рабочем пространстве файл .iwxa. На другом устройстве войдите в ту же учётную запись и восстановите файл через штатный импорт.</p></header>
+<section aria-labelledby="session-title"><h2 id="session-title">Учётная запись</h2>
+<p id="status" role="status" aria-live="polite">Проверка подключения…</p>
+<a id="login" href="./api.php?action=login" hidden>Войти в Ивиксу</a>
+<button id="logout" type="button" hidden>Выйти из хранилища</button></section>
+<section id="archives" hidden aria-labelledby="save-title"><h2 id="save-title">Сохранить копию</h2>
+<p>На этом этапе загружается незашифрованный архив .iwxa. Используйте только испытательные данные. Сетевая копия не меняет оригинальное рабочее пространство.</p>
+<form id="save-form">
+<label for="archive-file">Файл .iwxa</label><input id="archive-file" type="file" accept=".iwxa" required>
+<label for="target">Место сохранения</label><select id="target"><option value="">Новая копия</option></select>
+<label class="consent"><input id="consent" type="checkbox" required> Я выбрал файл для хранения на сервере</label>
+<button type="submit">Сохранить</button></form>
+<h2>Сохранённые копии</h2>
+<button id="refresh" type="button">Обновить список</button>
+<ul id="list"></ul>
+<p id="empty" hidden>Копий пока нет.</p></section>
+<footer>Локальное редактирование и импорт выполняются в исходном Workspace. Хранилище не объединяет изменения с разных устройств.</footer>
+</main>
+</body></html>
