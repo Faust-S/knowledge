@@ -1,0 +1,32 @@
+name: T3 0.4.1 public dependency resolution
+on:
+  push:
+    branches: ['ci/once/t3-041-dependency-resolution/**']
+    paths: ['.github/ci-requests/t3-041-dependency-resolution.json']
+permissions:
+  contents: read
+jobs:
+  resolve:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Validate immutable public source request
+        run: |
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow t3-041-dependency-resolution --profile public-040-to-041-locks --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3
+          test "$(git rev-parse HEAD^^)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
+          git diff --exit-code '55bce290ae6ae46504ce3952112d9ec80792b2a3' HEAD -- packages/t3-core
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Read actual Zod source usage before migration
+        shell: bash
+        run: |
+          set -euo pipefail
+          git grep -n -I -E 'zod|ZodError|ZodType|ZodSchema' -- packages/t3-core/src packages/t3-core/tests packages/t3-core/scripts packages/t3-core/integration-sources || test "$?" -eq 1
+      - name: Resolve exact public locks without forced updates
+        run: node tools/ci/t3-041-dependency-resolution.mjs
