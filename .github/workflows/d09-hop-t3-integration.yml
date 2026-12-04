@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 coordinated lighting across selected layers
+name: D09 HOP 0.4.2 cast shadows from existing pixel geometry
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -16,8 +16,8 @@ jobs:
     timeout-minutes: 30
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: fb1b333d73e8eda391903bc9bb47f2e29e8841b1
-      SUBJECT_PIN: 6853bc32e827ef7d5347ecfe5ee0cab070b506a8
+      SITE_PIN: 28195cca84fed6991ce03a84c3b57f70775252c0
+      SUBJECT_PIN: e1cff138388a4d7cb1782960ac2dd5998a3e987b
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -27,12 +27,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-coordinated-lighting-2026-12-04 --revision site=fb1b333d73e8eda391903bc9bb47f2e29e8841b1 --revision subject=6853bc32e827ef7d5347ecfe5ee0cab070b506a8 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-existing-form-shadow-2026-12-04 --revision site=28195cca84fed6991ce03a84c3b57f70775252c0 --revision subject=e1cff138388a4d7cb1782960ac2dd5998a3e987b --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: fb1b333d73e8eda391903bc9bb47f2e29e8841b1
+          ref: 28195cca84fed6991ce03a84c3b57f70775252c0
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -41,7 +41,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop
-          ref: 6853bc32e827ef7d5347ecfe5ee0cab070b506a8
+          ref: e1cff138388a4d7cb1782960ac2dd5998a3e987b
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -51,10 +51,10 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = c3ec831baf17ec1a817a4b46b949bfcf9429b0e4
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 15eceee4d2f4872463ab67c580685541f6e81c60
           test "$(git -C private-subject rev-parse HEAD)" = "$SUBJECT_PIN"
-          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = 4ac0267871ee3fb16ce23eaf424916d8486a3049
-          for p in src/lib/pixel-composition-sequence.ts src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/lib/control-characters.ts src/lib/__tests__/pixel-artwork-frame.test.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/lib/pixel-painting-color-grade.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/lib/qualification/painting-sequence-model-evaluation.ts src/lib/qualification/painting-model-evaluation.ts src/lib/qualification/painting-model-reply-diagnostics.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/pixel-composition-focus.ts src/lib/pixel-composition-proposal.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/pixel-painting-detail.ts src/lib/pixel-painting-detail-assistant.ts src/lib/__tests__/pixel-painting-detail.test.ts src/lib/__tests__/pixel-painting-detail-assistant.test.ts src/lib/pixel-composition-occlusion.ts src/lib/__tests__/pixel-composition-continuity.test.ts; do
+          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = 8e2e4a5d82f80f455d7e2b4500ff267b66bec283
+          for p in src/lib/pixel-painting-ground-effects.ts src/lib/__tests__/pixel-painting-ground-effects.test.ts src/lib/pixel-composition-sequence.ts src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/lib/control-characters.ts src/lib/__tests__/pixel-artwork-frame.test.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/lib/pixel-painting-color-grade.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/lib/qualification/painting-sequence-model-evaluation.ts src/lib/qualification/painting-model-evaluation.ts src/lib/qualification/painting-model-reply-diagnostics.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/pixel-composition-focus.ts src/lib/pixel-composition-proposal.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/pixel-painting-detail.ts src/lib/pixel-painting-detail-assistant.ts src/lib/__tests__/pixel-painting-detail.test.ts src/lib/__tests__/pixel-painting-detail-assistant.test.ts src/lib/pixel-composition-occlusion.ts src/lib/__tests__/pixel-composition-continuity.test.ts; do
             cmp -s "private-site/$p" "private-subject/$p" || { echo D09_EDITORIAL_PARITY=FAIL; exit 1; }
           done
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
@@ -94,7 +94,7 @@ jobs:
           PY
             exit 1
           fi
-          npm test -- src/lib/__tests__/pixel-composition-continuity.test.ts src/lib/__tests__/pixel-composition-color-map.test.ts src/lib/__tests__/pixel-painting-detail.test.ts src/lib/__tests__/pixel-painting-detail-assistant.test.ts src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts src/lib/__tests__/pixel-composition-proposal.test.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/__tests__/pixel-composition-analysis.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-response-schema.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/lib/__tests__/pixel-painting-improvement-trial.test.ts src/lib/__tests__/pixel-painting-alternatives.test.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/components/hop/__tests__/PixelCompositionStudio.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-targeted.json" > "$RUNNER_TEMP/hop-targeted.log" 2>&1 || touch "$RUNNER_TEMP/hop-source-failure"
+          npm test -- src/lib/__tests__/pixel-painting-ground-effects.test.ts src/lib/__tests__/pixel-composition-continuity.test.ts src/lib/__tests__/pixel-composition-color-map.test.ts src/lib/__tests__/pixel-painting-detail.test.ts src/lib/__tests__/pixel-painting-detail-assistant.test.ts src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts src/lib/__tests__/pixel-composition-proposal.test.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/__tests__/pixel-composition-analysis.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-response-schema.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/lib/__tests__/pixel-painting-improvement-trial.test.ts src/lib/__tests__/pixel-painting-alternatives.test.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/components/hop/__tests__/PixelCompositionStudio.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-targeted.json" > "$RUNNER_TEMP/hop-targeted.log" 2>&1 || touch "$RUNNER_TEMP/hop-source-failure"
           python3 - "$RUNNER_TEMP/hop-targeted.json" <<'PY' || touch "$RUNNER_TEMP/hop-source-failure"
           import json,sys,os
           d=json.load(open(sys.argv[1]))
@@ -136,7 +136,7 @@ jobs:
           then grep '^D09_ARTISTIC_GUIDANCE=' "$RUNNER_TEMP/hop-guidance.log" || touch "$RUNNER_TEMP/hop-source-failure"
           else echo D09_ARTISTIC_GUIDANCE=FAIL; touch "$RUNNER_TEMP/hop-source-failure"
           fi
-          if npx --no-install eslint src/lib/pixel-composition-sequence.ts src/lib/pixel-composition-occlusion.ts src/lib/__tests__/pixel-composition-continuity.test.ts src/components/hop/PaintingRasterPanel.tsx src/components/hop/PixelCompositionStudio.tsx src/lib/pixel-painting-detail.ts src/lib/pixel-painting-detail-assistant.ts src/lib/__tests__/pixel-painting-detail.test.ts src/lib/__tests__/pixel-painting-detail-assistant.test.ts src/components/hop/PaintingDetailPanel.tsx scripts/painting-model-drawing-schema.ts src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts src/lib/pixel-composition-focus.ts src/lib/pixel-composition-proposal.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts scripts/qualify-painting-model.ts scripts/painting-model-response-schema.ts src/lib/qualification/painting-sequence-model-evaluation.ts src/lib/qualification/painting-model-evaluation.ts src/lib/qualification/painting-model-reply-diagnostics.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-response-schema.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/pixel-painting-color-grade.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/components/hop/PaintingDetailSequencePanel.tsx src/components/hop/PaintingAlternativesPanel.tsx src/components/hop/PaintingColorGradePanel.tsx src/components/hop/PaintingPlacementPanel.tsx src/components/hop/CompositionRefinementPanel.tsx src/components/hop/CompositionCritiquePanel.tsx src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/components/hop/__tests__/PixelCompositionStudio.test.tsx > "$RUNNER_TEMP/hop-artistic-lint.log" 2>&1; then echo D09_ARTISTIC_LINT=PASS; else echo D09_ARTISTIC_LINT=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
+          if npx --no-install eslint src/components/hop/PaintingCastShadowPanel.tsx src/lib/pixel-painting-ground-effects.ts src/lib/__tests__/pixel-painting-ground-effects.test.ts src/lib/pixel-composition-sequence.ts src/lib/pixel-composition-occlusion.ts src/lib/__tests__/pixel-composition-continuity.test.ts src/components/hop/PaintingRasterPanel.tsx src/components/hop/PixelCompositionStudio.tsx src/lib/pixel-painting-detail.ts src/lib/pixel-painting-detail-assistant.ts src/lib/__tests__/pixel-painting-detail.test.ts src/lib/__tests__/pixel-painting-detail-assistant.test.ts src/components/hop/PaintingDetailPanel.tsx scripts/painting-model-drawing-schema.ts src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts src/lib/pixel-composition-focus.ts src/lib/pixel-composition-proposal.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts scripts/qualify-painting-model.ts scripts/painting-model-response-schema.ts src/lib/qualification/painting-sequence-model-evaluation.ts src/lib/qualification/painting-model-evaluation.ts src/lib/qualification/painting-model-reply-diagnostics.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-response-schema.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/pixel-painting-color-grade.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/components/hop/PaintingDetailSequencePanel.tsx src/components/hop/PaintingAlternativesPanel.tsx src/components/hop/PaintingColorGradePanel.tsx src/components/hop/PaintingPlacementPanel.tsx src/components/hop/CompositionRefinementPanel.tsx src/components/hop/CompositionCritiquePanel.tsx src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/components/hop/__tests__/PixelCompositionStudio.test.tsx > "$RUNNER_TEMP/hop-artistic-lint.log" 2>&1; then echo D09_ARTISTIC_LINT=PASS; else echo D09_ARTISTIC_LINT=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
           test ! -f "$RUNNER_TEMP/hop-source-failure"
       - name: Remove private working data
         if: always()
