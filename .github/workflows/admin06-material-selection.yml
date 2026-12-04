@@ -1,0 +1,37 @@
+name: Admin Center original Task material selection
+on:
+  push:
+    branches: ['ci/once/admin06-material-selection/23598e06141ba114df56fa496d62f4a040d4ca0a']
+    paths: ['.github/ci-requests/admin06-material-selection.json']
+permissions:
+  contents: read
+jobs:
+  materials:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Exact source and complete original Object/Event selection tests
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$GITHUB_REF" = refs/heads/ci/once/admin06-material-selection/23598e06141ba114df56fa496d62f4a040d4ca0a
+          test "$(git rev-parse HEAD^)" = 23598e06141ba114df56fa496d62f4a040d4ca0a
+          git diff --exit-code HEAD^ HEAD -- packages/t3-core
+          python3 -c 'import json; q=json.load(open(".github/ci-requests/admin06-material-selection.json")); assert q=={"oneCore":"23598e06141ba114df56fa496d62f4a040d4ca0a","publish":False}'
+          cd packages/t3-core
+          node --check src/t3/company-workspace-readback.mjs
+          node --check src/t3/original-company-workspace-persistence.mjs
+          node --test tests/t3-company-workspace-readback.test.mjs tests/t3-original-company-workspace-persistence.test.mjs tests/t3-signed-access-host-port.test.mjs
+      - name: Compile exact One Core
+        working-directory: packages/t3-core
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
