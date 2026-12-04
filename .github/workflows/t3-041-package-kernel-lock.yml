@@ -1,0 +1,76 @@
+name: T3 0.4.1 packaging correction and original Kernel dependency resolution
+on:
+  push:
+    branches: ['ci/once/t3-041-package-kernel-lock/**']
+    paths: ['.github/ci-requests/t3-041-package-kernel-lock.json']
+permissions:
+  contents: read
+jobs:
+  host-package:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      npm_config_registry: https://registry.npmjs.org
+      npm_config_omit_lockfile_registry_resolved: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Verify exact one-shot candidate and packaging-only change
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow t3-041-package-kernel-lock --profile public-041-package-k036-lock --revision platform=4781a36325b873b6fac0aeef877ae179b3d47aad
+          test "$(git rev-parse HEAD^^)" = '4781a36325b873b6fac0aeef877ae179b3d47aad'
+          git checkout --detach '4781a36325b873b6fac0aeef877ae179b3d47aad'
+          test "$(git diff --name-only 9055975a51109c7b01657c11b55859d9d8594388 HEAD)" = 'packages/t3-core/scripts/package-t3-portable-platform.mjs'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Compile with the already qualified exact dependency inputs
+        working-directory: packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "c17349ecdc574f3e3b1898a5c7c1e7ded805fbdac720107ce927cfad04ed06b8  package-lock.json" | sha256sum -c -
+          npm ci --ignore-scripts --include=dev --no-audit --no-fund
+          node scripts/qualify-bli-inherited-host.mjs
+          echo "ff9f3d5d39049378ce6f528dc1e0b54d47a8eca0f5dcf923e99865f81df06955  package-lock.json" | sha256sum -c -
+          npm audit --include=dev --audit-level=info
+          npm audit --omit=dev --audit-level=info
+      - name: Verify corrected packer against actual compiled generic Host
+        working-directory: packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/package-t3-portable-platform.mjs "$RUNNER_TEMP/host-package" '4781a36325b873b6fac0aeef877ae179b3d47aad' "$GITHUB_RUN_ID"
+          mkdir "$RUNNER_TEMP/extracted"
+          unzip -q "$RUNNER_TEMP/host-package/platform-inputs.zip" -d "$RUNNER_TEMP/extracted"
+          (cd "$RUNNER_TEMP/extracted" && sha256sum --check --quiet t3-platform-inputs.sha256)
+          echo T3_041_PACKAGING_CORRECTION=PASS
+          echo T3_041_KERNEL_SECURITY=NOT_RESOLVED
+          echo T3_041_RELEASE=NOT_RELEASED
+      # This temporary verification archive contains the OLD Kernel.
+      # Do not retain or distribute it as a security candidate.
+  kernel-lock:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Verify immutable public dependency inputs
+        run: |
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow t3-041-package-kernel-lock --profile public-041-package-k036-lock --revision platform=4781a36325b873b6fac0aeef877ae179b3d47aad
+          test "$(git rev-parse HEAD^^)" = '4781a36325b873b6fac0aeef877ae179b3d47aad'
+          git diff --exit-code '4781a36325b873b6fac0aeef877ae179b3d47aad' HEAD -- packages/t3-core/qualified-runtime-source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Resolve original Kernel dependencies from public exact mirror
+        run: node tools/ci/t3-041-kernel-lock.mjs
