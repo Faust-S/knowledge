@@ -1,5 +1,5 @@
 # Exact source/build qualification, not browser acceptance or publication.
-name: D02 Club T3 0.4.0 integrated qualification
+name: D02 Club T3 0.4.1 integrated qualification
 # Complete canonical and integrated source/build tests, archive and HTTP snapshot; no browser/model/Exchange acceptance.
 on:
   workflow_dispatch:
@@ -38,11 +38,11 @@ jobs:
           set -euo pipefail
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-t3-040-release \
-            --profile t3-040-product-candidate-20261204 \
-            --revision site=b372fa302c3e97b30bb864645e9d1ffd50ab98be \
+            --profile t3-041-product-candidate-20261204 \
+            --revision site=830f6be1b431c0d5895acef8790d04d3bd238a2e \
             --revision subject=a992b934dde1dd23bbdadea532511c55f6d54394 \
             --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 \
-            --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
+            --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 \
             --revision bli=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Preserve original Git LF bytes
         run: git config --global core.autocrlf false
@@ -50,14 +50,14 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
-          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
+          ref: d055952b2fb56371dcf36559187d2afb9b70db89
           persist-credentials: false
           path: one-core
       - name: Checkout exact private Club candidate
         uses: actions/checkout@v4
         with:
           repository: Faust-S/club.iwxa.ru
-          ref: b372fa302c3e97b30bb864645e9d1ffd50ab98be
+          ref: 830f6be1b431c0d5895acef8790d04d3bd238a2e
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 2
@@ -90,19 +90,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
-      - name: Download the published T3 0.4.0 portable input
+      - uses: actions/download-artifact@v4
+        with:
+          name: iwxa-t3-041-stable-release-ready
+          run-id: 47304096596
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/t3-041-public
+      - name: Verify the owner-approved T3 0.4.1 portable input
         working-directory: site
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --location --retry 2 --max-time 180 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' --output "$RUNNER_TEMP/t3-platform.zip"
-          echo "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964  $RUNNER_TEMP/t3-platform.zip" | sha256sum --check --status
+          # Release publication returned 403. Use only the exact owner-approved public delivery.
+          (cd "$RUNNER_TEMP/t3-041-public" && sha256sum --check --status SHA256SUMS.txt)
+          cp "$RUNNER_TEMP/t3-041-public/platform-inputs.zip" "$RUNNER_TEMP/t3-platform.zip"
+          echo "26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172  $RUNNER_TEMP/t3-platform.zip" | sha256sum --check --status
           if ! node scripts/t3-platform-inputs.mjs verify "$RUNNER_TEMP/t3-platform.zip" > "$RUNNER_TEMP/private-platform.log" 2>&1; then
-            echo D02_T3_PLATFORM_040=FAIL
+            echo D02_T3_PLATFORM_041=FAIL
             grep -Eo 'CLUB_T3_PLATFORM_[A-Z0-9_]+' "$RUNNER_TEMP/private-platform.log" | sort -u | head -15 || true
             exit 1
           fi
-          echo D02_T3_PLATFORM_040=PASS
+          echo D02_T3_PLATFORM_041=PASS
       - name: Record previously observed write denial without a repeated probe
         shell: bash
         run: |
@@ -135,7 +143,7 @@ jobs:
             exit 1
           fi
           echo "D02_IMPORTED_SKILL_BLOB=$(git hash-object assets/club-assistant-skills.json)"
-          echo "D02_IMPORTED_PIN_BLOB=$(git hash-object runtime/t3-platform/0.4.0/domain-skills.json)"
+          echo "D02_IMPORTED_PIN_BLOB=$(git hash-object runtime/t3-platform/0.4.1/domain-skills.json)"
           git diff --exit-code --quiet
           echo D02_T3_OFFICIAL_FACT_SKILLS_IMPORT=PASS
           if ! node scripts/check-club-domain-catalog-parity.mjs "$GITHUB_WORKSPACE/owner" > "$RUNNER_TEMP/private-domain-parity.log" 2>&1; then
@@ -279,13 +287,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if ! (npm ci --no-audit --no-fund && npm run build:migration-baseline && node scripts/check-club-release.mjs) > "$RUNNER_TEMP/private-baseline.log" 2>&1; then
+          if ! (npm ci --no-audit --no-fund && npm run build:migration-baseline && node scripts/check-club-release.mjs --legacy-kernel) > "$RUNNER_TEMP/private-baseline.log" 2>&1; then
             echo D02_T2_MIGRATION_BASELINE=FAIL
             grep -Eo 'CLUB_T2_[A-Z0-9_]+|T2_EXTERNAL_MODULE_[A-Z_]+|TS[0-9]{4}' "$RUNNER_TEMP/private-baseline.log" | sort -u | tail -25 || true
             exit 1
           fi
           echo D02_T2_MIGRATION_BASELINE=PASS
-          if ! npm run t3:kernel-support:prepare -- "$GITHUB_WORKSPACE/site/dist" "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/club-kernel-support" > "$RUNNER_TEMP/private-support.log" 2>&1; then
+          if ! npm run t3:kernel-support:prepare -- "$GITHUB_WORKSPACE/site/dist" "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/club-kernel-support" "$RUNNER_TEMP/t3-platform.zip" > "$RUNNER_TEMP/private-support.log" 2>&1; then
             echo D02_T3_ORIGINAL_KERNEL_SUPPORT=FAIL
             grep -Eo 'CLUB_T3_LOCAL_KERNEL_[A-Z0-9_]+' "$RUNNER_TEMP/private-support.log" | sort -u | head -15 || true
             exit 1
@@ -318,6 +326,7 @@ jobs:
           # counts are emitted; unavailable, uncovered or affected sets fail.
           node scripts/club-public-dependency-audit.mjs
           node scripts/club-public-dependency-audit.mjs --platform "$RUNNER_TEMP/t3-platform.zip"
+          node scripts/club-public-dependency-audit.mjs --kernel "$RUNNER_TEMP/t3-platform.zip"
       - name: Run complete current Club source regression once
         working-directory: site
         shell: bash
@@ -408,7 +417,7 @@ jobs:
           NODE
             exit 1
           fi
-          node -e 'const fs=require("node:fs");const p=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(p.schema!=="IWXA_CLUB_COMPILED_HOST_INPUT/1"||p.moduleId!=="iwxa.domain.club"||p.state!=="SOURCE_BUILD_NOT_PRODUCT_ACCEPTED"||p.sourceCommit!=="55bce290ae6ae46504ce3952112d9ec80792b2a3")process.exit(1);console.log("D02_T3_HOST_SOURCE_BUILD=PASS; files="+p.files.length+"; module_source_files="+p.moduleSourceFiles.length)' "$RUNNER_TEMP/club-t3-host/club-t3-host-input.json"
+          node -e 'const fs=require("node:fs");const p=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(p.schema!=="IWXA_CLUB_COMPILED_HOST_INPUT/1"||p.moduleId!=="iwxa.domain.club"||p.state!=="SOURCE_BUILD_NOT_PRODUCT_ACCEPTED"||p.sourceCommit!=="d055952b2fb56371dcf36559187d2afb9b70db89")process.exit(1);console.log("D02_T3_HOST_SOURCE_BUILD=PASS; files="+p.files.length+"; module_source_files="+p.moduleSourceFiles.length)' "$RUNNER_TEMP/club-t3-host/club-t3-host-input.json"
           node --input-type=module - "$RUNNER_TEMP/club-t3-host/club-t3-host-input.json" <<'NODE'
           import {readFileSync} from 'node:fs';
           const p=JSON.parse(readFileSync(process.argv[2],'utf8'));
@@ -549,5 +558,5 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -rf "$GITHUB_WORKSPACE/site/dist" "$GITHUB_WORKSPACE/site/release" "$GITHUB_WORKSPACE/site/runtime/t3-platform/0.4.0/club-host" "$GITHUB_WORKSPACE/site/runtime/t3-platform/0.4.0/kernel-support" "$GITHUB_WORKSPACE/site/runtime/t3-platform/0.4.0/platform-inputs.zip" "$RUNNER_TEMP/club-t3-host" "$RUNNER_TEMP/club-kernel-support" "$RUNNER_TEMP/t3-platform.zip" "$RUNNER_TEMP/club-npm-cache" "$RUNNER_TEMP/unused-owner" "$RUNNER_TEMP/unused-t2" "$RUNNER_TEMP/unused-one-core" "$RUNNER_TEMP/unused-bli-owner" "$RUNNER_TEMP/blocked-build-tools"
+          rm -rf "$GITHUB_WORKSPACE/site/dist" "$GITHUB_WORKSPACE/site/release" "$GITHUB_WORKSPACE/site/runtime/t3-platform/0.4.1/club-host" "$GITHUB_WORKSPACE/site/runtime/t3-platform/0.4.1/kernel-support" "$GITHUB_WORKSPACE/site/runtime/t3-platform/0.4.1/platform-inputs.zip" "$RUNNER_TEMP/club-t3-host" "$RUNNER_TEMP/club-kernel-support" "$RUNNER_TEMP/t3-platform.zip" "$RUNNER_TEMP/club-npm-cache" "$RUNNER_TEMP/unused-owner" "$RUNNER_TEMP/unused-t2" "$RUNNER_TEMP/unused-one-core" "$RUNNER_TEMP/unused-bli-owner" "$RUNNER_TEMP/blocked-build-tools"
           rm -f "$RUNNER_TEMP"/private-*.log
