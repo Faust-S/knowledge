@@ -1,0 +1,11 @@
+{
+  "name": "iwxa/t4-hosted-carrier",
+  "type": "project",
+  "require": {
+    "php": ">=8.2",
+    "ext-curl": "*",
+    "ext-pdo_mysql": "*",
+    "jumbojett/openid-connect-php": "1.0.2"
+  },
+  "config": {"allow-plugins": false, "sort-packages": true}
+}
