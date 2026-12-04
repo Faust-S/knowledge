@@ -19,7 +19,9 @@ const pathId=/^(?:node_modules\/(?:@[a-z0-9_.-]+\/)?[a-z0-9_.-]+\/)*node_modules
 const release=/^\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?$/;
 const removals=["@tanstack/zod-adapter","zod"];
 const npm=(args,label,allowed=[0])=>{
- const r=spawnSync("npm",args,{cwd:here,encoding:"utf8",timeout:240000,maxBuffer:16*1024*1024,env:{...process.env,npm_config_registry:"https://registry.npmjs.org/",npm_config_ignore_scripts:"true",npm_config_fetch_retries:"1",npm_config_fetch_timeout:"30000",npm_config_loglevel:"error"}});
+ const alternate=process.env.D05_RESOLVER_CLI;
+ const resolving=label==="EXPLICIT_QUALIFIED_SEED_RESOLVE"||label==="COMPATIBLE_TRANSITIVE_AUDIT_FIX";
+ const r=spawnSync(resolving&&alternate?process.execPath:"npm",resolving&&alternate?[alternate,...args]:args,{cwd:here,encoding:"utf8",timeout:240000,maxBuffer:16*1024*1024,env:{...process.env,npm_config_registry:"https://registry.npmjs.org/",npm_config_ignore_scripts:"true",npm_config_fetch_retries:"1",npm_config_fetch_timeout:"30000",npm_config_loglevel:"error"}});
  if(r.status!==0){
   const stderr=(r.stderr??"")+"\n"+(r.stdout??"");
   let code=stderr.match(/^npm (?:error|ERR!) code ([A-Z][A-Z0-9_]+)\s*$/m)?.[1]??"UNKNOWN";
@@ -72,7 +74,9 @@ function validRecord(path,record){
    continue;
   }
   if(["cpu","os","libc","bundleDependencies","bundledDependencies","workspaces"].includes(key)){
-   if(!stringList(v)&&!(key==="bundleDependencies"&&typeof v==="boolean"))return false;continue;
+   const bundle=key==="bundleDependencies"||key==="bundledDependencies";
+   if(bundle){if(typeof v!=="boolean"&&!(Array.isArray(v)&&v.every(p=>typeof p==="string"&&packageId.test(p))))return false;continue;}
+   if(!stringList(v))return false;continue;
   }
   if(key==="engines"){if(!v||typeof v!=="object"||!Object.entries(v).every(([k,s])=>/^[A-Za-z0-9_-]+$/.test(k)&&spec(s)))return false;continue;}
   if(key==="bin"){if(typeof v==="string"){if(!/^[A-Za-z0-9_.+/-]+$/.test(v)||v.startsWith("/")||v.includes(".."))return false;}
@@ -143,23 +147,36 @@ try{
  const probe={name:"d05-public-package-resolution",version:"1.0.0",private:true,dependencies:manifest.dependencies,devDependencies:manifest.devDependencies};
  write(join(here,"package.json"),probe);
  console.log("D05_REMOVED_BUILD_ROOTS=3;OVERRIDES=1");
- // Use the previously installable lock as an incremental seed, with an
- // anonymous root. Avoid resolving all unrelated packages from scratch.
- // Only public registry records enter the scratch manifest.
- for(const [path,row] of Object.entries(old.packages)){
+ // Start from an independently installed and audited registry graph with
+ // the same TanStack/Vite/Nitro stack. Never import the other project's
+ // root identity, scripts, overrides, source, or private metadata.
+ const seedPath=process.env.D05_DEPENDENCY_SEED;
+ if(!seedPath||!process.env.D05_RESOLVER_CLI)throw Error("MISSING_EXPLICIT_RESOLVER_INPUT");
+ const donor=read(seedPath);
+ if(donor.lockfileVersion!==3||!donor.packages?.[""])throw Error("SEED_LOCK_VERSION");
+ const seedRoot={name:probe.name,version:probe.version,dependencies:donor.packages[""].dependencies,devDependencies:donor.packages[""].devDependencies};
+ for(const group of ["dependencies","devDependencies"])if(!seedRoot[group]||!Object.entries(seedRoot[group]).every(([pkg,value])=>packageId.test(pkg)&&spec(value)))throw Error("NONPUBLIC_SEED_ROOT");
+ const seed={name:probe.name,version:probe.version,lockfileVersion:3,requires:true,packages:{"":seedRoot}};
+ for(const [path,row] of Object.entries(donor.packages)){
   if(!path)continue;
-  if(!pathId.test(path)||!row||!release.test(row.version)||row.link||
-    (row.resolved!==undefined&&!/^https:\/\/registry\.npmjs\.org\/[A-Za-z0-9@_./%+-]+$/.test(row.resolved)))throw Error("NONPUBLIC_SEED");
+  const clean=structuredClone(row);delete clean.funding;
+  if(!validRecord(path,clean)||(!clean.inBundle&&(!clean.resolved||!clean.integrity)))throw Error("NONPUBLIC_SEED_RECORD");
+  seed.packages[path]=clean;
  }
- const seed={name:probe.name,version:probe.version,lockfileVersion:3,requires:true,packages:{...structuredClone(old.packages),"":{name:probe.name,version:probe.version,dependencies:structuredClone(old.packages[""].dependencies),devDependencies:structuredClone(old.packages[""].devDependencies)}}};
+ // Restore the exact target root specs through npm. Donor-only roots are
+ // not added to the product; Vitest and target-specific ranges are resolved
+ // from the official registry by the isolated solver.
  write(join(here,"package-lock.json"),seed);
- npm(["install","--package-lock-only","--no-audit","--no-fund","--ignore-scripts","--json"],"EXPLICIT_INCREMENTAL_RESOLVE");
+ console.log("D05_QUALIFIED_REGISTRY_SEED_RECORDS="+(Object.keys(seed.packages).length-1));
+ npm(["install","--package-lock-only","--no-audit","--no-fund","--ignore-scripts","--json"],"EXPLICIT_QUALIFIED_SEED_RESOLVE");
  // Compatible transitives only; no force, no root-version drift and
  // no permission to accept a nonzero final audit.
  npm(["audit","fix","--package-lock-only","--ignore-scripts","--no-fund","--json"],"COMPATIBLE_TRANSITIVE_AUDIT_FIX",[0,1]);
  if(!same(read(join(here,"package.json")),probe))throw Error("RESOLVER_ROOT_DRIFT");
  const solved=read(join(here,"package-lock.json"));
  if(solved.lockfileVersion!==3||!same(solved.packages[""].dependencies,manifest.dependencies)||!same(solved.packages[""].devDependencies,manifest.devDependencies))throw Error("SOLVED_ROOT");
+ // Reject unexpected new direct roots or version downgrades. The caller
+ // verifies npm ci with the site's supported npm, not the scratch solver.
  const fixed=structuredClone(old);
  fixed.packages={"":{...structuredClone(old.packages[""]),dependencies:manifest.dependencies,devDependencies:manifest.devDependencies}};
  for(const [key,row] of Object.entries(solved.packages)){

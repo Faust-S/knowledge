@@ -1,0 +1,147 @@
+name: D05 0.4.2 compatible site dependency lock
+on:
+  push:
+    branches:
+      - 'ci/once/d05-042-dependency-lock/*'
+    paths:
+      - '.github/ci-requests/d05-042-dependency-lock.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d05-042-dependency-lock
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate deliberate immutable request
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-dependency-lock --profile domain-0.4.2-site-dependencies --revision site=34f55b5866ffddb12781f46cd2c78daaf93cf56b --revision seed=ca29705d732feab876896865c5b9517950e9c01a
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/cehovod.ru
+          ref: 34f55b5866ffddb12781f46cd2c78daaf93cf56b
+          path: site
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/bazmed.ru
+          ref: ca29705d732feab876896865c5b9517950e9c01a
+          path: qualified-registry-seed
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+          sparse-checkout: |
+            package-lock.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact source and original lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C site rev-parse HEAD)" = "34f55b5866ffddb12781f46cd2c78daaf93cf56b"
+          test "$(git -C site rev-parse 'HEAD^{tree}')" = "7c5458af470278dbd13cd94ba9f1f0b67130b1d2"
+          test "$(git -C site hash-object package-lock.json)" = "d3bb887280724c8bd9566e6cb4690e24b9b829c2"
+          test "$(node --version)" = v22.16.0
+          test "$(npm --version)" = 10.9.2
+          echo D05_NPM_TOOLCHAIN=22.16.0/10.9.2
+          test ! -e site/scripts/lib/resolve-wrangler.ts
+          echo D05_DEPENDENCY_BASE_PASS
+      - name: Verify Node SSR lifecycle before resolving dependencies
+        working-directory: site
+        run: |
+          node --test scripts/lib/node-ssr-process.test.mjs scripts/t3-platform-release-pin.test.mjs > "$RUNNER_TEMP/d05-candidate-pretests.log" 2>&1 || { echo D05_CANDIDATE_PRETESTS_FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-candidate-pretests.log"
+      - name: Resolve compatible npm fixes from the verified public registry graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C qualified-registry-seed rev-parse HEAD)" = 'ca29705d732feab876896865c5b9517950e9c01a'
+          test "$(git -C qualified-registry-seed hash-object package-lock.json)" = 'b4c594620d39cea8ee26ab0576140fdc0d70b2b4'
+          npm install --prefix "$RUNNER_TEMP/d05-resolver" --no-save --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/ npm@11.6.2 >"$RUNNER_TEMP/d05-candidate-resolver.log" 2>&1 || { echo D05_RESOLVER_INSTALL_FAIL; exit 1; }
+          export D05_RESOLVER_CLI="$RUNNER_TEMP/d05-resolver/node_modules/npm/bin/npm-cli.js"
+          test "$(node "$D05_RESOLVER_CLI" --version)" = 11.6.2
+          export D05_DEPENDENCY_SEED="$GITHUB_WORKSPACE/qualified-registry-seed/package-lock.json"
+          echo D05_SCRATCH_RESOLVER=11.6.2
+          node tools/ci/d05_node_ssr_dependency_candidate.mjs site --qualify-disposable
+      - name: Install exact candidate in disposable source
+        working-directory: site
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: |
+          set -euo pipefail
+          before=$(git hash-object package-lock.json)
+          npm ci --no-audit --no-fund --ignore-scripts >"$RUNNER_TEMP/d05-candidate-install.log" 2>&1 || { echo D05_CANDIDATE_SOURCE_INSTALL_FAIL; exit 1; }
+          test "$(git hash-object package-lock.json)" = "$before"
+          echo D05_CANDIDATE_SOURCE_INSTALL_PASS
+      - name: Regenerate canonical files and router before typecheck
+        working-directory: site
+        run: |
+          set -euo pipefail
+          npm run prepare:static >"$RUNNER_TEMP/d05-candidate-generate.log" 2>&1 || { echo D05_CANDIDATE_GENERATE_FAIL; exit 1; }
+          VITE_CEHOVOD_T3_BUILD=1 IWXA_CEHOVOD_HOST_ORIGIN=https://cehovod.ru node node_modules/vite/bin/vite.js build >"$RUNNER_TEMP/d05-candidate-build.log" 2>&1 || { echo D05_CANDIDATE_BUILD_FAIL; grep -Eo '((src|scripts)/[A-Za-z0-9_./$-]+\.tsx?[:(][0-9]+|TS[0-9]{4}|[A-Za-z]+Error)' "$RUNNER_TEMP/d05-candidate-build.log" | sort -u | head -40 || true; exit 1; }
+          echo D05_CANDIDATE_ROUTER_BUILD_PASS
+      - name: Typecheck and run addressed source tests
+        working-directory: site
+        run: |
+          set -euo pipefail
+          failed=0
+          if npm run typecheck >"$RUNNER_TEMP/d05-candidate-types.log" 2>&1; then
+            echo D05_CANDIDATE_TYPECHECK_PASS
+          else
+            echo D05_CANDIDATE_TYPECHECK_FAIL
+            grep -Eo '(src|scripts)/[A-Za-z0-9_./$-]+\.tsx?\([0-9]+,[0-9]+\): error TS[0-9]+' "$RUNNER_TEMP/d05-candidate-types.log" | sort -u | head -50 || true
+            failed=1
+          fi
+          code=0
+          report="$RUNNER_TEMP/d05-candidate-tests.json"
+          npx --no-install vitest run --reporter=json --outputFile="$report" >"$RUNNER_TEMP/d05-candidate-tests.log" 2>&1 || code=$?
+          REPORT="$report" node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const report=JSON.parse(fs.readFileSync(process.env.REPORT,"utf8"));
+          console.log("D05_CANDIDATE_TEST_COUNTS",JSON.stringify({total:report.numTotalTests,passed:report.numPassedTests,failed:report.numFailedTests,pending:report.numPendingTests}));
+          for(const suite of report.testResults??[]){
+            const rows=suite.assertionResults??[];
+            console.log("D05_CANDIDATE_SUITE",JSON.stringify({file:suite.name.split("/site/").at(-1),total:rows.length,passed:rows.filter(r=>r.status==="passed").length,failed:rows.filter(r=>r.status==="failed").length}));
+          }
+          JS
+          if [ "$code" -ne 0 ]; then failed=1; fi
+          code=0
+          node --test scripts/lib/publish-comments.test.mjs scripts/lib/release-hygiene-verdict.test.mjs scripts/lib/node-ssr-process.test.mjs >"$RUNNER_TEMP/d05-candidate-hygiene.log" 2>&1 || code=$?
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d05-candidate-hygiene.log" || true
+          if [ "$code" -ne 0 ]; then failed=1; fi
+          lint="$RUNNER_TEMP/d05-candidate-lint.json"
+          code=0
+          npx --no-install eslint . --format json --output-file "$lint" >"$RUNNER_TEMP/d05-candidate-lint.log" 2>&1 || code=$?
+          REPORT="$lint" node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const rows=JSON.parse(fs.readFileSync(process.env.REPORT,"utf8"));
+          const rules={};
+          let errors=0,warnings=0;
+          for(const row of rows){
+            errors+=row.errorCount;warnings+=row.warningCount;
+            for(const m of row.messages??[]){
+              const rule=m.ruleId??"unknown";
+              if(m.severity===1)rules[rule]=(rules[rule]??0)+1;
+              if(m.severity===1&&rule==="react-hooks/exhaustive-deps"){
+                const file=row.filePath.split("/site/").at(-1);
+                if(/^src\/[A-Za-z0-9_./$-]+\.tsx?$/.test(file))console.log("D05_HOOK_WARNING_LOCATION",JSON.stringify({file,line:m.line,column:m.column,rule}));
+              }
+            }
+          }
+          console.log("D05_CANDIDATE_LINT",JSON.stringify({errors,warnings,rules}));
+          JS
+          if [ "$code" -ne 0 ]; then failed=1; fi
+          test "$failed" = 0
+          echo D05_CANDIDATE_SOURCE_PASS
+      - name: Destroy disposable checkout and private logs
+        if: always()
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/qualified-registry-seed" "$RUNNER_TEMP/d05-resolver" "$RUNNER_TEMP"/d05-candidate-*
