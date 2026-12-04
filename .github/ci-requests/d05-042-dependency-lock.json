@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-042-dependency-lock",
+  "prepared_sha": "d1a4bf78227d297f3156597cc6cb1e43e191bdb0",
+  "profile": "domain-0.4.2-site-dependencies",
+  "revisions": {
+    "site": "34f55b5866ffddb12781f46cd2c78daaf93cf56b",
+    "seed": "ca29705d732feab876896865c5b9517950e9c01a"
+  }
+}
