@@ -1,0 +1,83 @@
+// @vitest-environment jsdom
+import {cleanup,fireEvent,render,screen,waitFor,act} from "@testing-library/react";
+import {afterEach,expect,it,vi} from "vitest";
+import {WorkspaceAtlasMaterials} from "../src/modules/base/features/workspace/WorkspaceAtlasMaterials";
+import type {WorkspaceMethodRoutePort,AtlasMaterialReceipt,AtlasMaterialPreview} from "../src/t3/workspace-method-route-port.mjs";
+const ws="workspace:personal",scope={workspaceId:ws,contextEpoch:"1"};
+const selected={taskId:"TASK-atlas",snapshotId:"CSN-atlas",sourcePath:"attachments/01-tool-read-TRR-atlas.txt",
+ sha256:"a".repeat(64),receiptId:"TRR-atlas"};
+const preview:AtlasMaterialPreview={workspaceId:ws,state:"READY_TO_SAVE",objectId:"atlas-material:"+"b".repeat(64),
+ title:"Atlas. Состояние проекта",receiptId:selected.receiptId,sha256:selected.sha256,
+ atlasRevision:"12",operation:"project.inspect",candidateDigest:"c".repeat(64),currentPlanClaimed:false,requiresConfirmation:true};
+const receipt:AtlasMaterialReceipt={workspaceId:ws,state:"SAVED",objectId:preview.objectId,revision:1,originalKernelReadback:true,
+ receiptId:selected.receiptId,sha256:selected.sha256,currentPlanClaimed:false};
+function fixture(){
+ const readers={listAtlasMaterialTasks:vi.fn(async()=>({workspaceId:ws,tasks:[{taskId:selected.taskId,title:"Проверка проекта"}]})),
+  listAcceptedAtlasMaterials:vi.fn(async()=>({workspaceId:ws,taskId:selected.taskId,materials:[selected]}))};
+ const writers={previewAtlasMaterial:vi.fn(async()=>preview),saveAtlasMaterial:vi.fn(async()=>receipt),recoverAtlasMaterial:vi.fn(async()=>receipt)};
+ return {readers,writers,port:{atlasMaterials:writers,atlasTaskMaterials:readers} as unknown as WorkspaceMethodRoutePort};
+}
+async function select(){
+ fireEvent.click(screen.getByText("Материалы Atlas"));
+ fireEvent.click(screen.getByText("Выбрать расчёт из задачи"));
+ fireEvent.change(await screen.findByLabelText("Задача с расчётом Atlas"),{target:{value:selected.taskId}});
+ fireEvent.change(await screen.findByLabelText("Квитанция расчёта Atlas"),{target:{value:selected.receiptId}});
+ fireEvent.click(screen.getByText("Проверить исходный расчёт"));
+ await screen.findByText("Редакция Atlas: 12");
+}
+afterEach(cleanup);
+it("requires exact original preview before confirmed save, not a new task or calculation",async()=>{
+ const f=fixture();render(<WorkspaceAtlasMaterials port={f.port} {...scope}/>);
+ await select();
+ expect(f.writers.previewAtlasMaterial).toHaveBeenCalledWith({...scope,acceptedSource:selected});
+ expect(f.writers.saveAtlasMaterial).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByText("Сохранить в материалы методики"));
+ await screen.findByText("Расчёт сохранён в исходной Workspace.");
+ expect(f.writers.saveAtlasMaterial).toHaveBeenCalledWith({...scope,acceptedSource:selected,
+  expectedCandidateDigest:preview.candidateDigest,confirm:true});
+ expect(f.writers.saveAtlasMaterial).toHaveBeenCalledTimes(1);
+});
+it("lost save reply permits only original recovery, no automatic write retry",async()=>{
+ const f=fixture();f.writers.saveAtlasMaterial.mockRejectedValueOnce(Error("lost"));
+ render(<WorkspaceAtlasMaterials port={f.port} {...scope}/>);
+ await select();fireEvent.click(screen.getByText("Сохранить в материалы методики"));
+ await screen.findByText("Сохранение не подтверждено. Проверьте исходную запись, не повторяйте сохранение.");
+ expect(screen.queryByText("Сохранить в материалы методики")).toBeNull();
+ fireEvent.click(screen.getByText("Проверить сохранённый материал"));
+ await screen.findByText("Расчёт сохранён в исходной Workspace.");
+ expect(f.writers.saveAtlasMaterial).toHaveBeenCalledTimes(1);
+ expect(f.writers.recoverAtlasMaterial).toHaveBeenCalledWith({...scope,acceptedSource:selected});
+});
+it("discards a stale accepted-task reply after Workspace scope changes",async()=>{
+ const f=fixture();let finish!:(value:Awaited<ReturnType<typeof f.readers.listAtlasMaterialTasks>>)=>void;
+ f.readers.listAtlasMaterialTasks.mockImplementationOnce(()=>new Promise(r=>{finish=r;}));
+ const {rerender}=render(<WorkspaceAtlasMaterials port={f.port} {...scope}/>);
+ fireEvent.click(screen.getByText("Материалы Atlas"));fireEvent.click(screen.getByText("Выбрать расчёт из задачи"));
+ rerender(<WorkspaceAtlasMaterials port={f.port} workspaceId="workspace:other" contextEpoch="2"/>);
+ await act(async()=>finish({workspaceId:ws,tasks:[{taskId:selected.taskId,title:"Старая задача"}]}));
+ await waitFor(()=>expect(screen.queryByText("Старая задача")).toBeNull());
+ expect(screen.queryByText("Сохранить в материалы методики")).toBeNull();
+});
+
+it("saves a completed Graph step directly without selecting or creating a Task",async()=>{
+ const f=fixture(),graph={executionId:"atlas-exec",graphId:"atlas-chain",graphDigest:"d".repeat(64)};
+ const graphSource={executionId:graph.executionId,nodeId:"calculate",graphDigest:graph.graphDigest,artifactDigest:"e".repeat(64)};
+ const listGraphs=vi.fn(async()=>({workspaceId:ws,executions:[graph]}));
+ const listMaterials=vi.fn(async()=>({workspaceId:ws,executionId:graph.executionId,graphDigest:graph.graphDigest,materials:[graphSource]}));
+ const port={...f.port,atlasGraphMaterials:{listAtlasMaterialGraphs:listGraphs,listAtlasGraphMaterials:listMaterials}};
+ render(<WorkspaceAtlasMaterials port={port} {...scope}/>);
+ fireEvent.click(screen.getByText("Материалы Atlas"));
+ fireEvent.click(screen.getByText("Из цепочки"));
+ fireEvent.click(screen.getByText("Выбрать расчёт из цепочки"));
+ fireEvent.change(await screen.findByLabelText("Сохранённая цепочка Atlas"),{target:{value:graph.executionId}});
+ fireEvent.change(await screen.findByLabelText("Завершённый шаг Atlas"),{target:{value:graphSource.nodeId}});
+ fireEvent.click(screen.getByText("Проверить исходный расчёт"));
+ await screen.findByText("Редакция Atlas: 12");
+ expect(f.writers.previewAtlasMaterial).toHaveBeenCalledWith({...scope,graphSource});
+ expect(f.readers.listAtlasMaterialTasks).not.toHaveBeenCalled();
+ expect(f.writers.saveAtlasMaterial).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByText("Сохранить в материалы методики"));
+ await screen.findByText("Расчёт сохранён в исходной Workspace.");
+ expect(f.writers.saveAtlasMaterial).toHaveBeenCalledWith({...scope,graphSource,
+  expectedCandidateDigest:preview.candidateDigest,confirm:true});
+});

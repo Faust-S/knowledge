@@ -13,7 +13,8 @@ import {projectProcessProtectedActivationGateStatus,PROJECT_PROCESS_SOURCE_ACTIV
   T3_040_PROTECTED_ACTIVATION_SUBJECT,T3_PROTECTED_ACTIVATION_FILE} from '../modules/base/owners/project-process-source-owner.mjs';
 import {PROJECT_PROCESS_PROTECTED_SCHEMA_IDS} from '../modules/base/owners/project-process-protected-declarations.mjs';
 import {readWorkspaceMethodFromSourceOwner} from '../modules/base/owners/project-process-method-readback.mjs';
-import {WORKFLOW_ROUTE_READER_METHODS,WORKFLOW_ROUTE_AUTHORING_METHODS} from './workspace-method-route-port.mjs';
+import {WORKFLOW_ROUTE_READER_METHODS,WORKFLOW_ROUTE_AUTHORING_METHODS,WORKFLOW_ROUTE_ATLAS_MATERIAL_METHODS,WORKFLOW_ROUTE_ATLAS_TASK_MATERIAL_METHODS,WORKFLOW_ROUTE_ATLAS_GRAPH_MATERIAL_METHODS} from './workspace-method-route-port.mjs';
+import {createTrustedPersonalAtlasMaterialOwner} from './original-personal-atlas-material.mjs';
 import {createWorkspaceMethodAuthoringPort} from './workspace-method-authoring.mjs';
 import {compareWorkspaceMethodWithCreation,compareWorkspaceMethodWithOrigin} from '../modules/base/owners/project-process-method-comparison.mjs';
 import {runOriginalWorkspaceMethodAlternative,reopenOriginalSavedWorkspaceMethodAlternative} from './workspace-method-alternative-lifecycle.mjs';
@@ -654,6 +655,12 @@ export async function createTrustedWorkspaceMethodRoutePort({
     personalComposer,personalTaskOwner,confirmPersonalDraft,isHostActive:active,
   });
   const methods=WORKFLOW_ROUTE_READER_METHODS.filter(name=>typeof reader[name]==='function');
+  const atlasMaterials=personal&&typeof personalTaskOwner.readAtlasCalculationMaterial==='function'&&
+    kernel.sessionInfo.service_id==='iwxa.personal-agent.workspace'&&
+    ['getWorkspace','getObject','listEventsSince','commitObjectGraph'].every(method=>
+      typeof kernel[method]==='function'&&kernel.hasOperation('t1.'+method))
+    ?createTrustedPersonalAtlasMaterialOwner({kernel,selectSignedAccess:accessForRead,
+      workspaceId,isHostActive:active,personalComposer,personalTaskOwner}):null;
   // Only an immutable receipt supplied by the trusted native composition can
   // construct a writer. A browser request cannot switch this read-only route.
   let authoring=null;
@@ -679,7 +686,10 @@ export async function createTrustedWorkspaceMethodRoutePort({
     await guard();
     if(verb==='available'){
       check(Object.keys(input).length===0,'T3_METHOD_ROUTE_REQUEST_INVALID');
-      return {available:true,methods,...(authoring?{authoring:WORKFLOW_ROUTE_AUTHORING_METHODS}:{})};
+      return {available:true,methods,...(authoring?{authoring:WORKFLOW_ROUTE_AUTHORING_METHODS}:{}),
+        ...(atlasMaterials?{atlasMaterials:WORKFLOW_ROUTE_ATLAS_MATERIAL_METHODS}:{}),
+        ...(atlasMaterials?.listAcceptedTasks?{atlasTaskMaterials:WORKFLOW_ROUTE_ATLAS_TASK_MATERIAL_METHODS}:{}),
+        ...(atlasMaterials?.listGraphExecutions?{atlasGraphMaterials:WORKFLOW_ROUTE_ATLAS_GRAPH_MATERIAL_METHODS}:{})};
     }
     check(input&&typeof input==='object'&&!Array.isArray(input)&&input.workspaceId===workspaceId,
       'T3_METHOD_ROUTE_CONTEXT_CHANGED');
@@ -711,6 +721,22 @@ export async function createTrustedWorkspaceMethodRoutePort({
         expected:{projectRef:observed.projectRef,workRefs:observed.workRefs},
         stages:observed.draft.steps.map(row=>({stepId:row.id,name:row.name,actor:row.actor})),
         personal,tasks};
+    }else if(WORKFLOW_ROUTE_ATLAS_GRAPH_MATERIAL_METHODS.includes(verb)){
+      check(typeof atlasMaterials?.listGraphExecutions==='function'&&input.contextEpoch===epoch,'T3_METHOD_ROUTE_OPERATION_UNAVAILABLE');
+      const {workspaceId:ws,contextEpoch,...selection}=structuredClone(input);
+      check(ws===workspaceId,'T3_METHOD_ROUTE_CONTEXT_CHANGED');
+      result=await atlasMaterials[verb==='listAtlasMaterialGraphs'?'listGraphExecutions':'listGraphMaterials'](selection);
+    }else if(WORKFLOW_ROUTE_ATLAS_TASK_MATERIAL_METHODS.includes(verb)){
+      check(typeof atlasMaterials?.listAcceptedTasks==='function'&&input.contextEpoch===epoch,'T3_METHOD_ROUTE_OPERATION_UNAVAILABLE');
+      const {workspaceId:ws,contextEpoch,...selection}=structuredClone(input);
+      check(ws===workspaceId,'T3_METHOD_ROUTE_CONTEXT_CHANGED');
+      result=await atlasMaterials[verb==='listAtlasMaterialTasks'?'listAcceptedTasks':'listAcceptedMaterials'](selection);
+    }else if(WORKFLOW_ROUTE_ATLAS_MATERIAL_METHODS.includes(verb)){
+      check(atlasMaterials!==null&&input.contextEpoch===epoch,'T3_METHOD_ROUTE_OPERATION_UNAVAILABLE');
+      const {workspaceId:ws,contextEpoch,...selection}=structuredClone(input);
+      check(ws===workspaceId,'T3_METHOD_ROUTE_CONTEXT_CHANGED');
+      result=await atlasMaterials[verb==='previewAtlasMaterial'?'preview':
+        verb==='saveAtlasMaterial'?'save':'recover'](selection);
     }else if(WORKFLOW_ROUTE_AUTHORING_METHODS.includes(verb)){
       check(authoring!==null,'T3_METHOD_ROUTE_OPERATION_UNAVAILABLE');
       result=await authoring.request(verb,input);

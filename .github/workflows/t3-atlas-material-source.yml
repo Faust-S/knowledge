@@ -1,0 +1,43 @@
+name: Original T3 Atlas material source qualification
+on:
+  push:
+    branches: ['ci/once/t3-atlas-material/*']
+    paths: ['qualification/requests/atlas-material.json']
+permissions:
+  contents: read
+jobs:
+  atlas-material:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact candidate admission
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {readFileSync} from 'node:fs';
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+          const parent=git('rev-parse','HEAD^');
+          assert.equal(process.env.GITHUB_REF,'refs/heads/ci/once/t3-atlas-material/'+parent);
+          assert.equal(git('diff-tree','--no-commit-id','--name-status','-r',parent,'HEAD'),'A\tqualification/requests/atlas-material.json');
+          assert.deepEqual(JSON.parse(readFileSync('qualification/requests/atlas-material.json','utf8')),
+            {prepared_sha:parent,scope:'SOURCE_ONLY_NO_NATIVE_PRODUCT_ACCEPTANCE'});
+          JS
+      - name: Install original T3 dependencies
+        working-directory: packages/t3-core
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Original material and compatibility qualification
+        working-directory: packages/t3-core
+        run: |
+          node --test tests/t3-original-personal-atlas-material.test.mjs tests/t3-original-personal-workspace-access.test.mjs tests/t3-subject-binding.test.mjs tests/t3-subject-kernel-scope.test.mjs tests/t3-original-company-workspace-persistence.test.mjs tests/t3-personal-workflow-route-port.test.mjs tests/t3-d1-signed-control-dist.test.mjs
+          npm run test:workspace -- tests/workspace-atlas-materials.dom.test.tsx tests/workspace-method-route-selection.dom.test.tsx
+          npm run typecheck

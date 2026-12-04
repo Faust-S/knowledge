@@ -1,6 +1,8 @@
 // IWXA T3 D1: adapt the existing Access authority to the inherited T2 KernelFacade.
 // No issuer, IAM, Store, journal, signer, or grant cache is created here.
 // Only a trusted Host can provide the Access owner and currently selected context.
+import {isAtlasCalculationMaterialCommand} from './atlas-calculation-material-contract.mjs';
+
 const OPERATIONS = Object.freeze({
   createWorkspace: "t1.createWorkspace",
   getWorkspace: "t1.getWorkspace",
@@ -257,7 +259,7 @@ export function createSubjectKernelBinding({
   previewSession = null,corporateBusinessExchange = false,
   applicationReceiptScope = null, managementProvisionScope = null,
   onManagementWorkspaceCreateDispatch = null,
-  protectedProjectProcessPrecondition = null,
+  protectedProjectProcessPrecondition = null, atlasMaterialPrecondition = null,
 } = {}) {
   if (!kernel || typeof kernel.hasOperation !== "function" ||
       !kernel.sessionInfo || kernel.sessionInfo.contract_version !== "1.3.0" ||
@@ -274,6 +276,16 @@ export function createSubjectKernelBinding({
       corporateBusinessExchange||applicationReceiptScope!==null||
       commitObjectGraphPrecondition!==null||previewSession!==null))
     refused("T3_PROTECTED_OWNER_PRECONDITION_INVALID");
+  // Only the exact native PERSONAL material owner may commit this Object.
+  // An ordinary signed write, a company operation or a protected Project
+  // producer is not authorization to invent a calculation receipt.
+  if(atlasMaterialPrecondition!==null&&(
+      typeof atlasMaterialPrecondition!=="function"||
+      kernel.sessionInfo.service_id!=="iwxa.personal-agent.workspace"||
+      corporateBusinessExchange||applicationReceiptScope!==null||
+      managementProvisionScope!==null||protectedProjectProcessPrecondition!==null||
+      commitObjectGraphPrecondition!==null||previewSession!==null))
+    refused("T3_ATLAS_MATERIAL_OWNER_PRECONDITION_INVALID");
   if (typeof isHostActive !== "function" ||
       (onCommitObjectGraphDispatch !== null &&
        typeof onCommitObjectGraphDispatch !== "function")) {
@@ -482,6 +494,13 @@ export function createSubjectKernelBinding({
       refused('T3_PROTECTED_OWNER_WRITE_ACTIVATION_PENDING');
     if(protectedProjectProcessPrecondition!==null&&!protectedCommit)
       refused('T3_PROTECTED_OWNER_COMMAND_REQUIRED');
+    const atlasMaterialWrite=["putObject","deleteObject","commitObjectGraph"].includes(method)&&
+      isAtlasCalculationMaterialCommand(method,command);
+    if(atlasMaterialWrite&&(method!=="commitObjectGraph"||atlasMaterialPrecondition===null||
+       context.kind!=="PERSONAL"||context.organization_id!==null))
+      refused("T3_ATLAS_MATERIAL_NATIVE_OWNER_REQUIRED");
+    if(atlasMaterialPrecondition!==null&&!atlasMaterialWrite)
+      refused("T3_ATLAS_MATERIAL_COMMAND_REQUIRED");
     const operation = method==='getObjectRevision'?PROTECTED_REVISION_READ:OPERATIONS[method];
     if (!kernel.hasOperation(operation)) refused("T3_KERNEL_OPERATION_NOT_GRANTED");
     if (typeof kernel[method] !== "function") refused("T3_KERNEL_OPERATION_UNAVAILABLE");
@@ -545,6 +564,13 @@ export function createSubjectKernelBinding({
     }
     requireActive();
     if (!kernel.hasOperation(operation)) refused("T3_KERNEL_OPERATION_NOT_GRANTED");
+    if(atlasMaterialWrite){
+      let allowed=false;
+      try{allowed=action==="object.write"&&atlasMaterialPrecondition(Object.freeze({
+        command:snapshotCommand(command),context,operationDigest,
+      }))===true;}catch{/* fail closed before the original Kernel dispatch */}
+      if(!allowed)refused("T3_ATLAS_MATERIAL_PRECONDITION_DENIED");
+    }
     if (method === "commitObjectGraph" && commitObjectGraphPrecondition !== null) {
       // The original recipient's ledger and independent human APPLY are
       // checked synchronously AFTER signed D1 JIT, at the final Kernel hop.

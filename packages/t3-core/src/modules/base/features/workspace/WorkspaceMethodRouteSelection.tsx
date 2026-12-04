@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from "react";
 import type {WorkspaceMethodRoutePort,WorkspaceMethodRouteSource,WorkspaceMethodCatalog,WorkspaceMethodRouteSelection} from "../../../../t3/workspace-method-route-port.mjs";
 import type {WorkspaceMethodWorkflowBinding} from "./WorkspaceMethodWorkflowPanel";
+import {WorkspaceAtlasMaterials} from "./WorkspaceAtlasMaterials";
 
 const button="min-h-[44px] px-3 py-1.5 rounded border border-slate-700 text-xs";
 export type WorkspaceMethodAuthoringBinding=Readonly<{
@@ -113,6 +114,8 @@ export function useWorkspaceMethodSelection(source:WorkspaceMethodRouteSource|nu
   </div>
   {!port.authoring&&<p role="status" className="text-xs text-slate-300">Сохранение методик недоступно. Сохранённые методики можно открывать.</p>}
   {error&&<p role="alert" className="text-xs text-rose-300">{error}</p>}
+  {currentCatalog&&(port.atlasTaskMaterials||port.atlasGraphMaterials)&&port.atlasMaterials&&<WorkspaceAtlasMaterials
+   key={workspaceId+":"+currentCatalog.contextEpoch} port={port} workspaceId={workspaceId} contextEpoch={currentCatalog.contextEpoch}/>}
   {currentCatalog&&currentCatalog.methods.length===0&&<p className="text-xs">В этой рабочей области ещё нет сохранённых методик.</p>}
   {!!currentCatalog?.methods.length&&<div className="flex flex-wrap items-center gap-2">
    <label className="text-sm">Проект <select className="bg-slate-950 border border-slate-700 rounded min-h-[44px] px-2" value={requestedId??""} disabled={busy}
