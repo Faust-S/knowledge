@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d16-monograph-static",
+  "prepared_sha": "d487e77c0bd630cc9acaef90fe4d7da670dc2c96",
+  "inputs": {
+    "site_sha": "49e125e9a7b23694424654856437717d9ada622d",
+    "science_sha": "320bbe92317df9396a9cbb9fdfae226282b954a9",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Cumulative native and static qualification of the complete sixteen-article doctoral cycle; sanitized test totals and route diagnostics only."
+}
