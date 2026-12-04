@@ -1,0 +1,107 @@
+name: d06-042-portfolio-payment
+on:
+  push:
+    branches: ['ci/once/d06-042-portfolio-payment/2026-12-04']
+    paths: ['.github/workflows/d06-042-portfolio-payment.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SITE: dc1bfdfe8b940787bf956e3fa10f516609a3e272
+      SITE_TREE: a01274e297369d2896a5ca537eab8ee1276ca157
+      DOMAIN: c633a76a6a5194f17ca407391146d1deffc5c124
+      MODEL: 1cb3de21e8f6fe4374fe9161802147e5b1d29678
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/komplektovod.ru
+          ref: dc1bfdfe8b940787bf956e3fa10f516609a3e272
+          token: ${{ secrets.DOMEN }}
+          path: private/site
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/komplektovod
+          ref: c633a76a6a5194f17ca407391146d1deffc5c124
+          token: ${{ secrets.DOMEN }}
+          path: private/domain
+          persist-credentials: false
+      - name: Verify exact inputs and original projection
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private/site rev-parse HEAD)" = "$SITE"
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = "$SITE_TREE"
+          test "$(git -C private/domain rev-parse HEAD)" = "$DOMAIN"
+          test "$(git -C private/site rev-parse HEAD:package-lock.json)" = 8fbb85a72fc9330f8a84b6ec23a29b3db645f41c
+          test "$(git hash-object private/domain/model/portfolio-payment-calendar.ts)" = "$MODEL"
+          cmp -s private/domain/model/portfolio-payment-calendar.ts private/site/t2-site-module/komplektovod/portfolio-payment-calendar.ts
+          echo D06_042_EXACT_INPUTS=PASS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Locked environment
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --global npm@11.16.0 > "$RUNNER_TEMP/d06-042-install.private.log" 2>&1 || { echo D06_042_NPM_SETUP=FAIL; exit 1; }
+          test "$(node --version)" = v24.18.1
+          test "$(npm --version)" = 11.16.0
+          npm ci --no-audit --no-fund >> "$RUNNER_TEMP/d06-042-install.private.log" 2>&1 || { echo D06_042_NPM_CI=FAIL; exit 1; }
+          echo D06_042_NPM_CI=PASS
+      - name: Verify subject, site, integration and engineering
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -uo pipefail
+          failed=0
+          stage() {
+            local name="$1"; shift
+            local log="$RUNNER_TEMP/d06-042-$name.private.log" code=0
+            "$@" > "$log" 2>&1 || code=$?
+            if [ "$code" -eq 0 ]; then echo "D06_042_$name=PASS"; else echo "D06_042_$name=FAIL"; failed=1; fi
+            python - "$log" "$name" <<'PY'
+          import re,sys
+          from pathlib import Path
+          s=Path(sys.argv[1]).read_text(errors="replace")
+          name=sys.argv[2]
+          for k,v in re.findall(r"^# (tests|pass|fail|skipped) (\d+)$",s,re.M): print("D06_042_TAP",name,k,v)
+          for f,l,c,code in re.findall(r"((?:src|t2-site-module|tests)/[A-Za-z0-9_./-]+)\((\d+),(\d+)\): error (TS\d+)",s)[:80]: print("D06_042_TYPE_COORD",f,l,c,code)
+          for k in ("AssertionError","TypeError","ReferenceError","ERR_MODULE_NOT_FOUND","ERR_ASSERTION","SyntaxError"):
+              if k in s: print("D06_042_FAILURE_CLASS",name,k)
+          PY
+          }
+          stage DOMAIN node --experimental-strip-types --test "$GITHUB_WORKSPACE/private/domain/tests/portfolio-payment-calendar.test.mjs" "$GITHUB_WORKSPACE/private/domain/tests/acquisition-payment-calendar.test.mjs"
+          stage SITE node --experimental-strip-types --test tests/portfolio-payment-calendar.test.mjs tests/acquisition-payment-calendar.test.mjs tests/offer-payment-actuals.test.mjs
+          stage AUTHORITY ./node_modules/.bin/tsx --test tests/portfolioPaymentProjection.test.mjs
+          stage CATALOG ./node_modules/.bin/tsx --test tests/catalogOwnershipHost.test.ts
+          stage TYPE npm run check:type
+          lint="$RUNNER_TEMP/d06-042-lint.private.json"
+          code=0
+          ./node_modules/.bin/eslint src/workspace/portfolioPaymentProjection.ts src/components/workspace/PortfolioPaymentCalendar.tsx src/components/workspace/CatalogTaskPanel.tsx t2-site-module/komplektovod/portfolio-payment-calendar.ts --format json --max-warnings=0 > "$lint" 2> "$RUNNER_TEMP/d06-042-lint.private.log" || code=$?
+          python - "$lint" <<'PY'
+          import json,sys,os
+          from pathlib import Path
+          try:
+              for row in json.loads(Path(sys.argv[1]).read_text()):
+                  rel=os.path.relpath(row["filePath"])
+                  for m in row["messages"][:80]:
+                      print("D06_042_LINT_COORD",rel,m.get("line"),m.get("column"),m.get("ruleId") or "parse")
+          except Exception: print("D06_042_LINT_REPORT=UNAVAILABLE")
+          PY
+          if [ "$code" -eq 0 ]; then echo D06_042_LINT=PASS; else echo D06_042_LINT=FAIL; failed=1; fi
+          test "$failed" -eq 0
+      - name: Privacy boundary
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP"/d06-042-*.private.*
+          echo D06_042_PRIVATE_UPLOADS=0
+          echo D06_042_PRODUCT_ACCEPTED=false
