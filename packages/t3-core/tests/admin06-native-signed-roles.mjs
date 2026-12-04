@@ -16,7 +16,8 @@ import {createOriginalKernelRegistryStatePort,prepareOriginalEmployeeRegistryRef
   originalEmployeeRegistryWorkspaceId} from '../src/t3/access/original-kernel-registry-state.mjs';
 import {createOriginalEmployeeEnrollmentOwner} from '../src/t3/access/original-employee-enrollment.mjs';
 import {createSubjectKernelBinding} from '../src/t3/subject-access-binding.mjs';
-import {readOriginalCompanyWorkspace,readOriginalCompanyTaskRecords,projectCompanyManagementQueue}
+import {readOriginalCompanyWorkspace,readOriginalCompanyTaskRecords,readOriginalCompanyManagementTaskWorkspace,
+  companyWorkRecordKeyParts,companyWorkEventPayload,projectCompanyManagementQueue}
   from '../src/t3/company-workspace-readback.mjs';
 
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -166,6 +167,7 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
  const {inspectReconciliationIwxa}=await importAt(t3Root,'reconciliation/contracts.mjs');
  const {originalWindowsEmployeeCandidate}=await importAt(t3Root,'interop/native-employee-d3.mjs');
  const departmentContext=process.env.IWXA_NATIVE_ROLE_DEPARTMENT_CONTEXT==='1';
+ const taskWorkspaceScope=process.env.IWXA_NATIVE_ROLE_TASK_WORKSPACE_SCOPE==='1';
  const qualifySeat=process.env.IWXA_NATIVE_ROLE_CORPORATE_SEAT==='1';
  const realModel=process.env.IWXA_NATIVE_ROLE_REAL_MODEL==='1';
  const modelName=process.env.ADMIN06_NATIVE_REAL_MODEL_NAME??'qwen3:0.6b';
@@ -393,8 +395,15 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
    assert.ok(groups.every(g=>holder.groupStates[g]==='SIGNED_ACTIVE'));
    assert.equal(holder.groupStates.apply,separateApply?'SIGNED_ACTIVE':'NOT_RECEIVED');
    // Genuine original holder D1 read port on actual business Workspace.
-   manager.attachOriginalKernel({kernel,createSignedAccessHostPort,createSubjectKernelBinding,
-     readOriginalCompanyWorkspace,readOriginalCompanyTaskRecords,projectCompanyManagementQueue});
+   const objectReads=[];
+   let scopedOnly=false;
+   const observedKernel=taskWorkspaceScope?{...kernel,
+     listObjects:(...args)=>{assert.equal(scopedOnly,false,'ADMIN06_NATIVE_SCOPED_ENUMERATION_FORBIDDEN');return kernel.listObjects(...args);},
+     getObject:(w,o)=>{if(scopedOnly)objectReads.push(o);return kernel.getObject(w,o);}
+   }:kernel;
+   const attachManagerQueue=()=>manager.attachOriginalKernel({kernel:observedKernel,createSignedAccessHostPort,createSubjectKernelBinding,
+     readOriginalCompanyWorkspace,readOriginalCompanyTaskRecords,readOriginalCompanyManagementTaskWorkspace,projectCompanyManagementQueue});
+   attachManagerQueue();
    let managerAction=actionFor(manager,org);
    const queue=await managerAction('d3ManagementQueueReadback',{});
    assert.equal(queue.status,'CURRENT_LOCAL_READBACK');
@@ -402,6 +411,16 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
    assert.equal(queue.signedReceiptVerified,false);
    assert.equal(queue.counts.tasks,0);
    publicResult('ADMIN06_NATIVE_MANAGER_SIGNED_ORIGINAL_QUEUE',true);
+   let emptyTaskScope=null,firstTaskScope=null,ownObjectId=null,foreignObjectId=null,otherRevisionObjectId=null;
+   if(taskWorkspaceScope){
+     phase('MANAGER_SCOPED_EMPTY_READBACK');
+     assert.equal(snapshot(manager).managementTaskScopedQueueAvailable,true);
+     scopedOnly=true;
+     emptyTaskScope=await managerAction('d3ManagementQueueReadback',{readScope:'ASSIGNED_TASKS'});
+     assert.equal(emptyTaskScope.status,'CURRENT_LOCAL_READBACK');
+     assert.equal(emptyTaskScope.counts.tasks,0);assert.ok(hash(emptyTaskScope.taskScopeDigest));
+     assert.deepEqual(objectReads,[]);
+   }
    const targets=await managerAction('d3ManagementTaskTargets');
    assert.equal(targets.total,1);
    assert.equal(targets.rows[0].recipientId,staff.binding.employeePersonId);
@@ -455,6 +474,45 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
    assert.equal(carrier.claims.changes[0].revisionId,signed.taskRevisionId);
    assert.equal(carrier.claims.changes[0].body.task,task);
    publicResult('ADMIN06_NATIVE_MANAGER_SIGNED_DELEGATED_TASK',true);
+   if(taskWorkspaceScope){
+     phase('MANAGER_SCOPED_OBJECT_READBACK');
+     // Actual original Kernel Object/Event commits in a disposable test Workspace.
+     // The own Task is bound to the verified signed carrier above. The other two
+     // records deliberately model unrelated Object/Event data; they are not
+     // additional signed carrier or employee delivery witnesses.
+     const commitRecord=async({taskId,executorId,taskRevisionId,taskPackageSha256,text})=>{
+       const data={schema:'IWXA_T3_ORIGINAL_COMPANY_WORK_RECORD/1',kind:'TASK',artifactId:taskId,
+         operationId:'operation:'+randomUUID(),organizationId:org,workspaceId:ws,
+         executorId,taskId,taskRevisionId,taskPackageSha256,mimeType:'text/plain',text,sha256:sha(text),
+         sourceKind:'ORIGINAL_SIGNED_TASK'};
+       const token=sha(JSON.stringify(companyWorkRecordKeyParts(data))),objectId='company:work:'+token;
+       await kernel.commitObjectGraph({workspace_id:ws,idempotency_key:token,
+         object:{object_id:objectId,schema_id:'iwxa.t3.company-work-record',schema_version:'1.0.0',data,base_revision:0},
+         event:{event_type:'iwxa.company.work-record.committed',payload:companyWorkEventPayload(data,objectId)}});
+       return objectId;
+     };
+     const own={taskId,executorId:target.recipientId,taskRevisionId:signed.taskRevisionId,taskPackageSha256:signed.packageSha256,text:task};
+     ownObjectId=await commitRecord(own);
+     const foreignTask='task:other-'+randomUUID();
+     foreignObjectId=await commitRecord({...own,taskId:foreignTask,taskRevisionId:'a'.repeat(64),taskPackageSha256:'b'.repeat(64),text:'Unrelated task'});
+     otherRevisionObjectId=await commitRecord({...own,taskRevisionId:'c'.repeat(64),taskPackageSha256:'d'.repeat(64),text:'Unrelated revision'});
+     objectReads.length=0;
+     firstTaskScope=await managerAction('d3ManagementQueueReadback',{readScope:'ASSIGNED_TASKS',taskId});
+     assert.equal(firstTaskScope.status,'CURRENT_LOCAL_READBACK');
+     assert.equal(firstTaskScope.counts.tasks,1);assert.equal(firstTaskScope.counts.records,1);
+     assert.equal(firstTaskScope.rows[0].taskId,taskId);
+     assert.equal(firstTaskScope.selected.records[0].objectId,ownObjectId);
+     assert.deepEqual(objectReads,[ownObjectId]);
+     assert.ok(hash(firstTaskScope.taskScopeDigest));
+     assert.notEqual(firstTaskScope.taskScopeDigest,emptyTaskScope.taskScopeDigest);
+     const stale=await managerAction('d3ManagementQueueReadback',{readScope:'ASSIGNED_TASKS',
+       expectedSourceDigest:emptyTaskScope.sourceDigest});
+     assert.equal(stale.status,'SOURCE_CHANGED');assert.equal(Object.hasOwn(stale,'rows'),false);
+     const refused=await managerAction('d3ManagementQueueReadback',{readScope:'ASSIGNED_TASKS',taskId:foreignTask});
+     assert.equal(refused.status,'SOURCE_READ_HOLD');assert.equal(Object.hasOwn(refused,'selected'),false);
+     assert.ok(objectReads.every(id=>id===ownObjectId));
+     publicResult('ADMIN06_NATIVE_MANAGER_SCOPED_OBJECT_READBACK',true);
+   }
    await manager.close();manager=null;
 
    phase('WORKER_ORIGINAL_AGENT_IPC');
@@ -526,6 +584,20 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
    assert.equal(inventory.rows[0].status,'SIGNED_TASK_PERSISTED_NOT_DELIVERED');
    await assert.rejects(managerAction('d3ManagementTaskIssue',intent));
    publicResult('ADMIN06_NATIVE_MANAGER_COLD_NO_DUPLICATE_TASK',true);
+   if(taskWorkspaceScope){
+     phase('MANAGER_SCOPED_COLD_READBACK');
+     attachManagerQueue();
+     objectReads.length=0;
+     const page=await managerAction('d3ManagementQueueReadback',{readScope:'ASSIGNED_TASKS',taskId,
+       expectedSourceDigest:firstTaskScope.sourceDigest});
+     assert.equal(page.status,'CURRENT_LOCAL_READBACK');
+     assert.equal(page.sourceDigest,firstTaskScope.sourceDigest);
+     assert.equal(page.taskScopeDigest,firstTaskScope.taskScopeDigest);
+     assert.deepEqual(objectReads,[ownObjectId]);
+     assert.ok(!objectReads.includes(foreignObjectId)&&!objectReads.includes(otherRevisionObjectId));
+     publicResult('ADMIN06_NATIVE_MANAGER_SCOPED_COLD_READBACK',true);
+     manager.detachOriginalKernel();
+   }
    if(realModel){
      phase('DELEGATED_MANAGER_RECEIVE_REAL_RESULT');
      assert.ok(modelResult&&hash(modelResult.model.carrierSha256));
