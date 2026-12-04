@@ -296,6 +296,78 @@ export async function readOriginalCompanyTaskRecords({kernel,organizationId,
     ...(includeResultCarrier?{resultCarrier}:{})});
 }
 
+// Trusted native task-scoped readback over the SAME original Object/Event
+// owner. The caller must obtain these exact bindings from current signed
+// Task readback and live original grants. This function does not grant
+// authority, accept a Result, or infer authority from department labels.
+export async function readOriginalCompanyManagementTaskWorkspace({
+  kernel,organizationId,workspaceId,actorId,registryDigest,taskBindings
+}={}){
+  const fields=['taskId','executorId','taskRevisionId','taskPackageSha256'];
+  requireThat([organizationId,workspaceId,actorId].every(id)&&
+    !workspaceId.startsWith('workspace:registry:')&&hex(registryDigest)&&
+    Array.isArray(taskBindings)&&taskBindings.length<=256&&
+    kernel?.sessionInfo?.contract_version==='1.3.0'&&
+    typeof kernel.hasOperation==='function'&&
+    ['getWorkspace','getObject','listEventsSince'].every(method=>
+      typeof kernel[method]==='function'&&kernel.hasOperation('t1.'+method)),
+    'T3_MANAGEMENT_TASK_SCOPE_INVALID');
+  const bindings=new Map();
+  for(const t of taskBindings){
+    requireThat(t&&typeof t==='object'&&!Array.isArray(t)&&
+      Object.keys(t).length===fields.length&&fields.every(k=>Object.hasOwn(t,k))&&
+      id(t.taskId)&&id(t.executorId)&&hex(t.taskRevisionId)&&hex(t.taskPackageSha256)&&
+      !bindings.has(t.taskId),'T3_MANAGEMENT_TASK_SCOPE_INVALID');
+    bindings.set(t.taskId,Object.fromEntries(fields.map(k=>[k,t[k]])));
+  }
+  const matches=d=>{const t=bindings.get(d?.taskId);return !!t&&
+    d.organizationId===organizationId&&d.workspaceId===workspaceId&&
+    fields.every(k=>d[k]===t[k]);};
+  const canonical=[...bindings.values()].sort((a,b)=>a.taskId.localeCompare(b.taskId))
+    .map(t=>fields.map(k=>t[k]));
+  const taskScopeDigest=await sha256Text(JSON.stringify([
+    'IWXA_T3_MANAGEMENT_TASK_SCOPE/1',organizationId,workspaceId,actorId,registryDigest,canonical]));
+  const before=await kernel.getWorkspace(workspaceId);
+  requireThat(before?.workspace_id===workspaceId&&before.deleted_at==null,
+    'T3_COMPANY_READBACK_WORKSPACE_MISSING');
+  // The original event inventory is metadata. Never retrieve an unrelated
+  // Object or an analysis without an exact signed Task binding.
+  const events=bindings.size?await kernel.listEventsSince(workspaceId):[];
+  requireThat(Array.isArray(events)&&events.every(event=>event?.workspace_id===workspaceId),
+    'T3_COMPANY_READBACK_SCOPE_CHANGED');
+  const eventIndex=new Map(),selected=new Set();
+  for(const event of events){
+    if(event.event_type!=='iwxa.company.work-record.committed')continue;
+    const entries=eventIndex.get(event.object_id)??[];
+    entries.push(event);eventIndex.set(event.object_id,entries);
+    const data=event.payload;
+    if(!matches(data))continue;
+    requireThat(data.schema===RECORD_SCHEMA&&KINDS.has(data.kind)&&
+      id(data.artifactId)&&id(data.operationId)&&hex(data.artifactSha256)&&
+      id(event.event_id)&&event.revision===1&&!selected.has(event.object_id),
+      'T3_MANAGEMENT_TASK_SCOPE_RECORD_INVALID');
+    const token=await sha256Text(JSON.stringify(companyWorkRecordKeyParts(data)));
+    requireThat(event.object_id==='company:work:'+token&&data.objectId===event.object_id&&
+      event.idempotency_key===token,'T3_COMPANY_READBACK_EVENT_MISMATCH');
+    selected.add(event.object_id);
+  }
+  const records=[];
+  for(const objectId of selected){
+    const row=(await kernel.getObject(workspaceId,objectId))?.object;
+    requireThat(row?.object_id===objectId&&matches(row.data),
+      'T3_MANAGEMENT_TASK_SCOPE_RECORD_INVALID');
+    records.push(await verifyCompanyWorkRecord(row,{workspaceId,organizationId,eventIndex}));
+  }
+  const after=await kernel.getWorkspace(workspaceId);
+  requireThat(after?.workspace_id===workspaceId&&after.deleted_at==null&&
+    typeof before.updated_at==='string'&&after.updated_at===before.updated_at,
+    'T3_COMPANY_READBACK_WORKSPACE_CHANGED');
+  records.sort((a,b)=>a.objectId.localeCompare(b.objectId));
+  return Object.freeze({workspaceId,originalKernelReadback:true,checkedImportedObjects:null,
+    taskScopeDigest,records:Object.freeze(records),managementAnalyses:Object.freeze([]),
+    signedReceiptVerified:false});
+}
+
 // Original T2's atomic importer skips byte-equivalent existing objects and
 // deduplicates identical event IDs. Never interpret a conflicting skip as
 // success, and never accept an overwrite of an immutable company record.
@@ -355,6 +427,9 @@ export async function projectCompanyManagementQueue(readback,{
     (taskId===null||id(taskId))&&(expectedSourceDigest===null||hex(expectedSourceDigest))&&
     [offset,executorOffset,recordOffset,analysisOffset].every(n=>Number.isSafeInteger(n)&&n>=0)&&analysisOffset%detailSize===0,
     'T3_MANAGEMENT_QUEUE_INPUT_INVALID');
+  const taskScopeDigest=readback.taskScopeDigest;
+  requireThat(taskScopeDigest===undefined||hex(taskScopeDigest)&&
+    (readback.managementAnalyses??[]).length===0,'T3_MANAGEMENT_QUEUE_TASK_SCOPE_INVALID');
   const rows=[...readback.records].sort((a,b)=>String(a.objectId).localeCompare(String(b.objectId)));
   const tasks=new Map(),seen=new Set();
   for(const r of rows){
@@ -385,8 +460,10 @@ export async function projectCompanyManagementQueue(readback,{
   const sourceDigest=await sha256Text(JSON.stringify([organizationId,workspaceId,
     rows.map(r=>[r.objectId,r.eventId,r.taskId,r.taskRevisionId,r.taskPackageSha256,
       r.executorId,r.kind,r.artifactId,r.sha256]),
-    analyses.map(a=>[a.objectId,a.eventId,a.personId,a.agentTaskId,a.resultId,a.contentSha256])]));
+    analyses.map(a=>[a.objectId,a.eventId,a.personId,a.agentTaskId,a.resultId,a.contentSha256]),
+    ...(taskScopeDigest===undefined?[]:[taskScopeDigest])]));
   const base={schema:'IWXA_T3_COMPANY_MANAGEMENT_QUEUE/1',organizationId,workspaceId,sourceDigest,
+    ...(taskScopeDigest===undefined?{}:{taskScopeDigest}),
     originalKernelReadback:true,signedReceiptVerified:false,completeOrganizationInventory:false,
     executionStateVerified:false};
   if(expectedSourceDigest!==null&&expectedSourceDigest!==sourceDigest)

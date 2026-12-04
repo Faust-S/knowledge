@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createTrustedOriginalCompanyWorkspacePersistence} from '../src/t3/original-company-workspace-persistence.mjs';
 import {companyWorkRecordKeyParts,companyWorkEventPayload,readOriginalCompanyWorkspace,
-  readOriginalCompanyTaskRecords,companyResultCarrierArtifactId,projectCompanyManagementQueue,completeCompanyMergePlan,validateCompanyMergeReceipt} from '../src/t3/company-workspace-readback.mjs';
+  readOriginalCompanyTaskRecords,readOriginalCompanyManagementTaskWorkspace,companyResultCarrierArtifactId,projectCompanyManagementQueue,completeCompanyMergePlan,validateCompanyMergeReceipt} from '../src/t3/company-workspace-readback.mjs';
 const ws='ws:company',org='org:one';
 const sha=s=>createHash('sha256').update(s,'utf8').digest('hex');
 const data=(kind,artifactId,text)=>({schema:'IWXA_T3_ORIGINAL_COMPANY_WORK_RECORD/1',
@@ -284,4 +284,99 @@ test('sender refuses stale Core content, changed original Task, absent Result or
    const f=acceptedTransferFixture();change(f);
    await assert.rejects(()=>f.p.readAcceptedResultForTransfer('RES-1'));
  }
+});
+
+function scopedManagementFixture(){
+ const f=fixture(),own=f.rows[0].data;
+ const binding={taskId:own.taskId,executorId:own.executorId,taskRevisionId:own.taskRevisionId,
+   taskPackageSha256:own.taskPackageSha256};
+ const add=(d)=>{
+   const objectId='company:work:'+sha(JSON.stringify(companyWorkRecordKeyParts(d)));
+   const row={workspace_id:ws,object_id:objectId,schema_id:'iwxa.t3.company-work-record',
+     schema_version:'1.0.0',revision:1,data:d};
+   const event={workspace_id:ws,object_id:objectId,event_id:'evt:scope:'+f.rows.length,revision:1,
+     idempotency_key:objectId.slice(13),event_type:'iwxa.company.work-record.committed',
+     payload:companyWorkEventPayload(d,objectId)};
+   f.rows.push(row);f.events.push(event);return {row,event};
+ };
+ const draft=add({...data('DRAFT','draft:own','Working draft'),sourceKind:'ORIGINAL_COMPANY_WORKAREA'});
+ const foreign=add({...data('TASK','task:foreign','Foreign department private text'),
+   taskId:'task:foreign',executorId:'person:foreign'});
+ const otherTask=add({...data('TASK','task:other','Other task of same employee'),taskId:'task:other'});
+ const otherRevision=add({...data('RESULT','result:old','Other revision'),taskRevisionId:'c'.repeat(64)});
+ const reads=[];
+ let eventReads=0;
+ const kernel={...f.kernel,listObjects:async()=>{throw Error('unrestricted object enumeration');},
+   listEventsSince:async(...args)=>{eventReads++;return f.kernel.listEventsSince(...args);},
+   getObject:async(w,o)=>{reads.push(o);return f.kernel.getObject(w,o);}};
+ const input={kernel,organizationId:org,workspaceId:ws,actorId:'person:manager',
+   registryDigest:sha('current original registry'),taskBindings:[binding]};
+ return {f,own,binding,draft,foreign,otherTask,otherRevision,input,reads,eventReads:()=>eventReads};
+}
+test('task-scoped management reads only exact signed Task tuples, not other objects or analysis',async()=>{
+ const x=scopedManagementFixture();
+ const readback=await readOriginalCompanyManagementTaskWorkspace(x.input);
+ assert.equal(readback.records.length,3);
+ assert.deepEqual(readback.managementAnalyses,[]);
+ assert.deepEqual(new Set(x.reads),new Set([x.f.rows[0].object_id,x.f.rows[1].object_id,x.draft.row.object_id]));
+ assert.equal(x.eventReads(),1);
+ const q=await projectCompanyManagementQueue(readback,{organizationId:org,workspaceId:ws,taskId:x.own.taskId});
+ assert.equal(q.counts.tasks,1);
+ assert.equal(q.counts.records,3);
+ assert.equal(q.selected.records.length,3);
+ assert.equal(q.taskScopeDigest,readback.taskScopeDigest);
+ assert.equal(q.completeOrganizationInventory,false);
+ assert.equal(q.signedReceiptVerified,false);
+ assert.doesNotMatch(JSON.stringify(q),/Foreign department|Other task|Other revision|person:foreign/);
+ await assert.rejects(projectCompanyManagementQueue(readback,{organizationId:org,workspaceId:ws,taskId:'task:foreign'}));
+});
+test('task scope changes invalidate even an empty page; outside record changes do not expose new content',async()=>{
+ const x=scopedManagementFixture(),query={organizationId:org,workspaceId:ws};
+ const q=await projectCompanyManagementQueue(await readOriginalCompanyManagementTaskWorkspace(x.input),query);
+ x.foreign.row.data.text='changed private text';
+ x.foreign.row.data.sha256=sha(x.foreign.row.data.text);
+ x.foreign.event.payload=companyWorkEventPayload(x.foreign.row.data,x.foreign.row.object_id);
+ const again=await projectCompanyManagementQueue(await readOriginalCompanyManagementTaskWorkspace(x.input),query);
+ assert.equal(again.sourceDigest,q.sourceDigest);
+ const changed=await projectCompanyManagementQueue(await readOriginalCompanyManagementTaskWorkspace(
+   {...x.input,registryDigest:sha('new registry')}),{...query,expectedSourceDigest:q.sourceDigest});
+ assert.equal(changed.status,'SOURCE_CHANGED');
+ assert.equal(Object.hasOwn(changed,'rows'),false);
+ x.reads.length=0;const before=x.eventReads();
+ const empty=await readOriginalCompanyManagementTaskWorkspace({...x.input,taskBindings:[]});
+ assert.deepEqual(x.reads,[]);assert.equal(x.eventReads(),before);
+ const page=await projectCompanyManagementQueue(empty,query);
+ assert.equal(page.counts.tasks,0);
+ assert.notEqual(page.sourceDigest,q.sourceDigest);
+ const unrelated=await readOriginalCompanyManagementTaskWorkspace({...x.input,taskBindings:[
+   {...x.binding,taskId:'task:nonexistent'}]});
+ const page2=await projectCompanyManagementQueue(unrelated,{...query,expectedSourceDigest:page.sourceDigest});
+ assert.equal(page2.status,'SOURCE_CHANGED');
+});
+test('task scope is explicit, bounded, canonical and fails closed on ambiguous bindings',async()=>{
+ const x=scopedManagementFixture();
+ const second={...x.binding,taskId:'task:other'};
+ const a=await readOriginalCompanyManagementTaskWorkspace({...x.input,taskBindings:[x.binding,second]});
+ const b=await readOriginalCompanyManagementTaskWorkspace({...x.input,taskBindings:[second,x.binding]});
+ assert.equal(a.taskScopeDigest,b.taskScopeDigest);
+ for(const taskBindings of [undefined,null,[x.binding,x.binding],[x.binding,{...x.binding,executorId:'person:other'}],
+   [{...x.binding,extra:true}],Array.from({length:257},(_,i)=>({...x.binding,taskId:'task:'+i}))]){
+   await assert.rejects(readOriginalCompanyManagementTaskWorkspace({...x.input,taskBindings}));
+ }
+ await assert.rejects(readOriginalCompanyManagementTaskWorkspace({...x.input,registryDigest:'unsigned'}));
+});
+test('task-scoped read denies malformed selected Event, altered Object and a changing Workspace',async()=>{
+ for(const change of [
+   x=>{x.draft.event.idempotency_key='wrong';},
+   x=>{x.f.events.push(structuredClone(x.draft.event));},
+   x=>{x.draft.row.data.text='altered';},
+   x=>{x.draft.row.data.executorId='person:other';},
+   x=>{let n=0;x.input.kernel.getWorkspace=async()=>({workspace_id:ws,updated_at:String(++n)});}
+ ]){
+   const x=scopedManagementFixture();change(x);
+   await assert.rejects(readOriginalCompanyManagementTaskWorkspace(x.input));
+ }
+ const x=scopedManagementFixture();
+ const readback=await readOriginalCompanyManagementTaskWorkspace(x.input);
+ await assert.rejects(projectCompanyManagementQueue({...readback,managementAnalyses:[{}]},{organizationId:org,workspaceId:ws}));
 });
