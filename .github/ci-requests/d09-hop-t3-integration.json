@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "f385b737cd90e148398e31c7d7c04bcc5b0a9f1d",
+  "profile": "hop-042-editor-continuity-recovery-2026-12-04",
+  "revisions": {
+    "site": "1ab6e3c7fca35e59907140354b0aed779bb9bb46",
+    "subject": "f32ea461822e7be653253263e6a31fb4325103b3",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
