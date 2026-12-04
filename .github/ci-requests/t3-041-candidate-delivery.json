@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "t3-041-candidate-delivery",
+  "prepared_sha": "bfb59748b78c6f77b4593ff64ac6687f9f2b1663",
+  "profile": "public-041-exact-candidate-delivery",
+  "revisions": {
+    "platform": "7c996333f96f3291cf074464ae00d053adb15aa6"
+  }
+}
