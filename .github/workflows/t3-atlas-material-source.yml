@@ -1,4 +1,4 @@
-name: Original T3 Atlas material source qualification
+name: Original T3 Atlas stable production assembly qualification
 on:
   push:
     branches: ['ci/once/t3-atlas-material/*']
@@ -9,7 +9,7 @@ jobs:
   atlas-material:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,9 +35,59 @@ jobs:
       - name: Install original T3 dependencies
         working-directory: packages/t3-core
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Original material and compatibility qualification
+      - name: Build original T3 Host and Workspace
+        working-directory: packages/t3-core
+        run: npm run build
+      - name: Assemble stable original Agent One Dist without private code
         working-directory: packages/t3-core
         run: |
-          node --test tests/t3-original-personal-atlas-material.test.mjs tests/t3-original-personal-workspace-access.test.mjs tests/t3-subject-binding.test.mjs tests/t3-subject-kernel-scope.test.mjs tests/t3-original-company-workspace-persistence.test.mjs tests/t3-personal-workflow-route-port.test.mjs tests/t3-d1-signed-control-dist.test.mjs
-          npm run test:workspace -- tests/workspace-atlas-materials.dom.test.tsx tests/workspace-method-route-selection.dom.test.tsx
-          npm run typecheck
+          set -euo pipefail
+          export ASSEMBLY_ROOT="$(mktemp -d)"
+          trap 'rm -rf "$ASSEMBLY_ROOT"' EXIT
+          archive=qualified-runtime/iwxa-kernel-k036-security-20261204-qualified.1.zip
+          echo "3c7dbbb0fe4d2ee4ac24d4f90b9eccf3fd069ee2b8e708791bb92c94181f07cd  $archive" | sha256sum -c -
+          unzip -q "$archive" -d "$ASSEMBLY_ROOT/kernel"
+          node --input-type=module <<'JS'
+          import {writeFileSync} from 'node:fs';
+          import {join} from 'node:path';
+          // Existing public original Agent profile fixture (not a private
+          // Agent source file or a native product acceptance).
+          const profile={schema:'IWXA_AGENT_ORIGINAL_T2_PRODUCT_PROFILE/1',
+            productId:'iwxa.personal-agent',serviceId:'iwxa.personal-agent.workspace',configVersion:'0.6.0',
+            origin:'http://127.0.0.1:18883',workspaceProfile:'generic',localStoreName:'iwxa-local',
+            kernelVersion:'0.3.6',runtimeContract:'1.3.0',
+            qualifiedArtifactId:'iwxa-kernel-k036-security-20261204-qualified.1',
+            authorizedNativeOwner:'ORIGINAL_T3_SIGNED_EMPLOYEE',
+            authorizedResultRecipient:null,installedAgentT3Mode:'EXPLICIT_OPT_IN'};
+          writeFileSync(join(process.env.ASSEMBLY_ROOT,'profile.json'),JSON.stringify(profile));
+          JS
+          node scripts/build-original-agent-one-dist.mjs --qualified-kernel-dist "$ASSEMBLY_ROOT/kernel" --agent-profile "$ASSEMBLY_ROOT/profile.json" --t3-build dist --output "$ASSEMBLY_ROOT/one-dist" --receipt "$ASSEMBLY_ROOT/receipt.json" --desktop-agent-control
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync,existsSync} from 'node:fs';
+          import {join} from 'node:path';
+          import {createHash} from 'node:crypto';
+          import {ATLAS_CALCULATION_MATERIAL_DECLARATION as expected} from './src/t3/atlas-calculation-material-contract.mjs';
+          const root=process.env.ASSEMBLY_ROOT, dist=join(root,'one-dist');
+          const read=p=>JSON.parse(readFileSync(join(dist,p),'utf8'));
+          const receipt=JSON.parse(readFileSync(join(root,'receipt.json'),'utf8'));
+          assert.equal(receipt.original_qualified_artifact,'iwxa-kernel-k036-security-20261204-qualified.1');
+          assert.equal(receipt.original_runtime_unchanged,true);
+          assert.equal(receipt.original_agent_d6_schema_registered,true);
+          const service='iwxa.personal-agent.workspace',schema='iwxa.atlas.calculation-material';
+          const entry=read('_iwxa/service-catalog.json').entries.find(row=>row.service_id===service);
+          assert.equal(entry.file,'_iwxa/services/'+service+'.json');
+          const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+          assert.equal(sha(readFileSync(join(dist,entry.file))),entry.sha256);
+          const passport=read(entry.file);
+          assert.deepEqual(passport.permissions.operations,['t1.commitObjectGraph']);
+          assert.deepEqual(passport.schemas[schema],expected);
+          assert.ok(passport.permissions.objects.read.includes(schema));
+          assert.ok(passport.permissions.objects.write.includes(schema));
+          assert.deepEqual(passport.permissions.objects.delete,[]);
+          assert.equal(existsSync(join(dist,'_iwxa/protected-project-process-activation.json')),false);
+          assert.equal(sha(readFileSync(join(dist,'_iwxa/runtime/0.3.6/runtime.js'))),
+            '6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75');
+          console.log('PUBLIC_STABLE_T3_ATLAS_ONE_DIST=PASS');
+          console.log('NATIVE_AGENT_INSTALLATION=NOT_RUN');
+          JS
