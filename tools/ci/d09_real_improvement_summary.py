@@ -120,6 +120,20 @@ def summarize(root):
     status, pair, unchanged = check_pair(case, directory)
     metrics = {k: common.count(case["metrics"].get(k)) for k in ("painted", "total", "colors", "layers", "strongEdges")}
     require(all(v is not None for v in metrics.values()) and metrics["painted"] <= metrics["total"])
+    trace = case.get("stageMetrics")
+    require(isinstance(trace, list) and len(trace) <= 5)
+    stages = []
+    for i, row in enumerate(trace, 1):
+        require(row["stage"] == i)
+        values = {k: common.count(row["metrics"].get(k)) for k in ("painted", "total", "colors", "layers", "strongEdges")}
+        require(all(v is not None for v in values.values()) and values["painted"] <= values["total"] and values["total"] == metrics["total"])
+        stages.append({"stage": i, **values})
+    require(bool(stages) == (metrics["painted"] > 0))
+    if stages:
+        require(all(stages[-1][k] == v for k, v in metrics.items()))
+    if checks["fullSequence"]:
+        require(len(stages) == 5)
+    common.emit("D09_REAL_VISIBLE_PALETTE", {"stages": stages, "finalColors": metrics["colors"]})
     replies = sum(x["replyVerified"] for x in sanitized)
     conformant = sum(x["schemaConformant"] is True for x in sanitized)
     verified = bool(sanitized) and all(x["sent"] is True and x["replyVerified"]
