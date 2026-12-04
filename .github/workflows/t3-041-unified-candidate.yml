@@ -1,0 +1,275 @@
+name: T3 0.4.1 unified public candidate and local acceptance delivery
+on:
+  push:
+    branches: ['ci/once/t3-041-unified-candidate/**']
+    paths: ['.github/ci-requests/t3-041-unified-candidate.json']
+permissions:
+  contents: read
+jobs:
+  kernel-build:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      npm_config_registry: https://registry.npmjs.org
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+          path: public
+      - name: Verify explicit immutable public CI request
+        working-directory: public
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow t3-041-unified-candidate --profile public-041-rc1-one-portable-input --revision platform=f818c2a09e81007410a8615d429ea6cee9fad98f --revision originalT2=9c64951cd78411283e8a416641c36d71e169fc1d
+          test "$(git rev-parse HEAD^^)" = 'f818c2a09e81007410a8615d429ea6cee9fad98f'
+          git diff --exit-code 'f818c2a09e81007410a8615d429ea6cee9fad98f' HEAD -- packages/t3-core/qualified-runtime-source
+      - name: Read-only checkout original T2 for temporary qualification
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: '9c64951cd78411283e8a416641c36d71e169fc1d'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          fetch-depth: 1
+          path: original-t2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Reconstruct the exact original accepted Kernel without changing T2
+        working-directory: original-t2/t2/current/final-successor/canonical-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '9c64951cd78411283e8a416641c36d71e169fc1d'
+          {
+            npm run materialize:k035:atomic-successor -- ../canonical-source-inputs/k035-rc20/SOURCE_AUTHORITY.json ../../../.. "$RUNNER_TEMP/k035"
+            node scripts/materialize-k036-atomic-graph-qualified.mjs "$RUNNER_TEMP/k035" "$RUNNER_TEMP/k036"
+            node scripts/create-k036-import-time-candidate.mjs "$RUNNER_TEMP/k036" "$RUNNER_TEMP/k036-time"
+            node scripts/create-k036-same-store-history-candidate.mjs "$RUNNER_TEMP/k036-time" "$RUNNER_TEMP/k036-issue3"
+          } > "$RUNNER_TEMP/k036-materialize.log" 2>&1 || { echo K036_EXACT_SOURCE_MATERIALIZATION=FAIL; exit 1; }
+          echo K036_EXACT_SOURCE_MATERIALIZATION=PASS
+      - name: Apply only the audited dependency files and compile original Kernel
+        shell: bash
+        run: |
+          set -euo pipefail
+          script="$GITHUB_WORKSPACE/public/tools/ci/t3-041-original-k036-build.mjs"
+          root="$RUNNER_TEMP/k036-issue3"
+          node "$script" prepare "$root" "$GITHUB_WORKSPACE/public/packages/t3-core/qualified-runtime-source/k036-security-20261204"
+          cd "$root"
+          npm ci --ignore-scripts --include=dev --no-audit --no-fund > "$RUNNER_TEMP/k036-install.log" 2>&1 || { echo K036_INSTALL=FAIL; exit 1; }
+          echo K036_INSTALL=PASS
+          npm audit --include=dev --audit-level=info --json > "$RUNNER_TEMP/k036-audit-all.json" 2>&1 || { echo K036_FULL_AUDIT=FAIL; exit 1; }
+          npm audit --omit=dev --audit-level=info --json > "$RUNNER_TEMP/k036-audit-prod.json" 2>&1 || { echo K036_PRODUCTION_AUDIT=FAIL; exit 1; }
+          node --input-type=module -e 'import fs from "node:fs";for(const n of ["all","prod"]){const r=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/k036-audit-"+n+".json"));if(r.error||r.metadata?.vulnerabilities?.total!==0)process.exit(1);console.log("K036_AUDIT_"+n.toUpperCase()+"=0")}'
+          npm run typecheck > "$RUNNER_TEMP/k036-typecheck.log" 2>&1 || { echo K036_TYPECHECK=FAIL; grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/k036-typecheck.log" | sort | uniq -c || true; exit 1; }
+          echo K036_TYPECHECK=PASS
+          npm run build > "$RUNNER_TEMP/k036-build.log" 2>&1 || { echo K036_BUILD=FAIL; grep -oE 'error TS[0-9]+|Error: [A-Z][A-Z0-9_]+' "$RUNNER_TEMP/k036-build.log" | sort | uniq -c || true; exit 1; }
+          echo K036_BUILD=PASS
+          node "$script" verify "$root"
+      - name: Retain only the four intended public browser runtime resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+          root=Path(os.environ["RUNNER_TEMP"])/"k036-issue3"/"dist"
+          dest=Path(os.environ["RUNNER_TEMP"])/"public-kernel-candidate"
+          dest.mkdir()
+          pins={
+          "_iwxa/loader.js":"f38f9e716dab71b37b41d74864a55f69d064eacb85ed8a43adbd234376f30126",
+          "_iwxa/validator.js":"457fee8f254eb061b9184c5bfcaeb31a3348c8f8b9fc9eee4755eb6bab16eba9",
+          "_iwxa/current.json":"862e003a1b932e7ba20fa06a950404b4c565258e80c77365902b8e718847ee13",
+          "_iwxa/runtime/0.3.6/runtime.js":"6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75"}
+          sha=lambda b: hashlib.sha256(b).hexdigest()
+          archive=dest/"iwxa-kernel-k036-security-20261204-candidate.1.zip"
+          rows=[]
+          with ZipFile(archive,"w") as z:
+           for path,digest in pins.items():
+            data=(root/path).read_bytes()
+            assert sha(data)==digest,"EXACT_PREVIOUSLY_TESTED_RUNTIME_REQUIRED"
+            entry=ZipInfo(path,date_time=(1980,1,1,0,0,0))
+            entry.compress_type=ZIP_DEFLATED
+            entry.external_attr=0o644<<16
+            z.writestr(entry,data,compresslevel=9)
+            rows.append({"path":path,"sha256":digest,"bytes":len(data)})
+          with ZipFile(archive) as z:
+           assert z.namelist()==list(pins)
+           assert all(sha(z.read(p))==h for p,h in pins.items())
+          receipt={"schema":"IWXA_K036_SECURITY_KERNEL_CANDIDATE/1",
+           "artifactId":"iwxa-kernel-k036-security-20261204-candidate.1",
+           "baseArtifact":"iwxa-kernel-k036-same-store-history-20261019-qualified.1",
+           "baseArchiveSha256":"7075b8b9590ef1283e34ecb3c21dd9d1b7342697287e1aa150cd4f4a60860b68",
+           "kernel":"0.3.6","contract":"1.3.0","sourceCommit":"9c64951cd78411283e8a416641c36d71e169fc1d",
+           "sourceBuildRun":47292811013,"reproductionRun":int(os.environ["GITHUB_RUN_ID"]),
+           "lockSha256":"40732c294059645d5866b561c1f22cecd87acf25eb6c1f4816ee8e317edd06f5",
+           "runtimeSha256":pins["_iwxa/runtime/0.3.6/runtime.js"],"archiveSha256":sha(archive.read_bytes()),
+           "files":rows,"releaseAccepted":False,"productionActivation":False,
+           "sourceTests":173,"sourceTestsPassed":173,"independentBrowser":"NOT_RUN"}
+          (dest/"KERNEL_CANDIDATE.json").write_text(json.dumps(receipt,indent=2)+"\n",encoding="utf-8")
+          print("K036_PUBLIC_RUNTIME_REPRODUCED="+json.dumps(receipt,separators=(",",":")))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-k036-security-runtime-candidate
+          path: ${{ runner.temp }}/public-kernel-candidate/
+          if-no-files-found: error
+          retention-days: 14
+  assemble:
+    needs: kernel-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      npm_config_registry: https://registry.npmjs.org
+      npm_config_omit_lockfile_registry_resolved: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Admit the exact request and use the candidate source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow t3-041-unified-candidate --profile public-041-rc1-one-portable-input --revision platform=f818c2a09e81007410a8615d429ea6cee9fad98f --revision originalT2=9c64951cd78411283e8a416641c36d71e169fc1d
+          test "$(git rev-parse HEAD^^)" = 'f818c2a09e81007410a8615d429ea6cee9fad98f'
+          git checkout --detach 'f818c2a09e81007410a8615d429ea6cee9fad98f'
+          test "$(git rev-parse HEAD:packages/t3-core/src)" = 'ea6458132b8068102d90c63e6d37b100eafd26dc'
+      - uses: actions/download-artifact@v4
+        with:
+          name: public-k036-security-runtime-candidate
+          path: ${{ runner.temp }}/kernel-candidate
+      - name: Retain immutable new runtime candidate in the public working source
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/kernel-candidate"
+          dir=packages/t3-core/qualified-runtime-source/k036-security-20261204
+          archive=packages/t3-core/qualified-runtime/iwxa-kernel-k036-security-20261204-candidate.1.zip
+          test ! -e "$archive"
+          test ! -e "$dir/KERNEL_CANDIDATE.json"
+          test "$(jq -r '.artifactId' "$src/KERNEL_CANDIDATE.json")" = 'iwxa-kernel-k036-security-20261204-candidate.1'
+          test "$(jq -r '.releaseAccepted' "$src/KERNEL_CANDIDATE.json")" = false
+          test "$(jq -r '.runtimeSha256' "$src/KERNEL_CANDIDATE.json")" = '6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75'
+          expected="$(jq -r '.archiveSha256' "$src/KERNEL_CANDIDATE.json")"
+          echo "$expected  $src/iwxa-kernel-k036-security-20261204-candidate.1.zip" | sha256sum -c -
+          cp "$src/iwxa-kernel-k036-security-20261204-candidate.1.zip" "$archive"
+          cp "$src/KERNEL_CANDIDATE.json" "$dir/KERNEL_CANDIDATE.json"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$archive" "$dir/KERNEL_CANDIDATE.json"
+          test "$(git diff --cached --name-only | wc -l)" -eq 2
+          git commit -m 'Retain exact original K036 security public candidate, not accepted for production [skip ci] [skip actions]'
+          echo "CANDIDATE_SOURCE=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Assemble the one public portable platform candidate
+        working-directory: packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/package-t3-portable-platform.mjs
+          node --check scripts/prepare-t3-rc5-acceptance.mjs
+          echo "c17349ecdc574f3e3b1898a5c7c1e7ded805fbdac720107ce927cfad04ed06b8  package-lock.json" | sha256sum -c -
+          npm ci --ignore-scripts --include=dev --no-audit --no-fund
+          node scripts/qualify-bli-inherited-host.mjs
+          echo "ff9f3d5d39049378ce6f528dc1e0b54d47a8eca0f5dcf923e99865f81df06955  package-lock.json" | sha256sum -c -
+          npm audit --include=dev --audit-level=info
+          npm audit --omit=dev --audit-level=info
+          node scripts/package-t3-portable-platform.mjs "$RUNNER_TEMP/platform-candidate" "$CANDIDATE_SOURCE" "$GITHUB_RUN_ID"
+          mkdir "$RUNNER_TEMP/platform-readback"
+          unzip -q "$RUNNER_TEMP/platform-candidate/platform-inputs.zip" -d "$RUNNER_TEMP/platform-readback"
+          (cd "$RUNNER_TEMP/platform-readback" && sha256sum --check --quiet t3-platform-inputs.sha256)
+          node scripts/prepare-t3-rc5-acceptance.mjs "$RUNNER_TEMP/platform-candidate/platform-inputs.zip" "$RUNNER_TEMP/acceptance" http://localhost:18443 "$RUNNER_TEMP/platform-candidate/candidate-receipt.json"
+          cp acceptance/rc5/loopback/serve-acceptance.mjs "$RUNNER_TEMP/acceptance/"
+          printf '@echo off\r\ncd /d "%%~dp0"\r\nnode serve-acceptance.mjs\r\n' > "$RUNNER_TEMP/acceptance/START.cmd"
+          cat > "$RUNNER_TEMP/acceptance/README-RU.md" <<'README'
+          # IWXA T3 0.4.1-rc.1. Локальная независимая приёмка
+          Это кандидат, не стабильный релиз. В комплекте оригинальные собранные Host, BLI и исправленный Kernel 0.3.6 / Runtime Contract 1.3.0.
+          Распаковать ZIP, открыть его каталог и запустить node serve-acceptance.mjs (Node.js 22.16+; Windows: START.cmd при наличии Node.js в PATH).
+          После сообщения T3_RC5_LOCAL_LOOPBACK_READY открыть http://localhost:18443/workspace/ только во встроенном браузере Codex на той же машине.
+          Проверить старт Workspace, создать объект, сохранить и прочитать после перезапуска браузера, экспортировать оригинальный .iwxa, импортировать в новую Workspace, сверить данные и историю, проверить Lifecycle, помощник Workspace и автономный режим. Проверять именно выданные байты, без изменения конфигурации и без Chromium/Playwright/Puppeteer. Веса моделей не включены; скачивание только с согласия пользователя. Если встроенный браузер недоступен, указать BLOCKED.
+          Не развёртывать localhost-комплект на хостинге. Остановить сервер Ctrl+C.
+          README
+      - name: Verify the assembled static loopback delivery, without browser automation
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/acceptance"
+          node serve-acceptance.mjs > "$RUNNER_TEMP/loopback.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            if grep -q T3_RC5_LOCAL_LOOPBACK_READY "$RUNNER_TEMP/loopback.log"; then break; fi
+            kill -0 "$pid" || { cat "$RUNNER_TEMP/loopback.log"; exit 1; }
+            sleep .25
+          done
+          grep T3_RC5_LOCAL_LOOPBACK_READY "$RUNNER_TEMP/loopback.log"
+          for path in / /workspace/ /workspace/exchange/ /workspace/lifecycle/ /_iwxa/runtime/0.3.6/runtime.js /t3-offline-manifest.json; do
+            target="dist$path"
+            case "$path" in */) target="${target}index.html";; esac
+            curl --ipv4 -fsS "http://localhost:18443$path" -o "$RUNNER_TEMP/http-readback"
+            cmp "$target" "$RUNNER_TEMP/http-readback"
+          done
+          echo T3_041_LOOPBACK_HTTP_READBACK=PASS
+          echo T3_041_INDEPENDENT_BROWSER=NOT_RUN
+      - name: Package exact candidate delivery and verify readback
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          import hashlib, json, os
+          root=Path(os.environ["RUNNER_TEMP"])
+          dest=root/"platform-candidate"
+          source=root/"acceptance"
+          archive=dest/"acceptance-host-loopback.zip"
+          with ZipFile(archive,"w",compression=ZIP_DEFLATED,compresslevel=9) as z:
+              for f in sorted(source.rglob("*")):
+                  if f.is_file():
+                      assert not f.is_symlink()
+                      z.write(f,f.relative_to(source).as_posix())
+          with ZipFile(archive) as z:
+              for f in source.rglob("*"):
+                  if f.is_file():
+                      assert z.read(f.relative_to(source).as_posix())==f.read_bytes()
+          receipt=json.loads((source/"acceptance-receipt.json").read_text())
+          receipt["deliveryArchiveSha256"]=hashlib.sha256(archive.read_bytes()).hexdigest()
+          receipt["deliveryRun"]=int(os.environ["GITHUB_RUN_ID"])
+          receipt["staticHttpReadback"]="PASS"
+          receipt["independentBrowser"]="NOT_RUN"
+          (dest/"acceptance-host-loopback-receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          with (dest/"SHA256SUMS.txt").open("w") as output:
+              for f in sorted(dest.iterdir()):
+                  if f.name!="SHA256SUMS.txt" and f.is_file():
+                      output.write(hashlib.sha256(f.read_bytes()).hexdigest()+"  "+f.name+"\n")
+          print("T3_041_ACCEPTANCE_DELIVERY="+json.dumps(receipt,separators=(",",":")))
+          PY
+      - name: Publish only the explicit public prerelease candidate, never stable
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: Faust-S/knowledge
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SOURCE"
+          test "$(git ls-remote origin refs/heads/work/2026-12-04-t3-0-4-1 | cut -f1)" = 'f818c2a09e81007410a8615d429ea6cee9fad98f'
+          if gh release view t3-platform-v0.4.1-rc.1 >/dev/null 2>&1; then echo CANDIDATE_RELEASE_ALREADY_EXISTS; exit 1; fi
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/work/2026-12-04-t3-0-4-1"
+          test "$(git ls-remote origin refs/heads/work/2026-12-04-t3-0-4-1 | cut -f1)" = "$CANDIDATE_SOURCE"
+          cd "$RUNNER_TEMP/platform-candidate"
+          sha256sum -c SHA256SUMS.txt
+          gh release create t3-platform-v0.4.1-rc.1 --target "$CANDIDATE_SOURCE" --title 'IWXA T3 0.4.1-rc.1 | Dependency security candidate' --prerelease --latest=false --notes 'Dependency-only T3 Host and original Kernel 0.3.6 / Runtime Contract 1.3.0. Source/build tests and static loopback HTTP readback PASS. Independent Codex browser acceptance NOT_RUN. Not a stable release; no domain migration authorized. Only public browser distribution resources; no private source, model weights or native signers.' platform-inputs.zip candidate-receipt.json acceptance-host-loopback.zip acceptance-host-loopback-receipt.json SHA256SUMS.txt
+          gh release view t3-platform-v0.4.1-rc.1 --json tagName,isPrerelease,isLatest,url,assets
+          echo T3_041_CANDIDATE_PUBLISHED_NOT_STABLE
