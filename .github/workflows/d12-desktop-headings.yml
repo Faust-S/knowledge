@@ -1,0 +1,635 @@
+name: D12 Russian desktop heading qualification
+on:
+  push:
+    branches: ['ci/once/d12-desktop-headings/*']
+    paths: ['.github/ci-requests/d12-desktop-headings.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: d12-desktop-headings
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      LOVABLE_BUILD_TARGET: static
+      NITRO_PRESET: node-server
+      SERVER_PRESET: node-server
+      NODE_OPTIONS: --max-old-space-size=4096
+    defaults:
+      run:
+        shell: bash
+        working-directory: site
+    steps:
+      - name: Checkout isolated public request
+        if: github.event_name == 'push'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: request
+      - name: Verify one-time request before private checkout
+        if: github.event_name == 'push'
+        working-directory: request
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          def require(condition,label):
+              if not condition:
+                  raise SystemExit("CI_REQUEST_FAIL=" + label)
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          require(not any(event.get(k) for k in ("created","deleted","forced")),"fast-forward")
+          sha=os.environ["GITHUB_SHA"]
+          require(git("rev-parse","HEAD")==sha and event.get("after")==sha,"head")
+          parents=git("rev-list","--parents","-n","1","HEAD").split()
+          require(len(parents)==2,"one-parent")
+          prepared=parents[1]
+          require(event.get("before")==prepared,"event-parent")
+          require(os.environ["GITHUB_REF"]=="refs/heads/ci/once/d12-desktop-headings/"+prepared,"isolated-branch")
+          path=".github/ci-requests/d12-desktop-headings.json"
+          require(git("diff-tree","--no-commit-id","--name-status","-r","--no-renames","HEAD")=="A\t"+path,"only-request-added")
+          r=json.loads(Path(path).read_text())
+          require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
+          require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-desktop-headings","workflow")
+          require(r["prepared_sha"]==prepared,"prepared-sha")
+          require(r["inputs"]=={"site_sha":"a84d8b1ba2cae10fedfa8674932539bfa0ef096c","science_sha":"791ae707a0b5dc872232685504f0f8bd6c7e8718","profile":"native-desktop-headings"},"pinned-inputs")
+          require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
+          print("CI_REQUEST=PASS")
+          PY
+      - name: Checkout exact private site revision
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: a84d8b1ba2cae10fedfa8674932539bfa0ef096c
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Exact source and dependency identity
+        run: |
+          test "$(git rev-parse HEAD)" = 'a84d8b1ba2cae10fedfa8674932539bfa0ef096c'
+          test -f scripts/check-monograph-study.test.mjs
+          bun install --frozen-lockfile > "$RUNNER_TEMP/monograph-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
+          echo 'INSTALL=PASS'
+          echo 'SITE_IDENTITY=PASS'
+      - name: Native research tests and catalogue contracts
+        run: |
+          status=0
+          for task in monograph experiments income network institution delegation corporate-memory rights maturity pilot catalogue publication akis-network candidate akis-hub architecture general-model organizational-code process-debt delegation-costs coordination configurations agency-control trace-value semantic-economy formation negative-model enterprise-exit organization-cost process-modes opportunities sector-environments; do
+            case "$task" in
+              monograph) cmd=(node --test scripts/check-monograph-study.test.mjs);;
+              experiments) cmd=(node --test scripts/check-monograph-research-experiments.test.mjs);;
+              income) cmd=(node --test scripts/check-monograph-income.test.mjs);;
+              network) cmd=(node --test scripts/check-monograph-network.test.mjs);;
+              institution) cmd=(node --test scripts/check-monograph-institution.test.mjs);;
+              delegation) cmd=(node --test scripts/check-monograph-delegation.test.mjs);;
+              corporate-memory) cmd=(node --test scripts/check-monograph-corporate-memory.test.mjs);;
+              rights) cmd=(node --test scripts/check-monograph-rights.test.mjs);;
+              maturity) cmd=(node --test scripts/check-monograph-maturity.test.mjs);;
+              pilot) cmd=(node --test scripts/check-monograph-pilot.test.mjs);;
+              akis-network) cmd=(node --test scripts/check-akis-network-integration.test.mjs);;
+              catalogue) cmd=(node --import tsx --test scripts/check-publication-catalogue.test.ts);;
+              publication) cmd=(node --test scripts/verify-publication-entrypoints.test.mjs);;
+              candidate) cmd=(node --test scripts/check-candidate-integration.test.mjs);;
+              akis-hub) cmd=(node --import tsx --test scripts/check-akis-hub.test.ts);;
+              architecture) cmd=(node --test scripts/check-akis-architecture.test.mjs);;
+              general-model) cmd=(node --test scripts/check-akis-model-integration.test.mjs);;
+              organizational-code) cmd=(node --test scripts/check-akis-organizational-code.test.mjs);;
+              process-debt) cmd=(node --test scripts/check-akis-process-debt.test.mjs);;
+              delegation-costs) cmd=(node --test scripts/check-akis-delegation-costs.test.mjs);;
+              coordination) cmd=(node --test scripts/check-akis-coordination.test.mjs);;
+              configurations) cmd=(node --test scripts/check-akis-configurations.test.mjs);;
+              agency-control) cmd=(node --test scripts/check-akis-agency-control.test.mjs);;
+              trace-value) cmd=(node --test scripts/check-akis-trace-value.test.mjs);;
+              semantic-economy) cmd=(node --test scripts/check-akis-semantic-economy.test.mjs);;
+              formation) cmd=(node --test scripts/check-akis-formation.test.mjs);;
+              negative-model) cmd=(node --test scripts/check-akis-negative-model.test.mjs);;
+              enterprise-exit) cmd=(node --test scripts/check-akis-enterprise-exit.test.mjs);;
+              organization-cost) cmd=(node --test scripts/check-akis-organization-cost.test.mjs);;
+              process-modes) cmd=(node --test scripts/check-akis-process-modes.test.mjs);;
+              opportunities) cmd=(node --test scripts/check-akis-opportunities.test.mjs);;
+              sector-environments) cmd=(node --test scripts/check-akis-sector-environments.test.mjs);;
+            esac
+            if "${cmd[@]}" > "$RUNNER_TEMP/monograph-${task}.log" 2>&1; then
+              echo "NATIVE_TEST=$task:PASS"
+            else
+              echo "NATIVE_TEST=$task:FAIL"
+              awk '/^not ok [0-9]+ / {print "FAILED_TEST_ORDINAL=" $3}' "$RUNNER_TEMP/monograph-${task}.log"
+              status=1
+            fi
+            grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/monograph-${task}.log" || true
+          done
+          test "$status" = 0
+      - name: Generate route tree and complete production site
+        run: |
+          node scripts/sync-akis-scientific-basis.mjs --check > "$RUNNER_TEMP/monograph-basis.log" 2>&1 || { echo 'SCIENTIFIC_BASIS=FAIL'; exit 1; }
+          echo 'SCIENTIFIC_BASIS=PASS'
+          node scripts/sync-route-tree.mjs > "$RUNNER_TEMP/monograph-routes.log" 2>&1 || { echo 'ROUTE_TREE=FAIL'; exit 1; }
+          echo 'ROUTE_TREE=PASS'
+          npx tsx scripts/generate-sitemap.ts > "$RUNNER_TEMP/monograph-sitemap.log" 2>&1 || { echo 'SITEMAP=FAIL'; exit 1; }
+          echo 'SITEMAP=PASS'
+          npx tsc --noEmit > "$RUNNER_TEMP/monograph-types.log" 2>&1 || {
+            echo 'TYPECHECK=FAIL'
+            grep -oE 'src/(components/site/monograph[^(: ]*|routes/science\.(monograph|candidate|articles|index)[^(: ]*|route-data/(monograph|candidate)[^(: ]*|lib/(monograph|candidate)[^(: ]*|components/site/candidate[^(: ]*|data/science-catalogue[^(: ]*)\([0-9]+,[0-9]+\): error TS[0-9]+' "$RUNNER_TEMP/monograph-types.log" | head -20 || true
+            grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/monograph-types.log" | sort | uniq -c || true
+            exit 1
+          }
+          echo 'TYPECHECK=PASS'
+          npx vite build > "$RUNNER_TEMP/monograph-build.log" 2>&1 || {
+            echo 'BUILD=FAIL'
+            grep -oE 'src/(components/site/monograph[^:()[:space:]]*|routes/science\.monograph[^:()[:space:]]*|route-data/monograph[^:()[:space:]]*|lib/monograph[^:()[:space:]]*):[0-9]+:[0-9]+' "$RUNNER_TEMP/monograph-build.log" | sort -u | head -20 || true
+            exit 1
+          }
+          echo 'BUILD=PASS'
+          node scripts/prerender-hosting-fast.mjs > "$RUNNER_TEMP/monograph-hosting.log" 2>&1 || { echo 'STATIC_HOSTING=FAIL'; exit 1; }
+          grep -E '^\[hosting\] COMPLETE [0-9]+/[0-9]+ static pages in dist-static/$' "$RUNNER_TEMP/monograph-hosting.log" || true
+          echo 'STATIC_HOSTING=PASS'
+      - name: Static site and publication regression
+        run: |
+          status=0
+          for check in check:publication check:routes check:llms check:links check:schema check:seo check:hosting-clean check:no-localhost check:htaccess; do
+            if npm run "$check" > "$RUNNER_TEMP/monograph-static-check.log" 2>&1; then
+              echo "STATIC_CHECK=$check:PASS"
+              grep -E '^\[publication\] PASS:|^\[check-hosting-clean\] ok -' "$RUNNER_TEMP/monograph-static-check.log" || true
+            else
+              echo "STATIC_CHECK=$check:FAIL"
+              if [ "$check" = 'check:publication' ]; then
+                grep -Ec '^\[publication\] FAIL:' "$RUNNER_TEMP/monograph-static-check.log" | sed 's/^/PUBLICATION_FAILURE_COUNT=/' || true
+              fi
+              if [ "$check" = 'check:routes' ]; then
+                python3 - "$RUNNER_TEMP/monograph-static-check.log" <<'PY'
+          import re, sys, collections
+          from pathlib import Path
+          log=Path(sys.argv[1]).read_text(errors="replace")
+          sitemap=Path("dist-static/sitemap.xml").read_text(errors="replace")
+          public={x.removeprefix("https://iwxa.ru") for x in re.findall(r"<loc>(https://iwxa\.ru/[^<]*)</loc>",sitemap)}
+          allowed={"router","router missing","registry missing","missing html","extra html","missing 404","sitemap","sitemap host","sitemap dup","sitemap miss","robots","hreflang","lang","canonical","og:url","trailing","l5e","lovable","localhost"}
+          counts=collections.Counter()
+          addresses=collections.Counter()
+          for line in log.splitlines():
+              m=re.match(r"^\s*\[([a-z0-9 :]+)\]\s*(.*)",line)
+              if not m or m.group(1) not in allowed:
+                  continue
+              category=m.group(1)
+              counts[category]+=1
+              match=re.match(r"(?:https://iwxa\.ru)?(/[A-Za-z0-9/_.$-]*)(?:\s|$)",m.group(2))
+              if match and match.group(1) in public:
+                  addresses[(category,match.group(1))]+=1
+          for category,count in sorted(counts.items()):
+              print("ROUTE_DIAGNOSTIC_CATEGORY="+category+":"+str(count))
+          for (category,route),count in sorted(addresses.items())[:40]:
+              print("ROUTE_DIAGNOSTIC_PUBLIC="+category+":"+route+":"+str(count))
+          if not counts:
+              print("ROUTE_DIAGNOSTIC_NO_CLASSIFIED_LINES=1")
+          PY
+              fi
+              status=1
+            fi
+          done
+          node --import tsx --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import {parse} from "node-html-parser";
+          const family=["/science/monograph/","/science/monograph-study/","/science/monograph-capital/","/science/monograph-operator/","/science/monograph-portability/","/science/monograph-income/","/science/monograph-network/","/science/monograph-institution/","/science/monograph-delegation/","/science/monograph-corporate-memory/","/science/monograph-rights/","/science/monograph-maturity/","/science/monograph-pilot/"];
+          const roots=family.map(r=>parse(fs.readFileSync("dist-static"+r+"index.html","utf8")));
+          let n=0;const check=(ok,label)=>{if(!ok){console.log("MONOGRAPH_STATIC_FAIL="+label);process.exit(1)}n++};
+          const sitemap=fs.readFileSync("dist-static/sitemap.xml","utf8");
+          const researchData=fs.readFileSync("src/route-data/monograph-research.ts","utf8");
+          const articles=JSON.parse(researchData.match(/export const MONOGRAPH_RESEARCH = ([\s\S]*?) as const;/)[1]);
+          const {MONOGRAPH_READING:reading}=await import("./src/lib/monograph-reading.mjs");
+          for(const [i,r] of family.entries()){
+            const root=roots[i];
+            check(root.querySelectorAll("h1").length===1,"h1-"+i);
+            check(root.querySelector("link[rel=canonical]")?.getAttribute("href")==="https://iwxa.ru"+r,"canonical-"+i);
+            check(sitemap.includes("<loc>https://iwxa.ru"+r+"</loc>"),"sitemap-"+i);
+            check(root.querySelector('meta[name="twitter:title"]'),"twitter-"+i);
+            const hrefs=root.querySelectorAll("a[href]").map(a=>a.getAttribute("href"));
+            if(i===0){
+              for(const other of family.slice(1))check(hrefs.includes(other),"complete-overview-link-"+family.indexOf(other));
+            }
+            if(i>0){
+              const article=articles.find(a=>a.path===r);
+              check(Boolean(article),"reading-article-"+i);
+              const related=root.querySelector('section[aria-label="Продолжение чтения"]');
+              check(Boolean(related),"related-reading-section-"+i);
+              const targets=related.querySelectorAll(".pr-reading-list a").map(a=>a.getAttribute("href"));
+              const expected=reading[article.key].topics.map(k=>articles.find(a=>a.key===k).path);
+              check(targets.length===3&&new Set(targets).size===3&&!targets.includes(r),"related-reading-count-"+i);
+              check(JSON.stringify(targets)===JSON.stringify(expected),"related-reading-order-"+i);
+              const actions=related.querySelectorAll(".pr-reading-actions a").map(a=>a.getAttribute("href"));
+              check(actions.includes(family[0])&&actions.includes("/science/publications/"),"complete-reading-access-"+i);
+              const sourceLinks=root.querySelectorAll(".mono-research-sources li a");
+              check(sourceLinks.length===[0,5,9,6,6,8,9,9,9,9,9,10,10][i],"references-"+i);
+              check(sourceLinks.every(a=>(a.getAttribute("href")||"").startsWith("https://")),"reference-urls-"+i);
+              for(let k=1;k<=sourceLinks.length;k++)check(root.querySelector("#reference-"+k)&&root.querySelectorAll("a[href]").some(a=>a.getAttribute("href")==="#reference-"+k),"citation-"+i+"-"+k);
+            }
+          }
+          check(roots[0].querySelectorAll(".mono-section").length===5,"overview-sections");
+          check(roots[0].querySelectorAll(".mono-chapter-entry").length===10,"ten-chapters");
+          check(roots[0].querySelectorAll(".mono-growth-track button").length===8,"growth-ladder");
+          check(roots[0].querySelectorAll(".mono-personal-scene,.mono-index-atlas,.mono-evidence-scene").length===0,"overview-no-experiments");
+          check(roots[1].querySelectorAll(".mono-field-picker button").length===8,"field-picker");
+          check(roots[1].querySelectorAll(".mono-flags input[type=checkbox]").length===8,"independent-event-bases");
+          check(roots[1].querySelectorAll(".mono-projection-verdicts > div").length===4,"subject-verdicts");
+          check(roots[1].querySelectorAll(".mono-layer").length===4,"projection-layers");
+          check(roots[1].querySelector(".mono-projection-space svg"),"projection-graph");
+          check(roots[1].querySelectorAll('[data-evidence-index="capsule"] .mono-evidence-criteria input[type=range]').length===8,"capsule-criteria");
+          check(roots[2].querySelectorAll(".mono-corporate-orbit svg").length===1,"corporate-scene");
+          check(roots[2].querySelectorAll(".mono-personal-scene").length===2,"personal-corporate-scenes");
+          check(roots[3].querySelectorAll(".mono-operator-cost-plot svg").length===1,"operator-scene");
+          check(roots[4].querySelectorAll('[data-evidence-index="portability"] .mono-evidence-criteria input[type=range]').length===7,"portability-criteria");
+          check(roots[4].querySelectorAll('[data-research-experiment="exit-plan"] .mono-exit-plot svg').length===2,"exit-cost-plots");
+          check(roots[4].querySelectorAll(".mono-risk-row input[type=range]").length===5,"capture-criteria");
+          for(const name of ["production","operator","interfirm"]){
+            const root=parse(fs.readFileSync("dist-static/science/akis-"+name+"/index.html","utf8"));
+            check(root.querySelector("#methodology"),"akis-method-"+name);
+          }
+          check(roots[1].querySelectorAll('[data-research-experiment="evidence"] input[type=checkbox]').length===6,"evidence-conditions");
+          check(roots[1].querySelectorAll('[data-evidence-index="capsule"] details input[type=range]').length===8,"capsule-weights");
+          check(roots[4].querySelectorAll('[data-evidence-index="portability"] details input[type=range]').length===7,"portability-weights");
+          check(roots[2].querySelectorAll('[data-research-experiment="accepted-work"] input[type=range]').length===4,"accepted-work-controls");
+          check(roots[2].querySelectorAll('[data-research-experiment="accepted-work"] input[type=checkbox]').length===1,"accepted-work-comparable");
+          check(roots[3].querySelectorAll('[data-research-experiment="operator-lifecycle"] input[type=range]').length===5,"operator-lifecycle-controls");
+          check(roots[4].querySelectorAll('[data-research-experiment="exit-plan"] .mono-evidence-criteria input[type=range]').length===5,"exit-partition-controls");
+          check(roots[4].querySelectorAll('[data-research-experiment="exit-plan"] details input[type=range]').length===6,"exit-cost-controls");
+          check(roots[4].querySelectorAll('[data-research-experiment="exit-plan"] input[type=checkbox]').length===1,"exit-authority");
+          check(roots[4].querySelectorAll('[data-research-experiment="exit-plan"] .mono-personal-presets button').length===5,"exit-presets");
+          for(const [i,selector] of [[1,"evidence"],[2,"accepted-work"],[3,"operator-lifecycle"],[4,"exit-plan"],[5,"income"],[6,"network"],[7,"institution"],[8,"delegation"],[9,"corporate-memory"],[10,"rights"],[11,"maturity"],[12,"pilot"]]){
+            check(roots[i].querySelectorAll('[data-research-experiment="'+selector+'"]').length===1,"unique-experiment-"+selector);
+          }
+          const overview=roots[0];
+          const sectionLinks=(id)=>overview.querySelector("#"+id).querySelectorAll(".pr-reading-list a").map(a=>a.getAttribute("href"));
+          check(sectionLinks("problem").join("|")==="/science/monograph-delegation/","embedded-delegation");
+          check(sectionLinks("cores").join("|")==="/science/monograph-capital/|/science/monograph-institution/|/science/monograph-corporate-memory/","embedded-cores");
+          check(sectionLinks("event").join("|")==="/science/monograph-study/|/science/monograph-portability/|/science/monograph-rights/","embedded-event-exit");
+          check(sectionLinks("growth").join("|")==="/science/monograph-operator/|/science/monograph-income/|/science/monograph-network/|/science/monograph-maturity/|/science/monograph-pilot/","embedded-economy");
+          const income=roots[5].querySelector('[data-research-experiment="income"]');
+          check(income,"income-root");
+          check(income.querySelectorAll("input[type=range]").length===29,"income-controls");
+          check(income.querySelectorAll(".mono-personal-presets button").length===6,"income-presets");
+          check(income.querySelector(".mono-income-interval"),"income-interval");
+          check(income.querySelectorAll(".mono-income-comparison-row").length===9,"income-comparison");
+          check(roots[5].querySelector("#validation"),"income-validation");
+          check(roots[5].querySelectorAll(".mono-income-formulas strong").length===2,"income-inequalities");
+          const network=roots[6].querySelector('[data-research-experiment="network"]');
+          check(network,"network-root");
+          check(network.querySelectorAll("input[type=range]").length===19,"network-controls");
+          check(network.querySelectorAll(".mono-personal-presets button").length===7,"network-presets");
+          check(network.querySelectorAll("input[type=checkbox]").length===1,"network-voluntary-exit");
+          check(network.querySelector(".mono-network-table table"),"network-months");
+          check(network.querySelectorAll(".mono-network-table tbody tr").length===12,"network-periods");
+          check(roots[6].querySelector("#validation"),"network-validation");
+          check(roots[6].querySelectorAll(".mono-income-formulas strong").length===4,"network-finance-proof");
+          const institution=roots[7].querySelector('[data-research-experiment="institution"]');
+          check(institution,"institution-root");
+          check(institution.querySelectorAll("input[type=range]").length===17,"institution-controls");
+          check(institution.querySelectorAll("input[type=checkbox]").length===8,"institution-gates");
+          check(institution.querySelectorAll('.mono-personal-presets[aria-label="Условия проверки"] button').length===7,"institution-presets");
+          check(institution.querySelectorAll('.mono-personal-presets[aria-label="Режим журнала"] button').length===3,"institution-log-modes");
+          check(institution.querySelectorAll('.mono-network-table table').length===2,"institution-tables");
+          check(institution.querySelectorAll('table').at(-1).querySelectorAll("tbody tr").length===30,"institution-log-days");
+          check(roots[7].querySelectorAll(".mono-income-formulas strong").length===6,"institution-formulas");
+          check(roots[7].querySelector("#validation"),"institution-validation");
+          const delegation=roots[8].querySelector('[data-research-experiment="delegation"]');
+          check(delegation,"delegation-root");
+          check(delegation.querySelectorAll("input[type=range]").length===8,"delegation-controls");
+          check(delegation.querySelectorAll("input[type=checkbox]").length===6,"delegation-gates");
+          check(delegation.querySelectorAll(".mono-personal-presets button").length===8,"delegation-presets");
+          check(delegation.querySelectorAll(".mono-delegation-selects select").length===2,"delegation-incident-controls");
+          check(delegation.querySelectorAll(".mono-network-table table").length===4,"delegation-tables");
+          check(delegation.querySelectorAll("table").at(-1).querySelectorAll("tbody tr").length===10,"delegation-recheck-rows");
+          check(roots[8].querySelectorAll(".mono-income-formulas strong").length===10,"delegation-formulas");
+          check(roots[8].querySelector("#validation"),"delegation-validation");
+          const memory=roots[9].querySelector('[data-research-experiment="corporate-memory"]');
+          check(memory,"corporate-memory-root");
+          check(memory.querySelectorAll("input[type=range]").length===28,"corporate-memory-controls");
+          check(memory.querySelectorAll(".mono-personal-presets button").length===7,"corporate-memory-presets");
+          check(memory.querySelectorAll(".mono-network-table table").length===3,"corporate-memory-tables");
+          check(memory.querySelectorAll("table").at(-1).querySelectorAll("tbody tr").length===4,"corporate-memory-observation-rows");
+          check(roots[9].querySelectorAll(".mono-income-formulas strong").length===5,"corporate-memory-formulas");
+          check(roots[9].querySelector("#validation"),"corporate-memory-validation");
+          const rights=roots[10].querySelector('[data-research-experiment="rights"]');
+          check(rights,"rights-root");
+          check(rights.querySelectorAll("input[type=range]").length===7,"rights-ranges");
+          check(rights.querySelectorAll("input[type=checkbox]").length===6,"rights-flags");
+          check(rights.querySelectorAll(".mono-personal-presets button").length===6,"rights-presets");
+          check(roots[10].querySelector("#validation"),"rights-validation");
+          const maturity=roots[11].querySelector('[data-research-experiment="maturity"]');
+          check(maturity,"maturity-root");
+          check(maturity.querySelectorAll("input[type=range]").length===4,"maturity-ranges");
+          check(maturity.querySelectorAll("input[type=checkbox]").length===1,"maturity-spread");
+          check(maturity.querySelectorAll("select").length===3,"maturity-selectors");
+          check(maturity.querySelectorAll("table").length===5,"maturity-tables");
+          check(maturity.querySelectorAll("table").at(-1).querySelectorAll("tbody tr").length===12,"maturity-tasks");
+          check(roots[11].querySelector("#validation"),"maturity-validation");
+          const pilot=roots[12].querySelector('[data-research-experiment="pilot"]');
+          check(pilot,"pilot-root");
+          check(pilot.querySelectorAll("input[type=range]").length===5,"pilot-ranges");
+          check(pilot.querySelectorAll("input[type=checkbox]").length===6,"pilot-flags");
+          check(pilot.querySelectorAll("select").length===2,"pilot-selectors");
+          check(pilot.querySelectorAll("table").length===4,"pilot-tables");
+          check(pilot.querySelectorAll("table").at(-1).querySelectorAll("tbody tr").length===10,"pilot-requests");
+          check(roots[12].querySelector("#validation"),"pilot-validation");
+          const catalogue=parse(fs.readFileSync("dist-static/science/index.html","utf8"));
+          check(catalogue.querySelector('#scientific-models a.model-row[href="/science/akis-network/"]'),"akis-network-main-catalogue");
+          const candidate=parse(fs.readFileSync("dist-static/science/candidate/index.html","utf8"));
+          check(candidate.querySelectorAll("h1").length===1,"candidate-one-heading");
+          check(catalogue.querySelector('a[href="/science/candidate/"]'),"candidate-catalogue-link");
+          const articleCatalogue=parse(fs.readFileSync("dist-static/science/articles/index.html","utf8"));
+          const {SCIENCE_META}=await import("./src/data/science-catalogue.ts");
+          const expectedArticleRoutes=Object.entries(SCIENCE_META).filter(([,m])=>m.group).map(([route])=>route).sort();
+          const articleRecords=articleCatalogue.querySelectorAll(".article-record");
+          const actualArticleRoutes=articleRecords.map(r=>r.querySelector("a.article-item")?.getAttribute("href")).sort();
+          check(actualArticleRoutes.length===expectedArticleRoutes.length,"science-articles-count");
+          check(JSON.stringify(actualArticleRoutes)===JSON.stringify(expectedArticleRoutes),"science-articles-exact-registry");
+          for(const record of articleRecords){
+            const route=record.querySelector("a.article-item")?.getAttribute("href");
+            check(record.querySelector(".article-num")?.textContent===SCIENCE_META[route]?.code,"science-article-code");
+          }
+          const lab=parse(fs.readFileSync("dist-static/science/candidate-reconstruction/index.html","utf8"));
+          check(lab.querySelectorAll("h1").length===1,"vlo-one-heading");
+          check(candidate.querySelector('h3 a[href="/science/candidate-reconstruction/"]'),"vlo-clickable-title");
+          check(!candidate.querySelector(".candidate-experiment"),"vlo-independent-page");
+          check(!candidate.querySelector(".candidate-cta").textContent.includes("В разработке"),"vlo-no-development-status");
+          check(candidate.querySelector(".candidate-cta").textContent.includes("0.4.1")&&lab.querySelector(".vlo-version").textContent.includes("0.4.1"),"vlo-version");
+          for(const k of ["structure","formation","chain","participants","search","discount","risk"])check(lab.querySelector("#candidate-lab-"+k)&&!candidate.querySelector("#candidate-lab-"+k),"candidate-lab-"+k);
+          check(lab.querySelector('a[href="/science/candidate/"]'),"vlo-return");
+          check(catalogue.querySelector("#works").textContent.includes("0.8.11"),"catalogue-monograph-version");
+          check(catalogue.querySelector("#works").textContent.includes("0.7.41"),"catalogue-doctoral-version");
+          const monograph=parse(fs.readFileSync("dist-static/science/monograph/index.html","utf8"));
+          check(monograph.querySelector(".mono-byline").textContent.includes("0.8.11"),"monograph-version");
+          for(const p of family.slice(1)){
+            const page=parse(fs.readFileSync("dist-static"+p+"index.html","utf8"));
+            const refs=page.querySelector(".mono-research-sources");
+            check(refs&&refs.textContent.includes("Теоретическое основание исследования:")&&!/Библиографические записи сверялись|не являются независимой проверкой|Такая сверка/.test(refs.textContent),"editorial-"+p);
+          }
+          let candidateImages=0,candidateMath=0,candidateTables=0;
+          for(const k of ["intro","chapter-1","chapter-2","chapter-3","conclusion","sources","appendix-1","appendix-2"]){
+            const ch=parse(fs.readFileSync("dist-static/science/candidate/"+k+"/index.html","utf8"));
+            check(ch.querySelectorAll("h1").length===1,"candidate-heading-"+k);
+            const body=ch.querySelector(".candidate-chapter");
+            check(body&&body.textContent.length>100,"candidate-original-"+k);
+            candidateImages+=body.querySelectorAll("img").length;candidateMath+=body.querySelectorAll("math").length;candidateTables+=body.querySelectorAll("table").length;
+            check(ch.querySelector('a[href="/science/candidate-reconstruction/"]'),"candidate-return-"+k);
+          }
+          check(candidateImages===80&&candidateMath===7&&candidateTables===35,"candidate-source-counts");
+          const doctoral=parse(fs.readFileSync("dist-static/science/doctoral/index.html","utf8"));
+          check(doctoral.textContent.includes("Версия 0.7.41"),"doctoral-version");
+          for(const route of ["/science/akis-production/","/science/akis-operator/","/science/akis-interfirm/","/science/monograph/","/science/monograph-study/"]){
+            check(doctoral.querySelectorAll("#applied-context a, .pr-reading-list a").some(a=>a.getAttribute("href")===route),"doctoral-article-"+route);
+          }
+          for(const [key,version] of [["model","0.5.6"],["economics","0.4.2"],["network","0.2.1"]]) {
+            const route="/science/akis-"+key+"/";
+            const model=parse(fs.readFileSync("dist-static"+route+"index.html","utf8"));
+            check(model.querySelector("[data-akis-model-version]")?.textContent.trim()==="v. "+version,"model-version-"+key);
+            check(catalogue.querySelector('a.model-row[href="'+route+'"] .model-meta')?.textContent.includes("v. "+version),"model-catalogue-version-"+key);
+            const hub=parse(fs.readFileSync("dist-static/science/akis/index.html","utf8"));
+            check(hub.textContent.includes("v. "+version),"hub-version-"+key);
+            check(model.querySelectorAll('script[type="application/ld+json"]').some(s=>{try{return JSON.parse(s.textContent).version===version}catch{return false}}),"schema-version-"+key);
+          }
+          for(const [route,h3count] of [["about",3],["competencies",5]]){
+            const profile=parse(fs.readFileSync("dist-static/"+route+"/index.html","utf8"));
+            const main=profile.querySelector("main.author-profile");
+            check(Boolean(main),"profile-desktop-scope-"+route);
+            check(main.querySelectorAll(".page-head h1").length===1,"profile-title-"+route);
+            check(main.querySelectorAll(".section-label h2").length>=8,"profile-sections-"+route);
+            check(main.querySelectorAll("h3").filter(h=>h.getAttribute("style")?.includes("var(--author-heading-h3,")).length>=h3count,"profile-subheading-scale-"+route);
+          }
+          const architecture=parse(fs.readFileSync("dist-static/science/akis-architecture/index.html","utf8"));
+          check(architecture.querySelectorAll("h1").length===1,"akis-architecture-heading");
+          check(architecture.querySelectorAll(".akis-arch-components>div").length===9,"akis-nine-components");
+          check(architecture.querySelectorAll(".akis-arch-signs li").length===7,"akis-seven-signs");
+          check(architecture.querySelectorAll("#akis-arch-scenario option").length===7,"akis-seven-variants");
+          check(architecture.querySelectorAll("#akis-arch-seed option").length===10,"akis-ten-pairs");
+          check(architecture.querySelectorAll(".akis-arch-chart button").length===7,"akis-seven-controls");
+          check(architecture.querySelectorAll(".akis-arch-references li").length===7,"akis-seven-sources");
+          check(architecture.querySelectorAll('script[type="application/ld+json"]').some(s=>{try{return JSON.parse(s.textContent)["@type"]==="ScholarlyArticle"}catch{return false}}),"akis-architecture-schema");
+          check(doctoral.querySelector('#doctoral-studies a[data-doctoral-article][href="/science/akis-architecture/"]'),"doctoral-architecture-link");
+          const organizationalCode=parse(fs.readFileSync("dist-static/science/akis-organizational-code/index.html","utf8"));
+          check(organizationalCode.querySelectorAll("h1").length===1,"organizational-code-heading");
+          check(organizationalCode.querySelectorAll(".akis-arch-components>div").length===13,"organizational-code-thirteen-fields");
+          check(organizationalCode.querySelectorAll("#akis-code-fee option").length===8,"organizational-code-fee-variants");
+          check(organizationalCode.querySelectorAll("#akis-code-stage option").length===5,"organizational-code-continuity-stages");
+          check(organizationalCode.querySelectorAll(".akis-arch-references li").length===6,"organizational-code-sources");
+          check(organizationalCode.querySelectorAll('script[type="application/ld+json"]').some(s=>{try{return JSON.parse(s.textContent)["@type"]==="ScholarlyArticle"}catch{return false}}),"organizational-code-schema");
+          check(doctoral.querySelector('#doctoral-studies a[data-doctoral-article][href="/science/akis-organizational-code/"]'),"doctoral-organizational-code-link");
+          check(architecture.querySelector('a[href="/science/akis-organizational-code/"]'),"architecture-organizational-code-link");
+          check(organizationalCode.querySelector('a[href="/science/akis-architecture/"]'),"organizational-code-architecture-link");
+          const debt=parse(fs.readFileSync("dist-static/science/akis-process-debt/index.html","utf8"));
+          check(debt.querySelectorAll("h1").length===1,"debt-heading");
+          check(debt.querySelectorAll(".akis-debt-inputs input[type=range]").length===8,"debt-eight-parameters");
+          check(debt.querySelectorAll(".akis-debt-flags input[type=checkbox]").length===6,"debt-six-gates");
+          check(debt.querySelectorAll("#akis-debt-profile option").length===2,"debt-two-profiles");
+          check(debt.querySelectorAll("#akis-debt-quality option").length===4,"debt-four-risk-variants");
+          check(debt.querySelectorAll(".akis-arch-references li").length===7,"debt-seven-sources");
+          check(debt.querySelectorAll('script[type="application/ld+json"]').some(s=>{try{return JSON.parse(s.textContent)["@type"]==="ScholarlyArticle"}catch{return false}}),"debt-schema");
+          check(doctoral.querySelector('#doctoral-studies a[data-doctoral-article][href="/science/akis-process-debt/"]'),"doctoral-debt-link");
+          check(organizationalCode.querySelector('a[href="/science/akis-process-debt/"]'),"organizational-code-debt-link");
+          const costs=parse(fs.readFileSync("dist-static/science/akis-delegation-costs/index.html","utf8"));
+          check(costs.querySelectorAll("h1").length===1,"delegation-costs-heading");
+          check(costs.querySelectorAll(".akis-arch-components>div").length===9,"delegation-nine-categories");
+          check(costs.querySelectorAll("#akis-cost-mode option").length===3,"delegation-three-economic-regimes");
+          check(costs.querySelectorAll("#akis-cost-profile option").length===4,"delegation-four-professional-profiles");
+          check(costs.querySelectorAll("input[type=range]").length===2,"delegation-two-parameters");
+          check(costs.querySelectorAll(".akis-debt-flags input[type=checkbox]").length===2,"delegation-comparability-conditions");
+          check(costs.querySelectorAll(".akis-arch-references li").length===8,"delegation-eight-sources");
+          check(costs.querySelectorAll('script[type="application/ld+json"]').some(s=>{try{return JSON.parse(s.textContent)["@type"]==="ScholarlyArticle"}catch{return false}}),"delegation-costs-schema");
+          check(doctoral.querySelector('#doctoral-studies a[data-doctoral-article][href="/science/akis-delegation-costs/"]'),"doctoral-delegation-costs-link");
+          check(debt.querySelector('a[href="/science/akis-delegation-costs/"]'),"debt-delegation-costs-link");
+          const coordination=parse(fs.readFileSync("dist-static/science/akis-coordination/index.html","utf8"));
+          check(coordination.querySelectorAll("h1").length===1,"coordination-heading");
+          check(coordination.querySelectorAll(".akis-arch-components>div").length===6,"coordination-six-original-forms");
+          check(coordination.querySelectorAll("#akis-coordinate-scenario option").length===6,"coordination-six-scenarios");
+          check(coordination.querySelectorAll("#akis-coordinate-owner option").length===8,"coordination-initial-eight-owners");
+          check(coordination.querySelectorAll(".akis-arch-references li").length===7,"coordination-seven-sources");
+          check(coordination.querySelectorAll('script[type="application/ld+json"]').some(s=>{try{return JSON.parse(s.textContent)["@type"]==="ScholarlyArticle"}catch{return false}}),"coordination-schema");
+          check(doctoral.querySelector('#doctoral-studies a[data-doctoral-article][href="/science/akis-coordination/"]'),"doctoral-coordination-link");
+          check(costs.querySelector('a[href="/science/akis-coordination/"]'),"costs-coordination-link");
+          const configurations=parse(fs.readFileSync("dist-static/science/akis-configurations/index.html","utf8"));
+          check(configurations.querySelectorAll("h1").length===1,"configurations-heading");
+          check(configurations.querySelectorAll(".akis-arch-components>div").length===6,"configurations-six-forms");
+          check(configurations.querySelectorAll("#akis-form option").length===6,"configurations-form-selection");
+          check(configurations.querySelectorAll("#akis-form-reference option").length===6,"configurations-comparison-selection");
+          const axes=[5,5,5,5,4,6,3,5,4];
+          for(let i=0;i<9;i++)check(configurations.querySelectorAll("#akis-axis-"+i+" option").length===axes[i],"configurations-axis-"+i);
+          check(configurations.querySelectorAll("input[type=range]").length===2,"configurations-two-economic-parameters");
+          check(configurations.querySelectorAll(".akis-arch-references li").length===7,"configurations-seven-sources");
+          check(configurations.querySelectorAll('script[type="application/ld+json"]').some(s=>{try{return JSON.parse(s.textContent)["@type"]==="ScholarlyArticle"}catch{return false}}),"configurations-schema");
+          check(doctoral.querySelector('#doctoral-studies a[data-doctoral-article][href="/science/akis-configurations/"]'),"doctoral-configurations-link");
+          check(coordination.querySelector('a[href="/science/akis-configurations/"]'),"coordination-configurations-link");
+          const agency=parse(fs.readFileSync("dist-static/science/akis-agency-control/index.html","utf8"));
+          check(agency.querySelectorAll("h1").length===1,"agency-heading");
+          check(agency.querySelectorAll(".akis-debt-inputs input[type=range]").length===5,"agency-five-parameters");
+          for(const key of ["minutes","minDetection","maxErrorScale","actualDetection","actualErrorScale"])check(agency.querySelector("#akis-oversight-"+key),"agency-parameter-"+key);
+          check(agency.querySelectorAll(".akis-arch-references li").length===7,"agency-seven-sources");
+          check(agency.querySelectorAll('script[type="application/ld+json"]').some(s=>{try{return JSON.parse(s.textContent)["@type"]==="ScholarlyArticle"}catch{return false}}),"agency-schema");
+          check(doctoral.querySelector('#doctoral-studies a[data-doctoral-article][href="/science/akis-agency-control/"]'),"doctoral-agency-link");
+          check(configurations.querySelector('a[href="/science/akis-agency-control/"]'),"configurations-agency-link");
+          check(agency.querySelector('a[href="/science/monograph-delegation/"]'),"agency-original-model-link");
+          const trace=parse(fs.readFileSync("dist-static/science/akis-trace-value/index.html","utf8"));
+          check(trace.querySelectorAll("h1").length===1,"trace-heading");
+          check(trace.querySelectorAll(".akis-debt-inputs input[type=range]").length===8,"trace-eight-parameters");
+          for(const key of ["days","requests","changeEvery","coverage","ownLagDays","crmOutageDays","ownDaily","investment"])check(trace.querySelector("#akis-trace-"+key),"trace-parameter-"+key);
+          check(trace.querySelectorAll(".akis-arch-references li").length===8,"trace-eight-sources");
+          check(trace.querySelector('svg[role="img"]'),"trace-cumulative-result-chart");
+          check(trace.querySelectorAll('script[type="application/ld+json"]').some(s=>{try{return JSON.parse(s.textContent)["@type"]==="ScholarlyArticle"}catch{return false}}),"trace-schema");
+          check(doctoral.querySelector('#doctoral-studies a[data-doctoral-article][href="/science/akis-trace-value/"]'),"doctoral-trace-link");
+          check(agency.querySelector('a[href="/science/akis-trace-value/"]'),"agency-trace-link");
+          check(trace.querySelector('a[href="/science/monograph-corporate-memory/"]'),"trace-original-model-link");
+          const semantic=parse(fs.readFileSync("dist-static/science/akis-semantic-economy/index.html","utf8"));
+          check(semantic.querySelectorAll("h1").length===1,"semantic-heading");
+          check(semantic.querySelectorAll(".akis-debt-inputs input[type=range]").length===7,"semantic-seven-parameters");
+          for(const key of ["firms","linkLimit","operations","compatibility","rate","standardCost","memberCost"])check(semantic.querySelector("#akis-semantic-"+key),"semantic-parameter-"+key);
+          check(semantic.querySelectorAll(".akis-arch-references li").length===8,"semantic-eight-sources");
+          check(semantic.querySelector('svg[role="img"]'),"semantic-entry-chart");
+          check(semantic.querySelectorAll('script[type="application/ld+json"]').some(s=>{try{return JSON.parse(s.textContent)["@type"]==="ScholarlyArticle"}catch{return false}}),"semantic-schema");
+          check(doctoral.querySelector('#doctoral-studies a[data-doctoral-article][href="/science/akis-semantic-economy/"]'),"doctoral-semantic-link");
+          check(trace.querySelector('a[href="/science/akis-semantic-economy/"]'),"trace-semantic-link");
+          check(semantic.querySelector('a[href="/science/akis-economics/"]'),"semantic-original-model-link");
+          const formation=parse(fs.readFileSync("dist-static/science/akis-formation/index.html","utf8"));
+          check(formation.querySelectorAll("h1").length===1,"formation-heading");
+          check(formation.querySelectorAll(".akis-debt-inputs input[type=range]").length===9,"formation-nine-parameters");
+          for(const key of ["firms","classes","generic","returnPct","resetInterval","rate","initial","maintenance","reviewMinutes"])check(formation.querySelector("#akis-formation-"+key),"formation-parameter-"+key);
+          check(formation.querySelectorAll("#phases tbody tr").length===8,"formation-eight-phases");
+          check(formation.querySelectorAll(".akis-arch-references li").length===8,"formation-eight-sources");
+          check(formation.querySelector('svg[role="img"]'),"formation-cumulative-chart");
+          check(formation.querySelectorAll('script[type="application/ld+json"]').some(s=>{try{return JSON.parse(s.textContent)["@type"]==="ScholarlyArticle"}catch{return false}}),"formation-schema");
+          check(doctoral.querySelector('#doctoral-studies a[data-doctoral-article][href="/science/akis-formation/"]'),"doctoral-formation-link");
+          check(semantic.querySelector('a[href="/science/akis-formation/"]'),"semantic-formation-link");
+          check(formation.querySelector('a[href="/science/akis-economics/"]'),"formation-original-model-link");
+          const negative=parse(fs.readFileSync("dist-static/science/akis-negative-model/index.html","utf8"));
+          check(negative.querySelectorAll("h1").length===1,"negative-heading");
+          check(negative.querySelectorAll(".akis-debt-inputs input[type=range]").length===9,"negative-nine-parameters");
+          for(const key of ["orders","onset","delay","repair","rate","loss","fanout","checkMinutes","exitLoss"])check(negative.querySelector("#akis-negative-"+key),"negative-parameter-"+key);
+          check(negative.querySelectorAll("#akis-negative-fault option").length===9,"negative-eight-distortions-and-control");
+          check(negative.querySelector("#akis-negative-fallback")&&negative.querySelector("#akis-negative-recovery"),"negative-recovery-conditions");
+          check(negative.querySelectorAll("#distortions tbody tr").length===8,"negative-eight-cases");
+          check(negative.querySelectorAll(".akis-arch-references li").length===8,"negative-eight-sources");
+          check(negative.querySelectorAll('script[type="application/ld+json"]').some(s=>{try{return JSON.parse(s.textContent)["@type"]==="ScholarlyArticle"}catch{return false}}),"negative-schema");
+          check(doctoral.querySelector('#doctoral-studies a[data-doctoral-article][href="/science/akis-negative-model/"]'),"doctoral-negative-link");
+          check(formation.querySelector('a[href="/science/akis-negative-model/"]'),"formation-negative-link");
+          check(negative.querySelector('a[href="/science/monograph-rights/"]'),"negative-original-rights-link");
+          const enterpriseExit=parse(fs.readFileSync("dist-static/science/akis-enterprise-exit/index.html","utf8"));
+          check(enterpriseExit.querySelectorAll("h1").length===1,"enterprise-exit-heading");
+          check(enterpriseExit.querySelectorAll(".akis-debt-inputs input[type=range]").length===9,"enterprise-exit-nine-parameters");
+          for(const key of ["recognition","primary","overlap","rate","capacity","margin","investment","monthly","months"])check(enterpriseExit.querySelector("#akis-exit-"+key),"enterprise-exit-parameter-"+key);
+          check(enterpriseExit.querySelector("#akis-exit-authorized"),"enterprise-exit-rights-condition");
+          check(enterpriseExit.querySelectorAll("#independence tbody tr").length===6,"enterprise-exit-six-invariants");
+          check(enterpriseExit.querySelectorAll(".akis-arch-references li").length===8,"enterprise-exit-eight-sources");
+          check(enterpriseExit.querySelectorAll('script[type="application/ld+json"]').some(s=>{try{return JSON.parse(s.textContent)["@type"]==="ScholarlyArticle"}catch{return false}}),"enterprise-exit-schema");
+          check(doctoral.querySelector('#doctoral-studies a[data-doctoral-article][href="/science/akis-enterprise-exit/"]'),"doctoral-enterprise-exit-link");
+          check(negative.querySelector('a[href="/science/akis-enterprise-exit/"]'),"negative-enterprise-exit-link");
+          check(enterpriseExit.querySelector('a[href="/science/monograph-portability/"]'),"enterprise-exit-original-model-link");
+          const organizationCost=parse(fs.readFileSync("dist-static/science/akis-organization-cost/index.html","utf8"));
+          check(organizationCost.querySelectorAll("h1").length===1,"organization-cost-heading");
+          check(organizationCost.querySelectorAll(".akis-debt-inputs input[type=range]").length===12,"organization-cost-twelve-parameters");
+          for(const key of ["orders","months","complex","capacity","rate","salary","externalCapacity","participants","tariff","control","damage","riskLimit"])check(organizationCost.querySelector("#akis-organization-"+key),"organization-cost-parameter-"+key);
+          check(organizationCost.querySelectorAll(".akis-debt-flags input[type=checkbox]").length===2,"organization-cost-two-conditions");
+          check(organizationCost.querySelector("#akis-organization-externalAuthorized")&&organizationCost.querySelector("#akis-organization-akisReady"),"organization-cost-rights");
+          check(organizationCost.querySelectorAll("#organization-results tbody tr").length===5,"organization-cost-five-alternatives");
+          check(organizationCost.querySelectorAll(".akis-arch-references li").length===8,"organization-cost-eight-sources");
+          check(organizationCost.querySelector('svg[role="img"]'),"organization-cost-cumulative-chart");
+          check(organizationCost.querySelectorAll('script[type="application/ld+json"]').some(s=>{try{return JSON.parse(s.textContent)["@type"]==="ScholarlyArticle"}catch{return false}}),"organization-cost-schema");
+          check(organizationCost.querySelector('link[rel="canonical"]')?.getAttribute("href")==="https://iwxa.ru/science/akis-organization-cost/","organization-cost-canonical");
+          check(doctoral.querySelector('#doctoral-studies a[data-doctoral-article][href="/science/akis-organization-cost/"]'),"doctoral-organization-cost-link");
+          check(enterpriseExit.querySelector('a[href="/science/akis-organization-cost/"]'),"enterprise-exit-organization-cost-link");
+          check(organizationCost.querySelector('a[href="/science/akis-economics/"]'),"organization-cost-economic-model-link");
+          const processModes=parse(fs.readFileSync("dist-static/science/akis-process-modes/index.html","utf8"));
+          check(processModes.querySelectorAll("h1").length===1,"process-modes-heading");
+          check(processModes.querySelectorAll(".akis-debt-inputs input[type=range]").length===14,"process-modes-fourteen-parameters");
+          for(const key of ["n","complex","maturity","context","debt","managerHour","controllerHour","managerDaily","controllerDaily","reviewScale","detection","agentPrice","loss","riskLimit"])check(processModes.querySelector("#akis-process-"+key),"process-modes-parameter-"+key);
+          check(processModes.querySelector("#akis-process-ready"),"process-modes-rights");
+          check(processModes.querySelectorAll("#source-audit table").length===2,"process-modes-source-tables");
+          check(processModes.querySelectorAll("#process-mode-results tbody tr").length===14,"process-modes-results");
+          check(processModes.querySelector('svg[role="img"]'),"process-modes-queue");
+          check(processModes.querySelectorAll(".akis-arch-references li").length===8,"process-modes-eight-sources");
+          check(processModes.querySelectorAll('script[type="application/ld+json"]').some(s=>{try{return JSON.parse(s.textContent)["@type"]==="ScholarlyArticle"}catch{return false}}),"process-modes-schema");
+          check(processModes.querySelector('link[rel="canonical"]')?.getAttribute("href")==="https://iwxa.ru/science/akis-process-modes/","process-modes-canonical");
+          check(doctoral.querySelector('#doctoral-studies a[data-doctoral-article][href="/science/akis-process-modes/"]'),"doctoral-process-modes-link");
+          check(organizationCost.querySelector('a[href="/science/akis-process-modes/"]'),"organization-cost-process-modes-link");
+          check(processModes.querySelector('a[href="/science/akis-economics/"]'),"process-modes-economic-model-link");
+          const opportunities=parse(fs.readFileSync("dist-static/science/akis-opportunities/index.html","utf8"));
+          check(opportunities.querySelectorAll("h1").length===1,"opportunities-heading");
+          check(opportunities.querySelectorAll(".akis-debt-inputs input[type=range]").length===12,"opportunities-twelve-parameters");
+          for(const key of ["participants","periods","demand","newDemand","heterogeneity","professionalHours","investment","innovationThreshold","operatorFixed","receipt","tariff","cash"])check(opportunities.querySelector("#akis-opportunity-"+key),"opportunities-parameter-"+key);
+          check(opportunities.querySelector("#akis-opportunity-equal"),"opportunities-equal-profile");
+          check(opportunities.querySelectorAll("#addressed-opportunities tbody tr").length===3,"opportunities-original-three-comparisons");
+          check(opportunities.querySelectorAll("#opportunity-results tbody tr").length===15,"opportunities-economic-results");
+          check(opportunities.querySelectorAll("#opportunity-owners tbody tr").length===8,"opportunities-owner-results");
+          check(opportunities.querySelectorAll(".akis-arch-references li").length===8,"opportunities-eight-sources");
+          check(opportunities.querySelector('svg[role="img"]'),"opportunities-trajectory-chart");
+          check(opportunities.querySelectorAll('script[type="application/ld+json"]').some(s=>{try{return JSON.parse(s.textContent)["@type"]==="ScholarlyArticle"}catch{return false}}),"opportunities-schema");
+          check(opportunities.querySelector('link[rel="canonical"]')?.getAttribute("href")==="https://iwxa.ru/science/akis-opportunities/","opportunities-canonical");
+          check(doctoral.querySelector('#doctoral-studies a[data-doctoral-article][href="/science/akis-opportunities/"]'),"doctoral-opportunities-link");
+          check(processModes.querySelector('a[href="/science/akis-opportunities/"]'),"process-modes-opportunities-link");
+          check(opportunities.querySelector('a[href="/science/akis-economics/"]'),"opportunities-economic-model-link");
+          const sectorEnvironments=parse(fs.readFileSync("dist-static/science/akis-sector-environments/index.html","utf8"));
+          check(sectorEnvironments.querySelectorAll("h1").length===1,"sector-environments-heading");
+          check(sectorEnvironments.querySelectorAll(".akis-debt-inputs input[type=range]").length===13,"sector-environments-thirteen-parameters");
+          for(const key of ["cases","window","revisionPct","conflictPct","outagePct","resolution","ackDelay","missingAckPct","rate","reviewRate","agentFee","setup","reviewScale"])check(sectorEnvironments.querySelector("#akis-sector-"+key),"sector-environments-parameter-"+key);
+          check(sectorEnvironments.querySelector("#akis-sector-kind"),"sector-environments-kind");
+          check(sectorEnvironments.querySelector("#akis-sector-operatorAllowed"),"sector-environments-right");
+          check(sectorEnvironments.querySelectorAll("#sector-results tbody tr").length===12,"sector-environments-results");
+          check(sectorEnvironments.querySelector("#akis-sector-episode"),"sector-environments-episode-choice");
+          check(sectorEnvironments.querySelectorAll("#sector-episode table").length===2,"sector-environments-two-journals");
+          check(sectorEnvironments.querySelector('svg[role="img"]'),"sector-environments-outcomes");
+          check(sectorEnvironments.querySelectorAll(".akis-arch-references li").length===9,"sector-environments-nine-sources");
+          check(sectorEnvironments.querySelectorAll('script[type="application/ld+json"]').some(s=>{try{return JSON.parse(s.textContent)["@type"]==="ScholarlyArticle"}catch{return false}}),"sector-environments-schema");
+          check(sectorEnvironments.querySelector('link[rel="canonical"]')?.getAttribute("href")==="https://iwxa.ru/science/akis-sector-environments/","sector-environments-canonical");
+          check(doctoral.querySelector('#doctoral-studies a[data-doctoral-article][href="/science/akis-sector-environments/"]'),"doctoral-sector-environments-link");
+          check(opportunities.querySelector('a[href="/science/akis-sector-environments/"]'),"opportunities-sector-environments-link");
+          check(sectorEnvironments.querySelector('a[href="/science/akis-economics/"]'),"sector-environments-economic-model-link");
+          for(const [article,count] of [[architecture,7],[organizationalCode,6],[debt,7],[costs,8],[coordination,7],[configurations,7],[agency,7],[trace,8],[semantic,8],[formation,8],[negative,8],[enterpriseExit,8],[organizationCost,8],[processModes,8],[opportunities,8],[sectorEnvironments,9]]){
+            for(let i=1;i<=count;i++){const id="reference-"+i;check(article.querySelector('a[href="#'+id+'"]')&&article.querySelector("#"+id+" a[href]"),"article-reference-"+count+"-"+i);}
+          }
+          check(catalogue.querySelector('a[href="/science/doctoral/#doctoral-studies"]'),"catalogue-doctoral-cycle-entry");
+          check(catalogue.querySelector('a[href="/science/articles/#akis"]'),"catalogue-akis-group-preserved");
+          check(doctoral.querySelectorAll("h1").length===1,"doctoral-heading");
+          check(doctoral.querySelector('link[rel="canonical"]')?.getAttribute("href")==="https://iwxa.ru/science/doctoral/","doctoral-canonical");
+          const doctoralCycle=doctoral.querySelectorAll("#doctoral-studies a[data-doctoral-article]");
+          check(doctoralCycle.length===16,"doctoral-cycle-sixteen");
+          check(new Set(doctoralCycle.map(a=>a.getAttribute("href"))).size===16,"doctoral-cycle-unique");
+          for(const [i,count] of [[1,2],[2,3],[3,4],[4,5],[5,2]]){
+            check(doctoral.querySelectorAll("#doctoral-ch"+i+" a[data-doctoral-article]").length===count,"doctoral-chapter-articles-"+i);
+            check(doctoral.querySelector('a[href="#doctoral-ch'+i+'"]'),"doctoral-chapter-navigation-"+i);
+          }
+          check(doctoral.querySelector('a[href="#doctoral-studies"]'),"doctoral-cycle-navigation");
+          for(const a of doctoralCycle){
+            const href=a.getAttribute("href");
+            const art=parse(fs.readFileSync("dist-static"+href+"index.html","utf8"));
+            check(art.querySelector('a[href="/science/doctoral/"]'),"doctoral-article-return-"+href);
+            check(Boolean(a.getAttribute("data-doctoral-article")),"doctoral-article-code-"+href);
+          }
+          check(doctoral.querySelector('a[href="/science/akis-opportunities/#strong-alternatives"]'),"doctoral-strong-comparison-link");
+          check(opportunities.querySelector("#strong-alternatives"),"opportunities-strong-section");
+          check(opportunities.querySelectorAll("#strong-alternative-results tbody tr").length===5,"opportunities-five-trajectory-rows");
+          check(opportunities.querySelector("#strong-alternatives").textContent.includes("103 / 288"),"opportunities-reconciled-positive");
+          check(opportunities.querySelector("#strong-alternatives").textContent.includes("6 / 288"),"opportunities-all-owners-and-operator");
+          console.log("MONOGRAPH_STATIC_ASSERTIONS="+n);
+          console.log("MONOGRAPH_STATIC=PASS");
+          NODE
+          test "$status" = 0
+      - name: Check all Russian desktop headings in native Firefox and protect mobile and foreign locales
+        run: |
+          command -v firefox >/dev/null || { echo 'FIREFOX_MISSING'; exit 1; }
+          command -v geckodriver >/dev/null || { echo 'GECKODRIVER_MISSING'; exit 1; }
+          node --check scripts/check-desktop-heading-scale-firefox.mjs
+          python3 -m http.server 4179 --bind 127.0.0.1 --directory dist-static > "$RUNNER_TEMP/heading-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:4179/ -o /dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/check-desktop-heading-scale-firefox.mjs > "$RUNNER_TEMP/heading-firefox.log" 2>&1 || { grep -E '^HEADING_' "$RUNNER_TEMP/heading-firefox.log" || true; exit 1; }
+          grep -E '^HEADING_' "$RUNNER_TEMP/heading-firefox.log"
+      # No private source, raw logs, HTML, assets or archives are published.
