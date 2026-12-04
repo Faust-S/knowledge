@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d13-monograph-static",
+  "prepared_sha": "13c121ea215d0212200e557ff643b964d4ece849",
+  "inputs": {
+    "site_sha": "bee01cd50248afc27b7cb3314578b6d9698868d2",
+    "science_sha": "51ec83bf6818cdb9f6ce8e9fa663952bf7388801",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Cumulative native and static qualification of thirteen doctoral articles; output only sanitized test totals and public route diagnostics."
+}
