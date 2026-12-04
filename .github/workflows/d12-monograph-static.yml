@@ -57,7 +57,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-monograph-static","workflow")
           require(r["prepared_sha"]==prepared,"prepared-sha")
-          require(r["inputs"]=={"site_sha":"13a18a9e4110108b5792d8594191f75c8927df3d","science_sha":"6832df8ed9d8177806f9a856acd6f1b12174d3eb","profile":"native-static-monograph"},"pinned-inputs")
+          require(r["inputs"]=={"site_sha":"d2876d01cac842dc47e0fa86b3977f6a89e581e9","science_sha":"15b50004ca2a2690378b415dbe4ac89c9d50e20e","profile":"native-static-monograph"},"pinned-inputs")
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
           print("CI_REQUEST=PASS")
           PY
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: 13a18a9e4110108b5792d8594191f75c8927df3d
+          ref: d2876d01cac842dc47e0fa86b3977f6a89e581e9
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -77,7 +77,7 @@ jobs:
           bun-version: latest
       - name: Exact source and dependency identity
         run: |
-          test "$(git rev-parse HEAD)" = '13a18a9e4110108b5792d8594191f75c8927df3d'
+          test "$(git rev-parse HEAD)" = 'd2876d01cac842dc47e0fa86b3977f6a89e581e9'
           test -f scripts/check-monograph-study.test.mjs
           bun install --frozen-lockfile > "$RUNNER_TEMP/monograph-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
@@ -85,7 +85,7 @@ jobs:
       - name: Native research tests and catalogue contracts
         run: |
           status=0
-          for task in monograph experiments income network institution delegation corporate-memory rights maturity pilot catalogue publication akis-network candidate akis-hub architecture general-model organizational-code process-debt delegation-costs coordination configurations agency-control trace-value semantic-economy; do
+          for task in monograph experiments income network institution delegation corporate-memory rights maturity pilot catalogue publication akis-network candidate akis-hub architecture general-model organizational-code process-debt delegation-costs coordination configurations agency-control trace-value semantic-economy formation; do
             case "$task" in
               monograph) cmd=(node --test scripts/check-monograph-study.test.mjs);;
               experiments) cmd=(node --test scripts/check-monograph-research-experiments.test.mjs);;
@@ -112,6 +112,7 @@ jobs:
               agency-control) cmd=(node --test scripts/check-akis-agency-control.test.mjs);;
               trace-value) cmd=(node --test scripts/check-akis-trace-value.test.mjs);;
               semantic-economy) cmd=(node --test scripts/check-akis-semantic-economy.test.mjs);;
+              formation) cmd=(node --test scripts/check-akis-formation.test.mjs);;
             esac
             if "${cmd[@]}" > "$RUNNER_TEMP/monograph-${task}.log" 2>&1; then
               echo "NATIVE_TEST=$task:PASS"
@@ -488,7 +489,18 @@ jobs:
           check(doctoral.querySelector('.pr-reading-list a[href="/science/akis-semantic-economy/"]'),"doctoral-semantic-link");
           check(trace.querySelector('a[href="/science/akis-semantic-economy/"]'),"trace-semantic-link");
           check(semantic.querySelector('a[href="/science/akis-economics/"]'),"semantic-original-model-link");
-          for(const [article,count] of [[architecture,7],[organizationalCode,6],[debt,7],[costs,8],[coordination,7],[configurations,7],[agency,7],[trace,8],[semantic,8]]){
+          const formation=parse(fs.readFileSync("dist-static/science/akis-formation/index.html","utf8"));
+          check(formation.querySelectorAll("h1").length===1,"formation-heading");
+          check(formation.querySelectorAll(".akis-debt-inputs input[type=range]").length===9,"formation-nine-parameters");
+          for(const key of ["firms","classes","generic","returnPct","resetInterval","rate","initial","maintenance","reviewMinutes"])check(formation.querySelector("#akis-formation-"+key),"formation-parameter-"+key);
+          check(formation.querySelectorAll("#phases tbody tr").length===8,"formation-eight-phases");
+          check(formation.querySelectorAll(".akis-arch-references li").length===8,"formation-eight-sources");
+          check(formation.querySelector('svg[role="img"]'),"formation-cumulative-chart");
+          check(formation.querySelectorAll('script[type="application/ld+json"]').some(s=>{try{return JSON.parse(s.textContent)["@type"]==="ScholarlyArticle"}catch{return false}}),"formation-schema");
+          check(doctoral.querySelector('.pr-reading-list a[href="/science/akis-formation/"]'),"doctoral-formation-link");
+          check(semantic.querySelector('a[href="/science/akis-formation/"]'),"semantic-formation-link");
+          check(formation.querySelector('a[href="/science/akis-economics/"]'),"formation-original-model-link");
+          for(const [article,count] of [[architecture,7],[organizationalCode,6],[debt,7],[costs,8],[coordination,7],[configurations,7],[agency,7],[trace,8],[semantic,8],[formation,8]]){
             for(let i=1;i<=count;i++){const id="reference-"+i;check(article.querySelector('a[href="#'+id+'"]')&&article.querySelector("#"+id+" a[href]"),"article-reference-"+count+"-"+i);}
           }
           console.log("MONOGRAPH_STATIC_ASSERTIONS="+n);
