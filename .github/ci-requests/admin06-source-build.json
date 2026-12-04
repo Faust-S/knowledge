@@ -1,0 +1,8 @@
+{
+  "schema": "IWXA_ADMIN06_SOURCE_BUILD/1",
+  "center": "4c6f531e8b81b2d6825e61d82d77631c731de806",
+  "oneCore": "f03b97c788f73717d58e41c22c2a55aa6462205e",
+  "previousRun": 47329201071,
+  "reason": "Retry Center with original product npm install, exact Atlas and U04 pins; qualify independent One Core stage. No repeat of successful Kernel or native regression.",
+  "publish": false
+}

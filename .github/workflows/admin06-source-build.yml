@@ -1,0 +1,88 @@
+name: Admin Center and corporate One Core source build
+on:
+  push:
+    branches: ['ci/once/admin06-source-build/4c6f531e8b81b2d6825e61d82d77631c731de806']
+    paths: ['.github/ci-requests/admin06-source-build.json']
+permissions:
+  contents: read
+jobs:
+  center:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          path: request
+      - name: Admit immutable source request
+        working-directory: request
+        run: |
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$GITHUB_REF" = refs/heads/ci/once/admin06-source-build/4c6f531e8b81b2d6825e61d82d77631c731de806
+          test "$(git rev-parse HEAD^)" = f03b97c788f73717d58e41c22c2a55aa6462205e
+          python3 -c 'import json; q=json.load(open(".github/ci-requests/admin06-source-build.json")); assert q["center"]=="4c6f531e8b81b2d6825e61d82d77631c731de806" and q["oneCore"]=="f03b97c788f73717d58e41c22c2a55aa6462205e" and q["publish"] is False'
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: '4c6f531e8b81b2d6825e61d82d77631c731de806'
+          path: center
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Atlas
+          ref: 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'
+          path: center/vendor/atlas
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Br-test
+          ref: '7cfb17870042cac824644140b7f0a587e244a20e'
+          path: center/vendor/brtest
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Existing Center source build and regression
+        working-directory: center
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 4c6f531e8b81b2d6825e61d82d77631c731de806
+          npm install --no-audit --no-fund
+          npm test
+          npm run build
+          echo CENTER_SOURCE_BUILD=PASS
+  one-core:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify exact unchanged corporate source
+        run: |
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$GITHUB_REF" = refs/heads/ci/once/admin06-source-build/4c6f531e8b81b2d6825e61d82d77631c731de806
+          test "$(git rev-parse HEAD^)" = f03b97c788f73717d58e41c22c2a55aa6462205e
+          git diff --exit-code HEAD^ HEAD -- packages/t3-core
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Build and verify updated original Host
+        working-directory: packages/t3-core
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+          npm run build
+          echo CORPORATE_ONE_CORE_SOURCE_BUILD=PASS
+      - name: Existing product Node regression
+        working-directory: packages/t3-core
+        run: npm run test:product:core
