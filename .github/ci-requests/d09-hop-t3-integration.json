@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "330480d58b5bb41fa302537933395a3c29c111d6",
+  "profile": "hop-042-stage-occlusion-recovery-2026-12-04",
+  "revisions": {
+    "site": "83bdfe0a2da1f8152d4f05a21883c70f7669a95b",
+    "subject": "f32ea461822e7be653253263e6a31fb4325103b3",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
