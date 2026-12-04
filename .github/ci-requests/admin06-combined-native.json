@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_ADMIN06_COMBINED_NATIVE_QUALIFICATION/1",
+  "oneCore": "5a7a1610700ea0accc6f83a1726ee7c3f16d1f1c",
+  "originalT2": "2a85af7bb28c84eba3e2a69f4191707d3347c107",
+  "nativeT3": "15cda197c8d0f07c8b541ac247a5df2400762b36",
+  "agent": "43fdb801be6a60f9cf1daf78d8fdffcfc07cf595",
+  "archiveRun": 47346214565,
+  "publish": false,
+  "productionActivation": false,
+  "scope": "Windows native signed original profiles, signed department and cold refresh, Task receive; no installed GUI or model"
+}
