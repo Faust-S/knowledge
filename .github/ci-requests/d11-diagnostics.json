@@ -1,0 +1,11 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "c987827f001d31ef926aa9e11892bbeeed509469",
+  "site": "48a464283f095ed7ca4c9601825fcec470a6fece",
+  "subject": "6fa43dc0d40546fc9210f841b53b019147409e34",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_OWN_DATA_ROUTES",
+  "reason": "Qualify the completed removal of direct case generators from all ten own-data service routes; authorized private checkout and integrated build are unavailable locally."
+}
