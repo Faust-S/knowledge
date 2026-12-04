@@ -934,7 +934,7 @@ async function enrolledManagement(){
 }
 test('management groups are separate original signed rights for an independent holder',async()=>{
  const {s,args,enrolled,before}=await enrolledManagement();
- assert.deepEqual(before.groupStates,{observe:'NOT_ISSUED',issue:'NOT_ISSUED',
+ assert.deepEqual(before.groupStates,{observe:'NOT_ISSUED',observeAssigned:'NOT_ISSUED',issue:'NOT_ISSUED',
   review:'NOT_ISSUED',apply:'NOT_ISSUED',provision:'NOT_ISSUED',receive:'NOT_ISSUED'});
  const initial=s.graphCalls.length;
  const request={...args,confirmed:true,groups:['observe','issue','review','apply'],
@@ -951,7 +951,7 @@ test('management groups are separate original signed rights for an independent h
  const issued=await s.owner.issueManagementGrantSet(request);
  assert.equal(s.graphCalls.length,initial+1);
  assert.equal(issued.grantIds.length,5);
- assert.deepEqual(issued.groupStates,{observe:'SIGNED_ACTIVE',issue:'SIGNED_ACTIVE',
+ assert.deepEqual(issued.groupStates,{observe:'SIGNED_ACTIVE',observeAssigned:'NOT_ISSUED',issue:'SIGNED_ACTIVE',
   review:'SIGNED_ACTIVE',apply:'SIGNED_ACTIVE',provision:'NOT_ISSUED',receive:'NOT_ISSUED'});
  assert.equal(issued.independentManagementSession,false);
  assert.equal(issued.authorizationEstablished,false);
@@ -1178,4 +1178,53 @@ test('Workflow task DATA and original full Workspace rights coexist without repl
  assert.equal((await s.owner.readEnrollment(args)).state,'ORIGINAL_GRANTS_ACTIVE');
  assert.equal(s.graphCalls.length,6);
  for(const id of rights.grantIds)assert.equal(after.grants[id].payload.holderId,'person:alice');
+});
+
+test('assigned Task observation is a distinct original signed DATA grant and cannot silently coexist with broad observation',async()=>{
+ const {s,args,before}=await enrolledManagement();
+ const initial=s.graphCalls.length;
+ const req={...args,confirmed:true,ttlSeconds:300,expectedRegistryDigest:before.registryDigest};
+ await assert.rejects(s.owner.issueManagementGrantSet({...req,groups:['observe','observeAssigned']}),
+  {code:'T3_EMPLOYEE_MANAGEMENT_OBSERVATION_SCOPE_CONFLICT'});
+ assert.equal(s.graphCalls.length,initial);
+ const issued=await s.owner.issueManagementGrantSet({...req,groups:['observeAssigned','issue','review']});
+ assert.equal(issued.groupStates.observe,'NOT_ISSUED');
+ assert.equal(issued.groupStates.observeAssigned,'SIGNED_ACTIVE');
+ assert.equal(issued.grantIds.length,3);
+ assert.equal(issued.attachments['management-workspace-read'],undefined);
+ assert.equal(issued.attachments['management-activity-read'],undefined);
+ const a=issued.attachments['management-assigned-task-read'];
+ const state=await s.registry.readState(),g=state.grants[a.grantId].payload;
+ assert.equal(g.rightClass,'DATA');assert.deepEqual(g.actions,['workspace.read']);
+ assert.deepEqual(g.purposes,['assignment']);assert.deepEqual(g.resources,['ws:north']);
+ assert.ok(g.evidenceRefs.includes('management-right:management-assigned-task-read'));
+ const profile={...s.north.profile,personId:'person:alice',
+  personalDataRootId:'root:personal:alice',personalPublicKeyRefs:['key:personal-alice']};
+ const selection={...s.north.selection,personId:'person:alice',
+  selectionId:'selection:alice:assigned',membershipId:a.membership.membershipId,
+  grantId:a.grantId,selectedAt:iso(NOW)};
+ const inputs={profile,selection,descriptors:{
+  organizations:[s.north.descriptors.organizations[0]],workspaces:[s.north.descriptors.workspaces[0]],
+  memberships:[a.membership],grants:[a.binding]},credential:a.credential,enrollment:a.enrollment,
+  asOf:iso(NOW),operation:{operationId:'management:alice:assigned',productId:'IWXA_ADMIN_CENTER',
+   audience:'host:t3',resource:'ws:north',action:'workspace.read',purpose:'assignment',payloadDigest:'a'.repeat(64)}};
+ const gate=createOrganizationalOperationGate({registry:s.registry});
+ const preview=await gate.preview(inputs),challenge='management-assigned-proof-challenge';
+ const auth={now:iso(NOW),challenge,proof:makeProof(preview.request,challenge,NOW,s.alice.signer,'TEST')};
+ assert.equal((await gate.authorize(inputs,auth)).outcome,'PERMITTED');
+ for(const operation of [{...inputs.operation,purpose:'workspace.read'},
+  {...inputs.operation,action:'activity.read',purpose:'activity.read'},
+  {...inputs.operation,resource:'ws:south'}])
+   assert.equal((await gate.authorize({...inputs,operation},auth)).allowed,false);
+ await assert.rejects(s.owner.issueManagementGrantSet({...req,groups:['observe'],
+  expectedRegistryDigest:issued.registryDigest}),{code:'T3_EMPLOYEE_MANAGEMENT_OBSERVATION_SCOPE_CONFLICT'});
+ assert.equal(s.graphCalls.length,initial+1);
+});
+test('existing broad observer cannot silently receive a conflicting assigned observation right',async()=>{
+ const {s,args,before}=await enrolledManagement();
+ const req={...args,confirmed:true,ttlSeconds:300,expectedRegistryDigest:before.registryDigest};
+ const full=await s.owner.issueManagementGrantSet({...req,groups:['observe']});
+ await assert.rejects(s.owner.issueManagementGrantSet({...req,groups:['observeAssigned'],
+  expectedRegistryDigest:full.registryDigest}),{code:'T3_EMPLOYEE_MANAGEMENT_OBSERVATION_SCOPE_CONFLICT'});
+ assert.equal((await s.owner.readManagementGrantSet(args)).groupStates.observeAssigned,'NOT_ISSUED');
 });

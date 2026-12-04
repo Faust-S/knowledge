@@ -940,6 +940,8 @@ export function createOriginalEmployeeEnrollmentOwner({
       actions:['workspace.read'],purpose:'workspace.read',resource:trustedWorkspaceId},
     {group:'observe',key:'management-activity-read',roleId:'reviewer',rightClass:'DATA',
       actions:['activity.read'],purpose:'activity.read',resource:trustedWorkspaceId},
+    {group:'observeAssigned',key:'management-assigned-task-read',roleId:'reviewer',rightClass:'DATA',
+      actions:['workspace.read'],purpose:'assignment',resource:trustedWorkspaceId},
     {group:'issue',key:'management-task-assign',roleId:'assigner',rightClass:'ACTION',
       actions:['task.assign'],purpose:'assignment',resource:trustedWorkspaceId},
     {group:'review',key:'management-review',roleId:'reviewer',rightClass:'ACCEPTANCE',
@@ -957,7 +959,7 @@ export function createOriginalEmployeeEnrollmentOwner({
     {group:'receive',key:'management-workspace-import',roleId:'reviewer',rightClass:'ACTION',
       actions:['workspace.exchange.import'],purpose:'workspace.exchange.import',resource:trustedWorkspaceId}
   ]);
-  const managementGroups=Object.freeze(['observe','issue','review','apply','provision','receive']);
+  const managementGroups=Object.freeze(['observe','observeAssigned','issue','review','apply','provision','receive']);
   const managementMarker=enrollmentId=>'employee-management-rights:'+enrollmentId;
   const managementRows=(saved,enrollmentId,employeePersonId)=>Object.values(saved.grants).filter(env=>
     env?.payload?.holderId===employeePersonId&&
@@ -1053,6 +1055,14 @@ export function createOriginalEmployeeEnrollmentOwner({
       const prior=managementGrantReadback({organizationId,employeePersonId,enrollmentId,saved,at});
       check(groups.every(group=>prior.groupStates[group]==='NOT_ISSUED'),
         'T3_EMPLOYEE_MANAGEMENT_EXISTING_OR_UNAVAILABLE_USE_READBACK');
+      // Do not silently widen, replace or revoke the existing observation
+      // grant set. A different scope requires an explicit rights transition.
+      check(!(groups.includes('observe')&&groups.includes('observeAssigned'))&&
+        (!groups.includes('observe')||prior.groupStates.observeAssigned==='NOT_ISSUED'||
+          prior.groupStates.observeAssigned==='POLICY_UNAVAILABLE')&&
+        (!groups.includes('observeAssigned')||prior.groupStates.observe==='NOT_ISSUED'||
+          prior.groupStates.observe==='POLICY_UNAVAILABLE'),
+        'T3_EMPLOYEE_MANAGEMENT_OBSERVATION_SCOPE_CONFLICT');
       const specs=managementSpecs.filter(spec=>groups.includes(spec.group));
       check(specs.every(spec=>managementSpecAvailable(saved,spec)),
         'T3_EMPLOYEE_MANAGEMENT_POLICY_CEILING_REQUIRED');
