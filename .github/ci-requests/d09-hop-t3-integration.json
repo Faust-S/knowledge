@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "ade978af271e97f331e53bf8362a56a71eecea40",
+  "profile": "hop-042-real-mixed-sequence-and-painting-2026-12-04",
+  "revisions": {
+    "site": "8ca15fbb3dbda8310bea70da4f895e6ff9386eee",
+    "subject": "ff61523d5a18b54eb21d7b0d8d6b52a8f8c153ae",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
