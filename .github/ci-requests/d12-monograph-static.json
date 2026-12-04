@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "f4da61d2f3d5e62809548d017bcaadda046298b8",
+  "inputs": {
+    "site_sha": "10961897ffaa3e68d2cf74c6bdb6ea724649d158",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Requalify fifth doctoral article with explicit numerical tolerance and exact source, input and structure checks. All economic balance and static regressions remain unchanged."
+}
