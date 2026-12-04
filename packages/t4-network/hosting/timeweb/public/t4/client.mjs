@@ -20,7 +20,7 @@ export function createArchiveClient({fetcher=globalThis.fetch,crypto=globalThis.
     const url="/t4/api.php?action="+action+(slot===null?"":"&slot="+slot);
     if(method!=="GET"&&!csrf)fail("LOGIN_REQUIRED");
     const response=await fetcher(url,{method,credentials:"same-origin",cache:"no-store",redirect:"error",
-      headers:{...headers,...(method==="GET"?{}:{"X-IWXA-CSRF":csrf})},body});
+      headers:{...headers,...(action==="session"?{}:{"X-IWXA-CSRF":csrf})},body});
     if(!response.ok){
       let code="REQUEST_FAILED";
       try{const error=await response.json();if(typeof error.error==="string")code=error.error;}catch{}
