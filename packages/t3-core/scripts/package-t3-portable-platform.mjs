@@ -16,9 +16,41 @@ const hash=bytes=>createHash("sha256").update(bytes).digest("hex");
 const git=(...args)=>execFileSync("git",args,{cwd:repo,encoding:"utf8",stdio:["ignore","pipe","ignore"]}).trim();
 const inside=(a,b)=>{const x=relative(a,b);return x===""||(!isAbsolute(x)&&x!==".."&&!x.startsWith(".."+sep));};
 const originalT2="9c64951cd78411283e8a416641c36d71e169fc1d";
-const artifactId="iwxa-kernel-k036-same-store-history-20261019-qualified.1";
-const kernelFile="qualified-runtime/"+artifactId+".zip";
-const kernelHash="7075b8b9590ef1283e34ecb3c21dd9d1b7342697287e1aa150cd4f4a60860b68";
+const baseArtifactId="iwxa-kernel-k036-same-store-history-20261019-qualified.1";
+const baseKernelHash="7075b8b9590ef1283e34ecb3c21dd9d1b7342697287e1aa150cd4f4a60860b68";
+const securityArtifactId="iwxa-kernel-k036-security-20261204-candidate.1";
+const securityDir="qualified-runtime-source/k036-security-20261204/";
+const securityFilePins=Object.freeze({
+  "_iwxa/loader.js": "f38f9e716dab71b37b41d74864a55f69d064eacb85ed8a43adbd234376f30126",
+  "_iwxa/validator.js": "457fee8f254eb061b9184c5bfcaeb31a3348c8f8b9fc9eee4755eb6bab16eba9",
+  "_iwxa/current.json": "862e003a1b932e7ba20fa06a950404b4c565258e80c77365902b8e718847ee13",
+  "_iwxa/runtime/0.3.6/runtime.js": "6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75"
+});
+function selectPortableKernel(version){
+ // The security successor remains qualification-only until independent acceptance.
+ if(!version.startsWith("0.4.1"))return {artifactId:baseArtifactId,kernelHash:baseKernelHash,extraRoots:[]};
+ if(version!=="0.4.1-rc.1")fail("SECURITY_KERNEL_NOT_PROMOTED");
+ const bytes=readFileSync(join(core,securityDir,"KERNEL_CANDIDATE.json"));
+ const receipt=JSON.parse(bytes);
+ if(receipt.schema!=="IWXA_K036_SECURITY_KERNEL_CANDIDATE/1"||
+    receipt.artifactId!==securityArtifactId||receipt.baseArtifact!==baseArtifactId||
+    receipt.baseArchiveSha256!==baseKernelHash||receipt.kernel!=="0.3.6"||receipt.contract!=="1.3.0"||
+    receipt.releaseAccepted!==false||receipt.productionActivation!==false||
+    receipt.sourceBuildRun!==47292811013||receipt.sourceCommit!==originalT2||
+    receipt.lockSha256!=="40732c294059645d5866b561c1f22cecd87acf25eb6c1f4816ee8e317edd06f5"||
+    receipt.runtimeSha256!==securityFilePins["_iwxa/runtime/0.3.6/runtime.js"]||
+    !/^[a-f0-9]{64}$/.test(receipt.archiveSha256)||!Array.isArray(receipt.files)||
+    receipt.files.length!==4||new Set(receipt.files.map(row=>row.path)).size!==4||
+    receipt.files.some(row=>securityFilePins[row.path]!==row.sha256))
+  fail("SECURITY_KERNEL_CANDIDATE_IDENTITY");
+ if(hash(readFileSync(join(core,securityDir,"package-lock.json")))!==receipt.lockSha256)
+  fail("SECURITY_KERNEL_LOCK");
+ return {artifactId:receipt.artifactId,kernelHash:receipt.archiveSha256,
+   extraRoots:[securityDir+"KERNEL_CANDIDATE.json",securityDir+"DEPENDENCY_RECEIPT.json",
+               securityDir+"package.json",securityDir+"package-lock.json"],
+   fields:{originalKernelReleaseAccepted:false,kernelRuntimeSha256:receipt.runtimeSha256,
+     kernelCandidateReceiptSha256:hash(bytes)}};
+}
 export function packagePortablePlatform({output,sourceCommit,qualificationRun}={}){
  if(typeof output!=="string"||!/^[a-f0-9]{40}$/.test(sourceCommit||"")||git("rev-parse","HEAD")!==sourceCommit)
   fail("EXACT_SOURCE_REQUIRED");
@@ -31,6 +63,8 @@ export function packagePortablePlatform({output,sourceCommit,qualificationRun}={
  const lock=JSON.parse(readFileSync(join(core,"package-lock.json"),"utf8"));
  const version=pkg.version;
  const stable=!version.includes("-rc.");
+ const {artifactId,kernelHash,extraRoots,fields={}}=selectPortableKernel(version);
+ const kernelFile="qualified-runtime/"+artifactId+".zip";
  if(pkg.name!=="@iwxa/t3-core"||!/^0\.\d+\.\d+(?:-rc\.[1-9]\d*)?$/.test(version)||
     version!==lock.version||version!==lock.packages[""].version||
     pkg.dependencies["@mlc-ai/web-llm"]!=="0.2.87"||lock.packages["node_modules/@mlc-ai/web-llm"]?.version!=="0.2.87")
@@ -38,7 +72,7 @@ export function packagePortablePlatform({output,sourceCommit,qualificationRun}={
  const trackedPackage=JSON.parse(git("show","HEAD:packages/t3-core/package.json"));
  if(trackedPackage.version!==version)fail("TRACKED_VERSION");
  if(hash(readFileSync(join(core,kernelFile)))!==kernelHash)fail("ORIGINAL_KERNEL_HASH");
- const roots=["dist",kernelFile,"integration-sources/bli1",
+ const roots=["dist",kernelFile,...extraRoots,"integration-sources/bli1",
    "package.json","package-lock.json",
    "docs/t3-consolidation-sources.json",
    "scripts/assemble-signed-control-dist.mjs","scripts/register-t3-local-inference.mjs",
@@ -107,7 +141,7 @@ export function packagePortablePlatform({output,sourceCommit,qualificationRun}={
   sourcePackageGitTree:git("rev-parse","HEAD:packages/t3-core"),
   webllm:"0.2.87",lockSha256:hash(readFileSync(join(core,"package-lock.json"))),
   originalT2SourceCommit:originalT2,originalKernel:"0.3.6",runtimeContract:"1.3.0",
-  originalKernelArtifact:artifactId,releaseSubject:"LOCAL_BUILD_INPUT_FOR_ONE_PRODUCT_OWNED_FINAL_DIST",
+  originalKernelArtifact:artifactId,...fields,releaseSubject:"LOCAL_BUILD_INPUT_FOR_ONE_PRODUCT_OWNED_FINAL_DIST",
   status:stable?"TECHNOLOGY_QUALIFIED_PORTABLE_INPUTS":"TECHNOLOGY_CANDIDATE_NOT_RELEASED",nativeSignerIncluded:false,modelWeightsIncluded:false,
   installedProductAccepted:false,domainMigrationAutoAuthorized:false,files};
  const bytes=Buffer.from(JSON.stringify(manifest,null,2)+"\n");
@@ -127,7 +161,7 @@ export function packagePortablePlatform({output,sourceCommit,qualificationRun}={
    lockSha256:manifest.lockSha256,qualificationRun,
    archiveSha256:hash(readFileSync(zip)),manifestSha256,manifestFiles:files.length,
    originalT2SourceCommit:originalT2,kernel:"0.3.6",contract:"1.3.0",kernelArtifact:artifactId,
-   kernelArchiveSha256:kernelHash,status:stable?"TECHNOLOGY_QUALIFIED_DOMAIN_NOT_ACCEPTED":"TECHNOLOGY_CANDIDATE_DOMAIN_NOT_ACCEPTED",
+   kernelArchiveSha256:kernelHash,...fields,status:stable?"TECHNOLOGY_QUALIFIED_DOMAIN_NOT_ACCEPTED":"TECHNOLOGY_CANDIDATE_DOMAIN_NOT_ACCEPTED",
    privateDomainIncluded:false,modelWeightsIncluded:false};
   writeFileSync(join(dest,"candidate-receipt.json"),JSON.stringify(receipt,null,2)+"\n",{flag:"wx"});
   console.log("T3_PORTABLE_PLATFORM_CANDIDATE_PASS "+JSON.stringify(receipt));
