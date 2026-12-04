@@ -11,6 +11,7 @@ import {existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,
 import {dirname,isAbsolute,join,relative,resolve,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {assembleSignedControlDist} from './assemble-signed-control-dist.mjs';
+import {PORTABLE_KERNEL_ARTIFACT} from './installed-kernel-selection.mjs';
 import {collectDirectoryEntries,readStoredZip,writeStoredZip}
   from './zip-store.mjs';
 
@@ -55,7 +56,7 @@ export function manifestForOneDist(entries,{version,oneCoreSha,t2Sha,assembled,p
   if(!validVersion(version)||!id.test(oneCoreSha)||!id.test(t2Sha)||
      assembled?.original_runtime_unchanged!==true||
      assembled?.original_qualified_artifact!==
-       'iwxa-kernel-k036-same-store-history-20261019-qualified.1')
+       PORTABLE_KERNEL_ARTIFACT)
     fail('VERIFIED_SOURCE_AND_RUNTIME_REQUIRED');
   if(!Array.isArray(entries)||entries.length===0||entries.length>65500||
      entries.some(x=>typeof x?.name!=='string'||

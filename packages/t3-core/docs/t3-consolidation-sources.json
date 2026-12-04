@@ -1,6 +1,6 @@
 {
   "schema": "iwxa.t3.consolidation-sources/1",
-  "status": "SHARED_LOCAL_MODEL_ENGINEERING_QUALIFIED_STABLE_PROMOTION",
+  "status": "DEPENDENCY_SECURITY_ENGINEERING_QUALIFIED_OWNER_DIRECTED_PROMOTION",
   "base": "3056eef0665fb3503294d49b89d937af2ea060e2",
   "rc2": "4b3314079600f5d95b3dd9e0defe3be8e845378e",
   "corporate": "8db847058cab231d2d39c34df46024b60564d2ad",
@@ -222,8 +222,8 @@
     "packages/t3-core/docs/EXCHANGE_RECEIPT_EXISTING_RECORDS_2026_11_27_RU.md"
   ],
   "qualification": "Generic T3 exact Host, accepted Kernel, complete .iwxa restore, cold autonomy, BLI and portable artifact. Separate original corporate installed A-B-A qualification remains open, not a domain/platform release prerequisite.",
-  "version": "0.4.0",
-  "snapshot": "0.4.0 metadata-only promotion of qualified 0.4.0-rc.3: one existing Agent-owned local model for explicitly authorized origins; original browser catalog, generic Host and Kernel unchanged.",
+  "version": "0.4.1",
+  "snapshot": "0.4.1 metadata-only promotion of tested 0.4.1-rc.1, preserving compiled Host/BLI and original K036 security runtime bytes.",
   "qualificationAttempts": [
     {
       "candidate": "f3d0404da883c98fed4188fdff9006aa43c07eec",
@@ -754,5 +754,26 @@
       "installedProductsSeparate": true,
       "domainMigrationAutoAuthorized": false
     }
+  },
+  "dependencySecurityRelease": {
+    "candidateSource": "7c996333f96f3291cf074464ae00d053adb15aa6",
+    "candidateArchiveSha256": "9b07c7187d7b18bc155d5b03be53bb26ff25ef6a14320859a2dd80f7af959eb6",
+    "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+    "qualificationRuns": [
+      47290181106,
+      47290910512,
+      47291774296,
+      47292811013,
+      47293663853,
+      47294074345
+    ],
+    "hostTests": 2551,
+    "kernelTests": 173,
+    "fullAndProductionAudit": 0,
+    "ownerDecision": "2026-12-04: correct local display and release 0.4.1",
+    "independentReport": "https://github.com/Faust-S/T3/issues/4#issuecomment-7406635580",
+    "independentCodex": "NOT_ACCEPTED_PARTIAL",
+    "compiledHostAndKernelUnchangedFromCandidate": true,
+    "domainMigrationAutoAuthorized": false
   }
 }

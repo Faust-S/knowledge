@@ -20,6 +20,7 @@ const baseArtifactId="iwxa-kernel-k036-same-store-history-20261019-qualified.1";
 const baseKernelHash="7075b8b9590ef1283e34ecb3c21dd9d1b7342697287e1aa150cd4f4a60860b68";
 const securityArtifactId="iwxa-kernel-k036-security-20261204-candidate.1";
 const securityDir="qualified-runtime-source/k036-security-20261204/";
+const securityReleaseArtifactId="iwxa-kernel-k036-security-20261204-qualified.1";
 const securityFilePins=Object.freeze({
   "_iwxa/loader.js": "f38f9e716dab71b37b41d74864a55f69d064eacb85ed8a43adbd234376f30126",
   "_iwxa/validator.js": "457fee8f254eb061b9184c5bfcaeb31a3348c8f8b9fc9eee4755eb6bab16eba9",
@@ -27,9 +28,9 @@ const securityFilePins=Object.freeze({
   "_iwxa/runtime/0.3.6/runtime.js": "6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75"
 });
 function selectPortableKernel(version){
- // The security successor remains qualification-only until independent acceptance.
+ // Stable 0.4.1 is an owner-directed engineering release of the exact RC bytes.
  if(!version.startsWith("0.4.1"))return {artifactId:baseArtifactId,kernelHash:baseKernelHash,extraRoots:[]};
- if(version!=="0.4.1-rc.1")fail("SECURITY_KERNEL_NOT_PROMOTED");
+ if(version!=="0.4.1-rc.1"&&version!=="0.4.1")fail("SECURITY_KERNEL_VERSION_INVALID");
  const bytes=readFileSync(join(core,securityDir,"KERNEL_CANDIDATE.json"));
  const receipt=JSON.parse(bytes);
  if(receipt.schema!=="IWXA_K036_SECURITY_KERNEL_CANDIDATE/1"||
@@ -45,6 +46,21 @@ function selectPortableKernel(version){
   fail("SECURITY_KERNEL_CANDIDATE_IDENTITY");
  if(hash(readFileSync(join(core,securityDir,"package-lock.json")))!==receipt.lockSha256)
   fail("SECURITY_KERNEL_LOCK");
+ if(version==="0.4.1"){
+  const releaseBytes=readFileSync(join(core,securityDir,"KERNEL_RELEASE.json"));
+  const release=JSON.parse(releaseBytes);
+  if(release.schema!=="IWXA_K036_SECURITY_KERNEL_RELEASE/1"||release.artifactId!==securityReleaseArtifactId||
+     release.priorCandidateArtifact!==receipt.artifactId||release.releaseAccepted!==true||release.productionActivation!==false||
+     release.acceptanceBasis!=="OWNER_DIRECTED_ENGINEERING_RELEASE"||release.binaryUnchangedFromCandidate!==true||
+     release.independentBrowser!=="NOT_ACCEPTED_PARTIAL"||release.archiveSha256!==receipt.archiveSha256||
+     release.runtimeSha256!==receipt.runtimeSha256||JSON.stringify(release.files)!==JSON.stringify(receipt.files))
+   fail("SECURITY_KERNEL_RELEASE_IDENTITY");
+  return {artifactId:release.artifactId,kernelHash:release.archiveSha256,
+   extraRoots:[securityDir+"KERNEL_CANDIDATE.json",securityDir+"KERNEL_RELEASE.json",securityDir+"DEPENDENCY_RECEIPT.json",securityDir+"package.json",securityDir+"package-lock.json"],
+   fields:{originalKernelReleaseAccepted:true,kernelRuntimeSha256:release.runtimeSha256,
+    kernelCandidateReceiptSha256:hash(bytes),kernelReleaseReceiptSha256:hash(releaseBytes),
+    acceptanceBasis:release.acceptanceBasis,independentBrowser:release.independentBrowser}};
+ }
  return {artifactId:receipt.artifactId,kernelHash:receipt.archiveSha256,
    extraRoots:[securityDir+"KERNEL_CANDIDATE.json",securityDir+"DEPENDENCY_RECEIPT.json",
                securityDir+"package.json",securityDir+"package-lock.json"],
