@@ -1,0 +1,85 @@
+name: T3 0.4.1 candidate source and production build
+on:
+  push:
+    branches: ['ci/once/t3-041-core-qualification/**']
+    paths: ['.github/ci-requests/t3-041-core-qualification.json']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      npm_config_registry: https://registry.npmjs.org
+      npm_config_omit_lockfile_registry_resolved: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Verify explicit request and exact candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow t3-041-core-qualification --profile public-041-rc1-core-build --revision platform=9055975a51109c7b01657c11b55859d9d8594388
+          test "$(git rev-parse HEAD^^)" = '9055975a51109c7b01657c11b55859d9d8594388'
+          echo "T3_BUILD_MODULE_REPORT=$RUNNER_TEMP/t3-041-modules.jsonl" >> "$GITHUB_ENV"
+          cp tools/ci/t3-041-build-inventory.mjs "$RUNNER_TEMP/t3-041-build-inventory.mjs"
+          git checkout --detach '9055975a51109c7b01657c11b55859d9d8594388'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Original immutable Kernel and audited candidate lock
+        working-directory: packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "7075b8b9590ef1283e34ecb3c21dd9d1b7342697287e1aa150cd4f4a60860b68  qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip" | sha256sum -c -
+          echo "c17349ecdc574f3e3b1898a5c7c1e7ded805fbdac720107ce927cfad04ed06b8  package-lock.json" | sha256sum -c -
+          npm ci --ignore-scripts --include=dev --no-audit --no-fund
+          npm audit --include=dev --audit-level=info
+          npm audit --omit=dev --audit-level=info
+          mkdir "$RUNNER_TEMP/original-kernel"
+          unzip -q qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip -d "$RUNNER_TEMP/original-kernel"
+          node "$RUNNER_TEMP/t3-041-build-inventory.mjs" kernel "$RUNNER_TEMP/original-kernel"
+      - name: Original source, typecheck and existing product regressions
+        working-directory: packages/t3-core
+        run: |
+          npm run check:source
+          npm run typecheck
+          npm run test:product:core
+          npm run test:product:workspace
+          node --test tests/t3-activity/*.test.mjs tests/t3-mobile-model-catalog.test.mjs tests/t3-domain-offline.test.mjs tests/t3-pwa-install.test.mjs tests/t3-d5-model-install-cancellation.test.mjs
+      - name: Compile original BLI Host and inspect emitted modules
+        working-directory: packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          node "$RUNNER_TEMP/t3-041-build-inventory.mjs" instrument
+          node scripts/qualify-bli-inherited-host.mjs
+          node "$RUNNER_TEMP/t3-041-build-inventory.mjs" report
+          git restore -- vite.config.ts
+          sha256sum package-lock.json
+          npm audit --include=dev --audit-level=info
+          npm audit --omit=dev --audit-level=info
+      - name: Package and verify public release candidate without promoting
+        working-directory: packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/package-t3-portable-platform.mjs "$RUNNER_TEMP/t3-041-candidate" '9055975a51109c7b01657c11b55859d9d8594388' "$GITHUB_RUN_ID"
+          mkdir "$RUNNER_TEMP/t3-041-extract"
+          unzip -q "$RUNNER_TEMP/t3-041-candidate/platform-inputs.zip" -d "$RUNNER_TEMP/t3-041-extract"
+          (cd "$RUNNER_TEMP/t3-041-extract" && sha256sum --check --quiet t3-platform-inputs.sha256)
+          echo T3_041_CORE_PACKAGE=PASS
+          echo T3_041_ORIGINAL_KERNEL_SECURITY=UNRESOLVED
+          echo T3_041_INDEPENDENT_BROWSER=NOT_RUN
+          echo T3_041_RELEASE=NOT_RELEASED
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iwxa-t3-041-rc1-public-inputs
+          path: ${{ runner.temp }}/t3-041-candidate/
+          if-no-files-found: error
+          retention-days: 14
