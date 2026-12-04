@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-desktop-headings",
+  "prepared_sha": "682e6f345f14e87aba07c4fef7f70aa678cee2b6",
+  "inputs": {
+    "site_sha": "a84d8b1ba2cae10fedfa8674932539bfa0ef096c",
+    "science_sha": "791ae707a0b5dc872232685504f0f8bd6c7e8718",
+    "profile": "native-desktop-headings"
+  },
+  "reason": "Qualify the shared desktop heading scale in all Russian static routes; verify mobile and foreign locales remain unchanged"
+}
