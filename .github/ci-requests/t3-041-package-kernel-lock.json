@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "t3-041-package-kernel-lock",
+  "prepared_sha": "c3831182897a544ad041f2b67c0674aa78650200",
+  "profile": "public-041-package-k036-lock",
+  "revisions": {
+    "platform": "4781a36325b873b6fac0aeef877ae179b3d47aad"
+  }
+}
