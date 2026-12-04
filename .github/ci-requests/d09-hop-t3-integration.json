@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "0b31c9a2ede1f62dfe96940b276d59bbdf1b7b6f",
+  "profile": "hop-prerender-session-and-clean-dependencies-2026-12-04",
+  "revisions": {
+    "site": "bb4181b0c218a620e27ec292c6952b4fd4ee1091",
+    "subject": "bb7b46ee27e5c67cf1fc5e7b8054f4ad9fdb6b0c",
+    "platform": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
