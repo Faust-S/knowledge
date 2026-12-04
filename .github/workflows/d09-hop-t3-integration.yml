@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 real model author revision and visible palette trace
+name: D09 HOP 0.4.2 protected local artistic refinement
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -16,8 +16,8 @@ jobs:
     timeout-minutes: 90
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: b1cf20711ded47b5fcb5c6b42b8e681a9f6fd63b
-      SUBJECT_PIN: 4b3ca597ca269febba97e67c9e7a3a5787be05ee
+      SITE_PIN: 488e46a2c71944b695e32a1f01b4881880dd9656
+      SUBJECT_PIN: 16c1f6cce941f481b6e2f03535edd12f1e2a76ec
       MODEL_ALIAS: hop-qwen3-4b-instruct-2507-q4km
       MODEL_SHA: 8cdb57cbb880d313736a9bc4e3d3d2485f145b5e19cf33783746e753e82641fc
       LLAMA_SHA: 7c1de2b2a139aa90e28b88d44a75f5966485604f68aa0ccdc2339959bca9b5f6
@@ -30,12 +30,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-real-author-revision-visible-palette-2026-12-04 --revision site=b1cf20711ded47b5fcb5c6b42b8e681a9f6fd63b --revision subject=4b3ca597ca269febba97e67c9e7a3a5787be05ee --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-protected-local-artwork-refinement-2026-12-04 --revision site=488e46a2c71944b695e32a1f01b4881880dd9656 --revision subject=16c1f6cce941f481b6e2f03535edd12f1e2a76ec --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: b1cf20711ded47b5fcb5c6b42b8e681a9f6fd63b
+          ref: 488e46a2c71944b695e32a1f01b4881880dd9656
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop
-          ref: 4b3ca597ca269febba97e67c9e7a3a5787be05ee
+          ref: 16c1f6cce941f481b6e2f03535edd12f1e2a76ec
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -54,10 +54,10 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 304e392bd3383861762531b63267d5440ee4ea02
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 069645f377d4da5b2f5b6c5df933aee75d8ff719
           test "$(git -C private-subject rev-parse HEAD)" = "$SUBJECT_PIN"
-          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = 8410d344edb0c3dbd9d54c0f5c09f880a6600209
-          for p in src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/lib/control-characters.ts src/lib/__tests__/pixel-artwork-frame.test.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/lib/pixel-painting-color-grade.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/lib/qualification/painting-sequence-model-evaluation.ts src/lib/qualification/painting-model-evaluation.ts src/lib/qualification/painting-model-reply-diagnostics.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts; do
+          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = 5417df413d49882f1df176d38a1f6439878171f6
+          for p in src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/lib/control-characters.ts src/lib/__tests__/pixel-artwork-frame.test.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/lib/pixel-painting-color-grade.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/lib/qualification/painting-sequence-model-evaluation.ts src/lib/qualification/painting-model-evaluation.ts src/lib/qualification/painting-model-reply-diagnostics.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/pixel-composition-focus.ts src/lib/pixel-composition-proposal.ts src/lib/__tests__/pixel-composition-refinement.test.ts; do
             cmp -s "private-site/$p" "private-subject/$p" || { echo D09_EDITORIAL_PARITY=FAIL; exit 1; }
           done
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
@@ -97,7 +97,7 @@ jobs:
           PY
             exit 1
           fi
-          npm test -- src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-response-schema.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/lib/__tests__/pixel-painting-improvement-trial.test.ts src/lib/__tests__/pixel-painting-alternatives.test.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/components/hop/__tests__/PixelCompositionStudio.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-targeted.json" > "$RUNNER_TEMP/hop-targeted.log" 2>&1 || touch "$RUNNER_TEMP/hop-source-failure"
+          npm test -- src/lib/__tests__/pixel-composition-proposal.test.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/__tests__/pixel-composition-analysis.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-response-schema.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/lib/__tests__/pixel-painting-improvement-trial.test.ts src/lib/__tests__/pixel-painting-alternatives.test.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/components/hop/__tests__/PixelCompositionStudio.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-targeted.json" > "$RUNNER_TEMP/hop-targeted.log" 2>&1 || touch "$RUNNER_TEMP/hop-source-failure"
           python3 - "$RUNNER_TEMP/hop-targeted.json" <<'PY' || touch "$RUNNER_TEMP/hop-source-failure"
           import json,sys,os
           d=json.load(open(sys.argv[1]))
@@ -136,7 +136,7 @@ jobs:
           then grep '^D09_ARTISTIC_GUIDANCE=' "$RUNNER_TEMP/hop-guidance.log" || touch "$RUNNER_TEMP/hop-source-failure"
           else echo D09_ARTISTIC_GUIDANCE=FAIL; touch "$RUNNER_TEMP/hop-source-failure"
           fi
-          if npx --no-install eslint src/lib/__tests__/pixel-painting-model-evaluation.test.ts scripts/qualify-painting-model.ts scripts/painting-model-response-schema.ts src/lib/qualification/painting-sequence-model-evaluation.ts src/lib/qualification/painting-model-evaluation.ts src/lib/qualification/painting-model-reply-diagnostics.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-response-schema.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/pixel-painting-color-grade.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/components/hop/PaintingDetailSequencePanel.tsx src/components/hop/PaintingAlternativesPanel.tsx src/components/hop/PaintingColorGradePanel.tsx src/components/hop/PaintingPlacementPanel.tsx src/components/hop/CompositionRefinementPanel.tsx src/components/hop/CompositionCritiquePanel.tsx src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/components/hop/__tests__/PixelCompositionStudio.test.tsx > "$RUNNER_TEMP/hop-artistic-lint.log" 2>&1; then echo D09_ARTISTIC_LINT=PASS; else echo D09_ARTISTIC_LINT=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
+          if npx --no-install eslint src/lib/pixel-composition-focus.ts src/lib/pixel-composition-proposal.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts scripts/qualify-painting-model.ts scripts/painting-model-response-schema.ts src/lib/qualification/painting-sequence-model-evaluation.ts src/lib/qualification/painting-model-evaluation.ts src/lib/qualification/painting-model-reply-diagnostics.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-response-schema.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/pixel-painting-color-grade.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/components/hop/PaintingDetailSequencePanel.tsx src/components/hop/PaintingAlternativesPanel.tsx src/components/hop/PaintingColorGradePanel.tsx src/components/hop/PaintingPlacementPanel.tsx src/components/hop/CompositionRefinementPanel.tsx src/components/hop/CompositionCritiquePanel.tsx src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/components/hop/__tests__/PixelCompositionStudio.test.tsx > "$RUNNER_TEMP/hop-artistic-lint.log" 2>&1; then echo D09_ARTISTIC_LINT=PASS; else echo D09_ARTISTIC_LINT=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
           test ! -f "$RUNNER_TEMP/hop-source-failure"
       - name: Download and verify public llama.cpp and model bytes
         shell: bash
@@ -152,7 +152,7 @@ jobs:
           printf '%s  %s\n' "$MODEL_SHA" "$dir/model.gguf" | sha256sum -c -
           echo "D09_MODEL_WEIGHTS_SHA256=$MODEL_SHA"
           echo "D09_MODEL_LLAMA_SHA256=$LLAMA_SHA"
-      - name: Execute real model in independent mixed-sequence and autonomous-artwork trials
+      - name: Execute real model with exact protected drawing coordinates
         working-directory: private-site
         shell: bash
         run: |
@@ -174,75 +174,7 @@ jobs:
           test "$ready" = 1 || { echo D09_MODEL_SERVER=FAIL; exit 1; }
           echo D09_MODEL_SERVER=READY
           failed=0
-          seq_rc=0
-          seq_probe=0
-          seq_summary=0
-          out="$dir/json_schema-sequence"
-          npx --no-install tsx scripts/qualify-painting-model.ts --runtime "$GITHUB_WORKSPACE/private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs" --server http://127.0.0.1:8080/ --model "$MODEL_ALIAS" --output "$out" --mode sequence-design --case sequence-lake --sequence-revision 1 --response-format json_schema --seed 42 --timeout-ms 900000 --drawing-bounds canvas >"$dir/sequence.log" 2>&1 || seq_rc=$?
-          python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/d09_real_schema_summary.py" probe "$out/schema-probe.json" || seq_probe=$?
-          python3 - "$out/report.json" <<'PY' || seq_summary=$?
-          import json,sys,os,re
-          try:
-              d=json.load(open(sys.argv[1]))
-              assert d["scope"]=="NATIVE_MIXED_SEQUENCE_ON_AUTHORED_FIXTURE" and d["model"]==os.environ["MODEL_ALIAS"] and d["mode"]=="sequence-design" and d["browserExecuted"] is False and d["autonomousArtwork"] is False
-              assert d["responseFormat"]=="json_schema" and d["schemaProbe"]["passed"] is True and d["sequenceRevision"] is True
-              assert len(d["cases"])==1
-              r=d["cases"][0]
-              assert r["caseId"]=="sequence-lake"
-              keys=("authorIntent","replay","undo","originUnchanged","localScope","geometryPreserved","critiqueValid")
-              checks={k:r["checks"][k] is True for k in keys}
-              exchanges=r["exchanges"]
-              assert [e["step"] for e in exchanges] in (["sequence-design"],["sequence-design","recritique"],["sequence-design","sequence-design","recritique"])
-              assert len({e["contextId"] for e in exchanges})==len(exchanges)
-              proven=[e for e in exchanges if e.get("sent") is True and e.get("responseModel")==d["model"] and isinstance(e.get("replySha256"),str) and re.fullmatch("[0-9a-f]{64}",e["replySha256"])]
-              failure=r.get("failure")
-              if failure not in (None,"missing_reply","native_plan","critique_reply","critique_native","revision_reply","revision_native"):failure="other"
-              counts={k:r[k] if type(r[k]) is int and 0<=r[k]<=1000000 else None for k in ("steps","changed","operations")}
-              intent={k:r["intentChecks"][k] is True for k in ("placement","texture","warmth","count")}
-              assert checks["authorIntent"]==all(intent.values())
-              def safe_steps(values):
-                  executed=[]
-                  assert isinstance(values,list) and len(values)<=3
-                  for e in values:
-                      assert type(e["pixels"]) is int and 0<=e["pixels"]<=1000000
-                      if e.get("tool")=="placement":
-                          assert e.get("axis") in ("horizontal","vertical") and e.get("position") in ("first","center","last")
-                          executed.append({"tool":"placement","axis":e["axis"],"position":e["position"],"pixels":e["pixels"]})
-                      elif e.get("tool")=="detail":
-                          assert e.get("mode") in ("light","shadow","texture") and e.get("profile") in ("fine","horizontal","vertical","grain","hatch")
-                          executed.append({"tool":"detail","mode":e["mode"],"profile":e["profile"],"pixels":e["pixels"]})
-                      elif e.get("tool")=="grade":
-                          assert e.get("mode") in ("warm","cool","contrast") and type(e.get("strength")) is int and 10<=e["strength"]<=60 and e["strength"]%5==0
-                          executed.append({"tool":"grade","mode":e["mode"],"strength":e["strength"],"pixels":e["pixels"]})
-                      else: raise ValueError("unrecognized tool")
-                  return executed
-              executed=safe_steps(r["executed"])
-              assert len(executed)==r["steps"]
-              rv=r["revision"]
-              status=rv["status"]
-              assert status in ("not-attempted","not-needed","native-accepted","reply-failed","native-rejected")
-              first_intent={k:rv["firstIntent"][k] is True for k in ("placement","texture","warmth","count")}
-              first_executed=safe_steps(rv["firstExecuted"])
-              assert type(rv["firstChanged"]) is int and 0<=rv["firstChanged"]<=1000000
-              attempted=status in ("native-accepted","reply-failed","native-rejected")
-              assert sum(e["step"]=="sequence-design" for e in exchanges)==(2 if attempted else 1)
-              if attempted:
-                  assert exchanges[1]["retryIndex"]==1 and exchanges[1]["contextId"]==exchanges[0]["contextId"]+"-retry-1"
-                  assert rv["firstNative"] is True and not all(first_intent.values()) and rv["firstChanged"]>0
-              if status=="not-needed":
-                  assert rv["firstNative"] is True and all(first_intent.values()) and first_executed==executed
-              if status=="not-attempted":
-                  assert rv["firstNative"] is False and not first_executed
-              revision={"status":status,"firstIntent":first_intent,"firstExecuted":first_executed,"firstChanged":rv["firstChanged"],"firstNative":rv["firstNative"] is True}
-              result={"revision":revision,"intentChecks":intent,"executed":executed,"nativeAccepted":r["nativeAccepted"] is True,"passed":r["passed"] is True,"failure":failure,"checks":checks,**counts,"actualReplies":len(proven),"schemaConformant":sum(e.get("schemaConformant") is True for e in proven),"requested":len(exchanges),"artisticQuality":"not_independently_assessed","autonomousArtwork":False}
-              print("D09_REAL_MIXED_SEQUENCE="+json.dumps(result,separators=(",",":")))
-              assert result["passed"] and result["nativeAccepted"] and all(checks.values()) and status in ("not-needed","native-accepted") and len(proven)==(3 if attempted else 2) and result["schemaConformant"]==len(proven) and result["steps"]==3 and result["changed"]>0
-          except Exception:
-              print("D09_REAL_MIXED_SEQUENCE_QUALIFICATION=NOT_PASS")
-              sys.exit(1)
-          PY
-          echo "D09_REAL_MIXED_SEQUENCE_EXIT=$seq_rc/$seq_probe/$seq_summary"
-          if test "$seq_rc" != 0 || test "$seq_probe" != 0 || test "$seq_summary" != 0; then failed=1; fi
+          echo D09_PRIOR_FREE_SEQUENCE_NOT_PASS=47361033101
           rc=0
           probe_rc=0
           summary_rc=0

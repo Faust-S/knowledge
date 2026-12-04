@@ -103,7 +103,7 @@ def summarize(root):
     rows = case["attempts"] + trial.get("attempts", [])
     exchanges = case["exchanges"]
     # Existing gate checks each original context, allowed retry and chronological order.
-    recovery = common.validate_attempt_trace(rows, exchanges, 1, case["passed"], "simplify")
+    recovery = common.validate_attempt_trace(rows, exchanges, 1, case["passed"], "simplify", allow_focus_retry=True)
     technique = common.technique_trace(exchanges, case["passed"])
     sanitized = []
     for row, ex in zip(rows, exchanges):

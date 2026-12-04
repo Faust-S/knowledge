@@ -88,7 +88,7 @@ native_recovery_codes={"no_change","object_geometry","perspective_geometry","exp
 
 primitive_recovery_codes={"object_geometry","perspective_geometry","expanded_budget"}
 
-def validate_attempt_trace(rows,exchanges,retry_budget,passed,recovery_mode="no-change"):
+def validate_attempt_trace(rows,exchanges,retry_budget,passed,recovery_mode="no-change",allow_focus_retry=False):
     assert recovery_mode in {"no-change","native","simplify"}
     allowed_recovery=native_recovery_codes if recovery_mode!="no-change" else {"no_change"}
     assert type(retry_budget) is int and retry_budget in (0,1)
@@ -100,6 +100,8 @@ def validate_attempt_trace(rows,exchanges,retry_budget,passed,recovery_mode="no-
     recovered=0
     simplified=0
     simplified_recovered=0
+    focus_retries=0
+    focus_recovered=0
     accepted_main=[]
     for i,(row,ex) in enumerate(zip(rows,exchanges)):
         step=row["step"]
@@ -111,10 +113,11 @@ def validate_attempt_trace(rows,exchanges,retry_budget,passed,recovery_mode="no-
         assert context==ex.get("contextId") and context not in contexts
         assert (step,retry) not in seen and type(row["accepted"]) is bool
         if retry:
-            assert step in stages and i>0
+            assert (step in stages or (allow_focus_retry and step=="refine" and recovery_mode!="no-change")) and i>0
             previous=rows[i-1]
             assert previous["step"]==step and previous.get("retryIndex",0)==0
-            assert previous["accepted"] is False and previous.get("rejectionCode") in allowed_recovery
+            permitted={"focus_violation"} if step=="refine" else allowed_recovery
+            assert previous["accepted"] is False and previous.get("rejectionCode") in permitted
             assert context==previous["contextId"]+"-retry-1"
             needs_simple=recovery_mode=="simplify" and previous.get("rejectionCode") in primitive_recovery_codes
             if ex.get("sent") is True:
@@ -123,8 +126,12 @@ def validate_attempt_trace(rows,exchanges,retry_budget,passed,recovery_mode="no-
                 assert needs_simple
                 simplified+=1
                 simplified_recovered+=int(row["accepted"])
-            retries+=1
-            recovered+=int(row["accepted"])
+            if step=="refine":
+                focus_retries+=1
+                focus_recovered+=int(row["accepted"])
+            else:
+                retries+=1
+                recovered+=int(row["accepted"])
         else:
             assert (step,1) not in seen and "primitiveOnly" not in ex
         seen.add((step,retry))
@@ -133,11 +140,14 @@ def validate_attempt_trace(rows,exchanges,retry_budget,passed,recovery_mode="no-
             accepted_main.append(step)
     if passed:
         assert accepted_main==["plan"]+["stage-"+str(i) for i in range(1,6)]+["refine"]
-        assert retries==recovered
+        assert retries==recovered and focus_retries==focus_recovered
         for i,row in enumerate(rows):
             if row["step"] in stages|{"plan","refine"} and not row["accepted"]:
                 assert i+1<len(rows) and rows[i+1]["step"]==row["step"] and rows[i+1].get("retryIndex")==1
-    return {"retries":retries,"recoveredStages":recovered,"simplifiedRetries":simplified,"simplifiedRecoveredStages":simplified_recovered}
+    result={"retries":retries,"recoveredStages":recovered,"simplifiedRetries":simplified,"simplifiedRecoveredStages":simplified_recovered}
+    if allow_focus_retry:
+        result.update(focusRetries=focus_retries,focusRecovered=focus_recovered)
+    return result
 
 technique_ids={"atmospheric-depth","water-reflection","floor-perspective","local-lights","overlapping-ridges","sky-ramp","street-perspective","facade-depth","sparse-grain","radial-glow"}
 def technique_trace(rows,passed):
