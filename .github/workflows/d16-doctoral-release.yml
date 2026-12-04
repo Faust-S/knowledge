@@ -57,7 +57,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d16-doctoral-release","workflow")
           require(r["prepared_sha"]==prepared,"prepared-sha")
-          require(r["inputs"]=={"site_sha":"9e9773824656c9e4fca67ea68d652875c56c50aa","science_sha":"791ae707a0b5dc872232685504f0f8bd6c7e8718","profile":"native-static-doctoral"},"pinned-inputs")
+          require(r["inputs"]=={"site_sha":"bfb0d054359d70bb492183aad9d7c3007a947e05","science_sha":"791ae707a0b5dc872232685504f0f8bd6c7e8718","profile":"native-static-doctoral"},"pinned-inputs")
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
           print("CI_REQUEST=PASS")
           PY
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: 9e9773824656c9e4fca67ea68d652875c56c50aa
+          ref: bfb0d054359d70bb492183aad9d7c3007a947e05
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -77,7 +77,7 @@ jobs:
           bun-version: latest
       - name: Exact source and dependency identity
         run: |
-          test "$(git rev-parse HEAD)" = '9e9773824656c9e4fca67ea68d652875c56c50aa'
+          test "$(git rev-parse HEAD)" = 'bfb0d054359d70bb492183aad9d7c3007a947e05'
           test -f scripts/check-monograph-study.test.mjs
           bun install --frozen-lockfile > "$RUNNER_TEMP/monograph-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
@@ -591,6 +591,8 @@ jobs:
           for(const [article,count] of [[architecture,7],[organizationalCode,6],[debt,7],[costs,8],[coordination,7],[configurations,7],[agency,7],[trace,8],[semantic,8],[formation,8],[negative,8],[enterpriseExit,8],[organizationCost,8],[processModes,8],[opportunities,8],[sectorEnvironments,9]]){
             for(let i=1;i<=count;i++){const id="reference-"+i;check(article.querySelector('a[href="#'+id+'"]')&&article.querySelector("#"+id+" a[href]"),"article-reference-"+count+"-"+i);}
           }
+          check(catalogue.querySelector('a[href="/science/doctoral/#doctoral-studies"]'),"catalogue-doctoral-cycle-entry");
+          check(catalogue.querySelector('a[href="/science/articles/#akis"]'),"catalogue-akis-group-preserved");
           check(doctoral.querySelectorAll("h1").length===1,"doctoral-heading");
           check(doctoral.querySelector('link[rel="canonical"]')?.getAttribute("href")==="https://iwxa.ru/science/doctoral/","doctoral-canonical");
           const doctoralCycle=doctoral.querySelectorAll("#doctoral-studies a[data-doctoral-article]");
