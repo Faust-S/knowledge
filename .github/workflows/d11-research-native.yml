@@ -1,4 +1,4 @@
-name: D11 research Q45 dispatch timing
+name: D11 research Q46 order book coordination
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -18,7 +18,7 @@ jobs:
       MPLBACKEND: Agg
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
-      DOMAIN_SHA: 37b0e5e0c4be0f890239e7636d26f22e840526a8
+      DOMAIN_SHA: 9e4b8fe2e49d6843a43877d1021560d1c27077c6
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,7 +37,7 @@ jobs:
           sha=git('rev-parse','HEAD'); parents=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(parents)==2 and parents[0]==sha
           parent=parents[1]; event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha=os.environ['DOMAIN_SHA'],profile='Q45_NATIVE_DISPATCH',reason='Original public dependency unavailable locally')
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha=os.environ['DOMAIN_SHA'],profile='Q46_NATIVE_ORDER_BOOK',reason='Original public dependency unavailable locally')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           assert event['before']==parent and event['after']==sha and not any(event[k] for k in ('created','deleted','forced'))
           assert git('diff','--name-status',parent,sha)=='A\t'+p
@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: 37b0e5e0c4be0f890239e7636d26f22e840526a8
+          ref: 9e4b8fe2e49d6843a43877d1021560d1c27077c6
           token: ${{ secrets.DOMEN }}
           path: private-domain
           persist-credentials: false
@@ -70,18 +70,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/q45-private"
+          mkdir -p "$RUNNER_TEMP/q46-private"
           test "$(git -C private-domain rev-parse HEAD)" = "$DOMAIN_SHA"
           root=research/agentic-logistics
           for entry in \
             'l2/verify_supplynetpy_factory.py 1872e272ee7f149e626b0f923b13d20a7f6cd6c2' \
             'l2/verify_joint_lot_finance.py 0a044ad9b61e9c2e764990bfd19b648e0d5a4782' \
-            'l2/q45_dispatch.py 93796a4b34779921928da97e9cfc74278b54da62' \
-            'l2/test_q45_dispatch.py 195768acfc0d00456c54403bde72be09eb17ebbf' \
             'l2/verify_dispatch_timing.py 3b73f6bb9ee70552f5a78b580e76021b7d3214d1' \
-            'l2/verify_q45_dispatch_report.mjs 9eb3bbce9194f53fef07656e86163e14ef59d79a' \
-            'originals/Q45_BASELINE_MANIFEST.json a78e758a2557d75011ae2a84790f7fa981e65912' \
-            'originals/Q44_NATIVE_SUMMARY.json bc36a1e339aa8de5fffd5f30ee3f22105f6368f9'; do
+            'l2/q45_dispatch.py 93796a4b34779921928da97e9cfc74278b54da62' \
+            'l2/q46_order_book.py 24c2b2924e97f59ab54ac3b455e7191d2e995005' \
+            'l2/test_q46_order_book.py 06e477b7ff29d72b7b4df026276d04a5289004e3' \
+            'l2/verify_order_book_coordination.py 2a51c1b8327abd40cc10e928d762cfc2c985119c' \
+            'l2/verify_q46_order_book_report.mjs 7df356a60f95521298afa20ab6c053a8803edce0' \
+            'originals/Q46_BASELINE_MANIFEST.json 931aa5df4a49ce2af93f0672f7bf773de89c19fa' \
+            'originals/Q45_NATIVE_SUMMARY.json 0a4d7747c7467e2e8cdd91a61453572006b4cb95'; do
             read -r path sha <<< "$entry"
             test "$(git -C private-domain rev-parse HEAD:$root/$path)" = "$sha"
           done
@@ -91,44 +93,44 @@ jobs:
           git -C upstream fetch -q --depth=1 origin c4a61632a80d5eaea130e0142e89ea5f123f2868
           git -C upstream checkout -q --detach FETCH_HEAD
           test "$(git -C upstream rev-parse HEAD)" = c4a61632a80d5eaea130e0142e89ea5f123f2868
-          p="$RUNNER_TEMP/q45-private"
+          p="$RUNNER_TEMP/q46-private"
           python -m pip install --disable-pip-version-check --no-cache-dir simpy==4.1.1 networkx==3.4.2 matplotlib==3.7.5 numpy==1.23.5 hatchling==1.27.0 > "$p/install.log" 2>&1
           python -m pip install --no-deps --no-build-isolation ./upstream >> "$p/install.log" 2>&1
           python -c 'from importlib.metadata import version; import SupplyNetPy.Components; assert version("supplynetpy")=="0.5.1" and version("simpy")=="4.1.1"; print("DEPENDENCIES=PASS")'
-      - name: Qualify Q45 native dispatch
+      - name: Qualify Q46 native order book
         working-directory: private-domain
         shell: bash
         run: |
           set -euo pipefail
           root=research/agentic-logistics
-          p="$RUNNER_TEMP/q45-private"
+          p="$RUNNER_TEMP/q46-private"
           stage=initial
-          trap 'echo "Q45_FAILED_STAGE=$stage"; python - "$p" <<'"'"'PY'"'"'
+          trap 'echo "Q46_FAILED_STAGE=$stage"; python - "$p" <<'"'"'PY'"'"'
           import re,sys
           from pathlib import Path
           for path in Path(sys.argv[1]).glob("*.err"):
               s=path.read_text(errors="replace")
-              for file,line in re.findall(r"File \"[^\"\n]*/(verify_[a-z_]+|q45_dispatch|test_q45_dispatch|core)\.py\", line (\d+)",s):
-                  print("Q45_ERROR_LINE="+file+":"+line)
-              for label in sorted(set(re.findall(r"(?:Q4[1-5]|Q39|FINANCE|HOLDING|SHARED|COMMITTED|FACTORY|DISTRIBUTOR|CUSTOMER)_[A-Z0-9_]+",s))):print("Q45_ASSERTION="+label)
+              for file,line in re.findall(r"File \"[^\"\n]*/(verify_[a-z_]+|q46_order_book|test_q46_order_book|core)\.py\", line (\d+)",s):
+                  print("Q46_ERROR_LINE="+file+":"+line)
+              for label in sorted(set(re.findall(r"(?:Q4[1-6]|Q39|FINANCE|HOLDING|SHARED|COMMITTED|FACTORY|DISTRIBUTOR|CUSTOMER)_[A-Z0-9_]+",s))):print("Q46_ASSERTION="+label)
               for k in ("AssertionError","TypeError","ValueError","KeyError","AttributeError","ModuleNotFoundError","ImportError","RuntimeError","SyntaxError","StopIteration"):
-                  if re.search(r"^"+k+r"[:\n]",s,re.M):print("Q45_ERROR_TYPE="+k)
+                  if re.search(r"^"+k+r"[:\n]",s,re.M):print("Q46_ERROR_TYPE="+k)
           PY
           exit 1' ERR
           stage=preflight
-          python -m py_compile "$root/l2/q45_dispatch.py" "$root/l2/test_q45_dispatch.py" "$root/l2/verify_dispatch_timing.py" 2> "$p/compile.err"
-          node --check "$root/l2/verify_q45_dispatch_report.mjs" 2> "$p/node-check.err"
-          python "$root/l2/test_q45_dispatch.py" > "$p/local-test.log" 2> "$p/local-test.err"
+          python -m py_compile "$root/l2/q46_order_book.py" "$root/l2/test_q46_order_book.py" "$root/l2/verify_order_book_coordination.py" 2> "$p/compile.err"
+          node --check "$root/l2/verify_q46_order_book_report.mjs" 2> "$p/node-check.err"
+          python "$root/l2/test_q46_order_book.py" > "$p/local-test.log" 2> "$p/local-test.err"
           cat "$p/local-test.log"
           stage=smoke
-          python "$root/l2/verify_dispatch_timing.py" --smoke > "$p/smoke.log" 2> "$p/smoke.err"
-          grep -Fx Q45_SMOKE=PASS "$p/smoke.log"
+          python "$root/l2/verify_order_book_coordination.py" --smoke > "$p/smoke.log" 2> "$p/smoke.err"
+          grep -Fx Q46_SMOKE=PASS "$p/smoke.log"
           for trial in 1 2; do
             stage=native-$trial
-            python "$root/l2/verify_dispatch_timing.py" > "$p/result-$trial.json" 2> "$p/native-$trial.err"
+            python "$root/l2/verify_order_book_coordination.py" > "$p/result-$trial.json" 2> "$p/native-$trial.err"
             stage=audit-$trial
-            node "$root/l2/verify_q45_dispatch_report.mjs" "$p/result-$trial.json" > "$p/audit-$trial.json" 2> "$p/audit-$trial.err"
-            echo Q45_TRIAL=$trial
+            node "$root/l2/verify_q46_order_book_report.mjs" "$p/result-$trial.json" > "$p/audit-$trial.json" 2> "$p/audit-$trial.err"
+            echo Q46_TRIAL=$trial
           done
           stage=repeat
           cmp -s "$p/result-1.json" "$p/result-2.json"
@@ -139,32 +141,37 @@ jobs:
           from pathlib import Path
           p=Path(sys.argv[1]);raw=(p/'result-1.json').read_bytes()
           d=json.loads(raw);a=json.loads((p/'audit-1.json').read_text())
-          fields=('physicalRuns','snapshots','q44ArchiveRows','nativeControls','futureControls','dispatchReviews')
-          assert d['scope']=='E49_NATIVE_DISPATCH_TIMING'
-          assert [d[k] for k in fields]==[896,53760,128,128,112,46080]
-          assert a['scope']=='Q45_INDEPENDENT_DISPATCH_REPORT'
-          assert [a[k] for k in ('rows','dispatchReviews','archiveRows','nativeControls','prefixes','summaryCount','contractCount')]==[768,46080,128,128,112,96,32]
+          fields=('physicalRuns','snapshots','q45ArchiveRows','nativeControls','futureControls','orderBookReviews','sharedEquivalent')
+          assert d['scope']=='E50_NATIVE_ORDER_BOOK_COORDINATION'
+          assert [d[k] for k in fields[:-1]]==[1408,84480,384,128,176,76800]
+          assert a['scope']=='Q46_INDEPENDENT_ORDER_BOOK_REPORT'
+          assert [a[k] for k in ('rows','orderBookReviews','archiveRows','nativeControls','prefixes','summaryCount','contractCount')]==[1280,76800,384,128,176,160,32]
+          assert d['sharedEquivalent']==a['sharedEquivalent']
           def agg(rows,fields):return {k:sum(x[k] for x in rows) for k in fields}
           result=[]
-          for cohort in ('q44_exposed','q45_new'):
+          for cohort in ('q45_exposed','q46_new'):
               for mode in ('base','both'):
                   for arm in ('standalone','coordination'):
-                      for policy in ('control','local','shared'):
+                      for policy in ('control','local','shared','book','book_shared'):
                           rr=[x for x in d['summaries'] if (x['cohort'],x['mode'],x['arm'],x['policy'])==(cohort,mode,arm,policy)]
                           assert len(rr)==4
-                          result.append(dict(cohort=cohort,mode=mode,arm=arm,policy=policy,
-                              **agg(rr,('safe','ordinary','opportunities','earlyRequested','earlyAdmitted','earlyUnits','earlyBelowMarginFloor','informationReads','refusedByReadiness')),
+                          result.append(dict(cohort=cohort,mode=mode,arm=arm,policy=policy,matchedPolicy=rr[0]['matchedPolicy'],
+                              **agg(rr,('safe','ordinary','opportunities','earlyRequested','earlyAdmitted','earlyUnits','earlyBelowMarginFloor','informationReads','refusedByReadiness','rawOpportunities','pendingOpportunities','bookVeto','earlyWithPending')),
                               metrics=agg([x['metrics'] for x in rr],rr[0]['metrics']),
-                              delta=agg([x['delta'] for x in rr],rr[0]['delta'])))
-          contracts={policy:dict(qualified=sum(x['restrictedNoCredit']['qualified'] for x in d['contracts'] if x['policy']==policy),
-                    hindsightStrict=[sum(x['restrictedNoCredit']['hindsightStrict'][i] for x in d['contracts'] if x['policy']==policy) for i in (0,1)]) for policy in ('local','shared')}
-          report=dict(scope=d['scope'],sourceRevision='37b0e5e0c4be0f890239e7636d26f22e840526a8',nativeSha256=hashlib.sha256(raw).hexdigest(),
+                              delta=agg([x['delta'] for x in rr],rr[0]['delta']),
+                              deltaMatched=agg([x['deltaMatched'] for x in rr],rr[0]['deltaMatched'])))
+          def contract_agg(rows,field):
+              rr=[x[field] for x in rows if x[field] is not None]
+              return dict(qualified=sum(x['qualified'] for x in rr),hindsightStrict=[sum(x['hindsightStrict'][i] for x in rr) for i in (0,1)],count=len(rr))
+          contracts={p:dict(independent=contract_agg([x for x in d['contracts'] if x['policy']==p],'independent'),
+                           allPrior=contract_agg([x for x in d['contracts'] if x['policy']==p],'allPrior')) for p in ('book','book_shared')}
+          report=dict(scope=d['scope'],sourceRevision='9e4b8fe2e49d6843a43877d1021560d1c27077c6',nativeSha256=hashlib.sha256(raw).hexdigest(),
                     counts={k:d[k] for k in fields},audit=a,contracts=contracts,aggregates=result)
           (p/'report.json').write_text(json.dumps(report,sort_keys=True,separators=(',',':')))
-          print('Q45_NATIVE=PASS')
-          print('Q45_AUDIT=PASS')
-          print('Q45_REPEAT=BYTE_IDENTICAL')
-          print('Q45_REPORT='+json.dumps(report,sort_keys=True,separators=(',',':')))
+          print('Q46_NATIVE=PASS')
+          print('Q46_AUDIT=PASS')
+          print('Q46_REPEAT=BYTE_IDENTICAL')
+          print('Q46_REPORT='+json.dumps(report,sort_keys=True,separators=(',',':')))
           PY
           rm "$p/result-2.json" "$p/audit-2.json"
       - name: Encrypt full results before upload
@@ -172,22 +179,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          p="$RUNNER_TEMP/q45-private"
+          p="$RUNNER_TEMP/q46-private"
           if ! test -d "$p"; then echo NO_PRIVATE_RESULT; exit 0; fi
-          mkdir -p "$RUNNER_TEMP/q45-export"
-          tar -C "$p" -czf "$RUNNER_TEMP/q45-result.tar.gz" .
-          openssl cms -encrypt -binary -aes-256-gcm -outform DER -in "$RUNNER_TEMP/q45-result.tar.gz" -out "$RUNNER_TEMP/q45-export/q45-result.cms" .github/ci-requests/q44-result-cert.pem
-          sha256sum "$RUNNER_TEMP/q45-export/q45-result.cms" | sed 's| .*/|  |' > "$RUNNER_TEMP/q45-export/SHA256SUMS"
-          echo Q45_ENCRYPTED=PASS
+          mkdir -p "$RUNNER_TEMP/q46-export"
+          tar -C "$p" -czf "$RUNNER_TEMP/q46-result.tar.gz" .
+          openssl cms -encrypt -binary -aes-256-gcm -outform DER -in "$RUNNER_TEMP/q46-result.tar.gz" -out "$RUNNER_TEMP/q46-export/q46-result.cms" .github/ci-requests/q44-result-cert.pem
+          sha256sum "$RUNNER_TEMP/q46-export/q46-result.cms" | sed 's| .*/|  |' > "$RUNNER_TEMP/q46-export/SHA256SUMS"
+          echo Q46_ENCRYPTED=PASS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: q45-research-encrypted
-          path: ${{ runner.temp }}/q45-export/
+          name: q46-research-encrypted
+          path: ${{ runner.temp }}/q46-export/
           if-no-files-found: ignore
           retention-days: 7
       - name: Remove private checkout and results
         if: always()
         shell: bash
         run: |
-          rm -rf -- private-domain upstream "$RUNNER_TEMP/q45-private" "$RUNNER_TEMP/q45-export" "$RUNNER_TEMP/q45-result.tar.gz"
+          rm -rf -- private-domain upstream "$RUNNER_TEMP/q46-private" "$RUNNER_TEMP/q46-export" "$RUNNER_TEMP/q46-result.tar.gz"
