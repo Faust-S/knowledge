@@ -1,0 +1,8 @@
+{
+  "schema": "IWXA_ADMIN06_SOURCE_BUILD/1",
+  "center": "92c1b61e04e4246154330ab52df4afd663c81cd5",
+  "oneCore": "5a7a1610700ea0accc6f83a1726ee7c3f16d1f1c",
+  "previousRun": 47330008982,
+  "reason": "Validate direct department result queue and two new regression tests through existing full Center source build.",
+  "publish": false
+}
