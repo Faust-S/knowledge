@@ -21,8 +21,8 @@ SITE = "698ff8180d6ad5fa9e4cd1c6278e223ae2eebce2"
 TREE = "0c984c9f616776aded72bfe68e3845319964b375"
 CENTER = "70b597b029c0f8918357700a3fdb068fe05d14ba"
 CRYPTO_BLOB = "a729e4587a8659af09fc4af67430cae2437f56c8"
-KEY_BLOB = "bfa7c11398b322563a5211366645193bcd3e31ca"
-RECIPIENT = "b9f6f34b406311981ccf68184c1eb7ca958d2893357879f201739195f0e22b60"
+KEY_BLOB = "4f8a1f5c6a48426dcea0e0c38634ce3a90c94561"
+RECIPIENT = "c0eeffe940bbf92aab4fd877777870f566b08781ad35c2d110f22f79a4d8859c"
 NAME = "IWXA-Learn-" + SITE[:8] + "-hosting.zip.iwxae"
 
 def require(ok, code):
@@ -40,7 +40,7 @@ def load_original(root):
     revision = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
     require(revision == CENTER, "OWNER_DELIVERY_ORIGINAL_REVISION")
     source = root / ".ci/agent067-unified/delivery_crypto.py"
-    pem = (root / ".ci/agent066-browser-source/delivery-recipient.pem").read_bytes().replace(b"\r\n", b"\n")
+    pem = Path(__file__).with_name("learn-chat-delivery-698ff818-public.pem").read_bytes()
     require(blob(source.read_bytes()) == CRYPTO_BLOB and blob(pem) == KEY_BLOB
             and hashlib.sha256(pem).hexdigest() == RECIPIENT, "OWNER_DELIVERY_ORIGINAL_BYTES")
     public = serialization.load_pem_public_key(pem)
@@ -112,7 +112,7 @@ def seal(crypto, pem, source, receipt_path, folder):
         "archive_sha256": plain, "archive_bytes": receipt["bytes"], "archive_files": receipt["files"],
         "encrypted_sha256": encrypted, "zip_readback": "PASS",
         "external_links_owner_confirmed": False, "browser_acceptance": "NOT_RUN",
-        "owner_decryption": "NOT_RUN", "product_accepted": False,
+        "owner_decryption": "NOT_RUN", "recipient_scope": "temporary-chat-delivery", "product_accepted": False,
         "plaintext_uploaded": False, "production_activation": False
     }
     (folder / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")

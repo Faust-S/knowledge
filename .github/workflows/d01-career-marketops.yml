@@ -1,4 +1,4 @@
-name: D01 Learn qualified candidate owner delivery
+name: D01 Learn one-time encrypted chat delivery
 on:
   workflow_dispatch:
   push:
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Prepare the existing owner envelope before building
+      - name: Prepare the temporary recipient and verify original envelope
         shell: bash
         run: |
           set -eu
@@ -133,7 +133,7 @@ jobs:
           node "$GITHUB_WORKSPACE/ci-harness/tools/ci/verify_learn_preview.mjs" "$PWD"
           python3 scripts/package-learn-hosting.py "$RUNNER_TEMP/d01-learn-hosting.zip" >"$RUNNER_TEMP/d01-d08-package.log" 2>&1 || { echo D01_HOSTING_ZIP_FAILED; exit 1; }
           node --input-type=module -e 'import {readFileSync,statSync} from "node:fs";const root=process.env.RUNNER_TEMP,r=JSON.parse(readFileSync(root+"/d01-d08-package.log","utf8").trim().split("\n").at(-1));if(r.status!=="PACKAGED_NOT_DEPLOYED"||r.zip_readback!=="PASS"||r.name!=="d01-learn-hosting.zip"||!Number.isSafeInteger(r.files)||r.files<1||!Number.isSafeInteger(r.bytes)||r.bytes<1||r.bytes!==statSync(root+"/d01-learn-hosting.zip").size||! /^[a-f0-9]{64}$/.test(r.sha256))throw Error("D01_HOSTING_ZIP_RECEIPT");console.log("D01_HOSTING_ZIP="+JSON.stringify({status:r.status,files:r.files,bytes:r.bytes,sha256:r.sha256,zip_readback:r.zip_readback}))'
-      - name: Seal the verified ZIP to the existing owner recipient
+      - name: Seal the verified ZIP to the temporary chat recipient
         shell: bash
         run: |
           set -eu
@@ -147,11 +147,11 @@ jobs:
       - name: Deliver owner-encrypted hosting archive only after successful cleanup
         uses: actions/upload-artifact@v4
         with:
-          name: IWXA-Learn-698ff818-hosting-owner-encrypted
+          name: IWXA-Learn-698ff818-hosting-chat-encrypted
           path: |
             ${{ runner.temp }}/d01-learn-owner-delivery/IWXA-Learn-698ff818-hosting.zip.iwxae
             ${{ runner.temp }}/d01-learn-owner-delivery/IWXA-Learn-698ff818-hosting.zip.iwxae.sha256
             ${{ runner.temp }}/d01-learn-owner-delivery/metadata.json
-          retention-days: 7
+          retention-days: 1
           if-no-files-found: error
           compression-level: 0
