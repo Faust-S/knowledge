@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "1b4be0b71fd3c6c699606ae4c14e705aa04a8e69",
+  "profile": "hop-042-volume-lighting-2026-12-04",
+  "revisions": {
+    "site": "abae5bc763c3835de724c21f195548ef1b45d98e",
+    "subject": "bd44beac65ec795bc0c1a8b09f307e41edc67b42",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
