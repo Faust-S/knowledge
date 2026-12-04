@@ -1,12 +1,13 @@
-name: D07 selected service load performance qualification
+name: D07 0.4.2 original T3 0.4.1 qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-load-performance-r2/76e194d9f98bc1fbbd1ead539531e2a119ba80ed'
+      - 'ci/once/d07-042-t3-041-r1/6dd1724f4f246adc571b4816d8d0c6f374531175'
     paths:
-      - '.github/ci-requests/d07-load-performance-r2-76e194d9.json'
+      - '.github/ci-requests/d07-042-t3-041-r1-6dd1724f.json'
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: d07-production-ux
   cancel-in-progress: false
@@ -32,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-load-performance-r2-76e194d9.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-042-t3-041-r1-6dd1724f.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-load-performance-r2-76e194d9.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-042-t3-041-r1-6dd1724f.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 selected-service lazy preview and complete release regression","site":"76e194d9f98bc1fbbd1ead539531e2a119ba80ed","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"d08319afc4fe833562720857d1a5502c3b5a31c7","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"load-performance-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.2 first qualification of original T3 0.4.1 and exact security-qualified K036","site":"6dd1724f4f246adc571b4816d8d0c6f374531175","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"effd6eb023fb7b9fa3232bcc36a3a8387b62b740","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"t3-041-migration-qualification","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -57,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 76e194d9f98bc1fbbd1ead539531e2a119ba80ed
+          ref: 6dd1724f4f246adc571b4816d8d0c6f374531175
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -66,8 +67,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '76e194d9f98bc1fbbd1ead539531e2a119ba80ed'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'd08319afc4fe833562720857d1a5502c3b5a31c7'
+          test "$(git -C private/site rev-parse HEAD)" = '6dd1724f4f246adc571b4816d8d0c6f374531175'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'effd6eb023fb7b9fa3232bcc36a3a8387b62b740'
           test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
           python3 - <<'PY'
@@ -183,7 +184,7 @@ jobs:
         if: ${{ always() && steps.install.outcome == 'success' }}
         with:
           repository: Faust-S/knowledge
-          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
+          ref: d055952b2fb56371dcf36559187d2afb9b70db89
           persist-credentials: false
           path: private/t3-core
       - name: Parse adapted canonical T2 and T3 Exchange without changing source checkouts
@@ -193,7 +194,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C ../t2 rev-parse HEAD)" = 'e70de29b72b83e2546f7ab74b17572685a728c17'
-          test "$(git -C ../t3-core rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
+          test "$(git -C ../t3-core rev-parse HEAD)" = 'd055952b2fb56371dcf36559187d2afb9b70db89'
           set +e
           node --input-type=module > "$RUNNER_TEMP/d07-exchange-parse.log" 2>&1 <<'JS'
           import ts from 'typescript';
@@ -245,6 +246,13 @@ jobs:
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/assistant
+      - uses: actions/download-artifact@v4
+        if: ${{ always() && steps.install.outcome == 'success' }}
+        with:
+          name: iwxa-t3-041-stable-release-ready
+          run-id: 47304096596
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/d07-t3-041-public
       - name: Authenticate original platform inputs
         id: platform
         if: ${{ always() && steps.install.outcome == 'success' }}
@@ -253,14 +261,17 @@ jobs:
           set -euo pipefail
           test "$(git -C private/t2 rev-parse HEAD)" = 'e70de29b72b83e2546f7ab74b17572685a728c17'
           test "$(git -C private/t2 rev-parse 'HEAD^{tree}')" = 'b36ed00dcd7c518b593cb4794bfabf85e7eab049'
-          test "$(git -C private/t3-core rev-parse HEAD)" = '55bce290ae6ae46504ce3952112d9ec80792b2a3'
-          test "$(git -C private/t3-core rev-parse 'HEAD^{tree}')" = 'defba0b7f2074bc8bd2ac6a981495454be9f7fbe'
+          test "$(git -C private/t3-core rev-parse HEAD)" = 'd055952b2fb56371dcf36559187d2afb9b70db89'
+          test "$(git -C private/t3-core rev-parse 'HEAD^{tree}')" = '1ef4043062025fd974174ddbb69de73364d5809f'
           test "$(git -C private/assistant rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
           test "$(git -C private/assistant rev-parse 'HEAD^{tree}')" = '9dbe6273b2e38f4dec5c984257fd9e782de18cdf'
-          curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip' -o "$RUNNER_TEMP/platform-inputs.zip"
-          printf '%s  %s\n' '808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964' "$RUNNER_TEMP/platform-inputs.zip" | sha256sum -c --status
+          (cd "$RUNNER_TEMP/d07-t3-041-public" && sha256sum --check --status SHA256SUMS.txt)
+          cp "$RUNNER_TEMP/d07-t3-041-public/platform-inputs.zip" "$RUNNER_TEMP/platform-inputs.zip"
+          printf '%s  %s\n' '26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172' "$RUNNER_TEMP/platform-inputs.zip" | sha256sum -c --status
           cd private/site
           node scripts/t3-platform-inputs.mjs verify "$RUNNER_TEMP/platform-inputs.zip" > "$RUNNER_TEMP/d07-platform.log" 2>&1
+          D07_T3_TEST_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip" node --import tsx --test scripts/tests/d07-t3-041-platform.test.mjs > "$RUNNER_TEMP/d07-t3-041-input-tests.log" 2>&1
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-t3-041-input-tests.log"
           echo D07_PINNED_PLATFORM=PASS
       - name: Check native brief and offer hints against original assistant code
         id: nativeassistant
@@ -324,7 +335,7 @@ jobs:
         run: |
           set -euo pipefail
           IWXA_T2_SOURCE_DIR="$GITHUB_WORKSPACE/private/t2" VITE_D07_T3=1 npm run build:t2-integrated > "$RUNNER_TEMP/d07-baseline.log" 2>&1
-          npm run t3:prepare-kernel -- dist "$GITHUB_WORKSPACE/private/t2" "$RUNNER_TEMP/d07-kernel-support" > "$RUNNER_TEMP/d07-kernel-support.log" 2>&1
+          npm run t3:prepare-kernel -- dist "$GITHUB_WORKSPACE/private/t2" "$RUNNER_TEMP/d07-kernel-support" "$RUNNER_TEMP/platform-inputs.zip" > "$RUNNER_TEMP/d07-kernel-support.log" 2>&1
           echo D07_BASELINE_AND_KERNEL_SUPPORT=PASS
       - name: Prepare original T3 Host with current domain and assistant
         id: host
@@ -344,6 +355,8 @@ jobs:
           set -euo pipefail
           npm run t3:build -- "$RUNNER_TEMP/d07-host" "$RUNNER_TEMP/d07-kernel-support" "$RUNNER_TEMP/platform-inputs.zip" > "$RUNNER_TEMP/d07-t3-build.log" 2>&1
           test -f dist/t3-offline-manifest.json
+          printf '%s  %s\n' '6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75' 'dist/_iwxa/runtime/0.3.6/runtime.js' | sha256sum -c --status
+          echo D07_SECURITY_QUALIFIED_KERNEL_RUNTIME=PASS
           test "$(git hash-object dist/workspace/favicon.ico)" = '6e7f22f17d338a2ffd6be37d78099188a7cdff62'
           cmp "$RUNNER_TEMP/d07-host/signed-workspace.html" dist/workspace/signed-workspace.html
           cmp "$RUNNER_TEMP/d07-host/isolated-signed-workspace.html" dist/workspace/isolated-signed-workspace.html
