@@ -1,0 +1,173 @@
+name: T3 0.4.1 owner approved metadata-only stable delivery
+on:
+  push:
+    branches: ['ci/once/t3-041-stable-promotion/**']
+    paths: ['.github/ci-requests/t3-041-stable-promotion.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  promote:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 5
+      - name: Verify owner-approved exact source
+        run: |
+          set -euo pipefail
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow t3-041-stable-promotion --profile public-041-owner-approved-metadata-only --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
+          test "$(git rev-parse HEAD^^)" = 'd055952b2fb56371dcf36559187d2afb9b70db89'
+          git checkout --detach 'd055952b2fb56371dcf36559187d2afb9b70db89'
+          git diff --exit-code 7c996333f96f3291cf074464ae00d053adb15aa6 HEAD -- packages/t3-core/integration-sources packages/t3-core/src ':!packages/t3-core/src/factory2/products/domain-completion/qualified-kernel-artifact.json'
+      - uses: actions/download-artifact@v4
+        with:
+          name: iwxa-t3-041-rc1-public-candidate
+          run-id: 47294074345
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/rc1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Reuse exact tested executable bytes and promote version metadata only
+        working-directory: packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd "$RUNNER_TEMP/rc1" && sha256sum -c SHA256SUMS.txt)
+          echo '9b07c7187d7b18bc155d5b03be53bb26ff25ef6a14320859a2dd80f7af959eb6  '"$RUNNER_TEMP/rc1/platform-inputs.zip" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/rc1-platform"
+          unzip -q "$RUNNER_TEMP/rc1/platform-inputs.zip" -d "$RUNNER_TEMP/rc1-platform"
+          (cd "$RUNNER_TEMP/rc1-platform" && sha256sum --check --quiet t3-platform-inputs.sha256)
+          test ! -d dist
+          cp -r "$RUNNER_TEMP/rc1-platform/dist" dist
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          const old=process.env.RUNNER_TEMP+'/rc1-platform/';
+          for(const name of ['package.json','package-lock.json']){
+            const input=JSON.parse(fs.readFileSync(old+name));
+            assert.equal(input.version,'0.4.1-rc.1');
+            input.version='0.4.1';
+            if(name==='package-lock.json'){
+              assert.equal(input.packages[''].version,'0.4.1-rc.1');
+              input.packages[''].version='0.4.1';
+            }
+            fs.writeFileSync(name,JSON.stringify(input,null,2)+'\n');
+          }
+          NODE
+          node --check scripts/package-t3-portable-platform.mjs
+          node --check scripts/prepare-t3-rc5-acceptance.mjs
+          node scripts/package-t3-portable-platform.mjs "$RUNNER_TEMP/stable" 'd055952b2fb56371dcf36559187d2afb9b70db89' "$GITHUB_RUN_ID"
+          mkdir "$RUNNER_TEMP/stable-platform"
+          unzip -q "$RUNNER_TEMP/stable/platform-inputs.zip" -d "$RUNNER_TEMP/stable-platform"
+          (cd "$RUNNER_TEMP/stable-platform" && sha256sum --check --quiet t3-platform-inputs.sha256)
+          python3 - <<'PY'
+          import json,os,hashlib
+          from pathlib import Path
+          from zipfile import ZipFile
+          r=Path(os.environ['RUNNER_TEMP'])
+          old=r/'rc1-platform'; new=r/'stable-platform'
+          manifest=lambda p: json.loads((p/'t3-platform-inputs.json').read_text())
+          a,b=manifest(old),manifest(new)
+          assert a['version']=='0.4.1-rc.1' and b['version']=='0.4.1'
+          assert b['originalKernelReleaseAccepted'] is True
+          assert b['independentBrowser']=='NOT_ACCEPTED_PARTIAL'
+          before={x['path']:x['sha256'] for x in a['files']}
+          after={x['path']:x['sha256'] for x in b['files']}
+          allowed={'package.json','package-lock.json','docs/t3-consolidation-sources.json','scripts/installed-kernel-selection.mjs','scripts/prepare-t3-one-dist-candidate.mjs','src/factory2/products/domain-completion/qualified-kernel-artifact.json'}
+          removed='qualified-runtime/iwxa-kernel-k036-security-20261204-candidate.1.zip'
+          added='qualified-runtime/iwxa-kernel-k036-security-20261204-qualified.1.zip'
+          receipt='qualified-runtime-source/k036-security-20261204/KERNEL_RELEASE.json'
+          assert set(before)-set(after)=={removed}
+          assert set(after)-set(before)=={added,receipt}
+          assert before[removed]==after[added]=='3c7dbbb0fe4d2ee4ac24d4f90b9eccf3fd069ee2b8e708791bb92c94181f07cd'
+          changed={p for p in before.keys()&after.keys() if before[p]!=after[p]}
+          assert changed==allowed,changed
+          for name in ['package.json','package-lock.json']:
+              a=json.loads((old/name).read_text());b=json.loads((new/name).read_text())
+              a['version']='0.4.1'
+              if name=='package-lock.json':a['packages']['']['version']='0.4.1'
+              assert a==b
+          print('T3_041_METADATA_ONLY_PASS',len(before),len(after),'unchanged:',len(before.keys()&after.keys())-len(changed),'compiled:',sum(p.startswith('dist/') for p in before))
+          PY
+          node scripts/prepare-t3-rc5-acceptance.mjs "$RUNNER_TEMP/stable/platform-inputs.zip" "$RUNNER_TEMP/acceptance" http://localhost:18444 "$RUNNER_TEMP/stable/candidate-receipt.json"
+          cp acceptance/rc5/loopback/serve-acceptance.mjs "$RUNNER_TEMP/acceptance/"
+          printf '@echo off\r\ncd /d "%%~dp0"\r\nnode serve-acceptance.mjs\r\n' > "$RUNNER_TEMP/acceptance/START.cmd"
+          cat > "$RUNNER_TEMP/acceptance/README-RU.md" <<'README'
+          # IWXA T3 0.4.1
+          Инженерно квалифицированная версия, выпуск разрешён владельцем.
+          Распакуйте архив и запустите node serve-acceptance.mjs (Node.js 22.16+; Windows: START.cmd при наличии Node.js в PATH).
+          После сообщения T3_041_LOCAL_LOOPBACK_READY откройте http://localhost:18444/. Используйте только этот адрес. Старый адрес 18443 может показывать сохранённую автономную редакцию; её данные и кэш не удаляются. В новой рабочей области отдельные локальные данные.
+          Не развёртывайте локальный комплект на хостинге. Сервер остановить Ctrl+C. Установка модели только с согласия пользователя.
+          README
+          cp docs/T3_PLATFORM_0_4_1_RELEASE_RU.md "$RUNNER_TEMP/stable/RELEASE_NOTES_RU.md"
+      - name: Verify new local origin, title and unchanged files over HTTP
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/acceptance"
+          node serve-acceptance.mjs > "$RUNNER_TEMP/loopback.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            if grep -q T3_041_LOCAL_LOOPBACK_READY "$RUNNER_TEMP/loopback.log"; then break; fi
+            kill -0 "$pid" || { cat "$RUNNER_TEMP/loopback.log"; exit 1; }
+            sleep .25
+          done
+          grep T3_041_LOCAL_LOOPBACK_READY "$RUNNER_TEMP/loopback.log"
+          python3 - <<'PY'
+          import json,hashlib,urllib.request
+          from pathlib import Path
+          root=Path('dist')
+          m=json.loads((root/'t3-offline-manifest.json').read_text())
+          assert m['domain_origin']=='http://localhost:18444'
+          for r in m['files']:
+              with urllib.request.urlopen(m['domain_origin']+r['path'],timeout=10) as response:
+                  data=response.read()
+              assert len(data)==r['bytes'] and hashlib.sha256(data).hexdigest()==r['sha256']
+          html=urllib.request.urlopen(m['domain_origin']+'/').read().decode()
+          assert '<title>IWXA T3 0.4.1</title>' in html and '<h1>IWXA T3 0.4.1</h1>' in html
+          assert 'href="/workspace/exchange/"' in html and 'href="/workspace/lifecycle/"' in html
+          assert '0.3.1-rc.5' not in html
+          print('T3_041_LOCAL_VERSION_AND_HTTP_READBACK_PASS',len(m['files']))
+          PY
+      - name: Retain exact stable delivery and its release notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZIP_DEFLATED
+          import hashlib,json,os
+          r=Path(os.environ['RUNNER_TEMP'])
+          dest=r/'stable'; src=r/'acceptance'
+          archive=dest/'acceptance-host-loopback.zip'
+          with ZipFile(archive,'w',ZIP_DEFLATED,compresslevel=9) as z:
+              for f in sorted(src.rglob('*')):
+                  if f.is_file():z.write(f,f.relative_to(src).as_posix())
+          with ZipFile(archive) as z:
+              for f in src.rglob('*'):
+                  if f.is_file():assert z.read(f.relative_to(src).as_posix())==f.read_bytes()
+          receipt=json.loads((src/'acceptance-receipt.json').read_text())
+          receipt['deliveryArchiveSha256']=hashlib.sha256(archive.read_bytes()).hexdigest()
+          receipt['deliveryRun']=int(os.environ['GITHUB_RUN_ID'])
+          receipt['staticHttpReadback']='PASS'
+          receipt['independentBrowser']='NOT_ACCEPTED_PARTIAL'
+          receipt['newLocalOriginBrowser']='NOT_RUN'
+          (dest/'acceptance-host-loopback-receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
+          with (dest/'SHA256SUMS.txt').open('w') as out:
+              for f in sorted(dest.iterdir()):
+                  if f.is_file() and f.name!='SHA256SUMS.txt':out.write(hashlib.sha256(f.read_bytes()).hexdigest()+'  '+f.name+'\n')
+          print('T3_041_STABLE_DELIVERY='+json.dumps(receipt,separators=(',',':')))
+          PY
+          (cd "$RUNNER_TEMP/stable" && sha256sum -c SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iwxa-t3-041-stable-release-ready
+          path: ${{ runner.temp }}/stable/
+          if-no-files-found: error
+          retention-days: 90
