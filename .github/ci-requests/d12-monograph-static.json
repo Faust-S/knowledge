@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "77bfe677b6aad37c9c74639fd89b7572b1bd9732",
+  "inputs": {
+    "site_sha": "da164524fce06b14f6b5f3d75953aa56f0af0b78",
+    "science_sha": "1aa63047a9b21deaaf9d2debd64e7a43bc541644",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Reproduce delegation cost ledgers, 60 matched industrial simulations and original professional frontier. Verify all four doctoral AKIS articles, citations, controls and full static production regression."
+}
