@@ -89,8 +89,13 @@ export function packagePortablePlatform({output,sourceCommit,qualificationRun}={
  for(const path of roots)include(path);
  if(new Set(entries.map(x=>x.name)).size!==entries.length)fail("DUPLICATE");
  const assets=entries.filter(x=>/^dist\/assets\/.*\.js$/.test(x.name));
+ // The compiler may inline a statically imported panel in its parent chunk.
+ // Require its actual compiled UI markers together, not a compiler-chosen filename.
  if(assets.filter(x=>/^dist\/assets\/model-worker-[A-Za-z0-9_-]+\.js$/.test(x.name)).length!==1||
-    !["LocalInferencePanel-","PublisherLicensePanel-"].every(n=>assets.some(x=>x.name.startsWith("dist/assets/"+n)))||
+    ![
+      ["t3-local-inference-panel","t3-d5-model-select","t3-d5-editable-draft"],
+      ["t3-publisher-license-panel","publisher-package-preview","publisher-package-admit","publisher-package-recover"]
+    ].every(markers=>assets.some(x=>markers.every(marker=>x.bytes.includes(marker))))||
     entries.some(x=>/\/quality-witness-|\/domain-assistant-|\/club-domain-assistant|\/\.vite\//.test(x.name))||
     assets.some(x=>x.bytes.includes("ru.iwxa.club.command.")||x.bytes.includes("__IWXA_T3_QUALITY_WITNESS__")))
   fail("GENERIC_COMPILED_HOST_SCOPE");
