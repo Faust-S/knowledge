@@ -16,6 +16,8 @@ export type AtlasMaterialPreview=Readonly<{state:'READY_TO_SAVE'|'ALREADY_SAVED'
 export type AtlasMaterialReceipt=Readonly<{state:'SAVED'|'OUTCOME_UNKNOWN';workspaceId:string;objectId:string;revision?:number;originalKernelReadback:boolean;receiptId?:string;sha256?:string;currentPlanClaimed?:false}>;
 export type AtlasMaterialVerb='previewAtlasMaterial'|'saveAtlasMaterial'|'recoverAtlasMaterial';
 export interface WorkspaceMethodRoutePort{
+ methodCatalogAvailable?:false;
+ materialScope?:AtlasMaterialScope;
  atlasMaterials?:Readonly<{
   previewAtlasMaterial:(input:AtlasMaterialSelection)=>Promise<AtlasMaterialPreview>;
   saveAtlasMaterial:(input:AtlasMaterialSelection&Readonly<{expectedCandidateDigest:string;confirm:true}>)=>Promise<AtlasMaterialReceipt>;

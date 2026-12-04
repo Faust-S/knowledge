@@ -19,10 +19,15 @@ export function workflowRouteOutcomeUnknown(verb){
 export const WORKFLOW_ROUTE_RECOVERY_METHODS=Object.freeze(['readPendingMethod','acknowledgePendingMethod','abandonPendingMethod']);
 export const WORKFLOW_ROUTE_VERBS=Object.freeze(['available','listMethods','selectMethod',...WORKFLOW_ROUTE_READER_METHODS,...WORKFLOW_ROUTE_AUTHORING_METHODS,...WORKFLOW_ROUTE_RECOVERY_METHODS,...WORKFLOW_ROUTE_ATLAS_MATERIAL_METHODS,...WORKFLOW_ROUTE_ATLAS_TASK_MATERIAL_METHODS,...WORKFLOW_ROUTE_ATLAS_GRAPH_MATERIAL_METHODS]);
 export function createWorkspaceMethodRoutePort(request,availability){
+ const materialOnly=availability?.methodCatalogAvailable===false;
+ const scope=availability?.materialScope;
  if(typeof request!=='function'||availability?.available!==true||
    !Array.isArray(availability.methods)||new Set(availability.methods).size!==availability.methods.length||
    !availability.methods.every(name=>WORKFLOW_ROUTE_READER_METHODS.includes(name))||
-   !['overview','inspect','previewHandoff','previewContinuation','recoverContinuation'].every(name=>availability.methods.includes(name)))
+   (materialOnly?(availability.methods.length!==0||!scope||Object.keys(scope).sort().join(',')!=='contextEpoch,workspaceId'||
+      typeof scope.workspaceId!=='string'||!scope.workspaceId||typeof scope.contextEpoch!=='string'||!scope.contextEpoch||
+      availability.authoring!==undefined||availability.durableRecovery!==undefined||!availability.atlasMaterials):
+    !['overview','inspect','previewHandoff','previewContinuation','recoverContinuation'].every(name=>availability.methods.includes(name))))
   throw Object.assign(Error('T3_METHOD_ROUTE_PORT_INVALID'),{code:'T3_METHOD_ROUTE_PORT_INVALID'});
  const atlasMaterials=availability.atlasMaterials;
  if(atlasMaterials!==undefined&&(!Array.isArray(atlasMaterials)||
@@ -49,6 +54,7 @@ export function createWorkspaceMethodRoutePort(request,availability){
  if(availability.durableRecovery!==undefined&&(availability.durableRecovery!==true||!authoring))
   throw Object.assign(Error('T3_METHOD_ROUTE_PORT_INVALID'),{code:'T3_METHOD_ROUTE_PORT_INVALID'});
  return Object.freeze({
+  ...(materialOnly?{methodCatalogAvailable:false,materialScope:Object.freeze({...scope})}:{}),
   ...(availability.durableRecovery===true?{recovery:Object.freeze({
     readPendingMethod:input=>request('readPendingMethod',input),
     acknowledgePendingMethod:input=>request('acknowledgePendingMethod',input),

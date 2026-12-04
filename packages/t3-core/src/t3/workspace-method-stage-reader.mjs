@@ -644,27 +644,32 @@ export async function createTrustedWorkspaceMethodRoutePort({
   check(epoch.length>0&&epoch.length<=160&&epoch!=='undefined'&&epoch!=='null',
     'T3_METHOD_ROUTE_EPOCH_REQUIRED');
   await guard();
-  const sourceOwner=await createTrustedProtectedProjectProcessReadOwner({
-    kernel,selectSignedAccess:method=>accessForRead('t1.'+method),
-    workspaceId,producerServiceId,isHostActive:active,
-  });
-  await guard();
   const personal=personalComposer!==null&&personalTaskOwner!==null;
-  const reader=createTrustedWorkspaceMethodStageReader({
-    kernel,accessForRead,currentWorkspace,sourceOwner,
-    personalComposer,personalTaskOwner,confirmPersonalDraft,isHostActive:active,
-  });
-  const methods=WORKFLOW_ROUTE_READER_METHODS.filter(name=>typeof reader[name]==='function');
   const atlasMaterials=personal&&typeof personalTaskOwner.readAtlasCalculationMaterial==='function'&&
     kernel.sessionInfo.service_id==='iwxa.personal-agent.workspace'&&
     ['getWorkspace','getObject','listEventsSince','commitObjectGraph'].every(method=>
       typeof kernel[method]==='function'&&kernel.hasOperation('t1.'+method))
     ?createTrustedPersonalAtlasMaterialOwner({kernel,selectSignedAccess:accessForRead,
       workspaceId,isHostActive:active,personalComposer,personalTaskOwner}):null;
+  // Material objects are independent of protected revision history.
+  // Never manufacture an empty methodology catalogue when it is unavailable.
+  const history=kernel.hasOperation('t1.getObjectRevision')===true&&typeof kernel.getObjectRevision==='function';
+  check(history||atlasMaterials!==null,'T3_PROTECTED_SOURCE_READER_HOST_REQUIRED');
+  const sourceOwner=history?await createTrustedProtectedProjectProcessReadOwner({
+    kernel,selectSignedAccess:method=>accessForRead('t1.'+method),
+    workspaceId,producerServiceId,isHostActive:active,
+  }):null;
+  await guard();
+  const reader=sourceOwner?createTrustedWorkspaceMethodStageReader({
+    kernel,accessForRead,currentWorkspace,sourceOwner,
+    personalComposer,personalTaskOwner,confirmPersonalDraft,isHostActive:active,
+  }):null;
+  const methods=reader?WORKFLOW_ROUTE_READER_METHODS.filter(name=>typeof reader[name]==='function'):[];
   // Only an immutable receipt supplied by the trusted native composition can
   // construct a writer. A browser request cannot switch this read-only route.
   let authoring=null;
   if(protectedProjectProcessActivationReceipt!==null){
+    check(sourceOwner!==null,'T3_PROTECTED_SOURCE_READER_HOST_REQUIRED');
     const owner=await createTrustedProtectedProjectProcessWriteOwner({
       kernel,selectSignedAccess:method=>accessForRead('t1.'+method),
       workspaceId,producerServiceId,isHostActive:active,
@@ -686,7 +691,8 @@ export async function createTrustedWorkspaceMethodRoutePort({
     await guard();
     if(verb==='available'){
       check(Object.keys(input).length===0,'T3_METHOD_ROUTE_REQUEST_INVALID');
-      return {available:true,methods,...(authoring?{authoring:WORKFLOW_ROUTE_AUTHORING_METHODS}:{}),
+      return {available:true,methods,...(!sourceOwner?{methodCatalogAvailable:false,
+        materialScope:{workspaceId,contextEpoch:epoch}}:{}),...(authoring?{authoring:WORKFLOW_ROUTE_AUTHORING_METHODS}:{}),
         ...(atlasMaterials?{atlasMaterials:WORKFLOW_ROUTE_ATLAS_MATERIAL_METHODS}:{}),
         ...(atlasMaterials?.listAcceptedTasks?{atlasTaskMaterials:WORKFLOW_ROUTE_ATLAS_TASK_MATERIAL_METHODS}:{}),
         ...(atlasMaterials?.listGraphExecutions?{atlasGraphMaterials:WORKFLOW_ROUTE_ATLAS_GRAPH_MATERIAL_METHODS}:{})};
@@ -695,9 +701,11 @@ export async function createTrustedWorkspaceMethodRoutePort({
       'T3_METHOD_ROUTE_CONTEXT_CHANGED');
     let result;
     if(verb==='listMethods'){
+      check(sourceOwner!==null,'T3_METHOD_ROUTE_OPERATION_UNAVAILABLE');
       check(Object.keys(input).length===1,'T3_METHOD_ROUTE_REQUEST_INVALID');
       result={workspaceId,contextEpoch:epoch,methods:await sourceOwner.listProjectMethods()};
     }else if(verb==='selectMethod'){
+      check(sourceOwner!==null,'T3_METHOD_ROUTE_OPERATION_UNAVAILABLE');
       check(Object.keys(input).sort().join(',')==='contextEpoch,projectId,workspaceId'&&
         input.contextEpoch===epoch&&/^[A-Za-z0-9_-]{1,63}$/u.test(input.projectId??''),
         'T3_METHOD_ROUTE_REQUEST_INVALID');

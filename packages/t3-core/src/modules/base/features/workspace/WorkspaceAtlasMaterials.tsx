@@ -148,10 +148,10 @@ export function WorkspaceAtlasMaterials({port,workspaceId,contextEpoch}:Props){
   {preview&&<div className="border border-slate-700 rounded p-2 space-y-2">
    <strong>{preview.title}</strong><p>Редакция Atlas: {preview.atlasRevision}</p>
    <p className="text-xs break-all">Квитанция: {preview.receiptId}</p>
-   {!saved&&!unknown&&preview.state==="READY_TO_SAVE"&&<button type="button" className={button} disabled={busy||!preview.requiresConfirmation} onClick={()=>save(false)}>Сохранить в материалы методики</button>}
+   {!saved&&!unknown&&preview.state==="READY_TO_SAVE"&&<button type="button" className={button} disabled={busy||!preview.requiresConfirmation} onClick={()=>save(false)}>{port.methodCatalogAvailable===false?"Сохранить в Workspace":"Сохранить в материалы методики"}</button>}
    {!saved&&(unknown||preview.state==="ALREADY_SAVED")&&<button type="button" className={button} disabled={busy} onClick={()=>save(true)}>Проверить сохранённый материал</button>}
   </div>}
-  {saved&&<div role="status" className="text-xs text-emerald-200 space-y-1"><p>Расчёт сохранён в исходной Workspace.</p><p>Обновите список объектов и выберите этот материал в методике.</p><p className="break-all">{saved.objectId} · редакция {saved.revision}</p></div>}
+  {saved&&<div role="status" className="text-xs text-emerald-200 space-y-1"><p>Расчёт сохранён в исходной Workspace.</p><p>{port.methodCatalogAvailable===false?"Материал доступен в исходной рабочей области.":"Обновите список объектов и выберите этот материал в методике."}</p><p className="break-all">{saved.objectId} · редакция {saved.revision}</p></div>}
   {unknown&&!error&&<p role="status" className="text-xs">Результат записи пока не подтверждён. Проверьте его по исходной квитанции.</p>}
   {busy&&<p role="status" className="text-xs">Проверяем исходную запись…</p>}
   {error&&<p role="alert" className="text-xs text-rose-300">{error}</p>}

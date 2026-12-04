@@ -3,7 +3,10 @@
 // It does not implement Kernel/Store, sign, authorize, persist, retry, or
 // create a second Host. Native Reconciliation/SubjectBinding decides what to
 // dispatch; this link carries only the already-authorized exact command.
-import {randomBytes} from "node:crypto";
+import {randomBytes,createHash} from "node:crypto";
+import {ATLAS_CALCULATION_MATERIAL_SCHEMA,ATLAS_CALCULATION_MATERIAL_VERSION,
+  ATLAS_CALCULATION_MATERIAL_EVENT,ATLAS_CALCULATION_MATERIAL_PREFIX,ATLAS_CALCULATION_MATERIAL_KIND,
+  ATLAS_MATERIAL_OPERATIONS} from "./atlas-calculation-material-contract.mjs";
 import {decodeOriginalKernelRelayAsset} from "./original-kernel-relay-asset-wire.mjs";
 import {projectProcessProtectedActivationGateStatus} from "../modules/base/owners/project-process-source-owner.mjs";
 import {assertProtectedProjectProcessGraphCommit} from "../modules/base/owners/project-process-protected-persistence.mjs";
@@ -22,6 +25,40 @@ const METHODS=Object.freeze({
 // this bounded session queue; writes never queue or overtake a read.
 const READ_METHODS=new Set(["getWorkspace","getObject","listObjects","getObjectRevision",
   "listAssets","getAsset","listEventsSince"]);
+const MATERIAL_PROFILE="PERSONAL_ATLAS_MATERIAL";
+const MATERIAL_READS=[...READ_METHODS].filter(name=>name!=="getObjectRevision");
+const exact=(value,keys)=>value&&typeof value==="object"&&!Array.isArray(value)&&
+  Object.keys(value).sort().join(",")===keys.slice().sort().join(",");
+const hex=value=>typeof value==="string"&&/^[a-f0-9]{64}$/.test(value);
+const sha=value=>createHash("sha256").update(value,"utf8").digest("hex");
+// Narrow transport ceiling. The original signed material owner verifies
+// the exact receipt and ACTION authorization before dispatch.
+function atlasCreate(command,workspaceId){
+  if(!exact(command,["workspace_id","idempotency_key","object","relation_puts","relation_deletes","event"])||
+     command.workspace_id!==workspaceId||!Array.isArray(command.relation_puts)||command.relation_puts.length||
+     !Array.isArray(command.relation_deletes)||command.relation_deletes.length)return false;
+  const object=command.object,data=object?.data,event=command.event;
+  if(!exact(object,["object_id","schema_id","schema_version","base_revision","data"])||
+     object.schema_id!==ATLAS_CALCULATION_MATERIAL_SCHEMA||object.schema_version!==ATLAS_CALCULATION_MATERIAL_VERSION||
+     object.base_revision!==0||
+     !exact(data,["schema","title","sourceWorkspaceId","agentWorkspaceId","receiptId","outputDigest","sha256","operation",
+       "atlasSourceCommit","atlasRevision","currentPlanClaimed","attachment"])||
+     data.schema!==ATLAS_CALCULATION_MATERIAL_KIND||data.sourceWorkspaceId!==workspaceId||
+     data.agentWorkspaceId!=="personal"||data.currentPlanClaimed!==false||
+     typeof data.title!=="string"||!data.title.trim()||data.title.length>240||
+     typeof data.receiptId!=="string"||!/^TRR-[A-Za-z0-9_-]{1,100}$/.test(data.receiptId)||
+     !hex(data.outputDigest)||!hex(data.sha256)||!ATLAS_MATERIAL_OPERATIONS.includes(data.operation)||
+     typeof data.atlasSourceCommit!=="string"||!/^[a-f0-9]{40}$/.test(data.atlasSourceCommit)||
+     typeof data.atlasRevision!=="string"||!/^(0|[1-9][0-9]*)$/.test(data.atlasRevision)||
+     !exact(data.attachment,["name","text"])||data.attachment.name!=="tool-read-"+data.receiptId+".txt"||
+     typeof data.attachment.text!=="string"||!data.attachment.text.trim()||data.attachment.text.includes("\0")||
+     Buffer.byteLength(data.attachment.text,"utf8")>44000||sha(data.attachment.text)!==data.sha256)return false;
+  const key=sha(JSON.stringify([workspaceId,data.receiptId]));
+  return command.idempotency_key===key&&object.object_id===ATLAS_CALCULATION_MATERIAL_PREFIX+key&&
+    exact(event,["event_type","payload"])&&event.event_type===ATLAS_CALCULATION_MATERIAL_EVENT&&
+    exact(event.payload,["receiptId","outputDigest","sha256","operation"])&&
+    ["receiptId","outputDigest","sha256","operation"].every(k=>event.payload[k]===data[k]);
+}
 const MAX_WAITING_READS=128;
 const CODE=/^[A-Z][A-Z0-9_]{4,99}$/;
 const fail=code=>{throw Object.assign(Error(code),{code});};
@@ -124,6 +161,14 @@ export function createOriginalKernelNativeRelay({
     check(!closed&&live&&live.epoch===epoch&&live.sessionId===sessionId&&
       live.grants.granted_operations.includes(METHODS[method]),
       "T3_D3_ORIGINAL_KERNEL_NOT_CONNECTED");
+    if(live.profile===MATERIAL_PROFILE){
+      const requestedWorkspace=["listObjects","listAssets","commitObjectGraph"].includes(method)
+        ?args[0]?.workspace_id:args[0];
+      check(protectedWorkspaceFor(epoch)===live.workspaceId&&requestedWorkspace===live.workspaceId,
+        "T3_ATLAS_MATERIAL_CONTEXT_CHANGED");
+      if(!READ_METHODS.has(method))check(method==="commitObjectGraph"&&
+        atlasCreate(args[0],live.workspaceId),"T3_ATLAS_MATERIAL_COMMAND_REQUIRED");
+    }
     if(live.profile==="PERSONAL_WORKFLOW_WRITE"){
       const requestedWorkspace=["listObjects","listAssets","commitObjectGraph"].includes(method)
         ?args[0]?.workspace_id:args[0];
@@ -185,14 +230,21 @@ export function createOriginalKernelNativeRelay({
         // contract intact. Personal Workflow can read without graph rights;
         // strip every mutating operation even if the original passport has it.
         const profile=attachmentProfile(requestEpoch);
-        check(profile==="D3"||profile==="PERSONAL_WORKFLOW_READ"||profile==="PERSONAL_WORKFLOW_WRITE",
+        check(profile==="D3"||profile==="PERSONAL_WORKFLOW_READ"||profile==="PERSONAL_WORKFLOW_WRITE"||profile===MATERIAL_PROFILE,
           "T3_D3_ORIGINAL_KERNEL_ATTACHMENT_PROFILE_INVALID");
         const required=profile==="D3"
           ?["commitObjectGraph","getWorkspace","getObject","listEventsSince"]
+          :profile===MATERIAL_PROFILE?[...MATERIAL_READS,"commitObjectGraph"]
           :[...READ_METHODS,...(profile==="PERSONAL_WORKFLOW_WRITE"?["commitObjectGraph"]:[])];
         check(required.every(name=>grants.granted_operations.includes(METHODS[name])),
           "T3_D3_ORIGINAL_KERNEL_OPERATIONS_REQUIRED");
         let workspaceId=null;
+        if(profile===MATERIAL_PROFILE){
+          check(activationReceipt===null&&grants.service_id==="iwxa.personal-agent.workspace"&&
+            grants.runtime_version==="0.3.6","T3_ATLAS_MATERIAL_ORIGINAL_OWNER_REQUIRED");
+          workspaceId=protectedWorkspaceFor(requestEpoch);
+          check(typeof workspaceId==="string"&&workspaceId.length>0,"T3_ATLAS_MATERIAL_CONTEXT_CHANGED");
+        }
         if(profile==="PERSONAL_WORKFLOW_WRITE"){
           check(activationReceipt!==null&&grants.service_id==="iwxa.personal-agent.workspace"&&
             grants.runtime_version==="0.3.6","T3_PROTECTED_OWNER_HOST_REQUIRED");
@@ -205,8 +257,8 @@ export function createOriginalKernelNativeRelay({
         }
         if(profile!=="D3")
           grants.granted_operations=grants.granted_operations.filter(op=>
-            [...READ_METHODS].some(name=>METHODS[name]===op)||
-            profile==="PERSONAL_WORKFLOW_WRITE"&&op===METHODS.commitObjectGraph);
+            (profile===MATERIAL_PROFILE?MATERIAL_READS:[...READ_METHODS]).some(name=>METHODS[name]===op)||
+            (profile==="PERSONAL_WORKFLOW_WRITE"||profile===MATERIAL_PROFILE)&&op===METHODS.commitObjectGraph);
         const epoch=requestEpoch,sessionId=randomBytes(32).toString("base64url");
         const kernel=kernelFor(epoch,grants,sessionId);
         const state={epoch,sessionId,grants,kernel,profile,workspaceId};

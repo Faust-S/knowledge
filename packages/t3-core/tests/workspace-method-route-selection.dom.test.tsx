@@ -119,3 +119,25 @@ describe("native method connection feedback",()=>{
   expect(screen.queryByText("Сохранение методик недоступно. Сохранённые методики можно открывать.")).toBeNull();
  });
 });
+
+describe("stable original Atlas material route without protected history",()=>{
+ it("offers material actions without falsely opening an empty method catalogue",async()=>{
+  const request=vi.fn(async(verb:string,input:any)=>{
+   if(verb==="available")return {available:true,methods:[],methodCatalogAvailable:false,
+    materialScope:{workspaceId:ws,contextEpoch:"1"},
+    atlasMaterials:["previewAtlasMaterial","saveAtlasMaterial","recoverAtlasMaterial"],
+    atlasGraphMaterials:["listAtlasMaterialGraphs","listAtlasGraphMaterials"]};
+   if(verb==="listAtlasMaterialGraphs")return {workspaceId:ws,executions:[]};
+   throw Error("unexpected");
+  });
+  render(<Route port={deferWorkspaceMethodRoutePort(request)}/>);
+  expect(await screen.findByText("Методики недоступны в текущей поставке T3. Сохранённые методики не загружены.")).toBeTruthy();
+  expect(screen.queryByRole("button",{name:"Открыть методики"})).toBeNull();
+  expect(screen.queryByText("В этой рабочей области ещё нет сохранённых методик.")).toBeNull();
+  fireEvent.click(screen.getByText("Материалы Atlas"));
+  fireEvent.click(screen.getByRole("button",{name:"Выбрать расчёт из цепочки"}));
+  await screen.findByText("Среди последних цепочек нет завершённых расчётов Atlas этой рабочей области.");
+  expect(request).toHaveBeenCalledWith("listAtlasMaterialGraphs",{workspaceId:ws,contextEpoch:"1"});
+  expect(request.mock.calls.map(c=>c[0])).not.toContain("listMethods");
+ });
+});

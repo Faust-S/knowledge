@@ -110,12 +110,15 @@ export function useWorkspaceMethodSelection(source:WorkspaceMethodRouteSource|nu
  }:undefined;
  const control=port&&workspaceId?<section className="p-3 border border-slate-700 rounded mb-3 space-y-2" aria-label="Методики проектов">
   <div className="flex flex-wrap items-center gap-2"><strong className="text-sm">Методики проектов</strong>
-   <button type="button" className={button} disabled={busy} onClick={()=>void load()}>{currentCatalog?"Обновить список":"Открыть методики"}</button>
+   {port.methodCatalogAvailable!==false&&<button type="button" className={button} disabled={busy} onClick={()=>void load()}>{currentCatalog?"Обновить список":"Открыть методики"}</button>}
   </div>
-  {!port.authoring&&<p role="status" className="text-xs text-slate-300">Сохранение методик недоступно. Сохранённые методики можно открывать.</p>}
+  {port.methodCatalogAvailable===false?<p role="status" className="text-xs text-slate-300">Методики недоступны в текущей поставке T3. Сохранённые методики не загружены.</p>:
+   !port.authoring&&<p role="status" className="text-xs text-slate-300">Сохранение методик недоступно. Сохранённые методики можно открывать.</p>}
   {error&&<p role="alert" className="text-xs text-rose-300">{error}</p>}
-  {currentCatalog&&(port.atlasTaskMaterials||port.atlasGraphMaterials)&&port.atlasMaterials&&<WorkspaceAtlasMaterials
-   key={workspaceId+":"+currentCatalog.contextEpoch} port={port} workspaceId={workspaceId} contextEpoch={currentCatalog.contextEpoch}/>}
+  {(currentCatalog||port.materialScope?.workspaceId===workspaceId&&port.methodCatalogAvailable===false)&&
+   (port.atlasTaskMaterials||port.atlasGraphMaterials)&&port.atlasMaterials&&<WorkspaceAtlasMaterials
+   key={workspaceId+":"+(currentCatalog?.contextEpoch??port.materialScope!.contextEpoch)} port={port} workspaceId={workspaceId}
+   contextEpoch={currentCatalog?.contextEpoch??port.materialScope!.contextEpoch}/>}
   {currentCatalog&&currentCatalog.methods.length===0&&<p className="text-xs">В этой рабочей области ещё нет сохранённых методик.</p>}
   {!!currentCatalog?.methods.length&&<div className="flex flex-wrap items-center gap-2">
    <label className="text-sm">Проект <select className="bg-slate-950 border border-slate-700 rounded min-h-[44px] px-2" value={requestedId??""} disabled={busy}
