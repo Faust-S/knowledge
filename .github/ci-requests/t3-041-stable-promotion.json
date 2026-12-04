@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "t3-041-stable-promotion",
+  "prepared_sha": "a3c8788ce14d7ffcbe497eed62f2934acddbd815",
+  "profile": "public-041-owner-approved-metadata-only",
+  "revisions": {
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89"
+  }
+}
