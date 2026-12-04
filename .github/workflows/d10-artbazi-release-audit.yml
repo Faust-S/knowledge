@@ -1,7 +1,7 @@
-name: D10 domain 0.4.2 CRM search and original T3 qualification
+name: D10 domain 0.4.2 IWXA theme preference qualification
 on:
   push:
-    branches: [ci/once/d10-artbazi042-search-db2e774f]
+    branches: [ci/once/d10-artbazi042-theme-cae67a8f]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: db2e774ff9990e87f315c710905cd33e49384309
+          ref: cae67a8f046639312af4eb5048d40330b99d1d06
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
