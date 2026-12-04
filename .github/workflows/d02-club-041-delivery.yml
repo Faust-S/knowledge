@@ -1,0 +1,151 @@
+name: D02 Club qualified 0.4.1 encrypted delivery
+on:
+  push:
+    branches: ['ci/once/d02-club-041-delivery/**']
+    paths: ['.github/ci-requests/d02-club-041-delivery.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d02-personal-activity-full-refs/heads/work/2026-11-24-d02-personal-activity-qualification
+  cancel-in-progress: false
+jobs:
+  deliver:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          path: qualification
+      - name: Verify deliberate request and recipient before private access
+        working-directory: qualification
+        run: |
+          set -euo pipefail
+          python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d02-club-041-delivery --profile qualified-041-private-delivery-20261204 --revision site=830f6be1b431c0d5895acef8790d04d3bd238a2e --revision subject=a992b934dde1dd23bbdadea532511c55f6d54394 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision bli=c9d83058f0b84f150379038819f3db7c680ce537
+          echo 'e69c0766a20bd741a1392f1b19ced0cd58b136ec73014500ee305c42e4cccbfb  tools/ci/d02-seal-delivery.mjs' | sha256sum --check --status
+          test "$(openssl pkey -pubin -in tools/ci/d02-delivery-recipient.pem -outform DER | sha256sum | cut -d' ' -f1)" = c6738a76689b9f98766df634d4b61c3891a49094da8a547ed43f4d94472d9a6d
+          git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: d055952b2fb56371dcf36559187d2afb9b70db89
+          persist-credentials: false
+          path: one-core
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/club.iwxa.ru
+          ref: 830f6be1b431c0d5895acef8790d04d3bd238a2e
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: e70de29b72b83e2546f7ab74b17572685a728c17
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: t2
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: bli-owner
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: iwxa-t3-041-stable-release-ready
+          run-id: 47304096596
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/t3-041-public
+      - name: Recreate exact previously qualified inputs, no full regression
+        working-directory: site
+        env:
+          IWXA_T2_SOURCE_DIR: ${{ github.workspace }}/t2
+          IWXA_T2_NPM_CACHE_DIR: ${{ runner.temp }}/club-npm-cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '830f6be1b431c0d5895acef8790d04d3bd238a2e'
+          (cd "$RUNNER_TEMP/t3-041-public" && sha256sum --check --status SHA256SUMS.txt)
+          cp "$RUNNER_TEMP/t3-041-public/platform-inputs.zip" "$RUNNER_TEMP/t3-platform.zip"
+          echo '26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172  '"$RUNNER_TEMP/t3-platform.zip" | sha256sum --check --status
+          if ! node scripts/t3-platform-inputs.mjs verify "$RUNNER_TEMP/t3-platform.zip" > "$RUNNER_TEMP/private-verify.log" 2>&1; then echo D02_DELIVERY_PLATFORM=FAIL; exit 1; fi
+          if ! (npm ci --no-audit --no-fund && npm run build:migration-baseline && node scripts/check-club-release.mjs --legacy-kernel) > "$RUNNER_TEMP/private-baseline.log" 2>&1; then echo D02_DELIVERY_BASELINE=FAIL; exit 1; fi
+          if ! npm run t3:kernel-support:prepare -- "$GITHUB_WORKSPACE/site/dist" "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/club-kernel-support" "$RUNNER_TEMP/t3-platform.zip" > "$RUNNER_TEMP/private-support.log" 2>&1; then echo D02_DELIVERY_KERNEL=FAIL; exit 1; fi
+          if ! npm run t3:host:prepare -- "$GITHUB_WORKSPACE/one-core/packages/t3-core" "$RUNNER_TEMP/club-t3-host" "$RUNNER_TEMP/t3-platform.zip" "$GITHUB_WORKSPACE/bli-owner" > "$RUNNER_TEMP/private-host.log" 2>&1; then echo D02_DELIVERY_HOST=FAIL; exit 1; fi
+          if ! node scripts/retain-club-t3-inputs.mjs "$RUNNER_TEMP/club-t3-host" "$RUNNER_TEMP/club-kernel-support" "$RUNNER_TEMP/t3-platform.zip" > "$RUNNER_TEMP/private-retain.log" 2>&1; then echo D02_DELIVERY_INPUTS=FAIL; exit 1; fi
+          echo D02_DELIVERY_INPUTS=PASS
+      - name: Assemble and verify the one hosting archive
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          for dir in t2 one-core bli-owner; do mv "$GITHUB_WORKSPACE/$dir" "$RUNNER_TEMP/unused-$dir"; done
+          export IWXA_T2_SOURCE_DIR="$RUNNER_TEMP/nonexistent-t2"
+          export IWXA_T2_NPM_OFFLINE=1
+          mkdir -p "$RUNNER_TEMP/blocked-build-tools"
+          printf '#!/bin/sh\nexit 87\n' > "$RUNNER_TEMP/blocked-build-tools/git"
+          printf '#!/bin/sh\nexit 87\n' > "$RUNNER_TEMP/blocked-build-tools/npm"
+          chmod +x "$RUNNER_TEMP/blocked-build-tools/"*
+          export PATH="$RUNNER_TEMP/blocked-build-tools:$PATH"
+          if ! node scripts/build-club-t3-hosting.mjs > "$RUNNER_TEMP/private-assembly.log" 2>&1; then echo D02_DELIVERY_BUILD=FAIL; exit 1; fi
+          if ! node scripts/verify-club-hosting-archive.mjs dist release/CLUB_HOSTING_STATIC.zip > "$RUNNER_TEMP/private-archive.log" 2>&1; then echo D02_DELIVERY_ARCHIVE=FAIL; exit 1; fi
+          grep -E '^CLUB_HOSTING_ARCHIVE_VERIFIED=PASS entries=[0-9]+ sha256=[a-f0-9]{64}$' "$RUNNER_TEMP/private-archive.log"
+      - name: Seal only the exact archive and prepared inputs
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY' > "$RUNNER_TEMP/private-transport.log" 2>&1
+          import json, hashlib, os, zipfile
+          from pathlib import Path
+          temp=Path(os.environ['RUNNER_TEMP'])
+          src=Path('runtime/t3-platform/0.4.1')
+          prepared=temp/'prepared-inputs.zip'
+          sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          with zipfile.ZipFile(prepared,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+              for n in ('club-host','kernel-support','platform-inputs.zip'):
+                  root=src/n
+                  assert root.exists() and not root.is_symlink()
+                  for p in ([root] if root.is_file() else sorted(root.rglob('*'))):
+                      assert not p.is_symlink()
+                      if p.is_file():z.write(p,p.relative_to(src).as_posix())
+          archive=Path('release/CLUB_HOSTING_STATIC.zip')
+          side=Path(str(archive)+'.sha256')
+          assert side.read_text().split()[0]==sha(archive)
+          with zipfile.ZipFile(archive) as z:
+              assert z.testzip() is None
+              count=len(z.infolist())
+          assert count==380
+          files={'CLUB_HOSTING_STATIC.zip':archive,'CLUB_HOSTING_STATIC.zip.sha256':side,'prepared-inputs.zip':prepared}
+          receipt={'schema':'IWXA_D02_QUALIFIED_DELIVERY/1','site':'830f6be1b431c0d5895acef8790d04d3bd238a2e','subject':'a992b934dde1dd23bbdadea532511c55f6d54394','platform':'d055952b2fb56371dcf36559187d2afb9b70db89','t2':'e70de29b72b83e2546f7ab74b17572685a728c17','bli':'c9d83058f0b84f150379038819f3db7c680ce537','qualificationRun':47310402807,'deliveryRun':int(os.environ['GITHUB_RUN_ID']),'t3':'0.4.1','entries':count,'productAccepted':False,'files':{n:{'bytes':p.stat().st_size,'sha256':sha(p)} for n,p in files.items()}}
+          with zipfile.ZipFile(temp/'private-delivery.zip','x',compression=zipfile.ZIP_STORED) as z:
+              for n,p in files.items():z.write(p,n)
+              z.writestr('receipt.json',json.dumps(receipt,sort_keys=True,indent=2)+'\n')
+          PY
+          node "$GITHUB_WORKSPACE/qualification/tools/ci/d02-seal-delivery.mjs" seal "$RUNNER_TEMP/private-delivery.zip" "$RUNNER_TEMP/d02-sealed" "$GITHUB_WORKSPACE/qualification/tools/ci/d02-delivery-recipient.pem" "$GITHUB_RUN_ID"
+          rm -f "$RUNNER_TEMP/private-delivery.zip" "$RUNNER_TEMP/prepared-inputs.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: d02-club-041-sealed-delivery
+          path: ${{ runner.temp }}/d02-sealed
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Discard all transient private files
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/t2" "$GITHUB_WORKSPACE/bli-owner" "$RUNNER_TEMP/unused-t2" "$RUNNER_TEMP/unused-bli-owner" "$RUNNER_TEMP/unused-one-core" "$RUNNER_TEMP/club-t3-host" "$RUNNER_TEMP/club-kernel-support" "$RUNNER_TEMP/club-npm-cache" "$RUNNER_TEMP/private-delivery.zip" "$RUNNER_TEMP/prepared-inputs.zip" "$RUNNER_TEMP/d02-sealed"
+          rm -f "$RUNNER_TEMP"/private-*.log
