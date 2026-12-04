@@ -57,7 +57,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-monograph-static","workflow")
           require(r["prepared_sha"]==prepared,"prepared-sha")
-          require(r["inputs"]=={"site_sha":"10961897ffaa3e68d2cf74c6bdb6ea724649d158","science_sha":"1aa63047a9b21deaaf9d2debd64e7a43bc541644","profile":"native-static-monograph"},"pinned-inputs")
+          require(r["inputs"]=={"site_sha":"efa2dbce547d88b50d1a59a591d999c63f3bf2ba","science_sha":"eff6f668d71dd92d9003324452566908075b83e6","profile":"native-static-monograph"},"pinned-inputs")
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
           print("CI_REQUEST=PASS")
           PY
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: 10961897ffaa3e68d2cf74c6bdb6ea724649d158
+          ref: efa2dbce547d88b50d1a59a591d999c63f3bf2ba
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -77,7 +77,7 @@ jobs:
           bun-version: latest
       - name: Exact source and dependency identity
         run: |
-          test "$(git rev-parse HEAD)" = '10961897ffaa3e68d2cf74c6bdb6ea724649d158'
+          test "$(git rev-parse HEAD)" = 'efa2dbce547d88b50d1a59a591d999c63f3bf2ba'
           test -f scripts/check-monograph-study.test.mjs
           bun install --frozen-lockfile > "$RUNNER_TEMP/monograph-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
@@ -85,7 +85,7 @@ jobs:
       - name: Native research tests and catalogue contracts
         run: |
           status=0
-          for task in monograph experiments income network institution delegation corporate-memory rights maturity pilot catalogue publication akis-network candidate akis-hub architecture general-model organizational-code process-debt delegation-costs coordination; do
+          for task in monograph experiments income network institution delegation corporate-memory rights maturity pilot catalogue publication akis-network candidate akis-hub architecture general-model organizational-code process-debt delegation-costs coordination configurations; do
             case "$task" in
               monograph) cmd=(node --test scripts/check-monograph-study.test.mjs);;
               experiments) cmd=(node --test scripts/check-monograph-research-experiments.test.mjs);;
@@ -108,6 +108,7 @@ jobs:
               process-debt) cmd=(node --test scripts/check-akis-process-debt.test.mjs);;
               delegation-costs) cmd=(node --test scripts/check-akis-delegation-costs.test.mjs);;
               coordination) cmd=(node --test scripts/check-akis-coordination.test.mjs);;
+              configurations) cmd=(node --test scripts/check-akis-configurations.test.mjs);;
             esac
             if "${cmd[@]}" > "$RUNNER_TEMP/monograph-${task}.log" 2>&1; then
               echo "NATIVE_TEST=$task:PASS"
@@ -434,7 +435,19 @@ jobs:
           check(coordination.querySelectorAll('script[type="application/ld+json"]').some(s=>{try{return JSON.parse(s.textContent)["@type"]==="ScholarlyArticle"}catch{return false}}),"coordination-schema");
           check(doctoral.querySelector('.pr-reading-list a[href="/science/akis-coordination/"]'),"doctoral-coordination-link");
           check(costs.querySelector('a[href="/science/akis-coordination/"]'),"costs-coordination-link");
-          for(const [article,count] of [[architecture,7],[organizationalCode,6],[debt,7],[costs,8],[coordination,7]]){
+          const configurations=parse(fs.readFileSync("dist-static/science/akis-configurations/index.html","utf8"));
+          check(configurations.querySelectorAll("h1").length===1,"configurations-heading");
+          check(configurations.querySelectorAll(".akis-arch-components>div").length===6,"configurations-six-forms");
+          check(configurations.querySelectorAll("#akis-form option").length===6,"configurations-form-selection");
+          check(configurations.querySelectorAll("#akis-form-reference option").length===6,"configurations-comparison-selection");
+          const axes=[5,5,5,5,4,6,3,5,4];
+          for(let i=0;i<9;i++)check(configurations.querySelectorAll("#akis-axis-"+i+" option").length===axes[i],"configurations-axis-"+i);
+          check(configurations.querySelectorAll("input[type=range]").length===2,"configurations-two-economic-parameters");
+          check(configurations.querySelectorAll(".akis-arch-references li").length===7,"configurations-seven-sources");
+          check(configurations.querySelectorAll('script[type="application/ld+json"]').some(s=>{try{return JSON.parse(s.textContent)["@type"]==="ScholarlyArticle"}catch{return false}}),"configurations-schema");
+          check(doctoral.querySelector('.pr-reading-list a[href="/science/akis-configurations/"]'),"doctoral-configurations-link");
+          check(coordination.querySelector('a[href="/science/akis-configurations/"]'),"coordination-configurations-link");
+          for(const [article,count] of [[architecture,7],[organizationalCode,6],[debt,7],[costs,8],[coordination,7],[configurations,7]]){
             for(let i=1;i<=count;i++){const id="reference-"+i;check(article.querySelector('a[href="#'+id+'"]')&&article.querySelector("#"+id+" a[href]"),"article-reference-"+count+"-"+i);}
           }
           console.log("MONOGRAPH_STATIC_ASSERTIONS="+n);
