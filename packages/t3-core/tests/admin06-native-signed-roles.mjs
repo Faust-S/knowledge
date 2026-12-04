@@ -333,6 +333,9 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
      // original owner. Never continue with a stale native session.
      await director.close();director=null;
      director=openDirector();action=actionFor(director,org);
+     const recoveredRegistry=await action('d3EmployeeRegistryReadback');
+     assert.equal(recoveredRegistry.state,'ORIGINAL_KERNEL_REGISTRY_CONFIRMED');
+     assert.equal(recoveredRegistry.originalReadback,true);
      const recovered=await action('d3EmployeeManagementRightsReadback',lead.binding);
      assert.equal(recovered.registryDigest,issued.registryDigest);
      assert.equal(recovered.groupStates.observe,'NOT_ISSUED');
