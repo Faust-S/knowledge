@@ -78,7 +78,7 @@ try {
             'max_bytes'=>$c['max_bytes']]);
     }
     if ($owner === null) throw new CarrierError(401,'LOGIN_REQUIRED');
-    if (in_array($method,['PUT','POST'],true)) {
+    if (in_array($method,['PUT','POST','DELETE'],true)) {
         $csrf = $_SERVER['HTTP_X_IWXA_CSRF'] ?? '';
         if (($_SERVER['HTTP_ORIGIN'] ?? '') !== $c['origin'] ||
             !is_string($csrf) || !hash_equals($_SESSION['carrier']['csrf'],$csrf))
@@ -114,6 +114,12 @@ try {
         $bytes = file_get_contents('php://input',false,null,0,$c['max_bytes']+1);
         if ($bytes === false) throw new CarrierError(400,'READ_FAILED');
         reply($store->save($owner,carrierSlot($_GET['slot'] ?? null),$expected,$filename,$bytes));
+    }
+    if ($method === 'DELETE' && $action === 'remove') {
+        $expected = carrierExpected($_SERVER['HTTP_IF_MATCH'] ?? null,$_SERVER['HTTP_IF_NONE_MATCH'] ?? null);
+        if ($expected === null) throw new CarrierError(428,'REVISION_REQUIRED');
+        $store->remove($owner,carrierSlot($_GET['slot'] ?? null),$expected);
+        reply(['removed'=>true]);
     }
     throw new CarrierError(405,'METHOD_NOT_ALLOWED');
 } catch (CarrierError $e) {
