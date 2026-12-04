@@ -1,0 +1,213 @@
+name: Original management-only holder and direct Result workbench
+on:
+  push:
+    branches: ['ci/once/admin06-combined-native/347870db70a5c631533f7a343cec6e780ec088a6']
+    paths: ['.github/ci-requests/admin06-assigned-observation.json']
+permissions:
+  contents: read
+jobs:
+  center-source:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check exact source request
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$GITHUB_REF" = refs/heads/ci/once/admin06-combined-native/347870db70a5c631533f7a343cec6e780ec088a6
+          test "$(git rev-parse HEAD^)" = 347870db70a5c631533f7a343cec6e780ec088a6
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: 'ae116a9fcd04e4593b5952c0d170a97bbd9559c4'
+          path: center
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Atlas
+          ref: 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'
+          path: center/vendor/atlas
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Br-test
+          ref: '7cfb17870042cac824644140b7f0a587e244a20e'
+          path: center/vendor/brtest
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Exact Center typecheck and regression
+        working-directory: center
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = ae116a9fcd04e4593b5952c0d170a97bbd9559c4
+          npm install --no-audit --no-fund
+          npm run build
+          npm test
+  native-department:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: one-core
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit exact native qualification request
+        working-directory: one-core
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if($env:GITHUB_REPOSITORY -cne 'Faust-S/knowledge' -or $env:GITHUB_REF -cne 'refs/heads/ci/once/admin06-combined-native/347870db70a5c631533f7a343cec6e780ec088a6' -or (& git rev-parse HEAD^).Trim() -cne '347870db70a5c631533f7a343cec6e780ec088a6'){throw 'ADMIN06_REQUEST_PIN_INVALID'}
+          $q=Get-Content -LiteralPath '.github/ci-requests/admin06-assigned-observation.json' -Raw|ConvertFrom-Json
+          if($q.oneCore -cne '347870db70a5c631533f7a343cec6e780ec088a6' -or $q.originalT2 -cne '2a85af7bb28c84eba3e2a69f4191707d3347c107' -or $q.nativeT3 -cne 'def1bfe420e09605460eaa6573ac78b63896ee6c' -or $q.agent -cne '238e0c5a05f7010bbe3cdddda3d615307e405ad4' -or $q.publish -ne $false){throw 'ADMIN06_REQUEST_SCOPE_INVALID'}
+          & git diff --exit-code HEAD^ HEAD -- packages/t3-core
+          if($LASTEXITCODE -ne 0){throw 'ADMIN06_REQUEST_SOURCE_CHANGED'}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: '2a85af7bb28c84eba3e2a69f4191707d3347c107'
+          path: exact-t2
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: 'def1bfe420e09605460eaa6573ac78b63896ee6c'
+          path: private-t3
+          token: ${{ secrets.T3 || secrets.DOMEN }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-personal-agent
+          ref: '238e0c5a05f7010bbe3cdddda3d615307e405ad4'
+          path: private-agent
+          token: ${{ secrets.AGENT || secrets.DOMEN || secrets.T3 }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify pins and existing candidate selection tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          foreach($p in @(@('exact-t2','2a85af7bb28c84eba3e2a69f4191707d3347c107'),@('private-t3','def1bfe420e09605460eaa6573ac78b63896ee6c'),@('private-agent','238e0c5a05f7010bbe3cdddda3d615307e405ad4'))){
+            if((& git -C $p[0] rev-parse HEAD).Trim() -cne $p[1]){throw 'ADMIN06_NATIVE_SOURCE_PIN_CHANGED'}
+          }
+          Push-Location one-core/packages/t3-core
+          try{
+            & node --test tests/installed-kernel-candidate.test.mjs
+            if($LASTEXITCODE -ne 0){throw 'ADMIN06_CANDIDATE_SELECTION_TESTS_FAIL'}
+            & node --check tests/admin06-native-signed-roles.mjs
+            if($LASTEXITCODE -ne 0){throw 'ADMIN06_NATIVE_DRIVER_SYNTAX'}
+          }finally{Pop-Location}
+          & python -m pip install -r private-agent/requirements.txt *> (Join-Path $env:RUNNER_TEMP 'admin06-private-deps.log')
+          if($LASTEXITCODE -ne 0){throw 'ADMIN06_AGENT_DEPS_FAIL'}
+      - name: Rebuild exact observed candidate archive on Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $root=(Resolve-Path 'exact-t2').Path
+          $base=Join-Path $root 't2/current/final-successor'
+          $core=(Resolve-Path 'one-core/packages/t3-core').Path
+          $target=Join-Path $env:RUNNER_TEMP 'admin06-combined-native'
+          $helper=(Resolve-Path 'one-core/tools/ci/t3-041-original-k036-build.mjs').Path
+          New-Item -ItemType Directory -Path $target | Out-Null
+          $log=Join-Path $target 'private.log'
+          function Run-Original([string]$label,[string[]]$argsList){
+            & node @argsList *> $log
+            if($LASTEXITCODE -ne 0){throw ($label+'_FAIL')}
+          }
+          Run-Original 'K035' @((Join-Path $base 'canonical-source/scripts/materialize-k035-atomic-graph-successor.mjs'),(Join-Path $base 'canonical-source-inputs/k035-rc20/SOURCE_AUTHORITY.json'),$root,(Join-Path $target 'k035'))
+          Run-Original 'K036' @((Join-Path $base 'canonical-source/scripts/materialize-k036-atomic-graph-qualified.mjs'),(Join-Path $target 'k035'),(Join-Path $target 'k036'))
+          Run-Original 'TIMESTAMP' @((Join-Path $base 'canonical-source/scripts/create-k036-import-time-candidate.mjs'),(Join-Path $target 'k036'),(Join-Path $target 'timestamp'))
+          Run-Original 'DB8' @((Join-Path $base 'canonical-source/scripts/create-k036-same-store-history-candidate.mjs'),(Join-Path $target 'timestamp'),(Join-Path $target 'db8'))
+          Run-Original 'PROTECTED' @((Join-Path $base 'kernel-successors/k036-protected-object-history-candidate/create-candidate.mjs'),(Join-Path $target 'db8'),(Join-Path $target 'protected'))
+          Run-Original 'DEPENDENCY_OVERLAY' @($helper,'prepare',(Join-Path $target 'protected'),(Join-Path $core 'qualified-runtime-source/k036-security-20261204'))
+          Push-Location (Join-Path $target 'protected')
+          try{
+            & npm.cmd ci --ignore-scripts --include=dev --no-audit --no-fund *> $log
+            if($LASTEXITCODE -ne 0){throw 'KERNEL_DEPS_FAIL'}
+            & node scripts/build.mjs *> $log
+            if($LASTEXITCODE -ne 0){throw 'KERNEL_BUILD_FAIL'}
+            Run-Original 'SOURCE_VERIFY' @($helper,'verify',(Join-Path $target 'protected'))
+            $idb=(& node --input-type=module -e "import {fileURLToPath} from 'node:url'; console.log(fileURLToPath(import.meta.resolve('fake-indexeddb')))").Trim()
+            if($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $idb)){throw 'ADMIN06_IDB_REQUIRED'}
+          }finally{Pop-Location}
+          & python (Join-Path $core 'scripts/prepare-protected-k036-candidate.py') --combined-security --rebuild (Join-Path $core 'qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip') (Join-Path $target 'protected/dist') (Join-Path $target 'archive')
+          if($LASTEXITCODE -ne 0){throw 'COMBINED_PINNED_REBUILD_FAIL'}
+          $archive=Join-Path $target 'archive/iwxa-kernel-k036-protected-history-20261204-candidate.3.zip'
+          if((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -cne 'fe04ed17c7f7caf3354e3e576224b8693df2df699e22b83e30643c665375365e'){throw 'COMBINED_ARCHIVE_MISMATCH'}
+          Expand-Archive -LiteralPath $archive -DestinationPath (Join-Path $target 'candidate')
+          Expand-Archive -LiteralPath (Join-Path $core 'qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip') -DestinationPath (Join-Path $target 'qualified')
+          "ADMIN06_BUILD_ROOT=$target"|Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "IWXA_COMPANY_TEST_IDB_MODULE=$idb"|Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host 'COMBINED_WINDOWS_ORIGINAL_ARCHIVE=PASS'
+      - name: Compile original One Core for native witness
+        working-directory: one-core/packages/t3-core
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $log=Join-Path $env:ADMIN06_BUILD_ROOT 'core-private.log'
+          & npm.cmd ci --ignore-scripts --no-audit --no-fund *> $log
+          if($LASTEXITCODE -ne 0){throw 'ONE_CORE_DEPS_FAIL'}
+          & npm.cmd run build *> $log
+          if($LASTEXITCODE -ne 0){throw 'ONE_CORE_BUILD_FAIL'}
+          Write-Host 'ONE_CORE_NATIVE_COMPILED=PASS'
+      - name: Original signed Task scope, exact Object reads and cold recovery
+        working-directory: one-core/packages/t3-core
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $target=$env:ADMIN06_BUILD_ROOT
+          $env:IWXA_COMPANY_TEST_QUALIFIED_T2=Join-Path $target 'qualified'
+          $env:IWXA_COMPANY_TEST_CANDIDATE_T2=Join-Path $target 'candidate'
+          $env:IWXA_COMPANY_TEST_CANDIDATE_RECEIPT=Join-Path $target 'archive/CANDIDATE_ARTIFACT_IDENTITY.json'
+          $env:IWXA_COMPANY_TEST_CANDIDATE_ID='iwxa-kernel-k036-protected-history-20261204-candidate.3'
+          $env:IWXA_COMPANY_TEST_COMPILED_T3=(Resolve-Path 'dist').Path
+          $env:IWXA_COMPANY_TEST_NATIVE_SIGNED_ROLES='1'
+          $env:IWXA_NATIVE_ROLE_DEPARTMENT_CONTEXT='1'
+          $env:IWXA_NATIVE_ROLE_TASK_WORKSPACE_SCOPE='1'
+          $env:IWXA_NATIVE_ROLE_ASSIGNED_OBSERVATION='1'
+          $env:IWXA_NATIVE_ROLE_T3_ROOT=(Resolve-Path (Join-Path $env:GITHUB_WORKSPACE 'private-t3')).Path
+          $env:IWXA_NATIVE_ROLE_AGENT_ROOT=(Resolve-Path (Join-Path $env:GITHUB_WORKSPACE 'private-agent')).Path
+          $env:IWXA_NATIVE_ROLE_PYTHON=(Get-Command python).Source
+          $log=Join-Path $target 'native-private.log'
+          & node --test --test-reporter=tap tests/t3-company-original-runtime-roundtrip.test.mjs *> $log
+          $exitCode=$LASTEXITCODE
+          $lines=Get-Content -LiteralPath $log
+          foreach($line in $lines){
+            if($line -match '^(?:# )?(ADMIN06_NATIVE_(?:ROLE_PHASE|DIRECTOR_[A-Z_]+|TWO_INDEPENDENT_SIGNED_MEMBERSHIPS|MANAGER_[A-Z_]+|WORKER_[A-Z_]+|THREE_SIGNED_PROFILES_SOURCE_ONLY)=[A-Z0-9_]{1,115})$'){Write-Host $Matches[1]}
+            if($line -match '^# (?:tests|pass|fail|skipped) [0-9]+$'){Write-Host $line}
+            if($exitCode -ne 0 -and $line -match '^(?:# )?(ADMIN06_NATIVE_ROLE_FAILURE_(?:PHASE|CODE|KIND)=[A-Za-z0-9_]{1,120})$'){Write-Host $Matches[1]}
+            if($exitCode -ne 0 -and $line -match '^(?:# )?(ADMIN06_NATIVE_ROLE_FAILURE_FRAME=[a-z0-9.-]+:[0-9]+:[0-9]+)$'){Write-Host $Matches[1]}
+          }
+          if($exitCode -ne 0){throw 'ADMIN06_COMBINED_NATIVE_WITNESS_FAIL'}
+          foreach($mark in @('ADMIN06_NATIVE_MANAGER_DEPARTMENT_INVITATION_EXPORTED','ADMIN06_NATIVE_MANAGER_DEPARTMENT_SIGNED_READBACK','ADMIN06_NATIVE_MANAGER_DEPARTMENT_COLD','ADMIN06_NATIVE_MANAGER_DEPARTMENT_PLAIN_REFRESH','ADMIN06_NATIVE_MANAGER_SIGNED_DELEGATED_TASK','ADMIN06_NATIVE_MANAGER_NO_WORKER_WORKSPACE_RIGHTS','ADMIN06_NATIVE_DIRECTOR_ASSIGNED_OBSERVATION_SIGNED','ADMIN06_NATIVE_MANAGER_ASSIGNED_OBSERVATION_DENIES_WIDE','ADMIN06_NATIVE_MANAGER_ASSIGNED_OBSERVATION_COLD_DENIES_WIDE','ADMIN06_NATIVE_MANAGER_SCOPED_OBJECT_READBACK','ADMIN06_NATIVE_MANAGER_SCOPED_COLD_READBACK','ADMIN06_NATIVE_WORKER_SIGNED_TASK_COLD','ADMIN06_NATIVE_THREE_SIGNED_PROFILES_SOURCE_ONLY')){
+            if(!($lines -match ('^(?:# )?'+$mark+'=PASS$'))){throw ('ADMIN06_NATIVE_MARKER_MISSING:'+ $mark)}
+          }
+          Write-Host 'ADMIN06_ASSIGNED_OBSERVATION_NATIVE_SOURCE=PASS'
+      # No runtime archive, original private sources, raw logs or installer is uploaded.
