@@ -1,0 +1,20 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "0a6a6f170a39c036c3a79dd9483d782af1f05c95",
+  "site": "66388ff4cff874293a8d031bef09e5b37b62fec6",
+  "siteTree": "7bdb91cd18232808c85e3bc14adbb913a0e55d60",
+  "subject": "71debba56caf948f97dd59e220e014c289cc4426",
+  "skills": "94c1764cbc2e637d7f7ce38b7e81540c0da8f3ad",
+  "core": "55bce290ae6ae46504ce3952112d9ec80792b2a3",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "d06Cost": "162bc31cf246ed5969a8df572de01ba6eaaa95df",
+  "d07Work": "a43b73bf5a512fd431e3c4221eb0a63d352ab999",
+  "d11Economics": "b38fcd3d32b92de6c2d9527bc514f9958cc17af5",
+  "d08Plan": "9004029859ebd69388bb7c7efc35f0892b8c70bd",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.0",
+  "build": false,
+  "reason": "Qualify 428 native and 19 related routes; original combined ratio on shared insurance claims basis, recognized expenses, reinsurance, investments and editable cabinet. Source/typecheck only, no public deployment."
+}
