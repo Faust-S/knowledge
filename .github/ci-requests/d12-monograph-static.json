@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "ab066eb9068b0b3ffe7ea1b8e45f535e0cf94387",
+  "inputs": {
+    "site_sha": "44254a3f43ee8578e40493e5e41b13f76c883c6e",
+    "science_sha": "5b3f077718feaa04f42ea19e80b40dd34cd0a93e",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify DAK.04 using original M08, all previous regressions and exact scientific catalogue membership; correct the stale static article count."
+}
