@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-monograph-static",
+  "prepared_sha": "5c1561b47306f7695efea8f1cb21bc8fda64f30a",
+  "inputs": {
+    "site_sha": "13a18a9e4110108b5792d8594191f75c8927df3d",
+    "science_sha": "6832df8ed9d8177806f9a856acd6f1b12174d3eb",
+    "profile": "native-static-monograph"
+  },
+  "reason": "Qualify DAK.07 equal-output semantic comparison and all preceding publications."
+}
