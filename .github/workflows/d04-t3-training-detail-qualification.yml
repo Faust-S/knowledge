@@ -1,4 +1,4 @@
-name: D04 T3 0.4.0 regression and glossary qualification
+name: D04 BazMed 0.4.2 one-time T3 0.4.1 adoption
 on:
   workflow_dispatch:
   push:
@@ -8,6 +8,7 @@ on:
       - '.github/ci-requests/d04-t3-training-detail-qualification.json'
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: d04-life-os-refs/heads/work/2026-11-25-d04-local-time-qualification
   cancel-in-progress: false
@@ -32,10 +33,10 @@ jobs:
         run: |
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d04-t3-training-detail-qualification \
-            --profile t3-040-product-regression-glossary-package66 \
-            --revision site=e66a69eb93de0580b006bd9816157008a8161ec5 \
+            --profile bazmed-domain-042-t3-041-one-time-adoption \
+            --revision site=d31e42f8479f88f02e4ee74d82fdd4a80c0967e9 \
             --revision subject=57f189096304697c2d13d5a5b537f5ba73510d69 \
-            --revision core=55bce290ae6ae46504ce3952112d9ec80792b2a3 \
+            --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 \
             --revision assistant=c638c055dd45f0ac48020a21eeda657381e88853 \
             --revision agent=1bc501fca3a69f4318b43e536f7df163d5a946ef
       - name: Verify the bounded Git read preflight against offline doubles
@@ -48,7 +49,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: e66a69eb93de0580b006bd9816157008a8161ec5
+          ref: d31e42f8479f88f02e4ee74d82fdd4a80c0967e9
           token: ${{ secrets.DOMEN }}
           path: d04-private/site
           persist-credentials: false
@@ -64,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
-          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
+          ref: d055952b2fb56371dcf36559187d2afb9b70db89
           path: original-platform
           persist-credentials: false
       - name: Checkout original domain assistant
@@ -78,12 +79,12 @@ jobs:
       - name: Verify immutable identities and canonical nutrition copies
         run: |
           set -euo pipefail
-          test "$(git -C d04-private/site rev-parse HEAD)" = "e66a69eb93de0580b006bd9816157008a8161ec5"
-          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "f980daf63fca5fe45d1f94502056c77c0662afd8"
+          test "$(git -C d04-private/site rev-parse HEAD)" = "d31e42f8479f88f02e4ee74d82fdd4a80c0967e9"
+          test "$(git -C d04-private/site rev-parse HEAD^{tree})" = "255d41c3c04c57543170100c943fe7a4be5f5893"
           test "$(git -C d04-private/subject rev-parse HEAD)" = "57f189096304697c2d13d5a5b537f5ba73510d69"
           test "$(git -C d04-private/subject rev-parse HEAD^{tree})" = "106346ea4534e53bec3e910bbc8e0d46c550810d"
-          test "$(git -C original-platform rev-parse HEAD)" = "55bce290ae6ae46504ce3952112d9ec80792b2a3"
-          test "$(git -C original-platform rev-parse HEAD^{tree})" = "defba0b7f2074bc8bd2ac6a981495454be9f7fbe"
+          test "$(git -C original-platform rev-parse HEAD)" = "d055952b2fb56371dcf36559187d2afb9b70db89"
+          test "$(git -C original-platform rev-parse HEAD^{tree})" = "1ef4043062025fd974174ddbb69de73364d5809f"
           test "$(git -C d04-private/assistant rev-parse HEAD)" = "c638c055dd45f0ac48020a21eeda657381e88853"
           test "$(git -C d04-private/assistant rev-parse HEAD^{tree})" = "c74970ba93081b626db022d89a1e68ca6d0a4246"
           for name in NUTRITION_COMPONENTS_V0_1.json NUTRITION_INTAKE_V0_1.mjs NUTRITION_INTAKE_V0_1.d.mts NUTRITION_DAY_RESULT_V0_1.mjs NUTRITION_DAY_RESULT_V0_1.d.mts NUTRITION_RECIPE_RESULT_V0_1.mjs NUTRITION_RECIPE_RESULT_V0_1.d.mts NUTRITION_SUPPLEMENT_RESULT_V0_1.mjs NUTRITION_SUPPLEMENT_RESULT_V0_1.d.mts NUTRITION_DIETARY_REFERENCES_RU_V0_1.json NUTRITION_DIETARY_COMPARISON_V0_1.mjs NUTRITION_DIETARY_COMPARISON_V0_1.d.mts; do
@@ -269,11 +270,22 @@ jobs:
         run: |
           set -euo pipefail
           archive="$RUNNER_TEMP/platform-inputs.zip"
-          if ! gh api repos/Faust-S/knowledge/releases/assets/805470807 -H 'Accept: application/octet-stream' >"$archive" 2>"$RUNNER_TEMP/d04-archive-download.log"; then
+          outer="$RUNNER_TEMP/t3-041-official.zip"
+          if ! gh api repos/Faust-S/knowledge/actions/artifacts/15824762826/zip >"$outer" 2>"$RUNNER_TEMP/d04-archive-download.log"; then
             echo D04_PLATFORM_DOWNLOAD=FAIL
             exit 1
           fi
-          printf '%s  %s\n' '808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964' "$archive" | sha256sum --check --status
+          printf '%s  %s\n' 'b9ce7d7f2147a882b243288f55c549eac49744c421e5f19b27cc8070c2db03d9' "$outer" | sha256sum --check --status
+          python3 - "$outer" "$archive" <<'PY'
+          import sys, zipfile
+          from pathlib import Path
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              assert z.namelist().count("platform-inputs.zip") == 1
+              with Path(sys.argv[2]).open("xb") as f:
+                  f.write(z.read("platform-inputs.zip"))
+          PY
+          printf '%s  %s\n' '26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172' "$archive" | sha256sum --check --status
+          echo D04_OFFICIAL_T3_041_ARCHIVE=PASS
           if npm run t3:platform:import -- "$archive" >"$RUNNER_TEMP/d04-archive.log" 2>&1; then echo D04_ORIGINAL_T3_ARCHIVE=PASS; else echo D04_ORIGINAL_T3_ARCHIVE=FAIL; exit 1; fi
       - name: Prepare and typecheck original T3 Host
         id: host
@@ -281,7 +293,7 @@ jobs:
         working-directory: d04-private/site
         run: |
           set -euo pipefail
-          if npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original-platform/packages/t3-core" runtime/t3-platform/0.4.0/prepared-host runtime/t3-platform/0.4.0/platform-inputs.zip "$GITHUB_WORKSPACE/d04-private/assistant/browser-local-inference/domain-assistant" >"$RUNNER_TEMP/d04-host.log" 2>&1; then
+          if npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original-platform/packages/t3-core" runtime/t3-platform/0.4.1/prepared-host runtime/t3-platform/0.4.1/platform-inputs.zip "$GITHUB_WORKSPACE/d04-private/assistant/browser-local-inference/domain-assistant" >"$RUNNER_TEMP/d04-host.log" 2>&1; then
             grep -E '^D04_GLOSSARY_HOST_DETAIL_CHUNKS=32;MAX_JS_BYTES=[0-9]+$' "$RUNNER_TEMP/d04-host.log"
             grep -Fx 'D04_GLOSSARY_ASSISTANT_KNOWLEDGE=594' "$RUNNER_TEMP/d04-host.log"
             grep -Fx 'D04_GLOSSARY_NATURAL_QUESTIONS=138;COMBINED=138' "$RUNNER_TEMP/d04-host.log"
