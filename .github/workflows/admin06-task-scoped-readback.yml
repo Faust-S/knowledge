@@ -1,0 +1,31 @@
+name: Admin Center original task-scoped Workspace readback
+on:
+  push:
+    branches: ['ci/once/admin06-task-scoped-readback/0769df5d091979458f668a7c9620e8a81adba811']
+    paths: ['.github/ci-requests/admin06-task-scoped-readback.json']
+permissions:
+  contents: read
+jobs:
+  task-readback:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Check immutable request and run existing plus scoped readback tests
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$GITHUB_REF" = refs/heads/ci/once/admin06-task-scoped-readback/0769df5d091979458f668a7c9620e8a81adba811
+          test "$(git rev-parse HEAD^^)" = 0769df5d091979458f668a7c9620e8a81adba811
+          git diff --exit-code 0769df5d091979458f668a7c9620e8a81adba811 HEAD -- packages/t3-core
+          python3 -c 'import json; q=json.load(open(".github/ci-requests/admin06-task-scoped-readback.json")); assert q=={"oneCore":"0769df5d091979458f668a7c9620e8a81adba811","publish":False}'
+          cd packages/t3-core
+          node --check src/t3/company-workspace-readback.mjs
+          node --test tests/t3-company-workspace-readback.test.mjs
