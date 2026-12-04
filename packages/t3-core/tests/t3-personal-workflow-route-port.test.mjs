@@ -143,3 +143,70 @@ test('deferred original Workflow negotiation does not cache first-run absence or
  const denied=deferWorkspaceMethodRoutePort(async()=>{throw Object.assign(Error('revoked'),{code:'T3_METHOD_ROUTE_CONTEXT_CHANGED'});});
  await assert.rejects(denied.resolveAvailable(),{code:'T3_METHOD_ROUTE_CONTEXT_CHANGED'});
 });
+
+test('stable PERSONAL material relay permits only original receipt creation, without protected history',async()=>{
+ const {createOriginalKernelNativeRelay}=await import('../src/t3/original-kernel-native-relay.mjs');
+ let epoch=1,kernel;
+ const relay=createOriginalKernelNativeRelay({currentEpoch:()=>epoch,
+  attachmentProfile:()=>'PERSONAL_ATLAS_MATERIAL',protectedWorkspaceFor:e=>e===epoch?ws:null,
+  onAttach:(k,profile)=>{kernel=k;assert.equal(profile,'PERSONAL_ATLAS_MATERIAL');return true;}});
+ const granted_operations=['getWorkspace','getObject','listObjects','listEventsSince','listAssets','getAsset',
+  'commitObjectGraph','getObjectRevision','createWorkspace'].map(m=>'t1.'+m);
+ const info={contract_version:'1.3.0',runtime_version:'0.3.6',service_id:'iwxa.personal-agent.workspace',granted_operations};
+ try{
+  await assert.rejects(relay.exchange({verb:'attach',payload:{sessionInfo:{...info,service_id:'foreign'}}},epoch),
+   {code:'T3_ATLAS_MATERIAL_ORIGINAL_OWNER_REQUIRED'});
+  const {sessionId}=await relay.exchange({verb:'attach',payload:{sessionInfo:info}},epoch);
+  assert.equal(kernel.hasOperation('t1.getObjectRevision'),false);
+  assert.equal(kernel.hasOperation('t1.createWorkspace'),false);
+  assert.equal(kernel.hasOperation('t1.commitObjectGraph'),true);
+  const receiptId='TRR-atlas-1',text='original receipt',digest=createHash('sha256').update(text).digest('hex');
+  const key=hash([ws,receiptId]);
+  const data={schema:'IWXA_ATLAS_CALCULATION_MATERIAL/1',title:'Atlas',sourceWorkspaceId:ws,agentWorkspaceId:'personal',
+   receiptId,outputDigest:'a'.repeat(64),sha256:digest,operation:'project.inspect',atlasSourceCommit:'b'.repeat(40),
+   atlasRevision:'1',currentPlanClaimed:false,attachment:{name:'tool-read-'+receiptId+'.txt',text}};
+  const command={workspace_id:ws,idempotency_key:key,object:{object_id:'atlas-material:'+key,
+   schema_id:'iwxa.atlas.calculation-material',schema_version:'1.0.0',base_revision:0,data},
+   relation_puts:[],relation_deletes:[],event:{event_type:'iwxa.atlas.calculation-material.saved',
+    payload:{receiptId,outputDigest:data.outputDigest,sha256:digest,operation:data.operation}}};
+  for(const mutate of [
+   c=>{c.object.schema_id='iwxa.project';},c=>{c.object.base_revision=1;},
+   c=>{c.relation_puts.push({});},c=>{c.object.data.attachment.text+='!';},
+   c=>{c.event.payload.receiptId='TRR-other';},c=>{c.object.object_id='other';}]){
+   const bad=structuredClone(command);mutate(bad);
+   assert.throws(()=>kernel.commitObjectGraph(bad),{code:'T3_ATLAS_MATERIAL_COMMAND_REQUIRED'});
+  }
+  assert.throws(()=>kernel.getWorkspace('workspace:other'),{code:'T3_ATLAS_MATERIAL_CONTEXT_CHANGED'});
+  const write=kernel.commitObjectGraph(command);
+  const next=await relay.exchange({verb:'next',payload:{sessionId}},epoch);
+  assert.equal(next.method,'commitObjectGraph');assert.deepEqual(next.args,[command]);
+  await relay.exchange({verb:'result',payload:{sessionId,id:next.id,ok:true,result:{ok:true}}},epoch);
+  assert.deepEqual(await write,{ok:true});
+  epoch++;
+  assert.throws(()=>kernel.commitObjectGraph(command),{code:'T3_ATLAS_MATERIAL_CONTEXT_CHANGED'});
+ }finally{relay.close();}
+});
+
+test('stable native route exposes Atlas material scope and never substitutes an empty method catalogue',async()=>{
+ const kernel={sessionInfo:{contract_version:'1.3.0',runtime_version:'0.3.6',service_id:'iwxa.personal-agent.workspace'},
+  hasOperation:id=>['t1.getWorkspace','t1.getObject','t1.listEventsSince','t1.commitObjectGraph'].includes(id),
+  getWorkspace:async()=>({workspace_id:ws,deleted_at:null}),getObject:async()=>null,listEventsSince:async()=>[],
+  commitObjectGraph:async()=>{throw Error('unexpected write');}};
+ const native=await createTrustedWorkspaceMethodRoutePort({kernel,
+  accessForRead:()=>{throw Error('unexpected access');},currentWorkspace:{get:()=>({workspace_id:ws,deleted_at:null})},
+  workspaceId:ws,producerServiceId:'iwxa.personal-agent.workspace',currentEpoch:()=>1,isHostActive:()=>true,
+  personalComposer:{currentBinding:async()=>({})},personalTaskOwner:{readAtlasCalculationMaterial:async()=>({})}});
+ const available=await native.request('available',{});
+ assert.equal(available.methodCatalogAvailable,false);
+ assert.deepEqual(available.materialScope,{workspaceId:ws,contextEpoch:'1'});
+ assert.deepEqual(available.methods,[]);
+ assert.equal(available.authoring,undefined);
+ const port=createWorkspaceMethodRoutePort(native.request,available);
+ assert.equal(port.methodCatalogAvailable,false);assert.ok(port.atlasMaterials);
+ await assert.rejects(port.listMethods(ws),{code:'T3_METHOD_ROUTE_OPERATION_UNAVAILABLE'});
+ await assert.rejects(port.selectMethod({workspaceId:ws,contextEpoch:'1',projectId:'purchase'}),
+  {code:'T3_METHOD_ROUTE_OPERATION_UNAVAILABLE'});
+ await assert.rejects(native.request('createMethod',{workspaceId:ws}),{code:'T3_METHOD_ROUTE_OPERATION_UNAVAILABLE'});
+ assert.throws(()=>createWorkspaceMethodRoutePort(native.request,{...available,materialScope:null}),
+  {code:'T3_METHOD_ROUTE_PORT_INVALID'});
+});
