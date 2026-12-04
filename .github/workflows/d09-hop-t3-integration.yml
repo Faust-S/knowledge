@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 75
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 93035baf023c5ae6a2a031df21af467947857c1c
+      SITE_PIN: 350433358f1e5de4b4acf2f2ecce0b4e9d53bd8f
       SUBJECT_PIN: bb7b46ee27e5c67cf1fc5e7b8054f4ad9fdb6b0c
     steps:
       - name: Checkout public request guard
@@ -27,12 +27,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-t3-040-hosting-private-diagnostics-2026-12-04 --revision site=93035baf023c5ae6a2a031df21af467947857c1c --revision subject=bb7b46ee27e5c67cf1fc5e7b8054f4ad9fdb6b0c --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-t3-040-hosting-evidence-2026-12-04 --revision site=350433358f1e5de4b4acf2f2ecce0b4e9d53bd8f --revision subject=bb7b46ee27e5c67cf1fc5e7b8054f4ad9fdb6b0c --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 93035baf023c5ae6a2a031df21af467947857c1c
+          ref: 350433358f1e5de4b4acf2f2ecce0b4e9d53bd8f
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 58758b4ce9a24277fbb72e94d0693d68ef4a15c3
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = b323b2b0e9e91285fe3f85008a6bf8f153a332ae
           test "$(git -C private-subject rev-parse HEAD)" = "$SUBJECT_PIN"
           test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = ded92d914793bde42854cbadc0d7b1973888182c
           for p in src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/lib/control-characters.ts src/lib/__tests__/pixel-artwork-frame.test.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts; do
@@ -294,6 +294,7 @@ jobs:
           for gate in check:htaccess check:public-boundary check:no-localhost check:assets check:external-assets check:no-hop-ext check:final-runtime; do
             if npm run "$gate" > "$RUNNER_TEMP/hop-dist-gate.log" 2>&1; then echo "$gate=PASS"; else echo "$gate=FAIL"; failures=1; fi
             if [ "$gate" = check:no-localhost ]; then
+              cp "$RUNNER_TEMP/hop-dist-gate.log" "$RUNNER_TEMP/hop-local-address-private.log"
               grep '^D09_LOCAL_ADDRESS_AUDIT=' "$RUNNER_TEMP/hop-dist-gate.log" || true
               python3 - "$RUNNER_TEMP/hop-dist-gate.log" <<'PY'
           import re,sys,json,hashlib,pathlib
@@ -386,6 +387,9 @@ jobs:
           else
             printf '%s\n' '[]' > "$stage/browser-diagnostics.json"
           fi
+          if test -f "$RUNNER_TEMP/hop-local-address-private.log"; then
+            cp "$RUNNER_TEMP/hop-local-address-private.log" "$stage/local-address.log"
+          fi
           if (cd private-site && npm run package:d09:hosting -- --output "$stage/candidate" > "$RUNNER_TEMP/hop-diagnostic-zip.log" 2>&1); then
             echo D09_DIAGNOSTIC_CANDIDATE=STRUCTURE_PASS_NOT_RELEASED
           else
@@ -400,6 +404,9 @@ jobs:
           with zipfile.ZipFile(archive,"x",compression=zipfile.ZIP_DEFLATED,compresslevel=3) as out:
               out.writestr("receipt.json",json.dumps(receipt,separators=(",",":")))
               out.write(stage/"browser-diagnostics.json","browser-diagnostics.json")
+              local_log=stage/"local-address.log"
+              if local_log.is_file():
+                  out.write(local_log,"local-address.log")
               candidate=stage/"candidate"
               if candidate.is_dir():
                   entries=sorted(candidate.iterdir())
