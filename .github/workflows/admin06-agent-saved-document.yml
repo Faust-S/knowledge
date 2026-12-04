@@ -1,0 +1,54 @@
+name: Original Agent approved historical company document source
+on:
+  push:
+    branches: ['ci/once/admin06-agent-saved-document/05e4efe356d68b709d5c9c6e636d9d3b24dce546']
+    paths: ['.github/ci-requests/admin06-agent-saved-document.json']
+permissions:
+  contents: read
+jobs:
+  agent-source:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify exact qualification request
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$GITHUB_REF" = refs/heads/ci/once/admin06-agent-saved-document/05e4efe356d68b709d5c9c6e636d9d3b24dce546
+          test "$(git rev-parse HEAD^)" = 7da7085f78b7ca927daebb13311c3401090b74fb
+          python -c 'import json; q=json.load(open(".github/ci-requests/admin06-agent-saved-document.json")); assert q=={"agent":"05e4efe356d68b709d5c9c6e636d9d3b24dce546","publish":False}'
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-personal-agent
+          ref: '05e4efe356d68b709d5c9c6e636d9d3b24dce546'
+          path: private-agent
+          token: ${{ secrets.AGENT || secrets.DOMEN || secrets.T3 }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Qualify exact Agent source without publishing private logs
+        working-directory: private-agent
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 05e4efe356d68b709d5c9c6e636d9d3b24dce546
+          python -m pip install -r requirements.txt > "$RUNNER_TEMP/admin06-agent-private-deps.log" 2>&1
+          python -m py_compile runtime/daily_driver_engine.py runtime/t3_original_result_owner.py runtime/t3_original_employee_port.py
+          node --check runtime/t3_original_employee_worker.mjs > "$RUNNER_TEMP/admin06-agent-private-syntax.log" 2>&1
+          set +e
+          python -m unittest tests.test_agent06_company_original_core_result tests.test_agent06_corporate_t3_employee tests.test_agent06_original_t3_result_owner tests.test_t3_result_projection > "$RUNNER_TEMP/admin06-agent-private-tests.log" 2>&1
+          status=$?
+          set -e
+          grep -E '^Ran [0-9]+ tests? in [0-9.]+s$|^OK( \(skipped=[0-9]+\))?$|^FAILED \([A-Za-z0-9=, ]+\)$' "$RUNNER_TEMP/admin06-agent-private-tests.log" || true
+          rm -f "$RUNNER_TEMP/admin06-agent-private-"*.log
+          test "$status" = 0
+          echo ADMIN06_AGENT_SAVED_DOCUMENT_SOURCE=PASS
