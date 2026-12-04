@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 original T3 0.4.1 integration qualification
+name: D09 HOP 0.4.2 mixed artistic refinement regression
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -16,8 +16,8 @@ jobs:
     timeout-minutes: 75
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 56acffd82064ae8b5336feab9400ff5770794a10
-      SUBJECT_PIN: bb7b46ee27e5c67cf1fc5e7b8054f4ad9fdb6b0c
+      SITE_PIN: 1113d11c9174f2df62f3f65798b20e3755cee4c4
+      SUBJECT_PIN: 0a5805afa51655dc03402ff17bd8dce189a48bf1
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -27,12 +27,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-t3-041-integration-2026-12-04 --revision site=56acffd82064ae8b5336feab9400ff5770794a10 --revision subject=bb7b46ee27e5c67cf1fc5e7b8054f4ad9fdb6b0c --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-mixed-artistic-refinements-2026-12-04 --revision site=1113d11c9174f2df62f3f65798b20e3755cee4c4 --revision subject=0a5805afa51655dc03402ff17bd8dce189a48bf1 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 56acffd82064ae8b5336feab9400ff5770794a10
+          ref: 1113d11c9174f2df62f3f65798b20e3755cee4c4
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -41,7 +41,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop
-          ref: bb7b46ee27e5c67cf1fc5e7b8054f4ad9fdb6b0c
+          ref: 0a5805afa51655dc03402ff17bd8dce189a48bf1
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -51,13 +51,15 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = cd520d7ad0e6da62c86f184fcbf4ca2bdb7d2104
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 1946e2d016a62ddfe157c06e4732c9dc0d5dec19
           test "$(git -C private-subject rev-parse HEAD)" = "$SUBJECT_PIN"
-          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = ded92d914793bde42854cbadc0d7b1973888182c
-          for p in src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/lib/control-characters.ts src/lib/__tests__/pixel-artwork-frame.test.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts; do
+          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = fe34e4821cc3764b4c8518955865d2a20da25305
+          for p in src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/lib/control-characters.ts src/lib/__tests__/pixel-artwork-frame.test.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts; do
             cmp -s "private-site/$p" "private-subject/$p" || { echo D09_EDITORIAL_PARITY=FAIL; exit 1; }
           done
-          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 3c41503d85a692feb8501997ea99f11e138059df
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 99adc9eb1d84c8534b4b41a30de933ed5f0103dd
+          cmp -s private-site/public/assets/hop-assistant-skills.json private-subject/models/assistant-skills.json
+          node --input-type=module -e 'import assert from "node:assert/strict";import {readFileSync} from "node:fs";const p=JSON.parse(readFileSync("private-site/runtime/t3-platform/0.4.1/release.json"));assert.equal(p.sourceCommit,"d055952b2fb56371dcf36559187d2afb9b70db89");assert.equal(p.skills.sourceCommit,process.env.SUBJECT_PIN);assert.equal(p.skills.blob,"99adc9eb1d84c8534b4b41a30de933ed5f0103dd");'
           echo D09_EDITORIAL_PARITY=PASS
       - uses: actions/setup-node@v4
         with:
@@ -77,51 +79,6 @@ jobs:
           assert.ok(!existsSync("node_modules/@standard-schema/utils"));
           console.log("D09_DIRECT_DEPENDENCIES="+JSON.stringify({count:Object.keys(pkg.dependencies).length,removedDirect:3,removedInstalled:2}));
           JS
-      - name: Source inventory and dependency security
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -uo pipefail
-          if npm run pretypecheck > "$RUNNER_TEMP/hop-projection.log" 2>&1; then echo D09_PROJECTION=PASS; else echo D09_PROJECTION=FAIL; exit 1; fi
-          D09_RELEASE_AUDIT_REPORT="$RUNNER_TEMP/hop-source-audit.json" node scripts/audit-d09-release.mjs source > "$RUNNER_TEMP/hop-source-audit.log" 2>&1 || touch "$RUNNER_TEMP/hop-source-failure"
-          grep '^D09_RELEASE_SOURCE_AUDIT=' "$RUNNER_TEMP/hop-source-audit.log" || touch "$RUNNER_TEMP/hop-source-failure"
-          python3 - "$RUNNER_TEMP/hop-source-audit.json" <<'PY' || touch "$RUNNER_TEMP/hop-source-failure"
-          import sys,json
-          d=json.load(open(sys.argv[1]))
-          for f in d["findings"]:
-              if f["kind"] in ("dependency-usage","dependency-review-candidate","unresolved-static-candidate"):print("D09_SOURCE_CANDIDATE="+json.dumps(f,separators=(",",":")))
-          PY
-          for kind in production all; do
-            flags=()
-            if [ "$kind" = production ]; then flags+=(--omit=dev); fi
-            npm audit "${flags[@]}" --json > "$RUNNER_TEMP/hop-audit-$kind.json" 2>"$RUNNER_TEMP/hop-audit-$kind.log" || true
-          done
-          python3 - "$RUNNER_TEMP" <<'PY'
-          import json,sys,pathlib
-          for kind in ("production","all"):
-              try:
-                  data=json.loads((pathlib.Path(sys.argv[1])/("hop-audit-"+kind+".json")).read_text())
-                  severity=data["metadata"]["vulnerabilities"]
-                  packages={k:v.get("severity") for k,v in data.get("vulnerabilities",{}).items()}
-                  print("D09_DEPENDENCY_AUDIT="+json.dumps({"kind":kind,"severity":severity,"packages":packages},separators=(",",":")))
-                  if severity["total"]: (pathlib.Path(sys.argv[1])/"hop-security-failure").touch()
-              except (KeyError,ValueError,OSError):
-                  print("D09_DEPENDENCY_AUDIT_UNAVAILABLE="+kind)
-                  (pathlib.Path(sys.argv[1])/"hop-security-failure").touch()
-          PY
-          for gate in check:lockfile check:architecture check:sdk-boundaries check:ui-tx-boundaries check:duplicate-testids check:workspace-dead-code check:product-modules check:regression-invariants; do
-            if npm run "$gate" > "$RUNNER_TEMP/hop-source-gate.log" 2>&1; then echo "$gate=PASS"; else echo "$gate=FAIL"; touch "$RUNNER_TEMP/hop-source-failure"; fi
-          done
-          if npx --no-install eslint . --format json -o "$RUNNER_TEMP/hop-lint.json" > "$RUNNER_TEMP/hop-lint.log" 2>&1; then echo D09_LINT=PASS; else echo D09_LINT=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
-          python3 - "$RUNNER_TEMP/hop-lint.json" <<'PY'
-          import json,sys,collections
-          try:
-              data=json.load(open(sys.argv[1]))
-              rules=collections.Counter((m.get("ruleId") or "parser") for f in data for m in f.get("messages",[]) if m.get("severity")==2)
-              print("D09_LINT_WARNING_RULES="+json.dumps(dict(collections.Counter((m.get("ruleId") or "parser") for f in data for m in f.get("messages",[]) if m.get("severity")==1)),separators=(",",":")))
-              print("D09_LINT_SUMMARY="+json.dumps({"files":len(data),"errors":sum(f["errorCount"] for f in data),"warnings":sum(f["warningCount"] for f in data),"rules":dict(rules)},separators=(",",":")))
-          except (ValueError,OSError): print("D09_LINT_REPORT=UNAVAILABLE")
-          PY
       - name: Typecheck and complete regression
         working-directory: private-site
         shell: bash
@@ -137,7 +94,7 @@ jobs:
           PY
             exit 1
           fi
-          npm test -- src/__tests__/prerender-origin.test.ts src/__tests__/dist-local-addresses.test.ts src/lib/__tests__/use-context-identity.test.tsx src/components/workspace/__tests__/ProjectSettingsPanel.session.test.tsx src/components/workspace/__tests__/SceneSettingsPanel.entry.test.tsx src/components/workspace/__tests__/ActionsInspector.pixel-reaction.test.tsx src/__tests__/central-hop-invariants.test.ts src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-targeted.json" > "$RUNNER_TEMP/hop-targeted.log" 2>&1 || touch "$RUNNER_TEMP/hop-source-failure"
+          npm test -- src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/lib/__tests__/pixel-painting-improvement-trial.test.ts src/lib/__tests__/pixel-painting-alternatives.test.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/components/hop/__tests__/PixelCompositionStudio.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-targeted.json" > "$RUNNER_TEMP/hop-targeted.log" 2>&1 || touch "$RUNNER_TEMP/hop-source-failure"
           python3 - "$RUNNER_TEMP/hop-targeted.json" <<'PY' || touch "$RUNNER_TEMP/hop-source-failure"
           import json,sys,os
           d=json.load(open(sys.argv[1]))
@@ -163,15 +120,6 @@ jobs:
           PY
           if npm run test:d09 > "$RUNNER_TEMP/hop-contract.log" 2>&1; then echo D09_NATIVE_CONTRACT=PASS; else echo D09_NATIVE_CONTRACT=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
           grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/hop-contract.log" | tail -8 || true
-      - name: Checkout exact original public T3 Core
-        uses: actions/checkout@v4
-        with:
-          repository: Faust-S/knowledge
-          ref: d055952b2fb56371dcf36559187d2afb9b70db89
-          path: original-core
-          sparse-checkout: packages/t3-core
-          persist-credentials: false
-          show-progress: false
       - name: Checkout exact original assistant
         uses: actions/checkout@v4
         with:
@@ -182,133 +130,25 @@ jobs:
           sparse-checkout: browser-local-inference/domain-assistant
           persist-credentials: false
           show-progress: false
-      - name: Retrieve qualified public platform inputs
-        uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          repository: Faust-S/knowledge
-          run-id: 47304096596
-          name: iwxa-t3-041-stable-release-ready
-          path: ${{ runner.temp }}/hop-platform
-      - name: Prepare original T3 and build all six native works
+      - name: Verify updated artistic plan with the original assistant protocol
         working-directory: private-site
         shell: bash
         run: |
           set -euo pipefail
-          export D09_T3_CORE_SOURCE="$GITHUB_WORKSPACE/original-core/packages/t3-core"
-          export D09_T3_ASSISTANT_SOURCE="$GITHUB_WORKSPACE/private-assistant"
-          export D09_T3_PLATFORM_ARCHIVE="$RUNNER_TEMP/hop-platform/platform-inputs.zip"
-          export D09_ORIGIN=https://hop.iwxa.ru
-          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium || true)"
-          echo "26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172  $D09_T3_PLATFORM_ARCHIVE" | sha256sum -c --status
-          if npm run t3:prepare > "$RUNNER_TEMP/hop-prepare.log" 2>&1; then echo D09_T3_PREPARE=PASS; else
-            echo D09_T3_PREPARE=FAIL
-            grep -oE 'D09_T3_PREPARE_PHASE_[A-Z_]+=FAIL|D09_T3_[A-Z_]{3,80}' "$RUNNER_TEMP/hop-prepare.log" | sort -u | tail -12 || true
-            exit 1
-          fi
-          if npm run build -- --verify-public-stage > "$RUNNER_TEMP/hop-final-build.log" 2>&1; then echo D09_FINAL_BUILD=PASS; echo D09_PUBLIC_STAGE_VERIFY=PASS; else
-            echo D09_FINAL_BUILD=FAIL
-            grep -E '^D09_PRERENDER_URLS=|^D09_PUBLIC_STAGE_VERIFY=|^\[runtime\] done\.|^\[hydration\] done\.' "$RUNNER_TEMP/hop-final-build.log" || true
-            python3 - "$RUNNER_TEMP/hop-final-build.log" <<'PY'
-          import sys,re,json
-          for line in open(sys.argv[1]):
-              m=re.match(r"\[(prerender|hydration|runtime):fail\]\s+(/[^\s:]*)",line)
-              if m:print("D09_PUBLIC_RUNTIME_FAILURE="+json.dumps({"gate":m[1],"route":m[2]},separators=(",",":")))
-          PY
-            grep -oE 'D09_FULL_BUILD_[A-Z_]{3,100}|D09_T3_[A-Z_]{3,80}' "$RUNNER_TEMP/hop-final-build.log" | sort -u | tail -15 || true
-            exit 1
-          fi
-          test -f dist/workspace/index.html
-          test -f dist/workspace/exchange/index.html
-          test -f dist/workspace/lifecycle/index.html
-          test -f dist/featured-works/library.json
-          grep -E '^D09_FEATURED_LIBRARY=|^D09_T3_ONE_DIST=|^D09_PRERENDER_URLS=|^D09_PUBLIC_STAGE_VERIFY=|^\[runtime\] done\.|^\[hydration\] done\.' "$RUNNER_TEMP/hop-final-build.log" || true
-          python3 - "$RUNNER_TEMP/hop-final-build.log" <<'PY'
-          import json,sys
-          lines=[json.loads(x.split(" ",1)[1]) for x in open(sys.argv[1]) if x.startswith("D09_FULL_WORK_IWXA ")]
-          assert len(lines)==6
-          assert sum(d["scenes"] for d in lines)==322
-          for d in lines:
-            print("D09_ARCHIVE_SUMMARY="+json.dumps({k:d[k] for k in ("id","scenes","events","archiveBytes","constructionMs","nativeCycleMs","elapsedMs") if k in d},separators=(",",":")))
-          PY
-      - name: Validate navigation of the final integrated product
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -uo pipefail
-          failures=0
-          for gate in check:links check:seo check:public-claims check:consumer-ux check:landing-bundle-boundary check:d09:hosting-dist; do
-            if npm run "$gate" > "$RUNNER_TEMP/hop-gate.log" 2>&1; then echo "$gate=PASS"; else
-              echo "$gate=FAIL"; failures=1
-            fi
-            if [ "$gate" = check:links ]; then
-              grep -E '^\[check:links\] pages=[0-9]+ required=[0-9]+ local=[0-9]+ anchors=[0-9]+ launch=[0-9]+ external_not_probed=[0-9]+ host_browser_required=[0-9]+ ignored=[0-9]+ failed=[0-9]+$' "$RUNNER_TEMP/hop-gate.log" || true
-              python3 - "$RUNNER_TEMP/hop-gate.log" <<'PY'
-          import sys,re,json,collections
-          groups=collections.Counter()
-          for line in open(sys.argv[1]):
-              if not line.startswith("[check:links] ") or " -> " not in line: continue
-              reason=line.split(" -> ",1)[1].strip()
-              label="missing_physical_entry" if reason=="missing physical entry" else "missing_file" if reason.startswith("missing ") and not reason.startswith("missing fragment") else "missing_fragment" if reason.startswith("missing fragment") else "invalid_target"
-              groups[label]+=1
-          print("D09_LINK_FAILURE_CLASSES="+json.dumps(groups,separators=(",",":")))
-          PY
-            fi
-          done
-          exit "$failures"
-      - name: Measure emitted bundle and inspect complete distribution
-        id: final_checks
-        env:
-          D09_PRIVATE_RUNTIME_DIAGNOSTICS: ${{ runner.temp }}/hop-browser-diagnostics.json
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -uo pipefail
-          failures=0
-          node scripts/audit-d09-release.mjs dist > "$RUNNER_TEMP/hop-dist-audit.log" 2>&1 || failures=1
-          grep '^D09_RELEASE_DIST_AUDIT=' "$RUNNER_TEMP/hop-dist-audit.log" || failures=1
-          node --input-type=module <<'JS' || failures=1
+          if node --input-type=module > "$RUNNER_TEMP/hop-guidance.log" 2>&1 <<'JS'
           import {readFileSync} from "node:fs";
+          import {pathToFileURL} from "node:url";
           import {resolve} from "node:path";
-          import {inspectLandingBundleBoundary} from "./scripts/lib/landing-bundle-boundary.mjs";
-          import {parse} from "node-html-parser";
-          const audit=(root)=>{
-            const receipt=JSON.parse(readFileSync(resolve(root,".native-build/release-audit/public.json"),"utf8"));
-            const html=parse(readFileSync(resolve(root,"dist/index.html"),"utf8"));
-            const seeds=[...new Set([...html.querySelectorAll('script[type="module"][src],link[rel="modulepreload"][href]')].map(e=>e.getAttribute("src")??e.getAttribute("href")??"").filter(s=>s.startsWith("/assets/")&&s.endsWith(".js")).map(s=>s.slice(1)))];
-            return inspectLandingBundleBoundary(receipt,seeds,file=>readFileSync(resolve(root,"dist",file)));
-          };
-          const after=audit(".");
-          console.log("D09_LANDING_MODERNIZED="+JSON.stringify({after,baselineGzipBytes:368590,previousGzipBytes:244435,savedGzipBytes:368590-after.gzipBytes}));
-          if(after.gzipBytes>=368590||after.fullStoryModules)process.exitCode=1;
+          import {verifyAssistantGuidance} from "./scripts/d09-assistant-guidance-check.mjs";
+          const original=await import(pathToFileURL(resolve("../private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs")).href);
+          const pack=original.validateSkillPack(JSON.parse(readFileSync("public/assets/hop-assistant-skills.json","utf8")));
+          console.log("D09_ARTISTIC_GUIDANCE="+JSON.stringify(verifyAssistantGuidance(original,pack)));
           JS
-          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium || true)"
-          for gate in check:htaccess check:public-boundary check:no-localhost check:assets check:external-assets check:no-hop-ext check:final-runtime; do
-            if npm run "$gate" > "$RUNNER_TEMP/hop-dist-gate.log" 2>&1; then echo "$gate=PASS"; else echo "$gate=FAIL"; failures=1; fi
-            if [ "$gate" = check:no-localhost ]; then
-              cp "$RUNNER_TEMP/hop-dist-gate.log" "$RUNNER_TEMP/hop-local-address-private.log"
-              grep '^D09_LOCAL_ADDRESS_AUDIT=' "$RUNNER_TEMP/hop-dist-gate.log" || true
-              python3 - "$RUNNER_TEMP/hop-dist-gate.log" <<'PY'
-          import re,sys,json,hashlib,pathlib
-          for line in open(sys.argv[1]):
-              m=re.match(r'\[check:no-localhost\] ([^:]+): found "([^"]+)" \((\d+)x\)',line)
-              if not m:continue
-              path=pathlib.Path("dist")/m[1]
-              if path.is_file() and path.resolve().is_relative_to(pathlib.Path("dist").resolve()):
-                  data=path.read_bytes()
-                  text=data.decode("utf-8",errors="replace")
-                  absolute=len(re.findall(r"(?:https?|wss?)://(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?=[:/?#\s\"']|$)",text,re.I))
-                  print("D09_LOCAL_ADDRESS_FINDING="+json.dumps({"path":m[1],"label":m[2],"count":int(m[3]),"absoluteLoopbackURLs":absolute,"sha256":hashlib.sha256(data).hexdigest()},separators=(",",":")))
-          PY
-            fi
-            if [ "$gate" = check:final-runtime ]; then
-              grep -E '^D09_FINAL_(ROUTE_(PASS|FAIL)|PRE_FAIL|RUNTIME)=' "$RUNNER_TEMP/hop-dist-gate.log" || true
-            fi
-          done
-          for flag in "$RUNNER_TEMP/hop-source-failure" "$RUNNER_TEMP/hop-security-failure"; do
-            if test -f "$flag"; then failures=1; fi
-          done
-          exit "$failures"
+          then grep '^D09_ARTISTIC_GUIDANCE=' "$RUNNER_TEMP/hop-guidance.log" || touch "$RUNNER_TEMP/hop-source-failure"
+          else echo D09_ARTISTIC_GUIDANCE=FAIL; touch "$RUNNER_TEMP/hop-source-failure"
+          fi
+          if npx --no-install eslint src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/components/hop/PaintingDetailSequencePanel.tsx src/components/hop/PaintingAlternativesPanel.tsx src/components/hop/PaintingColorGradePanel.tsx src/components/hop/PaintingPlacementPanel.tsx src/components/hop/CompositionRefinementPanel.tsx src/components/hop/CompositionCritiquePanel.tsx src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/components/hop/__tests__/PixelCompositionStudio.test.tsx > "$RUNNER_TEMP/hop-artistic-lint.log" 2>&1; then echo D09_ARTISTIC_LINT=PASS; else echo D09_ARTISTIC_LINT=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
+          test ! -f "$RUNNER_TEMP/hop-source-failure"
       - name: Remove private working data
         if: always()
         shell: bash
