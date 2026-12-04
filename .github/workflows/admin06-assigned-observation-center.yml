@@ -1,0 +1,72 @@
+name: Admin Center signed assigned observation interface and native boundary
+on:
+  push:
+    branches: ['ci/once/admin06-assigned-observation-center/34237c5ecd40d886d407887a5bfc3261564fb77e']
+    paths: ['.github/ci-requests/admin06-assigned-observation-center.json']
+permissions:
+  contents: read
+jobs:
+  center:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: request
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check exact one-shot request
+        shell: bash
+        working-directory: request
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$GITHUB_REF" = refs/heads/ci/once/admin06-assigned-observation-center/34237c5ecd40d886d407887a5bfc3261564fb77e
+          test "$(git rev-parse HEAD^)" = 3d53d2b95124bb35f18fe7633f3e0198672d97e5
+          python -c 'import json; q=json.load(open(".github/ci-requests/admin06-assigned-observation-center.json")); assert q=={"center":"34237c5ecd40d886d407887a5bfc3261564fb77e","publish":False}'
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: '34237c5ecd40d886d407887a5bfc3261564fb77e'
+          path: center
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Atlas
+          ref: 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'
+          path: center/vendor/atlas
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Br-test
+          ref: '7cfb17870042cac824644140b7f0a587e244a20e'
+          path: center/vendor/brtest
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Build exact Center source
+        shell: bash
+        working-directory: center
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 34237c5ecd40d886d407887a5bfc3261564fb77e
+          npm install --no-audit --no-fund
+          npm run build
+      - name: Existing Center source regression
+        if: matrix.os == 'ubuntu-latest'
+        working-directory: center
+        run: npm test
+      - uses: dtolnay/rust-toolchain@stable
+        if: matrix.os == 'windows-2022'
+      - name: Native query boundary tests
+        if: matrix.os == 'windows-2022'
+        working-directory: center
+        run: cargo test --manifest-path src-tauri/Cargo.toml --bin iwxa-admin-center management_ -- --nocapture
