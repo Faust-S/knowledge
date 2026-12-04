@@ -1,4 +1,4 @@
-name: D09 HOP corrected site theme hosting release
+name: D09 HOP 0.4.2 original T3 0.4.1 integration qualification
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 75
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 4303aaad325e1bbd62e930384dd9b7aae6a3f542
+      SITE_PIN: 56acffd82064ae8b5336feab9400ff5770794a10
       SUBJECT_PIN: bb7b46ee27e5c67cf1fc5e7b8054f4ad9fdb6b0c
     steps:
       - name: Checkout public request guard
@@ -27,12 +27,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-t3-040-hosting-theme-fix-2026-12-04 --revision site=4303aaad325e1bbd62e930384dd9b7aae6a3f542 --revision subject=bb7b46ee27e5c67cf1fc5e7b8054f4ad9fdb6b0c --revision platform=55bce290ae6ae46504ce3952112d9ec80792b2a3 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-t3-041-integration-2026-12-04 --revision site=56acffd82064ae8b5336feab9400ff5770794a10 --revision subject=bb7b46ee27e5c67cf1fc5e7b8054f4ad9fdb6b0c --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 4303aaad325e1bbd62e930384dd9b7aae6a3f542
+          ref: 56acffd82064ae8b5336feab9400ff5770794a10
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = df80dd377f58d8cbcd9f730a67fea57265c404f3
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = cd520d7ad0e6da62c86f184fcbf4ca2bdb7d2104
           test "$(git -C private-subject rev-parse HEAD)" = "$SUBJECT_PIN"
           test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = ded92d914793bde42854cbadc0d7b1973888182c
           for p in src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/lib/control-characters.ts src/lib/__tests__/pixel-artwork-frame.test.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts; do
@@ -62,14 +62,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Verify established sealed ZIP transport
-        working-directory: ci-harness
-        shell: bash
-        run: |
-          set -eu
-          test "$(git rev-parse HEAD:tools/ci/sealed-release-zip.mjs)" = 7cb21b714ce42caea90de71f9db76c26778070e0
-          test "$(git rev-parse HEAD:tools/ci/sealed-release-zip.test.mjs)" = 9a72459fa9dae4c172602eaff3cf68eec836d1ba
-          node --test tools/ci/sealed-release-zip.test.mjs
       - name: Install pinned dependencies
         working-directory: private-site
         shell: bash
@@ -175,7 +167,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
-          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
+          ref: d055952b2fb56371dcf36559187d2afb9b70db89
           path: original-core
           sparse-checkout: packages/t3-core
           persist-credentials: false
@@ -195,8 +187,8 @@ jobs:
         with:
           github-token: ${{ github.token }}
           repository: Faust-S/knowledge
-          run-id: 46173118526
-          name: iwxa-t3-platform-inputs-0.4.0-55bce290ae6ae46504ce3952112d9ec80792b2a3
+          run-id: 47304096596
+          name: iwxa-t3-041-stable-release-ready
           path: ${{ runner.temp }}/hop-platform
       - name: Prepare original T3 and build all six native works
         working-directory: private-site
@@ -208,7 +200,7 @@ jobs:
           export D09_T3_PLATFORM_ARCHIVE="$RUNNER_TEMP/hop-platform/platform-inputs.zip"
           export D09_ORIGIN=https://hop.iwxa.ru
           export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium || true)"
-          echo "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964  $D09_T3_PLATFORM_ARCHIVE" | sha256sum -c --status
+          echo "26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172  $D09_T3_PLATFORM_ARCHIVE" | sha256sum -c --status
           if npm run t3:prepare > "$RUNNER_TEMP/hop-prepare.log" 2>&1; then echo D09_T3_PREPARE=PASS; else
             echo D09_T3_PREPARE=FAIL
             grep -oE 'D09_T3_PREPARE_PHASE_[A-Z_]+=FAIL|D09_T3_[A-Z_]{3,80}' "$RUNNER_TEMP/hop-prepare.log" | sort -u | tail -12 || true
@@ -317,122 +309,6 @@ jobs:
             if test -f "$flag"; then failures=1; fi
           done
           exit "$failures"
-      - name: Package the verified final distribution
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -eu
-          output="$RUNNER_TEMP/hop-hosting-candidate"
-          if npm run package:d09:hosting -- --output "$output" > "$RUNNER_TEMP/hop-zip.log" 2>&1; then
-            node --input-type=module - "$output" <<'JS'
-          import assert from "node:assert/strict";
-          import {readdirSync,readFileSync,statSync} from "node:fs";
-          import {join} from "node:path";
-          import {createHash} from "node:crypto";
-          const dir=process.argv[2],names=readdirSync(dir);
-          const zips=names.filter(name=>name.endsWith(".zip"));
-          assert.equal(zips.length,1);
-          const name=zips[0],zip=join(dir,name),r=JSON.parse(readFileSync(zip+".json","utf8"));
-          assert.equal(r.status,"D09_HOSTING_ZIP_ROUNDTRIP_PASS");
-          assert.equal(r.siteCommit,process.env.SITE_PIN);
-          assert.equal(r.report.status,"D09_HOSTING_DIST_STRUCTURE_PASS");
-          assert.equal(r.report.platform,"T3");
-          assert.equal(r.report.origin,"https://hop.iwxa.ru");
-          assert.equal(r.report.featuredLibrary.works,6);
-          assert.equal(r.report.featuredLibrary.scenes,322);
-          assert.equal(r.archiveBytes,statSync(zip).size);
-          assert.equal(r.archiveSha256,createHash("sha256").update(readFileSync(zip)).digest("hex"));
-          console.log("D09_HOSTING_ZIP="+JSON.stringify({status:r.status,site:r.siteCommit,archive:r.archive,bytes:r.archiveBytes,sha256:r.archiveSha256,files:r.report.files,uncompressedBytes:r.report.bytes,inventorySha256:r.report.inventorySha256,pages:r.report.offline.pages,works:r.report.featuredLibrary.works,scenes:r.report.featuredLibrary.scenes}));
-          JS
-          else
-            echo D09_HOSTING_ZIP=FAIL
-            grep -oE 'D09_[A-Z0-9_]{3,100}|ERR_[A-Z0-9_]{3,100}' "$RUNNER_TEMP/hop-zip.log" | sort -u | tail -15 || true
-            exit 1
-          fi
-      - name: Seal hosting ZIP for the one-time recipient
-        env:
-          D09_TRANSIT_PUBLIC_KEY: 'MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA6hTvC9p/RXXVXzMXbA4Da/deV1vKGZDg30Z4ElUAHPV/769aeVw6UzTl1fylCrtw2b3e46LsjuReKB1zHMfdO7nWaWDURp15bUHhLneBgbaLDlBY/mohz2/RcdbHXEtzbbjpxn0ygAbjaJbhXu+awCgg5PT4fp1L2UzxKtJJ72t4+a9IEw1hCxC2u2e2HcWHLftuhcHz13Khv7ZLVSsh+6+VIMAVMAGLnNArARiBz9EdulU6mleGpWDI4LgyqoxYM5JtQu3PCYJTwn4ZVzQPwQ5P0J9+/QMUXcohVJSybfvMUUoPDtr35mTWIqfdhat5NmU2O6unABXjoPVJPOxnvOv1Ycbp+1j6WAAMCGhQk+v72tdIYr91cWuOrEszYse/6ljo2ScNjrz3sZ7jatAwSkNZMWS1bQFp9PbeaPPZTJTzTXT2Pb8MmA/Z8/nw5oW5IMCbolyaMpmgARhoJVJd/nzQtulnfDNs2h/NmTjeX77oHRD45qaJVvdQOOpg2QAVAgMBAAE='
-        shell: bash
-        run: |
-          set -eu
-          set -- "$RUNNER_TEMP/hop-hosting-candidate/"*.zip
-          test "$#" -eq 1
-          test -f "$1"
-          node ci-harness/tools/ci/sealed-release-zip.mjs seal "$1" "$RUNNER_TEMP/hop-sealed-handoff" "$SITE_PIN" "$GITHUB_RUN_ID" "$D09_TRANSIT_PUBLIC_KEY"
-          test -f "$RUNNER_TEMP/hop-sealed-handoff/header.json"
-          test -f "$RUNNER_TEMP/hop-sealed-handoff/payload.bin"
-      - name: Retain authenticated ciphertext only
-        uses: actions/upload-artifact@v4
-        with:
-          name: d09-hop-sealed-hosting-${{ github.run_id }}
-          path: |
-            ${{ runner.temp }}/hop-sealed-handoff/header.json
-            ${{ runner.temp }}/hop-sealed-handoff/payload.bin
-          if-no-files-found: error
-          retention-days: 1
-          compression-level: 0
-      - name: Record sealed delivery
-        run: echo D09_SEALED_DELIVERY=PASS
-      - name: Preserve exact failed browser evidence and inspected candidate privately
-        if: ${{ failure() && steps.final_checks.outcome == 'failure' }}
-        env:
-          D09_TRANSIT_PUBLIC_KEY: 'MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA6hTvC9p/RXXVXzMXbA4Da/deV1vKGZDg30Z4ElUAHPV/769aeVw6UzTl1fylCrtw2b3e46LsjuReKB1zHMfdO7nWaWDURp15bUHhLneBgbaLDlBY/mohz2/RcdbHXEtzbbjpxn0ygAbjaJbhXu+awCgg5PT4fp1L2UzxKtJJ72t4+a9IEw1hCxC2u2e2HcWHLftuhcHz13Khv7ZLVSsh+6+VIMAVMAGLnNArARiBz9EdulU6mleGpWDI4LgyqoxYM5JtQu3PCYJTwn4ZVzQPwQ5P0J9+/QMUXcohVJSybfvMUUoPDtr35mTWIqfdhat5NmU2O6unABXjoPVJPOxnvOv1Ycbp+1j6WAAMCGhQk+v72tdIYr91cWuOrEszYse/6ljo2ScNjrz3sZ7jatAwSkNZMWS1bQFp9PbeaPPZTJTzTXT2Pb8MmA/Z8/nw5oW5IMCbolyaMpmgARhoJVJd/nzQtulnfDNs2h/NmTjeX77oHRD45qaJVvdQOOpg2QAVAgMBAAE='
-        shell: bash
-        run: |
-          set -eu
-          stage="$RUNNER_TEMP/hop-private-diagnostic"
-          mkdir -m 700 "$stage"
-          if test -f "$RUNNER_TEMP/hop-browser-diagnostics.json"; then
-            cp "$RUNNER_TEMP/hop-browser-diagnostics.json" "$stage/browser-diagnostics.json"
-          else
-            printf '%s\n' '[]' > "$stage/browser-diagnostics.json"
-          fi
-          if test -f "$RUNNER_TEMP/hop-local-address-private.log"; then
-            cp "$RUNNER_TEMP/hop-local-address-private.log" "$stage/local-address.log"
-          fi
-          if (cd private-site && npm run package:d09:hosting -- --output "$stage/candidate" > "$RUNNER_TEMP/hop-diagnostic-zip.log" 2>&1); then
-            echo D09_DIAGNOSTIC_CANDIDATE=STRUCTURE_PASS_NOT_RELEASED
-          else
-            rm -rf "$stage/candidate"
-            echo D09_DIAGNOSTIC_CANDIDATE=UNAVAILABLE
-          fi
-          python3 - "$stage" <<'PY'
-          import hashlib,json,os,pathlib,sys,zipfile
-          stage=pathlib.Path(sys.argv[1])
-          receipt={"schema":"IWXA_HOP_PRIVATE_DIAGNOSTIC/1","site":os.environ["SITE_PIN"],"run":os.environ["GITHUB_RUN_ID"],"status":"NOT_QUALIFIED","deployed":False}
-          archive=stage/"diagnostic.zip"
-          with zipfile.ZipFile(archive,"x",compression=zipfile.ZIP_DEFLATED,compresslevel=3) as out:
-              out.writestr("receipt.json",json.dumps(receipt,separators=(",",":")))
-              out.write(stage/"browser-diagnostics.json","browser-diagnostics.json")
-              local_log=stage/"local-address.log"
-              if local_log.is_file():
-                  out.write(local_log,"local-address.log")
-              candidate=stage/"candidate"
-              if candidate.is_dir():
-                  entries=sorted(candidate.iterdir())
-                  assert len(entries)==3 and sum(x.suffix==".zip" for x in entries)==1
-                  for p in entries:
-                      assert p.is_file() and not p.is_symlink()
-                      out.write(p,"candidate/"+p.name,compress_type=zipfile.ZIP_STORED)
-          with archive.open("rb") as source:
-              digest=hashlib.file_digest(source,"sha256").hexdigest()
-          (stage/"diagnostic.zip.sha256").write_text(digest+"  diagnostic.zip\n")
-          PY
-          node ci-harness/tools/ci/sealed-release-zip.mjs seal "$stage/diagnostic.zip" "$stage/encrypted" "$SITE_PIN" "$GITHUB_RUN_ID" "$D09_TRANSIT_PUBLIC_KEY"
-          test -f "$stage/encrypted/header.json"
-          test -f "$stage/encrypted/payload.bin"
-          echo D09_PRIVATE_DIAGNOSTICS=SEALED_NOT_RELEASED
-      - name: Retain encrypted failure evidence only
-        if: ${{ failure() && steps.final_checks.outcome == 'failure' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: d09-hop-sealed-diagnostic-${{ github.run_id }}
-          path: |
-            ${{ runner.temp }}/hop-private-diagnostic/encrypted/header.json
-            ${{ runner.temp }}/hop-private-diagnostic/encrypted/payload.bin
-          if-no-files-found: error
-          retention-days: 1
-          compression-level: 0
       - name: Remove private working data
         if: always()
         shell: bash
