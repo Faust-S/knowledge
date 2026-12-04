@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 mixed artistic refinement regression
+name: D09 HOP 0.4.2 mixed color placement detail qualification
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -16,8 +16,8 @@ jobs:
     timeout-minutes: 75
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 1113d11c9174f2df62f3f65798b20e3755cee4c4
-      SUBJECT_PIN: 0a5805afa51655dc03402ff17bd8dce189a48bf1
+      SITE_PIN: 35cb104af65d1447019e941805d63c117f92ec3e
+      SUBJECT_PIN: ffe412d62f364d5641cc9297d8b3f0ed794f0412
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -27,12 +27,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-mixed-artistic-refinements-2026-12-04 --revision site=1113d11c9174f2df62f3f65798b20e3755cee4c4 --revision subject=0a5805afa51655dc03402ff17bd8dce189a48bf1 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-mixed-color-placement-detail-2026-12-04 --revision site=35cb104af65d1447019e941805d63c117f92ec3e --revision subject=ffe412d62f364d5641cc9297d8b3f0ed794f0412 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 1113d11c9174f2df62f3f65798b20e3755cee4c4
+          ref: 35cb104af65d1447019e941805d63c117f92ec3e
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -41,7 +41,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop
-          ref: 0a5805afa51655dc03402ff17bd8dce189a48bf1
+          ref: ffe412d62f364d5641cc9297d8b3f0ed794f0412
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -51,15 +51,15 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 1946e2d016a62ddfe157c06e4732c9dc0d5dec19
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = ef9e9e76410fba28b71f79d0f78559f8dc91f833
           test "$(git -C private-subject rev-parse HEAD)" = "$SUBJECT_PIN"
-          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = fe34e4821cc3764b4c8518955865d2a20da25305
-          for p in src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/lib/control-characters.ts src/lib/__tests__/pixel-artwork-frame.test.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts; do
+          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = 03aeeac2bd3fb315f1181cbb86331eba6058b6ec
+          for p in src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/lib/control-characters.ts src/lib/__tests__/pixel-artwork-frame.test.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/lib/pixel-painting-color-grade.ts src/lib/__tests__/pixel-painting-color-grade.test.ts; do
             cmp -s "private-site/$p" "private-subject/$p" || { echo D09_EDITORIAL_PARITY=FAIL; exit 1; }
           done
-          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = 99adc9eb1d84c8534b4b41a30de933ed5f0103dd
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
           cmp -s private-site/public/assets/hop-assistant-skills.json private-subject/models/assistant-skills.json
-          node --input-type=module -e 'import assert from "node:assert/strict";import {readFileSync} from "node:fs";const p=JSON.parse(readFileSync("private-site/runtime/t3-platform/0.4.1/release.json"));assert.equal(p.sourceCommit,"d055952b2fb56371dcf36559187d2afb9b70db89");assert.equal(p.skills.sourceCommit,process.env.SUBJECT_PIN);assert.equal(p.skills.blob,"99adc9eb1d84c8534b4b41a30de933ed5f0103dd");'
+          node --input-type=module -e 'import assert from "node:assert/strict";import {readFileSync} from "node:fs";const p=JSON.parse(readFileSync("private-site/runtime/t3-platform/0.4.1/release.json"));assert.equal(p.sourceCommit,"d055952b2fb56371dcf36559187d2afb9b70db89");assert.equal(p.skills.sourceCommit,process.env.SUBJECT_PIN);assert.equal(p.skills.blob,"ad4927ca6a70e7c227a5b09d1ee645313d46d366");'
           echo D09_EDITORIAL_PARITY=PASS
       - uses: actions/setup-node@v4
         with:
@@ -147,7 +147,7 @@ jobs:
           then grep '^D09_ARTISTIC_GUIDANCE=' "$RUNNER_TEMP/hop-guidance.log" || touch "$RUNNER_TEMP/hop-source-failure"
           else echo D09_ARTISTIC_GUIDANCE=FAIL; touch "$RUNNER_TEMP/hop-source-failure"
           fi
-          if npx --no-install eslint src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/components/hop/PaintingDetailSequencePanel.tsx src/components/hop/PaintingAlternativesPanel.tsx src/components/hop/PaintingColorGradePanel.tsx src/components/hop/PaintingPlacementPanel.tsx src/components/hop/CompositionRefinementPanel.tsx src/components/hop/CompositionCritiquePanel.tsx src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/components/hop/__tests__/PixelCompositionStudio.test.tsx > "$RUNNER_TEMP/hop-artistic-lint.log" 2>&1; then echo D09_ARTISTIC_LINT=PASS; else echo D09_ARTISTIC_LINT=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
+          if npx --no-install eslint src/lib/pixel-painting-color-grade.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/components/hop/PaintingDetailSequencePanel.tsx src/components/hop/PaintingAlternativesPanel.tsx src/components/hop/PaintingColorGradePanel.tsx src/components/hop/PaintingPlacementPanel.tsx src/components/hop/CompositionRefinementPanel.tsx src/components/hop/CompositionCritiquePanel.tsx src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/components/hop/__tests__/PixelCompositionStudio.test.tsx > "$RUNNER_TEMP/hop-artistic-lint.log" 2>&1; then echo D09_ARTISTIC_LINT=PASS; else echo D09_ARTISTIC_LINT=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
           test ! -f "$RUNNER_TEMP/hop-source-failure"
       - name: Remove private working data
         if: always()
