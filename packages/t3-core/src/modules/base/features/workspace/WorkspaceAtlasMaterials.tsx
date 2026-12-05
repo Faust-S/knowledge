@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from "react";
+import {AtlasMaterialResultView,readAtlasMaterialResult} from './AtlasMaterialResultView';
 import type {WorkspaceMethodRoutePort,AtlasAcceptedMaterialRef,AtlasGraphMaterialRef,AtlasMaterialGraph,AtlasMaterialSelection,AtlasMaterialPreview,AtlasMaterialReceipt,AtlasMaterialDraftReceipt,AtlasSavedMaterialPage} from "../../../../t3/workspace-method-route-port.mjs";
 
 const button="min-h-[44px] px-3 py-1.5 rounded border border-slate-700 text-xs";
@@ -120,6 +121,7 @@ export function WorkspaceAtlasMaterials({port,workspaceId,contextEpoch}:Props){
      value.sha256!==selectedSaved.sha256||value.state!=="ALREADY_SAVED"||value.requiresConfirmation!==false))||
     value.currentPlanClaimed!==false||!hex.test(value.candidateDigest)||!value.objectId||
     !["READY_TO_SAVE","ALREADY_SAVED","OUTCOME_UNKNOWN"].includes(value.state))fail();
+   if(value.originalText!==undefined&&!readAtlasMaterialResult(value))fail();
    if(selectedSaved){
     const existing=await writer!.recoverAtlasMaterial(input);
     if(!current())return;
@@ -218,6 +220,7 @@ export function WorkspaceAtlasMaterials({port,workspaceId,contextEpoch}:Props){
   {preview&&<div className="border border-slate-700 rounded p-2 space-y-2">
    <strong>{preview.title}</strong><p>Редакция Atlas: {preview.atlasRevision}</p>
    <p className="text-xs break-all">Квитанция: {preview.receiptId}</p>
+   {preview.originalText!==undefined&&<AtlasMaterialResultView preview={preview}/>}
    {!saved&&!unknown&&preview.state==="READY_TO_SAVE"&&<button type="button" className={button} disabled={busy||!preview.requiresConfirmation} onClick={()=>save(false)}>{port.methodCatalogAvailable===false?"Сохранить в Workspace":"Сохранить в материалы методики"}</button>}
    {!saved&&(unknown||preview.state==="ALREADY_SAVED")&&<button type="button" className={button} disabled={busy} onClick={()=>save(true)}>Проверить сохранённый материал</button>}
   </div>}

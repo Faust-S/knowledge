@@ -235,6 +235,7 @@ export function createTrustedPersonalAtlasMaterialOwner({
    'OUTCOME_UNKNOWN':'READY_TO_SAVE',workspaceId,objectId:p.command.object.object_id,
    title:data.title,receiptId:data.receiptId,sha256:data.sha256,
    atlasRevision:data.atlasRevision,operation:data.operation,candidateDigest:p.digest,
+   originalText:data.attachment.text,
    currentPlanClaimed:false,requiresConfirmation:!seen});
  }
  async function save(raw){
