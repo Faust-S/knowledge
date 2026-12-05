@@ -199,13 +199,7 @@ jobs:
             local name="$1"; shift
             local code=0 log="$RUNNER_TEMP/d06-042-$name.private.log"
             "$@" > "$log" 2>&1 || code=$?
-            grep -E '^D06_T3_LOCAL_STAGE_[A-Z_]+=(PASS|FAIL)        if: always()
-        shell: bash
-        run: |
-          rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original-core" "$RUNNER_TEMP"/d06-042-*.private.* "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-production-host" "$RUNNER_TEMP/d06-fixed-browser"
-          echo D06_042_PRIVATE_UPLOADS=0
-          echo D06_042_PRODUCT_ACCEPTED=false
- "$log" || true
+            grep -E '^D06_T3_LOCAL_STAGE_[A-Z_]+=(PASS|FAIL)$' "$log" || true
             if [ "$code" -ne 0 ]; then echo "D06_042_$name=FAIL"; exit "$code"; fi
             echo "D06_042_$name=PASS"
           }
@@ -216,13 +210,7 @@ jobs:
           stage PRODUCTION_DIST npm run build -- "$host" "$zip"
           stage PUBLICATION node scripts/check-publication.mjs dist
           stage LINKS ./node_modules/.bin/tsx scripts/check-links.ts --integrated-t3
-          grep -E '^\[links\] OK: [0-9]+ local targets; [0-9]+ static anchors; [0-9]+ runtime anchors not statically verified; [0-9]+ external URLs not fetched        if: always()
-        shell: bash
-        run: |
-          rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP"/d06-042-*.private.*
-          echo D06_042_PRIVATE_UPLOADS=0
-          echo D06_042_PRODUCT_ACCEPTED=false
- "$RUNNER_TEMP/d06-042-LINKS.private.log" || true
+          grep -E '^\[links\] OK: [0-9]+ local targets; [0-9]+ static anchors; [0-9]+ runtime anchors not statically verified; [0-9]+ external URLs not fetched$' "$RUNNER_TEMP/d06-042-LINKS.private.log" || true
           node --experimental-strip-types --input-type=module > "$RUNNER_TEMP/d06-042-dist-check.private.log" 2>&1 <<'JS'
           import assert from "node:assert/strict";
           import { readFileSync, existsSync, readdirSync } from "node:fs";
@@ -253,6 +241,6 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP"/d06-042-*.private.*
+          rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original-core" "$RUNNER_TEMP"/d06-042-*.private.* "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-production-host" "$RUNNER_TEMP/d06-fixed-browser"
           echo D06_042_PRIVATE_UPLOADS=0
           echo D06_042_PRODUCT_ACCEPTED=false
