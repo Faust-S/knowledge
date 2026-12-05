@@ -485,7 +485,10 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
      emptyTaskScope=await managerAction('d3ManagementQueueReadback',{readScope:'ASSIGNED_TASKS'});
      assert.equal(emptyTaskScope.status,'CURRENT_LOCAL_READBACK');
      assert.equal(emptyTaskScope.counts.tasks,0);assert.ok(hash(emptyTaskScope.taskScopeDigest));
+     assert.ok(emptyTaskScope.managementAnalyses===undefined||emptyTaskScope.managementAnalyses.total===0&&emptyTaskScope.managementAnalyses.rows.length===0);
+     await assert.rejects(managerAction('d3ManagementQueueReadback',{readScope:'ASSIGNED_TASKS',analysisOffset:0}));
      assert.deepEqual(objectReads,[]);
+     publicResult('ADMIN06_NATIVE_MANAGER_ASSIGNED_ANALYSIS_PAGE_DENIED',true);
    }
    const targets=await managerAction('d3ManagementTaskTargets');
    assert.equal(targets.total,1);
@@ -659,6 +662,7 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
      assert.equal(page.status,'CURRENT_LOCAL_READBACK');
      assert.equal(page.sourceDigest,firstTaskScope.sourceDigest);
      assert.equal(page.taskScopeDigest,firstTaskScope.taskScopeDigest);
+     assert.ok(page.managementAnalyses===undefined||page.managementAnalyses.total===0&&page.managementAnalyses.rows.length===0);
      if(assignedObservation){
        assert.equal(snapshot(manager).managementWorkspaceAvailable,false);
        assert.equal((await managerAction('d3ManagementQueueReadback',{})).status,'ACCESS_REQUIRED');
