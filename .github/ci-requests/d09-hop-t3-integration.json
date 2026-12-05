@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "20fad29dbf95505eb9cd8bf3da21b354b818f432",
+  "profile": "hop-042-post-legal-functional-regression-2026-12-05",
+  "revisions": {
+    "site": "d176c8f04cf7172c45ce1f336a408ea1889b7a43",
+    "subject": "3fa9db893197b734912851b2f2e6abf16e36a81a",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
