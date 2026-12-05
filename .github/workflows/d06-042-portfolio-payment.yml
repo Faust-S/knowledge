@@ -10,10 +10,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      SITE: a5a8e46b1fc441c96d900dd16b64cb988fbc79d1
-      SITE_TREE: c2a828fb24d8d5f6babc64f642ac25179d9cf46b
-      DOMAIN: 5a9b9253b3ad6bbeb4e6de625b97495e74be7e0a
+      SITE: 630e5d70ed0ee1aa946fbeb7d0e8560832317734
+      SITE_TREE: ad9074c2b088d0871594780e11cd83d59bac1abb
+      DOMAIN: 81b500dc630a66af8e6c57a14e73a07f03e951a9
       MODEL: b64524fc99804cfb850deeb165d9276888d87894
+      FUNDING: 545c82532e3dc37d81d7a12f75fe21a760bbb83e
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: '1'
       CI: 'true'
@@ -21,14 +22,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: a5a8e46b1fc441c96d900dd16b64cb988fbc79d1
+          ref: 630e5d70ed0ee1aa946fbeb7d0e8560832317734
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod
-          ref: 5a9b9253b3ad6bbeb4e6de625b97495e74be7e0a
+          ref: 81b500dc630a66af8e6c57a14e73a07f03e951a9
           token: ${{ secrets.DOMEN }}
           path: private/domain
           persist-credentials: false
@@ -42,6 +43,8 @@ jobs:
           test "$(git -C private/site rev-parse HEAD:package-lock.json)" = 8fbb85a72fc9330f8a84b6ec23a29b3db645f41c
           test "$(git hash-object private/domain/model/portfolio-payment-calendar.ts)" = "$MODEL"
           cmp -s private/domain/model/portfolio-payment-calendar.ts private/site/t2-site-module/komplektovod/portfolio-payment-calendar.ts
+          test "$(git hash-object private/domain/model/portfolio-payment-horizons.ts)" = "$FUNDING"
+          cmp -s private/domain/model/portfolio-payment-horizons.ts private/site/t2-site-module/komplektovod/portfolio-payment-horizons.ts
           echo D06_042_EXACT_INPUTS=PASS
       - uses: actions/setup-node@v4
         with:
@@ -78,8 +81,8 @@ jobs:
               if k in s: print("D06_042_FAILURE_CLASS",name,k)
           PY
           }
-          stage DOMAIN node --experimental-strip-types --test "$GITHUB_WORKSPACE/private/domain/tests/portfolio-payment-calendar.test.mjs" "$GITHUB_WORKSPACE/private/domain/tests/acquisition-payment-calendar.test.mjs"
-          stage SITE node --experimental-strip-types --test tests/portfolio-payment-calendar.test.mjs tests/acquisition-payment-calendar.test.mjs tests/offer-payment-actuals.test.mjs
+          stage DOMAIN node --experimental-strip-types --test "$GITHUB_WORKSPACE/private/domain/tests/portfolio-payment-calendar.test.mjs" "$GITHUB_WORKSPACE/private/domain/tests/acquisition-payment-calendar.test.mjs" "$GITHUB_WORKSPACE/private/domain/tests/portfolio-payment-horizons.test.mjs"
+          stage SITE node --experimental-strip-types --test tests/portfolio-payment-calendar.test.mjs tests/acquisition-payment-calendar.test.mjs tests/offer-payment-actuals.test.mjs tests/portfolio-payment-horizons.test.mjs
           stage AUTHORITY ./node_modules/.bin/tsx --test tests/portfolioPaymentProjection.test.mjs
           stage CATALOG ./node_modules/.bin/tsx --test tests/catalogOwnershipHost.test.ts
           stage THEME_LEGAL node --experimental-strip-types --test tests/displayPreference.test.mjs tests/legalRelease.test.mjs tests/d06SiteOwnedChrome.test.mjs tests/publicationBoundary.test.mjs
