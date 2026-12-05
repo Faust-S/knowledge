@@ -28,10 +28,10 @@ function originalDraft(row,binding){
     'T3_METHOD_PERSONAL_DRAFT_READBACK_INVALID');
   return structuredClone(row);
 }
-const sameDraft=(row,plan)=>row.state==='SAVED'&&row.pending_submission===null&&
+const sameDraft=(row,plan)=>row.state==='SAVED'&&row.pending_submission===null&&row.pending_harness==null&&
   row.text===plan.draft.text&&equal(row.knowledge_sources,plan.draft.knowledge_sources)&&
   equal(row.attachments,plan.draft.attachments);
-const emptyDraft=row=>row.pending_submission===null&&row.text===''&&row.knowledge_sources.length===0&&row.attachments.length===0;
+const emptyDraft=row=>row.pending_submission===null&&row.pending_harness==null&&row.text===''&&row.knowledge_sources.length===0&&row.attachments.length===0;
 export async function saveOriginalPersonalWorkflowDraft({plan,refreshPlan,composer,guarded,confirm,recoverOnly=false}){
   check(typeof composer?.currentBinding==='function'&&typeof composer?.composerDraft==='function'
     &&typeof guarded==='function'&&typeof refreshPlan==='function'&&typeof confirm==='function',
@@ -45,8 +45,12 @@ export async function saveOriginalPersonalWorkflowDraft({plan,refreshPlan,compos
     const row=originalDraft(await guarded(()=>composer.composerDraft({context:'task'},binding)),binding);
     await currentBinding();return row;
   };
+  // The same native composer CAS supports a saved Atlas calculation, without
+  // inventing a Project/Work or assigning method execution authority.
+  const identity=plan.materialIdentity?{kind:'ATLAS_MATERIAL',...plan.materialIdentity}:
+    {projectId:plan.projectId,stepId:plan.stepId};
   const response=(state,row=null)=>Object.freeze({state,candidateDigest:plan.candidateDigest,
-    workspaceId:plan.workspaceId,projectId:plan.projectId,stepId:plan.stepId,
+    workspaceId:plan.workspaceId,...identity,
     agentWorkspaceId:binding.agentWorkspaceId,draftDigest:row?.draft_digest??null,
     draftSaved:state==='DRAFT_CONFIRMED'||state==='DRAFT_ALREADY_PRESENT',
     taskCreated:false,executionPerformed:false,modelInvoked:false,allAssetsProven:false,exactInputBindingProven:false});
@@ -56,13 +60,14 @@ export async function saveOriginalPersonalWorkflowDraft({plan,refreshPlan,compos
   if(!emptyDraft(before))return response('DRAFT_OCCUPIED');
   // Capture owner digest and model preference BEFORE asking a person.
   const beforeDigest=before.draft_digest,model=canonicalStringify(before.local_model);
-  const approved=await guarded(()=>confirm(Object.freeze({workspaceId:plan.workspaceId,projectId:plan.projectId,
-    stepId:plan.stepId,agentWorkspaceId:binding.agentWorkspaceId,candidateDigest:plan.candidateDigest,
+  const approved=await guarded(()=>confirm(Object.freeze({workspaceId:plan.workspaceId,...identity,
+    agentWorkspaceId:binding.agentWorkspaceId,candidateDigest:plan.candidateDigest,
     counts:plan.counts,onlyEditableDraft:true,allAssetsProven:false})));
   await currentBinding();
   if(approved!==true)return response('USER_CANCELLED');
   const fresh=await refreshPlan();
-  check(fresh.candidateDigest===plan.candidateDigest&&equal(fresh.draft,plan.draft),
+  check(fresh.candidateDigest===plan.candidateDigest&&equal(fresh.draft,plan.draft)&&
+    equal(fresh.materialIdentity??null,plan.materialIdentity??null),
     'T3_METHOD_PERSONAL_DRAFT_EVIDENCE_CHANGED');
   if(fresh.nativeBinding)check(equal(fresh.nativeBinding,binding),'T3_METHOD_PERSONAL_DRAFT_NATIVE_SCOPE_CHANGED');
   const latest=await read();

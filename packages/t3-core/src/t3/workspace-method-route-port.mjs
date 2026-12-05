@@ -11,13 +11,15 @@ export const WORKFLOW_ROUTE_AUTHORING_METHODS=Object.freeze([
 export const WORKFLOW_ROUTE_ATLAS_MATERIAL_METHODS=Object.freeze(['previewAtlasMaterial','saveAtlasMaterial','recoverAtlasMaterial']);
 export const WORKFLOW_ROUTE_ATLAS_TASK_MATERIAL_METHODS=Object.freeze(['listAtlasMaterialTasks','listAcceptedAtlasMaterials']);
 export const WORKFLOW_ROUTE_ATLAS_GRAPH_MATERIAL_METHODS=Object.freeze(['listAtlasMaterialGraphs','listAtlasGraphMaterials']);
+export const WORKFLOW_ROUTE_ATLAS_MATERIAL_DRAFT_METHODS=Object.freeze(['createAtlasMaterialDraft','recoverAtlasMaterialDraft']);
 export function workflowRouteOutcomeUnknown(verb){
+ if(verb==='createAtlasMaterialDraft')return 'T3_METHOD_DRAFT_OUTCOME_UNKNOWN';
  if(verb==='saveAtlasMaterial')return 'T3_ATLAS_MATERIAL_OUTCOME_UNKNOWN';
  return verb==='createPersonalDraft'?'T3_METHOD_DRAFT_OUTCOME_UNKNOWN':
   ['createMethod','resumeMethodCreation','applyMethodRevision'].includes(verb)?'T3_METHOD_SOURCE_OUTCOME_UNKNOWN':null;
 }
 export const WORKFLOW_ROUTE_RECOVERY_METHODS=Object.freeze(['readPendingMethod','acknowledgePendingMethod','abandonPendingMethod']);
-export const WORKFLOW_ROUTE_VERBS=Object.freeze(['available','listMethods','selectMethod',...WORKFLOW_ROUTE_READER_METHODS,...WORKFLOW_ROUTE_AUTHORING_METHODS,...WORKFLOW_ROUTE_RECOVERY_METHODS,...WORKFLOW_ROUTE_ATLAS_MATERIAL_METHODS,...WORKFLOW_ROUTE_ATLAS_TASK_MATERIAL_METHODS,...WORKFLOW_ROUTE_ATLAS_GRAPH_MATERIAL_METHODS]);
+export const WORKFLOW_ROUTE_VERBS=Object.freeze(['available','listMethods','selectMethod',...WORKFLOW_ROUTE_READER_METHODS,...WORKFLOW_ROUTE_AUTHORING_METHODS,...WORKFLOW_ROUTE_RECOVERY_METHODS,...WORKFLOW_ROUTE_ATLAS_MATERIAL_METHODS,...WORKFLOW_ROUTE_ATLAS_TASK_MATERIAL_METHODS,...WORKFLOW_ROUTE_ATLAS_GRAPH_MATERIAL_METHODS,...WORKFLOW_ROUTE_ATLAS_MATERIAL_DRAFT_METHODS]);
 export function createWorkspaceMethodRoutePort(request,availability){
  const materialOnly=availability?.methodCatalogAvailable===false;
  const scope=availability?.materialScope;
@@ -47,6 +49,12 @@ export function createWorkspaceMethodRoutePort(request,availability){
   new Set(atlasGraphMaterials).size!==atlasGraphMaterials.length||
   !atlasGraphMaterials.every(name=>WORKFLOW_ROUTE_ATLAS_GRAPH_MATERIAL_METHODS.includes(name))))
   throw Object.assign(Error('T3_METHOD_ROUTE_PORT_INVALID'),{code:'T3_METHOD_ROUTE_PORT_INVALID'});
+ const atlasMaterialDrafts=availability.atlasMaterialDrafts;
+ if(atlasMaterialDrafts!==undefined&&(!atlasMaterials||!Array.isArray(atlasMaterialDrafts)||
+  atlasMaterialDrafts.length!==WORKFLOW_ROUTE_ATLAS_MATERIAL_DRAFT_METHODS.length||
+  new Set(atlasMaterialDrafts).size!==atlasMaterialDrafts.length||
+  !atlasMaterialDrafts.every(name=>WORKFLOW_ROUTE_ATLAS_MATERIAL_DRAFT_METHODS.includes(name))))
+  throw Object.assign(Error('T3_METHOD_ROUTE_PORT_INVALID'),{code:'T3_METHOD_ROUTE_PORT_INVALID'});
  const authoring=availability.authoring;
  if(authoring!==undefined&&(!Array.isArray(authoring)||authoring.length!==WORKFLOW_ROUTE_AUTHORING_METHODS.length||
   new Set(authoring).size!==authoring.length||!authoring.every(name=>WORKFLOW_ROUTE_AUTHORING_METHODS.includes(name))))
@@ -63,6 +71,7 @@ export function createWorkspaceMethodRoutePort(request,availability){
   ...(atlasMaterials?{atlasMaterials:Object.freeze(Object.fromEntries(atlasMaterials.map(name=>[name,input=>request(name,input)])))}:{}),
   ...(atlasTaskMaterials?{atlasTaskMaterials:Object.freeze(Object.fromEntries(atlasTaskMaterials.map(name=>[name,input=>request(name,input)])))}:{}),
   ...(atlasGraphMaterials?{atlasGraphMaterials:Object.freeze(Object.fromEntries(atlasGraphMaterials.map(name=>[name,input=>request(name,input)])))}:{}),
+  ...(atlasMaterialDrafts?{atlasMaterialDrafts:Object.freeze(Object.fromEntries(atlasMaterialDrafts.map(name=>[name,input=>request(name,input)])))}:{}),
   ...(authoring?{authoring:Object.freeze(Object.fromEntries(authoring.map(name=>[name,input=>request(name,input)])))}:{}),
   listMethods:workspaceId=>request('listMethods',{workspaceId}),
   selectMethod:input=>request('selectMethod',input),

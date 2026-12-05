@@ -3,6 +3,7 @@
 import {createHash} from 'node:crypto';
 import {canonicalStringify} from '../persistence/canonical-codec.mjs';
 import {createSubjectKernelBinding} from './subject-access-binding.mjs';
+import {saveOriginalPersonalWorkflowDraft} from './workspace-method-personal-draft.mjs';
 import {ATLAS_CALCULATION_MATERIAL_SCHEMA as SCHEMA,
  ATLAS_CALCULATION_MATERIAL_VERSION as VERSION,
  ATLAS_CALCULATION_MATERIAL_EVENT as EVENT,
@@ -87,7 +88,7 @@ function commandFor(workspaceId,data){
    outputDigest:data.outputDigest,sha256:data.sha256,operation:data.operation}}};
 }
 export function createTrustedPersonalAtlasMaterialOwner({
- kernel,selectSignedAccess,workspaceId,isHostActive,personalComposer,personalTaskOwner,clock=Date.now,
+ kernel,selectSignedAccess,workspaceId,isHostActive,personalComposer,personalTaskOwner,confirmPersonalDraft=null,clock=Date.now,
 }={}){
  check(id.test(workspaceId??'')&&typeof isHostActive==='function'&&typeof clock==='function'&&
   typeof selectSignedAccess==='function'&&kernel?.sessionInfo?.contract_version==='1.3.0'&&
@@ -138,6 +139,7 @@ export function createTrustedPersonalAtlasMaterialOwner({
  const uncertain=new Set();
  const acceptedAvailable=['listAcceptedTasks','listAcceptedAtlasMaterials','readAcceptedAtlasMaterial']
   .every(name=>typeof personalTaskOwner[name]==='function');
+ const draftAvailable=typeof personalComposer.composerDraft==='function'&&typeof confirmPersonalDraft==='function';
  const graphAvailable=['listAtlasGraphExecutions','listAtlasGraphMaterials','readGraphAtlasMaterial']
   .every(name=>typeof personalTaskOwner[name]==='function');
  async function prepare(input){
@@ -249,6 +251,40 @@ export function createTrustedPersonalAtlasMaterialOwner({
   return Object.freeze({state:'OUTCOME_UNKNOWN',workspaceId,
    objectId:p.command.object.object_id,originalKernelReadback:false,retrySafe:false});
  }
+ // Reuse only the exact already-saved original calculation. The ordinary
+ // Agent composer is the sole writer; no new Task or model call is implied.
+ async function draftMaterial(raw,recoverOnly){
+  check(draftAvailable&&!busy&&raw&&typeof raw==='object'&&!Array.isArray(raw),
+   'T3_ATLAS_MATERIAL_DRAFT_UNAVAILABLE');
+  const {expectedCandidateDigest,expectedObjectId,...rest}=structuredClone(raw);
+  const selection={...rest};
+  if(!recoverOnly){
+   check(selection.confirm===true,'T3_ATLAS_MATERIAL_CONFIRMATION_REQUIRED');
+   delete selection.confirm;
+  }
+  check(rawSelection(selection)&&hex.test(expectedCandidateDigest??'')&&
+   typeof expectedObjectId==='string'&&expectedObjectId.startsWith(PREFIX)&&
+   hex.test(expectedObjectId.slice(PREFIX.length)),'T3_ATLAS_MATERIAL_SELECTION_INVALID');
+  busy=true;
+  try{
+   const preparePlan=async()=>{
+    const p=await prepare(selection);
+    check(p.digest===expectedCandidateDigest&&p.command.object.object_id===expectedObjectId,
+     'T3_ATLAS_MATERIAL_PREVIEW_CHANGED');
+    const seen=await observe(p);
+    check(seen!==null,'T3_ATLAS_MATERIAL_SAVED_SOURCE_REQUIRED');
+    const data=p.command.object.data;
+    return {p,plan:{workspaceId,nativeBinding:p.b,candidateDigest:p.digest,
+     materialIdentity:{objectId:seen.objectId,receiptId:data.receiptId},
+     draft:{text:'Проанализируй сохранённый расчёт Atlas. Объясни выводы, ограничения и возможные следующие действия. Не изменяй план. Учитывай, что это ранее сохранённая редакция, а не текущий план.',
+      knowledge_sources:[],attachments:[structuredClone(data.attachment)]},counts:{materials:1}}};
+   };
+   const {p,plan}=await preparePlan();
+   const guarded=async action=>{await p.current();const value=await action();await p.current();return value;};
+   return await saveOriginalPersonalWorkflowDraft({plan,refreshPlan:async()=>(await preparePlan()).plan,
+    composer:personalComposer,guarded,confirm:confirmPersonalDraft,recoverOnly});
+  }finally{busy=false;}
+ }
  // Catalog is bounded and only the explicitly selected accepted Task is
  // opened. Return locators, not content, to the original Workspace UI.
  async function listAcceptedTasks(raw){
@@ -305,6 +341,7 @@ export function createTrustedPersonalAtlasMaterialOwner({
    new Set(materials.map(r=>r.nodeId)).size===materials.length,'T3_ATLAS_MATERIAL_CATALOG_INVALID');
   return {workspaceId,executionId,graphDigest,materials:structuredClone(materials)};
  }
- return Object.freeze({preview,save,recover,...(acceptedAvailable?{listAcceptedTasks,listAcceptedMaterials}:{}),
+ return Object.freeze({preview,save,recover,...(draftAvailable?{createDraft:input=>draftMaterial(input,false),recoverDraft:input=>draftMaterial(input,true)}:{}),
+  ...(acceptedAvailable?{listAcceptedTasks,listAcceptedMaterials}:{}),
   ...(graphAvailable?{listGraphExecutions,listGraphMaterials}:{})});
 }

@@ -14,10 +14,16 @@ export type AtlasMaterialScope=Readonly<{workspaceId:string;contextEpoch:string}
 export type AtlasMaterialSelection=AtlasMaterialScope&(Readonly<{receiptId:string;data:Record<string,unknown>}>|Readonly<{acceptedSource:AtlasAcceptedMaterialRef}>|Readonly<{graphSource:AtlasGraphMaterialRef}>);
 export type AtlasMaterialPreview=Readonly<{state:'READY_TO_SAVE'|'ALREADY_SAVED'|'OUTCOME_UNKNOWN';workspaceId:string;objectId:string;title:string;receiptId:string;sha256:string;atlasRevision:string;operation:string;candidateDigest:string;currentPlanClaimed:false;requiresConfirmation:boolean}>;
 export type AtlasMaterialReceipt=Readonly<{state:'SAVED'|'OUTCOME_UNKNOWN';workspaceId:string;objectId:string;revision?:number;originalKernelReadback:boolean;receiptId?:string;sha256?:string;currentPlanClaimed?:false}>;
+export type AtlasMaterialDraftRequest=AtlasMaterialSelection&Readonly<{expectedCandidateDigest:string;expectedObjectId:string}>;
+export type AtlasMaterialDraftReceipt=Readonly<{kind:'ATLAS_MATERIAL';workspaceId:string;objectId:string;receiptId:string;candidateDigest:string;agentWorkspaceId:string;draftDigest:string|null;state:'DRAFT_CONFIRMED'|'DRAFT_ALREADY_PRESENT'|'DRAFT_OCCUPIED'|'DRAFT_CHANGED'|'USER_CANCELLED'|'OUTCOME_UNKNOWN';draftSaved:boolean;taskCreated:false;executionPerformed:false;modelInvoked:false}>;
 export type AtlasMaterialVerb='previewAtlasMaterial'|'saveAtlasMaterial'|'recoverAtlasMaterial';
 export interface WorkspaceMethodRoutePort{
  methodCatalogAvailable?:false;
  materialScope?:AtlasMaterialScope;
+ atlasMaterialDrafts?:Readonly<{
+  createAtlasMaterialDraft:(input:AtlasMaterialDraftRequest&Readonly<{confirm:true}>)=>Promise<AtlasMaterialDraftReceipt>;
+  recoverAtlasMaterialDraft:(input:AtlasMaterialDraftRequest)=>Promise<AtlasMaterialDraftReceipt>;
+ }>;
  atlasMaterials?:Readonly<{
   previewAtlasMaterial:(input:AtlasMaterialSelection)=>Promise<AtlasMaterialPreview>;
   saveAtlasMaterial:(input:AtlasMaterialSelection&Readonly<{expectedCandidateDigest:string;confirm:true}>)=>Promise<AtlasMaterialReceipt>;
@@ -46,6 +52,7 @@ export const WORKFLOW_ROUTE_VERBS:readonly string[];
 export const WORKFLOW_ROUTE_AUTHORING_METHODS:readonly WorkspaceMethodAuthoringVerb[];
 export const WORKFLOW_ROUTE_RECOVERY_METHODS:readonly string[];
 export const WORKFLOW_ROUTE_ATLAS_MATERIAL_METHODS:readonly AtlasMaterialVerb[];
+export const WORKFLOW_ROUTE_ATLAS_MATERIAL_DRAFT_METHODS:readonly ('createAtlasMaterialDraft'|'recoverAtlasMaterialDraft')[];
 export const WORKFLOW_ROUTE_ATLAS_TASK_MATERIAL_METHODS:readonly ('listAtlasMaterialTasks'|'listAcceptedAtlasMaterials')[];
 export const WORKFLOW_ROUTE_ATLAS_GRAPH_MATERIAL_METHODS:readonly ('listAtlasMaterialGraphs'|'listAtlasGraphMaterials')[];
 export function workflowRouteOutcomeUnknown(verb:string):string|null;
