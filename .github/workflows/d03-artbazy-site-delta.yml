@@ -2,7 +2,7 @@ name: D03 ArtBazy protected source delta review
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-site-delta/6029247f3de699f4574b9cd94f41e44a8b155192'
+      - 'ci/once/d03-artbazy-site-delta/1177ff23829476e3969e6931444a19d188abda9d'
     paths:
       - '.github/ci-requests/d03-artbazy-site-delta.json'
 permissions:
@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
-      SITE_PIN: 6029247f3de699f4574b9cd94f41e44a8b155192
-      SITE_TREE: 86fa64bd4372f36cdc976f08b79b419972e5733a
+      SITE_PIN: 1177ff23829476e3969e6931444a19d188abda9d
+      SITE_TREE: 97a50e440e7dce5a03ce2026a422edbbb33124fe
       BASELINE_PIN: 98be9dd4c5d5f97ef01dab5ed95c00bbbfb18ce0
       BASELINE_TREE: 6b4b1a2b0aa4ca61abbe6f41907ac68e5d194404
       PUPPETEER_SKIP_DOWNLOAD: 'true'
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 6029247f3de699f4574b9cd94f41e44a8b155192
+          ref: 1177ff23829476e3969e6931444a19d188abda9d
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -124,14 +124,14 @@ jobs:
           then echo CALCULATION_OWNER_AUDIT=FAIL; grep -E '^CALCULATION_OWNER_CHECKS=[0-9]+/[0-9]+$' "$stage/owner.log" || true; exit 1; fi
           grep -E '^CALCULATION_OWNER_CHECKS=[0-9]+/[0-9]+$' "$stage/owner.log"
           echo CALCULATION_OWNER_AUDIT=PASS
-          if ! node --test --test-reporter=tap scripts/audit-t3-site-source-deltas.test.mjs scripts/check-t3-site-preservation.test.mjs scripts/saas-public-inputs.test.mjs scripts/marketing-public-inputs.test.mjs scripts/ad-return-public-inputs.test.mjs scripts/throughput-public-projection.test.mjs scripts/capacity-public-projection.test.mjs scripts/pmf-public-projection.test.mjs scripts/startup-economics-public-projection.test.mjs scripts/product-analytics-public-projection.test.mjs scripts/financial-planning-public-projection.test.mjs runtime/artbazy-module/w5-operational-scenarios.test.mjs runtime/artbazy-module/cabinet-automation-history.test.mjs runtime/artbazy-module/cabinet-calculation-transfer.test.mjs runtime/artbazy-module/cabinet-pending-calculation-edit.test.mjs >"$stage/test.log" 2>&1; then echo SOURCE_DELTA_TESTS=FAIL; grep -E '^# (tests|pass|fail) [0-9]+$' "$stage/test.log" || true; awk '/^not ok [0-9]+ / {print "FAILED_TEST_ORDINAL=" $3}' "$stage/test.log"; exit 1; fi
+          if ! node --test --test-reporter=tap scripts/audit-t3-site-source-deltas.test.mjs scripts/check-t3-site-preservation.test.mjs scripts/saas-public-inputs.test.mjs scripts/marketing-public-inputs.test.mjs scripts/ad-return-public-inputs.test.mjs scripts/throughput-public-projection.test.mjs scripts/capacity-public-projection.test.mjs scripts/pmf-public-projection.test.mjs scripts/startup-economics-public-projection.test.mjs scripts/product-analytics-public-projection.test.mjs scripts/financial-planning-public-projection.test.mjs scripts/sector-components-public-projection.test.mjs runtime/artbazy-module/w5-operational-scenarios.test.mjs runtime/artbazy-module/cabinet-automation-history.test.mjs runtime/artbazy-module/cabinet-calculation-transfer.test.mjs runtime/artbazy-module/cabinet-pending-calculation-edit.test.mjs >"$stage/test.log" 2>&1; then echo SOURCE_DELTA_TESTS=FAIL; grep -E '^# (tests|pass|fail) [0-9]+$' "$stage/test.log" || true; awk '/^not ok [0-9]+ / {print "FAILED_TEST_ORDINAL=" $3}' "$stage/test.log"; exit 1; fi
           echo SOURCE_DELTA_TESTS=PASS
           grep -E '^# (tests|pass|fail) [0-9]+$' "$stage/test.log" || true
           if ! node --input-type=module >"$stage/restored.log" 2>&1 <<'JS'
           import {readFileSync} from 'node:fs';
           import assert from 'node:assert/strict';
           import {inspectSource} from './scripts/audit-t3-site-source-deltas.mjs';
-          const paths=['src/components/tools/AgroCalculator.tsx','src/components/tools/AutoServiceCalculator.tsx','src/components/tools/ConstructionCalculator.tsx','src/components/tools/EducationCalculator.tsx','src/components/tools/MiningCalculator.tsx','src/lib/finance/loanCalculations.ts','src/routes/tools/byudzhet-mvp.tsx','src/routes/tools/default-alive.tsx','src/routes/tools/dolya-investora-startap.tsx','src/routes/tools/gotovnost-k-zapusku-startapa.tsx','src/routes/tools/proverka-sprosa-na-ideyu.tsx','src/routes/tools/raspredelenie-doley-osnovateley.tsx','src/routes/tools/prioritizatsiya-fich-rice-ice.tsx','src/routes/tools/nps-vs-csat-ces.tsx','src/routes/tools/pogreshnost-vyborki.tsx','src/routes/tools/razmer-vyborki.tsx','src/routes/tools/kreditnyi-kalkulyator.tsx','src/routes/tools/mrr-arr-kalkulyator.tsx','src/routes/tools/ostatok-posle-obyazatelstv.tsx'];
+          const paths=['src/components/tools/AgroCalculator.tsx','src/components/tools/AutoServiceCalculator.tsx','src/components/tools/ConstructionCalculator.tsx','src/components/tools/EducationCalculator.tsx','src/components/tools/MiningCalculator.tsx','src/lib/finance/loanCalculations.ts','src/routes/tools/byudzhet-mvp.tsx','src/routes/tools/default-alive.tsx','src/routes/tools/dolya-investora-startap.tsx','src/routes/tools/gotovnost-k-zapusku-startapa.tsx','src/routes/tools/proverka-sprosa-na-ideyu.tsx','src/routes/tools/raspredelenie-doley-osnovateley.tsx','src/routes/tools/prioritizatsiya-fich-rice-ice.tsx','src/routes/tools/nps-vs-csat-ces.tsx','src/routes/tools/pogreshnost-vyborki.tsx','src/routes/tools/razmer-vyborki.tsx','src/routes/tools/kreditnyi-kalkulyator.tsx','src/routes/tools/mrr-arr-kalkulyator.tsx','src/routes/tools/ostatok-posle-obyazatelstv.tsx','src/components/tools/EmailMarketingCalculator.tsx','src/components/tools/LogisticsDeliveryCalculator.tsx','src/components/tools/SeoContentCalculator.tsx'];
           for(const p of paths){
             const a=inspectSource(p,readFileSync('../private-baseline/'+p,'utf8')),b=inspectSource(p,readFileSync(p,'utf8'));
             assert.equal(b.parseErrors,0);
