@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 persistent theme selection and corrected water fixture
+name: D09 HOP 0.4.2 legal pages and release boundary
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 30
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 8873e403631c0e6094050bbe9fefda829c3d2169
+      SITE_PIN: ed35477fc826445819f8a7a88a5432c8b438ac75
       SUBJECT_PIN: b8d06604910b1df362f26eec2af9c3f797cedd83
     steps:
       - name: Checkout public request guard
@@ -27,12 +27,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-theme-preference-2026-12-04 --revision site=8873e403631c0e6094050bbe9fefda829c3d2169 --revision subject=b8d06604910b1df362f26eec2af9c3f797cedd83 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-legal-pages-2026-12-05 --revision site=ed35477fc826445819f8a7a88a5432c8b438ac75 --revision subject=b8d06604910b1df362f26eec2af9c3f797cedd83 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 8873e403631c0e6094050bbe9fefda829c3d2169
+          ref: ed35477fc826445819f8a7a88a5432c8b438ac75
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 6b5b520b0a430cbf1c669f4cefcb3575f06a74f0
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 7661c9090fd47b6aa30ad224f28637e25aea6f30
           test "$(git -C private-subject rev-parse HEAD)" = "$SUBJECT_PIN"
           test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = 09674792d545dacfba1281d1be02b1fbb73ea456
           for p in src/lib/pixel-painting-ground-effects.ts src/lib/__tests__/pixel-painting-ground-effects.test.ts src/lib/pixel-composition-sequence.ts src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/lib/control-characters.ts src/lib/__tests__/pixel-artwork-frame.test.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/lib/pixel-painting-color-grade.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/lib/qualification/painting-sequence-model-evaluation.ts src/lib/qualification/painting-model-evaluation.ts src/lib/qualification/painting-model-reply-diagnostics.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/pixel-composition-focus.ts src/lib/pixel-composition-proposal.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/pixel-painting-detail.ts src/lib/pixel-painting-detail-assistant.ts src/lib/__tests__/pixel-painting-detail.test.ts src/lib/__tests__/pixel-painting-detail-assistant.test.ts src/lib/pixel-composition-occlusion.ts src/lib/__tests__/pixel-composition-continuity.test.ts; do
@@ -79,7 +79,7 @@ jobs:
           assert.ok(!existsSync("node_modules/@standard-schema/utils"));
           console.log("D09_DIRECT_DEPENDENCIES="+JSON.stringify({count:Object.keys(pkg.dependencies).length,removedDirect:3,removedInstalled:2}));
           JS
-      - name: Typecheck and targeted artistic regression
+      - name: Typecheck and verify legal pages
         working-directory: private-site
         shell: bash
         run: |
@@ -94,49 +94,18 @@ jobs:
           PY
             exit 1
           fi
-          npm test -- src/lib/__tests__/pixel-painting-spatial-lighting.test.ts src/lib/__tests__/pixel-painting-ground-effects.test.ts src/lib/__tests__/pixel-composition-continuity.test.ts src/lib/__tests__/pixel-composition-color-map.test.ts src/lib/__tests__/pixel-painting-detail.test.ts src/lib/__tests__/pixel-painting-detail-assistant.test.ts src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts src/lib/__tests__/pixel-composition-proposal.test.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/__tests__/pixel-composition-analysis.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-response-schema.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/lib/__tests__/pixel-painting-improvement-trial.test.ts src/lib/__tests__/pixel-painting-alternatives.test.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/components/hop/__tests__/PixelCompositionStudio.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-targeted.json" > "$RUNNER_TEMP/hop-targeted.log" 2>&1 || touch "$RUNNER_TEMP/hop-source-failure"
-          python3 - "$RUNNER_TEMP/hop-targeted.json" <<'PY' || touch "$RUNNER_TEMP/hop-source-failure"
+          if node --test tests/d09-legal-publication.test.mjs tests/d09-theme-preference.test.mjs tests/d09-site-owned-chrome.test.mjs > "$RUNNER_TEMP/hop-legal-node.log" 2>&1; then echo D09_LEGAL_NODE=PASS; else echo D09_LEGAL_NODE=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/hop-legal-node.log" || true
+          npm test -- src/routes/__tests__/legal-pages.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-legal-dom.json" > "$RUNNER_TEMP/hop-legal-dom.log" 2>&1 || touch "$RUNNER_TEMP/hop-source-failure"
+          python3 - "$RUNNER_TEMP/hop-legal-dom.json" <<'PY' || touch "$RUNNER_TEMP/hop-source-failure"
           import json,sys,os
           d=json.load(open(sys.argv[1]))
-          print("D09_TARGETED_REGRESSION="+json.dumps({k:d.get(k) for k in ("numTotalTests","numPassedTests","numFailedTests","numPendingTests")},separators=(",",":")))
+          print("D09_LEGAL_RENDER="+json.dumps({k:d.get(k) for k in ("numTotalTests","numPassedTests","numFailedTests","numPendingTests")},separators=(",",":")))
           for s in d.get("testResults",[]):
-              if s.get("status")=="failed":print("D09_TARGETED_FAILURE="+json.dumps({"file":os.path.basename(s["name"]),"indices":[i for i,t in enumerate(s.get("assertionResults",[])) if t.get("status")=="failed"]},separators=(",",":")))
+              if s.get("status")=="failed":print("D09_LEGAL_RENDER_FAILURE="+json.dumps({"file":os.path.basename(s["name"]),"indices":[i for i,t in enumerate(s.get("assertionResults",[])) if t.get("status")=="failed"]},separators=(",",":")))
           assert d.get("numTotalTests",0)>0 and d.get("success")
           PY
-          echo D09_PRIOR_FULL_REGRESSION_RUN=47345870520
-          echo D09_PRIOR_AUTHOR_ORDER_PASS=47380179500
-          echo D09_PRIOR_AUTONOMOUS_PAINTING_NOT_PASS=47380179500
-          echo D09_PROTECTED_MODEL_LOCAL_NOT_RUN=47380179500
-          if npm run test:d09 > "$RUNNER_TEMP/hop-contract.log" 2>&1; then echo D09_NATIVE_CONTRACT=PASS; else echo D09_NATIVE_CONTRACT=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
-          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/hop-contract.log" | tail -8 || true
-      - name: Checkout exact original assistant
-        uses: actions/checkout@v4
-        with:
-          repository: Faust-S/T3
-          ref: c9d83058f0b84f150379038819f3db7c680ce537
-          token: ${{ secrets.DOMEN }}
-          path: private-assistant
-          sparse-checkout: browser-local-inference/domain-assistant
-          persist-credentials: false
-          show-progress: false
-      - name: Verify updated artistic plan with the original assistant protocol
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -euo pipefail
-          if node --input-type=module > "$RUNNER_TEMP/hop-guidance.log" 2>&1 <<'JS'
-          import {readFileSync} from "node:fs";
-          import {pathToFileURL} from "node:url";
-          import {resolve} from "node:path";
-          import {verifyAssistantGuidance} from "./scripts/d09-assistant-guidance-check.mjs";
-          const original=await import(pathToFileURL(resolve("../private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs")).href);
-          const pack=original.validateSkillPack(JSON.parse(readFileSync("public/assets/hop-assistant-skills.json","utf8")));
-          console.log("D09_ARTISTIC_GUIDANCE="+JSON.stringify(verifyAssistantGuidance(original,pack)));
-          JS
-          then grep '^D09_ARTISTIC_GUIDANCE=' "$RUNNER_TEMP/hop-guidance.log" || touch "$RUNNER_TEMP/hop-source-failure"
-          else echo D09_ARTISTIC_GUIDANCE=FAIL; touch "$RUNNER_TEMP/hop-source-failure"
-          fi
-          if npx --no-install eslint src/components/hop/PaintingCastShadowPanel.tsx src/lib/pixel-painting-ground-effects.ts src/lib/__tests__/pixel-painting-ground-effects.test.ts src/lib/pixel-composition-sequence.ts src/lib/pixel-composition-occlusion.ts src/lib/__tests__/pixel-composition-continuity.test.ts src/components/hop/PaintingRasterPanel.tsx src/components/hop/PixelCompositionStudio.tsx src/lib/pixel-painting-detail.ts src/lib/pixel-painting-detail-assistant.ts src/lib/__tests__/pixel-painting-detail.test.ts src/lib/__tests__/pixel-painting-detail-assistant.test.ts src/components/hop/PaintingDetailPanel.tsx scripts/painting-model-drawing-schema.ts src/lib/__tests__/pixel-painting-model-drawing-schema.test.ts src/lib/pixel-composition-focus.ts src/lib/pixel-composition-proposal.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts scripts/qualify-painting-model.ts scripts/painting-model-response-schema.ts src/lib/qualification/painting-sequence-model-evaluation.ts src/lib/qualification/painting-model-evaluation.ts src/lib/qualification/painting-model-reply-diagnostics.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-response-schema.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/pixel-painting-color-grade.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/components/hop/PaintingDetailSequencePanel.tsx src/components/hop/PaintingAlternativesPanel.tsx src/components/hop/PaintingColorGradePanel.tsx src/components/hop/PaintingPlacementPanel.tsx src/components/hop/CompositionRefinementPanel.tsx src/components/hop/CompositionCritiquePanel.tsx src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/components/hop/__tests__/PixelCompositionStudio.test.tsx > "$RUNNER_TEMP/hop-artistic-lint.log" 2>&1; then echo D09_ARTISTIC_LINT=PASS; else echo D09_ARTISTIC_LINT=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
+          if npx --no-install eslint src/routes/legal.tsx src/routes/privacy.tsx src/routes/terms.tsx src/components/hop/LegalDocument.tsx src/components/hop/HopPublicFooter.tsx src/routes/__tests__/legal-pages.test.tsx > "$RUNNER_TEMP/hop-legal-lint.log" 2>&1; then echo D09_LEGAL_LINT=PASS; else echo D09_LEGAL_LINT=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
           test ! -f "$RUNNER_TEMP/hop-source-failure"
       - name: Remove private working data
         if: always()
