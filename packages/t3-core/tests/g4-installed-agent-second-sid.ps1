@@ -2,12 +2,13 @@
 # Public orchestration only: no private source, signer, model output or task
 # content is printed or staged outside the runner. This accepts ONLY guest
 # native installation, GUI readback and cold launch, never corporate D3.
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName='Installed')]
 param(
-  [Parameter(Mandatory=$true)][string]$Setup,
-  [Parameter(Mandatory=$true)][string]$AgentSourceSha,
-  [string]$ExpectedKernelIdentity='',
-  [string]$ExpectedAgentVersion=''
+  [Parameter(Mandatory=$true,ParameterSetName='Installed')][string]$Setup,
+  [Parameter(Mandatory=$true,ParameterSetName='Installed')][string]$AgentSourceSha,
+  [Parameter(ParameterSetName='Installed')][string]$ExpectedKernelIdentity='',
+  [Parameter(ParameterSetName='Installed')][string]$ExpectedAgentVersion='',
+  [Parameter(Mandatory=$true,ParameterSetName='ProfileOnly')][switch]$ProfileOnly
 )
 $ErrorActionPreference='Stop'
 $phase='PREPARE'
@@ -19,8 +20,8 @@ try {
   if([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT){
     throw 'G4_AGENT_GUEST_WINDOWS_REQUIRED'
   }
-  if($AgentSourceSha -cnotmatch '^[a-f0-9]{40}$' -or
-     !(Test-Path -LiteralPath $Setup -PathType Leaf)){
+  if(!$ProfileOnly -and ($AgentSourceSha -cnotmatch '^[a-f0-9]{40}$' -or
+     !(Test-Path -LiteralPath $Setup -PathType Leaf))){
     throw 'G4_AGENT_GUEST_ORIGINAL_SETUP_REQUIRED'
   }
   if($ExpectedAgentVersion -and $ExpectedAgentVersion -cnotmatch '^0\.6\.(0|[1-9][0-9]*)$'){
@@ -49,10 +50,12 @@ try {
   & $acl $root '/inheritance:r' '/grant:r' '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' ('*'+$guestSid+':(OI)(CI)M') *> $null
   if($LASTEXITCODE -ne 0){throw 'G4_AGENT_GUEST_BUNDLE_ACL_FAILED'}
   $package=Join-Path $root 'original-setup-core.exe'
-  Copy-Item -LiteralPath $Setup -Destination $package -ErrorAction Stop
-  $originalHash=(Get-FileHash -LiteralPath $Setup -Algorithm SHA256).Hash
-  if((Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash -cne $originalHash){
-    throw 'G4_AGENT_GUEST_SETUP_BYTES_CHANGED'
+  if(!$ProfileOnly){
+    Copy-Item -LiteralPath $Setup -Destination $package -ErrorAction Stop
+    $originalHash=(Get-FileHash -LiteralPath $Setup -Algorithm SHA256).Hash
+    if((Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash -cne $originalHash){
+      throw 'G4_AGENT_GUEST_SETUP_BYTES_CHANGED'
+    }
   }
   $request=Join-Path $root 'input.json'
   $candidate=$null
@@ -64,7 +67,8 @@ try {
       throw 'G4_AGENT_GUEST_EXPECTED_KERNEL_IDENTITY_INVALID'
     }
   }
-  [ordered]@{sourceSha=$AgentSourceSha;setup=$package;scope=$root;kernelCandidate=$candidate;expectedVersion=$ExpectedAgentVersion
+  [ordered]@{sourceSha=$AgentSourceSha;setup=$package;scope=$root;kernelCandidate=$candidate;expectedVersion=$ExpectedAgentVersion;
+    expectedSid=$guestSid;managerSid=$managerSid;caseName=('IWXA-G4-INSTALLED-GUEST-'+$nonce);profileOnly=[bool]$ProfileOnly
   }|ConvertTo-Json -Depth 12 -Compress|Set-Content -LiteralPath $request -Encoding UTF8
 
   # Executed by the SECOND Windows SID, not the manager. Existing Setup Core
@@ -74,33 +78,94 @@ param([Parameter(Mandatory=$true)][string]$ProofRoot)
 $ErrorActionPreference='Stop'
 $phase='BEGIN'
 $native=$null
+$script:setupFailureMode='NONE'
+$script:setupFailureCode='NONE'
+$script:setupFailurePhase='NONE'
 try {
   $request=Get-Content -LiteralPath (Join-Path $ProofRoot 'input.json') -Raw -Encoding UTF8|ConvertFrom-Json
   $setup=[string]$request.setup
   # Setup Core intentionally refuses CommonApplicationData (ProgramData) for
   # every install/data location. ProofRoot is shared ONLY for ephemeral CI
   # receipts; the real installed application belongs to this guest SID.
-  $guestLocal=[Environment]::GetFolderPath(
-    [Environment+SpecialFolder]::LocalApplicationData)
-  $guestHome=[Environment]::GetFolderPath(
-    [Environment+SpecialFolder]::UserProfile)
+  $phase='SECOND_SID_PROFILE'
+  $user=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+  $session=[Diagnostics.Process]::GetCurrentProcess().SessionId
   $caseName=Split-Path -Path $ProofRoot -Leaf
-  if([string]::IsNullOrWhiteSpace($guestLocal) -or
-     [string]::IsNullOrWhiteSpace($guestHome) -or
-     $caseName -cnotmatch '^IWXA-G4-INSTALLED-GUEST-[a-f0-9]{10}$' -or
-     -not $guestLocal.StartsWith(($guestHome.TrimEnd('\')+'\'),
-       [StringComparison]::OrdinalIgnoreCase)){
-    throw 'GUEST_LOCAL_USER_PROFILE_INVALID'
+  if($user -cne [string]$request.expectedSid -or $user -ceq [string]$request.managerSid -or
+     $user -notmatch '^S-1-5-21-[0-9-]+$'){throw 'GUEST_PROFILE_TOKEN_SID_MISMATCH'}
+  if($caseName -cnotmatch '^IWXA-G4-INSTALLED-GUEST-[a-f0-9]{10}$' -or
+     $caseName -cne [string]$request.caseName){throw 'GUEST_PROFILE_CASE_SCOPE_INVALID'}
+  # Use the OS registration for THIS token, not the caller's inherited
+  # USERPROFILE and not a guessed C:\Users\<name> directory. LoadUserProfile
+  # has to create and load the actual new user's registry hive.
+  $profileKey='HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\'+$user
+  $hive='Registry::HKEY_USERS\'+$user
+  if(!(Test-Path -LiteralPath $profileKey) -or !(Test-Path -LiteralPath $hive)){
+    throw 'GUEST_PROFILE_OS_REGISTRATION_MISSING'
   }
+  $registered=[Environment]::ExpandEnvironmentVariables([string](Get-ItemProperty -LiteralPath $profileKey -ErrorAction Stop).ProfileImagePath)
+  if([string]::IsNullOrWhiteSpace($registered) -or ![IO.Path]::IsPathRooted($registered) -or
+     $registered.Contains('%') -or !(Test-Path -LiteralPath $registered -PathType Container)){
+    throw 'GUEST_PROFILE_OS_HOME_INVALID'
+  }
+  $guestHome=[IO.Path]::GetFullPath($registered).TrimEnd('\')
+  $env:USERPROFILE=$guestHome
+  $drive=[IO.Path]::GetPathRoot($guestHome)
+  $env:HOMEDRIVE=$drive.TrimEnd('\')
+  $env:HOMEPATH=$guestHome.Substring($env:HOMEDRIVE.Length)
+  # A fresh Windows profile may not yet contain the LocalAppData directory.
+  # Create is the original Windows Shell known-folder operation. It does not
+  # fall back to ProgramData or another user's profile.
+  $guestLocal=[Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData,
+    [Environment+SpecialFolderOption]::Create)
+  $guestRoaming=[Environment]::GetFolderPath([Environment+SpecialFolder]::ApplicationData,
+    [Environment+SpecialFolderOption]::Create)
+  if([string]::IsNullOrWhiteSpace($guestLocal)){throw 'GUEST_PROFILE_LOCALAPPDATA_UNAVAILABLE'}
+  if([string]::IsNullOrWhiteSpace($guestRoaming)){throw 'GUEST_PROFILE_APPDATA_UNAVAILABLE'}
+  $guestLocal=[IO.Path]::GetFullPath($guestLocal).TrimEnd('\')
+  $guestRoaming=[IO.Path]::GetFullPath($guestRoaming).TrimEnd('\')
+  foreach($dir in @($guestLocal,$guestRoaming)){
+    if(!$dir.StartsWith(($guestHome+'\'),[StringComparison]::OrdinalIgnoreCase) -or
+       !(Test-Path -LiteralPath $dir -PathType Container)){
+      throw 'GUEST_PROFILE_KNOWN_FOLDER_OUTSIDE_HOME'
+    }
+    # Reject junctions/symlinks along the entire relative path, not just
+    # the leaf, so the physical location remains inside this guest profile.
+    $cursor=$dir
+    while($cursor -ine $guestHome){
+      if((Get-Item -LiteralPath $cursor -Force).Attributes -band [IO.FileAttributes]::ReparsePoint){
+        throw 'GUEST_PROFILE_KNOWN_FOLDER_REPARSE'
+      }
+      $cursor=Split-Path -Path $cursor -Parent
+    }
+  }
+  $shellHome=[Environment]::GetFolderPath([Environment+SpecialFolder]::UserProfile)
+  if([string]::IsNullOrWhiteSpace($shellHome) -or
+     [IO.Path]::GetFullPath($shellHome).TrimEnd('\') -ine $guestHome){
+    throw 'GUEST_PROFILE_SHELL_HOME_MISMATCH'
+  }
+  $env:LOCALAPPDATA=$guestLocal
+  $env:APPDATA=$guestRoaming
   $guestRoot=Join-Path $guestLocal $caseName
+  $null=New-Item -ItemType Directory -Path $guestRoot -ErrorAction Stop
+  $probe=Join-Path $guestRoot 'profile-owner-probe.txt'
+  [IO.File]::WriteAllText($probe,'PROFILE',[Text.UTF8Encoding]::new($false))
+  if([IO.File]::ReadAllText($probe) -cne 'PROFILE'){throw 'GUEST_PROFILE_WRITE_READBACK_FAILED'}
+  Remove-Item -LiteralPath $probe -Force
+  # The same source of paths feeds actual Setup. No product admission bypass.
+  $profileProof=[ordered]@{sid=$user;session=$session;status='PROFILE_READY';
+    osProfile=$true;knownFolders=$true;guestWrite=$true}
+  [IO.File]::WriteAllText((Join-Path $ProofRoot 'guest-profile-ready.json'),
+    (ConvertTo-Json $profileProof -Compress),[Text.UTF8Encoding]::new($false))
+  if($request.profileOnly -eq $true){
+    Remove-Item -LiteralPath $guestRoot -Force
+    exit 0
+  }
   $program=Join-Path $guestRoot 'application'
   $data=Join-Path $guestRoot 'data'
   $locations=Join-Path $ProofRoot 'locations.json'
   $registry='HKCU:\Software\IWXA\SetupCore\Products\iwxa.personal-agent'
   if(Test-Path -LiteralPath $registry){throw 'GUEST_EXISTING_PRODUCT'}
-  $script:setupFailureMode='NONE'
-  $script:setupFailureCode='NONE'
-  $script:setupFailurePhase='NONE'
   function InvokeOriginalSetup([string]$mode,[string]$output,[string]$arg=''){
     $script:setupFailureMode=switch($mode){
       '--inspect-file' {'INSPECT'}
@@ -332,7 +397,12 @@ try {
     'GUEST_SETUP_PREFLIGHT_FAILED','GUEST_ORIGINAL_INSTALL_NOT_REGISTERED',
     'GUEST_SETUP_FILE_VERIFICATION_FAILED','GUEST_MANAGER_UIA_ACK_MISSING',
     'GUEST_UNINSTALL_OR_DATA_PRESERVATION_FAILED',
-    'GUEST_LOCAL_USER_PROFILE_INVALID','GUEST_ORIGINAL_KERNEL_RECEIPT_MISSING',
+    'GUEST_LOCAL_USER_PROFILE_INVALID','GUEST_PROFILE_TOKEN_SID_MISMATCH','GUEST_PROFILE_CASE_SCOPE_INVALID',
+    'GUEST_PROFILE_OS_REGISTRATION_MISSING','GUEST_PROFILE_OS_HOME_INVALID',
+    'GUEST_PROFILE_LOCALAPPDATA_UNAVAILABLE','GUEST_PROFILE_APPDATA_UNAVAILABLE',
+    'GUEST_PROFILE_KNOWN_FOLDER_OUTSIDE_HOME','GUEST_PROFILE_KNOWN_FOLDER_REPARSE',
+    'GUEST_PROFILE_SHELL_HOME_MISMATCH','GUEST_PROFILE_WRITE_READBACK_FAILED',
+    'GUEST_ORIGINAL_KERNEL_RECEIPT_MISSING',
     'GUEST_ORIGINAL_KERNEL_CANDIDATE_MISMATCH','GUEST_ORIGINAL_KERNEL_FILE_SET_INVALID',
     'GUEST_ORIGINAL_KERNEL_BYTES_CHANGED','GUEST_COMBINED_PAYLOAD_IDENTITY_INVALID',
     'GUEST_COMBINED_PAYLOAD_FILE_MISMATCH','GUEST_COMBINED_PAYLOAD_ACTIVATION_FORBIDDEN')
@@ -364,8 +434,36 @@ try {
   $workerProcess=Start-Process -FilePath $powershell -ArgumentList $args -Credential $credential -LoadUserProfile -PassThru -WindowStyle Hidden -ErrorAction Stop
   $uiReady=Join-Path $root 'ui-ready.json'
   $failed=Join-Path $root 'guest-failure.json'
+  $phase='SECOND_SID_PROFILE_READBACK'
+  $profileReady=Join-Path $root 'guest-profile-ready.json'
+  $profileObserved=$false
+  for($i=0;$i -lt 180;$i++){
+    if(Test-Path -LiteralPath $failed){throw 'G4_AGENT_GUEST_ORIGINAL_NATIVE_CHILD_FAILED'}
+    if(Test-Path -LiteralPath $profileReady){$profileObserved=$true;break}
+    Start-Sleep -Milliseconds 500
+  }
+  if(!$profileObserved){throw 'G4_AGENT_GUEST_PROFILE_RECEIPT_TIMEOUT'}
+  $proof=Get-Content -LiteralPath $profileReady -Raw -Encoding UTF8|ConvertFrom-Json
+  if($proof.status -cne 'PROFILE_READY' -or $proof.sid -cne $guestSid -or
+     $proof.sid -ceq $managerSid -or $proof.session -ne $managerSession -or
+     @('osProfile','knownFolders','guestWrite'|Where-Object {
+       $proof.$_ -isnot [bool] -or $proof.$_ -ne $true}).Count -ne 0){
+    throw 'G4_AGENT_GUEST_PROFILE_RECEIPT_INVALID'
+  }
+  Write-Output 'G4_AGENT_GUEST_ORIGINAL_WINDOWS_PROFILE_PASS'
+  if($ProfileOnly){
+    if(!$workerProcess.WaitForExit(30000) -or $workerProcess.ExitCode -ne 0){
+      throw 'G4_AGENT_GUEST_PROFILE_ONLY_EXIT_FAILED'
+    }
+    Write-Output 'G4_AGENT_GUEST_PROFILE_ONLY_PASS'
+    return
+  }
+  $phase='SECOND_SID_ORIGINAL_INSTALL_GUI_COLD'
   $observed=$false
-  for($i=0;$i -lt 340;$i++){
+  # Setup inspect, preflight, install, verify, launch and cold restart have
+  # separate bounded waits. The old aggregate 170s was shorter than a
+  # single installer timeout. Retain a finite aggregate bound.
+  for($i=0;$i -lt 1440;$i++){
     if(Test-Path -LiteralPath $failed){throw 'G4_AGENT_GUEST_ORIGINAL_NATIVE_CHILD_FAILED'}
     if(Test-Path -LiteralPath $uiReady){$observed=$true;break}
     Start-Sleep -Milliseconds 500
@@ -446,6 +544,7 @@ try {
     'G4_AGENT_GUEST_MANAGER_IDENTITY_INVALID','G4_AGENT_GUEST_INDEPENDENT_SID_REQUIRED',
     'G4_AGENT_GUEST_BUNDLE_ACL_FAILED','G4_AGENT_GUEST_SETUP_BYTES_CHANGED',
     'G4_AGENT_GUEST_ORIGINAL_NATIVE_CHILD_FAILED','G4_AGENT_GUEST_GUI_RECEIPT_TIMEOUT',
+    'G4_AGENT_GUEST_PROFILE_RECEIPT_TIMEOUT','G4_AGENT_GUEST_PROFILE_RECEIPT_INVALID','G4_AGENT_GUEST_PROFILE_ONLY_EXIT_FAILED',
     'G4_AGENT_GUEST_NATIVE_PROCESS_NOT_SECOND_SID',
     'G4_AGENT_GUEST_INSTALLED_NATIVE_WINDOW_CHANGED',
     'G4_AGENT_GUEST_NATIVE_CROSS_SID_UIA_FAILED',
