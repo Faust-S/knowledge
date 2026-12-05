@@ -1,0 +1,84 @@
+name: Unified native source and Agent exact candidate identity
+on:
+  push:
+    branches: ['ci/once/admin06-native-source/5499e5e5c37208074f0e3f0bb218a69076d2f42c']
+    paths: ['.github/ci-requests/admin06-native-unified-source.json']
+permissions:
+  contents: read
+jobs:
+  private-source:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: '5499e5e5c37208074f0e3f0bb218a69076d2f42c'
+          path: private-t3
+          token: ${{ secrets.T3 || secrets.DOMEN }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Exact original native merged source tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private-t3 rev-parse HEAD)" = 5499e5e5c37208074f0e3f0bb218a69076d2f42c
+          log="$RUNNER_TEMP/admin06-private-native-source.log"
+          trap 'rm -f "$log"' EXIT
+          cd private-t3
+          for path in interop/*.mjs; do
+            node --check "$path" > "$log" 2>&1 || { echo ORIGINAL_NATIVE_SYNTAX=FAIL; exit 1; }
+          done
+          set +e
+          node --test --test-reporter=tap tests/company-document-contract.test.mjs tests/management-decision-receipt.test.mjs tests/management-task-inventory.test.mjs tests/management-result-inbox.test.mjs tests/management-analysis-admission.test.mjs tests/management-department-context.test.mjs tests/management-business-intake.test.mjs tests/management-application.test.mjs tests/reconciliation-native-access.test.mjs tests/t3-native-personal-workflow-mount.test.mjs tests/access-product-license-corporate-build-contract.test.mjs > "$log" 2>&1
+          rc=$?
+          set -e
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true
+          if [ "$rc" != 0 ]; then
+            grep -Eo '\b(T3|INTEROP|RECONCILIATION)_[A-Z0-9_]{3,100}\b' "$log" | sort -u | head -30 || true
+            grep -E '^  (name|code): .*(AssertionError|ERR_ASSERTION|TypeError)' "$log" || true
+            echo ORIGINAL_NATIVE_UNIFIED_SOURCE=FAIL
+            exit 1
+          fi
+          echo ORIGINAL_NATIVE_UNIFIED_SOURCE=PASS
+  agent-candidate:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-personal-agent
+          ref: '03f2233326e0acc958b329baa3b8677add26b6a0'
+          path: private-agent
+          token: ${{ secrets.AGENT || secrets.DOMEN || secrets.T3 }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact immutable Agent candidate identity
+        shell: bash
+        working-directory: private-agent
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 03f2233326e0acc958b329baa3b8677add26b6a0
+          log="$RUNNER_TEMP/admin06-agent-identity-private.log"
+          trap 'rm -f "$log"' EXIT
+          export PYTHONDONTWRITEBYTECODE=1
+          set +e
+          python -m unittest discover -s tests -p test_t3_kernel_candidate.py > "$log" 2>&1
+          rc=$?
+          set -e
+          grep -E '^Ran [0-9]+ tests? in |^OK$|^FAILED \(' "$log" || true
+          if [ "$rc" != 0 ]; then
+            grep -E '^FAIL: test_[a-z0-9_]+|^ERROR: test_[a-z0-9_]+' "$log" || true
+            echo ADMIN06_AGENT_CANDIDATE_IDENTITY=FAIL
+            exit 1
+          fi
+          echo ADMIN06_AGENT_CANDIDATE_IDENTITY=PASS
+      # No private source, raw log, artifact, or installer is published.
