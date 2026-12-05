@@ -13,8 +13,8 @@ from urllib.parse import urljoin, urlsplit
 
 ORIGIN = 'https://artbazy.ru'
 PINS = {
-    # The tracked sitemap predates the 33 professional-offer landings and their hub.
-    # The approved additions are pinned independently of the generated sitemap/ZIP.
+    # Preserve the original 847 routes and independently pinned 34 additions.
+    # The reconciled tracked sitemap is also pinned, not inferred from the ZIP.
     'source_indexed': 847, 'indexed': 881, 'calculators': 447, 'methods': 49,
     'professional_offers_blob': 'af3d1b1a516095315e84b24fe9d5e9e1a7953077',
     'additional_indexed_routes': (
@@ -54,13 +54,15 @@ PINS = {
         '/uslugi/sci-03/',
     ),
     'sitemap_blob': '26f00b6f0d3e4354af0002e985574edb8da7535d',
+    'reconciled_sitemap_blob': '9bdd4280fe7018504704db1cb4487bbc12f95baa',
     'catalog_blob': 'c73f6a32dd3c132bec65bfff22d7df9ab02a50c5',
     'kernel': '6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75',
     'skills': 'b7ba4851596b6d823c95ad0961f875fdcdd72695',
     'proofs': {'google16dce79d77367d6f.html': 'e00d88abdf9eac6d343e8f90163f165886f5034e',
                'yandex_95e23e45501e02eb.html': '98101d34a80c463b6ad8c7e2a7feb5cbc51f020c'},
 }
-SITE_COMMIT = '76b60d50a5cca9521b2ebd40058c0fd66e36d0c1'
+BASE_SITEMAP_COMMIT = '76b60d50a5cca9521b2ebd40058c0fd66e36d0c1'
+SITE_COMMIT = '09c060bbe12de8e1141723563cc4d5e076467c4b'
 KERNEL = '_iwxa/runtime/0.3.6/runtime.js'
 SKILLS = 'assets/artbazy-assistant-skills.json'
 MANIFEST = 't3-offline-manifest.json'
@@ -102,15 +104,22 @@ def routes(xml):
 
 
 def expected_indexed_routes(sitemap_bytes, pins=PINS):
-    require(git_blob(sitemap_bytes) == pins['sitemap_blob'], 'SOURCE_SITEMAP_IDENTITY')
-    baseline = routes(sitemap_bytes)
-    require(len(baseline) == pins.get('source_indexed', pins['indexed'])
-            and '/' in baseline and '/poisk/' not in baseline, 'SOURCE_SITEMAP_COUNT')
+    identity = git_blob(sitemap_bytes)
+    reconciled = identity == pins.get('reconciled_sitemap_blob')
+    require(identity == pins['sitemap_blob'] or reconciled, 'SOURCE_SITEMAP_IDENTITY')
+    observed = routes(sitemap_bytes)
     additions = list(pins.get('additional_indexed_routes', ()))
     require(len(additions) == len(set(additions))
             and all(re.fullmatch(r'/(?:[a-z0-9-]+/)+', p) and p != '/poisk/'
-                    for p in additions)
-            and not baseline.intersection(additions), 'SOURCE_SITEMAP_ADDITIONS')
+                    for p in additions), 'SOURCE_SITEMAP_ADDITIONS')
+    if reconciled:
+        require(set(additions) <= observed, 'SOURCE_SITEMAP_ADDITIONS')
+        baseline = observed - set(additions)
+    else:
+        baseline = observed
+        require(not baseline.intersection(additions), 'SOURCE_SITEMAP_ADDITIONS')
+    require(len(baseline) == pins.get('source_indexed', pins['indexed'])
+            and '/' in baseline and '/poisk/' not in baseline, 'SOURCE_SITEMAP_COUNT')
     expected = baseline.union(additions)
     require(len(expected) == pins['indexed'], 'EXPECTED_SITEMAP_COUNT')
     return expected
@@ -264,8 +273,12 @@ def checkout_inputs(checkout):
     # Read tracked bytes at the exact candidate, not potentially modified working files.
     require(git_blob(git('show', SITE_COMMIT + ':src/data/professionalOffers.ts'))
             == PINS['professional_offers_blob'], 'SOURCE_PROFESSIONAL_OFFERS_IDENTITY')
-    return (git('show', SITE_COMMIT + ':public/sitemap.xml'),
-            git('show', SITE_COMMIT + ':runtime/artbazy-module/service-catalog.json'))
+    baseline = git('show', BASE_SITEMAP_COMMIT + ':public/sitemap.xml')
+    current = git('show', SITE_COMMIT + ':public/sitemap.xml')
+    require(git_blob(baseline) == PINS['sitemap_blob']
+            and git_blob(current) == PINS['reconciled_sitemap_blob'], 'SOURCE_SITEMAP_IDENTITY')
+    verify_sitemap_routes(current, expected_indexed_routes(baseline))
+    return (current, git('show', SITE_COMMIT + ':runtime/artbazy-module/service-catalog.json'))
 
 
 if __name__ == '__main__':
