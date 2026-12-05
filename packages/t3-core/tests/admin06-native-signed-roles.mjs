@@ -167,6 +167,7 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
  const {inspectReconciliationIwxa}=await importAt(t3Root,'reconciliation/contracts.mjs');
  const {originalWindowsEmployeeCandidate}=await importAt(t3Root,'interop/native-employee-d3.mjs');
  const departmentContext=process.env.IWXA_NATIVE_ROLE_DEPARTMENT_CONTEXT==='1';
+ const documentAuthority=process.env.IWXA_NATIVE_ROLE_DOCUMENT_AUTHORITY==='1';
  const taskWorkspaceScope=process.env.IWXA_NATIVE_ROLE_TASK_WORKSPACE_SCOPE==='1';
  const assignedObservation=process.env.IWXA_NATIVE_ROLE_ASSIGNED_OBSERVATION==='1';
  assert.ok(!assignedObservation||taskWorkspaceScope,'ADMIN06_NATIVE_ASSIGNED_OBSERVATION_REQUIRES_SCOPE_WITNESS');
@@ -601,7 +602,7 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
        ADMIN06_NATIVE_ROLE_PUBLISHER_TRUST:seat.trustPath,
        ADMIN06_NATIVE_ROLE_PUBLISHER_FINGERPRINT:seat.fingerprint,
        ADMIN06_NATIVE_ROLE_PUBLISHER_LICENSE:seat.licensePath}:{})});
-   const runWorker=mode=>child(python,[workerDriver],workerEnv(mode),workRoot);
+   const runWorker=(mode,extra={})=>child(python,[workerDriver],{...workerEnv(mode),...extra},workRoot);
    phase('WORKER_IPC_RECEIVE');
    const receipt=runWorker('RECEIVE');
    assert.equal(receipt.verified,true);
@@ -626,6 +627,100 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
      assert.equal(cold.kernelGateVerified,true);
      publicResult('ADMIN06_NATIVE_WORKER_SEAT_JIT_COLD',true);
      publicResult('ADMIN06_NATIVE_WORKER_SEAT_REQUIRES_ATTACHED_KERNEL',true);
+   }
+
+   if(documentAuthority){
+     // A signed Task is not document-disclosure authority. First observe
+     // the original employee's existing Task and pre-grant registry.
+     phase('WORKER_DOCUMENT_AUTHORITY_BEFORE');
+     const absent=runWorker('DOCUMENT_AUTHORITY_BEFORE');
+     assert.equal(absent.verified,true);
+     assert.equal(absent.submissionId,cold.submissionId);
+     assert.equal(absent.documentGrant.recordState,'POLICY_UNAVAILABLE');
+     assert.equal(absent.documentGrant.recipientId,lead.binding.employeePersonId);
+     publicResult('ADMIN06_NATIVE_WORKER_DOCUMENT_AUTHORITY_REQUIRED',true);
+     phase('DIRECTOR_DOCUMENT_POLICY');
+     director=openDirector();action=actionFor(director,org);
+     const policy=await action('d3EmployeeDocumentPolicyReadback');
+     assert.equal(policy.enabled,false);
+     assert.equal(policy.grantIssued,false);
+     const originalSelection={...delegation,taskId,taskRevisionId:signed.taskRevisionId,
+       taskPackageSha256:signed.packageSha256,delegationGrantId:delegated.grantId};
+     const before=await action('d3EmployeeDocumentTaskSelect',{},taskPath);
+     assert.equal(before.signatureVerified,true);
+     assert.deepEqual(before.selection,originalSelection);
+     assert.equal(before.view.recordState,'POLICY_UNAVAILABLE');
+     const enabled=await action('d3EmployeeDocumentPolicyEnable',{
+       expectedRegistryDigest:policy.registryDigest,confirmed:true});
+     assert.equal(enabled.enabled,true);
+     assert.equal(enabled.originalReadback,true);
+     assert.equal(enabled.grantIssued,false);
+     phase('DIRECTOR_DOCUMENT_GRANT');
+     const selection=await action('d3EmployeeDocumentTaskSelect',{},taskPath);
+     assert.equal(selection.signatureVerified,true);
+     assert.deepEqual(selection.selection,originalSelection);
+     assert.equal(selection.view.recordState,'NOT_ISSUED');
+     assert.ok(selection.view.maxTtlSeconds>0);
+     const documentGrant=await action('d3EmployeeDocumentGrantIssue',{
+       ...selection.selection,confirmed:true,expectedRegistryDigest:selection.view.registryDigest,
+       ttlSeconds:Math.min(300,selection.view.maxTtlSeconds)});
+     assert.equal(documentGrant.recordState,'SIGNED_ACTIVE');
+     assert.ok(id(documentGrant.grantId));
+     assert.equal(documentGrant.executorId,staff.binding.employeePersonId);
+     assert.equal(documentGrant.recipientId,lead.binding.employeePersonId);
+     assert.equal(documentGrant.taskId,taskId);
+     assert.equal(documentGrant.taskRevisionId,signed.taskRevisionId);
+     assert.equal(documentGrant.taskPackageSha256,signed.packageSha256);
+     assert.equal(documentGrant.delegationGrantId,delegated.grantId);
+     assert.equal(documentGrant.originalReadback,true);
+     assert.equal(documentGrant.documentSigned,false);
+     assert.equal(documentGrant.documentDelivered,false);
+     assert.equal(documentGrant.safeToReissue,false);
+     publicResult('ADMIN06_NATIVE_DIRECTOR_EXACT_DOCUMENT_GRANT',true);
+     await director.close();director=null;
+     phase('DIRECTOR_DOCUMENT_GRANT_COLD');
+     director=openDirector();action=actionFor(director,org);
+     const recovered=await action('d3EmployeeDocumentGrantReadback',originalSelection,taskPath);
+     for(const key of ['grantId','registryDigest','statusSequence','expiresAt','taskPackageSha256','recipientId'])
+       assert.equal(recovered[key],documentGrant[key]);
+     assert.equal(recovered.recordState,'SIGNED_ACTIVE');
+     assert.equal(recovered.safeToReissue,false);
+     publicResult('ADMIN06_NATIVE_DIRECTOR_DOCUMENT_GRANT_COLD',true);
+     phase('DIRECTOR_DOCUMENT_REGISTRY_DELIVERY');
+     const refreshPath=join(workRoot,'worker-document-registry-refresh.iwxa');
+     const refreshedInvite=await action('d3EmployeeExportInvite',staff.binding,refreshPath);
+     assert.equal(refreshedInvite.originalSigned,true);
+     assert.equal(refreshedInvite.invitationDelivered,false);
+     assert.equal(sha(readFileSync(refreshPath)),refreshedInvite.packageSha256);
+     await director.close();director=null;
+     // Export did not update the recipient. His original saved Task still
+     // lacks disclosure authority until the real invitation refresh.
+     const stale=runWorker('DOCUMENT_AUTHORITY_BEFORE');
+     assert.deepEqual(stale.documentGrant,absent.documentGrant);
+     const extra={ADMIN06_NATIVE_ROLE_DOCUMENT_REFRESH:refreshPath,
+       ADMIN06_NATIVE_ROLE_DOCUMENT_GRANT:documentGrant.grantId,
+       ADMIN06_NATIVE_ROLE_DOCUMENT_RECIPIENT:lead.binding.employeePersonId};
+     phase('WORKER_DOCUMENT_REGISTRY_REFRESH');
+     const refreshed=runWorker('DOCUMENT_AUTHORITY_REFRESH',extra);
+     assert.equal(refreshed.refresh,'VERIFIED_REFRESH');
+     assert.equal(refreshed.submissionId,cold.submissionId);
+     assert.equal(refreshed.documentGrant.grantId,documentGrant.grantId);
+     assert.equal(refreshed.documentGrant.recordState,'SIGNED_ACTIVE');
+     assert.equal(refreshed.documentGrant.recipientId,lead.binding.employeePersonId);
+     assert.equal(refreshed.documentGrant.taskPackageSha256,signed.packageSha256);
+     publicResult('ADMIN06_NATIVE_WORKER_DOCUMENT_REGISTRY_REFRESH',true);
+     phase('WORKER_DOCUMENT_GRANT_COLD');
+     const retained=runWorker('DOCUMENT_AUTHORITY_COLD',extra);
+     assert.equal(retained.submissionId,cold.submissionId);
+     assert.deepEqual(retained.documentGrant,refreshed.documentGrant);
+     publicResult('ADMIN06_NATIVE_WORKER_DOCUMENT_GRANT_COLD',true);
+     const repeated=runWorker('DOCUMENT_AUTHORITY_REFRESH',extra);
+     assert.equal(repeated.refresh,'ALREADY_CURRENT');
+     assert.deepEqual(repeated.documentGrant,retained.documentGrant);
+     publicResult('ADMIN06_NATIVE_WORKER_DOCUMENT_REFRESH_IDEMPOTENT',true);
+     // Authority is a prerequisite only. Actual saved document, signed
+     // document carrier, recipient readback and installed GUI are separate.
+     console.log('ADMIN06_NATIVE_DOCUMENT_AUTHORITY_SOURCE_ONLY=PASS');
    }
 
    if(qualifyCompanyKernel){

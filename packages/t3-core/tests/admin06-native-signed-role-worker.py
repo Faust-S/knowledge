@@ -364,7 +364,9 @@ def main():
         return binding_probe()
     require(mode in ("RECEIVE", "COLD", "ATTACHED_WRITE", "ATTACHED_COLD",
                      "ATTACHED_EXECUTE", "ATTACHED_RESULT_COLD", "DECISION_RECEIVE",
-                     "DECISION_COLD"), "ADMIN06_NATIVE_WORKER_MODE")
+                     "DECISION_COLD", "DOCUMENT_AUTHORITY_BEFORE",
+                     "DOCUMENT_AUTHORITY_REFRESH", "DOCUMENT_AUTHORITY_COLD"),
+            "ADMIN06_NATIVE_WORKER_MODE")
     attached_mode = mode.startswith("ATTACHED_")
     real_model = mode in ("ATTACHED_EXECUTE", "ATTACHED_RESULT_COLD")
     first_write = mode in ("ATTACHED_WRITE", "ATTACHED_EXECUTE")
@@ -392,6 +394,16 @@ def main():
             phase("SIGNED_INVITE")
             port.call("import_invite", {"path": os.environ["ADMIN06_NATIVE_ROLE_WORKER_INVITE"]},
                       consequential=True)
+        refresh = None
+        if mode == "DOCUMENT_AUTHORITY_REFRESH":
+            phase("DOCUMENT_REGISTRY_REFRESH")
+            refresh = port.call("import_invite", {
+                "path": os.environ["ADMIN06_NATIVE_ROLE_DOCUMENT_REFRESH"]},
+                consequential=True)
+            require(refresh.get("registryRefresh") in ("VERIFIED_REFRESH", "ALREADY_CURRENT") and
+                    refresh.get("originalReadback") is True and
+                    refresh.get("productionActivation") is False,
+                    "ADMIN06_NATIVE_WORKER_DOCUMENT_REFRESH_INVALID")
         phase("ORGANIZATION_SELECT")
         selected = port.call("select", {"context": "ORGANIZATION"})
         require(selected.get("context") == "ORGANIZATION", "ADMIN06_NATIVE_WORKER_SCOPE_REQUIRED")
@@ -413,6 +425,42 @@ def main():
                 status.get("executorId") == expected["executorId"] and
                 status.get("membershipState") == "ACTIVE",
                 "ADMIN06_NATIVE_WORKER_MEMBERSHIP_REQUIRED")
+        if mode.startswith("DOCUMENT_AUTHORITY_"):
+            phase("DOCUMENT_GRANT_READBACK")
+            binding = {k: actual[k] for k in KEYS}
+            epoch = status.get("originalContextEpoch")
+            require(type(epoch) is int and epoch >= 0, "ADMIN06_NATIVE_WORKER_DOCUMENT_CONTEXT_INVALID")
+            observed = port.call("company_document_grant_readback", {
+                "expectedTask": binding, "contextEpoch": epoch})
+            require(all(observed.get(k) == binding[k] for k in KEYS if k != "packageSha256") and
+                    observed.get("taskPackageSha256") == binding["packageSha256"] and
+                    observed.get("originalReadback") is True and
+                    observed.get("documentSigned") is False and
+                    observed.get("documentDelivered") is False,
+                    "ADMIN06_NATIVE_WORKER_DOCUMENT_GRANT_BINDING_CHANGED")
+            if mode == "DOCUMENT_AUTHORITY_BEFORE":
+                require(observed.get("recordState") == "POLICY_UNAVAILABLE" and
+                        observed.get("grantId") is None,
+                        "ADMIN06_NATIVE_WORKER_DOCUMENT_AUTHORITY_INFERRED")
+            else:
+                require(observed.get("recordState") == "SIGNED_ACTIVE" and
+                        observed.get("grantId") == os.environ["ADMIN06_NATIVE_ROLE_DOCUMENT_GRANT"] and
+                        observed.get("recipientId") == os.environ["ADMIN06_NATIVE_ROLE_DOCUMENT_RECIPIENT"],
+                        "ADMIN06_NATIVE_WORKER_DOCUMENT_GRANT_INVALID")
+            # An altered Task hash cannot be used to read the grant.
+            try:
+                port.call("company_document_grant_readback", {
+                    "expectedTask": {**binding, "packageSha256": "0" * 64}, "contextEpoch": epoch})
+            except CorporateT3Error:
+                pass
+            else:
+                raise AssertionError("ADMIN06_NATIVE_WORKER_FOREIGN_DOCUMENT_SCOPE_ALLOWED")
+            require(not port.outcome_unknown, "ADMIN06_NATIVE_WORKER_DOCUMENT_READ_FENCED")
+            result = {"verified": True, "submissionId": submission, "documentGrant": observed}
+            if refresh is not None:
+                result["refresh"] = refresh["registryRefresh"]
+            print(json.dumps(result, separators=(",", ":")), flush=True)
+            return
         if mode.startswith("DECISION_"):
             evidence = verify_returned_decision(port, expected, mode, submission)
             print(json.dumps(evidence, separators=(",", ":")), flush=True)
