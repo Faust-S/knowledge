@@ -1,0 +1,88 @@
+name: Center document authority with original pinned dependencies
+on:
+  push:
+    branches: ['ci/once/admin06-document-center-vendor/cd172a2eefe943b76945eb8ed597bd7531a4c300']
+    paths: ['.github/ci-requests/admin06-document-center-vendor.json']
+permissions:
+  contents: read
+jobs:
+  source:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: 'cd172a2eefe943b76945eb8ed597bd7531a4c300'
+          path: center
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Atlas
+          ref: 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'
+          path: center/vendor/atlas
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Br-test
+          ref: '7cfb17870042cac824644140b7f0a587e244a20e'
+          path: center/vendor/brtest
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Exact Center dependencies, frontend and regression
+        working-directory: center
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = cd172a2eefe943b76945eb8ed597bd7531a4c300
+          test "$(git -C vendor/atlas rev-parse HEAD)" = ec2a48aecb2efe1ca3a97739977be6992d4b8a60
+          test "$(git -C vendor/brtest rev-parse HEAD)" = 7cfb17870042cac824644140b7f0a587e244a20e
+          npm install --no-audit --no-fund
+          node --test tests/cen03-document-authority.test.mjs
+          npm test > "$RUNNER_TEMP/center-test.log" 2>&1 || { tail -80 "$RUNNER_TEMP/center-test.log"; exit 1; }
+          tail -12 "$RUNNER_TEMP/center-test.log"
+          npm run build
+  windows-native:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: 'cd172a2eefe943b76945eb8ed597bd7531a4c300'
+          path: center
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Atlas
+          ref: 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'
+          path: center/vendor/atlas
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Br-test
+          ref: '7cfb17870042cac824644140b7f0a587e244a20e'
+          path: center/vendor/brtest
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Compile and exercise native document authority
+        working-directory: center
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if((& git rev-parse HEAD).Trim() -cne 'cd172a2eefe943b76945eb8ed597bd7531a4c300'){throw 'CENTER_PIN_INVALID'}
+          if((& git -C vendor/atlas rev-parse HEAD).Trim() -cne 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'){throw 'ATLAS_PIN_INVALID'}
+          if((& git -C vendor/brtest rev-parse HEAD).Trim() -cne '7cfb17870042cac824644140b7f0a587e244a20e'){throw 'BRTEST_PIN_INVALID'}
+          npm.cmd install --no-audit --no-fund
+          if($LASTEXITCODE -ne 0){throw 'CENTER_DEPS_FAIL'}
+          npm.cmd run build
+          if($LASTEXITCODE -ne 0){throw 'CENTER_FRONTEND_FAIL'}
+          cargo test --manifest-path src-tauri/Cargo.toml --bin iwxa-admin-center document_authority_checks_exact_native_selection_and_signed_readback -- --nocapture
+          if($LASTEXITCODE -ne 0){throw 'CENTER_DOCUMENT_NATIVE_FAIL'}
+          Write-Host 'CENTER_DOCUMENT_NATIVE=PASS'
