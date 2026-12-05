@@ -1,0 +1,58 @@
+name: Original addressed document registry refresh recheck
+on:
+  push:
+    branches: ['ci/once/admin06-document-refresh-recheck/2df8c68eeb2654506e15d508677a3f4e92489bff']
+    paths: ['.github/ci-requests/admin06-document-refresh-recheck.json']
+permissions:
+  contents: read
+jobs:
+  original:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify exact qualification request
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$(git rev-parse HEAD^)" = 2df8c68eeb2654506e15d508677a3f4e92489bff
+          python -c 'import json; assert json.load(open(".github/ci-requests/admin06-document-refresh-recheck.json"))=={"oneCore":"2df8c68eeb2654506e15d508677a3f4e92489bff","nativeT3":"3f579813c1b054014a5fdf76b4f90ea1198cf114","publish":False}'
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: '3f579813c1b054014a5fdf76b4f90ea1198cf114'
+          path: private-t3
+          token: ${{ secrets.T3 || secrets.DOMEN }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Original registry and native grant discovery
+        run: |
+          set -euo pipefail
+          test "$(git -C private-t3 rev-parse HEAD)" = 3f579813c1b054014a5fdf76b4f90ea1198cf114
+          export IWXA_ORIGINAL_T3_TEST_ROOT="$GITHUB_WORKSPACE/private-t3"
+          log="$RUNNER_TEMP/admin06-refresh-private.log"
+          trap 'rm -f "$log"' EXIT
+          run_suite(){
+            label="$1"; shift
+            set +e
+            node --test --test-reporter=tap "$@" > "$log" 2>&1
+            status=$?
+            set -e
+            echo "ADMIN06_SUITE=$label"
+            grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true
+            if [ "$status" != 0 ]; then
+              grep -Eo '\b(T3|INTEROP|RECONCILIATION)_[A-Z0-9_]{3,100}\b' "$log" | sort -u | head -30 || true
+              grep -E '^  (name|code): .*(AssertionError|ERR_ASSERTION|TypeError)' "$log" || true
+            fi
+            return "$status"
+          }
+          run_suite issuer packages/t3-core/tests/t3-d3-independent-employee-original-enrollment.test.mjs packages/t3-core/tests/t3-d1-original-kernel-registry.test.mjs
+          run_suite native private-t3/tests/company-document-contract.test.mjs private-t3/tests/management-decision-receipt.test.mjs private-t3/tests/management-task-inventory.test.mjs private-t3/tests/reconciliation-native-access.test.mjs
+          echo DOCUMENT_REFRESH=PASS
