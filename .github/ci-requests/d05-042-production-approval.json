@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-042-production-approval",
+  "prepared_sha": "52c897b70b712e7987d45fb3380cf1c7918ec3af",
+  "profile": "domain-0.4.2-production-approval",
+  "revisions": {
+    "site": "3eb9540248e96b5793da6a50644db584277daef5",
+    "subject": "a0d857e7cd312b9b8953722318cb1e50a8b3bade",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89"
+  }
+}
