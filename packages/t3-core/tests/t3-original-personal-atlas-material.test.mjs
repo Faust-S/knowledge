@@ -116,6 +116,7 @@ const confirm=(plan,extra={})=>({...input,expectedCandidateDigest:plan.candidate
 test('save exact Atlas calculation through original signed PERSONAL DATA and ACTION, then cold readback',async()=>{
  const f=fixture(),owner=f.make(),plan=await owner.preview(input);
  assert.equal(plan.state,'READY_TO_SAVE');assert.equal(plan.currentPlanClaimed,false);
+ assert.equal(plan.originalText,sourceText);assert.equal(sha(plan.originalText),plan.sha256);
  assert.equal(f.commits,0);
  await assert.rejects(owner.save(confirm(plan,{confirm:false})),{code:'T3_ATLAS_MATERIAL_CONFIRMATION_REQUIRED'});
  assert.equal(f.commits,0);
@@ -319,6 +320,9 @@ test('saved material catalog and direct open use original Object and Event, not 
  const reopened=await cold.preview(input);
  assert.equal(reopened.state,'ALREADY_SAVED');assert.equal(reopened.requiresConfirmation,false);
  assert.equal(reopened.objectId,saved.objectId);assert.equal(reopened.atlasRevision,'12');
+ assert.equal(reopened.originalText,sourceText);assert.equal(sha(reopened.originalText),saved.sha256);
+ assert.equal(f.objects.get(saved.objectId).data.attachment.text,reopened.originalText);
+ assert.equal(f.commits,1);assert.equal(f.draftWrites,0);
  assert.equal((await cold.recover(input)).eventId,saved.eventId);
  await assert.rejects(cold.save({...input,expectedCandidateDigest:reopened.candidateDigest,confirm:true}),
   {code:'T3_ATLAS_MATERIAL_CONFIRMATION_REQUIRED'});

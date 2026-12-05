@@ -215,7 +215,7 @@ it("shows the actual saved project rows and original calculation, without saving
  expect(screen.getByText("В материале 1 из 3; начало выборки: 1. Показаны только сохранённые строки.")).toBeTruthy();
  expect(screen.getByText("20.12.2026")).toBeTruthy();
  expect(screen.getAllByText("Нет данных").length).toBeGreaterThan(0);
- expect(screen.getByText(opened.originalText!)).toBeTruthy();
+ expect(screen.getByText((_text,element)=>element?.tagName==='PRE'&&element.textContent===opened.originalText)).toBeTruthy();
  expect(f.writers.saveAtlasMaterial).not.toHaveBeenCalled();
  expect(f.writers.recoverAtlasMaterial).toHaveBeenCalledTimes(1);
 });
