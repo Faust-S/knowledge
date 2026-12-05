@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "e9551d1ddfd3ceedf91b585eb434eda9f2584c14",
+  "profile": "hop-042-pinned-license-recovery-2026-12-05",
+  "revisions": {
+    "site": "c7c2f4130dd7f3d80be7ba2ebb8707d0eb3228c4",
+    "subject": "3fa9db893197b734912851b2f2e6abf16e36a81a",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
