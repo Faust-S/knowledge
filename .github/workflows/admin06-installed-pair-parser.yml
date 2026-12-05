@@ -1,0 +1,42 @@
+name: Installed original pair Windows witness parser
+on:
+  push:
+    branches: ['ci/once/admin06-installed-pair-parser/af48262935e749675e02765c8b619a35760d09aa']
+    paths: ['.github/ci-requests/admin06-installed-pair-parser.json']
+permissions:
+  contents: read
+jobs:
+  syntax:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Parse exact installed Windows witnesses including embedded guest worker
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if((& git rev-parse HEAD^).Trim() -cne 'af48262935e749675e02765c8b619a35760d09aa'){throw 'ADMIN06_INSTALLED_WITNESS_PIN_INVALID'}
+          $r=Get-Content -LiteralPath '.github/ci-requests/admin06-installed-pair-parser.json' -Raw|ConvertFrom-Json
+          if($r.source -cne 'af48262935e749675e02765c8b619a35760d09aa' -or $r.installedAccepted -ne $false){throw 'ADMIN06_INSTALLED_WITNESS_SCOPE'}
+          & git diff --exit-code HEAD^ HEAD -- packages/t3-core
+          if($LASTEXITCODE -ne 0){throw 'ADMIN06_INSTALLED_WITNESS_SOURCE_CHANGED'}
+          $root=(Resolve-Path 'packages/t3-core/tests').Path
+          foreach($file in @('admin06-installed-original-pair-preflight.ps1','g4-installed-original-center-smoke.ps1','g4-installed-original-center-first-use.ps1','g4-installed-original-owner-cold-state.ps1','g4-installed-agent-second-sid.ps1')){
+            $tokens=$null;$errors=$null
+            [void][Management.Automation.Language.Parser]::ParseFile((Join-Path $root $file),[ref]$tokens,[ref]$errors)
+            if(@($errors).Count -ne 0){throw 'ADMIN06_INSTALLED_WITNESS_SYNTAX_INVALID'}
+          }
+          $text=Get-Content -LiteralPath (Join-Path $root 'g4-installed-agent-second-sid.ps1') -Raw
+          $child=$text.Split([string[]]@("  "+'$script'+"=@'"),[StringSplitOptions]::None)
+          if($child.Count -ne 2){throw 'ADMIN06_GUEST_SCRIPT_NOT_FOUND'}
+          $body=$child[1].Split([string[]]@("'@"),[StringSplitOptions]::None)[0]
+          $tokens=$null;$errors=$null
+          [void][Management.Automation.Language.Parser]::ParseInput($body,[ref]$tokens,[ref]$errors)
+          if(@($errors).Count -ne 0){throw 'ADMIN06_GUEST_EMBEDDED_SYNTAX_INVALID'}
+          Write-Host 'ADMIN06_INSTALLED_WITNESS_PARSER=PASS'
+          Write-Host 'ADMIN06_GUEST_EMBEDDED_PARSER=PASS'
+          Write-Host 'ADMIN06_INSTALLED_WITNESSES_EXECUTED=FALSE'
