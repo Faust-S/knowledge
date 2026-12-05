@@ -1,0 +1,106 @@
+name: Original addressed document sender and registry refresh
+on:
+  push:
+    branches: ['ci/once/admin06-agent-document-export/d5eefa1fa27e43b886747f9e04cc8d52e1863585']
+    paths: ['.github/ci-requests/admin06-agent-document-export.json']
+permissions:
+  contents: read
+jobs:
+  original:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify request
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$(git rev-parse HEAD^)" = a966a830a9ef72a64726b4c3e8c5ceb94473e52a
+          python -c 'import json; assert json.load(open(".github/ci-requests/admin06-agent-document-export.json"))=={"oneCore":"a966a830a9ef72a64726b4c3e8c5ceb94473e52a","nativeT3":"3f579813c1b054014a5fdf76b4f90ea1198cf114","agent":"d5eefa1fa27e43b886747f9e04cc8d52e1863585","publish":False}'
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: '3f579813c1b054014a5fdf76b4f90ea1198cf114'
+          path: private-t3
+          token: ${{ secrets.T3 || secrets.DOMEN }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Original grants and actual registry refresh
+        run: |
+          set -euo pipefail
+          test "$(git -C private-t3 rev-parse HEAD)" = 3f579813c1b054014a5fdf76b4f90ea1198cf114
+          export IWXA_ORIGINAL_T3_TEST_ROOT="$GITHUB_WORKSPACE/private-t3"
+          log="$RUNNER_TEMP/admin06-private.log"
+          trap 'rm -f "$log"' EXIT
+          run_suite(){
+            label="$1"; shift
+            set +e
+            node --test --test-reporter=tap "$@" > "$log" 2>&1
+            status=$?
+            set -e
+            echo "ADMIN06_SUITE=$label"
+            grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true
+            if [ "$status" != 0 ]; then grep -Eo '\b(T3|INTEROP|RECONCILIATION)_[A-Z0-9_]{3,100}\b' "$log" | sort -u | head -25 || true; fi
+            return "$status"
+          }
+          node --check private-t3/interop/runtime.mjs
+          run_suite issuer packages/t3-core/tests/t3-d3-independent-employee-original-enrollment.test.mjs packages/t3-core/tests/t3-d1-original-kernel-registry.test.mjs
+          run_suite native private-t3/tests/company-document-contract.test.mjs private-t3/tests/management-decision-receipt.test.mjs private-t3/tests/management-task-inventory.test.mjs private-t3/tests/reconciliation-native-access.test.mjs
+  agent:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-personal-agent
+          ref: 'd5eefa1fa27e43b886747f9e04cc8d52e1863585'
+          path: private-agent
+          token: ${{ secrets.AGENT || secrets.DOMEN || secrets.T3 }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Agent exact signed-document source route
+        working-directory: private-agent
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = d5eefa1fa27e43b886747f9e04cc8d52e1863585
+          log="$RUNNER_TEMP/admin06-agent-private.log"
+          trap 'rm -f "$log"' EXIT
+          python -m pip install -r requirements.txt > "$log" 2>&1 || { echo AGENT_DEPS=FAIL; exit 1; }
+          python -m py_compile runtime/t3_company_saved_document.py runtime/t3_original_employee_port.py runtime/windows_iwxa_file_picker.py runtime/daily_driver_engine.py cells/interaction_surface.py > "$log" 2>&1 || { echo AGENT_PYTHON_SYNTAX=FAIL; exit 1; }
+          node --check runtime/t3_original_employee_worker.mjs > "$log" 2>&1 || { echo AGENT_NODE_SYNTAX=FAIL; exit 1; }
+          set +e
+          python -m unittest tests.test_agent06_company_saved_document_route tests.test_agent06_company_original_core_result tests.test_agent06_corporate_t3_employee tests.test_agent06_original_t3_result_owner tests.test_t3_result_projection > "$log" 2>&1
+          status=$?
+          set -e
+          grep -E '^Ran [0-9]+ tests? in [0-9.]+s$|^OK( \(skipped=[0-9]+\))?$|^FAILED \([A-Za-z0-9=, ]+\)$' "$log" || true
+          if [ "$status" != 0 ]; then grep -Eo '\bT3_[A-Z0-9_]{3,100}\b' "$log" | sort -u | head -30 || true; fi
+          test "$status" = 0
+          node --test tests/test_agent06_company_material_source.mjs tests/test_agent06_original_transfer_ledger_readback.mjs > "$log" 2>&1 || { grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true; echo AGENT_NODE_TESTS=FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log"
+          echo AGENT_DOCUMENT_SOURCE=PASS
+      - name: Corporate workbench and core-only frontend build
+        working-directory: private-agent/desktop
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/admin06-desktop-private.log"
+          trap 'rm -f "$log"' EXIT
+          npm ci --ignore-scripts --no-audit --no-fund > "$log" 2>&1 || { echo AGENT_DESKTOP_DEPS=FAIL; exit 1; }
+          node --test tests/corporate-work-flow.test.mjs > "$log" 2>&1 || { grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true; echo AGENT_CORPORATE_WORKBENCH=FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log"
+          npm run build:core > "$log" 2>&1 || { grep -E 'error TS[0-9]+:' "$log" | sed -E 's/^.*error (TS[0-9]+):.*$/\1/' | sort | uniq -c || true; echo AGENT_DESKTOP_BUILD=FAIL; exit 1; }
+          echo AGENT_DESKTOP_BUILD=PASS
+      # No private sources, packages or raw logs are published.
