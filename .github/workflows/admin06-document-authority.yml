@@ -1,0 +1,80 @@
+name: Original corporate document authority qualification
+on:
+  push:
+    branches: ['ci/once/admin06-document-authority/7dadaa98455e5b7a157798e0133f59fd4f761178']
+    paths: ['.github/ci-requests/admin06-document-authority.json']
+permissions:
+  contents: read
+jobs:
+  authority:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify exact qualification scope
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$GITHUB_REF" = refs/heads/ci/once/admin06-document-authority/7dadaa98455e5b7a157798e0133f59fd4f761178
+          test "$(git rev-parse HEAD^)" = 7dadaa98455e5b7a157798e0133f59fd4f761178
+          python - <<'PY'
+          import json, subprocess
+          assert json.load(open(".github/ci-requests/admin06-document-authority.json"))=={"oneCore":"7dadaa98455e5b7a157798e0133f59fd4f761178","nativeT3":"7a649b559be298d113ff9f5b96cda87a60208977","publish":False}
+          assert set(subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines())=={".github/ci-requests/admin06-document-authority.json",".github/workflows/admin06-document-authority.yml"}
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: '7a649b559be298d113ff9f5b96cda87a60208977'
+          path: private-t3
+          token: ${{ secrets.T3 || secrets.DOMEN }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Original issuer, signed Task, policy history and recovery
+        run: |
+          set -euo pipefail
+          test "$(git -C private-t3 rev-parse HEAD)" = 7a649b559be298d113ff9f5b96cda87a60208977
+          export IWXA_ORIGINAL_T3_TEST_ROOT="$GITHUB_WORKSPACE/private-t3"
+          log="$RUNNER_TEMP/admin06-document-authority-private.log"
+          trap 'rm -f "$log"' EXIT
+          for file in packages/t3-core/src/t3/access/original-kernel-registry-state.mjs packages/t3-core/src/t3/access/original-employee-enrollment.mjs packages/t3-core/tests/t3-d3-independent-employee-original-enrollment.test.mjs private-t3/interop/company-document-issuer-task.mjs private-t3/interop/native-admin-d3.mjs; do
+            node --check "$file" > "$log" 2>&1 || { echo ADMIN06_DOCUMENT_AUTHORITY_SYNTAX=FAIL; exit 1; }
+          done
+          echo ADMIN06_DOCUMENT_AUTHORITY_SYNTAX=PASS
+          run_tests(){
+            local label="$1"
+            shift
+            set +e
+            node --test --test-reporter=tap "$@" > "$log" 2>&1
+            local status=$?
+            set -e
+            echo "ADMIN06_SUITE=$label"
+            grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true
+            python - "$log" <<'PY'
+          import re,sys
+          s=open(sys.argv[1],errors="replace").read()
+          names=["explicit document policy admission changes only one field; original Kernel signed journal survives cold readback","original document issuer integrates private signed Task carrier, exact scoped grant and lost ACK recovery","native issuer verifies the original delegated Task archive before any document grant"]
+          for index,name in enumerate(names,1):
+              m=re.search(r"^(ok|not ok) \d+ - "+re.escape(name)+r"(.*)$",s,re.M)
+              if m:
+                  print("DOCUMENT_CASE_"+str(index)+"="+("PASS" if m[1]=="ok" and "SKIP" not in m[2] else "FAIL"))
+          if re.search(r"^# fail [1-9]\d*$",s,re.M):
+              for line in s.splitlines():
+                  if re.match(r"^\s+(?:code|name): '[A-Z][A-Z0-9_]{1,120}'$",line):
+                      print(line.strip())
+                  m=re.search(r"\b((?:T3|INTEROP|RECONCILIATION|CORP_SEAT)_[A-Z0-9_]{3,110})\b",line)
+                  if m: print("DIAGNOSTIC_CODE="+m[1])
+          PY
+            return "$status"
+          }
+          run_tests issuer packages/t3-core/tests/t3-d3-independent-employee-original-enrollment.test.mjs packages/t3-core/tests/t3-d1-original-kernel-registry.test.mjs
+          run_tests native private-t3/tests/company-document-contract.test.mjs private-t3/tests/management-decision-receipt.test.mjs private-t3/tests/management-task-inventory.test.mjs private-t3/tests/reconciliation-native-access.test.mjs
+          echo ADMIN06_DOCUMENT_AUTHORITY_SOURCE=PASS
+      # No private source, task carrier, raw log, artifact or installer is uploaded.
