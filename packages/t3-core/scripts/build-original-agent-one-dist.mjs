@@ -9,7 +9,7 @@ import {tmpdir} from 'node:os';
 import {dirname,resolve,relative,isAbsolute,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {assembleSignedControlDist} from './assemble-signed-control-dist.mjs';
-import {assertInstalledOriginalKernelArtifact,takeQualificationKernelCandidate}
+import {assertInstalledOriginalKernelArtifact,takeQualificationKernelCandidate,PORTABLE_KERNEL_ARTIFACT}
   from './installed-kernel-selection.mjs';
 import {BASE_KERNEL_ARTIFACT,qualificationKernelCandidateFields}
   from './installed-kernel-candidate.mjs';
@@ -71,8 +71,7 @@ function originalAgentProfile(path,androidAgentAssets=false){
      profile.localStoreName!=='iwxa-local'||
      profile.kernelVersion!=='0.3.6'||
      profile.runtimeContract!=='1.3.0'||
-     profile.qualifiedArtifactId!==
-       'iwxa-kernel-k036-same-store-history-20261019-qualified.1'||
+     profile.qualifiedArtifactId!==(androidAgentAssets?PORTABLE_KERNEL_ARTIFACT:BASE_KERNEL_ARTIFACT)||
      profile.authorizedNativeOwner!==(androidAgentAssets?null:'ORIGINAL_T3_SIGNED_EMPLOYEE')||
      // Product-neutral One Dist has NO implied Atlas or other recipient.
      // Each native recipient needs original signed D1 and explicit disclosure.
@@ -275,7 +274,7 @@ export function buildOriginalAgentOneDist({
        original.original_kernel_candidate_artifact!==selected.artifactId||
        original.original_kernel_candidate_archive_sha256!==selected.archiveSha256||
        original.original_kernel_release_accepted!==false):
-       original.original_qualified_artifact!==BASE_KERNEL_ARTIFACT)){
+       original.original_qualified_artifact!==(androidAgentAssets?selected.artifactId:BASE_KERNEL_ARTIFACT))){
     rmSync(output,{recursive:true,force:true});
     fail('ORIGINAL_QUALIFIED_ASSEMBLY_REQUIRED');
   }

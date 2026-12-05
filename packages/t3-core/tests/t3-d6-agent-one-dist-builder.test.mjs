@@ -80,3 +80,37 @@ test('G4 universal Agent One Dist rejects preauthorized Atlas or any default rec
     // qualification. This unit test MUST NOT fake a qualified T2 runtime.
   }finally{rmSync(temp,{recursive:true,force:true});}
 });
+
+test('Android Agent selects the original portable 0.4.1 Kernel, not the old qualified archive',async()=>{
+  const temp=mkdtempSync(join(tmpdir(),'t3-mobile-041-profile-'));
+  try{
+    const qualified=join(temp,'empty-kernel');
+    const profilePath=join(temp,'owned-agent-profile.json');
+    const output=join(temp,'nonexistent-original-agent-dist');
+    mkdirSync(qualified);
+    const profile={
+      schema:'IWXA_AGENT_ORIGINAL_T2_PRODUCT_PROFILE/1',
+      productId:'iwxa.personal-agent',serviceId:'iwxa.personal-agent.workspace',
+      configVersion:'0.6.0',origin:'https://localhost',workspaceProfile:'generic',
+      localStoreName:'iwxa-local',kernelVersion:'0.3.6',runtimeContract:'1.3.0',
+      qualifiedArtifactId:'iwxa-kernel-k036-security-20261204-qualified.1',
+      authorizedNativeOwner:null,authorizedResultRecipient:null,
+      installedAgentT3Mode:'ANDROID_LOCAL_ASSETS_EXCHANGE',
+    };
+    const build=()=>materializeOriginalAgentT2Product({
+      qualifiedKernelDist:qualified,agentProfile:profilePath,outputRoot:output,androidAgentAssets:true,
+    });
+    writeFileSync(profilePath,JSON.stringify(profile));
+    await assert.rejects(build,error=>!String(error).includes('OWNING_AGENT_PRODUCT_PROFILE_INVALID'));
+    assert.equal(existsSync(output),false);
+    for(const patch of [
+      {qualifiedArtifactId:'iwxa-kernel-k036-same-store-history-20261019-qualified.1'},
+      {qualifiedArtifactId:'unknown'},{authorizedNativeOwner:'ORIGINAL_T3_SIGNED_EMPLOYEE'},
+      {authorizedResultRecipient:'iwxa.atlas'},{origin:'https://other.example'},
+    ]){
+      writeFileSync(profilePath,JSON.stringify({...profile,...patch}));
+      await assert.rejects(build,/T3_AGENT_ONE_DIST_OWNING_AGENT_PRODUCT_PROFILE_INVALID/);
+      assert.equal(existsSync(output),false);
+    }
+  }finally{rmSync(temp,{recursive:true,force:true});}
+});
