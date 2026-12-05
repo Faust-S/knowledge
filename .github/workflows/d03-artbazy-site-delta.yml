@@ -2,7 +2,7 @@ name: D03 ArtBazy protected source delta review
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-site-delta/eede4477dbe5449fbf99e12e0ab8e8993be68134'
+      - 'ci/once/d03-artbazy-site-delta/1339e9d8d733a3c836557a2c8d5b4cb0ae6e5595'
     paths:
       - '.github/ci-requests/d03-artbazy-site-delta.json'
 permissions:
@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
-      SITE_PIN: eede4477dbe5449fbf99e12e0ab8e8993be68134
-      SITE_TREE: 70362eaf6e235a6d35dd953680693a1eda2bff79
+      SITE_PIN: 1339e9d8d733a3c836557a2c8d5b4cb0ae6e5595
+      SITE_TREE: 4b84e875355ce2e041cd4ff730a34e022fdd90a8
       BASELINE_PIN: 98be9dd4c5d5f97ef01dab5ed95c00bbbfb18ce0
       BASELINE_TREE: 6b4b1a2b0aa4ca61abbe6f41907ac68e5d194404
       PUPPETEER_SKIP_DOWNLOAD: 'true'
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: eede4477dbe5449fbf99e12e0ab8e8993be68134
+          ref: 1339e9d8d733a3c836557a2c8d5b4cb0ae6e5595
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
