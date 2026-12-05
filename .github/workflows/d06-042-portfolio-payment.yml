@@ -10,12 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      SITE: 4c90d8fe9c9203ae78c4b55562f74e7fe318446a
-      SITE_TREE: f0fe16546dda5ea09a862f3257bec3b1af804fdb
-      DOMAIN: bb1ed5e4f201648417dfd8caa4cefc633df1e112
+      SITE: f64364247b758b9221181392b6aac56351be4ff5
+      SITE_TREE: 7f65692cc6c206eb8f48abc118f0412e1e8bc16e
+      DOMAIN: e5c20bac92ddc63a2b7422921bc3ba7f6c047ffe
       MODEL: b64524fc99804cfb850deeb165d9276888d87894
       FUNDING: 545c82532e3dc37d81d7a12f75fe21a760bbb83e
-      FULFILLMENT: 9666289f8bd324f22c480cf674d113b8a5e88e57
+      FULFILLMENT: bcfe948676290769b62eae79244ae863186c7944
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: '1'
       CI: 'true'
@@ -23,14 +23,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: 4c90d8fe9c9203ae78c4b55562f74e7fe318446a
+          ref: f64364247b758b9221181392b6aac56351be4ff5
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod
-          ref: bb1ed5e4f201648417dfd8caa4cefc633df1e112
+          ref: e5c20bac92ddc63a2b7422921bc3ba7f6c047ffe
           token: ${{ secrets.DOMEN }}
           path: private/domain
           persist-credentials: false
