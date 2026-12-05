@@ -354,3 +354,24 @@ test('paged original event catalogue is bounded and cannot silently shift after 
  f.events.push(structuredClone(f.events[0]));
  await assert.rejects(owner.listSavedMaterials({offset:0}),{code:'T3_ATLAS_MATERIAL_CATALOG_INVALID'});
 });
+
+test('stable original route negotiates the saved material catalogue and denies invalid scope',async()=>{
+ const f=fixture({savedCapability:true});
+ const {createTrustedWorkspaceMethodRoutePort}=await import('../src/t3/workspace-method-stage-reader.mjs');
+ const route=await createTrustedWorkspaceMethodRoutePort({kernel:f.kernel,accessForRead:f.authority.resolve,
+  workspaceId:ws,currentWorkspace:{get:()=>({workspace_id:ws,deleted_at:null})},
+  producerServiceId:'iwxa.personal-agent.workspace',currentEpoch:()=>1,isHostActive:f.authority.isHostActive,
+  personalComposer:f.composer,personalTaskOwner:f.native});
+ const availability=await route.request('available',{});
+ assert.equal(availability.methodCatalogAvailable,false);
+ assert.deepEqual(availability.atlasSavedMaterials,['listAtlasSavedMaterials']);
+ const port=createWorkspaceMethodRoutePort(route.request,availability);
+ const scope={workspaceId:ws,contextEpoch:'1'};
+ assert.equal((await port.atlasSavedMaterials.listAtlasSavedMaterials({...scope,offset:0})).total,0);
+ await assert.rejects(port.atlasSavedMaterials.listAtlasSavedMaterials({...scope,contextEpoch:'2',offset:0}),
+  {code:'T3_METHOD_ROUTE_OPERATION_UNAVAILABLE'});
+ await assert.rejects(port.atlasSavedMaterials.listAtlasSavedMaterials({...scope,workspaceId:'other',offset:0}),
+  {code:'T3_METHOD_ROUTE_CONTEXT_CHANGED'});
+ assert.throws(()=>createWorkspaceMethodRoutePort(route.request,{...availability,atlasSavedMaterials:['listAtlasSavedMaterials','unknown']}),
+  {code:'T3_METHOD_ROUTE_PORT_INVALID'});
+});
