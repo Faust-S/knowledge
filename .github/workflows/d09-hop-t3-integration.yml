@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 native dependency licenses and portable notices
+name: D09 HOP 0.4.2 pinned original license recovery
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 30
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: cad744f2ead67dd904dc723fc41fcace1e989e0c
+      SITE_PIN: c7c2f4130dd7f3d80be7ba2ebb8707d0eb3228c4
       SUBJECT_PIN: 3fa9db893197b734912851b2f2e6abf16e36a81a
     steps:
       - name: Checkout public request guard
@@ -27,12 +27,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-license-notices-2026-12-05 --revision site=cad744f2ead67dd904dc723fc41fcace1e989e0c --revision subject=3fa9db893197b734912851b2f2e6abf16e36a81a --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-pinned-license-recovery-2026-12-05 --revision site=c7c2f4130dd7f3d80be7ba2ebb8707d0eb3228c4 --revision subject=3fa9db893197b734912851b2f2e6abf16e36a81a --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: cad744f2ead67dd904dc723fc41fcace1e989e0c
+          ref: c7c2f4130dd7f3d80be7ba2ebb8707d0eb3228c4
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = d66f99a7c246877e568aeff9da2dcafd98310455
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 741959d83643754e16022a99722b817dd5f08c59
           test "$(git -C private-subject rev-parse HEAD)" = "$SUBJECT_PIN"
           test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = 6b9f8ea437d12ec79d7f244c1e903f738b4cd5c7
           for p in src/hop-core/testing/privacy-assertions.ts src/hop-core/testing/__tests__/privacy-assertions.test.ts src/lib/pixel-painting-ground-effects.ts src/lib/__tests__/pixel-painting-ground-effects.test.ts src/lib/pixel-composition-sequence.ts src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/lib/control-characters.ts src/lib/__tests__/pixel-artwork-frame.test.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/lib/pixel-painting-color-grade.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/lib/qualification/painting-sequence-model-evaluation.ts src/lib/qualification/painting-model-evaluation.ts src/lib/qualification/painting-model-reply-diagnostics.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/pixel-composition-focus.ts src/lib/pixel-composition-proposal.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/pixel-painting-detail.ts src/lib/pixel-painting-detail-assistant.ts src/lib/__tests__/pixel-painting-detail.test.ts src/lib/__tests__/pixel-painting-detail-assistant.test.ts src/lib/pixel-composition-occlusion.ts src/lib/__tests__/pixel-composition-continuity.test.ts; do
@@ -126,6 +126,9 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from "node:fs";
           import {parseBundleLicenseReport,collectBundleNotices,ART_LICENSES} from "./scripts/lib/third-party-notices.mjs";
+          import {resolveSupplementalLicense,readPinnedLicense,upstreamLicenseSources} from "./scripts/lib/supplemental-licenses.mjs";
+          for(const source of upstreamLicenseSources)readPinnedLicense("dist",source);
+          console.log("D09_UPSTREAM_LICENSE_BYTES=4/4");
           const paths=[["hop-public","dist/third-party-licenses.json"],["hop-recipient","dist/recipient/third-party-licenses.json"],["hop-host-module",".native-build/host-module/third-party-licenses.json"]];
           const art=ART_LICENSES.map(file=>({file,text:readFileSync("dist/"+file,"utf8")}));
           for(const [scope,file] of paths){
@@ -134,8 +137,19 @@ jobs:
             const types={};for(const row of rows){const k=row.identifier||"NOT_PROVIDED";types[k]=(types[k]||0)+1;}
             console.log("D09_LICENSE_REPORT="+JSON.stringify({scope,entries:rows.length,missing,types}));
           }
-          const combined=collectBundleNotices(paths.map(([scope,file])=>({scope,bytes:readFileSync(file)})),art);
-          console.log("D09_LICENSE_HOP_COMBINED="+JSON.stringify({entries:combined.entries,missing:combined.missing.length,sha256:combined.sha256}));
+          const resolver=row=>resolveSupplementalLicense("dist",row);
+          for(const [scope,file] of paths){
+            const recovered=collectBundleNotices([{scope,bytes:readFileSync(file)}],art,resolver);
+            console.log("D09_LICENSE_RECOVERED="+JSON.stringify({scope,entries:recovered.entries,restored:recovered.restored.length,missing:recovered.missing.length,provenanceUnconfirmed:recovered.provenanceUnconfirmed.length}));
+            if(recovered.missing.length)throw Error("D09_LICENSE_TEXT_UNRESOLVED");
+            if(scope!=="hop-host-module"){
+              const path=scope==="hop-public"?"dist/third-party-notices.txt":"dist/recipient/third-party-notices.txt";
+              if(readFileSync(path,"utf8")!==recovered.body)throw Error("D09_LICENSE_NOTICE_BYTES");
+            }
+          }
+          const combined=collectBundleNotices(paths.map(([scope,file])=>({scope,bytes:readFileSync(file)})),art,resolver);
+          console.log("D09_LICENSE_HOP_COMBINED="+JSON.stringify({entries:combined.entries,missing:combined.missing.length,restored:combined.restored.length,provenanceUnconfirmed:combined.provenanceUnconfirmed.length,sha256:combined.sha256}));
+          if(combined.missing.length)throw Error("D09_LICENSE_TEXT_UNRESOLVED");
           JS
       - name: Remove private working data
         if: always()
