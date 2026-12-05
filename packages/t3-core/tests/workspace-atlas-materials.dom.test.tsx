@@ -150,3 +150,38 @@ it("reuses only a confirmed saved Atlas material in the ordinary Agent editor an
  expect(create).toHaveBeenCalledTimes(2);
  expect(f.writers.saveAtlasMaterial).toHaveBeenCalledTimes(1);
 });
+
+it("opens the saved material directly without loading old tasks or graphs, and never saves it again",async()=>{
+ const f=fixture(),source={objectId:preview.objectId,receiptId:preview.receiptId,sha256:preview.sha256};
+ const row={source,title:preview.title,savedAt:"2026-12-05T09:00:00Z"};
+ const page={workspaceId:ws,offset:0,total:1,catalogDigest:"d".repeat(64),materials:[row]};
+ const list=vi.fn(async()=>page);
+ f.writers.previewAtlasMaterial.mockResolvedValueOnce({...preview,state:"ALREADY_SAVED",requiresConfirmation:false});
+ const port={...f.port,methodCatalogAvailable:false as const,atlasSavedMaterials:{listAtlasSavedMaterials:list}};
+ render(<WorkspaceAtlasMaterials port={port} {...scope}/>);
+ expect(screen.getByRole("button",{name:"Сохранённые материалы"})).toHaveAttribute("aria-pressed","true");
+ fireEvent.click(screen.getByRole("button",{name:"Открыть сохранённые материалы"}));
+ fireEvent.change(await screen.findByLabelText("Сохранённый материал Atlas"),{target:{value:source.objectId}});
+ fireEvent.click(screen.getByRole("button",{name:"Открыть материал"}));
+ await screen.findByText("Расчёт сохранён в исходной Workspace.");
+ expect(list).toHaveBeenCalledWith({...scope,offset:0});
+ expect(f.writers.previewAtlasMaterial).toHaveBeenCalledWith({...scope,savedSource:source});
+ expect(f.writers.recoverAtlasMaterial).toHaveBeenCalledWith({...scope,savedSource:source});
+ expect(f.writers.saveAtlasMaterial).not.toHaveBeenCalled();
+ expect(f.readers.listAtlasMaterialTasks).not.toHaveBeenCalled();
+ expect(screen.queryByRole("button",{name:"Сохранить в Workspace"})).toBeNull();
+});
+it("navigates bounded pages of saved materials using the original journal digest",async()=>{
+ const f=fixture(),rows=Array.from({length:51},(_,i)=>({source:{objectId:"atlas-material:"+i.toString(16).padStart(64,"0"),
+  receiptId:"TRR-atlas-"+i,sha256:"a".repeat(64)},title:"Atlas. Состояние проекта",savedAt:"2026-12-05T09:00:00Z"}));
+ const initial={workspaceId:ws,offset:0,total:51,catalogDigest:"e".repeat(64),materials:rows.slice(0,50)};
+ const list=vi.fn().mockResolvedValueOnce(initial).mockResolvedValueOnce({...initial,offset:50,materials:rows.slice(50)});
+ const port={...f.port,methodCatalogAvailable:false as const,atlasSavedMaterials:{listAtlasSavedMaterials:list}};
+ render(<WorkspaceAtlasMaterials port={port} {...scope}/>);
+ fireEvent.click(screen.getByRole("button",{name:"Открыть сохранённые материалы"}));
+ await screen.findByText("Материалы 1–50 из 51");
+ fireEvent.click(screen.getByRole("button",{name:"Следующая страница"}));
+ await screen.findByText("Материалы 51–51 из 51");
+ expect(list).toHaveBeenLastCalledWith({...scope,offset:50,expectedCatalogDigest:initial.catalogDigest});
+ expect(screen.getByRole("button",{name:"Следующая страница"})).toBeDisabled();
+});
