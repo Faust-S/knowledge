@@ -170,6 +170,47 @@ function verifyCorporateSeatPolicyAdmission(trust,current,event){
   return next;
 }
 
+ // Only this one fixed field is admitted by the original issuer. Recipient
+ // resources must already have been admitted by the original proof-key
+ // procedure. This change does not create, extend or renew any DATA grant.
+export const ORIGINAL_COMPANY_DOCUMENT_POLICY='IWXA_T3_ORIGINAL_COMPANY_DOCUMENT_POLICY/1';
+export function companyDocumentPolicyReady(policy,authorityId){
+ return policy?.authorities?.[authorityId]?.resources.includes('field:document')===true;
+}
+function companyDocumentPolicy(policy,authorityId,organizationId){
+ const next=copy(policy),a=next.authorities[authorityId];
+ check(next.environment==='PRODUCTION'&&a?.principalId===organizationId&&
+   a.roles.includes('worker')&&a.rightClasses.includes('DATA')&&
+   a.actions.includes('package.export')&&next.actionCatalog['package.export']==='DATA'&&
+   a.purposes.includes('handoff')&&a.resources.includes('subject:'+organizationId)&&
+   a.resources.includes('operation:UPSERT')&&!companyDocumentPolicyReady(next,authorityId),
+   'T3_ACCESS_COMPANY_DOCUMENT_POLICY_SCOPE_INVALID');
+ a.resources.push('field:document');
+ try{validatePolicy(next);}catch{no('T3_ACCESS_COMPANY_DOCUMENT_POLICY_INVALID');}
+ return next;
+}
+const documentPolicyDigest=({old_policy_digest,authority_id,organization_id,manager_decision_digest})=>
+ digest({schema:ORIGINAL_COMPANY_DOCUMENT_POLICY,old_policy_digest,
+   authority_id,organization_id,manager_decision_digest});
+function verifyCompanyDocumentPolicyAdmission(trust,current,event){
+ check(dictionary(trust)&&Object.keys(trust).sort().join()===
+   'authority_id,manager_decision_digest,old_policy_digest,organization_id,schema,signed_status'&&
+   trust.schema===ORIGINAL_COMPANY_DOCUMENT_POLICY&&trust.old_policy_digest===digest(current)&&
+   ID.test(trust.authority_id??'')&&ID.test(trust.organization_id??'')&&HEX.test(trust.manager_decision_digest??''),
+   'T3_ACCESS_COMPANY_DOCUMENT_POLICY_ADMISSION_INVALID');
+ const next=companyDocumentPolicy(current,trust.authority_id,trust.organization_id);
+ const signed=trust.signed_status,p=signed?.payload,at=Date.parse(p?.issuedAt??'');
+ check(Number.isSafeInteger(at)&&at>0&&p.id==='status:document-policy:'+documentPolicyDigest(trust)&&
+   p.authorityId===trust.authority_id&&p.realmId===current.realmId&&
+   p.membershipEpoch===current.authorities[trust.authority_id].membershipEpoch&&
+   p.sequence===event.payload.status_sequences[trust.authority_id]&&
+   current.authorities[trust.authority_id].statusKeys.includes(signed.keyId)&&
+   digest(next)===event.payload.policy_digest,'T3_ACCESS_COMPANY_DOCUMENT_POLICY_SIGNED_EVIDENCE_INVALID');
+ try{verifyRecord(signed,current,at,'STATUS');}
+ catch{no('T3_ACCESS_COMPANY_DOCUMENT_POLICY_SIGNATURE_INVALID');}
+ return next;
+}
+
 function validClock(clock){
   const value=clock();
   check(Number.isSafeInteger(value)&&value>0,"T3_ACCESS_REGISTRY_CLOCK_INVALID");
@@ -275,8 +316,19 @@ function verifiedRegistryReadback({record,events,pinned,workspaceId,objectId,now
         "T3_ACCESS_REGISTRY_ORIGINAL_HISTORY_CONFLICT");
       const trust=event.payload.proof_credential_admission;
       const seatPolicy=event.payload.corporate_seat_policy_admission;
-      check(trust===undefined||seatPolicy===undefined,'T3_ACCESS_REGISTRY_POLICY_ADMISSION_CONFLICT');
-      if(seatPolicy!==undefined){
+      const documentPolicy=event.payload.company_document_policy_admission;
+      check([trust,seatPolicy,documentPolicy].filter(x=>x!==undefined).length<=1,
+        'T3_ACCESS_REGISTRY_POLICY_ADMISSION_CONFLICT');
+      if(documentPolicy!==undefined){
+        check(expectedRevision>1&&priorFloors,'T3_ACCESS_REGISTRY_TRUST_ANCHOR_MISMATCH');
+        observedPolicy=verifyCompanyDocumentPolicyAdmission(documentPolicy,observedPolicy,event);
+        currentHash=digest(observedPolicy);
+        for(const authorityId of Object.keys(pinned.authorities)){
+          const delta=authorityId===documentPolicy.authority_id?1:0;
+          check(event.payload.status_sequences[authorityId]===priorFloors[authorityId]+delta,
+            'T3_ACCESS_COMPANY_DOCUMENT_POLICY_SEQUENCE_INVALID');
+        }
+      }else if(seatPolicy!==undefined){
         check(expectedRevision>1&&priorFloors,'T3_ACCESS_REGISTRY_TRUST_ANCHOR_MISMATCH');
         observedPolicy=verifyCorporateSeatPolicyAdmission(seatPolicy,observedPolicy,event);
         currentHash=digest(observedPolicy);
@@ -502,6 +554,7 @@ function corporateRegistryPort({kernel,workspaceId,objectId,trustedPolicy,clock,
     admitProofCredential:async(...args)=> (await bound()).admitProofCredential(...args),
     readProofCredential:async(...args)=> (await bound()).readProofCredential(...args),
     enableCorporateSeatPolicy:async(...args)=> (await bound()).enableCorporateSeatPolicy(...args),
+    enableCompanyDocumentPolicy:async(...args)=> (await bound()).enableCompanyDocumentPolicy(...args),
     getStatus:async()=> (await bound()).getStatus(),
   });
   originalPorts.add(api);
@@ -793,36 +846,38 @@ export function createOriginalKernelRegistryStatePort({
       signedStatusDigest:digest(event.payload.proof_credential_admission.signed_status),
       safeToRetry:false});
   };
-  const enableCorporateSeatPolicy=async({
+  // Both fixed admissions use the SAME original signed-status CAS and
+  // journal readback. Neither exposes a generic policy editing operation.
+  const enableFixedPolicy=async({
     authorityId,organizationId,issuerSigner,managerRequest,managerChallenge,
     managerProof,expectedStateDigest
-  }={})=>{
+  },{schema,ready,extend,statusPrefix,trustDigest,eventField,errorPrefix,resultState})=>{
     const before=await read(),now=validClock(clock),state=before.state;
     const auth=state.policy.authorities[authorityId],g=state.grants[managerRequest?.grantId]?.payload;
     check(HEX.test(expectedStateDigest??'')&&digest(state)===expectedStateDigest,
       'T3_ACCESS_REGISTRY_EXPECTED_STATE_CHANGED');
     check(auth?.principalId===organizationId&&
       auth.issuerKeys.includes(issuerSigner?.keyId)&&auth.statusKeys.includes(issuerSigner?.keyId)&&
-      !corporateSeatPolicyReady(state.policy,authorityId)&&
+      !ready(state.policy,authorityId)&&
       g?.rightClass==='ADMINISTRATION'&&g.authorityId===authorityId&&
       g.actions.includes('grant.revoke')&&
       managerRequest?.principalId===organizationId&&managerRequest.action==='grant.issue'&&
       managerRequest.resource==='authority:'+authorityId&&
       managerRequest.purpose==='access-administration'&&
-      managerRequest.operationDigest===digest({schema:ORIGINAL_CORPORATE_SEAT_POLICY,
+      managerRequest.operationDigest===digest({schema,
         authorityId,organizationId,oldPolicyDigest:digest(state.policy)}),
-      'T3_ACCESS_CORPORATE_SEAT_POLICY_MANAGER_SCOPE_INVALID');
+      errorPrefix+'_MANAGER_SCOPE_INVALID');
     const decision=evaluate(managerRequest,state,{now:iso(now),challenge:managerChallenge,
       proof:managerProof,timeAssurance:'LOCAL_BEST_EFFORT'});
     check(decision.allowed===true&&decision.outcome==='PERMITTED',
-      'T3_ACCESS_CORPORATE_SEAT_POLICY_MANAGER_DENIED');
-    const next=copy(state);next.policy=corporateSeatPolicy(state.policy,authorityId,organizationId);
+      errorPrefix+'_MANAGER_DENIED');
+    const next=copy(state);next.policy=extend(state.policy,authorityId,organizationId);
     const prior=state.statuses[authorityId].payload;
     const expiry=Math.min(timestamp(prior.validUntil),timestamp(state.policy.keys[issuerSigner.keyId].expiresAt));
-    check(expiry>now,'T3_ACCESS_CORPORATE_SEAT_POLICY_STATUS_STALE');
-    const trust={schema:ORIGINAL_CORPORATE_SEAT_POLICY,old_policy_digest:digest(state.policy),
+    check(expiry>now,errorPrefix+'_STATUS_STALE');
+    const trust={schema,old_policy_digest:digest(state.policy),
       authority_id:authorityId,organization_id:organizationId,manager_decision_digest:digest(decision)};
-    const signed=signRecord({...prior,id:'status:seat-policy:'+seatPolicyDigest(trust),
+    const signed=signRecord({...prior,id:statusPrefix+trustDigest(trust),
       sequence:prior.sequence+1,issuedAt:iso(now),validUntil:iso(expiry)},issuerSigner);
     verifyRecord(signed,state.policy,now,'STATUS');
     next.statuses[authorityId]=signed;next.statusFloor[authorityId]=signed.payload.sequence;
@@ -833,21 +888,34 @@ export function createOriginalKernelRegistryStatePort({
       base_revision:before.revision,data:checked,extensions:{},
       event:{event_type:ORIGINAL_REGISTRY_EVENT,payload:{object_id:objectId,
         revision,policy_digest:digest(checked.policy),state_digest:digest(checked),
-        status_sequences:copy(checked.statusFloor),corporate_seat_policy_admission:trust}}});
+        status_sequences:copy(checked.statusFloor),[eventField]:trust}}});
     check(receipt?.object?.revision===revision&&receipt.event?.workspace_id===workspaceId,
-      'T3_ACCESS_CORPORATE_SEAT_POLICY_ORIGINAL_COMMIT_UNKNOWN');
+      errorPrefix+'_ORIGINAL_COMMIT_UNKNOWN');
     const verified=await read();
     check(verified.revision===revision&&same(verified.state,checked),
-      'T3_ACCESS_CORPORATE_SEAT_POLICY_READBACK_UNKNOWN');
-    return Object.freeze({state:'ORIGINAL_CORPORATE_SEAT_POLICY_ENABLED',organizationId,
+      errorPrefix+'_READBACK_UNKNOWN');
+    return Object.freeze({state:resultState,organizationId,
       originalReadback:true,registryRevision:revision,grantCount:Object.keys(checked.grants).length,
       productionActivation:false});
+  };
+  const enableCorporateSeatPolicy=(input={})=>enableFixedPolicy(input,{
+    schema:ORIGINAL_CORPORATE_SEAT_POLICY,ready:corporateSeatPolicyReady,
+    extend:corporateSeatPolicy,statusPrefix:'status:seat-policy:',trustDigest:seatPolicyDigest,
+    eventField:'corporate_seat_policy_admission',errorPrefix:'T3_ACCESS_CORPORATE_SEAT_POLICY',
+    resultState:'ORIGINAL_CORPORATE_SEAT_POLICY_ENABLED'});
+  const enableCompanyDocumentPolicy=(input={})=>{
+    check(input.confirmed===true,'T3_ACCESS_COMPANY_DOCUMENT_POLICY_CONFIRMATION_REQUIRED');
+    return enableFixedPolicy(input,{
+      schema:ORIGINAL_COMPANY_DOCUMENT_POLICY,ready:companyDocumentPolicyReady,
+      extend:companyDocumentPolicy,statusPrefix:'status:document-policy:',trustDigest:documentPolicyDigest,
+      eventField:'company_document_policy_admission',errorPrefix:'T3_ACCESS_COMPANY_DOCUMENT_POLICY',
+      resultState:'ORIGINAL_COMPANY_DOCUMENT_POLICY_ENABLED'});
   };
   const port=Object.freeze({
     readState:async()=>copy((await read()).state),
     readRegistryDelivery:async()=>(await read({includeDelivery:true})).delivery,
     commitSignedState:commit,
-    admitProofCredential,readProofCredential,enableCorporateSeatPolicy,
+    admitProofCredential,readProofCredential,enableCorporateSeatPolicy,enableCompanyDocumentPolicy,
     getStatus:async()=>{const state=(await read()).state;
       return Object.freeze({sequences:copy(state.statusFloor),
         policy_digest:digest(state.policy),root_policy_digest:trustedHash});},
