@@ -2,9 +2,9 @@ name: D07 0.4.2 integrated release qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-042-integrated-r3/c7f7b5669397d58fd3532213fe10acd78485768c'
+      - 'ci/once/d07-042-legal-minimum/8344f445f60a0645d1369430c01feaa1ac94f4a6'
     paths:
-      - '.github/ci-requests/d07-042-integrated-r3-c7f7b566.json'
+      - '.github/ci-requests/d07-042-legal-minimum-8344f445.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-042-integrated-r3-c7f7b566.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-042-legal-minimum-8344f445.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-042-integrated-r3-c7f7b566.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-042-legal-minimum-8344f445.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.2 repeat integrated qualification after exact regression and cross-spawn correction","site":"c7f7b5669397d58fd3532213fe10acd78485768c","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"3ff288d641a9f38b36688d430c8f275d8dc44ac5","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.2 exact statutory-minimum documentation revision","site":"8344f445f60a0645d1369430c01feaa1ac94f4a6","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"1d2b147f2470348a8b77081e4c4ec1989fbbed32","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: c7f7b5669397d58fd3532213fe10acd78485768c
+          ref: 8344f445f60a0645d1369430c01feaa1ac94f4a6
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -67,8 +67,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = 'c7f7b5669397d58fd3532213fe10acd78485768c'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '3ff288d641a9f38b36688d430c8f275d8dc44ac5'
+          test "$(git -C private/site rev-parse HEAD)" = '8344f445f60a0645d1369430c01feaa1ac94f4a6'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '1d2b147f2470348a8b77081e4c4ec1989fbbed32'
           test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
           python3 - <<'PY'
