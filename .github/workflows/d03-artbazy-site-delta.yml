@@ -1,0 +1,92 @@
+name: D03 ArtBazy protected source delta review
+on:
+  push:
+    branches:
+      - 'ci/once/d03-artbazy-site-delta/a4c34d5f75f9d2a7d01c8a95d031db070b11b72d'
+    paths:
+      - '.github/ci-requests/d03-artbazy-site-delta.json'
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      SITE_PIN: a4c34d5f75f9d2a7d01c8a95d031db070b11b72d
+      SITE_TREE: adf5778bae2f1285be7fdf5f004aee4b90135587
+      BASELINE_PIN: 98be9dd4c5d5f97ef01dab5ed95c00bbbfb18ce0
+      BASELINE_TREE: 6b4b1a2b0aa4ca61abbe6f41907ac68e5d194404
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-control
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Validate one-time source review request
+        working-directory: ci-control
+        shell: bash
+        env:
+          EXPECTED_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$EXPECTED_BEFORE"
+          test "$(git rev-list --parents -n 1 HEAD | wc -w)" = 2
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d03-artbazy-site-delta.json')"
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const q=JSON.parse(readFileSync('.github/ci-requests/d03-artbazy-site-delta.json','utf8')),e=process.env;
+          if(q.workflow!=='d03-artbazy-site-delta'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.baseline!==e.BASELINE_PIN||q.baselineTree!==e.BASELINE_TREE||q.mode!=='read-only-source-delta'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-site-delta/'+e.SITE_PIN)process.exit(1);
+          console.log('SOURCE_DELTA_REQUEST=PASS');
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: a4c34d5f75f9d2a7d01c8a95d031db070b11b72d
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: 98be9dd4c5d5f97ef01dab5ed95c00bbbfb18ce0
+          token: ${{ secrets.DOMEN }}
+          path: private-baseline
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: oven-sh/setup-bun@v2
+      - name: Review protected source differences without publication of source
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git rev-parse HEAD^{tree})" = "$SITE_TREE"
+          test "$(git -C ../private-baseline rev-parse HEAD)" = "$BASELINE_PIN"
+          test "$(git -C ../private-baseline rev-parse HEAD^{tree})" = "$BASELINE_TREE"
+          stage="$RUNNER_TEMP/d03-site-delta"
+          mkdir -p "$stage"
+          if ! bun install --frozen-lockfile --ignore-scripts >"$stage/install.log" 2>&1; then echo SOURCE_DELTA_DEPENDENCIES=FAIL; exit 1; fi
+          echo SOURCE_DELTA_DEPENDENCIES=PASS
+          if ! node --test scripts/audit-t3-site-source-deltas.test.mjs scripts/check-t3-site-preservation.test.mjs >"$stage/test.log" 2>&1; then echo SOURCE_DELTA_TESTS=FAIL; grep -E '^# (tests|pass|fail) [0-9]+$' "$stage/test.log" || true; exit 1; fi
+          echo SOURCE_DELTA_TESTS=PASS
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$stage/test.log" || true
+          status=0
+          node scripts/audit-t3-site-source-deltas.mjs "$GITHUB_WORKSPACE/private-baseline" >"$stage/review.log" 2>&1 || status=$?
+          grep -E '^SOURCE_DELTA_(SUMMARY|ROW) ' "$stage/review.log" || true
+          test "$(grep -c '^SOURCE_DELTA_SUMMARY ' "$stage/review.log")" = 1
+          exit "$status"
+      - name: Remove private inputs and logs
+        if: always()
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/private-baseline" "$RUNNER_TEMP/d03-site-delta"
