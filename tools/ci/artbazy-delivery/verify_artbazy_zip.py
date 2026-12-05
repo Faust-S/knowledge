@@ -13,7 +13,46 @@ from urllib.parse import urljoin, urlsplit
 
 ORIGIN = 'https://artbazy.ru'
 PINS = {
-    'indexed': 847, 'calculators': 447, 'methods': 49,
+    # The tracked sitemap predates the 33 professional-offer landings and their hub.
+    # The approved additions are pinned independently of the generated sitemap/ZIP.
+    'source_indexed': 847, 'indexed': 881, 'calculators': 447, 'methods': 49,
+    'professional_offers_blob': 'af3d1b1a516095315e84b24fe9d5e9e1a7953077',
+    'additional_indexed_routes': (
+        '/uslugi/',
+        '/uslugi/dta-01/',
+        '/uslugi/dta-02/',
+        '/uslugi/dta-03/',
+        '/uslugi/dta-04/',
+        '/uslugi/dta-05/',
+        '/uslugi/dta-06/',
+        '/uslugi/dta-07/',
+        '/uslugi/dta-08/',
+        '/uslugi/org-01/',
+        '/uslugi/org-02/',
+        '/uslugi/org-03/',
+        '/uslugi/org-04/',
+        '/uslugi/org-05/',
+        '/uslugi/org-06/',
+        '/uslugi/org-07/',
+        '/uslugi/org-08/',
+        '/uslugi/org-09/',
+        '/uslugi/org-10/',
+        '/uslugi/org-11/',
+        '/uslugi/org-12/',
+        '/uslugi/aut-01/',
+        '/uslugi/aut-02/',
+        '/uslugi/aut-03/',
+        '/uslugi/aut-04/',
+        '/uslugi/aut-05/',
+        '/uslugi/aut-06/',
+        '/uslugi/aut-07/',
+        '/uslugi/aut-08/',
+        '/uslugi/aut-09/',
+        '/uslugi/aut-10/',
+        '/uslugi/sci-01/',
+        '/uslugi/sci-02/',
+        '/uslugi/sci-03/',
+    ),
     'sitemap_blob': '26f00b6f0d3e4354af0002e985574edb8da7535d',
     'catalog_blob': 'c73f6a32dd3c132bec65bfff22d7df9ab02a50c5',
     'kernel': '6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75',
@@ -62,6 +101,29 @@ def routes(xml):
     return set(paths)
 
 
+def expected_indexed_routes(sitemap_bytes, pins=PINS):
+    require(git_blob(sitemap_bytes) == pins['sitemap_blob'], 'SOURCE_SITEMAP_IDENTITY')
+    baseline = routes(sitemap_bytes)
+    require(len(baseline) == pins.get('source_indexed', pins['indexed'])
+            and '/' in baseline and '/poisk/' not in baseline, 'SOURCE_SITEMAP_COUNT')
+    additions = list(pins.get('additional_indexed_routes', ()))
+    require(len(additions) == len(set(additions))
+            and all(re.fullmatch(r'/(?:[a-z0-9-]+/)+', p) and p != '/poisk/'
+                    for p in additions)
+            and not baseline.intersection(additions), 'SOURCE_SITEMAP_ADDITIONS')
+    expected = baseline.union(additions)
+    require(len(expected) == pins['indexed'], 'EXPECTED_SITEMAP_COUNT')
+    return expected
+
+
+def verify_sitemap_routes(generated_bytes, expected):
+    observed = routes(generated_bytes)
+    missing, extra = expected - observed, observed - expected
+    require(not missing and not extra,
+            f'SITEMAP_ROUTE_SET: missing={len(missing)} extra={len(extra)}')
+    return observed
+
+
 class LocalAnchors(HTMLParser):
     """Audit actual anchor destinations, not text that looks like HTML."""
     def __init__(self, route):
@@ -96,10 +158,8 @@ def check(zip_path, source_sitemap, catalog, pins=PINS):
     require(Path(str(zip_path) + '.sha256').read_text().strip() == checksum + '  ' + zip_path.name,
             'ZIP_CHECKSUM')
     sitemap_bytes, catalog_bytes = source_bytes(source_sitemap), source_bytes(catalog)
-    require(git_blob(sitemap_bytes) == pins['sitemap_blob'], 'SOURCE_SITEMAP_IDENTITY')
+    expected = expected_indexed_routes(sitemap_bytes, pins)
     require(git_blob(catalog_bytes) == pins['catalog_blob'], 'SOURCE_CATALOG_IDENTITY')
-    expected = routes(sitemap_bytes)
-    require(len(expected) == pins['indexed'] and '/poisk/' not in expected, 'SOURCE_SITEMAP_COUNT')
     registry = json.loads(catalog_bytes)
     calculators = registry['calculators']
     methods = [m for m in registry['methods'] if m.get('public_service') is True]
@@ -122,7 +182,7 @@ def check(zip_path, source_sitemap, catalog, pins=PINS):
         def read(name):
             require(name in files, 'MISSING_ENTRY:' + name)
             return z.read(files[name])
-        require(routes(read('sitemap.xml')) == expected, 'SITEMAP_ROUTE_SET')
+        verify_sitemap_routes(read('sitemap.xml'), expected)
         page_routes = expected | {'/poisk/'}
         report = json.loads(read('readability-report.json'))
         observed = [r['route'].rstrip('/') + '/' for r in report['routes']]
@@ -202,6 +262,8 @@ def checkout_inputs(checkout):
     def git(*args):
         return subprocess.check_output(['git', '-C', checkout, *args], stderr=subprocess.DEVNULL)
     # Read tracked bytes at the exact candidate, not potentially modified working files.
+    require(git_blob(git('show', SITE_COMMIT + ':src/data/professionalOffers.ts'))
+            == PINS['professional_offers_blob'], 'SOURCE_PROFESSIONAL_OFFERS_IDENTITY')
     return (git('show', SITE_COMMIT + ':public/sitemap.xml'),
             git('show', SITE_COMMIT + ':runtime/artbazy-module/service-catalog.json'))
 
