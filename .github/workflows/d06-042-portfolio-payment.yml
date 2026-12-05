@@ -10,8 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      SITE: a9f05cf7991eb7f9323dde25d78633a19084155e
-      SITE_TREE: 7583f75478af32faacdaaa4c16e74298e91769f7
+      SITE: 7d35c619658acf909e86261faac6f46a5981cbb3
+      SITE_TREE: 371f1e0083a6ff9c42a15eab06341dfbad668464
       DOMAIN: c633a76a6a5194f17ca407391146d1deffc5c124
       MODEL: 1cb3de21e8f6fe4374fe9161802147e5b1d29678
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: a9f05cf7991eb7f9323dde25d78633a19084155e
+          ref: 7d35c619658acf909e86261faac6f46a5981cbb3
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
@@ -95,7 +95,7 @@ jobs:
           stage TYPE npm run check:type
           lint="$RUNNER_TEMP/d06-042-lint.private.json"
           code=0
-          ./node_modules/.bin/eslint src/workspace/portfolioPaymentProjection.ts src/components/workspace/PortfolioPaymentCalendar.tsx src/components/workspace/CatalogTaskPanel.tsx t2-site-module/komplektovod/portfolio-payment-calendar.ts src/components/legal/LegalPage.tsx src/components/layout/SiteHeader.tsx src/components/layout/SiteFooter.tsx src/routes/legal*.tsx src/routes/__root.tsx src/site-routes.ts --format json --max-warnings=0 > "$lint" 2> "$RUNNER_TEMP/d06-042-lint.private.log" || code=$?
+          ./node_modules/.bin/eslint src/workspace/portfolioPaymentProjection.ts src/components/workspace/PortfolioPaymentCalendar.tsx src/components/workspace/CatalogTaskPanel.tsx t2-site-module/komplektovod/portfolio-payment-calendar.ts src/components/legal/LegalPage.tsx src/config/legal-head.ts src/components/layout/SiteHeader.tsx src/components/layout/SiteFooter.tsx src/routes/legal*.tsx src/routes/__root.tsx src/site-routes.ts --format json --max-warnings=0 > "$lint" 2> "$RUNNER_TEMP/d06-042-lint.private.log" || code=$?
           python - "$lint" <<'PY'
           import json,sys,os
           from pathlib import Path
