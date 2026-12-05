@@ -2,9 +2,9 @@ name: D07 0.4.2 integrated release qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-042-integrated-r2/33ccf3d1452da08eaa6441b605447d91ab1a5aea'
+      - 'ci/once/d07-042-integrated-r3/c7f7b5669397d58fd3532213fe10acd78485768c'
     paths:
-      - '.github/ci-requests/d07-042-integrated-r2-33ccf3d1.json'
+      - '.github/ci-requests/d07-042-integrated-r3-c7f7b566.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-042-integrated-r2-33ccf3d1.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-042-integrated-r3-c7f7b566.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-042-integrated-r2-33ccf3d1.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-042-integrated-r3-c7f7b566.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.2 integrated performance and legal qualification","site":"33ccf3d1452da08eaa6441b605447d91ab1a5aea","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"bb7cc16419c84969fd21aa103c74db6d142b1b67","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.2 repeat integrated qualification after exact regression and cross-spawn correction","site":"c7f7b5669397d58fd3532213fe10acd78485768c","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"3ff288d641a9f38b36688d430c8f275d8dc44ac5","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 33ccf3d1452da08eaa6441b605447d91ab1a5aea
+          ref: c7f7b5669397d58fd3532213fe10acd78485768c
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -67,8 +67,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '33ccf3d1452da08eaa6441b605447d91ab1a5aea'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'bb7cc16419c84969fd21aa103c74db6d142b1b67'
+          test "$(git -C private/site rev-parse HEAD)" = 'c7f7b5669397d58fd3532213fe10acd78485768c'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '3ff288d641a9f38b36688d430c8f275d8dc44ac5'
           test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
           python3 - <<'PY'
@@ -103,6 +103,16 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: '1.4.5'
+      - name: Authenticate patched development dependency from npm
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected='sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg=='
+          actual="$(npm view cross-spawn@7.1.2 dist.integrity --registry=https://registry.npmjs.org --fetch-retries=2)"
+          test "$actual" = "$expected"
+          grep -Fq "$expected" bun.lock
+          echo D07_PATCHED_REGISTRY_INTEGRITY=PASS
       - name: Install frozen dependency lock
         id: install
         working-directory: private/site
@@ -110,6 +120,8 @@ jobs:
         run: |
           set -euo pipefail
           bun install --frozen-lockfile > "$RUNNER_TEMP/d07-install.log" 2>&1 || { echo D07_LOCKED_INSTALL=FAIL; exit 1; }
+          node -e 'if(require("cross-spawn/package.json").version!=="7.1.2")process.exit(1)'
+          echo D07_PATCHED_DEV_DEPENDENCY=7.1.2
           echo D07_LOCKED_INSTALL=PASS
       - name: Run cabinet and Exchange regression
         id: regression
@@ -141,6 +153,7 @@ jobs:
           s=p.read_text(encoding='utf-8',errors='replace')
           for line in s.splitlines():
               if re.fullmatch(r'# D07_(?:PACK|DIRECTORY|PREVIEW)_PROFILE=\{[0-9A-Za-z_":,.{} -]+\}',line): print(line[2:])
+              if re.fullmatch(r'# D07_CARD_PAYLOAD_PROJECTION=\{"count":\d+,"before":\d+,"after":\d+\}',line): print(line[2:])
               if re.fullmatch(r'# (?:tests|suites|pass|fail|cancelled|skipped|todo) \d+',line): print(line)
           for m in re.finditer(r"location: ['\"][^'\"\n]*?/(scripts/tests/[a-z0-9-]+\.test\.mjs):(\d+):(\d+)['\"]",s):
               print('D07_FAILURE_LOCATION='+m.group(1)+':'+m.group(2)+':'+m.group(3))
