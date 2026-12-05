@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 0.4.2 exact statutory-minimum documentation revision",
+  "site": "8344f445f60a0645d1369430c01feaa1ac94f4a6",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "1d2b147f2470348a8b77081e4c4ec1989fbbed32",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "integrated-release-qualification",
+  "publish": false
+}
