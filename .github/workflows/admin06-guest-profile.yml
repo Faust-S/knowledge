@@ -1,0 +1,41 @@
+name: Admin Center independent Windows profile preflight
+on:
+  push:
+    branches: ['ci/once/admin06-guest-profile/f04c706faf42319df175d13a959de5ffafabaf0a']
+    paths: ['.github/ci-requests/admin06-guest-profile.json']
+permissions:
+  contents: read
+jobs:
+  original-guest-profile:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify original guest harness and both PowerShell syntax trees
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if((& git rev-parse HEAD^).Trim() -cne 'f04c706faf42319df175d13a959de5ffafabaf0a'){throw 'ADMIN06_GUEST_PROFILE_SOURCE_PIN_CHANGED'}
+          $expected=@('.github/workflows/admin06-guest-profile.yml','.github/ci-requests/admin06-guest-profile.json')
+          $changed=@(& git diff --name-only HEAD^ HEAD)
+          if(@(Compare-Object ($changed|Sort-Object) ($expected|Sort-Object)).Count -ne 0){throw 'ADMIN06_GUEST_PROFILE_SOURCE_CHANGED'}
+          $path=(Resolve-Path 'packages/t3-core/tests/g4-installed-agent-second-sid.ps1').Path
+          $tokens=$null;$errors=$null
+          $ast=[Management.Automation.Language.Parser]::ParseFile($path,[ref]$tokens,[ref]$errors)
+          if($errors.Count){throw 'ADMIN06_GUEST_PROFILE_OUTER_SYNTAX'}
+          $embedded=@($ast.FindAll({param($n) $n -is [Management.Automation.Language.StringConstantExpressionAst] -and $n.StringConstantType -eq 'SingleQuotedHereString' -and $n.Value.StartsWith('param([Parameter(Mandatory=$true)][string]$ProofRoot)')},$true))
+          if($embedded.Count -ne 1){throw 'ADMIN06_GUEST_PROFILE_CHILD_SOURCE_MISSING'}
+          $tokens=$null;$errors=$null
+          $null=[Management.Automation.Language.Parser]::ParseInput($embedded[0].Value,[ref]$tokens,[ref]$errors)
+          if($errors.Count){throw 'ADMIN06_GUEST_PROFILE_CHILD_SYNTAX'}
+          Write-Host 'ADMIN06_GUEST_PROFILE_SYNTAX=PASS'
+      - name: Original second SID guest profile and real known-folder readback
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          & 'packages/t3-core/tests/g4-installed-agent-second-sid.ps1' -ProfileOnly
+          Write-Host 'ADMIN06_INDEPENDENT_PROFILE_PREFLIGHT=PASS'
