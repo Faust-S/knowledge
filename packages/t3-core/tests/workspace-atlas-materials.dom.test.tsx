@@ -122,3 +122,31 @@ it("exposes stable material controls on both fresh and cold mounts and recovers 
  expect(listGraphs).toHaveBeenCalledTimes(2);
  expect(listMaterials).toHaveBeenCalledTimes(2);
 });
+
+it("reuses only a confirmed saved Atlas material in the ordinary Agent editor and reconciles a lost reply",async()=>{
+ const f=fixture();
+ const ready={kind:"ATLAS_MATERIAL",workspaceId:ws,objectId:receipt.objectId,receiptId:receipt.receiptId,
+  candidateDigest:preview.candidateDigest,agentWorkspaceId:"personal",draftDigest:"e".repeat(64),
+  state:"DRAFT_ALREADY_PRESENT",draftSaved:true,taskCreated:false,executionPerformed:false,modelInvoked:false} as const;
+ const create=vi.fn().mockResolvedValueOnce({...ready,state:"DRAFT_OCCUPIED",draftSaved:false,draftDigest:null})
+  .mockRejectedValueOnce(Error("lost"));
+ const recover=vi.fn(async()=>ready);
+ const port={...f.port,atlasMaterialDrafts:{createAtlasMaterialDraft:create,recoverAtlasMaterialDraft:recover}};
+ render(<WorkspaceAtlasMaterials port={port} {...scope}/>);
+ await select();
+ expect(screen.queryByRole("button",{name:"Подготовить задачу Agent"})).toBeNull();
+ fireEvent.click(screen.getByRole("button",{name:"Сохранить в материалы методики"}));
+ await screen.findByText("Расчёт сохранён в исходной Workspace.");
+ fireEvent.click(screen.getByRole("button",{name:"Подготовить задачу Agent"}));
+ await screen.findByText("Редактор Agent уже занят или изменился. Сохраните свою работу. Исходный черновик не заменён.");
+ const request={...scope,acceptedSource:selected,expectedCandidateDigest:preview.candidateDigest,expectedObjectId:receipt.objectId};
+ expect(create).toHaveBeenCalledWith({...request,confirm:true});
+ fireEvent.click(screen.getByRole("button",{name:"Подготовить задачу Agent"}));
+ await screen.findByRole("button",{name:"Проверить черновик задачи"});
+ expect(screen.queryByRole("button",{name:"Подготовить задачу Agent"})).toBeNull();
+ fireEvent.click(screen.getByRole("button",{name:"Проверить черновик задачи"}));
+ await screen.findByText("Черновик задачи сохранён. Вернитесь в Agent, уточните вопрос и выберите доступную модель. Задача ещё не запущена.");
+ expect(recover).toHaveBeenCalledWith(request);
+ expect(create).toHaveBeenCalledTimes(2);
+ expect(f.writers.saveAtlasMaterial).toHaveBeenCalledTimes(1);
+});
