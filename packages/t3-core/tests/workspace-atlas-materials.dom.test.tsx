@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import {cleanup,fireEvent,render,screen,waitFor,act} from "@testing-library/react";
+import {cleanup,fireEvent,render,screen,waitFor,act,within} from "@testing-library/react";
+import {readFileSync} from "node:fs";
 import {afterEach,expect,it,vi} from "vitest";
 import {WorkspaceAtlasMaterials} from "../src/modules/base/features/workspace/WorkspaceAtlasMaterials";
 import {AtlasMaterialResultView} from "../src/modules/base/features/workspace/AtlasMaterialResultView";
@@ -249,6 +250,65 @@ it("represents all seven original calculation operations, including absent forec
   expect(screen.getByText(first)).toBeTruthy();expect(screen.getByText(second)).toBeTruthy();
   if(operation==="resource.compare")expect(screen.getByText(/Сохранена сводка вариантов/)).toBeTruthy();
   if(operation==="project.forecast")expect(screen.getByText("Не введён остаток")).toBeTruthy();
+  unmount();
+ }
+});
+
+/* Exact adapter outputs from the existing original Atlas archive/native
+ * fixture witness. Ordinary T3-only tests retain the above standalone cases;
+ * the joint source qualification supplies the file and requires all 14. */
+type ActualRow=Record<string,unknown>;
+type ActualAtlasResponse={operation:string;mode:string;source:{revision:string};value:ActualRow;projection:{kind:string}};
+const originalFixture=process.env.IWXA_ATLAS_MATERIAL_VIEW_FIXTURE;
+const object=(value:unknown):ActualRow=>value&&typeof value==="object"&&!Array.isArray(value)?value as ActualRow:{};
+const records=(value:unknown):ActualRow[]=>Array.isArray(value)?value.map(object):[];
+const shown=(value:unknown):string=>value===null||value===undefined||value===""?"Нет данных":typeof value==="boolean"?(value?"Да":"Нет"):String(value);
+const shownDate=(value:unknown)=>typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)?value.split("-").reverse().join("."):shown(value);
+const shownDays=(value:unknown)=>typeof value==="number"?String(value)+" дн.":shown(value);
+const shownPercent=(value:unknown)=>typeof value==="number"?String(value)+"%":shown(value);
+const originalOperations=["portfolio.schedule","portfolio.resources","project.inspect","project.forecast","project.recovery","resource.inspect","resource.compare"];
+const originalModes=["VERIFIED_ARCHIVE_CALCULATION","VERIFIED_NATIVE_HEAD_CALCULATION"];
+function expectedOriginalRows(d:ActualAtlasResponse):{rows:ActualRow[];labelIndex:number;label:(r:ActualRow)=>string;measureIndex:number;measure:(r:ActualRow)=>string}{
+ const v=d.value;
+ switch(d.operation){
+ case "portfolio.schedule":return {rows:records(v.rows),labelIndex:0,label:r=>shown(r.name??r.id),measureIndex:2,measure:r=>shownDate(r.projectedFinish)};
+ case "portfolio.resources":return {rows:records(v.rows),labelIndex:0,label:r=>shown(r.label??r.id),measureIndex:1,measure:r=>shownPercent(r.capacityPct)};
+ case "project.inspect":return {rows:records(object(v.work).rows),labelIndex:0,label:r=>shown(r.title??r.id),measureIndex:2,
+  measure:r=>typeof r.estimateDays==="number"?String(r.estimateDays)+(r.durationUnit==="working_days"?" раб. дн.":" кал. дн."):"Нет данных"};
+ case "project.forecast":return {rows:records(v.rows),labelIndex:0,label:r=>shown(r.title??r.id),measureIndex:1,measure:r=>shownDays(r.remainingDays)};
+ case "project.recovery":return {rows:[...records(v.options),...(v.combined&&typeof v.combined==="object"?[object(v.combined)]:[])],
+  labelIndex:0,label:r=>shown(r.title??r.id),measureIndex:2,measure:r=>shownDate(r.afterFinish)};
+ case "resource.inspect":return {rows:records(v.participants),labelIndex:1,label:r=>shown(r.title??r.workId),measureIndex:2,measure:r=>shownPercent(r.allocationPct)};
+ case "resource.compare":return {rows:records(v.options),labelIndex:0,label:r=>shown(r.title??r.id),measureIndex:2,
+  measure:r=>shown(object(object(r.source).before).overloadDays)+" → "+shown(object(object(r.source).after).overloadDays)};
+ default:throw Error("Unexpected original Atlas operation");
+ }
+}
+it.skipIf(!originalFixture)("renders all seven actual original Atlas calculations from both verified source routes",()=>{
+ const actual=JSON.parse(readFileSync(originalFixture!,"utf8")) as ActualAtlasResponse[];
+ expect(actual).toHaveLength(14);
+ expect(actual.map(d=>d.operation+":"+d.mode).sort()).toEqual(originalOperations.flatMap(op=>originalModes.map(mode=>op+":"+mode)).sort());
+ for(const d of actual){
+  const p={...preview,operation:d.operation,atlasRevision:d.source.revision,
+   originalText:"IWXA - adapter calculation fixture.\n\n"+JSON.stringify(d)};
+  const {unmount}=render(<AtlasMaterialResultView preview={p}/>);
+  const region=screen.getByRole("region",{name:"Содержание расчёта Atlas"});
+  const table=within(region).getByRole("table");
+  const actualRows=within(table).getAllByRole("row").slice(1);
+  const expected=expectedOriginalRows(d);
+  expect(expected.rows.length).toBeGreaterThan(0);
+  expect(actualRows).toHaveLength(expected.rows.length);
+  expected.rows.forEach((row,i)=>{
+   const cells=within(actualRows[i]).getAllByRole("cell");
+   expect(cells[expected.labelIndex].textContent).toBe(expected.label(row));
+   expect(cells[expected.measureIndex].textContent).toBe(expected.measure(row));
+  });
+  const original=within(region).getByText((_text,element)=>element?.tagName==="PRE"&&element.textContent===p.originalText);
+  expect(original).toBeTruthy();
+  if(d.operation==="resource.compare"){
+   expect(d.projection.kind).toBe("RESOURCE_OPTIONS_SUMMARY");
+   expect(within(region).getByText(/Сохранена сводка вариантов/)).toBeTruthy();
+  }
   unmount();
  }
 });
