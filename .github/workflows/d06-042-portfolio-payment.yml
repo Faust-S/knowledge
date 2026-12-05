@@ -10,8 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      SITE: f64364247b758b9221181392b6aac56351be4ff5
-      SITE_TREE: 7f65692cc6c206eb8f48abc118f0412e1e8bc16e
+      SITE: f5e96a280f73ee6a67028566a030f9d4cd4f0991
+      SITE_TREE: 6e90bf8ebaca1945a631e5e0508045cbf8aa46c0
       DOMAIN: e5c20bac92ddc63a2b7422921bc3ba7f6c047ffe
       MODEL: b64524fc99804cfb850deeb165d9276888d87894
       FUNDING: 545c82532e3dc37d81d7a12f75fe21a760bbb83e
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: f64364247b758b9221181392b6aac56351be4ff5
+          ref: f5e96a280f73ee6a67028566a030f9d4cd4f0991
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
@@ -89,15 +89,7 @@ jobs:
           stage AUTHORITY ./node_modules/.bin/tsx --test tests/portfolioPaymentProjection.test.mjs tests/portfolioFulfillmentProjection.test.mjs
           stage CATALOG ./node_modules/.bin/tsx --test tests/catalogOwnershipHost.test.ts
           stage THEME_LEGAL node --experimental-strip-types --test tests/displayPreference.test.mjs tests/legalRelease.test.mjs tests/d06SiteOwnedChrome.test.mjs tests/publicationBoundary.test.mjs
-          if node scripts/check-legal-release.mjs > "$RUNNER_TEMP/d06-042-legal-gate.private.log" 2>&1; then
-            echo D06_042_DRAFT_PUBLICATION_BLOCK=FAIL
-            failed=1
-          elif grep -q D06_LEGAL_RELEASE_BLOCKED "$RUNNER_TEMP/d06-042-legal-gate.private.log"; then
-            echo D06_042_DRAFT_PUBLICATION_BLOCK=PASS
-          else
-            echo D06_042_DRAFT_PUBLICATION_BLOCK=FAIL
-            failed=1
-          fi
+          stage LEGAL_STATIC node --test tests/legalRelease.test.mjs
           stage NATIVE npm run test:native
           stage TYPE npm run check:type
           lint="$RUNNER_TEMP/d06-042-lint.private.json"
@@ -163,6 +155,100 @@ jobs:
                   continue
               print("D06_FORMAT_PLAN",json.dumps({"path":str(p.relative_to(root)),"before":blob(orig),"after":blob(formatted),"edits":edits},separators=(",",":")))
           PY
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          path: private/assistant
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
+          path: original-core
+          persist-credentials: false
+      - name: Restore original production inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
+          test "$(git -C original-core rev-parse HEAD:packages/t3-core)" = a47dcb97a932a9cc77b8870fdbba87bedd349ab3
+          curl -fsSL --retry 2 https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip -o "$RUNNER_TEMP/d06-platform.zip"
+          echo "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964  $RUNNER_TEMP/d06-platform.zip" | sha256sum -c -
+          echo D06_042_ORIGINAL_PLATFORM=PASS
+      - name: Use qualified prerender environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/d06-042-browser.private.log"
+          prefix="$RUNNER_TEMP/d06-fixed-browser"
+          npm install --prefix "$prefix" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.64.0 >> "$log" 2>&1 || { echo D06_042_BROWSER_SETUP=FAIL; exit 1; }
+          node "$prefix/node_modules/playwright-core/cli.js" install chromium >> "$log" 2>&1 || { echo D06_042_BROWSER_SETUP=FAIL; exit 1; }
+          executable="$(node -e 'process.stdout.write(require(process.argv[1]).chromium.executablePath())' "$prefix/node_modules/playwright-core")"
+          test -x "$executable"
+          [[ "$("$executable" --version)" == *156.0.8078.4* ]]
+          printf 'PLAYWRIGHT_CHROMIUM_EXECUTABLE=%s\nPUPPETEER_EXECUTABLE_PATH=%s\n' "$executable" "$executable" >> "$GITHUB_ENV"
+          echo D06_042_PRERENDER_ENV=PASS
+      - name: Ordinary production build without legal gate
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage() {
+            local name="$1"; shift
+            local code=0 log="$RUNNER_TEMP/d06-042-$name.private.log"
+            "$@" > "$log" 2>&1 || code=$?
+            grep -E '^D06_T3_LOCAL_STAGE_[A-Z_]+=(PASS|FAIL)        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original-core" "$RUNNER_TEMP"/d06-042-*.private.* "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-production-host" "$RUNNER_TEMP/d06-fixed-browser"
+          echo D06_042_PRIVATE_UPLOADS=0
+          echo D06_042_PRODUCT_ACCEPTED=false
+ "$log" || true
+            if [ "$code" -ne 0 ]; then echo "D06_042_$name=FAIL"; exit "$code"; fi
+            echo "D06_042_$name=PASS"
+          }
+          zip="$RUNNER_TEMP/d06-platform.zip"
+          host="$RUNNER_TEMP/d06-production-host"
+          stage PLATFORM npm run --silent t3:verify-platform -- "$zip"
+          stage HOST npm run --silent t3:prepare-host -- "$GITHUB_WORKSPACE/original-core/packages/t3-core" "$host" "$zip" "$GITHUB_WORKSPACE/private/assistant" https://komplektovod.ru
+          stage PRODUCTION_DIST npm run build -- "$host" "$zip"
+          stage PUBLICATION node scripts/check-publication.mjs dist
+          stage LINKS ./node_modules/.bin/tsx scripts/check-links.ts --integrated-t3
+          grep -E '^\[links\] OK: [0-9]+ local targets; [0-9]+ static anchors; [0-9]+ runtime anchors not statically verified; [0-9]+ external URLs not fetched        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP"/d06-042-*.private.*
+          echo D06_042_PRIVATE_UPLOADS=0
+          echo D06_042_PRODUCT_ACCEPTED=false
+ "$RUNNER_TEMP/d06-042-LINKS.private.log" || true
+          node --experimental-strip-types --input-type=module > "$RUNNER_TEMP/d06-042-dist-check.private.log" 2>&1 <<'JS'
+          import assert from "node:assert/strict";
+          import { readFileSync, existsSync, readdirSync } from "node:fs";
+          import { parse } from "node-html-parser";
+          import { siteRoutes } from "./src/site-routes.ts";
+          assert.equal(siteRoutes.length, 49);
+          for (const route of siteRoutes) assert.ok(existsSync("dist" + route + "index.html"));
+          for (const path of ["legal/rights", "legal/storage", "legal/terms"]) assert.equal(existsSync("dist/" + path), false);
+          for (const path of ["index.html","workspace/index.html"]) {
+            const page = parse(readFileSync("dist/" + path,"utf8"));
+            const footer = page.querySelector("footer");
+            assert.ok(footer);
+            const legal = footer.querySelectorAll("a[href]").map(a=>a.getAttribute("href")).filter(h=>h.startsWith("/legal/"));
+            assert.deepEqual(legal,["/legal/","/legal/privacy/"]);
+            assert.ok(page.querySelector('script[src="/d06-display-preference.js"]'));
+          }
+          for (const route of ["/legal/","/legal/privacy/"]) {
+            const page = parse(readFileSync("dist"+route+"index.html","utf8"));
+            const article = page.querySelector("article[data-iwxa-no-assistant]");
+            assert.ok(article);
+            assert.ok(article.querySelector("h1"));
+            assert.equal(article.querySelectorAll("form,input").length,0);
+            assert.doesNotMatch(article.textContent,/Не утверждено|Не для публикации|Подлежит подтверждению/);
+          }
+          JS
+          echo D06_042_ALL_49_DOCUMENTS_AND_PLAIN_LEGAL=PASS
       - name: Privacy boundary
         if: always()
         shell: bash
