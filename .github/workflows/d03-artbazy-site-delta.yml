@@ -2,7 +2,7 @@ name: D03 ArtBazy protected source delta review
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-site-delta/f277c638510eaf0fe0a00320dbd3a5ba5312aef7-retry-1'
+      - 'ci/once/d03-artbazy-site-delta/4095c889f2b16e3157dafe480e425a9514c0936e'
     paths:
       - '.github/ci-requests/d03-artbazy-site-delta.json'
 permissions:
@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
-      SITE_PIN: f277c638510eaf0fe0a00320dbd3a5ba5312aef7
-      SITE_TREE: 7ba685e1eca77eaa01f792cc3131f2b97469b8f2
+      SITE_PIN: 4095c889f2b16e3157dafe480e425a9514c0936e
+      SITE_TREE: 73d7b03c904fd7599cd63748d856a8753c1f4d2c
       BASELINE_PIN: 98be9dd4c5d5f97ef01dab5ed95c00bbbfb18ce0
       BASELINE_TREE: 6b4b1a2b0aa4ca61abbe6f41907ac68e5d194404
       PUPPETEER_SKIP_DOWNLOAD: 'true'
@@ -40,13 +40,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-artbazy-site-delta.json','utf8')),e=process.env;
-          if(q.workflow!=='d03-artbazy-site-delta'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.baseline!==e.BASELINE_PIN||q.baselineTree!==e.BASELINE_TREE||q.mode!=='read-only-source-delta'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-site-delta/'+e.SITE_PIN+'-retry-1')process.exit(1);
+          if(q.workflow!=='d03-artbazy-site-delta'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.baseline!==e.BASELINE_PIN||q.baselineTree!==e.BASELINE_TREE||q.mode!=='read-only-source-delta'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-site-delta/'+e.SITE_PIN)process.exit(1);
           console.log('SOURCE_DELTA_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: f277c638510eaf0fe0a00320dbd3a5ba5312aef7
+          ref: 4095c889f2b16e3157dafe480e425a9514c0936e
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -124,14 +124,14 @@ jobs:
           then echo CALCULATION_OWNER_AUDIT=FAIL; grep -E '^CALCULATION_OWNER_CHECKS=[0-9]+/[0-9]+$' "$stage/owner.log" || true; exit 1; fi
           grep -E '^CALCULATION_OWNER_CHECKS=[0-9]+/[0-9]+$' "$stage/owner.log"
           echo CALCULATION_OWNER_AUDIT=PASS
-          if ! node --test --test-reporter=tap scripts/audit-t3-site-source-deltas.test.mjs scripts/check-t3-site-preservation.test.mjs scripts/saas-public-inputs.test.mjs scripts/marketing-public-inputs.test.mjs scripts/ad-return-public-inputs.test.mjs scripts/throughput-public-projection.test.mjs scripts/capacity-public-projection.test.mjs scripts/pmf-public-projection.test.mjs runtime/artbazy-module/w5-operational-scenarios.test.mjs runtime/artbazy-module/cabinet-automation-history.test.mjs runtime/artbazy-module/cabinet-calculation-transfer.test.mjs runtime/artbazy-module/cabinet-pending-calculation-edit.test.mjs >"$stage/test.log" 2>&1; then echo SOURCE_DELTA_TESTS=FAIL; grep -E '^# (tests|pass|fail) [0-9]+$' "$stage/test.log" || true; awk '/^not ok [0-9]+ / {print "FAILED_TEST_ORDINAL=" $3}' "$stage/test.log"; exit 1; fi
+          if ! node --test --test-reporter=tap scripts/audit-t3-site-source-deltas.test.mjs scripts/check-t3-site-preservation.test.mjs scripts/saas-public-inputs.test.mjs scripts/marketing-public-inputs.test.mjs scripts/ad-return-public-inputs.test.mjs scripts/throughput-public-projection.test.mjs scripts/capacity-public-projection.test.mjs scripts/pmf-public-projection.test.mjs scripts/startup-economics-public-projection.test.mjs runtime/artbazy-module/w5-operational-scenarios.test.mjs runtime/artbazy-module/cabinet-automation-history.test.mjs runtime/artbazy-module/cabinet-calculation-transfer.test.mjs runtime/artbazy-module/cabinet-pending-calculation-edit.test.mjs >"$stage/test.log" 2>&1; then echo SOURCE_DELTA_TESTS=FAIL; grep -E '^# (tests|pass|fail) [0-9]+$' "$stage/test.log" || true; awk '/^not ok [0-9]+ / {print "FAILED_TEST_ORDINAL=" $3}' "$stage/test.log"; exit 1; fi
           echo SOURCE_DELTA_TESTS=PASS
           grep -E '^# (tests|pass|fail) [0-9]+$' "$stage/test.log" || true
           if ! node --input-type=module >"$stage/restored.log" 2>&1 <<'JS'
           import {readFileSync} from 'node:fs';
           import assert from 'node:assert/strict';
           import {inspectSource} from './scripts/audit-t3-site-source-deltas.mjs';
-          const paths=['src/components/tools/AgroCalculator.tsx','src/components/tools/AutoServiceCalculator.tsx','src/components/tools/ConstructionCalculator.tsx','src/components/tools/EducationCalculator.tsx','src/components/tools/MiningCalculator.tsx','src/lib/finance/loanCalculations.ts'];
+          const paths=['src/components/tools/AgroCalculator.tsx','src/components/tools/AutoServiceCalculator.tsx','src/components/tools/ConstructionCalculator.tsx','src/components/tools/EducationCalculator.tsx','src/components/tools/MiningCalculator.tsx','src/lib/finance/loanCalculations.ts','src/routes/tools/byudzhet-mvp.tsx','src/routes/tools/default-alive.tsx','src/routes/tools/dolya-investora-startap.tsx','src/routes/tools/gotovnost-k-zapusku-startapa.tsx','src/routes/tools/proverka-sprosa-na-ideyu.tsx','src/routes/tools/raspredelenie-doley-osnovateley.tsx'];
           for(const p of paths){
             const a=inspectSource(p,readFileSync('../private-baseline/'+p,'utf8')),b=inspectSource(p,readFileSync(p,'utf8'));
             assert.equal(b.parseErrors,0);
