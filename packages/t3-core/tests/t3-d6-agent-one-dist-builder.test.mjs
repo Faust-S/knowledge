@@ -80,3 +80,39 @@ test('G4 universal Agent One Dist rejects preauthorized Atlas or any default rec
     // qualification. This unit test MUST NOT fake a qualified T2 runtime.
   }finally{rmSync(temp,{recursive:true,force:true});}
 });
+
+
+test('combined corporate candidate alone admits the actual security-baseline owning profile without promoting it',async()=>{
+  const temp=mkdtempSync(join(tmpdir(),'t3-combined-agent-profile-'));
+  const keys=['GITHUB_REPOSITORY','GITHUB_REF','GITHUB_ACTIONS','RUNNER_ENVIRONMENT'];
+  const before=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
+  const candidate='iwxa-kernel-k036-protected-history-20261204-candidate.3';
+  const path=join(temp,'owned-agent-profile.json'),kernel=join(temp,'original-kernel');
+  const outputRoot=join(temp,'out');
+  const profile={schema:'IWXA_AGENT_ORIGINAL_T2_PRODUCT_PROFILE/1',productId:'iwxa.personal-agent',
+    serviceId:'iwxa.personal-agent.workspace',configVersion:'0.6.0',origin:'http://127.0.0.1:18883',
+    workspaceProfile:'generic',localStoreName:'iwxa-local',kernelVersion:'0.3.6',runtimeContract:'1.3.0',
+    qualifiedArtifactId:'iwxa-kernel-k036-security-20261204-qualified.1',
+    authorizedNativeOwner:'ORIGINAL_T3_SIGNED_EMPLOYEE',authorizedResultRecipient:null,installedAgentT3Mode:'EXPLICIT_OPT_IN'};
+  const materialize=(qualificationKernelCandidate)=>materializeOriginalAgentT2Product({
+    qualifiedKernelDist:kernel,agentProfile:path,outputRoot,qualificationKernelCandidate});
+  try{
+    mkdirSync(kernel);writeFileSync(path,JSON.stringify(profile));
+    Object.assign(process.env,{GITHUB_REPOSITORY:'Faust-S/knowledge',GITHUB_REF:'refs/heads/ci/once/admin06-combined-native/'+ 'a'.repeat(40),GITHUB_ACTIONS:'true',RUNNER_ENVIRONMENT:'github-hosted'});
+    // This fixture intentionally supplies no Kernel bytes. Only profile admission
+    // may succeed; verification must still refuse before any product is staged.
+    await assert.rejects(()=>materialize(candidate),/T3_INSTALLED_KERNEL_CANDIDATE_FILE_PATH_INVALID/);
+    await assert.rejects(()=>materialize(undefined),/OWNING_AGENT_PRODUCT_PROFILE_INVALID/);
+    writeFileSync(path,JSON.stringify({...profile,qualifiedArtifactId:'arbitrary-artifact'}));
+    await assert.rejects(()=>materialize(candidate),/OWNING_AGENT_PRODUCT_PROFILE_INVALID/);
+    writeFileSync(path,JSON.stringify({...profile,authorizedResultRecipient:'iwxa.atlas'}));
+    await assert.rejects(()=>materialize(candidate),/OWNING_AGENT_PRODUCT_PROFILE_INVALID/);
+    writeFileSync(path,JSON.stringify(profile));
+    process.env.GITHUB_REPOSITORY='Faust-S/iwxa-personal-agent';
+    await assert.rejects(()=>materialize(candidate),/DISPOSABLE_PUBLIC_QUALIFICATION_REQUIRED/);
+    assert.equal(existsSync(outputRoot),false);
+  }finally{
+    for(const k of keys){if(before[k]===undefined)delete process.env[k];else process.env[k]=before[k];}
+    rmSync(temp,{recursive:true,force:true});
+  }
+});

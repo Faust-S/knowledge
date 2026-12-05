@@ -12,7 +12,8 @@ import {assembleSignedControlDist} from './assemble-signed-control-dist.mjs';
 import {assertInstalledOriginalKernelArtifact,takeQualificationKernelCandidate,
   requireProtectedActivationSelection,readProtectedActivationReceiptFile}
   from './installed-kernel-selection.mjs';
-import {BASE_KERNEL_ARTIFACT,qualificationKernelCandidateFields}
+import {BASE_KERNEL_ARTIFACT,COMBINED_PROTECTED_SECURITY_CANDIDATE_ARTIFACT,
+  qualificationKernelCandidateFields,selectQualificationKernelCandidate}
   from './installed-kernel-candidate.mjs';
 import {stageVerifiedKernelFiles} from './stage-verified-kernel.mjs';
 
@@ -49,7 +50,15 @@ export function requireOriginalAgentT2Product(t2Dist){
  * qualified ORIGINAL T2 Kernel bytes come from the shared One Core. These
  * declarations configure an ordinary original T2 service, not a new Host,
  * Kernel, signed policy, publisher, receipt or application Store. */
-function originalAgentProfile(path,androidAgentAssets=false){
+function originalAgentProfile(path,androidAgentAssets=false,qualificationKernelCandidate){
+  // The Agent-owned ordinary product profile follows its qualified security
+  // baseline. Only the explicit combined candidate may consume that profile
+  // through this older corporate recipe. Its bytes and disposable context are
+  // independently checked by the original candidate selector and verifier.
+  const selected=selectQualificationKernelCandidate(qualificationKernelCandidate);
+  const allowedArtifacts=[BASE_KERNEL_ARTIFACT];
+  if(!androidAgentAssets&&selected?.artifactId===COMBINED_PROTECTED_SECURITY_CANDIDATE_ARTIFACT)
+    allowedArtifacts.push('iwxa-kernel-k036-security-20261204-qualified.1');
   if(typeof androidAgentAssets!=='boolean')fail('ANDROID_ASSET_PROFILE_INVALID');
   const file=resolve(path);
   if(!existsSync(file)||lstatSync(file).isSymbolicLink()||
@@ -72,8 +81,7 @@ function originalAgentProfile(path,androidAgentAssets=false){
      profile.localStoreName!=='iwxa-local'||
      profile.kernelVersion!=='0.3.6'||
      profile.runtimeContract!=='1.3.0'||
-     profile.qualifiedArtifactId!==
-       'iwxa-kernel-k036-same-store-history-20261019-qualified.1'||
+     !allowedArtifacts.includes(profile.qualifiedArtifactId)||
      profile.authorizedNativeOwner!==(androidAgentAssets?null:'ORIGINAL_T3_SIGNED_EMPLOYEE')||
      // Product-neutral One Dist has NO implied Atlas or other recipient.
      // Each native recipient needs original signed D1 and explicit disclosure.
@@ -97,7 +105,7 @@ export async function materializeOriginalAgentT2Product({
   if(![qualifiedKernelDist,agentProfile,outputRoot].every(
       x=>typeof x==='string'&&x.trim()))fail('PRODUCT_STAGE_INPUTS_REQUIRED');
   const original=resolve(qualifiedKernelDist),stage=resolve(outputRoot);
-  const profile=originalAgentProfile(agentProfile,androidAgentAssets);
+  const profile=originalAgentProfile(agentProfile,androidAgentAssets,qualificationKernelCandidate);
   const androidExchange=androidAgentAssets&&profile.installedAgentT3Mode==='ANDROID_LOCAL_ASSETS_EXCHANGE';
   const shared=resolve(dirname(fileURLToPath(import.meta.url)),'..');
   const root=resolve(shared,'..','..');
