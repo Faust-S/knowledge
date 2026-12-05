@@ -28,7 +28,7 @@ jobs:
           from pathlib import Path
           path='.github/ci-requests/akis-whole-economy-native.json'
           parent=subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()
-          expected={'kind':'AKIS_WHOLE_ECONOMY_NATIVE_ONCE/1','prepared':parent,'source':'27285b9488f1672bdd50a825f4a4833a8e4d1178','scope':'specialization-regression-and-study-read-only'}
+          expected={'kind':'AKIS_WHOLE_ECONOMY_NATIVE_ONCE/1','prepared':parent,'source':'f4d76f589d2584dea59e9424137c48ef947b8166','scope':'specialization-regression-and-study-read-only'}
           assert json.loads(Path(path).read_text(encoding='utf-8'))==expected
           assert os.environ['GITHUB_REF_NAME']=='ci/once/akis-whole-economy-native/'+parent
           assert subprocess.check_output(['git','diff','--name-status','HEAD^','HEAD'],text=True).splitlines()==['A\t'+path]
@@ -39,13 +39,13 @@ jobs:
           GH_TOKEN: ${{ secrets.DOMEN }}
         run: |
           test -n "$GH_TOKEN" || { echo SCIENCE_READ=UNAVAILABLE; exit 1; }
-          actual="$(gh api repos/Faust-S/iwxa/commits/27285b9488f1672bdd50a825f4a4833a8e4d1178 --jq '.sha' 2>/dev/null)" || { echo SCIENCE_READ=UNAVAILABLE; exit 1; }
-          test "$actual" = '27285b9488f1672bdd50a825f4a4833a8e4d1178' || { echo SCIENCE_READ=PIN_MISMATCH; exit 1; }
+          actual="$(gh api repos/Faust-S/iwxa/commits/f4d76f589d2584dea59e9424137c48ef947b8166 --jq '.sha' 2>/dev/null)" || { echo SCIENCE_READ=UNAVAILABLE; exit 1; }
+          test "$actual" = 'f4d76f589d2584dea59e9424137c48ef947b8166' || { echo SCIENCE_READ=PIN_MISMATCH; exit 1; }
           echo SCIENCE_READ=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa
-          ref: 27285b9488f1672bdd50a825f4a4833a8e4d1178
+          ref: f4d76f589d2584dea59e9424137c48ef947b8166
           token: ${{ secrets.DOMEN }}
           path: private-science
           persist-credentials: false
@@ -132,7 +132,7 @@ jobs:
           if __name__ == '__main__':
               raise SystemExit(main())
           PY
-          python "$RUNNER_TEMP/akis-native/guard.py" before '27285b9488f1672bdd50a825f4a4833a8e4d1178' "$RUNNER_TEMP/akis-native/tracked-before.json"
+          python "$RUNNER_TEMP/akis-native/guard.py" before 'f4d76f589d2584dea59e9424137c48ef947b8166' "$RUNNER_TEMP/akis-native/tracked-before.json"
       - name: Install original dependencies
         working-directory: private-science
         run: |
@@ -146,7 +146,7 @@ jobs:
           import hashlib,os,subprocess,sys,xml.etree.ElementTree as ET
           from pathlib import Path
           temp=Path(os.environ['RUNNER_TEMP'])/'akis-native'
-          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='27285b9488f1672bdd50a825f4a4833a8e4d1178'
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='f4d76f589d2584dea59e9424137c48ef947b8166'
           tests=sorted(Path('theory/synthesis').glob('test_whole_economy*.py'))
           print('TEST_FILES='+str(len(tests)),flush=True)
           if len(tests)!=55:raise SystemExit(1)
@@ -193,7 +193,7 @@ jobs:
                   if test.find(kind) is not None:
                       token=hashlib.sha256((test.attrib.get('classname','')+'::'+test.attrib.get('name','')).encode()).hexdigest()[:16]
                       print('CASE_'+kind.upper()+'='+token,flush=True)
-          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','27285b9488f1672bdd50a825f4a4833a8e4d1178',str(temp/'tracked-before.json')]).returncode==0
+          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','f4d76f589d2584dea59e9424137c48ef947b8166',str(temp/'tracked-before.json')]).returncode==0
           print('TRACKED_SOURCE_UNCHANGED='+('PASS' if unchanged else 'FAIL'),flush=True)
           ok=p.returncode==0 and counts['tests']>0 and not any(counts[k] for k in ('failures','errors','skipped')) and unchanged
           print('NATIVE_REGRESSION='+('PASS' if ok else 'FAIL'),flush=True)
@@ -206,7 +206,7 @@ jobs:
           import contextlib,json,os,runpy,subprocess,sys,traceback
           from pathlib import Path
           temp=Path(os.environ['RUNNER_TEMP'])/'akis-native'
-          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='27285b9488f1672bdd50a825f4a4833a8e4d1178'
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='f4d76f589d2584dea59e9424137c48ef947b8166'
           sys.path.insert(0,str(Path.cwd()/'theory/synthesis'))
           sys.argv=['whole_economy_specialization_study.py']
           log=temp/'study.log'
@@ -223,7 +223,7 @@ jobs:
                       if name in ('whole_economy_projection.py','whole_economy_specialization_study.py'):
                           positions.append(('MODEL' if name=='whole_economy_projection.py' else 'STUDY')+':'+str(frame.lineno))
                   failure=kind+' '+','.join(positions[-8:])
-          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','27285b9488f1672bdd50a825f4a4833a8e4d1178',str(temp/'tracked-before.json')]).returncode==0
+          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','f4d76f589d2584dea59e9424137c48ef947b8166',str(temp/'tracked-before.json')]).returncode==0
           print('TRACKED_SOURCE_UNCHANGED='+('PASS' if unchanged else 'FAIL'),flush=True)
           if failure is not None:
               print('STUDY_DIAG='+failure,flush=True)
