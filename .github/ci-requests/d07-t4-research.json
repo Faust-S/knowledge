@@ -1,0 +1,32 @@
+{
+  "schema": "iwxa.ci.once/1",
+  "pins": {
+    "domain": [
+      "Faust-S/uslugovod",
+      "f386fc8ee9a11725d7a8c613374f3c143ca2d45d",
+      "c8cca50b2bd0cf18416c29b46ebb2610b72d08be"
+    ],
+    "site": [
+      "Faust-S/uslugovod.ru",
+      "cfc77c038929d8a5a2fc34c513fa6d42ad4830c2",
+      "0b839313199032b6cccb5380d4b23177e52afe91"
+    ],
+    "assistant": [
+      "Faust-S/T3",
+      "28e8f69c368c8b11af1ce7477bbae57587aa4f07",
+      "967cede812d18a31bd2cd66b8a853544eecef474"
+    ],
+    "t2": [
+      "Faust-S/T2",
+      "e70de29b72b83e2546f7ab74b17572685a728c17",
+      "b36ed00dcd7c518b593cb4794bfabf85e7eab049"
+    ],
+    "t3-core": [
+      "Faust-S/knowledge",
+      "d055952b2fb56371dcf36559187d2afb9b70db89",
+      "1ef4043062025fd974174ddbb69de73364d5809f"
+    ]
+  },
+  "prepared_sha": "f92d6f0d173d648b38bab0d7dbeee5a9207e0842",
+  "publish": false
+}
