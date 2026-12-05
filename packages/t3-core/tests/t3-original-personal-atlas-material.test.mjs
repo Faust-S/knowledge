@@ -25,7 +25,7 @@ const graphSource={executionId:'atlas-exec',nodeId:'calculate',
  graphDigest:'d'.repeat(64),artifactDigest:'e'.repeat(64)};
 const graphRow={executionId:graphSource.executionId,graphId:'atlas-chain',graphDigest:graphSource.graphDigest};
 
-function fixture({lostAck=false}={}){
+function fixture({lostAck=false,draftCapability=false,lostDraftAck=false}={}){
  const authority=createPersonalWorkspaceQualificationAuthority({workspaceId:ws});
  const objects=new Map(),events=[];
  let commits=0,reads=0,epoch=1,malformed=null;
@@ -78,11 +78,31 @@ function fixture({lostAck=false}={}){
    return {workspace_id:ws,object,event,relations_put:[]};
   },
  };
+ let draftWrites=0,confirmations=0,approveDraft=true;
+ let draft={workspace_id:'personal',state:'EMPTY_OR_UNREADABLE',draft_digest:sha('empty'),
+  text:'',knowledge_sources:[],attachments:[],local_model:null,pending_submission:null,pending_harness:null};
+ const composer={currentBinding:bind,...(draftCapability?{composerDraft:async(request,binding)=>{
+  assert.deepEqual(binding,bind());
+  if(Object.keys(request).length===1)return structuredClone(draft);
+  assert.equal(request.expected_draft_digest,draft.draft_digest);
+  draftWrites++;
+  draft={...draft,state:'SAVED',text:request.text,knowledge_sources:request.knowledge_sources,
+   attachments:request.attachments,draft_digest:sha(JSON.stringify(request))};
+  if(lostDraftAck)throw Error('DRAFT_ACK_LOST');
+  return structuredClone(draft);
+ }}:{})};
+ const confirmPersonalDraft=draftCapability?async p=>{
+  confirmations++;assert.equal(p.kind,'ATLAS_MATERIAL');assert.equal(p.workspaceId,ws);
+  assert.equal(p.receiptId,rid);assert.equal(p.onlyEditableDraft,true);return approveDraft;
+ }:null;
  const make=()=>createTrustedPersonalAtlasMaterialOwner({kernel,
   selectSignedAccess:authority.resolve,workspaceId:ws,isHostActive:authority.isHostActive,
-  personalComposer:{currentBinding:bind},personalTaskOwner:native,clock:authority.clock});
+  personalComposer:composer,personalTaskOwner:native,confirmPersonalDraft,clock:authority.clock});
  return {make,authority,kernel,objects,events,native,
   get commits(){return commits;},get reads(){return reads;},
+  get draftWrites(){return draftWrites;},get confirmations(){return confirmations;},
+  get draft(){return structuredClone(draft);},setDraft:value=>{draft={...draft,...value};},
+  approveDraft:value=>{approveDraft=value;},composer,confirmPersonalDraft,
   changeBinding:()=>{epoch++;},malformed:value=>{malformed=value;}};
 }
 const confirm=(plan,extra={})=>({...input,expectedCandidateDigest:plan.candidateDigest,confirm:true,...extra});
@@ -202,4 +222,51 @@ test('direct committed Graph material shares the exact original object with the 
  assert.equal(f.commits,1);
  await assert.rejects(owner.preview({graphSource:{...graphSource,artifactDigest:'bad'}}),
   {code:'T3_ATLAS_MATERIAL_SELECTION_INVALID'});
+});
+
+test('saved original Atlas material becomes one editable native draft, never a new Task or computation',async()=>{
+ const f=fixture({draftCapability:true}),owner=f.make(),plan=await owner.preview({graphSource});
+ const request={graphSource,expectedCandidateDigest:plan.candidateDigest,expectedObjectId:plan.objectId};
+ await assert.rejects(owner.createDraft({...request,confirm:true}),{code:'T3_ATLAS_MATERIAL_SAVED_SOURCE_REQUIRED'});
+ assert.equal(f.draftWrites,0);
+ await owner.save({graphSource,expectedCandidateDigest:plan.candidateDigest,confirm:true});
+ await assert.rejects(owner.createDraft({...request,confirm:false}),{code:'T3_ATLAS_MATERIAL_CONFIRMATION_REQUIRED'});
+ await assert.rejects(owner.createDraft({...request,expectedCandidateDigest:'0'.repeat(64),confirm:true}),{code:'T3_ATLAS_MATERIAL_PREVIEW_CHANGED'});
+ f.approveDraft(false);
+ assert.equal((await owner.createDraft({...request,confirm:true})).state,'USER_CANCELLED');
+ assert.equal(f.draftWrites,0);
+ f.approveDraft(true);
+ const ready=await owner.createDraft({...request,confirm:true});
+ assert.equal(ready.state,'DRAFT_CONFIRMED');assert.equal(ready.kind,'ATLAS_MATERIAL');
+ assert.equal(ready.objectId,plan.objectId);assert.equal(ready.receiptId,rid);
+ assert.equal(ready.taskCreated,false);assert.equal(ready.modelInvoked,false);assert.equal(ready.executionPerformed,false);
+ assert.equal(f.draftWrites,1);
+ assert.deepEqual(f.draft.attachments,[f.objects.get(plan.objectId).data.attachment]);
+ assert.deepEqual(f.draft.knowledge_sources,[]);
+ assert.equal(f.commits,1);
+ assert.equal((await f.make().recoverDraft(request)).state,'DRAFT_ALREADY_PRESENT');
+ assert.equal((await f.make().createDraft({...request,confirm:true})).state,'DRAFT_ALREADY_PRESENT');
+ assert.equal(f.draftWrites,1);
+ f.events[0].payload.sha256='0'.repeat(64);
+ await assert.rejects(f.make().recoverDraft(request),{code:'T3_ATLAS_MATERIAL_EVENT_CHANGED'});
+ assert.equal(f.draftWrites,1);
+});
+test('existing draft and pending harness are retained; lost composer reply is resolved by original readback',async()=>{
+ const f=fixture({draftCapability:true,lostDraftAck:true}),owner=f.make(),plan=await owner.preview(input);
+ await owner.save(confirm(plan));
+ const req={...input,expectedObjectId:plan.objectId,expectedCandidateDigest:plan.candidateDigest};
+ f.setDraft({state:'SAVED',text:'Other work',draft_digest:sha('other')});
+ assert.equal((await owner.createDraft({...req,confirm:true})).state,'DRAFT_OCCUPIED');
+ assert.equal(f.draft.text,'Other work');assert.equal(f.confirmations,0);
+ f.setDraft({text:'',pending_harness:{pending:true}});
+ assert.equal((await owner.createDraft({...req,confirm:true})).state,'DRAFT_OCCUPIED');
+ assert.equal(f.draftWrites,0);
+ f.setDraft({pending_harness:null,local_model:{name:'chosen',digest:'a'.repeat(64)}});
+ assert.equal((await owner.recoverDraft(req)).state,'OUTCOME_UNKNOWN');
+ assert.equal(f.confirmations,0);
+ assert.equal((await owner.createDraft({...req,confirm:true})).state,'DRAFT_CONFIRMED');
+ assert.equal(f.draftWrites,1);assert.equal(f.confirmations,1);
+ assert.equal(f.draft.local_model.name,'chosen');
+ assert.equal((await f.make().recoverDraft(req)).state,'DRAFT_ALREADY_PRESENT');
+ assert.equal(f.draftWrites,1);
 });
