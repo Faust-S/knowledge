@@ -10,8 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      SITE: efd4b5687fe04e17a6cbe40c608b0644b0811f4e
-      SITE_TREE: cf915fa531f194a22635d87c801c09f11268cc7c
+      SITE: a5a8e46b1fc441c96d900dd16b64cb988fbc79d1
+      SITE_TREE: c2a828fb24d8d5f6babc64f642ac25179d9cf46b
       DOMAIN: 5a9b9253b3ad6bbeb4e6de625b97495e74be7e0a
       MODEL: b64524fc99804cfb850deeb165d9276888d87894
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: efd4b5687fe04e17a6cbe40c608b0644b0811f4e
+          ref: a5a8e46b1fc441c96d900dd16b64cb988fbc79d1
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
@@ -109,6 +109,54 @@ jobs:
           PY
           if [ "$code" -eq 0 ]; then echo D06_042_LINT=PASS; else echo D06_042_LINT=FAIL; failed=1; fi
           test "$failed" -eq 0
+      - name: Obtain bounded formatting diagnostics without source
+        if: always()
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - "$RUNNER_TEMP/d06-042-lint.private.json" <<'PY'
+          import hashlib,json,os,re,subprocess,sys
+          from pathlib import Path
+          root=Path.cwd()
+          report=Path(sys.argv[1])
+          if not report.is_file():
+              print("D06_FORMAT_PLAN_UNAVAILABLE")
+              raise SystemExit(0)
+          allowed=set(" \t\r\n,;(){}[]\"'<>")
+          # Only numeric ranges and ASCII formatting punctuation are emitted.
+          # No source strings, identifiers or changed text tokens may leave CI.
+          def split(s):
+              anchors=[]
+              gaps=[]
+              start=0
+              for i,ch in enumerate(s):
+                  if ch not in allowed:
+                      gaps.append((start,i,s[start:i]))
+                      anchors.append(ch)
+                      start=i+1
+              gaps.append((start,len(s),s[start:]))
+              return anchors,gaps
+          def blob(s):
+              b=s.encode()
+              return hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()
+          for entry in json.loads(report.read_text()):
+              if not any(m.get("ruleId")=="prettier/prettier" for m in entry["messages"]): continue
+              p=Path(entry["filePath"]).resolve()
+              if root not in p.parents or not re.fullmatch(r"[A-Za-z0-9_./-]+",str(p.relative_to(root))): continue
+              orig=p.read_bytes().decode()
+              result=subprocess.run(["node", "node_modules/prettier/bin/prettier.cjs", str(p)],capture_output=True,check=True)
+              formatted=result.stdout.decode()
+              a,g=split(orig); b,h=split(formatted)
+              if a!=b:
+                  print("D06_FORMAT_REQUIRES_LOCAL_REVIEW",p.relative_to(root))
+                  continue
+              edits=[[i,j,[ord(ch) for ch in replacement]] for (i,j,old),(_,_,replacement) in zip(g,h) if old!=replacement]
+              if len(edits)>1500 or any(any(chr(v) not in allowed for v in e[2]) for e in edits):
+                  print("D06_FORMAT_REQUIRES_LOCAL_REVIEW",p.relative_to(root))
+                  continue
+              print("D06_FORMAT_PLAN",json.dumps({"path":str(p.relative_to(root)),"before":blob(orig),"after":blob(formatted),"edits":edits},separators=(",",":")))
+          PY
       - name: Privacy boundary
         if: always()
         shell: bash
