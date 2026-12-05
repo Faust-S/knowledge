@@ -1,7 +1,7 @@
-name: D10 0.4.2 shared theme persistence qualification
+name: D10 0.4.2 legal pages and T0-T8 data boundary qualification
 on:
   push:
-    branches: [ci/once/d10-042-theme-1c2ffcc5]
+    branches: [ci/once/d10-042-legal-01de74c3]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 1c2ffcc55fe4502feed68b5d06616894fac5614e
+          ref: 01de74c33d04f46c5ec2a2b7ca4ce9cba45f8ae9
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -407,6 +407,18 @@ jobs:
             exit 1
           }
           grep -E '^D10_UNIFIED_UX_[A-Z_]+=(PASS|NOT_RUN|[0-9]+)$' "$RUNNER_TEMP/d10-t3-unified-ux.log"
+      - name: Verify that unapproved legal disclosures prevent legal release
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/d10-legal-release.log"
+          status=0
+          npm run check:legal:release > "$log" 2>&1 || status=$?
+          test "$status" -ne 0
+          grep -q 'D10_UX_LEGAL_PUBLICATION_PENDING' "$log"
+          echo "D10_LEGAL_PENDING_BLOCKS_RELEASE=PASS"
+          rm -f "$log"
       - name: Verify the production hosting archive without retaining private files
         working-directory: site
         shell: bash
