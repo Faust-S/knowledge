@@ -1,7 +1,7 @@
-name: D10 domain 0.4.2 CRM search and original T3 qualification
+name: D10 0.4.2 shared theme persistence qualification
 on:
   push:
-    branches: [ci/once/d10-artbazi042-search-db2e774f]
+    branches: [ci/once/d10-042-theme-1c2ffcc5]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: db2e774ff9990e87f315c710905cd33e49384309
+          ref: 1c2ffcc55fe4502feed68b5d06616894fac5614e
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
