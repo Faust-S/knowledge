@@ -1,0 +1,146 @@
+name: Center addressed working document receipt qualification
+on:
+  push:
+    branches: ['ci/once/admin06-document-receipt/da3aaa337029b6136f317061514b64b5368aeb04']
+    paths: ['.github/ci-requests/admin06-document-receipt.json']
+permissions:
+  contents: read
+jobs:
+  source:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: 'da3aaa337029b6136f317061514b64b5368aeb04'
+          path: center
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Atlas
+          ref: 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'
+          path: center/vendor/atlas
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Br-test
+          ref: '7cfb17870042cac824644140b7f0a587e244a20e'
+          path: center/vendor/brtest
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Exact Center dependencies, frontend and regression
+        working-directory: center
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = da3aaa337029b6136f317061514b64b5368aeb04
+          test "$(git -C vendor/atlas rev-parse HEAD)" = ec2a48aecb2efe1ca3a97739977be6992d4b8a60
+          test "$(git -C vendor/brtest rev-parse HEAD)" = 7cfb17870042cac824644140b7f0a587e244a20e
+          npm install --no-audit --no-fund
+          node --test tests/cen03-document-authority.test.mjs tests/management-company-document.test.mjs tests/cen03-corporate-seats.test.mjs
+          npm test > "$RUNNER_TEMP/center-test.log" 2>&1 || { tail -80 "$RUNNER_TEMP/center-test.log"; exit 1; }
+          tail -12 "$RUNNER_TEMP/center-test.log"
+          npm run build
+  windows-native:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: 'da3aaa337029b6136f317061514b64b5368aeb04'
+          path: center
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Atlas
+          ref: 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'
+          path: center/vendor/atlas
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Br-test
+          ref: '7cfb17870042cac824644140b7f0a587e244a20e'
+          path: center/vendor/brtest
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Compile and exercise native document authority
+        working-directory: center
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if((& git rev-parse HEAD).Trim() -cne 'da3aaa337029b6136f317061514b64b5368aeb04'){throw 'CENTER_PIN_INVALID'}
+          if((& git -C vendor/atlas rev-parse HEAD).Trim() -cne 'ec2a48aecb2efe1ca3a97739977be6992d4b8a60'){throw 'ATLAS_PIN_INVALID'}
+          if((& git -C vendor/brtest rev-parse HEAD).Trim() -cne '7cfb17870042cac824644140b7f0a587e244a20e'){throw 'BRTEST_PIN_INVALID'}
+          npm.cmd install --no-audit --no-fund
+          if($LASTEXITCODE -ne 0){throw 'CENTER_DEPS_FAIL'}
+          npm.cmd run build
+          if($LASTEXITCODE -ne 0){throw 'CENTER_FRONTEND_FAIL'}
+          cargo test --manifest-path src-tauri/Cargo.toml --bin iwxa-admin-center -- --nocapture
+          if($LASTEXITCODE -ne 0){throw 'CENTER_DOCUMENT_NATIVE_FAIL'}
+          Write-Host 'CENTER_NATIVE_REGRESSION=PASS'
+  original:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact qualification scope
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$(git rev-parse HEAD^)" = 2df8c68eeb2654506e15d508677a3f4e92489bff
+          python - <<'PY'
+          import json, subprocess
+          assert json.load(open(".github/ci-requests/admin06-document-receipt.json"))=={"oneCore":"2df8c68eeb2654506e15d508677a3f4e92489bff","nativeT3":"a31c4b93a047abab8a0e42ab06de5f337d52e043","center":"da3aaa337029b6136f317061514b64b5368aeb04","atlas":"ec2a48aecb2efe1ca3a97739977be6992d4b8a60","brtest":"7cfb17870042cac824644140b7f0a587e244a20e","publish":False}
+          assert set(subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines())=={".github/ci-requests/admin06-document-receipt.json",".github/workflows/admin06-document-receipt.yml"}
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: 'a31c4b93a047abab8a0e42ab06de5f337d52e043'
+          path: private-t3
+          token: ${{ secrets.T3 || secrets.DOMEN }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Original signed document, grant and recipient regression
+        run: |
+          set -euo pipefail
+          test "$(git -C private-t3 rev-parse HEAD)" = a31c4b93a047abab8a0e42ab06de5f337d52e043
+          export IWXA_ORIGINAL_T3_TEST_ROOT="$GITHUB_WORKSPACE/private-t3"
+          log="$RUNNER_TEMP/admin06-doc-receipt-private.log"
+          trap 'rm -f "$log"' EXIT
+          run_suite(){
+            label="$1"; shift
+            set +e
+            node --test --test-reporter=tap "$@" > "$log" 2>&1
+            status=$?
+            set -e
+            echo "ADMIN06_SUITE=$label"
+            grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true
+            if [ "$status" != 0 ]; then
+              grep -Eo '\b(T3|INTEROP|RECONCILIATION)_[A-Z0-9_]{3,100}\b' "$log" | sort -u | head -30 || true
+              grep -E '^  (name|code): .*(AssertionError|ERR_ASSERTION|TypeError)' "$log" || true
+            fi
+            return "$status"
+          }
+          for path in private-t3/interop/runtime.mjs private-t3/interop/native-admin-d3.mjs private-t3/interop/company-document-contract.mjs; do
+            node --check "$path" > "$log" 2>&1 || { echo ORIGINAL_DOCUMENT_SYNTAX=FAIL; exit 1; }
+          done
+          run_suite issuer packages/t3-core/tests/t3-d3-independent-employee-original-enrollment.test.mjs packages/t3-core/tests/t3-d1-original-kernel-registry.test.mjs
+          run_suite native private-t3/tests/company-document-contract.test.mjs private-t3/tests/management-decision-receipt.test.mjs private-t3/tests/management-task-inventory.test.mjs private-t3/tests/management-result-inbox.test.mjs private-t3/tests/reconciliation-native-access.test.mjs
+          echo ORIGINAL_DOCUMENT_RECEIPT=PASS
+      # No private sources, raw logs, installers or archives are published.
