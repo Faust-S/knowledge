@@ -1,0 +1,186 @@
+name: Original combined Kernel, Center and Agent One Dist preflight
+on:
+  push:
+    branches: ['ci/once/admin06-combined-native/1918dab0477a1414a718a7b074e507c97396a809']
+    paths: ['.github/ci-requests/admin06-combined-product-preflight.json']
+permissions:
+  contents: read
+jobs:
+  one-dist-preflight:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: windows-2022
+    timeout-minutes: 35
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: one-core
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit exact native qualification request
+        working-directory: one-core
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if($env:GITHUB_REPOSITORY -cne 'Faust-S/knowledge' -or $env:GITHUB_REF -cne 'refs/heads/ci/once/admin06-combined-native/1918dab0477a1414a718a7b074e507c97396a809' -or (& git rev-parse HEAD^).Trim() -cne '1918dab0477a1414a718a7b074e507c97396a809'){throw 'ADMIN06_REQUEST_PIN_INVALID'}
+          $q=Get-Content -LiteralPath '.github/ci-requests/admin06-combined-product-preflight.json' -Raw|ConvertFrom-Json
+          if($q.oneCore -cne '1918dab0477a1414a718a7b074e507c97396a809' -or $q.originalT2 -cne '2a85af7bb28c84eba3e2a69f4191707d3347c107' -or $q.nativeT3 -cne 'a31c4b93a047abab8a0e42ab06de5f337d52e043' -or $q.agent -cne 'b0d445c89cbf9780a90d5afd7a0b5298306c9c15' -or $q.center -cne '0c714f656b71558ce363508c3726ddb4bea733d9' -or $q.publish -ne $false){throw 'ADMIN06_REQUEST_SCOPE_INVALID'}
+          if((& git rev-parse 'HEAD:tools/ci/t3-041-original-k036-build.mjs').Trim() -cne '8d6336257cedc7a3e0df937cf20600815b37152d'){throw 'ADMIN06_ORIGINAL_HELPER_CHANGED'}
+          & git diff --exit-code HEAD^ HEAD -- packages/t3-core
+          if($LASTEXITCODE -ne 0){throw 'ADMIN06_REQUEST_SOURCE_CHANGED'}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: '2a85af7bb28c84eba3e2a69f4191707d3347c107'
+          path: exact-t2
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: 'a31c4b93a047abab8a0e42ab06de5f337d52e043'
+          path: private-t3
+          token: ${{ secrets.T3 || secrets.DOMEN }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-personal-agent
+          ref: 'b0d445c89cbf9780a90d5afd7a0b5298306c9c15'
+          path: private-agent
+          token: ${{ secrets.AGENT || secrets.DOMEN || secrets.T3 }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: '0c714f656b71558ce363508c3726ddb4bea733d9'
+          path: center
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify pins and existing candidate selection tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          foreach($p in @(@('exact-t2','2a85af7bb28c84eba3e2a69f4191707d3347c107'),@('private-t3','a31c4b93a047abab8a0e42ab06de5f337d52e043'),@('private-agent','b0d445c89cbf9780a90d5afd7a0b5298306c9c15'))){
+            if((& git -C $p[0] rev-parse HEAD).Trim() -cne $p[1]){throw 'ADMIN06_NATIVE_SOURCE_PIN_CHANGED'}
+          }
+          Push-Location one-core/packages/t3-core
+          try{
+            & node --test tests/installed-kernel-candidate.test.mjs
+            if($LASTEXITCODE -ne 0){throw 'ADMIN06_CANDIDATE_SELECTION_TESTS_FAIL'}
+            & node --check tests/admin06-native-signed-roles.mjs
+            if($LASTEXITCODE -ne 0){throw 'ADMIN06_NATIVE_DRIVER_SYNTAX'}
+          }finally{Pop-Location}
+          if((& git -C center rev-parse HEAD).Trim() -cne '0c714f656b71558ce363508c3726ddb4bea733d9'){throw 'ADMIN06_CENTER_PIN_CHANGED'}
+      - name: Rebuild exact observed candidate archive on Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $root=(Resolve-Path 'exact-t2').Path
+          $base=Join-Path $root 't2/current/final-successor'
+          $core=(Resolve-Path 'one-core/packages/t3-core').Path
+          $target=Join-Path $env:RUNNER_TEMP 'admin06-combined-native'
+          $helper=(Resolve-Path 'one-core/tools/ci/t3-041-original-k036-build.mjs').Path
+          New-Item -ItemType Directory -Path $target | Out-Null
+          $log=Join-Path $target 'private.log'
+          function Run-Original([string]$label,[string[]]$argsList){
+            & node @argsList *> $log
+            if($LASTEXITCODE -ne 0){throw ($label+'_FAIL')}
+          }
+          Run-Original 'K035' @((Join-Path $base 'canonical-source/scripts/materialize-k035-atomic-graph-successor.mjs'),(Join-Path $base 'canonical-source-inputs/k035-rc20/SOURCE_AUTHORITY.json'),$root,(Join-Path $target 'k035'))
+          Run-Original 'K036' @((Join-Path $base 'canonical-source/scripts/materialize-k036-atomic-graph-qualified.mjs'),(Join-Path $target 'k035'),(Join-Path $target 'k036'))
+          Run-Original 'TIMESTAMP' @((Join-Path $base 'canonical-source/scripts/create-k036-import-time-candidate.mjs'),(Join-Path $target 'k036'),(Join-Path $target 'timestamp'))
+          Run-Original 'DB8' @((Join-Path $base 'canonical-source/scripts/create-k036-same-store-history-candidate.mjs'),(Join-Path $target 'timestamp'),(Join-Path $target 'db8'))
+          Run-Original 'PROTECTED' @((Join-Path $base 'kernel-successors/k036-protected-object-history-candidate/create-candidate.mjs'),(Join-Path $target 'db8'),(Join-Path $target 'protected'))
+          Run-Original 'DEPENDENCY_OVERLAY' @($helper,'prepare',(Join-Path $target 'protected'),(Join-Path $core 'qualified-runtime-source/k036-security-20261204'))
+          Push-Location (Join-Path $target 'protected')
+          try{
+            & npm.cmd ci --ignore-scripts --include=dev --no-audit --no-fund *> $log
+            if($LASTEXITCODE -ne 0){throw 'KERNEL_DEPS_FAIL'}
+            & node scripts/build.mjs *> $log
+            if($LASTEXITCODE -ne 0){throw 'KERNEL_BUILD_FAIL'}
+            Run-Original 'SOURCE_VERIFY' @($helper,'verify',(Join-Path $target 'protected'))
+            $idb=(& node --input-type=module -e "import {fileURLToPath} from 'node:url'; console.log(fileURLToPath(import.meta.resolve('fake-indexeddb')))").Trim()
+            if($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $idb)){throw 'ADMIN06_IDB_REQUIRED'}
+          }finally{Pop-Location}
+          & python (Join-Path $core 'scripts/prepare-protected-k036-candidate.py') --combined-security --rebuild (Join-Path $core 'qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip') (Join-Path $target 'protected/dist') (Join-Path $target 'archive')
+          if($LASTEXITCODE -ne 0){throw 'COMBINED_PINNED_REBUILD_FAIL'}
+          $archive=Join-Path $target 'archive/iwxa-kernel-k036-protected-history-20261204-candidate.3.zip'
+          if((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -cne 'fe04ed17c7f7caf3354e3e576224b8693df2df699e22b83e30643c665375365e'){throw 'COMBINED_ARCHIVE_MISMATCH'}
+          Expand-Archive -LiteralPath $archive -DestinationPath (Join-Path $target 'candidate')
+          Expand-Archive -LiteralPath (Join-Path $core 'qualified-runtime/iwxa-kernel-k036-same-store-history-20261019-qualified.1.zip') -DestinationPath (Join-Path $target 'qualified')
+          "ADMIN06_BUILD_ROOT=$target"|Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "IWXA_COMPANY_TEST_IDB_MODULE=$idb"|Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host 'COMBINED_WINDOWS_ORIGINAL_ARCHIVE=PASS'
+      - name: Compile original One Core for native witness
+        working-directory: one-core/packages/t3-core
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $log=Join-Path $env:ADMIN06_BUILD_ROOT 'core-private.log'
+          & npm.cmd ci --ignore-scripts --no-audit --no-fund *> $log
+          if($LASTEXITCODE -ne 0){throw 'ONE_CORE_DEPS_FAIL'}
+          & npm.cmd run build *> $log
+          if($LASTEXITCODE -ne 0){throw 'ONE_CORE_BUILD_FAIL'}
+          Write-Host 'ONE_CORE_NATIVE_COMPILED=PASS'
+      - name: Assemble exact original product profiles and compare original Kernel receipts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $core=(Resolve-Path 'one-core/packages/t3-core').Path
+          $target=$env:ADMIN06_BUILD_ROOT
+          $kernel=Join-Path $target 'candidate'
+          $candidate='iwxa-kernel-k036-protected-history-20261204-candidate.3'
+          $log=Join-Path $target 'private-product.log'
+          $stage=Join-Path $target 'admin-product-t2'
+          $adminDist=Join-Path $target 'admin-dist'
+          $agentDist=Join-Path $target 'agent-dist'
+          $adminReceipt=Join-Path $target 'admin-receipt.json'
+          $agentReceipt=Join-Path $target 'agent-receipt.json'
+          & node (Join-Path $core 'scripts/materialize-original-admin-t2-product.mjs') $kernel (Resolve-Path 'center/runtime/iwxa-admin-center-original-t2-profile.json').Path $stage --qualification-kernel-candidate $candidate *> $log
+          if($LASTEXITCODE -ne 0){throw 'ADMIN06_COMBINED_ADMIN_T2_STAGE_FAIL'}
+          $a=& node (Join-Path $core 'scripts/assemble-signed-control-dist.mjs') $stage (Join-Path $core 'dist') $adminDist --installed-admin-d3-control-only --qualification-kernel-candidate $candidate 2> $log
+          if($LASTEXITCODE -ne 0){throw 'ADMIN06_COMBINED_ADMIN_DIST_FAIL'}
+          $a|Set-Content -LiteralPath $adminReceipt -Encoding utf8
+          & node (Join-Path $core 'scripts/build-original-agent-one-dist.mjs') --qualified-kernel-dist $kernel --agent-profile (Resolve-Path 'private-agent/config/original-t2-agent-product.json').Path --t3-build (Join-Path $core 'dist') --output $agentDist --receipt $agentReceipt --desktop-agent-control --qualification-kernel-candidate $candidate *> $log
+          if($LASTEXITCODE -ne 0){throw 'ADMIN06_COMBINED_AGENT_DIST_FAIL'}
+          $ar=Get-Content -LiteralPath $adminReceipt -Raw|ConvertFrom-Json
+          $er=Get-Content -LiteralPath $agentReceipt -Raw|ConvertFrom-Json
+          foreach($receipt in @($ar,$er)){
+            if($receipt.original_qualified_artifact -ne $null -or $receipt.original_kernel_candidate_artifact -cne $candidate -or
+               $receipt.original_kernel_candidate_archive_sha256 -cne 'fe04ed17c7f7caf3354e3e576224b8693df2df699e22b83e30643c665375365e' -or
+               $receipt.original_runtime_sha256 -cne '0428bdfeade544f3c962cb2913f3c48c98f1069b4928130a2bd225afa80c823e' -or
+               $receipt.original_kernel_release_accepted -isnot [bool] -or $receipt.original_kernel_release_accepted -or
+               $receipt.original_runtime_unchanged -ne $true -or $receipt.original_protected_history_write_activated -ne $false){
+              throw 'ADMIN06_COMBINED_DIST_IDENTITY_INVALID'
+            }
+          }
+          if($ar.original_admin_d3_schema_registered -ne $true -or $ar.original_agent_d6_schema_registered -ne $false -or
+             $ar.original_protected_history_read_registered -ne $false -or
+             $er.original_agent_d6_schema_registered -ne $true -or $er.original_admin_d3_schema_registered -ne $false -or
+             $er.original_protected_history_read_registered -ne $true){throw 'ADMIN06_COMBINED_PRODUCT_SCOPE_INVALID'}
+          $identity=Get-Content -LiteralPath (Join-Path $target 'archive/CANDIDATE_ARTIFACT_IDENTITY.json') -Raw|ConvertFrom-Json
+          foreach($row in $identity.files){
+            foreach($root in @($adminDist,$agentDist)){
+              if((Get-FileHash -LiteralPath (Join-Path $root $row.path) -Algorithm SHA256).Hash.ToLowerInvariant() -cne $row.sha256){throw 'ADMIN06_COMBINED_DIST_FILE_MISMATCH'}
+            }
+          }
+          Write-Host 'ADMIN06_ORIGINAL_ADMIN_ONE_DIST=PASS'
+          Write-Host 'ADMIN06_ORIGINAL_AGENT_ONE_DIST=PASS'
+          Write-Host 'ADMIN06_IDENTICAL_KERNEL_FOUR_FILES=PASS'
+          Write-Host 'ADMIN06_PROTECTED_READ_ONLY_AGENT=PASS'
+          Write-Host 'ADMIN06_PRODUCTION_ACTIVATION=FALSE'
+      # The two original product distributions remain disposable and are not uploaded.
