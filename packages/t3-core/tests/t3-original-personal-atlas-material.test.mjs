@@ -270,3 +270,28 @@ test('existing draft and pending harness are retained; lost composer reply is re
  assert.equal((await f.make().recoverDraft(req)).state,'DRAFT_ALREADY_PRESENT');
  assert.equal(f.draftWrites,1);
 });
+
+test('stable native route negotiates saved material composer only with an original confirmation owner',async()=>{
+ const f=fixture({draftCapability:true});
+ const {createTrustedWorkspaceMethodRoutePort}=await import('../src/t3/workspace-method-stage-reader.mjs');
+ const route=await createTrustedWorkspaceMethodRoutePort({kernel:f.kernel,accessForRead:f.authority.resolve,
+  workspaceId:ws,currentWorkspace:{get:()=>({workspace_id:ws,deleted_at:null})},
+  producerServiceId:'iwxa.personal-agent.workspace',currentEpoch:()=>1,isHostActive:f.authority.isHostActive,
+  personalComposer:f.composer,personalTaskOwner:f.native,confirmPersonalDraft:f.confirmPersonalDraft});
+ const available=await route.request('available',{});
+ assert.equal(available.methodCatalogAvailable,false);
+ assert.deepEqual(available.atlasMaterialDrafts,['createAtlasMaterialDraft','recoverAtlasMaterialDraft']);
+ const port=createWorkspaceMethodRoutePort(route.request,available);
+ const selection={workspaceId:ws,contextEpoch:'1',graphSource};
+ const plan=await port.atlasMaterials.previewAtlasMaterial(selection);
+ await port.atlasMaterials.saveAtlasMaterial({...selection,expectedCandidateDigest:plan.candidateDigest,confirm:true});
+ const request={...selection,expectedCandidateDigest:plan.candidateDigest,expectedObjectId:plan.objectId};
+ await assert.rejects(port.atlasMaterialDrafts.createAtlasMaterialDraft({...request,contextEpoch:'2',confirm:true}),
+  {code:'T3_METHOD_ROUTE_OPERATION_UNAVAILABLE'});
+ assert.equal((await port.atlasMaterialDrafts.createAtlasMaterialDraft({...request,confirm:true})).state,'DRAFT_CONFIRMED');
+ assert.equal((await port.atlasMaterialDrafts.recoverAtlasMaterialDraft(request)).state,'DRAFT_ALREADY_PRESENT');
+ assert.equal(f.draftWrites,1);assert.equal(f.commits,1);
+ assert.throws(()=>createWorkspaceMethodRoutePort(route.request,{...available,atlasMaterialDrafts:['createAtlasMaterialDraft']}),
+  {code:'T3_METHOD_ROUTE_PORT_INVALID'});
+ assert.equal(workflowRouteOutcomeUnknown('createAtlasMaterialDraft'),'T3_METHOD_DRAFT_OUTCOME_UNKNOWN');
+});
