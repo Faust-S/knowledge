@@ -1,0 +1,11 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "e4a8d938699ca94fc125cca4250559614d326d31",
+  "site": "926ee360dc8e33536dd02eeca0090e69d46b7805",
+  "subject": "6fa43dc0d40546fc9210f841b53b019147409e34",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_THEME_LEGAL_RELEASE_BOUNDARY",
+  "reason": "Qualify corrected theme navigation tests, private legal evidence exclusion and hosting release boundary; full integrated checkout is unavailable locally."
+}
