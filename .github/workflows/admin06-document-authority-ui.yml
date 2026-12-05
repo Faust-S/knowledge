@@ -1,0 +1,121 @@
+name: Original document authority and Center desktop source qualification
+on:
+  push:
+    branches: ['ci/once/admin06-document-authority-ui/cd172a2eefe943b76945eb8ed597bd7531a4c300']
+    paths: ['.github/ci-requests/admin06-document-authority-ui.json']
+permissions:
+  contents: read
+jobs:
+  contracts:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact request
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$(git rev-parse HEAD^)" = a5d60be0faf017e37b7004d13542b63b5415a525
+          python - <<'PY'
+          import json, subprocess
+          assert json.load(open(".github/ci-requests/admin06-document-authority-ui.json"))=={"oneCore":"a5d60be0faf017e37b7004d13542b63b5415a525","nativeT3":"8f58463c6ecf9ebd7a59190ac8a2a55386463d33","center":"cd172a2eefe943b76945eb8ed597bd7531a4c300","publish":False}
+          assert set(subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines())=={".github/ci-requests/admin06-document-authority-ui.json",".github/workflows/admin06-document-authority-ui.yml"}
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: '8f58463c6ecf9ebd7a59190ac8a2a55386463d33'
+          path: private-t3
+          token: ${{ secrets.T3 || secrets.DOMEN }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: 'cd172a2eefe943b76945eb8ed597bd7531a4c300'
+          path: center
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Exact One Core, signed Task selection and native regressions
+        run: |
+          set -euo pipefail
+          test "$(git -C private-t3 rev-parse HEAD)" = 8f58463c6ecf9ebd7a59190ac8a2a55386463d33
+          test "$(git -C center rev-parse HEAD)" = cd172a2eefe943b76945eb8ed597bd7531a4c300
+          export IWXA_ORIGINAL_T3_TEST_ROOT="$GITHUB_WORKSPACE/private-t3"
+          log="$RUNNER_TEMP/admin06-document-private.log"
+          trap 'rm -f "$log"' EXIT
+          run_tests(){
+            label="$1"; shift
+            set +e
+            node --test --test-reporter=tap "$@" > "$log" 2>&1
+            result=$?
+            set -e
+            echo "ADMIN06_SUITE=$label"
+            grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true
+            if [ "$result" != 0 ]; then
+              grep -Eo '\b(T3|INTEROP|RECONCILIATION|CEN)_[A-Z0-9_]{3,100}\b' "$log" | sort -u | head -30 || true
+            fi
+            test "$result" = 0
+          }
+          node --check private-t3/interop/native-admin-d3.mjs
+          run_tests issuer packages/t3-core/tests/t3-d3-independent-employee-original-enrollment.test.mjs packages/t3-core/tests/t3-d1-original-kernel-registry.test.mjs
+          run_tests native private-t3/tests/company-document-contract.test.mjs private-t3/tests/management-decision-receipt.test.mjs private-t3/tests/management-task-inventory.test.mjs private-t3/tests/reconciliation-native-access.test.mjs
+      - name: Center regression and production frontend compilation
+        working-directory: center
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/admin06-center-private.log"
+          trap 'rm -f "$log"' EXIT
+          npm ci --ignore-scripts --no-audit --no-fund > "$log" 2>&1 || { echo CENTER_DEPS=FAIL; exit 1; }
+          set +e
+          npm test > "$log" 2>&1
+          result=$?
+          set -e
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true
+          test "$result" = 0
+          npm run build > "$log" 2>&1 || { grep -E 'error TS[0-9]+:' "$log" | head -20 || true; echo CENTER_BUILD=FAIL; exit 1; }
+          echo CENTER_BUILD=PASS
+  windows-rust:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/Center
+          ref: 'cd172a2eefe943b76945eb8ed597bd7531a4c300'
+          path: center
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Exact Center Rust build and addressed native test
+        working-directory: center
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if((& git rev-parse HEAD).Trim() -cne 'cd172a2eefe943b76945eb8ed597bd7531a4c300'){throw 'CENTER_PIN_INVALID'}
+          $log=Join-Path $env:RUNNER_TEMP 'admin06-center-rust.log'
+          & npm.cmd ci --ignore-scripts --no-audit --no-fund *> $log
+          if($LASTEXITCODE -ne 0){throw 'CENTER_DEPS_FAIL'}
+          & npm.cmd run build *> $log
+          if($LASTEXITCODE -ne 0){throw 'CENTER_FRONTEND_FAIL'}
+          & rustup toolchain install 1.90.0 --profile minimal *> $log
+          if($LASTEXITCODE -ne 0){throw 'CENTER_RUST_TOOLCHAIN_FAIL'}
+          Push-Location src-tauri
+          try {
+            & cargo +1.90.0 test --locked document_authority_checks_exact_native_selection_and_signed_readback -- --nocapture *> $log
+            $status=$LASTEXITCODE
+            Get-Content $log | Where-Object {$_ -match '^test result:|^error\[E[0-9]+\]|^error:|^test .*document_authority_checks_exact_native_selection_and_signed_readback'}
+            if($status -ne 0){throw 'CENTER_DOCUMENT_NATIVE_TEST_FAIL'}
+          } finally { Pop-Location; Remove-Item $log -ErrorAction SilentlyContinue }
+          Write-Host 'CENTER_DOCUMENT_NATIVE=PASS'
+      # No private code, raw logs, installers or packages are uploaded.
