@@ -116,6 +116,20 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual((r['indexed_pages'], r['public_pages'], r['service_routes']), (5, 6, 2))
         self.assertFalse(r['productAccepted'])
 
+    def test_reconciled_tracked_sitemap(self):
+        self.add_professional_routes()
+        self.sitemap.write_bytes(self.files['sitemap.xml'])
+        self.pins['reconciled_sitemap_blob'] = git_blob(self.sitemap.read_bytes())
+        self.write(True)
+        r = self.check()
+        self.assertEqual((r['indexed_pages'], r['public_pages'], r['service_routes']), (5, 6, 2))
+
+    def test_reconciled_sitemap_requires_approved_additions(self):
+        self.add_professional_routes()
+        self.sitemap.write_bytes(self.files['sitemap.xml'].replace(b'/uslugi/dta-01/', b'/uslugi/dta-02/'))
+        self.pins['reconciled_sitemap_blob'] = git_blob(self.sitemap.read_bytes())
+        self.reject('SOURCE_SITEMAP_ADDITIONS', True)
+
     def test_reject_same_count_wrong_offer(self):
         self.add_professional_routes()
         self.files['sitemap.xml'] = self.files['sitemap.xml'].replace(b'/uslugi/dta-01/', b'/uslugi/dta-02/')
