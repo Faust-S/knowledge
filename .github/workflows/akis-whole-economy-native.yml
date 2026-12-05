@@ -1,4 +1,4 @@
-name: AKIS staged reuse qualification
+name: AKIS voluntary reconfiguration qualification
 on:
   push:
     branches: ['ci/once/akis-whole-economy-native/*']
@@ -28,7 +28,7 @@ jobs:
           from pathlib import Path
           path='.github/ci-requests/akis-whole-economy-native.json'
           parent=subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()
-          expected={'kind':'AKIS_WHOLE_ECONOMY_NATIVE_ONCE/1','prepared':parent,'source':'941fec9a9d44a3892b4f36c650ded25446f48219','scope':'staged-reuse-regression-and-network-study-read-only'}
+          expected={'kind':'AKIS_WHOLE_ECONOMY_NATIVE_ONCE/1','prepared':parent,'source':'dfa2dc1930b267931d4544897e14fafc2370ff9c','scope':'reconfiguration-regression-and-study-read-only'}
           assert json.loads(Path(path).read_text(encoding='utf-8'))==expected
           assert os.environ['GITHUB_REF_NAME']=='ci/once/akis-whole-economy-native/'+parent
           assert subprocess.check_output(['git','diff','--name-status','HEAD^','HEAD'],text=True).splitlines()==['A\t'+path]
@@ -39,13 +39,13 @@ jobs:
           GH_TOKEN: ${{ secrets.DOMEN }}
         run: |
           test -n "$GH_TOKEN" || { echo SCIENCE_READ=UNAVAILABLE; exit 1; }
-          actual="$(gh api repos/Faust-S/iwxa/commits/941fec9a9d44a3892b4f36c650ded25446f48219 --jq '.sha' 2>/dev/null)" || { echo SCIENCE_READ=UNAVAILABLE; exit 1; }
-          test "$actual" = '941fec9a9d44a3892b4f36c650ded25446f48219' || { echo SCIENCE_READ=PIN_MISMATCH; exit 1; }
+          actual="$(gh api repos/Faust-S/iwxa/commits/dfa2dc1930b267931d4544897e14fafc2370ff9c --jq '.sha' 2>/dev/null)" || { echo SCIENCE_READ=UNAVAILABLE; exit 1; }
+          test "$actual" = 'dfa2dc1930b267931d4544897e14fafc2370ff9c' || { echo SCIENCE_READ=PIN_MISMATCH; exit 1; }
           echo SCIENCE_READ=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa
-          ref: 941fec9a9d44a3892b4f36c650ded25446f48219
+          ref: dfa2dc1930b267931d4544897e14fafc2370ff9c
           token: ${{ secrets.DOMEN }}
           path: private-science
           persist-credentials: false
@@ -132,7 +132,7 @@ jobs:
           if __name__ == '__main__':
               raise SystemExit(main())
           PY
-          python "$RUNNER_TEMP/akis-native/guard.py" before '941fec9a9d44a3892b4f36c650ded25446f48219' "$RUNNER_TEMP/akis-native/tracked-before.json"
+          python "$RUNNER_TEMP/akis-native/guard.py" before 'dfa2dc1930b267931d4544897e14fafc2370ff9c' "$RUNNER_TEMP/akis-native/tracked-before.json"
       - name: Install original dependencies
         working-directory: private-science
         run: |
@@ -146,10 +146,10 @@ jobs:
           import hashlib,os,subprocess,sys,xml.etree.ElementTree as ET
           from pathlib import Path
           temp=Path(os.environ['RUNNER_TEMP'])/'akis-native'
-          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='941fec9a9d44a3892b4f36c650ded25446f48219'
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='dfa2dc1930b267931d4544897e14fafc2370ff9c'
           tests=sorted(Path('theory/synthesis').glob('test_whole_economy*.py'))
           print('TEST_FILES='+str(len(tests)),flush=True)
-          if len(tests)!=30:raise SystemExit(1)
+          if len(tests)!=31:raise SystemExit(1)
           xml=temp/'result.xml'
           plugin=temp/'akis_native_probe.py'
           plugin.write_text("""import hashlib, pathlib
@@ -193,7 +193,7 @@ jobs:
                   if test.find(kind) is not None:
                       token=hashlib.sha256((test.attrib.get('classname','')+'::'+test.attrib.get('name','')).encode()).hexdigest()[:16]
                       print('CASE_'+kind.upper()+'='+token,flush=True)
-          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','941fec9a9d44a3892b4f36c650ded25446f48219',str(temp/'tracked-before.json')]).returncode==0
+          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','dfa2dc1930b267931d4544897e14fafc2370ff9c',str(temp/'tracked-before.json')]).returncode==0
           print('TRACKED_SOURCE_UNCHANGED='+('PASS' if unchanged else 'FAIL'),flush=True)
           ok=p.returncode==0 and counts['tests']>0 and not any(counts[k] for k in ('failures','errors','skipped')) and unchanged
           print('NATIVE_REGRESSION='+('PASS' if ok else 'FAIL'),flush=True)
@@ -206,9 +206,9 @@ jobs:
           import contextlib,json,os,runpy,subprocess,sys,traceback
           from pathlib import Path
           temp=Path(os.environ['RUNNER_TEMP'])/'akis-native'
-          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='941fec9a9d44a3892b4f36c650ded25446f48219'
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='dfa2dc1930b267931d4544897e14fafc2370ff9c'
           sys.path.insert(0,str(Path.cwd()/'theory/synthesis'))
-          sys.argv=['whole_economy_growth_study.py','network-staged']
+          sys.argv=['whole_economy_growth_study.py','reconfiguration']
           log=temp/'study.log'
           failure=None
           with log.open('w',encoding='utf-8') as out,contextlib.redirect_stdout(out),contextlib.redirect_stderr(out):
@@ -223,28 +223,28 @@ jobs:
                       if name in ('whole_economy_projection.py','whole_economy_growth_study.py'):
                           positions.append(('MODEL' if name=='whole_economy_projection.py' else 'STUDY')+':'+str(frame.lineno))
                   failure=kind+' '+','.join(positions[-8:])
-          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','941fec9a9d44a3892b4f36c650ded25446f48219',str(temp/'tracked-before.json')]).returncode==0
+          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','dfa2dc1930b267931d4544897e14fafc2370ff9c',str(temp/'tracked-before.json')]).returncode==0
           print('TRACKED_SOURCE_UNCHANGED='+('PASS' if unchanged else 'FAIL'),flush=True)
           if failure is not None:
               print('STUDY_DIAG='+failure,flush=True)
           rows=[]
-          fields=set('regime mode result_minor output_a output_b output_c output_d initial_mask extension_mask full_network_mask search_paid_minor investigated search_minutes preparation_minutes review_months qualified_months delta_initial_minor delta_full_minor delta_search_minor owners_worse_vs_search min_owner_delta_vs_search_minor new_partner_result_minor'.split())
+          fields=set('regime mode result_minor output_a output_b output_c output_d initial_mask replacement_mask search_paid_minor investigated search_minutes preparation_minutes reconfiguration_months accepted_reconfigurations delta_staged_minor delta_known_minor owners_worse_vs_staged min_owner_delta_vs_staged_minor initiator_result_minor old_partner_result_minor new_partner_result_minor'.split())
           try:
               lines=log.read_text(encoding='utf-8').splitlines()
               for line in lines:
-                  if not line.startswith('NETWORK_STUDY={'):continue
+                  if not line.startswith('RECONFIGURATION_STUDY={'):continue
                   row=json.loads(line.split('=',1)[1])
                   assert set(row)==fields
-                  assert row['regime'] in ('EXPANSION','EARLY_LIMIT','LATE_LIMIT','PARTNER_GAP','NO_EXPANSION') and row['mode'] in ('SEQUENTIAL','KNOWN_INITIAL','KNOWN_FULL','PAID_SEARCH','QUALIFIED_REVIEW','STAGED_REVIEW')
+                  assert row['regime'] in ('GAIN_ALL','INCUMBENT_LOSS','SCARCE','DELAYED','NO_PERMISSION') and row['mode'] in ('KNOWN_FULL','PAID_SEARCH','STAGED_REVIEW','RECONFIGURE')
                   assert all(type(v) is int and abs(v)<10**15 for k,v in row.items() if k not in ('regime','mode'))
                   rows.append(row)
-              ok=failure is None and unchanged and 'NETWORK_STUDY=PASS' in lines and len(rows)==30 and len({(r['regime'],r['mode']) for r in rows})==30 and 'NETWORK_PREFIX_CHECKS=144' in lines
+              ok=failure is None and unchanged and 'RECONFIGURATION_STUDY=PASS' in lines and len(rows)==20 and len({(r['regime'],r['mode']) for r in rows})==20 and 'RECONFIGURATION_PREFIX_CHECKS=84' in lines
               if ok:
-                  print('NETWORK_PREFIX_CHECKS=144',flush=True)
-                  for row in rows:print('NETWORK_STUDY='+json.dumps(row,sort_keys=True,separators=(',',':')),flush=True)
+                  print('RECONFIGURATION_PREFIX_CHECKS=84',flush=True)
+                  for row in rows:print('RECONFIGURATION_STUDY='+json.dumps(row,sort_keys=True,separators=(',',':')),flush=True)
           except (ValueError,TypeError,KeyError,AssertionError):ok=False
           print('STUDY_TRAJECTORIES='+str(len(rows)),flush=True)
-          print('NETWORK_STUDY='+('PASS' if ok else 'FAIL'),flush=True)
+          print('RECONFIGURATION_STUDY='+('PASS' if ok else 'FAIL'),flush=True)
           raise SystemExit(0 if ok else 1)
           PY
       - name: Remove temporary private checkout and diagnostics
