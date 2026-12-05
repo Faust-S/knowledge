@@ -10,7 +10,7 @@ import {keyObjectSigner,makeProof,signRecord,iso,digest,evaluate}
   from '../src/t3/access/core.mjs';
 import {createOriginalEmployeeEnrollmentOwner}
   from '../src/t3/access/original-employee-enrollment.mjs';
-import {createOriginalKernelRegistryStatePort,ORIGINAL_PROOF_KEY_ADMISSION,ORIGINAL_COMPANY_DOCUMENT_POLICY}
+import {createOriginalKernelRegistryStatePort,ORIGINAL_PROOF_KEY_ADMISSION,ORIGINAL_COMPANY_DOCUMENT_POLICY,prepareOriginalEmployeeRegistryRefresh}
   from '../src/t3/access/original-kernel-registry-state.mjs';
 import {verifyOrganizationEnrollment,createOrganizationalOperationGate}
   from '../src/t3/access/organizational-operation.mjs';
@@ -1313,7 +1313,7 @@ test('original document issuer integrates private signed Task carrier, exact sco
    taskRevisionId:taskChange.revisionId,taskPackageSha256:task.packageSha256,delegationGrantId:deleg.grantId};
  const request=async()=>({...selection,...admin,ttlSeconds:120,confirmed:true,expectedRegistryDigest:await regDigest()});
  assert.equal((await s.owner.readCompanyDocumentGrant(selection,task.archive)).recordState,'POLICY_UNAVAILABLE');
- const initial=s.graphCalls.length;
+ const initial=s.graphCalls.length,employeeBefore=await s.registry.readState();
  await assert.rejects(s.owner.issueCompanyDocumentGrant(await request(),task.archive));
  assert.equal(s.graphCalls.length,initial);
  await s.owner.enableCompanyDocumentPolicy({...admin,confirmed:true,expectedRegistryDigest:await regDigest()});
@@ -1341,6 +1341,23 @@ test('original document issuer integrates private signed Task carrier, exact sco
    taskRevisionId:selection.taskRevisionId,taskPackageSha256:selection.taskPackageSha256},
    recipientId:'person:alice',delegationGrantId:deleg.grantId,grantId:observed.grantId,now:NOW});
  assert.equal(access.employeeKeyId,s.bob.signer.keyId);assert.equal(access.managerKeyId,s.alice.signer.keyId);
+ // The same original enrollment invitation delivery refreshes the employee
+ // registry: replay the signed field admission and exact new grant, without
+ // changing any existing enrollment pair or accepting stale policy.
+ const delivery=await s.registry.readRegistryDelivery();
+ const refreshed=prepareOriginalEmployeeRegistryRefresh({previousState:employeeBefore,delivery,
+   organizationId:identity.org,authorityId:identity.authority,workspaceId:identity.workspace,now:NOW});
+ assert.equal(refreshed.outcome,'VERIFIED_REFRESH');assert.equal(refreshed.originalReadback,true);
+ for(const k of ['policy','grants','statuses','statusFloor','tombstones'])assert.deepEqual(refreshed.state[k],after[k]);
+ const scope={organizationId:identity.org,workspaceId:identity.workspace,executorId:'person:bob',
+   taskId:selection.taskId,taskRevisionId:selection.taskRevisionId,taskPackageSha256:selection.taskPackageSha256};
+ const selected={identity:{...identity,person:'person:bob'},scope,recipientId:'person:alice',
+   delegationGrantId:deleg.grantId,employeeKeyId:s.bob.signer.keyId,managerKeyId:s.alice.signer.keyId,now:NOW};
+ assert.equal(roles.readOriginalCompanyDocumentGrant({...selected,state:employeeBefore}).recordState,'POLICY_UNAVAILABLE');
+ assert.equal(roles.readOriginalCompanyDocumentGrant({...selected,state:refreshed.state}).grantId,observed.grantId);
+ const repeated=prepareOriginalEmployeeRegistryRefresh({previousState:refreshed.state,delivery,
+   organizationId:identity.org,authorityId:identity.authority,workspaceId:identity.workspace,now:NOW});
+ assert.equal(repeated.outcome,'ALREADY_CURRENT');
  await assert.rejects(cold.issueCompanyDocumentGrant(await request(),task.archive),
    {code:'T3_EMPLOYEE_DOCUMENT_GRANT_EXISTING_OR_UNAVAILABLE_USE_READBACK'});
  assert.equal(s.graphCalls.length,beforeWrites+1);
