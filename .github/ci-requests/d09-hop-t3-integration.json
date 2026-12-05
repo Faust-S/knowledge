@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "085d81fe9676df653b18392ab238ce87aa1bed90",
+  "profile": "hop-042-legal-pages-2026-12-05",
+  "revisions": {
+    "site": "ed35477fc826445819f8a7a88a5432c8b438ac75",
+    "subject": "b8d06604910b1df362f26eec2af9c3f797cedd83",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
