@@ -2,6 +2,7 @@
 import {cleanup,fireEvent,render,screen,waitFor,act} from "@testing-library/react";
 import {afterEach,expect,it,vi} from "vitest";
 import {WorkspaceAtlasMaterials} from "../src/modules/base/features/workspace/WorkspaceAtlasMaterials";
+import {AtlasMaterialResultView} from "../src/modules/base/features/workspace/AtlasMaterialResultView";
 import type {WorkspaceMethodRoutePort,AtlasMaterialReceipt,AtlasMaterialPreview} from "../src/t3/workspace-method-route-port.mjs";
 const ws="workspace:personal",scope={workspaceId:ws,contextEpoch:"1"};
 const selected={taskId:"TASK-atlas",snapshotId:"CSN-atlas",sourcePath:"attachments/01-tool-read-TRR-atlas.txt",
@@ -184,4 +185,70 @@ it("navigates bounded pages of saved materials using the original journal digest
  await screen.findByText("Материалы 51–51 из 51");
  expect(list).toHaveBeenLastCalledWith({...scope,offset:50,expectedCatalogDigest:initial.catalogDigest});
  expect(screen.getByRole("button",{name:"Следующая страница"})).toBeDisabled();
+});
+
+function materialPreview(operation:string,value:Record<string,unknown>,projection:Record<string,unknown>={kind:"FULL"}):AtlasMaterialPreview{
+ return {...preview,operation,originalText:"IWXA - original verified calculation.\n\n"+JSON.stringify({
+  owner:"iwxa.atlas",workspace_id:"personal",operation,source:{revision:preview.atlasRevision},
+  mode:"VERIFIED_NATIVE_HEAD_CALCULATION",nativeHeadRechecked:true,readOnly:true,status:"CALCULATED",
+  acceptanceConfirmed:false,liveNativeHead:false,value,projection})};
+}
+it("shows the actual saved project rows and original calculation, without saving again or invoking a model",async()=>{
+ const f=fixture(),source={objectId:preview.objectId,receiptId:preview.receiptId,sha256:preview.sha256};
+ const opened={...materialPreview("project.inspect",{name:"Цех Север",status:"active",startDate:"2026-12-01",
+  dueDate:null,work:{total:3,offset:0,rows:[{id:"w1",title:"Монтаж",state:"todo",estimateDays:0,durationUnit:"working_days",
+  actualStartDate:null,actualFinishDate:null,dueDate:"2026-12-20"}],nextOffset:1}}),
+  state:"ALREADY_SAVED" as const,requiresConfirmation:false};
+ f.writers.previewAtlasMaterial.mockResolvedValueOnce(opened);
+ const list=vi.fn(async()=>({workspaceId:ws,offset:0,total:1,catalogDigest:"d".repeat(64),
+  materials:[{source,title:preview.title,savedAt:"2026-12-05T09:00:00Z"}]}));
+ const port={...f.port,methodCatalogAvailable:false as const,atlasSavedMaterials:{listAtlasSavedMaterials:list}};
+ render(<WorkspaceAtlasMaterials port={port} {...scope}/>);
+ fireEvent.click(screen.getByRole("button",{name:"Открыть сохранённые материалы"}));
+ fireEvent.change(await screen.findByLabelText("Сохранённый материал Atlas"),{target:{value:source.objectId}});
+ fireEvent.click(screen.getByRole("button",{name:"Открыть материал"}));
+ await screen.findByText("Расчёт сохранён в исходной Workspace.");
+ expect(screen.getByRole("region",{name:"Содержание расчёта Atlas"})).toBeTruthy();
+ expect(screen.getByRole("heading",{name:"Цех Север"})).toBeTruthy();
+ expect(screen.getByText("Монтаж")).toBeTruthy();
+ expect(screen.getByText("0 раб. дн.")).toBeTruthy();
+ expect(screen.getByText("В материале 1 из 3; начало выборки: 1. Показаны только сохранённые строки.")).toBeTruthy();
+ expect(screen.getByText("20.12.2026")).toBeTruthy();
+ expect(screen.getAllByText("Нет данных").length).toBeGreaterThan(0);
+ expect(screen.getByText(opened.originalText!)).toBeTruthy();
+ expect(f.writers.saveAtlasMaterial).not.toHaveBeenCalled();
+ expect(f.writers.recoverAtlasMaterial).toHaveBeenCalledTimes(1);
+});
+it("rejects calculation text from another revision before displaying or writing it",async()=>{
+ const f=fixture(),opened=materialPreview("project.inspect",{name:"Другой проект"});
+ f.writers.previewAtlasMaterial.mockResolvedValueOnce({...opened,originalText:opened.originalText!.replace('"revision":"12"','"revision":"13"')});
+ render(<WorkspaceAtlasMaterials port={f.port} {...scope}/>);
+ fireEvent.click(screen.getByText("Материалы Atlas"));
+ fireEvent.click(screen.getByText("Выбрать расчёт из задачи"));
+ fireEvent.change(await screen.findByLabelText("Задача с расчётом Atlas"),{target:{value:selected.taskId}});
+ fireEvent.change(await screen.findByLabelText("Квитанция расчёта Atlas"),{target:{value:selected.receiptId}});
+ fireEvent.click(screen.getByText("Проверить исходный расчёт"));
+ await screen.findByRole("alert");
+ expect(screen.queryByText("Другой проект")).toBeNull();
+ expect(screen.queryByText("Сохранить в материалы методики")).toBeNull();
+ expect(f.writers.saveAtlasMaterial).not.toHaveBeenCalled();
+});
+it("represents all seven original calculation operations, including absent forecasts and resource tradeoffs",()=>{
+ const scenarios=[
+  ["portfolio.schedule",{totals:{projects:2,dated:1,deadlineRisks:1,unknown:1},offset:0,total:2,rows:[{name:"Проект А",projectedFinish:"2026-12-20",deadlineSlipDays:3}],warning:"Исходное ограничение графика"}, "Проект А","20.12.2026"],
+  ["portfolio.resources",{totals:{assignees:1},rows:[{label:"Бригада",capacityPct:80,overloadDays:0,unavailableDays:2}]},"Бригада","80%"],
+  ["project.inspect",{name:"Проект",work:{total:1,offset:0,rows:[{title:"Изготовление",state:"todo",estimateDays:6,durationUnit:"elapsed_days"}]}},"Изготовление","6 кал. дн."],
+  ["project.forecast",{projectName:"Прогноз",available:false,asOf:"2026-12-05",finish:null,deadlineSlipDays:null,globalIssues:["Не введён остаток"],rows:[{title:"Работа без остатка",remainingDays:null}]},"Работа без остатка","Не рассчитан"],
+  ["project.recovery",{beforeFinish:"2026-12-20",options:[{title:"Вариант А",valid:true,afterFinish:"2026-12-17",advanceDays:3,remainingSlip:0}],combined:{title:"Совместный вариант",valid:false,reason:"Нет допустимого решения"}},"Совместный вариант","Нет допустимого решения"],
+  ["resource.inspect",{resourceLabel:"Ресурс",current:{overloadDays:3},participants:[{title:"Работа",projectName:"Проект Б",allocationPct:50,reserveDays:0}]},"Проект Б","50%"],
+  ["resource.compare",{resourceLabel:"Ресурс",baseline:{current:{overloadDays:4}},options:[{title:"Перенос",valid:true,classification:"TRADEOFF",source:{before:{overloadDays:4},after:{overloadDays:1}},assessment:{conflictedWorkBefore:3,conflictedWorkAfter:2}}]},"Перенос","4 → 1"]
+ ] as const;
+ for(const [operation,value,first,second] of scenarios){
+  const p=materialPreview(operation,value as unknown as Record<string,unknown>,operation==="resource.compare"?{kind:"RESOURCE_OPTIONS_SUMMARY"}:{kind:"FULL"});
+  const {unmount}=render(<AtlasMaterialResultView preview={p}/>);
+  expect(screen.getByText(first)).toBeTruthy();expect(screen.getByText(second)).toBeTruthy();
+  if(operation==="resource.compare")expect(screen.getByText(/Сохранена сводка вариантов/)).toBeTruthy();
+  if(operation==="project.forecast")expect(screen.getByText("Не введён остаток")).toBeTruthy();
+  unmount();
+ }
 });
