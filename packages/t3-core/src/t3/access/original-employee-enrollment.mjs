@@ -1325,6 +1325,8 @@ export function createOriginalEmployeeEnrollmentOwner({
     }
     return Object.freeze({...scope,recipientId:input.assignerPersonId,delegationGrantId:input.delegationGrantId,
       registryDigest:digest(saved),statusSequence:status.sequence,recordState,grantId,expiresAt,
+      maxTtlSeconds:Math.max(0,Math.min(authority.maxTtlSeconds,Math.floor((Math.min(maximumUntil,
+        timestamp(saved.policy.keys[issuerSigner.keyId].expiresAt))-at)/1000))),
       originalReadback:true,safeToReissue:false,documentSigned:false,documentDelivered:false});
   }
   async function readCompanyDocumentGrant(input,carrier){
