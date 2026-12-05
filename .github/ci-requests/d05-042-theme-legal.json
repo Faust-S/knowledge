@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-042-theme-legal",
+  "prepared_sha": "cf6e54a202c24c132de402efb4376060305642dc",
+  "profile": "domain-0.4.2-theme-legal",
+  "revisions": {
+    "site": "e896f9ba5706eac8f108cae08e4bf0444385f580",
+    "subject": "a0d857e7cd312b9b8953722318cb1e50a8b3bade",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89"
+  }
+}
