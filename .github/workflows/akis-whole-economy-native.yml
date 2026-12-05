@@ -1,4 +1,4 @@
-name: AKIS internal asset transfer qualification
+name: AKIS competing asset bid qualification
 on:
   push:
     branches: ['ci/once/akis-whole-economy-native/*']
@@ -28,7 +28,7 @@ jobs:
           from pathlib import Path
           path='.github/ci-requests/akis-whole-economy-native.json'
           parent=subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()
-          expected={'kind':'AKIS_WHOLE_ECONOMY_NATIVE_ONCE/1','prepared':parent,'source':'688340788ce1d10f2f23d5a8f1690040f6278def','scope':'internal-asset-transfer-regression-and-study-read-only'}
+          expected={'kind':'AKIS_WHOLE_ECONOMY_NATIVE_ONCE/1','prepared':parent,'source':'e8c1bf76e1ddc461c70105eaf630c2434aaa6d20','scope':'asset-market-regression-and-study-read-only'}
           assert json.loads(Path(path).read_text(encoding='utf-8'))==expected
           assert os.environ['GITHUB_REF_NAME']=='ci/once/akis-whole-economy-native/'+parent
           assert subprocess.check_output(['git','diff','--name-status','HEAD^','HEAD'],text=True).splitlines()==['A\t'+path]
@@ -39,13 +39,13 @@ jobs:
           GH_TOKEN: ${{ secrets.DOMEN }}
         run: |
           test -n "$GH_TOKEN" || { echo SCIENCE_READ=UNAVAILABLE; exit 1; }
-          actual="$(gh api repos/Faust-S/iwxa/commits/688340788ce1d10f2f23d5a8f1690040f6278def --jq '.sha' 2>/dev/null)" || { echo SCIENCE_READ=UNAVAILABLE; exit 1; }
-          test "$actual" = '688340788ce1d10f2f23d5a8f1690040f6278def' || { echo SCIENCE_READ=PIN_MISMATCH; exit 1; }
+          actual="$(gh api repos/Faust-S/iwxa/commits/e8c1bf76e1ddc461c70105eaf630c2434aaa6d20 --jq '.sha' 2>/dev/null)" || { echo SCIENCE_READ=UNAVAILABLE; exit 1; }
+          test "$actual" = 'e8c1bf76e1ddc461c70105eaf630c2434aaa6d20' || { echo SCIENCE_READ=PIN_MISMATCH; exit 1; }
           echo SCIENCE_READ=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa
-          ref: 688340788ce1d10f2f23d5a8f1690040f6278def
+          ref: e8c1bf76e1ddc461c70105eaf630c2434aaa6d20
           token: ${{ secrets.DOMEN }}
           path: private-science
           persist-credentials: false
@@ -132,7 +132,7 @@ jobs:
           if __name__ == '__main__':
               raise SystemExit(main())
           PY
-          python "$RUNNER_TEMP/akis-native/guard.py" before '688340788ce1d10f2f23d5a8f1690040f6278def' "$RUNNER_TEMP/akis-native/tracked-before.json"
+          python "$RUNNER_TEMP/akis-native/guard.py" before 'e8c1bf76e1ddc461c70105eaf630c2434aaa6d20' "$RUNNER_TEMP/akis-native/tracked-before.json"
       - name: Install original dependencies
         working-directory: private-science
         run: |
@@ -146,10 +146,10 @@ jobs:
           import hashlib,os,subprocess,sys,xml.etree.ElementTree as ET
           from pathlib import Path
           temp=Path(os.environ['RUNNER_TEMP'])/'akis-native'
-          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='688340788ce1d10f2f23d5a8f1690040f6278def'
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='e8c1bf76e1ddc461c70105eaf630c2434aaa6d20'
           tests=sorted(Path('theory/synthesis').glob('test_whole_economy*.py'))
           print('TEST_FILES='+str(len(tests)),flush=True)
-          if len(tests)!=41:raise SystemExit(1)
+          if len(tests)!=42:raise SystemExit(1)
           xml=temp/'result.xml'
           plugin=temp/'akis_native_probe.py'
           plugin.write_text("""import hashlib, pathlib
@@ -193,7 +193,7 @@ jobs:
                   if test.find(kind) is not None:
                       token=hashlib.sha256((test.attrib.get('classname','')+'::'+test.attrib.get('name','')).encode()).hexdigest()[:16]
                       print('CASE_'+kind.upper()+'='+token,flush=True)
-          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','688340788ce1d10f2f23d5a8f1690040f6278def',str(temp/'tracked-before.json')]).returncode==0
+          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','e8c1bf76e1ddc461c70105eaf630c2434aaa6d20',str(temp/'tracked-before.json')]).returncode==0
           print('TRACKED_SOURCE_UNCHANGED='+('PASS' if unchanged else 'FAIL'),flush=True)
           ok=p.returncode==0 and counts['tests']>0 and not any(counts[k] for k in ('failures','errors','skipped')) and unchanged
           print('NATIVE_REGRESSION='+('PASS' if ok else 'FAIL'),flush=True)
@@ -206,9 +206,9 @@ jobs:
           import contextlib,json,os,runpy,subprocess,sys,traceback
           from pathlib import Path
           temp=Path(os.environ['RUNNER_TEMP'])/'akis-native'
-          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='688340788ce1d10f2f23d5a8f1690040f6278def'
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='e8c1bf76e1ddc461c70105eaf630c2434aaa6d20'
           sys.path.insert(0,str(Path.cwd()/'theory/synthesis'))
-          sys.argv=['whole_economy_growth_study.py','transfer']
+          sys.argv=['whole_economy_growth_study.py','asset-market']
           log=temp/'study.log'
           failure=None
           with log.open('w',encoding='utf-8') as out,contextlib.redirect_stdout(out),contextlib.redirect_stderr(out):
@@ -223,28 +223,28 @@ jobs:
                       if name in ('whole_economy_projection.py','whole_economy_growth_study.py'):
                           positions.append(('MODEL' if name=='whole_economy_projection.py' else 'STUDY')+':'+str(frame.lineno))
                   failure=kind+' '+','.join(positions[-8:])
-          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','688340788ce1d10f2f23d5a8f1690040f6278def',str(temp/'tracked-before.json')]).returncode==0
+          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','e8c1bf76e1ddc461c70105eaf630c2434aaa6d20',str(temp/'tracked-before.json')]).returncode==0
           print('TRACKED_SOURCE_UNCHANGED='+('PASS' if unchanged else 'FAIL'),flush=True)
           if failure is not None:
               print('STUDY_DIAG='+failure,flush=True)
           rows=[]
-          fields=set('regime mode result_minor output_a output_q output_r seller_result_minor buyer_result_minor purchases_minor depreciation_minor closing_capital_minor internal_price_minor sale_month asset_count delta_hold_minor delta_buy_minor seller_delta_hold_minor buyer_delta_hold_minor'.split())
+          fields=set('regime mode result_minor output_a output_q output_r output_s purchases_minor depreciation_minor closing_capital_minor bid_price_minor carrying_minor spread_minor buyer_code qualified_bids sale_month asset_count seller_delta_outside_minor r_delta_outside_minor s_delta_outside_minor delta_outside_minor delta_carrying_minor'.split())
           try:
               lines=log.read_text(encoding='utf-8').splitlines()
               for line in lines:
-                  if not line.startswith('TRANSFER_STUDY={'):continue
+                  if not line.startswith('ASSET_MARKET_STUDY={'):continue
                   row=json.loads(line.split('=',1)[1])
                   assert set(row)==fields
-                  assert row['regime'] in ('SWITCH','BOTH','MARKET_LOSS','NO_PERMISSION','NO_FORECAST','SELLER_THRESHOLD') and row['mode'] in ('HOLD','BUY','TRANSFER')
+                  assert row['regime'] in ('COMPETITION','BUYER_OUTSIDE','BOTH','MARKET_LOSS','NO_PERMISSION','NO_FORECAST','LOW_BIDS','UNFUNDED','EQUAL','SELLER_REFUSAL') and row['mode'] in ('OUTSIDE','CARRYING','BIDS')
                   assert all(type(v) is int and abs(v)<10**15 for k,v in row.items() if k not in ('regime','mode'))
                   rows.append(row)
-              ok=failure is None and unchanged and 'TRANSFER_STUDY=PASS' in lines and len(rows)==18 and len({(r['regime'],r['mode']) for r in rows})==18 and 'TRANSFER_PREFIX_CHECKS=63' in lines
+              ok=failure is None and unchanged and 'ASSET_MARKET_STUDY=PASS' in lines and len(rows)==30 and len({(r['regime'],r['mode']) for r in rows})==30 and 'ASSET_MARKET_PREFIX_CHECKS=93' in lines
               if ok:
-                  print('TRANSFER_PREFIX_CHECKS=63',flush=True)
-                  for row in rows:print('TRANSFER_STUDY='+json.dumps(row,sort_keys=True,separators=(',',':')),flush=True)
+                  print('ASSET_MARKET_PREFIX_CHECKS=93',flush=True)
+                  for row in rows:print('ASSET_MARKET_STUDY='+json.dumps(row,sort_keys=True,separators=(',',':')),flush=True)
           except (ValueError,TypeError,KeyError,AssertionError):ok=False
           print('STUDY_TRAJECTORIES='+str(len(rows)),flush=True)
-          print('TRANSFER_STUDY='+('PASS' if ok else 'FAIL'),flush=True)
+          print('ASSET_MARKET_STUDY='+('PASS' if ok else 'FAIL'),flush=True)
           raise SystemExit(0 if ok else 1)
           PY
       - name: Remove temporary private checkout and diagnostics
