@@ -1,0 +1,11 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "db75e65ac4755929996effa9d365e9bee939a84e",
+  "site": "cb61a41b4d3f92d5162f444ef31e88614da35906",
+  "subject": "833c01f18a70f95727cbe3dbde2b8cf9cf8b2bf9",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_CONTRACT_LATE_CHARGE",
+  "reason": "Qualify the user-defined delivery contract late charge, legacy replay, and report persistence after direct local validation; integrated original Host checkout and build require the authorized runner."
+}
