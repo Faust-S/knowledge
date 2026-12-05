@@ -13,7 +13,7 @@ import {projectProcessProtectedActivationGateStatus,PROJECT_PROCESS_SOURCE_ACTIV
   T3_040_PROTECTED_ACTIVATION_SUBJECT,T3_PROTECTED_ACTIVATION_FILE} from '../modules/base/owners/project-process-source-owner.mjs';
 import {PROJECT_PROCESS_PROTECTED_SCHEMA_IDS} from '../modules/base/owners/project-process-protected-declarations.mjs';
 import {readWorkspaceMethodFromSourceOwner} from '../modules/base/owners/project-process-method-readback.mjs';
-import {WORKFLOW_ROUTE_READER_METHODS,WORKFLOW_ROUTE_AUTHORING_METHODS,WORKFLOW_ROUTE_ATLAS_MATERIAL_METHODS,WORKFLOW_ROUTE_ATLAS_TASK_MATERIAL_METHODS,WORKFLOW_ROUTE_ATLAS_GRAPH_MATERIAL_METHODS,WORKFLOW_ROUTE_ATLAS_MATERIAL_DRAFT_METHODS} from './workspace-method-route-port.mjs';
+import {WORKFLOW_ROUTE_READER_METHODS,WORKFLOW_ROUTE_AUTHORING_METHODS,WORKFLOW_ROUTE_ATLAS_MATERIAL_METHODS,WORKFLOW_ROUTE_ATLAS_TASK_MATERIAL_METHODS,WORKFLOW_ROUTE_ATLAS_GRAPH_MATERIAL_METHODS,WORKFLOW_ROUTE_ATLAS_MATERIAL_DRAFT_METHODS,WORKFLOW_ROUTE_ATLAS_SAVED_MATERIAL_METHODS} from './workspace-method-route-port.mjs';
 import {createTrustedPersonalAtlasMaterialOwner} from './original-personal-atlas-material.mjs';
 import {createWorkspaceMethodAuthoringPort} from './workspace-method-authoring.mjs';
 import {compareWorkspaceMethodWithCreation,compareWorkspaceMethodWithOrigin} from '../modules/base/owners/project-process-method-comparison.mjs';
@@ -696,6 +696,7 @@ export async function createTrustedWorkspaceMethodRoutePort({
         ...(atlasMaterials?{atlasMaterials:WORKFLOW_ROUTE_ATLAS_MATERIAL_METHODS}:{}),
         ...(atlasMaterials?.listAcceptedTasks?{atlasTaskMaterials:WORKFLOW_ROUTE_ATLAS_TASK_MATERIAL_METHODS}:{}),
         ...(atlasMaterials?.listGraphExecutions?{atlasGraphMaterials:WORKFLOW_ROUTE_ATLAS_GRAPH_MATERIAL_METHODS}:{}),
+        ...(atlasMaterials?.listSavedMaterials?{atlasSavedMaterials:WORKFLOW_ROUTE_ATLAS_SAVED_MATERIAL_METHODS}:{}),
         ...(atlasMaterials?.createDraft?{atlasMaterialDrafts:WORKFLOW_ROUTE_ATLAS_MATERIAL_DRAFT_METHODS}:{})};
     }
     check(input&&typeof input==='object'&&!Array.isArray(input)&&input.workspaceId===workspaceId,
@@ -740,6 +741,11 @@ export async function createTrustedWorkspaceMethodRoutePort({
       const {workspaceId:ws,contextEpoch,...selection}=structuredClone(input);
       check(ws===workspaceId,'T3_METHOD_ROUTE_CONTEXT_CHANGED');
       result=await atlasMaterials[verb==='listAtlasMaterialTasks'?'listAcceptedTasks':'listAcceptedMaterials'](selection);
+    }else if(WORKFLOW_ROUTE_ATLAS_SAVED_MATERIAL_METHODS.includes(verb)){
+      check(typeof atlasMaterials?.listSavedMaterials==='function'&&input.contextEpoch===epoch,'T3_METHOD_ROUTE_OPERATION_UNAVAILABLE');
+      const {workspaceId:ws,contextEpoch,...selection}=structuredClone(input);
+      check(ws===workspaceId,'T3_METHOD_ROUTE_CONTEXT_CHANGED');
+      result=await atlasMaterials.listSavedMaterials(selection);
     }else if(WORKFLOW_ROUTE_ATLAS_MATERIAL_DRAFT_METHODS.includes(verb)){
       check(typeof atlasMaterials?.createDraft==='function'&&input.contextEpoch===epoch,'T3_METHOD_ROUTE_OPERATION_UNAVAILABLE');
       const {workspaceId:ws,contextEpoch,...selection}=structuredClone(input);

@@ -10,8 +10,11 @@ export type WorkspaceMethodAuthoringVerb='openMethod'|'createMethod'|'inspectMet
 export type AtlasAcceptedMaterialRef=Readonly<{taskId:string;snapshotId:string;sourcePath:string;sha256:string;receiptId:string}>;
 export type AtlasGraphMaterialRef=Readonly<{executionId:string;nodeId:string;graphDigest:string;artifactDigest:string}>;
 export type AtlasMaterialGraph=Readonly<{executionId:string;graphId:string;graphDigest:string}>;
+export type AtlasSavedMaterialRef=Readonly<{objectId:string;receiptId:string;sha256:string}>;
+export type AtlasSavedMaterialRow=Readonly<{source:AtlasSavedMaterialRef;title:string;savedAt:string}>;
+export type AtlasSavedMaterialPage=Readonly<{workspaceId:string;offset:number;total:number;catalogDigest:string;materials:readonly AtlasSavedMaterialRow[]}>;
 export type AtlasMaterialScope=Readonly<{workspaceId:string;contextEpoch:string}>;
-export type AtlasMaterialSelection=AtlasMaterialScope&(Readonly<{receiptId:string;data:Record<string,unknown>}>|Readonly<{acceptedSource:AtlasAcceptedMaterialRef}>|Readonly<{graphSource:AtlasGraphMaterialRef}>);
+export type AtlasMaterialSelection=AtlasMaterialScope&(Readonly<{receiptId:string;data:Record<string,unknown>}>|Readonly<{acceptedSource:AtlasAcceptedMaterialRef}>|Readonly<{graphSource:AtlasGraphMaterialRef}>|Readonly<{savedSource:AtlasSavedMaterialRef}>);
 export type AtlasMaterialPreview=Readonly<{state:'READY_TO_SAVE'|'ALREADY_SAVED'|'OUTCOME_UNKNOWN';workspaceId:string;objectId:string;title:string;receiptId:string;sha256:string;atlasRevision:string;operation:string;candidateDigest:string;currentPlanClaimed:false;requiresConfirmation:boolean}>;
 export type AtlasMaterialReceipt=Readonly<{state:'SAVED'|'OUTCOME_UNKNOWN';workspaceId:string;objectId:string;revision?:number;originalKernelReadback:boolean;receiptId?:string;sha256?:string;currentPlanClaimed?:false}>;
 export type AtlasMaterialDraftRequest=AtlasMaterialSelection&Readonly<{expectedCandidateDigest:string;expectedObjectId:string}>;
@@ -20,6 +23,9 @@ export type AtlasMaterialVerb='previewAtlasMaterial'|'saveAtlasMaterial'|'recove
 export interface WorkspaceMethodRoutePort{
  methodCatalogAvailable?:false;
  materialScope?:AtlasMaterialScope;
+ atlasSavedMaterials?:Readonly<{
+  listAtlasSavedMaterials:(input:AtlasMaterialScope&{offset:number;expectedCatalogDigest?:string})=>Promise<AtlasSavedMaterialPage>;
+ }>;
  atlasMaterialDrafts?:Readonly<{
   createAtlasMaterialDraft:(input:AtlasMaterialDraftRequest&Readonly<{confirm:true}>)=>Promise<AtlasMaterialDraftReceipt>;
   recoverAtlasMaterialDraft:(input:AtlasMaterialDraftRequest)=>Promise<AtlasMaterialDraftReceipt>;
@@ -52,6 +58,7 @@ export const WORKFLOW_ROUTE_VERBS:readonly string[];
 export const WORKFLOW_ROUTE_AUTHORING_METHODS:readonly WorkspaceMethodAuthoringVerb[];
 export const WORKFLOW_ROUTE_RECOVERY_METHODS:readonly string[];
 export const WORKFLOW_ROUTE_ATLAS_MATERIAL_METHODS:readonly AtlasMaterialVerb[];
+export const WORKFLOW_ROUTE_ATLAS_SAVED_MATERIAL_METHODS:readonly ('listAtlasSavedMaterials')[];
 export const WORKFLOW_ROUTE_ATLAS_MATERIAL_DRAFT_METHODS:readonly ('createAtlasMaterialDraft'|'recoverAtlasMaterialDraft')[];
 export const WORKFLOW_ROUTE_ATLAS_TASK_MATERIAL_METHODS:readonly ('listAtlasMaterialTasks'|'listAcceptedAtlasMaterials')[];
 export const WORKFLOW_ROUTE_ATLAS_GRAPH_MATERIAL_METHODS:readonly ('listAtlasMaterialGraphs'|'listAtlasGraphMaterials')[];

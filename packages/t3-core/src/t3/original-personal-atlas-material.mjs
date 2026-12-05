@@ -41,7 +41,11 @@ const graphId=/^[A-Za-z0-9_.:-]{1,160}$/;
 const graphRef=value=>exact(value,['executionId','nodeId','graphDigest','artifactDigest'])&&
  graphId.test(value.executionId??'')&&graphId.test(value.nodeId??'')&&
  hex.test(value.graphDigest??'')&&hex.test(value.artifactDigest??'');
+const savedRef=value=>exact(value,['objectId','receiptId','sha256'])&&
+ typeof value.objectId==='string'&&value.objectId.startsWith(PREFIX)&&hex.test(value.objectId.slice(PREFIX.length))&&
+ trr.test(value.receiptId??'')&&hex.test(value.sha256??'');
 const rawSelection=value=>exact(value,['receiptId','data'])||
+ (exact(value,['savedSource'])&&savedRef(value.savedSource))||
  (exact(value,['acceptedSource'])&&acceptedRef(value.acceptedSource))||
  (exact(value,['graphSource'])&&graphRef(value.graphSource));
 
@@ -139,12 +143,14 @@ export function createTrustedPersonalAtlasMaterialOwner({
  const uncertain=new Set();
  const acceptedAvailable=['listAcceptedTasks','listAcceptedAtlasMaterials','readAcceptedAtlasMaterial']
   .every(name=>typeof personalTaskOwner[name]==='function');
+ const savedAvailable=typeof personalTaskOwner.readStoredAtlasMaterial==='function';
  const draftAvailable=typeof personalComposer.composerDraft==='function'&&typeof confirmPersonalDraft==='function';
  const graphAvailable=['listAtlasGraphExecutions','listAtlasGraphMaterials','readGraphAtlasMaterial']
   .every(name=>typeof personalTaskOwner[name]==='function');
  async function prepare(input){
-  const accepted=input.acceptedSource,graph=input.graphSource;
-  check(graph!==undefined?(graphAvailable&&graphRef(graph)):
+  const accepted=input.acceptedSource,graph=input.graphSource,saved=input.savedSource;
+  check(saved!==undefined?(savedAvailable&&savedRef(saved)&&saved.objectId===PREFIX+sha(canonical([workspaceId,saved.receiptId]))):
+   graph!==undefined?(graphAvailable&&graphRef(graph)):
    accepted!==undefined?(acceptedAvailable&&acceptedRef(accepted)):
    (trr.test(input.receiptId??'')&&input.data!==null&&typeof input.data==='object'&&!Array.isArray(input.data)),
    'T3_ATLAS_MATERIAL_SELECTION_INVALID');
@@ -153,7 +159,24 @@ export function createTrustedPersonalAtlasMaterialOwner({
   const ws=await reader.getWorkspace(workspaceId);
   check(ws?.workspace_id===workspaceId&&ws.deleted_at==null,'T3_ATLAS_MATERIAL_WORKSPACE_REQUIRED');
   let selected,observed,receiptId;
-  if(graph!==undefined){
+  if(saved!==undefined){
+   // The original saved Object is the address, not an old Graph or Task
+   // catalogue. Re-attest its original attachment bytes in Agent.
+   const original=await reader.getObject(workspaceId,saved.objectId);
+   const o=original?.object;
+   check(o?.workspace_id===workspaceId&&o.object_id===saved.objectId&&
+    o.schema_id===SCHEMA&&o.schema_version===VERSION&&o.revision===1&&
+    o.deleted!==true&&o.deleted_at==null&&o.data?.receiptId===saved.receiptId&&
+    o.data?.sha256===saved.sha256&&exact(o.data?.attachment,['name','text'])&&
+    o.data.attachment.name==='tool-read-'+saved.receiptId+'.txt'&&
+    typeof o.data.attachment.text==='string'&&Buffer.byteLength(o.data.attachment.text,'utf8')<=44000&&
+    sha(o.data.attachment.text)===saved.sha256,'T3_ATLAS_MATERIAL_OBJECT_CHANGED');
+   const result=await personalTaskOwner.readStoredAtlasMaterial(structuredClone(o.data.attachment),b);
+   check(exact(result,['material','data'])&&result.material?.receiptId===saved.receiptId&&
+    result.material?.sha256===saved.sha256&&equal(result.material.attachment,o.data.attachment),
+    'T3_ATLAS_MATERIAL_NATIVE_READBACK_CHANGED');
+   selected=result.data;observed=result.material;receiptId=saved.receiptId;
+  }else if(graph!==undefined){
    const result=await personalTaskOwner.readGraphAtlasMaterial(graph,b);
    check(exact(result,['material','data'])&&trr.test(result.material?.receiptId??''),
     'T3_ATLAS_MATERIAL_NATIVE_READBACK_CHANGED');
@@ -174,7 +197,7 @@ export function createTrustedPersonalAtlasMaterialOwner({
   };
   await current();
   return {reader,read,b,current,command,
-   digest:sha(canonical({binding:b,command,...(accepted?{acceptedSource:accepted}:{}),...(graph?{graphSource:graph}:{})}))};
+   digest:sha(canonical({binding:b,command,...(accepted?{acceptedSource:accepted}:{}),...(graph?{graphSource:graph}:{}),...(saved?{savedSource:saved}:{})}))};
  }
  async function observe(p){
   const {command,reader}=p,objectId=command.object.object_id;
@@ -206,6 +229,7 @@ export function createTrustedPersonalAtlasMaterialOwner({
  async function preview(raw){
   check(rawSelection(raw),'T3_ATLAS_MATERIAL_SELECTION_INVALID');
   const input=structuredClone(raw),p=await prepare(input),seen=await observe(p);
+  check(!input.savedSource||seen!==null,'T3_ATLAS_MATERIAL_SAVED_SOURCE_REQUIRED');
   const data=p.command.object.data;
   return Object.freeze({state:seen?'ALREADY_SAVED':uncertain.has(p.command.object.object_id)?
    'OUTCOME_UNKNOWN':'READY_TO_SAVE',workspaceId,objectId:p.command.object.object_id,
@@ -285,6 +309,39 @@ export function createTrustedPersonalAtlasMaterialOwner({
     composer:personalComposer,guarded,confirm:confirmPersonalDraft,recoverOnly});
   }finally{busy=false;}
  }
+ // Derive an address-only paged catalogue from the original event journal.
+ // No parallel index and no read of calculation content until selection.
+ async function listSavedMaterials(raw){
+  check(savedAvailable&&(exact(raw,['offset'])||exact(raw,['offset','expectedCatalogDigest']))&&
+   Number.isSafeInteger(raw.offset)&&raw.offset>=0&&raw.offset%50===0&&
+   (raw.offset===0?raw.expectedCatalogDigest===undefined:hex.test(raw.expectedCatalogDigest??'')),
+   'T3_ATLAS_MATERIAL_SELECTION_INVALID');
+  const b=await binding(),read=await getAccess('getObject',null,'workspace.read');
+  const reader=createSubjectKernelBinding({kernel,access:read.access,clock,isHostActive});
+  const ws=await reader.getWorkspace(workspaceId);
+  check(ws?.workspace_id===workspaceId&&ws.deleted_at==null,'T3_ATLAS_MATERIAL_WORKSPACE_REQUIRED');
+  const events=await reader.listEventsSince(workspaceId);
+  const records=events.filter(e=>e.event_type===EVENT).map(e=>{
+   const p=e.payload,key=sha(canonical([workspaceId,p?.receiptId??null]));
+   check(e.workspace_id===workspaceId&&e.object_id===PREFIX+key&&e.idempotency_key===key&&
+    e.revision===1&&id.test(e.event_id??'')&&exact(p,['receiptId','outputDigest','sha256','operation'])&&
+    trr.test(p.receiptId??'')&&hex.test(p.outputDigest??'')&&hex.test(p.sha256??'')&&
+    OPERATIONS.includes(p.operation)&&typeof e.occurred_at==='string'&&
+    e.occurred_at.length<=40&&Number.isFinite(Date.parse(e.occurred_at)),
+    'T3_ATLAS_MATERIAL_CATALOG_INVALID');
+   return {source:{objectId:e.object_id,receiptId:p.receiptId,sha256:p.sha256},
+    title:'Atlas. '+labels[p.operation],savedAt:e.occurred_at,eventId:e.event_id};
+  });
+  check(new Set(records.map(r=>r.source.objectId)).size===records.length&&
+   new Set(records.map(r=>r.eventId)).size===records.length,'T3_ATLAS_MATERIAL_CATALOG_INVALID');
+  records.sort((a,b)=>Date.parse(b.savedAt)-Date.parse(a.savedAt)||a.eventId.localeCompare(b.eventId));
+  const digest=sha(canonical(records));
+  check(raw.offset===0||raw.expectedCatalogDigest===digest,'T3_ATLAS_MATERIAL_CATALOG_CHANGED');
+  check(raw.offset===0||raw.offset<records.length,'T3_ATLAS_MATERIAL_SELECTION_INVALID');
+  await read.guard();check(equal(await binding(),b),'T3_ATLAS_MATERIAL_CONTEXT_CHANGED');
+  return {workspaceId,offset:raw.offset,total:records.length,catalogDigest:digest,
+   materials:records.slice(raw.offset,raw.offset+50).map(({eventId,...r})=>r)};
+ }
  // Catalog is bounded and only the explicitly selected accepted Task is
  // opened. Return locators, not content, to the original Workspace UI.
  async function listAcceptedTasks(raw){
@@ -342,6 +399,7 @@ export function createTrustedPersonalAtlasMaterialOwner({
   return {workspaceId,executionId,graphDigest,materials:structuredClone(materials)};
  }
  return Object.freeze({preview,save,recover,...(draftAvailable?{createDraft:input=>draftMaterial(input,false),recoverDraft:input=>draftMaterial(input,true)}:{}),
+  ...(savedAvailable?{listSavedMaterials}:{}),
   ...(acceptedAvailable?{listAcceptedTasks,listAcceptedMaterials}:{}),
   ...(graphAvailable?{listGraphExecutions,listGraphMaterials}:{})});
 }
