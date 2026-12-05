@@ -81,3 +81,44 @@ it("saves a completed Graph step directly without selecting or creating a Task",
  expect(f.writers.saveAtlasMaterial).toHaveBeenCalledWith({...scope,graphSource,
   expectedCandidateDigest:preview.candidateDigest,confirm:true});
 });
+
+it("exposes stable material controls on both fresh and cold mounts and recovers without another write",async()=>{
+ const f=fixture(),graph={executionId:"atlas-cold-exec",graphId:"atlas-cold-chain",graphDigest:"d".repeat(64)};
+ const graphSource={executionId:graph.executionId,nodeId:"calculate",graphDigest:graph.graphDigest,artifactDigest:"e".repeat(64)};
+ const listGraphs=vi.fn(async()=>({workspaceId:ws,executions:[graph]}));
+ const listMaterials=vi.fn(async()=>({workspaceId:ws,executionId:graph.executionId,graphDigest:graph.graphDigest,materials:[graphSource]}));
+ const port={...f.port,methodCatalogAvailable:false as const,atlasGraphMaterials:{listAtlasMaterialGraphs:listGraphs,listAtlasGraphMaterials:listMaterials}};
+ const chooseGraph=async()=>{
+  const panel=screen.getByRole("region",{name:"Материалы Atlas"});
+  expect(panel.querySelector("details")).toBeNull();
+  expect(screen.getByRole("button",{name:"Из цепочки"})).toBeVisible();
+  expect(screen.getByRole("button",{name:"Из принятой задачи"})).toBeVisible();
+  fireEvent.click(screen.getByRole("button",{name:"Из цепочки"}));
+  fireEvent.click(screen.getByRole("button",{name:"Выбрать расчёт из цепочки"}));
+  fireEvent.change(await screen.findByLabelText("Сохранённая цепочка Atlas"),{target:{value:graph.executionId}});
+  fireEvent.change(await screen.findByLabelText("Завершённый шаг Atlas"),{target:{value:graphSource.nodeId}});
+  fireEvent.click(screen.getByRole("button",{name:"Проверить исходный расчёт"}));
+  await screen.findByText("Редакция Atlas: 12");
+ };
+ const first=render(<WorkspaceAtlasMaterials port={port} {...scope}/>);
+ await chooseGraph();
+ fireEvent.click(screen.getByRole("button",{name:"Сохранить в Workspace"}));
+ await screen.findByText("Расчёт сохранён в исходной Workspace.");
+ expect(f.writers.saveAtlasMaterial).toHaveBeenCalledTimes(1);
+ first.unmount();
+ const coldScope={...scope,contextEpoch:"2"};
+ f.writers.previewAtlasMaterial.mockResolvedValueOnce({...preview,state:"ALREADY_SAVED",requiresConfirmation:false});
+ render(<WorkspaceAtlasMaterials port={{...port}} {...coldScope}/>);
+ expect(f.writers.recoverAtlasMaterial).not.toHaveBeenCalled();
+ await chooseGraph();
+ expect(f.writers.previewAtlasMaterial).toHaveBeenLastCalledWith({...coldScope,graphSource});
+ expect(screen.queryByRole("button",{name:"Сохранить в Workspace"})).toBeNull();
+ fireEvent.click(screen.getByRole("button",{name:"Проверить сохранённый материал"}));
+ await screen.findByText("Расчёт сохранён в исходной Workspace.");
+ expect(screen.getByText(receipt.objectId+" · редакция 1")).toBeVisible();
+ expect(f.writers.recoverAtlasMaterial).toHaveBeenCalledWith({...coldScope,graphSource});
+ expect(f.writers.saveAtlasMaterial).toHaveBeenCalledTimes(1);
+ expect(f.readers.listAtlasMaterialTasks).not.toHaveBeenCalled();
+ expect(listGraphs).toHaveBeenCalledTimes(2);
+ expect(listMaterials).toHaveBeenCalledTimes(2);
+});
