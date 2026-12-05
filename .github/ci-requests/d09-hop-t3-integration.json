@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "5a976d44033f3dafb0aa9a474fef4679754545c9",
+  "profile": "hop-042-license-notices-2026-12-05",
+  "revisions": {
+    "site": "cad744f2ead67dd904dc723fc41fcace1e989e0c",
+    "subject": "3fa9db893197b734912851b2f2e6abf16e36a81a",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
