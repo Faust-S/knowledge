@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "2575b44e177b1c6a3439cca12135b7a89063d994",
+  "profile": "hop-042-legal-evidence-2026-12-05",
+  "revisions": {
+    "site": "0daf62ea34513e078aec487606fa316b978fcaad",
+    "subject": "3fa9db893197b734912851b2f2e6abf16e36a81a",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
