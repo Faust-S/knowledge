@@ -6,7 +6,8 @@
 param(
   [Parameter(Mandatory=$true)][string]$Setup,
   [Parameter(Mandatory=$true)][string]$AgentSourceSha,
-  [string]$ExpectedKernelIdentity=''
+  [string]$ExpectedKernelIdentity='',
+  [string]$ExpectedAgentVersion=''
 )
 $ErrorActionPreference='Stop'
 $phase='PREPARE'
@@ -21,6 +22,9 @@ try {
   if($AgentSourceSha -cnotmatch '^[a-f0-9]{40}$' -or
      !(Test-Path -LiteralPath $Setup -PathType Leaf)){
     throw 'G4_AGENT_GUEST_ORIGINAL_SETUP_REQUIRED'
+  }
+  if($ExpectedAgentVersion -and $ExpectedAgentVersion -cnotmatch '^0\.6\.(0|[1-9][0-9]*)$'){
+    throw 'G4_AGENT_GUEST_EXPECTED_VERSION_INVALID'
   }
   $managerSid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value
   $managerSession=[Diagnostics.Process]::GetCurrentProcess().SessionId
@@ -60,7 +64,7 @@ try {
       throw 'G4_AGENT_GUEST_EXPECTED_KERNEL_IDENTITY_INVALID'
     }
   }
-  [ordered]@{sourceSha=$AgentSourceSha;setup=$package;scope=$root;kernelCandidate=$candidate
+  [ordered]@{sourceSha=$AgentSourceSha;setup=$package;scope=$root;kernelCandidate=$candidate;expectedVersion=$ExpectedAgentVersion
   }|ConvertTo-Json -Depth 12 -Compress|Set-Content -LiteralPath $request -Encoding UTF8
 
   # Executed by the SECOND Windows SID, not the manager. Existing Setup Core
@@ -172,7 +176,8 @@ try {
   $inspect=InvokeOriginalSetup '--inspect-file' (Join-Path $ProofRoot 'identity.json')
   if($inspect.status -cne 'VERIFIED' -or
      $inspect.product -cne 'iwxa.personal-agent' -or
-     $inspect.sourceCommit -cne $request.sourceSha){
+     $inspect.sourceCommit -cne $request.sourceSha -or
+     ($request.expectedVersion -and $inspect.version -cne $request.expectedVersion)){
     throw 'GUEST_SIGNED_ORIGINAL_SETUP_IDENTITY_INVALID'
   }
   $pre=InvokeOriginalSetup '--preflight-file' (Join-Path $ProofRoot 'preflight.json')
@@ -190,7 +195,11 @@ try {
     throw 'GUEST_ORIGINAL_INSTALL_NOT_REGISTERED'
   }
   $verified=InvokeOriginalSetup '--verify-installed-file' (Join-Path $ProofRoot 'verify.json')
-  if($verified.status -cne 'OWNED_FILES_VERIFIED'){throw 'GUEST_SETUP_FILE_VERIFICATION_FAILED'}
+  if($verified.status -cne 'OWNED_FILES_VERIFIED' -or
+     ($request.expectedVersion -and ($installed.version -cne $request.expectedVersion -or
+       $verified.version -cne $request.expectedVersion))){
+    throw 'GUEST_SETUP_FILE_VERIFICATION_FAILED'
+  }
   # A prior installed Agent can pass GUI/Qwen while shipping the OLD T3.
   # Verify the new company Workspace module is a real installed payload
   # file, not merely a staged CI checkout.
@@ -199,6 +208,7 @@ try {
     throw 'GUEST_ORIGINAL_T3_COMPANY_WORKSPACE_MODULE_MISSING'
   }
   $kernelChecked=$false
+  $combinedPayloadChecked=$false
   if($null -ne $request.kernelCandidate){
     $phase='SECOND_SID_INSTALLED_KERNEL_BYTES'
     $candidate=$request.kernelCandidate
@@ -233,6 +243,50 @@ try {
       }
     }
     $kernelChecked=$true
+    if($candidate.artifactId -ceq 'iwxa-kernel-k036-protected-history-20261204-candidate.3'){
+      $phase='SECOND_SID_COMBINED_CORPORATE_PAYLOAD'
+      $packageRoot=$receipts[0].Directory.Parent.FullName
+      $manifestPath=Join-Path $packageRoot 'package-manifest.json'
+      if(!(Test-Path -LiteralPath $manifestPath -PathType Leaf)){
+        throw 'GUEST_COMBINED_PAYLOAD_IDENTITY_INVALID'
+      }
+      $manifest=Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8|ConvertFrom-Json
+      if($manifest.schema -cne 'IWXA_EXPLORER_PACKAGE_MANIFEST/1.0.0' -or
+         $manifest.source_commit -cne $request.sourceSha -or
+         $manifest.t3_original_one_dist_included -ne $true -or
+         $manifest.t3_original_signer_included -ne $true -or
+         $manifest.t3_original_kernel_candidate_artifact -cne $candidate.artifactId -or
+         $manifest.t3_original_kernel_candidate_archive_sha256 -cne $candidate.archiveSha256 -or
+         $manifest.t3_original_kernel_release_accepted -isnot [bool] -or
+         $manifest.t3_original_kernel_release_accepted -ne $false){
+        throw 'GUEST_COMBINED_PAYLOAD_IDENTITY_INVALID'
+      }
+      $required=@(
+        't3-one-core/src/t3/company-workspace-readback.mjs',
+        't3-one-core/src/t3/original-company-workspace-persistence.mjs',
+        't3-one-core/src/t3/management-analysis-record.mjs',
+        't3-original-owner/interop/company-document-contract.mjs',
+        't3-original-owner/interop/company-document-issuer-task.mjs',
+        't3-original-owner/interop/management-analysis-admission.mjs',
+        't3-original-owner/access-control/original-personal-workspace-owner.mjs',
+        'runtime/t3_company_saved_document.py',
+        'runtime/t3_original_employee_worker.mjs',
+        'runtime/t3_original_transfer_readback.mjs'
+      )
+      foreach($rel in $required){
+        $rows=@($manifest.files|Where-Object {$_.path -ceq $rel})
+        $file=Join-Path $packageRoot $rel
+        if($rows.Count -ne 1 -or $rows[0].sha256 -cnotmatch '^[a-f0-9]{64}$' -or
+           !(Test-Path -LiteralPath $file -PathType Leaf) -or
+           (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() -cne $rows[0].sha256){
+          throw 'GUEST_COMBINED_PAYLOAD_FILE_MISMATCH'
+        }
+      }
+      if(Test-Path -LiteralPath (Join-Path $dist '_iwxa/protected-project-process-activation.json')){
+        throw 'GUEST_COMBINED_PAYLOAD_ACTIVATION_FORBIDDEN'
+      }
+      $combinedPayloadChecked=$true
+    }
   }
   $phase='SECOND_SID_NATIVE_FIRST_GUI'
   $native=LaunchNative
@@ -243,7 +297,7 @@ try {
   $native=LaunchNative
   ConfirmGuestEditor $native
   $reply=[ordered]@{sid=$user;session=$session;pid=$native.Id;
-    coldHwnd=[int64]$native.MainWindowHandle;kernelCandidateVerified=$kernelChecked}
+    coldHwnd=[int64]$native.MainWindowHandle;kernelCandidateVerified=$kernelChecked;combinedPayloadVerified=$combinedPayloadChecked}
   [IO.File]::WriteAllText((Join-Path $ProofRoot 'ui-ready.json'),
     (ConvertTo-Json $reply -Compress),[Text.UTF8Encoding]::new($false))
   $ack=Join-Path $ProofRoot 'manager-uia-confirmed'
@@ -268,7 +322,7 @@ try {
   [IO.File]::WriteAllText((Join-Path $ProofRoot 'guest-finished.json'),
     (ConvertTo-Json ([ordered]@{status='PASS';sid=$user;sourceSha=$request.sourceSha;
       originalSetup=$true;nativeGuiCold=$true;uninstallPreservedData=$true;
-      kernelCandidateVerified=$kernelChecked
+      kernelCandidateVerified=$kernelChecked;combinedPayloadVerified=$combinedPayloadChecked
     }) -Compress),[Text.UTF8Encoding]::new($false))
 } catch {
   $allowed=@('GUEST_EXISTING_PRODUCT','GUEST_SETUP_FAILED','GUEST_SETUP_RECEIPT_MISSING',
@@ -280,7 +334,8 @@ try {
     'GUEST_UNINSTALL_OR_DATA_PRESERVATION_FAILED',
     'GUEST_LOCAL_USER_PROFILE_INVALID','GUEST_ORIGINAL_KERNEL_RECEIPT_MISSING',
     'GUEST_ORIGINAL_KERNEL_CANDIDATE_MISMATCH','GUEST_ORIGINAL_KERNEL_FILE_SET_INVALID',
-    'GUEST_ORIGINAL_KERNEL_BYTES_CHANGED')
+    'GUEST_ORIGINAL_KERNEL_BYTES_CHANGED','GUEST_COMBINED_PAYLOAD_IDENTITY_INVALID',
+    'GUEST_COMBINED_PAYLOAD_FILE_MISMATCH','GUEST_COMBINED_PAYLOAD_ACTIVATION_FORBIDDEN')
   $reason=[string]$_.Exception.Message
   if($reason -cnotin $allowed){$reason='GUEST_UNKNOWN'}
   [IO.File]::WriteAllText((Join-Path $ProofRoot 'guest-failure.json'),
@@ -326,6 +381,10 @@ try {
      ($ready.kernelCandidateVerified -isnot [bool] -or $ready.kernelCandidateVerified -ne $true)){
     throw 'G4_AGENT_GUEST_KERNEL_BYTES_NOT_ATTESTED'
   }
+  $combinedRequired=$null -ne $candidate -and $candidate.artifactId -ceq 'iwxa-kernel-k036-protected-history-20261204-candidate.3'
+  if($combinedRequired -and ($ready.combinedPayloadVerified -isnot [bool] -or $ready.combinedPayloadVerified -ne $true)){
+    throw 'G4_AGENT_GUEST_COMBINED_PAYLOAD_NOT_ATTESTED'
+  }
   $nativePid=[int]$ready.pid
   $running=Get-Process -Id $nativePid -ErrorAction Stop
   if($running.SessionId -ne $managerSession -or
@@ -366,6 +425,8 @@ try {
   }elseif($ExpectedKernelIdentity -and
     (($result.kernelCandidateVerified -isnot [bool]) -or $result.kernelCandidateVerified -cne $true)){
     'EXACT_KERNEL_BYTES'
+  }elseif($combinedRequired -and (($result.combinedPayloadVerified -isnot [bool]) -or $result.combinedPayloadVerified -ne $true)){
+    'COMBINED_CORPORATE_PAYLOAD'
   }else{'NONE'}
   if($finalFailure -cne 'NONE'){
     # Fixed finite enum only; never publish SID, key, path or source bytes.
@@ -377,6 +438,7 @@ try {
   Write-Output 'G4_AGENT_INSTALLED_GUEST_NATIVE_GUI_COLD_UIA_PASS'
   Write-Output 'G4_AGENT_INSTALLED_GUEST_UNINSTALL_PRESERVE_PASS'
   if($ExpectedKernelIdentity){Write-Output 'G4_AGENT_INSTALLED_GUEST_EXACT_UNACCEPTED_KERNEL_BYTES_PASS'}
+  if($combinedRequired){Write-Output 'G4_AGENT_INSTALLED_GUEST_COMBINED_CORPORATE_PAYLOAD_PASS'}
   Write-Output 'G4_AGENT_INSTALLED_GUEST_NOT_CORPORATE_ACCEPT_APPLY'
 } catch {
   $reason=[string]$_.Exception.Message
