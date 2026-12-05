@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import {cleanup,fireEvent,render,screen,waitFor,act,within} from "@testing-library/react";
-import {readFileSync} from "node:fs";
+import {readFileSync,writeFileSync} from "node:fs";
+import {createHash} from "node:crypto";
 import {afterEach,expect,it,vi} from "vitest";
 import {WorkspaceAtlasMaterials} from "../src/modules/base/features/workspace/WorkspaceAtlasMaterials";
 import {AtlasMaterialResultView} from "../src/modules/base/features/workspace/AtlasMaterialResultView";
@@ -260,6 +261,7 @@ it("represents all seven original calculation operations, including absent forec
 type ActualRow=Record<string,unknown>;
 type ActualAtlasResponse={operation:string;mode:string;source:{revision:string};value:ActualRow;projection:{kind:string}};
 const originalFixture=process.env.IWXA_ATLAS_MATERIAL_VIEW_FIXTURE;
+const originalFixtureProof=process.env.IWXA_ATLAS_MATERIAL_VIEW_PROOF;
 const object=(value:unknown):ActualRow=>value&&typeof value==="object"&&!Array.isArray(value)?value as ActualRow:{};
 const records=(value:unknown):ActualRow[]=>Array.isArray(value)?value.map(object):[];
 const shown=(value:unknown):string=>value===null||value===undefined||value===""?"Нет данных":typeof value==="boolean"?(value?"Да":"Нет"):String(value);
@@ -284,10 +286,13 @@ function expectedOriginalRows(d:ActualAtlasResponse):{rows:ActualRow[];labelInde
  default:throw Error("Unexpected original Atlas operation");
  }
 }
-it.skipIf(!originalFixture)("renders all seven actual original Atlas calculations from both verified source routes",()=>{
- const actual=JSON.parse(readFileSync(originalFixture!,"utf8")) as ActualAtlasResponse[];
+it.skipIf(!originalFixture&&!originalFixtureProof)("renders all seven actual original Atlas calculations from both verified source routes",()=>{
+ if(!originalFixture)throw Error("Original Atlas fixture is required for qualification");
+ const fixtureBytes=readFileSync(originalFixture);
+ const actual=JSON.parse(fixtureBytes.toString("utf8")) as ActualAtlasResponse[];
  expect(actual).toHaveLength(14);
  expect(actual.map(d=>d.operation+":"+d.mode).sort()).toEqual(originalOperations.flatMap(op=>originalModes.map(mode=>op+":"+mode)).sort());
+ let verified=0;
  for(const d of actual){
   const p={...preview,operation:d.operation,atlasRevision:d.source.revision,
    originalText:"IWXA - adapter calculation fixture.\n\n"+JSON.stringify(d)};
@@ -310,5 +315,16 @@ it.skipIf(!originalFixture)("renders all seven actual original Atlas calculation
    expect(within(region).getByText(/Сохранена сводка вариантов/)).toBeTruthy();
   }
   unmount();
+  verified++;
+ }
+ expect(verified).toBe(14);
+ // The private joint qualification checks this exclusive proof after the
+ // normal Vitest process exits successfully. It does not depend on the
+ // configured JSON reporter destination or silently skipped tests.
+ if(originalFixtureProof){
+  writeFileSync(originalFixtureProof,JSON.stringify({
+   schema:"ATLAS_MATERIAL_VIEW_PROOF_V1",verified,
+   fixtureSha256:createHash("sha256").update(fixtureBytes).digest("hex")
+  }),{encoding:"utf8",flag:"wx"});
  }
 });
