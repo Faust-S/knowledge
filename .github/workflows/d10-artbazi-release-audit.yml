@@ -406,46 +406,7 @@ jobs:
             grep -oE 'D10_UX_[A-Z_]+' "$RUNNER_TEMP/d10-t3-unified-ux.log" | sort -u | head -30 || true
             exit 1
           }
-          grep -E '^D10_UNIFIED_UX_[A-Z_]+=(PASS|NOT_RUN|[0-9]+)
-      - name: Verify that unapproved legal disclosures prevent legal release
-        working-directory: site
-        shell: bash
-        run: |
-          set -euo pipefail
-          log="$RUNNER_TEMP/d10-legal-release.log"
-          status=0
-          npm run check:legal:release > "$log" 2>&1 || status=$?
-          test "$status" -ne 0
-          grep -q 'D10_UX_LEGAL_PUBLICATION_PENDING' "$log"
-          echo "D10_LEGAL_PENDING_BLOCKS_RELEASE=PASS"
-          rm -f "$log"
-      - name: Verify the mandatory legal boundary on actual production dist
-        working-directory: site
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          out="$(mktemp -d "$RUNNER_TEMP/d10-hosting.XXXXXXXX")"
-          trap 'rm -rf "$out"' EXIT
-          python3 scripts/tests/test_pack_d10_hosting.py > "$out/tests.log" 2>&1 || { echo "::error::D10_HOSTING_TESTS=FAIL"; exit 1; }
-          grep -E '^Ran [0-9]+ tests? in [0-9.]+s$' "$out/tests.log"
-          echo "D10_HOSTING_TESTS=PASS"
-          status=0
-          python3 scripts/pack-d10-hosting.py dist "$out/artbazi-hosting.zip" > "$out/pack.log" 2>&1 || status=$?
-          test "$status" -ne 0
-          grep -qx 'D10_HOSTING_LEGAL_PUBLICATION_PENDING' "$out/pack.log"
-          test ! -e "$out/artbazi-hosting.zip"
-          test -z "$(find "$out" -name '*.zip' -print -quit)"
-          echo "D10_HOSTING_PENDING_BLOCKS_ARCHIVE=PASS"
-          echo "D10_HOSTING_PRIVATE_DELIVERY=NOT_RUN"
-      - name: Delete private build logs
-        if: always()
-        shell: bash
-        run: |
-          rm -f "$RUNNER_TEMP"/d10-t3-*.log "$RUNNER_TEMP/d10-t3-lint.json"
-          rm -f "$RUNNER_TEMP"/d10-t3-*_journey.count "$RUNNER_TEMP"/d10-t3-other_journeys.count
-          rm -rf "$RUNNER_TEMP/d10-page-sweep-private" "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/d10-portable"
- "$RUNNER_TEMP/d10-t3-unified-ux.log"
+          grep -E '^D10_UNIFIED_UX_[A-Z_]+=(PASS|NOT_RUN|[0-9]+)$' "$RUNNER_TEMP/d10-t3-unified-ux.log"
           grep -qx 'D10_UNIFIED_UX_LEGAL_PAGES=2' "$RUNNER_TEMP/d10-t3-unified-ux.log"
       - name: Verify that unapproved legal disclosures prevent legal release
         working-directory: site
