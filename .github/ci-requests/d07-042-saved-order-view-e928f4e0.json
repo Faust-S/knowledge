@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 0.4.2 saved order availability during selected plan loading or error",
+  "site": "e928f4e067b3345006ca1a41e1f447ab75b74c88",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "b0c211185335a6b54a78d238dbac48bb8b39133a",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "integrated-release-qualification",
+  "publish": false
+}
