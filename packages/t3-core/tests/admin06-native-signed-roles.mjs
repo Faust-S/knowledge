@@ -641,6 +641,11 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
      publicResult('ADMIN06_NATIVE_WORKER_DOCUMENT_AUTHORITY_REQUIRED',true);
      phase('DIRECTOR_DOCUMENT_POLICY');
      director=openDirector();action=actionFor(director,org);
+     // The original native owner binds an existing registry only through
+     // explicit readback after reopening. Never initialize it a second time.
+     const reopenedRegistry=await action('d3EmployeeRegistryReadback');
+     assert.equal(reopenedRegistry.state,'ORIGINAL_KERNEL_REGISTRY_CONFIRMED');
+     assert.equal(reopenedRegistry.originalReadback,true);
      const policy=await action('d3EmployeeDocumentPolicyReadback');
      assert.equal(policy.enabled,false);
      assert.equal(policy.grantIssued,false);
@@ -680,6 +685,9 @@ export async function qualifyNativeSignedRoles({kernel,workRoot,qualifyCompanyKe
      await director.close();director=null;
      phase('DIRECTOR_DOCUMENT_GRANT_COLD');
      director=openDirector();action=actionFor(director,org);
+     const coldRegistry=await action('d3EmployeeRegistryReadback');
+     assert.equal(coldRegistry.state,'ORIGINAL_KERNEL_REGISTRY_CONFIRMED');
+     assert.equal(coldRegistry.originalReadback,true);
      const recovered=await action('d3EmployeeDocumentGrantReadback',originalSelection,taskPath);
      for(const key of ['grantId','registryDigest','statusSequence','expiresAt','taskPackageSha256','recipientId'])
        assert.equal(recovered[key],documentGrant[key]);
