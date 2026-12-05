@@ -1,0 +1,17 @@
+{
+  "oneCore": "a905ba6ed5c53ae7ee20f732e35f44ca4eb250ce",
+  "originalT2": "2a85af7bb28c84eba3e2a69f4191707d3347c107",
+  "nativeT3": "5499e5e5c37208074f0e3f0bb218a69076d2f42c",
+  "agent": "1ef48236d4db2f2c0f8727af2f230df5da308732",
+  "center": "0c714f656b71558ce363508c3726ddb4bea733d9",
+  "setupCore": "029c43c203cb2198e5ede8d482a3ffcdd9256c33",
+  "agentAtlas": "6a8526b407416539646b32f9e253c7f0afee0d29",
+  "publish": false,
+  "installedWitness": "af48262935e749675e02765c8b619a35760d09aa",
+  "retry": 6,
+  "runner": "original-authorized-knowledge-combined-native",
+  "packagePreflight": true,
+  "atlasInputPreflight": true,
+  "setupOwnerPreflight": true,
+  "finalSetupDiagnostic": true
+}
