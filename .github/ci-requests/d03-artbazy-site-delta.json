@@ -1,0 +1,9 @@
+{
+  "workflow": "d03-artbazy-site-delta",
+  "prepared": "0f2a1089c6a73b6d8429f0f5a6454613608f4929",
+  "site": "fd1c9517cef4f2b3e6830666441d12f0cfe5d628",
+  "siteTree": "de67b1746b96f3279751f977ab0a93f6b43526fa",
+  "baseline": "98be9dd4c5d5f97ef01dab5ed95c00bbbfb18ce0",
+  "baselineTree": "6b4b1a2b0aa4ca61abbe6f41907ac68e5d194404",
+  "mode": "read-only-source-delta"
+}
