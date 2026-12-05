@@ -2,7 +2,7 @@ name: D03 ArtBazy unified cabinet source qualification
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-source/4a9297a672b3c94af7d1a5c67a4afcaaef73072a-pharmacy-generic-t3-041'
+      - 'ci/once/d03-artbazy-cabinet-source/17dc6c24b75b48ee7ff62f2e9a2571f1f79e2555-pharmacy-generic-t3-041-r2'
     paths:
       - '.github/ci-requests/d03-artbazy-cabinet-source.json'
 permissions:
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
-      SITE_PIN: 4a9297a672b3c94af7d1a5c67a4afcaaef73072a
-      SITE_TREE: 8130bfef3de43abaf3fc8d49144cb0134d0a9090
+      SITE_PIN: 17dc6c24b75b48ee7ff62f2e9a2571f1f79e2555
+      SITE_TREE: 57809663d4472d73f74652fc7c9bf75093bb14eb
       SUBJECT_PIN: 2dca5953a6cee0925db4e033cad72cf9a8e231c8
       SKILLS_PIN: 09836f870bb1dd246c54cd9fbeff9edf189671ea
       T3_PIN: d055952b2fb56371dcf36559187d2afb9b70db89
@@ -49,13 +49,13 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-artbazy-cabinet-source.json','utf8')),e=process.env;
-          if(q.workflow!=='d03-artbazy-cabinet-source'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.subject!==e.SUBJECT_PIN||q.skills!==e.SKILLS_PIN||q.core!==e.T3_PIN||q.d10!==e.D10_PIN||q.d10Plan!==e.D10_PLAN_PIN||q.d05Fact!==e.D05_FACT_PIN||q.d06Cost!==e.D06_COST_PIN||q.d07Work!==e.D07_WORK_PIN||q.d11Economics!==e.D11_ECONOMICS_PIN||q.d08Plan!==e.D08_PLAN_PIN||q.assistant!=='c9d83058f0b84f150379038819f3db7c680ce537'||q.build!==false||q.profile!=='unified-cabinet-source-typecheck-only-t3-0.4.1'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-source/'+e.SITE_PIN+'-pharmacy-generic-t3-041')process.exit(1);
+          if(q.workflow!=='d03-artbazy-cabinet-source'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.subject!==e.SUBJECT_PIN||q.skills!==e.SKILLS_PIN||q.core!==e.T3_PIN||q.d10!==e.D10_PIN||q.d10Plan!==e.D10_PLAN_PIN||q.d05Fact!==e.D05_FACT_PIN||q.d06Cost!==e.D06_COST_PIN||q.d07Work!==e.D07_WORK_PIN||q.d11Economics!==e.D11_ECONOMICS_PIN||q.d08Plan!==e.D08_PLAN_PIN||q.assistant!=='c9d83058f0b84f150379038819f3db7c680ce537'||q.build!==false||q.profile!=='unified-cabinet-source-typecheck-only-t3-0.4.1'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-source/'+e.SITE_PIN+'-pharmacy-generic-t3-041-r2')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 4a9297a672b3c94af7d1a5c67a4afcaaef73072a
+          ref: 17dc6c24b75b48ee7ff62f2e9a2571f1f79e2555
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
