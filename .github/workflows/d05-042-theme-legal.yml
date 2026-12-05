@@ -25,11 +25,11 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Validate deliberate immutable request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-theme-legal --profile domain-0.4.2-theme-legal --revision site=e896f9ba5706eac8f108cae08e4bf0444385f580 --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-theme-legal --profile domain-0.4.2-theme-legal --revision site=a91187fae7d8b45b8a1015ac1e6d95b3c8c4ce66 --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: e896f9ba5706eac8f108cae08e4bf0444385f580
+          ref: a91187fae7d8b45b8a1015ac1e6d95b3c8c4ce66
           path: site
           fetch-depth: 256
           persist-credentials: false
@@ -61,8 +61,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 'e896f9ba5706eac8f108cae08e4bf0444385f580'
-          test "$(git rev-parse 'HEAD^{tree}')" = '3600c5f0a8d00bba3081226cd8752342cdc042c9'
+          test "$(git rev-parse HEAD)" = 'a91187fae7d8b45b8a1015ac1e6d95b3c8c4ce66'
+          test "$(git rev-parse 'HEAD^{tree}')" = '8a51ea4e612d60a6c6443a65a2a6dc78fac926e2'
           test "$(git hash-object package-lock.json)" = 'd3bb887280724c8bd9566e6cb4690e24b9b829c2'
           test "$(git -C ../one-core rev-parse HEAD)" = 'd055952b2fb56371dcf36559187d2afb9b70db89'
           test "$(git -C ../one-core rev-parse HEAD:packages/t3-core)" = '1c6172775013095b2b8c3a0197c48c029533c02a'
@@ -169,36 +169,41 @@ jobs:
           const privacy=readFileSync("dist/privacy/index.html","utf8");
           const home=readFileSync("dist/index.html","utf8");
           const host=readFileSync("dist/workspace/index.html","utf8");
-          if(!terms.includes('id="owner"')||!terms.includes('id="claims"')||!privacy.includes('id="storage"')||!privacy.includes('id="operator"')||
+          if(!terms.includes('id="owner"')||!terms.includes('id="claims"')||!privacy.includes('id="storage"')||!privacy.includes('id="operator"')||!privacy.includes('id="cookies"')||!privacy.includes('id="modes"')||!privacy.includes('id="connections"')||
              !terms.includes("Редакция для утверждения владельцем")||!privacy.includes("Редакция для утверждения владельцем")||
-             ![home,host].every(x=>x.includes("/terms/#owner")&&x.includes("/privacy/#storage")&&x.includes("/terms/#claims"))) throw Error("D05_042_LEGAL_PAGES_INCOMPLETE");
+             ![home,host].every(x=>x.includes("/terms/#owner")&&x.includes("/privacy/#storage")&&x.includes("/privacy/#cookies")&&x.includes("/privacy/#modes")&&x.includes("/terms/#claims"))) throw Error("D05_042_LEGAL_PAGES_INCOMPLETE");
           console.log("D05_042_LEGAL_CANDIDATE_PAGES_PASS");
           JS
           echo D05_042_DIST_PASS
-      - name: Exact publication first-order engineering regression in an isolated network
+      - name: Independent legal, appearance and production continuity witnesses
         working-directory: site
         shell: bash
         run: |
           set -euo pipefail
-          log="$RUNNER_TEMP/d05-042-p0-browser.log"
+          failed=0
+          for mode in legal theme continuity; do
+          log="$RUNNER_TEMP/d05-042-p0-browser-$mode.log"
           code=0
           sudo unshare --net -- bash -ceu '
             ip link set lo up
             test "$(ip -o link show | wc -l)" -eq 1
             test -z "$(ip route show default)"
             test -z "$(ip -6 route show default)"
-            exec runuser -u "$1" -- env -i HOME="$2" PATH="$3" TMPDIR="$4" USER="$1" LOGNAME="$1" PUPPETEER_EXECUTABLE_PATH="$5" CI=true D05_PUBLICATION_CONTINUITY=1 D05_PUBLICATION_THEME=1 node scripts/check-first-order-publication.mjs
-          ' bash "$(id -un)" "$HOME" "$PATH" "$RUNNER_TEMP" "$PUPPETEER_EXECUTABLE_PATH" >"$log" 2>&1 || code=$?
+            exec runuser -u "$1" -- env -i HOME="$2" PATH="$3" TMPDIR="$4" USER="$1" LOGNAME="$1" PUPPETEER_EXECUTABLE_PATH="$5" CI=true D05_PUBLICATION_ONLY="$6" D05_PUBLICATION_CONTINUITY=1 D05_PUBLICATION_THEME=1 node scripts/check-first-order-publication.mjs
+          ' bash "$(id -un)" "$HOME" "$PATH" "$RUNNER_TEMP" "$PUPPETEER_EXECUTABLE_PATH" "$mode" >"$log" 2>&1 || code=$?
           grep -E '^D05_P0_[A-Z0-9_]+(=([A-Z0-9_]+))?$' "$log" || true
           grep -E '^D05_P0_NAVIGATION \{"phase":"[A-Z_]+","status":(null|[0-9]{3}),"documentMatches":(true|false),"responseMatches":(true|false),"sameDocument":(true|false),"documentReady":(true|false),"revalidated":(true|false),"accepted":(true|false)\}$' "$log" || true
           grep -E '^D05_P0_RECEIPT_DIAGNOSTIC \{"mode":"(DIRECT|CATALOG)","receiptParsed":(true|false),"matchedEvents":[0-9]+,"exactReceipt":(true|false)\}$' "$log" || true
           grep -E '^D05_P0_FAILURE \{"phase":"[A-Z_]+","kind":"[A-Za-z0-9_]+","location":(null|"[0-9]+:[0-9]+")\}$' "$log" || true
           if [ "$code" -ne 0 ]; then
             grep -Eo 'CEHOVOD_[A-Z0-9_]{3,120}|IWXA_[A-Z0-9_]{3,120}|ERR_[A-Z0-9_]+|TimeoutError|AssertionError|TypeError|PUBLICATION_[A-Z_]+|FRESH_[A-Z_]+|SAVED_[A-Z_]+|COLD_[A-Z_]+' "$log" | sort -u | head -40 || true
-            echo D05_P0_PUBLICATION_FAIL
-            exit "$code"
+            echo "D05_042_WITNESS_$mode=FAIL"
+            failed=1
+          else
+            echo "D05_042_WITNESS_$mode=PASS"
           fi
-          echo D05_P0_PUBLICATION_PASS
+          done
+          test "$failed" = 0
       - name: Full production module regression on the same source
         if: ${{ always() && steps.publication_dist.outcome == 'success' }}
         working-directory: site
