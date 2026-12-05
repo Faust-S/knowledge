@@ -1,0 +1,11 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "3a3ee46d3727535a3bca6e9252b1afcd3b55d4c8",
+  "site": "96e92467345fbe545a755d24bd206a29a4d80415",
+  "subject": "e055758610818286d155be98abf2ad8469216f94",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_SINGLE_CONTRACT_SERVICE",
+  "reason": "Qualify the corrected publication test and independent single-carrier one-day service using the existing original T3 Host; full integrated private checkout is unavailable locally."
+}
