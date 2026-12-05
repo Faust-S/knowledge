@@ -2,13 +2,14 @@
 // No new registry, vault, Store, signing algorithm or .iwxa serializer.
 // Only the existing T2 Kernel signed-registry port can persist authority.
 // A second employee must own an independently pinned Ed25519 proof credential.
-import {randomUUID} from 'node:crypto';
+import {randomUUID,createHash} from 'node:crypto';
 import {
   copy,digest,evaluate,iso,identifier,makeProof,signRecord,timestamp,
   validateGrant,validateStatusSnapshot,verifyRecord,checkCeiling,
   hasRecordedTombstone,verifiedChain
 } from './core.mjs';
-import {isOriginalKernelRegistryStatePort} from './original-kernel-registry-state.mjs';
+import {isOriginalKernelRegistryStatePort,ORIGINAL_COMPANY_DOCUMENT_POLICY,
+  companyDocumentPolicyReady} from './original-kernel-registry-state.mjs';
 import {signOrganizationEnrollment,verifyOrganizationEnrollment}
   from './organizational-operation.mjs';
 import {PRODUCT_CONTRACT_IDS,validateProductContract} from './product-contracts.mjs';
@@ -57,12 +58,14 @@ const coreGrant=(state,{id:grantId,organization,employeePersonId,roleId,
  */
 export function createOriginalEmployeeEnrollmentOwner({
   registry,issuerSigner,proveManager,trustedOrganization,
-  trustedWorkspaceId,clock=Date.now,corporateSeatSource=null
+  trustedWorkspaceId,clock=Date.now,corporateSeatSource=null,
+  verifyOriginalCompanyDocumentTask=null
 }={}){
   check(isOriginalKernelRegistryStatePort(registry)&&
     issuerSigner&&typeof issuerSigner.sign==='function'&&
     typeof issuerSigner.keyId==='string'&&typeof proveManager==='function'&&
-    typeof clock==='function',
+    typeof clock==='function'&&(verifyOriginalCompanyDocumentTask===null||
+      typeof verifyOriginalCompanyDocumentTask==='function'),
     'T3_EMPLOYEE_ORIGINAL_OWNER_REQUIRED');
   // Organizational identity and Workspace are chosen by the trusted Host,
   // NEVER inferred from a caller-provided invitation or arbitrary UI input.
@@ -1195,13 +1198,210 @@ export function createOriginalEmployeeEnrollmentOwner({
       originalReadback:true,taskSigned:false,taskDelivered:false});
   }
 
+
+  // The original issuer can enable only the fixed disclosure field. The
+  // signed admission is replayed from the original Kernel event journal.
+  async function readCompanyDocumentPolicy(){
+    const saved=await state(),authorityId=pinnedOrganization.issuerAuthorityId;
+    return Object.freeze({organizationId:pinnedOrganization.organizationId,workspaceId:trustedWorkspaceId,
+      enabled:companyDocumentPolicyReady(saved.policy,authorityId),registryDigest:digest(saved),
+      statusSequence:validateStatusSnapshot(authorityId,saved,now()).sequence,
+      originalReadback:true,grantIssued:false});
+  }
+  let documentPolicyBusy=false;
+  async function enableCompanyDocumentPolicy(input={}){
+    check(input&&Object.keys(input).sort().join()==='confirmed,expectedRegistryDigest,managerGrantId,managerPersonId'&&
+      input.confirmed===true&&!documentPolicyBusy,'T3_EMPLOYEE_DOCUMENT_POLICY_CONFIRMATION_REQUIRED');
+    documentPolicyBusy=true;
+    try{
+      const saved=await state(),at=now(),org=pinnedOrganization,authorityId=org.issuerAuthorityId;
+      const {managerPersonId,managerGrantId,expectedRegistryDigest}=input;
+      id(managerPersonId);id(managerGrantId);
+      check(digest(saved)===expectedRegistryDigest&&saved.policy.environment==='PRODUCTION',
+        'T3_EMPLOYEE_DOCUMENT_POLICY_REGISTRY_CHANGED');
+      check(!companyDocumentPolicyReady(saved.policy,authorityId),
+        'T3_EMPLOYEE_DOCUMENT_POLICY_EXISTS_USE_READBACK');
+      const manager=saved.grants[managerGrantId]?.payload;
+      check(manager?.holderId===managerPersonId&&manager.authorityId===authorityId&&
+        manager.rightClass==='ADMINISTRATION'&&manager.actions.includes('grant.issue')&&
+        manager.actions.includes('grant.revoke'),'T3_EMPLOYEE_DOCUMENT_POLICY_MANAGER_REQUIRED');
+      const request={id:'document-policy:'+randomUUID(),actorId:managerPersonId,
+        principalId:org.organizationId,roleId:manager.roleId,grantId:managerGrantId,
+        audience:manager.audience,resource:'authority:'+authorityId,action:'grant.issue',
+        purpose:'access-administration',realmId:org.realmId,
+        operationDigest:digest({schema:ORIGINAL_COMPANY_DOCUMENT_POLICY,authorityId,
+          organizationId:org.organizationId,oldPolicyDigest:digest(saved.policy)})};
+      const challenge=randomUUID()+randomUUID();
+      const proof=await proveManager({request:copy(request),challenge,asOf:iso(at),managerPersonId,
+        organizationId:org.organizationId});
+      const receipt=await registry.enableCompanyDocumentPolicy({authorityId,
+        organizationId:org.organizationId,issuerSigner,managerRequest:request,
+        managerChallenge:challenge,managerProof:proof,expectedStateDigest:expectedRegistryDigest,
+        confirmed:true});
+      const readback=await readCompanyDocumentPolicy();
+      check(readback.enabled===true,'T3_EMPLOYEE_DOCUMENT_POLICY_READBACK_UNKNOWN');
+      return Object.freeze({...readback,kernelReceipt:receipt});
+    }finally{documentPolicyBusy=false;}
+  }
+
+  // The original private Task verifier is supplied by the trusted native
+  // Host, never selected in UI. No callback, no issuance. Only the actual
+  // signed .iwxa bytes are accepted as Task evidence, not draft text or a
+  // caller-provided "verified" flag.
+  const documentReadFields=['organizationId','employeePersonId','enrollmentId','assignerPersonId',
+    'assignerEnrollmentId','taskId','taskRevisionId','taskPackageSha256','delegationGrantId'];
+  const hex64=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+  const selectDocumentFields=input=>Object.fromEntries(documentReadFields.map(k=>[k,input[k]]));
+  const exactDocumentFields=(input,extra=[])=>input&&typeof input==='object'&&!Array.isArray(input)&&
+    Object.keys(input).sort().join()===[...documentReadFields,...extra].sort().join();
+  async function documentContext(input,carrier,saved,at){
+    const org=pinnedOrganization,authorityId=org.issuerAuthorityId;
+    check(exactDocumentFields(input)&&input.organizationId===org.organizationId&&
+      input.employeePersonId!==input.assignerPersonId&&saved.policy.environment==='PRODUCTION'&&
+      typeof verifyOriginalCompanyDocumentTask==='function'&&carrier instanceof Uint8Array&&
+      carrier.byteLength>0&&carrier.byteLength<=4*1024*1024&&
+      hex64(input.taskRevisionId)&&hex64(input.taskPackageSha256)&&
+      /^task:[A-Za-z0-9-]{1,100}$/.test(input.taskId??''),
+      'T3_EMPLOYEE_DOCUMENT_TASK_EVIDENCE_REQUIRED');
+    for(const k of ['organizationId','employeePersonId','enrollmentId','assignerPersonId',
+      'assignerEnrollmentId','delegationGrantId'])id(input[k]);
+    const archive=Buffer.from(carrier);
+    check(createHash('sha256').update(archive).digest('hex')===input.taskPackageSha256,
+      'T3_EMPLOYEE_DOCUMENT_TASK_PACKAGE_CHANGED');
+    const worker=reconstruct({saved,employeePersonId:input.employeePersonId,enrollmentId:input.enrollmentId,at,signEnrollment:false});
+    const holder=reconstruct({saved,employeePersonId:input.assignerPersonId,enrollmentId:input.assignerEnrollmentId,at,signEnrollment:false});
+    const delegated=await readDelegatedTaskGrant({organizationId:input.organizationId,employeePersonId:input.employeePersonId,
+      enrollmentId:input.enrollmentId,assignerPersonId:input.assignerPersonId,assignerEnrollmentId:input.assignerEnrollmentId});
+    check(delegated.recordState==='SIGNED_ACTIVE'&&delegated.grantId===input.delegationGrantId&&
+      delegated.registryDigest===digest(saved),'T3_EMPLOYEE_DOCUMENT_DELEGATION_REQUIRED');
+    const rights=managementGrantReadback({organizationId:input.organizationId,employeePersonId:input.assignerPersonId,
+      enrollmentId:input.assignerEnrollmentId,saved,at});
+    check(rights.groupStates.issue==='SIGNED_ACTIVE'&&
+      (rights.groupStates.observe==='SIGNED_ACTIVE'||rights.groupStates.observeAssigned==='SIGNED_ACTIVE'),
+      'T3_EMPLOYEE_DOCUMENT_RECIPIENT_READ_REQUIRED');
+    const scope={organizationId:input.organizationId,workspaceId:trustedWorkspaceId,
+      executorId:input.employeePersonId,taskId:input.taskId,taskRevisionId:input.taskRevisionId,
+      taskPackageSha256:input.taskPackageSha256};
+    const expected={...scope,recipientId:input.assignerPersonId,delegationGrantId:input.delegationGrantId,
+      employeeKeyId:worker.credentialPublicKeyRef,managerKeyId:holder.credentialPublicKeyRef};
+    const inspected=await verifyOriginalCompanyDocumentTask({archive,state:copy(saved),
+      expected:Object.freeze({...expected}),now:at});
+    check(inspected?.signatureVerified===true&&Object.entries(expected).every(([k,v])=>inspected[k]===v)&&
+      digest(await state())===digest(saved),'T3_EMPLOYEE_DOCUMENT_TASK_SIGNATURE_HOLD');
+    const marker='company-document:'+digest([scope,input.assignerPersonId,input.delegationGrantId,
+      worker.credentialPublicKeyRef,holder.credentialPublicKeyRef]);
+    const resources=['workspace:'+trustedWorkspaceId,'subject:'+input.organizationId,
+      'recipient:'+input.assignerPersonId,'field:document','operation:UPSERT'];
+    const status=validateStatusSnapshot(authorityId,saved,at),authority=saved.policy.authorities[authorityId];
+    const rows=Object.values(saved.grants).filter(env=>env.payload.evidenceRefs.includes(marker));
+    check(rows.length<=1,'T3_EMPLOYEE_DOCUMENT_GRANT_CONFLICT');
+    const maximumUntil=Math.min(timestamp(delegated.expiresAt),
+      ...[worker,holder].flatMap(e=>[timestamp(saved.grants[e.grantIds.work].payload.expiresAt),
+        timestamp(saved.policy.keys[e.credentialPublicKeyRef].expiresAt)]),
+      ...['management-task-assign',rights.groupStates.observe==='SIGNED_ACTIVE'?
+        'management-workspace-read':'management-assigned-task-read'].map(k=>
+          timestamp(saved.grants[rights.attachments[k].grantId].payload.expiresAt)));
+    return {scope,worker,holder,marker,resources,rows,status,authority,maximumUntil};
+  }
+  function documentGrantView(input,saved,at,ctx){
+    const {rows,scope,resources,marker,status,authority,maximumUntil}=ctx;
+    let recordState=resources.every(r=>authority.resources.includes(r))?'NOT_ISSUED':'POLICY_UNAVAILABLE';
+    let grantId=null,expiresAt=null;
+    if(rows.length){
+      recordState='HOLD';
+      const env=rows[0],g=env.payload;
+      try{
+        check(env.keyId===issuerSigner.keyId&&g.holderId===scope.executorId&&g.principalId===scope.organizationId&&
+          g.authorityId===pinnedOrganization.issuerAuthorityId&&g.roleId==='worker'&&g.rightClass==='DATA'&&
+          g.audience===authority.audiences[0]&&g.remainingDepth===0&&g.parentGrantId===null&&g.renewalOf===null&&
+          JSON.stringify(g.actions)==='["package.export"]'&&JSON.stringify(g.resources)===JSON.stringify(resources)&&
+          JSON.stringify(g.purposes)==='["handoff"]'&&g.evidenceRefs.length===2&&g.evidenceRefs.includes(marker)&&
+          g.evidenceRefs.some(x=>/^manager-approval:[a-f0-9]{64}$/.test(x))&&
+          timestamp(g.expiresAt)<=maximumUntil&&status.entries.some(e=>e.grantId===g.id&&e.state==='ACTIVE')&&
+          !hasRecordedTombstone(saved,g.id),'T3_EMPLOYEE_DOCUMENT_GRANT_HOLD');
+        verifyRecord(env,saved.policy,at,'GRANT');verifiedChain(g.id,saved,at);
+        recordState='SIGNED_ACTIVE';grantId=g.id;expiresAt=g.expiresAt;
+      }catch{/* Existing unusable grant is never reported as absent. */}
+    }
+    return Object.freeze({...scope,recipientId:input.assignerPersonId,delegationGrantId:input.delegationGrantId,
+      registryDigest:digest(saved),statusSequence:status.sequence,recordState,grantId,expiresAt,
+      originalReadback:true,safeToReissue:false,documentSigned:false,documentDelivered:false});
+  }
+  async function readCompanyDocumentGrant(input,carrier){
+    check(exactDocumentFields(input),'T3_EMPLOYEE_DOCUMENT_TASK_EVIDENCE_REQUIRED');
+    const request=copy(input),saved=await state(),at=now(),ctx=await documentContext(request,carrier,saved,at);
+    return documentGrantView(request,saved,at,ctx);
+  }
+  let documentGrantBusy=false,documentGrantUnknown=false;
+  async function issueCompanyDocumentGrant(input={},carrier){
+    check(!documentGrantBusy&&!documentGrantUnknown,'T3_EMPLOYEE_DOCUMENT_GRANT_OUTCOME_UNKNOWN_READBACK');
+    check(exactDocumentFields(input,['managerPersonId','managerGrantId','expectedRegistryDigest','ttlSeconds','confirmed'])&&
+      input.confirmed===true&&hex64(input.expectedRegistryDigest)&&Number.isSafeInteger(input.ttlSeconds)&&input.ttlSeconds>0,
+      'T3_EMPLOYEE_DOCUMENT_GRANT_INTENT_REQUIRED');
+    input=copy(input);
+    const archive=carrier instanceof Uint8Array&&carrier.byteLength<=4*1024*1024?Buffer.from(carrier):null;
+    documentGrantBusy=true;
+    try{
+      const request=selectDocumentFields(input),saved=await state(),at=now(),org=pinnedOrganization;
+      const authorityId=org.issuerAuthorityId;
+      check(digest(saved)===input.expectedRegistryDigest,'T3_EMPLOYEE_DOCUMENT_GRANT_REGISTRY_CHANGED');
+      const ctx=await documentContext(request,archive,saved,at);
+      const prior=documentGrantView(request,saved,at,ctx);
+      check(prior.recordState==='NOT_ISSUED','T3_EMPLOYEE_DOCUMENT_GRANT_EXISTING_OR_UNAVAILABLE_USE_READBACK');
+      const manager=saved.grants[input.managerGrantId]?.payload,issuerKey=saved.policy.keys[issuerSigner.keyId];
+      check(manager?.holderId===input.managerPersonId&&manager.holderId!==request.employeePersonId&&
+        manager.authorityId===authorityId&&manager.principalId===org.organizationId&&
+        manager.rightClass==='ADMINISTRATION'&&manager.actions.includes('grant.issue')&&
+        manager.resources.includes('authority:'+authorityId)&&manager.purposes.includes('access-administration')&&
+        issuerKey?.status==='ACTIVE'&&issuerKey.uses.includes('GRANT')&&issuerKey.uses.includes('STATUS')&&
+        timestamp(issuerKey.notBefore)<=at&&at<timestamp(issuerKey.expiresAt),
+        'T3_EMPLOYEE_DOCUMENT_GRANT_MANAGER_REQUIRED');
+      const maximum=Math.min(ctx.authority.maxTtlSeconds,Math.floor((Math.min(ctx.maximumUntil,
+        timestamp(manager.expiresAt),timestamp(issuerKey.expiresAt))-at)/1000));
+      check(input.ttlSeconds<=maximum,'T3_EMPLOYEE_DOCUMENT_GRANT_TTL_OUTSIDE_AUTHORITY');
+      const intent={id:'document-grant:'+randomUUID(),actorId:input.managerPersonId,
+        principalId:org.organizationId,roleId:manager.roleId,grantId:input.managerGrantId,audience:manager.audience,
+        resource:'authority:'+authorityId,action:'grant.issue',purpose:'access-administration',realmId:org.realmId,
+        operationDigest:digest({schema:'IWXA_T3_COMPANY_DOCUMENT_GRANT_INTENT/1',selection:request,
+          marker:ctx.marker,resources:ctx.resources,ttlSeconds:input.ttlSeconds,expectedRegistryDigest:input.expectedRegistryDigest})};
+      const challenge=randomUUID()+randomUUID();
+      const proof=await proveManager({request:copy(intent),challenge,asOf:iso(at),managerPersonId:input.managerPersonId,
+        organizationId:org.organizationId});
+      const decision=evaluate(intent,saved,{now:iso(at),challenge,proof,timeAssurance:'LOCAL_BEST_EFFORT'});
+      check(decision.allowed===true&&decision.outcome==='PERMITTED'&&timestamp(decision.validUntil)>now()&&
+        digest(await state())===input.expectedRegistryDigest,'T3_EMPLOYEE_DOCUMENT_GRANT_MANAGER_DENIED');
+      const grant=coreGrant(saved,{id:'grant:'+randomUUID(),organization:org,employeePersonId:request.employeePersonId,
+        roleId:'worker',rightClass:'DATA',resources:ctx.resources,actions:['package.export'],purposes:['handoff'],
+        ttlSeconds:input.ttlSeconds,enrollmentId:request.enrollmentId,now:at,
+        credentialKeyId:ctx.worker.credentialPublicKeyRef,employeeProofDigest:'document-grant-manager-proof',
+        evidenceRefs:[ctx.marker,'manager-approval:'+digest(decision)]});
+      const envelope=signRecord(grant,issuerSigner);verifyRecord(envelope,saved.policy,at,'GRANT');
+      const next=copy(saved),previous=next.statuses[authorityId].payload,sequence=previous.sequence+1;
+      next.grants[grant.id]=envelope;
+      const validUntil=Math.min(at+saved.policy.offlineMaxAgeSeconds*1000,timestamp(issuerKey.expiresAt));
+      check(validUntil>at&&timestamp(decision.validUntil)>now(),'T3_EMPLOYEE_DOCUMENT_GRANT_MANAGER_DENIED');
+      next.statuses[authorityId]=signRecord({...previous,id:'status:'+randomUUID(),sequence,issuedAt:iso(at),
+        validUntil:iso(validUntil),entries:[...previous.entries,{grantId:grant.id,state:'ACTIVE',
+          effectiveAt:iso(at),evidenceRef:ctx.marker}].sort((a,b)=>a.grantId.localeCompare(b.grantId))},issuerSigner);
+      next.statusFloor[authorityId]=sequence;
+      documentGrantUnknown=true;
+      const receipt=await registry.commitSignedState(next,{expectedStateDigest:input.expectedRegistryDigest});
+      const observed=await readCompanyDocumentGrant(request,archive);
+      check(observed.recordState==='SIGNED_ACTIVE'&&observed.grantId===grant.id&&observed.statusSequence===sequence,
+        'T3_EMPLOYEE_DOCUMENT_GRANT_ORIGINAL_READBACK_UNKNOWN');
+      documentGrantUnknown=false;
+      return Object.freeze({...observed,kernelReceipt:receipt});
+    }finally{documentGrantBusy=false;}
+  }
+
   const corporateSeats=corporateSeatSource===null?null:createOriginalCorporateSeatOwner({
     registry,issuerSigner,proveManager,trustedOrganization:pinnedOrganization,clock,
     resolveEnrollment:reconstruct,readLicenseState:corporateSeatSource.read,
     installedTrust:corporateSeatSource.installedTrust});
   return Object.freeze({begin,complete,readEnrollment,cancelPending,
     issueTaskGrant,readTaskGrant,issueWorkspaceGrantSet,readWorkspaceGrantSet,
-    issueManagementGrantSet,readManagementGrantSet,readDelegatedTaskGrant,...(corporateSeats?{
+    issueManagementGrantSet,readManagementGrantSet,readDelegatedTaskGrant,
+    readCompanyDocumentPolicy,enableCompanyDocumentPolicy,readCompanyDocumentGrant,issueCompanyDocumentGrant,...(corporateSeats?{
       viewCorporateSeats:corporateSeats.view,changeCorporateSeat:corporateSeats.change,
       enableCorporateSeatPolicy:corporateSeats.enablePolicy,
       readCorporateSeatCommand:corporateSeats.readCommand}: {})});
