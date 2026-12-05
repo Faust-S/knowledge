@@ -134,7 +134,9 @@ describe("stable original Atlas material route without protected history",()=>{
   expect(await screen.findByText("Методики недоступны в текущей поставке T3. Сохранённые методики не загружены.")).toBeTruthy();
   expect(screen.queryByRole("button",{name:"Открыть методики"})).toBeNull();
   expect(screen.queryByText("В этой рабочей области ещё нет сохранённых методик.")).toBeNull();
-  fireEvent.click(screen.getByText("Материалы Atlas"));
+  const materialPanel=screen.getByRole("region",{name:"Материалы Atlas"});
+  expect(materialPanel.querySelector("details")).toBeNull();
+  expect(screen.getByRole("button",{name:"Выбрать расчёт из цепочки"})).toBeVisible();
   fireEvent.click(screen.getByRole("button",{name:"Выбрать расчёт из цепочки"}));
   await screen.findByText("Среди последних цепочек нет завершённых расчётов Atlas этой рабочей области.");
   expect(request).toHaveBeenCalledWith("listAtlasMaterialGraphs",{workspaceId:ws,contextEpoch:"1"});
