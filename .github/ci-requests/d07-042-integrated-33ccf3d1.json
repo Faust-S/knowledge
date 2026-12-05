@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 0.4.2 integrated performance and legal qualification",
+  "site": "33ccf3d1452da08eaa6441b605447d91ab1a5aea",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "bb7cc16419c84969fd21aa103c74db6d142b1b67",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "integrated-release-qualification",
+  "publish": false
+}
