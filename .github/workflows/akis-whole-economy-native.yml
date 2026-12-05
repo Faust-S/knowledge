@@ -1,4 +1,4 @@
-name: AKIS service quote and preparation recovery qualification
+name: AKIS competing providers and reserve capacity qualification
 on:
   push:
     branches: ['ci/once/akis-whole-economy-native/*']
@@ -28,7 +28,7 @@ jobs:
           from pathlib import Path
           path='.github/ci-requests/akis-whole-economy-native.json'
           parent=subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()
-          expected={'kind':'AKIS_WHOLE_ECONOMY_NATIVE_ONCE/1','prepared':parent,'source':'b8d9a57b51e3a798cfd7d77cc3c819995d59d958','scope':'service-price-regression-and-study-read-only'}
+          expected={'kind':'AKIS_WHOLE_ECONOMY_NATIVE_ONCE/1','prepared':parent,'source':'142a9cb1fbd43be6db5d9da8b16134f637f96974','scope':'supplier-competition-regression-and-study-read-only'}
           assert json.loads(Path(path).read_text(encoding='utf-8'))==expected
           assert os.environ['GITHUB_REF_NAME']=='ci/once/akis-whole-economy-native/'+parent
           assert subprocess.check_output(['git','diff','--name-status','HEAD^','HEAD'],text=True).splitlines()==['A\t'+path]
@@ -39,13 +39,13 @@ jobs:
           GH_TOKEN: ${{ secrets.DOMEN }}
         run: |
           test -n "$GH_TOKEN" || { echo SCIENCE_READ=UNAVAILABLE; exit 1; }
-          actual="$(gh api repos/Faust-S/iwxa/commits/b8d9a57b51e3a798cfd7d77cc3c819995d59d958 --jq '.sha' 2>/dev/null)" || { echo SCIENCE_READ=UNAVAILABLE; exit 1; }
-          test "$actual" = 'b8d9a57b51e3a798cfd7d77cc3c819995d59d958' || { echo SCIENCE_READ=PIN_MISMATCH; exit 1; }
+          actual="$(gh api repos/Faust-S/iwxa/commits/142a9cb1fbd43be6db5d9da8b16134f637f96974 --jq '.sha' 2>/dev/null)" || { echo SCIENCE_READ=UNAVAILABLE; exit 1; }
+          test "$actual" = '142a9cb1fbd43be6db5d9da8b16134f637f96974' || { echo SCIENCE_READ=PIN_MISMATCH; exit 1; }
           echo SCIENCE_READ=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa
-          ref: b8d9a57b51e3a798cfd7d77cc3c819995d59d958
+          ref: 142a9cb1fbd43be6db5d9da8b16134f637f96974
           token: ${{ secrets.DOMEN }}
           path: private-science
           persist-credentials: false
@@ -132,7 +132,7 @@ jobs:
           if __name__ == '__main__':
               raise SystemExit(main())
           PY
-          python "$RUNNER_TEMP/akis-native/guard.py" before 'b8d9a57b51e3a798cfd7d77cc3c819995d59d958' "$RUNNER_TEMP/akis-native/tracked-before.json"
+          python "$RUNNER_TEMP/akis-native/guard.py" before '142a9cb1fbd43be6db5d9da8b16134f637f96974' "$RUNNER_TEMP/akis-native/tracked-before.json"
       - name: Install original dependencies
         working-directory: private-science
         run: |
@@ -146,10 +146,10 @@ jobs:
           import hashlib,os,subprocess,sys,xml.etree.ElementTree as ET
           from pathlib import Path
           temp=Path(os.environ['RUNNER_TEMP'])/'akis-native'
-          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='b8d9a57b51e3a798cfd7d77cc3c819995d59d958'
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='142a9cb1fbd43be6db5d9da8b16134f637f96974'
           tests=sorted(Path('theory/synthesis').glob('test_whole_economy*.py'))
           print('TEST_FILES='+str(len(tests)),flush=True)
-          if len(tests)!=56:raise SystemExit(1)
+          if len(tests)!=57:raise SystemExit(1)
           xml=temp/'result.xml'
           plugin=temp/'akis_native_probe.py'
           plugin.write_text("""import hashlib, pathlib
@@ -193,7 +193,7 @@ jobs:
                   if test.find(kind) is not None:
                       token=hashlib.sha256((test.attrib.get('classname','')+'::'+test.attrib.get('name','')).encode()).hexdigest()[:16]
                       print('CASE_'+kind.upper()+'='+token,flush=True)
-          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','b8d9a57b51e3a798cfd7d77cc3c819995d59d958',str(temp/'tracked-before.json')]).returncode==0
+          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','142a9cb1fbd43be6db5d9da8b16134f637f96974',str(temp/'tracked-before.json')]).returncode==0
           print('TRACKED_SOURCE_UNCHANGED='+('PASS' if unchanged else 'FAIL'),flush=True)
           ok=p.returncode==0 and counts['tests']>0 and not any(counts[k] for k in ('failures','errors','skipped')) and unchanged
           print('NATIVE_REGRESSION='+('PASS' if ok else 'FAIL'),flush=True)
@@ -206,52 +206,50 @@ jobs:
           import contextlib,json,os,runpy,subprocess,sys,traceback
           from pathlib import Path
           temp=Path(os.environ['RUNNER_TEMP'])/'akis-native'
-          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='b8d9a57b51e3a798cfd7d77cc3c819995d59d958'
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='142a9cb1fbd43be6db5d9da8b16134f637f96974'
           sys.path.insert(0,str(Path.cwd()/'theory/synthesis'))
-          sys.argv=['whole_economy_service_price_study.py']
+          sys.argv=['whole_economy_supplier_competition.py']
           log=temp/'study.log'
           failure=None
           with log.open('w',encoding='utf-8') as out,contextlib.redirect_stdout(out),contextlib.redirect_stderr(out):
               try:
-                  runpy.run_path('theory/synthesis/whole_economy_service_price_study.py',run_name='__main__')
+                  runpy.run_path('theory/synthesis/whole_economy_supplier_competition.py',run_name='__main__')
               except Exception as exc:
                   kind=type(exc).__name__
                   if kind not in ('AssertionError','ValueError','TypeError','KeyError','AttributeError','NameError','IndexError','ImportError','ModuleNotFoundError','ZeroDivisionError','RuntimeError'):kind='Other'
                   positions=[]
                   for frame in traceback.extract_tb(exc.__traceback__):
                       name=Path(frame.filename).name
-                      if name in ('whole_economy_projection.py','whole_economy_service_price_study.py'):
+                      if name in ('whole_economy_projection.py','whole_economy_supplier_competition.py'):
                           positions.append(('MODEL' if name=='whole_economy_projection.py' else 'STUDY')+':'+str(frame.lineno))
                   failure=kind+' '+','.join(positions[-8:])
-          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','b8d9a57b51e3a798cfd7d77cc3c819995d59d958',str(temp/'tracked-before.json')]).returncode==0
+          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','142a9cb1fbd43be6db5d9da8b16134f637f96974',str(temp/'tracked-before.json')]).returncode==0
           print('TRACKED_SOURCE_UNCHANGED='+('PASS' if unchanged else 'FAIL'),flush=True)
           if failure is not None:
               print('STUDY_DIAG='+failure,flush=True)
           rows=[]
-          fields=set('regime mode result_minor delta_fixed_minor owner_deltas offered_prices reservation_minor settled_price_minor pilot_self pilot_mentor output_w output_p mentor_preparation_minor learner_preparation_minor'.split())
+          fields=set('regime mode result_minor delta_direct_minor owner_deltas output_p output_q pilot_self pilot_direct pilot_relay paid_direct_minor paid_relay_minor relay_preparation_minor learner_preparation_minor'.split())
           try:
               lines=log.read_text(encoding='utf-8').splitlines()
               for line in lines:
-                  if not line.startswith('SERVICE_PRICE_STUDY={'):continue
+                  if not line.startswith('SUPPLIER_COMPETITION_STUDY={'):continue
                   row=json.loads(line.split('=',1)[1])
                   assert set(row)==fields
-                  assert row['regime'] in ('LOW','TIE','HIGH','IMPOSSIBLE','SPARE','ABUNDANT','NO_ORDER','UNEXPECTED_ORDER','LATE_LOSS','PERMISSION_LOSS')
-                  assert row['mode'] in ('FIXED','SPOT','RESERVED')
-                  assert type(row['owner_deltas']) is dict and set(row['owner_deltas'])=={'G10','G11'}
+                  assert row['regime'] in ('DIRECT_CHEAPER','RELAY_CHEAPER','DIRECT_REFUSES','RELAY_REFUSES','BOTH_REFUSE','SELF_AVAILABLE','UNEXPECTED_DIRECT_LOSS','RISK_LOSS','RISK_NO_LOSS','NO_RELAY_MEASUREMENT')
+                  assert row['mode'] in ('DIRECT','RELAY','NETWORK')
+                  assert type(row['owner_deltas']) is dict and set(row['owner_deltas'])=={'G10','G11','G12'}
                   assert all(type(v) is int and abs(v)<10**15 for v in row['owner_deltas'].values())
                   assert all(type(v) is int and abs(v)<10**15 for k,v in row.items() if k not in ('regime','mode','owner_deltas'))
-                  assert sum(row['owner_deltas'].values())==row['delta_fixed_minor']
-                  assert row['offered_prices'] in range(1,9)
-                  assert row['pilot_self']+row['pilot_mentor'] in (0,1)
-                  assert row['settled_price_minor']==0 if not row['pilot_mentor'] else row['settled_price_minor'] in range(2000000,9000001,1000000)
+                  assert sum(row['owner_deltas'].values())==row['delta_direct_minor']
+                  assert row['pilot_self']+row['pilot_direct']+row['pilot_relay'] in (0,1)
                   rows.append(row)
-              ok=failure is None and unchanged and 'SERVICE_PRICE_STUDY=PASS' in lines and len(rows)==30 and len({(r['regime'],r['mode']) for r in rows})==30 and 'SERVICE_PRICE_PREFIX_CHECKS=33' in lines
+              ok=failure is None and unchanged and 'SUPPLIER_COMPETITION_STUDY=PASS' in lines and len(rows)==30 and len({(r['regime'],r['mode']) for r in rows})==30 and 'SUPPLIER_COMPETITION_PREFIX_CHECKS=69' in lines
               if ok:
-                  print('SERVICE_PRICE_PREFIX_CHECKS=33',flush=True)
-                  for row in rows:print('SERVICE_PRICE_STUDY='+json.dumps(row,sort_keys=True,separators=(',',':')),flush=True)
+                  print('SUPPLIER_COMPETITION_PREFIX_CHECKS=69',flush=True)
+                  for row in rows:print('SUPPLIER_COMPETITION_STUDY='+json.dumps(row,sort_keys=True,separators=(',',':')),flush=True)
           except (ValueError,TypeError,KeyError,AssertionError):ok=False
           print('STUDY_TRAJECTORIES='+str(len(rows)),flush=True)
-          print('SERVICE_PRICE_STUDY='+('PASS' if ok else 'FAIL'),flush=True)
+          print('SUPPLIER_COMPETITION_STUDY='+('PASS' if ok else 'FAIL'),flush=True)
           raise SystemExit(0 if ok else 1)
           PY
       - name: Remove temporary private checkout and diagnostics
