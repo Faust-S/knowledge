@@ -1,0 +1,70 @@
+name: Original addressed company document carrier source qualification
+on:
+  push:
+    branches: ['ci/once/admin06-company-document-carrier/3d10b93cadc2fc3cb787ee799bb6952c8c26f612']
+    paths: ['.github/ci-requests/admin06-company-document-carrier.json']
+permissions:
+  contents: read
+concurrency:
+  group: admin06-company-document-carrier
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify exact request
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Faust-S/knowledge
+          test "$GITHUB_REF" = refs/heads/ci/once/admin06-company-document-carrier/3d10b93cadc2fc3cb787ee799bb6952c8c26f612
+          test "$(git rev-parse HEAD^)" = 7da7085f78b7ca927daebb13311c3401090b74fb
+          python - <<'PY'
+          import json, subprocess
+          q=json.load(open(".github/ci-requests/admin06-company-document-carrier.json"))
+          assert q=={"nativeT3":"3d10b93cadc2fc3cb787ee799bb6952c8c26f612","publish":False}
+          changed=subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines()
+          assert set(changed)=={".github/workflows/admin06-company-document-carrier.yml",".github/ci-requests/admin06-company-document-carrier.json"}
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: '3d10b93cadc2fc3cb787ee799bb6952c8c26f612'
+          path: private-t3
+          token: ${{ secrets.T3 || secrets.DOMEN }}
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Exact original contracts, signatures, carrier and regressions
+        working-directory: private-t3
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 3d10b93cadc2fc3cb787ee799bb6952c8c26f612
+          private_log="$RUNNER_TEMP/admin06-document-source.log"
+          trap 'rm -f "$private_log"' EXIT
+          for file in interop/company-document-contract.mjs interop/organization-roles.mjs interop/runtime.mjs interop/workspace-result-carrier.mjs tests/company-document-contract.test.mjs tests/management-decision-receipt.test.mjs; do
+            node --check "$file" > "$private_log" 2>&1 || { echo ADMIN06_DOCUMENT_SYNTAX=FAIL; exit 1; }
+          done
+          echo ADMIN06_DOCUMENT_SYNTAX=PASS
+          set +e
+          node --test tests/company-document-contract.test.mjs tests/management-decision-receipt.test.mjs tests/management-task-inventory.test.mjs tests/reconciliation-native-access.test.mjs > "$private_log" 2>&1
+          outcome=$?
+          set -e
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$private_log" || true
+          python - "$private_log" <<'PY'
+          import re,sys
+          text=open(sys.argv[1],errors="replace").read()
+          for marker in ("separate document grant and existing native signed archive/ledger survive cold restart without duplicate signature","original Result DATA grant cannot send a document; revoked, foreign and stale document grants fail closed","existing policy without document field cannot authorize a material package"):
+              match=re.search(r"^(ok|not ok) \d+ - "+re.escape(marker)+r"$",text,re.M)
+              print("ADMIN06_DOCUMENT_CASE="+("PASS" if match and match[1]=="ok" else "FAIL"))
+          PY
+          test "$outcome" = 0
+          echo ADMIN06_DOCUMENT_SOURCE=PASS
+      # No closed sources, raw test logs, packages or artifacts are published.
