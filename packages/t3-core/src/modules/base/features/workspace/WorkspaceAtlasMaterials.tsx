@@ -110,8 +110,8 @@ export function WorkspaceAtlasMaterials({port,workspaceId,contextEpoch}:Props){
    setSaved(value);setUnknown(false);
   },!recover);
  }
- return <details className="border border-slate-700 rounded p-2 space-y-2 text-sm">
-  <summary>Материалы Atlas</summary>
+ const content=<>
+
   <p className="text-xs text-slate-300">Выберите сохранённый расчёт. Сохранится именно проверенная редакция, а не текущий план.</p>
   {reader&&graphReader&&<div className="flex flex-wrap gap-2" role="group" aria-label="Источник расчёта Atlas">
    <button type="button" className={button} aria-pressed={actualMode==="task"} disabled={busy||unknown} onClick={()=>switchMode("task")}>Из принятой задачи</button>
@@ -155,5 +155,14 @@ export function WorkspaceAtlasMaterials({port,workspaceId,contextEpoch}:Props){
   {unknown&&!error&&<p role="status" className="text-xs">Результат записи пока не подтверждён. Проверьте его по исходной квитанции.</p>}
   {busy&&<p role="status" className="text-xs">Проверяем исходную запись…</p>}
   {error&&<p role="alert" className="text-xs text-rose-300">{error}</p>}
- </details>;
+ </>;
+ // When protected methods are unavailable this is the only working
+ // material route. Keep its controls visible on initial and cold mount;
+ // do not require opening a nested disclosure to use the stable feature.
+ const frame="border border-slate-700 rounded p-2 space-y-2 text-sm";
+ return port.methodCatalogAvailable===false?
+  <section className={frame} aria-label="Материалы Atlas">
+   <h3 className="text-sm font-semibold">Материалы Atlas</h3>{content}
+  </section>:
+  <details className={frame}><summary>Материалы Atlas</summary>{content}</details>;
 }
