@@ -1,4 +1,4 @@
-name: AKIS reserve preparation agreement qualification
+name: AKIS reserve agreement targeted diagnosis
 on:
   push:
     branches: ['ci/once/akis-whole-economy-native/*']
@@ -28,7 +28,7 @@ jobs:
           from pathlib import Path
           path='.github/ci-requests/akis-whole-economy-native.json'
           parent=subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()
-          expected={'kind':'AKIS_WHOLE_ECONOMY_NATIVE_ONCE/1','prepared':parent,'source':'bcf39c1dc0db0b840b57d802d888c22e5c57de79','scope':'reserve-agreement-regression-and-study-read-only'}
+          expected={'kind':'AKIS_WHOLE_ECONOMY_NATIVE_ONCE/1','prepared':parent,'source':'bcf39c1dc0db0b840b57d802d888c22e5c57de79','scope':'reserve-agreement-targeted-diagnosis-read-only'}
           assert json.loads(Path(path).read_text(encoding='utf-8'))==expected
           assert os.environ['GITHUB_REF_NAME']=='ci/once/akis-whole-economy-native/'+parent
           assert subprocess.check_output(['git','diff','--name-status','HEAD^','HEAD'],text=True).splitlines()==['A\t'+path]
@@ -139,120 +139,63 @@ jobs:
           mkdir -p "$RUNNER_TEMP/akis-native"
           python -m pip install --disable-pip-version-check pytest==9.0.2 -r research/akis/qualitative_mesa/requirements.txt >"$RUNNER_TEMP/akis-native/install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
           python -c 'from importlib.metadata import version; assert version("mesa")=="3.5.2"; print("MESA_3_5_2=PASS")'
-      - name: Execute original financial regression
+      - name: Diagnose only declared reserve agreement comparison
         working-directory: private-science
         run: |
           python - <<'PY'
-          import hashlib,os,subprocess,sys,xml.etree.ElementTree as ET
-          from pathlib import Path
-          temp=Path(os.environ['RUNNER_TEMP'])/'akis-native'
-          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='bcf39c1dc0db0b840b57d802d888c22e5c57de79'
-          tests=sorted(Path('theory/synthesis').glob('test_whole_economy*.py'))
-          print('TEST_FILES='+str(len(tests)),flush=True)
-          if len(tests)!=59:raise SystemExit(1)
-          xml=temp/'result.xml'
-          plugin=temp/'akis_native_probe.py'
-          plugin.write_text("""import hashlib, pathlib
-          import pytest
-          @pytest.hookimpl(hookwrapper=True)
-          def pytest_runtest_makereport(item, call):
-              outcome=yield
-              report=outcome.get_result()
-              if not report.failed or call.excinfo is None:return
-              token=hashlib.sha256(item.nodeid.encode()).hexdigest()[:16]
-              entries=call.excinfo.traceback
-              typ=call.excinfo.type.__name__
-              if typ not in ('AssertionError','ValueError','TypeError','KeyError','AttributeError','NameError','IndexError','ImportError','ModuleNotFoundError','ZeroDivisionError','RuntimeError'):typ='Other'
-              lines=[]
-              for frame in entries:
-                  path=pathlib.Path(str(frame.path))
-                  name=path.name
-                  if name=='whole_economy_projection.py' or name.startswith('test_whole_economy'):
-                      label='MODEL' if name=='whole_economy_projection.py' else 'TEST'
-                      lines.append(label+':'+str(frame.lineno+1))
-              print('DIAG='+token+' '+typ+' '+','.join(lines[-8:]),flush=True)
-          """,encoding='utf-8')
-          env={**os.environ,'PYTHONPATH':str(temp)+os.pathsep+os.getcwd()+os.pathsep+os.environ.get('PYTHONPATH','')}
-          log=temp/'test.log'
-          with log.open('w',encoding='utf-8') as out:
-              p=subprocess.run([sys.executable,'-m','pytest','-q','-s','--tb=no','-p','no:cacheprovider','-p','akis_native_probe','--junitxml='+str(xml),*map(str,tests)],stdout=out,stderr=subprocess.STDOUT,env=env)
-          import re
-          for line in log.read_text(encoding='utf-8',errors='replace').splitlines():
-              for match in re.finditer(r'DIAG=[0-9a-f]{16} (?:AssertionError|ValueError|TypeError|KeyError|AttributeError|NameError|IndexError|ImportError|ModuleNotFoundError|ZeroDivisionError|RuntimeError|Other) (?:(?:MODEL|TEST):[0-9]+,?)*',line):
-                  print(match.group(0),flush=True)
-          if not xml.is_file():
-              print('NATIVE_REGRESSION=NO_REPORT',flush=True)
-              raise SystemExit(1)
-          root=ET.parse(xml).getroot()
-          suites=[root] if root.tag=='testsuite' else list(root.findall('testsuite'))
-          counts={k:sum(int(s.attrib.get(k,'0')) for s in suites) for k in ('tests','failures','errors','skipped')}
-          for k,v in counts.items():print('NATIVE_'+k.upper()+'='+str(v),flush=True)
-          print('NATIVE_PASSED='+str(counts['tests']-counts['failures']-counts['errors']-counts['skipped']),flush=True)
-          for test in root.iter('testcase'):
-              for kind in ('failure','error','skipped'):
-                  if test.find(kind) is not None:
-                      token=hashlib.sha256((test.attrib.get('classname','')+'::'+test.attrib.get('name','')).encode()).hexdigest()[:16]
-                      print('CASE_'+kind.upper()+'='+token,flush=True)
-          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','bcf39c1dc0db0b840b57d802d888c22e5c57de79',str(temp/'tracked-before.json')]).returncode==0
-          print('TRACKED_SOURCE_UNCHANGED='+('PASS' if unchanged else 'FAIL'),flush=True)
-          ok=p.returncode==0 and counts['tests']>0 and not any(counts[k] for k in ('failures','errors','skipped')) and unchanged
-          print('NATIVE_REGRESSION='+('PASS' if ok else 'FAIL'),flush=True)
-          raise SystemExit(0 if ok else 1)
-          PY
-      - name: Execute connected growth study on original financial functions
-        working-directory: private-science
-        run: |
-          python - <<'PY'
-          import contextlib,json,os,runpy,subprocess,sys,traceback
+          import contextlib,json,os,sys,traceback,subprocess
+          from fractions import Fraction
           from pathlib import Path
           temp=Path(os.environ['RUNNER_TEMP'])/'akis-native'
           assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='bcf39c1dc0db0b840b57d802d888c22e5c57de79'
           sys.path.insert(0,str(Path.cwd()/'theory/synthesis'))
-          sys.argv=['whole_economy_reserve_agreement_study.py']
-          log=temp/'study.log'
           failure=None
-          with log.open('w',encoding='utf-8') as out,contextlib.redirect_stdout(out),contextlib.redirect_stderr(out):
+          result=[]
+          def n(x):
+              q=Fraction(x)
+              assert abs(q.numerator)<10**15 and 0<q.denominator<10**9
+              return [q.numerator,q.denominator]
+          reasons=('AGREEMENT_UNAUTHORIZED','PARTY_UNAVAILABLE','BENEFICIARY_UNRELATED','PAYER_OWN_FUNDS_INSUFFICIENT','OWN_FUNDS_INSUFFICIENT','PREPARATION_UNAVAILABLE','NO_DISCOVERED_PREPARATION','FORECAST_CONTINUATION_UNQUALIFIED','OUTSIDE_OPTION_PREFERRED','OWNER_REFUSAL_OR_NO_GAIN','NO_STRICT_JOINT_GAIN','ACCEPTABLE','SELECTED','NO_DISCOVERED_PACKAGE','NO_PREFERRED_PACKAGE','PACKAGE_PREFERRED')
+          with (temp/'diag.log').open('w',encoding='utf-8') as out,contextlib.redirect_stdout(out),contextlib.redirect_stderr(out):
               try:
-                  runpy.run_path('theory/synthesis/whole_economy_reserve_agreement_study.py',run_name='__main__')
+                  import whole_economy_projection as model
+                  import whole_economy_reserve_agreement_study as study
+                  for regime in ('P01_NORMAL','P01_LOSS'):
+                      x=study.project(study.case(regime,'UNFUNDED'),model.originals())
+                      z=study.project(study.case(regime,'AGREEMENT'),model.originals())
+                      book=z['months'][6];decision=book['development_decision'];audit=decision.get('preparation_agreements',{})
+                      rows=[]
+                      for row in audit.get('offers',[]):
+                          assert row['agreement'] in ('low','middle','high')
+                          rows.append(dict(agreement=row['agreement'],reason=row['reason'] if row['reason'] in reasons else 'OTHER',price=n(row['price_minor']),
+                              gains={o:n(row['owner_gains'][o]) for o in ('G10','G11','G12')} if 'owner_gains' in row else {},
+                              surplus={o:n(row['surplus'][o]) for o in ('G10','G11','G12')} if 'surplus' in row else {},
+                              consent={o:int(row['responses'].get(o)=='ACCEPT') for o in ('G11','G12')} if 'responses' in row else {}))
+                      standalone=[dict(reason=r['reason'] if r['reason'] in reasons else 'OTHER',
+                          gains={o:n(r['owner_gains'][o]) for o in ('G10','G11','G12')} if 'owner_gains' in r else {},
+                          invests={o:n(r['investments'][o]) for o in ('G10','G11','G12')} if 'investments' in r else {}) for r in decision.get('offers',[])]
+                      assert len(rows)<=3 and len(standalone)<=32
+                      result.append(dict(regime=regime,paid=n(z['preparation_agreements']['paid_minor']),
+                          prepared=int('skill-relay' in z['evolution']['prepared_routes']),q=n(z['accepted_products']['Q']),
+                          funds={o:n(book['development_funds'][o]) for o in ('G10','G11','G12')},
+                          gains={o:n(z['owner_result'][o]-x['owner_result'][o]) for o in ('G10','G11','G12')},
+                          audit_present=int(bool(audit)),decision_reason=decision['reason'] if decision['reason'] in reasons else 'OTHER',
+                          standalone=standalone,offers=rows))
               except Exception as exc:
-                  kind=type(exc).__name__
-                  if kind not in ('AssertionError','ValueError','TypeError','KeyError','AttributeError','NameError','IndexError','ImportError','ModuleNotFoundError','ZeroDivisionError','RuntimeError'):kind='Other'
+                  typ=type(exc).__name__
+                  if typ not in ('AssertionError','ValueError','KeyError','TypeError','RuntimeError','ImportError','NameError','AttributeError','IndexError','ZeroDivisionError'):typ='Other'
                   positions=[]
-                  for frame in traceback.extract_tb(exc.__traceback__):
-                      name=Path(frame.filename).name
-                      if name in ('whole_economy_projection.py','whole_economy_reserve_agreement_study.py'):
-                          positions.append(('MODEL' if name=='whole_economy_projection.py' else 'STUDY')+':'+str(frame.lineno))
-                  failure=kind+' '+','.join(positions[-8:])
+                  for f in traceback.extract_tb(exc.__traceback__):
+                      if Path(f.filename).name in ('whole_economy_projection.py','whole_economy_reserve_agreement_study.py'):
+                          positions.append(('MODEL' if Path(f.filename).name=='whole_economy_projection.py' else 'STUDY')+':'+str(f.lineno))
+                  failure=typ+' '+','.join(positions[-8:])
           unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','bcf39c1dc0db0b840b57d802d888c22e5c57de79',str(temp/'tracked-before.json')]).returncode==0
           print('TRACKED_SOURCE_UNCHANGED='+('PASS' if unchanged else 'FAIL'),flush=True)
-          if failure is not None:
-              print('STUDY_DIAG='+failure,flush=True)
-          rows=[]
-          fields=set('regime mode result_minor delta_unfunded_minor owner_deltas paid_minor relay_preparation_minor output_p output_q pilot_direct pilot_relay'.split())
-          try:
-              lines=log.read_text(encoding='utf-8').splitlines()
-              for line in lines:
-                  if not line.startswith('RESERVE_AGREEMENT_STUDY={'):continue
-                  row=json.loads(line.split('=',1)[1])
-                  assert set(row)==fields
-                  assert row['regime'] in ('P01_NORMAL','P01_LOSS','P25_NORMAL','P25_LOSS','COMMON_ONLY','LOW_FEE','HIGH_FEE','REVOKED','NO_EVIDENCE','NO_RISK')
-                  assert row['mode'] in ('UNFUNDED','AGREEMENT')
-                  assert type(row['owner_deltas']) is dict and set(row['owner_deltas'])=={'G10','G11','G12'}
-                  assert all(type(v) is int and abs(v)<10**15 for v in row['owner_deltas'].values())
-                  assert all(type(v) is int and abs(v)<10**15 for k,v in row.items() if k not in ('regime','mode','owner_deltas'))
-                  assert sum(row['owner_deltas'].values())==row['delta_unfunded_minor']
-                  assert row['paid_minor'] in (0,250000)
-                  assert row['relay_preparation_minor'] in (0,200000)
-                  assert row['pilot_direct']+row['pilot_relay'] in (0,1)
-                  rows.append(row)
-              ok=failure is None and unchanged and 'RESERVE_AGREEMENT_STUDY=PASS' in lines and len(rows)==20 and len({(r['regime'],r['mode']) for r in rows})==20 and 'RESERVE_AGREEMENT_PREFIX_CHECKS=110' in lines
-              if ok:
-                  print('RESERVE_AGREEMENT_PREFIX_CHECKS=110',flush=True)
-                  for row in rows:print('RESERVE_AGREEMENT_STUDY='+json.dumps(row,sort_keys=True,separators=(',',':')),flush=True)
-          except (ValueError,TypeError,KeyError,AssertionError):ok=False
-          print('STUDY_TRAJECTORIES='+str(len(rows)),flush=True)
-          print('RESERVE_AGREEMENT_STUDY='+('PASS' if ok else 'FAIL'),flush=True)
-          raise SystemExit(0 if ok else 1)
+          if failure:print('TARGETED_DIAG='+failure,flush=True)
+          if not failure and unchanged and len(result)==2:
+              for row in result:print('AGREEMENT_DIAG='+json.dumps(row,sort_keys=True,separators=(',',':')),flush=True)
+              print('TARGETED_DIAG=PASS',flush=True)
+          else:raise SystemExit(1)
           PY
       - name: Remove temporary private checkout and diagnostics
         if: always()
