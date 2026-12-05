@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from "react";
-import type {WorkspaceMethodRoutePort,AtlasAcceptedMaterialRef,AtlasGraphMaterialRef,AtlasMaterialGraph,AtlasMaterialSelection,AtlasMaterialPreview,AtlasMaterialReceipt,AtlasMaterialDraftReceipt} from "../../../../t3/workspace-method-route-port.mjs";
+import type {WorkspaceMethodRoutePort,AtlasAcceptedMaterialRef,AtlasGraphMaterialRef,AtlasMaterialGraph,AtlasMaterialSelection,AtlasMaterialPreview,AtlasMaterialReceipt,AtlasMaterialDraftReceipt,AtlasSavedMaterialPage} from "../../../../t3/workspace-method-route-port.mjs";
 
 const button="min-h-[44px] px-3 py-1.5 rounded border border-slate-700 text-xs";
 const field="block w-full bg-slate-950 border border-slate-700 rounded px-2 min-h-[44px]";
@@ -11,7 +11,8 @@ const fail=()=>{throw Error("T3_ATLAS_MATERIAL_READBACK_CHANGED");};
 export function WorkspaceAtlasMaterials({port,workspaceId,contextEpoch}:Props){
  const [tasks,setTasks]=useState<readonly Task[]|null>(null),[task,setTask]=useState("");
  const [materials,setMaterials]=useState<readonly AtlasAcceptedMaterialRef[]|null>(null),[receipt,setReceipt]=useState("");
- const [mode,setMode]=useState<"task"|"graph">("task");
+ const [mode,setMode]=useState<"task"|"graph"|"saved">(()=>port.atlasSavedMaterials?"saved":"task");
+ const [savedPage,setSavedPage]=useState<AtlasSavedMaterialPage|null>(null),[savedId,setSavedId]=useState("");
  const [graphs,setGraphs]=useState<readonly AtlasMaterialGraph[]|null>(null),[execution,setExecution]=useState("");
  const [graphMaterials,setGraphMaterials]=useState<readonly AtlasGraphMaterialRef[]|null>(null),[node,setNode]=useState("");
  const [preview,setPreview]=useState<AtlasMaterialPreview|null>(null),[saved,setSaved]=useState<AtlasMaterialReceipt|null>(null);
@@ -22,17 +23,18 @@ export function WorkspaceAtlasMaterials({port,workspaceId,contextEpoch}:Props){
  useEffect(()=>{
   live.current={port,workspaceId,contextEpoch};
   epoch.current++;flight.current=false;setBusy(false);setTasks(null);setTask("");setMaterials(null);
-  setMode("task");setGraphs(null);setExecution("");setGraphMaterials(null);setNode("");
+  setMode(port.atlasSavedMaterials?"saved":"task");setSavedPage(null);setSavedId("");setGraphs(null);setExecution("");setGraphMaterials(null);setNode("");
   setReceipt("");setPreview(null);setSaved(null);setDraftState(null);setUnknown(false);setError("");
   return()=>{epoch.current++;flight.current=false;live.current=null;};
  },[port,workspaceId,contextEpoch]);
- const scope={workspaceId,contextEpoch},reader=port.atlasTaskMaterials,graphReader=port.atlasGraphMaterials,writer=port.atlasMaterials;
- if((!reader&&!graphReader)||!writer)return null;
- const actualMode=reader&&mode==="task"?"task":"graph";
+ const scope={workspaceId,contextEpoch},reader=port.atlasTaskMaterials,graphReader=port.atlasGraphMaterials,savedReader=port.atlasSavedMaterials,writer=port.atlasMaterials;
+ if((!reader&&!graphReader&&!savedReader)||!writer)return null;
+ const actualMode=mode==="saved"&&savedReader?"saved":mode==="task"&&reader?"task":mode==="graph"&&graphReader?"graph":savedReader?"saved":reader?"task":"graph";
  const selected=actualMode==="task"?materials?.find(row=>row.receiptId===receipt):undefined;
  const selectedGraph=actualMode==="graph"?graphMaterials?.find(row=>row.nodeId===node):undefined;
+ const selectedSaved=actualMode==="saved"?savedPage?.materials.find(row=>row.source.objectId===savedId)?.source:undefined;
  const input:AtlasMaterialSelection|undefined=selected?{...scope,acceptedSource:selected}:
-  selectedGraph?{...scope,graphSource:selectedGraph}:undefined;
+  selectedGraph?{...scope,graphSource:selectedGraph}:selectedSaved?{...scope,savedSource:selectedSaved}:undefined;
  async function run(action:(current:()=>boolean)=>Promise<void>,mayWrite=false){
   if(flight.current||!live.current)return;
   flight.current=true;const serial=++epoch.current;
@@ -42,7 +44,7 @@ export function WorkspaceAtlasMaterials({port,workspaceId,contextEpoch}:Props){
   try{await action(current);}
   catch{if(current()){
    if(mayWrite){setUnknown(true);setError("Сохранение не подтверждено. Проверьте исходную запись, не повторяйте сохранение.");}
-   else setError("Не удалось проверить расчёт Atlas. Проверьте подключение и выбранную задачу.");
+   else setError("Не удалось проверить расчёт Atlas. Проверьте подключение, обновите список и выберите расчёт снова.");
   }}
   finally{if(current()){flight.current=false;setBusy(false);}}
  }
@@ -63,9 +65,9 @@ export function WorkspaceAtlasMaterials({port,workspaceId,contextEpoch}:Props){
    setMaterials(value.materials);
   });
  }
- function switchMode(next:"task"|"graph"){
+ function switchMode(next:"task"|"graph"|"saved"){
   if(flight.current||unknown)return;
-  clearSelection();setTask("");setMaterials(null);setExecution("");setGraphMaterials(null);setNode("");setMode(next);setError("");
+  clearSelection();setTask("");setMaterials(null);setExecution("");setGraphMaterials(null);setNode("");setSavedId("");setSavedPage(null);setMode(next);setError("");
  }
  function loadGraphs(){return run(async current=>{
   const value=await graphReader!.listAtlasMaterialGraphs(scope);
@@ -86,6 +88,27 @@ export function WorkspaceAtlasMaterials({port,workspaceId,contextEpoch}:Props){
    setGraphMaterials(value.materials);
   });
  }
+ function loadSaved(offset=0){
+  if(!savedReader||offset>0&&!savedPage)return;
+  void run(async current=>{
+   const value=await savedReader.listAtlasSavedMaterials({...scope,offset,...(offset>0?{expectedCatalogDigest:savedPage!.catalogDigest}:{})});
+   if(!current())return;
+   if(value.workspaceId!==workspaceId||value.offset!==offset||!Number.isSafeInteger(value.total)||value.total<offset||
+    !hex.test(value.catalogDigest)||offset>0&&value.catalogDigest!==savedPage!.catalogDigest||
+    !Array.isArray(value.materials)||value.materials.length!==Math.min(50,value.total-offset)||
+    new Set(value.materials.map(row=>row.source.objectId)).size!==value.materials.length||
+    value.materials.some(row=>!/^atlas-material:[a-f0-9]{64}$/.test(row.source?.objectId)||
+     !/^TRR-[A-Za-z0-9_-]{1,100}$/.test(row.source.receiptId)||!hex.test(row.source.sha256)||
+     typeof row.title!=="string"||!row.title.trim()||row.title.length>240||
+     !Number.isFinite(Date.parse(row.savedAt))))fail();
+   setSavedPage(value);setSavedId("");clearSelection();
+  });
+ }
+ function verifySaved(value:AtlasMaterialReceipt,expected:AtlasMaterialPreview){
+  if(value.state!=="SAVED"||value.workspaceId!==workspaceId||value.objectId!==expected.objectId||
+   value.originalKernelReadback!==true||value.revision!==1||value.receiptId!==expected.receiptId||
+   value.sha256!==expected.sha256||value.currentPlanClaimed!==false)fail();
+ }
  function inspect(){
   if(!input)return;
   void run(async current=>{
@@ -93,9 +116,15 @@ export function WorkspaceAtlasMaterials({port,workspaceId,contextEpoch}:Props){
    if(!current())return;
    if(value.workspaceId!==workspaceId||!/^TRR-[A-Za-z0-9_-]{1,100}$/.test(value.receiptId)||!hex.test(value.sha256)||
     (selected&&(value.receiptId!==selected.receiptId||value.sha256!==selected.sha256))||
+    (selectedSaved&&(value.objectId!==selectedSaved.objectId||value.receiptId!==selectedSaved.receiptId||
+     value.sha256!==selectedSaved.sha256||value.state!=="ALREADY_SAVED"||value.requiresConfirmation!==false))||
     value.currentPlanClaimed!==false||!hex.test(value.candidateDigest)||!value.objectId||
     !["READY_TO_SAVE","ALREADY_SAVED","OUTCOME_UNKNOWN"].includes(value.state))fail();
-   setPreview(value);setSaved(null);setUnknown(value.state==="OUTCOME_UNKNOWN");
+   if(selectedSaved){
+    const existing=await writer!.recoverAtlasMaterial(input);
+    if(!current())return;
+    verifySaved(existing,value);setPreview(value);setSaved(existing);setUnknown(false);
+   }else{setPreview(value);setSaved(null);setUnknown(value.state==="OUTCOME_UNKNOWN");}
   });
  }
  function save(recover:boolean){
@@ -106,8 +135,7 @@ export function WorkspaceAtlasMaterials({port,workspaceId,contextEpoch}:Props){
    if(!current())return;
    if(value.workspaceId!==workspaceId||value.objectId!==preview.objectId)fail();
    if(value.state==="OUTCOME_UNKNOWN"){setUnknown(true);return;}
-   if(value.state!=="SAVED"||value.originalKernelReadback!==true||value.revision!==1||
-    value.receiptId!==preview.receiptId||value.sha256!==preview.sha256||value.currentPlanClaimed!==false)fail();
+   verifySaved(value,preview);
    setSaved(value);setUnknown(false);
   },!recover);
  }
@@ -136,10 +164,29 @@ export function WorkspaceAtlasMaterials({port,workspaceId,contextEpoch}:Props){
  const content=<>
 
   <p className="text-xs text-slate-300">Выберите сохранённый расчёт. Сохранится именно проверенная редакция, а не текущий план.</p>
-  {reader&&graphReader&&<div className="flex flex-wrap gap-2" role="group" aria-label="Источник расчёта Atlas">
-   <button type="button" className={button} aria-pressed={actualMode==="task"} disabled={busy||unknown} onClick={()=>switchMode("task")}>Из принятой задачи</button>
-   <button type="button" className={button} aria-pressed={actualMode==="graph"} disabled={busy||unknown} onClick={()=>switchMode("graph")}>Из цепочки</button>
+  {((reader&&graphReader)||(savedReader&&(reader||graphReader)))&&<div className="flex flex-wrap gap-2" role="group" aria-label="Источник расчёта Atlas">
+   {savedReader&&<button type="button" className={button} aria-pressed={actualMode==="saved"} disabled={busy||unknown} onClick={()=>switchMode("saved")}>Сохранённые материалы</button>}
+   {reader&&<button type="button" className={button} aria-pressed={actualMode==="task"} disabled={busy||unknown} onClick={()=>switchMode("task")}>Из принятой задачи</button>}
+   {graphReader&&<button type="button" className={button} aria-pressed={actualMode==="graph"} disabled={busy||unknown} onClick={()=>switchMode("graph")}>Из цепочки</button>}
   </div>}
+  {actualMode==="saved"&&savedReader&&<>
+   <p className="text-xs text-slate-300">Откройте материал из журнала этой Workspace. Искать исходную задачу или цепочку не нужно.</p>
+   <button type="button" className={button} disabled={busy||unknown} onClick={()=>loadSaved()}>{savedPage?"Обновить материалы":"Открыть сохранённые материалы"}</button>
+   {savedPage?.total===0&&<p role="status">Сохранённых расчётов Atlas пока нет. Добавьте расчёт из принятой задачи или цепочки.</p>}
+   {!!savedPage?.materials.length&&<>
+    <p className="text-xs" role="status">Материалы {savedPage.offset+1}–{savedPage.offset+savedPage.materials.length} из {savedPage.total}</p>
+    <label className="block text-xs">Сохранённый материал Atlas
+     <select className={field} value={savedId} disabled={busy||unknown} onChange={e=>{clearSelection();setSavedId(e.target.value);}}>
+      <option value="">Выберите материал</option>
+      {savedPage.materials.map(row=><option key={row.source.objectId} value={row.source.objectId}>{row.title} · {new Date(row.savedAt).toLocaleString("ru-RU")} · {row.source.receiptId}</option>)}
+     </select>
+    </label>
+    {savedPage.total>50&&<div className="flex flex-wrap gap-2">
+     <button type="button" className={button} disabled={busy||unknown||savedPage.offset===0} onClick={()=>loadSaved(savedPage.offset-50)}>Предыдущая страница</button>
+     <button type="button" className={button} disabled={busy||unknown||savedPage.offset+50>=savedPage.total} onClick={()=>loadSaved(savedPage.offset+50)}>Следующая страница</button>
+    </div>}
+   </>}
+  </>}
   {actualMode==="task"&&reader&&<>
   <button type="button" className={button} disabled={busy||unknown} onClick={()=>void load()}>{tasks?"Обновить принятые задачи":"Выбрать расчёт из задачи"}</button>
   {tasks&&tasks.length===0&&<p role="status">Принятых задач пока нет.</p>}
@@ -167,7 +214,7 @@ export function WorkspaceAtlasMaterials({port,workspaceId,contextEpoch}:Props){
      <option value="">Выберите шаг</option>{graphMaterials.map(row=><option key={row.nodeId} value={row.nodeId}>{row.nodeId}</option>)}
     </select></label>}
   </>}
-  {input&&!saved&&!unknown&&<button type="button" className={button} disabled={busy} onClick={inspect}>Проверить исходный расчёт</button>}
+  {input&&!saved&&!unknown&&<button type="button" className={button} disabled={busy} onClick={inspect}>{selectedSaved?"Открыть материал":"Проверить исходный расчёт"}</button>}
   {preview&&<div className="border border-slate-700 rounded p-2 space-y-2">
    <strong>{preview.title}</strong><p>Редакция Atlas: {preview.atlasRevision}</p>
    <p className="text-xs break-all">Квитанция: {preview.receiptId}</p>
