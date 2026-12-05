@@ -4,11 +4,13 @@ import type { WorkspaceProfileId } from "../../../../config/domain-config";
 import type { WorkspaceProfileDefinition } from "../../../../profiles/definition";
 import type { WorkspaceCatalogController } from "./useWorkspaceCatalog";
 import { WorkspaceCard } from "./WorkspaceCard";
+import { useMobileAgentPresentation } from "../../../../workspace-host/shell/DomainShellProvider";
 import { CreateWorkspaceDialog } from "./CreateWorkspaceDialog";
 import { CatalogErrorNotice } from "./CatalogErrorNotice";
 import {
   compareWorkspaceDatesDesc,
   compareWorkspaceIds,
+  mobileWorkspaceTitle,
 } from "./workspace-format";
 
 export interface WorkspacesViewProps {
@@ -38,6 +40,7 @@ export function WorkspacesView({
   onExportWorkspace,
   onOpenImport,
 }: WorkspacesViewProps) {
+  const mobile = useMobileAgentPresentation();
   const [query, setQuery] = useState("");
   const [profileFilter, setProfileFilter] = useState<ProfileFilter>("all");
   const [modeFilter, setModeFilter] = useState<ModeFilter>("all");
@@ -57,7 +60,8 @@ export function WorkspacesView({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     let out = catalog.items.filter((i) =>
-      !q || i.workspace.workspace_id.toLowerCase().includes(q),
+      !q || i.workspace.workspace_id.toLowerCase().includes(q) ||
+        (mobile && mobileWorkspaceTitle(i.workspace.workspace_id).toLowerCase().includes(q)),
     );
     if (profileFilter === "current") {
       out = out.filter((i) => i.workspace.profile === activeProfileId);
@@ -80,7 +84,7 @@ export function WorkspacesView({
       const d = compareWorkspaceDatesDesc(a.workspace.updated_at, b.workspace.updated_at);
       return d !== 0 ? d : compareWorkspaceIds(a.workspace.workspace_id, b.workspace.workspace_id);
     });
-  }, [catalog.items, query, profileFilter, modeFilter, sort, activeProfileId]);
+  }, [catalog.items, query, profileFilter, modeFilter, sort, activeProfileId, mobile]);
 
   const cancelCreateDialog = () => {
     setDialogOpen(false);
@@ -109,12 +113,18 @@ export function WorkspacesView({
   const blockingError = catalog.status === "error" && !hasItems;
   const inlineError = catalog.status === "error" && hasItems;
 
+  if (mobile && dialogOpen) return (
+    <div className="space-y-4" data-testid="workspaces-view">
+      <CreateWorkspaceDialog inline open={dialogOpen} profileLabel={profileDefinition.label}
+        disabled={!canCreate} onCancel={cancelCreateDialog} onCreate={createAndOpenWorkspace} />
+    </div>
+  );
+
   return (
     <div className="space-y-4" data-testid="workspaces-view">
       <header className="space-y-1">
         <p className="text-sm text-slate-300">
-          Каталог рабочих областей текущего домена. Поиск и фильтры работают
-          локально по уже загруженному списку.
+          {mobile ? "Откройте область, чтобы продолжить работу с материалами и задачами." : "Каталог рабочих областей текущего домена. Поиск и фильтры работают локально по уже загруженному списку."}
         </p>
         <p
           className="text-xs text-slate-500"
@@ -135,6 +145,9 @@ export function WorkspacesView({
       </header>
 
 
+      {mobile && canCreate && <button type="button" ref={openBtnRef} onClick={() => setDialogOpen(true)} data-testid="new-workspace-toggle" className="w-full min-h-[44px] rounded bg-emerald-800 text-sm font-medium">Новая рабочая область</button>}
+      {mobile && canImport && hasItems && <button type="button" className="w-full min-h-[44px] rounded bg-slate-800 text-sm"
+        onClick={onOpenImport} data-testid="mobile-workspaces-exchange">Обмен материалами</button>}
       <div className="flex flex-wrap gap-2 items-center">
         <input
           type="search"
@@ -143,10 +156,11 @@ export function WorkspacesView({
           onKeyDown={(e) => {
             if (e.key === "Enter") e.preventDefault();
           }}
-          placeholder="Найти по идентификатору"
+          placeholder={mobile ? "Найти область" : "Найти по идентификатору"}
           aria-label="Поиск рабочих областей по идентификатору"
           className="px-2 py-1.5 text-sm bg-slate-900 border border-slate-800 rounded min-h-[44px] flex-1 min-w-[160px]"
         />
+        {mobile ? <details className="agent-workspace-filters w-full"><summary>Фильтры и сортировка</summary><div>
         <select
           aria-label="Фильтр по профилю"
           value={profileFilter}
@@ -177,6 +191,40 @@ export function WorkspacesView({
           <option value="created">Сначала созданные недавно</option>
           <option value="id">По идентификатору</option>
         </select>
+
+        </div></details> : <>
+        <select
+          aria-label="Фильтр по профилю"
+          value={profileFilter}
+          onChange={(e) => setProfileFilter(e.target.value as ProfileFilter)}
+          className="px-2 py-1.5 text-sm bg-slate-900 border border-slate-800 rounded min-h-[44px]"
+        >
+          <option value="all">Все профили</option>
+          <option value="current">Текущий профиль</option>
+          <option value="others">Другие профили</option>
+        </select>
+        <select
+          aria-label="Режим доступа"
+          value={modeFilter}
+          onChange={(e) => setModeFilter(e.target.value as ModeFilter)}
+          className="px-2 py-1.5 text-sm bg-slate-900 border border-slate-800 rounded min-h-[44px]"
+        >
+          <option value="all">Любой режим</option>
+          <option value="writable">Доступно для изменений</option>
+          <option value="readonly">Только чтение</option>
+        </select>
+        <select
+          aria-label="Сортировка"
+          value={sort}
+          onChange={(e) => setSort(e.target.value as SortMode)}
+          className="px-2 py-1.5 text-sm bg-slate-900 border border-slate-800 rounded min-h-[44px]"
+        >
+          <option value="updated">Недавно обновлённые</option>
+          <option value="created">Сначала созданные недавно</option>
+          <option value="id">По идентификатору</option>
+        </select>
+
+        </>}
         <button
           type="button"
           onClick={() => void catalog.refresh()}
@@ -187,7 +235,7 @@ export function WorkspacesView({
         >
           {refreshing ? "Обновление…" : "Обновить"}
         </button>
-        {canCreate && (
+        {!mobile && canCreate && (
           <button
             ref={openBtnRef}
             type="button"
@@ -227,6 +275,7 @@ export function WorkspacesView({
       ) : !hasItems ? (
         <EmptyCatalog
           canCreate={canCreate}
+          showCreateAction={!mobile}
           canImport={canImport}
           onCreate={() => setDialogOpen(true)}
           onImport={onOpenImport}
@@ -278,11 +327,13 @@ export function WorkspacesView({
 
 function EmptyCatalog({
   canCreate,
+  showCreateAction = true,
   canImport,
   onCreate,
   onImport,
 }: {
   canCreate: boolean;
+  showCreateAction?: boolean;
   canImport: boolean;
   onCreate: () => void;
   onImport: () => void;
@@ -304,7 +355,7 @@ function EmptyCatalog({
         </p>
       ) : (
         <div className="flex flex-wrap gap-2">
-          {canCreate && (
+          {canCreate && showCreateAction && (
             <button
               type="button"
               onClick={onCreate}

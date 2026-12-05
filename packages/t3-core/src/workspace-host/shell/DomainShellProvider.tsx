@@ -270,3 +270,10 @@ export function useDomainShellContextInternal(): DomainShellContextValue {
 }
 
 export { Ctx as DomainShellInternalContext };
+
+/** Presentation only. A normal web domain retains its original shell. */
+export function useMobileAgentPresentation(): boolean {
+  const ctx = useContext(Ctx);
+  return ctx?.domain.domain_id === "iwxa.personal-agent" &&
+    ctx.domain.origin === "https://localhost" && ctx.brand.home_path === "/";
+}

@@ -10,7 +10,9 @@ import {
   compareWorkspaceIds,
   formatWorkspaceDate,
   maxUpdatedAt,
+  mobileWorkspaceTitle,
 } from "../workspaces/workspace-format";
+import { useMobileAgentPresentation } from "../../../../workspace-host/shell/DomainShellProvider";
 
 export interface OverviewViewProps {
   catalog: WorkspaceCatalogController;
@@ -35,6 +37,7 @@ export function OverviewView({
   onOpenImport,
   onOpenExport,
 }: OverviewViewProps) {
+  const mobile = useMobileAgentPresentation();
   const [dialogOpen, setDialogOpen] = useState(false);
   const openBtnRef = useRef<HTMLButtonElement | null>(null);
 
@@ -91,14 +94,15 @@ export function OverviewView({
 
   return (
     <div className="space-y-6" data-testid="overview-view" data-t2-ui="overview">
-      <header data-t2-ui="section-heading" className="space-y-2">
+      {!mobile && <header data-t2-ui="section-heading" className="space-y-2">
         <h3 className="text-base font-medium text-slate-100">{profileDefinition.label}</h3>
         <p className="text-sm text-slate-300">{profileDefinition.description}</p>
         <p className="text-xs text-slate-500">
           Рабочие данные находятся в локальном пространстве домена и передаются
           между совместимыми сервисами через пакеты IWXA.
         </p>
-      </header>
+      </header>}
+      {mobile && <p className="text-sm text-slate-300">Продолжите работу в сохранённой области или создайте новую.</p>}
 
       {inlineError && (
         <CatalogErrorNotice
@@ -118,7 +122,7 @@ export function OverviewView({
         <p role="status" className="text-sm text-slate-400">Загрузка сводки…</p>
       ) : (
         <>
-          {canList && (
+          {canList && !mobile && (
             <section aria-labelledby="overview-kpis-title" className="space-y-2">
               <h4 id="overview-kpis-title" className="text-xs uppercase tracking-wide text-slate-500">
                 Сводные показатели
@@ -143,7 +147,7 @@ export function OverviewView({
             <h4 id="overview-actions-title" className="text-xs uppercase tracking-wide text-slate-500">
               Быстрые действия
             </h4>
-            <div className="flex flex-wrap gap-2" aria-live="polite">
+            <div className={mobile ? "agent-workspace-actions" : "flex flex-wrap gap-2"} aria-live="polite">
               {canCreate && (
                 <button
                   ref={openBtnRef}
@@ -228,7 +232,7 @@ export function OverviewView({
                       data-t2-ui="card"
                     >
                       <div className="flex flex-wrap items-baseline gap-2">
-                        <h5 className="text-sm font-medium text-slate-100 truncate">{w.workspace_id}</h5>
+                        <h5 className="text-sm font-medium text-slate-100 truncate" title={mobile ? w.workspace_id : undefined}>{mobile ? mobileWorkspaceTitle(w.workspace_id) : w.workspace_id}</h5>
                         <span className="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
                           {w.profile}
                         </span>

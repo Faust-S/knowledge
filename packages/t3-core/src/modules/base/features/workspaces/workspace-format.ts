@@ -80,3 +80,9 @@ export function compareWorkspaceDatesDesc(
 export function compareWorkspaceIds(a: string, b: string): number {
   return a.localeCompare(b, "ru-RU");
 }
+
+/** A short presentation label for generated IDs; never a replacement identity. */
+export function mobileWorkspaceTitle(id: string): string {
+  return /^ws-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+    ? "Область · " + id.slice(-8) : id;
+}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 export interface CreateWorkspaceDialogProps {
   open: boolean;
+  inline?: boolean;
   profileLabel: string;
   disabled?: boolean;
   onCancel: () => void;
@@ -29,7 +30,7 @@ const FOCUSABLE =
  *     shell move focus to <main> after route change.
  */
 export function CreateWorkspaceDialog(props: CreateWorkspaceDialogProps) {
-  const { open, profileLabel, disabled, onCancel, onCreate } = props;
+  const { open, inline = false, profileLabel, disabled, onCancel, onCreate } = props;
   const titleId = useId();
   const descId = useId();
   const [busy, setBusy] = useState(false);
@@ -65,7 +66,7 @@ export function CreateWorkspaceDialog(props: CreateWorkspaceDialogProps) {
         onCancel();
         return;
       }
-      if (e.key === "Tab" && rootRef.current) {
+      if (!inline && e.key === "Tab" && rootRef.current) {
         const nodes = Array.from(
           rootRef.current.querySelectorAll<HTMLElement>(FOCUSABLE),
         ).filter((n) => !n.hasAttribute("aria-hidden"));
@@ -87,7 +88,7 @@ export function CreateWorkspaceDialog(props: CreateWorkspaceDialogProps) {
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [open, busy, onCancel]);
+  }, [open, inline, busy, onCancel]);
 
   if (!open) return null;
 
@@ -106,17 +107,17 @@ export function CreateWorkspaceDialog(props: CreateWorkspaceDialogProps) {
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
+      role={inline ? "region" : "dialog"}
+      aria-modal={inline ? undefined : true}
       aria-labelledby={titleId}
       aria-describedby={descId}
       data-testid="create-workspace-dialog"
-      data-t2-ui="dialog-overlay"
+      data-t2-ui={inline ? undefined : "dialog-overlay"}
       ref={rootRef}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className={inline ? "agent-workspace-create" : "fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"}
       onMouseDown={(e) => {
         // click on backdrop cancels, click inside the panel does not
-        if (e.target === e.currentTarget) requestCancel();
+        if (!inline && e.target === e.currentTarget) requestCancel();
       }}
     >
       <div data-t2-ui="dialog" className="w-full max-w-md rounded border border-slate-800 bg-slate-950 p-4 space-y-3">
@@ -124,8 +125,10 @@ export function CreateWorkspaceDialog(props: CreateWorkspaceDialogProps) {
           Новая рабочая область
         </h2>
         <p id={descId} className="text-sm text-slate-300">
-          Будет создана пустая рабочая область профиля «{profileLabel}».
-          Технический идентификатор сформируется автоматически.
+          {inline ? "Создайте отдельное пространство для материалов и результатов вашей работы." : <>
+            Будет создана пустая рабочая область профиля «{profileLabel}».
+            Технический идентификатор сформируется автоматически.
+          </>}
         </p>
         {error && (
           <p role="alert" className="text-xs text-red-300">
@@ -135,6 +138,7 @@ export function CreateWorkspaceDialog(props: CreateWorkspaceDialogProps) {
         <div className="flex justify-end gap-2 pt-2">
           <button
             ref={cancelRef}
+            data-iwxa-mobile-back={inline ? "" : undefined}
             data-t2-ui="secondary-action"
             type="button"
             onClick={requestCancel}

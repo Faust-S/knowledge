@@ -13,6 +13,7 @@ import type {
 import type { WorkspaceProfileDefinition } from "../profiles/definition";
 import type { WorkspaceProfileId } from "../config/workspace-profiles";
 import { Header } from "./Header";
+import { useMobileAgentPresentation } from "../workspace-host/shell/DomainShellProvider";
 import { KernelStatus } from "../components/KernelStatus";
 import { ActionBar } from "./ActionBar";
 import {
@@ -238,6 +239,12 @@ function HostShellContent(props: HostShellContentProps) {
   const runtimeState = useWorkspaceHostRuntime();
   const runtime = runtimeState.status === "ready" ? runtimeState.runtime : null;
   const { terminology, layout, accessibility } = useDomainShell();
+  const mobileAgent = useMobileAgentPresentation();
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [mobileTheme] = useState(() => {
+    try { return localStorage.getItem("iwxa.mobile.presentation.theme.v1") === "dark" ? "dark" : "light"; }
+    catch { return "light"; }
+  });
 
   const mainRef = useRef<HTMLElement | null>(null);
   useHostRouteFocus(runtime?.router ?? null, mainRef);
@@ -245,6 +252,7 @@ function HostShellContent(props: HostShellContentProps) {
 
   const match = useHostRouteMatch(runtime?.router ?? null);
   const breadcrumbRoute = hostRouteMatchToBreadcrumbRoute(match);
+  useEffect(() => { setMobileMenu(false); }, [match?.binding.routeRef.id, match?.params.workspaceId]);
 
   // The selected Workspace follows the active Host route, not a second
   // domain-specific focus store. Kernel authorizes each read before claiming.
@@ -339,6 +347,7 @@ function HostShellContent(props: HostShellContentProps) {
     <div
       className={siteOwned ? "flex flex-col min-w-0" : "min-h-dvh flex flex-col"}
       data-t2-ui="workspace"
+      data-agent-mobile={mobileAgent ? mobileTheme : undefined}
       style={accentStyle}
       {...shellDataAttrs}
     >
@@ -346,7 +355,15 @@ function HostShellContent(props: HostShellContentProps) {
 
       {/* External site header/footer live outside #root and must not be
           duplicated. Host routing, sidebar and Kernel stay mounted. */}
-      {!siteOwned && (
+      {mobileAgent && (
+        <header className="agent-workspace-header">
+          <a href="/" data-testid="domain-brand-home" aria-label="Вернуться в Agent">‹ Agent</a>
+          <h1>Рабочие области</h1>
+          <button type="button" data-testid="mobile-workspace-menu" data-iwxa-mobile-back={mobileMenu ? "" : undefined} aria-expanded={mobileMenu} aria-controls="mobile-workspace-sections" onClick={() => setMobileMenu(v => !v)}>{mobileMenu ? "Закрыть" : "Разделы"}</button>
+        </header>
+      )}
+      {mobileAgent && showKernelStatus && <KernelStatus state={state} onRetry={onRetry} />}
+      {!mobileAgent && !siteOwned && (
         <Header
           state={state}
           onRetry={onRetry}
@@ -362,13 +379,16 @@ function HostShellContent(props: HostShellContentProps) {
         data-content-width={shellDataAttrs["data-content-width"]}
         className={productFirst ? "flex-1 min-w-0 min-h-0" : "flex-1 grid grid-cols-1 md:grid-cols-[220px_1fr] min-h-0"}
       >
-        {!productFirst && <div data-t2-ui="sidebar" className="border-b md:border-b-0 md:border-r border-slate-800">
+        {!productFirst && <div data-t2-ui="sidebar" id={mobileAgent ? "mobile-workspace-sections" : undefined} hidden={mobileAgent && !mobileMenu} className="border-b md:border-b-0 md:border-r border-slate-800"
+          onClick={mobileAgent ? (event) => { if ((event.target as HTMLElement).closest("[data-route-ref]")) setMobileMenu(false); } : undefined}>
           <HostModuleNavigation termResolver={termResolver} />
           <HostPanelSurface slot="sidebar" />
+          {mobileAgent && <ActionBar kernel={kernel} asFooter={false} />}
         </div>}
         <main
           ref={mainRef}
           id="main-content"
+          hidden={mobileAgent && mobileMenu}
           data-t2-ui="content"
           tabIndex={-1}
           className={productFirst ? "min-w-0 w-full outline-none" : "min-w-0 outline-none"}
@@ -424,7 +444,7 @@ function HostShellContent(props: HostShellContentProps) {
       </div>
 
       <HostPanelSurface slot="footer" />
-      {!productFirst && <ActionBar kernel={kernel} asFooter={!siteOwned} />}
+      {!mobileAgent && !productFirst && <ActionBar kernel={kernel} asFooter={!siteOwned} />}
 
       {!productFirst && match?.binding.routeRef.id === hostRouteRefs.base.diagnostics.id && <div className="px-3 sm:px-4 py-3 border-t border-slate-800 space-y-2">
         <ConfigurationDiagnosticsPanel
@@ -435,7 +455,7 @@ function HostShellContent(props: HostShellContentProps) {
         <WorkspaceHostRuntimeDiagnosticsSection />
       </div>}
 
-      {!siteOwned && <DomainFooter />}
+      {!mobileAgent && !siteOwned && <DomainFooter />}
     </div>
   );
 }

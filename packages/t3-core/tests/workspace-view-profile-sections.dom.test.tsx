@@ -8,6 +8,7 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
 import { render, cleanup, screen, waitFor, within, fireEvent } from "@testing-library/react";
 import { WorkspaceView } from "../src/modules/base/features/workspace/WorkspaceView";
+import * as DomainShell from "../src/workspace-host/shell/DomainShellProvider";
 import { createDevMockClient } from "../src/kernel-client/dev-mock";
 import { adapter } from "../src/kernel-client";
 import { capabilities as computeCapabilities } from "../src/kernel-client/capabilities";
@@ -268,5 +269,32 @@ describe("Workspace fast opening", () => {
     await screen.findByTestId("object-section-nav");
     expect(screen.getByTestId("workspace-toggle-relations").getAttribute("aria-expanded")).toBe("false");
     expect(details).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("Mobile Agent workspace", () => {
+  beforeEach(() => { viewerRegistry=new ViewerRegistry(); vi.spyOn(DomainShell,"useMobileAgentPresentation").mockReturnValue(true); });
+  afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+  it("opens materials first, mounts tools on explicit request, and restores the same filter", async () => {
+    setupGenericRenderers();
+    const session=createDevMockClient({seedWorkspaces:[ws("wMobile","generic")],seedObjects:[obj("wMobile","n1","note")]});
+    render(<WorkspaceView viewerRegistry={viewerRegistry} kernel={createKernelFacade({session})}
+      currentShellServiceId="svc" workspaceId="wMobile" onOpenObject={()=>{}} onExportThis={()=>{}} onBack={()=>{}}/>);
+    await screen.findByTestId("r-note");
+    const materials=screen.getByTestId("mobile-workspace-materials-panel");
+    const tools=screen.getByTestId("mobile-workspace-tools-panel");
+    expect(materials).not.toHaveAttribute("hidden");
+    expect(tools).toHaveAttribute("hidden");
+    expect(screen.queryByTestId("rich-workspace-read-model")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText("Найти по идентификатору или типу"),{target:{value:"n1"}});
+    fireEvent.click(screen.getByTestId("mobile-workspace-tools-tab"));
+    expect(materials).toHaveAttribute("hidden");
+    expect(tools).not.toHaveAttribute("hidden");
+    await screen.findByTestId("rich-workspace-read-model");
+    fireEvent.click(screen.getByTestId("mobile-workspace-materials-tab"));
+    expect(tools).toHaveAttribute("hidden");
+    expect(materials).not.toHaveAttribute("hidden");
+    expect(screen.getByPlaceholderText("Найти по идентификатору или типу")).toHaveValue("n1");
+    expect(screen.getByTestId("rich-workspace-read-model")).toBeInTheDocument();
   });
 });
