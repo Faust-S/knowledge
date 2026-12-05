@@ -25,10 +25,10 @@ const graphSource={executionId:'atlas-exec',nodeId:'calculate',
  graphDigest:'d'.repeat(64),artifactDigest:'e'.repeat(64)};
 const graphRow={executionId:graphSource.executionId,graphId:'atlas-chain',graphDigest:graphSource.graphDigest};
 
-function fixture({lostAck=false,draftCapability=false,lostDraftAck=false}={}){
+function fixture({lostAck=false,draftCapability=false,lostDraftAck=false,savedCapability=false}={}){
  const authority=createPersonalWorkspaceQualificationAuthority({workspaceId:ws});
  const objects=new Map(),events=[];
- let commits=0,reads=0,epoch=1,malformed=null;
+ let commits=0,reads=0,epoch=1,malformed=null,storedReads=0,objectReads=0;
  const bind=()=>({subjectKind:'PERSONAL',sourceWorkspaceId:ws,agentWorkspaceId:'personal',
   contextEpoch:sha(String(epoch))});
  const native={
@@ -56,12 +56,17 @@ function fixture({lostAck=false,draftCapability=false,lostDraftAck=false}={}){
   assert.deepEqual(selection,graphSource);
   return {material:await native.readAtlasCalculationMaterial(rid,source,binding),data:structuredClone(source)};
  };
+ if(savedCapability)native.readStoredAtlasMaterial=async(attachment,binding)=>{
+  storedReads++;assert.deepEqual(binding,bind());
+  assert.deepEqual(attachment,{name:'tool-read-'+rid+'.txt',text:sourceText});
+  return {material:await native.readAtlasCalculationMaterial(rid,source,binding),data:structuredClone(source)};
+ };
  const kernel={
   sessionInfo:{contract_version:'1.3.0',runtime_version:'0.3.6',service_id:'iwxa.personal-agent.workspace'},
   hasOperation:op=>['getWorkspace','getObject','listEventsSince','commitObjectGraph'].some(m=>op==='t1.'+m),
   getWorkspace:async id=>({workspace_id:id,deleted_at:null}),
-  getObject:async (id,key)=>objects.has(key)?{object:structuredClone(objects.get(key)),
-    relations:{incoming:[],outgoing:[]}}:null,
+  getObject:async (id,key)=>{objectReads++;return objects.has(key)?{object:structuredClone(objects.get(key)),
+    relations:{incoming:[],outgoing:[]}}:null;},
   listEventsSince:async()=>structuredClone(events),
   commitObjectGraph:async cmd=>{
    commits++;
@@ -72,7 +77,7 @@ function fixture({lostAck=false,draftCapability=false,lostDraftAck=false}={}){
    const object={workspace_id:ws,object_id:cmd.object.object_id,schema_id:SCHEMA,
     schema_version:'1.0.0',revision:1,deleted_at:null,deleted:false,data:structuredClone(cmd.object.data),extensions:{}};
    const event={event_id:'event:atlas-material',workspace_id:ws,object_id:object.object_id,
-    event_type:EVENT,revision:1,idempotency_key:cmd.idempotency_key,payload:structuredClone(cmd.event.payload)};
+    event_type:EVENT,revision:1,idempotency_key:cmd.idempotency_key,occurred_at:'2026-12-05T09:00:00.000Z',payload:structuredClone(cmd.event.payload)};
    objects.set(object.object_id,object);events.push(event);
    if(lostAck)throw Error('ORIGINAL_KERNEL_ACK_LOST');
    return {workspace_id:ws,object,event,relations_put:[]};
@@ -100,6 +105,7 @@ function fixture({lostAck=false,draftCapability=false,lostDraftAck=false}={}){
   personalComposer:composer,personalTaskOwner:native,confirmPersonalDraft,clock:authority.clock});
  return {make,authority,kernel,objects,events,native,
   get commits(){return commits;},get reads(){return reads;},
+  get storedReads(){return storedReads;},get objectReads(){return objectReads;},
   get draftWrites(){return draftWrites;},get confirmations(){return confirmations;},
   get draft(){return structuredClone(draft);},setDraft:value=>{draft={...draft,...value};},
   approveDraft:value=>{approveDraft=value;},composer,confirmPersonalDraft,
@@ -294,4 +300,57 @@ test('stable native route negotiates saved material composer only with an origin
  assert.throws(()=>createWorkspaceMethodRoutePort(route.request,{...available,atlasMaterialDrafts:['createAtlasMaterialDraft']}),
   {code:'T3_METHOD_ROUTE_PORT_INVALID'});
  assert.equal(workflowRouteOutcomeUnknown('createAtlasMaterialDraft'),'T3_METHOD_DRAFT_OUTCOME_UNKNOWN');
+});
+
+test('saved material catalog and direct open use original Object and Event, not a Graph or Task',async()=>{
+ const f=fixture({savedCapability:true,draftCapability:true}),owner=f.make();
+ assert.equal((await owner.listSavedMaterials({offset:0})).total,0);
+ const preview=await owner.preview({graphSource});
+ const saved=await owner.save({graphSource,expectedCandidateDigest:preview.candidateDigest,confirm:true});
+ const before=f.objectReads;
+ const page=await f.make().listSavedMaterials({offset:0});
+ assert.equal(page.total,1);assert.equal(page.offset,0);assert.equal(page.materials.length,1);
+ assert.equal(f.objectReads,before);assert.equal(f.storedReads,0);
+ const selected=page.materials[0].source;
+ assert.deepEqual(selected,{objectId:saved.objectId,receiptId:rid,sha256:saved.sha256});
+ delete f.native.readGraphAtlasMaterial;delete f.native.readAcceptedAtlasMaterial;
+ delete f.native.listAtlasGraphExecutions;delete f.native.listAcceptedTasks;
+ const cold=f.make(),input={savedSource:selected};
+ const reopened=await cold.preview(input);
+ assert.equal(reopened.state,'ALREADY_SAVED');assert.equal(reopened.requiresConfirmation,false);
+ assert.equal(reopened.objectId,saved.objectId);assert.equal(reopened.atlasRevision,'12');
+ assert.equal((await cold.recover(input)).eventId,saved.eventId);
+ await assert.rejects(cold.save({...input,expectedCandidateDigest:reopened.candidateDigest,confirm:true}),
+  {code:'T3_ATLAS_MATERIAL_CONFIRMATION_REQUIRED'});
+ const draft=await cold.createDraft({...input,expectedCandidateDigest:reopened.candidateDigest,expectedObjectId:saved.objectId,confirm:true});
+ assert.equal(draft.state,'DRAFT_CONFIRMED');assert.equal(draft.taskCreated,false);
+ assert.deepEqual(f.draft.attachments,[f.objects.get(saved.objectId).data.attachment]);
+ assert.equal(f.commits,1);assert.equal(f.draftWrites,1);
+ await assert.rejects(cold.preview({savedSource:{...selected,objectId:'atlas-material:'+'f'.repeat(64)}}),
+  {code:'T3_ATLAS_MATERIAL_SELECTION_INVALID'});
+ f.objects.get(saved.objectId).data.attachment.text+=' modified';
+ await assert.rejects(cold.preview(input),{code:'T3_ATLAS_MATERIAL_OBJECT_CHANGED'});
+ f.objects.get(saved.objectId).data.attachment.text=sourceText;
+ f.events[0].payload.outputDigest='0'.repeat(64);
+ await assert.rejects(cold.recover(input),{code:'T3_ATLAS_MATERIAL_EVENT_CHANGED'});
+ assert.equal(f.commits,1);assert.equal(f.draftWrites,1);
+});
+test('paged original event catalogue is bounded and cannot silently shift after a write',async()=>{
+ const f=fixture({savedCapability:true}),owner=f.make();
+ for(let i=0;i<53;i++){
+  const receiptId='TRR-saved-'+i,key=sha(JSON.stringify([ws,receiptId]));
+  f.events.push({event_id:'event:saved-'+i,workspace_id:ws,object_id:'atlas-material:'+key,
+   revision:1,idempotency_key:key,event_type:EVENT,occurred_at:new Date(Date.UTC(2026,11,5,9,0,i)).toISOString(),
+   payload:{receiptId,outputDigest:'a'.repeat(64),sha256:'b'.repeat(64),operation:'project.inspect'}});
+ }
+ const before=f.objectReads,p=await owner.listSavedMaterials({offset:0});
+ assert.equal(p.total,53);assert.equal(p.materials.length,50);
+ assert.equal(p.materials[0].source.receiptId,'TRR-saved-52');
+ const q=await owner.listSavedMaterials({offset:50,expectedCatalogDigest:p.catalogDigest});
+ assert.equal(q.materials.length,3);assert.equal(q.materials.at(-1).source.receiptId,'TRR-saved-0');
+ assert.equal(f.objectReads,before);assert.equal(f.storedReads,0);
+ f.events.pop();
+ await assert.rejects(owner.listSavedMaterials({offset:50,expectedCatalogDigest:p.catalogDigest}),{code:'T3_ATLAS_MATERIAL_CATALOG_CHANGED'});
+ f.events.push(structuredClone(f.events[0]));
+ await assert.rejects(owner.listSavedMaterials({offset:0}),{code:'T3_ATLAS_MATERIAL_CATALOG_INVALID'});
 });
