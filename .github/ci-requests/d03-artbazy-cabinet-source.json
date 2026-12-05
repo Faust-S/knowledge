@@ -1,0 +1,20 @@
+{
+  "workflow": "d03-artbazy-cabinet-source",
+  "prepared": "7ca36b37534c0eadb523ca0dbad2736ec8d54a5b",
+  "site": "358e9428604ef2a4fd7fdcae9ed18b2cb34c3d38",
+  "siteTree": "d5fd8465755446a2e5743479653d497f59c30a1f",
+  "subject": "be624a893c61207dad13fd31ac965603068e9716",
+  "skills": "5708edace4d46153dc07c9305088d87f9ac4b678",
+  "core": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+  "d10": "196cf5eef40c1a1b81a10c53ff005a9fd170838a",
+  "d10Plan": "67d609b5fc65e8bd4df4db8a557233261771b3b6",
+  "d05Fact": "a69aa0d3ee51b671672fe7c5500add5add9dfba7",
+  "d06Cost": "162bc31cf246ed5969a8df572de01ba6eaaa95df",
+  "d07Work": "a43b73bf5a512fd431e3c4221eb0a63d352ab999",
+  "d11Economics": "b38fcd3d32b92de6c2d9527bc514f9958cc17af5",
+  "d08Plan": "9004029859ebd69388bb7c7efc35f0892b8c70bd",
+  "profile": "unified-cabinet-source-typecheck-only-t3-0.4.1",
+  "build": false,
+  "reason": "Qualify 446 integrated routes, 206 exact subject files, directional airline route economics with cancellation and fare mix, editable cabinet, corrected landfill reports and unchanged T3 0.4.1."
+}
