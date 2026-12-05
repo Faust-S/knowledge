@@ -2,7 +2,7 @@ name: D03 ArtBazy protected source delta review
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-site-delta/f277c638510eaf0fe0a00320dbd3a5ba5312aef7'
+      - 'ci/once/d03-artbazy-site-delta/f277c638510eaf0fe0a00320dbd3a5ba5312aef7-retry-1'
     paths:
       - '.github/ci-requests/d03-artbazy-site-delta.json'
 permissions:
@@ -40,7 +40,7 @@ jobs:
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           const q=JSON.parse(readFileSync('.github/ci-requests/d03-artbazy-site-delta.json','utf8')),e=process.env;
-          if(q.workflow!=='d03-artbazy-site-delta'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.baseline!==e.BASELINE_PIN||q.baselineTree!==e.BASELINE_TREE||q.mode!=='read-only-source-delta'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-site-delta/'+e.SITE_PIN)process.exit(1);
+          if(q.workflow!=='d03-artbazy-site-delta'||q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.baseline!==e.BASELINE_PIN||q.baselineTree!==e.BASELINE_TREE||q.mode!=='read-only-source-delta'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-site-delta/'+e.SITE_PIN+'-retry-1')process.exit(1);
           console.log('SOURCE_DELTA_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
@@ -113,36 +113,7 @@ jobs:
           console.log('HISTORICAL_EXACT_SCENARIOS='+count);
           JS
           then echo HISTORICAL_EXACT_REPLAY=FAIL; exit 1; fi
-          grep -E '^HISTORICAL_EXACT_SCENARIOS=[0-9]+          if ! node --test --test-reporter=tap scripts/audit-t3-site-source-deltas.test.mjs scripts/check-t3-site-preservation.test.mjs scripts/saas-public-inputs.test.mjs scripts/marketing-public-inputs.test.mjs scripts/ad-return-public-inputs.test.mjs scripts/throughput-public-projection.test.mjs scripts/capacity-public-projection.test.mjs scripts/pmf-public-projection.test.mjs runtime/artbazy-module/w5-operational-scenarios.test.mjs runtime/artbazy-module/cabinet-automation-history.test.mjs runtime/artbazy-module/cabinet-calculation-transfer.test.mjs runtime/artbazy-module/cabinet-pending-calculation-edit.test.mjs >"$stage/test.log" 2>&1; then echo SOURCE_DELTA_TESTS=FAIL; grep -E '^# (tests|pass|fail) [0-9]+$' "$stage/test.log" || true; awk '/^not ok [0-9]+ / {print "FAILED_TEST_ORDINAL=" $3}' "$stage/test.log"; exit 1; fi
-          echo SOURCE_DELTA_TESTS=PASS
-          grep -E '^# (tests|pass|fail) [0-9]+$' "$stage/test.log" || true
-          if ! node --input-type=module >"$stage/restored.log" 2>&1 <<'JS'
-          import {readFileSync} from 'node:fs';
-          import assert from 'node:assert/strict';
-          import {inspectSource} from './scripts/audit-t3-site-source-deltas.mjs';
-          const paths=['src/components/tools/AgroCalculator.tsx','src/components/tools/AutoServiceCalculator.tsx','src/components/tools/ConstructionCalculator.tsx','src/components/tools/EducationCalculator.tsx','src/components/tools/MiningCalculator.tsx','src/lib/finance/loanCalculations.ts'];
-          for(const p of paths){
-            const a=inspectSource(p,readFileSync('../private-baseline/'+p,'utf8')),b=inspectSource(p,readFileSync(p,'utf8'));
-            assert.equal(b.parseErrors,0);
-            for(const k of ['links','exports','slugs','routes','major'])assert.ok(a[k].every(x=>b[k].includes(x)),p+' '+k);
-            if(p.endsWith('loanCalculations.ts'))assert.equal(b.exports.length,13);
-          }
-          JS
-          then echo RESTORED_NAVIGATION_AND_EXPORTS=FAIL; exit 1; fi
-          echo RESTORED_NAVIGATION_AND_EXPORTS=PASS
-          if ! npm run check:source-links >"$stage/links.log" 2>&1; then echo SOURCE_LINKS=FAIL; exit 1; fi
-          echo SOURCE_LINKS=PASS
-          if ! node node_modules/typescript/bin/tsc --noEmit >"$stage/types.log" 2>&1; then echo PUBLIC_TYPES=FAIL; exit 1; fi
-          echo PUBLIC_TYPES=PASS
-          status=0
-          node scripts/audit-t3-site-source-deltas.mjs "$GITHUB_WORKSPACE/private-baseline" >"$stage/review.log" 2>&1 || status=$?
-          grep -E '^SOURCE_DELTA_(SUMMARY|ROW) ' "$stage/review.log" || true
-          test "$(grep -c '^SOURCE_DELTA_SUMMARY ' "$stage/review.log")" = 1
-          exit "$status"
-      - name: Remove private inputs and logs
-        if: always()
-        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/private-baseline" "$GITHUB_WORKSPACE/private-legacy" "$RUNNER_TEMP/d03-site-delta"
- "$stage/legacy.log"
+          grep -E '^HISTORICAL_EXACT_SCENARIOS=[0-9]+$' "$stage/legacy.log"
           echo HISTORICAL_EXACT_REPLAY=PASS
           if ! node --input-type=module >"$stage/owner.log" 2>&1 <<'JS'
           import {auditCalculationOwner} from './runtime/artbazy-module/w5-calculation-owner-audit.mjs';
@@ -150,66 +121,8 @@ jobs:
           console.log('CALCULATION_OWNER_CHECKS='+r.passed+'/'+r.tests.length);
           if(r.status!=='PASS')process.exit(1);
           JS
-          then echo CALCULATION_OWNER_AUDIT=FAIL; grep -E '^CALCULATION_OWNER_CHECKS=[0-9]+/[0-9]+          if ! node --test --test-reporter=tap scripts/audit-t3-site-source-deltas.test.mjs scripts/check-t3-site-preservation.test.mjs scripts/saas-public-inputs.test.mjs scripts/marketing-public-inputs.test.mjs scripts/ad-return-public-inputs.test.mjs scripts/throughput-public-projection.test.mjs scripts/capacity-public-projection.test.mjs scripts/pmf-public-projection.test.mjs runtime/artbazy-module/w5-operational-scenarios.test.mjs runtime/artbazy-module/cabinet-automation-history.test.mjs runtime/artbazy-module/cabinet-calculation-transfer.test.mjs runtime/artbazy-module/cabinet-pending-calculation-edit.test.mjs >"$stage/test.log" 2>&1; then echo SOURCE_DELTA_TESTS=FAIL; grep -E '^# (tests|pass|fail) [0-9]+$' "$stage/test.log" || true; awk '/^not ok [0-9]+ / {print "FAILED_TEST_ORDINAL=" $3}' "$stage/test.log"; exit 1; fi
-          echo SOURCE_DELTA_TESTS=PASS
-          grep -E '^# (tests|pass|fail) [0-9]+$' "$stage/test.log" || true
-          if ! node --input-type=module >"$stage/restored.log" 2>&1 <<'JS'
-          import {readFileSync} from 'node:fs';
-          import assert from 'node:assert/strict';
-          import {inspectSource} from './scripts/audit-t3-site-source-deltas.mjs';
-          const paths=['src/components/tools/AgroCalculator.tsx','src/components/tools/AutoServiceCalculator.tsx','src/components/tools/ConstructionCalculator.tsx','src/components/tools/EducationCalculator.tsx','src/components/tools/MiningCalculator.tsx','src/lib/finance/loanCalculations.ts'];
-          for(const p of paths){
-            const a=inspectSource(p,readFileSync('../private-baseline/'+p,'utf8')),b=inspectSource(p,readFileSync(p,'utf8'));
-            assert.equal(b.parseErrors,0);
-            for(const k of ['links','exports','slugs','routes','major'])assert.ok(a[k].every(x=>b[k].includes(x)),p+' '+k);
-            if(p.endsWith('loanCalculations.ts'))assert.equal(b.exports.length,13);
-          }
-          JS
-          then echo RESTORED_NAVIGATION_AND_EXPORTS=FAIL; exit 1; fi
-          echo RESTORED_NAVIGATION_AND_EXPORTS=PASS
-          if ! npm run check:source-links >"$stage/links.log" 2>&1; then echo SOURCE_LINKS=FAIL; exit 1; fi
-          echo SOURCE_LINKS=PASS
-          if ! node node_modules/typescript/bin/tsc --noEmit >"$stage/types.log" 2>&1; then echo PUBLIC_TYPES=FAIL; exit 1; fi
-          echo PUBLIC_TYPES=PASS
-          status=0
-          node scripts/audit-t3-site-source-deltas.mjs "$GITHUB_WORKSPACE/private-baseline" >"$stage/review.log" 2>&1 || status=$?
-          grep -E '^SOURCE_DELTA_(SUMMARY|ROW) ' "$stage/review.log" || true
-          test "$(grep -c '^SOURCE_DELTA_SUMMARY ' "$stage/review.log")" = 1
-          exit "$status"
-      - name: Remove private inputs and logs
-        if: always()
-        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/private-baseline" "$RUNNER_TEMP/d03-site-delta"
- "$stage/owner.log" || true; exit 1; fi
-          grep -E '^CALCULATION_OWNER_CHECKS=[0-9]+/[0-9]+          if ! node --test --test-reporter=tap scripts/audit-t3-site-source-deltas.test.mjs scripts/check-t3-site-preservation.test.mjs scripts/saas-public-inputs.test.mjs scripts/marketing-public-inputs.test.mjs scripts/ad-return-public-inputs.test.mjs scripts/throughput-public-projection.test.mjs scripts/capacity-public-projection.test.mjs scripts/pmf-public-projection.test.mjs runtime/artbazy-module/w5-operational-scenarios.test.mjs runtime/artbazy-module/cabinet-automation-history.test.mjs runtime/artbazy-module/cabinet-calculation-transfer.test.mjs runtime/artbazy-module/cabinet-pending-calculation-edit.test.mjs >"$stage/test.log" 2>&1; then echo SOURCE_DELTA_TESTS=FAIL; grep -E '^# (tests|pass|fail) [0-9]+$' "$stage/test.log" || true; awk '/^not ok [0-9]+ / {print "FAILED_TEST_ORDINAL=" $3}' "$stage/test.log"; exit 1; fi
-          echo SOURCE_DELTA_TESTS=PASS
-          grep -E '^# (tests|pass|fail) [0-9]+$' "$stage/test.log" || true
-          if ! node --input-type=module >"$stage/restored.log" 2>&1 <<'JS'
-          import {readFileSync} from 'node:fs';
-          import assert from 'node:assert/strict';
-          import {inspectSource} from './scripts/audit-t3-site-source-deltas.mjs';
-          const paths=['src/components/tools/AgroCalculator.tsx','src/components/tools/AutoServiceCalculator.tsx','src/components/tools/ConstructionCalculator.tsx','src/components/tools/EducationCalculator.tsx','src/components/tools/MiningCalculator.tsx','src/lib/finance/loanCalculations.ts'];
-          for(const p of paths){
-            const a=inspectSource(p,readFileSync('../private-baseline/'+p,'utf8')),b=inspectSource(p,readFileSync(p,'utf8'));
-            assert.equal(b.parseErrors,0);
-            for(const k of ['links','exports','slugs','routes','major'])assert.ok(a[k].every(x=>b[k].includes(x)),p+' '+k);
-            if(p.endsWith('loanCalculations.ts'))assert.equal(b.exports.length,13);
-          }
-          JS
-          then echo RESTORED_NAVIGATION_AND_EXPORTS=FAIL; exit 1; fi
-          echo RESTORED_NAVIGATION_AND_EXPORTS=PASS
-          if ! npm run check:source-links >"$stage/links.log" 2>&1; then echo SOURCE_LINKS=FAIL; exit 1; fi
-          echo SOURCE_LINKS=PASS
-          if ! node node_modules/typescript/bin/tsc --noEmit >"$stage/types.log" 2>&1; then echo PUBLIC_TYPES=FAIL; exit 1; fi
-          echo PUBLIC_TYPES=PASS
-          status=0
-          node scripts/audit-t3-site-source-deltas.mjs "$GITHUB_WORKSPACE/private-baseline" >"$stage/review.log" 2>&1 || status=$?
-          grep -E '^SOURCE_DELTA_(SUMMARY|ROW) ' "$stage/review.log" || true
-          test "$(grep -c '^SOURCE_DELTA_SUMMARY ' "$stage/review.log")" = 1
-          exit "$status"
-      - name: Remove private inputs and logs
-        if: always()
-        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/private-baseline" "$RUNNER_TEMP/d03-site-delta"
- "$stage/owner.log"
+          then echo CALCULATION_OWNER_AUDIT=FAIL; grep -E '^CALCULATION_OWNER_CHECKS=[0-9]+/[0-9]+$' "$stage/owner.log" || true; exit 1; fi
+          grep -E '^CALCULATION_OWNER_CHECKS=[0-9]+/[0-9]+$' "$stage/owner.log"
           echo CALCULATION_OWNER_AUDIT=PASS
           if ! node --test --test-reporter=tap scripts/audit-t3-site-source-deltas.test.mjs scripts/check-t3-site-preservation.test.mjs scripts/saas-public-inputs.test.mjs scripts/marketing-public-inputs.test.mjs scripts/ad-return-public-inputs.test.mjs scripts/throughput-public-projection.test.mjs scripts/capacity-public-projection.test.mjs scripts/pmf-public-projection.test.mjs runtime/artbazy-module/w5-operational-scenarios.test.mjs runtime/artbazy-module/cabinet-automation-history.test.mjs runtime/artbazy-module/cabinet-calculation-transfer.test.mjs runtime/artbazy-module/cabinet-pending-calculation-edit.test.mjs >"$stage/test.log" 2>&1; then echo SOURCE_DELTA_TESTS=FAIL; grep -E '^# (tests|pass|fail) [0-9]+$' "$stage/test.log" || true; awk '/^not ok [0-9]+ / {print "FAILED_TEST_ORDINAL=" $3}' "$stage/test.log"; exit 1; fi
           echo SOURCE_DELTA_TESTS=PASS
