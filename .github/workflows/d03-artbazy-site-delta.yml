@@ -2,7 +2,7 @@ name: D03 ArtBazy protected source delta review
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-site-delta/4cc47d48e703a9d0f0314939439d7d67cb411aa5'
+      - 'ci/once/d03-artbazy-site-delta/643e7ba80b8526f9159f78e627aa5ba6716c401f'
     paths:
       - '.github/ci-requests/d03-artbazy-site-delta.json'
 permissions:
@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
-      SITE_PIN: 4cc47d48e703a9d0f0314939439d7d67cb411aa5
-      SITE_TREE: b2f721e7460131aff8215b5a2d8129c5eee67ad9
+      SITE_PIN: 643e7ba80b8526f9159f78e627aa5ba6716c401f
+      SITE_TREE: 44d34fde54ed551be0c38e77d2e2a2f042eb8f67
       BASELINE_PIN: 98be9dd4c5d5f97ef01dab5ed95c00bbbfb18ce0
       BASELINE_TREE: 6b4b1a2b0aa4ca61abbe6f41907ac68e5d194404
       PUPPETEER_SKIP_DOWNLOAD: 'true'
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 4cc47d48e703a9d0f0314939439d7d67cb411aa5
+          ref: 643e7ba80b8526f9159f78e627aa5ba6716c401f
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -79,7 +79,7 @@ jobs:
           mkdir -p "$stage"
           if ! bun install --frozen-lockfile --ignore-scripts >"$stage/install.log" 2>&1; then echo SOURCE_DELTA_DEPENDENCIES=FAIL; exit 1; fi
           echo SOURCE_DELTA_DEPENDENCIES=PASS
-          if ! node --test scripts/audit-t3-site-source-deltas.test.mjs scripts/check-t3-site-preservation.test.mjs scripts/saas-public-inputs.test.mjs scripts/throughput-public-projection.test.mjs scripts/capacity-public-projection.test.mjs scripts/pmf-public-projection.test.mjs >"$stage/test.log" 2>&1; then echo SOURCE_DELTA_TESTS=FAIL; grep -E '^# (tests|pass|fail) [0-9]+$' "$stage/test.log" || true; exit 1; fi
+          if ! node --test scripts/audit-t3-site-source-deltas.test.mjs scripts/check-t3-site-preservation.test.mjs scripts/saas-public-inputs.test.mjs scripts/marketing-public-inputs.test.mjs scripts/throughput-public-projection.test.mjs scripts/capacity-public-projection.test.mjs scripts/pmf-public-projection.test.mjs >"$stage/test.log" 2>&1; then echo SOURCE_DELTA_TESTS=FAIL; grep -E '^# (tests|pass|fail) [0-9]+$' "$stage/test.log" || true; exit 1; fi
           echo SOURCE_DELTA_TESTS=PASS
           grep -E '^# (tests|pass|fail) [0-9]+$' "$stage/test.log" || true
           if ! node --input-type=module >"$stage/restored.log" 2>&1 <<'JS'
