@@ -296,6 +296,26 @@ jobs:
             fi
           }
           phase SITE_DEPENDENCIES bun install --frozen-lockfile --ignore-scripts
+          # Check the independent acceptance contract before the expensive render.
+          phase D03_DELIVERY_VERIFIER_TESTS python3 -m unittest discover -s "$GITHUB_WORKSPACE/ci-harness/tools/ci/artbazy-delivery" -p 'test_verify_artbazy_zip.py'
+          if [[ "$(git -C ../original-subject rev-parse "$SUBJECT_PIN:PROGRAM/2026-11-21/OS_SERVICES/OS_SERVICE_OFFERS.json")" != "21a70c693a2be376c5aca424d692c8a73e4e40d2" ]]; then echo PROFESSIONAL_OFFER_SOURCE=FAIL; exit 1; fi
+          echo PROFESSIONAL_OFFER_SOURCE=PASS
+          node --import tsx --input-type=module <<'JS' >"$stage/preflight-sitemap.xml" 2>"$stage/preflight-sitemap.log"
+          import {allEntries,generateSitemap} from './scripts/generate-sitemap.ts';
+          process.stdout.write(generateSitemap(allEntries));
+          JS
+          if ! PYTHONPATH="$GITHUB_WORKSPACE/ci-harness/tools/ci/artbazy-delivery" python3 - "$stage/preflight-sitemap.xml" <<'PY' >"$stage/preflight-routes.log" 2>&1
+          import sys
+          from pathlib import Path
+          from verify_artbazy_zip import checkout_inputs, expected_indexed_routes, verify_sitemap_routes
+          sitemap, _ = checkout_inputs('.')
+          expected = expected_indexed_routes(sitemap)
+          observed = verify_sitemap_routes(Path(sys.argv[1]).read_bytes(), expected)
+          print(f'INDEXED_ROUTES={len(observed)}/{len(expected)}')
+          PY
+          then echo SITEMAP_PREFLIGHT=FAIL; grep -Eo 'SITEMAP_[A-Z_]+(: missing=[0-9]+ extra=[0-9]+)?|SOURCE_PROFESSIONAL_OFFERS_IDENTITY' "$stage/preflight-routes.log" | head -3 || true; exit 1; fi
+          grep -Ex 'INDEXED_ROUTES=[0-9]+/[0-9]+' "$stage/preflight-routes.log"
+          echo SITEMAP_PREFLIGHT=PASS
           echo D03_PREVIOUS_SOURCE_CHECKS_RUN=47560200040
           echo D03_PREVIOUS_SOURCE_CHECKS=PASS_ON_REVIEWED_PARENT
           phase SOURCE_LINKS npm run check:source-links
