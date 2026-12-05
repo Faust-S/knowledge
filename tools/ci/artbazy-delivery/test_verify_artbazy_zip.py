@@ -95,6 +95,53 @@ class DeliveryTests(unittest.TestCase):
         self.files['sitemap.xml'] = self.xml.replace(b'<url><loc>https://artbazy.ru/tools/a/</loc></url>', b'')
         self.reject('SITEMAP_ROUTE_SET', True)
 
+    def add_professional_routes(self):
+        additions = ['/uslugi/', '/uslugi/dta-01/']
+        self.pins.update(source_indexed=3, indexed=5, additional_indexed_routes=additions)
+        self.files['sitemap.xml'] = self.xml.replace(
+            b'</urlset>',
+            ''.join(f'<url><loc>{ORIGIN}{p}</loc></url>' for p in additions).encode() + b'</urlset>')
+        self.pages.extend(additions)
+        self.files['readability-report.json'] = json.dumps({
+            'total': len(self.pages), 'ok': len(self.pages), 'fail': 0,
+            'routes': [{'route': p.rstrip('/') or '/', 'status': 'ok'} for p in self.pages]}).encode()
+        for p in additions:
+            self.files[p.lstrip('/') + 'index.html'] = self.files['index.html'].replace(
+                (ORIGIN + '/').encode(), (ORIGIN + p).encode())
+
+    def test_exact_professional_offer_additions(self):
+        self.add_professional_routes()
+        self.write(True)
+        r = self.check()
+        self.assertEqual((r['indexed_pages'], r['public_pages'], r['service_routes']), (5, 6, 2))
+        self.assertFalse(r['productAccepted'])
+
+    def test_reject_same_count_wrong_offer(self):
+        self.add_professional_routes()
+        self.files['sitemap.xml'] = self.files['sitemap.xml'].replace(b'/uslugi/dta-01/', b'/uslugi/dta-02/')
+        self.reject('SITEMAP_ROUTE_SET: missing=1 extra=1', True)
+
+    def test_reject_missing_professional_offer(self):
+        self.add_professional_routes()
+        self.files['sitemap.xml'] = self.xml
+        self.reject('SITEMAP_ROUTE_SET: missing=2 extra=0', True)
+
+    def test_reject_missing_offer_html(self):
+        self.add_professional_routes()
+        del self.files['uslugi/dta-01/index.html']
+        self.reject('MISSING_ENTRY:uslugi/dta-01/index.html', True)
+
+    def test_reject_search_indexing(self):
+        self.add_professional_routes()
+        self.files['sitemap.xml'] = self.files['sitemap.xml'].replace(
+            b'</urlset>', b'<url><loc>https://artbazy.ru/poisk/</loc></url></urlset>')
+        self.reject('SITEMAP_ROUTE_SET: missing=0 extra=1', True)
+
+    def test_reject_duplicate_additions_in_contract(self):
+        self.add_professional_routes()
+        self.pins['additional_indexed_routes'] = ['/uslugi/', '/uslugi/']
+        self.reject('SOURCE_SITEMAP_ADDITIONS', True)
+
     def test_invalid_canonical(self):
         self.files['tools/a/index.html'] = self.files['tools/a/index.html'].replace(b'/tools/a/', b'/tools/c/')
         self.reject('CANONICAL:/tools/a/', True)
