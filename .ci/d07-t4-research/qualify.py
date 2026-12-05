@@ -1,6 +1,6 @@
 import hashlib,json,os,re,shutil,subprocess,sys
 from pathlib import Path
-PINS=json.loads('{"domain":["Faust-S/uslugovod","f386fc8ee9a11725d7a8c613374f3c143ca2d45d","c8cca50b2bd0cf18416c29b46ebb2610b72d08be"],"site":["Faust-S/uslugovod.ru","fe358aad81ed1871d516139fa194716cf8f0e831","4b4a9e012d7125af48182b4313b39fa117db29ff"],"assistant":["Faust-S/T3","f6b2fb8a74ef79a61619204eb4bd32e7eed50eba","e1ccfa32366b69674d543758b31e8433a757ca9a"],"t2":["Faust-S/T2","e70de29b72b83e2546f7ab74b17572685a728c17","b36ed00dcd7c518b593cb4794bfabf85e7eab049"],"t3-core":["Faust-S/knowledge","d055952b2fb56371dcf36559187d2afb9b70db89","1ef4043062025fd974174ddbb69de73364d5809f"]}')
+PINS=json.loads('{"domain":["Faust-S/uslugovod","f386fc8ee9a11725d7a8c613374f3c143ca2d45d","c8cca50b2bd0cf18416c29b46ebb2610b72d08be"],"site":["Faust-S/uslugovod.ru","cfc77c038929d8a5a2fc34c513fa6d42ad4830c2","0b839313199032b6cccb5380d4b23177e52afe91"],"assistant":["Faust-S/T3","28e8f69c368c8b11af1ce7477bbae57587aa4f07","967cede812d18a31bd2cd66b8a853544eecef474"],"t2":["Faust-S/T2","e70de29b72b83e2546f7ab74b17572685a728c17","b36ed00dcd7c518b593cb4794bfabf85e7eab049"],"t3-core":["Faust-S/knowledge","d055952b2fb56371dcf36559187d2afb9b70db89","1ef4043062025fd974174ddbb69de73364d5809f"]}')
 REQUEST='.github/ci-requests/d07-t4-research.json'
 PREFIX='refs/heads/ci/once/d07-t4-research/'
 WORK=Path(os.environ['GITHUB_WORKSPACE'])
