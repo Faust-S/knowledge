@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 pinned original license recovery
+name: D09 HOP 0.4.2 post-legal full functional regression
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 30
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: c7c2f4130dd7f3d80be7ba2ebb8707d0eb3228c4
+      SITE_PIN: d176c8f04cf7172c45ce1f336a408ea1889b7a43
       SUBJECT_PIN: 3fa9db893197b734912851b2f2e6abf16e36a81a
     steps:
       - name: Checkout public request guard
@@ -27,12 +27,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-pinned-license-recovery-2026-12-05 --revision site=c7c2f4130dd7f3d80be7ba2ebb8707d0eb3228c4 --revision subject=3fa9db893197b734912851b2f2e6abf16e36a81a --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-post-legal-functional-regression-2026-12-05 --revision site=d176c8f04cf7172c45ce1f336a408ea1889b7a43 --revision subject=3fa9db893197b734912851b2f2e6abf16e36a81a --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: c7c2f4130dd7f3d80be7ba2ebb8707d0eb3228c4
+          ref: d176c8f04cf7172c45ce1f336a408ea1889b7a43
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 741959d83643754e16022a99722b817dd5f08c59
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 11f5fadafd1c44cb5b39809ee6c996efe5e13c35
           test "$(git -C private-subject rev-parse HEAD)" = "$SUBJECT_PIN"
           test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = 6b9f8ea437d12ec79d7f244c1e903f738b4cd5c7
           for p in src/hop-core/testing/privacy-assertions.ts src/hop-core/testing/__tests__/privacy-assertions.test.ts src/lib/pixel-painting-ground-effects.ts src/lib/__tests__/pixel-painting-ground-effects.test.ts src/lib/pixel-composition-sequence.ts src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/lib/control-characters.ts src/lib/__tests__/pixel-artwork-frame.test.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/lib/pixel-painting-color-grade.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/lib/qualification/painting-sequence-model-evaluation.ts src/lib/qualification/painting-model-evaluation.ts src/lib/qualification/painting-model-reply-diagnostics.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/pixel-composition-focus.ts src/lib/pixel-composition-proposal.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/pixel-painting-detail.ts src/lib/pixel-painting-detail-assistant.ts src/lib/__tests__/pixel-painting-detail.test.ts src/lib/__tests__/pixel-painting-detail-assistant.test.ts src/lib/pixel-composition-occlusion.ts src/lib/__tests__/pixel-composition-continuity.test.ts; do
@@ -79,7 +79,7 @@ jobs:
           assert.ok(!existsSync("node_modules/@standard-schema/utils"));
           console.log("D09_DIRECT_DEPENDENCIES="+JSON.stringify({count:Object.keys(pkg.dependencies).length,removedDirect:3,removedInstalled:2}));
           JS
-      - name: Typecheck and verify legal pages
+      - name: Typecheck and full product regression
         working-directory: private-site
         shell: bash
         run: |
@@ -92,64 +92,36 @@ jobs:
               m=re.match(r"((?:src|scripts)/[^()\r\n]+)\((\d+),(\d+)\): error (TS\d+):",line)
               if m:print("D09_TYPE_LOCATION="+json.dumps({"file":m[1],"line":int(m[2]),"column":int(m[3]),"code":m[4]},separators=(",",":")))
           PY
-            exit 1
+            touch "$RUNNER_TEMP/hop-source-failure"
           fi
-          if node --test tests/d09-third-party-notices.test.mjs tests/d09-legal-publication.test.mjs tests/d09-theme-preference.test.mjs tests/d09-site-owned-chrome.test.mjs > "$RUNNER_TEMP/hop-legal-node.log" 2>&1; then echo D09_LEGAL_NODE=PASS; else echo D09_LEGAL_NODE=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
-          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/hop-legal-node.log" || true
-          npm test -- src/lib/__tests__/recipient-handoff.test.ts src/hop-core/testing/__tests__/privacy-assertions.test.ts src/routes/__tests__/legal-pages.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-legal-dom.json" > "$RUNNER_TEMP/hop-legal-dom.log" 2>&1 || touch "$RUNNER_TEMP/hop-source-failure"
-          python3 - "$RUNNER_TEMP/hop-legal-dom.json" <<'PY' || touch "$RUNNER_TEMP/hop-source-failure"
+          if npm run test:d09 > "$RUNNER_TEMP/hop-node-regression.log" 2>&1; then echo D09_NODE_REGRESSION=PASS; else echo D09_NODE_REGRESSION=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/hop-node-regression.log" || true
+          npm test -- --reporter=json --outputFile="$RUNNER_TEMP/hop-all-tests.json" > "$RUNNER_TEMP/hop-all-tests.log" 2>&1 || touch "$RUNNER_TEMP/hop-source-failure"
+          python3 - "$RUNNER_TEMP/hop-all-tests.json" <<'PY' || touch "$RUNNER_TEMP/hop-source-failure"
           import json,sys,os
           d=json.load(open(sys.argv[1]))
-          print("D09_LEGAL_RENDER="+json.dumps({k:d.get(k) for k in ("numTotalTests","numPassedTests","numFailedTests","numPendingTests")},separators=(",",":")))
+          print("D09_FULL_VITEST="+json.dumps({k:d.get(k) for k in ("numTotalTests","numPassedTests","numFailedTests","numPendingTests","numTotalTestSuites","numFailedTestSuites")},separators=(",",":")))
           for s in d.get("testResults",[]):
-              if s.get("status")=="failed":print("D09_LEGAL_RENDER_FAILURE="+json.dumps({"file":os.path.basename(s["name"]),"indices":[i for i,t in enumerate(s.get("assertionResults",[])) if t.get("status")=="failed"]},separators=(",",":")))
+              if s.get("status")=="failed":print("D09_TEST_FAILURE="+json.dumps({"file":os.path.basename(s["name"]),"indices":[i for i,t in enumerate(s.get("assertionResults",[])) if t.get("status")=="failed"]},separators=(",",":")))
           assert d.get("numTotalTests",0)>0 and d.get("success")
           PY
-          if npx --no-install eslint src/lib/recipient-handoff.ts src/lib/__tests__/recipient-handoff.test.ts src/hop-core/testing/privacy-assertions.ts src/hop-core/testing/__tests__/privacy-assertions.test.ts src/routes/legal.tsx src/routes/privacy.tsx src/routes/terms.tsx src/components/hop/LegalDocument.tsx src/components/hop/HopPublicFooter.tsx src/routes/__tests__/legal-pages.test.tsx > "$RUNNER_TEMP/hop-legal-lint.log" 2>&1; then echo D09_LEGAL_LINT=PASS; else echo D09_LEGAL_LINT=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
+          if npx --no-install eslint src/routes/legal.tsx src/routes/privacy.tsx src/routes/terms.tsx src/components/hop/LegalDocument.tsx src/components/hop/HopPublicFooter.tsx src/routes/__tests__/legal-pages.test.tsx > "$RUNNER_TEMP/hop-lint.log" 2>&1; then echo D09_LEGAL_LINT=PASS; else echo D09_LEGAL_LINT=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
           test ! -f "$RUNNER_TEMP/hop-source-failure"
-      - name: Build actual HOP bundles and inspect their native license reports
+      - name: Build restored original product components without browser or deployment
         working-directory: private-site
         shell: bash
         run: |
           set -euo pipefail
-          # No browser, prerender or deployment. Inspect the actual three HOP compilations.
-          if npx --no-install vite build > "$RUNNER_TEMP/hop-license-public.log" 2>&1 &&
-             node scripts/prepare-d09-licenses.mjs public >> "$RUNNER_TEMP/hop-license-public.log" 2>&1; then
-            echo D09_LICENSE_PUBLIC=PASS
-          else echo D09_LICENSE_PUBLIC=FAIL; exit 1; fi
-          if npm run build:recipient-offline > "$RUNNER_TEMP/hop-license-recipient.log" 2>&1; then
-            echo D09_LICENSE_RECIPIENT=PASS
-          else echo D09_LICENSE_RECIPIENT=FAIL; exit 1; fi
-          if npm run build:host-module > "$RUNNER_TEMP/hop-license-host-module.log" 2>&1; then
-            echo D09_LICENSE_HOST_MODULE=PASS
-          else echo D09_LICENSE_HOST_MODULE=FAIL; exit 1; fi
+          if npx --no-install vite build > "$RUNNER_TEMP/hop-public-build.log" 2>&1; then echo D09_PUBLIC_BUILD=PASS; else echo D09_PUBLIC_BUILD=FAIL; exit 1; fi
+          if npm run build:recipient-offline > "$RUNNER_TEMP/hop-recipient-build.log" 2>&1; then echo D09_RECIPIENT_BUILD=PASS; else echo D09_RECIPIENT_BUILD=FAIL; exit 1; fi
+          if npm run build:host-module > "$RUNNER_TEMP/hop-host-module.log" 2>&1; then echo D09_HOST_MODULE_BUILD=PASS; else echo D09_HOST_MODULE_BUILD=FAIL; exit 1; fi
           node --input-type=module <<'JS'
-          import {readFileSync} from "node:fs";
-          import {parseBundleLicenseReport,collectBundleNotices,ART_LICENSES} from "./scripts/lib/third-party-notices.mjs";
-          import {resolveSupplementalLicense,readPinnedLicense,upstreamLicenseSources} from "./scripts/lib/supplemental-licenses.mjs";
-          for(const source of upstreamLicenseSources)readPinnedLicense("dist",source);
-          console.log("D09_UPSTREAM_LICENSE_BYTES=4/4");
-          const paths=[["hop-public","dist/third-party-licenses.json"],["hop-recipient","dist/recipient/third-party-licenses.json"],["hop-host-module",".native-build/host-module/third-party-licenses.json"]];
-          const art=ART_LICENSES.map(file=>({file,text:readFileSync("dist/"+file,"utf8")}));
-          for(const [scope,file] of paths){
-            const rows=parseBundleLicenseReport(readFileSync(file));
-            const missing=rows.filter(row=>!row.identifier||!row.text.trim()).length;
-            const types={};for(const row of rows){const k=row.identifier||"NOT_PROVIDED";types[k]=(types[k]||0)+1;}
-            console.log("D09_LICENSE_REPORT="+JSON.stringify({scope,entries:rows.length,missing,types}));
-          }
-          const resolver=row=>resolveSupplementalLicense("dist",row);
-          for(const [scope,file] of paths){
-            const recovered=collectBundleNotices([{scope,bytes:readFileSync(file)}],art,resolver);
-            console.log("D09_LICENSE_RECOVERED="+JSON.stringify({scope,entries:recovered.entries,restored:recovered.restored.length,missing:recovered.missing.length,provenanceUnconfirmed:recovered.provenanceUnconfirmed.length}));
-            if(recovered.missing.length)throw Error("D09_LICENSE_TEXT_UNRESOLVED");
-            if(scope!=="hop-host-module"){
-              const path=scope==="hop-public"?"dist/third-party-notices.txt":"dist/recipient/third-party-notices.txt";
-              if(readFileSync(path,"utf8")!==recovered.body)throw Error("D09_LICENSE_NOTICE_BYTES");
-            }
-          }
-          const combined=collectBundleNotices(paths.map(([scope,file])=>({scope,bytes:readFileSync(file)})),art,resolver);
-          console.log("D09_LICENSE_HOP_COMBINED="+JSON.stringify({entries:combined.entries,missing:combined.missing.length,restored:combined.restored.length,provenanceUnconfirmed:combined.provenanceUnconfirmed.length,sha256:combined.sha256}));
-          if(combined.missing.length)throw Error("D09_LICENSE_TEXT_UNRESOLVED");
+          import assert from "node:assert/strict";
+          import {readFileSync,existsSync} from "node:fs";
+          for(const file of ["dist/third-party-notices.txt","dist/hop-theme.js","dist/recipient/hop-portable-player.iife.js","dist/recipient/hop-portable-player.css"])assert.ok(existsSync(file));
+          assert.ok(!readFileSync("scripts/package-d09-hosting.mjs","utf8").includes("assertHopLegalPublication"));
+          assert.ok(!readFileSync("src/components/workspace/WorkspacePage.tsx","utf8").includes("/recipient/third-party-notices.txt"));
+          console.log("D09_RESTORED_PRODUCT_BOUNDARIES=PASS");
           JS
       - name: Remove private working data
         if: always()
