@@ -10,7 +10,7 @@ import {keyObjectSigner,makeProof,signRecord,iso,digest,evaluate}
   from '../src/t3/access/core.mjs';
 import {createOriginalEmployeeEnrollmentOwner}
   from '../src/t3/access/original-employee-enrollment.mjs';
-import {createOriginalKernelRegistryStatePort,ORIGINAL_PROOF_KEY_ADMISSION,ORIGINAL_COMPANY_DOCUMENT_POLICY,prepareOriginalEmployeeRegistryRefresh}
+import {createOriginalKernelRegistryStatePort,ORIGINAL_PROOF_KEY_ADMISSION,ORIGINAL_COMPANY_DOCUMENT_POLICY,prepareOriginalEmployeeRegistryRefresh,originalEmployeeRegistryWorkspaceId}
   from '../src/t3/access/original-kernel-registry-state.mjs';
 import {verifyOrganizationEnrollment,createOrganizationalOperationGate}
   from '../src/t3/access/organizational-operation.mjs';
@@ -28,7 +28,7 @@ const employee=(id,person)=>{
  }};
 };
 function setup({wrongManager=false,lostAck=false,pretrustEmployees=true,
- graphKernel=false,workflowTaskCeiling=false,management=false,productionDocument=false,verifyOriginalCompanyDocumentTask=null}={}){
+ graphKernel=false,workflowTaskCeiling=false,management=false,productionDocument=false,verifyOriginalCompanyDocumentTask=null,registryWorkspaceId='ws:host-registry'}={}){
  const fixture=model(),north=fixture.all.north,
    auth=fixture.policy.authorities['issuer:north'];
  const alice=employee('key:buyer-alice','person:alice'),
@@ -104,7 +104,7 @@ function setup({wrongManager=false,lostAck=false,pretrustEmployees=true,
   hasOperation:id=>['t1.getObject','t1.listEventsSince','t1.commitObjectGraph'].includes(id),
   getObject:original.getObject,listEventsSince:original.listEventsSince,
   async commitObjectGraph(cmd){
-   assert.equal(cmd.workspace_id,'ws:host-registry');
+   assert.equal(cmd.workspace_id,registryWorkspaceId);
    assert.match(cmd.idempotency_key,/^[a-f0-9]{64}$/);
    assert.equal(cmd.object.schema_id,'iwxa.t3.access.signed-registry');
    assert.equal(cmd.event.event_type,'t3.access.signed_registry.persisted');
@@ -112,7 +112,7 @@ function setup({wrongManager=false,lostAck=false,pretrustEmployees=true,
    return persist({...cmd.object,workspace_id:cmd.workspace_id,event:cmd.event});
   },
  }:{...original,putObject:persist};
- const opts={kernel:wrapped,workspaceId:'ws:host-registry',
+ const opts={kernel:wrapped,workspaceId:registryWorkspaceId,
   trustedPolicy:fixture.policy,clock:time};
  const registry=createOriginalKernelRegistryStatePort(opts);
  const managerSigner=wrongManager?bob.signer:north.credentialSigner;
@@ -1283,6 +1283,7 @@ test('original document issuer integrates private signed Task carrier, exact sco
    audience:'host:t3',reviewer:'person:operator'};
  const verify=params=>native.verifyOriginalCompanyDocumentTask({...params,identity});
  const s=setup({graphKernel:true,management:true,pretrustEmployees:false,productionDocument:true,
+   registryWorkspaceId:originalEmployeeRegistryWorkspaceId({organizationId:identity.org,authorityId:identity.authority,workspaceId:identity.workspace}),
    verifyOriginalCompanyDocumentTask:verify});await s.init();
  const enrolled={};
  for(const employee of [s.alice,s.bob]){
