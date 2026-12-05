@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-artbazy-site-release",
+  "prepared_sha": "0d16935bc011f585b24851ff9bc707138969fb81",
+  "profile": "artbazy-integrated-site-release",
+  "revisions": {
+    "site": "76b60d50a5cca9521b2ebd40058c0fd66e36d0c1",
+    "subject": "d79e3edbeaa505eaccd03767104f87bce9bf287b",
+    "t2": "9c64951cd78411283e8a416641c36d71e169fc1d",
+    "core": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "skills": "50d75d2c874ec4f4b699f0dac5cfb7c75d48e7cc"
+  }
+}
