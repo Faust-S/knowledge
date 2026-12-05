@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 0.4.2 repeat integrated qualification after exact regression and cross-spawn correction",
+  "site": "c7f7b5669397d58fd3532213fe10acd78485768c",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "3ff288d641a9f38b36688d430c8f275d8dc44ac5",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "integrated-release-qualification",
+  "publish": false
+}
