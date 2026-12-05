@@ -24,7 +24,8 @@ jobs:
       T2_PIN: 9c64951cd78411283e8a416641c36d71e169fc1d
       T2_TREE: 56e55a9458aeb3ce540ef87dbc2dd9549ae2fcb2
       T3_PIN: d055952b2fb56371dcf36559187d2afb9b70db89
-      T3_TREE: 62e1fb1d4459f8f0e5d21775bb389b0568f5b211
+      T3_TREE: 1ef4043062025fd974174ddbb69de73364d5809f
+      T3_PACKAGE_TREE: 1c6172775013095b2b8c3a0197c48c029533c02a
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       ASSISTANT_TREE: 9dbe6273b2e38f4dec5c984257fd9e782de18cdf
       PLATFORM_SHA: 26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172
@@ -156,27 +157,45 @@ jobs:
           set -euo pipefail
           umask 077
           verify_pin() {
-            test "$(git -C "$1" rev-parse HEAD)" = "$2"
-            test "$(git -C "$1" rev-parse 'HEAD^{tree}')" = "$3"
+            if [[ "$(git -C "$1" rev-parse HEAD)" != "$2" ]]; then
+              echo "SOURCE_COMMIT_MISMATCH=$1"
+              return 1
+            fi
+            if [[ "$(git -C "$1" rev-parse 'HEAD^{tree}')" != "$3" ]]; then
+              echo "SOURCE_TREE_MISMATCH=$1"
+              return 1
+            fi
+            echo "SOURCE_IDENTITY_PASS=$1"
           }
           verify_pin private-site "$SITE_PIN" "$SITE_TREE"
           verify_pin original-t2 "$T2_PIN" "$T2_TREE"
           verify_pin original-t3 "$T3_PIN" "$T3_TREE"
+          if [[ "$(git -C original-t3 rev-parse HEAD:packages/t3-core)" != "$T3_PACKAGE_TREE" ]]; then
+            echo T3_PACKAGE_TREE=FAIL
+            exit 1
+          fi
+          echo T3_PACKAGE_TREE=PASS
           verify_pin original-assistant "$ASSISTANT_PIN" "$ASSISTANT_TREE"
           verify_pin original-subject "$SKILLS_PIN" "$SKILLS_TREE"
-          test "$(git -C original-subject rev-parse HEAD^)" = "$SUBJECT_PIN"
-          test "$(git -C original-subject diff --name-only "$SUBJECT_PIN" "$SKILLS_PIN")" = models/assistant-service-scope.json
-          test "$(git -C private-site rev-parse HEAD~2)" = "$REVIEW_PIN"
-          test "$(git -C private-site diff --name-only "$REVIEW_PIN" "$SITE_PIN")" = "$(printf 'runtime/t3-config/assistant-service-scope.json\nruntime/t3-platform/0.4.1/domain-assistant.json')"
+          if ! (
+            set -e
+            [[ "$(git -C original-subject rev-parse HEAD^)" = "$SUBJECT_PIN" ]] &&
+            [[ "$(git -C original-subject diff --name-only "$SUBJECT_PIN" "$SKILLS_PIN")" = models/assistant-service-scope.json ]] &&
+            [[ "$(git -C private-site rev-parse HEAD~2)" = "$REVIEW_PIN" ]] &&
+            [[ "$(git -C private-site diff --name-only "$REVIEW_PIN" "$SITE_PIN")" = "$(printf 'runtime/t3-config/assistant-service-scope.json\nruntime/t3-platform/0.4.1/domain-assistant.json')" ]]
+          ); then echo QUALIFIED_SOURCE_DELTA=FAIL; exit 1; fi
           echo QUALIFIED_SOURCE_DELTA=PASS
           stage="$RUNNER_TEMP/artbazy-release"
           mkdir -p "$stage"
           curl -fsSL --retry 2 -H "Authorization: Bearer $PLATFORM_ARTIFACT_TOKEN" -H 'Accept: application/vnd.github+json' -o "$stage/release-artifact.zip" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/15824762826/zip
-          printf '%s  %s\n' b9ce7d7f2147a882b243288f55c549eac49744c421e5f19b27cc8070c2db03d9 "$stage/release-artifact.zip" | sha256sum --check --status
+          if ! printf '%s  %s\n' b9ce7d7f2147a882b243288f55c549eac49744c421e5f19b27cc8070c2db03d9 "$stage/release-artifact.zip" | sha256sum --check --status; then echo PLATFORM_OUTER_SHA256=FAIL; exit 1; fi
+          echo PLATFORM_OUTER_SHA256=PASS
           unzip -p "$stage/release-artifact.zip" platform-inputs.zip > "$stage/platform-inputs.zip"
-          printf '%s  %s\n' "$PLATFORM_SHA" "$stage/platform-inputs.zip" | sha256sum --check --status
+          if ! printf '%s  %s\n' "$PLATFORM_SHA" "$stage/platform-inputs.zip" | sha256sum --check --status; then echo PLATFORM_INNER_SHA256=FAIL; exit 1; fi
+          echo PLATFORM_INNER_SHA256=PASS
           cd private-site
-          node scripts/t3-platform-inputs.mjs verify "$stage/platform-inputs.zip" >"$stage/platform.json" 2>"$stage/platform.log"
+          if ! node scripts/t3-platform-inputs.mjs verify "$stage/platform-inputs.zip" >"$stage/platform.json" 2>"$stage/platform.log"; then echo PLATFORM_MANIFEST=FAIL; grep -Eo 'ARTBAZY_[A-Z0-9_]+|T3_[A-Z0-9_]+' "$stage/platform.log" | sort -u | head -20 || true; exit 1; fi
+          echo PLATFORM_MANIFEST=PASS
           echo EXACT_ORIGINAL_INPUTS=PASS
       - name: Verify original subject and assistant projections
         working-directory: private-site
