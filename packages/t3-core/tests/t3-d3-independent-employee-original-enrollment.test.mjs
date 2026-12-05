@@ -4,11 +4,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
+import {join} from 'node:path';
 import {keyObjectSigner,makeProof,signRecord,iso,digest,evaluate}
   from '../src/t3/access/core.mjs';
 import {createOriginalEmployeeEnrollmentOwner}
   from '../src/t3/access/original-employee-enrollment.mjs';
-import {createOriginalKernelRegistryStatePort,ORIGINAL_PROOF_KEY_ADMISSION}
+import {createOriginalKernelRegistryStatePort,ORIGINAL_PROOF_KEY_ADMISSION,ORIGINAL_COMPANY_DOCUMENT_POLICY}
   from '../src/t3/access/original-kernel-registry-state.mjs';
 import {verifyOrganizationEnrollment,createOrganizationalOperationGate}
   from '../src/t3/access/organizational-operation.mjs';
@@ -18,7 +20,7 @@ import {NOW,model,originalKernelFixture}
 const time=()=>NOW;
 const employee=(id,person)=>{
  const {privateKey,publicKey}=generateKeyPairSync('ed25519');
- return {signer:keyObjectSigner(id,privateKey),record:{
+ return {privateKey,signer:keyObjectSigner(id,privateKey),record:{
   subjectId:person,environment:'TEST',
   publicKey:publicKey.export({type:'spki',format:'pem'}).toString(),
   status:'ACTIVE',uses:['PROOF'],notBefore:iso(NOW-3600000),
@@ -26,11 +28,21 @@ const employee=(id,person)=>{
  }};
 };
 function setup({wrongManager=false,lostAck=false,pretrustEmployees=true,
- graphKernel=false,workflowTaskCeiling=false,management=false}={}){
+ graphKernel=false,workflowTaskCeiling=false,management=false,productionDocument=false,verifyOriginalCompanyDocumentTask=null}={}){
  const fixture=model(),north=fixture.all.north,
    auth=fixture.policy.authorities['issuer:north'];
  const alice=employee('key:buyer-alice','person:alice'),
    bob=employee('key:buyer-bob','person:bob');
+ if(productionDocument){
+  fixture.policy.environment='PRODUCTION';
+  for(const k of Object.values(fixture.policy.keys))k.environment='PRODUCTION';
+  for(const [id,env] of Object.entries(fixture.state.grants))
+   fixture.state.grants[id]=signRecord({...env.payload,environment:'PRODUCTION'},fixture.signers[env.keyId]);
+  for(const [id,env] of Object.entries(fixture.state.statuses))
+   fixture.state.statuses[id]=signRecord({...env.payload,environment:'PRODUCTION'},fixture.signers[env.keyId]);
+  alice.record.environment=bob.record.environment='PRODUCTION';
+  auth.actions.push('grant.revoke');fixture.policy.actionCatalog['grant.revoke']='ADMINISTRATION';
+ }
  if(pretrustEmployees){
   fixture.policy.keys[alice.signer.keyId]=alice.record;
   fixture.policy.keys[bob.signer.keyId]=bob.record;
@@ -70,7 +82,7 @@ function setup({wrongManager=false,lostAck=false,pretrustEmployees=true,
  const admin={...fixture.state.grants['grant:north'].payload,
   id:'grant:admin-north',lineageId:'grant:admin-north',
   roleId:'role:manager',rightClass:'ADMINISTRATION',
-  resources:['authority:issuer:north'],actions:['grant.issue'],
+  resources:['authority:issuer:north'],actions:productionDocument?['grant.issue','grant.revoke']:['grant.issue'],
   purposes:['access-administration'],evidenceRefs:['evidence:manager-custody']
  };
  fixture.state.grants[admin.id]=signRecord(admin,north.issuerSigner);
@@ -104,13 +116,14 @@ function setup({wrongManager=false,lostAck=false,pretrustEmployees=true,
   trustedPolicy:fixture.policy,clock:time};
  const registry=createOriginalKernelRegistryStatePort(opts);
  const managerSigner=wrongManager?bob.signer:north.credentialSigner;
- const owner=createOriginalEmployeeEnrollmentOwner({
-  registry,issuerSigner:north.issuerSigner,clock:time,
+ const newOwner=()=>createOriginalEmployeeEnrollmentOwner({
+  registry,issuerSigner:north.issuerSigner,clock:time,verifyOriginalCompanyDocumentTask,
   trustedOrganization:north.descriptors.organizations[0],
   trustedWorkspaceId:'ws:north',
   proveManager:async({request,challenge})=>
-   makeProof(request,challenge,NOW,managerSigner,'TEST')
+   makeProof(request,challenge,NOW,managerSigner,fixture.policy.environment)
  });
+ const owner=newOwner();
  const input=target=>({
   organization:north.descriptors.organizations[0],
   workspaceId:'ws:north',employeePersonId:target.record.subjectId,
@@ -118,7 +131,7 @@ function setup({wrongManager=false,lostAck=false,pretrustEmployees=true,
   managerPersonId:'person:operator',
   managerGrantId:admin.id,ttlSeconds:600
  });
- return {fixture,north,alice,bob,registry,kernel,graphCalls,owner,input,
+ return {fixture,north,alice,bob,registry,kernel,graphCalls,owner,input,newOwner,opts,
   init:()=>registry.commitSignedState(fixture.state),
   loseNext:()=>{dropNext=true;}};
 }
@@ -390,9 +403,9 @@ function trustProof(s,{employee=s.alice,manager=s.north.credentialSigner,
  return {authorityId,organizationId,employeeWorkspaceId,
   credentialKeyId,keyRecord,issuerSigner:s.north.issuerSigner,
   managerRequest,managerChallenge,
-  managerProof:makeProof(managerRequest,managerChallenge,NOW,manager,'TEST'),
+  managerProof:makeProof(managerRequest,managerChallenge,NOW,manager,keyRecord.environment),
   employeeRequest,employeeChallenge,
-  employeeProof:makeProof(employeeRequest,employeeChallenge,NOW,proofSigner,'TEST')};
+  employeeProof:makeProof(employeeRequest,employeeChallenge,NOW,proofSigner,keyRecord.environment)};
 }
 test('new independent employee proof credential is admitted by original signed STATUS with one Kernel Object/Event',async()=>{
  const s=setup({pretrustEmployees:false});await s.init();
@@ -1227,4 +1240,108 @@ test('existing broad observer cannot silently receive a conflicting assigned obs
  await assert.rejects(s.owner.issueManagementGrantSet({...req,groups:['observeAssigned'],
   expectedRegistryDigest:full.registryDigest}),{code:'T3_EMPLOYEE_MANAGEMENT_OBSERVATION_SCOPE_CONFLICT'});
  assert.equal((await s.owner.readManagementGrantSet(args)).groupStates.observeAssigned,'NOT_ISSUED');
+});
+test('explicit document policy admission changes only one field; original Kernel signed journal survives cold readback',async()=>{
+ const s=setup({graphKernel:true,productionDocument:true});await s.init();
+ const before=await s.registry.readState(),initial=s.graphCalls.length;
+ const args={managerPersonId:'person:operator',managerGrantId:'grant:admin-north',
+   expectedRegistryDigest:digest(before),confirmed:true};
+ await assert.rejects(s.owner.enableCompanyDocumentPolicy({...args,confirmed:false}),
+   {code:'T3_EMPLOYEE_DOCUMENT_POLICY_CONFIRMATION_REQUIRED'});
+ await assert.rejects(s.owner.enableCompanyDocumentPolicy({...args,expectedRegistryDigest:'0'.repeat(64)}),
+   {code:'T3_EMPLOYEE_DOCUMENT_POLICY_REGISTRY_CHANGED'});
+ assert.equal(s.graphCalls.length,initial);
+ const enabled=await s.owner.enableCompanyDocumentPolicy(args);
+ assert.equal(enabled.enabled,true);assert.equal(enabled.grantIssued,false);
+ const after=await s.registry.readState(),expected=structuredClone(before.policy);
+ expected.authorities['issuer:north'].resources.push('field:document');
+ assert.deepEqual(after.policy,expected);assert.deepEqual(after.grants,before.grants);
+ assert.deepEqual(after.tombstones,before.tombstones);
+ assert.equal(after.statusFloor['issuer:north'],before.statusFloor['issuer:north']+1);
+ assert.equal(after.statusFloor['issuer:south'],before.statusFloor['issuer:south']);
+ assert.equal(s.graphCalls.length,initial+1);
+ const last=s.graphCalls.at(-1).event.payload;
+ assert.equal(last.company_document_policy_admission.schema,ORIGINAL_COMPANY_DOCUMENT_POLICY);
+ const cold=createOriginalKernelRegistryStatePort(s.opts);
+ assert.deepEqual(await cold.readState(),after);
+ await assert.rejects(s.owner.enableCompanyDocumentPolicy({...args,expectedRegistryDigest:digest(after)}),
+   {code:'T3_EMPLOYEE_DOCUMENT_POLICY_EXISTS_USE_READBACK'});
+ assert.equal(s.graphCalls.length,initial+1);
+ const wrong=setup({graphKernel:true,productionDocument:true,wrongManager:true});await wrong.init();
+ await assert.rejects(wrong.owner.enableCompanyDocumentPolicy({...args,
+   expectedRegistryDigest:digest(await wrong.registry.readState())}));
+ assert.equal(wrong.graphCalls.length,1);
+});
+
+const nativeDocumentRoot=process.env.IWXA_ORIGINAL_T3_TEST_ROOT;
+test('original document issuer integrates private signed Task carrier, exact scoped grant and lost ACK recovery',
+ {skip:!nativeDocumentRoot},async()=>{
+ const native=await import(pathToFileURL(join(nativeDocumentRoot,'interop/company-document-issuer-task.mjs')).href);
+ const claims=await import(pathToFileURL(join(nativeDocumentRoot,'reconciliation/contracts.mjs')).href);
+ const roles=await import(pathToFileURL(join(nativeDocumentRoot,'interop/organization-roles.mjs')).href);
+ const identity={org:'org:north',workspace:'ws:north',authority:'issuer:north',realm:'realm:iwxa',
+   audience:'host:t3',reviewer:'person:operator'};
+ const verify=params=>native.verifyOriginalCompanyDocumentTask({...params,identity});
+ const s=setup({graphKernel:true,management:true,pretrustEmployees:false,productionDocument:true,
+   verifyOriginalCompanyDocumentTask:verify});await s.init();
+ const enrolled={};
+ for(const employee of [s.alice,s.bob]){
+  await s.registry.admitProofCredential(trustProof(s,{employee,proofSigner:employee.signer}));
+  const start=await s.owner.begin(s.input(employee));
+  enrolled[employee.record.subjectId]=await s.owner.complete({enrollmentId:start.enrollmentId,
+    employeeProof:makeProof(start.request,start.challenge,NOW,employee.signer,'PRODUCTION')});
+ }
+ const a=enrolled['person:alice'],b=enrolled['person:bob'];
+ const admin={managerPersonId:'person:operator',managerGrantId:'grant:admin-north'};
+ const base={organizationId:'org:north',...admin};
+ const regDigest=async()=>digest(await s.registry.readState());
+ await s.owner.issueManagementGrantSet({...base,employeePersonId:'person:alice',enrollmentId:a.enrollmentId,
+   groups:['issue','observeAssigned'],ttlSeconds:300,confirmed:true,expectedRegistryDigest:await regDigest()});
+ const deleg=await s.owner.issueTaskGrant({...base,assignerPersonId:'person:alice',assignerEnrollmentId:a.enrollmentId,
+   employeePersonId:'person:bob',enrollmentId:b.enrollmentId,confirmed:true,expectedRegistryDigest:await regDigest()});
+ const taskScope={workspaceId:'ws:north',subjectId:'org:north',recipientId:'person:bob',purpose:'assignment',selectedFields:['task']};
+ const taskChange=claims.stampChange({kind:'OBJECT',id:'task:manufacturing',parents:[],operation:'UPSERT',
+   body:{schemaId:'interop.task.v1',task:'Prepare manufacturing instructions'},authoredBy:'person:alice',projections:['CORPORATE']},taskScope);
+ const taskClaims={schema:'IWXA_T3_RECONCILIATION_CLAIMS/1',scope:taskScope,source:{
+   producerId:'person:alice',actorId:'person:alice',principalId:'org:north',authorityId:'issuer:north',
+   roleId:'assigner',policyEpoch:'1',createdAt:iso(NOW),grantId:deleg.grantId},
+   profile:{id:'interop.task',version:'1'},changes:[taskChange]};
+ const task=claims.createReconciliationIwxa(taskClaims,{privateKey:s.alice.privateKey,keyId:s.alice.signer.keyId,
+   packageInstanceId:'package:document-grant-task',transferId:'transfer:document-grant-task',createdAt:iso(NOW)});
+ const selection={organizationId:'org:north',employeePersonId:'person:bob',enrollmentId:b.enrollmentId,
+   assignerPersonId:'person:alice',assignerEnrollmentId:a.enrollmentId,taskId:taskChange.id,
+   taskRevisionId:taskChange.revisionId,taskPackageSha256:task.packageSha256,delegationGrantId:deleg.grantId};
+ const request=async()=>({...selection,...admin,ttlSeconds:120,confirmed:true,expectedRegistryDigest:await regDigest()});
+ assert.equal((await s.owner.readCompanyDocumentGrant(selection,task.archive)).recordState,'POLICY_UNAVAILABLE');
+ const initial=s.graphCalls.length;
+ await assert.rejects(s.owner.issueCompanyDocumentGrant(await request(),task.archive));
+ assert.equal(s.graphCalls.length,initial);
+ await s.owner.enableCompanyDocumentPolicy({...admin,confirmed:true,expectedRegistryDigest:await regDigest()});
+ assert.equal((await s.owner.readCompanyDocumentGrant(selection,task.archive)).recordState,'NOT_ISSUED');
+ const before=await s.registry.readState(),beforeWrites=s.graphCalls.length;
+ await assert.rejects(s.owner.issueCompanyDocumentGrant({...await request(),taskRevisionId:'f'.repeat(64)},task.archive));
+ await assert.rejects(s.owner.issueCompanyDocumentGrant({...await request(),ttlSeconds:301},task.archive));
+ await assert.rejects(s.owner.issueCompanyDocumentGrant({...await request(),confirmed:false},task.archive));
+ assert.equal(s.graphCalls.length,beforeWrites);
+ s.loseNext();
+ await assert.rejects(s.owner.issueCompanyDocumentGrant(await request(),task.archive),/SIMULATED_LOST_ACK_AFTER_KERNEL_COMMIT/);
+ assert.equal(s.graphCalls.length,beforeWrites+1);
+ await assert.rejects(s.owner.issueCompanyDocumentGrant(await request(),task.archive),
+   {code:'T3_EMPLOYEE_DOCUMENT_GRANT_OUTCOME_UNKNOWN_READBACK'});
+ const cold=s.newOwner(),observed=await cold.readCompanyDocumentGrant(selection,task.archive);
+ assert.equal(observed.recordState,'SIGNED_ACTIVE');assert.equal(observed.documentSigned,false);
+ assert.equal(observed.documentDelivered,false);assert.equal(observed.safeToReissue,false);
+ const after=await s.registry.readState(),g=after.grants[observed.grantId].payload;
+ assert.deepEqual(g.resources,['workspace:ws:north','subject:org:north','recipient:person:alice','field:document','operation:UPSERT']);
+ assert.equal(g.holderId,'person:bob');assert.equal(g.evidenceRefs.length,2);
+ assert.equal(Object.keys(after.grants).length,Object.keys(before.grants).length+1);
+ for(const [id,env] of Object.entries(before.grants))assert.deepEqual(after.grants[id],env);
+ const access=roles.originalCompanyDocumentGrantAccess({state:after,identity,scope:{
+   organizationId:'org:north',workspaceId:'ws:north',executorId:'person:bob',taskId:selection.taskId,
+   taskRevisionId:selection.taskRevisionId,taskPackageSha256:selection.taskPackageSha256},
+   recipientId:'person:alice',delegationGrantId:deleg.grantId,grantId:observed.grantId,now:NOW});
+ assert.equal(access.employeeKeyId,s.bob.signer.keyId);assert.equal(access.managerKeyId,s.alice.signer.keyId);
+ await assert.rejects(cold.issueCompanyDocumentGrant(await request(),task.archive),
+   {code:'T3_EMPLOYEE_DOCUMENT_GRANT_EXISTING_OR_UNAVAILABLE_USE_READBACK'});
+ assert.equal(s.graphCalls.length,beforeWrites+1);
 });
