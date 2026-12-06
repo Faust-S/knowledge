@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-instructions-qualification",
+  "prepared_sha": "c5ca5ddc4c54ed3153ff6c79428555eca85e9b03",
+  "profile": "first-instruction-development",
+  "revisions": {
+    "site": "7efad7c0409931594c4a3eb627f3cd0023c1af1c"
+  }
+}
