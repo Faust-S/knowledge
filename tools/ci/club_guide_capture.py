@@ -69,7 +69,10 @@ def capture():
             assert js("return document.documentElement.getAttribute('data-club-theme')===arguments[0]",[None if value=="system" else value]),"GUIDE_THEME_NOT_APPLIED"
         images=[]
         def crop(name,selectors):
-            time.sleep(.3)
+            js("""const nodes=arguments[0].map(s=>document.querySelector(s));
+               if(nodes.some(n=>!n))throw Error('MISSING_REGION');
+               window.scrollBy(0,Math.min(...nodes.map(n=>n.getBoundingClientRect().top))-105);""",[selectors])
+            time.sleep(.4)
             box=js("""const nodes=arguments[0].map(s=>document.querySelector(s));
               if(nodes.some(x=>!x||!x.getClientRects().length))return null;
               const r=nodes.map(n=>n.getBoundingClientRect());
@@ -85,38 +88,63 @@ def capture():
             dest=io.BytesIO();fragment.save(dest,format="PNG",optimize=True);data=dest.getvalue()
             assert len(data)<180000,"GUIDE_IMAGE_TOO_LARGE"
             images.append((name,fragment.width,fragment.height,data))
-        call("/window/rect",{"width":1440,"height":1000})
-        load("/start/first-step/")
-        assert js("return document.querySelector(arguments[0]).value==='system' && !document.documentElement.hasAttribute('data-club-theme') && Array.from(document.querySelector(arguments[0]).options).map(o=>o.text).join('|')==='Системная|Светлая|Тёмная'",[field]),"GUIDE_THEME_CHOICES"
-        crop("desktop-theme",['.site-header .nav a[href="/publications/"]','.club-theme-setting','.site-header .nav a[href="/workspace/"]'])
-        before=js("return sessionStorage.getItem('ru.iwxa.club.session.v1')")
-        choose("dark")
-        assert js("return sessionStorage.getItem('ru.iwxa.club.session.v1')===arguments[0]",[before]),"GUIDE_THEME_CHANGED_RECORDS"
-        color_dark=js("return getComputedStyle(document.body).backgroundColor")
+        call("/window/rect",{"width":900,"height":1100})
+        def set_fields(form, fields):
+            for name, value in fields.items():
+                selector=form+' [name="'+name+'"]'
+                element=call("/element",{"using":"css selector","value":selector})["element-6066-11e4-a52e-4f735466cecf"]
+                if js("return document.querySelector(arguments[0]).tagName==='SELECT'",[selector]):
+                    click(selector+' option[value="'+value+'"]' if name=="preferred" else selector+' option:nth-child(2)')
+                else:
+                    call("/element/"+element+"/clear",{})
+                    call("/element/"+element+"/value",{"text":value})
+                assert js("return document.querySelector(arguments[0]).value===arguments[1]",[selector,value]),"GUIDE_FIELD_MISMATCH:"+name
+        def labels(form,*names):
+            return [form+' label:has([name="'+name+'"])' for name in names]
+        def records():
+            return js("return JSON.parse(sessionStorage.getItem('ru.iwxa.club.session.v1')).objects")
+        load("/profile/")
+        profile_form='[data-profile-form]'
+        profile_fields={"alias":"Алексей","situation":"Работаю по будням, ищу небольшую подработку","goals":"Проверить дополнительный доход без работы по воскресеньям","interests":"Таблицы, учёт, организация дел","competencies":"Excel, обработка заказов, проверка данных","resourcesOffered":"Могу проверить таблицу заказов и подготовить отчёт","resourcesNeeded":"Пример небольшой задачи и обратная связь","availableTime":"4 часа в неделю","participationFormat":"Дистанционно, по предварительной договорённости","participationConditions":"Без работы по воскресеньям","publicity":"только для себя"}
+        set_fields(profile_form,profile_fields)
+        crop("03-profile-situation",labels(profile_form,"alias","situation","goals","interests"))
+        crop("03-profile-capacity",labels(profile_form,"competencies","resourcesOffered","resourcesNeeded","availableTime"))
+        click(profile_form+' button[type="submit"]')
+        wait(lambda:js("return document.querySelector('[data-profile-status]').textContent.includes('Профиль записан в этой вкладке.') && !!document.querySelector('[data-profile-status] a[href=\"/workspace/?save=participation-profile\"]')"))
+        crop("03-profile-conditions",labels(profile_form,"participationFormat","participationConditions","publicity")+[profile_form+" .form-actions","[data-profile-status]"])
+        before=records()
+        assert len(before)==1 and before[0]["objectId"]=="participation-profile","GUIDE_PROFILE_RECORD_COUNT"
+        assert all(before[0]["data"][k]==v for k,v in profile_fields.items()),"GUIDE_PROFILE_DATA"
         call("/refresh",{})
-        wait(lambda:js("return document.querySelector(arguments[0])?.value==='dark' && document.documentElement.getAttribute('data-club-theme')==='dark'",[field]))
-        load("/start/personal-overview/")
-        assert js("return document.querySelector(arguments[0]).value==='dark' && document.documentElement.getAttribute('data-club-theme')==='dark'",[field]),"GUIDE_THEME_NAV_PERSISTENCE"
-        call("/window/rect",{"width":390,"height":900})
-        wait(lambda:js("return innerWidth<=550&&getComputedStyle(document.querySelector('[data-nav-toggle]')).display!=='none'"))
-        assert js("return document.querySelector('[data-nav-toggle]').getAttribute('aria-expanded')==='false'")
-        click("[data-nav-toggle]")
-        wait(lambda:js("return document.querySelector('[data-nav-toggle]').getAttribute('aria-expanded')==='true' && document.querySelector('.nav').classList.contains('open')"))
-        crop("mobile-dark",["[data-nav-toggle]",".site-header .nav"])
-        before=js("return sessionStorage.getItem('ru.iwxa.club.session.v1')")
-        choose("light")
-        assert js("return getComputedStyle(document.body).backgroundColor")!=color_dark,"GUIDE_COLOR_UNCHANGED"
-        assert js("return sessionStorage.getItem('ru.iwxa.club.session.v1')===arguments[0]",[before]),"GUIDE_THEME_CHANGED_RECORDS"
-        crop("mobile-light",["[data-nav-toggle]",".site-header .nav"])
-        choose("system")
+        wait(lambda:js("return document.querySelector('[data-profile-form] [name=alias]').value==='Алексей'"))
+        assert all(js("return document.querySelector(arguments[0]).value===arguments[1]",[profile_form+' [name="'+k+'"]',v]) for k,v in profile_fields.items()),"GUIDE_PROFILE_RELOAD"
+        assert records()==before,"GUIDE_PROFILE_RELOAD_WRITE"
+        print("GUIDE_PROFILE_WRITE_RELOAD=PASS",flush=True)
+        load("/tools/resources-and-skills/")
+        resource_form='[data-rs-form]'
+        resource_fields={"skills":"Excel, обработка заказов, проверка данных","experience":"Проверял реестры заказов и исправлял ошибки","hoursPerWeek":"4","budget":"500","resources":"Ноутбук, табличный редактор, пример реестра","constraints":"Не занимать воскресенье, не менять основную работу","preferred":"learning"}
+        set_fields(resource_form,resource_fields)
+        crop("03-resources-input",labels(resource_form,"skills","experience","hoursPerWeek","budget"))
+        click(resource_form+' button[type="submit"]')
+        wait(lambda:js("return document.querySelector('[data-rs-status]').textContent.includes('Карта ресурсов записана в этой вкладке.') && !!document.querySelector('[data-rs-status] a[href=\"/workspace/?save=resources-and-skills\"]')"))
+        crop("03-resources-choice",labels(resource_form,"resources","constraints","preferred")+[resource_form+' button[type="submit"]',"[data-rs-status]"])
+        crop("03-resources-result",["[data-rs-result] .result"])
+        after=records()
+        assert len(after)==2 and next(r for r in after if r["objectId"]=="participation-profile")==before[0],"GUIDE_PROFILE_CHANGED"
+        resource=next(r for r in after if r["objectId"]=="resources-and-skills")
+        values=resource["data"]["calculatedValues"]
+        assert values["skillsCount"]==3 and values["hoursPerWeek"]==4 and values["primaryRoute"]=="Практика с обратной связью" and values["readiness"]=="готов к практическому тесту","GUIDE_RESOURCE_RESULT"
+        assert all(resource["data"]["input"][k]==v for k,v in resource_fields.items()),"GUIDE_RESOURCE_DATA"
         call("/refresh",{})
-        wait(lambda:js("return document.querySelector(arguments[0])?.value==='system' && !document.documentElement.hasAttribute('data-club-theme')",[field]))
+        wait(lambda:js("return !!document.querySelector('[data-rs-result] .result')"))
+        assert records()==after,"GUIDE_RESOURCE_RELOAD_WRITE"
+        print("GUIDE_RESOURCE_CALCULATION_RELOAD_NO_PROFILE_CHANGE=PASS",flush=True)
         for name,w,h,data in images:
             enc=base64.b64encode(encrypt(data)).decode()
             print(f"GUIDE_META {name} {w} {h} {len(data)} {hashlib.sha256(data).hexdigest()} {len(enc)}",flush=True)
             for pos in range(0,len(enc),1600):
                 print(f"GUIDE_ENC {name} {pos//1600:05d} {enc[pos:pos+1600]}",flush=True)
-        print("GUIDE_THEME_CHANGE_RELOAD_NAV_MOBILE_NO_RECORD_WRITE=PASS",flush=True)
+        print("GUIDE_PROFILE_RESOURCES_SIX_REAL_FRAGMENTS=PASS",flush=True)
         print("GUIDE_CAPTURE_REAL_FIREFOX=PASS",flush=True)
     finally:
         if sid:
