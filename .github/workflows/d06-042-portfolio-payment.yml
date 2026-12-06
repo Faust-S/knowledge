@@ -119,9 +119,9 @@ jobs:
           }
           zip="$RUNNER_TEMP/d06-platform.zip"
           host="$RUNNER_TEMP/d06-guide-host"
-          stage HOST npm run --silent t3:prepare-host -- "$GITHUB_WORKSPACE/original-core/packages/t3-core" "$host" "$zip" "$GITHUB_WORKSPACE/private/assistant" https://komplektovod.ru
-          stage DIST npm run build -- "$host" "$zip"
-      - name: Capture only public guest interface elements
+          stage HOST npm run --silent t3:prepare-host -- "$GITHUB_WORKSPACE/original-core/packages/t3-core" "$host" "$zip" "$GITHUB_WORKSPACE/private/assistant" https://127.0.0.1:8443
+          stage DIST node --experimental-strip-types scripts/build-d06-t3-local-site.mjs "$host" "$zip"
+      - name: Capture only selected wizard elements from an isolated native test workspace
         working-directory: private/site
         shell: bash
         run: |
@@ -130,28 +130,45 @@ jobs:
           code=0
           node --experimental-strip-types --input-type=module > "$RUNNER_TEMP/d06-guide-capture.private.log" 2>&1 <<'JS' || code=$?
           import assert from "node:assert/strict";
-          import { createServer } from "node:http";
+          import { pathToFileURL } from "node:url";
           import { join, resolve } from "node:path";
-          import { existsSync, readFileSync } from "node:fs";
+          import { readFileSync } from "node:fs";
           import { chromium, expect } from "@playwright/test";
-          import sirv from "sirv";
           const dir=join(process.env.RUNNER_TEMP,"d06-guide-02");
           const dist=resolve("dist");
-          const handler=sirv(dist,{dev:false,single:false,extensions:["html"]});
-          const server=createServer((req,res)=>handler(req,res,()=>{res.writeHead(404);res.end()}));
-          await new Promise((ok,bad)=>{server.once("error",bad);server.listen(0,"127.0.0.1",ok)});
-          const origin="http://127.0.0.1:"+server.address().port;
+          const core=join(process.env.GITHUB_WORKSPACE,"original-core","packages","t3-core");
+          const {serveRealKernelHost}=await import(pathToFileURL(join(core,"scripts","real-kernel-e2e.mjs")).href);
+          const origin="https://127.0.0.1:8443";
+          assert.equal(JSON.parse(readFileSync(join(dist,"t3-offline-manifest.json"),"utf8")).domain_origin,origin);
+          const live=await serveRealKernelHost(dist,{independentWitness:true,previewOrigin:false,listenPort:8443});
+          assert.equal(live.origin,origin);
+          const server=live.server;
           let browser,phase="LAUNCH";
           try {
-            browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE});
-            const context=await browser.newContext({viewport:{width:1280,height:1120},deviceScaleFactor:1,locale:"ru-RU",colorScheme:"light",serviceWorkers:"block"});
+            browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,args:["--ignore-certificate-errors"]});
+            const context=await browser.newContext({viewport:{width:1280,height:1120},deviceScaleFactor:1,locale:"ru-RU",colorScheme:"light",ignoreHTTPSErrors:true,serviceWorkers:"allow"});
             await context.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+            const workspace="ws-guide-02-demo";
+            phase="PROVISION";
+            const reader=await context.newPage();
+            await reader.goto(origin+"/__t2_independent_readback__",{waitUntil:"load"});
+            await reader.waitForFunction(()=>typeof globalThis.IWXA?.connect==="function",null,{timeout:30000});
+            await reader.evaluate(async workspace_id=>{
+              const port=await globalThis.IWXA.connect({service_id:"ru.iwxa.komplektovod.first-run-provisioner"});
+              await port.t1.createWorkspace({workspace_id,profile:"personal"});
+            },workspace);
+            await reader.close();
             const page=await context.newPage();
-            phase="WIZARD";
+            phase="WIZARD-ENTRY";
             await page.goto(origin+"/workspace/new/",{waitUntil:"load"});
-            await page.evaluate(()=>document.fonts.ready);
-            await expect(page.getByRole("heading",{name:"Создание товарного решения",exact:true})).toBeVisible();
+            phase="WIZARD-PICKER";
+            const picker=page.locator("#d06-native-workspace");
+            await expect(picker).toBeVisible({timeout:30000});
+            await picker.selectOption(workspace);
+            phase="WIZARD-TITLE";
+            await expect(page.getByRole("heading",{name:"Создание товарного решения",exact:true})).toBeVisible({timeout:30000});
             await expect(page.locator("#title")).toBeVisible({timeout:30000});
+            await page.evaluate(()=>document.fonts.ready);
             const capture=async(name,loc)=>{
               phase=name;
               await expect(loc).toHaveCount(1);
@@ -163,7 +180,7 @@ jobs:
               await loc.screenshot({path:join(dir,name+".png"),animations:"disabled",timeout:20000});
               console.log("D06_GUIDE_CAPTURE="+name);
             };
-            await page.locator("#title").fill("Оснащение мастерской инструментом");
+            await page.locator("#title").fill("3D-принтер для мастерской");
             await page.getByRole("radio",{name:"Организационная",exact:true}).check();
             await capture("01-title",page.locator("#title").locator(".."));
             await capture("02-owner",page.getByRole("group",{name:"Тип задачи",exact:true}));
@@ -175,18 +192,20 @@ jobs:
             await expect(profile).toBeVisible();
             await expect(profile.getByRole("radio").first()).toBeChecked();
             await capture("04-method",profile.locator("label").first());
-            await profile.getByRole("radio").nth(1).check();
+            await profile.getByRole("radio",{name:/3D-печать/}).check();
             await page.getByRole("button",{name:"Подтвердить применение профиля",exact:true}).click();
             await expect(page.getByText("Применён к новой сессии",{exact:true})).toBeVisible();
             await capture("05-profile",page.getByRole("heading",{name:"Что добавит профиль",exact:true}).locator("../.."));
-            await profile.getByRole("radio").first().check();
             await page.getByRole("button",{name:"Далее - маршрут",exact:true}).click();
             const routes=page.getByRole("radiogroup",{name:"Маршрут",exact:true});
             await expect(routes).toBeVisible();
             await routes.getByRole("radio").first().check();
             await capture("06-route",routes.locator("label").first());
             await capture("07-create",page.getByRole("button",{name:"Создать и открыть первый сервис",exact:true}).locator(".."));
-            console.log("D06_GUIDE_GUEST_INTERACTIONS=PASS");
+            phase="CREATE-AND-OPEN";
+            await page.getByRole("button",{name:"Создать и открыть первый сервис",exact:true}).click();
+            await expect(page.getByTestId("pd01-save")).toBeVisible({timeout:30000});
+            console.log("D06_GUIDE_NATIVE_CREATION=PASS");
             await context.close();
           } catch(e) {
             console.log("D06_GUIDE_CAPTURE_FAILURE="+phase);
@@ -197,7 +216,7 @@ jobs:
             await new Promise(ok=>server.close(ok));
           }
           JS
-          grep -E '^D06_GUIDE_(CAPTURE=[0-9]{2}-[a-z]+|CAPTURE_FAILURE=[A-Za-z0-9-]+|GUEST_INTERACTIONS=PASS)$' "$RUNNER_TEMP/d06-guide-capture.private.log" || true
+          grep -E '^D06_GUIDE_(CAPTURE=[0-9]{2}-[a-z]+|CAPTURE_FAILURE=[A-Za-z0-9-]+|NATIVE_CREATION=PASS)$' "$RUNNER_TEMP/d06-guide-capture.private.log" || true
           test "$code" -eq 0
           # Export only the seven explicitly selected public-facing illustration crops.
           # Never emit private source, whole screen, user data or raw browser logs.
