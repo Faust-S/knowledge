@@ -1,0 +1,11 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "716f893a6f312df9f7c1f6724e9135477a9b250f",
+  "site": "1203c17cd46d0f7577a2042bc9a3c262af163eb8",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_GUIDES_04_06_CAPTURE_RETRY",
+  "reason": "Complete missing authentic project and warehouse result guides after normalizing rendered text case. Retain qualified guide 05 captures, capture actual comparison table and confirmed stored revision; no publication."
+}
