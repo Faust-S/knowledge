@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 32 authored guides, 81 verified illustrations, native Firefox capture of execution, changed terms, settlements, regular visits and documents",
+  "site": "a31e8b217ec6c71bf939bd8eb3d8e1f0ce89e1af",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "c899cc8e2b6aa3b1626ce44f94b1d953c23e8eb0",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "integrated-release-qualification",
+  "publish": false,
+  "capture": "encrypted-element-screenshots-only"
+}
