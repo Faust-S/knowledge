@@ -75,9 +75,13 @@ export function createOriginalKernelNativeRelay({
   currentEpoch,onAttach,onDetach=()=>{},timeoutMs=20000,
   idleLeaseMs=30000,attachmentProfile=()=>"D3",managementApplicationBootstrap=()=>false,
   protectedProjectProcessActivationReceipt=null,protectedWorkspaceFor=()=>null,
+  // Native composition supplies these only from the admitted installed passport.
+  // They compose existing transport ceilings, not source or action authority.
+  personalProtectedHistoryRead=false,personalAtlasMaterials=false,
 }={}){
   check(typeof currentEpoch==="function"&&typeof onAttach==="function"&&
-    typeof onDetach==="function"&&typeof attachmentProfile==="function"&&typeof managementApplicationBootstrap==="function"&&typeof protectedWorkspaceFor==="function"&&Number.isSafeInteger(timeoutMs)&&
+    typeof onDetach==="function"&&typeof attachmentProfile==="function"&&typeof managementApplicationBootstrap==="function"&&typeof protectedWorkspaceFor==="function"&&typeof personalProtectedHistoryRead==="boolean"&&
+    typeof personalAtlasMaterials==="boolean"&&Number.isSafeInteger(timeoutMs)&&
     timeoutMs>=1000&&timeoutMs<=60000&&
     Number.isSafeInteger(idleLeaseMs)&&idleLeaseMs>=1000&&idleLeaseMs<=120000,
     "T3_D3_ORIGINAL_KERNEL_RELAY_HOST_REQUIRED");
@@ -175,10 +179,17 @@ export function createOriginalKernelNativeRelay({
       check(protectedWorkspaceFor(epoch)===live.workspaceId&&requestedWorkspace===live.workspaceId,
         "T3_PROTECTED_OWNER_SCOPE_CHANGED");
       if(!READ_METHODS.has(method)){
-        check(method==="commitObjectGraph"&&activationReceipt!==null&&
-          assertProtectedProjectProcessGraphCommit(args[0],live.workspaceId)===true,
-          "T3_PROTECTED_OWNER_COMMAND_REQUIRED");
-        projectProcessProtectedActivationGateStatus({activationReceipt});
+        // A qualified Atlas material action uses its own original signed owner.
+        // It must not be mistaken for a Project/Process revision or inherit that
+        // revision's authority. Every other write retains the protected gate.
+        const atlas=personalAtlasMaterials&&method==="commitObjectGraph"&&
+          atlasCreate(args[0],live.workspaceId);
+        if(!atlas){
+          check(method==="commitObjectGraph"&&activationReceipt!==null&&
+            assertProtectedProjectProcessGraphCommit(args[0],live.workspaceId)===true,
+            "T3_PROTECTED_OWNER_COMMAND_REQUIRED");
+          projectProcessProtectedActivationGateStatus({activationReceipt});
+        }
       }
     }
     const mayWait=pending!==null&&READ_METHODS.has(method)&&READ_METHODS.has(pending.method);
@@ -232,9 +243,10 @@ export function createOriginalKernelNativeRelay({
         const profile=attachmentProfile(requestEpoch);
         check(profile==="D3"||profile==="PERSONAL_WORKFLOW_READ"||profile==="PERSONAL_WORKFLOW_WRITE"||profile===MATERIAL_PROFILE,
           "T3_D3_ORIGINAL_KERNEL_ATTACHMENT_PROFILE_INVALID");
+        const materialReads=personalProtectedHistoryRead?[...READ_METHODS]:MATERIAL_READS;
         const required=profile==="D3"
           ?["commitObjectGraph","getWorkspace","getObject","listEventsSince"]
-          :profile===MATERIAL_PROFILE?[...MATERIAL_READS,"commitObjectGraph"]
+          :profile===MATERIAL_PROFILE?[...materialReads,"commitObjectGraph"]
           :[...READ_METHODS,...(profile==="PERSONAL_WORKFLOW_WRITE"?["commitObjectGraph"]:[])];
         check(required.every(name=>grants.granted_operations.includes(METHODS[name])),
           "T3_D3_ORIGINAL_KERNEL_OPERATIONS_REQUIRED");
@@ -257,7 +269,7 @@ export function createOriginalKernelNativeRelay({
         }
         if(profile!=="D3")
           grants.granted_operations=grants.granted_operations.filter(op=>
-            (profile===MATERIAL_PROFILE?MATERIAL_READS:[...READ_METHODS]).some(name=>METHODS[name]===op)||
+            (profile===MATERIAL_PROFILE?materialReads:[...READ_METHODS]).some(name=>METHODS[name]===op)||
             (profile==="PERSONAL_WORKFLOW_WRITE"||profile===MATERIAL_PROFILE)&&op===METHODS.commitObjectGraph);
         const epoch=requestEpoch,sessionId=randomBytes(32).toString("base64url");
         const kernel=kernelFor(epoch,grants,sessionId);
