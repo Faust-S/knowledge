@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import sys
+import traceback
 from pathlib import Path
 
 import d09_real_schema_summary as common
@@ -148,11 +149,21 @@ def summarize(root):
         "recovery": recovery, "techniqueGuidance": technique, "exchanges": sanitized})
     return case["passed"] and verified and unchanged and status in {"keep", "uncertain", "refined"}
 
+def report_failure_location(error):
+    # Never print exception messages, private paths or source/report lines.
+    known={"d09_real_improvement_summary.py":"IMPROVEMENT","d09_real_schema_summary.py":"SCHEMA"}
+    for frame in reversed(traceback.extract_tb(error.__traceback__)):
+        name=known.get(Path(frame.filename).name)
+        if name and frame.name!="require":
+            return name+":"+str(frame.lineno)
+    return "UNKNOWN"
+
 if __name__ == "__main__":
     try:
         ok = len(sys.argv) == 2 and summarize(sys.argv[1])
-    except Exception:
-        # No exception details or raw report material can reach the public log.
+    except Exception as error:
+        # Only a fixed module identifier and public source line are emitted.
+        print("D09_REPORT_FAILURE_LOCATION="+report_failure_location(error), flush=True)
         print("D09_REAL_IMPROVEMENT_GATE=INVALID_REPORT", flush=True)
         sys.exit(1)
     print("D09_REAL_IMPROVEMENT_GATE=" + ("PASS" if ok else "FAIL"), flush=True)
