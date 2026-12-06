@@ -416,6 +416,10 @@ class SummaryTests(unittest.TestCase):
 
 
 class ContinuityTraceTests(unittest.TestCase):
+    def test_repair_scope_is_a_known_terminal_rejection(self):
+        row={"step":"stage-3","accepted":False,"retryIndex":1,"rejectionCode":"repair_scope"}
+        self.assertEqual(gate.attempt(row)["rejectionCode"],"repair_scope")
+
     def trace(self, step="stage-3", code="continuity_occlusion", mode="simplify", primitive=False):
         rows=[{"step":step,"contextId":"ctx","accepted":False,"rejectionCode":code},
               {"step":step,"contextId":"ctx-retry-1","accepted":True,"retryIndex":1}]
@@ -433,7 +437,7 @@ class ContinuityTraceTests(unittest.TestCase):
         for step in ("plan","stage-1","stage-2","refine"):
             with self.assertRaises(AssertionError):
                 self.trace(step)
-        for code in ("other","layer_revision","context_or_envelope"):
+        for code in ("other","layer_revision","context_or_envelope","repair_scope"):
             with self.assertRaises(AssertionError):
                 self.trace(code=code)
         with self.assertRaises(AssertionError):
