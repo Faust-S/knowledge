@@ -2,9 +2,9 @@ name: D07 32 guides and targeted archive export and recovery
 on:
   push:
     branches:
-      - 'ci/once/d07-user-instructions-archives/740d30e3e3bccf9f50c63b1be9f81e49916505b4'
+      - 'ci/once/d07-user-instructions-archives/c87d3ede4ff3dfee773171dc2a6a9aa9738664db'
     paths:
-      - '.github/ci-requests/d07-user-instructions-archives-740d30e3.json'
+      - '.github/ci-requests/d07-user-instructions-archives-c87d3ede.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-user-instructions-archives-740d30e3.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-user-instructions-archives-c87d3ede.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-user-instructions-archives-740d30e3.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-user-instructions-archives-c87d3ede.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 32 guides and 160 verified fragments; correct Cyrillic order lookup; targeted native workspace isolation, cold readback, actual archive export/import and invalid archive preservation","site":"740d30e3e3bccf9f50c63b1be9f81e49916505b4","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"4e00f5c4262e17d7c136bb7352330abed70c586c","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false,"capture":"encrypted-element-screenshots-only"}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 32 guides and 177 verified fragments; correct Cyrillic order lookup; targeted native workspace isolation, cold readback, actual archive export/import and invalid archive preservation","site":"c87d3ede4ff3dfee773171dc2a6a9aa9738664db","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"0cf50d6198c79e9406f6d8fa6bf3abdd31e94d8a","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false,"capture":"encrypted-element-screenshots-only"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 740d30e3e3bccf9f50c63b1be9f81e49916505b4
+          ref: c87d3ede4ff3dfee773171dc2a6a9aa9738664db
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -67,8 +67,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '740d30e3e3bccf9f50c63b1be9f81e49916505b4'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '4e00f5c4262e17d7c136bb7352330abed70c586c'
+          test "$(git -C private/site rev-parse HEAD)" = 'c87d3ede4ff3dfee773171dc2a6a9aa9738664db'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '0cf50d6198c79e9406f6d8fa6bf3abdd31e94d8a'
           test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
           python3 - <<'PY'
@@ -812,7 +812,7 @@ jobs:
           import assert from 'node:assert/strict';
           const origin='https://uslugovod.ru',root='dist';
           const index='/instrukcii/';
-          const specs=[["kak-nayti-uslugu",5,5],["kak-polzovatsya-navigatorom",6,6],["kak-izuchit-kartochku-uslugi",6,9],["kak-polzovatsya-situaciyami",6,7],["kak-sozdat-zakaz",6,10],["kak-sostavit-brif",6,6],["kak-sohranit-chernovik",6,4],["kak-proverit-predlozhenie",6,5],["kak-sravnit-predlozheniya",6,9],["kak-ocenit-riski",6,6],["kak-nayti-svoi-zakazy",6,5],["kak-opredelit-sostav-rabot",6,7],["kak-sostavit-grafik-ispolneniya",6,6],["kak-vesti-ispolnenie-rabot",6,6],["kak-soglasovat-izmeneniya",6,8],["kak-vesti-raschety",6,8],["kak-vesti-regulyarnye-uslugi",6,9],["kak-vesti-dokumenty-i-zametki",6,7],["kak-zapolnit-chek-list-priemki",6,7],["kak-proverit-ustranenie-zamechaniy",6,1],["kak-provesti-itogovuyu-sverku",6,6],["kak-podgotovit-itogovyi-otchet",6,4],["kak-sozdat-rabochuyu-oblast",6,2],["kak-sohranyat-i-vosstanavlivat-zakazy",6,2],["kak-vygruzit-arhiv-iwxa",6,0],["kak-perenesti-arhiv-iwxa",6,0],["kak-polzovatsya-pomoshchnikom",6,4],["kak-ustanovit-lokalnuyu-model",6,7],["kak-ustanovit-avtonomnuyu-versiyu",6,1],["kak-ustanovit-prilozhenie",6,2],["kak-polzovatsya-na-telefone-i-menyat-temu",6,1],["chto-delat-esli-servis-ne-otkryvaetsya",6,0]].map(([slug,steps,images])=>({path:index+slug+'/',steps,images}));
+          const specs=[["kak-nayti-uslugu",5,5],["kak-polzovatsya-navigatorom",6,6],["kak-izuchit-kartochku-uslugi",6,9],["kak-polzovatsya-situaciyami",6,7],["kak-sozdat-zakaz",6,10],["kak-sostavit-brif",6,6],["kak-sohranit-chernovik",6,4],["kak-proverit-predlozhenie",6,5],["kak-sravnit-predlozheniya",6,9],["kak-ocenit-riski",6,6],["kak-nayti-svoi-zakazy",6,5],["kak-opredelit-sostav-rabot",6,7],["kak-sostavit-grafik-ispolneniya",6,6],["kak-vesti-ispolnenie-rabot",6,10],["kak-soglasovat-izmeneniya",6,8],["kak-vesti-raschety",6,8],["kak-vesti-regulyarnye-uslugi",6,9],["kak-vesti-dokumenty-i-zametki",6,7],["kak-zapolnit-chek-list-priemki",6,7],["kak-proverit-ustranenie-zamechaniy",6,14],["kak-provesti-itogovuyu-sverku",6,6],["kak-podgotovit-itogovyi-otchet",6,4],["kak-sozdat-rabochuyu-oblast",6,2],["kak-sohranyat-i-vosstanavlivat-zakazy",6,2],["kak-vygruzit-arhiv-iwxa",6,0],["kak-perenesti-arhiv-iwxa",6,0],["kak-polzovatsya-pomoshchnikom",6,4],["kak-ustanovit-lokalnuyu-model",6,7],["kak-ustanovit-avtonomnuyu-versiyu",6,1],["kak-ustanovit-prilozhenie",6,2],["kak-polzovatsya-na-telefone-i-menyat-temu",6,1],["chto-delat-esli-servis-ne-otkryvaetsya",6,0]].map(([slug,steps,images])=>({path:index+slug+'/',steps,images}));
           const read=path=>parse(readFileSync(root+path+'index.html','utf8'));
           const norm=href=>{const u=new URL(href,origin);return u.pathname.endsWith('/')?u.pathname:u.pathname+'/'};
           const count=(doc,selector,path)=>doc.querySelectorAll(selector).filter(a=>norm(a.getAttribute('href'))===path).length;
@@ -860,7 +860,7 @@ jobs:
           }
           const manifest=JSON.parse(readFileSync(root+'/t3-offline-manifest.json','utf8'));
           const resources=new Set(manifest.files.map(row=>row.path));
-          assert.equal(capturedImages.size,160,'D07_INSTRUCTIONS_IMAGE_TOTAL');
+          assert.equal(capturedImages.size,177,'D07_INSTRUCTIONS_IMAGE_TOTAL');
           for(const src of capturedImages)assert.ok(resources.has(src),'D07_INSTRUCTIONS_IMAGE_OFFLINE');
           for(const p of routes)assert.ok(resources.has(p)&&resources.has(p+'index.html'),'D07_INSTRUCTIONS_OFFLINE');
           const sitemap=readFileSync(root+'/sitemap.xml','utf8');
@@ -878,7 +878,7 @@ jobs:
         working-directory: private/site
         shell: bash
         env:
-          D07_CAPTURE_SITE: 740d30e3e3bccf9f50c63b1be9f81e49916505b4
+          D07_CAPTURE_SITE: c87d3ede4ff3dfee773171dc2a6a9aa9738664db
           D07_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAqaL7Buc8caFkbrCv2Y9x49xtizGtt0V0EEtL3Gi35inqA+QPajjIHMGqJc+75p9npn2ouMRSSwBrWnyMMdWCrXa8YAPhusy5ohTjywPW6b03UooJP9Xq/rwRoBkkfORNcrRAC3apvfeYZWYwPgAEhwC/hjReHOYdWFqUtMaIIQx/4HVlCRvLF1Xwq0g7IPjSEKQFxo9cShyRkPzL2wufMRp0Z7mIclhGCCyahZO3JYnJI6TzxH2aCtdiIBAIMWeJG1pOtrD6RkXPFDTIHK7Fmqu3uuXH05oP7ozyJk3fWZMNpvHbAYE7a0Qgonm2eGX//Z87oGJOjscJ9fGzDcgCW/lm1Cs7ubC/dDHwjGxpq48d+FCPX+97BH9PkfTaTpB4wHhATtBVvxSKzyjXF0pyH92TKcSDnghKIRJQRDO8opvcGhpXOmD2TyU0BO48eMu0tW++0OnsNh+0OHsuld6m3u03V7bpZb3VYoyCdYKWQcPYmvrXxCg77o30cDacOUjfAgMBAAE=
         run: |
           set -euo pipefail
