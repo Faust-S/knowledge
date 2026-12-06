@@ -1,0 +1,179 @@
+name: D11 research Q85 causal reserve assignment
+on:
+  push:
+    branches: ['ci/once/d11-research-native/**']
+    paths: ['.github/ci-requests/d11-research-native.json']
+permissions:
+  contents: read
+concurrency:
+  group: d11-research-native
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      PYTHONHASHSEED: '0'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate exact one-shot request
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          p='.github/ci-requests/d11-research-native.json'
+          def git(*a): return subprocess.check_output(['git',*a],text=True).strip()
+          sha=git('rev-parse','HEAD')
+          chain=git('rev-list','--parents','-n','1','HEAD').split()
+          assert len(chain)==2 and chain[0]==sha
+          parent=chain[1]
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='510a553e654c48dc47e1bfb4d68a7b5fc49707f8',profile='Q85_CAUSAL_RESERVE_ASSIGNMENT_BOUND',reason='Evaluate exact nonanticipating assignment of one reserve and compare independent binary optimization on the Q84 physical bound')
+          assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
+          event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          assert event['before']==parent and event['after']==sha
+          assert not any(event[k] for k in ('created','deleted','forced'))
+          assert git('diff','--name-status',parent,sha)=='A\t'+p
+          print('REQUEST=PASS')
+          PY
+      - name: Verify authorized private read
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/510a553e654c48dc47e1bfb4d68a7b5fc49707f8" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "510a553e654c48dc47e1bfb4d68a7b5fc49707f8"
+          echo PRIVATE_READ=PASS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics
+          ref: 510a553e654c48dc47e1bfb4d68a7b5fc49707f8
+          token: ${{ secrets.DOMEN }}
+          path: private-domain
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.5'
+      - name: Verify source and local-environment dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private-domain rev-parse HEAD)" = "510a553e654c48dc47e1bfb4d68a7b5fc49707f8"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/recover_q78_q81.py)" = "50176028a7020505b135340ee35d4b83199dc510"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_recover_q78_q81.py)" = "f3468174c092009d6157c34d63b6be2c2cdf76b3"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q82_individual_payments.py)" = "6bfc2ccee391804c01295132361a788ac949c916"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q82_individual_terms.py)" = "7ef048274b7099a855f6248bd1a02d7a8ccacef2"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q82_matched_contract.py)" = "955055517e84eb993473dfc4224230f33539d9d8"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_q82_matched_contract.py)" = "9241e5b4504ea48a677ba8386db3ff5e3dc18525"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q82_matched_terms.py)" = "1c42c803edf28eb921db59dabfaf61a7196724e9"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/audit_q82.py)" = "41bea3c9ef7ffb880ede817824df4535404991ba"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/audit_q80.py)" = "cb27cfde461b68fef37a3d066acbf5e246683012"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q82_distribution_bound.py)" = "2d9f878f7745dd3808b311c35e530b1538cf9093"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_q82_distribution_bound.py)" = "36f66c705b044caff5f972c38673735e9fd54582"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/diagnose_q82_distribution.py)" = "0d412d6bb26b3d92a8f0e9a51d7ec617f21c3368"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_diagnose_q82_distribution.py)" = "93b79d1493ffdc5f7fcbc80fe0ca267aabcc600f"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q82_NATIVE_QUALIFICATION.json)" = "248ff18e047e661fb440676432849dce34a5c04c"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q80_uncertain_reserve.py)" = "1802331b902f1ab3746de5cef26a75746bb1ec7b"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q83_service_gate.py)" = "b377f0dcc72ab0b28bc625be7fff97941ba77aff"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_q83_service_gate.py)" = "6a12e5f5b380fa8e4760b5a9131c3679112fab5b"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q83_service_terms.py)" = "e272e03ab8a3ed5b96eb4e9f46151eb397420c7c"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/audit_q83.py)" = "6b93dc95e28ccd1646ee5232365d0f4b6ff830ce"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q82_DISTRIBUTION_DIAGNOSTIC.json)" = "56ce7cbeaeb02557f138fed0def36a77dfd58acc"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q83_service_envelope.py)" = "f298336ebd4f1586d6a7e8d6e738371b80680a94"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_q83_service_envelope.py)" = "c219e21de111a5f88481463e7f9e2fe00390f84a"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/diagnose_q83_service.py)" = "5a11d6de1b8a43cfabea527451c3b0df77ed1609"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_diagnose_q83_service.py)" = "7331b758983aa09c53efea66b2624d32ccd0d926"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q83_NATIVE_QUALIFICATION.json)" = "a097a67112abd5cf534ad376e0c4b55b2a2b07a6"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q84_physical_capacity.py)" = "6158fea63e73fea6eb628ad88a06d585ecca8594"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_q84_physical_capacity.py)" = "639f9cf530679dacfd9b324cb3ef85859cd9c262"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q84_physical_envelope.py)" = "285cfd31e9ce23c80883fb94cd9b15168151435d"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q83_SERVICE_ENVELOPE_QUALIFICATION.json)" = "27a192e7dd37539207ee6bcd55c6c249ac14b0e3"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q85_causal_reserve.py)" = "2c1b65132335205cd1770a2ec155e96dd1a9acaf"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_q85_causal_reserve.py)" = "974247f7f6cdbc5255f5a8c9e03220cf7e9a4254"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q85_reserve_envelope.py)" = "2fafc63bb04b196ffd09b76f55cf310f8eb98a59"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q84_NATIVE_QUALIFICATION.json)" = "c12ff856e9e19541a9d00c380377d8b8b0d21fa2"
+          echo SOURCE=PASS
+          python -m pip install --disable-pip-version-check --no-cache-dir numpy==2.3.5 scipy==1.17.0 networkx==3.6.1 > "$RUNNER_TEMP/q82-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
+          python -c 'import numpy,scipy,networkx; assert (numpy.__version__,scipy.__version__,networkx.__version__)==("2.3.5","1.17.0","3.6.1"); print("DEPENDENCIES=PASS")'
+      - name: Check payment and recovery modules
+        working-directory: private-domain/research/agentic-logistics/l2
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m unittest test_q82_individual_payments test_q82_selection test_recover_q78_q81 test_q82_escrow_bounds test_q82_matched_contract test_q82_distribution_bound test_diagnose_q82_distribution test_q83_service_gate test_q83_service_envelope test_diagnose_q83_service test_q84_physical_capacity test_q85_causal_reserve > "$RUNNER_TEMP/q82-tests.log" 2>&1 || { echo MODULE_TESTS=FAIL; exit 1; }
+          echo MODULE_TESTS=PASS
+      - name: Strict recovery of previous physical trajectories
+        working-directory: private-domain/research/agentic-logistics/l2
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/q82-recovered"
+          if ! python recover_q78_q81.py "$RUNNER_TEMP/q82-recovered" 4 > "$RUNNER_TEMP/q82-recovery.json" 2> >(tee "$RUNNER_TEMP/q82-recovery.log" | grep --line-buffered -E '^Q(78|79|80|81): [0-9]+/16 contexts; [0-9]+ rows$|^ARCHIVE_Q(78|79|80|81)_SHA256_PASS$' >&2); then
+            echo ARCHIVE_RECOVERY=FAIL
+            python - "$RUNNER_TEMP/q82-recovery.log" <<'PY'
+          import re,sys
+          from pathlib import Path
+          s=Path(sys.argv[1]).read_text(errors='replace')
+          for v in re.findall(r'reproduction mismatch q(?:78|79|80|81)-result\.json expected [a-f0-9]{64} got [a-f0-9]{64}',s): print(v)
+          for v in re.findall(r'File "[^"\n]*/(recover_q78_q81|q78_resource_pool|q79_mobilization|q80_uncertain_reserve|q81_resource_terms|q82_individual_terms)\.py", line (\d+)',s): print('FAIL_LOCATION',*v)
+          for v in re.findall(r'(?:ModuleNotFoundError: No module named |ImportError: cannot import name )\x27([a-zA-Z0-9_.]+)\x27',s): print('MISSING_MODULE',v)
+          PY
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/q82-recovery.json"
+          echo ARCHIVE_RECOVERY=PASS
+      - name: Exact causal reserve bound and independent binary optimization
+        working-directory: private-domain/research/agentic-logistics/l2
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/q82-recovered"
+          for trial in 1 2; do
+            if ! python q85_reserve_envelope.py "$root/q78-result.json" "$root/q81-result.json" ../originals/Q84_NATIVE_QUALIFICATION.json > "$root/q85-$trial.json" 2> "$root/q85.log"; then
+              echo Q85_CAUSAL_RESERVE=FAIL
+              python - "$root/q85.log" <<'PY'
+          import re,sys
+          from pathlib import Path
+          s=Path(sys.argv[1]).read_text(errors='replace')
+          for v in re.findall(r'File "[^"\n]*/([A-Za-z0-9_]+)\.py", line (\d+)',s):
+              print('FAIL_LOCATION',*v)
+          for v in ('AssertionError','ValueError','TypeError','KeyError','IndexError','AttributeError','NameError','StopIteration','ZeroDivisionError'):
+              if v in s:print('ERROR_TYPE',v)
+          PY
+              exit 1
+            fi
+          done
+          cmp "$root/q85-1.json" "$root/q85-2.json"
+          python - "$root/q85-1.json" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          raw=Path(sys.argv[1]).read_bytes()
+          d=json.loads(raw)
+          assert len(d['contexts'])==16 and d['branches']==128
+          s=d['summary']
+          assert s['targetOrders']==698 and s['oracleMissing']==0 and s['noCallMissing']==40 and s['fixedMissing']==25
+          assert s['oracleMissing']<=s['missing']<=min(s['firstMissing'],s['fixedMissing'])
+          print('Q85_RESULT_SHA256='+hashlib.sha256(raw).hexdigest())
+          print(json.dumps({k:v for k,v in d.items() if k!='contexts'},sort_keys=True,separators=(',',':')))
+          for c in d['contexts']:
+              print(json.dumps(dict(contextIndex=c['index'],production=c['production'],targetOrders=c['targetOrders'],causalMissing=c['causal']['missing'],causalCalls=c['causal']['calls'],firstMissing=c['firstMissing'],fixedMissing=c['fixedMissing'],noCallMissing=c['noCallMissing'],oracleMissing=c['oracleMissing']),sort_keys=True,separators=(',',':')))
+          print('Q85_REPRODUCTION=PASS')
+          print('Q85_INDEPENDENT_MILP=PASS')
+          print('Q85_CAUSAL_RESERVE=PASS')
+          PY
+      - name: Remove private outputs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$RUNNER_TEMP/q82-recovered" "$RUNNER_TEMP/q82-recovery.json" "$RUNNER_TEMP/q82-recovery.log" "$RUNNER_TEMP/q82-tests.log" "$RUNNER_TEMP/q82-install.log" private-domain
