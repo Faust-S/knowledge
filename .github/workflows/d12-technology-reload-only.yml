@@ -1,0 +1,183 @@
+name: D12 focused E09 reload diagnosis
+on:
+  push:
+    branches: ['ci/once/d12-technology-reload-only/*']
+    paths: ['.github/ci-requests/d12-technology-reload-only.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: d12-technology-reload-only
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LOVABLE_BUILD_TARGET: static
+      NITRO_PRESET: node-server
+      SERVER_PRESET: node-server
+      NODE_OPTIONS: --max-old-space-size=4096
+    defaults:
+      run:
+        shell: bash
+        working-directory: site
+    steps:
+      - name: Checkout isolated public request
+        if: github.event_name == 'push'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: request
+      - name: Verify one-time request before private checkout
+        if: github.event_name == 'push'
+        working-directory: request
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          def require(condition,label):
+              if not condition:
+                  raise SystemExit("CI_REQUEST_FAIL=" + label)
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          require(not any(event.get(k) for k in ("created","deleted","forced")),"fast-forward")
+          sha=os.environ["GITHUB_SHA"]
+          require(git("rev-parse","HEAD")==sha and event.get("after")==sha,"head")
+          parents=git("rev-list","--parents","-n","1","HEAD").split()
+          require(len(parents)==2,"one-parent")
+          prepared=parents[1]
+          require(event.get("before")==prepared,"event-parent")
+          require(os.environ["GITHUB_REF"]=="refs/heads/ci/once/d12-technology-reload-only/"+prepared,"isolated-branch")
+          path=".github/ci-requests/d12-technology-reload-only.json"
+          require(git("diff-tree","--no-commit-id","--name-status","-r","--no-renames","HEAD")=="A\t"+path,"only-request-added")
+          r=json.loads(Path(path).read_text())
+          require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
+          require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-technology-reload-only","workflow")
+          require(r["prepared_sha"]==prepared,"prepared-sha")
+          require(r["inputs"]=={"site_sha":"e204e9daa48e3e21f4e5831e99c5914ba90139c9","profile":"technology-reload-3-routes"},"pinned-inputs")
+          require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
+          print("CI_REQUEST=PASS")
+          PY
+      - name: Checkout exact private site revision
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: e204e9daa48e3e21f4e5831e99c5914ba90139c9
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Compile the pinned revision and render only three real pages
+        run: |
+          test "$(git rev-parse HEAD)" = 'e204e9daa48e3e21f4e5831e99c5914ba90139c9'
+          bun install --frozen-lockfile > "$RUNNER_TEMP/reload-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
+          node scripts/sync-route-tree.mjs > "$RUNNER_TEMP/reload-routes.log" 2>&1 || { echo 'ROUTE_TREE=FAIL'; exit 1; }
+          npx vite build > "$RUNNER_TEMP/reload-build.log" 2>&1 || { echo 'BUILD=FAIL'; exit 1; }
+          echo 'BUILD=PASS'
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const source=fs.readFileSync("scripts/prerender-hosting-fast.mjs","utf8");
+          const marker="const routes = readRoutes(xml);";
+          if(source.split(marker).length!==2)throw Error("source generator changed");
+          const only='const selected = new Set(["/","/technologies/","/technologies/resource-specialization/"]); const routes = readRoutes(xml).filter(route=>selected.has(route)); if(routes.length!==3)throw new Error("scope mismatch");';
+          fs.writeFileSync("scripts/.qa-e09-reload-prerender.mjs",source.replace(marker,only));
+          NODE
+          node scripts/.qa-e09-reload-prerender.mjs > "$RUNNER_TEMP/reload-prerender.log" 2>&1 || { echo 'SCOPED_PRERENDER=FAIL'; exit 1; }
+          grep -E '^\[hosting\] COMPLETE 3/3 static pages in dist-static/$' "$RUNNER_TEMP/reload-prerender.log"
+          rm -f scripts/.qa-e09-reload-prerender.mjs
+          bunx puppeteer browsers install chrome > "$RUNNER_TEMP/reload-chrome.log" 2>&1 || { echo 'CHROME_INSTALL=FAIL'; exit 1; }
+      - name: Diagnose only direct load and reload, in both themes
+        run: |
+          status=0
+          node --input-type=module > "$RUNNER_TEMP/reload-diagnostics.log" 2>&1 <<'NODE' || status=$?
+          import {createServer} from "node:http";
+          import {resolve} from "node:path";
+          import sirv from "sirv";
+          import puppeteer from "puppeteer";
+          const serve=sirv(resolve("dist-static"),{single:false,dev:false,etag:true,extensions:["html"]});
+          const server=createServer((req,res)=>serve(req,res,()=>{res.statusCode=404;res.end("not found")}));
+          await new Promise((ok,fail)=>{server.once("error",fail);server.listen(0,"127.0.0.1",ok)});
+          const base="http://127.0.0.1:"+server.address().port;
+          const route="/technologies/resource-specialization/";
+          let browser,pass=0,fail=0,attempts=0;
+          try{
+            browser=await puppeteer.launch({headless:true,args:["--no-sandbox"]});
+            for(let round=1;round<=3;round++){
+              const context=await browser.createBrowserContext();
+              try{
+                for(const theme of ["light","dark"]){
+                  attempts++;
+                  const page=await context.newPage();
+                  let stage="setup",errors=0,failedAssets=0,assetHttpErrors=0,pending=0,elapsed=0;
+                  const own=req=>req.url().startsWith(base+"/");
+                  const asset=req=>["script","stylesheet","fetch","xhr","font"].includes(req.resourceType());
+                  const requests=new Set();
+                  const check=(ok)=>{if(!ok)throw Error("invariant")};
+                  const timed=async(label,fn)=>{
+                    stage=label;
+                    const start=Date.now();
+                    try{return await fn()}
+                    finally{elapsed=Date.now()-start}
+                  };
+                  const ready=async(prefix)=>{
+                    await timed(prefix+"-root",()=>page.waitForSelector('html[data-prerender-ready="1"]',{timeout:30000}));
+                    await timed(prefix+"-client",()=>page.waitForFunction(p=>document.querySelector("main")?.getAttribute("data-client-ready")===p,{timeout:30000},route));
+                  };
+                  try{
+                    await page.evaluateOnNewDocument("window.__name = (fn) => fn;");
+                    await page.setViewport({width:800,height:600});
+                    await page.setRequestInterception(true);
+                    page.on("request",r=>{
+                      if(own(r))requests.add(r);
+                      return own(r)?r.continue().catch(()=>{}):r.abort().catch(()=>{});
+                    });
+                    page.on("requestfinished",r=>requests.delete(r));
+                    page.on("requestfailed",r=>{requests.delete(r);if(own(r)&&asset(r))failedAssets++});
+                    page.on("response",r=>{if(own(r.request())&&asset(r.request())&&r.status()>=400)assetHttpErrors++});
+                    page.on("pageerror",()=>errors++);
+                    await timed("home-dom",()=>page.goto(base+"/",{waitUntil:"domcontentloaded",timeout:30000}));
+                    await page.evaluate(t=>localStorage.setItem("iwxa-theme",t),theme);
+                    const direct=await timed("direct-dom",()=>page.goto(base+route,{waitUntil:"domcontentloaded",timeout:30000}));
+                    check(direct&&[200,304].includes(direct.status()));
+                    await ready("direct");
+                    const reload=await timed("reload-dom",()=>page.reload({waitUntil:"domcontentloaded",timeout:30000}));
+                    check(reload&&[200,304].includes(reload.status()));
+                    await ready("reload");
+                    await timed("reload-fonts",()=>page.waitForFunction(()=>document.fonts.status==="loaded",{timeout:30000}));
+                    stage="verify";
+                    check(await page.evaluate(t=>document.documentElement.dataset.theme===t,theme));
+                    check(errors===0&&failedAssets===0&&assetHttpErrors===0);
+                    pass++;
+                    console.log("RELOAD_RESULT="+round+":"+theme+":PASS");
+                  }catch(e){
+                    fail++;
+                    let state={dom:"unknown",root:false,client:false,theme:false};
+                    try{
+                      state=await page.evaluate((p,t)=>({dom:document.readyState,root:document.documentElement.dataset.prerenderReady==="1",client:document.querySelector("main")?.getAttribute("data-client-ready")===p,theme:document.documentElement.dataset.theme===t}),route,theme);
+                    }catch{}
+                    pending=requests.size;
+                    const reason=e?.name==="TimeoutError"||/timeout|exceeded/i.test(String(e?.message))?"timeout":/invariant/.test(String(e?.message))?"invariant":"other";
+                    console.log("RELOAD_RESULT="+round+":"+theme+":FAIL:"+stage+":"+reason);
+                    console.log("RELOAD_STATE="+JSON.stringify({round,theme,stage,reason,elapsed,pending,errors,failedAssets,assetHttpErrors,...state}));
+                  }finally{await page.close()}
+                }
+              }finally{await context.close()}
+            }
+          }finally{await browser?.close();await new Promise(ok=>server.close(ok))}
+          console.log("RELOAD_ATTEMPTS="+attempts);
+          console.log("RELOAD_PASS="+pass);
+          console.log("RELOAD_FAIL="+fail);
+          if(attempts!==6||fail)process.exitCode=1;
+          NODE
+          grep -E '^(RELOAD_RESULT=[0-9]+:(light|dark):(PASS|FAIL:[a-z-]+:(timeout|invariant|other))|RELOAD_(ATTEMPTS|PASS|FAIL)=[0-9]+|RELOAD_STATE=\{.*\})$' "$RUNNER_TEMP/reload-diagnostics.log" || true
+          echo "RELOAD_EXIT=$status"
+          exit "$status"
+      # Scoped production HTML only; no full-site regression, screenshots, or exported private files.
