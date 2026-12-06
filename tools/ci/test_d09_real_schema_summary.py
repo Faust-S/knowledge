@@ -428,8 +428,8 @@ class ContinuityTraceTests(unittest.TestCase):
     def test_measured_continuity_retry_is_allowed_only_on_late_drawing(self):
         for step in ("stage-3","stage-4","stage-5"):
             for mode in ("native","simplify"):
-                result=self.trace(step,mode=mode)
-                self.assertEqual((result["retries"],result["recoveredStages"],result["simplifiedRetries"]),(1,1,0))
+                result=self.trace(step,mode=mode,primitive=(mode=="simplify"))
+                self.assertEqual((result["retries"],result["recoveredStages"],result["simplifiedRetries"]),(1,1,int(mode=="simplify")))
         for step in ("plan","stage-1","stage-2","refine"):
             with self.assertRaises(AssertionError):
                 self.trace(step)
@@ -439,7 +439,9 @@ class ContinuityTraceTests(unittest.TestCase):
         with self.assertRaises(AssertionError):
             self.trace(mode="no-change")
         with self.assertRaises(AssertionError):
-            self.trace(primitive=True)
+            self.trace(mode="simplify",primitive=False)
+        with self.assertRaises(AssertionError):
+            self.trace(mode="native",primitive=True)
 
 if __name__ == "__main__":
     unittest.main()
