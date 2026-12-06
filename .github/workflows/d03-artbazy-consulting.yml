@@ -1,0 +1,92 @@
+name: D03 ArtBazy focused consulting catalog check
+on:
+  push:
+    branches:
+      - 'ci/once/d03-artbazy-consulting/3e1fb4def71bc29fd38bc9b8f10e58fdb8984787'
+    paths:
+      - '.github/ci-requests/d03-artbazy-consulting.json'
+permissions:
+  contents: read
+jobs:
+  focused:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      SITE_PIN: 3e1fb4def71bc29fd38bc9b8f10e58fdb8984787
+      SITE_TREE: 6bec603f5aa38145cf3e6eee181b2686ae9bbe13
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          path: ci-control
+          persist-credentials: false
+          show-progress: false
+      - name: Verify one-time request
+        working-directory: ci-control
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$BEFORE"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d03-artbazy-consulting.json')"
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const q=JSON.parse(readFileSync('.github/ci-requests/d03-artbazy-consulting.json','utf8')),e=process.env;
+          if(q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='consulting-source-types'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-consulting/3e1fb4def71bc29fd38bc9b8f10e58fdb8984787')process.exit(1);
+          console.log('ONE_TIME_REQUEST=PASS');
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: 3e1fb4def71bc29fd38bc9b8f10e58fdb8984787
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Focused checks without browser or publication
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -uo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-consulting"
+          mkdir -p "$stage"
+          test "$(git rev-parse HEAD)" = "$SITE_PIN" || exit 1
+          test "$(git rev-parse HEAD^{tree})" = "$SITE_TREE" || exit 1
+          echo EXACT_SOURCE_PINS=PASS
+          status=0
+          phase() {
+            local label="$1"; shift
+            if "$@" >"$stage/$label.log" 2>&1; then
+              echo "$label=PASS"
+            else
+              echo "$label=FAIL"
+              status=1
+            fi
+            grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/$label.log" || true
+          }
+          phase CONSULTING_TESTS node --test scripts/artbazy-consulting-catalog.test.mjs
+          phase INSTALL npm ci --ignore-scripts --no-audit --no-fund
+          if [ -x node_modules/.bin/tsc ]; then
+            phase PUBLIC_TYPES node_modules/.bin/tsc --noEmit
+            phase SOURCE_LINKS npm run check:source-links
+          else
+            echo PUBLIC_TYPES=NOT_RUN
+            echo SOURCE_LINKS=NOT_RUN
+            status=1
+          fi
+          echo BROWSER=NOT_RUN
+          echo DIST=NOT_RUN
+          exit "$status"
+      - name: Remove private files and logs
+        if: always()
+        shell: bash
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$RUNNER_TEMP/d03-consulting"
