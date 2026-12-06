@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-68-restore",
+  "prepared_sha": "da53ad15b3b74f7dbaafeefb4f2d3e9c5d5433e5",
+  "profile": "verify-device-copy-restore-with-fresh-navigation",
+  "revisions": {
+    "site": "815ed4e6b04b3d9bb904ae9088a2454677120233"
+  }
+}
