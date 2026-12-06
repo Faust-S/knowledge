@@ -1,7 +1,7 @@
-name: D10 instruction 02 home widgets interaction and crop capture
+name: D10 instruction 03 color theme and preference persistence
 on:
   push:
-    branches: [ci/once/d10-instructions-home-widgets-79c5d673]
+    branches: [ci/once/d10-instructions-theme-cbb1ee4e]
     paths: [.github/workflows/d10-instruction-capture.yml]
   workflow_dispatch:
 permissions:
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 79c5d6735e47ea0b847d2f61b7f9ff70ecb7c8bd
+          ref: cbb1ee4eba0010d7573ca69c95456e2d9cbf901d
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           failed=0
-          for gate in check:materials check:home-widgets check:types; do
+          for gate in check:materials check:types; do
             if npm run "$gate" > "$RUNNER_TEMP/instruction-${gate//:/-}.log" 2>&1; then
               echo "INSTRUCTION_$gate=PASS"
             else
@@ -52,6 +52,13 @@ jobs:
             grep -oE 'TS[0-9]{4}' "$RUNNER_TEMP/instruction-${gate//:/-}.log" | sort -u | head -20 || true
           done
           test "$failed" -eq 0
+          if node --test --test-name-pattern='theme|preference|palette|color|D10 site/T2' scripts/tests/d10-unified-ux.test.mjs scripts/tests/d10-t2-site-theme.test.mjs > "$RUNNER_TEMP/instruction-theme-tests.log" 2>&1; then
+            echo "INSTRUCTION_THEME_TESTS=PASS"
+            grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/instruction-theme-tests.log" || true
+          else
+            grep -E '^not ok [0-9]+ ' "$RUNNER_TEMP/instruction-theme-tests.log" | sed -E 's/^not ok ([0-9]+) .*/INSTRUCTION_FAILED_THEME_ORDINAL=\1/' | head -20 || true
+            echo "::error::INSTRUCTION_THEME_TESTS=FAIL"; exit 1
+          fi
       - name: Capture exact rendered public elements in native Firefox
         working-directory: site
         shell: bash
@@ -78,7 +85,7 @@ jobs:
             sleep 2
           done
           test "$ready" -eq 1 || { echo "::error::INSTRUCTION_LOCAL_SITE_START=FAIL"; exit 1; }
-          if python3 scripts/capture-instruction-fragments.py --origin http://127.0.0.1:4175 --spec scripts/instruction-captures/home-widgets.json --output "$RUNNER_TEMP/second-guide-crops" --revision 79c5d6735e47ea0b847d2f61b7f9ff70ecb7c8bd > "$RUNNER_TEMP/instruction-capture.log" 2>&1; then
+          if python3 scripts/capture-instruction-fragments.py --origin http://127.0.0.1:4175 --spec scripts/instruction-captures/theme.json --output "$RUNNER_TEMP/third-guide-crops" --revision cbb1ee4eba0010d7573ca69c95456e2d9cbf901d > "$RUNNER_TEMP/instruction-capture.log" 2>&1; then
             grep -E '^INSTRUCTION_(CROP|SCENARIO|CAPTURE_COUNT)=' "$RUNNER_TEMP/instruction-capture.log"
           else
             grep -oE 'INSTRUCTION_[A-Z_]+' "$RUNNER_TEMP/instruction-capture.log" | sort -u | head -15 || true
@@ -103,11 +110,11 @@ jobs:
           python3 - <<'PY'
           import os, pathlib, secrets, base64, hashlib, subprocess, json
           root=pathlib.Path(os.environ["RUNNER_TEMP"])
-          source=root/"second-guide-crops"
+          source=root/"third-guide-crops"
           key=secrets.token_bytes(32)
           wrapped=subprocess.run(["openssl","pkeyutl","-encrypt","-pubin","-inkey",str(root/"d10-shot-public.pem"),"-pkeyopt","rsa_padding_mode:oaep","-pkeyopt","rsa_oaep_md:sha256","-pkeyopt","rsa_mgf1_md:sha256"],input=key,capture_output=True,check=True).stdout
           print("D10_SHOT_KEY="+base64.b64encode(wrapped).decode())
-          names=["settings.png","library.png","reorder.png","remove.png","saved.png","restore.png","screenshots.json"]
+          names=["light-control.png","dark-control.png","dark-saved.png","light-saved.png","screenshots.json"]
           for name in names:
               raw=(source/name).read_bytes()
               iv=b"\x00"*8+secrets.token_bytes(8)
@@ -122,4 +129,4 @@ jobs:
         if: ${{ always() }}
         shell: bash
         run: |
-          rm -rf site "$RUNNER_TEMP/second-guide-crops" "$RUNNER_TEMP/d10-shot-public.pem" "$RUNNER_TEMP"/instruction-*.log "$RUNNER_TEMP/d10-instruction-install.log"
+          rm -rf site "$RUNNER_TEMP/third-guide-crops" "$RUNNER_TEMP/d10-shot-public.pem" "$RUNNER_TEMP"/instruction-*.log "$RUNNER_TEMP/d10-instruction-install.log"
