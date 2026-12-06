@@ -1,0 +1,11 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "3100b194c829b571354a5d15ea0a375ead5ad614",
+  "site": "4c6436e224ce3ca51b942f07727f31d874da7fe7",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_14_GUIDES_INTEGRATED_QUALIFICATION",
+  "reason": "Qualify 14 separate registered instructions with 143 authentic screenshot fragments under unchanged engineering limits. Eight new user journeys already passed in run 47688557509. No recapture or deployment."
+}
