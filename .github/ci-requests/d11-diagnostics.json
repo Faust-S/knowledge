@@ -1,0 +1,11 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "f545ecbe33bbd3251bb5b8bed7d269f01077d11f",
+  "site": "60ff08a51b2e121f3280ddb5f5adbc00dc3c570a",
+  "subject": "3081bb2483e933349242855587459ea45c6a2ec7",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_CONTAINER_SHORT_PERIOD",
+  "reason": "Qualify actual one-to-forty-five-day container working calendars, open-cycle and calendar tariff calculations, and ordinary technical distribution on the authorized public runner; no publication."
+}
