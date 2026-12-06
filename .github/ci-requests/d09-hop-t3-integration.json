@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "0d05b533ca0c8c0a3a8251cfa01cfbb09a3f2fac",
+  "profile": "hop-042-context-recovery-regression-2026-12-06",
+  "revisions": {
+    "site": "b72da121b5b42224b83037c16b7813e611403e81",
+    "subject": "e92b7acd406970c5e81f7869202434573a2d60a0",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
