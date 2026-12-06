@@ -1,10 +1,12 @@
 import hashlib
 import json
 import tempfile
+import struct
+import zlib
 import unittest
 from pathlib import Path
 
-from d09_real_improvement_summary import check_pair, geometry_summary, GEOMETRY_KEYS, report_failure_location
+from d09_real_improvement_summary import check_pair, geometry_summary, GEOMETRY_KEYS, report_failure_location, check_construction
 
 A, B, G = "a"*64, "b"*64, "c"*64
 
@@ -73,6 +75,66 @@ class DiagnosticLocationTests(unittest.TestCase):
             raise RuntimeError("PRIVATE_TEST_SENTINEL")
         except RuntimeError as error:
             self.assertEqual(report_failure_location(error),"UNKNOWN")
+
+class ConstructionTests(unittest.TestCase):
+    def candidate(self, directory):
+        # An authored synthetic PNG, not a model result.
+        rgba=bytes((11,22,33,255, 44,55,66,255, 0,0,0,0))*8192
+        stride=192*4
+        rows=b"".join(b"\0"+rgba[y*stride:(y+1)*stride] for y in range(128))
+        def chunk(kind, payload):
+            body=kind+payload
+            return struct.pack(">I",len(payload))+body+struct.pack(">I",zlib.crc32(body))
+        png=b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",192,128,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(rows))+chunk(b"IEND",b"")
+        (directory/"before-refinement.png").write_bytes(png)
+        case={"passed":False,"construction":{"stages":5,"undoVerified":True,
+              "metrics":{"total":24576,"painted":16384,"colors":2,"layers":2,"strongEdges":100}},
+              "improvement":{"commonRasterSha256":hashlib.sha256(rgba).hexdigest()}}
+        rows=[{"step":step,"nativeAccepted":True,"replyVerified":True,"schemaConformant":True}
+              for step in ["plan"]+["stage-"+str(i) for i in range(1,6)]]
+        rows.append({"step":"refine","nativeAccepted":False})
+        return case,rows,png
+
+    def test_five_native_stages_are_measured_without_passing_failed_refinement(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory=Path(tmp)
+            case,rows,_=self.candidate(directory)
+            evidence=check_construction(case,directory,rows)
+            self.assertEqual(evidence["nativeStages"],5)
+            self.assertEqual((evidence["painted"],evidence["colors"]),(16384,2))
+            self.assertTrue(evidence["rasterVerified"])
+            self.assertFalse(case["passed"])
+            rows[1]["replyVerified"]=False
+            self.assertFalse(check_construction(case,directory,rows)["modelRepliesVerified"])
+
+    def test_incomplete_construction_does_not_report_a_candidate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rows=[{"step":"plan","nativeAccepted":True},{"step":"stage-1","nativeAccepted":False}]
+            self.assertEqual(check_construction({},Path(tmp),rows),
+                             {"nativeStages":0,"candidate":False,"rasterVerified":False})
+
+    def test_rejects_false_metrics_corrupt_png_and_inconsistent_attempts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory=Path(tmp)
+            case,rows,png=self.candidate(directory)
+            for key,bad in (("painted",16385),("colors",3),("total",24575)):
+                old=case["construction"]["metrics"][key]
+                case["construction"]["metrics"][key]=bad
+                with self.assertRaises(ValueError):
+                    check_construction(case,directory,rows)
+                case["construction"]["metrics"][key]=old
+            with self.assertRaises(ValueError):
+                check_construction(case,directory,rows[:-2])
+            path=directory/"before-refinement.png"
+            corrupt=bytearray(png)
+            corrupt[-1]^=1
+            path.write_bytes(corrupt)
+            with self.assertRaises(ValueError):
+                check_construction(case,directory,rows)
+            path.write_bytes(png)
+            case["improvement"]["commonRasterSha256"]="a"*64
+            with self.assertRaises(ValueError):
+                check_construction(case,directory,rows)
 
 if __name__ == "__main__":
     unittest.main()
