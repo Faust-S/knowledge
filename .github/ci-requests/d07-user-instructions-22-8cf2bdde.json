@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 22 authored instruction routes; retry native Firefox element captures with precise phase diagnostics and partial encrypted receipt",
+  "site": "8cf2bddea15120baa756b717fb4dd34a968addac",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "6f5a89e79db9f1720297ea63173ccab2810de8ad",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "integrated-release-qualification",
+  "publish": false,
+  "capture": "encrypted-element-screenshots-only"
+}
