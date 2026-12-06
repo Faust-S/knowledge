@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "dead6f5161d69e0783ce7881f3d082830787a5a9",
+  "profile": "hop-042-visible-shape-recovery-2026-12-06",
+  "revisions": {
+    "site": "2d89db8de17ae092b9366be507609abfb4cb0e61",
+    "subject": "c7cf0da1e6c24e5fe4bac822551b134ef43fbe2a",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
