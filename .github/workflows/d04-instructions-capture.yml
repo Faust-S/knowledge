@@ -1,7 +1,7 @@
-name: D04 instructions 01 through 16 targeted checks and Firefox fragments
+name: D04 assembled dist and eight independent instruction captures
 on:
   push:
-    branches: [ci/once/d04-instructions-capture/d29bd5f8]
+    branches: [ci/once/d04-instructions-capture/assembled-56-c76bff86]
     paths: [.github/workflows/d04-instructions-capture.yml]
 permissions:
   contents: read
@@ -9,16 +9,16 @@ permissions:
 jobs:
   capture:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     steps:
-      - name: Checkout exact private site
+      - name: Checkout immutable private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: d29bd5f873baa0a386d454d7435eb64a8be622bf
+          ref: c76bff86bc46680ecb3da64ed056825b6dd07b19
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -40,25 +40,26 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify identity and install
+      - name: Install and verify exact source
         working-directory: site
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "d29bd5f873baa0a386d454d7435eb64a8be622bf"
-          test "$(git rev-parse HEAD^{tree})" = "34e37b3fb63777c8a7ea322c443d3e91de16e434"
-          npm ci --no-audit --no-fund --include=dev >"$RUNNER_TEMP/d04-instructions-install.log" 2>&1 || { echo D04_INSTALL=FAIL; exit 1; }
+          umask 077
+          test "$(git rev-parse HEAD)" = "c76bff86bc46680ecb3da64ed056825b6dd07b19"
+          test "$(git rev-parse HEAD^{tree})" = "a1a1937ed09b418c5585a55c8f9bce80cfabfa9b"
+          npm ci --no-audit --no-fund --include=dev >"$RUNNER_TEMP/d04-guide-install.log" 2>&1 || { echo D04_INSTALL=FAIL; exit 1; }
           echo D04_INSTALL=PASS
-      - name: Targeted instructions navigation and route checks
+      - name: Targeted instruction and navigation tests
         working-directory: site
         shell: bash
         run: |
           set -euo pipefail
           failed=0
-          node --import tsx --test tests/bazmed-instructions.test.mjs tests/public-navigation-isolation.test.mjs tests/bazmed-site-owned.test.mjs tests/d04-navigation-workspace-ux.test.mjs tests/public-route-inventory.test.mjs tests/bazmed-theme.test.mjs tests/life-calculation-history-ui.test.mjs >"$RUNNER_TEMP/d04-instructions-tests.log" 2>&1 || failed=1
-          grep -E '^# (tests|pass|fail|skipped|cancelled) [0-9]+$' "$RUNNER_TEMP/d04-instructions-tests.log" || true
-          grep -E '^not ok [0-9]+ ' "$RUNNER_TEMP/d04-instructions-tests.log" | sed -E 's/^not ok ([0-9]+) .*/D04_FAILED_TEST_ORDINAL=\1/' | head -20 || true
-          ./node_modules/.bin/tsc --noEmit --pretty false >"$RUNNER_TEMP/d04-instructions-types.log" 2>&1 || { grep -oE 'TS[0-9]{4}' "$RUNNER_TEMP/d04-instructions-types.log" | sort -u | head -20 || true; echo D04_TYPES=FAIL; failed=1; }
+          node --import tsx --test tests/bazmed-instructions.test.mjs tests/public-navigation-isolation.test.mjs tests/bazmed-site-owned.test.mjs tests/d04-navigation-workspace-ux.test.mjs tests/public-route-inventory.test.mjs tests/bazmed-theme.test.mjs tests/life-calculation-history-ui.test.mjs tests/recorded-training-time-view.test.mjs >"$RUNNER_TEMP/d04-guide-tests.log" 2>&1 || failed=1
+          grep -E '^# (tests|pass|fail|skipped|cancelled) [0-9]+$' "$RUNNER_TEMP/d04-guide-tests.log" || true
+          grep -E '^not ok [0-9]+ ' "$RUNNER_TEMP/d04-guide-tests.log" | sed -E 's/^not ok ([0-9]+) .*/D04_FAILED_TEST_ORDINAL=\1/' | head -20 || true
+          ./node_modules/.bin/tsc --noEmit --pretty false >"$RUNNER_TEMP/d04-guide-types.log" 2>&1 || { grep -oE 'TS[0-9]{4}' "$RUNNER_TEMP/d04-guide-types.log" | sort -u | head -20 || true; echo D04_TYPES=FAIL; failed=1; }
           python3 -c 'from pathlib import Path; paths=[Path("qualification")/name for name in ("capture-bazmed-instruction-fragments.py","install-bazmed-instruction-captures.py")]; [compile(p.read_bytes(),str(p),"exec") for p in paths]'
           test "$failed" -eq 0
           echo D04_TARGETED_CHECKS=PASS
@@ -69,24 +70,28 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          outer="$RUNNER_TEMP/d04-instructions-original.zip"
-          archive="$RUNNER_TEMP/d04-instructions-platform.zip"
-          gh api repos/Faust-S/knowledge/actions/artifacts/15824762826/zip >"$outer" 2>"$RUNNER_TEMP/d04-instructions-download.log"
+          outer="$RUNNER_TEMP/d04-guide-original.zip"
+          archive="$RUNNER_TEMP/d04-guide-platform.zip"
+          gh api repos/Faust-S/knowledge/actions/artifacts/15824762826/zip >"$outer" 2>"$RUNNER_TEMP/d04-guide-download.log"
           printf '%s  %s\n' 'b9ce7d7f2147a882b243288f55c549eac49744c421e5f19b27cc8070c2db03d9' "$outer" | sha256sum --check --status
           unzip -p "$outer" platform-inputs.zip >"$archive"
           printf '%s  %s\n' '26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172' "$archive" | sha256sum --check --status
-          npm run t3:platform:import -- "$archive" >"$RUNNER_TEMP/d04-instructions-import.log" 2>&1 || { echo D04_IMPORT=FAIL; exit 1; }
+          npm run t3:platform:import -- "$archive" >"$RUNNER_TEMP/d04-guide-import.log" 2>&1 || { echo D04_IMPORT=FAIL; exit 1; }
           echo D04_IMPORT=PASS
       - name: Prepare original Host and assemble real production site
         working-directory: site
         shell: bash
         run: |
           set -euo pipefail
-          npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original-platform/packages/t3-core" runtime/t3-platform/0.4.1/prepared-host runtime/t3-platform/0.4.1/platform-inputs.zip "$GITHUB_WORKSPACE/assistant/browser-local-inference/domain-assistant" >"$RUNNER_TEMP/d04-instructions-host.log" 2>&1 || { grep -Eo 'BAZMED_T3_HOST_[A-Z0-9_]+|BAZMED_T2_[A-Z0-9_]+|TS[0-9]{4}|ERR_[A-Z0-9_]+|D04_[A-Z0-9_]+' "$RUNNER_TEMP/d04-instructions-host.log" | sort -u | head -40 || true; echo D04_HOST=FAIL; exit 1; }
+          npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original-platform/packages/t3-core" runtime/t3-platform/0.4.1/prepared-host runtime/t3-platform/0.4.1/platform-inputs.zip "$GITHUB_WORKSPACE/assistant/browser-local-inference/domain-assistant" >"$RUNNER_TEMP/d04-guide-host.log" 2>&1 || { grep -Eo 'BAZMED_T3_HOST_[A-Z0-9_]+|BAZMED_T2_[A-Z0-9_]+|TS[0-9]{4}|ERR_[A-Z0-9_]+|D04_[A-Z0-9_]+' "$RUNNER_TEMP/d04-guide-host.log" | sort -u | head -40 || true; echo D04_HOST=FAIL; exit 1; }
           echo D04_HOST=PASS
-          npm run build >"$RUNNER_TEMP/d04-instructions-build.log" 2>&1 || { grep -Eo 'BAZMED_T3_[A-Z0-9_]+|D04_[A-Z0-9_]+|TS[0-9]{4}|ERR_[A-Z0-9_]+' "$RUNNER_TEMP/d04-instructions-build.log" | sort -u | head -20 || true; echo D04_BUILD=FAIL; exit 1; }
+          npm run build >"$RUNNER_TEMP/d04-guide-build.log" 2>&1 || { grep -Eo 'BAZMED_T3_[A-Z0-9_]+|D04_[A-Z0-9_]+|TS[0-9]{4}|ERR_[A-Z0-9_]+' "$RUNNER_TEMP/d04-guide-build.log" | sort -u | head -20 || true; echo D04_BUILD=FAIL; exit 1; }
           echo D04_BUILD=PASS
-      - name: Obtain actual bounded Firefox element captures
+          npm run release:check-dist -- --manifest "$RUNNER_TEMP/d04-guide-dist-inventory.json" >"$RUNNER_TEMP/d04-guide-dist-check.log" 2>&1 || { echo D04_DIST_VERIFY=FAIL; exit 1; }
+          grep -E '^D04_STATIC_(ROUTES|FILES|BYTES|CONTENT_SHA256)=[a-f0-9]+
+ "$RUNNER_TEMP/d04-guide-dist-check.log" || true
+          echo D04_DIST_VERIFY=PASS
+      - name: Capture actual assembled dist browser states
         id: capture_fragments
         continue-on-error: true
         working-directory: site
@@ -94,9 +99,9 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          command -v firefox >/dev/null
-          command -v geckodriver >/dev/null
-          setsid npm run preview -- --host 127.0.0.1 --port 4173 --strictPort >"$RUNNER_TEMP/d04-instructions-preview.log" 2>&1 &
+          command -v firefox >/dev/null || { echo D04_FIREFOX_MISSING; exit 1; }
+          command -v geckodriver >/dev/null || { echo D04_GECKODRIVER_MISSING; exit 1; }
+          setsid npm run preview -- --host 127.0.0.1 --port 4173 --strictPort >"$RUNNER_TEMP/d04-guide-server.log" 2>&1 &
           server=$!
           trap 'kill -TERM -- "-$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true' EXIT
           ready=0
@@ -104,58 +109,96 @@ jobs:
             if curl -fs --max-time 5 http://127.0.0.1:4173/zhurnal/instruktsii/ >/dev/null 2>&1; then ready=1; break; fi
             sleep 1
           done
-          test "$ready" -eq 1
+          test "$ready" -eq 1 || { echo D04_DIST_START=FAIL; exit 1; }
           rc=0
-          python3 qualification/capture-bazmed-instruction-fragments.py --origin http://127.0.0.1:4173 --revision d29bd5f873baa0a386d454d7435eb64a8be622bf --output "$RUNNER_TEMP/d04-instruction-crops" >"$RUNNER_TEMP/d04-instructions-firefox.log" 2>&1 || rc=$?
-          grep -E '^D04_(CROP=[a-z0-9:-]+:[0-9]+x[0-9]+|CROP_REUSED=[a-z0-9:-]+|CAPTURE_STAGE=[a-z0-9:-]+|GUIDE_COMPLETE=[a-z0-9-]+|INSTRUCTION_ROUTES=[0-9]+|CAPTURE_COUNT=[0-9]+)$' "$RUNNER_TEMP/d04-instructions-firefox.log" || true
+          python3 qualification/capture-bazmed-instruction-fragments.py --origin http://127.0.0.1:4173 --revision c76bff86bc46680ecb3da64ed056825b6dd07b19 --output "$RUNNER_TEMP/d04-guide-crops" >"$RUNNER_TEMP/d04-guide-firefox.log" 2>&1 || rc=$?
+          grep -E '^D04_(CROP=[a-z0-9:-]+:[0-9]+x[0-9]+|CAPTURE_STAGE=[a-z0-9:-]+|GUIDE_COMPLETE=[a-z0-9-]+|INSTRUCTION_ROUTES=[0-9]+|ASSEMBLED_GROUP_FAIL=[a-z0-9-]+:[A-Za-z0-9_]+|CROP_REUSED=[a-z0-9:-]+|CAPTURE_COUNT=[0-9]+)$' "$RUNNER_TEMP/d04-guide-firefox.log" || true
           if [ "$rc" -ne 0 ]; then
-            grep -Eo 'D04_[A-Z0-9_]+|WEBDRIVER_[a-z_]+|AssertionError' "$RUNNER_TEMP/d04-instructions-firefox.log" | sort -u | head -20 || true
-            echo D04_CAPTURE=FAIL
+            grep -Eo 'D04_[A-Z0-9_]+|WEBDRIVER_[a-z_]+|AssertionError' "$RUNNER_TEMP/d04-guide-firefox.log" | sort -u | head -30 || true
+            echo D04_ASSEMBLED_CAPTURE=FAIL
             exit 1
           fi
-      - name: Return only fully captured guides to dedicated private branch
+      - name: Verify screenshot groups and image links
         if: ${{ !cancelled() && steps.capture_fragments.outcome != 'skipped' }}
+        id: verified_images
         working-directory: site
-        env:
-          GH_TOKEN: ${{ secrets.DOMEN }}
         shell: bash
         run: |
           set -euo pipefail
           umask 077
-          if [ ! -f "$RUNNER_TEMP/d04-instruction-crops/manifest.json" ]; then
-            echo D04_COMPLETE_GUIDES=0
-            exit 1
-          fi
-          test "$(git rev-parse HEAD)" = "d29bd5f873baa0a386d454d7435eb64a8be622bf"
-          python3 qualification/install-bazmed-instruction-captures.py --input "$RUNNER_TEMP/d04-instruction-crops" --revision d29bd5f873baa0a386d454d7435eb64a8be622bf >"$RUNNER_TEMP/d04-instructions-install-images.log" 2>&1 || { echo D04_IMAGE_INSTALL=FAIL; exit 1; }
-          grep -E '^D04_VERIFIED_(PNG|GUIDE)_COUNT=[0-9]+$' "$RUNNER_TEMP/d04-instructions-install-images.log"
-          node --test tests/bazmed-instructions.test.mjs >"$RUNNER_TEMP/d04-instructions-image-links.log" 2>&1 || { echo D04_IMAGE_LINKS=FAIL; exit 1; }
+          test -f "$RUNNER_TEMP/d04-guide-crops/manifest.json" || { echo D04_COMPLETE_GUIDES=0; exit 1; }
+          test "$(git rev-parse HEAD)" = "c76bff86bc46680ecb3da64ed056825b6dd07b19"
+          python3 qualification/install-bazmed-instruction-captures.py --input "$RUNNER_TEMP/d04-guide-crops" --revision c76bff86bc46680ecb3da64ed056825b6dd07b19 >"$RUNNER_TEMP/d04-guide-image-install.log" 2>&1 || { echo D04_IMAGE_INSTALL=FAIL; exit 1; }
+          grep -E '^D04_VERIFIED_(PNG|GUIDE)_COUNT=[0-9]+$' "$RUNNER_TEMP/d04-guide-image-install.log"
+          node --test tests/bazmed-instructions.test.mjs >"$RUNNER_TEMP/d04-guide-image-links.log" 2>&1 || { echo D04_IMAGE_LINKS=FAIL; exit 1; }
           echo D04_IMAGE_LINKS=PASS
-          git add -- public/instructions qualification/evidence/d04-instruction-captures.json src/lib/bazmed-instructions.mjs
-          python3 - <<'PY'
-          import json, pathlib, subprocess
-          manifest=json.loads(pathlib.Path("qualification/evidence/d04-instruction-captures.json").read_text())
-          expected={"public"+row["src"] for row in manifest["captures"]}
-          expected.update(("qualification/evidence/d04-instruction-captures.json","src/lib/bazmed-instructions.mjs"))
-          actual=set(subprocess.check_output(["git","diff","--cached","--name-only"],text=True).splitlines())
-          assert actual==expected
-          PY
-          git -c user.name="IWXA Capture" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Add verified actual BazMed instruction crops" >"$RUNNER_TEMP/d04-instructions-commit.log" 2>&1
-          if git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/capture/2026-12-06-d04-instructions-01-16 >"$RUNNER_TEMP/d04-instructions-return.log" 2>&1; then
-            echo D04_PRIVATE_RETURN=PASS
-            echo "D04_CAPTURE_COMMIT=$(git rev-parse HEAD)"
-          else
-            echo D04_PRIVATE_RETURN=BLOCKED
-            exit 1
-          fi
-      - name: Report incomplete capture without losing completed guides
-        if: ${{ !cancelled() && steps.capture_fragments.outcome == 'failure' }}
+      - name: Encrypt verified PNG files and manifest with one-time recipient
+        if: ${{ !cancelled() && steps.verified_images.outcome == 'success' }}
+        working-directory: site
         shell: bash
+        env:
+          D04_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAoUgQ9lLUgDtMgS1SMC7IXaWziieDcUo/SelWhfyXoCfRSSq/q1BeF/cbY95uK47gcFZ/mM4AEWrPdcASak3Sa0jXGaObbhG+OeabJxDZ3AS5EKMcmgicLhcL6C3+q1yF0AGOj53kWNeZuJM19K1dErBs2e5aiJC6ceXMfzmFV/uC7i6i3zRBHqXEAmjQ8Rw4B27fOM1qBrvhVEtoIZt6wgU5RQapVciL+5vCDd9piKabSN5FT7hVTazV7FBbZ1l3ID6oNE62ia6T3c9a0OKaNpf2Fozi7vnO0ZsdtvC+ajntfAy8Y2j9OUgwLt+6B3Rgu/WLpXbHyCorG2b3rSQN0vNXKPpHlgF/qEnJf/h9iq8XzKsG1oxUZenYG4vVELFXqub9xTQoZUTBBz160RhRZkIGkXXeqFXiVK41ORcyxs9wfadE2JBFhxCj8FQvAnqV265OqZnaTcltZrkn5E++GvHWylKWwfP6xrFYPRHVzkYZXqNRb5MuelNRJwr3zq8PAgMBAAE=
+          D04_CAPTURE_REVISION: c76bff86bc46680ecb3da64ed056825b6dd07b19
         run: |
-          echo D04_CAPTURE_INCOMPLETE
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,zipfile
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"d04-guide-crops"
+          manifest=json.loads((root/"manifest.json").read_text())
+          assert manifest["revision"]==os.environ["D04_CAPTURE_REVISION"]
+          assert len(manifest["captures"])<=56 and manifest["captures"]
+          assert all(row.get("build_scope")=="ASSEMBLED_DIST" for row in manifest["captures"])
+          seen=set()
+          with zipfile.ZipFile(pathlib.Path(os.environ["RUNNER_TEMP"])/"d04-return.zip","w",zipfile.ZIP_DEFLATED) as z:
+              z.write(root/"manifest.json","manifest.json")
+              for row in manifest["captures"]:
+                  p=pathlib.PurePosixPath(row["src"])
+                  assert p.parts[:2]==("/","instructions") and len(p.parts)==4 and p.suffix==".png"
+                  rel=pathlib.PurePosixPath(*p.parts[2:])
+                  assert str(rel) not in seen and all(part not in (".","..") for part in rel.parts)
+                  seen.add(str(rel))
+                  raw=(root/rel).read_bytes()
+                  assert raw[:8]==b"\x89PNG\r\n\x1a\n" and hashlib.sha256(raw).hexdigest()==row["sha256"]
+                  z.writestr(str(rel),raw)
+          PY
+          node --input-type=module <<'JS'
+          import {createHash,createPublicKey,randomBytes,publicEncrypt,constants,createCipheriv,createDecipheriv} from 'node:crypto';
+          import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+          import {join} from 'node:path';
+          const hash=b=>createHash('sha256').update(b).digest('hex');
+          const root=process.env.RUNNER_TEMP,plain=readFileSync(join(root,'d04-return.zip'));
+          const spki=Buffer.from(process.env.D04_CAPTURE_RECIPIENT,'base64');
+          const key=randomBytes(32),nonce=randomBytes(12);
+          const wrapped=publicEncrypt({key:createPublicKey({key:spki,format:'der',type:'spki'}),padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key);
+          const header=Buffer.from(JSON.stringify({format:'IWXA-D04-GUIDE-FRAGMENTS/1',site:process.env.D04_CAPTURE_REVISION,run:process.env.GITHUB_RUN_ID,archiveBytes:plain.length,archiveSha256:hash(plain),recipientKeySha256:hash(spki),algorithm:'AES-256-GCM',keyWrap:'RSA-OAEP-SHA256',nonce:nonce.toString('base64'),wrappedKey:wrapped.toString('base64')})+'\n');
+          const cipher=createCipheriv('aes-256-gcm',key,nonce);cipher.setAAD(header);
+          const payload=Buffer.concat([cipher.update(plain),cipher.final()]),tag=cipher.getAuthTag();
+          const verify=createDecipheriv('aes-256-gcm',key,nonce);verify.setAAD(header);verify.setAuthTag(tag);
+          if(!Buffer.concat([verify.update(payload),verify.final()]).equals(plain))throw Error('D04_RETURN_ENCRYPTION_CHECK');
+          const out=join(root,'d04-return-encrypted');mkdirSync(out,{mode:0o700});
+          writeFileSync(join(out,'header.json'),header,{mode:0o600});
+          writeFileSync(join(out,'payload.bin'),payload,{mode:0o600});
+          writeFileSync(join(out,'tag.bin'),tag,{mode:0o600});
+          console.log('D04_ENCRYPTED_RETURN=PASS');
+          JS
+      - name: Retain encrypted screenshots only
+        if: ${{ !cancelled() && steps.verified_images.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: d04-instructions-56-assembled-encrypted-fragments
+          path: |
+            ${{ runner.temp }}/d04-return-encrypted/header.json
+            ${{ runner.temp }}/d04-return-encrypted/payload.bin
+            ${{ runner.temp }}/d04-return-encrypted/tag.bin
+          if-no-files-found: error
+          retention-days: 1
+      - name: Record incomplete capture
+        if: ${{ !cancelled() && steps.capture_fragments.outcome == 'failure' }}
+        run: |
+          echo D04_ASSEMBLED_CAPTURE_INCOMPLETE
           exit 1
-      - name: Remove private source and temporary screenshots
+      - name: Clean private source and temporary evidence
         if: ${{ always() }}
         shell: bash
-        run: |
-          rm -rf site assistant original-platform "$RUNNER_TEMP/d04-instruction-crops" "$RUNNER_TEMP"/d04-instructions-*
+        run: rm -rf site assistant original-platform "$RUNNER_TEMP/d04-guide-crops" "$RUNNER_TEMP"/d04-guide-* "$RUNNER_TEMP/d04-return.zip" "$RUNNER_TEMP/d04-return-encrypted"
