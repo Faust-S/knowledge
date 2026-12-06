@@ -1,0 +1,11 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "b1c8398421c91e152888cb75e655c7e0b5f9bdd0",
+  "site": "048ffc839f717bb35963768f79bf8ba2e682962d",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_GUIDE_02_FOCUSED_CAPTURE",
+  "reason": "Capture only seven focused real Host interface fragments from already qualified revision 048ffc83, correcting the excessive width of the heading crop; no site publication."
+}
