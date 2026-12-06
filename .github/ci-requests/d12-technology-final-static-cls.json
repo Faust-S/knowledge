@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-technology-final-static-cls",
+  "prepared_sha": "a6de70deea5947d4624b86087d6a11ea8ed193a3",
+  "inputs": {
+    "site_sha": "ed469afdb040c64ac0af56389036a6cb29fea323",
+    "profile": "technology-final-static-cls"
+  },
+  "reason": "Verify fixed two-row E09 introductory metadata against delayed font loads and tablet boundaries; retain strict compilation, native regression and full readability, and classify responsive warnings."
+}
