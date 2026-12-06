@@ -1,7 +1,7 @@
-name: D10 0.4.2 commercial plan action filtering and product qualification
+name: D10 0.4.2 commercial plan result filtering and product qualification
 on:
   push:
-    branches: [ci/once/d10-042-plan-action-filters-c294a44e]
+    branches: [ci/once/d10-042-plan-result-filters-76be663d]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: c294a44e36edcc304c43d9965b450368cca2ef1d
+          ref: 76be663dcbb26f57fecccca790389dfe12471641
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi
-          ref: 80f7107578ff700d671f6d1721fb5b5000646d2f
+          ref: 9cc46d488c9863b951370ccc5f6cdbddc567e6e6
           token: ${{ secrets.DOMEN }}
           path: domain
           persist-credentials: false
