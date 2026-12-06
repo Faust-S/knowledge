@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-technology-catalogue",
+  "prepared_sha": "16c4b4328cfb5a44695bc54c1fcd9180eaac395b",
+  "inputs": {
+    "site_sha": "8d925b6069266d7a30d1d77080030825af7a0e5b",
+    "profile": "technology-catalogue-55"
+  },
+  "reason": "Local full private checkout and production browser runtime are unavailable; qualify the complete catalogue, original source tests, native build, generated routes, static HTML and scoped browser smoke on the exact candidate."
+}
