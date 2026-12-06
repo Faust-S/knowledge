@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-01-45-regression",
+  "prepared_sha": "4b5a90626ed1e33ff42a68950589d0a8def58bf9",
+  "profile": "forty-five-independent-guides-regression",
+  "revisions": {
+    "site": "b867ba60faad3417fb35a2ee65cec78a9547495e"
+  }
+}
