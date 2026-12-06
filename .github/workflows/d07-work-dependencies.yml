@@ -2,9 +2,9 @@ name: D07 0.4.2 integrated release qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-042-saved-order-view-r2/dbfe0be36470d93d7fdc396b3088e8469b7485af'
+      - 'ci/once/d07-042-saved-order-view-r3/9c0f3786f15960ce76c85113f20ddd40045aaabe'
     paths:
-      - '.github/ci-requests/d07-042-saved-order-view-r2-dbfe0be3.json'
+      - '.github/ci-requests/d07-042-saved-order-view-r3-9c0f3786.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-042-saved-order-view-r2-dbfe0be3.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-042-saved-order-view-r3-9c0f3786.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-042-saved-order-view-r2-dbfe0be3.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-042-saved-order-view-r3-9c0f3786.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.2 saved-order availability after minimal JSX syntax correction","site":"dbfe0be36470d93d7fdc396b3088e8469b7485af","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"cce3d88524b176151017d3fa2a9c092110b5a361","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.2 saved-order viewer JSX compatibility qualification","site":"9c0f3786f15960ce76c85113f20ddd40045aaabe","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"fc80b6031b22f10a881bff22aa2f8b9612e0a9aa","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: dbfe0be36470d93d7fdc396b3088e8469b7485af
+          ref: 9c0f3786f15960ce76c85113f20ddd40045aaabe
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -67,8 +67,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = 'dbfe0be36470d93d7fdc396b3088e8469b7485af'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'cce3d88524b176151017d3fa2a9c092110b5a361'
+          test "$(git -C private/site rev-parse HEAD)" = '9c0f3786f15960ce76c85113f20ddd40045aaabe'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'fc80b6031b22f10a881bff22aa2f8b9612e0a9aa'
           test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
           python3 - <<'PY'
@@ -161,6 +161,7 @@ jobs:
               print('D07_ASSERTION_LOCATION='+m.group(1)+':'+m.group(2)+':'+m.group(3))
           for tag in ('MISSING_EXPORT','UNRESOLVED_IMPORT','PLUGIN_ERROR','PARSE_ERROR','ERR_MODULE_NOT_FOUND','AssertionError','TypeError','ReferenceError','SyntaxError'):
               if re.search(r'\b'+tag+r'\b',s): print('D07_TARGETED_DIAGNOSTIC='+tag)
+          if 'React is not defined' in s: print('D07_TARGETED_JSX_REACT_UNBOUND=YES')
           if 'obsolete ambiguous import:' in s: print('D07_BUNDLER_DIAGNOSTIC=OBSOLETE_IMPORT')
           if 'ambiguous executable module:' in s: print('D07_BUNDLER_DIAGNOSTIC=DUPLICATE_BASENAME')
           if 'missing Vite entry' in s: print('D07_BUNDLER_DIAGNOSTIC=MISSING_ENTRY')
