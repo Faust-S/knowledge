@@ -1,0 +1,11 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "2afccf8c777e22c285779df25893712b99d094e3",
+  "site": "43864a8962e5e573708af241f912ac96ab7740c6",
+  "subject": "efa7d709a428ab7a84b4e1a956f52d55fad2348c",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_OPTIONAL_CREDITORS",
+  "reason": "Qualify actual creditor combinations, explicit absence of carrier restrictions, cash and physical execution for debt-free and one-creditor enterprises, and ordinary technical distribution; no publication."
+}
