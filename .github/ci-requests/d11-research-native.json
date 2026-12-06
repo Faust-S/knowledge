@@ -1,0 +1,1 @@
+{"workflow":"d11-research-native","prepared_sha":"9058afa681bf9622ec3d1142f449aa888d7dc726","domain_sha":"45f1c565f8213c3f03a6deeb0e6513492d38735e","profile":"Q86_COMPACT_EXACT_PHYSICAL_SCHEDULING","reason":"Retry Q86 with compact exact production start variables and preserved independent event verification after uncertified solver optimum"}
