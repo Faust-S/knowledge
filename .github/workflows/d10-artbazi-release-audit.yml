@@ -1,7 +1,7 @@
-name: D10 0.4.2 CRM deadline navigation and product qualification
+name: D10 0.4.2 payment ledger navigation and product qualification
 on:
   push:
-    branches: [ci/once/d10-042-task-deadlines-85deecf1]
+    branches: [ci/once/d10-042-payment-ledger-61827db2]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 85deecf150f56147ec63fc8441956959b7bd25b4
+          ref: 61827db24cfb505a6d0162477c726b67752c78ac
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
