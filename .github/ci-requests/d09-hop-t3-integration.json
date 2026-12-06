@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "5268687045f653b034cd5b387aab88b711822372",
+  "profile": "hop-042-visible-focus-targets-2026-12-06",
+  "revisions": {
+    "site": "6daf47713cb844a7a717365f1d34bfddb50c9bb0",
+    "subject": "11f587694a3fe0ef33d94e0a984158d126f76514",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
