@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-technology-types",
+  "prepared_sha": "27aa23087f3c19c978909793c3323556bf55b297",
+  "inputs": {
+    "site_sha": "f65c566899547ef30302a79836cf446df762b1c5",
+    "profile": "technology-type-positions"
+  },
+  "reason": "Recover exact positions of 31 compiler errors after successful Vite build; no full build repeat and no private source or compiler text in public diagnostics."
+}
