@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "09039cb33b0702bb92a42be4b2e29434adeaa736",
+  "profile": "hop-042-measured-stage-feedback-2026-12-06",
+  "revisions": {
+    "site": "b1c6521692050de0aee8dadc2ef505af990b09da",
+    "subject": "e10d2ce9cdc31f8868b21c2daa9d4e5eec3f8102",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
