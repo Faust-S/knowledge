@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-technology-catalogue",
+  "prepared_sha": "f00f06dff1bb5e0b0764bd7c24cb3dd4a709dd80",
+  "inputs": {
+    "site_sha": "45a58a06c65722faf065ba044f683f48c46dc86b",
+    "profile": "technology-catalogue-55"
+  },
+  "reason": "Requalify after pinpointing and correcting 31 compiler diagnostics in eight technology articles; check real canonical scientific links, native regression, strict compilation, static site and browser smoke."
+}
