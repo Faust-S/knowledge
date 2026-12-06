@@ -35,7 +35,7 @@ jobs:
           set -euo pipefail
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-native-guide-capture \
-            --profile club-042-native-guides-04-07-20261206 \
+            --profile club-042-native-guides-04-07-loopback-20261207 \
             --revision site=40540ab393d2832e446c5bec532634f0da3a1320 \
             --revision subject=9412922cc42adfa64ce0784125c344d95d4a82b4 \
             --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 \

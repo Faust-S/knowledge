@@ -8,7 +8,7 @@ from PIL import Image
 
 PORT = 18723
 DRIVER = 18441
-BASE = f"http://127.0.0.1:{PORT}"
+BASE = f"http://localhost:{PORT}"
 WD = f"http://127.0.0.1:{DRIVER}"
 N = int(os.environ["GUIDE_PUBLIC_MODULUS"], 16)
 E = 65537
@@ -49,7 +49,7 @@ def capture():
     assert shutil.which("firefox") and shutil.which("geckodriver"), "FIREFOX_DRIVER_MISSING"
     downloads=Path(os.environ.get("RUNNER_TEMP","/tmp"))/"club-guide-downloads"
     downloads.mkdir(parents=True,exist_ok=True)
-    server=subprocess.Popen(["python3","-m","http.server",str(PORT),"--bind","127.0.0.1","--directory","site/dist"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    server=subprocess.Popen(["node","site/scripts/serve-current-static.mjs","site/dist","--t3-loopback"],env={**os.environ,"HOST":"127.0.0.1","PORT":str(PORT)},stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     driver=subprocess.Popen(["geckodriver","--host","127.0.0.1","--port",str(DRIVER)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     sid=None
     seen=set()
@@ -57,6 +57,19 @@ def capture():
     stage="boot"
     def report(code):print("GUIDE_STAGE "+code,flush=True)
     try:
+        def fixture_ready():
+            if server.poll() is not None:raise RuntimeError("LOCAL_PREVIEW_EXIT")
+            with urlopen(BASE+"/_iwxa/domain.json",timeout=3) as response:
+                domain=json.load(response)
+                assert domain.get("origin")==BASE,"LOOPBACK_DOMAIN"
+                assert response.headers.get("x-club-local-preview")=="not-for-deployment","LOOPBACK_MARKER"
+            with urlopen(BASE+"/_iwxa/domain-shell.json",timeout=3) as response:
+                assert json.load(response).get("origin")==BASE,"LOOPBACK_SHELL"
+            with urlopen(BASE+"/t3-offline-manifest.json",timeout=3) as response:
+                assert json.load(response).get("domain_origin")=="https://club.iwxa.ru","CANONICAL_MANIFEST_ORIGIN"
+            return True
+        wait(fixture_ready,20)
+        report("ORIGINAL_LOCAL_PREVIEW_ORIGIN=PASS")
         wait(lambda:req("/status").get("ready"))
         prefs={"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","datareporting.healthreport.uploadEnabled":False,"browser.download.folderList":2,"browser.download.dir":str(downloads),"browser.download.useDownloadDir":True,"browser.helperApps.neverAsk.saveToDisk":"application/octet-stream,application/zip,application/x-iwxa,application/vnd.iwxa.package","browser.download.alwaysOpenPanel":False}
         caps={"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"],"prefs":prefs}}
@@ -205,7 +218,11 @@ def capture():
             wait(lambda:visible(tid("club-workspace-selected-detail")),30)
             return a
         call("/window/rect",{"width":1000,"height":1150})
-        stage="04-first-visit";cabinet();view("today")
+        stage="04-open-host";cabinet()
+        assert js("return window.isSecureContext===true && location.origin===arguments[0]",[BASE]),"SECURE_LOCAL_ORIGIN"
+        report("NATIVE_CABINET_MOUNT=PASS")
+        stage="04-select-today";view("today")
+        stage="04-first-steps"
         wait(lambda:visible(tid("club-cabinet-start")),35)
         assert js("return document.querySelectorAll(arguments[0]+' button[data-club-cabinet-destination]').length===9",[nav])
         if not js("return document.querySelector(arguments[0]).open",[tid("club-cabinet-start")]):click(tid("club-cabinet-start")+" > summary")
@@ -348,7 +365,14 @@ def capture():
         report("IMPORTED_WORKSPACE_READBACK=PASS")
     except Exception as exc:
         issues.append(stage)
-        print("GUIDE_SCENARIO_FAILED "+stage+" "+type(exc).__name__,flush=True)
+        import traceback
+        frames=traceback.extract_tb(exc.__traceback__)
+        print("GUIDE_SCENARIO_FAILED "+stage+" "+type(exc).__name__+" lines="+",".join(str(f.lineno) for f in frames if f.filename.endswith("club_native_guide_capture.py")),flush=True)
+        if sid:
+            try:
+                diagnostic=js("""return {secure:window.isSecureContext,loopback:location.hostname==='localhost',ready:document.readyState==='complete',cabinet:!!document.querySelector('[data-testid=club-cabinet-navigation]'),root:!!document.querySelector('[data-club-workspace-root]'),first:!!document.querySelector('[data-testid=club-cabinet-start]'),save:!!document.querySelector('[data-testid=club-workspace-first-save]'),nativeToday:!!document.querySelector('[data-testid=club-native-today]'),error:!!document.querySelector('[role=alert]'),sessionObjects:JSON.parse(sessionStorage.getItem('ru.iwxa.club.session.v1')||'{\"objects\":[]}').objects.length}""")
+                print("GUIDE_HOST_DIAGNOSTIC "+json.dumps(diagnostic),flush=True)
+            except Exception:print("GUIDE_HOST_DIAGNOSTIC_UNAVAILABLE",flush=True)
     finally:
         if sid:
             try:req("/session/"+sid,method="DELETE")
