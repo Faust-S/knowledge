@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 project-start instruction screenshots
+name: D09 HOP 0.4.2 workspace-layout instruction screenshots
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -7,7 +7,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: d09-hop-guide-project-start
+  group: d09-hop-guide-workspace-layout
   cancel-in-progress: false
 jobs:
   guide:
@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 25
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 940e4aab1ed40c92f731d328c7708a87565c2e8c
+      SITE_PIN: 978622e0fba84b953c675625fa6170d1ca0c411d
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -26,12 +26,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-project-start-instruction-2026-12-06 --revision site=940e4aab1ed40c92f731d328c7708a87565c2e8c --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-workspace-layout-instruction-2026-12-06 --revision site=978622e0fba84b953c675625fa6170d1ca0c411d --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 940e4aab1ed40c92f731d328c7708a87565c2e8c
+          ref: 978622e0fba84b953c675625fa6170d1ca0c411d
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 9c811799f7828f5461ac204c14649d4218b2dd0d
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 4e4afe731b0937ec1c2709aded6868f2467654d4
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -61,7 +61,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m py_compile scripts/guide_capture.py scripts/capture-guide-first-project.py scripts/capture-guide-project-start.py
+          python3 -m py_compile scripts/guide_capture.py scripts/capture-guide-first-project.py scripts/capture-guide-project-start.py scripts/capture-guide-workspace-layout.py
           if npm run typecheck > "$RUNNER_TEMP/hop-guide-types.log" 2>&1; then echo D09_GUIDE_TYPES=PASS; else
             echo D09_GUIDE_TYPES=FAIL
             python3 - "$RUNNER_TEMP/hop-guide-types.log" <<'PY'
@@ -82,7 +82,7 @@ jobs:
           assert d.get("numTotalTests",0)>0 and d.get("success")
           PY
           if npx --no-install vite build > "$RUNNER_TEMP/hop-guide-build.log" 2>&1; then echo D09_GUIDE_BUILD=PASS; else echo D09_GUIDE_BUILD=FAIL; exit 1; fi
-      - name: Capture the real ways to start a project in Firefox
+      - name: Capture actual desktop tablet and mobile workspace panels in Firefox
         working-directory: private-site
         shell: bash
         run: |
@@ -96,15 +96,58 @@ jobs:
             sleep 1
           done
           test "$ready" = 1 || { echo D09_GUIDE_SERVER=FAIL; exit 1; }
-          "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-guide-project-start.py --origin http://127.0.0.1:4173 --output "$RUNNER_TEMP/hop-guide-crops" --source "$SITE_PIN" --downloads "$RUNNER_TEMP/hop-guide-downloads" > "$RUNNER_TEMP/hop-guide-capture.log" 2>&1 || {
-            grep -E '^D09_GUIDE_CAPTURE_FAILURE_PHASE=[a-z]+$' "$RUNNER_TEMP/hop-guide-capture.log" || true
+          timeout --kill-after=15s 8m "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-guide-workspace-layout.py --origin http://127.0.0.1:4173 --output "$RUNNER_TEMP/hop-guide-crops" --source "$SITE_PIN" --downloads "$RUNNER_TEMP/hop-guide-downloads" > "$RUNNER_TEMP/hop-guide-capture.log" 2>&1 || {
+            grep -E '^D09_GUIDE_(CAPTURE_FAILURE_PHASE=[a-z]+|BROWSER_TEARDOWN=TIMEOUT) "$RUNNER_TEMP/hop-guide-capture.log" || true
             echo D09_GUIDE_CAPTURE=FAIL
             exit 1
           }
-          grep -E '^D09_GUIDE_(PROJECT_START=PASS|CAPTURES=[0-9]+)$' "$RUNNER_TEMP/hop-guide-capture.log"
-          test ! -e src/assets/instructions/project-start
+          grep -E '^D09_GUIDE_(WORKSPACE_LAYOUT=PASS|CAPTURES=[0-9]+)$' "$RUNNER_TEMP/hop-guide-capture.log"
+          test ! -e src/assets/instructions/workspace-layout
           mkdir -p src/assets/instructions
-          cp -a "$RUNNER_TEMP/hop-guide-crops" src/assets/instructions/project-start
+          cp -a "$RUNNER_TEMP/hop-guide-crops" src/assets/instructions/workspace-layout
+          npm test -- src/routes/__tests__/user-instructions.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-guide-captured-tests.json" > "$RUNNER_TEMP/hop-guide-captured-tests.log" 2>&1 || { echo D09_GUIDE_CAPTURE_ASSETS=FAIL; exit 1; }
+          echo D09_GUIDE_CAPTURE_ASSETS=PASS
+          echo D09_GUIDE_PRIOR_ORIGINAL_CAPTURES=19
+          if npx --no-install vite build > "$RUNNER_TEMP/hop-guide-captured-build.log" 2>&1; then echo D09_GUIDE_ILLUSTRATED_BUILD=PASS; else echo D09_GUIDE_ILLUSTRATED_BUILD=FAIL; exit 1; fi
+      - name: Seal cropped guide images for independent review
+        if: always()
+        id: seal_guide
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/hop-guide-crops"
+          test -f "$dir/manifest.json" || { echo D09_GUIDE_SEAL=NOT_AVAILABLE; exit 0; }
+          cert="$GITHUB_WORKSPACE/ci-harness/tools/ci/d09_visual_review_cert.pem"
+          test "$(openssl x509 -in "$cert" -outform DER | sha256sum | cut -d' ' -f1)" = 962fa2d58cd3bf987b4ff84f72026c05c60916b0dd1c0eb34155e1484218d633
+          mkdir -p "$RUNNER_TEMP/hop-guide-sealed"
+          (cd "$dir" && zip -q "$RUNNER_TEMP/hop-guide-sealed/crops.zip" manifest.json scenes.png tree.png elements.png selected.png view.png inspector.png scene-inspector.png media.png variables.png project.png commands.png mobile.png)
+          openssl cms -encrypt -aes-256-gcm -binary -in "$RUNNER_TEMP/hop-guide-sealed/crops.zip" -outform DER -out "$RUNNER_TEMP/hop-guide-sealed/crops.cms" "$cert"
+          rm -f "$RUNNER_TEMP/hop-guide-sealed/crops.zip"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo D09_GUIDE_SEAL=PASS
+      - name: Upload encrypted guide fragments only
+        if: always() && steps.seal_guide.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: hop-encrypted-workspace-layout-crops
+          path: ${{ runner.temp }}/hop-guide-sealed/crops.cms
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+      - name: Remove all private working files
+        if: always()
+        shell: bash
+        run: |
+          rm -rf private-site "$RUNNER_TEMP/hop-guide-crops" "$RUNNER_TEMP/hop-guide-sealed" "$RUNNER_TEMP/hop-guide-downloads" "$RUNNER_TEMP/hop-guide-venv"
+          rm -f "$RUNNER_TEMP"/hop-guide-*.log "$RUNNER_TEMP"/hop-guide-*.json "$RUNNER_TEMP/hop-guide-askpass"
+ "$RUNNER_TEMP/hop-guide-capture.log" || true
+            echo D09_GUIDE_CAPTURE=FAIL
+            exit 1
+          }
+          grep -E '^D09_GUIDE_(WORKSPACE_LAYOUT=PASS|CAPTURES=[0-9]+)$' "$RUNNER_TEMP/hop-guide-capture.log"
+          test ! -e src/assets/instructions/workspace-layout
+          mkdir -p src/assets/instructions
+          cp -a "$RUNNER_TEMP/hop-guide-crops" src/assets/instructions/workspace-layout
           npm test -- src/routes/__tests__/user-instructions.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-guide-captured-tests.json" > "$RUNNER_TEMP/hop-guide-captured-tests.log" 2>&1 || { echo D09_GUIDE_CAPTURE_ASSETS=FAIL; exit 1; }
           echo D09_GUIDE_CAPTURE_ASSETS=PASS
           echo D09_GUIDE_PRIOR_ORIGINAL_CAPTURES=10
@@ -120,7 +163,7 @@ jobs:
           cert="$GITHUB_WORKSPACE/ci-harness/tools/ci/d09_visual_review_cert.pem"
           test "$(openssl x509 -in "$cert" -outform DER | sha256sum | cut -d' ' -f1)" = 962fa2d58cd3bf987b4ff84f72026c05c60916b0dd1c0eb34155e1484218d633
           mkdir -p "$RUNNER_TEMP/hop-guide-sealed"
-          (cd "$dir" && zip -q "$RUNNER_TEMP/hop-guide-sealed/crops.zip" manifest.json entry.png work-actions.png work-title.png template.png mode.png all-formats.png format-card.png blank.png open-file.png)
+          (cd "$dir" && zip -q "$RUNNER_TEMP/hop-guide-sealed/crops.zip" manifest.json scenes.png tree.png elements.png selected.png view.png inspector.png scene-inspector.png media.png variables.png project.png commands.png mobile.png)
           openssl cms -encrypt -aes-256-gcm -binary -in "$RUNNER_TEMP/hop-guide-sealed/crops.zip" -outform DER -out "$RUNNER_TEMP/hop-guide-sealed/crops.cms" "$cert"
           rm -f "$RUNNER_TEMP/hop-guide-sealed/crops.zip"
           echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -129,7 +172,7 @@ jobs:
         if: always() && steps.seal_guide.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: hop-encrypted-project-start-crops
+          name: hop-encrypted-workspace-layout-crops
           path: ${{ runner.temp }}/hop-guide-sealed/crops.cms
           if-no-files-found: error
           retention-days: 3
