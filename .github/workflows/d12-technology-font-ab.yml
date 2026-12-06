@@ -1,0 +1,222 @@
+name: D12 compare native and intercepted font loading
+on:
+  push:
+    branches: ['ci/once/d12-technology-font-ab/*']
+    paths: ['.github/ci-requests/d12-technology-font-ab.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: d12-technology-font-ab
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LOVABLE_BUILD_TARGET: static
+      NITRO_PRESET: node-server
+      SERVER_PRESET: node-server
+      NODE_OPTIONS: --max-old-space-size=4096
+    defaults:
+      run:
+        shell: bash
+        working-directory: site
+    steps:
+      - name: Checkout isolated public request
+        if: github.event_name == 'push'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: request
+      - name: Verify one-time request before private checkout
+        if: github.event_name == 'push'
+        working-directory: request
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          def require(condition,label):
+              if not condition:
+                  raise SystemExit("CI_REQUEST_FAIL=" + label)
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          require(not any(event.get(k) for k in ("created","deleted","forced")),"fast-forward")
+          sha=os.environ["GITHUB_SHA"]
+          require(git("rev-parse","HEAD")==sha and event.get("after")==sha,"head")
+          parents=git("rev-list","--parents","-n","1","HEAD").split()
+          require(len(parents)==2,"one-parent")
+          prepared=parents[1]
+          require(event.get("before")==prepared,"event-parent")
+          require(os.environ["GITHUB_REF"]=="refs/heads/ci/once/d12-technology-font-ab/"+prepared,"isolated-branch")
+          path=".github/ci-requests/d12-technology-font-ab.json"
+          require(git("diff-tree","--no-commit-id","--name-status","-r","--no-renames","HEAD")=="A\t"+path,"only-request-added")
+          r=json.loads(Path(path).read_text())
+          require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
+          require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-technology-font-ab","workflow")
+          require(r["prepared_sha"]==prepared,"prepared-sha")
+          require(r["inputs"]=={"site_sha":"e204e9daa48e3e21f4e5831e99c5914ba90139c9","profile":"technology-font-ab-3-routes"},"pinned-inputs")
+          require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
+          print("CI_REQUEST=PASS")
+          PY
+      - name: Checkout exact private site revision
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: e204e9daa48e3e21f4e5831e99c5914ba90139c9
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Compile the pinned revision and render only three real pages
+        run: |
+          test "$(git rev-parse HEAD)" = 'e204e9daa48e3e21f4e5831e99c5914ba90139c9'
+          bun install --frozen-lockfile > "$RUNNER_TEMP/reload-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
+          node scripts/sync-route-tree.mjs > "$RUNNER_TEMP/reload-routes.log" 2>&1 || { echo 'ROUTE_TREE=FAIL'; exit 1; }
+          npx vite build > "$RUNNER_TEMP/reload-build.log" 2>&1 || { echo 'BUILD=FAIL'; exit 1; }
+          echo 'BUILD=PASS'
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const source=fs.readFileSync("scripts/prerender-hosting-fast.mjs","utf8");
+          const marker="const routes = readRoutes(xml);";
+          if(source.split(marker).length!==2)throw Error("source generator changed");
+          const only='const selected = new Set(["/","/technologies/","/technologies/resource-specialization/"]); const routes = readRoutes(xml).filter(route=>selected.has(route)); if(routes.length!==3)throw new Error("scope mismatch");';
+          fs.writeFileSync("scripts/.qa-e09-reload-prerender.mjs",source.replace(marker,only));
+          NODE
+          node scripts/.qa-e09-reload-prerender.mjs > "$RUNNER_TEMP/reload-prerender.log" 2>&1 || { echo 'SCOPED_PRERENDER=FAIL'; exit 1; }
+          grep -E '^\[hosting\] COMPLETE 3/3 static pages in dist-static/$' "$RUNNER_TEMP/reload-prerender.log"
+          rm -f scripts/.qa-e09-reload-prerender.mjs
+          bunx puppeteer browsers install chrome > "$RUNNER_TEMP/reload-chrome.log" 2>&1 || { echo 'CHROME_INSTALL=FAIL'; exit 1; }
+      - name: Compare native network and request interception on identical HTML
+        run: |
+          status=0
+          node --input-type=module > "$RUNNER_TEMP/font-ab.log" 2>&1 <<'NODE' || status=$?
+          import {createServer} from "node:http";
+          import {resolve} from "node:path";
+          import sirv from "sirv";
+          import puppeteer from "puppeteer";
+          const serve=sirv(resolve("dist-static"),{single:false,dev:false,etag:true,extensions:["html"]});
+          const server=createServer((req,res)=>serve(req,res,()=>{res.statusCode=404;res.end("not found")}));
+          // No forwarding proxy: block off-site network without intercepting local requests.
+          const deny=createServer((req,res)=>{res.writeHead(403,{"Connection":"close"});res.end()});
+          deny.on("connect",(_,socket)=>socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n"));
+          const start=server=>new Promise((ok,fail)=>{server.once("error",fail);server.listen(0,"127.0.0.1",ok)});
+          await start(server);
+          await start(deny);
+          const base="http://127.0.0.1:"+server.address().port;
+          const route="/technologies/resource-specialization/";
+          const results={native:{pass:0,fail:0},intercepted:{pass:0,fail:0}};
+          const own=url=>url.startsWith(base+"/");
+          const browser=await puppeteer.launch({headless:true,args:["--no-sandbox","--disable-background-networking","--proxy-server=http://127.0.0.1:"+deny.address().port,"--proxy-bypass-list=127.0.0.1;localhost"]});
+          try{
+            for(let round=1;round<=3;round++){
+              for(const theme of ["light","dark"]){
+                // Alternate order to avoid systematic warm-cache/runner bias.
+                for(const mode of round%2?["intercepted","native"]:["native","intercepted"]){
+                  const context=await browser.createBrowserContext();
+                  let page;
+                  let stage="setup",phase="setup",elapsed=0,pageErrors=0,httpErrors=0,assetErrors=0,cancelledBeforeReload=0;
+                  const local=new Map();
+                  let cdp;
+                  const assert=ok=>{if(!ok)throw Error("invariant")};
+                  const timed=async(label,fn)=>{
+                    stage=label;
+                    const start=Date.now();
+                    try{return await fn()}finally{elapsed=Date.now()-start}
+                  };
+                  const getState=async()=>page.evaluate((p,t)=>({
+                    dom:document.readyState,
+                    root:document.documentElement.dataset.prerenderReady==="1",
+                    client:document.querySelector("main")?.getAttribute("data-client-ready")===p,
+                    themeMatches:document.documentElement.dataset.theme===t,
+                    fonts:document.fonts.status,
+                    loadingFonts:[...document.fonts].filter(f=>f.status==="loading").length,
+                    errorFonts:[...document.fonts].filter(f=>f.status==="error").length,
+                    loadedFonts:[...document.fonts].filter(f=>f.status==="loaded").length
+                  }),route,theme);
+                  const pending=()=>{
+                    const counts={font:0,script:0,stylesheet:0,document:0,other:0};
+                    for(const req of local.values()){
+                      const k=req.type.toLowerCase();
+                      counts[Object.hasOwn(counts,k)?k:"other"]++;
+                    }
+                    return counts;
+                  };
+                  try{
+                    page=await context.newPage();
+                    await page.evaluateOnNewDocument("window.__name = (fn) => fn;");
+                    await page.setViewport({width:800,height:600});
+                    cdp=await page.createCDPSession();
+                    await cdp.send("Network.enable");
+                    cdp.on("Network.requestWillBeSent",e=>{
+                      if(own(e.request.url))local.set(e.requestId,{type:e.type||"Other",phase});
+                    });
+                    cdp.on("Network.loadingFinished",e=>local.delete(e.requestId));
+                    cdp.on("Network.loadingFailed",e=>{
+                      const req=local.get(e.requestId);
+                      local.delete(e.requestId);
+                      if(!req||!["Font","Script","Stylesheet","Fetch","XHR"].includes(req.type))return;
+                      if(e.canceled&&req.phase!=="reload"){cancelledBeforeReload++;return}
+                      assetErrors++;
+                    });
+                    cdp.on("Network.responseReceived",e=>{
+                      if(own(e.response.url)&&["Font","Script","Stylesheet","Fetch","XHR"].includes(e.type)&&e.response.status>=400)httpErrors++;
+                    });
+                    page.on("pageerror",()=>pageErrors++);
+                    if(mode==="intercepted"){
+                      await page.setRequestInterception(true);
+                      page.on("request",r=>own(r.url())?r.continue().catch(()=>{}):r.abort().catch(()=>{}));
+                    }
+                    phase="home";
+                    await timed("home-dom",()=>page.goto(base+"/",{waitUntil:"domcontentloaded",timeout:30000}));
+                    await page.evaluate(t=>localStorage.setItem("iwxa-theme",t),theme);
+                    phase="direct";
+                    const direct=await timed("direct-dom",()=>page.goto(base+route,{waitUntil:"domcontentloaded",timeout:30000}));
+                    assert(direct&&[200,304].includes(direct.status()));
+                    const ready=async(prefix)=>{
+                      await timed(prefix+"-root",()=>page.waitForSelector('html[data-prerender-ready="1"]',{timeout:30000}));
+                      await timed(prefix+"-client",()=>page.waitForFunction(p=>document.querySelector("main")?.getAttribute("data-client-ready")===p,{timeout:30000},route));
+                    };
+                    await ready("direct");
+                    // Reproduce the original route: reload as soon as the client is ready.
+                    phase="reload";
+                    const reload=await timed("reload-dom",()=>page.reload({waitUntil:"domcontentloaded",timeout:30000}));
+                    assert(reload&&[200,304].includes(reload.status()));
+                    await ready("reload");
+                    await timed("reload-fonts",()=>page.waitForFunction(()=>document.fonts.status==="loaded",{timeout:30000}));
+                    stage="verify";
+                    const state=await getState();
+                    assert(state.root&&state.client&&state.themeMatches&&state.fonts==="loaded"&&state.errorFonts===0&&state.loadedFonts>0);
+                    assert(pageErrors===0&&httpErrors===0&&assetErrors===0);
+                    results[mode].pass++;
+                    console.log("FONT_AB_RESULT="+round+":"+theme+":"+mode+":PASS");
+                    console.log("FONT_AB_STATE="+JSON.stringify({round,theme,mode,stage,elapsed,pageErrors,httpErrors,assetErrors,cancelledBeforeReload,pending:pending(),...state}));
+                  }catch(e){
+                    results[mode].fail++;
+                    const reason=e?.name==="TimeoutError"||/timeout|exceeded/i.test(String(e?.message))?"timeout":/invariant/.test(String(e?.message))?"invariant":"other";
+                    let state={dom:"unknown",root:false,client:false,themeMatches:false,fonts:"unknown",loadingFonts:0,errorFonts:0,loadedFonts:0};
+                    try{state=await getState()}catch{}
+                    console.log("FONT_AB_RESULT="+round+":"+theme+":"+mode+":FAIL:"+stage+":"+reason);
+                    console.log("FONT_AB_STATE="+JSON.stringify({round,theme,mode,stage,reason,elapsed,pageErrors,httpErrors,assetErrors,cancelledBeforeReload,pending:pending(),...state}));
+                  }finally{await context.close()}
+                }
+              }
+            }
+          }finally{
+            await browser.close();
+            await Promise.all([new Promise(ok=>server.close(ok)),new Promise(ok=>deny.close(ok))]);
+          }
+          for(const [mode,r] of Object.entries(results))console.log("FONT_AB_SUMMARY="+mode+":"+r.pass+":"+r.fail);
+          if(results.native.pass+results.native.fail!==6||results.intercepted.pass+results.intercepted.fail!==6||results.native.fail||results.intercepted.fail)process.exitCode=1;
+          NODE
+          grep -E '^(FONT_AB_RESULT=[0-9]+:(light|dark):(native|intercepted):(PASS|FAIL:[a-z-]+:(timeout|invariant|other))|FONT_AB_SUMMARY=(native|intercepted):[0-9]+:[0-9]+|FONT_AB_STATE=\{.*\})$' "$RUNNER_TEMP/font-ab.log" || true
+          echo "FONT_AB_EXIT=$status"
+          exit "$status"
+      # Only predetermined categories, counts and readiness state; no private source, messages, URLs or artifacts.
