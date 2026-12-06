@@ -1,0 +1,14 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "8d06e09917d5158ff230aa14f786997c41a3da6e",
+  "site": "2b1e1e953adcb70f439d6638874b0efc2fa6f497",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_18_GUIDES_RECAPTURE_19_21",
+  "destination": "work/2026-12-07-d11-guides-capture-19-21-2b1e1e95",
+  "scriptBlob": "821572b5e53a71b021a4861030cf3b2f20a44412",
+  "deliveryBlob": "89b66cd7e63a45aa6321c0e46b8d3dbf365dc81f",
+  "reason": "Recover guides 19 and 20 and retry the corrected warehouse witness in guide 21; verify 18 existing pages; no deployment."
+}
