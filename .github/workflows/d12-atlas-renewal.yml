@@ -1,0 +1,143 @@
+name: D12 Atlas targeted production qualification
+on:
+  push:
+    branches: ['ci/once/d12-atlas-renewal/*']
+    paths: ['.github/ci-requests/d12-atlas-renewal.json']
+permissions:
+  contents: read
+concurrency:
+  group: d12-atlas-renewal
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      LOVABLE_BUILD_TARGET: static
+      NITRO_PRESET: node-server
+      SERVER_PRESET: node-server
+      NODE_OPTIONS: --max-old-space-size=4096
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    defaults:
+      run:
+        shell: bash
+        working-directory: site
+    steps:
+      - name: Checkout isolated public request
+        if: github.event_name == 'push'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: request
+      - name: Verify one-time request before private checkout
+        if: github.event_name == 'push'
+        working-directory: request
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          def require(condition,label):
+              if not condition:
+                  raise SystemExit("CI_REQUEST_FAIL=" + label)
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          require(not any(event.get(k) for k in ("created","deleted","forced")),"fast-forward")
+          sha=os.environ["GITHUB_SHA"]
+          require(git("rev-parse","HEAD")==sha and event.get("after")==sha,"head")
+          parents=git("rev-list","--parents","-n","1","HEAD").split()
+          require(len(parents)==2,"one-parent")
+          prepared=parents[1]
+          require(event.get("before")==prepared,"event-parent")
+          require(os.environ["GITHUB_REF"]=="refs/heads/ci/once/d12-atlas-renewal/"+prepared,"isolated-branch")
+          path=".github/ci-requests/d12-atlas-renewal.json"
+          require(git("diff-tree","--no-commit-id","--name-status","-r","--no-renames","HEAD")=="A\t"+path,"only-request-added")
+          r=json.loads(Path(path).read_text())
+          require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
+          require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-atlas-renewal","workflow")
+          require(r["prepared_sha"]==prepared,"prepared-sha")
+          require(r["inputs"]=={"site_sha":"421876a777761f1a5f70258ebbd7feb9c16c2f34","profile":"atlas-eight-locales"},"pinned-inputs")
+          require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
+          print("CI_REQUEST=PASS")
+          PY
+      - name: Checkout exact private site revision
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: 421876a777761f1a5f70258ebbd7feb9c16c2f34
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Exact source and dependency identity
+        run: |
+          test "$(git rev-parse HEAD)" = '421876a777761f1a5f70258ebbd7feb9c16c2f34'
+          test "$(git rev-parse 'HEAD^{tree}')" = '23bf6031a56ab32a277feb7784e3e062c96e7ca3'
+          test -z "$(git status --porcelain)"
+          test -f scripts/check-atlas-editorial.test.ts
+          test -f scripts/check-atlas-ssr.ts
+          bun install --frozen-lockfile > "$RUNNER_TEMP/atlas-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
+          echo 'INSTALL=PASS'
+          echo 'SITE_IDENTITY=PASS'
+      - name: Native editorial and subject relationship tests
+        run: |
+          status=0
+          for suite in check-atlas-editorial.test.ts check-domain-engineering-atlas.test.ts; do
+            log="$RUNNER_TEMP/atlas-native.log"
+            if node --import tsx --test "scripts/$suite" > "$log" 2>&1; then
+              echo "NATIVE_TEST=$suite:PASS"
+            else
+              echo "NATIVE_TEST=$suite:FAIL"
+              awk '/^not ok [0-9]+ / {print "FAILED_TEST_ORDINAL=" $3}' "$log"
+              status=1
+            fi
+            grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true
+          done
+          test "$status" = 0
+      - name: Generate route tree and compile production site once
+        run: |
+          node scripts/sync-akis-scientific-basis.mjs --check > "$RUNNER_TEMP/atlas-basis.log" 2>&1 || { echo 'SCIENTIFIC_BASIS=FAIL'; exit 1; }
+          node scripts/sync-route-tree.mjs > "$RUNNER_TEMP/atlas-routes.log" 2>&1 || { echo 'ROUTE_TREE=FAIL'; exit 1; }
+          echo 'ROUTE_TREE=PASS'
+          npx tsx scripts/generate-sitemap.ts > "$RUNNER_TEMP/atlas-sitemap.log" 2>&1 || { echo 'SITEMAP=FAIL'; exit 1; }
+          echo 'SITEMAP=PASS'
+          npx tsc --noEmit --pretty false > "$RUNNER_TEMP/atlas-types.log" 2>&1 || {
+            echo 'TYPECHECK=FAIL'
+            grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/atlas-types.log" | sort | uniq -c || true
+            exit 1
+          }
+          echo 'TYPECHECK=PASS'
+          npx vite build > "$RUNNER_TEMP/atlas-build.log" 2>&1 || { echo 'BUILD=FAIL'; exit 1; }
+          echo 'BUILD=PASS'
+      - name: Qualify eight actual Atlas SSR pages
+        run: |
+          status=0
+          npm run check:atlas:ssr > "$RUNNER_TEMP/atlas-ssr.log" 2>&1 || status=1
+          grep -E '^ATLAS_SSR_(PASS|FAILED)=[0-9]+$' "$RUNNER_TEMP/atlas-ssr.log" || true
+          if [ "$status" -ne 0 ]; then
+            echo 'ATLAS_SSR=FAIL'
+            grep -E '^ATLAS_SSR_FAIL=[A-Za-z0-9:_-]+$' "$RUNNER_TEMP/atlas-ssr.log" | head -60 || true
+            exit 1
+          fi
+          echo 'ATLAS_SSR=PASS'
+      - name: Report the remaining acceptance boundary
+        if: always()
+        run: |
+          echo BROWSER_VISUAL=NOT_RUN
+          echo FULL_SITE_PRERENDER=NOT_RUN
+          echo PRODUCT_ACCEPTED=false
+      - name: Remove private source and build outputs
+        if: always()
+        working-directory: ${{ github.workspace }}
+        run: |
+          rm -rf -- "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/request"
+          find "$RUNNER_TEMP" -maxdepth 1 -type f -name 'atlas-*.log' -delete
+          echo PRIVATE_SOURCE_CLEANUP=PASS
+      # No source, logs, HTML, build outputs or screenshots are uploaded.
