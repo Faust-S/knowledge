@@ -35,7 +35,7 @@ jobs:
           set -euo pipefail
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-native-guide-capture \
-            --profile club-042-native-guides-04-07-update-readback-20261207 \
+            --profile club-042-native-guides-04-07-canonical-reading-runner-20261207 \
             --revision site=af3998afa1be3aa778e00a266266d255aa930bdf \
             --revision subject=9412922cc42adfa64ce0784125c344d95d4a82b4 \
             --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 \
@@ -230,7 +230,7 @@ jobs:
           python3 -c 'import PIL' || python3 -m pip install --quiet --disable-pip-version-check --break-system-packages Pillow
           python3 -m py_compile site/scripts/capture-club-native-guides.py
           echo GUIDE_CAPTURE_SYNTAX=PASS
-          if ! (cd site && node --test scripts/test-club-public-reading.mjs) > "$RUNNER_TEMP/private-guide-reading.log" 2>&1; then
+          if ! (cd site && npm run test:club-public-reading) > "$RUNNER_TEMP/private-guide-reading.log" 2>&1; then
             echo GUIDE_READING_REGRESSION=FAIL
             grep -E '^not ok [0-9]+' "$RUNNER_TEMP/private-guide-reading.log" | cut -d ' ' -f1-3 | head -12 || true
             exit 1
