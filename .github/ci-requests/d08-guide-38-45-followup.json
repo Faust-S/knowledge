@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-38-45-followup",
+  "prepared_sha": "1bb0c3487767c1ab14674ed6a65a3917d30bb3f2",
+  "profile": "price-discount-source-model-retries",
+  "revisions": {
+    "site": "2cc8eaa43a1baf0c7f4fdd1ea3fb058b7bd35361"
+  }
+}
