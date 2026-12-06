@@ -1,10 +1,10 @@
-name: D07 32 guides and grouped acceptance and final report capture
+name: D07 32 guides and workspace archive transfer capture
 on:
   push:
     branches:
-      - 'ci/once/d07-user-instructions-19-22/dd6835f01a499e2bef6576e42d09683797765840'
+      - 'ci/once/d07-user-instructions-23-26/e7e095684180a3bb3b5028aeae1d9fe6c41b3b99'
     paths:
-      - '.github/ci-requests/d07-user-instructions-19-22-dd6835f0.json'
+      - '.github/ci-requests/d07-user-instructions-23-26-e7e09568.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-user-instructions-19-22-dd6835f0.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-user-instructions-23-26-e7e09568.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-user-instructions-19-22-dd6835f0.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-user-instructions-23-26-e7e09568.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 32 authored guides and 122 verified illustrations; prove exact work transitions and capture acceptance, aftercare, final review and report download","site":"dd6835f01a499e2bef6576e42d09683797765840","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"161cd763c510cc19c4a2ce073b69db813f59d06c","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false,"capture":"encrypted-element-screenshots-only"}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 32 guides; verify workspace creation dialog contrast; capture workspace isolation, save and readback, real archive download and clean-profile import","site":"e7e095684180a3bb3b5028aeae1d9fe6c41b3b99","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"29459f2d965a1a17ce140279ee34539d3c0523d4","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false,"capture":"encrypted-element-screenshots-only"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: dd6835f01a499e2bef6576e42d09683797765840
+          ref: e7e095684180a3bb3b5028aeae1d9fe6c41b3b99
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -67,8 +67,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = 'dd6835f01a499e2bef6576e42d09683797765840'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '161cd763c510cc19c4a2ce073b69db813f59d06c'
+          test "$(git -C private/site rev-parse HEAD)" = 'e7e095684180a3bb3b5028aeae1d9fe6c41b3b99'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '29459f2d965a1a17ce140279ee34539d3c0523d4'
           test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
           python3 - <<'PY'
@@ -872,13 +872,13 @@ jobs:
           console.log('D07_INSTRUCTIONS_OFFLINE_ROUTES='+routes.length+'/'+routes.length);
           JS
           grep -E '^D07_INSTRUCTIONS_[A-Z_]+=(PASS|[0-9]+(/[0-9]+)?)$' "$RUNNER_TEMP/d07-instructions-html.log"
-      - name: Capture work correction and acceptance guides 19-22 in native Firefox
+      - name: Capture workspace and archive transfer guides 23-26 in native Firefox
         id: guidecapture
         if: ${{ always() && steps.t3build.outcome == 'success' && steps.httpaudit.outcome == 'success' && steps.instructionshtml.outcome == 'success' }}
         working-directory: private/site
         shell: bash
         env:
-          D07_CAPTURE_SITE: dd6835f01a499e2bef6576e42d09683797765840
+          D07_CAPTURE_SITE: e7e095684180a3bb3b5028aeae1d9fe6c41b3b99
           D07_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAqaL7Buc8caFkbrCv2Y9x49xtizGtt0V0EEtL3Gi35inqA+QPajjIHMGqJc+75p9npn2ouMRSSwBrWnyMMdWCrXa8YAPhusy5ohTjywPW6b03UooJP9Xq/rwRoBkkfORNcrRAC3apvfeYZWYwPgAEhwC/hjReHOYdWFqUtMaIIQx/4HVlCRvLF1Xwq0g7IPjSEKQFxo9cShyRkPzL2wufMRp0Z7mIclhGCCyahZO3JYnJI6TzxH2aCtdiIBAIMWeJG1pOtrD6RkXPFDTIHK7Fmqu3uuXH05oP7ozyJk3fWZMNpvHbAYE7a0Qgonm2eGX//Z87oGJOjscJ9fGzDcgCW/lm1Cs7ubC/dDHwjGxpq48d+FCPX+97BH9PkfTaTpB4wHhATtBVvxSKzyjXF0pyH92TKcSDnghKIRJQRDO8opvcGhpXOmD2TyU0BO48eMu0tW++0OnsNh+0OHsuld6m3u03V7bpZb3VYoyCdYKWQcPYmvrXxCg77o30cDacOUjfAgMBAAE=
         run: |
           set -euo pipefail
@@ -910,8 +910,8 @@ jobs:
           sid=None
           phase="startup"
           rows=[]
-          already_embedded=set(["06-brief-task","06-brief-context","08-proposal-unchecked","08-proposal-partial","08-proposal-result","10-risk-unknown","10-risk-present","10-risk-partial","10-risk-result","10-risk-explanation","06-brief-must","06-brief-progress","06-brief-result","07-draft-action","07-draft-confirmation","08-proposal-clarification","08-proposal-questions","09-common-scope","09-extra-cost","09-price-1","09-price-2","09-total-1","09-total-2","09-comparison-result","09-comparison-save","09-order-decision","11-cabinet-tabs","11-search","11-attention-filter","11-order-card","11-order-tabs","12-add-work","12-work-title","12-work-scope","12-work-price","12-work-criteria","12-agree-action","12-agreed-state","13-dependency-successor","13-dependency-basis","13-dependency-record","13-graph-totals","13-graph-filter","13-graph-event","06-order-brief-field","07-draft-restored","07-transfer-saved","10-risk-explanation-body","14-start","14-result","14-actual-price","14-issue","14-correction","15-propose","15-scope","15-price","15-reason","15-before-after","15-impact","15-decision","15-approved","16-claim-title","16-claim-amount","16-present-claim","16-presented","16-payment-amount","16-payment-claim","16-payment-evidence","16-balance","17-plan-title","17-plan-scope","17-plan-criteria","17-frequency","17-saved-plan","17-next-visit","17-planned-visit","17-result","17-verified","18-notes","18-history","18-report-period","18-report-summary","18-document-filters","18-document-search","18-document-card"])
-          expected_names=set(["14-submitted","14-resume","14-resolution","14-reviewed","19-checklist-start","19-done","19-partial","19-fail","19-na","19-readiness","19-save-readback","20-aftercare-kind","20-aftercare-link","20-aftercare-title","20-aftercare-description","20-aftercare-basis","20-aftercare-created","20-aftercare-review","20-aftercare-plan","20-aftercare-due","20-aftercare-scheduled","20-aftercare-outcome","20-aftercare-recheck","20-aftercare-resolved","21-final-state","21-areas","21-finance","21-finding","21-quality","21-source","22-final-materials","22-report-action","22-download-confirmation","22-archive-link"])
+          already_embedded=set()
+          expected_names=set(["23-first-entry","23-dialog-light","23-manage-areas","23-dialog-dark","23-area-picker","23-home-order","23-office-order","24-input","24-save-confirmed","24-cold-readback","24-newer-revision","24-recheck","25-export-scope","25-preview","25-acknowledge","25-build","25-archive","25-download","25-file-confirm","25-receipt","26-first-restore","26-file-picker","26-preview","26-mode","26-conflict","26-plan-history","26-import-receipt","26-restored-order","26-restored-task","26-restored-history","31-mobile-menu","31-mobile-order","31-mobile-save","31-theme-light","31-theme-dark"])
           def request(method,path,body=None):
               data=None if body is None else json.dumps(body).encode()
               req=urllib.request.Request(api+path,data=data,method=method,headers={"Content-Type":"application/json"})
@@ -963,7 +963,7 @@ jobs:
               rows.append({"file":path.name,"width":width,"height":height,"sha256":hashlib.sha256(raw).hexdigest(),"route":call("GET","/url").removeprefix(origin),"source":"native Firefox WebDriver element screenshot"})
           try:
               wait(lambda:request("GET","/status")["ready"])
-              session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"],"prefs":{"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0,"browser.download.folderList":2,"browser.download.dir":str(download_dir),"browser.download.useDownloadDir":True,"browser.helperApps.neverAsk.saveToDisk":"text/plain,application/octet-stream","browser.download.alwaysOpenPanel":False}}}}})
+              session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"],"prefs":{"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0,"browser.download.folderList":2,"browser.download.dir":str(download_dir),"browser.download.useDownloadDir":True,"browser.helperApps.neverAsk.saveToDisk":"text/plain,application/octet-stream,application/zip,application/x-iwxa,application/vnd.iwxa.package","browser.download.alwaysOpenPanel":False}}}}})
               sid=session["sessionId"]
               browser_version=session["capabilities"]["browserVersion"]
               call("POST","/window/rect",{"width":1440,"height":1000})
@@ -1036,434 +1036,306 @@ jobs:
                       wait(lambda:bool(value(picker)),90)
                   ready(byid("d07-create-in-workspace"))
               failures=[]
+              archive=None
+              source_digest=None
+              source_ws=None
+              office_ws=None
+              home_title="Уборка квартиры"
+              office_title="Обслуживание офиса"
+              task_initial="Очистить стены, пол и согласованные поверхности."
+              task_saved="Очистить стены и пол; отдельно проверить два подоконника."
+              def record_failure(exc):
+                  failures.append(phase)
+                  print("D07_UI_CAPTURE_FAILED_PHASE="+phase)
+                  print("D07_UI_CAPTURE_FAILURE_TYPE="+type(exc).__name__)
+                  print("D07_UI_CAPTURE_VALID_FRAGMENTS="+str(len(rows)))
+              def click_ready(el):
+                  ready(el,90)
+                  click(el)
+              def select_option(el,val):
+                  option=within(el,".//option[@value="+json.dumps(val)+"]")
+                  ready(el)
+                  assert not script("return arguments[0].disabled;",[{key:option}])
+                  click(option)
+                  wait(lambda:value(el)==val,60)
+              def settings():
+                  detail=find("details.d07-cabinet-settings")
+                  open_detail(detail)
+                  return detail
+              def inventory(expected_count):
+                  wait(lambda:script("const s=document.querySelector('[data-testid=d07-order-inventory-state]'),c=document.querySelector('[data-testid=d07-inventory-count]');return !!s&&s.dataset.state==='ready'&&!!c&&c.textContent.trim()===String(arguments[0]);",[expected_count]),90)
+              def choose_workspace(ws,expected_count):
+                  settings()
+                  picker=byid("d07-workspace-picker")
+                  if value(picker)!=ws: select_option(picker,ws)
+                  inventory(expected_count)
+              def first_or_saved_card(title):
+                  return xp("//button[@data-testid='d07-saved-order-item'][.//strong[normalize-space(.)="+json.dumps(title)+"]]")
+              def create_order(title,task):
+                  click_ready(byid("d07-create-in-workspace"))
+                  title_input=xp("//label[starts-with(normalize-space(.),'Название заказа')]/input")
+                  enter_text(title_input,title)
+                  enter_text(byid("d07-task-editor"),task)
+              def open_order(title):
+                  click_ready(first_or_saved_card(title))
+                  wait(lambda:revision()>0 and "Изменения сохранены" in text_of(byid("d07-order-save-state")),90)
+              def leave_order():
+                  click_ready(byid("d07-close-order"))
+              def set_theme(dark):
+                  actual=script("return document.documentElement.classList.contains('dark');",[])
+                  if actual!=dark:
+                      click_ready(find("#d07-site-header [data-d07-theme-toggle]"))
+                  wait(lambda:script("return document.documentElement.classList.contains('dark')===arguments[0]&&localStorage.getItem('d07-color-theme')===(arguments[0]?'dark':'light');",[dark]),20)
+              def measured_dialog(dark,name):
+                  dialog=child(byid("create-workspace-dialog"),'[data-t2-ui="dialog"]')
+                  css=script("const p=arguments[0],h=p.querySelector('h2'),d=p.querySelector('p');return [getComputedStyle(p).backgroundColor,getComputedStyle(h).color,getComputedStyle(d).color];",[{key:dialog}])
+                  def lum(rgb):
+                      nums=[float(v) for v in re.findall(r"[0-9]+(?:\.[0-9]+)?",rgb)[:3]]
+                      assert len(nums)==3
+                      vals=[n/255 for n in nums]
+                      return sum((v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4)*weight for v,weight in zip(vals,[.2126,.7152,.0722]))
+                  ratios=[(max(lum(css[0]),lum(v))+.05)/(min(lum(css[0]),lum(v))+.05) for v in css[1:]]
+                  assert min(ratios)>=4.5
+                  print("D07_DIALOG_CONTRAST_"+("DARK" if dark else "LIGHT")+"="+",".join("%.2f"%v for v in ratios))
+                  shot(name,dialog,("Новая рабочая область","Будет создана пустая рабочая область","Создать рабочую область"))
+              def new_workspace(dark,expected_areas):
+                  toggle=byid("new-workspace-toggle")
+                  click_ready(toggle)
+                  measured_dialog(dark,"23-dialog-dark" if dark else "23-dialog-light")
+                  click_ready(byid("create-workspace-confirm"))
+                  wait(lambda:script("return !document.querySelector('[data-testid=create-workspace-dialog]')&&document.querySelectorAll('[data-testid=workspace-card]').length===arguments[0];",[expected_areas]),90)
               try:
-                  phase="11-fresh-profile"
+                  phase="23-create-first-workspace"
+                  go("/workspace/#/domain")
+                  first=byid("d07-first-workspace")
+                  shot("23-first-entry",first,("Начните с первого заказа","Начать работу","Восстановить заказы из .iwxa"))
+                  click_ready(byid("d07-first-workspace-create"))
+                  # The fresh Firefox profile uses a light system theme.
+                  assert not script("return document.documentElement.classList.contains('dark');",[])
+                  new_workspace(False,1)
+                  go("/workspace/#/domain")
+                  settings()
+                  picker=byid("d07-workspace-picker")
+                  ids=script("return Array.from(arguments[0].options,x=>x.value).filter(Boolean);",[{key:picker}])
+                  assert len(ids)==1
+                  source_ws=ids[0]
+                  choose_workspace(source_ws,0)
+                  phase="24-create-and-save"
+                  create_order(home_title,task_initial)
+                  field=byid("d07-task-editor")
+                  shot("24-input",parent(field),("Задача",))
+                  notice=confirm_save()
+                  shot("24-save-confirmed",notice,("Заказ сохранён. Изменения подтверждены.",))
+                  leave_order()
+                  go("/workspace/#/domain")
+                  choose_workspace(source_ws,1)
+                  open_order(home_title)
+                  assert value(byid("d07-task-editor"))==task_initial
+                  enter_text(byid("d07-task-editor"),task_saved)
+                  confirm_save()
+                  leave_order()
+                  go("/workspace/#/domain")
+                  choose_workspace(source_ws,1)
+                  open_order(home_title)
+                  assert value(byid("d07-task-editor"))==task_saved
+                  shot("24-cold-readback",parent(byid("d07-task-editor")),("Задача",))
+                  leave_order()
+                  print("D07_GUIDE_ORDER_COLD_READBACK=PASS")
+                  phase="23-second-workspace"
+                  settings()
+                  manage=byid("d07-manage-workspaces")
+                  shot("23-manage-areas",manage,("Управление местами хранения",))
+                  set_theme(True)
+                  click_ready(manage)
+                  new_workspace(True,2)
+                  go("/workspace/#/domain")
+                  assert script("return document.documentElement.classList.contains('dark');",[])
+                  settings()
+                  picker=byid("d07-workspace-picker")
+                  ids=script("return Array.from(arguments[0].options,x=>x.value).filter(Boolean);",[{key:picker}])
+                  assert len(ids)==2 and source_ws in ids
+                  office_ws=next(v for v in ids if v!=source_ws)
+                  choose_workspace(office_ws,0)
+                  shot("23-area-picker",parent(byid("d07-workspace-picker")),("Место хранения заказов",))
+                  create_order(office_title,"Проверить состояние офисной техники.")
+                  confirm_save()
+                  leave_order()
+                  inventory(1)
+                  shot("23-office-order",first_or_saved_card(office_title),(office_title,))
+                  choose_workspace(source_ws,1)
+                  assert not script("return Array.from(document.querySelectorAll('[data-testid=d07-saved-order-item]')).some(x=>x.textContent.includes(arguments[0]));",[office_title])
+                  shot("23-home-order",first_or_saved_card(home_title),(home_title,))
+                  print("D07_GUIDE_TWO_ISOLATED_WORKSPACES=PASS")
+              except Exception as exc:
+                  record_failure(exc)
+              try:
+                  phase="25-export-source-scope"
+                  assert source_ws
+                  go("/workspace/#/domain")
+                  choose_workspace(source_ws,1)
+                  go("/workspace/exchange/#/home")
+                  click_ready(byid("packages-tab-export"))
+                  ex=byid("export-view")
+                  scope=within(ex,".//fieldset[legend[normalize-space(.)='Рабочие области']]")
+                  # Capture only the visible original selection. Ensure precisely one source.
+                  selected=script("return Array.from(arguments[0].querySelectorAll('label')).filter(x=>x.querySelector('input:checked')).map(x=>x.querySelector('span').textContent.trim());",[{key:scope}])
+                  assert selected==[source_ws],selected==[source_ws]
+                  shot("25-export-scope",scope,("Рабочие области",))
+                  phase="25-preview"
+                  click_ready(byid("export-preview"))
+                  preview=byid("export-preview-result")
+                  shot("25-preview",preview,("Предпросмотр","Объектов","Событий","Связей"))
+                  ack=byid("export-ack-sensitive")
+                  shot("25-acknowledge",parent(ack),("не зашифрован",))
+                  click_ready(ack)
+                  build=byid("export-package")
+                  ready(build)
+                  shot("25-build",build,("Собрать архив",))
+                  click(build)
+                  phase="25-archive"
+                  artifact=byid("export-artifact")
+                  filename=text_of(find("#iwxa-exchange-archive-filename")).strip()
+                  assert filename.endswith(".iwxa") and Path(filename).name==filename
+                  source_digest=text_of(byid("export-artifact-digest")).strip()
+                  assert len(source_digest)>20
+                  shot("25-archive",artifact,("Архив","Файл","Размер"))
+                  download=byid("export-download")
+                  ready(download)
+                  shot("25-download",download,("Скачать .iwxa",))
+                  click(download)
+                  archive=download_dir/filename
+                  wait(lambda:archive.is_file() and archive.stat().st_size>0 and not list(download_dir.glob("*.part")),90)
+                  assert archive.stat().st_size>32
+                  with archive.open("rb") as f: prefix=f.read(4)
+                  assert prefix==b"PK\x03\x04"
+                  phase="25-confirm-file"
+                  saved=byid("export-confirm-saved-file")
+                  click_ready(saved)
+                  shot("25-file-confirm",parent(saved),("действительно сохранён",))
+                  click_ready(byid("export-confirm"))
+                  receipt=byid("export-receipt")
+                  shot("25-receipt",receipt,("Сохранение архива подтверждено вами",))
+                  print("D07_GUIDE_IWXA_REAL_DOWNLOADED_AND_CONFIRMED=PASS")
+              except Exception as exc:
+                  record_failure(exc)
+              try:
+                  phase="24-two-tabs-conflict"
+                  assert source_ws
+                  go("/workspace/#/domain")
+                  choose_workspace(source_ws,1)
+                  open_order(home_title)
+                  old_rev=revision()
+                  local_task="Мой незаписанный ввод: уточнить порядок осмотра."
+                  enter_text(byid("d07-task-editor"),local_task)
+                  handle_a=call("GET","/window")
+                  handle_b=call("POST","/window/new",{"type":"tab"})["handle"]
+                  call("POST","/window",{"handle":handle_b})
+                  go("/workspace/#/domain")
+                  choose_workspace(source_ws,1)
+                  open_order(home_title)
+                  enter_text(byid("d07-task-editor"),"Новая сохранённая редакция из другой вкладки.")
+                  confirm_save()
+                  assert revision()>old_rev
+                  leave_order()
+                  call("DELETE","/window")
+                  call("POST","/window",{"handle":handle_a})
+                  assert value(byid("d07-task-editor"))==local_task
+                  alert=byid("d07-open-order-newer-revision")
+                  shot("24-newer-revision",alert,("Заказ изменился после открытия","Сравнить версии без закрытия формы"))
+                  compare=within(alert,".//button[normalize-space(.)='Сравнить версии без закрытия формы']")
+                  click_ready(compare)
+                  wait(lambda:"Введённые данные не заменены" in text_of(byid("d07-workspace-notice")),90)
+                  assert value(byid("d07-task-editor"))==local_task and revision()>old_rev
+                  shot("24-recheck",byid("d07-workspace-notice"),("Введённые данные не заменены",))
+                  print("D07_GUIDE_CONCURRENT_RECHECK_PRESERVES_EDITOR=PASS")
+              except Exception as exc:
+                  record_failure(exc)
+              try:
+                  phase="26-clean-profile"
+                  assert archive and archive.is_file() and source_digest
                   call("DELETE","")
                   sid=None
-                  session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"],"prefs":{"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0,"browser.download.folderList":2,"browser.download.dir":str(download_dir),"browser.download.useDownloadDir":True,"browser.helperApps.neverAsk.saveToDisk":"text/plain,application/octet-stream","browser.download.alwaysOpenPanel":False}}}}})
+                  session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"],"prefs":{"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0,"browser.download.folderList":2,"browser.download.dir":str(download_dir),"browser.download.useDownloadDir":True,"browser.helperApps.neverAsk.saveToDisk":"application/octet-stream,application/zip","browser.download.alwaysOpenPanel":False}}}}})
                   sid=session["sessionId"]
                   assert session["capabilities"]["browserVersion"]==browser_version
                   call("POST","/window/rect",{"width":1440,"height":1000})
-                  setup_workspace()
-                  def click_ready(el):
-                      ready(el,90)
-                      click(el)
-                  def make_order(title,task,first):
-                      click_ready(byid("d07-create-in-workspace" if first else "d07-start-order"))
-                      ready(byid("d07-task-editor"),120)
-                      field=xp("//label[starts-with(normalize-space(.),'Название заказа')]/input")
-                      enter_text(field,title)
-                      enter_text(byid("d07-task-editor"),task)
-                      confirm_save()
-                      click_ready(byid("d07-close-order"))
-                      ready(byid("d07-start-order"),90)
-                  phase="11-create-two-orders"
-                  make_order("Уборка после ремонта","Очистить квартиру перед переездом.",True)
-                  make_order("Обслуживание техники","Проверить бытовое оборудование.",False)
-                  phase="11-search-and-open"
-                  shot("11-cabinet-tabs",find('nav[aria-label="Разделы личного кабинета"]'),("Заказы","Календарь","Расчёты"))
-                  search=byid("d07-saved-order-search")
-                  enter_text(search,"Уборка")
-                  wait(lambda:len(script("return Array.from(document.querySelectorAll('[data-testid=d07-saved-order-item]'));",[]))==1,35)
-                  shot("11-search",parent(search),("Найти сохранённый заказ",))
-                  shot("11-attention-filter",parent(byid("d07-saved-order-attention-filter")),("Требуют внимания",))
-                  card=byid("d07-saved-order-item")
-                  assert "Уборка после ремонта" in text_of(card)
-                  shot("11-order-card",card,("Уборка после ремонта",))
-                  click_ready(card)
-                  ready(byid("d07-save-order"),120) if enabled(byid("d07-save-order")) else wait(lambda:"Изменения сохранены" in text_of(byid("d07-order-save-state")),60)
-                  shot("11-order-tabs",byid("d07-service-module-navigation"),("Условия","Работы и сроки","Приёмка"))
-                  phase="12-open-work-editor"
-                  click_ready(byid("d07-order-tab-execution"))
-                  click_ready(byid("d07-nav-d07-service-blocks"))
-                  add=byid("d07-add-service-block")
-                  ready(add)
-                  shot("12-add-work",parent(add),("Состав услуги","Добавить работу"))
-                  def block_at(i):
-                      return xp("(//details[@data-testid='d07-service-block'])["+str(i)+"]")
-                  def work_field(block,label,tag):
-                      return within(block,".//label[starts-with(normalize-space(.),'"+label+"')]/"+tag)
-                  def add_work(i,title,scope,price,criteria):
-                      click_ready(byid("d07-add-service-block"))
-                      row=block_at(i)
-                      open_detail(row)
-                      enter_text(work_field(row,"Название работы","input"),title)
-                      row=block_at(i)
-                      enter_text(work_field(row,"Состав и границы работы","textarea"),scope)
-                      row=block_at(i)
-                      enter_text(child(row,'[data-testid="d07-block-planned-price"]'),price)
-                      row=block_at(i)
-                      enter_text(child(row,'[data-testid="d07-block-acceptance-criteria"]'),criteria)
-                      if i==1:
-                          row=block_at(i)
-                          shot("12-work-title",parent(work_field(row,"Название работы","input")),("Название работы",))
-                          shot("12-work-scope",parent(work_field(row,"Состав и границы работы","textarea")),("Состав и границы работы",))
-                          shot("12-work-price",parent(child(row,'[data-testid="d07-block-planned-price"]')),("Стоимость работы",))
-                          shot("12-work-criteria",parent(child(row,'[data-testid="d07-block-acceptance-criteria"]')),("Критерии проверки результата",))
-                  phase="12-two-actual-works"
-                  add_work(1,"Удаление пыли","Очистить стены и пол от строительной пыли.","5000","На согласованных поверхностях нет видимой пыли.")
-                  add_work(2,"Мытьё окон","Вымыть два окна без демонтажа рам.","3000","Стекло без разводов и новых повреждений.")
-                  confirm_save()
-                  phase="12-record-agreement"
-                  for i in [1,2]:
-                      row=block_at(i)
-                      open_detail(row)
-                      agree=child(row,'[data-testid="d07-block-action-agree"]')
-                      ready(agree)
-                      if i==1: shot("12-agree-action",child(row,'[data-testid="d07-block-actions"]'),("Записать согласованные условия",))
-                      click(agree)
-                      confirm_save()
-                  row=block_at(1)
-                  shot("12-agreed-state",child(row,"summary"),("Удаление пыли",))
-                  assert "Соглас" in text_of(child(row,"summary")) or "Условия" in text_of(child(row,"summary"))
-                  phase="13-add-dependency"
-                  click_ready(byid("d07-nav-d07-work-dependencies"))
-                  dep=byid("d07-work-dependencies")
-                  open_detail(dep)
-                  click_ready(byid("d07-dependency-add"))
-                  def select_text(el,label):
-                      option=within(el,".//option[normalize-space(.)='"+label+"']")
-                      val=call("GET","/element/"+option+"/attribute/value")
-                      ready(el)
-                      click(option)
-                      wait(lambda:value(el)==val)
-                  select_text(byid("d07-dependency-successor"),"Мытьё окон")
-                  select_text(byid("d07-dependency-predecessor"),"Удаление пыли")
-                  enter_text(byid("d07-dependency-basis"),"Сначала удалить строительную пыль, затем мыть окна.")
-                  shot("13-dependency-successor",parent(byid("d07-dependency-successor")),("Следующая работа",))
-                  shot("13-dependency-basis",parent(byid("d07-dependency-basis")),("Основание решения",))
-                  click_ready(byid("d07-dependency-save"))
-                  confirm_save()
-                  dep=byid("d07-work-dependencies")
-                  open_detail(dep)
-                  shot("13-dependency-record",byid("d07-dependency-edge"),("Удаление пыли",))
-                  phase="13-graph"
-                  click_ready(byid("d07-nav-d07-service-schedule"))
-                  graph=byid("d07-service-schedule")
-                  open_detail(graph)
-                  shot("13-graph-totals",byid("d07-schedule-totals"),("Без даты",))
-                  shot("13-graph-filter",parent(byid("d07-schedule-filter")),("Показать",))
-                  event=byid("d07-schedule-event")
-                  shot("13-graph-event",event)
-                  print("D07_MANAGEMENT_11_13_ACTUAL_ROUTE=PASS")
+                  go("/workspace/#/domain")
+                  first=byid("d07-first-workspace")
+                  shot("26-first-restore",first,("Восстановить заказы из .iwxa","Пустую область заранее создавать не нужно"))
+                  click_ready(byid("d07-first-workspace-restore"))
+                  click_ready(byid("packages-tab-import"))
+                  file=byid("import-file")
+                  ready(file)
+                  shot("26-file-picker",file)
+                  call("POST","/element/"+file+"/value",{"text":str(archive),"value":list(str(archive))})
+                  phase="26-preview"
+                  preview=byid("import-preview")
+                  shot("26-preview",child(preview,"dl"),("Рабочих областей","Объектов","Событий","Связей"))
+                  mode=byid("import-mode")
+                  select_option(mode,"new-workspace")
+                  shot("26-mode",parent(mode),("Режим импорта",))
+                  conflict=byid("import-conflict")
+                  select_option(conflict,"fail")
+                  shot("26-conflict",parent(conflict),("Политика конфликтов",))
+                  history=byid("import-include_history")
+                  if not script("return arguments[0].checked;",[{key:history}]): click_ready(history)
+                  assert script("return arguments[0].checked;",[{key:history}])
+                  shot("26-plan-history",parent(history))
+                  phase="26-commit"
+                  click_ready(byid("import-commit"))
+                  wait(lambda:script("return document.querySelector('[data-testid=import-view]')?.dataset.importState==='committed';",[]),120)
+                  receipt=byid("import-receipt")
+                  assert text_of(find("#iwxa-exchange-import-receipt-digest")).strip()==source_digest
+                  shot("26-import-receipt",receipt,("Отчёт","Объектов создано","Событий"))
+                  phase="26-order-readback"
+                  go("/workspace/#/domain")
+                  settings()
+                  picker=byid("d07-workspace-picker")
+                  ids=script("return Array.from(arguments[0].options,x=>x.value).filter(Boolean);",[{key:picker}])
+                  assert len(ids)==1
+                  choose_workspace(ids[0],1)
+                  shot("26-restored-order",first_or_saved_card(home_title),(home_title,))
+                  open_order(home_title)
+                  assert value(byid("d07-task-editor"))==task_saved
+                  shot("26-restored-task",parent(byid("d07-task-editor")),("Задача",))
+                  click_ready(byid("d07-order-tab-documents"))
+                  click_ready(byid("d07-nav-d07-saved-result"))
+                  hist=byid("d07-history-status")
+                  wait(lambda:"Записей в истории заказа:" in text_of(byid("d07-history-status")),90)
+                  assert int(re.search(r"\d+",text_of(hist)).group(0))>=2
+                  shot("26-restored-history",hist,("Записей в истории заказа:",))
+                  leave_order()
+                  print("D07_GUIDE_IWXA_CLEAN_PROFILE_DIGEST_ORDER_HISTORY=PASS")
               except Exception as exc:
-                  failures.append(phase)
-                  print("D07_UI_CAPTURE_FAILED_PHASE="+phase)
-                  print("D07_UI_CAPTURE_FAILURE_TYPE="+type(exc).__name__)
-                  print("D07_UI_CAPTURE_VALID_FRAGMENTS="+str(len(rows)))
-              def record_failure():
-                  failures.append(phase)
-                  print("D07_UI_CAPTURE_FAILED_PHASE="+phase)
-                  print("D07_UI_CAPTURE_VALID_FRAGMENTS="+str(len(rows)))
-              def pane(p,target):
-                  click_ready(byid("d07-order-tab-"+p))
-                  click_ready(byid("d07-nav-"+target))
-              def work(i):
-                  row=block_at(i)
-                  open_detail(row)
-                  return row
-              def action(i,kind):
-                  return child(work(i),'[data-testid="d07-block-action-'+kind+'"]')
-              def work_input(i,tid,content):
-                  field=child(work(i),'[data-testid="'+tid+'"]')
-                  enter_text(field,content)
-                  return field
-              def blur_field(el):
-                  call("POST","/element/"+el+"/value",{"text":"\ue004","value":["\ue004"]})
-                  wait(lambda:script("return document.activeElement!==arguments[0];",[{key:el}]),20)
-              def require_work_state(i,label):
-                  return wait(lambda:label in text_of(child(block_at(i),"summary")),40)
-              def advance_work(i,kind,label):
-                  el=action(i,kind)
-                  click_ready(el)
-                  require_work_state(i,label)
-                  confirm_save()
-                  require_work_state(i,label)
+                  record_failure(exc)
               try:
-                  phase="14-start-work"
-                  pane("execution","d07-service-blocks")
-                  advance_work(1,"start","В работе")
-                  phase="14-prepare-result"
-                  work_input(1,"d07-block-result","Очищены стены и пол; осталось осмотреть подоконники.")
-                  amount=work_input(1,"d07-block-actual-price","5500")
-                  blur_field(amount)
-                  phase="14-submit-transition"
-                  advance_work(1,"submit","Передана на проверку")
-                  shot("14-submitted",child(work(1),"summary"),("Передана на проверку",))
-                  phase="14-request-fix"
-                  work_input(1,"d07-block-issue","На двух подоконниках осталась строительная пыль.")
-                  work_input(1,"d07-block-correction-plan","Очистить подоконники и повторно предъявить результат.")
-                  advance_work(1,"request-fix","Нужны исправления")
-                  phase="14-resume"
-                  shot("14-resume",child(work(1),'[data-testid="d07-block-actions"]'),("Нужны исправления","Вернуть в работу"))
-                  advance_work(1,"resume","В работе")
-                  work_input(1,"d07-block-result","Стены, пол и два подоконника очищены.")
-                  resolution=work_input(1,"d07-block-issue-resolution","Подоконники повторно очищены; видимой пыли нет.")
-                  shot("14-resolution",parent(resolution),("Как устранены замечания",))
-                  phase="14-resubmit"
-                  advance_work(1,"submit","Передана на проверку")
-                  work_input(1,"d07-block-acceptance-note","При повторном осмотре согласованные поверхности чистые.")
-                  phase="14-review"
-                  advance_work(1,"mark-reviewed","Отмечена принятой")
-                  shot("14-reviewed",child(work(1),"summary"),("Отмечена принятой",))
-                  print("D07_GUIDE_EXECUTION_VERIFIED_REVISIONS=PASS")
+                  phase="31-mobile-layout"
+                  go("/workspace/#/domain")
+                  call("POST","/window/rect",{"width":375,"height":812})
+                  viewport=script("return [innerWidth,innerHeight,document.documentElement.scrollWidth];",[])
+                  assert 320<=viewport[0]<=390 and viewport[2]<=viewport[0]+2
+                  menu=find("details.d07-static-mobile-menu")
+                  open_detail(menu)
+                  shot("31-mobile-menu",child(menu,"nav"),("Услуги","Материалы"))
+                  click(child(menu,"summary"))
+                  card=first_or_saved_card(home_title)
+                  shot("31-mobile-order",card,(home_title,))
+                  open_order(home_title)
+                  enter_text(byid("d07-task-editor"),task_saved+" Мобильное уточнение.")
+                  notice=confirm_save()
+                  shot("31-mobile-save",notice,("Заказ сохранён. Изменения подтверждены.",))
+                  leave_order()
+                  # Test the actual shared toggle, including explicit preference after reload.
+                  go("/workspace/#/domain")
+                  if script("return document.documentElement.classList.contains('dark');",[]): set_theme(False)
+                  shot("31-theme-light",first_or_saved_card(home_title),(home_title,))
+                  set_theme(True)
+                  go("/workspace/#/domain")
+                  assert script("return document.documentElement.classList.contains('dark')&&localStorage.getItem('d07-color-theme')==='dark';",[])
+                  shot("31-theme-dark",first_or_saved_card(home_title),(home_title,))
+                  print("D07_GUIDE_MOBILE_THEME_SAVED=PASS")
               except Exception as exc:
-                  record_failure()
-                  print("D07_UI_CAPTURE_FAILURE_TYPE="+type(exc).__name__)
-              try:
-                  phase="16-create-claim"
-                  pane("finance","d07-service-settlement")
-                  open_detail(byid("d07-service-settlement"))
-                  claim_title=byid("d07-new-claim-title")
-                  enter_text(claim_title,"Уборка после ремонта по счёту")
-                  shot("16-claim-title",parent(claim_title),("Основание и предмет",))
-                  claim_amount=byid("d07-new-claim-amount")
-                  enter_text(claim_amount,"20000")
-                  shot("16-claim-amount",parent(claim_amount),("Сумма",))
-                  click_ready(byid("d07-create-claim"))
-                  confirm_save()
-                  phase="16-present-claim"
-                  claim=child(byid("d07-service-claims"),"details")
-                  open_detail(claim)
-                  enter_text(byid("d07-claim-status-reason"),"Предъявлен счёт на 20 000 рублей.")
-                  shot("16-present-claim",parent(byid("d07-present-claim")),("Отметить предъявленным",))
-                  click_ready(byid("d07-present-claim"))
-                  confirm_save()
-                  claim=child(byid("d07-service-claims"),"details")
-                  shot("16-presented",child(claim,"summary"),("Предъявлено",))
-                  phase="16-payment"
-                  amount=byid("d07-movement-amount")
-                  enter_text(amount,"12000")
-                  shot("16-payment-amount",parent(amount),("Сумма",))
-                  sel=byid("d07-movement-claim")
-                  opt=within(sel,".//option[contains(.,'Уборка после ремонта по счёту')]")
-                  selected_value=call("GET","/element/"+opt+"/attribute/value")
-                  assert selected_value
-                  select_value(sel,selected_value)
-                  shot("16-payment-claim",parent(sel),("Какое требование покрывает платёж",))
-                  evidence=byid("d07-movement-evidence")
-                  enter_text(evidence,"Платёжный документ: 12 000 рублей по предъявленному счёту.")
-                  shot("16-payment-evidence",parent(evidence),("Ссылка или реквизит документа",))
-                  payment_date=within(byid("d07-service-payments"),".//label[starts-with(normalize-space(.),'Дата из документа')]/input")
-                  assert value(payment_date)
-                  click_ready(byid("d07-record-movement"))
-                  confirm_save()
-                  summary=byid("d07-settlement-summary")
-                  outstanding=byid("d07-settlement-outstanding")
-                  assert "8000" in "".join(text_of(outstanding).split())
-                  shot("16-balance",summary,("Остаток по предъявленным требованиям","Записано оплат"))
-                  print("D07_GUIDE_SETTLEMENT_20000_12000_8000=PASS")
-              except Exception as exc:
-                  record_failure()
-                  print("D07_UI_CAPTURE_FAILURE_TYPE="+type(exc).__name__)
-              try:
-                  phase="17-create-regular-plan"
-                  pane("maintenance","d07-regular-service")
-                  open_detail(byid("d07-regular-service"))
-                  for tid,content,name,label in [
-                      ("d07-regular-title","Ежемесячная уборка","17-plan-title","Наименование"),
-                      ("d07-regular-scope","Очистить доступные поверхности и пол.","17-plan-scope","Что выполняется при посещении"),
-                      ("d07-regular-criteria","Нет видимой пыли на согласованных поверхностях.","17-plan-criteria","Как проверяется результат")]:
-                      el=byid(tid)
-                      enter_text(el,content)
-                      shot(name,parent(el),(label,))
-                  frequency=byid("d07-regular-frequency")
-                  select_value(frequency,"monthly")
-                  shot("17-frequency",parent(frequency),("Периодичность",))
-                  assert value(byid("d07-regular-start"))
-                  click_ready(byid("d07-regular-create"))
-                  confirm_save()
-                  plan=byid("d07-regular-plan")
-                  shot("17-saved-plan",child(plan,"summary"),("Ежемесячная уборка",))
-                  phase="17-real-visit"
-                  open_detail(plan)
-                  when=byid("d07-next-visit-date")
-                  assert value(when)
-                  shot("17-next-visit",parent(when),("Следующее посещение",))
-                  click_ready(byid("d07-create-regular-visit"))
-                  confirm_save()
-                  plan=byid("d07-regular-plan")
-                  open_detail(plan)
-                  visit=byid("d07-regular-visit")
-                  shot("17-planned-visit",child(visit,"summary"))
-                  open_detail(visit)
-                  result=byid("d07-visit-result")
-                  enter_text(result,"Согласованные поверхности и пол очищены.")
-                  shot("17-result",parent(result),("Предъявленный результат",))
-                  click_ready(byid("d07-visit-submit"))
-                  confirm_save()
-                  open_detail(byid("d07-regular-plan"))
-                  open_detail(byid("d07-regular-visit"))
-                  enter_text(byid("d07-visit-acceptance"),"Поверхности осмотрены; видимой пыли нет.")
-                  click_ready(byid("d07-visit-accept"))
-                  confirm_save()
-                  open_detail(byid("d07-regular-plan"))
-                  shot("17-verified",child(byid("d07-regular-visit"),"summary"))
-                  print("D07_GUIDE_REGULAR_VISIT_ROUTE=PASS")
-              except Exception as exc:
-                  record_failure()
-                  print("D07_UI_CAPTURE_FAILURE_TYPE="+type(exc).__name__)
-              try:
-                  phase="19-open-checklist"
-                  pane("acceptance","d07-acceptance-direct")
-                  checklist=byid("d07-direct-acceptance")
-                  open_detail(checklist)
-                  fields=script("return Array.from(document.querySelectorAll('[data-testid^=d07-direct-acceptance-]'),x=>x.getAttribute('data-testid'));",[])
-                  assert len(fields)>=5
-                  status=child(checklist,'p[role="status"]')
-                  shot("19-checklist-start",parent(byid(fields[0])),("Не проверено",))
-                  phase="19-enter-checklist"
-                  for idx,answer,name,label in [(0,"partial","19-partial","Частично"),(1,"fail","19-fail","Не выполнено"),(2,"done","19-done","Выполнено"),(4,"na","19-na","Не применимо")]:
-                      select_value(byid(fields[idx]),answer)
-                      assert value(byid(fields[idx]))==answer
-                      shot(name,parent(byid(fields[idx])),(label,))
-                  status=child(checklist,'p[role="status"]')
-                  shot("19-readiness",status,("Готовность",))
-                  confirm_save()
-                  phase="19-readback"
-                  click_ready(byid("d07-close-order"))
-                  search=byid("d07-saved-order-search")
-                  enter_text(search,"Уборка")
-                  card=xp("//button[@data-testid='d07-saved-order-item'][contains(.,'Уборка после ремонта')]")
-                  click_ready(card)
-                  wait(lambda:"Изменения сохранены" in text_of(byid("d07-order-save-state")),90)
-                  pane("acceptance","d07-acceptance-direct")
-                  checklist=byid("d07-direct-acceptance")
-                  open_detail(checklist)
-                  for idx,answer in [(0,"partial"),(1,"fail"),(2,"done"),(4,"na")]: assert value(byid(fields[idx]))==answer
-                  shot("19-save-readback",child(checklist,"summary"),("4 из",))
-                  print("D07_GUIDE_ACCEPTANCE_READBACK=PASS")
-              except Exception as exc:
-                  record_failure()
-                  print("D07_UI_CAPTURE_FAILURE_TYPE="+type(exc).__name__)
-              try:
-                  phase="20-create-aftercare"
-                  pane("maintenance","d07-aftercare")
-                  open_detail(byid("d07-aftercare"))
-                  select_value(byid("d07-aftercare-kind"),"warranty-request")
-                  shot("20-aftercare-kind",parent(byid("d07-aftercare-kind")),("Вид",))
-                  works=byid("d07-aftercare-block")
-                  accepted=script("return Array.from(document.querySelectorAll('[data-testid=d07-service-block] summary')).some(x=>x.textContent.includes('Удаление пыли')&&x.textContent.includes('Отмечена принятой'));",[])
-                  if accepted:
-                      option=within(works,".//option[normalize-space(.)='Удаление пыли']")
-                      select_value(works,call("GET","/element/"+option+"/attribute/value"))
-                      shot("20-aftercare-link",parent(works),("Связанная работа",))
-                  else:
-                      visits=byid("d07-aftercare-visit")
-                      option=within(visits,".//option[contains(.,'Ежемесячная уборка') and not(contains(.,'недоступное'))]")
-                      select_value(visits,call("GET","/element/"+option+"/attribute/value"))
-                      shot("20-aftercare-link",parent(visits),("Связанное посещение",))
-                  for tid,content,name,label in [
-                      ("d07-aftercare-title","Повторный осмотр поверхности","20-aftercare-title","Что обнаружено или требуется"),
-                      ("d07-aftercare-description","После проверки обнаружен недостаток на согласованной поверхности; требуется повторный осмотр.","20-aftercare-description","Содержание обращения"),
-                      ("d07-aftercare-warranty-reference","Пример записи заявленного основания: условия договора об исправлении недостатков.","20-aftercare-basis","На каком документе основано требование")]:
-                      el=byid(tid)
-                      enter_text(el,content)
-                      shot(name,parent(el),(label,))
-                  click_ready(byid("d07-aftercare-create"))
-                  wait(lambda:"Заявлено" in text_of(child(byid("d07-aftercare-request"),"summary")),35)
-                  confirm_save()
-                  shot("20-aftercare-created",child(byid("d07-aftercare-request"),"summary"),("Заявлено",))
-                  def aftercare_row():
-                      row=byid("d07-aftercare-request")
-                      open_detail(row)
-                      return row
-                  def aftercare_field(tid,content):
-                      field=child(aftercare_row(),'[data-testid="'+tid+'"]')
-                      enter_text(field,content)
-                      return field
-                  def aftercare_action(kind,target,note):
-                      aftercare_field("d07-aftercare-status-note",note)
-                      click_ready(child(aftercare_row(),'[data-testid="d07-aftercare-action-'+kind+'"]'))
-                      wait(lambda:target in text_of(child(byid("d07-aftercare-request"),"summary")),40)
-                      confirm_save()
-                      assert target in text_of(child(byid("d07-aftercare-request"),"summary"))
-                  phase="20-review-aftercare"
-                  aftercare_action("review","Рассматривается","Обращение принято к рассмотрению по записи разговора.")
-                  shot("20-aftercare-review",child(aftercare_row(),"summary"),("Рассматривается",))
-                  phase="20-schedule-aftercare"
-                  plan=aftercare_field("d07-aftercare-plan","Повторно очистить поверхность и предъявить результат.")
-                  shot("20-aftercare-plan",parent(plan),("План исправлений",))
-                  date_field=byid("d07-aftercare-due")
-                  due=datetime.date.today()+datetime.timedelta(days=7)
-                  ready(date_field)
-                  try:
-                      fill(date_field,due.isoformat())
-                      wait(lambda:value(byid("d07-aftercare-due"))==due.isoformat(),5)
-                  except (RuntimeError,urllib.error.HTTPError,urllib.error.URLError):
-                      date_field=byid("d07-aftercare-due")
-                      click(date_field)
-                      keys=due.strftime("%m%d%Y")
-                      call("POST","/element/"+date_field+"/value",{"text":keys,"value":list(keys)})
-                      wait(lambda:value(byid("d07-aftercare-due"))==due.isoformat(),12)
-                  shot("20-aftercare-due",parent(byid("d07-aftercare-due")),("Согласованный срок исправления",))
-                  aftercare_action("schedule","Исправление назначено","Срок и план исправления подтверждены в переписке.")
-                  shot("20-aftercare-scheduled",child(aftercare_row(),"summary"),("Исправление назначено",))
-                  phase="20-submit-aftercare"
-                  outcome=aftercare_field("d07-aftercare-outcome","Поверхность повторно очищена и предъявлена к осмотру.")
-                  shot("20-aftercare-outcome",parent(outcome),("Предъявленный результат исправления",))
-                  aftercare_action("submit-fix","Результат предъявлен повторно","Запись о повторном предъявлении результата.")
-                  phase="20-recheck-aftercare"
-                  note=aftercare_field("d07-aftercare-acceptance","Поверхность осмотрена, заявленный недостаток не обнаружен.")
-                  shot("20-aftercare-recheck",parent(note),("Результат повторной проверки",))
-                  aftercare_action("resolve","Повторная проверка отмечена","Результат повторного осмотра записан.")
-                  shot("20-aftercare-resolved",child(byid("d07-aftercare-request"),"summary"),("Повторная проверка отмечена",))
-                  print("D07_GUIDE_AFTERCARE_ROUTE=PASS")
-              except Exception as exc:
-                  record_failure()
-                  print("D07_UI_CAPTURE_FAILURE_TYPE="+type(exc).__name__)
-              try:
-                  phase="21-final-overview"
-                  pane("acceptance","d07-service-final-review")
-                  final=byid("d07-service-final-review")
-                  open_detail(final)
-                  shot("21-final-state",byid("d07-final-state"),("Есть вопросы для итоговой сверки",))
-                  shot("21-areas",byid("d07-final-areas"),("Условия","Исполнение и проверка","Расчёты","Обязательства","Последующее обслуживание"))
-                  shot("21-finance",byid("d07-final-finance"),("Записанные денежные остатки",))
-                  finding=byid("d07-final-finding")
-                  shot("21-finding",finding,("Открыть исходную запись",))
-                  link=within(finding,".//button[normalize-space(.)='Открыть исходную запись']")
-                  click_ready(link)
-                  wait(lambda:script("return !!document.querySelector('.d07-order-pane:not([hidden])');",[]))
-                  nav=byid("d07-service-module-navigation")
-                  shot("21-source",nav)
-                  phase="21-quality"
-                  pane("acceptance","d07-service-quality")
-                  open_detail(byid("d07-service-quality"))
-                  quality=byid("d07-work-quality-summary")
-                  shot("21-quality",within(quality,"./p[1]"),("Полные записи о проверке",))
-                  print("D07_GUIDE_FINAL_REVIEW_ROUTE=PASS")
-              except Exception as exc:
-                  record_failure()
-                  print("D07_UI_CAPTURE_FAILURE_TYPE="+type(exc).__name__)
-              try:
-                  phase="22-report-prepare"
-                  pane("acceptance","d07-service-final-review")
-                  open_detail(byid("d07-service-final-review"))
-                  material=byid("d07-final-documents")
-                  action_el=byid("d07-download-final-report")
-                  ready(action_el,60)
-                  current_revision=revision()
-                  assert current_revision>0
-                  shot("22-final-materials",material,("Итоговые материалы","Открытая сохранённая редакция"))
-                  shot("22-report-action",action_el,("Скачать итоговый отчёт",))
-                  shot("22-archive-link",byid("d07-final-iwxa"),("Копия и перенос рабочей области",))
-                  phase="22-download-report"
-                  click(action_el)
-                  wait(lambda:call("GET","/alert/text") and True,15)
-                  call("POST","/alert/accept",{})
-                  notice=wait(lambda:byid("d07-workspace-notice") if "Итоговый отчёт по редакции" in text_of(byid("d07-workspace-notice")) else None,90)
-                  downloaded=download_dir/("uslugovod-final-"+str(current_revision)+".txt")
-                  wait(lambda:downloaded.is_file() and downloaded.stat().st_size>0,90)
-                  contents=downloaded.read_text(encoding="utf-8")
-                  assert "ИТОГОВАЯ СВЕРКА УСЛУГИ" in contents and "Уборка после ремонта" in contents and "Редакция: "+str(current_revision) in contents
-                  assert revision()==current_revision
-                  shot("22-download-confirmation",notice,("Итоговый отчёт по редакции","Заказ не изменён"))
-                  downloaded.unlink()
-                  print("D07_GUIDE_FINAL_REPORT_REAL_FILE_AND_UNCHANGED_REVISION=PASS")
-              except Exception as exc:
-                  record_failure()
-                  print("D07_UI_CAPTURE_FAILURE_TYPE="+type(exc).__name__)
+                  record_failure(exc)
               assert len({r["file"] for r in rows})==len(rows)
               found_names={r["file"].removesuffix(".png") for r in rows}
               missing=sorted(expected_names-found_names)
@@ -1512,7 +1384,7 @@ jobs:
         if: ${{ always() && steps.guidecapture.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d07-instructions-19-22-encrypted-fragments
+          name: d07-instructions-23-26-31-encrypted-fragments
           path: |
             ${{ runner.temp }}/d07-guide-encrypted/header.json
             ${{ runner.temp }}/d07-guide-encrypted/payload.bin
