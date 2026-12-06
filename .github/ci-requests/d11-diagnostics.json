@@ -1,0 +1,14 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "ed730942be10b2ecb7b86770a4079be601cd9e28",
+  "site": "6e77b731b59c92190293f697f4181827d7486d5e",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_16_GUIDES_INTEGRATED_CAPTURE_17_18",
+  "destination": "work/2026-12-06-d11-guides-capture-17-18-6e77b731",
+  "scriptBlob": "65b9c376f7a798eda4a0a6f198761bf771ac97a1",
+  "deliveryBlob": "dc308e78778a7cb3a9fb04a7278bb3b7233440c6",
+  "reason": "Qualify 16 integrated guides and 170 actual images; capture only the two outstanding own-input yard and returnable-packaging journeys; no deployment."
+}
