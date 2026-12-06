@@ -1,7 +1,7 @@
-name: D04 instructions 01 and 02 native Firefox fragment capture
+name: D04 instructions 01 through 03 native Firefox fragment capture
 on:
   push:
-    branches: [ci/once/d04-instructions-capture/d2149b99]
+    branches: [ci/once/d04-instructions-capture/8b92bccb]
     paths: [.github/workflows/d04-instructions-capture.yml]
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: d2149b99e702aea6415ae31007bdd92aa3b54aa5
+          ref: 8b92bccba540fa1a13f445d4205fcbdd1209e8b3
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -45,8 +45,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "d2149b99e702aea6415ae31007bdd92aa3b54aa5"
-          test "$(git rev-parse HEAD^{tree})" = "4a5508c85b3caf2095f10b297cb506ff0461367c"
+          test "$(git rev-parse HEAD)" = "8b92bccba540fa1a13f445d4205fcbdd1209e8b3"
+          test "$(git rev-parse HEAD^{tree})" = "9b95a2bcf75aec8bbf199122d0734d2c201770f3"
           npm ci --no-audit --no-fund --include=dev >"$RUNNER_TEMP/d04-instructions-install.log" 2>&1 || { echo D04_INSTALL=FAIL; exit 1; }
           echo D04_INSTALL=PASS
       - name: Targeted instructions navigation and route checks
@@ -59,7 +59,7 @@ jobs:
           grep -E '^# (tests|pass|fail|skipped|cancelled) [0-9]+$' "$RUNNER_TEMP/d04-instructions-tests.log" || true
           grep -E '^not ok [0-9]+ ' "$RUNNER_TEMP/d04-instructions-tests.log" | sed -E 's/^not ok ([0-9]+) .*/D04_FAILED_TEST_ORDINAL=\1/' | head -20 || true
           ./node_modules/.bin/tsc --noEmit --pretty false >"$RUNNER_TEMP/d04-instructions-types.log" 2>&1 || { grep -oE 'TS[0-9]{4}' "$RUNNER_TEMP/d04-instructions-types.log" | sort -u | head -20 || true; echo D04_TYPES=FAIL; failed=1; }
-          python3 -m py_compile qualification/capture-bazmed-instruction-fragments.py
+          python3 -c 'from pathlib import Path; p=Path("qualification/capture-bazmed-instruction-fragments.py"); compile(p.read_bytes(),str(p),"exec")'
           test "$failed" -eq 0
           echo D04_TARGETED_CHECKS=PASS
       - name: Import exact released original platform
@@ -103,9 +103,79 @@ jobs:
             sleep 1
           done
           test "$ready" -eq 1
-          if python3 qualification/capture-bazmed-instruction-fragments.py --origin http://127.0.0.1:4173 --revision d2149b99e702aea6415ae31007bdd92aa3b54aa5 --output "$RUNNER_TEMP/d04-instruction-crops" >"$RUNNER_TEMP/d04-instructions-firefox.log" 2>&1; then
+          if python3 qualification/capture-bazmed-instruction-fragments.py --origin http://127.0.0.1:4173 --revision 8b92bccba540fa1a13f445d4205fcbdd1209e8b3 --output "$RUNNER_TEMP/d04-instruction-crops" >"$RUNNER_TEMP/d04-instructions-firefox.log" 2>&1; then
             grep -E '^D04_(CROP=[a-z0-9:-]+:[0-9]+x[0-9]+|CAPTURE_COUNT=[0-9]+)$' "$RUNNER_TEMP/d04-instructions-firefox.log"
           else
+            grep -E '^D04_CROP=[a-z0-9:-]+:[0-9]+x[0-9]+ "$RUNNER_TEMP/d04-instructions-firefox.log" | sort -u | head -20 || true
+            echo D04_CAPTURE=FAIL
+            exit 1
+          fi
+      - name: Return capture evidence only to the dedicated private branch
+        working-directory: site
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "8b92bccba540fa1a13f445d4205fcbdd1209e8b3"
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re, shutil, struct
+          src=pathlib.Path(os.environ["RUNNER_TEMP"])/"d04-instruction-crops"
+          manifest=json.loads((src/"manifest.json").read_text())
+          assert manifest["revision"]=="8b92bccba540fa1a13f445d4205fcbdd1209e8b3" and manifest["browser"]=="Firefox native WebDriver"
+          expected={"instruktsiya-rezhim-sna":{"search-query","find-tool","inputs","results","save-context","save","confirm","saved"},"instruktsiya-lichnaya-life-os":{"example-overview","create","select-area","sections","quick-actions","exchange"},"instruktsiya-poisk-instrumentov":{"global-query","global-result","catalog-query","catalog-result","filters","favorite-card","favorites-only","sort-persisted","empty"}}
+          observed={s:set() for s in expected}
+          for row in manifest["captures"]:
+              slug=row["slug"]
+              assert slug in expected and row["revision"]==manifest["revision"]
+              path=pathlib.PurePosixPath(row["src"])
+              assert len(path.parts)==4 and path.parts[1]=="instructions" and path.parts[2]==slug and path.suffix==".png" and path.stem in expected[slug] and path.stem not in observed[slug]
+              source=src/slug/path.name
+              data=source.read_bytes()
+              assert data[:8]==b"\x89PNG\r\n\x1a\n" and hashlib.sha256(data).hexdigest()==row["sha256"]
+              assert struct.unpack(">II",data[16:24])==(row["width"],row["height"])
+              dest=pathlib.Path("public")/path.relative_to("/")
+              dest.parent.mkdir(parents=True,exist_ok=True)
+              assert not dest.exists()
+              shutil.copyfile(source,dest)
+              observed[slug].add(path.stem)
+          assert observed==expected
+          registry=pathlib.Path("src/lib/bazmed-instructions.mjs")
+          source=registry.read_text(encoding="utf-8")
+          match=re.search(r"export const BAZMED_INSTRUCTIONS=(\[[\s\S]*?\]);\nexport const instructionPath",source)
+          assert match
+          guides=json.loads(match.group(1))
+          assert {guide["slug"] for guide in guides}==set(expected)
+          for guide in guides:
+              for i,step in enumerate(guide["steps"],1):
+                  rows=[row for row in manifest["captures"] if row["slug"]==guide["slug"] and row["step"]==i]
+                  assert rows and "image" not in step and "images" not in step
+                  step["images"]=[{key:row[key] for key in ("src","alt","width","height")} for row in rows]
+          registry.write_text(source[:match.start(1)]+json.dumps(guides,ensure_ascii=False,indent=2)+source[match.end(1):],encoding="utf-8")
+          receipt=pathlib.Path("qualification/evidence/d04-instructions-01-03-captures.json")
+          receipt.parent.mkdir(parents=True,exist_ok=True)
+          receipt.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          print("D04_VERIFIED_PNG_COUNT="+str(sum(map(len,observed.values()))))
+          PY
+          node --test tests/bazmed-instructions.test.mjs >"$RUNNER_TEMP/d04-instructions-image-links.log" 2>&1 || { echo D04_IMAGE_LINKS=FAIL; exit 1; }
+          echo D04_IMAGE_LINKS=PASS
+          git add -- public/instructions/instruktsiya-rezhim-sna public/instructions/instruktsiya-lichnaya-life-os public/instructions/instruktsiya-poisk-instrumentov qualification/evidence/d04-instructions-01-03-captures.json src/lib/bazmed-instructions.mjs
+          test "$(git diff --cached --name-only | wc -l)" -eq 25
+          git -c user.name="IWXA Capture" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Add actual native Firefox BazMed instruction crops" >"$RUNNER_TEMP/d04-instructions-commit.log" 2>&1
+          if git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/capture/2026-12-06-d04-instructions-01-03 >"$RUNNER_TEMP/d04-instructions-return.log" 2>&1; then
+            echo D04_PRIVATE_RETURN=PASS
+            echo "D04_CAPTURE_COMMIT=$(git rev-parse HEAD)"
+          else
+            echo D04_PRIVATE_RETURN=BLOCKED
+            exit 1
+          fi
+      - name: Remove private source and temporary screenshots
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          rm -rf site assistant original-platform "$RUNNER_TEMP/d04-instruction-crops" "$RUNNER_TEMP"/d04-instructions-*
+ "$RUNNER_TEMP/d04-instructions-firefox.log" || true
             grep -Eo 'D04_[A-Z0-9_]+|WEBDRIVER_[a-z_]+' "$RUNNER_TEMP/d04-instructions-firefox.log" | sort -u | head -20 || true
             echo D04_CAPTURE=FAIL
             exit 1
@@ -118,12 +188,12 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git rev-parse HEAD)" = "d2149b99e702aea6415ae31007bdd92aa3b54aa5"
+          test "$(git rev-parse HEAD)" = "8b92bccba540fa1a13f445d4205fcbdd1209e8b3"
           python3 - <<'PY'
           import hashlib, json, os, pathlib, re, shutil, struct
           src=pathlib.Path(os.environ["RUNNER_TEMP"])/"d04-instruction-crops"
           manifest=json.loads((src/"manifest.json").read_text())
-          assert manifest["revision"]=="d2149b99e702aea6415ae31007bdd92aa3b54aa5" and manifest["browser"]=="Firefox native WebDriver"
+          assert manifest["revision"]=="8b92bccba540fa1a13f445d4205fcbdd1209e8b3" and manifest["browser"]=="Firefox native WebDriver"
           expected={"instruktsiya-rezhim-sna":{"find-tool","inputs","results","save","saved"},"instruktsiya-lichnaya-life-os":{"example-overview","create","select-area","sections","quick-actions","exchange"}}
           observed={s:set() for s in expected}
           for row in manifest["captures"]:
@@ -141,15 +211,15 @@ jobs:
               shutil.copyfile(source,dest)
               observed[slug].add(path.stem)
           assert observed==expected
-          receipt=pathlib.Path("qualification/evidence/d04-instructions-01-02-captures.json")
+          receipt=pathlib.Path("qualification/evidence/d04-instructions-01-03-captures.json")
           receipt.parent.mkdir(parents=True,exist_ok=True)
           receipt.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
           print("D04_VERIFIED_PNG_COUNT="+str(sum(map(len,observed.values()))))
           PY
-          git add -- public/instructions/instruktsiya-rezhim-sna public/instructions/instruktsiya-lichnaya-life-os qualification/evidence/d04-instructions-01-02-captures.json
+          git add -- public/instructions/instruktsiya-rezhim-sna public/instructions/instruktsiya-lichnaya-life-os qualification/evidence/d04-instructions-01-03-captures.json
           test "$(git diff --cached --name-only | wc -l)" -eq 12
           git -c user.name="IWXA Capture" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Add actual native Firefox BazMed instruction crops" >"$RUNNER_TEMP/d04-instructions-commit.log" 2>&1
-          if git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/capture/2026-12-06-d04-instructions-01-02 >"$RUNNER_TEMP/d04-instructions-return.log" 2>&1; then
+          if git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/capture/2026-12-06-d04-instructions-01-03 >"$RUNNER_TEMP/d04-instructions-return.log" 2>&1; then
             echo D04_PRIVATE_RETURN=PASS
             echo "D04_CAPTURE_COMMIT=$(git rev-parse HEAD)"
           else
