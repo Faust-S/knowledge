@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-62-68-followup",
+  "prepared_sha": "5b381310dd3cbf07223abd1fc0f5013f72be2682",
+  "profile": "logistics-link-and-real-recovery-navigation",
+  "revisions": {
+    "site": "815ed4e6b04b3d9bb904ae9088a2454677120233"
+  }
+}
