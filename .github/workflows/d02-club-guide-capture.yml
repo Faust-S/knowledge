@@ -37,7 +37,7 @@ jobs:
           python3 -c 'import PIL' || python3 -m pip install --quiet --disable-pip-version-check --break-system-packages Pillow
       - name: Capture only encrypted real element fragments
         env:
-          GUIDE_PUBLIC_MODULUS: 'b7afbbcecd01f5f0bfe0bf2cbaacde92fa7f930edd5129e617eb3ba9e0b548119c5b047ad9278c6e51b3b4f902c440d721ad8466877976ab83346f1c37039235433cba7cfd058712edcc3cb50f9bf287a6ececf163eeb2e3927f547fafec1e8f007adcc4084e7c93522db2b6ee2ffffeb46b863f8f39ca4add70ca75bc948d11ecdf74905aebf768854c45fff954a42dde566a18fe53d916e4732fa047d2c2c75c50015be724acc5a63b3022593fc3e85aff8e755943dcbc3f48efc5ab7918614bbdd9c1286507ca312f7b78e04f1149df365e8c459ca0e5890e29dcc6bd10120a5b2b5feaa751690bd0ea21560747ffc583dc82b72b99e78a5c7c9'
+          GUIDE_PUBLIC_MODULUS: 'bb90311d008ca38dea5f4784be6152092c9934b58367a9df851a94672f415122aed385fc1bfc887f6f51cb909198306e9ea3ffd2b7d51f6d53bd8a50db20d2da6a668a703261a793c80f3e1f62227c2eb1ce4613fdcf70aa0a57ce2b6274fdb5ea7da46aa306d0cfe26fa103f8ee8c5edbad45cd88976aae1bb363bd9272a04e7d1f5f9368616c79ae831c5f10f240a0af78e7126793cd8e50b1a708f20afc8312e4a4dcc121e9b2819f7105af6144464f3186e88f5f72362f6c67345c41007ac6baf9939eef8ad865dba570d8efec6465657b150a5e24217d13ee3b909e7a0c5b81a2f310660f5ba7dfb91a26ebe7881cc1b068076f811498e9e821553c4557'
         run: python3 qualification/tools/ci/club_guide_capture.py
       - name: Remove private site and browser temporary state
         if: always()
