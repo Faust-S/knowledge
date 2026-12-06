@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 measured artistic stage feedback
+name: D09 HOP 0.4.2 continuity report and real model qualification
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -16,8 +16,8 @@ jobs:
     timeout-minutes: 90
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: b1c6521692050de0aee8dadc2ef505af990b09da
-      SUBJECT_PIN: e10d2ce9cdc31f8868b21c2daa9d4e5eec3f8102
+      SITE_PIN: f0aa3df18fd05d00b162b7036dfe179dfa07fd48
+      SUBJECT_PIN: dbda5bfdb1591304c4e161f65a232ce375b8e2e7
       MODEL_ALIAS: hop-qwen3-4b-instruct-2507-q4km
       MODEL_SHA: 8cdb57cbb880d313736a9bc4e3d3d2485f145b5e19cf33783746e753e82641fc
       LLAMA_SHA: 7c1de2b2a139aa90e28b88d44a75f5966485604f68aa0ccdc2339959bca9b5f6
@@ -30,12 +30,16 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-measured-stage-feedback-2026-12-06 --revision site=b1c6521692050de0aee8dadc2ef505af990b09da --revision subject=e10d2ce9cdc31f8868b21c2daa9d4e5eec3f8102 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-continuity-report-2026-12-06 --revision site=f0aa3df18fd05d00b162b7036dfe179dfa07fd48 --revision subject=dbda5bfdb1591304c4e161f65a232ce375b8e2e7 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+      - name: Qualify public report validators
+        working-directory: ci-harness
+        shell: bash
+        run: python3 -m unittest discover -s tools/ci -p 'test_d09_real*summary.py'
       - name: Checkout site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: b1c6521692050de0aee8dadc2ef505af990b09da
+          ref: f0aa3df18fd05d00b162b7036dfe179dfa07fd48
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -44,7 +48,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop
-          ref: e10d2ce9cdc31f8868b21c2daa9d4e5eec3f8102
+          ref: dbda5bfdb1591304c4e161f65a232ce375b8e2e7
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -54,10 +58,10 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 07d8a4cd6d0d55c7abc1727958eed0fdde4c9b07
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 7f31713be8cd11625473aa92baf4b236683a063d
           test "$(git -C private-subject rev-parse HEAD)" = "$SUBJECT_PIN"
-          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = 83420edcc1331ceb2ffe75f25f12ad643b5337c3
-          for p in src/lib/pixel-composition-sequence.ts src/lib/__tests__/pixel-composition-sequence.test.ts src/lib/pixel-composition-occlusion.ts src/lib/__tests__/pixel-composition-continuity.test.ts src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/lib/control-characters.ts src/lib/__tests__/pixel-artwork-frame.test.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/lib/pixel-painting-color-grade.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/lib/qualification/painting-sequence-model-evaluation.ts src/lib/qualification/painting-model-evaluation.ts src/lib/qualification/painting-model-reply-diagnostics.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/pixel-composition-focus.ts src/lib/pixel-composition-proposal.ts src/lib/__tests__/pixel-composition-refinement.test.ts; do
+          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = c24c79e75a88c723d108d498dd9cb9627a93bd2f
+          for p in src/lib/pixel-composition-color-map.ts src/lib/pixel-composition-sequence.ts src/lib/__tests__/pixel-composition-sequence.test.ts src/lib/pixel-composition-occlusion.ts src/lib/__tests__/pixel-composition-continuity.test.ts src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/lib/control-characters.ts src/lib/__tests__/pixel-artwork-frame.test.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/lib/pixel-painting-color-grade.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/lib/qualification/painting-sequence-model-evaluation.ts src/lib/qualification/painting-model-evaluation.ts src/lib/qualification/painting-model-reply-diagnostics.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/pixel-composition-focus.ts src/lib/pixel-composition-proposal.ts src/lib/__tests__/pixel-composition-refinement.test.ts; do
             cmp -s "private-site/$p" "private-subject/$p" || { echo D09_EDITORIAL_PARITY=FAIL; exit 1; }
           done
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
@@ -106,7 +110,7 @@ jobs:
               if s.get("status")=="failed":print("D09_TARGETED_FAILURE="+json.dumps({"file":os.path.basename(s["name"]),"indices":[i for i,t in enumerate(s.get("assertionResults",[])) if t.get("status")=="failed"]},separators=(",",":")))
           assert d.get("numTotalTests",0)>0 and d.get("success")
           PY
-          echo D09_PRIOR_FULL_REGRESSION_RUN=47622951367
+          echo D09_PRIOR_FULL_REGRESSION_RUN=47634139989
           if npm run test:d09 > "$RUNNER_TEMP/hop-contract.log" 2>&1; then echo D09_NATIVE_CONTRACT=PASS; else echo D09_NATIVE_CONTRACT=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
           grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/hop-contract.log" | tail -8 || true
       - name: Checkout exact original assistant
