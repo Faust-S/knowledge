@@ -1,0 +1,11 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "ca0c15c3daed8a58db28a1651fa332e1ee63b703",
+  "site": "9297828946e0b7c45d4eae0d867939add5507671",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_GUIDE_01_SCREENSHOTS",
+  "reason": "Create five cropped public-interface illustrations from exact qualified site in isolated Firefox; no private sources, generated site, plaintext screenshots or credentials published; encrypted illustrations only."
+}
