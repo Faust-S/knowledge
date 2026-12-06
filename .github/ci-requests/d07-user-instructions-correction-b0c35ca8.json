@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 verify corrected fresh-plan sequence and independent aftercare on accepted work; 32 guides and 143 retained illustrations",
+  "site": "b0c35ca8b7f386a5f79934ced1039b98449ddd6f",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "b99a05f886717c7847dbe86a172e18d6f7793a04",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "integrated-release-qualification",
+  "publish": false,
+  "capture": "encrypted-element-screenshots-only"
+}
