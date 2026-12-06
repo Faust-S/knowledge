@@ -1,0 +1,83 @@
+name: D03 ArtBazy cabinet regression only
+on:
+  push:
+    branches:
+      - 'ci/once/d03-artbazy-cabinet-regression/267b812efb42df27a0eb8f4334bf0649b999d76f'
+    paths:
+      - '.github/ci-requests/d03-artbazy-cabinet-regression.json'
+permissions:
+  contents: read
+jobs:
+  regression:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    env:
+      SITE_PIN: 267b812efb42df27a0eb8f4334bf0649b999d76f
+      SITE_TREE: 64a2d365076efc5ce6f25a5ef8c1927187f5f6a9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-control
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Verify one-time request
+        working-directory: ci-control
+        shell: bash
+        env:
+          EXPECTED_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$EXPECTED_BEFORE"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d03-artbazy-cabinet-regression.json')"
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const q=JSON.parse(readFileSync('.github/ci-requests/d03-artbazy-cabinet-regression.json','utf8')),e=process.env;
+          if(q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='cabinet-regression-only'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-regression/267b812efb42df27a0eb8f4334bf0649b999d76f')process.exit(1);
+          console.log('ONE_TIME_REQUEST=PASS');
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: 267b812efb42df27a0eb8f4334bf0649b999d76f
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Cabinet regression without rebuilding
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git rev-parse HEAD^{tree})" = "$SITE_TREE"
+          echo EXACT_SOURCE_PINS=PASS
+          log="$RUNNER_TEMP/d03-cabinet-regression.log"
+          code=0
+          node --test runtime/artbazy-module/cabinet-*.test.mjs >"$log" 2>&1 || code=$?
+          node --input-type=module - "$log" <<'JS'
+          import {readFileSync} from 'node:fs';
+          const s=readFileSync(process.argv[2],'utf8');
+          for(const l of s.split('\n'))if(/^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$/.test(l))console.log(l);
+          const failures=s.split(/(?=^not ok \d+ )/m).filter(v=>/^not ok \d+ /.test(v));
+          for(const f of failures){
+            const n=/^not ok (\d+) /.exec(f)?.[1];
+            const locations=[...new Set([...f.matchAll(/\b(cabinet-[a-z0-9-]+\.test\.mjs):(\d+):(\d+)/g)].map(m=>m[1]+':'+m[2]+':'+m[3]))].slice(0,5);
+            const codes=[...new Set(f.match(/\b(?:ERR_[A-Z0-9_]{3,80}|SyntaxError|AssertionError|TypeError|ReferenceError)\b/g)||[])];
+            console.log('FAILURE '+n+' '+locations.join(' ')+' '+codes.join(' '));
+          }
+          JS
+          if test "$code" = 0; then echo CABINET_TESTS=PASS; else echo CABINET_TESTS=FAIL; fi
+          echo REBUILD=NOT_RUN
+          exit "$code"
+      - name: Remove private sources and raw logs
+        if: always()
+        shell: bash
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$RUNNER_TEMP/d03-cabinet-regression.log"
