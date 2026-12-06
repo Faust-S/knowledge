@@ -1,4 +1,4 @@
-name: AKIS addressed competing information sources qualification
+name: AKIS institutional information market consolidation qualification
 on:
   push:
     branches: ['ci/once/akis-whole-economy-native/*']
@@ -28,7 +28,7 @@ jobs:
           from pathlib import Path
           path='.github/ci-requests/akis-whole-economy-native.json'
           parent=subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()
-          expected={'kind':'AKIS_WHOLE_ECONOMY_NATIVE_ONCE/1','prepared':parent,'source':'fd78521bb79a4c48c792c423644bb4869eeda2d9','scope':'shared-reserve-regression-read-only'}
+          expected={'kind':'AKIS_WHOLE_ECONOMY_NATIVE_ONCE/1','prepared':parent,'source':'cf6772d577463297b1314f192a6b207cb5a7b32e','scope':'shared-reserve-regression-read-only'}
           assert json.loads(Path(path).read_text(encoding='utf-8'))==expected
           assert os.environ['GITHUB_REF_NAME']=='ci/once/akis-whole-economy-native/'+parent
           assert subprocess.check_output(['git','diff','--name-status','HEAD^','HEAD'],text=True).splitlines()==['A\t'+path]
@@ -39,13 +39,13 @@ jobs:
           GH_TOKEN: ${{ secrets.DOMEN }}
         run: |
           test -n "$GH_TOKEN" || { echo SCIENCE_READ=UNAVAILABLE; exit 1; }
-          actual="$(gh api repos/Faust-S/iwxa/commits/fd78521bb79a4c48c792c423644bb4869eeda2d9 --jq '.sha' 2>/dev/null)" || { echo SCIENCE_READ=UNAVAILABLE; exit 1; }
-          test "$actual" = 'fd78521bb79a4c48c792c423644bb4869eeda2d9' || { echo SCIENCE_READ=PIN_MISMATCH; exit 1; }
+          actual="$(gh api repos/Faust-S/iwxa/commits/cf6772d577463297b1314f192a6b207cb5a7b32e --jq '.sha' 2>/dev/null)" || { echo SCIENCE_READ=UNAVAILABLE; exit 1; }
+          test "$actual" = 'cf6772d577463297b1314f192a6b207cb5a7b32e' || { echo SCIENCE_READ=PIN_MISMATCH; exit 1; }
           echo SCIENCE_READ=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa
-          ref: fd78521bb79a4c48c792c423644bb4869eeda2d9
+          ref: cf6772d577463297b1314f192a6b207cb5a7b32e
           token: ${{ secrets.DOMEN }}
           path: private-science
           persist-credentials: false
@@ -132,7 +132,42 @@ jobs:
           if __name__ == '__main__':
               raise SystemExit(main())
           PY
-          python "$RUNNER_TEMP/akis-native/guard.py" before 'fd78521bb79a4c48c792c423644bb4869eeda2d9' "$RUNNER_TEMP/akis-native/tracked-before.json"
+          python "$RUNNER_TEMP/akis-native/guard.py" before 'cf6772d577463297b1314f192a6b207cb5a7b32e' "$RUNNER_TEMP/akis-native/tracked-before.json"
+      - name: Verify canonical whole-economy projection without economic regeneration
+        working-directory: private-science
+        run: |
+          python - <<'PY'
+          import json,os,re,subprocess,sys
+          from pathlib import Path
+          temp=Path(os.environ['RUNNER_TEMP'])/'akis-native'
+          log=temp/'concordance.log'
+          with log.open('w',encoding='utf-8') as out:
+              p=subprocess.run([sys.executable,'theory/synthesis/verify_matrix_regeneration.py',
+                  '--whole-economy-only','--previous-matrix-blob','b5fee3ad96f1e82ff6ff931d5b8c4015f2bf74d5'],
+                  stdout=out,stderr=subprocess.STDOUT)
+          content=log.read_text(encoding='utf-8',errors='replace')
+          result={}
+          if p.returncode==0:
+              try:result=json.loads(content)
+              except ValueError:pass
+          else:
+              for match in re.finditer(r'File "[^"\n]*(verify_matrix_regeneration\.py|build_concordance\.py)", line ([0-9]+)',content):
+                  print('DIAG='+match[1]+':'+match[2],flush=True)
+              for match in re.finditer(r'^(AssertionError|ValueError|TypeError|KeyError|NameError|SyntaxError)(?::|$)',content,re.M):
+                  print('DIAG_TYPE='+match[1],flush=True)
+          keys=('sections','linked_directions','unmapped_directions','linked_steps','linked_symbols','checks','negative_checks')
+          for k in keys:
+              if type(result.get(k)) is int:print(k.upper()+'='+str(result[k]),flush=True)
+          identity=result.get('previous_matrix_identity')=='PASS'
+          print('PREVIOUS_MATRIX_IDENTITY='+('PASS' if identity else 'FAIL'),flush=True)
+          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','cf6772d577463297b1314f192a6b207cb5a7b32e',str(temp/'tracked-before.json')]).returncode==0
+          print('TRACKED_SOURCE_UNCHANGED='+('PASS' if unchanged else 'FAIL'),flush=True)
+          ok=p.returncode==0 and result.get('status')=='PASS_WHOLE_ECONOMY_CONCORDANCE' and all(
+              result.get(k)==v for k,v in dict(sections=86,linked_directions=23,unmapped_directions=17,
+                  linked_steps=10,linked_symbols=103,negative_checks=16).items()) and identity and unchanged
+          print('WHOLE_ECONOMY_CONCORDANCE='+('PASS' if ok else 'FAIL'),flush=True)
+          raise SystemExit(0 if ok else 1)
+          PY
       - name: Install original dependencies
         working-directory: private-science
         run: |
@@ -146,7 +181,7 @@ jobs:
           import hashlib,os,subprocess,sys,xml.etree.ElementTree as ET
           from pathlib import Path
           temp=Path(os.environ['RUNNER_TEMP'])/'akis-native'
-          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='fd78521bb79a4c48c792c423644bb4869eeda2d9'
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='cf6772d577463297b1314f192a6b207cb5a7b32e'
           tests=sorted(Path('theory/synthesis').glob('test_whole_economy*.py'))
           print('TEST_FILES='+str(len(tests)),flush=True)
           if len(tests)!=75:raise SystemExit(1)
@@ -195,9 +230,9 @@ jobs:
                   if test.find(kind) is not None:
                       token=hashlib.sha256((test.attrib.get('classname','')+'::'+test.attrib.get('name','')).encode()).hexdigest()[:16]
                       print('CASE_'+kind.upper()+'='+token,flush=True)
-          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','fd78521bb79a4c48c792c423644bb4869eeda2d9',str(temp/'tracked-before.json')]).returncode==0
+          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','cf6772d577463297b1314f192a6b207cb5a7b32e',str(temp/'tracked-before.json')]).returncode==0
           print('TRACKED_SOURCE_UNCHANGED='+('PASS' if unchanged else 'FAIL'),flush=True)
-          ok=p.returncode==0 and counts['tests']==102 and not any(counts[k] for k in ('failures','errors','skipped')) and unchanged
+          ok=p.returncode==0 and counts['tests']==106 and not any(counts[k] for k in ('failures','errors','skipped')) and unchanged
           print('TARGETED_REGRESSION='+('PASS' if ok else 'FAIL'),flush=True)
           raise SystemExit(0 if ok else 1)
           PY
