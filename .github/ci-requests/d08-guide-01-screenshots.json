@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-01-screenshots",
+  "prepared_sha": "3b9e0b2349147a8dc9063397ce461119f27d3eda",
+  "profile": "public-ui-documentation-crops",
+  "revisions": {
+    "site": "2cc8eaa43a1baf0c7f4fdd1ea3fb058b7bd35361"
+  }
+}
