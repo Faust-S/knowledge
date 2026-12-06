@@ -1,4 +1,4 @@
-name: D05 0.4.2 production execution and rework
+name: D05 0.4.2 complete product regression after legal-page simplification
 on:
   push:
     branches:
@@ -15,7 +15,7 @@ jobs:
   platform:
     if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     env:
       PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
       PUPPETEER_SKIP_DOWNLOAD: 'true'
@@ -25,11 +25,11 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Validate deliberate immutable request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-execution --profile domain-0.4.2-production-execution --revision site=9a461797c289620253e39d7cb730a6e58921ed00 --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-execution --profile domain-0.4.2-production-execution --revision site=97d408ee4c802a22d35d43af9a8ed5b9d251589c --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: 9a461797c289620253e39d7cb730a6e58921ed00
+          ref: 97d408ee4c802a22d35d43af9a8ed5b9d251589c
           path: site
           fetch-depth: 256
           persist-credentials: false
@@ -61,8 +61,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = '9a461797c289620253e39d7cb730a6e58921ed00'
-          test "$(git rev-parse 'HEAD^{tree}')" = '62e7e761c7273ae03d1f08705e04b3cbe700a288'
+          test "$(git rev-parse HEAD)" = '97d408ee4c802a22d35d43af9a8ed5b9d251589c'
+          test "$(git rev-parse 'HEAD^{tree}')" = 'f0cac1916f771af53123ba49715ebeb245f45d9c'
           test "$(git hash-object package-lock.json)" = 'd3bb887280724c8bd9566e6cb4690e24b9b829c2'
           test "$(git -C ../one-core rev-parse HEAD)" = 'd055952b2fb56371dcf36559187d2afb9b70db89'
           test "$(git -C ../one-core rev-parse HEAD:packages/t3-core)" = '1c6172775013095b2b8c3a0197c48c029533c02a'
@@ -110,18 +110,22 @@ jobs:
           node --check scripts/lib/production-execution-publication.mjs
           node --test scripts/cehovod-theme.test.mjs > "$RUNNER_TEMP/d05-042-theme-tests.log" 2>&1 || { echo D05_042_THEME_TEST_FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-theme-tests.log"
-          if npm run build:hosting >"$RUNNER_TEMP/d05-042-legal-gate.log" 2>&1; then echo D05_042_UNEXPECTED_HOSTING_APPROVAL; exit 1; fi
-          grep -q 'CEHOVOD_LEGAL_PUBLICATION_NOT_APPROVED:' "$RUNNER_TEMP/d05-042-legal-gate.log"
-          if grep -Eq '^> .* build$' "$RUNNER_TEMP/d05-042-legal-gate.log"; then echo D05_042_HOSTING_BUILD_BYPASSED_GATE; exit 1; fi
-          echo D05_042_LEGAL_GATE_BLOCKED_UNAPPROVED
-          echo D05_042_HOSTING_GATE_PASS
+          node --input-type=module <<'JS'
+          import { readFileSync } from "node:fs";
+          const pkg=JSON.parse(readFileSync("package.json","utf8"));
+          if(pkg.scripts["build:hosting"]!=="npm run build && npm run verify:product:t3 -- --production") throw Error("D05_042_HOSTING_COMMAND_CHANGED");
+          if(pkg.scripts.build.includes("legal")) throw Error("D05_042_LEGAL_BUILD_DEPENDENCY");
+          console.log("D05_042_BUILD_UNOBSTRUCTED_SOURCE_PASS");
+          JS
+          npm run verify:legal:publication >"$RUNNER_TEMP/d05-042-legal-info.log" 2>&1 || { echo D05_042_LEGAL_REPORT_BLOCKS_BUILD; exit 1; }
+          echo D05_042_LEGAL_REPORT_INFORMATIONAL_PASS
           node --test scripts/lib/first-order-navigation.test.mjs > "$RUNNER_TEMP/d05-042-p0-navigation-tests.log" 2>&1 || { echo D05_P0_NAVIGATION_TEST_FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-p0-navigation-tests.log"
           node --test scripts/lib/first-order-receipt.test.mjs > "$RUNNER_TEMP/d05-042-p0-receipt-tests.log" 2>&1 || { echo D05_P0_RECEIPT_TEST_FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-p0-receipt-tests.log"
           report="$RUNNER_TEMP/d05-042-p0-tests.json"
           code=0
-          npx --no-install vitest run src/host/workspace-overview.test.ts src/host/create-personal-workspace.test.ts src/host/CehovodHostApp.ui-regression.test.ts src/host/draft-kernel-handoff.test.ts src/lib/order-route-presentation.test.ts --reporter=json --outputFile="$report" >"$RUNNER_TEMP/d05-042-p0-tests.log" 2>&1 || code=$?
+          npx --no-install vitest run src/host/workspace-overview.test.ts src/host/create-personal-workspace.test.ts src/host/CehovodHostApp.ui-regression.test.ts src/host/draft-kernel-handoff.test.ts src/lib/order-route-presentation.test.ts src/data/legal-content.test.ts src/data/legal-identity.test.ts src/lib/shop-capacity.test.ts src/host/CehovodCapacityPanel.regression.test.ts --reporter=json --outputFile="$report" >"$RUNNER_TEMP/d05-042-p0-tests.log" 2>&1 || code=$?
           REPORT="$report" node --input-type=module <<'JS'
           import fs from "node:fs";
           const r=JSON.parse(fs.readFileSync(process.env.REPORT,"utf8"));
@@ -159,7 +163,7 @@ jobs:
             test -z "$(ip route show default)"
             test -z "$(ip -6 route show default)"
             echo D05_BUILD_NETWORK_LOOPBACK_ONLY=PASS
-            exec runuser -u "$1" -- env -i HOME="$2" PATH="$3" TMPDIR="$4" USER="$1" LOGNAME="$1" PUPPETEER_EXECUTABLE_PATH="$5" PUPPETEER_SKIP_DOWNLOAD=true npm_config_offline=true CI=true bash -ceu "npm run build && npm run verify:product:t3 -- --production"
+            exec runuser -u "$1" -- env -i HOME="$2" PATH="$3" TMPDIR="$4" USER="$1" LOGNAME="$1" PUPPETEER_EXECUTABLE_PATH="$5" PUPPETEER_SKIP_DOWNLOAD=true npm_config_offline=true CI=true bash -ceu "npm run build:hosting"
           ' bash "$(id -un)" "$HOME" "$PATH" "$RUNNER_TEMP" "$PUPPETEER_EXECUTABLE_PATH" >"$log" 2>&1 || code=$?
           grep -Fx 'D05_BUILD_NETWORK_LOOPBACK_ONLY=PASS' "$log" || true
           grep -E '^\{"files":[0-9]+,' "$log" | grep -E 'LOCAL_T3_DIST_BUILT_NOT_PRODUCT_ACCEPTED|CEHOVOD_T3_DIST_VERIFIED_NOT_PRODUCT_ACCEPTED' | tail -5 || true
@@ -175,19 +179,22 @@ jobs:
           const privacy=readFileSync("dist/privacy/index.html","utf8");
           const home=readFileSync("dist/index.html","utf8");
           const host=readFileSync("dist/workspace/index.html","utf8");
-          if(!terms.includes('id="owner"')||!terms.includes('id="claims"')||!privacy.includes('id="storage"')||!privacy.includes('id="operator"')||!privacy.includes('id="cookies"')||!privacy.includes('id="modes"')||!privacy.includes('id="connections"')||
-             !terms.includes("Редакция для утверждения владельцем")||!privacy.includes("Редакция для утверждения владельцем")||
-             ![home,host].every(x=>x.includes("/terms/#owner")&&x.includes("/privacy/#storage")&&x.includes("/privacy/#cookies")&&x.includes("/privacy/#modes")&&x.includes("/terms/#claims"))) throw Error("D05_042_LEGAL_PAGES_INCOMPLETE");
-          console.log("D05_042_LEGAL_CANDIDATE_PAGES_PASS");
+          const termsIds=["owner","purpose","use","documents","ai","rights","liability","claims","changes"];
+          const privacyIds=["operator","technical","requests","recipients","scope","storage","cookies","workspace","modes","connections","rights","security","input","compute","session","telemetry","excluded","export","clear","external","future"];
+          const hasIds=(html,ids)=>ids.every(id=>html.includes('id="'+id+'"'));
+          if(!hasIds(terms,termsIds)||!hasIds(privacy,privacyIds)||!privacy.includes("Открыть моё производство"))throw Error("D05_042_LEGAL_PAGES_INCOMPLETE");
+          if([terms,privacy].some(html=>/Редакция для утверждения владельцем|Публикационный допуск не получен|Требуется подтверждение владельца/.test(html)))throw Error("D05_042_UNNECESSARY_LEGAL_NOTICE");
+          if(![home,host].every(html=>/href="\/terms\/?"/.test(html)&&/href="\/privacy\/?"/.test(html)))throw Error("D05_042_LEGAL_FOOTER_LINKS");
+          console.log("D05_042_LEGAL_PAGES_AND_LEGACY_ROUTES_PASS");
           JS
           echo D05_042_DIST_PASS
-      - name: Publication capacity, execution facts and rework witness
+      - name: Publication legal navigation, theme, continuity, capacity, execution and rework witnesses
         working-directory: site
         shell: bash
         run: |
           set -euo pipefail
           failed=0
-          for mode in execution; do
+          for mode in legal theme continuity execution; do
           log="$RUNNER_TEMP/d05-042-p0-browser-$mode.log"
           code=0
           sudo unshare --net -- bash -ceu '
