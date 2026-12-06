@@ -95,6 +95,50 @@ jobs:
           stage OWNER_BUDGET node --experimental-strip-types --test tests/catalogOwnership.test.mjs scripts/test-operating-budget.mjs
           stage OWNER_LIFECYCLE ./node_modules/.bin/tsx --test tests/portfolioLifecycleProjection.test.ts
           stage NATIVE npm run test:native
+          # Verify every existing non-browser unit and source check independently.
+          # Do not run the old T2 product proof or mark independent GUI acceptance.
+          node --input-type=module > "$RUNNER_TEMP/d06-042-script-list.private.txt" <<'JS'
+          import { readFileSync } from "node:fs";
+          const {scripts}=JSON.parse(readFileSync("package.json","utf8"));
+          for(const chain of ["test:unit","check"]) {
+            const parts=scripts[chain].split(" && ");
+            if(!parts.length || parts.some(part=>!/^npm run (?:test|check):[a-z0-9:-]+$/.test(part))) throw Error("Unexpected source chain");
+            for(const part of parts) {
+              const name=part.slice(8);
+              if(!Object.hasOwn(scripts,name)) throw Error("Missing script");
+              if(name!=="check:type" && name!=="check:lint") console.log(chain+" "+name);
+            }
+          }
+          JS
+          if [ "$?" -ne 0 ]; then echo D06_042_FULL_CHAIN=FAIL; failed=1
+          else
+            unit_total=0; unit_pass=0; check_total=0; check_pass=0
+            while read -r chain script; do
+              if [ "$chain" = "test:unit" ]; then
+                unit_total=$((unit_total+1))
+                code=0
+                npm run --silent "$script" > "$RUNNER_TEMP/d06-042-extra.private.log" 2>&1 || code=$?
+                if [ "$code" -eq 0 ]; then unit_pass=$((unit_pass+1)); else echo "D06_042_UNIT_FAILURE=$script"; failed=1; fi
+              else
+                check_total=$((check_total+1))
+                code=0
+                npm run --silent "$script" > "$RUNNER_TEMP/d06-042-extra.private.log" 2>&1 || code=$?
+                if [ "$code" -eq 0 ]; then check_pass=$((check_pass+1)); else echo "D06_042_SOURCE_FAILURE=$script"; failed=1; fi
+              fi
+              if [ "$code" -ne 0 ]; then
+                python - "$RUNNER_TEMP/d06-042-extra.private.log" <<'PY'
+          import re,sys
+          from pathlib import Path
+          s=Path(sys.argv[1]).read_text(errors="replace")
+          for code in ("AssertionError","TypeError","ReferenceError","ERR_MODULE_NOT_FOUND","ERR_ASSERTION","SyntaxError"):
+              if code in s: print("D06_042_EXTRA_FAILURE_CLASS",code)
+          for f,l,c in re.findall(r"((?:src|scripts|tests|t2-site-module)/[A-Za-z0-9_./-]+)[:(](\d+)[:,](\d+)\)?",s)[:10]: print("D06_042_EXTRA_COORD",f,l,c)
+          PY
+              fi
+            done < "$RUNNER_TEMP/d06-042-script-list.private.txt"
+            echo "D06_042_FULL_UNIT=$unit_pass/$unit_total"
+            echo "D06_042_SOURCE_CHECKS=$check_pass/$check_total"
+          fi
           stage TYPE npm run check:type
           lint="$RUNNER_TEMP/d06-042-lint.private.json"
           code=0
