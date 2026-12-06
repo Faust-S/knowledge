@@ -1,0 +1,14 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "2adfb530ac64eee225da8a9e02e278be71d727f9",
+  "site": "28e446e13e7838d313209101f1b01659d67d85ec",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_14_GUIDES_REQUALIFY_AND_CAPTURE_10_16_18",
+  "destination": "work/2026-12-06-d11-guides-capture-10-18-28e446e1",
+  "scriptBlob": "7f02ec327911432a6135c52a2618a069bc8cebca",
+  "deliveryBlob": "fc1014287904623fc818459cbd4a98a6f5f7dbef",
+  "reason": "Qualify unchanged 14-page guide edition and exact CSS compaction; execute separate own input examples and four actual Firefox guides, no deployment."
+}
