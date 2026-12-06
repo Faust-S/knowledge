@@ -38,8 +38,8 @@ jobs:
           set -euo pipefail
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-t3-040-release \
-            --profile t3-041-club-042-profile-guide-03-copy-20261206 \
-            --revision site=d2c158b8ddc5930b19c282f3d75b6f63e326466b \
+            --profile t3-041-club-042-beginner-guides-03-07-20261206 \
+            --revision site=a574326d3b7734e3c3a0ac01395d9997a2a49771 \
             --revision subject=9412922cc42adfa64ce0784125c344d95d4a82b4 \
             --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 \
             --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 \
@@ -57,7 +57,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/club.iwxa.ru
-          ref: d2c158b8ddc5930b19c282f3d75b6f63e326466b
+          ref: a574326d3b7734e3c3a0ac01395d9997a2a49771
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 2
