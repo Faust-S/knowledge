@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "Original T3 warm snapshot status and same-version repair qualification",
+  "candidate": "fac6a7c21629f7749e2c76ad93fbc0483f6491c7",
+  "candidateTree": "8131a8b593dbda1849c71c29f01069a54b8ccff5",
+  "base": "a63c94d0826aacdfe37e4f6e3c2895f517a3eb2e",
+  "scope": "public-source-only",
+  "publish": false
+}
