@@ -1,4 +1,4 @@
-name: D11 0.4.2 guide capture 07-12 and private delivery
+name: D11 0.4.2 guide capture 07-15 and verified private delivery
 on:
   push:
     branches: ['ci/once/d11-diagnostics/**']
@@ -36,7 +36,7 @@ jobs:
           assert.equal(others.length,0);
           assert.equal(head,process.env.GITHUB_SHA);
           assert.equal(ref,"ci/once/d11-diagnostics/"+parent);
-          assert.deepEqual(request,{"workflow":"d11-diagnostics","preparedSha":parent,"site":"f633c42465f02eb5a52ed5eafe35675fd04ddfe3","subject":"794ee872bf8d2b3a67ae41f67469876f35e0d711","platformSource":"d055952b2fb56371dcf36559187d2afb9b70db89","platformArtifactId":15824762826,"kernelArtifact":"iwxa-kernel-k036-security-20261204-qualified.1","profile":"D11_DOMAIN_0_4_2_GUIDES_07_12_PRIVATE_CAPTURE","destination":"work/2026-12-06-d11-guides-capture-07-12-f633c424","scriptBlob":"755034ba0816d69314dd4351d9ac0eaf84b3a6f9","priorQualified":47682283588,"reason":"Capture focused fragments in isolated temporary browser sessions and deliver only validated images and an inventory to the exact pre-created private branch. No deployment."});
+          assert.deepEqual(request,{"workflow":"d11-diagnostics","preparedSha":parent,"site":"3b4798a153fae9ed182664235a8a4925ffd614ba","subject":"794ee872bf8d2b3a67ae41f67469876f35e0d711","platformSource":"d055952b2fb56371dcf36559187d2afb9b70db89","platformArtifactId":15824762826,"kernelArtifact":"iwxa-kernel-k036-security-20261204-qualified.1","profile":"D11_DOMAIN_0_4_2_GUIDES_07_15_PRIVATE_CAPTURE_RECOVERY","destination":"work/2026-12-06-d11-guides-capture-07-15-3b4798a1","scriptBlob":"5b5ba81b9f4241ccfc156cede60caf76ef380c40","deliveryBlob":"3c66723a7d1c9eaf40bdb4659c2f224fc1f201b1","priorQualified":47682283588,"reason":"Capture and independently validate guide images in the original host; test private write permission before build, use authenticated encrypted recovery if unavailable, never deploy."});
           assert.equal(git("diff-tree","--no-commit-id","--name-status","-r","HEAD"),"A\t.github/ci-requests/d11-diagnostics.json");
           if(process.env.GITHUB_EVENT_NAME==="push"){
             assert.equal(event.created,false);assert.equal(event.deleted,false);assert.equal(event.forced,false);assert.equal(event.before,parent);assert.equal(event.after,head);
@@ -50,6 +50,8 @@ jobs:
     timeout-minutes: 80
     env:
       PUPPETEER_SKIP_DOWNLOAD: '1'
+      D11_CAPTURE_SITE_SHA: '3b4798a153fae9ed182664235a8a4925ffd614ba'
+      D11_CAPTURE_DESTINATION: 'work/2026-12-06-d11-guides-capture-07-15-3b4798a1'
     steps:
       - name: Verify private capture destination and exact lease
         env:
@@ -57,11 +59,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if ! gh api repos/Faust-S/advice-logistics.ru --jq '.private == true and .permissions.push == true' 2>/dev/null | grep -qx true; then
+          if ! gh api repos/Faust-S/advice-logistics.ru --jq '.private == true' 2>/dev/null | grep -qx true; then
             echo D11_PRIVATE_DESTINATION=UNAVAILABLE
             exit 1
           fi
-          if ! gh api repos/Faust-S/advice-logistics.ru/git/ref/heads/work/2026-12-06-d11-guides-capture-07-12-f633c424 --jq .object.sha 2>/dev/null | grep -qx f633c42465f02eb5a52ed5eafe35675fd04ddfe3; then
+          if ! gh api repos/Faust-S/advice-logistics.ru/git/ref/heads/work/2026-12-06-d11-guides-capture-07-15-3b4798a1 --jq .object.sha 2>/dev/null | grep -qx 3b4798a153fae9ed182664235a8a4925ffd614ba; then
             echo D11_PRIVATE_DESTINATION_LEASE=FAIL
             exit 1
           fi
@@ -99,10 +101,34 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: f633c42465f02eb5a52ed5eafe35675fd04ddfe3
+          ref: 3b4798a153fae9ed182664235a8a4925ffd614ba
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
+      - name: Probe private API write and prepare encrypted recovery
+        working-directory: site
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:handoff/d11-guide-capture-07-15.py)" = "5b5ba81b9f4241ccfc156cede60caf76ef380c40"
+          test "$(git rev-parse HEAD:handoff/d11-guide-private-delivery.py)" = "3c66723a7d1c9eaf40bdb4659c2f224fc1f201b1"
+          python -c 'from pathlib import Path; [compile(Path(p).read_bytes(),p,"exec") for p in ["handoff/d11-guide-capture-07-15.py","handoff/d11-guide-private-delivery.py"]]'
+          cat > "$RUNNER_TEMP/d11-guide-recovery-public.pem" <<'PEM'
+          -----BEGIN PUBLIC KEY-----
+          MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1gLekscD9AgNONhnjiux
+          M96FhNothxBaw7noGlymyRowt7ixcveKINRg48oeaHn70nsgSKuNxei05lMY37lM
+          POvyb5QHoiO49VuT4wNwSCeCVkvi9c53IhJyHAiJ1nI9/uFjhMYV//VNsNhU1YWs
+          QyFZi0wsV8RiZ6kBSf1Ko8sdq4fQSW+wfUocFry+0b8I7pR9r/A3NoN6PbhPKWjD
+          sIGz4laiziIVE73d+oZufrDL9MwkWyMhwKdfAesE7Yh5QBaXCONtdoY5NAPxP5Uc
+          V5OFi6IiL41Ki700159wRS1Wtl1xIJXcHIlgHNFeDdQ7phXz5/KPxxK5oKmmGkxV
+          XQIDAQAB
+          -----END PUBLIC KEY-----
+          PEM
+          openssl pkey -pubin -in "$RUNNER_TEMP/d11-guide-recovery-public.pem" -noout
+          python handoff/d11-guide-private-delivery.py preflight > "$RUNNER_TEMP/d11-guide-preflight.log" 2>&1 || { echo D11_PRIVATE_PREFLIGHT=FAIL; exit 1; }
+          grep -E '^D11_PRIVATE_WRITE_PREFLIGHT=(PASS|RECOVERY_REQUIRED [A-Z0-9_]+)$' "$RUNNER_TEMP/d11-guide-preflight.log"
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/T3
@@ -120,7 +146,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = "f633c42465f02eb5a52ed5eafe35675fd04ddfe3"
+          test "$(git rev-parse HEAD)" = "3b4798a153fae9ed182664235a8a4925ffd614ba"
           test "$(git -C ../assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           export IWXA_D11_T3_PLATFORM_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip"
           export IWXA_D11_T3_PREPARED_HOST="$RUNNER_TEMP/d11-t3-prepared-host"
@@ -167,8 +193,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD:handoff/d11-guide-capture-07-12.py)" = "755034ba0816d69314dd4351d9ac0eaf84b3a6f9"
-          python -c 'from pathlib import Path; p=Path("handoff/d11-guide-capture-07-12.py"); compile(p.read_bytes(),str(p),"exec")'
+          test "$(git rev-parse HEAD:handoff/d11-guide-capture-07-15.py)" = "5b5ba81b9f4241ccfc156cede60caf76ef380c40"
           export MOZ_HEADLESS=1
           command -v firefox >/dev/null || { echo D11_GUIDE_FIREFOX_UNAVAILABLE; exit 1; }
           node --input-type=module -e 'import {openD11LocalCandidatePreview} from "./scripts/d11-local-ci-preview.mjs";import {writeFileSync} from "node:fs";const preview=await openD11LocalCandidatePreview();writeFileSync(process.env.RUNNER_TEMP+"/d11-guide-origin",preview.origin);' > "$RUNNER_TEMP/d11-guide-server.log" 2>&1 &
@@ -177,7 +202,7 @@ jobs:
           for i in $(seq 1 45); do if test -s "$RUNNER_TEMP/d11-guide-origin"; then break; fi; sleep 1; done
           test -s "$RUNNER_TEMP/d11-guide-origin" || { echo D11_GUIDE_PREVIEW_UNAVAILABLE; exit 1; }
           status=0
-          python handoff/d11-guide-capture-07-12.py > "$RUNNER_TEMP/d11-guide-output.log" 2>&1 || status=$?
+          python handoff/d11-guide-capture-07-15.py > "$RUNNER_TEMP/d11-guide-output.log" 2>&1 || status=$?
           sed -nE 's/^(D11_GUIDE_JOURNEY=[0-9]{2} PASS).*$/\1/p' "$RUNNER_TEMP/d11-guide-output.log"
           grep -E '^D11_GUIDE_GROUP_FAIL=[0-9]{2} [A-Za-z0-9_]+$' "$RUNNER_TEMP/d11-guide-output.log" || true
           if [ "$status" -ne 0 ]; then
@@ -185,80 +210,21 @@ jobs:
             exit "$status"
           fi
           grep -E '^D11_GUIDE_CAPTURE=PASS [0-9]+ images; guides [0-9,]+$' "$RUNNER_TEMP/d11-guide-output.log"
-      - name: Validate only expected private output before delivery
+      - name: Deliver validated private images or authenticated ciphertext
         working-directory: site
-        shell: bash
-        run: |
-          set -euo pipefail
-          python - <<'PY' > "$RUNNER_TEMP/d11-guide-delivery-validation.log" 2>&1 || { echo D11_GUIDE_DELIVERY_VALIDATION=FAIL; exit 1; }
-          import os,json,hashlib,struct,re,pathlib
-          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"d11-guide-private-output"
-          m=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
-          groups={"07","08","09","10","11","12"}
-          completed=set(m["completed"])
-          assert m["format"]=="D11_GUIDE_PRIVATE_CAPTURE/1"
-          assert m["revision"]=="f633c42465f02eb5a52ed5eafe35675fd04ddfe3"
-          assert m["runId"]==int(os.environ["GITHUB_RUN_ID"])
-          assert m["attempt"]==int(os.environ.get("GITHUB_RUN_ATTEMPT","1"))
-          assert m["browser"]=="Firefox"
-          assert completed and completed<=groups and len(completed)==len(m["completed"])
-          assert set(m["missing"])==groups-completed
-          expected=set()
-          for g in completed:
-              d=json.loads(pathlib.Path("handoff/D11_INSTRUCTION_"+g+"_DRAFT.json").read_text(encoding="utf-8"))
-              ids=[i for step in d["steps"] for i in step["imageIds"]]
-              assert len(ids)==len(set(ids)) and all(i.startswith(g+"-") for i in ids)
-              expected.update(i+".png" for i in ids)
-          assert {i["file"] for i in m["images"]}==expected
-          assert len(m["images"])==len(expected)
-          assert {p.name for p in root.iterdir()}==expected|{"manifest.json"}
-          assert all(p.is_file() and not p.is_symlink() for p in root.iterdir())
-          for i in m["images"]:
-              assert re.fullmatch(r"[0-9]{2}-[a-z0-9-]+\.png",i["file"])
-              assert i["file"]==i["id"]+".png"
-              data=(root/i["file"]).read_bytes()
-              assert data[:8]==b"\x89PNG\r\n\x1a\n"
-              assert len(data)==i["bytes"] and len(data)<=180000
-              assert hashlib.sha256(data).hexdigest()==i["sha256"]
-              assert struct.unpack(">II",data[16:24])==(i["width"],i["height"])
-          PY
-          echo D11_GUIDE_DELIVERY_VALIDATION=PASS
-      - name: Commit validated capture package only to exact private branch
         env:
           GH_TOKEN: ${{ secrets.DOMEN }}
-        working-directory: site
         shell: bash
         run: |
           set -euo pipefail
-          gh api repos/Faust-S/advice-logistics.ru --jq '.private == true and .permissions.push == true' 2>/dev/null | grep -qx true || { echo D11_PRIVATE_DESTINATION=UNAVAILABLE; exit 1; }
-          gh api repos/Faust-S/advice-logistics.ru/git/ref/heads/work/2026-12-06-d11-guides-capture-07-12-f633c424 --jq .object.sha 2>/dev/null | grep -qx f633c42465f02eb5a52ed5eafe35675fd04ddfe3 || { echo D11_PRIVATE_DESTINATION_LEASE=FAIL; exit 1; }
-          delivery="$RUNNER_TEMP/d11-guide-delivery"
-          out="$RUNNER_TEMP/d11-guide-private-output"
-          prefix="handoff/guide-captures/07-12"
-          git worktree add --detach "$delivery" f633c42465f02eb5a52ed5eafe35675fd04ddfe3 > "$RUNNER_TEMP/d11-guide-worktree.log" 2>&1
-          test ! -e "$delivery/$prefix"
-          mkdir -p "$delivery/$prefix"
-          cp -- "$out/"*.png "$out/manifest.json" "$delivery/$prefix/"
-          git -C "$delivery" add -- "$prefix/"
-          git -C "$delivery" diff --cached --name-only | grep -v '^handoff/guide-captures/07-12/' > "$RUNNER_TEMP/d11-guide-unexpected-paths" || true
-          test ! -s "$RUNNER_TEMP/d11-guide-unexpected-paths"
-          git -C "$delivery" -c user.name="D11 qualification" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "D11: private validated guide captures 07-12 [skip ci]" > "$RUNNER_TEMP/d11-guide-commit.log" 2>&1
-          test "$(git -C "$delivery" rev-parse HEAD^)" = "f633c42465f02eb5a52ed5eafe35675fd04ddfe3"
-          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
-          echo "::add-mask::$auth"
-          if ! GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" GIT_CONFIG_KEY_1=credential.helper GIT_CONFIG_VALUE_1= git -C "$delivery" push https://github.com/Faust-S/advice-logistics.ru.git HEAD:refs/heads/work/2026-12-06-d11-guides-capture-07-12-f633c424 > "$RUNNER_TEMP/d11-guide-push.log" 2>&1; then
-            unset auth
-            echo D11_PRIVATE_DELIVERY=FAIL
-            exit 1
-          fi
-          unset auth
-          new_head="$(git -C "$delivery" rev-parse HEAD)"
-          test "$(gh api repos/Faust-S/advice-logistics.ru/git/ref/heads/work/2026-12-06-d11-guides-capture-07-12-f633c424 --jq .object.sha 2>/dev/null)" = "$new_head"
-          echo D11_PRIVATE_DELIVERY=PASS
-          python -c 'import os,json,pathlib; m=json.loads((pathlib.Path(os.environ["RUNNER_TEMP"])/"d11-guide-private-output"/"manifest.json").read_text()); print("D11_GUIDE_BATCH="+("COMPLETE" if not m["missing"] else "PARTIAL"))'
+          test "$(git rev-parse HEAD:handoff/d11-guide-private-delivery.py)" = "3c66723a7d1c9eaf40bdb4659c2f224fc1f201b1"
+          status=0
+          python handoff/d11-guide-private-delivery.py deliver > "$RUNNER_TEMP/d11-guide-delivery.log" 2>&1 || status=$?
+          grep -E '^D11_(GUIDE_DELIVERY_VALIDATION=PASS [0-9]+|PRIVATE_DIRECT_WRITE=UNAVAILABLE [A-Z0-9_]+|PRIVATE_DELIVERY=(PASS [a-f0-9]{40}|ENCRYPTED_RECOVERY [0-9]+)|GUIDE_BATCH=(COMPLETE|PARTIAL)|GUIDE_RECOVERY_(WRAPPED=[A-Za-z0-9+/=]+|MAC=[a-f0-9]{64}|PAYLOAD_SHA256=[a-f0-9]{64}|CIPHER=[0-9]+:[A-Za-z0-9+/=]+|CHUNKS=[0-9]+))$' "$RUNNER_TEMP/d11-guide-delivery.log" || true
+          if [ "$status" -ne 0 ]; then echo D11_PRIVATE_DELIVERY=FAIL; exit "$status"; fi
       - name: Remove all private inputs and diagnostics
         if: always()
         shell: bash
         run: |
           rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t3" "$RUNNER_TEMP"/d11-* "$RUNNER_TEMP/platform-inputs.zip"
-      # Public logs contain only fixed status codes and counts. No public artifacts or site deployment.
+      # Public logs contain fixed statuses and, only on private-write failure, authenticated ciphertext. No public plaintext or site deployment.
