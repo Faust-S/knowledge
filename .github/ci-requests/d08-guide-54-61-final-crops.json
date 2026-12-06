@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-54-61-final-crops",
+  "prepared_sha": "3e19c6d46e6998ff57ab9b02053b81c45058510f",
+  "profile": "targeted-results-and-source-previews",
+  "revisions": {
+    "site": "6ba496aad3c8539e5d7c5ece3be8bdacdac7defd"
+  }
+}
