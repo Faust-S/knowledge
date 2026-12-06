@@ -90,7 +90,7 @@ def capture():
             box=js("""const nodes=arguments[0].map(s=>document.querySelector(s));
               const r=nodes.map(n=>n.getBoundingClientRect());
               return {left:Math.min(...r.map(x=>x.left)),top:Math.min(...r.map(x=>x.top)),right:Math.max(...r.map(x=>x.right)),bottom:Math.max(...r.map(x=>x.bottom)),w:innerWidth,h:innerHeight};""",[selectors])
-            assert box and box["top"]>=0 and box["bottom"]<=box["h"] and box["left"]>=0 and box["right"]<=box["w"],"GUIDE_REGION_NOT_VISIBLE"
+            assert box and box["top"]>=0 and box["bottom"]<=box["h"] and box["left"]>=0 and box["right"]<=box["w"],"GUIDE_REGION_NOT_VISIBLE:"+name+":"+str(box)
             raw=base64.b64decode(call("/screenshot"))
             im=Image.open(io.BytesIO(raw)).convert("RGB")
             sx,sy=im.width/box["w"],im.height/box["h"]
@@ -106,7 +106,7 @@ def capture():
             images.append((name,fragment.width,fragment.height,data))
         labels=lambda k:'[data-club-goal-form] label:has([name="'+k+'"])'
         crop("goal-fields",[ "[data-club-goal-form] h3", labels("title"), labels("outcome"), labels("problem"), labels("nextStep") ])
-        crop("goal-criteria",[labels("successCriteria"),labels("deadline"),labels("constraints"),"[data-club-goal-form] .form-actions:last-of-type","[data-club-goal-status]"])
+        crop("goal-criteria",[labels("successCriteria"),labels("deadline"),labels("constraints"),"[data-club-goal-form] > .form-actions","[data-club-goal-status]"])
         # Native click and actual local Result readback, no artificial card insertion.
         element=call("/element",{"using":"css selector","value":"[data-club-goal-save]"})
         eid=element["element-6066-11e4-a52e-4f735466cecf"]
