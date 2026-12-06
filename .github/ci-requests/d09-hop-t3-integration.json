@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "1782078b8de609052a36a11d571ff64e70b0d2e9",
+  "profile": "hop-042-calm-composition-2026-12-06",
+  "revisions": {
+    "site": "92ed6f88f7535f08715250cb9157e2b179d7b0cf",
+    "subject": "39c2f533772f527967ec21e2f479d3493bf59054",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
