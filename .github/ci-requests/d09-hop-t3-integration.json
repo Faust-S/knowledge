@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "430a84ff5befde001999abcad2f594d8918ffb28",
+  "profile": "hop-042-synchronized-context-regression-2026-12-06",
+  "revisions": {
+    "site": "f53bfd144d67ccf700eda1ae641514a2c5799e15",
+    "subject": "a909d4f225ad52117118966badb1990fbbd8d602",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
