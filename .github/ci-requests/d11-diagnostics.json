@@ -1,0 +1,11 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "4a2fdcd19b167f4cd986d31ae8ab7edb276b3188",
+  "site": "01675e430026141d0f72ad0fb433dcec91a0c8c7",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_GUIDES_01_06_QUALIFY_AND_07_09_CAPTURE",
+  "reason": "Qualify six completed separate guides under unchanged engineering limits; capture independent saved-result search/revision, document export, and actual IWXA backup/import in clean temporary original Host profiles. No publication."
+}
