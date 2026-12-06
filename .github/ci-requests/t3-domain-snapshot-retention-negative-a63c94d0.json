@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "Complete negative control omitted by shallow checkout in run 47658214640",
+  "candidate": "a63c94d0826aacdfe37e4f6e3c2895f517a3eb2e",
+  "candidateTree": "53e1e807ef84bfe4fd3602f2f16c7b1d099ac06c",
+  "base": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "scope": "public-source-negative-only",
+  "priorPositiveRun": 47658214640,
+  "publish": false
+}
