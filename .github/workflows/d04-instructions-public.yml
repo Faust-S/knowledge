@@ -1,7 +1,7 @@
 name: D04 public guides and actual bounded Firefox screenshots
 on:
   push:
-    branches: [ci/once/d04-instructions-public/9a62e5f2]
+    branches: [ci/once/d04-instructions-public/return-22-9a62e5f2]
     paths: [.github/workflows/d04-instructions-public.yml]
 permissions:
   contents: read
@@ -83,11 +83,10 @@ jobs:
             echo D04_PUBLIC_CAPTURE=FAIL
             exit 1
           fi
-      - name: Return only verified complete groups to private branch
+      - name: Verify screenshot groups and image links
         if: ${{ !cancelled() && steps.capture_fragments.outcome != 'skipped' }}
+        id: verified_images
         working-directory: site
-        env:
-          GH_TOKEN: ${{ secrets.DOMEN }}
         shell: bash
         run: |
           set -euo pipefail
@@ -98,24 +97,66 @@ jobs:
           grep -E '^D04_VERIFIED_(PNG|GUIDE)_COUNT=[0-9]+$' "$RUNNER_TEMP/d04-guide-image-install.log"
           node --test tests/bazmed-instructions.test.mjs >"$RUNNER_TEMP/d04-guide-image-links.log" 2>&1 || { echo D04_IMAGE_LINKS=FAIL; exit 1; }
           echo D04_IMAGE_LINKS=PASS
-          git add -- public/instructions qualification/evidence/d04-instruction-captures.json src/lib/bazmed-instructions.mjs
+      - name: Encrypt verified PNG files and manifest with one-time recipient
+        if: ${{ !cancelled() && steps.verified_images.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        env:
+          D04_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA0iUHVl3Hzq/WsLoxwr7vWMmvCeV/W5NgnlGvRaQumt2ndVovygBa6YEXWt2NqN3pWG4AmLSd8C0jWEjc+k69vTAHu2ybR4XzH/jXnsWVc95RkHyfVjZMCio/WVdgtp4RKNOJnTL2PF+0mwS4llQH7QEYswFOgMG4Mk5dZQ0YbiG8VHj1De0JXWd4A6FDDX+76lNwAAcQBE6Icr+nkH+bXOc5M+29rJFHWOXEGlHZU2fwrYeNkHFQMN0DGcydWXUm6tl1+MBea8ai0kRORcLOrYXdfwiAHvxjQP2PVYuo9SpvZmCInz/hjSpdpKZl6aS5Ms32n9sYAeDHGOVRdFIkTm0wP6mTft2LtgDVuZA7usntRsf/Fiwonr/4Wm4Nwdk4KFOu/OVIEbtyNKtHafUDt7ZEDjTw7RTmUPmsJZzIdfCT+7SN+A22cRfNijqRAEdVkocFymKkWcPPTO2VftVd3rxAkGm5bGsap9VbOHQYoLj5k9BKBR77gszBB8SwJu6VAgMBAAE=
+          D04_CAPTURE_REVISION: 9a62e5f22899b9e286b76b6a33d37d930870268b
+        run: |
+          set -euo pipefail
+          umask 077
           python3 - <<'PY'
-          import json, pathlib, subprocess
-          manifest=json.loads(pathlib.Path("qualification/evidence/d04-instruction-captures.json").read_text())
-          assert all(row["build_scope"]=="PUBLIC_COMPILED_SSR" for row in manifest["captures"])
-          expected={"public"+row["src"] for row in manifest["captures"]}
-          expected.update(("qualification/evidence/d04-instruction-captures.json","src/lib/bazmed-instructions.mjs"))
-          actual=set(subprocess.check_output(["git","diff","--cached","--name-only"],text=True).splitlines())
-          assert actual==expected
+          import hashlib,json,os,pathlib,zipfile
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"d04-guide-crops"
+          manifest=json.loads((root/"manifest.json").read_text())
+          assert manifest["revision"]==os.environ["D04_CAPTURE_REVISION"]
+          assert len(manifest["captures"])<=22 and manifest["captures"]
+          seen=set()
+          with zipfile.ZipFile(pathlib.Path(os.environ["RUNNER_TEMP"])/"d04-return.zip","w",zipfile.ZIP_DEFLATED) as z:
+              z.write(root/"manifest.json","manifest.json")
+              for row in manifest["captures"]:
+                  p=pathlib.PurePosixPath(row["src"])
+                  assert p.parts[:2]==("/","instructions") and len(p.parts)==4 and p.suffix==".png"
+                  rel=pathlib.PurePosixPath(*p.parts[2:])
+                  assert str(rel) not in seen and all(part not in (".","..") for part in rel.parts)
+                  seen.add(str(rel))
+                  raw=(root/rel).read_bytes()
+                  assert raw[:8]==b"\x89PNG\r\n\x1a\n" and hashlib.sha256(raw).hexdigest()==row["sha256"]
+                  z.writestr(str(rel),raw)
           PY
-          git -c user.name="IWXA Capture" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Add verified public compiled interface instruction crops" >"$RUNNER_TEMP/d04-guide-commit.log" 2>&1
-          if git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/capture/2026-12-06-d04-instructions-public-65 >"$RUNNER_TEMP/d04-guide-return.log" 2>&1; then
-            echo D04_PRIVATE_RETURN=PASS
-            echo "D04_CAPTURE_COMMIT=$(git rev-parse HEAD)"
-          else
-            echo D04_PRIVATE_RETURN=BLOCKED
-            exit 1
-          fi
+          node --input-type=module <<'JS'
+          import {createHash,createPublicKey,randomBytes,publicEncrypt,constants,createCipheriv,createDecipheriv} from 'node:crypto';
+          import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+          import {join} from 'node:path';
+          const hash=b=>createHash('sha256').update(b).digest('hex');
+          const root=process.env.RUNNER_TEMP,plain=readFileSync(join(root,'d04-return.zip'));
+          const spki=Buffer.from(process.env.D04_CAPTURE_RECIPIENT,'base64');
+          const key=randomBytes(32),nonce=randomBytes(12);
+          const wrapped=publicEncrypt({key:createPublicKey({key:spki,format:'der',type:'spki'}),padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key);
+          const header=Buffer.from(JSON.stringify({format:'IWXA-D04-GUIDE-FRAGMENTS/1',site:process.env.D04_CAPTURE_REVISION,run:process.env.GITHUB_RUN_ID,archiveBytes:plain.length,archiveSha256:hash(plain),recipientKeySha256:hash(spki),algorithm:'AES-256-GCM',keyWrap:'RSA-OAEP-SHA256',nonce:nonce.toString('base64'),wrappedKey:wrapped.toString('base64')})+'\n');
+          const cipher=createCipheriv('aes-256-gcm',key,nonce);cipher.setAAD(header);
+          const payload=Buffer.concat([cipher.update(plain),cipher.final()]),tag=cipher.getAuthTag();
+          const verify=createDecipheriv('aes-256-gcm',key,nonce);verify.setAAD(header);verify.setAuthTag(tag);
+          if(!Buffer.concat([verify.update(payload),verify.final()]).equals(plain))throw Error('D04_RETURN_ENCRYPTION_CHECK');
+          const out=join(root,'d04-return-encrypted');mkdirSync(out,{mode:0o700});
+          writeFileSync(join(out,'header.json'),header,{mode:0o600});
+          writeFileSync(join(out,'payload.bin'),payload,{mode:0o600});
+          writeFileSync(join(out,'tag.bin'),tag,{mode:0o600});
+          console.log('D04_ENCRYPTED_RETURN=PASS');
+          JS
+      - name: Retain encrypted screenshots only
+        if: ${{ !cancelled() && steps.verified_images.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: d04-instructions-22-encrypted-fragments
+          path: |
+            ${{ runner.temp }}/d04-return-encrypted/header.json
+            ${{ runner.temp }}/d04-return-encrypted/payload.bin
+            ${{ runner.temp }}/d04-return-encrypted/tag.bin
+          if-no-files-found: error
+          retention-days: 1
       - name: Record incomplete capture
         if: ${{ !cancelled() && steps.capture_fragments.outcome == 'failure' }}
         run: |
@@ -124,4 +165,4 @@ jobs:
       - name: Clean private source and temporary evidence
         if: ${{ always() }}
         shell: bash
-        run: rm -rf site "$RUNNER_TEMP/d04-guide-crops" "$RUNNER_TEMP"/d04-guide-*
+        run: rm -rf site "$RUNNER_TEMP/d04-guide-crops" "$RUNNER_TEMP"/d04-guide-* "$RUNNER_TEMP/d04-return.zip" "$RUNNER_TEMP/d04-return-encrypted"
