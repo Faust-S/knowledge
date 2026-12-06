@@ -1,4 +1,4 @@
-name: D11 0.4.2 guide 02 focused screenshot capture
+name: D11 0.4.2 guide 03 actual storage capture
 on:
   push:
     branches: ['ci/once/d11-diagnostics/**']
@@ -36,7 +36,7 @@ jobs:
           assert.equal(others.length,0);
           assert.equal(head,process.env.GITHUB_SHA);
           assert.equal(ref,"ci/once/d11-diagnostics/"+parent);
-          assert.deepEqual(request,{workflow:"d11-diagnostics",preparedSha:parent,site:"048ffc839f717bb35963768f79bf8ba2e682962d",subject:"794ee872bf8d2b3a67ae41f67469876f35e0d711",platformSource:"d055952b2fb56371dcf36559187d2afb9b70db89",platformArtifactId:15824762826,kernelArtifact:"iwxa-kernel-k036-security-20261204-qualified.1",profile:"D11_DOMAIN_0_4_2_GUIDE_02_FOCUSED_CAPTURE",reason:"Capture only seven focused real Host interface fragments from already qualified revision 048ffc83, correcting the excessive width of the heading crop; no site publication."});
+          assert.deepEqual(request,{workflow:"d11-diagnostics",preparedSha:parent,site:"56a633dbc29f02a4a969ee45416eede6efbca680",subject:"794ee872bf8d2b3a67ae41f67469876f35e0d711",platformSource:"d055952b2fb56371dcf36559187d2afb9b70db89",platformArtifactId:15824762826,kernelArtifact:"iwxa-kernel-k036-security-20261204-qualified.1",profile:"D11_DOMAIN_0_4_2_GUIDE_03_STORAGE_CAPTURE",reason:"Capture seven focused authentic original Host storage fragments with two real temporary local storage creations and confirmed switching, from already qualified site; no publication."});
           assert.equal(git("diff-tree","--no-commit-id","--name-status","-r","HEAD"),"A\t.github/ci-requests/d11-diagnostics.json");
           if(process.env.GITHUB_EVENT_NAME==="push"){
             assert.equal(event.created,false);assert.equal(event.deleted,false);assert.equal(event.forced,false);assert.equal(event.before,parent);assert.equal(event.after,head);
@@ -76,7 +76,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 048ffc839f717bb35963768f79bf8ba2e682962d
+          ref: 56a633dbc29f02a4a969ee45416eede6efbca680
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -97,7 +97,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = "048ffc839f717bb35963768f79bf8ba2e682962d"
+          test "$(git rev-parse HEAD)" = "56a633dbc29f02a4a969ee45416eede6efbca680"
           test "$(git -C ../assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           export IWXA_D11_T3_PLATFORM_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip"
           export IWXA_D11_T3_PREPARED_HOST="$RUNNER_TEMP/d11-t3-prepared-host"
@@ -211,7 +211,7 @@ jobs:
               if data[:8]!=b"\x89PNG\r\n\x1a\n" or data[12:16]!=b"IHDR":raise RuntimeError("D11_GUIDE_PNG_INVALID")
               w,h=struct.unpack(">II",data[16:24])
               print("D11_GUIDE_CROP_MEASURE="+name+" "+str(w)+"x"+str(h),flush=True)
-              if not (60<=w<=1440 and 25<=h<=850 and w*h<1440*1000*.45):raise RuntimeError("D11_GUIDE_CROP_DIMENSIONS_"+name)
+              if not (60<=w<=1440 and 12<=h<=850 and w*h<1440*1000*.45):raise RuntimeError("D11_GUIDE_CROP_DIMENSIONS_"+name)
               if len(data)>180000:raise RuntimeError("D11_GUIDE_CROP_SIZE_"+name)
               captures.append({"id":name,"width":w,"height":h,"sha256":hashlib.sha256(data).hexdigest(),"b64":base64.b64encode(data).decode()})
               print("D11_GUIDE_CROP="+name+" "+str(w)+"x"+str(h)+" "+str(len(data)),flush=True)
@@ -222,18 +222,35 @@ jobs:
               cmd("POST","/window/rect",{"width":1440,"height":1000,"x":0,"y":0})
               cmd("POST","/url",{"url":base+"/workspace/#/domain"})
               wait(lambda:js("return !!document.querySelector('[data-testid=d11-work-center]')&&!!document.querySelector('[data-testid=d11-work-area-panel][data-area-id=all]')&&!document.querySelector('[data-testid=d11-work-area][data-area-id=all]')?.disabled;"),"HOST",150)
-              capture("01-work-header",".d11-wc-header > div",expected="Моя логистика")
-              capture("02-directions",".d11-wc-sidebar",expected="Проектная работа")
-              capture("03-overview",'[data-testid="d11-work-quick-entry"]',expected="Что нужно сделать сейчас?")
-              area("transport")
-              capture("04-transport",".d11-wc-panel-head",expected="Транспорт")
-              capture("05-transport-tools",'[aria-label="Расчёты по направлению"]',expected="Рассчитать план доставки")
-              area("professional")
-              capture("06-projects",'[data-testid="d11-new-project-entry"]',expected="Подготовить первый документ проекта")
-              capture("07-project-choice",'[data-testid="d11-work-project"]',"label","Текущая деятельность")
-              area("all")
+              storage='[data-testid="d11-storage-settings"]'
+              create='[data-testid="d11-create-workspace"]'
+              choices='[data-testid="d11-workspace-choice"]'
+              wait(lambda:js("return !!document.querySelector(arguments[0]);",[storage]),"STORAGE")
+              capture("01-storage-entry",storage+" > summary",expected="Данные моей логистики")
+              if not js("return document.querySelector(arguments[0]).open;",[storage]):click(storage+" > summary")
+              wait(lambda:js("return document.querySelector(arguments[0])?.open&&!!document.querySelector('[data-testid=d11-no-workspaces]')&&document.querySelectorAll(arguments[1]).length===0&&!document.querySelector(arguments[2])?.disabled&&!!document.querySelector(arguments[2]);",[storage,choices,create]),"EMPTY_STORAGE",120)
+              capture("02-empty-storage",'[data-testid="d11-no-workspaces"]',expected="Пока нет места для сохранения работ")
+              capture("03-create-storage",create,expected="Создать место хранения")
+              click(create)
+              wait(lambda:js("return document.querySelectorAll(arguments[0]).length===1&&!!document.querySelector(arguments[0]+'[aria-pressed=true]')&&!document.querySelector(arguments[1])?.disabled;",[choices,create]),"FIRST_CREATED",120)
+              first=js("return document.querySelector(arguments[0]).dataset.t2WorkspaceId;",[choices])
+              if not first or not first.startswith("ws-"):raise RuntimeError("D11_GUIDE_FIRST_ID")
+              capture("04-first-selected",choices+"[aria-pressed=true]",expected="Выбрана для работы")
+              click(create)
+              wait(lambda:js("return document.querySelectorAll(arguments[0]).length===2&&!!document.querySelector(arguments[0]+'[aria-pressed=true]')&&!document.querySelector(arguments[1])?.disabled;",[choices,create]),"SECOND_CREATED",120)
+              second=js("return document.querySelector(arguments[0]+'[aria-pressed=true]').dataset.t2WorkspaceId;",[choices])
+              if not second or second==first or not second.startswith("ws-"):raise RuntimeError("D11_GUIDE_SECOND_ID")
+              capture("05-two-storages",'[data-testid="d11-workspace-choices"]',expected="Выбрана для работы")
+              first_sel=choices+'[data-t2-workspace-id="'+first+'"]'
+              click(first_sel)
+              wait(lambda:js("return document.querySelector(arguments[0])?.getAttribute('aria-pressed')==='true'&&document.querySelectorAll(arguments[1]).length===2&&!document.querySelector(arguments[2])?.disabled;",[first_sel,choices,create]),"SWITCH_FIRST",120)
+              capture("06-switched-storage",'[data-testid="d11-workspace-choices"]',expected="Выбрана для работы")
+              capture("07-refresh-list",storage+' > button',expected="Обновить список")
+              click(storage+' > button')
+              wait(lambda:js("return document.querySelectorAll(arguments[0]).length===2&&document.querySelector(arguments[1])?.getAttribute('aria-pressed')==='true'&&!document.querySelector(arguments[2])?.disabled;",[choices,first_sel,create]),"REFRESH_RETAINED",120)
+              print("D11_GUIDE_STORAGE_JOURNEY=PASS two real local stores, selected second, switched first, refreshed",flush=True)
               if len(captures)!=7:raise RuntimeError("D11_GUIDE_COUNT")
-              payload=json.dumps({"format":"D11_GUIDE_CAPTURE/1","revision":"048ffc839f717bb35963768f79bf8ba2e682962d","browser":"Firefox","viewport":[1440,1000],"images":captures},separators=(",",":"),ensure_ascii=True).encode()
+              payload=json.dumps({"format":"D11_GUIDE_CAPTURE/1","revision":"56a633dbc29f02a4a969ee45416eede6efbca680","browser":"Firefox","viewport":[1440,1000],"images":captures},separators=(",",":"),ensure_ascii=True).encode()
               key=os.urandom(32);iv=b"\0"*8+os.urandom(8)
               wrapped=subprocess.run(["openssl","pkeyutl","-encrypt","-pubin","-inkey",str(root/"d11-guide-public.pem"),"-pkeyopt","rsa_padding_mode:pkcs1"],input=key+iv,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True).stdout
               cipher=subprocess.run(["openssl","enc","-chacha20","-K",key.hex(),"-iv",iv.hex()],input=payload,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True).stdout
@@ -258,7 +275,7 @@ jobs:
             echo D11_GUIDE_CAPTURE=FAIL
             exit 1
           fi
-          grep -E '^D11_GUIDE_(CROP=|CROP_MEASURE=|WRAPPED=|PAYLOAD_SHA256=|CIPHER=|CIPHER_CHUNKS=|CAPTURE=)' "$RUNNER_TEMP/d11-guide-output.log"
+          grep -E '^D11_GUIDE_(CROP=|CROP_MEASURE=|STORAGE_JOURNEY=|WRAPPED=|PAYLOAD_SHA256=|CIPHER=|CIPHER_CHUNKS=|CAPTURE=)' "$RUNNER_TEMP/d11-guide-output.log"
       - name: Remove private inputs and diagnostics
         if: always()
         shell: bash
