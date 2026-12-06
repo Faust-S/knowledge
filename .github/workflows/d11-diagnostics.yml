@@ -1,4 +1,4 @@
-name: D11 0.4.2 qualify six guides and capture 07-09
+name: D11 0.4.2 guide capture 07-12 and private delivery
 on:
   push:
     branches: ['ci/once/d11-diagnostics/**']
@@ -36,145 +36,44 @@ jobs:
           assert.equal(others.length,0);
           assert.equal(head,process.env.GITHUB_SHA);
           assert.equal(ref,"ci/once/d11-diagnostics/"+parent);
-          assert.deepEqual(request,{workflow:"d11-diagnostics",preparedSha:parent,site:"01675e430026141d0f72ad0fb433dcec91a0c8c7",subject:"794ee872bf8d2b3a67ae41f67469876f35e0d711",platformSource:"d055952b2fb56371dcf36559187d2afb9b70db89",platformArtifactId:15824762826,kernelArtifact:"iwxa-kernel-k036-security-20261204-qualified.1",profile:"D11_DOMAIN_0_4_2_GUIDES_01_06_QUALIFY_AND_07_09_CAPTURE",reason:"Qualify six completed separate guides under unchanged engineering limits; capture independent saved-result search/revision, document export, and actual IWXA backup/import in clean temporary original Host profiles. No publication."});
+          assert.deepEqual(request,{"workflow":"d11-diagnostics","preparedSha":parent,"site":"f633c42465f02eb5a52ed5eafe35675fd04ddfe3","subject":"794ee872bf8d2b3a67ae41f67469876f35e0d711","platformSource":"d055952b2fb56371dcf36559187d2afb9b70db89","platformArtifactId":15824762826,"kernelArtifact":"iwxa-kernel-k036-security-20261204-qualified.1","profile":"D11_DOMAIN_0_4_2_GUIDES_07_12_PRIVATE_CAPTURE","destination":"work/2026-12-06-d11-guides-capture-07-12-f633c424","scriptBlob":"755034ba0816d69314dd4351d9ac0eaf84b3a6f9","priorQualified":47682283588,"reason":"Capture focused fragments in isolated temporary browser sessions and deliver only validated images and an inventory to the exact pre-created private branch. No deployment."});
           assert.equal(git("diff-tree","--no-commit-id","--name-status","-r","HEAD"),"A\t.github/ci-requests/d11-diagnostics.json");
           if(process.env.GITHUB_EVENT_NAME==="push"){
             assert.equal(event.created,false);assert.equal(event.deleted,false);assert.equal(event.forced,false);assert.equal(event.before,parent);assert.equal(event.after,head);
           }else assert.equal(process.env.GITHUB_EVENT_NAME,"workflow_dispatch");
           console.log("D11_ONE_TIME_REQUEST=PASS");
           NODE
-  diagnose:
-    needs: verify-request
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    env:
-      PUPPETEER_SKIP_DOWNLOAD: '1'
-    steps:
-      - name: Read exact authorized site revision
-        uses: actions/checkout@v4
-        with:
-          repository: Faust-S/advice-logistics.ru
-          ref: 01675e430026141d0f72ad0fb433dcec91a0c8c7
-          token: ${{ secrets.DOMEN }}
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.16.0'
-      - name: Verify revision and install dependencies
-        id: install
-        shell: bash
-        run: |
-          test "$(git rev-parse HEAD)" = "01675e430026141d0f72ad0fb433dcec91a0c8c7"
-          echo D11_SITE_REVISION=01675e430026141d0f72ad0fb433dcec91a0c8c7
-          if ! npm install --package-lock-only --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/d11-lock-reconcile.log" 2>&1; then
-            echo D11_LOCK_RECONCILE=FAIL
-            exit 1
-          fi
-          if ! git diff --quiet -- package.json package-lock.json; then
-            echo D11_LOCK_RECONCILE=CHANGED
-            exit 1
-          fi
-          rm -f "$RUNNER_TEMP/d11-lock-reconcile.log"
-          echo D11_LOCK_RECONCILE=PASS
-          if ! npm ci --no-audit --no-fund > "$RUNNER_TEMP/install.txt" 2>&1; then
-            echo D11_NPM_CI=FAIL
-            exit 1
-          fi
-          printf '%s  %s\n' a07dfc537ce7064170a72594a4a9243fb60f47cfd3fc2b673ac686b4e4912b04 package-lock.json | sha256sum --check --status
-          test -z "$(git status --porcelain --untracked-files=normal)"
-          echo D11_COMMITTED_LOCK=PASS
-          echo D11_NPM_CI=PASS
-      - name: Run addressable UX tests
-        if: always() && steps.install.outcome == 'success'
-        shell: bash
-        run: |
-          set +e
-          node --experimental-strip-types --test tests/d11-working-stock-view.test.mjs tests/d11-cold-entry.test.mjs tests/d11-period-daily-entry.test.mjs tests/d11-work-area-presentation.test.mjs tests/d11-transport-work-view.test.mjs tests/d11-transfer-work-view.test.mjs tests/d11-period-observation-ui.test.mjs tests/d11-local-supply-ui.test.mjs tests/d11-economics-work-view.test.mjs tests/d11-network-draft-navigation.test.mjs tests/d11-warehouse-entry.test.mjs tests/d11-case009-short-period.test.mjs tests/d11-carrier-entry.test.mjs tests/d11-dashboard-projection.test.mjs tests/d11-delivery-entry.test.mjs tests/d11-delivery-terms.test.mjs tests/d11-delivery-contract.test.mjs tests/d11-depot-entry.test.mjs tests/d11-ux-navigation.test.mjs tests/d11-public-result-review.test.mjs tests/d11-network-entry.test.mjs tests/d11-case003-single-recipient.test.mjs tests/d11-case002-contract.test.mjs tests/d11-case003-contract.test.mjs tests/d11-case004-contract.test.mjs tests/d11-case003-resume.test.mjs tests/d11-yard-entry.test.mjs tests/d11-case005-contract.test.mjs tests/d11-pack-entry.test.mjs tests/d11-case006-contract.test.mjs tests/d11-t3-release-build.test.mjs tests/d11-container-entry.test.mjs tests/d11-case008-short-period.test.mjs tests/d11-case008-contract.test.mjs tests/d11-order-entry.test.mjs tests/d11-case010-optional-creditors.test.mjs tests/d11-case007-to-case010-no-hold.test.mjs tests/d11-carrier-unrestricted-lineage.test.mjs tests/d11-warehouse-order-start.test.mjs tests/d11-case010-contract.test.mjs tests/d11-calculation-scope.test.mjs tests/d11-handoff.test.mjs tests/d11-os-work-center.test.mjs tests/d11-stock-calculation-entry.test.mjs tests/d11-stock-resource-calculation.test.mjs tests/d11-case009-day-resources.test.mjs tests/d11-case009-contract.test.mjs tests/d11-case009-obligations.test.mjs tests/d11-public-practice.test.mjs tests/d11-theme-persistence.test.mjs tests/d11-legal-pages.test.mjs tests/d11-site-controls.test.mjs tests/d11-integrated-build.test.mjs tests/d11-os-navigation.test.mjs tests/d11-hosting-legal-release.test.mjs tests/d11-delivery-day-conditions.test.mjs tests/d11-supply-day-resources.test.mjs tests/d11-engineering-audit.test.mjs tests/d11-public-articles.test.mjs tests/d11-public-instructions.test.mjs tests/d11-publication-hygiene.test.mjs tests/d11-glossary-loading.test.mjs tests/d11-glossary-calculations.test.mjs tests/d11-portfolio-editorial.test.mjs tests/d11-case007-contract.test.mjs tests/d11-execution-port.test.mjs tests/d11-dependency-audit.test.mjs > "$RUNNER_TEMP/ux-tests.txt" 2>&1
-          status=$?
-          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$RUNNER_TEMP/ux-tests.txt" || true
-          exit "$status"
-      - name: Run full site contract regression
-        if: always() && steps.install.outcome == 'success'
-        shell: bash
-        run: |
-          set +e
-          node --experimental-strip-types --test tests/d11-*.test.mjs > "$RUNNER_TEMP/regression.txt" 2>&1
-          status=$?
-          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$RUNNER_TEMP/regression.txt" || true
-          node --input-type=module -e 'import fs from "node:fs";for(const line of fs.readFileSync(process.argv[1],"utf8").split(/\r?\n/)){const f=line.match(/^\s*location:.*?([^/\\]+\.test\.mjs):(\d+):(\d+)/);if(f)console.log("REGRESSION_LOCATION="+f[1]+":"+f[2]+":"+f[3]);}' "$RUNNER_TEMP/regression.txt"
-          exit "$status"
-      - name: Parse changed React surfaces
-        if: always() && steps.install.outcome == 'success'
-        shell: bash
-        run: |
-          failed=0
-          for file in 'src/routes/instructions.$slug.tsx' src/routes/instructions.index.tsx src/routes/insights.tsx src/routes/start.tsx src/routes/tools.index.tsx src/components/SiteLayout.tsx src/components/tools/ColdInputEditor.tsx src/components/tools/WarehouseInputEditor.tsx src/components/tools/OperationalInputFields.tsx src/components/tools/CarrierInputEditor.tsx src/components/tools/DeliveryInputEditor.tsx src/components/tools/DepotInputEditor.tsx src/components/tools/OperationalStockFields.tsx src/components/tools/NetworkInputEditor.tsx src/components/tools/YardInputEditor.tsx src/components/tools/PackInputEditor.tsx src/components/tools/ContainerInputEditor.tsx src/components/tools/OrderInputEditor.tsx src/components/tools/D11WarehouseOrderStartReview.tsx src/routes/tools.logistics-order-execution.tsx src/routes/tools.multimodal-container-control.tsx src/routes/tools.returnable-transport-packaging.tsx src/routes/tools.inbound-yard-crossdock.tsx src/routes/tools.distribution-network-expansion.tsx src/routes/tools.depot-maintenance-supply.tsx src/routes/tools.delivery-network-planner.tsx src/routes/tools.carrier-sla-invoices.tsx src/routes/tools.cold-chain-control.tsx src/routes/tools.warehouse-peak-shifts.tsx runtime/d11-module/D11WorkspaceCard.tsx runtime/d11-module/D11WorkCenter.tsx runtime/d11-module/operations/D11OperationsPanel.tsx runtime/d11-module/operations/D11OperationalPulse.tsx runtime/d11-module/operations/D11DispatchPanel.tsx runtime/d11-module/operations/D11DispatchDetails.tsx runtime/d11-module/operations/D11ExecutionPanel.tsx runtime/d11-module/operations/D11ExecutionEditor.tsx runtime/d11-module/operations/D11ExecutionDetails.tsx runtime/d11-module/operations/D11NetworkEconomicsCenter.tsx runtime/d11-module/operations/D11NetworkEconomicsDetails.tsx runtime/d11-module/operations/D11NetworkInvoiceCenter.tsx runtime/d11-module/operations/D11TransferInvoiceCenter.tsx runtime/d11-module/operations/D11ExternalServiceReconciliation.tsx runtime/d11-module/operations/D11NetworkCooperation.tsx runtime/d11-module/operations/D11NetworkActivityCenter.tsx runtime/d11-module/operations/D11NetworkCenter.tsx runtime/d11-module/operations/D11ObservationViewer.tsx runtime/d11-module/operations/D11PeriodObservationEditor.tsx runtime/d11-module/operations/D11ArchiveTransitionPanel.tsx tests/host-dom/d11-observation.dom.test.tsx; do
-            if node_modules/.bin/esbuild "$file" --format=esm --outfile="$RUNNER_TEMP/d11-parser.mjs" > "$RUNNER_TEMP/parser.txt" 2>&1; then
-              echo "PARSE_PASS=$(basename "$file")"
-            else
-              echo "PARSE_FAIL=$(basename "$file")"
-              failed=1
-            fi
-          done
-          exit "$failed"
-      - name: Site TypeScript
-        if: always() && steps.install.outcome == 'success'
-        shell: bash
-        run: |
-          set +e
-          node_modules/.bin/tsc --noEmit --pretty false > "$RUNNER_TEMP/typecheck.txt" 2>&1
-          status=$?
-          sed -nE 's/^([A-Za-z0-9_./-]+)\(([0-9]+),([0-9]+)\): error (TS[0-9]+):.*/TYPE_LOCATION=\1:\2:\3 \4/p' "$RUNNER_TEMP/typecheck.txt"
-          if [ "$status" = 0 ]; then echo D11_TYPECHECK=PASS; else echo D11_TYPECHECK=FAIL; fi
-          exit "$status"
-      - name: Site lint
-        if: always() && steps.install.outcome == 'success'
-        shell: bash
-        run: |
-          set +e
-          node_modules/.bin/eslint . --max-warnings=0 --format json > "$RUNNER_TEMP/lint.json" 2> "$RUNNER_TEMP/lint-errors.txt"
-          status=$?
-          node --input-type=module -e 'import fs from "node:fs";try{const rows=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));console.log("D11_LINT_ERRORS="+rows.reduce((n,r)=>n+r.errorCount,0));console.log("D11_LINT_WARNINGS="+rows.reduce((n,r)=>n+r.warningCount,0));for(const r of rows)for(const m of r.messages)if(m.severity===2)console.log("LINT_LOCATION="+r.filePath.split("/").slice(-3).join("/")+":"+m.line+":"+m.column+" "+(m.ruleId??"parser"));else if(m.severity===1&&/^(?:react-hooks\/exhaustive-deps|react-refresh\/only-export-components)$/.test(m.ruleId??"")&&/^[A-Za-z0-9_.$-]+$/.test(r.filePath.split("/").at(-1)))console.log("D11_LINT_WARNING_LOCATION="+r.filePath.split("/").at(-1)+":"+m.line+":"+m.column+" "+m.ruleId);}catch{console.log("D11_LINT_REPORT=UNAVAILABLE")}' "$RUNNER_TEMP/lint.json"
-          exit "$status"
-      - name: Dependency security and reachability diagnostics
-        if: always() && steps.install.outcome == 'success'
-        shell: bash
-        run: |
-          set -eu
-          failed=0
-          if npm run check:source > "$RUNNER_TEMP/d11-source-audit.log" 2>&1; then
-            grep -E '^D11_CODE_[A-Z_]+=[0-9]+$|^D11_CODE_DIRECT_PACKAGE_(USED|CANDIDATE)=(@[a-z0-9._-]+/)?[a-z0-9._-]+$' "$RUNNER_TEMP/d11-source-audit.log" || true
-            if ! grep -qx 'D11_CODE_QUERY_SOURCE_CONSUMERS=0' "$RUNNER_TEMP/d11-source-audit.log"; then
-              echo D11_QUERY_ISOLATION=FAIL
-              failed=1
-            else
-              echo D11_QUERY_ISOLATION=PASS
-            fi
-            echo D11_CHECK_SOURCE=PASS
-          else
-            echo D11_CHECK_SOURCE=FAIL
-            failed=1
-          fi
-          npm audit --omit=dev --json > "$RUNNER_TEMP/d11-audit.json" 2>/dev/null || true
-          node scripts/d11-npm-audit-summary.mjs "$RUNNER_TEMP/d11-audit.json" || failed=1
-          npm audit --json > "$RUNNER_TEMP/d11-audit-all.json" 2>/dev/null || true
-          full_status=0
-          node scripts/d11-npm-audit-summary.mjs "$RUNNER_TEMP/d11-audit-all.json" > "$RUNNER_TEMP/d11-audit-all-summary.log" || full_status=$?
-          sed -nE 's/^D11_(DEPENDENCIES_(INFO|LOW|MODERATE|HIGH|CRITICAL|TOTAL)|DEPENDENCY_AUDIT|DEPENDENCY_REDACTED|DEPENDENCY_VULNERABILITY)=/D11_FULL_\1=/p' "$RUNNER_TEMP/d11-audit-all-summary.log"
-          if [ "$full_status" -ne 0 ]; then failed=1; fi
-          if ! node --input-type=module -e 'import fs from "node:fs";const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.error||x.metadata?.vulnerabilities?.total!==0)process.exit(1)' "$RUNNER_TEMP/d11-audit-all.json"; then failed=1; fi
-          rm -f "$RUNNER_TEMP/d11-audit.json" "$RUNNER_TEMP/d11-source-audit.log" "$RUNNER_TEMP/d11-audit-all.json" "$RUNNER_TEMP/d11-audit-all-summary.log"
-          exit "$failed"
-      # No private sources, test logs, generated site, or credentials are published.
-
   original-host:
-    needs: diagnose
-    name: Original T3 0.4.1 Host and one dist
+    needs: verify-request
+    name: Original Host, focused guide captures and private delivery
     runs-on: ubuntu-latest
     timeout-minutes: 80
     env:
       PUPPETEER_SKIP_DOWNLOAD: '1'
     steps:
+      - name: Verify private capture destination and exact lease
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! gh api repos/Faust-S/advice-logistics.ru --jq '.private == true and .permissions.push == true' 2>/dev/null | grep -qx true; then
+            echo D11_PRIVATE_DESTINATION=UNAVAILABLE
+            exit 1
+          fi
+          if ! gh api repos/Faust-S/advice-logistics.ru/git/ref/heads/work/2026-12-06-d11-guides-capture-07-12-f633c424 --jq .object.sha 2>/dev/null | grep -qx f633c42465f02eb5a52ed5eafe35675fd04ddfe3; then
+            echo D11_PRIVATE_DESTINATION_LEASE=FAIL
+            exit 1
+          fi
+          echo D11_PRIVATE_DESTINATION=PASS
+      - name: Verify previous engineering qualification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api repos/Faust-S/knowledge/actions/runs/47682283588 --jq .conclusion | grep -qx success
+          echo D11_PREVIOUS_QUALIFICATION=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
@@ -200,7 +99,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 01675e430026141d0f72ad0fb433dcec91a0c8c7
+          ref: f633c42465f02eb5a52ed5eafe35675fd04ddfe3
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -221,7 +120,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = "01675e430026141d0f72ad0fb433dcec91a0c8c7"
+          test "$(git rev-parse HEAD)" = "f633c42465f02eb5a52ed5eafe35675fd04ddfe3"
           test "$(git -C ../assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           export IWXA_D11_T3_PLATFORM_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip"
           export IWXA_D11_T3_PREPARED_HOST="$RUNNER_TEMP/d11-t3-prepared-host"
@@ -262,28 +161,14 @@ jobs:
           for p in workspace/index.html workspace/exchange/index.html workspace/lifecycle/index.html t3-domain-mode.mjs t3-sw.js t3-app-manifest.json t3-offline-manifest.json _iwxa/runtime/0.3.6/runtime.js; do test -f "dist/$p"; done
           test ! -e dist/_iwxa/diagnostics
           echo D11_PRODUCT_DIST=PASS
-      - name: Engineering inventory and static release qualification
-        working-directory: site
-        shell: bash
-        env:
-          D11_STATIC_SAFE_DIAGNOSTICS: '1'
-        run: |
-          set -eu
-          failed=0
-          for check in seo routes htaccess assets external-assets no-localhost readability load; do
-            status=0
-            npm run "check:$check" > "$RUNNER_TEMP/d11-check-$check.log" 2>&1 || status=$?
-            grep -E '^D11_(SEO_DEFECT|ROUTE_INTEGRITY|LOAD_|STATIC_MISSING_ASSET|STATIC_LOCAL_REFERENCE)[A-Z_]*=' "$RUNNER_TEMP/d11-check-$check.log" || true
-            code=$(printf '%s' "$check" | tr '[:lower:]-' '[:upper:]_')
-            if [ "$status" -eq 0 ]; then echo "D11_CHECK_${code}=PASS"; else echo "D11_CHECK_${code}=FAIL"; failed=1; fi
-          done
-          exit "$failed"
-      - name: Capture focused fragments in actual original Host Firefox
-        if: ${{ !cancelled() && steps.product_dist.outcome == 'success' }}
+      - name: Capture actual focused Firefox fragments
+        id: capture
         working-directory: site
         shell: bash
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD:handoff/d11-guide-capture-07-12.py)" = "755034ba0816d69314dd4351d9ac0eaf84b3a6f9"
+          python -c 'from pathlib import Path; p=Path("handoff/d11-guide-capture-07-12.py"); compile(p.read_bytes(),str(p),"exec")'
           export MOZ_HEADLESS=1
           command -v firefox >/dev/null || { echo D11_GUIDE_FIREFOX_UNAVAILABLE; exit 1; }
           node --input-type=module -e 'import {openD11LocalCandidatePreview} from "./scripts/d11-local-ci-preview.mjs";import {writeFileSync} from "node:fs";const preview=await openD11LocalCandidatePreview();writeFileSync(process.env.RUNNER_TEMP+"/d11-guide-origin",preview.origin);' > "$RUNNER_TEMP/d11-guide-server.log" 2>&1 &
@@ -291,448 +176,89 @@ jobs:
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           for i in $(seq 1 45); do if test -s "$RUNNER_TEMP/d11-guide-origin"; then break; fi; sleep 1; done
           test -s "$RUNNER_TEMP/d11-guide-origin" || { echo D11_GUIDE_PREVIEW_UNAVAILABLE; exit 1; }
-          cat > "$RUNNER_TEMP/d11-guide-public.pem" <<'PEM'
-          -----BEGIN PUBLIC KEY-----
-          MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqVxNnVSttX92m1o5+MAP
-          WdFpNs+MUQVMbIGi6jkb/1URYMt2xhUi4XcLHCmFMKXeUXE5OMIjNAI2Q/KntcZj
-          pUhgdRNOTgtmwEX7bvCRT2vV0Ad6h+1pjQnIAz2OaKXx9CZLdyD+LlLirP+dzTsT
-          o8BLV8OZIqq1r47HEWjbfbUlBR4KM4tbgNyk5AkY+EnLDS7OJ1UmwOnEjKPLsGha
-          ZHOMOaWVaYpNuo4LAbUBH52535qSpswTRBdN/1JQD8BVK7nxC30sygA+9+YVzGCP
-          qshhcZvkw5q9RdQ7MQxBnXfcKbYaGJtsK/TKw8mZiAC9prICGHmIrUp5PnBOgsbS
-          7wIDAQAB
-          -----END PUBLIC KEY-----
-          PEM
-          cat > "$RUNNER_TEMP/d11-guide-capture.py" <<'PY'
-          import base64,hashlib,struct,json,os,pathlib,shutil,subprocess,time,urllib.request,uuid
-          root=pathlib.Path(os.environ["RUNNER_TEMP"])
-          base=(root/"d11-guide-origin").read_text().strip()
-          wd="http://127.0.0.1:4444"
-          log=(root/"d11-guide-firefox.log").open("wb")
-          driver=shutil.which("geckodriver")
-          if not driver:
-              for path in ["/usr/local/share/gecko_driver/geckodriver","/usr/local/bin/geckodriver","/usr/bin/geckodriver"]:
-                  if os.path.isfile(path): driver=path;break
-          if not driver: raise RuntimeError("D11_GUIDE_GECKODRIVER_UNAVAILABLE")
-          proc=subprocess.Popen([driver,"--host","127.0.0.1","--port","4444"],stdout=log,stderr=log)
-          sid=None
-          def call(method,path,data=None):
-              body=None if data is None else json.dumps(data).encode()
-              req=urllib.request.Request(wd+path,data=body,method=method,headers={"Content-Type":"application/json"})
-              with urllib.request.urlopen(req,timeout=45) as r: return json.load(r)["value"]
-          def wait(fn,label,seconds=90):
-              end=time.monotonic()+seconds
-              while time.monotonic()<end:
-                  try:
-                      v=fn()
-                      if v:return v
-                  except Exception:pass
-                  time.sleep(.35)
-              raise RuntimeError("D11_GUIDE_WAIT_"+label)
-          def cmd(method,path,data=None):return call(method,"/session/"+sid+path,data)
-          def js(s,args=[]):return cmd("POST","/execute/sync",{"script":s,"args":args})
-          ek="element-6066-11e4-a52e-4f735466cecf"
-          def element(selector,closest=None):
-              return wait(lambda:js("let e=document.querySelector(arguments[0]);return e?"+("e.closest(arguments[1])" if closest else "e")+":null;",[selector,closest]),"ELEMENT")[ek]
-          def scroll(e):
-              js("arguments[0].scrollIntoView({block:'center',inline:'nearest'});return true;",[{ek:e}])
-              time.sleep(.35)
-          def click(selector):
-              e=element(selector);scroll(e);cmd("POST","/element/"+e+"/click",{})
-          def area(id):
-              click('[data-testid="d11-work-area"][data-area-id="'+id+'"]')
-              wait(lambda:js("return document.querySelector('[data-testid=d11-work-area-panel]')?.dataset.areaId===arguments[0]&&document.querySelector('[data-testid=d11-work-area][data-area-id='+arguments[0]+']')?.getAttribute('aria-pressed')==='true';",[id]),"AREA_"+id)
-          captures=[]
-          download_dir=root/"d11-guide-downloads"
-          download_dir.mkdir(exist_ok=True)
-          def capture(name,selector,closest=None,expected=""):
-              if name.split("-")[0] not in ("07","08","09"):return
-              e=element(selector,closest);scroll(e)
-              wait(lambda:js("return document.fonts.status==='loaded';"),"FONTS")
-              text=cmd("GET","/element/"+e+"/text")
-              if expected and " ".join(expected.casefold().split()) not in " ".join(text.casefold().split()):raise RuntimeError("D11_GUIDE_CAPTION_MISMATCH_"+name)
-              data=base64.b64decode(cmd("GET","/element/"+e+"/screenshot"))
-              if data[:8]!=b"\x89PNG\r\n\x1a\n" or data[12:16]!=b"IHDR":raise RuntimeError("D11_GUIDE_PNG_INVALID")
-              w,h=struct.unpack(">II",data[16:24])
-              print("D11_GUIDE_CROP_MEASURE="+name+" "+str(w)+"x"+str(h),flush=True)
-              if not (60<=w<=1440 and 12<=h<=850 and w*h<1440*1000*.45):raise RuntimeError("D11_GUIDE_CROP_DIMENSIONS_"+name)
-              if len(data)>180000:raise RuntimeError("D11_GUIDE_CROP_SIZE_"+name)
-              captures.append({"id":name,"width":w,"height":h,"sha256":hashlib.sha256(data).hexdigest(),"b64":base64.b64encode(data).decode()})
-              print("D11_GUIDE_CROP="+name+" "+str(w)+"x"+str(h)+" "+str(len(data)),flush=True)
-          def mark_text(tag,phrase,scope="body",exact=False):
-              e=wait(lambda:js("const root=document.querySelector(arguments[0]);if(!root)return null;return [...root.querySelectorAll(arguments[1])].find(e=>e.getClientRects().length&&(arguments[3]?e.textContent.trim()===arguments[2]:e.textContent.includes(arguments[2])))||null;",[scope,tag,phrase,exact]),"TEXT",25)[ek]
-              js("document.querySelectorAll('[data-guide-focus]').forEach(x=>x.removeAttribute('data-guide-focus'));arguments[0].setAttribute('data-guide-focus','1');",[{ek:e}])
-              return '[data-guide-focus="1"]'
-          def capture_text(name,tag,phrase,scope="body",exact=False):
-              sel=mark_text(tag,phrase,scope,exact);capture(name,sel,expected=phrase)
-          def click_text(tag,phrase,scope="body",exact=False):
-              click(mark_text(tag,phrase,scope,exact))
-          def fill(selector,value):
-              e=element(selector)
-              js("const el=arguments[0]; const value=arguments[1]; const proto=el.tagName==='SELECT'?HTMLSelectElement.prototype:el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto,'value').set.call(el,value);el.dispatchEvent(new Event(el.tagName==='SELECT'?'change':'input',{bubbles:true}));if(el.tagName!=='SELECT')el.dispatchEvent(new Event('change',{bubbles:true}));return true;",[{ek:e},value])
-              wait(lambda:js("return arguments[0].value===arguments[1];",[{ek:e},value]),"FIELD_VALUE",15)
-              time.sleep(.2)
-          def field(label,value,scope="body"):
-              selector=mark_text("label",label,scope)
-              fill(selector+" input:not([type=checkbox]),"+selector+" textarea,"+selector+" select",value)
-          def select_step(n):
-              fill('[data-testid="d11-document-step-select"]',str(n))
-              wait(lambda:js("return document.querySelector('[data-testid=d11-document-active-step]')?.dataset.stepIndex===arguments[0];",[str(n)]),"STEP",25)
-          def wait_enabled(selector,label,seconds=45):
-              wait(lambda:js("const e=document.querySelector(arguments[0]);return !!e&&!e.disabled&&e.getClientRects().length>0;",[selector]),label,seconds)
-          def new_session():
-              global sid
-              if sid:
-                  cmd("DELETE","");sid=None
-              result=call("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"],"prefs":{"layout.css.devPixelsPerPx":"1","intl.accept_languages":"ru-RU,ru","browser.shell.checkDefaultBrowser":False,"browser.startup.page":0,"browser.download.folderList":2,"browser.download.dir":str(download_dir),"browser.download.useDownloadDir":True,"browser.download.alwaysOpenPanel":False,"browser.helperApps.neverAsk.saveToDisk":"application/octet-stream,application/zip,application/x-zip-compressed,application/vnd.iwxa,application/x-iwxa,text/html,application/json,text/markdown,text/plain","browser.download.always_ask_before_handling_new_types":False,"dom.disable_open_during_load":False}}}}})
-              sid=result["sessionId"]
-              cmd("POST","/window/rect",{"width":1440,"height":1000,"x":0,"y":0})
-          def go(path):cmd("POST","/url",{"url":base+path})
-          def setup_storage():
-              go("/workspace/#/domain")
-              wait(lambda:js("return !!document.querySelector('[data-testid=d11-work-center]')&&!document.querySelector('[data-testid=d11-work-area][data-area-id=all]')?.disabled;"),"HOST",150)
-              storage='[data-testid="d11-storage-settings"]'
-              wait(lambda:js("return !!document.querySelector(arguments[0]);",[storage]),"STORAGE")
-              if not js("return document.querySelector(arguments[0]).open;",[storage]):click(storage+" > summary")
-              create='[data-testid="d11-create-workspace"]'
-              wait_enabled(create,"CREATE_STORAGE",90)
-              click(create)
-              wait(lambda:js("return !!document.querySelector('[data-testid=d11-workspace-choice][aria-pressed=true]')&&!document.querySelector('[data-testid=d11-create-workspace]')?.disabled;"),"STORAGE_CREATED",90)
-              if js("return document.querySelector(arguments[0]).open;",[storage]):click(storage+" > summary")
-          def review_transfer(prefix):
-              click_text("button","Сохранить результат",exact=True)
-              wait(lambda:js("return !!document.querySelector('[role=dialog]');"),"EXPORT_DIALOG")
-              capture_text(prefix+"-preview","h2","Сохранение результата Advice Logistics","[role=dialog]")
-              approval=mark_text("label","Я проверил(а) результат","[role=dialog]")
-              click(approval+" input[type=checkbox]")
-              capture(prefix+"-permission",approval,expected="Я проверил(а) результат")
-              wait_enabled('[data-testid="d11-same-tab-transfer"]',"TRANSFER_AVAILABLE",60)
-              click('[data-testid="d11-same-tab-transfer"]')
-              wait(lambda:js("return !!document.querySelector('[data-testid=d11-review-before-save]');"),"HOST_REVIEW",150)
-              wait(lambda:js("return !!document.querySelector('[data-testid=d11-workspace-choice]');"),"HOST_STORAGE_LIST",60)
-              if not js("return !!document.querySelector('[data-testid=d11-workspace-choice][aria-pressed=true]');"):click('[data-testid="d11-workspace-choice"]')
-              wait(lambda:js("return !!document.querySelector('[data-testid=d11-workspace-choice][aria-pressed=true]');"),"HOST_FOCUS",60)
-          def approve_save(prefix=None):
-              sel=mark_text("label","Я проверил(а) данные и разрешаю",'[data-testid="d11-review-before-save"]')
-              click(sel+" input[type=checkbox]")
-              if prefix: capture(prefix+"-approval",sel,expected="Я проверил(а) данные")
-              wait_enabled('[data-testid="d11-save-proposal"]',"SAVE_AVAILABLE",90)
-              if prefix: capture(prefix+"-save",'[data-testid="d11-save-proposal"]',expected="Сохранить результат")
-              click('[data-testid="d11-save-proposal"]')
-              wait(lambda:js("return !document.querySelector('[data-testid=d11-review-before-save]')&&!!document.querySelector('[data-testid=d11-opened-result]');"),"SAVED",90)
-          def project_guide():
-              new_session();setup_storage();area("professional")
-              capture("04-01-start",'[data-testid="d11-new-project-entry"]',expected="Подготовить первый документ проекта")
-              click('[data-testid="d11-new-project-from-brief"]')
-              wait(lambda:js("return location.pathname.includes('project-brief-generator')&&document.querySelector('[data-testid=d11-document-editor-header]')?.dataset.editorReady==='true';"),"BRIEF",90)
-              active='[data-testid="d11-document-active-step"]'
-              for name,val in [("Организация","Складская служба Север"),("Отрасль","Оптовая торговля"),("Подразделение","Распределительный склад"),("Город / регион","Северо-Западный регион")]:
-                  field(name,val,active)
-              select_step(1)
-              click_text("label","логистический аудит",active,True)
-              field("Основная формулировка задачи одним предложением","Сократить ожидание машин у погрузочных постов",active)
-              field("Что стало причиной обращения","Отгрузки скапливаются к концу смены",active)
-              field("На какой стадии находится задача","внутренняя проблема уже зафиксирована",active)
-              capture_text("04-02-task","label","Основная формулировка задачи одним предложением",active)
-              select_step(2)
-              for name,val in [("Контур","Склад и отгрузка"),("Масштаб","склад"),("Подразделений / филиалов","1"),("География","Северо-Западный регион")]:field(name,val,active)
-              select_step(3)
-              for name,val in [("Основная проблема","Очередь транспорта на погрузке"),("Как проявляется","Машины ожидают освобождения поста"),("Последствия сейчас","Удлиняется время рейса"),("Какое решение нужно принять по итогам проекта","Согласовать рабочий график постов")]:field(name,val,active)
-              capture_text("04-03-problem","label","Основная проблема",active)
-              select_step(7)
-              click_text("label","аналитический отчет",active,True)
-              field("Какое решение должно быть принято по итогам","Согласовать план погрузки и график машин",active)
-              field("Уровень детализации","предпроектный",active)
-              wait(lambda:js("return !!document.querySelector('#tool-result');"),"BRIEF_RESULT",45)
-              review_transfer("04-04-transfer")
-              fill('[data-testid="d11-project-founding-choice"]',"new-project")
-              field("Название нового проекта","Организация складской отгрузки",'[data-testid="d11-project-founding"]')
-              capture("04-05-founding",'[data-testid="d11-project-founding"]',expected="Название нового проекта")
-              approve_save()
-              wait_enabled('[data-testid="d11-selected-project-rename"]',"PROJECT_CATALOG",90)
-              capture("04-06-created",'[data-testid="d11-work-project"]',"label","Организация складской отгрузки")
-              click('[data-testid="d11-selected-project-rename"]')
-              wait(lambda:js("return !!document.querySelector('[data-testid=d11-project-rename-review]');"),"RENAME")
-              fill('[data-testid="d11-project-rename-name"]',"Складская отгрузка и график постов")
-              capture("04-07-rename",'[data-testid="d11-project-rename-review"]',expected="Новое название проекта")
-              approve_save()
-              pause='[data-testid="d11-project-state-change"][data-target-state="paused"]'
-              wait_enabled(pause,"PROJECT_STATE",90)
-              capture("04-08-state",'[data-testid="d11-project-state-actions"]',expected="Отложить работы")
-              click(pause)
-              wait(lambda:js("return !!document.querySelector('[data-testid=d11-project-state-review]');"),"STATE_REVIEW")
-              capture("04-09-state-review",'[data-testid="d11-project-state-review"]',expected="Логистические работы отложены")
-              approve_save()
-              wait(lambda:js("return document.querySelector('[data-testid=d11-selected-project-state]')?.dataset.projectState==='paused';"),"PAUSED",90)
-              capture("04-10-paused",'[data-testid="d11-selected-project-state"]',expected="Логистические работы отложены")
-              print("D11_GUIDE_JOURNEY=04 PASS actual created renamed paused project",flush=True)
-          def warehouse_input_guide():
-              new_session();setup_storage();go("/tools/warehouse-peak-shifts/")
-              wait_enabled('[data-testid="d11-warehouse-start-own"]',"WAREHOUSE_START",90)
-              capture("05-01-start",'[data-testid="d11-warehouse-start-own"]',expected="Ввести свои данные")
-              click('[data-testid="d11-warehouse-start-own"]')
-              editor='[data-testid="d11-warehouse-own-editor"]'
-              wait(lambda:js("return !!document.querySelector(arguments[0]);",[editor]),"WAREHOUSE_EDITOR")
-              field("Название расчёта","Смена 7 декабря",editor)
-              click_text("summary","Рабочий календарь",editor)
-              click('[aria-label="Рабочий календарь: добавить запись"]')
-              field("Рабочая дата","2026-12-07",editor)
-              capture_text("05-02-calendar","summary","Рабочий календарь (1)",editor)
-              capture_text("05-03-date","label","Рабочая дата",editor)
-              click('[data-testid="d11-warehouse-calculate"]')
-              wait(lambda:js("return [...document.querySelectorAll('[role=alert]')].some(e=>e.textContent.includes('Расчёт заблокирован'));"),"INCOMPLETE_VALIDATION",45)
-              capture_text("05-04-validation","p","Расчёт заблокирован")
-              cmd("POST","/refresh",{})
-              wait(lambda:js("return !!document.querySelector('[data-testid=d11-warehouse-own-editor]')&&[...document.querySelectorAll('input')].some(e=>e.value==='Смена 7 декабря');"),"DRAFT_RESTORED",90)
-              capture_text("05-05-restored","label","Название расчёта",editor)
-              click_text("button","Начать заново",exact=True)
-              cmd("POST","/alert/accept",{})
-              wait_enabled('[data-testid="d11-warehouse-start-own"]',"RESET",60)
-              click_text("summary","Загрузить ранее подготовленные исходные данные")
-              capture_text("05-06-import","label","Файл исходных данных")
-              day="2026-12-07"
-              fixture={"id":"Складская смена 7 декабря","days":[day],"decisionDay":day,"reportDay":day,"orders":[{"id":"З-701","day":day,"promisedDay":day,"customerId":"Точка-1","zone":0,"xKm":3,"yKm":4,"weightKg":30,"volumeM3":0.18,"serviceMinutes":10,"windowStart":540,"windowEnd":960,"declaredValueRub":2400,"lines":[{"skuId":"SKU-21","units":12}]}],"skus":[{"skuId":"SKU-21","name":"Упаковочные материалы","openingUnits":36,"unitWeightKg":2.5,"unitVolumeM3":0.015}],"receipts":[],"roster":[{"id":"СМ-7","day":day,"label":"Основная смена","kind":"regular","startMinute":480,"endMinute":1020,"plannedPickers":2,"observedPickers":2,"recoveryPickers":2,"hourlyRub":450,"attendanceRef":"График-7","approvalRef":None}],"fleet":[{"id":"А-21","kind":"owned","zone":0,"capacityKg":500,"capacityM3":5,"shiftStart":480,"shiftEnd":1020,"kmRateRub":18,"hourRateRub":250,"activationRub":0}],"fleetUnavailable":[],"warehouse":{"bays":1,"loadMinutes":20,"dailyOrderCapacity":20,"pickers":1,"pickMinutesPerOrder":10,"pickingStartMinute":0,"pickingEndMinute":1440,"turnaroundMinutes":15,"maxRunsPerVehicle":1,"maxStopsPerTrip":10},"road":{"gridDetourFactor":1.1,"avgKmHour":40},"fuelMultiplier":1,"operation":{"trafficPercent":100,"dockDelayMinutes":0,"extraServiceMinutes":0,"latePenaltyRub":0,"rejectOutOfWindow":False,"customerRefusalOrderIds":[]},"policy":{"facilityDailyRub":500,"lateDispatchPenaltyRub":200,"unresolvedRiskRub":300}}
-              path=root/"d11-guide-own-warehouse.json"
-              path.write_text(json.dumps(fixture,ensure_ascii=False),encoding="utf-8")
-              file=element('input[type=file][accept=".json,application/json"]')
-              cmd("POST","/element/"+file+"/value",{"text":str(path)})
-              wait(lambda:js("return !!document.querySelector(arguments[0])&&[...document.querySelectorAll('input')].some(e=>e.value==='Складская смена 7 декабря');",[editor]),"IMPORT_ACCEPTED",90)
-              click_text("summary","Товары и начальные остатки (1)",editor)
-              capture_text("05-07-imported-sku","label","Артикул",editor)
-              print("D11_GUIDE_JOURNEY=05 PASS own entry incomplete validation restored draft actual JSON import",flush=True)
-          def warehouse_save_guide():
-              capture("06-01-calculate",'[data-testid="d11-warehouse-calculate"]',expected="Рассчитать складские смены")
-              click('[data-testid="d11-warehouse-calculate"]')
-              summary='[data-d11-assistant-shift-result]'
-              wait(lambda:js("return !!document.querySelector(arguments[0])&&!![...document.querySelectorAll('button')].find(e=>e.textContent.trim()==='Сохранить результат'&&!e.disabled);",[summary]),"CALC_RESULT",90)
-              capture("06-02-result",summary+" > div.grid",expected="Выполнено за период")
-              capture("06-03-no-future",'[data-testid="d11-warehouse-no-future-days"]',expected="После даты решения нет рабочих дней")
-              capture("06-04-comparison",mark_text("h3","Сопоставление планов и факта",summary),"div","Сопоставление планов и факта")
-              review_transfer("06-05-transfer")
-              capture_text("06-06-review","label","Название предложения",'[data-testid="d11-review-before-save"]')
-              approve_save("06-07-confirm")
-              capture("06-08-saved",'[data-testid="d11-opened-result"] > p:nth-of-type(2)',expected="Редакция 1")
-              print("D11_GUIDE_JOURNEY=06 PASS actual calculate transfer approval and saved result",flush=True)
-          def capture_label(name,selector,expected=""):
-              capture(name,selector,"label",expected)
-          def check(selector,value=True):
-              e=element(selector)
-              if bool(js("return arguments[0].checked;",[{ek:e}]))!=value:click(selector)
-              wait(lambda:js("return !!document.querySelector(arguments[0])&&document.querySelector(arguments[0]).checked===arguments[1];",[selector,value]),"CHECKED",20)
-          def read_saved():
-              sel='[data-testid="d11-opened-result"]'
-              wait(lambda:js("return !!document.querySelector(arguments[0]);",[sel]),"READ_SAVED",90)
-              return js("const x=document.querySelector(arguments[0]);return {workspace:x.dataset.t2WorkspaceId,object:x.dataset.t2ObjectId};",[sel])
-          def seed_warehouse():
-              warehouse_input_guide();warehouse_save_guide()
-              return read_saved()
-          def saved_work_guide():
-              original=seed_warehouse()
-              if not original["workspace"] or not original["object"]:raise RuntimeError("D11_GUIDE_SAVED_ID")
-              button='[data-testid="d11-work-show-results"]'
-              if not js("return document.querySelector('details.d11-saved-works')?.open;"):click('details.d11-saved-works > summary')
-              capture("07-01-list",'details.d11-saved-works > summary',expected="Сохранённые работы")
-              search='[data-testid="d11-result-search"]'
-              wait_enabled(search,"SEARCH",90)
-              click('[data-testid="d11-work-kind"][data-work-kind="own"]')
-              fill(search,"Складская смена 7 декабря")
-              capture_label("07-02-search",search,"Найти проект")
-              capture_label("07-03-direction",'[data-testid="d11-result-family-filter"]',"Направление")
-              record='[data-testid="d11-saved-proposal"][data-t2-object-id="'+original["object"]+'"]'
-              wait_enabled(record,"FOUND_RECORD",60)
-              capture("07-04-found",record,expected="Редакция 1")
-              click(record)
-              wait(lambda:read_saved()==original,"OPEN_SAME",60)
-              actions='[data-testid="d11-opened-primary-actions"]'
-              capture("07-05-actions",actions,expected="Продолжить расчёт")
-              click_text("button","Исправить текст",actions,True)
-              review='[data-testid="d11-review-before-save"]'
-              wait(lambda:js("return !!document.querySelector(arguments[0]);",[review]),"EDIT_REVIEW",60)
-              field("Название предложения","Складская смена 7 декабря: проверенная редакция",review)
-              capture_text("07-06-edited","label","Название предложения",review)
-              sel=mark_text("label","Я проверил(а) данные и разрешаю",review)
-              click(sel+" input[type=checkbox]")
-              wait_enabled('[data-testid="d11-save-proposal"]',"REVISION_SAVE",90)
-              capture("07-07-save-revision",'[data-testid="d11-save-proposal"]',expected="Сохранить исправленную редакцию")
-              click('[data-testid="d11-save-proposal"]')
-              wait(lambda:js("return !document.querySelector('[data-testid=d11-review-before-save]')&&document.querySelector('[data-testid=d11-opened-result] > p:nth-of-type(2)')?.textContent.includes('Редакция 2');"),"REVISION_TWO",90)
-              if read_saved()!=original:raise RuntimeError("D11_GUIDE_REVISION_CHANGED_ID")
-              history='[aria-label="История редакций"]'
-              wait(lambda:js("const e=document.querySelector(arguments[0]);return e&&e.innerText.includes('Редакция 1')&&e.innerText.includes('Редакция 2');",[history]),"HISTORY_TWO",90)
-              capture("07-08-history",history,expected="Редакция 2")
-              old_handle=cmd("GET","/window")
-              old_handles=cmd("GET","/window/handles")
-              click_text("button","Продолжить расчёт",actions,True)
-              cmd("POST","/alert/accept",{})
-              handle=wait(lambda:next((v for v in cmd("GET","/window/handles") if v not in old_handles),None),"RESUMED_WINDOW",60)
-              cmd("POST","/window",{"handle":handle})
-              editor='[data-testid="d11-warehouse-own-editor"]'
-              wait(lambda:js("return !!document.querySelector(arguments[0])&&[...document.querySelectorAll('input')].some(e=>e.value==='Складская смена 7 декабря');",[editor]),"RESUMED_DATA",90)
-              capture_text("07-09-resumed","label","Название расчёта",editor)
-              cmd("DELETE","/window")
-              cmd("POST","/window",{"handle":old_handle})
-              print("D11_GUIDE_JOURNEY=07 PASS search actual same-id revision 2 history and resumed source",flush=True)
-          def download_file(selector,ext,expected_name=None):
-              before=set(p.name for p in download_dir.iterdir())
-              click(selector)
-              def actual():
-                  return next((p for p in download_dir.iterdir() if p.is_file() and p.name not in before and p.name.endswith(ext) and (expected_name is None or p.name==expected_name) and p.stat().st_size>0),None)
-              file=wait(actual,"DOWNLOAD_"+ext.replace(".",""),90)
-              wait(lambda:not any(p.name.endswith(".part") for p in download_dir.iterdir()),"DOWNLOAD_COMPLETE",90)
-              return file
-          def exports_guide():
-              new_session()
-              go("/tools/project-brief-generator/")
-              wait(lambda:js("return document.querySelector('[data-testid=d11-document-editor-header]')?.dataset.editorReady==='true';"),"BRIEF_EXPORT",90)
-              active='[data-testid="d11-document-active-step"]'
-              for name,val in [("Организация","Складская служба Север"),("Отрасль","Оптовая торговля"),("Подразделение","Распределительный склад"),("Город / регион","Северо-Западный регион")]:field(name,val,active)
-              select_step(1)
-              click_text("label","логистический аудит",active,True)
-              field("Основная формулировка задачи одним предложением","Сократить ожидание машин у погрузочных постов",active)
-              field("Что стало причиной обращения","Отгрузки скапливаются к концу смены",active)
-              field("На какой стадии находится задача","внутренняя проблема уже зафиксирована",active)
-              select_step(2)
-              for name,val in [("Контур","Склад и отгрузка"),("Масштаб","склад"),("Подразделений / филиалов","1"),("География","Северо-Западный регион")]:field(name,val,active)
-              select_step(3)
-              for name,val in [("Основная проблема","Очередь транспорта на погрузке"),("Как проявляется","Машины ожидают освобождения поста"),("Последствия сейчас","Удлиняется время рейса"),("Какое решение нужно принять по итогам проекта","Согласовать рабочий график постов")]:field(name,val,active)
-              select_step(7)
-              click_text("label","аналитический отчет",active,True)
-              field("Какое решение должно быть принято по итогам","Согласовать план погрузки и график машин",active)
-              field("Уровень детализации","предпроектный",active)
-              wait(lambda:js("return !!document.querySelector('#tool-result');"),"EXPORT_RESULT",45)
-              capture("08-01-result","#tool-result > div:first-child",expected="Скачать .md")
-              scope='#tool-result > div:first-child'
-              copy=mark_text("button","Скопировать результат",scope,True)
-              capture("08-02-copy",copy,expected="Скопировать результат")
-              click(copy)
-              copy_ok=wait(lambda:js("return [...document.querySelectorAll('#tool-result > div:first-child button')].some(e=>e.textContent.trim()==='Скопировано');"),"COPY",8)
-              if not copy_ok:raise RuntimeError("D11_GUIDE_COPY_UNCONFIRMED")
-              for id,label,ext in [("08-03-markdown","Скачать .md",".md"),("08-04-html","Скачать .html (открывается в Word)",".html"),("08-05-json","Скачать .json",".json")]:
-                  sel=mark_text("button",label,scope,True)
-                  capture(id,sel,expected=label)
-                  file=download_file(sel,ext)
-                  txt=file.read_text(encoding="utf-8")
-                  if ext==".json":
-                      obj=json.loads(txt)
-                      if obj.get("tool")!="project-brief-generator" or obj.get("data",{}).get("organization",{}).get("org")!="Складская служба Север":raise RuntimeError("D11_GUIDE_EXPORT_JSON")
-                  elif "Складская служба Север" not in txt:raise RuntimeError("D11_GUIDE_EXPORT_CONTENT")
-              capture_text("08-06-print","button","Печать / PDF",scope,True)
-              print("D11_GUIDE_JOURNEY=08 PASS copy acknowledgement and three actual downloaded document files; print control only",flush=True)
-          def archive_guide():
-              original=seed_warehouse()
-              go("/workspace/exchange/#/home")
-              exp='[data-testid="export-view"]'
-              wait(lambda:js("return !!document.querySelector(arguments[0]);",[exp]),"EXPORT_VIEW",90)
-              scope=exp+" fieldset:first-of-type"
-              wait(lambda:js("return [...document.querySelectorAll(arguments[0]+' label')].some(e=>e.querySelector('span')?.textContent.trim()===arguments[1]);",[scope,original["workspace"]]),"EXPORT_SCOPE",90)
-              labels=js("return [...document.querySelectorAll(arguments[0]+' label')].map(e=>({ref:e.querySelector('span')?.textContent.trim(),checked:e.querySelector('input')?.checked}));",[scope])
-              for i,row in enumerate(labels):
-                  check(scope+" label:nth-of-type("+str(i+1)+") input",row["ref"]==original["workspace"])
-              capture("09-01-scope",scope,expected="Рабочие области")
-              for option in ["include_history","include_assets","include_relations","include_schemas"]:check('[data-testid="export-'+option+'"]')
-              capture("09-02-options",exp+" fieldset:nth-of-type(2)",expected="История событий")
-              wait_enabled('[data-testid="export-preview"]',"ARCHIVE_PREVIEW",45)
-              click('[data-testid="export-preview"]')
-              wait(lambda:js("return !!document.querySelector('[data-testid=export-preview-result]');"),"EXPORT_PREVIEW_RESULT",90)
-              counts=js("return [...document.querySelectorAll('[data-testid=export-preview-result] dd')].map(e=>e.textContent.trim());")
-              if int(counts[0])!=1 or int(counts[1])<1:raise RuntimeError("D11_GUIDE_ARCHIVE_COUNTS")
-              capture("09-03-preview",'[data-testid="export-preview-result"]',expected="Предпросмотр")
-              check('[data-testid="export-ack-sensitive"]')
-              capture_label("09-04-sensitive",'[data-testid="export-ack-sensitive"]',"архив .iwxa не зашифрован")
-              wait_enabled('[data-testid="export-package"]',"PACKAGE",60)
-              click('[data-testid="export-package"]')
-              wait(lambda:js("return !!document.querySelector('[data-testid=export-artifact]');"),"ARTIFACT",90)
-              name=js("return document.querySelector('#iwxa-exchange-archive-filename').textContent.trim();")
-              digest=js("return document.querySelector('[data-testid=export-artifact-digest]').textContent.trim();")
-              expected=int("".join(c for c in js("return document.querySelectorAll('[data-testid=export-artifact] dd')[1].textContent;") if c.isdigit()))
-              if not name.endswith(".iwxa") or len(digest)!=64 or expected<=200:raise RuntimeError("D11_GUIDE_ARCHIVE_META")
-              capture("09-05-archive",'[data-testid="export-artifact"]',expected="Архив")
-              wait_enabled('[data-testid="export-download"]',"ARCHIVE_DOWNLOAD",60)
-              file=download_file('[data-testid="export-download"]',".iwxa",name)
-              if file.stat().st_size!=expected:raise RuntimeError("D11_GUIDE_ARCHIVE_SIZE")
-              check('[data-testid="export-confirm-saved-file"]')
-              capture_label("09-06-saved-file",'[data-testid="export-confirm-saved-file"]',"действительно сохранён")
-              wait_enabled('[data-testid="export-confirm"]',"ARCHIVE_CONFIRM",60)
-              click('[data-testid="export-confirm"]')
-              wait(lambda:js("return document.querySelector('[data-testid=export-receipt]')?.innerText.includes(arguments[0]);",[digest]),"EXPORT_RECEIPT",90)
-              capture_text("09-07-export-receipt","h4","Сохранение архива подтверждено вами",'[data-testid="export-receipt"]')
-              click('[data-testid="packages-tab-import"]')
-              wait_enabled('[data-testid="import-file"]',"IMPORT_FILE",60)
-              capture("09-08-import-file",'[data-testid="import-file"]')
-              el=element('[data-testid="import-file"]')
-              cmd("POST","/element/"+el+"/value",{"text":str(file)})
-              wait(lambda:js("return document.querySelector('[data-testid=import-preview]')?.innerText.includes(arguments[0]);",[digest]),"IMPORT_PREVIEW",90)
-              capture("09-09-import-counts",'[data-testid="import-preview"] > dl',expected="Объектов")
-              fill('[data-testid="import-mode"]',"new-workspace")
-              mapped="ws-"+str(uuid.uuid4())
-              wait(lambda:js("return !!document.querySelector('[data-testid=import-ws-map] input');"),"IMPORT_MAP",45)
-              fill('[data-testid="import-ws-map"] input',mapped)
-              capture("09-10-mode",'[data-testid="import-mode"]',"fieldset",expected="Режим импорта")
-              capture("09-11-map",'[data-testid="import-ws-map"]',expected="Новые workspace_id")
-              for option in ["include_history","include_assets","include_relations","include_schemas"]:
-                  selector='[data-testid="import-'+option+'"]'
-                  if js("return !!document.querySelector(arguments[0]);",[selector]):check(selector)
-              wait_enabled('[data-testid="import-commit"]',"IMPORT_COMMIT",60)
-              click('[data-testid="import-commit"]')
-              wait(lambda:js("return !!document.querySelector('[data-testid=import-receipt]')&&!document.querySelector('[data-testid=import-incomplete-notice]');"),"IMPORT_RECEIPT",120)
-              vals=js("return [...document.querySelectorAll('[data-testid=import-receipt] dd')].map(e=>e.textContent.trim());")
-              if vals[4]!=digest or int(vals[5])<1:raise RuntimeError("D11_GUIDE_IMPORT_MISMATCH")
-              capture("09-12-receipt",'[data-testid="import-receipt"]',expected="Объектов создано")
-              go("/workspace/#/domain")
-              storage='[data-testid="d11-storage-settings"]'
-              wait(lambda:js("return !!document.querySelector(arguments[0]);",[storage]),"IMPORT_DOMAIN",90)
-              if not js("return document.querySelector(arguments[0]).open;",[storage]):click(storage+" > summary")
-              target='[data-testid="d11-workspace-choice"][data-t2-workspace-id="'+mapped+'"]'
-              wait_enabled(target,"IMPORTED_WORKSPACE",90)
-              click(target)
-              wait(lambda:js("return document.querySelector(arguments[0])?.getAttribute('aria-pressed')==='true';",[target]),"IMPORTED_FOCUS",90)
-              if not js("return document.querySelector('details.d11-saved-works')?.open;"):click('details.d11-saved-works > summary')
-              record='[data-testid="d11-saved-proposal"]'
-              wait_enabled(record,"IMPORTED_RESULT",90)
-              click(record)
-              result=read_saved()
-              if result["workspace"]!=mapped:raise RuntimeError("D11_GUIDE_IMPORTED_READBACK")
-              capture("09-13-imported",'[data-testid="d11-opened-result"] > p:nth-of-type(2)',expected="Редакция")
-              print("D11_GUIDE_JOURNEY=09 PASS genuine archive download confirmation new-workspace import and readback",flush=True)
-          completed=[]
-          try:
-              wait(lambda:call("GET","/status")["ready"],"DRIVER")
-              for gid,func in [("07",saved_work_guide),("08",exports_guide),("09",archive_guide)]:
-                  try:
-                      func();completed.append(gid)
-                  except Exception as err:
-                      print("D11_GUIDE_GROUP_FAIL="+gid+" "+(str(err) if str(err).startswith("D11_GUIDE_") else type(err).__name__),flush=True)
-              captures=[c for c in captures if c["id"].split("-")[0] in completed]
-              if not completed:raise RuntimeError("D11_GUIDE_NO_COMPLETED_GROUPS")
-              payload=json.dumps({"format":"D11_GUIDE_CAPTURE/1","revision":"01675e430026141d0f72ad0fb433dcec91a0c8c7","browser":"Firefox","viewport":[1440,1000],"completed":completed,"images":captures},separators=(",",":"),ensure_ascii=True).encode()
-              key=os.urandom(32);iv=b"\0"*8+os.urandom(8)
-              wrapped=subprocess.run(["openssl","pkeyutl","-encrypt","-pubin","-inkey",str(root/"d11-guide-public.pem"),"-pkeyopt","rsa_padding_mode:pkcs1"],input=key+iv,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True).stdout
-              cipher=subprocess.run(["openssl","enc","-chacha20","-K",key.hex(),"-iv",iv.hex()],input=payload,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True).stdout
-              coded=base64.b64encode(cipher).decode();chunks=[coded[i:i+3000] for i in range(0,len(coded),3000)]
-              print("D11_GUIDE_WRAPPED="+base64.b64encode(wrapped).decode(),flush=True)
-              print("D11_GUIDE_PAYLOAD_SHA256="+hashlib.sha256(payload).hexdigest(),flush=True)
-              for i,c in enumerate(chunks):print("D11_GUIDE_CIPHER="+str(i)+":"+c,flush=True)
-              print("D11_GUIDE_CIPHER_CHUNKS="+str(len(chunks)),flush=True)
-              print("D11_GUIDE_CAPTURE=PASS "+str(len(captures))+" images; guides "+",".join(completed),flush=True)
-          finally:
-              if sid:
-                  try:cmd("DELETE","")
-                  except Exception:pass
-              proc.terminate()
-              try:proc.wait(timeout=5)
-              except Exception:proc.kill()
-              log.close()
-          PY
-          if ! python "$RUNNER_TEMP/d11-guide-capture.py" > "$RUNNER_TEMP/d11-guide-output.log" 2>&1; then
-            grep -E '^D11_GUIDE_(CROP|CROP_MEASURE)=' "$RUNNER_TEMP/d11-guide-output.log" || true
-            grep -oE 'D11_GUIDE_[A-Z_]+[A-Za-z0-9_-]*' "$RUNNER_TEMP/d11-guide-output.log" | sort -u || true
+          status=0
+          python handoff/d11-guide-capture-07-12.py > "$RUNNER_TEMP/d11-guide-output.log" 2>&1 || status=$?
+          sed -nE 's/^(D11_GUIDE_JOURNEY=[0-9]{2} PASS).*$/\1/p' "$RUNNER_TEMP/d11-guide-output.log"
+          grep -E '^D11_GUIDE_GROUP_FAIL=[0-9]{2} [A-Za-z0-9_]+$' "$RUNNER_TEMP/d11-guide-output.log" || true
+          if [ "$status" -ne 0 ]; then
             echo D11_GUIDE_CAPTURE=FAIL
+            exit "$status"
+          fi
+          grep -E '^D11_GUIDE_CAPTURE=PASS [0-9]+ images; guides [0-9,]+$' "$RUNNER_TEMP/d11-guide-output.log"
+      - name: Validate only expected private output before delivery
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY' > "$RUNNER_TEMP/d11-guide-delivery-validation.log" 2>&1 || { echo D11_GUIDE_DELIVERY_VALIDATION=FAIL; exit 1; }
+          import os,json,hashlib,struct,re,pathlib
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"d11-guide-private-output"
+          m=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
+          groups={"07","08","09","10","11","12"}
+          completed=set(m["completed"])
+          assert m["format"]=="D11_GUIDE_PRIVATE_CAPTURE/1"
+          assert m["revision"]=="f633c42465f02eb5a52ed5eafe35675fd04ddfe3"
+          assert m["runId"]==int(os.environ["GITHUB_RUN_ID"])
+          assert m["attempt"]==int(os.environ.get("GITHUB_RUN_ATTEMPT","1"))
+          assert m["browser"]=="Firefox"
+          assert completed and completed<=groups and len(completed)==len(m["completed"])
+          assert set(m["missing"])==groups-completed
+          expected=set()
+          for g in completed:
+              d=json.loads(pathlib.Path("handoff/D11_INSTRUCTION_"+g+"_DRAFT.json").read_text(encoding="utf-8"))
+              ids=[i for step in d["steps"] for i in step["imageIds"]]
+              assert len(ids)==len(set(ids)) and all(i.startswith(g+"-") for i in ids)
+              expected.update(i+".png" for i in ids)
+          assert {i["file"] for i in m["images"]}==expected
+          assert len(m["images"])==len(expected)
+          assert {p.name for p in root.iterdir()}==expected|{"manifest.json"}
+          assert all(p.is_file() and not p.is_symlink() for p in root.iterdir())
+          for i in m["images"]:
+              assert re.fullmatch(r"[0-9]{2}-[a-z0-9-]+\.png",i["file"])
+              assert i["file"]==i["id"]+".png"
+              data=(root/i["file"]).read_bytes()
+              assert data[:8]==b"\x89PNG\r\n\x1a\n"
+              assert len(data)==i["bytes"] and len(data)<=180000
+              assert hashlib.sha256(data).hexdigest()==i["sha256"]
+              assert struct.unpack(">II",data[16:24])==(i["width"],i["height"])
+          PY
+          echo D11_GUIDE_DELIVERY_VALIDATION=PASS
+      - name: Commit validated capture package only to exact private branch
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api repos/Faust-S/advice-logistics.ru --jq '.private == true and .permissions.push == true' 2>/dev/null | grep -qx true || { echo D11_PRIVATE_DESTINATION=UNAVAILABLE; exit 1; }
+          gh api repos/Faust-S/advice-logistics.ru/git/ref/heads/work/2026-12-06-d11-guides-capture-07-12-f633c424 --jq .object.sha 2>/dev/null | grep -qx f633c42465f02eb5a52ed5eafe35675fd04ddfe3 || { echo D11_PRIVATE_DESTINATION_LEASE=FAIL; exit 1; }
+          delivery="$RUNNER_TEMP/d11-guide-delivery"
+          out="$RUNNER_TEMP/d11-guide-private-output"
+          prefix="handoff/guide-captures/07-12"
+          git worktree add --detach "$delivery" f633c42465f02eb5a52ed5eafe35675fd04ddfe3 > "$RUNNER_TEMP/d11-guide-worktree.log" 2>&1
+          test ! -e "$delivery/$prefix"
+          mkdir -p "$delivery/$prefix"
+          cp -- "$out/"*.png "$out/manifest.json" "$delivery/$prefix/"
+          git -C "$delivery" add -- "$prefix/"
+          git -C "$delivery" diff --cached --name-only | grep -v '^handoff/guide-captures/07-12/' > "$RUNNER_TEMP/d11-guide-unexpected-paths" || true
+          test ! -s "$RUNNER_TEMP/d11-guide-unexpected-paths"
+          git -C "$delivery" -c user.name="D11 qualification" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "D11: private validated guide captures 07-12 [skip ci]" > "$RUNNER_TEMP/d11-guide-commit.log" 2>&1
+          test "$(git -C "$delivery" rev-parse HEAD^)" = "f633c42465f02eb5a52ed5eafe35675fd04ddfe3"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          if ! GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" GIT_CONFIG_KEY_1=credential.helper GIT_CONFIG_VALUE_1= git -C "$delivery" push https://github.com/Faust-S/advice-logistics.ru.git HEAD:refs/heads/work/2026-12-06-d11-guides-capture-07-12-f633c424 > "$RUNNER_TEMP/d11-guide-push.log" 2>&1; then
+            unset auth
+            echo D11_PRIVATE_DELIVERY=FAIL
             exit 1
           fi
-          grep -E '^D11_GUIDE_(CROP=|CROP_MEASURE=|JOURNEY=|GROUP_FAIL=|WRAPPED=|PAYLOAD_SHA256=|CIPHER=|CIPHER_CHUNKS=|CAPTURE=)' "$RUNNER_TEMP/d11-guide-output.log"
-      - name: Remove private inputs and diagnostics
+          unset auth
+          new_head="$(git -C "$delivery" rev-parse HEAD)"
+          test "$(gh api repos/Faust-S/advice-logistics.ru/git/ref/heads/work/2026-12-06-d11-guides-capture-07-12-f633c424 --jq .object.sha 2>/dev/null)" = "$new_head"
+          echo D11_PRIVATE_DELIVERY=PASS
+          python -c 'import os,json,pathlib; m=json.loads((pathlib.Path(os.environ["RUNNER_TEMP"])/"d11-guide-private-output"/"manifest.json").read_text()); print("D11_GUIDE_BATCH="+("COMPLETE" if not m["missing"] else "PARTIAL"))'
+      - name: Remove all private inputs and diagnostics
         if: always()
         shell: bash
         run: |
           rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t3" "$RUNNER_TEMP"/d11-* "$RUNNER_TEMP/platform-inputs.zip"
-      # No private sources, test logs, generated site, screenshots or artifacts are published.
-
+      # Public logs contain only fixed status codes and counts. No public artifacts or site deployment.
