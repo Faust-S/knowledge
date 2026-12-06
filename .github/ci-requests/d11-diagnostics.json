@@ -1,0 +1,11 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "f041240c71623b18a46b276bdf0cb5743078038d",
+  "site": "0a96137b0bfdf91f1f8308fa0c6f073885b5ad39",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_GUIDE_02_HOST_CAPTURE",
+  "reason": "Repair typed instruction navigation, qualify existing guide, and capture only focused clean original Host interface elements for guide 02; no publication of site or plaintext images."
+}
