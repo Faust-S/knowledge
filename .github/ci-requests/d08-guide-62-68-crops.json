@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-62-68-crops",
+  "prepared_sha": "11ab9ae40369109f9cb999b6c2f1a232f53e4456",
+  "profile": "final-domain-plan-actual-strategy-recovery-guides",
+  "revisions": {
+    "site": "815ed4e6b04b3d9bb904ae9088a2454677120233"
+  }
+}
