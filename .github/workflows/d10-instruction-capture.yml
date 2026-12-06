@@ -1,7 +1,7 @@
-name: D10 instruction 03 color theme and preference persistence
+name: D10 instruction 04 catalog search and filters
 on:
   push:
-    branches: [ci/once/d10-instructions-theme-cbb1ee4e]
+    branches: [ci/once/d10-instructions-tool-search-04ab9fa8]
     paths: [.github/workflows/d10-instruction-capture.yml]
   workflow_dispatch:
 permissions:
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: cbb1ee4eba0010d7573ca69c95456e2d9cbf901d
+          ref: 04ab9fa8d6a6db58f29905d72c8a43ffb610fb82
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -52,12 +52,12 @@ jobs:
             grep -oE 'TS[0-9]{4}' "$RUNNER_TEMP/instruction-${gate//:/-}.log" | sort -u | head -20 || true
           done
           test "$failed" -eq 0
-          if node --test --test-name-pattern='theme|preference|palette|color|D10 site/T2' scripts/tests/d10-unified-ux.test.mjs scripts/tests/d10-t2-site-theme.test.mjs > "$RUNNER_TEMP/instruction-theme-tests.log" 2>&1; then
-            echo "INSTRUCTION_THEME_TESTS=PASS"
-            grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/instruction-theme-tests.log" || true
+          if node --test --test-name-pattern='catalog|situations reuse' scripts/tests/d10-unified-ux.test.mjs > "$RUNNER_TEMP/instruction-catalog-tests.log" 2>&1; then
+            echo "INSTRUCTION_CATALOG_TESTS=PASS"
+            grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/instruction-catalog-tests.log" || true
           else
-            grep -E '^not ok [0-9]+ ' "$RUNNER_TEMP/instruction-theme-tests.log" | sed -E 's/^not ok ([0-9]+) .*/INSTRUCTION_FAILED_THEME_ORDINAL=\1/' | head -20 || true
-            echo "::error::INSTRUCTION_THEME_TESTS=FAIL"; exit 1
+            grep -E '^not ok [0-9]+ ' "$RUNNER_TEMP/instruction-catalog-tests.log" | sed -E 's/^not ok ([0-9]+) .*/INSTRUCTION_FAILED_CATALOG_ORDINAL=\1/' | head -20 || true
+            echo "::error::INSTRUCTION_CATALOG_TESTS=FAIL"; exit 1
           fi
       - name: Capture exact rendered public elements in native Firefox
         working-directory: site
@@ -85,7 +85,7 @@ jobs:
             sleep 2
           done
           test "$ready" -eq 1 || { echo "::error::INSTRUCTION_LOCAL_SITE_START=FAIL"; exit 1; }
-          if python3 scripts/capture-instruction-fragments.py --origin http://127.0.0.1:4175 --spec scripts/instruction-captures/theme.json --output "$RUNNER_TEMP/third-guide-crops" --revision cbb1ee4eba0010d7573ca69c95456e2d9cbf901d > "$RUNNER_TEMP/instruction-capture.log" 2>&1; then
+          if python3 scripts/capture-instruction-fragments.py --origin http://127.0.0.1:4175 --spec scripts/instruction-captures/tool-search.json --output "$RUNNER_TEMP/fourth-guide-crops" --revision 04ab9fa8d6a6db58f29905d72c8a43ffb610fb82 > "$RUNNER_TEMP/instruction-capture.log" 2>&1; then
             grep -E '^INSTRUCTION_(CROP|SCENARIO|CAPTURE_COUNT)=' "$RUNNER_TEMP/instruction-capture.log"
           else
             grep -oE 'INSTRUCTION_[A-Z_]+' "$RUNNER_TEMP/instruction-capture.log" | sort -u | head -15 || true
@@ -110,11 +110,11 @@ jobs:
           python3 - <<'PY'
           import os, pathlib, secrets, base64, hashlib, subprocess, json
           root=pathlib.Path(os.environ["RUNNER_TEMP"])
-          source=root/"third-guide-crops"
+          source=root/"fourth-guide-crops"
           key=secrets.token_bytes(32)
           wrapped=subprocess.run(["openssl","pkeyutl","-encrypt","-pubin","-inkey",str(root/"d10-shot-public.pem"),"-pkeyopt","rsa_padding_mode:oaep","-pkeyopt","rsa_oaep_md:sha256","-pkeyopt","rsa_mgf1_md:sha256"],input=key,capture_output=True,check=True).stdout
           print("D10_SHOT_KEY="+base64.b64encode(wrapped).decode())
-          names=["light-control.png","dark-control.png","dark-saved.png","light-saved.png","screenshots.json"]
+          names=["search.png","task.png","combined.png","no-numbers.png","situations.png","connections.png","reset.png","screenshots.json"]
           for name in names:
               raw=(source/name).read_bytes()
               iv=b"\x00"*8+secrets.token_bytes(8)
@@ -129,4 +129,4 @@ jobs:
         if: ${{ always() }}
         shell: bash
         run: |
-          rm -rf site "$RUNNER_TEMP/third-guide-crops" "$RUNNER_TEMP/d10-shot-public.pem" "$RUNNER_TEMP"/instruction-*.log "$RUNNER_TEMP/d10-instruction-install.log"
+          rm -rf site "$RUNNER_TEMP/fourth-guide-crops" "$RUNNER_TEMP/d10-shot-public.pem" "$RUNNER_TEMP"/instruction-*.log "$RUNNER_TEMP/d10-instruction-install.log"
