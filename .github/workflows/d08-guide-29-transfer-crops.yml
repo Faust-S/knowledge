@@ -1,0 +1,64 @@
+name: D08 standalone offer transfer documentation
+on:
+  push:
+    branches: ['ci/once/d08-guide-29-transfer-crops/**']
+    paths: ['.github/ci-requests/d08-guide-29-transfer-crops.json']
+permissions:
+  contents: read
+concurrency:
+  group: d08-guide-29-transfer-crops
+  cancel-in-progress: false
+jobs:
+  guide:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      CI: 'true'
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact one-time request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-guide-29-transfer-crops --profile standalone-offer-transfer-documentation --revision site=2cc8eaa43a1baf0c7f4fdd1ea3fb058b7bd35361
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops.ru
+          ref: '2cc8eaa43a1baf0c7f4fdd1ea3fb058b7bd35361'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Install locked dependencies
+        working-directory: site
+        run: |
+          test "$(git rev-parse HEAD)" = '2cc8eaa43a1baf0c7f4fdd1ea3fb058b7bd35361'
+          npm ci --no-audit --no-fund > "$RUNNER_TEMP/d08-guide-install.log" 2>&1 || { echo D08_GUIDE_INSTALL=FAIL; exit 1; }
+          echo D08_GUIDE_INSTALL=PASS
+      - name: Capture bounded fragments of public UI
+        working-directory: site
+        run: |
+          set -eu
+          export VITE_D08_T3=1
+          setsid npm run dev:ui > "$RUNNER_TEMP/d08-guide-vite.log" 2>&1 &
+          server=$!
+          trap 'kill -- -"$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 90); do if curl -fsS http://127.0.0.1:5173/ -o /dev/null 2>/dev/null; then break; fi; sleep 1; done
+          curl -fsS http://127.0.0.1:5173/ -o /dev/null
+          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium)"
+          cp "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-guide-29-transfer-crops.mjs" .d08-guide-check.mjs
+          node .d08-guide-check.mjs
+      - name: Remove private sources and logs
+        if: always()
+        run: |
+          for i in 1 2 3; do rm -rf "$GITHUB_WORKSPACE/site" && break; sleep 2; done
+          test ! -e "$GITHUB_WORKSPACE/site"
+          rm -f "$RUNNER_TEMP"/d08-guide-*.log
