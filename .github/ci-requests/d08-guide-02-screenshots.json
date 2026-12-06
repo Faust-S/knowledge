@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-02-screenshots",
+  "prepared_sha": "de01406a8edf770a5d8bc4734b44edc1e7f65013",
+  "profile": "navigation-theme-documentation",
+  "revisions": {
+    "site": "7efad7c0409931594c4a3eb627f3cd0023c1af1c"
+  }
+}
