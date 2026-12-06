@@ -1,0 +1,14 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "413dee74aac71573dadecf14e33a02f47845f670",
+  "site": "f633c42465f02eb5a52ed5eafe35675fd04ddfe3",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_GUIDES_07_12_PRIVATE_CAPTURE",
+  "destination": "work/2026-12-06-d11-guides-capture-07-12-f633c424",
+  "scriptBlob": "755034ba0816d69314dd4351d9ac0eaf84b3a6f9",
+  "priorQualified": 47682283588,
+  "reason": "Capture focused fragments in isolated temporary browser sessions and deliver only validated images and an inventory to the exact pre-created private branch. No deployment."
+}
