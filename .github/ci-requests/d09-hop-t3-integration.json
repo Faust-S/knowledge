@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "129e3d9e54e94005e06e466b348b813c60695ebd",
+  "profile": "hop-042-large-canvas-context-2026-12-06",
+  "revisions": {
+    "site": "17247b71ecafb79a78ee2498d361433a91f8d523",
+    "subject": "90fd2c0f4b62fc0dd732f77e03bb9dedf72de61a",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
