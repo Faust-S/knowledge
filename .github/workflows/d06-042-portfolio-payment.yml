@@ -1,7 +1,7 @@
-name: d06-guides-07-12
+name: d06-guides-07-16
 on:
   push:
-    branches: ['ci/once/d06-guides-07-12/2026-12-06']
+    branches: ['ci/once/d06-guides-07-16/2026-12-06']
     paths: ['.github/workflows/d06-042-portfolio-payment.yml']
 permissions:
   contents: read
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      SITE: dd92e5e74f20d0a1b11af33b685ad2624fbbb15a
+      SITE: eab614f475cfc475a4620e5036c040e6ad57e1d0
       DOMAIN: a07b0ba5669ecd6752310c85c039693e01de926f
       MODEL: b64524fc99804cfb850deeb165d9276888d87894
       FUNDING: 545c82532e3dc37d81d7a12f75fe21a760bbb83e
@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: dd92e5e74f20d0a1b11af33b685ad2624fbbb15a
+          ref: eab614f475cfc475a4620e5036c040e6ad57e1d0
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
@@ -97,13 +97,13 @@ jobs:
           [[ "$("$executable" --version)" == *156.0.8078.4* ]]
           printf 'PLAYWRIGHT_CHROMIUM_EXECUTABLE=%s\nPUPPETEER_EXECUTABLE_PATH=%s\n' "$executable" "$executable" >> "$GITHUB_ENV"
           echo D06_042_PRERENDER_ENV=PASS
-      - name: Check all six published guides and exact source types
+      - name: Check all nine registered guides and exact source types
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
-          node --experimental-strip-types --test tests/userGuides.test.mjs tests/publicCatalogRoute.test.mjs > "$RUNNER_TEMP/d06-guide-tests.private.log" 2>&1 || { echo D06_GUIDE_01_06_TESTS=FAIL; exit 1; }
-          echo D06_GUIDE_01_06_TESTS=PASS
+          node --experimental-strip-types --test tests/userGuides.test.mjs tests/publicCatalogRoute.test.mjs > "$RUNNER_TEMP/d06-guide-tests.private.log" 2>&1 || { echo D06_GUIDE_9_TESTS=FAIL; exit 1; }
+          echo D06_GUIDE_9_TESTS=PASS
       - name: Render original public website for instruction illustrations
         working-directory: private/site
         shell: bash
@@ -121,16 +121,16 @@ jobs:
           host="$RUNNER_TEMP/d06-guide-host"
           stage HOST npm run --silent t3:prepare-host -- "$GITHUB_WORKSPACE/original-core/packages/t3-core" "$host" "$zip" "$GITHUB_WORKSPACE/private/assistant" https://127.0.0.1:8443
           stage DIST node --experimental-strip-types scripts/build-d06-t3-local-site.mjs "$host" "$zip"
-      - name: Verify six published pages and capture six independent decision and cost guides
+      - name: Verify nine published pages and capture seven independent guides
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
           export IWXA_T3_ORIGINAL_CORE="$GITHUB_WORKSPACE/original-core/packages/t3-core"
-          export D06_GUIDE_CAPTURE_DIR="$RUNNER_TEMP/d06-guide-07-12"
+          export D06_GUIDE_CAPTURE_DIR="$RUNNER_TEMP/d06-guide-07-16"
           code=0
-          node --experimental-strip-types scripts/capture-user-guides-07-12.mjs > "$RUNNER_TEMP/d06-guide-batch.private.log" 2>&1 || code=$?
-          grep -E '^D06_(BATCH_(IMAGE (0[7-9]|1[0-2]) [0-9]{2}-[a-z-]+ [0-9]+ [0-9]+ [0-9]+ [a-f0-9]{40} [0-9]+|CHUNK (0[7-9]|1[0-2]) [0-9]{2}-[a-z-]+ [0-9]+ [A-Za-z0-9+/=]+|GUIDE_(0[7-9]|1[0-2])=(PASS|FAIL)|FAILURE=(0[7-9]|1[0-2])/[A-Za-z0-9-]+|FAILURE_KIND=(0[7-9]|1[0-2])/(BOUNDS|TIMEOUT|ASSERTION)|FAILED=[0-7])|GUIDE_(CAPTURE=(0[7-9]|1[0-2])/[0-9]{2}-[a-z-]+|PUBLISHED=0[1-6]/(375|1280)/(light|dark)/PASS|PUBLICATION=(PASS|FAIL)))$' "$RUNNER_TEMP/d06-guide-batch.private.log" || true
+          node --experimental-strip-types scripts/capture-user-guides-07-16.mjs > "$RUNNER_TEMP/d06-guide-batch.private.log" 2>&1 || code=$?
+          grep -E '^D06_(BATCH_(IMAGE (0[78]|1[2-6]) [0-9]{2}-[a-z-]+ [0-9]+ [0-9]+ [0-9]+ [a-f0-9]{40} [0-9]+|CHUNK (0[78]|1[2-6]) [0-9]{2}-[a-z-]+ [0-9]+ [A-Za-z0-9+/=]+|GUIDE_(0[78]|1[2-6])=(PASS|FAIL)|FAILURE=(0[78]|1[2-6])/[A-Za-z0-9-]+|FAILURE_KIND=(0[78]|1[2-6])/(BOUNDS|OCCLUDED|TIMEOUT|ASSERTION)|FAILED=[0-8])|GUIDE_(CAPTURE=(0[78]|1[2-6])/[0-9]{2}-[a-z-]+|PUBLISHED=(0[1-6]|09|1[01])/(375|1280)/(light|dark)/PASS|PUBLICATION=(PASS|FAIL)))$' "$RUNNER_TEMP/d06-guide-batch.private.log" || true
           echo "D06_GUIDE_BATCH_EXIT=$code" >> "$GITHUB_ENV"
       - name: Check source types and prepare restricted formatting corrections
         working-directory: private/site
@@ -155,14 +155,18 @@ jobs:
             "src/data/user-guide-compare-draft.ts",
             "src/data/user-guide-startup-draft.ts",
             "src/data/user-guide-tco-draft.ts",
-            "scripts/capture-user-guides-07-12.mjs",
+            "src/data/user-guide-kit-draft.ts",
+            "src/data/user-guide-compatibility-draft.ts",
+            "src/data/user-guide-completeness-draft.ts",
+            "src/data/user-guide-kit-variants-draft.ts",
+            "scripts/capture-user-guides-07-16.mjs",
             "src/data/user-guides.ts",
             "src/site-routes.ts",
             "tests/userGuides.test.mjs",
           ]
-          for name in ["account","offline","assistant","materials"]:
+          for name in ["account","offline","assistant","materials","acquisition","compare","startup"]:
               paths.append("src/data/user-guide-"+name+"-images.ts")
-          for name in ["personal-account","offline-mode","assistant","materials"]:
+          for name in ["personal-account","offline-mode","assistant","materials","acquisition-mode","compare-acquisition","startup-cost"]:
               paths.append("src/routes/method."+name+".index.tsx")
           failed=False
           token=re.compile(r"[\w]+|[^\w\s]|\s+",re.UNICODE)
@@ -212,6 +216,6 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original-core" "$RUNNER_TEMP"/d06-042-*.private.* "$RUNNER_TEMP"/d06-guide-*.private.* "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-guide-host" "$RUNNER_TEMP/d06-guide-07-12" "$RUNNER_TEMP/d06-fixed-browser"
+          rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original-core" "$RUNNER_TEMP"/d06-042-*.private.* "$RUNNER_TEMP"/d06-guide-*.private.* "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-guide-host" "$RUNNER_TEMP/d06-guide-07-16" "$RUNNER_TEMP/d06-fixed-browser"
           echo D06_GUIDE_PRIVATE_UPLOADS=0
           echo D06_GUIDE_INDEPENDENT_ACCEPTANCE=NOT_RUN
