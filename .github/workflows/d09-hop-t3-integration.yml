@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 scene-elements instruction screenshots
+name: D09 HOP 0.4.2 instruction batch 05-08
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -7,16 +7,16 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: d09-hop-guide-scene-elements
+  group: d09-hop-guide-batch-05-08
   cancel-in-progress: false
 jobs:
   guide:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: ba642db6de9221436e0a64a2dd42f07659681761
+      SITE_PIN: f9d2121bbc4cb737d4c61a08552d4e7ae9a26d86
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -26,12 +26,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-scene-elements-instruction-2026-12-06 --revision site=ba642db6de9221436e0a64a2dd42f07659681761 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-instructions-05-08-2026-12-06 --revision site=f9d2121bbc4cb737d4c61a08552d4e7ae9a26d86 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: ba642db6de9221436e0a64a2dd42f07659681761
+          ref: f9d2121bbc4cb737d4c61a08552d4e7ae9a26d86
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 8f62a755c86c2f5cb6e4c6995db415ceb48cf2bb
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = c57cd8c17906ed59ef5f067b620b8d06be30ed79
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -61,7 +61,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m py_compile scripts/guide_capture.py scripts/capture-guide-first-project.py scripts/capture-guide-project-start.py scripts/capture-guide-workspace-layout.py scripts/capture-guide-scene-elements.py
+          python3 -m py_compile scripts/guide_capture.py scripts/capture-guide-first-project.py scripts/capture-guide-project-start.py scripts/capture-guide-workspace-layout.py scripts/capture-guide-scene-elements.py scripts/capture-guide-batch.py
           if npm run typecheck > "$RUNNER_TEMP/hop-guide-types.log" 2>&1; then echo D09_GUIDE_TYPES=PASS; else
             echo D09_GUIDE_TYPES=FAIL
             python3 - "$RUNNER_TEMP/hop-guide-types.log" <<'PY'
@@ -82,7 +82,7 @@ jobs:
           assert d.get("numTotalTests",0)>0 and d.get("success")
           PY
           if npx --no-install vite build > "$RUNNER_TEMP/hop-guide-build.log" 2>&1; then echo D09_GUIDE_BUILD=PASS; else echo D09_GUIDE_BUILD=FAIL; exit 1; fi
-      - name: Capture actual scene element editing and undo in Firefox
+      - name: Exercise four independent real user routes in Firefox
         working-directory: private-site
         shell: bash
         run: |
@@ -96,40 +96,89 @@ jobs:
             sleep 1
           done
           test "$ready" = 1 || { echo D09_GUIDE_SERVER=FAIL; exit 1; }
-          timeout --kill-after=15s 8m "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-guide-scene-elements.py --origin http://127.0.0.1:4173 --output "$RUNNER_TEMP/hop-guide-crops" --source "$SITE_PIN" --downloads "$RUNNER_TEMP/hop-guide-downloads" > "$RUNNER_TEMP/hop-guide-capture.log" 2>&1 || {
-            grep -E '^D09_GUIDE_(CAPTURE_FAILURE_PHASE=[a-z]+|BROWSER_TEARDOWN=TIMEOUT)$' "$RUNNER_TEMP/hop-guide-capture.log" || true
-            echo D09_GUIDE_CAPTURE=FAIL
-            exit 1
-          }
-          grep -E '^D09_GUIDE_(SCENE_ELEMENTS=PASS|CAPTURES=[0-9]+)$' "$RUNNER_TEMP/hop-guide-capture.log"
-          test ! -e src/assets/instructions/scene-elements
-          mkdir -p src/assets/instructions
-          cp -a "$RUNNER_TEMP/hop-guide-crops" src/assets/instructions/scene-elements
+          fail=0
+          root="$RUNNER_TEMP/hop-guide-crops"
+          mkdir -p "$root" src/assets/instructions
+          for guide in project-preview drawing-canvas drawing-tools drawing-colors; do
+            log="$RUNNER_TEMP/hop-guide-$guide.log"
+            if timeout --kill-after=15s 6m "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-guide-batch.py --origin http://127.0.0.1:4173 --guide "$guide" --output "$root/$guide" --source "$SITE_PIN" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" > "$log" 2>&1; then
+              echo "D09_GUIDE_PROCESS=$guide:PASS"
+            else
+              echo "D09_GUIDE_PROCESS=$guide:FAIL"
+              fail=1
+            fi
+            grep -E '^D09_GUIDE_(BATCH_(ROUTE|CAPTURES|FAILURE)=[a-z0-9A-Z:-]+|BROWSER_TEARDOWN=TIMEOUT)$' "$log" || true
+            if test -f "$root/$guide/manifest.json"; then
+              test ! -e "src/assets/instructions/$guide"
+              cp -a "$root/$guide" "src/assets/instructions/$guide"
+            else
+              fail=1
+            fi
+          done
           npm test -- src/routes/__tests__/user-instructions.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-guide-captured-tests.json" > "$RUNNER_TEMP/hop-guide-captured-tests.log" 2>&1 || { echo D09_GUIDE_CAPTURE_ASSETS=FAIL; exit 1; }
           echo D09_GUIDE_CAPTURE_ASSETS=PASS
-          echo D09_GUIDE_PRIOR_ORIGINAL_CAPTURES=19
+          echo D09_GUIDE_PRIOR_ORIGINAL_CAPTURES=42
           if npx --no-install vite build > "$RUNNER_TEMP/hop-guide-captured-build.log" 2>&1; then echo D09_GUIDE_ILLUSTRATED_BUILD=PASS; else echo D09_GUIDE_ILLUSTRATED_BUILD=FAIL; exit 1; fi
-      - name: Seal cropped guide images for independent review
+          test "$fail" = 0
+      - name: Seal only completed verified guide fragments for independent review
         if: always()
         id: seal_guide
         shell: bash
         run: |
           set -euo pipefail
-          dir="$RUNNER_TEMP/hop-guide-crops"
-          test -f "$dir/manifest.json" || { echo D09_GUIDE_SEAL=NOT_AVAILABLE; exit 0; }
+          root="$RUNNER_TEMP/hop-guide-crops"
+          dir="$RUNNER_TEMP/hop-guide-sealed"
+          mkdir -p "$dir"
+          python3 - "$root" "$dir/crops.zip" "$SITE_PIN" <<'PY'
+          import hashlib,json,struct,sys,zipfile
+          from pathlib import Path
+          root,output,source=Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3]
+          expected={
+            "project-preview":"check warnings navigate action ready preview result reset devices close",
+            "drawing-canvas":"mode painting-formats size blank custom zoom drawing import download",
+            "drawing-tools":"tools brush eraser shape fill ellipse mirror profile density mix",
+            "drawing-colors":"palette indices add-color picker gradient-kind gradient-area gradient-colors compare apply result"
+          }
+          selected={}
+          for slug,names in expected.items():
+              directory=root/slug
+              path=directory/"manifest.json"
+              if not path.is_file(): continue
+              assert not path.is_symlink() and path.stat().st_size<65536
+              manifest=json.loads(path.read_text(encoding="utf-8"))
+              ids=set(names.split())
+              assert manifest["schema"]=="hop.instruction-captures/1" and manifest["sourceCommit"]==source and manifest["route"]==slug
+              assert manifest["routeVerified"] is True and len(manifest["paths"])>=4 and all(v is True for v in manifest["paths"].values())
+              assert set(manifest["images"])==ids and {p.name for p in directory.iterdir()}=={"manifest.json"}|{i+".png" for i in ids}
+              files={"manifest.json":path.read_bytes()}
+              for name in ids:
+                  p=directory/(name+".png")
+                  assert p.is_file() and not p.is_symlink() and p.stat().st_size<=524288
+                  b=p.read_bytes()
+                  assert b[:8]==b"\x89PNG\r\n\x1a\n" and b[12:16]==b"IHDR"
+                  width,height=struct.unpack(">II",b[16:24])
+                  assert 40<=width<=1200 and 24<=height<=780
+                  assert manifest["images"][name]=={"width":width,"height":height,"sha256":hashlib.sha256(b).hexdigest()}
+                  files[name+".png"]=b
+              selected[slug]=files
+          if selected:
+              with zipfile.ZipFile(output,"x",compression=zipfile.ZIP_DEFLATED) as z:
+                  for slug,files in selected.items():
+                      for name,data in files.items(): z.writestr(slug+"/"+name,data)
+              print("D09_GUIDE_SEALED_SETS="+",".join(selected))
+          PY
+          test -s "$dir/crops.zip" || { echo D09_GUIDE_SEAL=NOT_AVAILABLE; exit 0; }
           cert="$GITHUB_WORKSPACE/ci-harness/tools/ci/d09_visual_review_cert.pem"
           test "$(openssl x509 -in "$cert" -outform DER | sha256sum | cut -d' ' -f1)" = 962fa2d58cd3bf987b4ff84f72026c05c60916b0dd1c0eb34155e1484218d633
-          mkdir -p "$RUNNER_TEMP/hop-guide-sealed"
-          (cd "$dir" && zip -q "$RUNNER_TEMP/hop-guide-sealed/crops.zip" manifest.json add.png content.png selection.png toolbar.png order.png menu.png appearance.png duplicate.png hidden.png deleted.png undo.png)
-          openssl cms -encrypt -aes-256-gcm -binary -in "$RUNNER_TEMP/hop-guide-sealed/crops.zip" -outform DER -out "$RUNNER_TEMP/hop-guide-sealed/crops.cms" "$cert"
-          rm -f "$RUNNER_TEMP/hop-guide-sealed/crops.zip"
+          openssl cms -encrypt -aes-256-gcm -binary -in "$dir/crops.zip" -outform DER -out "$dir/crops.cms" "$cert"
+          rm -f "$dir/crops.zip"
           echo "ready=true" >> "$GITHUB_OUTPUT"
           echo D09_GUIDE_SEAL=PASS
       - name: Upload encrypted guide fragments only
         if: always() && steps.seal_guide.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: hop-encrypted-scene-elements-crops
+          name: hop-encrypted-guide-batch-05-08
           path: ${{ runner.temp }}/hop-guide-sealed/crops.cms
           if-no-files-found: error
           retention-days: 3
