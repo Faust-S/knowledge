@@ -1,0 +1,193 @@
+name: D11 research Q83 service envelope diagnostic
+on:
+  push:
+    branches: ['ci/once/d11-research-native/**']
+    paths: ['.github/ci-requests/d11-research-native.json']
+permissions:
+  contents: read
+concurrency:
+  group: d11-research-native
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      PYTHONHASHSEED: '0'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate exact one-shot request
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          p='.github/ci-requests/d11-research-native.json'
+          def git(*a): return subprocess.check_output(['git',*a],text=True).strip()
+          sha=git('rev-parse','HEAD')
+          chain=git('rev-list','--parents','-n','1','HEAD').split()
+          assert len(chain)==2 and chain[0]==sha
+          parent=chain[1]
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='c926582e640702e9c647fa13f9537b371a65e76b',profile='Q83_FINITE_MENU_SERVICE_ENVELOPE',reason='Apply tested service deficit decomposition to hash-verified Q83 outputs not retained by qualified run 47639823444')
+          assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
+          event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          assert event['before']==parent and event['after']==sha
+          assert not any(event[k] for k in ('created','deleted','forced'))
+          assert git('diff','--name-status',parent,sha)=='A\t'+p
+          print('REQUEST=PASS')
+          PY
+      - name: Verify authorized private read
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/c926582e640702e9c647fa13f9537b371a65e76b" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "c926582e640702e9c647fa13f9537b371a65e76b"
+          echo PRIVATE_READ=PASS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics
+          ref: c926582e640702e9c647fa13f9537b371a65e76b
+          token: ${{ secrets.DOMEN }}
+          path: private-domain
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.5'
+      - name: Verify source and local-environment dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private-domain rev-parse HEAD)" = "c926582e640702e9c647fa13f9537b371a65e76b"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/recover_q78_q81.py)" = "50176028a7020505b135340ee35d4b83199dc510"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_recover_q78_q81.py)" = "f3468174c092009d6157c34d63b6be2c2cdf76b3"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q82_individual_payments.py)" = "6bfc2ccee391804c01295132361a788ac949c916"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q82_individual_terms.py)" = "7ef048274b7099a855f6248bd1a02d7a8ccacef2"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q82_matched_contract.py)" = "955055517e84eb993473dfc4224230f33539d9d8"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_q82_matched_contract.py)" = "9241e5b4504ea48a677ba8386db3ff5e3dc18525"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q82_matched_terms.py)" = "1c42c803edf28eb921db59dabfaf61a7196724e9"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/audit_q82.py)" = "41bea3c9ef7ffb880ede817824df4535404991ba"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/audit_q80.py)" = "cb27cfde461b68fef37a3d066acbf5e246683012"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q82_distribution_bound.py)" = "2d9f878f7745dd3808b311c35e530b1538cf9093"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_q82_distribution_bound.py)" = "36f66c705b044caff5f972c38673735e9fd54582"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/diagnose_q82_distribution.py)" = "0d412d6bb26b3d92a8f0e9a51d7ec617f21c3368"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_diagnose_q82_distribution.py)" = "93b79d1493ffdc5f7fcbc80fe0ca267aabcc600f"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q82_NATIVE_QUALIFICATION.json)" = "248ff18e047e661fb440676432849dce34a5c04c"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q80_uncertain_reserve.py)" = "1802331b902f1ab3746de5cef26a75746bb1ec7b"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q83_service_gate.py)" = "b377f0dcc72ab0b28bc625be7fff97941ba77aff"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_q83_service_gate.py)" = "6a12e5f5b380fa8e4760b5a9131c3679112fab5b"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q83_service_terms.py)" = "e272e03ab8a3ed5b96eb4e9f46151eb397420c7c"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/audit_q83.py)" = "6b93dc95e28ccd1646ee5232365d0f4b6ff830ce"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q82_DISTRIBUTION_DIAGNOSTIC.json)" = "56ce7cbeaeb02557f138fed0def36a77dfd58acc"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q83_service_envelope.py)" = "f298336ebd4f1586d6a7e8d6e738371b80680a94"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_q83_service_envelope.py)" = "c219e21de111a5f88481463e7f9e2fe00390f84a"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/diagnose_q83_service.py)" = "5a11d6de1b8a43cfabea527451c3b0df77ed1609"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_diagnose_q83_service.py)" = "7331b758983aa09c53efea66b2624d32ccd0d926"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q83_NATIVE_QUALIFICATION.json)" = "a097a67112abd5cf534ad376e0c4b55b2a2b07a6"
+          echo SOURCE=PASS
+          python -m pip install --disable-pip-version-check --no-cache-dir numpy==2.3.5 scipy==1.17.0 networkx==3.6.1 > "$RUNNER_TEMP/q82-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
+          python -c 'import numpy,scipy,networkx; assert (numpy.__version__,scipy.__version__,networkx.__version__)==("2.3.5","1.17.0","3.6.1"); print("DEPENDENCIES=PASS")'
+      - name: Check payment and recovery modules
+        working-directory: private-domain/research/agentic-logistics/l2
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m unittest test_q82_individual_payments test_q82_selection test_recover_q78_q81 test_q82_escrow_bounds test_q82_matched_contract test_q82_distribution_bound test_diagnose_q82_distribution test_q83_service_gate test_q83_service_envelope test_diagnose_q83_service > "$RUNNER_TEMP/q82-tests.log" 2>&1 || { echo MODULE_TESTS=FAIL; exit 1; }
+          echo MODULE_TESTS=PASS
+      - name: Strict recovery of previous physical trajectories
+        working-directory: private-domain/research/agentic-logistics/l2
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/q82-recovered"
+          if ! python recover_q78_q81.py "$RUNNER_TEMP/q82-recovered" 4 > "$RUNNER_TEMP/q82-recovery.json" 2> >(tee "$RUNNER_TEMP/q82-recovery.log" | grep --line-buffered -E '^Q(78|79|80|81): [0-9]+/16 contexts; [0-9]+ rows$|^ARCHIVE_Q(78|79|80|81)_SHA256_PASS$' >&2); then
+            echo ARCHIVE_RECOVERY=FAIL
+            python - "$RUNNER_TEMP/q82-recovery.log" <<'PY'
+          import re,sys
+          from pathlib import Path
+          s=Path(sys.argv[1]).read_text(errors='replace')
+          for v in re.findall(r'reproduction mismatch q(?:78|79|80|81)-result\.json expected [a-f0-9]{64} got [a-f0-9]{64}',s): print(v)
+          for v in re.findall(r'File "[^"\n]*/(recover_q78_q81|q78_resource_pool|q79_mobilization|q80_uncertain_reserve|q81_resource_terms|q82_individual_terms)\.py", line (\d+)',s): print('FAIL_LOCATION',*v)
+          for v in re.findall(r'(?:ModuleNotFoundError: No module named |ImportError: cannot import name )\x27([a-zA-Z0-9_.]+)\x27',s): print('MISSING_MODULE',v)
+          PY
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/q82-recovery.json"
+          echo ARCHIVE_RECOVERY=PASS
+      - name: Reconstruct previously qualified Q82 outputs
+        working-directory: private-domain/research/agentic-logistics/l2
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/q82-recovered"
+          python q82_individual_terms.py "$root/q81-result.json" "$root/q78-result.json" 4 > "$root/q82-result.json" 2> "$root/q82-recompute.log" || { echo ORIGINAL_Q82_REPRODUCTION=FAIL; exit 1; }
+          test "$(sha256sum "$root/q82-result.json" | cut -d' ' -f1)" = "3548105bd3c09fd80e6edadcf9cda85247bb03eed382128a1ce2aaf2a566e982"
+          echo ORIGINAL_Q82_REPRODUCTION=PASS
+          python q82_matched_terms.py "$root/q81-result.json" "$root/q78-result.json" "$root/q82-result.json" 4 > "$root/q82-matched.json" 2> "$root/q82-matched.log" || { echo MATCHED_Q82_REPRODUCTION=FAIL; exit 1; }
+          test "$(sha256sum "$root/q82-matched.json" | cut -d' ' -f1)" = "44d93839564b3f5e8ea61c4469e4d276d233adfb021c7f678eff0de157788d33"
+          echo MATCHED_Q82_REPRODUCTION=PASS
+      - name: Reconstruct qualified Q83 output
+        working-directory: private-domain/research/agentic-logistics/l2
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/q82-recovered"
+          python q83_service_terms.py "$root/q81-result.json" "$root/q78-result.json" "$root/q82-result.json" "$root/q82-matched.json" 4 > "$root/q83-result.json" 2> "$root/q83-result.log" || { echo Q83_REPRODUCTION=FAIL; exit 1; }
+          test "$(sha256sum "$root/q83-result.json" | cut -d' ' -f1)" = "fb5723966c8f35fb57b126eb5a48993c8161815eb0b5347cc95375d3cf73d80e"
+          echo Q83_REPRODUCTION=PASS
+      - name: Diagnose finite-menu service deficits
+        working-directory: private-domain/research/agentic-logistics/l2
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/q82-recovered"
+          for trial in 1 2; do
+            if ! python diagnose_q83_service.py "$root/q78-result.json" "$root/q82-result.json" "$root/q82-matched.json" "$root/q83-result.json" "fb5723966c8f35fb57b126eb5a48993c8161815eb0b5347cc95375d3cf73d80e" > "$root/q83-diagnosis-$trial.json" 2> "$root/q83-diagnosis.log"; then
+              echo Q83_SERVICE_ENVELOPE=FAIL
+              python - "$root/q83-diagnosis.log" <<'PY'
+          import re,sys
+          from pathlib import Path
+          s=Path(sys.argv[1]).read_text(errors='replace')
+          for v in re.findall(r'File "[^"\n]*/([A-Za-z0-9_]+)\.py", line (\d+)',s):
+              print('FAIL_LOCATION',*v)
+          for v in ('AssertionError','ValueError','TypeError','KeyError','IndexError','AttributeError','NameError','StopIteration','ZeroDivisionError'):
+              if v in s:print('ERROR_TYPE',v)
+          PY
+              exit 1
+            fi
+          done
+          cmp "$root/q83-diagnosis-1.json" "$root/q83-diagnosis-2.json"
+          python - "$root/q83-diagnosis-1.json" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          raw=Path(sys.argv[1]).read_bytes()
+          d=json.loads(raw)
+          assert len(d['contexts'])==16
+          assert d['summary']['q82']['options']==944 and d['summary']['joint']['options']==2204
+          assert d['summary']['jointWithAlternatives']['options']==2236
+          for r in d['summary'].values():
+              assert r['best_fixed']==r['never_covered']+r['within_branch_conflict']+r['across_branch_conflict']
+          print('Q83_DIAGNOSTIC_SHA256='+hashlib.sha256(raw).hexdigest())
+          print(json.dumps(dict(scope=d['scope'],sourceQ83Sha256=d['sourceQ83Sha256'],summary=d['summary']),sort_keys=True,separators=(',',':')))
+          for i,c in enumerate(d['contexts']):
+              keys=('options','uniqueOrderProfiles','target_orders','strict_options','frequency_options','best_fixed','branch_oracle','never_covered','within_branch_conflict','across_branch_conflict','fully_covered_branches')
+              print(json.dumps(dict(contextIndex=i,menus={k:{j:v[j] for j in keys} for k,v in c['menus'].items() if k!='reference'},reference=c['menus']['reference']),sort_keys=True,separators=(',',':')))
+          print('Q83_DIAGNOSTIC_REPRODUCTION=PASS')
+          print('Q83_SERVICE_ENVELOPE=PASS')
+          PY
+      - name: Remove private outputs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$RUNNER_TEMP/q82-recovered" "$RUNNER_TEMP/q82-recovery.json" "$RUNNER_TEMP/q82-recovery.log" "$RUNNER_TEMP/q82-tests.log" "$RUNNER_TEMP/q82-install.log" private-domain
