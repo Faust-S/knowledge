@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-30-37-followup",
+  "prepared_sha": "b6589ba18456bbc62b5604579c49e3c34545d18c",
+  "profile": "catalog-profile-and-budget-result-documentation",
+  "revisions": {
+    "site": "2cc8eaa43a1baf0c7f4fdd1ea3fb058b7bd35361"
+  }
+}
