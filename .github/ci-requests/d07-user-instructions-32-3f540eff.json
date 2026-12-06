@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 32 authored instruction routes, 47 verified illustrations, retry missing preparation fragments and genuine management fragments 11-13",
+  "site": "3f540effb05e6367e9ab1fda1548cb9ce23e2ca5",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "64ba5ef664e1903243b496941e03dd743302dd39",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "integrated-release-qualification",
+  "publish": false,
+  "capture": "encrypted-element-screenshots-only"
+}
