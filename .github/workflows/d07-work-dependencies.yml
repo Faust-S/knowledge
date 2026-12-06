@@ -1,10 +1,10 @@
-name: D07 0.4.2 integrated release qualification
+name: D07 0.4.2 exact qualified archive encrypted transit
 on:
   push:
     branches:
-      - 'ci/once/d07-042-saved-order-view-r3/9c0f3786f15960ce76c85113f20ddd40045aaabe'
+      - 'ci/once/d07-042-release-transit/9c0f3786f15960ce76c85113f20ddd40045aaabe'
     paths:
-      - '.github/ci-requests/d07-042-saved-order-view-r3-9c0f3786.json'
+      - '.github/ci-requests/d07-042-release-transit-9c0f3786.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-042-saved-order-view-r3-9c0f3786.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-042-release-transit-9c0f3786.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-042-saved-order-view-r3-9c0f3786.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-042-release-transit-9c0f3786.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.2 saved-order viewer JSX compatibility qualification","site":"9c0f3786f15960ce76c85113f20ddd40045aaabe","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"fc80b6031b22f10a881bff22aa2f8b9612e0a9aa","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.2 encrypted delivery of byte-identical qualified hosting archive","site":"9c0f3786f15960ce76c85113f20ddd40045aaabe","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"fc80b6031b22f10a881bff22aa2f8b9612e0a9aa","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false,"transit":"ciphertext-only","archiveSha256":"d8e5f6ea6b9914bfcb58950f27934fa7e4d651dba561cce8c16f5cb96a5164f6","distTreeSha256":"301eba95266c453ff3fd14d42ff8753feeed3bcf9026d124e2bc488c04209e14","recipientKeySha256":"73de6d3019fef634140657049cda30a2464d696b16cae600c0ff4579018a91a3"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -848,11 +848,79 @@ jobs:
           echo D07_BROWSER_ACCEPTANCE=NOT_RUN
           echo D07_PRODUCT_ACCEPTED=false
           echo D07_PLAINTEXT_ARTIFACT_PUBLICATION=NONE
+      - name: Seal exact qualified hosting ZIP with recipient public key
+        id: sealedarchive
+        if: ${{ success() && steps.hostingzip.outcome == 'success' && steps.extended.outcome == 'success' }}
+        shell: bash
+        env:
+          D07_RECIPIENT_SPKI: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAvIvgn3aUKy+wrbTjpyMpCb2szEOicyT9WbkWYo6jMP7fqn8NeYKGcghwwfibJqDgLi4YyCci5kbvj8yc0rZJ13Wf7aVjJu+8kD2yP252rAdpFMjMI7zn0TgfT3axf5uz7XcAZ1oxtZqADf0WTo5SVwiSpWe3+R+tQ2wtqwARRsrQH/UApMrH9ssuV9gN1HsatqeUcrP632/pIxnWyjIRZB9Oix+dGQClPC8twQtPOtHr3rmvmOljCy090HJcRfYtSMXrXwriQxYBIEA5vNqeuRWfzVhHnjYKO4MFkXecjy8bM5jlm8MyXPB/DU8MjqlDPOqkWzaoVOvulSNhFMFg8CNhwZmkAW4j92B9NHPgVwFpp0IlDYdttp3YdKBp9zs7kWcZed1QLeGN6QSV27OIA2A29HPDrn5711tEUwdA7AU29JNTe/Y32q1Mhmy4hQnx+aIbHsiWSmcWGhjyGeC39pIA5emXdlr6Uo1FnE6k2amh/7ZnKU69RsVvP94QzMdbAgMBAAE=
+        run: |
+          set -euo pipefail
+          umask 077
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync,writeFileSync,mkdirSync,readdirSync} from 'node:fs';
+          import {join} from 'node:path';
+          import {createHash,createPublicKey,randomBytes,publicEncrypt,constants,createCipheriv,createDecipheriv} from 'node:crypto';
+          const hash=b=>createHash('sha256').update(b).digest('hex');
+          const tmp=process.env.RUNNER_TEMP;
+          const zip=readFileSync(join(tmp,'D07-qualified-hosting.zip'));
+          const evidenceLine=readFileSync(join(tmp,'d07-hosting-zip.log'),'utf8').split('\n').find(line=>line.startsWith('D07_HOSTING_ZIP='));
+          assert.ok(evidenceLine);
+          const evidence=JSON.parse(evidenceLine.slice('D07_HOSTING_ZIP='.length));
+          assert.equal(evidence.distTreeSha256,'301eba95266c453ff3fd14d42ff8753feeed3bcf9026d124e2bc488c04209e14','D07_TRANSIT_DIST_IDENTITY');
+          assert.equal(evidence.files,1450,'D07_TRANSIT_FILE_COUNT');
+          assert.equal(evidence.uncompressedBytes,229334814,'D07_TRANSIT_DIST_BYTES');
+          assert.equal(evidence.archiveSha256,'d8e5f6ea6b9914bfcb58950f27934fa7e4d651dba561cce8c16f5cb96a5164f6','D07_TRANSIT_ARCHIVE_IDENTITY');
+          assert.equal(hash(zip),'d8e5f6ea6b9914bfcb58950f27934fa7e4d651dba561cce8c16f5cb96a5164f6','D07_TRANSIT_ARCHIVE_HASH');
+          assert.equal(zip.length,48356550,'D07_TRANSIT_ARCHIVE_BYTES');
+          assert.equal(evidence.allBytesVerified,true);
+          assert.equal(evidence.rootLayoutVerified,true);
+          const spki=Buffer.from(process.env.D07_RECIPIENT_SPKI,'base64');
+          assert.equal(hash(spki),'73de6d3019fef634140657049cda30a2464d696b16cae600c0ff4579018a91a3','D07_TRANSIT_RECIPIENT');
+          const publicKey=createPublicKey({key:spki,type:'spki',format:'der'});
+          const key=randomBytes(32),nonce=randomBytes(12);
+          const wrapped=publicEncrypt({key:publicKey,padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key);
+          const header=Buffer.from(JSON.stringify({format:'IWXA-D07-HOSTING-TRANSIT/1',site:'9c0f3786f15960ce76c85113f20ddd40045aaabe',run:process.env.GITHUB_RUN_ID,archiveBytes:zip.length,archiveSha256:hash(zip),distTreeSha256:evidence.distTreeSha256,recipientKeySha256:hash(spki),algorithm:'AES-256-GCM',keyWrap:'RSA-OAEP-SHA256',nonce:nonce.toString('base64'),wrappedKey:wrapped.toString('base64')})+'\n','utf8');
+          const cipher=createCipheriv('aes-256-gcm',key,nonce);
+          cipher.setAAD(header);
+          const ciphertext=Buffer.concat([cipher.update(zip),cipher.final()]);
+          const tag=cipher.getAuthTag();
+          const verify=createDecipheriv('aes-256-gcm',key,nonce);
+          verify.setAAD(header);
+          verify.setAuthTag(tag);
+          assert.equal(hash(Buffer.concat([verify.update(ciphertext),verify.final()])),hash(zip));
+          assert.equal(ciphertext.length,zip.length);
+          assert.equal(tag.length,16);
+          key.fill(0);
+          const out=join(tmp,'d07-042-encrypted-only');
+          mkdirSync(out,{mode:0o700});
+          writeFileSync(join(out,'header.json'),header,{flag:'wx',mode:0o600});
+          writeFileSync(join(out,'payload.bin'),ciphertext,{flag:'wx',mode:0o600});
+          writeFileSync(join(out,'tag.bin'),tag,{flag:'wx',mode:0o600});
+          assert.deepEqual(readdirSync(out).sort(),['header.json','payload.bin','tag.bin']);
+          console.log('D07_TRANSIT_EXACT_ARCHIVE=PASS');
+          console.log('D07_TRANSIT_AUTHENTICATED_ENCRYPTION=PASS');
+          console.log('D07_TRANSIT_PLAINTEXT_UPLOAD=NONE');
+          JS
+      - name: Retain encrypted hosting archive only
+        if: ${{ success() && steps.sealedarchive.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: d07-042-hosting-encrypted-9c0f3786
+          path: |
+            ${{ runner.temp }}/d07-042-encrypted-only/header.json
+            ${{ runner.temp }}/d07-042-encrypted-only/payload.bin
+            ${{ runner.temp }}/d07-042-encrypted-only/tag.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
       - name: Remove private sources and unpublished output
         if: always()
         shell: bash
         run: |
           set -euo pipefail
           rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d07-host" "$RUNNER_TEMP/d07-kernel-support" "$RUNNER_TEMP/d07-t3-041-public"
+          rm -rf "$RUNNER_TEMP/d07-042-encrypted-only" "$RUNNER_TEMP/D07-qualified-hosting.zip" "$RUNNER_TEMP/d07-qualified-inventory.json"
           test ! -e "$GITHUB_WORKSPACE/private"
           echo D07_PRIVATE_CHECKOUT_CLEANUP=PASS
