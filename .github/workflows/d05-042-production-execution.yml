@@ -1,4 +1,4 @@
-name: D05 0.4.2 fifty guides, retained input, exchange and execution
+name: D05 0.4.2 remaining production navigation and contextual assistant
 on:
   push:
     branches:
@@ -25,11 +25,11 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Validate deliberate immutable request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-execution --profile domain-0.4.2-production-execution --revision site=d25e5d9939b757780dc9606faa8717c03e5be1fb --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-execution --profile domain-0.4.2-production-execution --revision site=eb5bd2d070d06b1333f0639931ca8ddb355f313b --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: d25e5d9939b757780dc9606faa8717c03e5be1fb
+          ref: eb5bd2d070d06b1333f0639931ca8ddb355f313b
           path: site
           fetch-depth: 256
           persist-credentials: false
@@ -61,8 +61,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 'd25e5d9939b757780dc9606faa8717c03e5be1fb'
-          test "$(git rev-parse 'HEAD^{tree}')" = '4fe084b62bbd5b0b6921a7f8e5373832ba304da0'
+          test "$(git rev-parse HEAD)" = 'eb5bd2d070d06b1333f0639931ca8ddb355f313b'
+          test "$(git rev-parse 'HEAD^{tree}')" = '42ab1fcdc0ab15f9c34d7b7df49835b68107e67e'
           test "$(git hash-object package-lock.json)" = 'd3bb887280724c8bd9566e6cb4690e24b9b829c2'
           test "$(git -C ../one-core rev-parse HEAD)" = 'd055952b2fb56371dcf36559187d2afb9b70db89'
           test "$(git -C ../one-core rev-parse HEAD:packages/t3-core)" = '1c6172775013095b2b8c3a0197c48c029533c02a'
@@ -208,7 +208,7 @@ jobs:
         run: |
           set -euo pipefail
           failed=0
-          for mode in guide-render guide-theme guide-retention guide-exchange guide-execution; do
+          for mode in guide-render guide-theme guide-exchange guide-execution; do
           log="$RUNNER_TEMP/d05-042-p0-browser-$mode.log"
           code=0
           sudo unshare --net -- bash -ceu '
@@ -339,6 +339,37 @@ jobs:
           fi
           done
           test "$failed" = 0
+      - name: Original assistant context and guide fragments
+        if: ${{ always() && steps.publication_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/d05-042-assistant-guide.log"
+          code=0
+          sudo unshare --net -- bash -ceu '
+            ip link set lo up
+            test "$(ip -o link show | wc -l)" -eq 1
+            test -z "$(ip route show default)"
+            test -z "$(ip -6 route show default)"
+            exec runuser -u "$1" -- env -i HOME="$2" PATH="$3" TMPDIR="$4" USER="$1" LOGNAME="$1" PUPPETEER_EXECUTABLE_PATH="$5" CI=true D05_ASSISTANT_GUIDE=1 node --import tsx scripts/check-t3-assistant-dynamic.ts
+          ' bash "$(id -un)" "$HOME" "$PATH" "$RUNNER_TEMP" "$PUPPETEER_EXECUTABLE_PATH" >"$log" 2>&1 || code=$?
+          grep -E '^CEHOVOD_T3_DYNAMIC_(STAGE_[A-Z_]+|GUIDE_CAPTURE_FAIL|FAILURE [A-Za-z0-9_ ]+)$' "$log" || true
+          grep -E '^\{"status":"CEHOVOD_T3_DYNAMIC_CONTEXT_PASS","widths":[0-9]+,"nativeControls":true,"sameAssistant":true,"contextReview":true,"actualInference":false,"productAccepted":false\}$' "$log" || true
+          grep -E '^D05_P0_DATA_GUIDE_(ASSISTANT|T3SETTINGS)_IMAGE_FAIL [a-z-]+$|^D05_GUIDE_CROP_BOUNDS (assistant|local-model|settings)-[a-z-]+ [0-9]+ [0-9]+$' "$log" || true
+          if grep -qx 'D05_P0_DATA_GUIDE_ASSISTANT_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META assistant-(form|context|proposal|applied|result|result-context|answer) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART assistant-(form|context|proposal|applied|result|result-context|answer) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+            echo D05_P0_DATA_GUIDE_ASSISTANT_SCREENSHOTS_PASS
+          fi
+          if grep -qx 'D05_P0_DATA_GUIDE_T3SETTINGS_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META (local-model-settings|settings-model-status) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART (local-model-settings|settings-model-status) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+            echo D05_P0_DATA_GUIDE_T3SETTINGS_SCREENSHOTS_PASS
+          fi
+          if [ "$code" -ne 0 ]; then echo D05_042_ASSISTANT_GUIDE_FAIL; exit "$code"; fi
+          grep -q '^{"status":"CEHOVOD_T3_DYNAMIC_CONTEXT_PASS"' "$log"
+          grep -qx 'D05_P0_DATA_GUIDE_ASSISTANT_SCREENSHOTS_PASS' "$log"
+          grep -qx 'D05_P0_DATA_GUIDE_T3SETTINGS_SCREENSHOTS_PASS' "$log"
+          echo D05_042_ASSISTANT_GUIDE_PASS
       - name: Full production module regression on the same source
         if: ${{ always() && steps.publication_dist.outcome == 'success' }}
         working-directory: site
