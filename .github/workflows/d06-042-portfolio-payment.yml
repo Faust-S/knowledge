@@ -1,7 +1,7 @@
-name: d06-guide-02
+name: d06-guide-02-publication
 on:
   push:
-    branches: ['ci/once/d06-guide-02/2026-12-06']
+    branches: ['ci/once/d06-guide-02-publication/2026-12-06']
     paths: ['.github/workflows/d06-042-portfolio-payment.yml']
 permissions:
   contents: read
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      SITE: c3502a5737d89504aa48ff83a29e89923471403d
+      SITE: 0883ae124afb56a72e8b85cb20fbe76b4d59308f
       DOMAIN: a07b0ba5669ecd6752310c85c039693e01de926f
       MODEL: b64524fc99804cfb850deeb165d9276888d87894
       FUNDING: 545c82532e3dc37d81d7a12f75fe21a760bbb83e
@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: c3502a5737d89504aa48ff83a29e89923471403d
+          ref: 0883ae124afb56a72e8b85cb20fbe76b4d59308f
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
@@ -97,13 +97,13 @@ jobs:
           [[ "$("$executable" --version)" == *156.0.8078.4* ]]
           printf 'PLAYWRIGHT_CHROMIUM_EXECUTABLE=%s\nPUPPETEER_EXECUTABLE_PATH=%s\n' "$executable" "$executable" >> "$GITHUB_ENV"
           echo D06_042_PRERENDER_ENV=PASS
-      - name: Check existing public guide assets and route contracts
+      - name: Check both completed guide assets and route contracts
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
-          node --experimental-strip-types --test tests/userGuides.test.mjs > "$RUNNER_TEMP/d06-guide-tests.private.log" 2>&1 || { echo D06_GUIDE_01_TESTS=FAIL; exit 1; }
-          echo D06_GUIDE_01_TESTS=PASS
+          node --experimental-strip-types --test tests/userGuides.test.mjs tests/publicCatalogRoute.test.mjs > "$RUNNER_TEMP/d06-guide-tests.private.log" 2>&1 || { echo D06_GUIDE_01_02_TESTS=FAIL; exit 1; }
+          echo D06_GUIDE_01_02_TESTS=PASS
       - name: Render original public website for instruction illustrations
         working-directory: private/site
         shell: bash
@@ -119,125 +119,129 @@ jobs:
           }
           zip="$RUNNER_TEMP/d06-platform.zip"
           host="$RUNNER_TEMP/d06-guide-host"
-          stage HOST npm run --silent t3:prepare-host -- "$GITHUB_WORKSPACE/original-core/packages/t3-core" "$host" "$zip" "$GITHUB_WORKSPACE/private/assistant" https://127.0.0.1:8443
-          stage DIST node --experimental-strip-types scripts/build-d06-t3-local-site.mjs "$host" "$zip"
-      - name: Capture only selected wizard elements from an isolated native test workspace
+          stage HOST npm run --silent t3:prepare-host -- "$GITHUB_WORKSPACE/original-core/packages/t3-core" "$host" "$zip" "$GITHUB_WORKSPACE/private/assistant" https://komplektovod.ru
+          stage DIST npm run build -- "$host" "$zip"
+      - name: Verify guide catalog, seven actual crops, links and narrow layout in published site
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/d06-guide-02"
           code=0
-          node --experimental-strip-types --input-type=module > "$RUNNER_TEMP/d06-guide-capture.private.log" 2>&1 <<'JS' || code=$?
+          node --experimental-strip-types --input-type=module > "$RUNNER_TEMP/d06-guide-publication.private.log" 2>&1 <<'JS' || code=$?
           import assert from "node:assert/strict";
-          import { pathToFileURL } from "node:url";
-          import { join, resolve } from "node:path";
-          import { readFileSync } from "node:fs";
-          import { chromium, expect } from "@playwright/test";
-          const dir=join(process.env.RUNNER_TEMP,"d06-guide-02");
+          import {createServer} from "node:http";
+          import {readFileSync} from "node:fs";
+          import {resolve} from "node:path";
+          import {chromium,expect} from "@playwright/test";
+          import sirv from "sirv";
           const dist=resolve("dist");
-          const core=join(process.env.GITHUB_WORKSPACE,"original-core","packages","t3-core");
-          const {serveRealKernelHost}=await import(pathToFileURL(join(core,"scripts","real-kernel-e2e.mjs")).href);
-          const origin="https://127.0.0.1:8443";
-          assert.equal(JSON.parse(readFileSync(join(dist,"t3-offline-manifest.json"),"utf8")).domain_origin,origin);
-          const live=await serveRealKernelHost(dist,{independentWitness:true,previewOrigin:false,listenPort:8443});
-          assert.equal(live.origin,origin);
-          const server=live.server;
+          const {createSolutionGuideImages}=await import("./src/data/user-guide-create-solution-images.ts");
+          const {startGuideImages}=await import("./src/data/user-guide-start-images.ts");
+          assert.ok(readFileSync("dist/sitemap.xml","utf8").includes("/method/create-solution/"));
+          const manifest=readFileSync("dist/t3-offline-manifest.json","utf8");
+          for(const img of Object.values(createSolutionGuideImages))assert.ok(manifest.includes(img.src.slice(1)));
+          const handler=sirv(dist,{dev:false,single:false,extensions:["html"]});
+          const server=createServer((req,res)=>handler(req,res,()=>{res.writeHead(404);res.end()}));
+          await new Promise((ok,bad)=>{server.once("error",bad);server.listen(0,"127.0.0.1",ok)});
+          const origin="http://127.0.0.1:"+server.address().port;
           let browser,phase="LAUNCH";
-          try {
-            browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,args:["--ignore-certificate-errors"]});
-            const context=await browser.newContext({viewport:{width:1280,height:1120},deviceScaleFactor:1,locale:"ru-RU",colorScheme:"light",ignoreHTTPSErrors:true,serviceWorkers:"allow"});
-            await context.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
-            const workspace="ws-guide-02-demo";
-            phase="PROVISION";
-            const reader=await context.newPage();
-            await reader.goto(origin+"/__t2_independent_readback__",{waitUntil:"load"});
-            await reader.waitForFunction(()=>typeof globalThis.IWXA?.connect==="function",null,{timeout:30000});
-            await reader.evaluate(async workspace_id=>{
-              const port=await globalThis.IWXA.connect({service_id:"ru.iwxa.komplektovod.first-run-provisioner"});
-              await port.t1.createWorkspace({workspace_id,profile:"personal"});
-            },workspace);
-            await reader.close();
-            const page=await context.newPage();
-            phase="WIZARD-ENTRY";
-            await page.goto(origin+"/workspace/new/",{waitUntil:"load"});
-            phase="WIZARD-PICKER";
-            const picker=page.locator("#d06-native-workspace");
-            await expect(picker).toBeVisible({timeout:30000});
-            await picker.selectOption(workspace);
-            phase="WIZARD-TITLE";
-            await expect(page.getByRole("heading",{name:"Создание товарного решения",exact:true})).toBeVisible({timeout:30000});
-            await expect(page.locator("#title")).toBeVisible({timeout:30000});
-            await page.evaluate(()=>document.fonts.ready);
-            const capture=async(name,loc)=>{
-              phase=name;
-              await expect(loc).toHaveCount(1);
-              await expect(loc).toBeVisible();
-              await loc.scrollIntoViewIfNeeded();
-              const box=await loc.boundingBox();
-              assert.ok(box && box.width>=100 && box.height>=30 && box.width<=1280 && box.height<=1000);
-              await page.mouse.move(1,1);
-              await loc.screenshot({path:join(dir,name+".png"),animations:"disabled",timeout:20000});
-              console.log("D06_GUIDE_CAPTURE="+name);
-            };
-            await page.locator("#title").fill("3D-принтер для мастерской");
-            await page.getByRole("radio",{name:"Организационная",exact:true}).check();
-            await capture("01-title",page.locator("#title").locator(".."));
-            await capture("02-owner",page.getByRole("group",{name:"Тип задачи",exact:true}));
-            await page.locator("#horizon_value").fill("12");
-            await page.locator("#horizon_unit").selectOption("month");
-            await capture("03-finance",page.locator("#wizard-financial-settings"));
-            await page.getByRole("button",{name:"Далее - методика",exact:true}).click();
-            const profile=page.getByRole("radiogroup",{name:"Категорийный профиль"});
-            await expect(profile).toBeVisible();
-            await expect(profile.getByRole("radio").first()).toBeChecked();
-            await capture("04-method",profile.locator("label").first());
-            await profile.getByRole("radio",{name:/3D-печать/}).check();
-            await page.getByRole("button",{name:"Подтвердить применение профиля",exact:true}).click();
-            await expect(page.getByText("Применён к новой сессии",{exact:true})).toBeVisible();
-            await capture("05-profile",page.getByRole("heading",{name:"Что добавит профиль",exact:true}).locator("../.."));
-            await page.getByRole("button",{name:"Далее - маршрут",exact:true}).click();
-            const routes=page.getByRole("radiogroup",{name:"Маршрут",exact:true});
-            await expect(routes).toBeVisible();
-            await routes.getByRole("radio").first().check();
-            await capture("06-route",routes.locator("label").first());
-            await capture("07-create",page.getByRole("button",{name:"Создать и открыть первый сервис",exact:true}).locator(".."));
-            phase="CREATE-AND-OPEN";
-            await page.getByRole("button",{name:"Создать и открыть первый сервис",exact:true}).click();
-            await expect(page.getByTestId("pd01-save")).toBeVisible({timeout:30000});
-            console.log("D06_GUIDE_NATIVE_CREATION=PASS");
-            await context.close();
-          } catch(e) {
-            console.log("D06_GUIDE_CAPTURE_FAILURE="+phase);
-            process.exitCode=1;
-          } finally {
-            await browser?.close();
-            server.closeAllConnections();
-            await new Promise(ok=>server.close(ok));
-          }
+          try{
+            browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE});
+            for(const width of [1280,375]){
+              const context=await browser.newContext({viewport:{width,height:900},locale:"ru-RU",colorScheme:"light",serviceWorkers:"block"});
+              await context.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+              const page=await context.newPage();
+              phase="CATALOG-"+width;
+              await page.goto(origin+"/method/",{waitUntil:"load"});
+              const link=page.locator('a[href="/method/create-solution/"]');
+              await expect(link).toBeVisible();
+              await expect(page.locator('a[href="/method/start/"]')).toBeVisible();
+              await link.click();
+              phase="ARTICLE-"+width;
+              const article=page.getByTestId("d06-user-guide-02");
+              await expect(article).toBeVisible();
+              await expect(article.getByRole("heading",{name:"Создание товарного решения",exact:true})).toBeVisible();
+              await expect(article.locator("figure")).toHaveCount(7);
+              for(const img of Object.values(createSolutionGuideImages)){
+                const element=article.locator('img[src="'+img.src+'"]');
+                await element.scrollIntoViewIfNeeded();
+                await expect(element).toBeVisible();
+                await expect.poll(()=>element.evaluate(el=>el.complete&&el.naturalWidth===Number(el.getAttribute("width"))&&el.naturalHeight===Number(el.getAttribute("height")))).toBe(true);
+                assert.equal(await element.getAttribute("alt"),img.alt);
+                await expect(element.locator("..")).toHaveAttribute("href",img.src);
+              }
+              phase="LAYOUT-"+width;
+              assert.ok(await article.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+              assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+              await expect(article.locator('a[href="/workspace/new/"]').first()).toBeVisible();
+              await expect(article.locator('a[href="/workspace/"]').first()).toBeVisible();
+              console.log("D06_GUIDE_VIEWPORT_"+width+"=PASS");
+              phase="PREVIOUS-"+width;
+              await page.goto(origin+"/method/start/",{waitUntil:"load"});
+              const first=page.getByTestId("d06-user-guide-01");
+              await expect(first).toBeVisible();
+              await expect(first.locator("figure")).toHaveCount(4);
+              for(const img of Object.values(startGuideImages)){
+                const element=first.locator('img[src="'+img.src+'"]');
+                await element.scrollIntoViewIfNeeded();
+                await expect.poll(()=>element.evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);
+              }
+              await expect(first.locator('a[href="/method/create-solution/"]')).toBeVisible();
+              console.log("D06_GUIDE_PREVIOUS_"+width+"=PASS");
+              await context.close();
+            }
+            console.log("D06_GUIDE_PUBLICATION=PASS");
+          }catch(e){console.log("D06_GUIDE_PUBLICATION_FAILURE="+phase);process.exitCode=1}
+          finally{await browser?.close();server.closeAllConnections();await new Promise(ok=>server.close(ok))}
           JS
-          grep -E '^D06_GUIDE_(CAPTURE=[0-9]{2}-[a-z]+|CAPTURE_FAILURE=[A-Za-z0-9-]+|NATIVE_CREATION=PASS)$' "$RUNNER_TEMP/d06-guide-capture.private.log" || true
+          grep -E '^D06_GUIDE_(VIEWPORT_[0-9]+=PASS|PREVIOUS_[0-9]+=PASS|PUBLICATION=PASS|PUBLICATION_FAILURE=[A-Z0-9-]+)$' "$RUNNER_TEMP/d06-guide-publication.private.log" || true
           test "$code" -eq 0
-          # Export only the seven explicitly selected public-facing illustration crops.
-          # Never emit private source, whole screen, user data or raw browser logs.
-          python - "$RUNNER_TEMP/d06-guide-02" <<'PY'
-          import base64,hashlib,struct,sys
+      - name: Check exact revision type and documentation formatting
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          type=0
+          npm run check:type > "$RUNNER_TEMP/d06-guide-type.private.log" 2>&1 || type=$?
+          if [ "$type" -eq 0 ]; then echo D06_GUIDE_TYPES=PASS; else echo D06_GUIDE_TYPES=FAIL; fi
+          python - <<'PY'
+          import difflib,json,subprocess,sys
           from pathlib import Path
-          directory=Path(sys.argv[1])
-          names=["01-title","02-owner","03-finance","04-method","05-profile","06-route","07-create"]
-          assert sorted(p.name for p in directory.iterdir())==[n+".png" for n in names]
-          for name in names:
-              data=(directory/(name+".png")).read_bytes()
-              assert data[:8]==b"\x89PNG\r\n\x1a\n"
-              w,h=struct.unpack(">II",data[16:24])
-              assert 100<=w<=1280 and 30<=h<=1000 and len(data)<=250000
-              sha=hashlib.sha1(b"blob "+str(len(data)).encode()+b"\x00"+data).hexdigest()
-              encoded=base64.b64encode(data).decode()
-              chunks=[encoded[i:i+4000] for i in range(0,len(encoded),4000)]
-              print("D06_GUIDE_IMAGE",name,w,h,len(data),sha,len(chunks))
-              for i,chunk in enumerate(chunks): print("D06_GUIDE_IMAGE_CHUNK",name,i,chunk)
-          print("D06_GUIDE_PUBLIC_CROPS=7")
+          paths=[
+            "src/components/guides/CreateSolutionGuide.tsx",
+            "src/data/user-guide-create-solution-images.ts",
+            "src/routes/method.create-solution.index.tsx",
+            "src/routes/method.start.index.tsx",
+            "src/data/user-guides.ts",
+            "src/site-routes.ts",
+            "tests/userGuides.test.mjs",
+            "tests/publicCatalogRoute.test.mjs",
+          ]
+          failed=False
+          for path in paths:
+              raw=Path(path).read_text(encoding="utf-8")
+              result=subprocess.run(["node_modules/.bin/prettier",path],capture_output=True,text=True)
+              if result.returncode:
+                  print("D06_GUIDE_FORMAT_UNAVAILABLE="+path)
+                  failed=True
+                  continue
+              desired=result.stdout
+              if raw==desired: continue
+              failed=True
+              edits=[]
+              for tag,a,b,c,d in difflib.SequenceMatcher(None,raw,desired,autojunk=False).get_opcodes():
+                  if tag=="equal": continue
+                  # Only whitespace and non-alphanumeric punctuation may leave the private checkout.
+                  if any(not ch.isspace() and ch not in ",;:\"'()[]{}<>.=+-" for ch in raw[a:b]+desired[c:d]):
+                      edits=None
+                      break
+                  edits.append([a,b,desired[c:d]])
+              if edits is None: print("D06_GUIDE_FORMAT_UNAVAILABLE="+path)
+              else: print("D06_GUIDE_FORMAT_EDITS="+json.dumps({"path":path,"edits":edits},ensure_ascii=True,separators=(",",":")))
+          print("D06_GUIDE_FORMAT="+("FAIL" if failed else "PASS"))
+          sys.exit(1 if failed else 0)
           PY
+          test "$type" -eq 0
       - name: Privacy boundary
         if: always()
         shell: bash
