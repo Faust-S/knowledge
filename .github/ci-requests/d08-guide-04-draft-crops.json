@@ -1,9 +1,0 @@
-{
-  "schema": "IWXA_CI_ONCE/1",
-  "workflow": "d08-guide-04-draft-crops",
-  "prepared_sha": "c5afada117cdc227a54dc91b1c05f9f4d2a8058d",
-  "profile": "actual-draft-documentation",
-  "revisions": {
-    "site": "f3c2629b04db82f28f30f4366ff953beb8ec11be"
-  }
-}

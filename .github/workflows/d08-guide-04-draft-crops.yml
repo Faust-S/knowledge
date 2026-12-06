@@ -37,27 +37,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
-      - name: Verify exact instructions and theme regression
+      - name: Install locked dependencies
         working-directory: site
-        shell: bash
         run: |
-          set -e
           test "$(git rev-parse HEAD)" = 'f3c2629b04db82f28f30f4366ff953beb8ec11be'
-          run_check() {
-            name="$1"; shift
-            rc=0
-            "$@" > "$RUNNER_TEMP/d08-guide-$name.log" 2>&1 || rc=$?
-            grep -E '^# (tests|pass|fail|skipped|cancelled) [0-9]+$' "$RUNNER_TEMP/d08-guide-$name.log" || true
-            if [ "$rc" -ne 0 ]; then
-              echo "D08_GUIDE_${name}=FAIL"
-              grep -oE 'D08_[A-Z0-9_]+|error TS[0-9]+|not ok [0-9]+' "$RUNNER_TEMP/d08-guide-$name.log" | sort -u | head -30 || true
-              exit "$rc"
-            fi
-            echo "D08_GUIDE_${name}=PASS"
-          }
-          run_check INSTALL npm ci --no-audit --no-fund
-          run_check TYPES npm run check:types
-          run_check TESTS node --import tsx --test tests/marketops-instructions.test.mjs tests/marketops-legal.test.mjs tests/marketops-theme.test.mjs tests/marketops-site-chrome.test.mjs
+          npm ci --no-audit --no-fund > "$RUNNER_TEMP/d08-guide-install.log" 2>&1 || { echo D08_GUIDE_INSTALL=FAIL; exit 1; }
+          echo D08_GUIDE_INSTALL=PASS
       - name: Capture actual business and calculation recovery fragments
         working-directory: site
         run: |

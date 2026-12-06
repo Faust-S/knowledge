@@ -19,16 +19,16 @@ const capture=async(p,name,sel)=>{
  await h.dispose();
 };
 const ready=async(p,sel)=>p.waitForFunction(sel=>{const x=document.querySelector(sel);return x&&!x.disabled&&x.getClientRects().length}, {},sel);
-const fill=async(p,sel,value)=>{await p.waitForSelector(sel,{visible:true});await p.click(sel,{clickCount:3});await p.keyboard.press('Backspace');await p.type(sel,value);assert.equal(await p.$eval(sel,x=>x.value),value);};
-const run=async(name,fn)=>{const ctx=await browser.createBrowserContext();try{await fn(ctx);console.log('D08_GUIDE_'+name+'=PASS');return true;}catch(e){console.log('D08_GUIDE_'+name+'=FAIL');console.log('D08_GUIDE_FAILURE_TYPE='+e.name);return false;}finally{await ctx.close().catch(()=>{});}};
+const fill=async(p,sel,value)=>{await p.waitForSelector(sel,{visible:true});await p.click(sel,{clickCount:3});await p.keyboard.press('Backspace');await p.keyboard.sendCharacter(value);await p.waitForFunction(({sel,value})=>document.querySelector(sel)?.value===value,{timeout:7000},{sel,value});};
+const run=async(name,fn)=>{const ctx=await browser.createBrowserContext();try{await fn(ctx);console.log('D08_GUIDE_'+name+'=PASS');return true;}catch(e){console.log('D08_GUIDE_'+name+'=FAIL');console.log('D08_GUIDE_FAILURE_TYPE='+e.name);console.log('D08_GUIDE_FAILURE_CATEGORY='+(e.message?.match(/D08_GUIDE_[A-Z_]+/)?.[0]??(/detached/i.test(e.message)?'DETACHED':/navigation|context/i.test(e.message)?'NAVIGATION':/selector/i.test(e.message)?'SELECTOR':'OTHER')));return false;}finally{await ctx.close().catch(()=>{});}};
 let results=[];
 try {
  results.push(await run('BUSINESS',async ctx=>{
   const p=await open(ctx,'/business/');
   const direction=await p.evaluateHandle(()=>[...document.querySelectorAll('[aria-label="Направления бизнеса"] button')].find(x=>x.textContent.includes('Бизнес в сфере услуг')));
   assert.ok(direction.asElement());await direction.asElement().click();await direction.dispose();
-  await fill(p,'input[name=businessTitle]','Мастерская ремонта');
-  await fill(p,'input[name=businessQuestion]','Проверить открытие мастерской');
+  console.log('D08_GUIDE_BUSINESS_DIRECTION=PASS');await fill(p,'input[name=businessTitle]','Мастерская ремонта');console.log('D08_GUIDE_BUSINESS_TITLE=PASS');
+  await fill(p,'input[name=businessQuestion]','Проверить открытие мастерской');console.log('D08_GUIDE_BUSINESS_FIELDS=PASS');
   const postpone='[data-marketops-postpone-business]',box='[data-marketops-business-continuation]';
   await ready(p,postpone);await capture(p,'business-postpone',box);
   p.once('dialog',async d=>{if(d.type()==='confirm'&&d.message().includes('Отложить текущую работу'))await d.accept();else await d.dismiss();});
@@ -47,11 +47,16 @@ try {
   await p.waitForSelector(box,{visible:true});const label=await p.evaluateHandle(()=>[...document.querySelectorAll('label')].find(x=>x.textContent.trim()==='Базовая цена, ₽'));
   const el=label.asElement();assert.ok(el);const id=await el.evaluate(x=>x.htmlFor);assert.ok(id);
   const sel='input[id="'+id+'"]';await fill(p,sel,'1500');await ready(p,postpone);await capture(p,'tool-postpone',box);
-  await p.click(postpone);await p.waitForSelector('[data-marketops-tool-form-recovery="parked"]',{visible:true});await capture(p,'tool-parked','[data-marketops-tool-form-recovery="parked"]');
+  const moved=p.waitForNavigation({waitUntil:'domcontentloaded',timeout:15000});await p.click(postpone);await moved;
+  const index='[data-marketops-tool-continuations]';await p.waitForSelector(index,{visible:true});
+  await capture(p,'tool-parked',index);
   await p.close();const next=await open(ctx,'/tools/discount-impact/');
   const resume='[data-marketops-resume-device-tool-form]';await ready(next,resume);
   await capture(next,'tool-resume','[data-marketops-device-tool-form]');
-  await next.click(resume);await next.waitForFunction(()=>[...document.querySelectorAll('label')].some(x=>x.textContent.trim()==='Базовая цена, ₽'&&document.getElementById(x.htmlFor)?.value==='1500'));
+  const movedBack=next.waitForNavigation({waitUntil:'domcontentloaded',timeout:15000});await next.click(resume);await movedBack;
+  const choose='[data-marketops-restore-tool-form]';await next.waitForSelector('[data-marketops-tool-form-recovery]',{visible:true});
+  const button=await next.$(choose);if(button)await button.click();
+  await next.waitForFunction(()=>[...document.querySelectorAll('label')].some(x=>x.textContent.trim()==='Базовая цена, ₽'&&document.getElementById(x.htmlFor)?.value==='1500'));
   console.log('D08_GUIDE_TOOL_READBACK=PASS');
  }));
  console.log('D08_GUIDE_CAPTURE_GROUPS='+results.filter(Boolean).length+'/'+results.length);
