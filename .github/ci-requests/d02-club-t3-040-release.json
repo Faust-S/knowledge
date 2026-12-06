@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-t3-040-release",
+  "prepared_sha": "20f7cc3b9e7cea1488e3b3e8f93ad964a0ca79ce",
+  "profile": "t3-041-club-042-money-guides-14-20-20261206",
+  "revisions": {
+    "site": "b0fc770f2b9ff553395d69ca5084f20e2077ccdb",
+    "subject": "9412922cc42adfa64ce0784125c344d95d4a82b4",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "bli": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
