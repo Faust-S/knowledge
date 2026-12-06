@@ -1,10 +1,10 @@
-name: D07 32 guides and isolated remaining user guide captures
+name: D07 32 guides and targeted archive export and recovery
 on:
   push:
     branches:
-      - 'ci/once/d07-user-instructions-remaining/648f0f661c9dbd4272f78a97dbe8118fb63c76a9'
+      - 'ci/once/d07-user-instructions-archives/740d30e3e3bccf9f50c63b1be9f81e49916505b4'
     paths:
-      - '.github/ci-requests/d07-user-instructions-remaining-648f0f66.json'
+      - '.github/ci-requests/d07-user-instructions-archives-740d30e3.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-user-instructions-remaining-648f0f66.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-user-instructions-archives-740d30e3.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-user-instructions-remaining-648f0f66.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-user-instructions-archives-740d30e3.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 32 guides and 143 verified fragments; correct automatic workspace navigation; isolated archive, assistant, model compatibility, autonomous site, PWA guidance and recovery captures","site":"648f0f661c9dbd4272f78a97dbe8118fb63c76a9","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"194b45d3b933b975949f6b313d921ef930132ea8","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false,"capture":"encrypted-element-screenshots-only"}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 32 guides and 160 verified fragments; correct Cyrillic order lookup; targeted native workspace isolation, cold readback, actual archive export/import and invalid archive preservation","site":"740d30e3e3bccf9f50c63b1be9f81e49916505b4","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"4e00f5c4262e17d7c136bb7352330abed70c586c","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false,"capture":"encrypted-element-screenshots-only"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 648f0f661c9dbd4272f78a97dbe8118fb63c76a9
+          ref: 740d30e3e3bccf9f50c63b1be9f81e49916505b4
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -67,8 +67,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '648f0f661c9dbd4272f78a97dbe8118fb63c76a9'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '194b45d3b933b975949f6b313d921ef930132ea8'
+          test "$(git -C private/site rev-parse HEAD)" = '740d30e3e3bccf9f50c63b1be9f81e49916505b4'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '4e00f5c4262e17d7c136bb7352330abed70c586c'
           test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
           python3 - <<'PY'
@@ -812,7 +812,7 @@ jobs:
           import assert from 'node:assert/strict';
           const origin='https://uslugovod.ru',root='dist';
           const index='/instrukcii/';
-          const specs=[["kak-nayti-uslugu",5,5],["kak-polzovatsya-navigatorom",6,6],["kak-izuchit-kartochku-uslugi",6,9],["kak-polzovatsya-situaciyami",6,7],["kak-sozdat-zakaz",6,10],["kak-sostavit-brif",6,6],["kak-sohranit-chernovik",6,4],["kak-proverit-predlozhenie",6,5],["kak-sravnit-predlozheniya",6,9],["kak-ocenit-riski",6,6],["kak-nayti-svoi-zakazy",6,5],["kak-opredelit-sostav-rabot",6,7],["kak-sostavit-grafik-ispolneniya",6,6],["kak-vesti-ispolnenie-rabot",6,6],["kak-soglasovat-izmeneniya",6,8],["kak-vesti-raschety",6,8],["kak-vesti-regulyarnye-uslugi",6,9],["kak-vesti-dokumenty-i-zametki",6,7],["kak-zapolnit-chek-list-priemki",6,7],["kak-proverit-ustranenie-zamechaniy",6,1],["kak-provesti-itogovuyu-sverku",6,6],["kak-podgotovit-itogovyi-otchet",6,4],["kak-sozdat-rabochuyu-oblast",6,2],["kak-sohranyat-i-vosstanavlivat-zakazy",6,0],["kak-vygruzit-arhiv-iwxa",6,0],["kak-perenesti-arhiv-iwxa",6,0],["kak-polzovatsya-pomoshchnikom",6,0],["kak-ustanovit-lokalnuyu-model",6,0],["kak-ustanovit-avtonomnuyu-versiyu",6,0],["kak-ustanovit-prilozhenie",6,0],["kak-polzovatsya-na-telefone-i-menyat-temu",6,0],["chto-delat-esli-servis-ne-otkryvaetsya",6,0]].map(([slug,steps,images])=>({path:index+slug+'/',steps,images}));
+          const specs=[["kak-nayti-uslugu",5,5],["kak-polzovatsya-navigatorom",6,6],["kak-izuchit-kartochku-uslugi",6,9],["kak-polzovatsya-situaciyami",6,7],["kak-sozdat-zakaz",6,10],["kak-sostavit-brif",6,6],["kak-sohranit-chernovik",6,4],["kak-proverit-predlozhenie",6,5],["kak-sravnit-predlozheniya",6,9],["kak-ocenit-riski",6,6],["kak-nayti-svoi-zakazy",6,5],["kak-opredelit-sostav-rabot",6,7],["kak-sostavit-grafik-ispolneniya",6,6],["kak-vesti-ispolnenie-rabot",6,6],["kak-soglasovat-izmeneniya",6,8],["kak-vesti-raschety",6,8],["kak-vesti-regulyarnye-uslugi",6,9],["kak-vesti-dokumenty-i-zametki",6,7],["kak-zapolnit-chek-list-priemki",6,7],["kak-proverit-ustranenie-zamechaniy",6,1],["kak-provesti-itogovuyu-sverku",6,6],["kak-podgotovit-itogovyi-otchet",6,4],["kak-sozdat-rabochuyu-oblast",6,2],["kak-sohranyat-i-vosstanavlivat-zakazy",6,2],["kak-vygruzit-arhiv-iwxa",6,0],["kak-perenesti-arhiv-iwxa",6,0],["kak-polzovatsya-pomoshchnikom",6,4],["kak-ustanovit-lokalnuyu-model",6,7],["kak-ustanovit-avtonomnuyu-versiyu",6,1],["kak-ustanovit-prilozhenie",6,2],["kak-polzovatsya-na-telefone-i-menyat-temu",6,1],["chto-delat-esli-servis-ne-otkryvaetsya",6,0]].map(([slug,steps,images])=>({path:index+slug+'/',steps,images}));
           const read=path=>parse(readFileSync(root+path+'index.html','utf8'));
           const norm=href=>{const u=new URL(href,origin);return u.pathname.endsWith('/')?u.pathname:u.pathname+'/'};
           const count=(doc,selector,path)=>doc.querySelectorAll(selector).filter(a=>norm(a.getAttribute('href'))===path).length;
@@ -860,7 +860,7 @@ jobs:
           }
           const manifest=JSON.parse(readFileSync(root+'/t3-offline-manifest.json','utf8'));
           const resources=new Set(manifest.files.map(row=>row.path));
-          assert.equal(capturedImages.size,143,'D07_INSTRUCTIONS_IMAGE_TOTAL');
+          assert.equal(capturedImages.size,160,'D07_INSTRUCTIONS_IMAGE_TOTAL');
           for(const src of capturedImages)assert.ok(resources.has(src),'D07_INSTRUCTIONS_IMAGE_OFFLINE');
           for(const p of routes)assert.ok(resources.has(p)&&resources.has(p+'index.html'),'D07_INSTRUCTIONS_OFFLINE');
           const sitemap=readFileSync(root+'/sitemap.xml','utf8');
@@ -872,13 +872,13 @@ jobs:
           console.log('D07_INSTRUCTIONS_OFFLINE_ROUTES='+routes.length+'/'+routes.length);
           JS
           grep -E '^D07_INSTRUCTIONS_[A-Z_]+=(PASS|[0-9]+(/[0-9]+)?)$' "$RUNNER_TEMP/d07-instructions-html.log"
-      - name: Capture workspace transfer and remaining assistant and autonomous guides in native Firefox
+      - name: Capture targeted workspace archive and recovery guides in native Firefox
         id: guidecapture
         if: ${{ always() && steps.t3build.outcome == 'success' && steps.httpaudit.outcome == 'success' && steps.instructionshtml.outcome == 'success' }}
         working-directory: private/site
         shell: bash
         env:
-          D07_CAPTURE_SITE: 648f0f661c9dbd4272f78a97dbe8118fb63c76a9
+          D07_CAPTURE_SITE: 740d30e3e3bccf9f50c63b1be9f81e49916505b4
           D07_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAqaL7Buc8caFkbrCv2Y9x49xtizGtt0V0EEtL3Gi35inqA+QPajjIHMGqJc+75p9npn2ouMRSSwBrWnyMMdWCrXa8YAPhusy5ohTjywPW6b03UooJP9Xq/rwRoBkkfORNcrRAC3apvfeYZWYwPgAEhwC/hjReHOYdWFqUtMaIIQx/4HVlCRvLF1Xwq0g7IPjSEKQFxo9cShyRkPzL2wufMRp0Z7mIclhGCCyahZO3JYnJI6TzxH2aCtdiIBAIMWeJG1pOtrD6RkXPFDTIHK7Fmqu3uuXH05oP7ozyJk3fWZMNpvHbAYE7a0Qgonm2eGX//Z87oGJOjscJ9fGzDcgCW/lm1Cs7ubC/dDHwjGxpq48d+FCPX+97BH9PkfTaTpB4wHhATtBVvxSKzyjXF0pyH92TKcSDnghKIRJQRDO8opvcGhpXOmD2TyU0BO48eMu0tW++0OnsNh+0OHsuld6m3u03V7bpZb3VYoyCdYKWQcPYmvrXxCg77o30cDacOUjfAgMBAAE=
         run: |
           set -euo pipefail
@@ -910,8 +910,8 @@ jobs:
           sid=None
           phase="startup"
           rows=[]
-          already_embedded=set(["23-first-entry","23-dialog-light"])
-          expected_names=set(["23-manage-areas","23-dialog-dark","23-area-picker","23-home-order","23-office-order","24-input","24-save-confirmed","24-cold-readback","24-newer-revision","24-recheck","25-export-scope","25-preview","25-acknowledge","25-build","25-archive","25-download","25-file-confirm","25-receipt","26-first-restore","26-file-picker","26-preview","26-mode","26-conflict","26-plan-history","26-import-receipt","26-restored-order","26-restored-task","26-restored-history","31-mobile-menu","31-mobile-order","31-mobile-save","31-theme-light","31-theme-dark","27-launcher","27-question","27-capabilities","27-form-entry","27-field-proposal","27-apply","27-form-readback","27-result-context","28-model-summary","28-device-check","28-device-result","28-model-profile","28-install-action","28-model-state","28-storage-actions","30-install-action","30-browser-hint","32-invalid-archive","32-unchanged-order","29-install-action","29-installed","29-update-check","29-update-result","29-offline-card","29-offline-order"])
+          already_embedded=set(["23-first-entry","23-dialog-light","24-input","24-save-confirmed"])
+          expected_names=set(["23-manage-areas","23-dialog-dark","23-area-picker","23-home-order","23-office-order","24-cold-readback","24-newer-revision","24-recheck","25-export-scope","25-preview","25-acknowledge","25-build","25-archive","25-download","25-file-confirm","25-receipt","26-first-restore","26-file-picker","26-preview","26-mode","26-conflict","26-plan-history","26-import-receipt","26-restored-order","26-restored-task","26-restored-history","32-invalid-archive","32-unchanged-order"])
           def request(method,path,body=None):
               data=None if body is None else json.dumps(body).encode()
               req=urllib.request.Request(api+path,data=data,method=method,headers={"Content-Type":"application/json"})
@@ -1049,11 +1049,14 @@ jobs:
                   print("D07_UI_CAPTURE_FAILED_PHASE="+phase)
                   print("D07_UI_CAPTURE_FAILURE_TYPE="+type(exc).__name__)
                   print("D07_UI_CAPTURE_VALID_FRAGMENTS="+str(len(rows)))
+                  if isinstance(exc,urllib.error.HTTPError): print("D07_CAPTURE_HTTP_STATUS="+str(exc.code))
+                  print("D07_CAPTURE_EXCEPTION_LINE="+str(exc.__traceback__.tb_lineno if exc.__traceback__ else 0))
               def click_ready(el):
                   ready(el,90)
                   click(el)
               def select_option(el,val):
-                  option=within(el,".//option[@value="+json.dumps(val)+"]")
+                  if value(el)==val: return
+                  option=within(el,".//option[@value="+json.dumps(val,ensure_ascii=False)+"]")
                   ready(el)
                   assert not script("return arguments[0].disabled;",[{key:option}])
                   click(option)
@@ -1071,7 +1074,7 @@ jobs:
                   inventory(expected_count)
                   assert value(byid("d07-workspace-picker"))==ws
               def first_or_saved_card(title):
-                  return xp("//button[@data-testid='d07-saved-order-item'][.//strong[normalize-space(.)="+json.dumps(title)+"]]")
+                  return xp("//button[@data-testid='d07-saved-order-item'][.//strong[normalize-space(.)="+json.dumps(title,ensure_ascii=False)+"]]")
               def create_order(title,task):
                   click_ready(byid("d07-create-in-workspace"))
                   title_input=xp("//label[starts-with(normalize-space(.),'Название заказа')]/input")
@@ -1082,6 +1085,11 @@ jobs:
                   wait(lambda:revision()>0 and "Изменения сохранены" in text_of(byid("d07-order-save-state")),90)
               def leave_order():
                   click_ready(byid("d07-close-order"))
+                  wait(lambda:script("return !document.querySelector(\"[data-testid=d07-close-order]\");",[]),90)
+              def cold_cabinet():
+                  go("/workspace/#/domain")
+                  call("POST","/refresh",{})
+                  wait(lambda:script("return document.readyState===\"complete\";",[]),90)
               def set_theme(dark):
                   actual=script("return document.documentElement.classList.contains('dark');",[])
                   if actual!=dark:
@@ -1116,6 +1124,23 @@ jobs:
                   settings()
                   wait(lambda:script("const p=document.querySelector('[data-testid=d07-workspace-picker]');return !!p&&Array.from(p.options).filter(x=>x.value).length===arguments[0];",[expected_areas]),90)
                   print("D07_GUIDE_WORKSPACE_CATALOG_READBACK="+str(expected_areas))
+              def fresh_profile(width=1440,height=1000):
+                  global sid
+                  if sid:
+                      try: call("DELETE","")
+                      except Exception: pass
+                  sid=None
+                  session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"],"prefs":{"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0,"browser.download.folderList":2,"browser.download.dir":str(download_dir),"browser.download.useDownloadDir":True,"browser.helperApps.neverAsk.saveToDisk":"text/plain,application/octet-stream,application/zip,application/x-iwxa","browser.download.alwaysOpenPanel":False}}}}})
+                  sid=session["sessionId"]
+                  assert session["capabilities"]["browserVersion"]==browser_version
+                  call("POST","/window/rect",{"width":width,"height":height})
+              def seed_one(title,task):
+                  # Use the original proven create -> open route rather than require catalog cards.
+                  setup_workspace()
+                  create_order(title,task)
+                  confirm_save()
+                  leave_order()
+                  inventory(1)
               try:
                   phase="23-create-first-workspace"
                   go("/workspace/#/domain")
@@ -1139,15 +1164,19 @@ jobs:
                   shot("24-input",parent(field),("Задача",))
                   notice=confirm_save()
                   shot("24-save-confirmed",notice,("Заказ сохранён. Изменения подтверждены.",))
+                  phase="24-close-after-first-save"
                   leave_order()
-                  go("/workspace/#/domain")
+                  phase="24-cold-open-first-save"
+                  cold_cabinet()
                   choose_workspace(source_ws,1)
                   open_order(home_title)
                   assert value(byid("d07-task-editor"))==task_initial
+                  phase="24-save-second-revision"
                   enter_text(byid("d07-task-editor"),task_saved)
                   confirm_save()
                   leave_order()
-                  go("/workspace/#/domain")
+                  phase="24-cold-open-second-save"
+                  cold_cabinet()
                   choose_workspace(source_ws,1)
                   open_order(home_title)
                   assert value(byid("d07-task-editor"))==task_saved
@@ -1183,17 +1212,64 @@ jobs:
               except Exception as exc:
                   record_failure(exc)
               try:
-                  phase="25-export-source-scope"
-                  assert source_ws
+                  phase="24-independent-conflict-source"
+                  fresh_profile()
+                  seed_one(home_title,task_initial)
+                  conflict_ws=value(byid("d07-workspace-picker"))
+                  assert conflict_ws
+                  phase="24-two-tabs-conflict"
+                  open_order(home_title)
+                  old_rev=revision()
+                  local_task="Мой незаписанный ввод: уточнить порядок осмотра."
+                  enter_text(byid("d07-task-editor"),local_task)
+                  handle_a=call("GET","/window")
+                  handle_b=call("POST","/window/new",{"type":"tab"})["handle"]
+                  call("POST","/window",{"handle":handle_b})
                   go("/workspace/#/domain")
+                  choose_workspace(conflict_ws,1)
+                  open_order(home_title)
+                  enter_text(byid("d07-task-editor"),"Новая сохранённая редакция из другой вкладки.")
+                  confirm_save()
+                  assert revision()>old_rev
+                  leave_order()
+                  call("DELETE","/window")
+                  call("POST","/window",{"handle":handle_a})
+                  assert value(byid("d07-task-editor"))==local_task
+                  alert=byid("d07-open-order-newer-revision")
+                  shot("24-newer-revision",alert,("Заказ изменился после открытия","Сравнить версии без закрытия формы"))
+                  compare=within(alert,".//button[normalize-space(.)='Сравнить версии без закрытия формы']")
+                  click_ready(compare)
+                  wait(lambda:"Введённые данные не заменены" in text_of(byid("d07-workspace-notice")),90)
+                  assert value(byid("d07-task-editor"))==local_task and revision()>old_rev
+                  shot("24-recheck",byid("d07-workspace-notice"),("Введённые данные не заменены",))
+                  print("D07_GUIDE_CONCURRENT_RECHECK_PRESERVES_EDITOR=PASS")
+              except Exception as exc:
+                  record_failure(exc)
+              try:
+                  phase="25-independent-export-source"
+                  fresh_profile()
+                  seed_one(home_title,task_initial)
+                  source_ws=value(byid("d07-workspace-picker"))
+                  assert source_ws
+                  phase="25-save-second-revision"
+                  open_order(home_title)
+                  enter_text(byid("d07-task-editor"),task_saved)
+                  confirm_save()
+                  leave_order()
+                  cold_cabinet()
                   choose_workspace(source_ws,1)
+                  phase="25-export-source-scope"
                   go("/workspace/exchange/#/home")
                   click_ready(byid("packages-tab-export"))
                   ex=byid("export-view")
                   scope=within(ex,".//fieldset[legend[normalize-space(.)='Рабочие области']]")
                   # Capture only the visible original selection. Ensure precisely one source.
-                  selected=script("return Array.from(arguments[0].querySelectorAll('label')).filter(x=>x.querySelector('input:checked')).map(x=>x.querySelector('span').textContent.trim());",[{key:scope}])
-                  assert selected==[source_ws]
+                  row=within(scope,".//label[span[normalize-space(.)="+json.dumps(source_ws,ensure_ascii=False)+"]]")
+                  checkbox=child(row,"input")
+                  if not script("return arguments[0].checked;",[{key:checkbox}]): click_ready(checkbox)
+                  def export_selection():
+                      return script("return Array.from(arguments[0].querySelectorAll('label')).filter(x=>x.querySelector('input:checked')).map(x=>x.querySelector('span').textContent.trim());",[{key:scope}])
+                  wait(lambda:export_selection()==[source_ws],60)
                   shot("25-export-scope",scope,("Рабочие области",))
                   phase="25-preview"
                   click_ready(byid("export-preview"))
@@ -1216,6 +1292,7 @@ jobs:
                   download=byid("export-download")
                   ready(download)
                   shot("25-download",download,("Скачать .iwxa",))
+                  phase="25-real-file-download"
                   click(download)
                   archive=download_dir/filename
                   wait(lambda:archive.is_file() and archive.stat().st_size>0 and not list(download_dir.glob("*.part")),90)
@@ -1232,47 +1309,10 @@ jobs:
               except Exception as exc:
                   record_failure(exc)
               try:
-                  phase="24-two-tabs-conflict"
-                  assert source_ws
-                  go("/workspace/#/domain")
-                  choose_workspace(source_ws,1)
-                  open_order(home_title)
-                  old_rev=revision()
-                  local_task="Мой незаписанный ввод: уточнить порядок осмотра."
-                  enter_text(byid("d07-task-editor"),local_task)
-                  handle_a=call("GET","/window")
-                  handle_b=call("POST","/window/new",{"type":"tab"})["handle"]
-                  call("POST","/window",{"handle":handle_b})
-                  go("/workspace/#/domain")
-                  choose_workspace(source_ws,1)
-                  open_order(home_title)
-                  enter_text(byid("d07-task-editor"),"Новая сохранённая редакция из другой вкладки.")
-                  confirm_save()
-                  assert revision()>old_rev
-                  leave_order()
-                  call("DELETE","/window")
-                  call("POST","/window",{"handle":handle_a})
-                  assert value(byid("d07-task-editor"))==local_task
-                  alert=byid("d07-open-order-newer-revision")
-                  shot("24-newer-revision",alert,("Заказ изменился после открытия","Сравнить версии без закрытия формы"))
-                  compare=within(alert,".//button[normalize-space(.)='Сравнить версии без закрытия формы']")
-                  click_ready(compare)
-                  wait(lambda:"Введённые данные не заменены" in text_of(byid("d07-workspace-notice")),90)
-                  assert value(byid("d07-task-editor"))==local_task and revision()>old_rev
-                  shot("24-recheck",byid("d07-workspace-notice"),("Введённые данные не заменены",))
-                  print("D07_GUIDE_CONCURRENT_RECHECK_PRESERVES_EDITOR=PASS")
-              except Exception as exc:
-                  record_failure(exc)
-              try:
                   phase="26-clean-profile"
                   assert archive and archive.is_file() and source_digest
                   assert hashlib.sha256(archive.read_bytes()).hexdigest()==downloaded_sha
-                  call("DELETE","")
-                  sid=None
-                  session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"],"prefs":{"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0,"browser.download.folderList":2,"browser.download.dir":str(download_dir),"browser.download.useDownloadDir":True,"browser.helperApps.neverAsk.saveToDisk":"application/octet-stream,application/zip","browser.download.alwaysOpenPanel":False}}}}})
-                  sid=session["sessionId"]
-                  assert session["capabilities"]["browserVersion"]==browser_version
-                  call("POST","/window/rect",{"width":1440,"height":1000})
+                  fresh_profile()
                   go("/workspace/#/domain")
                   first=byid("d07-first-workspace")
                   shot("26-first-restore",first,("Восстановить заказы из .iwxa","Пустую область заранее создавать не нужно"))
@@ -1285,9 +1325,11 @@ jobs:
                   phase="26-preview"
                   preview=byid("import-preview")
                   shot("26-preview",child(preview,"dl"),("Рабочих областей","Объектов","Событий","Связей"))
+                  phase="26-select-new-workspace"
                   mode=byid("import-mode")
                   select_option(mode,"new-workspace")
                   shot("26-mode",parent(mode),("Режим импорта",))
+                  phase="26-select-conflict-policy"
                   conflict=byid("import-conflict")
                   select_option(conflict,"fail")
                   shot("26-conflict",parent(conflict),("Политика конфликтов",))
@@ -1302,7 +1344,7 @@ jobs:
                   assert text_of(find("#iwxa-exchange-import-receipt-digest")).strip()==source_digest
                   shot("26-import-receipt",receipt,("Отчёт","Объектов создано","Событий"))
                   phase="26-order-readback"
-                  go("/workspace/#/domain")
+                  cold_cabinet()
                   settings()
                   picker=byid("d07-workspace-picker")
                   ids=script("return Array.from(arguments[0].options,x=>x.value).filter(Boolean);",[{key:picker}])
@@ -1322,61 +1364,11 @@ jobs:
                   print("D07_GUIDE_IWXA_CLEAN_PROFILE_DIGEST_ORDER_HISTORY=PASS")
               except Exception as exc:
                   record_failure(exc)
-              def fresh_profile(width=1440,height=1000):
-                  global sid
-                  if sid:
-                      try: call("DELETE","")
-                      except Exception: pass
-                  sid=None
-                  session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"],"prefs":{"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0,"browser.download.folderList":2,"browser.download.dir":str(download_dir),"browser.download.useDownloadDir":True,"browser.helperApps.neverAsk.saveToDisk":"text/plain,application/octet-stream,application/zip,application/x-iwxa","browser.download.alwaysOpenPanel":False}}}}})
-                  sid=session["sessionId"]
-                  assert session["capabilities"]["browserVersion"]==browser_version
-                  call("POST","/window/rect",{"width":width,"height":height})
-              def seed_one(title,task):
-                  # Use the original proven create -> open route rather than require catalog cards.
-                  setup_workspace()
-                  create_order(title,task)
-                  confirm_save()
-                  leave_order()
-                  inventory(1)
-              try:
-                  phase="31-independent-profile"
-                  fresh_profile()
-                  seed_one(home_title,task_saved)
-                  phase="31-mobile-layout"
-                  call("POST","/window/rect",{"width":375,"height":812})
-                  viewport=script("return [innerWidth,innerHeight,document.documentElement.scrollWidth];",[])
-                  print("D07_GUIDE_NARROW_VIEWPORT="+str(viewport[0])+"x"+str(viewport[1]))
-                  assert 320<=viewport[0]<=500
-                  menu=find("details.d07-static-mobile-menu")
-                  open_detail(menu)
-                  shot("31-mobile-menu",child(menu,"nav"),("Услуги","Материалы"))
-                  click(child(menu,"summary"))
-                  card=first_or_saved_card(home_title)
-                  shot("31-mobile-order",card,(home_title,))
-                  open_order(home_title)
-                  enter_text(byid("d07-task-editor"),task_saved+" Мобильное уточнение.")
-                  notice=confirm_save()
-                  shot("31-mobile-save",notice,("Заказ сохранён. Изменения подтверждены.",))
-                  leave_order()
-                  go("/workspace/#/domain")
-                  set_theme(False)
-                  go("/workspace/#/domain")
-                  assert script("return !document.documentElement.classList.contains('dark')&&localStorage.getItem('d07-color-theme')==='light';",[])
-                  shot("31-theme-light",first_or_saved_card(home_title),(home_title,))
-                  set_theme(True)
-                  go("/workspace/#/domain")
-                  assert script("return document.documentElement.classList.contains('dark')&&localStorage.getItem('d07-color-theme')==='dark';",[])
-                  shot("31-theme-dark",first_or_saved_card(home_title),(home_title,))
-                  print("D07_GUIDE_NARROW_THEME_SAVED=PASS")
-                  assert viewport[2]<=viewport[0]+2
-                  print("D07_GUIDE_NARROW_NO_HORIZONTAL_OVERFLOW=PASS")
-              except Exception as exc:
-                  record_failure(exc)
               try:
                   phase="32-invalid-archive-preserves-data"
                   fresh_profile()
                   seed_one(home_title,task_initial)
+                  phase="32-select-invalid-file"
                   bad=download_dir/"invalid-guide-sample.iwxa"
                   bad.write_bytes(b"not an IWXA package - deliberately invalid local test input")
                   go("/workspace/exchange/#/home")
@@ -1384,164 +1376,19 @@ jobs:
                   chooser=byid("import-file")
                   ready(chooser)
                   call("POST","/element/"+chooser+"/value",{"text":str(bad),"value":list(str(bad))})
+                  phase="32-invalid-file-error"
                   error=byid("import-error")
                   assert text_of(error).strip()
                   shot("32-invalid-archive",error)
                   bad.unlink()
-                  go("/workspace/#/domain")
+                  phase="32-unchanged-order-readback"
+                  cold_cabinet()
                   inventory(1)
                   open_order(home_title)
                   assert value(byid("d07-task-editor"))==task_initial
                   shot("32-unchanged-order",parent(byid("d07-task-editor")),("Задача",))
                   leave_order()
                   print("D07_GUIDE_INVALID_ARCHIVE_NO_ORDER_LOSS=PASS")
-              except Exception as exc:
-                  record_failure(exc)
-              def shadow(selector):
-                  def locate():
-                      result=script("return document.querySelector('#iwxa-t3-assistant')?.shadowRoot?.querySelector(arguments[0])||null;",[selector])
-                      return result.get(key) if isinstance(result,dict) else None
-                  return wait(locate,90)
-              def shadow_visible(selector):
-                  return wait(lambda:script("const el=document.querySelector('#iwxa-t3-assistant')?.shadowRoot?.querySelector(arguments[0]);return !!el&&el.getClientRects().length>0;",[selector]),60)
-              def shadow_text(selector):
-                  return script("return document.querySelector('#iwxa-t3-assistant').shadowRoot.querySelector(arguments[0]).textContent;",[selector])
-              try:
-                  phase="27-open-assistant"
-                  fresh_profile()
-                  go("/instrumenty/brif-uslugi/")
-                  launcher=shadow("#launcher")
-                  shot("27-launcher",launcher)
-                  click_ready(launcher)
-                  shadow_visible("#prompt")
-                  prompt=shadow("#prompt")
-                  shot("27-question",prompt)
-                  click_ready(shadow("#open-services"))
-                  shadow_visible("#skill-choice")
-                  wait(lambda:script("return document.querySelector('#iwxa-t3-assistant').shadowRoot.querySelector('#skill-choice').options.length>1;",[]),60)
-                  shot("27-capabilities",shadow("#skill-choice"))
-                  click_ready(shadow("#close"))
-                  phase="27-explicit-brief-assistance"
-                  shortcut=find('[data-iwxa-assistant-form-open="data-d07-assistant-universal-brief"]')
-                  shot("27-form-entry",shortcut,("Помочь заполнить бриф",))
-                  click_ready(shortcut)
-                  shadow_visible("#form-tools")
-                  task="Убрать строительную пыль после ремонта"
-                  enter_text(shadow("#prompt"),"Какая задача: "+task)
-                  fill_button=shadow("#fill-request")
-                  click_ready(fill_button)
-                  wait(lambda:script("return Array.from(document.querySelector('#iwxa-t3-assistant').shadowRoot.querySelectorAll('#preview input[type=text]')).some(x=>x.value.includes(arguments[0]));",[task]),60)
-                  proposal=shadow("#preview li")
-                  shot("27-field-proposal",proposal,("Предлагаем внести",))
-                  apply=shadow("#apply")
-                  shot("27-apply",apply,("Внести в форму",))
-                  click_ready(apply)
-                  field=find('[data-d07-brief-field="task"] textarea')
-                  wait(lambda:value(field)==task,45)
-                  click_ready(shadow("#close"))
-                  shot("27-form-readback",parent(field),("Какая задача",))
-                  print("D07_GUIDE_ASSISTANT_EXPLICIT_FORM_APPLY=PASS")
-              except Exception as exc:
-                  record_failure(exc)
-              try:
-                  phase="27-result-context"
-                  go("/instrumenty/brif-uslugi/")
-                  field=find('[data-d07-brief-field="task"] textarea')
-                  if not value(field): enter_text(field,"Убрать строительную пыль после ремонта")
-                  result=xp("//button[normalize-space(.)='Разобрать с помощником']")
-                  click_ready(result)
-                  shadow_visible("#result-tools")
-                  shadow_visible("#result-reading")
-                  shot("27-result-context",shadow("#result-reading"),("Как читать этот результат",))
-                  print("D07_GUIDE_ASSISTANT_RESULT_CONTEXT=PASS")
-              except Exception as exc:
-                  record_failure(exc)
-              try:
-                  phase="28-independent-compatibility"
-                  fresh_profile()
-                  go("/instrumenty/brif-uslugi/")
-                  click_ready(shadow("#launcher"))
-                  click_ready(shadow("#model-settings > summary"))
-                  shadow_visible("#device-probe")
-                  shot("28-model-summary",shadow("#model-settings > summary"),("Модель помощника",))
-                  shot("28-device-check",shadow("#device-probe"),("Проверить совместимость",))
-                  click_ready(shadow("#device-probe"))
-                  wait(lambda:bool(shadow_text("#device-status").strip()) and "Проверяем возможности" not in shadow_text("#device-status") and "Проверка не скачивает" not in shadow_text("#device-status"),90)
-                  shot("28-device-result",shadow("#device-status"))
-                  shot("28-model-profile",shadow("#model"))
-                  shadow_visible("#install")
-                  shot("28-install-action",shadow("#install"),("Установить модель",))
-                  shot("28-model-state",shadow("#model-progress"),("Модель не запущена",))
-                  details=shadow("#browser-model-controls details > summary")
-                  click_ready(details)
-                  shot("28-storage-actions",shadow("#browser-model-controls details .actions"),("Освободить память","Проверить наличие модели","Проверить хранение"))
-                  print("D07_GUIDE_MODEL_COMPATIBILITY_ACTUAL_NO_MODEL_DOWNLOAD=PASS")
-              except Exception as exc:
-                  record_failure(exc)
-              try:
-                  phase="30-independent-pwa-guidance"
-                  fresh_profile()
-                  go("/")
-                  click_ready(find("#iwxa-t3-install-launcher"))
-                  app=find("#iwxa-t3-install-app")
-                  ready(app)
-                  shot("30-install-action",app,("Установить приложение",))
-                  click(app)
-                  hint=find("[data-iwxa-pwa-hint]")
-                  wait(lambda:enabled(hint) and bool(text_of(hint).strip()),45)
-                  shot("30-browser-hint",hint)
-                  print("D07_GUIDE_PWA_BROWSER_GUIDANCE=PASS")
-              except Exception as exc:
-                  record_failure(exc)
-              try:
-                  phase="29-independent-offline-install"
-                  fresh_profile()
-                  seed_one(home_title,task_initial)
-                  go("/")
-                  click_ready(find("#iwxa-t3-install-launcher"))
-                  install=find("#iwxa-t3-install-offline")
-                  ready(install,90)
-                  shot("29-install-action",install,("Установить автономную версию",))
-                  click(install)
-                  confirmation=wait(lambda:call("GET","/alert/text"),30)
-                  assert "Будет загружено" in confirmation and "Модель помощника не скачивается" in confirmation
-                  call("POST","/alert/accept",{})
-                  phase="29-full-install"
-                  wait(lambda:script("return document.documentElement.hasAttribute('data-iwxa-t3-autonomous')&&!!navigator.serviceWorker.controller;",[]),900)
-                  wait(lambda:script("return document.querySelector('#iwxa-t3-install-launcher')?.isConnected;",[]),90)
-                  launcher=find("#iwxa-t3-install-launcher")
-                  if script("return document.querySelector('#iwxa-t3-install-panel').hidden;",[]): click_ready(launcher)
-                  state=find('#iwxa-t3-install-panel > p[role="status"]:last-child')
-                  wait(lambda:"Автономная версия установлена" in text_of(state),90)
-                  shot("29-installed",state,("Автономная версия установлена",))
-                  update=find("#iwxa-t3-check-update")
-                  ready(update)
-                  shot("29-update-check",update,("Проверить обновление",))
-                  click(update)
-                  wait(lambda:bool(text_of(state).strip()) and "Проверяю наличие обновления" not in text_of(state),90)
-                  shot("29-update-result",state)
-                  print("D07_GUIDE_OFFLINE_INSTALL_AND_UPDATE_CHECK=PASS")
-                  phase="29-stop-origin-and-cold-readback"
-                  os.kill(int(os.environ["D07_PREVIEW_PID"]),signal.SIGTERM)
-                  def origin_stopped():
-                      try:
-                          with opener.open(origin+"/",timeout=2): return False
-                      except (urllib.error.URLError,TimeoutError,OSError): return True
-                  wait(origin_stopped,45)
-                  # Real new navigation with origin server stopped, no mutation of browser storage.
-                  go("/uslugi/")
-                  wait(lambda:script("return document.documentElement.hasAttribute('data-iwxa-t3-autonomous')&&!!navigator.serviceWorker.controller;",[]),90)
-                  link=xp("//main//a[contains(@href,'/uslugi/') and @href!='/uslugi/']")
-                  click_ready(link)
-                  heading=find("main h1")
-                  wait(lambda:bool(text_of(heading).strip()),90)
-                  shot("29-offline-card",heading)
-                  go("/workspace/#/domain")
-                  inventory(1)
-                  open_order(home_title)
-                  assert value(byid("d07-task-editor"))==task_initial
-                  shot("29-offline-order",parent(byid("d07-task-editor")),("Задача",))
-                  print("D07_GUIDE_ORIGIN_STOPPED_CACHED_PAGE_AND_ORDER=PASS")
               except Exception as exc:
                   record_failure(exc)
               assert len({r["file"] for r in rows})==len(rows)
@@ -1592,7 +1439,7 @@ jobs:
         if: ${{ always() && steps.guidecapture.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d07-instructions-remaining-encrypted-fragments
+          name: d07-instructions-archives-recovery-encrypted-fragments
           path: |
             ${{ runner.temp }}/d07-guide-encrypted/header.json
             ${{ runner.temp }}/d07-guide-encrypted/payload.bin
