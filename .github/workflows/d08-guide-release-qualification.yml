@@ -1,0 +1,294 @@
+name: D08 0.4.2 complete guide release qualification
+on:
+  push:
+    branches: ['ci/once/d08-guide-release-qualification/**']
+    paths: ['.github/ci-requests/d08-guide-release-qualification.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d08-guide-release-a49423d0-once
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      CI: 'true'
+      PYTHONDONTWRITEBYTECODE: '1'
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify exact one-time request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-guide-release-qualification --profile exact-68-guides-distribution --revision site=a49423d0dd67e188c4cdfa1eb2ae6be7f58d12c4 --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision kernel_support=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7
+      - name: Checkout exact site
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops.ru
+          ref: 'a49423d0dd67e188c4cdfa1eb2ae6be7f58d12c4'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install original locked site dependencies
+        working-directory: site
+        run: |
+          test "$(git rev-parse HEAD)" = 'a49423d0dd67e188c4cdfa1eb2ae6be7f58d12c4'
+          npm ci --no-audit --no-fund > "$RUNNER_TEMP/d08-install.log" 2>&1 || { echo D08_INSTALL=FAIL; exit 1; }
+          echo D08_INSTALL=PASS
+      - name: Typecheck, targeted tests and full adapter regression
+        working-directory: site
+        run: |
+          set -e
+          run_check() {
+            name="$1"; shift
+            rc=0
+            "$@" > "$RUNNER_TEMP/d08-$name.log" 2>&1 || rc=$?
+            grep -E '^# (tests|pass|fail|skipped|cancelled) [0-9]+$' "$RUNNER_TEMP/d08-$name.log" || true
+            if [ "$rc" -ne 0 ]; then
+              echo "D08_${name}=FAIL"
+              grep -oE 'D08_[A-Z0-9_]+|error TS[0-9]+' "$RUNNER_TEMP/d08-$name.log" | sort -u | head -30 || true
+              grep -E '^not ok [0-9]+' "$RUNNER_TEMP/d08-$name.log" | sed -E 's/^not ok ([0-9]+).*/FAILED_ORDINAL=\1/' | head -30 || true
+              grep -E '^[A-Za-z0-9_./-]+\([0-9]+,[0-9]+\): error TS[0-9]+' "$RUNNER_TEMP/d08-$name.log" | sed -E 's/(: error TS[0-9]+):.*/\1/' | head -25 || true
+              return "$rc"
+            fi
+            echo "D08_${name}=PASS"
+          }
+          run_check TARGETED node --import tsx --test tests/marketops-instructions.test.mjs tests/marketops-legal.test.mjs tests/marketops-theme.test.mjs tests/marketops-site-chrome.test.mjs tests/d08-t3-public-html.test.mjs
+          run_check TYPES npm run check:types
+          run_check ADAPTERS npm run test:d08:adapters
+          run_check RETENTION npm run test:d08:t3:retention
+          run_check PRERENDER npm run test:d08:prerender
+          run_check HOSTING python -m unittest discover -s tests -p test_package_hosting.py
+          run_check PARTNERS npm run test:d08:partners
+          # Only the tracked generated route tree may be touched by the generator.
+          git restore --source=HEAD -- src/routeTree.gen.ts
+          test -z "$(git status --porcelain)" || { echo D08_SOURCE_AFTER_TESTS=DIRTY; exit 1; }
+          echo D08_SOURCE_AFTER_TESTS=CLEAN
+      - name: Checkout exact public T3 0.4.1 source
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 'd055952b2fb56371dcf36559187d2afb9b70db89'
+          persist-credentials: false
+          path: original
+      - name: Checkout pinned original assistant
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: 'c9d83058f0b84f150379038819f3db7c680ce537'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: assistant
+      - name: Checkout pinned Kernel support
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: t2
+      - name: Download original qualified platform input artifact
+        uses: actions/download-artifact@v4
+        with:
+          repository: Faust-S/knowledge
+          run-id: 47304096596
+          name: iwxa-t3-041-stable-release-ready
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/d08-platform
+      - name: Verify and prepare original inputs
+        working-directory: site
+        run: |
+          set -e
+          mapfile -t inputs < <(find "$RUNNER_TEMP/d08-platform" -name platform-inputs.zip -type f)
+          test "${#inputs[@]}" = 1
+          archive="${inputs[0]}"
+          echo "26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172  $archive" | sha256sum -c --status
+          cp "$archive" "$RUNNER_TEMP/d08-inputs.zip"
+          run_check() {
+            name="$1"; shift
+            rc=0
+            "$@" > "$RUNNER_TEMP/d08-$name.log" 2>&1 || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              echo "D08_${name}=FAIL"
+              grep -oE 'D08_[A-Z0-9_]+|T3_DOMAIN_OFFLINE_[A-Z0-9_]+|error TS[0-9]+' "$RUNNER_TEMP/d08-$name.log" | sort -u | head -30 || true
+              exit "$rc"
+            fi
+            echo "D08_${name}=PASS"
+          }
+          run_check INPUTS npm run check:t3:inputs -- "$RUNNER_TEMP/d08-inputs.zip"
+          run_check ASSISTANT env IWXA_D08_ORIGINAL_ASSISTANT="$GITHUB_WORKSPACE/assistant" npm run test:d08:t3:assistant
+          run_check HOST npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original/packages/t3-core" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-inputs.zip" "$GITHUB_WORKSPACE/assistant"
+          run_check KERNEL npm run prepare:t3:kernel -- "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip"
+      - name: Build single original distribution and verify archive locally
+        working-directory: site
+        run: |
+          set -e
+          chrome="$(command -v google-chrome || command -v chromium || true)"
+          test -n "$chrome"
+          export PUPPETEER_EXECUTABLE_PATH="$chrome"
+          run_check() {
+            name="$1"; shift
+            rc=0
+            "$@" > "$RUNNER_TEMP/d08-$name.log" 2>&1 || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              echo "D08_${name}=FAIL"
+              grep -oE 'D08_[A-Z0-9_]+|T3_DOMAIN_OFFLINE_[A-Z0-9_]+|MARKETOPS_[A-Z0-9_]+' "$RUNNER_TEMP/d08-$name.log" | sort -u | head -30 || true
+              exit "$rc"
+            fi
+            echo "D08_${name}=PASS"
+          }
+          # Existing production prerender only, not independent browser acceptance.
+          run_check BUILD npm run build -- "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip"
+          for path in legal/index.html privacy/index.html workspace/index.html workspace/exchange/index.html workspace/lifecycle/index.html; do test -s "dist/$path"; done
+          for path in index.html workspace/index.html workspace/exchange/index.html workspace/lifecycle/index.html; do
+            grep -q 'href="/legal/"' "dist/$path"
+            grep -q 'href="/privacy/"' "dist/$path"
+          done
+          echo D08_LEGAL_LINKS=PASS
+          run_check GUIDE_RELEASE python "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-guide-release-check.py" .
+          grep -E '^D08_GUIDE_[A-Z_]+=[0-9]+(/[0-9]+)?
+          run_check LINKS npm run check:links
+          run_check HTACCESS npm run check:htaccess
+          test -z "$(git status --porcelain)" || { echo D08_SOURCE_BEFORE_ZIP=DIRTY; exit 1; }
+          echo D08_SOURCE_BEFORE_ZIP=CLEAN
+          rc=0
+          python scripts/package-hosting.py --platform t3 --expected-head 'a49423d0dd67e188c4cdfa1eb2ae6be7f58d12c4' --output "$RUNNER_TEMP/d08-test.zip" > "$RUNNER_TEMP/d08-ZIP.log" 2>&1 || rc=$?
+          if [ "$rc" -ne 0 ]; then
+            echo D08_ZIP=FAIL
+            # Print only fixed diagnostic categories, never raw filenames or private log contents.
+            python - "$RUNNER_TEMP/d08-ZIP.log" <<'PY'
+          import re, sys
+          from pathlib import Path
+          log = Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
+          codes = sorted(set(re.findall(r"D08_T3_HOSTING_[A-Z0-9_]+|D08_HOSTING_[A-Z0-9_]+", log)))
+          checks = {"Source checkout is dirty": "DIRTY_SOURCE", "Source checkout is not the exact": "WRONG_HEAD", "Private/engineering file in dist": "PRIVATE_FILE", "Incomplete T2 product": "MISSING_COMPONENT", "Unexpected background or diagnostic": "CAPABILITY_MISMATCH", "Outdated MarketOps": "PASSPORT_OR_WORKSPACE", "Unqualified/incorrect T2 artifact": "KERNEL_ARTIFACT", "Original qualified Runtime SHA-256 mismatch": "KERNEL_HASH", "T2 catalog/passport SHA-256 mismatch": "PASSPORT_HASH", "Apache static-hosting configuration is invalid": "HTACCESS", "ZIP readback SHA-256 mismatch": "ZIP_READBACK", "ZIP member names differ": "ZIP_INVENTORY", "ZIP CRC verification failed": "ZIP_CRC", "Output already exists": "OUTPUT_EXISTS", "No such file or directory": "FILE_NOT_FOUND", "Permission denied": "PERMISSION"}
+          codes += [code for phrase, code in checks.items() if phrase in log]
+          for code in codes or ["UNCLASSIFIED"]: print("D08_ZIP_REASON="+code)
+          PY
+            exit "$rc"
+          fi
+          test -s "$RUNNER_TEMP/d08-test.zip"
+          python - "$RUNNER_TEMP/d08-test.manifest.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          manifest = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert manifest["verified_zip_readback"] is True and manifest["upload_performed"] is False
+          assert manifest["site_head"] == "a49423d0dd67e188c4cdfa1eb2ae6be7f58d12c4"
+          print("D08_ZIP_FILES="+str(manifest["file_count"]))
+          print("D08_ZIP_BYTES="+str(manifest["archive_bytes"]))
+          print("D08_ZIP_SHA256="+manifest["archive_sha256"])
+          PY
+          echo D08_ZIP=PASS
+          run_check GUIDE_ZIP python "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-guide-release-check.py" . "$RUNNER_TEMP/d08-test.zip"
+          grep -E '^D08_GUIDE_[A-Z_]+=[0-9]+(/[0-9]+)?
+      - name: Remove private sources and outputs
+        if: always()
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/original" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-platform" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip" "$RUNNER_TEMP/d08-test.zip" "$RUNNER_TEMP/d08-test.manifest.json"
+          rm -f "$RUNNER_TEMP"/d08-*.log
+          for p in site original assistant t2; do test ! -e "$GITHUB_WORKSPACE/$p"; done
+          test ! -e "$RUNNER_TEMP/d08-test.zip"
+          echo D08_CLEANUP=PASS
+ "$RUNNER_TEMP/d08-GUIDE_RELEASE.log"
+          run_check SEO npm run check:seo
+          run_check LINKS npm run check:links
+          run_check HTACCESS npm run check:htaccess
+          test -z "$(git status --porcelain)" || { echo D08_SOURCE_BEFORE_ZIP=DIRTY; exit 1; }
+          echo D08_SOURCE_BEFORE_ZIP=CLEAN
+          rc=0
+          python scripts/package-hosting.py --platform t3 --expected-head 'a49423d0dd67e188c4cdfa1eb2ae6be7f58d12c4' --output "$RUNNER_TEMP/d08-test.zip" > "$RUNNER_TEMP/d08-ZIP.log" 2>&1 || rc=$?
+          if [ "$rc" -ne 0 ]; then
+            echo D08_ZIP=FAIL
+            # Print only fixed diagnostic categories, never raw filenames or private log contents.
+            python - "$RUNNER_TEMP/d08-ZIP.log" <<'PY'
+          import re, sys
+          from pathlib import Path
+          log = Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
+          codes = sorted(set(re.findall(r"D08_T3_HOSTING_[A-Z0-9_]+|D08_HOSTING_[A-Z0-9_]+", log)))
+          checks = {"Source checkout is dirty": "DIRTY_SOURCE", "Source checkout is not the exact": "WRONG_HEAD", "Private/engineering file in dist": "PRIVATE_FILE", "Incomplete T2 product": "MISSING_COMPONENT", "Unexpected background or diagnostic": "CAPABILITY_MISMATCH", "Outdated MarketOps": "PASSPORT_OR_WORKSPACE", "Unqualified/incorrect T2 artifact": "KERNEL_ARTIFACT", "Original qualified Runtime SHA-256 mismatch": "KERNEL_HASH", "T2 catalog/passport SHA-256 mismatch": "PASSPORT_HASH", "Apache static-hosting configuration is invalid": "HTACCESS", "ZIP readback SHA-256 mismatch": "ZIP_READBACK", "ZIP member names differ": "ZIP_INVENTORY", "ZIP CRC verification failed": "ZIP_CRC", "Output already exists": "OUTPUT_EXISTS", "No such file or directory": "FILE_NOT_FOUND", "Permission denied": "PERMISSION"}
+          codes += [code for phrase, code in checks.items() if phrase in log]
+          for code in codes or ["UNCLASSIFIED"]: print("D08_ZIP_REASON="+code)
+          PY
+            exit "$rc"
+          fi
+          test -s "$RUNNER_TEMP/d08-test.zip"
+          python - "$RUNNER_TEMP/d08-test.manifest.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          manifest = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert manifest["verified_zip_readback"] is True and manifest["upload_performed"] is False
+          assert manifest["site_head"] == "a49423d0dd67e188c4cdfa1eb2ae6be7f58d12c4"
+          print("D08_ZIP_FILES="+str(manifest["file_count"]))
+          print("D08_ZIP_BYTES="+str(manifest["archive_bytes"]))
+          print("D08_ZIP_SHA256="+manifest["archive_sha256"])
+          PY
+          echo D08_ZIP=PASS
+          echo D08_ENGINEERING_QUALIFICATION=PASS
+      - name: Remove private sources and outputs
+        if: always()
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/original" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-platform" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip" "$RUNNER_TEMP/d08-test.zip" "$RUNNER_TEMP/d08-test.manifest.json"
+          rm -f "$RUNNER_TEMP"/d08-*.log
+ "$RUNNER_TEMP/d08-GUIDE_ZIP.log"
+          echo D08_ENGINEERING_QUALIFICATION=PASS
+      - name: Remove private sources and outputs
+        if: always()
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/original" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-platform" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip" "$RUNNER_TEMP/d08-test.zip" "$RUNNER_TEMP/d08-test.manifest.json"
+          rm -f "$RUNNER_TEMP"/d08-*.log
+ "$RUNNER_TEMP/d08-GUIDE_RELEASE.log"
+          run_check SEO npm run check:seo
+          run_check LINKS npm run check:links
+          run_check HTACCESS npm run check:htaccess
+          test -z "$(git status --porcelain)" || { echo D08_SOURCE_BEFORE_ZIP=DIRTY; exit 1; }
+          echo D08_SOURCE_BEFORE_ZIP=CLEAN
+          rc=0
+          python scripts/package-hosting.py --platform t3 --expected-head 'a49423d0dd67e188c4cdfa1eb2ae6be7f58d12c4' --output "$RUNNER_TEMP/d08-test.zip" > "$RUNNER_TEMP/d08-ZIP.log" 2>&1 || rc=$?
+          if [ "$rc" -ne 0 ]; then
+            echo D08_ZIP=FAIL
+            # Print only fixed diagnostic categories, never raw filenames or private log contents.
+            python - "$RUNNER_TEMP/d08-ZIP.log" <<'PY'
+          import re, sys
+          from pathlib import Path
+          log = Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
+          codes = sorted(set(re.findall(r"D08_T3_HOSTING_[A-Z0-9_]+|D08_HOSTING_[A-Z0-9_]+", log)))
+          checks = {"Source checkout is dirty": "DIRTY_SOURCE", "Source checkout is not the exact": "WRONG_HEAD", "Private/engineering file in dist": "PRIVATE_FILE", "Incomplete T2 product": "MISSING_COMPONENT", "Unexpected background or diagnostic": "CAPABILITY_MISMATCH", "Outdated MarketOps": "PASSPORT_OR_WORKSPACE", "Unqualified/incorrect T2 artifact": "KERNEL_ARTIFACT", "Original qualified Runtime SHA-256 mismatch": "KERNEL_HASH", "T2 catalog/passport SHA-256 mismatch": "PASSPORT_HASH", "Apache static-hosting configuration is invalid": "HTACCESS", "ZIP readback SHA-256 mismatch": "ZIP_READBACK", "ZIP member names differ": "ZIP_INVENTORY", "ZIP CRC verification failed": "ZIP_CRC", "Output already exists": "OUTPUT_EXISTS", "No such file or directory": "FILE_NOT_FOUND", "Permission denied": "PERMISSION"}
+          codes += [code for phrase, code in checks.items() if phrase in log]
+          for code in codes or ["UNCLASSIFIED"]: print("D08_ZIP_REASON="+code)
+          PY
+            exit "$rc"
+          fi
+          test -s "$RUNNER_TEMP/d08-test.zip"
+          python - "$RUNNER_TEMP/d08-test.manifest.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          manifest = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert manifest["verified_zip_readback"] is True and manifest["upload_performed"] is False
+          assert manifest["site_head"] == "a49423d0dd67e188c4cdfa1eb2ae6be7f58d12c4"
+          print("D08_ZIP_FILES="+str(manifest["file_count"]))
+          print("D08_ZIP_BYTES="+str(manifest["archive_bytes"]))
+          print("D08_ZIP_SHA256="+manifest["archive_sha256"])
+          PY
+          echo D08_ZIP=PASS
+          echo D08_ENGINEERING_QUALIFICATION=PASS
+      - name: Remove private sources and outputs
+        if: always()
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/original" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-platform" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip" "$RUNNER_TEMP/d08-test.zip" "$RUNNER_TEMP/d08-test.manifest.json"
+          rm -f "$RUNNER_TEMP"/d08-*.log
