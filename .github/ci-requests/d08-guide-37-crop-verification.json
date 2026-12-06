@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-37-crop-verification",
+  "prepared_sha": "51fe0b7382434fed8304dc34f55b803381a0c9ca",
+  "profile": "guide-37-final-crop-integrity",
+  "revisions": {
+    "site": "247432b308195526249168dbaf305957f622a0f2"
+  }
+}
