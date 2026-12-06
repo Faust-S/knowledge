@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-45-final-verification",
+  "prepared_sha": "2a177d2d781daa89d049991646ac9ee6c5a3e1da",
+  "profile": "forty-five-guide-final-image-integrity",
+  "revisions": {
+    "site": "398b516458c2b05259f8c57ee9a0e840ef7b788d"
+  }
+}
