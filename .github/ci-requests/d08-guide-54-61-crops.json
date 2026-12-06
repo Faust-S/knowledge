@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-54-61-crops",
+  "prepared_sha": "1b8ec04b4020542f7ac6344463ddeb3908c15a55",
+  "profile": "launch-report-scenarios-and-domain-guides",
+  "revisions": {
+    "site": "6ba496aad3c8539e5d7c5ece3be8bdacdac7defd"
+  }
+}
