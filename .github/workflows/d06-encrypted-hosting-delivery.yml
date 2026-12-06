@@ -1,22 +1,22 @@
 name: d06-encrypted-hosting-delivery
 on:
   push:
-    branches: ['ci/once/d06-encrypted-hosting/2026-12-03-d8677bbd']
+    branches: ['ci/once/d06-encrypted-hosting/2026-12-06-a5d9b28f']
     paths: ['.github/workflows/d06-encrypted-hosting-delivery.yml']
 permissions:
   contents: read
 concurrency:
-  group: d06-encrypted-hosting-d8677bbd
+  group: d06-encrypted-hosting-a5d9b28f
   cancel-in-progress: false
 jobs:
   deliver:
     runs-on: ubuntu-latest
     timeout-minutes: 55
     env:
-      SITE: d8677bbd1297195ca011cb0051c191a0db8b43f0
-      SITE_TREE: 9a93751e6e06bfee26d707251aa6d34bbb0114d0
-      OWNER: aa252933664ee6245b69bce99524b34db52c27e6
-      OWNER_TREE: e2bcb9fa56fc5db3e443256eacc07094b50dc4d4
+      SITE: a5d9b28f6b22c59a375cf01a1e989a322165ea1d
+      SITE_TREE: c8773c1a4a4a11d8d50393c696c651444a2e07a3
+      OWNER: e5c20bac92ddc63a2b7422921bc3ba7f6c047ffe
+      OWNER_TREE: 92c457af19153a0d9a03a76eecf5782319a8733d
       CORE: 55bce290ae6ae46504ce3952112d9ec80792b2a3
       CORE_TREE: a47dcb97a932a9cc77b8870fdbba87bedd349ab3
       ASSISTANT: c9d83058f0b84f150379038819f3db7c680ce537
@@ -34,45 +34,45 @@ jobs:
           mkdir -p "$RUNNER_TEMP/d06-delivery-private" "$RUNNER_TEMP/d06-delivery-upload"
           cat > "$RUNNER_TEMP/d06-delivery-private/recipient.pem" <<'PEM'
           -----BEGIN CERTIFICATE-----
-          MIIEMzCCApugAwIBAgIUGT8SsJfNTAcQjw6CJ403rrclnVswDQYJKoZIhvcNAQEL
-          BQAwKTEnMCUGA1UEAwweRDA2LWRlbGl2ZXJ5LXJlY292ZXJ5LTIwMjYxMjA0MB4X
-          DTI2MTIwMzIxMDkxMloXDTI2MTIwNjIxMDkxMlowKTEnMCUGA1UEAwweRDA2LWRl
-          bGl2ZXJ5LXJlY292ZXJ5LTIwMjYxMjA0MIIBojANBgkqhkiG9w0BAQEFAAOCAY8A
-          MIIBigKCAYEArZ1nmGqH5zSzXFj1O23VOMbxOBk3M1LjllC6e+MXEsyccmzWxbnK
-          mJzrzphiu368Dz+cWBfPkep1OOpTjdEWAExKYoQCE7FqMnauQswkMlU0fRKfYD5Z
-          TylMHYXhxABBLcg2oZMMnpxvxIgqPfrXxCPqXN0dNzX32tdCtD188j8YtTJcnC5A
-          XX6RudBAjSQoUydpLvU7VLXnuQ2HeqXhVDfA6uqeVW6oYsrwqougq32AGqXv5hTG
-          VMYY21qPPPspXHL4wwbWTvV4HP881XZNYIzz+HNHrw9WA4vPq6b0rmZiyOY52LAP
-          KDq7lnipMBX53wrIHf5JOIrqbh6QcoZoOAiGRhRXOOJtswVgDjEdeq8k1+HuoYkm
-          bJSyl5jUuQHdUOX5npIHV3sX7QN703iQ3ZFGqSR0lrmSwUMsahQEXykjqh5dINnk
-          uPn+uQZeWVbWUb6AqAL2Hm5PxotO2sA663m9WC5Thf1elm5H1jSxrdNuPx7lyS7H
-          AhyV+Wu1Ih2xAgMBAAGjUzBRMB0GA1UdDgQWBBRnv9oNkoAa7j2jtKPfrYfLPAdd
-          8DAfBgNVHSMEGDAWgBRnv9oNkoAa7j2jtKPfrYfLPAdd8DAPBgNVHRMBAf8EBTAD
-          AQH/MA0GCSqGSIb3DQEBCwUAA4IBgQAWMi0Yo62KT2Q177zswCWIDlHweJPcFvIR
-          CguHWChiI2K3e6e2bSsN1KbmhRoj5FNDPbD9nhZnHRDNkpurx1m9Ui3t+Z2zLQhr
-          B1z1diwgXGQAP3HYZbAYMgtdVnFFV229H0H85qiMxC2oCAfcsFCP4aoWH2N8Wvtj
-          KDhlnggZwjPTme1/U/UT3VYaBuPeimpzxnGu65d5UOYczihyIzjyVcR10RWq2co2
-          0giRIoqtRin/j7sonhiCVVPWLBIMKj036/dm2m8sXnMswoDp1w0vDUAasGw8Lf0A
-          vs8rcKzzJd3dttSfdMcbIuOWZP5N9Tn6IDvP+fNtniChj60wVs8nCthAZHjFbbp1
-          Lc2obKA7zZxi44g2vwmJFHMtnKk1CuPn6bkU3nbQo0C1Du/iBfcVf3jP1MPIxsX5
-          shd+pUabSdOSv4TZGZHeIn/6s7UFOjVPIfVmyVLhf4ZwcCVB4Kp7SuY1Ll1zIB0k
-          1M3CXY7TpyxPabei4Zhjzzsz8k1uiWI=
+          MIIELTCCApWgAwIBAgIURkvmolQoXHWNBlWDboSpHXeH3aswDQYJKoZIhvcNAQEL
+          BQAwJjEkMCIGA1UEAwwbRDA2LTAuNC4yLWRlbGl2ZXJ5LTIwMjYxMjA2MB4XDTI2
+          MTIwNjEyNTEzMFoXDTI2MTIyMDEyNTEzMFowJjEkMCIGA1UEAwwbRDA2LTAuNC4y
+          LWRlbGl2ZXJ5LTIwMjYxMjA2MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKC
+          AYEAnQnyByEGrtv96dTRYBrnlhRXrSJE25Krl8VgY2yTQzg38l1t8Rt33VYercsW
+          YicW6wb+yDI5yJJoSQ/Bo4FYBuWafwSaJBEVpINUuNlvsrqgwWi/xOXm/OaKK2W4
+          hcO0nofnlObJ03tFxpJDLFaTVyAaME7oH6UTU7LOB+xqxS+pvZpzMSMVI4aLgHO7
+          h4OS0phD7tHXuPi+b4CFDdLZpJUMAnbUwfdnY4mhQpReTXD63A9LyF2OOEfnvulf
+          U/QNQxAlsdHPXyvbyJdDJGkha66bHsfWfRmZ0tmYfCVJJYovGXbbDi+gja8W+GqJ
+          HmHbYJHoaGmRwKjA6L7paZTALtbBPnI1U5w/1zqSIkvTLc62cLl42yP8AdVRD+W9
+          +DxnltAcYlzd6KxfaKQyHQXPUf4V1waEXp0RJ+qEjMXY3FQ2TxB4+roqdgo4pcu8
+          zrnYvnuceFVVVU+Tq8S7JEvUh+HHy3roJoR1b65CqerH5iaN1NbRuSC0p3vyqt9R
+          SiwfAgMBAAGjUzBRMB0GA1UdDgQWBBQSb5/VVSxaYJ3P2U8lHrP4C+NtFzAfBgNV
+          HSMEGDAWgBQSb5/VVSxaYJ3P2U8lHrP4C+NtFzAPBgNVHRMBAf8EBTADAQH/MA0G
+          CSqGSIb3DQEBCwUAA4IBgQCOONf50aUGj+zjLovlF4up/d17e1NDUq8go1woZ9EU
+          +j4JUZ8CBggaeHzp/rdwfggTb9ah4A4xUxv2TQPnk0FP8Kn5xF2KK2p1BlnFDtWG
+          PD4Wo9D+Eg18YmFuApfWiquQEdGgr3r5BDyWNog+Qvjr4czmXweE0gQdheBAJTeT
+          VvMyUEJxe0D40xxz/XcO/5HnqBm+WQj14SC2Rmj1W/aqgVXl7Dc4L/IR5xKOMF+R
+          TDpMnZjXBgqmqLKHTu0KgcwStYMBUOuH2Btli2VaW8FeBIrMUuyNYtn2luMSdj5y
+          nWu7enQxs5h0seX8vpkCLmaf2aS9xiU2FniOJ+SoW3TDZ96BnCYj0F4PTp61dnmi
+          kUycMSziIEaCKjYHnDkBwzcoWOCyDE4Wv1sX11zSSi7h61BIkT0AgPSN80H9xnEg
+          VOwmmZafoC5pBheODeQcsttHK5Kn+6BZscKWFmTM1Wvt9PcUT6pSceRRx50E45kL
+          /BJg4+6trj9UfesOAKBbMxE=
           -----END CERTIFICATE-----
           PEM
           actual="$(openssl x509 -in "$RUNNER_TEMP/d06-delivery-private/recipient.pem" -outform DER | sha256sum | cut -d' ' -f1)"
-          test "$actual" = d8306f3a6da0e9554dc5e958a9395d1a029801b2c8036765935f5b4b780df472
+          test "$actual" = 5b6ec671990c5a46a43192ddf07c7d642bdcbf54c33bf5ad3934fba0e08f4c6e
           echo D06_DELIVERY_RECIPIENT=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: d8677bbd1297195ca011cb0051c191a0db8b43f0
+          ref: a5d9b28f6b22c59a375cf01a1e989a322165ea1d
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod
-          ref: aa252933664ee6245b69bce99524b34db52c27e6
+          ref: e5c20bac92ddc63a2b7422921bc3ba7f6c047ffe
           token: ${{ secrets.DOMEN }}
           path: private/domain
           persist-credentials: false
@@ -114,7 +114,7 @@ jobs:
           check_pin SITE_TREE private/site 'HEAD^{tree}' "$SITE_TREE"
           check_pin OWNER private/domain HEAD "$OWNER"
           check_pin OWNER_TREE private/domain 'HEAD^{tree}' "$OWNER_TREE"
-          check_pin MANIFEST private/site HEAD:package.json 0f4b1d90259dba594247dfba6eef8d5beb41eb36
+          check_pin MANIFEST private/site HEAD:package.json 4cd91b3a04727b7bbe0ed0aa75a1038cdda0e069
           check_pin LOCK private/site HEAD:package-lock.json 8fbb85a72fc9330f8a84b6ec23a29b3db645f41c
           check_pin ASSISTANT private/assistant HEAD "$ASSISTANT"
           check_pin CORE original-core HEAD "$CORE"
@@ -185,23 +185,54 @@ jobs:
           umask 077
           private="$RUNNER_TEMP/d06-delivery-private"
           upload="$RUNNER_TEMP/d06-delivery-upload"
-          archive="$private/komplektovod-t3-0.4.0-d8677bbd.zip"
-          python "$GITHUB_WORKSPACE/private/evidence/qualification/package-d06-qualified-dist.py" dist "$archive" --site-commit "$SITE" --expected-files 352 > "$private/packaging.json" 2> "$private/package.log" || { echo D06_DELIVERY_PACKAGE=FAIL; exit 1; }
-          python - "$private" <<'PY'
+          archive="$private/komplektovod-0.4.2-a5d9b28f.zip"
+          node --experimental-strip-types --input-type=module > "$private/route-check.log" 2>&1 <<'JS'
+          import assert from "node:assert/strict";
+          import { existsSync } from "node:fs";
+          import { siteRoutes } from "./src/site-routes.ts";
+          assert.equal(siteRoutes.length,49);
+          assert.equal(new Set(siteRoutes).size,49);
+          for(const route of siteRoutes) assert.ok(existsSync("dist"+route+"index.html"));
+          for(const path of ["legal/rights","legal/storage","legal/terms"]) assert.equal(existsSync("dist/"+path),false);
+          assert.ok(existsSync("dist/d06-display-preference.js"));
+          JS
+          echo D06_DELIVERY_ALL_ROUTES=PASS
+          count="$(python - "$private/PUBLICATION.log" <<'PY'
+          import json,sys
+          from pathlib import Path
+          matches=[json.loads(l.split("=",1)[1]) for l in Path(sys.argv[1]).read_text().splitlines() if l.startswith("D06_PUBLICATION_SIZE=")]
+          assert len(matches)==1
+          row=matches[0]
+          assert row["problems"]==[] and type(row["files"]) is int and 49<=row["files"]<=2000
+          print(row["files"])
+          PY
+          )"
+          python "$GITHUB_WORKSPACE/private/evidence/qualification/package-d06-qualified-dist.py" dist "$archive" --site-commit "$SITE" --expected-files "$count" > "$private/packaging.json" 2> "$private/package.log" || { echo D06_DELIVERY_PACKAGE=FAIL; exit 1; }
+          python - "$private" "$count" <<'PY'
           import json,os,sys,hashlib,zipfile
           from pathlib import Path
           p=Path(sys.argv[1])
-          a=p/"komplektovod-t3-0.4.0-d8677bbd.zip"
+          expected=int(sys.argv[2])
+          a=p/"komplektovod-0.4.2-a5d9b28f.zip"
           r=json.loads((p/"packaging.json").read_text())
-          assert r["site_commit"]==os.environ["SITE"] and r["files"]==352 and r["byte_readback"]=="PASS"
+          assert r["site_commit"]==os.environ["SITE"] and r["files"]==expected and r["byte_readback"]=="PASS"
           assert r["archive_sha256"]==hashlib.sha256(a.read_bytes()).hexdigest() and r["archive_bytes"]==a.stat().st_size
-          r.update(archive=a.name,qualification_run=47175580945,qualification_dist_bytes=25854234,qualification_dist_files=352,build_source="one_time_ci_rebuild",delivery_run=int(os.environ["GITHUB_RUN_ID"]),site_tree=os.environ["SITE_TREE"],domain_commit=os.environ["OWNER"],domain_tree=os.environ["OWNER_TREE"],core_commit=os.environ["CORE"],core_tree=os.environ["CORE_TREE"],assistant_commit=os.environ["ASSISTANT"],platform_sha256=os.environ["PLATFORM_SHA"],node="24.18.1",npm="11.16.0",publication="PASS",independent_product_acceptance="NOT_RUN")
+          with zipfile.ZipFile(a) as z:
+              assert z.testzip() is None
+              assert len(z.namelist())==expected
+              manifest=json.loads(z.read("t3-offline-manifest.json"))
+              assert manifest["complete_static_tree"] is True
+              entries=len(manifest["files"])
+          r.update(domain_version="0.4.2",archive=a.name,qualification_run=47645960810,expanded_regression_run=47644036321,build_source="one_time_ci_rebuild_from_exact_qualified_inputs",delivery_run=int(os.environ["GITHUB_RUN_ID"]),site_tree=os.environ["SITE_TREE"],domain_commit=os.environ["OWNER"],domain_tree=os.environ["OWNER_TREE"],core_commit=os.environ["CORE"],core_tree=os.environ["CORE_TREE"],assistant_commit=os.environ["ASSISTANT"],platform_sha256=os.environ["PLATFORM_SHA"],node="24.18.1",npm="11.16.0",publication="PASS",static_pages=49,offline_manifest_entries=entries,independent_product_acceptance="NOT_RUN",qualification_dist_byte_identity="NOT_ASSERTED")
           (p/"delivery-receipt.json").write_text(json.dumps(r,indent=2)+"\n",encoding="utf-8")
           with zipfile.ZipFile(p/"delivery-envelope.zip","x",compression=zipfile.ZIP_STORED) as z:
               for f in (a,p/"delivery-receipt.json"): z.write(f,f.name)
           print("D06_DELIVERY_PACKAGE=PASS")
           print("D06_DELIVERY_BYTE_READBACK=PASS")
-          print("D06_DELIVERY_FILE_COUNT=352")
+          print("D06_DELIVERY_FILE_COUNT="+str(expected))
+          print("D06_DELIVERY_ARCHIVE_SHA256="+r["archive_sha256"])
+          print("D06_DELIVERY_ARCHIVE_BYTES="+str(r["archive_bytes"]))
+          print("D06_DELIVERY_OFFLINE_MANIFEST_ENTRIES="+str(entries))
           PY
           openssl cms -encrypt -binary -aes-256-gcm -in "$private/delivery-envelope.zip" -out "$upload/d06-hosting-delivery.cms" -outform DER -recip "$private/recipient.pem" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 2> "$private/encrypt.log" || { echo D06_DELIVERY_ENCRYPTION=FAIL; exit 1; }
           test -s "$upload/d06-hosting-delivery.cms"
@@ -210,7 +241,7 @@ jobs:
       - name: Upload only encrypted envelope (one day)
         uses: actions/upload-artifact@v4
         with:
-          name: d06-hosting-d8677bbd-encrypted
+          name: d06-hosting-0.4.2-a5d9b28f-encrypted
           path: ${{ runner.temp }}/d06-delivery-upload/d06-hosting-delivery.cms
           if-no-files-found: error
           retention-days: 1
