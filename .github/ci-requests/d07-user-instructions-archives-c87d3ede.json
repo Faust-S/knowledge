@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 32 guides and 177 verified fragments; correct Cyrillic order lookup; targeted native workspace isolation, cold readback, actual archive export/import and invalid archive preservation",
+  "site": "c87d3ede4ff3dfee773171dc2a6a9aa9738664db",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "0cf50d6198c79e9406f6d8fa6bf3abdd31e94d8a",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "integrated-release-qualification",
+  "publish": false,
+  "capture": "encrypted-element-screenshots-only"
+}
