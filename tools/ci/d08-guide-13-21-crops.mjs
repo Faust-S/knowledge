@@ -2,6 +2,7 @@ import puppeteer from 'puppeteer';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {BUSINESS_ENTRY_ROUTES,businessEntryHref} from './src/lib/business-entry-routes.mjs';
+import {OPENING_OFFER_TEMPLATES} from './src/lib/business-opening-economics.mjs';
 const origin='http://127.0.0.1:5173';
 const browser=await puppeteer.launch({headless:true,protocolTimeout:30000,executablePath:process.env.PUPPETEER_EXECUTABLE_PATH,args:['--no-sandbox','--disable-dev-shm-usage'],defaultViewport:{width:1280,height:1000,deviceScaleFactor:1}});
 const capture=async(p,name,h)=>{
@@ -19,10 +20,13 @@ try{
   const ctx=await browser.createBrowserContext();const p=await ctx.newPage();let stage='OPEN';
   try{
    await p.setRequestInterception(true);p.on('request',r=>r.url().startsWith(origin+'/')||r.url().startsWith('data:')?r.continue():r.abort());
-   const response=await p.goto(origin+businessEntryHref(route.activity,route.suggestedSector),{waitUntil:'domcontentloaded',timeout:40000});assert.ok(response?.ok(),'D08_GUIDE_HTTP');
+   const sector=route.activity==='logistics-business'?'freight':route.suggestedSector;
+   const desired=OPENING_OFFER_TEMPLATES.find(t=>t.activity===route.activity&&t.sector===sector)||OPENING_OFFER_TEMPLATES.find(t=>t.activity===route.activity);
+   const response=await p.goto(origin+businessEntryHref(route.activity,sector),{waitUntil:'domcontentloaded',timeout:40000});assert.ok(response?.ok(),'D08_GUIDE_HTTP');
    const selected='[data-business-activity="'+route.activity+'"]';await ready(p,selected);
    stage='JOURNEY';
-   assert.equal(await p.$eval(selected+' h3',x=>x.textContent.trim()),route.label);
+   const expectedHeading=route.sectors.find(s=>s.id===sector)?.label??route.label;
+   assert.equal(await p.$eval(selected+' h3',x=>x.textContent.trim()),expectedHeading,'D08_GUIDE_ROUTE_HEADING');
    const journey=await ready(p,selected+' section[aria-label^="Цепочка:"]');await capture(p,route.activity+'-journey',journey);
    stage='OFFER';
    if(route.activity==='business-transformation'){
@@ -31,10 +35,11 @@ try{
     const h=await p.waitForFunction(()=>[...document.querySelectorAll('#enterprise-directions button')].find(x=>x.textContent.trim()==='Открыть отраслевой расчёт'&&!x.disabled&&x.getClientRects().length>0)||null,{timeout:20000});await h.asElement().click();await h.dispose();
     const offer=await ready(p,'#opening-first-offer');
     const format=await offer.evaluateHandle(x=>[...x.querySelectorAll('label')].find(y=>y.textContent.startsWith('Формат предложения'))?.querySelector('select')||null);
-    if(format.asElement()&&!await format.evaluate(x=>x.value)){
-     const value=await format.evaluate(x=>[...x.options].find(y=>y.value&&!y.disabled)?.value);
-     assert.ok(value);await format.asElement().select(value);
+    if(format.asElement()&&await format.evaluate(x=>x.value)!==desired.id){
+     const allowed=await format.evaluate(x=>[...x.options].filter(y=>!y.disabled).map(y=>y.value));
+     assert.ok(allowed.includes(desired.id),'D08_GUIDE_TEMPLATE');await format.asElement().select(desired.id);
     }await format.dispose();await offer.dispose();
+    await p.waitForFunction(labels=>labels.every(l=>[...document.querySelectorAll('#opening-first-offer label')].some(x=>x.textContent.includes(l))),{timeout:15000},desired.fields.map(f=>f.label));
     const fields=await p.waitForFunction(()=>[...document.querySelectorAll('#opening-first-offer h5')].find(x=>x.textContent.trim()==='Объём, цена и расходы')?.parentElement||null,{timeout:20000});
     await capture(p,route.activity+'-fields',fields.asElement());
    }
