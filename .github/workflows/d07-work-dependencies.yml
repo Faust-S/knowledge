@@ -1,10 +1,10 @@
-name: D07 service card instruction qualification and genuine UI fragments
+name: D07 fourth instruction, 20 integrated UI fragments and scenario screenshots
 on:
   push:
     branches:
-      - 'ci/once/d07-user-instructions-03/5cdf6b4e0317d38574da37efef69286a3c7ee98b'
+      - 'ci/once/d07-user-instructions-04/3cdbea38c3986ad975b7f608ceb9699c5cc1228c'
     paths:
-      - '.github/ci-requests/d07-user-instructions-03-5cdf6b4e.json'
+      - '.github/ci-requests/d07-user-instructions-04-3cdbea38.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-user-instructions-03-5cdf6b4e.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-user-instructions-04-3cdbea38.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-user-instructions-03-5cdf6b4e.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-user-instructions-04-3cdbea38.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 service card usage guide and genuine card element screenshots","site":"5cdf6b4e0317d38574da37efef69286a3c7ee98b","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"79bc0fb5153eabdd3aeab94260363eac8aab9340","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false,"capture":"encrypted-element-screenshots-only"}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 scenario instruction, integrate 20 genuine screenshots and capture scenario UI fragments","site":"3cdbea38c3986ad975b7f608ceb9699c5cc1228c","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"7bac864ac48e656c23c8879f73fb230630549fb3","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false,"capture":"encrypted-element-screenshots-only"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 5cdf6b4e0317d38574da37efef69286a3c7ee98b
+          ref: 3cdbea38c3986ad975b7f608ceb9699c5cc1228c
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -67,8 +67,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '5cdf6b4e0317d38574da37efef69286a3c7ee98b'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '79bc0fb5153eabdd3aeab94260363eac8aab9340'
+          test "$(git -C private/site rev-parse HEAD)" = '3cdbea38c3986ad975b7f608ceb9699c5cc1228c'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '7bac864ac48e656c23c8879f73fb230630549fb3'
           test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
           python3 - <<'PY'
@@ -811,7 +811,7 @@ jobs:
           import {parse} from 'node-html-parser';
           import assert from 'node:assert/strict';
           const origin='https://uslugovod.ru',root='dist';
-          const index='/instrukcii/',guide='/instrukcii/kak-nayti-uslugu/',navigator='/instrukcii/kak-polzovatsya-navigatorom/',card='/instrukcii/kak-izuchit-kartochku-uslugi/';
+          const index='/instrukcii/',guide='/instrukcii/kak-nayti-uslugu/',navigator='/instrukcii/kak-polzovatsya-navigatorom/',card='/instrukcii/kak-izuchit-kartochku-uslugi/',scenario='/instrukcii/kak-polzovatsya-situaciyami/';
           const read=path=>parse(readFileSync(root+path+'index.html','utf8'));
           const norm=href=>{const u=new URL(href,origin);return u.pathname.endsWith('/')?u.pathname:u.pathname+'/'};
           const count=(doc,selector,path)=>doc.querySelectorAll(selector).filter(a=>norm(a.getAttribute('href'))===path).length;
@@ -821,7 +821,12 @@ jobs:
             assert.equal(doc.querySelector('meta[property="og:url"]')?.getAttribute('content'),origin+path,'D07_INSTRUCTIONS_OG');
             assert.ok(doc.querySelector('meta[name="description"]')?.getAttribute('content'),'D07_INSTRUCTIONS_DESCRIPTION');
           };
-          const i=read(index),g=read(guide),n=read(navigator),c=read(card);
+          const i=read(index),g=read(guide),n=read(navigator),c=read(card),s=read(scenario);
+          head(s,scenario);
+          assert.ok(s.querySelector('main h1').textContent.includes('Как пользоваться готовыми ситуациями'),'D07_INSTRUCTIONS_SCENARIO_TITLE');
+          assert.equal(count(i,'main a[href]',scenario),1,'D07_INSTRUCTIONS_SCENARIO_LIST_LINK');
+          assert.equal(s.querySelectorAll('article section[id^="shag-"]').length,6,'D07_INSTRUCTIONS_SCENARIO_STEPS');
+          assert.equal(s.querySelectorAll('article nav[aria-label="Шаги инструкции"] a').length,6,'D07_INSTRUCTIONS_SCENARIO_CONTENTS');
           head(c,card);
           assert.ok(c.querySelector('main h1').textContent.includes('Как изучить карточку услуги'),'D07_INSTRUCTIONS_CARD_TITLE');
           assert.equal(count(i,'main a[href]',card),1,'D07_INSTRUCTIONS_CARD_LIST_LINK');
@@ -840,17 +845,25 @@ jobs:
           assert.equal(count(i,'main a[href]','/faq/'),1,'D07_INSTRUCTIONS_FAQ');
           assert.equal(g.querySelectorAll('article section[id^="shag-"]').length,5,'D07_INSTRUCTIONS_STEPS');
           assert.equal(g.querySelectorAll('article nav[aria-label="Шаги инструкции"] a').length,5,'D07_INSTRUCTIONS_CONTENTS');
-          for(const doc of [g,n,c])for(const a of doc.querySelectorAll('article a[href]')){
+          for(const doc of [g,n,c,s])for(const a of doc.querySelectorAll('article a[href]')){
             const href=a.getAttribute('href'),u=new URL(href,origin+guide);
             assert.equal(u.origin,origin,'D07_INSTRUCTIONS_EXTERNAL_LINK');
             if(href.startsWith('#'))assert.ok(doc.querySelector(href),'D07_INSTRUCTIONS_ANCHOR');
             else assert.ok(href.startsWith('/instructions/')?existsSync(root+u.pathname):existsSync(root+norm(href)+'index.html'),'D07_INSTRUCTIONS_TARGET');
           }
-          for(const doc of [g,n,c])for(const img of doc.querySelectorAll('article img')){
+          const capturedImages=new Set();
+          assert.deepEqual([g,n,c,s].map(doc=>doc.querySelectorAll('article img').length),[5,6,9,0],'D07_INSTRUCTIONS_IMAGE_COUNTS');
+          for(const doc of [g,n,c,s])for(const img of doc.querySelectorAll('article img')){
             const src=img.getAttribute('src');assert.ok(src?.startsWith('/instructions/'),'D07_INSTRUCTIONS_IMAGE_SCOPE');
             assert.ok(existsSync(root+src)&&img.getAttribute('alt'),'D07_INSTRUCTIONS_IMAGE');
+            assert.ok(!capturedImages.has(src),'D07_INSTRUCTIONS_DUPLICATE_IMAGE');capturedImages.add(src);
+            const png=readFileSync(root+src);
+            assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a','D07_INSTRUCTIONS_PNG');
+            assert.equal(png.readUInt32BE(16),Number(img.getAttribute('width')),'D07_INSTRUCTIONS_PNG_WIDTH');
+            assert.equal(png.readUInt32BE(20),Number(img.getAttribute('height')),'D07_INSTRUCTIONS_PNG_HEIGHT');
+            assert.equal(img.getAttribute('loading'),'lazy','D07_INSTRUCTIONS_LAZY_IMAGE');
           }
-          for(const p of ['/',index,guide,navigator,card,'/workspace/','/workspace/exchange/','/workspace/lifecycle/']){
+          for(const p of ['/',index,guide,navigator,card,scenario,'/workspace/','/workspace/exchange/','/workspace/lifecycle/']){
             const page=read(p);
             assert.equal(count(page,'header nav a[href]',index),1,'D07_INSTRUCTIONS_HEADER');
             assert.equal(count(page,'footer a[href]',index),1,'D07_INSTRUCTIONS_FOOTER');
@@ -858,23 +871,25 @@ jobs:
           }
           const manifest=JSON.parse(readFileSync(root+'/t3-offline-manifest.json','utf8'));
           const resources=new Set(manifest.files.map(row=>row.path));
-          for(const p of [index,guide,navigator,card]){assert.ok(resources.has(p)&&resources.has(p+'index.html'),'D07_INSTRUCTIONS_OFFLINE');}
+          assert.equal(capturedImages.size,20,'D07_INSTRUCTIONS_IMAGE_TOTAL');
+          for(const src of capturedImages)assert.ok(resources.has(src),'D07_INSTRUCTIONS_IMAGE_OFFLINE');
+          for(const p of [index,guide,navigator,card,scenario]){assert.ok(resources.has(p)&&resources.has(p+'index.html'),'D07_INSTRUCTIONS_OFFLINE');}
           const sitemap=readFileSync(root+'/sitemap.xml','utf8');
-          for(const p of [index,guide,navigator,card])assert.ok(sitemap.includes('<loc>'+origin+p+'</loc>'),'D07_INSTRUCTIONS_SITEMAP');
+          for(const p of [index,guide,navigator,card,scenario])assert.ok(sitemap.includes('<loc>'+origin+p+'</loc>'),'D07_INSTRUCTIONS_SITEMAP');
           console.log('D07_INSTRUCTIONS_HTML=PASS');
-          console.log('D07_INSTRUCTIONS_AUTHORED=3');
-          console.log('D07_INSTRUCTIONS_ILLUSTRATIONS='+(g.querySelectorAll('article img').length+n.querySelectorAll('article img').length+c.querySelectorAll('article img').length));
-          console.log('D07_INSTRUCTIONS_CHROME=8/8');
-          console.log('D07_INSTRUCTIONS_OFFLINE_ROUTES=4/4');
+          console.log('D07_INSTRUCTIONS_AUTHORED=4');
+          console.log('D07_INSTRUCTIONS_ILLUSTRATIONS='+(g.querySelectorAll('article img').length+n.querySelectorAll('article img').length+c.querySelectorAll('article img').length+s.querySelectorAll('article img').length));
+          console.log('D07_INSTRUCTIONS_CHROME=9/9');
+          console.log('D07_INSTRUCTIONS_OFFLINE_ROUTES=5/5');
           JS
           grep -E '^D07_INSTRUCTIONS_[A-Z_]+=(PASS|[0-9]+(/[0-9]+)?)$' "$RUNNER_TEMP/d07-instructions-html.log"
-      - name: Capture genuine service card element screenshots in native Firefox
+      - name: Capture genuine scenario and example element screenshots in native Firefox
         id: guidecapture
         if: ${{ always() && steps.t3build.outcome == 'success' && steps.httpaudit.outcome == 'success' && steps.instructionshtml.outcome == 'success' }}
         working-directory: private/site
         shell: bash
         env:
-          D07_CAPTURE_SITE: 5cdf6b4e0317d38574da37efef69286a3c7ee98b
+          D07_CAPTURE_SITE: 3cdbea38c3986ad975b7f608ceb9699c5cc1228c
           D07_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAvIvgn3aUKy+wrbTjpyMpCb2szEOicyT9WbkWYo6jMP7fqn8NeYKGcghwwfibJqDgLi4YyCci5kbvj8yc0rZJ13Wf7aVjJu+8kD2yP252rAdpFMjMI7zn0TgfT3axf5uz7XcAZ1oxtZqADf0WTo5SVwiSpWe3+R+tQ2wtqwARRsrQH/UApMrH9ssuV9gN1HsatqeUcrP632/pIxnWyjIRZB9Oix+dGQClPC8twQtPOtHr3rmvmOljCy090HJcRfYtSMXrXwriQxYBIEA5vNqeuRWfzVhHnjYKO4MFkXecjy8bM5jlm8MyXPB/DU8MjqlDPOqkWzaoVOvulSNhFMFg8CNhwZmkAW4j92B9NHPgVwFpp0IlDYdttp3YdKBp9zs7kWcZed1QLeGN6QSV27OIA2A29HPDrn5711tEUwdA7AU29JNTe/Y32q1Mhmy4hQnx+aIbHsiWSmcWGhjyGeC39pIA5emXdlr6Uo1FnE6k2amh/7ZnKU69RsVvP94QzMdbAgMBAAE=
         run: |
           set -euo pipefail
@@ -957,43 +972,39 @@ jobs:
               sid=session["sessionId"]
               browser_version=session["capabilities"]["browserVersion"]
               call("POST","/window/rect",{"width":1440,"height":1000})
-              phase="card-open"
-              go("/uslugi/uborka-hozyaystvo-pomosch/uborka-posle-remonta/")
-              find('[data-testid="d07-professional-service-card"]')
-              shot("03-card-actions",parent(find('[data-testid="d07-professional-start-order"]')),("Начать заказ","Посмотреть порядок работ","Как принять результат"))
-              phase="card-preparation"
-              prep=xp("//section[@id='preparation']//h3[normalize-space(.)='Что сообщить исполнителю']/ancestor::div[contains(concat(' ',normalize-space(@class),' '),' bg-card ')][1]")
-              shot("03-card-preparation",prep,("Что сообщить исполнителю","Строительная пыль"))
-              boundary=xp("//section[@id='preparation']//h3[normalize-space(.)='Что нужно согласовать отдельно']/ancestor::div[contains(concat(' ',normalize-space(@class),' '),' bg-card ')][1]")
-              shot("03-card-boundary",boundary,("Что нужно согласовать отдельно","Устранение брака отделки"))
-              phase="card-operation"
-              operation=find("#technology ol > li:first-child")
-              click(find("#technology ol > li:first-child summary"))
-              wait(lambda:script("return arguments[0].querySelector('details').open;",[{key:operation}]))
-              shot("03-card-operation",operation,("Акт передачи помещений после ремонта","Когда начинать","Результат","Как проверить","Подтверждение"))
-              phase="card-variation"
-              variation=find("#variations details:first-child")
-              click(find("#variations details:first-child summary"))
-              wait(lambda:script("return arguments[0].open;",[{key:variation}]))
-              shot("03-card-variation",variation,("Ремонтная бригада продолжает пылить","Действие"))
-              phase="card-estimate"
-              estimate=xp("//section[@id='estimate']//p[strong[contains(normalize-space(.),'Единица расчёта')]]/ancestor::div[contains(concat(' ',normalize-space(@class),' '),' bg-card ')][1]")
-              shot("03-card-estimate",estimate,("Единица расчёта","Как определяем объём","На стоимость влияют"))
-              phase="card-acceptance"
-              review=xp("//section[@id='acceptance']//h3[normalize-space(.)='Проверка по этапам']/..")
-              shot("03-card-review",review,("Проверка по этапам","Документ"))
-              criterion=xp("//section[@id='acceptance']//li[.//button[normalize-space(.)='Выполнено'] and contains(normalize-space(.),'белой салфеткой')]")
-              shot("03-card-checklist",criterion,("Выполнено","Частично","Не выполнено","Не применимо"))
-              phase="card-order"
-              order=xp("//main//a[@data-testid='d07-professional-start-order-bottom']/..")
-              shot("03-card-order",order,("Подготовьте свой заказ","Открыть заказ"))
-              assert len(rows)==9 and len({r["file"] for r in rows})==9
+              phase="situation-index"
+              go("/situacii/")
+              item=xp("//main//a[.//h3[normalize-space(.)='Подрядчик прислал КП']]")
+              shot("04-situation-choice",item,("Подрядчик прислал КП",))
+              click(item)
+              phase="situation-inputs"
+              data=xp("//main//h2[normalize-space(.)='Какие данные собрать']/ancestor::section[1]//ul")
+              shot("04-situation-inputs",data,("Само КП","Ваш бриф"))
+              phase="situation-decision"
+              node=xp("//main//h2[normalize-space(.)='Мини-дерево решения']/ancestor::section[1]//div[p[contains(normalize-space(.),'Понятен ли состав работ')]][1]")
+              shot("04-situation-decision",node,("Да:","Нет:","Понятен ли состав работ"))
+              phase="situation-example"
+              example=xp("//main//h3[normalize-space(.)='Цена дана одной строкой']/..")
+              shot("04-situation-example",example,("Цена дана одной строкой","Проверка предложения"))
+              phase="situation-evidence"
+              evidence=xp("//main//h2[normalize-space(.)='Что сохранить как доказательство']/ancestor::section[1]//ul")
+              shot("04-situation-evidence",evidence,("Оригинал КП","Переписку"))
+              phase="situation-tool"
+              tool=xp("//main//h2[normalize-space(.)='Подходящие инструменты']/ancestor::section[1]//a[.//h3[normalize-space(.)='Проверка предложения']]")
+              shot("04-situation-tool",tool,("Проверка предложения",))
+              phase="example-order"
+              go("/keisy/uborka-posle-remonta/")
+              block=xp("//main//h2[normalize-space(.)='Начать работу с этим проектом']/..")
+              draft=button("Создать черновик заказа")
+              wait(lambda:script("return !arguments[0].disabled;",[{key:draft}]))
+              shot("04-example-order",block,("Начать работу с этим проектом","Создать черновик заказа"))
+              assert len(rows)==7 and len({r["file"] for r in rows})==7
               receipt={"schema":"D07_UI_FRAGMENT_CAPTURE/1","site":os.environ["D07_CAPTURE_SITE"],"browser":"Firefox "+browser_version,"independentAcceptance":False,"fragments":rows}
               (root/"receipt.json").write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding="utf-8")
               with zipfile.ZipFile(root.parent/"d07-guide-captures.zip","w",compression=zipfile.ZIP_DEFLATED) as z:
                   for row in rows: z.write(root/row["file"],row["file"])
                   z.write(root/"receipt.json","receipt.json")
-              print("D07_UI_FRAGMENTS_CAPTURED=9")
+              print("D07_UI_FRAGMENTS_CAPTURED=7")
           except Exception:
               print("D07_UI_CAPTURE_FAILED_PHASE="+phase)
               raise SystemExit(1)
@@ -1027,7 +1038,7 @@ jobs:
         if: ${{ always() && steps.guidecapture.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d07-instruction-03-encrypted-fragments
+          name: d07-instruction-04-encrypted-fragments
           path: |
             ${{ runner.temp }}/d07-guide-encrypted/header.json
             ${{ runner.temp }}/d07-guide-encrypted/payload.bin
