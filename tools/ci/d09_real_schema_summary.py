@@ -122,7 +122,7 @@ def validate_attempt_trace(rows,exchanges,retry_budget,passed,recovery_mode="no-
                 permitted=permitted|{"continuity_occlusion"}
             assert previous["accepted"] is False and previous.get("rejectionCode") in permitted
             assert context==previous["contextId"]+"-retry-1"
-            needs_simple=recovery_mode=="simplify" and previous.get("rejectionCode") in primitive_recovery_codes
+            needs_simple=recovery_mode=="simplify" and previous.get("rejectionCode") in primitive_recovery_codes|{"continuity_occlusion"}
             if ex.get("sent") is True:
                 assert (ex.get("primitiveOnly") is True)==needs_simple
             if ex.get("primitiveOnly") is True:
