@@ -127,7 +127,7 @@ async function beginModelInstall(event, port) {
   }
   leaseStarting = true;
   try {
-    const state = await installed();
+    const state = await installed(true);
     if (!state?.complete) throw Error("T3_MODEL_INSTALL_AUTONOMY_REQUIRED");
     if (event.source?.type !== "window" || !event.source.id ||
         new URL(event.source.url).origin !== self.location.origin) {
@@ -204,12 +204,14 @@ async function snapshotComplete(cache, metadata) {
   const keys = new Set((await cache.keys()).map(req => new URL(req.url).pathname));
   return metadata.files.every(file => keys.has(file.path));
 }
-async function installed() {
+async function installed(refresh = false) {
   // Opt-out survives Service Worker termination, browser restart and tabs.
   // Cached assets alone must NEVER silently reactivate autonomous mode.
   const version = await enabledVersion();
   if (version === null) { current = null; return null; }
-  if (current && (!version || current.manifest.version === version)) return current;
+  // Explicit status, update and model admission must observe evicted entries.
+  // Ordinary fetches reuse the in-memory index; do not scan all keys per asset.
+  if (!refresh && current && (!version || current.manifest.version === version)) return current;
   current = null;
   // The explicitly installed version is authoritative. Never select an old
   // or unrelated snapshot by SHA lexical order after a cold SW restart.
@@ -253,7 +255,7 @@ async function completeSnapshotName(name) {
 }
 async function captureRetention() {
   try {
-    const prior = await installed();
+    const prior = await installed(true);
     const names = (await caches.keys()).filter(snapshotName);
     const completeNames = [];
     for (const name of names) {
@@ -382,7 +384,7 @@ async function installSnapshot(port, expectedVersion = null) {
 }
 async function checkUpdate(port) {
   try {
-    const state = await installed();
+    const state = await installed(true);
     if (!state) throw new Error("T3_DOMAIN_NOT_INSTALLED");
     // The only permitted automatic network request is NONE. This fetch runs
     // exclusively after the user asks to check the same-origin release.
@@ -409,7 +411,7 @@ self.addEventListener("message", event => {
     if (port) event.waitUntil(checkUpdate(port));
   } else if (event.data?.type === "T3_STATUS") {
     const port = event.ports?.[0];
-    if (port) event.waitUntil(installed().then(state => port.postMessage({
+    if (port) event.waitUntil(installed(true).then(state => port.postMessage({
       type: "STATUS", active: !!state, complete: state?.complete === true,
       version: state?.manifest.version ?? null
     })));

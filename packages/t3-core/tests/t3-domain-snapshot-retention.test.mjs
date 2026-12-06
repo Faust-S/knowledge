@@ -24,14 +24,14 @@ function release(label){
  return {data,manifest:{schema:"iwxa.t3.domain-offline/1",version:sha(label),domain_origin:origin,complete_static_tree:true,files}};
 }
 function browser(){
- const store=new Map(),faults={};let current=release("one"),reads=[],deleted=[];
+ const store=new Map(),faults={};let current=release("one"),reads=[],deleted=[],scans=0;
  const cacheAPI={async open(name){
   if(!store.has(name))store.set(name,new Map());const rows=store.get(name);
   return {async put(key,response){
    if(faults.put?.(name,url(key)))throw Error("SIMULATED_PUT_FAILURE");
    rows.set(url(key),response.clone());
   },async match(key){return rows.get(url(key))?.clone()},
-  async delete(key){return rows.delete(url(key))},async keys(){return [...rows.keys()].map(url=>({url}))}};
+  async delete(key){return rows.delete(url(key))},async keys(){scans++;return [...rows.keys()].map(url=>({url}))}};
  },async keys(){return [...store.keys()]},async delete(name){
   if(faults.delete?.(name))throw Error("SIMULATED_DELETE_FAILURE");
   deleted.push(name);return store.delete(name);
@@ -53,7 +53,7 @@ function browser(){
  }
  return {store,faults,worker,cacheAPI,deleted,
   publish(label){current=release(label);return current.manifest.version},
-  get version(){return current.manifest.version},get reads(){return reads},
+  get version(){return current.manifest.version},get reads(){return reads},get scans(){return scans},
   names(){return [...store.keys()].filter(name=>name.startsWith(prefix)).sort()},
   async setMode(path,value){(await cacheAPI.open(mode)).put(path,new Response(value))},
   async readMode(path){const entry=await (await cacheAPI.open(mode)).match(path);return entry?entry.text():null},
@@ -175,4 +175,34 @@ test("third successful version removes the oldest completed cache",async()=>{
  const b=browser(),w=b.worker(),one=b.version;await ready(b,w);
  const two=b.publish("two");await ready(b,w);const three=b.publish("three");await ready(b,w);
  assert.deepEqual(b.names(),names(two,three));assert.ok(!b.store.has(prefix+one));
+});
+
+test("warm status detects a lost resource and allows explicit same-version repair without reload",async()=>{
+ const b=browser(),w=b.worker(),version=b.version;await ready(b,w);const before=b.reads.length;
+ const warm=await w.message("T3_STATUS");assert.equal(warm.complete,true);
+ const scans=b.scans;
+ for(let i=0;i<12;i++)assert.equal((await w.get("/workspace/")).status,200);
+ assert.equal(b.scans,scans,"ordinary fetches must not enumerate the entire cache");
+ assert.ok(b.store.get(prefix+version).delete(url("/assets/site.js")));
+ const broken=await w.message("T3_STATUS");assert.equal(broken.active,true);assert.equal(broken.complete,false);assert.equal(broken.version,version);
+ assert.equal((await w.get("/workspace/")).status,200);assert.equal((await w.get("/assets/site.js")).status,503);
+ assert.equal(b.reads.length,before,"status and cache reads never call network");
+ const offer=await w.message("T3_CHECK_UPDATE");assert.equal(offer.type,"UPDATE_STATUS");assert.equal(offer.available,true);assert.equal(offer.version,version);
+ b.faults.corrupt=path=>path==="/assets/site.js";assert.equal((await install(b,w)).type,"FAILED");assert.equal((await w.message("T3_STATUS")).complete,false);assert.equal(await b.readMode(active),version);
+ delete b.faults.corrupt;await ready(b,w);await assertActive(b,w,version,"one");assert.equal((await w.get("/assets/site.js")).status,200);
+});
+test("explicit update check detects missing bytes before any status refresh",async()=>{
+ const b=browser(),w=b.worker(),version=b.version;await ready(b,w);b.store.get(prefix+version).delete(url("/assets/site.js"));
+ const before=b.reads.length,result=await w.message("T3_CHECK_UPDATE");assert.equal(result.type,"UPDATE_STATUS");assert.equal(result.version,version);assert.equal(result.available,true);
+ assert.equal(b.reads.length,before+1,"only the explicitly requested manifest may reach network");
+});
+test("model installation admission checks the live snapshot before permitting a lease",async()=>{
+ const b=browser(),w=b.worker(),version=b.version;await ready(b,w);b.store.get(prefix+version).delete(url("/assets/site.js"));
+ const before=b.reads.length,result=await w.message("T3_MODEL_INSTALL_BEGIN");assert.equal(result.type,"FAILED");assert.equal(result.message,"T3_MODEL_INSTALL_AUTONOMY_REQUIRED");
+ assert.equal(b.reads.length,before);assert.equal(await b.readMode("/_iwxa/t3-model-install-lease"),null);
+});
+test("retention selects the last complete predecessor if the warm active snapshot has lost a resource",async()=>{
+ const b=browser(),w=b.worker(),one=b.version;await ready(b,w);const two=b.publish("two");await ready(b,w);b.store.get(prefix+two).delete(url("/assets/site.js"));
+ const three=b.publish("three");await ready(b,w);assert.deepEqual(JSON.parse(await b.readMode(receipt)),{active:three,previous:one});
+ assert.ok(b.store.has(prefix+one));assert.ok(b.store.has(prefix+two),"damaged snapshot remains outside complete-snapshot cleanup");await assertActive(b,w,three,"three");
 });
