@@ -1,0 +1,44 @@
+name: D02 Club real guide fragments
+on:
+  push:
+    branches:
+      - 'ci/once/d02-club-guide-capture/**'
+    paths:
+      - '.github/ci-requests/d02-club-guide-capture.json'
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          path: qualification
+      - name: Verify one deliberate public request
+        working-directory: qualification
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d02-club-guide-capture --profile club-guide-01-first-goal-20261206 --revision site=7cb1497c57543011358dcc494b25280bca7a291a
+      - name: Read exact private site without persisting credential
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/club.iwxa.ru
+          ref: 7cb1497c57543011358dcc494b25280bca7a291a
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+      - name: Prepare Firefox capture dependencies
+        run: |
+          set -euo pipefail
+          command -v firefox
+          command -v geckodriver
+          python3 -c 'import PIL' || python3 -m pip install --quiet --disable-pip-version-check --break-system-packages Pillow
+      - name: Capture only encrypted real element fragments
+        env:
+          GUIDE_PUBLIC_MODULUS: 'b7afbbcecd01f5f0bfe0bf2cbaacde92fa7f930edd5129e617eb3ba9e0b548119c5b047ad9278c6e51b3b4f902c440d721ad8466877976ab83346f1c37039235433cba7cfd058712edcc3cb50f9bf287a6ececf163eeb2e3927f547fafec1e8f007adcc4084e7c93522db2b6ee2ffffeb46b863f8f39ca4add70ca75bc948d11ecdf74905aebf768854c45fff954a42dde566a18fe53d916e4732fa047d2c2c75c50015be724acc5a63b3022593fc3e85aff8e755943dcbc3f48efc5ab7918614bbdd9c1286507ca312f7b78e04f1149df365e8c459ca0e5890e29dcc6bd10120a5b2b5feaa751690bd0ea21560747ffc583dc82b72b99e78a5c7c9'
+        run: python3 qualification/tools/ci/club_guide_capture.py
+      - name: Remove private site and browser temporary state
+        if: always()
+        run: rm -rf site
