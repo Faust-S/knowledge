@@ -137,6 +137,13 @@ class ConstructionTests(unittest.TestCase):
                 check_construction(case,directory,rows)
 
 class FoundationTests(unittest.TestCase):
+    def test_calm_profile_is_distinct_and_requires_complete_coverage(self):
+        full={"stage":1,"painted":24576,"total":24576}
+        self.assertEqual(check_foundation("canvas-calm",[full],"canvas-calm")["mode"],"canvas-calm")
+        for mode,stages in (("canvas",[full]),("canvas-calm",[{**full,"painted":24575}])):
+            with self.assertRaises(ValueError):
+                check_foundation(mode,stages,"canvas-calm")
+
     def test_explicit_opaque_exercise_never_accepts_a_partial_first_stage(self):
         full={"stage":1,"painted":24576,"total":24576}
         partial={**full,"painted":1344}
