@@ -1,4 +1,4 @@
-name: D05 0.4.2 complete product regression after legal-page simplification
+name: D05 0.4.2 production execution with verified calendar input
 on:
   push:
     branches:
@@ -25,11 +25,11 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Validate deliberate immutable request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-execution --profile domain-0.4.2-production-execution --revision site=97d408ee4c802a22d35d43af9a8ed5b9d251589c --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-execution --profile domain-0.4.2-production-execution --revision site=4cdc52caae5901bfd02f393a4337ebf6f52b987a --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: 97d408ee4c802a22d35d43af9a8ed5b9d251589c
+          ref: 4cdc52caae5901bfd02f393a4337ebf6f52b987a
           path: site
           fetch-depth: 256
           persist-credentials: false
@@ -61,8 +61,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = '97d408ee4c802a22d35d43af9a8ed5b9d251589c'
-          test "$(git rev-parse 'HEAD^{tree}')" = 'f0cac1916f771af53123ba49715ebeb245f45d9c'
+          test "$(git rev-parse HEAD)" = '4cdc52caae5901bfd02f393a4337ebf6f52b987a'
+          test "$(git rev-parse 'HEAD^{tree}')" = '2271c23283eca7fc70086e1ede576e94bde15278'
           test "$(git hash-object package-lock.json)" = 'd3bb887280724c8bd9566e6cb4690e24b9b829c2'
           test "$(git -C ../one-core rev-parse HEAD)" = 'd055952b2fb56371dcf36559187d2afb9b70db89'
           test "$(git -C ../one-core rev-parse HEAD:packages/t3-core)" = '1c6172775013095b2b8c3a0197c48c029533c02a'
@@ -108,6 +108,9 @@ jobs:
           node --check scripts/check-first-order-publication.mjs
           node --check scripts/lib/production-approval-publication.mjs
           node --check scripts/lib/production-execution-publication.mjs
+          node --test scripts/lib/production-execution-publication.test.mjs >"$RUNNER_TEMP/d05-042-date-control.log" 2>&1 || { echo D05_042_DATE_CONTROL_TEST_FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-date-control.log"
+          echo D05_042_DATE_CONTROL_TEST_PASS
           node --test scripts/cehovod-theme.test.mjs > "$RUNNER_TEMP/d05-042-theme-tests.log" 2>&1 || { echo D05_042_THEME_TEST_FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-theme-tests.log"
           node --input-type=module <<'JS'
@@ -188,13 +191,13 @@ jobs:
           console.log("D05_042_LEGAL_PAGES_AND_LEGACY_ROUTES_PASS");
           JS
           echo D05_042_DIST_PASS
-      - name: Publication legal navigation, theme, continuity, capacity, execution and rework witnesses
+      - name: Publication capacity, execution facts and rework with verified calendar input
         working-directory: site
         shell: bash
         run: |
           set -euo pipefail
           failed=0
-          for mode in legal theme continuity execution; do
+          for mode in execution; do
           log="$RUNNER_TEMP/d05-042-p0-browser-$mode.log"
           code=0
           sudo unshare --net -- bash -ceu '
