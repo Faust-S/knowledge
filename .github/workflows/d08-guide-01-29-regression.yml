@@ -1,0 +1,68 @@
+name: D08 guides 01 to 29 engineering regression
+on:
+  push:
+    branches: ['ci/once/d08-guide-01-29-regression/**']
+    paths: ['.github/ci-requests/d08-guide-01-29-regression.json']
+permissions:
+  contents: read
+concurrency:
+  group: d08-guide-01-29-regression
+  cancel-in-progress: false
+jobs:
+  guide:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CI: 'true'
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact one-time request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-guide-01-29-regression --profile twenty-nine-independent-guides-regression --revision site=8b564a8e785faf5bd164f0ce7cfd267c34d36052
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops.ru
+          ref: '8b564a8e785faf5bd164f0ce7cfd267c34d36052'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact instructions and theme regression
+        working-directory: site
+        shell: bash
+        run: |
+          set -e
+          test "$(git rev-parse HEAD)" = '8b564a8e785faf5bd164f0ce7cfd267c34d36052'
+          run_check() {
+            name="$1"; shift
+            rc=0
+            "$@" > "$RUNNER_TEMP/d08-guide-$name.log" 2>&1 || rc=$?
+            grep -E '^# (tests|pass|fail|skipped|cancelled) [0-9]+$' "$RUNNER_TEMP/d08-guide-$name.log" || true
+            if [ "$rc" -ne 0 ]; then
+              echo "D08_GUIDE_${name}=FAIL"
+              grep -oE 'D08_[A-Z0-9_]+|error TS[0-9]+|not ok [0-9]+' "$RUNNER_TEMP/d08-guide-$name.log" | sort -u | head -30 || true
+              exit "$rc"
+            fi
+            echo "D08_GUIDE_${name}=PASS"
+          }
+          run_check INSTALL npm ci --no-audit --no-fund
+          run_check TYPES npm run check:types
+          run_check TESTS node --import tsx --test tests/marketops-instructions.test.mjs tests/marketops-legal.test.mjs tests/marketops-theme.test.mjs tests/marketops-site-chrome.test.mjs
+          run_check ADAPTERS npm run test:d08:adapters
+          run_check PUBLIC_UI npm run check:public-ui
+      - name: Remove private sources and logs
+        if: always()
+        run: |
+          for i in 1 2 3; do rm -rf "$GITHUB_WORKSPACE/site" && break; sleep 2; done
+          test ! -e "$GITHUB_WORKSPACE/site"
+          rm -f "$RUNNER_TEMP"/d08-guide-*.log
