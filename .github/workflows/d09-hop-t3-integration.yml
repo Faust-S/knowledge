@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 workspace-layout instruction screenshots
+name: D09 HOP 0.4.2 workspace-layout instruction responsive retry
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 25
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 978622e0fba84b953c675625fa6170d1ca0c411d
+      SITE_PIN: ba642db6de9221436e0a64a2dd42f07659681761
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -26,12 +26,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-workspace-layout-instruction-2026-12-06 --revision site=978622e0fba84b953c675625fa6170d1ca0c411d --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-workspace-layout-retry-2026-12-06 --revision site=ba642db6de9221436e0a64a2dd42f07659681761 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 978622e0fba84b953c675625fa6170d1ca0c411d
+          ref: ba642db6de9221436e0a64a2dd42f07659681761
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 4e4afe731b0937ec1c2709aded6868f2467654d4
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 8f62a755c86c2f5cb6e4c6995db415ceb48cf2bb
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -61,7 +61,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m py_compile scripts/guide_capture.py scripts/capture-guide-first-project.py scripts/capture-guide-project-start.py scripts/capture-guide-workspace-layout.py
+          python3 -m py_compile scripts/guide_capture.py scripts/capture-guide-first-project.py scripts/capture-guide-project-start.py scripts/capture-guide-workspace-layout.py scripts/capture-guide-scene-elements.py
           if npm run typecheck > "$RUNNER_TEMP/hop-guide-types.log" 2>&1; then echo D09_GUIDE_TYPES=PASS; else
             echo D09_GUIDE_TYPES=FAIL
             python3 - "$RUNNER_TEMP/hop-guide-types.log" <<'PY'
