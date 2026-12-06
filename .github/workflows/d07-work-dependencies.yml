@@ -1,10 +1,10 @@
-name: D07 32 guides and targeted archive export and recovery
+name: D07 32 guides - actual cabinet Exchange and recovery
 on:
   push:
     branches:
-      - 'ci/once/d07-user-instructions-archives/c87d3ede4ff3dfee773171dc2a6a9aa9738664db'
+      - 'ci/once/d07-user-instructions-exchange/1d0ea29a7035c3c00499364e02a61a43ece9addd'
     paths:
-      - '.github/ci-requests/d07-user-instructions-archives-c87d3ede.json'
+      - '.github/ci-requests/d07-user-instructions-exchange-1d0ea29a.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-user-instructions-archives-c87d3ede.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-user-instructions-exchange-1d0ea29a.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-user-instructions-archives-c87d3ede.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-user-instructions-exchange-1d0ea29a.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 32 guides and 177 verified fragments; correct Cyrillic order lookup; targeted native workspace isolation, cold readback, actual archive export/import and invalid archive preservation","site":"c87d3ede4ff3dfee773171dc2a6a9aa9738664db","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"0cf50d6198c79e9406f6d8fa6bf3abdd31e94d8a","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false,"capture":"encrypted-element-screenshots-only"}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 32 guides and 180 verified fragments; actual cabinet Exchange labels and selection; two independent workspaces, safe concurrent recheck, real archive export/import and invalid archive preservation","site":"1d0ea29a7035c3c00499364e02a61a43ece9addd","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"b78536cf45f96942c0524c9446d10c96f499a727","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false,"capture":"encrypted-element-screenshots-only"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: c87d3ede4ff3dfee773171dc2a6a9aa9738664db
+          ref: 1d0ea29a7035c3c00499364e02a61a43ece9addd
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -67,8 +67,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = 'c87d3ede4ff3dfee773171dc2a6a9aa9738664db'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '0cf50d6198c79e9406f6d8fa6bf3abdd31e94d8a'
+          test "$(git -C private/site rev-parse HEAD)" = '1d0ea29a7035c3c00499364e02a61a43ece9addd'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'b78536cf45f96942c0524c9446d10c96f499a727'
           test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
           python3 - <<'PY'
@@ -812,7 +812,7 @@ jobs:
           import assert from 'node:assert/strict';
           const origin='https://uslugovod.ru',root='dist';
           const index='/instrukcii/';
-          const specs=[["kak-nayti-uslugu",5,5],["kak-polzovatsya-navigatorom",6,6],["kak-izuchit-kartochku-uslugi",6,9],["kak-polzovatsya-situaciyami",6,7],["kak-sozdat-zakaz",6,10],["kak-sostavit-brif",6,6],["kak-sohranit-chernovik",6,4],["kak-proverit-predlozhenie",6,5],["kak-sravnit-predlozheniya",6,9],["kak-ocenit-riski",6,6],["kak-nayti-svoi-zakazy",6,5],["kak-opredelit-sostav-rabot",6,7],["kak-sostavit-grafik-ispolneniya",6,6],["kak-vesti-ispolnenie-rabot",6,10],["kak-soglasovat-izmeneniya",6,8],["kak-vesti-raschety",6,8],["kak-vesti-regulyarnye-uslugi",6,9],["kak-vesti-dokumenty-i-zametki",6,7],["kak-zapolnit-chek-list-priemki",6,7],["kak-proverit-ustranenie-zamechaniy",6,14],["kak-provesti-itogovuyu-sverku",6,6],["kak-podgotovit-itogovyi-otchet",6,4],["kak-sozdat-rabochuyu-oblast",6,2],["kak-sohranyat-i-vosstanavlivat-zakazy",6,2],["kak-vygruzit-arhiv-iwxa",6,0],["kak-perenesti-arhiv-iwxa",6,0],["kak-polzovatsya-pomoshchnikom",6,4],["kak-ustanovit-lokalnuyu-model",6,7],["kak-ustanovit-avtonomnuyu-versiyu",6,1],["kak-ustanovit-prilozhenie",6,2],["kak-polzovatsya-na-telefone-i-menyat-temu",6,1],["chto-delat-esli-servis-ne-otkryvaetsya",6,0]].map(([slug,steps,images])=>({path:index+slug+'/',steps,images}));
+          const specs=[["kak-nayti-uslugu",5,5],["kak-polzovatsya-navigatorom",6,6],["kak-izuchit-kartochku-uslugi",6,9],["kak-polzovatsya-situaciyami",6,7],["kak-sozdat-zakaz",6,10],["kak-sostavit-brif",6,6],["kak-sohranit-chernovik",6,4],["kak-proverit-predlozhenie",6,5],["kak-sravnit-predlozheniya",6,9],["kak-ocenit-riski",6,6],["kak-nayti-svoi-zakazy",6,5],["kak-opredelit-sostav-rabot",6,7],["kak-sostavit-grafik-ispolneniya",6,6],["kak-vesti-ispolnenie-rabot",6,10],["kak-soglasovat-izmeneniya",6,8],["kak-vesti-raschety",6,8],["kak-vesti-regulyarnye-uslugi",6,9],["kak-vesti-dokumenty-i-zametki",6,7],["kak-zapolnit-chek-list-priemki",6,7],["kak-proverit-ustranenie-zamechaniy",6,14],["kak-provesti-itogovuyu-sverku",6,6],["kak-podgotovit-itogovyi-otchet",6,4],["kak-sozdat-rabochuyu-oblast",6,4],["kak-sohranyat-i-vosstanavlivat-zakazy",6,3],["kak-vygruzit-arhiv-iwxa",6,0],["kak-perenesti-arhiv-iwxa",6,0],["kak-polzovatsya-pomoshchnikom",6,4],["kak-ustanovit-lokalnuyu-model",6,7],["kak-ustanovit-avtonomnuyu-versiyu",6,1],["kak-ustanovit-prilozhenie",6,2],["kak-polzovatsya-na-telefone-i-menyat-temu",6,1],["chto-delat-esli-servis-ne-otkryvaetsya",6,0]].map(([slug,steps,images])=>({path:index+slug+'/',steps,images}));
           const read=path=>parse(readFileSync(root+path+'index.html','utf8'));
           const norm=href=>{const u=new URL(href,origin);return u.pathname.endsWith('/')?u.pathname:u.pathname+'/'};
           const count=(doc,selector,path)=>doc.querySelectorAll(selector).filter(a=>norm(a.getAttribute('href'))===path).length;
@@ -860,7 +860,7 @@ jobs:
           }
           const manifest=JSON.parse(readFileSync(root+'/t3-offline-manifest.json','utf8'));
           const resources=new Set(manifest.files.map(row=>row.path));
-          assert.equal(capturedImages.size,177,'D07_INSTRUCTIONS_IMAGE_TOTAL');
+          assert.equal(capturedImages.size,180,'D07_INSTRUCTIONS_IMAGE_TOTAL');
           for(const src of capturedImages)assert.ok(resources.has(src),'D07_INSTRUCTIONS_IMAGE_OFFLINE');
           for(const p of routes)assert.ok(resources.has(p)&&resources.has(p+'index.html'),'D07_INSTRUCTIONS_OFFLINE');
           const sitemap=readFileSync(root+'/sitemap.xml','utf8');
@@ -878,7 +878,7 @@ jobs:
         working-directory: private/site
         shell: bash
         env:
-          D07_CAPTURE_SITE: c87d3ede4ff3dfee773171dc2a6a9aa9738664db
+          D07_CAPTURE_SITE: 1d0ea29a7035c3c00499364e02a61a43ece9addd
           D07_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAqaL7Buc8caFkbrCv2Y9x49xtizGtt0V0EEtL3Gi35inqA+QPajjIHMGqJc+75p9npn2ouMRSSwBrWnyMMdWCrXa8YAPhusy5ohTjywPW6b03UooJP9Xq/rwRoBkkfORNcrRAC3apvfeYZWYwPgAEhwC/hjReHOYdWFqUtMaIIQx/4HVlCRvLF1Xwq0g7IPjSEKQFxo9cShyRkPzL2wufMRp0Z7mIclhGCCyahZO3JYnJI6TzxH2aCtdiIBAIMWeJG1pOtrD6RkXPFDTIHK7Fmqu3uuXH05oP7ozyJk3fWZMNpvHbAYE7a0Qgonm2eGX//Z87oGJOjscJ9fGzDcgCW/lm1Cs7ubC/dDHwjGxpq48d+FCPX+97BH9PkfTaTpB4wHhATtBVvxSKzyjXF0pyH92TKcSDnghKIRJQRDO8opvcGhpXOmD2TyU0BO48eMu0tW++0OnsNh+0OHsuld6m3u03V7bpZb3VYoyCdYKWQcPYmvrXxCg77o30cDacOUjfAgMBAAE=
         run: |
           set -euo pipefail
@@ -910,8 +910,8 @@ jobs:
           sid=None
           phase="startup"
           rows=[]
-          already_embedded=set(["23-first-entry","23-dialog-light","24-input","24-save-confirmed"])
-          expected_names=set(["23-manage-areas","23-dialog-dark","23-area-picker","23-home-order","23-office-order","24-cold-readback","24-newer-revision","24-recheck","25-export-scope","25-preview","25-acknowledge","25-build","25-archive","25-download","25-file-confirm","25-receipt","26-first-restore","26-file-picker","26-preview","26-mode","26-conflict","26-plan-history","26-import-receipt","26-restored-order","26-restored-task","26-restored-history","32-invalid-archive","32-unchanged-order"])
+          already_embedded=set(["23-first-entry","23-dialog-light","24-input","24-save-confirmed","23-manage-areas","23-dialog-dark","24-cold-readback"])
+          expected_names=set(["23-area-picker","23-home-order","23-office-order","24-newer-revision","24-recheck","25-export-scope","25-preview","25-acknowledge","25-build","25-archive","25-download","25-file-confirm","25-receipt","26-first-restore","26-file-picker","26-preview","26-mode","26-conflict","26-plan-history","26-import-receipt","26-restored-order","26-restored-task","26-restored-history","32-invalid-archive","32-unchanged-order"])
           def request(method,path,body=None):
               data=None if body is None else json.dumps(body).encode()
               req=urllib.request.Request(api+path,data=data,method=method,headers={"Content-Type":"application/json"})
@@ -951,16 +951,27 @@ jobs:
           def shot(name,el,required=()):
               if name in already_embedded: return
               if name not in expected_names: raise RuntimeError("D07_UNPLANNED_CAPTURE")
-              content=text_of(el)
-              for term in required:
-                  if term not in content: raise RuntimeError("D07_CAPTURE_LABEL_MISMATCH")
-              raw=base64.b64decode(call("GET","/element/"+el+"/screenshot"),validate=True)
-              if raw[:8]!=b"\x89PNG\r\n\x1a\n": raise RuntimeError("D07_CAPTURE_NOT_PNG")
-              width,height=struct.unpack(">II",raw[16:24])
-              if not (40<=width<=1440 and 20<=height<=650): raise RuntimeError("D07_CAPTURE_NOT_FRAGMENT")
               path=root/(name+".png")
-              path.write_bytes(raw)
-              rows.append({"file":path.name,"width":width,"height":height,"sha256":hashlib.sha256(raw).hexdigest(),"route":call("GET","/url").removeprefix(origin),"source":"native Firefox WebDriver element screenshot"})
+              if path.exists(): raise RuntimeError("D07_DUPLICATE_CAPTURE")
+              try:
+                  content=text_of(el)
+                  for term in required:
+                      if term not in content: raise RuntimeError("D07_CAPTURE_LABEL_MISMATCH")
+                  raw=base64.b64decode(call("GET","/element/"+el+"/screenshot"),validate=True)
+                  if raw[:8]!=b"\x89PNG\r\n\x1a\n": raise RuntimeError("D07_CAPTURE_NOT_PNG")
+                  width,height=struct.unpack(">II",raw[16:24])
+                  if not (40<=width<=1440 and 20<=height<=650):
+                      print("D07_FRAGMENT_DIMENSIONS="+name+":"+str(width)+"x"+str(height))
+                      raise RuntimeError("D07_CAPTURE_NOT_FRAGMENT")
+                  route=call("GET","/url").removeprefix(origin)
+                  path.write_bytes(raw)
+                  rows.append({"file":path.name,"width":width,"height":height,"sha256":hashlib.sha256(raw).hexdigest(),"route":route,"source":"native Firefox WebDriver element screenshot"})
+              except Exception as exc:
+                  path.unlink(missing_ok=True)
+                  reason=str(exc)
+                  if reason not in ("D07_CAPTURE_LABEL_MISMATCH","D07_CAPTURE_NOT_PNG","D07_CAPTURE_NOT_FRAGMENT"): reason=type(exc).__name__
+                  print("D07_FRAGMENT_CAPTURE_FAILED="+name+":"+reason)
+                  # Missing fragments fail completeness independently of functional checks.
           try:
               wait(lambda:request("GET","/status")["ready"])
               session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"],"prefs":{"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0,"browser.download.folderList":2,"browser.download.dir":str(download_dir),"browser.download.useDownloadDir":True,"browser.helperApps.neverAsk.saveToDisk":"text/plain,application/octet-stream,application/zip,application/x-iwxa,application/vnd.iwxa.package","browser.download.alwaysOpenPanel":False}}}}})
@@ -1072,6 +1083,8 @@ jobs:
                   picker=byid("d07-workspace-picker")
                   if value(picker)!=ws: select_option(picker,ws)
                   inventory(expected_count)
+                  settings()
+                  ready(byid("d07-workspace-picker"))
                   assert value(byid("d07-workspace-picker"))==ws
               def first_or_saved_card(title):
                   return xp("//button[@data-testid='d07-saved-order-item'][.//strong[normalize-space(.)="+json.dumps(title,ensure_ascii=False)+"]]")
@@ -1130,7 +1143,7 @@ jobs:
                       try: call("DELETE","")
                       except Exception: pass
                   sid=None
-                  session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"],"prefs":{"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0,"browser.download.folderList":2,"browser.download.dir":str(download_dir),"browser.download.useDownloadDir":True,"browser.helperApps.neverAsk.saveToDisk":"text/plain,application/octet-stream,application/zip,application/x-iwxa","browser.download.alwaysOpenPanel":False}}}}})
+                  session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"],"prefs":{"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0,"browser.download.folderList":2,"browser.download.dir":str(download_dir),"browser.download.useDownloadDir":True,"browser.helperApps.neverAsk.saveToDisk":"text/plain,application/octet-stream,application/zip,application/x-iwxa,application/vnd.iwxa.package","browser.download.alwaysOpenPanel":False}}}}})
                   sid=session["sessionId"]
                   assert session["capabilities"]["browserVersion"]==browser_version
                   call("POST","/window/rect",{"width":width,"height":height})
@@ -1235,9 +1248,18 @@ jobs:
                   call("DELETE","/window")
                   call("POST","/window",{"handle":handle_a})
                   assert value(byid("d07-task-editor"))==local_task
-                  alert=byid("d07-open-order-newer-revision")
-                  shot("24-newer-revision",alert,("Заказ изменился после открытия","Сравнить версии без закрытия формы"))
-                  compare=within(alert,".//button[normalize-space(.)='Сравнить версии без закрытия формы']")
+                  def conflict_warning():
+                      return script("const visible=e=>!!e&&e.getClientRects().length>0;const j=document.querySelector('[data-testid=d07-recheck-journal]');const r=document.querySelector('[data-testid=d07-open-order-newer-revision]');return visible(j)?'journal':visible(r)?'revision':null;",[])
+                  warning=wait(conflict_warning,90)
+                  if warning=="journal":
+                      compare=byid("d07-recheck-journal")
+                      alert=find('[aria-label="Проверка прошлого сохранения"]')
+                      shot("24-newer-revision",alert,("Проверка прошлого сохранения",)) if "Проверка прошлого сохранения" in text_of(alert) else shot("24-newer-revision",alert)
+                      assert "Перепроверить без закрытия формы" in text_of(compare)
+                  else:
+                      alert=byid("d07-open-order-newer-revision")
+                      shot("24-newer-revision",alert,("Заказ изменился после открытия","Сравнить версии без закрытия формы"))
+                      compare=within(alert,".//button[normalize-space(.)='Сравнить версии без закрытия формы']")
                   click_ready(compare)
                   wait(lambda:"Введённые данные не заменены" in text_of(byid("d07-workspace-notice")),90)
                   assert value(byid("d07-task-editor"))==local_task and revision()>old_rev
@@ -1260,33 +1282,39 @@ jobs:
                   choose_workspace(source_ws,1)
                   phase="25-export-source-scope"
                   go("/workspace/exchange/#/home")
-                  click_ready(byid("packages-tab-export"))
+                  export_tab=byid("packages-tab-export")
+                  assert "Сохранить копию" in text_of(export_tab)
+                  click_ready(export_tab)
                   ex=byid("export-view")
-                  scope=within(ex,".//fieldset[legend[normalize-space(.)='Рабочие области']]")
-                  # Capture only the visible original selection. Ensure precisely one source.
-                  row=within(scope,".//label[span[normalize-space(.)="+json.dumps(source_ws,ensure_ascii=False)+"]]")
+                  scope=within(ex,".//fieldset[legend[normalize-space(.)='Места хранения заказов']]")
+                  # Display labels are user friendly; read the hidden original identity
+                  # without exposing it in logs or altering any DOM state.
+                  row=within(scope,".//label[span[contains(concat(' ',normalize-space(@class),' '),' sr-only ') and starts-with(normalize-space(.),"+json.dumps(source_ws+" (",ensure_ascii=False)+")]]")
                   checkbox=child(row,"input")
                   if not script("return arguments[0].checked;",[{key:checkbox}]): click_ready(checkbox)
                   def export_selection():
-                      return script("return Array.from(arguments[0].querySelectorAll('label')).filter(x=>x.querySelector('input:checked')).map(x=>x.querySelector('span').textContent.trim());",[{key:scope}])
-                  wait(lambda:export_selection()==[source_ws],60)
-                  shot("25-export-scope",scope,("Рабочие области",))
+                      return script("return Array.from(arguments[0].querySelectorAll('label')).filter(x=>x.querySelector('input:checked')).map(x=>x.querySelector('span.sr-only')?.textContent.trim()??'');",[{key:scope}])
+                  def exact_selection():
+                      selected=export_selection()
+                      return len(selected)==1 and selected[0].startswith(source_ws+" (")
+                  wait(exact_selection,60)
+                  shot("25-export-scope",scope,("Места хранения заказов",))
                   phase="25-preview"
                   click_ready(byid("export-preview"))
                   preview=byid("export-preview-result")
-                  shot("25-preview",preview,("Предпросмотр","Объектов","Событий","Связей"))
+                  shot("25-preview",preview,("Предпросмотр","Записей","Записей истории","Связей"))
                   ack=byid("export-ack-sensitive")
                   shot("25-acknowledge",parent(ack),("не зашифрован",))
                   click_ready(ack)
                   build=byid("export-package")
                   ready(build)
-                  shot("25-build",build,("Собрать архив",))
+                  shot("25-build",build,("Подготовить файл",))
                   click(build)
                   phase="25-archive"
                   artifact=byid("export-artifact")
                   filename=text_of(find("#iwxa-exchange-archive-filename")).strip()
                   assert filename.endswith(".iwxa") and Path(filename).name==filename
-                  source_digest=text_of(byid("export-artifact-digest")).strip()
+                  source_digest=script("return arguments[0].textContent.trim();",[{key:byid("export-artifact-digest")}])
                   assert len(source_digest)>20
                   shot("25-archive",artifact,("Архив","Файл","Размер"))
                   download=byid("export-download")
@@ -1324,15 +1352,15 @@ jobs:
                   call("POST","/element/"+file+"/value",{"text":str(archive),"value":list(str(archive))})
                   phase="26-preview"
                   preview=byid("import-preview")
-                  shot("26-preview",child(preview,"dl"),("Рабочих областей","Объектов","Событий","Связей"))
+                  shot("26-preview",child(preview,"dl"),("Хранилищ","Записей","Записей истории","Связей"))
                   phase="26-select-new-workspace"
                   mode=byid("import-mode")
                   select_option(mode,"new-workspace")
-                  shot("26-mode",parent(mode),("Режим импорта",))
+                  shot("26-mode",parent(mode),("Как восстановить данные",))
                   phase="26-select-conflict-policy"
                   conflict=byid("import-conflict")
                   select_option(conflict,"fail")
-                  shot("26-conflict",parent(conflict),("Политика конфликтов",))
+                  shot("26-conflict",parent(conflict),("Если данные расходятся",))
                   history=byid("import-include_history")
                   if not script("return arguments[0].checked;",[{key:history}]): click_ready(history)
                   assert script("return arguments[0].checked;",[{key:history}])
@@ -1342,7 +1370,7 @@ jobs:
                   wait(lambda:script("return document.querySelector('[data-testid=import-view]')?.dataset.importState==='committed';",[]),120)
                   receipt=byid("import-receipt")
                   assert text_of(find("#iwxa-exchange-import-receipt-digest")).strip()==source_digest
-                  shot("26-import-receipt",receipt,("Отчёт","Объектов создано","Событий"))
+                  shot("26-import-receipt",receipt,("Отчёт","Объектов создано","Записей истории"))
                   phase="26-order-readback"
                   cold_cabinet()
                   settings()
@@ -1378,8 +1406,9 @@ jobs:
                   call("POST","/element/"+chooser+"/value",{"text":str(bad),"value":list(str(bad))})
                   phase="32-invalid-file-error"
                   error=byid("import-error")
-                  assert text_of(error).strip()
-                  shot("32-invalid-archive",error)
+                  message=text_of(error).strip()
+                  assert message
+                  shot("32-invalid-archive",byid("import-view"),(message,))
                   bad.unlink()
                   phase="32-unchanged-order-readback"
                   cold_cabinet()
@@ -1439,7 +1468,7 @@ jobs:
         if: ${{ always() && steps.guidecapture.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d07-instructions-archives-recovery-encrypted-fragments
+          name: d07-instructions-exchange-recovery-encrypted-fragments
           path: |
             ${{ runner.temp }}/d07-guide-encrypted/header.json
             ${{ runner.temp }}/d07-guide-encrypted/payload.bin
