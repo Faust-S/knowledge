@@ -415,5 +415,31 @@ class SummaryTests(unittest.TestCase):
         self.assertIn('"allPassed":false', self.check_report(data, False))
 
 
+class ContinuityTraceTests(unittest.TestCase):
+    def trace(self, step="stage-3", code="continuity_occlusion", mode="simplify", primitive=False):
+        rows=[{"step":step,"contextId":"ctx","accepted":False,"rejectionCode":code},
+              {"step":step,"contextId":"ctx-retry-1","accepted":True,"retryIndex":1}]
+        exchanges=[{"step":step,"contextId":"ctx","sent":True},
+                   {"step":step,"contextId":"ctx-retry-1","sent":True,"retryIndex":1}]
+        if primitive:
+            exchanges[1]["primitiveOnly"]=True
+        return gate.validate_attempt_trace(rows,exchanges,1,False,mode,allow_focus_retry=True)
+
+    def test_measured_continuity_retry_is_allowed_only_on_late_drawing(self):
+        for step in ("stage-3","stage-4","stage-5"):
+            for mode in ("native","simplify"):
+                result=self.trace(step,mode=mode)
+                self.assertEqual((result["retries"],result["recoveredStages"],result["simplifiedRetries"]),(1,1,0))
+        for step in ("plan","stage-1","stage-2","refine"):
+            with self.assertRaises(AssertionError):
+                self.trace(step)
+        for code in ("other","layer_revision","context_or_envelope"):
+            with self.assertRaises(AssertionError):
+                self.trace(code=code)
+        with self.assertRaises(AssertionError):
+            self.trace(mode="no-change")
+        with self.assertRaises(AssertionError):
+            self.trace(primitive=True)
+
 if __name__ == "__main__":
     unittest.main()
