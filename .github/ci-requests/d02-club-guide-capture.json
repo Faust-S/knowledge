@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-guide-capture",
+  "prepared_sha": "1f22bcc321f86c007cb2ad38646721a0418c6c25",
+  "profile": "club-guide-01-first-goal-20261206",
+  "revisions": {
+    "site": "7cb1497c57543011358dcc494b25280bca7a291a"
+  }
+}
