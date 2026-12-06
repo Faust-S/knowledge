@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 0.4.2 encrypted delivery of byte-identical qualified hosting archive",
+  "site": "9c0f3786f15960ce76c85113f20ddd40045aaabe",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "fc80b6031b22f10a881bff22aa2f8b9612e0a9aa",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "integrated-release-qualification",
+  "publish": false,
+  "transit": "ciphertext-only",
+  "archiveSha256": "d8e5f6ea6b9914bfcb58950f27934fa7e4d651dba561cce8c16f5cb96a5164f6",
+  "distTreeSha256": "301eba95266c453ff3fd14d42ff8753feeed3bcf9026d124e2bc488c04209e14",
+  "recipientKeySha256": "73de6d3019fef634140657049cda30a2464d696b16cae600c0ff4579018a91a3"
+}
