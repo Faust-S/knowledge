@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-technology-catalogue",
+  "prepared_sha": "0fbe6f47c242db7936c2f2d2b791c3bccb1af51b",
+  "inputs": {
+    "site_sha": "f65c566899547ef30302a79836cf446df762b1c5",
+    "profile": "technology-catalogue-55"
+  },
+  "reason": "Requalify the exact candidate after correcting the false-positive legacy navigation test; original technology tests passed 76/76. Native build and static/browser execution were skipped in the first run."
+}
