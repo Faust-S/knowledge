@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-22-29-crops",
+  "prepared_sha": "77dd8619f3035883b7d4fb32622a206a907f5f47",
+  "profile": "money-conditions-program-offer-documentation",
+  "revisions": {
+    "site": "2cc8eaa43a1baf0c7f4fdd1ea3fb058b7bd35361"
+  }
+}
