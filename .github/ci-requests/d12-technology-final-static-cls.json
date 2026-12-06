@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-technology-final-static-cls",
+  "prepared_sha": "2bd6d800114c6e84204c6cdcd119315f8c521946",
+  "inputs": {
+    "site_sha": "e204e9daa48e3e21f4e5831e99c5914ba90139c9",
+    "profile": "technology-final-static-cls"
+  },
+  "reason": "Verify the observed 768px delayed-font lead wrap correction and all 26 typography findings on the full 56-route responsive smoke; retain original 128 CLS, 80 metadata and native runtime trials, strict build, readability and links; report only allowed navigation stage and error category."
+}
