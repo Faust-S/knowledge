@@ -1,0 +1,109 @@
+name: D12 technology catalogue private type diagnostics
+on:
+  push:
+    branches: ['ci/once/d12-technology-types/*']
+    paths: ['.github/ci-requests/d12-technology-types.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: d12-technology-types
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LOVABLE_BUILD_TARGET: static
+      NITRO_PRESET: node-server
+      SERVER_PRESET: node-server
+      NODE_OPTIONS: --max-old-space-size=4096
+    defaults:
+      run:
+        shell: bash
+        working-directory: site
+    steps:
+      - name: Checkout isolated public request
+        if: github.event_name == 'push'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: request
+      - name: Verify one-time request before private checkout
+        if: github.event_name == 'push'
+        working-directory: request
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          def require(condition,label):
+              if not condition:
+                  raise SystemExit("CI_REQUEST_FAIL=" + label)
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          require(not any(event.get(k) for k in ("created","deleted","forced")),"fast-forward")
+          sha=os.environ["GITHUB_SHA"]
+          require(git("rev-parse","HEAD")==sha and event.get("after")==sha,"head")
+          parents=git("rev-list","--parents","-n","1","HEAD").split()
+          require(len(parents)==2,"one-parent")
+          prepared=parents[1]
+          require(event.get("before")==prepared,"event-parent")
+          require(os.environ["GITHUB_REF"]=="refs/heads/ci/once/d12-technology-types/"+prepared,"isolated-branch")
+          path=".github/ci-requests/d12-technology-types.json"
+          require(git("diff-tree","--no-commit-id","--name-status","-r","--no-renames","HEAD")=="A\t"+path,"only-request-added")
+          r=json.loads(Path(path).read_text())
+          require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
+          require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-technology-types","workflow")
+          require(r["prepared_sha"]==prepared,"prepared-sha")
+          require(r["inputs"]=={"site_sha":"f65c566899547ef30302a79836cf446df762b1c5","profile":"technology-type-positions"},"pinned-inputs")
+          require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
+          print("CI_REQUEST=PASS")
+          PY
+      - name: Checkout exact private site revision
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: f65c566899547ef30302a79836cf446df762b1c5
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Frozen dependencies and original route generation
+        run: |
+          test "$(git rev-parse HEAD)" = 'f65c566899547ef30302a79836cf446df762b1c5'
+          bun install --frozen-lockfile > "$RUNNER_TEMP/type-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
+          node scripts/sync-route-tree.mjs > "$RUNNER_TEMP/type-routes.log" 2>&1 || { echo 'ROUTE_TREE=FAIL'; exit 1; }
+          echo 'ROUTE_TREE=PASS'
+      - name: Exact compiler positions without private source or messages
+        run: |
+          status=0
+          npx tsc --noEmit --pretty false > "$RUNNER_TEMP/type-diagnostics.log" 2>&1 || status=$?
+          python3 - "$RUNNER_TEMP/type-diagnostics.log" "$status" <<'PY'
+          import hashlib, pathlib, re, sys, collections
+          root=pathlib.Path.cwd().resolve()
+          counts=collections.Counter()
+          for row in pathlib.Path(sys.argv[1]).read_text(errors="replace").splitlines():
+              match=re.match(r"^(.+)\((\d+),(\d+)\): error TS(\d+):",row)
+              if not match:
+                  if re.match(r"^error TS\d+:",row):
+                      print("TYPE_GLOBAL="+row.split(":",1)[0].split()[-1])
+                  continue
+              raw,line,col,code=match.groups()
+              path=pathlib.Path(raw).resolve()
+              try: rel=path.relative_to(root).as_posix()
+              except ValueError: rel="EXTERNAL"
+              opaque=hashlib.sha256(rel.encode("utf-8")).hexdigest()[:16]
+              print(f"TYPE_POSITION={opaque}:{line}:{col}:TS{code}")
+              counts[code]+=1
+          print("TYPE_DIAGNOSTICS_COUNT="+str(sum(counts.values())))
+          print("TYPECHECK_EXIT="+sys.argv[2])
+          PY
+          exit "$status"
+      # No source, raw compiler messages, logs, build files or artifacts are published.
