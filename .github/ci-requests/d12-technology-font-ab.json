@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-technology-font-ab",
+  "prepared_sha": "d040e5fbe090902b107e29cba31eda2a7e80cf24",
+  "inputs": {
+    "site_sha": "e204e9daa48e3e21f4e5831e99c5914ba90139c9",
+    "profile": "technology-font-ab-3-routes"
+  },
+  "reason": "Distinguish real local font loading from request interception stalls on the already qualified site. Compare 6 native and 6 intercepted reloads of the same 3-page build without full regression or exported private artifacts."
+}
