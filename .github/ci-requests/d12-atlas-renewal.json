@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-atlas-renewal",
+  "prepared_sha": "70fc0ea6237dfbc33caa60bcc8e8f5327e5b0926",
+  "inputs": {
+    "site_sha": "421876a777761f1a5f70258ebbd7feb9c16c2f34",
+    "profile": "atlas-eight-locales"
+  },
+  "reason": "One production build and targeted verification of eight Atlas SSR pages; no visual acceptance or full-site prerender."
+}
