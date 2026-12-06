@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-technology-browser",
+  "prepared_sha": "fd294e68b2837e8cc333eaec2ef82a8f47fb9e3a",
+  "inputs": {
+    "site_sha": "f89907dde7ada728fc12ad270534c8dad8c1ecfd",
+    "profile": "technology-browser-56"
+  },
+  "reason": "Recover exact readability diagnostics on the already type-qualified 676-page build; execute independent native runtime, catalogue search/filter and article interactions, and responsive smoke even if readability fails."
+}
