@@ -22,7 +22,7 @@ def seal(root, destination, certificate):
     require(not destination.exists())
     data = json.loads((root / "report.json").read_text(encoding="utf-8"))
     case = json.loads((root / "station-night" / "report.json").read_text(encoding="utf-8"))
-    require(data.get("mode") == "improve" and data.get("foundation") == "canvas")
+    require(data.get("mode") == "improve" and data.get("foundation") in {"canvas","canvas-calm"})
     require(data.get("cases") == [case] and case.get("caseId") == "station-night")
     require(type(case.get("passed")) is bool)
     directory = root / "station-night"
