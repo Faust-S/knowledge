@@ -1,4 +1,4 @@
-name: D05 0.4.2 first work guide and production regression
+name: D05 0.4.2 first work and projects guides with production regression
 on:
   push:
     branches:
@@ -25,11 +25,11 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Validate deliberate immutable request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-execution --profile domain-0.4.2-production-execution --revision site=48d80407629e41c623be06a3d6dd44a8a00d7a61 --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-execution --profile domain-0.4.2-production-execution --revision site=458d2ea9ee6d1640001d6fa19587c505a26e55c2 --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: 48d80407629e41c623be06a3d6dd44a8a00d7a61
+          ref: 458d2ea9ee6d1640001d6fa19587c505a26e55c2
           path: site
           fetch-depth: 256
           persist-credentials: false
@@ -61,8 +61,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = '48d80407629e41c623be06a3d6dd44a8a00d7a61'
-          test "$(git rev-parse 'HEAD^{tree}')" = '4b55938cecb40e83d534556526894b001fbcab19'
+          test "$(git rev-parse HEAD)" = '458d2ea9ee6d1640001d6fa19587c505a26e55c2'
+          test "$(git rev-parse 'HEAD^{tree}')" = '0d146fcee1a817c4abeaffccae8895436f052dae'
           test "$(git hash-object package-lock.json)" = 'd3bb887280724c8bd9566e6cb4690e24b9b829c2'
           test "$(git -C ../one-core rev-parse HEAD)" = 'd055952b2fb56371dcf36559187d2afb9b70db89'
           test "$(git -C ../one-core rev-parse HEAD:packages/t3-core)" = '1c6172775013095b2b8c3a0197c48c029533c02a'
@@ -108,6 +108,7 @@ jobs:
           node --check scripts/check-first-order-publication.mjs
           node --check scripts/lib/production-approval-publication.mjs
           node --check scripts/lib/production-execution-publication.mjs
+          node --check scripts/lib/user-guide-publication.mjs
           node --test scripts/lib/production-execution-publication.test.mjs >"$RUNNER_TEMP/d05-042-date-control.log" 2>&1 || { echo D05_042_DATE_CONTROL_TEST_FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-date-control.log"
           echo D05_042_DATE_CONTROL_TEST_PASS
@@ -133,6 +134,10 @@ jobs:
           import fs from "node:fs";
           const r=JSON.parse(fs.readFileSync(process.env.REPORT,"utf8"));
           console.log("D05_P0_SOURCE_COUNTS",JSON.stringify({total:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
+          for(const [fileIndex,file] of (r.testResults??[]).entries()){
+            const failed=(file.assertionResults??[]).map((test,index)=>test.status==="failed"?index+1:null).filter(Boolean);
+            if(failed.length)console.log("D05_P0_SOURCE_FAILED_POSITIONS",JSON.stringify({fileIndex:fileIndex+1,file:((file.name??"").split("/").pop()??"").replace(/[^A-Za-z0-9._-]/g,""),tests:failed}));
+          }
           JS
           test "$code" = 0
           echo D05_P0_SOURCE_PASS
@@ -211,8 +216,13 @@ jobs:
           grep -E '^D05_P0_NAVIGATION \{"phase":"[A-Z0-9_]+","status":(null|[0-9]{3}),"documentMatches":(true|false),"responseMatches":(true|false),"sameDocument":(true|false),"documentReady":(true|false),"revalidated":(true|false),"accepted":(true|false)\}$' "$log" || true
           grep -E '^D05_P0_RECEIPT_DIAGNOSTIC \{"mode":"(DIRECT|CATALOG)","receiptParsed":(true|false),"matchedEvents":[0-9]+,"exactReceipt":(true|false)\}$' "$log" || true
           grep -E '^D05_P0_FAILURE \{"phase":"[A-Z0-9_]+","kind":"[A-Za-z0-9_]+","location":(null|"[0-9]+:[0-9]+")\}$' "$log" || true
-          if [ "$mode" = guide ] && [ "$code" -eq 0 ]; then
-            grep -E '^D05_GUIDE_IMAGE_META first-work-(start|basis|fields|result|save|project|reopen) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART first-work-(start|basis|fields|result|save|project|reopen) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          if [ "$mode" = guide ]; then
+            if grep -qx 'D05_P0_GUIDE_SCREENSHOTS_PASS' "$log"; then
+              grep -E '^D05_GUIDE_IMAGE_META first-work-(start|basis|fields|result|save|project|reopen) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART first-work-(start|basis|fields|result|save|project|reopen) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+            fi
+            if grep -qx 'D05_P0_PROJECTS_GUIDE_SCREENSHOTS_PASS' "$log"; then
+              grep -E '^D05_GUIDE_IMAGE_META projects-(current|empty|second|switch|scope|portfolio) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART projects-(current|empty|second|switch|scope|portfolio) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+            fi
           fi
           if [ "$code" -ne 0 ]; then
             grep -Eo 'CEHOVOD_[A-Z0-9_]{3,120}|IWXA_[A-Z0-9_]{3,120}|ERR_[A-Z0-9_]+|TimeoutError|AssertionError|TypeError|PUBLICATION_[A-Z_]+|FRESH_[A-Z_]+|SAVED_[A-Z_]+|COLD_[A-Z_]+' "$log" | sort -u | head -40 || true
