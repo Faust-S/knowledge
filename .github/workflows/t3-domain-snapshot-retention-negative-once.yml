@@ -1,0 +1,64 @@
+name: T3 domain snapshot retention negative control
+on:
+  push:
+    branches:
+      - 'ci/once/t3-domain-snapshot-retention-negative/a63c94d0826aacdfe37e4f6e3c2895f517a3eb2e'
+    paths:
+      - '.github/ci-requests/t3-domain-snapshot-retention-negative-a63c94d0.json'
+permissions:
+  contents: read
+jobs:
+  exact-negative:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 4
+      - name: Verify candidate and exact original before running
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/t3-domain-snapshot-retention-negative-a63c94d0.json')"
+          test "$(git rev-parse HEAD~2)" = 'a63c94d0826aacdfe37e4f6e3c2895f517a3eb2e'
+          test "$(git rev-parse 'HEAD~2^{tree}')" = '53e1e807ef84bfe4fd3602f2f16c7b1d099ac06c'
+          test "$(git rev-parse HEAD~3)" = 'd055952b2fb56371dcf36559187d2afb9b70db89'
+          test "$(git rev-parse 'HEAD~3:packages/t3-core/src/t3/domain-mode/t3-sw.js')" = '4425846196bcafea86a582ebb99183d81de41ec6'
+          test "$(git hash-object packages/t3-core/src/t3/domain-mode/t3-sw.js)" = '9457c9655d96f218ec51e00b09d9950b6ccf6f11'
+          test "$(git hash-object packages/t3-core/tests/t3-domain-snapshot-retention.test.mjs)" = 'f9c57c2a1e69eb46066ec6c352d0611bc6a1b621'
+          python3 - <<'PY'
+          import json
+          with open('.github/ci-requests/t3-domain-snapshot-retention-negative-a63c94d0.json',encoding='utf8') as f:
+              assert json.load(f)==json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"Complete negative control omitted by shallow checkout in run 47658214640","candidate":"a63c94d0826aacdfe37e4f6e3c2895f517a3eb2e","candidateTree":"53e1e807ef84bfe4fd3602f2f16c7b1d099ac06c","base":"d055952b2fb56371dcf36559187d2afb9b70db89","scope":"public-source-negative-only","priorPositiveRun":47658214640,"publish":false}')
+          PY
+          echo T3_RETENTION_EXACT_SOURCE=PASS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact old worker fails only the targeted control
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'git restore --worktree -- packages/t3-core/src/t3/domain-mode/t3-sw.js' EXIT
+          git show 'HEAD~3:packages/t3-core/src/t3/domain-mode/t3-sw.js' > 'packages/t3-core/src/t3/domain-mode/t3-sw.js'
+          test "$(git hash-object packages/t3-core/src/t3/domain-mode/t3-sw.js)" = '4425846196bcafea86a582ebb99183d81de41ec6'
+          set +e
+          node --test --test-name-pattern='third successful version' 'packages/t3-core/tests/t3-domain-snapshot-retention.test.mjs' > "$RUNNER_TEMP/t3-retention-negative.log" 2>&1
+          rc=$?
+          set -e
+          test "$rc" = 1
+          grep -q '^not ok 1 - third successful version removes the oldest completed cache' "$RUNNER_TEMP/t3-retention-negative.log"
+          grep -qx '# fail 1' "$RUNNER_TEMP/t3-retention-negative.log"
+          echo T3_RETENTION_NEGATIVE_CONTROL=PASS
+      - name: Verify restored candidate passes same control
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object packages/t3-core/src/t3/domain-mode/t3-sw.js)" = '9457c9655d96f218ec51e00b09d9950b6ccf6f11'
+          node --test --test-name-pattern='third successful version' 'packages/t3-core/tests/t3-domain-snapshot-retention.test.mjs'
+          test -z "$(git status --porcelain --untracked-files=no)"
+          echo T3_RETENTION_PAIRED_CONTROL=PASS
+          echo T3_RETENTION_REAL_BROWSER=NOT_RUN
+          echo T3_RETENTION_PRODUCT_PROMOTION=NONE
