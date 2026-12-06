@@ -1,0 +1,11 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "af6b4ccc588a964616b8b8559db6cd4665b8b5a4",
+  "site": "24089a2b92fecfc217392e0042c81bd08693e68e",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_14_GUIDES_LOAD_REQUALIFICATION",
+  "reason": "Requalify integrated 14 guides and the production load fix; preserve all budgets, routes and original platform bytes. No screenshot recapture or deployment."
+}
