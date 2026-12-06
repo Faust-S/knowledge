@@ -1,0 +1,11 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "6233152c36fc3ed70c10cb36634c319af552641d",
+  "site": "048ffc839f717bb35963768f79bf8ba2e682962d",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_GUIDE_02_DEFERRED_CAPTURE",
+  "reason": "Qualify deferred instruction bodies with unchanged byte limits and capture focused clean original Host elements for guide 02 independently of aggregate load checks; no publication."
+}
