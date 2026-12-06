@@ -1,0 +1,217 @@
+name: D11 research Q82 matched escrow and independent audit
+on:
+  push:
+    branches: ['ci/once/d11-research-native/**']
+    paths: ['.github/ci-requests/d11-research-native.json']
+permissions:
+  contents: read
+concurrency:
+  group: d11-research-native
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      PYTHONHASHSEED: '0'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate exact one-shot request
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          p='.github/ci-requests/d11-research-native.json'
+          def git(*a): return subprocess.check_output(['git',*a],text=True).strip()
+          sha=git('rev-parse','HEAD')
+          chain=git('rev-list','--parents','-n','1','HEAD').split()
+          assert len(chain)==2 and chain[0]==sha
+          parent=chain[1]
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='cdea0d0a69a4c368315cbd13973787fd28f526ac',profile='Q82_MATCHED_MINIMAL_ESCROW_AND_INDEPENDENT_AUDIT',reason='Correct invalid generated YAML in run 47633288582; execute Q82 matched comparison and independent audit')
+          assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
+          event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          assert event['before']==parent and event['after']==sha
+          assert not any(event[k] for k in ('created','deleted','forced'))
+          assert git('diff','--name-status',parent,sha)=='A\t'+p
+          print('REQUEST=PASS')
+          PY
+      - name: Verify authorized private read
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/cdea0d0a69a4c368315cbd13973787fd28f526ac" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "cdea0d0a69a4c368315cbd13973787fd28f526ac"
+          echo PRIVATE_READ=PASS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics
+          ref: cdea0d0a69a4c368315cbd13973787fd28f526ac
+          token: ${{ secrets.DOMEN }}
+          path: private-domain
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.5'
+      - name: Verify source and local-environment dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private-domain rev-parse HEAD)" = "cdea0d0a69a4c368315cbd13973787fd28f526ac"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/recover_q78_q81.py)" = "50176028a7020505b135340ee35d4b83199dc510"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_recover_q78_q81.py)" = "f3468174c092009d6157c34d63b6be2c2cdf76b3"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q82_individual_payments.py)" = "6bfc2ccee391804c01295132361a788ac949c916"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q82_individual_terms.py)" = "7ef048274b7099a855f6248bd1a02d7a8ccacef2"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q82_matched_contract.py)" = "955055517e84eb993473dfc4224230f33539d9d8"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_q82_matched_contract.py)" = "9241e5b4504ea48a677ba8386db3ff5e3dc18525"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q82_matched_terms.py)" = "1c42c803edf28eb921db59dabfaf61a7196724e9"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/audit_q82.py)" = "41bea3c9ef7ffb880ede817824df4535404991ba"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/audit_q80.py)" = "e3c5913ce4cb9ca5a91ca76a13775269aefac8e6"
+          echo SOURCE=PASS
+          python -m pip install --disable-pip-version-check --no-cache-dir numpy==2.3.5 scipy==1.17.0 networkx==3.6.1 > "$RUNNER_TEMP/q82-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
+          python -c 'import numpy,scipy,networkx; assert (numpy.__version__,scipy.__version__,networkx.__version__)==("2.3.5","1.17.0","3.6.1"); print("DEPENDENCIES=PASS")'
+      - name: Check payment and recovery modules
+        working-directory: private-domain/research/agentic-logistics/l2
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m unittest test_q82_individual_payments test_q82_selection test_recover_q78_q81 test_q82_escrow_bounds test_q82_matched_contract > "$RUNNER_TEMP/q82-tests.log" 2>&1 || { echo MODULE_TESTS=FAIL; exit 1; }
+          echo MODULE_TESTS=PASS
+      - name: Strict recovery of previous physical trajectories
+        working-directory: private-domain/research/agentic-logistics/l2
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/q82-recovered"
+          if ! python recover_q78_q81.py "$RUNNER_TEMP/q82-recovered" 4 > "$RUNNER_TEMP/q82-recovery.json" 2> >(tee "$RUNNER_TEMP/q82-recovery.log" | grep --line-buffered -E '^Q(78|79|80|81): [0-9]+/16 contexts; [0-9]+ rows$|^ARCHIVE_Q(78|79|80|81)_SHA256_PASS$' >&2); then
+            echo ARCHIVE_RECOVERY=FAIL
+            python - "$RUNNER_TEMP/q82-recovery.log" <<'PY'
+          import re,sys
+          from pathlib import Path
+          s=Path(sys.argv[1]).read_text(errors='replace')
+          for v in re.findall(r'reproduction mismatch q(?:78|79|80|81)-result\.json expected [a-f0-9]{64} got [a-f0-9]{64}',s): print(v)
+          for v in re.findall(r'File "[^"\n]*/(recover_q78_q81|q78_resource_pool|q79_mobilization|q80_uncertain_reserve|q81_resource_terms|q82_individual_terms)\.py", line (\d+)',s): print('FAIL_LOCATION',*v)
+          for v in re.findall(r'(?:ModuleNotFoundError: No module named |ImportError: cannot import name )\x27([a-zA-Z0-9_.]+)\x27',s): print('MISSING_MODULE',v)
+          PY
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/q82-recovery.json"
+          echo ARCHIVE_RECOVERY=PASS
+      - name: Compare individual terms on Q81 cohorts
+        working-directory: private-domain/research/agentic-logistics/l2
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! python q82_individual_terms.py "$RUNNER_TEMP/q82-recovered/q81-result.json" "$RUNNER_TEMP/q82-recovered/q78-result.json" 4 > "$RUNNER_TEMP/q82-result.json" 2> "$RUNNER_TEMP/q82-experiment.log"; then
+            echo Q82_EXPERIMENT=FAIL
+            python - "$RUNNER_TEMP/q82-experiment.log" <<'PY'
+          import re,sys
+          from pathlib import Path
+          s=Path(sys.argv[1]).read_text(errors='replace')
+          for v in re.findall(r'File "[^"\n]*/(q82_individual_terms|q82_individual_payments|q80_uncertain_reserve|q81_resource_terms)\.py", line (\d+)',s): print('FAIL_LOCATION',*v)
+          PY
+            exit 1
+          fi
+          python - "$RUNNER_TEMP/q82-result.json" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          raw=Path(sys.argv[1]).read_bytes()
+          d=json.loads(raw)
+          assert len(d['openings'])==16 and len(d['rows'])==288
+          print('Q82_CANDIDATE_SHA256='+hashlib.sha256(raw).hexdigest())
+          print('CONTEXTS=288 OPENINGS=16')
+          print('CANDIDATES='+str(sum(len(o['candidates']) for o in d['openings'])))
+          print('REJECTED='+str(sum(len(o['rejected']) for o in d['openings'])))
+          for a in ('enterprise','balanced','service','branch_service'):
+              count=sum(o['winners'][a] is not None for o in d['openings'])
+              individual=sum(o['winners'][a] is not None and ':' in o['winners'][a] for o in d['openings'])
+              rr=[r['arms'][a]['result'] for r in d['rows']]
+              def stats(rs):
+                  return dict(enterpriseTicks=sum(r['shared']['net'] for r in rs),served=sum(sum(x>=0 for x in r['service']) for r in rs),providerTicks=sum(r.get('supplier',{}).get('margin',0) for r in rs))
+              old=[r['q81'][a]['result'] for r in d['rows']]
+              private=[r['q81']['private700']['result'] for r in d['rows']]
+              print(json.dumps(dict(policy=a,contractOpenings=count,individualOpenings=individual,q82=stats(rr),q81=stats(old),private=stats(private),scale=d['scale']),sort_keys=True))
+          print('Q82_CANDIDATE_EXECUTED=PASS')
+          print('Q82_INDEPENDENT_AUDIT=NOT_RUN')
+          PY
+      - name: Compare matched minimum escrow and fresh scenarios
+        working-directory: private-domain/research/agentic-logistics/l2
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(sha256sum "$RUNNER_TEMP/q82-result.json" | cut -d' ' -f1)" = "3548105bd3c09fd80e6edadcf9cda85247bb03eed382128a1ce2aaf2a566e982"
+          echo ORIGINAL_Q82_REPRODUCTION=PASS
+          if ! python q82_matched_terms.py "$RUNNER_TEMP/q82-recovered/q81-result.json" "$RUNNER_TEMP/q82-recovered/q78-result.json" "$RUNNER_TEMP/q82-result.json" 4 > "$RUNNER_TEMP/q82-matched.json" 2> "$RUNNER_TEMP/q82-matched.log"; then
+            echo Q82_MATCHED_EXPERIMENT=FAIL
+            python - "$RUNNER_TEMP/q82-matched.log" <<'PY'
+          import re,sys
+          from pathlib import Path
+          s=Path(sys.argv[1]).read_text(errors='replace')
+          for v in re.findall(r'File "[^"\n]*/([A-Za-z0-9_]+)\.py", line (\d+)',s): print('FAIL_LOCATION',*v)
+          for v in re.findall(r'^(AssertionError|ValueError|TypeError|KeyError|IndexError|AttributeError|NameError|StopIteration|ZeroDivisionError)(?:: ([^\n]*))?$',s,re.M):
+              print('ERROR_TYPE',v[0])
+              if v[1].startswith(('matched trajectory changed:','unchanged payment state changed:','requires minimal aggregate escrow','matched liabilities changed')): print('ERROR_REASON',v[1])
+          PY
+            exit 1
+          fi
+          python - "$RUNNER_TEMP/q82-matched.json" "$RUNNER_TEMP/q82-result.json" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          raw=Path(sys.argv[1]).read_bytes()
+          d=json.loads(raw);base=json.loads(Path(sys.argv[2]).read_bytes())
+          assert len(d['rows'])==320 and len(d['openings'])==16
+          scale=d['scale']
+          print('Q82_MATCHED_SHA256='+hashlib.sha256(raw).hexdigest())
+          print('Q82_MATCHED_EXPERIMENT=PASS')
+          print('MATCHED_CANDIDATES='+str(sum(len(o['extra']) for o in d['openings'])))
+          print('MATCHED_SAFE='+str(sum(r['test']['safe'] and sum(r['test']['gains'])>0 for o in d['openings'] for r in o['extra'])))
+          print('MATCHED_SERVICE='+str(sum(r['test']['safe'] and sum(r['test']['gains'])>0 and r['test']['service'] for o in d['openings'] for r in o['extra'])))
+          print('MATCHED_BRANCH_SERVICE='+str(sum(r['test']['safe'] and sum(r['test']['gains'])>0 and r['test']['branch'] for o in d['openings'] for r in o['extra'])))
+          def stats(rs,private,solo):
+              losses=[sum(max(0,x-y) for x,y in zip(b['shared']['closing'],r['shared']['closing'])) for r,b in zip(rs,private)]
+              worst=[max(0,max(x-y for x,y in zip(b['shared']['closing'],r['shared']['closing']))) for r,b in zip(rs,private)]
+              return dict(enterpriseTicks=sum(r['shared']['net'] for r in rs),served=sum(sum(x>=0 for x in r['service']) for r in rs),providerTicks=sum(r.get('supplier',{}).get('margin',0) for r in rs),supplierLosses=sum(r.get('supplier',{}).get('margin',0)<0 for r in rs),privateLossTicks=sum(losses),privateLossContexts=sum(v>0 for v in losses),above700=sum(v>700*scale for v in worst),lostPrivateOrders=sum(a<0 and b>=0 for r,f in zip(rs,private) for a,b in zip(r['service'],f['service'])),lostSoloOrders=sum(a<0 and b>=0 for r,f in zip(rs,solo) for a,b in zip(r['service'],f['service'])))
+          for cohort in ('all','archive','fresh'):
+              rr=[r for r in d['rows'] if cohort=='all' or r['cohort']==cohort]
+              private=[r['private'] for r in rr];solo=[r['solo'] for r in rr]
+              print(json.dumps(dict(cohort=cohort,policy='private',contexts=len(rr),metrics=stats(private,private,solo),scale=scale),sort_keys=True))
+              for a in ('enterprise','balanced','service','branch_service'):
+                  print(json.dumps(dict(cohort=cohort,menu='q81',policy=a,metrics=stats([r['q81'][a] for r in rr],private,solo),scale=scale),sort_keys=True))
+                  for menu in ('q82','minimal','extended'):
+                      print(json.dumps(dict(cohort=cohort,menu=menu,policy=a,contracts=sum(o['winners'][menu][a] is not None for o in d['openings']),matched=sum(':call_priority' in (o['winners'][menu][a] or '') for o in d['openings']),metrics=stats([r['arms'][menu][a]['result'] for r in rr],private,solo),scale=scale),sort_keys=True))
+          PY
+      - name: Independent Q82 audit
+        working-directory: private-domain/research/agentic-logistics/l2
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! python audit_q82.py "$RUNNER_TEMP/q82-matched.json" "$RUNNER_TEMP/q82-recovered/q81-result.json" "$RUNNER_TEMP/q82-recovered/q78-result.json" "$RUNNER_TEMP/q82-result.json" 4 > "$RUNNER_TEMP/q82-audit.json" 2> "$RUNNER_TEMP/q82-audit.log"; then
+            echo Q82_INDEPENDENT_AUDIT=FAIL
+            python - "$RUNNER_TEMP/q82-audit.log" <<'PY'
+          import re,sys
+          from pathlib import Path
+          s=Path(sys.argv[1]).read_text(errors='replace')
+          for v in re.findall(r'File "[^"\n]*/([A-Za-z0-9_]+)\.py", line (\d+)',s): print('FAIL_LOCATION',*v)
+          for v in re.findall(r'^(AssertionError|ValueError|TypeError|KeyError|IndexError|AttributeError|NameError|StopIteration|ZeroDivisionError)(?:: ([^\n]*))?$',s,re.M): print('ERROR_TYPE',v[0])
+          PY
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/q82-audit.json"
+          echo Q82_INDEPENDENT_AUDIT=PASS
+      - name: Remove private outputs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$RUNNER_TEMP/q82-recovered" "$RUNNER_TEMP/q82-result.json" "$RUNNER_TEMP/q82-recovery.json" "$RUNNER_TEMP/q82-recovery.log" "$RUNNER_TEMP/q82-experiment.log" "$RUNNER_TEMP/q82-tests.log" "$RUNNER_TEMP/q82-install.log" "$RUNNER_TEMP/q82-matched.json" "$RUNNER_TEMP/q82-matched.log" "$RUNNER_TEMP/q82-audit.json" "$RUNNER_TEMP/q82-audit.log" private-domain
