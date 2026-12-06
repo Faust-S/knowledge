@@ -201,35 +201,37 @@ jobs:
           umask 077
           cat > "$RUNNER_TEMP/d08-recipient.crt" <<'CERT'
           -----BEGIN CERTIFICATE-----
-          MIIESzCCArOgAwIBAgIUM9Q2HWLW4tV5uH6sLdZP3dm1PgswDQYJKoZIhvcNAQEL
-          BQAwNTEzMDEGA1UEAwwqTWFya2V0T3BzIDAuNC4yIG9uZS10aW1lIGFyY2hpdmUg
-          cmVjaXBpZW50MB4XDTI2MTIwNjExNTAzN1oXDTI3MDEwNTExNTAzN1owNTEzMDEG
-          A1UEAwwqTWFya2V0T3BzIDAuNC4yIG9uZS10aW1lIGFyY2hpdmUgcmVjaXBpZW50
-          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAsXs7tMxQHOxQfwn+zgg/
-          awiLJzBL20HdjgFlwB1F1+DWy8stj6ovLoF+hbqJ8paHBFTJpKGn3a4O0SNe7Hix
-          bD3kh+DoTsaCgcPrx+EAXB+dbnkFnkdvl7XP0S65I/BvLikwhjte5q+m/caYEIg2
-          vwAonvHcRighjVwWO92iY578UWumTODzf+2mnxCx5CkIJRHx7Qn1lkpPgx+HbkJ4
-          R7x+9AWsAMLHVFaGL6T4F5ZujWbKSQ94jDW3dosKfoXq9xXHBUVTQzJhegbHYkXT
-          j3LMLj2csXTwvOzlZ9YOsrEP9va8UHCz6w6MNaX7f4pMRuB1fIKsmlSqGmm0T35N
-          yj6f2GTQtwpIgY1kMv2LTDdlfn0k0vApTRuTfoJjawoObrR0y73P3P5jNkAU4UPL
-          izK8J2ivUYG3fwiETxmqEsPAv2qvtihIGjybPe55n/w+4fmHWlUOFtr5gSM/65O6
-          U5WChzmqj5h0iVGKWWh+faItzL95dofoxkCRuZYcnBdDAgMBAAGjUzBRMB0GA1Ud
-          DgQWBBTwSW0mqVZxZ1aEVzOrjZNlCmf8hDAfBgNVHSMEGDAWgBTwSW0mqVZxZ1aE
-          VzOrjZNlCmf8hDAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQBV
-          aTR7weiygIRGCJ6+50yuy3+lRPCJxwQr5f9n8kRyxV9x6q95Ww4qCOIbLU6CVVPv
-          Dp6Q8H75izcWilTa1XnAurXWppeu5GsMkJpi5JixHSrWpTTGT9rSw3nmpLabYBP4
-          i1lQ/Xzb5z2Kqo9zCJ0fRc+/oMphSdgIodMP9XB4XejDyjtua2CY3G4bjB6X2Kvb
-          a8yngZqtqPNtQZbOWz/7XppH0FQewZOaLCP/Z1tS9s+3f4uYE0aHf+OLDubBsnrT
-          sR8gDZokFIvtUM4im68ueeqnitdACayw2HXKgN6AGqtq2i+ufXm+dv6uiAq5+GSM
-          HH9d0x6m8YSHlSHnpcX1Ntb6lP3Dl9nen/nrQiYfmqDwldqJFeFhScjUUY8URE4T
-          5pORTwWY13YsJJWFlKeDH70v3h5PobwOsz6tGLjT+GVd3LDPF6c4o++XWcWyLUBq
-          LFPTVFFxjc95T0FguQjSimMvBPXJ07Je+lpnVXuausxIRp27OHcHx0tua/fPTAA=
+          MIIERTCCAq2gAwIBAgIUNnXGy9GHT3rB1mp6u1sw1W56AIowDQYJKoZIhvcNAQEL
+          BQAwMjEwMC4GA1UEAwwnTWFya2V0T3BzIDAuNC4yIGxvY2FsIGFyY2hpdmUgcmVj
+          aXBpZW50MB4XDTI2MTIwNjEyNTEzM1oXDTI2MTIyMDEyNTEzM1owMjEwMC4GA1UE
+          AwwnTWFya2V0T3BzIDAuNC4yIGxvY2FsIGFyY2hpdmUgcmVjaXBpZW50MIIBojAN
+          BgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA07XXah2ViTvOSaOUC002bhjvcpVN
+          KxY8BhIVCjjJNuR0ECHUA5xdXvFQzAgUqJe5Hd33tkgK1TWfHnREKECZmZG6Xkx1
+          hSzcIbB7WnQ0UL9SO3O+4terb9uEyFWoVH2BqMuQ6Drcb74wLFAoMzte4WK+r8mK
+          zC5NCRLzdMlnT0Q1/xa/bXkBIj2JNZXRGbq2xeNee5qog5NG2swDNyOAQJ4KF3Pb
+          bY15TnbpUSWTU3+m+DqXyR6oO+CjhgX1LgWjabWYPZOWBHcauErp0/r+oKfLaVR6
+          vXaT1NVAa3ioeaR70vqNaGtiVk2kS/UIdVWL3gvQcP9IRNX6qDGwKY8AXG42M0IR
+          918sbqoUdZKBNCLNd+qwIOqy/Vdn686hqBRNl4kFrMJHlquZ1xb4f1f8VTb30BHM
+          6jUslkup5btpyy58FXJGVno05TAXLRUVrSNNgPpTbPLATXuTo8Ya8xHlQVCkRlVZ
+          AwOpUlWpOQ0l/bNrIFXB1s+9AKb7dnjjDFjDAgMBAAGjUzBRMB0GA1UdDgQWBBQ8
+          1XJBrvgH6jta0MHQTn0TUZKB5DAfBgNVHSMEGDAWgBQ81XJBrvgH6jta0MHQTn0T
+          UZKB5DAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQBNgTRt9eEu
+          yoGCsxZMqJ820n6zWhqZgu50zHYN8+4/2li5XS2iQB3w3hdcdYCwvwTXLuhqXE4L
+          wwWT2B2oGVrDQwMab0AwaiGSq1PjIRhJjzQ+9+kerC4QIHpTXXpqTl8jFzkQyAT5
+          Y1x1E0JK/faCBpVu2tiY9E3eI+QrtzsIa/7cfG9THrOUHAVuCPu+HL08dR0obvLY
+          gsv8yqdzjAznsHY+H5JcOU1EZs3efxOSR4kyk+L6Cl1IV7jA9OGgWPuF+Zb08cPj
+          edDfg2Po74JpCmVw7xCAdHOuE+1ixurgUA1+pQZ2aox9Lyjr7NuRZ2Asi5y4fOz4
+          TiqzkGWOQZZdRfnbk/rHhTQY0TahYEu15WUsTkqw28QMZsz8/vPzrGnhteIZeIcq
+          QBR/K1kUQSMWsEJC6x3zVTHiL6lngcIQ6DPiOZHJoNTrNziF+tgA6W2/IbZNyTBN
+          c8gyoNRzI4uGe8FidDqMyv1n8/leOZWI/59GHDy/wOd+WCIsymMQNp4=
           -----END CERTIFICATE-----
           CERT
           fp="$(openssl x509 -in "$RUNNER_TEMP/d08-recipient.crt" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr 'A-F' 'a-f')"
-          test "$fp" = '0a96befd999c62afaf5d3a290c15a69bed2fd331b5f84b565080cd8fd160dbfc'
+          test "$fp" = 'c0f66ab546c7752f9a463ae07cfec61f6be08735f93e3630394816bc636e753b'
           test -s "$RUNNER_TEMP/d08-test.zip"
           test -s "$RUNNER_TEMP/d08-test.manifest.json"
+          echo "aa829bff9f5eb16189df1a2cebc66d9b961bef37fbbf9e6bc8d7e47b74de0f48  $RUNNER_TEMP/d08-test.zip" | sha256sum -c --status
+          echo D08_REPRODUCIBLE_ZIP=PASS
           tar -C "$RUNNER_TEMP" -cf "$RUNNER_TEMP/d08-delivery.tar" d08-test.zip d08-test.manifest.json
           mkdir -m 700 "$RUNNER_TEMP/d08-encrypted"
           openssl cms -encrypt -binary -aes-256-gcm -in "$RUNNER_TEMP/d08-delivery.tar" -outform DER -out "$RUNNER_TEMP/d08-encrypted/MarketOps-0.4.2.cms" -recip "$RUNNER_TEMP/d08-recipient.crt" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -keyopt rsa_mgf1_md:sha256
