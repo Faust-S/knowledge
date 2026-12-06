@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 five separate preparation guides, 37 integrated genuine illustrations and new tool screenshot batch",
+  "site": "c36342702a7171c0c73f9bf9a929d3f1128c38c2",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "aed66119e2f7a81137c8ae46acad0596106ad819",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "integrated-release-qualification",
+  "publish": false,
+  "capture": "encrypted-element-screenshots-only"
+}
