@@ -1,7 +1,7 @@
-name: D04 assembled dist and eight independent instruction captures
+name: D04 assembled dist seven functional assessment instruction captures
 on:
   push:
-    branches: [ci/once/d04-instructions-capture/assembled-56-c76bff86]
+    branches: [ci/once/d04-instructions-capture/functional-52-4be4586e]
     paths: [.github/workflows/d04-instructions-capture.yml]
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: c76bff86bc46680ecb3da64ed056825b6dd07b19
+          ref: 4be4586e7cae098724691944c869e8d2cb59e755
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -46,8 +46,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git rev-parse HEAD)" = "c76bff86bc46680ecb3da64ed056825b6dd07b19"
-          test "$(git rev-parse HEAD^{tree})" = "a1a1937ed09b418c5585a55c8f9bce80cfabfa9b"
+          test "$(git rev-parse HEAD)" = "4be4586e7cae098724691944c869e8d2cb59e755"
+          test "$(git rev-parse HEAD^{tree})" = "72fa76aab8c21516f9928d2ce56be83c17e3315a"
           npm ci --no-audit --no-fund --include=dev >"$RUNNER_TEMP/d04-guide-install.log" 2>&1 || { echo D04_INSTALL=FAIL; exit 1; }
           echo D04_INSTALL=PASS
       - name: Targeted instruction and navigation tests
@@ -110,7 +110,7 @@ jobs:
           done
           test "$ready" -eq 1 || { echo D04_DIST_START=FAIL; exit 1; }
           rc=0
-          python3 qualification/capture-bazmed-instruction-fragments.py --origin http://127.0.0.1:4173 --revision c76bff86bc46680ecb3da64ed056825b6dd07b19 --output "$RUNNER_TEMP/d04-guide-crops" >"$RUNNER_TEMP/d04-guide-firefox.log" 2>&1 || rc=$?
+          python3 qualification/capture-bazmed-instruction-fragments.py --assembled-batch functional --origin http://127.0.0.1:4173 --revision 4be4586e7cae098724691944c869e8d2cb59e755 --output "$RUNNER_TEMP/d04-guide-crops" >"$RUNNER_TEMP/d04-guide-firefox.log" 2>&1 || rc=$?
           grep -E '^D04_(CROP=[a-z0-9:-]+:[0-9]+x[0-9]+|CAPTURE_STAGE=[a-z0-9:-]+|GUIDE_COMPLETE=[a-z0-9-]+|INSTRUCTION_ROUTES=[0-9]+|ASSEMBLED_GROUP_FAIL=[a-z0-9-]+:[A-Za-z0-9_]+|CROP_REUSED=[a-z0-9:-]+|CAPTURE_COUNT=[0-9]+)$' "$RUNNER_TEMP/d04-guide-firefox.log" || true
           if [ "$rc" -ne 0 ]; then
             grep -Eo 'D04_[A-Z0-9_]+|WEBDRIVER_[a-z_]+|AssertionError' "$RUNNER_TEMP/d04-guide-firefox.log" | sort -u | head -30 || true
@@ -126,8 +126,8 @@ jobs:
           set -euo pipefail
           umask 077
           test -f "$RUNNER_TEMP/d04-guide-crops/manifest.json" || { echo D04_COMPLETE_GUIDES=0; exit 1; }
-          test "$(git rev-parse HEAD)" = "c76bff86bc46680ecb3da64ed056825b6dd07b19"
-          python3 qualification/install-bazmed-instruction-captures.py --input "$RUNNER_TEMP/d04-guide-crops" --revision c76bff86bc46680ecb3da64ed056825b6dd07b19 >"$RUNNER_TEMP/d04-guide-image-install.log" 2>&1 || { echo D04_IMAGE_INSTALL=FAIL; exit 1; }
+          test "$(git rev-parse HEAD)" = "4be4586e7cae098724691944c869e8d2cb59e755"
+          python3 qualification/install-bazmed-instruction-captures.py --input "$RUNNER_TEMP/d04-guide-crops" --revision 4be4586e7cae098724691944c869e8d2cb59e755 >"$RUNNER_TEMP/d04-guide-image-install.log" 2>&1 || { echo D04_IMAGE_INSTALL=FAIL; exit 1; }
           grep -E '^D04_VERIFIED_(PNG|GUIDE)_COUNT=[0-9]+$' "$RUNNER_TEMP/d04-guide-image-install.log"
           node --test tests/bazmed-instructions.test.mjs >"$RUNNER_TEMP/d04-guide-image-links.log" 2>&1 || { echo D04_IMAGE_LINKS=FAIL; exit 1; }
           echo D04_IMAGE_LINKS=PASS
@@ -136,8 +136,8 @@ jobs:
         working-directory: site
         shell: bash
         env:
-          D04_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAoUgQ9lLUgDtMgS1SMC7IXaWziieDcUo/SelWhfyXoCfRSSq/q1BeF/cbY95uK47gcFZ/mM4AEWrPdcASak3Sa0jXGaObbhG+OeabJxDZ3AS5EKMcmgicLhcL6C3+q1yF0AGOj53kWNeZuJM19K1dErBs2e5aiJC6ceXMfzmFV/uC7i6i3zRBHqXEAmjQ8Rw4B27fOM1qBrvhVEtoIZt6wgU5RQapVciL+5vCDd9piKabSN5FT7hVTazV7FBbZ1l3ID6oNE62ia6T3c9a0OKaNpf2Fozi7vnO0ZsdtvC+ajntfAy8Y2j9OUgwLt+6B3Rgu/WLpXbHyCorG2b3rSQN0vNXKPpHlgF/qEnJf/h9iq8XzKsG1oxUZenYG4vVELFXqub9xTQoZUTBBz160RhRZkIGkXXeqFXiVK41ORcyxs9wfadE2JBFhxCj8FQvAnqV265OqZnaTcltZrkn5E++GvHWylKWwfP6xrFYPRHVzkYZXqNRb5MuelNRJwr3zq8PAgMBAAE=
-          D04_CAPTURE_REVISION: c76bff86bc46680ecb3da64ed056825b6dd07b19
+          D04_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAoK80vwdwJeaFX5lpCAetlI2M4KKnrXTbNXVNSfPo0G8DZQGpp4sqI60bxcxQVwZW8RaXqwEaJKPljOkX6rfI6wAEefijMbD9kQ0jaEmTdAC4alPAzlgSQIPOkshEA8Qj1d/Lh6dAcAN70VqVu9AoEKES0i5F+v0T7K3DbG6KNCx3tme3VNukzS038JNz5vodNyFBq//iqiP0QI5BG4fg9WqOAEZalZm4amAtExsDmyHbozUDbckMP+pcDSLRicRJK31bFzijyIQiaGeEEBS2gs/0w3KUh8BflNv2uZGPteomAPhFeeM9iV09Hl/negJ6fQqEN2XE1MfR6CrmdA+Q6bzgPIAodd3Iz9EdmTM6G5CHdvIk9utTVmcm5EF8wyh8eg6pN3BGlr1RpjFsS+LANvtOq1L9wAyXC+c59sBPQV16JwhlFvGgRa/tuL+MRnmfmcO+q/33G2LEXx5KvvkJlIMbUEnBgdnvHpzIYYOoTO2J33P9RNEkUUVL/vxvtEclAgMBAAE=
+          D04_CAPTURE_REVISION: 4be4586e7cae098724691944c869e8d2cb59e755
         run: |
           set -euo pipefail
           umask 077
@@ -146,7 +146,7 @@ jobs:
           root=pathlib.Path(os.environ["RUNNER_TEMP"])/"d04-guide-crops"
           manifest=json.loads((root/"manifest.json").read_text())
           assert manifest["revision"]==os.environ["D04_CAPTURE_REVISION"]
-          assert len(manifest["captures"])<=56 and manifest["captures"]
+          assert len(manifest["captures"])<=52 and manifest["captures"]
           assert all(row.get("build_scope")=="ASSEMBLED_DIST" for row in manifest["captures"])
           seen=set()
           with zipfile.ZipFile(pathlib.Path(os.environ["RUNNER_TEMP"])/"d04-return.zip","w",zipfile.ZIP_DEFLATED) as z:
@@ -185,7 +185,7 @@ jobs:
         if: ${{ !cancelled() && steps.verified_images.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d04-instructions-56-assembled-encrypted-fragments
+          name: d04-instructions-52-functional-encrypted-fragments
           path: |
             ${{ runner.temp }}/d04-return-encrypted/header.json
             ${{ runner.temp }}/d04-return-encrypted/payload.bin
