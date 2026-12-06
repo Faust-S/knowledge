@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-38-45-final-crops",
+  "prepared_sha": "93995c691276bd972a3c9c38d2381be1cd61d214",
+  "profile": "exact-field-entry-guide-crops",
+  "revisions": {
+    "site": "2cc8eaa43a1baf0c7f4fdd1ea3fb058b7bd35361"
+  }
+}
