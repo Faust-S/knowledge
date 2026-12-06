@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-encrypted-hosting",
+  "prepared_sha": "2cf3363fdc695a10fca86203e9e79e938745cbec",
+  "inputs": {
+    "site_sha": "5f1e99a6c15dae841a74b026315cf4272fa6bc80",
+    "profile": "hosting-zip-openpgp"
+  },
+  "reason": "Create the exact complete hosting ZIP; qualify, encrypt to one-time public recipient, and upload ciphertext only."
+}
