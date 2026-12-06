@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-29-transfer-crops",
+  "prepared_sha": "3820a4f0bb2e97112db20df32f7e2e10adf850c3",
+  "profile": "standalone-offer-transfer-documentation",
+  "revisions": {
+    "site": "2cc8eaa43a1baf0c7f4fdd1ea3fb058b7bd35361"
+  }
+}
