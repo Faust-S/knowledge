@@ -1,0 +1,15 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "5d437109a8e36896207389b1294d11cc5f986966",
+  "site": "3b4798a153fae9ed182664235a8a4925ffd614ba",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_GUIDES_07_15_PRIVATE_CAPTURE_RECOVERY",
+  "destination": "work/2026-12-06-d11-guides-capture-07-15-3b4798a1",
+  "scriptBlob": "5b5ba81b9f4241ccfc156cede60caf76ef380c40",
+  "deliveryBlob": "3c66723a7d1c9eaf40bdb4659c2f224fc1f201b1",
+  "priorQualified": 47682283588,
+  "reason": "Capture and independently validate guide images in the original host; test private write permission before build, use authenticated encrypted recovery if unavailable, never deploy."
+}
