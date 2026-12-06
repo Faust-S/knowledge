@@ -1,4 +1,4 @@
-name: D05 0.4.2 forty-four independent guides and repeat qualification
+name: D05 0.4.2 fifty guides, retained input, exchange and execution
 on:
   push:
     branches:
@@ -25,11 +25,11 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Validate deliberate immutable request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-execution --profile domain-0.4.2-production-execution --revision site=3320052c84795d8428e41b5849eb25f856c166b7 --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-execution --profile domain-0.4.2-production-execution --revision site=d25e5d9939b757780dc9606faa8717c03e5be1fb --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: 3320052c84795d8428e41b5849eb25f856c166b7
+          ref: d25e5d9939b757780dc9606faa8717c03e5be1fb
           path: site
           fetch-depth: 256
           persist-credentials: false
@@ -61,8 +61,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = '3320052c84795d8428e41b5849eb25f856c166b7'
-          test "$(git rev-parse 'HEAD^{tree}')" = 'd1cfb027fdd1076e08fd87bbc3dbdc32cd15cf2b'
+          test "$(git rev-parse HEAD)" = 'd25e5d9939b757780dc9606faa8717c03e5be1fb'
+          test "$(git rev-parse 'HEAD^{tree}')" = '4fe084b62bbd5b0b6921a7f8e5373832ba304da0'
           test "$(git hash-object package-lock.json)" = 'd3bb887280724c8bd9566e6cb4690e24b9b829c2'
           test "$(git -C ../one-core rev-parse HEAD)" = 'd055952b2fb56371dcf36559187d2afb9b70db89'
           test "$(git -C ../one-core rev-parse HEAD:packages/t3-core)" = '1c6172775013095b2b8c3a0197c48c029533c02a'
@@ -114,6 +114,7 @@ jobs:
           node --check scripts/lib/management-guide-publication.mjs
           node --check scripts/lib/production-guide-publication.mjs
           node --check scripts/lib/production-repeat-publication.mjs
+          node --check scripts/lib/data-guide-publication.mjs
           node --test scripts/lib/production-execution-publication.test.mjs >"$RUNNER_TEMP/d05-042-date-control.log" 2>&1 || { echo D05_042_DATE_CONTROL_TEST_FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-date-control.log"
           echo D05_042_DATE_CONTROL_TEST_PASS
@@ -207,7 +208,7 @@ jobs:
         run: |
           set -euo pipefail
           failed=0
-          for mode in guide-render guide-execution; do
+          for mode in guide-render guide-theme guide-retention guide-exchange guide-execution; do
           log="$RUNNER_TEMP/d05-042-p0-browser-$mode.log"
           code=0
           sudo unshare --net -- bash -ceu '
@@ -314,7 +315,260 @@ jobs:
           if [ "$mode" = guide-execution ] && grep -qx 'D05_P0_DEVELOPMENT_GUIDE_ECONOMICS_SCREENSHOTS_PASS' "$log"; then
             grep -E '^D05_GUIDE_IMAGE_META economics-(overview|cost-origins|realization) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART economics-(overview|cost-origins|realization) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
           fi
-          grep -E '^D05_P0_DEVELOPMENT_GUIDE_(REPEAT|HISTORY|ECONOMICS)_IMAGE_FAIL [a-z-]{1,40}$' "$log" || true
+          grep -E '^D05_P0_DEVELOPMENT_GUIDE_(REPEAT|HISTORY|ECONOMICS)_IMAGE_FAIL [a-z-]{1,40}
+          grep -E '^D05_GUIDE_CROP_BOUNDS (product|passport|bom|need|route|lead|buy|contract|cost|qc|link|ready|overview|capacity|calendar|repair|materials|release|batch|operation|labor|cooperation|actuals|quality|defect|rework|acceptance|planfact|closure|repeat|history|economics)-[a-z-]{1,32} [0-9]{1,5} [0-9]{1,5}$' "$log" || true
+          if [ "$code" -ne 0 ]; then
+            grep -Eo 'CEHOVOD_[A-Z0-9_]{3,120}|IWXA_[A-Z0-9_]{3,120}|ERR_[A-Z0-9_]+|TimeoutError|AssertionError|TypeError|PUBLICATION_[A-Z_]+|FRESH_[A-Z_]+|SAVED_[A-Z_]+|COLD_[A-Z_]+' "$log" | sort -u | head -40 || true
+            echo "D05_042_WITNESS_$mode=FAIL"
+            failed=1
+          else
+            echo "D05_042_WITNESS_$mode=PASS"
+          fi
+          done
+          test "$failed" = 0
+      - name: Full production module regression on the same source
+        if: ${{ always() && steps.publication_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/d05-042-full-regression.json"
+          code=0
+          npm test -- --reporter=json --outputFile="$report" >"$RUNNER_TEMP/d05-042-full-regression.log" 2>&1 || code=$?
+          if [ ! -f "$report" ]; then
+            echo D05_042_FULL_REGRESSION_REPORT_MISSING
+            exit 1
+          fi
+          REPORT="$report" node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const r=JSON.parse(fs.readFileSync(process.env.REPORT,"utf8"));
+          console.log("D05_042_FULL_REGRESSION_COUNTS",JSON.stringify({total:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
+          for(const [fileIndex,file] of (r.testResults??[]).entries()){
+            const failed=(file.assertionResults??[]).map((test,index)=>test.status==="failed"?index+1:null).filter(Boolean);
+            if(failed.length)console.log("D05_042_FULL_FAILED_POSITIONS",JSON.stringify({fileIndex:fileIndex+1,file:((file.name??"").split("/").pop()??"").replace(/[^A-Za-z0-9._-]/g,""),tests:failed}));
+          }
+          if(!Number.isSafeInteger(r.numTotalTests)||r.numTotalTests<=0||r.numFailedTests!==0||r.numPassedTests+r.numPendingTests!==r.numTotalTests) process.exit(1);
+          JS
+          test "$code" = 0
+          git diff --exit-code --quiet
+          echo D05_042_FULL_REGRESSION_PASS
+      - name: Destroy all private data and logs
+        if: always()
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP"/d05-042-* "$RUNNER_TEMP/d05-041-public"
+ "$log" || true
+          if [ "$mode" = guide-retention ] && grep -qx 'D05_P0_DATA_GUIDE_RETENTION_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META retention-(card|pending|save|saved|preview|restore|retire) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART retention-(card|pending|save|saved|preview|restore|retire) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}
+          grep -E '^D05_GUIDE_CROP_BOUNDS (product|passport|bom|need|route|lead|buy|contract|cost|qc|link|ready|overview|capacity|calendar|repair|materials|release|batch|operation|labor|cooperation|actuals|quality|defect|rework|acceptance|planfact|closure|repeat|history|economics)-[a-z-]{1,32} [0-9]{1,5} [0-9]{1,5}$' "$log" || true
+          if [ "$code" -ne 0 ]; then
+            grep -Eo 'CEHOVOD_[A-Z0-9_]{3,120}|IWXA_[A-Z0-9_]{3,120}|ERR_[A-Z0-9_]+|TimeoutError|AssertionError|TypeError|PUBLICATION_[A-Z_]+|FRESH_[A-Z_]+|SAVED_[A-Z_]+|COLD_[A-Z_]+' "$log" | sort -u | head -40 || true
+            echo "D05_042_WITNESS_$mode=FAIL"
+            failed=1
+          else
+            echo "D05_042_WITNESS_$mode=PASS"
+          fi
+          done
+          test "$failed" = 0
+      - name: Full production module regression on the same source
+        if: ${{ always() && steps.publication_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/d05-042-full-regression.json"
+          code=0
+          npm test -- --reporter=json --outputFile="$report" >"$RUNNER_TEMP/d05-042-full-regression.log" 2>&1 || code=$?
+          if [ ! -f "$report" ]; then
+            echo D05_042_FULL_REGRESSION_REPORT_MISSING
+            exit 1
+          fi
+          REPORT="$report" node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const r=JSON.parse(fs.readFileSync(process.env.REPORT,"utf8"));
+          console.log("D05_042_FULL_REGRESSION_COUNTS",JSON.stringify({total:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
+          for(const [fileIndex,file] of (r.testResults??[]).entries()){
+            const failed=(file.assertionResults??[]).map((test,index)=>test.status==="failed"?index+1:null).filter(Boolean);
+            if(failed.length)console.log("D05_042_FULL_FAILED_POSITIONS",JSON.stringify({fileIndex:fileIndex+1,file:((file.name??"").split("/").pop()??"").replace(/[^A-Za-z0-9._-]/g,""),tests:failed}));
+          }
+          if(!Number.isSafeInteger(r.numTotalTests)||r.numTotalTests<=0||r.numFailedTests!==0||r.numPassedTests+r.numPendingTests!==r.numTotalTests) process.exit(1);
+          JS
+          test "$code" = 0
+          git diff --exit-code --quiet
+          echo D05_042_FULL_REGRESSION_PASS
+      - name: Destroy all private data and logs
+        if: always()
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP"/d05-042-* "$RUNNER_TEMP/d05-041-public"
+ "$log"
+          fi
+          if [ "$mode" = guide-exchange ] && grep -qx 'D05_P0_DATA_GUIDE_BACKUP_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META backup-(entry|scope|preview|artifact|receipt|import|restored) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART backup-(entry|scope|preview|artifact|receipt|import|restored) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}
+          grep -E '^D05_GUIDE_CROP_BOUNDS (product|passport|bom|need|route|lead|buy|contract|cost|qc|link|ready|overview|capacity|calendar|repair|materials|release|batch|operation|labor|cooperation|actuals|quality|defect|rework|acceptance|planfact|closure|repeat|history|economics)-[a-z-]{1,32} [0-9]{1,5} [0-9]{1,5}$' "$log" || true
+          if [ "$code" -ne 0 ]; then
+            grep -Eo 'CEHOVOD_[A-Z0-9_]{3,120}|IWXA_[A-Z0-9_]{3,120}|ERR_[A-Z0-9_]+|TimeoutError|AssertionError|TypeError|PUBLICATION_[A-Z_]+|FRESH_[A-Z_]+|SAVED_[A-Z_]+|COLD_[A-Z_]+' "$log" | sort -u | head -40 || true
+            echo "D05_042_WITNESS_$mode=FAIL"
+            failed=1
+          else
+            echo "D05_042_WITNESS_$mode=PASS"
+          fi
+          done
+          test "$failed" = 0
+      - name: Full production module regression on the same source
+        if: ${{ always() && steps.publication_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/d05-042-full-regression.json"
+          code=0
+          npm test -- --reporter=json --outputFile="$report" >"$RUNNER_TEMP/d05-042-full-regression.log" 2>&1 || code=$?
+          if [ ! -f "$report" ]; then
+            echo D05_042_FULL_REGRESSION_REPORT_MISSING
+            exit 1
+          fi
+          REPORT="$report" node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const r=JSON.parse(fs.readFileSync(process.env.REPORT,"utf8"));
+          console.log("D05_042_FULL_REGRESSION_COUNTS",JSON.stringify({total:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
+          for(const [fileIndex,file] of (r.testResults??[]).entries()){
+            const failed=(file.assertionResults??[]).map((test,index)=>test.status==="failed"?index+1:null).filter(Boolean);
+            if(failed.length)console.log("D05_042_FULL_FAILED_POSITIONS",JSON.stringify({fileIndex:fileIndex+1,file:((file.name??"").split("/").pop()??"").replace(/[^A-Za-z0-9._-]/g,""),tests:failed}));
+          }
+          if(!Number.isSafeInteger(r.numTotalTests)||r.numTotalTests<=0||r.numFailedTests!==0||r.numPassedTests+r.numPendingTests!==r.numTotalTests) process.exit(1);
+          JS
+          test "$code" = 0
+          git diff --exit-code --quiet
+          echo D05_042_FULL_REGRESSION_PASS
+      - name: Destroy all private data and logs
+        if: always()
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP"/d05-042-* "$RUNNER_TEMP/d05-041-public"
+ "$log"
+          fi
+          if [ "$mode" = guide-exchange ] && grep -qx 'D05_P0_DATA_GUIDE_TRANSFER_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META transfer-(source|package|target|receipt|work|project) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART transfer-(source|package|target|receipt|work|project) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}
+          grep -E '^D05_GUIDE_CROP_BOUNDS (product|passport|bom|need|route|lead|buy|contract|cost|qc|link|ready|overview|capacity|calendar|repair|materials|release|batch|operation|labor|cooperation|actuals|quality|defect|rework|acceptance|planfact|closure|repeat|history|economics)-[a-z-]{1,32} [0-9]{1,5} [0-9]{1,5}$' "$log" || true
+          if [ "$code" -ne 0 ]; then
+            grep -Eo 'CEHOVOD_[A-Z0-9_]{3,120}|IWXA_[A-Z0-9_]{3,120}|ERR_[A-Z0-9_]+|TimeoutError|AssertionError|TypeError|PUBLICATION_[A-Z_]+|FRESH_[A-Z_]+|SAVED_[A-Z_]+|COLD_[A-Z_]+' "$log" | sort -u | head -40 || true
+            echo "D05_042_WITNESS_$mode=FAIL"
+            failed=1
+          else
+            echo "D05_042_WITNESS_$mode=PASS"
+          fi
+          done
+          test "$failed" = 0
+      - name: Full production module regression on the same source
+        if: ${{ always() && steps.publication_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/d05-042-full-regression.json"
+          code=0
+          npm test -- --reporter=json --outputFile="$report" >"$RUNNER_TEMP/d05-042-full-regression.log" 2>&1 || code=$?
+          if [ ! -f "$report" ]; then
+            echo D05_042_FULL_REGRESSION_REPORT_MISSING
+            exit 1
+          fi
+          REPORT="$report" node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const r=JSON.parse(fs.readFileSync(process.env.REPORT,"utf8"));
+          console.log("D05_042_FULL_REGRESSION_COUNTS",JSON.stringify({total:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
+          for(const [fileIndex,file] of (r.testResults??[]).entries()){
+            const failed=(file.assertionResults??[]).map((test,index)=>test.status==="failed"?index+1:null).filter(Boolean);
+            if(failed.length)console.log("D05_042_FULL_FAILED_POSITIONS",JSON.stringify({fileIndex:fileIndex+1,file:((file.name??"").split("/").pop()??"").replace(/[^A-Za-z0-9._-]/g,""),tests:failed}));
+          }
+          if(!Number.isSafeInteger(r.numTotalTests)||r.numTotalTests<=0||r.numFailedTests!==0||r.numPassedTests+r.numPendingTests!==r.numTotalTests) process.exit(1);
+          JS
+          test "$code" = 0
+          git diff --exit-code --quiet
+          echo D05_042_FULL_REGRESSION_PASS
+      - name: Destroy all private data and logs
+        if: always()
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP"/d05-042-* "$RUNNER_TEMP/d05-041-public"
+ "$log"
+          fi
+          if [ "$mode" = guide-theme ] && grep -qx 'D05_P0_DATA_GUIDE_THEME_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META settings-(theme-button|dark|light) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART settings-(theme-button|dark|light) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}
+          grep -E '^D05_GUIDE_CROP_BOUNDS (product|passport|bom|need|route|lead|buy|contract|cost|qc|link|ready|overview|capacity|calendar|repair|materials|release|batch|operation|labor|cooperation|actuals|quality|defect|rework|acceptance|planfact|closure|repeat|history|economics)-[a-z-]{1,32} [0-9]{1,5} [0-9]{1,5}$' "$log" || true
+          if [ "$code" -ne 0 ]; then
+            grep -Eo 'CEHOVOD_[A-Z0-9_]{3,120}|IWXA_[A-Z0-9_]{3,120}|ERR_[A-Z0-9_]+|TimeoutError|AssertionError|TypeError|PUBLICATION_[A-Z_]+|FRESH_[A-Z_]+|SAVED_[A-Z_]+|COLD_[A-Z_]+' "$log" | sort -u | head -40 || true
+            echo "D05_042_WITNESS_$mode=FAIL"
+            failed=1
+          else
+            echo "D05_042_WITNESS_$mode=PASS"
+          fi
+          done
+          test "$failed" = 0
+      - name: Full production module regression on the same source
+        if: ${{ always() && steps.publication_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/d05-042-full-regression.json"
+          code=0
+          npm test -- --reporter=json --outputFile="$report" >"$RUNNER_TEMP/d05-042-full-regression.log" 2>&1 || code=$?
+          if [ ! -f "$report" ]; then
+            echo D05_042_FULL_REGRESSION_REPORT_MISSING
+            exit 1
+          fi
+          REPORT="$report" node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const r=JSON.parse(fs.readFileSync(process.env.REPORT,"utf8"));
+          console.log("D05_042_FULL_REGRESSION_COUNTS",JSON.stringify({total:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
+          for(const [fileIndex,file] of (r.testResults??[]).entries()){
+            const failed=(file.assertionResults??[]).map((test,index)=>test.status==="failed"?index+1:null).filter(Boolean);
+            if(failed.length)console.log("D05_042_FULL_FAILED_POSITIONS",JSON.stringify({fileIndex:fileIndex+1,file:((file.name??"").split("/").pop()??"").replace(/[^A-Za-z0-9._-]/g,""),tests:failed}));
+          }
+          if(!Number.isSafeInteger(r.numTotalTests)||r.numTotalTests<=0||r.numFailedTests!==0||r.numPassedTests+r.numPendingTests!==r.numTotalTests) process.exit(1);
+          JS
+          test "$code" = 0
+          git diff --exit-code --quiet
+          echo D05_042_FULL_REGRESSION_PASS
+      - name: Destroy all private data and logs
+        if: always()
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP"/d05-042-* "$RUNNER_TEMP/d05-041-public"
+ "$log"
+          fi
+          grep -E '^D05_P0_DATA_GUIDE_(RETENTION|BACKUP|TRANSFER|THEME)_IMAGE_FAIL [a-z-]{1,40}
+          grep -E '^D05_GUIDE_CROP_BOUNDS (product|passport|bom|need|route|lead|buy|contract|cost|qc|link|ready|overview|capacity|calendar|repair|materials|release|batch|operation|labor|cooperation|actuals|quality|defect|rework|acceptance|planfact|closure|repeat|history|economics)-[a-z-]{1,32} [0-9]{1,5} [0-9]{1,5}$' "$log" || true
+          if [ "$code" -ne 0 ]; then
+            grep -Eo 'CEHOVOD_[A-Z0-9_]{3,120}|IWXA_[A-Z0-9_]{3,120}|ERR_[A-Z0-9_]+|TimeoutError|AssertionError|TypeError|PUBLICATION_[A-Z_]+|FRESH_[A-Z_]+|SAVED_[A-Z_]+|COLD_[A-Z_]+' "$log" | sort -u | head -40 || true
+            echo "D05_042_WITNESS_$mode=FAIL"
+            failed=1
+          else
+            echo "D05_042_WITNESS_$mode=PASS"
+          fi
+          done
+          test "$failed" = 0
+      - name: Full production module regression on the same source
+        if: ${{ always() && steps.publication_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/d05-042-full-regression.json"
+          code=0
+          npm test -- --reporter=json --outputFile="$report" >"$RUNNER_TEMP/d05-042-full-regression.log" 2>&1 || code=$?
+          if [ ! -f "$report" ]; then
+            echo D05_042_FULL_REGRESSION_REPORT_MISSING
+            exit 1
+          fi
+          REPORT="$report" node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const r=JSON.parse(fs.readFileSync(process.env.REPORT,"utf8"));
+          console.log("D05_042_FULL_REGRESSION_COUNTS",JSON.stringify({total:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
+          for(const [fileIndex,file] of (r.testResults??[]).entries()){
+            const failed=(file.assertionResults??[]).map((test,index)=>test.status==="failed"?index+1:null).filter(Boolean);
+            if(failed.length)console.log("D05_042_FULL_FAILED_POSITIONS",JSON.stringify({fileIndex:fileIndex+1,file:((file.name??"").split("/").pop()??"").replace(/[^A-Za-z0-9._-]/g,""),tests:failed}));
+          }
+          if(!Number.isSafeInteger(r.numTotalTests)||r.numTotalTests<=0||r.numFailedTests!==0||r.numPassedTests+r.numPendingTests!==r.numTotalTests) process.exit(1);
+          JS
+          test "$code" = 0
+          git diff --exit-code --quiet
+          echo D05_042_FULL_REGRESSION_PASS
+      - name: Destroy all private data and logs
+        if: always()
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP"/d05-042-* "$RUNNER_TEMP/d05-041-public"
+ "$log" || true
           grep -E '^D05_GUIDE_CROP_BOUNDS (product|passport|bom|need|route|lead|buy|contract|cost|qc|link|ready|overview|capacity|calendar|repair|materials|release|batch|operation|labor|cooperation|actuals|quality|defect|rework|acceptance|planfact|closure|repeat|history|economics)-[a-z-]{1,32} [0-9]{1,5} [0-9]{1,5}$' "$log" || true
           if [ "$code" -ne 0 ]; then
             grep -Eo 'CEHOVOD_[A-Z0-9_]{3,120}|IWXA_[A-Z0-9_]{3,120}|ERR_[A-Z0-9_]+|TimeoutError|AssertionError|TypeError|PUBLICATION_[A-Z_]+|FRESH_[A-Z_]+|SAVED_[A-Z_]+|COLD_[A-Z_]+' "$log" | sort -u | head -40 || true
