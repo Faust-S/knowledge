@@ -1,0 +1,148 @@
+name: D11 research Q82 strict archive restore
+on:
+  push:
+    branches: ['ci/once/d11-research-native/**']
+    paths: ['.github/ci-requests/d11-research-native.json']
+permissions:
+  contents: read
+concurrency:
+  group: d11-research-native
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      PYTHONHASHSEED: '0'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate exact one-shot request
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          p='.github/ci-requests/d11-research-native.json'
+          def git(*a): return subprocess.check_output(['git',*a],text=True).strip()
+          sha=git('rev-parse','HEAD')
+          chain=git('rev-list','--parents','-n','1','HEAD').split()
+          assert len(chain)==2 and chain[0]==sha
+          parent=chain[1]
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='1978fa25b94bd4bb01d4de1d07d0f374628c5958',profile='Q82_STRICT_ARCHIVE_RESTORE_AND_INDIVIDUAL_TERMS',reason='Correct original Q78 forecast generator path after recovery preflight failure 47631384389')
+          assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
+          event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          assert event['before']==parent and event['after']==sha
+          assert not any(event[k] for k in ('created','deleted','forced'))
+          assert git('diff','--name-status',parent,sha)=='A\t'+p
+          print('REQUEST=PASS')
+          PY
+      - name: Verify authorized private read
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/1978fa25b94bd4bb01d4de1d07d0f374628c5958" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "1978fa25b94bd4bb01d4de1d07d0f374628c5958"
+          echo PRIVATE_READ=PASS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics
+          ref: 1978fa25b94bd4bb01d4de1d07d0f374628c5958
+          token: ${{ secrets.DOMEN }}
+          path: private-domain
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.5'
+      - name: Verify source and local-environment dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private-domain rev-parse HEAD)" = "1978fa25b94bd4bb01d4de1d07d0f374628c5958"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/recover_q78_q81.py)" = "50176028a7020505b135340ee35d4b83199dc510"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_recover_q78_q81.py)" = "f3468174c092009d6157c34d63b6be2c2cdf76b3"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q82_individual_payments.py)" = "6bfc2ccee391804c01295132361a788ac949c916"
+          test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q82_individual_terms.py)" = "7ef048274b7099a855f6248bd1a02d7a8ccacef2"
+          echo SOURCE=PASS
+          python -m pip install --disable-pip-version-check --no-cache-dir numpy==2.3.5 scipy==1.17.0 networkx==3.6.1 > "$RUNNER_TEMP/q82-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
+          python -c 'import numpy,scipy,networkx; assert (numpy.__version__,scipy.__version__,networkx.__version__)==("2.3.5","1.17.0","3.6.1"); print("DEPENDENCIES=PASS")'
+      - name: Check payment and recovery modules
+        working-directory: private-domain/research/agentic-logistics/l2
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m unittest test_q82_individual_payments test_q82_selection test_recover_q78_q81 test_q82_escrow_bounds > "$RUNNER_TEMP/q82-tests.log" 2>&1 || { echo MODULE_TESTS=FAIL; exit 1; }
+          echo MODULE_TESTS=PASS
+      - name: Strict recovery of previous physical trajectories
+        working-directory: private-domain/research/agentic-logistics/l2
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/q82-recovered"
+          if ! python recover_q78_q81.py "$RUNNER_TEMP/q82-recovered" 4 > "$RUNNER_TEMP/q82-recovery.json" 2> >(tee "$RUNNER_TEMP/q82-recovery.log" | grep --line-buffered -E '^Q(78|79|80|81): [0-9]+/16 contexts; [0-9]+ rows$|^ARCHIVE_Q(78|79|80|81)_SHA256_PASS$' >&2); then
+            echo ARCHIVE_RECOVERY=FAIL
+            python - "$RUNNER_TEMP/q82-recovery.log" <<'PY'
+          import re,sys
+          from pathlib import Path
+          s=Path(sys.argv[1]).read_text(errors='replace')
+          for v in re.findall(r'reproduction mismatch q(?:78|79|80|81)-result\.json expected [a-f0-9]{64} got [a-f0-9]{64}',s): print(v)
+          for v in re.findall(r'File "[^"\n]*/(recover_q78_q81|q78_resource_pool|q79_mobilization|q80_uncertain_reserve|q81_resource_terms|q82_individual_terms)\.py", line (\d+)',s): print('FAIL_LOCATION',*v)
+          for v in re.findall(r'(?:ModuleNotFoundError: No module named |ImportError: cannot import name )\x27([a-zA-Z0-9_.]+)\x27',s): print('MISSING_MODULE',v)
+          PY
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/q82-recovery.json"
+          echo ARCHIVE_RECOVERY=PASS
+      - name: Compare individual terms on Q81 cohorts
+        working-directory: private-domain/research/agentic-logistics/l2
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! python q82_individual_terms.py "$RUNNER_TEMP/q82-recovered/q81-result.json" "$RUNNER_TEMP/q82-recovered/q78-result.json" 4 > "$RUNNER_TEMP/q82-result.json" 2> "$RUNNER_TEMP/q82-experiment.log"; then
+            echo Q82_EXPERIMENT=FAIL
+            python - "$RUNNER_TEMP/q82-experiment.log" <<'PY'
+          import re,sys
+          from pathlib import Path
+          s=Path(sys.argv[1]).read_text(errors='replace')
+          for v in re.findall(r'File "[^"\n]*/(q82_individual_terms|q82_individual_payments|q80_uncertain_reserve|q81_resource_terms)\.py", line (\d+)',s): print('FAIL_LOCATION',*v)
+          PY
+            exit 1
+          fi
+          python - "$RUNNER_TEMP/q82-result.json" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          raw=Path(sys.argv[1]).read_bytes()
+          d=json.loads(raw)
+          assert len(d['openings'])==16 and len(d['rows'])==288
+          print('Q82_CANDIDATE_SHA256='+hashlib.sha256(raw).hexdigest())
+          print('CONTEXTS=288 OPENINGS=16')
+          print('CANDIDATES='+str(sum(len(o['candidates']) for o in d['openings'])))
+          print('REJECTED='+str(sum(len(o['rejected']) for o in d['openings'])))
+          for a in ('enterprise','balanced','service','branch_service'):
+              count=sum(o['winners'][a] is not None for o in d['openings'])
+              individual=sum(o['winners'][a] is not None and ':' in o['winners'][a] for o in d['openings'])
+              rr=[r['arms'][a]['result'] for r in d['rows']]
+              def stats(rs):
+                  return dict(enterpriseTicks=sum(r['shared']['net'] for r in rs),served=sum(sum(x>=0 for x in r['service']) for r in rs),providerTicks=sum(r.get('supplier',{}).get('margin',0) for r in rs))
+              old=[r['q81'][a]['result'] for r in d['rows']]
+              private=[r['q81']['private700']['result'] for r in d['rows']]
+              print(json.dumps(dict(policy=a,contractOpenings=count,individualOpenings=individual,q82=stats(rr),q81=stats(old),private=stats(private),scale=d['scale']),sort_keys=True))
+          print('Q82_CANDIDATE_EXECUTED=PASS')
+          print('Q82_INDEPENDENT_AUDIT=NOT_RUN')
+          PY
+      - name: Remove private outputs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$RUNNER_TEMP/q82-recovered" "$RUNNER_TEMP/q82-result.json" "$RUNNER_TEMP/q82-recovery.json" "$RUNNER_TEMP/q82-recovery.log" "$RUNNER_TEMP/q82-experiment.log" "$RUNNER_TEMP/q82-tests.log" "$RUNNER_TEMP/q82-install.log" private-domain
