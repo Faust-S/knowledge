@@ -1,23 +1,43 @@
-name: D10 instructions 04-06 public guide batch
+name: D10 instructions 07-10 synthetic project guide batch
 on:
   push:
-    branches: [ci/once/d10-instructions-batch-04-06-f9667643]
+    branches: [ci/once/d10-instructions-batch-07-10-16922cf7]
     paths: [.github/workflows/d10-instruction-capture.yml]
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   capture:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: f96676433bf1649907f527a6a9ad82bdedf6015a
+          ref: 16922cf74482c8c0103b2e9bb4d02b74ea9fbace
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
+      - name: Checkout original T3 0.4.1 source
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: d055952b2fb56371dcf36559187d2afb9b70db89
+          path: original
+          persist-credentials: false
+      - name: Download exact original stable T3 platform
+        uses: actions/download-artifact@v4
+        with:
+          name: iwxa-t3-041-stable-release-ready
+          run-id: 47304096596
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/d10-original-platform
+      - name: Verify exact stable archive
+        shell: bash
+        run: |
+          echo "26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172  $RUNNER_TEMP/d10-original-platform/platform-inputs.zip" | sha256sum -c --status
+          echo "INSTRUCTION_PLATFORM_ARCHIVE=PASS"
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -52,14 +72,50 @@ jobs:
             grep -oE 'TS[0-9]{4}' "$RUNNER_TEMP/instruction-${gate//:/-}.log" | sort -u | head -20 || true
           done
           test "$failed" -eq 0
-          if node --test --test-name-pattern='catalog|situations reuse' scripts/tests/d10-unified-ux.test.mjs > "$RUNNER_TEMP/instruction-catalog-tests.log" 2>&1; then
-            echo "INSTRUCTION_CATALOG_TESTS=PASS"
-            grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/instruction-catalog-tests.log" || true
+          if python3 -m py_compile scripts/capture-instruction-fragments.py >/dev/null 2>&1; then
+            echo "INSTRUCTION_CAPTURE_SYNTAX=PASS"
           else
-            grep -E '^not ok [0-9]+ ' "$RUNNER_TEMP/instruction-catalog-tests.log" | sed -E 's/^not ok ([0-9]+) .*/INSTRUCTION_FAILED_CATALOG_ORDINAL=\1/' | head -20 || true
-            echo "::error::INSTRUCTION_CATALOG_TESTS=FAIL"; exit 1
+            echo "::error::INSTRUCTION_CAPTURE_SYNTAX=FAIL"; exit 1
           fi
-      - name: Capture exact rendered public elements in native Firefox
+          if node --test runtime/artbazi-module/tests/project-start.test.mjs runtime/artbazi-module/tests/project-creation-presentation.test.mjs runtime/artbazi-module/tests/project-profile.test.mjs runtime/artbazi-module/tests/project-catalog-reader.test.mjs > "$RUNNER_TEMP/instruction-project-tests.log" 2>&1; then
+            echo "INSTRUCTION_PROJECT_TESTS=PASS"
+          else
+            echo "::error::INSTRUCTION_PROJECT_TESTS=FAIL"; exit 1
+          fi
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/instruction-project-tests.log" || true
+      - name: Compile exact original Host and retain local build inputs
+        working-directory: site
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          if npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original" "$RUNNER_TEMP/d10-original-platform/platform-inputs.zip" "$RUNNER_TEMP/d10-prepared-host" > "$RUNNER_TEMP/instruction-host.log" 2>&1; then
+            echo "INSTRUCTION_HOST_COMPILE=PASS"
+          else
+            grep -oE 'TS[0-9]{4}|D10_T3_INPUT_[A-Z0-9_]+|ERR_[A-Z0-9_]+|MODULE_NOT_FOUND|ENOENT|ERESOLVE' "$RUNNER_TEMP/instruction-host.log" | sort -u | head -30 || true
+            echo "::error::INSTRUCTION_HOST_COMPILE=FAIL"; exit 1
+          fi
+          python3 scripts/verify-d10-t3-inputs.py "$RUNNER_TEMP/d10-original-platform/platform-inputs.zip" --retain > "$RUNNER_TEMP/instruction-retain.log" 2>&1 || { echo "::error::INSTRUCTION_RETAIN=FAIL"; exit 1; }
+          mv "$RUNNER_TEMP/d10-prepared-host" runtime/t3-platform/0.4.1/prepared-host
+          rm -rf "$GITHUB_WORKSPACE/original" "$RUNNER_TEMP/d10-original-platform"
+          echo "INSTRUCTION_RETAIN=PASS"
+      - name: Assemble complete nonpublishable HTTPS qualification site
+        working-directory: site
+        env:
+          ARTBAZI_LOCAL_HTTPS_ORIGIN: https://127.0.0.1:4342
+          PUPPETEER_SKIP_DOWNLOAD: "true"
+        shell: bash
+        run: |
+          set -euo pipefail
+          if npm run build > "$RUNNER_TEMP/instruction-build.log" 2>&1; then
+            echo "INSTRUCTION_FULL_BUILD=PASS"
+          else
+            grep -oE 'TS[0-9]{4}|D10_T3_(INPUT|SHELL)_[A-Z0-9_]+|MATERIAL_[A-Z0-9_]+|ERR_[A-Z0-9_]+|D10_T3_(BUILD|ASSEMBLY)_PHASE=[A-Z_]+|ENOENT|ERESOLVE' "$RUNNER_TEMP/instruction-build.log" | sort -u | head -40 || true
+            echo "::error::INSTRUCTION_FULL_BUILD=FAIL"; exit 1
+          fi
+      - name: Capture exact rendered elements in isolated synthetic Firefox profiles
         working-directory: site
         shell: bash
         run: |
@@ -67,7 +123,8 @@ jobs:
           umask 077
           command -v firefox >/dev/null || { echo "::error::FIREFOX_MISSING"; exit 1; }
           command -v geckodriver >/dev/null || { echo "::error::GECKODRIVER_MISSING"; exit 1; }
-          setsid npm run dev -- --host 127.0.0.1 --port 4175 --strictPort > "$RUNNER_TEMP/instruction-site.log" 2>&1 &
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 -keyout "$RUNNER_TEMP/d10-local-key.pem" -out "$RUNNER_TEMP/d10-local-cert.pem" >/dev/null 2>&1
+          setsid npm run preview -- "$RUNNER_TEMP/d10-local-cert.pem" "$RUNNER_TEMP/d10-local-key.pem" > "$RUNNER_TEMP/instruction-site.log" 2>&1 &
           server=$!
           stop_server() {
             kill -TERM -- "-$server" 2>/dev/null || true
@@ -81,14 +138,14 @@ jobs:
           trap stop_server EXIT
           ready=0
           for i in $(seq 1 100); do
-            if curl -fs --max-time 10 http://127.0.0.1:4175/ >/dev/null 2>&1; then ready=1; break; fi
+            if curl -kfs --max-time 10 https://127.0.0.1:4342/artbazi-t3-build.json >/dev/null 2>&1; then ready=1; break; fi
             sleep 2
           done
           test "$ready" -eq 1 || { echo "::error::INSTRUCTION_LOCAL_SITE_START=FAIL"; exit 1; }
           mkdir -p "$RUNNER_TEMP/instruction-batch"
-          for slug in tool-search situations-routes materials; do
+          for slug in create-project switch-project project-profile save-result; do
             log="$RUNNER_TEMP/instruction-capture-$slug.log"
-            if python3 scripts/capture-instruction-fragments.py --origin http://127.0.0.1:4175 --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision f96676433bf1649907f527a6a9ad82bdedf6015a > "$log" 2>&1; then
+            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 --synthetic-workspace --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 16922cf74482c8c0103b2e9bb4d02b74ea9fbace > "$log" 2>&1; then
               echo "INSTRUCTION_GUIDE=$slug:PASS"
               touch "$RUNNER_TEMP/instruction-batch/$slug/.verified"
             else
@@ -97,20 +154,20 @@ jobs:
             fi
             grep -E '^INSTRUCTION_(CROP|SCENARIO|CAPTURE_COUNT|CAPTURE_STAGE)=[a-z0-9:/-]+$' "$log" || true
           done
-      - name: Encrypt only requested public crops for return to private repository
+      - name: Encrypt only verified synthetic crops for return to private repository
         shell: bash
         run: |
           set -euo pipefail
           umask 077
           cat > "$RUNNER_TEMP/d10-shot-public.pem" <<'PEM'
           -----BEGIN PUBLIC KEY-----
-          MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqwKo36oqG50ibPf0To4W
-          nx7RoBLblt3+uVd5Q08v5pGLfywfyf7qrBr8zTqboV4vQPdZQ3DMcuE+CzF/O9Z5
-          kuw7r4Bs2DCwgKLZ8ySgoA4VJNCPtzrlfelw6pdZuXpX/f2kmo4Dmqj+c4yB+0ne
-          cw3IrhtC8sK0aqUoDcbafOhF6cLYCKl9VsSeubJI/cXnl+Bd6Sw9mhv92FVI99IT
-          oqoKSLKctYH1t//R73zpbKbV66yVj2fAvwkvTl+W+5YbIJssSTMd6jN4FRI9kZUY
-          4JM7c+v4fCI6LKm8uDQxsVt17CxeBKPwPa+w7JUNt76imEMWbQWzOJ4bJiuFdwv/
-          vQIDAQAB
+          MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA4rpBwRPUzKxWH5wIGQfZ
+          06IOvWJ7FgDc6KdQ9xYInGiDtRyX1K24DpcnQp3gshbfL1JnkcMgIV8L8fxj3YKI
+          L7tzlsW4RlaZqlx667LM/GRMlMOvH2Z3B7ZHwc83V/I13vFzoAR6mhhZeQzHLtUW
+          cHnpUbQfrNM+Y3gHtEpPS+N4L4Yb954fzW0W1NORQwrNzBQzxQkc3TcphqHRhwaG
+          pe2xdFYsUBUR6hNdJdAizAjOO8z8xw5vSZpUv78VQFziohPWs/2fwlVokXyqcjsQ
+          7Op0i183TgxsfUSaVwfNXn0S/BuBFMty5NAa94vaNyY8wqYs8QyQhGbakeR+qveg
+          /QIDAQAB
           -----END PUBLIC KEY-----
           PEM
           python3 - <<'PY'
@@ -120,9 +177,10 @@ jobs:
           key=secrets.token_bytes(32)
           wrapped=subprocess.run(["openssl","pkeyutl","-encrypt","-pubin","-inkey",str(root/"d10-shot-public.pem"),"-pkeyopt","rsa_padding_mode:oaep","-pkeyopt","rsa_oaep_md:sha256","-pkeyopt","rsa_mgf1_md:sha256"],input=key,capture_output=True,check=True).stdout
           print("D10_SHOT_KEY="+base64.b64encode(wrapped).decode())
-          approved={"tool-search":["search","task","combined","no-numbers","situations","connections","reset"],
-                    "situations-routes":["choose","checklist","recommended","required","first-step","progress","finish"],
-                    "materials":["overview","reading-path","article-search","exercise","glossary","formula","case","report"]}
+          approved={"create-project":["entry","form","created","work","reopen"],
+                    "switch-project":["current","list","choose","scope","return"],
+                    "project-profile":["edit","draft","saved","cancel","persisted"],
+                    "save-result":["calculate","local","edition","target","confirm","readback"]}
           completed=[]
           for slug, ids in approved.items():
               folder=source/slug
@@ -150,4 +208,4 @@ jobs:
         if: ${{ always() }}
         shell: bash
         run: |
-          rm -rf site "$RUNNER_TEMP/instruction-batch" "$RUNNER_TEMP/d10-shot-public.pem" "$RUNNER_TEMP"/instruction-*.log "$RUNNER_TEMP/d10-instruction-install.log"
+          rm -rf site original "$RUNNER_TEMP/d10-original-platform" "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/instruction-batch" "$RUNNER_TEMP/d10-shot-public.pem" "$RUNNER_TEMP/d10-local-key.pem" "$RUNNER_TEMP/d10-local-cert.pem" "$RUNNER_TEMP"/instruction-*.log "$RUNNER_TEMP/d10-instruction-install.log"
