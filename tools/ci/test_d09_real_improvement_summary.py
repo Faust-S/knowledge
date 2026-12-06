@@ -6,7 +6,7 @@ import zlib
 import unittest
 from pathlib import Path
 
-from d09_real_improvement_summary import check_pair, geometry_summary, GEOMETRY_KEYS, report_failure_location, check_construction
+from d09_real_improvement_summary import check_pair, geometry_summary, GEOMETRY_KEYS, report_failure_location, check_construction, check_foundation
 
 A, B, G = "a"*64, "b"*64, "c"*64
 
@@ -135,6 +135,19 @@ class ConstructionTests(unittest.TestCase):
             case["improvement"]["commonRasterSha256"]="a"*64
             with self.assertRaises(ValueError):
                 check_construction(case,directory,rows)
+
+class FoundationTests(unittest.TestCase):
+    def test_explicit_opaque_exercise_never_accepts_a_partial_first_stage(self):
+        full={"stage":1,"painted":24576,"total":24576}
+        partial={**full,"painted":1344}
+        self.assertEqual(check_foundation("canvas",[full],"canvas"),
+                         {"mode":"canvas","accepted":True,"painted":24576,"total":24576})
+        self.assertFalse(check_foundation("canvas",[],"canvas")["accepted"])
+        self.assertEqual(check_foundation("free",[partial])["painted"],1344)
+        for mode,stages,expected in (("canvas",[partial],"canvas"),("free",[full],"canvas"),
+                                      ("other",[full],None),("canvas",[{**full,"stage":2}],"canvas")):
+            with self.assertRaises(ValueError):
+                check_foundation(mode,stages,expected)
 
 if __name__ == "__main__":
     unittest.main()
