@@ -1,0 +1,254 @@
+name: D12 full-site readability and targeted layout stability
+on:
+  push:
+    branches: ['ci/once/d12-technology-final-static-cls/*']
+    paths: ['.github/ci-requests/d12-technology-final-static-cls.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: d12-technology-final-static-cls
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      LOVABLE_BUILD_TARGET: static
+      NITRO_PRESET: node-server
+      SERVER_PRESET: node-server
+      NODE_OPTIONS: --max-old-space-size=4096
+    defaults:
+      run:
+        shell: bash
+        working-directory: site
+    steps:
+      - name: Checkout isolated public request
+        if: github.event_name == 'push'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: request
+      - name: Verify one-time request before private checkout
+        if: github.event_name == 'push'
+        working-directory: request
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          def require(condition,label):
+              if not condition:
+                  raise SystemExit("CI_REQUEST_FAIL=" + label)
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          require(not any(event.get(k) for k in ("created","deleted","forced")),"fast-forward")
+          sha=os.environ["GITHUB_SHA"]
+          require(git("rev-parse","HEAD")==sha and event.get("after")==sha,"head")
+          parents=git("rev-list","--parents","-n","1","HEAD").split()
+          require(len(parents)==2,"one-parent")
+          prepared=parents[1]
+          require(event.get("before")==prepared,"event-parent")
+          require(os.environ["GITHUB_REF"]=="refs/heads/ci/once/d12-technology-final-static-cls/"+prepared,"isolated-branch")
+          path=".github/ci-requests/d12-technology-final-static-cls.json"
+          require(git("diff-tree","--no-commit-id","--name-status","-r","--no-renames","HEAD")=="A\t"+path,"only-request-added")
+          r=json.loads(Path(path).read_text())
+          require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
+          require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-technology-final-static-cls","workflow")
+          require(r["prepared_sha"]==prepared,"prepared-sha")
+          require(r["inputs"]=={"site_sha":"b849aba3feb70b26a1ea9949d586e90bfece6285","profile":"technology-final-static-cls"},"pinned-inputs")
+          require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
+          print("CI_REQUEST=PASS")
+          PY
+      - name: Checkout exact private site revision
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: b849aba3feb70b26a1ea9949d586e90bfece6285
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Rebuild the previously type-qualified exact revision
+        id: site_build
+        run: |
+          test "$(git rev-parse HEAD)" = 'b849aba3feb70b26a1ea9949d586e90bfece6285'
+          bun install --frozen-lockfile > "$RUNNER_TEMP/technology-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
+          node scripts/sync-akis-scientific-basis.mjs --check > "$RUNNER_TEMP/technology-basis.log" 2>&1 || { echo 'SCIENTIFIC_BASIS=FAIL'; exit 1; }
+          node scripts/sync-route-tree.mjs > "$RUNNER_TEMP/technology-routes.log" 2>&1 || { echo 'ROUTE_TREE=FAIL'; exit 1; }
+          grep -E '^\[route-tree\] PASS: catalogue index and 55 technology articles in the generated router$' "$RUNNER_TEMP/technology-routes.log"
+          npx tsx scripts/generate-sitemap.ts > "$RUNNER_TEMP/technology-sitemap.log" 2>&1 || { echo 'SITEMAP=FAIL'; exit 1; }
+          npx vite build > "$RUNNER_TEMP/technology-build.log" 2>&1 || { echo 'BUILD=FAIL'; exit 1; }
+          node scripts/prerender-hosting-fast.mjs > "$RUNNER_TEMP/technology-hosting.log" 2>&1 || { echo 'STATIC_HOSTING=FAIL'; exit 1; }
+          grep -E '^\[hosting\] COMPLETE [0-9]+/[0-9]+ static pages in dist-static/$' "$RUNNER_TEMP/technology-hosting.log"
+          echo 'EXACT_SITE_REBUILD=PASS'
+      - name: Diagnose original full-site readability
+        if: ${{ !cancelled() && steps.site_build.outcome == 'success' }}
+        run: |
+          status=0
+          npm run check:readability > "$RUNNER_TEMP/technology-readability.log" 2>&1 || status=$?
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import {createHash} from "node:crypto";
+          const r=JSON.parse(fs.readFileSync("dist/readability-report.json","utf8"));
+          const known=new Set([...fs.readFileSync("dist-static/sitemap.xml","utf8").matchAll(/<loc>https:\/\/iwxa\.ru([^<]+)<\/loc>/g)].map(m=>m[1]));
+          const publicRoute=p=>known.has(p)?p:"sha256:"+createHash("sha256").update(String(p)).digest("hex").slice(0,16);
+          const classify=p=>[
+            ["missing-file",/^missing file/],["title",/^empty <title>/],["h1",/^missing <h1>/],
+            ["empty-body",/^empty body text/],["text-threshold",/^body text \d+ < threshold/],
+            ["missing-links",/^no <a href>/],["keyword",/^expected keyword/],["html-size",/^html too small/],
+            ["missing-canonical",/^missing <link rel=canonical>/],["missing-og-url",/^missing <meta property=og:url>/],
+            ["canonical-mismatch",/^og:url/],["canonical-trailing-slash",/^canonical /],
+            ["internal-trailing-slash",/^internal hrefs without trailing slash:/],
+          ].find(([,re])=>re.test(p))?.[0]??"other";
+          console.log("READABILITY_TOTAL="+r.totalRoutes);
+          console.log("READABILITY_FAILED="+r.failedRoutes);
+          for(const page of r.pages.filter(p=>p.problems.length)){
+            for(const p of page.problems){
+              const kind=classify(p);
+              console.log("READABILITY_FINDING="+publicRoute(page.route)+":"+kind+(kind==="text-threshold"?":"+page.bodyTextLength+"/"+page.threshold:""));
+              if(kind==="internal-trailing-slash"){
+                for(const target of p.slice("internal hrefs without trailing slash: ".length).replace(/…$/,"").split(", ")){
+                  console.log("READABILITY_TARGET="+publicRoute(page.route)+":"+publicRoute(target.endsWith("/")?target:target+"/"));
+                }
+              }
+            }
+          }
+          NODE
+          echo "READABILITY_EXIT=$status"
+          exit "$status"
+      - name: Native navigation and explicit file-link regression
+        if: ${{ !cancelled() && steps.site_build.outcome == 'success' }}
+        run: |
+          status=0
+          npm run check:site-navigation > "$RUNNER_TEMP/technology-navigation.log" 2>&1 || status=$?
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/technology-navigation.log" || true
+          echo "NAVIGATION_EXIT=$status"
+          exit "$status"
+      - name: Retain full-site existence check on all internal links
+        if: ${{ !cancelled() && steps.site_build.outcome == 'success' }}
+        run: |
+          status=0
+          npm run check:links > "$RUNNER_TEMP/technology-links.log" 2>&1 || status=$?
+          grep -E '^\[links\] scanned [0-9]+ html files, [0-9]+ internal links, [0-9]+ broken$' "$RUNNER_TEMP/technology-links.log" || true
+          echo "LINKS_EXIT=$status"
+          exit "$status"
+      - name: Install existing native browser
+        id: native_browser
+        if: ${{ !cancelled() && steps.site_build.outcome == 'success' }}
+        run: |
+          bunx puppeteer browsers install chrome > "$RUNNER_TEMP/technology-chrome.log" 2>&1 || { echo 'CHROME_INSTALL=FAIL'; exit 1; }
+          echo 'CHROME_INSTALL=PASS'
+      - name: Repeat original native runtime on the single affected technology
+        if: ${{ !cancelled() && steps.native_browser.outcome == 'success' }}
+        run: |
+          status=0
+          export QA_ROUTES=/technologies/resource-specialization/
+          for round in 1 2 3; do
+            rm -f dist/runtime-report.json
+            result=0
+            npm run check:runtime > "$RUNNER_TEMP/technology-runtime.log" 2>&1 || result=$?
+            export ROUND="$round"
+            node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const report=JSON.parse(fs.readFileSync("dist/runtime-report.json","utf8"));
+          const round=Number(process.env.ROUND);
+          console.log("NATIVE_RUNTIME_REPEAT="+round+":"+report.routes+":"+report.issues.length+":"+report.advisories.length);
+          for(const issue of report.issues){
+            const kind=/^[a-z0-9_.-]{1,60}$/i.test(issue.kind)?issue.kind:"other";
+            const m=kind==="layout_shift"?/^(light|dark): (\d+(?:\.\d+)?)$/.exec(issue.message):null;
+            console.log("NATIVE_RUNTIME_FINDING="+round+":"+kind+(m?":"+m[1]+":"+Number(m[2]):""));
+          }
+          NODE
+            if [ "$result" != "0" ]; then status=1; fi
+          done
+          echo "NATIVE_RUNTIME_REPEATS_EXIT=$status"
+          exit "$status"
+      - name: Locate layout shifts on repeated cold loads and reloads
+        if: ${{ !cancelled() && steps.native_browser.outcome == 'success' }}
+        run: |
+          status=0
+          node --input-type=module > "$RUNNER_TEMP/technology-cls.log" 2>&1 <<'NODE' || status=$?
+          import {createServer} from "node:http";
+          import {resolve} from "node:path";
+          import sirv from "sirv";
+          import puppeteer from "puppeteer";
+          const serve=sirv(resolve("dist-static"),{single:false,dev:false,etag:true,extensions:["html"]});
+          const server=createServer((req,res)=>serve(req,res,()=>{res.statusCode=404;res.end("not found")}));
+          await new Promise((ok,fail)=>{server.once("error",fail);server.listen(0,"127.0.0.1",ok)});
+          const base="http://127.0.0.1:"+server.address().port;
+          const route="/technologies/resource-specialization/";
+          let browser,checks=0,failures=0,maximum=0;
+          try{
+            browser=await puppeteer.launch({headless:true,args:["--no-sandbox"]});
+            for(const width of [375,800,1440]){
+              for(const theme of ["light","dark"]){
+                for(let round=1;round<=3;round++){
+                  const context=await browser.createBrowserContext();
+                  const page=await context.newPage();
+                  await page.setViewport({width,height:width===375?812:width===800?600:900});
+                  await page.evaluateOnNewDocument(()=>{
+                    window.__name=fn=>fn;
+                    const selected=["h1",".page-head",".lead",".crumbs","main",".technology-catalogue",".tc-content",".tc-catalogue-meta",".tc-toc",".tc-section",".tc-prose",".tc-diagram",".tc-local-comparison",".tc-formation-components",".tc-formation-inputs",".tc-formation-table",".tc-route-node",".tc-ai-profiles",".atlas-header",".atlas-burger","header","nav","footer"];
+                    const identify=node=>{const el=node?.nodeType===1?node:node?.parentElement;if(!el)return "unknown";return selected.find(s=>el.matches?.(s))??selected.find(s=>el.closest?.(s))??"other"};
+                    const rect=r=>[r.x,r.y,r.width,r.height].map(n=>Math.round(n));
+                    const trace={sum:0,shifts:[],fonts:[],states:[]};
+                    window.qaTechnologyTrace=trace;
+                    new PerformanceObserver(list=>{
+                      for(const e of list.getEntries()){
+                        if(e.hadRecentInput)continue;
+                        trace.sum+=e.value;
+                        if(trace.shifts.length<40)trace.shifts.push({t:Math.round(e.startTime),value:e.value,ready:!!document.querySelector("main")?.getAttribute("data-client-ready"),fontStatus:document.fonts.status,sources:(e.sources??[]).map(s=>({kind:identify(s.node),before:rect(s.previousRect),after:rect(s.currentRect)}))});
+                      }
+                    }).observe({type:"layout-shift",buffered:true});
+                    for(const ev of ["loading","loadingdone","loadingerror"])document.fonts.addEventListener(ev,()=>trace.fonts.push([ev,Math.round(performance.now())]));
+                    let previous="";
+                    const sample=()=>{
+                      const heading=document.querySelector("h1"),r=heading?.getBoundingClientRect();
+                      const state={font:document.fonts.status,ready:!!document.querySelector("main")?.getAttribute("data-client-ready"),h:r?Math.round(r.height):0,y:r?Math.round(r.y):0,styles:document.styleSheets.length};
+                      const key=JSON.stringify(state);
+                      if(key!==previous&&trace.states.length<40){trace.states.push([Math.round(performance.now()),state]);previous=key}
+                      if(performance.now()<4000)requestAnimationFrame(sample);
+                    };
+                    requestAnimationFrame(sample);
+                  });
+                  await page.setRequestInterception(true);
+                  page.on("request",r=>r.url().startsWith(base)?r.continue():r.abort());
+                  await page.goto(base,{waitUntil:"domcontentloaded"});
+                  await page.evaluate(t=>localStorage.setItem("iwxa-theme",t),theme);
+                  await page.setCacheEnabled(false);
+                  for(const mode of ["cold","reload"]){
+                    if(mode==="cold")await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:30000});
+                    else{await page.setCacheEnabled(true);await page.reload({waitUntil:"domcontentloaded",timeout:30000})}
+                    await page.waitForFunction(p=>document.querySelector("main")?.getAttribute("data-client-ready")===p,{timeout:30000},route);
+                    await page.evaluate(()=>document.fonts.ready);
+                    await new Promise(ok=>setTimeout(ok,700));
+                    const trace=await page.evaluate(()=>window.qaTechnologyTrace);
+                    const value=Number(trace.sum);
+                    maximum=Math.max(maximum,value);
+                    checks++;
+                    if(value>0.1)failures++;
+                    console.log("CLS_SAMPLE="+width+":"+theme+":"+round+":"+mode+":"+value.toFixed(5));
+                    if(value>0.05)console.log("CLS_TRACE="+JSON.stringify({width,theme,round,mode,shifts:trace.shifts,fonts:trace.fonts,states:trace.states}));
+                  }
+                  await context.close();
+                }
+              }
+            }
+          }finally{await browser?.close();await new Promise(ok=>server.close(ok))}
+          console.log("CLS_CHECKS="+checks);
+          console.log("CLS_FAILURES="+failures);
+          console.log("CLS_MAX="+maximum.toFixed(5));
+          if(checks!==36||failures)process.exitCode=1;
+          NODE
+          grep -E '^(CLS_SAMPLE=[0-9]+:(light|dark):[0-9]+:(cold|reload):[0-9.]+|CLS_(CHECKS|FAILURES|MAX)=[0-9.]+|CLS_TRACE=\{.*\})$' "$RUNNER_TEMP/technology-cls.log" || true
+          echo "CLS_EXIT=$status"
+          exit "$status"
+      # Only predefined route names, classifications, measurements and bounded DOM geometry are reported.
+      # No source content, raw logs, build output, screenshots or private artifacts are published.
