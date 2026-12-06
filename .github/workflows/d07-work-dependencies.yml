@@ -1,10 +1,10 @@
-name: D07 fifth instruction, 27 integrated UI fragments and saved order screenshots
+name: D07 preparation guides 06-10 and genuine UI fragment capture
 on:
   push:
     branches:
-      - 'ci/once/d07-user-instructions-05/e0d7b320639dd3cac2f18452e5a3b46d14372dd4'
+      - 'ci/once/d07-user-instructions-06-10/c36342702a7171c0c73f9bf9a929d3f1128c38c2'
     paths:
-      - '.github/ci-requests/d07-user-instructions-05-e0d7b320.json'
+      - '.github/ci-requests/d07-user-instructions-06-10-c3634270.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-user-instructions-05-e0d7b320.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-user-instructions-06-10-c3634270.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-user-instructions-05-e0d7b320.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-user-instructions-06-10-c3634270.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 create order instruction, verify 27 genuine illustrations and capture actual saved order workflow","site":"e0d7b320639dd3cac2f18452e5a3b46d14372dd4","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"00ae1911b732ddac36c8d456808cb811f3979f27","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false,"capture":"encrypted-element-screenshots-only"}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 five separate preparation guides, 37 integrated genuine illustrations and new tool screenshot batch","site":"c36342702a7171c0c73f9bf9a929d3f1128c38c2","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"aed66119e2f7a81137c8ae46acad0596106ad819","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false,"capture":"encrypted-element-screenshots-only"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: e0d7b320639dd3cac2f18452e5a3b46d14372dd4
+          ref: c36342702a7171c0c73f9bf9a929d3f1128c38c2
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -67,8 +67,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = 'e0d7b320639dd3cac2f18452e5a3b46d14372dd4'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '00ae1911b732ddac36c8d456808cb811f3979f27'
+          test "$(git -C private/site rev-parse HEAD)" = 'c36342702a7171c0c73f9bf9a929d3f1128c38c2'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'aed66119e2f7a81137c8ae46acad0596106ad819'
           test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
           python3 - <<'PY'
@@ -811,7 +811,8 @@ jobs:
           import {parse} from 'node-html-parser';
           import assert from 'node:assert/strict';
           const origin='https://uslugovod.ru',root='dist';
-          const index='/instrukcii/',guide='/instrukcii/kak-nayti-uslugu/',navigator='/instrukcii/kak-polzovatsya-navigatorom/',card='/instrukcii/kak-izuchit-kartochku-uslugi/',scenario='/instrukcii/kak-polzovatsya-situaciyami/',order='/instrukcii/kak-sozdat-zakaz/';
+          const index='/instrukcii/';
+          const specs=[["kak-nayti-uslugu",5,5],["kak-polzovatsya-navigatorom",6,6],["kak-izuchit-kartochku-uslugi",6,9],["kak-polzovatsya-situaciyami",6,7],["kak-sozdat-zakaz",6,10],["kak-sostavit-brif",6,0],["kak-sohranit-chernovik",6,0],["kak-proverit-predlozhenie",6,0],["kak-sravnit-predlozheniya",6,0],["kak-ocenit-riski",6,0]].map(([slug,steps,images])=>({path:index+slug+'/',steps,images}));
           const read=path=>parse(readFileSync(root+path+'index.html','utf8'));
           const norm=href=>{const u=new URL(href,origin);return u.pathname.endsWith('/')?u.pathname:u.pathname+'/'};
           const count=(doc,selector,path)=>doc.querySelectorAll(selector).filter(a=>norm(a.getAttribute('href'))===path).length;
@@ -821,54 +822,37 @@ jobs:
             assert.equal(doc.querySelector('meta[property="og:url"]')?.getAttribute('content'),origin+path,'D07_INSTRUCTIONS_OG');
             assert.ok(doc.querySelector('meta[name="description"]')?.getAttribute('content'),'D07_INSTRUCTIONS_DESCRIPTION');
           };
-          const i=read(index),g=read(guide),n=read(navigator),c=read(card),s=read(scenario),o=read(order);
-          head(o,order);
-          assert.ok(o.querySelector('main h1').textContent.includes('Как создать заказ'),'D07_INSTRUCTIONS_ORDER_TITLE');
-          assert.equal(count(i,'main a[href]',order),1,'D07_INSTRUCTIONS_ORDER_LIST_LINK');
-          assert.equal(o.querySelectorAll('article section[id^="shag-"]').length,6,'D07_INSTRUCTIONS_ORDER_STEPS');
-          assert.equal(o.querySelectorAll('article nav[aria-label="Шаги инструкции"] a').length,6,'D07_INSTRUCTIONS_ORDER_CONTENTS');
-          head(s,scenario);
-          assert.ok(s.querySelector('main h1').textContent.includes('Как пользоваться готовыми ситуациями'),'D07_INSTRUCTIONS_SCENARIO_TITLE');
-          assert.equal(count(i,'main a[href]',scenario),1,'D07_INSTRUCTIONS_SCENARIO_LIST_LINK');
-          assert.equal(s.querySelectorAll('article section[id^="shag-"]').length,6,'D07_INSTRUCTIONS_SCENARIO_STEPS');
-          assert.equal(s.querySelectorAll('article nav[aria-label="Шаги инструкции"] a').length,6,'D07_INSTRUCTIONS_SCENARIO_CONTENTS');
-          head(c,card);
-          assert.ok(c.querySelector('main h1').textContent.includes('Как изучить карточку услуги'),'D07_INSTRUCTIONS_CARD_TITLE');
-          assert.equal(count(i,'main a[href]',card),1,'D07_INSTRUCTIONS_CARD_LIST_LINK');
-          assert.equal(c.querySelectorAll('article section[id^="shag-"]').length,6,'D07_INSTRUCTIONS_CARD_STEPS');
-          assert.equal(c.querySelectorAll('article nav[aria-label="Шаги инструкции"] a').length,6,'D07_INSTRUCTIONS_CARD_CONTENTS');
-          head(n,navigator);
-          assert.ok(n.querySelector('main h1').textContent.includes('Как пользоваться навигатором'),'D07_INSTRUCTIONS_NAVIGATOR_TITLE');
-          assert.equal(count(i,'main a[href]',navigator),1,'D07_INSTRUCTIONS_NAVIGATOR_LIST_LINK');
-          assert.equal(n.querySelectorAll('article section[id^="shag-"]').length,6,'D07_INSTRUCTIONS_NAVIGATOR_STEPS');
-          assert.equal(n.querySelectorAll('article nav[aria-label="Шаги инструкции"] a').length,6,'D07_INSTRUCTIONS_NAVIGATOR_CONTENTS');
-          head(i,index);head(g,guide);
+          const i=read(index);head(i,index);
           assert.ok(i.querySelector('main h1').textContent.includes('Материалы'),'D07_INSTRUCTIONS_INDEX_TITLE');
-          assert.ok(g.querySelector('main h1').textContent.includes('Как найти нужную услугу'),'D07_INSTRUCTIONS_GUIDE_TITLE');
-          assert.equal(count(i,'main a[href]',guide),1,'D07_INSTRUCTIONS_LIST_LINK');
           assert.equal(count(i,'main a[href]','/metodika/'),1,'D07_INSTRUCTIONS_METHOD');
           assert.equal(count(i,'main a[href]','/faq/'),1,'D07_INSTRUCTIONS_FAQ');
-          assert.equal(g.querySelectorAll('article section[id^="shag-"]').length,5,'D07_INSTRUCTIONS_STEPS');
-          assert.equal(g.querySelectorAll('article nav[aria-label="Шаги инструкции"] a').length,5,'D07_INSTRUCTIONS_CONTENTS');
-          for(const doc of [g,n,c,s,o])for(const a of doc.querySelectorAll('article a[href]')){
-            const href=a.getAttribute('href'),u=new URL(href,origin+guide);
-            assert.equal(u.origin,origin,'D07_INSTRUCTIONS_EXTERNAL_LINK');
-            if(href.startsWith('#'))assert.ok(doc.querySelector(href),'D07_INSTRUCTIONS_ANCHOR');
-            else assert.ok(href.startsWith('/instructions/')?existsSync(root+u.pathname):existsSync(root+norm(href)+'index.html'),'D07_INSTRUCTIONS_TARGET');
-          }
+          assert.deepEqual(i.querySelectorAll('main a[href]').map(x=>norm(x.getAttribute('href'))).filter(p=>p.startsWith(index)&&p!==index).sort(),specs.map(x=>x.path).sort(),'D07_INSTRUCTIONS_EXACT_LIST');
           const capturedImages=new Set();
-          assert.deepEqual([g,n,c,s,o].map(doc=>doc.querySelectorAll('article img').length),[5,6,9,7,0],'D07_INSTRUCTIONS_IMAGE_COUNTS');
-          for(const doc of [g,n,c,s,o])for(const img of doc.querySelectorAll('article img')){
-            const src=img.getAttribute('src');assert.ok(src?.startsWith('/instructions/'),'D07_INSTRUCTIONS_IMAGE_SCOPE');
-            assert.ok(existsSync(root+src)&&img.getAttribute('alt'),'D07_INSTRUCTIONS_IMAGE');
-            assert.ok(!capturedImages.has(src),'D07_INSTRUCTIONS_DUPLICATE_IMAGE');capturedImages.add(src);
-            const png=readFileSync(root+src);
-            assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a','D07_INSTRUCTIONS_PNG');
-            assert.equal(png.readUInt32BE(16),Number(img.getAttribute('width')),'D07_INSTRUCTIONS_PNG_WIDTH');
-            assert.equal(png.readUInt32BE(20),Number(img.getAttribute('height')),'D07_INSTRUCTIONS_PNG_HEIGHT');
-            assert.equal(img.getAttribute('loading'),'lazy','D07_INSTRUCTIONS_LAZY_IMAGE');
+          for(const spec of specs){
+            const doc=read(spec.path);head(doc,spec.path);
+            assert.equal(count(i,'main a[href]',spec.path),1,'D07_INSTRUCTIONS_LIST_LINK');
+            assert.equal(doc.querySelectorAll('article section[id^="shag-"]').length,spec.steps,'D07_INSTRUCTIONS_STEPS');
+            assert.equal(doc.querySelectorAll('article nav[aria-label="Шаги инструкции"] a').length,spec.steps,'D07_INSTRUCTIONS_CONTENTS');
+            assert.equal(doc.querySelectorAll('article img').length,spec.images,'D07_INSTRUCTIONS_IMAGE_COUNTS');
+            for(const link of doc.querySelectorAll('article a[href]')){
+              const href=link.getAttribute('href'),u=new URL(href,origin+spec.path);
+              assert.equal(u.origin,origin,'D07_INSTRUCTIONS_EXTERNAL_LINK');
+              if(href.startsWith('#'))assert.ok(doc.querySelector(href),'D07_INSTRUCTIONS_ANCHOR');
+              else assert.ok(href.startsWith('/instructions/')?existsSync(root+u.pathname):existsSync(root+norm(href)+'index.html'),'D07_INSTRUCTIONS_TARGET');
+            }
+            for(const img of doc.querySelectorAll('article img')){
+              const src=img.getAttribute('src');assert.ok(src?.startsWith('/instructions/'),'D07_INSTRUCTIONS_IMAGE_SCOPE');
+              assert.ok(existsSync(root+src)&&img.getAttribute('alt'),'D07_INSTRUCTIONS_IMAGE');
+              assert.ok(!capturedImages.has(src),'D07_INSTRUCTIONS_DUPLICATE_IMAGE');capturedImages.add(src);
+              const png=readFileSync(root+src);
+              assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a','D07_INSTRUCTIONS_PNG');
+              assert.equal(png.readUInt32BE(16),Number(img.getAttribute('width')),'D07_INSTRUCTIONS_PNG_WIDTH');
+              assert.equal(png.readUInt32BE(20),Number(img.getAttribute('height')),'D07_INSTRUCTIONS_PNG_HEIGHT');
+              assert.equal(img.getAttribute('loading'),'lazy','D07_INSTRUCTIONS_LAZY_IMAGE');
+            }
           }
-          for(const p of ['/',index,guide,navigator,card,scenario,order,'/workspace/','/workspace/exchange/','/workspace/lifecycle/']){
+          const routes=[index,...specs.map(x=>x.path)],chrome=['/',...routes,'/workspace/','/workspace/exchange/','/workspace/lifecycle/'];
+          for(const p of chrome){
             const page=read(p);
             assert.equal(count(page,'header nav a[href]',index),1,'D07_INSTRUCTIONS_HEADER');
             assert.equal(count(page,'footer a[href]',index),1,'D07_INSTRUCTIONS_FOOTER');
@@ -876,25 +860,25 @@ jobs:
           }
           const manifest=JSON.parse(readFileSync(root+'/t3-offline-manifest.json','utf8'));
           const resources=new Set(manifest.files.map(row=>row.path));
-          assert.equal(capturedImages.size,27,'D07_INSTRUCTIONS_IMAGE_TOTAL');
+          assert.equal(capturedImages.size,37,'D07_INSTRUCTIONS_IMAGE_TOTAL');
           for(const src of capturedImages)assert.ok(resources.has(src),'D07_INSTRUCTIONS_IMAGE_OFFLINE');
-          for(const p of [index,guide,navigator,card,scenario,order]){assert.ok(resources.has(p)&&resources.has(p+'index.html'),'D07_INSTRUCTIONS_OFFLINE');}
+          for(const p of routes)assert.ok(resources.has(p)&&resources.has(p+'index.html'),'D07_INSTRUCTIONS_OFFLINE');
           const sitemap=readFileSync(root+'/sitemap.xml','utf8');
-          for(const p of [index,guide,navigator,card,scenario,order])assert.ok(sitemap.includes('<loc>'+origin+p+'</loc>'),'D07_INSTRUCTIONS_SITEMAP');
+          for(const p of routes)assert.ok(sitemap.includes('<loc>'+origin+p+'</loc>'),'D07_INSTRUCTIONS_SITEMAP');
           console.log('D07_INSTRUCTIONS_HTML=PASS');
-          console.log('D07_INSTRUCTIONS_AUTHORED=5');
-          console.log('D07_INSTRUCTIONS_ILLUSTRATIONS='+(g.querySelectorAll('article img').length+n.querySelectorAll('article img').length+c.querySelectorAll('article img').length+s.querySelectorAll('article img').length+o.querySelectorAll('article img').length));
-          console.log('D07_INSTRUCTIONS_CHROME=10/10');
-          console.log('D07_INSTRUCTIONS_OFFLINE_ROUTES=6/6');
+          console.log('D07_INSTRUCTIONS_AUTHORED='+specs.length);
+          console.log('D07_INSTRUCTIONS_ILLUSTRATIONS='+capturedImages.size);
+          console.log('D07_INSTRUCTIONS_CHROME='+chrome.length+'/'+chrome.length);
+          console.log('D07_INSTRUCTIONS_OFFLINE_ROUTES='+routes.length+'/'+routes.length);
           JS
           grep -E '^D07_INSTRUCTIONS_[A-Z_]+=(PASS|[0-9]+(/[0-9]+)?)$' "$RUNNER_TEMP/d07-instructions-html.log"
-      - name: Capture actual order creation and saved record fragments in native Firefox
+      - name: Capture five preparation guide routes in native Firefox
         id: guidecapture
         if: ${{ always() && steps.t3build.outcome == 'success' && steps.httpaudit.outcome == 'success' && steps.instructionshtml.outcome == 'success' }}
         working-directory: private/site
         shell: bash
         env:
-          D07_CAPTURE_SITE: e0d7b320639dd3cac2f18452e5a3b46d14372dd4
+          D07_CAPTURE_SITE: c36342702a7171c0c73f9bf9a929d3f1128c38c2
           D07_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAvIvgn3aUKy+wrbTjpyMpCb2szEOicyT9WbkWYo6jMP7fqn8NeYKGcghwwfibJqDgLi4YyCci5kbvj8yc0rZJ13Wf7aVjJu+8kD2yP252rAdpFMjMI7zn0TgfT3axf5uz7XcAZ1oxtZqADf0WTo5SVwiSpWe3+R+tQ2wtqwARRsrQH/UApMrH9ssuV9gN1HsatqeUcrP632/pIxnWyjIRZB9Oix+dGQClPC8twQtPOtHr3rmvmOljCy090HJcRfYtSMXrXwriQxYBIEA5vNqeuRWfzVhHnjYKO4MFkXecjy8bM5jlm8MyXPB/DU8MjqlDPOqkWzaoVOvulSNhFMFg8CNhwZmkAW4j92B9NHPgVwFpp0IlDYdttp3YdKBp9zs7kWcZed1QLeGN6QSV27OIA2A29HPDrn5711tEUwdA7AU29JNTe/Y32q1Mhmy4hQnx+aIbHsiWSmcWGhjyGeC39pIA5emXdlr6Uo1FnE6k2amh/7ZnKU69RsVvP94QzMdbAgMBAAE=
         run: |
           set -euo pipefail
@@ -977,9 +961,6 @@ jobs:
               sid=session["sessionId"]
               browser_version=session["capabilities"]["browserVersion"]
               call("POST","/window/rect",{"width":1440,"height":1000})
-              phase="order-onboarding"
-              title="Уборка квартиры перед переездом"
-              task="Очистить квартиру после ремонта перед переездом. Уточнить удаление строительной пыли, мойку окон и безопасную очистку новых поверхностей"
               def byid(testid):
                   return find('[data-testid="'+testid+'"]')
               def enabled(el):
@@ -988,88 +969,177 @@ jobs:
                   return script("return arguments[0].value;",[{key:el}])
               def ready(el,seconds=90):
                   return wait(lambda: enabled(el),seconds)
-              def enter_text(el,text):
+              def enter_text(el,content):
                   ready(el)
-                  fill(el,text)
-                  wait(lambda:value(el)==text)
-              go("/workspace/#/domain")
-              first=byid("d07-first-workspace-create")
-              ready(first)
-              shot("05-first-workspace",byid("d07-first-workspace"),("Начните с первого заказа","Начать работу","Восстановить заказы из .iwxa"))
-              click(first)
-              phase="order-create-workspace"
-              toggle=byid("new-workspace-toggle")
-              ready(toggle)
-              click(toggle)
-              confirm=byid("create-workspace-confirm")
-              ready(confirm)
-              dialog=find('[data-testid="create-workspace-dialog"] [data-t2-ui="dialog"]')
-              shot("05-create-workspace",dialog,("Новая рабочая область","Создать рабочую область"))
-              click(confirm)
-              wait(lambda:script("return !document.querySelector('[data-testid=create-workspace-dialog]') && !document.querySelector('[data-testid=workspaces-empty]');",[]),90)
-              phase="order-empty-cabinet"
-              go("/workspace/#/domain")
-              picker=byid("d07-workspace-picker")
-              if not value(picker):
-                  option=xp("//select[@data-testid='d07-workspace-picker']/option[@value!=''][1]")
+                  fill(el,content)
+                  wait(lambda:value(el)==content)
+              def child(el,selector):
+                  return wait(lambda:call("POST","/element/"+el+"/element",{"using":"css selector","value":selector})[key])
+              def within(el,selector):
+                  return wait(lambda:call("POST","/element/"+el+"/element",{"using":"xpath","value":selector})[key])
+              def select_value(el,v):
+                  option=child(el,'option[value="'+v+'"]')
+                  ready(el)
                   click(option)
-                  wait(lambda:bool(value(picker)),90)
-              create=byid("d07-create-in-workspace")
-              ready(create)
-              shot("05-empty-cabinet",xp("//button[@data-testid='d07-create-in-workspace']/.."),("Создать заказ","Выбрать услугу из каталога"))
-              phase="order-catalog"
-              go("/uslugi/")
-              search=byid("d07-catalog-search")
-              enter_text(search,"уборка после ремонта")
-              row=xp("//li[.//a[contains(@href,'/uborka-hozyaystvo-pomosch/uborka-posle-remonta/')]]")
-              shot("05-catalog-start",row,("Уборка после ремонта","Начать заказ"))
-              invitation=xp("//li[.//a[contains(@href,'/uborka-hozyaystvo-pomosch/uborka-posle-remonta/')]]//a[normalize-space(.)='Начать заказ']")
-              click(invitation)
-              phase="order-fill"
-              save=byid("d07-save-order")
-              ready(save,120)
-              title_field=xp("//label[starts-with(normalize-space(.),'Название заказа')]/input")
-              task_field=byid("d07-task-editor")
-              assert "уборка" in value(title_field).lower()
-              enter_text(title_field,title)
-              enter_text(task_field,task)
-              shot("05-order-title",xp("//label[starts-with(normalize-space(.),'Название заказа')]"),("Название заказа",))
-              shot("05-order-task",xp("//textarea[@data-testid='d07-task-editor']/.."),("Задача",))
-              state=byid("d07-order-save-state")
-              wait(lambda:"Есть несохранённые изменения" in text_of(state),60)
-              shot("05-before-save",byid("d07-order-command-bar"),("Есть несохранённые изменения","Сохранить заказ"))
-              phase="order-save"
+                  wait(lambda:value(el)==v)
+              def open_detail(el):
+                  if not script("return arguments[0].open;",[{key:el}]):
+                      click(child(el,"summary"))
+                      wait(lambda:script("return arguments[0].open;",[{key:el}]))
+              def confirm_save():
+                  save=byid("d07-save-order")
+                  ready(save,120)
+                  click(save)
+                  notice=byid("d07-workspace-notice")
+                  wait(lambda:"Заказ сохранён. Изменения подтверждены." in text_of(notice),120)
+                  state=byid("d07-order-save-state")
+                  wait(lambda:"Изменения сохранены" in text_of(state),60)
+                  return notice
+              def setup_workspace():
+                  go("/workspace/#/domain")
+                  first=byid("d07-first-workspace-create")
+                  ready(first)
+                  click(first)
+                  toggle=byid("new-workspace-toggle")
+                  ready(toggle)
+                  click(toggle)
+                  confirm=byid("create-workspace-confirm")
+                  ready(confirm)
+                  click(confirm)
+                  wait(lambda:script("return !document.querySelector('[data-testid=create-workspace-dialog]') && !document.querySelector('[data-testid=workspaces-empty]');",[]),90)
+                  go("/workspace/#/domain")
+                  picker=byid("d07-workspace-picker")
+                  if not value(picker):
+                      click(xp("//select[@data-testid='d07-workspace-picker']/option[@value!=''][1]"))
+                      wait(lambda:bool(value(picker)),90)
+                  ready(byid("d07-create-in-workspace"))
+              phase="preparation-workspace"
+              setup_workspace()
+              phase="06-brief-form"
+              go("/instrumenty/brif-uslugi/")
+              task="Очистить квартиру после ремонта перед переездом."
+              context="Отделка закончена, мебель ещё не завезена."
+              result="Удалить строительную пыль с согласованных поверхностей без новых повреждений."
+              for field,content in [("task",task),("context",context),("must",result)]:
+                  el=find('[data-d07-brief-field="'+field+'"] textarea')
+                  enter_text(el,content)
+                  shot("06-brief-"+field,find('[data-d07-brief-field="'+field+'"]'))
+              count=xp("//main//div[starts-with(normalize-space(.),'Заполнено:') and contains(normalize-space(.),'из 6') and not(div)]")
+              shot("06-brief-progress",count,("Заполнено:",))
+              preview=xp("//main//pre[contains(.,'Очистить квартиру после ремонта')]")
+              shot("06-brief-result",preview,("Очистить квартиру после ремонта",))
+              phase="07-draft-save"
+              save=button("Сохранить черновик")
               ready(save)
+              shot("07-draft-action",parent(save),("Сохранить результат в черновик","Сохранить черновик"))
               click(save)
-              notice=byid("d07-workspace-notice")
-              wait(lambda:"Заказ сохранён. Изменения подтверждены." in text_of(notice),120)
-              wait(lambda:"Изменения сохранены" in text_of(state),60)
-              shot("05-saved",notice,("Заказ сохранён. Изменения подтверждены.",))
-              shot("05-saved-state",byid("d07-order-command-bar"),("Изменения сохранены",))
-              phase="order-reopen"
-              click(byid("d07-close-order"))
-              saved=xp("//button[@data-testid='d07-saved-order-item'][.//strong[normalize-space(.)='"+title+"']]")
-              assert script("return document.querySelectorAll('[data-testid=d07-saved-order-item]').length;",[])==1
-              shot("05-saved-card",saved,(title,"Черновик"))
-              click(saved)
-              wait(lambda:value(xp("//label[starts-with(normalize-space(.),'Название заказа')]/input"))==title,90)
-              assert value(byid("d07-task-editor"))==task
-              phase="order-cold-reopen"
-              go("/workspace/#/domain")
-              saved=xp("//button[@data-testid='d07-saved-order-item'][.//strong[normalize-space(.)='"+title+"']]")
-              assert script("return document.querySelectorAll('[data-testid=d07-saved-order-item]').length;",[])==1
-              click(saved)
-              wait(lambda:value(xp("//label[starts-with(normalize-space(.),'Название заказа')]/input"))==title,90)
-              assert value(byid("d07-task-editor"))==task
-              assert "Изменения сохранены" in text_of(byid("d07-order-save-state"))
-              print("D07_GUIDE_ORDER_SAVED_AND_REOPENED=PASS")
-              assert len(rows)==10 and len({r["file"] for r in rows})==10
+              receipt_el=xp("//main//div[@role='status'][p[normalize-space(.)='Ответы сохранены в черновике заказа.']]")
+              shot("07-draft-confirmation",receipt_el,("Ответы сохранены в черновике заказа.","Продолжить в"))
+              transfer=within(receipt_el,".//a")
+              href=call("GET","/element/"+transfer+"/attribute/href")
+              assert href.startswith(origin+"/workspace/") and "draft=" in href
+              go("/instrumenty/brif-uslugi/")
+              restored=find('[data-d07-brief-field="task"] textarea')
+              wait(lambda:value(restored)==task,60)
+              assert value(find('[data-d07-brief-field="context"] textarea'))==context
+              shot("07-draft-restored",parent(restored),("Какая задача",))
+              phase="07-draft-transfer"
+              go(href.removeprefix(origin))
+              ready(byid("d07-save-order"),120)
+              click(byid("d07-order-tab-preparation"))
+              direct=byid("d07-direct-brief")
+              open_detail(direct)
+              check=byid("d07-direct-brief-task")
+              assert value(check)==task
+              shot("06-order-brief-field",parent(check),("Какая задача",))
+              notice=confirm_save()
+              shot("07-transfer-saved",notice,("Заказ сохранён. Изменения подтверждены.",))
+              phase="08-proposal-check"
+              go("/instrumenty/proverka-predlozheniya/")
+              row=find('[data-d07-proposal-item="scope"]')
+              shot("08-proposal-unchecked",row,("Указан состав работ","Не проверено"))
+              click(within(row,".//label[normalize-space(.)='Указано частично']"))
+              note=child(row,'input[type="text"]')
+              enter_text(note,"В смете указана общая цена, окна не перечислены.")
+              shot("08-proposal-partial",row,("Указано частично",))
+              overview=find('[data-d07-assistant-proposal-result]')
+              shot("08-proposal-result",overview,("Итог проверки","критических пробелов"))
+              clarification=xp("//main//li[.//label[normalize-space(.)='Где исполнитель подтвердил это условие?'] and contains(.,'Какой конкретно объём работ')]")
+              shot("08-proposal-clarification",clarification,("Где исполнитель подтвердил это условие?","Подтвердить письменно"))
+              questions=xp("//main//button[normalize-space(.)='Скопировать вопросы исполнителю']/..")
+              shot("08-proposal-questions",questions,("Что уточнить у исполнителя","Скопировать вопросы исполнителю"))
+              phase="09-offer-comparison"
+              comp=byid("d07-offer-comparison")
+              open_detail(comp)
+              scope=byid("d07-offer-scope")
+              enter_text(scope,"Уборка согласованных помещений и окон, удаление строительной пыли, расходные материалы, без исправления дефектов отделки.")
+              shot("09-common-scope",parent(scope),("Общий состав заказа",))
+              for index,name,price,costs in [(1,"Предложение А","18000","separate"),(2,"Предложение Б","20000","included")]:
+                  row=xp("//fieldset[@data-testid='d07-offer-row'][legend[normalize-space(.)='Предложение "+str(index)+"']]")
+                  def field(label,tag):
+                      return within(row,".//label[starts-with(normalize-space(.),'"+label+"')]/"+tag)
+                  enter_text(field("Название или исполнитель","input"),name)
+                  enter_text(field("Состав и подтверждение из предложения","textarea"),"Демонстрационная смета подтверждает общий состав работ.")
+                  select_value(field("Соответствие общему составу","select"),"same")
+                  select_value(field("Основание цены","select"),"total")
+                  enter_text(field("Цена","input"),price)
+                  enter_text(field("Валюта","input"),"RUB")
+                  select_value(field("Обязательные дополнительные расходы","select"),costs)
+                  if costs=="separate":
+                      extra=field("Отдельная сумма в той же валюте","input")
+                      enter_text(extra,"3000")
+                      shot("09-extra-cost",parent(extra),("Отдельная сумма",))
+                  enter_text(field("Срок, условия оплаты, гарантии и ограничения","textarea"),"Срок и условия приёмки уточняются по письменному предложению.")
+                  shot("09-price-"+str(index),parent(parent(field("Цена","input"))),("Цена","Валюта"))
+                  shot("09-total-"+str(index),child(row,'[data-testid="d07-offer-review"]'),("Итог:",))
+              summary=byid("d07-offer-comparison-result")
+              wait(lambda:"Все предложения можно сопоставить по полной стоимости." in text_of(summary))
+              numbers=script("return arguments[0].textContent.replace(/[\s\u00a0\u202f]/g,'');",[{key:summary}])
+              assert "20000" in numbers and "1000" in numbers
+              shot("09-comparison-result",summary,("Сопоставимость стоимости","Минимальная сумма"))
+              handoff=byid("d07-offer-draft-handoff")
+              reason=within(handoff,".//label[starts-with(normalize-space(.),'Основание записи')]/textarea")
+              enter_text(reason,"Получены две демонстрационные сметы по уточнённому брифу.")
+              save=byid("d07-save-offer-draft")
+              ready(save)
+              shot("09-comparison-save",handoff,("Основание записи","Создать черновик с предложениями"))
+              click(save)
+              phase="09-offer-decision"
+              transfer=within(handoff,".//a[contains(normalize-space(.),'Открыть в')]")
+              click(transfer)
+              ready(byid("d07-save-order"),120)
+              confirm_save()
+              click(byid("d07-order-tab-preparation"))
+              offers=byid("d07-service-offers")
+              open_detail(offers)
+              current=byid("d07-offers-current")
+              decision=within(current,".//fieldset[legend[normalize-space(.)='Решение по текущей редакции']]")
+              shot("09-order-decision",decision,("Выберите предложение для согласования","Основание решения или подтверждение условий","Записать выбор"))
+              phase="10-risk-factors"
+              go("/instrumenty/uslugometr-riska/")
+              first=find('[data-d07-risk-item="full_prepay"]')
+              shot("10-risk-unknown",first,("100% предоплата","Не проверено"))
+              click(within(first,".//label[normalize-space(.)='Есть']"))
+              shot("10-risk-present",first,("100% предоплата","Есть"))
+              progress=xp("//main//div[@role='status'][contains(normalize-space(.),'оценка не завершена')]")
+              shot("10-risk-partial",progress,("оценка не завершена",))
+              factor_ids=script("return Array.from(document.querySelectorAll('[data-d07-risk-item]'),e=>e.getAttribute('data-d07-risk-item'));",[])
+              assert len(factor_ids)==10 and len(set(factor_ids))==10
+              for fid in factor_ids:
+                  row=find('[data-d07-risk-item="'+fid+'"]')
+                  click(within(row,".//label[normalize-space(.)='"+("Есть" if fid in ["full_prepay","no_scope_details"] else "Нет")+"']"))
+              risk=xp("//main//span[contains(concat(' ',normalize-space(@class),' '),' rounded-full ') and (contains(normalize-space(.),'Низкий риск') or contains(normalize-space(.),'Средний риск') or contains(normalize-space(.),'Высокий риск'))]")
+              shot("10-risk-result",risk)
+              explanation=xp("//main//details[summary[normalize-space(.)='Что вошло в итоговую оценку']]")
+              open_detail(explanation)
+              shot("10-risk-explanation",child(explanation,"summary"),("Что вошло в итоговую оценку",))
+              assert len(rows)==29 and len({r["file"] for r in rows})==29
               receipt={"schema":"D07_UI_FRAGMENT_CAPTURE/1","site":os.environ["D07_CAPTURE_SITE"],"browser":"Firefox "+browser_version,"independentAcceptance":False,"fragments":rows}
               (root/"receipt.json").write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding="utf-8")
               with zipfile.ZipFile(root.parent/"d07-guide-captures.zip","w",compression=zipfile.ZIP_DEFLATED) as z:
                   for row in rows: z.write(root/row["file"],row["file"])
                   z.write(root/"receipt.json","receipt.json")
-              print("D07_UI_FRAGMENTS_CAPTURED=10")
+              print("D07_UI_FRAGMENTS_CAPTURED=29")
           except Exception:
               print("D07_UI_CAPTURE_FAILED_PHASE="+phase)
               raise SystemExit(1)
@@ -1103,7 +1173,7 @@ jobs:
         if: ${{ always() && steps.guidecapture.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d07-instruction-05-encrypted-fragments
+          name: d07-instructions-06-10-encrypted-fragments
           path: |
             ${{ runner.temp }}/d07-guide-encrypted/header.json
             ${{ runner.temp }}/d07-guide-encrypted/payload.bin
