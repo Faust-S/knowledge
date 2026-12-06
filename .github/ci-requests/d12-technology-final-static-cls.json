@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-technology-final-static-cls",
+  "prepared_sha": "17be651606e4cad8987f8a8c6c6d3a2c6316dc68",
+  "inputs": {
+    "site_sha": "feb0f0a11dd7db498c5abec1240183b97e9b8f24",
+    "profile": "technology-final-static-cls"
+  },
+  "reason": "Verify scoped E09 preload and tablet lead geometry after observed font-related CLS 0.145; repeat native tests, strict build, full readability and links, three runtime trials and 48 layout conditions including delayed fonts."
+}
