@@ -4,7 +4,7 @@ def read(path):
     with open(path,encoding="utf-8") as f:
         return json.load(f)
 steps={"lighting-design","spatial-design","scene-design","plan","stage-1","stage-2","stage-3","stage-4","stage-5","refine","critique","guided-refine","recritique"}
-codes={"missing_reply","json_unreadable","source_limit","context_or_envelope","plan_tasks","critique_coverage","critique_findings","critique_item_fields","critique_criterion","critique_status","critique_reason","critique_evidence_shape","critique_evidence_required","critique_evidence_id","critique_evidence_duplicate","critique_correction","layer_fields","layer_revision","layer_budget","command_fields","command_geometry","command_color","command_budget","object_geometry","perspective_geometry","expanded_budget","composite_palette","no_change","focus_violation","other"}
+codes={"missing_reply","json_unreadable","source_limit","context_or_envelope","plan_tasks","critique_coverage","critique_findings","critique_item_fields","critique_criterion","critique_status","critique_reason","critique_evidence_shape","critique_evidence_required","critique_evidence_id","critique_evidence_duplicate","critique_correction","layer_fields","layer_revision","layer_budget","command_fields","command_geometry","command_color","command_budget","object_geometry","perspective_geometry","expanded_budget","composite_palette","no_change","focus_violation","continuity_occlusion","other"}
 expected={"focus-correct":{"goal":"met","stage":"met","note":"uncertain"},"focus-missing":{"goal":"needs_work","stage":"needs_work","note":"uncertain"},"focus-spill":{"goal":"met","stage":"needs_work","note":"uncertain"}}
 counts={"focus-correct":(1,0),"focus-missing":(0,1),"focus-spill":(1,1)}
 def emit(label,data):
@@ -117,6 +117,9 @@ def validate_attempt_trace(rows,exchanges,retry_budget,passed,recovery_mode="no-
             previous=rows[i-1]
             assert previous["step"]==step and previous.get("retryIndex",0)==0
             permitted={"focus_violation"} if step=="refine" else allowed_recovery
+            # This advisory retry is already implemented by native HOP, only on late drawing stages.
+            if recovery_mode!="no-change" and step in {"stage-3","stage-4","stage-5"}:
+                permitted=permitted|{"continuity_occlusion"}
             assert previous["accepted"] is False and previous.get("rejectionCode") in permitted
             assert context==previous["contextId"]+"-retry-1"
             needs_simple=recovery_mode=="simplify" and previous.get("rejectionCode") in primitive_recovery_codes
