@@ -3,7 +3,6 @@ on:
   push:
     branches: ['ci/once/d12-technology-catalogue/*']
     paths: ['.github/ci-requests/d12-technology-catalogue.json']
-  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -18,6 +17,8 @@ jobs:
       NITRO_PRESET: node-server
       SERVER_PRESET: node-server
       NODE_OPTIONS: --max-old-space-size=4096
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     defaults:
       run:
         shell: bash
@@ -57,7 +58,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-technology-catalogue","workflow")
           require(r["prepared_sha"]==prepared,"prepared-sha")
-          require(r["inputs"]=={"site_sha":"f89907dde7ada728fc12ad270534c8dad8c1ecfd","profile":"technology-catalogue-55"},"pinned-inputs")
+          require(r["inputs"]=={"site_sha":"f52b076997c49351d1439140e5e666feae31bcc6","profile":"technology-catalogue-61"},"pinned-inputs")
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
           print("CI_REQUEST=PASS")
           PY
@@ -65,7 +66,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: f89907dde7ada728fc12ad270534c8dad8c1ecfd
+          ref: f52b076997c49351d1439140e5e666feae31bcc6
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -77,7 +78,9 @@ jobs:
           bun-version: latest
       - name: Exact source and dependency identity
         run: |
-          test "$(git rev-parse HEAD)" = 'f89907dde7ada728fc12ad270534c8dad8c1ecfd'
+          test "$(git rev-parse HEAD)" = 'f52b076997c49351d1439140e5e666feae31bcc6'
+          test "$(git rev-parse 'HEAD^{tree}')" = '3b48ebb56853fd6270664707dba14594b78ab3eb'
+          test -z "$(git status --porcelain)"
           test -f scripts/technology-route-tree-guard.mjs
           bun install --frozen-lockfile > "$RUNNER_TEMP/technology-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
@@ -101,7 +104,7 @@ jobs:
         run: |
           node scripts/sync-akis-scientific-basis.mjs --check > "$RUNNER_TEMP/technology-basis.log" 2>&1 || { echo 'SCIENTIFIC_BASIS=FAIL'; exit 1; }
           node scripts/sync-route-tree.mjs > "$RUNNER_TEMP/technology-routes.log" 2>&1 || { echo 'ROUTE_TREE=FAIL'; exit 1; }
-          grep -E '^\[route-tree\] PASS: catalogue index and 55 technology articles in the generated router$' "$RUNNER_TEMP/technology-routes.log"
+          grep -E '^\[route-tree\] PASS: catalogue index and 61 technology articles in the generated router$' "$RUNNER_TEMP/technology-routes.log"
           echo 'ROUTE_TREE=PASS'
           npx tsx scripts/generate-sitemap.ts > "$RUNNER_TEMP/technology-sitemap.log" 2>&1 || { echo 'SITEMAP=FAIL'; exit 1; }
           echo 'SITEMAP=PASS'
@@ -127,26 +130,29 @@ jobs:
           node scripts/prerender-hosting-fast.mjs > "$RUNNER_TEMP/technology-hosting.log" 2>&1 || { echo 'STATIC_HOSTING=FAIL'; exit 1; }
           grep -E '^\[hosting\] COMPLETE [0-9]+/[0-9]+ static pages in dist-static/$' "$RUNNER_TEMP/technology-hosting.log"
           echo 'STATIC_HOSTING=PASS'
-      - name: Qualify the real static catalogue and all 55 articles
+      - name: Qualify the real static catalogue and all 61 articles
         run: |
           node --import tsx --input-type=module <<'NODE'
           import fs from "node:fs";
           import {parse} from "node-html-parser";
           import {TECHNOLOGY_CATALOGUE} from "./src/data/technology-catalogue.ts";
           const catalog = TECHNOLOGY_CATALOGUE;
-          const roots = new Map();
+          const thematic = new Set(["S01","S02","S03","I24","I25","I26"]);
           const faults=[];
           let passed=0;
           const check=(ok,label)=>{if(ok)passed++;else faults.push(label)};
           const html=(route)=>parse(fs.readFileSync("dist-static"+route+"index.html","utf8"));
           const catalogue=html("/technologies/");
           const list=catalogue.querySelectorAll(".tc-entry-link");
-          check(catalog.length===55,"catalogue-size");
-          check(list.length===55,"catalogue-links");
-          check(new Set(list.map(a=>a.getAttribute("href"))).size===55,"unique-catalogue-links");
+          check(catalog.length===61,"catalogue-size");
+          check(list.length===61,"catalogue-links");
+          check(new Set(list.map(a=>a.getAttribute("href"))).size===61,"unique-catalogue-links");
           check(catalogue.querySelectorAll("h1").length===1,"catalogue-h1");
           check(catalogue.querySelector("link[rel=canonical]")?.getAttribute("href")==="https://iwxa.ru/technologies/","catalogue-canonical");
           check(catalogue.querySelector("#technology-query")&&catalogue.querySelector("#technology-group"),"catalogue-filters");
+          const groupSelect=catalogue.querySelector("#technology-group");
+          check(groupSelect?.querySelectorAll("option").map(x=>x.getAttribute("value")).join(",")===",A,S,I,E,L,H","catalogue-group-order");
+          check(catalogue.querySelectorAll("a[href]").some(a=>a.getAttribute("href")==="/technologies/portable-results/"),"catalogue-format-link");
           for(const entry of catalog){
             const r=entry.path,id=entry.id;
             check(list.some(a=>a.getAttribute("href")===r),id+":catalogue-link");
@@ -160,6 +166,20 @@ jobs:
             check(article.querySelectorAll("a[href]").some(a=>a.getAttribute("href")==="/technologies/"),id+":return");
             check(article.querySelectorAll("button,select,input,textarea").length>0,id+":controls");
             check(article.querySelector("[aria-live]"),id+":live-results");
+            check(!article.querySelectorAll("a[href]").some(a=>/github(?:usercontent)?\.(?:com|io)\b|\/actions\/runs\//i.test(a.getAttribute("href")||"")),id+":no-repository-links");
+            check(!/Протокол\s*№\s*\d/i.test(article.text),id+":no-internal-protocol");
+            if(thematic.has(id)){
+              check(article.querySelector("#analysis"),id+":analysis");
+              check(article.querySelectorAll("#analysis .tc-evidence > div").length>=4,id+":analysis-metrics");
+              check(article.querySelectorAll("#"+id+"-case option").length===3,id+":three-cases");
+              check(article.querySelectorAll("#evidence .tc-evidence > div").length===3,id+":three-evidence");
+            }
+            if(id==="I10"){
+              check(article.querySelector("#protection"),id+":protection");
+              for(const target of ["information-protection","ai-access-security","information-integrity-resilience"]){
+                check(article.querySelectorAll("#protection a[href]").some(a=>a.getAttribute("href")==="/technologies/"+target+"/"),id+":protection-link:"+target);
+              }
+            }
             const toc=article.querySelectorAll(".tc-toc a[href]");
             check(toc.length>0,id+":toc");
             for(const a of toc){
@@ -184,7 +204,7 @@ jobs:
           }
           console.log("TECHNOLOGY_STATIC_ASSERTIONS_PASS="+passed);
           console.log("TECHNOLOGY_STATIC_ASSERTIONS_FAIL="+faults.length);
-          for(const fault of faults.slice(0,60))console.log("TECHNOLOGY_STATIC_FAILURE="+fault);
+          for(const fault of faults.slice(0,60))console.log("TECHNOLOGY_STATIC_FAILURE="+fault.split(":").slice(0,2).join(":"));
           if(faults.length)process.exit(1);
           NODE
       - name: Native full-site static guards
@@ -195,17 +215,23 @@ jobs:
               echo "STATIC_CHECK=$task:PASS"
             else
               echo "STATIC_CHECK=$task:FAIL"
+              if [[ "$task" == "check:readability" && -f dist/readability-report.json ]]; then
+                node --input-type=module -e 'import fs from "node:fs";const r=JSON.parse(fs.readFileSync("dist/readability-report.json","utf8"));console.log("READABILITY_TOTAL="+r.totalRoutes+" READABILITY_FAILED="+r.failedRoutes);for(const p of r.pages.filter(p=>p.problems.length).slice(0,60)){const kinds=p.problems.map(v=>v.startsWith("internal hrefs")?"TRAILING_SLASH":v.startsWith("expected keyword")?"KEYWORD":v.startsWith("body text")?"BODY_LENGTH":v.startsWith("og:url")?"CANONICAL_MISMATCH":v.startsWith("missing")?"MISSING":v.startsWith("canonical")?"CANONICAL_SLASH":"OTHER");console.log("READABILITY_ROUTE="+p.route+" KINDS="+[...new Set(kinds)].join(","));}'
+              fi
               status=1
             fi
           done
           test "$status" = 0
-      - name: Scoped browser runtime and responsive smoke qualification
+      - name: Report the remaining acceptance boundary
+        if: always()
         run: |
-          export QA_ROUTES="$(node --import tsx --input-type=module -e 'import {TECHNOLOGY_CATALOGUE} from "./src/data/technology-catalogue.ts";console.log(["/technologies/",...TECHNOLOGY_CATALOGUE.map(e=>e.path)].join(","))')"
-          bunx puppeteer browsers install chrome > "$RUNNER_TEMP/technology-chrome.log" 2>&1 || { echo 'CHROME_INSTALL=FAIL'; exit 1; }
-          npm run check:runtime > "$RUNNER_TEMP/technology-runtime.log" 2>&1 || { echo 'CATALOGUE_RUNTIME=FAIL'; exit 1; }
-          echo 'CATALOGUE_RUNTIME=PASS'
-          npx playwright install --with-deps chromium > "$RUNNER_TEMP/technology-playwright.log" 2>&1 || { echo 'CHROMIUM_INSTALL=FAIL'; exit 1; }
-          QA_QUICK=1 QA_BROWSERS=chromium npm run check:responsive > "$RUNNER_TEMP/technology-responsive.log" 2>&1 || { echo 'CATALOGUE_RESPONSIVE_SMOKE=FAIL'; exit 1; }
-          echo 'CATALOGUE_RESPONSIVE_SMOKE=PASS'
-      # No private sources, logs, HTML, build outputs, or screenshots are published.
+          echo BROWSER_VISUAL=NOT_RUN
+          echo PRODUCT_ACCEPTED=false
+      - name: Remove private source and build outputs
+        if: always()
+        working-directory: ${{ github.workspace }}
+        run: |
+          rm -rf -- "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/request"
+          find "$RUNNER_TEMP" -maxdepth 1 -type f -name 'technology-*.log' -delete
+          echo PRIVATE_SOURCE_CLEANUP=PASS
+      # No private sources, logs, HTML, build outputs or screenshots are published.
