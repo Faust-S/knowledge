@@ -52,75 +52,71 @@ def capture():
     try:
         wait(lambda:req("/status").get("ready"))
         caps={"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"],"prefs":{"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","datareporting.healthreport.uploadEnabled":False}}}
-        session=req("/session",{"capabilities":{"alwaysMatch":caps}})
-        sid=session["sessionId"]
-        def call(p,d=None,method=None): return req("/session/"+sid+p,d,method)
-        def js(code,args=None): return call("/execute/sync",{"script":code,"args":args or []})
-        call("/window/rect",{"width":1440,"height":1080})
-        call("/url",{"url":BASE+"/projects/#club-goal-map"})
-        wait(lambda:js("return document.readyState==='complete' && !!document.querySelector('[data-club-goal-list]') && document.querySelector('[data-club-goal-list]').textContent.includes('Целей пока нет')"))
-        # Only fictitious inputs. Use the actual, untouched form and original save button.
-        values={
-            "title":"Найти подработку без воскресений",
-            "outcome":"Сравнить два предложения с учётом дороги и расходов.",
-            "problem":"Сохранить выходной для семьи.",
-            "nextStep":"Найти два предложения и записать условия.",
-            "successCriteria":"Сопоставлены чистый доход, время и график.",
-            "deadline":"2026-12-11",
-            "constraints":"Не менять основной график работы."
-        }
-        ok=js("""const f=document.querySelector('[data-club-goal-form]');
-            for(const [name,value] of Object.entries(arguments[0])){
-              const field=f.elements.namedItem(name); if(!field) return false;
-              field.value=value; field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));
-            }
-            return f.checkValidity();""",[values])
-        assert ok,"GUIDE_FORM_INVALID"
+        sid=req("/session",{"capabilities":{"alwaysMatch":caps}})["sessionId"]
+        def call(p,d=None,method=None):return req("/session/"+sid+p,d,method)
+        def js(code,args=None):return call("/execute/sync",{"script":code,"args":args or []})
+        def click(selector):
+            el=call("/element",{"using":"css selector","value":selector})["element-6066-11e4-a52e-4f735466cecf"]
+            call("/element/"+el+"/click",{})
+        def load(path):
+            call("/url",{"url":BASE+path})
+            wait(lambda:js("return document.readyState==='complete' && !!document.querySelector('.club-theme-setting select')"))
+        key="iwxa.t3.ui.club.theme.v1"
+        field=".club-theme-setting select"
+        def choose(value):
+            click(field+' option[value="'+value+'"]')
+            wait(lambda:js("return document.querySelector(arguments[0]).value===arguments[1] && localStorage.getItem(arguments[2])===arguments[1]",[field,value,key]))
+            assert js("return document.documentElement.getAttribute('data-club-theme')===arguments[0]",[None if value=="system" else value]),"GUIDE_THEME_NOT_APPLIED"
         images=[]
         def crop(name,selectors):
-            # Scroll the centre of the requested original DOM elements into view.
-            scroll="""const nodes=arguments[0].map(s=>document.querySelector(s));
-              if(nodes.some(n=>!n)) return null;
-              const rs=nodes.map(n=>n.getBoundingClientRect());
-              const top=Math.min(...rs.map(r=>r.top)),bottom=Math.max(...rs.map(r=>r.bottom));
-              window.scrollBy({top:(top+bottom)/2-innerHeight/2,behavior:'instant'});
-              return true;"""
-            assert js(scroll,[selectors]),"GUIDE_CAPTURE_TARGET_MISSING"
-            time.sleep(.35)
+            time.sleep(.3)
             box=js("""const nodes=arguments[0].map(s=>document.querySelector(s));
+              if(nodes.some(x=>!x||!x.getClientRects().length))return null;
               const r=nodes.map(n=>n.getBoundingClientRect());
               return {left:Math.min(...r.map(x=>x.left)),top:Math.min(...r.map(x=>x.top)),right:Math.max(...r.map(x=>x.right)),bottom:Math.max(...r.map(x=>x.bottom)),w:innerWidth,h:innerHeight};""",[selectors])
-            assert box and box["top"]>=0 and box["bottom"]<=box["h"] and box["left"]>=0 and box["right"]<=box["w"],"GUIDE_REGION_NOT_VISIBLE:"+name+":"+str(box)
+            assert box and box["top"]>=-1 and box["bottom"]<=box["h"]+1 and box["left"]>=-1 and box["right"]<=box["w"]+1,"GUIDE_REGION_NOT_VISIBLE:"+name+":"+str(box)
             raw=base64.b64decode(call("/screenshot"))
             im=Image.open(io.BytesIO(raw)).convert("RGB")
             sx,sy=im.width/box["w"],im.height/box["h"]
             coords=(max(0,int((box["left"]-10)*sx)),max(0,int((box["top"]-10)*sy)),min(im.width,int((box["right"]+10)*sx+.99)),min(im.height,int((box["bottom"]+10)*sy+.99)))
             fragment=im.crop(coords)
-            assert 250<=fragment.width<=900 and 90<=fragment.height<=900 and fragment.width<im.width and fragment.height<im.height,"GUIDE_REGION_NOT_FRAGMENT"
-            # Palette compression only; no overlay, redraw or fabricated UI.
+            assert 130<=fragment.width<=900 and 35<=fragment.height<=720 and fragment.width*fragment.height<im.width*im.height*.68,"GUIDE_REGION_NOT_FRAGMENT:"+name
             fragment=fragment.quantize(colors=128)
-            dest=io.BytesIO()
-            fragment.save(dest,format="PNG",optimize=True)
-            data=dest.getvalue()
+            dest=io.BytesIO();fragment.save(dest,format="PNG",optimize=True);data=dest.getvalue()
             assert len(data)<180000,"GUIDE_IMAGE_TOO_LARGE"
             images.append((name,fragment.width,fragment.height,data))
-        labels=lambda k:'[data-club-goal-form] label:has([name="'+k+'"])'
-        crop("goal-fields",[ "[data-club-goal-form] h3", labels("title"), labels("outcome"), labels("problem"), labels("nextStep") ])
-        crop("goal-criteria",[labels("successCriteria"),labels("deadline"),labels("constraints"),"[data-club-goal-form] > .form-actions","[data-club-goal-status]"])
-        # Native click and actual local Result readback, no artificial card insertion.
-        element=call("/element",{"using":"css selector","value":"[data-club-goal-save]"})
-        eid=element["element-6066-11e4-a52e-4f735466cecf"]
-        call("/element/"+eid+"/click",{})
-        wait(lambda:js("return Array.from(document.querySelectorAll('[data-club-goal-list] article.club-goal-card')).some(x=>x.textContent.includes(arguments[0]))",[values["title"]]))
-        assert js("""const s=JSON.parse(sessionStorage.getItem('ru.iwxa.club.session.v1')||'null'); const g=s?.objects?.filter(x=>x.objectId.startsWith('goal-')); return g?.length===1&&g[0].data.title===arguments[0]&&g[0].data.nextStep===arguments[1]&&!g[0].kernelSource;""",[values["title"],values["nextStep"]]),"GUIDE_REAL_SAVE_NOT_CONFIRMED"
-        # A new goal may produce a long card. Capture its heading and relevant
-        # summary paragraphs, not all surrounding controls.
-        crop("goal-record",["[data-club-goal-list] article.club-goal-card h4","[data-club-goal-list] article.club-goal-card > p:nth-of-type(1)","[data-club-goal-list] article.club-goal-card > p:nth-of-type(2)","[data-club-goal-list] article.club-goal-card > p:nth-of-type(3)","[data-club-goal-list] article.club-goal-card > p:nth-of-type(4)"])
+        call("/window/rect",{"width":1440,"height":1000})
+        load("/start/first-step/")
+        assert js("return document.querySelector(arguments[0]).value==='system' && !document.documentElement.hasAttribute('data-club-theme') && Array.from(document.querySelector(arguments[0]).options).map(o=>o.text).join('|')==='Системная|Светлая|Тёмная'",[field]),"GUIDE_THEME_CHOICES"
+        crop("desktop-theme",['.site-header .nav a[href="/publications/"]','.club-theme-setting','.site-header .nav a[href="/workspace/"]'])
+        before=js("return sessionStorage.getItem('ru.iwxa.club.session.v1')")
+        choose("dark")
+        assert js("return sessionStorage.getItem('ru.iwxa.club.session.v1')===arguments[0]",[before]),"GUIDE_THEME_CHANGED_RECORDS"
+        color_dark=js("return getComputedStyle(document.body).backgroundColor")
+        call("/refresh",{})
+        wait(lambda:js("return document.querySelector(arguments[0])?.value==='dark' && document.documentElement.getAttribute('data-club-theme')==='dark'",[field]))
+        load("/start/personal-overview/")
+        assert js("return document.querySelector(arguments[0]).value==='dark' && document.documentElement.getAttribute('data-club-theme')==='dark'",[field]),"GUIDE_THEME_NAV_PERSISTENCE"
+        call("/window/rect",{"width":390,"height":900})
+        wait(lambda:js("return innerWidth<=550&&getComputedStyle(document.querySelector('[data-nav-toggle]')).display!=='none'"))
+        assert js("return document.querySelector('[data-nav-toggle]').getAttribute('aria-expanded')==='false'")
+        click("[data-nav-toggle]")
+        wait(lambda:js("return document.querySelector('[data-nav-toggle]').getAttribute('aria-expanded')==='true' && document.querySelector('.nav').classList.contains('open')"))
+        crop("mobile-dark",["[data-nav-toggle]",".site-header .nav"])
+        before=js("return sessionStorage.getItem('ru.iwxa.club.session.v1')")
+        choose("light")
+        assert js("return getComputedStyle(document.body).backgroundColor")!=color_dark,"GUIDE_COLOR_UNCHANGED"
+        assert js("return sessionStorage.getItem('ru.iwxa.club.session.v1')===arguments[0]",[before]),"GUIDE_THEME_CHANGED_RECORDS"
+        crop("mobile-light",["[data-nav-toggle]",".site-header .nav"])
+        choose("system")
+        call("/refresh",{})
+        wait(lambda:js("return document.querySelector(arguments[0])?.value==='system' && !document.documentElement.hasAttribute('data-club-theme')",[field]))
         for name,w,h,data in images:
             enc=base64.b64encode(encrypt(data)).decode()
             print(f"GUIDE_META {name} {w} {h} {len(data)} {hashlib.sha256(data).hexdigest()} {len(enc)}",flush=True)
             for pos in range(0,len(enc),1600):
                 print(f"GUIDE_ENC {name} {pos//1600:05d} {enc[pos:pos+1600]}",flush=True)
+        print("GUIDE_THEME_CHANGE_RELOAD_NAV_MOBILE_NO_RECORD_WRITE=PASS",flush=True)
         print("GUIDE_CAPTURE_REAL_FIREFOX=PASS",flush=True)
     finally:
         if sid:

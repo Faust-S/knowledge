@@ -20,12 +20,12 @@ jobs:
           path: qualification
       - name: Verify one deliberate public request
         working-directory: qualification
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d02-club-guide-capture --profile club-guide-01-first-goal-20261206 --revision site=7cb1497c57543011358dcc494b25280bca7a291a
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d02-club-guide-capture --profile club-guide-02-appearance-20261206 --revision site=22fe6d7553dd6009e8e47bc2aa5b10bb66a7302d
       - name: Read exact private site without persisting credential
         uses: actions/checkout@v4
         with:
           repository: Faust-S/club.iwxa.ru
-          ref: 7cb1497c57543011358dcc494b25280bca7a291a
+          ref: 22fe6d7553dd6009e8e47bc2aa5b10bb66a7302d
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -35,6 +35,31 @@ jobs:
           command -v firefox
           command -v geckodriver
           python3 -c 'import PIL' || python3 -m pip install --quiet --disable-pip-version-check --break-system-packages Pillow
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Mount exact publication shell for the two guide capture routes
+        run: |
+          set -euo pipefail
+          (cd site && npm ci --ignore-scripts --no-audit --no-fund) > "$RUNNER_TEMP/guide-npm.log" 2>&1
+          node --input-type=module -e '
+            import {readFileSync,writeFileSync} from "node:fs";
+            import {mountOriginalControl} from "./site/scripts/assemble-club-t3-dist.mjs";
+            import {projectClubReadingShell,projectClubReadingPage} from "./site/scripts/club-publication-projection.mjs";
+            import {projectClubReadingStyles,projectClubReadingStylePage} from "./site/scripts/club-reading-styles.mjs";
+            const root="site/", nav=projectClubReadingShell(readFileSync(root+"assets/site.js","utf8"));
+            writeFileSync(root+"assets/club-reading-navigation.js",nav);
+            const css=projectClubReadingStyles(readFileSync(root+"assets/site.css","utf8"));
+            writeFileSync(root+"assets/club-reading-site.css",css.text);
+            for(const route of ["/start/first-step/","/start/personal-overview/"]){
+              const path=root+route.slice(1)+"index.html";
+              const original=readFileSync(path,"utf8");
+              const html=mountOriginalControl(projectClubReadingStylePage(projectClubReadingPage(route,original),css.roots));
+              if(!html.includes("data-club-theme-script")||!html.includes("/assets/club-reading-navigation.js"))throw Error("ORIGINAL_THEME_MOUNT");
+              writeFileSync(path,html);
+            }
+          ' > "$RUNNER_TEMP/guide-mount.log" 2>&1
+          echo GUIDE_ORIGINAL_PUBLICATION_SHELL=PASS
       - name: Capture only encrypted real element fragments
         env:
           GUIDE_PUBLIC_MODULUS: 'bb90311d008ca38dea5f4784be6152092c9934b58367a9df851a94672f415122aed385fc1bfc887f6f51cb909198306e9ea3ffd2b7d51f6d53bd8a50db20d2da6a668a703261a793c80f3e1f62227c2eb1ce4613fdcf70aa0a57ce2b6274fdb5ea7da46aa306d0cfe26fa103f8ee8c5edbad45cd88976aae1bb363bd9272a04e7d1f5f9368616c79ae831c5f10f240a0af78e7126793cd8e50b1a708f20afc8312e4a4dcc121e9b2819f7105af6144464f3186e88f5f72362f6c67345c41007ac6baf9939eef8ad865dba570d8efec6465657b150a5e24217d13ee3b909e7a0c5b81a2f310660f5ba7dfb91a26ebe7881cc1b068076f811498e9e821553c4557'
