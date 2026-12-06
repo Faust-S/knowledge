@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-technology-catalogue",
+  "prepared_sha": "9dce548b3e8e9a903b9dd4fa3f5920b0c792c0ad",
+  "inputs": {
+    "site_sha": "f52b076997c49351d1439140e5e666feae31bcc6",
+    "profile": "technology-catalogue-61"
+  },
+  "reason": "One production build and static qualification of all 61 technology articles, six new research sections, .iwxa protection, and full-site guards; browser acceptance remains separate."
+}
