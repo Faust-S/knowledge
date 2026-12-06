@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "948e7bd47025583e07269b25832499e7eceb74c7",
+  "profile": "hop-042-material-mask-revision-2026-12-06",
+  "revisions": {
+    "site": "520630107b7747b29d48de96e71a3afdb2ca8e31",
+    "subject": "7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
