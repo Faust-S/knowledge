@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "272b1634c4ec1a77bb4dd422bb2526b5a436b1f0",
+  "profile": "hop-042-lossless-layer-context-2026-12-06",
+  "revisions": {
+    "site": "72ca62992c9f3589f6898f0991e5b0cfb17ac81e",
+    "subject": "7c26f82f60d1502360112a1eb2c4b035168fa01e",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
