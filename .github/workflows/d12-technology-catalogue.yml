@@ -1,0 +1,185 @@
+name: D12 technology catalogue native static qualification
+on:
+  push:
+    branches: ['ci/once/d12-technology-catalogue/*']
+    paths: ['.github/ci-requests/d12-technology-catalogue.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: d12-technology-catalogue
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      LOVABLE_BUILD_TARGET: static
+      NITRO_PRESET: node-server
+      SERVER_PRESET: node-server
+      NODE_OPTIONS: --max-old-space-size=4096
+    defaults:
+      run:
+        shell: bash
+        working-directory: site
+    steps:
+      - name: Checkout isolated public request
+        if: github.event_name == 'push'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: request
+      - name: Verify one-time request before private checkout
+        if: github.event_name == 'push'
+        working-directory: request
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          def require(condition,label):
+              if not condition:
+                  raise SystemExit("CI_REQUEST_FAIL=" + label)
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          require(not any(event.get(k) for k in ("created","deleted","forced")),"fast-forward")
+          sha=os.environ["GITHUB_SHA"]
+          require(git("rev-parse","HEAD")==sha and event.get("after")==sha,"head")
+          parents=git("rev-list","--parents","-n","1","HEAD").split()
+          require(len(parents)==2,"one-parent")
+          prepared=parents[1]
+          require(event.get("before")==prepared,"event-parent")
+          require(os.environ["GITHUB_REF"]=="refs/heads/ci/once/d12-technology-catalogue/"+prepared,"isolated-branch")
+          path=".github/ci-requests/d12-technology-catalogue.json"
+          require(git("diff-tree","--no-commit-id","--name-status","-r","--no-renames","HEAD")=="A\t"+path,"only-request-added")
+          r=json.loads(Path(path).read_text())
+          require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
+          require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-technology-catalogue","workflow")
+          require(r["prepared_sha"]==prepared,"prepared-sha")
+          require(r["inputs"]=={"site_sha":"8d925b6069266d7a30d1d77080030825af7a0e5b","profile":"technology-catalogue-55"},"pinned-inputs")
+          require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
+          print("CI_REQUEST=PASS")
+          PY
+      - name: Checkout exact private site revision
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: 8d925b6069266d7a30d1d77080030825af7a0e5b
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Exact source and dependency identity
+        run: |
+          test "$(git rev-parse HEAD)" = '8d925b6069266d7a30d1d77080030825af7a0e5b'
+          test -f scripts/technology-route-tree-guard.mjs
+          bun install --frozen-lockfile > "$RUNNER_TEMP/technology-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
+          echo 'INSTALL=PASS'
+          echo 'SITE_IDENTITY=PASS'
+      - name: Native catalogue and navigation tests
+        run: |
+          status=0
+          for task in check:technologies check:site-navigation check:seo:title; do
+            log="$RUNNER_TEMP/technology-$task.log"
+            if npm run "$task" > "$log" 2>&1; then
+              echo "NATIVE_TEST=$task:PASS"
+            else
+              echo "NATIVE_TEST=$task:FAIL"
+              awk '/^not ok [0-9]+ / {print "FAILED_TEST_ORDINAL=" $3}' "$log"
+              status=1
+            fi
+            grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true
+          done
+          test "$status" = 0
+      - name: Generate route tree and compile production site
+        run: |
+          node scripts/sync-akis-scientific-basis.mjs --check > "$RUNNER_TEMP/technology-basis.log" 2>&1 || { echo 'SCIENTIFIC_BASIS=FAIL'; exit 1; }
+          node scripts/sync-route-tree.mjs > "$RUNNER_TEMP/technology-routes.log" 2>&1 || { echo 'ROUTE_TREE=FAIL'; exit 1; }
+          grep -E '^\[route-tree\] PASS: catalogue index and 55 technology articles in the generated router$' "$RUNNER_TEMP/technology-routes.log"
+          echo 'ROUTE_TREE=PASS'
+          npx tsx scripts/generate-sitemap.ts > "$RUNNER_TEMP/technology-sitemap.log" 2>&1 || { echo 'SITEMAP=FAIL'; exit 1; }
+          echo 'SITEMAP=PASS'
+          npx vite build > "$RUNNER_TEMP/technology-build.log" 2>&1 || { echo 'BUILD=FAIL'; exit 1; }
+          echo 'BUILD=PASS'
+          npx tsc --noEmit > "$RUNNER_TEMP/technology-types.log" 2>&1 || {
+            echo 'TYPECHECK=FAIL'
+            grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/technology-types.log" | sort | uniq -c || true
+            exit 1
+          }
+          echo 'TYPECHECK=PASS'
+          node scripts/prerender-hosting-fast.mjs > "$RUNNER_TEMP/technology-hosting.log" 2>&1 || { echo 'STATIC_HOSTING=FAIL'; exit 1; }
+          grep -E '^\[hosting\] COMPLETE [0-9]+/[0-9]+ static pages in dist-static/$' "$RUNNER_TEMP/technology-hosting.log"
+          echo 'STATIC_HOSTING=PASS'
+      - name: Qualify the real static catalogue and all 55 articles
+        run: |
+          node --import tsx --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import {parse} from "node-html-parser";
+          import {TECHNOLOGY_CATALOGUE} from "./src/data/technology-catalogue.ts";
+          const catalog = TECHNOLOGY_CATALOGUE;
+          const roots = new Map();
+          const faults=[];
+          let passed=0;
+          const check=(ok,label)=>{if(ok)passed++;else faults.push(label)};
+          const html=(route)=>parse(fs.readFileSync("dist-static"+route+"index.html","utf8"));
+          const catalogue=html("/technologies/");
+          const list=catalogue.querySelectorAll(".tc-entry-link");
+          check(catalog.length===55,"catalogue-size");
+          check(list.length===55,"catalogue-links");
+          check(new Set(list.map(a=>a.getAttribute("href"))).size===55,"unique-catalogue-links");
+          check(catalogue.querySelectorAll("h1").length===1,"catalogue-h1");
+          check(catalogue.querySelector("link[rel=canonical]")?.getAttribute("href")==="https://iwxa.ru/technologies/","catalogue-canonical");
+          check(catalogue.querySelector("#technology-query")&&catalogue.querySelector("#technology-group"),"catalogue-filters");
+          for(const entry of catalog){
+            const r=entry.path,id=entry.id;
+            check(list.some(a=>a.getAttribute("href")===r),id+":catalogue-link");
+            const root=html(r);
+            const article=root.querySelector("article.tc-article");
+            check(root.querySelectorAll("h1").length===1,id+":h1");
+            check(root.querySelector("link[rel=canonical]")?.getAttribute("href")==="https://iwxa.ru"+r,id+":canonical");
+            check(root.querySelectorAll('script[type="application/ld+json"]').some(s=>s.text.includes('"TechArticle"')),id+":article-schema");
+            check(article,id+":article");
+            if(!article)continue;
+            check(article.querySelectorAll("a[href]").some(a=>a.getAttribute("href")==="/technologies/"),id+":return");
+            check(article.querySelectorAll("button,select,input,textarea").length>0,id+":controls");
+            check(article.querySelector("[aria-live]"),id+":live-results");
+            const toc=article.querySelectorAll(".tc-toc a[href]");
+            check(toc.length>0,id+":toc");
+            for(const a of toc){
+              const href=a.getAttribute("href")||"";
+              check(href.startsWith("#")&&article.querySelector('[id="'+href.slice(1)+'"]'),id+":toc-target");
+            }
+          }
+          console.log("TECHNOLOGY_STATIC_ASSERTIONS_PASS="+passed);
+          console.log("TECHNOLOGY_STATIC_ASSERTIONS_FAIL="+faults.length);
+          for(const fault of faults.slice(0,60))console.log("TECHNOLOGY_STATIC_FAILURE="+fault);
+          if(faults.length)process.exit(1);
+          NODE
+      - name: Native full-site static guards
+        run: |
+          status=0
+          for task in check:routes check:links check:schema check:llms check:seo check:readability check:hosting-clean check:no-localhost check:htaccess; do
+            if npm run "$task" > "$RUNNER_TEMP/technology-static-check.log" 2>&1; then
+              echo "STATIC_CHECK=$task:PASS"
+            else
+              echo "STATIC_CHECK=$task:FAIL"
+              status=1
+            fi
+          done
+          test "$status" = 0
+      - name: Scoped browser runtime and responsive smoke qualification
+        run: |
+          export QA_ROUTES="$(node --import tsx --input-type=module -e 'import {TECHNOLOGY_CATALOGUE} from "./src/data/technology-catalogue.ts";console.log(["/technologies/",...TECHNOLOGY_CATALOGUE.map(e=>e.path)].join(","))')"
+          bunx puppeteer browsers install chrome > "$RUNNER_TEMP/technology-chrome.log" 2>&1 || { echo 'CHROME_INSTALL=FAIL'; exit 1; }
+          npm run check:runtime > "$RUNNER_TEMP/technology-runtime.log" 2>&1 || { echo 'CATALOGUE_RUNTIME=FAIL'; exit 1; }
+          echo 'CATALOGUE_RUNTIME=PASS'
+          npx playwright install --with-deps chromium > "$RUNNER_TEMP/technology-playwright.log" 2>&1 || { echo 'CHROMIUM_INSTALL=FAIL'; exit 1; }
+          QA_QUICK=1 QA_BROWSERS=chromium npm run check:responsive > "$RUNNER_TEMP/technology-responsive.log" 2>&1 || { echo 'CATALOGUE_RESPONSIVE_SMOKE=FAIL'; exit 1; }
+          echo 'CATALOGUE_RESPONSIVE_SMOKE=PASS'
+      # No private sources, logs, HTML, build outputs, or screenshots are published.
