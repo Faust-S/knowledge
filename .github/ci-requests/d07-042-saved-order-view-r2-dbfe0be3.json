@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 0.4.2 saved-order availability after minimal JSX syntax correction",
+  "site": "dbfe0be36470d93d7fdc396b3088e8469b7485af",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "cce3d88524b176151017d3fa2a9c092110b5a361",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "integrated-release-qualification",
+  "publish": false
+}
