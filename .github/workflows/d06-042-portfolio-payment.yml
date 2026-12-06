@@ -1,7 +1,7 @@
-name: d06-guides-13-20
+name: d06-guides-17-24
 on:
   push:
-    branches: ['ci/once/d06-guides-13-20/2026-12-06']
+    branches: ['ci/once/d06-guides-17-24/2026-12-06']
     paths: ['.github/workflows/d06-042-portfolio-payment.yml']
 permissions:
   contents: read
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      SITE: 6e23d686ee71f505803e36d6b306c05c37b37845
+      SITE: 7f103d009567ee5bea2b491f29b8c6e7211206b1
       DOMAIN: a07b0ba5669ecd6752310c85c039693e01de926f
       MODEL: b64524fc99804cfb850deeb165d9276888d87894
       FUNDING: 545c82532e3dc37d81d7a12f75fe21a760bbb83e
@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: 6e23d686ee71f505803e36d6b306c05c37b37845
+          ref: 7f103d009567ee5bea2b491f29b8c6e7211206b1
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
@@ -97,13 +97,13 @@ jobs:
           [[ "$("$executable" --version)" == *156.0.8078.4* ]]
           printf 'PLAYWRIGHT_CHROMIUM_EXECUTABLE=%s\nPUPPETEER_EXECUTABLE_PATH=%s\n' "$executable" "$executable" >> "$GITHUB_ENV"
           echo D06_042_PRERENDER_ENV=PASS
-      - name: Check all twelve registered guides and exact source types
+      - name: Check all eighteen registered guides and exact source types
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
-          node --experimental-strip-types --test tests/userGuides.test.mjs tests/publicCatalogRoute.test.mjs > "$RUNNER_TEMP/d06-guide-tests.private.log" 2>&1 || { echo D06_GUIDE_12_TESTS=FAIL; exit 1; }
-          echo D06_GUIDE_12_TESTS=PASS
+          node --experimental-strip-types --test tests/userGuides.test.mjs tests/publicCatalogRoute.test.mjs > "$RUNNER_TEMP/d06-guide-tests.private.log" 2>&1 || { echo D06_GUIDE_18_TESTS=FAIL; exit 1; }
+          echo D06_GUIDE_18_TESTS=PASS
       - name: Render original public website for instruction illustrations
         working-directory: private/site
         shell: bash
@@ -121,16 +121,16 @@ jobs:
           host="$RUNNER_TEMP/d06-guide-host"
           stage HOST npm run --silent t3:prepare-host -- "$GITHUB_WORKSPACE/original-core/packages/t3-core" "$host" "$zip" "$GITHUB_WORKSPACE/private/assistant" https://127.0.0.1:8443
           stage DIST node --experimental-strip-types scripts/build-d06-t3-local-site.mjs "$host" "$zip"
-      - name: Verify twelve published pages and capture eight independent guides
+      - name: Verify eighteen published pages and capture five independent guides
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
           export IWXA_T3_ORIGINAL_CORE="$GITHUB_WORKSPACE/original-core/packages/t3-core"
-          export D06_GUIDE_CAPTURE_DIR="$RUNNER_TEMP/d06-guide-13-20"
+          export D06_GUIDE_CAPTURE_DIR="$RUNNER_TEMP/d06-guide-17-24"
           code=0
-          node --experimental-strip-types scripts/capture-user-guides-13-20.mjs > "$RUNNER_TEMP/d06-guide-batch.private.log" 2>&1 || code=$?
-          grep -E '^D06_(BATCH_(IMAGE (1[3-9]|20) [0-9]{2}-[a-z-]+ [0-9]+ [0-9]+ [0-9]+ [a-f0-9]{40} [0-9]+|CHUNK (1[3-9]|20) [0-9]{2}-[a-z-]+ [0-9]+ [A-Za-z0-9+/=]+|GUIDE_(1[3-9]|20)=(PASS|FAIL)|FAILURE=(1[3-9]|20)/[A-Za-z0-9-]+|FAILURE_KIND=(1[3-9]|20)/(BOUNDS|OCCLUDED|TIMEOUT|ASSERTION)|FAILED=[0-9])|GUIDE_(CAPTURE=(1[3-9]|20)/[0-9]{2}-[a-z-]+|PUBLISHED=(0[1-9]|1[0-2])/(375|1280)/(light|dark)/PASS|PUBLICATION=(PASS|FAIL)))$' "$RUNNER_TEMP/d06-guide-batch.private.log" || true
+          node --experimental-strip-types scripts/capture-user-guides-17-24.mjs > "$RUNNER_TEMP/d06-guide-batch.private.log" 2>&1 || code=$?
+          grep -E '^D06_(BATCH_(IMAGE (1[78]|2[124]) [0-9]{2}-[a-z-]+ [0-9]+ [0-9]+ [0-9]+ [a-f0-9]{40} [0-9]+|CHUNK (1[78]|2[124]) [0-9]{2}-[a-z-]+ [0-9]+ [A-Za-z0-9+/=]+|GUIDE_(1[78]|2[124])=(PASS|FAIL)|FAILURE=(1[78]|2[124])/[A-Za-z0-9-]+|FAILURE_KIND=(1[78]|2[124])/(BOUNDS|OCCLUDED|TIMEOUT|ASSERTION)|FAILED=[0-9])|GUIDE_(CAPTURE=(1[78]|2[124])/[0-9]{2}-[a-z-]+|PUBLISHED=(0[1-9]|1[0-69]|20)/(375|1280)/(light|dark)/PASS|PUBLICATION=(PASS|FAIL)))$' "$RUNNER_TEMP/d06-guide-batch.private.log" || true
           echo "D06_GUIDE_BATCH_EXIT=$code" >> "$GITHUB_ENV"
       - name: Check source types and prepare restricted formatting corrections
         working-directory: private/site
@@ -163,14 +163,18 @@ jobs:
             "src/data/user-guide-offer-input-draft.ts",
             "src/data/user-guide-offer-review-draft.ts",
             "src/data/user-guide-offer-selection-draft.ts",
-            "scripts/capture-user-guides-13-20.mjs",
+            "src/data/user-guide-payment-schedule-draft.ts",
+            "src/data/user-guide-payment-actuals-draft.ts",
+            "src/data/user-guide-acquisition-calendar-draft.ts",
+            "src/data/user-guide-site-preparation-draft.ts",
+            "scripts/capture-user-guides-17-24.mjs",
             "src/data/user-guides.ts",
             "src/site-routes.ts",
             "tests/userGuides.test.mjs",
           ]
-          for name in ["account","offline","assistant","materials","acquisition","compare","startup","outcome","capacity","tco"]:
+          for name in ["account","offline","assistant","materials","acquisition","compare","startup","outcome","capacity","tco","kit","compatibility","completeness","kit-variants","offer-review","offer-selection"]:
               paths.append("src/data/user-guide-"+name+"-images.ts")
-          for name in ["personal-account","offline-mode","assistant","materials","acquisition-mode","compare-acquisition","startup-cost","required-outcome","capacity-quantity","total-cost-of-ownership"]:
+          for name in ["personal-account","offline-mode","assistant","materials","acquisition-mode","compare-acquisition","startup-cost","required-outcome","capacity-quantity","total-cost-of-ownership","create-kit","compatibility-check","completeness-check","compare-kits","check-offer","compare-offers"]:
               paths.append("src/routes/method."+name+".index.tsx")
           failed=False
           token=re.compile(r"[\w]+|[^\w\s]|\s+",re.UNICODE)
@@ -220,6 +224,6 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original-core" "$RUNNER_TEMP"/d06-042-*.private.* "$RUNNER_TEMP"/d06-guide-*.private.* "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-guide-host" "$RUNNER_TEMP/d06-guide-13-20" "$RUNNER_TEMP/d06-fixed-browser"
+          rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original-core" "$RUNNER_TEMP"/d06-042-*.private.* "$RUNNER_TEMP"/d06-guide-*.private.* "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-guide-host" "$RUNNER_TEMP/d06-guide-17-24" "$RUNNER_TEMP/d06-fixed-browser"
           echo D06_GUIDE_PRIVATE_UPLOADS=0
           echo D06_GUIDE_INDEPENDENT_ACCEPTANCE=NOT_RUN
