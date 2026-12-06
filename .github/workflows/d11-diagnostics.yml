@@ -1,4 +1,4 @@
-name: D11 0.4.2 guide 01 crop capture
+name: D11 0.4.2 guide 01 native PNG capture
 on:
   push:
     branches: ['ci/once/d11-diagnostics/**']
@@ -36,7 +36,7 @@ jobs:
           assert.equal(others.length,0);
           assert.equal(head,process.env.GITHUB_SHA);
           assert.equal(ref,"ci/once/d11-diagnostics/"+parent);
-          assert.deepEqual(request,{workflow:"d11-diagnostics",preparedSha:parent,site:"9297828946e0b7c45d4eae0d867939add5507671",subject:"794ee872bf8d2b3a67ae41f67469876f35e0d711",platformSource:"d055952b2fb56371dcf36559187d2afb9b70db89",platformArtifactId:15824762826,kernelArtifact:"iwxa-kernel-k036-security-20261204-qualified.1",profile:"D11_DOMAIN_0_4_2_GUIDE_01_SCREENSHOTS",reason:"Create five cropped public-interface illustrations from exact qualified site in isolated Firefox; no private sources, generated site, plaintext screenshots or credentials published; encrypted illustrations only."});
+          assert.deepEqual(request,{workflow:"d11-diagnostics",preparedSha:parent,site:"9297828946e0b7c45d4eae0d867939add5507671",subject:"794ee872bf8d2b3a67ae41f67469876f35e0d711",platformSource:"d055952b2fb56371dcf36559187d2afb9b70db89",platformArtifactId:15824762826,kernelArtifact:"iwxa-kernel-k036-security-20261204-qualified.1",profile:"D11_DOMAIN_0_4_2_GUIDE_01_SCREENSHOTS_PNG",reason:"Capture five actual interface fragments from the qualified site using native PNG screenshot output and encrypted transfer; no private code, generated site or plaintext screenshots published."});
           assert.equal(git("diff-tree","--no-commit-id","--name-status","-r","HEAD"),"A\t.github/ci-requests/d11-diagnostics.json");
           if(process.env.GITHUB_EVENT_NAME==="push"){
             assert.equal(event.created,false);assert.equal(event.deleted,false);assert.equal(event.forced,false);assert.equal(event.before,parent);assert.equal(event.after,head);
@@ -89,8 +89,7 @@ jobs:
         run: |
           set -euo pipefail
           export MOZ_HEADLESS=1
-          python -c 'from PIL import Image'
-          command -v firefox >/dev/null
+          command -v firefox >/dev/null || { echo D11_GUIDE_FIREFOX_UNAVAILABLE; exit 1; }
           node_modules/.bin/vite dev --host 127.0.0.1 --port 4187 --strictPort > "$RUNNER_TEMP/d11-guide-vite.log" 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
@@ -108,8 +107,7 @@ jobs:
           -----END PUBLIC KEY-----
           PEM
           cat > "$RUNNER_TEMP/d11-guide-capture.py" <<'PY'
-          import base64, hashlib, io, json, os, pathlib, shutil, subprocess, time, urllib.request, sys
-          from PIL import Image
+          import base64, hashlib, struct, json, os, pathlib, shutil, subprocess, time, urllib.request, sys
           from urllib.error import HTTPError
           base="http://127.0.0.1:4187"
           wd="http://127.0.0.1:4444"
@@ -142,7 +140,11 @@ jobs:
           ek="element-6066-11e4-a52e-4f735466cecf"
           def element(selector,closest=None):
               return wait(lambda: js("let e=document.querySelector(arguments[0]);return e?"+("e.closest(arguments[1])" if closest else "e")+":null;",[selector,closest]),"ELEMENT")[ek]
-          def click(selector): cmd("POST","/element/"+element(selector)+"/click",{})
+          def click(selector):
+              e=element(selector)
+              js("arguments[0].scrollIntoView({block:'center',inline:'nearest'});return true;",[{ek:e}])
+              time.sleep(.3)
+              cmd("POST","/element/"+e+"/click",{})
           captures=[]
           def capture(name,selector,closest=None,expected=""):
               e=element(selector,closest)
@@ -152,14 +154,12 @@ jobs:
               text=cmd("GET","/element/"+e+"/text")
               if expected and expected not in text: raise RuntimeError("D11_GUIDE_CAPTION_MISMATCH_"+name)
               data=base64.b64decode(cmd("GET","/element/"+e+"/screenshot"))
-              img=Image.open(io.BytesIO(data)).convert("RGB")
-              if not (60<=img.width<=1350 and 25<=img.height<=760): raise RuntimeError("D11_GUIDE_CROP_DIMENSIONS_"+name)
-              buf=io.BytesIO()
-              img.save(buf,format="PNG",optimize=True)
-              png=buf.getvalue()
-              if len(png)>110000: raise RuntimeError("D11_GUIDE_CROP_TOO_LARGE_"+name)
-              captures.append({"id":name,"width":img.width,"height":img.height,"sha256":hashlib.sha256(png).hexdigest(),"b64":base64.b64encode(png).decode()})
-              print("D11_GUIDE_CROP="+name+" "+str(img.width)+"x"+str(img.height)+" "+str(len(png)),flush=True)
+              if data[:8]!=b"\x89PNG\r\n\x1a\n" or data[12:16]!=b"IHDR": raise RuntimeError("D11_GUIDE_PNG_INVALID_"+name)
+              width,height=struct.unpack(">II",data[16:24])
+              if not (60<=width<=1350 and 25<=height<=760): raise RuntimeError("D11_GUIDE_CROP_DIMENSIONS_"+name)
+              if len(data)>160000: raise RuntimeError("D11_GUIDE_CROP_TOO_LARGE_"+name)
+              captures.append({"id":name,"width":width,"height":height,"sha256":hashlib.sha256(data).hexdigest(),"b64":base64.b64encode(data).decode()})
+              print("D11_GUIDE_CROP="+name+" "+str(width)+"x"+str(height)+" "+str(len(data)),flush=True)
           try:
               wait(lambda:call("GET","/status")["ready"],"DRIVER")
               result=call("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"],"prefs":{"layout.css.devPixelsPerPx":"1","intl.accept_languages":"ru-RU,ru","browser.shell.checkDefaultBrowser":False,"browser.startup.page":0}}}}})
@@ -170,7 +170,7 @@ jobs:
               capture("01-navigation",".d11-os-navigation-links",expected="Расчёты и инструменты")
               search=element('[data-testid="d11-task-search"]')
               cmd("POST","/element/"+search+"/value",{"text":"маршрут"})
-              wait(lambda:js("return document.querySelector('[data-testid=d11-task-search]')?.value==='маршрут'&&document.querySelector('[data-testid=d11-task-count]')?.textContent.includes('1 из');"),"SEARCH")
+              wait(lambda:js("return document.querySelector('[data-testid=d11-task-search]')?.value==='маршрут'&&document.querySelectorAll('[data-task-id]').length===1;"),"SEARCH")
               capture("02-search",'[data-testid="d11-task-search"]',"label","Поиск задачи")
               click('[data-task-id="delivery"]')
               wait(lambda:js("return document.querySelector('[data-task-id=delivery]')?.getAttribute('aria-pressed')==='true'&&!!document.querySelector('[data-testid=d11-task-primary-tool]');"),"SELECT")
@@ -203,6 +203,7 @@ jobs:
               log.close()
           PY
           if ! python "$RUNNER_TEMP/d11-guide-capture.py" > "$RUNNER_TEMP/d11-guide-output.log" 2>&1; then
+            grep -E '^D11_GUIDE_CROP=' "$RUNNER_TEMP/d11-guide-output.log" || true
             grep -oE 'D11_GUIDE_[A-Z_]+[A-Za-z0-9_-]*' "$RUNNER_TEMP/d11-guide-output.log" | sort -u || true
             echo D11_GUIDE_CAPTURE=FAIL
             exit 1
