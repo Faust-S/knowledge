@@ -1,4 +1,4 @@
-name: D11 0.4.2 warehouse to new order recovery
+name: D11 0.4.2 guide 01 crop capture
 on:
   push:
     branches: ['ci/once/d11-diagnostics/**']
@@ -36,7 +36,7 @@ jobs:
           assert.equal(others.length,0);
           assert.equal(head,process.env.GITHUB_SHA);
           assert.equal(ref,"ci/once/d11-diagnostics/"+parent);
-          assert.deepEqual(request,{workflow:"d11-diagnostics",preparedSha:parent,site:"9297828946e0b7c45d4eae0d867939add5507671",subject:"794ee872bf8d2b3a67ae41f67469876f35e0d711",platformSource:"d055952b2fb56371dcf36559187d2afb9b70db89",platformArtifactId:15824762826,kernelArtifact:"iwxa-kernel-k036-security-20261204-qualified.1",profile:"D11_DOMAIN_0_4_2_WAREHOUSE_ORDER_START_RECOVERY",reason:"Requalify the new independent order draft from exact saved warehouse results after restoring the original navigation tests and isolating the browser type graph from Host-only commands; no publication."});
+          assert.deepEqual(request,{workflow:"d11-diagnostics",preparedSha:parent,site:"9297828946e0b7c45d4eae0d867939add5507671",subject:"794ee872bf8d2b3a67ae41f67469876f35e0d711",platformSource:"d055952b2fb56371dcf36559187d2afb9b70db89",platformArtifactId:15824762826,kernelArtifact:"iwxa-kernel-k036-security-20261204-qualified.1",profile:"D11_DOMAIN_0_4_2_GUIDE_01_SCREENSHOTS",reason:"Create five cropped public-interface illustrations from exact qualified site in isolated Firefox; no private sources, generated site, plaintext screenshots or credentials published; encrypted illustrations only."});
           assert.equal(git("diff-tree","--no-commit-id","--name-status","-r","HEAD"),"A\t.github/ci-requests/d11-diagnostics.json");
           if(process.env.GITHUB_EVENT_NAME==="push"){
             assert.equal(event.created,false);assert.equal(event.deleted,false);assert.equal(event.forced,false);assert.equal(event.before,parent);assert.equal(event.after,head);
@@ -84,203 +84,133 @@ jobs:
           test -z "$(git status --porcelain --untracked-files=normal)"
           echo D11_COMMITTED_LOCK=PASS
           echo D11_NPM_CI=PASS
-      - name: Run addressable UX tests
-        if: always() && steps.install.outcome == 'success'
+      - name: Capture only instructional fragments in Firefox
         shell: bash
         run: |
-          set +e
-          node --experimental-strip-types --test tests/d11-working-stock-view.test.mjs tests/d11-cold-entry.test.mjs tests/d11-period-daily-entry.test.mjs tests/d11-work-area-presentation.test.mjs tests/d11-transport-work-view.test.mjs tests/d11-transfer-work-view.test.mjs tests/d11-period-observation-ui.test.mjs tests/d11-local-supply-ui.test.mjs tests/d11-economics-work-view.test.mjs tests/d11-network-draft-navigation.test.mjs tests/d11-warehouse-entry.test.mjs tests/d11-case009-short-period.test.mjs tests/d11-carrier-entry.test.mjs tests/d11-dashboard-projection.test.mjs tests/d11-delivery-entry.test.mjs tests/d11-delivery-terms.test.mjs tests/d11-delivery-contract.test.mjs tests/d11-depot-entry.test.mjs tests/d11-ux-navigation.test.mjs tests/d11-public-result-review.test.mjs tests/d11-network-entry.test.mjs tests/d11-case003-single-recipient.test.mjs tests/d11-case002-contract.test.mjs tests/d11-case003-contract.test.mjs tests/d11-case004-contract.test.mjs tests/d11-case003-resume.test.mjs tests/d11-yard-entry.test.mjs tests/d11-case005-contract.test.mjs tests/d11-pack-entry.test.mjs tests/d11-case006-contract.test.mjs tests/d11-t3-release-build.test.mjs tests/d11-container-entry.test.mjs tests/d11-case008-short-period.test.mjs tests/d11-case008-contract.test.mjs tests/d11-order-entry.test.mjs tests/d11-case010-optional-creditors.test.mjs tests/d11-case007-to-case010-no-hold.test.mjs tests/d11-carrier-unrestricted-lineage.test.mjs tests/d11-warehouse-order-start.test.mjs tests/d11-case010-contract.test.mjs tests/d11-calculation-scope.test.mjs tests/d11-handoff.test.mjs tests/d11-os-work-center.test.mjs tests/d11-stock-calculation-entry.test.mjs tests/d11-stock-resource-calculation.test.mjs tests/d11-case009-day-resources.test.mjs tests/d11-case009-contract.test.mjs tests/d11-case009-obligations.test.mjs tests/d11-public-practice.test.mjs tests/d11-theme-persistence.test.mjs tests/d11-legal-pages.test.mjs tests/d11-site-controls.test.mjs tests/d11-integrated-build.test.mjs tests/d11-os-navigation.test.mjs tests/d11-hosting-legal-release.test.mjs tests/d11-delivery-day-conditions.test.mjs tests/d11-supply-day-resources.test.mjs tests/d11-engineering-audit.test.mjs tests/d11-public-articles.test.mjs tests/d11-publication-hygiene.test.mjs tests/d11-glossary-loading.test.mjs tests/d11-glossary-calculations.test.mjs tests/d11-portfolio-editorial.test.mjs tests/d11-case007-contract.test.mjs tests/d11-execution-port.test.mjs tests/d11-dependency-audit.test.mjs > "$RUNNER_TEMP/ux-tests.txt" 2>&1
-          status=$?
-          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$RUNNER_TEMP/ux-tests.txt" || true
-          exit "$status"
-      - name: Run full site contract regression
-        if: always() && steps.install.outcome == 'success'
-        shell: bash
-        run: |
-          set +e
-          node --experimental-strip-types --test tests/d11-*.test.mjs > "$RUNNER_TEMP/regression.txt" 2>&1
-          status=$?
-          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$RUNNER_TEMP/regression.txt" || true
-          node --input-type=module -e 'import fs from "node:fs";for(const line of fs.readFileSync(process.argv[1],"utf8").split(/\r?\n/)){const f=line.match(/^\s*location:.*?([^/\\]+\.test\.mjs):(\d+):(\d+)/);if(f)console.log("REGRESSION_LOCATION="+f[1]+":"+f[2]+":"+f[3]);}' "$RUNNER_TEMP/regression.txt"
-          exit "$status"
-      - name: Parse changed React surfaces
-        if: always() && steps.install.outcome == 'success'
-        shell: bash
-        run: |
-          failed=0
-          for file in src/components/SiteLayout.tsx src/components/tools/ColdInputEditor.tsx src/components/tools/WarehouseInputEditor.tsx src/components/tools/OperationalInputFields.tsx src/components/tools/CarrierInputEditor.tsx src/components/tools/DeliveryInputEditor.tsx src/components/tools/DepotInputEditor.tsx src/components/tools/OperationalStockFields.tsx src/components/tools/NetworkInputEditor.tsx src/components/tools/YardInputEditor.tsx src/components/tools/PackInputEditor.tsx src/components/tools/ContainerInputEditor.tsx src/components/tools/OrderInputEditor.tsx src/components/tools/D11WarehouseOrderStartReview.tsx src/routes/tools.logistics-order-execution.tsx src/routes/tools.multimodal-container-control.tsx src/routes/tools.returnable-transport-packaging.tsx src/routes/tools.inbound-yard-crossdock.tsx src/routes/tools.distribution-network-expansion.tsx src/routes/tools.depot-maintenance-supply.tsx src/routes/tools.delivery-network-planner.tsx src/routes/tools.carrier-sla-invoices.tsx src/routes/tools.cold-chain-control.tsx src/routes/tools.warehouse-peak-shifts.tsx runtime/d11-module/D11WorkspaceCard.tsx runtime/d11-module/D11WorkCenter.tsx runtime/d11-module/operations/D11OperationsPanel.tsx runtime/d11-module/operations/D11OperationalPulse.tsx runtime/d11-module/operations/D11DispatchPanel.tsx runtime/d11-module/operations/D11DispatchDetails.tsx runtime/d11-module/operations/D11ExecutionPanel.tsx runtime/d11-module/operations/D11ExecutionEditor.tsx runtime/d11-module/operations/D11ExecutionDetails.tsx runtime/d11-module/operations/D11NetworkEconomicsCenter.tsx runtime/d11-module/operations/D11NetworkEconomicsDetails.tsx runtime/d11-module/operations/D11NetworkInvoiceCenter.tsx runtime/d11-module/operations/D11TransferInvoiceCenter.tsx runtime/d11-module/operations/D11ExternalServiceReconciliation.tsx runtime/d11-module/operations/D11NetworkCooperation.tsx runtime/d11-module/operations/D11NetworkActivityCenter.tsx runtime/d11-module/operations/D11NetworkCenter.tsx runtime/d11-module/operations/D11ObservationViewer.tsx runtime/d11-module/operations/D11PeriodObservationEditor.tsx runtime/d11-module/operations/D11ArchiveTransitionPanel.tsx tests/host-dom/d11-observation.dom.test.tsx; do
-            if node_modules/.bin/esbuild "$file" --format=esm --outfile="$RUNNER_TEMP/d11-parser.mjs" > "$RUNNER_TEMP/parser.txt" 2>&1; then
-              echo "PARSE_PASS=$(basename "$file")"
-            else
-              echo "PARSE_FAIL=$(basename "$file")"
-              failed=1
-            fi
-          done
-          exit "$failed"
-      - name: Site TypeScript
-        if: always() && steps.install.outcome == 'success'
-        shell: bash
-        run: |
-          set +e
-          node_modules/.bin/tsc --noEmit --pretty false > "$RUNNER_TEMP/typecheck.txt" 2>&1
-          status=$?
-          sed -nE 's/^([A-Za-z0-9_./-]+)\(([0-9]+),([0-9]+)\): error (TS[0-9]+):.*/TYPE_LOCATION=\1:\2:\3 \4/p' "$RUNNER_TEMP/typecheck.txt"
-          if [ "$status" = 0 ]; then echo D11_TYPECHECK=PASS; else echo D11_TYPECHECK=FAIL; fi
-          exit "$status"
-      - name: Site lint
-        if: always() && steps.install.outcome == 'success'
-        shell: bash
-        run: |
-          set +e
-          node_modules/.bin/eslint . --max-warnings=0 --format json > "$RUNNER_TEMP/lint.json" 2> "$RUNNER_TEMP/lint-errors.txt"
-          status=$?
-          node --input-type=module -e 'import fs from "node:fs";try{const rows=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));console.log("D11_LINT_ERRORS="+rows.reduce((n,r)=>n+r.errorCount,0));console.log("D11_LINT_WARNINGS="+rows.reduce((n,r)=>n+r.warningCount,0));for(const r of rows)for(const m of r.messages)if(m.severity===2)console.log("LINT_LOCATION="+r.filePath.split("/").slice(-3).join("/")+":"+m.line+":"+m.column+" "+(m.ruleId??"parser"));else if(m.severity===1&&/^(?:react-hooks\/exhaustive-deps|react-refresh\/only-export-components)$/.test(m.ruleId??"")&&/^[A-Za-z0-9_.$-]+$/.test(r.filePath.split("/").at(-1)))console.log("D11_LINT_WARNING_LOCATION="+r.filePath.split("/").at(-1)+":"+m.line+":"+m.column+" "+m.ruleId);}catch{console.log("D11_LINT_REPORT=UNAVAILABLE")}' "$RUNNER_TEMP/lint.json"
-          exit "$status"
-      - name: Dependency security and reachability diagnostics
-        if: always() && steps.install.outcome == 'success'
-        shell: bash
-        run: |
-          set -eu
-          failed=0
-          if npm run check:source > "$RUNNER_TEMP/d11-source-audit.log" 2>&1; then
-            grep -E '^D11_CODE_[A-Z_]+=[0-9]+$|^D11_CODE_DIRECT_PACKAGE_(USED|CANDIDATE)=(@[a-z0-9._-]+/)?[a-z0-9._-]+$' "$RUNNER_TEMP/d11-source-audit.log" || true
-            if ! grep -qx 'D11_CODE_QUERY_SOURCE_CONSUMERS=0' "$RUNNER_TEMP/d11-source-audit.log"; then
-              echo D11_QUERY_ISOLATION=FAIL
-              failed=1
-            else
-              echo D11_QUERY_ISOLATION=PASS
-            fi
-            echo D11_CHECK_SOURCE=PASS
-          else
-            echo D11_CHECK_SOURCE=FAIL
-            failed=1
+          set -euo pipefail
+          export MOZ_HEADLESS=1
+          python -c 'from PIL import Image'
+          command -v firefox >/dev/null
+          node_modules/.bin/vite dev --host 127.0.0.1 --port 4187 --strictPort > "$RUNNER_TEMP/d11-guide-vite.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do if curl -fsS --max-time 5 http://127.0.0.1:4187/tools/ -o /dev/null; then break; fi; sleep 1; done
+          curl -fsS --max-time 10 http://127.0.0.1:4187/tools/ -o /dev/null
+          cat > "$RUNNER_TEMP/d11-guide-public.pem" <<'PEM'
+          -----BEGIN PUBLIC KEY-----
+          MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqVxNnVSttX92m1o5+MAP
+          WdFpNs+MUQVMbIGi6jkb/1URYMt2xhUi4XcLHCmFMKXeUXE5OMIjNAI2Q/KntcZj
+          pUhgdRNOTgtmwEX7bvCRT2vV0Ad6h+1pjQnIAz2OaKXx9CZLdyD+LlLirP+dzTsT
+          o8BLV8OZIqq1r47HEWjbfbUlBR4KM4tbgNyk5AkY+EnLDS7OJ1UmwOnEjKPLsGha
+          ZHOMOaWVaYpNuo4LAbUBH52535qSpswTRBdN/1JQD8BVK7nxC30sygA+9+YVzGCP
+          qshhcZvkw5q9RdQ7MQxBnXfcKbYaGJtsK/TKw8mZiAC9prICGHmIrUp5PnBOgsbS
+          7wIDAQAB
+          -----END PUBLIC KEY-----
+          PEM
+          cat > "$RUNNER_TEMP/d11-guide-capture.py" <<'PY'
+          import base64, hashlib, io, json, os, pathlib, shutil, subprocess, time, urllib.request, sys
+          from PIL import Image
+          from urllib.error import HTTPError
+          base="http://127.0.0.1:4187"
+          wd="http://127.0.0.1:4444"
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          log=(root/"d11-guide-firefox.log").open("wb")
+          driver=shutil.which("geckodriver")
+          if not driver:
+              for name in ["/usr/local/share/gecko_driver/geckodriver","/usr/local/bin/geckodriver","/usr/bin/geckodriver"]:
+                  if os.path.isfile(name): driver=name; break
+          if not driver: raise RuntimeError("D11_GUIDE_GECKODRIVER_UNAVAILABLE")
+          proc=subprocess.Popen([driver,"--host","127.0.0.1","--port","4444"],stdout=log,stderr=log)
+          sid=None
+          def call(method,path,data=None):
+              body=None if data is None else json.dumps(data).encode()
+              req=urllib.request.Request(wd+path,data=body,method=method,headers={"Content-Type":"application/json"})
+              with urllib.request.urlopen(req,timeout=40) as response:
+                  out=json.load(response)
+              return out["value"]
+          def wait(fn,label,seconds=60):
+              deadline=time.monotonic()+seconds
+              while time.monotonic()<deadline:
+                  try:
+                      v=fn()
+                      if v: return v
+                  except Exception: pass
+                  time.sleep(.35)
+              raise RuntimeError("D11_GUIDE_WAIT_"+label)
+          def cmd(method,path,data=None): return call(method,"/session/"+sid+path,data)
+          def js(script,args=[]): return cmd("POST","/execute/sync",{"script":script,"args":args})
+          ek="element-6066-11e4-a52e-4f735466cecf"
+          def element(selector,closest=None):
+              return wait(lambda: js("let e=document.querySelector(arguments[0]);return e?"+("e.closest(arguments[1])" if closest else "e")+":null;",[selector,closest]),"ELEMENT")[ek]
+          def click(selector): cmd("POST","/element/"+element(selector)+"/click",{})
+          captures=[]
+          def capture(name,selector,closest=None,expected=""):
+              e=element(selector,closest)
+              js("arguments[0].scrollIntoView({block:'center',inline:'nearest'});return true;",[{ek:e}])
+              wait(lambda:js("return document.fonts.status==='loaded';"),"FONTS")
+              time.sleep(.35)
+              text=cmd("GET","/element/"+e+"/text")
+              if expected and expected not in text: raise RuntimeError("D11_GUIDE_CAPTION_MISMATCH_"+name)
+              data=base64.b64decode(cmd("GET","/element/"+e+"/screenshot"))
+              img=Image.open(io.BytesIO(data)).convert("RGB")
+              if not (60<=img.width<=1350 and 25<=img.height<=760): raise RuntimeError("D11_GUIDE_CROP_DIMENSIONS_"+name)
+              buf=io.BytesIO()
+              img.save(buf,format="PNG",optimize=True)
+              png=buf.getvalue()
+              if len(png)>110000: raise RuntimeError("D11_GUIDE_CROP_TOO_LARGE_"+name)
+              captures.append({"id":name,"width":img.width,"height":img.height,"sha256":hashlib.sha256(png).hexdigest(),"b64":base64.b64encode(png).decode()})
+              print("D11_GUIDE_CROP="+name+" "+str(img.width)+"x"+str(img.height)+" "+str(len(png)),flush=True)
+          try:
+              wait(lambda:call("GET","/status")["ready"],"DRIVER")
+              result=call("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"],"prefs":{"layout.css.devPixelsPerPx":"1","intl.accept_languages":"ru-RU,ru","browser.shell.checkDefaultBrowser":False,"browser.startup.page":0}}}}})
+              sid=result["sessionId"]
+              cmd("POST","/window/rect",{"width":1440,"height":1000,"x":0,"y":0})
+              cmd("POST","/url",{"url":base+"/tools/"})
+              wait(lambda:js("return document.readyState==='complete'&&!!document.querySelector('[data-testid=d11-task-search]');"),"TOOLS")
+              capture("01-navigation",".d11-os-navigation-links",expected="Расчёты и инструменты")
+              search=element('[data-testid="d11-task-search"]')
+              cmd("POST","/element/"+search+"/value",{"text":"маршрут"})
+              wait(lambda:js("return document.querySelector('[data-testid=d11-task-search]')?.value==='маршрут'&&document.querySelector('[data-testid=d11-task-count]')?.textContent.includes('1 из');"),"SEARCH")
+              capture("02-search",'[data-testid="d11-task-search"]',"label","Поиск задачи")
+              click('[data-task-id="delivery"]')
+              wait(lambda:js("return document.querySelector('[data-task-id=delivery]')?.getAttribute('aria-pressed')==='true'&&!!document.querySelector('[data-testid=d11-task-primary-tool]');"),"SELECT")
+              capture("03-task",'[data-task-id="delivery"]',expected="Рассчитать доставку и затраты на транспорт")
+              capture("04-recommendation",'[data-testid="d11-task-primary-tool"]',expected="Открыть инструмент")
+              click('[data-testid="d11-task-primary-tool"]')
+              wait(lambda:js("return location.pathname.includes('/tools/delivery-network-planner')&&!!document.querySelector('[data-testid=d11-delivery-start-own]');"),"START")
+              capture("05-own-data",'[data-testid="d11-delivery-start"]',"section","Ввести свои данные")
+              if len(captures)!=5: raise RuntimeError("D11_GUIDE_CAPTURE_COUNT")
+              payload=json.dumps({"format":"D11_GUIDE_CAPTURE/1","revision":"9297828946e0b7c45d4eae0d867939add5507671","browser":"Firefox","viewport":[1440,1000],"images":captures},separators=(",",":"),ensure_ascii=True).encode()
+              key=os.urandom(32)
+              iv=b"\0"*8+os.urandom(8)
+              pub=root/"d11-guide-public.pem"
+              wrapped=subprocess.run(["openssl","pkeyutl","-encrypt","-pubin","-inkey",str(pub),"-pkeyopt","rsa_padding_mode:pkcs1"],input=key+iv,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True).stdout
+              cipher=subprocess.run(["openssl","enc","-chacha20","-K",key.hex(),"-iv",iv.hex()],input=payload,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True).stdout
+              coded=base64.b64encode(cipher).decode()
+              print("D11_GUIDE_WRAPPED="+base64.b64encode(wrapped).decode(),flush=True)
+              print("D11_GUIDE_PAYLOAD_SHA256="+hashlib.sha256(payload).hexdigest(),flush=True)
+              chunks=[coded[i:i+3000] for i in range(0,len(coded),3000)]
+              for i,chunk in enumerate(chunks): print("D11_GUIDE_CIPHER="+str(i)+":"+chunk,flush=True)
+              print("D11_GUIDE_CIPHER_CHUNKS="+str(len(chunks)),flush=True)
+              print("D11_GUIDE_CAPTURE=PASS 5/5",flush=True)
+          finally:
+              if sid:
+                  try: cmd("DELETE","")
+                  except Exception: pass
+              proc.terminate()
+              try: proc.wait(timeout=5)
+              except Exception: proc.kill()
+              log.close()
+          PY
+          if ! python "$RUNNER_TEMP/d11-guide-capture.py" > "$RUNNER_TEMP/d11-guide-output.log" 2>&1; then
+            grep -oE 'D11_GUIDE_[A-Z_]+[A-Za-z0-9_-]*' "$RUNNER_TEMP/d11-guide-output.log" | sort -u || true
+            echo D11_GUIDE_CAPTURE=FAIL
+            exit 1
           fi
-          npm audit --omit=dev --json > "$RUNNER_TEMP/d11-audit.json" 2>/dev/null || true
-          node scripts/d11-npm-audit-summary.mjs "$RUNNER_TEMP/d11-audit.json" || failed=1
-          npm audit --json > "$RUNNER_TEMP/d11-audit-all.json" 2>/dev/null || true
-          full_status=0
-          node scripts/d11-npm-audit-summary.mjs "$RUNNER_TEMP/d11-audit-all.json" > "$RUNNER_TEMP/d11-audit-all-summary.log" || full_status=$?
-          sed -nE 's/^D11_(DEPENDENCIES_(INFO|LOW|MODERATE|HIGH|CRITICAL|TOTAL)|DEPENDENCY_AUDIT|DEPENDENCY_REDACTED|DEPENDENCY_VULNERABILITY)=/D11_FULL_\1=/p' "$RUNNER_TEMP/d11-audit-all-summary.log"
-          if [ "$full_status" -ne 0 ]; then failed=1; fi
-          if ! node --input-type=module -e 'import fs from "node:fs";const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.error||x.metadata?.vulnerabilities?.total!==0)process.exit(1)' "$RUNNER_TEMP/d11-audit-all.json"; then failed=1; fi
-          rm -f "$RUNNER_TEMP/d11-audit.json" "$RUNNER_TEMP/d11-source-audit.log" "$RUNNER_TEMP/d11-audit-all.json" "$RUNNER_TEMP/d11-audit-all-summary.log"
-          exit "$failed"
-      # No private sources, test logs, generated site, or credentials are published.
-
-  original-host:
-    needs: diagnose
-    name: Original T3 0.4.1 Host and one dist
-    runs-on: ubuntu-latest
-    timeout-minutes: 80
-    env:
-      PUPPETEER_SKIP_DOWNLOAD: '1'
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/knowledge
-          ref: d055952b2fb56371dcf36559187d2afb9b70db89
-          path: t3
-          persist-credentials: false
-      - name: Verify and download original public platform
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -eu
-          test "$(git -C t3 rev-parse HEAD)" = d055952b2fb56371dcf36559187d2afb9b70db89
-          test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 1c6172775013095b2b8c3a0197c48c029533c02a
-          gh api repos/Faust-S/knowledge/actions/runs/47304096596 --jq .conclusion | grep -qx success
-          gh api repos/Faust-S/knowledge/actions/artifacts/15824762826 > "$RUNNER_TEMP/d11-release.json"
-          node -e 'const a=require(process.argv[1]);if(a.id!==15824762826||a.expired||a.name!=="iwxa-t3-041-stable-release-ready"||a.workflow_run?.id!==47304096596||a.digest!=="sha256:b9ce7d7f2147a882b243288f55c549eac49744c421e5f19b27cc8070c2db03d9")process.exit(1)' "$RUNNER_TEMP/d11-release.json"
-          curl --fail --silent --show-error --location --header "Authorization: Bearer $GH_TOKEN" --header "Accept: application/vnd.github+json" "https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/15824762826/zip" --output "$RUNNER_TEMP/d11-platform-owner.zip"
-          printf '%s  %s\n' b9ce7d7f2147a882b243288f55c549eac49744c421e5f19b27cc8070c2db03d9 "$RUNNER_TEMP/d11-platform-owner.zip" | sha256sum --check --status
-          unzip -p "$RUNNER_TEMP/d11-platform-owner.zip" platform-inputs.zip > "$RUNNER_TEMP/platform-inputs.zip"
-          printf '%s  %s\n' 26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172 "$RUNNER_TEMP/platform-inputs.zip" | sha256sum --check --status
-          echo D11_T3_PUBLIC_PLATFORM=PASS
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/advice-logistics.ru
-          ref: 9297828946e0b7c45d4eae0d867939add5507671
-          token: ${{ secrets.DOMEN }}
-          path: site
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/T3
-          ref: c9d83058f0b84f150379038819f3db7c680ce537
-          token: ${{ secrets.DOMEN }}
-          path: assistant
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.16.0'
-      - name: Prepare original Host and execute staged React DOM tests
-        working-directory: site
-        env:
-          IWXA_D11_ARCHIVE_DOM_QUALIFICATION: '1'
-        shell: bash
-        run: |
-          set -eu
-          test "$(git rev-parse HEAD)" = "9297828946e0b7c45d4eae0d867939add5507671"
-          test "$(git -C ../assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
-          export IWXA_D11_T3_PLATFORM_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip"
-          export IWXA_D11_T3_PREPARED_HOST="$RUNNER_TEMP/d11-t3-prepared-host"
-          if ! npm ci --no-audit --no-fund > "$RUNNER_TEMP/d11-host-install.log" 2>&1; then echo D11_HOST_DEPENDENCIES=FAIL; exit 1; fi
-          printf '%s  %s\n' a07dfc537ce7064170a72594a4a9243fb60f47cfd3fc2b673ac686b4e4912b04 package-lock.json | sha256sum --check --status
-          test -z "$(git status --porcelain --untracked-files=normal)"
-          echo D11_COMMITTED_LOCK=PASS
-          if ! npm run verify:t3:inputs -- "$IWXA_D11_T3_PLATFORM_ARCHIVE" > "$RUNNER_TEMP/d11-host-inputs.log" 2>&1; then echo D11_HOST_PLATFORM_INPUTS=FAIL; exit 1; fi
-          echo D11_HOST_PLATFORM_INPUTS=PASS
-          status=0
-          npm run prepare:t3:host -- "$GITHUB_WORKSPACE/t3/packages/t3-core" "$IWXA_D11_T3_PREPARED_HOST" "$IWXA_D11_T3_PLATFORM_ARCHIVE" "$GITHUB_WORKSPACE/assistant/browser-local-inference/domain-assistant" > "$RUNNER_TEMP/d11-host-build.log" 2>&1 || status=$?
-          grep -E '^D11_ARCHIVE_DOM=7/7 PASS$|^D11_T3_HOST_DOM_DIAGNOSTIC=[A-Z0-9_]+$|^D11_T3_HOST_STAGE_FAILED=[A-Z0-9_]+$' "$RUNNER_TEMP/d11-host-build.log" || true
-          if [ "$status" -ne 0 ]; then
-            grep -oE 'D11_T3_HOST_(SKILL_PROJECTION|ASSISTANT_SOURCE_IDENTITY|ASSISTANT_SOURCE_PATH|ASSISTANT_SOURCE_BLOB|ASSISTANT_PROJECT_ROUTE|ASSISTANT_SHARED_ENGINE|ASSISTANT_ENTRY|SITE_CHECKOUT_DIRTY|ORIGINAL_SOURCE_IDENTITY|SUBJECT_SOURCE_BLOB|SUBJECT_SOURCE_IDENTITY|OUTPUT_ISOLATION|CORE_VERSION|RUN_VIA_NPM|SITE_INPUTS_CHANGED)' "$RUNNER_TEMP/d11-host-build.log" | sort -u || true
-            echo D11_ORIGINAL_HOST=FAIL
-            exit "$status"
-          fi
-          grep -qx 'D11_ARCHIVE_DOM=7/7 PASS' "$RUNNER_TEMP/d11-host-build.log"
-          npm run verify:t3:host -- "$IWXA_D11_T3_PREPARED_HOST" > "$RUNNER_TEMP/d11-host-verify.log" 2>&1
-          echo D11_ORIGINAL_HOST=PASS
-          printf 'IWXA_D11_T3_PLATFORM_ARCHIVE=%s\nIWXA_D11_T3_PREPARED_HOST=%s\n' "$IWXA_D11_T3_PLATFORM_ARCHIVE" "$IWXA_D11_T3_PREPARED_HOST" >> "$GITHUB_ENV"
-      - name: Assemble ordinary product distribution without publishing it
-        working-directory: site
-        shell: bash
-        run: |
-          set -eu
-          status=0
-          npm run build:hosting > "$RUNNER_TEMP/d11-dist-build.log" 2>&1 || status=$?
-          grep -E '^D11_T3_ONE_DIST=PASS version=0\.4\.1 offline=[0-9]+$|^D11_PUBLICATION_(BASELINE|FINAL)=PASS files=[0-9]+( comments_removed=[0-9]+)? bytes=[0-9]+$' "$RUNNER_TEMP/d11-dist-build.log" || true
-          if [ "$status" -ne 0 ]; then
-            node --input-type=module -e 'import fs from "node:fs";const s=fs.readFileSync(process.argv[1],"utf8");const codes=[...new Set(s.match(/\b(?:D11_(?:T3|PUBLICATION|CASE|ARTICLE|ROUTE|PRERENDER|SSR|SITE|BUILD|ASSET|HYDRATION)[A-Z0-9_]*|ERR_[A-Z0-9_]+|ENOENT|EACCES|EPERM|ENAMETOOLONG|ENOMEM|EPIPE|TS[0-9]{4})\b/g)||[])];for(const code of codes.slice(0,40))console.log("D11_DIST_CODE="+code);for(const pattern of [["VITE_TRANSFORM",/transforming\.\.\./],["VITE_BUNDLE",/rendering chunks/],["VITE_DONE",/built in [\d.]+s/],["SSR",/ssr-prerender\.mjs/],["ASSEMBLY",/assemble-d11-t3-dist\.mjs/],["BASELINE",/D11_PUBLICATION_BASELINE=PASS/],["SYNTAX",/SyntaxError/],["ROLLUP",/RollupError/],["MODULE_RESOLUTION",/Could not resolve|Cannot find module/],["CHILD_PROCESS",/Command failed/]])if(pattern[1].test(s))console.log("D11_DIST_STAGE="+pattern[0]);' "$RUNNER_TEMP/d11-dist-build.log"
-            echo D11_PRODUCT_DIST=FAIL
-            exit "$status"
-          fi
-          grep -q '^D11_T3_ONE_DIST=PASS version=0\.4\.1' "$RUNNER_TEMP/d11-dist-build.log"
-          grep -Fx 'D11_HOSTING_STATIC_CHECK=PASS; engineering check only, not a legal approval or deployment' "$RUNNER_TEMP/d11-dist-build.log"
-          for p in workspace/index.html workspace/exchange/index.html workspace/lifecycle/index.html t3-domain-mode.mjs t3-sw.js t3-app-manifest.json t3-offline-manifest.json _iwxa/runtime/0.3.6/runtime.js; do test -f "dist/$p"; done
-          test ! -e dist/_iwxa/diagnostics
-          echo D11_PRODUCT_DIST=PASS
-      - name: Engineering inventory and static release qualification
-        working-directory: site
-        shell: bash
-        env:
-          D11_STATIC_SAFE_DIAGNOSTICS: '1'
-        run: |
-          set -eu
-          failed=0
-          for check in seo routes htaccess assets external-assets no-localhost readability load; do
-            status=0
-            npm run "check:$check" > "$RUNNER_TEMP/d11-check-$check.log" 2>&1 || status=$?
-            grep -E '^D11_(SEO_DEFECT|ROUTE_INTEGRITY|LOAD_|STATIC_MISSING_ASSET|STATIC_LOCAL_REFERENCE)[A-Z_]*=' "$RUNNER_TEMP/d11-check-$check.log" || true
-            code=$(printf '%s' "$check" | tr '[:lower:]-' '[:upper:]_')
-            if [ "$status" -eq 0 ]; then echo "D11_CHECK_${code}=PASS"; else echo "D11_CHECK_${code}=FAIL"; failed=1; fi
-          done
-          exit "$failed"
-      - name: Remove private inputs and diagnostics
+          grep -E '^D11_GUIDE_(CROP=|WRAPPED=|PAYLOAD_SHA256=|CIPHER=|CIPHER_CHUNKS=|CAPTURE=)' "$RUNNER_TEMP/d11-guide-output.log"
+      - name: Remove private checkout and local screenshots
         if: always()
         shell: bash
         run: |
-          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t3" "$RUNNER_TEMP"/d11-* "$RUNNER_TEMP/platform-inputs.zip"
-      # No private sources, test logs, generated site, screenshots or artifacts are published.
-
+          rm -rf "$GITHUB_WORKSPACE"/* "$RUNNER_TEMP"/d11-guide-*
+      # Only ciphertext and aggregate crop dimensions are emitted. No images, user data, private code or generated website are published.
