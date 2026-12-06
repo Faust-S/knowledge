@@ -2,9 +2,9 @@ name: D03 ArtBazy cabinet regression only
 on:
   push:
     branches:
-      - 'ci/once/d03-artbazy-cabinet-regression/fb40914ea357805cbd0491d3a6d7dea87e620286'
+      - 'ci/once/d03-artbazy-cabinet-regression/b4a82a0690bc86c89d82bbb60aa7b437bb8ae55e'
     paths:
-      - '.github/ci-requests/d03-artbazy-cabinet-regression-final.json'
+      - '.github/ci-requests/d03-artbazy-cabinet-lifecycle-regression.json'
 permissions:
   contents: read
 jobs:
@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 7
     env:
-      SITE_PIN: fb40914ea357805cbd0491d3a6d7dea87e620286
-      SITE_TREE: 6a2414f2189351af622d244747b4a73f18742793
+      SITE_PIN: b4a82a0690bc86c89d82bbb60aa7b437bb8ae55e
+      SITE_TREE: db151449cfe8582914060f6d30ed4e2a7d36f2ff
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,17 +31,17 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD^)" = "$EXPECTED_BEFORE"
-          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d03-artbazy-cabinet-regression-final.json')"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d03-artbazy-cabinet-lifecycle-regression.json')"
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
-          const q=JSON.parse(readFileSync('.github/ci-requests/d03-artbazy-cabinet-regression-final.json','utf8')),e=process.env;
-          if(q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='cabinet-regression-only'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-regression/fb40914ea357805cbd0491d3a6d7dea87e620286')process.exit(1);
+          const q=JSON.parse(readFileSync('.github/ci-requests/d03-artbazy-cabinet-lifecycle-regression.json','utf8')),e=process.env;
+          if(q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='cabinet-regression-only'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-regression/b4a82a0690bc86c89d82bbb60aa7b437bb8ae55e')process.exit(1);
           console.log('ONE_TIME_REQUEST=PASS');
           JS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: fb40914ea357805cbd0491d3a6d7dea87e620286
+          ref: b4a82a0690bc86c89d82bbb60aa7b437bb8ae55e
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
