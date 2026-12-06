@@ -85,30 +85,54 @@ jobs:
           set -euo pipefail
           code=0
           node --input-type=module > "$RUNNER_TEMP/d06-042-gpu.private.log" 2>&1 <<'JS' || code=$?
-          import { chromium } from "@playwright/test";
-          import { probeWebGpu } from "./tests/t3/t3-webgpu-probe.mjs";
           import { appendFileSync } from "node:fs";
-          let browser;
+          import { createServer } from "node:http";
+          let browser,server,phase="IMPORTS";
           try {
+            const { chromium }=await import("@playwright/test");
+            const { probeWebGpu }=await import("./tests/t3/t3-webgpu-probe.mjs");
+            console.log("D06_042_GPU_IMPORTS=PASS");
+            phase="LAUNCH";
             browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,args:["--enable-unsafe-webgpu"]});
-            const page=await browser.newPage();
-            await page.goto("http://localhost:1").catch(()=>{});
-            // Use a secure-context localhost page; do not request any model files.
-            const {createServer}=await import("node:http");
-            const server=createServer((req,res)=>{res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end("<html><body>GPU preflight</body></html>")});
+            console.log("D06_042_GPU_LAUNCH=PASS");
+            phase="PAGE";
+            const page=await browser.newPage({ignoreHTTPSErrors:false});
+            console.log("D06_042_GPU_PAGE=PASS");
+            phase="SERVER";
+            server=createServer((req,res)=>{res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end("<html><body>GPU preflight</body></html>")});
             await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",resolve)});
-            try {
-              await page.goto("http://127.0.0.1:"+server.address().port);
-              const r=await probeWebGpu(page);
-              const ready=r.adapter==="nonfallback-reported" && r.supported && r.compute;
-              console.log("D06_042_GPU_ADAPTER="+r.adapter);
-              console.log("D06_042_GPU_REASON="+r.reason);
-              console.log("D06_042_HARDWARE="+(ready?"PASS":"BLOCKED"));
-              appendFileSync(process.env.GITHUB_OUTPUT,"ready="+ready+"\n");
-            } finally {server.closeAllConnections();await new Promise(resolve=>server.close(resolve))}
-          } finally {await browser?.close()}
+            console.log("D06_042_GPU_SERVER=PASS");
+            phase="NAVIGATE";
+            await page.goto("http://127.0.0.1:"+server.address().port);
+            console.log("D06_042_GPU_NAVIGATE=PASS");
+            phase="PROBE";
+            const r=await probeWebGpu(page);
+            const ready=r.adapter==="nonfallback-reported" && r.supported && r.compute;
+            console.log("D06_042_GPU_ADAPTER="+r.adapter);
+            console.log("D06_042_GPU_REASON="+r.reason);
+            console.log("D06_042_HARDWARE="+(ready?"PASS":"BLOCKED"));
+            phase="OUTPUT";
+            appendFileSync(process.env.GITHUB_OUTPUT,"ready="+ready+"\n");
+          } catch(error) {
+            console.log("D06_042_GPU_FAILURE_PHASE="+phase);
+            const message=String(error?.message??"");
+            const kinds=[
+              [/ERR_MODULE_NOT_FOUND|Cannot find (?:module|package)/i,"MODULE_MISSING"],
+              [/Target page, context or browser has been closed|browser has been closed/i,"BROWSER_CLOSED"],
+              [/Executable doesn't exist|executablePath|ENOENT/i,"EXECUTABLE"],
+              [/missing dependencies|error while loading shared libraries|cannot open shared object/i,"DEPENDENCIES"],
+              [/Timeout|timed out/i,"TIMEOUT"],
+              [/ERR_|net::/i,"NAVIGATION"],
+              [/sandbox/i,"SANDBOX"],
+            ];
+            console.log("D06_042_GPU_FAILURE_CLASS="+(kinds.find(([p])=>p.test(message))?.[1]??"OTHER"));
+            process.exitCode=1;
+          } finally {
+            if(browser)await browser.close().catch(()=>{});
+            if(server){server.closeAllConnections();await new Promise(resolve=>server.close(resolve))}
+          }
           JS
-          grep -E '^D06_042_GPU_ADAPTER=(nonfallback-reported|software|unavailable|compute-failed|unknown)$|^D06_042_GPU_REASON=(API_UNAVAILABLE|ADAPTER_UNAVAILABLE|READBACK|VALUE_MISMATCH|COMPUTE_ERROR|PROBE_TIMEOUT|PROBE_ERROR)$|^D06_042_HARDWARE=(PASS|BLOCKED)$' "$RUNNER_TEMP/d06-042-gpu.private.log" || true
+          grep -E '^D06_042_GPU_(IMPORTS|LAUNCH|PAGE|SERVER|NAVIGATE)=PASS$|^D06_042_GPU_FAILURE_PHASE=(IMPORTS|LAUNCH|PAGE|SERVER|NAVIGATE|PROBE|OUTPUT)$|^D06_042_GPU_FAILURE_CLASS=(MODULE_MISSING|BROWSER_CLOSED|EXECUTABLE|DEPENDENCIES|TIMEOUT|NAVIGATION|SANDBOX|OTHER)$|^D06_042_GPU_ADAPTER=(nonfallback-reported|software|unavailable|compute-failed|unknown)$|^D06_042_GPU_REASON=(API_UNAVAILABLE|ADAPTER_UNAVAILABLE|READBACK|VALUE_MISMATCH|COMPUTE_ERROR|PROBE_TIMEOUT|PROBE_ERROR)$|^D06_042_HARDWARE=(PASS|BLOCKED)$' "$RUNNER_TEMP/d06-042-gpu.private.log" || true
           if [ "$code" -ne 0 ]; then
             echo D06_042_GPU_PREFLIGHT=FAIL
             exit "$code"
