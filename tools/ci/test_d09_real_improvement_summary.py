@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from d09_real_improvement_summary import check_pair, geometry_summary, GEOMETRY_KEYS
+from d09_real_improvement_summary import check_pair, geometry_summary, GEOMETRY_KEYS, report_failure_location
 
 A, B, G = "a"*64, "b"*64, "c"*64
 
@@ -60,6 +60,19 @@ class GeometryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             geometry_summary({}, safe)
         self.assertIsNone(geometry_summary({}, {"step":"plan","replyVerified":True,"structure":{"operationCount":None}}))
+
+class DiagnosticLocationTests(unittest.TestCase):
+    def test_location_is_public_and_contains_no_exception_or_report_text(self):
+        try:
+            geometry_summary({}, {"step":"stage-1","replyVerified":True,"structure":{"operationCount":3}})
+        except ValueError as error:
+            self.assertRegex(report_failure_location(error),r"^IMPROVEMENT:[0-9]+$")
+        else:
+            self.fail("Missing expected rejection")
+        try:
+            raise RuntimeError("PRIVATE_TEST_SENTINEL")
+        except RuntimeError as error:
+            self.assertEqual(report_failure_location(error),"UNKNOWN")
 
 if __name__ == "__main__":
     unittest.main()
