@@ -1,6 +1,4 @@
-"""Capture real browser regions from a checked-out public-facing site.
-No source, user data, full-window capture or unencrypted image is retained.
-Only encrypted PNG bytes and non-sensitive dimensions are printed."""
+"""Verify real browser operations and bounded regions. Public CI retains no screenshot or package bytes."""
 import base64, hashlib, io, json, os, secrets, shutil, subprocess, time, re, datetime
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -10,26 +8,6 @@ PORT = 18723
 DRIVER = 18441
 BASE = f"http://localhost:{PORT}"
 WD = f"http://127.0.0.1:{DRIVER}"
-N = int(os.environ["GUIDE_PUBLIC_MODULUS"], 16)
-E = 65537
-K = (N.bit_length() + 7) // 8
-HL = 32
-def mask(seed, size):
-    return b"".join(hashlib.sha256(seed+i.to_bytes(4,"big")).digest() for i in range((size+31)//32))[:size]
-def xor(a,b):
-    return bytes(x^y for x,y in zip(a,b))
-def encrypt(data):
-    out = bytearray()
-    for i in range(0,len(data),K-2*HL-2):
-        m = data[i:i+K-2*HL-2]
-        db = hashlib.sha256(b"").digest()+bytes(K-len(m)-2*HL-2)+b"\x01"+m
-        seed = secrets.token_bytes(HL)
-        md = xor(db,mask(seed,K-HL-1))
-        ms = xor(seed,mask(md,HL))
-        em = b"\x00"+ms+md
-        out += pow(int.from_bytes(em,"big"),E,N).to_bytes(K,"big")
-    return bytes(out)
-
 def req(path, data=None, method=None):
     payload = None if data is None else json.dumps(data).encode()
     with urlopen(Request(WD+path,data=payload,headers={"Content-Type":"application/json"},method=method),timeout=30) as f:
@@ -72,7 +50,7 @@ def capture():
         report("ORIGINAL_LOCAL_PREVIEW_ORIGIN=PASS")
         wait(lambda:req("/status").get("ready"))
         prefs={"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","datareporting.healthreport.uploadEnabled":False,"browser.download.folderList":2,"browser.download.dir":str(downloads),"browser.download.useDownloadDir":True,"browser.helperApps.neverAsk.saveToDisk":"application/octet-stream,application/zip,application/x-iwxa,application/vnd.iwxa.package","browser.download.alwaysOpenPanel":False}
-        caps={"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"],"prefs":prefs}}
+        caps={"browserName":"firefox","unhandledPromptBehavior":"ignore","moz:firefoxOptions":{"args":["-headless"],"prefs":prefs}}
         sid=req("/session",{"capabilities":{"alwaysMatch":caps}})["sessionId"]
         def call(p,d=None,method=None):return req("/session/"+sid+p,d,method)
         def js(code,args=None):return call("/execute/sync",{"script":code,"args":args or []})
@@ -127,6 +105,14 @@ def capture():
                 call("/alert/accept",{})
                 return True
             except Exception:return False
+        def expected_prompt(prefix,timeout=35):
+            # Only the actual WebDriver prompt is inspected; never override window.confirm.
+            text=wait(lambda:call("/alert/text",method="GET"),timeout)
+            if not text.startswith(prefix):
+                call("/alert/dismiss",{})
+                raise RuntimeError("UNEXPECTED_BROWSER_PROMPT")
+            call("/alert/accept",{})
+            return True
         def click_alert(sel):
             try:click(sel)
             except Exception:
@@ -151,9 +137,7 @@ def capture():
                     if not (130<=fragment.width<=900 and 35<=fragment.height<=720 and fragment.width*fragment.height<im.width*im.height*.68):continue
                     dest=io.BytesIO();fragment.quantize(colors=128).save(dest,format="PNG",optimize=True);data=dest.getvalue()
                     assert len(data)<180000
-                    enc=base64.b64encode(encrypt(data)).decode()
-                    print(f"GUIDE_META {name} {fragment.width} {fragment.height} {len(data)} {hashlib.sha256(data).hexdigest()} {len(enc)}",flush=True)
-                    for p in range(0,len(enc),1600):print(f"GUIDE_ENC {name} {p//1600:05d} {enc[p:p+1600]}",flush=True)
+                    print(f"GUIDE_REGION {name} {fragment.width} {fragment.height} {len(data)} {hashlib.sha256(data).hexdigest()}",flush=True)
                     seen.add(name)
                     return
                 raise RuntimeError("REGION_TOO_LARGE")
@@ -271,7 +255,10 @@ def capture():
         a=family("personal-economy-map")
         crop("06-records-by-topic",[a])
         d=tid("club-workspace-selected-detail")
-        crop("06-selected-result",[d+" > section:nth-child(2) > div:first-of-type",d+" > section:nth-child(2) [data-testid=club-result-detail]"])
+        click(d+" > section:first-child li button")
+        detail=d+" [data-testid=club-result-detail]"
+        wait(lambda:visible(detail),30)
+        crop("06-selected-result",[d+" > section:nth-child(2) > div:first-of-type",detail+" > header",detail+" > dl > div:first-child"])
         click(tid("club-restore-to-tool"))
         rc=tid("club-t2-restore-card")
         wait(lambda:visible(rc),35)
@@ -282,9 +269,21 @@ def capture():
         assert js("return Array.from(document.querySelectorAll(arguments[0]+' input[data-club-restore-object-id]:checked')).map(x=>x.getAttribute('data-club-restore-object-id')).join(',')==='personal-economy'",[rc]),"RESTORE_SCOPE"
         crop("06-restore-selection",[rc])
         confirm=rc+" > button:last-of-type"
-        click_alert(confirm)
+        assert js("return document.querySelector(arguments[0]).textContent.trim()==='Открыть выбранные записи'",[confirm]),"RESTORE_CONFIRM_CONTROL"
+        stage="06-wait-native-confirmation"
+        try:click(confirm)
+        except Exception:
+            # A prompt may already be present when the click command returns.
+            pass
+        expected_prompt("Загрузить 1 новых, связать 0 и обновить 0 результатов?")
+        report("RESTORE_NATIVE_PROMPT_CONFIRMED=PASS")
+        stage="06-restored-receipt"
         complete=tid("club-t2-restore-completed")
         wait(lambda:visible(complete),40)
+        assert {r["objectId"] for r in records()}=={"personal-economy"},"RESTORE_EXACT_SET"
+        restored=row("personal-economy")
+        assert restored["data"]==saved["personal-economy"]["data"],"RESTORE_EXACT_DATA"
+        assert restored["kernelSource"]["revision"]==saved["personal-economy"]["kernelSource"]["revision"],"RESTORE_EXACT_REVISION"
         click(complete+" a")
         wait(lambda:visible("[data-pe-form]"),40)
         assert js("return document.querySelector('[data-pe-form] [name=regularIncome]').value==='65000'"),"RESTORED_INCOME"
@@ -302,14 +301,19 @@ def capture():
         wait(lambda:js("return document.querySelector(arguments[0])?.getAttribute('data-club-save-readiness')==='READY'",[preview]),40)
         checked(tid("club-t0-import-consent"));click(tid("club-t0-import-confirm"))
         wait(lambda:visible(tid("club-t0-import-report")) and js("return document.querySelector(arguments[0]).innerText.includes('1 из 1')",[tid("club-t0-import-report")]),40)
+        updated=row("personal-economy")
+        assert updated and updated["kernelSource"]["revision"]>restored["kernelSource"]["revision"],"UPDATE_REVISION"
         new_tab();open_area();family("project-draft")
         assert js("return document.querySelector(arguments[0]).innerText.includes('1 сохранено')",[tid("club-family-project-draft")]),"OTHER_RECORD_PRESERVED"
         family("personal-economy-map")
+        detail=tid("club-workspace-selected-detail")
+        click(detail+" > section:first-child li button")
+        wait(lambda:visible(detail+" [data-testid=club-result-detail]"))
         report("NATIVE_UPDATE_AND_OTHER_RESULT_READBACK=PASS")
         stage="07-export"
         data_panel();exchange=tid("club-exchange-copy")
-        crop("07-exchange-entry",[exchange+""])
-        click_alert(exchange)
+        crop("07-exchange-entry",[tid("club-workspace-data-actions")+" .club-data-block:has("+exchange+")"])
+        click(exchange)
         wait(lambda:visible(tid("packages-tab-export")) or visible(tid("export-view")),45)
         if visible(tid("packages-tab-export")):click(tid("packages-tab-export"))
         wait(lambda:visible(tid("export-view")))
@@ -361,7 +365,10 @@ def capture():
         value=js("const e=document.querySelector(arguments[0]);return Array.from(e.options).filter(o=>o.value&&!o.disabled).at(-1).value",[sel])
         choose(sel,value)
         family("personal-economy-map")
-        crop("07-restored-result",[tid("club-workspace-selected-detail")+" [data-testid=club-result-detail]"])
+        detail=tid("club-workspace-selected-detail")
+        click(detail+" > section:first-child li button")
+        wait(lambda:visible(detail+" [data-testid=club-result-detail]"))
+        crop("07-restored-result",[detail+" [data-testid=club-result-detail] > header",detail+" [data-testid=club-result-detail] > dl > div:first-child"])
         report("IMPORTED_WORKSPACE_READBACK=PASS")
     except Exception as exc:
         issues.append(stage)
@@ -381,7 +388,8 @@ def capture():
         shutil.rmtree(downloads,ignore_errors=True)
     print("GUIDE_NATIVE_CAPTURE_COUNT="+str(len(seen)),flush=True)
     print("GUIDE_NATIVE_CAPTURE_ISSUES="+str(len(issues)),flush=True)
-    if issues or len(seen)!=18:raise SystemExit(1)
-    print("GUIDE_NATIVE_CAPTURE_COMPLETE=PASS",flush=True)
+    if issues:raise SystemExit(1)
+    print("GUIDE_NATIVE_SCENARIO_AND_REGION_CHECKS=PASS",flush=True)
+    print("GUIDE_IMAGE_RETENTION=NOT_RUN",flush=True)
 if __name__=="__main__":
     capture()

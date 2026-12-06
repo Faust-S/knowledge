@@ -35,7 +35,7 @@ jobs:
           set -euo pipefail
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-native-guide-capture \
-            --profile club-042-native-guides-04-07-loopback-20261207 \
+            --profile club-042-native-guides-04-07-confirmation-20261207 \
             --revision site=40540ab393d2832e446c5bec532634f0da3a1320 \
             --revision subject=9412922cc42adfa64ce0784125c344d95d4a82b4 \
             --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 \
@@ -222,9 +222,7 @@ jobs:
           grep -E '^CLUB_LINK_AUDIT=PASS \{"pages":[0-9]+,"localRefs":[0-9]+,"anchors":[0-9]+,"exampleLinks":[0-9]+,"hostLinks":[0-9]+,"externalRefs":[0-9]+,"externalTargets":[0-9]+\}$' "$RUNNER_TEMP/private-final-links.log"
           echo D02_T3_FINAL_LINKS=PASS
           echo D02_T3_FINAL_ARCHIVE_GATE=PASS
-      - name: Capture native cabinet, saved results and real exchange with Firefox
-        env:
-          GUIDE_PUBLIC_MODULUS: 'e3397a23f506fae499d71c502d95893ba22516d2c1273ff8e0918f5f9e9f152e2f378550f32ae22939a3e60209520b816614bc7b87d860819df500beb07b8379d55877806674cd2a5bf45fda3c69688824a7a335d31f8154026da8c0e7383e31995576a1cbc348580c1d7b3741383a2943290db9febc3426afd657d5db1b6f072b3fd00df3af258fe49b51b160d586fdc284a2f524f5511bb67c1f0205f1150ab252f72c060adf713ec4ccc6b7b4a594cd4b5aea373b7a0514f86c1f71d55e558c76668988e1f4b7ee079573cf25c7a14ccbb2f093bb4ae36701e4d41fbe015ef1fc67274bafedc26c0f3a46a50cb10d993b7fa990dd491be391528f2b9d67e3'
+      - name: Verify native cabinet, saved results and real exchange with Firefox without retaining images
         run: |
           set -euo pipefail
           command -v firefox
