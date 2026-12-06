@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 create order instruction, verify 27 genuine illustrations and capture actual saved order workflow",
+  "site": "e0d7b320639dd3cac2f18452e5a3b46d14372dd4",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "00ae1911b732ddac36c8d456808cb811f3979f27",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "integrated-release-qualification",
+  "publish": false,
+  "capture": "encrypted-element-screenshots-only"
+}
