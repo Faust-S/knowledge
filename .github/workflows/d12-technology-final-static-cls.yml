@@ -57,7 +57,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-technology-final-static-cls","workflow")
           require(r["prepared_sha"]==prepared,"prepared-sha")
-          require(r["inputs"]=={"site_sha":"ed469afdb040c64ac0af56389036a6cb29fea323","profile":"technology-final-static-cls"},"pinned-inputs")
+          require(r["inputs"]=={"site_sha":"e204e9daa48e3e21f4e5831e99c5914ba90139c9","profile":"technology-final-static-cls"},"pinned-inputs")
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
           print("CI_REQUEST=PASS")
           PY
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: ed469afdb040c64ac0af56389036a6cb29fea323
+          ref: e204e9daa48e3e21f4e5831e99c5914ba90139c9
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -78,7 +78,7 @@ jobs:
       - name: Rebuild the previously type-qualified exact revision
         id: site_build
         run: |
-          test "$(git rev-parse HEAD)" = 'ed469afdb040c64ac0af56389036a6cb29fea323'
+          test "$(git rev-parse HEAD)" = 'e204e9daa48e3e21f4e5831e99c5914ba90139c9'
           bun install --frozen-lockfile > "$RUNNER_TEMP/technology-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           node scripts/sync-akis-scientific-basis.mjs --check > "$RUNNER_TEMP/technology-basis.log" 2>&1 || { echo 'SCIENTIFIC_BASIS=FAIL'; exit 1; }
           node scripts/sync-route-tree.mjs > "$RUNNER_TEMP/technology-routes.log" 2>&1 || { echo 'ROUTE_TREE=FAIL'; exit 1; }
@@ -168,7 +168,12 @@ jobs:
           for(const issue of report.issues){
             const kind=/^[a-z0-9_.-]{1,60}$/i.test(issue.kind)?issue.kind:"other";
             const m=kind==="layout_shift"?/^(light|dark): (\d+(?:\.\d+)?)$/.exec(issue.message):null;
-            console.log("NATIVE_RUNTIME_FINDING="+round+":"+kind+(m?":"+m[1]+":"+Number(m[2]):""));
+            const msg=String(issue.message??"");
+            const stageMatch=kind==="nav_error"?/^\[(light|dark):([^\]]{1,180})\]/.exec(msg):null;
+            const stages=new Set(["open-home-for-theme","direct-route","reload-route","client-home","history-back","history-forward","mobile-and-keyboard"]);
+            const stage=stageMatch?(stageMatch[2].startsWith("client-navigation-to-")?"client-navigation":stages.has(stageMatch[2])?stageMatch[2]:"other"):"unknown";
+            const reason=/timeout|waiting failed|exceeded/i.test(msg)?"timeout":/missing client link/i.test(msg)?"missing-client-link":/navigation/i.test(msg)?"navigation":"other";
+            console.log("NATIVE_RUNTIME_FINDING="+round+":"+kind+(m?":"+m[1]+":"+Number(m[2]):kind==="nav_error"?":"+(stageMatch?.[1]??"unknown")+":"+stage+":"+reason:""));
           }
           NODE
             if [ "$result" != "0" ]; then status=1; fi
@@ -299,6 +304,9 @@ jobs:
           console.log("RESPONSIVE_CHECKS="+r.checks);
           console.log("RESPONSIVE_ERRORS="+r.errors);
           console.log("RESPONSIVE_WARNINGS="+r.warnings);
+          const targetWarnings=r.findings.filter(x=>x.severity==="warning"&&["body_text_small","body_line_height_tight"].includes(x.type));
+          console.log("CATALOGUE_TYPOGRAPHY_WARNINGS="+targetWarnings.length);
+          if(targetWarnings.length)process.exitCode=1;
           console.log("RESPONSIVE_FULL_MATRIX="+r.fullMatrix);
           const counts=new Map();
           for(const x of r.findings){
