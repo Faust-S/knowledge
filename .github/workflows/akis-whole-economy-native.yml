@@ -1,4 +1,4 @@
-name: AKIS institutional information market consolidation qualification
+name: AKIS institutional information collection diagnostics and qualification
 on:
   push:
     branches: ['ci/once/akis-whole-economy-native/*']
@@ -187,10 +187,33 @@ jobs:
           if len(tests)!=75:raise SystemExit(1)
           tests=[p for p in tests if p.name in ('test_whole_economy_addressed_information_purchase.py','test_whole_economy_addressed_information_funding.py','test_whole_economy_addressed_information_internal_research.py','test_whole_economy_addressed_information_market.py')]
           assert len(tests)==4
+          for i,source in enumerate([Path('theory/synthesis/whole_economy_projection.py'),*tests]):
+              try:compile(source.read_bytes(),str(source),'exec')
+              except SyntaxError as exc:
+                  print('COMPILE_DIAG='+str(i)+':'+str(exc.lineno),flush=True)
+                  raise SystemExit(1)
+          print('TARGETED_COMPILE=PASS',flush=True)
           xml=temp/'result.xml'
           plugin=temp/'akis_native_probe.py'
           plugin.write_text("""import hashlib, pathlib
           import pytest
+          def pytest_exception_interact(node, call, report):
+              if not isinstance(report, pytest.CollectReport):return
+              exc=call.excinfo
+              if exc is None:return
+              typ=exc.type.__name__
+              allowed=('AssertionError','ValueError','TypeError','KeyError','AttributeError','NameError','IndexError','ImportError','ModuleNotFoundError','SyntaxError','IndentationError','TabError','RuntimeError','FileNotFoundError')
+              if typ not in allowed:typ='Other'
+              rows=[]
+              for frame in exc.traceback:
+                  name=pathlib.Path(str(frame.path)).name
+                  if name=='whole_economy_projection.py' or name.startswith('test_whole_economy'):
+                      rows.append(('MODEL' if name=='whole_economy_projection.py' else 'TEST')+':'+str(frame.lineno+1))
+              value=exc.value
+              if isinstance(value,SyntaxError) and type(value.lineno) is int:
+                  name=pathlib.Path(str(value.filename)).name
+                  rows.append(('MODEL' if name=='whole_economy_projection.py' else 'TEST' if name.startswith('test_whole_economy') else 'OTHER')+':'+str(value.lineno))
+              print('COLLECT_DIAG='+typ+' '+','.join(rows[-8:]),flush=True)
           @pytest.hookimpl(hookwrapper=True)
           def pytest_runtest_makereport(item, call):
               outcome=yield
@@ -215,6 +238,8 @@ jobs:
               p=subprocess.run([sys.executable,'-m','pytest','-q','-s','--tb=no','-p','no:cacheprovider','-p','akis_native_probe','--junitxml='+str(xml),*map(str,tests)],stdout=out,stderr=subprocess.STDOUT,env=env)
           import re
           for line in log.read_text(encoding='utf-8',errors='replace').splitlines():
+              for match in re.finditer(r'COLLECT_DIAG=(?:AssertionError|ValueError|TypeError|KeyError|AttributeError|NameError|IndexError|ImportError|ModuleNotFoundError|SyntaxError|IndentationError|TabError|RuntimeError|FileNotFoundError|Other) (?:(?:MODEL|TEST|OTHER):[0-9]+,?)*',line):
+                print(match.group(0),flush=True)
               for match in re.finditer(r'DIAG=[0-9a-f]{16} (?:AssertionError|ValueError|TypeError|KeyError|AttributeError|NameError|IndexError|ImportError|ModuleNotFoundError|ZeroDivisionError|RuntimeError|Other) (?:(?:MODEL|TEST):[0-9]+,?)*',line):
                   print(match.group(0),flush=True)
           if not xml.is_file():
