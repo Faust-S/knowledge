@@ -1,10 +1,10 @@
-name: D07 0.4.2 integrated release qualification
+name: D07 Materials and first user instruction qualification
 on:
   push:
     branches:
-      - 'ci/once/d07-042-saved-order-view-r3/9c0f3786f15960ce76c85113f20ddd40045aaabe'
+      - 'ci/once/d07-user-instructions-01/abb2a0596b17f421c1c1c1d3f33b06f4d62b0fa9'
     paths:
-      - '.github/ci-requests/d07-042-saved-order-view-r3-9c0f3786.json'
+      - '.github/ci-requests/d07-user-instructions-01-abb2a059.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-042-saved-order-view-r3-9c0f3786.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-user-instructions-01-abb2a059.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-042-saved-order-view-r3-9c0f3786.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-user-instructions-01-abb2a059.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.2 saved-order viewer JSX compatibility qualification","site":"9c0f3786f15960ce76c85113f20ddd40045aaabe","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"fc80b6031b22f10a881bff22aa2f8b9612e0a9aa","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 Materials navigation and first catalog usage guide source and integrated dist qualification","site":"abb2a0596b17f421c1c1c1d3f33b06f4d62b0fa9","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"01cae4552665576d699f79229dcba435ca944ab3","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 9c0f3786f15960ce76c85113f20ddd40045aaabe
+          ref: abb2a0596b17f421c1c1c1d3f33b06f4d62b0fa9
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -67,8 +67,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '9c0f3786f15960ce76c85113f20ddd40045aaabe'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'fc80b6031b22f10a881bff22aa2f8b9612e0a9aa'
+          test "$(git -C private/site rev-parse HEAD)" = 'abb2a0596b17f421c1c1c1d3f33b06f4d62b0fa9'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '01cae4552665576d699f79229dcba435ca944ab3'
           test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
           python3 - <<'PY'
@@ -799,6 +799,65 @@ jobs:
           done
           test "$failed" = 0
           echo D07_EXTENDED_FILE_REGRESSION=PASS
+      - name: Verify Materials and authored guide in final T3 HTML and offline manifest
+        id: instructionshtml
+        if: ${{ always() && steps.t3build.outcome == 'success' }}
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module > "$RUNNER_TEMP/d07-instructions-html.log" 2>&1 <<'JS'
+          import {readFileSync,existsSync} from 'node:fs';
+          import {parse} from 'node-html-parser';
+          import assert from 'node:assert/strict';
+          const origin='https://uslugovod.ru',root='dist';
+          const index='/instrukcii/',guide='/instrukcii/kak-nayti-uslugu/';
+          const read=path=>parse(readFileSync(root+path+'index.html','utf8'));
+          const norm=href=>{const u=new URL(href,origin);return u.pathname.endsWith('/')?u.pathname:u.pathname+'/'};
+          const count=(doc,selector,path)=>doc.querySelectorAll(selector).filter(a=>norm(a.getAttribute('href'))===path).length;
+          const head=(doc,path)=>{
+            assert.equal(doc.querySelectorAll('main h1').length,1,'D07_INSTRUCTIONS_H1');
+            assert.equal(doc.querySelector('link[rel="canonical"]')?.getAttribute('href'),origin+path,'D07_INSTRUCTIONS_CANONICAL');
+            assert.equal(doc.querySelector('meta[property="og:url"]')?.getAttribute('content'),origin+path,'D07_INSTRUCTIONS_OG');
+            assert.ok(doc.querySelector('meta[name="description"]')?.getAttribute('content'),'D07_INSTRUCTIONS_DESCRIPTION');
+          };
+          const i=read(index),g=read(guide);
+          head(i,index);head(g,guide);
+          assert.ok(i.querySelector('main h1').textContent.includes('Материалы'),'D07_INSTRUCTIONS_INDEX_TITLE');
+          assert.ok(g.querySelector('main h1').textContent.includes('Как найти нужную услугу'),'D07_INSTRUCTIONS_GUIDE_TITLE');
+          assert.equal(count(i,'main a[href]',guide),1,'D07_INSTRUCTIONS_LIST_LINK');
+          assert.equal(count(i,'main a[href]','/metodika/'),1,'D07_INSTRUCTIONS_METHOD');
+          assert.equal(count(i,'main a[href]','/faq/'),1,'D07_INSTRUCTIONS_FAQ');
+          assert.equal(g.querySelectorAll('article section[id^="shag-"]').length,5,'D07_INSTRUCTIONS_STEPS');
+          assert.equal(g.querySelectorAll('article nav[aria-label="Шаги инструкции"] a').length,5,'D07_INSTRUCTIONS_CONTENTS');
+          for(const a of g.querySelectorAll('article a[href]')){
+            const href=a.getAttribute('href'),u=new URL(href,origin+guide);
+            assert.equal(u.origin,origin,'D07_INSTRUCTIONS_EXTERNAL_LINK');
+            if(href.startsWith('#'))assert.ok(g.querySelector(href),'D07_INSTRUCTIONS_ANCHOR');
+            else assert.ok(existsSync(root+norm(href)+'index.html'),'D07_INSTRUCTIONS_TARGET');
+          }
+          for(const img of g.querySelectorAll('article img')){
+            const src=img.getAttribute('src');assert.ok(src?.startsWith('/instructions/'),'D07_INSTRUCTIONS_IMAGE_SCOPE');
+            assert.ok(existsSync(root+src)&&img.getAttribute('alt'),'D07_INSTRUCTIONS_IMAGE');
+          }
+          for(const p of ['/',index,guide,'/workspace/','/workspace/exchange/','/workspace/lifecycle/']){
+            const page=read(p);
+            assert.equal(count(page,'header nav a[href]',index),1,'D07_INSTRUCTIONS_HEADER');
+            assert.equal(count(page,'footer a[href]',index),1,'D07_INSTRUCTIONS_FOOTER');
+            if(p.startsWith('/workspace/'))assert.equal(count(page,'.d07-static-mobile-menu nav a[href]',index),1,'D07_INSTRUCTIONS_HOST_MOBILE');
+          }
+          const manifest=JSON.parse(readFileSync(root+'/t3-offline-manifest.json','utf8'));
+          const resources=new Set(manifest.files.map(row=>row.path));
+          for(const p of [index,guide]){assert.ok(resources.has(p)&&resources.has(p+'index.html'),'D07_INSTRUCTIONS_OFFLINE');}
+          const sitemap=readFileSync(root+'/sitemap.xml','utf8');
+          for(const p of [index,guide])assert.ok(sitemap.includes('<loc>'+origin+p+'</loc>'),'D07_INSTRUCTIONS_SITEMAP');
+          console.log('D07_INSTRUCTIONS_HTML=PASS');
+          console.log('D07_INSTRUCTIONS_AUTHORED=1');
+          console.log('D07_INSTRUCTIONS_ILLUSTRATIONS='+g.querySelectorAll('article img').length);
+          console.log('D07_INSTRUCTIONS_CHROME=6/6');
+          console.log('D07_INSTRUCTIONS_OFFLINE_ROUTES=2/2');
+          JS
+          grep -E '^D07_INSTRUCTIONS_[A-Z_]+=(PASS|[0-9]+(/[0-9]+)?)$' "$RUNNER_TEMP/d07-instructions-html.log"
       - name: Report only safe build diagnostics
         if: always()
         shell: bash
