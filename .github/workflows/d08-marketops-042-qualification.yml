@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 100
     env:
       CI: 'true'
+      PYTHONDONTWRITEBYTECODE: '1'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     defaults:
@@ -77,7 +78,8 @@ jobs:
           run_check PARTNERS npm run test:d08:partners
           # Only the tracked generated route tree may be touched by the generator.
           git restore --source=HEAD -- src/routeTree.gen.ts
-          test -z "$(git status --porcelain --untracked-files=no)"
+          test -z "$(git status --porcelain)" || { echo D08_SOURCE_AFTER_TESTS=DIRTY; exit 1; }
+          echo D08_SOURCE_AFTER_TESTS=CLEAN
       - name: Checkout exact public T3 0.4.1 source
         uses: actions/checkout@v4
         with:
@@ -162,7 +164,36 @@ jobs:
           run_check SEO npm run check:seo
           run_check LINKS npm run check:links
           run_check HTACCESS npm run check:htaccess
-          run_check ZIP python scripts/package-hosting.py --platform t3 --expected-head '2cc8eaa43a1baf0c7f4fdd1ea3fb058b7bd35361' --output "$RUNNER_TEMP/d08-test.zip"
+          test -z "$(git status --porcelain)" || { echo D08_SOURCE_BEFORE_ZIP=DIRTY; exit 1; }
+          echo D08_SOURCE_BEFORE_ZIP=CLEAN
+          rc=0
+          python scripts/package-hosting.py --platform t3 --expected-head '2cc8eaa43a1baf0c7f4fdd1ea3fb058b7bd35361' --output "$RUNNER_TEMP/d08-test.zip" > "$RUNNER_TEMP/d08-ZIP.log" 2>&1 || rc=$?
+          if [ "$rc" -ne 0 ]; then
+            echo D08_ZIP=FAIL
+            # Print only fixed diagnostic categories, never raw filenames or private log contents.
+            python - "$RUNNER_TEMP/d08-ZIP.log" <<'PY'
+          import re, sys
+          from pathlib import Path
+          log = Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
+          codes = sorted(set(re.findall(r"D08_T3_HOSTING_[A-Z0-9_]+|D08_HOSTING_[A-Z0-9_]+", log)))
+          checks = {"Source checkout is dirty": "DIRTY_SOURCE", "Source checkout is not the exact": "WRONG_HEAD", "Private/engineering file in dist": "PRIVATE_FILE", "Incomplete T2 product": "MISSING_COMPONENT", "Unexpected background or diagnostic": "CAPABILITY_MISMATCH", "Outdated MarketOps": "PASSPORT_OR_WORKSPACE", "Unqualified/incorrect T2 artifact": "KERNEL_ARTIFACT", "Original qualified Runtime SHA-256 mismatch": "KERNEL_HASH", "T2 catalog/passport SHA-256 mismatch": "PASSPORT_HASH", "Apache static-hosting configuration is invalid": "HTACCESS", "ZIP readback SHA-256 mismatch": "ZIP_READBACK", "ZIP member names differ": "ZIP_INVENTORY", "ZIP CRC verification failed": "ZIP_CRC", "Output already exists": "OUTPUT_EXISTS", "No such file or directory": "FILE_NOT_FOUND", "Permission denied": "PERMISSION"}
+          codes += [code for phrase, code in checks.items() if phrase in log]
+          for code in codes or ["UNCLASSIFIED"]: print("D08_ZIP_REASON="+code)
+          PY
+            exit "$rc"
+          fi
+          test -s "$RUNNER_TEMP/d08-test.zip"
+          python - "$RUNNER_TEMP/d08-test.manifest.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          manifest = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert manifest["verified_zip_readback"] is True and manifest["upload_performed"] is False
+          assert manifest["site_head"] == "2cc8eaa43a1baf0c7f4fdd1ea3fb058b7bd35361"
+          print("D08_ZIP_FILES="+str(manifest["file_count"]))
+          print("D08_ZIP_BYTES="+str(manifest["archive_bytes"]))
+          print("D08_ZIP_SHA256="+manifest["archive_sha256"])
+          PY
+          echo D08_ZIP=PASS
           echo D08_ENGINEERING_QUALIFICATION=PASS
       - name: Remove private sources and outputs
         if: always()
