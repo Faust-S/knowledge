@@ -16,6 +16,9 @@ function permittedOrigin(origin) {
 
 const MODE_CACHE = "iwxa-t3-domain-mode-v1";
 const ACTIVE_MARKER = "/_iwxa/t3-domain-mode-enabled";
+// A receipt is only retention metadata. ACTIVE_MARKER remains the sole
+// authority for autonomous mode, including old installations and opt-out.
+const RETENTION_MARKER = "/_iwxa/t3-domain-snapshot-retention";
 async function enabledVersion() {
   const cache = await caches.open(MODE_CACHE);
   const marker = await cache.match(ACTIVE_MARKER);
@@ -226,14 +229,82 @@ async function installed() {
   }
   return null;
 }
+const versionId = value => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+const snapshotName = name => name.startsWith(PREFIX) && versionId(name.slice(PREFIX.length));
+async function retentionReceipt() {
+  const cache = await caches.open(MODE_CACHE);
+  const entry = await cache.match(RETENTION_MARKER);
+  if (!entry) return null;
+  let value;
+  try { value = await entry.json(); } catch { return null; }
+  return value && versionId(value.active) &&
+    (value.previous === null || (versionId(value.previous) && value.previous !== value.active))
+    ? value : null;
+}
+async function completeSnapshotName(name) {
+  if (!snapshotName(name) || !(await caches.keys()).includes(name)) return false;
+  const cache = await caches.open(name);
+  const marker = await cache.match(MARKER);
+  if (!marker) return false;
+  try {
+    const metadata = validate(await marker.json());
+    return name === PREFIX + metadata.version && await snapshotComplete(cache, metadata);
+  } catch { return false; }
+}
+async function captureRetention() {
+  try {
+    const prior = await installed();
+    const names = (await caches.keys()).filter(snapshotName);
+    const completeNames = [];
+    for (const name of names) {
+      const cache = await caches.open(name);
+      if (await cache.match(MARKER)) completeNames.push(name);
+    }
+    return {prior, receipt:await retentionReceipt(), names, completeNames};
+  } catch { return null; } // A bookkeeping failure must not prevent installation.
+}
+async function retainInstalledSnapshots(version, context) {
+  if (!context || await enabledVersion() !== version) return;
+  const {prior, receipt, names, completeNames} = context;
+  const priorVersion = prior?.manifest.version;
+  let previous;
+  if (prior?.complete && priorVersion !== version) previous = priorVersion;
+  else if (receipt && priorVersion && receipt.active === priorVersion)
+    previous = receipt.active === version || priorVersion && !prior.complete
+      ? receipt.previous : receipt.active;
+  else if (names.every(name => name === PREFIX + version)) previous = null;
+  // A legacy reinstall may have no trustworthy predecessor. Do not choose
+  // one by SHA or discard old snapshots; the next distinct update establishes it.
+  if (previous === undefined || previous === version) return;
+  if (previous !== null && !await completeSnapshotName(PREFIX + previous)) return;
+  if (await enabledVersion() !== version) return;
+  const mode = await caches.open(MODE_CACHE);
+  await mode.put(RETENTION_MARKER, new Response(JSON.stringify({active:version,previous}), {
+    headers:{"content-type":"application/json"}
+  }));
+  // Only complete, correctly named snapshots present before this explicit
+  // install are eligible. Never delete models, other caches or unfinished work.
+  for (const name of completeNames) {
+    if (name === PREFIX + version || name === PREFIX + previous) continue;
+    if (!await completeSnapshotName(name)) continue;
+    const actual = await retentionReceipt();
+    if (await enabledVersion() !== version || actual?.active !== version ||
+        actual.previous !== previous) return;
+    await caches.delete(name);
+  }
+}
 async function installSnapshot(port, expectedVersion = null) {
+  // An ACK may be lost when the requesting tab closes. It is not the
+  // commit point and must not undo or interrupt a verified installation.
+  const notify = message => { try { port.postMessage(message); } catch {} };
   if (installRunning) {
-    port.postMessage({type: "FAILED", message: "T3_DOMAIN_INSTALL_BUSY"});
+    notify({type: "FAILED", message: "T3_DOMAIN_INSTALL_BUSY"});
     return;
   }
   installRunning = true;
   let pending = null;
   try {
+    const retention = await captureRetention();
     // The worker fetches its own same-origin manifest; the page cannot
     // supply arbitrary cache URLs or impersonate another domain.
     const result = await fetch(MANIFEST_PATH, {cache: "no-store", credentials: "same-origin"});
@@ -251,10 +322,12 @@ async function installSnapshot(port, expectedVersion = null) {
       try {
         const old = validate(await complete.json());
         if (old.version === manifest.version && await snapshotComplete(cache, old)) {
-          current = {name, files: new Set(old.files.map(x => x.path)), manifest: old,
+          const next = {name, files: new Set(old.files.map(x => x.path)), manifest: old,
             complete: true};
           await setEnabled(true, old.version);
-          port.postMessage({type: "READY", version: old.version, files: old.files.length});
+          current = next;
+          try { await retainInstalledSnapshots(old.version, retention); } catch {}
+          notify({type: "READY", version: old.version, files: old.files.length});
           return;
         }
       } catch { throw Error("T3_DOMAIN_SNAPSHOT_CONFLICT"); }
@@ -278,21 +351,31 @@ async function installSnapshot(port, expectedVersion = null) {
       await cache.put(url.href, response.clone());
       count++;
       if (count % 8 === 0 || count === manifest.files.length) {
-        port.postMessage({type: "PROGRESS", done: count, total: manifest.files.length});
+        notify({type: "PROGRESS", done: count, total: manifest.files.length});
       }
     }
     // Only this marker makes the cache eligible for cache-only fetches.
     await cache.put(MARKER, new Response(JSON.stringify(manifest), {
       headers: {"content-type": "application/json"}
     }));
-    // Do not delete an older complete snapshot until the new one is ready.
-    current = {name, files: new Set(manifest.files.map(x => x.path)), manifest,
+    // The durable active marker is the commit point, not memory or the ACK.
+    const next = {name, files: new Set(manifest.files.map(x => x.path)), manifest,
       complete: true};
     await setEnabled(true, manifest.version);
-    port.postMessage({type: "READY", version: manifest.version, files: count});
+    current = next;
+    pending = null;
+    // Cleanup is best effort after commit. A failure cannot roll back or
+    // report a successful installation as failed.
+    try { await retainInstalledSnapshots(manifest.version, retention); } catch {}
+    notify({type: "READY", version: manifest.version, files: count});
   } catch (error) {
-    if (pending && (!current || current.name !== pending)) await caches.delete(pending);
-    port.postMessage({type: "FAILED", message: String(error?.message || error)});
+    if (pending) {
+      try {
+        const active = await enabledVersion();
+        if (active !== "" && pending !== PREFIX + active) await caches.delete(pending);
+      } catch {} // If authority cannot be read, do not delete a possibly active cache.
+    }
+    notify({type: "FAILED", message: String(error?.message || error)});
   } finally {
     installRunning = false;
   }
@@ -349,6 +432,13 @@ self.addEventListener("message", event => {
   } else if (event.data?.type === "T3_DISABLE") {
     const port = event.ports?.[0];
     if (port) event.waitUntil((async () => {
+      // Serialize mode changes from different tabs in this worker. A busy
+      // opt-out is reported, never acknowledged then silently overwritten.
+      if (installRunning) {
+        port.postMessage({type:"FAILED",message:"T3_DOMAIN_INSTALL_BUSY"});
+        return;
+      }
+      installRunning = true;
       try {
         await setEnabled(false);
         current = null;
@@ -356,7 +446,7 @@ self.addEventListener("message", event => {
         port.postMessage({type: "DISABLED"});
       } catch (error) {
         port.postMessage({type: "FAILED", message: String(error?.message || error)});
-      }
+      } finally { installRunning = false; }
     })());
   }
 });
