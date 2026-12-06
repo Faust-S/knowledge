@@ -1,4 +1,4 @@
-name: AKIS paired native information value qualification
+name: AKIS native paid information acquisition qualification
 on:
   push:
     branches: ['ci/once/akis-whole-economy-native/*']
@@ -28,7 +28,7 @@ jobs:
           from pathlib import Path
           path='.github/ci-requests/akis-whole-economy-native.json'
           parent=subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()
-          expected={'kind':'AKIS_WHOLE_ECONOMY_NATIVE_ONCE/1','prepared':parent,'source':'b1597af7816a6b56c9ccda4d8ebc9f7c391d96da','scope':'shared-reserve-regression-read-only'}
+          expected={'kind':'AKIS_WHOLE_ECONOMY_NATIVE_ONCE/1','prepared':parent,'source':'edbe513a98c20341ca2b454381b32f1292ab7edb','scope':'shared-reserve-regression-read-only'}
           assert json.loads(Path(path).read_text(encoding='utf-8'))==expected
           assert os.environ['GITHUB_REF_NAME']=='ci/once/akis-whole-economy-native/'+parent
           assert subprocess.check_output(['git','diff','--name-status','HEAD^','HEAD'],text=True).splitlines()==['A\t'+path]
@@ -39,13 +39,13 @@ jobs:
           GH_TOKEN: ${{ secrets.DOMEN }}
         run: |
           test -n "$GH_TOKEN" || { echo SCIENCE_READ=UNAVAILABLE; exit 1; }
-          actual="$(gh api repos/Faust-S/iwxa/commits/b1597af7816a6b56c9ccda4d8ebc9f7c391d96da --jq '.sha' 2>/dev/null)" || { echo SCIENCE_READ=UNAVAILABLE; exit 1; }
-          test "$actual" = 'b1597af7816a6b56c9ccda4d8ebc9f7c391d96da' || { echo SCIENCE_READ=PIN_MISMATCH; exit 1; }
+          actual="$(gh api repos/Faust-S/iwxa/commits/edbe513a98c20341ca2b454381b32f1292ab7edb --jq '.sha' 2>/dev/null)" || { echo SCIENCE_READ=UNAVAILABLE; exit 1; }
+          test "$actual" = 'edbe513a98c20341ca2b454381b32f1292ab7edb' || { echo SCIENCE_READ=PIN_MISMATCH; exit 1; }
           echo SCIENCE_READ=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa
-          ref: b1597af7816a6b56c9ccda4d8ebc9f7c391d96da
+          ref: edbe513a98c20341ca2b454381b32f1292ab7edb
           token: ${{ secrets.DOMEN }}
           path: private-science
           persist-credentials: false
@@ -132,7 +132,7 @@ jobs:
           if __name__ == '__main__':
               raise SystemExit(main())
           PY
-          python "$RUNNER_TEMP/akis-native/guard.py" before 'b1597af7816a6b56c9ccda4d8ebc9f7c391d96da' "$RUNNER_TEMP/akis-native/tracked-before.json"
+          python "$RUNNER_TEMP/akis-native/guard.py" before 'edbe513a98c20341ca2b454381b32f1292ab7edb' "$RUNNER_TEMP/akis-native/tracked-before.json"
       - name: Install original dependencies
         working-directory: private-science
         run: |
@@ -146,11 +146,11 @@ jobs:
           import hashlib,os,subprocess,sys,xml.etree.ElementTree as ET
           from pathlib import Path
           temp=Path(os.environ['RUNNER_TEMP'])/'akis-native'
-          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='b1597af7816a6b56c9ccda4d8ebc9f7c391d96da'
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='edbe513a98c20341ca2b454381b32f1292ab7edb'
           tests=sorted(Path('theory/synthesis').glob('test_whole_economy*.py'))
           print('TEST_FILES='+str(len(tests)),flush=True)
-          if len(tests)!=71:raise SystemExit(1)
-          tests=[p for p in tests if p.name in ('test_whole_economy_addressed_reserve_agreement.py','test_whole_economy_addressed_shared_reserve.py','test_whole_economy_addressed_flexible_reserve.py','test_whole_economy_addressed_discovered_reserve.py','test_whole_economy_addressed_priced_reserve.py','test_whole_economy_addressed_negotiated_reserve.py','test_whole_economy_addressed_uncertain_reserve.py','test_whole_economy_addressed_experience_reserve.py','test_whole_economy_addressed_repeated_reserve.py','test_whole_economy_reserve_timing_study.py','test_whole_economy_addressed_timed_reserve.py','test_whole_economy_addressed_conditional_reserve.py','test_whole_economy_addressed_information_value.py')]
+          if len(tests)!=72:raise SystemExit(1)
+          tests=[p for p in tests if p.name in ('test_whole_economy_addressed_reserve_agreement.py','test_whole_economy_addressed_shared_reserve.py','test_whole_economy_addressed_flexible_reserve.py','test_whole_economy_addressed_discovered_reserve.py','test_whole_economy_addressed_priced_reserve.py','test_whole_economy_addressed_negotiated_reserve.py','test_whole_economy_addressed_uncertain_reserve.py','test_whole_economy_addressed_experience_reserve.py','test_whole_economy_addressed_repeated_reserve.py','test_whole_economy_reserve_timing_study.py','test_whole_economy_addressed_timed_reserve.py','test_whole_economy_addressed_conditional_reserve.py','test_whole_economy_addressed_information_value.py','test_whole_economy_addressed_information_purchase.py')]
           assert len(tests)==13
           xml=temp/'result.xml'
           plugin=temp/'akis_native_probe.py'
@@ -195,9 +195,9 @@ jobs:
                   if test.find(kind) is not None:
                       token=hashlib.sha256((test.attrib.get('classname','')+'::'+test.attrib.get('name','')).encode()).hexdigest()[:16]
                       print('CASE_'+kind.upper()+'='+token,flush=True)
-          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','b1597af7816a6b56c9ccda4d8ebc9f7c391d96da',str(temp/'tracked-before.json')]).returncode==0
+          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','edbe513a98c20341ca2b454381b32f1292ab7edb',str(temp/'tracked-before.json')]).returncode==0
           print('TRACKED_SOURCE_UNCHANGED='+('PASS' if unchanged else 'FAIL'),flush=True)
-          ok=p.returncode==0 and counts['tests']==411 and not any(counts[k] for k in ('failures','errors','skipped')) and unchanged
+          ok=p.returncode==0 and counts['tests']==435 and not any(counts[k] for k in ('failures','errors','skipped')) and unchanged
           print('TARGETED_REGRESSION='+('PASS' if ok else 'FAIL'),flush=True)
           raise SystemExit(0 if ok else 1)
           PY
@@ -208,10 +208,10 @@ jobs:
           import hashlib,os,subprocess,sys,xml.etree.ElementTree as ET
           from pathlib import Path
           temp=Path(os.environ['RUNNER_TEMP'])/'akis-native'
-          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='b1597af7816a6b56c9ccda4d8ebc9f7c391d96da'
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='edbe513a98c20341ca2b454381b32f1292ab7edb'
           tests=sorted(Path('theory/synthesis').glob('test_whole_economy*.py'))
           print('TEST_FILES='+str(len(tests)),flush=True)
-          if len(tests)!=71:raise SystemExit(1)
+          if len(tests)!=72:raise SystemExit(1)
           xml=temp/'full-result.xml'
           plugin=temp/'akis_native_probe.py'
           plugin.write_text("""import hashlib, pathlib
@@ -255,9 +255,9 @@ jobs:
                   if test.find(kind) is not None:
                       token=hashlib.sha256((test.attrib.get('classname','')+'::'+test.attrib.get('name','')).encode()).hexdigest()[:16]
                       print('CASE_'+kind.upper()+'='+token,flush=True)
-          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','b1597af7816a6b56c9ccda4d8ebc9f7c391d96da',str(temp/'tracked-before.json')]).returncode==0
+          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','edbe513a98c20341ca2b454381b32f1292ab7edb',str(temp/'tracked-before.json')]).returncode==0
           print('TRACKED_SOURCE_UNCHANGED='+('PASS' if unchanged else 'FAIL'),flush=True)
-          ok=p.returncode==0 and counts['tests']==2003 and not any(counts[k] for k in ('failures','errors','skipped')) and unchanged
+          ok=p.returncode==0 and counts['tests']==2027 and not any(counts[k] for k in ('failures','errors','skipped')) and unchanged
           print('NATIVE_REGRESSION='+('PASS' if ok else 'FAIL'),flush=True)
           raise SystemExit(0 if ok else 1)
           PY
@@ -268,7 +268,7 @@ jobs:
           import contextlib,json,os,runpy,subprocess,sys,traceback
           from pathlib import Path
           temp=Path(os.environ['RUNNER_TEMP'])/'akis-native'
-          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='b1597af7816a6b56c9ccda4d8ebc9f7c391d96da'
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()=='edbe513a98c20341ca2b454381b32f1292ab7edb'
           sys.path.insert(0,str(Path.cwd()/'theory/synthesis'))
           sys.argv=['whole_economy_reserve_agreement_study.py']
           log=temp/'study.log'
@@ -285,7 +285,7 @@ jobs:
                       if name in ('whole_economy_projection.py','whole_economy_reserve_agreement_study.py'):
                           positions.append(('MODEL' if name=='whole_economy_projection.py' else 'STUDY')+':'+str(frame.lineno))
                   failure=kind+' '+','.join(positions[-8:])
-          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','b1597af7816a6b56c9ccda4d8ebc9f7c391d96da',str(temp/'tracked-before.json')]).returncode==0
+          unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','edbe513a98c20341ca2b454381b32f1292ab7edb',str(temp/'tracked-before.json')]).returncode==0
           print('TRACKED_SOURCE_UNCHANGED='+('PASS' if unchanged else 'FAIL'),flush=True)
           if failure is not None:
               print('STUDY_DIAG='+failure,flush=True)
