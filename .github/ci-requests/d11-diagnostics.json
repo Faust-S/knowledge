@@ -1,0 +1,14 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "a7c26d9bcabd09f6eb3d0d704f5d49dbc0ae2833",
+  "site": "a95842f16cb1f8e493d3be297800fed325ed36ab",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_18_GUIDES_INTEGRATED_CAPTURE_19_21",
+  "destination": "work/2026-12-07-d11-guides-capture-19-21-a95842f1",
+  "scriptBlob": "fee0e00e2387e660e865bf645f23d9ce664bd046",
+  "deliveryBlob": "89b66cd7e63a45aa6321c0e46b8d3dbf365dc81f",
+  "reason": "Qualify 18 integrated guides and 211 actual images; verify five new independent data sets and capture only guides 19, 20 and 21 in Firefox; no deployment."
+}
