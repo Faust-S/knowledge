@@ -1,0 +1,11 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "3254b2e07da48455795ec4e29a381c420af50d04",
+  "site": "62c94c843914a8a0442220f90bbdac8e517322f9",
+  "subject": "a4a1eb1e0f756a4bf023e95d2404445c51a02af2",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_WAREHOUSE_SHORT_PERIOD",
+  "reason": "Qualify one-to-thirty-day warehouse calculations, unchanged confirmed history, and independent technical hosting assembly on the authorized public runner; no publication."
+}
