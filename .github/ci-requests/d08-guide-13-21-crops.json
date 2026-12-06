@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-13-21-crops",
+  "prepared_sha": "e86d56cdaee783df6a628656599cda22a7acf17c",
+  "profile": "nine-business-directions-documentation",
+  "revisions": {
+    "site": "2cc8eaa43a1baf0c7f4fdd1ea3fb058b7bd35361"
+  }
+}
