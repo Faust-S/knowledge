@@ -1,0 +1,70 @@
+name: D08 guide 01 exact interface screenshots
+on:
+  push:
+    branches: ['ci/once/d08-guide-01-screenshots/**']
+    paths: ['.github/ci-requests/d08-guide-01-screenshots.json']
+permissions:
+  contents: read
+concurrency:
+  group: d08-guide-01-crops
+  cancel-in-progress: false
+jobs:
+  crops:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CI: 'true'
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify one-time request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-guide-01-screenshots --profile public-ui-documentation-crops --revision site=2cc8eaa43a1baf0c7f4fdd1ea3fb058b7bd35361
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops.ru
+          ref: '2cc8eaa43a1baf0c7f4fdd1ea3fb058b7bd35361'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Render exact public interface for documentation
+        working-directory: site
+        shell: bash
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = '2cc8eaa43a1baf0c7f4fdd1ea3fb058b7bd35361'
+          npm ci --no-audit --no-fund > "$RUNNER_TEMP/d08-guide-install.log" 2>&1 || { echo D08_GUIDE_INSTALL=FAIL; exit 1; }
+          echo D08_GUIDE_INSTALL=PASS
+          export VITE_D08_T3=1
+          npm run dev:ui > "$RUNNER_TEMP/d08-guide-vite.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 90); do if curl -fsS http://127.0.0.1:5173/ -o /dev/null; then break; fi; sleep 1; done
+          curl -fsS http://127.0.0.1:5173/ -o /dev/null
+          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium)"
+          export D08_GUIDE_OUT="$RUNNER_TEMP/d08-guide-crops"
+          cp "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-guide-01-crops.mjs" .d08-guide-crops.mjs
+          node .d08-guide-crops.mjs
+          rm -f .d08-guide-crops.mjs
+      - name: Upload only cropped public interface images
+        uses: actions/upload-artifact@v4
+        with:
+          name: d08-guide-01-crops
+          path: ${{ runner.temp }}/d08-guide-crops/*.webp
+          if-no-files-found: error
+          retention-days: 1
+      - name: Remove private sources
+        if: always()
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/site" "$RUNNER_TEMP/d08-guide-crops"
+          rm -f "$RUNNER_TEMP"/d08-guide-*.log
