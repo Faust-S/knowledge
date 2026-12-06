@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-46-47-example-crops",
+  "prepared_sha": "42d819fe83933e9ff6a4127a75dc496dc8a0a467",
+  "profile": "align-example-product-category",
+  "revisions": {
+    "site": "398b516458c2b05259f8c57ee9a0e840ef7b788d"
+  }
+}
