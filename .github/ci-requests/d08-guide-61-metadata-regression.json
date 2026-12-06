@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-61-metadata-regression",
+  "prepared_sha": "ca24d1a595f092def88b9607ffe5d27b4fac857a",
+  "profile": "sixty-one-guides-exact-image-metadata",
+  "revisions": {
+    "site": "815ed4e6b04b3d9bb904ae9088a2454677120233"
+  }
+}
