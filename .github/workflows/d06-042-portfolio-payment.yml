@@ -1,7 +1,7 @@
-name: d06-guides-03-06
+name: d06-guides-07-09
 on:
   push:
-    branches: ['ci/once/d06-guides-03-06/2026-12-06']
+    branches: ['ci/once/d06-guides-07-09/2026-12-06']
     paths: ['.github/workflows/d06-042-portfolio-payment.yml']
 permissions:
   contents: read
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      SITE: 15ac4ac324a3c97fa328982f85e165c98ea27801
+      SITE: 57cea500d4a74e09abaa6b374e1f28b7f1bd9960
       DOMAIN: a07b0ba5669ecd6752310c85c039693e01de926f
       MODEL: b64524fc99804cfb850deeb165d9276888d87894
       FUNDING: 545c82532e3dc37d81d7a12f75fe21a760bbb83e
@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: 15ac4ac324a3c97fa328982f85e165c98ea27801
+          ref: 57cea500d4a74e09abaa6b374e1f28b7f1bd9960
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
@@ -97,13 +97,13 @@ jobs:
           [[ "$("$executable" --version)" == *156.0.8078.4* ]]
           printf 'PLAYWRIGHT_CHROMIUM_EXECUTABLE=%s\nPUPPETEER_EXECUTABLE_PATH=%s\n' "$executable" "$executable" >> "$GITHUB_ENV"
           echo D06_042_PRERENDER_ENV=PASS
-      - name: Check both published guides and exact source types
+      - name: Check all six published guides and exact source types
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
-          node --experimental-strip-types --test tests/userGuides.test.mjs tests/publicCatalogRoute.test.mjs > "$RUNNER_TEMP/d06-guide-tests.private.log" 2>&1 || { echo D06_GUIDE_01_02_TESTS=FAIL; exit 1; }
-          echo D06_GUIDE_01_02_TESTS=PASS
+          node --experimental-strip-types --test tests/userGuides.test.mjs tests/publicCatalogRoute.test.mjs > "$RUNNER_TEMP/d06-guide-tests.private.log" 2>&1 || { echo D06_GUIDE_01_06_TESTS=FAIL; exit 1; }
+          echo D06_GUIDE_01_06_TESTS=PASS
       - name: Render original public website for instruction illustrations
         working-directory: private/site
         shell: bash
@@ -121,16 +121,16 @@ jobs:
           host="$RUNNER_TEMP/d06-guide-host"
           stage HOST npm run --silent t3:prepare-host -- "$GITHUB_WORKSPACE/original-core/packages/t3-core" "$host" "$zip" "$GITHUB_WORKSPACE/private/assistant" https://127.0.0.1:8443
           stage DIST node --experimental-strip-types scripts/build-d06-t3-local-site.mjs "$host" "$zip"
-      - name: Capture four independent article sets from the original T3 interface
+      - name: Verify six published pages and capture three separate next guides
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
           export IWXA_T3_ORIGINAL_CORE="$GITHUB_WORKSPACE/original-core/packages/t3-core"
-          export D06_GUIDE_CAPTURE_DIR="$RUNNER_TEMP/d06-guide-03-06"
+          export D06_GUIDE_CAPTURE_DIR="$RUNNER_TEMP/d06-guide-07-09"
           code=0
-          node --experimental-strip-types scripts/capture-user-guides-03-06.mjs > "$RUNNER_TEMP/d06-guide-batch.private.log" 2>&1 || code=$?
-          grep -E '^D06_(BATCH_(IMAGE 0[3-6] [0-9]{2}-[a-z]+ [0-9]+ [0-9]+ [0-9]+ [a-f0-9]{40} [0-9]+|CHUNK 0[3-6] [0-9]{2}-[a-z]+ [0-9]+ [A-Za-z0-9+/=]+|GUIDE_0[3-6]=(PASS|FAIL)|FAILURE=0[3-6]/[A-Za-z0-9-]+|FAILED=[0-4])|GUIDE_CAPTURE=0[3-6]/[0-9]{2}-[a-z]+)$' "$RUNNER_TEMP/d06-guide-batch.private.log" || true
+          node --experimental-strip-types scripts/capture-user-guides-07-09.mjs > "$RUNNER_TEMP/d06-guide-batch.private.log" 2>&1 || code=$?
+          grep -E '^D06_(BATCH_(IMAGE 0[7-9] [0-9]{2}-[a-z-]+ [0-9]+ [0-9]+ [0-9]+ [a-f0-9]{40} [0-9]+|CHUNK 0[7-9] [0-9]{2}-[a-z-]+ [0-9]+ [A-Za-z0-9+/=]+|GUIDE_0[7-9]=(PASS|FAIL)|FAILURE=0[7-9]/[A-Za-z0-9-]+|FAILED=[0-4])|GUIDE_(CAPTURE=0[7-9]/[0-9]{2}-[a-z-]+|PUBLISHED=0[1-6]/(375|1280)/(light|dark)/PASS|PUBLICATION=(PASS|FAIL)))$' "$RUNNER_TEMP/d06-guide-batch.private.log" || true
           echo "D06_GUIDE_BATCH_EXIT=$code" >> "$GITHUB_ENV"
       - name: Check source types and prepare restricted formatting corrections
         working-directory: private/site
@@ -141,23 +141,26 @@ jobs:
           npm run check:type > "$RUNNER_TEMP/d06-guide-type.private.log" 2>&1 || type=$?
           if [ "$type" -eq 0 ]; then echo D06_GUIDE_TYPES=PASS; else echo D06_GUIDE_TYPES=FAIL; fi
           python - <<'PY'
-          import difflib,json,re,subprocess
+          import difflib,hashlib,json,re,subprocess
           from pathlib import Path
           paths=[
             "src/components/guides/CreateSolutionGuide.tsx",
             "src/routes/method.start.index.tsx",
             "src/components/guides/GuideArticle.tsx",
             "src/data/user-guide-draft.ts",
-            "src/data/user-guide-account-draft.ts",
-            "src/data/user-guide-offline-draft.ts",
             "src/data/user-guide-assistant-draft.ts",
-            "src/data/user-guide-materials-draft.ts",
-            "scripts/capture-user-guides-03-06.mjs",
-            "src/data/user-guide-create-solution-images.ts",
-            "src/routes/method.create-solution.index.tsx",
+            "src/data/user-guide-outcome-draft.ts",
+            "src/data/user-guide-capacity-draft.ts",
+            "src/data/user-guide-acquisition-draft.ts",
+            "scripts/capture-user-guides-07-09.mjs",
             "src/data/user-guides.ts",
+            "src/site-routes.ts",
             "tests/userGuides.test.mjs",
           ]
+          for name in ["account","offline","assistant","materials"]:
+              paths.append("src/data/user-guide-"+name+"-images.ts")
+          for name in ["personal-account","offline-mode","assistant","materials"]:
+              paths.append("src/routes/method."+name+".index.tsx")
           failed=False
           token=re.compile(r"[\w]+|[^\w\s]|\s+",re.UNICODE)
           allowed=set(",;:\"'()[]{}<>.=+-")
@@ -172,20 +175,32 @@ jobs:
               if raw==desired: continue
               failed=True
               a=list(token.finditer(raw)); b=list(token.finditer(desired))
+              av=[m.group() for m in a]; bv=[m.group() for m in b]
+              known={}
+              for m in a: known.setdefault(m.group(),[m.start(),m.end()])
               edits=[]
-              for tag,i,j,k,l in difflib.SequenceMatcher(None,[m.group() for m in a],[m.group() for m in b],autojunk=False).get_opcodes():
+              for tag,i,j,k,l in difflib.SequenceMatcher(None,av,bv,autojunk=False).get_opcodes():
                   if tag=="equal": continue
                   start=a[i].start() if i<len(a) else len(raw)
                   end=a[j].start() if j<len(a) else len(raw)
-                  ds=b[k].start() if k<len(b) else len(desired)
-                  de=b[l].start() if l<len(b) else len(desired)
-                  replacement=desired[ds:de]
-                  if any(not ch.isspace() and ch not in allowed for ch in raw[start:end]+replacement):
+                  replacement=[]
+                  for m in b[k:l]:
+                      value=m.group()
+                      if all(ch.isspace() or ch in allowed for ch in value):
+                          replacement.append(["l",value])
+                      elif value in known:
+                          replacement.append(["r",*known[value]])
+                      else:
+                          replacement=None
+                          break
+                  if replacement is None:
                       edits=None
                       break
                   edits.append([start,end,replacement])
-              if edits is None: print("D06_GUIDE_FORMAT_UNAVAILABLE="+path)
-              else: print("D06_GUIDE_FORMAT_EDITS="+json.dumps({"path":path,"edits":edits},ensure_ascii=True,separators=(",",":")))
+              if edits is None:
+                  print("D06_GUIDE_FORMAT_UNAVAILABLE="+path)
+              else:
+                  print("D06_GUIDE_FORMAT_REFS="+json.dumps({"path":path,"before":hashlib.sha256(raw.encode()).hexdigest(),"after":hashlib.sha256(desired.encode()).hexdigest(),"edits":edits},ensure_ascii=True,separators=(",",":")))
           print("D06_GUIDE_FORMAT="+("FAIL" if failed else "PASS"))
           PY
           test "$type" -eq 0
@@ -194,6 +209,6 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original-core" "$RUNNER_TEMP"/d06-042-*.private.* "$RUNNER_TEMP"/d06-guide-*.private.* "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-guide-host" "$RUNNER_TEMP/d06-guide-03-06" "$RUNNER_TEMP/d06-fixed-browser"
+          rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original-core" "$RUNNER_TEMP"/d06-042-*.private.* "$RUNNER_TEMP"/d06-guide-*.private.* "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-guide-host" "$RUNNER_TEMP/d06-guide-07-09" "$RUNNER_TEMP/d06-fixed-browser"
           echo D06_GUIDE_PRIVATE_UPLOADS=0
           echo D06_GUIDE_INDEPENDENT_ACCEPTANCE=NOT_RUN
