@@ -1,0 +1,146 @@
+name: D03 ArtBazy shared cabinet shell and consulting regression
+on:
+  push:
+    branches:
+      - 'ci/once/d03-artbazy-cabinet-shell/e7990e6b27e0f32d2b3f0551e8b9797468557605'
+    paths:
+      - '.github/ci-requests/d03-artbazy-cabinet-shell.json'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  integration:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      SITE_PIN: e7990e6b27e0f32d2b3f0551e8b9797468557605
+      SITE_TREE: 7b967b0858c7fd972e6be579ebccd08a2717350c
+      CORE_PIN: d055952b2fb56371dcf36559187d2afb9b70db89
+      ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-control
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Verify one-time request
+        working-directory: ci-control
+        shell: bash
+        env:
+          EXPECTED_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$EXPECTED_BEFORE"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d03-artbazy-cabinet-shell.json')"
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const q=JSON.parse(readFileSync('.github/ci-requests/d03-artbazy-cabinet-shell.json','utf8')),e=process.env;
+          if(q.prepared!==e.EXPECTED_BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.profile!=='cabinet-shell-types-t3-0.4.1'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-cabinet-shell/e7990e6b27e0f32d2b3f0551e8b9797468557605')process.exit(1);
+          console.log('ONE_TIME_REQUEST=PASS');
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: e7990e6b27e0f32d2b3f0551e8b9797468557605
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: d055952b2fb56371dcf36559187d2afb9b70db89
+          path: original-t3
+          sparse-checkout: packages/t3-core
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          path: original-assistant
+          sparse-checkout: browser-local-inference/domain-assistant
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.10'
+      - name: Verify exact pinned sources and qualified platform input
+        shell: bash
+        env:
+          PLATFORM_ARTIFACT_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-integration"
+          mkdir -p "$stage"
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git -C private-site rev-parse HEAD^{tree})" = "$SITE_TREE"
+          test "$(git -C original-t3 rev-parse HEAD)" = "$CORE_PIN"
+          test "$(git -C original-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
+          echo EXACT_SOURCE_PINS=PASS
+          curl -fsSL --retry 2 -H "Authorization: Bearer $PLATFORM_ARTIFACT_TOKEN" -H 'Accept: application/vnd.github+json' -o "$stage/release-artifact.zip" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/15824762826/zip
+          printf '%s  %s\n' b9ce7d7f2147a882b243288f55c549eac49744c421e5f19b27cc8070c2db03d9 "$stage/release-artifact.zip" | sha256sum --check --status
+          unzip -p "$stage/release-artifact.zip" platform-inputs.zip > "$stage/platform-inputs.zip"
+          printf '%s  %s\n' 26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172 "$stage/platform-inputs.zip" | sha256sum --check --status
+          cd private-site
+          if node scripts/t3-platform-inputs.mjs verify "$stage/platform-inputs.zip" >"$stage/platform.log" 2>&1; then echo ORIGINAL_PLATFORM=PASS; else echo ORIGINAL_PLATFORM=FAIL; exit 1; fi
+      - name: Accumulated cabinet tests and original Host typecheck
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -uo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-integration"
+          status=0
+          phase() {
+            local label="$1"; shift
+            if "$@" >"$stage/$label.log" 2>&1; then
+              echo "$label=PASS"
+            else
+              echo "$label=FAIL"
+              status=1
+              node --input-type=module - "$stage/$label.log" <<'JS'
+          import {readFileSync} from 'node:fs';
+          const s=readFileSync(process.argv[2],'utf8');
+          for(const m of [...s.matchAll(/(?:^|\n)([A-Za-z0-9_./$-]+\.(?:tsx?|mts|cts))\((\d+),(\d+)\): error (TS\d{4})/g)].slice(0,80))console.log('TYPE_ERROR '+m[1].split('/').pop()+':'+m[2]+':'+m[3]+' '+m[4]);
+          for(const m of [...s.matchAll(/(?:^|\n)not ok (\d+) /g)].slice(0,80))console.log('FAILED_TEST_INDEX='+m[1]);
+          for(const m of [...s.matchAll(/\b((?:cabinet-[a-z0-9-]+|artbazy-[a-z0-9-]+|check-t3-site-preservation)\.test\.mjs):(\d+):(\d+)/g)].slice(0,80))console.log('FAILED_TEST_LOCATION='+m[1]+':'+m[2]+':'+m[3]);
+          for(const c of [...new Set(s.match(/\b(?:ARTBAZY_[A-Z0-9_]{3,100}|T3_[A-Z0-9_]{3,100}|ERR_[A-Z0-9_]{3,80}|SyntaxError|AssertionError|TypeError|ReferenceError)\b/g)||[])].slice(0,40))console.log('ERROR_CODE='+c);
+          JS
+            fi
+            grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$stage/$label.log" || true
+          }
+          phase CABINET_TESTS node --test runtime/artbazy-module/cabinet-*.test.mjs
+          phase PACKAGING_TESTS node --test scripts/artbazy-t3-packaging.test.mjs scripts/artbazy-hosting-proofs.test.mjs scripts/artbazy-original-assistant.test.mjs scripts/check-t3-site-preservation.test.mjs
+          phase SHARED_CHROME node --test scripts/artbazy-workspace-chrome.test.mjs scripts/artbazy-shared-site-shell.test.mjs scripts/artbazy-consulting-catalog.test.mjs
+          phase SITE_DEPENDENCIES bun install --frozen-lockfile --ignore-scripts
+          if [ -x node_modules/.bin/tsc ]; then
+            phase PUBLIC_TYPES node node_modules/typescript/bin/tsc --noEmit
+            phase SOURCE_LINKS npm run check:source-links
+            phase ROUTE_SOURCE node --import tsx scripts/check-artbazy-cabinet-routes.mjs
+          else
+            echo PUBLIC_TYPES=NOT_RUN
+            echo SOURCE_LINKS=NOT_RUN
+            status=1
+          fi
+          phase ORIGINAL_HOST_TYPES npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" "$stage/host" "$stage/platform-inputs.zip" "$GITHUB_WORKSPACE/original-assistant" --typecheck-only
+          echo PUBLIC_REBUILD=NOT_RUN
+          echo HOST_REBUILD=NOT_RUN
+          echo FINAL_DIST=NOT_RUN
+          echo REAL_BROWSER=NOT_RUN
+          exit "$status"
+      - name: Remove private code, build outputs and raw logs
+        if: always()
+        shell: bash
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/original-t3" "$GITHUB_WORKSPACE/original-assistant" "$RUNNER_TEMP/d03-integration"
