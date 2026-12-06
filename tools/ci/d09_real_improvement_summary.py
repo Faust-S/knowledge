@@ -146,7 +146,17 @@ def check_construction(case, directory, sanitized):
             "painted":raster["painted"],"total":raster["total"],"colors":raster["colors"],
             "layers":metrics["layers"],"artisticQuality":"NOT_REVIEWED"}
 
-def summarize(root):
+def check_foundation(mode, stages, expected=None):
+    require(mode in {"free","canvas"} and (expected is None or mode == expected))
+    if not stages:
+        return {"mode":mode,"accepted":False,"painted":None,"total":None}
+    first=stages[0]
+    require(first["stage"]==1 and first["total"]==192*128)
+    if mode=="canvas":
+        require(first["painted"]==first["total"])
+    return {"mode":mode,"accepted":True,"painted":first["painted"],"total":first["total"]}
+
+def summarize(root, expected_foundation=None):
     root = Path(root)
     data = common.read(root / "report.json")
     require(data["model"] == os.environ["MODEL_ALIAS"] and data["assistantVersion"] == "1.1.88"
@@ -199,6 +209,8 @@ def summarize(root):
         require(all(stages[-1][k] == v for k, v in metrics.items()))
     if checks["fullSequence"]:
         require(len(stages) == 5)
+    foundation = check_foundation(data.get("foundation","free"), stages, expected_foundation)
+    common.emit("D09_REAL_FOUNDATION", foundation)
     common.emit("D09_REAL_CONSTRUCTION", construction)
     common.emit("D09_REAL_VISIBLE_PALETTE", {"stages": stages, "finalColors": metrics["colors"]})
     replies = sum(x["replyVerified"] for x in sanitized)
@@ -228,7 +240,9 @@ def report_failure_location(error):
 
 if __name__ == "__main__":
     try:
-        ok = len(sys.argv) == 2 and summarize(sys.argv[1])
+        ok = (len(sys.argv) == 2 and summarize(sys.argv[1]) or
+              len(sys.argv) == 4 and sys.argv[2] == "--foundation" and sys.argv[3] == "canvas"
+              and summarize(sys.argv[1], "canvas"))
     except Exception as error:
         # Only a fixed module identifier and public source line are emitted.
         print("D09_REPORT_FAILURE_LOCATION="+report_failure_location(error), flush=True)
