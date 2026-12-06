@@ -1,7 +1,7 @@
-name: d06-guides-economics-retry
+name: d06-guides-complete-drafts
 on:
   push:
-    branches: ['ci/once/d06-guides-economics-retry/2026-12-06']
+    branches: ['ci/once/d06-guides-complete-drafts/2026-12-07']
     paths: ['.github/workflows/d06-042-portfolio-payment.yml']
 permissions:
   contents: read
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      SITE: db9cf2b437069d3d482732cc827ccbb1e3a1314b
+      SITE: d380be9f0163a20a32250f559a04375a95dd4b3b
       DOMAIN: a07b0ba5669ecd6752310c85c039693e01de926f
       MODEL: b64524fc99804cfb850deeb165d9276888d87894
       FUNDING: 545c82532e3dc37d81d7a12f75fe21a760bbb83e
@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: db9cf2b437069d3d482732cc827ccbb1e3a1314b
+          ref: d380be9f0163a20a32250f559a04375a95dd4b3b
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
@@ -103,26 +103,53 @@ jobs:
         run: |
           set -euo pipefail
           code=0
-          node --experimental-strip-types --test tests/userGuides.test.mjs tests/publicCatalogRoute.test.mjs tests/itemDocuments.test.mjs tests/itemKitPresentation.test.mjs tests/ownershipCalendar.test.mjs scripts/test-maintenance-plan.mjs scripts/test-operating-budget.mjs tests/operating-downtime.test.mjs tests/catalogOwnership.test.mjs > "$RUNNER_TEMP/d06-guide-tests.private.log" 2>&1 || code=$?
-          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d06-guide-tests.private.log" || true
+          count=0
+          for file in tests/userGuides.test.mjs tests/publicCatalogRoute.test.mjs tests/itemDocuments.test.mjs tests/itemKitPresentation.test.mjs tests/ownershipCalendar.test.mjs scripts/test-maintenance-plan.mjs scripts/test-operating-budget.mjs tests/operating-downtime.test.mjs tests/catalogOwnership.test.mjs tests/itemHistoryPhotos.test.mjs tests/receivedCandidateAddress.test.mjs; do
+            count=$((count+1))
+            result=0
+            node --experimental-strip-types --test --test-reporter=tap "$file" > "$RUNNER_TEMP/d06-guide-test-$count.private.log" 2>&1 || result=$?
+            if [ "$result" -eq 0 ]; then echo "D06_GUIDE_TEST_FILE=$count/PASS"; else echo "D06_GUIDE_TEST_FILE=$count/FAIL"; code=1; fi
+            grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d06-guide-test-$count.private.log" || true
+          done
           if [ "$code" -ne 0 ]; then echo D06_GUIDE_OWNERSHIP_TESTS=FAIL; exit "$code"; fi
           echo D06_GUIDE_OWNERSHIP_TESTS=PASS
+          npm run --silent test:data-transfer > "$RUNNER_TEMP/d06-guide-handoff.private.log" 2>&1 || { echo D06_GUIDE_HANDOFF_TESTS=FAIL; exit 1; }
+          echo D06_GUIDE_HANDOFF_TESTS=PASS
           npm run --silent test:pd13-pd10:json > "$RUNNER_TEMP/d06-guide-supplier.private.log" 2>&1 || { echo D06_GUIDE_SUPPLIER_GUARD=FAIL; exit 1; }
           grep -E '^PD13 -> PD10 JSON supplier-response bridge: [0-9]+/[0-9]+ PASS$' "$RUNNER_TEMP/d06-guide-supplier.private.log"
           echo D06_GUIDE_SUPPLIER_GUARD=PASS
           node --check scripts/capture-user-guides-17-24.mjs
           node --check scripts/capture-user-guides-29-33.mjs
+          node --check scripts/capture-user-guides-40-41.mjs
           echo D06_GUIDE_CAPTURE_SYNTAX=PASS
           node --experimental-strip-types --input-type=module <<'JS'
           import assert from "node:assert/strict";
-          import { readdirSync } from "node:fs";
+          import { readdirSync, readFileSync } from "node:fs";
+          import { siteRoutes } from "./src/site-routes.ts";
           import { userGuides } from "./src/data/user-guides.ts";
           const registry = new Set(userGuides.map((guide) => guide.id));
           const pending = new Map();
+          const allDrafts = new Map();
+          const allRoutes = new Set();
+          const roadmap = readFileSync("docs/D06_USER_GUIDES_ROADMAP_RU.md", "utf8");
+          const planned = [...roadmap.matchAll(/^\| (\d\d) \| ([^|]+?) \|/gm)].map((match) => match[1]);
+          assert.deepEqual(planned, Array.from({ length: 42 }, (_, i) => String(i+1).padStart(2,"0")));
           for (const file of readdirSync("src/data").filter((name) => /^user-guide-.+-draft\.ts$/.test(name))) {
             const mod = await import("./src/data/" + file);
             for (const guide of Object.values(mod)) {
-              if (!guide || !/^\d{2}$/.test(guide.id) || registry.has(guide.id)) continue;
+              if (!guide || !/^\d{2}$/.test(guide.id)) continue;
+              assert.ok(!allDrafts.has(guide.id));
+              assert.ok(!allRoutes.has(guide.route));
+              allDrafts.set(guide.id, guide.route);
+              allRoutes.add(guide.route);
+              assert.match(guide.route, /^\/method\/[a-z-]+\/$/);
+              for (const link of [guide.primary, ...guide.steps.flatMap((step) => step.links)]) {
+                assert.ok(siteRoutes.includes(link.href), "unregistered guide link");
+              }
+              if (registry.has(guide.id)) {
+                assert.ok(userGuides.some((registered) => registered.id === guide.id && registered.route === guide.route));
+                continue;
+              }
               assert.ok(!pending.has(guide.id));
               assert.match(guide.route, /^\/method\/[a-z-]+\/$/);
               assert.ok(!userGuides.some((registered) => registered.route === guide.route));
@@ -137,9 +164,12 @@ jobs:
             }
           }
           assert.equal(registry.size, 20);
-          assert.deepEqual([...pending.keys()].sort(), ["17","18","21","22","23","24","25","26","27","28","30","32","33","34","35","36","37","38"]);
-          assert.equal(new Set(pending.values()).size, 18);
-          console.log("D06_GUIDE_PENDING=18/18 PASS");
+          assert.deepEqual([...pending.keys()].sort(), ["17","18","21","22","23","24","25","26","27","28","30","32","33","34","35","36","37","38","39","40","41","42"]);
+          assert.deepEqual([...allDrafts.keys()].sort(), planned.slice(2));
+          assert.deepEqual([...new Set([...registry, ...allDrafts.keys()])].sort(), planned);
+          console.log("D06_GUIDE_ALL_TEXTS=42/42 PASS");
+          assert.equal(new Set(pending.values()).size, 22);
+          console.log("D06_GUIDE_PENDING=22/22 PASS");
           JS
           echo D06_GUIDE_REGISTERED=20/20 PASS
       - name: Render original public website for instruction illustrations
@@ -159,7 +189,7 @@ jobs:
           host="$RUNNER_TEMP/d06-guide-host"
           stage HOST npm run --silent t3:prepare-host -- "$GITHUB_WORKSPACE/original-core/packages/t3-core" "$host" "$zip" "$GITHUB_WORKSPACE/private/assistant" https://127.0.0.1:8443
           stage DIST node --experimental-strip-types scripts/build-d06-t3-local-site.mjs "$host" "$zip"
-      - name: Verify twenty registered pages and capture ten independent guides
+      - name: Verify twenty registered pages and capture twelve independent guides
         working-directory: private/site
         shell: bash
         run: |
@@ -168,7 +198,7 @@ jobs:
           export D06_GUIDE_CAPTURE_DIR="$RUNNER_TEMP/d06-guide-17-24"
           code=0
           node --experimental-strip-types scripts/capture-user-guides-17-24.mjs > "$RUNNER_TEMP/d06-guide-batch.private.log" 2>&1 || code=$?
-          grep -E '^D06_(BATCH_(IMAGE (1[78]|2[124]|3[02345]) [0-9]{2}-[a-z-]+ [0-9]+ [0-9]+ [0-9]+ [a-f0-9]{40} [0-9]+|CHUNK (1[78]|2[124]|3[02345]) [0-9]{2}-[a-z-]+ [0-9]+ [A-Za-z0-9+/=]+|GUIDE_(1[78]|2[124]|3[02345])=(PASS|FAIL)|FAILURE=(1[78]|2[124]|3[02345])/[A-Za-z0-9.-]+|FAILURE_KIND=(1[78]|2[124]|3[02345])/(BOUNDS|OCCLUDED|TIMEOUT|ASSERTION)|FAILED=[0-9]+)|GUIDE_(CAPTURE=(1[78]|2[124]|3[02345])/[0-9]{2}-[a-z-]+|PUBLISHED=(0[1-9]|1[0-69]|20|29|31)/(375|1280)/(light|dark)/PASS|PUBLICATION=(PASS|FAIL)))$' "$RUNNER_TEMP/d06-guide-batch.private.log" || true
+          grep -E '^D06_(BATCH_(IMAGE (1[78]|2[124]|3[02345]|4[01]) [0-9]{2}-[a-z-]+ [0-9]+ [0-9]+ [0-9]+ [a-f0-9]{40} [0-9]+|CHUNK (1[78]|2[124]|3[02345]|4[01]) [0-9]{2}-[a-z-]+ [0-9]+ [A-Za-z0-9+/=]+|GUIDE_(1[78]|2[124]|3[02345]|4[01])=(PASS|FAIL)|FAILURE=(1[78]|2[124]|3[02345]|4[01])/[A-Za-z0-9.-]+|FAILURE_KIND=(1[78]|2[124]|3[02345]|4[01])/(BOUNDS|OCCLUDED|TIMEOUT|ASSERTION)|FAILED=[0-9]+)|GUIDE_(CAPTURE=(1[78]|2[124]|3[02345]|4[01])/[0-9]{2}-[a-z-]+|PUBLISHED=(0[1-9]|1[0-69]|20|29|31)/(375|1280)/(light|dark)/PASS|PUBLICATION=(PASS|FAIL)))$' "$RUNNER_TEMP/d06-guide-batch.private.log" || true
           echo "D06_GUIDE_BATCH_EXIT=$code" >> "$GITHUB_ENV"
       - name: Check source types and prepare restricted formatting corrections
         working-directory: private/site
@@ -207,6 +237,12 @@ jobs:
             "src/data/user-guide-site-preparation-draft.ts",
             "scripts/capture-user-guides-17-24.mjs",
             "scripts/capture-user-guides-29-33.mjs",
+            "scripts/capture-user-guides-40-41.mjs",
+            "src/data/user-guide-item-history-transfer-draft.ts",
+            "src/data/user-guide-workspace-backup-draft.ts",
+            "src/data/user-guide-project-handoff-draft.ts",
+            "src/data/user-guide-saved-solutions-draft.ts",
+            "tests/publicCatalogRoute.test.mjs",
             "src/services/supplier-request/saved-revision.ts",
             "src/routes/services.supplier-request.index.tsx",
             "scripts/test-pd13-pd10-json-response.ts",
