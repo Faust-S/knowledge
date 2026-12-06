@@ -1,7 +1,7 @@
-name: d06-042-portfolio-payment
+name: d06-043-downtime
 on:
   push:
-    branches: ['ci/once/d06-042-portfolio-payment/2026-12-04']
+    branches: ['ci/once/d06-043-downtime/2026-12-06']
     paths: ['.github/workflows/d06-042-portfolio-payment.yml']
 permissions:
   contents: read
@@ -10,9 +10,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      SITE: a5d9b28f6b22c59a375cf01a1e989a322165ea1d
-      SITE_TREE: c8773c1a4a4a11d8d50393c696c651444a2e07a3
-      DOMAIN: e5c20bac92ddc63a2b7422921bc3ba7f6c047ffe
+      SITE: d756fcb3e1b2a7d9b616f0ac0309f9aa52a25499
+      SITE_TREE: df6de9dbc182d106bc0b00d70f0c67848f3815e1
+      DOMAIN: b01782256acebdbd69e0b18f76453d74398e3fac
       MODEL: b64524fc99804cfb850deeb165d9276888d87894
       FUNDING: 545c82532e3dc37d81d7a12f75fe21a760bbb83e
       FULFILLMENT: bcfe948676290769b62eae79244ae863186c7944
@@ -23,14 +23,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: a5d9b28f6b22c59a375cf01a1e989a322165ea1d
+          ref: d756fcb3e1b2a7d9b616f0ac0309f9aa52a25499
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod
-          ref: e5c20bac92ddc63a2b7422921bc3ba7f6c047ffe
+          ref: b01782256acebdbd69e0b18f76453d74398e3fac
           token: ${{ secrets.DOMEN }}
           path: private/domain
           persist-credentials: false
@@ -50,7 +50,11 @@ jobs:
           cmp -s private/domain/model/portfolio-fulfillment.ts private/site/t2-site-module/komplektovod/portfolio-fulfillment.ts
           test "$(git hash-object private/domain/src/rules/operating-budget.ts)" = 29605eb593e4d59121b57ce42b5bbf4a1afad41f
           cmp -s private/domain/src/rules/operating-budget.ts private/site/src/rules/operating-budget.ts
-          echo D06_042_EXACT_INPUTS=PASS
+          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 4c4161158ae34ea4ab342df2b03fdb203c63dbb9
+          test "$(git hash-object private/domain/src/rules/operating-downtime.ts)" = bcf274f040a27ed7db3d574de08249f7fe5906fa
+          cmp -s private/domain/src/rules/operating-downtime.ts private/site/src/rules/operating-downtime.ts
+          cmp -s private/domain/tests/operating-downtime.test.mjs private/site/tests/operating-downtime.test.mjs
+          echo D06_043_EXACT_INPUTS=PASS
       - uses: actions/setup-node@v4
         with:
           node-version: '24.18.1'
@@ -59,11 +63,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          npm install --global npm@11.16.0 > "$RUNNER_TEMP/d06-042-install.private.log" 2>&1 || { echo D06_042_NPM_SETUP=FAIL; exit 1; }
+          npm install --global npm@11.16.0 > "$RUNNER_TEMP/d06-043-install.private.log" 2>&1 || { echo D06_043_NPM_SETUP=FAIL; exit 1; }
           test "$(node --version)" = v24.18.1
           test "$(npm --version)" = 11.16.0
-          npm ci --no-audit --no-fund >> "$RUNNER_TEMP/d06-042-install.private.log" 2>&1 || { echo D06_042_NPM_CI=FAIL; exit 1; }
-          echo D06_042_NPM_CI=PASS
+          npm ci --no-audit --no-fund >> "$RUNNER_TEMP/d06-043-install.private.log" 2>&1 || { echo D06_043_NPM_CI=FAIL; exit 1; }
+          echo D06_043_NPM_CI=PASS
       - name: Verify subject, site, integration and engineering
         working-directory: private/site
         shell: bash
@@ -72,18 +76,18 @@ jobs:
           failed=0
           stage() {
             local name="$1"; shift
-            local log="$RUNNER_TEMP/d06-042-$name.private.log" code=0
+            local log="$RUNNER_TEMP/d06-043-$name.private.log" code=0
             "$@" > "$log" 2>&1 || code=$?
-            if [ "$code" -eq 0 ]; then echo "D06_042_$name=PASS"; else echo "D06_042_$name=FAIL"; failed=1; fi
+            if [ "$code" -eq 0 ]; then echo "D06_043_$name=PASS"; else echo "D06_043_$name=FAIL"; failed=1; fi
             python - "$log" "$name" <<'PY'
           import re,sys
           from pathlib import Path
           s=Path(sys.argv[1]).read_text(errors="replace")
           name=sys.argv[2]
-          for k,v in re.findall(r"^(?:# |ℹ )(tests|pass|fail|skipped) (\d+)$",s,re.M): print("D06_042_TAP",name,k,v)
-          for f,l,c,code in re.findall(r"((?:src|t2-site-module|tests)/[A-Za-z0-9_./-]+)\((\d+),(\d+)\): error (TS\d+)",s)[:80]: print("D06_042_TYPE_COORD",f,l,c,code)
+          for k,v in re.findall(r"^(?:# |ℹ )(tests|pass|fail|skipped) (\d+)$",s,re.M): print("D06_043_TAP",name,k,v)
+          for f,l,c,code in re.findall(r"((?:src|t2-site-module|tests)/[A-Za-z0-9_./-]+)\((\d+),(\d+)\): error (TS\d+)",s)[:80]: print("D06_043_TYPE_COORD",f,l,c,code)
           for k in ("AssertionError","TypeError","ReferenceError","ERR_MODULE_NOT_FOUND","ERR_ASSERTION","SyntaxError"):
-              if k in s: print("D06_042_FAILURE_CLASS",name,k)
+              if k in s: print("D06_043_FAILURE_CLASS",name,k)
           PY
           }
           stage DOMAIN node --experimental-strip-types --test "$GITHUB_WORKSPACE/private/domain/tests/portfolio-payment-calendar.test.mjs" "$GITHUB_WORKSPACE/private/domain/tests/acquisition-payment-calendar.test.mjs" "$GITHUB_WORKSPACE/private/domain/tests/portfolio-payment-horizons.test.mjs" "$GITHUB_WORKSPACE/private/domain/tests/portfolio-fulfillment.test.mjs"
@@ -94,10 +98,12 @@ jobs:
           stage LEGAL_STATIC node --test tests/legalRelease.test.mjs
           stage OWNER_BUDGET node --experimental-strip-types --test tests/catalogOwnership.test.mjs scripts/test-operating-budget.mjs
           stage OWNER_LIFECYCLE ./node_modules/.bin/tsx --test tests/portfolioLifecycleProjection.test.ts
+          stage DOMAIN_DOWNTIME node --experimental-strip-types --test "$GITHUB_WORKSPACE/private/domain/tests/operating-downtime.test.mjs"
+          stage SITE_DOWNTIME node --experimental-strip-types --test tests/operating-downtime.test.mjs tests/catalogOwnership.test.mjs
           stage NATIVE npm run test:native
           # Verify every existing non-browser unit and source check independently.
           # Do not run the old T2 product proof or mark independent GUI acceptance.
-          node --input-type=module > "$RUNNER_TEMP/d06-042-script-list.private.txt" <<'JS'
+          node --input-type=module > "$RUNNER_TEMP/d06-043-script-list.private.txt" <<'JS'
           import { readFileSync } from "node:fs";
           const {scripts}=JSON.parse(readFileSync("package.json","utf8"));
           for(const chain of ["test:unit","check"]) {
@@ -110,39 +116,39 @@ jobs:
             }
           }
           JS
-          if [ "$?" -ne 0 ]; then echo D06_042_FULL_CHAIN=FAIL; failed=1
+          if [ "$?" -ne 0 ]; then echo D06_043_FULL_CHAIN=FAIL; failed=1
           else
             unit_total=0; unit_pass=0; check_total=0; check_pass=0
             while read -r chain script; do
               if [ "$chain" = "test:unit" ]; then
                 unit_total=$((unit_total+1))
                 code=0
-                npm run --silent "$script" > "$RUNNER_TEMP/d06-042-extra.private.log" 2>&1 || code=$?
-                if [ "$code" -eq 0 ]; then unit_pass=$((unit_pass+1)); else echo "D06_042_UNIT_FAILURE=$script"; failed=1; fi
+                npm run --silent "$script" > "$RUNNER_TEMP/d06-043-extra.private.log" 2>&1 || code=$?
+                if [ "$code" -eq 0 ]; then unit_pass=$((unit_pass+1)); else echo "D06_043_UNIT_FAILURE=$script"; failed=1; fi
               else
                 check_total=$((check_total+1))
                 code=0
-                npm run --silent "$script" > "$RUNNER_TEMP/d06-042-extra.private.log" 2>&1 || code=$?
-                if [ "$code" -eq 0 ]; then check_pass=$((check_pass+1)); else echo "D06_042_SOURCE_FAILURE=$script"; failed=1; fi
+                npm run --silent "$script" > "$RUNNER_TEMP/d06-043-extra.private.log" 2>&1 || code=$?
+                if [ "$code" -eq 0 ]; then check_pass=$((check_pass+1)); else echo "D06_043_SOURCE_FAILURE=$script"; failed=1; fi
               fi
               if [ "$code" -ne 0 ]; then
-                python - "$RUNNER_TEMP/d06-042-extra.private.log" <<'PY'
+                python - "$RUNNER_TEMP/d06-043-extra.private.log" <<'PY'
           import re,sys
           from pathlib import Path
           s=Path(sys.argv[1]).read_text(errors="replace")
           for code in ("AssertionError","TypeError","ReferenceError","ERR_MODULE_NOT_FOUND","ERR_ASSERTION","SyntaxError"):
-              if code in s: print("D06_042_EXTRA_FAILURE_CLASS",code)
-          for f,l,c in re.findall(r"((?:src|scripts|tests|t2-site-module)/[A-Za-z0-9_./-]+)[:(](\d+)[:,](\d+)\)?",s)[:10]: print("D06_042_EXTRA_COORD",f,l,c)
+              if code in s: print("D06_043_EXTRA_FAILURE_CLASS",code)
+          for f,l,c in re.findall(r"((?:src|scripts|tests|t2-site-module)/[A-Za-z0-9_./-]+)[:(](\d+)[:,](\d+)\)?",s)[:10]: print("D06_043_EXTRA_COORD",f,l,c)
           PY
               fi
-            done < "$RUNNER_TEMP/d06-042-script-list.private.txt"
-            echo "D06_042_FULL_UNIT=$unit_pass/$unit_total"
-            echo "D06_042_SOURCE_CHECKS=$check_pass/$check_total"
+            done < "$RUNNER_TEMP/d06-043-script-list.private.txt"
+            echo "D06_043_FULL_UNIT=$unit_pass/$unit_total"
+            echo "D06_043_SOURCE_CHECKS=$check_pass/$check_total"
           fi
           stage TYPE npm run check:type
-          lint="$RUNNER_TEMP/d06-042-lint.private.json"
+          lint="$RUNNER_TEMP/d06-043-lint.private.json"
           code=0
-          ./node_modules/.bin/eslint . --format json --max-warnings=0 > "$lint" 2> "$RUNNER_TEMP/d06-042-lint.private.log" || code=$?
+          ./node_modules/.bin/eslint . --format json --max-warnings=0 > "$lint" 2> "$RUNNER_TEMP/d06-043-lint.private.log" || code=$?
           python - "$lint" <<'PY'
           import json,sys,os
           from pathlib import Path
@@ -150,10 +156,10 @@ jobs:
               for row in json.loads(Path(sys.argv[1]).read_text()):
                   rel=os.path.relpath(row["filePath"])
                   for m in row["messages"][:25]:
-                      print("D06_042_LINT_COORD",rel,m.get("line"),m.get("column"),m.get("ruleId") or "parse")
-          except Exception: print("D06_042_LINT_REPORT=UNAVAILABLE")
+                      print("D06_043_LINT_COORD",rel,m.get("line"),m.get("column"),m.get("ruleId") or "parse")
+          except Exception: print("D06_043_LINT_REPORT=UNAVAILABLE")
           PY
-          if [ "$code" -eq 0 ]; then echo D06_042_LINT=PASS; else echo D06_042_LINT=FAIL; failed=1; fi
+          if [ "$code" -eq 0 ]; then echo D06_043_LINT=PASS; else echo D06_043_LINT=FAIL; failed=1; fi
           test "$failed" -eq 0
       - name: Obtain bounded formatting diagnostics without source
         if: always()
@@ -161,7 +167,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python - "$RUNNER_TEMP/d06-042-lint.private.json" <<'PY'
+          python - "$RUNNER_TEMP/d06-043-lint.private.json" <<'PY'
           import hashlib,json,os,re,subprocess,sys
           from pathlib import Path
           root=Path.cwd()
@@ -203,169 +209,10 @@ jobs:
                   continue
               print("D06_FORMAT_PLAN",json.dumps({"path":str(p.relative_to(root)),"before":blob(orig),"after":blob(formatted),"edits":edits},separators=(",",":")))
           PY
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/T3
-          ref: c9d83058f0b84f150379038819f3db7c680ce537
-          token: ${{ secrets.DOMEN }}
-          path: private/assistant
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/knowledge
-          ref: 55bce290ae6ae46504ce3952112d9ec80792b2a3
-          path: original-core
-          persist-credentials: false
-      - name: Restore original production inputs
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git -C private/assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
-          test "$(git -C original-core rev-parse HEAD:packages/t3-core)" = a47dcb97a932a9cc77b8870fdbba87bedd349ab3
-          curl -fsSL --retry 2 https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.0/platform-inputs.zip -o "$RUNNER_TEMP/d06-platform.zip"
-          echo "808935fcf00005387c3573c9be1f07aed1a79c39fc08e98b6b05d95b11719964  $RUNNER_TEMP/d06-platform.zip" | sha256sum -c -
-          echo D06_042_ORIGINAL_PLATFORM=PASS
-      - name: Use qualified prerender environment
-        shell: bash
-        run: |
-          set -euo pipefail
-          log="$RUNNER_TEMP/d06-042-browser.private.log"
-          prefix="$RUNNER_TEMP/d06-fixed-browser"
-          npm install --prefix "$prefix" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.64.0 >> "$log" 2>&1 || { echo D06_042_BROWSER_SETUP=FAIL; exit 1; }
-          node "$prefix/node_modules/playwright-core/cli.js" install chromium >> "$log" 2>&1 || { echo D06_042_BROWSER_SETUP=FAIL; exit 1; }
-          executable="$(node -e 'process.stdout.write(require(process.argv[1]).chromium.executablePath())' "$prefix/node_modules/playwright-core")"
-          test -x "$executable"
-          [[ "$("$executable" --version)" == *156.0.8078.4* ]]
-          printf 'PLAYWRIGHT_CHROMIUM_EXECUTABLE=%s\nPUPPETEER_EXECUTABLE_PATH=%s\n' "$executable" "$executable" >> "$GITHUB_ENV"
-          echo D06_042_PRERENDER_ENV=PASS
-      - name: Original assistant, offline cold recovery and independent Exchange
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          run_stage() {
-            local name="$1"; shift
-            local code=0 log="$RUNNER_TEMP/d06-042-$name.private.log"
-            "$@" > "$log" 2>&1 || code=$?
-            grep -E '^D06_[A-Z0-9_]+=(PASS|FAIL|NOT_RUN)$|^D06_NATIVE_STAGE=[A-Z0-9_]{1,80}$|^D06_T3_OFFLINE_PACKAGE_FAILURE_MASK=[01]{10}$' "$log" || true
-            if [ "$code" -eq 0 ]; then echo "D06_042_$name=PASS"; else echo "D06_042_$name=FAIL"; fi
-            return "$code"
-          }
-          core="$GITHUB_WORKSPACE/original-core/packages/t3-core"
-          assistant="$GITHUB_WORKSPACE/private/assistant"
-          zip="$RUNNER_TEMP/d06-platform.zip"
-          host="$RUNNER_TEMP/d06-loopback-host"
-          run_stage LOOPBACK_HOST npm run --silent t3:prepare-host -- "$core" "$host" "$zip" "$assistant" https://127.0.0.1:8443
-          run_stage LOOPBACK_DIST node --experimental-strip-types scripts/build-d06-t3-local-site.mjs "$host" "$zip"
-          failures=0
-          run_stage PUBLIC_ASSISTANT node --experimental-strip-types tests/t3/verify-public-assistant.mjs || failures=1
-          if IWXA_T3_ORIGINAL_CORE="$core" run_stage OFFLINE_EXCHANGE node --experimental-strip-types tests/t3/verify-native-offline.mjs --offline-exchange; then
-            for marker in D06_T3_OFFLINE_RUSSIAN_CASE_HANDOFF D06_T3_OFFLINE_COLD_NATIVE_READBACK D06_T3_OFFLINE_EXCHANGE_RECIPIENT_COLD_READBACK D06_T3_OFFLINE_EXCHANGE_EXACT_KERNEL_EVIDENCE D06_T3_OFFLINE_INDEPENDENT_EXCHANGE; do
-              grep -Fxq "$marker=PASS" "$RUNNER_TEMP/d06-042-OFFLINE_EXCHANGE.private.log" || failures=1
-            done
-          else
-            failures=1
-          fi
-          if IWXA_T2_CANONICAL_ROOT="$core" run_stage INHERITED_NATIVE_EXCHANGE node --experimental-strip-types scripts/verify-native-transfer.mjs; then
-            for marker in D06_NATIVE_PAYMENT_JOURNAL_UI D06_NATIVE_PAYMENT_RESULT_NAVIGATION D06_NATIVE_PAYMENT_JOURNAL_COLD_EXCHANGE D06_NATIVE_ITEM_HISTORY_ACTUAL_NET; do
-              grep -Fxq "$marker=PASS" "$RUNNER_TEMP/d06-042-INHERITED_NATIVE_EXCHANGE.private.log" || failures=1
-            done
-          else
-            failures=1
-          fi
-          if IWXA_T2_CANONICAL_ROOT="$core" run_stage P1_RUSSIAN_ROUTE node --experimental-strip-types scripts/verify-native-transfer.mjs --p1-russia; then
-            for marker in D06_P1_CLOSED_ROUTE_REOPEN D06_P1_CLOSED_ROUTE_COLD_REOPEN D06_P1_RUSSIAN_OWNER_ROUTE D06_NATIVE_ITEM_HISTORY_ACTUAL_NET; do
-              grep -Fxq "$marker=PASS" "$RUNNER_TEMP/d06-042-P1_RUSSIAN_ROUTE.private.log" || failures=1
-            done
-          else
-            failures=1
-          fi
-          test "$failures" -eq 0
-          echo D06_042_ORIGINAL_T3_EXCHANGE_GATE=PASS
-      - name: Original skills and dependency qualification
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          run_stage() {
-            local name="$1"; shift
-            local code=0 log="$RUNNER_TEMP/d06-042-$name.private.log"
-            "$@" > "$log" 2>&1 || code=$?
-            if [ "$code" -eq 0 ]; then echo "D06_042_$name=PASS"; else echo "D06_042_$name=FAIL"; fi
-            return "$code"
-          }
-          run_stage OWNER_SKILL_AUTHORING bash -c 'cd "$GITHUB_WORKSPACE/private/domain" && node scripts/d06-skill-authoring.mjs check'
-          IWXA_ORIGINAL_ASSISTANT_ROOT="$GITHUB_WORKSPACE/private/assistant/browser-local-inference/domain-assistant" run_stage OWNER_SKILL_RUNTIME bash -c 'cd "$GITHUB_WORKSPACE/private/domain" && node scripts/test-assistant-skills.mjs'
-          run_stage SKILLS npm run --silent t3:skills:check
-          for mode in runtime all; do
-            report="$RUNNER_TEMP/d06-042-audit-$mode.private.json"
-            code=0
-            if [ "$mode" = runtime ]; then npm audit --omit=dev --json > "$report" 2> "$RUNNER_TEMP/d06-042-audit.private.log" || code=$?
-            else npm audit --json > "$report" 2> "$RUNNER_TEMP/d06-042-audit.private.log" || code=$?; fi
-            python - "$report" "$mode" "$code" <<'PY'
-          import json,sys
-          from pathlib import Path
-          report,mode,code=sys.argv[1:]
-          data=json.loads(Path(report).read_text())
-          v=data.get("metadata",{}).get("vulnerabilities")
-          if not isinstance(v,dict) or any(type(v.get(k)) is not int or v[k]<0 for k in ("info","low","moderate","high","critical","total")):
-              raise SystemExit("D06_042_AUDIT_REPORT_INVALID")
-          print("D06_042_AUDIT_"+mode.upper()+"="+str(v["total"]))
-          if v["total"]!=0 or code!="0": raise SystemExit(1)
-          PY
-          done
-          echo D06_042_SKILLS_AND_DEPENDENCIES=PASS
-      - name: Ordinary production build without legal gate
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          stage() {
-            local name="$1"; shift
-            local code=0 log="$RUNNER_TEMP/d06-042-$name.private.log"
-            "$@" > "$log" 2>&1 || code=$?
-            grep -E '^D06_T3_LOCAL_STAGE_[A-Z_]+=(PASS|FAIL)$' "$log" || true
-            if [ "$code" -ne 0 ]; then echo "D06_042_$name=FAIL"; exit "$code"; fi
-            echo "D06_042_$name=PASS"
-          }
-          zip="$RUNNER_TEMP/d06-platform.zip"
-          host="$RUNNER_TEMP/d06-production-host"
-          stage PLATFORM npm run --silent t3:verify-platform -- "$zip"
-          stage HOST npm run --silent t3:prepare-host -- "$GITHUB_WORKSPACE/original-core/packages/t3-core" "$host" "$zip" "$GITHUB_WORKSPACE/private/assistant" https://komplektovod.ru
-          stage PRODUCTION_DIST npm run build -- "$host" "$zip"
-          stage PUBLICATION node scripts/check-publication.mjs dist
-          stage LINKS ./node_modules/.bin/tsx scripts/check-links.ts --integrated-t3
-          grep -E '^\[links\] OK: [0-9]+ local targets; [0-9]+ static anchors; [0-9]+ runtime anchors not statically verified; [0-9]+ external URLs not fetched$' "$RUNNER_TEMP/d06-042-LINKS.private.log" || true
-          node --experimental-strip-types --input-type=module > "$RUNNER_TEMP/d06-042-dist-check.private.log" 2>&1 <<'JS'
-          import assert from "node:assert/strict";
-          import { readFileSync, existsSync, readdirSync } from "node:fs";
-          import { parse } from "node-html-parser";
-          import { siteRoutes } from "./src/site-routes.ts";
-          assert.equal(siteRoutes.length, 49);
-          for (const route of siteRoutes) assert.ok(existsSync("dist" + route + "index.html"));
-          for (const path of ["legal/rights", "legal/storage", "legal/terms"]) assert.equal(existsSync("dist/" + path), false);
-          for (const path of ["index.html","workspace/index.html"]) {
-            const page = parse(readFileSync("dist/" + path,"utf8"));
-            const footer = page.querySelector("footer");
-            assert.ok(footer);
-            const legal = footer.querySelectorAll("a[href]").map(a=>a.getAttribute("href")).filter(h=>h.startsWith("/legal/"));
-            assert.deepEqual(legal,["/legal/","/legal/privacy/"]);
-            assert.ok(page.querySelector('script[src="/d06-display-preference.js"]'));
-          }
-          for (const route of ["/legal/","/legal/privacy/"]) {
-            const page = parse(readFileSync("dist"+route+"index.html","utf8"));
-            const article = page.querySelector("article[data-iwxa-no-assistant]");
-            assert.ok(article);
-            assert.ok(article.querySelector("h1"));
-            assert.equal(article.querySelectorAll("form,input").length,0);
-            assert.doesNotMatch(article.textContent,/Не утверждено|Не для публикации|Подлежит подтверждению/);
-          }
-          JS
-          echo D06_042_ALL_49_DOCUMENTS_AND_PLAIN_LEGAL=PASS
       - name: Privacy boundary
         if: always()
         shell: bash
         run: |
-          rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original-core" "$RUNNER_TEMP"/d06-042-*.private.* "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-production-host" "$RUNNER_TEMP/d06-loopback-host" "$RUNNER_TEMP/d06-fixed-browser"
-          echo D06_042_PRIVATE_UPLOADS=0
-          echo D06_042_PRODUCT_ACCEPTED=false
+          rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original-core" "$RUNNER_TEMP"/d06-043-*.private.* "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-production-host" "$RUNNER_TEMP/d06-loopback-host" "$RUNNER_TEMP/d06-fixed-browser"
+          echo D06_043_PRIVATE_UPLOADS=0
+          echo D06_043_PRODUCT_ACCEPTED=false
