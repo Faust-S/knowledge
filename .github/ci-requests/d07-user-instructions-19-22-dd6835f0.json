@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 32 authored guides and 122 verified illustrations; prove exact work transitions and capture acceptance, aftercare, final review and report download",
+  "site": "dd6835f01a499e2bef6576e42d09683797765840",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "161cd763c510cc19c4a2ce073b69db813f59d06c",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "integrated-release-qualification",
+  "publish": false,
+  "capture": "encrypted-element-screenshots-only"
+}
