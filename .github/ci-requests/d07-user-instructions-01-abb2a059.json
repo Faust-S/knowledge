@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 Materials navigation and first catalog usage guide source and integrated dist qualification",
+  "site": "abb2a0596b17f421c1c1c1d3f33b06f4d62b0fa9",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "01cae4552665576d699f79229dcba435ca944ab3",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "integrated-release-qualification",
+  "publish": false
+}
