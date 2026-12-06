@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 scenario instruction, integrate 20 genuine screenshots and capture scenario UI fragments",
+  "site": "3cdbea38c3986ad975b7f608ceb9699c5cc1228c",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "7bac864ac48e656c23c8879f73fb230630549fb3",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "integrated-release-qualification",
+  "publish": false,
+  "capture": "encrypted-element-screenshots-only"
+}
