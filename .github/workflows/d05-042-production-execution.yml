@@ -1,4 +1,4 @@
-name: D05 0.4.2 four guides, integrated images and production regression
+name: D05 0.4.2 five guides, initial requirements and production regression
 on:
   push:
     branches:
@@ -25,11 +25,11 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Validate deliberate immutable request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-execution --profile domain-0.4.2-production-execution --revision site=2836dea3d9cd9046955ca361ca147de8ddf5ed7c --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-execution --profile domain-0.4.2-production-execution --revision site=d1a8ae6084addeb90c4fe33d495a76afd9933dec --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: 2836dea3d9cd9046955ca361ca147de8ddf5ed7c
+          ref: d1a8ae6084addeb90c4fe33d495a76afd9933dec
           path: site
           fetch-depth: 256
           persist-credentials: false
@@ -61,8 +61,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = '2836dea3d9cd9046955ca361ca147de8ddf5ed7c'
-          test "$(git rev-parse 'HEAD^{tree}')" = '85529d8aa93f5a2e7c249b7c4a76725f70253654'
+          test "$(git rev-parse HEAD)" = 'd1a8ae6084addeb90c4fe33d495a76afd9933dec'
+          test "$(git rev-parse 'HEAD^{tree}')" = 'fcb1063ce3b72331d53dafbb9e9a5aaf9756ba93'
           test "$(git hash-object package-lock.json)" = 'd3bb887280724c8bd9566e6cb4690e24b9b829c2'
           test "$(git -C ../one-core rev-parse HEAD)" = 'd055952b2fb56371dcf36559187d2afb9b70db89'
           test "$(git -C ../one-core rev-parse HEAD:packages/t3-core)" = '1c6172775013095b2b8c3a0197c48c029533c02a'
@@ -129,7 +129,7 @@ jobs:
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-p0-receipt-tests.log"
           report="$RUNNER_TEMP/d05-042-p0-tests.json"
           code=0
-          npx --no-install vitest run src/host/workspace-overview.test.ts src/host/create-personal-workspace.test.ts src/host/CehovodHostApp.ui-regression.test.ts src/host/draft-kernel-handoff.test.ts src/lib/order-route-presentation.test.ts src/data/legal-content.test.ts src/data/legal-identity.test.ts src/lib/shop-capacity.test.ts src/host/CehovodCapacityPanel.regression.test.ts src/host/closed-order-repeat.test.ts src/data/user-guides.test.ts src/site-routes.test.ts --reporter=json --outputFile="$report" >"$RUNNER_TEMP/d05-042-p0-tests.log" 2>&1 || code=$?
+          npx --no-install vitest run src/host/workspace-overview.test.ts src/host/create-personal-workspace.test.ts src/host/CehovodHostApp.ui-regression.test.ts src/host/draft-kernel-handoff.test.ts src/lib/order-route-presentation.test.ts src/data/legal-content.test.ts src/data/legal-identity.test.ts src/lib/shop-capacity.test.ts src/host/CehovodCapacityPanel.regression.test.ts src/host/closed-order-repeat.test.ts src/data/user-guides.test.ts src/site-routes.test.ts src/data/materials.test.ts src/static-checks-contract.test.ts --reporter=json --outputFile="$report" >"$RUNNER_TEMP/d05-042-p0-tests.log" 2>&1 || code=$?
           REPORT="$report" node --input-type=module <<'JS'
           import fs from "node:fs";
           const r=JSON.parse(fs.readFileSync(process.env.REPORT,"utf8"));
@@ -202,7 +202,7 @@ jobs:
         run: |
           set -euo pipefail
           failed=0
-          for mode in guide-render guide-basis guide-navigation execution; do
+          for mode in guide-render guide-request guide-basis execution; do
           log="$RUNNER_TEMP/d05-042-p0-browser-$mode.log"
           code=0
           sudo unshare --net -- bash -ceu '
@@ -229,6 +229,9 @@ jobs:
           fi
           if [ "$mode" = guide-navigation ] && grep -qx 'D05_P0_NAVIGATION_GUIDE_SCREENSHOTS_PASS' "$log"; then
             grep -E '^D05_GUIDE_IMAGE_META nav-(header|materials|mobile-menu|tools|preparation|execution|mobile-step|desks) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART nav-(header|materials|mobile-menu|tools|preparation|execution|mobile-step|desks) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-request ] && grep -qx 'D05_P0_REQUEST_GUIDE_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META request-(fields|date-invalid|date-manual|outcome|characteristics|tolerances|unknown|documents) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART request-(fields|date-invalid|date-manual|outcome|characteristics|tolerances|unknown|documents) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
           fi
           if [ "$code" -ne 0 ]; then
             grep -Eo 'CEHOVOD_[A-Z0-9_]{3,120}|IWXA_[A-Z0-9_]{3,120}|ERR_[A-Z0-9_]+|TimeoutError|AssertionError|TypeError|PUBLICATION_[A-Z_]+|FRESH_[A-Z_]+|SAVED_[A-Z_]+|COLD_[A-Z_]+' "$log" | sort -u | head -40 || true
