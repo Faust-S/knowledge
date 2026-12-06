@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-46-53-crops",
+  "prepared_sha": "7056d2d3fd655b162e69ef327277c34a8aeadc5c",
+  "profile": "contractor-checks-and-product-preparation-guides",
+  "revisions": {
+    "site": "398b516458c2b05259f8c57ee9a0e840ef7b788d"
+  }
+}
