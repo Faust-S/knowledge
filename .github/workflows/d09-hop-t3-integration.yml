@@ -34,7 +34,9 @@ jobs:
       - name: Qualify public report validators
         working-directory: ci-harness
         shell: bash
-        run: python3 -m unittest discover -s tools/ci -p 'test_d09_real*summary.py'
+        run: |
+          python3 -m unittest discover -s tools/ci -p 'test_d09_real_schema_summary.py'
+          python3 -m unittest discover -s tools/ci -p 'test_d09_real_improvement_summary.py'
       - name: Checkout site
         uses: actions/checkout@v4
         with:
