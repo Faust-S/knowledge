@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 instruction qualification 15-20 with new catalog 25-28
+name: D09 HOP 0.4.2 instruction qualification 15, 18, 20 with new catalog 29-33
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -7,7 +7,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: d09-hop-guide-retry-15-20
+  group: d09-hop-guide-retry-15-18-20
   cancel-in-progress: false
 jobs:
   guide:
@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 40
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: df675a1cc00e2b3f38d96e55657e225e0420a596
+      SITE_PIN: f876659a0f4bb38294d4f57d1612867df96b2613
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -26,12 +26,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-instructions-15-20-and-25-28-2026-12-07 --revision site=df675a1cc00e2b3f38d96e55657e225e0420a596 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-instructions-15-18-20-and-29-33-2026-12-07 --revision site=f876659a0f4bb38294d4f57d1612867df96b2613 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: df675a1cc00e2b3f38d96e55657e225e0420a596
+          ref: f876659a0f4bb38294d4f57d1612867df96b2613
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = cbf0442b5218a498456c63ce9cb7c2e34ec484a2
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = cacbc02b7fb77f632f68865b6bf1f746d92fbcd6
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -82,7 +82,7 @@ jobs:
           assert d.get("numTotalTests",0)>0 and d.get("success")
           PY
           if npx --no-install vite build > "$RUNNER_TEMP/hop-guide-build.log" 2>&1; then echo D09_GUIDE_BUILD=PASS; else echo D09_GUIDE_BUILD=FAIL; exit 1; fi
-      - name: Exercise six unfinished artistic and character user routes in Firefox
+      - name: Exercise three unfinished artistic and character user routes in Firefox
         id: exercise
         working-directory: private-site
         shell: bash
@@ -100,7 +100,7 @@ jobs:
           fail=0
           root="$RUNNER_TEMP/hop-guide-crops"
           mkdir -p "$root" src/assets/instructions
-          for guide in painting-correction character-create character-appearance character-animation character-poses character-library; do
+          for guide in painting-correction character-animation character-library; do
             log="$RUNNER_TEMP/hop-guide-$guide.log"
             if timeout --kill-after=15s 6m "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-guide-batch.py --origin http://127.0.0.1:4173 --guide "$guide" --output "$root/$guide" --source "$SITE_PIN" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" > "$log" 2>&1; then
               echo "D09_GUIDE_PROCESS=$guide:PASS"
@@ -118,7 +118,7 @@ jobs:
           done
           npm test -- src/routes/__tests__/user-instructions.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-guide-captured-tests.json" > "$RUNNER_TEMP/hop-guide-captured-tests.log" 2>&1 || { echo D09_GUIDE_CAPTURE_ASSETS=FAIL; exit 1; }
           echo D09_GUIDE_CAPTURE_ASSETS=PASS
-          echo D09_GUIDE_PRIOR_ORIGINAL_CAPTURES=140
+          echo D09_GUIDE_PRIOR_ORIGINAL_CAPTURES=178
           if npx --no-install vite build > "$RUNNER_TEMP/hop-guide-captured-build.log" 2>&1; then echo D09_GUIDE_ILLUSTRATED_BUILD=PASS; else echo D09_GUIDE_ILLUSTRATED_BUILD=FAIL; exit 1; fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
           test "$fail" = 0
@@ -136,11 +136,8 @@ jobs:
           from pathlib import Path
           root,output,source=Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3]
           expected={
-            "painting-correction":"goal first keep variants refine focus alternatives alternative-grid alternative-full grade placement use final",
-            "character-create":"modes catalog workspace-entry add name format design use layers edit save scene",
-            "character-appearance":"figure layers design component replacement hand-choice held move export-item import-item own-item save",
+            "painting-correction":"goal first keep variants refine focus focus-protection alternatives alternative-grid alternative-full grade placement use final",
             "character-animation":"mode first-frame duplicate edit timeline speed play order reactions skin gif save",
-            "character-poses":"figure slots build-motion linked expression poses joints pose-result pose-order play apply detach refresh save",
             "character-library":"sections search clip prepare slot imported file sheet adapt frames reuse source external placement verify",
           }
           selected={}
@@ -182,7 +179,7 @@ jobs:
         if: always() && steps.seal_guide.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: hop-encrypted-guide-retry-15-20
+          name: hop-encrypted-guide-retry-15-18-20
           path: ${{ runner.temp }}/hop-guide-sealed/crops.cms
           if-no-files-found: error
           retention-days: 3
