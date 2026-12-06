@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-technology-catalogue",
+  "prepared_sha": "b76862510a5e5d01bd98c6c00cb43b9c16d5871b",
+  "inputs": {
+    "site_sha": "f89907dde7ada728fc12ad270534c8dad8c1ecfd",
+    "profile": "technology-catalogue-55"
+  },
+  "reason": "Qualify canonical native anchors after successful correction of 22 calculation diagnostics. Run strict typecheck before build, preserve all 85 native tests and complete static/browser qualification."
+}
