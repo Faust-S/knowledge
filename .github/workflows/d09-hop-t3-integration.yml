@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 instruction batch 05-08
+name: D09 HOP 0.4.2 instruction batch 05-12
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -7,7 +7,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: d09-hop-guide-batch-05-08
+  group: d09-hop-guide-batch-05-12
   cancel-in-progress: false
 jobs:
   guide:
@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 40
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: f9d2121bbc4cb737d4c61a08552d4e7ae9a26d86
+      SITE_PIN: 2d157e97cd8c7d3badcdd1ce13a31630f20b8693
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -26,12 +26,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-instructions-05-08-2026-12-06 --revision site=f9d2121bbc4cb737d4c61a08552d4e7ae9a26d86 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-instructions-05-12-2026-12-06 --revision site=2d157e97cd8c7d3badcdd1ce13a31630f20b8693 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: f9d2121bbc4cb737d4c61a08552d4e7ae9a26d86
+          ref: 2d157e97cd8c7d3badcdd1ce13a31630f20b8693
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = c57cd8c17906ed59ef5f067b620b8d06be30ed79
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 0402b4af44c7610b704aa3f343794483ec689c88
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -82,7 +82,8 @@ jobs:
           assert d.get("numTotalTests",0)>0 and d.get("success")
           PY
           if npx --no-install vite build > "$RUNNER_TEMP/hop-guide-build.log" 2>&1; then echo D09_GUIDE_BUILD=PASS; else echo D09_GUIDE_BUILD=FAIL; exit 1; fi
-      - name: Exercise four independent real user routes in Firefox
+      - name: Exercise eight independent real user routes in Firefox
+        id: exercise
         working-directory: private-site
         shell: bash
         run: |
@@ -99,90 +100,106 @@ jobs:
           fail=0
           root="$RUNNER_TEMP/hop-guide-crops"
           mkdir -p "$root" src/assets/instructions
-          for guide in project-preview drawing-canvas drawing-tools drawing-colors; do
+          for guide in project-preview drawing-canvas drawing-tools drawing-colors drawing-layers drawing-fragments painting-create painting-materials; do
             log="$RUNNER_TEMP/hop-guide-$guide.log"
             if timeout --kill-after=15s 6m "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-guide-batch.py --origin http://127.0.0.1:4173 --guide "$guide" --output "$root/$guide" --source "$SITE_PIN" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" > "$log" 2>&1; then
               echo "D09_GUIDE_PROCESS=$guide:PASS"
+              if test -f "$root/$guide/manifest.json"; then
+                test ! -e "src/assets/instructions/$guide"
+                cp -a "$root/$guide" "src/assets/instructions/$guide"
+              else
+                fail=1
+              fi
             else
               echo "D09_GUIDE_PROCESS=$guide:FAIL"
               fail=1
             fi
             grep -E '^D09_GUIDE_(BATCH_(ROUTE|CAPTURES|FAILURE)=[a-z0-9A-Z:-]+|BROWSER_TEARDOWN=TIMEOUT)$' "$log" || true
-            if test -f "$root/$guide/manifest.json"; then
-              test ! -e "src/assets/instructions/$guide"
-              cp -a "$root/$guide" "src/assets/instructions/$guide"
-            else
-              fail=1
-            fi
           done
           npm test -- src/routes/__tests__/user-instructions.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-guide-captured-tests.json" > "$RUNNER_TEMP/hop-guide-captured-tests.log" 2>&1 || { echo D09_GUIDE_CAPTURE_ASSETS=FAIL; exit 1; }
           echo D09_GUIDE_CAPTURE_ASSETS=PASS
           echo D09_GUIDE_PRIOR_ORIGINAL_CAPTURES=42
           if npx --no-install vite build > "$RUNNER_TEMP/hop-guide-captured-build.log" 2>&1; then echo D09_GUIDE_ILLUSTRATED_BUILD=PASS; else echo D09_GUIDE_ILLUSTRATED_BUILD=FAIL; exit 1; fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
           test "$fail" = 0
-      - name: Seal only completed verified guide fragments for independent review
-        if: always()
-        id: seal_guide
+      - name: Validate and transfer only complete crops to isolated private review branch
+        if: always() && steps.exercise.outputs.ready == 'true'
+        working-directory: private-site
+        env:
+          REVIEW_TOKEN: ${{ secrets.DOMEN }}
+          REVIEW_BRANCH: review/2026-12-06-hop-guide-05-12-2d157e9
         shell: bash
         run: |
           set -euo pipefail
-          root="$RUNNER_TEMP/hop-guide-crops"
-          dir="$RUNNER_TEMP/hop-guide-sealed"
-          mkdir -p "$dir"
-          python3 - "$root" "$dir/crops.zip" "$SITE_PIN" <<'PY'
-          import hashlib,json,struct,sys,zipfile
+          python3 - "$SITE_PIN" <<'PY'
+          import hashlib,json,struct,sys,subprocess
           from pathlib import Path
-          root,output,source=Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3]
+          root=Path("src/assets/instructions")
+          source=sys.argv[1]
           expected={
             "project-preview":"check warnings navigate action ready preview result reset devices close",
             "drawing-canvas":"mode painting-formats size blank custom zoom drawing import download",
             "drawing-tools":"tools brush eraser shape fill ellipse mirror profile density mix",
-            "drawing-colors":"palette indices add-color picker gradient-kind gradient-area gradient-colors compare apply result"
+            "drawing-colors":"palette indices add-color picker gradient-kind gradient-area gradient-colors compare apply result",
+            "drawing-layers":"entry base add selected composite visibility order shift history save",
+            "drawing-fragments":"tool selection bounds coordinates compare copied move transform clipboard paste",
+            "painting-create":"formats title sky shore house light result save reopen",
+            "painting-materials":"composition kind area spacing colors mask preview apply result"
           }
-          selected={}
+          selected=[]
+          count=0
           for slug,names in expected.items():
               directory=root/slug
-              path=directory/"manifest.json"
-              if not path.is_file(): continue
-              assert not path.is_symlink() and path.stat().st_size<65536
-              manifest=json.loads(path.read_text(encoding="utf-8"))
+              if not directory.is_dir(): continue
+              mp=directory/"manifest.json"
+              assert not directory.is_symlink() and not mp.is_symlink() and mp.is_file() and mp.stat().st_size<65536
+              m=json.loads(mp.read_text(encoding="utf-8"))
               ids=set(names.split())
-              assert manifest["schema"]=="hop.instruction-captures/1" and manifest["sourceCommit"]==source and manifest["route"]==slug
-              assert manifest["routeVerified"] is True and len(manifest["paths"])>=4 and all(v is True for v in manifest["paths"].values())
-              assert set(manifest["images"])==ids and {p.name for p in directory.iterdir()}=={"manifest.json"}|{i+".png" for i in ids}
-              files={"manifest.json":path.read_bytes()}
+              assert m["schema"]=="hop.instruction-captures/1" and m["sourceCommit"]==source and m["route"]==slug
+              assert m["routeVerified"] is True and len(m["paths"])>=4 and all(v is True for v in m["paths"].values())
+              assert set(m["images"])==ids and {p.name for p in directory.iterdir()}=={"manifest.json"}|{i+".png" for i in ids}
+              files=[mp]
               for name in ids:
                   p=directory/(name+".png")
                   assert p.is_file() and not p.is_symlink() and p.stat().st_size<=524288
-                  b=p.read_bytes()
-                  assert b[:8]==b"\x89PNG\r\n\x1a\n" and b[12:16]==b"IHDR"
-                  width,height=struct.unpack(">II",b[16:24])
+                  data=p.read_bytes()
+                  assert data[:8]==b"\x89PNG\r\n\x1a\n" and data[12:16]==b"IHDR"
+                  width,height=struct.unpack(">II",data[16:24])
                   assert 40<=width<=1200 and 24<=height<=780
-                  assert manifest["images"][name]=={"width":width,"height":height,"sha256":hashlib.sha256(b).hexdigest()}
-                  files[name+".png"]=b
-              selected[slug]=files
+                  assert m["images"][name]=={"width":width,"height":height,"sha256":hashlib.sha256(data).hexdigest()}
+                  files.append(p)
+              selected.extend(str(p) for p in files)
+              count+=len(ids)
+              print("D09_GUIDE_PRIVATE_REVIEW_SET="+slug+":"+str(len(ids)))
           if selected:
-              with zipfile.ZipFile(output,"x",compression=zipfile.ZIP_DEFLATED) as z:
-                  for slug,files in selected.items():
-                      for name,data in files.items(): z.writestr(slug+"/"+name,data)
-              print("D09_GUIDE_SEALED_SETS="+",".join(selected))
+              subprocess.run(["git","add","--",*selected],check=True)
+              assert set(subprocess.check_output(["git","diff","--cached","--name-only"],text=True).splitlines())==set(selected)
+              assert all(l.startswith("A\t") for l in subprocess.check_output(["git","diff","--cached","--name-status"],text=True).splitlines())
+          print("D09_GUIDE_PRIVATE_REVIEW_COUNT="+str(count))
           PY
-          test -s "$dir/crops.zip" || { echo D09_GUIDE_SEAL=NOT_AVAILABLE; exit 0; }
-          cert="$GITHUB_WORKSPACE/ci-harness/tools/ci/d09_visual_review_cert.pem"
-          test "$(openssl x509 -in "$cert" -outform DER | sha256sum | cut -d' ' -f1)" = 962fa2d58cd3bf987b4ff84f72026c05c60916b0dd1c0eb34155e1484218d633
-          openssl cms -encrypt -aes-256-gcm -binary -in "$dir/crops.zip" -outform DER -out "$dir/crops.cms" "$cert"
-          rm -f "$dir/crops.zip"
-          echo "ready=true" >> "$GITHUB_OUTPUT"
-          echo D09_GUIDE_SEAL=PASS
-      - name: Upload encrypted guide fragments only
-        if: always() && steps.seal_guide.outputs.ready == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: hop-encrypted-guide-batch-05-08
-          path: ${{ runner.temp }}/hop-guide-sealed/crops.cms
-          if-no-files-found: error
-          retention-days: 3
-          compression-level: 0
+          if git diff --cached --quiet; then echo D09_GUIDE_PRIVATE_REVIEW=NO_COMPLETE_SETS; exit 0; fi
+          test "$(git rev-parse HEAD)" = "$SITE_PIN"
+          test -n "$REVIEW_TOKEN"
+          askpass="$RUNNER_TEMP/hop-guide-askpass"
+          trap 'rm -f "$askpass"' EXIT
+          umask 077
+          cat > "$askpass" <<'SH'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\n' 'x-access-token' ;;
+            *Password*) printf '%s\n' "$REVIEW_TOKEN" ;;
+            *) exit 1 ;;
+          esac
+          SH
+          chmod 700 "$askpass"
+          export GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0
+          url="https://github.com/Faust-S/hop.iwxa.ru.git"
+          remote=$(git -c credential.helper= ls-remote "$url" "refs/heads/$REVIEW_BRANCH" 2>"$RUNNER_TEMP/hop-guide-transfer.log") || { echo D09_GUIDE_PRIVATE_REVIEW=READ_FAIL; exit 1; }
+          test "$remote" = "$(printf '%s\t%s' "$SITE_PIN" "refs/heads/$REVIEW_BRANCH")" || { echo D09_GUIDE_PRIVATE_REVIEW=BRANCH_MOVED; exit 1; }
+          git -c user.name='HOP guide capture' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' -c core.hooksPath=/dev/null commit -m 'Capture verified HOP guide fragments for review' >"$RUNNER_TEMP/hop-guide-transfer.log" 2>&1
+          git -c credential.helper= -c core.hooksPath=/dev/null push "$url" "HEAD:refs/heads/$REVIEW_BRANCH" >"$RUNNER_TEMP/hop-guide-transfer.log" 2>&1 || { echo D09_GUIDE_PRIVATE_REVIEW=WRITE_FAIL; exit 1; }
+          echo D09_GUIDE_PRIVATE_REVIEW=PASS
+          echo "D09_GUIDE_PRIVATE_REVIEW_SHA=$(git rev-parse HEAD)"
       - name: Remove all private working files
         if: always()
         shell: bash
