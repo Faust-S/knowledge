@@ -57,7 +57,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-technology-final-static-cls","workflow")
           require(r["prepared_sha"]==prepared,"prepared-sha")
-          require(r["inputs"]=={"site_sha":"b849aba3feb70b26a1ea9949d586e90bfece6285","profile":"technology-final-static-cls"},"pinned-inputs")
+          require(r["inputs"]=={"site_sha":"feb0f0a11dd7db498c5abec1240183b97e9b8f24","profile":"technology-final-static-cls"},"pinned-inputs")
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
           print("CI_REQUEST=PASS")
           PY
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: b849aba3feb70b26a1ea9949d586e90bfece6285
+          ref: feb0f0a11dd7db498c5abec1240183b97e9b8f24
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -78,12 +78,14 @@ jobs:
       - name: Rebuild the previously type-qualified exact revision
         id: site_build
         run: |
-          test "$(git rev-parse HEAD)" = 'b849aba3feb70b26a1ea9949d586e90bfece6285'
+          test "$(git rev-parse HEAD)" = 'feb0f0a11dd7db498c5abec1240183b97e9b8f24'
           bun install --frozen-lockfile > "$RUNNER_TEMP/technology-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           node scripts/sync-akis-scientific-basis.mjs --check > "$RUNNER_TEMP/technology-basis.log" 2>&1 || { echo 'SCIENTIFIC_BASIS=FAIL'; exit 1; }
           node scripts/sync-route-tree.mjs > "$RUNNER_TEMP/technology-routes.log" 2>&1 || { echo 'ROUTE_TREE=FAIL'; exit 1; }
           grep -E '^\[route-tree\] PASS: catalogue index and 55 technology articles in the generated router$' "$RUNNER_TEMP/technology-routes.log"
           npx tsx scripts/generate-sitemap.ts > "$RUNNER_TEMP/technology-sitemap.log" 2>&1 || { echo 'SITEMAP=FAIL'; exit 1; }
+          npx tsc --noEmit --pretty false > "$RUNNER_TEMP/technology-types.log" 2>&1 || { echo 'TYPECHECK=FAIL'; exit 1; }
+          echo 'TYPECHECK=PASS'
           npx vite build > "$RUNNER_TEMP/technology-build.log" 2>&1 || { echo 'BUILD=FAIL'; exit 1; }
           node scripts/prerender-hosting-fast.mjs > "$RUNNER_TEMP/technology-hosting.log" 2>&1 || { echo 'STATIC_HOSTING=FAIL'; exit 1; }
           grep -E '^\[hosting\] COMPLETE [0-9]+/[0-9]+ static pages in dist-static/$' "$RUNNER_TEMP/technology-hosting.log"
@@ -127,6 +129,9 @@ jobs:
         if: ${{ !cancelled() && steps.site_build.outcome == 'success' }}
         run: |
           status=0
+          npm run check:technologies > "$RUNNER_TEMP/technology-native.log" 2>&1 || status=$?
+          echo "TECHNOLOGY_NATIVE_EXIT=$status"
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/technology-native.log" || true
           npm run check:site-navigation > "$RUNNER_TEMP/technology-navigation.log" 2>&1 || status=$?
           grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/technology-navigation.log" || true
           echo "NAVIGATION_EXIT=$status"
@@ -189,7 +194,7 @@ jobs:
             browser=await puppeteer.launch({headless:true,args:["--no-sandbox"]});
             for(const width of [375,800,1440]){
               for(const theme of ["light","dark"]){
-                for(let round=1;round<=3;round++){
+                for(let round=1;round<=4;round++){
                   const context=await browser.createBrowserContext();
                   const page=await context.newPage();
                   await page.setViewport({width,height:width===375?812:width===800?600:900});
@@ -211,7 +216,8 @@ jobs:
                     let previous="";
                     const sample=()=>{
                       const heading=document.querySelector("h1"),r=heading?.getBoundingClientRect();
-                      const state={font:document.fonts.status,ready:!!document.querySelector("main")?.getAttribute("data-client-ready"),h:r?Math.round(r.height):0,y:r?Math.round(r.y):0,styles:document.styleSheets.length};
+                      const lead=document.querySelector(".technology-catalogue .page-head .lead"),leadRect=lead?.getBoundingClientRect(),headRect=document.querySelector(".technology-catalogue .page-head")?.getBoundingClientRect();
+                      const state={font:document.fonts.status,ready:!!document.querySelector("main")?.getAttribute("data-client-ready"),h:r?Math.round(r.height):0,y:r?Math.round(r.y):0,leadHeight:leadRect?Math.round(leadRect.height):0,headerHeight:headRect?Math.round(headRect.height):0,styles:document.styleSheets.length};
                       const key=JSON.stringify(state);
                       if(key!==previous&&trace.states.length<40){trace.states.push([Math.round(performance.now()),state]);previous=key}
                       if(performance.now()<4000)requestAnimationFrame(sample);
@@ -219,10 +225,16 @@ jobs:
                     requestAnimationFrame(sample);
                   });
                   await page.setRequestInterception(true);
-                  page.on("request",r=>r.url().startsWith(base)?r.continue():r.abort());
+                  let delayFonts=false;
+                  page.on("request",async r=>{
+                    if(!r.url().startsWith(base))return r.abort();
+                    if(delayFonts&&r.resourceType()==="font")await new Promise(ok=>setTimeout(ok,180));
+                    if(!r.isInterceptResolutionHandled())await r.continue();
+                  });
                   await page.goto(base,{waitUntil:"domcontentloaded"});
                   await page.evaluate(t=>localStorage.setItem("iwxa-theme",t),theme);
                   await page.setCacheEnabled(false);
+                  delayFonts=round===4;
                   for(const mode of ["cold","reload"]){
                     if(mode==="cold")await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:30000});
                     else{await page.setCacheEnabled(true);await page.reload({waitUntil:"domcontentloaded",timeout:30000})}
@@ -245,7 +257,7 @@ jobs:
           console.log("CLS_CHECKS="+checks);
           console.log("CLS_FAILURES="+failures);
           console.log("CLS_MAX="+maximum.toFixed(5));
-          if(checks!==36||failures)process.exitCode=1;
+          if(checks!==48||failures)process.exitCode=1;
           NODE
           grep -E '^(CLS_SAMPLE=[0-9]+:(light|dark):[0-9]+:(cold|reload):[0-9.]+|CLS_(CHECKS|FAILURES|MAX)=[0-9.]+|CLS_TRACE=\{.*\})$' "$RUNNER_TEMP/technology-cls.log" || true
           echo "CLS_EXIT=$status"
