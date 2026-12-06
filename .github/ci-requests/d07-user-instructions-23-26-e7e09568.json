@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 32 guides; verify workspace creation dialog contrast; capture workspace isolation, save and readback, real archive download and clean-profile import",
+  "site": "e7e095684180a3bb3b5028aeae1d9fe6c41b3b99",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "29459f2d965a1a17ce140279ee34539d3c0523d4",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "integrated-release-qualification",
+  "publish": false,
+  "capture": "encrypted-element-screenshots-only"
+}
