@@ -9,7 +9,7 @@ from pathlib import Path
 
 from d09_real_improvement_summary import read_construction_raster
 
-CERT_SHA256 = "e86cf2f3a8a84a31c18f11cc833333f94d0c26544209a0eafad85b1612f95fe4"
+CERT_SHA256 = "962fa2d58cd3bf987b4ff84f72026c05c60916b0dd1c0eb34155e1484218d633"
 
 
 def require(condition):
