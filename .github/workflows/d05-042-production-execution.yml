@@ -1,4 +1,4 @@
-name: D05 0.4.2 three user guides and production regression
+name: D05 0.4.2 four guides, integrated images and production regression
 on:
   push:
     branches:
@@ -25,11 +25,11 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Validate deliberate immutable request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-execution --profile domain-0.4.2-production-execution --revision site=50b21dc46206b055543e57c70d8a4fc998afac5b --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-execution --profile domain-0.4.2-production-execution --revision site=2836dea3d9cd9046955ca361ca147de8ddf5ed7c --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: 50b21dc46206b055543e57c70d8a4fc998afac5b
+          ref: 2836dea3d9cd9046955ca361ca147de8ddf5ed7c
           path: site
           fetch-depth: 256
           persist-credentials: false
@@ -61,8 +61,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = '50b21dc46206b055543e57c70d8a4fc998afac5b'
-          test "$(git rev-parse 'HEAD^{tree}')" = '1fcd034cedde54a3f970d42ed43d74c4781555a5'
+          test "$(git rev-parse HEAD)" = '2836dea3d9cd9046955ca361ca147de8ddf5ed7c'
+          test "$(git rev-parse 'HEAD^{tree}')" = '85529d8aa93f5a2e7c249b7c4a76725f70253654'
           test "$(git hash-object package-lock.json)" = 'd3bb887280724c8bd9566e6cb4690e24b9b829c2'
           test "$(git -C ../one-core rev-parse HEAD)" = 'd055952b2fb56371dcf36559187d2afb9b70db89'
           test "$(git -C ../one-core rev-parse HEAD:packages/t3-core)" = '1c6172775013095b2b8c3a0197c48c029533c02a'
@@ -202,7 +202,7 @@ jobs:
         run: |
           set -euo pipefail
           failed=0
-          for mode in guide-basis guide execution; do
+          for mode in guide-render guide-basis guide-navigation execution; do
           log="$RUNNER_TEMP/d05-042-p0-browser-$mode.log"
           code=0
           sudo unshare --net -- bash -ceu '
@@ -226,6 +226,9 @@ jobs:
           fi
           if [ "$mode" = guide-basis ] && grep -qx 'D05_P0_BASIS_GUIDE_SCREENSHOTS_PASS' "$log"; then
             grep -E '^D05_GUIDE_IMAGE_META basis-(select|client|stock|internal|program|development|experiment|confirm|cost|filter) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART basis-(select|client|stock|internal|program|development|experiment|confirm|cost|filter) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-navigation ] && grep -qx 'D05_P0_NAVIGATION_GUIDE_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META nav-(header|materials|mobile-menu|tools|preparation|execution|mobile-step|desks) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART nav-(header|materials|mobile-menu|tools|preparation|execution|mobile-step|desks) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
           fi
           if [ "$code" -ne 0 ]; then
             grep -Eo 'CEHOVOD_[A-Z0-9_]{3,120}|IWXA_[A-Z0-9_]{3,120}|ERR_[A-Z0-9_]+|TimeoutError|AssertionError|TypeError|PUBLICATION_[A-Z_]+|FRESH_[A-Z_]+|SAVED_[A-Z_]+|COLD_[A-Z_]+' "$log" | sort -u | head -40 || true
@@ -253,6 +256,10 @@ jobs:
           import fs from "node:fs";
           const r=JSON.parse(fs.readFileSync(process.env.REPORT,"utf8"));
           console.log("D05_042_FULL_REGRESSION_COUNTS",JSON.stringify({total:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
+          for(const [fileIndex,file] of (r.testResults??[]).entries()){
+            const failed=(file.assertionResults??[]).map((test,index)=>test.status==="failed"?index+1:null).filter(Boolean);
+            if(failed.length)console.log("D05_042_FULL_FAILED_POSITIONS",JSON.stringify({fileIndex:fileIndex+1,file:((file.name??"").split("/").pop()??"").replace(/[^A-Za-z0-9._-]/g,""),tests:failed}));
+          }
           if(!Number.isSafeInteger(r.numTotalTests)||r.numTotalTests<=0||r.numFailedTests!==0||r.numPassedTests+r.numPendingTests!==r.numTotalTests) process.exit(1);
           JS
           test "$code" = 0
