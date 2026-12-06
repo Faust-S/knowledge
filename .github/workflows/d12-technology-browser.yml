@@ -1,0 +1,279 @@
+name: D12 technology catalogue readability and browser qualification
+on:
+  push:
+    branches: ['ci/once/d12-technology-browser/*']
+    paths: ['.github/ci-requests/d12-technology-browser.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: d12-technology-browser
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      LOVABLE_BUILD_TARGET: static
+      NITRO_PRESET: node-server
+      SERVER_PRESET: node-server
+      NODE_OPTIONS: --max-old-space-size=4096
+    defaults:
+      run:
+        shell: bash
+        working-directory: site
+    steps:
+      - name: Checkout isolated public request
+        if: github.event_name == 'push'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: request
+      - name: Verify one-time request before private checkout
+        if: github.event_name == 'push'
+        working-directory: request
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          def require(condition,label):
+              if not condition:
+                  raise SystemExit("CI_REQUEST_FAIL=" + label)
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          require(not any(event.get(k) for k in ("created","deleted","forced")),"fast-forward")
+          sha=os.environ["GITHUB_SHA"]
+          require(git("rev-parse","HEAD")==sha and event.get("after")==sha,"head")
+          parents=git("rev-list","--parents","-n","1","HEAD").split()
+          require(len(parents)==2,"one-parent")
+          prepared=parents[1]
+          require(event.get("before")==prepared,"event-parent")
+          require(os.environ["GITHUB_REF"]=="refs/heads/ci/once/d12-technology-browser/"+prepared,"isolated-branch")
+          path=".github/ci-requests/d12-technology-browser.json"
+          require(git("diff-tree","--no-commit-id","--name-status","-r","--no-renames","HEAD")=="A\t"+path,"only-request-added")
+          r=json.loads(Path(path).read_text())
+          require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
+          require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-technology-browser","workflow")
+          require(r["prepared_sha"]==prepared,"prepared-sha")
+          require(r["inputs"]=={"site_sha":"f89907dde7ada728fc12ad270534c8dad8c1ecfd","profile":"technology-browser-56"},"pinned-inputs")
+          require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
+          print("CI_REQUEST=PASS")
+          PY
+      - name: Checkout exact private site revision
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: f89907dde7ada728fc12ad270534c8dad8c1ecfd
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Rebuild the previously type-qualified exact revision
+        id: site_build
+        run: |
+          test "$(git rev-parse HEAD)" = 'f89907dde7ada728fc12ad270534c8dad8c1ecfd'
+          bun install --frozen-lockfile > "$RUNNER_TEMP/technology-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
+          node scripts/sync-akis-scientific-basis.mjs --check > "$RUNNER_TEMP/technology-basis.log" 2>&1 || { echo 'SCIENTIFIC_BASIS=FAIL'; exit 1; }
+          node scripts/sync-route-tree.mjs > "$RUNNER_TEMP/technology-routes.log" 2>&1 || { echo 'ROUTE_TREE=FAIL'; exit 1; }
+          grep -E '^\[route-tree\] PASS: catalogue index and 55 technology articles in the generated router$' "$RUNNER_TEMP/technology-routes.log"
+          npx tsx scripts/generate-sitemap.ts > "$RUNNER_TEMP/technology-sitemap.log" 2>&1 || { echo 'SITEMAP=FAIL'; exit 1; }
+          npx vite build > "$RUNNER_TEMP/technology-build.log" 2>&1 || { echo 'BUILD=FAIL'; exit 1; }
+          node scripts/prerender-hosting-fast.mjs > "$RUNNER_TEMP/technology-hosting.log" 2>&1 || { echo 'STATIC_HOSTING=FAIL'; exit 1; }
+          grep -E '^\[hosting\] COMPLETE [0-9]+/[0-9]+ static pages in dist-static/$' "$RUNNER_TEMP/technology-hosting.log"
+          echo 'EXACT_SITE_REBUILD=PASS'
+      - name: Diagnose original full-site readability
+        if: ${{ !cancelled() && steps.site_build.outcome == 'success' }}
+        run: |
+          status=0
+          npm run check:readability > "$RUNNER_TEMP/technology-readability.log" 2>&1 || status=$?
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import {createHash} from "node:crypto";
+          const r=JSON.parse(fs.readFileSync("dist/readability-report.json","utf8"));
+          const known=new Set([...fs.readFileSync("dist-static/sitemap.xml","utf8").matchAll(/<loc>https:\/\/iwxa\.ru([^<]+)<\/loc>/g)].map(m=>m[1]));
+          const publicRoute=p=>known.has(p)?p:"sha256:"+createHash("sha256").update(String(p)).digest("hex").slice(0,16);
+          const classify=p=>[
+            ["missing-file",/^missing file/],["title",/^empty <title>/],["h1",/^missing <h1>/],
+            ["empty-body",/^empty body text/],["text-threshold",/^body text \d+ < threshold/],
+            ["missing-links",/^no <a href>/],["keyword",/^expected keyword/],["html-size",/^html too small/],
+            ["missing-canonical",/^missing <link rel=canonical>/],["missing-og-url",/^missing <meta property=og:url>/],
+            ["canonical-mismatch",/^og:url/],["canonical-trailing-slash",/^canonical /],
+            ["internal-trailing-slash",/^internal hrefs without trailing slash:/],
+          ].find(([,re])=>re.test(p))?.[0]??"other";
+          console.log("READABILITY_TOTAL="+r.totalRoutes);
+          console.log("READABILITY_FAILED="+r.failedRoutes);
+          for(const page of r.pages.filter(p=>p.problems.length)){
+            for(const p of page.problems){
+              const kind=classify(p);
+              console.log("READABILITY_FINDING="+publicRoute(page.route)+":"+kind+(kind==="text-threshold"?":"+page.bodyTextLength+"/"+page.threshold:""));
+              if(kind==="internal-trailing-slash"){
+                for(const target of p.slice("internal hrefs without trailing slash: ".length).replace(/…$/,"").split(", ")){
+                  console.log("READABILITY_TARGET="+publicRoute(page.route)+":"+publicRoute(target.endsWith("/")?target:target+"/"));
+                }
+              }
+            }
+          }
+          NODE
+          echo "READABILITY_EXIT=$status"
+          exit "$status"
+      - name: Install existing Puppeteer browser for native runtime
+        id: puppeteer_browser
+        if: ${{ !cancelled() && steps.site_build.outcome == 'success' }}
+        run: |
+          bunx puppeteer browsers install chrome > "$RUNNER_TEMP/technology-chrome.log" 2>&1 || { echo 'CHROME_INSTALL=FAIL'; exit 1; }
+          echo 'CHROME_INSTALL=PASS'
+      - name: Native browser runtime on catalogue and 55 articles
+        if: ${{ !cancelled() && steps.puppeteer_browser.outcome == 'success' }}
+        run: |
+          export QA_ROUTES="$(node --import tsx --input-type=module -e 'import {TECHNOLOGY_CATALOGUE} from "./src/data/technology-catalogue.ts";console.log(["/technologies/",...TECHNOLOGY_CATALOGUE.map(e=>e.path)].join(","))')"
+          status=0
+          npm run check:runtime > "$RUNNER_TEMP/technology-runtime.log" 2>&1 || status=$?
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const r=JSON.parse(fs.readFileSync("dist/runtime-report.json","utf8"));
+          const known=new Set(process.env.QA_ROUTES.split(","));
+          const safe=s=>/^[a-z0-9_-]{1,80}$/i.test(String(s))?s:"other";
+          console.log("RUNTIME_ROUTES="+r.routes);
+          console.log("RUNTIME_ERRORS="+r.issues.length);
+          console.log("RUNTIME_ADVISORIES="+r.advisories.length);
+          for(const x of r.issues.slice(0,200))console.log("RUNTIME_FINDING="+(known.has(x.route)?x.route:"other")+":"+safe(x.kind));
+          NODE
+          echo "RUNTIME_EXIT=$status"
+          exit "$status"
+      - name: Install existing Playwright browser for interaction and responsive checks
+        id: playwright_browser
+        if: ${{ !cancelled() && steps.site_build.outcome == 'success' }}
+        run: |
+          npx playwright install --with-deps chromium > "$RUNNER_TEMP/technology-playwright.log" 2>&1 || { echo 'PLAYWRIGHT_INSTALL=FAIL'; exit 1; }
+          echo 'PLAYWRIGHT_INSTALL=PASS'
+      - name: Real catalogue filters and observed article state changes
+        if: ${{ !cancelled() && steps.playwright_browser.outcome == 'success' }}
+        run: |
+          status=0
+          node --import tsx --input-type=module > "$RUNNER_TEMP/technology-interaction.log" 2>&1 <<'NODE' || status=$?
+          import {createServer} from "node:http";
+          import {resolve} from "node:path";
+          import sirv from "sirv";
+          import {chromium} from "playwright";
+          import {TECHNOLOGY_CATALOGUE,TECHNOLOGY_GROUPS} from "./src/data/technology-catalogue.ts";
+          const serve=sirv(resolve("dist-static"),{single:false,dev:false,extensions:["html"]});
+          const server=createServer((req,res)=>serve(req,res,()=>{res.statusCode=404;res.end("not found")}));
+          await new Promise((ok,fail)=>{server.once("error",fail);server.listen(0,"127.0.0.1",ok)});
+          const base="http://127.0.0.1:"+server.address().port;
+          let browser,catalogChecks=0,catalogErrors=0,articlePass=0,articleFail=0;
+          const check=async(label,fn)=>{
+            try{await fn();catalogChecks++}
+            catch{catalogErrors++;console.log("CATALOGUE_INTERACTION_FAIL="+label)}
+          };
+          try{
+            browser=await chromium.launch({headless:true});
+            const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:"reduce"});
+            await context.route("**/*",route=>route.request().url().startsWith(base+"/")?route.continue():route.abort());
+            const page=await context.newPage();
+            page.setDefaultTimeout(4500);
+            const open=async(path)=>{
+              const response=await page.goto(base+path,{waitUntil:"domcontentloaded",timeout:30000});
+              if(response?.status()!==200)throw Error("http");
+              await page.waitForFunction(p=>document.querySelector("main")?.getAttribute("data-client-ready")===p,path,{timeout:30000});
+            };
+            const count=async(n,path=null)=>page.waitForFunction(({n,path})=>{
+              const a=[...document.querySelectorAll(".tc-entry-link")];
+              return a.length===n&&(!path||new URL(a[0]?.href||location.href).pathname===path);
+            },{n,path},{timeout:4500});
+            await open("/technologies/");
+            const search=page.locator("#technology-query"),group=page.locator("#technology-group");
+            const reset=page.locator(".technology-catalogue .tc-reset");
+            const ready=page.locator(".technology-catalogue .tc-checkbox input");
+            await check("initial",()=>count(55));
+            for(const entry of TECHNOLOGY_CATALOGUE){
+              await check("search-"+entry.id,async()=>{await search.fill(entry.id);await count(1,entry.path)});
+            }
+            await check("reset-search",async()=>{await reset.click();await count(55);if(await search.inputValue()!=="")throw Error("search")});
+            for(const g of TECHNOLOGY_GROUPS){
+              await check("group-"+g.id,async()=>{await group.selectOption(g.id);await count(TECHNOLOGY_CATALOGUE.filter(e=>e.group===g.id).length)});
+            }
+            await check("empty-result",async()=>{await reset.click();await search.fill("iwxa-test-no-such-technology-4b3a");await count(0);await page.locator(".tc-empty").waitFor({state:"visible"})});
+            await check("complete-materials",async()=>{await reset.click();await ready.check();await count(55)});
+            await check("reset-all",async()=>{await group.selectOption("I");await search.fill("I23");await count(1);await reset.click();await count(55);if(await group.inputValue()!==""||await search.inputValue()!==""||await ready.isChecked())throw Error("reset")});
+            for(const entry of TECHNOLOGY_CATALOGUE){
+              let observed="";
+              try{
+                await open(entry.path);
+                const snapshot=()=>page.evaluate(()=>document.querySelector("article.tc-article")?.innerText??"");
+                const attempt=async(kind,action)=>{
+                  if(observed)return;
+                  const previous=await snapshot();
+                  try{
+                    await action();
+                    await page.waitForFunction(old=>{const a=document.querySelector("article.tc-article");return !!a&&a.innerText!==old},previous,{timeout:1400});
+                    observed=kind;
+                  }catch{}
+                };
+                const root=page.locator("article.tc-article");
+                for(const select of (await root.locator("select:enabled").all()).slice(0,8)){
+                  if(observed)break;
+                  if(!await select.isVisible())continue;
+                  const alternative=await select.evaluate(el=>[...el.options].find(o=>!o.disabled&&o.value!==el.value)?.value??null);
+                  if(alternative!==null)await attempt("select",()=>select.selectOption(alternative,{timeout:2500}));
+                }
+                for(const control of (await root.locator('input[type="checkbox"]:enabled,input[type="radio"]:enabled,input[type="range"]:enabled').all()).slice(0,8)){
+                  if(observed)break;
+                  if(!await control.isVisible())continue;
+                  const type=await control.getAttribute("type");
+                  if(type==="radio"&&await control.isChecked())continue;
+                  if(type==="range"){
+                    const key=await control.evaluate(el=>Number(el.value)>=Number(el.max||100)?"Home":"End");
+                    await attempt("range",()=>control.press(key,{timeout:2500}));
+                  }else await attempt(type,()=>control.click({timeout:2500}));
+                }
+                for(const button of (await root.locator('button:not([disabled]):not([type="submit"])').all()).slice(0,12)){
+                  if(observed)break;
+                  if(!await button.isVisible()||await button.getAttribute("aria-pressed")==="true")continue;
+                  if(await button.evaluate(el=>el.classList.contains("tc-reset")||el.closest("form")!==null))continue;
+                  await attempt("button",()=>button.click({timeout:2500}));
+                }
+              }catch{}
+              if(observed){articlePass++;console.log("ARTICLE_INTERACTION="+entry.id+":OBSERVED:"+observed)}
+              else{articleFail++;console.log("ARTICLE_INTERACTION="+entry.id+":NOT_OBSERVED")}
+            }
+            await context.close();
+          }finally{await browser?.close();await new Promise(ok=>server.close(ok))}
+          console.log("CATALOGUE_INTERACTION_PASS="+catalogChecks);
+          console.log("CATALOGUE_INTERACTION_ERRORS="+catalogErrors);
+          console.log("ARTICLE_INTERACTION_OBSERVED="+articlePass);
+          console.log("ARTICLE_INTERACTION_NOT_OBSERVED="+articleFail);
+          if(catalogErrors||articleFail||articlePass!==55)process.exitCode=1;
+          NODE
+          grep -E '^(CATALOGUE_INTERACTION_(FAIL=[a-zA-Z0-9-]+|PASS=[0-9]+|ERRORS=[0-9]+)|ARTICLE_INTERACTION=([IELH][0-9]{2}):(NOT_OBSERVED|OBSERVED:(select|checkbox|radio|range|button))|ARTICLE_INTERACTION_(OBSERVED|NOT_OBSERVED)=[0-9]+)$' "$RUNNER_TEMP/technology-interaction.log" || true
+          echo "INTERACTION_EXIT=$status"
+          exit "$status"
+      - name: Native responsive smoke on catalogue and 55 articles
+        if: ${{ !cancelled() && steps.playwright_browser.outcome == 'success' }}
+        run: |
+          export QA_ROUTES="$(node --import tsx --input-type=module -e 'import {TECHNOLOGY_CATALOGUE} from "./src/data/technology-catalogue.ts";console.log(["/technologies/",...TECHNOLOGY_CATALOGUE.map(e=>e.path)].join(","))')"
+          status=0
+          QA_QUICK=1 QA_BROWSERS=chromium npm run check:responsive > "$RUNNER_TEMP/technology-responsive.log" 2>&1 || status=$?
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const r=JSON.parse(fs.readFileSync("dist/responsive-report.json","utf8"));
+          const known=new Set(process.env.QA_ROUTES.split(","));
+          const safe=s=>/^[a-z0-9_-]{1,80}$/i.test(String(s))?s:"other";
+          console.log("RESPONSIVE_ROUTES="+r.routes);
+          console.log("RESPONSIVE_CHECKS="+r.checks);
+          console.log("RESPONSIVE_ERRORS="+r.errors);
+          console.log("RESPONSIVE_WARNINGS="+r.warnings);
+          console.log("RESPONSIVE_FULL_MATRIX="+r.fullMatrix);
+          for(const x of r.findings.filter(f=>f.severity==="error").slice(0,200)){
+            console.log("RESPONSIVE_FINDING="+(known.has(x.route)?x.route:"other")+":"+safe(x.type)+":"+Number(x.viewport)+":"+safe(x.theme));
+          }
+          NODE
+          echo "RESPONSIVE_EXIT=$status"
+          exit "$status"
+      # Original site files, private compiler or browser logs, screenshots and build output remain in the runner.
