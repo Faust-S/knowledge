@@ -1,4 +1,4 @@
-name: D11 0.4.2 guides 04-06 batch capture
+name: D11 0.4.2 guides 04 and 06 focused retry
 on:
   push:
     branches: ['ci/once/d11-diagnostics/**']
@@ -36,7 +36,7 @@ jobs:
           assert.equal(others.length,0);
           assert.equal(head,process.env.GITHUB_SHA);
           assert.equal(ref,"ci/once/d11-diagnostics/"+parent);
-          assert.deepEqual(request,{workflow:"d11-diagnostics",preparedSha:parent,site:"5bf30c81233f711bdc086230b1198ea308a298cb",subject:"794ee872bf8d2b3a67ae41f67469876f35e0d711",platformSource:"d055952b2fb56371dcf36559187d2afb9b70db89",platformArtifactId:15824762826,kernelArtifact:"iwxa-kernel-k036-security-20261204-qualified.1",profile:"D11_DOMAIN_0_4_2_GUIDES_04_06_BATCH_CAPTURE",reason:"Capture three independent instruction journeys on the exact qualified original Host: genuine project founding and state, warehouse input/import, warehouse calculation and confirmed save. Clean temporary data, no publication."});
+          assert.deepEqual(request,{workflow:"d11-diagnostics",preparedSha:parent,site:"1203c17cd46d0f7577a2042bc9a3c262af163eb8",subject:"794ee872bf8d2b3a67ae41f67469876f35e0d711",platformSource:"d055952b2fb56371dcf36559187d2afb9b70db89",platformArtifactId:15824762826,kernelArtifact:"iwxa-kernel-k036-security-20261204-qualified.1",profile:"D11_DOMAIN_0_4_2_GUIDES_04_06_CAPTURE_RETRY",reason:"Complete missing authentic project and warehouse result guides after normalizing rendered text case. Retain qualified guide 05 captures, capture actual comparison table and confirmed stored revision; no publication."});
           assert.equal(git("diff-tree","--no-commit-id","--name-status","-r","HEAD"),"A\t.github/ci-requests/d11-diagnostics.json");
           if(process.env.GITHUB_EVENT_NAME==="push"){
             assert.equal(event.created,false);assert.equal(event.deleted,false);assert.equal(event.forced,false);assert.equal(event.before,parent);assert.equal(event.after,head);
@@ -76,7 +76,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 5bf30c81233f711bdc086230b1198ea308a298cb
+          ref: 1203c17cd46d0f7577a2042bc9a3c262af163eb8
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -97,7 +97,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = "5bf30c81233f711bdc086230b1198ea308a298cb"
+          test "$(git rev-parse HEAD)" = "1203c17cd46d0f7577a2042bc9a3c262af163eb8"
           test "$(git -C ../assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           export IWXA_D11_T3_PLATFORM_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip"
           export IWXA_D11_T3_PREPARED_HOST="$RUNNER_TEMP/d11-t3-prepared-host"
@@ -206,7 +206,7 @@ jobs:
               e=element(selector,closest);scroll(e)
               wait(lambda:js("return document.fonts.status==='loaded';"),"FONTS")
               text=cmd("GET","/element/"+e+"/text")
-              if expected and expected not in text:raise RuntimeError("D11_GUIDE_CAPTION_MISMATCH_"+name)
+              if expected and " ".join(expected.casefold().split()) not in " ".join(text.casefold().split()):raise RuntimeError("D11_GUIDE_CAPTION_MISMATCH_"+name)
               data=base64.b64decode(cmd("GET","/element/"+e+"/screenshot"))
               if data[:8]!=b"\x89PNG\r\n\x1a\n" or data[12:16]!=b"IHDR":raise RuntimeError("D11_GUIDE_PNG_INVALID")
               w,h=struct.unpack(">II",data[16:24])
@@ -265,6 +265,8 @@ jobs:
               wait_enabled('[data-testid="d11-same-tab-transfer"]',"TRANSFER_AVAILABLE",60)
               click('[data-testid="d11-same-tab-transfer"]')
               wait(lambda:js("return !!document.querySelector('[data-testid=d11-review-before-save]');"),"HOST_REVIEW",150)
+              wait(lambda:js("return !!document.querySelector('[data-testid=d11-workspace-choice]');"),"HOST_STORAGE_LIST",60)
+              if not js("return !!document.querySelector('[data-testid=d11-workspace-choice][aria-pressed=true]');"):click('[data-testid="d11-workspace-choice"]')
               wait(lambda:js("return !!document.querySelector('[data-testid=d11-workspace-choice][aria-pressed=true]');"),"HOST_FOCUS",60)
           def approve_save(prefix=None):
               sel=mark_text("label","Я проверил(а) данные и разрешаю",'[data-testid="d11-review-before-save"]')
@@ -361,11 +363,11 @@ jobs:
               wait(lambda:js("return !!document.querySelector(arguments[0])&&!![...document.querySelectorAll('button')].find(e=>e.textContent.trim()==='Сохранить результат'&&!e.disabled);",[summary]),"CALC_RESULT",90)
               capture("06-02-result",summary+" > div.grid",expected="Выполнено за период")
               capture("06-03-no-future",'[data-testid="d11-warehouse-no-future-days"]',expected="После даты решения нет рабочих дней")
-              capture_text("06-04-comparison","h3","Сопоставление планов и факта",summary)
+              capture("06-04-comparison",mark_text("h3","Сопоставление планов и факта",summary),"div","Сопоставление планов и факта")
               review_transfer("06-05-transfer")
               capture_text("06-06-review","label","Название предложения",'[data-testid="d11-review-before-save"]')
               approve_save("06-07-confirm")
-              capture_text("06-08-saved","h3","Сохранённый результат",'[data-testid="d11-opened-result"]') if js("return !![...document.querySelectorAll('[data-testid=d11-opened-result] h3')].find(e=>e.textContent.includes('Сохранённый результат'));") else capture_text("06-08-saved","h4","Сохранённый результат",'[data-testid="d11-opened-result"]')
+              capture("06-08-saved",'[data-testid="d11-opened-result"] > p:nth-of-type(2)',expected="Редакция 1")
               print("D11_GUIDE_JOURNEY=06 PASS actual calculate transfer approval and saved result",flush=True)
           completed=[]
           try:
@@ -376,9 +378,10 @@ jobs:
                       func();completed.append(gid)
                   except Exception as err:
                       print("D11_GUIDE_GROUP_FAIL="+gid+" "+(str(err) if str(err).startswith("D11_GUIDE_") else type(err).__name__),flush=True)
+              completed=[g for g in completed if g!="05"]
               captures=[c for c in captures if c["id"].split("-")[0] in completed]
               if not completed:raise RuntimeError("D11_GUIDE_NO_COMPLETED_GROUPS")
-              payload=json.dumps({"format":"D11_GUIDE_CAPTURE/1","revision":"5bf30c81233f711bdc086230b1198ea308a298cb","browser":"Firefox","viewport":[1440,1000],"completed":completed,"images":captures},separators=(",",":"),ensure_ascii=True).encode()
+              payload=json.dumps({"format":"D11_GUIDE_CAPTURE/1","revision":"1203c17cd46d0f7577a2042bc9a3c262af163eb8","browser":"Firefox","viewport":[1440,1000],"completed":completed,"images":captures},separators=(",",":"),ensure_ascii=True).encode()
               key=os.urandom(32);iv=b"\0"*8+os.urandom(8)
               wrapped=subprocess.run(["openssl","pkeyutl","-encrypt","-pubin","-inkey",str(root/"d11-guide-public.pem"),"-pkeyopt","rsa_padding_mode:pkcs1"],input=key+iv,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True).stdout
               cipher=subprocess.run(["openssl","enc","-chacha20","-K",key.hex(),"-iv",iv.hex()],input=payload,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True).stdout
