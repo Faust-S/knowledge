@@ -1,7 +1,7 @@
-name: D10 0.4.2 daily plan recovery and product qualification
+name: D10 0.4.2 CRM deadline navigation and product qualification
 on:
   push:
-    branches: [ci/once/d10-042-daily-plan-recovery-5c75b06e]
+    branches: [ci/once/d10-042-task-deadlines-85deecf1]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 5c75b06ed8ed6e355a23b4deb58d46a6974fbc92
+          ref: 85deecf150f56147ec63fc8441956959b7bd25b4
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
