@@ -1,7 +1,7 @@
-name: D10 0.4.2 payment ledger navigation and product qualification
+name: D10 0.4.2 payment month continuation and product qualification
 on:
   push:
-    branches: [ci/once/d10-042-payment-ledger-61827db2]
+    branches: [ci/once/d10-042-payment-plan-1bc9e68c]
     paths: [.github/workflows/d10-artbazi-release-audit.yml]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 61827db24cfb505a6d0162477c726b67752c78ac
+          ref: 1bc9e68c73e96acec077607d06efb4b615ca5e68
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
