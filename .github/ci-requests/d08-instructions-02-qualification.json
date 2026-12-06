@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-instructions-02-qualification",
+  "prepared_sha": "3e51d6ff232e7b4d66bb07a8e8954b2b5844fd96",
+  "profile": "guide-two-targeted-qualification",
+  "revisions": {
+    "site": "5d90678ab6ca9c5511760a3d754516d115899fdd"
+  }
+}
