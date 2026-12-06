@@ -27,6 +27,10 @@ BASE_FILES = {
     RUNTIME: 'e1737245aba309e900203b458087ca07cb08d9ccc89901754e1122cbc9a01e78',
 }
 MAX_BYTES = 64 * 1024 * 1024
+COMBINED_SECURITY_ID = 'iwxa-kernel-k036-protected-history-20261204-candidate.3'
+COMBINED_SECURITY_RUNTIME_SHA = '0428bdfeade544f3c962cb2913f3c48c98f1069b4928130a2bd225afa80c823e'
+COMBINED_SECURITY_SOURCE_PIN = '2a85af7bb28c84eba3e2a69f4191707d3347c107'
+COMBINED_SECURITY_DEPENDENCY_SOURCE = 'd055952b2fb56371dcf36559187d2afb9b70db89'
 
 
 def need(ok, code):
@@ -82,7 +86,7 @@ def build_files(root):
     return files
 
 
-def stage(base_archive, first, second, output, *, pinned_rebuild=False, unified=False):
+def stage(base_archive, first, second, output, *, pinned_rebuild=False, unified=False, combined_security=False):
     # Admission belongs to the exact source-controlled public CI request.
     # No local developer or private Actions build may stage an unaccepted Kernel.
     # The existing full Agent protected-history qualification already
@@ -93,6 +97,10 @@ def stage(base_archive, first, second, output, *, pinned_rebuild=False, unified=
                 re.fullmatch(r'refs/heads/ci/once/kernel-protected-history-candidate/[a-f0-9]{40}', ref)) or
                (repo == 'Faust-S/Center' and
                 re.fullmatch(r'refs/heads/ci/once/agent067-protected-history/[a-f0-9]{40}', ref)))
+    if combined_security:
+        need(not unified and not pinned_rebuild, 'COMBINED_MODE')
+        allowed = (repo == 'Faust-S/knowledge' and
+                   re.fullmatch(r'refs/heads/ci/once/k036-protected-security-archive/[a-f0-9]{40}', ref))
     need(os.environ.get('GITHUB_ACTIONS') == 'true'
          and os.environ.get('RUNNER_ENVIRONMENT') == 'github-hosted' and allowed,
          'DISPOSABLE_RUNNER')
@@ -110,6 +118,9 @@ def stage(base_archive, first, second, output, *, pinned_rebuild=False, unified=
         need(second is None, 'REBUILD_ARGS')
     changed = {name for name, data in a.items() if data != base[name]}
     need(RUNTIME in changed and changed <= {RUNTIME, VALIDATOR}, 'CHANGE_SCOPE')
+    if combined_security:
+        need(set(base) == set(BASE_FILES) and changed == {RUNTIME}, 'COMBINED_INVENTORY')
+        need(sha(a[RUNTIME]) == COMBINED_SECURITY_RUNTIME_SHA, 'COMBINED_OBSERVED_RUNTIME_MISMATCH')
     result = {**base, **a}
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, 'w', compression=zipfile.ZIP_STORED) as archive:
@@ -138,6 +149,11 @@ def stage(base_archive, first, second, output, *, pinned_rebuild=False, unified=
         'independentBuildCount': 2, 'changedFiles': sorted(changed),
         'files': [{'path': name, 'sha256': sha(data)} for name, data in a.items()],
     }
+    if combined_security:
+        candidate_id = COMBINED_SECURITY_ID
+        identity.update(artifactId=candidate_id, sourceCommit=COMBINED_SECURITY_SOURCE_PIN,
+                        dependencySourceCommit=COMBINED_SECURITY_DEPENDENCY_SOURCE,
+                        priorSourceQualificationRun=47329201071)
     if unified or pinned_rebuild:
         need(all(observed.get(key) == value for key, value in identity.items()), 'PINNED_REBUILD_MISMATCH')
         identity = {**observed, **({'pinnedRebuildVerified': True} if pinned_rebuild else {})}
@@ -150,15 +166,17 @@ def stage(base_archive, first, second, output, *, pinned_rebuild=False, unified=
 if __name__ == '__main__':
     try:
         args = sys.argv[1:]
+        combined_security = bool(args and args[0] == '--combined-security')
         unified = bool(args and args[0] == '--unified')
-        if unified:
+        if unified or combined_security:
             args = args[1:]
         need(len(args) == 4, 'ARGS')
         if args[0] == '--rebuild':
             base, built, out = map(Path, args[1:])
-            result = stage(base, built, None, out, pinned_rebuild=True, unified=unified)
+            result = stage(base, built, None, out, pinned_rebuild=True, unified=unified,
+                           combined_security=combined_security)
         else:
-            result = stage(*map(Path, args), unified=unified)
+            result = stage(*map(Path, args), unified=unified, combined_security=combined_security)
         print(json.dumps(result, separators=(',', ':')))
     except Exception as exc:
         code = str(exc)
