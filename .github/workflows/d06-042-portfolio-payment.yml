@@ -1,7 +1,7 @@
-name: d06-guides-17-24
+name: d06-guides-ownership-retry
 on:
   push:
-    branches: ['ci/once/d06-guides-17-24/2026-12-06']
+    branches: ['ci/once/d06-guides-ownership-retry/2026-12-06']
     paths: ['.github/workflows/d06-042-portfolio-payment.yml']
 permissions:
   contents: read
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      SITE: 7f103d009567ee5bea2b491f29b8c6e7211206b1
+      SITE: 5e2d842fa2d30b0fad181fe590b5100fb70d4704
       DOMAIN: a07b0ba5669ecd6752310c85c039693e01de926f
       MODEL: b64524fc99804cfb850deeb165d9276888d87894
       FUNDING: 545c82532e3dc37d81d7a12f75fe21a760bbb83e
@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: 7f103d009567ee5bea2b491f29b8c6e7211206b1
+          ref: 5e2d842fa2d30b0fad181fe590b5100fb70d4704
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
@@ -97,13 +97,51 @@ jobs:
           [[ "$("$executable" --version)" == *156.0.8078.4* ]]
           printf 'PLAYWRIGHT_CHROMIUM_EXECUTABLE=%s\nPUPPETEER_EXECUTABLE_PATH=%s\n' "$executable" "$executable" >> "$GITHUB_ENV"
           echo D06_042_PRERENDER_ENV=PASS
-      - name: Check all eighteen registered guides and exact source types
+      - name: Check registered instructions, document metadata, supplier guards and exact source types
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
-          node --experimental-strip-types --test tests/userGuides.test.mjs tests/publicCatalogRoute.test.mjs > "$RUNNER_TEMP/d06-guide-tests.private.log" 2>&1 || { echo D06_GUIDE_18_TESTS=FAIL; exit 1; }
-          echo D06_GUIDE_18_TESTS=PASS
+          code=0
+          node --experimental-strip-types --test tests/userGuides.test.mjs tests/publicCatalogRoute.test.mjs tests/itemDocuments.test.mjs tests/itemKitPresentation.test.mjs tests/ownershipCalendar.test.mjs scripts/test-maintenance-plan.mjs tests/operating-downtime.test.mjs > "$RUNNER_TEMP/d06-guide-tests.private.log" 2>&1 || code=$?
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d06-guide-tests.private.log" || true
+          if [ "$code" -ne 0 ]; then echo D06_GUIDE_OWNERSHIP_TESTS=FAIL; exit "$code"; fi
+          echo D06_GUIDE_OWNERSHIP_TESTS=PASS
+          npm run --silent test:pd13-pd10:json > "$RUNNER_TEMP/d06-guide-supplier.private.log" 2>&1 || { echo D06_GUIDE_SUPPLIER_GUARD=FAIL; exit 1; }
+          grep -E '^PD13 -> PD10 JSON supplier-response bridge: [0-9]+/[0-9]+ PASS$' "$RUNNER_TEMP/d06-guide-supplier.private.log"
+          echo D06_GUIDE_SUPPLIER_GUARD=PASS
+          node --check scripts/capture-user-guides-17-24.mjs
+          node --check scripts/capture-user-guides-29-33.mjs
+          echo D06_GUIDE_CAPTURE_SYNTAX=PASS
+          node --experimental-strip-types --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import { readdirSync } from "node:fs";
+          import { userGuides } from "./src/data/user-guides.ts";
+          const registry = new Set(userGuides.map((guide) => guide.id));
+          const pending = new Map();
+          for (const file of readdirSync("src/data").filter((name) => /^user-guide-.+-draft\.ts$/.test(name))) {
+            const mod = await import("./src/data/" + file);
+            for (const guide of Object.values(mod)) {
+              if (!guide || !/^\d{2}$/.test(guide.id) || registry.has(guide.id)) continue;
+              assert.ok(!pending.has(guide.id));
+              assert.match(guide.route, /^\/method\/[a-z-]+\/$/);
+              assert.ok(!userGuides.some((registered) => registered.route === guide.route));
+              const ids = guide.steps.map((step) => step.id);
+              assert.equal(new Set(ids).size, ids.length);
+              assert.ok(guide.intro.length && guide.outcome.length && guide.description && guide.title);
+              const figures = guide.steps.flatMap((step) => step.figures);
+              assert.equal(new Set(figures).size, figures.length);
+              assert.deepEqual([...figures].sort(), Object.keys(guide.images).sort());
+              for (const key of figures) assert.ok(guide.images[key].alt && guide.images[key].caption);
+              pending.set(guide.id, guide.route);
+            }
+          }
+          assert.deepEqual([...pending.keys()].sort(), ["17","18","21","22","23","24","25","26","27","28","29","30","31","32","33"]);
+          assert.equal(new Set(pending.values()).size, 15);
+          console.log("D06_GUIDE_PENDING=15/15 PASS");
+          JS
+          npm run check:type > "$RUNNER_TEMP/d06-guide-type.private.log" 2>&1 || { echo D06_GUIDE_TYPES=FAIL; exit 1; }
+          echo D06_GUIDE_TYPES=PASS
       - name: Render original public website for instruction illustrations
         working-directory: private/site
         shell: bash
@@ -121,7 +159,7 @@ jobs:
           host="$RUNNER_TEMP/d06-guide-host"
           stage HOST npm run --silent t3:prepare-host -- "$GITHUB_WORKSPACE/original-core/packages/t3-core" "$host" "$zip" "$GITHUB_WORKSPACE/private/assistant" https://127.0.0.1:8443
           stage DIST node --experimental-strip-types scripts/build-d06-t3-local-site.mjs "$host" "$zip"
-      - name: Verify eighteen published pages and capture five independent guides
+      - name: Verify eighteen published pages and capture ten independent guides
         working-directory: private/site
         shell: bash
         run: |
@@ -130,7 +168,7 @@ jobs:
           export D06_GUIDE_CAPTURE_DIR="$RUNNER_TEMP/d06-guide-17-24"
           code=0
           node --experimental-strip-types scripts/capture-user-guides-17-24.mjs > "$RUNNER_TEMP/d06-guide-batch.private.log" 2>&1 || code=$?
-          grep -E '^D06_(BATCH_(IMAGE (1[78]|2[124]) [0-9]{2}-[a-z-]+ [0-9]+ [0-9]+ [0-9]+ [a-f0-9]{40} [0-9]+|CHUNK (1[78]|2[124]) [0-9]{2}-[a-z-]+ [0-9]+ [A-Za-z0-9+/=]+|GUIDE_(1[78]|2[124])=(PASS|FAIL)|FAILURE=(1[78]|2[124])/[A-Za-z0-9-]+|FAILURE_KIND=(1[78]|2[124])/(BOUNDS|OCCLUDED|TIMEOUT|ASSERTION)|FAILED=[0-9])|GUIDE_(CAPTURE=(1[78]|2[124])/[0-9]{2}-[a-z-]+|PUBLISHED=(0[1-9]|1[0-69]|20)/(375|1280)/(light|dark)/PASS|PUBLICATION=(PASS|FAIL)))$' "$RUNNER_TEMP/d06-guide-batch.private.log" || true
+          grep -E '^D06_(BATCH_(IMAGE (1[78]|2[1249]|3[0-3]) [0-9]{2}-[a-z-]+ [0-9]+ [0-9]+ [0-9]+ [a-f0-9]{40} [0-9]+|CHUNK (1[78]|2[1249]|3[0-3]) [0-9]{2}-[a-z-]+ [0-9]+ [A-Za-z0-9+/=]+|GUIDE_(1[78]|2[1249]|3[0-3])=(PASS|FAIL)|FAILURE=(1[78]|2[1249]|3[0-3])/[A-Za-z0-9.-]+|FAILURE_KIND=(1[78]|2[1249]|3[0-3])/(BOUNDS|OCCLUDED|TIMEOUT|ASSERTION)|FAILED=[0-9]+)|GUIDE_(CAPTURE=(1[78]|2[1249]|3[0-3])/[0-9]{2}-[a-z-]+|PUBLISHED=(0[1-9]|1[0-69]|20)/(375|1280)/(light|dark)/PASS|PUBLICATION=(PASS|FAIL)))$' "$RUNNER_TEMP/d06-guide-batch.private.log" || true
           echo "D06_GUIDE_BATCH_EXIT=$code" >> "$GITHUB_ENV"
       - name: Check source types and prepare restricted formatting corrections
         working-directory: private/site
@@ -168,6 +206,23 @@ jobs:
             "src/data/user-guide-acquisition-calendar-draft.ts",
             "src/data/user-guide-site-preparation-draft.ts",
             "scripts/capture-user-guides-17-24.mjs",
+            "scripts/capture-user-guides-29-33.mjs",
+            "src/services/supplier-request/saved-revision.ts",
+            "src/routes/services.supplier-request.index.tsx",
+            "scripts/test-pd13-pd10-json-response.ts",
+            "src/services/deliver-and-accept/item-documents.ts",
+            "src/components/service/ItemDocumentManifestEditor.tsx",
+            "src/routes/services.item-record.index.tsx",
+            "tests/itemDocuments.test.mjs",
+            "src/data/user-guide-delivery-installation-draft.ts",
+            "src/data/user-guide-acceptance-plan-draft.ts",
+            "src/data/user-guide-issue-record-draft.ts",
+            "src/data/user-guide-acceptance-completion-draft.ts",
+            "src/data/user-guide-owned-item-draft.ts",
+            "src/data/user-guide-product-catalog-draft.ts",
+            "src/data/user-guide-warranty-calendar-draft.ts",
+            "src/data/user-guide-operating-log-draft.ts",
+            "src/data/user-guide-maintenance-planning-draft.ts",
             "src/data/user-guides.ts",
             "src/site-routes.ts",
             "tests/userGuides.test.mjs",
