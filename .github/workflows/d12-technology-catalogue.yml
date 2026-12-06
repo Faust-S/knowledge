@@ -57,7 +57,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-technology-catalogue","workflow")
           require(r["prepared_sha"]==prepared,"prepared-sha")
-          require(r["inputs"]=={"site_sha":"45a58a06c65722faf065ba044f683f48c46dc86b","profile":"technology-catalogue-55"},"pinned-inputs")
+          require(r["inputs"]=={"site_sha":"f89907dde7ada728fc12ad270534c8dad8c1ecfd","profile":"technology-catalogue-55"},"pinned-inputs")
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
           print("CI_REQUEST=PASS")
           PY
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: 45a58a06c65722faf065ba044f683f48c46dc86b
+          ref: f89907dde7ada728fc12ad270534c8dad8c1ecfd
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -77,7 +77,7 @@ jobs:
           bun-version: latest
       - name: Exact source and dependency identity
         run: |
-          test "$(git rev-parse HEAD)" = '45a58a06c65722faf065ba044f683f48c46dc86b'
+          test "$(git rev-parse HEAD)" = 'f89907dde7ada728fc12ad270534c8dad8c1ecfd'
           test -f scripts/technology-route-tree-guard.mjs
           bun install --frozen-lockfile > "$RUNNER_TEMP/technology-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
@@ -105,8 +105,6 @@ jobs:
           echo 'ROUTE_TREE=PASS'
           npx tsx scripts/generate-sitemap.ts > "$RUNNER_TEMP/technology-sitemap.log" 2>&1 || { echo 'SITEMAP=FAIL'; exit 1; }
           echo 'SITEMAP=PASS'
-          npx vite build > "$RUNNER_TEMP/technology-build.log" 2>&1 || { echo 'BUILD=FAIL'; exit 1; }
-          echo 'BUILD=PASS'
           npx tsc --noEmit --pretty false > "$RUNNER_TEMP/technology-types.log" 2>&1 || {
             echo 'TYPECHECK=FAIL'
             grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/technology-types.log" | sort | uniq -c || true
@@ -124,6 +122,8 @@ jobs:
             exit 1
           }
           echo 'TYPECHECK=PASS'
+          npx vite build > "$RUNNER_TEMP/technology-build.log" 2>&1 || { echo 'BUILD=FAIL'; exit 1; }
+          echo 'BUILD=PASS'
           node scripts/prerender-hosting-fast.mjs > "$RUNNER_TEMP/technology-hosting.log" 2>&1 || { echo 'STATIC_HOSTING=FAIL'; exit 1; }
           grep -E '^\[hosting\] COMPLETE [0-9]+/[0-9]+ static pages in dist-static/$' "$RUNNER_TEMP/technology-hosting.log"
           echo 'STATIC_HOSTING=PASS'
