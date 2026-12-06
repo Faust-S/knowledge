@@ -420,6 +420,12 @@ class ContinuityTraceTests(unittest.TestCase):
         row={"step":"stage-3","accepted":False,"retryIndex":1,"rejectionCode":"repair_scope"}
         self.assertEqual(gate.attempt(row)["rejectionCode"],"repair_scope")
 
+    def test_incomplete_foundation_is_known_and_cannot_be_retried_as_native_geometry(self):
+        row={"step":"stage-1","accepted":False,"rejectionCode":"foundation_coverage"}
+        self.assertEqual(gate.attempt(row)["rejectionCode"],"foundation_coverage")
+        with self.assertRaises(AssertionError):
+            self.trace(step="stage-1",code="foundation_coverage",primitive=True)
+
     def trace(self, step="stage-3", code="continuity_occlusion", mode="simplify", primitive=False):
         rows=[{"step":step,"contextId":"ctx","accepted":False,"rejectionCode":code},
               {"step":step,"contextId":"ctx-retry-1","accepted":True,"retryIndex":1}]
