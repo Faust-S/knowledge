@@ -1,0 +1,11 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "dbee70992829c33eec08b84164a931649a30e05b",
+  "site": "a6f14caffce89d2b07579ad4278495bb73b959ad",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_ILLUSTRATED_GUIDE_01",
+  "reason": "Qualify the public instruction library and first completed guide with verified element screenshots, preserving existing routes and original T3 Host; no publication."
+}
