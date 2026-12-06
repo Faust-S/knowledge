@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-technology-final-static-cls",
+  "prepared_sha": "ff74168788c2060d035c8af598962ce4a286f1b2",
+  "inputs": {
+    "site_sha": "b849aba3feb70b26a1ea9949d586e90bfece6285",
+    "profile": "technology-final-static-cls"
+  },
+  "reason": "Verify both readability corrections and full-site link existence; repeat E09 original runtime three times and locate layout instability across 36 cold/reload conditions without changing product layout or thresholds."
+}
