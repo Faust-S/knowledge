@@ -1,10 +1,10 @@
-name: D07 Materials and first user instruction qualification
+name: D07 navigator instruction qualification and genuine UI fragment capture
 on:
   push:
     branches:
-      - 'ci/once/d07-user-instructions-01/abb2a0596b17f421c1c1c1d3f33b06f4d62b0fa9'
+      - 'ci/once/d07-user-instructions-02/b79efa2ee93951b8817d3ff63bdf3f5e04b148a1'
     paths:
-      - '.github/ci-requests/d07-user-instructions-01-abb2a059.json'
+      - '.github/ci-requests/d07-user-instructions-02-b79efa2e.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-user-instructions-01-abb2a059.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-user-instructions-02-b79efa2e.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-user-instructions-01-abb2a059.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-user-instructions-02-b79efa2e.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 Materials navigation and first catalog usage guide source and integrated dist qualification","site":"abb2a0596b17f421c1c1c1d3f33b06f4d62b0fa9","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"01cae4552665576d699f79229dcba435ca944ab3","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 navigator instruction, strict type correction, genuine Firefox UI fragments for guides 01 and 02","site":"b79efa2ee93951b8817d3ff63bdf3f5e04b148a1","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"e30aafb31f0b530b8f85cbcabfaa62639d5d2e91","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false,"capture":"encrypted-element-screenshots-only"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: abb2a0596b17f421c1c1c1d3f33b06f4d62b0fa9
+          ref: b79efa2ee93951b8817d3ff63bdf3f5e04b148a1
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -67,8 +67,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = 'abb2a0596b17f421c1c1c1d3f33b06f4d62b0fa9'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '01cae4552665576d699f79229dcba435ca944ab3'
+          test "$(git -C private/site rev-parse HEAD)" = 'b79efa2ee93951b8817d3ff63bdf3f5e04b148a1'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'e30aafb31f0b530b8f85cbcabfaa62639d5d2e91'
           test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
           python3 - <<'PY'
@@ -811,7 +811,7 @@ jobs:
           import {parse} from 'node-html-parser';
           import assert from 'node:assert/strict';
           const origin='https://uslugovod.ru',root='dist';
-          const index='/instrukcii/',guide='/instrukcii/kak-nayti-uslugu/';
+          const index='/instrukcii/',guide='/instrukcii/kak-nayti-uslugu/',navigator='/instrukcii/kak-polzovatsya-navigatorom/';
           const read=path=>parse(readFileSync(root+path+'index.html','utf8'));
           const norm=href=>{const u=new URL(href,origin);return u.pathname.endsWith('/')?u.pathname:u.pathname+'/'};
           const count=(doc,selector,path)=>doc.querySelectorAll(selector).filter(a=>norm(a.getAttribute('href'))===path).length;
@@ -821,7 +821,12 @@ jobs:
             assert.equal(doc.querySelector('meta[property="og:url"]')?.getAttribute('content'),origin+path,'D07_INSTRUCTIONS_OG');
             assert.ok(doc.querySelector('meta[name="description"]')?.getAttribute('content'),'D07_INSTRUCTIONS_DESCRIPTION');
           };
-          const i=read(index),g=read(guide);
+          const i=read(index),g=read(guide),n=read(navigator);
+          head(n,navigator);
+          assert.ok(n.querySelector('main h1').textContent.includes('Как пользоваться навигатором'),'D07_INSTRUCTIONS_NAVIGATOR_TITLE');
+          assert.equal(count(i,'main a[href]',navigator),1,'D07_INSTRUCTIONS_NAVIGATOR_LIST_LINK');
+          assert.equal(n.querySelectorAll('article section[id^="shag-"]').length,6,'D07_INSTRUCTIONS_NAVIGATOR_STEPS');
+          assert.equal(n.querySelectorAll('article nav[aria-label="Шаги инструкции"] a').length,6,'D07_INSTRUCTIONS_NAVIGATOR_CONTENTS');
           head(i,index);head(g,guide);
           assert.ok(i.querySelector('main h1').textContent.includes('Материалы'),'D07_INSTRUCTIONS_INDEX_TITLE');
           assert.ok(g.querySelector('main h1').textContent.includes('Как найти нужную услугу'),'D07_INSTRUCTIONS_GUIDE_TITLE');
@@ -830,17 +835,17 @@ jobs:
           assert.equal(count(i,'main a[href]','/faq/'),1,'D07_INSTRUCTIONS_FAQ');
           assert.equal(g.querySelectorAll('article section[id^="shag-"]').length,5,'D07_INSTRUCTIONS_STEPS');
           assert.equal(g.querySelectorAll('article nav[aria-label="Шаги инструкции"] a').length,5,'D07_INSTRUCTIONS_CONTENTS');
-          for(const a of g.querySelectorAll('article a[href]')){
+          for(const doc of [g,n])for(const a of doc.querySelectorAll('article a[href]')){
             const href=a.getAttribute('href'),u=new URL(href,origin+guide);
             assert.equal(u.origin,origin,'D07_INSTRUCTIONS_EXTERNAL_LINK');
-            if(href.startsWith('#'))assert.ok(g.querySelector(href),'D07_INSTRUCTIONS_ANCHOR');
-            else assert.ok(existsSync(root+norm(href)+'index.html'),'D07_INSTRUCTIONS_TARGET');
+            if(href.startsWith('#'))assert.ok(doc.querySelector(href),'D07_INSTRUCTIONS_ANCHOR');
+            else assert.ok(href.startsWith('/instructions/')?existsSync(root+u.pathname):existsSync(root+norm(href)+'index.html'),'D07_INSTRUCTIONS_TARGET');
           }
-          for(const img of g.querySelectorAll('article img')){
+          for(const doc of [g,n])for(const img of doc.querySelectorAll('article img')){
             const src=img.getAttribute('src');assert.ok(src?.startsWith('/instructions/'),'D07_INSTRUCTIONS_IMAGE_SCOPE');
             assert.ok(existsSync(root+src)&&img.getAttribute('alt'),'D07_INSTRUCTIONS_IMAGE');
           }
-          for(const p of ['/',index,guide,'/workspace/','/workspace/exchange/','/workspace/lifecycle/']){
+          for(const p of ['/',index,guide,navigator,'/workspace/','/workspace/exchange/','/workspace/lifecycle/']){
             const page=read(p);
             assert.equal(count(page,'header nav a[href]',index),1,'D07_INSTRUCTIONS_HEADER');
             assert.equal(count(page,'footer a[href]',index),1,'D07_INSTRUCTIONS_FOOTER');
@@ -848,16 +853,194 @@ jobs:
           }
           const manifest=JSON.parse(readFileSync(root+'/t3-offline-manifest.json','utf8'));
           const resources=new Set(manifest.files.map(row=>row.path));
-          for(const p of [index,guide]){assert.ok(resources.has(p)&&resources.has(p+'index.html'),'D07_INSTRUCTIONS_OFFLINE');}
+          for(const p of [index,guide,navigator]){assert.ok(resources.has(p)&&resources.has(p+'index.html'),'D07_INSTRUCTIONS_OFFLINE');}
           const sitemap=readFileSync(root+'/sitemap.xml','utf8');
-          for(const p of [index,guide])assert.ok(sitemap.includes('<loc>'+origin+p+'</loc>'),'D07_INSTRUCTIONS_SITEMAP');
+          for(const p of [index,guide,navigator])assert.ok(sitemap.includes('<loc>'+origin+p+'</loc>'),'D07_INSTRUCTIONS_SITEMAP');
           console.log('D07_INSTRUCTIONS_HTML=PASS');
-          console.log('D07_INSTRUCTIONS_AUTHORED=1');
-          console.log('D07_INSTRUCTIONS_ILLUSTRATIONS='+g.querySelectorAll('article img').length);
-          console.log('D07_INSTRUCTIONS_CHROME=6/6');
-          console.log('D07_INSTRUCTIONS_OFFLINE_ROUTES=2/2');
+          console.log('D07_INSTRUCTIONS_AUTHORED=2');
+          console.log('D07_INSTRUCTIONS_ILLUSTRATIONS='+(g.querySelectorAll('article img').length+n.querySelectorAll('article img').length));
+          console.log('D07_INSTRUCTIONS_CHROME=7/7');
+          console.log('D07_INSTRUCTIONS_OFFLINE_ROUTES=3/3');
           JS
           grep -E '^D07_INSTRUCTIONS_[A-Z_]+=(PASS|[0-9]+(/[0-9]+)?)$' "$RUNNER_TEMP/d07-instructions-html.log"
+      - name: Capture genuine element screenshots for the first two guides in native Firefox
+        id: guidecapture
+        if: ${{ always() && steps.t3build.outcome == 'success' && steps.httpaudit.outcome == 'success' && steps.instructionshtml.outcome == 'success' }}
+        working-directory: private/site
+        shell: bash
+        env:
+          D07_CAPTURE_SITE: b79efa2ee93951b8817d3ff63bdf3f5e04b148a1
+          D07_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAvIvgn3aUKy+wrbTjpyMpCb2szEOicyT9WbkWYo6jMP7fqn8NeYKGcghwwfibJqDgLi4YyCci5kbvj8yc0rZJ13Wf7aVjJu+8kD2yP252rAdpFMjMI7zn0TgfT3axf5uz7XcAZ1oxtZqADf0WTo5SVwiSpWe3+R+tQ2wtqwARRsrQH/UApMrH9ssuV9gN1HsatqeUcrP632/pIxnWyjIRZB9Oix+dGQClPC8twQtPOtHr3rmvmOljCy090HJcRfYtSMXrXwriQxYBIEA5vNqeuRWfzVhHnjYKO4MFkXecjy8bM5jlm8MyXPB/DU8MjqlDPOqkWzaoVOvulSNhFMFg8CNhwZmkAW4j92B9NHPgVwFpp0IlDYdttp3YdKBp9zs7kWcZed1QLeGN6QSV27OIA2A29HPDrn5711tEUwdA7AU29JNTe/Y32q1Mhmy4hQnx+aIbHsiWSmcWGhjyGeC39pIA5emXdlr6Uo1FnE6k2amh/7ZnKU69RsVvP94QzMdbAgMBAAE=
+        run: |
+          set -euo pipefail
+          umask 077
+          command -v firefox >/dev/null
+          command -v geckodriver >/dev/null
+          node scripts/preview-d07-t3-local.mjs > "$RUNNER_TEMP/d07-guide-preview.log" 2>&1 &
+          preview_pid=$!
+          geckodriver --host 127.0.0.1 --port 4444 --log fatal > "$RUNNER_TEMP/d07-guide-browser.log" 2>&1 &
+          driver_pid=$!
+          trap 'kill "$preview_pid" "$driver_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 90); do
+            if curl -fsS --max-time 2 http://localhost:55407/uslugi/ -o /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS --max-time 5 http://localhost:55407/uslugi/ -o /dev/null
+          python3 - <<'PY'
+          import base64, hashlib, json, os, struct, time, urllib.request, urllib.error, zipfile
+          from pathlib import Path
+          
+          root=Path(os.environ["RUNNER_TEMP"])/"d07-guide-captures"
+          root.mkdir(mode=0o700)
+          origin="http://localhost:55407"
+          api="http://127.0.0.1:4444"
+          key="element-6066-11e4-a52e-4f735466cecf"
+          opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+          sid=None
+          phase="startup"
+          rows=[]
+          def request(method,path,body=None):
+              data=None if body is None else json.dumps(body).encode()
+              req=urllib.request.Request(api+path,data=data,method=method,headers={"Content-Type":"application/json"})
+              with opener.open(req,timeout=45) as response:
+                  return json.load(response)["value"]
+          def call(method,path,body=None):
+              return request(method,"/session/"+sid+path,body)
+          def wait(fn,seconds=35):
+              until=time.monotonic()+seconds
+              while time.monotonic()<until:
+                  try:
+                      result=fn()
+                      if result: return result
+                  except (urllib.error.HTTPError,urllib.error.URLError,KeyError): pass
+                  time.sleep(0.25)
+              raise RuntimeError("D07_CAPTURE_TIMEOUT")
+          def find(selector,using="css selector"):
+              return wait(lambda: call("POST","/element",{"using":using,"value":selector})[key])
+          def xp(selector):
+              return find(selector,"xpath")
+          def text_of(el):
+              return call("GET","/element/"+el+"/text")
+          def script(code,args):
+              return call("POST","/execute/sync",{"script":code,"args":args})
+          def parent(el):
+              return script("return arguments[0].parentElement;",[{key:el}])[key]
+          def go(path):
+              call("POST","/url",{"url":origin+path})
+              wait(lambda:script("return document.readyState==='complete';",[]))
+          def button(label):
+              return xp("//main//button[normalize-space(.)='"+label+"']")
+          def click(el):
+              call("POST","/element/"+el+"/click",{})
+          def fill(el,query):
+              call("POST","/element/"+el+"/clear",{})
+              call("POST","/element/"+el+"/value",{"text":query,"value":list(query)})
+          def shot(name,el,required=()):
+              content=text_of(el)
+              for term in required:
+                  if term not in content: raise RuntimeError("D07_CAPTURE_LABEL_MISMATCH")
+              raw=base64.b64decode(call("GET","/element/"+el+"/screenshot"),validate=True)
+              if raw[:8]!=b"\x89PNG\r\n\x1a\n": raise RuntimeError("D07_CAPTURE_NOT_PNG")
+              width,height=struct.unpack(">II",raw[16:24])
+              if not (40<=width<=1440 and 20<=height<=650): raise RuntimeError("D07_CAPTURE_NOT_FRAGMENT")
+              path=root/(name+".png")
+              path.write_bytes(raw)
+              rows.append({"file":path.name,"width":width,"height":height,"sha256":hashlib.sha256(raw).hexdigest(),"route":call("GET","/url").removeprefix(origin),"source":"native Firefox WebDriver element screenshot"})
+          try:
+              wait(lambda:request("GET","/status")["ready"])
+              session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"],"prefs":{"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0}}}}})
+              sid=session["sessionId"]
+              browser_version=session["capabilities"]["browserVersion"]
+              call("POST","/window/rect",{"width":1440,"height":1000})
+              phase="catalog-search"
+              go("/uslugi/")
+              search=find('[data-testid="d07-catalog-search"]')
+              shot("01-catalog-search",parent(search))
+              actions=xp("//main//a[normalize-space(.)='Уточнить, какая услуга нужна']")
+              shot("01-catalog-custom",parent(actions),("Уточнить, какая услуга нужна","Описать свою услугу"))
+              fill(search,"мастер на час")
+              result=xp("//ul[@aria-label='Найденные услуги и направления']/li[.//a[contains(@href,'/master-na-chas/')]]")
+              shot("01-catalog-result",result,("Начать заказ",))
+              phase="category-filters"
+              go("/uslugi/remont-dom-mastera/")
+              search=find('[data-testid="d07-directory-search"]')
+              shot("01-category-filters",find('[data-testid="d07-startable-service-directory"] > div:first-child'),("Подробность описания","Найти услугу в этом направлении"))
+              fill(search,"мастер на час")
+              row=xp("//main//li[.//a[contains(@href,'/master-na-chas/')] and .//a[normalize-space(.)='Создать заказ']]")
+              shot("01-category-actions",row,("Создать заказ","Что входит и как проверить","Изучить услугу"))
+              phase="navigator-start"
+              go("/instrumenty/navigator-uslugi/")
+              question=xp("//main//h3[normalize-space(.)='Для кого ищем услугу?']")
+              shot("02-start",parent(question),("Для дома и личных задач","Для бизнеса или проекта"))
+              click(button("Для дома и личных задач"))
+              phase="navigator-personal"
+              question=xp("//main//h3[normalize-space(.)='Какая сфера ближе всего?']")
+              shot("02-personal-direction",parent(question),("Уборка и помощь по дому","Назад"))
+              click(button("Уборка и помощь по дому"))
+              phase="navigator-result"
+              label=xp("//main//label[contains(normalize-space(.),'Найти конкретную услугу')]")
+              field=xp("//main//label[contains(normalize-space(.),'Найти конкретную услугу')]/input")
+              shot("02-direction-search",label,("Найти конкретную услугу",))
+              fill(field,"после ремонта")
+              result=xp("//main//li[.//a[contains(@href,'/uborka-posle-remonta')] and .//a[normalize-space(.)='Бриф']]")
+              shot("02-service-row",result,("Бриф","Начать заказ"))
+              reset=button("Начать заново")
+              shot("02-result-actions",parent(reset),("Открыть категорию","Собрать бриф","Начать заново"))
+              click(reset)
+              phase="navigator-business"
+              click(button("Для бизнеса или проекта"))
+              question=xp("//main//h3[normalize-space(.)='Какой блок задач?']")
+              shot("02-business-direction",parent(question),("Бухгалтерия, налоги, документы","Логистика и доставка"))
+              click(button("Назад"))
+              xp("//main//h3[normalize-space(.)='Для кого ищем услугу?']")
+              assert len(rows)==11 and len({r["file"] for r in rows})==11
+              receipt={"schema":"D07_UI_FRAGMENT_CAPTURE/1","site":os.environ["D07_CAPTURE_SITE"],"browser":"Firefox "+browser_version,"independentAcceptance":False,"fragments":rows}
+              (root/"receipt.json").write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding="utf-8")
+              with zipfile.ZipFile(root.parent/"d07-guide-captures.zip","w",compression=zipfile.ZIP_DEFLATED) as z:
+                  for row in rows: z.write(root/row["file"],row["file"])
+                  z.write(root/"receipt.json","receipt.json")
+              print("D07_UI_FRAGMENTS_CAPTURED=11")
+          except Exception:
+              print("D07_UI_CAPTURE_FAILED_PHASE="+phase)
+              raise SystemExit(1)
+          finally:
+              if sid:
+                  try: call("DELETE","")
+                  except Exception: pass
+          PY
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync,writeFileSync,mkdirSync,readdirSync} from 'node:fs';
+          import {join} from 'node:path';
+          import {createHash,createPublicKey,randomBytes,publicEncrypt,constants,createCipheriv,createDecipheriv} from 'node:crypto';
+          const root=process.env.RUNNER_TEMP,hash=b=>createHash('sha256').update(b).digest('hex');
+          const plain=readFileSync(join(root,'d07-guide-captures.zip'));
+          const spki=Buffer.from(process.env.D07_CAPTURE_RECIPIENT,'base64');
+          assert.equal(hash(spki),'73de6d3019fef634140657049cda30a2464d696b16cae600c0ff4579018a91a3');
+          const key=randomBytes(32),nonce=randomBytes(12);
+          const wrapped=publicEncrypt({key:createPublicKey({key:spki,format:'der',type:'spki'}),padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key);
+          const header=Buffer.from(JSON.stringify({format:'IWXA-D07-GUIDE-FRAGMENTS/1',site:process.env.D07_CAPTURE_SITE,run:process.env.GITHUB_RUN_ID,archiveBytes:plain.length,archiveSha256:hash(plain),recipientKeySha256:hash(spki),algorithm:'AES-256-GCM',keyWrap:'RSA-OAEP-SHA256',nonce:nonce.toString('base64'),wrappedKey:wrapped.toString('base64')})+'\n');
+          const c=createCipheriv('aes-256-gcm',key,nonce);c.setAAD(header);
+          const payload=Buffer.concat([c.update(plain),c.final()]),tag=c.getAuthTag();
+          const d=createDecipheriv('aes-256-gcm',key,nonce);d.setAAD(header);d.setAuthTag(tag);
+          assert.equal(hash(Buffer.concat([d.update(payload),d.final()])),hash(plain));key.fill(0);
+          const out=join(root,'d07-guide-encrypted');mkdirSync(out,{mode:0o700});
+          for(const [file,bytes] of [['header.json',header],['payload.bin',payload],['tag.bin',tag]])writeFileSync(join(out,file),bytes,{flag:'wx',mode:0o600});
+          assert.deepEqual(readdirSync(out).sort(),['header.json','payload.bin','tag.bin']);
+          console.log('D07_UI_CAPTURE_ENCRYPTION=PASS');
+          JS
+      - name: Retain encrypted screenshot fragments only
+        if: ${{ always() && steps.guidecapture.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: d07-instruction-01-02-encrypted-fragments
+          path: |
+            ${{ runner.temp }}/d07-guide-encrypted/header.json
+            ${{ runner.temp }}/d07-guide-encrypted/payload.bin
+            ${{ runner.temp }}/d07-guide-encrypted/tag.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
       - name: Report only safe build diagnostics
         if: always()
         shell: bash
@@ -904,6 +1087,7 @@ jobs:
           echo D07_SECURITY_OUTCOME=${{ steps.security.outcome }}
           if test '${{ steps.regression.outcome }}' = success && test '${{ steps.extended.outcome }}' = success; then echo D07_COMPLETE_FILE_REGRESSION=PASS; else echo D07_COMPLETE_FILE_REGRESSION=FAIL; fi
           echo D07_EXTENDED_OUTCOME=${{ steps.extended.outcome }}
+          echo D07_UI_CAPTURE_OUTCOME=${{ steps.guidecapture.outcome }}
           echo D07_BROWSER_ACCEPTANCE=NOT_RUN
           echo D07_PRODUCT_ACCEPTED=false
           echo D07_PLAINTEXT_ARTIFACT_PUBLICATION=NONE
@@ -913,5 +1097,6 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d07-host" "$RUNNER_TEMP/d07-kernel-support" "$RUNNER_TEMP/d07-t3-041-public"
+          rm -rf "$RUNNER_TEMP/d07-guide-captures" "$RUNNER_TEMP/d07-guide-captures.zip" "$RUNNER_TEMP/d07-guide-encrypted" "$RUNNER_TEMP/d07-guide-preview.log" "$RUNNER_TEMP/d07-guide-browser.log"
           test ! -e "$GITHUB_WORKSPACE/private"
           echo D07_PRIVATE_CHECKOUT_CLEANUP=PASS
