@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "61f28d7581ee6b1cfae22d197dd8ce929190ebd1",
+  "profile": "hop-042-visible-color-history-2026-12-06",
+  "revisions": {
+    "site": "b8dc476c7c669304fe813e51d3ca10addc21dcdb",
+    "subject": "b201b29cfc82f309807fa810a3a1a66cb7bba438",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
