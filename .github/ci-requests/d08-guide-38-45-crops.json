@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-38-45-crops",
+  "prepared_sha": "223e94eaf5efea7223dd8b4e1a29ad310ac82ae3",
+  "profile": "economics-and-operating-model-guides",
+  "revisions": {
+    "site": "2cc8eaa43a1baf0c7f4fdd1ea3fb058b7bd35361"
+  }
+}
