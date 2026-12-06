@@ -57,7 +57,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-technology-catalogue","workflow")
           require(r["prepared_sha"]==prepared,"prepared-sha")
-          require(r["inputs"]=={"site_sha":"8d925b6069266d7a30d1d77080030825af7a0e5b","profile":"technology-catalogue-55"},"pinned-inputs")
+          require(r["inputs"]=={"site_sha":"f65c566899547ef30302a79836cf446df762b1c5","profile":"technology-catalogue-55"},"pinned-inputs")
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
           print("CI_REQUEST=PASS")
           PY
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: 8d925b6069266d7a30d1d77080030825af7a0e5b
+          ref: f65c566899547ef30302a79836cf446df762b1c5
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -77,7 +77,7 @@ jobs:
           bun-version: latest
       - name: Exact source and dependency identity
         run: |
-          test "$(git rev-parse HEAD)" = '8d925b6069266d7a30d1d77080030825af7a0e5b'
+          test "$(git rev-parse HEAD)" = 'f65c566899547ef30302a79836cf446df762b1c5'
           test -f scripts/technology-route-tree-guard.mjs
           bun install --frozen-lockfile > "$RUNNER_TEMP/technology-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
           echo 'INSTALL=PASS'
