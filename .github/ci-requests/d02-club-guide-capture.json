@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-guide-capture",
+  "prepared_sha": "f143c31e26d23f75da6e4cb8c2f3a4c87b3f1eec",
+  "profile": "club-guide-03-profile-resources-20261206",
+  "revisions": {
+    "site": "e34988623e1668a30857fe547278a830483c9b27"
+  }
+}
