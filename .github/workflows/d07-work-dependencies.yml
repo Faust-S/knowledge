@@ -1,10 +1,10 @@
-name: D07 preparation guides 06-10 and genuine UI fragment capture
+name: D07 22 guides and diagnostic preparation UI fragment capture
 on:
   push:
     branches:
-      - 'ci/once/d07-user-instructions-06-10/c36342702a7171c0c73f9bf9a929d3f1128c38c2'
+      - 'ci/once/d07-user-instructions-22/8cf2bddea15120baa756b717fb4dd34a968addac'
     paths:
-      - '.github/ci-requests/d07-user-instructions-06-10-c3634270.json'
+      - '.github/ci-requests/d07-user-instructions-22-8cf2bdde.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-user-instructions-06-10-c3634270.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-user-instructions-22-8cf2bdde.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-user-instructions-06-10-c3634270.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-user-instructions-22-8cf2bdde.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 five separate preparation guides, 37 integrated genuine illustrations and new tool screenshot batch","site":"c36342702a7171c0c73f9bf9a929d3f1128c38c2","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"aed66119e2f7a81137c8ae46acad0596106ad819","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false,"capture":"encrypted-element-screenshots-only"}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 22 authored instruction routes; retry native Firefox element captures with precise phase diagnostics and partial encrypted receipt","site":"8cf2bddea15120baa756b717fb4dd34a968addac","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"6f5a89e79db9f1720297ea63173ccab2810de8ad","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false,"capture":"encrypted-element-screenshots-only"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: c36342702a7171c0c73f9bf9a929d3f1128c38c2
+          ref: 8cf2bddea15120baa756b717fb4dd34a968addac
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -67,8 +67,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = 'c36342702a7171c0c73f9bf9a929d3f1128c38c2'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'aed66119e2f7a81137c8ae46acad0596106ad819'
+          test "$(git -C private/site rev-parse HEAD)" = '8cf2bddea15120baa756b717fb4dd34a968addac'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '6f5a89e79db9f1720297ea63173ccab2810de8ad'
           test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
           python3 - <<'PY'
@@ -812,7 +812,7 @@ jobs:
           import assert from 'node:assert/strict';
           const origin='https://uslugovod.ru',root='dist';
           const index='/instrukcii/';
-          const specs=[["kak-nayti-uslugu",5,5],["kak-polzovatsya-navigatorom",6,6],["kak-izuchit-kartochku-uslugi",6,9],["kak-polzovatsya-situaciyami",6,7],["kak-sozdat-zakaz",6,10],["kak-sostavit-brif",6,0],["kak-sohranit-chernovik",6,0],["kak-proverit-predlozhenie",6,0],["kak-sravnit-predlozheniya",6,0],["kak-ocenit-riski",6,0]].map(([slug,steps,images])=>({path:index+slug+'/',steps,images}));
+          const specs=[["kak-nayti-uslugu",5,5],["kak-polzovatsya-navigatorom",6,6],["kak-izuchit-kartochku-uslugi",6,9],["kak-polzovatsya-situaciyami",6,7],["kak-sozdat-zakaz",6,10],["kak-sostavit-brif",6,0],["kak-sohranit-chernovik",6,0],["kak-proverit-predlozhenie",6,0],["kak-sravnit-predlozheniya",6,0],["kak-ocenit-riski",6,0],["kak-nayti-svoi-zakazy",6,0],["kak-opredelit-sostav-rabot",6,0],["kak-sostavit-grafik-ispolneniya",6,0],["kak-vesti-ispolnenie-rabot",6,0],["kak-soglasovat-izmeneniya",6,0],["kak-vesti-raschety",6,0],["kak-vesti-regulyarnye-uslugi",6,0],["kak-vesti-dokumenty-i-zametki",6,0],["kak-zapolnit-chek-list-priemki",6,0],["kak-proverit-ustranenie-zamechaniy",6,0],["kak-provesti-itogovuyu-sverku",6,0],["kak-podgotovit-itogovyi-otchet",6,0]].map(([slug,steps,images])=>({path:index+slug+'/',steps,images}));
           const read=path=>parse(readFileSync(root+path+'index.html','utf8'));
           const norm=href=>{const u=new URL(href,origin);return u.pathname.endsWith('/')?u.pathname:u.pathname+'/'};
           const count=(doc,selector,path)=>doc.querySelectorAll(selector).filter(a=>norm(a.getAttribute('href'))===path).length;
@@ -878,8 +878,8 @@ jobs:
         working-directory: private/site
         shell: bash
         env:
-          D07_CAPTURE_SITE: c36342702a7171c0c73f9bf9a929d3f1128c38c2
-          D07_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAvIvgn3aUKy+wrbTjpyMpCb2szEOicyT9WbkWYo6jMP7fqn8NeYKGcghwwfibJqDgLi4YyCci5kbvj8yc0rZJ13Wf7aVjJu+8kD2yP252rAdpFMjMI7zn0TgfT3axf5uz7XcAZ1oxtZqADf0WTo5SVwiSpWe3+R+tQ2wtqwARRsrQH/UApMrH9ssuV9gN1HsatqeUcrP632/pIxnWyjIRZB9Oix+dGQClPC8twQtPOtHr3rmvmOljCy090HJcRfYtSMXrXwriQxYBIEA5vNqeuRWfzVhHnjYKO4MFkXecjy8bM5jlm8MyXPB/DU8MjqlDPOqkWzaoVOvulSNhFMFg8CNhwZmkAW4j92B9NHPgVwFpp0IlDYdttp3YdKBp9zs7kWcZed1QLeGN6QSV27OIA2A29HPDrn5711tEUwdA7AU29JNTe/Y32q1Mhmy4hQnx+aIbHsiWSmcWGhjyGeC39pIA5emXdlr6Uo1FnE6k2amh/7ZnKU69RsVvP94QzMdbAgMBAAE=
+          D07_CAPTURE_SITE: 8cf2bddea15120baa756b717fb4dd34a968addac
+          D07_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAqaL7Buc8caFkbrCv2Y9x49xtizGtt0V0EEtL3Gi35inqA+QPajjIHMGqJc+75p9npn2ouMRSSwBrWnyMMdWCrXa8YAPhusy5ohTjywPW6b03UooJP9Xq/rwRoBkkfORNcrRAC3apvfeYZWYwPgAEhwC/hjReHOYdWFqUtMaIIQx/4HVlCRvLF1Xwq0g7IPjSEKQFxo9cShyRkPzL2wufMRp0Z7mIclhGCCyahZO3JYnJI6TzxH2aCtdiIBAIMWeJG1pOtrD6RkXPFDTIHK7Fmqu3uuXH05oP7ozyJk3fWZMNpvHbAYE7a0Qgonm2eGX//Z87oGJOjscJ9fGzDcgCW/lm1Cs7ubC/dDHwjGxpq48d+FCPX+97BH9PkfTaTpB4wHhATtBVvxSKzyjXF0pyH92TKcSDnghKIRJQRDO8opvcGhpXOmD2TyU0BO48eMu0tW++0OnsNh+0OHsuld6m3u03V7bpZb3VYoyCdYKWQcPYmvrXxCg77o30cDacOUjfAgMBAAE=
         run: |
           set -euo pipefail
           umask 077
@@ -925,7 +925,7 @@ jobs:
                   time.sleep(0.25)
               raise RuntimeError("D07_CAPTURE_TIMEOUT")
           def find(selector,using="css selector"):
-              return wait(lambda: call("POST","/element",{"using":using,"value":selector})[key])
+              return wait(lambda: call("POST","/element",{"using":using,"value":selector})[key],90)
           def xp(selector):
               return find(selector,"xpath")
           def text_of(el):
@@ -964,7 +964,7 @@ jobs:
               def byid(testid):
                   return find('[data-testid="'+testid+'"]')
               def enabled(el):
-                  return script("return !!arguments[0].isConnected && !arguments[0].disabled && arguments[0].getClientRects().length>0;",[{key:el}])
+                  return script("return !!arguments[0].isConnected && !arguments[0].disabled && !arguments[0].closest('[inert]') && arguments[0].getClientRects().length>0;",[{key:el}])
               def value(el):
                   return script("return arguments[0].value;",[{key:el}])
               def ready(el,seconds=90):
@@ -1013,133 +1013,164 @@ jobs:
                       click(xp("//select[@data-testid='d07-workspace-picker']/option[@value!=''][1]"))
                       wait(lambda:bool(value(picker)),90)
                   ready(byid("d07-create-in-workspace"))
-              phase="preparation-workspace"
-              setup_workspace()
-              phase="06-brief-form"
-              go("/instrumenty/brif-uslugi/")
-              task="Очистить квартиру после ремонта перед переездом."
-              context="Отделка закончена, мебель ещё не завезена."
-              result="Удалить строительную пыль с согласованных поверхностей без новых повреждений."
-              for field,content in [("task",task),("context",context),("must",result)]:
-                  el=find('[data-d07-brief-field="'+field+'"] textarea')
-                  enter_text(el,content)
-                  shot("06-brief-"+field,find('[data-d07-brief-field="'+field+'"]'))
-              count=xp("//main//div[starts-with(normalize-space(.),'Заполнено:') and contains(normalize-space(.),'из 6') and not(div)]")
-              shot("06-brief-progress",count,("Заполнено:",))
-              preview=xp("//main//pre[contains(.,'Очистить квартиру после ремонта')]")
-              shot("06-brief-result",preview,("Очистить квартиру после ремонта",))
-              phase="07-draft-save"
-              save=button("Сохранить черновик")
-              ready(save)
-              shot("07-draft-action",parent(save),("Сохранить результат в черновик","Сохранить черновик"))
-              click(save)
-              receipt_el=xp("//main//div[@role='status'][p[normalize-space(.)='Ответы сохранены в черновике заказа.']]")
-              shot("07-draft-confirmation",receipt_el,("Ответы сохранены в черновике заказа.","Продолжить в"))
-              transfer=within(receipt_el,".//a")
-              href=call("GET","/element/"+transfer+"/attribute/href")
-              assert href.startswith(origin+"/workspace/") and "draft=" in href
-              go("/instrumenty/brif-uslugi/")
-              restored=find('[data-d07-brief-field="task"] textarea')
-              wait(lambda:value(restored)==task,60)
-              assert value(find('[data-d07-brief-field="context"] textarea'))==context
-              shot("07-draft-restored",parent(restored),("Какая задача",))
-              phase="07-draft-transfer"
-              go(href.removeprefix(origin))
-              ready(byid("d07-save-order"),120)
-              click(byid("d07-order-tab-preparation"))
-              direct=byid("d07-direct-brief")
-              open_detail(direct)
-              check=byid("d07-direct-brief-task")
-              assert value(check)==task
-              shot("06-order-brief-field",parent(check),("Какая задача",))
-              notice=confirm_save()
-              shot("07-transfer-saved",notice,("Заказ сохранён. Изменения подтверждены.",))
-              phase="08-proposal-check"
-              go("/instrumenty/proverka-predlozheniya/")
-              row=find('[data-d07-proposal-item="scope"]')
-              shot("08-proposal-unchecked",row,("Указан состав работ","Не проверено"))
-              click(within(row,".//label[normalize-space(.)='Указано частично']"))
-              note=child(row,'input[type="text"]')
-              enter_text(note,"В смете указана общая цена, окна не перечислены.")
-              shot("08-proposal-partial",row,("Указано частично",))
-              overview=find('[data-d07-assistant-proposal-result]')
-              shot("08-proposal-result",overview,("Итог проверки","критических пробелов"))
-              clarification=xp("//main//li[.//label[normalize-space(.)='Где исполнитель подтвердил это условие?'] and contains(.,'Какой конкретно объём работ')]")
-              shot("08-proposal-clarification",clarification,("Где исполнитель подтвердил это условие?","Подтвердить письменно"))
-              questions=xp("//main//button[normalize-space(.)='Скопировать вопросы исполнителю']/..")
-              shot("08-proposal-questions",questions,("Что уточнить у исполнителя","Скопировать вопросы исполнителю"))
-              phase="09-offer-comparison"
-              comp=byid("d07-offer-comparison")
-              open_detail(comp)
-              scope=byid("d07-offer-scope")
-              enter_text(scope,"Уборка согласованных помещений и окон, удаление строительной пыли, расходные материалы, без исправления дефектов отделки.")
-              shot("09-common-scope",parent(scope),("Общий состав заказа",))
-              for index,name,price,costs in [(1,"Предложение А","18000","separate"),(2,"Предложение Б","20000","included")]:
-                  row=xp("//fieldset[@data-testid='d07-offer-row'][legend[normalize-space(.)='Предложение "+str(index)+"']]")
-                  def field(label,tag):
-                      return within(row,".//label[starts-with(normalize-space(.),'"+label+"')]/"+tag)
-                  enter_text(field("Название или исполнитель","input"),name)
-                  enter_text(field("Состав и подтверждение из предложения","textarea"),"Демонстрационная смета подтверждает общий состав работ.")
-                  select_value(field("Соответствие общему составу","select"),"same")
-                  select_value(field("Основание цены","select"),"total")
-                  enter_text(field("Цена","input"),price)
-                  enter_text(field("Валюта","input"),"RUB")
-                  select_value(field("Обязательные дополнительные расходы","select"),costs)
-                  if costs=="separate":
-                      extra=field("Отдельная сумма в той же валюте","input")
-                      enter_text(extra,"3000")
-                      shot("09-extra-cost",parent(extra),("Отдельная сумма",))
-                  enter_text(field("Срок, условия оплаты, гарантии и ограничения","textarea"),"Срок и условия приёмки уточняются по письменному предложению.")
-                  shot("09-price-"+str(index),parent(parent(field("Цена","input"))),("Цена","Валюта"))
-                  shot("09-total-"+str(index),child(row,'[data-testid="d07-offer-review"]'),("Итог:",))
-              summary=byid("d07-offer-comparison-result")
-              wait(lambda:"Все предложения можно сопоставить по полной стоимости." in text_of(summary))
-              numbers=script("return arguments[0].textContent.replace(/[\s\u00a0\u202f]/g,'');",[{key:summary}])
-              assert "20000" in numbers and "1000" in numbers
-              shot("09-comparison-result",summary,("Сопоставимость стоимости","Минимальная сумма"))
-              handoff=byid("d07-offer-draft-handoff")
-              reason=within(handoff,".//label[starts-with(normalize-space(.),'Основание записи')]/textarea")
-              enter_text(reason,"Получены две демонстрационные сметы по уточнённому брифу.")
-              save=byid("d07-save-offer-draft")
-              ready(save)
-              shot("09-comparison-save",handoff,("Основание записи","Создать черновик с предложениями"))
-              click(save)
-              phase="09-offer-decision"
-              transfer=within(handoff,".//a[contains(normalize-space(.),'Открыть в')]")
-              click(transfer)
-              ready(byid("d07-save-order"),120)
-              confirm_save()
-              click(byid("d07-order-tab-preparation"))
-              offers=byid("d07-service-offers")
-              open_detail(offers)
-              current=byid("d07-offers-current")
-              decision=within(current,".//fieldset[legend[normalize-space(.)='Решение по текущей редакции']]")
-              shot("09-order-decision",decision,("Выберите предложение для согласования","Основание решения или подтверждение условий","Записать выбор"))
-              phase="10-risk-factors"
-              go("/instrumenty/uslugometr-riska/")
-              first=find('[data-d07-risk-item="full_prepay"]')
-              shot("10-risk-unknown",first,("100% предоплата","Не проверено"))
-              click(within(first,".//label[normalize-space(.)='Есть']"))
-              shot("10-risk-present",first,("100% предоплата","Есть"))
-              progress=xp("//main//div[@role='status'][contains(normalize-space(.),'оценка не завершена')]")
-              shot("10-risk-partial",progress,("оценка не завершена",))
-              factor_ids=script("return Array.from(document.querySelectorAll('[data-d07-risk-item]'),e=>e.getAttribute('data-d07-risk-item'));",[])
-              assert len(factor_ids)==10 and len(set(factor_ids))==10
-              for fid in factor_ids:
-                  row=find('[data-d07-risk-item="'+fid+'"]')
-                  click(within(row,".//label[normalize-space(.)='"+("Есть" if fid in ["full_prepay","no_scope_details"] else "Нет")+"']"))
-              risk=xp("//main//span[contains(concat(' ',normalize-space(@class),' '),' rounded-full ') and (contains(normalize-space(.),'Низкий риск') or contains(normalize-space(.),'Средний риск') or contains(normalize-space(.),'Высокий риск'))]")
-              shot("10-risk-result",risk)
-              explanation=xp("//main//details[summary[normalize-space(.)='Что вошло в итоговую оценку']]")
-              open_detail(explanation)
-              shot("10-risk-explanation",child(explanation,"summary"),("Что вошло в итоговую оценку",))
-              assert len(rows)==29 and len({r["file"] for r in rows})==29
-              receipt={"schema":"D07_UI_FRAGMENT_CAPTURE/1","site":os.environ["D07_CAPTURE_SITE"],"browser":"Firefox "+browser_version,"independentAcceptance":False,"fragments":rows}
+              failures=[]
+              try:
+                  phase="preparation-workspace"
+                  setup_workspace()
+                  phase="06-brief-navigation"
+                  go("/instrumenty/brif-uslugi/")
+                  phase="06-brief-hydration"
+                  wait(lambda:script("return !!document.querySelector('[data-d07-brief-field=task] textarea')",[]),120)
+                  task="Очистить квартиру после ремонта перед переездом."
+                  context="Отделка закончена, мебель ещё не завезена."
+                  result="Удалить строительную пыль с согласованных поверхностей без новых повреждений."
+                  for field,content in [("task",task),("context",context),("must",result)]:
+                      phase="06-brief-field-"+field
+                      el=find('[data-d07-brief-field="'+field+'"] textarea')
+                      phase="06-brief-input-"+field
+                      enter_text(el,content)
+                      phase="06-brief-shot-"+field
+                      shot("06-brief-"+field,find('[data-d07-brief-field="'+field+'"]'))
+                  phase="06-brief-progress"
+                  count=xp("//div[starts-with(normalize-space(.),'Заполнено:') and contains(normalize-space(.),'из 6') and not(div)]")
+                  shot("06-brief-progress",count,("Заполнено:",))
+                  phase="06-brief-result"
+                  preview=xp("//pre[contains(.,'Очистить квартиру после ремонта')]")
+                  shot("06-brief-result",preview,("Очистить квартиру после ремонта",))
+                  print("D07_CAPTURE_BRIEF_FIELDS=PASS")
+                  phase="07-draft-save"
+                  save=button("Сохранить черновик")
+                  ready(save)
+                  shot("07-draft-action",parent(save),("Сохранить результат в черновик","Сохранить черновик"))
+                  click(save)
+                  receipt_el=xp("//main//div[@role='status'][p[normalize-space(.)='Ответы сохранены в черновике заказа.']]")
+                  shot("07-draft-confirmation",receipt_el,("Ответы сохранены в черновике заказа.","Продолжить в"))
+                  transfer=within(receipt_el,".//a")
+                  href=call("GET","/element/"+transfer+"/attribute/href")
+                  assert href.startswith(origin+"/workspace/") and "draft=" in href
+                  go("/instrumenty/brif-uslugi/")
+                  restored=find('[data-d07-brief-field="task"] textarea')
+                  wait(lambda:value(restored)==task,60)
+                  assert value(find('[data-d07-brief-field="context"] textarea'))==context
+                  shot("07-draft-restored",parent(restored),("Какая задача",))
+                  phase="07-draft-transfer"
+                  go(href.removeprefix(origin))
+                  ready(byid("d07-save-order"),120)
+                  click(byid("d07-order-tab-preparation"))
+                  direct=byid("d07-direct-brief")
+                  open_detail(direct)
+                  check=byid("d07-direct-brief-task")
+                  assert value(check)==task
+                  shot("06-order-brief-field",parent(check),("Какая задача",))
+                  notice=confirm_save()
+                  shot("07-transfer-saved",notice,("Заказ сохранён. Изменения подтверждены.",))
+              except Exception as exc:
+                  failures.append(phase)
+                  print("D07_UI_CAPTURE_FAILED_PHASE="+phase)
+                  print("D07_UI_CAPTURE_FAILURE_TYPE="+type(exc).__name__)
+                  print("D07_UI_CAPTURE_VALID_FRAGMENTS="+str(len(rows)))
+              try:
+                  phase="08-proposal-check"
+                  go("/instrumenty/proverka-predlozheniya/")
+                  row=find('[data-d07-proposal-item="scope"]')
+                  shot("08-proposal-unchecked",row,("Указан состав работ","Не проверено"))
+                  click(within(row,".//label[normalize-space(.)='Указано частично']"))
+                  note=child(row,'input[type="text"]')
+                  enter_text(note,"В смете указана общая цена, окна не перечислены.")
+                  shot("08-proposal-partial",row,("Указано частично",))
+                  overview=find('[data-d07-assistant-proposal-result]')
+                  shot("08-proposal-result",overview,("Итог проверки","критических пробелов"))
+                  clarification=xp("//main//li[.//label[normalize-space(.)='Где исполнитель подтвердил это условие?'] and contains(.,'Какой конкретно объём работ')]")
+                  shot("08-proposal-clarification",clarification,("Где исполнитель подтвердил это условие?","Подтвердить письменно"))
+                  questions=xp("//main//button[normalize-space(.)='Скопировать вопросы исполнителю']/..")
+                  shot("08-proposal-questions",questions,("Что уточнить у исполнителя","Скопировать вопросы исполнителю"))
+                  phase="09-offer-comparison"
+                  comp=byid("d07-offer-comparison")
+                  open_detail(comp)
+                  scope=byid("d07-offer-scope")
+                  enter_text(scope,"Уборка согласованных помещений и окон, удаление строительной пыли, расходные материалы, без исправления дефектов отделки.")
+                  shot("09-common-scope",parent(scope),("Общий состав заказа",))
+                  for index,name,price,costs in [(1,"Предложение А","18000","separate"),(2,"Предложение Б","20000","included")]:
+                      row=xp("//fieldset[@data-testid='d07-offer-row'][legend[normalize-space(.)='Предложение "+str(index)+"']]")
+                      def field(label,tag):
+                          return within(row,".//label[starts-with(normalize-space(.),'"+label+"')]/"+tag)
+                      enter_text(field("Название или исполнитель","input"),name)
+                      enter_text(field("Состав и подтверждение из предложения","textarea"),"Демонстрационная смета подтверждает общий состав работ.")
+                      select_value(field("Соответствие общему составу","select"),"same")
+                      select_value(field("Основание цены","select"),"total")
+                      enter_text(field("Цена","input"),price)
+                      enter_text(field("Валюта","input"),"RUB")
+                      select_value(field("Обязательные дополнительные расходы","select"),costs)
+                      if costs=="separate":
+                          extra=field("Отдельная сумма в той же валюте","input")
+                          enter_text(extra,"3000")
+                          shot("09-extra-cost",parent(extra),("Отдельная сумма",))
+                      enter_text(field("Срок, условия оплаты, гарантии и ограничения","textarea"),"Срок и условия приёмки уточняются по письменному предложению.")
+                      shot("09-price-"+str(index),parent(parent(field("Цена","input"))),("Цена","Валюта"))
+                      shot("09-total-"+str(index),child(row,'[data-testid="d07-offer-review"]'),("Итог:",))
+                  summary=byid("d07-offer-comparison-result")
+                  wait(lambda:"Все предложения можно сопоставить по полной стоимости." in text_of(summary))
+                  numbers=script("return arguments[0].textContent.replace(/[\s\u00a0\u202f]/g,'');",[{key:summary}])
+                  assert "20000" in numbers and "1000" in numbers
+                  shot("09-comparison-result",summary,("Сопоставимость стоимости","Минимальная сумма"))
+                  handoff=byid("d07-offer-draft-handoff")
+                  reason=within(handoff,".//label[starts-with(normalize-space(.),'Основание записи')]/textarea")
+                  enter_text(reason,"Получены две демонстрационные сметы по уточнённому брифу.")
+                  save=byid("d07-save-offer-draft")
+                  ready(save)
+                  shot("09-comparison-save",handoff,("Основание записи","Создать черновик с предложениями"))
+                  click(save)
+                  phase="09-offer-decision"
+                  transfer=within(handoff,".//a[contains(normalize-space(.),'Открыть в')]")
+                  click(transfer)
+                  ready(byid("d07-save-order"),120)
+                  confirm_save()
+                  click(byid("d07-order-tab-preparation"))
+                  offers=byid("d07-service-offers")
+                  open_detail(offers)
+                  current=byid("d07-offers-current")
+                  decision=within(current,".//fieldset[legend[normalize-space(.)='Решение по текущей редакции']]")
+                  shot("09-order-decision",decision,("Выберите предложение для согласования","Основание решения или подтверждение условий","Записать выбор"))
+              except Exception as exc:
+                  failures.append(phase)
+                  print("D07_UI_CAPTURE_FAILED_PHASE="+phase)
+                  print("D07_UI_CAPTURE_FAILURE_TYPE="+type(exc).__name__)
+                  print("D07_UI_CAPTURE_VALID_FRAGMENTS="+str(len(rows)))
+              try:
+                  phase="10-risk-factors"
+                  go("/instrumenty/uslugometr-riska/")
+                  first=find('[data-d07-risk-item="full_prepay"]')
+                  shot("10-risk-unknown",first,("100% предоплата","Не проверено"))
+                  click(within(first,".//label[normalize-space(.)='Есть']"))
+                  shot("10-risk-present",first,("100% предоплата","Есть"))
+                  progress=xp("//main//div[@role='status'][contains(normalize-space(.),'оценка не завершена')]")
+                  shot("10-risk-partial",progress,("оценка не завершена",))
+                  factor_ids=script("return Array.from(document.querySelectorAll('[data-d07-risk-item]'),e=>e.getAttribute('data-d07-risk-item'));",[])
+                  assert len(factor_ids)==10 and len(set(factor_ids))==10
+                  for fid in factor_ids:
+                      row=find('[data-d07-risk-item="'+fid+'"]')
+                      click(within(row,".//label[normalize-space(.)='"+("Есть" if fid in ["full_prepay","no_scope_details"] else "Нет")+"']"))
+                  risk=xp("//main//span[contains(concat(' ',normalize-space(@class),' '),' rounded-full ') and (contains(normalize-space(.),'Низкий риск') or contains(normalize-space(.),'Средний риск') or contains(normalize-space(.),'Высокий риск'))]")
+                  shot("10-risk-result",risk)
+                  explanation=xp("//main//details[summary[normalize-space(.)='Что вошло в итоговую оценку']]")
+                  open_detail(explanation)
+                  shot("10-risk-explanation",child(explanation,"summary"),("Что вошло в итоговую оценку",))
+              except Exception as exc:
+                  failures.append(phase)
+                  print("D07_UI_CAPTURE_FAILED_PHASE="+phase)
+                  print("D07_UI_CAPTURE_FAILURE_TYPE="+type(exc).__name__)
+                  print("D07_UI_CAPTURE_VALID_FRAGMENTS="+str(len(rows)))
+              assert len({r["file"] for r in rows})==len(rows)
+              if not failures: assert len(rows)==29
+              if not rows: raise RuntimeError("D07_NO_VALID_CAPTURE")
+              receipt={"schema":"D07_UI_FRAGMENT_CAPTURE/1","site":os.environ["D07_CAPTURE_SITE"],"browser":"Firefox "+browser_version,"independentAcceptance":False,"status":"PARTIAL" if failures else "COMPLETE","failedPhases":failures,"expectedFragments":29,"fragments":rows}
               (root/"receipt.json").write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding="utf-8")
               with zipfile.ZipFile(root.parent/"d07-guide-captures.zip","w",compression=zipfile.ZIP_DEFLATED) as z:
                   for row in rows: z.write(root/row["file"],row["file"])
                   z.write(root/"receipt.json","receipt.json")
-              print("D07_UI_FRAGMENTS_CAPTURED=29")
+              print("D07_UI_FRAGMENTS_CAPTURED="+str(len(rows)))
+              print("D07_UI_CAPTURE_COMPLETENESS="+("PARTIAL" if failures else "COMPLETE"))
+              (root.parent/"d07-guide-capture-completeness.txt").write_text("PARTIAL" if failures else "COMPLETE",encoding="ascii")
           except Exception:
               print("D07_UI_CAPTURE_FAILED_PHASE="+phase)
               raise SystemExit(1)
@@ -1156,7 +1187,7 @@ jobs:
           const root=process.env.RUNNER_TEMP,hash=b=>createHash('sha256').update(b).digest('hex');
           const plain=readFileSync(join(root,'d07-guide-captures.zip'));
           const spki=Buffer.from(process.env.D07_CAPTURE_RECIPIENT,'base64');
-          assert.equal(hash(spki),'73de6d3019fef634140657049cda30a2464d696b16cae600c0ff4579018a91a3');
+          assert.equal(hash(spki),'ba8e789aa1ecf0f862ec45763d98856b9e2f7a229c63dfdb228762e561dcfe1d');
           const key=randomBytes(32),nonce=randomBytes(12);
           const wrapped=publicEncrypt({key:createPublicKey({key:spki,format:'der',type:'spki'}),padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key);
           const header=Buffer.from(JSON.stringify({format:'IWXA-D07-GUIDE-FRAGMENTS/1',site:process.env.D07_CAPTURE_SITE,run:process.env.GITHUB_RUN_ID,archiveBytes:plain.length,archiveSha256:hash(plain),recipientKeySha256:hash(spki),algorithm:'AES-256-GCM',keyWrap:'RSA-OAEP-SHA256',nonce:nonce.toString('base64'),wrappedKey:wrapped.toString('base64')})+'\n');
@@ -1173,7 +1204,7 @@ jobs:
         if: ${{ always() && steps.guidecapture.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d07-instructions-06-10-encrypted-fragments
+          name: d07-instructions-06-10-diagnostic-encrypted-fragments
           path: |
             ${{ runner.temp }}/d07-guide-encrypted/header.json
             ${{ runner.temp }}/d07-guide-encrypted/payload.bin
@@ -1181,6 +1212,11 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 3
+      - name: Require all preparation fragments after encrypted retention
+        if: ${{ always() && steps.guidecapture.outcome == 'success' }}
+        shell: bash
+        run: |
+          test "$(cat "$RUNNER_TEMP/d07-guide-capture-completeness.txt")" = COMPLETE
       - name: Report only safe build diagnostics
         if: always()
         shell: bash
@@ -1228,6 +1264,7 @@ jobs:
           if test '${{ steps.regression.outcome }}' = success && test '${{ steps.extended.outcome }}' = success; then echo D07_COMPLETE_FILE_REGRESSION=PASS; else echo D07_COMPLETE_FILE_REGRESSION=FAIL; fi
           echo D07_EXTENDED_OUTCOME=${{ steps.extended.outcome }}
           echo D07_UI_CAPTURE_OUTCOME=${{ steps.guidecapture.outcome }}
+          if test -f "$RUNNER_TEMP/d07-guide-capture-completeness.txt"; then echo "D07_UI_CAPTURE_COMPLETENESS=$(cat "$RUNNER_TEMP/d07-guide-capture-completeness.txt")"; fi
           echo D07_BROWSER_ACCEPTANCE=NOT_RUN
           echo D07_PRODUCT_ACCEPTED=false
           echo D07_PLAINTEXT_ARTIFACT_PUBLICATION=NONE
@@ -1237,6 +1274,6 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d07-host" "$RUNNER_TEMP/d07-kernel-support" "$RUNNER_TEMP/d07-t3-041-public"
-          rm -rf "$RUNNER_TEMP/d07-guide-captures" "$RUNNER_TEMP/d07-guide-captures.zip" "$RUNNER_TEMP/d07-guide-encrypted" "$RUNNER_TEMP/d07-guide-preview.log" "$RUNNER_TEMP/d07-guide-browser.log"
+          rm -rf "$RUNNER_TEMP/d07-guide-captures" "$RUNNER_TEMP/d07-guide-captures.zip" "$RUNNER_TEMP/d07-guide-encrypted" "$RUNNER_TEMP/d07-guide-preview.log" "$RUNNER_TEMP/d07-guide-browser.log" "$RUNNER_TEMP/d07-guide-capture-completeness.txt"
           test ! -e "$GITHUB_WORKSPACE/private"
           echo D07_PRIVATE_CHECKOUT_CLEANUP=PASS
