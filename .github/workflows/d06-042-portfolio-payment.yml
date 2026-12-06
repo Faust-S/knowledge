@@ -10,8 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      SITE: d44192ec6debf07c77a67f3b87c78d91e23338bc
-      SITE_TREE: f312650845510b2ef3e503853cf4495fffe48165
+      SITE: 3663f8b167f77057f300390dedd3884aa9d86d8e
+      SITE_TREE: db7e4d9834fd3666f38bb158a021b246066c0f6f
       DOMAIN: e5c20bac92ddc63a2b7422921bc3ba7f6c047ffe
       MODEL: b64524fc99804cfb850deeb165d9276888d87894
       FUNDING: 545c82532e3dc37d81d7a12f75fe21a760bbb83e
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: d44192ec6debf07c77a67f3b87c78d91e23338bc
+          ref: 3663f8b167f77057f300390dedd3884aa9d86d8e
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
@@ -93,6 +93,7 @@ jobs:
           stage THEME_LEGAL node --experimental-strip-types --test tests/displayPreference.test.mjs tests/legalRelease.test.mjs tests/d06SiteOwnedChrome.test.mjs tests/publicationBoundary.test.mjs
           stage LEGAL_STATIC node --test tests/legalRelease.test.mjs
           stage OWNER_BUDGET node --experimental-strip-types --test tests/catalogOwnership.test.mjs scripts/test-operating-budget.mjs
+          stage OWNER_LIFECYCLE ./node_modules/.bin/tsx --test tests/portfolioLifecycleProjection.test.ts
           stage NATIVE npm run test:native
           stage TYPE npm run check:type
           lint="$RUNNER_TEMP/d06-042-lint.private.json"
