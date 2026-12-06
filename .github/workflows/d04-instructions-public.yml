@@ -1,0 +1,127 @@
+name: D04 public guides and actual bounded Firefox screenshots
+on:
+  push:
+    branches: [ci/once/d04-instructions-public/339c5748]
+    paths: [.github/workflows/d04-instructions-public.yml]
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - name: Checkout immutable private site
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/bazmed.ru
+          ref: 339c574855040c2e3c58829bcf3bdf00cab07379
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install and verify exact source
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "339c574855040c2e3c58829bcf3bdf00cab07379"
+          test "$(git rev-parse HEAD^{tree})" = "d20a1a830446a3d9e292fca075bdb6e21affa354"
+          npm ci --no-audit --no-fund --include=dev >"$RUNNER_TEMP/d04-guide-install.log" 2>&1 || { echo D04_INSTALL=FAIL; exit 1; }
+          echo D04_INSTALL=PASS
+      - name: Targeted instruction and navigation tests
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          failed=0
+          node --import tsx --test tests/bazmed-instructions.test.mjs tests/public-navigation-isolation.test.mjs tests/bazmed-site-owned.test.mjs tests/d04-navigation-workspace-ux.test.mjs tests/public-route-inventory.test.mjs tests/bazmed-theme.test.mjs tests/life-calculation-history-ui.test.mjs >"$RUNNER_TEMP/d04-guide-tests.log" 2>&1 || failed=1
+          grep -E '^# (tests|pass|fail|skipped|cancelled) [0-9]+$' "$RUNNER_TEMP/d04-guide-tests.log" || true
+          grep -E '^not ok [0-9]+ ' "$RUNNER_TEMP/d04-guide-tests.log" | sed -E 's/^not ok ([0-9]+) .*/D04_FAILED_TEST_ORDINAL=\1/' | head -20 || true
+          ./node_modules/.bin/tsc --noEmit --pretty false >"$RUNNER_TEMP/d04-guide-types.log" 2>&1 || { grep -oE 'TS[0-9]{4}' "$RUNNER_TEMP/d04-guide-types.log" | sort -u | head -20 || true; echo D04_TYPES=FAIL; failed=1; }
+          python3 -c 'from pathlib import Path; paths=[Path("qualification")/name for name in ("capture-bazmed-instruction-fragments.py","install-bazmed-instruction-captures.py")]; [compile(p.read_bytes(),str(p),"exec") for p in paths]'
+          test "$failed" -eq 0
+          echo D04_TARGETED_CHECKS=PASS
+      - name: Build actual public client and SSR only
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/tsx scripts/generate-sitemap.ts >"$RUNNER_TEMP/d04-guide-sitemap.log" 2>&1 || { echo D04_SITEMAP=FAIL; exit 1; }
+          STATIC=1 VITE_BAZMED_T3_CANDIDATE=1 ./node_modules/.bin/vite build >"$RUNNER_TEMP/d04-guide-build.log" 2>&1 || { grep -Eo 'BAZMED_[A-Z0-9_]+|D04_[A-Z0-9_]+|TS[0-9]{4}|ERR_[A-Z0-9_]+' "$RUNNER_TEMP/d04-guide-build.log" | sort -u | head -30 || true; echo D04_PUBLIC_BUILD=FAIL; exit 1; }
+          test -f .output/server/index.mjs
+          echo D04_PUBLIC_BUILD=PASS
+      - name: Capture actual public browser states
+        id: capture_fragments
+        continue-on-error: true
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          command -v firefox >/dev/null || { echo D04_FIREFOX_MISSING; exit 1; }
+          command -v geckodriver >/dev/null || { echo D04_GECKODRIVER_MISSING; exit 1; }
+          setsid env HOST=127.0.0.1 PORT=4173 NITRO_PORT=4173 VITE_BAZMED_T3_CANDIDATE=1 node .output/server/index.mjs >"$RUNNER_TEMP/d04-guide-server.log" 2>&1 &
+          server=$!
+          trap 'kill -TERM -- "-$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true' EXIT
+          ready=0
+          for i in $(seq 1 80); do
+            if curl -fs --max-time 5 http://127.0.0.1:4173/zhurnal/instruktsii/ >/dev/null 2>&1; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" -eq 1 || { echo D04_SSR_START=FAIL; exit 1; }
+          rc=0
+          python3 qualification/capture-bazmed-instruction-fragments.py --public-only --origin http://127.0.0.1:4173 --revision 339c574855040c2e3c58829bcf3bdf00cab07379 --output "$RUNNER_TEMP/d04-guide-crops" >"$RUNNER_TEMP/d04-guide-firefox.log" 2>&1 || rc=$?
+          grep -E '^D04_(CROP=[a-z0-9:-]+:[0-9]+x[0-9]+|CAPTURE_STAGE=[a-z0-9:-]+|GUIDE_COMPLETE=[a-z0-9-]+|INSTRUCTION_ROUTES=[0-9]+|PUBLIC_GUIDES_COMPLETE=[0-9]+|CAPTURE_COUNT=[0-9]+)$' "$RUNNER_TEMP/d04-guide-firefox.log" || true
+          if [ "$rc" -ne 0 ]; then
+            grep -Eo 'D04_[A-Z0-9_]+|WEBDRIVER_[a-z_]+|AssertionError' "$RUNNER_TEMP/d04-guide-firefox.log" | sort -u | head -30 || true
+            echo D04_PUBLIC_CAPTURE=FAIL
+            exit 1
+          fi
+      - name: Return only verified complete groups to private branch
+        if: ${{ !cancelled() && steps.capture_fragments.outcome != 'skipped' }}
+        working-directory: site
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test -f "$RUNNER_TEMP/d04-guide-crops/manifest.json" || { echo D04_COMPLETE_GUIDES=0; exit 1; }
+          test "$(git rev-parse HEAD)" = "339c574855040c2e3c58829bcf3bdf00cab07379"
+          python3 qualification/install-bazmed-instruction-captures.py --input "$RUNNER_TEMP/d04-guide-crops" --revision 339c574855040c2e3c58829bcf3bdf00cab07379 >"$RUNNER_TEMP/d04-guide-image-install.log" 2>&1 || { echo D04_IMAGE_INSTALL=FAIL; exit 1; }
+          grep -E '^D04_VERIFIED_(PNG|GUIDE)_COUNT=[0-9]+$' "$RUNNER_TEMP/d04-guide-image-install.log"
+          node --test tests/bazmed-instructions.test.mjs >"$RUNNER_TEMP/d04-guide-image-links.log" 2>&1 || { echo D04_IMAGE_LINKS=FAIL; exit 1; }
+          echo D04_IMAGE_LINKS=PASS
+          git add -- public/instructions qualification/evidence/d04-instruction-captures.json src/lib/bazmed-instructions.mjs
+          python3 - <<'PY'
+          import json, pathlib, subprocess
+          manifest=json.loads(pathlib.Path("qualification/evidence/d04-instruction-captures.json").read_text())
+          assert all(row["build_scope"]=="PUBLIC_COMPILED_SSR" for row in manifest["captures"])
+          expected={"public"+row["src"] for row in manifest["captures"]}
+          expected.update(("qualification/evidence/d04-instruction-captures.json","src/lib/bazmed-instructions.mjs"))
+          actual=set(subprocess.check_output(["git","diff","--cached","--name-only"],text=True).splitlines())
+          assert actual==expected
+          PY
+          git -c user.name="IWXA Capture" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Add verified public compiled interface instruction crops" >"$RUNNER_TEMP/d04-guide-commit.log" 2>&1
+          if git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/capture/2026-12-06-d04-instructions-public-39 >"$RUNNER_TEMP/d04-guide-return.log" 2>&1; then
+            echo D04_PRIVATE_RETURN=PASS
+            echo "D04_CAPTURE_COMMIT=$(git rev-parse HEAD)"
+          else
+            echo D04_PRIVATE_RETURN=BLOCKED
+            exit 1
+          fi
+      - name: Record incomplete capture
+        if: ${{ !cancelled() && steps.capture_fragments.outcome == 'failure' }}
+        run: |
+          echo D04_PUBLIC_CAPTURE_INCOMPLETE
+          exit 1
+      - name: Clean private source and temporary evidence
+        if: ${{ always() }}
+        shell: bash
+        run: rm -rf site "$RUNNER_TEMP/d04-guide-crops" "$RUNNER_TEMP"/d04-guide-*
