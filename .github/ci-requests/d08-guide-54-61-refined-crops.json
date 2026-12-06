@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-54-61-refined-crops",
+  "prepared_sha": "27f688a9bdc3cdf923f85cd3246bc96195c69c09",
+  "profile": "unobscured-advertising-and-localized-acquisition",
+  "revisions": {
+    "site": "6ba496aad3c8539e5d7c5ece3be8bdacdac7defd"
+  }
+}
