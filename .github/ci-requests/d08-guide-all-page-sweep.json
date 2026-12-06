@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-all-page-sweep",
+  "prepared_sha": "8e2c520bcd2fe0028e607092542abdecd7118d6f",
+  "profile": "complete-guide-rendering-mobile-desktop",
+  "revisions": {
+    "site": "a49423d0dd67e188c4cdfa1eb2ae6be7f58d12c4"
+  }
+}
