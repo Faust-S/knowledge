@@ -1,10 +1,10 @@
-name: D07 22 guides and diagnostic preparation UI fragment capture
+name: D07 32 guides and preparation plus management UI fragments
 on:
   push:
     branches:
-      - 'ci/once/d07-user-instructions-22/8cf2bddea15120baa756b717fb4dd34a968addac'
+      - 'ci/once/d07-user-instructions-32/3f540effb05e6367e9ab1fda1548cb9ce23e2ca5'
     paths:
-      - '.github/ci-requests/d07-user-instructions-22-8cf2bdde.json'
+      - '.github/ci-requests/d07-user-instructions-32-3f540eff.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-user-instructions-22-8cf2bdde.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-user-instructions-32-3f540eff.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-user-instructions-22-8cf2bdde.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-user-instructions-32-3f540eff.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 22 authored instruction routes; retry native Firefox element captures with precise phase diagnostics and partial encrypted receipt","site":"8cf2bddea15120baa756b717fb4dd34a968addac","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"6f5a89e79db9f1720297ea63173ccab2810de8ad","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false,"capture":"encrypted-element-screenshots-only"}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 32 authored instruction routes, 47 verified illustrations, retry missing preparation fragments and genuine management fragments 11-13","site":"3f540effb05e6367e9ab1fda1548cb9ce23e2ca5","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"64ba5ef664e1903243b496941e03dd743302dd39","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false,"capture":"encrypted-element-screenshots-only"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 8cf2bddea15120baa756b717fb4dd34a968addac
+          ref: 3f540effb05e6367e9ab1fda1548cb9ce23e2ca5
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -67,8 +67,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '8cf2bddea15120baa756b717fb4dd34a968addac'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '6f5a89e79db9f1720297ea63173ccab2810de8ad'
+          test "$(git -C private/site rev-parse HEAD)" = '3f540effb05e6367e9ab1fda1548cb9ce23e2ca5'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '64ba5ef664e1903243b496941e03dd743302dd39'
           test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
           python3 - <<'PY'
@@ -812,7 +812,7 @@ jobs:
           import assert from 'node:assert/strict';
           const origin='https://uslugovod.ru',root='dist';
           const index='/instrukcii/';
-          const specs=[["kak-nayti-uslugu",5,5],["kak-polzovatsya-navigatorom",6,6],["kak-izuchit-kartochku-uslugi",6,9],["kak-polzovatsya-situaciyami",6,7],["kak-sozdat-zakaz",6,10],["kak-sostavit-brif",6,0],["kak-sohranit-chernovik",6,0],["kak-proverit-predlozhenie",6,0],["kak-sravnit-predlozheniya",6,0],["kak-ocenit-riski",6,0],["kak-nayti-svoi-zakazy",6,0],["kak-opredelit-sostav-rabot",6,0],["kak-sostavit-grafik-ispolneniya",6,0],["kak-vesti-ispolnenie-rabot",6,0],["kak-soglasovat-izmeneniya",6,0],["kak-vesti-raschety",6,0],["kak-vesti-regulyarnye-uslugi",6,0],["kak-vesti-dokumenty-i-zametki",6,0],["kak-zapolnit-chek-list-priemki",6,0],["kak-proverit-ustranenie-zamechaniy",6,0],["kak-provesti-itogovuyu-sverku",6,0],["kak-podgotovit-itogovyi-otchet",6,0]].map(([slug,steps,images])=>({path:index+slug+'/',steps,images}));
+          const specs=[["kak-nayti-uslugu",5,5],["kak-polzovatsya-navigatorom",6,6],["kak-izuchit-kartochku-uslugi",6,9],["kak-polzovatsya-situaciyami",6,7],["kak-sozdat-zakaz",6,10],["kak-sostavit-brif",6,2],["kak-sohranit-chernovik",6,0],["kak-proverit-predlozhenie",6,3],["kak-sravnit-predlozheniya",6,0],["kak-ocenit-riski",6,5],["kak-nayti-svoi-zakazy",6,0],["kak-opredelit-sostav-rabot",6,0],["kak-sostavit-grafik-ispolneniya",6,0],["kak-vesti-ispolnenie-rabot",6,0],["kak-soglasovat-izmeneniya",6,0],["kak-vesti-raschety",6,0],["kak-vesti-regulyarnye-uslugi",6,0],["kak-vesti-dokumenty-i-zametki",6,0],["kak-zapolnit-chek-list-priemki",6,0],["kak-proverit-ustranenie-zamechaniy",6,0],["kak-provesti-itogovuyu-sverku",6,0],["kak-podgotovit-itogovyi-otchet",6,0],["kak-sozdat-rabochuyu-oblast",6,0],["kak-sohranyat-i-vosstanavlivat-zakazy",6,0],["kak-vygruzit-arhiv-iwxa",6,0],["kak-perenesti-arhiv-iwxa",6,0],["kak-polzovatsya-pomoshchnikom",6,0],["kak-ustanovit-lokalnuyu-model",6,0],["kak-ustanovit-avtonomnuyu-versiyu",6,0],["kak-ustanovit-prilozhenie",6,0],["kak-polzovatsya-na-telefone-i-menyat-temu",6,0],["chto-delat-esli-servis-ne-otkryvaetsya",6,0]].map(([slug,steps,images])=>({path:index+slug+'/',steps,images}));
           const read=path=>parse(readFileSync(root+path+'index.html','utf8'));
           const norm=href=>{const u=new URL(href,origin);return u.pathname.endsWith('/')?u.pathname:u.pathname+'/'};
           const count=(doc,selector,path)=>doc.querySelectorAll(selector).filter(a=>norm(a.getAttribute('href'))===path).length;
@@ -860,7 +860,7 @@ jobs:
           }
           const manifest=JSON.parse(readFileSync(root+'/t3-offline-manifest.json','utf8'));
           const resources=new Set(manifest.files.map(row=>row.path));
-          assert.equal(capturedImages.size,37,'D07_INSTRUCTIONS_IMAGE_TOTAL');
+          assert.equal(capturedImages.size,47,'D07_INSTRUCTIONS_IMAGE_TOTAL');
           for(const src of capturedImages)assert.ok(resources.has(src),'D07_INSTRUCTIONS_IMAGE_OFFLINE');
           for(const p of routes)assert.ok(resources.has(p)&&resources.has(p+'index.html'),'D07_INSTRUCTIONS_OFFLINE');
           const sitemap=readFileSync(root+'/sitemap.xml','utf8');
@@ -872,13 +872,13 @@ jobs:
           console.log('D07_INSTRUCTIONS_OFFLINE_ROUTES='+routes.length+'/'+routes.length);
           JS
           grep -E '^D07_INSTRUCTIONS_[A-Z_]+=(PASS|[0-9]+(/[0-9]+)?)$' "$RUNNER_TEMP/d07-instructions-html.log"
-      - name: Capture five preparation guide routes in native Firefox
+      - name: Capture remaining preparation and first management routes in native Firefox
         id: guidecapture
         if: ${{ always() && steps.t3build.outcome == 'success' && steps.httpaudit.outcome == 'success' && steps.instructionshtml.outcome == 'success' }}
         working-directory: private/site
         shell: bash
         env:
-          D07_CAPTURE_SITE: 8cf2bddea15120baa756b717fb4dd34a968addac
+          D07_CAPTURE_SITE: 3f540effb05e6367e9ab1fda1548cb9ce23e2ca5
           D07_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAqaL7Buc8caFkbrCv2Y9x49xtizGtt0V0EEtL3Gi35inqA+QPajjIHMGqJc+75p9npn2ouMRSSwBrWnyMMdWCrXa8YAPhusy5ohTjywPW6b03UooJP9Xq/rwRoBkkfORNcrRAC3apvfeYZWYwPgAEhwC/hjReHOYdWFqUtMaIIQx/4HVlCRvLF1Xwq0g7IPjSEKQFxo9cShyRkPzL2wufMRp0Z7mIclhGCCyahZO3JYnJI6TzxH2aCtdiIBAIMWeJG1pOtrD6RkXPFDTIHK7Fmqu3uuXH05oP7ozyJk3fWZMNpvHbAYE7a0Qgonm2eGX//Z87oGJOjscJ9fGzDcgCW/lm1Cs7ubC/dDHwjGxpq48d+FCPX+97BH9PkfTaTpB4wHhATtBVvxSKzyjXF0pyH92TKcSDnghKIRJQRDO8opvcGhpXOmD2TyU0BO48eMu0tW++0OnsNh+0OHsuld6m3u03V7bpZb3VYoyCdYKWQcPYmvrXxCg77o30cDacOUjfAgMBAAE=
         run: |
           set -euo pipefail
@@ -908,6 +908,8 @@ jobs:
           sid=None
           phase="startup"
           rows=[]
+          already_embedded=set(["06-brief-task","06-brief-context","08-proposal-unchecked","08-proposal-partial","08-proposal-result","10-risk-unknown","10-risk-present","10-risk-partial","10-risk-result","10-risk-explanation"])
+          expected_names=set(["06-brief-must","06-brief-progress","06-brief-result","06-order-brief-field","07-draft-action","07-draft-confirmation","07-draft-restored","07-transfer-saved","08-proposal-clarification","08-proposal-questions","09-common-scope","09-extra-cost","09-price-1","09-price-2","09-total-1","09-total-2","09-comparison-result","09-comparison-save","09-order-decision","10-risk-explanation-body","11-cabinet-tabs","11-search","11-attention-filter","11-order-card","11-order-tabs","12-add-work","12-work-title","12-work-scope","12-work-price","12-work-criteria","12-agree-action","12-agreed-state","13-dependency-successor","13-dependency-basis","13-dependency-record","13-graph-totals","13-graph-filter","13-graph-event"])
           def request(method,path,body=None):
               data=None if body is None else json.dumps(body).encode()
               req=urllib.request.Request(api+path,data=data,method=method,headers={"Content-Type":"application/json"})
@@ -945,6 +947,8 @@ jobs:
               call("POST","/element/"+el+"/clear",{})
               call("POST","/element/"+el+"/value",{"text":query,"value":list(query)})
           def shot(name,el,required=()):
+              if name in already_embedded: return
+              if name not in expected_names: raise RuntimeError("D07_UNPLANNED_CAPTURE")
               content=text_of(el)
               for term in required:
                   if term not in content: raise RuntimeError("D07_CAPTURE_LABEL_MISMATCH")
@@ -973,6 +977,18 @@ jobs:
                   ready(el)
                   fill(el,content)
                   wait(lambda:value(el)==content)
+              def enter_selector(selector,content):
+                  for attempt in range(2):
+                      el=find(selector)
+                      try:
+                          ready(el,45)
+                          fill(el,content)
+                          wait(lambda:value(find(selector))==content,12)
+                          return
+                      except (RuntimeError,urllib.error.HTTPError,urllib.error.URLError):
+                          pass
+                  print("D07_CAPTURE_INPUT_VALUE_MISMATCH")
+                  raise RuntimeError("D07_CAPTURE_NATIVE_INPUT_MISMATCH")
               def child(el,selector):
                   return wait(lambda:call("POST","/element/"+el+"/element",{"using":"css selector","value":selector})[key])
               def within(el,selector):
@@ -1023,12 +1039,12 @@ jobs:
                   wait(lambda:script("return !!document.querySelector('[data-d07-brief-field=task] textarea')",[]),120)
                   task="Очистить квартиру после ремонта перед переездом."
                   context="Отделка закончена, мебель ещё не завезена."
-                  result="Удалить строительную пыль с согласованных поверхностей без новых повреждений."
+                  result="Удалить пыль без новых повреждений."
                   for field,content in [("task",task),("context",context),("must",result)]:
                       phase="06-brief-field-"+field
                       el=find('[data-d07-brief-field="'+field+'"] textarea')
                       phase="06-brief-input-"+field
-                      enter_text(el,content)
+                      enter_selector('[data-d07-brief-field="'+field+'"] textarea',content)
                       phase="06-brief-shot-"+field
                       shot("06-brief-"+field,find('[data-d07-brief-field="'+field+'"]'))
                   phase="06-brief-progress"
@@ -1080,8 +1096,10 @@ jobs:
                   shot("08-proposal-partial",row,("Указано частично",))
                   overview=find('[data-d07-assistant-proposal-result]')
                   shot("08-proposal-result",overview,("Итог проверки","критических пробелов"))
+                  phase="08-proposal-written-proof"
                   clarification=xp("//main//li[.//label[normalize-space(.)='Где исполнитель подтвердил это условие?'] and contains(.,'Какой конкретно объём работ')]")
-                  shot("08-proposal-clarification",clarification,("Где исполнитель подтвердил это условие?","Подтвердить письменно"))
+                  shot("08-proposal-clarification",clarification,("Где исполнитель подтвердил это условие?","Подтверждено письменно"))
+                  phase="08-proposal-questions"
                   questions=xp("//main//button[normalize-space(.)='Скопировать вопросы исполнителю']/..")
                   shot("08-proposal-questions",questions,("Что уточнить у исполнителя","Скопировать вопросы исполнителю"))
                   phase="09-offer-comparison"
@@ -1155,15 +1173,136 @@ jobs:
                   explanation=xp("//main//details[summary[normalize-space(.)='Что вошло в итоговую оценку']]")
                   open_detail(explanation)
                   shot("10-risk-explanation",child(explanation,"summary"),("Что вошло в итоговую оценку",))
+                  phase="10-risk-expanded-explanation"
+                  shot("10-risk-explanation-body",explanation,("Что вошло в итоговую оценку",))
+              except Exception as exc:
+                  failures.append(phase)
+                  print("D07_UI_CAPTURE_FAILED_PHASE="+phase)
+                  print("D07_UI_CAPTURE_FAILURE_TYPE="+type(exc).__name__)
+                  print("D07_UI_CAPTURE_VALID_FRAGMENTS="+str(len(rows)))
+              try:
+                  phase="11-fresh-profile"
+                  call("DELETE","")
+                  sid=None
+                  session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"],"prefs":{"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0}}}}})
+                  sid=session["sessionId"]
+                  assert session["capabilities"]["browserVersion"]==browser_version
+                  call("POST","/window/rect",{"width":1440,"height":1000})
+                  setup_workspace()
+                  def click_ready(el):
+                      ready(el,90)
+                      click(el)
+                  def make_order(title,task,first):
+                      click_ready(byid("d07-create-in-workspace" if first else "d07-start-order"))
+                      ready(byid("d07-task-editor"),120)
+                      field=xp("//label[starts-with(normalize-space(.),'Название заказа')]/input")
+                      enter_text(field,title)
+                      enter_text(byid("d07-task-editor"),task)
+                      confirm_save()
+                      click_ready(byid("d07-close-order"))
+                      ready(byid("d07-start-order"),90)
+                  phase="11-create-two-orders"
+                  make_order("Уборка после ремонта","Очистить квартиру перед переездом.",True)
+                  make_order("Обслуживание техники","Проверить бытовое оборудование.",False)
+                  phase="11-search-and-open"
+                  shot("11-cabinet-tabs",find('nav[aria-label="Разделы личного кабинета"]'),("Заказы","Календарь","Расчёты"))
+                  search=byid("d07-saved-order-search")
+                  enter_text(search,"Уборка")
+                  wait(lambda:len(script("return Array.from(document.querySelectorAll('[data-testid=d07-saved-order-item]'));",[]))==1,35)
+                  shot("11-search",parent(search),("Найти сохранённый заказ",))
+                  shot("11-attention-filter",parent(byid("d07-saved-order-attention-filter")),("Требуют внимания",))
+                  card=byid("d07-saved-order-item")
+                  assert "Уборка после ремонта" in text_of(card)
+                  shot("11-order-card",card,("Уборка после ремонта",))
+                  click_ready(card)
+                  ready(byid("d07-save-order"),120) if enabled(byid("d07-save-order")) else wait(lambda:"Изменения сохранены" in text_of(byid("d07-order-save-state")),60)
+                  shot("11-order-tabs",byid("d07-service-module-navigation"),("Условия","Работы и сроки","Приёмка"))
+                  phase="12-open-work-editor"
+                  click_ready(byid("d07-order-tab-execution"))
+                  click_ready(byid("d07-nav-d07-service-blocks"))
+                  add=byid("d07-add-service-block")
+                  ready(add)
+                  shot("12-add-work",parent(add),("Состав услуги","Добавить работу"))
+                  def block_at(i):
+                      return xp("(//details[@data-testid='d07-service-block'])["+str(i)+"]")
+                  def work_field(block,label,tag):
+                      return within(block,".//label[starts-with(normalize-space(.),'"+label+"')]/"+tag)
+                  def add_work(i,title,scope,price,criteria):
+                      click_ready(byid("d07-add-service-block"))
+                      row=block_at(i)
+                      open_detail(row)
+                      enter_text(work_field(row,"Название работы","input"),title)
+                      row=block_at(i)
+                      enter_text(work_field(row,"Состав и границы работы","textarea"),scope)
+                      row=block_at(i)
+                      enter_text(child(row,'[data-testid="d07-block-planned-price"]'),price)
+                      row=block_at(i)
+                      enter_text(child(row,'[data-testid="d07-block-acceptance-criteria"]'),criteria)
+                      if i==1:
+                          row=block_at(i)
+                          shot("12-work-title",parent(work_field(row,"Название работы","input")),("Название работы",))
+                          shot("12-work-scope",parent(work_field(row,"Состав и границы работы","textarea")),("Состав и границы работы",))
+                          shot("12-work-price",parent(child(row,'[data-testid="d07-block-planned-price"]')),("Стоимость работы",))
+                          shot("12-work-criteria",parent(child(row,'[data-testid="d07-block-acceptance-criteria"]')),("Критерии проверки результата",))
+                  phase="12-two-actual-works"
+                  add_work(1,"Удаление пыли","Очистить стены и пол от строительной пыли.","5000","На согласованных поверхностях нет видимой пыли.")
+                  add_work(2,"Мытьё окон","Вымыть два окна без демонтажа рам.","3000","Стекло без разводов и новых повреждений.")
+                  confirm_save()
+                  phase="12-record-agreement"
+                  for i in [1,2]:
+                      row=block_at(i)
+                      open_detail(row)
+                      agree=child(row,'[data-testid="d07-block-action-agree"]')
+                      ready(agree)
+                      if i==1: shot("12-agree-action",child(row,'[data-testid="d07-block-actions"]'),("Записать согласованные условия",))
+                      click(agree)
+                      confirm_save()
+                  row=block_at(1)
+                  shot("12-agreed-state",child(row,"summary"),("Удаление пыли",))
+                  assert "Соглас" in text_of(child(row,"summary")) or "Условия" in text_of(child(row,"summary"))
+                  phase="13-add-dependency"
+                  click_ready(byid("d07-nav-d07-work-dependencies"))
+                  dep=byid("d07-work-dependencies")
+                  open_detail(dep)
+                  click_ready(byid("d07-dependency-add"))
+                  def select_text(el,label):
+                      option=within(el,".//option[normalize-space(.)='"+label+"']")
+                      val=call("GET","/element/"+option+"/attribute/value")
+                      ready(el)
+                      click(option)
+                      wait(lambda:value(el)==val)
+                  select_text(byid("d07-dependency-successor"),"Мытьё окон")
+                  select_text(byid("d07-dependency-predecessor"),"Удаление пыли")
+                  enter_text(byid("d07-dependency-basis"),"Сначала удалить строительную пыль, затем мыть окна.")
+                  shot("13-dependency-successor",parent(byid("d07-dependency-successor")),("Следующая работа",))
+                  shot("13-dependency-basis",parent(byid("d07-dependency-basis")),("Основание решения",))
+                  click_ready(byid("d07-dependency-save"))
+                  confirm_save()
+                  dep=byid("d07-work-dependencies")
+                  open_detail(dep)
+                  shot("13-dependency-record",byid("d07-dependency-edge"),("Удаление пыли",))
+                  phase="13-graph"
+                  click_ready(byid("d07-nav-d07-service-schedule"))
+                  graph=byid("d07-service-schedule")
+                  open_detail(graph)
+                  shot("13-graph-totals",byid("d07-schedule-totals"),("Без даты",))
+                  shot("13-graph-filter",parent(byid("d07-schedule-filter")),("Показать",))
+                  event=byid("d07-schedule-event")
+                  shot("13-graph-event",event)
+                  print("D07_MANAGEMENT_11_13_ACTUAL_ROUTE=PASS")
               except Exception as exc:
                   failures.append(phase)
                   print("D07_UI_CAPTURE_FAILED_PHASE="+phase)
                   print("D07_UI_CAPTURE_FAILURE_TYPE="+type(exc).__name__)
                   print("D07_UI_CAPTURE_VALID_FRAGMENTS="+str(len(rows)))
               assert len({r["file"] for r in rows})==len(rows)
-              if not failures: assert len(rows)==29
+              found_names={r["file"].removesuffix(".png") for r in rows}
+              missing=sorted(expected_names-found_names)
+              if missing: failures.append("missing-planned-fragments")
               if not rows: raise RuntimeError("D07_NO_VALID_CAPTURE")
-              receipt={"schema":"D07_UI_FRAGMENT_CAPTURE/1","site":os.environ["D07_CAPTURE_SITE"],"browser":"Firefox "+browser_version,"independentAcceptance":False,"status":"PARTIAL" if failures else "COMPLETE","failedPhases":failures,"expectedFragments":29,"fragments":rows}
+              print("D07_UI_CAPTURE_PLANNED="+str(len(expected_names)))
+              print("D07_UI_CAPTURE_MISSING="+str(len(missing)))
+              receipt={"schema":"D07_UI_FRAGMENT_CAPTURE/1","site":os.environ["D07_CAPTURE_SITE"],"browser":"Firefox "+browser_version,"independentAcceptance":False,"status":"PARTIAL" if failures else "COMPLETE","failedPhases":failures,"expectedFragments":len(expected_names),"missingFragments":missing,"fragments":rows}
               (root/"receipt.json").write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding="utf-8")
               with zipfile.ZipFile(root.parent/"d07-guide-captures.zip","w",compression=zipfile.ZIP_DEFLATED) as z:
                   for row in rows: z.write(root/row["file"],row["file"])
@@ -1204,7 +1343,7 @@ jobs:
         if: ${{ always() && steps.guidecapture.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d07-instructions-06-10-diagnostic-encrypted-fragments
+          name: d07-instructions-32-preparation-management-encrypted-fragments
           path: |
             ${{ runner.temp }}/d07-guide-encrypted/header.json
             ${{ runner.temp }}/d07-guide-encrypted/payload.bin
@@ -1212,7 +1351,7 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 3
-      - name: Require all preparation fragments after encrypted retention
+      - name: Require all planned fragments after encrypted retention
         if: ${{ always() && steps.guidecapture.outcome == 'success' }}
         shell: bash
         run: |
