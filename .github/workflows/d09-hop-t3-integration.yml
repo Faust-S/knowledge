@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 compound placement and encrypted visual review
+name: D09 HOP 0.4.2 calm composition and encrypted visual review
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -16,8 +16,8 @@ jobs:
     timeout-minutes: 90
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 31593b8a4212bd08aed2d63acbb6494bd095c8c8
-      SUBJECT_PIN: e6263036948a91b6622af73f5272c1fc0f9852a6
+      SITE_PIN: 92ed6f88f7535f08715250cb9157e2b179d7b0cf
+      SUBJECT_PIN: 39c2f533772f527967ec21e2f479d3493bf59054
       MODEL_ALIAS: hop-qwen3-4b-instruct-2507-q4km
       MODEL_SHA: 8cdb57cbb880d313736a9bc4e3d3d2485f145b5e19cf33783746e753e82641fc
       LLAMA_SHA: 7c1de2b2a139aa90e28b88d44a75f5966485604f68aa0ccdc2339959bca9b5f6
@@ -30,7 +30,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-compound-placement-visual-review-2026-12-06 --revision site=31593b8a4212bd08aed2d63acbb6494bd095c8c8 --revision subject=e6263036948a91b6622af73f5272c1fc0f9852a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-calm-composition-2026-12-06 --revision site=92ed6f88f7535f08715250cb9157e2b179d7b0cf --revision subject=39c2f533772f527967ec21e2f479d3493bf59054 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Qualify public report validators
         working-directory: ci-harness
         shell: bash
@@ -41,7 +41,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 31593b8a4212bd08aed2d63acbb6494bd095c8c8
+          ref: 92ed6f88f7535f08715250cb9157e2b179d7b0cf
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -50,7 +50,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop
-          ref: e6263036948a91b6622af73f5272c1fc0f9852a6
+          ref: 39c2f533772f527967ec21e2f479d3493bf59054
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -60,10 +60,10 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 3482209878d844707beb6b35341065347be87e3d
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = f2b944eda26d3a03450da69237c8aa346e9c207a
           test "$(git -C private-subject rev-parse HEAD)" = "$SUBJECT_PIN"
-          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = 49bbe9e08bdd90fa997e531c81498cbb38a19749
-          for p in src/lib/pixel-composition-color-map.ts src/lib/pixel-composition-sequence.ts src/lib/__tests__/pixel-composition-sequence.test.ts src/lib/pixel-composition-occlusion.ts src/lib/__tests__/pixel-composition-continuity.test.ts src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/lib/control-characters.ts src/lib/__tests__/pixel-artwork-frame.test.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/lib/pixel-painting-color-grade.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/lib/qualification/painting-sequence-model-evaluation.ts src/lib/qualification/painting-model-evaluation.ts src/lib/qualification/painting-model-reply-diagnostics.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/pixel-composition-focus.ts src/lib/pixel-composition-proposal.ts src/lib/__tests__/pixel-composition-refinement.test.ts; do
+          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = 3e472862988c2e4ca91a3ca7f09ee70bf1582bae
+          for p in src/lib/pixel-composition-analysis.ts src/lib/__tests__/pixel-composition-analysis.test.ts src/lib/pixel-composition-color-map.ts src/lib/pixel-composition-sequence.ts src/lib/__tests__/pixel-composition-sequence.test.ts src/lib/pixel-composition-occlusion.ts src/lib/__tests__/pixel-composition-continuity.test.ts src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/lib/control-characters.ts src/lib/__tests__/pixel-artwork-frame.test.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/lib/pixel-painting-color-grade.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/lib/qualification/painting-sequence-model-evaluation.ts src/lib/qualification/painting-model-evaluation.ts src/lib/qualification/painting-model-reply-diagnostics.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/pixel-composition-focus.ts src/lib/pixel-composition-proposal.ts src/lib/__tests__/pixel-composition-refinement.test.ts; do
             cmp -s "private-site/$p" "private-subject/$p" || { echo D09_EDITORIAL_PARITY=FAIL; exit 1; }
           done
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
@@ -112,7 +112,7 @@ jobs:
               if s.get("status")=="failed":print("D09_TARGETED_FAILURE="+json.dumps({"file":os.path.basename(s["name"]),"indices":[i for i,t in enumerate(s.get("assertionResults",[])) if t.get("status")=="failed"]},separators=(",",":")))
           assert d.get("numTotalTests",0)>0 and d.get("success")
           PY
-          echo D09_PRIOR_FULL_REGRESSION_RUN=47651877571
+          echo D09_PRIOR_FULL_REGRESSION_RUN=47656230917
           if npm run test:d09 > "$RUNNER_TEMP/hop-contract.log" 2>&1; then echo D09_NATIVE_CONTRACT=PASS; else echo D09_NATIVE_CONTRACT=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
           grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/hop-contract.log" | tail -8 || true
       - name: Full cumulative functional regression
@@ -214,13 +214,14 @@ jobs:
           failed=0
           echo D09_PRIOR_FREE_SEQUENCE_NOT_PASS=47644164999
           echo D09_PRIOR_FULL_CONSTRUCTION_PALETTE_FAIL=47651877571
+          echo D09_PRIOR_TECHNICAL_PASS_VISUAL_REVIEW=47656230917
           rc=0
           probe_rc=0
           summary_rc=0
           out="$dir/json_schema-improve"
-          npx --no-install tsx scripts/qualify-painting-model.ts --runtime "$GITHUB_WORKSPACE/private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs" --server http://127.0.0.1:8080/ --model "$MODEL_ALIAS" --output "$out" --mode improve --case station-night --response-format json_schema --seed 42 --timeout-ms 900000 --drawing-bounds canvas --foundation canvas --stage-retries 1 --stage-recovery simplify --technique-guidance library >"$dir/improve.log" 2>&1 || rc=$?
+          npx --no-install tsx scripts/qualify-painting-model.ts --runtime "$GITHUB_WORKSPACE/private-assistant/browser-local-inference/domain-assistant/skill-runtime.mjs" --server http://127.0.0.1:8080/ --model "$MODEL_ALIAS" --output "$out" --mode improve --case station-night --response-format json_schema --seed 42 --timeout-ms 900000 --drawing-bounds canvas --foundation canvas-calm --stage-retries 1 --stage-recovery simplify --technique-guidance library >"$dir/improve.log" 2>&1 || rc=$?
           python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/d09_real_schema_summary.py" probe "$out/schema-probe.json" || probe_rc=$?
-          python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/d09_real_improvement_summary.py" "$out" --foundation canvas || summary_rc=$?
+          python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/d09_real_improvement_summary.py" "$out" --foundation canvas-calm || summary_rc=$?
           echo "D09_REAL_IMPROVEMENT_EXIT=$rc/$probe_rc/$summary_rc"
           if test "$rc" != 0 || test "$probe_rc" != 0 || test "$summary_rc" != 0; then failed=1; fi
           test "$failed" = 0
