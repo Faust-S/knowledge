@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-technology-reload-only",
+  "prepared_sha": "a7c2a23a3725a9411837d6fcb31d34827de42129",
+  "inputs": {
+    "site_sha": "e204e9daa48e3e21f4e5831e99c5914ba90139c9",
+    "profile": "technology-reload-3-routes"
+  },
+  "reason": "All style, static and interaction checks already passed. Diagnose the isolated reload timeout using 3 real SSR pages and six reload trials only; no full-site regression or responsive matrix."
+}
