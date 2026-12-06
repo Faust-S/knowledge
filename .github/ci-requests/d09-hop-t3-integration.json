@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "16bb7719749044e15f60281d960d81c52867ab16",
+  "profile": "hop-042-tonal-palette-visual-review-2026-12-06",
+  "revisions": {
+    "site": "fc1ea1c7e9f225e5b7f1eb2f932c59ee6e544c2b",
+    "subject": "8409ffa67d62b69be47b8eb92b1c37915474f6d4",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
