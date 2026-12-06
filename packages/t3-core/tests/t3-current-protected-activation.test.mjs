@@ -4,17 +4,17 @@ import {readFileSync,mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {readInstalledProtectedProjectProcessActivation} from '../src/t3/workspace-method-stage-reader.mjs';
-import {assertT3ProtectedProjectProcessActivationSubject,T3_040_PROTECTED_ACTIVATION_SUBJECT,
+import {assertT3ProtectedProjectProcessActivationSubject,T3_040_PROTECTED_ACTIVATION_SUBJECT,T3_041_PROTECTED_ACTIVATION_SUBJECT,
  projectProcessProtectedActivationGateStatus} from '../src/modules/base/owners/project-process-source-owner.mjs';
 import {createOriginalKernelNativeRelay} from '../src/t3/original-kernel-native-relay.mjs';
-const subject=T3_040_PROTECTED_ACTIVATION_SUBJECT;
+const subject=T3_041_PROTECTED_ACTIVATION_SUBJECT;
 const receipt=()=>({currentT3Subject:{...subject,coreSourceCommit:'1'.repeat(40),coreTreeSha:'2'.repeat(40),
  nativeSourceCommit:'3'.repeat(40),agentSourceCommit:'4'.repeat(40),preAcceptanceDistSha256:'a'.repeat(64),
  kernelSourceSha256:'c'.repeat(64),workspaceSha256:'d'.repeat(64),productGraphSha256:'e'.repeat(64)},
  kernelSourceSha256:'c'.repeat(64),workspaceSha256:'d'.repeat(64),productGraphSha256:'e'.repeat(64),releaseZipSha256:'a'.repeat(64)});
-test('current subject pins the published T3 0.4 and exact protected candidate runtime bytes',()=>{
+test('current subject pins published T3 0.4.1 and combined protected candidate runtime bytes',()=>{
  const pkg=JSON.parse(readFileSync(new URL('../package.json',import.meta.url)));
- const kernel=JSON.parse(readFileSync(new URL('../scripts/protected-k036-unified-candidate-identity.json',import.meta.url)));
+ const kernel=JSON.parse(readFileSync(new URL('../scripts/protected-k036-combined-security-candidate-identity.json',import.meta.url)));
  assert.equal(pkg.version,subject.platformVersion);
  assert.equal(kernel.kernel,subject.kernelVersion);assert.equal(kernel.contract,subject.runtimeContractVersion);
  assert.equal(kernel.artifactId,subject.kernelArtifactId);assert.equal(kernel.sourceCommit,subject.kernelSourceCommit);
@@ -26,6 +26,9 @@ test('current subject pins the published T3 0.4 and exact protected candidate ru
 test('historic subject, changed platform, artifact, contract, core and release identities cannot transfer',()=>{
  const changes=[r=>delete r.currentT3Subject,r=>r.currentT3Subject.platformVersion='0.3.3',
   r=>r.currentT3Subject.kernelArtifactId='iwxa-kernel-k036-protected-history-20261129-candidate.1',
+  r=>r.currentT3Subject.platformVersion='0.4.0',
+  r=>r.currentT3Subject.kernelArtifactId=T3_040_PROTECTED_ACTIVATION_SUBJECT.kernelArtifactId,
+  r=>r.currentT3Subject.kernelArchiveSha256=T3_040_PROTECTED_ACTIVATION_SUBJECT.kernelArchiveSha256,
   r=>r.currentT3Subject.kernelVersion='0.3.5',r=>r.currentT3Subject.runtimeContractVersion='1.2.0',
   r=>r.currentT3Subject.kernelRuntimeSha256='b'.repeat(64),r=>r.currentT3Subject.platformArchiveSha256='b'.repeat(64),
   r=>r.currentT3Subject.coreTreeSha='bad',r=>r.releaseZipSha256='b'.repeat(64),
@@ -33,6 +36,13 @@ test('historic subject, changed platform, artifact, contract, core and release i
   r=>r.productGraphSha256='a'.repeat(64),r=>r.currentT3Subject.extra=true];
  for(const change of changes){const r=receipt();change(r);
   assert.throws(()=>assertT3ProtectedProjectProcessActivationSubject(r),{code:'PROJECT_PROCESS_T3_CURRENT_SUBJECT_MISMATCH'});}
+});
+test('historical identity remains inspectable but cannot be mixed with the current platform',()=>{
+ const historical=receipt();
+ historical.currentT3Subject={...historical.currentT3Subject,...T3_040_PROTECTED_ACTIVATION_SUBJECT};
+ assert.equal(assertT3ProtectedProjectProcessActivationSubject(historical),true);
+ assert.throws(()=>projectProcessProtectedActivationGateStatus({activationReceipt:historical}),
+  {code:'PROJECT_PROCESS_SOURCE_WRITE_ACTIVATION_PENDING'});
 });
 test('current subject identity alone is not owner activation',()=>{
  assert.throws(()=>projectProcessProtectedActivationGateStatus({activationReceipt:receipt()}),

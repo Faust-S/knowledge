@@ -66,7 +66,17 @@ function verifySubject(subject){
  // It permits preparation and final qualification, not publication.
 export function readCurrentT3C3OwnerDecision(subject){
  verifySubject(subject);
- const d=JSON.parse(readFileSync(new URL('../docs/C3_T3_040_K036_OWNER_DECISION_2026_11_30.json',import.meta.url),'utf8'));
+ const decisionFile=subject.platformVersion==='0.4.1'
+  ?'C3_T3_041_K036_CURRENT_OWNER_DECISION.json'
+  :'C3_T3_040_K036_OWNER_DECISION_2026_11_30.json';
+ // A new exact decision is not produced here. In particular the old 0.4.0
+ // owner's decision cannot authorize a new archive or newly compiled UI.
+ let d;
+ try{d=JSON.parse(readFileSync(new URL('../docs/'+decisionFile,import.meta.url),'utf8'));}
+ catch(error){
+  if(error?.code==='ENOENT')req(false,'T3_C3_EXACT_OWNER_QUALIFICATION_DECISION_REQUIRED');
+  throw error;
+ }
  req(d.schema==='IWXA_T3_C3_OWNER_RELEASE_QUALIFICATION_DECISION_V1'&&
   d.decisionSource==='OWNER_EXPLICIT'&&d.decision==='ACCEPT_EXACT_RUNTIME_FOR_FINAL_PRODUCT_QUALIFICATION'&&
   d.qualificationOrder==='PRE_BINDING_COMPONENTS_THEN_FINAL_INSTALLED_PRODUCT'&&

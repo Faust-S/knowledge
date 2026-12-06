@@ -10,7 +10,7 @@ import { createSubjectKernelBinding } from './subject-access-binding.mjs';
 import {openProtectedProjectProcessReadOwner,openProtectedProjectProcessWriteOwner,
   assertProtectedProjectProcessGraphCommit} from '../modules/base/owners/project-process-protected-persistence.mjs';
 import {projectProcessProtectedActivationGateStatus,PROJECT_PROCESS_SOURCE_ACTIVATION,
-  T3_040_PROTECTED_ACTIVATION_SUBJECT,T3_PROTECTED_ACTIVATION_FILE} from '../modules/base/owners/project-process-source-owner.mjs';
+  T3_041_PROTECTED_ACTIVATION_SUBJECT,T3_PROTECTED_ACTIVATION_FILE} from '../modules/base/owners/project-process-source-owner.mjs';
 import {PROJECT_PROCESS_PROTECTED_SCHEMA_IDS} from '../modules/base/owners/project-process-protected-declarations.mjs';
 import {readWorkspaceMethodFromSourceOwner} from '../modules/base/owners/project-process-method-readback.mjs';
 import {WORKFLOW_ROUTE_READER_METHODS,WORKFLOW_ROUTE_AUTHORING_METHODS,WORKFLOW_ROUTE_ATLAS_MATERIAL_METHODS,WORKFLOW_ROUTE_ATLAS_TASK_MATERIAL_METHODS,WORKFLOW_ROUTE_ATLAS_GRAPH_MATERIAL_METHODS,WORKFLOW_ROUTE_ATLAS_MATERIAL_DRAFT_METHODS,WORKFLOW_ROUTE_ATLAS_SAVED_MATERIAL_METHODS} from './workspace-method-route-port.mjs';
@@ -51,7 +51,7 @@ export function readInstalledProtectedProjectProcessActivation(distRoot){
   // Only after the immutable receipt is confirmed, verify the actual
   // installed original bytes and service transport ceiling. No injected
   // verifier, environment-supplied receipt or candidate promotion.
-  const subject=T3_040_PROTECTED_ACTIVATION_SUBJECT;
+  const subject=T3_041_PROTECTED_ACTIVATION_SUBJECT;
   const bytes=(path,max)=>{
     const file=join(distRoot,path),info=lstatSync(file);
     check(info.isFile()&&!info.isSymbolicLink()&&info.size>0&&info.size<=max,

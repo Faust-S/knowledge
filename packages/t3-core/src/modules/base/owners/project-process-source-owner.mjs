@@ -49,6 +49,20 @@ export const T3_040_PROTECTED_ACTIVATION_SUBJECT=Object.freeze({
   serviceId:'iwxa.personal-agent.workspace',
 });
 
+// T3 0.4.1 successor identity. This is an exact known subject for qualification,
+// not an accepted release or an activation receipt. The historical 0.4.0
+// tuple remains available to historical evidence readers, not the new Host.
+export const T3_041_PROTECTED_ACTIVATION_SUBJECT=Object.freeze({
+  ...T3_040_PROTECTED_ACTIVATION_SUBJECT,
+  platformVersion:'0.4.1',
+  platformSourceCommit:'d055952b2fb56371dcf36559187d2afb9b70db89',
+  platformArchiveSha256:'26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172',
+  platformManifestSha256:'33fabbae62a0681614841f63cca2fcb4dde9a7bd0eed7726592c9972404cbded',
+  kernelArtifactId:'iwxa-kernel-k036-protected-history-20261204-candidate.3',
+  kernelArchiveSha256:'fe04ed17c7f7caf3354e3e576224b8693df2df699e22b83e30643c665375365e',
+  kernelRuntimeSha256:'0428bdfeade544f3c962cb2913f3c48c98f1069b4928130a2bd225afa80c823e',
+});
+
 export const PROJECT_PROCESS_SOURCE_ACTIVATION = Object.freeze({
   status: 'QUALIFICATION_AND_D4_PENDING',
   writesAuthorized: false,
@@ -243,7 +257,7 @@ export function assertProjectProcessSourceActivationReceipt(
 // receipt parser. This is non-authorizing and usable for release preparation.
 export function assertT3ProtectedProjectProcessActivationSubject(receipt){
   const s=receipt?.currentT3Subject;
-  const fixed=T3_040_PROTECTED_ACTIVATION_SUBJECT;
+  const fixed=s?.platformVersion==='0.4.1'?T3_041_PROTECTED_ACTIVATION_SUBJECT:T3_040_PROTECTED_ACTIVATION_SUBJECT;
   const exact=s&&typeof s==='object'&&!Array.isArray(s)&&
     Object.keys(fixed).every(key=>s[key]===fixed[key])&&
     Object.keys(s).length===Object.keys(fixed).length+8&&
@@ -256,7 +270,7 @@ export function assertT3ProtectedProjectProcessActivationSubject(receipt){
     receipt.productGraphSha256===s.productGraphSha256&&
     receipt.releaseZipSha256===s.preAcceptanceDistSha256;
   if(!exact)throw new ProjectProcessSourceOwnerError(
-    'Exact T3 0.4.0 / K036 protected release subject required; historical K035 acceptance cannot be reused',
+    'Exact T3 / K036 protected release subject required; platform and Kernel identities cannot be mixed',
     'PROJECT_PROCESS_T3_CURRENT_SUBJECT_MISMATCH');
   return true;
 }
@@ -266,6 +280,11 @@ export function assertT3ProtectedProjectProcessActivationSubject(receipt){
 export function projectProcessProtectedActivationGateStatus({activationReceipt}={}){
   const gate=projectProcessSourceActivationGateStatus({activationReceipt});
   assertT3ProtectedProjectProcessActivationSubject(activationReceipt);
+  // The 0.4.1 installed owner must not activate a 0.4.0 subject, even if
+  // a historical record was valid in its own old release.
+  if(activationReceipt.currentT3Subject.platformVersion!==T3_041_PROTECTED_ACTIVATION_SUBJECT.platformVersion)
+    throw new ProjectProcessSourceOwnerError('Current T3 0.4.1 protected subject required',
+      'PROJECT_PROCESS_T3_CURRENT_SUBJECT_MISMATCH');
   return gate;
 }
 
