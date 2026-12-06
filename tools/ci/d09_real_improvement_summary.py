@@ -4,6 +4,8 @@ import json
 import os
 import sys
 import traceback
+import struct
+import zlib
 from pathlib import Path
 
 import d09_real_schema_summary as common
@@ -82,6 +84,68 @@ def geometry_summary(row, safe):
     require(all(common.count(v) is not None and v <= total for v in value.values()))
     return {k: value[k] for k in sorted(GEOMETRY_KEYS)}
 
+def read_construction_raster(path):
+    # Only the pinned 192x128 RGBA qualification encoder is supported.
+    # Verify bounded chunks and decoded pixels without exposing the image.
+    require(path.stat().st_size <= 262144)
+    raw=path.read_bytes()
+    require(raw[:8]==b"\x89PNG\r\n\x1a\n")
+    at=8
+    chunks=[]
+    for expected in (b"IHDR",b"IDAT",b"IEND"):
+        require(at+12<=len(raw))
+        size=struct.unpack_from(">I",raw,at)[0]
+        end=at+12+size
+        require(end<=len(raw) and raw[at+4:at+8]==expected)
+        body=raw[at+4:end-4]
+        require(zlib.crc32(body)==struct.unpack_from(">I",raw,end-4)[0])
+        chunks.append(body[4:])
+        at=end
+    require(at==len(raw) and chunks[2]==b"")
+    require(chunks[0]==struct.pack(">IIBBBBB",192,128,8,6,0,0,0))
+    stride=192*4+1
+    decoder=zlib.decompressobj()
+    pixels=decoder.decompress(chunks[1],stride*128+1)
+    require(decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail
+            and len(pixels)==stride*128)
+    require(all(pixels[y*stride]==0 for y in range(128)))
+    rgba=b"".join(pixels[y*stride+1:(y+1)*stride] for y in range(128))
+    require(all(alpha in (0,255) for alpha in rgba[3::4]))
+    visible=[rgba[i:i+3] for i in range(0,len(rgba),4) if rgba[i+3]]
+    return {"total":192*128,"painted":len(visible),"colors":len(set(visible)),
+            "sha256":hashlib.sha256(rgba).hexdigest()}
+
+def check_construction(case, directory, sanitized):
+    accepted=[row["step"] for row in sanitized
+              if row["nativeAccepted"] and row["step"] in MAIN[:-1]]
+    require(accepted==MAIN[:len(accepted)] and len(accepted)<=6)
+    complete=len(accepted)==6
+    native_stages=max(0,len(accepted)-1)
+    value=case.get("construction")
+    path=directory/"before-refinement.png"
+    require((value is not None)==complete and path.is_file()==complete)
+    if not complete:
+        return {"nativeStages":native_stages,"candidate":False,"rasterVerified":False}
+    require(isinstance(value,dict) and set(value)=={"stages","metrics","undoVerified"}
+            and type(value["stages"]) is int and value["stages"]==5
+            and type(value["undoVerified"]) is bool)
+    metrics=value["metrics"]
+    require(isinstance(metrics,dict) and set(metrics)=={"total","painted","colors","layers","strongEdges"}
+            and all(common.count(v) is not None for v in metrics.values()))
+    raster=read_construction_raster(path)
+    require(all(metrics[k]==raster[k] for k in ("total","painted","colors"))
+            and 0<metrics["painted"]<=metrics["total"] and 1<=metrics["layers"]
+            and 1<=metrics["colors"]<=255)
+    trial=case.get("improvement")
+    if trial:
+        require(trial.get("commonRasterSha256")==raster["sha256"])
+    verified=all(row["replyVerified"] and row["schemaConformant"] is True
+                 for row in sanitized if row["nativeAccepted"] and row["step"] in MAIN[:-1])
+    return {"nativeStages":native_stages,"candidate":True,"rasterVerified":True,
+            "modelRepliesVerified":verified,"undoVerified":value["undoVerified"],
+            "painted":raster["painted"],"total":raster["total"],"colors":raster["colors"],
+            "layers":metrics["layers"],"artisticQuality":"NOT_REVIEWED"}
+
 def summarize(root):
     root = Path(root)
     data = common.read(root / "report.json")
@@ -118,6 +182,7 @@ def summarize(root):
             require(sha(directory / (name + ".schema.json")) == ex["responseSchemaSha256"])
         sanitized.append({**safe, "geometry": geometry_summary(ex, safe), "nativeAccepted": row["accepted"],
                           "rejectionCode": common.attempt(row)["rejectionCode"]})
+    construction = check_construction(case, directory, sanitized)
     status, pair, unchanged = check_pair(case, directory)
     metrics = {k: common.count(case["metrics"].get(k)) for k in ("painted", "total", "colors", "layers", "strongEdges")}
     require(all(v is not None for v in metrics.values()) and metrics["painted"] <= metrics["total"])
@@ -134,6 +199,7 @@ def summarize(root):
         require(all(stages[-1][k] == v for k, v in metrics.items()))
     if checks["fullSequence"]:
         require(len(stages) == 5)
+    common.emit("D09_REAL_CONSTRUCTION", construction)
     common.emit("D09_REAL_VISIBLE_PALETTE", {"stages": stages, "finalColors": metrics["colors"]})
     replies = sum(x["replyVerified"] for x in sanitized)
     conformant = sum(x["schemaConformant"] is True for x in sanitized)
@@ -147,7 +213,9 @@ def summarize(root):
         "blindPairCreated": pair, "artisticQuality": "NOT_REVIEWED",
         "replies": replies, "schemaConformant": conformant, "allVerified": verified,
         "recovery": recovery, "techniqueGuidance": technique, "exchanges": sanitized})
-    return case["passed"] and verified and unchanged and status in {"keep", "uncertain", "refined"}
+    return (case["passed"] and verified and unchanged and status in {"keep", "uncertain", "refined"}
+            and construction["candidate"] and construction["rasterVerified"]
+            and construction["modelRepliesVerified"] and construction["undoVerified"])
 
 def report_failure_location(error):
     # Never print exception messages, private paths or source/report lines.
