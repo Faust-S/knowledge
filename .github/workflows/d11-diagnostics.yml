@@ -1,4 +1,4 @@
-name: D11 0.4.2 qualify 14 integrated independent guides
+name: D11 0.4.2 requalify 14 guides and shared asset compaction
 on:
   push:
     branches: ['ci/once/d11-diagnostics/**']
@@ -36,7 +36,7 @@ jobs:
           assert.equal(others.length,0);
           assert.equal(head,process.env.GITHUB_SHA);
           assert.equal(ref,"ci/once/d11-diagnostics/"+parent);
-          assert.deepEqual(request,{"workflow":"d11-diagnostics","preparedSha":parent,"site":"4c6436e224ce3ca51b942f07727f31d874da7fe7","subject":"794ee872bf8d2b3a67ae41f67469876f35e0d711","platformSource":"d055952b2fb56371dcf36559187d2afb9b70db89","platformArtifactId":15824762826,"kernelArtifact":"iwxa-kernel-k036-security-20261204-qualified.1","profile":"D11_DOMAIN_0_4_2_14_GUIDES_INTEGRATED_QUALIFICATION","reason":"Qualify 14 separate registered instructions with 143 authentic screenshot fragments under unchanged engineering limits. Eight new user journeys already passed in run 47688557509. No recapture or deployment."});
+          assert.deepEqual(request,{"workflow":"d11-diagnostics","preparedSha":parent,"site":"24089a2b92fecfc217392e0042c81bd08693e68e","subject":"794ee872bf8d2b3a67ae41f67469876f35e0d711","platformSource":"d055952b2fb56371dcf36559187d2afb9b70db89","platformArtifactId":15824762826,"kernelArtifact":"iwxa-kernel-k036-security-20261204-qualified.1","profile":"D11_DOMAIN_0_4_2_14_GUIDES_LOAD_REQUALIFICATION","reason":"Requalify integrated 14 guides and the production load fix; preserve all budgets, routes and original platform bytes. No screenshot recapture or deployment."});
           assert.equal(git("diff-tree","--no-commit-id","--name-status","-r","HEAD"),"A\t.github/ci-requests/d11-diagnostics.json");
           if(process.env.GITHUB_EVENT_NAME==="push"){
             assert.equal(event.created,false);assert.equal(event.deleted,false);assert.equal(event.forced,false);assert.equal(event.before,parent);assert.equal(event.after,head);
@@ -54,7 +54,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 4c6436e224ce3ca51b942f07727f31d874da7fe7
+          ref: 24089a2b92fecfc217392e0042c81bd08693e68e
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -64,8 +64,8 @@ jobs:
         id: install
         shell: bash
         run: |
-          test "$(git rev-parse HEAD)" = "4c6436e224ce3ca51b942f07727f31d874da7fe7"
-          echo D11_SITE_REVISION=4c6436e224ce3ca51b942f07727f31d874da7fe7
+          test "$(git rev-parse HEAD)" = "24089a2b92fecfc217392e0042c81bd08693e68e"
+          echo D11_SITE_REVISION=24089a2b92fecfc217392e0042c81bd08693e68e
           if ! npm install --package-lock-only --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/d11-lock-reconcile.log" 2>&1; then
             echo D11_LOCK_RECONCILE=FAIL
             exit 1
@@ -89,7 +89,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          node --experimental-strip-types --test tests/d11-working-stock-view.test.mjs tests/d11-cold-entry.test.mjs tests/d11-period-daily-entry.test.mjs tests/d11-work-area-presentation.test.mjs tests/d11-transport-work-view.test.mjs tests/d11-transfer-work-view.test.mjs tests/d11-period-observation-ui.test.mjs tests/d11-local-supply-ui.test.mjs tests/d11-economics-work-view.test.mjs tests/d11-network-draft-navigation.test.mjs tests/d11-warehouse-entry.test.mjs tests/d11-case009-short-period.test.mjs tests/d11-carrier-entry.test.mjs tests/d11-dashboard-projection.test.mjs tests/d11-delivery-entry.test.mjs tests/d11-delivery-terms.test.mjs tests/d11-delivery-contract.test.mjs tests/d11-depot-entry.test.mjs tests/d11-ux-navigation.test.mjs tests/d11-public-result-review.test.mjs tests/d11-network-entry.test.mjs tests/d11-case003-single-recipient.test.mjs tests/d11-case002-contract.test.mjs tests/d11-case003-contract.test.mjs tests/d11-case004-contract.test.mjs tests/d11-case003-resume.test.mjs tests/d11-yard-entry.test.mjs tests/d11-case005-contract.test.mjs tests/d11-pack-entry.test.mjs tests/d11-case006-contract.test.mjs tests/d11-t3-release-build.test.mjs tests/d11-container-entry.test.mjs tests/d11-case008-short-period.test.mjs tests/d11-case008-contract.test.mjs tests/d11-order-entry.test.mjs tests/d11-case010-optional-creditors.test.mjs tests/d11-case007-to-case010-no-hold.test.mjs tests/d11-carrier-unrestricted-lineage.test.mjs tests/d11-warehouse-order-start.test.mjs tests/d11-case010-contract.test.mjs tests/d11-calculation-scope.test.mjs tests/d11-handoff.test.mjs tests/d11-os-work-center.test.mjs tests/d11-stock-calculation-entry.test.mjs tests/d11-stock-resource-calculation.test.mjs tests/d11-case009-day-resources.test.mjs tests/d11-case009-contract.test.mjs tests/d11-case009-obligations.test.mjs tests/d11-public-practice.test.mjs tests/d11-theme-persistence.test.mjs tests/d11-legal-pages.test.mjs tests/d11-site-controls.test.mjs tests/d11-integrated-build.test.mjs tests/d11-os-navigation.test.mjs tests/d11-hosting-legal-release.test.mjs tests/d11-delivery-day-conditions.test.mjs tests/d11-supply-day-resources.test.mjs tests/d11-engineering-audit.test.mjs tests/d11-public-articles.test.mjs tests/d11-public-instructions.test.mjs tests/d11-publication-hygiene.test.mjs tests/d11-glossary-loading.test.mjs tests/d11-glossary-calculations.test.mjs tests/d11-portfolio-editorial.test.mjs tests/d11-case007-contract.test.mjs tests/d11-execution-port.test.mjs tests/d11-dependency-audit.test.mjs > "$RUNNER_TEMP/ux-tests.txt" 2>&1
+          node --experimental-strip-types --test tests/d11-working-stock-view.test.mjs tests/d11-cold-entry.test.mjs tests/d11-period-daily-entry.test.mjs tests/d11-work-area-presentation.test.mjs tests/d11-transport-work-view.test.mjs tests/d11-transfer-work-view.test.mjs tests/d11-period-observation-ui.test.mjs tests/d11-local-supply-ui.test.mjs tests/d11-economics-work-view.test.mjs tests/d11-network-draft-navigation.test.mjs tests/d11-warehouse-entry.test.mjs tests/d11-case009-short-period.test.mjs tests/d11-carrier-entry.test.mjs tests/d11-dashboard-projection.test.mjs tests/d11-delivery-entry.test.mjs tests/d11-delivery-terms.test.mjs tests/d11-delivery-contract.test.mjs tests/d11-depot-entry.test.mjs tests/d11-ux-navigation.test.mjs tests/d11-public-result-review.test.mjs tests/d11-network-entry.test.mjs tests/d11-case003-single-recipient.test.mjs tests/d11-case002-contract.test.mjs tests/d11-case003-contract.test.mjs tests/d11-case004-contract.test.mjs tests/d11-case003-resume.test.mjs tests/d11-yard-entry.test.mjs tests/d11-case005-contract.test.mjs tests/d11-pack-entry.test.mjs tests/d11-case006-contract.test.mjs tests/d11-t3-release-build.test.mjs tests/d11-container-entry.test.mjs tests/d11-case008-short-period.test.mjs tests/d11-case008-contract.test.mjs tests/d11-order-entry.test.mjs tests/d11-case010-optional-creditors.test.mjs tests/d11-case007-to-case010-no-hold.test.mjs tests/d11-carrier-unrestricted-lineage.test.mjs tests/d11-warehouse-order-start.test.mjs tests/d11-case010-contract.test.mjs tests/d11-calculation-scope.test.mjs tests/d11-handoff.test.mjs tests/d11-os-work-center.test.mjs tests/d11-stock-calculation-entry.test.mjs tests/d11-stock-resource-calculation.test.mjs tests/d11-case009-day-resources.test.mjs tests/d11-case009-contract.test.mjs tests/d11-case009-obligations.test.mjs tests/d11-public-practice.test.mjs tests/d11-theme-persistence.test.mjs tests/d11-legal-pages.test.mjs tests/d11-site-controls.test.mjs tests/d11-integrated-build.test.mjs tests/d11-os-navigation.test.mjs tests/d11-hosting-legal-release.test.mjs tests/d11-delivery-day-conditions.test.mjs tests/d11-supply-day-resources.test.mjs tests/d11-engineering-audit.test.mjs tests/d11-public-articles.test.mjs tests/d11-public-instructions.test.mjs tests/d11-publication-hygiene.test.mjs tests/d11-compact-shared-assets.test.mjs tests/d11-glossary-loading.test.mjs tests/d11-glossary-calculations.test.mjs tests/d11-portfolio-editorial.test.mjs tests/d11-case007-contract.test.mjs tests/d11-execution-port.test.mjs tests/d11-dependency-audit.test.mjs > "$RUNNER_TEMP/ux-tests.txt" 2>&1
           status=$?
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$RUNNER_TEMP/ux-tests.txt" || true
           exit "$status"
@@ -200,7 +200,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 4c6436e224ce3ca51b942f07727f31d874da7fe7
+          ref: 24089a2b92fecfc217392e0042c81bd08693e68e
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -221,7 +221,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = "4c6436e224ce3ca51b942f07727f31d874da7fe7"
+          test "$(git rev-parse HEAD)" = "24089a2b92fecfc217392e0042c81bd08693e68e"
           test "$(git -C ../assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           export IWXA_D11_T3_PLATFORM_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip"
           export IWXA_D11_T3_PREPARED_HOST="$RUNNER_TEMP/d11-t3-prepared-host"
@@ -257,6 +257,65 @@ jobs:
             echo D11_PRODUCT_DIST=FAIL
             exit "$status"
           fi
+          grep -E '^D11_SHARED_ASSET_COMPACTION=PASS files=[0-9]+ gzip_saved=[0-9]+ "$RUNNER_TEMP/d11-dist-build.log"
+          grep -Fx 'D11_HOSTING_STATIC_CHECK=PASS; engineering check only, not a legal approval or deployment' "$RUNNER_TEMP/d11-dist-build.log"
+          for p in workspace/index.html workspace/exchange/index.html workspace/lifecycle/index.html t3-domain-mode.mjs t3-sw.js t3-app-manifest.json t3-offline-manifest.json _iwxa/runtime/0.3.6/runtime.js; do test -f "dist/$p"; done
+          test ! -e dist/_iwxa/diagnostics
+          echo D11_PRODUCT_DIST=PASS
+      - name: Engineering inventory and static release qualification
+        working-directory: site
+        shell: bash
+        env:
+          D11_STATIC_SAFE_DIAGNOSTICS: '1'
+        run: |
+          set -eu
+          failed=0
+          for check in seo routes htaccess assets external-assets no-localhost readability load; do
+            status=0
+            npm run "check:$check" > "$RUNNER_TEMP/d11-check-$check.log" 2>&1 || status=$?
+            grep -E '^D11_(SEO_DEFECT|ROUTE_INTEGRITY|LOAD_|STATIC_MISSING_ASSET|STATIC_LOCAL_REFERENCE)[A-Z_]*=' "$RUNNER_TEMP/d11-check-$check.log" || true
+            code=$(printf '%s' "$check" | tr '[:lower:]-' '[:upper:]_')
+            if [ "$status" -eq 0 ]; then echo "D11_CHECK_${code}=PASS"; else echo "D11_CHECK_${code}=FAIL"; failed=1; fi
+          done
+          exit "$failed"
+      - name: Verify all integrated pages and actual image bytes
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! node --input-type=module <<'NODE' > "$RUNNER_TEMP/d11-guide-integration.log" 2>&1
+          import assert from "node:assert/strict";
+          import fs from "node:fs";
+          import {createHash} from "node:crypto";
+          import {D11_INSTRUCTION_INDEX} from "./src/lib/public-instruction-index.mjs";
+          import {d11InstructionBySlug} from "./src/lib/public-instructions.mjs";
+          const sha=b=>createHash("sha256").update(b).digest("hex");
+          assert.deepEqual(D11_INSTRUCTION_INDEX.map(x=>x.number),[1,2,3,4,5,6,7,8,9,11,12,13,14,15]);
+          let count=0;
+          for(const row of D11_INSTRUCTION_INDEX){
+            const g=await d11InstructionBySlug(row.slug);
+            const html=fs.readFileSync("dist/instructions/"+g.slug+"/index.html","utf8");
+            assert.ok(html.includes('data-instruction-slug="'+g.slug+'"'));
+            for(const f of g.steps.flatMap(s=>s.figures)){
+              assert.ok(html.includes(f.src));
+              const source=fs.readFileSync("public"+f.src),released=fs.readFileSync("dist"+f.src);
+              assert.equal(source.length,f.bytes);assert.equal(sha(source),f.sha256);assert.ok(source.equals(released));
+              count++;
+            }
+          }
+          assert.equal(count,143);
+          console.log("D11_GUIDE_INTEGRATION=PASS pages=14 images=143");
+          NODE
+          then echo D11_GUIDE_INTEGRATION=FAIL; exit 1; fi
+          grep -x 'D11_GUIDE_INTEGRATION=PASS pages=14 images=143' "$RUNNER_TEMP/d11-guide-integration.log"
+      - name: Remove private inputs and diagnostics
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t3" "$RUNNER_TEMP"/d11-* "$RUNNER_TEMP/platform-inputs.zip"
+      # No private sources, test logs, generated site, screenshots or artifacts are published.
+
+ "$RUNNER_TEMP/d11-dist-build.log"
           grep -q '^D11_T3_ONE_DIST=PASS version=0\.4\.1' "$RUNNER_TEMP/d11-dist-build.log"
           grep -Fx 'D11_HOSTING_STATIC_CHECK=PASS; engineering check only, not a legal approval or deployment' "$RUNNER_TEMP/d11-dist-build.log"
           for p in workspace/index.html workspace/exchange/index.html workspace/lifecycle/index.html t3-domain-mode.mjs t3-sw.js t3-app-manifest.json t3-offline-manifest.json _iwxa/runtime/0.3.6/runtime.js; do test -f "dist/$p"; done
