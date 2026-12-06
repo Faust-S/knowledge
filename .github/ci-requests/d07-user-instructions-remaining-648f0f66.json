@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 32 guides and 143 verified fragments; correct automatic workspace navigation; isolated archive, assistant, model compatibility, autonomous site, PWA guidance and recovery captures",
+  "site": "648f0f661c9dbd4272f78a97dbe8118fb63c76a9",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "194b45d3b933b975949f6b313d921ef930132ea8",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "integrated-release-qualification",
+  "publish": false,
+  "capture": "encrypted-element-screenshots-only"
+}
