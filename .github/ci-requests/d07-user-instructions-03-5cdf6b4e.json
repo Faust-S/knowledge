@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 service card usage guide and genuine card element screenshots",
+  "site": "5cdf6b4e0317d38574da37efef69286a3c7ee98b",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "79bc0fb5153eabdd3aeab94260363eac8aab9340",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "integrated-release-qualification",
+  "publish": false,
+  "capture": "encrypted-element-screenshots-only"
+}
