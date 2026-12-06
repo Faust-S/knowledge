@@ -1,7 +1,7 @@
-name: D10 instruction 01 real public interface crop capture
+name: D10 instruction 02 home widgets interaction and crop capture
 on:
   push:
-    branches: [ci/once/d10-instructions-first-steps-47c15d82]
+    branches: [ci/once/d10-instructions-home-widgets-79c5d673]
     paths: [.github/workflows/d10-instruction-capture.yml]
   workflow_dispatch:
 permissions:
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 47c15d82165f8cc3650e999a14da52e48d870aff
+          ref: 79c5d6735e47ea0b847d2f61b7f9ff70ecb7c8bd
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           failed=0
-          for gate in check:materials check:types; do
+          for gate in check:materials check:home-widgets check:types; do
             if npm run "$gate" > "$RUNNER_TEMP/instruction-${gate//:/-}.log" 2>&1; then
               echo "INSTRUCTION_$gate=PASS"
             else
@@ -60,17 +60,26 @@ jobs:
           umask 077
           command -v firefox >/dev/null || { echo "::error::FIREFOX_MISSING"; exit 1; }
           command -v geckodriver >/dev/null || { echo "::error::GECKODRIVER_MISSING"; exit 1; }
-          npm run dev -- --host 127.0.0.1 --port 4175 --strictPort > "$RUNNER_TEMP/instruction-site.log" 2>&1 &
+          setsid npm run dev -- --host 127.0.0.1 --port 4175 --strictPort > "$RUNNER_TEMP/instruction-site.log" 2>&1 &
           server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
+          stop_server() {
+            kill -TERM -- "-$server" 2>/dev/null || true
+            for i in $(seq 1 30); do
+              if ! kill -0 -- "-$server" 2>/dev/null; then break; fi
+              sleep 0.2
+            done
+            kill -KILL -- "-$server" 2>/dev/null || true
+            wait "$server" 2>/dev/null || true
+          }
+          trap stop_server EXIT
           ready=0
           for i in $(seq 1 100); do
             if curl -fs --max-time 10 http://127.0.0.1:4175/ >/dev/null 2>&1; then ready=1; break; fi
             sleep 2
           done
           test "$ready" -eq 1 || { echo "::error::INSTRUCTION_LOCAL_SITE_START=FAIL"; exit 1; }
-          if python3 scripts/capture-instruction-fragments.py --origin http://127.0.0.1:4175 --spec scripts/instruction-captures/first-steps.json --output "$RUNNER_TEMP/first-guide-crops" --revision 47c15d82165f8cc3650e999a14da52e48d870aff > "$RUNNER_TEMP/instruction-capture.log" 2>&1; then
-            grep -E '^INSTRUCTION_(CROP|CAPTURE_COUNT)=' "$RUNNER_TEMP/instruction-capture.log"
+          if python3 scripts/capture-instruction-fragments.py --origin http://127.0.0.1:4175 --spec scripts/instruction-captures/home-widgets.json --output "$RUNNER_TEMP/second-guide-crops" --revision 79c5d6735e47ea0b847d2f61b7f9ff70ecb7c8bd > "$RUNNER_TEMP/instruction-capture.log" 2>&1; then
+            grep -E '^INSTRUCTION_(CROP|SCENARIO|CAPTURE_COUNT)=' "$RUNNER_TEMP/instruction-capture.log"
           else
             grep -oE 'INSTRUCTION_[A-Z_]+' "$RUNNER_TEMP/instruction-capture.log" | sort -u | head -15 || true
             echo "::error::INSTRUCTION_CAPTURE=FAIL"; exit 1
@@ -82,23 +91,23 @@ jobs:
           umask 077
           cat > "$RUNNER_TEMP/d10-shot-public.pem" <<'PEM'
           -----BEGIN PUBLIC KEY-----
-          MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAjoEELSnoCdLcl2Qh5dO+
-          dMMVJDvQJVgFabXqZ/0GyDYmtnVNIfis6gfE5dZqawE1+wc5rSPwHa8sJhl0kOdc
-          shcncPdrzzEGvmlzHGkNFP8bu1vmdaTnWEBxQyiY6hh8G/I8AvieFi8X8uXXpSVF
-          4FP8v9W/p+kJ67gyfc+2bZGClYDm/OFb46jQ9r/NtXop0fuevhbc+NbBPjTjWyRB
-          W350YOoO34ropK+VKkxUfS/+V8G8gOzed643OkYJLTXkxNinAcRsQ09/ed9ZNUWM
-          hdIssewy45yhPTtw/JY0zrZG6oFaXD+LXpjMHXWy4Ou+5FlVFWXtuV+egWyPN+qo
-          nQIDAQAB
+          MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqwKo36oqG50ibPf0To4W
+          nx7RoBLblt3+uVd5Q08v5pGLfywfyf7qrBr8zTqboV4vQPdZQ3DMcuE+CzF/O9Z5
+          kuw7r4Bs2DCwgKLZ8ySgoA4VJNCPtzrlfelw6pdZuXpX/f2kmo4Dmqj+c4yB+0ne
+          cw3IrhtC8sK0aqUoDcbafOhF6cLYCKl9VsSeubJI/cXnl+Bd6Sw9mhv92FVI99IT
+          oqoKSLKctYH1t//R73zpbKbV66yVj2fAvwkvTl+W+5YbIJssSTMd6jN4FRI9kZUY
+          4JM7c+v4fCI6LKm8uDQxsVt17CxeBKPwPa+w7JUNt76imEMWbQWzOJ4bJiuFdwv/
+          vQIDAQAB
           -----END PUBLIC KEY-----
           PEM
           python3 - <<'PY'
           import os, pathlib, secrets, base64, hashlib, subprocess, json
           root=pathlib.Path(os.environ["RUNNER_TEMP"])
-          source=root/"first-guide-crops"
+          source=root/"second-guide-crops"
           key=secrets.token_bytes(32)
           wrapped=subprocess.run(["openssl","pkeyutl","-encrypt","-pubin","-inkey",str(root/"d10-shot-public.pem"),"-pkeyopt","rsa_padding_mode:oaep","-pkeyopt","rsa_oaep_md:sha256","-pkeyopt","rsa_mgf1_md:sha256"],input=key,capture_output=True,check=True).stdout
           print("D10_SHOT_KEY="+base64.b64encode(wrapped).decode())
-          names=["navigation.png","questions.png","promotion.png","catalog.png","materials.png","screenshots.json"]
+          names=["settings.png","library.png","reorder.png","remove.png","saved.png","restore.png","screenshots.json"]
           for name in names:
               raw=(source/name).read_bytes()
               iv=b"\x00"*8+secrets.token_bytes(8)
@@ -113,4 +122,4 @@ jobs:
         if: ${{ always() }}
         shell: bash
         run: |
-          rm -rf site "$RUNNER_TEMP/first-guide-crops" "$RUNNER_TEMP/d10-shot-public.pem" "$RUNNER_TEMP"/instruction-*.log "$RUNNER_TEMP/d10-instruction-install.log"
+          rm -rf site "$RUNNER_TEMP/second-guide-crops" "$RUNNER_TEMP/d10-shot-public.pem" "$RUNNER_TEMP"/instruction-*.log "$RUNNER_TEMP/d10-instruction-install.log"
