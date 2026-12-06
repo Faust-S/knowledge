@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 navigator instruction, strict type correction, genuine Firefox UI fragments for guides 01 and 02",
+  "site": "b79efa2ee93951b8817d3ff63bdf3f5e04b148a1",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "e30aafb31f0b530b8f85cbcabfaa62639d5d2e91",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "integrated-release-qualification",
+  "publish": false,
+  "capture": "encrypted-element-screenshots-only"
+}
