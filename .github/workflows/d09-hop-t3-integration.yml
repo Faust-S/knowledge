@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 visible color history and full functional regression
+name: D09 HOP 0.4.2 visible correction targets and full functional regression
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -16,8 +16,8 @@ jobs:
     timeout-minutes: 30
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: b8dc476c7c669304fe813e51d3ca10addc21dcdb
-      SUBJECT_PIN: b201b29cfc82f309807fa810a3a1a66cb7bba438
+      SITE_PIN: 6daf47713cb844a7a717365f1d34bfddb50c9bb0
+      SUBJECT_PIN: 11f587694a3fe0ef33d94e0a984158d126f76514
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -27,12 +27,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-visible-color-history-2026-12-06 --revision site=b8dc476c7c669304fe813e51d3ca10addc21dcdb --revision subject=b201b29cfc82f309807fa810a3a1a66cb7bba438 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-visible-focus-targets-2026-12-06 --revision site=6daf47713cb844a7a717365f1d34bfddb50c9bb0 --revision subject=11f587694a3fe0ef33d94e0a984158d126f76514 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: b8dc476c7c669304fe813e51d3ca10addc21dcdb
+          ref: 6daf47713cb844a7a717365f1d34bfddb50c9bb0
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -41,7 +41,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop
-          ref: b201b29cfc82f309807fa810a3a1a66cb7bba438
+          ref: 11f587694a3fe0ef33d94e0a984158d126f76514
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -51,9 +51,9 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 30dfb0918aeb578546e187930f70d82a75cb10cb
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 66cb2142f8990d44a34a1a9f59a1a9d6ec3fa42a
           test "$(git -C private-subject rev-parse HEAD)" = "$SUBJECT_PIN"
-          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = d8860a27758a443818cbeab6f803e07ba0298bf6
+          test "$(git -C private-subject rev-parse 'HEAD^{tree}')" = c7304a54d169d129750a849ed47cf4c42426870f
           for p in src/lib/pixel-composition-color-map.ts src/hop-core/testing/privacy-assertions.ts src/hop-core/testing/__tests__/privacy-assertions.test.ts src/lib/pixel-painting-ground-effects.ts src/lib/__tests__/pixel-painting-ground-effects.test.ts src/lib/pixel-composition-sequence.ts src/lib/__tests__/pixel-composition-sequence.test.ts src/lib/pixel-avatar.ts src/content/cloud-garden-model.ts src/content/tide-work.ts src/content/signal-work.ts src/content/harbor-film.ts src/content/harbor-film-model.ts src/content/harbor-film-art.ts src/lib/control-characters.ts src/lib/__tests__/pixel-artwork-frame.test.ts src/content/__tests__/harbor-film.test.ts src/content/__tests__/composed-works.test.ts src/lib/pixel-painting-detail-sequence.ts src/lib/pixel-painting-placement-variants.ts src/lib/pixel-composition-iteration.ts src/lib/__tests__/pixel-painting-detail-sequence.test.ts src/lib/__tests__/pixel-painting-placement-variants.test.ts src/lib/__tests__/pixel-composition-iteration.test.ts src/lib/pixel-painting-color-grade.ts src/lib/__tests__/pixel-painting-color-grade.test.ts src/lib/qualification/painting-sequence-model-evaluation.ts src/lib/qualification/painting-model-evaluation.ts src/lib/qualification/painting-model-reply-diagnostics.ts src/lib/__tests__/pixel-painting-sequence-model-evaluation.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/lib/__tests__/pixel-painting-model-evaluation.test.ts src/lib/pixel-composition-focus.ts src/lib/pixel-composition-proposal.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/pixel-painting-detail.ts src/lib/pixel-painting-detail-assistant.ts src/lib/__tests__/pixel-painting-detail.test.ts src/lib/__tests__/pixel-painting-detail-assistant.test.ts src/lib/pixel-composition-occlusion.ts src/lib/__tests__/pixel-composition-continuity.test.ts; do
             cmp -s "private-site/$p" "private-subject/$p" || { echo D09_EDITORIAL_PARITY=FAIL; exit 1; }
           done
@@ -96,7 +96,7 @@ jobs:
           fi
           if npm run test:d09 > "$RUNNER_TEMP/hop-node-regression.log" 2>&1; then echo D09_NODE_REGRESSION=PASS; else echo D09_NODE_REGRESSION=FAIL; touch "$RUNNER_TEMP/hop-source-failure"; fi
           grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/hop-node-regression.log" || true
-          npm test -- src/__tests__/central-hop-invariants.test.ts src/lib/__tests__/pixel-composition-sequence.test.ts src/lib/__tests__/pixel-composition-continuity.test.ts src/routes/__tests__/legal-pages.test.tsx src/lib/__tests__/recipient-handoff.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-recovery-tests.json" > "$RUNNER_TEMP/hop-recovery-tests.log" 2>&1 || touch "$RUNNER_TEMP/hop-source-failure"
+          npm test -- src/__tests__/central-hop-invariants.test.ts src/lib/__tests__/pixel-composition-sequence.test.ts src/lib/__tests__/pixel-composition-continuity.test.ts src/lib/__tests__/pixel-composition-refinement.test.ts src/lib/__tests__/pixel-painting-model-reply-diagnostics.test.ts src/routes/__tests__/legal-pages.test.tsx src/lib/__tests__/recipient-handoff.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-recovery-tests.json" > "$RUNNER_TEMP/hop-recovery-tests.log" 2>&1 || touch "$RUNNER_TEMP/hop-source-failure"
           python3 - "$RUNNER_TEMP/hop-recovery-tests.json" <<'PY' || touch "$RUNNER_TEMP/hop-source-failure"
           import json,sys,os
           d=json.load(open(sys.argv[1]))
