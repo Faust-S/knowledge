@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 first project instruction screenshots
+name: D09 HOP 0.4.2 project-start instruction screenshots
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -7,7 +7,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: d09-hop-guide-first-project
+  group: d09-hop-guide-project-start
   cancel-in-progress: false
 jobs:
   guide:
@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 25
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: b1ce767977d85f13aa3a8143041c746d269d31da
+      SITE_PIN: 940e4aab1ed40c92f731d328c7708a87565c2e8c
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -26,12 +26,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-first-project-instruction-2026-12-06 --revision site=b1ce767977d85f13aa3a8143041c746d269d31da --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-project-start-instruction-2026-12-06 --revision site=940e4aab1ed40c92f731d328c7708a87565c2e8c --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: b1ce767977d85f13aa3a8143041c746d269d31da
+          ref: 940e4aab1ed40c92f731d328c7708a87565c2e8c
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 5771208f09b09be6b0cab70fc11bb9d7dc4ce458
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 9c811799f7828f5461ac204c14649d4218b2dd0d
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -61,6 +61,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python3 -m py_compile scripts/guide_capture.py scripts/capture-guide-first-project.py scripts/capture-guide-project-start.py
           if npm run typecheck > "$RUNNER_TEMP/hop-guide-types.log" 2>&1; then echo D09_GUIDE_TYPES=PASS; else
             echo D09_GUIDE_TYPES=FAIL
             python3 - "$RUNNER_TEMP/hop-guide-types.log" <<'PY'
@@ -81,7 +82,7 @@ jobs:
           assert d.get("numTotalTests",0)>0 and d.get("success")
           PY
           if npx --no-install vite build > "$RUNNER_TEMP/hop-guide-build.log" 2>&1; then echo D09_GUIDE_BUILD=PASS; else echo D09_GUIDE_BUILD=FAIL; exit 1; fi
-      - name: Capture actual first project controls in Firefox
+      - name: Capture the real ways to start a project in Firefox
         working-directory: private-site
         shell: bash
         run: |
@@ -95,17 +96,18 @@ jobs:
             sleep 1
           done
           test "$ready" = 1 || { echo D09_GUIDE_SERVER=FAIL; exit 1; }
-          "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-guide-first-project.py --origin http://127.0.0.1:4173 --output "$RUNNER_TEMP/hop-guide-crops" --source "$SITE_PIN" --downloads "$RUNNER_TEMP/hop-guide-downloads" > "$RUNNER_TEMP/hop-guide-capture.log" 2>&1 || {
+          "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-guide-project-start.py --origin http://127.0.0.1:4173 --output "$RUNNER_TEMP/hop-guide-crops" --source "$SITE_PIN" --downloads "$RUNNER_TEMP/hop-guide-downloads" > "$RUNNER_TEMP/hop-guide-capture.log" 2>&1 || {
             grep -E '^D09_GUIDE_CAPTURE_FAILURE_PHASE=[a-z]+$' "$RUNNER_TEMP/hop-guide-capture.log" || true
             echo D09_GUIDE_CAPTURE=FAIL
             exit 1
           }
-          grep -E '^D09_GUIDE_(FIRST_PROJECT=PASS|CAPTURES=[0-9]+)$' "$RUNNER_TEMP/hop-guide-capture.log"
-          test ! -e src/assets/instructions/first-project
+          grep -E '^D09_GUIDE_(PROJECT_START=PASS|CAPTURES=[0-9]+)$' "$RUNNER_TEMP/hop-guide-capture.log"
+          test ! -e src/assets/instructions/project-start
           mkdir -p src/assets/instructions
-          cp -a "$RUNNER_TEMP/hop-guide-crops" src/assets/instructions/first-project
+          cp -a "$RUNNER_TEMP/hop-guide-crops" src/assets/instructions/project-start
           npm test -- src/routes/__tests__/user-instructions.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-guide-captured-tests.json" > "$RUNNER_TEMP/hop-guide-captured-tests.log" 2>&1 || { echo D09_GUIDE_CAPTURE_ASSETS=FAIL; exit 1; }
           echo D09_GUIDE_CAPTURE_ASSETS=PASS
+          echo D09_GUIDE_PRIOR_ORIGINAL_CAPTURES=10
           if npx --no-install vite build > "$RUNNER_TEMP/hop-guide-captured-build.log" 2>&1; then echo D09_GUIDE_ILLUSTRATED_BUILD=PASS; else echo D09_GUIDE_ILLUSTRATED_BUILD=FAIL; exit 1; fi
       - name: Seal cropped guide images for independent review
         if: always()
@@ -118,7 +120,7 @@ jobs:
           cert="$GITHUB_WORKSPACE/ci-harness/tools/ci/d09_visual_review_cert.pem"
           test "$(openssl x509 -in "$cert" -outform DER | sha256sum | cut -d' ' -f1)" = 962fa2d58cd3bf987b4ff84f72026c05c60916b0dd1c0eb34155e1484218d633
           mkdir -p "$RUNNER_TEMP/hop-guide-sealed"
-          (cd "$dir" && zip -q "$RUNNER_TEMP/hop-guide-sealed/crops.zip" manifest.json create.png elements.png button.png content.png scenes.png event.png target.png rule.png preview.png save.png)
+          (cd "$dir" && zip -q "$RUNNER_TEMP/hop-guide-sealed/crops.zip" manifest.json entry.png work-actions.png work-title.png template.png mode.png all-formats.png format-card.png blank.png open-file.png)
           openssl cms -encrypt -aes-256-gcm -binary -in "$RUNNER_TEMP/hop-guide-sealed/crops.zip" -outform DER -out "$RUNNER_TEMP/hop-guide-sealed/crops.cms" "$cert"
           rm -f "$RUNNER_TEMP/hop-guide-sealed/crops.zip"
           echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -127,53 +129,11 @@ jobs:
         if: always() && steps.seal_guide.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: hop-encrypted-first-guide-crops
+          name: hop-encrypted-project-start-crops
           path: ${{ runner.temp }}/hop-guide-sealed/crops.cms
           if-no-files-found: error
           retention-days: 3
           compression-level: 0
-      - name: Integrate verified images into the unchanged private work branch
-        if: success()
-        working-directory: private-site
-        shell: bash
-        env:
-          HOP_PRIVATE_TOKEN: ${{ secrets.DOMEN }}
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$SITE_PIN"
-          dir=src/assets/instructions/first-project
-          python3 - "$dir" "$SITE_PIN" <<'PY'
-          import hashlib,json,sys,struct
-          from pathlib import Path
-          root=Path(sys.argv[1]); ids={"create","elements","button","content","scenes","event","target","rule","preview","save"}
-          m=json.loads((root/"manifest.json").read_text())
-          assert m["schema"]=="hop.instruction-captures/1" and m["sourceCommit"]==sys.argv[2] and m["routeVerified"] is True and m["fileSaved"] is True
-          assert set(m["images"])==ids and {p.name for p in root.iterdir()}=={"manifest.json"}|{s+".png" for s in ids}
-          for name in ids:
-              p=root/(name+".png"); assert p.is_file() and not p.is_symlink()
-              data=p.read_bytes(); w,h=struct.unpack(">II",data[16:24])
-              assert data[:8]==b"\x89PNG\r\n\x1a\n" and 40<=w<=1200 and 24<=h<=780 and len(data)<=524288
-              assert m["images"][name]=={"width":w,"height":h,"sha256":hashlib.sha256(data).hexdigest()}
-          PY
-          git add -- "$dir/manifest.json" "$dir/"*.png
-          git diff --cached --name-only | python3 -c 'import sys; prefix="src/assets/instructions/first-project/"; expected={prefix+x for x in ["manifest.json","create.png","elements.png","button.png","content.png","scenes.png","event.png","target.png","rule.png","preview.png","save.png"]}; assert set(sys.stdin.read().splitlines())==expected'
-          ask="$RUNNER_TEMP/hop-guide-askpass"
-          printf '%s\n' '#!/bin/sh' 'case "$1" in *Username*) printf "%s\n" "x-access-token";; *) printf "%s\n" "$HOP_PRIVATE_TOKEN";; esac' > "$ask"
-          chmod 700 "$ask"
-          trap 'rm -f "$ask"' EXIT
-          export GIT_ASKPASS="$ask" GIT_TERMINAL_PROMPT=0
-          url=https://github.com/Faust-S/hop.iwxa.ru.git
-          ref=refs/heads/work/2026-12-02-creative-assistant
-          current="$(git -c credential.helper= ls-remote "$url" "$ref" 2>"$RUNNER_TEMP/hop-guide-remote.log" | cut -f1)" || { echo D09_GUIDE_PRIVATE_INTEGRATION=ACCESS_UNAVAILABLE; exit 1; }
-          if test "$current" != "$SITE_PIN"; then echo D09_GUIDE_PRIVATE_INTEGRATION=STALE_BRANCH; exit 1; fi
-          git -c user.name="HOP guide qualification" -c user.email="actions@users.noreply.github.com" commit -m "docs: add verified cropped first-project interface screenshots" > "$RUNNER_TEMP/hop-guide-commit.log" 2>&1
-          if git -c credential.helper= push "$url" "HEAD:$ref" > "$RUNNER_TEMP/hop-guide-push.log" 2>&1; then
-            echo D09_GUIDE_PRIVATE_INTEGRATION=PASS
-            echo "D09_GUIDE_IMAGE_COMMIT=$(git rev-parse HEAD)"
-          else
-            echo D09_GUIDE_PRIVATE_INTEGRATION=WRITE_UNAVAILABLE
-            exit 1
-          fi
       - name: Remove all private working files
         if: always()
         shell: bash
