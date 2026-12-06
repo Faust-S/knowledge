@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-30-37-crops",
+  "prepared_sha": "55bf4f522c7c6ed0d8b055368ef7c62962056308",
+  "profile": "catalog-and-product-economics-documentation",
+  "revisions": {
+    "site": "2cc8eaa43a1baf0c7f4fdd1ea3fb058b7bd35361"
+  }
+}
