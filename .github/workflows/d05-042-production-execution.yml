@@ -1,4 +1,4 @@
-name: D05 0.4.2 five guides, initial requirements and production regression
+name: D05 0.4.2 ten independent guides and preparation qualification
 on:
   push:
     branches:
@@ -25,11 +25,11 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Validate deliberate immutable request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-execution --profile domain-0.4.2-production-execution --revision site=d1a8ae6084addeb90c4fe33d495a76afd9933dec --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-execution --profile domain-0.4.2-production-execution --revision site=d22454d4bed813d7e117c1983e070ce036573d23 --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: d1a8ae6084addeb90c4fe33d495a76afd9933dec
+          ref: d22454d4bed813d7e117c1983e070ce036573d23
           path: site
           fetch-depth: 256
           persist-credentials: false
@@ -61,8 +61,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 'd1a8ae6084addeb90c4fe33d495a76afd9933dec'
-          test "$(git rev-parse 'HEAD^{tree}')" = 'fcb1063ce3b72331d53dafbb9e9a5aaf9756ba93'
+          test "$(git rev-parse HEAD)" = 'd22454d4bed813d7e117c1983e070ce036573d23'
+          test "$(git rev-parse 'HEAD^{tree}')" = 'fae5e7e947369e4a575497305714c69416e2850d'
           test "$(git hash-object package-lock.json)" = 'd3bb887280724c8bd9566e6cb4690e24b9b829c2'
           test "$(git -C ../one-core rev-parse HEAD)" = 'd055952b2fb56371dcf36559187d2afb9b70db89'
           test "$(git -C ../one-core rev-parse HEAD:packages/t3-core)" = '1c6172775013095b2b8c3a0197c48c029533c02a'
@@ -109,6 +109,7 @@ jobs:
           node --check scripts/lib/production-approval-publication.mjs
           node --check scripts/lib/production-execution-publication.mjs
           node --check scripts/lib/user-guide-publication.mjs
+          node --check scripts/lib/preparation-guide-publication.mjs
           node --test scripts/lib/production-execution-publication.test.mjs >"$RUNNER_TEMP/d05-042-date-control.log" 2>&1 || { echo D05_042_DATE_CONTROL_TEST_FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-date-control.log"
           echo D05_042_DATE_CONTROL_TEST_PASS
@@ -202,7 +203,7 @@ jobs:
         run: |
           set -euo pipefail
           failed=0
-          for mode in guide-render guide-request guide-basis execution; do
+          for mode in guide-render guide-request guide-prep-product guide-prep-materials guide-prep-route execution; do
           log="$RUNNER_TEMP/d05-042-p0-browser-$mode.log"
           code=0
           sudo unshare --net -- bash -ceu '
@@ -232,6 +233,15 @@ jobs:
           fi
           if [ "$mode" = guide-request ] && grep -qx 'D05_P0_REQUEST_GUIDE_SCREENSHOTS_PASS' "$log"; then
             grep -E '^D05_GUIDE_IMAGE_META request-(fields|date-invalid|date-manual|outcome|characteristics|tolerances|unknown|documents) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART request-(fields|date-invalid|date-manual|outcome|characteristics|tolerances|unknown|documents) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-prep-product ] && grep -qx 'D05_P0_PREPARATION_PRODUCT_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META (product-(identity|version|quantity-change|material-change|confirmed)|passport-(identity|characteristics)) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART (product-(identity|version|quantity-change|material-change|confirmed)|passport-(identity|characteristics)) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-prep-materials ] && grep -qx 'D05_P0_PREPARATION_MATERIALS_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META (bom-(batch|steel|fastener|supply|prepared)|need-(input|steel|totals|fastener|unknown-price|transfer)) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART (bom-(batch|steel|fastener|supply|prepared)|need-(input|steel|totals|fastener|unknown-price|transfer)) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-prep-route ] && grep -qx 'D05_P0_PREPARATION_ROUTE_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META (route-(cut|bend|resources|predecessor|details|prepared)|lead-(calendar|result|slack|critical)) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART (route-(cut|bend|resources|predecessor|details|prepared)|lead-(calendar|result|slack|critical)) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
           fi
           if [ "$code" -ne 0 ]; then
             grep -Eo 'CEHOVOD_[A-Z0-9_]{3,120}|IWXA_[A-Z0-9_]{3,120}|ERR_[A-Z0-9_]+|TimeoutError|AssertionError|TypeError|PUBLICATION_[A-Z_]+|FRESH_[A-Z_]+|SAVED_[A-Z_]+|COLD_[A-Z_]+' "$log" | sort -u | head -40 || true
