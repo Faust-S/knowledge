@@ -35,8 +35,8 @@ jobs:
           set -euo pipefail
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-native-guide-capture \
-            --profile club-042-guides-14-17-retained-cash-crops-20261207 \
-            --revision site=bdda4de160101c3901b40e55448690d7b71fc553 \
+            --profile club-042-guide-16-complete-cash-fact-20261207 \
+            --revision site=6969c65bc3e33083b9f37723ee732ea688aef97b \
             --revision subject=9412922cc42adfa64ce0784125c344d95d4a82b4 \
             --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 \
             --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 \
@@ -54,7 +54,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/club.iwxa.ru
-          ref: bdda4de160101c3901b40e55448690d7b71fc553
+          ref: 6969c65bc3e33083b9f37723ee732ea688aef97b
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 2
@@ -225,7 +225,7 @@ jobs:
       - name: Verify guide placement and original weekly hours display
         run: |
           set -euo pipefail
-          for suite in test:club-public-reading test:club-personal-week-plan; do
+          for suite in test:club-public-reading test:club-personal-cash-calendar test:club-personal-cash-calendar-ui test:club-cash-calendar-route test:club-personal-economy test:club-cash-horizon-ui; do
             if ! (cd site && npm run "$suite") > "$RUNNER_TEMP/private-guide-test.log" 2>&1; then
               echo "GUIDE_SUITE=$suite FAIL"
               grep -E '^not ok [0-9]+|^# (tests|pass|fail) ' "$RUNNER_TEMP/private-guide-test.log" | head -20 || true
@@ -242,7 +242,7 @@ jobs:
           command -v firefox
           command -v geckodriver
           python3 -c 'import PIL' || python3 -m pip install --quiet --disable-pip-version-check --break-system-packages Pillow
-          python3 site/scripts/capture-club-cash-guides.py --site-root site --revision bdda4de160101c3901b40e55448690d7b71fc553 --public-guide-crops --output "$RUNNER_TEMP/club-guide-crops-14-17"
+          python3 site/scripts/capture-club-cash-guides.py --site-root site --revision 6969c65bc3e33083b9f37723ee732ea688aef97b --public-guide-crops --output "$RUNNER_TEMP/club-guide-crops-14-17"
       - name: Verify and transfer only the intended public instruction crops
         run: |
           set -euo pipefail
@@ -256,7 +256,7 @@ jobs:
           raw=(root/'manifest.json').read_bytes()
           m=json.loads(raw)
           assert m['schema']=='IWXA_CLUB_NATIVE_GUIDE_CAPTURE/1.0'
-          assert m['siteRevision']=='bdda4de160101c3901b40e55448690d7b71fc553' and m['browser']=='Firefox' and m['scope']=='isolated synthetic fixture'
+          assert m['siteRevision']=='6969c65bc3e33083b9f37723ee732ea688aef97b' and m['browser']=='Firefox' and m['scope']=='isolated synthetic fixture'
           assert m['status'] in ('PASS','PARTIAL')
           expected={name for n in range(14,18) for name,*_ in GUIDES[str(n)][2]}
           names={r['name'] for r in m['regions']}
@@ -274,6 +274,7 @@ jobs:
                   im.verify()
               verified.append((row,b))
           print('PUBLIC_CASH_GUIDE_MANIFEST '+base64.b64encode(raw).decode())
+          verified=[(row,b) for row,b in verified if row['name'] in ('16-confirm-actual','16-recorded-fact')]
           for row,b in verified:
               encoded=base64.b64encode(b).decode()
               print('PUBLIC_CASH_GUIDE_PNG '+row['name']+' '+row['sha256']+' '+str(len(encoded)))
@@ -283,7 +284,7 @@ jobs:
       - name: Save reviewed-source PNG files for visual inspection
         uses: actions/upload-artifact@v4
         with:
-          name: club-public-instruction-crops-14-17
+          name: club-public-instruction-crops-16-completion
           path: |
             ${{ runner.temp }}/club-guide-crops-14-17/*.png
             ${{ runner.temp }}/club-guide-crops-14-17/manifest.json
