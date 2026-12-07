@@ -35,8 +35,8 @@ jobs:
           set -euo pipefail
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-native-guide-capture \
-            --profile club-042-guides-25-26-work-cash-career-20261207 \
-            --revision site=3b790f161d2cdb78e669f6b913d933905e68c39b \
+            --profile club-042-guides-25-26-firefox-start-recovery-20261207 \
+            --revision site=917e4cc39ff5a8ebffd8cf8120a8387687650952 \
             --revision subject=9412922cc42adfa64ce0784125c344d95d4a82b4 \
             --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 \
             --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 \
@@ -54,7 +54,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/club.iwxa.ru
-          ref: 3b790f161d2cdb78e669f6b913d933905e68c39b
+          ref: 917e4cc39ff5a8ebffd8cf8120a8387687650952
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 2
@@ -242,7 +242,14 @@ jobs:
           command -v firefox
           command -v geckodriver
           python3 -c 'import PIL' || python3 -m pip install --quiet --disable-pip-version-check --break-system-packages Pillow
-          python3 -m py_compile site/scripts/capture-club-work-cash-career-guides.py site/scripts/install_club_native_guides.py site/scripts/test_install_club_native_guides.py
+          python3 -m py_compile site/scripts/capture-club-work-cash-career-guides.py site/scripts/install_club_native_guides.py site/scripts/test_install_club_native_guides.py site/scripts/test_club_guide_browser_start.py
+          if ! python3 site/scripts/test_club_guide_browser_start.py > "$RUNNER_TEMP/private-guide-browser-start.log" 2>&1; then
+            echo GUIDE_BROWSER_START_TESTS=FAIL
+            grep -E '^FAIL:|^ERROR:|^Ran [0-9]+ tests' "$RUNNER_TEMP/private-guide-browser-start.log" | head -12 || true
+            exit 1
+          fi
+          echo GUIDE_BROWSER_START_TESTS=PASS
+          grep -E '^Ran [0-9]+ tests' "$RUNNER_TEMP/private-guide-browser-start.log" || true
           if ! python3 site/scripts/test_install_club_native_guides.py > "$RUNNER_TEMP/private-guide-installer.log" 2>&1; then
             echo GUIDE_INSTALLER_TESTS=FAIL
             grep -E '^FAIL:|^ERROR:|^Ran [0-9]+ tests' "$RUNNER_TEMP/private-guide-installer.log" | head -12 || true
@@ -250,7 +257,7 @@ jobs:
           fi
           echo GUIDE_INSTALLER_TESTS=PASS
           grep -E '^Ran [0-9]+ tests' "$RUNNER_TEMP/private-guide-installer.log" || true
-          python3 site/scripts/capture-club-work-cash-career-guides.py --site-root site --revision 3b790f161d2cdb78e669f6b913d933905e68c39b --public-guide-crops --output "$RUNNER_TEMP/club-guide-crops-25-26"
+          python3 site/scripts/capture-club-work-cash-career-guides.py --site-root site --revision 917e4cc39ff5a8ebffd8cf8120a8387687650952 --public-guide-crops --output "$RUNNER_TEMP/club-guide-crops-25-26"
       - name: Verify and transfer only the intended public instruction crops
         run: |
           set -euo pipefail
@@ -264,7 +271,7 @@ jobs:
           raw=(root/'manifest.json').read_bytes()
           m=json.loads(raw)
           assert m['schema']=='IWXA_CLUB_NATIVE_GUIDE_CAPTURE/1.0'
-          assert m['siteRevision']=='3b790f161d2cdb78e669f6b913d933905e68c39b' and m['browser']=='Firefox' and m['scope']=='isolated synthetic fixture'
+          assert m['siteRevision']=='917e4cc39ff5a8ebffd8cf8120a8387687650952' and m['browser']=='Firefox' and m['scope']=='isolated synthetic fixture'
           assert m['status'] in ('PASS','PARTIAL')
           expected={name for n in range(25,27) for name,*_ in GUIDES[str(n)][2]}
           names={r['name'] for r in m['regions']}
