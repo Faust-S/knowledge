@@ -56,7 +56,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"})
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-author-glossary")
           require(r["prepared_sha"]==prepared)
-          require(r["inputs"]=={"site_sha":"59af76865d20c9ee9265757852da8d2019e56941","profile":"author-glossary"})
+          require(r["inputs"]=={"site_sha":"ce1672e427a67a007c1469b8ae2b13af48b6298f","profile":"author-glossary"})
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300)
           print("CI_REQUEST=PASS")
           PY
@@ -64,7 +64,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: 59af76865d20c9ee9265757852da8d2019e56941
+          ref: ce1672e427a67a007c1469b8ae2b13af48b6298f
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -76,7 +76,7 @@ jobs:
           bun-version: latest
       - name: Verify identity and install
         run: |
-          test "$(git rev-parse HEAD)" = '59af76865d20c9ee9265757852da8d2019e56941'
+          test "$(git rev-parse HEAD)" = 'ce1672e427a67a007c1469b8ae2b13af48b6298f'
           test -z "$(git status --porcelain)"
           bun install --frozen-lockfile > "$RUNNER_TEMP/glossary-install.log" 2>&1 || { echo INSTALL=FAIL; exit 1; }
           echo INSTALL=PASS
@@ -102,7 +102,7 @@ jobs:
           echo BUILD=PASS
       - name: Qualify only affected glossary terms and map
         env:
-          GLOSSARY_RELATION_SCOPE: '["autonomous-subject-workspace","budgeted-context-search","composite-semantic-unit","context-admission","context-portability","continuous-activity","evidence-based-task-discovery","iwxa-format","managed-agent-execution","network-continuation-t4","process-semantics-t1","reproducible-domain-development","working-context-package"]'
+          GLOSSARY_RELATION_SCOPE: '["adaptive-health-system","akis","akis-model","autonomous-subject-workspace","competence-graph","context-admission","context-portability","context-process-base","continuous-activity","digital-agency-problem","digital-delegation-costs","eduos-agent-orchestration","event-based-learning","event-memory-model","institutional-core","iwxa-standard","life-engine-modes","life-os","multi-subject-cooperation-t7","network-continuation-t4","organizational-code","personal-agent-capital","process-debt","role-context-capsule","science-education-project-cycle","scientific-checkpoint","semantic-particle-t0","subject-action-authority","subject-context-cooperation","subject-context-promotion-network","synchronous-educational-reality","vlo","vlo-model"]'
         run: |
           status=0
           node --import tsx scripts/check-author-glossary-ssr.ts > "$RUNNER_TEMP/glossary-ssr.log" 2>&1 || status=1
