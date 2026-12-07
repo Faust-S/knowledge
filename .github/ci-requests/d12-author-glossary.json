@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-author-glossary",
+  "prepared_sha": "2cc39541f7425f9e4094652b2149c4e044c829d5",
+  "inputs": {
+    "site_sha": "aeaee4b0c14bc29835af555c3278e62ea90dc2f0",
+    "profile": "author-glossary"
+  },
+  "reason": "Qualify the semantic concept map, reciprocal labels, source annotations and all affected glossary pages."
+}
