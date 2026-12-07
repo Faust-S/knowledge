@@ -1,0 +1,166 @@
+name: IWXA encrypted hosting delivery 2026-12-07
+on:
+  push:
+    branches: ['ci/once/iwxa-hosting-20261207/*']
+    paths: ['.github/ci-requests/iwxa-hosting-20261207.json']
+permissions:
+  contents: read
+jobs:
+  hosting:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      SITE_PIN: efb9063c654d9b91e3dfb343f8b30cf17e71cae8
+      SITE_TREE: e2470fb1488bc86a3ce99ed53abeb3d989095ede
+      CERT_SHA256: 531f5a2b7c7c103b7342629ae6521c55759ff320b486fac02924370fe7e9cc10
+      LOVABLE_BUILD_TARGET: static
+      NITRO_PRESET: node-server
+      SERVER_PRESET: node-server
+      NODE_OPTIONS: --max-old-space-size=4096
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: request
+      - name: Verify isolated request and public recipient
+        working-directory: request
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY'
+          import json,os,subprocess,pathlib
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          e=json.loads(pathlib.Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          assert not any(e.get(k) for k in ("created","deleted","forced"))
+          head=os.environ["GITHUB_SHA"]
+          p=git("rev-list","--parents","-n","1","HEAD").split()
+          assert len(p)==2 and p[0]==head==e["after"] and p[1]==e["before"]
+          assert os.environ["GITHUB_REF"]=="refs/heads/ci/once/iwxa-hosting-20261207/"+p[1]
+          path=".github/ci-requests/iwxa-hosting-20261207.json"
+          assert git("diff-tree","--no-commit-id","--name-status","-r","--no-renames","HEAD")=="A\t"+path
+          r=json.loads(pathlib.Path(path).read_text())
+          assert r=={"schema":"IWXA_CI_ONCE/1","prepared_sha":p[1],"site_sha":os.environ["SITE_PIN"],"recipient_sha256":os.environ["CERT_SHA256"],"purpose":"hosting-delivery"}
+          print("CI_REQUEST=PASS")
+          PY
+          stage="$RUNNER_TEMP/iwxa-delivery"
+          mkdir -p "$stage/plain" "$stage/sealed"
+          cp .github/release-keys/iwxa-hosting-20261207.pem "$stage/recipient.pem"
+          test "$(openssl x509 -in "$stage/recipient.pem" -outform DER | sha256sum | cut -d' ' -f1)" = "$CERT_SHA256"
+          printf 'public recipient probe' > "$stage/probe"
+          openssl cms -encrypt -binary -aes-256-gcm -stream -outform DER -in "$stage/probe" -out "$stage/probe.cms" -recip "$stage/recipient.pem" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -keyopt rsa_mgf1_md:sha256
+          rm "$stage/probe" "$stage/probe.cms"
+          echo RECIPIENT=PASS
+      - name: Checkout exact private revision
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: efb9063c654d9b91e3dfb343f8b30cf17e71cae8
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install dependencies and verify source identity
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$SITE_TREE"
+          test -z "$(git status --porcelain)"
+          echo SOURCE_IDENTITY=PASS
+          bun install --frozen-lockfile > "$RUNNER_TEMP/iwxa-delivery/install.log" 2>&1 || { echo INSTALL=FAIL; exit 1; }
+          echo INSTALL=PASS
+      - name: Build original static hosting distribution once
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/iwxa-delivery"
+          export IWXA_HOSTING_RELEASE_DIR="$stage/plain"
+          phase() {
+            local label="$1"; shift
+            if "$@" > "$stage/$label.log" 2>&1; then echo "$label=PASS"; else echo "$label=FAIL"; return 1; fi
+          }
+          phase SCIENTIFIC_BASIS node scripts/sync-akis-scientific-basis.mjs --check
+          phase ROUTE_TREE node scripts/sync-route-tree.mjs
+          phase SITEMAP npx tsx scripts/generate-sitemap.ts
+          phase BUILD npx vite build
+          status=0
+          node scripts/prerender-hosting-fast.mjs 2>&1 | tee "$stage/prerender.log" | awk '/^\[hosting\] (generated [0-9]+\/[0-9]+ missing pages|COMPLETE [0-9]+\/[0-9]+ static pages in dist-static\/)$/ {print;fflush()}' || status=$?
+          test "$status" = 0 || { echo STATIC_HOSTING=FAIL; exit 1; }
+          echo STATIC_HOSTING=PASS
+          phase HOSTING_CLEAN npm run check:hosting-clean
+          phase HTACCESS npm run check:htaccess
+          phase PACKAGE node scripts/package-hosting.mjs
+      - name: Verify every ZIP member and every sitemap route
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,stat,zipfile,xml.etree.ElementTree as ET
+          from urllib.parse import urlsplit
+          stage=pathlib.Path(os.environ["RUNNER_TEMP"])/"iwxa-delivery"
+          pin=os.environ["SITE_PIN"]
+          p=stage/"plain"/("IWXA-site-hosting-"+pin[:12]+".zip")
+          m=json.loads(p.with_suffix(".json").read_text())
+          with p.open("rb") as f: digest=hashlib.file_digest(f,"sha256").hexdigest()
+          assert m["source_commit"]==pin[:12] and m["sha256"]==digest and p.stat().st_size==m["size_bytes"]
+          with zipfile.ZipFile(p) as z:
+              names=z.namelist()
+              assert len(names)==len(set(names))==m["files"]
+              assert {"index.html",".htaccess","sitemap.xml"}<=set(names)
+              forbidden={".git",".github",".lovable","src","scripts","qa","node_modules"}
+              assert all(n and not n.startswith("/") and "\\" not in n and ".." not in pathlib.PurePosixPath(n).parts and pathlib.PurePosixPath(n).parts[0] not in forbidden for n in names)
+              assert all(not stat.S_ISLNK(i.external_attr>>16) for i in z.infolist())
+              assert z.testzip() is None
+              routes=[urlsplit(e.text).path for e in ET.fromstring(z.read("sitemap.xml")).iter() if e.tag.split("}")[-1]=="loc"]
+              assert len(routes)==len(set(routes))==m["html_routes"]
+              assert all((r.strip("/")+"/" if r!="/" else "")+"index.html" in names for r in routes)
+          receipt={"schema":"IWXA_HOSTING_ENCRYPTED/1","source_commit":pin,"source_tree":os.environ["SITE_TREE"],"run_id":os.environ["GITHUB_RUN_ID"],"recipient_sha256":os.environ["CERT_SHA256"],"zip_sha256":digest,"zip_bytes":m["size_bytes"],"files":m["files"],"html_routes":m["html_routes"],"archive_root":"dist-static contents","zip_integrity":"PASS"}
+          (stage/"sealed"/"release-receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          print("ARCHIVE_FILES="+str(m["files"]))
+          print("ARCHIVE_ROUTES="+str(m["html_routes"]))
+          print("ARCHIVE_BYTES="+str(m["size_bytes"]))
+          print("ARCHIVE_SHA256="+digest)
+          print("ARCHIVE_INTEGRITY=PASS")
+          PY
+      - name: Encrypt verified ZIP before upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/iwxa-delivery"
+          openssl cms -encrypt -binary -aes-256-gcm -stream -outform DER -in "$stage/plain/IWXA-site-hosting-efb9063c654d.zip" -out "$stage/sealed/IWXA-hosting.zip.cms" -recip "$stage/recipient.pem" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -keyopt rsa_mgf1_md:sha256
+          test -s "$stage/sealed/IWXA-hosting.zip.cms"
+          (cd "$stage/sealed" && sha256sum IWXA-hosting.zip.cms > SHA256SUMS.txt)
+          rm -rf "$stage/plain" "$GITHUB_WORKSPACE/site/dist-static"
+          echo ENCRYPTION=PASS
+      - name: Upload ciphertext only
+        uses: actions/upload-artifact@v4
+        with:
+          name: IWXA-hosting-efb9063c654d-encrypted
+          path: |
+            ${{ runner.temp }}/iwxa-delivery/sealed/IWXA-hosting.zip.cms
+            ${{ runner.temp }}/iwxa-delivery/sealed/SHA256SUMS.txt
+            ${{ runner.temp }}/iwxa-delivery/sealed/release-receipt.json
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+      - name: Remove private sources and temporary files
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/request" "$RUNNER_TEMP/iwxa-delivery"
+          echo CLEANUP=PASS
