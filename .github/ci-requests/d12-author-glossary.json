@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-author-glossary",
+  "prepared_sha": "dd2743677f4d04906360f125c19345c6c7be65b1",
+  "inputs": {
+    "site_sha": "19f74d90dee40b8b1a5331e14873363a026a77e0",
+    "profile": "author-glossary"
+  },
+  "reason": "Qualify 26 education and Life Plus semantic annotations, graph and 17 affected glossary pages only."
+}
