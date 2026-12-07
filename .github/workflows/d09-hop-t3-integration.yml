@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 cards, cold restore and media export requalification
+name: D09 HOP 0.4.2 recovery guide core-only witness
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -7,7 +7,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: d09-hop-guides-card-cold-export
+  group: d09-hop-guide-recovery-core
   cancel-in-progress: false
 jobs:
   guide:
@@ -19,17 +19,13 @@ jobs:
       max-parallel: 3
       matrix:
         group:
-          - name: export
-            guides: "artwork-export"
-          - name: cards
-            guides: "interactive-card"
-          - name: local-files
-            guides: "local-files"
+          - name: recovery-core
+            guides: "work-recovery"
     name: guide (${{ matrix.group.name }})
     env:
       GUIDE_GROUP: ${{ matrix.group.guides }}
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 47f3f300f1a2a03f85a30a538b4e94d511b0a3ec
+      SITE_PIN: 51bb2d8d7f3192fd9dbc76641a5f08c6d6fce4cd
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -39,12 +35,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guides-viewport-cold-recipient-keycheck-2026-12-07 --revision site=47f3f300f1a2a03f85a30a538b4e94d511b0a3ec --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-recovery-guide-core-witness-2026-12-07 --revision site=51bb2d8d7f3192fd9dbc76641a5f08c6d6fce4cd --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 47f3f300f1a2a03f85a30a538b4e94d511b0a3ec
+          ref: 51bb2d8d7f3192fd9dbc76641a5f08c6d6fce4cd
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -54,7 +50,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = fe360eedffd61404d2244710ea55eef861ac4361
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 5bf00f439b1b0c3127fdf255393a4752c6209643
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -80,7 +76,7 @@ jobs:
           import base64,hashlib,json,os,re,sys,urllib.request
           from pathlib import Path
           try:
-              pin="a2aedc8c2b1e060123f56377b689c8b24f53b2e0"
+              pin="d0d7eb8c2808aa5812d9a1b4cc3b3ae669b7af8e"
               url="https://api.github.com/repos/Faust-S/hop.iwxa.ru/git/blobs/"+pin
               request=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["HOP_READ_TOKEN"],"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"})
               with urllib.request.urlopen(request,timeout=20) as response:
@@ -147,20 +143,15 @@ jobs:
           echo D09_GUIDE_SYNTAX=PASS
           for guide in $GUIDE_GROUP; do
             log="$RUNNER_TEMP/hop-guide-$guide.log"
-            if timeout --kill-after=15s 10m "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-guide-batch.py --origin http://127.0.0.1:4173 --guide "$guide" --output "$root/$guide" --source "$SITE_PIN" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" > "$log" 2>&1; then
+            if timeout --kill-after=15s 10m "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-guide-batch.py --origin http://127.0.0.1:4173 --guide "$guide" --recovery-core-only --output "$root/$guide" --source "$SITE_PIN" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" > "$log" 2>&1; then
               echo "D09_GUIDE_PROCESS=$guide:PASS"
-              if test -f "$root/$guide/manifest.json"; then
-                if [ "$guide" = scene-variables ]; then
-                  test -f "src/assets/instructions/$guide/manifest.json"
-                  rm -rf -- "src/assets/instructions/$guide"
-                else
-                  test ! -e "src/assets/instructions/$guide"
-                fi
-                cp -a "$root/$guide" "src/assets/instructions/$guide"
-                cp -a "$root/$guide" "$verified/$guide"
-              else
-                fail=1
-              fi
+              test "$guide" = work-recovery
+              test ! -e "$root/$guide/manifest.json"
+              test -f "$root/$guide/core-witness.json"
+              test ! -e "src/assets/instructions/$guide"
+              cp -a "$root/$guide" "$verified/$guide"
+              echo D09_GUIDE_RECOVERY_FULL=NOT_QUALIFIED
+
             else
               echo "D09_GUIDE_PROCESS=$guide:FAIL"
               fail=1
@@ -173,7 +164,7 @@ jobs:
           if npx --no-install vite build > "$RUNNER_TEMP/hop-guide-captured-build.log" 2>&1; then echo D09_GUIDE_ILLUSTRATED_BUILD=PASS; else echo D09_GUIDE_ILLUSTRATED_BUILD=FAIL; exit 1; fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
           test "$fail" = 0
-      - name: Seal only completed verified guide fragments for independent review
+      - name: Seal only verified partial recovery evidence
         if: always() && steps.exercise.outputs.ready == 'true'
         id: seal_guide
         shell: bash
@@ -191,23 +182,21 @@ jobs:
           assert len(key)==32
           aead=ChaCha20Poly1305(key)
           expected={
-              "artwork-export": ["drawing","png","layer-png","frames","motion","gif","share","cover","strip","share-gif","html","recipient-preview","iwxa","feedback"],
-              "interactive-card": ["template","cover","scenes","image","layers","alt","opening","tone","envelope","layered","accessible","choice","warm","fun","preview","mobile","save"],
-              "local-files": ["project","validation","save","saved","download","dirty","save-as","file-details","open","import-summary","open-mode","reopened","read-only","preview"],
+              "work-recovery": ["dirty","unsaved","backup","validation","fixed","read-only","download","import-error","import-warning","restored","undo","stale","draft","recheck"],
           }
           selected={}
           for slug,names in expected.items():
               directory=root/slug
-              path=directory/"manifest.json"
+              path=directory/"core-witness.json"
               if not path.is_file(): continue
               assert not path.is_symlink() and path.stat().st_size<65536
               manifest=json.loads(path.read_text(encoding="utf-8"))
               assert isinstance(names,list) and len(names)==len(set(names)) and all(isinstance(n,str) for n in names)
               ids=set(names)
-              assert manifest["schema"]=="hop.instruction-captures/1" and manifest["sourceCommit"]==source and manifest["route"]==slug
-              assert manifest["routeVerified"] is True and len(manifest["paths"])>=4 and all(v is True for v in manifest["paths"].values())
-              assert set(manifest["images"])==ids and {p.name for p in directory.iterdir()}=={"manifest.json"}|{i+".png" for i in ids}
-              files={"manifest.json":path.read_bytes()}
+              assert manifest["schema"]=="hop.instruction-core-witness/1" and manifest["sourceCommit"]==source and manifest["route"]==slug
+              assert manifest["routeVerified"] is False and manifest["coreVerified"] is True and manifest["missing"]==["offline-status"] and len(manifest["paths"])>=4 and all(v is True for v in manifest["paths"].values())
+              assert set(manifest["images"])==ids and {p.name for p in directory.iterdir()}=={"core-witness.json"}|{i+".png" for i in ids}
+              files={"core-witness.json":path.read_bytes()}
               for name in ids:
                   p=directory/(name+".png")
                   assert p.is_file() and not p.is_symlink() and p.stat().st_size<=524288
@@ -236,7 +225,7 @@ jobs:
                               sealed.write(line+"\n")
                               print(line,flush=True)
                               count+=1
-              print("D09_GUIDE_SEALED_SETS="+",".join(selected))
+              print("D09_GUIDE_SEALED_CORE_ONLY="+",".join(selected))
               print("D09_GUIDE_AUTHENTICATED_FRAMES="+str(count))
           PY
           test -s "$dir/frames.jsonl" || { echo D09_GUIDE_SEAL=NOT_AVAILABLE; exit 0; }
