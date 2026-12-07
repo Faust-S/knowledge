@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-author-glossary",
+  "prepared_sha": "b62f00023b4b5923635dd3892ecf0528a2238beb",
+  "inputs": {
+    "site_sha": "7d8753515a4e43f28a096e598b1c2c48f59dcb9a",
+    "profile": "author-glossary"
+  },
+  "reason": "Qualify second batch of 16 source-grounded AKIS relations and 21 affected glossary pages; previous 26-page scope is separate."
+}
