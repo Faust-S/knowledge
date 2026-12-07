@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-author-glossary",
+  "prepared_sha": "3427d54687d8503ee8ee4558d8ba2e304229dd54",
+  "inputs": {
+    "site_sha": "59af76865d20c9ee9265757852da8d2019e56941",
+    "profile": "author-glossary"
+  },
+  "reason": "Qualify nine new technology relations and 13 affected glossary pages; no unchanged publication routes."
+}
