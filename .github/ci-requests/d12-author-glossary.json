@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-author-glossary",
+  "prepared_sha": "88b7b414da862fbca50dcd45e55e530e9b71147f",
+  "inputs": {
+    "site_sha": "4669adbc5daa3595649cb7e18427e2d6d5df75e2",
+    "profile": "author-glossary"
+  },
+  "reason": "Qualify expanded 90-entry glossary with new education, life, technology terms and sourced AKIS formulas."
+}
