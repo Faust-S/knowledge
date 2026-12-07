@@ -1,8 +1,62 @@
-# D08: saved enterprise offer qualification
+# MarketOps 0.4.2: итог инженерной квалификации
 
-Pinned site: d824fd618a3372c3f2689e7e0c268e370a14bc45.
-Previous site: bec734235f4ceec6ed28b26488bd68f83692a4de. Prior release SHA-256 cc28dc9086e0a2c116fa4c675fe7d362d137b2a4f500a6955096fc03ab06c70a.
-Run 47876568667 confirmed full Lifecycle and identified the active administrative-program pending gate, with no prepared save. The editor used JSON.stringify for profile equality. Canonical import can reorder object keys; rebuilding the 19 fact fields in catalogue order reproduced false dirty state on semantically identical inputs. The site now uses the original reviseRussianOpeningPlanScope comparison, without committing a revision, and tests reordered import plus genuine edits. The source-level defect and reproducer are established; the actual end-to-end fix is pending.
-The workflow verifies that the prior reversible Lifecycle passport is byte-identical and compares its permissions to the original baseline. The new release must have a different ZIP hash, with receipt and archived passport matching the exact candidate. All previous financial recovery, native offline, export/import, Lifecycle, and two-offer receipt/history assertions are retained.
-Only fixed diagnostic categories and counts leave public CI. Private source repositories run no Actions. No irreversible purge is exercised.
-Status: prepared; execution not yet confirmed.
+Дата: 07.12.2026. Внутренняя техническая запись, не разрешение публикации.
+
+## Зафиксированный кандидат
+
+- Site: Faust-S/market-ops.ru, release-candidate/marketops-0.4.2.
+- Site HEAD: d824fd618a3372c3f2689e7e0c268e370a14bc45.
+- Site TREE: c4350fa9754c907de822d03d30f867d9c363f024.
+- Проверочный контур: Faust-S/knowledge@97a0028a021e3b75ea7d099a9d4e674b3ba14529.
+- Запрос: 90c7e18eae8d7e0fe2e137c6f404619ec1f72656.
+- Прогон: https://github.com/Faust-S/knowledge/actions/runs/47880713045 (job 146844352298, attempt 1).
+- Результат: SUCCESS, D08_ENGINEERING_QUALIFICATION=PASS, D08_NATIVE_CABINET=PASS.
+- Исходники после испытаний и перед упаковкой: CLEAN.
+
+## Закреплённые оригинальные входы
+
+- Host T3 0.4.1: Faust-S/knowledge@d055952b2fb56371dcf36559187d2afb9b70db89, packages/t3-core.
+- Помощник: Faust-S/T3@c9d83058f0b84f150379038819f3db7c680ce537.
+- Поддержка Kernel: Faust-S/T2@49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7.
+- Kernel 0.3.6, Runtime Contract 1.3.0, WebLLM 0.2.87.
+- platform-inputs.zip: прогон 47304096596, артефакт iwxa-t3-041-stable-release-ready.
+- SHA-256 входного ZIP: 26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172.
+- Kernel artifact: iwxa-kernel-k036-security-20261204-qualified.1.
+- runtime.js SHA-256: 6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75.
+
+## Подтверждённые результаты
+
+- 1985/1985 накопительных, 43/43 адресных, 17/17 административного профиля, 121/121 восстановления, 29/29 предварительного рендеринга, 6/6 партнёрских испытаний. Часть групп входит в накопительную регрессию; не суммировать их как независимые тесты.
+- TypeScript, оригинальные Host, Kernel, помощник, входные архивы, сборка, SEO, внутренние ссылки, Apache-конфигурация и контроль ZIP: PASS.
+- Руководство: 69 страниц, 487 шагов, 179 уникальных изображений, 193 размещения, 534 ссылки; дополнительный браузерный маршрут 30/30, 0 отказов.
+- Три перехода к сохранённому финансовому расчёту: PASS.
+- Автономная установка, холодный перезапуск при отключённом сервере, чтение руководства, независимый импорт/экспорт .iwxa: PASS.
+- Lifecycle: перемещение в корзину, защита только для чтения, перезапуск, восстановление первоначальных прав, данных и истории: PASS. Purge и удаление отдельных объектов запрещены паспортом.
+- Первая и вторая услуги: независимый расчёт, перенос, подготовка сохранения, явное подтверждение, независимое чтение Kernel, сохранность ранее внесённых данных и отдельного расчёта: PASS. Три редакции восстановлены после холодного перезапуска.
+- Исправлены ложная блокировка сохранения при перестановке полей административного профиля после импорта и ранее запрещённые обратимые операции Lifecycle. Оригинальные компоненты и предметные схемы не менялись.
+
+## Выпускная контрольная сумма
+
+Единственный проверенный dist, ZIP: 1977 файлов, 23976052 байта.
+SHA-256: 576ae86f115c0356641cfd62deec697e426e0427487803eed6d13ba575f375ae.
+Архив и манифест проверены внутри изолированного CI. Временные выходы удалены штатной очисткой, D08_CLEANUP=PASS. Архив не опубликован, доступного для скачивания файла этот прогон не оставил.
+
+## Финальная сборка и передача
+
+Codex: только сборка и упаковка точного чистого site HEAD с оригинальными входами выше. Не обновлять зависимости, не изменять исходники, не запускать повторную инженерную регрессию или браузерную приёмку. Node 22.16.0, Python 3.12+. Входные каталоги и архив вне checkout; использовать существующие команды:
+
+```sh
+npm ci --no-audit --no-fund
+npm run check:t3:inputs -- <platform-inputs.zip>
+npm run prepare:t3:host -- <knowledge/packages/t3-core> <new-host-dir> <platform-inputs.zip> <T3-assistant-checkout>
+npm run prepare:t3:kernel -- <T2-checkout> <new-kernel-support-dir>
+npm run build -- <new-host-dir> <new-kernel-support-dir> <platform-inputs.zip>
+python scripts/package-hosting.py --platform t3 --expected-head d824fd618a3372c3f2689e7e0c268e370a14bc45
+```
+
+Вернуть HEAD, TREE, путь к ZIP и manifest, число файлов, размер, SHA-256 и результат контрольного чтения. Сравнить с зафиксированным архивом. При несовпадении не подменять контрольную сумму и не объявлять новый архив принятым; установить причину. Не загружать на хостинг, не менять main.
+
+## Границы
+
+ENGINEERING_QUALIFICATION=PASS. Проверялись реальные операции интерфейса и Kernel на локальной выпускной сборке в CI; не производственный origin. Инференс новой локальной модели, безвозвратное удаление и внешние операции с реальными заказами не входили в этот сценарий. Не утверждается независимая финальная приёмка, правовая гарантия, публикация либо наличие готового к скачиванию ZIP.
+FINAL_PACKAGING=NOT_RUN; PRODUCTION_DEPLOYMENT=NOT_RUN; PRODUCT_ACCEPTED=NOT_ASSIGNED.
