@@ -1,0 +1,551 @@
+name: D05 0.4.2 original Kernel history and norm guide crops
+on:
+  push:
+    branches:
+      - 'ci/once/d05-042-history-guide/*'
+    paths:
+      - '.github/ci-requests/d05-042-history-guide.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d05-042-history-guide
+  cancel-in-progress: false
+jobs:
+  platform:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate deliberate immutable request
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-history-guide --profile domain-0.4.2-history-guide --revision site=c4f3d0f032be0584c9966e45f8be5a75e4ab5028 --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/cehovod.ru
+          ref: c4f3d0f032be0584c9966e45f8be5a75e4ab5028
+          path: site
+          fetch-depth: 256
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          path: assistant
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: d055952b2fb56371dcf36559187d2afb9b70db89
+          path: one-core
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: iwxa-t3-041-stable-release-ready
+          run-id: 47304096596
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/d05-041-public
+      - name: Verify immutable sources and explicitly import the original platform
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 'c4f3d0f032be0584c9966e45f8be5a75e4ab5028'
+          test "$(git rev-parse 'HEAD^{tree}')" = 'fd0bf843c88a25c31ba0238bd0247bb6d2c4ddbc'
+          test "$(git hash-object package-lock.json)" = 'd3bb887280724c8bd9566e6cb4690e24b9b829c2'
+          test "$(git -C ../one-core rev-parse HEAD)" = 'd055952b2fb56371dcf36559187d2afb9b70db89'
+          test "$(git -C ../one-core rev-parse HEAD:packages/t3-core)" = '1c6172775013095b2b8c3a0197c48c029533c02a'
+          test "$(git -C ../assistant rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
+          (cd "$RUNNER_TEMP/d05-041-public" && sha256sum --check --status SHA256SUMS.txt)
+          echo '26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172  '"$RUNNER_TEMP/d05-041-public/platform-inputs.zip" | sha256sum --check --status
+          node scripts/t3-platform-inputs.mjs import "$RUNNER_TEMP/d05-041-public/platform-inputs.zip"
+          node --test scripts/t3-platform-release-pin.test.mjs scripts/lib/node-ssr-process.test.mjs scripts/build-default-t3.test.mjs >"$RUNNER_TEMP/d05-042-pretests.log" 2>&1 || { echo D05_042_PRETESTS_FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-pretests.log"
+          echo D05_042_PLATFORM_IMPORT_PASS
+      - name: Install the unchanged site lock and normalize the existing source
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund >"$RUNNER_TEMP/d05-042-install.log" 2>&1 || { echo D05_042_SITE_INSTALL_FAIL; exit 1; }
+          for pass in 1 2; do
+            git diff --name-only --diff-filter=AM -z 2a3f20c2bfb8e5448c5b12ff73094bf8f388486a HEAD -- '*.ts' '*.tsx' '*.mjs' | xargs -0 -r npx --no-install prettier --write >"$RUNNER_TEMP/d05-042-format.log" 2>&1 || { echo D05_042_FORMAT_FAIL; exit 1; }
+          done
+          npm run prepare:static >"$RUNNER_TEMP/d05-042-generate.log" 2>&1 || { echo D05_042_GENERATE_FAIL; exit 1; }
+          VITE_CEHOVOD_T3_BUILD=1 IWXA_CEHOVOD_HOST_ORIGIN=https://cehovod.ru node node_modules/vite/bin/vite.js build >"$RUNNER_TEMP/d05-042-router.log" 2>&1 || { echo D05_042_ROUTER_FAIL; exit 1; }
+          if ! npm run typecheck >"$RUNNER_TEMP/d05-042-types.log" 2>&1; then
+            echo D05_042_TYPECHECK_FAIL
+            grep -Eo 'TS[0-9]{4,6}' "$RUNNER_TEMP/d05-042-types.log" | sort | uniq -c | head -30 || true
+            exit 1
+          fi
+          npm run verify:t3-skills >"$RUNNER_TEMP/d05-042-skills.log" 2>&1 || { echo D05_042_SKILLS_FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-skills.log" || true
+          git diff --check
+          test "$(git hash-object package-lock.json)" = 'd3bb887280724c8bd9566e6cb4690e24b9b829c2'
+          git add -u
+          tree="$(git write-tree)"
+          echo "D05_042_NORMALIZED_TREE=$tree"
+          git -c user.name="D05 Qualification" -c user.email="d05-ci@example.invalid" commit --allow-empty --no-verify -m "Disposable normalized qualification source" >"$RUNNER_TEMP/d05-042-commit.log" 2>&1
+          test "$(git rev-parse 'HEAD^{tree}')" = "$tree"
+          git diff --exit-code --quiet
+          echo D05_042_SITE_SOURCE_PASS
+      - name: First-order source regressions
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/check-first-order-publication.mjs
+          node --check scripts/lib/production-approval-publication.mjs
+          node --check scripts/lib/production-execution-publication.mjs
+          node --check scripts/lib/user-guide-publication.mjs
+          node --check scripts/lib/preparation-guide-publication.mjs
+          node --check scripts/lib/decision-guide-publication.mjs
+          node --check scripts/lib/management-guide-publication.mjs
+          node --check scripts/lib/production-guide-publication.mjs
+          node --check scripts/lib/production-repeat-publication.mjs
+          node --check scripts/lib/data-guide-publication.mjs
+          node --check scripts/lib/shared-queue-guide-publication.mjs
+          node --check scripts/lib/household-guide-publication.mjs
+          node --check scripts/lib/history-guide-publication.mjs
+          node --import tsx --test scripts/lib/history-guide-publication.test.mjs >"$RUNNER_TEMP/d05-042-history-source.log" 2>&1 || { echo D05_042_HISTORY_SOURCE_FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+          node --test scripts/lib/production-execution-publication.test.mjs >"$RUNNER_TEMP/d05-042-date-control.log" 2>&1 || { echo D05_042_DATE_CONTROL_TEST_FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-date-control.log"
+          echo D05_042_DATE_CONTROL_TEST_PASS
+          node --test scripts/cehovod-theme.test.mjs > "$RUNNER_TEMP/d05-042-theme-tests.log" 2>&1 || { echo D05_042_THEME_TEST_FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-theme-tests.log"
+          node --input-type=module <<'JS'
+          import { readFileSync } from "node:fs";
+          const pkg=JSON.parse(readFileSync("package.json","utf8"));
+          if(pkg.scripts["build:hosting"]!=="npm run build && npm run verify:product:t3 -- --production") throw Error("D05_042_HOSTING_COMMAND_CHANGED");
+          if(pkg.scripts.build.includes("legal")) throw Error("D05_042_LEGAL_BUILD_DEPENDENCY");
+          console.log("D05_042_BUILD_UNOBSTRUCTED_SOURCE_PASS");
+          JS
+          npm run verify:legal:publication >"$RUNNER_TEMP/d05-042-legal-info.log" 2>&1 || { echo D05_042_LEGAL_REPORT_BLOCKS_BUILD; exit 1; }
+          echo D05_042_LEGAL_REPORT_INFORMATIONAL_PASS
+          node --test scripts/lib/first-order-navigation.test.mjs > "$RUNNER_TEMP/d05-042-p0-navigation-tests.log" 2>&1 || { echo D05_P0_NAVIGATION_TEST_FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-p0-navigation-tests.log"
+          node --test scripts/lib/first-order-receipt.test.mjs > "$RUNNER_TEMP/d05-042-p0-receipt-tests.log" 2>&1 || { echo D05_P0_RECEIPT_TEST_FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-p0-receipt-tests.log"
+          report="$RUNNER_TEMP/d05-042-p0-tests.json"
+          code=0
+          npx --no-install vitest run src/host/workspace-overview.test.ts src/host/create-personal-workspace.test.ts src/host/CehovodHostApp.ui-regression.test.ts src/host/draft-kernel-handoff.test.ts src/lib/order-route-presentation.test.ts src/data/legal-content.test.ts src/data/legal-identity.test.ts src/lib/shop-capacity.test.ts src/host/CehovodCapacityPanel.regression.test.ts src/host/closed-order-repeat.test.ts src/data/user-guides.test.ts src/site-routes.test.ts src/data/materials.test.ts src/static-checks-contract.test.ts --reporter=json --outputFile="$report" >"$RUNNER_TEMP/d05-042-p0-tests.log" 2>&1 || code=$?
+          REPORT="$report" node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const r=JSON.parse(fs.readFileSync(process.env.REPORT,"utf8"));
+          console.log("D05_P0_SOURCE_COUNTS",JSON.stringify({total:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
+          for(const [fileIndex,file] of (r.testResults??[]).entries()){
+            const failed=(file.assertionResults??[]).map((test,index)=>test.status==="failed"?index+1:null).filter(Boolean);
+            if(failed.length)console.log("D05_P0_SOURCE_FAILED_POSITIONS",JSON.stringify({fileIndex:fileIndex+1,file:((file.name??"").split("/").pop()??"").replace(/[^A-Za-z0-9._-]/g,""),tests:failed}));
+          }
+          JS
+          test "$code" = 0
+          echo D05_P0_SOURCE_PASS
+      - name: Prepare the one original Host and retain exact inputs
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/d05-042-host.log"
+          code=0
+          (rm -rf dist .native-build && npm run prepare:t3-host -- "$GITHUB_WORKSPACE/one-core/packages/t3-core" "$RUNNER_TEMP/d05-042-host" "$RUNNER_TEMP/d05-041-public/platform-inputs.zip" "$GITHUB_WORKSPACE/assistant" https://cehovod.ru && npm run retain:t3-inputs -- "$RUNNER_TEMP/d05-042-host" "$RUNNER_TEMP/d05-041-public/platform-inputs.zip") >"$log" 2>&1 || code=$?
+          grep -E '^CEHOVOD_T3_HOST_PHASE_[A-Z0-9_]+$|^\{"status":"CEHOVOD_T3_(HOST_SOURCE_BUILT|LOCAL_INPUTS_RETAINED)"' "$log" | tail -35 || true
+          if [ "$code" -ne 0 ]; then
+            grep -Eo 'CEHOVOD_[A-Z0-9_]{3,120}|IWXA_[A-Z0-9_]{3,120}|TS[0-9]{4,6}|ERR_[A-Z0-9_]+' "$log" | sort -u | head -40 || true
+            echo D05_042_HOST_FAIL
+            exit "$code"
+          fi
+          git diff --exit-code --quiet
+          echo D05_042_HOST_PASS
+      - name: Build and verify the single production dist without external network
+        id: publication_dist
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/d05-042-dist.log"
+          code=0
+          sudo unshare --net -- bash -ceu '
+            ip link set lo up
+            test "$(ip -o link show | wc -l)" -eq 1
+            test -z "$(ip route show default)"
+            test -z "$(ip -6 route show default)"
+            echo D05_BUILD_NETWORK_LOOPBACK_ONLY=PASS
+            exec runuser -u "$1" -- env -i HOME="$2" PATH="$3" TMPDIR="$4" USER="$1" LOGNAME="$1" PUPPETEER_EXECUTABLE_PATH="$5" PUPPETEER_SKIP_DOWNLOAD=true npm_config_offline=true CI=true bash -ceu "npm run build:hosting"
+          ' bash "$(id -un)" "$HOME" "$PATH" "$RUNNER_TEMP" "$PUPPETEER_EXECUTABLE_PATH" >"$log" 2>&1 || code=$?
+          grep -Fx 'D05_BUILD_NETWORK_LOOPBACK_ONLY=PASS' "$log" || true
+          grep -E '^\{"files":[0-9]+,' "$log" | grep -E 'LOCAL_T3_DIST_BUILT_NOT_PRODUCT_ACCEPTED|CEHOVOD_T3_DIST_VERIFIED_NOT_PRODUCT_ACCEPTED' | tail -5 || true
+          if [ "$code" -ne 0 ]; then
+            grep -Eo 'CEHOVOD_[A-Z0-9_]{3,120}|IWXA_[A-Z0-9_]{3,120}|TS[0-9]{4,6}|ERR_[A-Z0-9_]+' "$log" | sort -u | head -40 || true
+            echo D05_042_DIST_FAIL
+            exit "$code"
+          fi
+          git diff --exit-code --quiet
+          node --input-type=module <<'JS'
+          import { readFileSync } from "node:fs";
+          const terms=readFileSync("dist/terms/index.html","utf8");
+          const privacy=readFileSync("dist/privacy/index.html","utf8");
+          const home=readFileSync("dist/index.html","utf8");
+          const host=readFileSync("dist/workspace/index.html","utf8");
+          const termsIds=["owner","purpose","use","documents","ai","rights","liability","claims","changes"];
+          const privacyIds=["operator","technical","requests","recipients","scope","storage","cookies","workspace","modes","connections","rights","security","input","compute","session","telemetry","excluded","export","clear","external","future"];
+          const hasIds=(html,ids)=>ids.every(id=>html.includes('id="'+id+'"'));
+          if(!hasIds(terms,termsIds)||!hasIds(privacy,privacyIds)||!privacy.includes("Открыть моё производство"))throw Error("D05_042_LEGAL_PAGES_INCOMPLETE");
+          if([terms,privacy].some(html=>/Редакция для утверждения владельцем|Публикационный допуск не получен|Требуется подтверждение владельца/.test(html)))throw Error("D05_042_UNNECESSARY_LEGAL_NOTICE");
+          if(![home,host].every(html=>/href="\/terms\/?"/.test(html)&&/href="\/privacy\/?"/.test(html)))throw Error("D05_042_LEGAL_FOOTER_LINKS");
+          console.log("D05_042_LEGAL_PAGES_AND_LEGACY_ROUTES_PASS");
+          JS
+          echo D05_042_DIST_PASS
+      - name: Original Kernel modeled history and live norm review guide screenshots
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/d05-042-history-guide-browser.log"
+          code=0
+          sudo unshare --net -- bash -ceu '
+            ip link set lo up
+            test "$(ip -o link show | wc -l)" -eq 1
+            test -z "$(ip route show default)"
+            test -z "$(ip -6 route show default)"
+            exec runuser -u "$1" -- env -i HOME="$2" PATH="$3" TMPDIR="$4" USER="$1" LOGNAME="$1" PUPPETEER_EXECUTABLE_PATH="$5" CI=true D05_PUBLICATION_ONLY=guide-history-sample node --import tsx scripts/check-first-order-publication.mjs
+          ' bash "$(id -un)" "$HOME" "$PATH" "$RUNNER_TEMP" "$PUPPETEER_EXECUTABLE_PATH" >"$log" 2>&1 || code=$?
+          grep -E '^D05_P0_[A-Z0-9_]+(=([A-Z0-9_]+))?$' "$log" || true
+          grep -E '^D05_P0_FAILURE \{"phase":"[A-Z0-9_]+","kind":"[A-Za-z0-9_]+","location":(null|"[0-9]+:[0-9]+")\}$' "$log" || true
+          grep -E '^D05_GUIDE_CROP_BOUNDS (history-(group|metrics|cost-chart)|contractor-risk-history|norm-(review|distribution|proposal|proposal-form|confirm|repeat-comparison)) [0-9]+ [0-9]+$' "$log" || true
+          emit_group() {
+            local marker="$1" keys="$2"
+            if grep -Fxq "$marker" "$log"; then
+              grep -E "^D05_GUIDE_IMAGE_META ($keys) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART ($keys) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$" "$log"
+            fi
+          }
+          emit_group D05_P0_HISTORY_GUIDE_HISTORY_SCREENSHOTS_PASS 'history-(group|metrics|cost-chart)'
+          emit_group D05_P0_HISTORY_GUIDE_CONTRACTOR_SCREENSHOTS_PASS 'contractor-risk-history'
+          emit_group D05_P0_HISTORY_GUIDE_NORM_SCREENSHOTS_PASS 'norm-(review|distribution|proposal|proposal-form|confirm|repeat-comparison)'
+          test "$code" -eq 0
+          for marker in MODEL_KERNEL_READBACK MODEL_COLD HISTORY_SCREENSHOTS CONTRACTOR_SCREENSHOTS NORM_SOURCE_UNCHANGED NORM_SCREENSHOTS APPROVED_COLD; do
+            grep -Fxq "D05_P0_HISTORY_GUIDE_${marker}_PASS" "$log"
+          done
+          echo D05_042_HISTORY_GUIDE_QUALIFICATION_PASS
+      - name: Full production module regression on the same source
+        if: ${{ always() && steps.publication_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/d05-042-full-regression.json"
+          code=0
+          npm test -- --reporter=json --outputFile="$report" >"$RUNNER_TEMP/d05-042-full-regression.log" 2>&1 || code=$?
+          if [ ! -f "$report" ]; then
+            echo D05_042_FULL_REGRESSION_REPORT_MISSING
+            exit 1
+          fi
+          REPORT="$report" node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const r=JSON.parse(fs.readFileSync(process.env.REPORT,"utf8"));
+          console.log("D05_042_FULL_REGRESSION_COUNTS",JSON.stringify({total:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
+          for(const [fileIndex,file] of (r.testResults??[]).entries()){
+            const failed=(file.assertionResults??[]).map((test,index)=>test.status==="failed"?index+1:null).filter(Boolean);
+            if(failed.length)console.log("D05_042_FULL_FAILED_POSITIONS",JSON.stringify({fileIndex:fileIndex+1,file:((file.name??"").split("/").pop()??"").replace(/[^A-Za-z0-9._-]/g,""),tests:failed}));
+          }
+          if(!Number.isSafeInteger(r.numTotalTests)||r.numTotalTests<=0||r.numFailedTests!==0||r.numPassedTests+r.numPendingTests!==r.numTotalTests) process.exit(1);
+          JS
+          test "$code" = 0
+          git diff --exit-code --quiet
+          echo D05_042_FULL_REGRESSION_PASS
+      - name: Destroy all private data and logs
+        if: always()
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP"/d05-042-* "$RUNNER_TEMP/d05-041-public"
+ "$RUNNER_TEMP/d05-042-history-source.log"
+          echo D05_042_HISTORY_SOURCE_PASS
+          node --test scripts/lib/production-execution-publication.test.mjs >"$RUNNER_TEMP/d05-042-date-control.log" 2>&1 || { echo D05_042_DATE_CONTROL_TEST_FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-date-control.log"
+          echo D05_042_DATE_CONTROL_TEST_PASS
+          node --test scripts/cehovod-theme.test.mjs > "$RUNNER_TEMP/d05-042-theme-tests.log" 2>&1 || { echo D05_042_THEME_TEST_FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-theme-tests.log"
+          node --input-type=module <<'JS'
+          import { readFileSync } from "node:fs";
+          const pkg=JSON.parse(readFileSync("package.json","utf8"));
+          if(pkg.scripts["build:hosting"]!=="npm run build && npm run verify:product:t3 -- --production") throw Error("D05_042_HOSTING_COMMAND_CHANGED");
+          if(pkg.scripts.build.includes("legal")) throw Error("D05_042_LEGAL_BUILD_DEPENDENCY");
+          console.log("D05_042_BUILD_UNOBSTRUCTED_SOURCE_PASS");
+          JS
+          npm run verify:legal:publication >"$RUNNER_TEMP/d05-042-legal-info.log" 2>&1 || { echo D05_042_LEGAL_REPORT_BLOCKS_BUILD; exit 1; }
+          echo D05_042_LEGAL_REPORT_INFORMATIONAL_PASS
+          node --test scripts/lib/first-order-navigation.test.mjs > "$RUNNER_TEMP/d05-042-p0-navigation-tests.log" 2>&1 || { echo D05_P0_NAVIGATION_TEST_FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-p0-navigation-tests.log"
+          node --test scripts/lib/first-order-receipt.test.mjs > "$RUNNER_TEMP/d05-042-p0-receipt-tests.log" 2>&1 || { echo D05_P0_RECEIPT_TEST_FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-p0-receipt-tests.log"
+          report="$RUNNER_TEMP/d05-042-p0-tests.json"
+          code=0
+          npx --no-install vitest run src/host/workspace-overview.test.ts src/host/create-personal-workspace.test.ts src/host/CehovodHostApp.ui-regression.test.ts src/host/draft-kernel-handoff.test.ts src/lib/order-route-presentation.test.ts src/data/legal-content.test.ts src/data/legal-identity.test.ts src/lib/shop-capacity.test.ts src/host/CehovodCapacityPanel.regression.test.ts src/host/closed-order-repeat.test.ts src/data/user-guides.test.ts src/site-routes.test.ts src/data/materials.test.ts src/static-checks-contract.test.ts --reporter=json --outputFile="$report" >"$RUNNER_TEMP/d05-042-p0-tests.log" 2>&1 || code=$?
+          REPORT="$report" node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const r=JSON.parse(fs.readFileSync(process.env.REPORT,"utf8"));
+          console.log("D05_P0_SOURCE_COUNTS",JSON.stringify({total:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
+          for(const [fileIndex,file] of (r.testResults??[]).entries()){
+            const failed=(file.assertionResults??[]).map((test,index)=>test.status==="failed"?index+1:null).filter(Boolean);
+            if(failed.length)console.log("D05_P0_SOURCE_FAILED_POSITIONS",JSON.stringify({fileIndex:fileIndex+1,file:((file.name??"").split("/").pop()??"").replace(/[^A-Za-z0-9._-]/g,""),tests:failed}));
+          }
+          JS
+          test "$code" = 0
+          echo D05_P0_SOURCE_PASS
+      - name: Prepare the one original Host and retain exact inputs
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/d05-042-host.log"
+          code=0
+          (rm -rf dist .native-build && npm run prepare:t3-host -- "$GITHUB_WORKSPACE/one-core/packages/t3-core" "$RUNNER_TEMP/d05-042-host" "$RUNNER_TEMP/d05-041-public/platform-inputs.zip" "$GITHUB_WORKSPACE/assistant" https://cehovod.ru && npm run retain:t3-inputs -- "$RUNNER_TEMP/d05-042-host" "$RUNNER_TEMP/d05-041-public/platform-inputs.zip") >"$log" 2>&1 || code=$?
+          grep -E '^CEHOVOD_T3_HOST_PHASE_[A-Z0-9_]+$|^\{"status":"CEHOVOD_T3_(HOST_SOURCE_BUILT|LOCAL_INPUTS_RETAINED)"' "$log" | tail -35 || true
+          if [ "$code" -ne 0 ]; then
+            grep -Eo 'CEHOVOD_[A-Z0-9_]{3,120}|IWXA_[A-Z0-9_]{3,120}|TS[0-9]{4,6}|ERR_[A-Z0-9_]+' "$log" | sort -u | head -40 || true
+            echo D05_042_HOST_FAIL
+            exit "$code"
+          fi
+          git diff --exit-code --quiet
+          echo D05_042_HOST_PASS
+      - name: Build and verify the single production dist without external network
+        id: publication_dist
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/d05-042-dist.log"
+          code=0
+          sudo unshare --net -- bash -ceu '
+            ip link set lo up
+            test "$(ip -o link show | wc -l)" -eq 1
+            test -z "$(ip route show default)"
+            test -z "$(ip -6 route show default)"
+            echo D05_BUILD_NETWORK_LOOPBACK_ONLY=PASS
+            exec runuser -u "$1" -- env -i HOME="$2" PATH="$3" TMPDIR="$4" USER="$1" LOGNAME="$1" PUPPETEER_EXECUTABLE_PATH="$5" PUPPETEER_SKIP_DOWNLOAD=true npm_config_offline=true CI=true bash -ceu "npm run build:hosting"
+          ' bash "$(id -un)" "$HOME" "$PATH" "$RUNNER_TEMP" "$PUPPETEER_EXECUTABLE_PATH" >"$log" 2>&1 || code=$?
+          grep -Fx 'D05_BUILD_NETWORK_LOOPBACK_ONLY=PASS' "$log" || true
+          grep -E '^\{"files":[0-9]+,' "$log" | grep -E 'LOCAL_T3_DIST_BUILT_NOT_PRODUCT_ACCEPTED|CEHOVOD_T3_DIST_VERIFIED_NOT_PRODUCT_ACCEPTED' | tail -5 || true
+          if [ "$code" -ne 0 ]; then
+            grep -Eo 'CEHOVOD_[A-Z0-9_]{3,120}|IWXA_[A-Z0-9_]{3,120}|TS[0-9]{4,6}|ERR_[A-Z0-9_]+' "$log" | sort -u | head -40 || true
+            echo D05_042_DIST_FAIL
+            exit "$code"
+          fi
+          git diff --exit-code --quiet
+          node --input-type=module <<'JS'
+          import { readFileSync } from "node:fs";
+          const terms=readFileSync("dist/terms/index.html","utf8");
+          const privacy=readFileSync("dist/privacy/index.html","utf8");
+          const home=readFileSync("dist/index.html","utf8");
+          const host=readFileSync("dist/workspace/index.html","utf8");
+          const termsIds=["owner","purpose","use","documents","ai","rights","liability","claims","changes"];
+          const privacyIds=["operator","technical","requests","recipients","scope","storage","cookies","workspace","modes","connections","rights","security","input","compute","session","telemetry","excluded","export","clear","external","future"];
+          const hasIds=(html,ids)=>ids.every(id=>html.includes('id="'+id+'"'));
+          if(!hasIds(terms,termsIds)||!hasIds(privacy,privacyIds)||!privacy.includes("Открыть моё производство"))throw Error("D05_042_LEGAL_PAGES_INCOMPLETE");
+          if([terms,privacy].some(html=>/Редакция для утверждения владельцем|Публикационный допуск не получен|Требуется подтверждение владельца/.test(html)))throw Error("D05_042_UNNECESSARY_LEGAL_NOTICE");
+          if(![home,host].every(html=>/href="\/terms\/?"/.test(html)&&/href="\/privacy\/?"/.test(html)))throw Error("D05_042_LEGAL_FOOTER_LINKS");
+          console.log("D05_042_LEGAL_PAGES_AND_LEGACY_ROUTES_PASS");
+          JS
+          echo D05_042_DIST_PASS
+      - name: Cropped guide screenshots and production execution
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          failed=0
+          for mode in guide-render; do
+          log="$RUNNER_TEMP/d05-042-p0-browser-$mode.log"
+          code=0
+          sudo unshare --net -- bash -ceu '
+            ip link set lo up
+            test "$(ip -o link show | wc -l)" -eq 1
+            test -z "$(ip route show default)"
+            test -z "$(ip -6 route show default)"
+            exec runuser -u "$1" -- env -i HOME="$2" PATH="$3" TMPDIR="$4" USER="$1" LOGNAME="$1" PUPPETEER_EXECUTABLE_PATH="$5" CI=true D05_PUBLICATION_ONLY="$6" D05_PUBLICATION_CONTINUITY=1 D05_PUBLICATION_THEME=1 node scripts/check-first-order-publication.mjs
+          ' bash "$(id -un)" "$HOME" "$PATH" "$RUNNER_TEMP" "$PUPPETEER_EXECUTABLE_PATH" "$mode" >"$log" 2>&1 || code=$?
+          grep -E '^D05_P0_[A-Z0-9_]+(=([A-Z0-9_]+))?$' "$log" || true
+          grep -E '^D05_P0_NAVIGATION \{"phase":"[A-Z0-9_]+","status":(null|[0-9]{3}),"documentMatches":(true|false),"responseMatches":(true|false),"sameDocument":(true|false),"documentReady":(true|false),"revalidated":(true|false),"accepted":(true|false)\}$' "$log" || true
+          grep -E '^D05_P0_RECEIPT_DIAGNOSTIC \{"mode":"(DIRECT|CATALOG)","receiptParsed":(true|false),"matchedEvents":[0-9]+,"exactReceipt":(true|false)\}$' "$log" || true
+          grep -E '^D05_P0_FAILURE \{"phase":"[A-Z0-9_]+","kind":"[A-Za-z0-9_]+","location":(null|"[0-9]+:[0-9]+")\}$' "$log" || true
+          if [ "$mode" = guide ]; then
+            if grep -qx 'D05_P0_GUIDE_SCREENSHOTS_PASS' "$log"; then
+              grep -E '^D05_GUIDE_IMAGE_META first-work-(start|basis|fields|result|save|project|reopen) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART first-work-(start|basis|fields|result|save|project|reopen) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+            fi
+            if grep -qx 'D05_P0_PROJECTS_GUIDE_SCREENSHOTS_PASS' "$log"; then
+              grep -E '^D05_GUIDE_IMAGE_META projects-(current|empty|second|switch|scope|portfolio) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART projects-(current|empty|second|switch|scope|portfolio) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+            fi
+          fi
+          if [ "$mode" = guide-basis ] && grep -qx 'D05_P0_BASIS_GUIDE_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META basis-(select|client|stock|internal|program|development|experiment|confirm|cost|filter) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART basis-(select|client|stock|internal|program|development|experiment|confirm|cost|filter) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-navigation ] && grep -qx 'D05_P0_NAVIGATION_GUIDE_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META nav-(header|materials|mobile-menu|tools|preparation|execution|mobile-step|desks) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART nav-(header|materials|mobile-menu|tools|preparation|execution|mobile-step|desks) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-request ] && grep -qx 'D05_P0_REQUEST_GUIDE_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META request-(fields|date-invalid|date-manual|outcome|characteristics|tolerances|unknown|documents) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART request-(fields|date-invalid|date-manual|outcome|characteristics|tolerances|unknown|documents) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-prep-product ] && grep -qx 'D05_P0_PREPARATION_PRODUCT_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META (product-(identity|version|quantity-change|material-change|confirmed)|passport-(identity|characteristics)) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART (product-(identity|version|quantity-change|material-change|confirmed)|passport-(identity|characteristics)) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-prep-materials ] && grep -qx 'D05_P0_PREPARATION_MATERIALS_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META (bom-(batch|steel|fastener|supply|prepared)|need-(input|steel|totals|fastener|unknown-price|transfer)) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART (bom-(batch|steel|fastener|supply|prepared)|need-(input|steel|totals|fastener|unknown-price|transfer)) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-prep-route ] && grep -qx 'D05_P0_PREPARATION_ROUTE_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META (route-(cut|bend|resources|predecessor|details|prepared)|lead-(calendar|result|slack|critical)) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART (route-(cut|bend|resources|predecessor|details|prepared)|lead-(calendar|result|slack|critical)) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-buy ] && grep -qx 'D05_P0_DECISION_GUIDE_BUY_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META (buy-(common|internal|contractor|summary|decision)) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART (buy-(common|internal|contractor|summary|decision)) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-contract ] && grep -qx 'D05_P0_DECISION_GUIDE_CONTRACT_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META (contract-(mode|fields|requirements|status)) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART (contract-(mode|fields|requirements|status)) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-approval ] && grep -qx 'D05_P0_DECISION_GUIDE_APPROVAL_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META (contract-quality-export|cost-(common|transfer|labor|overhead|total|price)|qc-(common|route|bounds|method|summary|save)|link-(restore|material|route|lead|cost)|ready-(overview|transition|approved|plan)) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART (contract-quality-export|cost-(common|transfer|labor|overhead|total|price)|qc-(common|route|bounds|method|summary|save)|link-(restore|material|route|lead|cost)|ready-(overview|transition|approved|plan)) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-management-overview ] && grep -qx 'D05_P0_MANAGEMENT_OVERVIEW_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META (overview-(scope|counts|filters|row|next)|capacity-(resources|start|hours|day|list)) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART (overview-(scope|counts|filters|row|next)|capacity-(resources|start|hours|day|list)) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-management-calendar ] && grep -qx 'D05_P0_MANAGEMENT_CALENDAR_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META calendar-(week|exception|individual|resource-date|clock|clock-end) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART calendar-(week|exception|individual|resource-date|clock|clock-end) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-management-repair ] && grep -qx 'D05_P0_MANAGEMENT_REPAIR_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META repair-(baseline|input|impact|calendar|replan) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART repair-(baseline|input|impact|calendar|replan) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-materials ] && grep -qx 'D05_P0_PRODUCTION_GUIDE_MATERIALS_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META materials-(desk|work|lines|source|procurement) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART materials-(desk|work|lines|source|procurement) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-release ] && grep -qx 'D05_P0_PRODUCTION_GUIDE_RELEASE_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META release-(approved|plan|execution|quality|confirm|started) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART release-(approved|plan|execution|quality|confirm|started) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-batches ] && grep -qx 'D05_P0_PRODUCTION_GUIDE_BATCHES_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META batch-(form|first|saved|remaining|full|fact-select) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART batch-(form|first|saved|remaining|full|fact-select) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-execution ] && grep -qx 'D05_P0_EXECUTION_GUIDE_OPERATIONS_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META operation-(desk|open|prepare|running|completed|accepted) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART operation-(desk|open|prepare|running|completed|accepted) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-execution ] && grep -qx 'D05_P0_EXECUTION_GUIDE_LABOR_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META labor-(form|duration|total|saved|dates) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART labor-(form|duration|total|saved|dates) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-execution ] && grep -qx 'D05_P0_EXECUTION_GUIDE_COOPERATION_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META cooperation-(desk|transfer|transfer-saved|return|return-saved|cost) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART cooperation-(desk|transfer|transfer-saved|return|return-saved|cost) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-execution ] && grep -qx 'D05_P0_EXECUTION_GUIDE_ACTUALS_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META actuals-(section|quantity|quantity-save|costs|cost-source|cost-saved) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART actuals-(section|quantity|quantity-save|costs|cost-source|cost-saved) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-execution ] && grep -qx 'D05_P0_EXECUTION_GUIDE_QUALITY_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META quality-(desk|incoming|operation|false-pass|failed|final-point|records) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART quality-(desk|incoming|operation|false-pass|failed|final-point|records) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-execution ] && grep -qx 'D05_P0_EXECUTION_GUIDE_DEFECTS_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META defect-(control-source|description|quantity|decision|saved) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART defect-(control-source|description|quantity|decision|saved) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-execution ] && grep -qx 'D05_P0_EXECUTION_GUIDE_REWORK_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META rework-(return|action|restarted|report|recheck|resolved|successor) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART rework-(return|action|restarted|report|recheck|resolved|successor) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-execution ] && grep -qx 'D05_P0_EXECUTION_GUIDE_ACCEPTANCE_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META acceptance-(preconditions|phase|points|summary|saved) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART acceptance-(preconditions|phase|points|summary|saved) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-execution ] && grep -qx 'D05_P0_EXECUTION_GUIDE_PLANFACT_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META planfact-(preliminary|unknown|confirm|final-action|final-cost|final-rows) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART planfact-(preliminary|unknown|confirm|final-action|final-cost|final-rows) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-execution ] && grep -qx 'D05_P0_EXECUTION_GUIDE_CLOSURE_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META closure-(blockers|complete-action|completed|result|closed) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART closure-(blockers|complete-action|completed|result|closed) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          grep -E '^D05_P0_EXECUTION_GUIDE_(OPERATIONS|LABOR|COOPERATION|ACTUALS|QUALITY|DEFECTS|REWORK|ACCEPTANCE|PLANFACT|CLOSURE)_IMAGE_FAIL [a-z-]{1,40}$|^D05_P0_EXECUTION_GUIDE_DESK_(EXECUTION|COOPERATION|QUALITY)_FAIL$' "$log" || true
+          if [ "$mode" = guide-execution ] && grep -qx 'D05_P0_DEVELOPMENT_GUIDE_REPEAT_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META repeat-(closed-source|closed-action|new-request|new-quantity|destination|new-saved|source-retained) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART repeat-(closed-source|closed-action|new-request|new-quantity|destination|new-saved|source-retained) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-execution ] && grep -qx 'D05_P0_DEVELOPMENT_GUIDE_HISTORY_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META history-(coverage|order|individual-cost) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART history-(coverage|order|individual-cost) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-execution ] && grep -qx 'D05_P0_DEVELOPMENT_GUIDE_ECONOMICS_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META economics-(overview|cost-origins|realization) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART economics-(overview|cost-origins|realization) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          grep -E '^D05_P0_DEVELOPMENT_GUIDE_(REPEAT|HISTORY|ECONOMICS)_IMAGE_FAIL [a-z-]{1,40}$' "$log" || true
+          if [ "$mode" = guide-retention ] && grep -qx 'D05_P0_DATA_GUIDE_RETENTION_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META retention-(card|pending|save|saved|preview|restore|retire) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART retention-(card|pending|save|saved|preview|restore|retire) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-exchange ] && grep -qx 'D05_P0_DATA_GUIDE_BACKUP_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META backup-(entry|scope|preview|artifact|receipt|import|restored) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART backup-(entry|scope|preview|artifact|receipt|import|restored) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-exchange ] && grep -qx 'D05_P0_DATA_GUIDE_TRANSFER_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META transfer-(source|package|target|receipt|work|project) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART transfer-(source|package|target|receipt|work|project) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-theme ] && grep -qx 'D05_P0_DATA_GUIDE_THEME_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META settings-(theme-button|dark|light) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART settings-(theme-button|dark|light) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-exchange ] && grep -qx 'D05_P0_DATA_GUIDE_SUPPORT_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META settings-(work-scope|save-status|backup) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART settings-(work-scope|save-status|backup) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          grep -E '^D05_P0_GUIDE_RENDER_COUNT [a-z0-9-]+ (1440|390) [0-9]+ [0-9]+$' "$log" || true
+          if [ "$mode" = guide-management-cooperation ] && grep -qx 'D05_P0_MANAGEMENT_COOPERATION_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META contractor-risk-(filters|dates|window) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART contractor-risk-(filters|dates|window) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-management-program ] && grep -qx 'D05_P0_MANAGEMENT_PROGRAM_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META program-(candidate|economics|retain|materials|purchase|result) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART program-(candidate|economics|retain|materials|purchase|result) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-management-gap ] && grep -qx 'D05_P0_MANAGEMENT_GAP_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META gap-(free|mode|compare|candidate|admission) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART gap-(free|mode|compare|candidate|admission) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-transfer-machine ] && grep -qx 'D05_P0_TRANSFER_MACHINE_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META transfer-(operation|machine|confirm|impact|list) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART transfer-(operation|machine|confirm|impact|list) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-management-cash ] && grep -qx 'D05_P0_MANAGEMENT_CASH_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META cash-(opening|order|payment|common|funding) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART cash-(opening|order|payment|common|funding) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-management-revision ] && grep -qx 'D05_P0_MANAGEMENT_REVISION_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META revision-(current|recalculate|summary|operation|confirm) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART revision-(current|recalculate|summary|operation|confirm) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-shared-queue ] && grep -qx 'D05_P0_SHARED_QUEUE_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META queue-(scope|shared|hours|priority|delta) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART queue-(scope|shared|hours|priority|delta) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          if [ "$mode" = guide-household ] && grep -qx 'D05_P0_HOUSEHOLD_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META economics-(allocation|allocation-totals|fulfillment-form|fulfillment-preview|fulfillment-totals) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART economics-(allocation|allocation-totals|fulfillment-form|fulfillment-preview|fulfillment-totals) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          grep -E '^D05_P0_DATA_GUIDE_(RETENTION|BACKUP|TRANSFER|THEME|SUPPORT)_IMAGE_FAIL [a-z-]{1,40}$' "$log" || true
+          grep -E '^D05_GUIDE_CROP_BOUNDS (product|passport|bom|need|route|lead|buy|contract|cost|qc|link|ready|overview|capacity|calendar|repair|materials|release|batch|operation|labor|cooperation|actuals|quality|defect|rework|acceptance|planfact|closure|repeat|history|economics|retention|backup|transfer|settings|queue|gap|program)-[a-z-]{1,32} [0-9]{1,5} [0-9]{1,5}$' "$log" || true
+          if [ "$code" -ne 0 ]; then
+            grep -Eo 'CEHOVOD_[A-Z0-9_]{3,120}|IWXA_[A-Z0-9_]{3,120}|ERR_[A-Z0-9_]+|TimeoutError|AssertionError|TypeError|PUBLICATION_[A-Z_]+|FRESH_[A-Z_]+|SAVED_[A-Z_]+|COLD_[A-Z_]+' "$log" | sort -u | head -40 || true
+            echo "D05_042_WITNESS_$mode=FAIL"
+            failed=1
+          else
+            echo "D05_042_WITNESS_$mode=PASS"
+          fi
+          done
+          test "$failed" = 0
+      - name: Full production module regression on the same source
+        if: ${{ always() && steps.publication_dist.outcome == 'success' }}
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/d05-042-full-regression.json"
+          code=0
+          npm test -- --reporter=json --outputFile="$report" >"$RUNNER_TEMP/d05-042-full-regression.log" 2>&1 || code=$?
+          if [ ! -f "$report" ]; then
+            echo D05_042_FULL_REGRESSION_REPORT_MISSING
+            exit 1
+          fi
+          REPORT="$report" node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const r=JSON.parse(fs.readFileSync(process.env.REPORT,"utf8"));
+          console.log("D05_042_FULL_REGRESSION_COUNTS",JSON.stringify({total:r.numTotalTests,passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests}));
+          for(const [fileIndex,file] of (r.testResults??[]).entries()){
+            const failed=(file.assertionResults??[]).map((test,index)=>test.status==="failed"?index+1:null).filter(Boolean);
+            if(failed.length)console.log("D05_042_FULL_FAILED_POSITIONS",JSON.stringify({fileIndex:fileIndex+1,file:((file.name??"").split("/").pop()??"").replace(/[^A-Za-z0-9._-]/g,""),tests:failed}));
+          }
+          if(!Number.isSafeInteger(r.numTotalTests)||r.numTotalTests<=0||r.numFailedTests!==0||r.numPassedTests+r.numPendingTests!==r.numTotalTests) process.exit(1);
+          JS
+          test "$code" = 0
+          git diff --exit-code --quiet
+          echo D05_042_FULL_REGRESSION_PASS
+      - name: Destroy all private data and logs
+        if: always()
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP"/d05-042-* "$RUNNER_TEMP/d05-041-public"
