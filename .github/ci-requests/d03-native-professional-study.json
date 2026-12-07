@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-study",
+  "prepared_sha": "b4db45248a1563598407d594a1a1c8a1f142d8c4",
+  "profile": "internal-diag32-study",
+  "revisions": {
+    "subject": "93b2548f9a81a0d0800628995d646dfa4120562f",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  }
+}
