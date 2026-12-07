@@ -29,7 +29,7 @@ jobs:
     env:
       GUIDE_GROUP: ${{ matrix.group.guides }}
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 47f3f300f1a2a03f85a30a538b4e94d511b0a3ec
+      SITE_PIN: 84df1f8bbfe83e818897c509278b0273a796c883
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -39,12 +39,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guides-viewport-cold-recipient-keycheck-2026-12-07 --revision site=47f3f300f1a2a03f85a30a538b4e94d511b0a3ec --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guides-cold-title-portable-diagnostics-recheck-2026-12-07 --revision site=84df1f8bbfe83e818897c509278b0273a796c883 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 47f3f300f1a2a03f85a30a538b4e94d511b0a3ec
+          ref: 84df1f8bbfe83e818897c509278b0273a796c883
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -54,7 +54,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = fe360eedffd61404d2244710ea55eef861ac4361
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 9a01686ccc8a4d907e0bec37447213cbf01c53d9
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -80,7 +80,7 @@ jobs:
           import base64,hashlib,json,os,re,sys,urllib.request
           from pathlib import Path
           try:
-              pin="a2aedc8c2b1e060123f56377b689c8b24f53b2e0"
+              pin="6c8aef36e60d6df3b65e7e22f0db65f3bade559a"
               url="https://api.github.com/repos/Faust-S/hop.iwxa.ru/git/blobs/"+pin
               request=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["HOP_READ_TOKEN"],"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"})
               with urllib.request.urlopen(request,timeout=20) as response:
@@ -112,7 +112,7 @@ jobs:
           PY
             exit 1
           fi
-          npm test -- src/routes/__tests__/user-instructions.test.tsx src/routes/__tests__/legal-pages.test.tsx src/__tests__/central-hop-invariants.test.ts src/lib/__tests__/project-file-lifecycle.test.ts src/components/workspace/__tests__/ShareWorkDialog.test.tsx src/components/workspace/__tests__/ReusePixelCharacterDialog.test.tsx src/lib/__tests__/project-file-import.test.ts src/lib/__tests__/project-file-picker.test.ts src/lib/__tests__/variable-references.test.ts src/templates/__tests__/templates.test.ts src/components/workspace/__tests__/ActionsInspector.pixel-reaction.test.tsx src/components/workspace/__tests__/SceneRenderer.input.test.tsx src/lib/__tests__/action-rules.test.ts src/lib/__tests__/recipient-handoff.test.ts src/lib/__tests__/share-work-media.test.ts src/lib/__tests__/pixel-card-opening.test.ts src/components/player/__tests__/ProjectPlayer.stage-dialogue.test.tsx src/components/hop/__tests__/PixelLayerStudio.test.tsx src/routes/__tests__/workspace-ux-flows.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-guide-tests.json" > "$RUNNER_TEMP/hop-guide-tests.log" 2>&1 || true
+          npm test -- src/routes/__tests__/user-instructions.test.tsx src/routes/__tests__/legal-pages.test.tsx src/__tests__/central-hop-invariants.test.ts src/lib/__tests__/project-file-lifecycle.test.ts src/components/workspace/__tests__/ShareWorkDialog.test.tsx src/components/workspace/__tests__/ReusePixelCharacterDialog.test.tsx src/lib/__tests__/project-file-import.test.ts src/lib/__tests__/project-file-picker.test.ts src/lib/__tests__/variable-references.test.ts src/templates/__tests__/templates.test.ts src/components/workspace/__tests__/ActionsInspector.pixel-reaction.test.tsx src/components/workspace/__tests__/SceneRenderer.input.test.tsx src/lib/__tests__/action-rules.test.ts src/lib/__tests__/recipient-handoff.test.ts src/lib/__tests__/share-work-media.test.ts src/lib/__tests__/pixel-card-opening.test.ts src/components/player/__tests__/ProjectPlayer.stage-dialogue.test.tsx src/components/hop/__tests__/PixelLayerStudio.test.tsx src/routes/__tests__/workspace-ux-flows.test.tsx src/lib/__tests__/recipient-handoff.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-guide-tests.json" > "$RUNNER_TEMP/hop-guide-tests.log" 2>&1 || true
           python3 - "$RUNNER_TEMP/hop-guide-tests.json" <<'PY'
           import json,sys,os
           d=json.load(open(sys.argv[1]))
