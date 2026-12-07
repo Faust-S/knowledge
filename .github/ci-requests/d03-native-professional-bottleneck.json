@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-bottleneck",
+  "prepared_sha": "ea2078fa8c477dca9e9c69e51e7b99600cb6d2c5",
+  "profile": "internal-diag32-bottleneck",
+  "revisions": {
+    "subject": "d06d28d17d52c084b1501bbe09508ae662e0d020",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  }
+}
