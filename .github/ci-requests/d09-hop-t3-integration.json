@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "627cc4719c19ea69075e35f0672a69dd74552658",
+  "profile": "hop-042-guides-card-puzzles-recipient-2026-12-07",
+  "revisions": {
+    "site": "a8bd05b8b67bfea372028d63ffe93fd3689a3f65",
+    "subject": "7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
