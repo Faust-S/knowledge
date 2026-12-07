@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-unified-research",
+  "prepared_sha": "947c926716673d55bd66b10eea8715cd21caf7da",
+  "profile": "internal-unified-owner-research",
+  "revisions": {
+    "subject": "85c8b3d9508fb80b825a5dd8f5a031c2ca9f21fd",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  }
+}
