@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 exact release regression; localized recovery receipts and errors; real archive roundtrip and preservation; 375 CSS-pixel guide layout",
+  "site": "b869026d7858f02323d69aa83499980f642285a5",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "602272deb911a3cd36ac18b3bd7b1333517a0025",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "integrated-release-qualification",
+  "publish": false,
+  "capture": "encrypted-element-screenshots-only; three replaced Exchange guide fragments"
+}
