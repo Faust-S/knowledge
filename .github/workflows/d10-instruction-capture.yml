@@ -1,7 +1,7 @@
-name: D10 foundational CRM guide qualification
+name: D10 CRM guide selected state qualification
 on:
   push:
-    branches: [ci/once/d10-guide-32152502-crm]
+    branches: [ci/once/d10-guide-58a8be31-crm-retry]
     paths: [.github/workflows/d10-instruction-capture.yml]
   workflow_dispatch:
 permissions:
@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 32152502bca0f2c8b7f8806c753734fe0d8c12e8
+          ref: 58a8be3140b5f410468ccff2867d94331ff41b8f
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -144,11 +144,11 @@ jobs:
           done
           test "$ready" -eq 1 || { echo "::error::INSTRUCTION_LOCAL_SITE_START=FAIL"; exit 1; }
           mkdir -p "$RUNNER_TEMP/instruction-batch"
-          for slug in today create-client client-contacts inquiries import-inquiries create-deal pipeline-stages; do
+          for slug in client-contacts inquiries create-deal pipeline-stages deal-history deal-loss tasks task-filters customer-repeat; do
             log="$RUNNER_TEMP/instruction-capture-$slug.log"
             extra=()
             if python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("syntheticWorkspace") is True else 1)' "scripts/instruction-captures/$slug.json"; then extra+=(--synthetic-workspace); fi
-            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 32152502bca0f2c8b7f8806c753734fe0d8c12e8 > "$log" 2>&1; then
+            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 58a8be3140b5f410468ccff2867d94331ff41b8f > "$log" 2>&1; then
               echo "INSTRUCTION_GUIDE=$slug:PASS"
               touch "$RUNNER_TEMP/instruction-batch/$slug/.verified"
             else
@@ -156,6 +156,7 @@ jobs:
               grep -oE 'INSTRUCTION_[A-Z_]+' "$log" | sort -u | head -20 || true
             fi
             grep -E '^INSTRUCTION_(CROP|SCENARIO|CAPTURE_COUNT|CAPTURE_STAGE)=[A-Za-z0-9:/-]+$' "$log" || true
+            grep -E '^INSTRUCTION_COMMERCIAL_BOOKMARK_RESTORED=PASS$' "$log" || true
             grep -E '^INSTRUCTION_LIFECYCLE_DIAGNOSTIC=\{"cards": [0-9]+, "exportButton": (true|false), "readonly": (true|false), "softDelete": (true|false)\}$' "$log" || true
           done
       - name: Encrypt only verified synthetic crops for return to private repository
@@ -185,7 +186,7 @@ jobs:
           enc_key=hmac.digest(key,b"d10-crops-encryption-v1","sha256")
           mac_key=hmac.digest(key,b"d10-crops-authentication-v1","sha256")
           wrapped=subprocess.run(["openssl","pkeyutl","-encrypt","-pubin","-inkey",str(root/"d10-shot-public.pem"),"-pkeyopt","rsa_padding_mode:oaep","-pkeyopt","rsa_oaep_md:sha256","-pkeyopt","rsa_mgf1_md:sha256"],input=key,capture_output=True,check=True).stdout
-          approved={slug:[s["id"] for s in json.loads((pathlib.Path(os.environ["GITHUB_WORKSPACE"])/"site"/"scripts/instruction-captures"/(slug+".json")).read_text(encoding="utf-8"))["shots"]] for slug in ["today","create-client","client-contacts","inquiries","import-inquiries","create-deal","pipeline-stages"]}
+          approved={slug:[s["id"] for s in json.loads((pathlib.Path(os.environ["GITHUB_WORKSPACE"])/"site"/"scripts/instruction-captures"/(slug+".json")).read_text(encoding="utf-8"))["shots"]] for slug in ["client-contacts","inquiries","create-deal","pipeline-stages","deal-history","deal-loss","tasks","task-filters","customer-repeat"]}
           sealed=root/"d10-sealed-crops"
           sealed.mkdir()
           (sealed/"wrapped-key.b64").write_text(base64.b64encode(wrapped).decode()+"\n")
@@ -209,7 +210,7 @@ jobs:
                   tag=hmac.digest(mac_key,b"d10-crop-v1\0"+name.encode()+b"\0"+iv+cipher,"sha256").hex()
                   inventory.append({"name":name,"iv":iv.hex(),"sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw),"hmac":tag})
               completed.append(slug)
-          manifest=json.dumps({"revision":"32152502bca0f2c8b7f8806c753734fe0d8c12e8","verifiedGuides":completed,"files":inventory},ensure_ascii=True,sort_keys=True,separators=(",",":")).encode()
+          manifest=json.dumps({"revision":"58a8be3140b5f410468ccff2867d94331ff41b8f","verifiedGuides":completed,"files":inventory},ensure_ascii=True,sort_keys=True,separators=(",",":")).encode()
           (sealed/"inventory.json").write_bytes(manifest)
           (sealed/"inventory.hmac").write_text(hmac.digest(mac_key,b"d10-inventory-v1\0"+manifest,"sha256").hex()+"\n")
           print("INSTRUCTION_ENCRYPTED_GUIDES="+str(len(completed)))
@@ -223,7 +224,7 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
-          name: d10-sealed-guide-crops-32152502-crm
+          name: d10-sealed-guide-crops-58a8be31-crm-retry
           path: ${{ runner.temp }}/d10-sealed-crops
           if-no-files-found: ignore
           retention-days: 7
