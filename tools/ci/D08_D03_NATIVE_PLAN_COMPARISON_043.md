@@ -1,0 +1,7 @@
+# D08 0.4.3 ArtBazy source and plan comparison
+
+Prepared site 958ecfa4750cbfdecd2162a8bc7d40d6b00e06eb, domain 26d1882f7e83f2c8756b02d6c215858d0cb9945c, original D03 4e094cfe40a9cc04ec24cab3b1af5af17efc8f09. Site baseline d824fd618a3372c3f2689e7e0c268e370a14bc45; prior first integration a8f179dc754a731e0f7bb94183929ae762202ee6. The previous exact request 34bdc72ef0026915ab123add06e03f6c153dc8c9 had zero Actions runs and zero check runs when queried by SHA. It did not provide qualification evidence. This request uses the established D08 native cabinet workflow path in an isolated once branch for the new candidate; it does not modify the default branch. No artifacts uploaded, no private repository Actions.
+
+Only the D03 management-decision schema is added as a read-only input. Original T3/Kernel/assistant remain unchanged. The new site compares frozen D08 monthly plans with original saved selected D03 period totals. 16 original projection and 16 additional comparison conditions passed in isolated JS. Scope confirmation is required, partial months refused, source plans and original decision flags preserved.
+
+The workflow verifies exact source pins, canonical copies, the sole permission delta from accepted 0.4.2, targeted tests, typecheck, adapter regression and integrated build. No independent real two-origin Exchange or D03 source research verification is asserted. Actual inter-domain transfer remains separate because the original Exchange scope restricts import to writable objects. Do not add foreign write rights or new formats to bypass it.

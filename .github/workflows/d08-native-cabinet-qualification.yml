@@ -1,4 +1,4 @@
-name: D08 0.4.2 native cabinet, offline exchange and restore qualification
+name: D08 0.4.3 ArtBazy saved plan comparison qualification
 on:
   push:
     branches: ['ci/once/d08-native-cabinet-qualification/**']
@@ -13,7 +13,7 @@ jobs:
   qualify:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 100
+    timeout-minutes: 45
     env:
       CI: 'true'
       PYTHONDONTWRITEBYTECODE: '1'
@@ -30,15 +30,12 @@ jobs:
           fetch-depth: 2
       - name: Verify exact one-time request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-native-cabinet-qualification --profile exact-guide-release-native-cabinet --revision site=d824fd618a3372c3f2689e7e0c268e370a14bc45 --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision kernel_support=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7
-      - name: Verify guide release checker on isolated controls
-        working-directory: ci-harness
-        run: python3 -B tools/ci/test_d08_guide_release_check.py
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-native-cabinet-qualification --profile d08-043-exact-readonly-d03-source --revision site=958ecfa4750cbfdecd2162a8bc7d40d6b00e06eb --revision domain=26d1882f7e83f2c8756b02d6c215858d0cb9945c --revision d03=4e094cfe40a9cc04ec24cab3b1af5af17efc8f09 --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision kernel_support=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7
       - name: Checkout exact site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops.ru
-          ref: 'd824fd618a3372c3f2689e7e0c268e370a14bc45'
+          ref: '958ecfa4750cbfdecd2162a8bc7d40d6b00e06eb'
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -49,39 +46,59 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Verify only reversible workspace permission delta
+      - name: Checkout exact canonical MarketOps model
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops
+          ref: '26d1882f7e83f2c8756b02d6c215858d0cb9945c'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: domain
+      - name: Checkout original ArtBazy declaration
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: '4e094cfe40a9cc04ec24cab3b1af5af17efc8f09'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: d03
+      - name: Verify exact read-only scope and canonical copies
         working-directory: site
         run: |
+          set -e
+          test "$(git rev-parse HEAD)" = '958ecfa4750cbfdecd2162a8bc7d40d6b00e06eb'
+          test "$(git rev-parse 'HEAD^{tree}')" = 'ccdbcc078157d12598ab07bc54971e6228cf2e58'
+          test "$(git rev-parse HEAD^)" = 'a8f179dc754a731e0f7bb94183929ae762202ee6'
+          test "$(git rev-parse HEAD^^)" = 'd824fd618a3372c3f2689e7e0c268e370a14bc45'
+          test "$(git -C ../domain rev-parse HEAD)" = '26d1882f7e83f2c8756b02d6c215858d0cb9945c'
+          test "$(git -C ../d03 rev-parse HEAD)" = '4e094cfe40a9cc04ec24cab3b1af5af17efc8f09'
           python - <<'PY'
           import json, subprocess
           from pathlib import Path
           path = "t2-site-module/t2-config/marketops-workspace-passport.json"
-          assert subprocess.check_output(["git", "rev-parse", "HEAD^"], text=True).strip() == "bec734235f4ceec6ed28b26488bd68f83692a4de"
-          assert subprocess.check_output(["git", "rev-parse", "HEAD^^"], text=True).strip() == "14f6a06287d35912b841948e6684fc3a151020f0"
-          old = json.loads(subprocess.check_output(["git", "show", "HEAD^^:" + path], text=True))
-          assert subprocess.check_output(["git", "show", "HEAD^:" + path]) == Path(path).read_bytes(), "D08_PASSPORT_CHANGED_WITH_EDITOR_FIX"
+          type_id = "ru.iwxa.artbazy.management-decision"
+          old = json.loads(subprocess.check_output(["git","show","HEAD^^:"+path],text=True))
+          assert subprocess.check_output(["git","show","HEAD^:"+path]) == Path(path).read_bytes()
           new = json.loads(Path(path).read_text(encoding="utf-8"))
-          assert old["permissions"]["workspace"] == {"list": True, "read": True, "create": True, "soft_delete": False, "restore": False, "purge": False}
-          assert new["permissions"]["workspace"] == {"list": True, "read": True, "create": True, "soft_delete": True, "restore": True, "purge": False}
-          old["permissions"]["workspace"] = new["permissions"]["workspace"]
-          assert old == new, "D08_UNEXPECTED_PASSPORT_CHANGE"
-          print("D08_REVERSIBLE_LIFECYCLE_PERMISSION_DELTA=PASS")
+          original = json.loads(Path("../d03/runtime/t3-config/calculation-passport.json").read_text(encoding="utf-8"))["schemas"][type_id]
+          assert new["schemas"][type_id] == original == json.loads(Path("t2-site-module/t2-config/d03-management-decision-input.json").read_text(encoding="utf-8"))
+          old["schemas"][type_id] = original
+          old["input_object_types"].append(type_id)
+          old["permissions"]["objects"]["read"].append(type_id)
+          assert old == new
+          assert type_id not in new["output_object_types"] + new["permissions"]["objects"]["write"] + new["permissions"]["objects"]["delete"]
+          for ext in (".mjs",".d.mts"):
+              name = "artbazy-native-decision-source"+ext
+              assert Path("../domain/model",name).read_bytes() == Path("src/lib",name).read_bytes() == Path("t2-site-module/marketops/decision",name).read_bytes()
+          test = "artbazy-native-decision-source.test.mjs"
+          assert Path("../domain/tests",test).read_text(encoding="utf-8").replace("../model/","../src/lib/") == Path("tests",test).read_text(encoding="utf-8")
+          print("D08_D03_EXACT_READONLY_SCOPE=PASS")
+          print("D08_D03_CANONICAL_COPIES=PASS")
           PY
-      - name: Validate exact generated native test before build
-        working-directory: site
-        run: |
-          set -e
-          python "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-native-cabinet-extend.py" tests/d08-t3-release-browser.mjs tests/.d08-native-preflight.mjs
-          python "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-native-offer-attach.py" tests/.d08-native-preflight.mjs
-          node --check tests/.d08-native-preflight.mjs
-          node --check "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-native-saved-offer.mjs"
-          rm tests/.d08-native-preflight.mjs
-          test -z "$(git status --porcelain)"
-          echo D08_NATIVE_GENERATED_SYNTAX=PASS
       - name: Install original locked site dependencies
         working-directory: site
         run: |
-          test "$(git rev-parse HEAD)" = 'd824fd618a3372c3f2689e7e0c268e370a14bc45'
+          test "$(git rev-parse HEAD)" = '958ecfa4750cbfdecd2162a8bc7d40d6b00e06eb'
           npm ci --no-audit --no-fund > "$RUNNER_TEMP/d08-install.log" 2>&1 || { echo D08_INSTALL=FAIL; exit 1; }
           echo D08_INSTALL=PASS
       - name: Typecheck, targeted tests and full adapter regression
@@ -102,17 +119,13 @@ jobs:
             fi
             echo "D08_${name}=PASS"
           }
-          run_check TARGETED node --import tsx --test tests/marketops-instructions.test.mjs tests/business-entry-routes.test.mjs tests/public-link-target.test.mjs tests/enterprise-transition-route.test.mjs tests/marketops-legal.test.mjs tests/marketops-theme.test.mjs tests/marketops-site-chrome.test.mjs tests/d08-t3-public-html.test.mjs
-          run_check ADMIN_PROFILE node --import tsx --test tests/russian-opening-project-integration.test.mjs
+          run_check D03_TARGETED node --import tsx --test tests/artbazy-native-decision-source.test.mjs tests/business-project-passport.test.mjs tests/marketops-artbazy-continuation.test.mjs tests/learn-opening-source.test.mjs
           run_check TYPES npm run check:types
           if ! run_check ADAPTERS npm run test:d08:adapters; then
             python "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-adapter-diagnostic.py" "$RUNNER_TEMP/d08-ADAPTERS.log" package.json
             exit 1
           fi
-          run_check RETENTION npm run test:d08:t3:retention
-          run_check PRERENDER npm run test:d08:prerender
           run_check HOSTING python -m unittest discover -s tests -p test_package_hosting.py
-          run_check PARTNERS npm run test:d08:partners
           # Only the tracked generated route tree may be touched by the generator.
           git restore --source=HEAD -- src/routeTree.gen.ts
           test -z "$(git status --porcelain)" || { echo D08_SOURCE_AFTER_TESTS=DIRTY; exit 1; }
@@ -169,116 +182,33 @@ jobs:
             echo "D08_${name}=PASS"
           }
           run_check INPUTS npm run check:t3:inputs -- "$RUNNER_TEMP/d08-inputs.zip"
-          run_check ASSISTANT env IWXA_D08_ORIGINAL_ASSISTANT="$GITHUB_WORKSPACE/assistant" npm run test:d08:t3:assistant
           run_check HOST npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original/packages/t3-core" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-inputs.zip" "$GITHUB_WORKSPACE/assistant"
           run_check KERNEL npm run prepare:t3:kernel -- "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip"
-      - name: Build single original distribution and verify archive locally
+      - name: Build original integrated Host and verify exact source declaration
         working-directory: site
         run: |
           set -e
-          chrome="$(command -v google-chrome || command -v chromium || true)"
-          test -n "$chrome"
-          export PUPPETEER_EXECUTABLE_PATH="$chrome"
-          run_check() {
-            name="$1"; shift
-            rc=0
-            "$@" > "$RUNNER_TEMP/d08-$name.log" 2>&1 || rc=$?
-            if [ "$rc" -ne 0 ]; then
-              echo "D08_${name}=FAIL"
-              grep -oE 'D08_[A-Z0-9_]+|T3_DOMAIN_OFFLINE_[A-Z0-9_]+|MARKETOPS_[A-Z0-9_]+' "$RUNNER_TEMP/d08-$name.log" | sort -u | head -30 || true
-              exit "$rc"
-            fi
-            echo "D08_${name}=PASS"
-          }
-          # Existing production prerender only, not independent browser acceptance.
-          run_check BUILD npm run build -- "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip"
-          for path in legal/index.html privacy/index.html workspace/index.html workspace/exchange/index.html workspace/lifecycle/index.html; do test -s "dist/$path"; done
-          for path in index.html workspace/index.html workspace/exchange/index.html workspace/lifecycle/index.html; do
-            grep -q 'href="/legal/"' "dist/$path"
-            grep -q 'href="/privacy/"' "dist/$path"
-          done
-          echo D08_LEGAL_LINKS=PASS
-          run_check GUIDE_RELEASE python "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-guide-release-check.py" .
-          grep -E '^D08_GUIDE_[A-Z_]+=[0-9]+(/[0-9]+)?$' "$RUNNER_TEMP/d08-GUIDE_RELEASE.log"
-          run_check SEO npm run check:seo
-          if ! run_check LINKS npm run check:links; then
-            python "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-link-diagnostic.py" "$RUNNER_TEMP/d08-LINKS.log"
-            exit 1
-          fi
-          run_check HTACCESS npm run check:htaccess
-          test -z "$(git status --porcelain)" || { echo D08_SOURCE_BEFORE_ZIP=DIRTY; exit 1; }
-          echo D08_SOURCE_BEFORE_ZIP=CLEAN
-          rc=0
-          python scripts/package-hosting.py --platform t3 --expected-head 'd824fd618a3372c3f2689e7e0c268e370a14bc45' --output "$RUNNER_TEMP/d08-test.zip" > "$RUNNER_TEMP/d08-ZIP.log" 2>&1 || rc=$?
-          if [ "$rc" -ne 0 ]; then
-            echo D08_ZIP=FAIL
-            # Print only fixed diagnostic categories, never raw filenames or private log contents.
-            python - "$RUNNER_TEMP/d08-ZIP.log" <<'PY'
-          import re, sys
+          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium)"
+          npm run build -- "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip" > "$RUNNER_TEMP/d08-build.log" 2>&1 || { echo D08_BUILD=FAIL; grep -oE 'D08_[A-Z0-9_]+|MARKETOPS_[A-Z0-9_]+|error TS[0-9]+' "$RUNNER_TEMP/d08-build.log" | sort -u | head -30 || true; exit 1; }
+          echo D08_BUILD=PASS
+          python - <<'PY'
+          import json
           from pathlib import Path
-          log = Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
-          codes = sorted(set(re.findall(r"D08_T3_HOSTING_[A-Z0-9_]+|D08_HOSTING_[A-Z0-9_]+", log)))
-          checks = {"Source checkout is dirty": "DIRTY_SOURCE", "Source checkout is not the exact": "WRONG_HEAD", "Private/engineering file in dist": "PRIVATE_FILE", "Incomplete T2 product": "MISSING_COMPONENT", "Unexpected background or diagnostic": "CAPABILITY_MISMATCH", "Outdated MarketOps": "PASSPORT_OR_WORKSPACE", "Unqualified/incorrect T2 artifact": "KERNEL_ARTIFACT", "Original qualified Runtime SHA-256 mismatch": "KERNEL_HASH", "T2 catalog/passport SHA-256 mismatch": "PASSPORT_HASH", "Apache static-hosting configuration is invalid": "HTACCESS", "ZIP readback SHA-256 mismatch": "ZIP_READBACK", "ZIP member names differ": "ZIP_INVENTORY", "ZIP CRC verification failed": "ZIP_CRC", "Output already exists": "OUTPUT_EXISTS", "No such file or directory": "FILE_NOT_FOUND", "Permission denied": "PERMISSION"}
-          codes += [code for phrase, code in checks.items() if phrase in log]
-          for code in codes or ["UNCLASSIFIED"]: print("D08_ZIP_REASON="+code)
+          type_id = "ru.iwxa.artbazy.management-decision"
+          p = json.loads(Path("dist/_iwxa/services/ru.iwxa.marketops.workspace.json").read_text(encoding="utf-8"))
+          original = json.loads(Path("t2-site-module/t2-config/d03-management-decision-input.json").read_text(encoding="utf-8"))
+          assert p["schemas"][type_id] == original
+          assert type_id in p["input_object_types"] and type_id in p["permissions"]["objects"]["read"]
+          assert type_id not in p["output_object_types"] + p["permissions"]["objects"]["write"] + p["permissions"]["objects"]["delete"]
+          assert p["permissions"]["packages"]["import_scope"] == "writable_objects"
+          print("D08_D03_DIST_SCOPE=PASS")
           PY
-            exit "$rc"
-          fi
-          test -s "$RUNNER_TEMP/d08-test.zip"
-          python - "$RUNNER_TEMP/d08-test.manifest.json" <<'PY'
-          import json, sys
-          from pathlib import Path
-          manifest = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-          assert manifest["verified_zip_readback"] is True and manifest["upload_performed"] is False
-          assert manifest["site_head"] == "d824fd618a3372c3f2689e7e0c268e370a14bc45"
-          print("D08_ZIP_FILES="+str(manifest["file_count"]))
-          print("D08_ZIP_BYTES="+str(manifest["archive_bytes"]))
-          print("D08_ZIP_SHA256="+manifest["archive_sha256"])
-          PY
-          echo D08_ZIP=PASS
-          run_check GUIDE_ZIP python "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-guide-release-check.py" . "$RUNNER_TEMP/d08-test.zip"
-          grep -E '^D08_GUIDE_[A-Z_]+=[0-9]+(/[0-9]+)?$' "$RUNNER_TEMP/d08-GUIDE_ZIP.log"
-          export IWXA_T3_CORE_SOURCE_DIR="$GITHUB_WORKSPACE/original/packages/t3-core"
-          cp "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-guide-entry-check.mjs" .d08-guide-entry-check.mjs
-          run_check GUIDE_ENTRY_RUNTIME node .d08-guide-entry-check.mjs
-          grep -E '^D08_GUIDE_ENTRY_(PAGES|FAILURES)=[0-9]+(/[0-9]+)?$' "$RUNNER_TEMP/d08-GUIDE_ENTRY_RUNTIME.log"
-          rm -f .d08-guide-entry-check.mjs
-          python - "$RUNNER_TEMP/d08-test.zip" "$RUNNER_TEMP/d08-test.manifest.json" <<'PY'
-          import hashlib, json, sys, zipfile
-          from pathlib import Path
-          archive, manifest = map(Path, sys.argv[1:])
-          receipt = json.loads(manifest.read_text(encoding="utf-8"))
-          actual = hashlib.sha256(archive.read_bytes()).hexdigest()
-          assert receipt["site_head"] == "d824fd618a3372c3f2689e7e0c268e370a14bc45"
-          assert actual == receipt["archive_sha256"]
-          assert actual != "cc28dc9086e0a2c116fa4c675fe7d362d137b2a4f500a6955096fc03ab06c70a"
-          rel = "_iwxa/services/ru.iwxa.marketops.workspace.json"
-          with zipfile.ZipFile(archive) as z:
-              data = z.read(rel)
-              assert data == (Path("dist") / rel).read_bytes()
-              passport = json.loads(data)
-              assert passport["permissions"]["workspace"] == {"list": True, "read": True, "create": True, "soft_delete": True, "restore": True, "purge": False}
-              assert passport["permissions"]["objects"]["delete"] == []
-          print("D08_NATIVE_RELEASE_IDENTITY=PASS")
-          print("D08_RELEASE_LIFECYCLE_SCOPE=PASS")
-          PY
-          python "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-native-cabinet-extend.py" tests/d08-t3-release-browser.mjs tests/.d08-native-cabinet-qualification.mjs
-          python "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-native-offer-attach.py" tests/.d08-native-cabinet-qualification.mjs
-          cp "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-native-saved-offer.mjs" tests/.d08-native-saved-offer.mjs
-          node --check tests/.d08-native-cabinet-qualification.mjs
-          node --check tests/.d08-native-saved-offer.mjs
-          rc=0
-          node tests/.d08-native-cabinet-qualification.mjs > "$RUNNER_TEMP/d08-NATIVE_CABINET.log" 2>&1 || rc=$?
-          grep -E '^D08_T3_BROWSER_[A-Z0-9_]+=(PASS|[A-Z0-9_]+)$|^D08_T3_BROWSER_FAILURE_TYPE=(AssertionError|TimeoutError|Error|ProtocolError|TypeError|ReferenceError|SyntaxError|OTHER)$|^D08_NATIVE_[A-Z0-9_]+=(PASS|[0-9]+)$' "$RUNNER_TEMP/d08-NATIVE_CABINET.log" || true
-          rm -f tests/.d08-native-cabinet-qualification.mjs tests/.d08-native-saved-offer.mjs
-          if [ "$rc" -ne 0 ]; then echo D08_NATIVE_CABINET=FAIL; exit "$rc"; fi
-          echo D08_NATIVE_CABINET=PASS
-          echo D08_ENGINEERING_QUALIFICATION=PASS
-      - name: Remove private sources and outputs
+          test -z "$(git status --porcelain)"
+          echo D08_D03_SOURCE_INTEGRATION=PASS
+      - name: Remove private inputs and outputs
         if: always()
         run: |
-          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/original" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-platform" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip" "$RUNNER_TEMP/d08-test.zip" "$RUNNER_TEMP/d08-test.manifest.json"
+          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/d03" "$GITHUB_WORKSPACE/original" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-platform" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip"
           rm -f "$RUNNER_TEMP"/d08-*.log
-          for p in site original assistant t2; do test ! -e "$GITHUB_WORKSPACE/$p"; done
-          test ! -e "$RUNNER_TEMP/d08-test.zip"
+          for p in site domain d03 original assistant t2; do test ! -e "$GITHUB_WORKSPACE/$p"; done
           echo D08_CLEANUP=PASS
