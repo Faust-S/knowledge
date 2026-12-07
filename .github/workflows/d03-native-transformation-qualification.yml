@@ -1,0 +1,125 @@
+# One-shot public qualification harness; no private source or plaintext report.
+name: D03 native transformation qualification
+on:
+  push:
+    branches:
+      - 'ci/once/d03-native-transformation-qualification/**'
+    paths:
+      - '.github/ci-requests/d03-native-transformation-qualification.json'
+permissions:
+  contents: read
+concurrency:
+  group: d03-native-transformation-qualification
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      SUBJECT_PIN: 699e908648efb0d9e44b44373f805538e506034c
+      SUBJECT_TREE: cdbca37d335c0fd9cb1c4c4fd46a047ed0894867
+      RESEARCH_PIN: 2ad3d7417e732d01c4118f0c301a2f0130731456
+      RESEARCH_TREE: 72d23e1f08876ef17afb36f51e1f3e395e04c4eb
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit immutable single request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-transformation-qualification --profile internal-owner-transformation-native --revision subject=699e908648efb0d9e44b44373f805538e506034c --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456
+      - name: Check private source access without response bodies
+        env:
+          READ_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          if [[ -z "$READ_TOKEN" ]]; then echo PRIVATE_SOURCE_ACCESS=BLOCKED; exit 1; fi
+          check() {
+            status="$(curl --silent --max-time 30 --output /dev/null --write-out '%{http_code}' -H "Authorization: Bearer $READ_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/Faust-S/$1/git/commits/$2")" || status=000
+            printf '%s_ACCESS=%s\n' "$3" "$status"
+            [[ "$status" == 200 ]]
+          }
+          check artbazy "$SUBJECT_PIN" SUBJECT
+          check iwxa "$RESEARCH_PIN" RESEARCH
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy
+          ref: 699e908648efb0d9e44b44373f805538e506034c
+          token: ${{ secrets.DOMEN }}
+          path: private-subject
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa
+          ref: 2ad3d7417e732d01c4118f0c301a2f0130731456
+          token: ${{ secrets.DOMEN }}
+          path: private-research
+          persist-credentials: false
+          show-progress: false
+      - name: Verify exact original checkouts
+        shell: bash
+        run: |
+          set -euo pipefail
+          verify() {
+            [[ "$(git -C "$1" rev-parse HEAD)" == "$2" ]] && [[ "$(git -C "$1" rev-parse 'HEAD^{tree}')" == "$3" ]]
+          }
+          verify private-subject "$SUBJECT_PIN" "$SUBJECT_TREE" || { echo SUBJECT_IDENTITY=FAIL; exit 1; }
+          verify private-research "$RESEARCH_PIN" "$RESEARCH_TREE" || { echo RESEARCH_IDENTITY=FAIL; exit 1; }
+          echo ORIGINAL_SOURCE_IDENTITY=PASS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install original model dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/native-report"
+          if ! python -m pip install --disable-pip-version-check -r private-research/research/akis/qualitative_mesa/requirements.txt pytest==8.4.2 >"$RUNNER_TEMP/native-report/INSTALL.log" 2>&1; then
+            echo MODEL_DEPENDENCIES=FAIL
+            exit 1
+          fi
+          python -c 'import mesa; assert mesa.__version__ == "3.5.2"' >>"$RUNNER_TEMP/native-report/INSTALL.log" 2>&1 || { echo MESA_VERSION=FAIL; exit 1; }
+          echo MODEL_DEPENDENCIES=PASS
+      - name: Execute private native research checks
+        shell: bash
+        env:
+          IWXA_AKIS_ROOT: ${{ github.workspace }}/private-research
+          IWXA_NATIVE_REPORT_DIR: ${{ runner.temp }}/native-report
+        run: |
+          set -euo pipefail
+          umask 077
+          rc=0
+          python private-subject/PROGRAM/2026-11-21/OS_SERVICES/verify-w5-akis-native-research.py >"$IWXA_NATIVE_REPORT_DIR/ORCHESTRATOR.log" 2>&1 || rc=$?
+          node ci-harness/tools/ci/d03-native-transformation-summary.mjs "$IWXA_NATIVE_REPORT_DIR/summary.json"
+          if [[ "$rc" != 0 ]]; then echo NATIVE_QUALIFICATION=FAIL; exit 1; fi
+          echo NATIVE_QUALIFICATION=PASS
+      - name: Seal bounded private diagnostics
+        id: seal
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/native-report" "$RUNNER_TEMP/native-sealed"
+          if ! node ci-harness/tools/ci/d03-native-research-seal.mjs "$RUNNER_TEMP/native-report" ci-harness/tools/ci/d03-native-research-report-public.pem "$RUNNER_TEMP/native-sealed/report.json" > /dev/null 2>&1; then
+            echo SEALED_REPORT=FAIL
+            exit 1
+          fi
+          echo SEALED_REPORT=PASS
+      - name: Upload encrypted diagnostics only
+        if: always() && steps.seal.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: d03-native-research-sealed-${{ github.run_id }}
+          path: ${{ runner.temp }}/native-sealed/report.json
+          if-no-files-found: error
+          retention-days: 3
