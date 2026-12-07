@@ -2,9 +2,9 @@ name: D07 0.4.3 enterprise portfolio and corrected native cabinet
 on:
   push:
     branches:
-      - 'ci/once/d07-enterprise-portfolio/f9cbd079ac0a5202afefda287ae014d566b14913'
+      - 'ci/once/d07-enterprise-portfolio-r2/f9cbd079ac0a5202afefda287ae014d566b14913'
     paths:
-      - '.github/ci-requests/d07-enterprise-portfolio-f9cbd079.json'
+      - '.github/ci-requests/d07-enterprise-portfolio-f9cbd079-r2.json'
 permissions:
   contents: read
   actions: read
@@ -33,10 +33,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-enterprise-portfolio-f9cbd079.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-enterprise-portfolio-f9cbd079-r2.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-enterprise-portfolio-f9cbd079.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-enterprise-portfolio-f9cbd079-r2.json', encoding='utf-8') as f:
               value = json.load(f)
           assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.3 enterprise portfolio, schema regression repair, original Host and Exchange, native saved order grouping and cold readback","site":"f9cbd079ac0a5202afefda287ae014d566b14913","domain":"8da2d5cbba1c549e387a6da91e633040134ff400","siteTree":"12fe10c94144df8374286d984f908451e111d4f7","domainTree":"dafdf5723b5eff9936b02bceb0b0205f87bea292","scope":"integrated-release-qualification","publish":false,"capture":"none; only safe qualification counters"}')
           print('D07_EXPLICIT_REQUEST=PASS')
@@ -1051,7 +1051,7 @@ jobs:
               open_detail(byid("d07-business-context"))
               for name,expected in values.items(): assert value(byid("d07-business-"+name))==expected
           def new_order(title,task):
-              click_ready(wait(lambda: script("return document.querySelector('[data-testid=d07-start-order],[data-testid=d07-create-in-workspace]');",[]))[key]))
+              click_ready(find("[data-testid=d07-start-order],[data-testid=d07-create-in-workspace]"))
               enter_text(xp("//label[starts-with(normalize-space(.),'Название заказа')]/input"),title)
               enter_text(byid("d07-task-editor"),task)
           def filter_orders(query,count):
@@ -1080,12 +1080,13 @@ jobs:
               for name in context: assert value(byid("d07-business-"+name))==""
               confirm_save()
               leave_order()
-              assert script("return document.querySelectorAll('[data-testid=d07-saved-order-item]').length===2&&document.querySelectorAll('[data-testid=d07-saved-order-business-context]').length===1;",[])
+              wait(lambda:script("return document.querySelectorAll('[data-testid=d07-saved-order-item]').length===2&&document.querySelectorAll('[data-testid=d07-saved-order-business-context]').length===1;",[]),90)
               print("D07_BUSINESS_PRIVATE_ORDER_UNCHANGED=PASS",flush=True)
               wait(lambda: script("return !!document.querySelector('[data-testid=d07-business-portfolio]');",[]),45)
               assert "ООО Север" in text_of(byid("d07-business-group-summary"))
               assert script("return document.querySelectorAll('[data-testid=d07-business-group-order]').length===1;",[])
-              script("const e=document.querySelector('[data-testid=d07-business-grouping]');e.value='department';e.dispatchEvent(new Event('change',{bubbles:true}));",[])
+              phase="enterprise-portfolio-grouping"
+              click_ready(xp("//select[@data-testid='d07-business-grouping']/option[@value='department']"))
               wait(lambda:"ИТ-служба" in text_of(byid("d07-business-group-summary")),45)
               print("D07_BUSINESS_PORTFOLIO=PASS",flush=True)
               phase="enterprise-inventory-search"
