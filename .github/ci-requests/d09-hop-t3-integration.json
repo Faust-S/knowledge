@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "3b8e4a1f77f96ec650205dbfe412c952b4860ff4",
+  "profile": "hop-042-recovery-guide-core-narrow-alert-recheck-2026-12-07",
+  "revisions": {
+    "site": "84df1f8bbfe83e818897c509278b0273a796c883",
+    "subject": "7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
