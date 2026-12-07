@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-author-glossary",
+  "prepared_sha": "207db907d9fe33a903f71d7e61922b273c13a3dc",
+  "inputs": {
+    "site_sha": "acd470f0149be55c24365480dce8285340fd4f38",
+    "profile": "author-glossary"
+  },
+  "reason": "Qualify expanded 0.2 glossary, documented VLO contribution, existing routes and newly registered definitions."
+}
