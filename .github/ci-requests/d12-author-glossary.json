@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-author-glossary",
+  "prepared_sha": "b2a0c46371aacf11c287283d725557bb2d5bed8b",
+  "inputs": {
+    "site_sha": "ce1672e427a67a007c1469b8ae2b13af48b6298f",
+    "profile": "author-glossary"
+  },
+  "reason": "Qualify all 77 remaining glossary dispositions; validate the 33 affected term pages and map without retesting unrelated publications."
+}
