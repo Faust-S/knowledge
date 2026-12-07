@@ -1,0 +1,38 @@
+name: D01 encrypted illustration artifact transfer
+on:
+  push:
+    branches: [ci/once/d01-learn-encrypted-bridge/47790131376]
+    paths: [.github/workflows/d01-learn-encrypted-bridge.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  transfer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify existing encrypted artifact and return ciphertext only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          p="$RUNNER_TEMP/d01-bridge.zip"
+          gh api repos/Faust-S/knowledge/actions/artifacts/16046711378/zip >"$p"
+          printf '%s  %s\n' '8cd10a4259fb37a517dc423cd2778c59d9e454257198f6adb4e90c213ccddc16' "$p" | sha256sum --check --status
+          python3 - "$p" <<'PY'
+          import base64,hashlib,json,sys,zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              assert set(z.namelist()) == {'header.json','payload.bin','tag.bin'}
+              h=json.loads(z.read('header.json'))
+              assert h['run']=='47790131376' and h['site']=='5e875196a7d5536904bbcceb630fdf32b91fdcd3' and h['algorithm']=='AES-256-GCM'
+              for name in ['header.json','tag.bin','payload.bin']:
+                  data=z.read(name)
+                  print('D01_BRIDGE_HASH='+name+':'+hashlib.sha256(data).hexdigest())
+                  chunks=[data[i:i+3072] for i in range(0,len(data),3072)]
+                  for i,chunk in enumerate(chunks):
+                      print('D01_BRIDGE_CHUNK='+name+':'+str(i)+':'+base64.b64encode(chunk).decode('ascii'))
+                  print('D01_BRIDGE_COUNT='+name+':'+str(len(chunks)))
+          PY
+          rm -f "$p"
