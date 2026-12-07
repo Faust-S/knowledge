@@ -1,0 +1,12 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "da0d4ab44e7c5d7a3471b500a3f093fad9b585fe",
+  "site": "596c73dabb8810ff3d758d7a8714bfd4766bc9b9",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_27_GUIDES_VERIFY_NATIVE_31_32",
+  "scriptBlob": "fda59552ffbe5da91296daa1a20165debc35019a",
+  "reason": "Verify two independent original Host journeys with 55 temporary focused screenshot checks and exact saved period and transfer records. No image delivery, no publication, no private content in logs."
+}
