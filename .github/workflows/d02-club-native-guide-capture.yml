@@ -35,7 +35,7 @@ jobs:
           set -euo pipefail
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-native-guide-capture \
-            --profile club-042-guides-30-32-route-assessment-lifecycle-20261207 \
+            --profile club-042-guides-30-32-route-assessment-lifecycle-retry-20261207 \
             --revision site=28aa1fa5de9744193fadf71c81913f2c772933fb \
             --revision subject=9412922cc42adfa64ce0784125c344d95d4a82b4 \
             --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 \
