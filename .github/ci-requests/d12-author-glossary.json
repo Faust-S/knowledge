@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-author-glossary",
+  "prepared_sha": "e134ef51e6122d06cf3ba8ee86d866f6c519636e",
+  "inputs": {
+    "site_sha": "490991c1dac79185766229eba84d322301e66a46",
+    "profile": "author-glossary"
+  },
+  "reason": "Qualify only the 27 changed source pages, 35 new contextual definitions, preserved source text and exact inline reference scope."
+}
