@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 exact guide hard-refresh clarification; native header entry; real offline edit save, ordinary reload with new document and active original worker, independent new tab and cold Firefox process restart; no forced WebDriver refresh",
+  "site": "26e425e4a5a7ee5d7d37158fe567eab1cd58d832",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "61d08ed83f60a206b9dda9138a59d52cdd8dc22c",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "focused-practical-qualification",
+  "publish": false,
+  "capture": "none; private native browser checks and safe counters only"
+}
