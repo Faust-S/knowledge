@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-native-guide-capture",
+  "prepared_sha": "e321f319e3cb7649be3ec16ca463b34b386b66b0",
+  "profile": "club-042-guides-30-32-route-assessment-lifecycle-retry-20261207",
+  "revisions": {
+    "site": "28aa1fa5de9744193fadf71c81913f2c772933fb",
+    "subject": "9412922cc42adfa64ce0784125c344d95d4a82b4",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "bli": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
