@@ -7,7 +7,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: d08-guide-release-a49423d0-once
+  group: d08-guide-release-f534851b-once
   cancel-in-progress: false
 jobs:
   qualify:
@@ -30,7 +30,7 @@ jobs:
           fetch-depth: 2
       - name: Verify exact one-time request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-guide-release-qualification --profile exact-68-guides-distribution --revision site=a49423d0dd67e188c4cdfa1eb2ae6be7f58d12c4 --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision kernel_support=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-guide-release-qualification --profile exact-68-guides-distribution --revision site=f534851bda1638a3d9cf44b17b36eff7cef58882 --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision kernel_support=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7
       - name: Verify guide release checker on isolated controls
         working-directory: ci-harness
         run: python3 -B tools/ci/test_d08_guide_release_check.py
@@ -38,7 +38,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops.ru
-          ref: 'a49423d0dd67e188c4cdfa1eb2ae6be7f58d12c4'
+          ref: 'f534851bda1638a3d9cf44b17b36eff7cef58882'
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -51,7 +51,7 @@ jobs:
       - name: Install original locked site dependencies
         working-directory: site
         run: |
-          test "$(git rev-parse HEAD)" = 'a49423d0dd67e188c4cdfa1eb2ae6be7f58d12c4'
+          test "$(git rev-parse HEAD)" = 'f534851bda1638a3d9cf44b17b36eff7cef58882'
           npm ci --no-audit --no-fund > "$RUNNER_TEMP/d08-install.log" 2>&1 || { echo D08_INSTALL=FAIL; exit 1; }
           echo D08_INSTALL=PASS
       - name: Typecheck, targeted tests and full adapter regression
@@ -72,7 +72,7 @@ jobs:
             fi
             echo "D08_${name}=PASS"
           }
-          run_check TARGETED node --import tsx --test tests/marketops-instructions.test.mjs tests/marketops-legal.test.mjs tests/marketops-theme.test.mjs tests/marketops-site-chrome.test.mjs tests/d08-t3-public-html.test.mjs
+          run_check TARGETED node --import tsx --test tests/marketops-instructions.test.mjs tests/business-entry-routes.test.mjs tests/public-link-target.test.mjs tests/marketops-legal.test.mjs tests/marketops-theme.test.mjs tests/marketops-site-chrome.test.mjs tests/d08-t3-public-html.test.mjs
           run_check TYPES npm run check:types
           run_check ADAPTERS npm run test:d08:adapters
           run_check RETENTION npm run test:d08:t3:retention
@@ -167,12 +167,15 @@ jobs:
           run_check GUIDE_RELEASE python "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-guide-release-check.py" .
           grep -E '^D08_GUIDE_[A-Z_]+=[0-9]+(/[0-9]+)?$' "$RUNNER_TEMP/d08-GUIDE_RELEASE.log"
           run_check SEO npm run check:seo
-          run_check LINKS npm run check:links
+          if ! run_check LINKS npm run check:links; then
+            python "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-link-diagnostic.py" "$RUNNER_TEMP/d08-LINKS.log"
+            exit 1
+          fi
           run_check HTACCESS npm run check:htaccess
           test -z "$(git status --porcelain)" || { echo D08_SOURCE_BEFORE_ZIP=DIRTY; exit 1; }
           echo D08_SOURCE_BEFORE_ZIP=CLEAN
           rc=0
-          python scripts/package-hosting.py --platform t3 --expected-head 'a49423d0dd67e188c4cdfa1eb2ae6be7f58d12c4' --output "$RUNNER_TEMP/d08-test.zip" > "$RUNNER_TEMP/d08-ZIP.log" 2>&1 || rc=$?
+          python scripts/package-hosting.py --platform t3 --expected-head 'f534851bda1638a3d9cf44b17b36eff7cef58882' --output "$RUNNER_TEMP/d08-test.zip" > "$RUNNER_TEMP/d08-ZIP.log" 2>&1 || rc=$?
           if [ "$rc" -ne 0 ]; then
             echo D08_ZIP=FAIL
             # Print only fixed diagnostic categories, never raw filenames or private log contents.
@@ -193,7 +196,7 @@ jobs:
           from pathlib import Path
           manifest = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
           assert manifest["verified_zip_readback"] is True and manifest["upload_performed"] is False
-          assert manifest["site_head"] == "a49423d0dd67e188c4cdfa1eb2ae6be7f58d12c4"
+          assert manifest["site_head"] == "f534851bda1638a3d9cf44b17b36eff7cef58882"
           print("D08_ZIP_FILES="+str(manifest["file_count"]))
           print("D08_ZIP_BYTES="+str(manifest["archive_bytes"]))
           print("D08_ZIP_SHA256="+manifest["archive_sha256"])
@@ -201,6 +204,11 @@ jobs:
           echo D08_ZIP=PASS
           run_check GUIDE_ZIP python "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-guide-release-check.py" . "$RUNNER_TEMP/d08-test.zip"
           grep -E '^D08_GUIDE_[A-Z_]+=[0-9]+(/[0-9]+)?$' "$RUNNER_TEMP/d08-GUIDE_ZIP.log"
+          export IWXA_T3_CORE_SOURCE_DIR="$GITHUB_WORKSPACE/original/packages/t3-core"
+          cp "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-guide-entry-check.mjs" .d08-guide-entry-check.mjs
+          run_check GUIDE_ENTRY_RUNTIME node .d08-guide-entry-check.mjs
+          grep -E '^D08_GUIDE_ENTRY_(PAGES|FAILURES)=[0-9]+(/[0-9]+)?$' "$RUNNER_TEMP/d08-GUIDE_ENTRY_RUNTIME.log"
+          rm -f .d08-guide-entry-check.mjs
           echo D08_ENGINEERING_QUALIFICATION=PASS
       - name: Remove private sources and outputs
         if: always()
