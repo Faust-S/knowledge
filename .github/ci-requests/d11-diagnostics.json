@@ -1,0 +1,12 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "5b0aa069870f6ac4efda5bf5cb8fb503dcd6fc70",
+  "site": "2f4e5a04294a6244999da21d67cee80359f3740a",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_VERIFY_31_32_FIXTURES_33_34",
+  "scriptBlob": "49302c0bacb08956e43d39e6c0c2520f713776c8",
+  "reason": "Verify corrected diagnostic contract, independent original Host journeys 31-32, and the original dispatch and execution examples 33-34. Temporary verification only; no delivery, no publishing, no private content in public logs."
+}
