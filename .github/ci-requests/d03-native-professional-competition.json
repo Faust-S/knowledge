@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-competition",
+  "prepared_sha": "c1dc7c90cf6883d95ade763223c3e25d7e3fe8b8",
+  "profile": "internal-diag32-competition",
+  "revisions": {
+    "subject": "c09b9de75caf5c2191fc4e758c0b66b593390bce",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  }
+}
