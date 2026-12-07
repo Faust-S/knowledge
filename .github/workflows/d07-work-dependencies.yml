@@ -4,7 +4,7 @@ on:
     branches:
       - 'ci/once/d07-enterprise-demand/1e18acac4e2a6d571567135c92c95a822943ba5e'
     paths:
-      - '.github/ci-requests/d07-enterprise-demand-1e18acac.json'
+      - '.github/ci-requests/d07-enterprise-demand-1e18acac-r2.json'
 permissions:
   contents: read
   actions: read
@@ -33,10 +33,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-enterprise-demand-1e18acac.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-enterprise-demand-1e18acac-r2.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-enterprise-demand-1e18acac.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-enterprise-demand-1e18acac-r2.json', encoding='utf-8') as f:
               value = json.load(f)
           assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.3 enterprise demand planning, personal workspace boundary, native saved order grouping and cold readback","site":"1e18acac4e2a6d571567135c92c95a822943ba5e","domain":"719a5a972b27894d9044da4c0525beb861f6be94","siteTree":"ae5a2772e0c4e6a0be309a94f4684465bd620a6b","domainTree":"f41c35ce36291d8d7f4b037a25a83d7ea16bb671","scope":"integrated-release-qualification","publish":false,"capture":"none; only safe qualification counters"}')
           print('D07_EXPLICIT_REQUEST=PASS')
@@ -50,7 +50,7 @@ jobs:
           import ast
           from pathlib import Path
           lines=Path('.github/workflows/d07-work-dependencies.yml').read_text().splitlines()
-          start=next(i+1 for i,line in enumerate(lines) if 'D07_PREVIEW_PID=' in line and "python3 -u - <<'PY'" in line)
+          start=next(i+1 for i,line in enumerate(lines) if line.startswith('          D07_PREVIEW_PID=') and "python3 -u - <<'PY'" in line)
           end=next(i for i in range(start,len(lines)) if lines[i]=='          PY')
           assert all(not line.strip() or line.startswith('          ') for line in lines[start:end])
           ast.parse('\n'.join(line[10:] for line in lines[start:end]))
