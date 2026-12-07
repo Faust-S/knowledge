@@ -1,7 +1,7 @@
-name: D04 exact-origin assembled medical-records guides capture
+name: D04 exact-origin assembled prevention guides capture
 on:
   push:
-    branches: [ci/once/d04-instructions-capture/medical-records-af0de00f]
+    branches: [ci/once/d04-instructions-capture/prevention-af0de00f]
     paths: [.github/workflows/d04-instructions-capture.yml]
 permissions:
   contents: read
@@ -118,7 +118,7 @@ jobs:
           test "$denied" = 403 || { echo D04_PROXY_BOUNDARY=FAIL; exit 1; }
           echo D04_PROXY_BOUNDARY=PASS
           rc=0
-          python3 qualification/capture-bazmed-instruction-fragments.py --assembled-batch medical-records --origin https://bazmed.ru --local-proxy-port 18123 --revision af0de00fdf09f3298e69b4b301f1d077fb4b2b82 --output "$RUNNER_TEMP/d04-guide-crops" >"$RUNNER_TEMP/d04-guide-firefox.log" 2>&1 || rc=$?
+          python3 qualification/capture-bazmed-instruction-fragments.py --assembled-batch prevention --origin https://bazmed.ru --local-proxy-port 18123 --revision af0de00fdf09f3298e69b4b301f1d077fb4b2b82 --output "$RUNNER_TEMP/d04-guide-crops" >"$RUNNER_TEMP/d04-guide-firefox.log" 2>&1 || rc=$?
           grep -E '^D04_(CROP=[a-z0-9:-]+:[0-9]+x[0-9]+|CAPTURE_STAGE=[a-z0-9:-]+|GUIDE_COMPLETE=[a-z0-9-]+|INSTRUCTION_ROUTES=[0-9]+|ASSEMBLED_GROUP_FAIL=[a-z0-9-]+:[A-Za-z0-9_]+|CROP_REUSED=[a-z0-9:-]+|CAPTURE_COUNT=[0-9]+|HOST_OBSERVED=[a-z0-9:,]+|NUMBER_ENTRY=[a-z0-9-]+:-?[0-9]+|CAPTURE_ERROR=[A-Za-z0-9_-]+|SLEEP_STAGE=[A-Z_]+|ADVANCED_READBACK=[a-z0-9-]+|MEDICAL_READBACK=[0-9]+|MEDICAL_STAGE=[a-z0-9_-]+|MEDICAL_VIEWPORT=[0-9]+x[0-9]+|ORIGIN_RETRY=1)$' "$RUNNER_TEMP/d04-guide-firefox.log" || true
           if [ "$rc" -ne 0 ]; then
             grep -Eo 'D04_[A-Z0-9_]+|WEBDRIVER_[a-z_]+|AssertionError' "$RUNNER_TEMP/d04-guide-firefox.log" | sort -u | head -30 || true
@@ -154,7 +154,7 @@ jobs:
           root=pathlib.Path(os.environ["RUNNER_TEMP"])/"d04-guide-crops"
           manifest=json.loads((root/"manifest.json").read_text())
           assert manifest["revision"]==os.environ["D04_CAPTURE_REVISION"]
-          assert len(manifest["captures"])<=60 and manifest["captures"]
+          assert len(manifest["captures"])<=32 and manifest["captures"]
           assert all(row.get("build_scope")=="ASSEMBLED_DIST" for row in manifest["captures"])
           seen=set()
           with zipfile.ZipFile(pathlib.Path(os.environ["RUNNER_TEMP"])/"d04-return.zip","w",zipfile.ZIP_DEFLATED) as z:
@@ -193,7 +193,7 @@ jobs:
         if: ${{ !cancelled() && steps.verified_images.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d04-instructions-medical-records-60-af0de00f-encrypted-fragments
+          name: d04-instructions-prevention-32-af0de00f-encrypted-fragments
           path: |
             ${{ runner.temp }}/d04-return-encrypted/header.json
             ${{ runner.temp }}/d04-return-encrypted/payload.bin
