@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "67a60f7783648868fe4228298ae4f297fc6aed37",
+  "profile": "hop-042-guides-viewport-cold-recipient-2026-12-07",
+  "revisions": {
+    "site": "47f3f300f1a2a03f85a30a538b4e94d511b0a3ec",
+    "subject": "7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
