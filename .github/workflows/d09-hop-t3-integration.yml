@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 practical scene organization, variables and library reopen
+name: D09 HOP 0.4.2 practical stage and scene actions, library and image recovery
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -7,16 +7,16 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: d09-hop-scenes-variables-library
+  group: d09-hop-stage-actions-review
   cancel-in-progress: false
 jobs:
   guide:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 70
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 297a1a481727276a26bf05fbebffbbafea346697
+      SITE_PIN: 04896f680ac144c5a26c4a30691a53d8025d9f1a
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -26,12 +26,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guides-scene-organization-variables-library-reopen-2026-12-07 --revision site=297a1a481727276a26bf05fbebffbbafea346697 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guides-decorations-actions-scene-retry-2026-12-07 --revision site=04896f680ac144c5a26c4a30691a53d8025d9f1a --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 297a1a481727276a26bf05fbebffbbafea346697
+          ref: 04896f680ac144c5a26c4a30691a53d8025d9f1a
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 01d51624314d414fc1d5965487e54796ad3b1f41
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 1cb95e17cbd84642d8ed188eca7c5878875d27cd
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -82,7 +82,7 @@ jobs:
           assert d.get("numTotalTests",0)>0 and d.get("success")
           PY
           if npx --no-install vite build > "$RUNNER_TEMP/hop-guide-build.log" 2>&1; then echo D09_GUIDE_BUILD=PASS; else echo D09_GUIDE_BUILD=FAIL; exit 1; fi
-      - name: Exercise organization, variables and character library in Firefox
+      - name: Exercise seven practical guide routes in Firefox
         id: exercise
         working-directory: private-site
         shell: bash
@@ -100,7 +100,7 @@ jobs:
           fail=0
           root="$RUNNER_TEMP/hop-guide-crops"
           mkdir -p "$root" src/assets/instructions
-          for guide in scene-organization scene-variables character-library; do
+          for guide in painting-correction character-animation character-library scene-organization scene-variables scene-decoration scenes-and-actions; do
             log="$RUNNER_TEMP/hop-guide-$guide.log"
             if timeout --kill-after=15s 8m "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-guide-batch.py --origin http://127.0.0.1:4173 --guide "$guide" --output "$root/$guide" --source "$SITE_PIN" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" > "$log" 2>&1; then
               echo "D09_GUIDE_PROCESS=$guide:PASS"
@@ -136,9 +136,13 @@ jobs:
           from pathlib import Path
           root,output,source=Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3]
           expected={
+            "painting-correction":"goal first keep variants refine focus focus-protection alternatives alternative-grid alternative-full grade placement use final",
+            "character-animation":"mode first-frame duplicate edit timeline speed play order reactions skin gif save",
+            "character-library":"sections search clip prepare slot imported file sheet adapt frames reuse source external placement verify",
             "scene-organization":"create rename list start menu settings connections routes search montage duplicate delete preview",
             "scene-variables":"scenes buttons entry type initial created write feedback condition target opposite rules without with usage",
-            "character-library":"sections search clip prepare slot imported file sheet adapt frames reuse source external placement verify",
+            "scene-decoration":"container enable aspect destination background fit actor position canvas foreground layers group group-apply lighting preview",
+            "scenes-and-actions":"scene actions event condition target summary visible reaction rules transition finish final menu validation",
           }
           selected={}
           for slug,names in expected.items():
@@ -169,8 +173,8 @@ jobs:
               print("D09_GUIDE_SEALED_SETS="+",".join(selected))
           PY
           test -s "$dir/crops.zip" || { echo D09_GUIDE_SEAL=NOT_AVAILABLE; exit 0; }
-          cert="$GITHUB_WORKSPACE/ci-harness/tools/ci/d09_guide_review_20261206_cert.pem"
-          test "$(openssl x509 -in "$cert" -outform DER | sha256sum | cut -d' ' -f1)" = e440f806777e32bc81793324cb1555b1a032624c37f7443e38b1d0c220008192
+          cert="$GITHUB_WORKSPACE/ci-harness/tools/ci/d09_guide_review_20261207_cert.pem"
+          test "$(openssl x509 -in "$cert" -outform DER | sha256sum | cut -d' ' -f1)" = e33aeb8668016ae0dba889a970415c5460069c5ab446bf0f2709e16bdf1f8ee3
           openssl cms -encrypt -aes-256-gcm -binary -in "$dir/crops.zip" -outform DER -out "$dir/crops.cms" "$cert"
           rm -f "$dir/crops.zip"
           echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -179,7 +183,7 @@ jobs:
         if: always() && steps.seal_guide.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: hop-encrypted-guide-scenes-variables-library
+          name: hop-encrypted-guide-stage-actions-review-20261207
           path: ${{ runner.temp }}/hop-guide-sealed/crops.cms
           if-no-files-found: error
           retention-days: 3
