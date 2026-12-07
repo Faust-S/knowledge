@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 nine native guide routes and private review transfer
+name: D09 HOP 0.4.2 ten native guides and authenticated fragment delivery
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -13,10 +13,23 @@ jobs:
   guide:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 105
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        group:
+          - name: stage
+            guides: "scene-motion scene-dialogue scene-variables quiz-results"
+          - name: interactive
+            guides: "interactive-world collections-results interactive-instruction comic-story"
+          - name: games-cards
+            guides: "game-puzzles interactive-card"
+    name: guide (${{ matrix.group.name }})
     env:
+      GUIDE_GROUP: ${{ matrix.group.guides }}
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 233cdb3fac2bad4aba2f181f6883bc0a22b5dd3e
+      SITE_PIN: 15aaa9736cfaff342d87e681e61888300b5975f7
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -26,12 +39,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guides-nine-native-recovery-comic-2026-12-07 --revision site=233cdb3fac2bad4aba2f181f6883bc0a22b5dd3e --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guides-authenticated-fragments-card-puzzles-2026-12-07 --revision site=15aaa9736cfaff342d87e681e61888300b5975f7 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 233cdb3fac2bad4aba2f181f6883bc0a22b5dd3e
+          ref: 15aaa9736cfaff342d87e681e61888300b5975f7
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -41,7 +54,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 0e1154130753b5c5ad7384891e347e667af4f9ce
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 5f55c14fb5043aae919d35286cba29e547fc6491
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -53,9 +66,36 @@ jobs:
           set -euo pipefail
           if npm ci --no-audit --no-fund > "$RUNNER_TEMP/hop-guide-install.log" 2>&1; then echo D09_GUIDE_INSTALL=PASS; else echo D09_GUIDE_INSTALL=FAIL; exit 1; fi
           python3 -m venv "$RUNNER_TEMP/hop-guide-venv"
-          if "$RUNNER_TEMP/hop-guide-venv/bin/pip" install 'selenium==4.32.0' 'Pillow==11.3.0' > "$RUNNER_TEMP/hop-guide-python.log" 2>&1; then echo D09_GUIDE_CAPTURE_TOOLS=PASS; else echo D09_GUIDE_CAPTURE_TOOLS=FAIL; exit 1; fi
+          if "$RUNNER_TEMP/hop-guide-venv/bin/pip" install 'selenium==4.32.0' 'Pillow==11.3.0' 'cryptography==45.0.7' > "$RUNNER_TEMP/hop-guide-python.log" 2>&1; then echo D09_GUIDE_CAPTURE_TOOLS=PASS; else echo D09_GUIDE_CAPTURE_TOOLS=FAIL; exit 1; fi
           firefox --version
           command -v geckodriver || true
+      - name: Obtain one-use fragment encryption key from the private repository
+        shell: bash
+        env:
+          HOP_READ_TOKEN: ${{ secrets.DOMEN }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - "$RUNNER_TEMP/hop-guide-key" <<'PY'
+          import base64,hashlib,json,os,re,sys,urllib.request
+          from pathlib import Path
+          try:
+              pin="d8b73eac4ab3c4236dfc61268586bf204c500fa8"
+              url="https://api.github.com/repos/Faust-S/hop.iwxa.ru/git/blobs/"+pin
+              request=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["HOP_READ_TOKEN"],"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"})
+              with urllib.request.urlopen(request,timeout=20) as response:
+                  blob=json.load(response)
+              raw=base64.b64decode(blob["content"])
+              assert blob["sha"]==pin and hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()==pin
+              assert re.fullmatch(rb"[0-9a-f]{64}\n",raw)
+              target=Path(sys.argv[1])
+              with os.fdopen(os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),"wb") as output:
+                  output.write(bytes.fromhex(raw.decode().strip()))
+              print("D09_GUIDE_TRANSFER_KEY=PASS")
+          except Exception:
+              print("D09_GUIDE_TRANSFER_KEY=FAIL")
+              raise SystemExit(1)
+          PY
       - name: Qualify guide, existing public navigation and site build
         working-directory: private-site
         shell: bash
@@ -82,7 +122,7 @@ jobs:
           assert d.get("numTotalTests",0)>0 and d.get("success")
           PY
           if npx --no-install vite build > "$RUNNER_TEMP/hop-guide-build.log" 2>&1; then echo D09_GUIDE_BUILD=PASS; else echo D09_GUIDE_BUILD=FAIL; exit 1; fi
-      - name: Exercise nine practical guide routes in Firefox
+      - name: Exercise assigned practical guide routes in Firefox
         id: exercise
         working-directory: private-site
         shell: bash
@@ -105,7 +145,7 @@ jobs:
           test "$baseline" = 276
           python3 -m py_compile scripts/capture-guide-batch.py > "$RUNNER_TEMP/hop-guide-syntax.log" 2>&1 || { echo D09_GUIDE_SYNTAX=FAIL; exit 1; }
           echo D09_GUIDE_SYNTAX=PASS
-          for guide in scene-motion scene-dialogue game-puzzles quiz-results interactive-instruction scene-variables interactive-world collections-results comic-story; do
+          for guide in $GUIDE_GROUP; do
             log="$RUNNER_TEMP/hop-guide-$guide.log"
             if timeout --kill-after=15s 10m "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-guide-batch.py --origin http://127.0.0.1:4173 --guide "$guide" --output "$root/$guide" --source "$SITE_PIN" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" > "$log" 2>&1; then
               echo "D09_GUIDE_PROCESS=$guide:PASS"
@@ -142,10 +182,14 @@ jobs:
           root="$RUNNER_TEMP/hop-guide-verified"
           dir="$RUNNER_TEMP/hop-guide-sealed"
           mkdir -p "$dir"
-          python3 - "$root" "$dir/crops.zip" "$SITE_PIN" <<'PY'
-          import hashlib,json,struct,sys,zipfile
+          "$RUNNER_TEMP/hop-guide-venv/bin/python" - "$root" "$dir/frames.jsonl" "$SITE_PIN" "$RUNNER_TEMP/hop-guide-key" <<'PY'
+          import base64,hashlib,json,os,struct,sys
           from pathlib import Path
+          from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
           root,output,source=Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3]
+          key=Path(sys.argv[4]).read_bytes()
+          assert len(key)==32
+          aead=ChaCha20Poly1305(key)
           expected={
               "scene-motion": ["actor","motion","add-path","points","map","apply","event","gesture","timing","rehearsal","overview","path-preview","save"],
               "scene-dialogue": ["entry","views","speech","narration","order","action","visibility","refresh","framing","transition","light","ending","rehearsal","overview","search","save","preview"],
@@ -156,6 +200,7 @@ jobs:
               "interactive-world": ["template","entrance","scenes","first-object","second-object","hall","variables","inspect-rules","exit-hidden","before-exit","discovery","exit","choice","map","save"],
               "collections-results": ["template","question","items","shelf-limits","submit-limits","hint","variable","result-fields","result-two","minimum","maximum","result-four","custom","save"],
               "comic-story": ["template","structure","illustration","caption","speech","first-preview","choice-image","choice","choice-preview","ending-a","ending-b","result","extended","route","validation","save"],
+              "interactive-card": ["template","cover","scenes","image","layers","alt","opening","tone","envelope","layered","accessible","choice","warm","fun","preview","mobile","save"],
           }
           selected={}
           for slug,names in expected.items():
@@ -181,83 +226,41 @@ jobs:
                   files[name+".png"]=b
               selected[slug]=files
           if selected:
-              with zipfile.ZipFile(output,"x",compression=zipfile.ZIP_DEFLATED) as z:
+              count=0
+              with output.open("x",encoding="ascii") as sealed:
                   for slug,files in selected.items():
-                      for name,data in files.items(): z.writestr(slug+"/"+name,data)
+                      assert slug in os.environ["GUIDE_GROUP"].split()
+                      for name,data in sorted(files.items()):
+                          path=slug+"/"+name
+                          nonce=os.urandom(12)
+                          aad=("D09-HOP-GUIDE/1:"+source+":"+path).encode("ascii")
+                          cipher=aead.encrypt(nonce,data,aad)
+                          assert aead.decrypt(nonce,cipher,aad)==data
+                          encoded=base64.b64encode(nonce+cipher).decode("ascii")
+                          chunks=[encoded[i:i+4096] for i in range(0,len(encoded),4096)]
+                          for i,part in enumerate(chunks):
+                              line=f"D09_CAPTURE_FRAME={path}:{i}:{len(chunks)}:{part}"
+                              sealed.write(line+"\n")
+                              print(line,flush=True)
+                              count+=1
               print("D09_GUIDE_SEALED_SETS="+",".join(selected))
+              print("D09_GUIDE_AUTHENTICATED_FRAMES="+str(count))
           PY
-          test -s "$dir/crops.zip" || { echo D09_GUIDE_SEAL=NOT_AVAILABLE; exit 0; }
-          cert="$GITHUB_WORKSPACE/ci-harness/tools/ci/d09_guide_review_20261207_cert.pem"
-          test "$(openssl x509 -in "$cert" -outform DER | sha256sum | cut -d' ' -f1)" = e33aeb8668016ae0dba889a970415c5460069c5ab446bf0f2709e16bdf1f8ee3
-          openssl cms -encrypt -aes-256-gcm -binary -in "$dir/crops.zip" -outform DER -out "$dir/crops.cms" "$cert"
-          rm -f "$dir/crops.zip"
+          test -s "$dir/frames.jsonl" || { echo D09_GUIDE_SEAL=NOT_AVAILABLE; exit 0; }
           echo "ready=true" >> "$GITHUB_OUTPUT"
           echo D09_GUIDE_SEAL=PASS
-      - name: Upload encrypted guide fragments only
+      - name: Upload authenticated encrypted fragments only
         if: always() && steps.seal_guide.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: hop-encrypted-guide-nine-routes-20261207
-          path: ${{ runner.temp }}/hop-guide-sealed/crops.cms
+          name: hop-encrypted-guide-frames-${{ matrix.group.name }}
+          path: ${{ runner.temp }}/hop-guide-sealed/frames.jsonl
           if-no-files-found: error
           retention-days: 3
-          compression-level: 0
-      - name: Transfer strictly verified guide fragments to a separate private review branch
-        if: always() && steps.seal_guide.outputs.ready == 'true'
-        working-directory: private-site
-        shell: bash
-        env:
-          HOP_PRIVATE_REVIEW_TOKEN: ${{ secrets.DOMEN }}
-        run: |
-          set -euo pipefail
-          root="$RUNNER_TEMP/hop-guide-verified"
-          test "$(git rev-parse HEAD)" = "$SITE_PIN"
-          test -z "$(git ls-tree -r --name-only HEAD .github/workflows)"
-          python3 - "$root" <<'PY'
-          import json,hashlib,subprocess,sys
-          from pathlib import Path
-          root=Path(sys.argv[1])
-          allowed={"scene-motion","scene-dialogue","game-puzzles","quiz-results","interactive-instruction","scene-variables","interactive-world","collections-results","comic-story"}
-          expected=set()
-          for directory in sorted(root.iterdir()):
-              assert directory.is_dir() and directory.name in allowed
-              manifest=json.loads((directory/"manifest.json").read_text())
-              assert manifest["routeVerified"] is True
-              assert manifest["route"]==directory.name
-              relative=Path("src/assets/instructions")/directory.name
-              for entry in directory.iterdir():
-                  assert entry.is_file() and not entry.is_symlink()
-                  assert entry.name=="manifest.json" or entry.suffix==".png"
-                  assert (relative/entry.name).read_bytes()==entry.read_bytes()
-                  expected.add(str(relative/entry.name))
-              subprocess.run(["git","add","--",str(relative)],check=True,stdout=subprocess.DEVNULL)
-          assert expected
-          staged=set(subprocess.check_output(["git","diff","--cached","--name-only","-z"],text=True).strip("\0").split("\0"))
-          assert staged and staged.issubset(expected)
-          assert all(p.startswith("src/assets/instructions/") for p in staged)
-          assert not subprocess.check_output(["git","diff","--cached","--diff-filter=D","--name-only"],text=True).strip()
-          PY
-          git -c user.name="IWXA guide review" -c user.email="guide-review@users.noreply.github.com" commit --no-gpg-sign -m "Verified HOP guide fragments for review [skip ci]" > "$RUNNER_TEMP/hop-guide-private-transfer.log" 2>&1
-          askpass="$RUNNER_TEMP/hop-guide-review-askpass"
-          trap 'rm -f "$askpass"' EXIT
-          cat > "$askpass" <<'SH'
-          #!/bin/sh
-          case "$1" in
-            *Username*) printf '%s\n' x-access-token ;;
-            *) printf '%s\n' "$HOP_PRIVATE_REVIEW_TOKEN" ;;
-          esac
-          SH
-          chmod 700 "$askpass"
-          if GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0 git push origin HEAD:refs/heads/review/2026-12-07-hop-captures-233cdb3f > "$RUNNER_TEMP/hop-guide-private-transfer.log" 2>&1; then
-            echo D09_GUIDE_PRIVATE_TRANSFER=PASS
-            echo "D09_GUIDE_PRIVATE_REVIEW_COMMIT=$(git rev-parse HEAD)"
-          else
-            echo D09_GUIDE_PRIVATE_TRANSFER=FAIL
-            exit 1
-          fi
+          compression-level: 6
       - name: Remove all private working files
         if: always()
         shell: bash
         run: |
           rm -rf private-site "$RUNNER_TEMP/hop-guide-crops" "$RUNNER_TEMP/hop-guide-verified" "$RUNNER_TEMP/hop-guide-sealed" "$RUNNER_TEMP/hop-guide-downloads" "$RUNNER_TEMP/hop-guide-venv"
-          rm -f "$RUNNER_TEMP"/hop-guide-*.log "$RUNNER_TEMP"/hop-guide-*.json "$RUNNER_TEMP/hop-guide-askpass"
+          rm -f "$RUNNER_TEMP"/hop-guide-*.log "$RUNNER_TEMP"/hop-guide-*.json "$RUNNER_TEMP/hop-guide-askpass" "$RUNNER_TEMP/hop-guide-key"
