@@ -1,0 +1,175 @@
+name: D08 0.4.2 final encrypted packaging
+on:
+  push:
+    branches: ['ci/once/d08-final-encrypted-package/**']
+    paths: ['.github/ci-requests/d08-final-encrypted-package.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d08-native-cabinet-d824fd61-once
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CI: 'true'
+      PYTHONDONTWRITEBYTECODE: '1'
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify exact one-time request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-final-encrypted-package --profile exact-qualified-release-encrypted-delivery --revision site=d824fd618a3372c3f2689e7e0c268e370a14bc45 --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision kernel_support=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7
+      - name: Checkout exact site
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops.ru
+          ref: 'd824fd618a3372c3f2689e7e0c268e370a14bc45'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+          fetch-depth: 3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install original locked site dependencies
+        working-directory: site
+        run: |
+          test "$(git rev-parse HEAD)" = 'd824fd618a3372c3f2689e7e0c268e370a14bc45'
+          test "$(git rev-parse 'HEAD^{tree}')" = 'c4350fa9754c907de822d03d30f867d9c363f024'
+          test -z "$(git status --porcelain)"
+          npm ci --no-audit --no-fund > "$RUNNER_TEMP/d08-install.log" 2>&1 || { echo D08_INSTALL=FAIL; exit 1; }
+          echo D08_INSTALL=PASS
+      - name: Checkout exact public T3 0.4.1 source
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 'd055952b2fb56371dcf36559187d2afb9b70db89'
+          persist-credentials: false
+          path: original
+      - name: Checkout pinned original assistant
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: 'c9d83058f0b84f150379038819f3db7c680ce537'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: assistant
+      - name: Checkout pinned Kernel support
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: t2
+      - name: Download original qualified platform input artifact
+        uses: actions/download-artifact@v4
+        with:
+          repository: Faust-S/knowledge
+          run-id: 47304096596
+          name: iwxa-t3-041-stable-release-ready
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/d08-platform
+      - name: Verify and prepare original inputs
+        working-directory: site
+        run: |
+          set -e
+          mapfile -t inputs < <(find "$RUNNER_TEMP/d08-platform" -name platform-inputs.zip -type f)
+          test "${#inputs[@]}" = 1
+          archive="${inputs[0]}"
+          echo "26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172  $archive" | sha256sum -c --status
+          cp "$archive" "$RUNNER_TEMP/d08-inputs.zip"
+          run_check() {
+            name="$1"; shift
+            rc=0
+            "$@" > "$RUNNER_TEMP/d08-$name.log" 2>&1 || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              echo "D08_${name}=FAIL"
+              grep -oE 'D08_[A-Z0-9_]+|T3_DOMAIN_OFFLINE_[A-Z0-9_]+|error TS[0-9]+' "$RUNNER_TEMP/d08-$name.log" | sort -u | head -30 || true
+              exit "$rc"
+            fi
+            echo "D08_${name}=PASS"
+          }
+          run_check INPUTS npm run check:t3:inputs -- "$RUNNER_TEMP/d08-inputs.zip"
+          run_check HOST npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original/packages/t3-core" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-inputs.zip" "$GITHUB_WORKSPACE/assistant"
+          run_check KERNEL npm run prepare:t3:kernel -- "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip"
+      - name: Build and package the exact qualified release
+        working-directory: site
+        run: |
+          set -euo pipefail
+          umask 077
+          chrome="$(command -v google-chrome || command -v chromium)"
+          export PUPPETEER_EXECUTABLE_PATH="$chrome"
+          npm run build -- "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip" > "$RUNNER_TEMP/d08-build.log" 2>&1 || { echo D08_FINAL_BUILD=FAIL; exit 1; }
+          echo D08_FINAL_BUILD=PASS
+          test -z "$(git status --porcelain)"
+          mkdir -m 700 "$RUNNER_TEMP/d08-final"
+          python scripts/package-hosting.py --platform t3 --expected-head 'd824fd618a3372c3f2689e7e0c268e370a14bc45' --output "$RUNNER_TEMP/d08-final/MarketOps-hosting-d824fd618a33.zip" > "$RUNNER_TEMP/d08-package.log" 2>&1 || { echo D08_FINAL_PACKAGE=FAIL; exit 1; }
+          python - "$RUNNER_TEMP/d08-final" "$RUNNER_TEMP/d08-delivery.zip" <<'PY'
+          import hashlib, json, sys, zipfile
+          from pathlib import Path
+          root, delivery = map(Path, sys.argv[1:])
+          archive = root / "MarketOps-hosting-d824fd618a33.zip"
+          receipt = archive.with_suffix(".manifest.json")
+          m = json.loads(receipt.read_text(encoding="utf-8"))
+          actual = hashlib.sha256(archive.read_bytes()).hexdigest()
+          assert actual == "576ae86f115c0356641cfd62deec697e426e0427487803eed6d13ba575f375ae"
+          assert archive.stat().st_size == 23976052
+          assert m["site_head"] == "d824fd618a3372c3f2689e7e0c268e370a14bc45"
+          assert m["archive_name"] == archive.name and m["archive_sha256"] == actual
+          assert m["archive_bytes"] == 23976052 and m["file_count"] == 1977
+          assert m["verified_zip_readback"] is True and m["upload_performed"] is False
+          with zipfile.ZipFile(archive) as z:
+              assert len(z.namelist()) == len(set(z.namelist())) == 1977 and z.testzip() is None
+          assert set(p.name for p in root.iterdir()) == {archive.name, receipt.name}
+          with zipfile.ZipFile(delivery, "x", compression=zipfile.ZIP_STORED) as z:
+              for p in (archive, receipt): z.write(p, p.name)
+          print("D08_FINAL_ARCHIVE_IDENTITY=PASS")
+          print("D08_FINAL_ZIP_SHA256=" + actual)
+          PY
+      - name: Encrypt exact release for the local recipient
+        working-directory: ci-harness
+        run: |
+          set -euo pipefail
+          umask 077
+          fingerprint="$(openssl pkey -pubin -in tools/ci/d08-release-recipient.pem -outform DER | sha256sum | cut -d ' ' -f 1)"
+          test "$fingerprint" = '3f40c0866c362fb376bbf7c419f219d2816a1e684d0c5ffa175cf034feb00140'
+          node tools/ci/d08-release-transport.mjs encrypt "$RUNNER_TEMP/d08-delivery.zip" tools/ci/d08-release-recipient.pem "$RUNNER_TEMP/d08-encrypted" > "$RUNNER_TEMP/d08-encrypt.log" 2>&1 || { echo D08_ENCRYPTED_TRANSPORT=FAIL; exit 1; }
+          echo D08_ENCRYPTED_TRANSPORT=PASS
+      - name: Remove all private plaintext before transfer
+        if: always()
+        run: |
+          set -e
+          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/original" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-platform" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip" "$RUNNER_TEMP/d08-final" "$RUNNER_TEMP/d08-delivery.zip"
+          rm -f "$RUNNER_TEMP"/d08-*.log
+          for p in site original assistant t2; do test ! -e "$GITHUB_WORKSPACE/$p"; done
+          for p in d08-final d08-delivery.zip d08-inputs.zip; do test ! -e "$RUNNER_TEMP/$p"; done
+          echo D08_PLAINTEXT_CLEANUP=PASS
+      - name: Transfer only authenticated encrypted parts
+        uses: actions/upload-artifact@v4
+        with:
+          name: d08-042-final-encrypted
+          path: |
+            ${{ runner.temp }}/d08-encrypted/transfer.json
+            ${{ runner.temp }}/d08-encrypted/part-*.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - name: Remove local ciphertext
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/d08-encrypted"
