@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-author-glossary",
+  "prepared_sha": "4d41a21c383b36015e853f6a927998474455a5c9",
+  "inputs": {
+    "site_sha": "a4656bcacc8b270b5bfca4ba84750044b8b51360",
+    "profile": "author-glossary"
+  },
+  "reason": "Verify 56 thematic notes, source links and type labels, unchanged scientific graph, production build and 54 affected term pages without unrelated publication audits."
+}
