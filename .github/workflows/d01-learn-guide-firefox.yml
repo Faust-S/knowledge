@@ -1,0 +1,224 @@
+name: D01 Learn real user guide fragments - native Firefox
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'ci/once/d01-learn-guide-firefox/**'
+    paths:
+      - '.github/ci-requests/d01-learn-guide-firefox.json'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact one-shot request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-firefox --profile learn-guide-firefox-042 --revision site=5e875196a7d5536904bbcceb630fdf32b91fdcd3 --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/learn.iwxa.ru
+          ref: 5e875196a7d5536904bbcceb630fdf32b91fdcd3
+          path: private/site
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          path: private/assistant
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: d055952b2fb56371dcf36559187d2afb9b70db89
+          path: original/core
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Exact inputs and capture importer
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = 5e875196a7d5536904bbcceb630fdf32b91fdcd3
+          test "$(git -C ../assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
+          test "$(git -C "$GITHUB_WORKSPACE/original/core" rev-parse HEAD)" = d055952b2fb56371dcf36559187d2afb9b70db89
+          npm ci --ignore-scripts --no-audit --no-fund >"$RUNNER_TEMP/d01-guide-deps.log" 2>&1 || { echo D01_GUIDE_DEPS_FAILED; exit 1; }
+          python3 -m py_compile scripts/capture-guide-fragments-firefox.py
+          node --test --test-reporter=tap scripts/guide-illustrations.test.mjs scripts/test-preview-origin.mjs >"$RUNNER_TEMP/d01-guide-tests.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-guide-tests.log" | cut -c1-120 | head -30 || true; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-guide-tests.log"
+          node scripts/guide-illustrations.mjs plan >"$RUNNER_TEMP/d01-guide-plan.json"
+      - name: Verify original T3 portable input
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -eu
+          outer="$RUNNER_TEMP/d01-guide-platform-outer.zip"
+          curl --fail --silent --show-error --location --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -o "$outer" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/15824762826/zip
+          printf '%s  %s\n' b9ce7d7f2147a882b243288f55c549eac49744c421e5f19b27cc8070c2db03d9 "$outer" | sha256sum -c
+          unzip -p "$outer" platform-inputs.zip >"$RUNNER_TEMP/d01-guide-platform.zip"
+          printf '%s  %s\n' 26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172 "$RUNNER_TEMP/d01-guide-platform.zip" | sha256sum -c
+          rm -f "$outer"
+      - name: Assemble original Host and full T3 site
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -eu
+          archive="$RUNNER_TEMP/d01-guide-platform.zip"
+          npm run t3:platform:verify -- "$archive" >"$RUNNER_TEMP/d01-guide-verify.log" 2>&1 || { echo D01_GUIDE_PLATFORM_FAILED; exit 1; }
+          npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original/core/packages/t3-core" "$RUNNER_TEMP/d01-guide-host" "$archive" "$GITHUB_WORKSPACE/private/assistant" >"$RUNNER_TEMP/d01-guide-host.log" 2>&1 || { echo D01_GUIDE_HOST_FAILED; exit 1; }
+          npm run t3:inputs:retain -- "$RUNNER_TEMP/d01-guide-host" "$archive" >"$RUNNER_TEMP/d01-guide-retain.log" 2>&1 || { echo D01_GUIDE_RETAIN_FAILED; exit 1; }
+          npm run build >"$RUNNER_TEMP/d01-guide-build.log" 2>&1 || { echo D01_GUIDE_BUILD_FAILED; grep -Eo '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$|D01_[A-Z0-9_]+|T3_[A-Z0-9_]+' "$RUNNER_TEMP/d01-guide-build.log" | sort -u | head -35 || true; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$|^ℹ (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-guide-build.log" | tail -12 || true
+          npm run verify:hosting-dist >"$RUNNER_TEMP/d01-guide-hosting.log" 2>&1 || { echo D01_GUIDE_HOSTING_FAILED; exit 1; }
+          echo D01_GUIDE_PRODUCT_BUILD=PASS
+      - name: Isolated HTTPS real Firefox capture
+        id: capture
+        working-directory: private/site
+        shell: bash
+        env:
+          D01_CAPTURE_REVISION: 5e875196a7d5536904bbcceb630fdf32b91fdcd3
+        run: |
+          set -euo pipefail
+          umask 077
+          command -v firefox >/dev/null
+          command -v geckodriver >/dev/null
+          if ! python3 -c 'from PIL import features; assert features.check("webp")'; then
+            python3 -m venv "$RUNNER_TEMP/d01-guide-venv"
+            "$RUNNER_TEMP/d01-guide-venv/bin/pip" install --disable-pip-version-check Pillow >"$RUNNER_TEMP/d01-guide-pillow.log" 2>&1
+            export PATH="$RUNNER_TEMP/d01-guide-venv/bin:$PATH"
+          fi
+          cp /etc/hosts "$RUNNER_TEMP/d01-guide-hosts-original"
+          printf '\n127.0.0.1 learn.iwxa.ru\n' | sudo tee -a /etc/hosts >/dev/null
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=learn.iwxa.ru -addext subjectAltName=DNS:learn.iwxa.ru -keyout "$RUNNER_TEMP/d01-guide-tls.key" -out "$RUNNER_TEMP/d01-guide-tls.crt" >/dev/null 2>&1
+          cat >"$RUNNER_TEMP/d01-guide-server.mjs" <<'NODE'
+          import {readFileSync} from "node:fs";
+          import {pathToFileURL} from "node:url";
+          import {join} from "node:path";
+          const site=process.cwd(),root=process.argv[2];
+          const {inspectProduct,serveProduct}=await import(pathToFileURL(join(site,"scripts/serve.mjs")).href);
+          const p=inspectProduct(join(site,"dist"));
+          if(p.origin.origin!=="https://learn.iwxa.ru"||p.platform!=="t3")throw Error("D01_GUIDE_ORIGIN");
+          await serveProduct({...p,transport:{https:true,host:"127.0.0.1",port:443,key:readFileSync(join(root,"d01-guide-tls.key")),cert:readFileSync(join(root,"d01-guide-tls.crt"))}});
+          NODE
+          sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443 >/dev/null
+          node "$RUNNER_TEMP/d01-guide-server.mjs" "$RUNNER_TEMP" >"$RUNNER_TEMP/d01-guide-server.log" 2>&1 &
+          server=$!
+          geckodriver --host 127.0.0.1 --port 4444 --log fatal >"$RUNNER_TEMP/d01-guide-driver.log" 2>&1 &
+          driver=$!
+          trap 'kill "$server" "$driver" 2>/dev/null || true; sudo cp "$RUNNER_TEMP/d01-guide-hosts-original" /etc/hosts' EXIT
+          test "$(getent ahostsv4 learn.iwxa.ru | awk '{print $1}' | sort -u)" = 127.0.0.1
+          ready=0
+          for i in $(seq 1 40); do
+            if curl -kfsS --noproxy '*' --resolve learn.iwxa.ru:443:127.0.0.1 --max-time 3 https://learn.iwxa.ru/instrukcii/ -o /dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1 || { echo D01_GUIDE_PREVIEW_FAILED; exit 1; }
+          export D01_CAPTURE_OUTPUT="$RUNNER_TEMP/d01-guide-crops" D01_CAPTURE_PLAN="$RUNNER_TEMP/d01-guide-plan.json"
+          rc=0
+          python3 scripts/capture-guide-fragments-firefox.py >"$RUNNER_TEMP/d01-guide-capture.log" 2>&1 || rc=$?
+          grep -E '^D01_(CAPTURE_(STAGE|BROWSER|GROUP_BLOCKED)|GUIDE_(CROP|MISSING|CAPTURED|ATTEMPTED))=[a-zA-Z0-9/_.:x-]+$' "$RUNNER_TEMP/d01-guide-capture.log" || true
+          test "$rc" = 0 || { echo D01_GUIDE_CAPTURE_PARTIAL_OR_BLOCKED; exit 1; }
+      - name: Import verified fragments and return privately
+        id: return
+        if: ${{ !cancelled() && steps.capture.outcome != 'skipped' }}
+        working-directory: private/site
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          batch="$RUNNER_TEMP/d01-guide-crops"
+          test -s "$batch/manifest.json"
+          node -e 'const r=require(process.argv[1]);if(!Array.isArray(r)||!r.length)process.exit(1)' "$batch/manifest.json"
+          node scripts/guide-illustrations.mjs import "$batch" >"$RUNNER_TEMP/d01-guide-import.log" 2>&1 || { echo D01_GUIDE_IMPORT_FAILED; exit 1; }
+          node scripts/guide-illustrations.mjs check
+          git add -- instrukcii docs/user-guides/CAPTURE_EVIDENCE.json
+          python3 - <<'PY'
+          import json,pathlib,subprocess
+          root=pathlib.Path(".")
+          rows=json.loads((root/"docs/user-guides/CAPTURE_EVIDENCE.json").read_text())
+          expected={"docs/user-guides/CAPTURE_EVIDENCE.json"}
+          import re
+          for r in rows:
+              expected.add("instrukcii/images/"+r["guide"]+"/"+r["file"])
+              plan=(root/"docs/user-guides"/(r["guide"]+"-capture_RU.md")).read_text()
+              article=re.search(r"Статья:\s*(/instrukcii/[a-z0-9-]+/)",plan)[1]
+              expected.add(article.lstrip("/")+"index.html")
+          actual=set(subprocess.check_output(["git","diff","--cached","--name-only"],text=True).splitlines())
+          assert actual==expected
+          PY
+          git -c user.name="IWXA Capture" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Add actual Learn interface guide fragments" >"$RUNNER_TEMP/d01-guide-commit.log" 2>&1
+          if git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/capture/2026-12-07-d01-learn-guides-01 >"$RUNNER_TEMP/d01-guide-return.log" 2>&1; then
+            echo D01_GUIDE_PRIVATE_RETURN=PASS
+            echo "D01_GUIDE_CAPTURE_COMMIT=$(git rev-parse HEAD)"
+            touch "$RUNNER_TEMP/d01-guide-returned"
+          else
+            echo D01_GUIDE_PRIVATE_RETURN=BLOCKED
+          fi
+      - name: Encrypt real fragment return if direct private write is unavailable
+        id: encrypt
+        if: ${{ !cancelled() && steps.capture.outcome != 'skipped' }}
+        shell: bash
+        env:
+          D01_CAPTURE_PUBLIC_KEY: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAq2jBdoBaEhqCWwxmKHOzhfu9ajaHvdyLxtmcZ3DOjqA+9Jd9gcIsTZF6+17IpHMO/sgYwxu6pcE3UMdLIeRBRfZMC8kBX6OH+Nf9JJIqSwQvzF6A/RhdYWUGOCbvVyRuqNhA/90/EvF7IIDre6Tiaa9yK0sKVSEL6VfNCH5sIs2pjE/55Y7pwK6xTRS/2/I2xb0Am4VrQ3XiQUUQYSjkKC9rLrJ+P7f57PUFKM2wGkYbMlonFG/aJP4vy8cyyvQV58qleuuJm6Jt5z7dpsgb4MI3ChKPBALP9zjqMfRV9zz0yglMB2iGFyCmUkY1GFSiUba1HvciMYSh/HAPwtVeorTOCuwvHT2OdjgoL9ekQ5prdfZAGXun6df5Q75Tq0F1roQHXD1ZZJBJpLUsThiRLWczheMDG6qAaHSS4cqeIxsBZM/o+bDYUpscgOf29NHMq1khObC8rAkl7LJ5TYDbxWsyAQX3nZkyRopKBc8vcqiJcMnpqupeEtQytiZK3NTBAgMBAAE=
+        run: |
+          set -eu
+          if test -f "$RUNNER_TEMP/d01-guide-returned"; then echo "encrypted=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          export D01_CAPTURE_REVISION=5e875196a7d5536904bbcceb630fdf32b91fdcd3
+          python3 - <<'PY'
+          import json,os,zipfile
+          from pathlib import Path
+          p=Path(os.environ["RUNNER_TEMP"])/"d01-guide-crops"
+          rows=json.loads((p/"manifest.json").read_text())
+          assert rows
+          with zipfile.ZipFile(p.parent/"d01-guide-crops.zip","w",zipfile.ZIP_DEFLATED) as z:
+              z.write(p/"manifest.json","manifest.json")
+              for r in rows:
+                  name=r["guide"]+"/"+r["file"]
+                  z.write(p/name,name)
+          PY
+          node --input-type=module - <<'NODE'
+          import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
+          import {join} from "node:path";
+          import {createHash,randomBytes,createCipheriv,publicEncrypt,createPublicKey,constants} from "node:crypto";
+          const root=process.env.RUNNER_TEMP,plain=readFileSync(join(root,"d01-guide-crops.zip")),out=join(root,"d01-guide-encrypted");
+          const key=randomBytes(32),iv=randomBytes(12),spki=Buffer.from(process.env.D01_CAPTURE_PUBLIC_KEY,"base64");
+          const wrapped=publicEncrypt({key:createPublicKey({key:spki,format:"der",type:"spki"}),padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:"sha256"},key);
+          const header=Buffer.from(JSON.stringify({format:"IWXA-D01-GUIDE-FRAGMENTS/1",site:process.env.D01_CAPTURE_REVISION,run:process.env.GITHUB_RUN_ID,sha256:createHash("sha256").update(plain).digest("hex"),bytes:plain.length,nonce:iv.toString("base64"),wrappedKey:wrapped.toString("base64")})+"\n");
+          const cipher=createCipheriv("aes-256-gcm",key,iv);cipher.setAAD(header);
+          const encrypted=Buffer.concat([cipher.update(plain),cipher.final()]);
+          mkdirSync(out,{mode:0o700});writeFileSync(join(out,"header.json"),header);writeFileSync(join(out,"payload.bin"),encrypted);writeFileSync(join(out,"tag.bin"),cipher.getAuthTag());
+          NODE
+          echo "encrypted=true" >> "$GITHUB_OUTPUT"
+          echo D01_GUIDE_ENCRYPTION=PASS
+      - name: Retain encrypted fragments only
+        if: ${{ !cancelled() && steps.encrypt.outputs.encrypted == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: d01-learn-real-guide-fragments-encrypted
+          path: |
+            ${{ runner.temp }}/d01-guide-encrypted/header.json
+            ${{ runner.temp }}/d01-guide-encrypted/payload.bin
+            ${{ runner.temp }}/d01-guide-encrypted/tag.bin
+          retention-days: 3
+          if-no-files-found: error
+      - name: Clean private source and transient evidence
+        if: always()
+        shell: bash
+        run: |
+          if test -f "$RUNNER_TEMP/d01-guide-hosts-original"; then sudo cp "$RUNNER_TEMP/d01-guide-hosts-original" /etc/hosts; fi
+          rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP"/d01-guide-*
