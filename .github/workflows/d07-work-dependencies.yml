@@ -4,7 +4,7 @@ on:
     branches:
       - 'ci/once/d07-practical-diagnostic/3f7fc67b06037c4a53dc87876b3b470b1c07a2ed'
     paths:
-      - '.github/ci-requests/d07-practical-diagnostic-3f7fc67b.json'
+      - '.github/ci-requests/d07-practical-diagnostic-3f7fc67b-r2.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-practical-diagnostic-3f7fc67b.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-practical-diagnostic-3f7fc67b-r2.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-practical-diagnostic-3f7fc67b.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-practical-diagnostic-3f7fc67b-r2.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 same source pins; public and cabinet assistant with a valid single field group; user-confirmed original offline installation with categorized diagnostics and real cold browser restart","site":"3f7fc67b06037c4a53dc87876b3b470b1c07a2ed","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"e6870ef1c2c0170e12ef8ebcff37a3bbf15b53a6","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"focused-practical-qualification","publish":false,"capture":"none; private native browser checks and safe counters only"}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 same source pins; public and cabinet assistant with a valid single field group; user-confirmed original offline installation with categorized diagnostics and real cold browser restart; exact live-status selector; cache entry counts and persistent storage evidence","site":"3f7fc67b06037c4a53dc87876b3b470b1c07a2ed","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"e6870ef1c2c0170e12ef8ebcff37a3bbf15b53a6","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"focused-practical-qualification","publish":false,"capture":"none; private native browser checks and safe counters only"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -498,14 +498,14 @@ jobs:
               # Read browser UI and platform state without mutating the
               # production worker, granting permissions, or exposing texts.
               return call("POST","/execute/async",{"script":"""const done=arguments[arguments.length-1];(async()=>{
-                  const p=document.getElementById('iwxa-t3-install-panel'),b=document.getElementById('iwxa-t3-install-offline'),s=p?.querySelector(':scope > p[role=status]')?.textContent||'';
+                  const p=document.getElementById('iwxa-t3-install-panel'),b=document.getElementById('iwxa-t3-install-offline'),s=p?.querySelector(':scope > p[role=status][aria-live=polite]')?.textContent||'';
                   const progress=s.match(/([0-9]+)\\s*\\/\\s*([0-9]+)\\s*файлов/);
                   const label=s.includes('Не удалось установить')?'install-failed':s.includes('Не удалось проверить')?'status-failed':s.includes('неполная')?'incomplete':s.includes('Примените её в этом окне')?'reload-required':s.includes('Автономная версия установлена')?'installed':progress?'downloading':s.includes('Проверяем установку')?'checking':s.includes('Установите автономную версию')?'not-installed':'other';
                   const answer={panel:!!p,buttonHidden:!!b?.hidden,buttonDisabled:!!b?.disabled,controller:!!navigator.serviceWorker?.controller,autonomous:document.documentElement.hasAttribute('data-iwxa-t3-autonomous'),ui:label,done:progress?Number(progress[1]):0,total:progress?Number(progress[2]):0};
-                  try{const reg=await navigator.serviceWorker.getRegistration('/');answer.active=reg?.active?.state||null;answer.installing=reg?.installing?.state||null;answer.waiting=reg?.waiting?.state||null}catch{answer.registrationError=true}
-                  try{const names=await caches.keys();answer.snapshotCount=names.filter(n=>n.startsWith('iwxa-t3-domain-snapshot:')).length;answer.modeCache=names.includes('iwxa-t3-domain-mode-v1')}catch{answer.cacheError=true}
+                  try{const reg=await navigator.serviceWorker.getRegistration('/');answer.active=reg?.active?.state||null;answer.installing=reg?.installing?.state||null;answer.waiting=reg?.waiting?.state||null;answer.ownWorker=!!reg?.active&&reg.active.scriptURL===new URL('/t3-sw.js',location.origin).href}catch{answer.registrationError=true}
+                  try{const names=await caches.keys(),snapshots=names.filter(n=>n.startsWith('iwxa-t3-domain-snapshot:'));answer.snapshotCount=snapshots.length;answer.modeCache=names.includes('iwxa-t3-domain-mode-v1');answer.snapshotEntries=0;answer.completedSnapshots=0;for(const name of snapshots){const c=await caches.open(name);answer.snapshotEntries+=(await c.keys()).length;if(await c.match('/_iwxa/t3-domain-snapshot'))answer.completedSnapshots++}if(answer.modeCache){const c=await caches.open('iwxa-t3-domain-mode-v1');answer.enabledMarker=!!(await c.match('/_iwxa/t3-domain-mode-enabled'))}}catch{answer.cacheError=true}
                   try{const st=await navigator.storage.estimate();answer.usage=Number(st.usage)||0;answer.quota=Number(st.quota)||0}catch{answer.estimateError=true}
-                  try{answer.persistence=(await navigator.permissions.query({name:'persistent-storage'})).state}catch{answer.persistence='unknown'}
+                  try{answer.persistence=(await navigator.permissions.query({name:'persistent-storage'})).state;answer.persisted=await navigator.storage.persisted()}catch{answer.persistence='unknown'}
                   done(answer);
               })().catch(()=>done({probeError:true}));""","args":[]})
           def wait_install(total):
@@ -517,7 +517,7 @@ jobs:
                   try: state=install_state()
                   except (urllib.error.HTTPError,urllib.error.URLError,KeyError):
                       time.sleep(2);continue
-                  signature=tuple(state.get(k) for k in ("ui","done","controller","active","installing","snapshotCount","autonomous","buttonDisabled"))
+                  signature=tuple(state.get(k) for k in ("ui","done","controller","active","installing","snapshotCount","snapshotEntries","completedSnapshots","enabledMarker","autonomous","buttonDisabled","persisted"))
                   now=time.monotonic()
                   if signature!=last or now-last_print>=30:
                       print("D07_OFFLINE_INSTALL_STATE="+json.dumps(state,separators=(",",":")),flush=True)
@@ -526,7 +526,8 @@ jobs:
                       last=signature;last_change=now
                   if state.get("ui") in ("install-failed","status-failed","incomplete"):
                       raise RuntimeError("D07_INSTALL_UI_REPORTED_FAILURE")
-                  if state.get("autonomous") and state.get("controller") and state.get("buttonHidden") and state.get("ui")=="installed":
+                  if state.get("autonomous") and state.get("controller") and state.get("ownWorker") and state.get("buttonHidden") and state.get("ui")=="installed":
+                      assert state.get("completedSnapshots",0)>=1 and state.get("enabledMarker") is True
                       return state
                   # Follow the original explicit 'apply changes' operation
                   # only when the installer itself says the window is stale.
