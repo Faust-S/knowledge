@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-guide-capture",
+  "prepared_sha": "d1c222547b2e455457a6348b2e53abc77663c60a",
+  "profile": "learn-guide-firefox-042",
+  "revisions": {
+    "site": "d5113aae098759be3a7e625d7d5c42f42b5b039e",
+    "core": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
