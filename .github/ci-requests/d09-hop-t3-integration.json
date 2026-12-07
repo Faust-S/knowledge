@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "65c96523e05dec78cecfdc7f89aa44679d2fda07",
+  "profile": "hop-042-guides-decorations-actions-scene-retry-2026-12-07",
+  "revisions": {
+    "site": "04896f680ac144c5a26c4a30691a53d8025d9f1a",
+    "subject": "7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
