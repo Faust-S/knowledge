@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 final guide permission clarification; isolate offline cabinet navigation: real snapshot bytes, native header link, direct fragment entry, saved order read write and cold restart",
+  "site": "c4eb96535a8a7f596446069f0081f89f8202557b",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "1f92499e7240eb5187113bf692fb3f8ba7a7ac04",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "focused-practical-qualification",
+  "publish": false,
+  "capture": "none; private native browser checks and safe counters only"
+}
