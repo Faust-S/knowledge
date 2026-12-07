@@ -1,10 +1,10 @@
-name: D07 guide release - offline installation and assistant
+name: D07 offline cold browser restart and cabinet assistant
 on:
   push:
     branches:
-      - 'ci/once/d07-offline-assistant/3f7fc67b06037c4a53dc87876b3b470b1c07a2ed'
+      - 'ci/once/d07-cold-restart-cabinet-assistant/3f7fc67b06037c4a53dc87876b3b470b1c07a2ed'
     paths:
-      - '.github/ci-requests/d07-offline-assistant-3f7fc67b.json'
+      - '.github/ci-requests/d07-cold-restart-cabinet-assistant-3f7fc67b.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-offline-assistant-3f7fc67b.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-cold-restart-cabinet-assistant-3f7fc67b.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-offline-assistant-3f7fc67b.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-cold-restart-cabinet-assistant-3f7fc67b.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 exact guide release with 205 PNG; narrow layout; native Firefox user-confirmed offline install, actual server shutdown and order readback; model-free assistant form application","site":"3f7fc67b06037c4a53dc87876b3b470b1c07a2ed","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"e6870ef1c2c0170e12ef8ebcff37a3bbf15b53a6","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false,"capture":"none; private browser checks and safe counters only"}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 exact illustrated release; original cabinet explicit brief field apply, manual save and reopen; stale proposal isolation; actual service worker installation and persistent Firefox cold restart after server shutdown","site":"3f7fc67b06037c4a53dc87876b3b470b1c07a2ed","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"e6870ef1c2c0170e12ef8ebcff37a3bbf15b53a6","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false,"capture":"none; private native browser checks and safe counters only"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -993,7 +993,7 @@ jobs:
                   try: call("DELETE","")
                   except Exception: pass
           PY
-      - name: Qualify actual offline installation and model-free assistant in original browser interfaces
+      - name: Qualify original cabinet assistant and persistent Firefox restart without site server
         id: practical
         if: ${{ always() && steps.t3build.outcome == 'success' && steps.httpaudit.outcome == 'success' && steps.instructionshtml.outcome == 'success' }}
         working-directory: private/site
@@ -1060,15 +1060,32 @@ jobs:
           def fill(el,query):
               call("POST","/element/"+el+"/clear",{})
               call("POST","/element/"+el+"/value",{"text":query,"value":list(query)})
-          def fresh():
+          def process_stopped(pid):
+              try:
+                  os.kill(pid,0)
+                  return False
+              except ProcessLookupError:
+                  return True
+          def stop_browser():
               global sid
               if sid:
-                  try: call("DELETE","")
-                  except Exception: pass
-              sid=None
-              session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","unhandledPromptBehavior":"ignore","moz:firefoxOptions":{"args":["-headless"],"prefs":{"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0,"browser.cache.disk.enable":False,"browser.cache.memory.enable":False}}}}})
+                  call("DELETE","")
+                  sid=None
+          def fresh(profile=None):
+              global sid
+              stop_browser()
+              args=["-headless"]
+              if profile is not None:
+                  profile.mkdir(mode=0o700,exist_ok=True)
+                  args.extend(["-profile",str(profile)])
+              session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","unhandledPromptBehavior":"ignore","moz:firefoxOptions":{"args":args,"prefs":{"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0,"browser.cache.disk.enable":False,"browser.cache.memory.enable":False}}}}})
               sid=session["sessionId"]
               call("POST","/window/rect",{"width":1440,"height":1000})
+              caps=session["capabilities"]
+              if profile is not None:
+                  assert Path(caps["moz:profile"]).resolve()==profile.resolve()
+                  assert isinstance(caps["moz:processID"],int) and caps["moz:processID"]>0
+              return caps
           def byid(testid):
               return find('[data-testid="'+testid+'"]')
           def enabled(el):
@@ -1127,51 +1144,110 @@ jobs:
               print("D07_PRACTICAL_FAILURE_TYPE="+type(exc).__name__)
               print("D07_PRACTICAL_FAILURE_LINE="+str(exc.__traceback__.tb_lineno if exc.__traceback__ else 0))
               if isinstance(exc,urllib.error.HTTPError): print("D07_PRACTICAL_HTTP_STATUS="+str(exc.code))
-          try:
-              wait(lambda:request("GET","/status")["ready"],45)
-              fresh()
-              phase="assistant-public-brief"
-              go("/instrumenty/brif-uslugi/")
-              wait(lambda:script("return document.querySelectorAll('#iwxa-t3-assistant').length===1&&!!document.getElementById('iwxa-t3-assistant').shadowRoot;",[]),90)
-              form=find("[data-d07-assistant-universal-brief]")
-              target=child(form,"[name=context]")
-              assert value(target)==""
-              click_ready(child(form,"button[data-iwxa-assistant-form-open]"))
+          def brief_select(field_id):
+              detail=byid("d07-direct-brief")
+              open_detail(detail)
+              picker=byid("d07-brief-assistant-field")
+              ready(picker)
+              option=child(picker,'option[value="'+field_id+'"]')
+              click(option)
+              wait(lambda:value(byid("d07-brief-assistant-field"))==field_id,30)
+              target=byid("d07-direct-brief-"+field_id)
+              assert script("return !!arguments[0].closest('[data-d07-assistant-workspace-brief]')&&document.querySelectorAll('[data-d07-assistant-workspace-brief] [data-d07-assistant-quote]').length===1;",[{key:target}])
+              return target
+          def wait_form():
               wait(lambda:script("const r=document.getElementById('iwxa-t3-assistant')?.shadowRoot;return r&&!r.getElementById('drawer').hidden&&!r.getElementById('form-tools').hidden&&!!r.getElementById('form-choice').value&&r.getElementById('field-group').options.length>1;",[]),90)
-              assert assistant_state()["drawer"]
-              phase="assistant-explicit-facts"
-              prompt=shadow("#prompt")
-              expected="Квартира после ремонта."
-              enter_text(prompt,"контекст: «"+expected+"»")
+          def prepare_field(label,expected):
+              click_ready(byid("d07-brief-assistant-open"))
+              wait_form()
               group=shadow("#field-group")
               if not value(group):
-                  opt=shadow("#field-group option[value]:not([value=''])")
-                  click_ready(opt)
+                  click(shadow("#field-group option[value]:not([value=''])"))
                   wait(lambda:bool(value(group)))
+              enter_text(shadow("#prompt"),label+": «"+expected+"»")
               detail=script("return document.getElementById('iwxa-t3-assistant').shadowRoot.getElementById('explicit-values').closest('details');",[])[key]
               open_detail(detail)
               click_ready(shadow("#explicit-values"))
-              wait(lambda:script("const r=document.getElementById('iwxa-t3-assistant').shadowRoot;return !r.getElementById('apply').hidden&&r.querySelectorAll('#preview li').length>0;",[]),60)
-              proposal=shadow("#preview li input[type=text]")
-              assert value(proposal)==expected
-              assert value(target)==""
+              wait(lambda:script("const r=document.getElementById('iwxa-t3-assistant').shadowRoot;return !r.getElementById('apply').hidden&&r.querySelectorAll('#preview li').length===1;",[]),60)
+              assert value(shadow("#preview li input[type=text]"))==expected
+              assert "Модель не запущена" in assistant_state()["model"]
               box=shadow("#preview li input[type=checkbox]")
               if not script("return arguments[0].checked;",[{key:box}]): click_ready(box)
+          try:
+              wait(lambda:request("GET","/status")["ready"],45)
+              fresh()
+              phase="cabinet-assistant-seed"
+              title="Уборка квартиры"
+              task="Удалить строительную пыль после ремонта."
+              setup_workspace()
+              click_ready(byid("d07-create-in-workspace"))
+              enter_text(xp("//label[starts-with(normalize-space(.),'Название заказа')]/input"),title)
+              enter_text(byid("d07-task-editor"),task)
+              confirm_save()
+              leave_order()
+              open_order(title)
+              phase="cabinet-assistant-open-preparation"
+              click_ready(byid("d07-order-tab-preparation"))
+              wait(lambda:script("return document.querySelector('[data-testid=d07-order-tab-preparation]')?.getAttribute('aria-pressed')==='true';",[]))
+              wait(lambda:script("return document.querySelectorAll('#iwxa-t3-assistant').length===1&&!!document.getElementById('iwxa-t3-assistant').shadowRoot;",[]),90)
+              target=brief_select("context")
+              assert value(target)==""
+              before=revision()
+              assert before>0
+              expected="Квартира после ремонта."
+              phase="cabinet-assistant-explicit-field"
+              prepare_field("Контекст и условия",expected)
+              assert value(byid("d07-direct-brief-context"))=="" and revision()==before
               click_ready(shadow("#apply"))
-              wait(lambda:value(target)==expected,30)
-              wait(lambda:"Внесено 1" in assistant_state()["status"],30)
-              assert "Модель не запущена" in assistant_state()["model"]
+              wait(lambda:value(byid("d07-direct-brief-context"))==expected,30)
+              assert revision()==before
+              wait(lambda:"1 заполненных полей" in text_of(byid("d07-direct-brief")),30)
+              print("D07_CABINET_ASSISTANT_APPLY_NOT_AUTOSAVED=PASS")
+              # Clear the question through the native text field before route
+              # changes so an unfinished assistant request does not block save.
+              if script("const r=document.getElementById('iwxa-t3-assistant').shadowRoot;return !r.getElementById('context-review').hidden;",[]):
+                  click_ready(shadow("#context-reset"))
+                  message=wait(lambda:call("GET","/alert/text"),30)
+                  assert "Очистить прежний вопрос" in message
+                  call("POST","/alert/accept",{})
+              else:
+                  if script("const r=document.getElementById('iwxa-t3-assistant').shadowRoot;return !r.getElementById('drawer').hidden&&!r.getElementById('context-content').hidden;",[]):
+                      enter_text(shadow("#prompt"),"")
+              if assistant_state()["drawer"]: click_ready(shadow("#close"))
+              confirm_save()
+              leave_order()
+              go("/workspace/#/domain")
+              call("POST","/refresh",{})
+              open_order(title)
+              click_ready(byid("d07-order-tab-preparation"))
+              open_detail(byid("d07-direct-brief"))
+              assert value(byid("d07-direct-brief-context"))==expected
+              assert value(byid("d07-direct-brief-deadline"))==""
+              print("D07_CABINET_ASSISTANT_MANUAL_SAVE_READBACK=PASS")
+              phase="cabinet-assistant-stale-proposal"
+              brief_select("deadline")
+              before=revision()
+              prepare_field("Сроки","До 15 декабря 2026 года")
+              assert value(byid("d07-direct-brief-deadline"))==""
               click_ready(shadow("#close"))
-              # Controlled React form must reflect the changed value and count,
-              # not just a DOM input value written by the assistant.
-              wait(lambda:"Заполнено: 1 из 6" in re.sub(r"\s+"," ",text_of(form)),30)
-              print("D07_ASSISTANT_EXPLICIT_PROPOSAL=PASS")
-              print("D07_ASSISTANT_REACT_FORM_APPLY=PASS")
-              print("D07_ASSISTANT_LOCAL_MODEL=NOT_RUN")
+              old_target=byid("d07-direct-brief-deadline")
+              brief_select("budget")
+              # The form is remounted on field selection. The previous
+              # proposal must not be able to change any current field.
+              assert not script("return document.querySelector('[data-testid=d07-direct-brief-deadline]').hasAttribute('data-d07-assistant-quote');",[])
+              click_ready(shadow("#launcher"))
+              state=script("const r=document.getElementById('iwxa-t3-assistant').shadowRoot,a=r.getElementById('apply');return {review:!r.getElementById('context-review').hidden,apply:!a.hidden&&!a.disabled&&!r.getElementById('context-content').hidden};",[])
+              if state["apply"] and not state["review"]: click_ready(shadow("#apply"))
+              assert value(byid("d07-direct-brief-deadline"))=="" and value(byid("d07-direct-brief-budget"))==""
+              assert value(byid("d07-direct-brief-context"))==expected and revision()==before
+              print("D07_CABINET_ASSISTANT_STALE_PROPOSAL_ISOLATION=PASS")
+              print("D07_CABINET_ASSISTANT_MODEL=NOT_RUN")
           except Exception as exc:
               fail(exc)
           try:
-              fresh()
+              profile=Path(os.environ["RUNNER_TEMP"])/"d07-persistent-browser-profile"
+              first_caps=fresh(profile)
+              first_pid=first_caps["moz:processID"]
               phase="offline-seed-order"
               title="Уборка квартиры"
               task="Очистить стены и пол; проверить два подоконника."
@@ -1244,6 +1320,32 @@ jobs:
               assert value(byid("d07-task-editor"))==next_task
               assert server_gone()
               print("D07_OFFLINE_ORDER_READ_WRITE_REOPEN=PASS")
+              phase="offline-cold-stop-browser"
+              leave_order()
+              stop_browser()
+              wait(lambda:process_stopped(first_pid),60)
+              assert server_gone()
+              print("D07_OFFLINE_BROWSER_PROCESS_STOPPED=PASS")
+              phase="offline-cold-restart-same-profile"
+              second_caps=fresh(profile)
+              assert second_caps["moz:processID"]!=first_pid
+              assert server_gone()
+              go("/instrukcii/kak-polzovatsya-navigatorom/")
+              wait(lambda:script("return !!navigator.serviceWorker.controller&&document.querySelectorAll('article img').length===6;",[]),120)
+              script("for(const i of document.querySelectorAll('article img'))i.loading='eager';return true;",[])
+              wait(lambda:script("return [...document.querySelectorAll('article img')].every(i=>i.complete&&i.naturalWidth>0);",[]),90)
+              call("POST","/timeouts",{"script":30000})
+              cold_status=worker_status()
+              assert cold_status and cold_status["type"]=="STATUS" and cold_status["active"] and cold_status["complete"] and cold_status["version"]==manifest["version"]
+              assert server_gone()
+              print("D07_OFFLINE_COLD_GUIDE_AND_IMAGES=6/6")
+              phase="offline-cold-order-readback"
+              go("/workspace/#/domain")
+              wait(lambda:script("const s=document.querySelector('[data-testid=d07-order-inventory-state]'),c=document.querySelector('[data-testid=d07-inventory-count]');return !!s&&s.dataset.state==='ready'&&!!c&&c.textContent.trim()==='1';",[]),120)
+              open_order(title)
+              assert value(byid("d07-task-editor"))==next_task
+              assert server_gone()
+              print("D07_OFFLINE_COLD_BROWSER_RESTART_READBACK=PASS")
               print("D07_OFFLINE_USER_JOURNEY=PASS")
           except Exception as exc:
               fail(exc)
