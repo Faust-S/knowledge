@@ -1,7 +1,7 @@
 name: D10 guide illustration qualification and remaining project routes
 on:
   push:
-    branches: [ci/once/d10-guide-capture-0fba8b03]
+    branches: [ci/once/d10-guide-capture-0fba8b03-fix]
     paths: [.github/workflows/d10-instruction-capture.yml]
   workflow_dispatch:
 permissions:
@@ -113,128 +113,7 @@ jobs:
             echo "INSTRUCTION_FULL_BUILD=PASS"
           else
             grep -oE 'TS[0-9]{4}|D10_T3_(INPUT|SHELL)_[A-Z0-9_]+|MATERIAL_[A-Z0-9_]+|ERR_[A-Z0-9_]+|D10_T3_(BUILD|ASSEMBLY)_PHASE=[A-Z_]+|ENOENT|ERESOLVE' "$RUNNER_TEMP/instruction-build.log" | sort -u | head -40 || true
-            grep -E '^D10_MATERIAL_LINK_(FROM|TO)=/[A-Za-z0-9_/?#&=.%+-]*
-          fi
-      - name: Capture exact rendered elements in isolated synthetic Firefox profiles
-        working-directory: site
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          command -v firefox >/dev/null || { echo "::error::FIREFOX_MISSING"; exit 1; }
-          command -v geckodriver >/dev/null || { echo "::error::GECKODRIVER_MISSING"; exit 1; }
-          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 -keyout "$RUNNER_TEMP/d10-local-key.pem" -out "$RUNNER_TEMP/d10-local-cert.pem" >/dev/null 2>&1
-          setsid npm run preview -- "$RUNNER_TEMP/d10-local-cert.pem" "$RUNNER_TEMP/d10-local-key.pem" > "$RUNNER_TEMP/instruction-site.log" 2>&1 &
-          server=$!
-          stop_server() {
-            kill -TERM -- "-$server" 2>/dev/null || true
-            for i in $(seq 1 30); do
-              if ! kill -0 -- "-$server" 2>/dev/null; then break; fi
-              sleep 0.2
-            done
-            kill -KILL -- "-$server" 2>/dev/null || true
-            wait "$server" 2>/dev/null || true
-          }
-          trap stop_server EXIT
-          ready=0
-          for i in $(seq 1 100); do
-            if curl -kfs --max-time 10 https://127.0.0.1:4342/artbazi-t3-build.json >/dev/null 2>&1; then ready=1; break; fi
-            sleep 2
-          done
-          test "$ready" -eq 1 || { echo "::error::INSTRUCTION_LOCAL_SITE_START=FAIL"; exit 1; }
-          mkdir -p "$RUNNER_TEMP/instruction-batch"
-          for slug in apply-result export-iwxa import-iwxa transfer-device manage-data lead-cost-calculator ad-payback-calculator ad-load-calculator offer-check; do
-            log="$RUNNER_TEMP/instruction-capture-$slug.log"
-            extra=()
-            if python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("syntheticWorkspace") is True else 1)' "scripts/instruction-captures/$slug.json"; then extra+=(--synthetic-workspace); fi
-            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 0fba8b03d04e122387e4645c0a3ccf40c7c23dc0 > "$log" 2>&1; then
-              echo "INSTRUCTION_GUIDE=$slug:PASS"
-              touch "$RUNNER_TEMP/instruction-batch/$slug/.verified"
-            else
-              echo "::warning::INSTRUCTION_GUIDE=$slug:FAIL"
-              grep -oE 'INSTRUCTION_[A-Z_]+' "$log" | sort -u | head -20 || true
-            fi
-            grep -E '^INSTRUCTION_(CROP|SCENARIO|CAPTURE_COUNT|CAPTURE_STAGE)=[A-Za-z0-9:/-]+$' "$log" || true
-          done
-      - name: Encrypt only verified synthetic crops for return to private repository
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          cat > "$RUNNER_TEMP/d10-shot-public.pem" <<'PEM'
-          -----BEGIN PUBLIC KEY-----
-          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAsoLbAGHTXOLSLchP2nAF
-          DHnvu430Fhw8xnlQNctogLoKWRNqBBaddyUMhyl6EM/rUGgbMkyrOcY52U6F2S9L
-          1cDrnyl0Nxm/O0gA4A9xbLFlI7+d5FUzT/jQaY5Jqkn7d1glHPlhkOhD2qsIZGN3
-          J49F4SJaMSjNBeEX9ZvNR7R9KsnSQNHXFsjBYfAGpJB9ofFfrysPT+7rurwZ/Pni
-          WntNUrtW0IfdXH7nD7S/O9HIlH6AhXHGpMBP+Aljcwq/3DLRmT1y4MB7uvAFYmIN
-          BLOOW7tZKs9FvQicA89CmpGQvr1CTXeWs7XCbAbeEiVg1rwycWJckXnJb3eFmQfP
-          A72dhHMdn7SaHJ4BSNcXuf1P4DLOsLdwSrxPEDtAZ5ZOzUj7D2WNKJXPQq/KViAB
-          0xZ7XTdJoGxhgTdanFzuD6v64I/mDCScpF9LE5j1/gr/vpEaWwm0NsBwfx5GsgQ5
-          2MtjFum1siIHQfypqhMI0xsA7iuiqR05GheB+nmTIP4bAgMBAAE=
-          -----END PUBLIC KEY-----
-          PEM
-          python3 - <<'PY'
-          import os, pathlib, secrets, base64, hashlib, hmac, subprocess, json
-          root=pathlib.Path(os.environ["RUNNER_TEMP"])
-          source=root/"instruction-batch"
-          key=secrets.token_bytes(32)
-          enc_key=hmac.digest(key,b"d10-crops-encryption-v1","sha256")
-          mac_key=hmac.digest(key,b"d10-crops-authentication-v1","sha256")
-          wrapped=subprocess.run(["openssl","pkeyutl","-encrypt","-pubin","-inkey",str(root/"d10-shot-public.pem"),"-pkeyopt","rsa_padding_mode:oaep","-pkeyopt","rsa_oaep_md:sha256","-pkeyopt","rsa_mgf1_md:sha256"],input=key,capture_output=True,check=True).stdout
-          print("D10_SHOT_KEY="+base64.b64encode(wrapped).decode())
-          approved={"apply-result":["source","handoff","prepare","action","select","outcome","verify"],"export-iwxa":["open","scope","preview","consent","archive","receipt","verify"],"import-iwxa":["open","file","preview","mode","options","commit","readback"],"transfer-device":["source","export","destination","inspect","import","verify","continue"],"manage-data":["check","backup","trash","restore","verify","purge","browser"],"lead-cost-calculator":["example","inputs","calculate","current","scenario","save"],"ad-payback-calculator":["example","inputs","calculate","romi","boundary","compare","save"],"ad-load-calculator":["example","inputs","calculate","reserve","scenario","save"],"offer-check":["start","clarity","value","trust","action","result","improve"]}
-          sealed=root/"d10-sealed-crops"
-          sealed.mkdir()
-          (sealed/"wrapped-key.b64").write_text(base64.b64encode(wrapped).decode()+"\n")
-          inventory=[]
-          completed=[]
-          for slug, ids in approved.items():
-              folder=source/slug
-              if not (folder/".verified").is_file():
-                  continue
-              metadata=json.loads((folder/"screenshots.json").read_text(encoding="utf-8"))
-              if set(metadata)!=set(slug+"/"+sid for sid in ids):
-                  raise RuntimeError("INSTRUCTION_CAPTURE_INVENTORY")
-              for filename in [sid+".png" for sid in ids]+["screenshots.json"]:
-                  name=slug+"/"+filename
-                  raw=(folder/filename).read_bytes()
-                  iv=b"\x00"*8+secrets.token_bytes(8)
-                  cipher=subprocess.run(["openssl","enc","-chacha20","-K",enc_key.hex(),"-iv",iv.hex()],input=raw,capture_output=True,check=True).stdout
-                  encoded=base64.b64encode(cipher).decode()
-                  target=sealed/(name+".enc")
-                  target.parent.mkdir(parents=True,exist_ok=True)
-                  target.write_bytes(cipher)
-                  tag=hmac.digest(mac_key,b"d10-crop-v1\0"+name.encode()+b"\0"+iv+cipher,"sha256").hex()
-                  inventory.append({"name":name,"iv":iv.hex(),"sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw),"hmac":tag})
-                  print("D10_SHOT_META="+name+":"+iv.hex()+":"+hashlib.sha256(raw).hexdigest()+":"+str(len(raw)))
-                  for i in range(0,len(encoded),3000):
-                      print("D10_SHOT_PART="+name+":"+str(i//3000)+":"+encoded[i:i+3000])
-              completed.append(slug)
-          manifest=json.dumps({"revision":"0fba8b03d04e122387e4645c0a3ccf40c7c23dc0","verifiedGuides":completed,"files":inventory},ensure_ascii=True,sort_keys=True,separators=(",",":")).encode()
-          (sealed/"inventory.json").write_bytes(manifest)
-          (sealed/"inventory.hmac").write_text(hmac.digest(mac_key,b"d10-inventory-v1\0"+manifest,"sha256").hex()+"\n")
-          print("D10_SHOT_INVENTORY="+base64.b64encode(manifest).decode())
-          print("D10_SHOT_INVENTORY_HMAC="+hmac.digest(mac_key,b"d10-inventory-v1\0"+manifest,"sha256").hex())
-          print("INSTRUCTION_ENCRYPTED_GUIDES="+str(len(completed)))
-          print("D10_SHOTS_ENCRYPTED=PASS")
-          if len(completed)!=len(approved):
-              raise SystemExit(1)
-          PY
-      - name: Return encrypted verified crops only
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: d10-sealed-guide-crops-0fba8b03
-          path: ${{ runner.temp }}/d10-sealed-crops
-          if-no-files-found: ignore
-          retention-days: 3
-      - name: Remove private source and temporary data
-        if: ${{ always() }}
-        shell: bash
-        run: |
-          rm -rf site original "$RUNNER_TEMP/d10-sealed-crops" "$RUNNER_TEMP/d10-original-platform" "$RUNNER_TEMP/d10-prepared-host" "$RUNNER_TEMP/instruction-batch" "$RUNNER_TEMP/d10-shot-public.pem" "$RUNNER_TEMP/d10-local-key.pem" "$RUNNER_TEMP/d10-local-cert.pem" "$RUNNER_TEMP"/instruction-*.log "$RUNNER_TEMP/d10-instruction-install.log"
- "$RUNNER_TEMP/instruction-build.log" | head -20 || true
+            grep -E '^D10_MATERIAL_LINK_(FROM|TO)=/[A-Za-z0-9_/?#&=.%+-]*$' "$RUNNER_TEMP/instruction-build.log" | head -20 || true
             echo "::error::INSTRUCTION_FULL_BUILD=FAIL"; exit 1
           fi
       - name: Capture exact rendered elements in isolated synthetic Firefox profiles
