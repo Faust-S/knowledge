@@ -1,4 +1,4 @@
-name: D05 0.4.2 cash calendar and explicit production plan revision
+name: D05 0.4.2 guide manifest, cash calendar and machine transfer
 on:
   push:
     branches:
@@ -25,11 +25,11 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Validate deliberate immutable request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-execution --profile domain-0.4.2-production-execution --revision site=d77931fa61943ec50f3cd8a0a04cd3456c73d51c --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-execution --profile domain-0.4.2-production-execution --revision site=02c009f158ffb5c37f93b3a99524442f5f6bcb3b --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: d77931fa61943ec50f3cd8a0a04cd3456c73d51c
+          ref: 02c009f158ffb5c37f93b3a99524442f5f6bcb3b
           path: site
           fetch-depth: 256
           persist-credentials: false
@@ -61,8 +61,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 'd77931fa61943ec50f3cd8a0a04cd3456c73d51c'
-          test "$(git rev-parse 'HEAD^{tree}')" = 'f3bef755d9aa2415fae8494e8dc0df79c399e17d'
+          test "$(git rev-parse HEAD)" = '02c009f158ffb5c37f93b3a99524442f5f6bcb3b'
+          test "$(git rev-parse 'HEAD^{tree}')" = '89a4900bb637b39ab9744464029673df198c6529'
           test "$(git hash-object package-lock.json)" = 'd3bb887280724c8bd9566e6cb4690e24b9b829c2'
           test "$(git -C ../one-core rev-parse HEAD)" = 'd055952b2fb56371dcf36559187d2afb9b70db89'
           test "$(git -C ../one-core rev-parse HEAD:packages/t3-core)" = '1c6172775013095b2b8c3a0197c48c029533c02a'
@@ -210,7 +210,7 @@ jobs:
         run: |
           set -euo pipefail
           failed=0
-          for mode in guide-render guide-management-cash guide-management-revision; do
+          for mode in guide-render guide-management-cash guide-transfer-machine guide-shared-queue; do
           log="$RUNNER_TEMP/d05-042-p0-browser-$mode.log"
           code=0
           sudo unshare --net -- bash -ceu '
@@ -332,6 +332,10 @@ jobs:
           fi
           if [ "$mode" = guide-exchange ] && grep -qx 'D05_P0_DATA_GUIDE_SUPPORT_SCREENSHOTS_PASS' "$log"; then
             grep -E '^D05_GUIDE_IMAGE_META settings-(work-scope|save-status|backup) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART settings-(work-scope|save-status|backup) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
+          fi
+          grep -E '^D05_P0_GUIDE_RENDER_COUNT [a-z0-9-]+ (1440|390) [0-9]+ [0-9]+$' "$log" || true
+          if [ "$mode" = guide-transfer-machine ] && grep -qx 'D05_P0_TRANSFER_MACHINE_SCREENSHOTS_PASS' "$log"; then
+            grep -E '^D05_GUIDE_IMAGE_META transfer-(operation|machine|confirm|impact|list) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART transfer-(operation|machine|confirm|impact|list) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
           fi
           if [ "$mode" = guide-management-cash ] && grep -qx 'D05_P0_MANAGEMENT_CASH_SCREENSHOTS_PASS' "$log"; then
             grep -E '^D05_GUIDE_IMAGE_META cash-(opening|order|payment|common|funding) [0-9]{1,4} [0-9]{1,3} [0-9]{1,3} [a-f0-9]{64}$|^D05_GUIDE_IMAGE_PART cash-(opening|order|payment|common|funding) [0-9]{1,3} [A-Za-z0-9+/=]{1,2048}$' "$log"
