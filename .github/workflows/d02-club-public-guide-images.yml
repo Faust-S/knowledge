@@ -1,0 +1,62 @@
+name: D02 Transfer reviewed public instruction PNGs
+on:
+  push:
+    branches:
+      - 'ci/once/d02-club-public-guide-images/**'
+    paths:
+      - '.github/ci-requests/d02-club-public-guide-images.json'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  public-crops:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify explicit request
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d02-club-public-guide-images --profile reviewed-public-crops-04-13-47784956690 --revision public_capture=29b864308ddb22f139cdf38a630e98aafd6ccd7d
+      - name: Download the already public screenshot artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: club-public-instruction-crops-04-13
+          run-id: 47784956690
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/reviewed-public-crops
+      - name: Verify and export only previously reviewed public PNGs
+        run: |
+          python3 - <<'PY'
+          import os, json, hashlib, base64, re
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'reviewed-public-crops'
+          expected={'04-07':(18,'8e3e5150f277e1b8182c793751f0e72e164ef568ba9c86da7168020ee5eb4911'),'08-13':(24,'f67f2e859d6825461758e73571b3e1848c6ba81d8ceab905df788b2b7d335a82')}
+          assert {p.name for p in root.iterdir()}=={'club-guide-crops-'+k for k in expected}
+          verified=[]
+          for batch,(count,digest) in expected.items():
+              folder=root/('club-guide-crops-'+batch)
+              raw=(folder/'manifest.json').read_bytes()
+              assert hashlib.sha256(raw).hexdigest()==digest
+              m=json.loads(raw)
+              assert m['scope']=='isolated synthetic fixture' and m['status']=='PASS' and len(m['regions'])==count
+              assert {p.name for p in folder.iterdir()}=={'manifest.json'}|{r['name']+'.png' for r in m['regions']}
+              for row in m['regions']:
+                  n=row['name']
+                  assert re.fullmatch(r'(0[4-9]|1[0-3])-[a-z0-9-]+',n)
+                  b=(folder/(n+'.png')).read_bytes()
+                  assert b[:8]==bytes.fromhex('89504e470d0a1a0a')
+                  assert hashlib.sha256(b).hexdigest()==row['sha256'] and len(b)==row['bytes']
+                  assert int.from_bytes(b[16:20],'big')==row['width'] and int.from_bytes(b[20:24],'big')==row['height']
+                  verified.append((row,b))
+              print('PUBLIC_GUIDE_MANIFEST '+batch+' '+base64.b64encode(raw).decode())
+          for row,b in verified:
+              encoded=base64.b64encode(b).decode()
+              print('PUBLIC_GUIDE_PNG '+row['name']+' '+row['sha256']+' '+str(len(encoded)))
+              for i in range(0,len(encoded),1600):
+                  print('PUBLIC_GUIDE_PART '+row['name']+' '+str(i//1600)+' '+encoded[i:i+1600])
+          assert len(verified)==42
+          print('PUBLIC_GUIDE_TRANSFER_COUNT=42')
+          PY
