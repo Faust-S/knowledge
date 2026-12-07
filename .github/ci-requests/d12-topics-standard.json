@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-topics-standard",
+  "prepared_sha": "0e8d5bcf1e6963350d6c162187734b5fc394d1de",
+  "inputs": {
+    "site_sha": "f7f639a768d10add8a7e0c327e5300279ca9bc55",
+    "profile": "changed-pages-only"
+  },
+  "reason": "Corrected navigation: four targeted source tests, one production build, fourteen affected articles, standard and connected pages; native Firefox if available."
+}
