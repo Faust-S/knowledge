@@ -56,7 +56,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"})
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-author-glossary")
           require(r["prepared_sha"]==prepared)
-          require(r["inputs"]=={"site_sha":"05926668448deb87541cca8e8a9e5955e959a96d","profile":"author-glossary"})
+          require(r["inputs"]=={"site_sha":"7d8753515a4e43f28a096e598b1c2c48f59dcb9a","profile":"author-glossary"})
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300)
           print("CI_REQUEST=PASS")
           PY
@@ -64,7 +64,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: 05926668448deb87541cca8e8a9e5955e959a96d
+          ref: 7d8753515a4e43f28a096e598b1c2c48f59dcb9a
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -76,7 +76,7 @@ jobs:
           bun-version: latest
       - name: Verify identity and install
         run: |
-          test "$(git rev-parse HEAD)" = '05926668448deb87541cca8e8a9e5955e959a96d'
+          test "$(git rev-parse HEAD)" = '7d8753515a4e43f28a096e598b1c2c48f59dcb9a'
           test -z "$(git status --porcelain)"
           bun install --frozen-lockfile > "$RUNNER_TEMP/glossary-install.log" 2>&1 || { echo INSTALL=FAIL; exit 1; }
           echo INSTALL=PASS
@@ -102,7 +102,7 @@ jobs:
           echo BUILD=PASS
       - name: Qualify only affected glossary terms and map
         env:
-          GLOSSARY_RELATION_SCOPE: '["accepted-activity-result","bioaffective-impulse","context-admission","context-capture-risk","context-core","context-independence","context-passporting","context-portability","context-readiness","corporate-core","corporate-market-memory","digital-amplification-risk","event-projection","iwxa-format","multiple-event-recording","normative-filter","operator-core","organizational-code","personal-agent-capital","personal-core","political-production-of-demand","process-knowledge-environment","process-semantics-t1","role-context-capsule","subject-context-promotion-network","surrogate-demand"]'
+          GLOSSARY_RELATION_SCOPE: '["actual-digital-controllability","akis","akis-model","akis-subject-configurations","context-core","context-independence","context-passporting","context-portability","context-readiness","corporate-market-memory","digital-agency-problem","digital-amplification-risk","digital-asset-despecification","digital-delegation-costs","economic-value-of-trace","negative-akis-model","organizational-code","process-debt","reproducible-akis-formation","semantic-compatibility","subject-action-authority"]'
         run: |
           status=0
           node --import tsx scripts/check-author-glossary-ssr.ts > "$RUNNER_TEMP/glossary-ssr.log" 2>&1 || status=1
