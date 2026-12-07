@@ -1,10 +1,10 @@
-name: D07 cabinet assistant and native persistent-storage decisions
+name: D07 offline cabinet navigation and cold restart
 on:
   push:
     branches:
-      - 'ci/once/d07-storage-decision-cabinet/3f7fc67b06037c4a53dc87876b3b470b1c07a2ed'
+      - 'ci/once/d07-offline-cabinet-navigation/c4eb96535a8a7f596446069f0081f89f8202557b'
     paths:
-      - '.github/ci-requests/d07-storage-decision-cabinet-3f7fc67b.json'
+      - '.github/ci-requests/d07-offline-cabinet-navigation-c4eb9653.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-storage-decision-cabinet-3f7fc67b.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-offline-cabinet-navigation-c4eb9653.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-storage-decision-cabinet-3f7fc67b.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-offline-cabinet-navigation-c4eb9653.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 exact site candidate; close previous WebDriver session before readiness; cabinet assistant; real offline install with both native Firefox persistent-storage permission outcomes, actual server shutdown and cold restart","site":"3f7fc67b06037c4a53dc87876b3b470b1c07a2ed","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"e6870ef1c2c0170e12ef8ebcff37a3bbf15b53a6","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"focused-practical-qualification","publish":false,"capture":"none; private native browser checks and safe counters only"}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 final guide permission clarification; isolate offline cabinet navigation: real snapshot bytes, native header link, direct fragment entry, saved order read write and cold restart","site":"c4eb96535a8a7f596446069f0081f89f8202557b","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"1f92499e7240eb5187113bf692fb3f8ba7a7ac04","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"focused-practical-qualification","publish":false,"capture":"none; private native browser checks and safe counters only"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 3f7fc67b06037c4a53dc87876b3b470b1c07a2ed
+          ref: c4eb96535a8a7f596446069f0081f89f8202557b
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -67,8 +67,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '3f7fc67b06037c4a53dc87876b3b470b1c07a2ed'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'e6870ef1c2c0170e12ef8ebcff37a3bbf15b53a6'
+          test "$(git -C private/site rev-parse HEAD)" = 'c4eb96535a8a7f596446069f0081f89f8202557b'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '1f92499e7240eb5187113bf692fb3f8ba7a7ac04'
           test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
           python3 - <<'PY'
@@ -173,60 +173,6 @@ jobs:
           D07_T3_TEST_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip" node --import tsx --test scripts/tests/d07-t3-041-platform.test.mjs > "$RUNNER_TEMP/d07-t3-041-input-tests.log" 2>&1
           grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-t3-041-input-tests.log"
           echo D07_PINNED_PLATFORM=PASS
-      - name: Check native brief and offer hints against original assistant code
-        id: nativeassistant
-        if: ${{ always() && steps.platform.outcome == 'success' }}
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          node --input-type=module > "$RUNNER_TEMP/d07-brief-original.log" 2>&1 <<'JS'
-          import assert from 'node:assert/strict';
-          import {readFileSync} from 'node:fs';
-          import {validateSkillPack,formHintFor,resultHintFor} from '../assistant/browser-local-inference/domain-assistant/skill-runtime.mjs';
-          import {splitFormProposals} from '../assistant/browser-local-inference/domain-assistant/field-policy.mjs';
-          const pack=validateSkillPack(JSON.parse(readFileSync('public/assets/d07-assistant-skills.json','utf8')));
-          const form={hasAttribute:key=>key==='data-d07-assistant-workspace-brief'};
-          const hint=formHintFor(pack,form,'/workspace/');
-          assert.equal(pack.version,'1.2.5');
-          assert.equal(hint.skillId,'order');
-          assert.equal(formHintFor(pack,form,'/instrumenty/brif-uslugi/'),null);
-          const input={tagName:'INPUT',type:'text',value:'',maxLength:24000,labels:[{textContent:'Объект работы'}],getAttribute:()=>null,hasAttribute:k=>k==='data-d07-assistant-quote',closest:()=>null,cloneNode:()=>({value:'',checkValidity:()=>true})};
-          const row={input,form,key:'field_1',oldValue:''};
-          for(const [request,n,value] of [['Объект работы: «Стиральная машина»',1,'Стиральная машина'],['Объект работы: "Посудомоечная машина"',1,'Посудомоечная машина'],['Нужно отремонтировать технику',0,null],['Срок: «Завтра»',0,null],['Объект работы: «А»\nОбъект работы: «Б»',0,null],['Объект работы: «'+'А'.repeat(181)+'»',0,null]]){
-            const r=splitFormProposals([row],request,hint);
-            assert.equal(r.known.length,n);
-            assert.equal(r.remaining.length,0);
-            if(n)assert.equal(r.known[0].proposed,value);
-          }
-          const attrs={'data-d07-assistant-order-preparation':'','data-iwxa-assistant-result':'Подготовка и проверка условий','data-iwxa-assistant-skill':'order'};
-          const node={hasAttribute:key=>Object.hasOwn(attrs,key),getAttribute:key=>attrs[key]??null};
-          assert.equal(resultHintFor(pack,node,'/workspace/').advice.length,3);
-          console.log('D07_ORIGINAL_BRIEF_ASSISTANT=PASS');
-          const offerAttrs={'data-d07-assistant-order-offers':'','data-iwxa-assistant-result':'Сравнение предложений по заказу','data-iwxa-assistant-skill':'order'};
-          const offerNode={hasAttribute:key=>Object.hasOwn(offerAttrs,key),getAttribute:key=>offerAttrs[key]??null};
-          assert.equal(resultHintFor(pack,offerNode,'/workspace/').advice.length,3);
-          assert.equal(resultHintFor(pack,offerNode,'/instrumenty/brif-uslugi/'),null);
-          console.log('D07_ORIGINAL_OFFER_ASSISTANT=PASS');
-          for(const [marker,title,skillId] of [['data-d07-assistant-order-works','Состав работ и сроки','order'],['data-d07-assistant-order-acceptance','Проверка результата работ','correction']]){
-            const attrs={[marker]:'','data-iwxa-assistant-result':title,'data-iwxa-assistant-skill':skillId};
-            const node={hasAttribute:key=>Object.hasOwn(attrs,key),getAttribute:key=>attrs[key]??null};
-            assert.equal(resultHintFor(pack,node,'/workspace/').advice.length,3);
-            assert.equal(resultHintFor(pack,node,'/instrumenty/brif-uslugi/'),null);
-          }
-          console.log('D07_ORIGINAL_WORK_ACCEPTANCE_ASSISTANT=PASS');
-          for(const [marker,title,skillId] of [['data-d07-assistant-order-finance','Расчёты по заказу','settlement'],['data-d07-assistant-order-maintenance','Обслуживание по заказу','regular']]){
-            const attrs={[marker]:'','data-iwxa-assistant-result':title,'data-iwxa-assistant-skill':skillId};
-            const node={hasAttribute:key=>Object.hasOwn(attrs,key),getAttribute:key=>attrs[key]??null};
-            assert.equal(resultHintFor(pack,node,'/workspace/').advice.length,3);
-            assert.equal(resultHintFor(pack,node,'/instrumenty/brif-uslugi/'),null);
-          }
-          console.log('D07_ORIGINAL_FINANCE_MAINTENANCE_ASSISTANT=PASS');
-          JS
-          grep -x 'D07_ORIGINAL_BRIEF_ASSISTANT=PASS' "$RUNNER_TEMP/d07-brief-original.log"
-          grep -x 'D07_ORIGINAL_OFFER_ASSISTANT=PASS' "$RUNNER_TEMP/d07-brief-original.log"
-          grep -x 'D07_ORIGINAL_WORK_ACCEPTANCE_ASSISTANT=PASS' "$RUNNER_TEMP/d07-brief-original.log"
-          grep -x 'D07_ORIGINAL_FINANCE_MAINTENANCE_ASSISTANT=PASS' "$RUNNER_TEMP/d07-brief-original.log"
       - name: Build original baseline and Kernel support
         id: baseline
         if: ${{ always() && steps.platform.outcome == 'success' }}
@@ -275,6 +221,16 @@ jobs:
           set -euo pipefail
           node --import tsx scripts/preview-d07-t3-local.mjs --http-audit > "$RUNNER_TEMP/d07-http-audit.log" 2>&1
           echo D07_T3_HTTP_AUDIT=PASS
+      - name: Verify changed guide and its original navigation regression
+        id: guide_delta
+        if: ${{ always() && steps.t3build.outcome == 'success' }}
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --import tsx --test scripts/tests/d07-public-navigation-integrity.test.mjs > "$RUNNER_TEMP/d07-guide-delta.log" 2>&1 || { grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-guide-delta.log"; echo D07_GUIDE_DELTA=FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-guide-delta.log"
+          echo D07_GUIDE_DELTA=PASS
       - name: Verify Materials and authored guide in final T3 HTML and offline manifest
         id: instructionshtml
         if: ${{ always() && steps.t3build.outcome == 'success' }}
@@ -327,6 +283,11 @@ jobs:
               assert.equal(img.getAttribute('loading'),'lazy','D07_INSTRUCTIONS_LAZY_IMAGE');
             }
           }
+          const permissionGuide=read(index+'kak-ustanovit-avtonomnuyu-versiyu/');
+          assert.ok(permissionGuide.querySelector('article').textContent.includes('разрешение на постоянное хранение данных сайта'),'D07_GUIDE_STORAGE_PERMISSION');
+          assert.ok(permissionGuide.querySelector('article').textContent.includes('до ответа загрузка может не начаться'),'D07_GUIDE_STORAGE_WAIT');
+          assert.ok(permissionGuide.querySelector('article').textContent.includes('удалить локальные данные при нехватке места'),'D07_GUIDE_STORAGE_RISK');
+          console.log('D07_INSTRUCTIONS_PERMISSION=PASS');
           const routes=[index,...specs.map(x=>x.path)],chrome=['/',...routes,'/workspace/','/workspace/exchange/','/workspace/lifecycle/'];
           for(const p of chrome){
             const page=read(p);
@@ -348,10 +309,10 @@ jobs:
           console.log('D07_INSTRUCTIONS_OFFLINE_ROUTES='+routes.length+'/'+routes.length);
           JS
           grep -E '^D07_INSTRUCTIONS_[A-Z_]+=(PASS|[0-9]+(/[0-9]+)?)$' "$RUNNER_TEMP/d07-instructions-html.log"
-      - name: Verify cabinet assistant and real offline install after both Firefox permission decisions
+      - name: Diagnose offline cabinet navigation and qualify cold saved order readback
         id: practical
-        timeout-minutes: 65
-        if: ${{ always() && steps.t3build.outcome == 'success' && steps.httpaudit.outcome == 'success' && steps.instructionshtml.outcome == 'success' }}
+        timeout-minutes: 45
+        if: ${{ always() && steps.t3build.outcome == 'success' && steps.httpaudit.outcome == 'success' && steps.instructionshtml.outcome == 'success' && steps.guide_delta.outcome == 'success' }}
         working-directory: private/site
         shell: bash
         run: |
@@ -567,35 +528,6 @@ jobs:
               if phase.startswith("offline-"):
                   try: print("D07_OFFLINE_SAFE_STATE="+json.dumps(install_state(),separators=(",",":")),flush=True)
                   except Exception as probe: print("D07_OFFLINE_SAFE_PROBE="+type(probe).__name__,flush=True)
-          def brief_select(field_id):
-              detail=byid("d07-direct-brief")
-              open_detail(detail)
-              picker=byid("d07-brief-assistant-field")
-              ready(picker)
-              option=child(picker,'option[value="'+field_id+'"]')
-              click(option)
-              wait(lambda:value(byid("d07-brief-assistant-field"))==field_id,30)
-              target=byid("d07-direct-brief-"+field_id)
-              assert script("return !!arguments[0].closest('[data-d07-assistant-workspace-brief]')&&document.querySelectorAll('[data-d07-assistant-workspace-brief] [data-d07-assistant-quote]').length===1;",[{key:target}])
-              return target
-          def wait_form():
-              wait(lambda:script("const r=document.getElementById('iwxa-t3-assistant')?.shadowRoot;return r&&!r.getElementById('drawer').hidden&&!r.getElementById('form-tools').hidden&&!!r.getElementById('form-choice').value&&r.getElementById('field-group').options.length>=1&&r.getElementById('field-group').value!=='';",[]),90)
-          def prepare_field(label,expected):
-              click_ready(byid("d07-brief-assistant-open"))
-              wait_form()
-              group=shadow("#field-group")
-              if not value(group):
-                  click(shadow("#field-group option[value]:not([value=''])"))
-                  wait(lambda:bool(value(group)))
-              enter_text(shadow("#prompt"),label+": «"+expected+"»")
-              detail=script("return document.getElementById('iwxa-t3-assistant').shadowRoot.getElementById('explicit-values').closest('details');",[])[key]
-              open_detail(detail)
-              click_ready(shadow("#explicit-values"))
-              wait(lambda:script("const r=document.getElementById('iwxa-t3-assistant').shadowRoot;return !r.getElementById('apply').hidden&&r.querySelectorAll('#preview li').length===1;",[]),60)
-              assert value(shadow("#preview li input[type=text]"))==expected
-              assert "Модель не запущена" in assistant_state()["model"]
-              box=shadow("#preview li input[type=checkbox]")
-              if not script("return arguments[0].checked;",[{key:box}]): click_ready(box)
           def worker_status():
               return call("POST","/execute/async",{"script":"const done=arguments[arguments.length-1],sw=navigator.serviceWorker.controller;if(!sw){done(null);return;}const ch=new MessageChannel();const timer=setTimeout(()=>done(null),15000);ch.port1.onmessage=e=>{clearTimeout(timer);ch.port1.close();done(e.data)};sw.postMessage({type:'T3_STATUS'},[ch.port2]);","args":[]})
           def install_with_decision(allow):
@@ -625,89 +557,66 @@ jobs:
               print("D07_OFFLINE_ORIGINAL_WORKER_COMPLETE=PASS",flush=True)
               print("D07_OFFLINE_MANIFEST_FILES="+str(count),flush=True)
               return manifest
-          print("D07_PRIOR_PUBLIC_ASSISTANT_RUN=47797053502",flush=True)
-          print("D07_PRIOR_PUBLIC_ASSISTANT_EXPLICIT_APPLY=PASS",flush=True)
-          try:
-              phase="cabinet-assistant-session"
-              fresh()
-              phase="cabinet-assistant-seed"
-              title="Уборка квартиры"
-              task="Удалить строительную пыль после ремонта."
-              setup_workspace()
-              click_ready(byid("d07-create-in-workspace"))
-              enter_text(xp("//label[starts-with(normalize-space(.),'Название заказа')]/input"),title)
-              enter_text(byid("d07-task-editor"),task)
-              confirm_save()
-              leave_order()
-              open_order(title)
-              phase="cabinet-assistant-open-preparation"
-              click_ready(byid("d07-order-tab-preparation"))
-              wait(lambda:script("return document.querySelector('[data-testid=d07-order-tab-preparation]')?.getAttribute('aria-pressed')==='true';",[]))
-              wait(lambda:script("return document.querySelectorAll('#iwxa-t3-assistant').length===1&&!!document.getElementById('iwxa-t3-assistant').shadowRoot;",[]),90)
-              target=brief_select("context")
-              assert value(target)==""
-              before=revision()
-              assert before>0
-              expected="Квартира после ремонта."
-              phase="cabinet-assistant-explicit-field"
-              prepare_field("Контекст и условия",expected)
-              assert value(byid("d07-direct-brief-context"))=="" and revision()==before
-              click_ready(shadow("#apply"))
-              wait(lambda:value(byid("d07-direct-brief-context"))==expected,30)
-              assert revision()==before
-              wait(lambda:"1 заполненных полей" in text_of(byid("d07-direct-brief")),30)
-              print("D07_CABINET_ASSISTANT_APPLY_NOT_AUTOSAVED=PASS",flush=True)
-              # Clear the question through the native text field before route
-              # changes so an unfinished assistant request does not block save.
-              if script("const r=document.getElementById('iwxa-t3-assistant').shadowRoot;return !r.getElementById('context-review').hidden;",[]):
-                  click_ready(shadow("#context-reset"))
-                  message=wait(lambda:call("GET","/alert/text"),30)
-                  assert "Очистить прежний вопрос" in message
-                  call("POST","/alert/accept",{})
-              else:
-                  if script("const r=document.getElementById('iwxa-t3-assistant').shadowRoot;return !r.getElementById('drawer').hidden&&!r.getElementById('context-content').hidden;",[]):
-                      enter_text(shadow("#prompt"),"")
-              if assistant_state()["drawer"]: click_ready(shadow("#close"))
-              confirm_save()
-              leave_order()
-              go("/workspace/#/domain")
-              call("POST","/refresh",{})
-              open_order(title)
-              click_ready(byid("d07-order-tab-preparation"))
-              open_detail(byid("d07-direct-brief"))
-              assert value(byid("d07-direct-brief-context"))==expected
-              assert value(byid("d07-direct-brief-deadline"))==""
-              print("D07_CABINET_ASSISTANT_MANUAL_SAVE_READBACK=PASS",flush=True)
-              phase="cabinet-assistant-stale-proposal"
-              brief_select("deadline")
-              before=revision()
-              prepare_field("Сроки","До 15 декабря 2026 года")
-              assert value(byid("d07-direct-brief-deadline"))==""
-              click_ready(shadow("#close"))
-              old_target=byid("d07-direct-brief-deadline")
-              brief_select("budget")
-              # The form is remounted on field selection. The previous
-              # proposal must not be able to change any current field.
-              assert not script("return document.querySelector('[data-testid=d07-direct-brief-deadline]').hasAttribute('data-d07-assistant-quote');",[])
-              click_ready(shadow("#launcher"))
-              state=script("const r=document.getElementById('iwxa-t3-assistant').shadowRoot,a=r.getElementById('apply');return {review:!r.getElementById('context-review').hidden,apply:!a.hidden&&!a.disabled&&!r.getElementById('context-content').hidden};",[])
-              if state["apply"] and not state["review"]: click_ready(shadow("#apply"))
-              assert value(byid("d07-direct-brief-deadline"))=="" and value(byid("d07-direct-brief-budget"))==""
-              assert value(byid("d07-direct-brief-context"))==expected and revision()==before
-              print("D07_CABINET_ASSISTANT_STALE_PROPOSAL_ISOLATION=PASS",flush=True)
-              print("D07_CABINET_ASSISTANT_MODEL=NOT_RUN")
-          except Exception as exc:
-              fail(exc)
-          try:
-              phase="offline-denied-profile"
-              fresh(storage_decision=False)
-              phase="offline-denied-install"
-              denied=install_with_decision(False)
-              assert denied["complete_static_tree"] is True
-              print("D07_OFFLINE_STORAGE_DENIED=PASS",flush=True)
-              stop_browser()
-          except Exception as exc:
-              fail(exc)
+          def navigation_state():
+              return script("const u=location.href,local=location.origin===arguments[0];return {kind:local?'same-origin':u.startsWith('about:neterror')?'neterror':u.startsWith('about:')?'browser-page':'other',workspace:local&&location.pathname==='/workspace/',hashDomain:local&&location.hash==='#/domain',hostHeader:!!document.getElementById('d07-site-header'),controller:!!navigator.serviceWorker?.controller,inventory:!!document.querySelector('[data-testid=d07-order-inventory-state]'),ready:document.readyState==='complete'};",[origin])
+          def report_navigation_error(exc):
+              if not isinstance(exc,urllib.error.HTTPError):return
+              try:
+                  value=json.loads(exc.read().decode("utf-8"))["value"]
+                  error=value.get("error","")
+                  category=error if error in ("unknown error","timeout","no such window","invalid session id","unexpected alert open","element click intercepted","invalid argument","unsupported operation") else "other"
+                  message=value.get("message","")
+                  candidates=["connectionFailure","netOffline","netInterrupt","netReset","dnsNotFound","blockedByPolicy","corruptedContentError","contentEncodingError","malformedURI","unknownProtocolFound","securityError"]
+                  reason=next((x for x in candidates if ("e="+x in message or x in message)),"unclassified")
+                  print("D07_NAVIGATION_DRIVER_ERROR="+json.dumps({"category":category,"reason":reason,"status":exc.code},separators=(",",":")),flush=True)
+              except Exception: print("D07_NAVIGATION_DRIVER_ERROR=UNCLASSIFIED",flush=True)
+          def cache_probe(path,manifest):
+              item=next(x for x in manifest["files"] if x["path"]==path)
+              data=call("POST","/execute/async",{"script":"""const done=arguments[arguments.length-1],path=arguments[0],name='iwxa-t3-domain-snapshot:'+arguments[1];(async()=>{const out={controller:!!navigator.serviceWorker.controller,cache:false,fetch:false};const sha=async r=>{if(!r)return null;const b=await r.arrayBuffer(),d=await crypto.subtle.digest('SHA-256',b);return {ok:r.ok,bytes:b.byteLength,sha:[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join(''),redirected:r.redirected,mime:(r.headers.get('content-type')||'').split(';')[0]}};if(await caches.has(name)){const cache=await caches.open(name);out.cached=await sha(await cache.match(new URL(path,location.origin).href));out.cache=!!out.cached}try{out.fetched=await sha(await fetch(path+'?d07-probe='+crypto.randomUUID(),{cache:'no-store'}));out.fetch=!!out.fetched}catch{}done(out)})().catch(()=>done({probeError:true}));""","args":[path,manifest["version"]]})
+              def matches(x):
+                  return bool(x and x.get("ok") and x.get("bytes")==item["bytes"] and x.get("sha")==item["sha256"])
+              c=matches(data.get("cached"));f=matches(data.get("fetched"))
+              print("D07_OFFLINE_CABINET_RESOURCE="+json.dumps({"route":path,"cachedBytesMatch":c,"servedBytesMatch":f,"controller":bool(data.get("controller")),"cachedMime":(data.get("cached") or {}).get("mime"),"servedMime":(data.get("fetched") or {}).get("mime"),"redirected":bool((data.get("fetched") or {}).get("redirected"))},separators=(",",":")),flush=True)
+              if not (c and f and data.get("controller")):failures.append("offline-resource:"+path)
+          def wait_cabinet():
+              wait(lambda:script("return location.origin===arguments[0]&&location.pathname==='/workspace/'&&!!navigator.serviceWorker.controller&&!!document.getElementById('d07-site-header');",[origin]),45)
+              wait(lambda:script("const s=document.querySelector('[data-testid=d07-order-inventory-state]'),c=document.querySelector('[data-testid=d07-inventory-count]');return !!s&&s.dataset.state==='ready'&&!!c&&c.textContent.trim()==='1';",[]),120)
+          def direct_probe(path,label):
+              # Keep the already controlled guide open in its own tab. A
+              # failed WebDriver direct navigation must not erase the
+              # independent real-header navigation witness.
+              previous=call("GET","/window")
+              tab=call("POST","/window/new",{"type":"tab"})["handle"]
+              call("POST","/window",{"handle":tab})
+              ok=False
+              try:
+                  go(path)
+                  wait_cabinet()
+                  ok=True
+              except Exception as exc:
+                  report_navigation_error(exc)
+                  try: print("D07_OFFLINE_DIRECT_STATE="+json.dumps(navigation_state(),separators=(",",":")),flush=True)
+                  except Exception: pass
+                  failures.append(label)
+              finally:
+                  try: call("DELETE","/window")
+                  finally: call("POST","/window",{"handle":previous})
+              print("D07_OFFLINE_"+label+"="+("PASS" if ok else "FAIL"),flush=True)
+              return ok
+          def open_cabinet_from_header():
+              links=script("return [...document.querySelectorAll('header nav a')].filter(a=>a.textContent.trim()==='Мои услуги'&&a.getClientRects().length).map(a=>({path:new URL(a.href).pathname,hash:new URL(a.href).hash,local:new URL(a.href).origin===location.origin}));",[])
+              assert len(links)==1 and links[0]["local"] and links[0]["path"]=="/workspace/" and links[0]["hash"] in ("","#/domain")
+              print("D07_OFFLINE_HEADER_TARGET="+("hash-domain" if links[0]["hash"] else "plain"),flush=True)
+              link=xp("//header//nav//a[normalize-space(.)='Мои услуги']")
+              try:
+                  click_ready(link)
+                  wait_cabinet()
+              except Exception as exc:
+                  report_navigation_error(exc)
+                  try: print("D07_OFFLINE_HEADER_STATE="+json.dumps(navigation_state(),separators=(",",":")),flush=True)
+                  except Exception: pass
+                  raise
+              print("D07_OFFLINE_NATIVE_HEADER_ENTRY=PASS",flush=True)
           try:
               phase="offline-allowed-profile"
               profile=Path(os.environ["RUNNER_TEMP"])/"d07-persistent-browser-profile"
@@ -751,17 +660,24 @@ jobs:
               verify_offline_response("/instrukcii/kak-nayti-uslugu/",manifest)
               print("D07_OFFLINE_UNVISITED_GUIDE_AND_IMAGES=5/5",flush=True)
               print("D07_OFFLINE_NO_STORE_RESPONSE_BYTES=PASS",flush=True)
+              phase="offline-cabinet-cache"
+              for route in ("/workspace/","/workspace/index.html","/workspace/workspace.config.json"):
+                  cache_probe(route,manifest)
+              assert server_gone()
+              phase="offline-cabinet-direct-routes"
+              direct_probe("/workspace/#/domain","DIRECT_HASH_ENTRY")
+              direct_probe("/workspace/","DIRECT_PLAIN_ENTRY")
+              phase="offline-cabinet-native-link"
+              open_cabinet_from_header()
               phase="offline-saved-order-readback"
-              go("/workspace/#/domain")
-              wait(lambda:script("const s=document.querySelector('[data-testid=d07-order-inventory-state]'),c=document.querySelector('[data-testid=d07-inventory-count]');return !!s&&s.dataset.state==='ready'&&!!c&&c.textContent.trim()==='1';",[]),120)
               open_order(title)
               assert value(byid("d07-task-editor"))==task
               next_task=task+" Дополнительно проверить дверные ручки."
               enter_text(byid("d07-task-editor"),next_task)
               confirm_save()
               leave_order()
-              go("/workspace/#/domain")
               call("POST","/refresh",{})
+              wait_cabinet()
               open_order(title)
               assert value(byid("d07-task-editor"))==next_task
               assert server_gone()
@@ -787,9 +703,15 @@ jobs:
               verify_offline_response("/instrukcii/kak-polzovatsya-navigatorom/",manifest)
               print("D07_OFFLINE_COLD_GUIDE_AND_IMAGES=6/6",flush=True)
               print("D07_OFFLINE_COLD_NO_STORE_RESPONSE_BYTES=PASS",flush=True)
+              phase="offline-cold-cabinet-cache"
+              for route in ("/workspace/","/workspace/index.html","/workspace/workspace.config.json"):
+                  cache_probe(route,manifest)
+              phase="offline-cold-direct-routes"
+              direct_probe("/workspace/#/domain","COLD_DIRECT_HASH_ENTRY")
+              direct_probe("/workspace/","COLD_DIRECT_PLAIN_ENTRY")
+              phase="offline-cold-native-link"
+              open_cabinet_from_header()
               phase="offline-cold-order-readback"
-              go("/workspace/#/domain")
-              wait(lambda:script("const s=document.querySelector('[data-testid=d07-order-inventory-state]'),c=document.querySelector('[data-testid=d07-inventory-count]');return !!s&&s.dataset.state==='ready'&&!!c&&c.textContent.trim()==='1';",[]),120)
               open_order(title)
               assert value(byid("d07-task-editor"))==next_task
               assert server_gone()
@@ -802,7 +724,7 @@ jobs:
                   try: call("DELETE","")
                   except Exception: pass
           if failures: raise SystemExit(1)
-          print("D07_PRACTICAL_OFFLINE_ASSISTANT=PASS")
+          print("D07_PRACTICAL_OFFLINE_CABINET=PASS")
           PY
       - name: Report only safe build diagnostics
         if: always()
@@ -839,8 +761,10 @@ jobs:
                   prop=re.search(r"Property '([A-Za-z_$][A-Za-z0-9_$]{0,79})' does not exist",line)
                   if prop: print('D07_HOST_TYPE_PROPERTY='+prop.group(1))
           PY
-          echo D07_PRIOR_EXACT_REGRESSION_RUN=47788255605
-          echo D07_PRIOR_EXACT_REGRESSION_PASS=2334
+          echo D07_PRIOR_FUNCTIONAL_BASE_REGRESSION_RUN=47788255605
+          echo D07_PRIOR_FUNCTIONAL_BASE_REGRESSION_PASS=2334
+          echo D07_PRIOR_CABINET_AND_STORAGE_RUN=47872076950
+          echo D07_GUIDE_DELTA_OUTCOME=${{ steps.guide_delta.outcome }}
           echo D07_HOST_OUTCOME=${{ steps.host.outcome }}
           echo D07_BUILD_OUTCOME=${{ steps.t3build.outcome }}
           echo D07_HTTP_OUTCOME=${{ steps.httpaudit.outcome }}
