@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 local files, games and layered cards
+name: D09 HOP 0.4.2 artwork export practical guide
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -7,7 +7,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: d09-hop-puzzles-quiz-instruction-review
+  group: d09-hop-artwork-export-guide
   cancel-in-progress: false
 jobs:
   guide:
@@ -19,17 +19,13 @@ jobs:
       max-parallel: 3
       matrix:
         group:
-          - name: games
-            guides: "game-puzzles"
-          - name: cards
-            guides: "interactive-card"
-          - name: local-files
-            guides: "local-files"
+          - name: export
+            guides: artwork-export
     name: guide (${{ matrix.group.name }})
     env:
       GUIDE_GROUP: ${{ matrix.group.guides }}
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 3bf5ed0e1c473e15b7237f0d8d2ce442a71f5e10
+      SITE_PIN: 634bc3b73f2502444eb48b1055ea0cbb040b8ea4
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -39,12 +35,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guides-local-files-games-cards-2026-12-07 --revision site=3bf5ed0e1c473e15b7237f0d8d2ce442a71f5e10 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guide-artwork-export-2026-12-07 --revision site=634bc3b73f2502444eb48b1055ea0cbb040b8ea4 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 3bf5ed0e1c473e15b7237f0d8d2ce442a71f5e10
+          ref: 634bc3b73f2502444eb48b1055ea0cbb040b8ea4
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -54,7 +50,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 713ab3978440ab0c856af7ffc147576fa0695ff5
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 7f60543d5ee7044d71de4cf766924edd9e503516
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -80,7 +76,7 @@ jobs:
           import base64,hashlib,json,os,re,sys,urllib.request
           from pathlib import Path
           try:
-              pin="75c132b2b45600468f8036c666fc167c47f29544"
+              pin="8db183b7d5673dbd9e5ff54077ec5c76ae62a4e8"
               url="https://api.github.com/repos/Faust-S/hop.iwxa.ru/git/blobs/"+pin
               request=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["HOP_READ_TOKEN"],"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"})
               with urllib.request.urlopen(request,timeout=20) as response:
@@ -191,9 +187,7 @@ jobs:
           assert len(key)==32
           aead=ChaCha20Poly1305(key)
           expected={
-              "game-puzzles": ["templates","sequence-structure","sequence-fields","sequence-play","sequence-wrong","sequence-correct","memory-template","memory-pair","memory-result","escape-fields","escape-hint","escape-success","escape-timeout","save"],
-              "interactive-card": ["template","cover","scenes","image","layers","alt","opening","tone","envelope","layered","accessible","choice","warm","fun","preview","mobile","save"],
-              "local-files": ["project","validation","save","saved","download","dirty","save-as","file-details","open","import-summary","open-mode","reopened","read-only","preview"],
+              "artwork-export": ["drawing","png","layer-png","frames","motion","gif","share","cover","strip","share-gif","html","recipient-preview","iwxa","feedback"],
           }
           selected={}
           for slug,names in expected.items():
