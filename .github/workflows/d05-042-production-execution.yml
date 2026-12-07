@@ -1,4 +1,4 @@
-name: D05 0.4.2 exact working intervals and production program comparison
+name: D05 0.4.2 guide integration and canonical production history cases
 on:
   push:
     branches:
@@ -25,11 +25,11 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Validate deliberate immutable request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-execution --profile domain-0.4.2-production-execution --revision site=a9bc71dc3e5e973f35a641b8bd43ddf5285d1b1c --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-execution --profile domain-0.4.2-production-execution --revision site=420bb881569f47212cd8f6e980c2268e8a820429 --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: a9bc71dc3e5e973f35a641b8bd43ddf5285d1b1c
+          ref: 420bb881569f47212cd8f6e980c2268e8a820429
           path: site
           fetch-depth: 256
           persist-credentials: false
@@ -61,8 +61,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 'a9bc71dc3e5e973f35a641b8bd43ddf5285d1b1c'
-          test "$(git rev-parse 'HEAD^{tree}')" = '6bd9388d1baff11511ba9d5cbce7590f52e02dcb'
+          test "$(git rev-parse HEAD)" = '420bb881569f47212cd8f6e980c2268e8a820429'
+          test "$(git rev-parse 'HEAD^{tree}')" = '0f1bda4c609f1f42cd7c78c6c27d059f17dd92fd'
           test "$(git hash-object package-lock.json)" = 'd3bb887280724c8bd9566e6cb4690e24b9b829c2'
           test "$(git -C ../one-core rev-parse HEAD)" = 'd055952b2fb56371dcf36559187d2afb9b70db89'
           test "$(git -C ../one-core rev-parse HEAD:packages/t3-core)" = '1c6172775013095b2b8c3a0197c48c029533c02a'
@@ -210,7 +210,7 @@ jobs:
         run: |
           set -euo pipefail
           failed=0
-          for mode in guide-management-gap guide-management-program; do
+          for mode in guide-render; do
           log="$RUNNER_TEMP/d05-042-p0-browser-$mode.log"
           code=0
           sudo unshare --net -- bash -ceu '
