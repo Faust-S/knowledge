@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-author-glossary",
+  "prepared_sha": "35a40fa16423a676d6c26399de2c1f7a1e067841",
+  "inputs": {
+    "site_sha": "e89fd310a0c0da25a770d837757aaebe8ce668f2",
+    "profile": "author-glossary"
+  },
+  "reason": "Qualify the remaining 28 source routes, 15 new inline explanations, 16 entry reading guides and archival text separation."
+}
