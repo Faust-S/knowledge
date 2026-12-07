@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 32 separate illustrated guides, 205 verified PNG files, final T3 HTML and offline manifest, real Firefox reading of all 33 routes and images",
+  "site": "e701f697d9c76cf957f5eb19ec96e94b36467dbc",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "a6ea144fb282304969c31ce321d5c69c2f504453",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "integrated-release-qualification",
+  "publish": false,
+  "capture": "none; private native browser checks and safe counters only"
+}
