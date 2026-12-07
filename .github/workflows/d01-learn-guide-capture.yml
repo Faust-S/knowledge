@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      D01_CAPTURE_REVISION: 7cb97892cc42900536d2bb51178b5f55b3433b73
+      D01_CAPTURE_REVISION: 656d9885129331014003203e0617f288d57a6c06
       D01_CAPTURE_SUITE: materials-calculators
       D01_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAqqLssku1OEVbYlZl3LPkVMrDZBnTBI1JHFh8ktZ3I28NU5PrsROmGKufk8YAvUelCIR1ScgJTTZKs5KEaijxA3QxWnYcBko9t6jV8DY1s3kSpwlo+qDNPUVS5tXkx7cNZFsu1WNUT7phkVTeRftzd2VfWchzYKiUMFV6kUGlf8KjEdy53GD4BXcoU89zmK8pR+QswghkwANLYje/JAOxLb0ly6vK+oKI5Gg7Ow3qFsPtgJRsG7jQD4ytf1kcVP0QRqpTXzPJCRveokMt4Dd6PDZFLNRSH9FyXVRylJd1hgMvLaT2lyMy4c5gy4/NJomuaKbkwPM3qq6tFfMgIlbeSMlb3+vKFbNqU+jkjxJvKcriP2MBqB7DdbitcJyKsh8VrmiteFgN8pZIniTy3253zbRswbCCtn/0KdcWOeFjj7oYvL1D1u9wdWos5zCNmwgJJya1q2SsKQVdwJFOFgQSl3tVLn7EJH7hMzGHi2lkz5eHHst29XbcBCRB/zMgEQMRAgMBAAE=
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
@@ -27,11 +27,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-042 --revision site=7cb97892cc42900536d2bb51178b5f55b3433b73 --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-042 --revision site=656d9885129331014003203e0617f288d57a6c06 --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 7cb97892cc42900536d2bb51178b5f55b3433b73
+          ref: 656d9885129331014003203e0617f288d57a6c06
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -66,6 +66,167 @@ jobs:
           node scripts/guide-illustrations.mjs plan >"$RUNNER_TEMP/d01-plan.json"
           python3 -c 'from pathlib import Path; [compile(Path(p).read_bytes(),p,"exec") for p in ["scripts/capture-guide-fragments-firefox.py","scripts/guide_calculator_scenarios.py","scripts/guide_material_scenarios.py"]]'
           npm ci --ignore-scripts --no-audit --no-fund >"$RUNNER_TEMP/d01-npm.log" 2>&1 || { echo D01_NPM=FAIL; exit 1; }
+          node --test --test-reporter=tap scripts/unified/user-guides.test.mjs >"$RUNNER_TEMP/d01-guide-contract.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+ - (study user guide [0-9]{3}|calculator guide 044)' "$RUNNER_TEMP/d01-guide-contract.log" | cut -c1-120 | head -30 || true; echo D01_GUIDE_CONTRACT=FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+
+          command -v geckodriver >/dev/null
+          python3 -m venv "$RUNNER_TEMP/d01-venv"
+          "$RUNNER_TEMP/d01-venv/bin/pip" install --disable-pip-version-check Pillow==11.3.0 >"$RUNNER_TEMP/d01-pillow.log" 2>&1 || { echo D01_PILLOW=FAIL; exit 1; }
+          echo D01_CAPTURE_SETUP=PASS
+      - name: Import exact owner-approved T3 0.4.1 inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          outer="$RUNNER_TEMP/d01-owner-inputs.zip"
+          archive="$RUNNER_TEMP/d01-platform-inputs.zip"
+          gh api repos/Faust-S/knowledge/actions/artifacts/15824762826/zip >"$outer" 2>"$RUNNER_TEMP/d01-download.log"
+          printf '%s  %s\n' 'b9ce7d7f2147a882b243288f55c549eac49744c421e5f19b27cc8070c2db03d9' "$outer" | sha256sum --check --status
+          unzip -p "$outer" platform-inputs.zip >"$archive"
+          printf '%s  %s\n' '26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172' "$archive" | sha256sum --check --status
+          npm run t3:platform:verify -- "$archive" >"$RUNNER_TEMP/d01-verify.log" 2>&1 || { echo D01_PLATFORM_VERIFY=FAIL; exit 1; }
+          echo D01_T3_041_OFFICIAL_INPUT=PASS
+      - name: Assemble original Host and complete product dist
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          archive="$RUNNER_TEMP/d01-platform-inputs.zip"
+          npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original/core/packages/t3-core" "$RUNNER_TEMP/d01-host" "$archive" "$GITHUB_WORKSPACE/private/assistant" >"$RUNNER_TEMP/d01-host.log" 2>&1 || { grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_]+|error TS[0-9]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-host.log" | sort -u | head -35 || true; echo D01_ORIGINAL_HOST=FAIL; exit 1; }
+          npm run t3:inputs:retain -- "$RUNNER_TEMP/d01-host" "$archive" >"$RUNNER_TEMP/d01-retain.log" 2>&1 || { echo D01_RETAIN=FAIL; exit 1; }
+          echo D01_ORIGINAL_HOST=PASS
+          npm run build:product:t3 >"$RUNNER_TEMP/d01-build.log" 2>&1 || { grep -Eo '(D01_|T3_|LEARN_|ERR_)[A-Z0-9_]+|error TS[0-9]+|AssertionError|TypeError|ReferenceError|SyntaxError|ENOENT|MODULE_NOT_FOUND' "$RUNNER_TEMP/d01-build.log" | sort -u | head -35 || true; echo D01_BUILD=FAIL; exit 1; }
+          npm run verify:hosting-dist >"$RUNNER_TEMP/d01-hosting.log" 2>&1 || { echo D01_DIST_VERIFY=FAIL; exit 1; }
+          echo D01_DIST=PASS
+      - name: Capture real UI elements at isolated original HTTPS origin
+        id: capture
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          # The production hostname resolves exclusively to the loopback server.
+          printf '127.0.0.1 learn.iwxa.ru\n' | sudo tee -a /etc/hosts >/dev/null
+          test "$(getent ahostsv4 learn.iwxa.ru | awk '{print $1}' | sort -u)" = 127.0.0.1
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$RUNNER_TEMP/d01-tls.key" -out "$RUNNER_TEMP/d01-tls.crt" -subj /CN=learn.iwxa.ru -addext subjectAltName=DNS:learn.iwxa.ru >"$RUNNER_TEMP/d01-tls.log" 2>&1
+          sudo iptables -t nat -A OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443
+          node --input-type=module >"$RUNNER_TEMP/d01-server.log" 2>&1 <<'JS' &
+          import {inspectProduct,serveProduct} from './scripts/serve.mjs';
+          import {resolve} from 'node:path';
+          import {readFileSync} from 'node:fs';
+          const p=inspectProduct(resolve('dist'));
+          if(p.origin.origin!=='https://learn.iwxa.ru'||p.platform!=='t3')throw Error('D01_ORIGIN');
+          await serveProduct({...p,transport:{https:true,host:'127.0.0.1',port:18443,key:readFileSync(process.env.RUNNER_TEMP+'/d01-tls.key'),cert:readFileSync(process.env.RUNNER_TEMP+'/d01-tls.crt')}});
+          JS
+          server=$!
+          geckodriver --host 127.0.0.1 --port 4444 >"$RUNNER_TEMP/d01-gecko.log" 2>&1 &
+          driver=$!
+          trap 'kill "$server" "$driver" 2>/dev/null || true; sudo iptables -t nat -D OUTPUT -d 127.0.0.1/32 -p tcp --dport 443 -j REDIRECT --to-ports 18443 || true' EXIT
+          ready=0
+          for i in $(seq 1 40); do
+            if curl -fsSk --noproxy '*' --resolve learn.iwxa.ru:443:127.0.0.1 --max-time 3 -D "$RUNNER_TEMP/d01-origin-headers" https://learn.iwxa.ru/ -o /dev/null && grep -qi '^X-IWXA-Product: full-t3' "$RUNNER_TEMP/d01-origin-headers"; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1 || { echo D01_ISOLATED_ORIGIN=FAIL; exit 1; }
+          echo D01_ISOLATED_ORIGIN=PASS
+          export D01_CAPTURE_PLAN="$RUNNER_TEMP/d01-plan.json" D01_CAPTURE_OUTPUT="$RUNNER_TEMP/d01-crops"
+          rc=0
+          "$RUNNER_TEMP/d01-venv/bin/python" scripts/capture-guide-fragments-firefox.py >"$RUNNER_TEMP/d01-browser.log" 2>&1 || rc=$?
+          grep -E '^D01_(CAPTURE_BROWSER=Firefox|CAPTURE_STAGE=[a-z-]+|CAPTURE_GROUP_BLOCKED=[a-z-]+:[A-Za-z0-9_]+|CAPTURE_DIAGNOSTIC=[a-z-]+:[A-Za-z0-9_]+:[0-9]+|GUIDE_CROP=[0-9]{3}/[a-z0-9-]+\.webp:[0-9]+x[0-9]+|GUIDE_MISSING=[0-9]{3}/[a-z0-9-]+\.webp:[A-Z_a-z0-9]+|GUIDE_CAPTURED=[0-9]+|GUIDE_ATTEMPTED=[0-9]+)$' "$RUNNER_TEMP/d01-browser.log" || true
+          test -s "$D01_CAPTURE_OUTPUT/manifest.json" && test "$rc" -eq 0 || { echo D01_CAPTURE=FAIL; exit 1; }
+      - name: Verify actual WebP bytes and guide integration
+        id: verify
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          node scripts/guide-illustrations.mjs import "$RUNNER_TEMP/d01-crops" >"$RUNNER_TEMP/d01-import.log" 2>&1 || { echo D01_CAPTURE_IMPORT=FAIL; exit 1; }
+          node scripts/guide-illustrations.mjs check
+          node --test --test-reporter=tap scripts/guide-illustrations.test.mjs >"$RUNNER_TEMP/d01-import-test.log" 2>&1 || { echo D01_CAPTURE_IMPORT_TEST=FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-import-test.log"
+          echo D01_CAPTURE_IMPORT=PASS
+      - name: Encrypt only verified cropped fragments for private return
+        if: steps.verify.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,re,zipfile
+          temp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          root=temp/"d01-crops"
+          records=json.loads((root/"manifest.json").read_text())
+          assert 0<len(records)<=100
+          seen=set()
+          with zipfile.ZipFile(temp/"d01-return.zip","w",zipfile.ZIP_DEFLATED) as z:
+              z.write(root/"manifest.json","manifest.json")
+              for r in records:
+                  assert r["sourceRevision"]==os.environ["D01_CAPTURE_REVISION"]
+                  assert r["captureMethod"]=="firefox-ci"
+                  assert re.fullmatch(r"\d{3}",r["guide"]) and re.fullmatch(r"\d{2}-[a-z0-9-]+\.webp",r["file"])
+                  rel=r["guide"]+"/"+r["file"]
+                  assert rel not in seen
+                  seen.add(rel)
+                  raw=(root/rel).read_bytes()
+                  assert raw[:4]==b"RIFF" and raw[8:12]==b"WEBP" and hashlib.sha256(raw).hexdigest()==r["sha256"]
+                  z.writestr(rel,raw)
+          PY
+          node --input-type=module <<'JS'
+          import {createHash,createPublicKey,randomBytes,publicEncrypt,constants,createCipheriv,createDecipheriv} from 'node:crypto';
+          import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+          import {join} from 'node:path';
+          const hash=b=>createHash('sha256').update(b).digest('hex');
+          const root=process.env.RUNNER_TEMP,plain=readFileSync(join(root,'d01-return.zip'));
+          const spki=Buffer.from(process.env.D01_CAPTURE_RECIPIENT,'base64');
+          const key=randomBytes(32),nonce=randomBytes(12);
+          const wrapped=publicEncrypt({key:createPublicKey({key:spki,format:'der',type:'spki'}),padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key);
+          const header=Buffer.from(JSON.stringify({format:'IWXA-D01-GUIDE-FRAGMENTS/1',site:process.env.D01_CAPTURE_REVISION,run:process.env.GITHUB_RUN_ID,archiveBytes:plain.length,archiveSha256:hash(plain),recipientKeySha256:hash(spki),algorithm:'AES-256-GCM',keyWrap:'RSA-OAEP-SHA256',nonce:nonce.toString('base64'),wrappedKey:wrapped.toString('base64')})+'\n');
+          const cipher=createCipheriv('aes-256-gcm',key,nonce);cipher.setAAD(header);
+          const payload=Buffer.concat([cipher.update(plain),cipher.final()]),tag=cipher.getAuthTag();
+          const verify=createDecipheriv('aes-256-gcm',key,nonce);verify.setAAD(header);verify.setAuthTag(tag);
+          if(!Buffer.concat([verify.update(payload),verify.final()]).equals(plain))throw Error('D01_RETURN_ENCRYPTION_CHECK');
+          const out=join(root,'d01-return-encrypted');mkdirSync(out,{mode:0o700});
+          writeFileSync(join(out,'header.json'),header,{mode:0o600});
+          writeFileSync(join(out,'payload.bin'),payload,{mode:0o600});
+          writeFileSync(join(out,'tag.bin'),tag,{mode:0o600});
+          console.log('D01_ENCRYPTED_RETURN=PASS');
+          JS
+      - name: Retain encrypted fragments only
+        if: steps.verify.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: d01-learn-656d988-materials-calculator-fragments-encrypted
+          path: ${{ runner.temp }}/d01-return-encrypted/
+          if-no-files-found: error
+          retention-days: 1
+      - name: Return only encrypted fragment bytes for private Git transfer
+        if: steps.verify.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64,hashlib,json,os,pathlib
+          d=pathlib.Path(os.environ["RUNNER_TEMP"])/"d01-return-encrypted"
+          h=json.loads((d/"header.json").read_text())
+          assert h["site"]==os.environ["D01_CAPTURE_REVISION"] and h["run"]==os.environ["GITHUB_RUN_ID"]
+          for name in ["header.json","tag.bin","payload.bin"]:
+              data=(d/name).read_bytes()
+              print("D01_BRIDGE_HASH="+name+":"+hashlib.sha256(data).hexdigest())
+              chunks=[data[i:i+3072] for i in range(0,len(data),3072)]
+              for i,chunk in enumerate(chunks):
+                  print("D01_BRIDGE_CHUNK="+name+":"+str(i)+":"+base64.b64encode(chunk).decode("ascii"))
+              print("D01_BRIDGE_COUNT="+name+":"+str(len(chunks)))
+          PY
+      - name: Clean private source and temporary outputs
+        if: always()
+        shell: bash
+        run: rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original" "$RUNNER_TEMP"/d01-*
+ "$RUNNER_TEMP/d01-guide-contract.log"
+          echo D01_GUIDE_CONTRACT=PASS
           command -v firefox >/dev/null
           command -v geckodriver >/dev/null
           python3 -m venv "$RUNNER_TEMP/d01-venv"
@@ -198,7 +359,7 @@ jobs:
         if: steps.verify.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: d01-learn-7cb97892-materials-calculator-fragments-encrypted
+          name: d01-learn-656d988-materials-calculator-fragments-encrypted
           path: ${{ runner.temp }}/d01-return-encrypted/
           if-no-files-found: error
           retention-days: 1
