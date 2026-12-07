@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "b352ba3c176fd599cbd433d15b7968e83f05d707",
+  "profile": "hop-042-guides-nine-native-recovery-comic-2026-12-07",
+  "revisions": {
+    "site": "233cdb3fac2bad4aba2f181f6883bc0a22b5dd3e",
+    "subject": "7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
