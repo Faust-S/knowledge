@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-transformation-qualification",
+  "prepared_sha": "53aae043cf0765feedcaba2127974704f911431f",
+  "profile": "internal-owner-transformation-native",
+  "revisions": {
+    "subject": "699e908648efb0d9e44b44373f805538e506034c",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  }
+}
