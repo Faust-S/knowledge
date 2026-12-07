@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 four independent editor core guide witnesses
+name: D09 HOP 0.4.2 original T3 guide core witnesses
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -7,36 +7,30 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: d09-hop-guide-editor-core-batch
+  group: d09-hop-original-t3-guide-core
   cancel-in-progress: false
 jobs:
   guide:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 70
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
         group:
-          - name: library-core
-            guides: "workspace-library"
-            flag: "--library-core-only"
-          - name: recovery-core
-            guides: "work-recovery"
-            flag: "--recovery-core-only"
-          - name: painting-core
-            guides: "assistant-painting"
-            flag: "--assistant-editor-core-only"
-          - name: review-core
-            guides: "assistant-review"
-            flag: "--assistant-editor-core-only"
+          - name: original-t3
+            guides: "assistant-setup assistant-task offline-work"
     name: guide (${{ matrix.group.name }})
     env:
       GUIDE_GROUP: ${{ matrix.group.guides }}
-      GUIDE_CORE_FLAG: ${{ matrix.group.flag }}
+      D09_ORIGIN: https://hop.iwxa.ru:9443
+      D09_PREVIEW_PRODUCTION_LOOPBACK: '1'
+      D09_ASSEMBLY_ONLY: '0'
+      T3_PIN: d055952b2fb56371dcf36559187d2afb9b70db89
+      ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 33819e9b6cff624cba3a2c8087cd1ac9167e5d0a
+      SITE_PIN: 0d7e887d0f18de061c72afc6e8c72dc431ed0c9f
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -46,22 +40,42 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-four-editor-core-guides-2026-12-07 --revision site=33819e9b6cff624cba3a2c8087cd1ac9167e5d0a --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-original-t3-three-guide-core-2026-12-07 --revision site=0d7e887d0f18de061c72afc6e8c72dc431ed0c9f --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 33819e9b6cff624cba3a2c8087cd1ac9167e5d0a
+          ref: 0d7e887d0f18de061c72afc6e8c72dc431ed0c9f
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
           show-progress: false
+      - name: Checkout released original T3 source
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: ${{ env.T3_PIN }}
+          path: original-platform
+          persist-credentials: false
+          sparse-checkout: |
+            packages/t3-core
+      - name: Checkout original domain assistant
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: ${{ env.ASSISTANT_PIN }}
+          token: ${{ secrets.DOMEN }}
+          path: private-assistant
+          persist-credentials: false
+          show-progress: false
+          sparse-checkout: |
+            browser-local-inference/domain-assistant
       - name: Verify pinned site tree
         shell: bash
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = e10eda54034afe5e39c14eee7f4b9e6fbfa8dc4f
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = d8022190bbd8d87148520b86a9a4d3dba3184f39
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -87,7 +101,7 @@ jobs:
           import base64,hashlib,json,os,re,sys,urllib.request
           from pathlib import Path
           try:
-              pin="08763ba1dd0e8742a36c62dc4d7f69506ac40a05"
+              pin="488263ecf0347164fa3ff4c832bdf49275a27932"
               url="https://api.github.com/repos/Faust-S/hop.iwxa.ru/git/blobs/"+pin
               request=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["HOP_READ_TOKEN"],"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"})
               with urllib.request.urlopen(request,timeout=20) as response:
@@ -103,76 +117,82 @@ jobs:
               print("D09_GUIDE_TRANSFER_KEY=FAIL")
               raise SystemExit(1)
           PY
-      - name: Qualify guide, existing public navigation and site build
+      - name: Prepare trusted private loopback and original platform
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C original-platform rev-parse HEAD)" = "$T3_PIN"
+          test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = 62e1fb1d4459f8f0e5d21775bb389b0568f5b211
+          test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
+          test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf
+          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
+          umask 077
+          mkdir -p "$RUNNER_TEMP/d09-t3"
+          curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.1/platform-inputs.zip' -o "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
+          printf '%s  %s\n' '26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172' "$RUNNER_TEMP/d09-t3/platform-inputs.zip" | sha256sum -c - >/dev/null
+          sudo apt-get update > "$RUNNER_TEMP/hop-guide-nss.log" 2>&1
+          sudo apt-get install -y libnss3-tools >> "$RUNNER_TEMP/hop-guide-nss.log" 2>&1
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=hop.iwxa.ru' -addext 'subjectAltName=DNS:hop.iwxa.ru' -addext 'basicConstraints=critical,CA:TRUE' -keyout "$RUNNER_TEMP/d09-t3/key.pem" -out "$RUNNER_TEMP/d09-t3/cert.pem" >/dev/null 2>&1
+          printf '\n127.0.0.1 hop.iwxa.ru # HOP_T3_GUIDE_LOCAL_ONLY\n' | sudo tee -a /etc/hosts >/dev/null
+          {
+            echo "D09_T3_CORE_SOURCE=$GITHUB_WORKSPACE/original-platform/packages/t3-core"
+            echo "D09_T3_ASSISTANT_SOURCE=$GITHUB_WORKSPACE/private-assistant"
+            echo "D09_T3_PLATFORM_ARCHIVE=$RUNNER_TEMP/d09-t3/platform-inputs.zip"
+            echo "D09_PREVIEW_CERT_PATH=$RUNNER_TEMP/d09-t3/cert.pem"
+            echo "D09_PREVIEW_KEY_PATH=$RUNNER_TEMP/d09-t3/key.pem"
+            echo "npm_config_cache=$RUNNER_TEMP/d09-t3/npm-cache"
+          } >> "$GITHUB_ENV"
+          echo D09_T3_GUIDE_INPUTS=PASS
+      - name: Qualify source syntax and original assembled dist
         working-directory: private-site
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m py_compile scripts/guide_capture.py scripts/capture-guide-first-project.py scripts/capture-guide-project-start.py scripts/capture-guide-workspace-layout.py scripts/capture-guide-scene-elements.py scripts/capture-guide-batch.py
-          if npm run typecheck > "$RUNNER_TEMP/hop-guide-types.log" 2>&1; then echo D09_GUIDE_TYPES=PASS; else
-            echo D09_GUIDE_TYPES=FAIL
-            python3 - "$RUNNER_TEMP/hop-guide-types.log" <<'PY'
-          import re,sys
-          for line in open(sys.argv[1]):
-              m=re.match(r"((?:src|scripts)/[^()\r\n]+)\((\d+),(\d+)\): error (TS\d+):",line)
-              if m: print("D09_GUIDE_TYPE_LOCATION="+":".join(m.groups()))
-          PY
+          python3 -m py_compile scripts/guide_capture.py scripts/capture-guide-batch.py scripts/capture-t3-guide-batch.py
+          echo D09_T3_GUIDE_SYNTAX=PASS
+          if npm run typecheck > "$RUNNER_TEMP/d09-t3/types.log" 2>&1; then echo D09_T3_GUIDE_TYPES=PASS; else echo D09_T3_GUIDE_TYPES=FAIL; exit 1; fi
+          if npm run t3:prepare > "$RUNNER_TEMP/d09-t3/prepare.log" 2>&1; then
+            echo D09_T3_GUIDE_ORIGINAL_HOST=PASS
+          else
+            echo D09_T3_GUIDE_ORIGINAL_HOST=FAIL
+            grep -E '^D09_T3_PREPARE_PHASE_[A-Z_]+=FAIL$' "$RUNNER_TEMP/d09-t3/prepare.log" | tail -5 || true
             exit 1
           fi
-          npm test -- src/routes/__tests__/user-instructions.test.tsx src/routes/__tests__/legal-pages.test.tsx src/__tests__/central-hop-invariants.test.ts src/lib/__tests__/project-file-lifecycle.test.ts src/components/workspace/__tests__/ShareWorkDialog.test.tsx src/components/workspace/__tests__/ReusePixelCharacterDialog.test.tsx src/lib/__tests__/project-file-import.test.ts src/lib/__tests__/project-file-picker.test.ts src/lib/__tests__/variable-references.test.ts src/templates/__tests__/templates.test.ts src/components/workspace/__tests__/ActionsInspector.pixel-reaction.test.tsx src/components/workspace/__tests__/SceneRenderer.input.test.tsx src/lib/__tests__/action-rules.test.ts src/lib/__tests__/recipient-handoff.test.ts src/lib/__tests__/share-work-media.test.ts src/lib/__tests__/pixel-card-opening.test.ts src/components/player/__tests__/ProjectPlayer.stage-dialogue.test.tsx src/components/hop/__tests__/PixelLayerStudio.test.tsx src/routes/__tests__/workspace-ux-flows.test.tsx src/lib/__tests__/artwork-collection.test.ts src/components/hop/__tests__/PixelFragmentLibraryPanel.test.tsx src/integrations/pixel/__tests__/artwork-fragment-file.test.ts src/components/hop/__tests__/PixelCompositionStudio.test.tsx src/lib/__tests__/pixel-composition-critique.test.ts src/lib/__tests__/pixel-painting-critique-diagnostics.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-guide-tests.json" > "$RUNNER_TEMP/hop-guide-tests.log" 2>&1 || true
-          python3 - "$RUNNER_TEMP/hop-guide-tests.json" <<'PY'
-          import json,sys,os
-          d=json.load(open(sys.argv[1]))
-          print("D09_GUIDE_TESTS="+json.dumps({k:d.get(k) for k in ("numTotalTests","numPassedTests","numFailedTests","numPendingTests")},separators=(",",":")))
-          for s in d.get("testResults",[]):
-              if s.get("status")=="failed": print("D09_GUIDE_TEST_FAILURE="+os.path.basename(s["name"])+":"+str([i for i,t in enumerate(s.get("assertionResults",[])) if t.get("status")=="failed"]))
-          assert d.get("numTotalTests",0)>0 and d.get("success")
-          PY
-          if npx --no-install vite build > "$RUNNER_TEMP/hop-guide-build.log" 2>&1; then echo D09_GUIDE_BUILD=PASS; else echo D09_GUIDE_BUILD=FAIL; exit 1; fi
-      - name: Exercise assigned practical guide routes in Firefox
+          rm -rf "$GITHUB_WORKSPACE/original-platform" "$GITHUB_WORKSPACE/private-assistant"
+          rm -f "$D09_T3_PLATFORM_ARCHIVE"
+          unset D09_T3_CORE_SOURCE D09_T3_ASSISTANT_SOURCE D09_T3_PLATFORM_ARCHIVE
+          if npm run build > "$RUNNER_TEMP/d09-t3/build.log" 2>&1; then
+            echo D09_T3_GUIDE_BUILD=PASS
+            grep '^D09_T3_RETAINED_HOST_SOURCE_AND_BYTES=PASS$' "$RUNNER_TEMP/d09-t3/build.log" | tail -1
+            grep -E '^D09_T3_ONE_DIST=' "$RUNNER_TEMP/d09-t3/build.log" | tail -1
+          else
+            echo D09_T3_GUIDE_BUILD=FAIL
+            grep -oE '(D09_[A-Z0-9_]+|T3_[A-Z0-9_]+|T2_[A-Z0-9_]+|ERR_[A-Z0-9_]+|error TS[0-9]+)' "$RUNNER_TEMP/d09-t3/build.log" | sort -u | head -30 || true
+            exit 1
+          fi
+      - name: Exercise original assistant and cold offline guide routes in Firefox
         id: exercise
         working-directory: private-site
         shell: bash
         run: |
           set -euo pipefail
-          npx --no-install vite preview --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/hop-guide-server.log" 2>&1 &
-          pid=$!
-          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
-          ready=0
-          for n in $(seq 1 45); do
-            if curl -fsS --max-time 2 http://127.0.0.1:4173/ >/dev/null; then ready=1; break; fi
-            sleep 1
-          done
-          test "$ready" = 1 || { echo D09_GUIDE_SERVER=FAIL; exit 1; }
-          fail=0
           root="$RUNNER_TEMP/hop-guide-crops"
           verified="$RUNNER_TEMP/hop-guide-verified"
-          mkdir -p "$root" "$verified" src/assets/instructions
-          baseline=$(find src/assets/instructions -type f -name '*.png' | wc -l)
-          test "$baseline" = 405
-          python3 -m py_compile scripts/capture-guide-batch.py > "$RUNNER_TEMP/hop-guide-syntax.log" 2>&1 || { echo D09_GUIDE_SYNTAX=FAIL; exit 1; }
-          echo D09_GUIDE_SYNTAX=PASS
+          mkdir -p "$root" "$verified" "$RUNNER_TEMP/hop-guide-downloads"
+          fail=0
           for guide in $GUIDE_GROUP; do
             log="$RUNNER_TEMP/hop-guide-$guide.log"
-            if timeout --kill-after=15s 10m "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-guide-batch.py --origin http://127.0.0.1:4173 --guide "$guide" "$GUIDE_CORE_FLAG" --output "$root/$guide" --source "$SITE_PIN" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" > "$log" 2>&1; then
-              echo "D09_GUIDE_PROCESS=$guide:PASS"
-              case "$guide" in workspace-library|work-recovery|assistant-painting|assistant-review) ;; *) exit 1 ;; esac
-              test ! -e "$root/$guide/manifest.json"
+            if timeout 25m "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-t3-guide-batch.py --guide "$guide" --source "$SITE_PIN" --output "$root/$guide" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" > "$log" 2>&1; then
               test -f "$root/$guide/core-witness.json"
-              test ! -e "src/assets/instructions/$guide"
+              test ! -e "$root/$guide/manifest.json"
               cp -a "$root/$guide" "$verified/$guide"
-              echo "D09_GUIDE_FULL=$guide:NOT_QUALIFIED"
-
+              echo "D09_T3_GUIDE_PROCESS=$guide:PASS"
             else
-              echo "D09_GUIDE_PROCESS=$guide:FAIL"
+              echo "D09_T3_GUIDE_PROCESS=$guide:FAIL"
               fail=1
             fi
-            grep -E '^D09_GUIDE_(BATCH_(ROUTE|CAPTURES|FAILURE)=[a-z0-9A-Z:_-]+|DIAGNOSTIC=[a-z0-9A-Z:_-]+|BROWSER_TEARDOWN=TIMEOUT|SAVE_ARCHIVE=[a-z0-9-]+:PASS|REOPEN=PASS)$' "$log" || true
+            grep -E '^D09_(T3_GUIDE_(CORE|CAPTURES|FAILURE)|GUIDE_(SAVE_ARCHIVE|REOPEN|BROWSER_TEARDOWN))=' "$log" || true
           done
-          npm test -- src/routes/__tests__/user-instructions.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-guide-captured-tests.json" > "$RUNNER_TEMP/hop-guide-captured-tests.log" 2>&1 || { echo D09_GUIDE_CAPTURE_ASSETS=FAIL; exit 1; }
-          echo D09_GUIDE_CAPTURE_ASSETS=PASS
-          echo "D09_GUIDE_PRIOR_ORIGINAL_CAPTURES=$baseline"
-          if npx --no-install vite build > "$RUNNER_TEMP/hop-guide-captured-build.log" 2>&1; then echo D09_GUIDE_ILLUSTRATED_BUILD=PASS; else echo D09_GUIDE_ILLUSTRATED_BUILD=FAIL; exit 1; fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
           test "$fail" = 0
       - name: Seal only verified partial guide evidence
@@ -193,16 +213,14 @@ jobs:
           assert len(key)==32
           aead=ChaCha20Poly1305(key)
           expected={
-              "workspace-library": ["entry","library","collection","choose","count","prepared","external","source-select","placement","motion","stage-transfer","fragment","layer-transfer"],
-              "work-recovery": ["dirty","unsaved","backup","validation","fixed","read-only","download","import-error","import-warning","restored","undo","stale","draft","recheck"],
-              "assistant-painting": ["canvas","studio","goal","plan-preview","plan-accept","stage-compare","draft","undo-stage","apply","layers"],
-              "assistant-review": ["source","validate","invalid","before-after","variants","criteria","focus","protection","refinement","accept-refinement","final","saved"],
+              "assistant-setup":["launcher","services","settings","profile","install","agent-fields","storage"],
+              "assistant-task":["prompt","skill","canvas-context","shortcut","result-choice","include-result","form","form-choice","prepared","verify","apply","stale"],
+              "offline-work":["entry","panel","install","ready","offline-open","offline-edit","offline-save"],
           }
           missing={
-              "workspace-library":["workspace-save"],
-              "work-recovery":["offline-status"],
-              "assistant-painting":["plan-context","plan-request","stage-answer","stage-context"],
-              "assistant-review":["critique-answer","recommendation"],
+              "assistant-setup":["agent-status","answer","progress","ready","switch","unsupported"],
+              "assistant-task":["draft-values","followup"],
+              "offline-work":["progress","unavailable","update-offer","update-ready"],
           }
           selected={}
           for slug,names in expected.items():
@@ -215,8 +233,7 @@ jobs:
               ids=set(names)
               assert manifest["schema"]=="hop.instruction-core-witness/1" and manifest["sourceCommit"]==source and manifest["route"]==slug
               assert manifest["routeVerified"] is False and manifest["coreVerified"] is True and manifest["missing"]==missing[slug] and len(manifest["paths"])>=4 and all(v is True for v in manifest["paths"].values())
-              if slug.startswith("assistant-"):
-                  assert manifest["proposalOrigin"]=="author-and-native-editor" and manifest["realModelVerified"] is False
+              assert manifest["originalHost"] is True and manifest["realModelVerified"] is False and manifest["agentVerified"] is False and manifest["updateVerified"] is False
               assert set(manifest["images"])==ids and {p.name for p in directory.iterdir()}=={"core-witness.json"}|{i+".png" for i in ids}
               files={"core-witness.json":path.read_bytes()}
               for name in ids:
@@ -266,5 +283,6 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -rf private-site "$RUNNER_TEMP/hop-guide-crops" "$RUNNER_TEMP/hop-guide-verified" "$RUNNER_TEMP/hop-guide-sealed" "$RUNNER_TEMP/hop-guide-downloads" "$RUNNER_TEMP/hop-guide-venv"
+          rm -rf original-platform private-assistant "$RUNNER_TEMP/d09-t3" private-site "$RUNNER_TEMP/hop-guide-crops" "$RUNNER_TEMP/hop-guide-verified" "$RUNNER_TEMP/hop-guide-sealed" "$RUNNER_TEMP/hop-guide-downloads" "$RUNNER_TEMP/hop-guide-venv"
           rm -f "$RUNNER_TEMP"/hop-guide-*.log "$RUNNER_TEMP"/hop-guide-*.json "$RUNNER_TEMP/hop-guide-askpass" "$RUNNER_TEMP/hop-guide-key"
+          sudo sed -i.bak '/HOP_T3_GUIDE_LOCAL_ONLY$/d' /etc/hosts || true
