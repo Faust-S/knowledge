@@ -1,0 +1,158 @@
+name: D03 ArtBazy approved home v4 integration
+on:
+  push:
+    branches: ['ci/once/d03-artbazy-home-v4-integration/641ad1766403']
+    paths: ['.github/ci-requests/d03-artbazy-home-v4-integration.json']
+permissions:
+  contents: read
+jobs:
+  home:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: 641ad176640358a6d4101a6523f76a25e1c2c7e7
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.10'
+      - name: Verify revision and source tests
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "641ad176640358a6d4101a6523f76a25e1c2c7e7"
+          test "$(git rev-parse HEAD^{tree})" = "d80fbc4d34eb3ea30ec759d6ddbd0ac6c74f267d"
+          status=0
+          node --test scripts/artbazy-home-v4.test.mjs scripts/artbazy-consulting-catalog.test.mjs runtime/artbazy-module/cabinet-free-product-boundary.test.mjs scripts/artbazy-shared-site-shell.test.mjs >"$RUNNER_TEMP/artbazy-v4-tests.log" 2>&1 || status=$?
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/artbazy-v4-tests.log"
+          if test "$status" != 0; then grep -E '^not ok [0-9]+ ' "$RUNNER_TEMP/artbazy-v4-tests.log" | sed -E 's/^not ok ([0-9]+).*/FAILED_TEST=\1/' || true; exit "$status"; fi
+          echo TARGETED_TESTS=PASS
+      - name: Compile original public site
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          bun install --frozen-lockfile --ignore-scripts >"$RUNNER_TEMP/artbazy-v4-install.log" 2>&1 || { echo INSTALL=FAIL; exit 1; }
+          echo INSTALL=PASS
+          node node_modules/typescript/bin/tsc --noEmit >"$RUNNER_TEMP/artbazy-v4-types.log" 2>&1 || { echo TYPES=FAIL; grep -oE 'TS[0-9]{4}' "$RUNNER_TEMP/artbazy-v4-types.log" | sort -u | head -20 || true; exit 1; }
+          echo TYPES=PASS
+          node node_modules/vite/bin/vite.js build --config vite.static.config.ts >"$RUNNER_TEMP/artbazy-v4-build.log" 2>&1 || { echo VITE=FAIL; exit 1; }
+          echo VITE=PASS
+          node scripts/check-artbazy-compiled-shell-css.mjs dist
+      - name: Firefox approved homepage and shared footer
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -m venv "$RUNNER_TEMP/artbazy-v4-venv"
+          "$RUNNER_TEMP/artbazy-v4-venv/bin/pip" install --disable-pip-version-check selenium==4.33.0 >"$RUNNER_TEMP/artbazy-v4-pip.log" 2>&1
+          node --input-type=module <<'JS'
+          import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+          const path='dist/index.html';
+          let h=readFileSync(path,'utf8').replace(/<html(?:\s[^>]*)?>/i,m=>m.slice(0,-1)+' data-artbazy-workspace-results="1">');
+          h=h.replace(/<script\b[^>]*\bsrc=["'](?:\/yandex-metrika\.js|https:\/\/mc\.yandex\.ru\/metrika\/tag\.js\?id=109826992)["'][^>]*>\s*<\/script>/gi,'');
+          writeFileSync(path,h);mkdirSync('dist/uslugi',{recursive:true});writeFileSync('dist/uslugi/index.html',h);
+          JS
+          python3 -m http.server 4178 --bind 127.0.0.1 --directory dist >"$RUNNER_TEMP/artbazy-v4-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          cat > "$RUNNER_TEMP/artbazy-v4-test.py" <<'PY'
+          import os, shutil
+          from selenium import webdriver
+          from selenium.webdriver.firefox.options import Options
+          from selenium.webdriver.firefox.service import Service
+          from selenium.webdriver.support.ui import WebDriverWait
+          opt=Options()
+          opt.add_argument('-headless')
+          opt.set_capability('webSocketUrl',True)
+          opt.binary_location=shutil.which('firefox')
+          origin='http://127.0.0.1:4178'
+          with webdriver.Firefox(options=opt,service=Service(shutil.which('geckodriver'),log_output=os.devnull)) as b:
+              b.set_page_load_timeout(45)
+              b.set_window_size(1440,1000)
+              b.get(origin+'/')
+              w=WebDriverWait(b,40)
+              w.until(lambda x:x.execute_script("return !!document.querySelector('#site-footer .ab-foot-main') && document.querySelectorAll('#faq details').length===14"))
+              b.execute_async_script("const done=arguments[0];document.fonts.ready.then(()=>done());")
+              shape=b.execute_script("""return {
+                sections:document.querySelectorAll('.home-main > section').length,
+                services:document.querySelectorAll('[data-home-consulting]').length,
+                growth:document.querySelectorAll('[data-home-growth] a').length,
+                faq:document.querySelectorAll('#faq details').length,
+                footer:document.querySelectorAll('#site-footer .ab-foot-column').length,
+                catalogs:document.querySelectorAll('#site-footer .ab-foot-details').length,
+                stats:[...document.querySelectorAll('[data-home-stat]')].map(e=>e.firstElementChild.innerText),
+                ids:['consulting','client-workspace','faq','faq-open-package'].every(id=>document.querySelectorAll('#'+id).length===1)
+              };""")
+              assert shape==dict(sections=11,services=5,growth=6,faq=14,footer=3,catalogs=3,stats=['82','5','447','IWXA'],ids=True),shape
+              assert 'Находим резервы бизнеса' in b.execute_script("return document.querySelector('h1').innerText")
+              print('HOME_STRUCTURE=PASS')
+              # The FAQ and JSON-LD must have identical text for every item.
+              assert b.execute_script("""const faq=[...document.querySelectorAll('script[type="application/ld+json"]')].map(x=>{try{return JSON.parse(x.textContent)}catch{return null}}).find(x=>x?.['@type']==='FAQPage');const d=[...document.querySelectorAll('#faq details')];return faq?.mainEntity?.length===14&&d.every((e,i)=>e.querySelector('h4').textContent===faq.mainEntity[i].name&&e.querySelector('p').textContent===faq.mainEntity[i].acceptedAnswer.text)""")
+              print('FAQ_SCHEMA=PASS')
+              for i in range(14):
+                  b.execute_script("const d=document.querySelectorAll('#faq details')[arguments[0]];d.querySelector('summary').click()",i)
+                  assert b.execute_script("return document.querySelectorAll('#faq details')[arguments[0]].open",i)
+                  b.execute_script("document.querySelectorAll('#faq details')[arguments[0]].querySelector('summary').click()",i)
+                  assert not b.execute_script("return document.querySelectorAll('#faq details')[arguments[0]].open",i)
+              print('FAQ_14_INTERACTIONS=PASS')
+              for i in range(3):
+                  b.execute_script("document.querySelectorAll('#site-footer .ab-foot-details')[arguments[0]].querySelector('summary').click()",i)
+                  assert b.execute_script("return document.querySelectorAll('#site-footer .ab-foot-details')[arguments[0]].open",i)
+                  assert b.execute_script("return document.querySelectorAll('#site-footer .ab-foot-details')[arguments[0]].querySelectorAll('a').length>=6",i)
+                  b.execute_script("document.querySelectorAll('#site-footer .ab-foot-details')[arguments[0]].querySelector('summary').click()",i)
+              print('FOOTER_DISCLOSURES=PASS')
+              b.execute_script("document.querySelector('#site-footer a[href=\"/#faq-open-package\"]').click()")
+              w.until(lambda x:x.execute_script("return location.hash==='#faq-open-package' && !!document.querySelector('#faq-open-package[open]')"))
+              print('PACKAGE_DEEP_LINK=PASS')
+              # Preserve original diagnostic console and ensure a real selection change.
+              b.execute_script("const t=[...document.querySelectorAll('.home-main .surface-hero [role=tab]')].find(e=>e.textContent.trim()==='Риск');t.click()")
+              w.until(lambda x:x.execute_script("return [...document.querySelectorAll('.home-main .surface-hero [role=tab]')].some(e=>e.textContent.trim()==='Риск'&&e.getAttribute('aria-selected')==='true')"))
+              print('ORIGINAL_CONSOLE=PASS')
+              # Actual viewport sizes through Firefox BiDi, not inferred outer window dimensions.
+              contexts=b.browsing_context.get_tree(max_depth=0)
+              assert len(contexts)==1
+              for width,height in [(1440,1000),(1024,768),(768,1024),(390,844),(375,812),(320,700)]:
+                  b.browsing_context.set_viewport(context=contexts[0].context,viewport={'width':width,'height':height})
+                  w.until(lambda x:x.execute_script("return innerWidth===arguments[0]&&innerHeight===arguments[1]",width,height))
+                  layout=b.execute_script("""const v=innerWidth;const rect=e=>e.getBoundingClientRect();const within=e=>rect(e).left>=-1&&rect(e).right<=v+1;return {viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,cards:[...document.querySelectorAll('[data-home-stat]')].every(e=>{const a=rect(e),child=e.lastElementChild,r=rect(child),range=document.createRange();range.selectNodeContents(child);return [...range.getClientRects()].every(t=>t.left>=a.left-1&&t.right<=a.right+1)&&r.left>=a.left-1&&r.right<=a.right+1;}),footer:[...document.querySelectorAll('#site-footer .ab-foot-column,#site-footer .ab-foot-details')].every(within),faq:[...document.querySelectorAll('#faq summary')].every(within)}""")
+                  assert layout['cards'] and layout['footer'] and layout['faq'] and layout['documentWidth']<=width+2,layout
+                  print('VIEWPORT_'+str(width)+'=PASS')
+              # Second public route uses the same new footer and navigates to the answer.
+              b.browsing_context.set_viewport(context=contexts[0].context,viewport={'width':1440,'height':1000})
+              b.get(origin+'/uslugi/')
+              w.until(lambda x:x.execute_script("return !!document.querySelector('#site-footer .ab-foot-main') && document.querySelector('h1')?.innerText.includes('Консалтинг')"))
+              b.execute_script("document.querySelector('#site-footer a[href=\"/#faq-open-package\"]').click()")
+              w.until(lambda x:x.execute_script("return location.pathname==='/'&&location.hash==='#faq-open-package'&&!!document.querySelector('#faq-open-package[open]')"))
+              print('SHARED_FOOTER_ROUTE=PASS')
+          print('HOME_V4_FIREFOX=PASS')
+          
+          PY
+          status=0
+          "$RUNNER_TEMP/artbazy-v4-venv/bin/python" "$RUNNER_TEMP/artbazy-v4-test.py" >"$RUNNER_TEMP/artbazy-v4-browser.log" 2>&1 || status=$?
+          grep -E '^[A-Z0-9_]+=PASS$' "$RUNNER_TEMP/artbazy-v4-browser.log" || true
+          if test "$status" != 0; then grep -Eo 'AssertionError|TimeoutException|JavascriptException|WebDriverException|SyntaxError|line [0-9]+' "$RUNNER_TEMP/artbazy-v4-browser.log" | tail -12 || true; exit "$status"; fi
+          echo FULL_PRERENDER=NOT_RUN
+          echo FULL_HOST_ASSEMBLY=NOT_RUN
+          echo DEPLOYMENT=NOT_RUN
+      - name: Cleanup private inputs
+        if: always()
+        shell: bash
+        run: rm -rf "$GITHUB_WORKSPACE/private-site" "$RUNNER_TEMP"/artbazy-v4-*
