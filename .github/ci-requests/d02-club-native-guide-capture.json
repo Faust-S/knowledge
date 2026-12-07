@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-native-guide-capture",
+  "prepared_sha": "422e892228da60ad500b2e789638dd32b053111d",
+  "profile": "club-042-guides-25-26-work-cash-career-20261207",
+  "revisions": {
+    "site": "3b790f161d2cdb78e669f6b913d933905e68c39b",
+    "subject": "9412922cc42adfa64ce0784125c344d95d4a82b4",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "bli": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
