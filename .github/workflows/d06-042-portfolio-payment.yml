@@ -1,7 +1,7 @@
-name: d06-guides-35-requalification
+name: d06-guides-38-39-final-journeys
 on:
   push:
-    branches: ['ci/once/d06-guides-35-requalification/2026-12-07']
+    branches: ['ci/once/d06-guides-38-39-final-journeys/2026-12-07']
     paths: ['.github/workflows/d06-042-portfolio-payment.yml']
 permissions:
   contents: read
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      SITE: 8a46079a620e23d802e17866dcde3c4b106639fb
+      SITE: ead76bd8ad5b14ddb89908a43d180fde5b718ba4
       DOMAIN: a07b0ba5669ecd6752310c85c039693e01de926f
       MODEL: b64524fc99804cfb850deeb165d9276888d87894
       FUNDING: 545c82532e3dc37d81d7a12f75fe21a760bbb83e
@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: 8a46079a620e23d802e17866dcde3c4b106639fb
+          ref: ead76bd8ad5b14ddb89908a43d180fde5b718ba4
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
@@ -129,6 +129,7 @@ jobs:
           node --check scripts/capture-user-guides-36-39.mjs
           node --check scripts/capture-user-guide-28.mjs
           node --check scripts/capture-user-guide-42.mjs
+          node --check scripts/capture-user-guide-39.mjs
           echo D06_GUIDE_CAPTURE_SYNTAX=PASS
           node --experimental-strip-types --input-type=module <<'JS'
           import assert from "node:assert/strict";
@@ -197,14 +198,14 @@ jobs:
           host="$RUNNER_TEMP/d06-guide-host"
           stage HOST npm run --silent t3:prepare-host -- "$GITHUB_WORKSPACE/original-core/packages/t3-core" "$host" "$zip" "$GITHUB_WORKSPACE/private/assistant" https://127.0.0.1:8443
           stage DIST node --experimental-strip-types scripts/build-d06-t3-local-site.mjs "$host" "$zip"
-      - name: Verify thirty-five registered pages and five independent guide journeys
+      - name: Verify thirty-five registered pages and two final guide journeys
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
           export IWXA_T3_ORIGINAL_CORE="$GITHUB_WORKSPACE/original-core/packages/t3-core"
           export D06_GUIDE_CAPTURE_DIR="$RUNNER_TEMP/d06-guide-17-24"
-          export D06_GUIDE_CAPTURE_IDS="23,26,28,36,42"
+          export D06_GUIDE_CAPTURE_IDS="38,39"
           code=0
           node --experimental-strip-types scripts/capture-user-guides-17-24.mjs > "$RUNNER_TEMP/d06-guide-batch.private.log" 2>&1 || code=$?
           grep -E '^D06_(BATCH_(IMAGE (17|2[78]|37|42) [0-9]{2}-[a-z-]+ [0-9]+ [0-9]+ [0-9]+ [a-f0-9]{40} [0-9]+|CHUNK (17|2[78]|37|42) [0-9]{2}-[a-z-]+ [0-9]+ [A-Za-z0-9+/=]+|GUIDE_(17|2[78]|37|42)=(PASS|FAIL)|FAILURE=(17|2[78]|37|42)/[A-Za-z0-9.-]+|FAILURE_KIND=(17|2[78]|37|42)/(BOUNDS|OCCLUDED|TIMEOUT|ASSERTION)|FAILED=[0-9]+)|GUIDE_(CAPTURE=(17|2[78]|37|42)/[0-9]{2}-[a-z-]+|PUBLISHED=(0[1-9]|1[0-689]|2[012459]|3[0-5]|4[01])/(375|1280)/(light|dark)/PASS|PUBLICATION=(PASS|FAIL)|RUNNER_(SELECTION|BOOT|COVERAGE)=(PASS|FAIL)))$' "$RUNNER_TEMP/d06-guide-batch.private.log" || true
@@ -283,6 +284,7 @@ jobs:
             "scripts/capture-user-guides-36-39.mjs",
             "scripts/capture-user-guide-28.mjs",
             "scripts/capture-user-guide-42.mjs",
+            "scripts/capture-user-guide-39.mjs",
             "src/components/workspace/ItemExitActual.tsx",
             "src/routes/services.lifecycle-decision.index.tsx",
             "src/routes/services.transfer-sale-retirement.index.tsx",
