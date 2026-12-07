@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 same source pins; public and cabinet assistant with a valid single field group; user-confirmed original offline installation with categorized diagnostics and real cold browser restart",
+  "site": "3f7fc67b06037c4a53dc87876b3b470b1c07a2ed",
+  "domain": "c699c95a82fef55deb01ca42513777e27f907567",
+  "siteTree": "e6870ef1c2c0170e12ef8ebcff37a3bbf15b53a6",
+  "domainTree": "78ae628460ecd5edb02ca0a3b044fae1c5a7a0af",
+  "scope": "focused-practical-qualification",
+  "publish": false,
+  "capture": "none; private native browser checks and safe counters only"
+}
