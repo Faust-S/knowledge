@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-native-cabinet-qualification",
+  "prepared_sha": "857373c34ea460547c04ea45bf3a743c61c2f963",
+  "profile": "d08-043-exact-readonly-d03-source",
+  "revisions": {
+    "site": "958ecfa4750cbfdecd2162a8bc7d40d6b00e06eb",
+    "domain": "26d1882f7e83f2c8756b02d6c215858d0cb9945c",
+    "d03": "4e094cfe40a9cc04ec24cab3b1af5af17efc8f09",
+    "core": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "kernel_support": "49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7"
+  }
+}
