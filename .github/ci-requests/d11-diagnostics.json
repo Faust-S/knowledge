@@ -1,0 +1,14 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "47298f9cc5de33b0601bed3be540031c634d63b3",
+  "site": "20f269927a82073fd877c578c22978285589627c",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_21_GUIDES_INTEGRATED_CAPTURE_22_23",
+  "destination": "work/2026-12-07-d11-guides-capture-22-23-20f26992",
+  "scriptBlob": "04446cddfc5ba5fdda713c5ff606536857efd041",
+  "deliveryBlob": "91b9a2d5f7e18c37f004829c5d20418baca27940",
+  "reason": "Qualify all 21 integrated guides and 280 authentic images; test independent order execution and project brief and capture only guides 22 and 23; no deployment."
+}
