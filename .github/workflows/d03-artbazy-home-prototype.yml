@@ -1,0 +1,230 @@
+name: D03 ArtBazy single home HTML prototype
+on:
+  push:
+    branches: ['ci/once/d03-artbazy-home-prototype/2026-12-07']
+    paths: ['.github/ci-requests/d03-artbazy-home-prototype-20261207.json']
+permissions:
+  contents: read
+jobs:
+  prototype:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: 35f1bf390091b92e674b57ae77a63790f88a88a9
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.10'
+      - name: Compile original public site once
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "35f1bf390091b92e674b57ae77a63790f88a88a9"
+          test "$(git rev-parse HEAD^{tree})" = "0820c06902d7e6aa19e60b3995a958f92decae32"
+          bun install --frozen-lockfile --ignore-scripts >"$RUNNER_TEMP/artbazy-install.log" 2>&1 || { echo INSTALL=FAIL; exit 1; }
+          echo INSTALL=PASS
+          node node_modules/vite/bin/vite.js build --config vite.static.config.ts >"$RUNNER_TEMP/artbazy-build.log" 2>&1 || { echo VITE=FAIL; exit 1; }
+          echo VITE=PASS
+          node --input-type=module <<'JS'
+          import {readFileSync,writeFileSync} from 'node:fs';
+          const path='dist/index.html';
+          let h=readFileSync(path,'utf8');
+          h=h.replace(/<html(?:\s[^>]*)?>/i,m=>m.slice(0,-1)+' data-artbazy-workspace-results="1">');
+          h=h.replace(/<script\b[^>]*\bsrc=["'](?:\/yandex-metrika\.js|https:\/\/mc\.yandex\.ru\/metrika\/tag\.js\?id=109826992)["'][^>]*>\s*<\/script>/gi,'');
+          writeFileSync(path,h);
+          JS
+      - name: Render only original home and patch text in Firefox
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -m venv "$RUNNER_TEMP/artbazy-venv"
+          "$RUNNER_TEMP/artbazy-venv/bin/pip" install --disable-pip-version-check selenium==4.33.0 >"$RUNNER_TEMP/artbazy-pip.log" 2>&1 || { echo SELENIUM=FAIL; exit 1; }
+          python3 -m http.server 4178 --bind 127.0.0.1 --directory dist >"$RUNNER_TEMP/artbazy-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          cat > "$RUNNER_TEMP/artbazy-render.py" <<'PY'
+          import base64, hashlib, json, mimetypes, os, re, shutil, sys, urllib.parse
+          from pathlib import Path
+          from selenium import webdriver
+          from selenium.webdriver.firefox.options import Options
+          from selenium.webdriver.firefox.service import Service
+          from selenium.webdriver.support.ui import WebDriverWait
+          root=Path('dist').resolve()
+          opt=Options()
+          opt.add_argument('-headless')
+          opt.binary_location=shutil.which('firefox')
+          opt.set_preference('network.proxy.type',0)
+          opt.set_preference('network.dns.disablePrefetch',True)
+          opt.set_preference('network.prefetch-next',False)
+          origin='http://127.0.0.1:4178'
+          with webdriver.Firefox(options=opt,service=Service(shutil.which('geckodriver'),log_output=os.devnull)) as b:
+              b.set_window_size(1440,1000)
+              b.get(origin+'/')
+              WebDriverWait(b,60).until(lambda x:x.execute_script("return !!document.querySelector('.home-main .surface-hero h1') && !!document.querySelector('header a[href=\"/workspace/#/domain\"]') && document.querySelector('.home-main').innerText.length>5000"))
+              b.execute_async_script("const done=arguments[0]; document.fonts.ready.then(()=>done());")
+              # Verify the existing design and content before modifying text.
+              snapshot=b.execute_script("""const hero=document.querySelector('.home-main .surface-hero');return {h1:hero.querySelector('h1').innerText,sections:document.querySelectorAll('.home-main section').length,header:!!document.querySelector('header'),footer:!!document.querySelector('footer'),body:document.body.innerText.length};""")
+              assert 'деньги, клиентов и управляемость' in snapshot['h1'].lower()
+              assert snapshot['sections']>=8 and snapshot['header'] and snapshot['footer']
+              # Patch only original DOM elements. Preserve their classes, wrappers, SVGs and links.
+              evidence=b.execute_script("""
+              const norm=s=>s.replace(/\\s+/g,' ').trim();
+              const home=document.querySelector('.home-main'), hero=home.querySelector('.surface-hero');
+              let changed=0;
+              function exactText(root,old,value){const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const matches=[];while(walker.nextNode()){const n=walker.currentNode;if(norm(n.nodeValue)===old)matches.push(n);}if(matches.length!==1)throw Error('TEXT_MATCH_'+changed+'_'+matches.length);matches[0].nodeValue=value;changed++;}
+              function exactElement(root,sel,old,value){const hits=[...root.querySelectorAll(sel)].filter(e=>norm(e.textContent)===old);if(hits.length!==1)throw Error('ELEMENT_MATCH_'+changed+'_'+hits.length);hits[0].textContent=value;changed++;}
+              exactText(hero,'Письменные диагностические отчёты для малого и среднего бизнеса','Профессиональный консалтинг для малого и среднего бизнеса');
+              exactElement(hero,'p','Разбираем финансы, продажи, заявки, цены, клиентов, команду, процессы, склад, логистику и партнёрскую модель. Собственник получает Word-отчёт с картиной ситуации, причинами проблемы, рисками и первыми действиями.','Исследуем финансы, продажи, команду и процессы предприятия. Помогаем находить резервы, оптимизировать деятельность, автоматизировать и перестраивать бизнес. Результаты услуг можно использовать в рабочем кабинете, загрузив полученные пакеты IWXA (.iwxa).');
+              const a=hero.querySelector('a[href="/diagnostiki/"]');if(!a)throw Error('CTA');exactText(a,'Смотреть 49 диагностик','Направления консалтинга ');a.href='/uslugi/';
+              exactElement(home,'h2','Готовый управленческий отчёт по вашей ситуации','Результаты работы по вашей ситуации');
+              exactElement(home,'p','Документ соединяет исходные факты, причины, риски и последовательность ближайших решений.','Отчёты, данные и модели соединяют исходные факты, причины, риски и последовательность решений. Полученные пакеты IWXA можно загрузить в рабочий кабинет и использовать в дальнейшей работе.');
+              exactElement(home,'h2','От задачи до готового отчёта','От задачи до готового результата');
+              exactElement(home,'h3','Получаете Word-отчёт','Получаете результаты работы');
+              exactElement(home,'p','В документе зафиксированы выводы, причины, риски, приоритеты и первые действия.','Получаете согласованные документы и, по составу услуги, пакет IWXA для загрузки в рабочий кабинет.');
+              exactElement(home,'p','Это письменный управленческий разбор конкретной проблемы, направления бизнеса или планируемого решения. Результат оформляется в Word-документе.','Это управленческий разбор конкретной проблемы, направления бизнеса или планируемого решения. Результаты оформляются в документах и, в зависимости от услуги, в пакетах IWXA.');
+              exactElement(home,'p','Анкета под задачу, анализ исходных данных, подготовка Word-отчёта, выводы, риски, приоритеты и первые действия.','Анкета под задачу, анализ исходных данных, согласованные результаты, выводы, риски, приоритеты и первые действия.');
+              const last=hero.querySelector('p.mt-3');if(!last)throw Error('CABINET_LINK');
+              const link=document.createElement('a');link.href='/workspace/#/domain';link.className='underline underline-offset-4';link.textContent='Рабочий кабинет';last.append(' · ',link);
+              document.title='Консалтинг, оптимизация и автоматизация бизнеса | ArtBazy';
+              return {changed,sections:home.querySelectorAll('section').length,h1:hero.querySelector('h1').innerText};
+              """)
+              assert evidence['changed']==10 and evidence['sections']==snapshot['sections'] and evidence['h1']==snapshot['h1'], evidence
+              print('HOME_ORIGINAL_STRUCTURE=PASS')
+              print('HOME_TEXT_PATCH=PASS')
+              # Retain actual diagnostic console interaction by capturing original variants.
+              variants={}
+              for label in ['Причина','Риск','Действие']:
+                  b.execute_script("const t=[...document.querySelectorAll('.home-main .surface-hero [role=tab]')].find(e=>e.textContent.trim()===arguments[0]);if(!t)throw Error('TAB');t.click();",label)
+                  WebDriverWait(b,5).until(lambda x:x.execute_script("return [...document.querySelectorAll('.home-main .surface-hero [role=tab]')].find(e=>e.getAttribute('aria-selected')==='true').textContent.trim()===arguments[0]",label))
+                  variants[label]=b.execute_script("const t=document.querySelector('.home-main .surface-hero [role=tablist]');return {tabs:t.innerHTML,panel:t.nextElementSibling.innerHTML}")
+              steps={}
+              for label in ['Заявка','Цена','КП','Следующий контакт','Оплата']:
+                  b.execute_script("const t=[...document.querySelectorAll('.home-main .surface-hero details button')].find(e=>e.textContent.trim()===arguments[0]);if(!t)throw Error('STEP');t.click();",label)
+                  WebDriverWait(b,5).until(lambda x:x.execute_script("return [...document.querySelectorAll('.home-main .surface-hero details button')].find(e=>e.getAttribute('aria-pressed')==='true').textContent.trim()===arguments[0]",label))
+                  steps[label]=b.execute_script("return document.querySelector('.home-main .surface-hero details').innerHTML")
+              b.execute_script("const t=document.querySelector('.home-main .surface-hero [role=tablist]');t.innerHTML=arguments[0].tabs;t.nextElementSibling.innerHTML=arguments[0].panel;document.querySelector('.home-main .surface-hero details').innerHTML=arguments[1];",variants['Причина'],steps['Цена'])
+              # Full rendered page, with original styles and original body retained.
+              html=b.execute_script("""
+              const copy=document.documentElement.cloneNode(true);
+              copy.querySelectorAll('script,link[rel="modulepreload"],link[rel="preconnect"],link[rel="dns-prefetch"],link[rel="preload"],link[rel="manifest"],meta[http-equiv="Content-Security-Policy"]').forEach(e=>e.remove());
+              copy.querySelectorAll('noscript').forEach(e=>e.remove());
+              return '<!doctype html>\\n'+copy.outerHTML;
+              """)
+              assert 'Профессиональный консалтинг для малого и среднего бизнеса' in html and '.iwxa' in html
+          def resolve(url,base):
+              q=urllib.parse.urljoin(base,url)
+              p=urllib.parse.urlsplit(q)
+              if p.netloc not in ('127.0.0.1:4178','artbazy.ru','www.artbazy.ru') or p.scheme not in ('http','https'):return None
+              target=(root/urllib.parse.unquote(p.path.lstrip('/'))).resolve()
+              if not target.is_relative_to(root) or not target.is_file():return None
+              return target
+          def data_uri(file):
+              return 'data:'+ (mimetypes.guess_type(file.name)[0] or 'application/octet-stream')+';base64,'+base64.b64encode(file.read_bytes()).decode('ascii')
+          def css_urls(css,base):
+              def change(m):
+                  val=m.group(2).strip()
+                  if val.startswith(('data:','#')):return m.group(0)
+                  file=resolve(val,base)
+                  return 'url("'+data_uri(file)+'")' if file else m.group(0)
+              return re.sub(r'url\(\s*(["\']?)(.*?)\1\s*\)',change,css)
+          def link_css(m):
+              tag=m.group(0)
+              if not re.search(r'\brel=["\']stylesheet["\']',tag,re.I):return tag
+              href=re.search(r'\bhref=["\']([^"\']+)["\']',tag,re.I)
+              if not href:return tag
+              file=resolve(href[1],origin+'/')
+              if not file:raise ValueError('CSS_NOT_LOCAL')
+              return '<style>'+css_urls(file.read_text(encoding='utf8'),urllib.parse.urljoin(origin+'/',href[1]))+'</style>'
+          html=re.sub(r'<link\b[^>]*>',link_css,html,flags=re.I)
+          def img(m):
+              t=m.group(0)
+              def attr(a):
+                  file=resolve(a.group(2),origin+'/')
+                  return a.group(1)+'"'+data_uri(file)+'"' if file else a.group(0)
+              return re.sub(r'(\b(?:src|href)=)["\']([^"\']+)["\']',attr,t,flags=re.I)
+          html=re.sub(r'<(?:img|image|source)\b[^>]*>',img,html,flags=re.I)
+          html=re.sub(r'<style\b[^>]*>(.*?)</style>',lambda m:m.group(0).replace(m.group(1),css_urls(m.group(1),origin+'/'),1),html,flags=re.S|re.I)
+          # Original link destinations remain real URLs; local preview itself needs no server.
+          html=re.sub(r'(\bhref=)(["\'])(/(?!/)[^"\']*)\2',lambda m:m[1]+m[2]+'https://artbazy.ru'+m[3]+m[2],html)
+          # Remove head links that are not needed for rendering and would reference local assets.
+          html=re.sub(r'<link\b[^>]*\brel=["\'](?:icon|apple-touch-icon|canonical|alternate|shortcut icon)["\'][^>]*>', '',html,flags=re.I)
+          data=json.dumps({'tabs':variants,'steps':steps},ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
+          script="""<script>(()=>{const v=DATA;document.addEventListener('click',e=>{const t=e.target.closest('.surface-hero [role=tab]');if(t){const x=v.tabs[t.textContent.trim()];if(x){const p=t.closest('[role=tablist]');p.innerHTML=x.tabs;p.nextElementSibling.innerHTML=x.panel;}}const s=e.target.closest('.surface-hero details button');if(s){const x=v.steps[s.textContent.trim()];if(x)s.closest('details').innerHTML=x;}})})();</script>""".replace('DATA',data)
+          html=html.replace('</body>',script+'</body>')
+          assert len(html)>100000 and 'data:font/' in html or 'data:application/' in html
+          out=Path(os.environ['RUNNER_TEMP'])/'artbazy-home.html'
+          out.write_text(html,encoding='utf8')
+          print('STANDALONE_HTML=PASS')
+          print('HTML_BYTES='+str(out.stat().st_size))
+          
+          PY
+          status=0
+          "$RUNNER_TEMP/artbazy-venv/bin/python" "$RUNNER_TEMP/artbazy-render.py" >"$RUNNER_TEMP/artbazy-render.log" 2>&1 || status=$?
+          grep -E '^(HOME_ORIGINAL_STRUCTURE|HOME_TEXT_PATCH|STANDALONE_HTML)=(PASS|FAIL)$|^HTML_BYTES=[0-9]+$' "$RUNNER_TEMP/artbazy-render.log" || true
+          if test "$status" != 0; then
+            grep -Eo 'TEXT_MATCH_[0-9]+_[0-9]+|ELEMENT_MATCH_[0-9]+_[0-9]+|CSS_NOT_LOCAL|TimeoutException|AssertionError|SyntaxError|CABINET_LINK|CTA' "$RUNNER_TEMP/artbazy-render.log" | sort -u | head -20 || true
+            echo RENDER=FAIL
+            exit "$status"
+          fi
+      - name: Encrypt only the finished HTML for transfer
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          cat > "$RUNNER_TEMP/artbazy-recipient.pem" <<'PEM'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA1DjPXRJecwWXOl42vQ6E
+          QQV6oi1YrDqoDKBIvfDL/e/J/506I+ZvXK2HYRwK5gtCVwdGXF5yLTlhF77hlwV6
+          T8+AfitHeiqsyU2+GFGF2b3rB14+B0ks7hjT39XS1NQ2w1v2LlL8ua7znalIlaZH
+          g/caiHV/Uqs336yV1v6UoMB5NDnsszIuX1hqaqqdsZNR3CZpcQaeTfwFimIf/2MM
+          RmfXAol9gD2zZ6EviLfpYwZ8nt5tHaBDrJBnoDY8ibPslBp08Ut1Ar94z5BR5DVc
+          2RjscSgON9g7ITVoNVW9YL24Hurdkw2KajaDEexrEApDMWEHVnIeI3+9IV+llh1f
+          MikoihnzmP4XLPS2XxE9OuXvUe7KlB9D7DuW+MVSNhHmhq7IziVL9KMHCS7M8nx8
+          V/4N0IrfBnzoMjArf8OP1r3VHv00A4HGrf6eQZFJ/TqmotW8UH+cx/iPvbyZz6W9
+          1bX34hHg8TWajOTggkNjlqSi8/AMkdOsRob10QMGZXpnAgMBAAE=
+          -----END PUBLIC KEY-----
+          PEM
+          node --input-type=module <<'JS'
+          import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+          import {publicEncrypt,randomBytes,createCipheriv,createHash,constants} from 'node:crypto';
+          import {gzipSync} from 'node:zlib';
+          const temp=process.env.RUNNER_TEMP;
+          const raw=readFileSync(temp+'/artbazy-home.html');
+          const data=gzipSync(raw,{level:9});
+          const key=randomBytes(32),iv=randomBytes(12);
+          const cipher=createCipheriv('aes-256-gcm',key,iv);
+          const ciphertext=Buffer.concat([cipher.update(data),cipher.final()]);
+          const recipient=readFileSync(temp+'/artbazy-recipient.pem');
+          const wrapped=publicEncrypt({key:recipient,padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key);
+          const dir=temp+'/artbazy-home-sealed';mkdirSync(dir);
+          writeFileSync(dir+'/payload.bin',ciphertext);
+          writeFileSync(dir+'/header.json',JSON.stringify({version:1,algorithm:'RSA-OAEP-SHA256/AES-256-GCM/gzip',source:'35f1bf390091b92e674b57ae77a63790f88a88a9',run:process.env.GITHUB_RUN_ID,iv:iv.toString('base64'),tag:cipher.getAuthTag().toString('base64'),wrapped:wrapped.toString('base64'),sha256:createHash('sha256').update(raw).digest('hex'),bytes:raw.length}));
+          console.log('SEALED_HTML=PASS');
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: artbazy-home-prototype-sealed
+          path: ${{ runner.temp }}/artbazy-home-sealed/
+          retention-days: 1
+          if-no-files-found: error
+      - name: Remove private inputs and plaintext
+        if: always()
+        shell: bash
+        run: rm -rf "$GITHUB_WORKSPACE/private-site" "$RUNNER_TEMP"/artbazy-*
