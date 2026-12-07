@@ -135,7 +135,7 @@ export async function qualifySavedEnterpriseOffers(h){
    return !!root&&!root.querySelector('[aria-label="Экономика нового предложения"]')&&
     [...root.querySelectorAll('button')].some(b=>b.querySelector('span')?.textContent.trim()===title);
   },{},item.title);
-  assert.deepEqual(await readEvidence(workspaceId),prior,'UX_NATIVE_OFFER_APPLY_NOT_A_WRITE');
+  assert.equal(await readPrepared(),null,'UX_NATIVE_OFFER_APPLY_NOT_A_PREPARATION');
   try{
    mark('UX_NATIVE_OFFER_PREPARE_MONEY_'+(i+1));
    // The original product deliberately invalidates the money calculation when
