@@ -1,7 +1,7 @@
-name: D04 six independent assembled guide captures
+name: D04 four corrected nutrition guide captures
 on:
   push:
-    branches: [ci/once/d04-instructions-capture/nutrition-and-goals-8866889e]
+    branches: [ci/once/d04-instructions-capture/nutrition-retry-01fd1f3f]
     paths: [.github/workflows/d04-instructions-capture.yml]
 permissions:
   contents: read
@@ -14,10 +14,6 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - batch: functionality
-            count: 20
-          - batch: goals
-            count: 30
           - batch: nutrition-diary
             count: 33
           - batch: nutrition-recipe
@@ -36,7 +32,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: 8866889e9d86ebeedd02891a4201a94a43969bdb
+          ref: 01fd1f3f6223ae7210b89dd22d74f3350d8cff5d
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -64,8 +60,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git rev-parse HEAD)" = "8866889e9d86ebeedd02891a4201a94a43969bdb"
-          test "$(git rev-parse HEAD^{tree})" = "756d86286702c51b0a34c759d1cfd642500d4dc4"
+          test "$(git rev-parse HEAD)" = "01fd1f3f6223ae7210b89dd22d74f3350d8cff5d"
+          test "$(git rev-parse HEAD^{tree})" = "8a80fae8b660211e5521d402f4e607928f64417a"
           npm ci --no-audit --no-fund --include=dev >"$RUNNER_TEMP/d04-guide-install.log" 2>&1 || { echo D04_INSTALL=FAIL; exit 1; }
           echo D04_INSTALL=PASS
       - name: Targeted instruction and navigation tests
@@ -137,8 +133,8 @@ jobs:
           test "$denied" = 403 || { echo D04_PROXY_BOUNDARY=FAIL; exit 1; }
           echo D04_PROXY_BOUNDARY=PASS
           rc=0
-          python3 qualification/capture-bazmed-instruction-fragments.py --assembled-batch ${{ matrix.batch }} --origin https://bazmed.ru --local-proxy-port 18123 --revision 8866889e9d86ebeedd02891a4201a94a43969bdb --output "$RUNNER_TEMP/d04-guide-crops" >"$RUNNER_TEMP/d04-guide-firefox.log" 2>&1 || rc=$?
-          grep -E '^D04_(CROP=[a-z0-9:-]+:[0-9]+x[0-9]+|CAPTURE_STAGE=[a-z0-9:-]+|GUIDE_COMPLETE=[a-z0-9-]+|INSTRUCTION_ROUTES=[0-9]+|ASSEMBLED_GROUP_FAIL=[a-z0-9-]+:[A-Za-z0-9_]+|CROP_REUSED=[a-z0-9:-]+|CAPTURE_COUNT=[0-9]+|HOST_OBSERVED=[a-z0-9:,]+|NUMBER_ENTRY=[a-z0-9-]+:-?[0-9]+|CAPTURE_ERROR=[A-Za-z0-9_-]+|SLEEP_STAGE=[A-Z_]+|ADVANCED_READBACK=[a-z0-9-]+|MEDICAL_READBACK=[0-9]+|MEDICAL_STAGE=[a-z0-9_-]+|MEDICAL_VIEWPORT=[0-9]+x[0-9]+|ORIGIN_RETRY=1|CAPTURE_GEOMETRY=[a-z0-9:,_-]+)$' "$RUNNER_TEMP/d04-guide-firefox.log" || true
+          python3 qualification/capture-bazmed-instruction-fragments.py --assembled-batch ${{ matrix.batch }} --origin https://bazmed.ru --local-proxy-port 18123 --revision 01fd1f3f6223ae7210b89dd22d74f3350d8cff5d --output "$RUNNER_TEMP/d04-guide-crops" >"$RUNNER_TEMP/d04-guide-firefox.log" 2>&1 || rc=$?
+          grep -E '^D04_(CROP=[a-z0-9:-]+:[0-9]+x[0-9]+|CAPTURE_STAGE=[a-z0-9:-]+|GUIDE_COMPLETE=[a-z0-9-]+|INSTRUCTION_ROUTES=[0-9]+|ASSEMBLED_GROUP_FAIL=[a-z0-9-]+:[A-Za-z0-9_]+|CROP_REUSED=[a-z0-9:-]+|CAPTURE_COUNT=[0-9]+|HOST_OBSERVED=[a-z0-9:,]+|NUMBER_ENTRY=[a-z0-9-]+:-?[0-9]+|CAPTURE_ERROR=[A-Za-z0-9_-]+|SLEEP_STAGE=[A-Z_]+|ADVANCED_READBACK=[a-z0-9-]+|MEDICAL_READBACK=[0-9]+|NUTRITION_READBACK=[0-9]+|MEDICAL_STAGE=[a-z0-9_-]+|MEDICAL_VIEWPORT=[0-9]+x[0-9]+|ORIGIN_RETRY=1|CAPTURE_GEOMETRY=[a-z0-9:,_-]+)$' "$RUNNER_TEMP/d04-guide-firefox.log" || true
           if [ "$rc" -ne 0 ]; then
             grep -Eo 'D04_[A-Z0-9_]+|WEBDRIVER_[a-z_]+|AssertionError' "$RUNNER_TEMP/d04-guide-firefox.log" | sort -u | head -30 || true
             echo D04_ASSEMBLED_CAPTURE=FAIL
@@ -153,8 +149,8 @@ jobs:
           set -euo pipefail
           umask 077
           test -f "$RUNNER_TEMP/d04-guide-crops/manifest.json" || { echo D04_COMPLETE_GUIDES=0; exit 1; }
-          test "$(git rev-parse HEAD)" = "8866889e9d86ebeedd02891a4201a94a43969bdb"
-          python3 qualification/install-bazmed-instruction-captures.py --input "$RUNNER_TEMP/d04-guide-crops" --revision 8866889e9d86ebeedd02891a4201a94a43969bdb >"$RUNNER_TEMP/d04-guide-image-install.log" 2>&1 || { echo D04_IMAGE_INSTALL=FAIL; exit 1; }
+          test "$(git rev-parse HEAD)" = "01fd1f3f6223ae7210b89dd22d74f3350d8cff5d"
+          python3 qualification/install-bazmed-instruction-captures.py --input "$RUNNER_TEMP/d04-guide-crops" --revision 01fd1f3f6223ae7210b89dd22d74f3350d8cff5d >"$RUNNER_TEMP/d04-guide-image-install.log" 2>&1 || { echo D04_IMAGE_INSTALL=FAIL; exit 1; }
           grep -E '^D04_VERIFIED_(PNG|GUIDE)_COUNT=[0-9]+$' "$RUNNER_TEMP/d04-guide-image-install.log"
           node --test tests/bazmed-instructions.test.mjs >"$RUNNER_TEMP/d04-guide-image-links.log" 2>&1 || { echo D04_IMAGE_LINKS=FAIL; exit 1; }
           echo D04_IMAGE_LINKS=PASS
@@ -165,7 +161,7 @@ jobs:
         env:
           D04_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAtxIIQ+f19XqX0wu+pQC2abkpsij6EUq5oQwNf2HB09a1dEfB7RELjNrI07RaGSK04l3poc98Px31IhalWWpcmcdDIsl4c+InunnmthIVTCT6RGGhQvY+ABzLrOrmcORaRWuWaRmAjm++iDZCwQuBISkRyXjILq5nZQxmp5MRgbTBVFe9ohdmcQemx9n/jSq5ZHo15YE2HEKSkWf4KmEf630C6xoSyT8N2iiAYS4n/GsgOA1iPEWMu62t/OaWOdQdZ4UiOHmuSd1O3lxRinUFcoA6WgcOV01/mPeQHDAu8FBb/Z8u/ThY/mt5aYsavMydirdLL9gSu0E2NN7pzYm9Hpfjf4oUSwbcGD864ETPBUkbCsyKVNbOaWTUTGeEQmcm8BJG0FqNa8JDmr6FtSROg/iWyM/b/AeY1wH37KCz/mPSLukWqUM3JNEnzBZsju8NblCupjpQ6qy7hMKwVETqlO/AfyeHa4SCeKvRzj0KmlM1VnUeed5KrIs5oWgrNU97AgMBAAE=
           D04_EXPECTED_CAPTURE_COUNT: '${{ matrix.count }}'
-          D04_CAPTURE_REVISION: 8866889e9d86ebeedd02891a4201a94a43969bdb
+          D04_CAPTURE_REVISION: 01fd1f3f6223ae7210b89dd22d74f3350d8cff5d
         run: |
           set -euo pipefail
           umask 077
@@ -213,7 +209,7 @@ jobs:
         if: ${{ !cancelled() && steps.verified_images.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d04-instructions-${{ matrix.batch }}-${{ matrix.count }}-8866889e-encrypted-fragments
+          name: d04-instructions-${{ matrix.batch }}-${{ matrix.count }}-01fd1f3f-encrypted-fragments
           path: |
             ${{ runner.temp }}/d04-return-encrypted/header.json
             ${{ runner.temp }}/d04-return-encrypted/payload.bin
