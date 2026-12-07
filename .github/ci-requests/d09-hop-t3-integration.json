@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "eab2dde7b2adc1301f931a56558f2891909f3b33",
+  "profile": "hop-042-guides-puzzles-quiz-instruction-motion-dialogue-2026-12-07",
+  "revisions": {
+    "site": "f1b20bdc5ce033b2cfcf141b98ed0a6d6926e178",
+    "subject": "7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
