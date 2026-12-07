@@ -1,4 +1,4 @@
-name: D12 remaining glossary source qualification
+name: D12 glossary semantic relationship qualification
 on:
   push:
     branches: ['ci/once/d12-author-glossary/*']
@@ -56,7 +56,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"})
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-author-glossary")
           require(r["prepared_sha"]==prepared)
-          require(r["inputs"]=={"site_sha":"e89fd310a0c0da25a770d837757aaebe8ce668f2","profile":"author-glossary"})
+          require(r["inputs"]=={"site_sha":"05926668448deb87541cca8e8a9e5955e959a96d","profile":"author-glossary"})
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300)
           print("CI_REQUEST=PASS")
           PY
@@ -64,7 +64,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: e89fd310a0c0da25a770d837757aaebe8ce668f2
+          ref: 05926668448deb87541cca8e8a9e5955e959a96d
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -76,13 +76,13 @@ jobs:
           bun-version: latest
       - name: Verify identity and install
         run: |
-          test "$(git rev-parse HEAD)" = 'e89fd310a0c0da25a770d837757aaebe8ce668f2'
+          test "$(git rev-parse HEAD)" = '05926668448deb87541cca8e8a9e5955e959a96d'
           test -z "$(git status --porcelain)"
           bun install --frozen-lockfile > "$RUNNER_TEMP/glossary-install.log" 2>&1 || { echo INSTALL=FAIL; exit 1; }
           echo INSTALL=PASS
-      - name: Verify inline glossary placements
+      - name: Verify semantic graph and map
         run: |
-          if node --import tsx --test --test-name-pattern='explicit inline explanations' scripts/check-author-glossary.test.ts > "$RUNNER_TEMP/glossary-tests.log" 2>&1; then echo GLOSSARY_UNIT=PASS; else echo GLOSSARY_UNIT=FAIL; exit 1; fi
+          if node --import tsx --test --test-name-pattern='canonical registry|map filters|new source-grounded relations' scripts/check-author-glossary.test.ts > "$RUNNER_TEMP/glossary-tests.log" 2>&1; then echo GLOSSARY_UNIT=PASS; else echo GLOSSARY_UNIT=FAIL; exit 1; fi
           grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/glossary-tests.log" || true
       - name: Route generation and production compilation
         run: |
@@ -100,13 +100,13 @@ jobs:
           echo TYPECHECK=PASS
           npx vite build > "$RUNNER_TEMP/glossary-build.log" 2>&1 || { echo BUILD=FAIL; exit 1; }
           echo BUILD=PASS
-      - name: Qualify only the 28 remaining source routes
+      - name: Qualify only affected glossary terms and map
         env:
-          GLOSSARY_SOURCE_SCOPE: '["/science/doctoral/","/science/candidate/chapter-2/","/science/candidate/intro/","/science/candidate/","/science/monograph-delegation/","/science/monograph-capital/","/science/monograph-operator/","/science/monograph-study/","/science/monograph-portability/","/software/standard/","/science/candidate/chapter-3/","/science/candidate-reconstruction/","/technologies/virtual-logistics-operator/","/science/monograph-maturity/","/science/monograph-network/","/science/monograph-pilot/","/technologies/budgeted-context-search/","/technologies/autonomous-workspace/","/life-plus/life-os/","/science/akis-negative-model/","/technologies/network-continuation/","/life-plus/anchor/","/life-plus/decision-filters/","/technologies/adaptive-life-processes/","/technologies/longitudinal-functional-state/","/technologies/multi-subject-cooperation/","/technologies/federated-interoperability/","/technologies/reproducible-domain-development/"]'
+          GLOSSARY_RELATION_SCOPE: '["accepted-activity-result","bioaffective-impulse","context-admission","context-capture-risk","context-core","context-independence","context-passporting","context-portability","context-readiness","corporate-core","corporate-market-memory","digital-amplification-risk","event-projection","iwxa-format","multiple-event-recording","normative-filter","operator-core","organizational-code","personal-agent-capital","personal-core","political-production-of-demand","process-knowledge-environment","process-semantics-t1","role-context-capsule","subject-context-promotion-network","surrogate-demand"]'
         run: |
           status=0
           node --import tsx scripts/check-author-glossary-ssr.ts > "$RUNNER_TEMP/glossary-ssr.log" 2>&1 || status=1
-          grep -E '^GLOSSARY_(SSR_PASS|SSR_FAIL|SOURCE_SCOPE)=[0-9]+$|^GLOSSARY_FAIL=[A-Za-z0-9:_-]+$' "$RUNNER_TEMP/glossary-ssr.log" || true
+          grep -E '^GLOSSARY_(SSR_PASS|SSR_FAIL|RELATION_SCOPE)=[0-9]+$|^GLOSSARY_FAIL=[A-Za-z0-9:_-]+$' "$RUNNER_TEMP/glossary-ssr.log" || true
           test "$status" = 0
           echo SSR=PASS
       - name: Record scope and remove private files
