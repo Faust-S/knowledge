@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-alternatives",
+  "prepared_sha": "3e206a804225f623bd67d04306777533ff814b16",
+  "profile": "internal-diag32-alternatives",
+  "revisions": {
+    "subject": "42ee3a9f87d23e24f3aef977c58a9261e8904b81",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  }
+}
