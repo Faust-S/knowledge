@@ -1,0 +1,140 @@
+name: D05 0.4.2 loopback product build diagnosis only
+on:
+  push:
+    branches:
+      - 'ci/once/d05-042-model-build-diagnostic/*'
+    paths:
+      - '.github/ci-requests/d05-042-model-build-diagnostic.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d05-042-model-build-diagnostic
+  cancel-in-progress: false
+jobs:
+  model:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate deliberate immutable request
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-model-build-diagnostic --profile domain-0.4.2-model-build-diagnostic --revision site=f5c69254fdcdf1fd4811e56d00747ba4c5b68ee0 --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/cehovod.ru
+          ref: f5c69254fdcdf1fd4811e56d00747ba4c5b68ee0
+          token: ${{ secrets.DOMEN }}
+          path: site
+          fetch-depth: 256
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          path: assistant
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: d055952b2fb56371dcf36559187d2afb9b70db89
+          path: one-core
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact source and guide capture contract
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 'f5c69254fdcdf1fd4811e56d00747ba4c5b68ee0'
+          test "$(git rev-parse 'HEAD^{tree}')" = 'fecc656050037fa3e11d40f5395a54e3db2188f5'
+          test "$(git hash-object package-lock.json)" = 'd3bb887280724c8bd9566e6cb4690e24b9b829c2'
+          test "$(git -C ../one-core rev-parse HEAD)" = 'd055952b2fb56371dcf36559187d2afb9b70db89'
+          test "$(git -C ../one-core rev-parse HEAD:packages/t3-core)" = '1c6172775013095b2b8c3a0197c48c029533c02a'
+          test "$(git -C ../assistant rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
+          node --check scripts/d05-t3-real-model-witness.mjs
+          node --test scripts/lib/t3-model-guide-capture.test.mjs scripts/lib/t3-model-install-consent.test.mjs >"$RUNNER_TEMP/d05-model-guide-tests.log" 2>&1 || { echo D05_MODEL_GUIDE_TESTS_FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-model-guide-tests.log"
+      - uses: actions/download-artifact@v4
+        with:
+          name: iwxa-t3-041-stable-release-ready
+          run-id: 47304096596
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/d05-model-platform
+      - name: Import qualified original platform and build exact loopback product
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/d05-model-platform/platform-inputs.zip"
+          test "$(shasum -a 256 "$archive" | cut -d ' ' -f 1)" = '26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172'
+          node scripts/t3-platform-inputs.mjs import "$archive" >"$RUNNER_TEMP/d05-model-platform.log" 2>&1 || { echo D05_MODEL_PLATFORM_FAIL; exit 1; }
+          npm ci --no-audit --no-fund >"$RUNNER_TEMP/d05-model-site-install.log" 2>&1 || { echo D05_MODEL_SITE_INSTALL_FAIL; exit 1; }
+          # Normalize exactly the same generated source as the canonical build,
+          # before the Host receipt binds the immutable module inventory.
+          export VITE_CEHOVOD_T3_BUILD=1
+          export IWXA_CEHOVOD_HOST_ORIGIN=https://127.0.0.1:34567
+          report_failure() {
+            local log="$1" phase="$2"
+            grep -Eo 'CEHOVOD_[A-Z0-9_]{3,120}|IWXA_[A-Z0-9_]{3,120}|TS[0-9]{4,6}|ERR_[A-Z0-9_]+' "$log" | sort -u | head -50 || true
+            grep -E '^CEHOVOD_T3_SOURCE_DRIFT \{"count":[0-9]+,"routerTree":(true|false),"registry":(true|false),"other":[0-9]+\}$|^\[prerender\] done\. ok=[0-9]+ fail=[0-9]+$|^verify:source-build (PASS|FAIL)$' "$log" | tail -15 || true
+            echo "D05_MODEL_${phase}_FAIL"
+            exit 1
+          }
+          for pass in 1 2; do
+            git diff --name-only --diff-filter=AM -z 2a3f20c2bfb8e5448c5b12ff73094bf8f388486a HEAD -- '*.ts' '*.tsx' '*.mjs' | xargs -0 -r npx --no-install prettier --write >"$RUNNER_TEMP/d05-model-format.log" 2>&1 || report_failure "$RUNNER_TEMP/d05-model-format.log" FORMAT
+          done
+          npm run prepare:static >"$RUNNER_TEMP/d05-model-static.log" 2>&1 || report_failure "$RUNNER_TEMP/d05-model-static.log" STATIC
+          node node_modules/vite/bin/vite.js build >"$RUNNER_TEMP/d05-model-router.log" 2>&1 || report_failure "$RUNNER_TEMP/d05-model-router.log" ROUTER
+          npm run typecheck >"$RUNNER_TEMP/d05-model-types.log" 2>&1 || report_failure "$RUNNER_TEMP/d05-model-types.log" TYPES
+          git diff --check
+          git add -u
+          normalized="$(git write-tree)"
+          echo "D05_MODEL_NORMALIZED_TREE=$normalized"
+          git -c user.name="D05 Qualification" -c user.email="d05-ci@example.invalid" commit --allow-empty --no-verify -m "Disposable normalized loopback qualification source" >"$RUNNER_TEMP/d05-model-normalize.log" 2>&1 || report_failure "$RUNNER_TEMP/d05-model-normalize.log" NORMALIZE
+          test "$(git rev-parse 'HEAD^{tree}')" = "$normalized"
+          git diff --exit-code --quiet
+          npm run prepare:t3-host -- "$GITHUB_WORKSPACE/one-core/packages/t3-core" "$RUNNER_TEMP/d05-model-host" "$archive" "$GITHUB_WORKSPACE/assistant" "$IWXA_CEHOVOD_HOST_ORIGIN" >"$RUNNER_TEMP/d05-model-host.log" 2>&1 || report_failure "$RUNNER_TEMP/d05-model-host.log" HOST
+          echo D05_MODEL_HOST_PASS
+          sudo unshare --net -- bash -ceu '
+            ip link set lo up
+            test "$(ip -o link show | wc -l)" -eq 1
+            test -z "$(ip route show default)"
+            test -z "$(ip -6 route show default)"
+            exec runuser -u "$1" -- env -i HOME="$2" PATH="$3" TMPDIR="$4" USER="$1" LOGNAME="$1" PUPPETEER_EXECUTABLE_PATH="$5" PUPPETEER_SKIP_DOWNLOAD=true npm_config_offline=true CI=true node scripts/build-cehovod-t3-local-site.mjs "$6" "$7"
+          ' bash "$(id -un)" "$HOME" "$PATH" "$RUNNER_TEMP" "$PUPPETEER_EXECUTABLE_PATH" "$RUNNER_TEMP/d05-model-host" "$archive" >"$RUNNER_TEMP/d05-model-build.log" 2>&1 || report_failure "$RUNNER_TEMP/d05-model-build.log" BUILD
+          git diff --exit-code --quiet
+          test "$(git hash-object package-lock.json)" = 'd3bb887280724c8bd9566e6cb4690e24b9b829c2'
+          echo D05_MODEL_LOOPBACK_PRODUCT_PASS
+      - name: Verify diagnostic dist without real model claims
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/verify-cehovod-t3-product.mjs "$RUNNER_TEMP/d05-model-host" "$RUNNER_TEMP/d05-model-platform/platform-inputs.zip" >"$RUNNER_TEMP/d05-model-verify.log" 2>&1 || {
+            grep -Eo 'CEHOVOD_[A-Z0-9_]{3,120}|IWXA_[A-Z0-9_]{3,120}|ERR_[A-Z0-9_]+' "$RUNNER_TEMP/d05-model-verify.log" | sort -u | head -40 || true
+            echo D05_MODEL_DIAGNOSTIC_VERIFY_FAIL
+            exit 1
+          }
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import {readFileSync,readdirSync} from "node:fs";
+          const m=JSON.parse(readFileSync("dist/t3-offline-manifest.json","utf8"));
+          assert.equal(m.domain_origin,"https://127.0.0.1:34567");
+          assert.equal(m.complete_static_tree,true);
+          assert.equal(readdirSync("dist/guides").filter(x=>x.endsWith(".png")).length,292);
+          console.log("D05_MODEL_DIAGNOSTIC_BUILD_PASS");
+          console.log("D05_MODEL_DIAGNOSTIC_INFERENCE_NOT_RUN");
+          JS
+      - name: Destroy diagnostic product and private checkout
+        if: always()
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/one-core" "$RUNNER_TEMP"/d05-model-*
