@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-author-glossary",
+  "prepared_sha": "530b53ad9b3fdb9d282db28d8c3b2df96e1eb13d",
+  "inputs": {
+    "site_sha": "0734bc33eb80a1c3d3084b56f5c98a47216cb839",
+    "profile": "author-glossary"
+  },
+  "reason": "Qualify glossary 0.3 additions in AKIS and T0–T6, source links, scientific boundaries and formulas."
+}
