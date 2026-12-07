@@ -1,0 +1,12 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "ecb08b1539ed093ed0b92f407e1a61016bb4005d",
+  "site": "bb2e8cd5d021ff073fab06e9ee91c32481fcb879",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_STOCK_WITNESS_31_32_FIXTURES_35_36",
+  "scriptBlob": "2185fc09f938ba17e77545b11f1118fd239c0eef",
+  "reason": "Verify exact segmented stock row witness, original Host independent daily journeys 31-32, and original same-cutoff correction and archive continuation fixture tests 35-36. Temporary verification only; no image delivery, no publishing, no private content in public logs."
+}
