@@ -48,6 +48,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Validate exact generated native test before build
+        working-directory: site
+        run: |
+          set -e
+          python "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-native-cabinet-extend.py" tests/d08-t3-release-browser.mjs tests/.d08-native-preflight.mjs
+          python "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-native-offer-attach.py" tests/.d08-native-preflight.mjs
+          node --check tests/.d08-native-preflight.mjs
+          node --check "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-native-saved-offer.mjs"
+          rm tests/.d08-native-preflight.mjs
+          test -z "$(git status --porcelain)"
+          echo D08_NATIVE_GENERATED_SYNTAX=PASS
       - name: Install original locked site dependencies
         working-directory: site
         run: |
@@ -221,19 +232,7 @@ jobs:
           node --check tests/.d08-native-saved-offer.mjs
           rc=0
           node tests/.d08-native-cabinet-qualification.mjs > "$RUNNER_TEMP/d08-NATIVE_CABINET.log" 2>&1 || rc=$?
-          grep -E '^D08_T3_BROWSER_[A-Z0-9_]+=(PASS|[A-Z0-9_]+)$|^D08_T3_BROWSER_FAILURE_TYPE=(AssertionError|TimeoutError|Error|ProtocolError|TypeError|ReferenceError|SyntaxError|OTHER)$|^D08_NATIVE_[A-Z0-9_]+=(PASS|[0-9]+)          rm -f tests/.d08-native-cabinet-qualification.mjs tests/.d08-native-saved-offer.mjs
-          if [ "$rc" -ne 0 ]; then echo D08_NATIVE_CABINET=FAIL; exit "$rc"; fi
-          echo D08_NATIVE_CABINET=PASS
-          echo D08_ENGINEERING_QUALIFICATION=PASS
-      - name: Remove private sources and outputs
-        if: always()
-        run: |
-          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/original" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-platform" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip" "$RUNNER_TEMP/d08-test.zip" "$RUNNER_TEMP/d08-test.manifest.json"
-          rm -f "$RUNNER_TEMP"/d08-*.log
-          for p in site original assistant t2; do test ! -e "$GITHUB_WORKSPACE/$p"; done
-          test ! -e "$RUNNER_TEMP/d08-test.zip"
-          echo D08_CLEANUP=PASS
- "$RUNNER_TEMP/d08-NATIVE_CABINET.log" || true
+          grep -E '^D08_T3_BROWSER_[A-Z0-9_]+=(PASS|[A-Z0-9_]+)$|^D08_T3_BROWSER_FAILURE_TYPE=(AssertionError|TimeoutError|Error|ProtocolError|TypeError|ReferenceError|SyntaxError|OTHER)$|^D08_NATIVE_[A-Z0-9_]+=(PASS|[0-9]+)$' "$RUNNER_TEMP/d08-NATIVE_CABINET.log" || true
           rm -f tests/.d08-native-cabinet-qualification.mjs tests/.d08-native-saved-offer.mjs
           if [ "$rc" -ne 0 ]; then echo D08_NATIVE_CABINET=FAIL; exit "$rc"; fi
           echo D08_NATIVE_CABINET=PASS
