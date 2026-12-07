@@ -248,7 +248,7 @@ jobs:
           actual = hashlib.sha256(archive.read_bytes()).hexdigest()
           assert receipt["site_head"] == "bec734235f4ceec6ed28b26488bd68f83692a4de"
           assert actual == receipt["archive_sha256"]
-          assert actual != "e43fd9caa0f0df48d6c20ec9114423ab5bd23801db3b02294dd6503379460057"
+          assert actual == "cc28dc9086e0a2c116fa4c675fe7d362d137b2a4f500a6955096fc03ab06c70a"
           rel = "_iwxa/services/ru.iwxa.marketops.workspace.json"
           with zipfile.ZipFile(archive) as z:
               data = z.read(rel)
