@@ -1,4 +1,4 @@
-name: D01 Learn Practice final fragments
+name: D01 Learn Practice completion and Mind guide captures
 on:
   push:
     branches:
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      D01_CAPTURE_REVISION: 0e9ed218dab52b8eb172ea3ef4317c255ef2b813
-      D01_CAPTURE_SUITE: practice-finish
+      D01_CAPTURE_REVISION: ba83bffe95aa84dd6503f9fe26bf01486efb1652
+      D01_CAPTURE_SUITE: practice-mind
       D01_CAPTURE_RECIPIENT: 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoAzgyr0+9KUImN0pzbNwpSfVLevUpk/3jZOQZfynk2UM44mESI3cL5x7VV1g8gJvKXab+eCHt2FDWWE5etnMHYbHlvZrxils5LgpVREyFqfirudNrNSwMddXiJPdYSGdKMEpqJNUEjkOxI3MskkN0aoOiUzeldwoBFVIwdYkmI2wTNF/WvhRnoIMl3oQDYdlK2q+jLWFWLuQCz96puuMvD+WHw/jIml5tsXRQIRazhJF02earTGLs2y6AbUMK/5lhKWChEEDW1qBFMcAY561vlKShdp2vE7EgAdD8LqltEP7tKGKLq64Z5o5qFRsI3ItfH4n76pdQmn5xy6E2l7VYwIDAQAB'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
@@ -27,11 +27,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-042 --revision site=0e9ed218dab52b8eb172ea3ef4317c255ef2b813 --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-042 --revision site=ba83bffe95aa84dd6503f9fe26bf01486efb1652 --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 0e9ed218dab52b8eb172ea3ef4317c255ef2b813
+          ref: ba83bffe95aa84dd6503f9fe26bf01486efb1652
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -64,7 +64,7 @@ jobs:
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-test.log"
           node scripts/guide-illustrations.mjs check
           node scripts/guide-illustrations.mjs plan >"$RUNNER_TEMP/d01-plan.json"
-          python3 -c 'from pathlib import Path; [compile(Path(p).read_bytes(),p,"exec") for p in ["scripts/capture-guide-fragments-firefox.py","scripts/guide_calculator_scenarios.py","scripts/guide_material_scenarios.py","scripts/guide_lad_scenarios.py","scripts/guide_practice_scenarios.py","scripts/guide_practice_authoring.py","scripts/guide_practice_handoff.py"]]'
+          python3 -c 'from pathlib import Path; [compile(Path(p).read_bytes(),p,"exec") for p in ["scripts/capture-guide-fragments-firefox.py","scripts/guide_calculator_scenarios.py","scripts/guide_material_scenarios.py","scripts/guide_lad_scenarios.py","scripts/guide_practice_scenarios.py","scripts/guide_practice_authoring.py","scripts/guide_practice_handoff.py","scripts/guide_mind_scenarios.py","scripts/guide_city_scenarios.py"]]'
           npm ci --ignore-scripts --no-audit --no-fund >"$RUNNER_TEMP/d01-npm.log" 2>&1 || { echo D01_NPM=FAIL; exit 1; }
           node --test --test-reporter=tap scripts/unified/user-guides.test.mjs >"$RUNNER_TEMP/d01-guide-contract.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+ - (study user guide [0-9]{3}|calculator guide 044)' "$RUNNER_TEMP/d01-guide-contract.log" | cut -c1-120 | head -30 || true; echo D01_GUIDE_CONTRACT=FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-guide-contract.log"
@@ -210,7 +210,7 @@ jobs:
         if: steps.verify.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: d01-learn-0e9ed21-practice-final-encrypted
+          name: d01-learn-ba83bff-practice-mind-encrypted
           path: ${{ runner.temp }}/d01-return-encrypted/
           if-no-files-found: error
           retention-days: 1
