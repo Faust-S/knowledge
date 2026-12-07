@@ -1,4 +1,4 @@
-name: D01 Learn calculator guide fragments
+name: D01 Learn materials and calculator guide fragments
 on:
   push:
     branches:
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      D01_CAPTURE_REVISION: 9b1e93276181ebf09e17a61485028b0125c0ff88
-      D01_CAPTURE_SUITE: calculators
+      D01_CAPTURE_REVISION: 7cb97892cc42900536d2bb51178b5f55b3433b73
+      D01_CAPTURE_SUITE: materials-calculators
       D01_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAqqLssku1OEVbYlZl3LPkVMrDZBnTBI1JHFh8ktZ3I28NU5PrsROmGKufk8YAvUelCIR1ScgJTTZKs5KEaijxA3QxWnYcBko9t6jV8DY1s3kSpwlo+qDNPUVS5tXkx7cNZFsu1WNUT7phkVTeRftzd2VfWchzYKiUMFV6kUGlf8KjEdy53GD4BXcoU89zmK8pR+QswghkwANLYje/JAOxLb0ly6vK+oKI5Gg7Ow3qFsPtgJRsG7jQD4ytf1kcVP0QRqpTXzPJCRveokMt4Dd6PDZFLNRSH9FyXVRylJd1hgMvLaT2lyMy4c5gy4/NJomuaKbkwPM3qq6tFfMgIlbeSMlb3+vKFbNqU+jkjxJvKcriP2MBqB7DdbitcJyKsh8VrmiteFgN8pZIniTy3253zbRswbCCtn/0KdcWOeFjj7oYvL1D1u9wdWos5zCNmwgJJya1q2SsKQVdwJFOFgQSl3tVLn7EJH7hMzGHi2lkz5eHHst29XbcBCRB/zMgEQMRAgMBAAE=
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
@@ -27,11 +27,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-042 --revision site=9b1e93276181ebf09e17a61485028b0125c0ff88 --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-042 --revision site=7cb97892cc42900536d2bb51178b5f55b3433b73 --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 9b1e93276181ebf09e17a61485028b0125c0ff88
+          ref: 7cb97892cc42900536d2bb51178b5f55b3433b73
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -64,7 +64,7 @@ jobs:
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-test.log"
           node scripts/guide-illustrations.mjs check
           node scripts/guide-illustrations.mjs plan >"$RUNNER_TEMP/d01-plan.json"
-          python3 -c 'from pathlib import Path; [compile(Path(p).read_bytes(),p,"exec") for p in ["scripts/capture-guide-fragments-firefox.py","scripts/guide_calculator_scenarios.py"]]'
+          python3 -c 'from pathlib import Path; [compile(Path(p).read_bytes(),p,"exec") for p in ["scripts/capture-guide-fragments-firefox.py","scripts/guide_calculator_scenarios.py","scripts/guide_material_scenarios.py"]]'
           npm ci --ignore-scripts --no-audit --no-fund >"$RUNNER_TEMP/d01-npm.log" 2>&1 || { echo D01_NPM=FAIL; exit 1; }
           command -v firefox >/dev/null
           command -v geckodriver >/dev/null
@@ -198,7 +198,7 @@ jobs:
         if: steps.verify.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: d01-learn-9b1e932-calculator-guide-fragments-encrypted
+          name: d01-learn-7cb97892-materials-calculator-fragments-encrypted
           path: ${{ runner.temp }}/d01-return-encrypted/
           if-no-files-found: error
           retention-days: 1
