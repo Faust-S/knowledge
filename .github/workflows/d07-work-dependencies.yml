@@ -1,10 +1,10 @@
-name: D07 0.4.3 enterprise demand and native cabinet
+name: D07 0.4.3 monthly enterprise budget and native cabinet
 on:
   push:
     branches:
-      - 'ci/once/d07-enterprise-demand/1e18acac4e2a6d571567135c92c95a822943ba5e'
+      - 'ci/once/d07-enterprise-budget/1f2a0158003f811eccf96ac019d88a764db79ef6'
     paths:
-      - '.github/ci-requests/d07-enterprise-demand-1e18acac-r2.json'
+      - '.github/ci-requests/d07-enterprise-budget-1f2a0158.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-enterprise-demand-1e18acac-r2.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-enterprise-budget-1f2a0158.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-enterprise-demand-1e18acac-r2.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-enterprise-budget-1f2a0158.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.3 enterprise demand planning, personal workspace boundary, native saved order grouping and cold readback","site":"1e18acac4e2a6d571567135c92c95a822943ba5e","domain":"719a5a972b27894d9044da4c0525beb861f6be94","siteTree":"ae5a2772e0c4e6a0be309a94f4684465bd620a6b","domainTree":"f41c35ce36291d8d7f4b037a25a83d7ea16bb671","scope":"integrated-release-qualification","publish":false,"capture":"none; only safe qualification counters"}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.3 monthly enterprise service budget, separate cost and cash scenario, native demand and saved order continuity","site":"1f2a0158003f811eccf96ac019d88a764db79ef6","domain":"f56f82e312a4dbf2f263b117fdc442c64fe16155","siteTree":"82558a75bd3940c8bf3e8f97c3b907e6993a3a14","domainTree":"f862735e30fed699ef18d4ecab08a7c6b0d8be53","scope":"integrated-release-qualification","publish":false,"capture":"none; only safe qualification counters"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Parse the native witness before qualification
@@ -66,14 +66,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod
-          ref: 719a5a972b27894d9044da4c0525beb861f6be94
+          ref: f56f82e312a4dbf2f263b117fdc442c64fe16155
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/domain
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 1e18acac4e2a6d571567135c92c95a822943ba5e
+          ref: 1f2a0158003f811eccf96ac019d88a764db79ef6
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -82,10 +82,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '1e18acac4e2a6d571567135c92c95a822943ba5e'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'ae5a2772e0c4e6a0be309a94f4684465bd620a6b'
-          test "$(git -C private/domain rev-parse HEAD)" = '719a5a972b27894d9044da4c0525beb861f6be94'
-          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 'f41c35ce36291d8d7f4b037a25a83d7ea16bb671'
+          test "$(git -C private/site rev-parse HEAD)" = '1f2a0158003f811eccf96ac019d88a764db79ef6'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '82558a75bd3940c8bf3e8f97c3b907e6993a3a14'
+          test "$(git -C private/domain rev-parse HEAD)" = 'f56f82e312a4dbf2f263b117fdc442c64fe16155'
+          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 'f862735e30fed699ef18d4ecab08a7c6b0d8be53'
           python3 - <<'PY'
           import subprocess
           def trees(root):
@@ -100,15 +100,15 @@ jobs:
           domain,site = trees('private/domain'),trees('private/site')
           assert len(domain) == 445 and all(site.get(p) == h for p,h in domain.items())
           print('D07_SUBJECT_SOURCE_PARITY=445/445')
-          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','order-contract.ts','business-order-context.mjs','business-order-context.d.mts','business-service-demand.mjs','business-service-demand.d.mts','service-offer-alignment.mjs','service-offer-alignment.d.mts','service-lifecycle.ts','service-schedule.mjs','service-schedule.d.mts','service-schedule-review.ts','service-work-dependencies.mjs','service-work-dependencies.d.mts','service-quality.ts','service-execution.ts','service-changes.ts','service-operation-review.mjs','service-operation-review.d.mts','service-payment-readiness.mjs','service-payment-readiness.d.mts','service-payment-review.ts','service-settlement.ts','service-payment-conditions.mjs','service-payment-conditions.d.mts','service-work-forecast.mjs','service-work-forecast.d.mts','atlas-planning/planning.mjs','atlas-planning/vendor/toposort.mjs','atlas-planning/LICENSE','atlas-planning/vendor/LICENSE-toposort.txt','atlas-planning/UPSTREAM.md','service-deviation.mjs','service-deviation.d.mts','service-deviation-review.ts','service-final-review.mjs','service-final-review.d.mts','service-final.ts']
+          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','order-contract.ts','business-order-context.mjs','business-order-context.d.mts','business-service-demand.mjs','business-service-demand.d.mts','business-service-budget.mjs','business-service-budget.d.mts','service-offer-alignment.mjs','service-offer-alignment.d.mts','service-lifecycle.ts','service-schedule.mjs','service-schedule.d.mts','service-schedule-review.ts','service-work-dependencies.mjs','service-work-dependencies.d.mts','service-quality.ts','service-execution.ts','service-changes.ts','service-operation-review.mjs','service-operation-review.d.mts','service-payment-readiness.mjs','service-payment-readiness.d.mts','service-payment-review.ts','service-settlement.ts','service-payment-conditions.mjs','service-payment-conditions.d.mts','service-work-forecast.mjs','service-work-forecast.d.mts','atlas-planning/planning.mjs','atlas-planning/vendor/toposort.mjs','atlas-planning/LICENSE','atlas-planning/vendor/LICENSE-toposort.txt','atlas-planning/UPSTREAM.md','service-deviation.mjs','service-deviation.d.mts','service-deviation-review.ts','service-final-review.mjs','service-final-review.d.mts','service-final.ts']
           def blob(repo,path):
               return subprocess.check_output(['git','-C',repo,'rev-parse','HEAD:'+path]).strip()
           for name in names:
               assert blob('private/domain','src/domain/'+name) == blob('private/site','src/domain/'+name)
               if name != 'order-contract.ts':
                   assert blob('private/site','src/domain/'+name) == blob('private/site','t2-site-module/uslugovod/'+name)
-          print('D07_ORDER_DOMAIN_SOURCE_PARITY=43/43')
-          print('D07_ORDER_HOST_SOURCE_PARITY=42/42')
+          print('D07_ORDER_DOMAIN_SOURCE_PARITY=45/45')
+          print('D07_ORDER_HOST_SOURCE_PARITY=44/44')
           assert blob('private/domain','models/assistant-skills.json') == blob('private/site','public/assets/d07-assistant-skills.json') == b'f9848d846b8d2c0f76c3984ad8004c4390e1c84f'
           print('D07_ASSISTANT_SOURCE_PARITY=PASS')
           PY
@@ -143,7 +143,7 @@ jobs:
         working-directory: private/domain
         run: |
           set -euo pipefail
-          node --test tests/business-order-context.test.mjs tests/business-service-demand.test.mjs > "$RUNNER_TEMP/d07-business-domain.log" 2>&1 || { grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-business-domain.log"; exit 1; }
+          node --test tests/business-order-context.test.mjs tests/business-service-demand.test.mjs tests/business-service-budget.test.mjs > "$RUNNER_TEMP/d07-business-domain.log" 2>&1 || { grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-business-domain.log"; exit 1; }
           grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-business-domain.log"
           echo D07_BUSINESS_DOMAIN=PASS
       - name: Run cabinet and Exchange regression
@@ -1166,6 +1166,24 @@ jobs:
               wait(lambda:"Нужно уточнить: 2" in text_of(byid("d07-business-demand-summary")),45)
               assert script("return document.querySelectorAll('[data-testid=d07-business-group-order]').length===2;",[])
               print("D07_BUSINESS_DEMAND_NATIVE=PASS",flush=True)
+              phase="enterprise-budget"
+              click_ready(byid("d07-business-view-budget"))
+              wait(lambda:"Бюджет услуг" in text_of(byid("d07-business-budget")),45)
+              assert "0,00" in text_of(byid("d07-budget-plannedCost"))
+              assert "0,00" in text_of(byid("d07-budget-cashScenario"))
+              enter_text(byid("d07-budget-cost-limit"),"10000")
+              enter_text(byid("d07-budget-cash-limit"),"0")
+              wait(lambda:"10" in text_of(byid("d07-budget-cost-result")) and "0,00" in text_of(byid("d07-budget-cash-result")),45)
+              enter_text(byid("d07-budget-cost-limit"),"-1")
+              wait(lambda:script("return document.querySelector('[data-testid=d07-budget-cost-limit]').getAttribute('aria-invalid')==='true' && document.querySelector('[data-testid=d07-budget-download]').disabled;",[]),45)
+              enter_text(byid("d07-budget-cost-limit"),"10000")
+              wait(lambda:script("return !document.querySelector('[data-testid=d07-budget-download]').disabled;",[]),45)
+              assert "Работы без срока" in text_of(byid("d07-budget-gaps"))
+              call("POST","/window/rect",{"width":500,"height":850})
+              wait(lambda:script("return innerWidth<=520;",[]),30)
+              layout=script("return {width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth};",[])
+              assert layout["scroll"]<=layout["width"]+1
+              print("D07_BUSINESS_BUDGET_NATIVE=PASS",flush=True)
               print("D07_BUSINESS_NATIVE_CABINET=PASS",flush=True)
           except Exception as exc:
               print("D07_BUSINESS_BROWSER_FAILED_PHASE="+phase,flush=True)
