@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d01-learn-guide-assets",
+  "profile": "learn-guide-assets-042",
+  "prepared_sha": "2f5d041f6d23d6a967f42fc153427f8633d4ca47",
+  "revisions": {
+    "site": "fd28a15ccf536fbdca4931ebfa69b59946c9abf3"
+  }
+}
