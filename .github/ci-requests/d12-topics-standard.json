@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-topics-standard",
+  "prepared_sha": "77ad3559e4ebe4b4efeb28d09915dd3f98e10c5b",
+  "inputs": {
+    "site_sha": "a84f552b98493f1f1e1d64f2961deffb6bbd75d5",
+    "profile": "catalogue-query-browser"
+  },
+  "reason": "Verify only changed catalogue source and SSR, then finish the browser qualification including actual typing, URL restoration and standard examples."
+}
