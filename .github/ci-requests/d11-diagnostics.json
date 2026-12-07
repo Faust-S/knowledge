@@ -1,0 +1,14 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "f790cfe8e20820dd9953ff9971153c7b9a63d61f",
+  "site": "d301120886bfdfbf285ab24c53463a78aebfcf20",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_27_GUIDES_CAPTURE_28_30",
+  "destination": "work/2026-12-07-d11-guides-capture-28-30-d3011208",
+  "scriptBlob": "3e5871f945f6c4eda59cf5832525ac6fe2a9aeb1",
+  "deliveryBlob": "0dd31126ecec8abeeff5329f5ac63018e956755e",
+  "reason": "Qualify the exact integrated 27 guides and 451 images; repeat corrected independent route 28 and execute resource and opening stock routes 29 and 30; private authenticated capture only, no deployment."
+}
