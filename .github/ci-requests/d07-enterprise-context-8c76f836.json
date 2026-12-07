@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "D07 0.4.3 optional enterprise context in existing ServiceOrder, schema 1.7, original Kernel and Exchange preservation, native cabinet edit search and cold readback",
+  "site": "8c76f836c759dbf14b12ca68aebbba9f1653e05b",
+  "domain": "8da2d5cbba1c549e387a6da91e633040134ff400",
+  "siteTree": "21160dc5e927326ed19548f947014ae42a53a541",
+  "domainTree": "dafdf5723b5eff9936b02bceb0b0205f87bea292",
+  "scope": "integrated-release-qualification",
+  "publish": false,
+  "capture": "none; only safe qualification counters"
+}
