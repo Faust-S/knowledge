@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-scheduling",
+  "prepared_sha": "47718fc430750f3828781fc1e743d87a7d171917",
+  "profile": "internal-diag32-scheduling",
+  "revisions": {
+    "subject": "44b925b90f6c881f8b7a5d4f6e48a882b5896ab4",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  }
+}
