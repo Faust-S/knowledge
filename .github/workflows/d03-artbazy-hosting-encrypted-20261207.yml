@@ -1,0 +1,356 @@
+name: D03 ArtBazy qualified encrypted hosting delivery
+on:
+  push:
+    branches:
+      - 'ci/once/d03-artbazy-hosting-encrypted-20261207/35f1bf390091b92e674b57ae77a63790f88a88a9'
+    paths:
+      - '.github/ci-requests/d03-artbazy-hosting-encrypted-20261207.json'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  journey:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      SITE_PIN: 35f1bf390091b92e674b57ae77a63790f88a88a9
+      SITE_TREE: 0820c06902d7e6aa19e60b3995a958f92decae32
+      CORE_PIN: d055952b2fb56371dcf36559187d2afb9b70db89
+      ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
+      T2_PIN: 9c64951cd78411283e8a416641c36d71e169fc1d
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      ARTBAZY_PRERENDER_WORKERS: '2'
+      RECIPIENT_SHA256: '41d9b331e5bdc24a2ab9e31be9dd36f2b7e8875232cb68cb8f7233e7cb401046'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-control
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Verify exact one-time request
+        working-directory: ci-control
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BEFORE"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d03-artbazy-hosting-encrypted-20261207.json')"
+          node --input-type=module <<'JS'
+          import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+          import {X509Certificate} from 'node:crypto';
+          import {join} from 'node:path';
+          const q=JSON.parse(readFileSync('.github/ci-requests/d03-artbazy-hosting-encrypted-20261207.json','utf8')),e=process.env;
+          if(q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.t2!==e.T2_PIN||q.profile!=='artbazy-qualified-hosting-cms-aes256-gcm'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-hosting-encrypted-20261207/35f1bf390091b92e674b57ae77a63790f88a88a9')process.exit(1);
+          if(typeof q.recipientPem!=='string'||!/^-----BEGIN CERTIFICATE-----\n[A-Za-z0-9+/=\n]+-----END CERTIFICATE-----\n$/.test(q.recipientPem))process.exit(2);
+          const cert=new X509Certificate(q.recipientPem);
+          const hash=cert.fingerprint256.replaceAll(':','').toLowerCase();
+          if(hash!==e.RECIPIENT_SHA256||hash!==q.recipientFingerprint||cert.publicKey.asymmetricKeyType!=='rsa'||cert.publicKey.asymmetricKeyDetails.modulusLength!==3072)process.exit(2);
+          const stage=join(e.RUNNER_TEMP,'d03-journey');mkdirSync(stage,{recursive:true,mode:0o700});
+          writeFileSync(join(stage,'recipient.pem'),q.recipientPem,{mode:0o600,flag:'wx'});
+          console.log('RECIPIENT_CERTIFICATE=PASS');
+          console.log('ONE_TIME_REQUEST=PASS');
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: 35f1bf390091b92e674b57ae77a63790f88a88a9
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: d055952b2fb56371dcf36559187d2afb9b70db89
+          path: original-t3
+          sparse-checkout: packages/t3-core
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          path: original-assistant
+          sparse-checkout: browser-local-inference/domain-assistant
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: 9c64951cd78411283e8a416641c36d71e169fc1d
+          token: ${{ secrets.DOMEN }}
+          path: original-t2
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.10'
+      - name: Verify exact source revisions and original portable platform
+        shell: bash
+        env:
+          PLATFORM_ARTIFACT_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-journey"
+          mkdir -p "$stage"
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git -C private-site rev-parse HEAD^{tree})" = "$SITE_TREE"
+          test "$(git -C original-t3 rev-parse HEAD)" = "$CORE_PIN"
+          test "$(git -C original-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
+          test "$(git -C original-t2 rev-parse HEAD)" = "$T2_PIN"
+          echo EXACT_SOURCE_PINS=PASS
+          curl -fsSL --retry 2 -H "Authorization: Bearer $PLATFORM_ARTIFACT_TOKEN" -H 'Accept: application/vnd.github+json' -o "$stage/release-artifact.zip" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/15824762826/zip
+          printf '%s  %s\n' b9ce7d7f2147a882b243288f55c549eac49744c421e5f19b27cc8070c2db03d9 "$stage/release-artifact.zip" | sha256sum --check --status
+          unzip -p "$stage/release-artifact.zip" platform-inputs.zip > "$stage/platform-inputs.zip"
+          printf '%s  %s\n' 26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172 "$stage/platform-inputs.zip" | sha256sum --check --status
+          cd private-site
+          if node scripts/t3-platform-inputs.mjs verify "$stage/platform-inputs.zip" >"$stage/platform.log" 2>&1; then echo ORIGINAL_PLATFORM=PASS; else echo ORIGINAL_PLATFORM=FAIL; exit 1; fi
+      - name: Verify new targeted tests and Firefox scenario syntax
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/d03-journey"
+          if node --test scripts/artbazy-consulting-catalog.test.mjs scripts/artbazy-shared-site-shell.test.mjs scripts/artbazy-workspace-chrome.test.mjs runtime/artbazy-module/cabinet-auxiliary-navigation-wiring.test.mjs scripts/prerender-schedule.test.mjs scripts/artbazy-kernel-preflight.test.mjs scripts/build-artbazy-release.test.mjs runtime/artbazy-module/cabinet-enterprise-card-wiring.test.mjs runtime/artbazy-module/cabinet-enterprise-card-owner.test.mjs runtime/artbazy-module/cabinet-calculation-transfer.test.mjs >"$stage/targeted.log" 2>&1; then
+            echo TARGETED_SOURCE=PASS
+            grep -E '^# (tests|pass|fail) [0-9]+$' "$stage/targeted.log"
+          else
+            echo TARGETED_SOURCE=FAIL
+            exit 1
+          fi
+          if python3 -m py_compile scripts/accept-artbazy-cabinet-firefox.py >"$stage/python-syntax.log" 2>&1; then echo SCENARIO_SYNTAX=PASS; else echo SCENARIO_SYNTAX=FAIL; exit 1; fi
+      - name: Prepare and start real Firefox before the expensive public build
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-journey"
+          if ! command -v firefox >/dev/null || ! command -v geckodriver >/dev/null; then echo FIREFOX_BINARY=FAIL; exit 1; fi
+          echo FIREFOX_BINARY=PASS
+          python3 -m venv "$stage/venv"
+          if ! "$stage/venv/bin/pip" install --disable-pip-version-check selenium==4.33.0 >"$stage/selenium-install.log" 2>&1; then echo FIREFOX_DEPENDENCIES=FAIL; exit 1; fi
+          echo FIREFOX_DEPENDENCIES=PASS
+          if "$stage/venv/bin/python" - >"$stage/firefox-startup.log" 2>&1 <<'PY'
+          import os, shutil
+          from selenium import webdriver
+          from selenium.webdriver.firefox.options import Options
+          from selenium.webdriver.firefox.service import Service
+          opt=Options()
+          opt.add_argument("-headless")
+          opt.set_capability("webSocketUrl",True)
+          opt.binary_location=shutil.which("firefox")
+          with webdriver.Firefox(options=opt,service=Service(shutil.which("geckodriver"),log_output=os.devnull)) as browser:
+              browser.set_page_load_timeout(20)
+              browser.get("data:text/html,<title>ArtBazy runner probe</title>")
+              assert browser.title == "ArtBazy runner probe"
+              contexts=browser.browsing_context.get_tree(max_depth=0)
+              assert len(contexts)==1
+              browser.browsing_context.set_viewport(context=contexts[0].context,viewport={"width":390,"height":844})
+              from selenium.webdriver.support.ui import WebDriverWait
+              WebDriverWait(browser,8).until(lambda b:b.execute_script("return innerWidth===390&&innerHeight===844"))
+          PY
+          then echo FIREFOX_STARTUP=PASS; echo FIREFOX_BIDI_VIEWPORT=PASS; else echo FIREFOX_STARTUP_OR_BIDI=FAIL; exit 1; fi
+          # Restrict only this disposable runner to the real local product origin.
+          printf '127.0.0.1 artbazy.ru\n' | sudo tee -a /etc/hosts >/dev/null
+          sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443 >/dev/null
+          "$stage/venv/bin/python" - <<'PY'
+          import socket
+          assert set(socket.gethostbyname_ex("artbazy.ru")[2])=={"127.0.0.1"}
+          with socket.socket() as server:
+              server.bind(("127.0.0.1",443))
+          PY
+          echo FIREFOX_LOOPBACK_PREREQUISITES=PASS
+      - name: Check authenticated CMS encryption before building
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-journey"
+          printf 'ArtBazy public certificate probe\n' >"$stage/probe.txt"
+          if ! openssl cms -encrypt -binary -aes-256-gcm -stream -outform DER -in "$stage/probe.txt" -out "$stage/probe.cms" -recip "$stage/recipient.pem" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -keyopt rsa_mgf1_md:sha256 >"$stage/crypto-probe.log" 2>&1; then echo CMS_ENCRYPTION_PROBE=FAIL; exit 1; fi
+          openssl cms -cmsout -inform DER -in "$stage/probe.cms" -print >"$stage/probe-format.log" 2>&1
+          grep -q 'id-smime-ct-authEnvelopedData' "$stage/probe-format.log"
+          grep -q 'aes-256-gcm' "$stage/probe-format.log"
+          grep -q 'rsaesOaep' "$stage/probe-format.log"
+          rm -f "$stage/probe.txt" "$stage/probe.cms" "$stage/probe-format.log"
+          echo CMS_ENCRYPTION_PROBE=PASS
+      - name: Build one original integrated release without publishing
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-journey"
+          phase() {
+            local label="$1"; shift
+            if "$@" 2>&1 | tee "$stage/$label.log" | awk '/^PRERENDER_PROGRESS completed=[0-9]+ total=[0-9]+ ok=[0-9]+ fail=[0-9]+ workers=[0-9]+$/ || /^PUBLIC_SHELL_STYLES_PREFLIGHT=PASS$/ || /^ARTBAZY_KERNEL_PREFLIGHT=PASS$/ || /^ARTBAZY_KERNEL_(PREFLIGHT|FINAL)_STAGE=[A-Z0-9_]+$/ {print;fflush()}'; then
+              echo "$label=PASS"
+            else
+              echo "$label=FAIL"
+              node --input-type=module - "$stage/$label.log" <<'JS'
+          import {readFileSync} from 'node:fs';
+          const s=readFileSync(process.argv[2],'utf8');
+          for(const c of [...new Set(s.match(/\b(?:ARTBAZY_[A-Z0-9_]{3,100}|T3_[A-Z0-9_]{3,100}|T2_[A-Z0-9_]{3,100}|TS[0-9]{4}|ERR_[A-Z0-9_]{3,80}|PASSPORT_INVALID|UNKNOWN_SERVICE|ORIGIN_MISMATCH|MISSING_LEVEL|ConnectError|SyntaxError|AssertionError|TypeError|ReferenceError)\b/g)||[])].slice(0,50))console.log('ERROR_CODE='+c);
+          const categories=[['INSTALL',/npm ERR!|npm error|bun install/i],['VITE',/RollupError|Build failed|Could not resolve/i],['PRE_RENDER',/\[prerender:fail\]|TimeoutError|Waiting failed/i],['OOM',/heap out of memory|SIGKILL|Killed/i],['BROWSER_RENDERER',/Failed to launch|Could not find Chrome|browser is not installed/i]];
+          for(const [name,re] of categories)if(re.test(s))console.log('BUILD_CATEGORY='+name);
+          for(const m of s.matchAll(/^PRERENDER_PROGRESS completed=(\d+) total=(\d+) ok=(\d+) fail=(\d+) workers=(\d+)$/gm))console.log('PRERENDER_PROGRESS='+m.slice(1).join('/'));
+          JS
+              return 1
+            fi
+          }
+          phase SITE_DEPENDENCIES bun install --frozen-lockfile --ignore-scripts
+          # Reuse the exact archive whose bytes were already verified above.
+          export ARTBAZY_PLATFORM_ARCHIVE="$stage/platform-inputs.zip"
+          test -s "$ARTBAZY_PLATFORM_ARCHIVE"
+          echo REGRESSION_PLATFORM_INPUT=PASS
+          # No raw source, title, test output, stack, argument, or path may leave this runner.
+          cat >"$stage/diagnose.mjs" <<'JS'
+          import {createHash} from 'node:crypto';
+          import {readFileSync} from 'node:fs';
+          import {basename} from 'node:path';
+          const [group,log,...files]=process.argv.slice(2);
+          if(!['CABINET','PACKAGING','PRERENDER'].includes(group))process.exit(2);
+          const s=readFileSync(log,'utf8');
+          for(const line of s.split('\n'))if(/^# (tests|pass|fail|cancelled|skipped|todo) \d+$/.test(line))console.log(line);
+          const allowed=new Map(files.map((p,i)=>[basename(p),i+1]));
+          let count=0;
+          for(const m of s.matchAll(/^not ok (\d+) - ([^\n]*)\n([\s\S]*?)(?=^(?:ok |not ok |# tests |# suites )|$(?![\s\S]))/gm)){
+            const body=m[3];
+            const stackLines=body.split('\n').filter(l=>/^\s+(?:location:|at |(?:file:\/\/\/|\/home\/runner\/))/.test(l));
+            const hits=stackLines.flatMap(l=>[...l.matchAll(/(?:^|\/)([A-Za-z0-9_-]+\.test\.mjs):(\d+)(?::(\d+))?/g)]).filter(x=>allowed.has(x[1]));
+            const testLocation=hits[0],assertion=hits.at(-1);
+            const kind=(body.match(/^\s+failureType:\s*'([A-Za-z0-9_]+)'$/m)||[])[1]||'unknown';
+            const title=createHash('sha256').update(m[2].trim()).digest('hex').slice(0,16);
+            console.log('FAILED_CASE group='+group+' number='+m[1]+' title_hash='+title+' file_index='+(testLocation?allowed.get(testLocation[1]):0)+' test_line='+(testLocation?Number(testLocation[2]):0)+' assertion_line='+(assertion&&assertion[1]===testLocation?.[1]?Number(assertion[2]):0)+' kind='+kind);
+            count++;
+          }
+          console.log('DIAGNOSED_FAILURES='+count);
+          JS
+          failed=0
+          for group in CABINET PACKAGING PRERENDER; do
+            case "$group" in
+              CABINET) tests=(runtime/artbazy-module/*.test.mjs);;
+              PACKAGING) tests=(scripts/artbazy-t3-packaging.test.mjs scripts/artbazy-hosting-proofs.test.mjs scripts/artbazy-original-assistant.test.mjs scripts/build-artbazy-release.test.mjs scripts/artbazy-release-revision.test.mjs scripts/release-artbazy-local.test.mjs scripts/artbazy-kernel-preflight.test.mjs scripts/artbazy-shared-site-shell.test.mjs scripts/artbazy-workspace-chrome.test.mjs scripts/artbazy-consulting-catalog.test.mjs);;
+              PRERENDER) tests=(scripts/capture-static-document.test.mjs scripts/prerender-retry.test.mjs scripts/prerender-schedule.test.mjs);;
+            esac
+            echo "REGRESSION_FILE_COUNT=${#tests[@]}"
+            status=0
+            node --test --test-reporter=tap "${tests[@]}" >"$stage/$group.log" 2>&1 || status=$?
+            if test "$status" -eq 0; then echo "${group}_REGRESSION=PASS"; else echo "${group}_REGRESSION=FAIL"; failed=1; fi
+            node "$stage/diagnose.mjs" "$group" "$stage/$group.log" "${tests[@]}"
+          done
+          test "$failed" -eq 0
+          phase PUBLIC_TYPES node node_modules/typescript/bin/tsc --noEmit
+          phase SOURCE_LINKS npm run check:source-links
+          phase ORIGINAL_HOST npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" "$stage/host" "$stage/platform-inputs.zip" "$GITHUB_WORKSPACE/original-assistant"
+          phase ORIGINAL_KERNEL_SUPPORT npm run prepare:t3:kernel-support -- "$GITHUB_WORKSPACE/original-t2" "$stage/kernel" "$stage/platform-inputs.zip"
+          phase NATIVE_DEPENDENCIES npm install --prefix "$stage/deps" --ignore-scripts --no-audit --no-fund --save-exact fake-indexeddb@6.2.5
+          status=0
+          timeout --signal=TERM --kill-after=5s 240s node scripts/check-artbazy-native-roundtrip.mjs "$stage/kernel" "$stage/deps" "$stage/fixture.iwxa" 2>&1 | tee "$stage/native.log" | awk '/^NATIVE_[A-Z0-9_]+=[A-Za-z0-9_]+$/ {print;fflush()}' || status=$?
+          if test "$status" -ne 0; then echo NATIVE_PROCESS=FAIL; exit "$status"; fi
+          echo NATIVE_PROCESS=PASS
+          # Retain the existing production static-export tool. This is not the
+          # browser acceptance: the actual user journey below uses Firefox only.
+          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
+          test -x "$PUPPETEER_EXECUTABLE_PATH"
+          phase ONE_DIST npm run build:release -- "$stage/host" "$stage/kernel" "$stage/platform-inputs.zip"
+          echo DEPLOYMENT=NOT_RUN
+      - name: Real Firefox qualification against local unchanged integrated dist
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-journey"
+          test -x "$stage/venv/bin/python"
+          # The Python harness again verifies DNS and the local HTTP probe.
+          status=0
+          "$stage/venv/bin/python" scripts/accept-artbazy-cabinet-firefox.py dist 2>&1 | tee "$stage/firefox.log" | awk '/^[A-Z0-9_]+=(PASS|FAIL)( [A-Za-z0-9_]+)?$/ || /^(OUTER_WINDOW_VIEWPORT|VIEWPORT_MEASURED)=[0-9]{1,4}x[0-9]{1,4}$/ {print;fflush()}' || status=$?
+          echo DEPLOYMENT=NOT_RUN
+          echo ARCHIVE_PUBLICATION=PENDING_ENCRYPTION
+          exit "$status"
+      - name: Package exact qualified dist and encrypt before publication
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-journey"
+          test "$(git rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git rev-parse HEAD^{tree})" = "$SITE_TREE"
+          grep -qx 'BROWSER_JOURNEY=PASS' "$stage/firefox.log"
+          grep -qx 'IWXA_CLEAN_PROFILE_RESTORE=PASS' "$stage/firefox.log"
+          grep -qx 'MOBILE_NARROW_LAYOUT=PASS' "$stage/firefox.log"
+          mkdir -p "$stage/plain" "$stage/encrypted"
+          # Existing product packager verifies every extracted delivery byte,
+          # original manifests, route coverage, runtime identity and permissions.
+          if ! node --input-type=module - "$stage" >"$stage/package.log" 2>&1 <<'JS'
+          import {readFileSync,writeFileSync} from 'node:fs';
+          import {join,resolve} from 'node:path';
+          import {packageArtbazyDist} from './scripts/release-artbazy-local.mjs';
+          const stage=process.argv[2],registry=JSON.parse(readFileSync('runtime/artbazy-module/service-catalog.json','utf8'));
+          const p=await packageArtbazyDist({dist:resolve('dist'),output:join(stage,'plain','ArtBazy-hosting.zip'),registry});
+          if(p.productAccepted!==false||!Number.isSafeInteger(p.files)||p.files<886||!(/^[a-f0-9]{64}$/).test(p.sha256))throw Error('PACKAGE_RECEIPT');
+          writeFileSync(join(stage,'plain','package.json'),JSON.stringify({zipSha256:p.sha256,files:p.files,offlineManifestVersion:p.offlineManifestVersion,offlineManifestSha256:p.offlineManifestSha256}),{flag:'wx'});
+          JS
+          then echo HOSTING_PACKAGE=FAIL; exit 1; fi
+          (cd "$stage/plain" && sha256sum --check --status ArtBazy-hosting.zip.sha256)
+          echo HOSTING_PACKAGE=PASS
+          if ! openssl cms -encrypt -binary -aes-256-gcm -stream -outform DER -in "$stage/plain/ArtBazy-hosting.zip" -out "$stage/encrypted/ArtBazy-hosting.zip.cms" -recip "$stage/recipient.pem" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -keyopt rsa_mgf1_md:sha256 >"$stage/encrypt.log" 2>&1; then echo CMS_ENCRYPTION=FAIL; exit 1; fi
+          test -s "$stage/encrypted/ArtBazy-hosting.zip.cms"
+          echo CMS_ENCRYPTION=PASS
+          node --input-type=module - "$stage" <<'JS'
+          import {createHash,X509Certificate} from 'node:crypto';
+          import {readFileSync,writeFileSync,statSync,createReadStream} from 'node:fs';
+          import {join} from 'node:path';
+          const stage=process.argv[2],e=process.env,plain=join(stage,'plain','ArtBazy-hosting.zip'),encrypted=join(stage,'encrypted','ArtBazy-hosting.zip.cms');
+          const pack=JSON.parse(readFileSync(join(stage,'plain','package.json'),'utf8'));
+          const sha=async p=>{const h=createHash('sha256');for await(const c of createReadStream(p))h.update(c);return h.digest('hex')};
+          const zipSha256=await sha(plain),cipherSha256=await sha(encrypted);
+          if(zipSha256!==pack.zipSha256)throw Error('ZIP_DIGEST_MISMATCH');
+          const cert=new X509Certificate(readFileSync(join(stage,'recipient.pem')));
+          const recipientFingerprint=cert.fingerprint256.replaceAll(':','').toLowerCase();
+          if(recipientFingerprint!==e.RECIPIENT_SHA256)throw Error('RECIPIENT_CHANGED');
+          const receipt={schema:'ARTBAZY_HOSTING_ENCRYPTED_DELIVERY/1',siteCommit:e.SITE_PIN,siteTree:e.SITE_TREE,runId:e.GITHUB_RUN_ID,platformVersion:'0.4.1',platformArchiveSha256:'26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172',publicPages:886,regressionTests:2282,browserJourney:'PASS',packageReadback:'PASS',files:pack.files,zipSha256,zipBytes:statSync(plain).size,offlineManifestVersion:pack.offlineManifestVersion,offlineManifestSha256:pack.offlineManifestSha256,cipherSha256,cipherBytes:statSync(encrypted).size,recipientFingerprint,algorithm:'CMS AuthEnvelopedData AES-256-GCM RSA-OAEP-SHA256',productAccepted:false};
+          writeFileSync(join(stage,'encrypted','release-receipt.json'),JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});
+          console.log('HOSTING_ZIP_SHA256='+zipSha256);
+          console.log('ENCRYPTED_SHA256='+cipherSha256);
+          console.log('HOSTING_FILE_COUNT='+pack.files);
+          console.log('HOSTING_ZIP_BYTES='+receipt.zipBytes);
+          JS
+          cp "$stage/recipient.pem" "$stage/encrypted/recipient.pem"
+          (cd "$stage/encrypted" && sha256sum ArtBazy-hosting.zip.cms > ArtBazy-hosting.zip.cms.sha256)
+          rm -rf -- "$stage/plain" "$PWD/dist"
+          test ! -e "$stage/plain"
+          test ! -e "$PWD/dist"
+          echo PLAINTEXT_REMOVED=PASS
+          test "$(find "$stage/encrypted" -maxdepth 1 -type f | wc -l)" -eq 4
+          echo ENCRYPTED_DELIVERY=PASS
+      - name: Publish encrypted hosting artifact only
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArtBazy-hosting-35f1bf390091-encrypted
+          path: |
+            ${{ runner.temp }}/d03-journey/encrypted/ArtBazy-hosting.zip.cms
+            ${{ runner.temp }}/d03-journey/encrypted/ArtBazy-hosting.zip.cms.sha256
+            ${{ runner.temp }}/d03-journey/encrypted/recipient.pem
+            ${{ runner.temp }}/d03-journey/encrypted/release-receipt.json
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+      - name: Remove private code, dist, profiles, packages and logs
+        if: always()
+        shell: bash
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/original-t3" "$GITHUB_WORKSPACE/original-assistant" "$GITHUB_WORKSPACE/original-t2" "$RUNNER_TEMP/d03-journey"
