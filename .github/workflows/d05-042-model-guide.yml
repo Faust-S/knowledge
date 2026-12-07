@@ -1,0 +1,183 @@
+name: D05 0.4.2 local-model guide actual generation
+on:
+  push:
+    branches:
+      - 'ci/once/d05-042-model-guide/*'
+    paths:
+      - '.github/ci-requests/d05-042-model-guide.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d05-042-model-guide
+  cancel-in-progress: false
+jobs:
+  model:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PUPPETEER_EXECUTABLE_PATH: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate deliberate immutable request
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-model-guide --profile domain-0.4.2-local-model-guide --revision site=47abb46f946ed12ba391e53e2d4097a8a9ca3281 --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/cehovod.ru
+          ref: 47abb46f946ed12ba391e53e2d4097a8a9ca3281
+          token: ${{ secrets.DOMEN }}
+          path: site
+          fetch-depth: 256
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          path: assistant
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: d055952b2fb56371dcf36559187d2afb9b70db89
+          path: one-core
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact source and guide capture contract
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '47abb46f946ed12ba391e53e2d4097a8a9ca3281'
+          test "$(git rev-parse 'HEAD^{tree}')" = '9a6676f37cdbcf57abdb28ab2d8cc0c2ef732097'
+          test "$(git hash-object package-lock.json)" = 'd3bb887280724c8bd9566e6cb4690e24b9b829c2'
+          test "$(git -C ../one-core rev-parse HEAD)" = 'd055952b2fb56371dcf36559187d2afb9b70db89'
+          test "$(git -C ../one-core rev-parse HEAD:packages/t3-core)" = '1c6172775013095b2b8c3a0197c48c029533c02a'
+          test "$(git -C ../assistant rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
+          node --check scripts/d05-t3-real-model-witness.mjs
+          node --test scripts/lib/t3-model-guide-capture.test.mjs scripts/lib/t3-model-install-consent.test.mjs >"$RUNNER_TEMP/d05-model-guide-tests.log" 2>&1 || { echo D05_MODEL_GUIDE_TESTS_FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-model-guide-tests.log"
+      - name: Use original hardware-test OpenSSL
+        shell: bash
+        run: |
+          if ! brew list --versions openssl@3 >/dev/null 2>&1; then brew install openssl@3; fi
+          echo "$(brew --prefix openssl@3)/bin" >> "$GITHUB_PATH"
+      - name: Install original witness dependencies
+        working-directory: one-core/packages/t3-core
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --include=dev --no-audit --no-fund >"$RUNNER_TEMP/d05-model-core-install.log" 2>&1 || { echo D05_MODEL_CORE_INSTALL_FAIL; exit 1; }
+          npx --no-install playwright install chromium >"$RUNNER_TEMP/d05-model-browser-install.log" 2>&1 || { echo D05_MODEL_BROWSER_INSTALL_FAIL; exit 1; }
+      - name: Require nonfallback GPU compute before fetching model weights
+        working-directory: site
+        env:
+          D05_T2_WITNESS_COPY: ${{ github.workspace }}/one-core/packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/d05-model-hardware.log"
+          code=0
+          node scripts/check-t3-hardware-webgpu.mjs >"$log" 2>&1 || code=$?
+          grep -E '^D05_T3_HARDWARE_PREFLIGHT \{"adapter":"[a-z-]+","supported":(true|false),"compute":(true|false),"reason":"[A-Z_]+"\}$' "$log" || true
+          test "$code" -eq 0
+          grep -Fxq 'D05_T3_HARDWARE_PREFLIGHT {"adapter":"nonfallback-reported","supported":true,"compute":true,"reason":"READBACK"}' "$log"
+      - uses: actions/download-artifact@v4
+        with:
+          name: iwxa-t3-041-stable-release-ready
+          run-id: 47304096596
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/d05-model-platform
+      - name: Import qualified original platform and build exact loopback product
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/d05-model-platform/platform-inputs.zip"
+          test "$(shasum -a 256 "$archive" | cut -d ' ' -f 1)" = '26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172'
+          node scripts/t3-platform-inputs.mjs import "$archive" >"$RUNNER_TEMP/d05-model-platform.log" 2>&1 || { echo D05_MODEL_PLATFORM_FAIL; exit 1; }
+          npm ci --no-audit --no-fund >"$RUNNER_TEMP/d05-model-site-install.log" 2>&1 || { echo D05_MODEL_SITE_INSTALL_FAIL; exit 1; }
+          npm run prepare:static >"$RUNNER_TEMP/d05-model-static.log" 2>&1 || { echo D05_MODEL_STATIC_FAIL; exit 1; }
+          npm run prepare:t3-host -- "$GITHUB_WORKSPACE/one-core/packages/t3-core" "$RUNNER_TEMP/d05-model-host" "$archive" "$GITHUB_WORKSPACE/assistant" https://127.0.0.1:34567 >"$RUNNER_TEMP/d05-model-host.log" 2>&1 || { echo D05_MODEL_HOST_FAIL; exit 1; }
+          node scripts/build-cehovod-t3-local-site.mjs "$RUNNER_TEMP/d05-model-host" "$archive" >"$RUNNER_TEMP/d05-model-build.log" 2>&1 || { echo D05_MODEL_BUILD_FAIL; exit 1; }
+          test "$(git hash-object package-lock.json)" = 'd3bb887280724c8bd9566e6cb4690e24b9b829c2'
+          echo D05_MODEL_LOOPBACK_PRODUCT_PASS
+      - name: Real consent installation generation cold offline generation and release
+        working-directory: site
+        env:
+          D05_T2_WITNESS_COPY: ${{ github.workspace }}/one-core/packages/t3-core
+          D05_T3_REQUIRE_HARDWARE_GPU: '1'
+          D05_T3_MODEL_PROFILE: light
+          D05_T3_GUIDE_IMAGES_DIR: ${{ runner.temp }}/d05-model-guide-images
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/d05-model-witness.log"
+          code=0
+          node scripts/d05-t3-real-model-witness.mjs >"$log" 2>&1 || code=$?
+          grep -E '^D05_T3_REAL_MODEL_(PASS|FAIL) \{[A-Za-z0-9":{}, _-]+\}$' "$log" || true
+          grep -E '^D05_T3_REAL_MODEL_(INSTALL|CACHE_RELEASE|COLD_LOAD)_PASS$' "$log" || true
+          grep -E '^D05_T3_MODEL_(ATTEMPT|COMPARISON|WORKER_EXIT|CACHE_RELEASE|CACHE_INSPECTION|CANCEL_PASS) \{[A-Za-z0-9":{}, _-]+\}$' "$log" || true
+          grep -Fx 'D05_T3_MODEL_INSTALL_CONFIRMATION_PASS' "$log" || true
+          grep -Fx 'D05_T3_MODEL_GUIDE_IMAGES_PASS 6' "$log" || true
+          test "$code" -eq 0
+          grep -q '^D05_T3_REAL_MODEL_PASS ' "$log"
+          grep -Fxq 'D05_T3_MODEL_GUIDE_IMAGES_PASS 6' "$log"
+      - name: Encrypt the six verified images for private transfer
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar -czf "$RUNNER_TEMP/d05-model-guide.tar.gz" -C "$RUNNER_TEMP/d05-model-guide-images" .
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import {readFileSync,writeFileSync,readdirSync} from "node:fs";
+          import {join} from "node:path";
+          import {randomBytes,createCipheriv,createHash,publicEncrypt,constants} from "node:crypto";
+          const tmp=process.env.RUNNER_TEMP;
+          const dir=join(tmp,"d05-model-guide-images");
+          const manifest=JSON.parse(readFileSync(join(dir,"manifest.json"),"utf8"));
+          assert.equal(manifest.schema,"D05_MODEL_GUIDE_IMAGES_V1");
+          assert.equal(manifest.actualInference,true);
+          assert.equal(manifest.semanticAcceptance,false);
+          const keys=["local-model-consent","local-model-progress","local-model-answer","local-model-cache","local-model-offline","local-model-unload"];
+          assert.deepEqual(manifest.images.map(x=>x.key),keys);
+          assert.deepEqual(readdirSync(dir).sort(),["manifest.json",...keys.map(k=>k+".png")].sort());
+          for(const x of manifest.images){
+            const b=readFileSync(join(dir,x.key+".png"));
+            assert.equal(createHash("sha256").update(b).digest("hex"),x.sha256);
+            assert.equal(b.length,x.bytes);
+            assert.equal(b.readUInt32BE(16),x.width);
+            assert.equal(b.readUInt32BE(20),x.height);
+          }
+          const pub="-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAsAQWk4g1Nj53aSrbom6f\nmi4lyelk0jnxgntiM3NB6P0w49YyhwkXiY57L/xMjay088jl+0/JiUkjDwxcj0xJ\nEUQ3uHnm9/DS6gufrUXzDkRaJBDeE8wbP9MKGO4HzZvk8w6symg18SsnUwqYxuui\nNzzRXN1uNLbO+Ry9/maKemdasBPS98qNYYer/GYrxCdRjXpz3v782dIYSouv+2MM\nGiXf9xQIzLBAYM/Agzi6Z7u4TmrxOb9n3vCaVjlSD5cINpqGb4EdSoNY1the008C\n/Or891nB/RQQbV7poZDmRyhDnDbW+6isWTIAjsqvrhsFM2myaBgFM4bjdRbHd2ar\nx+HWSwuN6Elz0RBVrL9vjsHelqwc9PargoMJ3NnvBULbAIsaaTr5OeNKfKvzj1Ua\nrwcllZ15Q+TPfeUUIQAfBdJ16zAf6fOjfXGhWorNwE4uHGB7Br1NLP6TZPNoGr6u\nrnkQNL5Wi7/V15gyauelwRn3YGjLatXmgm78aDfLPeg3AgMBAAE=\n-----END PUBLIC KEY-----\n";
+          const key=randomBytes(32),iv=randomBytes(12);
+          const aad=Buffer.from("D05_MODEL_GUIDE_IMAGES_V1:47abb46f946ed12ba391e53e2d4097a8a9ca3281");
+          const cipher=createCipheriv("aes-256-gcm",key,iv);cipher.setAAD(aad);
+          const plaintext=readFileSync(join(tmp,"d05-model-guide.tar.gz"));
+          const ciphertext=Buffer.concat([cipher.update(plaintext),cipher.final()]);
+          const wrapped=publicEncrypt({key:pub,padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:"sha256"},key);
+          const envelope={schema:"D05_MODEL_GUIDE_ENCRYPTED_V1",site:"47abb46f946ed12ba391e53e2d4097a8a9ca3281",algorithm:"RSA-OAEP-SHA256+A256GCM",wrappedKey:wrapped.toString("base64"),iv:iv.toString("base64"),tag:cipher.getAuthTag().toString("base64"),ciphertext:ciphertext.toString("base64"),plaintextSha256:createHash("sha256").update(plaintext).digest("hex")};
+          writeFileSync(join(tmp,"d05-model-guide.encrypted.json"),JSON.stringify(envelope)+"\n",{flag:"wx"});
+          console.log("D05_MODEL_GUIDE_ENCRYPTION_PASS 6");
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: d05-042-model-guide-encrypted
+          path: ${{ runner.temp }}/d05-model-guide.encrypted.json
+          if-no-files-found: error
+          retention-days: 5
+      - name: Destroy private checkout and temporary image data
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/one-core"
+          rm -rf "$RUNNER_TEMP"/d05-model-*
