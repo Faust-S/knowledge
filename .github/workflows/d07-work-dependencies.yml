@@ -1,10 +1,10 @@
-name: D07 0.4.3 monthly enterprise budget and native cabinet
+name: D07 0.4.3 enterprise execution and native cabinet
 on:
   push:
     branches:
-      - 'ci/once/d07-enterprise-budget/1f2a0158003f811eccf96ac019d88a764db79ef6'
+      - 'ci/once/d07-enterprise-execution/64840f60feac88932a655d901f791e295b50ce84'
     paths:
-      - '.github/ci-requests/d07-enterprise-budget-1f2a0158.json'
+      - '.github/ci-requests/d07-enterprise-execution-64840f60.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-enterprise-budget-1f2a0158.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-enterprise-execution-64840f60.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-enterprise-budget-1f2a0158.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-enterprise-execution-64840f60.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.3 monthly enterprise service budget, separate cost and cash scenario, native demand and saved order continuity","site":"1f2a0158003f811eccf96ac019d88a764db79ef6","domain":"f56f82e312a4dbf2f263b117fdc442c64fe16155","siteTree":"82558a75bd3940c8bf3e8f97c3b907e6993a3a14","domainTree":"f862735e30fed699ef18d4ecab08a7c6b0d8be53","scope":"integrated-release-qualification","publish":false,"capture":"none; only safe qualification counters"}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.3 enterprise project execution, original dependency and result quality reviews, exact work navigation and previous enterprise functions","site":"64840f60feac88932a655d901f791e295b50ce84","domain":"f56f82e312a4dbf2f263b117fdc442c64fe16155","siteTree":"9ba3c4db6abe8271203c1a126b96af457d8b2aad","domainTree":"f862735e30fed699ef18d4ecab08a7c6b0d8be53","scope":"integrated-release-qualification","publish":false,"capture":"none; only safe qualification counters"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Parse the native witness before qualification
@@ -73,7 +73,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 1f2a0158003f811eccf96ac019d88a764db79ef6
+          ref: 64840f60feac88932a655d901f791e295b50ce84
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -82,8 +82,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '1f2a0158003f811eccf96ac019d88a764db79ef6'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '82558a75bd3940c8bf3e8f97c3b907e6993a3a14'
+          test "$(git -C private/site rev-parse HEAD)" = '64840f60feac88932a655d901f791e295b50ce84'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '9ba3c4db6abe8271203c1a126b96af457d8b2aad'
           test "$(git -C private/domain rev-parse HEAD)" = 'f56f82e312a4dbf2f263b117fdc442c64fe16155'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 'f862735e30fed699ef18d4ecab08a7c6b0d8be53'
           python3 - <<'PY'
@@ -1184,6 +1184,39 @@ jobs:
               layout=script("return {width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth};",[])
               assert layout["scroll"]<=layout["width"]+1
               print("D07_BUSINESS_BUDGET_NATIVE=PASS",flush=True)
+              phase="enterprise-execution-no-plan"
+              call("POST","/window/rect",{"width":1440,"height":1000})
+              click_ready(byid("d07-business-view-execution"))
+              wait(lambda:"Заказы без состава работ: 2" in text_of(byid("d07-business-execution-summary")),45)
+              click(xp("//select[@data-testid='d07-business-execution-filter']/option[@value='no-plan']"))
+              enter_text(byid("d07-business-execution-search"),"серверов")
+              wait(lambda:script("return document.querySelectorAll('[data-testid=d07-business-execution-item]').length===1;",[]),45)
+              assert "Обслуживание серверов" in text_of(byid("d07-business-execution-item"))
+              click_ready(byid("d07-business-execution-item"))
+              wait(lambda:revision()>0 and script("return document.querySelector('[data-testid=d07-order-tab-execution]')?.getAttribute('aria-pressed')==='true';",[]),90)
+              assert value(byid("d07-task-editor"))=="Подготовить состав обслуживания"
+              click_ready(byid("d07-add-service-block"))
+              work=byid("d07-service-block")
+              open_detail(work)
+              enter_text(child(work,"label input"),"Проверка состояния серверов")
+              work_id=script("return arguments[0].dataset.d07EntityId;",[{key:work}])
+              assert work_id
+              confirm_save()
+              leave_order()
+              filter_orders("",3)
+              click(xp("//select[@data-testid='d07-business-grouping']/option[@value='department']"))
+              wait(lambda:"ИТ-служба" in text_of(byid("d07-business-group-summary")),45)
+              click_ready(byid("d07-business-view-execution"))
+              wait(lambda:"Работ: 1" in text_of(byid("d07-business-execution-summary")) and "Заказы без состава работ: 1" in text_of(byid("d07-business-execution-summary")),45)
+              phase="enterprise-execution-exact-work"
+              enter_text(byid("d07-business-execution-search"),"Проверка состояния")
+              wait(lambda:script("return document.querySelectorAll('[data-testid=d07-business-execution-item]').length===1;",[]),45)
+              assert "Срок не указан" in text_of(byid("d07-business-execution-item"))
+              click_ready(byid("d07-business-execution-item"))
+              wait(lambda:revision()>0 and script("return document.querySelector('[data-testid=d07-order-tab-execution]')?.getAttribute('aria-pressed')==='true';",[]),90)
+              wait(lambda:script("const w=[...document.querySelectorAll('[data-testid=d07-service-block]')].find(x=>x.dataset.d07EntityId===arguments[0]);return !!w&&w.open;",[work_id]),45)
+              assert value(byid("d07-task-editor"))=="Подготовить состав обслуживания"
+              print("D07_BUSINESS_EXECUTION_NATIVE=PASS",flush=True)
               print("D07_BUSINESS_NATIVE_CABINET=PASS",flush=True)
           except Exception as exc:
               print("D07_BUSINESS_BROWSER_FAILED_PHASE="+phase,flush=True)
