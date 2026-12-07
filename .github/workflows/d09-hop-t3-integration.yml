@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 artwork library core-only witness
+name: D09 HOP 0.4.2 four independent editor core guide witnesses
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -7,7 +7,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: d09-hop-guide-artwork-library-core
+  group: d09-hop-guide-editor-core-batch
   cancel-in-progress: false
 jobs:
   guide:
@@ -16,16 +16,27 @@ jobs:
     timeout-minutes: 70
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 2
       matrix:
         group:
           - name: library-core
             guides: "workspace-library"
+            flag: "--library-core-only"
+          - name: recovery-core
+            guides: "work-recovery"
+            flag: "--recovery-core-only"
+          - name: painting-core
+            guides: "assistant-painting"
+            flag: "--assistant-editor-core-only"
+          - name: review-core
+            guides: "assistant-review"
+            flag: "--assistant-editor-core-only"
     name: guide (${{ matrix.group.name }})
     env:
       GUIDE_GROUP: ${{ matrix.group.guides }}
+      GUIDE_CORE_FLAG: ${{ matrix.group.flag }}
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 8a56390cadb032618f7b662df893350b7de535d7
+      SITE_PIN: 33819e9b6cff624cba3a2c8087cd1ac9167e5d0a
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -35,12 +46,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-workspace-library-core-witness-2026-12-07 --revision site=8a56390cadb032618f7b662df893350b7de535d7 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-four-editor-core-guides-2026-12-07 --revision site=33819e9b6cff624cba3a2c8087cd1ac9167e5d0a --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 8a56390cadb032618f7b662df893350b7de535d7
+          ref: 33819e9b6cff624cba3a2c8087cd1ac9167e5d0a
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -50,7 +61,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 1134fbbd72f261b7fe4a99fc4b3eff1865378fb7
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = e10eda54034afe5e39c14eee7f4b9e6fbfa8dc4f
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -76,7 +87,7 @@ jobs:
           import base64,hashlib,json,os,re,sys,urllib.request
           from pathlib import Path
           try:
-              pin="5a634b9b3b1fa227f337c0c6a91fa339655000d1"
+              pin="08763ba1dd0e8742a36c62dc4d7f69506ac40a05"
               url="https://api.github.com/repos/Faust-S/hop.iwxa.ru/git/blobs/"+pin
               request=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["HOP_READ_TOKEN"],"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"})
               with urllib.request.urlopen(request,timeout=20) as response:
@@ -108,7 +119,7 @@ jobs:
           PY
             exit 1
           fi
-          npm test -- src/routes/__tests__/user-instructions.test.tsx src/routes/__tests__/legal-pages.test.tsx src/__tests__/central-hop-invariants.test.ts src/lib/__tests__/project-file-lifecycle.test.ts src/components/workspace/__tests__/ShareWorkDialog.test.tsx src/components/workspace/__tests__/ReusePixelCharacterDialog.test.tsx src/lib/__tests__/project-file-import.test.ts src/lib/__tests__/project-file-picker.test.ts src/lib/__tests__/variable-references.test.ts src/templates/__tests__/templates.test.ts src/components/workspace/__tests__/ActionsInspector.pixel-reaction.test.tsx src/components/workspace/__tests__/SceneRenderer.input.test.tsx src/lib/__tests__/action-rules.test.ts src/lib/__tests__/recipient-handoff.test.ts src/lib/__tests__/share-work-media.test.ts src/lib/__tests__/pixel-card-opening.test.ts src/components/player/__tests__/ProjectPlayer.stage-dialogue.test.tsx src/components/hop/__tests__/PixelLayerStudio.test.tsx src/routes/__tests__/workspace-ux-flows.test.tsx src/lib/__tests__/artwork-collection.test.ts src/components/hop/__tests__/PixelFragmentLibraryPanel.test.tsx src/integrations/pixel/__tests__/artwork-fragment-file.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-guide-tests.json" > "$RUNNER_TEMP/hop-guide-tests.log" 2>&1 || true
+          npm test -- src/routes/__tests__/user-instructions.test.tsx src/routes/__tests__/legal-pages.test.tsx src/__tests__/central-hop-invariants.test.ts src/lib/__tests__/project-file-lifecycle.test.ts src/components/workspace/__tests__/ShareWorkDialog.test.tsx src/components/workspace/__tests__/ReusePixelCharacterDialog.test.tsx src/lib/__tests__/project-file-import.test.ts src/lib/__tests__/project-file-picker.test.ts src/lib/__tests__/variable-references.test.ts src/templates/__tests__/templates.test.ts src/components/workspace/__tests__/ActionsInspector.pixel-reaction.test.tsx src/components/workspace/__tests__/SceneRenderer.input.test.tsx src/lib/__tests__/action-rules.test.ts src/lib/__tests__/recipient-handoff.test.ts src/lib/__tests__/share-work-media.test.ts src/lib/__tests__/pixel-card-opening.test.ts src/components/player/__tests__/ProjectPlayer.stage-dialogue.test.tsx src/components/hop/__tests__/PixelLayerStudio.test.tsx src/routes/__tests__/workspace-ux-flows.test.tsx src/lib/__tests__/artwork-collection.test.ts src/components/hop/__tests__/PixelFragmentLibraryPanel.test.tsx src/integrations/pixel/__tests__/artwork-fragment-file.test.ts src/components/hop/__tests__/PixelCompositionStudio.test.tsx src/lib/__tests__/pixel-composition-critique.test.ts src/lib/__tests__/pixel-painting-critique-diagnostics.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-guide-tests.json" > "$RUNNER_TEMP/hop-guide-tests.log" 2>&1 || true
           python3 - "$RUNNER_TEMP/hop-guide-tests.json" <<'PY'
           import json,sys,os
           d=json.load(open(sys.argv[1]))
@@ -143,14 +154,14 @@ jobs:
           echo D09_GUIDE_SYNTAX=PASS
           for guide in $GUIDE_GROUP; do
             log="$RUNNER_TEMP/hop-guide-$guide.log"
-            if timeout --kill-after=15s 10m "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-guide-batch.py --origin http://127.0.0.1:4173 --guide "$guide" --library-core-only --output "$root/$guide" --source "$SITE_PIN" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" > "$log" 2>&1; then
+            if timeout --kill-after=15s 10m "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-guide-batch.py --origin http://127.0.0.1:4173 --guide "$guide" "$GUIDE_CORE_FLAG" --output "$root/$guide" --source "$SITE_PIN" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" > "$log" 2>&1; then
               echo "D09_GUIDE_PROCESS=$guide:PASS"
-              test "$guide" = workspace-library
+              case "$guide" in workspace-library|work-recovery|assistant-painting|assistant-review) ;; *) exit 1 ;; esac
               test ! -e "$root/$guide/manifest.json"
               test -f "$root/$guide/core-witness.json"
               test ! -e "src/assets/instructions/$guide"
               cp -a "$root/$guide" "$verified/$guide"
-              echo D09_GUIDE_LIBRARY_FULL=NOT_QUALIFIED
+              echo "D09_GUIDE_FULL=$guide:NOT_QUALIFIED"
 
             else
               echo "D09_GUIDE_PROCESS=$guide:FAIL"
@@ -164,7 +175,7 @@ jobs:
           if npx --no-install vite build > "$RUNNER_TEMP/hop-guide-captured-build.log" 2>&1; then echo D09_GUIDE_ILLUSTRATED_BUILD=PASS; else echo D09_GUIDE_ILLUSTRATED_BUILD=FAIL; exit 1; fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
           test "$fail" = 0
-      - name: Seal only verified partial library evidence
+      - name: Seal only verified partial guide evidence
         if: always() && steps.exercise.outputs.ready == 'true'
         id: seal_guide
         shell: bash
@@ -183,6 +194,15 @@ jobs:
           aead=ChaCha20Poly1305(key)
           expected={
               "workspace-library": ["entry","library","collection","choose","count","prepared","external","source-select","placement","motion","stage-transfer","fragment","layer-transfer"],
+              "work-recovery": ["dirty","unsaved","backup","validation","fixed","read-only","download","import-error","import-warning","restored","undo","stale","draft","recheck"],
+              "assistant-painting": ["canvas","studio","goal","plan-preview","plan-accept","stage-compare","draft","undo-stage","apply","layers"],
+              "assistant-review": ["source","validate","invalid","before-after","variants","criteria","focus","protection","refinement","accept-refinement","final","saved"],
+          }
+          missing={
+              "workspace-library":["workspace-save"],
+              "work-recovery":["offline-status"],
+              "assistant-painting":["plan-context","plan-request","stage-answer","stage-context"],
+              "assistant-review":["critique-answer","recommendation"],
           }
           selected={}
           for slug,names in expected.items():
@@ -194,7 +214,9 @@ jobs:
               assert isinstance(names,list) and len(names)==len(set(names)) and all(isinstance(n,str) for n in names)
               ids=set(names)
               assert manifest["schema"]=="hop.instruction-core-witness/1" and manifest["sourceCommit"]==source and manifest["route"]==slug
-              assert manifest["routeVerified"] is False and manifest["coreVerified"] is True and manifest["missing"]==["workspace-save"] and len(manifest["paths"])>=4 and all(v is True for v in manifest["paths"].values())
+              assert manifest["routeVerified"] is False and manifest["coreVerified"] is True and manifest["missing"]==missing[slug] and len(manifest["paths"])>=4 and all(v is True for v in manifest["paths"].values())
+              if slug.startswith("assistant-"):
+                  assert manifest["proposalOrigin"]=="author-and-native-editor" and manifest["realModelVerified"] is False
               assert set(manifest["images"])==ids and {p.name for p in directory.iterdir()}=={"core-witness.json"}|{i+".png" for i in ids}
               files={"core-witness.json":path.read_bytes()}
               for name in ids:
