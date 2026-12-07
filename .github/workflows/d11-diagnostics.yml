@@ -1,4 +1,4 @@
-name: D11 0.4.2 clear authentic guide crops and encrypted delivery 28-32
+name: D11 0.4.2 qualify integrated 31 guides and 562 images
 on:
   push:
     branches: ['ci/once/d11-diagnostics/**']
@@ -36,7 +36,7 @@ jobs:
           assert.equal(others.length,0);
           assert.equal(head,process.env.GITHUB_SHA);
           assert.equal(ref,"ci/once/d11-diagnostics/"+parent);
-          assert.deepEqual(request,{"workflow":"d11-diagnostics","preparedSha":parent,"site":"3b00dd1ba6faec27eed8c31e454316bf27e97ad1","subject":"794ee872bf8d2b3a67ae41f67469876f35e0d711","platformSource":"d055952b2fb56371dcf36559187d2afb9b70db89","platformArtifactId":15824762826,"kernelArtifact":"iwxa-kernel-k036-security-20261204-qualified.1","profile":"D11_DOMAIN_0_4_2_CLEAR_CROPS_ENCRYPTED_28_32","scriptBlob":"21b7818243ab19a9d54e5d078c037f4d1360c409","deliveryBlob":"09a7dc583c82fa33bc5b71589dd53c125a397cc3","publicKeySha256":"9d6762fc6f9232b6b942ff2fdb28c7a90b1768ac9204dad90bde1bf84818a2c9","reason":"Capture 151 unobscured authentic viewport-pixel fragments, verify geometry and provenance, retain authenticated ciphertext only. Qualify the existing 27 pages and independent guide fixtures. No deployment or plaintext publication."});
+          assert.deepEqual(request,{"workflow":"d11-diagnostics","preparedSha":parent,"site":"8c0f266730018a450aab5cb74b2e9aa8c6f25d74","subject":"794ee872bf8d2b3a67ae41f67469876f35e0d711","platformSource":"d055952b2fb56371dcf36559187d2afb9b70db89","platformArtifactId":15824762826,"kernelArtifact":"iwxa-kernel-k036-security-20261204-qualified.1","profile":"D11_DOMAIN_0_4_2_INTEGRATED_31_GUIDES_562_IMAGES","reason":"Qualify exact integration of 31 independent guides with 562 authentic image bytes, including the four visually accepted daily guides. No recapture, artifact publication or deployment."});
           assert.equal(git("diff-tree","--no-commit-id","--name-status","-r","HEAD"),"A\t.github/ci-requests/d11-diagnostics.json");
           if(process.env.GITHUB_EVENT_NAME==="push"){
             assert.equal(event.created,false);assert.equal(event.deleted,false);assert.equal(event.forced,false);assert.equal(event.before,parent);assert.equal(event.after,head);
@@ -54,7 +54,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 3b00dd1ba6faec27eed8c31e454316bf27e97ad1
+          ref: 8c0f266730018a450aab5cb74b2e9aa8c6f25d74
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -64,8 +64,8 @@ jobs:
         id: install
         shell: bash
         run: |
-          test "$(git rev-parse HEAD)" = "3b00dd1ba6faec27eed8c31e454316bf27e97ad1"
-          echo D11_SITE_REVISION=3b00dd1ba6faec27eed8c31e454316bf27e97ad1
+          test "$(git rev-parse HEAD)" = "8c0f266730018a450aab5cb74b2e9aa8c6f25d74"
+          echo D11_SITE_REVISION=8c0f266730018a450aab5cb74b2e9aa8c6f25d74
           if ! npm install --package-lock-only --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/d11-lock-reconcile.log" 2>&1; then
             echo D11_LOCK_RECONCILE=FAIL
             exit 1
@@ -200,7 +200,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 3b00dd1ba6faec27eed8c31e454316bf27e97ad1
+          ref: 8c0f266730018a450aab5cb74b2e9aa8c6f25d74
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -221,7 +221,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = "3b00dd1ba6faec27eed8c31e454316bf27e97ad1"
+          test "$(git rev-parse HEAD)" = "8c0f266730018a450aab5cb74b2e9aa8c6f25d74"
           test "$(git -C ../assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           export IWXA_D11_T3_PLATFORM_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip"
           export IWXA_D11_T3_PREPARED_HOST="$RUNNER_TEMP/d11-t3-prepared-host"
@@ -291,7 +291,7 @@ jobs:
           import {D11_INSTRUCTION_INDEX} from "./src/lib/public-instruction-index.mjs";
           import {d11InstructionBySlug} from "./src/lib/public-instructions.mjs";
           const sha=b=>createHash("sha256").update(b).digest("hex");
-          assert.deepEqual(D11_INSTRUCTION_INDEX.map(x=>x.number),Array.from({length:27},(_,i)=>i+1));
+          assert.deepEqual(D11_INSTRUCTION_INDEX.map(x=>x.number),[...Array.from({length:27},(_,i)=>i+1),29,30,31,32]);
           let count=0;
           for(const row of D11_INSTRUCTION_INDEX){
             const g=await d11InstructionBySlug(row.slug);
@@ -304,82 +304,15 @@ jobs:
               count++;
             }
           }
-          assert.equal(count,451);
-          console.log("D11_GUIDE_INTEGRATION=PASS pages=27 images=451");
+          assert.equal(count,562);
+          console.log("D11_GUIDE_INTEGRATION=PASS pages=31 images=562");
           NODE
           then echo D11_GUIDE_INTEGRATION=FAIL; exit 1; fi
-          grep -x 'D11_GUIDE_INTEGRATION=PASS pages=27 images=451' "$RUNNER_TEMP/d11-guide-integration.log"
-      - name: Capture actual focused Firefox fragments
-        id: capture
-        working-directory: site
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD:handoff/d11-guide-capture-28-32.py)" = "21b7818243ab19a9d54e5d078c037f4d1360c409"
-          export MOZ_HEADLESS=1
-          command -v firefox >/dev/null || { echo D11_GUIDE_FIREFOX_UNAVAILABLE; exit 1; }
-          python -c 'from PIL import Image' >/dev/null 2>&1 || python -m pip install --quiet --disable-pip-version-check Pillow==11.3.0
-          python -m py_compile handoff/d11-guide-capture-28-32.py handoff/d11-guide-encrypted-delivery-28-32.py
-          node --input-type=module -e 'import {openD11LocalCandidatePreview} from "./scripts/d11-local-ci-preview.mjs";import {writeFileSync} from "node:fs";const preview=await openD11LocalCandidatePreview();writeFileSync(process.env.RUNNER_TEMP+"/d11-guide-origin",preview.origin);' > "$RUNNER_TEMP/d11-guide-server.log" 2>&1 &
-          server_pid=$!
-          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
-          for i in $(seq 1 45); do if test -s "$RUNNER_TEMP/d11-guide-origin"; then break; fi; sleep 1; done
-          test -s "$RUNNER_TEMP/d11-guide-origin" || { echo D11_GUIDE_PREVIEW_UNAVAILABLE; exit 1; }
-          status=0
-          python handoff/d11-guide-capture-28-32.py > "$RUNNER_TEMP/d11-guide-output.log" 2>&1 || status=$?
-          sed -nE 's/^(D11_GUIDE_JOURNEY=[0-9]{2} PASS).*$/\1/p' "$RUNNER_TEMP/d11-guide-output.log"
-          grep -E '^D11_GUIDE_GROUP_(FAIL|LAST)=[0-9]{2} [A-Za-z0-9_-]{1,115}$' "$RUNNER_TEMP/d11-guide-output.log" || true
-          if [ "$status" -ne 0 ]; then
-            echo D11_GUIDE_CAPTURE=FAIL
-            exit "$status"
-          fi
-          grep -E '^D11_GUIDE_CAPTURE=PASS [0-9]+ images; guides [0-9,]+$' "$RUNNER_TEMP/d11-guide-output.log"
-      - name: Encrypt validated private capture for authenticated recovery
-        id: encrypt
-        working-directory: site
-        shell: bash
-        env:
-          D11_CAPTURE_SITE_SHA: 3b00dd1ba6faec27eed8c31e454316bf27e97ad1
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD:handoff/d11-guide-encrypted-delivery-28-32.py)" = "09a7dc583c82fa33bc5b71589dd53c125a397cc3"
-          umask 077
-          cat > "$RUNNER_TEMP/d11-guide-recovery-public.pem" <<'PUBLIC_KEY'
-          -----BEGIN PUBLIC KEY-----
-          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA25qBgfBwjgWl+elRPkGY
-          wES2DUOLIXpz4p3OEov73VGuRjN3/kJsr2KLyda/PAZGvP2W5NdRhpCR69ifcJO8
-          8NG8y6kqtws+3vkmfydSC/QucWcAGcWch7L+ziccTtV3dUw9YvU7jaIoY9P90V1P
-          SSJFk5tgSVa9rUEuGw6gkQPJpSscHDmXGyt1vCusOeGyFM4GMW+WBkqScUimbZ5S
-          Fn68fPd29ud361PMR70VlX59vLgQt2rdxeMM9KzawEgzrNwp2Dre+3GIvtZgZSNL
-          MaeneB8ZqqjpIaY72vYIC+NFSxF/zhzhDpr3tLY8dEozJnnOVAYTKGaFZ+Zz/WJS
-          3T24nu4NCEIB5uvTmjOuJKhhYSJdFl1meNG62a6EFIlU7b75cPNHWXZE+MeTqGpV
-          aOfN9pOhMzxx5UZlSfNCxl1/EIBneM9UlO7DsIIXaO6x0Uaa8GVdcDmxlQ4am5//
-          ZZRZLnbcN6pz6YWRY2jbO/eyxKuButCXq8dQDaQUV3WLAgMBAAE=
-          -----END PUBLIC KEY-----
-          PUBLIC_KEY
-          test "$(sha256sum "$RUNNER_TEMP/d11-guide-recovery-public.pem" | cut -d ' ' -f1)" = "9d6762fc6f9232b6b942ff2fdb28c7a90b1768ac9204dad90bde1bf84818a2c9"
-          python handoff/d11-guide-encrypted-delivery-28-32.py
-          test -f "$RUNNER_TEMP/d11-guide-encrypted-output/envelope.json"
-          test -f "$RUNNER_TEMP/d11-guide-encrypted-output/cipher.bin"
-      - name: Retain authenticated ciphertext only
-        uses: actions/upload-artifact@v4
-        with:
-          name: d11-encrypted-guides-28-32-3b00dd1b
-          path: |
-            ${{ runner.temp }}/d11-guide-encrypted-output/envelope.json
-            ${{ runner.temp }}/d11-guide-encrypted-output/cipher.bin
-          if-no-files-found: error
-          retention-days: 7
-          compression-level: 0
-      - name: Confirm complete five-guide package
-        shell: bash
-        run: |
-          set -euo pipefail
-          grep -Fx "D11_GUIDE_CAPTURE=PASS 151 images; guides 28,29,30,31,32" "$RUNNER_TEMP/d11-guide-output.log"
+          grep -x 'D11_GUIDE_INTEGRATION=PASS pages=31 images=562' "$RUNNER_TEMP/d11-guide-integration.log"
       - name: Remove private inputs and diagnostics
         if: always()
         shell: bash
         run: |
           rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t3" "$RUNNER_TEMP"/d11-* "$RUNNER_TEMP/platform-inputs.zip"
-      # Only the authenticated encrypted output is retained. Private inputs and plaintext captures are removed.
+      # No private images, source or diagnostics are uploaded. Temporary inputs are removed.
 
