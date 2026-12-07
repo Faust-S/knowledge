@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-author-glossary",
+  "prepared_sha": "537ab3761af1217dcc350379f019146aa2bdee54",
+  "inputs": {
+    "site_sha": "05926668448deb87541cca8e8a9e5955e959a96d",
+    "profile": "author-glossary"
+  },
+  "reason": "Qualify 17 new relations, canonical graph, map pagination and affected glossary pages only."
+}
