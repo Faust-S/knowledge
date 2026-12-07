@@ -1,7 +1,7 @@
 name: D10 guide illustration qualification and remaining project routes
 on:
   push:
-    branches: [ci/once/d10-guide-capture-c1c6d491]
+    branches: [ci/once/d10-guide-capture-462fe4cf]
     paths: [.github/workflows/d10-instruction-capture.yml]
   workflow_dispatch:
 permissions:
@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: c1c6d491fcfdd0dc4d1513790c77eabafcd4de14
+          ref: 462fe4cf9c1f3b62899ad4063b21e8ff76f4f896
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -147,7 +147,7 @@ jobs:
             log="$RUNNER_TEMP/instruction-capture-$slug.log"
             extra=()
             if python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("syntheticWorkspace") is True else 1)' "scripts/instruction-captures/$slug.json"; then extra+=(--synthetic-workspace); fi
-            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision c1c6d491fcfdd0dc4d1513790c77eabafcd4de14 > "$log" 2>&1; then
+            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 462fe4cf9c1f3b62899ad4063b21e8ff76f4f896 > "$log" 2>&1; then
               echo "INSTRUCTION_GUIDE=$slug:PASS"
               touch "$RUNNER_TEMP/instruction-batch/$slug/.verified"
             else
@@ -163,22 +163,24 @@ jobs:
           umask 077
           cat > "$RUNNER_TEMP/d10-shot-public.pem" <<'PEM'
           -----BEGIN PUBLIC KEY-----
-          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAteqB/UrXvSnbAlEDeKW5
-          C0zvvIRx4njW04ZiTUlbhcjioi0ylKX0WKoQgGKUcW5nImr8TyvdV1rHqP9yRe8+
-          ofpJ6/M86nvpT15Dr3tFgcXE2PyPL5fLf9y58Y7VgRig4BtX3NBS67XxlTqBfrN7
-          fsniJv6QEft6iLRqY51AqVLKv4jh0XsfbtuJKyGrZEI8NB1WLdooj6UNzzL2w/Wi
-          DUtxavC/OKMumJ2RK3pmDrIg0yNk036ZODsAsPt/W+Rlx8DSBPXFQBL4anmlI2D9
-          tCC6MGzJ4Z+OjtCmbfDcU63D81OrBF+ppmduhencaF7HzfrZMQz+T6cg7WGATW2l
-          rGyWiZKFwtRPUrdFecfbKe9HZpNlHAnEtVICH6F79Olh0KHG0WekTNytr9/iamWz
-          PuEFquHxALE4u2yaxl5g9aBeNd5y5krcorHN4XNflL4M5GmHR0R1qUuGPr7xR+dB
-          CWMu/cUvTFmIS2SVAQpFe8NWPzfPSTOMR8/Tk6O/YFrjAgMBAAE=
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAsoLbAGHTXOLSLchP2nAF
+          DHnvu430Fhw8xnlQNctogLoKWRNqBBaddyUMhyl6EM/rUGgbMkyrOcY52U6F2S9L
+          1cDrnyl0Nxm/O0gA4A9xbLFlI7+d5FUzT/jQaY5Jqkn7d1glHPlhkOhD2qsIZGN3
+          J49F4SJaMSjNBeEX9ZvNR7R9KsnSQNHXFsjBYfAGpJB9ofFfrysPT+7rurwZ/Pni
+          WntNUrtW0IfdXH7nD7S/O9HIlH6AhXHGpMBP+Aljcwq/3DLRmT1y4MB7uvAFYmIN
+          BLOOW7tZKs9FvQicA89CmpGQvr1CTXeWs7XCbAbeEiVg1rwycWJckXnJb3eFmQfP
+          A72dhHMdn7SaHJ4BSNcXuf1P4DLOsLdwSrxPEDtAZ5ZOzUj7D2WNKJXPQq/KViAB
+          0xZ7XTdJoGxhgTdanFzuD6v64I/mDCScpF9LE5j1/gr/vpEaWwm0NsBwfx5GsgQ5
+          2MtjFum1siIHQfypqhMI0xsA7iuiqR05GheB+nmTIP4bAgMBAAE=
           -----END PUBLIC KEY-----
           PEM
           python3 - <<'PY'
-          import os, pathlib, secrets, base64, hashlib, subprocess, json
+          import os, pathlib, secrets, base64, hashlib, hmac, subprocess, json
           root=pathlib.Path(os.environ["RUNNER_TEMP"])
           source=root/"instruction-batch"
           key=secrets.token_bytes(32)
+          enc_key=hmac.digest(key,b"d10-crops-encryption-v1","sha256")
+          mac_key=hmac.digest(key,b"d10-crops-authentication-v1","sha256")
           wrapped=subprocess.run(["openssl","pkeyutl","-encrypt","-pubin","-inkey",str(root/"d10-shot-public.pem"),"-pkeyopt","rsa_padding_mode:oaep","-pkeyopt","rsa_oaep_md:sha256","-pkeyopt","rsa_mgf1_md:sha256"],input=key,capture_output=True,check=True).stdout
           print("D10_SHOT_KEY="+base64.b64encode(wrapped).decode())
           approved={"apply-result":["source","handoff","prepare","action","select","outcome","verify"],"export-iwxa":["open","scope","preview","consent","archive","receipt","verify"],"import-iwxa":["open","file","preview","mode","options","commit","readback"],"transfer-device":["source","export","destination","inspect","import","verify","continue"],"manage-data":["check","backup","trash","restore","verify","purge","browser"],"lead-cost-calculator":["example","inputs","calculate","current","scenario","save"],"ad-payback-calculator":["example","inputs","calculate","romi","boundary","compare","save"],"ad-load-calculator":["example","inputs","calculate","reserve","scenario","save"],"offer-check":["start","clarity","value","trust","action","result","improve"]}
@@ -198,17 +200,22 @@ jobs:
                   name=slug+"/"+filename
                   raw=(folder/filename).read_bytes()
                   iv=b"\x00"*8+secrets.token_bytes(8)
-                  cipher=subprocess.run(["openssl","enc","-chacha20","-K",key.hex(),"-iv",iv.hex()],input=raw,capture_output=True,check=True).stdout
+                  cipher=subprocess.run(["openssl","enc","-chacha20","-K",enc_key.hex(),"-iv",iv.hex()],input=raw,capture_output=True,check=True).stdout
                   encoded=base64.b64encode(cipher).decode()
                   target=sealed/(name+".enc")
                   target.parent.mkdir(parents=True,exist_ok=True)
                   target.write_bytes(cipher)
-                  inventory.append({"name":name,"iv":iv.hex(),"sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)})
+                  tag=hmac.digest(mac_key,b"d10-crop-v1\0"+name.encode()+b"\0"+iv+cipher,"sha256").hex()
+                  inventory.append({"name":name,"iv":iv.hex(),"sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw),"hmac":tag})
                   print("D10_SHOT_META="+name+":"+iv.hex()+":"+hashlib.sha256(raw).hexdigest()+":"+str(len(raw)))
                   for i in range(0,len(encoded),3000):
                       print("D10_SHOT_PART="+name+":"+str(i//3000)+":"+encoded[i:i+3000])
               completed.append(slug)
-          (sealed/"inventory.json").write_text(json.dumps({"revision":"c1c6d491fcfdd0dc4d1513790c77eabafcd4de14","verifiedGuides":completed,"files":inventory},indent=2)+"\n")
+          manifest=json.dumps({"revision":"462fe4cf9c1f3b62899ad4063b21e8ff76f4f896","verifiedGuides":completed,"files":inventory},ensure_ascii=True,sort_keys=True,separators=(",",":")).encode()
+          (sealed/"inventory.json").write_bytes(manifest)
+          (sealed/"inventory.hmac").write_text(hmac.digest(mac_key,b"d10-inventory-v1\0"+manifest,"sha256").hex()+"\n")
+          print("D10_SHOT_INVENTORY="+base64.b64encode(manifest).decode())
+          print("D10_SHOT_INVENTORY_HMAC="+hmac.digest(mac_key,b"d10-inventory-v1\0"+manifest,"sha256").hex())
           print("INSTRUCTION_ENCRYPTED_GUIDES="+str(len(completed)))
           print("D10_SHOTS_ENCRYPTED=PASS")
           if len(completed)!=len(approved):
@@ -218,7 +225,7 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
-          name: d10-sealed-guide-crops-c1c6d491
+          name: d10-sealed-guide-crops-462fe4cf
           path: ${{ runner.temp }}/d10-sealed-crops
           if-no-files-found: ignore
           retention-days: 3
