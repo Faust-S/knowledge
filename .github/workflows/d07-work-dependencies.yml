@@ -1,10 +1,10 @@
-name: D07 0.4.3 enterprise portfolio and corrected native cabinet
+name: D07 0.4.3 enterprise demand and native cabinet
 on:
   push:
     branches:
-      - 'ci/once/d07-enterprise-portfolio-r2/f9cbd079ac0a5202afefda287ae014d566b14913'
+      - 'ci/once/d07-enterprise-demand/1e18acac4e2a6d571567135c92c95a822943ba5e'
     paths:
-      - '.github/ci-requests/d07-enterprise-portfolio-f9cbd079-r2.json'
+      - '.github/ci-requests/d07-enterprise-demand-1e18acac.json'
 permissions:
   contents: read
   actions: read
@@ -33,13 +33,28 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-enterprise-portfolio-f9cbd079-r2.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-enterprise-demand-1e18acac.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-enterprise-portfolio-f9cbd079-r2.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-enterprise-demand-1e18acac.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.3 enterprise portfolio, schema regression repair, original Host and Exchange, native saved order grouping and cold readback","site":"f9cbd079ac0a5202afefda287ae014d566b14913","domain":"8da2d5cbba1c549e387a6da91e633040134ff400","siteTree":"12fe10c94144df8374286d984f908451e111d4f7","domainTree":"dafdf5723b5eff9936b02bceb0b0205f87bea292","scope":"integrated-release-qualification","publish":false,"capture":"none; only safe qualification counters"}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.3 enterprise demand planning, personal workspace boundary, native saved order grouping and cold readback","site":"1e18acac4e2a6d571567135c92c95a822943ba5e","domain":"719a5a972b27894d9044da4c0525beb861f6be94","siteTree":"ae5a2772e0c4e6a0be309a94f4684465bd620a6b","domainTree":"f41c35ce36291d8d7f4b037a25a83d7ea16bb671","scope":"integrated-release-qualification","publish":false,"capture":"none; only safe qualification counters"}')
           print('D07_EXPLICIT_REQUEST=PASS')
+          PY
+      - name: Parse the native witness before qualification
+        working-directory: request
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ast
+          from pathlib import Path
+          lines=Path('.github/workflows/d07-work-dependencies.yml').read_text().splitlines()
+          start=next(i+1 for i,line in enumerate(lines) if 'D07_PREVIEW_PID=' in line and "python3 -u - <<'PY'" in line)
+          end=next(i for i in range(start,len(lines)) if lines[i]=='          PY')
+          assert all(not line.strip() or line.startswith('          ') for line in lines[start:end])
+          ast.parse('\n'.join(line[10:] for line in lines[start:end]))
+          print('D07_NATIVE_WITNESS_SYNTAX=PASS')
           PY
       - name: Check the existing private read grant
         shell: bash
@@ -51,14 +66,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod
-          ref: 8da2d5cbba1c549e387a6da91e633040134ff400
+          ref: 719a5a972b27894d9044da4c0525beb861f6be94
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/domain
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: f9cbd079ac0a5202afefda287ae014d566b14913
+          ref: 1e18acac4e2a6d571567135c92c95a822943ba5e
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -67,10 +82,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = 'f9cbd079ac0a5202afefda287ae014d566b14913'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '12fe10c94144df8374286d984f908451e111d4f7'
-          test "$(git -C private/domain rev-parse HEAD)" = '8da2d5cbba1c549e387a6da91e633040134ff400'
-          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 'dafdf5723b5eff9936b02bceb0b0205f87bea292'
+          test "$(git -C private/site rev-parse HEAD)" = '1e18acac4e2a6d571567135c92c95a822943ba5e'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'ae5a2772e0c4e6a0be309a94f4684465bd620a6b'
+          test "$(git -C private/domain rev-parse HEAD)" = '719a5a972b27894d9044da4c0525beb861f6be94'
+          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 'f41c35ce36291d8d7f4b037a25a83d7ea16bb671'
           python3 - <<'PY'
           import subprocess
           def trees(root):
@@ -85,15 +100,15 @@ jobs:
           domain,site = trees('private/domain'),trees('private/site')
           assert len(domain) == 445 and all(site.get(p) == h for p,h in domain.items())
           print('D07_SUBJECT_SOURCE_PARITY=445/445')
-          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','order-contract.ts','business-order-context.mjs','business-order-context.d.mts','service-offer-alignment.mjs','service-offer-alignment.d.mts','service-lifecycle.ts','service-schedule.mjs','service-schedule.d.mts','service-schedule-review.ts','service-work-dependencies.mjs','service-work-dependencies.d.mts','service-quality.ts','service-execution.ts','service-changes.ts','service-operation-review.mjs','service-operation-review.d.mts','service-payment-readiness.mjs','service-payment-readiness.d.mts','service-payment-review.ts','service-settlement.ts','service-payment-conditions.mjs','service-payment-conditions.d.mts','service-work-forecast.mjs','service-work-forecast.d.mts','atlas-planning/planning.mjs','atlas-planning/vendor/toposort.mjs','atlas-planning/LICENSE','atlas-planning/vendor/LICENSE-toposort.txt','atlas-planning/UPSTREAM.md','service-deviation.mjs','service-deviation.d.mts','service-deviation-review.ts','service-final-review.mjs','service-final-review.d.mts','service-final.ts']
+          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','order-contract.ts','business-order-context.mjs','business-order-context.d.mts','business-service-demand.mjs','business-service-demand.d.mts','service-offer-alignment.mjs','service-offer-alignment.d.mts','service-lifecycle.ts','service-schedule.mjs','service-schedule.d.mts','service-schedule-review.ts','service-work-dependencies.mjs','service-work-dependencies.d.mts','service-quality.ts','service-execution.ts','service-changes.ts','service-operation-review.mjs','service-operation-review.d.mts','service-payment-readiness.mjs','service-payment-readiness.d.mts','service-payment-review.ts','service-settlement.ts','service-payment-conditions.mjs','service-payment-conditions.d.mts','service-work-forecast.mjs','service-work-forecast.d.mts','atlas-planning/planning.mjs','atlas-planning/vendor/toposort.mjs','atlas-planning/LICENSE','atlas-planning/vendor/LICENSE-toposort.txt','atlas-planning/UPSTREAM.md','service-deviation.mjs','service-deviation.d.mts','service-deviation-review.ts','service-final-review.mjs','service-final-review.d.mts','service-final.ts']
           def blob(repo,path):
               return subprocess.check_output(['git','-C',repo,'rev-parse','HEAD:'+path]).strip()
           for name in names:
               assert blob('private/domain','src/domain/'+name) == blob('private/site','src/domain/'+name)
               if name != 'order-contract.ts':
                   assert blob('private/site','src/domain/'+name) == blob('private/site','t2-site-module/uslugovod/'+name)
-          print('D07_ORDER_DOMAIN_SOURCE_PARITY=41/41')
-          print('D07_ORDER_HOST_SOURCE_PARITY=40/40')
+          print('D07_ORDER_DOMAIN_SOURCE_PARITY=43/43')
+          print('D07_ORDER_HOST_SOURCE_PARITY=42/42')
           assert blob('private/domain','models/assistant-skills.json') == blob('private/site','public/assets/d07-assistant-skills.json') == b'f9848d846b8d2c0f76c3984ad8004c4390e1c84f'
           print('D07_ASSISTANT_SOURCE_PARITY=PASS')
           PY
@@ -128,7 +143,7 @@ jobs:
         working-directory: private/domain
         run: |
           set -euo pipefail
-          node --test tests/business-order-context.test.mjs > "$RUNNER_TEMP/d07-business-domain.log" 2>&1 || { grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-business-domain.log"; exit 1; }
+          node --test tests/business-order-context.test.mjs tests/business-service-demand.test.mjs > "$RUNNER_TEMP/d07-business-domain.log" 2>&1 || { grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-business-domain.log"; exit 1; }
           grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-business-domain.log"
           echo D07_BUSINESS_DOMAIN=PASS
       - name: Run cabinet and Exchange regression
@@ -1086,7 +1101,7 @@ jobs:
               assert "ООО Север" in text_of(byid("d07-business-group-summary"))
               assert script("return document.querySelectorAll('[data-testid=d07-business-group-order]').length===1;",[])
               phase="enterprise-portfolio-grouping"
-              click_ready(xp("//select[@data-testid='d07-business-grouping']/option[@value='department']"))
+              click(xp("//select[@data-testid='d07-business-grouping']/option[@value='department']"))
               wait(lambda:"ИТ-служба" in text_of(byid("d07-business-group-summary")),45)
               print("D07_BUSINESS_PORTFOLIO=PASS",flush=True)
               phase="enterprise-inventory-search"
@@ -1127,6 +1142,30 @@ jobs:
               layout=script("return {width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth};",[])
               assert layout["scroll"]<=layout["width"]+1
               print("D07_BUSINESS_NARROW_LAYOUT=PASS",flush=True)
+              phase="enterprise-demand"
+              call("POST","/window/rect",{"width":1440,"height":1000})
+              leave_order()
+              filter_orders("",2)
+              click(xp("//select[@data-testid='d07-business-grouping']/option[@value='department']"))
+              wait(lambda:"ИТ-служба" in text_of(byid("d07-business-group-summary")),45)
+              click_ready(byid("d07-business-view-demand"))
+              wait(lambda:"Нужно уточнить: 1" in text_of(byid("d07-business-demand-summary")),45)
+              assert "добавить работы" in text_of(byid("d07-business-demand-detail"))
+              click_ready(byid("d07-business-create-demand"))
+              enter_text(xp("//label[starts-with(normalize-space(.),'Название заказа')]/input"),"Обслуживание серверов")
+              enter_text(byid("d07-task-editor"),"Подготовить состав обслуживания")
+              open_detail(byid("d07-business-context"))
+              assert_context({"organization":"ООО Север","department":"ИТ-служба","facility":"","project":"","initiator":"","coordinator":"","recipient":""})
+              assert revision()==0
+              confirm_save()
+              leave_order()
+              filter_orders("",3)
+              click(xp("//select[@data-testid='d07-business-grouping']/option[@value='department']"))
+              wait(lambda:"ИТ-служба" in text_of(byid("d07-business-group-summary")),45)
+              click_ready(byid("d07-business-view-demand"))
+              wait(lambda:"Нужно уточнить: 2" in text_of(byid("d07-business-demand-summary")),45)
+              assert script("return document.querySelectorAll('[data-testid=d07-business-group-order]').length===2;",[])
+              print("D07_BUSINESS_DEMAND_NATIVE=PASS",flush=True)
               print("D07_BUSINESS_NATIVE_CABINET=PASS",flush=True)
           except Exception as exc:
               print("D07_BUSINESS_BROWSER_FAILED_PHASE="+phase,flush=True)
