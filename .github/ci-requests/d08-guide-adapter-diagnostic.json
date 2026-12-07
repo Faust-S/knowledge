@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-adapter-diagnostic",
+  "prepared_sha": "addf3d5eecdad5e9ca0f72eaed4b6bf946e9dd1d",
+  "profile": "locate-adapter-failure-exact-guide-revision",
+  "revisions": {
+    "site": "f534851bda1638a3d9cf44b17b36eff7cef58882"
+  }
+}
