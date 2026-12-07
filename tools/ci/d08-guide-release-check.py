@@ -34,6 +34,8 @@ class Page(HTMLParser):
         self.images = []
         self.links = []
         self.text = []
+        self.in_main = False
+        self.ignored = None
         self.feed(data.decode("utf-8"))
         self.close()
 
@@ -41,8 +43,14 @@ class Page(HTMLParser):
         a = dict(attrs)
         if tag == "link" and a.get("rel") == "canonical":
             self.canonicals.append(a.get("href"))
-        if tag == "main" and "data-marketops-instruction" in a:
-            self.slugs.append(a["data-marketops-instruction"])
+        if tag == "main":
+            self.in_main = True
+            if "data-marketops-instruction" in a:
+                self.slugs.append(a["data-marketops-instruction"])
+        if not self.in_main:
+            return
+        if tag in ("script", "style"):
+            self.ignored = tag
         if tag == "section" and re.fullmatch(r"step-\d+", a.get("id", "")):
             self.steps.append(a["id"])
         if tag == "img" and IMAGE.fullmatch(a.get("src", "")):
@@ -50,8 +58,15 @@ class Page(HTMLParser):
         if tag == "a" and a.get("href"):
             self.links.append(a["href"])
 
+    def handle_endtag(self, tag):
+        if tag == "main":
+            self.in_main = False
+        if tag == self.ignored:
+            self.ignored = None
+
     def handle_data(self, data):
-        self.text.append(data)
+        if self.in_main and self.ignored is None:
+            self.text.append(data)
 
 def inspect(site, archive=None):
     records = json.loads((site / "src/data/instructions.json").read_text(encoding="utf-8"))
@@ -91,7 +106,7 @@ def inspect(site, archive=None):
         guide_text = catalog[1].split("\n## ", 1)[0]
         index = Page(read(PREFIX + "index.html"))
         need(index.canonicals == [ORIGIN + PREFIX], "INDEX_CANONICAL")
-        need(all(p in index.links for p in paths[1:]), "INDEX_LINKS")
+        need({p for p in index.links if p.startswith(PREFIX) and p != PREFIX} == set(paths[1:]), "INDEX_LINKS")
         index_bytes = read(PREFIX + "index.html")
         covered(PREFIX + "index.html", index_bytes)
         covered(PREFIX, index_bytes, PREFIX + "index.html")
