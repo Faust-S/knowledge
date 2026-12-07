@@ -1,0 +1,7 @@
+{
+  "schema": "IWXA_CI_ONCE_REQUEST/1",
+  "purpose": "Native Firefox WebGPU hardware availability and actual compute preflight for D07 0.4.2; no model download, no private checkout, no emulation, no product acceptance",
+  "site": "26e425e4a5a7ee5d7d37158fe567eab1cd58d832",
+  "scope": "hardware-preflight",
+  "publish": false
+}
