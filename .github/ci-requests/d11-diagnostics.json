@@ -1,0 +1,12 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "4a69adfa2d09479470cf0d285641eaa8f53123b0",
+  "site": "4bab5ac87071db4db1f9ab02c250f7bba543a17d",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_27_GUIDES_VERIFY_30_DAILY_31_32",
+  "scriptBlob": "1e2a04bd063c26aedf919b867ade5d25bc66c272",
+  "reason": "Qualify original guide 30 CSV route with temporary focused capture validation, test independent daily period and local supply fixtures 31-32; no image delivery or publication."
+}
