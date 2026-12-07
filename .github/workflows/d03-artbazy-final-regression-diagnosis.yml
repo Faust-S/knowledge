@@ -1,0 +1,113 @@
+name: D03 ArtBazy bounded final regression with private diagnostic locators
+on:
+  push:
+    branches:
+      - 'ci/once/d03-artbazy-final-regression-diagnosis/058a176b1a0622b5647e77c45df58c19d8a72c4e'
+    paths:
+      - '.github/ci-requests/d03-artbazy-final-regression-diagnosis.json'
+permissions:
+  contents: read
+jobs:
+  regression:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      SITE_PIN: 058a176b1a0622b5647e77c45df58c19d8a72c4e
+      SITE_TREE: 4ed3b318858b69293a275e2fe6c3968e6e065c4c
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-control
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Verify the exact one-time request
+        working-directory: ci-control
+        env:
+          BEFORE: ${{ github.event.before }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$BEFORE"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d03-artbazy-final-regression-diagnosis.json')"
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const q=JSON.parse(readFileSync('.github/ci-requests/d03-artbazy-final-regression-diagnosis.json','utf8')),e=process.env;
+          if(q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.profile!=='artbazy-final-regression-only'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-final-regression-diagnosis/058a176b1a0622b5647e77c45df58c19d8a72c4e')process.exit(1);
+          console.log('ONE_TIME_REQUEST=PASS');
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: 058a176b1a0622b5647e77c45df58c19d8a72c4e
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.10'
+      - name: Execute original cumulative tests and report only counts and opaque failure locators
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          export LC_ALL=C.UTF-8
+          stage="$RUNNER_TEMP/d03-final-regression"
+          mkdir -p "$stage"
+          test "$(git rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git rev-parse HEAD^{tree})" = "$SITE_TREE"
+          echo EXACT_SOURCE_PINS=PASS
+          if bun install --frozen-lockfile --ignore-scripts >"$stage/install.log" 2>&1; then echo SITE_DEPENDENCIES=PASS; else echo SITE_DEPENDENCIES=FAIL; exit 1; fi
+          # No raw source, title, test output, stack, argument, or path may leave this runner.
+          cat >"$stage/diagnose.mjs" <<'JS'
+          import {createHash} from 'node:crypto';
+          import {readFileSync} from 'node:fs';
+          import {basename} from 'node:path';
+          const [group,log,...files]=process.argv.slice(2);
+          if(!['CABINET','PACKAGING','PRERENDER'].includes(group))process.exit(2);
+          const s=readFileSync(log,'utf8');
+          for(const line of s.split('\n'))if(/^# (tests|pass|fail|cancelled|skipped|todo) \d+$/.test(line))console.log(line);
+          const allowed=new Map(files.map((p,i)=>[basename(p),i+1]));
+          let count=0;
+          for(const m of s.matchAll(/^not ok (\d+) - ([^\n]*)\n([\s\S]*?)(?=^(?:ok |not ok |# tests |# suites )|$(?![\s\S]))/gm)){
+            const body=m[3];
+            const stackLines=body.split('\n').filter(l=>/^\s+(?:location:|at |(?:file:\/\/\/|\/home\/runner\/))/.test(l));
+            const hits=stackLines.flatMap(l=>[...l.matchAll(/(?:^|\/)([A-Za-z0-9_-]+\.test\.mjs):(\d+)(?::(\d+))?/g)]).filter(x=>allowed.has(x[1]));
+            const testLocation=hits[0],assertion=hits.at(-1);
+            const kind=(body.match(/^\s+failureType:\s*'([A-Za-z0-9_]+)'$/m)||[])[1]||'unknown';
+            const title=createHash('sha256').update(m[2].trim()).digest('hex').slice(0,16);
+            console.log('FAILED_CASE group='+group+' number='+m[1]+' title_hash='+title+' file_index='+(testLocation?allowed.get(testLocation[1]):0)+' test_line='+(testLocation?Number(testLocation[2]):0)+' assertion_line='+(assertion&&assertion[1]===testLocation?.[1]?Number(assertion[2]):0)+' kind='+kind);
+            count++;
+          }
+          console.log('DIAGNOSED_FAILURES='+count);
+          JS
+          failed=0
+          for group in CABINET PACKAGING PRERENDER; do
+            case "$group" in
+              CABINET) tests=(runtime/artbazy-module/*.test.mjs);;
+              PACKAGING) tests=(scripts/artbazy-t3-packaging.test.mjs scripts/artbazy-hosting-proofs.test.mjs scripts/artbazy-original-assistant.test.mjs scripts/build-artbazy-release.test.mjs scripts/artbazy-release-revision.test.mjs scripts/release-artbazy-local.test.mjs scripts/artbazy-kernel-preflight.test.mjs scripts/artbazy-shared-site-shell.test.mjs scripts/artbazy-workspace-chrome.test.mjs scripts/artbazy-consulting-catalog.test.mjs);;
+              PRERENDER) tests=(scripts/capture-static-document.test.mjs scripts/prerender-retry.test.mjs scripts/prerender-schedule.test.mjs);;
+            esac
+            echo "REGRESSION_FILE_COUNT=${#tests[@]}"
+            status=0
+            node --test --test-reporter=tap "${tests[@]}" >"$stage/$group.log" 2>&1 || status=$?
+            if test "$status" -eq 0; then echo "${group}_REGRESSION=PASS"; else echo "${group}_REGRESSION=FAIL"; failed=1; fi
+            node "$stage/diagnose.mjs" "$group" "$stage/$group.log" "${tests[@]}"
+          done
+          echo FULL_PRERENDER=NOT_RUN
+          echo BROWSER=NOT_RUN
+          echo DEPLOYMENT=NOT_RUN
+          exit "$failed"
+      - name: Remove private source and diagnostic logs
+        if: always()
+        shell: bash
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$RUNNER_TEMP/d03-final-regression"
