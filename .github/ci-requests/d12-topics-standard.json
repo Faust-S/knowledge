@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-topics-standard",
+  "prepared_sha": "3d60fe93114449d52bdd0485c297b507b2cf86b6",
+  "inputs": {
+    "site_sha": "2bc895db4f223a9372fdece9111bf93349a80562",
+    "profile": "four-groups-15-topics-standard"
+  },
+  "reason": "Run exact qualification after correcting obsolete I23 category-count assertion; prior attempt stopped before build."
+}
