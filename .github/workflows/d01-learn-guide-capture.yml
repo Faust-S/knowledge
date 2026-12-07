@@ -1,4 +1,4 @@
-name: D01 Learn native Firefox guide fragments
+name: D01 Learn second native Firefox guide fragments
 on:
   push:
     branches:
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      D01_CAPTURE_REVISION: 5e875196a7d5536904bbcceb630fdf32b91fdcd3
-      D01_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAr8n89/f6UAC/A1Pi07mVOF6OYdyxg2VSsvCG9wQPlpIFAmMeWfGdSRjyeIiQoeNW4uX8HxolIQFk0SqVjKWwWLjWY/g9DfDn9eK4FJVa5TLNm+pJn2fCYNrkXfALTJK3wLCC/w0gAnZ2j1UQZ9DFEocdZkq7fXBSiFppmU23m9TYf0WNJXmiszQsHq/psup6AqN+0P9SvwBLVEh1IQJVuPfNhft62277BO6Ypsk1irUdorUXFceMNWm3jlo4c+vj4ZTOlPdnu4AujaB39YpjZBQuN7rFBYyK/CrXoHeKxVEoPtOMNDiGaf+lVAlFcJF3vWot5VOgBTCrh8nNk3kRsyhvStvvqHEZ0R3zQX4X2tLwhFjSZicbK9MSoHcPtW6q3HkRMoMO+I5ybgs1kYtqLTglB5UuWE0ahXXEdFKDq3RV0XEiMdjjXlWeYqsE8v/M1PFe/uIWvZ+JuikAxNoXT79E/3A5gqm9Ca4Ljbdq0Fl8zEEQYmUZmVt/5rtOlHp5AgMBAAE=
+      D01_CAPTURE_REVISION: 1629211f41d06e8b0e3d1059ff20c8064a73f917
+      D01_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAqqLssku1OEVbYlZl3LPkVMrDZBnTBI1JHFh8ktZ3I28NU5PrsROmGKufk8YAvUelCIR1ScgJTTZKs5KEaijxA3QxWnYcBko9t6jV8DY1s3kSpwlo+qDNPUVS5tXkx7cNZFsu1WNUT7phkVTeRftzd2VfWchzYKiUMFV6kUGlf8KjEdy53GD4BXcoU89zmK8pR+QswghkwANLYje/JAOxLb0ly6vK+oKI5Gg7Ow3qFsPtgJRsG7jQD4ytf1kcVP0QRqpTXzPJCRveokMt4Dd6PDZFLNRSH9FyXVRylJd1hgMvLaT2lyMy4c5gy4/NJomuaKbkwPM3qq6tFfMgIlbeSMlb3+vKFbNqU+jkjxJvKcriP2MBqB7DdbitcJyKsh8VrmiteFgN8pZIniTy3253zbRswbCCtn/0KdcWOeFjj7oYvL1D1u9wdWos5zCNmwgJJya1q2SsKQVdwJFOFgQSl3tVLn7EJH7hMzGHi2lkz5eHHst29XbcBCRB/zMgEQMRAgMBAAE=
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -26,11 +26,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-042 --revision site=5e875196a7d5536904bbcceb630fdf32b91fdcd3 --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-042 --revision site=1629211f41d06e8b0e3d1059ff20c8064a73f917 --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: 5e875196a7d5536904bbcceb630fdf32b91fdcd3
+          ref: 1629211f41d06e8b0e3d1059ff20c8064a73f917
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -133,7 +133,7 @@ jobs:
           export D01_CAPTURE_PLAN="$RUNNER_TEMP/d01-plan.json" D01_CAPTURE_OUTPUT="$RUNNER_TEMP/d01-crops"
           rc=0
           "$RUNNER_TEMP/d01-venv/bin/python" scripts/capture-guide-fragments-firefox.py >"$RUNNER_TEMP/d01-browser.log" 2>&1 || rc=$?
-          grep -E '^D01_(CAPTURE_BROWSER=Firefox|CAPTURE_STAGE=[a-z-]+|CAPTURE_GROUP_BLOCKED=[a-z-]+:[A-Za-z0-9_]+|GUIDE_CROP=[0-9]{3}/[a-z0-9-]+\.webp:[0-9]+x[0-9]+|GUIDE_MISSING=[0-9]{3}/[a-z0-9-]+\.webp:[A-Z_a-z0-9]+|GUIDE_CAPTURED=[0-9]+|GUIDE_ATTEMPTED=[0-9]+)$' "$RUNNER_TEMP/d01-browser.log" || true
+          grep -E '^D01_(CAPTURE_BROWSER=Firefox|CAPTURE_STAGE=[a-z-]+|CAPTURE_GROUP_BLOCKED=[a-z-]+:[A-Za-z0-9_]+|CAPTURE_DIAGNOSTIC=[a-z-]+:[A-Za-z0-9_]+:[0-9]+|GUIDE_CROP=[0-9]{3}/[a-z0-9-]+\.webp:[0-9]+x[0-9]+|GUIDE_MISSING=[0-9]{3}/[a-z0-9-]+\.webp:[A-Z_a-z0-9]+|GUIDE_CAPTURED=[0-9]+|GUIDE_ATTEMPTED=[0-9]+)$' "$RUNNER_TEMP/d01-browser.log" || true
           test -s "$D01_CAPTURE_OUTPUT/manifest.json" && test "$rc" -eq 0 || { echo D01_CAPTURE=FAIL; exit 1; }
       - name: Verify actual WebP bytes and guide integration
         id: verify
@@ -197,10 +197,28 @@ jobs:
         if: steps.verify.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: d01-learn-5e875196-first-guide-fragments-encrypted
+          name: d01-learn-1629211-second-guide-fragments-encrypted
           path: ${{ runner.temp }}/d01-return-encrypted/
           if-no-files-found: error
           retention-days: 1
+      - name: Return only encrypted fragment bytes for private Git transfer
+        if: steps.verify.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64,hashlib,json,os,pathlib
+          d=pathlib.Path(os.environ["RUNNER_TEMP"])/"d01-return-encrypted"
+          h=json.loads((d/"header.json").read_text())
+          assert h["site"]==os.environ["D01_CAPTURE_REVISION"] and h["run"]==os.environ["GITHUB_RUN_ID"]
+          for name in ["header.json","tag.bin","payload.bin"]:
+              data=(d/name).read_bytes()
+              print("D01_BRIDGE_HASH="+name+":"+hashlib.sha256(data).hexdigest())
+              chunks=[data[i:i+3072] for i in range(0,len(data),3072)]
+              for i,chunk in enumerate(chunks):
+                  print("D01_BRIDGE_CHUNK="+name+":"+str(i)+":"+base64.b64encode(chunk).decode("ascii"))
+              print("D01_BRIDGE_COUNT="+name+":"+str(len(chunks)))
+          PY
       - name: Clean private source and temporary outputs
         if: always()
         shell: bash
