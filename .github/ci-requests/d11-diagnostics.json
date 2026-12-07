@@ -1,0 +1,14 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "d172ea7f2a96ecf6648c0d502dd4bccb62105f9a",
+  "site": "578315c61db696254ea46d7a7001b51b0c7e08d4",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_27_GUIDES_DEFER_ERROR_ROUTE_CAPTURE_28",
+  "destination": "work/2026-12-07-d11-guides-capture-28-578315c6",
+  "scriptBlob": "03bda44a81901dd1be111b0dd5a0a21c7bbc5a9c",
+  "deliveryBlob": "ea2ca8e4b3b29eb094d84873bd3a42cbe7b35478",
+  "reason": "Qualify 27 integrated guides and 451 actual images with unchanged loading budgets and deferred 404 interface; test and capture only independent technical specification route 28; no deployment."
+}
