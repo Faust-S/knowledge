@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "64b1f2d5b6ee8f1de3efd441c0af2bd5c47f3d2b",
+  "profile": "internal-diag32-method",
+  "revisions": {
+    "subject": "8ae5b7f9743376dc419fb1178eef7d48a4a7c828",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  }
+}
