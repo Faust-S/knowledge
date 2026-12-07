@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-guide-release-qualification",
+  "prepared_sha": "0f4162ee178ce35d2e5e783c66f44e9886697189",
+  "profile": "exact-68-guides-distribution",
+  "revisions": {
+    "site": "a49423d0dd67e188c4cdfa1eb2ae6be7f58d12c4",
+    "core": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "kernel_support": "49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7"
+  }
+}
