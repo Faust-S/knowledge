@@ -1,0 +1,53 @@
+name: D01 Learn guide WebP delivery qualification
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'ci/once/d01-learn-guide-assets/**'
+    paths:
+      - '.github/ci-requests/d01-learn-guide-assets.json'
+permissions:
+  contents: read
+jobs:
+  guide-assets:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact one-shot request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-assets --profile learn-guide-assets-042 --revision site=fd28a15ccf536fbdca4931ebfa69b59946c9abf3
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/learn.iwxa.ru
+          ref: fd28a15ccf536fbdca4931ebfa69b59946c9abf3
+          path: private/site
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Addressed guide import and HTTP preview qualification
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = fd28a15ccf536fbdca4931ebfa69b59946c9abf3
+          node --test --test-reporter=tap scripts/guide-illustrations.test.mjs scripts/test-preview-origin.mjs >"$RUNNER_TEMP/d01-guide-assets.log" 2>&1 || {
+            grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-guide-assets.log" | cut -c1-120 | head -30 || true
+            exit 1
+          }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-guide-assets.log"
+          node scripts/guide-illustrations.mjs check
+          node --input-type=module -e 'import assert from "node:assert/strict";import {readFileSync} from "node:fs";import {t3HostingRules} from "./scripts/learn-t3-hosting.mjs";const source=readFileSync(".htaccess","utf8");const staged=t3HostingRules(".htaccess",source);assert.equal(staged.split("AddType image/webp .webp").length,2);console.log("D01_GUIDE_HOSTING_WEBP=PASS");'
+      - name: Remove private checkouts and transient outputs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/private"
+          rm -f "$RUNNER_TEMP/d01-guide-assets.log"
