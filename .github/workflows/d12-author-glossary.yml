@@ -56,7 +56,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"})
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-author-glossary")
           require(r["prepared_sha"]==prepared)
-          require(r["inputs"]=={"site_sha":"19f74d90dee40b8b1a5331e14873363a026a77e0","profile":"author-glossary"})
+          require(r["inputs"]=={"site_sha":"59af76865d20c9ee9265757852da8d2019e56941","profile":"author-glossary"})
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300)
           print("CI_REQUEST=PASS")
           PY
@@ -64,7 +64,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: 19f74d90dee40b8b1a5331e14873363a026a77e0
+          ref: 59af76865d20c9ee9265757852da8d2019e56941
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -76,7 +76,7 @@ jobs:
           bun-version: latest
       - name: Verify identity and install
         run: |
-          test "$(git rev-parse HEAD)" = '19f74d90dee40b8b1a5331e14873363a026a77e0'
+          test "$(git rev-parse HEAD)" = '59af76865d20c9ee9265757852da8d2019e56941'
           test -z "$(git status --porcelain)"
           bun install --frozen-lockfile > "$RUNNER_TEMP/glossary-install.log" 2>&1 || { echo INSTALL=FAIL; exit 1; }
           echo INSTALL=PASS
@@ -102,7 +102,7 @@ jobs:
           echo BUILD=PASS
       - name: Qualify only affected glossary terms and map
         env:
-          GLOSSARY_RELATION_SCOPE: '["adaptive-health-system","competence-graph","dynamic-educational-trajectory","educational-analytics-model","educational-schedule-orchestration","eduos-agent-orchestration","eduos-lad","event-based-learning","event-task-competence","life-engine-modes","managed-chaos","practical-checkpoint","science-education-project-cycle","scientific-checkpoint","synchronous-educational-reality","university-5","university-digital-twin"]'
+          GLOSSARY_RELATION_SCOPE: '["autonomous-subject-workspace","budgeted-context-search","composite-semantic-unit","context-admission","context-portability","continuous-activity","evidence-based-task-discovery","iwxa-format","managed-agent-execution","network-continuation-t4","process-semantics-t1","reproducible-domain-development","working-context-package"]'
         run: |
           status=0
           node --import tsx scripts/check-author-glossary-ssr.ts > "$RUNNER_TEMP/glossary-ssr.log" 2>&1 || status=1
