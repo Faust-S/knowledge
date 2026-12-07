@@ -4,13 +4,13 @@ on:
     branches:
       - 'ci/once/d07-user-instructions-exchange/d96177a32efaacc2ed8ff2520a6de250b32b906b'
     paths:
-      - '.github/ci-requests/d07-user-instructions-exchange-d96177a3.json'
+      - '.github/ci-requests/d07-user-instructions-exchange-d96177a3-r2.json'
 permissions:
   contents: read
   actions: read
 concurrency:
   group: d07-production-ux
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   source:
     if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
@@ -33,10 +33,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-user-instructions-exchange-d96177a3.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-user-instructions-exchange-d96177a3-r2.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-user-instructions-exchange-d96177a3.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-user-instructions-exchange-d96177a3-r2.json', encoding='utf-8') as f:
               value = json.load(f)
           assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 32 guides and 180 verified fragments; actual cabinet Exchange labels and selection; complete restore-content fieldset; two independent workspaces, safe concurrent recheck, real archive export/import and invalid archive preservation","site":"d96177a32efaacc2ed8ff2520a6de250b32b906b","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"97b20d496e8e4a964f315efbd5dd57a09e594ea1","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false,"capture":"encrypted-element-screenshots-only"}')
           print('D07_EXPLICIT_REQUEST=PASS')
@@ -1451,7 +1451,7 @@ jobs:
           const root=process.env.RUNNER_TEMP,hash=b=>createHash('sha256').update(b).digest('hex');
           const plain=readFileSync(join(root,'d07-guide-captures.zip'));
           const spki=Buffer.from(process.env.D07_CAPTURE_RECIPIENT,'base64');
-          assert.equal(hash(spki),'ba8e789aa1ecf0f862ec45763d98856b9e2f7a229c63dfdb228762e561dcfe1d');
+          assert.equal(hash(spki),'1c5190e6f7d23f26f784c7ffc19e229e4da9c16a4480581aa8b667ddc61bf197');
           const key=randomBytes(32),nonce=randomBytes(12);
           const wrapped=publicEncrypt({key:createPublicKey({key:spki,format:'der',type:'spki'}),padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key);
           const header=Buffer.from(JSON.stringify({format:'IWXA-D07-GUIDE-FRAGMENTS/1',site:process.env.D07_CAPTURE_SITE,run:process.env.GITHUB_RUN_ID,archiveBytes:plain.length,archiveSha256:hash(plain),recipientKeySha256:hash(spki),algorithm:'AES-256-GCM',keyWrap:'RSA-OAEP-SHA256',nonce:nonce.toString('base64'),wrappedKey:wrapped.toString('base64')})+'\n');
