@@ -1,10 +1,10 @@
-name: D07 normal offline reload and cold persisted order
+name: D07 exact candidate packaging and narrow cabinet user journey
 on:
   push:
     branches:
-      - 'ci/once/d07-offline-normal-reload/26e425e4a5a7ee5d7d37158fe567eab1cd58d832'
+      - 'ci/once/d07-qualified-candidate-mobile/26e425e4a5a7ee5d7d37158fe567eab1cd58d832'
     paths:
-      - '.github/ci-requests/d07-offline-normal-reload-26e425e4.json'
+      - '.github/ci-requests/d07-qualified-candidate-mobile-26e425e4.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-offline-normal-reload-26e425e4.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-qualified-candidate-mobile-26e425e4.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-offline-normal-reload-26e425e4.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-qualified-candidate-mobile-26e425e4.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 exact guide hard-refresh clarification; native header entry; real offline edit save, ordinary reload with new document and active original worker, independent new tab and cold Firefox process restart; no forced WebDriver refresh","site":"26e425e4a5a7ee5d7d37158fe567eab1cd58d832","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"61d08ed83f60a206b9dda9138a59d52cdd8dc22c","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"focused-practical-qualification","publish":false,"capture":"none; private native browser checks and safe counters only"}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 exact qualified candidate 26e425e4; actual narrow desktop Firefox order input and save, 375 CSS px same-origin cabinet layout; encrypted byte-verified hosting candidate and existing independent acceptance plan for owner testing","site":"26e425e4a5a7ee5d7d37158fe567eab1cd58d832","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"61d08ed83f60a206b9dda9138a59d52cdd8dc22c","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"focused-practical-qualification","publish":false,"capture":"encrypted hosting candidate and acceptance plan only; no private sources or plaintext artifacts","recipientKeySha256":"10301e8f70e5a87f73d1fc831d5d21922ae5402564c56e9430c4dc43137b7a72"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -312,9 +312,19 @@ jobs:
           console.log('D07_INSTRUCTIONS_OFFLINE_ROUTES='+routes.length+'/'+routes.length);
           JS
           grep -E '^D07_INSTRUCTIONS_[A-Z_]+=(PASS|[0-9]+(/[0-9]+)?)$' "$RUNNER_TEMP/d07-instructions-html.log"
-      - name: Qualify offline saved order after normal reload and cold Firefox restart
+      - name: Bind exact candidate to final HTTP and acceptance plan
+        id: acceptanceplan
+        if: ${{ always() && steps.t3build.outcome == 'success' }}
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --import tsx scripts/d07-t3-acceptance-case-plan.mjs --check dist > "$RUNNER_TEMP/d07-final-plan.log" 2>&1
+          grep -E '^D07_ACCEPTANCE_PLAN=PASS \{' "$RUNNER_TEMP/d07-final-plan.log"
+          node --import tsx scripts/d07-t3-acceptance-case-plan.mjs --json dist > "$RUNNER_TEMP/d07-owner-plan.json" 2> "$RUNNER_TEMP/d07-owner-plan-error.log"
+      - name: Qualify actual narrow Firefox cabinet input and layout
         id: practical
-        timeout-minutes: 45
+        timeout-minutes: 15
         if: ${{ always() && steps.t3build.outcome == 'success' && steps.httpaudit.outcome == 'success' && steps.instructionshtml.outcome == 'success' && steps.guide_delta.outcome == 'success' }}
         working-directory: private/site
         shell: bash
@@ -468,300 +478,202 @@ jobs:
               return wait(lambda:script("return document.getElementById('iwxa-t3-assistant')?.shadowRoot?.querySelector(arguments[0])??null;",[selector]))[key]
           def assistant_state():
               return script("const r=document.getElementById('iwxa-t3-assistant')?.shadowRoot;return r?{status:r.getElementById('status')?.textContent,model:r.getElementById('model-progress')?.textContent,drawer:!r.getElementById('drawer')?.hidden}:null;",[])
-          def install_state():
-              # Read browser UI and platform state without mutating the
-              # production worker, granting permissions, or exposing texts.
-              return call("POST","/execute/async",{"script":"""const done=arguments[arguments.length-1];(async()=>{
-                  const p=document.getElementById('iwxa-t3-install-panel'),b=document.getElementById('iwxa-t3-install-offline'),s=p?.querySelector(':scope > p[role=status][aria-live=polite]')?.textContent||'';
-                  const progress=s.match(/([0-9]+)\\s*\\/\\s*([0-9]+)\\s*файлов/);
-                  const label=s.includes('Не удалось установить')?'install-failed':s.includes('Не удалось проверить')?'status-failed':s.includes('неполная')?'incomplete':s.includes('Примените её в этом окне')?'reload-required':s.includes('Автономная версия установлена')?'installed':progress?'downloading':s.includes('Проверяем установку')?'checking':s.includes('Установите автономную версию')?'not-installed':'other';
-                  const answer={panel:!!p,buttonHidden:!!b?.hidden,buttonDisabled:!!b?.disabled,controller:!!navigator.serviceWorker?.controller,autonomous:document.documentElement.hasAttribute('data-iwxa-t3-autonomous'),ui:label,done:progress?Number(progress[1]):0,total:progress?Number(progress[2]):0};
-                  try{const reg=await navigator.serviceWorker.getRegistration('/');answer.active=reg?.active?.state||null;answer.installing=reg?.installing?.state||null;answer.waiting=reg?.waiting?.state||null;answer.ownWorker=!!reg?.active&&reg.active.scriptURL===new URL('/t3-sw.js',location.origin).href}catch{answer.registrationError=true}
-                  try{const names=await caches.keys(),snapshots=names.filter(n=>n.startsWith('iwxa-t3-domain-snapshot:'));answer.snapshotCount=snapshots.length;answer.modeCache=names.includes('iwxa-t3-domain-mode-v1');answer.snapshotEntries=0;answer.completedSnapshots=0;for(const name of snapshots){const c=await caches.open(name);answer.snapshotEntries+=(await c.keys()).length;if(await c.match('/_iwxa/t3-domain-snapshot'))answer.completedSnapshots++}if(answer.modeCache){const c=await caches.open('iwxa-t3-domain-mode-v1');answer.enabledMarker=!!(await c.match('/_iwxa/t3-domain-mode-enabled'))}}catch{answer.cacheError=true}
-                  try{const st=await navigator.storage.estimate();answer.usage=Number(st.usage)||0;answer.quota=Number(st.quota)||0}catch{answer.estimateError=true}
-                  try{answer.persistence=(await navigator.permissions.query({name:'persistent-storage'})).state;answer.persisted=await navigator.storage.persisted()}catch{answer.persistence='unknown'}
-                  done(answer);
-              })().catch(()=>done({probeError:true}));""","args":[]})
-          def wait_install(total):
-              until=time.monotonic()+1850
-              last=None
-              last_change=time.monotonic()
-              last_print=0
-              while time.monotonic()<until:
-                  try: state=install_state()
-                  except (urllib.error.HTTPError,urllib.error.URLError,KeyError):
-                      time.sleep(2);continue
-                  signature=tuple(state.get(k) for k in ("ui","done","controller","active","installing","snapshotCount","snapshotEntries","completedSnapshots","enabledMarker","autonomous","buttonDisabled","persisted"))
-                  now=time.monotonic()
-                  if signature!=last or now-last_print>=30:
-                      print("D07_OFFLINE_INSTALL_STATE="+json.dumps(state,separators=(",",":")),flush=True)
-                      last_print=now
-                  if signature!=last:
-                      last=signature;last_change=now
-                  if state.get("ui") in ("install-failed","status-failed","incomplete"):
-                      raise RuntimeError("D07_INSTALL_UI_REPORTED_FAILURE")
-                  if state.get("autonomous") and state.get("controller") and state.get("ownWorker") and state.get("buttonHidden") and state.get("ui")=="installed":
-                      assert state.get("completedSnapshots",0)>=1 and state.get("enabledMarker") is True
-                      return state
-                  # Follow the original explicit 'apply changes' operation
-                  # only when the installer itself says the window is stale.
-                  if state.get("ui")=="reload-required":
-                      click_ready(find("#iwxa-t3-apply-window-change"))
-                  if now-last_change>=180: raise RuntimeError("D07_INSTALL_NO_OBSERVED_PROGRESS")
-                  time.sleep(3)
-              raise RuntimeError("D07_INSTALL_ORIGINAL_DEADLINE_EXCEEDED")
-          def verify_offline_response(path,manifest):
-              # A unique, never previously requested URL with no-store
-              # cannot be satisfied by ordinary HTTP cache. The server
-              # is already down; compare real bytes with the manifest.
-              item=next(x for x in manifest["files"] if x["path"]==path)
-              result=call("POST","/execute/async",{"script":"const done=arguments[arguments.length-1];(async()=>{const r=await fetch(arguments[0]+'?d07-qa='+crypto.randomUUID(),{cache:'no-store'}),b=await r.arrayBuffer(),d=await crypto.subtle.digest('SHA-256',b);done({ok:r.ok,bytes:b.byteLength,sha:[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join(''),controlled:!!navigator.serviceWorker.controller})})().catch(()=>done({ok:false}));","args":[path]})
-              assert result["ok"] and result["controlled"] and result["bytes"]==item["bytes"] and result["sha"]==item["sha256"]
-          def fail(exc):
-              failures.append(phase)
-              print("D07_PRACTICAL_FAILED_PHASE="+phase)
-              print("D07_PRACTICAL_FAILURE_TYPE="+type(exc).__name__)
-              trace=exc.__traceback__
-              while trace and trace.tb_next: trace=trace.tb_next
-              print("D07_PRACTICAL_FAILURE_LINE="+str(trace.tb_lineno if trace else 0))
-              if isinstance(exc,urllib.error.HTTPError):
-                  print("D07_PRACTICAL_HTTP_STATUS="+str(exc.code),flush=True)
-                  report_navigation_error(exc)
-              if phase.startswith("assistant-") or phase.startswith("cabinet-assistant-"):
-                  try:
-                      observation=script("const r=document.getElementById('iwxa-t3-assistant')?.shadowRoot;if(!r)return {mounted:false};const f=r.getElementById('form-choice'),g=r.getElementById('field-group'),a=r.getElementById('apply');return {mounted:true,drawer:!r.getElementById('drawer').hidden,formTools:!r.getElementById('form-tools').hidden,formCount:f.options.length,formSelected:!!f.value,groupCount:g.options.length,groupSelected:g.value!=='',applyVisible:!a.hidden,applyEnabled:!a.disabled,review:!r.getElementById('context-review').hidden};",[])
-                      print("D07_ASSISTANT_SAFE_STATE="+json.dumps(observation,separators=(",",":")),flush=True)
-                  except Exception as probe: print("D07_ASSISTANT_SAFE_PROBE="+type(probe).__name__,flush=True)
-              if phase.startswith("offline-"):
-                  try: print("D07_OFFLINE_SAFE_STATE="+json.dumps(install_state(),separators=(",",":")),flush=True)
-                  except Exception as probe: print("D07_OFFLINE_SAFE_PROBE="+type(probe).__name__,flush=True)
-          def worker_status():
-              return call("POST","/execute/async",{"script":"const done=arguments[arguments.length-1],sw=navigator.serviceWorker.controller;if(!sw){done(null);return;}const ch=new MessageChannel();const timer=setTimeout(()=>done(null),15000);ch.port1.onmessage=e=>{clearTimeout(timer);ch.port1.close();done(e.data)};sw.postMessage({type:'T3_STATUS'},[ch.port2]);","args":[]})
-          def install_with_decision(allow):
-              go("/instrukcii/")
-              wait(lambda:script("return !!document.getElementById('iwxa-t3-install-launcher')",[]),90)
-              assert not script("return document.documentElement.hasAttribute('data-iwxa-t3-autonomous');",[])
-              assert not script("return !!navigator.serviceWorker.controller;",[])
-              click_ready(find("#iwxa-t3-install-launcher"))
-              install=find("#iwxa-t3-install-offline")
-              ready(install)
-              with opener.open(origin+"/t3-offline-manifest.json",timeout=10) as response:
-                  manifest=json.load(response)
-              count=len(manifest["files"])
-              assert count==2781 and manifest["complete_static_tree"] is True
-              print("D07_OFFLINE_NATIVE_STORAGE_DECISION="+("allow" if allow else "deny"),flush=True)
-              click(install)
-              prompt_text=wait(lambda:call("GET","/alert/text"),60)
-              assert "Установить автономную версию сайта?" in prompt_text and str(count) in prompt_text and "Модель помощника не скачивается" in prompt_text
-              call("POST","/alert/accept",{})
-              print("D07_OFFLINE_USER_CONSENT=PASS",flush=True)
-              call("POST","/timeouts",{"script":30000})
-              installed=wait_install(count)
-              assert installed.get("persisted") is allow, "D07_NATIVE_STORAGE_DECISION_NOT_OBSERVED"
-              status=worker_status()
-              assert status and status["type"]=="STATUS" and status["active"] and status["complete"] and status["version"]==manifest["version"]
-              assert installed.get("snapshotEntries")==count+1
-              print("D07_OFFLINE_ORIGINAL_WORKER_COMPLETE=PASS",flush=True)
-              print("D07_OFFLINE_MANIFEST_FILES="+str(count),flush=True)
-              return manifest
-          def navigation_state():
-              return script("const u=location.href,local=location.origin===arguments[0];return {kind:local?'same-origin':u.startsWith('about:neterror')?'neterror':u.startsWith('about:')?'browser-page':'other',workspace:local&&location.pathname==='/workspace/',hashDomain:local&&location.hash==='#/domain',hostHeader:!!document.getElementById('d07-site-header'),controller:!!navigator.serviceWorker?.controller,inventory:!!document.querySelector('[data-testid=d07-order-inventory-state]'),ready:document.readyState==='complete'};",[origin])
-          def report_navigation_error(exc):
-              if not isinstance(exc,urllib.error.HTTPError):return
-              try:
-                  value=json.loads(exc.read().decode("utf-8"))["value"]
-                  error=value.get("error","")
-                  category=error if error in ("unknown error","timeout","no such window","invalid session id","unexpected alert open","element click intercepted","invalid argument","unsupported operation") else "other"
-                  message=value.get("message","")
-                  candidates=["connectionFailure","netOffline","netInterrupt","netReset","dnsNotFound","blockedByPolicy","corruptedContentError","contentEncodingError","malformedURI","unknownProtocolFound","securityError"]
-                  reason=next((x for x in candidates if ("e="+x in message or x in message)),"unclassified")
-                  print("D07_NAVIGATION_DRIVER_ERROR="+json.dumps({"category":category,"reason":reason,"status":exc.code},separators=(",",":")),flush=True)
-              except Exception: print("D07_NAVIGATION_DRIVER_ERROR=UNCLASSIFIED",flush=True)
-          def cache_probe(path,manifest):
-              item=next(x for x in manifest["files"] if x["path"]==path)
-              data=call("POST","/execute/async",{"script":"""const done=arguments[arguments.length-1],path=arguments[0],name='iwxa-t3-domain-snapshot:'+arguments[1];(async()=>{const out={controller:!!navigator.serviceWorker.controller,cache:false,fetch:false};const sha=async r=>{if(!r)return null;const b=await r.arrayBuffer(),d=await crypto.subtle.digest('SHA-256',b);return {ok:r.ok,bytes:b.byteLength,sha:[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join(''),redirected:r.redirected,mime:(r.headers.get('content-type')||'').split(';')[0]}};if(await caches.has(name)){const cache=await caches.open(name);out.cached=await sha(await cache.match(new URL(path,location.origin).href));out.cache=!!out.cached}try{out.fetched=await sha(await fetch(path+'?d07-probe='+crypto.randomUUID(),{cache:'no-store'}));out.fetch=!!out.fetched}catch{}done(out)})().catch(()=>done({probeError:true}));""","args":[path,manifest["version"]]})
-              def matches(x):
-                  return bool(x and x.get("ok") and x.get("bytes")==item["bytes"] and x.get("sha")==item["sha256"])
-              c=matches(data.get("cached"));f=matches(data.get("fetched"))
-              print("D07_OFFLINE_CABINET_RESOURCE="+json.dumps({"route":path,"cachedBytesMatch":c,"servedBytesMatch":f,"controller":bool(data.get("controller")),"cachedMime":(data.get("cached") or {}).get("mime"),"servedMime":(data.get("fetched") or {}).get("mime"),"redirected":bool((data.get("fetched") or {}).get("redirected"))},separators=(",",":")),flush=True)
-              if not (c and f and data.get("controller")):failures.append("offline-resource:"+path)
-          def wait_cabinet():
-              wait(lambda:script("return location.origin===arguments[0]&&location.pathname==='/workspace/'&&!!navigator.serviceWorker.controller&&!!document.getElementById('d07-site-header');",[origin]),45)
-              wait(lambda:script("const s=document.querySelector('[data-testid=d07-order-inventory-state]'),c=document.querySelector('[data-testid=d07-inventory-count]');return !!s&&s.dataset.state==='ready'&&!!c&&c.textContent.trim()==='1';",[]),120)
-          def direct_probe(path,label):
-              # Keep the already controlled guide open in its own tab. A
-              # failed WebDriver direct navigation must not erase the
-              # independent real-header navigation witness.
-              previous=call("GET","/window")
-              tab=call("POST","/window/new",{"type":"tab"})["handle"]
-              call("POST","/window",{"handle":tab})
-              ok=False
-              try:
-                  go(path)
-                  wait_cabinet()
-                  ok=True
-              except Exception as exc:
-                  report_navigation_error(exc)
-                  try: print("D07_OFFLINE_DIRECT_STATE="+json.dumps(navigation_state(),separators=(",",":")),flush=True)
-                  except Exception: pass
-                  failures.append(label)
-              finally:
-                  try: call("DELETE","/window")
-                  finally: call("POST","/window",{"handle":previous})
-              print("D07_OFFLINE_"+label+"="+("PASS" if ok else "FAIL"),flush=True)
-              return ok
-          def open_cabinet_from_header():
-              links=script("return [...document.querySelectorAll('header nav a')].filter(a=>a.textContent.trim()==='Мои услуги'&&a.getClientRects().length).map(a=>({path:new URL(a.href).pathname,hash:new URL(a.href).hash,local:new URL(a.href).origin===location.origin}));",[])
-              assert len(links)==1 and links[0]["local"] and links[0]["path"]=="/workspace/" and links[0]["hash"] in ("","#/domain")
-              print("D07_OFFLINE_HEADER_TARGET="+("hash-domain" if links[0]["hash"] else "plain"),flush=True)
-              link=xp("//header//nav//a[normalize-space(.)='Мои услуги']")
-              try:
-                  click_ready(link)
-                  wait_cabinet()
-              except Exception as exc:
-                  report_navigation_error(exc)
-                  try: print("D07_OFFLINE_HEADER_STATE="+json.dumps(navigation_state(),separators=(",",":")),flush=True)
-                  except Exception: pass
-                  raise
-              print("D07_OFFLINE_NATIVE_HEADER_ENTRY=PASS",flush=True)
+          def measure(label,exact=None):
+              result=script("""const w=document.documentElement.clientWidth,sw=document.documentElement.scrollWidth;return {inner:innerWidth,width:w,scroll:sw,overflow:Math.max(0,sw-w),save:!!document.querySelector('[data-testid=d07-save-order]')};""",[])
+              print("D07_NARROW_CABINET_LAYOUT="+json.dumps({"phase":label,**result},separators=(",",":")),flush=True)
+              assert result["inner"]<=520
+              if exact is not None: assert result["inner"]==exact
+              if result["overflow"]>1: failures.append("layout:"+label)
+          def panes(prefix,exact=None):
+              for pane in ("overview","preparation","execution","finance","acceptance","maintenance","documents"):
+                  el=byid("d07-order-tab-"+pane)
+                  click_ready(el)
+                  wait(lambda:script("return arguments[0].getAttribute('aria-pressed')==='true';",[{key:el}]))
+                  measure(prefix+":"+pane,exact)
+          def focus_and_enter(el,content):
+              click_ready(el)
+              assert script("return document.activeElement===arguments[0];",[{key:el}])
+              enter_text(el,content)
           try:
-              phase="offline-allowed-profile"
-              profile=Path(os.environ["RUNNER_TEMP"])/"d07-persistent-browser-profile"
-              first_caps=fresh(profile,True)
-              first_pid=first_caps["moz:processID"]
-              phase="offline-seed-order"
-              title="Уборка квартиры"
-              task="Очистить стены и пол; проверить два подоконника."
+              fresh()
+              phase="seed-real-order"
               setup_workspace()
+              title="Уборка квартиры"
+              task="Убрать строительную пыль после ремонта."
               click_ready(byid("d07-create-in-workspace"))
               enter_text(xp("//label[starts-with(normalize-space(.),'Название заказа')]/input"),title)
               enter_text(byid("d07-task-editor"),task)
               confirm_save()
               leave_order()
-              phase="offline-allowed-install"
-              manifest=install_with_decision(True)
-              print("D07_OFFLINE_STORAGE_ALLOWED=PASS",flush=True)
-              phase="offline-stop-server"
-              os.kill(int(os.environ["D07_PREVIEW_PID"]),signal.SIGTERM)
-              def server_gone():
-                  try:
-                      with opener.open(origin+"/t3-offline-manifest.json",timeout=2): return False
-                  except (urllib.error.URLError,ConnectionError,TimeoutError): return True
-              wait(server_gone,45)
-              assert server_gone()
-              print("D07_OFFLINE_LOOPBACK_SERVER_STOPPED=PASS")
-              phase="offline-new-document"
-              previous=call("GET","/window")
-              tab=call("POST","/window/new",{"type":"tab"})["handle"]
-              call("POST","/window",{"handle":previous})
-              call("DELETE","/window")
-              call("POST","/window",{"handle":tab})
-              # This article was not visited in the fresh profile before the
-              # complete original installer ran. A unique no-store fetch
-              # below independently verifies the response bytes.
-              go("/instrukcii/kak-nayti-uslugu/")
-              wait(lambda:script("return !!navigator.serviceWorker.controller&&document.querySelectorAll('article img').length===5;",[]),90)
-              script("for(const i of document.querySelectorAll('article img'))i.loading='eager';return true;",[])
-              wait(lambda:script("return [...document.querySelectorAll('article img')].every(i=>i.complete&&i.naturalWidth>0);",[]),90)
-              assert server_gone()
-              verify_offline_response("/instrukcii/kak-nayti-uslugu/",manifest)
-              print("D07_OFFLINE_UNVISITED_GUIDE_AND_IMAGES=5/5",flush=True)
-              print("D07_OFFLINE_NO_STORE_RESPONSE_BYTES=PASS",flush=True)
-              phase="offline-cabinet-cache"
-              for route in ("/workspace/","/workspace/index.html","/workspace/workspace.config.json"):
-                  cache_probe(route,manifest)
-              assert server_gone()
-              print("D07_PRIOR_OFFLINE_DIRECT_NAVIGATION_RUN=47873212319",flush=True)
-              phase="offline-cabinet-native-link"
-              open_cabinet_from_header()
-              phase="offline-existing-order"
+              phase="narrow-native-window"
+              call("POST","/window/rect",{"width":500,"height":850})
+              wait(lambda:script("return innerWidth<=520;",[]),30)
+              measure("native-inventory")
               open_order(title)
-              assert value(byid("d07-task-editor"))==task
-              previous_revision=revision()
-              assert previous_revision>0
-              print("D07_OFFLINE_EXISTING_ORDER_READ=PASS",flush=True)
-              phase="offline-edit-save"
-              next_task=task+" Дополнительно проверить дверные ручки."
-              enter_text(byid("d07-task-editor"),next_task)
+              panes("native")
+              click_ready(byid("d07-order-tab-overview"))
+              previous=revision()
+              next_task=task+" Проверить подоконники и ручки дверей."
+              focus_and_enter(byid("d07-task-editor"),next_task)
               confirm_save()
               saved_revision=revision()
-              assert saved_revision>previous_revision and server_gone()
-              print("D07_OFFLINE_ORDER_KERNEL_SAVE=PASS",flush=True)
+              assert saved_revision>previous
               leave_order()
-              phase="offline-normal-reload"
-              # The WebDriver Refresh endpoint invokes Firefox's
-              # LOAD_FLAGS_BYPASS_CACHE, i.e. a forced reload. Use
-              # the browser's ordinary Location.reload(), with no
-              # force flag, and prove that a new document was loaded.
-              before=script("return performance.timeOrigin;",[])
-              assert isinstance(before,(int,float)) and before>0
-              script("setTimeout(()=>location.reload(),150);return true;",[])
-              wait(lambda:script("return performance.timeOrigin!==arguments[0]&&document.readyState==='complete';",[before]),90)
-              timing=script("const n=performance.getEntriesByType('navigation')[0];return {fresh:performance.timeOrigin!==arguments[0],type:n?.type,controller:!!navigator.serviceWorker.controller,local:location.origin===arguments[1],workspace:location.pathname==='/workspace/'};",[before,origin])
-              assert timing=={"fresh":True,"type":"reload","controller":True,"local":True,"workspace":True}
-              wait_cabinet()
-              assert server_gone()
-              verify_offline_response("/workspace/",manifest)
-              print("D07_OFFLINE_ORDINARY_RELOAD_NEW_DOCUMENT=PASS",flush=True)
-              phase="offline-normal-reload-order"
               open_order(title)
               assert value(byid("d07-task-editor"))==next_task and revision()==saved_revision
-              print("D07_OFFLINE_ORDINARY_RELOAD_READBACK=PASS",flush=True)
+              print("D07_NARROW_NATIVE_INPUT_SAVE_READBACK=PASS",flush=True)
               leave_order()
-              phase="offline-fresh-tab-order"
-              previous=call("GET","/window")
-              tab=call("POST","/window/new",{"type":"tab"})["handle"]
-              call("POST","/window",{"handle":tab})
-              go("/workspace/#/domain")
-              wait_cabinet()
-              open_order(title)
-              assert value(byid("d07-task-editor"))==next_task and revision()==saved_revision and server_gone()
-              print("D07_OFFLINE_FRESH_TAB_READBACK=PASS",flush=True)
-              print("D07_OFFLINE_ORDER_READ_WRITE_REOPEN=PASS",flush=True)
-              call("POST","/window",{"handle":previous})
-              call("DELETE","/window")
-              call("POST","/window",{"handle":tab})
-              phase="offline-cold-stop-browser"
-              leave_order()
-              stop_browser()
-              wait(lambda:process_stopped(first_pid),60)
-              assert server_gone()
-              print("D07_OFFLINE_BROWSER_PROCESS_STOPPED=PASS")
-              phase="offline-cold-restart-same-profile"
-              second_caps=fresh(profile,True)
-              assert second_caps["moz:processID"]!=first_pid
-              assert server_gone()
-              go("/instrukcii/kak-polzovatsya-navigatorom/")
-              wait(lambda:script("return !!navigator.serviceWorker.controller&&document.querySelectorAll('article img').length===6;",[]),120)
-              script("for(const i of document.querySelectorAll('article img'))i.loading='eager';return true;",[])
-              wait(lambda:script("return [...document.querySelectorAll('article img')].every(i=>i.complete&&i.naturalWidth>0);",[]),90)
-              call("POST","/timeouts",{"script":30000})
-              cold_status=worker_status()
-              assert cold_status and cold_status["type"]=="STATUS" and cold_status["active"] and cold_status["complete"] and cold_status["version"]==manifest["version"]
-              assert server_gone()
-              verify_offline_response("/instrukcii/kak-polzovatsya-navigatorom/",manifest)
-              print("D07_OFFLINE_COLD_GUIDE_AND_IMAGES=6/6",flush=True)
-              print("D07_OFFLINE_COLD_NO_STORE_RESPONSE_BYTES=PASS",flush=True)
-              phase="offline-cold-cabinet-cache"
-              for route in ("/workspace/","/workspace/index.html","/workspace/workspace.config.json"):
-                  cache_probe(route,manifest)
-              phase="offline-cold-native-link"
-              open_cabinet_from_header()
-              phase="offline-cold-order-readback"
+              phase="375-css-pixel-layout"
+              call("POST","/window/rect",{"width":1440,"height":1000})
+              go("/instrukcii/")
+              script("const f=document.createElement('iframe');f.id='d07-qa-viewport';f.style.cssText='width:375px;height:812px;border:0;position:fixed;left:0;top:0;z-index:2147483647;background:white';f.title='Measured narrow cabinet QA';f.src='/workspace/#/domain';document.body.appendChild(f);return true;",[])
+              frame=find("#d07-qa-viewport")
+              call("POST","/frame",{"id":{key:frame}})
+              wait(lambda:script("return innerWidth===375&&!!document.querySelector('[data-testid=d07-order-inventory-state][data-state=ready]');",[]),120)
+              measure("375-inventory",375)
               open_order(title)
               assert value(byid("d07-task-editor"))==next_task and revision()==saved_revision
-              assert server_gone()
-              print("D07_OFFLINE_COLD_BROWSER_RESTART_READBACK=PASS",flush=True)
-              print("D07_OFFLINE_USER_JOURNEY=PASS",flush=True)
+              panes("375",375)
+              click_ready(byid("d07-order-tab-overview"))
+              print("D07_NARROW_375_SAME_ORIGIN_CABINET_READBACK=PASS",flush=True)
+              call("POST","/frame",{"id":None})
+              print("D07_NARROW_PHYSICAL_MOBILE=NOT_RUN",flush=True)
           except Exception as exc:
-              fail(exc)
+              failures.append(phase)
+              print("D07_NARROW_FAILURE_PHASE="+phase,flush=True)
+              print("D07_NARROW_FAILURE_TYPE="+type(exc).__name__,flush=True)
+              trace=exc.__traceback__
+              while trace and trace.tb_next: trace=trace.tb_next
+              print("D07_NARROW_FAILURE_LINE="+str(trace.tb_lineno if trace else 0),flush=True)
           finally:
               if sid:
                   try: call("DELETE","")
                   except Exception: pass
+          print("D07_NARROW_FAILURES="+str(len(failures)),flush=True)
           if failures: raise SystemExit(1)
-          print("D07_PRACTICAL_OFFLINE_CABINET=PASS")
+          print("D07_NARROW_CABINET=PASS",flush=True)
           PY
+      - name: Verify private hosting ZIP matches the complete qualified dist byte for byte
+        id: hostingzip
+        if: ${{ always() && steps.acceptanceplan.outcome == 'success' && steps.httpaudit.outcome == 'success' && steps.instructionshtml.outcome == 'success' && steps.guide_delta.outcome == 'success' }}
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --import tsx --input-type=module > "$RUNNER_TEMP/d07-archive-inventory.log" 2>&1 <<'JS'
+          import {snapshotReleaseTree,releaseTreeIdentity} from "./scripts/prepare-d07-private-release.mjs";
+          import {writeFileSync} from "node:fs";
+          import {join} from "node:path";
+          import assert from "node:assert/strict";
+          const rows=snapshotReleaseTree("dist"),identity=releaseTreeIdentity(rows);
+          const {readFileSync}=await import("node:fs");
+          const planLine=readFileSync(join(process.env.RUNNER_TEMP,"d07-final-plan.log"),"utf8").split("\n").find(line=>line.startsWith("D07_ACCEPTANCE_PLAN=PASS "));
+          assert.ok(planLine,"D07_ARCHIVE_ACCEPTANCE_PLAN_REQUIRED");
+          const plan=JSON.parse(planLine.slice("D07_ACCEPTANCE_PLAN=PASS ".length));
+          assert.equal(identity.sha256,plan.distTreeSha256);
+          assert.equal(identity.files,plan.distPhysicalFiles);
+          assert.ok(identity.files>1000&&identity.bytes>0);
+          assert.equal(identity.sha256,JSON.parse(readFileSync(join(process.env.RUNNER_TEMP,"d07-owner-plan.json"),"utf8")).distTreeSha256);
+          writeFileSync(join(process.env.RUNNER_TEMP,"d07-qualified-inventory.json"),JSON.stringify({rows,identity}),{flag:"wx"});
+          JS
+          python3 - > "$RUNNER_TEMP/d07-hosting-zip.log" 2>&1 <<'PY'
+          import hashlib, json, os, stat, zipfile
+          from pathlib import Path, PurePosixPath
+          root=Path("dist").resolve()
+          tmp=Path(os.environ["RUNNER_TEMP"])
+          evidence=json.loads((tmp/"d07-qualified-inventory.json").read_text(encoding="utf8"))
+          rows=evidence["rows"]; identity=evidence["identity"]
+          output=tmp/"D07-qualified-hosting.zip"
+          def digest(stream):
+              h=hashlib.sha256()
+              while chunk:=stream.read(1024*1024): h.update(chunk)
+              return h.hexdigest()
+          with zipfile.ZipFile(output,"x",compression=zipfile.ZIP_DEFLATED,compresslevel=6,allowZip64=True) as archive:
+              for row in rows:
+                  name=row["path"]; path=PurePosixPath(name)
+                  assert not path.is_absolute() and ".." not in path.parts and "\\" not in name
+                  source=root.joinpath(*path.parts)
+                  assert source.is_file() and not source.is_symlink()
+                  data=source.read_bytes()
+                  assert len(data)==row["bytes"] and hashlib.sha256(data).hexdigest()==row["sha256"]
+                  info=zipfile.ZipInfo(name,date_time=(1980,1,1,0,0,0))
+                  info.create_system=3
+                  info.external_attr=(stat.S_IFREG|0o644)<<16
+                  archive.writestr(info,data,compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)
+          with zipfile.ZipFile(output,"r") as archive:
+              names=archive.namelist()
+              assert names==[row["path"] for row in rows] and len(names)==len(set(names))
+              assert {"index.html",".htaccess","t3-offline-manifest.json","workspace/index.html","workspace/exchange/index.html","workspace/lifecycle/index.html"}.issubset(names)
+              for row in rows:
+                  info=archive.getinfo(row["path"])
+                  assert info.file_size==row["bytes"] and stat.S_ISREG(info.external_attr>>16)
+                  with archive.open(info) as stream: assert digest(stream)==row["sha256"]
+              assert archive.testzip() is None
+          with output.open("rb") as stream: checksum=digest(stream)
+          print("D07_HOSTING_ZIP="+json.dumps({"files":len(rows),"uncompressedBytes":identity["bytes"],"archiveBytes":output.stat().st_size,"archiveSha256":checksum,"distTreeSha256":identity["sha256"],"allBytesVerified":True,"rootLayoutVerified":True,"published":False},separators=(",",":")))
+          PY
+          grep -E '^D07_HOSTING_ZIP=\{' "$RUNNER_TEMP/d07-hosting-zip.log"
+      - name: Encrypt verified candidate and acceptance plan to the owner recipient
+        id: encrypted
+        if: ${{ always() && steps.hostingzip.outcome == 'success' }}
+        working-directory: private/site
+        shell: bash
+        env:
+          D07_RECIPIENT_PUBLIC_KEY: 'MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAr332dBxcsS+yjSRDa8fkqvxsDFLj5+M8YoBqgGH5tfNrm2yZcnawjZNc7jakxgHZgvAXw5ynHdV51WzNCc/+BXbcZZ5/r6FUorNKVn9KuNEyaAnVTw6LJsMqzyJfffbsf/Tz7pWVf4nD2R2daXhDHI1Qa9MDwtOqI9Y2K+iyIEo5/xVmHJuFZEF5pQurAC71CXO9dGb6xYCU2dBWD7SNr8NwkLmyQRjgiHdG1xETBI+Myc/hVFZnHyshW6KACcDNgAWaUhoZMNT3xGYoQ/l4FG0NgqrUID+mVOwg5gJO6WVcNpZhD/vQksVCDFhR6FRgC2ePrjdghQb2gJb7blNprn44cMxJ8EgB5ud32fzUvZTT0+raUOko6NASsxHX6BTYnYEvVMLVL3oS8ZtPyGxnA1WXQpvSZQcPO6EBNIG4ocNop1gNcSKfL4lqDXvOvKyx6eLQ7q5H4+fwMuGvQhhfR3BfsXC+bLYQ1/p4OvGfDoQGdX+gj5f1EnnXpgNzfKUjAgMBAAE='
+          D07_CANDIDATE_SITE: '26e425e4a5a7ee5d7d37158fe567eab1cd58d832'
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY'
+          import hashlib,json,os,zipfile
+          from pathlib import Path
+          tmp=Path(os.environ["RUNNER_TEMP"])
+          archive=tmp/"D07-qualified-hosting.zip"
+          plan=tmp/"d07-owner-plan.json"
+          inv=tmp/"d07-qualified-inventory.json"
+          data=json.loads(inv.read_text())["identity"]
+          case=json.loads(plan.read_text())
+          assert case["sourceHead"]==os.environ["D07_CANDIDATE_SITE"] and case["distTreeSha256"]==data["sha256"] and case["status"]=="NOT_RUN"
+          receipt={"schema":"D07_OWNER_TEST_CANDIDATE/1","site":os.environ["D07_CANDIDATE_SITE"],"domain":"c699c95a82fef55deb01ca42513777e27f907567","run":os.environ["GITHUB_RUN_ID"],"hostingArchiveSha256":hashlib.sha256(archive.read_bytes()).hexdigest(),"dist":data,"planSha256":hashlib.sha256(plan.read_bytes()).hexdigest(),"inventorySha256":hashlib.sha256(inv.read_bytes()).hexdigest(),"productAccepted":False,"independentAcceptance":"NOT_RUN"}
+          with zipfile.ZipFile(tmp/"d07-owner-candidate.zip","x",compression=zipfile.ZIP_STORED) as z:
+              z.write(archive,"Uslugovod-0.4.2-candidate-hosting.zip")
+              z.write(plan,"acceptance-plan.json")
+              z.write(inv,"dist-inventory.json")
+              z.writestr("receipt.json",json.dumps(receipt,separators=(",",":")))
+          PY
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync,writeFileSync,mkdirSync,readdirSync} from 'node:fs';
+          import {join} from 'node:path';
+          import {createHash,createPublicKey,randomBytes,publicEncrypt,constants,createCipheriv,createDecipheriv} from 'node:crypto';
+          const root=process.env.RUNNER_TEMP,hash=b=>createHash('sha256').update(b).digest('hex');
+          const plain=readFileSync(join(root,'d07-owner-candidate.zip'));
+          const spki=Buffer.from(process.env.D07_RECIPIENT_PUBLIC_KEY,'base64');
+          assert.equal(hash(spki),'10301e8f70e5a87f73d1fc831d5d21922ae5402564c56e9430c4dc43137b7a72');
+          const key=randomBytes(32),nonce=randomBytes(12);
+          const wrapped=publicEncrypt({key:createPublicKey({key:spki,format:'der',type:'spki'}),padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key);
+          const header=Buffer.from(JSON.stringify({format:'IWXA-D07-OWNER-CANDIDATE/1',site:process.env.D07_CANDIDATE_SITE,run:process.env.GITHUB_RUN_ID,archiveBytes:plain.length,archiveSha256:hash(plain),recipientKeySha256:hash(spki),algorithm:'AES-256-GCM',keyWrap:'RSA-OAEP-SHA256',nonce:nonce.toString('base64'),wrappedKey:wrapped.toString('base64')})+'\n');
+          const c=createCipheriv('aes-256-gcm',key,nonce);c.setAAD(header);
+          const payload=Buffer.concat([c.update(plain),c.final()]),tag=c.getAuthTag();
+          const d=createDecipheriv('aes-256-gcm',key,nonce);d.setAAD(header);d.setAuthTag(tag);
+          assert.equal(hash(Buffer.concat([d.update(payload),d.final()])),hash(plain));key.fill(0);
+          const out=join(root,'d07-owner-encrypted');mkdirSync(out,{mode:0o700});
+          for(const [file,bytes] of [['header.json',header],['payload.bin',payload],['tag.bin',tag]])writeFileSync(join(out,file),bytes,{flag:'wx',mode:0o600});
+          assert.deepEqual(readdirSync(out).sort(),['header.json','payload.bin','tag.bin']);
+          console.log('D07_OWNER_CANDIDATE_ENCRYPTION=PASS');
+          JS
+      - name: Retain only encrypted owner candidate
+        if: ${{ always() && steps.encrypted.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: d07-0-4-2-owner-candidate-encrypted
+          path: |
+            ${{ runner.temp }}/d07-owner-encrypted/header.json
+            ${{ runner.temp }}/d07-owner-encrypted/payload.bin
+            ${{ runner.temp }}/d07-owner-encrypted/tag.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
       - name: Report only safe build diagnostics
         if: always()
         shell: bash
@@ -805,7 +717,11 @@ jobs:
           echo D07_HOST_OUTCOME=${{ steps.host.outcome }}
           echo D07_BUILD_OUTCOME=${{ steps.t3build.outcome }}
           echo D07_HTTP_OUTCOME=${{ steps.httpaudit.outcome }}
-          echo D07_PRACTICAL_OUTCOME=${{ steps.practical.outcome }}
+          echo D07_NARROW_CABINET_OUTCOME=${{ steps.practical.outcome }}
+          echo D07_ACCEPTANCE_PLAN_OUTCOME=${{ steps.acceptanceplan.outcome }}
+          echo D07_HOSTING_ZIP_OUTCOME=${{ steps.hostingzip.outcome }}
+          echo D07_OWNER_ENCRYPTED_OUTCOME=${{ steps.encrypted.outcome }}
+          echo D07_PRIOR_AUTONOMY_RUN=47876352909
           echo D07_BROWSER_ACCEPTANCE=NOT_RUN
           echo D07_PRODUCT_ACCEPTED=false
           echo D07_PLAINTEXT_ARTIFACT_PUBLICATION=NONE
@@ -816,5 +732,6 @@ jobs:
           set -euo pipefail
           rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d07-host" "$RUNNER_TEMP/d07-kernel-support" "$RUNNER_TEMP/d07-t3-041-public"
           rm -rf "$RUNNER_TEMP/d07-guide-captures" "$RUNNER_TEMP/d07-guide-captures.zip" "$RUNNER_TEMP/d07-guide-encrypted" "$RUNNER_TEMP/d07-guide-preview.log" "$RUNNER_TEMP/d07-guide-browser.log" "$RUNNER_TEMP/d07-guide-capture-completeness.txt" "$RUNNER_TEMP/d07-guide-downloads"
+          rm -rf "$RUNNER_TEMP/d07-owner-encrypted" "$RUNNER_TEMP/d07-owner-candidate.zip" "$RUNNER_TEMP/D07-qualified-hosting.zip" "$RUNNER_TEMP/d07-owner-plan.json" "$RUNNER_TEMP/d07-qualified-inventory.json"
           test ! -e "$GITHUB_WORKSPACE/private"
           echo D07_PRIVATE_CHECKOUT_CLEANUP=PASS
