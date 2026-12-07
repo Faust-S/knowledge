@@ -56,7 +56,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"})
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-author-glossary")
           require(r["prepared_sha"]==prepared)
-          require(r["inputs"]=={"site_sha":"ce1672e427a67a007c1469b8ae2b13af48b6298f","profile":"author-glossary"})
+          require(r["inputs"]=={"site_sha":"a4656bcacc8b270b5bfca4ba84750044b8b51360","profile":"author-glossary"})
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300)
           print("CI_REQUEST=PASS")
           PY
@@ -64,7 +64,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: ce1672e427a67a007c1469b8ae2b13af48b6298f
+          ref: a4656bcacc8b270b5bfca4ba84750044b8b51360
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -76,13 +76,13 @@ jobs:
           bun-version: latest
       - name: Verify identity and install
         run: |
-          test "$(git rev-parse HEAD)" = 'ce1672e427a67a007c1469b8ae2b13af48b6298f'
+          test "$(git rev-parse HEAD)" = 'a4656bcacc8b270b5bfca4ba84750044b8b51360'
           test -z "$(git status --porcelain)"
           bun install --frozen-lockfile > "$RUNNER_TEMP/glossary-install.log" 2>&1 || { echo INSTALL=FAIL; exit 1; }
           echo INSTALL=PASS
       - name: Verify semantic graph and map
         run: |
-          if node --import tsx --test --test-name-pattern='canonical registry|map filters|new source-grounded relations' scripts/check-author-glossary.test.ts > "$RUNNER_TEMP/glossary-tests.log" 2>&1; then echo GLOSSARY_UNIT=PASS; else echo GLOSSARY_UNIT=FAIL; exit 1; fi
+          if node --import tsx --test --test-name-pattern='canonical registry|map filters|new source-grounded relations|56 thematic refinements' scripts/check-author-glossary.test.ts > "$RUNNER_TEMP/glossary-tests.log" 2>&1; then echo GLOSSARY_UNIT=PASS; else echo GLOSSARY_UNIT=FAIL; exit 1; fi
           grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/glossary-tests.log" || true
       - name: Route generation and production compilation
         run: |
@@ -102,12 +102,14 @@ jobs:
           echo BUILD=PASS
       - name: Qualify only affected glossary terms and map
         env:
-          GLOSSARY_RELATION_SCOPE: '["adaptive-health-system","akis","akis-model","autonomous-subject-workspace","competence-graph","context-admission","context-portability","context-process-base","continuous-activity","digital-agency-problem","digital-delegation-costs","eduos-agent-orchestration","event-based-learning","event-memory-model","institutional-core","iwxa-standard","life-engine-modes","life-os","multi-subject-cooperation-t7","network-continuation-t4","organizational-code","personal-agent-capital","process-debt","role-context-capsule","science-education-project-cycle","scientific-checkpoint","semantic-particle-t0","subject-action-authority","subject-context-cooperation","subject-context-promotion-network","synchronous-educational-reality","vlo","vlo-model"]'
+          GLOSSARY_RELATION_SCOPE: '["accepted-activity-result","activity-discovery-reconstruction","adaptive-health-system","adaptive-life-processes","akis-model","akis-subject-configurations","autonomous-subject-workspace","competence-graph","composite-semantic-unit","context-capture-risk","context-cell","context-compilation","context-core","context-passporting","context-portability","context-process-base","context-readiness","continuous-activity","corporate-core","corporate-market-memory","digital-amplification-risk","digital-delegation-costs","economic-value-of-trace","eduos-agent-orchestration","event-memory-model","evidence-based-task-discovery","experience-return-coefficient","federated-interoperability-t8","institutional-core","iwxa-standard","life-decision-filters","life-os","life-plus-anchor","longitudinal-functional-state","managed-agent-execution","managed-chaos","method-reuse-coefficient","multi-subject-cooperation-t7","multiple-event-recording","negative-akis-model","network-continuation-t4","operator-core","organizational-code","personal-agent-capital","practical-checkpoint","process-knowledge-environment","reproducible-domain-development","role-context-capsule","role-context-delegation","scientific-checkpoint","semantic-compatibility","small-agent-service","subject-context-cooperation","working-context-package"]'
         run: |
           status=0
           node --import tsx scripts/check-author-glossary-ssr.ts > "$RUNNER_TEMP/glossary-ssr.log" 2>&1 || status=1
           grep -E '^GLOSSARY_(SSR_PASS|SSR_FAIL|RELATION_SCOPE)=[0-9]+$|^GLOSSARY_FAIL=[A-Za-z0-9:_-]+$' "$RUNNER_TEMP/glossary-ssr.log" || true
           test "$status" = 0
+          grep -Fxq GLOSSARY_RELATION_SCOPE=54 "$RUNNER_TEMP/glossary-ssr.log"
+          grep -Fxq GLOSSARY_SSR_FAIL=0 "$RUNNER_TEMP/glossary-ssr.log"
           echo SSR=PASS
       - name: Record scope and remove private files
         if: always()
