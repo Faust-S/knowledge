@@ -1,10 +1,10 @@
-name: D07 32 guides - final illustrated release
+name: D07 0.4.3 enterprise context, schema upgrade and real cabinet
 on:
   push:
     branches:
-      - 'ci/once/d07-user-instructions-final/e701f697d9c76cf957f5eb19ec96e94b36467dbc'
+      - 'ci/once/d07-enterprise-context/8c76f836c759dbf14b12ca68aebbba9f1653e05b'
     paths:
-      - '.github/ci-requests/d07-user-instructions-final-e701f697.json'
+      - '.github/ci-requests/d07-enterprise-context-8c76f836.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-user-instructions-final-e701f697.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-enterprise-context-8c76f836.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-user-instructions-final-e701f697.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-enterprise-context-8c76f836.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 32 separate illustrated guides, 205 verified PNG files, final T3 HTML and offline manifest, real Firefox reading of all 33 routes and images","site":"e701f697d9c76cf957f5eb19ec96e94b36467dbc","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"a6ea144fb282304969c31ce321d5c69c2f504453","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false,"capture":"none; private native browser checks and safe counters only"}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.3 optional enterprise context in existing ServiceOrder, schema 1.7, original Kernel and Exchange preservation, native cabinet edit search and cold readback","site":"8c76f836c759dbf14b12ca68aebbba9f1653e05b","domain":"8da2d5cbba1c549e387a6da91e633040134ff400","siteTree":"21160dc5e927326ed19548f947014ae42a53a541","domainTree":"dafdf5723b5eff9936b02bceb0b0205f87bea292","scope":"integrated-release-qualification","publish":false,"capture":"none; only safe qualification counters"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -51,14 +51,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod
-          ref: c699c95a82fef55deb01ca42513777e27f907567
+          ref: 8da2d5cbba1c549e387a6da91e633040134ff400
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: private/domain
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: e701f697d9c76cf957f5eb19ec96e94b36467dbc
+          ref: 8c76f836c759dbf14b12ca68aebbba9f1653e05b
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -67,10 +67,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = 'e701f697d9c76cf957f5eb19ec96e94b36467dbc'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = 'a6ea144fb282304969c31ce321d5c69c2f504453'
-          test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
-          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
+          test "$(git -C private/site rev-parse HEAD)" = '8c76f836c759dbf14b12ca68aebbba9f1653e05b'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '21160dc5e927326ed19548f947014ae42a53a541'
+          test "$(git -C private/domain rev-parse HEAD)" = '8da2d5cbba1c549e387a6da91e633040134ff400'
+          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 'dafdf5723b5eff9936b02bceb0b0205f87bea292'
           python3 - <<'PY'
           import subprocess
           def trees(root):
@@ -85,15 +85,15 @@ jobs:
           domain,site = trees('private/domain'),trees('private/site')
           assert len(domain) == 445 and all(site.get(p) == h for p,h in domain.items())
           print('D07_SUBJECT_SOURCE_PARITY=445/445')
-          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','order-contract.ts','service-offer-alignment.mjs','service-offer-alignment.d.mts','service-lifecycle.ts','service-schedule.mjs','service-schedule.d.mts','service-schedule-review.ts','service-work-dependencies.mjs','service-work-dependencies.d.mts','service-quality.ts','service-execution.ts','service-changes.ts','service-operation-review.mjs','service-operation-review.d.mts','service-payment-readiness.mjs','service-payment-readiness.d.mts','service-payment-review.ts','service-settlement.ts','service-payment-conditions.mjs','service-payment-conditions.d.mts','service-work-forecast.mjs','service-work-forecast.d.mts','atlas-planning/planning.mjs','atlas-planning/vendor/toposort.mjs','atlas-planning/LICENSE','atlas-planning/vendor/LICENSE-toposort.txt','atlas-planning/UPSTREAM.md','service-deviation.mjs','service-deviation.d.mts','service-deviation-review.ts','service-final-review.mjs','service-final-review.d.mts','service-final.ts']
+          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','order-contract.ts','business-order-context.mjs','business-order-context.d.mts','service-offer-alignment.mjs','service-offer-alignment.d.mts','service-lifecycle.ts','service-schedule.mjs','service-schedule.d.mts','service-schedule-review.ts','service-work-dependencies.mjs','service-work-dependencies.d.mts','service-quality.ts','service-execution.ts','service-changes.ts','service-operation-review.mjs','service-operation-review.d.mts','service-payment-readiness.mjs','service-payment-readiness.d.mts','service-payment-review.ts','service-settlement.ts','service-payment-conditions.mjs','service-payment-conditions.d.mts','service-work-forecast.mjs','service-work-forecast.d.mts','atlas-planning/planning.mjs','atlas-planning/vendor/toposort.mjs','atlas-planning/LICENSE','atlas-planning/vendor/LICENSE-toposort.txt','atlas-planning/UPSTREAM.md','service-deviation.mjs','service-deviation.d.mts','service-deviation-review.ts','service-final-review.mjs','service-final-review.d.mts','service-final.ts']
           def blob(repo,path):
               return subprocess.check_output(['git','-C',repo,'rev-parse','HEAD:'+path]).strip()
           for name in names:
               assert blob('private/domain','src/domain/'+name) == blob('private/site','src/domain/'+name)
               if name != 'order-contract.ts':
                   assert blob('private/site','src/domain/'+name) == blob('private/site','t2-site-module/uslugovod/'+name)
-          print('D07_ORDER_DOMAIN_SOURCE_PARITY=39/39')
-          print('D07_ORDER_HOST_SOURCE_PARITY=38/38')
+          print('D07_ORDER_DOMAIN_SOURCE_PARITY=41/41')
+          print('D07_ORDER_HOST_SOURCE_PARITY=40/40')
           assert blob('private/domain','models/assistant-skills.json') == blob('private/site','public/assets/d07-assistant-skills.json') == b'f9848d846b8d2c0f76c3984ad8004c4390e1c84f'
           print('D07_ASSISTANT_SOURCE_PARITY=PASS')
           PY
@@ -123,22 +123,30 @@ jobs:
           node -e 'if(require("cross-spawn/package.json").version!=="7.1.2")process.exit(1)'
           echo D07_PATCHED_DEV_DEPENDENCY=7.1.2
           echo D07_LOCKED_INSTALL=PASS
+      - name: Run original subject enterprise-context tests
+        shell: bash
+        working-directory: private/domain
+        run: |
+          set -euo pipefail
+          node --test tests/business-order-context.test.mjs > "$RUNNER_TEMP/d07-business-domain.log" 2>&1 || { grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-business-domain.log"; exit 1; }
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-business-domain.log"
+          echo D07_BUSINESS_DOMAIN=PASS
       - name: Run cabinet and Exchange regression
         id: regression
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
-          selected=( scripts/tests/d07-cabinet-overview.test.mjs scripts/tests/d07-site-owned-chrome.test.mjs scripts/tests/d07-stage-host-restore.test.mjs scripts/tests/d07-cabinet-exchange.test.mjs scripts/tests/d07-personal-cabinet.test.mjs scripts/tests/d07-workspace-direct-entry.test.mjs scripts/tests/d07-workspace-entry-public.test.mjs scripts/tests/d07-workspace-reopen.test.mjs scripts/tests/d07-workspace-restore-onboarding.test.mjs scripts/tests/d07-workspace-stages.test.mjs scripts/tests/d07-product-experience.test.mjs scripts/tests/d07-workspace-navigation-ux.test.mjs scripts/tests/d07-order-inventory.test.mjs scripts/tests/d07-order-inventory-wiring.test.mjs scripts/tests/d07-editor-focus-wiring.test.mjs scripts/tests/d07-host-module-tsx-parse.test.mjs scripts/tests/d07-portfolio-amounts.test.mjs scripts/tests/d07-service-attention.test.mjs scripts/tests/d07-current-lifecycle-workspace.test.mjs scripts/tests/d07-product-contract.test.mjs scripts/tests/d07-cabinet-materials.test.mjs scripts/tests/d07-order-panes.test.mjs scripts/tests/d07-case-001-order-t2.test.mjs scripts/tests/d07-pending-write-integration.test.mjs scripts/tests/d07-panel-draft-wiring.test.mjs scripts/tests/d07-service-regular.test.mjs scripts/tests/d07-service-settlement.test.mjs scripts/tests/d07-service-schedule.test.mjs scripts/tests/d07-work-dependencies.test.mjs scripts/tests/d07-service-quality.test.mjs scripts/tests/d07-service-final-review.test.mjs scripts/tests/d07-service-offer-history.test.mjs scripts/tests/d07-service-offer-alignment.test.mjs scripts/tests/d07-shared-theme.test.mjs scripts/tests/d07-order-assistant-context.test.mjs scripts/tests/d07-stage-advice-wiring.test.mjs scripts/tests/d07-stage-advice.test.mjs scripts/tests/d07-t3-local-build.test.mjs scripts/tests/d07-workspace-brief-assistant.test.mjs scripts/tests/d07-brief-select-render.test.mjs scripts/tests/d07-brief-field-help.test.mjs scripts/tests/d07-offer-assistant-context.test.mjs scripts/tests/d07-work-assistant-context.test.mjs scripts/tests/d07-generated-service-plans.test.mjs scripts/tests/d07-operation-review.test.mjs scripts/tests/d07-finance-maintenance-assistant.test.mjs scripts/tests/d07-t3-preview.test.mjs scripts/tests/d07-payment-review.test.mjs scripts/tests/d07-payment-conditions.test.mjs scripts/tests/d07-service-aftercare.test.mjs scripts/tests/d07-service-commitments.test.mjs scripts/tests/d07-legacy-workspace-nav.test.mjs scripts/tests/d07-draft-route.test.mjs scripts/tests/d07-startable-catalog.test.mjs scripts/tests/d07-source-adaptation.test.mjs scripts/tests/d07-methodology-top500.test.mjs scripts/tests/d07-professional-method-v2.test.mjs scripts/tests/d07-professional-evidence-v2.test.mjs scripts/tests/d07-no-localhost-patterns.test.mjs scripts/tests/d07-preview.test.mjs scripts/tests/d07-stage-continuation.test.mjs scripts/tests/d07-preview-port.test.mjs scripts/tests/d07-draft-retirement.test.mjs scripts/tests/d07-case-001-acceptance.test.mjs scripts/tests/d07-case-001-proposal.test.mjs scripts/tests/d07-case-001-primary-route.test.mjs scripts/tests/d07-case-001-article.test.mjs scripts/tests/d07-case-order-integrity.test.mjs scripts/tests/d07-order-note-append.test.mjs scripts/tests/d07-order-store-write.test.mjs scripts/tests/d07-editable-order.test.mjs scripts/tests/d07-order-query.test.mjs scripts/tests/d07-local-rename.test.mjs scripts/tests/d07-case-002-content.test.mjs scripts/tests/d07-case-002-proposal.test.mjs scripts/tests/d07-case-002-acceptance.test.mjs scripts/tests/d07-case-002-production.test.mjs scripts/tests/d07-case-003-product.test.mjs scripts/tests/d07-case-004-product.test.mjs scripts/tests/d07-case-005-product.test.mjs scripts/tests/d07-case-006-product.test.mjs scripts/tests/d07-case-007-product.test.mjs scripts/tests/d07-case-008-product.test.mjs scripts/tests/d07-case-009-product.test.mjs scripts/tests/d07-case-010-product.test.mjs scripts/tests/d07-ten-case-batch.test.mjs scripts/tests/d07-case-workspace-isolation.test.mjs scripts/tests/d07-case-workspace-command-boundary.test.mjs scripts/tests/d07-public-navigation-integrity.test.mjs scripts/tests/d07-service-lifecycle.test.mjs scripts/tests/d07-service-blocks.test.mjs scripts/tests/d07-service-execution.test.mjs scripts/tests/d07-service-plan-templates.test.mjs scripts/tests/d07-work-forecast.test.mjs scripts/tests/d07-service-deviation.test.mjs scripts/tests/d07-atlas-planning-upstream.test.mjs scripts/tests/d07-runtime-module-docs.test.mjs scripts/tests/d07-runtime-catalog-pack.test.mjs scripts/tests/d07-bundler-import-resolution.test.mjs scripts/tests/d07-service-correction-history.test.mjs scripts/tests/d07-composite-service-journey.test.mjs scripts/tests/d07-service-links.test.mjs scripts/tests/d07-service-month-report.test.mjs scripts/tests/d07-hosting-package.test.mjs scripts/tests/d07-order-schema-upgrade.test.mjs scripts/tests/d07-next500-five-i-professional.test.mjs scripts/tests/d07-next500-five-j-professional.test.mjs scripts/tests/d07-next500-five-k-professional.test.mjs scripts/tests/d07-next500-five-l-professional.test.mjs scripts/tests/d07-next500-five-m-professional.test.mjs scripts/tests/d07-next500-five-n-professional.test.mjs scripts/tests/d07-next500-five-o-professional.test.mjs scripts/tests/d07-next500-five-p-professional.test.mjs scripts/tests/d07-next500-five-q-professional.test.mjs scripts/tests/d07-next500-five-r-professional.test.mjs scripts/tests/d07-next500-five-s-professional.test.mjs scripts/tests/d07-next500-five-t-professional.test.mjs scripts/tests/d07-next500-five-u-professional.test.mjs scripts/tests/d07-next500-five-v-professional.test.mjs scripts/tests/d07-expansion-programme.test.mjs scripts/tests/d07-professional-form-release.test.mjs scripts/tests/d07-t3-professional-tool-criteria.test.mjs scripts/tests/d07-professional-card-release.test.mjs scripts/tests/d07-private-release.test.mjs scripts/tests/d07-home-workbench.test.mjs scripts/tests/d07-service-offer-comparison.test.mjs scripts/tests/d07-user-feedback.test.mjs scripts/tests/d07-editor-workspace-focus.test.mjs scripts/tests/d07-order-editor-service-choice.test.mjs scripts/tests/d07-order-revision-resolution.test.mjs scripts/tests/d07-order-stage-loss.test.mjs scripts/tests/d07-panel-draft-input.test.mjs scripts/tests/d07-order-revision-review.test.mjs scripts/tests/d07-order-revision-review-ui.test.mjs scripts/tests/d07-editor-recheck.test.mjs scripts/tests/d07-save-preflight.test.mjs scripts/tests/d07-editor-recheck-wiring.test.mjs scripts/tests/d07-pending-write-record.test.mjs scripts/tests/d07-order-stage-replacement.test.mjs scripts/tests/d07-stage-replacement-ui.test.mjs scripts/tests/d07-risk-stage-revision.test.mjs scripts/tests/d07-tool-stage-version.test.mjs scripts/tests/d07-order-collection.test.mjs scripts/tests/d07-bound-stage-flow.test.mjs scripts/tests/d07-tool-draft-base-review.test.mjs scripts/tests/d07-order-context-query.test.mjs scripts/tests/d07-tool-order-scope.test.mjs scripts/tests/d07-proposal-answer-state.test.mjs scripts/tests/d07-current-lifecycle-coverage.test.mjs scripts/tests/d07-order-stage-draft.test.mjs scripts/tests/d07-order-stage-draft-integration.test.mjs scripts/tests/d07-universal-stage-continuity.test.mjs scripts/tests/d07-public-form-exit.test.mjs scripts/tests/d07-public-offer-form.test.mjs scripts/tests/d07-proposal-proof-draft.test.mjs scripts/tests/d07-settlement-draft.test.mjs scripts/tests/d07-offer-panel-draft.test.mjs scripts/tests/d07-commitment-panel-draft.test.mjs scripts/tests/d07-dependency-panel-draft.test.mjs scripts/tests/d07-regular-panel-draft.test.mjs scripts/tests/d07-aftercare-panel-draft.test.mjs scripts/tests/d07-schedule-panel-draft.test.mjs scripts/tests/d07-work-terms-draft.test.mjs scripts/tests/d07-work-editor-draft.test.mjs scripts/tests/d07-final-dist-audit.test.mjs scripts/tests/d07-original-realm-files.test.mjs scripts/tests/d07-qualified-build-command.test.mjs scripts/tests/d07-public-index.test.mjs scripts/tests/d07-workspace-proof-draft.test.mjs scripts/tests/d07-professional-preview.test.mjs scripts/tests/d07-current-documented-case-replay.test.mjs scripts/tests/d07-documented-case-replay-pure.test.mjs scripts/tests/d07-external-link-audit.test.mjs scripts/tests/d07-hcp03-public-copy.test.mjs scripts/tests/d07-external-link-locations.test.mjs scripts/tests/d07-cleaning-professional-methods.test.mjs scripts/tests/d07-it-professional-methods.test.mjs scripts/tests/d07-manual-variant-closure.test.mjs scripts/tests/d07-method-source-reference.test.mjs scripts/tests/d07-n500-legacy-variants.test.mjs scripts/tests/d07-next500-five-b-professional.test.mjs scripts/tests/d07-next500-five-professional.test.mjs scripts/tests/d07-legal-pages.test.mjs )
-          test "${#selected[@]}" = 183
-          test "$(printf '%s\n' "${selected[@]}" | sort -u | wc -l)" = 183
+          selected=( scripts/tests/d07-business-order-context.test.mjs scripts/tests/d07-cabinet-overview.test.mjs scripts/tests/d07-site-owned-chrome.test.mjs scripts/tests/d07-stage-host-restore.test.mjs scripts/tests/d07-cabinet-exchange.test.mjs scripts/tests/d07-personal-cabinet.test.mjs scripts/tests/d07-workspace-direct-entry.test.mjs scripts/tests/d07-workspace-entry-public.test.mjs scripts/tests/d07-workspace-reopen.test.mjs scripts/tests/d07-workspace-restore-onboarding.test.mjs scripts/tests/d07-workspace-stages.test.mjs scripts/tests/d07-product-experience.test.mjs scripts/tests/d07-workspace-navigation-ux.test.mjs scripts/tests/d07-order-inventory.test.mjs scripts/tests/d07-order-inventory-wiring.test.mjs scripts/tests/d07-editor-focus-wiring.test.mjs scripts/tests/d07-host-module-tsx-parse.test.mjs scripts/tests/d07-portfolio-amounts.test.mjs scripts/tests/d07-service-attention.test.mjs scripts/tests/d07-current-lifecycle-workspace.test.mjs scripts/tests/d07-product-contract.test.mjs scripts/tests/d07-cabinet-materials.test.mjs scripts/tests/d07-order-panes.test.mjs scripts/tests/d07-case-001-order-t2.test.mjs scripts/tests/d07-pending-write-integration.test.mjs scripts/tests/d07-panel-draft-wiring.test.mjs scripts/tests/d07-service-regular.test.mjs scripts/tests/d07-service-settlement.test.mjs scripts/tests/d07-service-schedule.test.mjs scripts/tests/d07-work-dependencies.test.mjs scripts/tests/d07-service-quality.test.mjs scripts/tests/d07-service-final-review.test.mjs scripts/tests/d07-service-offer-history.test.mjs scripts/tests/d07-service-offer-alignment.test.mjs scripts/tests/d07-shared-theme.test.mjs scripts/tests/d07-order-assistant-context.test.mjs scripts/tests/d07-stage-advice-wiring.test.mjs scripts/tests/d07-stage-advice.test.mjs scripts/tests/d07-t3-local-build.test.mjs scripts/tests/d07-workspace-brief-assistant.test.mjs scripts/tests/d07-brief-select-render.test.mjs scripts/tests/d07-brief-field-help.test.mjs scripts/tests/d07-offer-assistant-context.test.mjs scripts/tests/d07-work-assistant-context.test.mjs scripts/tests/d07-generated-service-plans.test.mjs scripts/tests/d07-operation-review.test.mjs scripts/tests/d07-finance-maintenance-assistant.test.mjs scripts/tests/d07-t3-preview.test.mjs scripts/tests/d07-payment-review.test.mjs scripts/tests/d07-payment-conditions.test.mjs scripts/tests/d07-service-aftercare.test.mjs scripts/tests/d07-service-commitments.test.mjs scripts/tests/d07-legacy-workspace-nav.test.mjs scripts/tests/d07-draft-route.test.mjs scripts/tests/d07-startable-catalog.test.mjs scripts/tests/d07-source-adaptation.test.mjs scripts/tests/d07-methodology-top500.test.mjs scripts/tests/d07-professional-method-v2.test.mjs scripts/tests/d07-professional-evidence-v2.test.mjs scripts/tests/d07-no-localhost-patterns.test.mjs scripts/tests/d07-preview.test.mjs scripts/tests/d07-stage-continuation.test.mjs scripts/tests/d07-preview-port.test.mjs scripts/tests/d07-draft-retirement.test.mjs scripts/tests/d07-case-001-acceptance.test.mjs scripts/tests/d07-case-001-proposal.test.mjs scripts/tests/d07-case-001-primary-route.test.mjs scripts/tests/d07-case-001-article.test.mjs scripts/tests/d07-case-order-integrity.test.mjs scripts/tests/d07-order-note-append.test.mjs scripts/tests/d07-order-store-write.test.mjs scripts/tests/d07-editable-order.test.mjs scripts/tests/d07-order-query.test.mjs scripts/tests/d07-local-rename.test.mjs scripts/tests/d07-case-002-content.test.mjs scripts/tests/d07-case-002-proposal.test.mjs scripts/tests/d07-case-002-acceptance.test.mjs scripts/tests/d07-case-002-production.test.mjs scripts/tests/d07-case-003-product.test.mjs scripts/tests/d07-case-004-product.test.mjs scripts/tests/d07-case-005-product.test.mjs scripts/tests/d07-case-006-product.test.mjs scripts/tests/d07-case-007-product.test.mjs scripts/tests/d07-case-008-product.test.mjs scripts/tests/d07-case-009-product.test.mjs scripts/tests/d07-case-010-product.test.mjs scripts/tests/d07-ten-case-batch.test.mjs scripts/tests/d07-case-workspace-isolation.test.mjs scripts/tests/d07-case-workspace-command-boundary.test.mjs scripts/tests/d07-public-navigation-integrity.test.mjs scripts/tests/d07-service-lifecycle.test.mjs scripts/tests/d07-service-blocks.test.mjs scripts/tests/d07-service-execution.test.mjs scripts/tests/d07-service-plan-templates.test.mjs scripts/tests/d07-work-forecast.test.mjs scripts/tests/d07-service-deviation.test.mjs scripts/tests/d07-atlas-planning-upstream.test.mjs scripts/tests/d07-runtime-module-docs.test.mjs scripts/tests/d07-runtime-catalog-pack.test.mjs scripts/tests/d07-bundler-import-resolution.test.mjs scripts/tests/d07-service-correction-history.test.mjs scripts/tests/d07-composite-service-journey.test.mjs scripts/tests/d07-service-links.test.mjs scripts/tests/d07-service-month-report.test.mjs scripts/tests/d07-hosting-package.test.mjs scripts/tests/d07-order-schema-upgrade.test.mjs scripts/tests/d07-next500-five-i-professional.test.mjs scripts/tests/d07-next500-five-j-professional.test.mjs scripts/tests/d07-next500-five-k-professional.test.mjs scripts/tests/d07-next500-five-l-professional.test.mjs scripts/tests/d07-next500-five-m-professional.test.mjs scripts/tests/d07-next500-five-n-professional.test.mjs scripts/tests/d07-next500-five-o-professional.test.mjs scripts/tests/d07-next500-five-p-professional.test.mjs scripts/tests/d07-next500-five-q-professional.test.mjs scripts/tests/d07-next500-five-r-professional.test.mjs scripts/tests/d07-next500-five-s-professional.test.mjs scripts/tests/d07-next500-five-t-professional.test.mjs scripts/tests/d07-next500-five-u-professional.test.mjs scripts/tests/d07-next500-five-v-professional.test.mjs scripts/tests/d07-expansion-programme.test.mjs scripts/tests/d07-professional-form-release.test.mjs scripts/tests/d07-t3-professional-tool-criteria.test.mjs scripts/tests/d07-professional-card-release.test.mjs scripts/tests/d07-private-release.test.mjs scripts/tests/d07-home-workbench.test.mjs scripts/tests/d07-service-offer-comparison.test.mjs scripts/tests/d07-user-feedback.test.mjs scripts/tests/d07-editor-workspace-focus.test.mjs scripts/tests/d07-order-editor-service-choice.test.mjs scripts/tests/d07-order-revision-resolution.test.mjs scripts/tests/d07-order-stage-loss.test.mjs scripts/tests/d07-panel-draft-input.test.mjs scripts/tests/d07-order-revision-review.test.mjs scripts/tests/d07-order-revision-review-ui.test.mjs scripts/tests/d07-editor-recheck.test.mjs scripts/tests/d07-save-preflight.test.mjs scripts/tests/d07-editor-recheck-wiring.test.mjs scripts/tests/d07-pending-write-record.test.mjs scripts/tests/d07-order-stage-replacement.test.mjs scripts/tests/d07-stage-replacement-ui.test.mjs scripts/tests/d07-risk-stage-revision.test.mjs scripts/tests/d07-tool-stage-version.test.mjs scripts/tests/d07-order-collection.test.mjs scripts/tests/d07-bound-stage-flow.test.mjs scripts/tests/d07-tool-draft-base-review.test.mjs scripts/tests/d07-order-context-query.test.mjs scripts/tests/d07-tool-order-scope.test.mjs scripts/tests/d07-proposal-answer-state.test.mjs scripts/tests/d07-current-lifecycle-coverage.test.mjs scripts/tests/d07-order-stage-draft.test.mjs scripts/tests/d07-order-stage-draft-integration.test.mjs scripts/tests/d07-universal-stage-continuity.test.mjs scripts/tests/d07-public-form-exit.test.mjs scripts/tests/d07-public-offer-form.test.mjs scripts/tests/d07-proposal-proof-draft.test.mjs scripts/tests/d07-settlement-draft.test.mjs scripts/tests/d07-offer-panel-draft.test.mjs scripts/tests/d07-commitment-panel-draft.test.mjs scripts/tests/d07-dependency-panel-draft.test.mjs scripts/tests/d07-regular-panel-draft.test.mjs scripts/tests/d07-aftercare-panel-draft.test.mjs scripts/tests/d07-schedule-panel-draft.test.mjs scripts/tests/d07-work-terms-draft.test.mjs scripts/tests/d07-work-editor-draft.test.mjs scripts/tests/d07-final-dist-audit.test.mjs scripts/tests/d07-original-realm-files.test.mjs scripts/tests/d07-qualified-build-command.test.mjs scripts/tests/d07-public-index.test.mjs scripts/tests/d07-workspace-proof-draft.test.mjs scripts/tests/d07-professional-preview.test.mjs scripts/tests/d07-current-documented-case-replay.test.mjs scripts/tests/d07-documented-case-replay-pure.test.mjs scripts/tests/d07-external-link-audit.test.mjs scripts/tests/d07-hcp03-public-copy.test.mjs scripts/tests/d07-external-link-locations.test.mjs scripts/tests/d07-cleaning-professional-methods.test.mjs scripts/tests/d07-it-professional-methods.test.mjs scripts/tests/d07-manual-variant-closure.test.mjs scripts/tests/d07-method-source-reference.test.mjs scripts/tests/d07-n500-legacy-variants.test.mjs scripts/tests/d07-next500-five-b-professional.test.mjs scripts/tests/d07-next500-five-professional.test.mjs scripts/tests/d07-legal-pages.test.mjs )
+          test "${#selected[@]}" = 184
+          test "$(printf '%s\n' "${selected[@]}" | sort -u | wc -l)" = 184
           for test_file in "${selected[@]}"; do test -f "$test_file"; done
-          echo D07_CABINET_TEST_FILES=183
+          echo D07_CABINET_TEST_FILES=184
           printf '%s\n' "${selected[@]}" | sort > "$RUNNER_TEMP/d07-selected-tests.txt"
           find scripts/tests -maxdepth 1 -type f -name '*.test.mjs' | sort > "$RUNNER_TEMP/d07-all-tests.txt"
-          test "$(wc -l < "$RUNNER_TEMP/d07-all-tests.txt")" = 354
+          test "$(wc -l < "$RUNNER_TEMP/d07-all-tests.txt")" = 355
           test -z "$(comm -23 "$RUNNER_TEMP/d07-selected-tests.txt" "$RUNNER_TEMP/d07-all-tests.txt")"
-          echo D07_ALL_TEST_FILES=354
+          echo D07_ALL_TEST_FILES=355
           node --import tsx --test --test-concurrency=2 "${selected[@]}" > "$RUNNER_TEMP/d07-regression.log" 2>&1
           echo D07_TARGETED_REGRESSION=PASS
       - name: Report only targeted test counts and failure locations
@@ -456,6 +464,8 @@ jobs:
           grep -qx 'D07_RECOVERY_WORK_INPUT=PASS' "$RUNNER_TEMP/d07-recovery.log"
           grep -qx 'D07_RECOVERY_EXCHANGE=PASS' "$RUNNER_TEMP/d07-recovery.log"
           grep -qx 'D07_RECOVERY_RUNTIME=PASS' "$RUNNER_TEMP/d07-recovery.log"
+          grep -x 'D07_RECOVERY_BUSINESS_CONTEXT_RUNTIME=PASS' "$RUNNER_TEMP/d07-recovery.log"
+          grep -x 'D07_RECOVERY_BUSINESS_CONTEXT_EXCHANGE=PASS' "$RUNNER_TEMP/d07-recovery.log"
       - name: Bind exact candidate to final HTTP and acceptance plan
         id: acceptanceplan
         if: ${{ always() && steps.t3build.outcome == 'success' }}
@@ -851,6 +861,14 @@ jobs:
               assert.equal(img.getAttribute('loading'),'lazy','D07_INSTRUCTIONS_LAZY_IMAGE');
             }
           }
+          const permissionGuide=read(index+'kak-ustanovit-avtonomnuyu-versiyu/');
+          assert.ok(permissionGuide.querySelector('article').textContent.includes('разрешение на постоянное хранение данных сайта'),'D07_GUIDE_STORAGE_PERMISSION');
+          assert.ok(permissionGuide.querySelector('article').textContent.includes('до ответа загрузка может не начаться'),'D07_GUIDE_STORAGE_WAIT');
+          assert.ok(permissionGuide.querySelector('article').textContent.includes('удалить локальные данные при нехватке места'),'D07_GUIDE_STORAGE_RISK');
+          assert.ok(permissionGuide.querySelector('article').textContent.includes('обычную перезагрузку или повторное открытие сайта'),'D07_GUIDE_NORMAL_RELOAD');
+          assert.ok(permissionGuide.querySelector('article').textContent.includes('принудительную перезагрузку с обходом кеша'),'D07_GUIDE_FORCED_RELOAD');
+          console.log('D07_INSTRUCTIONS_PERMISSION=PASS');
+          console.log('D07_INSTRUCTIONS_RELOAD_GUIDANCE=PASS');
           const routes=[index,...specs.map(x=>x.path)],chrome=['/',...routes,'/workspace/','/workspace/exchange/','/workspace/lifecycle/'];
           for(const p of chrome){
             const page=read(p);
@@ -872,8 +890,19 @@ jobs:
           console.log('D07_INSTRUCTIONS_OFFLINE_ROUTES='+routes.length+'/'+routes.length);
           JS
           grep -E '^D07_INSTRUCTIONS_[A-Z_]+=(PASS|[0-9]+(/[0-9]+)?)$' "$RUNNER_TEMP/d07-instructions-html.log"
-      - name: Open all 32 illustrated guides and verify native Firefox image decoding and layout
-        id: guidesbrowser
+      - name: Bind exact candidate to final HTTP and acceptance plan
+        id: acceptanceplan
+        if: ${{ always() && steps.t3build.outcome == 'success' }}
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --import tsx scripts/d07-t3-acceptance-case-plan.mjs --check dist > "$RUNNER_TEMP/d07-final-plan.log" 2>&1
+          grep -E '^D07_ACCEPTANCE_PLAN=PASS \{' "$RUNNER_TEMP/d07-final-plan.log"
+          node --import tsx scripts/d07-t3-acceptance-case-plan.mjs --json dist > "$RUNNER_TEMP/d07-owner-plan.json" 2> "$RUNNER_TEMP/d07-owner-plan-error.log"
+      - name: Qualify real enterprise order fields, search, revision and cold readback
+        id: practical
+        timeout-minutes: 15
         if: ${{ always() && steps.t3build.outcome == 'success' && steps.httpaudit.outcome == 'success' && steps.instructionshtml.outcome == 'success' }}
         working-directory: private/site
         shell: bash
@@ -892,85 +921,220 @@ jobs:
             sleep 1
           done
           curl -fsS --max-time 5 http://localhost:55407/uslugi/ -o /dev/null
-          python3 - <<'PY'
-          import json, time, urllib.request, urllib.error
-          from pathlib import Path
-          from html.parser import HTMLParser
 
+          D07_PREVIEW_PID="$preview_pid" python3 -u - <<'PY'
+          import json, os, re, signal, time, urllib.request, urllib.error, hashlib
+          from pathlib import Path
           origin="http://localhost:55407"
           api="http://127.0.0.1:4444"
+          key="element-6066-11e4-a52e-4f735466cecf"
           opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
           sid=None
           phase="startup"
-          ordinal=0
+          failures=[]
           def request(method,path,body=None):
               data=None if body is None else json.dumps(body).encode()
-              with opener.open(urllib.request.Request(api+path,data=data,method=method,headers={"Content-Type":"application/json"}),timeout=60) as response:
+              req=urllib.request.Request(api+path,data=data,method=method,headers={"Content-Type":"application/json"})
+              with opener.open(req,timeout=45) as response:
                   return json.load(response)["value"]
           def call(method,path,body=None):
               return request(method,"/session/"+sid+path,body)
-          def wait(fn,seconds=30):
+          def wait(fn,seconds=35):
               until=time.monotonic()+seconds
               while time.monotonic()<until:
                   try:
-                      value=fn()
-                      if value: return value
+                      result=fn()
+                      if result: return result
                   except (urllib.error.HTTPError,urllib.error.URLError,KeyError): pass
-                  time.sleep(.2)
-              raise RuntimeError("D07_GUIDE_BROWSER_TIMEOUT")
-          def js(source,args=None):
-              return call("POST","/execute/sync",{"script":source,"args":args or []})
+                  time.sleep(0.25)
+              raise RuntimeError("D07_CAPTURE_TIMEOUT")
+          def find(selector,using="css selector"):
+              return wait(lambda: call("POST","/element",{"using":using,"value":selector})[key],90)
+          def xp(selector):
+              return find(selector,"xpath")
+          def text_of(el):
+              return call("GET","/element/"+el+"/text")
+          def script(code,args):
+              return call("POST","/execute/sync",{"script":code,"args":args})
+          def parent(el):
+              return script("return arguments[0].parentElement;",[{key:el}])[key]
           def go(path):
               call("POST","/url",{"url":origin+path})
-              wait(lambda: js("return document.readyState==='complete'"))
-          class Links(HTMLParser):
-              def __init__(self):
-                  super().__init__()
-                  self.paths=set()
-              def handle_starttag(self,tag,attrs):
-                  a=dict(attrs)
-                  href=a.get("href","")
-                  if tag=="a" and href.startswith("/instrukcii/") and href!="/instrukcii/" and href.endswith("/") and "#" not in href:
-                      self.paths.add(href)
-          try:
-              expected=Links()
-              expected.feed(Path("dist/instrukcii/index.html").read_text(encoding="utf-8"))
-              assert len(expected.paths)==32
+              wait(lambda:script("return document.readyState==='complete';",[]))
+          def button(label):
+              return xp("//main//button[normalize-space(.)='"+label+"']")
+          def click(el):
+              call("POST","/element/"+el+"/click",{})
+          def fill(el,query):
+              call("POST","/element/"+el+"/clear",{})
+              if query: call("POST","/element/"+el+"/value",{"text":query,"value":list(query)})
+          def process_stopped(pid):
+              try:
+                  os.kill(pid,0)
+                  return False
+              except ProcessLookupError:
+                  return True
+          def stop_browser():
+              global sid
+              if sid:
+                  call("DELETE","")
+                  sid=None
+          def fresh(profile=None,storage_decision=None):
+              global sid
+              stop_browser()
               wait(lambda:request("GET","/status")["ready"],45)
-              session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"],"prefs":{"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0}}}}})
+              args=["-headless"]
+              if profile is not None:
+                  profile.mkdir(mode=0o700,exist_ok=True)
+                  args.extend(["-profile",str(profile)])
+              prefs={"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0}
+              # Mozilla's native permission test preference only in this
+              # disposable Firefox profile. The real product's persist(),
+              # CacheStorage, service worker, user confirmation and Kernel
+              # remain unchanged. No JS API or worker is replaced.
+              if storage_decision is not None:
+                  assert type(storage_decision) is bool
+                  prefs["dom.storageManager.prompt.testing"]=True
+                  prefs["dom.storageManager.prompt.testing.allow"]=storage_decision
+              session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","unhandledPromptBehavior":"ignore","moz:firefoxOptions":{"args":args,"prefs":prefs}}}})
               sid=session["sessionId"]
               call("POST","/window/rect",{"width":1440,"height":1000})
-              phase="index"
-              go("/instrukcii/")
-              actual=js("return [...new Set(Array.from(document.querySelectorAll('main a[href]'),a=>a.getAttribute('href')).filter(s=>s.startsWith('/instrukcii/')&&s!='/instrukcii/'&&s.endsWith('/')))].sort()")
-              assert actual==sorted(expected.paths)
-              total=0
-              seen=set()
-              phase="article"
-              for ordinal,path in enumerate(sorted(expected.paths),1):
-                  go(path)
-                  state=js("return {title:document.querySelectorAll('main h1').length,steps:document.querySelectorAll('article section[id^=shag-]').length,toc:document.querySelectorAll('article nav[aria-label=\"Шаги инструкции\"] a').length,images:Array.from(document.querySelectorAll('article img'),i=>({src:i.getAttribute('src'),width:Number(i.getAttribute('width')),height:Number(i.getAttribute('height'))})),viewport:window.innerWidth,scroll:document.documentElement.scrollWidth}")
-                  assert state["title"]==1 and state["steps"] in (5,6) and state["toc"]==state["steps"] and state["images"]
-                  assert state["scroll"]<=state["viewport"]+1
-                  # Load the real image files in the same document instead of treating lazy
-                  # images that are below the viewport as failed resources.
-                  js("for(const i of document.querySelectorAll('article img')) i.loading='eager';return true")
-                  wait(lambda:js("return Array.from(document.querySelectorAll('article img')).every(i=>i.complete&&i.naturalWidth>0&&i.naturalHeight>0)"),45)
-                  sizes=js("return Array.from(document.querySelectorAll('article img'),i=>({src:i.getAttribute('src'),width:i.naturalWidth,height:i.naturalHeight}))")
-                  assert sizes==state["images"]
-                  for image in sizes:
-                      assert image["src"].startswith("/instructions/") and image["src"] not in seen
-                      seen.add(image["src"])
-                  total+=len(sizes)
-              assert total==205 and len(seen)==205
-              print("D07_GUIDES_BROWSER_ROUTES=33/33")
-              print("D07_GUIDES_BROWSER_DECODED_IMAGES=205/205")
-              print("D07_GUIDES_BROWSER_DESKTOP_LAYOUT=32/32")
-              print("D07_GUIDES_BROWSER=PASS")
+              caps=session["capabilities"]
+              if profile is not None:
+                  assert Path(caps["moz:profile"]).resolve()==profile.resolve()
+                  assert isinstance(caps["moz:processID"],int) and caps["moz:processID"]>0
+              return caps
+          def byid(testid):
+              return find('[data-testid="'+testid+'"]')
+          def enabled(el):
+              return script("return !!arguments[0].isConnected && !arguments[0].disabled && !arguments[0].closest('[inert]') && arguments[0].getClientRects().length>0;",[{key:el}])
+          def value(el):
+              return script("return arguments[0].value;",[{key:el}])
+          def ready(el,seconds=90):
+              return wait(lambda:enabled(el),seconds)
+          def click_ready(el):
+              ready(el);click(el)
+          def enter_text(el,content):
+              ready(el);fill(el,content);wait(lambda:value(el)==content)
+          def child(el,selector):
+              return wait(lambda:call("POST","/element/"+el+"/element",{"using":"css selector","value":selector})[key])
+          def open_detail(el):
+              if not script("return arguments[0].open;",[{key:el}]):
+                  click_ready(child(el,"summary"))
+                  wait(lambda:script("return arguments[0].open;",[{key:el}]))
+          def revision():
+              raw=script("const x=document.querySelector('[data-testid=d07-current-kernel-revision]');return x?x.textContent:'';",[])
+              m=re.search(r"\d+",raw)
+              return int(m.group(0)) if m else 0
+          def confirm_save():
+              previous=revision()
+              click_ready(byid("d07-save-order"))
+              wait(lambda:revision()>previous,120)
+              wait(lambda:"Заказ сохранён. Изменения подтверждены." in text_of(byid("d07-workspace-notice")),120)
+              wait(lambda:"Изменения сохранены" in text_of(byid("d07-order-save-state")),60)
+          def setup_workspace():
+              go("/workspace/#/domain")
+              click_ready(byid("d07-first-workspace-create"))
+              click_ready(byid("new-workspace-toggle"))
+              click_ready(byid("create-workspace-confirm"))
+              wait(lambda:script("return !document.querySelector('[data-testid=create-workspace-dialog]') && !document.querySelector('[data-testid=workspaces-empty]');",[]),90)
+              go("/workspace/#/domain")
+              picker=byid("d07-workspace-picker")
+              if not value(picker):
+                  click(xp("//select[@data-testid='d07-workspace-picker']/option[@value!=''][1]"))
+                  wait(lambda:bool(value(picker)),90)
+              ready(byid("d07-create-in-workspace"))
+          def order_card(title):
+              return xp("//button[@data-testid='d07-saved-order-item'][.//strong[normalize-space(.)="+json.dumps(title,ensure_ascii=False)+"]]")
+          def open_order(title):
+              click_ready(order_card(title))
+              wait(lambda:revision()>0 and "Изменения сохранены" in text_of(byid("d07-order-save-state")),90)
+          def leave_order():
+              click_ready(byid("d07-close-order"))
+              wait(lambda:script("return !document.querySelector('[data-testid=d07-close-order]');",[]),90)
+          def shadow(selector):
+              return wait(lambda:script("return document.getElementById('iwxa-t3-assistant')?.shadowRoot?.querySelector(arguments[0])??null;",[selector]))[key]
+          def assistant_state():
+              return script("const r=document.getElementById('iwxa-t3-assistant')?.shadowRoot;return r?{status:r.getElementById('status')?.textContent,model:r.getElementById('model-progress')?.textContent,drawer:!r.getElementById('drawer')?.hidden}:null;",[])
+          context={"organization":"ООО Север","department":"ИТ-служба","facility":"Офис на Лесной","project":"Модернизация сети","initiator":"Начальник отдела","coordinator":"Руководитель проекта","recipient":"Инженер эксплуатации"}
+          def assert_context(values):
+              open_detail(byid("d07-business-context"))
+              for name,expected in values.items(): assert value(byid("d07-business-"+name))==expected
+          def new_order(title,task):
+              click_ready(byid("d07-create-in-workspace"))
+              enter_text(xp("//label[starts-with(normalize-space(.),'Название заказа')]/input"),title)
+              enter_text(byid("d07-task-editor"),task)
+          def filter_orders(query,count):
+              enter_text(byid("d07-saved-order-search"),query)
+              wait(lambda:script("return document.querySelectorAll('[data-testid=d07-saved-order-item]').length===arguments[0];",[count]),45)
+          try:
+              phase="workspace-and-enterprise-order"
+              profile=Path(os.environ["RUNNER_TEMP"])/"d07-enterprise-profile"
+              initial=fresh(profile)
+              setup_workspace()
+              title="Монтаж локальной сети"
+              task="Монтаж и измерения 16 линий"
+              new_order(title,task)
+              open_detail(byid("d07-business-context"))
+              for name,expected in context.items(): enter_text(byid("d07-business-"+name),expected)
+              assert_context(context)
+              confirm_save()
+              saved_revision=revision()
+              assert saved_revision>0
+              leave_order()
+              assert "ООО Север" in text_of(byid("d07-saved-order-business-context"))
+              print("D07_BUSINESS_SEVEN_FIELDS_SAVE=PASS",flush=True)
+              phase="private-order-unchanged"
+              new_order("Уборка квартиры","Убрать пыль")
+              open_detail(byid("d07-business-context"))
+              for name in context: assert value(byid("d07-business-"+name))==""
+              confirm_save()
+              leave_order()
+              assert script("return document.querySelectorAll('[data-testid=d07-saved-order-item]').length===2&&document.querySelectorAll('[data-testid=d07-saved-order-business-context]').length===1;",[])
+              print("D07_BUSINESS_PRIVATE_ORDER_UNCHANGED=PASS",flush=True)
+              phase="enterprise-inventory-search"
+              filter_orders("север лесной",1)
+              assert text_of(order_card(title))
+              filter_orders("ИТ-служба модернизация",1)
+              assert text_of(order_card(title))
+              filter_orders("",2)
+              open_order(title)
+              assert value(byid("d07-task-editor"))==task and revision()==saved_revision
+              assert_context(context)
+              print("D07_BUSINESS_SEARCH_READBACK=PASS",flush=True)
+              phase="enterprise-edit-and-save"
+              changed={**context,"project":"Модернизация сети, второй этап"}
+              enter_text(byid("d07-business-project"),changed["project"])
+              assert_context(changed)
+              confirm_save()
+              next_revision=revision()
+              assert next_revision>saved_revision
+              leave_order()
+              print("D07_BUSINESS_PROJECT_REVISION=PASS",flush=True)
+              phase="enterprise-cold-browser"
+              first_pid=initial["moz:processID"]
+              stop_browser()
+              wait(lambda:process_stopped(first_pid),60)
+              second=fresh(profile)
+              assert second["moz:processID"]!=first_pid
+              go("/workspace/#/domain")
+              wait(lambda:script("return document.querySelector('[data-testid=d07-order-inventory-state]')?.dataset.state==='ready'&&document.querySelectorAll('[data-testid=d07-saved-order-item]').length===2;",[]),120)
+              filter_orders("второй этап",1)
+              open_order(title)
+              assert revision()==next_revision and value(byid("d07-task-editor"))==task
+              assert_context(changed)
+              print("D07_BUSINESS_COLD_READBACK=PASS",flush=True)
+              phase="enterprise-narrow-layout"
+              call("POST","/window/rect",{"width":500,"height":850})
+              wait(lambda:script("return innerWidth<=520;",[]),30)
+              layout=script("return {width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth};",[])
+              assert layout["scroll"]<=layout["width"]+1
+              print("D07_BUSINESS_NARROW_LAYOUT=PASS",flush=True)
+              print("D07_BUSINESS_NATIVE_CABINET=PASS",flush=True)
           except Exception as exc:
-              print("D07_GUIDES_BROWSER_FAILED_PHASE="+phase)
-              print("D07_GUIDES_BROWSER_FAILED_ORDINAL="+str(ordinal))
-              print("D07_GUIDES_BROWSER_FAILURE_TYPE="+type(exc).__name__)
+              print("D07_BUSINESS_BROWSER_FAILED_PHASE="+phase,flush=True)
+              print("D07_BUSINESS_BROWSER_FAILURE_TYPE="+type(exc).__name__,flush=True)
+              print("D07_BUSINESS_BROWSER_FAILURE_LINE="+str(exc.__traceback__.tb_lineno if exc.__traceback__ else 0),flush=True)
               raise SystemExit(1)
           finally:
               if sid:
@@ -1023,7 +1187,7 @@ jobs:
           echo D07_SECURITY_OUTCOME=${{ steps.security.outcome }}
           if test '${{ steps.regression.outcome }}' = success && test '${{ steps.extended.outcome }}' = success; then echo D07_COMPLETE_FILE_REGRESSION=PASS; else echo D07_COMPLETE_FILE_REGRESSION=FAIL; fi
           echo D07_EXTENDED_OUTCOME=${{ steps.extended.outcome }}
-          echo D07_GUIDES_BROWSER_OUTCOME=${{ steps.guidesbrowser.outcome }}
+          echo D07_BUSINESS_NATIVE_CABINET_OUTCOME=${{ steps.practical.outcome }}
           echo D07_BROWSER_ACCEPTANCE=NOT_RUN
           echo D07_PRODUCT_ACCEPTED=false
           echo D07_PLAINTEXT_ARTIFACT_PUBLICATION=NONE
