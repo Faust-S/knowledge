@@ -20,7 +20,10 @@ for tool in git gh node npm python; do command -v "$tool" >/dev/null || fail "Mi
 python -c 'import sys; sys.exit(sys.version_info[:2] != (3, 12))' || fail 'Python 3.12 required'
 chrome=$(command -v google-chrome || command -v chromium || true)
 [[ -n $chrome ]] || fail 'Original build prerender needs installed Chrome or Chromium'
-output=$(python -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve())' "$1")
+# Resolve only the parent. Do not follow an existing final symlink, including
+# a dangling link: it is not a new delivery directory.
+[[ ! -e $1 && ! -L $1 ]] || fail 'Output directory must not exist'
+output=$(python -c 'from pathlib import Path; import sys; p=Path(sys.argv[1]); print(p.parent.resolve(strict=True) / p.name)' "$1")
 [[ ! -e $output && ! -L $output ]] || fail 'Output directory must not exist'
 [[ -d $(dirname "$output") ]] || fail 'Output parent directory must exist'
 
