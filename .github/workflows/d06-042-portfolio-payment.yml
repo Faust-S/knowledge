@@ -1,7 +1,7 @@
-name: d06-guides-36-verified-report
+name: d06-item-receipt-revision-28-39
 on:
   push:
-    branches: ['ci/once/d06-guides-36-verified-report/2026-12-07']
+    branches: ['ci/once/d06-item-receipt-revision-28-39/2026-12-07']
     paths: ['.github/workflows/d06-042-portfolio-payment.yml']
 permissions:
   contents: read
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      SITE: 8e9537d5f85a3d84847691de1652cefad0653371
+      SITE: fa15506dba8487be90a3656b98a6004409b0a2d7
       DOMAIN: a07b0ba5669ecd6752310c85c039693e01de926f
       MODEL: b64524fc99804cfb850deeb165d9276888d87894
       FUNDING: 545c82532e3dc37d81d7a12f75fe21a760bbb83e
@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: 8e9537d5f85a3d84847691de1652cefad0653371
+          ref: fa15506dba8487be90a3656b98a6004409b0a2d7
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
@@ -198,30 +198,31 @@ jobs:
           host="$RUNNER_TEMP/d06-guide-host"
           stage HOST npm run --silent t3:prepare-host -- "$GITHUB_WORKSPACE/original-core/packages/t3-core" "$host" "$zip" "$GITHUB_WORKSPACE/private/assistant" https://127.0.0.1:8443
           stage DIST node --experimental-strip-types scripts/build-d06-t3-local-site.mjs "$host" "$zip"
-      - name: Verify thirty-six registered pages and six remaining guide journeys
+      - name: Verify thirty-six registered pages and two item registration journeys
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
           export IWXA_T3_ORIGINAL_CORE="$GITHUB_WORKSPACE/original-core/packages/t3-core"
           export D06_GUIDE_CAPTURE_DIR="$RUNNER_TEMP/d06-guide-17-24"
-          export D06_GUIDE_CAPTURE_IDS="23,26,28,36,38,39"
+          export D06_GUIDE_CAPTURE_IDS="28,39"
           code=0
           node --experimental-strip-types scripts/capture-user-guides-17-24.mjs > "$RUNNER_TEMP/d06-guide-batch.private.log" 2>&1 || code=$?
           safe="$RUNNER_TEMP/d06-guide-public.log"
-          grep -E '^D06_(BATCH_(IMAGE (23|26|28|36|38|39) [0-9]{2}-[a-z-]+ [0-9]+ [0-9]+ [0-9]+ [a-f0-9]{40} [0-9]+|CHUNK (23|26|28|36|38|39) [0-9]{2}-[a-z-]+ [0-9]+ [A-Za-z0-9+/=]+|GUIDE_(23|26|28|36|38|39)=(PASS|FAIL)|FAILURE=(23|26|28|36|38|39)/[A-Za-z0-9.-]+|FAILURE_KIND=(23|26|28|36|38|39)/(BOUNDS|OCCLUDED|TIMEOUT|ASSERTION)|FAILED=[0-9]+)|GUIDE_(CAPTURE=(23|26|28|36|38|39)/[0-9]{2}-[a-z-]+|PUBLISHED=(0[1-9]|[1-3][0-9]|4[0-2])/(375|1280)/(light|dark)/PASS|PUBLICATION=(PASS|FAIL)|RUNNER_(SELECTION|BOOT|COVERAGE)=(PASS|FAIL)))$' "$RUNNER_TEMP/d06-guide-batch.private.log" > "$safe" || true
+          grep -E '^D06_(BATCH_(IMAGE (28|39) [0-9]{2}-[a-z-]+ [0-9]+ [0-9]+ [0-9]+ [a-f0-9]{40} [0-9]+|CHUNK (28|39) [0-9]{2}-[a-z-]+ [0-9]+ [A-Za-z0-9+/=]+|GUIDE_(28|39)=(PASS|FAIL)|FAILURE=(28|39)/[A-Za-z0-9.-]+|FAILURE_KIND=(28|39)/(BOUNDS|OCCLUDED|TIMEOUT|ASSERTION)|FAILED=[0-9]+)|GUIDE_(CAPTURE=(28|39)/[0-9]{2}-[a-z-]+|PUBLISHED=(0[1-9]|[1-3][0-9]|4[0-2])/(375|1280)/(light|dark)/PASS|PUBLICATION=(PASS|FAIL)|RUNNER_(SELECTION|BOOT|COVERAGE)=(PASS|FAIL)))$' "$RUNNER_TEMP/d06-guide-batch.private.log" > "$safe" || true
           cat "$safe"
           if python3 - "$safe" <<'PY'
           import base64, collections, hashlib, itertools, re, struct, sys
           from pathlib import Path
           rows = Path(sys.argv[1]).read_text().splitlines()
           pending = {"23","26","28","36","38","39"}
+          requested = {"28","39"}
           registered = {f"{i:02d}" for i in range(1,43)} - pending
           expected_publication = set(itertools.product(registered,["375","1280"],["light","dark"]))
           published = [tuple(m.groups()) for row in rows if (m := re.fullmatch(r"D06_GUIDE_PUBLISHED=(\d\d)/(375|1280)/(light|dark)/PASS",row))]
           assert set(published) == expected_publication and len(published) == len(expected_publication)
           statuses = [(m[1],m[2]) for row in rows if (m := re.fullmatch(r"D06_BATCH_GUIDE_(\d\d)=(PASS|FAIL)",row))]
-          assert {x[0] for x in statuses} == pending and len(statuses) == len(pending)
+          assert {x[0] for x in statuses} == requested and len(statuses) == len(requested)
           counts = [int(m[1]) for row in rows if (m := re.fullmatch(r"D06_BATCH_FAILED=(\d+)",row))]
           assert counts == [sum(s == "FAIL" for _,s in statuses)]
           images = {}
@@ -245,7 +246,7 @@ jobs:
               assert struct.unpack(">II",data[16:24]) == (width,height)
               assert hashlib.sha1(f"blob {size}\0".encode()+data).hexdigest() == digest
           print(f"D06_PUBLICATION_EVIDENCE={len(published)}/{len(expected_publication)} PASS")
-          print(f"D06_JOURNEY_EVIDENCE={len(statuses)}/{len(pending)} PASS")
+          print(f"D06_JOURNEY_EVIDENCE={len(statuses)}/{len(requested)} PASS")
           print(f"D06_IMAGE_EVIDENCE={len(images)}/{len(images)} PASS")
           PY
           then
