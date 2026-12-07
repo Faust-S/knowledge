@@ -1,7 +1,7 @@
-name: d06-guides-31-seven-journeys
+name: d06-guides-32-acceptance-and-recovery
 on:
   push:
-    branches: ['ci/once/d06-guides-31-seven-journeys/2026-12-07']
+    branches: ['ci/once/d06-guides-32-acceptance-and-recovery/2026-12-07']
     paths: ['.github/workflows/d06-042-portfolio-payment.yml']
 permissions:
   contents: read
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      SITE: 095f0f4288239554f41321e5311aa5e56ad80c5f
+      SITE: fb353febca58ccddd95484b51c20f576b544ab2e
       DOMAIN: a07b0ba5669ecd6752310c85c039693e01de926f
       MODEL: b64524fc99804cfb850deeb165d9276888d87894
       FUNDING: 545c82532e3dc37d81d7a12f75fe21a760bbb83e
@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: 095f0f4288239554f41321e5311aa5e56ad80c5f
+          ref: fb353febca58ccddd95484b51c20f576b544ab2e
           token: ${{ secrets.DOMEN }}
           path: private/site
           persist-credentials: false
@@ -127,6 +127,8 @@ jobs:
           node --check scripts/capture-user-guides-40-41.mjs
           node --check scripts/capture-user-guides-23-27.mjs
           node --check scripts/capture-user-guides-36-39.mjs
+          node --check scripts/capture-user-guide-28.mjs
+          node --check scripts/capture-user-guide-42.mjs
           echo D06_GUIDE_CAPTURE_SYNTAX=PASS
           node --experimental-strip-types --input-type=module <<'JS'
           import assert from "node:assert/strict";
@@ -169,15 +171,15 @@ jobs:
               pending.set(guide.id, guide.route);
             }
           }
-          assert.equal(registry.size, 31);
-          assert.deepEqual([...pending.keys()].sort(), ["17","23","26","27","28","30","36","37","38","39","42"]);
+          assert.equal(registry.size, 32);
+          assert.deepEqual([...pending.keys()].sort(), ["17","23","26","27","28","36","37","38","39","42"]);
           assert.deepEqual([...allDrafts.keys()].sort(), planned.slice(2));
           assert.deepEqual([...new Set([...registry, ...allDrafts.keys()])].sort(), planned);
           console.log("D06_GUIDE_ALL_TEXTS=42/42 PASS");
-          assert.equal(new Set(pending.values()).size, 11);
-          console.log("D06_GUIDE_PENDING=11/11 PASS");
+          assert.equal(new Set(pending.values()).size, 10);
+          console.log("D06_GUIDE_PENDING=10/10 PASS");
           JS
-          echo D06_GUIDE_REGISTERED=31/31 PASS
+          echo D06_GUIDE_REGISTERED=32/32 PASS
       - name: Render original public website for instruction illustrations
         working-directory: private/site
         shell: bash
@@ -195,17 +197,17 @@ jobs:
           host="$RUNNER_TEMP/d06-guide-host"
           stage HOST npm run --silent t3:prepare-host -- "$GITHUB_WORKSPACE/original-core/packages/t3-core" "$host" "$zip" "$GITHUB_WORKSPACE/private/assistant" https://127.0.0.1:8443
           stage DIST node --experimental-strip-types scripts/build-d06-t3-local-site.mjs "$host" "$zip"
-      - name: Verify thirty-one registered pages and seven independent guide journeys
+      - name: Verify thirty-two registered pages and five independent guide journeys
         working-directory: private/site
         shell: bash
         run: |
           set -euo pipefail
           export IWXA_T3_ORIGINAL_CORE="$GITHUB_WORKSPACE/original-core/packages/t3-core"
           export D06_GUIDE_CAPTURE_DIR="$RUNNER_TEMP/d06-guide-17-24"
-          export D06_GUIDE_CAPTURE_IDS="17,23,26,27,30,36,37"
+          export D06_GUIDE_CAPTURE_IDS="17,27,28,37,42"
           code=0
           node --experimental-strip-types scripts/capture-user-guides-17-24.mjs > "$RUNNER_TEMP/d06-guide-batch.private.log" 2>&1 || code=$?
-          grep -E '^D06_(BATCH_(IMAGE (17|2[367]|30|3[67]) [0-9]{2}-[a-z-]+ [0-9]+ [0-9]+ [0-9]+ [a-f0-9]{40} [0-9]+|CHUNK (17|2[367]|30|3[67]) [0-9]{2}-[a-z-]+ [0-9]+ [A-Za-z0-9+/=]+|GUIDE_(17|2[367]|30|3[67])=(PASS|FAIL)|FAILURE=(17|2[367]|30|3[67])/[A-Za-z0-9.-]+|FAILURE_KIND=(17|2[367]|30|3[67])/(BOUNDS|OCCLUDED|TIMEOUT|ASSERTION)|FAILED=[0-9]+)|GUIDE_(CAPTURE=(17|2[367]|30|3[67])/[0-9]{2}-[a-z-]+|PUBLISHED=(0[1-9]|1[0-689]|2[012459]|3[1-5]|4[01])/(375|1280)/(light|dark)/PASS|PUBLICATION=(PASS|FAIL)|RUNNER_(SELECTION|BOOT|COVERAGE)=(PASS|FAIL)))$' "$RUNNER_TEMP/d06-guide-batch.private.log" || true
+          grep -E '^D06_(BATCH_(IMAGE (17|2[78]|37|42) [0-9]{2}-[a-z-]+ [0-9]+ [0-9]+ [0-9]+ [a-f0-9]{40} [0-9]+|CHUNK (17|2[78]|37|42) [0-9]{2}-[a-z-]+ [0-9]+ [A-Za-z0-9+/=]+|GUIDE_(17|2[78]|37|42)=(PASS|FAIL)|FAILURE=(17|2[78]|37|42)/[A-Za-z0-9.-]+|FAILURE_KIND=(17|2[78]|37|42)/(BOUNDS|OCCLUDED|TIMEOUT|ASSERTION)|FAILED=[0-9]+)|GUIDE_(CAPTURE=(17|2[78]|37|42)/[0-9]{2}-[a-z-]+|PUBLISHED=(0[1-9]|1[0-689]|2[012459]|3[0-5]|4[01])/(375|1280)/(light|dark)/PASS|PUBLICATION=(PASS|FAIL)|RUNNER_(SELECTION|BOOT|COVERAGE)=(PASS|FAIL)))$' "$RUNNER_TEMP/d06-guide-batch.private.log" || true
           if ! grep -q '^D06_GUIDE_RUNNER_BOOT=PASS$' "$RUNNER_TEMP/d06-guide-batch.private.log"; then
             echo D06_GUIDE_RUNNER_BOOT=FAIL
             if grep -Eq 'D06_GUIDE_UNIMPLEMENTED_ID' "$RUNNER_TEMP/d06-guide-batch.private.log"; then
@@ -279,6 +281,9 @@ jobs:
             "scripts/capture-user-guides-40-41.mjs",
             "scripts/capture-user-guides-23-27.mjs",
             "scripts/capture-user-guides-36-39.mjs",
+            "scripts/capture-user-guide-28.mjs",
+            "scripts/capture-user-guide-42.mjs",
+            "src/components/workspace/ItemExitActual.tsx",
             "src/routes/services.lifecycle-decision.index.tsx",
             "src/routes/services.transfer-sale-retirement.index.tsx",
             "src/services/deliver-and-accept/calculators.ts",
@@ -323,9 +328,9 @@ jobs:
             "src/site-routes.ts",
             "tests/userGuides.test.mjs",
           ]
-          for name in ["account","offline","assistant","materials","acquisition","compare","startup","outcome","capacity","tco","kit","compatibility","completeness","kit-variants","offer-review","offer-selection","owned-item","warranty-calendar","site-preparation","delivery-installation","operating-log","maintenance-planning","operating-budget","offer-input","payment-schedule","operating-downtime","workspace-backup","payment-actuals","project-handoff"]:
+          for name in ["account","offline","assistant","materials","acquisition","compare","startup","outcome","capacity","tco","kit","compatibility","completeness","kit-variants","offer-review","offer-selection","owned-item","warranty-calendar","site-preparation","delivery-installation","operating-log","maintenance-planning","operating-budget","offer-input","payment-schedule","operating-downtime","workspace-backup","payment-actuals","project-handoff","product-catalog"]:
               paths.append("src/data/user-guide-"+name+"-images.ts")
-          for name in ["personal-account","offline-mode","assistant","materials","acquisition-mode","compare-acquisition","startup-cost","required-outcome","capacity-quantity","total-cost-of-ownership","create-kit","compatibility-check","completeness-check","compare-kits","check-offer","compare-offers","owned-item","warranty-calendar","site-preparation","delivery-installation","operating-log","maintenance-planning","operating-budget","import-offers","payment-schedule","operating-downtime","workspace-backup","payment-actuals","project-handoff"]:
+          for name in ["personal-account","offline-mode","assistant","materials","acquisition-mode","compare-acquisition","startup-cost","required-outcome","capacity-quantity","total-cost-of-ownership","create-kit","compatibility-check","completeness-check","compare-kits","check-offer","compare-offers","owned-item","warranty-calendar","site-preparation","delivery-installation","operating-log","maintenance-planning","operating-budget","import-offers","payment-schedule","operating-downtime","workspace-backup","payment-actuals","project-handoff","product-catalog"]:
               paths.append("src/routes/method."+name+".index.tsx")
           failed=False
           token=re.compile(r"[\w]+|[^\w\s]|\s+",re.UNICODE)
