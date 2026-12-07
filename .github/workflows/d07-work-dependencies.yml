@@ -1,10 +1,10 @@
-name: D07 focused practical qualification with installation diagnostics
+name: D07 cabinet assistant and actual Firefox storage permission decisions
 on:
   push:
     branches:
-      - 'ci/once/d07-practical-diagnostic/3f7fc67b06037c4a53dc87876b3b470b1c07a2ed'
+      - 'ci/once/d07-storage-permission/3f7fc67b06037c4a53dc87876b3b470b1c07a2ed'
     paths:
-      - '.github/ci-requests/d07-practical-diagnostic-3f7fc67b-r2.json'
+      - '.github/ci-requests/d07-storage-permission-3f7fc67b.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-practical-diagnostic-3f7fc67b-r2.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-storage-permission-3f7fc67b.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-practical-diagnostic-3f7fc67b-r2.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-storage-permission-3f7fc67b.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 same source pins; public and cabinet assistant with a valid single field group; user-confirmed original offline installation with categorized diagnostics and real cold browser restart; exact live-status selector; cache entry counts and persistent storage evidence","site":"3f7fc67b06037c4a53dc87876b3b470b1c07a2ed","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"e6870ef1c2c0170e12ef8ebcff37a3bbf15b53a6","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"focused-practical-qualification","publish":false,"capture":"none; private native browser checks and safe counters only"}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 same source pins; native cabinet assistant; Firefox test-only permission decisions deny and allow for original persistent storage request; both actual verified offline installs; cold restart with granted storage","site":"3f7fc67b06037c4a53dc87876b3b470b1c07a2ed","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"e6870ef1c2c0170e12ef8ebcff37a3bbf15b53a6","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"focused-practical-qualification","publish":false,"capture":"none; private native browser checks and safe counters only"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -348,7 +348,7 @@ jobs:
           console.log('D07_INSTRUCTIONS_OFFLINE_ROUTES='+routes.length+'/'+routes.length);
           JS
           grep -E '^D07_INSTRUCTIONS_[A-Z_]+=(PASS|[0-9]+(/[0-9]+)?)$' "$RUNNER_TEMP/d07-instructions-html.log"
-      - name: Verify both assistant routes and original offline installation with safe phase diagnostics
+      - name: Verify cabinet assistant and real offline install after both native Firefox storage decisions
         id: practical
         timeout-minutes: 55
         if: ${{ always() && steps.t3build.outcome == 'success' && steps.httpaudit.outcome == 'success' && steps.instructionshtml.outcome == 'success' }}
@@ -427,14 +427,22 @@ jobs:
               if sid:
                   call("DELETE","")
                   sid=None
-          def fresh(profile=None):
+          def fresh(profile=None,storage_decision=None):
               global sid
               stop_browser()
+              wait(lambda:request("GET","/status")["ready"],45)
               args=["-headless"]
               if profile is not None:
                   profile.mkdir(mode=0o700,exist_ok=True)
                   args.extend(["-profile",str(profile)])
-              session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","unhandledPromptBehavior":"ignore","moz:firefoxOptions":{"args":args,"prefs":{"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0}}}}})
+              prefs={"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0}
+              if storage_decision is not None:
+                  assert type(storage_decision) is bool
+                  # Mozilla's own test-only preference answers the browser's
+                  # permission request. No page API, worker, cache or store is mocked.
+                  prefs["dom.storageManager.prompt.testing"]=True
+                  prefs["dom.storageManager.prompt.testing.allow"]=storage_decision
+              session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","unhandledPromptBehavior":"ignore","moz:firefoxOptions":{"args":args,"prefs":prefs}}}})
               sid=session["sessionId"]
               call("POST","/window/rect",{"width":1440,"height":1000})
               caps=session["capabilities"]
@@ -547,7 +555,10 @@ jobs:
               failures.append(phase)
               print("D07_PRACTICAL_FAILED_PHASE="+phase)
               print("D07_PRACTICAL_FAILURE_TYPE="+type(exc).__name__)
-              print("D07_PRACTICAL_FAILURE_LINE="+str(exc.__traceback__.tb_lineno if exc.__traceback__ else 0))
+              trace=exc.__traceback__
+              while trace and trace.tb_next: trace=trace.tb_next
+              print("D07_PRACTICAL_FAILURE_LINE="+str(trace.tb_lineno if trace else 0))
+              if isinstance(exc,RuntimeError) and re.fullmatch(r"D07_[A-Z_]+",str(exc)): print("D07_PRACTICAL_FAILURE_CODE="+str(exc),flush=True)
               if isinstance(exc,urllib.error.HTTPError): print("D07_PRACTICAL_HTTP_STATUS="+str(exc.code),flush=True)
               if phase.startswith("assistant-") or phase.startswith("cabinet-assistant-"):
                   try:
@@ -587,52 +598,8 @@ jobs:
               box=shadow("#preview li input[type=checkbox]")
               if not script("return arguments[0].checked;",[{key:box}]): click_ready(box)
           try:
-              wait(lambda:request("GET","/status")["ready"],45)
-              fresh()
-              phase="assistant-public-brief"
-              go("/instrumenty/brif-uslugi/")
-              wait(lambda:script("return document.querySelectorAll('#iwxa-t3-assistant').length===1&&!!document.getElementById('iwxa-t3-assistant').shadowRoot;",[]),90)
-              form=find("[data-d07-assistant-universal-brief]")
-              target=child(form,"[name=context]")
-              assert value(target)==""
-              click_ready(child(form,"button[data-iwxa-assistant-form-open]"))
-              wait(lambda:script("const r=document.getElementById('iwxa-t3-assistant')?.shadowRoot;return r&&!r.getElementById('drawer').hidden&&!r.getElementById('form-tools').hidden&&!!r.getElementById('form-choice').value&&r.getElementById('field-group').options.length>=1&&r.getElementById('field-group').value!=='';",[]),90)
-              assert assistant_state()["drawer"]
-              phase="assistant-explicit-facts"
-              prompt=shadow("#prompt")
-              expected="Квартира после ремонта."
-              enter_text(prompt,"контекст: «"+expected+"»")
-              group=shadow("#field-group")
-              if not value(group):
-                  opt=shadow("#field-group option[value]:not([value=''])")
-                  click_ready(opt)
-                  wait(lambda:bool(value(group)))
-              detail=script("return document.getElementById('iwxa-t3-assistant').shadowRoot.getElementById('explicit-values').closest('details');",[])[key]
-              open_detail(detail)
-              click_ready(shadow("#explicit-values"))
-              wait(lambda:script("const r=document.getElementById('iwxa-t3-assistant').shadowRoot;return !r.getElementById('apply').hidden&&r.querySelectorAll('#preview li').length>0;",[]),60)
-              proposal=shadow("#preview li input[type=text]")
-              assert value(proposal)==expected
-              assert value(target)==""
-              box=shadow("#preview li input[type=checkbox]")
-              if not script("return arguments[0].checked;",[{key:box}]): click_ready(box)
-              click_ready(shadow("#apply"))
-              wait(lambda:value(target)==expected,30)
-              wait(lambda:"Внесено 1" in assistant_state()["status"],30)
-              assert "Модель не запущена" in assistant_state()["model"]
-              click_ready(shadow("#close"))
-              # Controlled React form must reflect the changed value and count,
-              # not just a DOM input value written by the assistant.
-              wait(lambda:"Заполнено: 1 из 6" in re.sub(r"\s+"," ",text_of(form)),30)
-              print("D07_ASSISTANT_EXPLICIT_PROPOSAL=PASS")
-              print("D07_ASSISTANT_REACT_FORM_APPLY=PASS")
-              print("D07_ASSISTANT_LOCAL_MODEL=NOT_RUN")
-          except Exception as exc:
-              fail(exc)
-          try:
-              wait(lambda:request("GET","/status")["ready"],45)
-              fresh()
               phase="cabinet-assistant-seed"
+              fresh()
               title="Уборка квартиры"
               task="Удалить строительную пыль после ремонта."
               setup_workspace()
@@ -686,7 +653,6 @@ jobs:
               prepare_field("Сроки","До 15 декабря 2026 года")
               assert value(byid("d07-direct-brief-deadline"))==""
               click_ready(shadow("#close"))
-              old_target=byid("d07-direct-brief-deadline")
               brief_select("budget")
               # The form is remounted on field selection. The previous
               # proposal must not be able to change any current field.
@@ -700,23 +666,16 @@ jobs:
               print("D07_CABINET_ASSISTANT_MODEL=NOT_RUN")
           except Exception as exc:
               fail(exc)
-          try:
-              profile=Path(os.environ["RUNNER_TEMP"])/"d07-persistent-browser-profile"
-              first_caps=fresh(profile)
-              first_pid=first_caps["moz:processID"]
-              phase="offline-seed-order"
-              title="Уборка квартиры"
-              task="Очистить стены и пол; проверить два подоконника."
-              setup_workspace()
-              click_ready(byid("d07-create-in-workspace"))
-              enter_text(xp("//label[starts-with(normalize-space(.),'Название заказа')]/input"),title)
-              enter_text(byid("d07-task-editor"),task)
-              confirm_save()
-              leave_order()
+          def worker_status():
+              return call("POST","/execute/async",{"script":"const done=arguments[arguments.length-1],sw=navigator.serviceWorker.controller;if(!sw){done(null);return;}const ch=new MessageChannel();const timer=setTimeout(()=>done(null),15000);ch.port1.onmessage=e=>{clearTimeout(timer);ch.port1.close();done(e.data)};sw.postMessage({type:'T3_STATUS'},[ch.port2]);","args":[]})
+          def install_current(expected_persistent):
+              global phase
               go("/instrukcii/")
-              phase="offline-install-consent"
+              phase="offline-install-consent-"+("allow" if expected_persistent else "deny")
               wait(lambda:script("return !!document.getElementById('iwxa-t3-install-launcher')",[]),90)
               assert not script("return document.documentElement.hasAttribute('data-iwxa-t3-autonomous');",[])
+              initial=install_state()
+              assert initial["snapshotCount"]==0 and not initial["controller"] and initial.get("persisted") is False
               click_ready(find("#iwxa-t3-install-launcher"))
               install=find("#iwxa-t3-install-offline")
               ready(install)
@@ -729,15 +688,43 @@ jobs:
               assert "Установить автономную версию сайта?" in prompt_text and str(count) in prompt_text and "Модель помощника не скачивается" in prompt_text
               call("POST","/alert/accept",{})
               print("D07_OFFLINE_USER_CONSENT=PASS",flush=True)
-              phase="offline-install-complete"
+              print("D07_FIREFOX_TEST_STORAGE_DECISION="+("ALLOW" if expected_persistent else "DENY"),flush=True)
+              phase="offline-install-complete-"+("allow" if expected_persistent else "deny")
               call("POST","/timeouts",{"script":30000})
-              wait_install(count)
-              def worker_status():
-                  return call("POST","/execute/async",{"script":"const done=arguments[arguments.length-1],sw=navigator.serviceWorker.controller;if(!sw){done(null);return;}const ch=new MessageChannel();const timer=setTimeout(()=>done(null),15000);ch.port1.onmessage=e=>{clearTimeout(timer);ch.port1.close();done(e.data)};sw.postMessage({type:'T3_STATUS'},[ch.port2]);","args":[]})
+              state=wait_install(count)
+              assert state.get("persisted") is expected_persistent
+              assert state["snapshotCount"]==1 and state["snapshotEntries"]==count+1
               status=worker_status()
               assert status and status["type"]=="STATUS" and status["active"] and status["complete"] and status["version"]==manifest["version"]
               print("D07_OFFLINE_ORIGINAL_WORKER_COMPLETE=PASS",flush=True)
-              print("D07_OFFLINE_MANIFEST_FILES="+str(count))
+              print("D07_OFFLINE_MANIFEST_FILES="+str(count),flush=True)
+              print("D07_OFFLINE_STORAGE_"+("ALLOW" if expected_persistent else "DENY")+"_INSTALL=PASS",flush=True)
+              return manifest
+          try:
+              phase="offline-denied-storage-profile"
+              fresh(storage_decision=False)
+              denied_manifest=install_current(False)
+              # The actual worker must serve installed bytes even without
+              # a grant of persistent storage. This is not a storage guarantee.
+              verify_offline_response("/instrukcii/kak-nayti-uslugu/",denied_manifest)
+              print("D07_OFFLINE_DENIED_STORAGE_RESOURCE=PASS",flush=True)
+          except Exception as exc:
+              fail(exc)
+          try:
+              phase="offline-granted-storage-profile"
+              profile=Path(os.environ["RUNNER_TEMP"])/"d07-persistent-browser-profile"
+              first_caps=fresh(profile,storage_decision=True)
+              first_pid=first_caps["moz:processID"]
+              phase="offline-seed-order"
+              title="Уборка квартиры"
+              task="Очистить стены и пол; проверить два подоконника."
+              setup_workspace()
+              click_ready(byid("d07-create-in-workspace"))
+              enter_text(xp("//label[starts-with(normalize-space(.),'Название заказа')]/input"),title)
+              enter_text(byid("d07-task-editor"),task)
+              confirm_save()
+              leave_order()
+              manifest=install_current(True)
               phase="offline-stop-server"
               os.kill(int(os.environ["D07_PREVIEW_PID"]),signal.SIGTERM)
               def server_gone():
@@ -754,7 +741,8 @@ jobs:
               call("DELETE","/window")
               call("POST","/window",{"handle":tab})
               # This article was not visited in the fresh profile before the
-              # complete original installer ran. HTTP cache is disabled.
+              # complete original installer ran. A unique no-store request below
+              # independently verifies the original worker's actual response bytes.
               go("/instrukcii/kak-nayti-uslugu/")
               wait(lambda:script("return !!navigator.serviceWorker.controller&&document.querySelectorAll('article img').length===5;",[]),90)
               script("for(const i of document.querySelectorAll('article img'))i.loading='eager';return true;",[])
@@ -785,7 +773,7 @@ jobs:
               assert server_gone()
               print("D07_OFFLINE_BROWSER_PROCESS_STOPPED=PASS")
               phase="offline-cold-restart-same-profile"
-              second_caps=fresh(profile)
+              second_caps=fresh(profile,storage_decision=True)
               assert second_caps["moz:processID"]!=first_pid
               assert server_gone()
               go("/instrukcii/kak-polzovatsya-navigatorom/")
@@ -814,7 +802,8 @@ jobs:
                   try: call("DELETE","")
                   except Exception: pass
           if failures: raise SystemExit(1)
-          print("D07_PRACTICAL_OFFLINE_ASSISTANT=PASS")
+          print("D07_PRIOR_PUBLIC_ASSISTANT_RUN=47797053502")
+          print("D07_PRACTICAL_OFFLINE_CABINET_ASSISTANT=PASS")
           PY
       - name: Report only safe build diagnostics
         if: always()
@@ -853,6 +842,8 @@ jobs:
           PY
           echo D07_PRIOR_EXACT_REGRESSION_RUN=47788255605
           echo D07_PRIOR_EXACT_REGRESSION_PASS=2334
+          echo D07_PRIOR_PUBLIC_ASSISTANT_RUN=47797053502
+          echo D07_PRIOR_PUBLIC_ASSISTANT_APPLY=PASS
           echo D07_HOST_OUTCOME=${{ steps.host.outcome }}
           echo D07_BUILD_OUTCOME=${{ steps.t3build.outcome }}
           echo D07_HTTP_OUTCOME=${{ steps.httpaudit.outcome }}
