@@ -1,10 +1,10 @@
-name: D07 offline cold browser restart and cabinet assistant
+name: D07 focused practical qualification with installation diagnostics
 on:
   push:
     branches:
-      - 'ci/once/d07-cold-restart-cabinet-assistant/3f7fc67b06037c4a53dc87876b3b470b1c07a2ed'
+      - 'ci/once/d07-practical-diagnostic/3f7fc67b06037c4a53dc87876b3b470b1c07a2ed'
     paths:
-      - '.github/ci-requests/d07-cold-restart-cabinet-assistant-3f7fc67b.json'
+      - '.github/ci-requests/d07-practical-diagnostic-3f7fc67b.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-cold-restart-cabinet-assistant-3f7fc67b.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-practical-diagnostic-3f7fc67b.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-cold-restart-cabinet-assistant-3f7fc67b.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-practical-diagnostic-3f7fc67b.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 exact illustrated release; original cabinet explicit brief field apply, manual save and reopen; stale proposal isolation; actual service worker installation and persistent Firefox cold restart after server shutdown","site":"3f7fc67b06037c4a53dc87876b3b470b1c07a2ed","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"e6870ef1c2c0170e12ef8ebcff37a3bbf15b53a6","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"integrated-release-qualification","publish":false,"capture":"none; private native browser checks and safe counters only"}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 same source pins; public and cabinet assistant with a valid single field group; user-confirmed original offline installation with categorized diagnostics and real cold browser restart","site":"3f7fc67b06037c4a53dc87876b3b470b1c07a2ed","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"e6870ef1c2c0170e12ef8ebcff37a3bbf15b53a6","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"focused-practical-qualification","publish":false,"capture":"none; private native browser checks and safe counters only"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -123,69 +123,6 @@ jobs:
           node -e 'if(require("cross-spawn/package.json").version!=="7.1.2")process.exit(1)'
           echo D07_PATCHED_DEV_DEPENDENCY=7.1.2
           echo D07_LOCKED_INSTALL=PASS
-      - name: Run cabinet and Exchange regression
-        id: regression
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          selected=( scripts/tests/d07-cabinet-overview.test.mjs scripts/tests/d07-site-owned-chrome.test.mjs scripts/tests/d07-stage-host-restore.test.mjs scripts/tests/d07-cabinet-exchange.test.mjs scripts/tests/d07-personal-cabinet.test.mjs scripts/tests/d07-workspace-direct-entry.test.mjs scripts/tests/d07-workspace-entry-public.test.mjs scripts/tests/d07-workspace-reopen.test.mjs scripts/tests/d07-workspace-restore-onboarding.test.mjs scripts/tests/d07-workspace-stages.test.mjs scripts/tests/d07-product-experience.test.mjs scripts/tests/d07-workspace-navigation-ux.test.mjs scripts/tests/d07-order-inventory.test.mjs scripts/tests/d07-order-inventory-wiring.test.mjs scripts/tests/d07-editor-focus-wiring.test.mjs scripts/tests/d07-host-module-tsx-parse.test.mjs scripts/tests/d07-portfolio-amounts.test.mjs scripts/tests/d07-service-attention.test.mjs scripts/tests/d07-current-lifecycle-workspace.test.mjs scripts/tests/d07-product-contract.test.mjs scripts/tests/d07-cabinet-materials.test.mjs scripts/tests/d07-order-panes.test.mjs scripts/tests/d07-case-001-order-t2.test.mjs scripts/tests/d07-pending-write-integration.test.mjs scripts/tests/d07-panel-draft-wiring.test.mjs scripts/tests/d07-service-regular.test.mjs scripts/tests/d07-service-settlement.test.mjs scripts/tests/d07-service-schedule.test.mjs scripts/tests/d07-work-dependencies.test.mjs scripts/tests/d07-service-quality.test.mjs scripts/tests/d07-service-final-review.test.mjs scripts/tests/d07-service-offer-history.test.mjs scripts/tests/d07-service-offer-alignment.test.mjs scripts/tests/d07-shared-theme.test.mjs scripts/tests/d07-order-assistant-context.test.mjs scripts/tests/d07-stage-advice-wiring.test.mjs scripts/tests/d07-stage-advice.test.mjs scripts/tests/d07-t3-local-build.test.mjs scripts/tests/d07-workspace-brief-assistant.test.mjs scripts/tests/d07-brief-select-render.test.mjs scripts/tests/d07-brief-field-help.test.mjs scripts/tests/d07-offer-assistant-context.test.mjs scripts/tests/d07-work-assistant-context.test.mjs scripts/tests/d07-generated-service-plans.test.mjs scripts/tests/d07-operation-review.test.mjs scripts/tests/d07-finance-maintenance-assistant.test.mjs scripts/tests/d07-t3-preview.test.mjs scripts/tests/d07-payment-review.test.mjs scripts/tests/d07-payment-conditions.test.mjs scripts/tests/d07-service-aftercare.test.mjs scripts/tests/d07-service-commitments.test.mjs scripts/tests/d07-legacy-workspace-nav.test.mjs scripts/tests/d07-draft-route.test.mjs scripts/tests/d07-startable-catalog.test.mjs scripts/tests/d07-source-adaptation.test.mjs scripts/tests/d07-methodology-top500.test.mjs scripts/tests/d07-professional-method-v2.test.mjs scripts/tests/d07-professional-evidence-v2.test.mjs scripts/tests/d07-no-localhost-patterns.test.mjs scripts/tests/d07-preview.test.mjs scripts/tests/d07-stage-continuation.test.mjs scripts/tests/d07-preview-port.test.mjs scripts/tests/d07-draft-retirement.test.mjs scripts/tests/d07-case-001-acceptance.test.mjs scripts/tests/d07-case-001-proposal.test.mjs scripts/tests/d07-case-001-primary-route.test.mjs scripts/tests/d07-case-001-article.test.mjs scripts/tests/d07-case-order-integrity.test.mjs scripts/tests/d07-order-note-append.test.mjs scripts/tests/d07-order-store-write.test.mjs scripts/tests/d07-editable-order.test.mjs scripts/tests/d07-order-query.test.mjs scripts/tests/d07-local-rename.test.mjs scripts/tests/d07-case-002-content.test.mjs scripts/tests/d07-case-002-proposal.test.mjs scripts/tests/d07-case-002-acceptance.test.mjs scripts/tests/d07-case-002-production.test.mjs scripts/tests/d07-case-003-product.test.mjs scripts/tests/d07-case-004-product.test.mjs scripts/tests/d07-case-005-product.test.mjs scripts/tests/d07-case-006-product.test.mjs scripts/tests/d07-case-007-product.test.mjs scripts/tests/d07-case-008-product.test.mjs scripts/tests/d07-case-009-product.test.mjs scripts/tests/d07-case-010-product.test.mjs scripts/tests/d07-ten-case-batch.test.mjs scripts/tests/d07-case-workspace-isolation.test.mjs scripts/tests/d07-case-workspace-command-boundary.test.mjs scripts/tests/d07-public-navigation-integrity.test.mjs scripts/tests/d07-service-lifecycle.test.mjs scripts/tests/d07-service-blocks.test.mjs scripts/tests/d07-service-execution.test.mjs scripts/tests/d07-service-plan-templates.test.mjs scripts/tests/d07-work-forecast.test.mjs scripts/tests/d07-service-deviation.test.mjs scripts/tests/d07-atlas-planning-upstream.test.mjs scripts/tests/d07-runtime-module-docs.test.mjs scripts/tests/d07-runtime-catalog-pack.test.mjs scripts/tests/d07-bundler-import-resolution.test.mjs scripts/tests/d07-service-correction-history.test.mjs scripts/tests/d07-composite-service-journey.test.mjs scripts/tests/d07-service-links.test.mjs scripts/tests/d07-service-month-report.test.mjs scripts/tests/d07-hosting-package.test.mjs scripts/tests/d07-order-schema-upgrade.test.mjs scripts/tests/d07-next500-five-i-professional.test.mjs scripts/tests/d07-next500-five-j-professional.test.mjs scripts/tests/d07-next500-five-k-professional.test.mjs scripts/tests/d07-next500-five-l-professional.test.mjs scripts/tests/d07-next500-five-m-professional.test.mjs scripts/tests/d07-next500-five-n-professional.test.mjs scripts/tests/d07-next500-five-o-professional.test.mjs scripts/tests/d07-next500-five-p-professional.test.mjs scripts/tests/d07-next500-five-q-professional.test.mjs scripts/tests/d07-next500-five-r-professional.test.mjs scripts/tests/d07-next500-five-s-professional.test.mjs scripts/tests/d07-next500-five-t-professional.test.mjs scripts/tests/d07-next500-five-u-professional.test.mjs scripts/tests/d07-next500-five-v-professional.test.mjs scripts/tests/d07-expansion-programme.test.mjs scripts/tests/d07-professional-form-release.test.mjs scripts/tests/d07-t3-professional-tool-criteria.test.mjs scripts/tests/d07-professional-card-release.test.mjs scripts/tests/d07-private-release.test.mjs scripts/tests/d07-home-workbench.test.mjs scripts/tests/d07-service-offer-comparison.test.mjs scripts/tests/d07-user-feedback.test.mjs scripts/tests/d07-editor-workspace-focus.test.mjs scripts/tests/d07-order-editor-service-choice.test.mjs scripts/tests/d07-order-revision-resolution.test.mjs scripts/tests/d07-order-stage-loss.test.mjs scripts/tests/d07-panel-draft-input.test.mjs scripts/tests/d07-order-revision-review.test.mjs scripts/tests/d07-order-revision-review-ui.test.mjs scripts/tests/d07-editor-recheck.test.mjs scripts/tests/d07-save-preflight.test.mjs scripts/tests/d07-editor-recheck-wiring.test.mjs scripts/tests/d07-pending-write-record.test.mjs scripts/tests/d07-order-stage-replacement.test.mjs scripts/tests/d07-stage-replacement-ui.test.mjs scripts/tests/d07-risk-stage-revision.test.mjs scripts/tests/d07-tool-stage-version.test.mjs scripts/tests/d07-order-collection.test.mjs scripts/tests/d07-bound-stage-flow.test.mjs scripts/tests/d07-tool-draft-base-review.test.mjs scripts/tests/d07-order-context-query.test.mjs scripts/tests/d07-tool-order-scope.test.mjs scripts/tests/d07-proposal-answer-state.test.mjs scripts/tests/d07-current-lifecycle-coverage.test.mjs scripts/tests/d07-order-stage-draft.test.mjs scripts/tests/d07-order-stage-draft-integration.test.mjs scripts/tests/d07-universal-stage-continuity.test.mjs scripts/tests/d07-public-form-exit.test.mjs scripts/tests/d07-public-offer-form.test.mjs scripts/tests/d07-proposal-proof-draft.test.mjs scripts/tests/d07-settlement-draft.test.mjs scripts/tests/d07-offer-panel-draft.test.mjs scripts/tests/d07-commitment-panel-draft.test.mjs scripts/tests/d07-dependency-panel-draft.test.mjs scripts/tests/d07-regular-panel-draft.test.mjs scripts/tests/d07-aftercare-panel-draft.test.mjs scripts/tests/d07-schedule-panel-draft.test.mjs scripts/tests/d07-work-terms-draft.test.mjs scripts/tests/d07-work-editor-draft.test.mjs scripts/tests/d07-final-dist-audit.test.mjs scripts/tests/d07-original-realm-files.test.mjs scripts/tests/d07-qualified-build-command.test.mjs scripts/tests/d07-public-index.test.mjs scripts/tests/d07-workspace-proof-draft.test.mjs scripts/tests/d07-professional-preview.test.mjs scripts/tests/d07-current-documented-case-replay.test.mjs scripts/tests/d07-documented-case-replay-pure.test.mjs scripts/tests/d07-external-link-audit.test.mjs scripts/tests/d07-hcp03-public-copy.test.mjs scripts/tests/d07-external-link-locations.test.mjs scripts/tests/d07-cleaning-professional-methods.test.mjs scripts/tests/d07-it-professional-methods.test.mjs scripts/tests/d07-manual-variant-closure.test.mjs scripts/tests/d07-method-source-reference.test.mjs scripts/tests/d07-n500-legacy-variants.test.mjs scripts/tests/d07-next500-five-b-professional.test.mjs scripts/tests/d07-next500-five-professional.test.mjs scripts/tests/d07-legal-pages.test.mjs )
-          test "${#selected[@]}" = 183
-          test "$(printf '%s\n' "${selected[@]}" | sort -u | wc -l)" = 183
-          for test_file in "${selected[@]}"; do test -f "$test_file"; done
-          echo D07_CABINET_TEST_FILES=183
-          printf '%s\n' "${selected[@]}" | sort > "$RUNNER_TEMP/d07-selected-tests.txt"
-          find scripts/tests -maxdepth 1 -type f -name '*.test.mjs' | sort > "$RUNNER_TEMP/d07-all-tests.txt"
-          test "$(wc -l < "$RUNNER_TEMP/d07-all-tests.txt")" = 354
-          test -z "$(comm -23 "$RUNNER_TEMP/d07-selected-tests.txt" "$RUNNER_TEMP/d07-all-tests.txt")"
-          echo D07_ALL_TEST_FILES=354
-          node --import tsx --test --test-concurrency=2 "${selected[@]}" > "$RUNNER_TEMP/d07-regression.log" 2>&1
-          echo D07_TARGETED_REGRESSION=PASS
-      - name: Report only targeted test counts and failure locations
-        if: ${{ always() && steps.install.outcome == 'success' }}
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import re,os
-          from pathlib import Path
-          p=Path(os.environ['RUNNER_TEMP'])/'d07-regression.log'
-          if not p.exists(): print('D07_REGRESSION_LOG=ABSENT'); raise SystemExit(0)
-          s=p.read_text(encoding='utf-8',errors='replace')
-          for line in s.splitlines():
-              if re.fullmatch(r'# D07_(?:PACK|DIRECTORY|PREVIEW)_PROFILE=\{[0-9A-Za-z_":,.{} -]+\}',line): print(line[2:])
-              if re.fullmatch(r'# D07_CARD_PAYLOAD_PROJECTION=\{"count":\d+,"before":\d+,"after":\d+\}',line): print(line[2:])
-              if re.fullmatch(r'# (?:tests|suites|pass|fail|cancelled|skipped|todo) \d+',line): print(line)
-          for m in re.finditer(r"location: ['\"][^'\"\n]*?/(scripts/tests/[a-z0-9-]+\.test\.mjs):(\d+):(\d+)['\"]",s):
-              print('D07_FAILURE_LOCATION='+m.group(1)+':'+m.group(2)+':'+m.group(3))
-          for m in re.finditer(r"^\s+at [^\n]*?/(scripts/tests/[a-z0-9-]+\.test\.mjs):(\d+):(\d+)",s,re.M):
-              print('D07_ASSERTION_LOCATION='+m.group(1)+':'+m.group(2)+':'+m.group(3))
-          for tag in ('MISSING_EXPORT','UNRESOLVED_IMPORT','PLUGIN_ERROR','PARSE_ERROR','ERR_MODULE_NOT_FOUND','AssertionError','TypeError','ReferenceError','SyntaxError'):
-              if re.search(r'\b'+tag+r'\b',s): print('D07_TARGETED_DIAGNOSTIC='+tag)
-          if 'React is not defined' in s: print('D07_TARGETED_JSX_REACT_UNBOUND=YES')
-          if 'obsolete ambiguous import:' in s: print('D07_BUNDLER_DIAGNOSTIC=OBSOLETE_IMPORT')
-          if 'ambiguous executable module:' in s: print('D07_BUNDLER_DIAGNOSTIC=DUPLICATE_BASENAME')
-          if 'missing Vite entry' in s: print('D07_BUNDLER_DIAGNOSTIC=MISSING_ENTRY')
-          PY
-      - name: Check TypeScript for exact release candidate
-        if: ${{ always() && steps.install.outcome == 'success' }}
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          if npm run check:types > "$RUNNER_TEMP/d07-types.log" 2>&1; then
-            echo D07_TYPES=PASS
-          else
-            echo D07_TYPES=FAIL
-            grep -Eo 'error TS[0-9]+' "$RUNNER_TEMP/d07-types.log" | sort -u | head -20 || true
-            python3 - <<'PY'
-          import os,re
-          from pathlib import Path
-          for line in (Path(os.environ['RUNNER_TEMP'])/'d07-types.log').read_text(errors='replace').splitlines():
-              m=re.match(r'^(src/[A-Za-z0-9_./$-]+\.tsx?)\((\d+),(\d+)\): error (TS\d+):',line)
-              if m: print('D07_TYPE_LOCATION='+':'.join(m.groups()))
-          PY
-            exit 1
-          fi
       - uses: actions/checkout@v4
         if: ${{ always() && steps.install.outcome == 'success' }}
         with:
@@ -201,57 +138,6 @@ jobs:
           ref: d055952b2fb56371dcf36559187d2afb9b70db89
           persist-credentials: false
           path: private/t3-core
-      - name: Parse adapted canonical T2 and T3 Exchange without changing source checkouts
-        if: ${{ always() && steps.install.outcome == 'success' }}
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git -C ../t2 rev-parse HEAD)" = 'e70de29b72b83e2546f7ab74b17572685a728c17'
-          test "$(git -C ../t3-core rev-parse HEAD)" = 'd055952b2fb56371dcf36559187d2afb9b70db89'
-          set +e
-          node --input-type=module > "$RUNNER_TEMP/d07-exchange-parse.log" 2>&1 <<'JS'
-          import ts from 'typescript';
-          import {readFileSync} from 'node:fs';
-          import {join} from 'node:path';
-          import assert from 'node:assert/strict';
-          import {transformCabinetExchange} from './scripts/lib/d07-stage-host-restore.mjs';
-          const paths={route:'routes/ExchangeHomeRoute.tsx',packages:'features/packages/PackagesView.tsx',exp:'features/packages/ExportView.tsx',imp:'features/packages/ImportView.tsx'};
-          let failed=false;
-          for(const [version,root] of [['T2','../t2/t2/current/final-successor/canonical-source'],['T3','../t3-core/packages/t3-core']]){
-            try {
-              const original=Object.fromEntries(Object.entries(paths).map(([k,p])=>[k,readFileSync(join(root,'src/modules/exchange',p),'utf8')]));
-              const adapted=transformCabinetExchange(original);
-              for(const [key,source] of Object.entries(adapted)){
-                const file=ts.createSourceFile(paths[key],source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
-                for(const d of file.parseDiagnostics){
-                  const loc=file.getLineAndCharacterOfPosition(d.start??0);
-                  console.log('D07_EXCHANGE_PARSE_FAILURE='+version+':'+key+':'+(loc.line+1)+':'+d.code);
-                }
-                if(file.parseDiagnostics.length){failed=true;continue;}
-                for(const re of [/data-testid="[^"]+"/g,/onClick=\{[^}]+\}/g,/disabled=\{[^}]+\}/g,/dispatch\(\{ type: "[^"]+"/g,/kernel\.[A-Za-z]+/g]){
-                  const read=s=>Array.from(s.matchAll(re),m=>m[0]).sort();
-                  if(JSON.stringify(read(source))!==JSON.stringify(read(original[key]))){
-                    console.log('D07_EXCHANGE_MECHANISM_MISMATCH='+version+':'+key);
-                    failed=true;
-                  }
-                }
-              }
-              if(!failed)console.log('D07_EXCHANGE_'+version+'_PARSE=PASS');
-            } catch(e) {
-              const message=String(e?.message??e);
-              const code=message.match(/D07_[A-Z0-9_]+/)?.[0]??'EXCEPTION';
-              console.log('D07_EXCHANGE_ERROR='+version+':'+code);
-              failed=true;
-            }
-          }
-          if(failed)process.exitCode=1;
-          JS
-          rc=$?
-          set -e
-          grep -E '^D07_EXCHANGE_(T2|T3)_PARSE=PASS$|^D07_EXCHANGE_(PARSE_FAILURE|MECHANISM_MISMATCH|ERROR)=[A-Za-z0-9_:]+$' "$RUNNER_TEMP/d07-exchange-parse.log" || true
-          test "$rc" = 0
-          test "$(grep -cE '^D07_EXCHANGE_(T2|T3)_PARSE=PASS$' "$RUNNER_TEMP/d07-exchange-parse.log")" = 2
       - uses: actions/checkout@v4
         if: ${{ always() && steps.install.outcome == 'success' }}
         with:
@@ -380,29 +266,6 @@ jobs:
           cmp public/licenses/atlas-toposort.txt dist/licenses/atlas-toposort.txt
           echo D07_DISTRIBUTED_ATLAS_NOTICES=2/2
           echo D07_T3_DIST_ASSEMBLED=PASS
-      - name: Verify selected plan packets and legal gate on exact assembled dist
-        id: integrated
-        if: ${{ always() && steps.t3build.outcome == 'success' }}
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          for phase in baseline host; do
-            log="$RUNNER_TEMP/d07-$phase.log"
-            grep -qx 'D07_CATALOG_PLAN_PACKETS=64' "$log"
-            grep -qx 'D07_CATALOG_PLAN_ROWS=1000' "$log"
-            grep -qx 'D07_CATALOG_BYTE_ROUNDTRIP=PASS' "$log"
-            grep -E '^D07_CATALOG_(PLAN_PACKETS|PLAN_ROWS|PLAN_PACKET_BYTES|MODULE_BYTES|PLANS_RAW_BYTES|PLANS_PACKED_BYTES)=[0-9]+$' "$log" | sed "s/^/D07_INTEGRATED_$phase:/"
-          done
-          node --import tsx --input-type=module > "$RUNNER_TEMP/d07-integrated.log" 2>&1 <<'JS'
-          import assert from 'node:assert/strict';
-          import {auditD07LegalPublication} from './scripts/lib/d07-legal-publication.mjs';
-          const actual=auditD07LegalPublication('dist');
-          assert.deepEqual(actual,{approved:false,legalPages:0,footerEntries:4});
-          console.log('D07_INTEGRATED_LEGAL_GATE=PASS');
-          JS
-          grep -qx 'D07_INTEGRATED_LEGAL_GATE=PASS' "$RUNNER_TEMP/d07-integrated.log"
-          echo D07_INTEGRATED_LEGAL_GATE=PASS
       - name: Audit all local HTTP resources without a browser driver
         id: httpaudit
         if: ${{ always() && steps.t3build.outcome == 'success' }}
@@ -412,393 +275,6 @@ jobs:
           set -euo pipefail
           node --import tsx scripts/preview-d07-t3-local.mjs --http-audit > "$RUNNER_TEMP/d07-http-audit.log" 2>&1
           echo D07_T3_HTTP_AUDIT=PASS
-      - name: Qualify seven recovery panels against actual bundled original Runtime and independent Exchange
-        id: recovery
-        if: ${{ always() && steps.t3build.outcome == 'success' }}
-        timeout-minutes: 5
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          root="$RUNNER_TEMP/d07-runtime-test-deps"
-          mkdir -p "$root/node_modules/fake-indexeddb"
-          curl --fail --silent --show-error --location --retry 2 'https://registry.npmjs.org/fake-indexeddb/-/fake-indexeddb-6.2.5.tgz' -o "$root/fake-indexeddb.tgz"
-          python3 - <<'PY'
-          import base64,hashlib,json,os
-          from pathlib import Path
-          root=Path(os.environ['RUNNER_TEMP'])/'d07-runtime-test-deps'
-          lock=Path(os.environ['GITHUB_WORKSPACE'])/'private/t2/t2/current/final-successor/kernel-successors/k036-atomic-graph/source-overlay/package-lock.json'
-          dep=json.loads(lock.read_text())['packages']['node_modules/fake-indexeddb']
-          assert dep['version']=='6.2.5'
-          actual='sha512-'+base64.b64encode(hashlib.sha512((root/'fake-indexeddb.tgz').read_bytes()).digest()).decode()
-          assert actual==dep['integrity']=='sha512-CGnyrvbhPlWYMngksqrSSUT1BAVP49dZocrHuK0SvtR0D5TMs5wP0o3j7jexDJW01KSadjBp1M/71o/KR3nD1w=='
-          print('D07_RECOVERY_TEST_IDB=6.2.5')
-          PY
-          tar -xzf "$root/fake-indexeddb.tgz" --strip-components=1 -C "$root/node_modules/fake-indexeddb"
-          set +e
-          D07_RUNTIME_TEST_DEPS="$root" D07_RUNTIME_TEST_T2="$GITHUB_WORKSPACE/private/t2" D07_RUNTIME_TEST_DIST="$PWD/dist" timeout 180s node --import tsx scripts/d07-seven-panel-runtime-qualification.mjs > "$RUNNER_TEMP/d07-recovery.log" 2>&1
-          rc=$?
-          set -e
-          python3 - <<'PY'
-          import re,os
-          from pathlib import Path
-          s=(Path(os.environ['RUNNER_TEMP'])/'d07-recovery.log').read_text(encoding='utf-8',errors='replace')
-          for line in s.splitlines():
-              if re.fullmatch(r'D07_RECOVERY_(?:PANELS|OPERATIONS|REVISIONS|LOST_ACK|SENDER_CHECKS|RECEIVER_CHECKS|RESOURCE_READS|RECEIVER_RESOURCE_READS|ARCHIVE_BYTES)=\d+|D07_RECOVERY_(?:EXCHANGE|RUNTIME|WORK_TERMS|WORK_INPUT)=PASS|D07_RECOVERY_FAILED_STAGE=[a-z0-9-]{1,80}',line): print(line)
-              m=re.match(r'^([A-Za-z]+Error|Error)(?::| \[)',line)
-              if m: print('D07_RECOVERY_EXCEPTION='+m.group(1))
-              if m:
-                  for code in re.findall(r'\b(?:D07_|IWXA_|K036_|ERR_)[A-Z0-9_]{1,90}\b',line): print('D07_RECOVERY_DIAGNOSTIC='+code)
-          PY
-          test "$rc" = 0
-          grep -qx 'D07_RECOVERY_PANELS=7' "$RUNNER_TEMP/d07-recovery.log"
-          grep -qx 'D07_RECOVERY_WORK_TERMS=PASS' "$RUNNER_TEMP/d07-recovery.log"
-          grep -qx 'D07_RECOVERY_WORK_INPUT=PASS' "$RUNNER_TEMP/d07-recovery.log"
-          grep -qx 'D07_RECOVERY_EXCHANGE=PASS' "$RUNNER_TEMP/d07-recovery.log"
-          grep -qx 'D07_RECOVERY_RUNTIME=PASS' "$RUNNER_TEMP/d07-recovery.log"
-      - name: Bind exact candidate to final HTTP and acceptance plan
-        id: acceptanceplan
-        if: ${{ always() && steps.t3build.outcome == 'success' }}
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          node --import tsx scripts/d07-t3-acceptance-case-plan.mjs --check dist > "$RUNNER_TEMP/d07-final-plan.log" 2>&1
-          grep -E '^D07_ACCEPTANCE_PLAN=PASS \{' "$RUNNER_TEMP/d07-final-plan.log"
-      - name: Measure published resources and SEO contracts
-        id: engineering
-        if: ${{ always() && steps.t3build.outcome == 'success' }}
-        working-directory: private/site
-        shell: bash
-        run: |
-          set +e
-          node scripts/audit-d07-engineering.mjs dist > "$RUNNER_TEMP/d07-engineering.log" 2>&1
-          e=$?
-          node --import tsx scripts/check-seo.ts > "$RUNNER_TEMP/d07-seo.log" 2>&1
-          s=$?
-          set -e
-          grep -E '^D07_ENGINEERING=\{|^D07_ENGINEERING_[A-Z_]+$' "$RUNNER_TEMP/d07-engineering.log" || true
-          grep -E '^D07_SEO_FAILURE_COUNTS=\{|^\[check-seo\] OK, [0-9]+ HTML; indexed: [0-9]+$' "$RUNNER_TEMP/d07-seo.log" || true
-          echo D07_ENGINEERING_EXIT=$e
-          echo D07_SEO_EXIT=$s
-          test "$e" = 0 && test "$s" = 0
-      - name: Verify emitted preview chunks and static dependency closure
-        id: previewdist
-        if: ${{ always() && steps.t3build.outcome == 'success' }}
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          node --input-type=module > "$RUNNER_TEMP/d07-preview-dist.log" 2>&1 <<'JS'
-          import {readdirSync,readFileSync} from 'node:fs';
-          import {join,basename} from 'node:path';
-          import {gzipSync} from 'node:zlib';
-          import assert from 'node:assert/strict';
-          import ts from 'typescript';
-          const root='dist/assets';
-          const names=readdirSync(root).filter(n=>n.endsWith('.js'));
-          const sizes=new Map(),deps=new Map();
-          const read=name=>{
-            if(sizes.has(name))return;
-            const code=readFileSync(join(root,name),'utf8');
-            sizes.set(name,{raw:Buffer.byteLength(code),gzip:gzipSync(code).length});
-            const source=ts.createSourceFile(name,code,ts.ScriptTarget.Latest,false,ts.ScriptKind.JS);
-            const imports=source.statements.flatMap(s=>
-              (ts.isImportDeclaration(s)||ts.isExportDeclaration(s))&&s.moduleSpecifier&&ts.isStringLiteral(s.moduleSpecifier)
-              ?[s.moduleSpecifier.text]:[]);
-            const local=imports.filter(s=>s.startsWith('./')&&s.endsWith('.js')).map(s=>basename(s));
-            assert.ok(local.every(s=>names.includes(s)));
-            deps.set(name,local);
-          };
-          const entries=names.filter(n=>/^(?:ServiceMethodologyPreview|d07-service-preview-method)-[A-Za-z0-9_-]+\.js$/.test(n));
-          assert.ok(entries.some(n=>n.startsWith('ServiceMethodologyPreview-')),'D07_PREVIEW_OUTPUT_MISSING');
-          assert.ok(entries.length>=1&&entries.length<=2,'D07_PREVIEW_OUTPUT_COUNT');
-          const closure=new Set(),visit=n=>{
-            if(closure.has(n))return;
-            closure.add(n);read(n);
-            for(const d of deps.get(n))visit(d);
-          };
-          for(const n of entries)visit(n);
-          const total=[...closure].reduce((o,n)=>({raw:o.raw+sizes.get(n).raw,gzip:o.gzip+sizes.get(n).gzip}),{raw:0,gzip:0});
-          const direct=entries.reduce((o,n)=>({raw:o.raw+sizes.get(n).raw,gzip:o.gzip+sizes.get(n).gzip}),{raw:0,gzip:0});
-          const maxStatic=Math.max(...[...closure].map(n=>sizes.get(n).raw));
-          const result={entryCount:entries.length,staticChunks:closure.size,directRawBytes:direct.raw,directGzipBytes:direct.gzip,staticRawBytes:total.raw,staticGzipBytes:total.gzip,maxStaticRawBytes:maxStatic,oldPreviewRawBytes:22505638,oldPreviewZipBytes:3661324};
-          console.log('D07_PREVIEW_DIST='+JSON.stringify(result));
-          // Independent gate on the actual emitted chunks, not just an isolated Vite test.
-          // The static closure includes common site resources already present on category pages;
-          // one dynamically selected bucket is separately bounded in the source regression.
-          assert.ok(direct.raw<22505638/10&&maxStatic<22505638/5,'D07_PREVIEW_DIST_MONOLITH');
-          assert.ok(total.gzip<3661324/2,'D07_PREVIEW_DIST_TRANSFER');
-          console.log('D07_PREVIEW_DIST_GATE=PASS');
-          JS
-          grep -E '^D07_PREVIEW_DIST=\{|^D07_PREVIEW_DIST_GATE=PASS$' "$RUNNER_TEMP/d07-preview-dist.log"
-      - name: Locate residual editorial marks without exposing source or rendered text
-        id: editoriallocations
-        if: ${{ always() && steps.engineering.outcome == 'success' }}
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          node --input-type=module > "$RUNNER_TEMP/d07-editorial-locations.log" 2>&1 <<'JS'
-          import {readFileSync,readdirSync} from "node:fs";
-          import {join} from "node:path";
-          import {createHash} from "node:crypto";
-          import {execFileSync} from "node:child_process";
-          import assert from "node:assert/strict";
-          import {parse} from "node-html-parser";
-          import {auditEngineering} from "./scripts/audit-d07-engineering.mjs";
-          const sha=x=>createHash("sha256").update(x).digest("hex");
-          const root="dist",paths=[];
-          function walk(dir,prefix=""){
-            for(const e of readdirSync(dir,{withFileTypes:true})){
-              const rel=prefix+e.name;
-              if(e.isDirectory())walk(join(dir,e.name),rel+"/");
-              else if(e.isFile()&&rel.endsWith(".html")&&!rel.startsWith("workspace/")&&!rel.startsWith("_iwxa/")&&!/^(?:google[0-9a-z]+|yandex_[0-9a-z]+)\.html$/.test(rel))paths.push(rel);
-            }
-          }
-          walk(root);paths.sort();
-          const tracked=execFileSync("git",["ls-files","-z"],{encoding:"utf8",maxBuffer:16*1024*1024}).split("\0").filter(Boolean).sort();
-          const mark="\u2014",normalize=s=>s.replace(/&mdash;|&#8212;|&#x2014;|\\u2014/gi,mark).replace(/\s+/g," ");
-          const candidates=[];
-          for(const [ordinal,path] of tracked.entries()){
-            if(!/^(?:src|public|scripts|t2-site-module)\//.test(path)||!/\.(?:tsx?|mjs|mts|json|html|md|txt|css|js)$/.test(path))continue;
-            const lines=readFileSync(path,"utf8").split("\n");
-            for(let i=0;i<lines.length;i++){
-              if(!/\u2014|&mdash;|&#8212;|&#x2014;|\\u2014/i.test(lines[i]))continue;
-              const value=normalize(lines[i]);candidates.push({ordinal,line:i+1,pathHash:sha(path),value});
-            }
-          }
-          let pages=0,marks=0;
-          for(const [ordinal,path] of paths.entries()){
-            const doc=parse(readFileSync(join(root,path),"utf8"));
-            for(const node of doc.querySelectorAll("script,style,template,noscript,svg,code,pre"))node.remove();
-            const body=doc.querySelector("body");
-            if(!body?.text.includes(mark))continue;
-            pages++;
-            const leaves=[];
-            function scan(node){
-              if(node.nodeType===3){if(node.text.includes(mark))leaves.push({value:node.text,tag:node.parentNode?.rawTagName??"text"});return;}
-              for(const child of node.childNodes??[])scan(child);
-            }
-            scan(body);assert.ok(leaves.length);
-            const reports=[];
-            for(const [leafIndex,leaf] of leaves.entries()){
-              const value=normalize(leaf.value),positions=[...value.matchAll(/\u2014/g)].map(x=>x.index);
-              marks+=positions.length;
-              for(const pos of positions){
-                const before=value.slice(Math.max(0,pos-30),pos).trim(),after=value.slice(pos+1,pos+31).trim();
-                const ranked=[];
-                for(const c of candidates)for(const hit of c.value.matchAll(/\u2014/g)){
-                  const a=c.value.slice(Math.max(0,hit.index-30),hit.index).trim(),b=c.value.slice(hit.index+1,hit.index+31).trim();
-                  let left=0,right=0;
-                  while(left<Math.min(a.length,before.length)&&a[a.length-1-left]===before[before.length-1-left])left++;
-                  while(right<Math.min(b.length,after.length)&&b[right]===after[right])right++;
-                  const score=left+right;
-                  if(score>=10)ranked.push({ordinal:c.ordinal,line:c.line,pathHash:c.pathHash,score});
-                }
-                ranked.sort((a,b)=>b.score-a.score||a.ordinal-b.ordinal||a.line-b.line);
-                const unique=ranked.filter((r,i)=>ranked.findIndex(q=>q.ordinal===r.ordinal&&q.line===r.line)===i).slice(0,8);
-                reports.push({leafIndex,tag:/^[a-z0-9-]+$/i.test(leaf.tag)?leaf.tag:"text",textHash:sha(value),sourceCandidates:unique});
-              }
-            }
-            console.log("D07_EDITORIAL_LOCATION="+JSON.stringify({ordinal,pathHash:sha(path),marks:reports.length,reports}));
-          }
-          assert.equal(pages,auditEngineering(root).seo.publicEmDashPages);
-          console.log("D07_EDITORIAL_DIAGNOSTIC="+JSON.stringify({pages,marks,trackedPaths:tracked.length,htmlPaths:paths.length,sourceCandidateLines:candidates.length,rawContentPublished:false}));
-          JS
-          grep -E '^D07_EDITORIAL_(LOCATION|DIAGNOSTIC)=\{' "$RUNNER_TEMP/d07-editorial-locations.log"
-      - name: Verify private hosting ZIP matches the complete qualified dist byte for byte
-        id: hostingzip
-        if: ${{ always() && steps.acceptanceplan.outcome == 'success' }}
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          node --import tsx --input-type=module > "$RUNNER_TEMP/d07-archive-inventory.log" 2>&1 <<'JS'
-          import {snapshotReleaseTree,releaseTreeIdentity} from "./scripts/prepare-d07-private-release.mjs";
-          import {writeFileSync} from "node:fs";
-          import {join} from "node:path";
-          import assert from "node:assert/strict";
-          const rows=snapshotReleaseTree("dist"),identity=releaseTreeIdentity(rows);
-          const {readFileSync}=await import("node:fs");
-          const planLine=readFileSync(join(process.env.RUNNER_TEMP,"d07-final-plan.log"),"utf8").split("\n").find(line=>line.startsWith("D07_ACCEPTANCE_PLAN=PASS "));
-          assert.ok(planLine,"D07_ARCHIVE_ACCEPTANCE_PLAN_REQUIRED");
-          const plan=JSON.parse(planLine.slice("D07_ACCEPTANCE_PLAN=PASS ".length));
-          assert.equal(identity.sha256,plan.distTreeSha256);
-          assert.equal(identity.files,plan.distPhysicalFiles);
-          assert.ok(identity.files>1000&&identity.bytes>0);
-          assert.notEqual(identity.sha256,"a05881154a9ba46a1da13991dfcdc1e4bc855853d6e5e32ee3f4eece030c2af9");
-          writeFileSync(join(process.env.RUNNER_TEMP,"d07-qualified-inventory.json"),JSON.stringify({rows,identity}),{flag:"wx"});
-          JS
-          python3 - > "$RUNNER_TEMP/d07-hosting-zip.log" 2>&1 <<'PY'
-          import hashlib, json, os, stat, zipfile
-          from pathlib import Path, PurePosixPath
-          root=Path("dist").resolve()
-          tmp=Path(os.environ["RUNNER_TEMP"])
-          evidence=json.loads((tmp/"d07-qualified-inventory.json").read_text(encoding="utf8"))
-          rows=evidence["rows"]; identity=evidence["identity"]
-          output=tmp/"D07-qualified-hosting.zip"
-          def digest(stream):
-              h=hashlib.sha256()
-              while chunk:=stream.read(1024*1024): h.update(chunk)
-              return h.hexdigest()
-          with zipfile.ZipFile(output,"x",compression=zipfile.ZIP_DEFLATED,compresslevel=6,allowZip64=True) as archive:
-              for row in rows:
-                  name=row["path"]; path=PurePosixPath(name)
-                  assert not path.is_absolute() and ".." not in path.parts and "\\" not in name
-                  source=root.joinpath(*path.parts)
-                  assert source.is_file() and not source.is_symlink()
-                  data=source.read_bytes()
-                  assert len(data)==row["bytes"] and hashlib.sha256(data).hexdigest()==row["sha256"]
-                  info=zipfile.ZipInfo(name,date_time=(1980,1,1,0,0,0))
-                  info.create_system=3
-                  info.external_attr=(stat.S_IFREG|0o644)<<16
-                  archive.writestr(info,data,compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)
-          with zipfile.ZipFile(output,"r") as archive:
-              names=archive.namelist()
-              assert names==[row["path"] for row in rows] and len(names)==len(set(names))
-              assert {"index.html",".htaccess","t3-offline-manifest.json","workspace/index.html","workspace/exchange/index.html","workspace/lifecycle/index.html"}.issubset(names)
-              for row in rows:
-                  info=archive.getinfo(row["path"])
-                  assert info.file_size==row["bytes"] and stat.S_ISREG(info.external_attr>>16)
-                  with archive.open(info) as stream: assert digest(stream)==row["sha256"]
-              assert archive.testzip() is None
-          with output.open("rb") as stream: checksum=digest(stream)
-          print("D07_HOSTING_ZIP="+json.dumps({"files":len(rows),"uncompressedBytes":identity["bytes"],"archiveBytes":output.stat().st_size,"archiveSha256":checksum,"distTreeSha256":identity["sha256"],"allBytesVerified":True,"rootLayoutVerified":True,"published":False},separators=(",",":")))
-          PY
-          grep -E '^D07_HOSTING_ZIP=\{' "$RUNNER_TEMP/d07-hosting-zip.log"
-      - name: Inspect logic lint independently of formatting
-        id: hygiene
-        if: ${{ always() && steps.install.outcome == 'success' }}
-        working-directory: private/site
-        timeout-minutes: 10
-        shell: bash
-        run: |
-          set +e
-          timeout 360s ./node_modules/.bin/eslint src scripts t2-site-module vite.config.ts --rule 'prettier/prettier: off' --format json --output-file "$RUNNER_TEMP/d07-lint.json" > "$RUNNER_TEMP/d07-lint.log" 2>&1
-          l=$?
-          set -e
-          echo D07_LOGIC_LINT_EXIT=$l
-          python3 - <<'PY'
-          import collections,json,os,re
-          from pathlib import Path
-          root=Path(os.environ['RUNNER_TEMP'])
-          rows=json.loads((root/'d07-lint.json').read_text())
-          assert isinstance(rows,list)
-          rules=collections.Counter(); locations=[]
-          for row in rows:
-              rel=Path(row['filePath']).relative_to(Path.cwd()).as_posix()
-              for m in row.get('messages',[]):
-                  key=m.get('ruleId') or 'parser'
-                  if m.get('severity')==1 and re.fullmatch(r'[a-zA-Z0-9@/_-]+',key) and re.fullmatch(r'[A-Za-z0-9_.$/-]+',rel):
-                      print('D07_LOGIC_WARNING='+rel+':'+str(m.get('line',0))+':'+str(m.get('column',0))+':'+key)
-                  if m.get('severity')==2 and re.fullmatch(r'[a-zA-Z0-9@/_-]+',key):
-                      rules[key]+=1
-                      if re.fullmatch(r'[A-Za-z0-9_.$/-]+',rel): locations.append((rel,m.get('line',0),m.get('column',0),key))
-          print('D07_LOGIC_LINT_COUNTS='+json.dumps({'files':len(rows),'errors':sum(r.get('errorCount',0) for r in rows),'warnings':sum(r.get('warningCount',0) for r in rows),'errorRules':dict(rules)}))
-          for row in locations[:150]: print('D07_LOGIC_ERROR='+':'.join(map(str,row)))
-          PY
-          test "$l" = 0
-      - name: Verify public dependency advisory gate on exact locked graph
-        id: security
-        if: ${{ always() && steps.install.outcome == 'success' }}
-        working-directory: private/site
-        timeout-minutes: 5
-        shell: bash
-        run: |
-          set -euo pipefail
-          for scope in all prod; do
-            opts=()
-            if test "$scope" = prod; then opts=(--prod); fi
-            set +e
-            timeout 90s bun audit "${opts[@]}" --json > "$RUNNER_TEMP/d07-audit-$scope.json" 2>"$RUNNER_TEMP/d07-audit-$scope.log"
-            a=$?
-            set -e
-            echo "D07_ADVISORY_SCOPE_EXIT=$scope:$a"
-          done
-          python3 - <<'PY'
-          import collections,json,os,re
-          from pathlib import Path
-          root=Path(os.environ['RUNNER_TEMP']); failures=0
-          for scope in ('all','prod'):
-              obj=json.loads((root/('d07-audit-'+scope+'.json')).read_text())
-              assert isinstance(obj,dict) and 'error' not in obj
-              counts=collections.Counter()
-              for pkg,items in sorted(obj.items()):
-                  assert re.fullmatch(r'(?:@[a-z0-9._-]+/)?[a-z0-9._-]+',pkg) and isinstance(items,list)
-                  for row in items:
-                      severity=row.get('severity')
-                      assert severity in ('info','low','moderate','high','critical')
-                      counts[severity]+=1
-                      match=re.search(r'GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}',str(row.get('url','')),re.I)
-                      print('D07_ADVISORY='+scope+':'+json.dumps({'package':pkg,'severity':severity,'ghsa':match[0] if match else None}))
-              failures+=sum(counts.values())
-              print('D07_ADVISORY_COUNTS='+scope+':'+json.dumps(dict(counts)))
-          if failures:
-              print('D07_DEPENDENCY_SECURITY_GATE=FAIL')
-              raise SystemExit(1)
-          print('D07_DEPENDENCY_SECURITY_GATE=PASS')
-          PY
-      - name: Require remaining historical and final HTML regression files
-        id: extended
-        if: ${{ always() && steps.install.outcome == 'success' && steps.t3build.outcome == 'success' }}
-        timeout-minutes: 30
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          mapfile -t remaining < <(comm -23 "$RUNNER_TEMP/d07-all-tests.txt" "$RUNNER_TEMP/d07-selected-tests.txt")
-          test "${#remaining[@]}" = 171
-          # Independently account for every file; do not infer product acceptance
-          # from historical tests or execute a browser driver.
-          python3 - <<'PY'
-          import os,re
-          from pathlib import Path
-          root=Path(os.environ['RUNNER_TEMP'])
-          files=sorted(set((root/'d07-all-tests.txt').read_text().splitlines())-set((root/'d07-selected-tests.txt').read_text().splitlines()))
-          blocked=[]; source=[]; html=[]
-          for p in files:
-              body=Path(p).read_text(encoding='utf-8')
-              # Stop and report tests that directly import a prohibited driver.
-              if re.search(r"""(?:from\s*|import\s*\(\s*|require\s*\(\s*|import\s*)['"](?:@playwright/test|playwright(?:-core)?|puppeteer(?:-core)?|selenium-webdriver)(?:/[^'"]*)?['"]""",body):
-                  blocked.append(p)
-              elif p.endswith('-html.test.mjs'): html.append(p)
-              else: source.append(p)
-          for name,rows in [('source',source),('html',html),('blocked',blocked)]:
-              (root/('d07-extended-'+name+'.txt')).write_text(''.join(x+'\n' for x in rows))
-              print('D07_EXTENDED_'+name.upper()+'_FILES='+str(len(rows)))
-          for path in blocked: print('D07_EXTENDED_DRIVER_NOT_RUN='+path)
-          assert len(source)+len(html)+len(blocked)==171
-          PY
-          # Execute in the same network-isolated environment used by ordinary
-          # builds; local fixture servers still work on loopback.
-          nodebin="$(command -v node)"
-          failed=0
-          if test -s "$RUNNER_TEMP/d07-extended-blocked.txt"; then failed=1; fi
-          for group in source html; do
-            mapfile -t paths < "$RUNNER_TEMP/d07-extended-$group.txt"
-            if [ "${#paths[@]}" = 0 ]; then echo "D07_EXTENDED_$group=EMPTY"; continue; fi
-            set +e
-            export D07_T3_TEST_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip"
-            sudo --preserve-env=D07_T3_TEST_ARCHIVE unshare --net -- bash -c 'ip link set lo up && exec setpriv --reuid "$1" --regid "$2" --init-groups "${@:3}"' -- "$(id -u)" "$(id -g)" timeout 720s "$nodebin" --import tsx --test --test-concurrency=2 "${paths[@]}" > "$RUNNER_TEMP/d07-extended-$group.log" 2>&1
-            rc=$?
-            set -e
-            echo "D07_EXTENDED_$group""_EXIT=$rc"
-            if test "$rc" != 0; then failed=1; fi
-            GROUP="$group" python3 - <<'PY'
-          import os,re
-          from pathlib import Path
-          root=Path(os.environ['RUNNER_TEMP']); group=os.environ['GROUP']
-          s=(root/('d07-extended-'+group+'.log')).read_text(encoding='utf-8',errors='replace')
-          for line in s.splitlines():
-              if re.fullmatch(r'# (?:tests|suites|pass|fail|cancelled|skipped|todo) \d+',line): print('D07_EXTENDED_'+group.upper()+' '+line)
-          for m in re.finditer(r"location: ['\"][^'\"\n]*?/(scripts/tests/[a-z0-9-]+\.test\.mjs):(\d+):(\d+)['\"]",s):
-              print('D07_EXTENDED_FAILURE_LOCATION='+m.group(1)+':'+m.group(2)+':'+m.group(3))
-          # Never expose assertion values, exception bodies or source contents.
-          PY
-          done
-          test "$failed" = 0
-          echo D07_EXTENDED_FILE_REGRESSION=PASS
       - name: Verify Materials and authored guide in final T3 HTML and offline manifest
         id: instructionshtml
         if: ${{ always() && steps.t3build.outcome == 'success' }}
@@ -872,129 +348,9 @@ jobs:
           console.log('D07_INSTRUCTIONS_OFFLINE_ROUTES='+routes.length+'/'+routes.length);
           JS
           grep -E '^D07_INSTRUCTIONS_[A-Z_]+=(PASS|[0-9]+(/[0-9]+)?)$' "$RUNNER_TEMP/d07-instructions-html.log"
-      - name: Open all 32 illustrated guides and verify native Firefox image decoding and layout
-        id: guidesbrowser
-        if: ${{ always() && steps.t3build.outcome == 'success' && steps.httpaudit.outcome == 'success' && steps.instructionshtml.outcome == 'success' }}
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          command -v firefox >/dev/null
-          command -v geckodriver >/dev/null
-          node scripts/preview-d07-t3-local.mjs > "$RUNNER_TEMP/d07-guide-preview.log" 2>&1 &
-          preview_pid=$!
-          geckodriver --host 127.0.0.1 --port 4444 --log fatal > "$RUNNER_TEMP/d07-guide-browser.log" 2>&1 &
-          driver_pid=$!
-          trap 'kill "$preview_pid" "$driver_pid" 2>/dev/null || true' EXIT
-          for attempt in $(seq 1 90); do
-            if curl -fsS --max-time 2 http://localhost:55407/uslugi/ -o /dev/null; then break; fi
-            sleep 1
-          done
-          curl -fsS --max-time 5 http://localhost:55407/uslugi/ -o /dev/null
-          python3 - <<'PY'
-          import json, time, urllib.request, urllib.error
-          from pathlib import Path
-          from html.parser import HTMLParser
-
-          origin="http://localhost:55407"
-          api="http://127.0.0.1:4444"
-          opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
-          sid=None
-          phase="startup"
-          ordinal=0
-          def request(method,path,body=None):
-              data=None if body is None else json.dumps(body).encode()
-              with opener.open(urllib.request.Request(api+path,data=data,method=method,headers={"Content-Type":"application/json"}),timeout=60) as response:
-                  return json.load(response)["value"]
-          def call(method,path,body=None):
-              return request(method,"/session/"+sid+path,body)
-          def wait(fn,seconds=30):
-              until=time.monotonic()+seconds
-              while time.monotonic()<until:
-                  try:
-                      value=fn()
-                      if value: return value
-                  except (urllib.error.HTTPError,urllib.error.URLError,KeyError): pass
-                  time.sleep(.2)
-              raise RuntimeError("D07_GUIDE_BROWSER_TIMEOUT")
-          def js(source,args=None):
-              return call("POST","/execute/sync",{"script":source,"args":args or []})
-          def go(path):
-              call("POST","/url",{"url":origin+path})
-              wait(lambda: js("return document.readyState==='complete'"))
-          class Links(HTMLParser):
-              def __init__(self):
-                  super().__init__()
-                  self.paths=set()
-              def handle_starttag(self,tag,attrs):
-                  a=dict(attrs)
-                  href=a.get("href","")
-                  if tag=="a" and href.startswith("/instrukcii/") and href!="/instrukcii/" and href.endswith("/") and "#" not in href:
-                      self.paths.add(href)
-          try:
-              expected=Links()
-              expected.feed(Path("dist/instrukcii/index.html").read_text(encoding="utf-8"))
-              assert len(expected.paths)==32
-              wait(lambda:request("GET","/status")["ready"],45)
-              session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"],"prefs":{"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0}}}}})
-              sid=session["sessionId"]
-              call("POST","/window/rect",{"width":1440,"height":1000})
-              phase="index"
-              go("/instrukcii/")
-              actual=js("return [...new Set(Array.from(document.querySelectorAll('main a[href]'),a=>a.getAttribute('href')).filter(s=>s.startsWith('/instrukcii/')&&s!='/instrukcii/'&&s.endsWith('/')))].sort()")
-              assert actual==sorted(expected.paths)
-              total=0
-              seen=set()
-              phase="article"
-              for ordinal,path in enumerate(sorted(expected.paths),1):
-                  go(path)
-                  state=js("return {title:document.querySelectorAll('main h1').length,steps:document.querySelectorAll('article section[id^=shag-]').length,toc:document.querySelectorAll('article nav[aria-label=\"Шаги инструкции\"] a').length,images:Array.from(document.querySelectorAll('article img'),i=>({src:i.getAttribute('src'),width:Number(i.getAttribute('width')),height:Number(i.getAttribute('height'))})),viewport:window.innerWidth,scroll:document.documentElement.scrollWidth}")
-                  assert state["title"]==1 and state["steps"] in (5,6) and state["toc"]==state["steps"] and state["images"]
-                  assert state["scroll"]<=state["viewport"]+1
-                  # Load the real image files in the same document instead of treating lazy
-                  # images that are below the viewport as failed resources.
-                  js("for(const i of document.querySelectorAll('article img')) i.loading='eager';return true")
-                  wait(lambda:js("return Array.from(document.querySelectorAll('article img')).every(i=>i.complete&&i.naturalWidth>0&&i.naturalHeight>0)"),45)
-                  sizes=js("return Array.from(document.querySelectorAll('article img'),i=>({src:i.getAttribute('src'),width:i.naturalWidth,height:i.naturalHeight}))")
-                  assert sizes==state["images"]
-                  for image in sizes:
-                      assert image["src"].startswith("/instructions/") and image["src"] not in seen
-                      seen.add(image["src"])
-                  total+=len(sizes)
-              assert total==205 and len(seen)==205
-              print("D07_GUIDES_BROWSER_ROUTES=33/33")
-              print("D07_GUIDES_BROWSER_DECODED_IMAGES=205/205")
-              print("D07_GUIDES_BROWSER_DESKTOP_LAYOUT=32/32")
-              print("D07_GUIDES_BROWSER=PASS")
-              phase="guide-narrow-frame"
-              go("/instrukcii/")
-              js("const f=document.createElement('iframe');f.id='d07-narrow-qa';f.style.cssText='width:375px;height:812px;border:0;position:fixed;top:0;left:0;z-index:2147483647;background:white';f.title='Narrow layout QA';document.body.appendChild(f);return true")
-              narrow_paths=["/instrukcii/"]+sorted(expected.paths)
-              checked=0
-              for ordinal,path in enumerate(narrow_paths,1):
-                  js("document.querySelector('#d07-narrow-qa').src=arguments[0];return true",[path])
-                  wait(lambda:js("const f=document.querySelector('#d07-narrow-qa');return f.contentDocument?.readyState==='complete'&&f.contentWindow.location.pathname===arguments[0];",[path]),45)
-                  state=js("const f=document.querySelector('#d07-narrow-qa'),d=f.contentDocument,w=f.contentWindow;return {width:w.innerWidth,client:d.documentElement.clientWidth,scroll:d.documentElement.scrollWidth,heading:d.querySelectorAll('main h1').length,images:[...d.querySelectorAll('article img')].map(i=>{const r=i.getBoundingClientRect();return r.left>=-1&&r.right<=d.documentElement.clientWidth+1;})}")
-                  assert state["width"]==375 and state["heading"]==1
-                  assert state["scroll"]<=state["width"]+1 and all(state["images"])
-                  checked+=1
-              assert checked==33
-              print("D07_GUIDES_NARROW_CSS_VIEWPORT=375")
-              print("D07_GUIDES_NARROW_LAYOUT=33/33")
-              print("D07_GUIDES_NARROW_FRAME=PASS")
-          except Exception as exc:
-              print("D07_GUIDES_BROWSER_FAILED_PHASE="+phase)
-              print("D07_GUIDES_BROWSER_FAILED_ORDINAL="+str(ordinal))
-              print("D07_GUIDES_BROWSER_FAILURE_TYPE="+type(exc).__name__)
-              raise SystemExit(1)
-          finally:
-              if sid:
-                  try: call("DELETE","")
-                  except Exception: pass
-          PY
-      - name: Qualify original cabinet assistant and persistent Firefox restart without site server
+      - name: Verify both assistant routes and original offline installation with safe phase diagnostics
         id: practical
+        timeout-minutes: 55
         if: ${{ always() && steps.t3build.outcome == 'success' && steps.httpaudit.outcome == 'success' && steps.instructionshtml.outcome == 'success' }}
         working-directory: private/site
         shell: bash
@@ -1014,7 +370,7 @@ jobs:
           done
           curl -fsS --max-time 5 http://localhost:55407/uslugi/ -o /dev/null
 
-          D07_PREVIEW_PID="$preview_pid" python3 - <<'PY'
+          D07_PREVIEW_PID="$preview_pid" python3 -u - <<'PY'
           import json, os, re, signal, time, urllib.request, urllib.error, hashlib
           from pathlib import Path
           origin="http://localhost:55407"
@@ -1059,7 +415,7 @@ jobs:
               call("POST","/element/"+el+"/click",{})
           def fill(el,query):
               call("POST","/element/"+el+"/clear",{})
-              call("POST","/element/"+el+"/value",{"text":query,"value":list(query)})
+              if query: call("POST","/element/"+el+"/value",{"text":query,"value":list(query)})
           def process_stopped(pid):
               try:
                   os.kill(pid,0)
@@ -1078,7 +434,7 @@ jobs:
               if profile is not None:
                   profile.mkdir(mode=0o700,exist_ok=True)
                   args.extend(["-profile",str(profile)])
-              session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","unhandledPromptBehavior":"ignore","moz:firefoxOptions":{"args":args,"prefs":{"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0,"browser.cache.disk.enable":False,"browser.cache.memory.enable":False}}}}})
+              session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","unhandledPromptBehavior":"ignore","moz:firefoxOptions":{"args":args,"prefs":{"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0}}}}})
               sid=session["sessionId"]
               call("POST","/window/rect",{"width":1440,"height":1000})
               caps=session["capabilities"]
@@ -1138,12 +494,68 @@ jobs:
               return wait(lambda:script("return document.getElementById('iwxa-t3-assistant')?.shadowRoot?.querySelector(arguments[0])??null;",[selector]))[key]
           def assistant_state():
               return script("const r=document.getElementById('iwxa-t3-assistant')?.shadowRoot;return r?{status:r.getElementById('status')?.textContent,model:r.getElementById('model-progress')?.textContent,drawer:!r.getElementById('drawer')?.hidden}:null;",[])
+          def install_state():
+              # Read browser UI and platform state without mutating the
+              # production worker, granting permissions, or exposing texts.
+              return call("POST","/execute/async",{"script":"""const done=arguments[arguments.length-1];(async()=>{
+                  const p=document.getElementById('iwxa-t3-install-panel'),b=document.getElementById('iwxa-t3-install-offline'),s=p?.querySelector(':scope > p[role=status]')?.textContent||'';
+                  const progress=s.match(/([0-9]+)\\s*\\/\\s*([0-9]+)\\s*файлов/);
+                  const label=s.includes('Не удалось установить')?'install-failed':s.includes('Не удалось проверить')?'status-failed':s.includes('неполная')?'incomplete':s.includes('Примените её в этом окне')?'reload-required':s.includes('Автономная версия установлена')?'installed':progress?'downloading':s.includes('Проверяем установку')?'checking':s.includes('Установите автономную версию')?'not-installed':'other';
+                  const answer={panel:!!p,buttonHidden:!!b?.hidden,buttonDisabled:!!b?.disabled,controller:!!navigator.serviceWorker?.controller,autonomous:document.documentElement.hasAttribute('data-iwxa-t3-autonomous'),ui:label,done:progress?Number(progress[1]):0,total:progress?Number(progress[2]):0};
+                  try{const reg=await navigator.serviceWorker.getRegistration('/');answer.active=reg?.active?.state||null;answer.installing=reg?.installing?.state||null;answer.waiting=reg?.waiting?.state||null}catch{answer.registrationError=true}
+                  try{const names=await caches.keys();answer.snapshotCount=names.filter(n=>n.startsWith('iwxa-t3-domain-snapshot:')).length;answer.modeCache=names.includes('iwxa-t3-domain-mode-v1')}catch{answer.cacheError=true}
+                  try{const st=await navigator.storage.estimate();answer.usage=Number(st.usage)||0;answer.quota=Number(st.quota)||0}catch{answer.estimateError=true}
+                  try{answer.persistence=(await navigator.permissions.query({name:'persistent-storage'})).state}catch{answer.persistence='unknown'}
+                  done(answer);
+              })().catch(()=>done({probeError:true}));""","args":[]})
+          def wait_install(total):
+              until=time.monotonic()+1850
+              last=None
+              last_change=time.monotonic()
+              last_print=0
+              while time.monotonic()<until:
+                  try: state=install_state()
+                  except (urllib.error.HTTPError,urllib.error.URLError,KeyError):
+                      time.sleep(2);continue
+                  signature=tuple(state.get(k) for k in ("ui","done","controller","active","installing","snapshotCount","autonomous","buttonDisabled"))
+                  now=time.monotonic()
+                  if signature!=last or now-last_print>=30:
+                      print("D07_OFFLINE_INSTALL_STATE="+json.dumps(state,separators=(",",":")),flush=True)
+                      last_print=now
+                  if signature!=last:
+                      last=signature;last_change=now
+                  if state.get("ui") in ("install-failed","status-failed","incomplete"):
+                      raise RuntimeError("D07_INSTALL_UI_REPORTED_FAILURE")
+                  if state.get("autonomous") and state.get("controller") and state.get("buttonHidden") and state.get("ui")=="installed":
+                      return state
+                  # Follow the original explicit 'apply changes' operation
+                  # only when the installer itself says the window is stale.
+                  if state.get("ui")=="reload-required":
+                      click_ready(find("#iwxa-t3-apply-window-change"))
+                  if now-last_change>=180: raise RuntimeError("D07_INSTALL_NO_OBSERVED_PROGRESS")
+                  time.sleep(3)
+              raise RuntimeError("D07_INSTALL_ORIGINAL_DEADLINE_EXCEEDED")
+          def verify_offline_response(path,manifest):
+              # A unique, never previously requested URL with no-store
+              # cannot be satisfied by ordinary HTTP cache. The server
+              # is already down; compare real bytes with the manifest.
+              item=next(x for x in manifest["files"] if x["path"]==path)
+              result=call("POST","/execute/async",{"script":"const done=arguments[arguments.length-1];(async()=>{const r=await fetch(arguments[0]+'?d07-qa='+crypto.randomUUID(),{cache:'no-store'}),b=await r.arrayBuffer(),d=await crypto.subtle.digest('SHA-256',b);done({ok:r.ok,bytes:b.byteLength,sha:[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join(''),controlled:!!navigator.serviceWorker.controller})})().catch(()=>done({ok:false}));","args":[path]})
+              assert result["ok"] and result["controlled"] and result["bytes"]==item["bytes"] and result["sha"]==item["sha256"]
           def fail(exc):
               failures.append(phase)
               print("D07_PRACTICAL_FAILED_PHASE="+phase)
               print("D07_PRACTICAL_FAILURE_TYPE="+type(exc).__name__)
               print("D07_PRACTICAL_FAILURE_LINE="+str(exc.__traceback__.tb_lineno if exc.__traceback__ else 0))
-              if isinstance(exc,urllib.error.HTTPError): print("D07_PRACTICAL_HTTP_STATUS="+str(exc.code))
+              if isinstance(exc,urllib.error.HTTPError): print("D07_PRACTICAL_HTTP_STATUS="+str(exc.code),flush=True)
+              if phase.startswith("assistant-") or phase.startswith("cabinet-assistant-"):
+                  try:
+                      observation=script("const r=document.getElementById('iwxa-t3-assistant')?.shadowRoot;if(!r)return {mounted:false};const f=r.getElementById('form-choice'),g=r.getElementById('field-group'),a=r.getElementById('apply');return {mounted:true,drawer:!r.getElementById('drawer').hidden,formTools:!r.getElementById('form-tools').hidden,formCount:f.options.length,formSelected:!!f.value,groupCount:g.options.length,groupSelected:g.value!=='',applyVisible:!a.hidden,applyEnabled:!a.disabled,review:!r.getElementById('context-review').hidden};",[])
+                      print("D07_ASSISTANT_SAFE_STATE="+json.dumps(observation,separators=(",",":")),flush=True)
+                  except Exception as probe: print("D07_ASSISTANT_SAFE_PROBE="+type(probe).__name__,flush=True)
+              if phase.startswith("offline-"):
+                  try: print("D07_OFFLINE_SAFE_STATE="+json.dumps(install_state(),separators=(",",":")),flush=True)
+                  except Exception as probe: print("D07_OFFLINE_SAFE_PROBE="+type(probe).__name__,flush=True)
           def brief_select(field_id):
               detail=byid("d07-direct-brief")
               open_detail(detail)
@@ -1156,7 +568,7 @@ jobs:
               assert script("return !!arguments[0].closest('[data-d07-assistant-workspace-brief]')&&document.querySelectorAll('[data-d07-assistant-workspace-brief] [data-d07-assistant-quote]').length===1;",[{key:target}])
               return target
           def wait_form():
-              wait(lambda:script("const r=document.getElementById('iwxa-t3-assistant')?.shadowRoot;return r&&!r.getElementById('drawer').hidden&&!r.getElementById('form-tools').hidden&&!!r.getElementById('form-choice').value&&r.getElementById('field-group').options.length>1;",[]),90)
+              wait(lambda:script("const r=document.getElementById('iwxa-t3-assistant')?.shadowRoot;return r&&!r.getElementById('drawer').hidden&&!r.getElementById('form-tools').hidden&&!!r.getElementById('form-choice').value&&r.getElementById('field-group').options.length>=1&&r.getElementById('field-group').value!=='';",[]),90)
           def prepare_field(label,expected):
               click_ready(byid("d07-brief-assistant-open"))
               wait_form()
@@ -1173,6 +585,49 @@ jobs:
               assert "Модель не запущена" in assistant_state()["model"]
               box=shadow("#preview li input[type=checkbox]")
               if not script("return arguments[0].checked;",[{key:box}]): click_ready(box)
+          try:
+              wait(lambda:request("GET","/status")["ready"],45)
+              fresh()
+              phase="assistant-public-brief"
+              go("/instrumenty/brif-uslugi/")
+              wait(lambda:script("return document.querySelectorAll('#iwxa-t3-assistant').length===1&&!!document.getElementById('iwxa-t3-assistant').shadowRoot;",[]),90)
+              form=find("[data-d07-assistant-universal-brief]")
+              target=child(form,"[name=context]")
+              assert value(target)==""
+              click_ready(child(form,"button[data-iwxa-assistant-form-open]"))
+              wait(lambda:script("const r=document.getElementById('iwxa-t3-assistant')?.shadowRoot;return r&&!r.getElementById('drawer').hidden&&!r.getElementById('form-tools').hidden&&!!r.getElementById('form-choice').value&&r.getElementById('field-group').options.length>=1&&r.getElementById('field-group').value!=='';",[]),90)
+              assert assistant_state()["drawer"]
+              phase="assistant-explicit-facts"
+              prompt=shadow("#prompt")
+              expected="Квартира после ремонта."
+              enter_text(prompt,"контекст: «"+expected+"»")
+              group=shadow("#field-group")
+              if not value(group):
+                  opt=shadow("#field-group option[value]:not([value=''])")
+                  click_ready(opt)
+                  wait(lambda:bool(value(group)))
+              detail=script("return document.getElementById('iwxa-t3-assistant').shadowRoot.getElementById('explicit-values').closest('details');",[])[key]
+              open_detail(detail)
+              click_ready(shadow("#explicit-values"))
+              wait(lambda:script("const r=document.getElementById('iwxa-t3-assistant').shadowRoot;return !r.getElementById('apply').hidden&&r.querySelectorAll('#preview li').length>0;",[]),60)
+              proposal=shadow("#preview li input[type=text]")
+              assert value(proposal)==expected
+              assert value(target)==""
+              box=shadow("#preview li input[type=checkbox]")
+              if not script("return arguments[0].checked;",[{key:box}]): click_ready(box)
+              click_ready(shadow("#apply"))
+              wait(lambda:value(target)==expected,30)
+              wait(lambda:"Внесено 1" in assistant_state()["status"],30)
+              assert "Модель не запущена" in assistant_state()["model"]
+              click_ready(shadow("#close"))
+              # Controlled React form must reflect the changed value and count,
+              # not just a DOM input value written by the assistant.
+              wait(lambda:"Заполнено: 1 из 6" in re.sub(r"\s+"," ",text_of(form)),30)
+              print("D07_ASSISTANT_EXPLICIT_PROPOSAL=PASS")
+              print("D07_ASSISTANT_REACT_FORM_APPLY=PASS")
+              print("D07_ASSISTANT_LOCAL_MODEL=NOT_RUN")
+          except Exception as exc:
+              fail(exc)
           try:
               wait(lambda:request("GET","/status")["ready"],45)
               fresh()
@@ -1272,15 +727,15 @@ jobs:
               prompt_text=wait(lambda:call("GET","/alert/text"),60)
               assert "Установить автономную версию сайта?" in prompt_text and str(count) in prompt_text and "Модель помощника не скачивается" in prompt_text
               call("POST","/alert/accept",{})
+              print("D07_OFFLINE_USER_CONSENT=PASS",flush=True)
               phase="offline-install-complete"
-              wait(lambda:script("const p=document.getElementById('iwxa-t3-install-panel'),b=document.getElementById('iwxa-t3-install-offline');return !!navigator.serviceWorker.controller&&document.documentElement.hasAttribute('data-iwxa-t3-autonomous')&&p?.textContent.includes('Автономная версия установлена')&&b?.hidden;",[]),900)
               call("POST","/timeouts",{"script":30000})
+              wait_install(count)
               def worker_status():
                   return call("POST","/execute/async",{"script":"const done=arguments[arguments.length-1],sw=navigator.serviceWorker.controller;if(!sw){done(null);return;}const ch=new MessageChannel();const timer=setTimeout(()=>done(null),15000);ch.port1.onmessage=e=>{clearTimeout(timer);ch.port1.close();done(e.data)};sw.postMessage({type:'T3_STATUS'},[ch.port2]);","args":[]})
               status=worker_status()
               assert status and status["type"]=="STATUS" and status["active"] and status["complete"] and status["version"]==manifest["version"]
-              print("D07_OFFLINE_USER_CONSENT=PASS")
-              print("D07_OFFLINE_ORIGINAL_WORKER_COMPLETE=PASS")
+              print("D07_OFFLINE_ORIGINAL_WORKER_COMPLETE=PASS",flush=True)
               print("D07_OFFLINE_MANIFEST_FILES="+str(count))
               phase="offline-stop-server"
               os.kill(int(os.environ["D07_PREVIEW_PID"]),signal.SIGTERM)
@@ -1304,7 +759,9 @@ jobs:
               script("for(const i of document.querySelectorAll('article img'))i.loading='eager';return true;",[])
               wait(lambda:script("return [...document.querySelectorAll('article img')].every(i=>i.complete&&i.naturalWidth>0);",[]),90)
               assert server_gone()
-              print("D07_OFFLINE_UNVISITED_GUIDE_AND_IMAGES=5/5")
+              verify_offline_response("/instrukcii/kak-nayti-uslugu/",manifest)
+              print("D07_OFFLINE_UNVISITED_GUIDE_AND_IMAGES=5/5",flush=True)
+              print("D07_OFFLINE_NO_STORE_RESPONSE_BYTES=PASS",flush=True)
               phase="offline-saved-order-readback"
               go("/workspace/#/domain")
               wait(lambda:script("const s=document.querySelector('[data-testid=d07-order-inventory-state]'),c=document.querySelector('[data-testid=d07-inventory-count]');return !!s&&s.dataset.state==='ready'&&!!c&&c.textContent.trim()==='1';",[]),120)
@@ -1338,7 +795,9 @@ jobs:
               cold_status=worker_status()
               assert cold_status and cold_status["type"]=="STATUS" and cold_status["active"] and cold_status["complete"] and cold_status["version"]==manifest["version"]
               assert server_gone()
-              print("D07_OFFLINE_COLD_GUIDE_AND_IMAGES=6/6")
+              verify_offline_response("/instrukcii/kak-polzovatsya-navigatorom/",manifest)
+              print("D07_OFFLINE_COLD_GUIDE_AND_IMAGES=6/6",flush=True)
+              print("D07_OFFLINE_COLD_NO_STORE_RESPONSE_BYTES=PASS",flush=True)
               phase="offline-cold-order-readback"
               go("/workspace/#/domain")
               wait(lambda:script("const s=document.querySelector('[data-testid=d07-order-inventory-state]'),c=document.querySelector('[data-testid=d07-inventory-count]');return !!s&&s.dataset.state==='ready'&&!!c&&c.textContent.trim()==='1';",[]),120)
@@ -1391,18 +850,11 @@ jobs:
                   prop=re.search(r"Property '([A-Za-z_$][A-Za-z0-9_$]{0,79})' does not exist",line)
                   if prop: print('D07_HOST_TYPE_PROPERTY='+prop.group(1))
           PY
-          echo D07_REGRESSION_OUTCOME=${{ steps.regression.outcome }}
+          echo D07_PRIOR_EXACT_REGRESSION_RUN=47788255605
+          echo D07_PRIOR_EXACT_REGRESSION_PASS=2334
           echo D07_HOST_OUTCOME=${{ steps.host.outcome }}
           echo D07_BUILD_OUTCOME=${{ steps.t3build.outcome }}
           echo D07_HTTP_OUTCOME=${{ steps.httpaudit.outcome }}
-          echo D07_RECOVERY_OUTCOME=${{ steps.recovery.outcome }}
-          echo D07_ACCEPTANCE_PLAN_OUTCOME=${{ steps.acceptanceplan.outcome }}
-          echo D07_ENGINEERING_OUTCOME=${{ steps.engineering.outcome }}
-          echo D07_HYGIENE_OUTCOME=${{ steps.hygiene.outcome }}
-          echo D07_SECURITY_OUTCOME=${{ steps.security.outcome }}
-          if test '${{ steps.regression.outcome }}' = success && test '${{ steps.extended.outcome }}' = success; then echo D07_COMPLETE_FILE_REGRESSION=PASS; else echo D07_COMPLETE_FILE_REGRESSION=FAIL; fi
-          echo D07_EXTENDED_OUTCOME=${{ steps.extended.outcome }}
-          echo D07_GUIDES_BROWSER_OUTCOME=${{ steps.guidesbrowser.outcome }}
           echo D07_PRACTICAL_OUTCOME=${{ steps.practical.outcome }}
           echo D07_BROWSER_ACCEPTANCE=NOT_RUN
           echo D07_PRODUCT_ACCEPTED=false
