@@ -1,0 +1,14 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "7270b1583461e3c8640a8c150d3c13d98e24be4c",
+  "site": "3b00dd1ba6faec27eed8c31e454316bf27e97ad1",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_CLEAR_CROPS_ENCRYPTED_28_32",
+  "scriptBlob": "21b7818243ab19a9d54e5d078c037f4d1360c409",
+  "deliveryBlob": "09a7dc583c82fa33bc5b71589dd53c125a397cc3",
+  "publicKeySha256": "9d6762fc6f9232b6b942ff2fdb28c7a90b1768ac9204dad90bde1bf84818a2c9",
+  "reason": "Capture 151 unobscured authentic viewport-pixel fragments, verify geometry and provenance, retain authenticated ciphertext only. Qualify the existing 27 pages and independent guide fixtures. No deployment or plaintext publication."
+}
