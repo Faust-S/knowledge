@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "62e874e30010c88fa56c8de280ddbf8b0321b07f",
+  "profile": "hop-042-guides-motion-dialogue-variable-stage-2026-12-07",
+  "revisions": {
+    "site": "cef938c7d57d52e93069f645f4159f24b4b9d9e5",
+    "subject": "7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
