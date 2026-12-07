@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-topics-standard",
+  "prepared_sha": "6437e569d0e0e42e1c0b085cc28fafd098add2d4",
+  "inputs": {
+    "site_sha": "eb8583d61f1c63287c2c1450b1c5072b970f0f70",
+    "profile": "four-groups-15-topics-standard"
+  },
+  "reason": "One build; test thematic catalogue, Standard page, existing source regression, all 61 article SSR topic links and native Firefox interaction when present."
+}
