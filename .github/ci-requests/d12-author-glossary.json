@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-author-glossary",
+  "prepared_sha": "975e5ec0a8f13bad73cc784a58747ac435518a46",
+  "inputs": {
+    "site_sha": "ce259173e5245ea5f01d9dd0c64dd17a549705b4",
+    "profile": "author-glossary"
+  },
+  "reason": "Qualify complete scientific definitions and boundaries, 26 inline explanations across 17 cited original publications, and direct focus map links."
+}
