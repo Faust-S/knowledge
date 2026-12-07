@@ -1,0 +1,14 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "2e7d26a8cb32717fa417145a575689cea38b4c5e",
+  "site": "5dd16f287e6c77cbb8b526113cef328748a05848",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_22_GUIDES_INTEGRATED_CAPTURE_23_25",
+  "destination": "work/2026-12-07-d11-guides-capture-23-25-5dd16f28",
+  "scriptBlob": "4c938c388fcefa750c33cc178b2e5892d40dc00b",
+  "deliveryBlob": "488d4658c82de47643cb0e341f8bcdfd951776c1",
+  "reason": "Qualify all 22 integrated guides and 308 authentic images; retry project brief and test separate AS-IS TO-BE and process-data-system-role matrix routes; capture only guides 23 through 25; no deployment."
+}
