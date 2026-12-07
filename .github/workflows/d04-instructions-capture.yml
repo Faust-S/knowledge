@@ -1,7 +1,7 @@
-name: D04 exact-origin assembled base guide capture
+name: D04 exact-origin assembled base December 7 capture
 on:
   push:
-    branches: [ci/once/d04-instructions-capture/base-retry-6f73a276]
+    branches: [ci/once/d04-instructions-capture/base-records-604e2619]
     paths: [.github/workflows/d04-instructions-capture.yml]
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: 6f73a2769eee51f5b754aa2688d01c01536c050f
+          ref: 604e26196ee9be39a46e22c3c083342993c331a2
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -46,8 +46,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git rev-parse HEAD)" = "6f73a2769eee51f5b754aa2688d01c01536c050f"
-          test "$(git rev-parse HEAD^{tree})" = "6835fc6e044d9c91cb07ad2fc97e6d6303d2cb0c"
+          test "$(git rev-parse HEAD)" = "604e26196ee9be39a46e22c3c083342993c331a2"
+          test "$(git rev-parse HEAD^{tree})" = "aefa0a25a77dc88c79996a95bbc1b4bb5b3b4b91"
           npm ci --no-audit --no-fund --include=dev >"$RUNNER_TEMP/d04-guide-install.log" 2>&1 || { echo D04_INSTALL=FAIL; exit 1; }
           echo D04_INSTALL=PASS
       - name: Targeted instruction and navigation tests
@@ -60,7 +60,7 @@ jobs:
           grep -E '^# (tests|pass|fail|skipped|cancelled) [0-9]+$' "$RUNNER_TEMP/d04-guide-tests.log" || true
           grep -E '^not ok [0-9]+ ' "$RUNNER_TEMP/d04-guide-tests.log" | sed -E 's/^not ok ([0-9]+) .*/D04_FAILED_TEST_ORDINAL=\1/' | head -20 || true
           ./node_modules/.bin/tsc --noEmit --pretty false >"$RUNNER_TEMP/d04-guide-types.log" 2>&1 || { grep -oE 'TS[0-9]{4}' "$RUNNER_TEMP/d04-guide-types.log" | sort -u | head -20 || true; echo D04_TYPES=FAIL; failed=1; }
-          python3 -c 'from pathlib import Path; paths=[Path("qualification")/name for name in ("capture-bazmed-instruction-fragments.py","install-bazmed-instruction-captures.py","bazmed-instruction-local-origin.py")]; [compile(p.read_bytes(),str(p),"exec") for p in paths]'
+          python3 -c 'from pathlib import Path; paths=[Path("qualification")/name for name in ("capture-bazmed-instruction-fragments.py","install-bazmed-instruction-captures.py","bazmed-instruction-local-origin.py","personal_record_guides.py")]; [compile(p.read_bytes(),str(p),"exec") for p in paths]'
           test "$failed" -eq 0
           echo D04_TARGETED_CHECKS=PASS
       - name: Import exact released original platform
@@ -114,8 +114,8 @@ jobs:
           test "$denied" = 403 || { echo D04_PROXY_BOUNDARY=FAIL; exit 1; }
           echo D04_PROXY_BOUNDARY=PASS
           rc=0
-          python3 qualification/capture-bazmed-instruction-fragments.py --assembled-batch base --origin https://bazmed.ru --local-proxy-port 18123 --revision 6f73a2769eee51f5b754aa2688d01c01536c050f --output "$RUNNER_TEMP/d04-guide-crops" >"$RUNNER_TEMP/d04-guide-firefox.log" 2>&1 || rc=$?
-          grep -E '^D04_(CROP=[a-z0-9:-]+:[0-9]+x[0-9]+|CAPTURE_STAGE=[a-z0-9:-]+|GUIDE_COMPLETE=[a-z0-9-]+|INSTRUCTION_ROUTES=[0-9]+|ASSEMBLED_GROUP_FAIL=[a-z0-9-]+:[A-Za-z0-9_]+|CROP_REUSED=[a-z0-9:-]+|CAPTURE_COUNT=[0-9]+|HOST_OBSERVED=[a-z0-9:,]+|NUMBER_ENTRY=[a-z0-9-]+:-?[0-9]+|CAPTURE_ERROR=[A-Za-z0-9_-]+)$' "$RUNNER_TEMP/d04-guide-firefox.log" || true
+          python3 qualification/capture-bazmed-instruction-fragments.py --assembled-batch base --origin https://bazmed.ru --local-proxy-port 18123 --revision 604e26196ee9be39a46e22c3c083342993c331a2 --output "$RUNNER_TEMP/d04-guide-crops" >"$RUNNER_TEMP/d04-guide-firefox.log" 2>&1 || rc=$?
+          grep -E '^D04_(CROP=[a-z0-9:-]+:[0-9]+x[0-9]+|CAPTURE_STAGE=[a-z0-9:-]+|GUIDE_COMPLETE=[a-z0-9-]+|INSTRUCTION_ROUTES=[0-9]+|ASSEMBLED_GROUP_FAIL=[a-z0-9-]+:[A-Za-z0-9_]+|CROP_REUSED=[a-z0-9:-]+|CAPTURE_COUNT=[0-9]+|HOST_OBSERVED=[a-z0-9:,]+|NUMBER_ENTRY=[a-z0-9-]+:-?[0-9]+|CAPTURE_ERROR=[A-Za-z0-9_-]+|SLEEP_STAGE=[A-Z_]+)$' "$RUNNER_TEMP/d04-guide-firefox.log" || true
           if [ "$rc" -ne 0 ]; then
             grep -Eo 'D04_[A-Z0-9_]+|WEBDRIVER_[a-z_]+|AssertionError' "$RUNNER_TEMP/d04-guide-firefox.log" | sort -u | head -30 || true
             echo D04_ASSEMBLED_CAPTURE=FAIL
@@ -130,8 +130,8 @@ jobs:
           set -euo pipefail
           umask 077
           test -f "$RUNNER_TEMP/d04-guide-crops/manifest.json" || { echo D04_COMPLETE_GUIDES=0; exit 1; }
-          test "$(git rev-parse HEAD)" = "6f73a2769eee51f5b754aa2688d01c01536c050f"
-          python3 qualification/install-bazmed-instruction-captures.py --input "$RUNNER_TEMP/d04-guide-crops" --revision 6f73a2769eee51f5b754aa2688d01c01536c050f >"$RUNNER_TEMP/d04-guide-image-install.log" 2>&1 || { echo D04_IMAGE_INSTALL=FAIL; exit 1; }
+          test "$(git rev-parse HEAD)" = "604e26196ee9be39a46e22c3c083342993c331a2"
+          python3 qualification/install-bazmed-instruction-captures.py --input "$RUNNER_TEMP/d04-guide-crops" --revision 604e26196ee9be39a46e22c3c083342993c331a2 >"$RUNNER_TEMP/d04-guide-image-install.log" 2>&1 || { echo D04_IMAGE_INSTALL=FAIL; exit 1; }
           grep -E '^D04_VERIFIED_(PNG|GUIDE)_COUNT=[0-9]+$' "$RUNNER_TEMP/d04-guide-image-install.log"
           node --test tests/bazmed-instructions.test.mjs >"$RUNNER_TEMP/d04-guide-image-links.log" 2>&1 || { echo D04_IMAGE_LINKS=FAIL; exit 1; }
           echo D04_IMAGE_LINKS=PASS
@@ -140,8 +140,8 @@ jobs:
         working-directory: site
         shell: bash
         env:
-          D04_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEApro0WhP89ca3+v5Fpiuq+TX9b8YG5ZvLylectZt7gsCpbIjAvWxAhpeJVkIZ3O90SNDaI1pJW+vbTcv26bUKqcanzQRGLdEAkfVUz+wJTxt3EzydH/gVOn6qY36AzANVStwe0LpU5/D06QTF3LarZ9Q+67YZGVmK29l7bL4FUrz1vRa+sPnepY8mVlmSIgMbSpycCZDV6Vb0jYhhWme2ZVQ7pEPHOV58v/swLGp8AZfJVUmai4cQTPU/xIFiUfqP23CsdEAoLpBThupWxDt/LAHfK3IXCjcivJi1WoJt4EmHEAPcTMmh2SI9teHi/MzTmcRkO9A+tSmLMp0vKoDaULoH1ZbQULNmQYirg8eQ/m0Qj6stfMUAUu6+R28FLZg+YadbuwHM0DAkjqnIyJOe5Pc7GkVM6wYXo8zXCinEAoSV/jn4NQ1mBJ2pSop2ywyXgK4jgEkwH5MYbSvtarwIW9VY0H1SB6jRIJc9FTx8SZsx3IUeKadL19EfE9zRk5CVAgMBAAE=
-          D04_CAPTURE_REVISION: 6f73a2769eee51f5b754aa2688d01c01536c050f
+          D04_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAwvnrgOU64OSx18rQZwZfiXm7f/ycq4pVdo9qJFo9lCLJztY9MGniYWpZOM9JT4a+pjjVZHpKfHlHUZCyMAMS4uPQavk/H9Ka8QsKch5LnRIICx8HR5J07/xTewtDi6wAuZhjWQBVapDSuJyCftWMV+6zCHxKGWnM4HdsM3SyYlMJDEcwRftLjqdMj9HfVhLVqVIZiuUExMicyYQVhchOBOQ3GmOitJ+oNx3cIKYGOgT78DZS6nxDkqPP+AEiM+5X3NXcYbayss6t3PkwjUZ4u2JATnx3YQ1oKWOFNN59Far1WM53sLSnJYhp4toxLL4lkioIBEKR/i+Ts+sEImMmN5GqD6PhB0zj6pMJQyeQzRe5RCZwgYQPgp1ZUk6M/HF2ZPJou6zIaQOzIkUQcpblFFvItMqjwyeusfIwlRUg5fDRwrF4hM9TpbRUUW84vHFjF9FlGY8eC/8YjhsIkFs+rxeeHRmSj7XLjOdxH/hVRqoE9WkHCOX7VAGGShu08DY3AgMBAAE=
+          D04_CAPTURE_REVISION: 604e26196ee9be39a46e22c3c083342993c331a2
         run: |
           set -euo pipefail
           umask 077
@@ -189,7 +189,7 @@ jobs:
         if: ${{ !cancelled() && steps.verified_images.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: d04-instructions-base-30-retry-encrypted-fragments
+          name: d04-instructions-base-30-records-encrypted-fragments
           path: |
             ${{ runner.temp }}/d04-return-encrypted/header.json
             ${{ runner.temp }}/d04-return-encrypted/payload.bin
