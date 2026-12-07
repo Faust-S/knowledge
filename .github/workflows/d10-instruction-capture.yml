@@ -1,7 +1,7 @@
 name: D10 guide illustration qualification and remaining project routes
 on:
   push:
-    branches: [ci/once/d10-guide-capture-0fba8b03-fix]
+    branches: [ci/once/d10-guide-capture-2c7eba1c-return]
     paths: [.github/workflows/d10-instruction-capture.yml]
   workflow_dispatch:
 permissions:
@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazi.ru
-          ref: 0fba8b03d04e122387e4645c0a3ccf40c7c23dc0
+          ref: 2c7eba1cbbfbb1f7a78ba37271566c321e530724
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -144,11 +144,11 @@ jobs:
           done
           test "$ready" -eq 1 || { echo "::error::INSTRUCTION_LOCAL_SITE_START=FAIL"; exit 1; }
           mkdir -p "$RUNNER_TEMP/instruction-batch"
-          for slug in apply-result export-iwxa import-iwxa transfer-device manage-data lead-cost-calculator ad-payback-calculator ad-load-calculator offer-check; do
+          for slug in apply-result export-iwxa import-iwxa transfer-device manage-data situation-navigator quick-marketing-diagnostic lead-cost-calculator ad-payback-calculator ad-load-calculator offer-check objections-map landing-audit sales-funnel-diagnostic conversion-simulator sales-plan-calculator sales-team-diagnostic repeat-sales-planner growth-map-builder ninety-day-plan-builder; do
             log="$RUNNER_TEMP/instruction-capture-$slug.log"
             extra=()
             if python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("syntheticWorkspace") is True else 1)' "scripts/instruction-captures/$slug.json"; then extra+=(--synthetic-workspace); fi
-            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 0fba8b03d04e122387e4645c0a3ccf40c7c23dc0 > "$log" 2>&1; then
+            if python3 scripts/capture-instruction-fragments.py --origin https://127.0.0.1:4342 "${extra[@]}" --spec "scripts/instruction-captures/$slug.json" --output "$RUNNER_TEMP/instruction-batch/$slug" --revision 2c7eba1cbbfbb1f7a78ba37271566c321e530724 > "$log" 2>&1; then
               echo "INSTRUCTION_GUIDE=$slug:PASS"
               touch "$RUNNER_TEMP/instruction-batch/$slug/.verified"
             else
@@ -157,22 +157,124 @@ jobs:
             fi
             grep -E '^INSTRUCTION_(CROP|SCENARIO|CAPTURE_COUNT|CAPTURE_STAGE)=[A-Za-z0-9:/-]+$' "$log" || true
           done
+      - name: Prepare isolated private return from complete captures
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "2c7eba1cbbfbb1f7a78ba37271566c321e530724"
+          test -z "$(git ls-tree -r --name-only HEAD .github/workflows)"
+          python3 - <<'PY'
+          import os, pathlib, json, struct, zlib, hashlib, subprocess, re
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"instruction-batch"
+          approved={slug:[s["id"] for s in json.loads((pathlib.Path(os.environ["GITHUB_WORKSPACE"])/"site"/"scripts/instruction-captures"/(slug+".json")).read_text(encoding="utf-8"))["shots"]] for slug in ["apply-result","export-iwxa","import-iwxa","transfer-device","manage-data","situation-navigator","quick-marketing-diagnostic","lead-cost-calculator","ad-payback-calculator","ad-load-calculator","offer-check","objections-map","landing-audit","sales-funnel-diagnostic","conversion-simulator","sales-plan-calculator","sales-team-diagnostic","repeat-sales-planner","growth-map-builder","ninety-day-plan-builder"]}
+          revision="2c7eba1cbbfbb1f7a78ba37271566c321e530724"
+          manifest=pathlib.Path("src/data/instruction-screenshots.ts")
+          prefix,encoded=manifest.read_text(encoding="utf-8").split(">>=",1)
+          existing=json.loads(encoded.strip().removesuffix(";"))
+          added={}; assets={}
+          report={"sourceRevision":revision,"visualReview":"PENDING","runId":os.environ["GITHUB_RUN_ID"],"guides":{}}
+          def verify_png(data,w,h):
+              assert len(data)<=20*1024*1024 and data[:8]==bytes.fromhex("89504e470d0a1a0a")
+              assert type(w)==int and type(h)==int and 0<w<=1440 and 0<h<=800
+              p=8; names=[]
+              while p<len(data):
+                  assert p+12<=len(data)
+                  n=struct.unpack(">I",data[p:p+4])[0]
+                  assert p+12+n<=len(data)
+                  kind=data[p+4:p+8]; content=data[p+8:p+8+n]
+                  assert zlib.crc32(kind+content)&0xffffffff==struct.unpack(">I",data[p+8+n:p+12+n])[0]
+                  if not names:
+                      assert kind==b"IHDR" and n==13 and struct.unpack(">II",content[:8])==(w,h)
+                  names.append(kind); p+=12+n
+                  if kind==b"IEND":
+                      assert n==0 and p==len(data)
+                      break
+              assert names[0]==b"IHDR" and names[-1]==b"IEND" and b"IDAT" in names
+          for slug,ids in approved.items():
+              folder=root/slug
+              if not (folder/".verified").is_file(): continue
+              assert not folder.is_symlink()
+              spec=json.loads(pathlib.Path("scripts/instruction-captures",slug+".json").read_text(encoding="utf-8"))
+              assert spec["slug"]==slug and [s["id"] for s in spec["shots"]]==ids and len(set(ids))==len(ids)
+              assert {f.name for f in folder.iterdir()}=={".verified","screenshots.json",*(sid+".png" for sid in ids)}
+              metadata=json.loads((folder/"screenshots.json").read_text(encoding="utf-8"))
+              assert set(metadata)=={slug+"/"+sid for sid in ids}
+              hashes={}
+              for shot in spec["shots"]:
+                  sid=shot["id"]; key=slug+"/"+sid
+                  assert re.fullmatch("[a-z0-9-]+",slug) and re.fullmatch("[a-z0-9-]+",sid)
+                  item=metadata[key]; rel="/assets/instructions/"+key+".png"
+                  assert set(item)=={"src","width","height","alt","caption","revision"}
+                  assert item["src"]==rel and item["revision"]==revision and item["alt"]==shot["alt"] and item["caption"]==shot["caption"]
+                  source=folder/(sid+".png"); target=pathlib.Path("public"+rel)
+                  assert key not in existing and not target.exists() and source.is_file() and not source.is_symlink()
+                  data=source.read_bytes(); verify_png(data,item["width"],item["height"])
+                  assets[target]=data; added[key]=item; hashes[sid]=hashlib.sha256(data).hexdigest()
+              report["guides"][slug]=hashes
+          if not added:
+              print("INSTRUCTION_PRIVATE_RETURN_EMPTY=PASS")
+              raise SystemExit(0)
+          assert not subprocess.check_output(["git","diff","--cached","--name-only"]).strip()
+          for target,data in assets.items():
+              target.parent.mkdir(parents=True,exist_ok=True); target.write_bytes(data)
+          manifest.write_text(prefix+">>="+json.dumps({**existing,**added},ensure_ascii=False,indent=2)+";\n",encoding="utf-8")
+          evidence=pathlib.Path("docs/qualification/d10-guide-crops-"+revision[:8]+".json")
+          evidence.parent.mkdir(parents=True,exist_ok=True)
+          evidence.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          files=sorted([str(f) for f in assets]+[str(manifest),str(evidence)])
+          subprocess.run(["git","add","--",*files],check=True)
+          assert sorted(subprocess.check_output(["git","diff","--cached","--name-only","-z"]).decode().rstrip("\0").split("\0"))==files
+          print("INSTRUCTION_PRIVATE_RETURN_GUIDES="+str(len(report["guides"])))
+          print("INSTRUCTION_PRIVATE_RETURN_IMAGES="+str(len(added)))
+          PY
+          if git diff --cached --quiet; then exit 0; fi
+          npm run check:materials > "$RUNNER_TEMP/instruction-return-check.log" 2>&1 || { echo "::error::INSTRUCTION_RETURN_MATERIALS=FAIL"; exit 1; }
+          echo "INSTRUCTION_RETURN_MATERIALS=PASS"
+          git -c user.name="IWXA qualification" -c user.email="qualification@users.noreply.github.com" commit -m "Stage verified D10 guide crops for visual review [skip ci]" > "$RUNNER_TEMP/instruction-return-commit.log" 2>&1
+          echo "INSTRUCTION_PRIVATE_RETURN_COMMIT=$(git rev-parse HEAD)"
+      - name: Return candidate to isolated private branch with existing permission
+        working-directory: site
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+          GIT_TERMINAL_PROMPT: "0"
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-parse HEAD)" = "2c7eba1cbbfbb1f7a78ba37271566c321e530724" ]; then exit 0; fi
+          test "$(git rev-parse HEAD^)" = "2c7eba1cbbfbb1f7a78ba37271566c321e530724"
+          test -z "$(git ls-tree -r --name-only HEAD .github/workflows)"
+          case "$(git remote get-url origin)" in
+            https://github.com/Faust-S/artbazi.ru|https://github.com/Faust-S/artbazi.ru.git) ;;
+            *) exit 1 ;;
+          esac
+          if ! gh api repos/Faust-S/artbazi.ru --jq '.private and (.permissions.push == true)' 2>/dev/null | grep -qx true; then
+            echo "::warning::INSTRUCTION_PRIVATE_RETURN_PERMISSION_UNAVAILABLE"
+            exit 0
+          fi
+          if git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin "HEAD:refs/heads/capture/d10-guides-2c7eba1c" > "$RUNNER_TEMP/instruction-private-return.log" 2>&1; then
+            echo "INSTRUCTION_PRIVATE_RETURN=PASS"
+          else
+            echo "::warning::INSTRUCTION_PRIVATE_RETURN=UNAVAILABLE"
+          fi
       - name: Encrypt only verified synthetic crops for return to private repository
+        if: ${{ always() }}
         shell: bash
         run: |
           set -euo pipefail
           umask 077
           cat > "$RUNNER_TEMP/d10-shot-public.pem" <<'PEM'
           -----BEGIN PUBLIC KEY-----
-          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAsoLbAGHTXOLSLchP2nAF
-          DHnvu430Fhw8xnlQNctogLoKWRNqBBaddyUMhyl6EM/rUGgbMkyrOcY52U6F2S9L
-          1cDrnyl0Nxm/O0gA4A9xbLFlI7+d5FUzT/jQaY5Jqkn7d1glHPlhkOhD2qsIZGN3
-          J49F4SJaMSjNBeEX9ZvNR7R9KsnSQNHXFsjBYfAGpJB9ofFfrysPT+7rurwZ/Pni
-          WntNUrtW0IfdXH7nD7S/O9HIlH6AhXHGpMBP+Aljcwq/3DLRmT1y4MB7uvAFYmIN
-          BLOOW7tZKs9FvQicA89CmpGQvr1CTXeWs7XCbAbeEiVg1rwycWJckXnJb3eFmQfP
-          A72dhHMdn7SaHJ4BSNcXuf1P4DLOsLdwSrxPEDtAZ5ZOzUj7D2WNKJXPQq/KViAB
-          0xZ7XTdJoGxhgTdanFzuD6v64I/mDCScpF9LE5j1/gr/vpEaWwm0NsBwfx5GsgQ5
-          2MtjFum1siIHQfypqhMI0xsA7iuiqR05GheB+nmTIP4bAgMBAAE=
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAwLngyBmGP+xNsn0OIFga
+          2UolIUr4IXS8wNgQ7UlFvZfrl7CFdJpXa0di28BieV6tYj0d+sXmh+NKktJ05Vpc
+          Solxdbxq5sBSeUJ1C1ug/KppjrhEWoQGMKZZ+6BarXLL0Xl+0+CAVRi8V0ONUTuB
+          JW7N/sOLKfTxGChJK4E4ddKl6lPkWQNIy+v4i80xuL5V1XjPEAW1bDOqAoZkbBAH
+          NWjRgP8Gafz6cSinsuZ2WS6vivAZ3UrF/Yd/ukoTmHpsyxwDEicqUEXelmlmpD+o
+          KyItqkhDrPP4wc0nAPxtgsEpn78jHUQp4iJYT+WSoEcMfy2eHHaTevydqH/cEEyd
+          ALOoUsM5YlD7z/JIFk+yvYqN1Xrf59XCj31yixuqRB6DMGjILNAnY8YVsQjcgGcn
+          A5PINOVhgDTVZfmTqzDM1Isn5Xvqg+2cpUttA9Kf39xKVt4ccr8gw8OaOsXTrHQQ
+          lxaIcsWG4jUH+2z+rfNaZT0AMPOlQ8RmzhAuNvFcQauhAgMBAAE=
           -----END PUBLIC KEY-----
           PEM
           python3 - <<'PY'
@@ -184,7 +286,7 @@ jobs:
           mac_key=hmac.digest(key,b"d10-crops-authentication-v1","sha256")
           wrapped=subprocess.run(["openssl","pkeyutl","-encrypt","-pubin","-inkey",str(root/"d10-shot-public.pem"),"-pkeyopt","rsa_padding_mode:oaep","-pkeyopt","rsa_oaep_md:sha256","-pkeyopt","rsa_mgf1_md:sha256"],input=key,capture_output=True,check=True).stdout
           print("D10_SHOT_KEY="+base64.b64encode(wrapped).decode())
-          approved={"apply-result":["source","handoff","prepare","action","select","outcome","verify"],"export-iwxa":["open","scope","preview","consent","archive","receipt","verify"],"import-iwxa":["open","file","preview","mode","options","commit","readback"],"transfer-device":["source","export","destination","inspect","import","verify","continue"],"manage-data":["check","backup","trash","restore","verify","purge","browser"],"lead-cost-calculator":["example","inputs","calculate","current","scenario","save"],"ad-payback-calculator":["example","inputs","calculate","romi","boundary","compare","save"],"ad-load-calculator":["example","inputs","calculate","reserve","scenario","save"],"offer-check":["start","clarity","value","trust","action","result","improve"]}
+          approved={slug:[s["id"] for s in json.loads((pathlib.Path(os.environ["GITHUB_WORKSPACE"])/"site"/"scripts/instruction-captures"/(slug+".json")).read_text(encoding="utf-8"))["shots"]] for slug in ["apply-result","export-iwxa","import-iwxa","transfer-device","manage-data","situation-navigator","quick-marketing-diagnostic","lead-cost-calculator","ad-payback-calculator","ad-load-calculator","offer-check","objections-map","landing-audit","sales-funnel-diagnostic","conversion-simulator","sales-plan-calculator","sales-team-diagnostic","repeat-sales-planner","growth-map-builder","ninety-day-plan-builder"]}
           sealed=root/"d10-sealed-crops"
           sealed.mkdir()
           (sealed/"wrapped-key.b64").write_text(base64.b64encode(wrapped).decode()+"\n")
@@ -212,7 +314,7 @@ jobs:
                   for i in range(0,len(encoded),3000):
                       print("D10_SHOT_PART="+name+":"+str(i//3000)+":"+encoded[i:i+3000])
               completed.append(slug)
-          manifest=json.dumps({"revision":"0fba8b03d04e122387e4645c0a3ccf40c7c23dc0","verifiedGuides":completed,"files":inventory},ensure_ascii=True,sort_keys=True,separators=(",",":")).encode()
+          manifest=json.dumps({"revision":"2c7eba1cbbfbb1f7a78ba37271566c321e530724","verifiedGuides":completed,"files":inventory},ensure_ascii=True,sort_keys=True,separators=(",",":")).encode()
           (sealed/"inventory.json").write_bytes(manifest)
           (sealed/"inventory.hmac").write_text(hmac.digest(mac_key,b"d10-inventory-v1\0"+manifest,"sha256").hex()+"\n")
           print("D10_SHOT_INVENTORY="+base64.b64encode(manifest).decode())
@@ -226,7 +328,7 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
-          name: d10-sealed-guide-crops-0fba8b03
+          name: d10-sealed-guide-crops-2c7eba1c
           path: ${{ runner.temp }}/d10-sealed-crops
           if-no-files-found: ignore
           retention-days: 3
