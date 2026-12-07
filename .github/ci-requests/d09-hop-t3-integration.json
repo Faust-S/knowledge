@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "4bbc3fa2f74932831d87cc3ff666df4d5d31ffdc",
+  "profile": "hop-042-guides-local-files-games-cards-recheck-2026-12-07",
+  "revisions": {
+    "site": "4c3adce7f3405fcf858378bddf1266e7bb4d7b4d",
+    "subject": "7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
