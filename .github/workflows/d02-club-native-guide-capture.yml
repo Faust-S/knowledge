@@ -35,8 +35,8 @@ jobs:
           set -euo pipefail
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-native-guide-capture \
-            --profile club-042-guides-04-13-placement-and-week-summary-20261207 \
-            --revision site=2510bccafc4636ab39433b65baebc28375431b05 \
+            --profile club-042-guides-14-17-retained-cash-crops-20261207 \
+            --revision site=bdda4de160101c3901b40e55448690d7b71fc553 \
             --revision subject=9412922cc42adfa64ce0784125c344d95d4a82b4 \
             --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 \
             --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 \
@@ -54,7 +54,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/club.iwxa.ru
-          ref: 2510bccafc4636ab39433b65baebc28375431b05
+          ref: bdda4de160101c3901b40e55448690d7b71fc553
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 2
@@ -234,53 +234,69 @@ jobs:
             echo "GUIDE_SUITE=$suite PASS"
             grep -E '^# (tests|pass|fail) ' "$RUNNER_TEMP/private-guide-test.log" || true
           done
-      - name: Capture corrected public weekly summary
+      - name: Capture actual public cash guide regions
+        id: capture
+        continue-on-error: true
         run: |
           set -euo pipefail
           command -v firefox
           command -v geckodriver
           python3 -c 'import PIL' || python3 -m pip install --quiet --disable-pip-version-check --break-system-packages Pillow
-          python3 site/scripts/capture-club-week-guides.py --site-root site --revision 2510bccafc4636ab39433b65baebc28375431b05 --public-guide-crops --output "$RUNNER_TEMP/club-guide-crops-08-13"
+          python3 site/scripts/capture-club-cash-guides.py --site-root site --revision bdda4de160101c3901b40e55448690d7b71fc553 --public-guide-crops --output "$RUNNER_TEMP/club-guide-crops-14-17"
+      - name: Verify and transfer only the intended public instruction crops
+        run: |
+          set -euo pipefail
           python3 - <<'PY'
-          import os,json,hashlib,base64
+          import os,json,hashlib,base64,sys
           from pathlib import Path
           from PIL import Image
-          root=Path(os.environ['RUNNER_TEMP'])/'club-guide-crops-08-13'
-          m=json.loads((root/'manifest.json').read_text())
-          assert m['siteRevision']=='2510bccafc4636ab39433b65baebc28375431b05' and m['status']=='PASS' and m['scope']=='isolated synthetic fixture'
-          assert 'WEEK_SUMMARY_HOURS_DISPLAY_575=PASS' in m['observed']
-          row=next(r for r in m['regions'] if r['name']=='08-week-summary')
-          raw=(root/'08-week-summary.png').read_bytes()
-          assert row['retained'] and hashlib.sha256(raw).hexdigest()==row['sha256'] and len(raw)==row['bytes']
-          with Image.open(root/'08-week-summary.png') as im:
-              assert im.format=='PNG' and im.size==(row['width'],row['height'])
-              assert 130<=im.width<=900 and 35<=im.height<=720
-              im.verify()
-          target=Path(os.environ['RUNNER_TEMP'])/'club-guide-corrected-summary'
-          target.mkdir()
-          (target/'08-week-summary.png').write_bytes(raw)
-          receipt={'siteRevision':m['siteRevision'],'browser':m['browser'],'scope':m['scope'],'observed':m['observed'],'region':row}
-          (target/'manifest.json').write_text(json.dumps(receipt,indent=2)+'\n')
-          print('PUBLIC_GUIDE_CORRECTED_MANIFEST '+base64.b64encode((target/'manifest.json').read_bytes()).decode())
-          encoded=base64.b64encode(raw).decode()
-          for i in range(0,len(encoded),1600):
-              print('PUBLIC_GUIDE_CORRECTED_PART '+str(i//1600)+' '+encoded[i:i+1600])
-          print('PUBLIC_GUIDE_CORRECTED_SUMMARY=PASS')
+          sys.path.insert(0,'site/scripts')
+          from install_club_native_guides import GUIDES
+          root=Path(os.environ['RUNNER_TEMP'])/'club-guide-crops-14-17'
+          raw=(root/'manifest.json').read_bytes()
+          m=json.loads(raw)
+          assert m['schema']=='IWXA_CLUB_NATIVE_GUIDE_CAPTURE/1.0'
+          assert m['siteRevision']=='bdda4de160101c3901b40e55448690d7b71fc553' and m['browser']=='Firefox' and m['scope']=='isolated synthetic fixture'
+          assert m['status'] in ('PASS','PARTIAL')
+          expected={name for n in range(14,18) for name,*_ in GUIDES[str(n)][2]}
+          names={r['name'] for r in m['regions']}
+          assert len(expected)==17 and len(names)==len(m['regions']) and names<=expected
+          assert {p.name for p in root.iterdir()}=={'manifest.json'}|{n+'.png' for n in names}
+          if m['status']=='PASS':assert names==expected
+          verified=[]
+          for row in m['regions']:
+              path=root/(row['name']+'.png')
+              assert path.is_file() and not path.is_symlink() and row['retained']
+              b=path.read_bytes()
+              assert len(b)==row['bytes'] and len(b)<180000 and hashlib.sha256(b).hexdigest()==row['sha256']
+              with Image.open(path) as im:
+                  assert im.format=='PNG' and im.size==(row['width'],row['height']) and 130<=im.width<=900 and 35<=im.height<=720
+                  im.verify()
+              verified.append((row,b))
+          print('PUBLIC_CASH_GUIDE_MANIFEST '+base64.b64encode(raw).decode())
+          for row,b in verified:
+              encoded=base64.b64encode(b).decode()
+              print('PUBLIC_CASH_GUIDE_PNG '+row['name']+' '+row['sha256']+' '+str(len(encoded)))
+              for k in range(0,len(encoded),1600):print('PUBLIC_CASH_GUIDE_PART '+row['name']+' '+str(k//1600)+' '+encoded[k:k+1600])
+          print('PUBLIC_CASH_GUIDE_COUNT='+str(len(verified)))
           PY
-      - name: Save only the corrected public instruction screenshot
+      - name: Save reviewed-source PNG files for visual inspection
         uses: actions/upload-artifact@v4
         with:
-          name: club-guide-corrected-week-summary
+          name: club-public-instruction-crops-14-17
           path: |
-            ${{ runner.temp }}/club-guide-corrected-summary/08-week-summary.png
-            ${{ runner.temp }}/club-guide-corrected-summary/manifest.json
+            ${{ runner.temp }}/club-guide-crops-14-17/*.png
+            ${{ runner.temp }}/club-guide-crops-14-17/manifest.json
           if-no-files-found: error
           retention-days: 1
+      - name: Require complete browser qualification
+        if: steps.capture.outcome != 'success'
+        run: exit 1
       - name: Discard generated private files and logs
         if: always()
         shell: bash
         run: |
           rm -rf "$GITHUB_WORKSPACE/site/dist" "$GITHUB_WORKSPACE/site/release" "$GITHUB_WORKSPACE/site/runtime/t3-platform/0.4.1/club-host" "$GITHUB_WORKSPACE/site/runtime/t3-platform/0.4.1/kernel-support" "$GITHUB_WORKSPACE/site/runtime/t3-platform/0.4.1/platform-inputs.zip" "$RUNNER_TEMP/club-t3-host" "$RUNNER_TEMP/club-kernel-support" "$RUNNER_TEMP/t3-platform.zip" "$RUNNER_TEMP/club-npm-cache" "$RUNNER_TEMP/unused-owner" "$RUNNER_TEMP/unused-t2" "$RUNNER_TEMP/unused-one-core" "$RUNNER_TEMP/unused-bli-owner" "$RUNNER_TEMP/blocked-build-tools"
           rm -f "$RUNNER_TEMP"/private-*.log
-          rm -rf "$RUNNER_TEMP/club-guide-crops-04-07" "$RUNNER_TEMP/club-guide-crops-08-13" "$RUNNER_TEMP/club-guide-corrected-summary"
+          rm -rf "$RUNNER_TEMP/club-guide-crops-14-17"
           rm -rf "$GITHUB_WORKSPACE/site" "$RUNNER_TEMP/club-guide-downloads"
