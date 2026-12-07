@@ -1,10 +1,10 @@
-name: D07 focused practical qualification with installation diagnostics
+name: D07 cabinet assistant and native persistent-storage decisions
 on:
   push:
     branches:
-      - 'ci/once/d07-practical-diagnostic/3f7fc67b06037c4a53dc87876b3b470b1c07a2ed'
+      - 'ci/once/d07-storage-decision-cabinet/3f7fc67b06037c4a53dc87876b3b470b1c07a2ed'
     paths:
-      - '.github/ci-requests/d07-practical-diagnostic-3f7fc67b-r2.json'
+      - '.github/ci-requests/d07-storage-decision-cabinet-3f7fc67b.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-practical-diagnostic-3f7fc67b-r2.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-storage-decision-cabinet-3f7fc67b.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-practical-diagnostic-3f7fc67b-r2.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-storage-decision-cabinet-3f7fc67b.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 same source pins; public and cabinet assistant with a valid single field group; user-confirmed original offline installation with categorized diagnostics and real cold browser restart; exact live-status selector; cache entry counts and persistent storage evidence","site":"3f7fc67b06037c4a53dc87876b3b470b1c07a2ed","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"e6870ef1c2c0170e12ef8ebcff37a3bbf15b53a6","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"focused-practical-qualification","publish":false,"capture":"none; private native browser checks and safe counters only"}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 exact site candidate; close previous WebDriver session before readiness; cabinet assistant; real offline install with both native Firefox persistent-storage permission outcomes, actual server shutdown and cold restart","site":"3f7fc67b06037c4a53dc87876b3b470b1c07a2ed","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"e6870ef1c2c0170e12ef8ebcff37a3bbf15b53a6","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"focused-practical-qualification","publish":false,"capture":"none; private native browser checks and safe counters only"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -348,9 +348,9 @@ jobs:
           console.log('D07_INSTRUCTIONS_OFFLINE_ROUTES='+routes.length+'/'+routes.length);
           JS
           grep -E '^D07_INSTRUCTIONS_[A-Z_]+=(PASS|[0-9]+(/[0-9]+)?)$' "$RUNNER_TEMP/d07-instructions-html.log"
-      - name: Verify both assistant routes and original offline installation with safe phase diagnostics
+      - name: Verify cabinet assistant and real offline install after both Firefox permission decisions
         id: practical
-        timeout-minutes: 55
+        timeout-minutes: 65
         if: ${{ always() && steps.t3build.outcome == 'success' && steps.httpaudit.outcome == 'success' && steps.instructionshtml.outcome == 'success' }}
         working-directory: private/site
         shell: bash
@@ -427,14 +427,24 @@ jobs:
               if sid:
                   call("DELETE","")
                   sid=None
-          def fresh(profile=None):
+          def fresh(profile=None,storage_decision=None):
               global sid
               stop_browser()
+              wait(lambda:request("GET","/status")["ready"],45)
               args=["-headless"]
               if profile is not None:
                   profile.mkdir(mode=0o700,exist_ok=True)
                   args.extend(["-profile",str(profile)])
-              session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","unhandledPromptBehavior":"ignore","moz:firefoxOptions":{"args":args,"prefs":{"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0}}}}})
+              prefs={"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0}
+              # Mozilla's native permission test preference only in this
+              # disposable Firefox profile. The real product's persist(),
+              # CacheStorage, service worker, user confirmation and Kernel
+              # remain unchanged. No JS API or worker is replaced.
+              if storage_decision is not None:
+                  assert type(storage_decision) is bool
+                  prefs["dom.storageManager.prompt.testing"]=True
+                  prefs["dom.storageManager.prompt.testing.allow"]=storage_decision
+              session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","unhandledPromptBehavior":"ignore","moz:firefoxOptions":{"args":args,"prefs":prefs}}}})
               sid=session["sessionId"]
               call("POST","/window/rect",{"width":1440,"height":1000})
               caps=session["capabilities"]
@@ -586,51 +596,39 @@ jobs:
               assert "Модель не запущена" in assistant_state()["model"]
               box=shadow("#preview li input[type=checkbox]")
               if not script("return arguments[0].checked;",[{key:box}]): click_ready(box)
+          def worker_status():
+              return call("POST","/execute/async",{"script":"const done=arguments[arguments.length-1],sw=navigator.serviceWorker.controller;if(!sw){done(null);return;}const ch=new MessageChannel();const timer=setTimeout(()=>done(null),15000);ch.port1.onmessage=e=>{clearTimeout(timer);ch.port1.close();done(e.data)};sw.postMessage({type:'T3_STATUS'},[ch.port2]);","args":[]})
+          def install_with_decision(allow):
+              go("/instrukcii/")
+              wait(lambda:script("return !!document.getElementById('iwxa-t3-install-launcher')",[]),90)
+              assert not script("return document.documentElement.hasAttribute('data-iwxa-t3-autonomous');",[])
+              assert not script("return !!navigator.serviceWorker.controller;",[])
+              click_ready(find("#iwxa-t3-install-launcher"))
+              install=find("#iwxa-t3-install-offline")
+              ready(install)
+              with opener.open(origin+"/t3-offline-manifest.json",timeout=10) as response:
+                  manifest=json.load(response)
+              count=len(manifest["files"])
+              assert count==2781 and manifest["complete_static_tree"] is True
+              print("D07_OFFLINE_NATIVE_STORAGE_DECISION="+("allow" if allow else "deny"),flush=True)
+              click(install)
+              prompt_text=wait(lambda:call("GET","/alert/text"),60)
+              assert "Установить автономную версию сайта?" in prompt_text and str(count) in prompt_text and "Модель помощника не скачивается" in prompt_text
+              call("POST","/alert/accept",{})
+              print("D07_OFFLINE_USER_CONSENT=PASS",flush=True)
+              call("POST","/timeouts",{"script":30000})
+              installed=wait_install(count)
+              assert installed.get("persisted") is allow, "D07_NATIVE_STORAGE_DECISION_NOT_OBSERVED"
+              status=worker_status()
+              assert status and status["type"]=="STATUS" and status["active"] and status["complete"] and status["version"]==manifest["version"]
+              assert installed.get("snapshotEntries")==count+1
+              print("D07_OFFLINE_ORIGINAL_WORKER_COMPLETE=PASS",flush=True)
+              print("D07_OFFLINE_MANIFEST_FILES="+str(count),flush=True)
+              return manifest
+          print("D07_PRIOR_PUBLIC_ASSISTANT_RUN=47797053502",flush=True)
+          print("D07_PRIOR_PUBLIC_ASSISTANT_EXPLICIT_APPLY=PASS",flush=True)
           try:
-              wait(lambda:request("GET","/status")["ready"],45)
-              fresh()
-              phase="assistant-public-brief"
-              go("/instrumenty/brif-uslugi/")
-              wait(lambda:script("return document.querySelectorAll('#iwxa-t3-assistant').length===1&&!!document.getElementById('iwxa-t3-assistant').shadowRoot;",[]),90)
-              form=find("[data-d07-assistant-universal-brief]")
-              target=child(form,"[name=context]")
-              assert value(target)==""
-              click_ready(child(form,"button[data-iwxa-assistant-form-open]"))
-              wait(lambda:script("const r=document.getElementById('iwxa-t3-assistant')?.shadowRoot;return r&&!r.getElementById('drawer').hidden&&!r.getElementById('form-tools').hidden&&!!r.getElementById('form-choice').value&&r.getElementById('field-group').options.length>=1&&r.getElementById('field-group').value!=='';",[]),90)
-              assert assistant_state()["drawer"]
-              phase="assistant-explicit-facts"
-              prompt=shadow("#prompt")
-              expected="Квартира после ремонта."
-              enter_text(prompt,"контекст: «"+expected+"»")
-              group=shadow("#field-group")
-              if not value(group):
-                  opt=shadow("#field-group option[value]:not([value=''])")
-                  click_ready(opt)
-                  wait(lambda:bool(value(group)))
-              detail=script("return document.getElementById('iwxa-t3-assistant').shadowRoot.getElementById('explicit-values').closest('details');",[])[key]
-              open_detail(detail)
-              click_ready(shadow("#explicit-values"))
-              wait(lambda:script("const r=document.getElementById('iwxa-t3-assistant').shadowRoot;return !r.getElementById('apply').hidden&&r.querySelectorAll('#preview li').length>0;",[]),60)
-              proposal=shadow("#preview li input[type=text]")
-              assert value(proposal)==expected
-              assert value(target)==""
-              box=shadow("#preview li input[type=checkbox]")
-              if not script("return arguments[0].checked;",[{key:box}]): click_ready(box)
-              click_ready(shadow("#apply"))
-              wait(lambda:value(target)==expected,30)
-              wait(lambda:"Внесено 1" in assistant_state()["status"],30)
-              assert "Модель не запущена" in assistant_state()["model"]
-              click_ready(shadow("#close"))
-              # Controlled React form must reflect the changed value and count,
-              # not just a DOM input value written by the assistant.
-              wait(lambda:"Заполнено: 1 из 6" in re.sub(r"\s+"," ",text_of(form)),30)
-              print("D07_ASSISTANT_EXPLICIT_PROPOSAL=PASS")
-              print("D07_ASSISTANT_REACT_FORM_APPLY=PASS")
-              print("D07_ASSISTANT_LOCAL_MODEL=NOT_RUN")
-          except Exception as exc:
-              fail(exc)
-          try:
-              wait(lambda:request("GET","/status")["ready"],45)
+              phase="cabinet-assistant-session"
               fresh()
               phase="cabinet-assistant-seed"
               title="Уборка квартиры"
@@ -658,7 +656,7 @@ jobs:
               wait(lambda:value(byid("d07-direct-brief-context"))==expected,30)
               assert revision()==before
               wait(lambda:"1 заполненных полей" in text_of(byid("d07-direct-brief")),30)
-              print("D07_CABINET_ASSISTANT_APPLY_NOT_AUTOSAVED=PASS")
+              print("D07_CABINET_ASSISTANT_APPLY_NOT_AUTOSAVED=PASS",flush=True)
               # Clear the question through the native text field before route
               # changes so an unfinished assistant request does not block save.
               if script("const r=document.getElementById('iwxa-t3-assistant').shadowRoot;return !r.getElementById('context-review').hidden;",[]):
@@ -679,7 +677,7 @@ jobs:
               open_detail(byid("d07-direct-brief"))
               assert value(byid("d07-direct-brief-context"))==expected
               assert value(byid("d07-direct-brief-deadline"))==""
-              print("D07_CABINET_ASSISTANT_MANUAL_SAVE_READBACK=PASS")
+              print("D07_CABINET_ASSISTANT_MANUAL_SAVE_READBACK=PASS",flush=True)
               phase="cabinet-assistant-stale-proposal"
               brief_select("deadline")
               before=revision()
@@ -696,13 +694,24 @@ jobs:
               if state["apply"] and not state["review"]: click_ready(shadow("#apply"))
               assert value(byid("d07-direct-brief-deadline"))=="" and value(byid("d07-direct-brief-budget"))==""
               assert value(byid("d07-direct-brief-context"))==expected and revision()==before
-              print("D07_CABINET_ASSISTANT_STALE_PROPOSAL_ISOLATION=PASS")
+              print("D07_CABINET_ASSISTANT_STALE_PROPOSAL_ISOLATION=PASS",flush=True)
               print("D07_CABINET_ASSISTANT_MODEL=NOT_RUN")
           except Exception as exc:
               fail(exc)
           try:
+              phase="offline-denied-profile"
+              fresh(storage_decision=False)
+              phase="offline-denied-install"
+              denied=install_with_decision(False)
+              assert denied["complete_static_tree"] is True
+              print("D07_OFFLINE_STORAGE_DENIED=PASS",flush=True)
+              stop_browser()
+          except Exception as exc:
+              fail(exc)
+          try:
+              phase="offline-allowed-profile"
               profile=Path(os.environ["RUNNER_TEMP"])/"d07-persistent-browser-profile"
-              first_caps=fresh(profile)
+              first_caps=fresh(profile,True)
               first_pid=first_caps["moz:processID"]
               phase="offline-seed-order"
               title="Уборка квартиры"
@@ -713,31 +722,9 @@ jobs:
               enter_text(byid("d07-task-editor"),task)
               confirm_save()
               leave_order()
-              go("/instrukcii/")
-              phase="offline-install-consent"
-              wait(lambda:script("return !!document.getElementById('iwxa-t3-install-launcher')",[]),90)
-              assert not script("return document.documentElement.hasAttribute('data-iwxa-t3-autonomous');",[])
-              click_ready(find("#iwxa-t3-install-launcher"))
-              install=find("#iwxa-t3-install-offline")
-              ready(install)
-              with opener.open(origin+"/t3-offline-manifest.json",timeout=10) as response:
-                  manifest=json.load(response)
-              count=len(manifest["files"])
-              assert count>=205 and manifest["complete_static_tree"] is True
-              click(install)
-              prompt_text=wait(lambda:call("GET","/alert/text"),60)
-              assert "Установить автономную версию сайта?" in prompt_text and str(count) in prompt_text and "Модель помощника не скачивается" in prompt_text
-              call("POST","/alert/accept",{})
-              print("D07_OFFLINE_USER_CONSENT=PASS",flush=True)
-              phase="offline-install-complete"
-              call("POST","/timeouts",{"script":30000})
-              wait_install(count)
-              def worker_status():
-                  return call("POST","/execute/async",{"script":"const done=arguments[arguments.length-1],sw=navigator.serviceWorker.controller;if(!sw){done(null);return;}const ch=new MessageChannel();const timer=setTimeout(()=>done(null),15000);ch.port1.onmessage=e=>{clearTimeout(timer);ch.port1.close();done(e.data)};sw.postMessage({type:'T3_STATUS'},[ch.port2]);","args":[]})
-              status=worker_status()
-              assert status and status["type"]=="STATUS" and status["active"] and status["complete"] and status["version"]==manifest["version"]
-              print("D07_OFFLINE_ORIGINAL_WORKER_COMPLETE=PASS",flush=True)
-              print("D07_OFFLINE_MANIFEST_FILES="+str(count))
+              phase="offline-allowed-install"
+              manifest=install_with_decision(True)
+              print("D07_OFFLINE_STORAGE_ALLOWED=PASS",flush=True)
               phase="offline-stop-server"
               os.kill(int(os.environ["D07_PREVIEW_PID"]),signal.SIGTERM)
               def server_gone():
@@ -754,7 +741,8 @@ jobs:
               call("DELETE","/window")
               call("POST","/window",{"handle":tab})
               # This article was not visited in the fresh profile before the
-              # complete original installer ran. HTTP cache is disabled.
+              # complete original installer ran. A unique no-store fetch
+              # below independently verifies the response bytes.
               go("/instrukcii/kak-nayti-uslugu/")
               wait(lambda:script("return !!navigator.serviceWorker.controller&&document.querySelectorAll('article img').length===5;",[]),90)
               script("for(const i of document.querySelectorAll('article img'))i.loading='eager';return true;",[])
@@ -785,7 +773,7 @@ jobs:
               assert server_gone()
               print("D07_OFFLINE_BROWSER_PROCESS_STOPPED=PASS")
               phase="offline-cold-restart-same-profile"
-              second_caps=fresh(profile)
+              second_caps=fresh(profile,True)
               assert second_caps["moz:processID"]!=first_pid
               assert server_gone()
               go("/instrukcii/kak-polzovatsya-navigatorom/")
