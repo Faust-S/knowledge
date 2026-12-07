@@ -1,0 +1,14 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "6816bc512516df3db3a52dde697bf1db1cd7d514",
+  "site": "a511c5329c0bb37126fe225d1e7510f389798db3",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_25_GUIDES_RESOURCE_SIZE_CONTRACT_RECHECK_26_27",
+  "destination": "work/2026-12-07-d11-guides-capture-26-27-a511c532",
+  "scriptBlob": "bebe70db64955d3d42bcb8ef10a25c366529a248",
+  "deliveryBlob": "cfb1385f46b154ce632344aaf59e6d9c68ce1b04",
+  "reason": "Qualify 25 integrated guides and 391 actual images after verified byte-count and static regression contract correction; capture only independent document routes 26 and 27; no deployment."
+}
