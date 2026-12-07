@@ -1,4 +1,4 @@
-name: D01 Learn combined Practice capture
+name: D01 Learn Practice and repeat capture with private staging
 on:
   push:
     branches:
@@ -14,9 +14,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      D01_CAPTURE_REVISION: e22a62ee6c5709418a8c3dad2e635904e393001d
+      D01_CAPTURE_REVISION: 52a66063dae61a45e8ee79a2bb3d3538b20dca86
       D01_CAPTURE_SUITE: practice-combined
-      D01_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEArUPONYW8nPzgZSFuCLOtH6jALVpedakfsCDUWOqf5dBYCEJdqoNzap/e09Mevt4iQyL/UH2VSTcrOM+0BTE7QhfUlqmg4c7JriLhiCFtnd7A9qpl77oR0NHGKEBhIFzfdJDBLDbX8+W6GDKhqxGON5e7GqE7N2gg/G8Zny2xIoa62v2xxr+qy0WwE3kGigDlq0XHQHO0A3whPr49zsQPzf/Wma5kP75fBN1qnZ/zUuknGopDB1PrJ4zCBfc2cyS/lNdCculvfV5Gu6GFfc8EQizohCSNev8eK47bcMNbMZ5UAc/OftdlfQx7mgavAigTolaCLh/WgOqt1hx/hVS/dqhrH8uBICefjJu4x6NfJGJFAKZxJ3oMVAK9JoK5idtivLitwfQgoV5oxhQkZJoIBxt1OM9JakCW0Pg8TT0G0nJBfcyM3hwm1j18MOkRa7WUdl5htFZYgK4E3CuYaxp+vOib7LHrSRIT6vY07rSYdNXYG/PWS2BYU5iAyQ3q1+FpAgMBAAE=
+      D01_CAPTURE_RECIPIENT: 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoAzgyr0+9KUImN0pzbNwpSfVLevUpk/3jZOQZfynk2UM44mESI3cL5x7VV1g8gJvKXab+eCHt2FDWWE5etnMHYbHlvZrxils5LgpVREyFqfirudNrNSwMddXiJPdYSGdKMEpqJNUEjkOxI3MskkN0aoOiUzeldwoBFVIwdYkmI2wTNF/WvhRnoIMl3oQDYdlK2q+jLWFWLuQCz96puuMvD+WHw/jIml5tsXRQIRazhJF02earTGLs2y6AbUMK/5lhKWChEEDW1qBFMcAY561vlKShdp2vE7EgAdD8LqltEP7tKGKLq64Z5o5qFRsI3ItfH4n76pdQmn5xy6E2l7VYwIDAQAB'
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -27,11 +27,11 @@ jobs:
           fetch-depth: 2
       - name: Exact one-shot request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-042 --revision site=e22a62ee6c5709418a8c3dad2e635904e393001d --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-042 --revision site=52a66063dae61a45e8ee79a2bb3d3538b20dca86 --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
-          ref: e22a62ee6c5709418a8c3dad2e635904e393001d
+          ref: 52a66063dae61a45e8ee79a2bb3d3538b20dca86
           path: private/site
           persist-credentials: false
           token: ${{ secrets.DOMEN }}
@@ -75,6 +75,9 @@ jobs:
           node --test --test-reporter=tap scripts/test-calculator-native-result-view.mjs scripts/test-study-cabinet-layout.mjs >"$RUNNER_TEMP/d01-result-layout-contract.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-result-layout-contract.log" | cut -c1-150 | head -30 || true; echo D01_RESULT_LAYOUT=FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-result-layout-contract.log"
           echo D01_RESULT_LAYOUT=PASS
+          node --test --test-reporter=tap scripts/test-practice-authoring-wizard.mjs scripts/test-practice-model-write.mjs scripts/test-practice-program-wizard.mjs scripts/test-practice-session-start.mjs scripts/test-practice-repeat-context.mjs >"$RUNNER_TEMP/d01-practice-contract.log" 2>&1 || { grep -E '^# (tests|pass|fail) [0-9]+$|^not ok [0-9]+' "$RUNNER_TEMP/d01-practice-contract.log" | cut -c1-140 | head -30 || true; echo D01_PRACTICE_CONTRACT=FAIL; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-practice-contract.log"
+          echo D01_PRACTICE_CONTRACT=PASS
           command -v firefox >/dev/null
           command -v geckodriver >/dev/null
           python3 -m venv "$RUNNER_TEMP/d01-venv"
@@ -207,7 +210,7 @@ jobs:
         if: steps.verify.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: d01-learn-e22a62e-combined-encrypted
+          name: d01-learn-52a6606-combined-encrypted
           path: ${{ runner.temp }}/d01-return-encrypted/
           if-no-files-found: error
           retention-days: 1
@@ -229,6 +232,64 @@ jobs:
                   print("D01_BRIDGE_CHUNK="+name+":"+str(i)+":"+base64.b64encode(chunk).decode("ascii"))
               print("D01_BRIDGE_COUNT="+name+":"+str(len(chunks)))
           PY
+      - name: Transfer verified fragments into an isolated private staging branch
+        if: steps.verify.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+          GIT_TERMINAL_PROMPT: '0'
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          branch="capture-transfer/2026-12-07-learn-52a6606-${GITHUB_RUN_ID}"
+          if ! gh api repos/Faust-S/learn.iwxa.ru --jq '.private == true and .permissions.push == true' >"$RUNNER_TEMP/d01-transfer-permission" 2>/dev/null || ! grep -qx true "$RUNNER_TEMP/d01-transfer-permission"; then
+            echo D01_PRIVATE_TRANSFER=BLOCKED_PERMISSION
+            exit 0
+          fi
+          test "$(git rev-parse HEAD)" = "$D01_CAPTURE_REVISION"
+          test "$(git ls-tree -r --name-only HEAD .github/workflows | wc -l)" -eq 1
+          python3 - <<'PY'
+          import pathlib
+          text=pathlib.Path(".github/workflows/learn-one-shot-qualification.yml").read_text()
+          assert "\non:\n  workflow_dispatch:\npermissions:" in text
+          PY
+          python3 - <<'PY'
+          import json,os,pathlib,re,subprocess
+          temp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          records=json.loads((temp/"d01-crops/manifest.json").read_text())
+          plan=json.loads((temp/"d01-plan.json").read_text())
+          bykey={(row["guide"],row["file"]):row for row in plan}
+          paths={"docs/user-guides/CAPTURE_EVIDENCE.json"}
+          for record in records:
+              guide,file=record["guide"],record["file"]
+              assert re.fullmatch(r"\d{3}",guide) and re.fullmatch(r"\d{2}-[a-z0-9-]+\.webp",file)
+              route=bykey[(guide,file)]["article"]
+              assert re.fullmatch(r"/instrukcii/[a-z0-9-]+/",route)
+              paths.add(route.lstrip("/")+"index.html")
+              paths.add("instrukcii/images/"+guide+"/"+file)
+          subprocess.run(["git","add","--",*sorted(paths)],check=True)
+          staged=set(subprocess.check_output(["git","diff","--cached","--name-only"],text=True).splitlines())
+          assert staged==paths
+          PY
+          git -c user.name="IWXA Guide Capture" -c user.email="guide-capture@users.noreply.github.com" commit -m "Import verified D01 guide captures from run ${GITHUB_RUN_ID}" >"$RUNNER_TEMP/d01-private-commit.log" 2>&1
+          cat >"$RUNNER_TEMP/d01-askpass" <<'SH'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\n' 'x-access-token';;
+            *Password*) printf '%s\n' "$GH_TOKEN";;
+            *) exit 1;;
+          esac
+          SH
+          chmod 700 "$RUNNER_TEMP/d01-askpass"
+          export GIT_ASKPASS="$RUNNER_TEMP/d01-askpass"
+          if git -c credential.helper= push "https://github.com/Faust-S/learn.iwxa.ru.git" "HEAD:refs/heads/$branch" >"$RUNNER_TEMP/d01-private-push.log" 2>&1; then
+            echo D01_PRIVATE_TRANSFER=PASS
+            echo D01_PRIVATE_TRANSFER_SHA="$(git rev-parse HEAD)"
+          else
+            echo D01_PRIVATE_TRANSFER=BLOCKED_PUSH
+          fi
+          rm -f "$RUNNER_TEMP/d01-askpass"
       - name: Clean private source and temporary outputs
         if: always()
         shell: bash
