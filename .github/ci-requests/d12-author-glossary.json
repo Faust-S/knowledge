@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d12-author-glossary",
+  "prepared_sha": "66c92f6883c00a3e877661fb77121888e6560410",
+  "inputs": {
+    "site_sha": "efb9063c654d9b91e3dfb343f8b30cf17e71cae8",
+    "profile": "author-glossary"
+  },
+  "reason": "One exact source and production build; targeted glossary, original navigation and route/source parity."
+}
