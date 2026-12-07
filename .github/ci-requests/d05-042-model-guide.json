@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-042-model-guide",
+  "prepared_sha": "0a9060a544a30d636771f215ad46a2f6dc752ef9",
+  "profile": "domain-0.4.2-local-model-guide",
+  "revisions": {
+    "site": "47abb46f946ed12ba391e53e2d4097a8a9ca3281",
+    "subject": "a0d857e7cd312b9b8953722318cb1e50a8b3bade",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89"
+  }
+}
