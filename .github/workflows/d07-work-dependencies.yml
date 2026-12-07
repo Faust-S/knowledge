@@ -1,820 +1,125 @@
-name: D07 normal offline reload and cold persisted order
+name: D07 native Firefox hardware capability preflight
 on:
   push:
     branches:
-      - 'ci/once/d07-offline-normal-reload/26e425e4a5a7ee5d7d37158fe567eab1cd58d832'
+      - 'ci/once/d07-native-webgpu-preflight/26e425e4a5a7ee5d7d37158fe567eab1cd58d832'
     paths:
-      - '.github/ci-requests/d07-offline-normal-reload-26e425e4.json'
+      - '.github/ci-requests/d07-native-webgpu-preflight-26e425e4.json'
 permissions:
   contents: read
-  actions: read
 concurrency:
-  group: d07-production-ux
+  group: d07-native-hardware-preflight
   cancel-in-progress: false
 jobs:
-  source:
+  hardware:
     if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    env:
-      PUPPETEER_SKIP_DOWNLOAD: "true"
-      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
-      npm_config_audit: "false"
-      npm_config_fund: "false"
-      NODE_OPTIONS: "--max-old-space-size=4096"
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
           fetch-depth: 2
-          path: request
-      - name: Verify intentional one-shot request
-        working-directory: request
+      - name: Verify explicit one-shot public-only preflight request
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-offline-normal-reload-26e425e4.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-native-webgpu-preflight-26e425e4.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-offline-normal-reload-26e425e4.json', encoding='utf-8') as f:
-              value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 exact guide hard-refresh clarification; native header entry; real offline edit save, ordinary reload with new document and active original worker, independent new tab and cold Firefox process restart; no forced WebDriver refresh","site":"26e425e4a5a7ee5d7d37158fe567eab1cd58d832","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"61d08ed83f60a206b9dda9138a59d52cdd8dc22c","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"focused-practical-qualification","publish":false,"capture":"none; private native browser checks and safe counters only"}')
-          print('D07_EXPLICIT_REQUEST=PASS')
+          from pathlib import Path
+          assert json.loads(Path('.github/ci-requests/d07-native-webgpu-preflight-26e425e4.json').read_text()) == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"Native Firefox WebGPU hardware availability and actual compute preflight for D07 0.4.2; no model download, no private checkout, no emulation, no product acceptance","site":"26e425e4a5a7ee5d7d37158fe567eab1cd58d832","scope":"hardware-preflight","publish":false}')
+          print("D07_WEBGPU_PREFLIGHT_REQUEST=PASS")
           PY
-      - name: Check the existing private read grant
-        shell: bash
-        env:
-          READ_GRANT: ${{ secrets.DOMEN }}
-        run: |
-          test -n "${READ_GRANT:-}" || { echo D07_PRIVATE_READ_GRANT=UNAVAILABLE; exit 1; }
-          echo D07_PRIVATE_READ_GRANT=PRESENT
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/uslugovod
-          ref: c699c95a82fef55deb01ca42513777e27f907567
-          token: ${{ secrets.DOMEN }}
-          persist-credentials: false
-          path: private/domain
-      - uses: actions/checkout@v4
-        with:
-          repository: Faust-S/uslugovod.ru
-          ref: 26e425e4a5a7ee5d7d37158fe567eab1cd58d832
-          token: ${{ secrets.DOMEN }}
-          persist-credentials: false
-          fetch-depth: 40
-          path: private/site
-      - name: Verify both exact source trees and mirrored technologies
+      - name: Native Firefox GPU adapter and compute capability without weight downloads
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '26e425e4a5a7ee5d7d37158fe567eab1cd58d832'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '61d08ed83f60a206b9dda9138a59d52cdd8dc22c'
-          test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
-          test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
-          python3 - <<'PY'
-          import subprocess
-          def trees(root):
-              data = subprocess.check_output(['git','-C',root,'ls-tree','-rz','HEAD','--','src/domain'])
-              entries = {}
-              for row in data.split(b'\0'):
-                  if not row: continue
-                  meta,path = row.split(b'\t',1)
-                  if path.startswith(b'src/domain/service-subject') and path.endswith((b'.ts',b'.mjs',b'.mts')):
-                      entries[path] = meta.split()[2]
-              return entries
-          domain,site = trees('private/domain'),trees('private/site')
-          assert len(domain) == 445 and all(site.get(p) == h for p,h in domain.items())
-          print('D07_SUBJECT_SOURCE_PARITY=445/445')
-          names = ['service-offer-history.mjs','service-offer-history.d.mts','service-offer-comparison.mjs','service-offer-comparison.d.mts','service-attention.ts','service-order-identity.ts','order-contract.ts','service-offer-alignment.mjs','service-offer-alignment.d.mts','service-lifecycle.ts','service-schedule.mjs','service-schedule.d.mts','service-schedule-review.ts','service-work-dependencies.mjs','service-work-dependencies.d.mts','service-quality.ts','service-execution.ts','service-changes.ts','service-operation-review.mjs','service-operation-review.d.mts','service-payment-readiness.mjs','service-payment-readiness.d.mts','service-payment-review.ts','service-settlement.ts','service-payment-conditions.mjs','service-payment-conditions.d.mts','service-work-forecast.mjs','service-work-forecast.d.mts','atlas-planning/planning.mjs','atlas-planning/vendor/toposort.mjs','atlas-planning/LICENSE','atlas-planning/vendor/LICENSE-toposort.txt','atlas-planning/UPSTREAM.md','service-deviation.mjs','service-deviation.d.mts','service-deviation-review.ts','service-final-review.mjs','service-final-review.d.mts','service-final.ts']
-          def blob(repo,path):
-              return subprocess.check_output(['git','-C',repo,'rev-parse','HEAD:'+path]).strip()
-          for name in names:
-              assert blob('private/domain','src/domain/'+name) == blob('private/site','src/domain/'+name)
-              if name != 'order-contract.ts':
-                  assert blob('private/site','src/domain/'+name) == blob('private/site','t2-site-module/uslugovod/'+name)
-          print('D07_ORDER_DOMAIN_SOURCE_PARITY=39/39')
-          print('D07_ORDER_HOST_SOURCE_PARITY=38/38')
-          assert blob('private/domain','models/assistant-skills.json') == blob('private/site','public/assets/d07-assistant-skills.json') == b'f9848d846b8d2c0f76c3984ad8004c4390e1c84f'
-          print('D07_ASSISTANT_SOURCE_PARITY=PASS')
-          PY
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.23.5'
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: '1.4.5'
-      - name: Authenticate patched development dependency from npm
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          expected='sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg=='
-          actual="$(npm view cross-spawn@7.1.2 dist.integrity --registry=https://registry.npmjs.org --fetch-retries=2)"
-          test "$actual" = "$expected"
-          grep -Fq "$expected" bun.lock
-          echo D07_PATCHED_REGISTRY_INTEGRITY=PASS
-      - name: Install frozen dependency lock
-        id: install
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          bun install --frozen-lockfile > "$RUNNER_TEMP/d07-install.log" 2>&1 || { echo D07_LOCKED_INSTALL=FAIL; exit 1; }
-          node -e 'if(require("cross-spawn/package.json").version!=="7.1.2")process.exit(1)'
-          echo D07_PATCHED_DEV_DEPENDENCY=7.1.2
-          echo D07_LOCKED_INSTALL=PASS
-      - uses: actions/checkout@v4
-        if: ${{ always() && steps.install.outcome == 'success' }}
-        with:
-          repository: Faust-S/T2
-          ref: e70de29b72b83e2546f7ab74b17572685a728c17
-          token: ${{ secrets.DOMEN }}
-          persist-credentials: false
-          path: private/t2
-      - uses: actions/checkout@v4
-        if: ${{ always() && steps.install.outcome == 'success' }}
-        with:
-          repository: Faust-S/knowledge
-          ref: d055952b2fb56371dcf36559187d2afb9b70db89
-          persist-credentials: false
-          path: private/t3-core
-      - uses: actions/checkout@v4
-        if: ${{ always() && steps.install.outcome == 'success' }}
-        with:
-          repository: Faust-S/T3
-          ref: c9d83058f0b84f150379038819f3db7c680ce537
-          token: ${{ secrets.DOMEN }}
-          persist-credentials: false
-          path: private/assistant
-      - uses: actions/download-artifact@v4
-        if: ${{ always() && steps.install.outcome == 'success' }}
-        with:
-          name: iwxa-t3-041-stable-release-ready
-          run-id: 47304096596
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/d07-t3-041-public
-      - name: Authenticate original platform inputs
-        id: platform
-        if: ${{ always() && steps.install.outcome == 'success' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git -C private/t2 rev-parse HEAD)" = 'e70de29b72b83e2546f7ab74b17572685a728c17'
-          test "$(git -C private/t2 rev-parse 'HEAD^{tree}')" = 'b36ed00dcd7c518b593cb4794bfabf85e7eab049'
-          test "$(git -C private/t3-core rev-parse HEAD)" = 'd055952b2fb56371dcf36559187d2afb9b70db89'
-          test "$(git -C private/t3-core rev-parse 'HEAD^{tree}')" = '1ef4043062025fd974174ddbb69de73364d5809f'
-          test "$(git -C private/assistant rev-parse HEAD)" = 'c9d83058f0b84f150379038819f3db7c680ce537'
-          test "$(git -C private/assistant rev-parse 'HEAD^{tree}')" = '9dbe6273b2e38f4dec5c984257fd9e782de18cdf'
-          (cd "$RUNNER_TEMP/d07-t3-041-public" && sha256sum --check --status SHA256SUMS.txt)
-          cp "$RUNNER_TEMP/d07-t3-041-public/platform-inputs.zip" "$RUNNER_TEMP/platform-inputs.zip"
-          printf '%s  %s\n' '26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172' "$RUNNER_TEMP/platform-inputs.zip" | sha256sum -c --status
-          cd private/site
-          node scripts/t3-platform-inputs.mjs verify "$RUNNER_TEMP/platform-inputs.zip" > "$RUNNER_TEMP/d07-platform.log" 2>&1
-          D07_T3_TEST_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip" node --import tsx --test scripts/tests/d07-t3-041-platform.test.mjs > "$RUNNER_TEMP/d07-t3-041-input-tests.log" 2>&1
-          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-t3-041-input-tests.log"
-          echo D07_PINNED_PLATFORM=PASS
-      - name: Build original baseline and Kernel support
-        id: baseline
-        if: ${{ always() && steps.platform.outcome == 'success' }}
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          IWXA_T2_SOURCE_DIR="$GITHUB_WORKSPACE/private/t2" VITE_D07_T3=1 npm run build:t2-integrated > "$RUNNER_TEMP/d07-baseline.log" 2>&1
-          npm run t3:prepare-kernel -- dist "$GITHUB_WORKSPACE/private/t2" "$RUNNER_TEMP/d07-kernel-support" "$RUNNER_TEMP/platform-inputs.zip" > "$RUNNER_TEMP/d07-kernel-support.log" 2>&1
-          echo D07_BASELINE_AND_KERNEL_SUPPORT=PASS
-      - name: Prepare original T3 Host with current domain and assistant
-        id: host
-        if: ${{ always() && steps.platform.outcome == 'success' }}
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          npm run t3:prepare-host -- "$GITHUB_WORKSPACE/private/t3-core/packages/t3-core" "$RUNNER_TEMP/d07-host" "$RUNNER_TEMP/platform-inputs.zip" "$GITHUB_WORKSPACE/private/assistant" > "$RUNNER_TEMP/d07-host.log" 2>&1
-          echo D07_ORIGINAL_T3_HOST=PASS
-      - name: Assemble one offline T3 domain dist
-        id: t3build
-        if: ${{ always() && steps.baseline.outcome == 'success' && steps.host.outcome == 'success' }}
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          npm run t3:build -- "$RUNNER_TEMP/d07-host" "$RUNNER_TEMP/d07-kernel-support" "$RUNNER_TEMP/platform-inputs.zip" > "$RUNNER_TEMP/d07-t3-build.log" 2>&1
-          test -f dist/t3-offline-manifest.json
-          printf '%s  %s\n' '6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75' 'dist/_iwxa/runtime/0.3.6/runtime.js' | sha256sum -c --status
-          echo D07_SECURITY_QUALIFIED_KERNEL_RUNTIME=PASS
-          test "$(git hash-object dist/workspace/favicon.ico)" = '6e7f22f17d338a2ffd6be37d78099188a7cdff62'
-          cmp "$RUNNER_TEMP/d07-host/signed-workspace.html" dist/workspace/signed-workspace.html
-          cmp "$RUNNER_TEMP/d07-host/isolated-signed-workspace.html" dist/workspace/isolated-signed-workspace.html
-          cmp "$RUNNER_TEMP/d07-host/trusted-kernel-realm.html" dist/workspace/trusted-kernel-realm.html
-          echo D07_ORIGINAL_REALM_FILES=4/4
-          cmp public/licenses/atlas-planning.txt dist/licenses/atlas-planning.txt
-          cmp public/licenses/atlas-toposort.txt dist/licenses/atlas-toposort.txt
-          echo D07_DISTRIBUTED_ATLAS_NOTICES=2/2
-          echo D07_T3_DIST_ASSEMBLED=PASS
-      - name: Audit all local HTTP resources without a browser driver
-        id: httpaudit
-        if: ${{ always() && steps.t3build.outcome == 'success' }}
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          node --import tsx scripts/preview-d07-t3-local.mjs --http-audit > "$RUNNER_TEMP/d07-http-audit.log" 2>&1
-          echo D07_T3_HTTP_AUDIT=PASS
-      - name: Verify changed guide and its original navigation regression
-        id: guide_delta
-        if: ${{ always() && steps.t3build.outcome == 'success' }}
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          node --import tsx --test scripts/tests/d07-public-navigation-integrity.test.mjs > "$RUNNER_TEMP/d07-guide-delta.log" 2>&1 || { grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-guide-delta.log"; echo D07_GUIDE_DELTA=FAIL; exit 1; }
-          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/d07-guide-delta.log"
-          echo D07_GUIDE_DELTA=PASS
-      - name: Verify Materials and authored guide in final T3 HTML and offline manifest
-        id: instructionshtml
-        if: ${{ always() && steps.t3build.outcome == 'success' }}
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          node --input-type=module > "$RUNNER_TEMP/d07-instructions-html.log" 2>&1 <<'JS'
-          import {readFileSync,existsSync} from 'node:fs';
-          import {parse} from 'node-html-parser';
-          import assert from 'node:assert/strict';
-          const origin='https://uslugovod.ru',root='dist';
-          const index='/instrukcii/';
-          const specs=[["kak-nayti-uslugu",5,5],["kak-polzovatsya-navigatorom",6,6],["kak-izuchit-kartochku-uslugi",6,9],["kak-polzovatsya-situaciyami",6,7],["kak-sozdat-zakaz",6,10],["kak-sostavit-brif",6,6],["kak-sohranit-chernovik",6,4],["kak-proverit-predlozhenie",6,5],["kak-sravnit-predlozheniya",6,9],["kak-ocenit-riski",6,6],["kak-nayti-svoi-zakazy",6,5],["kak-opredelit-sostav-rabot",6,7],["kak-sostavit-grafik-ispolneniya",6,6],["kak-vesti-ispolnenie-rabot",6,10],["kak-soglasovat-izmeneniya",6,8],["kak-vesti-raschety",6,8],["kak-vesti-regulyarnye-uslugi",6,9],["kak-vesti-dokumenty-i-zametki",6,7],["kak-zapolnit-chek-list-priemki",6,7],["kak-proverit-ustranenie-zamechaniy",6,14],["kak-provesti-itogovuyu-sverku",6,6],["kak-podgotovit-itogovyi-otchet",6,4],["kak-sozdat-rabochuyu-oblast",6,7],["kak-sohranyat-i-vosstanavlivat-zakazy",6,5],["kak-vygruzit-arhiv-iwxa",6,8],["kak-perenesti-arhiv-iwxa",6,10],["kak-polzovatsya-pomoshchnikom",6,4],["kak-ustanovit-lokalnuyu-model",6,7],["kak-ustanovit-avtonomnuyu-versiyu",6,1],["kak-ustanovit-prilozhenie",6,2],["kak-polzovatsya-na-telefone-i-menyat-temu",6,1],["chto-delat-esli-servis-ne-otkryvaetsya",6,2]].map(([slug,steps,images])=>({path:index+slug+'/',steps,images}));
-          const read=path=>parse(readFileSync(root+path+'index.html','utf8'));
-          const norm=href=>{const u=new URL(href,origin);return u.pathname.endsWith('/')?u.pathname:u.pathname+'/'};
-          const count=(doc,selector,path)=>doc.querySelectorAll(selector).filter(a=>norm(a.getAttribute('href'))===path).length;
-          const head=(doc,path)=>{
-            assert.equal(doc.querySelectorAll('main h1').length,1,'D07_INSTRUCTIONS_H1');
-            assert.equal(doc.querySelector('link[rel="canonical"]')?.getAttribute('href'),origin+path,'D07_INSTRUCTIONS_CANONICAL');
-            assert.equal(doc.querySelector('meta[property="og:url"]')?.getAttribute('content'),origin+path,'D07_INSTRUCTIONS_OG');
-            assert.ok(doc.querySelector('meta[name="description"]')?.getAttribute('content'),'D07_INSTRUCTIONS_DESCRIPTION');
-          };
-          const i=read(index);head(i,index);
-          assert.ok(i.querySelector('main h1').textContent.includes('Материалы'),'D07_INSTRUCTIONS_INDEX_TITLE');
-          assert.equal(count(i,'main a[href]','/metodika/'),1,'D07_INSTRUCTIONS_METHOD');
-          assert.equal(count(i,'main a[href]','/faq/'),1,'D07_INSTRUCTIONS_FAQ');
-          assert.deepEqual(i.querySelectorAll('main a[href]').map(x=>norm(x.getAttribute('href'))).filter(p=>p.startsWith(index)&&p!==index).sort(),specs.map(x=>x.path).sort(),'D07_INSTRUCTIONS_EXACT_LIST');
-          const capturedImages=new Set();
-          for(const spec of specs){
-            const doc=read(spec.path);head(doc,spec.path);
-            assert.equal(count(i,'main a[href]',spec.path),1,'D07_INSTRUCTIONS_LIST_LINK');
-            assert.equal(doc.querySelectorAll('article section[id^="shag-"]').length,spec.steps,'D07_INSTRUCTIONS_STEPS');
-            assert.equal(doc.querySelectorAll('article nav[aria-label="Шаги инструкции"] a').length,spec.steps,'D07_INSTRUCTIONS_CONTENTS');
-            assert.equal(doc.querySelectorAll('article img').length,spec.images,'D07_INSTRUCTIONS_IMAGE_COUNTS');
-            for(const link of doc.querySelectorAll('article a[href]')){
-              const href=link.getAttribute('href'),u=new URL(href,origin+spec.path);
-              assert.equal(u.origin,origin,'D07_INSTRUCTIONS_EXTERNAL_LINK');
-              if(href.startsWith('#'))assert.ok(doc.querySelector(href),'D07_INSTRUCTIONS_ANCHOR');
-              else assert.ok(href.startsWith('/instructions/')?existsSync(root+u.pathname):existsSync(root+norm(href)+'index.html'),'D07_INSTRUCTIONS_TARGET');
-            }
-            for(const img of doc.querySelectorAll('article img')){
-              const src=img.getAttribute('src');assert.ok(src?.startsWith('/instructions/'),'D07_INSTRUCTIONS_IMAGE_SCOPE');
-              assert.ok(existsSync(root+src)&&img.getAttribute('alt'),'D07_INSTRUCTIONS_IMAGE');
-              assert.ok(!capturedImages.has(src),'D07_INSTRUCTIONS_DUPLICATE_IMAGE');capturedImages.add(src);
-              const png=readFileSync(root+src);
-              assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a','D07_INSTRUCTIONS_PNG');
-              assert.equal(png.readUInt32BE(16),Number(img.getAttribute('width')),'D07_INSTRUCTIONS_PNG_WIDTH');
-              assert.equal(png.readUInt32BE(20),Number(img.getAttribute('height')),'D07_INSTRUCTIONS_PNG_HEIGHT');
-              assert.equal(img.getAttribute('loading'),'lazy','D07_INSTRUCTIONS_LAZY_IMAGE');
-            }
-          }
-          const permissionGuide=read(index+'kak-ustanovit-avtonomnuyu-versiyu/');
-          assert.ok(permissionGuide.querySelector('article').textContent.includes('разрешение на постоянное хранение данных сайта'),'D07_GUIDE_STORAGE_PERMISSION');
-          assert.ok(permissionGuide.querySelector('article').textContent.includes('до ответа загрузка может не начаться'),'D07_GUIDE_STORAGE_WAIT');
-          assert.ok(permissionGuide.querySelector('article').textContent.includes('удалить локальные данные при нехватке места'),'D07_GUIDE_STORAGE_RISK');
-          assert.ok(permissionGuide.querySelector('article').textContent.includes('обычную перезагрузку или повторное открытие сайта'),'D07_GUIDE_NORMAL_RELOAD');
-          assert.ok(permissionGuide.querySelector('article').textContent.includes('принудительную перезагрузку с обходом кеша'),'D07_GUIDE_FORCED_RELOAD');
-          console.log('D07_INSTRUCTIONS_PERMISSION=PASS');
-          console.log('D07_INSTRUCTIONS_RELOAD_GUIDANCE=PASS');
-          const routes=[index,...specs.map(x=>x.path)],chrome=['/',...routes,'/workspace/','/workspace/exchange/','/workspace/lifecycle/'];
-          for(const p of chrome){
-            const page=read(p);
-            assert.equal(count(page,'header nav a[href]',index),1,'D07_INSTRUCTIONS_HEADER');
-            assert.equal(count(page,'footer a[href]',index),1,'D07_INSTRUCTIONS_FOOTER');
-            if(p.startsWith('/workspace/'))assert.equal(count(page,'.d07-static-mobile-menu nav a[href]',index),1,'D07_INSTRUCTIONS_HOST_MOBILE');
-          }
-          const manifest=JSON.parse(readFileSync(root+'/t3-offline-manifest.json','utf8'));
-          const resources=new Set(manifest.files.map(row=>row.path));
-          assert.equal(capturedImages.size,205,'D07_INSTRUCTIONS_IMAGE_TOTAL');
-          for(const src of capturedImages)assert.ok(resources.has(src),'D07_INSTRUCTIONS_IMAGE_OFFLINE');
-          for(const p of routes)assert.ok(resources.has(p)&&resources.has(p+'index.html'),'D07_INSTRUCTIONS_OFFLINE');
-          const sitemap=readFileSync(root+'/sitemap.xml','utf8');
-          for(const p of routes)assert.ok(sitemap.includes('<loc>'+origin+p+'</loc>'),'D07_INSTRUCTIONS_SITEMAP');
-          console.log('D07_INSTRUCTIONS_HTML=PASS');
-          console.log('D07_INSTRUCTIONS_AUTHORED='+specs.length);
-          console.log('D07_INSTRUCTIONS_ILLUSTRATIONS='+capturedImages.size);
-          console.log('D07_INSTRUCTIONS_CHROME='+chrome.length+'/'+chrome.length);
-          console.log('D07_INSTRUCTIONS_OFFLINE_ROUTES='+routes.length+'/'+routes.length);
-          JS
-          grep -E '^D07_INSTRUCTIONS_[A-Z_]+=(PASS|[0-9]+(/[0-9]+)?)$' "$RUNNER_TEMP/d07-instructions-html.log"
-      - name: Qualify offline saved order after normal reload and cold Firefox restart
-        id: practical
-        timeout-minutes: 45
-        if: ${{ always() && steps.t3build.outcome == 'success' && steps.httpaudit.outcome == 'success' && steps.instructionshtml.outcome == 'success' && steps.guide_delta.outcome == 'success' }}
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
           command -v firefox >/dev/null
           command -v geckodriver >/dev/null
-          node scripts/preview-d07-t3-local.mjs > "$RUNNER_TEMP/d07-guide-preview.log" 2>&1 &
-          preview_pid=$!
-          geckodriver --host 127.0.0.1 --port 4444 --log fatal > "$RUNNER_TEMP/d07-guide-browser.log" 2>&1 &
-          driver_pid=$!
-          trap 'kill "$preview_pid" "$driver_pid" 2>/dev/null || true' EXIT
-          for attempt in $(seq 1 90); do
-            if curl -fsS --max-time 2 http://localhost:55407/uslugi/ -o /dev/null; then break; fi
-            sleep 1
-          done
-          curl -fsS --max-time 5 http://localhost:55407/uslugi/ -o /dev/null
-
-          D07_PREVIEW_PID="$preview_pid" python3 -u - <<'PY'
-          import json, os, re, signal, time, urllib.request, urllib.error, hashlib
+          umask 077
+          root="$(mktemp -d)"
+          printf '%s' '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Native device capability test</title></head><body><main>Local device test</main></body></html>' > "$root/index.html"
+          python3 -m http.server 55409 --bind 127.0.0.1 --directory "$root" > "$root/http.log" 2>&1 &
+          server=$!
+          geckodriver --host 127.0.0.1 --port 4444 --log fatal > "$root/driver.log" 2>&1 &
+          driver=$!
+          trap 'kill "$server" "$driver" 2>/dev/null || true; rm -rf "$root"' EXIT
+          python3 -u - <<'PY'
+          import json, time, urllib.request, urllib.error
           from pathlib import Path
-          origin="http://localhost:55407"
           api="http://127.0.0.1:4444"
-          key="element-6066-11e4-a52e-4f735466cecf"
+          origin="http://localhost:55409/"
           opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
           sid=None
-          phase="startup"
-          failures=[]
           def request(method,path,body=None):
               data=None if body is None else json.dumps(body).encode()
-              req=urllib.request.Request(api+path,data=data,method=method,headers={"Content-Type":"application/json"})
-              with opener.open(req,timeout=45) as response:
+              with opener.open(urllib.request.Request(api+path,data=data,method=method,headers={"Content-Type":"application/json"}),timeout=60) as response:
                   return json.load(response)["value"]
           def call(method,path,body=None):
               return request(method,"/session/"+sid+path,body)
-          def wait(fn,seconds=35):
-              until=time.monotonic()+seconds
+          def wait(fn):
+              until=time.monotonic()+30
               while time.monotonic()<until:
                   try:
-                      result=fn()
-                      if result: return result
-                  except (urllib.error.HTTPError,urllib.error.URLError,KeyError): pass
-                  time.sleep(0.25)
-              raise RuntimeError("D07_CAPTURE_TIMEOUT")
-          def find(selector,using="css selector"):
-              return wait(lambda: call("POST","/element",{"using":using,"value":selector})[key],90)
-          def xp(selector):
-              return find(selector,"xpath")
-          def text_of(el):
-              return call("GET","/element/"+el+"/text")
-          def script(code,args):
-              return call("POST","/execute/sync",{"script":code,"args":args})
-          def parent(el):
-              return script("return arguments[0].parentElement;",[{key:el}])[key]
-          def go(path):
-              call("POST","/url",{"url":origin+path})
-              wait(lambda:script("return document.readyState==='complete';",[]))
-          def button(label):
-              return xp("//main//button[normalize-space(.)='"+label+"']")
-          def click(el):
-              call("POST","/element/"+el+"/click",{})
-          def fill(el,query):
-              call("POST","/element/"+el+"/clear",{})
-              if query: call("POST","/element/"+el+"/value",{"text":query,"value":list(query)})
-          def process_stopped(pid):
-              try:
-                  os.kill(pid,0)
-                  return False
-              except ProcessLookupError:
-                  return True
-          def stop_browser():
-              global sid
-              if sid:
-                  call("DELETE","")
-                  sid=None
-          def fresh(profile=None,storage_decision=None):
-              global sid
-              stop_browser()
-              wait(lambda:request("GET","/status")["ready"],45)
-              args=["-headless"]
-              if profile is not None:
-                  profile.mkdir(mode=0o700,exist_ok=True)
-                  args.extend(["-profile",str(profile)])
-              prefs={"layout.css.devPixelsPerPx":"1.0","ui.systemUsesDarkTheme":0,"browser.startup.homepage":"about:blank","network.proxy.type":0}
-              # Mozilla's native permission test preference only in this
-              # disposable Firefox profile. The real product's persist(),
-              # CacheStorage, service worker, user confirmation and Kernel
-              # remain unchanged. No JS API or worker is replaced.
-              if storage_decision is not None:
-                  assert type(storage_decision) is bool
-                  prefs["dom.storageManager.prompt.testing"]=True
-                  prefs["dom.storageManager.prompt.testing.allow"]=storage_decision
-              session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","unhandledPromptBehavior":"ignore","moz:firefoxOptions":{"args":args,"prefs":prefs}}}})
-              sid=session["sessionId"]
-              call("POST","/window/rect",{"width":1440,"height":1000})
-              caps=session["capabilities"]
-              if profile is not None:
-                  assert Path(caps["moz:profile"]).resolve()==profile.resolve()
-                  assert isinstance(caps["moz:processID"],int) and caps["moz:processID"]>0
-              return caps
-          def byid(testid):
-              return find('[data-testid="'+testid+'"]')
-          def enabled(el):
-              return script("return !!arguments[0].isConnected && !arguments[0].disabled && !arguments[0].closest('[inert]') && arguments[0].getClientRects().length>0;",[{key:el}])
-          def value(el):
-              return script("return arguments[0].value;",[{key:el}])
-          def ready(el,seconds=90):
-              return wait(lambda:enabled(el),seconds)
-          def click_ready(el):
-              ready(el);click(el)
-          def enter_text(el,content):
-              ready(el);fill(el,content);wait(lambda:value(el)==content)
-          def child(el,selector):
-              return wait(lambda:call("POST","/element/"+el+"/element",{"using":"css selector","value":selector})[key])
-          def open_detail(el):
-              if not script("return arguments[0].open;",[{key:el}]):
-                  click_ready(child(el,"summary"))
-                  wait(lambda:script("return arguments[0].open;",[{key:el}]))
-          def revision():
-              raw=script("const x=document.querySelector('[data-testid=d07-current-kernel-revision]');return x?x.textContent:'';",[])
-              m=re.search(r"\d+",raw)
-              return int(m.group(0)) if m else 0
-          def confirm_save():
-              previous=revision()
-              click_ready(byid("d07-save-order"))
-              wait(lambda:revision()>previous,120)
-              wait(lambda:"Заказ сохранён. Изменения подтверждены." in text_of(byid("d07-workspace-notice")),120)
-              wait(lambda:"Изменения сохранены" in text_of(byid("d07-order-save-state")),60)
-          def setup_workspace():
-              go("/workspace/#/domain")
-              click_ready(byid("d07-first-workspace-create"))
-              click_ready(byid("new-workspace-toggle"))
-              click_ready(byid("create-workspace-confirm"))
-              wait(lambda:script("return !document.querySelector('[data-testid=create-workspace-dialog]') && !document.querySelector('[data-testid=workspaces-empty]');",[]),90)
-              go("/workspace/#/domain")
-              picker=byid("d07-workspace-picker")
-              if not value(picker):
-                  click(xp("//select[@data-testid='d07-workspace-picker']/option[@value!=''][1]"))
-                  wait(lambda:bool(value(picker)),90)
-              ready(byid("d07-create-in-workspace"))
-          def order_card(title):
-              return xp("//button[@data-testid='d07-saved-order-item'][.//strong[normalize-space(.)="+json.dumps(title,ensure_ascii=False)+"]]")
-          def open_order(title):
-              click_ready(order_card(title))
-              wait(lambda:revision()>0 and "Изменения сохранены" in text_of(byid("d07-order-save-state")),90)
-          def leave_order():
-              click_ready(byid("d07-close-order"))
-              wait(lambda:script("return !document.querySelector('[data-testid=d07-close-order]');",[]),90)
-          def shadow(selector):
-              return wait(lambda:script("return document.getElementById('iwxa-t3-assistant')?.shadowRoot?.querySelector(arguments[0])??null;",[selector]))[key]
-          def assistant_state():
-              return script("const r=document.getElementById('iwxa-t3-assistant')?.shadowRoot;return r?{status:r.getElementById('status')?.textContent,model:r.getElementById('model-progress')?.textContent,drawer:!r.getElementById('drawer')?.hidden}:null;",[])
-          def install_state():
-              # Read browser UI and platform state without mutating the
-              # production worker, granting permissions, or exposing texts.
-              return call("POST","/execute/async",{"script":"""const done=arguments[arguments.length-1];(async()=>{
-                  const p=document.getElementById('iwxa-t3-install-panel'),b=document.getElementById('iwxa-t3-install-offline'),s=p?.querySelector(':scope > p[role=status][aria-live=polite]')?.textContent||'';
-                  const progress=s.match(/([0-9]+)\\s*\\/\\s*([0-9]+)\\s*файлов/);
-                  const label=s.includes('Не удалось установить')?'install-failed':s.includes('Не удалось проверить')?'status-failed':s.includes('неполная')?'incomplete':s.includes('Примените её в этом окне')?'reload-required':s.includes('Автономная версия установлена')?'installed':progress?'downloading':s.includes('Проверяем установку')?'checking':s.includes('Установите автономную версию')?'not-installed':'other';
-                  const answer={panel:!!p,buttonHidden:!!b?.hidden,buttonDisabled:!!b?.disabled,controller:!!navigator.serviceWorker?.controller,autonomous:document.documentElement.hasAttribute('data-iwxa-t3-autonomous'),ui:label,done:progress?Number(progress[1]):0,total:progress?Number(progress[2]):0};
-                  try{const reg=await navigator.serviceWorker.getRegistration('/');answer.active=reg?.active?.state||null;answer.installing=reg?.installing?.state||null;answer.waiting=reg?.waiting?.state||null;answer.ownWorker=!!reg?.active&&reg.active.scriptURL===new URL('/t3-sw.js',location.origin).href}catch{answer.registrationError=true}
-                  try{const names=await caches.keys(),snapshots=names.filter(n=>n.startsWith('iwxa-t3-domain-snapshot:'));answer.snapshotCount=snapshots.length;answer.modeCache=names.includes('iwxa-t3-domain-mode-v1');answer.snapshotEntries=0;answer.completedSnapshots=0;for(const name of snapshots){const c=await caches.open(name);answer.snapshotEntries+=(await c.keys()).length;if(await c.match('/_iwxa/t3-domain-snapshot'))answer.completedSnapshots++}if(answer.modeCache){const c=await caches.open('iwxa-t3-domain-mode-v1');answer.enabledMarker=!!(await c.match('/_iwxa/t3-domain-mode-enabled'))}}catch{answer.cacheError=true}
-                  try{const st=await navigator.storage.estimate();answer.usage=Number(st.usage)||0;answer.quota=Number(st.quota)||0}catch{answer.estimateError=true}
-                  try{answer.persistence=(await navigator.permissions.query({name:'persistent-storage'})).state;answer.persisted=await navigator.storage.persisted()}catch{answer.persistence='unknown'}
-                  done(answer);
-              })().catch(()=>done({probeError:true}));""","args":[]})
-          def wait_install(total):
-              until=time.monotonic()+1850
-              last=None
-              last_change=time.monotonic()
-              last_print=0
-              while time.monotonic()<until:
-                  try: state=install_state()
-                  except (urllib.error.HTTPError,urllib.error.URLError,KeyError):
-                      time.sleep(2);continue
-                  signature=tuple(state.get(k) for k in ("ui","done","controller","active","installing","snapshotCount","snapshotEntries","completedSnapshots","enabledMarker","autonomous","buttonDisabled","persisted"))
-                  now=time.monotonic()
-                  if signature!=last or now-last_print>=30:
-                      print("D07_OFFLINE_INSTALL_STATE="+json.dumps(state,separators=(",",":")),flush=True)
-                      last_print=now
-                  if signature!=last:
-                      last=signature;last_change=now
-                  if state.get("ui") in ("install-failed","status-failed","incomplete"):
-                      raise RuntimeError("D07_INSTALL_UI_REPORTED_FAILURE")
-                  if state.get("autonomous") and state.get("controller") and state.get("ownWorker") and state.get("buttonHidden") and state.get("ui")=="installed":
-                      assert state.get("completedSnapshots",0)>=1 and state.get("enabledMarker") is True
-                      return state
-                  # Follow the original explicit 'apply changes' operation
-                  # only when the installer itself says the window is stale.
-                  if state.get("ui")=="reload-required":
-                      click_ready(find("#iwxa-t3-apply-window-change"))
-                  if now-last_change>=180: raise RuntimeError("D07_INSTALL_NO_OBSERVED_PROGRESS")
-                  time.sleep(3)
-              raise RuntimeError("D07_INSTALL_ORIGINAL_DEADLINE_EXCEEDED")
-          def verify_offline_response(path,manifest):
-              # A unique, never previously requested URL with no-store
-              # cannot be satisfied by ordinary HTTP cache. The server
-              # is already down; compare real bytes with the manifest.
-              item=next(x for x in manifest["files"] if x["path"]==path)
-              result=call("POST","/execute/async",{"script":"const done=arguments[arguments.length-1];(async()=>{const r=await fetch(arguments[0]+'?d07-qa='+crypto.randomUUID(),{cache:'no-store'}),b=await r.arrayBuffer(),d=await crypto.subtle.digest('SHA-256',b);done({ok:r.ok,bytes:b.byteLength,sha:[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join(''),controlled:!!navigator.serviceWorker.controller})})().catch(()=>done({ok:false}));","args":[path]})
-              assert result["ok"] and result["controlled"] and result["bytes"]==item["bytes"] and result["sha"]==item["sha256"]
-          def fail(exc):
-              failures.append(phase)
-              print("D07_PRACTICAL_FAILED_PHASE="+phase)
-              print("D07_PRACTICAL_FAILURE_TYPE="+type(exc).__name__)
-              trace=exc.__traceback__
-              while trace and trace.tb_next: trace=trace.tb_next
-              print("D07_PRACTICAL_FAILURE_LINE="+str(trace.tb_lineno if trace else 0))
-              if isinstance(exc,urllib.error.HTTPError):
-                  print("D07_PRACTICAL_HTTP_STATUS="+str(exc.code),flush=True)
-                  report_navigation_error(exc)
-              if phase.startswith("assistant-") or phase.startswith("cabinet-assistant-"):
-                  try:
-                      observation=script("const r=document.getElementById('iwxa-t3-assistant')?.shadowRoot;if(!r)return {mounted:false};const f=r.getElementById('form-choice'),g=r.getElementById('field-group'),a=r.getElementById('apply');return {mounted:true,drawer:!r.getElementById('drawer').hidden,formTools:!r.getElementById('form-tools').hidden,formCount:f.options.length,formSelected:!!f.value,groupCount:g.options.length,groupSelected:g.value!=='',applyVisible:!a.hidden,applyEnabled:!a.disabled,review:!r.getElementById('context-review').hidden};",[])
-                      print("D07_ASSISTANT_SAFE_STATE="+json.dumps(observation,separators=(",",":")),flush=True)
-                  except Exception as probe: print("D07_ASSISTANT_SAFE_PROBE="+type(probe).__name__,flush=True)
-              if phase.startswith("offline-"):
-                  try: print("D07_OFFLINE_SAFE_STATE="+json.dumps(install_state(),separators=(",",":")),flush=True)
-                  except Exception as probe: print("D07_OFFLINE_SAFE_PROBE="+type(probe).__name__,flush=True)
-          def worker_status():
-              return call("POST","/execute/async",{"script":"const done=arguments[arguments.length-1],sw=navigator.serviceWorker.controller;if(!sw){done(null);return;}const ch=new MessageChannel();const timer=setTimeout(()=>done(null),15000);ch.port1.onmessage=e=>{clearTimeout(timer);ch.port1.close();done(e.data)};sw.postMessage({type:'T3_STATUS'},[ch.port2]);","args":[]})
-          def install_with_decision(allow):
-              go("/instrukcii/")
-              wait(lambda:script("return !!document.getElementById('iwxa-t3-install-launcher')",[]),90)
-              assert not script("return document.documentElement.hasAttribute('data-iwxa-t3-autonomous');",[])
-              assert not script("return !!navigator.serviceWorker.controller;",[])
-              click_ready(find("#iwxa-t3-install-launcher"))
-              install=find("#iwxa-t3-install-offline")
-              ready(install)
-              with opener.open(origin+"/t3-offline-manifest.json",timeout=10) as response:
-                  manifest=json.load(response)
-              count=len(manifest["files"])
-              assert count==2781 and manifest["complete_static_tree"] is True
-              print("D07_OFFLINE_NATIVE_STORAGE_DECISION="+("allow" if allow else "deny"),flush=True)
-              click(install)
-              prompt_text=wait(lambda:call("GET","/alert/text"),60)
-              assert "Установить автономную версию сайта?" in prompt_text and str(count) in prompt_text and "Модель помощника не скачивается" in prompt_text
-              call("POST","/alert/accept",{})
-              print("D07_OFFLINE_USER_CONSENT=PASS",flush=True)
-              call("POST","/timeouts",{"script":30000})
-              installed=wait_install(count)
-              assert installed.get("persisted") is allow, "D07_NATIVE_STORAGE_DECISION_NOT_OBSERVED"
-              status=worker_status()
-              assert status and status["type"]=="STATUS" and status["active"] and status["complete"] and status["version"]==manifest["version"]
-              assert installed.get("snapshotEntries")==count+1
-              print("D07_OFFLINE_ORIGINAL_WORKER_COMPLETE=PASS",flush=True)
-              print("D07_OFFLINE_MANIFEST_FILES="+str(count),flush=True)
-              return manifest
-          def navigation_state():
-              return script("const u=location.href,local=location.origin===arguments[0];return {kind:local?'same-origin':u.startsWith('about:neterror')?'neterror':u.startsWith('about:')?'browser-page':'other',workspace:local&&location.pathname==='/workspace/',hashDomain:local&&location.hash==='#/domain',hostHeader:!!document.getElementById('d07-site-header'),controller:!!navigator.serviceWorker?.controller,inventory:!!document.querySelector('[data-testid=d07-order-inventory-state]'),ready:document.readyState==='complete'};",[origin])
-          def report_navigation_error(exc):
-              if not isinstance(exc,urllib.error.HTTPError):return
-              try:
-                  value=json.loads(exc.read().decode("utf-8"))["value"]
-                  error=value.get("error","")
-                  category=error if error in ("unknown error","timeout","no such window","invalid session id","unexpected alert open","element click intercepted","invalid argument","unsupported operation") else "other"
-                  message=value.get("message","")
-                  candidates=["connectionFailure","netOffline","netInterrupt","netReset","dnsNotFound","blockedByPolicy","corruptedContentError","contentEncodingError","malformedURI","unknownProtocolFound","securityError"]
-                  reason=next((x for x in candidates if ("e="+x in message or x in message)),"unclassified")
-                  print("D07_NAVIGATION_DRIVER_ERROR="+json.dumps({"category":category,"reason":reason,"status":exc.code},separators=(",",":")),flush=True)
-              except Exception: print("D07_NAVIGATION_DRIVER_ERROR=UNCLASSIFIED",flush=True)
-          def cache_probe(path,manifest):
-              item=next(x for x in manifest["files"] if x["path"]==path)
-              data=call("POST","/execute/async",{"script":"""const done=arguments[arguments.length-1],path=arguments[0],name='iwxa-t3-domain-snapshot:'+arguments[1];(async()=>{const out={controller:!!navigator.serviceWorker.controller,cache:false,fetch:false};const sha=async r=>{if(!r)return null;const b=await r.arrayBuffer(),d=await crypto.subtle.digest('SHA-256',b);return {ok:r.ok,bytes:b.byteLength,sha:[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join(''),redirected:r.redirected,mime:(r.headers.get('content-type')||'').split(';')[0]}};if(await caches.has(name)){const cache=await caches.open(name);out.cached=await sha(await cache.match(new URL(path,location.origin).href));out.cache=!!out.cached}try{out.fetched=await sha(await fetch(path+'?d07-probe='+crypto.randomUUID(),{cache:'no-store'}));out.fetch=!!out.fetched}catch{}done(out)})().catch(()=>done({probeError:true}));""","args":[path,manifest["version"]]})
-              def matches(x):
-                  return bool(x and x.get("ok") and x.get("bytes")==item["bytes"] and x.get("sha")==item["sha256"])
-              c=matches(data.get("cached"));f=matches(data.get("fetched"))
-              print("D07_OFFLINE_CABINET_RESOURCE="+json.dumps({"route":path,"cachedBytesMatch":c,"servedBytesMatch":f,"controller":bool(data.get("controller")),"cachedMime":(data.get("cached") or {}).get("mime"),"servedMime":(data.get("fetched") or {}).get("mime"),"redirected":bool((data.get("fetched") or {}).get("redirected"))},separators=(",",":")),flush=True)
-              if not (c and f and data.get("controller")):failures.append("offline-resource:"+path)
-          def wait_cabinet():
-              wait(lambda:script("return location.origin===arguments[0]&&location.pathname==='/workspace/'&&!!navigator.serviceWorker.controller&&!!document.getElementById('d07-site-header');",[origin]),45)
-              wait(lambda:script("const s=document.querySelector('[data-testid=d07-order-inventory-state]'),c=document.querySelector('[data-testid=d07-inventory-count]');return !!s&&s.dataset.state==='ready'&&!!c&&c.textContent.trim()==='1';",[]),120)
-          def direct_probe(path,label):
-              # Keep the already controlled guide open in its own tab. A
-              # failed WebDriver direct navigation must not erase the
-              # independent real-header navigation witness.
-              previous=call("GET","/window")
-              tab=call("POST","/window/new",{"type":"tab"})["handle"]
-              call("POST","/window",{"handle":tab})
-              ok=False
-              try:
-                  go(path)
-                  wait_cabinet()
-                  ok=True
-              except Exception as exc:
-                  report_navigation_error(exc)
-                  try: print("D07_OFFLINE_DIRECT_STATE="+json.dumps(navigation_state(),separators=(",",":")),flush=True)
-                  except Exception: pass
-                  failures.append(label)
-              finally:
-                  try: call("DELETE","/window")
-                  finally: call("POST","/window",{"handle":previous})
-              print("D07_OFFLINE_"+label+"="+("PASS" if ok else "FAIL"),flush=True)
-              return ok
-          def open_cabinet_from_header():
-              links=script("return [...document.querySelectorAll('header nav a')].filter(a=>a.textContent.trim()==='Мои услуги'&&a.getClientRects().length).map(a=>({path:new URL(a.href).pathname,hash:new URL(a.href).hash,local:new URL(a.href).origin===location.origin}));",[])
-              assert len(links)==1 and links[0]["local"] and links[0]["path"]=="/workspace/" and links[0]["hash"] in ("","#/domain")
-              print("D07_OFFLINE_HEADER_TARGET="+("hash-domain" if links[0]["hash"] else "plain"),flush=True)
-              link=xp("//header//nav//a[normalize-space(.)='Мои услуги']")
-              try:
-                  click_ready(link)
-                  wait_cabinet()
-              except Exception as exc:
-                  report_navigation_error(exc)
-                  try: print("D07_OFFLINE_HEADER_STATE="+json.dumps(navigation_state(),separators=(",",":")),flush=True)
-                  except Exception: pass
-                  raise
-              print("D07_OFFLINE_NATIVE_HEADER_ENTRY=PASS",flush=True)
+                      if fn(): return
+                  except (urllib.error.URLError, OSError, KeyError): pass
+                  time.sleep(.25)
+              raise RuntimeError("D07_PREFLIGHT_STARTUP_TIMEOUT")
           try:
-              phase="offline-allowed-profile"
-              profile=Path(os.environ["RUNNER_TEMP"])/"d07-persistent-browser-profile"
-              first_caps=fresh(profile,True)
-              first_pid=first_caps["moz:processID"]
-              phase="offline-seed-order"
-              title="Уборка квартиры"
-              task="Очистить стены и пол; проверить два подоконника."
-              setup_workspace()
-              click_ready(byid("d07-create-in-workspace"))
-              enter_text(xp("//label[starts-with(normalize-space(.),'Название заказа')]/input"),title)
-              enter_text(byid("d07-task-editor"),task)
-              confirm_save()
-              leave_order()
-              phase="offline-allowed-install"
-              manifest=install_with_decision(True)
-              print("D07_OFFLINE_STORAGE_ALLOWED=PASS",flush=True)
-              phase="offline-stop-server"
-              os.kill(int(os.environ["D07_PREVIEW_PID"]),signal.SIGTERM)
-              def server_gone():
-                  try:
-                      with opener.open(origin+"/t3-offline-manifest.json",timeout=2): return False
-                  except (urllib.error.URLError,ConnectionError,TimeoutError): return True
-              wait(server_gone,45)
-              assert server_gone()
-              print("D07_OFFLINE_LOOPBACK_SERVER_STOPPED=PASS")
-              phase="offline-new-document"
-              previous=call("GET","/window")
-              tab=call("POST","/window/new",{"type":"tab"})["handle"]
-              call("POST","/window",{"handle":previous})
-              call("DELETE","/window")
-              call("POST","/window",{"handle":tab})
-              # This article was not visited in the fresh profile before the
-              # complete original installer ran. A unique no-store fetch
-              # below independently verifies the response bytes.
-              go("/instrukcii/kak-nayti-uslugu/")
-              wait(lambda:script("return !!navigator.serviceWorker.controller&&document.querySelectorAll('article img').length===5;",[]),90)
-              script("for(const i of document.querySelectorAll('article img'))i.loading='eager';return true;",[])
-              wait(lambda:script("return [...document.querySelectorAll('article img')].every(i=>i.complete&&i.naturalWidth>0);",[]),90)
-              assert server_gone()
-              verify_offline_response("/instrukcii/kak-nayti-uslugu/",manifest)
-              print("D07_OFFLINE_UNVISITED_GUIDE_AND_IMAGES=5/5",flush=True)
-              print("D07_OFFLINE_NO_STORE_RESPONSE_BYTES=PASS",flush=True)
-              phase="offline-cabinet-cache"
-              for route in ("/workspace/","/workspace/index.html","/workspace/workspace.config.json"):
-                  cache_probe(route,manifest)
-              assert server_gone()
-              print("D07_PRIOR_OFFLINE_DIRECT_NAVIGATION_RUN=47873212319",flush=True)
-              phase="offline-cabinet-native-link"
-              open_cabinet_from_header()
-              phase="offline-existing-order"
-              open_order(title)
-              assert value(byid("d07-task-editor"))==task
-              previous_revision=revision()
-              assert previous_revision>0
-              print("D07_OFFLINE_EXISTING_ORDER_READ=PASS",flush=True)
-              phase="offline-edit-save"
-              next_task=task+" Дополнительно проверить дверные ручки."
-              enter_text(byid("d07-task-editor"),next_task)
-              confirm_save()
-              saved_revision=revision()
-              assert saved_revision>previous_revision and server_gone()
-              print("D07_OFFLINE_ORDER_KERNEL_SAVE=PASS",flush=True)
-              leave_order()
-              phase="offline-normal-reload"
-              # The WebDriver Refresh endpoint invokes Firefox's
-              # LOAD_FLAGS_BYPASS_CACHE, i.e. a forced reload. Use
-              # the browser's ordinary Location.reload(), with no
-              # force flag, and prove that a new document was loaded.
-              before=script("return performance.timeOrigin;",[])
-              assert isinstance(before,(int,float)) and before>0
-              script("setTimeout(()=>location.reload(),150);return true;",[])
-              wait(lambda:script("return performance.timeOrigin!==arguments[0]&&document.readyState==='complete';",[before]),90)
-              timing=script("const n=performance.getEntriesByType('navigation')[0];return {fresh:performance.timeOrigin!==arguments[0],type:n?.type,controller:!!navigator.serviceWorker.controller,local:location.origin===arguments[1],workspace:location.pathname==='/workspace/'};",[before,origin])
-              assert timing=={"fresh":True,"type":"reload","controller":True,"local":True,"workspace":True}
-              wait_cabinet()
-              assert server_gone()
-              verify_offline_response("/workspace/",manifest)
-              print("D07_OFFLINE_ORDINARY_RELOAD_NEW_DOCUMENT=PASS",flush=True)
-              phase="offline-normal-reload-order"
-              open_order(title)
-              assert value(byid("d07-task-editor"))==next_task and revision()==saved_revision
-              print("D07_OFFLINE_ORDINARY_RELOAD_READBACK=PASS",flush=True)
-              leave_order()
-              phase="offline-fresh-tab-order"
-              previous=call("GET","/window")
-              tab=call("POST","/window/new",{"type":"tab"})["handle"]
-              call("POST","/window",{"handle":tab})
-              go("/workspace/#/domain")
-              wait_cabinet()
-              open_order(title)
-              assert value(byid("d07-task-editor"))==next_task and revision()==saved_revision and server_gone()
-              print("D07_OFFLINE_FRESH_TAB_READBACK=PASS",flush=True)
-              print("D07_OFFLINE_ORDER_READ_WRITE_REOPEN=PASS",flush=True)
-              call("POST","/window",{"handle":previous})
-              call("DELETE","/window")
-              call("POST","/window",{"handle":tab})
-              phase="offline-cold-stop-browser"
-              leave_order()
-              stop_browser()
-              wait(lambda:process_stopped(first_pid),60)
-              assert server_gone()
-              print("D07_OFFLINE_BROWSER_PROCESS_STOPPED=PASS")
-              phase="offline-cold-restart-same-profile"
-              second_caps=fresh(profile,True)
-              assert second_caps["moz:processID"]!=first_pid
-              assert server_gone()
-              go("/instrukcii/kak-polzovatsya-navigatorom/")
-              wait(lambda:script("return !!navigator.serviceWorker.controller&&document.querySelectorAll('article img').length===6;",[]),120)
-              script("for(const i of document.querySelectorAll('article img'))i.loading='eager';return true;",[])
-              wait(lambda:script("return [...document.querySelectorAll('article img')].every(i=>i.complete&&i.naturalWidth>0);",[]),90)
-              call("POST","/timeouts",{"script":30000})
-              cold_status=worker_status()
-              assert cold_status and cold_status["type"]=="STATUS" and cold_status["active"] and cold_status["complete"] and cold_status["version"]==manifest["version"]
-              assert server_gone()
-              verify_offline_response("/instrukcii/kak-polzovatsya-navigatorom/",manifest)
-              print("D07_OFFLINE_COLD_GUIDE_AND_IMAGES=6/6",flush=True)
-              print("D07_OFFLINE_COLD_NO_STORE_RESPONSE_BYTES=PASS",flush=True)
-              phase="offline-cold-cabinet-cache"
-              for route in ("/workspace/","/workspace/index.html","/workspace/workspace.config.json"):
-                  cache_probe(route,manifest)
-              phase="offline-cold-native-link"
-              open_cabinet_from_header()
-              phase="offline-cold-order-readback"
-              open_order(title)
-              assert value(byid("d07-task-editor"))==next_task and revision()==saved_revision
-              assert server_gone()
-              print("D07_OFFLINE_COLD_BROWSER_RESTART_READBACK=PASS",flush=True)
-              print("D07_OFFLINE_USER_JOURNEY=PASS",flush=True)
-          except Exception as exc:
-              fail(exc)
+              wait(lambda:request("GET","/status")["ready"])
+              wait(lambda:opener.open(origin,timeout=2).status==200)
+              session=request("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"],"prefs":{"network.proxy.type":0}}}}})
+              sid=session["sessionId"]
+              call("POST","/url",{"url":origin})
+              call("POST","/timeouts",{"script":45000})
+              # No unsafe GPU flags, no mocked navigator.gpu, no alternate engine.
+              # The kernel below writes 42 into a real mapped GPU buffer.
+              script="""const done=arguments[arguments.length-1];
+              (async()=>{
+                const result={secure:isSecureContext===true,cache:!!globalThis.caches,worker:typeof Worker==='function',gpuApi:typeof navigator.gpu?.requestAdapter==='function',adapter:false,shaderF16:false,software:false,hardwareHint:false,compute:false,stage:'api'};
+                if(!result.secure||!result.gpuApi)return done(result);
+                let device,storage,readback;
+                try{
+                  const adapter=await navigator.gpu.requestAdapter();
+                  if(!adapter){result.stage='adapter-unavailable';return done(result)}
+                  result.adapter=true;result.shaderF16=adapter.features.has('shader-f16');
+                  const info=adapter.info||{},s=[info.vendor,info.architecture,info.device,info.description].filter(Boolean).join(' ');
+                  result.software=adapter.isFallbackAdapter===true||info.isFallbackAdapter===true||/swiftshader|llvmpipe|lavapipe|software|fallback/i.test(s);
+                  result.hardwareHint=!result.software&&/nvidia|amd|intel|apple|qualcomm|arm|imagination|ati/i.test(s);
+                  result.stage='device';
+                  device=await adapter.requestDevice();
+                  storage=device.createBuffer({size:4,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC});
+                  readback=device.createBuffer({size:4,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
+                  const module=device.createShaderModule({code:'@group(0) @binding(0) var<storage,read_write> value:array<u32>; @compute @workgroup_size(1) fn main(){ value[0]=42u; }'});
+                  const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'main'}});
+                  const bind=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:storage}}]});
+                  result.stage='compute';
+                  const encoder=device.createCommandEncoder(),pass=encoder.beginComputePass();
+                  pass.setPipeline(pipeline);pass.setBindGroup(0,bind);pass.dispatchWorkgroups(1);pass.end();
+                  encoder.copyBufferToBuffer(storage,0,readback,0,4);
+                  device.queue.submit([encoder.finish()]);
+                  await readback.mapAsync(GPUMapMode.READ);
+                  result.compute=new Uint32Array(readback.getMappedRange())[0]===42;
+                  readback.unmap();
+                  result.stage=result.compute?'complete':'wrong-result';
+                }catch(e){result.stage=result.stage+'-failed'}
+                finally{try{readback?.destroy();storage?.destroy();device?.destroy()}catch{}}
+                done(result);
+              })().catch(()=>done({stage:'unexpected-probe-error'}));"""
+              result=call("POST","/execute/async",{"script":script,"args":[]})
+              assert result.get("secure") is True and result.get("cache") is True and result.get("worker") is True
+              device_present=bool(list(Path("/dev/dri").glob("renderD*")) or list(Path("/dev").glob("nvidia[0-9]*")))
+              print("D07_WEBGPU_NATIVE_CAPABILITIES="+json.dumps(result,separators=(",",":")))
+              print("D07_WEBGPU_DEVICE_NODE_PRESENT="+("YES" if device_present else "NO"))
+              hardware=result.get("adapter") and result.get("compute") and result.get("hardwareHint") and not result.get("software") and device_present
+              print("D07_WEBGPU_HARDWARE_PREFLIGHT="+("PASS" if hardware else "UNAVAILABLE_OR_UNPROVEN"))
+              print("D07_REAL_MODEL_GENERATION=NOT_RUN")
+              print("D07_PWA_SYSTEM_INSTALL=NOT_RUN")
+              print("D07_PRIVATE_SOURCE_CHECKOUT=NONE")
+              print("D07_PRODUCT_ACCEPTED=FALSE")
           finally:
               if sid:
                   try: call("DELETE","")
                   except Exception: pass
-          if failures: raise SystemExit(1)
-          print("D07_PRACTICAL_OFFLINE_CABINET=PASS")
           PY
-      - name: Report only safe build diagnostics
-        if: always()
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import os,re
-          from pathlib import Path
-          root=Path(os.environ['RUNNER_TEMP'])
-          for name in ['baseline','kernel-support','host','t3-build','http-audit','final-plan']:
-              p=root/('d07-'+name+'.log')
-              if not p.is_file(): continue
-              content=p.read_text(encoding='utf-8',errors='replace')
-              for code in sorted(set(re.findall(r'\b(?:D07|IWXA|T2|T3)_[A-Z0-9_]{4,80}\b',content)))[:45]:
-                  if name in ['http-audit','final-plan'] or 'FAIL' in code or 'ERROR' in code or 'INVALID' in code or 'MISSING' in code or 'ANCHOR' in code: print('D07_DIAGNOSTIC='+name+':'+code)
-              for code in sorted(set(re.findall(r'\berror TS[0-9]+\b',content)))[:20]: print('D07_DIAGNOSTIC='+name+':'+code)
-              content=re.sub(r'\x1b\[[0-9;]*[A-Za-z]','',content)
-              emitted=set()
-              for line in content.splitlines():
-                  if re.fullmatch(r'D07_PUBLIC_BUILD_(?:STEP_(?:START|PASS|FAIL)|GATE_(?:CRITICAL|REPORT))=[A-Za-z0-9_:\-]+',line):
-                      print('D07_DIAGNOSTIC='+name+':'+line)
-                  for pattern,label in [
-                      (r"Cannot read properties of (?:undefined|null) \(reading '([A-Za-z_$][A-Za-z0-9_$]{0,64})'\)",'PROPERTY'),
-                      (r"does not provide an export named '([A-Za-z_$][A-Za-z0-9_$]{0,64})'",'EXPORT'),
-                      (r"['\"]([A-Za-z_$][A-Za-z0-9_$]{0,64})['\"] is not exported by",'EXPORT'),
-                      (r"\b(D07_STATIC_ROUTER_[A-Z_]{3,70})\b",'STATIC_CODE')]:
-                      m=re.search(pattern,line)
-                      if m and (label,m[1]) not in emitted:
-                          emitted.add((label,m[1]))
-                          print('D07_BUILD_'+label+'='+name+':'+m[1])
-                  m=re.search(r'((?:src/)[A-Za-z0-9_./$-]+\.(?:tsx?|mts|mjs))\((\d+),(\d+)\): error (TS\d+):',line)
-                  if not m: continue
-                  print('D07_HOST_TYPE_LOCATION='+name+':'+':'.join(m.groups()))
-                  prop=re.search(r"Property '([A-Za-z_$][A-Za-z0-9_$]{0,79})' does not exist",line)
-                  if prop: print('D07_HOST_TYPE_PROPERTY='+prop.group(1))
-          PY
-          echo D07_PRIOR_FUNCTIONAL_BASE_REGRESSION_RUN=47788255605
-          echo D07_PRIOR_FUNCTIONAL_BASE_REGRESSION_PASS=2334
-          echo D07_PRIOR_CABINET_AND_STORAGE_RUN=47872076950
-          echo D07_PRIOR_OFFLINE_NAVIGATION_AND_SAVE_RUN=47873212319
-          echo D07_GUIDE_DELTA_OUTCOME=${{ steps.guide_delta.outcome }}
-          echo D07_HOST_OUTCOME=${{ steps.host.outcome }}
-          echo D07_BUILD_OUTCOME=${{ steps.t3build.outcome }}
-          echo D07_HTTP_OUTCOME=${{ steps.httpaudit.outcome }}
-          echo D07_PRACTICAL_OUTCOME=${{ steps.practical.outcome }}
-          echo D07_BROWSER_ACCEPTANCE=NOT_RUN
-          echo D07_PRODUCT_ACCEPTED=false
-          echo D07_PLAINTEXT_ARTIFACT_PUBLICATION=NONE
-      - name: Remove private sources and unpublished output
-        if: always()
-        shell: bash
-        run: |
-          set -euo pipefail
-          rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP/d07-host" "$RUNNER_TEMP/d07-kernel-support" "$RUNNER_TEMP/d07-t3-041-public"
-          rm -rf "$RUNNER_TEMP/d07-guide-captures" "$RUNNER_TEMP/d07-guide-captures.zip" "$RUNNER_TEMP/d07-guide-encrypted" "$RUNNER_TEMP/d07-guide-preview.log" "$RUNNER_TEMP/d07-guide-browser.log" "$RUNNER_TEMP/d07-guide-capture-completeness.txt" "$RUNNER_TEMP/d07-guide-downloads"
-          test ! -e "$GITHUB_WORKSPACE/private"
-          echo D07_PRIVATE_CHECKOUT_CLEANUP=PASS
