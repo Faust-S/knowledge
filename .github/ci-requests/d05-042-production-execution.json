@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-042-production-execution",
+  "prepared_sha": "fe5c59ffc0528774e614813b847b3df9bb11c22f",
+  "profile": "domain-0.4.2-production-execution",
+  "revisions": {
+    "site": "02c009f158ffb5c37f93b3a99524442f5f6bcb3b",
+    "subject": "a0d857e7cd312b9b8953722318cb1e50a8b3bade",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89"
+  }
+}
