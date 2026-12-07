@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 games, layered cards and recipient delivery
+name: D09 HOP 0.4.2 local files, games and layered cards
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -23,13 +23,13 @@ jobs:
             guides: "game-puzzles"
           - name: cards
             guides: "interactive-card"
-          - name: recipient
-            guides: "work-delivery"
+          - name: local-files
+            guides: "local-files"
     name: guide (${{ matrix.group.name }})
     env:
       GUIDE_GROUP: ${{ matrix.group.guides }}
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: a8bd05b8b67bfea372028d63ffe93fd3689a3f65
+      SITE_PIN: 3bf5ed0e1c473e15b7237f0d8d2ce442a71f5e10
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -39,12 +39,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guides-card-puzzles-recipient-2026-12-07 --revision site=a8bd05b8b67bfea372028d63ffe93fd3689a3f65 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guides-local-files-games-cards-2026-12-07 --revision site=3bf5ed0e1c473e15b7237f0d8d2ce442a71f5e10 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: a8bd05b8b67bfea372028d63ffe93fd3689a3f65
+          ref: 3bf5ed0e1c473e15b7237f0d8d2ce442a71f5e10
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -54,7 +54,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 6699ed9590788bad9100c1461b2adb78d6bbdd45
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 713ab3978440ab0c856af7ffc147576fa0695ff5
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -80,7 +80,7 @@ jobs:
           import base64,hashlib,json,os,re,sys,urllib.request
           from pathlib import Path
           try:
-              pin="28c57a36a2da8128b0e7ddf8a6637a7738a99cc5"
+              pin="75c132b2b45600468f8036c666fc167c47f29544"
               url="https://api.github.com/repos/Faust-S/hop.iwxa.ru/git/blobs/"+pin
               request=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["HOP_READ_TOKEN"],"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"})
               with urllib.request.urlopen(request,timeout=20) as response:
@@ -112,7 +112,7 @@ jobs:
           PY
             exit 1
           fi
-          npm test -- src/routes/__tests__/user-instructions.test.tsx src/routes/__tests__/legal-pages.test.tsx src/__tests__/central-hop-invariants.test.ts src/lib/__tests__/project-file-lifecycle.test.ts src/components/workspace/__tests__/ShareWorkDialog.test.tsx src/components/workspace/__tests__/ReusePixelCharacterDialog.test.tsx src/lib/__tests__/project-file-import.test.ts src/lib/__tests__/project-file-picker.test.ts src/lib/__tests__/variable-references.test.ts src/templates/__tests__/templates.test.ts src/components/workspace/__tests__/ActionsInspector.pixel-reaction.test.tsx src/components/workspace/__tests__/SceneRenderer.input.test.tsx src/lib/__tests__/action-rules.test.ts src/lib/__tests__/recipient-handoff.test.ts src/lib/__tests__/share-work-media.test.ts src/lib/__tests__/pixel-card-opening.test.ts --reporter=json --outputFile="$RUNNER_TEMP/hop-guide-tests.json" > "$RUNNER_TEMP/hop-guide-tests.log" 2>&1 || true
+          npm test -- src/routes/__tests__/user-instructions.test.tsx src/routes/__tests__/legal-pages.test.tsx src/__tests__/central-hop-invariants.test.ts src/lib/__tests__/project-file-lifecycle.test.ts src/components/workspace/__tests__/ShareWorkDialog.test.tsx src/components/workspace/__tests__/ReusePixelCharacterDialog.test.tsx src/lib/__tests__/project-file-import.test.ts src/lib/__tests__/project-file-picker.test.ts src/lib/__tests__/variable-references.test.ts src/templates/__tests__/templates.test.ts src/components/workspace/__tests__/ActionsInspector.pixel-reaction.test.tsx src/components/workspace/__tests__/SceneRenderer.input.test.tsx src/lib/__tests__/action-rules.test.ts src/lib/__tests__/recipient-handoff.test.ts src/lib/__tests__/share-work-media.test.ts src/lib/__tests__/pixel-card-opening.test.ts src/components/player/__tests__/ProjectPlayer.stage-dialogue.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-guide-tests.json" > "$RUNNER_TEMP/hop-guide-tests.log" 2>&1 || true
           python3 - "$RUNNER_TEMP/hop-guide-tests.json" <<'PY'
           import json,sys,os
           d=json.load(open(sys.argv[1]))
@@ -122,12 +122,6 @@ jobs:
           assert d.get("numTotalTests",0)>0 and d.get("success")
           PY
           if npx --no-install vite build > "$RUNNER_TEMP/hop-guide-build.log" 2>&1; then echo D09_GUIDE_BUILD=PASS; else echo D09_GUIDE_BUILD=FAIL; exit 1; fi
-          if [ "$GUIDE_GROUP" = work-delivery ]; then
-            npm run build:recipient-offline > "$RUNNER_TEMP/hop-guide-recipient.log" 2>&1 || { echo D09_GUIDE_RECIPIENT_BUILD=FAIL; exit 1; }
-            test -s dist/recipient/hop-portable-player.iife.js
-            test -s dist/recipient/hop-portable-player.css
-            echo D09_GUIDE_RECIPIENT_BUILD=PASS
-          fi
       - name: Exercise assigned practical guide routes in Firefox
         id: exercise
         working-directory: private-site
@@ -148,7 +142,7 @@ jobs:
           verified="$RUNNER_TEMP/hop-guide-verified"
           mkdir -p "$root" "$verified" src/assets/instructions
           baseline=$(find src/assets/instructions -type f -name '*.png' | wc -l)
-          test "$baseline" = 379
+          test "$baseline" = 391
           python3 -m py_compile scripts/capture-guide-batch.py > "$RUNNER_TEMP/hop-guide-syntax.log" 2>&1 || { echo D09_GUIDE_SYNTAX=FAIL; exit 1; }
           echo D09_GUIDE_SYNTAX=PASS
           for guide in $GUIDE_GROUP; do
@@ -177,10 +171,6 @@ jobs:
           echo D09_GUIDE_CAPTURE_ASSETS=PASS
           echo "D09_GUIDE_PRIOR_ORIGINAL_CAPTURES=$baseline"
           if npx --no-install vite build > "$RUNNER_TEMP/hop-guide-captured-build.log" 2>&1; then echo D09_GUIDE_ILLUSTRATED_BUILD=PASS; else echo D09_GUIDE_ILLUSTRATED_BUILD=FAIL; exit 1; fi
-          if [ "$GUIDE_GROUP" = work-delivery ]; then
-            npm run build:recipient-offline > "$RUNNER_TEMP/hop-guide-recipient.log" 2>&1 || { echo D09_GUIDE_RECIPIENT_FINAL_BUILD=FAIL; exit 1; }
-            echo D09_GUIDE_RECIPIENT_FINAL_BUILD=PASS
-          fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
           test "$fail" = 0
       - name: Seal only completed verified guide fragments for independent review
@@ -203,7 +193,7 @@ jobs:
           expected={
               "game-puzzles": ["templates","sequence-structure","sequence-fields","sequence-play","sequence-wrong","sequence-correct","memory-template","memory-pair","memory-result","escape-fields","escape-hint","escape-success","escape-timeout","save"],
               "interactive-card": ["template","cover","scenes","image","layers","alt","opening","tone","envelope","layered","accessible","choice","warm","fun","preview","mobile","save"],
-              "work-delivery": ["dialog","edit","ending-a","ending-b","feedback","html","import","native-share","png","preview","source","start"],
+              "local-files": ["project","validation","save","saved","download","dirty","save-as","file-details","open","import-summary","open-mode","reopened","read-only","preview"],
           }
           selected={}
           for slug,names in expected.items():
