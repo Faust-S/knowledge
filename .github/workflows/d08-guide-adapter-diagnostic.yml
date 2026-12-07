@@ -1,0 +1,61 @@
+name: D08 exact guide adapter failure diagnosis
+on:
+  push:
+    branches: ['ci/once/d08-guide-adapter-diagnostic/**']
+    paths: ['.github/ci-requests/d08-guide-adapter-diagnostic.json']
+permissions:
+  contents: read
+concurrency:
+  group: d08-guide-adapter-diagnostic
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CI: 'true'
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact one-time request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-guide-adapter-diagnostic --profile locate-adapter-failure-exact-guide-revision --revision site=f534851bda1638a3d9cf44b17b36eff7cef58882
+      - name: Check diagnostic parser with synthetic controls
+        working-directory: ci-harness
+        run: python3 tools/ci/d08-adapter-diagnostic.py --self-test
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops.ru
+          ref: 'f534851bda1638a3d9cf44b17b36eff7cef58882'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Reproduce original adapter regression
+        working-directory: site
+        run: |
+          set -e
+          test "$(git rev-parse HEAD)" = 'f534851bda1638a3d9cf44b17b36eff7cef58882'
+          npm ci --no-audit --no-fund > "$RUNNER_TEMP/d08-diagnostic-install.log" 2>&1 || { echo D08_INSTALL=FAIL; exit 1; }
+          echo D08_INSTALL=PASS
+          rc=0
+          npm run test:d08:adapters > "$RUNNER_TEMP/d08-diagnostic-adapters.log" 2>&1 || rc=$?
+          python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-adapter-diagnostic.py" "$RUNNER_TEMP/d08-diagnostic-adapters.log" package.json
+          echo "D08_ADAPTER_EXIT=$rc"
+          exit "$rc"
+      - name: Remove private sources and logs
+        if: always()
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/site"
+          rm -f "$RUNNER_TEMP"/d08-diagnostic-*.log
+          test ! -e "$GITHUB_WORKSPACE/site"
+          echo D08_CLEANUP=PASS
