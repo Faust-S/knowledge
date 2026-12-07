@@ -56,7 +56,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"})
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-author-glossary")
           require(r["prepared_sha"]==prepared)
-          require(r["inputs"]=={"site_sha":"7d8753515a4e43f28a096e598b1c2c48f59dcb9a","profile":"author-glossary"})
+          require(r["inputs"]=={"site_sha":"19f74d90dee40b8b1a5331e14873363a026a77e0","profile":"author-glossary"})
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300)
           print("CI_REQUEST=PASS")
           PY
@@ -64,7 +64,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: 7d8753515a4e43f28a096e598b1c2c48f59dcb9a
+          ref: 19f74d90dee40b8b1a5331e14873363a026a77e0
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -76,7 +76,7 @@ jobs:
           bun-version: latest
       - name: Verify identity and install
         run: |
-          test "$(git rev-parse HEAD)" = '7d8753515a4e43f28a096e598b1c2c48f59dcb9a'
+          test "$(git rev-parse HEAD)" = '19f74d90dee40b8b1a5331e14873363a026a77e0'
           test -z "$(git status --porcelain)"
           bun install --frozen-lockfile > "$RUNNER_TEMP/glossary-install.log" 2>&1 || { echo INSTALL=FAIL; exit 1; }
           echo INSTALL=PASS
@@ -102,7 +102,7 @@ jobs:
           echo BUILD=PASS
       - name: Qualify only affected glossary terms and map
         env:
-          GLOSSARY_RELATION_SCOPE: '["actual-digital-controllability","akis","akis-model","akis-subject-configurations","context-core","context-independence","context-passporting","context-portability","context-readiness","corporate-market-memory","digital-agency-problem","digital-amplification-risk","digital-asset-despecification","digital-delegation-costs","economic-value-of-trace","negative-akis-model","organizational-code","process-debt","reproducible-akis-formation","semantic-compatibility","subject-action-authority"]'
+          GLOSSARY_RELATION_SCOPE: '["adaptive-health-system","competence-graph","dynamic-educational-trajectory","educational-analytics-model","educational-schedule-orchestration","eduos-agent-orchestration","eduos-lad","event-based-learning","event-task-competence","life-engine-modes","managed-chaos","practical-checkpoint","science-education-project-cycle","scientific-checkpoint","synchronous-educational-reality","university-5","university-digital-twin"]'
         run: |
           status=0
           node --import tsx scripts/check-author-glossary-ssr.ts > "$RUNNER_TEMP/glossary-ssr.log" 2>&1 || status=1
