@@ -58,7 +58,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-topics-standard","workflow")
           require(r["prepared_sha"]==prepared,"prepared-sha")
-          require(r["inputs"]=={"site_sha":"f7f639a768d10add8a7e0c327e5300279ca9bc55","profile":"changed-pages-only"},"pinned-inputs")
+          require(r["inputs"]=={"site_sha":"a84f552b98493f1f1e1d64f2961deffb6bbd75d5","profile":"catalogue-query-browser"},"pinned-inputs")
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
           print("CI_REQUEST=PASS")
           PY
@@ -66,7 +66,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: f7f639a768d10add8a7e0c327e5300279ca9bc55
+          ref: a84f552b98493f1f1e1d64f2961deffb6bbd75d5
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -78,8 +78,8 @@ jobs:
           bun-version: latest
       - name: Exact source and dependency identity
         run: |
-          test "$(git rev-parse HEAD)" = 'f7f639a768d10add8a7e0c327e5300279ca9bc55'
-          test "$(git rev-parse 'HEAD^{tree}')" = 'b9a61d37f8337175f98c60c620beabf8dfdb7822'
+          test "$(git rev-parse HEAD)" = 'a84f552b98493f1f1e1d64f2961deffb6bbd75d5'
+          test "$(git rev-parse 'HEAD^{tree}')" = 'b9f1ecbe813bc5e61893d967086d71b149714e14'
           test -z "$(git status --porcelain)"
           test -f scripts/check-technology-catalogue.test.ts
           test -f scripts/check-topics-standard-ssr.ts
@@ -90,7 +90,7 @@ jobs:
         run: |
           log="$RUNNER_TEMP/topics-native.log"
           status=0
-          node --import tsx --test --test-name-pattern='thematic filters cover|IWXA Standard is distinct|Standard public explanation|catalogue preserves the original research IDs' scripts/check-technology-catalogue.test.ts > "$log" 2>&1 || status=1
+          node --import tsx --test --test-name-pattern='thematic filters cover|catalogue search supports' scripts/check-technology-catalogue.test.ts > "$log" 2>&1 || status=1
           grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true
           if [ "$status" -ne 0 ]; then
             echo TARGETED_SOURCE=FAIL
@@ -123,10 +123,10 @@ jobs:
           echo TYPECHECK=PASS
           npx vite build > "$RUNNER_TEMP/topics-build.log" 2>&1 || { echo BUILD=FAIL; exit 1; }
           echo BUILD=PASS
-      - name: Qualify changed catalogue and standard pages only
+      - name: Qualify only modified catalogue SSR
         run: |
           status=0
-          npm run check:topics-standard:ssr > "$RUNNER_TEMP/topics-ssr.log" 2>&1 || status=1
+          npm run check:topics-standard:ssr -- --catalogue-only > "$RUNNER_TEMP/topics-ssr.log" 2>&1 || status=1
           grep -E '^TOPICS_(STANDARD_(PASS|FAILED)|ARTICLE_SCOPE)=[0-9]+$' "$RUNNER_TEMP/topics-ssr.log" || true
           if [ "$status" -ne 0 ]; then
             echo TOPICS_SSR=FAIL
@@ -138,12 +138,12 @@ jobs:
         if: success()
         run: |
           if ! command -v firefox >/dev/null || ! command -v geckodriver >/dev/null; then
-            echo TOPICS_FIREFOX=NOT_RUN_MISSING_NATIVE_DRIVER
-            exit 0
+            echo TOPICS_FIREFOX=FAIL_MISSING_NATIVE_DRIVER
+            exit 1
           fi
           status=0
           npm run check:topics-standard:firefox > "$RUNNER_TEMP/topics-firefox.log" 2>&1 || status=1
-          grep -E '^TOPICS_FIREFOX_ASSERTIONS=[0-9]+$|^TOPICS_FIREFOX=PASS$|^TOPICS_FIREFOX_FAIL=[A-Za-z0-9_:+.-]+$' "$RUNNER_TEMP/topics-firefox.log" || true
+          grep -E '^TOPICS_QUERY_STATE=-?[0-9]+:-?[0-9]+:[0-9]+$|^TOPICS_FIREFOX_ASSERTIONS=[0-9]+$|^TOPICS_FIREFOX=PASS$|^TOPICS_FIREFOX_FAIL=[A-Za-z0-9_:+.-]+$' "$RUNNER_TEMP/topics-firefox.log" || true
           test "$status" = 0
       - name: Report remaining acceptance boundary
         if: always()
