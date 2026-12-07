@@ -1,10 +1,10 @@
-name: D07 0.4.3 enterprise context, schema upgrade and real cabinet
+name: D07 0.4.3 enterprise portfolio and corrected native cabinet
 on:
   push:
     branches:
-      - 'ci/once/d07-enterprise-context/8c76f836c759dbf14b12ca68aebbba9f1653e05b'
+      - 'ci/once/d07-enterprise-portfolio/f9cbd079ac0a5202afefda287ae014d566b14913'
     paths:
-      - '.github/ci-requests/d07-enterprise-context-8c76f836-r2.json'
+      - '.github/ci-requests/d07-enterprise-portfolio-f9cbd079.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-enterprise-context-8c76f836-r2.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-enterprise-portfolio-f9cbd079.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-enterprise-context-8c76f836-r2.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-enterprise-portfolio-f9cbd079.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.3 optional enterprise context in existing ServiceOrder, schema 1.7, original Kernel and Exchange preservation, native cabinet edit search and cold readback; single acceptance plan step","site":"8c76f836c759dbf14b12ca68aebbba9f1653e05b","domain":"8da2d5cbba1c549e387a6da91e633040134ff400","siteTree":"21160dc5e927326ed19548f947014ae42a53a541","domainTree":"dafdf5723b5eff9936b02bceb0b0205f87bea292","scope":"integrated-release-qualification","publish":false,"capture":"none; only safe qualification counters"}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.3 enterprise portfolio, schema regression repair, original Host and Exchange, native saved order grouping and cold readback","site":"f9cbd079ac0a5202afefda287ae014d566b14913","domain":"8da2d5cbba1c549e387a6da91e633040134ff400","siteTree":"12fe10c94144df8374286d984f908451e111d4f7","domainTree":"dafdf5723b5eff9936b02bceb0b0205f87bea292","scope":"integrated-release-qualification","publish":false,"capture":"none; only safe qualification counters"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 8c76f836c759dbf14b12ca68aebbba9f1653e05b
+          ref: f9cbd079ac0a5202afefda287ae014d566b14913
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -67,8 +67,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '8c76f836c759dbf14b12ca68aebbba9f1653e05b'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '21160dc5e927326ed19548f947014ae42a53a541'
+          test "$(git -C private/site rev-parse HEAD)" = 'f9cbd079ac0a5202afefda287ae014d566b14913'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '12fe10c94144df8374286d984f908451e111d4f7'
           test "$(git -C private/domain rev-parse HEAD)" = '8da2d5cbba1c549e387a6da91e633040134ff400'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 'dafdf5723b5eff9936b02bceb0b0205f87bea292'
           python3 - <<'PY'
@@ -1051,7 +1051,7 @@ jobs:
               open_detail(byid("d07-business-context"))
               for name,expected in values.items(): assert value(byid("d07-business-"+name))==expected
           def new_order(title,task):
-              click_ready(byid("d07-create-in-workspace"))
+              click_ready(wait(lambda: script("return document.querySelector('[data-testid=d07-start-order],[data-testid=d07-create-in-workspace]');",[]))[key]))
               enter_text(xp("//label[starts-with(normalize-space(.),'Название заказа')]/input"),title)
               enter_text(byid("d07-task-editor"),task)
           def filter_orders(query,count):
@@ -1082,6 +1082,12 @@ jobs:
               leave_order()
               assert script("return document.querySelectorAll('[data-testid=d07-saved-order-item]').length===2&&document.querySelectorAll('[data-testid=d07-saved-order-business-context]').length===1;",[])
               print("D07_BUSINESS_PRIVATE_ORDER_UNCHANGED=PASS",flush=True)
+              wait(lambda: script("return !!document.querySelector('[data-testid=d07-business-portfolio]');",[]),45)
+              assert "ООО Север" in text_of(byid("d07-business-group-summary"))
+              assert script("return document.querySelectorAll('[data-testid=d07-business-group-order]').length===1;",[])
+              script("const e=document.querySelector('[data-testid=d07-business-grouping]');e.value='department';e.dispatchEvent(new Event('change',{bubbles:true}));",[])
+              wait(lambda:"ИТ-служба" in text_of(byid("d07-business-group-summary")),45)
+              print("D07_BUSINESS_PORTFOLIO=PASS",flush=True)
               phase="enterprise-inventory-search"
               filter_orders("север лесной",1)
               assert text_of(order_card(title))
