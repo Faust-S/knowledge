@@ -4,7 +4,7 @@ on:
     branches:
       - 'ci/once/d07-enterprise-context/8c76f836c759dbf14b12ca68aebbba9f1653e05b'
     paths:
-      - '.github/ci-requests/d07-enterprise-context-8c76f836.json'
+      - '.github/ci-requests/d07-enterprise-context-8c76f836-r2.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-enterprise-context-8c76f836.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-enterprise-context-8c76f836-r2.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-enterprise-context-8c76f836.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-enterprise-context-8c76f836-r2.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.3 optional enterprise context in existing ServiceOrder, schema 1.7, original Kernel and Exchange preservation, native cabinet edit search and cold readback","site":"8c76f836c759dbf14b12ca68aebbba9f1653e05b","domain":"8da2d5cbba1c549e387a6da91e633040134ff400","siteTree":"21160dc5e927326ed19548f947014ae42a53a541","domainTree":"dafdf5723b5eff9936b02bceb0b0205f87bea292","scope":"integrated-release-qualification","publish":false,"capture":"none; only safe qualification counters"}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 0.4.3 optional enterprise context in existing ServiceOrder, schema 1.7, original Kernel and Exchange preservation, native cabinet edit search and cold readback; single acceptance plan step","site":"8c76f836c759dbf14b12ca68aebbba9f1653e05b","domain":"8da2d5cbba1c549e387a6da91e633040134ff400","siteTree":"21160dc5e927326ed19548f947014ae42a53a541","domainTree":"dafdf5723b5eff9936b02bceb0b0205f87bea292","scope":"integrated-release-qualification","publish":false,"capture":"none; only safe qualification counters"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -890,16 +890,6 @@ jobs:
           console.log('D07_INSTRUCTIONS_OFFLINE_ROUTES='+routes.length+'/'+routes.length);
           JS
           grep -E '^D07_INSTRUCTIONS_[A-Z_]+=(PASS|[0-9]+(/[0-9]+)?)$' "$RUNNER_TEMP/d07-instructions-html.log"
-      - name: Bind exact candidate to final HTTP and acceptance plan
-        id: acceptanceplan
-        if: ${{ always() && steps.t3build.outcome == 'success' }}
-        working-directory: private/site
-        shell: bash
-        run: |
-          set -euo pipefail
-          node --import tsx scripts/d07-t3-acceptance-case-plan.mjs --check dist > "$RUNNER_TEMP/d07-final-plan.log" 2>&1
-          grep -E '^D07_ACCEPTANCE_PLAN=PASS \{' "$RUNNER_TEMP/d07-final-plan.log"
-          node --import tsx scripts/d07-t3-acceptance-case-plan.mjs --json dist > "$RUNNER_TEMP/d07-owner-plan.json" 2> "$RUNNER_TEMP/d07-owner-plan-error.log"
       - name: Qualify real enterprise order fields, search, revision and cold readback
         id: practical
         timeout-minutes: 15
