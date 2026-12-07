@@ -1,9 +1,10 @@
 # D08: saved enterprise offer qualification
 
 Pinned site: bec734235f4ceec6ed28b26488bd68f83692a4de.
-Run 47794157739 confirmed the exact reversible permission delta, full adapter regression (1983/1983), all guide content, and the new complete release ZIP.
-It stopped earlier than Lifecycle at FINANCIAL_FORM_RECOVERY / UX_TOOL_CONTINUATION_LINK. This does not establish a new source defect or confirm Lifecycle behavior.
-The follow-up must use the exact previously built release SHA-256 cc28dc9086e0a2c116fa4c675fe7d362d137b2a4f500a6955096fc03ab06c70a.
-The existing continuation scenario follows the actual anchor three times, checks the exact destination, the unchanged matching tab checkpoint before/after navigation, restored visible field, and unchanged product map. On failure only fixed boolean evidence is logged, not stored bytes.
-Lifecycle and sequential saved offers follow unchanged. Purge remains disabled. No live orders, external writes, model inference or irreversible purge are exercised. No private sources, project identifiers or payloads are published.
+Release ZIP SHA-256: cc28dc9086e0a2c116fa4c675fe7d362d137b2a4f500a6955096fc03ab06c70a.
+Run 47797074968: full adapter regression 1983/1983, continuation navigation 3/3, release identity, offline export/import and soft deletion all passed. The trash record survived restart with read_only=true. The harness incorrectly required false in UX_NATIVE_TRASH_RESTART_KERNEL.
+Original Kernel contract (Faust-S/T2@49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7, t2/current/final-successor/kernel-successors/k036-atomic-graph/source-overlay/src/workspace-api/lifecycle.ts, performSoftDelete/performRestore): save previous read_only, set true on soft delete, restore previous mode on restore.
+The updated qualification checks the exact protected state both immediately and after restart, the original writable state immediately after restoration and again after cold restart, and unchanged project and revision history. All existing financial recovery, release, offline, exchange and offer assertions are retained. No product source changes are needed for this contract correction.
+Two sequential saved offers remain unqualified until the actual UI and independent Kernel readback succeed.
+Purge and object deletion remain disabled. Only fixed diagnostic categories and counts leave CI.
 Status: prepared, execution not yet confirmed.
