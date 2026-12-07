@@ -1,4 +1,4 @@
-name: AKIS common development fund and joint information equipment qualification
+name: AKIS isolated common-fund diagnostic
 on:
   push:
     branches: ['ci/once/akis-whole-economy-native/*']
@@ -189,6 +189,8 @@ jobs:
           if len(tests)!=75:raise SystemExit(1)
           tests=[p for p in tests if p.name in ('test_whole_economy_addressed_information_purchase.py','test_whole_economy_addressed_information_funding.py','test_whole_economy_addressed_information_internal_research.py','test_whole_economy_addressed_information_market.py','test_whole_economy_addressed_assets.py')]
           assert len(tests)==5
+          tests=[p for p in tests if p.name.endswith('information_market.py')]
+          assert len(tests)==1
           for i,source in enumerate([Path('theory/synthesis/whole_economy_projection.py'),*tests]):
               try:compile(source.read_bytes(),str(source),'exec')
               except SyntaxError as exc:
@@ -232,18 +234,34 @@ jobs:
                   if name=='whole_economy_projection.py' or name.startswith('test_whole_economy'):
                       label='MODEL' if name=='whole_economy_projection.py' else 'TEST'
                       lines.append(label+':'+str(frame.lineno+1))
+              for frame in entries:
+                  a=frame.frame.f_locals.get('audit')
+                  b=frame.frame.f_locals.get('b')
+                  if not isinstance(a,dict) or a.get('rule')!='ONE_ASSET_ONE_INFORMATION_COMMON_FUND' or not isinstance(b,dict):continue
+                  codes=('COMPLETE','SOURCE_MENU_UNQUALIFIED','PAIR_BOUND_REACHED','OUTSIDE_UNQUALIFIED','FORECAST_BOUND_REACHED','NOT_EVALUATED')
+                  status=codes.index(a.get('status')) if a.get('status') in codes else 9
+                  d=b.get('development_decision',{})
+                  packages=d.get('discovery',{}).get('packages',{})
+                  assets=sum(len(p.get('acquisitions',[]))==1 and not p.get('entries') and not p.get('preparations') for p in packages.values())
+                  fit=sum(x.get('reason')!='OWN_FUNDS_INSUFFICIENT' for x in d.get('offers',[]) if x.get('package') in packages and packages[x['package']].get('acquisitions'))
+                  count=a.get('candidate_count',-1)
+                  if type(count) is not int or not -1<=count<=1000:count=-1
+                  transitions=d.get('information_purchase',{}).get('transitions',0)
+                  if type(transitions) is not int or not 0<=transitions<=100000:transitions=0
+                  print('JOINT_DIAG='+':'.join(map(str,(status,count,len(a.get('offers',[])),len(packages),assets,fit,transitions))),flush=True)
               print('DIAG='+token+' '+typ+' '+','.join(lines[-8:]),flush=True)
           """,encoding='utf-8')
           env={**os.environ,'PYTHONPATH':str(temp)+os.pathsep+os.getcwd()+os.pathsep+os.environ.get('PYTHONPATH','')}
           log=temp/'test.log'
           with log.open('w',encoding='utf-8') as out:
-              p=subprocess.run([sys.executable,'-m','pytest','-q','-s','--tb=no','-p','no:cacheprovider','-p','akis_native_probe','--junitxml='+str(xml),*map(str,tests)],stdout=out,stderr=subprocess.STDOUT,env=env)
+              p=subprocess.run([sys.executable,'-m','pytest','-q','-s','--tb=no','-p','no:cacheprovider','-p','akis_native_probe','--junitxml='+str(xml),'-k','native and joint and capital',*map(str,tests)],stdout=out,stderr=subprocess.STDOUT,env=env)
           import re
           for line in log.read_text(encoding='utf-8',errors='replace').splitlines():
               for match in re.finditer(r'COLLECT_DIAG=(?:AssertionError|ValueError|TypeError|KeyError|AttributeError|NameError|IndexError|ImportError|ModuleNotFoundError|SyntaxError|IndentationError|TabError|RuntimeError|FileNotFoundError|Other) (?:(?:MODEL|TEST|OTHER):[0-9]+,?)*',line):
                 print(match.group(0),flush=True)
               for match in re.finditer(r'DIAG=[0-9a-f]{16} (?:AssertionError|ValueError|TypeError|KeyError|AttributeError|NameError|IndexError|ImportError|ModuleNotFoundError|ZeroDivisionError|RuntimeError|Other) (?:(?:MODEL|TEST):[0-9]+,?)*',line):
                   print(match.group(0),flush=True)
+              for match in re.finditer(r'JOINT_DIAG=[0-9-]+(?::[0-9-]+){6}',line):print(match.group(0),flush=True)
           if not xml.is_file():
               print('TARGETED_REGRESSION=NO_REPORT',flush=True)
               raise SystemExit(1)
@@ -259,7 +277,7 @@ jobs:
                       print('CASE_'+kind.upper()+'='+token,flush=True)
           unchanged=subprocess.run([sys.executable,str(temp/'guard.py'),'after','6e3c2fc48846b1ef32e4a3010b4201e131dfd73b',str(temp/'tracked-before.json')]).returncode==0
           print('TRACKED_SOURCE_UNCHANGED='+('PASS' if unchanged else 'FAIL'),flush=True)
-          ok=p.returncode==0 and counts['tests']==147 and not any(counts[k] for k in ('failures','errors','skipped')) and unchanged
+          ok=p.returncode==0 and counts['tests']==1 and not any(counts[k] for k in ('failures','errors','skipped')) and unchanged
           print('TARGETED_REGRESSION='+('PASS' if ok else 'FAIL'),flush=True)
           raise SystemExit(0 if ok else 1)
           PY
