@@ -1,0 +1,14 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "36dac3e46e3f1626856ec26863dfa0f2a742da5e",
+  "site": "03a91e97f68774a00a3c8f89fef652444bf01c23",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_35_GUIDES_690_NATIVE_34",
+  "scriptBlob": "254c25d184ed368a32f0aed8c96d6ac479ac5315",
+  "deliveryBlob": "28d885b8080ddf7016fe933ff1cbbefc079b8724",
+  "publicKeySha256": "9d6762fc6f9232b6b942ff2fdb28c7a90b1768ac9204dad90bde1bf84818a2c9",
+  "reason": "Qualify 35 integrated independent guides with 690 exact original images and the remaining native execution reconciliation journey 34 with 31 focused crops. Authenticated ciphertext only. No deployment or plaintext publication."
+}
