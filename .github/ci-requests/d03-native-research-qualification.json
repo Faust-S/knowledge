@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-research-qualification",
+  "prepared_sha": "1342b5b33ea52d1af8d5805d5cbec29e6c4adfee",
+  "profile": "internal-owner-cycle-native",
+  "revisions": {
+    "subject": "3007e5546b89dc5864fea75b32026ad0840e8a57",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  }
+}
