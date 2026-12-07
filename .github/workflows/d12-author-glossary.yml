@@ -1,4 +1,4 @@
-name: D12 targeted glossary context coverage qualification
+name: D12 remaining glossary source qualification
 on:
   push:
     branches: ['ci/once/d12-author-glossary/*']
@@ -56,7 +56,7 @@ jobs:
           require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"})
           require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-author-glossary")
           require(r["prepared_sha"]==prepared)
-          require(r["inputs"]=={"site_sha":"490991c1dac79185766229eba84d322301e66a46","profile":"author-glossary"})
+          require(r["inputs"]=={"site_sha":"e89fd310a0c0da25a770d837757aaebe8ce668f2","profile":"author-glossary"})
           require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300)
           print("CI_REQUEST=PASS")
           PY
@@ -64,7 +64,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa-ru-1
-          ref: 490991c1dac79185766229eba84d322301e66a46
+          ref: e89fd310a0c0da25a770d837757aaebe8ce668f2
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           path: site
@@ -76,7 +76,7 @@ jobs:
           bun-version: latest
       - name: Verify identity and install
         run: |
-          test "$(git rev-parse HEAD)" = '490991c1dac79185766229eba84d322301e66a46'
+          test "$(git rev-parse HEAD)" = 'e89fd310a0c0da25a770d837757aaebe8ce668f2'
           test -z "$(git status --porcelain)"
           bun install --frozen-lockfile > "$RUNNER_TEMP/glossary-install.log" 2>&1 || { echo INSTALL=FAIL; exit 1; }
           echo INSTALL=PASS
@@ -94,15 +94,15 @@ jobs:
           npx tsc --noEmit --pretty false > "$RUNNER_TEMP/glossary-types.log" 2>&1 || {
             echo TYPECHECK=FAIL
             grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/glossary-types.log" | sort | uniq -c || true
-            grep -E '^src/(data/author-glossary|components/site/(author-glossary|glossary-inline|glossary-map|glossary-reading|knowledge-navigation|site-layout|science-publications-catalogue)|routes/science.publications)' "$RUNNER_TEMP/glossary-types.log" | sed -E 's/: error TS([0-9]+):.*/: TS\1/' || true
+            grep -E '^src/(data/author-glossary|components/site/(author-glossary|glossary-inline|glossary-map|glossary-reading|knowledge-navigation|site-layout|science-publications-catalogue|monograph-research-page)|routes/science.publications)' "$RUNNER_TEMP/glossary-types.log" | sed -E 's/: error TS([0-9]+):.*/: TS\1/' || true
             exit 1
           }
           echo TYPECHECK=PASS
           npx vite build > "$RUNNER_TEMP/glossary-build.log" 2>&1 || { echo BUILD=FAIL; exit 1; }
           echo BUILD=PASS
-      - name: Qualify only the 27 changed source routes
+      - name: Qualify only the 28 remaining source routes
         env:
-          GLOSSARY_SOURCE_SCOPE: '["/life-plus/life-engine-modes/","/life-plus/longevity-checkpoints/","/life-plus/practical-checkpoints/","/science/akis-agency-control/","/science/akis-architecture/","/science/akis-enterprise-exit/","/science/akis-formation/","/science/akis-model/","/science/akis-organizational-code/","/science/akis-trace-value/","/science/university/cifrovoy-dvoynik-universiteta/","/science/university/","/science/university/multiagentnaya-sreda-eduos-lad/","/science/university/nauka-obrazovanie-proekt-novaya-nauka/","/science/university/obrazovatelnaya-analitika/","/science/university/raspisanie-kak-orkestraciya/","/science/university/sinhronnaya-obrazovatelnaya-realnost/","/technologies/action-authority/","/technologies/activity-reconstruction/","/technologies/context-semantics/","/technologies/contextual-personal-activity/","/technologies/continuous-activity/","/technologies/event-memory/","/technologies/evidence-task-discovery/","/technologies/managed-agent-execution/","/technologies/portable-results/","/technologies/role-context-delegation/"]'
+          GLOSSARY_SOURCE_SCOPE: '["/science/doctoral/","/science/candidate/chapter-2/","/science/candidate/intro/","/science/candidate/","/science/monograph-delegation/","/science/monograph-capital/","/science/monograph-operator/","/science/monograph-study/","/science/monograph-portability/","/software/standard/","/science/candidate/chapter-3/","/science/candidate-reconstruction/","/technologies/virtual-logistics-operator/","/science/monograph-maturity/","/science/monograph-network/","/science/monograph-pilot/","/technologies/budgeted-context-search/","/technologies/autonomous-workspace/","/life-plus/life-os/","/science/akis-negative-model/","/technologies/network-continuation/","/life-plus/anchor/","/life-plus/decision-filters/","/technologies/adaptive-life-processes/","/technologies/longitudinal-functional-state/","/technologies/multi-subject-cooperation/","/technologies/federated-interoperability/","/technologies/reproducible-domain-development/"]'
         run: |
           status=0
           node --import tsx scripts/check-author-glossary-ssr.ts > "$RUNNER_TEMP/glossary-ssr.log" 2>&1 || status=1
