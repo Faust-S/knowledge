@@ -1,4 +1,4 @@
-name: D11 0.4.2 qualify 27 guides and capture 28-30
+name: D11 0.4.2 verify corrected guide 30 and daily fixtures 31-32
 on:
   push:
     branches: ['ci/once/d11-diagnostics/**']
@@ -36,7 +36,7 @@ jobs:
           assert.equal(others.length,0);
           assert.equal(head,process.env.GITHUB_SHA);
           assert.equal(ref,"ci/once/d11-diagnostics/"+parent);
-          assert.deepEqual(request,{"workflow":"d11-diagnostics","preparedSha":parent,"site":"d301120886bfdfbf285ab24c53463a78aebfcf20","subject":"794ee872bf8d2b3a67ae41f67469876f35e0d711","platformSource":"d055952b2fb56371dcf36559187d2afb9b70db89","platformArtifactId":15824762826,"kernelArtifact":"iwxa-kernel-k036-security-20261204-qualified.1","profile":"D11_DOMAIN_0_4_2_27_GUIDES_CAPTURE_28_30","destination":"work/2026-12-07-d11-guides-capture-28-30-d3011208","scriptBlob":"3e5871f945f6c4eda59cf5832525ac6fe2a9aeb1","deliveryBlob":"0dd31126ecec8abeeff5329f5ac63018e956755e","reason":"Qualify the exact integrated 27 guides and 451 images; repeat corrected independent route 28 and execute resource and opening stock routes 29 and 30; private authenticated capture only, no deployment."});
+          assert.deepEqual(request,{"workflow":"d11-diagnostics","preparedSha":parent,"site":"4bab5ac87071db4db1f9ab02c250f7bba543a17d","subject":"794ee872bf8d2b3a67ae41f67469876f35e0d711","platformSource":"d055952b2fb56371dcf36559187d2afb9b70db89","platformArtifactId":15824762826,"kernelArtifact":"iwxa-kernel-k036-security-20261204-qualified.1","profile":"D11_DOMAIN_0_4_2_27_GUIDES_VERIFY_30_DAILY_31_32","scriptBlob":"1e2a04bd063c26aedf919b867ade5d25bc66c272","reason":"Qualify original guide 30 CSV route with temporary focused capture validation, test independent daily period and local supply fixtures 31-32; no image delivery or publication."});
           assert.equal(git("diff-tree","--no-commit-id","--name-status","-r","HEAD"),"A\t.github/ci-requests/d11-diagnostics.json");
           if(process.env.GITHUB_EVENT_NAME==="push"){
             assert.equal(event.created,false);assert.equal(event.deleted,false);assert.equal(event.forced,false);assert.equal(event.before,parent);assert.equal(event.after,head);
@@ -54,7 +54,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: d301120886bfdfbf285ab24c53463a78aebfcf20
+          ref: 4bab5ac87071db4db1f9ab02c250f7bba543a17d
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -64,8 +64,8 @@ jobs:
         id: install
         shell: bash
         run: |
-          test "$(git rev-parse HEAD)" = "d301120886bfdfbf285ab24c53463a78aebfcf20"
-          echo D11_SITE_REVISION=d301120886bfdfbf285ab24c53463a78aebfcf20
+          test "$(git rev-parse HEAD)" = "4bab5ac87071db4db1f9ab02c250f7bba543a17d"
+          echo D11_SITE_REVISION=4bab5ac87071db4db1f9ab02c250f7bba543a17d
           if ! npm install --package-lock-only --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/d11-lock-reconcile.log" 2>&1; then
             echo D11_LOCK_RECONCILE=FAIL
             exit 1
@@ -89,7 +89,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          node --experimental-strip-types --test tests/d11-working-stock-view.test.mjs tests/d11-cold-entry.test.mjs tests/d11-period-daily-entry.test.mjs tests/d11-work-area-presentation.test.mjs tests/d11-transport-work-view.test.mjs tests/d11-transfer-work-view.test.mjs tests/d11-period-observation-ui.test.mjs tests/d11-local-supply-ui.test.mjs tests/d11-economics-work-view.test.mjs tests/d11-network-draft-navigation.test.mjs tests/d11-warehouse-entry.test.mjs tests/d11-case009-short-period.test.mjs tests/d11-carrier-entry.test.mjs tests/d11-dashboard-projection.test.mjs tests/d11-delivery-entry.test.mjs tests/d11-delivery-terms.test.mjs tests/d11-delivery-contract.test.mjs tests/d11-depot-entry.test.mjs tests/d11-ux-navigation.test.mjs tests/d11-public-result-review.test.mjs tests/d11-network-entry.test.mjs tests/d11-case003-single-recipient.test.mjs tests/d11-case002-contract.test.mjs tests/d11-case003-contract.test.mjs tests/d11-case004-contract.test.mjs tests/d11-case003-resume.test.mjs tests/d11-yard-entry.test.mjs tests/d11-case005-contract.test.mjs tests/d11-pack-entry.test.mjs tests/d11-case006-contract.test.mjs tests/d11-t3-release-build.test.mjs tests/d11-container-entry.test.mjs tests/d11-case008-short-period.test.mjs tests/d11-case008-contract.test.mjs tests/d11-order-entry.test.mjs tests/d11-case010-optional-creditors.test.mjs tests/d11-case007-to-case010-no-hold.test.mjs tests/d11-carrier-unrestricted-lineage.test.mjs tests/d11-warehouse-order-start.test.mjs tests/d11-case010-contract.test.mjs tests/d11-calculation-scope.test.mjs tests/d11-handoff.test.mjs tests/d11-os-work-center.test.mjs tests/d11-stock-calculation-entry.test.mjs tests/d11-stock-resource-calculation.test.mjs tests/d11-case009-day-resources.test.mjs tests/d11-case009-contract.test.mjs tests/d11-case009-obligations.test.mjs tests/d11-public-practice.test.mjs tests/d11-theme-persistence.test.mjs tests/d11-legal-pages.test.mjs tests/d11-site-controls.test.mjs tests/d11-integrated-build.test.mjs tests/d11-os-navigation.test.mjs tests/d11-hosting-legal-release.test.mjs tests/d11-delivery-day-conditions.test.mjs tests/d11-supply-day-resources.test.mjs tests/d11-engineering-audit.test.mjs tests/d11-public-articles.test.mjs tests/d11-public-instructions.test.mjs tests/d11-publication-hygiene.test.mjs tests/d11-compact-shared-assets.test.mjs tests/d11-guide-input-fixtures.test.mjs tests/d11-guide-input-fixtures-19-21.test.mjs tests/d11-guide-input-fixtures-22-23.test.mjs tests/d11-guide-input-fixtures-24-25.test.mjs tests/d11-guide-input-fixtures-26-27.test.mjs tests/d11-guide-input-fixtures-28.test.mjs tests/d11-guide-input-fixtures-29-30.test.mjs tests/d11-deferred-error-route.test.mjs tests/d11-glossary-loading.test.mjs tests/d11-glossary-calculations.test.mjs tests/d11-portfolio-editorial.test.mjs tests/d11-case007-contract.test.mjs tests/d11-execution-port.test.mjs tests/d11-dependency-audit.test.mjs tests/d11-static-loopback-policy.test.mjs tests/d11-t3-exchange-route.test.mjs > "$RUNNER_TEMP/ux-tests.txt" 2>&1
+          node --experimental-strip-types --test tests/d11-working-stock-view.test.mjs tests/d11-cold-entry.test.mjs tests/d11-period-daily-entry.test.mjs tests/d11-work-area-presentation.test.mjs tests/d11-transport-work-view.test.mjs tests/d11-transfer-work-view.test.mjs tests/d11-period-observation-ui.test.mjs tests/d11-local-supply-ui.test.mjs tests/d11-economics-work-view.test.mjs tests/d11-network-draft-navigation.test.mjs tests/d11-warehouse-entry.test.mjs tests/d11-case009-short-period.test.mjs tests/d11-carrier-entry.test.mjs tests/d11-dashboard-projection.test.mjs tests/d11-delivery-entry.test.mjs tests/d11-delivery-terms.test.mjs tests/d11-delivery-contract.test.mjs tests/d11-depot-entry.test.mjs tests/d11-ux-navigation.test.mjs tests/d11-public-result-review.test.mjs tests/d11-network-entry.test.mjs tests/d11-case003-single-recipient.test.mjs tests/d11-case002-contract.test.mjs tests/d11-case003-contract.test.mjs tests/d11-case004-contract.test.mjs tests/d11-case003-resume.test.mjs tests/d11-yard-entry.test.mjs tests/d11-case005-contract.test.mjs tests/d11-pack-entry.test.mjs tests/d11-case006-contract.test.mjs tests/d11-t3-release-build.test.mjs tests/d11-container-entry.test.mjs tests/d11-case008-short-period.test.mjs tests/d11-case008-contract.test.mjs tests/d11-order-entry.test.mjs tests/d11-case010-optional-creditors.test.mjs tests/d11-case007-to-case010-no-hold.test.mjs tests/d11-carrier-unrestricted-lineage.test.mjs tests/d11-warehouse-order-start.test.mjs tests/d11-case010-contract.test.mjs tests/d11-calculation-scope.test.mjs tests/d11-handoff.test.mjs tests/d11-os-work-center.test.mjs tests/d11-stock-calculation-entry.test.mjs tests/d11-stock-resource-calculation.test.mjs tests/d11-case009-day-resources.test.mjs tests/d11-case009-contract.test.mjs tests/d11-case009-obligations.test.mjs tests/d11-public-practice.test.mjs tests/d11-theme-persistence.test.mjs tests/d11-legal-pages.test.mjs tests/d11-site-controls.test.mjs tests/d11-integrated-build.test.mjs tests/d11-os-navigation.test.mjs tests/d11-hosting-legal-release.test.mjs tests/d11-delivery-day-conditions.test.mjs tests/d11-supply-day-resources.test.mjs tests/d11-engineering-audit.test.mjs tests/d11-public-articles.test.mjs tests/d11-public-instructions.test.mjs tests/d11-publication-hygiene.test.mjs tests/d11-compact-shared-assets.test.mjs tests/d11-guide-input-fixtures.test.mjs tests/d11-guide-input-fixtures-19-21.test.mjs tests/d11-guide-input-fixtures-22-23.test.mjs tests/d11-guide-input-fixtures-24-25.test.mjs tests/d11-guide-input-fixtures-26-27.test.mjs tests/d11-guide-input-fixtures-28.test.mjs tests/d11-guide-input-fixtures-29-30.test.mjs tests/d11-guide-input-fixtures-31-32.test.mjs tests/d11-deferred-error-route.test.mjs tests/d11-glossary-loading.test.mjs tests/d11-glossary-calculations.test.mjs tests/d11-portfolio-editorial.test.mjs tests/d11-case007-contract.test.mjs tests/d11-execution-port.test.mjs tests/d11-dependency-audit.test.mjs tests/d11-static-loopback-policy.test.mjs tests/d11-t3-exchange-route.test.mjs > "$RUNNER_TEMP/ux-tests.txt" 2>&1
           status=$?
           grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$RUNNER_TEMP/ux-tests.txt" || true
           exit "$status"
@@ -174,24 +174,7 @@ jobs:
     timeout-minutes: 80
     env:
       PUPPETEER_SKIP_DOWNLOAD: '1'
-      D11_CAPTURE_SITE_SHA: 'd301120886bfdfbf285ab24c53463a78aebfcf20'
-      D11_CAPTURE_DESTINATION: 'work/2026-12-07-d11-guides-capture-28-30-d3011208'
     steps:
-      - name: Verify private capture destination and exact lease
-        env:
-          GH_TOKEN: ${{ secrets.DOMEN }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! gh api repos/Faust-S/advice-logistics.ru --jq '.private == true' 2>/dev/null | grep -qx true; then
-            echo D11_PRIVATE_DESTINATION=UNAVAILABLE
-            exit 1
-          fi
-          if ! gh api repos/Faust-S/advice-logistics.ru/git/ref/heads/work/2026-12-07-d11-guides-capture-28-30-d3011208 --jq .object.sha 2>/dev/null | grep -qx d301120886bfdfbf285ab24c53463a78aebfcf20; then
-            echo D11_PRIVATE_DESTINATION_LEASE=FAIL
-            exit 1
-          fi
-          echo D11_PRIVATE_DESTINATION=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
@@ -217,36 +200,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: d301120886bfdfbf285ab24c53463a78aebfcf20
+          ref: 4bab5ac87071db4db1f9ab02c250f7bba543a17d
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
-      - name: Probe private API write and prepare encrypted recovery
-        working-directory: site
-        env:
-          GH_TOKEN: ${{ secrets.DOMEN }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD:handoff/d11-guide-capture-28-30.py)" = "3e5871f945f6c4eda59cf5832525ac6fe2a9aeb1"
-          test "$(git rev-parse HEAD:handoff/d11-guide-private-delivery-28-30.py)" = "0dd31126ecec8abeeff5329f5ac63018e956755e"
-          python -c 'from pathlib import Path; [compile(Path(p).read_bytes(),p,"exec") for p in ["handoff/d11-guide-capture-28-30.py","handoff/d11-guide-private-delivery-28-30.py"]]'
-          cat > "$RUNNER_TEMP/d11-guide-recovery-public.pem" <<'PEM'
-          -----BEGIN PUBLIC KEY-----
-          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEArfewuQcqKmFnng+0Sifp
-          r+bBOUKHV7nMT+Srd+Ww0ALEkLMp8ByqGx87Xs4BRxkIgpJHgfqLnl+wukvYAp3u
-          dmUvVLc4vYmhwcg7b/jB9hALJuvtpbs9a2mcs/eLDew6OYDzaypKFozf/FgEuexc
-          XjkzXrXJP8Gopa7/S+u9SStZHuWuosF4Zb7tgVevE7TUUMUii2AP8OBWywnXcl1q
-          eYLRLUQ8Q0l8Bj9b3p0iCpZ+rDpAm7lzigT/dII8IQehh9tbb+oLG6hVZwdsXpTz
-          7ezM1QJcghRCh8HD4DEply/0kKLccfgOHgn7KQ2wD7Y1oNsuojNdAIzGg562OKMR
-          b2qTydQoDO0eP8AkAxV24RbiWg2Rlu+a4fMfujJvM93wgSuA4xQSfEJuX6E6n2iD
-          8CpjTFyvtaS27qwA59lWYDH2thrSFeJZxgVLWMH24DrMegU+yGvHfGeJdk1ZFVD+
-          72JEO3Qbf3YJeB2UMXhfcV+2SToNzNznFaMzgnk33d+zAgMBAAE=
-          -----END PUBLIC KEY-----
-          PEM
-          openssl pkey -pubin -in "$RUNNER_TEMP/d11-guide-recovery-public.pem" -noout
-          python handoff/d11-guide-private-delivery-28-30.py preflight > "$RUNNER_TEMP/d11-guide-preflight.log" 2>&1 || { echo D11_PRIVATE_PREFLIGHT=FAIL; exit 1; }
-          grep -E '^D11_PRIVATE_WRITE_PREFLIGHT=(PASS|RECOVERY_REQUIRED [A-Z0-9_]+)$' "$RUNNER_TEMP/d11-guide-preflight.log"
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/T3
@@ -264,7 +221,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = "d301120886bfdfbf285ab24c53463a78aebfcf20"
+          test "$(git rev-parse HEAD)" = "4bab5ac87071db4db1f9ab02c250f7bba543a17d"
           test "$(git -C ../assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           export IWXA_D11_T3_PLATFORM_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip"
           export IWXA_D11_T3_PREPARED_HOST="$RUNNER_TEMP/d11-t3-prepared-host"
@@ -358,7 +315,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD:handoff/d11-guide-capture-28-30.py)" = "3e5871f945f6c4eda59cf5832525ac6fe2a9aeb1"
+          test "$(git rev-parse HEAD:handoff/d11-guide-capture-30.py)" = "1e2a04bd063c26aedf919b867ade5d25bc66c272"
           export MOZ_HEADLESS=1
           command -v firefox >/dev/null || { echo D11_GUIDE_FIREFOX_UNAVAILABLE; exit 1; }
           node --input-type=module -e 'import {openD11LocalCandidatePreview} from "./scripts/d11-local-ci-preview.mjs";import {writeFileSync} from "node:fs";const preview=await openD11LocalCandidatePreview();writeFileSync(process.env.RUNNER_TEMP+"/d11-guide-origin",preview.origin);' > "$RUNNER_TEMP/d11-guide-server.log" 2>&1 &
@@ -367,7 +324,7 @@ jobs:
           for i in $(seq 1 45); do if test -s "$RUNNER_TEMP/d11-guide-origin"; then break; fi; sleep 1; done
           test -s "$RUNNER_TEMP/d11-guide-origin" || { echo D11_GUIDE_PREVIEW_UNAVAILABLE; exit 1; }
           status=0
-          python handoff/d11-guide-capture-28-30.py > "$RUNNER_TEMP/d11-guide-output.log" 2>&1 || status=$?
+          python handoff/d11-guide-capture-30.py > "$RUNNER_TEMP/d11-guide-output.log" 2>&1 || status=$?
           sed -nE 's/^(D11_GUIDE_JOURNEY=[0-9]{2} PASS).*$/\1/p' "$RUNNER_TEMP/d11-guide-output.log"
           grep -E '^D11_GUIDE_GROUP_(FAIL|LAST)=[0-9]{2} [A-Za-z0-9_-]{1,115}$' "$RUNNER_TEMP/d11-guide-output.log" || true
           if [ "$status" -ne 0 ]; then
@@ -375,22 +332,10 @@ jobs:
             exit "$status"
           fi
           grep -E '^D11_GUIDE_CAPTURE=PASS [0-9]+ images; guides [0-9,]+$' "$RUNNER_TEMP/d11-guide-output.log"
-      - name: Deliver validated private images or authenticated ciphertext
-        working-directory: site
-        env:
-          GH_TOKEN: ${{ secrets.DOMEN }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD:handoff/d11-guide-private-delivery-28-30.py)" = "0dd31126ecec8abeeff5329f5ac63018e956755e"
-          status=0
-          python handoff/d11-guide-private-delivery-28-30.py deliver > "$RUNNER_TEMP/d11-guide-delivery.log" 2>&1 || status=$?
-          grep -E '^D11_(GUIDE_DELIVERY_VALIDATION=PASS [0-9]+|PRIVATE_DIRECT_WRITE=UNAVAILABLE [A-Z0-9_]+|PRIVATE_DELIVERY=(PASS [a-f0-9]{40}|ENCRYPTED_RECOVERY [0-9]+)|GUIDE_BATCH=(COMPLETE|PARTIAL)|GUIDE_RECOVERY_(WRAPPED=[A-Za-z0-9+/=]+|MAC=[a-f0-9]{64}|PAYLOAD_SHA256=[a-f0-9]{64}|CIPHER=[0-9]+:[A-Za-z0-9+/=]+|CHUNKS=[0-9]+))$' "$RUNNER_TEMP/d11-guide-delivery.log" || true
-          if [ "$status" -ne 0 ]; then echo D11_PRIVATE_DELIVERY=FAIL; exit "$status"; fi
       - name: Remove private inputs and diagnostics
         if: always()
         shell: bash
         run: |
           rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t3" "$RUNNER_TEMP"/d11-* "$RUNNER_TEMP/platform-inputs.zip"
-      # Private captures are delivered only to the exact private repository or authenticated encrypted recovery.
+      # Temporary private verification outputs are removed. No image delivery or publishing.
 
