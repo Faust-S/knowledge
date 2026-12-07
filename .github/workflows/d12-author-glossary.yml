@@ -1,0 +1,124 @@
+name: D12 author glossary targeted qualification
+on:
+  push:
+    branches: ['ci/once/d12-author-glossary/*']
+    paths: ['.github/ci-requests/d12-author-glossary.json']
+permissions:
+  contents: read
+concurrency:
+  group: d12-author-glossary
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      LOVABLE_BUILD_TARGET: static
+      NITRO_PRESET: node-server
+      SERVER_PRESET: node-server
+      NODE_OPTIONS: --max-old-space-size=4096
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    defaults:
+      run:
+        shell: bash
+        working-directory: site
+    steps:
+      - name: Checkout isolated request
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: request
+      - name: Verify exact one-time request
+        working-directory: request
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          def require(ok):
+              if not ok:
+                  raise SystemExit("CI_REQUEST=FAIL")
+          event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          require(not any(event.get(k) for k in ("created","deleted","forced")))
+          sha=os.environ["GITHUB_SHA"]
+          require(git("rev-parse","HEAD")==sha and event.get("after")==sha)
+          parents=git("rev-list","--parents","-n","1","HEAD").split()
+          require(len(parents)==2)
+          prepared=parents[1]
+          require(event.get("before")==prepared)
+          require(os.environ["GITHUB_REF"]=="refs/heads/ci/once/d12-author-glossary/"+prepared)
+          path=".github/ci-requests/d12-author-glossary.json"
+          require(git("diff-tree","--no-commit-id","--name-status","-r","--no-renames","HEAD")=="A\t"+path)
+          r=json.loads(Path(path).read_text())
+          require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"})
+          require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-author-glossary")
+          require(r["prepared_sha"]==prepared)
+          require(r["inputs"]=={"site_sha":"efb9063c654d9b91e3dfb343f8b30cf17e71cae8","profile":"author-glossary"})
+          require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300)
+          print("CI_REQUEST=PASS")
+          PY
+      - name: Checkout exact private site
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: efb9063c654d9b91e3dfb343f8b30cf17e71cae8
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Verify identity and install
+        run: |
+          test "$(git rev-parse HEAD)" = 'efb9063c654d9b91e3dfb343f8b30cf17e71cae8'
+          test -z "$(git status --porcelain)"
+          bun install --frozen-lockfile > "$RUNNER_TEMP/glossary-install.log" 2>&1 || { echo INSTALL=FAIL; exit 1; }
+          echo INSTALL=PASS
+      - name: Verify glossary, original navigation and indexing
+        run: |
+          status=0
+          for task in check:site-navigation check:llms check:seo:title; do
+            if npm run "$task" > "$RUNNER_TEMP/glossary-native.log" 2>&1; then echo "NATIVE=$task:PASS"; else echo "NATIVE=$task:FAIL"; status=1; fi
+            grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/glossary-native.log" || true
+          done
+          if node --import tsx --test scripts/check-author-glossary.test.ts > "$RUNNER_TEMP/glossary-tests.log" 2>&1; then echo GLOSSARY_UNIT=PASS; else echo GLOSSARY_UNIT=FAIL; status=1; fi
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/glossary-tests.log" || true
+          test "$status" = 0
+      - name: Route generation and production compilation
+        run: |
+          node scripts/sync-akis-scientific-basis.mjs --check > "$RUNNER_TEMP/glossary-basis.log" 2>&1 || { echo SCIENTIFIC_BASIS=FAIL; exit 1; }
+          node scripts/sync-route-tree.mjs > "$RUNNER_TEMP/glossary-routes.log" 2>&1 || { echo ROUTE_TREE=FAIL; exit 1; }
+          echo ROUTE_TREE=PASS
+          npx tsx scripts/generate-sitemap.ts > "$RUNNER_TEMP/glossary-sitemap.log" 2>&1 || { echo SITEMAP=FAIL; exit 1; }
+          echo SITEMAP=PASS
+          npx tsc --noEmit --pretty false > "$RUNNER_TEMP/glossary-types.log" 2>&1 || {
+            echo TYPECHECK=FAIL
+            grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/glossary-types.log" | sort | uniq -c || true
+            grep -E '^src/(data/author-glossary|components/site/(author-glossary|glossary-reading|knowledge-navigation|site-layout|science-publications-catalogue)|routes/science.publications)' "$RUNNER_TEMP/glossary-types.log" | sed -E 's/: error TS([0-9]+):.*/: TS\1/' || true
+            exit 1
+          }
+          echo TYPECHECK=PASS
+          npx vite build > "$RUNNER_TEMP/glossary-build.log" 2>&1 || { echo BUILD=FAIL; exit 1; }
+          echo BUILD=PASS
+      - name: Qualify new glossary routes and source links
+        run: |
+          status=0
+          node --import tsx scripts/check-author-glossary-ssr.ts > "$RUNNER_TEMP/glossary-ssr.log" 2>&1 || status=1
+          grep -E '^GLOSSARY_(SSR_PASS|SSR_FAIL)=[0-9]+$|^GLOSSARY_FAIL=[A-Za-z0-9:_-]+$' "$RUNNER_TEMP/glossary-ssr.log" || true
+          test "$status" = 0
+          echo SSR=PASS
+      - name: Record scope and remove private files
+        if: always()
+        working-directory: ${{ github.workspace }}
+        run: |
+          echo INDEPENDENT_VISUAL=NOT_RUN
+          echo FULL_SITE_PRERENDER=NOT_RUN
+          rm -rf -- "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/request"
+          find "$RUNNER_TEMP" -maxdepth 1 -type f -name 'glossary-*.log' -delete
+          echo PRIVATE_SOURCE_CLEANUP=PASS
