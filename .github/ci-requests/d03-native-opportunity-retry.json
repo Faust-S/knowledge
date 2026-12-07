@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_RETRY/1",
+  "workflow": "d03-native-opportunity-retry",
+  "prepared_sha": "9a645c4913477f17e81dbd68dc45eca32766de7c",
+  "profile": "internal-diag32-opportunity",
+  "revisions": {
+    "subject": "3831cd7de4b7904659327be9573af4f3ec7c2c09",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  }
+}

@@ -1,15 +1,15 @@
 # One-shot public qualification harness; no private source or plaintext report.
-name: D03 native professional scheduling
+name: D03 native opportunity qualification retry
 on:
   push:
     branches:
-      - 'ci/once/d03-native-professional-scheduling/**'
+      - 'ci/once/d03-native-opportunity-retry/2026-12-07'
     paths:
-      - '.github/ci-requests/d03-native-professional-scheduling.json'
+      - '.github/workflows/d03-native-professional-scheduling.yml'
 permissions:
   contents: read
 concurrency:
-  group: d03-native-professional-scheduling
+  group: d03-native-professional-opportunity-retry
   cancel-in-progress: false
 jobs:
   native:
@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: 44b925b90f6c881f8b7a5d4f6e48a882b5896ab4
-      SUBJECT_TREE: 1215b7354bb6343dc0a575c3778ea23fd4206486
+      SUBJECT_PIN: 3831cd7de4b7904659327be9573af4f3ec7c2c09
+      SUBJECT_TREE: 70bb84a7eb47aa2e8fd92ff5d3614c43aba13f6c
       RESEARCH_PIN: 2ad3d7417e732d01c4118f0c301a2f0130731456
       RESEARCH_TREE: 72d23e1f08876ef17afb36f51e1f3e395e04c4eb
     steps:
@@ -27,9 +27,37 @@ jobs:
           path: ci-harness
           fetch-depth: 2
           persist-credentials: false
-      - name: Admit immutable single request
+      - name: Admit immutable retry request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-scheduling --profile internal-diag32-scheduling --revision subject=44b925b90f6c881f8b7a5d4f6e48a882b5896ab4 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456
+        shell: bash
+        env:
+          EXPECTED_PARENT: '9a645c4913477f17e81dbd68dc45eca32766de7c'
+          EXPECTED_REF: 'refs/heads/ci/once/d03-native-opportunity-retry/2026-12-07'
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          def require(value):
+              if not value: raise SystemExit('IWXA_CI_REQUEST=REJECTED')
+          def git(*args):
+              return subprocess.check_output(['git',*args],text=True).strip()
+          event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          parent=os.environ['EXPECTED_PARENT']
+          head=os.environ['GITHUB_SHA']
+          require(os.environ['GITHUB_REPOSITORY']=='Faust-S/knowledge' and os.environ['GITHUB_EVENT_NAME']=='push')
+          require(event['repository']['full_name']=='Faust-S/knowledge' and event['repository']['private'] is False)
+          require(all(event.get(k) is False for k in ('created','deleted','forced')))
+          require(os.environ['GITHUB_REF']==event['ref']==os.environ['EXPECTED_REF'])
+          require(event['before']==parent and event['after']==head and git('rev-parse','HEAD')==head)
+          require(git('rev-list','--parents','-n','1','HEAD').split()==[head,parent])
+          require(set(git('diff','--no-renames','--name-status',parent,head).splitlines())=={
+              'M\t.github/workflows/d03-native-professional-scheduling.yml','A\t.github/ci-requests/d03-native-opportunity-retry.json'})
+          request=json.loads(Path('.github/ci-requests/d03-native-opportunity-retry.json').read_text())
+          require(request=={'schema':'IWXA_CI_RETRY/1','workflow':'d03-native-opportunity-retry','prepared_sha':parent,
+              'profile':'internal-diag32-opportunity','revisions':{'subject':'3831cd7de4b7904659327be9573af4f3ec7c2c09','research':'2ad3d7417e732d01c4118f0c301a2f0130731456'}})
+          print('IWXA_CI_REQUEST=RETRY_ONCE')
+          PY
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +76,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 44b925b90f6c881f8b7a5d4f6e48a882b5896ab4
+          ref: 3831cd7de4b7904659327be9573af4f3ec7c2c09
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -99,7 +127,7 @@ jobs:
           umask 077
           rc=0
           python private-subject/PROGRAM/2026-11-21/OS_SERVICES/verify-w5-akis-native-research.py >"$IWXA_NATIVE_REPORT_DIR/ORCHESTRATOR.log" 2>&1 || rc=$?
-          node ci-harness/tools/ci/d03-native-scheduling-summary.mjs "$IWXA_NATIVE_REPORT_DIR/summary.json"
+          node ci-harness/tools/ci/d03-native-opportunity-summary.mjs "$IWXA_NATIVE_REPORT_DIR/summary.json"
           if [[ "$rc" != 0 ]]; then echo NATIVE_QUALIFICATION=FAIL; exit 1; fi
           echo NATIVE_QUALIFICATION=PASS
       - name: Seal bounded private diagnostics
