@@ -1,10 +1,10 @@
-name: D07 offline cabinet navigation and cold restart
+name: D07 normal offline reload and cold persisted order
 on:
   push:
     branches:
-      - 'ci/once/d07-offline-cabinet-navigation/c4eb96535a8a7f596446069f0081f89f8202557b'
+      - 'ci/once/d07-offline-normal-reload/26e425e4a5a7ee5d7d37158fe567eab1cd58d832'
     paths:
-      - '.github/ci-requests/d07-offline-cabinet-navigation-c4eb9653.json'
+      - '.github/ci-requests/d07-offline-normal-reload-26e425e4.json'
 permissions:
   contents: read
   actions: read
@@ -33,12 +33,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-offline-cabinet-navigation-c4eb9653.json')"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d07-offline-normal-reload-26e425e4.json')"
           python3 - <<'PY'
           import json
-          with open('.github/ci-requests/d07-offline-cabinet-navigation-c4eb9653.json', encoding='utf-8') as f:
+          with open('.github/ci-requests/d07-offline-normal-reload-26e425e4.json', encoding='utf-8') as f:
               value = json.load(f)
-          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 final guide permission clarification; isolate offline cabinet navigation: real snapshot bytes, native header link, direct fragment entry, saved order read write and cold restart","site":"c4eb96535a8a7f596446069f0081f89f8202557b","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"1f92499e7240eb5187113bf692fb3f8ba7a7ac04","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"focused-practical-qualification","publish":false,"capture":"none; private native browser checks and safe counters only"}')
+          assert value == json.loads('{"schema":"IWXA_CI_ONCE_REQUEST/1","purpose":"D07 exact guide hard-refresh clarification; native header entry; real offline edit save, ordinary reload with new document and active original worker, independent new tab and cold Firefox process restart; no forced WebDriver refresh","site":"26e425e4a5a7ee5d7d37158fe567eab1cd58d832","domain":"c699c95a82fef55deb01ca42513777e27f907567","siteTree":"61d08ed83f60a206b9dda9138a59d52cdd8dc22c","domainTree":"78ae628460ecd5edb02ca0a3b044fae1c5a7a0af","scope":"focused-practical-qualification","publish":false,"capture":"none; private native browser checks and safe counters only"}')
           print('D07_EXPLICIT_REQUEST=PASS')
           PY
       - name: Check the existing private read grant
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: c4eb96535a8a7f596446069f0081f89f8202557b
+          ref: 26e425e4a5a7ee5d7d37158fe567eab1cd58d832
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -67,8 +67,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = 'c4eb96535a8a7f596446069f0081f89f8202557b'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '1f92499e7240eb5187113bf692fb3f8ba7a7ac04'
+          test "$(git -C private/site rev-parse HEAD)" = '26e425e4a5a7ee5d7d37158fe567eab1cd58d832'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '61d08ed83f60a206b9dda9138a59d52cdd8dc22c'
           test "$(git -C private/domain rev-parse HEAD)" = 'c699c95a82fef55deb01ca42513777e27f907567'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = '78ae628460ecd5edb02ca0a3b044fae1c5a7a0af'
           python3 - <<'PY'
@@ -287,7 +287,10 @@ jobs:
           assert.ok(permissionGuide.querySelector('article').textContent.includes('разрешение на постоянное хранение данных сайта'),'D07_GUIDE_STORAGE_PERMISSION');
           assert.ok(permissionGuide.querySelector('article').textContent.includes('до ответа загрузка может не начаться'),'D07_GUIDE_STORAGE_WAIT');
           assert.ok(permissionGuide.querySelector('article').textContent.includes('удалить локальные данные при нехватке места'),'D07_GUIDE_STORAGE_RISK');
+          assert.ok(permissionGuide.querySelector('article').textContent.includes('обычную перезагрузку или повторное открытие сайта'),'D07_GUIDE_NORMAL_RELOAD');
+          assert.ok(permissionGuide.querySelector('article').textContent.includes('принудительную перезагрузку с обходом кеша'),'D07_GUIDE_FORCED_RELOAD');
           console.log('D07_INSTRUCTIONS_PERMISSION=PASS');
+          console.log('D07_INSTRUCTIONS_RELOAD_GUIDANCE=PASS');
           const routes=[index,...specs.map(x=>x.path)],chrome=['/',...routes,'/workspace/','/workspace/exchange/','/workspace/lifecycle/'];
           for(const p of chrome){
             const page=read(p);
@@ -309,7 +312,7 @@ jobs:
           console.log('D07_INSTRUCTIONS_OFFLINE_ROUTES='+routes.length+'/'+routes.length);
           JS
           grep -E '^D07_INSTRUCTIONS_[A-Z_]+=(PASS|[0-9]+(/[0-9]+)?)$' "$RUNNER_TEMP/d07-instructions-html.log"
-      - name: Diagnose offline cabinet navigation and qualify cold saved order readback
+      - name: Qualify offline saved order after normal reload and cold Firefox restart
         id: practical
         timeout-minutes: 45
         if: ${{ always() && steps.t3build.outcome == 'success' && steps.httpaudit.outcome == 'success' && steps.instructionshtml.outcome == 'success' && steps.guide_delta.outcome == 'success' }}
@@ -518,8 +521,12 @@ jobs:
               failures.append(phase)
               print("D07_PRACTICAL_FAILED_PHASE="+phase)
               print("D07_PRACTICAL_FAILURE_TYPE="+type(exc).__name__)
-              print("D07_PRACTICAL_FAILURE_LINE="+str(exc.__traceback__.tb_lineno if exc.__traceback__ else 0))
-              if isinstance(exc,urllib.error.HTTPError): print("D07_PRACTICAL_HTTP_STATUS="+str(exc.code),flush=True)
+              trace=exc.__traceback__
+              while trace and trace.tb_next: trace=trace.tb_next
+              print("D07_PRACTICAL_FAILURE_LINE="+str(trace.tb_lineno if trace else 0))
+              if isinstance(exc,urllib.error.HTTPError):
+                  print("D07_PRACTICAL_HTTP_STATUS="+str(exc.code),flush=True)
+                  report_navigation_error(exc)
               if phase.startswith("assistant-") or phase.startswith("cabinet-assistant-"):
                   try:
                       observation=script("const r=document.getElementById('iwxa-t3-assistant')?.shadowRoot;if(!r)return {mounted:false};const f=r.getElementById('form-choice'),g=r.getElementById('field-group'),a=r.getElementById('apply');return {mounted:true,drawer:!r.getElementById('drawer').hidden,formTools:!r.getElementById('form-tools').hidden,formCount:f.options.length,formSelected:!!f.value,groupCount:g.options.length,groupSelected:g.value!=='',applyVisible:!a.hidden,applyEnabled:!a.disabled,review:!r.getElementById('context-review').hidden};",[])
@@ -664,24 +671,56 @@ jobs:
               for route in ("/workspace/","/workspace/index.html","/workspace/workspace.config.json"):
                   cache_probe(route,manifest)
               assert server_gone()
-              phase="offline-cabinet-direct-routes"
-              direct_probe("/workspace/#/domain","DIRECT_HASH_ENTRY")
-              direct_probe("/workspace/","DIRECT_PLAIN_ENTRY")
+              print("D07_PRIOR_OFFLINE_DIRECT_NAVIGATION_RUN=47873212319",flush=True)
               phase="offline-cabinet-native-link"
               open_cabinet_from_header()
-              phase="offline-saved-order-readback"
+              phase="offline-existing-order"
               open_order(title)
               assert value(byid("d07-task-editor"))==task
+              previous_revision=revision()
+              assert previous_revision>0
+              print("D07_OFFLINE_EXISTING_ORDER_READ=PASS",flush=True)
+              phase="offline-edit-save"
               next_task=task+" Дополнительно проверить дверные ручки."
               enter_text(byid("d07-task-editor"),next_task)
               confirm_save()
+              saved_revision=revision()
+              assert saved_revision>previous_revision and server_gone()
+              print("D07_OFFLINE_ORDER_KERNEL_SAVE=PASS",flush=True)
               leave_order()
-              call("POST","/refresh",{})
+              phase="offline-normal-reload"
+              # The WebDriver Refresh endpoint invokes Firefox's
+              # LOAD_FLAGS_BYPASS_CACHE, i.e. a forced reload. Use
+              # the browser's ordinary Location.reload(), with no
+              # force flag, and prove that a new document was loaded.
+              before=script("return performance.timeOrigin;",[])
+              assert isinstance(before,(int,float)) and before>0
+              script("setTimeout(()=>location.reload(),150);return true;",[])
+              wait(lambda:script("return performance.timeOrigin!==arguments[0]&&document.readyState==='complete';",[before]),90)
+              timing=script("const n=performance.getEntriesByType('navigation')[0];return {fresh:performance.timeOrigin!==arguments[0],type:n?.type,controller:!!navigator.serviceWorker.controller,local:location.origin===arguments[1],workspace:location.pathname==='/workspace/'};",[before,origin])
+              assert timing=={"fresh":True,"type":"reload","controller":True,"local":True,"workspace":True}
+              wait_cabinet()
+              assert server_gone()
+              verify_offline_response("/workspace/",manifest)
+              print("D07_OFFLINE_ORDINARY_RELOAD_NEW_DOCUMENT=PASS",flush=True)
+              phase="offline-normal-reload-order"
+              open_order(title)
+              assert value(byid("d07-task-editor"))==next_task and revision()==saved_revision
+              print("D07_OFFLINE_ORDINARY_RELOAD_READBACK=PASS",flush=True)
+              leave_order()
+              phase="offline-fresh-tab-order"
+              previous=call("GET","/window")
+              tab=call("POST","/window/new",{"type":"tab"})["handle"]
+              call("POST","/window",{"handle":tab})
+              go("/workspace/#/domain")
               wait_cabinet()
               open_order(title)
-              assert value(byid("d07-task-editor"))==next_task
-              assert server_gone()
-              print("D07_OFFLINE_ORDER_READ_WRITE_REOPEN=PASS")
+              assert value(byid("d07-task-editor"))==next_task and revision()==saved_revision and server_gone()
+              print("D07_OFFLINE_FRESH_TAB_READBACK=PASS",flush=True)
+              print("D07_OFFLINE_ORDER_READ_WRITE_REOPEN=PASS",flush=True)
+              call("POST","/window",{"handle":previous})
+              call("DELETE","/window")
+              call("POST","/window",{"handle":tab})
               phase="offline-cold-stop-browser"
               leave_order()
               stop_browser()
@@ -706,17 +745,14 @@ jobs:
               phase="offline-cold-cabinet-cache"
               for route in ("/workspace/","/workspace/index.html","/workspace/workspace.config.json"):
                   cache_probe(route,manifest)
-              phase="offline-cold-direct-routes"
-              direct_probe("/workspace/#/domain","COLD_DIRECT_HASH_ENTRY")
-              direct_probe("/workspace/","COLD_DIRECT_PLAIN_ENTRY")
               phase="offline-cold-native-link"
               open_cabinet_from_header()
               phase="offline-cold-order-readback"
               open_order(title)
-              assert value(byid("d07-task-editor"))==next_task
+              assert value(byid("d07-task-editor"))==next_task and revision()==saved_revision
               assert server_gone()
-              print("D07_OFFLINE_COLD_BROWSER_RESTART_READBACK=PASS")
-              print("D07_OFFLINE_USER_JOURNEY=PASS")
+              print("D07_OFFLINE_COLD_BROWSER_RESTART_READBACK=PASS",flush=True)
+              print("D07_OFFLINE_USER_JOURNEY=PASS",flush=True)
           except Exception as exc:
               fail(exc)
           finally:
@@ -764,6 +800,7 @@ jobs:
           echo D07_PRIOR_FUNCTIONAL_BASE_REGRESSION_RUN=47788255605
           echo D07_PRIOR_FUNCTIONAL_BASE_REGRESSION_PASS=2334
           echo D07_PRIOR_CABINET_AND_STORAGE_RUN=47872076950
+          echo D07_PRIOR_OFFLINE_NAVIGATION_AND_SAVE_RUN=47873212319
           echo D07_GUIDE_DELTA_OUTCOME=${{ steps.guide_delta.outcome }}
           echo D07_HOST_OUTCOME=${{ steps.host.outcome }}
           echo D07_BUILD_OUTCOME=${{ steps.t3build.outcome }}
