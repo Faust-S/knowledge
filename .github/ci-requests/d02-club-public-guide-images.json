@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-public-guide-images",
+  "prepared_sha": "3e74790b79caaff35f9140eaf1d35789344f347d",
+  "profile": "reviewed-public-crops-04-13-47784956690",
+  "revisions": {
+    "public_capture": "29b864308ddb22f139cdf38a630e98aafd6ccd7d"
+  }
+}
