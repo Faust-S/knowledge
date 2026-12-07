@@ -1,0 +1,14 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "c926ce803fc2a09f7ff86ded36d8426cff791527",
+  "site": "c1acedc06c7432c7fd879daca9fbd70adbe45be0",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_NATIVE_CORRECTION_ARCHIVE_35_36",
+  "scriptBlob": "d645f42eb8a1b8dc446abd5e2d350343eae926ce",
+  "deliveryBlob": "54bc8fa550f52909819e4be89624e9ac4452707f",
+  "publicKeySha256": "9d6762fc6f9232b6b942ff2fdb28c7a90b1768ac9204dad90bde1bf84818a2c9",
+  "reason": "Verify exact original same-cutoff correction and archive continuation, 60 focused native Firefox crops, and existing 31 integrated guides. Authenticated ciphertext only. No deployment or plaintext publication."
+}
