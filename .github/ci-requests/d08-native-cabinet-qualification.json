@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-native-cabinet-qualification",
+  "prepared_sha": "38c6c3ab04b95d57c2416159f790b8dcfe45af9f",
+  "profile": "exact-guide-release-native-cabinet",
+  "revisions": {
+    "site": "14f6a06287d35912b841948e6684fc3a151020f0",
+    "core": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "kernel_support": "49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7"
+  }
+}
