@@ -1,0 +1,175 @@
+name: D12 thematic catalogue and standard qualification
+on:
+  push:
+    branches: ['ci/once/d12-topics-standard/*']
+    paths: ['.github/ci-requests/d12-topics-standard.json']
+permissions:
+  contents: read
+concurrency:
+  group: d12-topics-standard
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      LOVABLE_BUILD_TARGET: static
+      NITRO_PRESET: node-server
+      SERVER_PRESET: node-server
+      NODE_OPTIONS: --max-old-space-size=4096
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    defaults:
+      run:
+        shell: bash
+        working-directory: site
+    steps:
+      - name: Checkout isolated public request
+        if: github.event_name == 'push'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: request
+      - name: Verify one-time request before private checkout
+        if: github.event_name == 'push'
+        working-directory: request
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          def require(condition,label):
+              if not condition:
+                  raise SystemExit("CI_REQUEST_FAIL=" + label)
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          require(not any(event.get(k) for k in ("created","deleted","forced")),"fast-forward")
+          sha=os.environ["GITHUB_SHA"]
+          require(git("rev-parse","HEAD")==sha and event.get("after")==sha,"head")
+          parents=git("rev-list","--parents","-n","1","HEAD").split()
+          require(len(parents)==2,"one-parent")
+          prepared=parents[1]
+          require(event.get("before")==prepared,"event-parent")
+          require(os.environ["GITHUB_REF"]=="refs/heads/ci/once/d12-topics-standard/"+prepared,"isolated-branch")
+          path=".github/ci-requests/d12-topics-standard.json"
+          require(git("diff-tree","--no-commit-id","--name-status","-r","--no-renames","HEAD")=="A\t"+path,"only-request-added")
+          r=json.loads(Path(path).read_text())
+          require(set(r)=={"schema","workflow","prepared_sha","inputs","reason"},"schema")
+          require(r["schema"]=="IWXA_CI_ONCE/1" and r["workflow"]=="d12-topics-standard","workflow")
+          require(r["prepared_sha"]==prepared,"prepared-sha")
+          require(r["inputs"]=={"site_sha":"eb8583d61f1c63287c2c1450b1c5072b970f0f70","profile":"four-groups-15-topics-standard"},"pinned-inputs")
+          require(isinstance(r["reason"],str) and 0<len(r["reason"])<=300,"reason")
+          print("CI_REQUEST=PASS")
+          PY
+      - name: Checkout exact private site revision
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: eb8583d61f1c63287c2c1450b1c5072b970f0f70
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Exact source and dependency identity
+        run: |
+          test "$(git rev-parse HEAD)" = 'eb8583d61f1c63287c2c1450b1c5072b970f0f70'
+          test "$(git rev-parse 'HEAD^{tree}')" = 'de0d7056fa6beccd2675682aeb444e7f48d25dfa'
+          test -z "$(git status --porcelain)"
+          test -f scripts/check-technology-catalogue.test.ts
+          test -f scripts/check-topics-standard-ssr.ts
+          bun install --frozen-lockfile > "$RUNNER_TEMP/topics-install.log" 2>&1 || { echo 'INSTALL=FAIL'; exit 1; }
+          echo 'INSTALL=PASS'
+          echo 'SITE_IDENTITY=PASS'
+      - name: Native technology and navigation regression
+        run: |
+          status=0
+          for task in check:technologies check:site-navigation check:seo:title check:llms; do
+            log="$RUNNER_TEMP/topics-native.log"
+            if npm run "$task" > "$log" 2>&1; then
+              echo "NATIVE_TEST=$task:PASS"
+            else
+              echo "NATIVE_TEST=$task:FAIL"
+              awk '/^not ok [0-9]+ / {print "FAILED_TEST_ORDINAL=" $3}' "$log"
+              status=1
+            fi
+            grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$log" || true
+          done
+          if node --import tsx --test scripts/check-atlas-editorial.test.ts > "$RUNNER_TEMP/topics-atlas.log" 2>&1; then echo ATLAS_EDITORIAL=PASS; else echo ATLAS_EDITORIAL=FAIL; status=1; fi
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$RUNNER_TEMP/topics-atlas.log" || true
+          test "$status" = 0
+      - name: Generate route tree and compile production site once
+        run: |
+          node scripts/sync-akis-scientific-basis.mjs --check > "$RUNNER_TEMP/topics-basis.log" 2>&1 || { echo SCIENTIFIC_BASIS=FAIL; exit 1; }
+          node scripts/sync-route-tree.mjs > "$RUNNER_TEMP/topics-routes.log" 2>&1 || { echo ROUTE_TREE=FAIL; exit 1; }
+          echo ROUTE_TREE=PASS
+          npx tsx scripts/generate-sitemap.ts > "$RUNNER_TEMP/topics-sitemap.log" 2>&1 || { echo SITEMAP=FAIL; exit 1; }
+          echo SITEMAP=PASS
+          npx tsc --noEmit --pretty false > "$RUNNER_TEMP/topics-types.log" 2>&1 || {
+            echo TYPECHECK=FAIL
+            grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/topics-types.log" | sort | uniq -c || true
+            python3 - "$RUNNER_TEMP/topics-types.log" <<'PY'
+          import hashlib, pathlib, re, sys
+          for row in pathlib.Path(sys.argv[1]).read_text(errors="replace").splitlines():
+              match=re.match(r"^(.+)\((\d+),(\d+)\): error TS(\d+):",row)
+              if match:
+                  raw,line,col,code=match.groups()
+                  try: rel=pathlib.Path(raw).resolve().relative_to(pathlib.Path.cwd()).as_posix()
+                  except ValueError: rel="EXTERNAL"
+                  print("TYPE_POSITION="+hashlib.sha256(rel.encode()).hexdigest()[:16]+":"+line+":"+col+":TS"+code)
+          PY
+            exit 1
+          }
+          echo TYPECHECK=PASS
+          npx vite build > "$RUNNER_TEMP/topics-build.log" 2>&1 || { echo BUILD=FAIL; exit 1; }
+          echo BUILD=PASS
+      - name: Software source regression
+        run: |
+          if npm run check:software > "$RUNNER_TEMP/topics-software.log" 2>&1; then
+            echo SOFTWARE=PASS
+          else
+            echo SOFTWARE=FAIL
+            awk '/^not ok [0-9]+ / {print "FAILED_TEST_ORDINAL=" $3}' "$RUNNER_TEMP/topics-software.log"
+            exit 1
+          fi
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$|^\[software\] [0-9]+/[0-9]+ PASS$' "$RUNNER_TEMP/topics-software.log" || true
+      - name: Qualify production catalogue and all articles
+        run: |
+          status=0
+          npm run check:topics-standard:ssr > "$RUNNER_TEMP/topics-ssr.log" 2>&1 || status=1
+          grep -E '^TOPICS_STANDARD_(PASS|FAILED)=[0-9]+$' "$RUNNER_TEMP/topics-ssr.log" || true
+          if [ "$status" -ne 0 ]; then
+            echo TOPICS_SSR=FAIL
+            grep -E '^TOPICS_STANDARD_FAIL=[A-Za-z0-9:_-]+$' "$RUNNER_TEMP/topics-ssr.log" | head -60 || true
+            exit 1
+          fi
+          echo TOPICS_SSR=PASS
+      - name: Exercise controls in native Firefox when available
+        if: success()
+        run: |
+          if ! command -v firefox >/dev/null || ! command -v geckodriver >/dev/null; then
+            echo TOPICS_FIREFOX=NOT_RUN_MISSING_NATIVE_DRIVER
+            exit 0
+          fi
+          status=0
+          npm run check:topics-standard:firefox > "$RUNNER_TEMP/topics-firefox.log" 2>&1 || status=1
+          grep -E '^TOPICS_FIREFOX_ASSERTIONS=[0-9]+$|^TOPICS_FIREFOX=PASS$|^TOPICS_FIREFOX_FAIL=[A-Za-z0-9_:+.-]+$' "$RUNNER_TEMP/topics-firefox.log" || true
+          test "$status" = 0
+      - name: Report remaining acceptance boundary
+        if: always()
+        run: |
+          echo INDEPENDENT_VISUAL=NOT_RUN
+          echo FULL_SITE_PRERENDER=NOT_RUN
+          echo PRODUCT_ACCEPTED=false
+      - name: Remove private source and build outputs
+        if: always()
+        working-directory: ${{ github.workspace }}
+        run: |
+          rm -rf -- "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/request"
+          find "$RUNNER_TEMP" -maxdepth 1 -type f -name 'topics-*.log' -delete
+          echo PRIVATE_SOURCE_CLEANUP=PASS
