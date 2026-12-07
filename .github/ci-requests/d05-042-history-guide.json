@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-042-history-guide",
+  "prepared_sha": "58bf0d386f7f3331475acd4691972591b5835dd1",
+  "profile": "domain-0.4.2-history-guide",
+  "revisions": {
+    "site": "ba3ee10c067122fcf953c064188839a1289af3c7",
+    "subject": "a0d857e7cd312b9b8953722318cb1e50a8b3bade",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89"
+  }
+}
