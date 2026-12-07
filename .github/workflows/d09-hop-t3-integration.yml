@@ -29,7 +29,7 @@ jobs:
     env:
       GUIDE_GROUP: ${{ matrix.group.guides }}
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: da62037290f686a321a7ac250c7f038e085a1999
+      SITE_PIN: 9e071c6eb0c68f7a9224925a99cf941f9477dd4b
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -39,12 +39,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guides-cards-cold-files-export-2026-12-07 --revision site=da62037290f686a321a7ac250c7f038e085a1999 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guides-cards-cold-files-export-recheck-2026-12-07 --revision site=9e071c6eb0c68f7a9224925a99cf941f9477dd4b --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: da62037290f686a321a7ac250c7f038e085a1999
+          ref: 9e071c6eb0c68f7a9224925a99cf941f9477dd4b
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -54,7 +54,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 8572919e38bdbc02218836375ca012a12abe0ff1
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = cf4cbe019adaebb6895ca7f8c742377fada898c4
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -80,7 +80,7 @@ jobs:
           import base64,hashlib,json,os,re,sys,urllib.request
           from pathlib import Path
           try:
-              pin="aab9e71531de3b043aa75e97a0bb0013ecccaaec"
+              pin="a4019e6058d926e0350d52ff449b2dd4d826d13f"
               url="https://api.github.com/repos/Faust-S/hop.iwxa.ru/git/blobs/"+pin
               request=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["HOP_READ_TOKEN"],"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"})
               with urllib.request.urlopen(request,timeout=20) as response:
