@@ -1,0 +1,212 @@
+name: D08 0.4.3 original ArtBazy source and integrated Host qualification
+on:
+  push:
+    branches: ['ci/once/d08-artbazy-native-source-qualification/**']
+    paths: ['.github/ci-requests/d08-artbazy-native-source-qualification.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d08-native-cabinet-d824fd61-once
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CI: 'true'
+      PYTHONDONTWRITEBYTECODE: '1'
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify exact one-time request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-artbazy-native-source-qualification --profile d08-043-exact-readonly-d03-source --revision site=a8f179dc754a731e0f7bb94183929ae762202ee6 --revision domain=b8be11c6daa0c770fa6d2d201c207f108689cd46 --revision d03=4e094cfe40a9cc04ec24cab3b1af5af17efc8f09 --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision kernel_support=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7
+      - name: Checkout exact site
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops.ru
+          ref: 'a8f179dc754a731e0f7bb94183929ae762202ee6'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: site
+          fetch-depth: 3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Checkout exact canonical MarketOps model
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops
+          ref: 'b8be11c6daa0c770fa6d2d201c207f108689cd46'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: domain
+      - name: Checkout original ArtBazy declaration
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: '4e094cfe40a9cc04ec24cab3b1af5af17efc8f09'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: d03
+      - name: Verify exact read-only scope and canonical copies
+        working-directory: site
+        run: |
+          set -e
+          test "$(git rev-parse HEAD)" = 'a8f179dc754a731e0f7bb94183929ae762202ee6'
+          test "$(git rev-parse 'HEAD^{tree}')" = 'cbd82a0a66f2f3e93e077f1adfa4526c909aea3f'
+          test "$(git rev-parse HEAD^)" = 'd824fd618a3372c3f2689e7e0c268e370a14bc45'
+          test "$(git -C ../domain rev-parse HEAD)" = 'b8be11c6daa0c770fa6d2d201c207f108689cd46'
+          test "$(git -C ../d03 rev-parse HEAD)" = '4e094cfe40a9cc04ec24cab3b1af5af17efc8f09'
+          python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          path = "t2-site-module/t2-config/marketops-workspace-passport.json"
+          type_id = "ru.iwxa.artbazy.management-decision"
+          old = json.loads(subprocess.check_output(["git","show","HEAD^:"+path],text=True))
+          new = json.loads(Path(path).read_text(encoding="utf-8"))
+          original = json.loads(Path("../d03/runtime/t3-config/calculation-passport.json").read_text(encoding="utf-8"))["schemas"][type_id]
+          assert new["schemas"][type_id] == original == json.loads(Path("t2-site-module/t2-config/d03-management-decision-input.json").read_text(encoding="utf-8"))
+          old["schemas"][type_id] = original
+          old["input_object_types"].append(type_id)
+          old["permissions"]["objects"]["read"].append(type_id)
+          assert old == new
+          assert type_id not in new["output_object_types"] + new["permissions"]["objects"]["write"] + new["permissions"]["objects"]["delete"]
+          for ext in (".mjs",".d.mts"):
+              name = "artbazy-native-decision-source"+ext
+              assert Path("../domain/model",name).read_bytes() == Path("src/lib",name).read_bytes() == Path("t2-site-module/marketops/decision",name).read_bytes()
+          test = "artbazy-native-decision-source.test.mjs"
+          assert Path("../domain/tests",test).read_text(encoding="utf-8").replace("../model/","../src/lib/") == Path("tests",test).read_text(encoding="utf-8")
+          print("D08_D03_EXACT_READONLY_SCOPE=PASS")
+          print("D08_D03_CANONICAL_COPIES=PASS")
+          PY
+      - name: Install original locked site dependencies
+        working-directory: site
+        run: |
+          test "$(git rev-parse HEAD)" = 'a8f179dc754a731e0f7bb94183929ae762202ee6'
+          npm ci --no-audit --no-fund > "$RUNNER_TEMP/d08-install.log" 2>&1 || { echo D08_INSTALL=FAIL; exit 1; }
+          echo D08_INSTALL=PASS
+      - name: Typecheck, targeted tests and full adapter regression
+        working-directory: site
+        run: |
+          set -e
+          run_check() {
+            name="$1"; shift
+            rc=0
+            "$@" > "$RUNNER_TEMP/d08-$name.log" 2>&1 || rc=$?
+            grep -E '^# (tests|pass|fail|skipped|cancelled) [0-9]+$' "$RUNNER_TEMP/d08-$name.log" || true
+            if [ "$rc" -ne 0 ]; then
+              echo "D08_${name}=FAIL"
+              grep -oE 'D08_[A-Z0-9_]+|error TS[0-9]+' "$RUNNER_TEMP/d08-$name.log" | sort -u | head -30 || true
+              grep -E '^not ok [0-9]+' "$RUNNER_TEMP/d08-$name.log" | sed -E 's/^not ok ([0-9]+).*/FAILED_ORDINAL=\1/' | head -30 || true
+              grep -E '^[A-Za-z0-9_./-]+\([0-9]+,[0-9]+\): error TS[0-9]+' "$RUNNER_TEMP/d08-$name.log" | sed -E 's/(: error TS[0-9]+):.*/\1/' | head -25 || true
+              return "$rc"
+            fi
+            echo "D08_${name}=PASS"
+          }
+          run_check D03_TARGETED node --import tsx --test tests/artbazy-native-decision-source.test.mjs tests/business-project-passport.test.mjs tests/marketops-artbazy-continuation.test.mjs tests/learn-opening-source.test.mjs
+          run_check TYPES npm run check:types
+          if ! run_check ADAPTERS npm run test:d08:adapters; then
+            python "$GITHUB_WORKSPACE/ci-harness/tools/ci/d08-adapter-diagnostic.py" "$RUNNER_TEMP/d08-ADAPTERS.log" package.json
+            exit 1
+          fi
+          run_check HOSTING python -m unittest discover -s tests -p test_package_hosting.py
+          # Only the tracked generated route tree may be touched by the generator.
+          git restore --source=HEAD -- src/routeTree.gen.ts
+          test -z "$(git status --porcelain)" || { echo D08_SOURCE_AFTER_TESTS=DIRTY; exit 1; }
+          echo D08_SOURCE_AFTER_TESTS=CLEAN
+      - name: Checkout exact public T3 0.4.1 source
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 'd055952b2fb56371dcf36559187d2afb9b70db89'
+          persist-credentials: false
+          path: original
+      - name: Checkout pinned original assistant
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: 'c9d83058f0b84f150379038819f3db7c680ce537'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: assistant
+      - name: Checkout pinned Kernel support
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: '49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7'
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          path: t2
+      - name: Download original qualified platform input artifact
+        uses: actions/download-artifact@v4
+        with:
+          repository: Faust-S/knowledge
+          run-id: 47304096596
+          name: iwxa-t3-041-stable-release-ready
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/d08-platform
+      - name: Verify and prepare original inputs
+        working-directory: site
+        run: |
+          set -e
+          mapfile -t inputs < <(find "$RUNNER_TEMP/d08-platform" -name platform-inputs.zip -type f)
+          test "${#inputs[@]}" = 1
+          archive="${inputs[0]}"
+          echo "26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172  $archive" | sha256sum -c --status
+          cp "$archive" "$RUNNER_TEMP/d08-inputs.zip"
+          run_check() {
+            name="$1"; shift
+            rc=0
+            "$@" > "$RUNNER_TEMP/d08-$name.log" 2>&1 || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              echo "D08_${name}=FAIL"
+              grep -oE 'D08_[A-Z0-9_]+|T3_DOMAIN_OFFLINE_[A-Z0-9_]+|error TS[0-9]+' "$RUNNER_TEMP/d08-$name.log" | sort -u | head -30 || true
+              exit "$rc"
+            fi
+            echo "D08_${name}=PASS"
+          }
+          run_check INPUTS npm run check:t3:inputs -- "$RUNNER_TEMP/d08-inputs.zip"
+          run_check HOST npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original/packages/t3-core" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-inputs.zip" "$GITHUB_WORKSPACE/assistant"
+          run_check KERNEL npm run prepare:t3:kernel -- "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip"
+      - name: Build original integrated Host and verify exact source declaration
+        working-directory: site
+        run: |
+          set -e
+          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium)"
+          npm run build -- "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip" > "$RUNNER_TEMP/d08-build.log" 2>&1 || { echo D08_BUILD=FAIL; grep -oE 'D08_[A-Z0-9_]+|MARKETOPS_[A-Z0-9_]+|error TS[0-9]+' "$RUNNER_TEMP/d08-build.log" | sort -u | head -30 || true; exit 1; }
+          echo D08_BUILD=PASS
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          type_id = "ru.iwxa.artbazy.management-decision"
+          p = json.loads(Path("dist/_iwxa/services/ru.iwxa.marketops.workspace.json").read_text(encoding="utf-8"))
+          original = json.loads(Path("t2-site-module/t2-config/d03-management-decision-input.json").read_text(encoding="utf-8"))
+          assert p["schemas"][type_id] == original
+          assert type_id in p["input_object_types"] and type_id in p["permissions"]["objects"]["read"]
+          assert type_id not in p["output_object_types"] + p["permissions"]["objects"]["write"] + p["permissions"]["objects"]["delete"]
+          assert p["permissions"]["packages"]["import_scope"] == "writable_objects"
+          print("D08_D03_DIST_SCOPE=PASS")
+          PY
+          test -z "$(git status --porcelain)"
+          echo D08_D03_SOURCE_INTEGRATION=PASS
+      - name: Remove private inputs and outputs
+        if: always()
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/d03" "$GITHUB_WORKSPACE/original" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t2" "$RUNNER_TEMP/d08-platform" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP/d08-inputs.zip"
+          rm -f "$RUNNER_TEMP"/d08-*.log
+          for p in site domain d03 original assistant t2; do test ! -e "$GITHUB_WORKSPACE/$p"; done
+          echo D08_CLEANUP=PASS
