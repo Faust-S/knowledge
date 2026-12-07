@@ -12,7 +12,7 @@ jobs:
     env:
       SITE_PIN: efb9063c654d9b91e3dfb343f8b30cf17e71cae8
       SITE_TREE: e2470fb1488bc86a3ce99ed53abeb3d989095ede
-      CERT_SHA256: 531f5a2b7c7c103b7342629ae6521c55759ff320b486fac02924370fe7e9cc10
+      CERT_SHA256: 2d67d4ea67fe074c4a5f513a404d6dbaa35f51e099fe273f09dd90a977c7b649
       LOVABLE_BUILD_TARGET: static
       NITRO_PRESET: node-server
       SERVER_PRESET: node-server
