@@ -1,0 +1,14 @@
+{
+  "workflow": "d11-diagnostics",
+  "preparedSha": "a22f9e247b83272d580a37770ebe31f9e4cfced9",
+  "site": "0b4bb5b1fd22f9721bd730ab784af92fd1f9de5e",
+  "subject": "794ee872bf8d2b3a67ae41f67469876f35e0d711",
+  "platformSource": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "platformArtifactId": 15824762826,
+  "kernelArtifact": "iwxa-kernel-k036-security-20261204-qualified.1",
+  "profile": "D11_DOMAIN_0_4_2_25_GUIDES_RECHECK_RESOURCE_SIZE_CAPTURE_26_27",
+  "destination": "work/2026-12-07-d11-guides-capture-26-27-0b4bb5b1",
+  "scriptBlob": "bebe70db64955d3d42bcb8ef10a25c366529a248",
+  "deliveryBlob": "cfb1385f46b154ce632344aaf59e6d9c68ce1b04",
+  "reason": "Repeat qualification of 25 integrated guides and 391 actual images after verified resource-size correction; test and capture only independent document routes 26 and 27; no deployment."
+}
