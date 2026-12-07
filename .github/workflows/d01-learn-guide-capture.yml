@@ -1,4 +1,4 @@
-name: D01 Learn Lad model guide fragments
+name: D01 Learn guide capture and private review return
 on:
   push:
     branches:
@@ -15,8 +15,7 @@ jobs:
     timeout-minutes: 45
     env:
       D01_CAPTURE_REVISION: 3a20dec25806aa707cbe8c959a8efa9c8ccc0849
-      D01_CAPTURE_SUITE: lad
-      D01_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAqqLssku1OEVbYlZl3LPkVMrDZBnTBI1JHFh8ktZ3I28NU5PrsROmGKufk8YAvUelCIR1ScgJTTZKs5KEaijxA3QxWnYcBko9t6jV8DY1s3kSpwlo+qDNPUVS5tXkx7cNZFsu1WNUT7phkVTeRftzd2VfWchzYKiUMFV6kUGlf8KjEdy53GD4BXcoU89zmK8pR+QswghkwANLYje/JAOxLb0ly6vK+oKI5Gg7Ow3qFsPtgJRsG7jQD4ytf1kcVP0QRqpTXzPJCRveokMt4Dd6PDZFLNRSH9FyXVRylJd1hgMvLaT2lyMy4c5gy4/NJomuaKbkwPM3qq6tFfMgIlbeSMlb3+vKFbNqU+jkjxJvKcriP2MBqB7DdbitcJyKsh8VrmiteFgN8pZIniTy3253zbRswbCCtn/0KdcWOeFjj7oYvL1D1u9wdWos5zCNmwgJJya1q2SsKQVdwJFOFgQSl3tVLn7EJH7hMzGHi2lkz5eHHst29XbcBCRB/zMgEQMRAgMBAAE=
+      D01_CAPTURE_SUITE: materials-calculators
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
@@ -28,6 +27,17 @@ jobs:
       - name: Exact one-shot request
         working-directory: ci-harness
         run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d01-learn-guide-capture --profile learn-guide-firefox-042 --revision site=3a20dec25806aa707cbe8c959a8efa9c8ccc0849 --revision core=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+      - name: Verify permission for private review return without private CI
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          target=Faust-S/learn.iwxa.ru
+          test "$(gh api "repos/$target" --jq '.private and (.permissions.push == true)' 2>"$RUNNER_TEMP/d01-return-access.log")" = true || { echo D01_PRIVATE_RETURN_ACCESS=FAIL; exit 1; }
+          active="$(gh api --paginate "repos/$target/actions/workflows?per_page=100" --jq '.workflows[] | select(.state=="active") | .id' 2>>"$RUNNER_TEMP/d01-return-access.log")" || { echo D01_PRIVATE_ACTIONS_UNVERIFIED; exit 1; }
+          test -z "$active" || { echo D01_PRIVATE_ACTIVE_WORKFLOWS=BLOCKED; exit 1; }
+          echo D01_PRIVATE_RETURN_ACCESS=PASS
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/learn.iwxa.ru
@@ -151,78 +161,52 @@ jobs:
           node --test --test-reporter=tap scripts/guide-illustrations.test.mjs >"$RUNNER_TEMP/d01-import-test.log" 2>&1 || { echo D01_CAPTURE_IMPORT_TEST=FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d01-import-test.log"
           echo D01_CAPTURE_IMPORT=PASS
-      - name: Encrypt only verified cropped fragments for private return
+      - name: Return verified fragments to isolated private review branch
         if: steps.verify.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
         shell: bash
         run: |
           set -euo pipefail
           umask 077
+          target=Faust-S/learn.iwxa.ru
+          test "$(gh api "repos/$target" --jq '.private and (.permissions.push == true)' 2>"$RUNNER_TEMP/d01-return-access.log")" = true
+          active="$(gh api --paginate "repos/$target/actions/workflows?per_page=100" --jq '.workflows[] | select(.state=="active") | .id' 2>>"$RUNNER_TEMP/d01-return-access.log")"
+          test -z "$active"
+          export D01_PRIVATE_REVIEW="$RUNNER_TEMP/d01-private-review"
           python3 - <<'PY'
-          import hashlib,json,os,pathlib,re,zipfile
-          temp=pathlib.Path(os.environ["RUNNER_TEMP"])
-          root=temp/"d01-crops"
+          import hashlib,json,os,pathlib,re,shutil
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"d01-crops"
+          dest=pathlib.Path(os.environ["D01_PRIVATE_REVIEW"])
+          dest.mkdir(mode=0o700)
           records=json.loads((root/"manifest.json").read_text())
           assert 0<len(records)<=100
           seen=set()
-          with zipfile.ZipFile(temp/"d01-return.zip","w",zipfile.ZIP_DEFLATED) as z:
-              z.write(root/"manifest.json","manifest.json")
-              for r in records:
-                  assert r["sourceRevision"]==os.environ["D01_CAPTURE_REVISION"]
-                  assert r["captureMethod"]=="firefox-ci"
-                  assert re.fullmatch(r"\d{3}",r["guide"]) and re.fullmatch(r"\d{2}-[a-z0-9-]+\.webp",r["file"])
-                  rel=r["guide"]+"/"+r["file"]
-                  assert rel not in seen
-                  seen.add(rel)
-                  raw=(root/rel).read_bytes()
-                  assert raw[:4]==b"RIFF" and raw[8:12]==b"WEBP" and hashlib.sha256(raw).hexdigest()==r["sha256"]
-                  z.writestr(rel,raw)
+          for row in records:
+              assert row["sourceRevision"]==os.environ["D01_CAPTURE_REVISION"]
+              assert row["captureMethod"]=="firefox-ci"
+              assert re.fullmatch(r"\d{3}",row["guide"]) and re.fullmatch(r"\d{2}-[a-z0-9-]+\.webp",row["file"])
+              rel=row["guide"]+"/"+row["file"]
+              assert rel not in seen
+              seen.add(rel)
+              raw=(root/rel).read_bytes()
+              assert raw[:4]==b"RIFF" and raw[8:12]==b"WEBP" and hashlib.sha256(raw).hexdigest()==row["sha256"]
+              p=dest/rel; p.parent.mkdir(parents=True,exist_ok=True); p.write_bytes(raw)
+          shutil.copyfile(root/"manifest.json",dest/"manifest.json")
+          (dest/"return.json").write_text(json.dumps({"schema":"D01_PRIVATE_REVIEW/1","site":os.environ["D01_CAPTURE_REVISION"],"run":os.environ["GITHUB_RUN_ID"],"count":len(records)},indent=2)+"\n")
           PY
-          node --input-type=module <<'JS'
-          import {createHash,createPublicKey,randomBytes,publicEncrypt,constants,createCipheriv,createDecipheriv} from 'node:crypto';
-          import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
-          import {join} from 'node:path';
-          const hash=b=>createHash('sha256').update(b).digest('hex');
-          const root=process.env.RUNNER_TEMP,plain=readFileSync(join(root,'d01-return.zip'));
-          const spki=Buffer.from(process.env.D01_CAPTURE_RECIPIENT,'base64');
-          const key=randomBytes(32),nonce=randomBytes(12);
-          const wrapped=publicEncrypt({key:createPublicKey({key:spki,format:'der',type:'spki'}),padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key);
-          const header=Buffer.from(JSON.stringify({format:'IWXA-D01-GUIDE-FRAGMENTS/1',site:process.env.D01_CAPTURE_REVISION,run:process.env.GITHUB_RUN_ID,archiveBytes:plain.length,archiveSha256:hash(plain),recipientKeySha256:hash(spki),algorithm:'AES-256-GCM',keyWrap:'RSA-OAEP-SHA256',nonce:nonce.toString('base64'),wrappedKey:wrapped.toString('base64')})+'\n');
-          const cipher=createCipheriv('aes-256-gcm',key,nonce);cipher.setAAD(header);
-          const payload=Buffer.concat([cipher.update(plain),cipher.final()]),tag=cipher.getAuthTag();
-          const verify=createDecipheriv('aes-256-gcm',key,nonce);verify.setAAD(header);verify.setAuthTag(tag);
-          if(!Buffer.concat([verify.update(payload),verify.final()]).equals(plain))throw Error('D01_RETURN_ENCRYPTION_CHECK');
-          const out=join(root,'d01-return-encrypted');mkdirSync(out,{mode:0o700});
-          writeFileSync(join(out,'header.json'),header,{mode:0o600});
-          writeFileSync(join(out,'payload.bin'),payload,{mode:0o600});
-          writeFileSync(join(out,'tag.bin'),tag,{mode:0o600});
-          console.log('D01_ENCRYPTED_RETURN=PASS');
-          JS
-      - name: Retain encrypted fragments only
-        if: steps.verify.outcome == 'success'
-        uses: actions/upload-artifact@v4
-        with:
-          name: d01-learn-3a20dec-lad-guide-fragments-encrypted
-          path: ${{ runner.temp }}/d01-return-encrypted/
-          if-no-files-found: error
-          retention-days: 1
-      - name: Return only encrypted fragment bytes for private Git transfer
-        if: steps.verify.outcome == 'success'
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import base64,hashlib,json,os,pathlib
-          d=pathlib.Path(os.environ["RUNNER_TEMP"])/"d01-return-encrypted"
-          h=json.loads((d/"header.json").read_text())
-          assert h["site"]==os.environ["D01_CAPTURE_REVISION"] and h["run"]==os.environ["GITHUB_RUN_ID"]
-          for name in ["header.json","tag.bin","payload.bin"]:
-              data=(d/name).read_bytes()
-              print("D01_BRIDGE_HASH="+name+":"+hashlib.sha256(data).hexdigest())
-              chunks=[data[i:i+3072] for i in range(0,len(data),3072)]
-              for i,chunk in enumerate(chunks):
-                  print("D01_BRIDGE_CHUNK="+name+":"+str(i)+":"+base64.b64encode(chunk).decode("ascii"))
-              print("D01_BRIDGE_COUNT="+name+":"+str(len(chunks)))
-          PY
+          cd "$D01_PRIVATE_REVIEW"
+          git init -q
+          git config user.name "IWXA capture CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- manifest.json return.json [0-9][0-9][0-9]/
+          git commit -qm "[skip ci] D01 verified guide fragments awaiting visual acceptance"
+          ref="review/guide-capture-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          export GIT_TERMINAL_PROMPT=0
+          git -c credential.helper= -c 'credential.helper=!f() { if [ "$1" = get ]; then printf "username=x-access-token\npassword=%s\n" "$GH_TOKEN"; fi; }; f' push "https://github.com/$target.git" "HEAD:refs/heads/$ref" >"$RUNNER_TEMP/d01-return-push.log" 2>&1 || { echo D01_PRIVATE_RETURN=FAIL; exit 1; }
+          test "$(gh api "repos/$target/git/ref/heads/$ref" --jq .object.sha 2>>"$RUNNER_TEMP/d01-return-push.log")" = "$(git rev-parse HEAD)"
+          echo D01_PRIVATE_RETURN=PASS
+          echo "D01_PRIVATE_REVIEW_REF=$ref"
       - name: Clean private source and temporary outputs
         if: always()
         shell: bash
