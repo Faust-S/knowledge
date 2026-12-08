@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "cfc0a445abb234f0d44308938ded4956d65aefe7",
+  "profile": "hop-042-firefox-windows-linux-public-compute-preflight-2026-12-08",
+  "revisions": {
+    "platform": "4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e"
+  }
+}
