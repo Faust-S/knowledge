@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "fcda3ed4a1f963b64ebdf346e8494712fa94b36a",
+  "profile": "hop-042-firefox-ubuntu-mesa-model-witness-2026-12-08",
+  "revisions": {
+    "site": "849e90a70f7814a5fc123d9fdd2852908e6594bf",
+    "subject": "7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6",
+    "platform": "4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e",
+    "assistant": "c2c41e25c6c3b3b336a8ad934df2fbfc7d73595a"
+  }
+}
