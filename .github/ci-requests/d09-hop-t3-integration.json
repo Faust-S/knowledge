@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "c77cfd926bb0745c8cc88c06d8405b72ad8c42c8",
+  "profile": "hop-042-guide-41-title-focus-2026-12-08",
+  "revisions": {
+    "site": "2356260328459225cfb77feaee7c8e0d81185dd0",
+    "subject": "7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6",
+    "platform": "4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
