@@ -17,7 +17,7 @@ jobs:
     name: HOP pilot Firefox guides
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 7c056002dbb95a000bbeb4f1a20b3fd37c29507a
+      SITE_PIN: 60cf338816f8400d562d5ac8d06cbcdc02d041f9
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -27,12 +27,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-card-portable-recipient-2026-12-08 --revision site=7c056002dbb95a000bbeb4f1a20b3fd37c29507a
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-card-desktop-inspector-2026-12-08 --revision site=60cf338816f8400d562d5ac8d06cbcdc02d041f9
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 7c056002dbb95a000bbeb4f1a20b3fd37c29507a
+          ref: 60cf338816f8400d562d5ac8d06cbcdc02d041f9
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = '18321edac8ee66d6a15f3643028415ec94d7d2f5'
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 'a4e2ada1f7428f75a6b7a38d7f0cdc1b0b341835'
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
