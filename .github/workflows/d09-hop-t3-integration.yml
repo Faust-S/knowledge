@@ -30,7 +30,7 @@ jobs:
       T3_PIN: 4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: d62c0f49c89736a5ff3fceef14da19a3b6d46d82
+      SITE_PIN: 5ffb4706e257223858336b38014dcde25e57b2c8
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -40,12 +40,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-original-stable-t3-042-offline-guide-2026-12-08 --revision site=d62c0f49c89736a5ff3fceef14da19a3b6d46d82 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-stable-t3-042-reopened-preview-2026-12-08 --revision site=5ffb4706e257223858336b38014dcde25e57b2c8 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: d62c0f49c89736a5ff3fceef14da19a3b6d46d82
+          ref: 5ffb4706e257223858336b38014dcde25e57b2c8
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -75,7 +75,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 4433ec67a77b6e75414e812e5ec3b7d813c8fb76
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 36f0af1987ab1ed7931abb9853477e63a5903840
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
