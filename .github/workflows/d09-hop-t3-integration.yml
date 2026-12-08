@@ -20,7 +20,7 @@ jobs:
       matrix:
         group:
           - name: original-t3
-            guides: "assistant-setup assistant-task offline-work"
+            guides: "offline-work work-recovery assistant-setup assistant-task"
     name: guide (${{ matrix.group.name }})
     env:
       GUIDE_GROUP: ${{ matrix.group.guides }}
@@ -30,7 +30,7 @@ jobs:
       T3_PIN: d055952b2fb56371dcf36559187d2afb9b70db89
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: bd7fa0575ef15d2253621d8d19da55622adf4928
+      SITE_PIN: 96b8782464f1b28d6ee743d9b9d39b57adde11ab
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -40,12 +40,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-original-t3-guide-stable-artifact-2026-12-08 --revision site=bd7fa0575ef15d2253621d8d19da55622adf4928 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-original-t3-native-controls-recovery-2026-12-08 --revision site=96b8782464f1b28d6ee743d9b9d39b57adde11ab --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: bd7fa0575ef15d2253621d8d19da55622adf4928
+          ref: 96b8782464f1b28d6ee743d9b9d39b57adde11ab
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -75,7 +75,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 1630fd0745636f9663fb86ca7d3d57ccfd28fc9f
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 3087a2eb45d7f596598efc49814a3d918dae3997
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -192,8 +192,13 @@ jobs:
           for guide in $GUIDE_GROUP; do
             log="$RUNNER_TEMP/hop-guide-$guide.log"
             if timeout 25m "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-t3-guide-batch.py --guide "$guide" --source "$SITE_PIN" --output "$root/$guide" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" > "$log" 2>&1; then
-              test -f "$root/$guide/core-witness.json"
-              test ! -e "$root/$guide/manifest.json"
+              if test "$guide" = work-recovery; then
+                test -f "$root/$guide/manifest.json"
+                test ! -e "$root/$guide/core-witness.json"
+              else
+                test -f "$root/$guide/core-witness.json"
+                test ! -e "$root/$guide/manifest.json"
+              fi
               cp -a "$root/$guide" "$verified/$guide"
               echo "D09_T3_GUIDE_PROCESS=$guide:PASS"
             else
@@ -224,6 +229,7 @@ jobs:
               "assistant-setup":["launcher","services","settings","profile","install","agent-fields","storage"],
               "assistant-task":["prompt","skill","canvas-context","shortcut","result-choice","include-result","form","form-choice","prepared","verify","apply","stale"],
               "offline-work":["entry","panel","install","ready","offline-open","offline-edit","offline-save"],
+              "work-recovery":["dirty","unsaved","backup","validation","fixed","read-only","download","import-error","import-warning","restored","undo","stale","draft","offline-status","recheck"],
           }
           missing={
               "assistant-setup":["agent-status","answer","progress","ready","switch","unsupported"],
@@ -233,17 +239,24 @@ jobs:
           selected={}
           for slug,names in expected.items():
               directory=root/slug
-              path=directory/"core-witness.json"
+              full=slug=="work-recovery"
+              file_name="manifest.json" if full else "core-witness.json"
+              path=directory/file_name
               if not path.is_file(): continue
               assert not path.is_symlink() and path.stat().st_size<65536
               manifest=json.loads(path.read_text(encoding="utf-8"))
               assert isinstance(names,list) and len(names)==len(set(names)) and all(isinstance(n,str) for n in names)
               ids=set(names)
-              assert manifest["schema"]=="hop.instruction-core-witness/1" and manifest["sourceCommit"]==source and manifest["route"]==slug
-              assert manifest["routeVerified"] is False and manifest["coreVerified"] is True and manifest["missing"]==missing[slug] and len(manifest["paths"])>=4 and all(v is True for v in manifest["paths"].values())
+              assert manifest["schema"]==("hop.instruction-captures/1" if full else "hop.instruction-core-witness/1") and manifest["sourceCommit"]==source and manifest["route"]==slug
+              assert len(manifest["paths"])>=4 and all(v is True for v in manifest["paths"].values())
+              if full:
+                  assert manifest["routeVerified"] is True
+                  assert all(manifest["paths"][k] is True for k in ("recoveryDialogueDraftRestored","serverStoppedBeforeColdLaunch","recoveryOriginalColdFileReadable","recoveryOriginalOfflineStatusConfirmed"))
+              else:
+                  assert manifest["routeVerified"] is False and manifest["coreVerified"] is True and manifest["missing"]==missing[slug]
               assert manifest["originalHost"] is True and manifest["realModelVerified"] is False and manifest["agentVerified"] is False and manifest["updateVerified"] is False
-              assert set(manifest["images"])==ids and {p.name for p in directory.iterdir()}=={"core-witness.json"}|{i+".png" for i in ids}
-              files={"core-witness.json":path.read_bytes()}
+              assert set(manifest["images"])==ids and {p.name for p in directory.iterdir()}=={file_name}|{i+".png" for i in ids}
+              files={file_name:path.read_bytes()}
               for name in ids:
                   p=directory/(name+".png")
                   assert p.is_file() and not p.is_symlink() and p.stat().st_size<=524288
@@ -279,7 +292,7 @@ jobs:
                               sealed.write(line+"\n")
                               print(line,flush=True)
                               count+=1
-              print("D09_GUIDE_SEALED_CORE_ONLY="+",".join(selected))
+              print("D09_GUIDE_SEALED_WITNESSES="+",".join(selected))
               print("D09_GUIDE_AUTHENTICATED_FRAMES="+str(count))
           PY
           test -s "$dir/frames.jsonl" || { echo D09_GUIDE_SEAL=NOT_AVAILABLE; exit 0; }
