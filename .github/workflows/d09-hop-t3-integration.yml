@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-t3-offline-persistence-candidate-2026-12-08 --revision site=3eaedf06057648ae103d97b5feecba122e415b9f --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision candidate=3a4a4101f1e2b8e546d5cdbcf531003f4f99b698
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-t3-offline-persistence-firefox-retry-2026-12-08 --revision site=3eaedf06057648ae103d97b5feecba122e415b9f --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision candidate=3a4a4101f1e2b8e546d5cdbcf531003f4f99b698
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
@@ -236,6 +236,44 @@ jobs:
           console.log('D09_T3_CANDIDATE_SITE_MANIFEST='+checked.version);
           JS
           rm -f "$RUNNER_TEMP/original-t3-domain-mode.mjs"
+      - name: Stabilize the native Firefox click on the guide catalog
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object scripts/capture-guide-batch.py)" = 'ea0b1f5176a0cc30ccf3e2d8b785518a04cc17ba'
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("scripts/capture-guide-batch.py")
+          source=p.read_text(encoding="utf-8")
+          start=source.index('        self.phase="open-guide-page"\n')
+          end=source.index('        self.phase="open-guide-related-link"\n',start)
+          assert source[start:end].count("native_click(")==1
+          replacement="""        self.phase="open-guide-page"
+                  href="/guides/"+self.slug+"/"
+                  def current_hit(_):
+                      return self.d.execute_script(
+                          '''const catalog=document.querySelector('[data-testid="instruction-catalog"]');
+                             const link=catalog?.querySelector('a[href="'+arguments[0]+'"]');
+                             if(!link)return null;
+                             link.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+                             const r=link.getBoundingClientRect(),x=Math.floor(r.left+r.width/2),y=Math.floor(r.top+r.height/2);
+                             const hit=document.elementFromPoint(x,y);
+                             return hit&&(hit===link||link.contains(hit))?[x,y]:null;''',href)
+                  x,y=self.wait.until(current_hit)
+                  action=ActionBuilder(self.d)
+                  pointer=action.pointer_action
+                  pointer.move_to_location(x,y)
+                  pointer.pointer_down()
+                  pointer.pointer_up()
+                  action.perform()
+                  self.wait.until(lambda _:self.d.execute_script("return location.pathname") == href)
+          """
+          patched=source[:start]+replacement+source[end:]
+          assert patched[:start]==source[:start] and patched.endswith(source[end:])
+          compile(patched,str(p),"exec")
+          p.write_text(patched,encoding="utf-8")
+          PY
       - name: Exercise original assistant and cold offline guide routes in Firefox
         id: exercise
         working-directory: private-site
