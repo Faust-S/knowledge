@@ -30,7 +30,7 @@ jobs:
       T3_PIN: 4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 2356260328459225cfb77feaee7c8e0d81185dd0
+      SITE_PIN: 7a7037334b4b606a3bec4bf09798130e200ea392
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -40,12 +40,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guide-41-title-focus-2026-12-08 --revision site=2356260328459225cfb77feaee7c8e0d81185dd0 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guide-41-host-file-open-2026-12-08 --revision site=7a7037334b4b606a3bec4bf09798130e200ea392 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 2356260328459225cfb77feaee7c8e0d81185dd0
+          ref: 7a7037334b4b606a3bec4bf09798130e200ea392
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -75,7 +75,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = a5e23e7152612d2057cd7b5f6e18f2be5ee716dc
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 4c85b95f549a2b3c3dc87e2f6b7c5e3ba32fc8be
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -205,6 +205,10 @@ jobs:
               echo "D09_T3_GUIDE_PROCESS=$guide:PASS"
             else
               echo "D09_T3_GUIDE_PROCESS=$guide:FAIL"
+              if test "$guide" = workspace-library && test -f "$root/$guide/core-witness.json" && test ! -e "$root/$guide/manifest.json"; then
+                cp -a "$root/$guide" "$verified/$guide"
+                echo "D09_T3_GUIDE_PARTIAL=$guide:13"
+              fi
               fail=1
             fi
             grep -E '^D09_(T3_GUIDE_(CORE|CAPTURES|FAILURE|DIAGNOSTIC)|GUIDE_(DIAGNOSTIC|SAVE_ARCHIVE|REOPEN|BROWSER_TEARDOWN))=' "$log" || true
@@ -242,7 +246,7 @@ jobs:
           selected={}
           for slug,names in expected.items():
               directory=root/slug
-              full=slug in ("work-recovery","workspace-library")
+              full=slug=="work-recovery" or slug=="workspace-library" and (directory/"manifest.json").is_file()
               file_name="manifest.json" if full else "core-witness.json"
               path=directory/file_name
               if not path.is_file(): continue
@@ -250,6 +254,9 @@ jobs:
               manifest=json.loads(path.read_text(encoding="utf-8"))
               assert isinstance(names,list) and len(names)==len(set(names)) and all(isinstance(n,str) for n in names)
               ids=set(names)
+              if slug=="workspace-library" and not full:
+                  ids.remove("workspace-save")
+                  missing[slug]=["workspace-save"]
               if slug=="offline-work" and "progress" in manifest["images"]:
                   ids.add("progress")
                   missing[slug].remove("progress")
@@ -261,6 +268,8 @@ jobs:
                   assert all(manifest["paths"][k] is True for k in required)
               else:
                   assert manifest["routeVerified"] is False and manifest["coreVerified"] is True and manifest["missing"]==missing[slug]
+                  if slug=="workspace-library":
+                      assert all(manifest["paths"][k] is True for k in ("libraryArchiveSelectedMaterialsOnly","libraryFourOriginalFilesIntact","libraryFragmentPersisted","libraryLinkedLayerPersisted","libraryLinkedMotionPersisted","workspaceFileReopened"))
                   if slug=="offline-work":
                       assert all(manifest["paths"][k] is True for k in ("siteNotInstalledBeforeConsent","realOriginalSiteServiceWorker","serverStoppedBeforeColdLaunch","coldOfflineOriginalScenes","offlineNewFileAndOriginalIntact","offlineEditedStoryReopened"))
               assert manifest["originalHost"] is True and manifest["realModelVerified"] is False and manifest["agentVerified"] is False and manifest["updateVerified"] is False
