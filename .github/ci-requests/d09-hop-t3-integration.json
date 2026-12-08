@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "41e61beb666d70c614af78dba07610a4e6f2750d",
+  "profile": "hop-042-guide-card-painting-library-native-2026-12-08",
+  "revisions": {
+    "site": "2e6dfaecb6ef2338d71736ad085db6923e6ba523",
+    "subject": "7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
