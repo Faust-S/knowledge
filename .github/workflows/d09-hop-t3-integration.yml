@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-original-t3-guide-core-recheck-2026-12-08 --revision site=bd7fa0575ef15d2253621d8d19da55622adf4928 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-original-t3-guide-stable-artifact-2026-12-08 --revision site=bd7fa0575ef15d2253621d8d19da55622adf4928 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
@@ -112,6 +112,14 @@ jobs:
           printf '%s  %s\n' 87b82d53b49a5ff3d1d57b3dffb10d1b2b78bbb2422bfd310dd24874feac30a6 "$RUNNER_TEMP/hop-guide-recipient.der" | sha256sum -c --status
           echo D09_GUIDE_PUBLIC_KEY=PASS
 
+      - name: Retrieve exact owner-stable 0.4.1 input artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: iwxa-t3-041-stable-release-ready
+          run-id: 47304096596
+          repository: Faust-S/knowledge
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/hop-t3-stable-receipt
       - name: Prepare trusted private loopback and original platform
         shell: bash
         run: |
@@ -125,7 +133,11 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
           umask 077
           mkdir -p "$RUNNER_TEMP/d09-t3"
-          curl --fail --silent --show-error --location --retry 2 'https://github.com/Faust-S/knowledge/releases/download/t3-platform-v0.4.1/platform-inputs.zip' -o "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
+          mapfile -t stable_inputs < <(find "$RUNNER_TEMP/hop-t3-stable-receipt" -type f -name platform-inputs.zip -print)
+          test "${#stable_inputs[@]}" -eq 1 || { echo D09_T3_GUIDE_INPUT_ARTIFACT_MISSING=FAIL; exit 1; }
+          install -m 600 "${stable_inputs[0]}" "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
+          rm -rf "$RUNNER_TEMP/hop-t3-stable-receipt"
+          echo D09_T3_GUIDE_INPUT_ARTIFACT_15824762826=PASS
           printf '%s  %s\n' '26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172' "$RUNNER_TEMP/d09-t3/platform-inputs.zip" | sha256sum -c - >/dev/null
           sudo apt-get update > "$RUNNER_TEMP/hop-guide-nss.log" 2>&1
           sudo apt-get install -y libnss3-tools >> "$RUNNER_TEMP/hop-guide-nss.log" 2>&1
