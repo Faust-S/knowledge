@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 four editor core guide transition recheck
+name: D09 HOP 0.4.2 guide functional qualification
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -14,29 +14,10 @@ jobs:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-24.04
     timeout-minutes: 70
-    strategy:
-      fail-fast: false
-      max-parallel: 2
-      matrix:
-        group:
-          - name: library-core
-            guides: "workspace-library"
-            flag: "--library-core-only"
-          - name: recovery-core
-            guides: "work-recovery"
-            flag: "--recovery-core-only"
-          - name: painting-core
-            guides: "assistant-painting"
-            flag: "--assistant-editor-core-only"
-          - name: review-core
-            guides: "assistant-review"
-            flag: "--assistant-editor-core-only"
-    name: guide (${{ matrix.group.name }})
+    name: HOP pilot Firefox guides
     env:
-      GUIDE_GROUP: ${{ matrix.group.guides }}
-      GUIDE_CORE_FLAG: ${{ matrix.group.flag }}
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 0d7e887d0f18de061c72afc6e8c72dc431ed0c9f
+      SITE_PIN: bd7fa0575ef15d2253621d8d19da55622adf4928
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -46,12 +27,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-four-editor-core-transition-recheck-2026-12-07 --revision site=0d7e887d0f18de061c72afc6e8c72dc431ed0c9f --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guide-functional-cold-sessions-2026-12-08 --revision site=bd7fa0575ef15d2253621d8d19da55622adf4928 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 0d7e887d0f18de061c72afc6e8c72dc431ed0c9f
+          ref: bd7fa0575ef15d2253621d8d19da55622adf4928
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -61,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = d8022190bbd8d87148520b86a9a4d3dba3184f39
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = '1630fd0745636f9663fb86ca7d3d57ccfd28fc9f'
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -76,33 +57,28 @@ jobs:
           if "$RUNNER_TEMP/hop-guide-venv/bin/pip" install 'selenium==4.32.0' 'Pillow==11.3.0' 'cryptography==45.0.7' > "$RUNNER_TEMP/hop-guide-python.log" 2>&1; then echo D09_GUIDE_CAPTURE_TOOLS=PASS; else echo D09_GUIDE_CAPTURE_TOOLS=FAIL; exit 1; fi
           firefox --version
           command -v geckodriver || true
-      - name: Obtain one-use fragment encryption key from the private repository
+      - name: Verify the public recipient key
         shell: bash
-        env:
-          HOP_READ_TOKEN: ${{ secrets.DOMEN }}
         run: |
           set -euo pipefail
           umask 077
-          python3 - "$RUNNER_TEMP/hop-guide-key" <<'PY'
-          import base64,hashlib,json,os,re,sys,urllib.request
-          from pathlib import Path
-          try:
-              pin="c24e5e93d109dbd8a737dbb9220359119dbc8ea0"
-              url="https://api.github.com/repos/Faust-S/hop.iwxa.ru/git/blobs/"+pin
-              request=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["HOP_READ_TOKEN"],"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"})
-              with urllib.request.urlopen(request,timeout=20) as response:
-                  blob=json.load(response)
-              raw=base64.b64decode(blob["content"])
-              assert blob["sha"]==pin and hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()==pin
-              assert re.fullmatch(rb"[0-9a-f]{64}\n",raw)
-              target=Path(sys.argv[1])
-              with os.fdopen(os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),"wb") as output:
-                  output.write(bytes.fromhex(raw.decode().strip()))
-              print("D09_GUIDE_TRANSFER_KEY=PASS")
-          except Exception:
-              print("D09_GUIDE_TRANSFER_KEY=FAIL")
-              raise SystemExit(1)
-          PY
+          cat > "$RUNNER_TEMP/hop-guide-recipient.pub" <<'PUB'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA6xJwHp4z1zpr2Z+Rw6kb
+          5eJI5vaewvNLJSzFcGgwNR2OuFSl+ktx/0dPXOazQJ+3cwAzca0kl/aYM4KKhr16
+          XjevPSQJgGq51o2Rr07/RsjovhTddv9Zn2ym7tEG7xNJXcaWrSaAxBHAtE/X0zgJ
+          yACpqLeKYNuyIiDfgfqtY+rxubFKkg+Xn9VkrC4D1suV+m9zfp620ISuJmellN3r
+          VYqMLa3sZGv9oyWGNMXs7Sj8Xyuw/d/kb+NFidxWdP+j8zUI/zdslpgfijz9wXaQ
+          WyHWbdddUKix2y2Sm45B9o6Ehjsld+IW8V0zf95ZgGnbQ4Xtv4rh2LL9S6VRqiVZ
+          TrH5zcG+7J91o63h5E4NqWXRrINDclpk9oRDY+/FSHxsEsKzlnpG8M6+o7JmHCeb
+          obfYCrn+OcFxCUptSlGPIcyLDUQ7Jb+EnV9dhamE3N0+03Mb9OWypmb+oap25+3D
+          67E+MTGyD7vv9o2ymRN+sdGbR3sHYNhlQs8fWKKjCpnfAgMBAAE=
+          -----END PUBLIC KEY-----
+          PUB
+          openssl pkey -pubin -in "$RUNNER_TEMP/hop-guide-recipient.pub" -outform DER -out "$RUNNER_TEMP/hop-guide-recipient.der"
+          printf '%s  %s\n' 87b82d53b49a5ff3d1d57b3dffb10d1b2b78bbb2422bfd310dd24874feac30a6 "$RUNNER_TEMP/hop-guide-recipient.der" | sha256sum -c --status
+          echo D09_GUIDE_PUBLIC_KEY=PASS
+
       - name: Qualify guide, existing public navigation and site build
         working-directory: private-site
         shell: bash
@@ -129,7 +105,7 @@ jobs:
           assert d.get("numTotalTests",0)>0 and d.get("success")
           PY
           if npx --no-install vite build > "$RUNNER_TEMP/hop-guide-build.log" 2>&1; then echo D09_GUIDE_BUILD=PASS; else echo D09_GUIDE_BUILD=FAIL; exit 1; fi
-      - name: Exercise assigned practical guide routes in Firefox
+      - name: Exercise saved works and restoration in Firefox
         id: exercise
         working-directory: private-site
         shell: bash
@@ -147,117 +123,114 @@ jobs:
           fail=0
           root="$RUNNER_TEMP/hop-guide-crops"
           verified="$RUNNER_TEMP/hop-guide-verified"
-          mkdir -p "$root" "$verified" src/assets/instructions
-          baseline=$(find src/assets/instructions -type f -name '*.png' | wc -l)
-          test "$baseline" = 405
-          python3 -m py_compile scripts/capture-guide-batch.py > "$RUNNER_TEMP/hop-guide-syntax.log" 2>&1 || { echo D09_GUIDE_SYNTAX=FAIL; exit 1; }
-          echo D09_GUIDE_SYNTAX=PASS
-          for guide in $GUIDE_GROUP; do
+          mkdir -p "$root" "$verified"
+          test "$(find src/assets/instructions -type f -name '*.png' | wc -l)" = 405
+          for guide in character-library interactive-card local-files artwork-export; do
+            args=()
+            if test "$guide" = work-recovery; then args+=(--recovery-core-only); fi
             log="$RUNNER_TEMP/hop-guide-$guide.log"
-            if timeout --kill-after=15s 10m "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-guide-batch.py --origin http://127.0.0.1:4173 --guide "$guide" "$GUIDE_CORE_FLAG" --output "$root/$guide" --source "$SITE_PIN" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" > "$log" 2>&1; then
-              echo "D09_GUIDE_PROCESS=$guide:PASS"
-              case "$guide" in workspace-library|work-recovery|assistant-painting|assistant-review) ;; *) exit 1 ;; esac
-              test ! -e "$root/$guide/manifest.json"
-              test -f "$root/$guide/core-witness.json"
-              test ! -e "src/assets/instructions/$guide"
+            if timeout --kill-after=15s 10m "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-guide-batch.py --origin http://127.0.0.1:4173 --guide "$guide" "${args[@]}" --output "$root/$guide" --source "$SITE_PIN" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" > "$log" 2>&1; then
               cp -a "$root/$guide" "$verified/$guide"
-              echo "D09_GUIDE_FULL=$guide:NOT_QUALIFIED"
-
+              echo "D09_GUIDE_PROCESS=$guide:PASS"
             else
+              if test -s "$root/$guide/slot-witness.json"; then
+                mkdir -p "$verified/$guide"
+                cp "$root/$guide/"{slot.png,slot-witness.json} "$verified/$guide/"
+              fi
               echo "D09_GUIDE_PROCESS=$guide:FAIL"
               fail=1
             fi
-            grep -E '^D09_GUIDE_(BATCH_(ROUTE|CAPTURES|FAILURE)=[a-z0-9A-Z:_-]+|DIAGNOSTIC=[a-z0-9A-Z:_-]+|BROWSER_TEARDOWN=TIMEOUT|SAVE_ARCHIVE=[a-z0-9-]+:PASS|REOPEN=PASS)$' "$log" || true
+            grep -E '^D09_GUIDE_(BATCH_(ROUTE|CAPTURES|FAILURE)=[a-z0-9A-Z:_-]+|DIAGNOSTIC=[a-z0-9A-Z:_-]+|SAVE_ARCHIVE=[a-z0-9-]+:PASS|REOPEN=PASS)$' "$log" || true
           done
-          npm test -- src/routes/__tests__/user-instructions.test.tsx --reporter=json --outputFile="$RUNNER_TEMP/hop-guide-captured-tests.json" > "$RUNNER_TEMP/hop-guide-captured-tests.log" 2>&1 || { echo D09_GUIDE_CAPTURE_ASSETS=FAIL; exit 1; }
-          echo D09_GUIDE_CAPTURE_ASSETS=PASS
-          echo "D09_GUIDE_PRIOR_ORIGINAL_CAPTURES=$baseline"
-          if npx --no-install vite build > "$RUNNER_TEMP/hop-guide-captured-build.log" 2>&1; then echo D09_GUIDE_ILLUSTRATED_BUILD=PASS; else echo D09_GUIDE_ILLUSTRATED_BUILD=FAIL; exit 1; fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
           test "$fail" = 0
-      - name: Seal only verified partial guide evidence
+
+      - name: Authenticate and seal selected original PNGs
         if: always() && steps.exercise.outputs.ready == 'true'
         id: seal_guide
         shell: bash
         run: |
           set -euo pipefail
-          root="$RUNNER_TEMP/hop-guide-verified"
+          umask 077
+          verified="$RUNNER_TEMP/hop-guide-verified"
           dir="$RUNNER_TEMP/hop-guide-sealed"
           mkdir -p "$dir"
-          "$RUNNER_TEMP/hop-guide-venv/bin/python" - "$root" "$dir/frames.jsonl" "$SITE_PIN" "$RUNNER_TEMP/hop-guide-key" <<'PY'
+          "$RUNNER_TEMP/hop-guide-venv/bin/python" - "$verified" "$dir/frames.jsonl" "$SITE_PIN" "$RUNNER_TEMP/hop-guide-recipient.pub" <<'PY'
           import base64,hashlib,json,os,struct,sys
           from pathlib import Path
           from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
-          root,output,source=Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3]
-          key=Path(sys.argv[4]).read_bytes()
-          assert len(key)==32
-          aead=ChaCha20Poly1305(key)
+          from cryptography.hazmat.primitives.asymmetric import padding
+          from cryptography.hazmat.primitives import hashes,serialization
+          root,output,pin,recipient=Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3],Path(sys.argv[4])
           expected={
-              "workspace-library": ["entry","library","collection","choose","count","prepared","external","source-select","placement","motion","stage-transfer","fragment","layer-transfer"],
-              "work-recovery": ["dirty","unsaved","backup","validation","fixed","read-only","download","import-error","import-warning","restored","undo","stale","draft","recheck"],
-              "assistant-painting": ["canvas","studio","goal","plan-preview","plan-accept","stage-compare","draft","undo-stage","apply","layers"],
-              "assistant-review": ["source","validate","invalid","before-after","variants","criteria","focus","protection","refinement","accept-refinement","final","saved"],
-          }
-          missing={
-              "workspace-library":["workspace-save"],
-              "work-recovery":["offline-status"],
-              "assistant-painting":["plan-context","plan-request","stage-answer","stage-context"],
-              "assistant-review":["critique-answer","recommendation"],
+           "character-library":(15,["slot","verify"]),
+           "interactive-card":(17,[]),
+           "local-files":(14,[]),
+           "artwork-export":(14,[]),
+           "scene-dialogue":(17,["save"]),
+           "work-recovery":(14,None)
           }
           selected={}
-          for slug,names in expected.items():
-              directory=root/slug
-              path=directory/"core-witness.json"
-              if not path.is_file(): continue
-              assert not path.is_symlink() and path.stat().st_size<65536
-              manifest=json.loads(path.read_text(encoding="utf-8"))
-              assert isinstance(names,list) and len(names)==len(set(names)) and all(isinstance(n,str) for n in names)
-              ids=set(names)
-              assert manifest["schema"]=="hop.instruction-core-witness/1" and manifest["sourceCommit"]==source and manifest["route"]==slug
-              assert manifest["routeVerified"] is False and manifest["coreVerified"] is True and manifest["missing"]==missing[slug] and len(manifest["paths"])>=4 and all(v is True for v in manifest["paths"].values())
-              if slug.startswith("assistant-"):
-                  assert manifest["proposalOrigin"]=="author-and-native-editor" and manifest["realModelVerified"] is False
-              assert set(manifest["images"])==ids and {p.name for p in directory.iterdir()}=={"core-witness.json"}|{i+".png" for i in ids}
-              files={"core-witness.json":path.read_bytes()}
-              for name in ids:
-                  p=directory/(name+".png")
-                  assert p.is_file() and not p.is_symlink() and p.stat().st_size<=524288
-                  b=p.read_bytes()
+          for slug,(size,intended) in expected.items():
+              d=root/slug
+              part=intended is None
+              name="core-witness.json" if part else "manifest.json"
+              p=d/name
+              slot_only=slug=="character-library" and not p.is_file() and (d/"slot-witness.json").is_file()
+              if slot_only:
+                  name,size,intended="slot-witness.json",1,["slot"]
+                  p=d/name
+              if not p.is_file(): continue
+              assert not p.is_symlink() and p.stat().st_size < 65536
+              m=json.loads(p.read_bytes())
+              assert m["sourceCommit"]==pin and m["route"]==slug and m["browser"]=="Firefox"
+              assert m["schema"]==("hop.instruction-slot-witness/1" if slot_only else "hop.instruction-core-witness/1" if part else "hop.instruction-captures/1")
+              assert m["routeVerified"] is (not part and not slot_only) and len(m["images"])==size
+              assert len(m["paths"])>=4 and all(v is True for v in m["paths"].values())
+              if part: assert m["missing"]==["offline-status"] and m["coreVerified"] is True
+              if slot_only:
+                  assert m["reopenMotionVerified"] is False and set(m["images"])=={"slot"}
+                  assert all(m["paths"][k] is True for k in ("libraryClipStored","sameProjectCopy","internalCopyReopenedMotion","externalCopyMotion"))
+              elif slug=="character-library": assert m["paths"]["libraryReopenedMotionChangesFrames"] is True
+              assert {x.name for x in d.iterdir()}=={name}|{i+".png" for i in m["images"]}
+              selected[slug+"/"+name]=p.read_bytes()
+              for i,info in m["images"].items():
+                  assert i.isascii() and i.replace("-","").isalnum()
+                  image=d/(i+".png")
+                  assert image.is_file() and not image.is_symlink() and image.stat().st_size<=524288
+                  b=image.read_bytes()
                   assert b[:8]==b"\x89PNG\r\n\x1a\n" and b[12:16]==b"IHDR"
                   width,height=struct.unpack(">II",b[16:24])
                   assert 40<=width<=1200 and 24<=height<=780
-                  assert manifest["images"][name]=={"width":width,"height":height,"sha256":hashlib.sha256(b).hexdigest()}
-                  files[name+".png"]=b
-              selected[slug]=files
+                  assert info=={"width":width,"height":height,"sha256":hashlib.sha256(b).hexdigest()}
+                  if part or not intended or i in intended:selected[slug+"/"+i+".png"]=b
           if selected:
-              count=0
-              with output.open("x",encoding="ascii") as sealed:
-                  for slug,files in selected.items():
-                      assert slug in os.environ["GUIDE_GROUP"].split()
-                      for name,data in sorted(files.items()):
-                          path=slug+"/"+name
-                          nonce=os.urandom(12)
-                          aad=("D09-HOP-GUIDE/1:"+source+":"+path).encode("ascii")
-                          cipher=aead.encrypt(nonce,data,aad)
-                          assert aead.decrypt(nonce,cipher,aad)==data
-                          encoded=base64.b64encode(nonce+cipher).decode("ascii")
-                          chunks=[encoded[i:i+4096] for i in range(0,len(encoded),4096)]
-                          for i,part in enumerate(chunks):
-                              line=f"D09_CAPTURE_FRAME={path}:{i}:{len(chunks)}:{part}"
-                              sealed.write(line+"\n")
-                              print(line,flush=True)
-                              count+=1
-              print("D09_GUIDE_SEALED_CORE_ONLY="+",".join(selected))
-              print("D09_GUIDE_AUTHENTICATED_FRAMES="+str(count))
+              key=os.urandom(32)
+              aead=ChaCha20Poly1305(key)
+              pub=serialization.load_pem_public_key(recipient.read_bytes())
+              wrapped=pub.encrypt(key,padding.OAEP(mgf=padding.MGF1(algorithm=hashes.SHA256()),algorithm=hashes.SHA256(),label=None))
+              with output.open("x",encoding="ascii") as out:
+                  header="D09_PILOT_WRAPPED="+base64.b64encode(wrapped).decode("ascii")
+                  print(header,flush=True);out.write(header+"\n")
+                  for name,data in sorted(selected.items()):
+                      nonce=os.urandom(12)
+                      aad=("D09-HOP-GUIDE/1:"+pin+":"+name).encode("ascii")
+                      cipher=base64.b64encode(nonce+aead.encrypt(nonce,data,aad)).decode("ascii")
+                      chunks=[cipher[i:i+4096] for i in range(0,len(cipher),4096)]
+                      for i,chunk in enumerate(chunks):
+                          line=f"D09_CAPTURE_FRAME={name}:{i}:{len(chunks)}:{chunk}"
+                          out.write(line+"\n");print(line,flush=True)
+              print("D09_GUIDE_AUTHENTICATED_FILES="+str(len(selected)))
           PY
           test -s "$dir/frames.jsonl" || { echo D09_GUIDE_SEAL=NOT_AVAILABLE; exit 0; }
           echo "ready=true" >> "$GITHUB_OUTPUT"
           echo D09_GUIDE_SEAL=PASS
+
       - name: Upload authenticated encrypted fragments only
         if: always() && steps.seal_guide.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: hop-encrypted-guide-frames-${{ matrix.group.name }}
+          name: hop-encrypted-guide-pilot
           path: ${{ runner.temp }}/hop-guide-sealed/frames.jsonl
           if-no-files-found: error
           retention-days: 3
@@ -267,4 +240,4 @@ jobs:
         shell: bash
         run: |
           rm -rf private-site "$RUNNER_TEMP/hop-guide-crops" "$RUNNER_TEMP/hop-guide-verified" "$RUNNER_TEMP/hop-guide-sealed" "$RUNNER_TEMP/hop-guide-downloads" "$RUNNER_TEMP/hop-guide-venv"
-          rm -f "$RUNNER_TEMP"/hop-guide-*.log "$RUNNER_TEMP"/hop-guide-*.json "$RUNNER_TEMP/hop-guide-askpass" "$RUNNER_TEMP/hop-guide-key"
+          rm -f "$RUNNER_TEMP"/hop-guide-*.log "$RUNNER_TEMP"/hop-guide-*.json "$RUNNER_TEMP/hop-guide-askpass" "$RUNNER_TEMP/hop-guide-key" "$RUNNER_TEMP/hop-guide-recipient.pub" "$RUNNER_TEMP/hop-guide-recipient.der"
