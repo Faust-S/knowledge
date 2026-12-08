@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "9074f7bdd1a6d773d72618730dd48a8dc5d78d7e",
+  "profile": "hop-042-guide-41-native-frame-assets-2026-12-08",
+  "revisions": {
+    "site": "f9fcebf0d9a20f47aaf08ba8361c2de79ac41a0a",
+    "subject": "7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6",
+    "platform": "4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
