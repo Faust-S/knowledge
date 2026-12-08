@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "ed192fb8e199122e6b1562bcc4ec81b52a65023b",
+  "profile": "hop-042-card-portable-recipient-2026-12-08",
+  "revisions": {
+    "site": "7c056002dbb95a000bbeb4f1a20b3fd37c29507a"
+  }
+}
