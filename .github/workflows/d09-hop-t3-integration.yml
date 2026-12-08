@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 original T3 guide core witnesses
+name: D09 HOP 0.4.2 original T3 installation and catalogue diagnostics
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -30,7 +30,7 @@ jobs:
       T3_PIN: d055952b2fb56371dcf36559187d2afb9b70db89
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 96b8782464f1b28d6ee743d9b9d39b57adde11ab
+      SITE_PIN: 55cc28f064a9a919d341d973156d82be09052ce2
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -40,12 +40,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-original-t3-native-controls-recovery-2026-12-08 --revision site=96b8782464f1b28d6ee743d9b9d39b57adde11ab --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-original-t3-install-catalogue-observation-2026-12-08 --revision site=55cc28f064a9a919d341d973156d82be09052ce2 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 96b8782464f1b28d6ee743d9b9d39b57adde11ab
+          ref: 55cc28f064a9a919d341d973156d82be09052ce2
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -75,7 +75,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 3087a2eb45d7f596598efc49814a3d918dae3997
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = fd4346178048def4e788e09a3558b4154d054abf
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -205,7 +205,7 @@ jobs:
               echo "D09_T3_GUIDE_PROCESS=$guide:FAIL"
               fail=1
             fi
-            grep -E '^D09_(T3_GUIDE_(CORE|CAPTURES|FAILURE)|GUIDE_(SAVE_ARCHIVE|REOPEN|BROWSER_TEARDOWN))=' "$log" || true
+            grep -E '^D09_(T3_GUIDE_(CORE|CAPTURES|FAILURE|DIAGNOSTIC)|GUIDE_(SAVE_ARCHIVE|REOPEN|BROWSER_TEARDOWN))=' "$log" || true
           done
           echo "ready=true" >> "$GITHUB_OUTPUT"
           test "$fail" = 0
