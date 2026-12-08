@@ -1,6 +1,6 @@
-# Owner-approved one-shot Ubuntu Mesa guide witness; private checkouts are limited to the pinned revisions.
+# Owner-approved one-shot Ubuntu no-WebGPU guide witness; private checkouts are limited to the pinned revisions.
 # Credentials are consumed only by checkout, not persisted; no source or model artifact is published. Only authenticated encrypted frames.
-name: D09 HOP 0.4.2 real browser model in headed Firefox
+name: D09 HOP 0.4.2 fallback without WebGPU in Firefox
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -22,7 +22,7 @@ jobs:
       matrix:
         group:
           - name: original-t3
-            guides: "assistant-browser-model"
+            guides: "assistant-no-webgpu"
     name: guide (${{ matrix.group.name }})
     env:
       GUIDE_GROUP: ${{ matrix.group.guides }}
@@ -33,7 +33,7 @@ jobs:
       ASSISTANT_PIN: c2c41e25c6c3b3b336a8ad934df2fbfc7d73595a
       PUPPETEER_SKIP_DOWNLOAD: 'true'
       D09_FIREFOX_HEADED: '1'
-      SITE_PIN: 849e90a70f7814a5fc123d9fdd2852908e6594bf
+      SITE_PIN: be471987753343c35a7ba5d625ee838205a17dc1
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -43,7 +43,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-firefox-ubuntu-mesa-model-witness-2026-12-08 --revision site=849e90a70f7814a5fc123d9fdd2852908e6594bf --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=c2c41e25c6c3b3b336a8ad934df2fbfc7d73595a
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-firefox-ubuntu-no-webgpu-2026-12-08 --revision site=be471987753343c35a7ba5d625ee838205a17dc1 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=c2c41e25c6c3b3b336a8ad934df2fbfc7d73595a
       - name: Verify runner Chrome for production HTML prerender only
         shell: bash
         run: |
@@ -52,33 +52,25 @@ jobs:
           test -x "$chrome" || { echo D09_GUIDE_PRERENDER_BROWSER=NOT_FOUND; exit 1; }
           "$chrome" --version
           echo D09_GUIDE_PRERENDER_BROWSER=PASS
-      - name: Verify Firefox worker and Mesa before accessing private repositories
+      - name: Verify clean Linux Firefox test prerequisites
         shell: bash
         run: |
           set -euo pipefail
-          if ! command -v vulkaninfo >/dev/null || ! command -v certutil >/dev/null || ! compgen -G '/usr/share/vulkan/icd.d/lvp_icd*.json' >/dev/null; then
+          if ! command -v certutil >/dev/null; then
             sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers vulkan-tools libnss3-tools
+            sudo apt-get install -y --no-install-recommends libnss3-tools
           fi
-          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -name 'lvp_icd*.json' -print -quit)"
-          test -n "$icd"
           command -v xvfb-run >/dev/null
           test -x "$GECKOWEBDRIVER/geckodriver"
           printf '%s\n' "$GECKOWEBDRIVER" >> "$GITHUB_PATH"
-          runtime="$RUNNER_TEMP/hop-mesa-runtime"
-          install -d -m 700 "$runtime"
-          env VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" XDG_RUNTIME_DIR="$runtime" vulkaninfo --summary > "$RUNNER_TEMP/hop-vulkan-summary.txt" 2>&1
-          grep -Ei 'deviceName.*(llvmpipe|lavapipe)' "$RUNNER_TEMP/hop-vulkan-summary.txt"
           python3 -m venv "$RUNNER_TEMP/hop-guide-venv"
-          "$RUNNER_TEMP/hop-guide-venv/bin/pip" -q install 'selenium==4.32.0'
           firefox --version
-          timeout 150s xvfb-run -a env MOZ_ENABLE_WAYLAND=0 D09_PUBLIC_MESA=1 LIBGL_ALWAYS_SOFTWARE=1 VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" XDG_RUNTIME_DIR="$runtime" "$RUNNER_TEMP/hop-guide-venv/bin/python" ci-harness/tools/ci/hop_firefox_worker_compute.py
-          printf 'D09_MESA_ICD=%s\nD09_MESA_RUNTIME=%s\n' "$icd" "$runtime" >> "$GITHUB_ENV"
+          echo D09_FIREFOX_NO_WEBGPU_PREREQUISITES=PASS
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 849e90a70f7814a5fc123d9fdd2852908e6594bf
+          ref: be471987753343c35a7ba5d625ee838205a17dc1
           token: ${{ secrets.DOMEN }}
           fetch-depth: 1
           fetch-tags: false
@@ -110,7 +102,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = d57f379f66672717f74e37bb594fc8087482f2b7
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = dac27aecbff184fa24a89bb005d7e4e5abdccd86
           echo D09_GUIDE_SOURCE=PASS
       - name: Verify HOP and T3 assistant locks before dependencies
         shell: bash
@@ -222,7 +214,7 @@ jobs:
             grep -oE '(D09_[A-Z0-9_]+|T3_[A-Z0-9_]+|T2_[A-Z0-9_]+|ERR_[A-Z0-9_]+|error TS[0-9]+)' "$RUNNER_TEMP/d09-t3/build.log" | sort -u | head -30 || true
             exit 1
           fi
-      - name: Install and run actual local model in headed Firefox
+      - name: Verify original HOP help in Firefox without WebGPU
         id: exercise
         working-directory: private-site
         shell: bash
@@ -234,7 +226,7 @@ jobs:
           fail=0
           for guide in $GUIDE_GROUP; do
             log="$RUNNER_TEMP/hop-guide-$guide.log"
-            if timeout 32m xvfb-run -a -s "-screen 0 1600x1200x24" env MOZ_ENABLE_WAYLAND=0 D09_FIREFOX_MESA=1 LIBGL_ALWAYS_SOFTWARE=1 VK_DRIVER_FILES="$D09_MESA_ICD" VK_ICD_FILENAMES="$D09_MESA_ICD" XDG_RUNTIME_DIR="$D09_MESA_RUNTIME" "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-t3-guide-batch.py --guide "$guide" --source "$SITE_PIN" --output "$root/$guide" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" > "$log" 2>&1; then
+            if timeout 32m xvfb-run -a -s "-screen 0 1600x1200x24" env MOZ_ENABLE_WAYLAND=0 "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-t3-guide-batch.py --guide "$guide" --source "$SITE_PIN" --output "$root/$guide" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" > "$log" 2>&1; then
               if test "$guide" = workspace-library; then
                 test -f "$root/$guide/manifest.json"
                 test ! -e "$root/$guide/core-witness.json"
@@ -272,20 +264,8 @@ jobs:
           root,output,source=Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3]
           from cryptography.hazmat.primitives.asymmetric import padding
           from cryptography.hazmat.primitives import hashes,serialization
-          expected={
-              "assistant-setup":["launcher","services","settings","profile","install","agent-fields","storage"],
-              "assistant-browser-model":["launcher","services","settings","profile","install","agent-fields","storage","ready","answer","progress"],
-              "assistant-task":["prompt","skill","canvas-context","shortcut","result-choice","include-result","form","form-choice","prepared","verify","apply","stale"],
-              "offline-work":["entry","panel","install","ready","offline-open","offline-edit","offline-save"],
-              "workspace-library":["entry","library","collection","choose","count","prepared","external","source-select","placement","motion","stage-transfer","fragment","layer-transfer","workspace-save"],
-              "work-recovery":["dirty","unsaved","backup","validation","fixed","read-only","download","import-error","import-warning","restored","undo","stale","draft","offline-status","recheck"],
-          }
-          missing={
-              "assistant-setup":["agent-status","answer","progress","ready","switch","unsupported"],
-              "assistant-browser-model":["agent-status","switch","unsupported"],
-              "assistant-task":["draft-values","followup"],
-              "offline-work":["progress","unavailable","update-offer","update-ready"],
-          }
+          expected={"assistant-no-webgpu":["unsupported"]}
+          missing={"assistant-no-webgpu":["agent-fields","agent-status","answer","install","launcher","profile","progress","ready","services","settings","storage","switch"]}
           selected={}
           for slug,names in expected.items():
               directory=root/slug
@@ -300,6 +280,7 @@ jobs:
               if slug=="workspace-library" and not full:
                   ids.remove("workspace-save")
                   missing[slug]=["workspace-save"]
+              assert all(manifest["paths"][k] is True for k in ("actualBrowserExposesNoWebGPU","browserModelInstallDisabledWithoutWebGPU","actualNativeHelpReturnsWithoutModel","modelTransferDidNotStart"))
               if slug=="assistant-browser-model":
                   if "progress" not in manifest["images"]:
                       ids.remove("progress")
