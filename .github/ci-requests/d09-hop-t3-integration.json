@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "28b665ca22edf8b87f4da8ec288ae30a4641fe06",
+  "profile": "hop-042-firefox-macos-t3-assistant-storage-fix-2026-12-08",
+  "revisions": {
+    "site": "65de078d79a8c0054ed7a0c79cf55c108684f14b",
+    "subject": "7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6",
+    "platform": "4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e",
+    "assistant": "c2c41e25c6c3b3b336a8ad934df2fbfc7d73595a"
+  }
+}
