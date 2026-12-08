@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 card, painting and library editor checks
+name: D09 HOP 0.4.2 interactive card keyboard and recipient
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -17,7 +17,7 @@ jobs:
     name: HOP pilot Firefox guides
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 55cc28f064a9a919d341d973156d82be09052ce2
+      SITE_PIN: cf9f50b4084e6db024964dd3dcd3dd887383aae1
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -27,12 +27,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guide-start-scene-editor-input-2026-12-08 --revision site=55cc28f064a9a919d341d973156d82be09052ce2 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-card-start-keyboard-2026-12-08 --revision site=cf9f50b4084e6db024964dd3dcd3dd887383aae1
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 55cc28f064a9a919d341d973156d82be09052ce2
+          ref: cf9f50b4084e6db024964dd3dcd3dd887383aae1
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 'fd4346178048def4e788e09a3558b4154d054abf'
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = '98819e77ca1eeb9619ac2c65ad837a8ab72e4f94'
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -113,7 +113,7 @@ jobs:
             echo D09_GUIDE_RECIPIENT_RUNTIME=FAIL
             exit 1
           fi
-      - name: Exercise card, painting and library routes
+      - name: Exercise only the interactive card route in Firefox
         id: exercise
         working-directory: private-site
         shell: bash
@@ -132,8 +132,8 @@ jobs:
           root="$RUNNER_TEMP/hop-guide-crops"
           verified="$RUNNER_TEMP/hop-guide-verified"
           mkdir -p "$root" "$verified"
-          test "$(find src/assets/instructions -type f -name '*.png' | wc -l)" = 433
-          for guide in interactive-card assistant-painting assistant-review workspace-library; do
+          test "$(find src/assets/instructions -type f -name '*.png' | wc -l)" = 459
+          for guide in interactive-card; do
             args=()
             case "$guide" in
               assistant-painting|assistant-review) args+=(--assistant-editor-core-only);;
