@@ -1,4 +1,4 @@
-# Owner-approved one-shot read of the exact pinned HOP and T3 sources on GitHub macOS for HOP guide 34.
+# Owner-approved second and final authorized one-shot read of the exact pinned HOP and T3 sources on GitHub macOS for HOP guide 34.
 # Credentials are consumed only by checkout, not persisted; no source or model artifact is published. Only authenticated encrypted frames.
 name: D09 HOP 0.4.2 real browser model in headed Firefox
 on:
@@ -43,7 +43,15 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-genuine-browser-light-firefox-macos-2026-12-08 --revision site=65de078d79a8c0054ed7a0c79cf55c108684f14b --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-genuine-browser-light-firefox-macos-prerender-2026-12-08 --revision site=65de078d79a8c0054ed7a0c79cf55c108684f14b --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+      - name: Verify runner Chrome for production HTML prerender only
+        shell: bash
+        run: |
+          set -euo pipefail
+          chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          test -x "$chrome" || { echo D09_GUIDE_PRERENDER_BROWSER=NOT_FOUND; exit 1; }
+          "$chrome" --version
+          echo D09_GUIDE_PRERENDER_BROWSER=PASS
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
@@ -179,11 +187,18 @@ jobs:
           rm -rf "$GITHUB_WORKSPACE/original-platform" "$GITHUB_WORKSPACE/private-assistant"
           rm -f "$D09_T3_PLATFORM_ARCHIVE"
           unset D09_T3_CORE_SOURCE D09_T3_ASSISTANT_SOURCE D09_T3_PLATFORM_ARCHIVE
-          if npm run build > "$RUNNER_TEMP/d09-t3/build.log" 2>&1; then
+          chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          PUPPETEER_EXECUTABLE_PATH="$chrome" npm_config_loglevel=warn npm run build > "$RUNNER_TEMP/d09-t3/build.log" 2>&1 && build_status=0 || build_status=$?
+          if test "$build_status" -eq 0; then
             echo D09_T3_GUIDE_BUILD=PASS
             grep '^D09_T3_RETAINED_HOST_SOURCE_AND_BYTES=PASS$' "$RUNNER_TEMP/d09-t3/build.log" | tail -1
             grep -E '^D09_T3_ONE_DIST=' "$RUNNER_TEMP/d09-t3/build.log" | tail -1
           else
+            echo "D09_T3_GUIDE_BUILD_EXIT=$build_status"
+            if grep -qiE 'failed to launch the browser process|browser was not found|could not find (Chrome|Chromium)|executablePath.*(not|missing)|ENOENT.*Chrome' "$RUNNER_TEMP/d09-t3/build.log"; then
+              echo D09_GUIDE_PRERENDER_BROWSER_START=FAIL
+            fi
+            if grep -q 'tsx scripts/prerender.ts' "$RUNNER_TEMP/d09-t3/build.log"; then echo D09_GUIDE_PRERENDER_SCRIPT=REACHED; fi
             echo D09_T3_GUIDE_BUILD=FAIL
             grep -oE '(D09_[A-Z0-9_]+|T3_[A-Z0-9_]+|T2_[A-Z0-9_]+|ERR_[A-Z0-9_]+|error TS[0-9]+)' "$RUNNER_TEMP/d09-t3/build.log" | sort -u | head -30 || true
             exit 1
