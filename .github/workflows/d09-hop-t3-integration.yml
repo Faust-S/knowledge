@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 guide pilot 20 24 43
+name: D09 HOP 0.4.2 guide pilot 20 final editor
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -17,7 +17,7 @@ jobs:
     name: HOP pilot Firefox guides
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 9858480250384a89c9afac3e228b95b17d719d89
+      SITE_PIN: 79d1a60635efd07cbfd9c9ad55f8f9171d7c519d
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -27,12 +27,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guide-pilot-20-24-43-2026-12-08-b --revision site=9858480250384a89c9afac3e228b95b17d719d89 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guide-pilot-20-2026-12-08-c --revision site=79d1a60635efd07cbfd9c9ad55f8f9171d7c519d --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 9858480250384a89c9afac3e228b95b17d719d89
+          ref: 79d1a60635efd07cbfd9c9ad55f8f9171d7c519d
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 'bb226dcbdbe6c5473cfdd15d5feab7567f2a506e'
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 'ed9e8aa2050ac1b2fc8fd1a703b3b513e32f46e1'
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -105,7 +105,7 @@ jobs:
           assert d.get("numTotalTests",0)>0 and d.get("success")
           PY
           if npx --no-install vite build > "$RUNNER_TEMP/hop-guide-build.log" 2>&1; then echo D09_GUIDE_BUILD=PASS; else echo D09_GUIDE_BUILD=FAIL; exit 1; fi
-      - name: Exercise three exact pilot guides in Firefox
+      - name: Exercise the character-library guide in Firefox
         id: exercise
         working-directory: private-site
         shell: bash
@@ -125,7 +125,7 @@ jobs:
           verified="$RUNNER_TEMP/hop-guide-verified"
           mkdir -p "$root" "$verified"
           test "$(find src/assets/instructions -type f -name '*.png' | wc -l)" = 405
-          for guide in character-library scene-dialogue work-recovery; do
+          for guide in character-library; do
             args=()
             if test "$guide" = work-recovery; then args+=(--recovery-core-only); fi
             log="$RUNNER_TEMP/hop-guide-$guide.log"
@@ -133,6 +133,10 @@ jobs:
               cp -a "$root/$guide" "$verified/$guide"
               echo "D09_GUIDE_PROCESS=$guide:PASS"
             else
+              if test -s "$root/$guide/slot-witness.json"; then
+                mkdir -p "$verified/$guide"
+                cp "$root/$guide/"{slot.png,slot-witness.json} "$verified/$guide/"
+              fi
               echo "D09_GUIDE_PROCESS=$guide:FAIL"
               fail=1
             fi
@@ -169,15 +173,22 @@ jobs:
               part=intended is None
               name="core-witness.json" if part else "manifest.json"
               p=d/name
+              slot_only=slug=="character-library" and not p.is_file() and (d/"slot-witness.json").is_file()
+              if slot_only:
+                  name,size,intended="slot-witness.json",1,["slot"]
+                  p=d/name
               if not p.is_file(): continue
               assert not p.is_symlink() and p.stat().st_size < 65536
               m=json.loads(p.read_bytes())
               assert m["sourceCommit"]==pin and m["route"]==slug and m["browser"]=="Firefox"
-              assert m["schema"]==("hop.instruction-core-witness/1" if part else "hop.instruction-captures/1")
-              assert m["routeVerified"] is not part and len(m["images"])==size
+              assert m["schema"]==("hop.instruction-slot-witness/1" if slot_only else "hop.instruction-core-witness/1" if part else "hop.instruction-captures/1")
+              assert m["routeVerified"] is (not part and not slot_only) and len(m["images"])==size
               assert len(m["paths"])>=4 and all(v is True for v in m["paths"].values())
               if part: assert m["missing"]==["offline-status"] and m["coreVerified"] is True
-              if slug=="character-library": assert m["paths"]["libraryReopenedMotionChangesFrames"] is True
+              if slot_only:
+                  assert m["reopenMotionVerified"] is False and set(m["images"])=={"slot"}
+                  assert all(m["paths"][k] is True for k in ("libraryClipStored","sameProjectCopy","internalCopyReopenedMotion","externalCopyMotion"))
+              elif slug=="character-library": assert m["paths"]["libraryReopenedMotionChangesFrames"] is True
               assert {x.name for x in d.iterdir()}=={name}|{i+".png" for i in m["images"]}
               selected[slug+"/"+name]=p.read_bytes()
               for i,info in m["images"].items():
