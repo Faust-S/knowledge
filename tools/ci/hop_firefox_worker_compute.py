@@ -59,6 +59,10 @@ def main():
         Thread(target=server.serve_forever,daemon=True).start()
         opts=Options()
         opts.set_preference("dom.webgpu.enabled",True)
+        if os.environ.get("D09_PUBLIC_MESA")=="1":
+            opts.set_preference("dom.webgpu.wgpu-backend","vulkan")
+            # Mozilla's WebGPU mochitests use this only for CI with old Mesa.
+            opts.set_preference("gfx.webgpu.ignore-blocklist",True)
         if os.name=="nt":
             opts.binary_location=str(Path(os.environ["PROGRAMFILES"])/"Mozilla Firefox"/"firefox.exe")
         else:

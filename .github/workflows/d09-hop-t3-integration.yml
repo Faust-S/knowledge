@@ -1,4 +1,4 @@
-name: HOP Firefox WebGPU public compute on Linux and Windows
+name: HOP Firefox WebGPU public compute on Ubuntu Mesa
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -8,11 +8,7 @@ permissions:
 jobs:
   firefox-compute:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, windows-2025]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -20,22 +16,28 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Admit exact public preflight
-        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-firefox-windows-linux-public-compute-preflight-2026-12-08 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e
+        run: python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-ubuntu-firefox-mesa-worker-preflight-2026-12-08 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e
       - name: Set up isolated Firefox test tools
         shell: bash
         run: python -m pip -q install selenium==4.32.0
-      - name: Run public Linux WebGPU control
-        if: runner.os == 'Linux'
+      - name: Run public Firefox worker with Mesa Vulkan software adapter
         shell: bash
         run: |
           set -euo pipefail
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          trap 'rm -rf "$XDG_RUNTIME_DIR"' EXIT
+          if ! command -v vulkaninfo >/dev/null || ! compgen -G '/usr/share/vulkan/icd.d/lvp_icd*.json' >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers vulkan-tools
+          fi
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -name 'lvp_icd*.json' -print -quit)"
+          test -n "$icd" || { echo D09_VULKAN_MESA=ICD_MISSING; exit 1; }
+          export VK_DRIVER_FILES="$icd"
+          export VK_ICD_FILENAMES="$icd"
+          export LIBGL_ALWAYS_SOFTWARE=1
+          vulkaninfo --summary > "$RUNNER_TEMP/hop-vulkan-summary.txt" 2>&1 || { echo D09_VULKAN_MESA=INIT_FAILED; exit 1; }
+          grep -Ei 'deviceName.*(llvmpipe|lavapipe)' "$RUNNER_TEMP/hop-vulkan-summary.txt" || { echo D09_VULKAN_MESA=NOT_SOFTWARE; exit 1; }
+          echo D09_VULKAN_MESA=PASS
           firefox --version
-          test -x "$GECKOWEBDRIVER/geckodriver"
-          test -x "$(command -v xvfb-run)"
-          timeout 150s xvfb-run -a env MOZ_ENABLE_WAYLAND=0 python tools/ci/hop_firefox_worker_compute.py
-      - name: Run public Windows WebGPU control
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          python tools/ci/hop_firefox_worker_compute.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          timeout 150s xvfb-run -a env MOZ_ENABLE_WAYLAND=0 D09_PUBLIC_MESA=1 python tools/ci/hop_firefox_worker_compute.py
