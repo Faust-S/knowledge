@@ -14,8 +14,8 @@ jobs:
     env:
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SOURCE_PIN: edded0cdc1cbd55147464f07c61de1598bcfe8d4
-      SOURCE_TREE: 5d0cba87ddf73bc403e8480c7fbbde29f2c85773
+      SOURCE_PIN: 4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e
+      SOURCE_TREE: a467480367eed70562272994e5476f7fd258922c
       npm_config_registry: https://registry.npmjs.org
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +25,7 @@ jobs:
           fetch-depth: 2
       - name: Admit exact immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow t3-042-offline-release --profile public-t3-042-offline-release-qualification --revision platform=edded0cdc1cbd55147464f07c61de1598bcfe8d4 --revision baseline=d055952b2fb56371dcf36559187d2afb9b70db89
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow t3-042-offline-release --profile public-t3-042-offline-current-kernel-regression --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision baseline=d055952b2fb56371dcf36559187d2afb9b70db89
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
@@ -50,7 +50,7 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE_PIN"
           test "$(git rev-parse 'HEAD^{tree}')" = "$SOURCE_TREE"
-          test "$(git rev-parse HEAD^)" = '3a4a4101f1e2b8e546d5cdbcf531003f4f99b698'
+          test "$(git rev-parse HEAD^)" = 'edded0cdc1cbd55147464f07c61de1598bcfe8d4'
           test "$(git rev-parse HEAD:packages/t3-core/src/t3/domain-mode/t3-domain-mode.mjs)" = 'a4ef94a110196574ab9ac4f52ba78a9f3d2c17ba'
           echo '26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172  '"$RUNNER_TEMP/stable-041/platform-inputs.zip" | sha256sum -c -
           mkdir "$RUNNER_TEMP/old-platform"
