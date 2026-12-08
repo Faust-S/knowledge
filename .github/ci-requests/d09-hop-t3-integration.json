@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "defc3e280ac905d409090ec0b14c82cb9de5d41c",
+  "profile": "hop-042-original-t3-native-controls-recovery-2026-12-08",
+  "revisions": {
+    "site": "96b8782464f1b28d6ee743d9b9d39b57adde11ab",
+    "subject": "7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
