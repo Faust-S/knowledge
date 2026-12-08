@@ -1,10 +1,10 @@
 {
   "schema": "IWXA_CI_ONCE/1",
   "workflow": "d09-hop-t3-integration",
-  "prepared_sha": "28a0a1ced9a0c745749b0367d1a4a8c5ea09bf77",
-  "profile": "hop-042-four-editor-core-transition-recheck-2026-12-07",
+  "prepared_sha": "6448560b92d014b6539c2e78554956b3de9e79d8",
+  "profile": "hop-042-guide-pilot-20-24-43-2026-12-08",
   "revisions": {
-    "site": "0d7e887d0f18de061c72afc6e8c72dc431ed0c9f",
+    "site": "1a4777bb87520fbef6e79ff6b3f4cff7c202fcd5",
     "subject": "7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6",
     "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
     "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
