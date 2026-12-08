@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 offline guide on stable T3 0.4.2
+name: D09 HOP 0.4.2 guide 41 on stable T3 0.4.2
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -20,7 +20,7 @@ jobs:
       matrix:
         group:
           - name: original-t3
-            guides: "offline-work"
+            guides: "workspace-library"
     name: guide (${{ matrix.group.name }})
     env:
       GUIDE_GROUP: ${{ matrix.group.guides }}
@@ -30,7 +30,7 @@ jobs:
       T3_PIN: 4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 5ffb4706e257223858336b38014dcde25e57b2c8
+      SITE_PIN: 6eec63f8da113979da06a0d947aedd78f228860d
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -40,12 +40,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-stable-t3-042-reopened-preview-2026-12-08 --revision site=5ffb4706e257223858336b38014dcde25e57b2c8 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guide-41-original-workspace-2026-12-08 --revision site=6eec63f8da113979da06a0d947aedd78f228860d --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 5ffb4706e257223858336b38014dcde25e57b2c8
+          ref: 6eec63f8da113979da06a0d947aedd78f228860d
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -75,7 +75,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 36f0af1987ab1ed7931abb9853477e63a5903840
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = a6aee1cdd8fbc75fe9fe8b4458fbe02e54e510b0
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -181,7 +181,7 @@ jobs:
             grep -oE '(D09_[A-Z0-9_]+|T3_[A-Z0-9_]+|T2_[A-Z0-9_]+|ERR_[A-Z0-9_]+|error TS[0-9]+)' "$RUNNER_TEMP/d09-t3/build.log" | sort -u | head -30 || true
             exit 1
           fi
-      - name: Exercise cold offline edit, save and reopen in Firefox
+      - name: Exercise artwork transfer and original Workspace in Firefox
         id: exercise
         working-directory: private-site
         shell: bash
@@ -194,7 +194,7 @@ jobs:
           for guide in $GUIDE_GROUP; do
             log="$RUNNER_TEMP/hop-guide-$guide.log"
             if timeout 25m "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-t3-guide-batch.py --guide "$guide" --source "$SITE_PIN" --output "$root/$guide" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" > "$log" 2>&1; then
-              if test "$guide" = work-recovery; then
+              if test "$guide" = workspace-library; then
                 test -f "$root/$guide/manifest.json"
                 test ! -e "$root/$guide/core-witness.json"
               else
@@ -207,7 +207,7 @@ jobs:
               echo "D09_T3_GUIDE_PROCESS=$guide:FAIL"
               fail=1
             fi
-            grep -E '^D09_(T3_GUIDE_(CORE|CAPTURES|FAILURE|DIAGNOSTIC)|GUIDE_(SAVE_ARCHIVE|REOPEN|BROWSER_TEARDOWN))=' "$log" || true
+            grep -E '^D09_(T3_GUIDE_(CORE|CAPTURES|FAILURE|DIAGNOSTIC)|GUIDE_(DIAGNOSTIC|SAVE_ARCHIVE|REOPEN|BROWSER_TEARDOWN))=' "$log" || true
           done
           echo "ready=true" >> "$GITHUB_OUTPUT"
           test "$fail" = 0
@@ -231,6 +231,7 @@ jobs:
               "assistant-setup":["launcher","services","settings","profile","install","agent-fields","storage"],
               "assistant-task":["prompt","skill","canvas-context","shortcut","result-choice","include-result","form","form-choice","prepared","verify","apply","stale"],
               "offline-work":["entry","panel","install","ready","offline-open","offline-edit","offline-save"],
+              "workspace-library":["entry","library","collection","choose","count","prepared","external","source-select","placement","motion","stage-transfer","fragment","layer-transfer","workspace-save"],
               "work-recovery":["dirty","unsaved","backup","validation","fixed","read-only","download","import-error","import-warning","restored","undo","stale","draft","offline-status","recheck"],
           }
           missing={
@@ -241,7 +242,7 @@ jobs:
           selected={}
           for slug,names in expected.items():
               directory=root/slug
-              full=slug=="work-recovery"
+              full=slug in ("work-recovery","workspace-library")
               file_name="manifest.json" if full else "core-witness.json"
               path=directory/file_name
               if not path.is_file(): continue
@@ -256,7 +257,8 @@ jobs:
               assert len(manifest["paths"])>=4 and all(v is True for v in manifest["paths"].values())
               if full:
                   assert manifest["routeVerified"] is True
-                  assert all(manifest["paths"][k] is True for k in ("recoveryDialogueDraftRestored","serverStoppedBeforeColdLaunch","recoveryOriginalColdFileReadable","recoveryOriginalOfflineStatusConfirmed"))
+                  required=("libraryArchiveSelectedMaterialsOnly","libraryFourOriginalFilesIntact","libraryFragmentPersisted","libraryLinkedLayerPersisted","libraryHostWorkspaceCreated","libraryHostOpenedActualMaterialProject","libraryOriginalHostReceipt","libraryOriginalHostReadback") if slug=="workspace-library" else ("recoveryDialogueDraftRestored","serverStoppedBeforeColdLaunch","recoveryOriginalColdFileReadable","recoveryOriginalOfflineStatusConfirmed")
+                  assert all(manifest["paths"][k] is True for k in required)
               else:
                   assert manifest["routeVerified"] is False and manifest["coreVerified"] is True and manifest["missing"]==missing[slug]
                   if slug=="offline-work":
