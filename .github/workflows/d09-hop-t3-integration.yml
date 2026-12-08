@@ -1,4 +1,6 @@
-name: D09 HOP 0.4.2 guide 41 on stable T3 0.4.2
+# Owner-approved one-shot read of the exact pinned HOP and T3 sources on GitHub macOS for HOP guide 34.
+# Credentials are consumed only by checkout, not persisted; no source or model artifact is published. Only authenticated encrypted frames.
+name: D09 HOP 0.4.2 real browser model in headed Firefox
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -12,7 +14,7 @@ concurrency:
 jobs:
   guide:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
-    runs-on: ubuntu-24.04
+    runs-on: macos-26
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -20,7 +22,7 @@ jobs:
       matrix:
         group:
           - name: original-t3
-            guides: "workspace-library"
+            guides: "assistant-browser-model"
     name: guide (${{ matrix.group.name }})
     env:
       GUIDE_GROUP: ${{ matrix.group.guides }}
@@ -30,7 +32,8 @@ jobs:
       T3_PIN: 4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 7a7037334b4b606a3bec4bf09798130e200ea392
+      D09_FIREFOX_HEADED: '1'
+      SITE_PIN: 65de078d79a8c0054ed7a0c79cf55c108684f14b
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -40,13 +43,15 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guide-41-host-file-open-2026-12-08 --revision site=7a7037334b4b606a3bec4bf09798130e200ea392 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-genuine-browser-light-firefox-macos-2026-12-08 --revision site=65de078d79a8c0054ed7a0c79cf55c108684f14b --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 7a7037334b4b606a3bec4bf09798130e200ea392
+          ref: 65de078d79a8c0054ed7a0c79cf55c108684f14b
           token: ${{ secrets.DOMEN }}
+          fetch-depth: 1
+          fetch-tags: false
           path: private-site
           persist-credentials: false
           show-progress: false
@@ -75,7 +80,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 4c85b95f549a2b3c3dc87e2f6b7c5e3ba32fc8be
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = ab73687901029231440d7a6aabc61fe0967cff0e
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -88,8 +93,11 @@ jobs:
           if npm ci --no-audit --no-fund > "$RUNNER_TEMP/hop-guide-install.log" 2>&1; then echo D09_GUIDE_INSTALL=PASS; else echo D09_GUIDE_INSTALL=FAIL; exit 1; fi
           python3 -m venv "$RUNNER_TEMP/hop-guide-venv"
           if "$RUNNER_TEMP/hop-guide-venv/bin/pip" install 'selenium==4.32.0' 'Pillow==11.3.0' 'cryptography==45.0.7' > "$RUNNER_TEMP/hop-guide-python.log" 2>&1; then echo D09_GUIDE_CAPTURE_TOOLS=PASS; else echo D09_GUIDE_CAPTURE_TOOLS=FAIL; exit 1; fi
-          firefox --version
-          command -v geckodriver || true
+          test "$(uname -m)" = arm64
+          /Applications/Firefox.app/Contents/MacOS/firefox --version
+          if ! brew list --versions nss >/dev/null; then brew install nss > "$RUNNER_TEMP/hop-guide-nss.log" 2>&1; fi
+          if ! brew list --versions coreutils >/dev/null; then brew install coreutils >> "$RUNNER_TEMP/hop-guide-nss.log" 2>&1; fi
+          printf '%s\n' "${GECKOWEBDRIVER:-/opt/homebrew/opt/geckodriver/bin}" "$(brew --prefix nss)/bin" "$(brew --prefix coreutils)/libexec/gnubin" >> "$GITHUB_PATH"
       - name: Verify the public recipient key
         shell: bash
         run: |
@@ -109,7 +117,7 @@ jobs:
           -----END PUBLIC KEY-----
           PUB
           openssl pkey -pubin -in "$RUNNER_TEMP/hop-guide-recipient.pub" -outform DER -out "$RUNNER_TEMP/hop-guide-recipient.der"
-          printf '%s  %s\n' 87b82d53b49a5ff3d1d57b3dffb10d1b2b78bbb2422bfd310dd24874feac30a6 "$RUNNER_TEMP/hop-guide-recipient.der" | sha256sum -c --status
+          printf '%s  %s\n' 87b82d53b49a5ff3d1d57b3dffb10d1b2b78bbb2422bfd310dd24874feac30a6 "$RUNNER_TEMP/hop-guide-recipient.der" | shasum -a 256 -c --status
           echo D09_GUIDE_PUBLIC_KEY=PASS
 
       - name: Retrieve exact owner-stable T3 0.4.2 input artifact
@@ -135,14 +143,13 @@ jobs:
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
           umask 077
           mkdir -p "$RUNNER_TEMP/d09-t3"
-          mapfile -t stable_inputs < <(find "$RUNNER_TEMP/hop-t3-stable-receipt" -type f -name platform-inputs.zip -print)
-          test "${#stable_inputs[@]}" -eq 1 || { echo D09_T3_GUIDE_INPUT_ARTIFACT_MISSING=FAIL; exit 1; }
-          install -m 600 "${stable_inputs[0]}" "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
+          asset_path="$(find "$RUNNER_TEMP/hop-t3-stable-receipt" -type f -name platform-inputs.zip -print)"
+          test -f "$asset_path" || { echo D09_T3_GUIDE_INPUT_ARTIFACT_MISSING=FAIL; exit 1; }
+          install -m 600 "$asset_path" "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
           rm -rf "$RUNNER_TEMP/hop-t3-stable-receipt"
           echo D09_T3_GUIDE_INPUT_ARTIFACT_16169488269=PASS
           printf '%s  %s\n' 'a3e2a94405f3b4d271e401638f1dc47ce603891e08bfa628ce41506ba8929062' "$RUNNER_TEMP/d09-t3/platform-inputs.zip" | sha256sum -c - >/dev/null
-          sudo apt-get update > "$RUNNER_TEMP/hop-guide-nss.log" 2>&1
-          sudo apt-get install -y libnss3-tools >> "$RUNNER_TEMP/hop-guide-nss.log" 2>&1
+          command -v certutil >/dev/null && command -v geckodriver >/dev/null && command -v timeout >/dev/null
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=hop.iwxa.ru' -addext 'subjectAltName=DNS:hop.iwxa.ru' -addext 'basicConstraints=critical,CA:TRUE' -keyout "$RUNNER_TEMP/d09-t3/key.pem" -out "$RUNNER_TEMP/d09-t3/cert.pem" >/dev/null 2>&1
           printf '\n127.0.0.1 hop.iwxa.ru # HOP_T3_GUIDE_LOCAL_ONLY\n' | sudo tee -a /etc/hosts >/dev/null
           {
@@ -181,7 +188,7 @@ jobs:
             grep -oE '(D09_[A-Z0-9_]+|T3_[A-Z0-9_]+|T2_[A-Z0-9_]+|ERR_[A-Z0-9_]+|error TS[0-9]+)' "$RUNNER_TEMP/d09-t3/build.log" | sort -u | head -30 || true
             exit 1
           fi
-      - name: Exercise artwork transfer and original Workspace in Firefox
+      - name: Install and run actual local model in headed Firefox
         id: exercise
         working-directory: private-site
         shell: bash
@@ -193,7 +200,7 @@ jobs:
           fail=0
           for guide in $GUIDE_GROUP; do
             log="$RUNNER_TEMP/hop-guide-$guide.log"
-            if timeout 25m "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-t3-guide-batch.py --guide "$guide" --source "$SITE_PIN" --output "$root/$guide" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" > "$log" 2>&1; then
+            if timeout 32m "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-t3-guide-batch.py --guide "$guide" --source "$SITE_PIN" --output "$root/$guide" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" > "$log" 2>&1; then
               if test "$guide" = workspace-library; then
                 test -f "$root/$guide/manifest.json"
                 test ! -e "$root/$guide/core-witness.json"
@@ -233,6 +240,7 @@ jobs:
           from cryptography.hazmat.primitives import hashes,serialization
           expected={
               "assistant-setup":["launcher","services","settings","profile","install","agent-fields","storage"],
+              "assistant-browser-model":["launcher","services","settings","profile","install","agent-fields","storage","ready","answer","progress"],
               "assistant-task":["prompt","skill","canvas-context","shortcut","result-choice","include-result","form","form-choice","prepared","verify","apply","stale"],
               "offline-work":["entry","panel","install","ready","offline-open","offline-edit","offline-save"],
               "workspace-library":["entry","library","collection","choose","count","prepared","external","source-select","placement","motion","stage-transfer","fragment","layer-transfer","workspace-save"],
@@ -240,6 +248,7 @@ jobs:
           }
           missing={
               "assistant-setup":["agent-status","answer","progress","ready","switch","unsupported"],
+              "assistant-browser-model":["agent-status","switch","unsupported"],
               "assistant-task":["draft-values","followup"],
               "offline-work":["progress","unavailable","update-offer","update-ready"],
           }
@@ -257,6 +266,11 @@ jobs:
               if slug=="workspace-library" and not full:
                   ids.remove("workspace-save")
                   missing[slug]=["workspace-save"]
+              if slug=="assistant-browser-model":
+                  if "progress" not in manifest["images"]:
+                      ids.remove("progress")
+                      missing[slug]=["agent-status","progress","switch","unsupported"]
+                  assert all(manifest["paths"][k] is True for k in ("browserLightModelInstallable","localBrowserModelExplicitConsent","browserLightModelActuallyRan","browserGeneratedCompleteFreeAnswer"))
               if slug=="offline-work" and "progress" in manifest["images"]:
                   ids.add("progress")
                   missing[slug].remove("progress")
@@ -272,7 +286,7 @@ jobs:
                       assert all(manifest["paths"][k] is True for k in ("libraryArchiveSelectedMaterialsOnly","libraryFourOriginalFilesIntact","libraryFragmentPersisted","libraryLinkedLayerPersisted","libraryLinkedMotionPersisted","workspaceFileReopened"))
                   if slug=="offline-work":
                       assert all(manifest["paths"][k] is True for k in ("siteNotInstalledBeforeConsent","realOriginalSiteServiceWorker","serverStoppedBeforeColdLaunch","coldOfflineOriginalScenes","offlineNewFileAndOriginalIntact","offlineEditedStoryReopened"))
-              assert manifest["originalHost"] is True and manifest["realModelVerified"] is False and manifest["agentVerified"] is False and manifest["updateVerified"] is False
+              assert manifest["originalHost"] is True and manifest["realModelVerified"] is (slug=="assistant-browser-model") and manifest["agentVerified"] is False and manifest["updateVerified"] is False
               assert set(manifest["images"])==ids and {p.name for p in directory.iterdir()}=={file_name}|{i+".png" for i in ids}
               files={file_name:path.read_bytes()}
               for name in ids:
@@ -323,7 +337,7 @@ jobs:
           name: hop-encrypted-guide-frames-${{ matrix.group.name }}
           path: ${{ runner.temp }}/hop-guide-sealed/frames.jsonl
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1
           compression-level: 6
       - name: Remove all private working files
         if: always()
