@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "18a353872b073a3d9edc0ad9aab621813a34f4a2",
+  "profile": "hop-042-card-desktop-inspector-2026-12-08",
+  "revisions": {
+    "site": "60cf338816f8400d562d5ac8d06cbcdc02d041f9"
+  }
+}
