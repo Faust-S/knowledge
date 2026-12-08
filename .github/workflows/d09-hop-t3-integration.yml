@@ -43,7 +43,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-firefox-ubuntu-native-help-fix-2026-12-08 --revision site=07fe5390af51015ba40e76f7ffef688c50bb4f6b --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=299c3424140826f233fad65b9a06c0e6f1bc60bb
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-firefox-ubuntu-native-help-tree-verified-2026-12-08 --revision site=07fe5390af51015ba40e76f7ffef688c50bb4f6b --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=299c3424140826f233fad65b9a06c0e6f1bc60bb
       - name: Verify runner Chrome for production HTML prerender only
         shell: bash
         run: |
@@ -102,7 +102,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = dac27aecbff184fa24a89bb005d7e4e5abdccd86
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 510b6ec588d643e1ad0cf3838a421c440c807f6f
           echo D09_GUIDE_SOURCE=PASS
       - name: Verify HOP and T3 assistant locks before dependencies
         shell: bash
