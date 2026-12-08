@@ -1,4 +1,4 @@
-# Owner-approved one-shot verification of the pinned HOP and patched T3 assistant on macOS for guide 34.
+# Owner-approved one-shot Ubuntu Mesa guide witness; private checkouts are limited to the pinned revisions.
 # Credentials are consumed only by checkout, not persisted; no source or model artifact is published. Only authenticated encrypted frames.
 name: D09 HOP 0.4.2 real browser model in headed Firefox
 on:
@@ -14,7 +14,7 @@ concurrency:
 jobs:
   guide:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
-    runs-on: macos-26
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -33,7 +33,7 @@ jobs:
       ASSISTANT_PIN: c2c41e25c6c3b3b336a8ad934df2fbfc7d73595a
       PUPPETEER_SKIP_DOWNLOAD: 'true'
       D09_FIREFOX_HEADED: '1'
-      SITE_PIN: ca1c3a718c6eec7c6c18ebfa99df4495d2a94725
+      SITE_PIN: 849e90a70f7814a5fc123d9fdd2852908e6594bf
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -43,20 +43,42 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-firefox-macos-verified-pin-2026-12-08 --revision site=ca1c3a718c6eec7c6c18ebfa99df4495d2a94725 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=c2c41e25c6c3b3b336a8ad934df2fbfc7d73595a
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-firefox-ubuntu-mesa-model-witness-2026-12-08 --revision site=849e90a70f7814a5fc123d9fdd2852908e6594bf --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=c2c41e25c6c3b3b336a8ad934df2fbfc7d73595a
       - name: Verify runner Chrome for production HTML prerender only
         shell: bash
         run: |
           set -euo pipefail
-          chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || true)"
           test -x "$chrome" || { echo D09_GUIDE_PRERENDER_BROWSER=NOT_FOUND; exit 1; }
           "$chrome" --version
           echo D09_GUIDE_PRERENDER_BROWSER=PASS
+      - name: Verify Firefox worker and Mesa before accessing private repositories
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v vulkaninfo >/dev/null || ! command -v certutil >/dev/null || ! compgen -G '/usr/share/vulkan/icd.d/lvp_icd*.json' >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers vulkan-tools libnss3-tools
+          fi
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -name 'lvp_icd*.json' -print -quit)"
+          test -n "$icd"
+          command -v xvfb-run >/dev/null
+          test -x "$GECKOWEBDRIVER/geckodriver"
+          printf '%s\n' "$GECKOWEBDRIVER" >> "$GITHUB_PATH"
+          runtime="$RUNNER_TEMP/hop-mesa-runtime"
+          install -d -m 700 "$runtime"
+          env VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" XDG_RUNTIME_DIR="$runtime" vulkaninfo --summary > "$RUNNER_TEMP/hop-vulkan-summary.txt" 2>&1
+          grep -Ei 'deviceName.*(llvmpipe|lavapipe)' "$RUNNER_TEMP/hop-vulkan-summary.txt"
+          python3 -m venv "$RUNNER_TEMP/hop-guide-venv"
+          "$RUNNER_TEMP/hop-guide-venv/bin/pip" -q install 'selenium==4.32.0'
+          firefox --version
+          timeout 150s xvfb-run -a env MOZ_ENABLE_WAYLAND=0 D09_PUBLIC_MESA=1 LIBGL_ALWAYS_SOFTWARE=1 VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" XDG_RUNTIME_DIR="$runtime" "$RUNNER_TEMP/hop-guide-venv/bin/python" ci-harness/tools/ci/hop_firefox_worker_compute.py
+          printf 'D09_MESA_ICD=%s\nD09_MESA_RUNTIME=%s\n' "$icd" "$runtime" >> "$GITHUB_ENV"
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: ca1c3a718c6eec7c6c18ebfa99df4495d2a94725
+          ref: 849e90a70f7814a5fc123d9fdd2852908e6594bf
           token: ${{ secrets.DOMEN }}
           fetch-depth: 1
           fetch-tags: false
@@ -88,7 +110,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 0b0ab8b6f9896ac8244b6e402d658b4e6ee9571b
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = d57f379f66672717f74e37bb594fc8087482f2b7
           echo D09_GUIDE_SOURCE=PASS
       - name: Verify HOP and T3 assistant locks before dependencies
         shell: bash
@@ -102,13 +124,7 @@ jobs:
         run: |
           set -euo pipefail
           if npm ci --no-audit --no-fund > "$RUNNER_TEMP/hop-guide-install.log" 2>&1; then echo D09_GUIDE_INSTALL=PASS; else echo D09_GUIDE_INSTALL=FAIL; exit 1; fi
-          python3 -m venv "$RUNNER_TEMP/hop-guide-venv"
           if "$RUNNER_TEMP/hop-guide-venv/bin/pip" install 'selenium==4.32.0' 'Pillow==11.3.0' 'cryptography==45.0.7' > "$RUNNER_TEMP/hop-guide-python.log" 2>&1; then echo D09_GUIDE_CAPTURE_TOOLS=PASS; else echo D09_GUIDE_CAPTURE_TOOLS=FAIL; exit 1; fi
-          test "$(uname -m)" = arm64
-          /Applications/Firefox.app/Contents/MacOS/firefox --version
-          if ! brew list --versions nss >/dev/null; then brew install nss > "$RUNNER_TEMP/hop-guide-nss.log" 2>&1; fi
-          if ! brew list --versions coreutils >/dev/null; then brew install coreutils >> "$RUNNER_TEMP/hop-guide-nss.log" 2>&1; fi
-          printf '%s\n' "${GECKOWEBDRIVER:-/opt/homebrew/opt/geckodriver/bin}" "$(brew --prefix nss)/bin" "$(brew --prefix coreutils)/libexec/gnubin" >> "$GITHUB_PATH"
       - name: Verify the public recipient key
         shell: bash
         run: |
@@ -128,7 +144,7 @@ jobs:
           -----END PUBLIC KEY-----
           PUB
           openssl pkey -pubin -in "$RUNNER_TEMP/hop-guide-recipient.pub" -outform DER -out "$RUNNER_TEMP/hop-guide-recipient.der"
-          printf '%s  %s\n' 87b82d53b49a5ff3d1d57b3dffb10d1b2b78bbb2422bfd310dd24874feac30a6 "$RUNNER_TEMP/hop-guide-recipient.der" | shasum -a 256 -c --status
+          printf '%s  %s\n' 87b82d53b49a5ff3d1d57b3dffb10d1b2b78bbb2422bfd310dd24874feac30a6 "$RUNNER_TEMP/hop-guide-recipient.der" | sha256sum -c --status
           echo D09_GUIDE_PUBLIC_KEY=PASS
 
       - name: Retrieve exact owner-stable T3 0.4.2 input artifact
@@ -190,7 +206,7 @@ jobs:
           rm -rf "$GITHUB_WORKSPACE/original-platform" "$GITHUB_WORKSPACE/private-assistant"
           rm -f "$D09_T3_PLATFORM_ARCHIVE"
           unset D09_T3_CORE_SOURCE D09_T3_ASSISTANT_SOURCE D09_T3_PLATFORM_ARCHIVE
-          chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || true)"
           PUPPETEER_EXECUTABLE_PATH="$chrome" npm_config_loglevel=warn npm run build > "$RUNNER_TEMP/d09-t3/build.log" 2>&1 && build_status=0 || build_status=$?
           if test "$build_status" -eq 0; then
             echo D09_T3_GUIDE_BUILD=PASS
@@ -218,7 +234,7 @@ jobs:
           fail=0
           for guide in $GUIDE_GROUP; do
             log="$RUNNER_TEMP/hop-guide-$guide.log"
-            if timeout 32m "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-t3-guide-batch.py --guide "$guide" --source "$SITE_PIN" --output "$root/$guide" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" > "$log" 2>&1; then
+            if timeout 32m xvfb-run -a -s "-screen 0 1600x1200x24" env MOZ_ENABLE_WAYLAND=0 D09_FIREFOX_MESA=1 LIBGL_ALWAYS_SOFTWARE=1 VK_DRIVER_FILES="$D09_MESA_ICD" VK_ICD_FILENAMES="$D09_MESA_ICD" XDG_RUNTIME_DIR="$D09_MESA_RUNTIME" "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-t3-guide-batch.py --guide "$guide" --source "$SITE_PIN" --output "$root/$guide" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" > "$log" 2>&1; then
               if test "$guide" = workspace-library; then
                 test -f "$root/$guide/manifest.json"
                 test ! -e "$root/$guide/core-witness.json"
