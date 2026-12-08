@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 HOP recovery on T3 persistence candidate
+name: D09 HOP 0.4.2 offline guide on stable T3 0.4.2
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -20,17 +20,17 @@ jobs:
       matrix:
         group:
           - name: original-t3
-            guides: "work-recovery"
+            guides: "offline-work"
     name: guide (${{ matrix.group.name }})
     env:
       GUIDE_GROUP: ${{ matrix.group.guides }}
       D09_ORIGIN: https://hop.iwxa.ru:9443
       D09_PREVIEW_PRODUCTION_LOOPBACK: '1'
       D09_ASSEMBLY_ONLY: '0'
-      T3_PIN: d055952b2fb56371dcf36559187d2afb9b70db89
+      T3_PIN: 4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 3eaedf06057648ae103d97b5feecba122e415b9f
+      SITE_PIN: d62c0f49c89736a5ff3fceef14da19a3b6d46d82
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -40,12 +40,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-t3-offline-persistence-direct-guide-2026-12-08 --revision site=3eaedf06057648ae103d97b5feecba122e415b9f --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision candidate=3a4a4101f1e2b8e546d5cdbcf531003f4f99b698
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-original-stable-t3-042-offline-guide-2026-12-08 --revision site=d62c0f49c89736a5ff3fceef14da19a3b6d46d82 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 3eaedf06057648ae103d97b5feecba122e415b9f
+          ref: d62c0f49c89736a5ff3fceef14da19a3b6d46d82
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -75,7 +75,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 41a93663d6b70bc48c3acf0d21319055b044bba3
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 4433ec67a77b6e75414e812e5ec3b7d813c8fb76
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -112,11 +112,11 @@ jobs:
           printf '%s  %s\n' 87b82d53b49a5ff3d1d57b3dffb10d1b2b78bbb2422bfd310dd24874feac30a6 "$RUNNER_TEMP/hop-guide-recipient.der" | sha256sum -c --status
           echo D09_GUIDE_PUBLIC_KEY=PASS
 
-      - name: Retrieve exact owner-stable 0.4.1 input artifact
+      - name: Retrieve exact owner-stable T3 0.4.2 input artifact
         uses: actions/download-artifact@v4
         with:
-          name: iwxa-t3-041-stable-release-ready
-          run-id: 47304096596
+          name: iwxa-t3-042-qualified-release-ready
+          run-id: 48067109698
           repository: Faust-S/knowledge
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/hop-t3-stable-receipt
@@ -125,8 +125,10 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C original-platform rev-parse HEAD)" = "$T3_PIN"
-          test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = 1ef4043062025fd974174ddbb69de73364d5809f
-          test "$(git -C original-platform rev-parse 'HEAD:packages/t3-core/src')" = 62e1fb1d4459f8f0e5d21775bb389b0568f5b211
+          test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = a467480367eed70562272994e5476f7fd258922c
+          test "$(git -C original-platform rev-parse 'HEAD:packages/t3-core/src')" = 00b7acbbdb1e33ed95fe74c9cab7de9cba868674
+          test "$(git -C original-platform rev-parse 'HEAD:packages/t3-core')" = dd5297353537e7ad0f3f83a04054ea9f26d1c706
+          test "$(git -C original-platform rev-parse 'HEAD:packages/t3-core/src/t3/domain-mode/t3-domain-mode.mjs')" = a4ef94a110196574ab9ac4f52ba78a9f3d2c17ba
           echo D09_T3_GUIDE_ROOT_AND_CORE_TREE=PASS
           test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
           test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf
@@ -137,8 +139,8 @@ jobs:
           test "${#stable_inputs[@]}" -eq 1 || { echo D09_T3_GUIDE_INPUT_ARTIFACT_MISSING=FAIL; exit 1; }
           install -m 600 "${stable_inputs[0]}" "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
           rm -rf "$RUNNER_TEMP/hop-t3-stable-receipt"
-          echo D09_T3_GUIDE_INPUT_ARTIFACT_15824762826=PASS
-          printf '%s  %s\n' '26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172' "$RUNNER_TEMP/d09-t3/platform-inputs.zip" | sha256sum -c - >/dev/null
+          echo D09_T3_GUIDE_INPUT_ARTIFACT_16169488269=PASS
+          printf '%s  %s\n' 'a3e2a94405f3b4d271e401638f1dc47ce603891e08bfa628ce41506ba8929062' "$RUNNER_TEMP/d09-t3/platform-inputs.zip" | sha256sum -c - >/dev/null
           sudo apt-get update > "$RUNNER_TEMP/hop-guide-nss.log" 2>&1
           sudo apt-get install -y libnss3-tools >> "$RUNNER_TEMP/hop-guide-nss.log" 2>&1
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=hop.iwxa.ru' -addext 'subjectAltName=DNS:hop.iwxa.ru' -addext 'basicConstraints=critical,CA:TRUE' -keyout "$RUNNER_TEMP/d09-t3/key.pem" -out "$RUNNER_TEMP/d09-t3/cert.pem" >/dev/null 2>&1
@@ -179,102 +181,7 @@ jobs:
             grep -oE '(D09_[A-Z0-9_]+|T3_[A-Z0-9_]+|T2_[A-Z0-9_]+|ERR_[A-Z0-9_]+|error TS[0-9]+)' "$RUNNER_TEMP/d09-t3/build.log" | sort -u | head -30 || true
             exit 1
           fi
-      - name: Check out and test the exact T3 persistence candidate
-        uses: actions/checkout@v4
-        with:
-          repository: Faust-S/knowledge
-          ref: 3a4a4101f1e2b8e546d5cdbcf531003f4f99b698
-          path: t3-persistence-candidate
-          fetch-depth: 2
-          persist-credentials: false
-          sparse-checkout: |
-            packages/t3-core
-      - name: Qualify T3 candidate and its exact delta on the HOP build
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -euo pipefail
-          candidate="$GITHUB_WORKSPACE/t3-persistence-candidate"
-          test "$(git -C "$candidate" rev-parse HEAD)" = '3a4a4101f1e2b8e546d5cdbcf531003f4f99b698'
-          test "$(git -C "$candidate" rev-parse 'HEAD^{tree}')" = '61ba345997ab0ba4df4510c6eb66997ec4d745d2'
-          test "$(git -C "$candidate" rev-parse HEAD^)" = 'd055952b2fb56371dcf36559187d2afb9b70db89'
-          test "$(git -C "$candidate" rev-parse HEAD:packages/t3-core/src/t3/domain-mode/t3-domain-mode.mjs)" = 'a4ef94a110196574ab9ac4f52ba78a9f3d2c17ba'
-          test "$(git -C "$candidate" rev-parse HEAD:packages/t3-core/tests/t3-domain-storage-permission.test.mjs)" = '4091b7e9644a4b0ad7025fb6b6e64e34832f03aa'
-          node --test "$candidate/packages/t3-core/tests/t3-domain-storage-permission.test.mjs" "$candidate/packages/t3-core/tests/t3-domain-offline.test.mjs" "$candidate/packages/t3-core/tests/t3-pwa-install.test.mjs"
-          git -C "$candidate" show HEAD^:packages/t3-core/src/t3/domain-mode/t3-domain-mode.mjs > "$RUNNER_TEMP/original-t3-domain-mode.mjs"
-          node --input-type=module - "$candidate/packages/t3-core" "$RUNNER_TEMP/original-t3-domain-mode.mjs" <<'JS'
-          import assert from 'node:assert/strict';
-          import {readFileSync,readdirSync} from 'node:fs';
-          import {join,resolve} from 'node:path';
-          import {pathToFileURL} from 'node:url';
-          import {createHash} from 'node:crypto';
-          const core=process.argv[2], root=resolve('dist'), original=process.argv[3];
-          const mode='t3-domain-mode.mjs', manifest='t3-offline-manifest.json';
-          const hash=b=>createHash('sha256').update(b).digest('hex');
-          const snapshot=(dir,prefix='',map={})=>{
-            for (const x of readdirSync(dir,{withFileTypes:true})) {
-              const relative=prefix+x.name, full=join(dir,x.name);
-              if (x.isDirectory()) snapshot(full,relative+'/',map);
-              else { assert(x.isFile()); map[relative]=hash(readFileSync(full)); }
-            }
-            return map;
-          };
-          const prior=snapshot(root);
-          const origin=JSON.parse(readFileSync(join(root,'_iwxa/domain.json'),'utf8')).origin;
-          const bind=x=>x.replace('/* IWXA_RELEASE_ORIGIN */ null',JSON.stringify(origin));
-          assert.equal(readFileSync(join(root,mode),'utf8'),bind(readFileSync(original,'utf8')));
-          const {materializeDomainMode}=await import(pathToFileURL(join(core,'scripts/materialize-t3-domain-mode.mjs')).href);
-          const result=materializeDomainMode(root);
-          const after=snapshot(root);
-          assert.deepEqual(Object.keys(prior).sort(),Object.keys(after).sort());
-          assert.deepEqual(Object.keys(after).filter(k=>after[k]!==prior[k]).sort(),[mode,manifest].sort());
-          assert.equal(readFileSync(join(root,mode),'utf8'),bind(readFileSync(join(core,'src/t3/domain-mode',mode),'utf8')));
-          const checked=JSON.parse(readFileSync(join(root,manifest),'utf8'));
-          assert.equal(result.version,checked.version);
-          assert.equal(checked.files.find(f=>f.path==='/'+mode).sha256,after[mode]);
-          console.log('D09_T3_CANDIDATE_EXACT_DELTA=PASS');
-          console.log('D09_T3_CANDIDATE_SITE_MANIFEST='+checked.version);
-          JS
-          rm -f "$RUNNER_TEMP/original-t3-domain-mode.mjs"
-      - name: Start the recovery fixture at its exact guide URL
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git hash-object scripts/capture-guide-batch.py)" = 'ea0b1f5176a0cc30ccf3e2d8b785518a04cc17ba'
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path("scripts/capture-guide-batch.py")
-          source=p.read_text(encoding="utf-8")
-          start=source.index("    def open_guide(self,link):\n")
-          stop=source.index("    def panel(self,key,testid):\n",start)
-          assert source[start:stop].count("native_click(")==3
-          prefix="    "
-          replacement=[
-              "def open_guide(self,link):",
-              '    assert self.slug == "work-recovery"',
-              '    self.phase="recovery-direct-guide-fixture"',
-              '    guide_path="/guides/"+self.slug+"/"',
-              '    self.d.get(self.origin+guide_path)',
-              '    assert self.d.execute_script("return location.pathname").rstrip("/")==guide_path.rstrip("/")',
-              '    self.phase="recovery-guide-workspace-link"',
-              '    link_match="//a[normalize-space()="+json.dumps(link,ensure_ascii=False)+"]"',
-              '    def visible_href(_):',
-              '        for node in self.d.find_elements(By.XPATH,link_match):',
-              '            if node.is_displayed():',
-              '                href=node.get_attribute("href")',
-              '                if href and href.startswith(self.origin+"/"):return href',
-              '        return False',
-              '    target=self.wait.until(visible_href)',
-              '    self.d.get(target)',
-              '    self.phase="recovery-original-workspace"',
-              '    self.id("d09-native-hop-product")',
-          ]
-          patched=source[:start]+"".join(prefix+line+chr(10) for line in replacement)+source[stop:]
-          compile(patched,str(p),"exec")
-          p.write_text(patched,encoding="utf-8")
-          PY
-      - name: Exercise original assistant and cold offline guide routes in Firefox
+      - name: Exercise cold offline edit, save and reopen in Firefox
         id: exercise
         working-directory: private-site
         shell: bash
@@ -342,6 +249,9 @@ jobs:
               manifest=json.loads(path.read_text(encoding="utf-8"))
               assert isinstance(names,list) and len(names)==len(set(names)) and all(isinstance(n,str) for n in names)
               ids=set(names)
+              if slug=="offline-work" and "progress" in manifest["images"]:
+                  ids.add("progress")
+                  missing[slug].remove("progress")
               assert manifest["schema"]==("hop.instruction-captures/1" if full else "hop.instruction-core-witness/1") and manifest["sourceCommit"]==source and manifest["route"]==slug
               assert len(manifest["paths"])>=4 and all(v is True for v in manifest["paths"].values())
               if full:
@@ -349,6 +259,8 @@ jobs:
                   assert all(manifest["paths"][k] is True for k in ("recoveryDialogueDraftRestored","serverStoppedBeforeColdLaunch","recoveryOriginalColdFileReadable","recoveryOriginalOfflineStatusConfirmed"))
               else:
                   assert manifest["routeVerified"] is False and manifest["coreVerified"] is True and manifest["missing"]==missing[slug]
+                  if slug=="offline-work":
+                      assert all(manifest["paths"][k] is True for k in ("siteNotInstalledBeforeConsent","realOriginalSiteServiceWorker","serverStoppedBeforeColdLaunch","coldOfflineOriginalScenes","offlineNewFileAndOriginalIntact","offlineEditedStoryReopened"))
               assert manifest["originalHost"] is True and manifest["realModelVerified"] is False and manifest["agentVerified"] is False and manifest["updateVerified"] is False
               assert set(manifest["images"])==ids and {p.name for p in directory.iterdir()}=={file_name}|{i+".png" for i in ids}
               files={file_name:path.read_bytes()}
@@ -406,6 +318,6 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -rf original-platform private-assistant t3-persistence-candidate "$RUNNER_TEMP/d09-t3" private-site "$RUNNER_TEMP/hop-guide-crops" "$RUNNER_TEMP/hop-guide-verified" "$RUNNER_TEMP/hop-guide-sealed" "$RUNNER_TEMP/hop-guide-downloads" "$RUNNER_TEMP/hop-guide-venv"
+          rm -rf original-platform private-assistant "$RUNNER_TEMP/d09-t3" private-site "$RUNNER_TEMP/hop-guide-crops" "$RUNNER_TEMP/hop-guide-verified" "$RUNNER_TEMP/hop-guide-sealed" "$RUNNER_TEMP/hop-guide-downloads" "$RUNNER_TEMP/hop-guide-venv"
           rm -f "$RUNNER_TEMP"/hop-guide-*.log "$RUNNER_TEMP"/hop-guide-*.json "$RUNNER_TEMP/hop-guide-askpass" "$RUNNER_TEMP/hop-guide-key"
           sudo sed -i.bak '/HOP_T3_GUIDE_LOCAL_ONLY$/d' /etc/hosts || true
