@@ -24,7 +24,7 @@ const digest=p=>hash(readFileSync(p));
 const [archiveArg,outputArg,originArg="https://localhost:18443",candidateArg]=process.argv.slice(2);
 assert.ok(archiveArg&&outputArg&&process.argv.length<=6,"USAGE_PLATFORM_ZIP_FRESH_OUTPUT_ORIGIN_OPTIONAL_CANDIDATE_RECEIPT");
 const candidate=candidateArg?JSON.parse(readFileSync(resolve(candidateArg),"utf8")):null;
-const securityStable=candidate?.version==="0.4.1";
+const securityStable=candidate?.version==="0.4.1"||candidate?.version==="0.4.2";
 const securityCandidate=securityStable||candidate?.version==="0.4.1-rc.1";
 if(candidate){
  if(!securityCandidate)assert.match(candidate.version,/^0\.3\.1-rc\.[6-9][0-9]*$|^0\.3\.1-rc\.[1-9][0-9]+$/);
@@ -48,7 +48,7 @@ if(candidate){
 const PIN=candidate?{...BASE_PIN,version:candidate.version,sourceCommit:candidate.sourceCommit,archiveSha256:candidate.archiveSha256,manifestSha256:candidate.manifestSha256,platformQualificationRun:candidate.qualificationRun,
  ...(securityCandidate?{kernelArtifact:candidate.kernelArtifact,kernelArchiveSha256:candidate.kernelArchiveSha256,kernelRuntimeSha256:candidate.kernelRuntimeSha256,originalKernelReleaseAccepted:securityStable,kernelCandidateReceiptSha256:candidate.kernelCandidateReceiptSha256,...(securityStable?{kernelReleaseReceiptSha256:candidate.kernelReleaseReceiptSha256,acceptanceBasis:candidate.acceptanceBasis,independentBrowser:candidate.independentBrowser}:{})}:{})}:BASE_PIN;
 const parsed=new URL(originArg);
-const localOrigin=securityStable?"http://localhost:18444":"http://localhost:18443";
+const localOrigin=candidate?.version==="0.4.2"?"http://localhost:18445":securityStable?"http://localhost:18444":"http://localhost:18443";
 const localAcceptance=originArg===localOrigin;
 if(securityCandidate)assert.equal(localAcceptance,true,"SECURITY_CANDIDATE_LOOPBACK_ONLY");
 assert.ok(parsed.protocol==="https:"||localAcceptance,"HTTPS_OR_EXACT_LOCAL_ACCEPTANCE_REQUIRED");

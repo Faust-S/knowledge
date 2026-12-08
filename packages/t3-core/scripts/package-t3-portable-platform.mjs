@@ -28,9 +28,10 @@ const securityFilePins=Object.freeze({
   "_iwxa/runtime/0.3.6/runtime.js": "6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75"
 });
 function selectPortableKernel(version){
- // Stable 0.4.1 is an owner-directed engineering release of the exact RC bytes.
- if(!version.startsWith("0.4.1"))return {artifactId:baseArtifactId,kernelHash:baseKernelHash,extraRoots:[]};
- if(version!=="0.4.1-rc.1"&&version!=="0.4.1")fail("SECURITY_KERNEL_VERSION_INVALID");
+ // 0.4.2 repairs installation without changing the accepted security Kernel.
+ const acceptedSecurityRelease=version==="0.4.1"||version==="0.4.2";
+ if(!version.startsWith("0.4.1")&&!version.startsWith("0.4.2"))return {artifactId:baseArtifactId,kernelHash:baseKernelHash,extraRoots:[]};
+ if(!acceptedSecurityRelease&&version!=="0.4.1-rc.1")fail("SECURITY_KERNEL_VERSION_INVALID");
  const bytes=readFileSync(join(core,securityDir,"KERNEL_CANDIDATE.json"));
  const receipt=JSON.parse(bytes);
  if(receipt.schema!=="IWXA_K036_SECURITY_KERNEL_CANDIDATE/1"||
@@ -46,7 +47,7 @@ function selectPortableKernel(version){
   fail("SECURITY_KERNEL_CANDIDATE_IDENTITY");
  if(hash(readFileSync(join(core,securityDir,"package-lock.json")))!==receipt.lockSha256)
   fail("SECURITY_KERNEL_LOCK");
- if(version==="0.4.1"){
+ if(acceptedSecurityRelease){
   const releaseBytes=readFileSync(join(core,securityDir,"KERNEL_RELEASE.json"));
   const release=JSON.parse(releaseBytes);
   if(release.schema!=="IWXA_K036_SECURITY_KERNEL_RELEASE/1"||release.artifactId!==securityReleaseArtifactId||

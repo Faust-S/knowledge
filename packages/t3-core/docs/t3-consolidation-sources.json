@@ -1,6 +1,6 @@
 {
   "schema": "iwxa.t3.consolidation-sources/1",
-  "status": "DEPENDENCY_SECURITY_ENGINEERING_QUALIFIED_OWNER_DIRECTED_PROMOTION",
+  "status": "OFFLINE_STORAGE_PERMISSION_PATCH_RELEASE_PREPARATION",
   "base": "3056eef0665fb3503294d49b89d937af2ea060e2",
   "rc2": "4b3314079600f5d95b3dd9e0defe3be8e845378e",
   "corporate": "8db847058cab231d2d39c34df46024b60564d2ad",
@@ -222,8 +222,8 @@
     "packages/t3-core/docs/EXCHANGE_RECEIPT_EXISTING_RECORDS_2026_11_27_RU.md"
   ],
   "qualification": "Generic T3 exact Host, accepted Kernel, complete .iwxa restore, cold autonomy, BLI and portable artifact. Separate original corporate installed A-B-A qualification remains open, not a domain/platform release prerequisite.",
-  "version": "0.4.1",
-  "snapshot": "0.4.1 metadata-only promotion of tested 0.4.1-rc.1, preserving compiled Host/BLI and original K036 security runtime bytes.",
+  "version": "0.4.2",
+  "snapshot": "T3 0.4.2 keeps the accepted 0.4.1 generic Host, BLI, K036 and Runtime Contract. Optional persistent storage does not block explicit autonomous installation. Publication remains a separate qualification decision.",
   "qualificationAttempts": [
     {
       "candidate": "f3d0404da883c98fed4188fdff9006aa43c07eec",

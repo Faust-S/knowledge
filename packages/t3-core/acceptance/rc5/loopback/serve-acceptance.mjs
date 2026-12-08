@@ -7,7 +7,7 @@ import {dirname,join,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 const base=dirname(fileURLToPath(import.meta.url)),dist=join(base,"dist");
 const receipt=JSON.parse(readFileSync(join(base,"acceptance-receipt.json"),"utf8"));
-const port=receipt.version==="0.4.1"?18444:18443;
+const port=receipt.version==="0.4.2"?18445:receipt.version==="0.4.1"?18444:18443;
 const origin="http://localhost:"+port;
 assert.equal(receipt.schema,"IWXA_T3_RC5_ACCEPTANCE_DELIVERY/1");
 const candidatePath=join(base,"platform-candidate-receipt.json");
@@ -54,5 +54,5 @@ const server=createServer((req,res)=>{
  }catch{res.writeHead(500).end("Local delivery file unavailable");}
 });
 await new Promise((ok,bad)=>{server.once("error",bad);server.listen(port,"127.0.0.1",ok);});
-console.log((receipt.version==="0.4.1"?"T3_041_LOCAL_LOOPBACK_READY ":"T3_RC5_LOCAL_LOOPBACK_READY ")+origin+"/workspace/ | Ctrl+C to stop");
+console.log((receipt.version==="0.4.2"?"T3_042_LOCAL_LOOPBACK_READY ":receipt.version==="0.4.1"?"T3_041_LOCAL_LOOPBACK_READY ":"T3_RC5_LOCAL_LOOPBACK_READY ")+origin+"/workspace/ | Ctrl+C to stop");
 for(const sig of ["SIGINT","SIGTERM"])process.on(sig,()=>server.close(()=>process.exit(0)));
