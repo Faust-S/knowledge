@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "e0c7f0840920e56b134240b510bc190ed0410c61",
+  "profile": "hop-042-ubuntu-firefox-mesa-worker-preflight-2026-12-08",
+  "revisions": {
+    "platform": "4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e"
+  }
+}
