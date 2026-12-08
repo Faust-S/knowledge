@@ -17,7 +17,7 @@ jobs:
     name: HOP pilot Firefox guides
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 1a4777bb87520fbef6e79ff6b3f4cff7c202fcd5
+      SITE_PIN: 9858480250384a89c9afac3e228b95b17d719d89
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -27,12 +27,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guide-pilot-20-24-43-2026-12-08 --revision site=1a4777bb87520fbef6e79ff6b3f4cff7c202fcd5 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guide-pilot-20-24-43-2026-12-08-b --revision site=9858480250384a89c9afac3e228b95b17d719d89 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 1a4777bb87520fbef6e79ff6b3f4cff7c202fcd5
+          ref: 9858480250384a89c9afac3e228b95b17d719d89
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = '8d58ee2ff79d2edf105bbdf58a03f8c43d37c154'
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 'bb226dcbdbe6c5473cfdd15d5feab7567f2a506e'
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
