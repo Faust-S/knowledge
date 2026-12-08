@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "t3-042-offline-release",
+  "prepared_sha": "0253f3503c056488ed56d7c8a54b4ecf37c2c7d8",
+  "profile": "public-t3-042-offline-release-qualification",
+  "revisions": {
+    "platform": "edded0cdc1cbd55147464f07c61de1598bcfe8d4",
+    "baseline": "d055952b2fb56371dcf36559187d2afb9b70db89"
+  }
+}
