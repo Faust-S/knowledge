@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "b44b866110f3d953723b7923b1e67a82f2d06be8",
+  "profile": "hop-042-card-start-keyboard-2026-12-08",
+  "revisions": {
+    "site": "cf9f50b4084e6db024964dd3dcd3dd887383aae1"
+  }
+}
