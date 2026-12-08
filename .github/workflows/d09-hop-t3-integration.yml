@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 guide functional qualification
+name: D09 HOP 0.4.2 functional and recipient recheck
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -17,7 +17,7 @@ jobs:
     name: HOP pilot Firefox guides
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: bd7fa0575ef15d2253621d8d19da55622adf4928
+      SITE_PIN: f4cd931611c02bd2a40eaadf83f36cdff4ec6a02
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -27,12 +27,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guide-functional-cold-sessions-2026-12-08 --revision site=bd7fa0575ef15d2253621d8d19da55622adf4928 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guide-functional-entry-recipient-2026-12-08 --revision site=f4cd931611c02bd2a40eaadf83f36cdff4ec6a02 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: bd7fa0575ef15d2253621d8d19da55622adf4928
+          ref: f4cd931611c02bd2a40eaadf83f36cdff4ec6a02
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = '1630fd0745636f9663fb86ca7d3d57ccfd28fc9f'
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = '0f5959c85984d4172bc64116849b01a6488eb394'
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -105,7 +105,15 @@ jobs:
           assert d.get("numTotalTests",0)>0 and d.get("success")
           PY
           if npx --no-install vite build > "$RUNNER_TEMP/hop-guide-build.log" 2>&1; then echo D09_GUIDE_BUILD=PASS; else echo D09_GUIDE_BUILD=FAIL; exit 1; fi
-      - name: Exercise saved works and restoration in Firefox
+          if npm run build:recipient-offline > "$RUNNER_TEMP/hop-guide-recipient.log" 2>&1; then
+            test -s dist/recipient/hop-portable-player.iife.js
+            test -s dist/recipient/hop-portable-player.css
+            echo D09_GUIDE_RECIPIENT_RUNTIME=PASS
+          else
+            echo D09_GUIDE_RECIPIENT_RUNTIME=FAIL
+            exit 1
+          fi
+      - name: Exercise three addressable corrections in Firefox
         id: exercise
         working-directory: private-site
         shell: bash
@@ -124,8 +132,8 @@ jobs:
           root="$RUNNER_TEMP/hop-guide-crops"
           verified="$RUNNER_TEMP/hop-guide-verified"
           mkdir -p "$root" "$verified"
-          test "$(find src/assets/instructions -type f -name '*.png' | wc -l)" = 405
-          for guide in character-library interactive-card local-files artwork-export; do
+          test "$(find src/assets/instructions -type f -name '*.png' | wc -l)" = 419
+          for guide in character-library interactive-card artwork-export; do
             args=()
             if test "$guide" = work-recovery; then args+=(--recovery-core-only); fi
             log="$RUNNER_TEMP/hop-guide-$guide.log"
@@ -165,7 +173,6 @@ jobs:
           expected={
            "character-library":(15,["slot","verify"]),
            "interactive-card":(17,[]),
-           "local-files":(14,[]),
            "artwork-export":(14,[]),
            "scene-dialogue":(17,["save"]),
            "work-recovery":(14,None)
