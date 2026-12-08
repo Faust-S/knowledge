@@ -33,7 +33,7 @@ jobs:
       ASSISTANT_PIN: c2c41e25c6c3b3b336a8ad934df2fbfc7d73595a
       PUPPETEER_SKIP_DOWNLOAD: 'true'
       D09_FIREFOX_HEADED: '1'
-      SITE_PIN: 65de078d79a8c0054ed7a0c79cf55c108684f14b
+      SITE_PIN: ca1c3a718c6eec7c6c18ebfa99df4495d2a94725
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -43,7 +43,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-firefox-macos-t3-assistant-storage-fix-2026-12-08 --revision site=65de078d79a8c0054ed7a0c79cf55c108684f14b --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=c2c41e25c6c3b3b336a8ad934df2fbfc7d73595a
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-firefox-macos-verified-pin-2026-12-08 --revision site=ca1c3a718c6eec7c6c18ebfa99df4495d2a94725 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=c2c41e25c6c3b3b336a8ad934df2fbfc7d73595a
       - name: Verify runner Chrome for production HTML prerender only
         shell: bash
         run: |
@@ -56,7 +56,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 65de078d79a8c0054ed7a0c79cf55c108684f14b
+          ref: ca1c3a718c6eec7c6c18ebfa99df4495d2a94725
           token: ${{ secrets.DOMEN }}
           fetch-depth: 1
           fetch-tags: false
@@ -88,8 +88,11 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = ab73687901029231440d7a6aabc61fe0967cff0e
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 0b0ab8b6f9896ac8244b6e402d658b4e6ee9571b
           echo D09_GUIDE_SOURCE=PASS
+      - name: Verify HOP and T3 assistant locks before dependencies
+        shell: bash
+        run: python3 ci-harness/tools/ci/verify_hop_assistant_pin.py private-site private-assistant "$SITE_PIN" "$ASSISTANT_PIN" "$T3_PIN"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
