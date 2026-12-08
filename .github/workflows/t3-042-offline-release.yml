@@ -1,0 +1,180 @@
+name: T3 0.4.2 source, package and loopback qualification
+on:
+  push:
+    branches: ['ci/once/t3-042-offline-release/**']
+    paths: ['.github/ci-requests/t3-042-offline-release.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qualify:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      SOURCE_PIN: edded0cdc1cbd55147464f07c61de1598bcfe8d4
+      SOURCE_TREE: 5d0cba87ddf73bc403e8480c7fbbde29f2c85773
+      npm_config_registry: https://registry.npmjs.org
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Admit exact immutable request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow t3-042-offline-release --profile public-t3-042-offline-release-qualification --revision platform=edded0cdc1cbd55147464f07c61de1598bcfe8d4 --revision baseline=d055952b2fb56371dcf36559187d2afb9b70db89
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: ${{ env.SOURCE_PIN }}
+          path: release-source
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - uses: actions/download-artifact@v4
+        with:
+          name: iwxa-t3-041-stable-release-ready
+          run-id: 47304096596
+          repository: Faust-S/knowledge
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/stable-041
+      - name: Check exact source and the retained 0.4.1 component bytes
+        working-directory: release-source/packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_PIN"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$SOURCE_TREE"
+          test "$(git rev-parse HEAD^)" = '3a4a4101f1e2b8e546d5cdbcf531003f4f99b698'
+          test "$(git rev-parse HEAD:packages/t3-core/src/t3/domain-mode/t3-domain-mode.mjs)" = 'a4ef94a110196574ab9ac4f52ba78a9f3d2c17ba'
+          echo '26b66018765d9e14a4188dc37eafbfba95c364463d9970515d2b470671a1e172  '"$RUNNER_TEMP/stable-041/platform-inputs.zip" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/old-platform"
+          unzip -q "$RUNNER_TEMP/stable-041/platform-inputs.zip" -d "$RUNNER_TEMP/old-platform"
+          (cd "$RUNNER_TEMP/old-platform" && sha256sum --check --quiet t3-platform-inputs.sha256)
+          echo '3c7dbbb0fe4d2ee4ac24d4f90b9eccf3fd069ee2b8e708791bb92c94181f07cd  qualified-runtime/iwxa-kernel-k036-security-20261204-qualified.1.zip' | sha256sum -c -
+      - name: Product source, types, platform regression and dependency audit
+        working-directory: release-source/packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --include=dev --no-audit --no-fund
+          npm run check:source
+          npm run typecheck
+          npm run test:product:core
+          npm run test:product:workspace
+          node --test tests/t3-activity/*.test.mjs tests/t3-mobile-model-catalog.test.mjs tests/t3-domain-offline.test.mjs tests/t3-pwa-install.test.mjs tests/t3-d5-model-install-cancellation.test.mjs tests/t3-domain-storage-permission.test.mjs
+          npm audit --include=dev --audit-level=info
+          npm audit --omit=dev --audit-level=info
+          echo T3_042_REGRESSION=PASS
+      - name: Package the exact unchanged Host and accepted Kernel with the patched template
+        working-directory: release-source/packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -d dist
+          cp -r "$RUNNER_TEMP/old-platform/dist" dist
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          const read=p=>JSON.parse(fs.readFileSync(p));
+          const old=process.env.RUNNER_TEMP+'/old-platform/';
+          for(const name of ['package.json','package-lock.json']){
+            const tracked=read(name), inherited=read(old+name);
+            assert.equal(tracked.version,'0.4.2');
+            assert.equal(inherited.version,'0.4.1');
+            inherited.version=tracked.version;
+            if(name==='package-lock.json'){
+              assert.equal(tracked.packages[''].version,'0.4.2');
+              assert.equal(inherited.packages[''].version,'0.4.1');
+              inherited.packages[''].version=tracked.version;
+            }
+            fs.writeFileSync(name,JSON.stringify(inherited,null,2)+'\n');
+          }
+          NODE
+          node scripts/package-t3-portable-platform.mjs "$RUNNER_TEMP/t3-042" "$SOURCE_PIN" "$GITHUB_RUN_ID"
+          mkdir "$RUNNER_TEMP/new-platform"
+          unzip -q "$RUNNER_TEMP/t3-042/platform-inputs.zip" -d "$RUNNER_TEMP/new-platform"
+          (cd "$RUNNER_TEMP/new-platform" && sha256sum --check --quiet t3-platform-inputs.sha256)
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=Path(os.environ['RUNNER_TEMP'])
+          a=json.loads((r/'old-platform/t3-platform-inputs.json').read_text()); b=json.loads((r/'new-platform/t3-platform-inputs.json').read_text())
+          assert a['version']=='0.4.1' and b['version']=='0.4.2'
+          assert b['originalKernelReleaseAccepted'] is True and a['originalKernelArtifact']==b['originalKernelArtifact']
+          assert b['installedProductAccepted'] is False and b['domainMigrationAutoAuthorized'] is False
+          before={x['path']:x['sha256'] for x in a['files']}
+          after={x['path']:x['sha256'] for x in b['files']}
+          assert before.keys()==after.keys()
+          changed={p for p in before if before[p]!=after[p]}
+          assert changed=={'package.json','package-lock.json','docs/t3-consolidation-sources.json','src/t3/domain-mode/t3-domain-mode.mjs'},changed
+          for name in ['package.json','package-lock.json']:
+              old=json.loads((r/'old-platform'/name).read_text()); new=json.loads((r/'new-platform'/name).read_text())
+              old['version']='0.4.2'
+              if name=='package-lock.json':old['packages']['']['version']='0.4.2'
+              assert old==new
+          print('T3_042_PUBLIC_PACKAGE_DELTA=PASS',len(after),'compiled:',sum(p.startswith('dist/') for p in after))
+          PY
+          node scripts/prepare-t3-rc5-acceptance.mjs "$RUNNER_TEMP/t3-042/platform-inputs.zip" "$RUNNER_TEMP/t3-042-loopback" http://localhost:18445 "$RUNNER_TEMP/t3-042/candidate-receipt.json"
+          cp acceptance/rc5/loopback/serve-acceptance.mjs "$RUNNER_TEMP/t3-042-loopback/"
+          printf '@echo off\r\ncd /d "%%~dp0"\r\nnode serve-acceptance.mjs\r\n' > "$RUNNER_TEMP/t3-042-loopback/START.cmd"
+          cp docs/T3_PLATFORM_0_4_2_RELEASE_RU.md "$RUNNER_TEMP/t3-042/RELEASE_NOTES_RU.md"
+      - name: Verify exact new version over loopback and retain verified assets
+        working-directory: ${{ runner.temp }}/t3-042-loopback
+        shell: bash
+        run: |
+          set -euo pipefail
+          node serve-acceptance.mjs > "$RUNNER_TEMP/t3-042-http.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 80); do
+            if grep -q T3_042_LOCAL_LOOPBACK_READY "$RUNNER_TEMP/t3-042-http.log"; then break; fi
+            kill -0 "$pid" || { cat "$RUNNER_TEMP/t3-042-http.log"; exit 1; }
+            sleep .25
+          done
+          grep T3_042_LOCAL_LOOPBACK_READY "$RUNNER_TEMP/t3-042-http.log"
+          python3 - <<'PY'
+          import hashlib,json,os,urllib.request
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          root=Path('dist')
+          m=json.loads((root/'t3-offline-manifest.json').read_text())
+          assert m['domain_origin']=='http://localhost:18445'
+          for row in m['files']:
+              with urllib.request.urlopen(m['domain_origin']+row['path'],timeout=15) as res:
+                  data=res.read()
+              assert len(data)==row['bytes'] and hashlib.sha256(data).hexdigest()==row['sha256'],row['path']
+          html=urllib.request.urlopen(m['domain_origin']+'/').read().decode()
+          assert '<title>IWXA T3 0.4.2</title>' in html and '<h1>IWXA T3 0.4.2</h1>' in html
+          assert 'href="/workspace/exchange/"' in html and 'href="/workspace/lifecycle/"' in html
+          output=Path(os.environ['RUNNER_TEMP'])/'t3-042'
+          with ZipFile(output/'acceptance-host-loopback.zip','w',ZIP_DEFLATED,compresslevel=9) as z:
+              for f in sorted(Path('.').rglob('*')):
+                  if f.is_file():z.write(f,f.as_posix())
+          with ZipFile(output/'acceptance-host-loopback.zip') as z:
+              for f in Path('.').rglob('*'):
+                  if f.is_file():assert z.read(f.as_posix())==f.read_bytes()
+          receipt=json.loads((output/'candidate-receipt.json').read_text())
+          receipt['staticHttpReadback']='PASS'
+          receipt['httpFiles']=len(m['files'])
+          receipt['acceptanceHostArchiveSha256']=hashlib.sha256((output/'acceptance-host-loopback.zip').read_bytes()).hexdigest()
+          (output/'qualification-result.json').write_text(json.dumps(receipt,indent=2)+'\n')
+          with (output/'SHA256SUMS.txt').open('w') as fh:
+              for f in sorted(output.iterdir()):
+                  if f.is_file() and f.name!='SHA256SUMS.txt':
+                      fh.write(hashlib.sha256(f.read_bytes()).hexdigest()+'  '+f.name+'\n')
+          print('T3_042_LOCAL_VERSION_AND_HTTP_READBACK_PASS',len(m['files']))
+          print('T3_042_QUALIFICATION_RECEIPT='+json.dumps(receipt,separators=(',',':')))
+          PY
+          (cd "$RUNNER_TEMP/t3-042" && sha256sum -c SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iwxa-t3-042-qualified-release-ready
+          path: ${{ runner.temp }}/t3-042/
+          if-no-files-found: error
+          retention-days: 90
