@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 functional and recipient recheck
+name: D09 HOP 0.4.2 manual motion and card recheck
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -17,7 +17,7 @@ jobs:
     name: HOP pilot Firefox guides
     env:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: f4cd931611c02bd2a40eaadf83f36cdff4ec6a02
+      SITE_PIN: b208c19eeecd7174a97f90352173b23b0abd16d4
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -27,12 +27,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guide-functional-entry-recipient-2026-12-08 --revision site=f4cd931611c02bd2a40eaadf83f36cdff4ec6a02 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guide-real-playback-card-2026-12-08 --revision site=b208c19eeecd7174a97f90352173b23b0abd16d4 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: f4cd931611c02bd2a40eaadf83f36cdff4ec6a02
+          ref: b208c19eeecd7174a97f90352173b23b0abd16d4
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = '0f5959c85984d4172bc64116849b01a6488eb394'
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = '19e53c0d275e20b5fadb0f467fd20644b8c9d5ea'
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -113,7 +113,7 @@ jobs:
             echo D09_GUIDE_RECIPIENT_RUNTIME=FAIL
             exit 1
           fi
-      - name: Exercise three addressable corrections in Firefox
+      - name: Exercise restored motion and interactive card
         id: exercise
         working-directory: private-site
         shell: bash
@@ -132,8 +132,8 @@ jobs:
           root="$RUNNER_TEMP/hop-guide-crops"
           verified="$RUNNER_TEMP/hop-guide-verified"
           mkdir -p "$root" "$verified"
-          test "$(find src/assets/instructions -type f -name '*.png' | wc -l)" = 419
-          for guide in character-library interactive-card artwork-export; do
+          test "$(find src/assets/instructions -type f -name '*.png' | wc -l)" = 433
+          for guide in character-library interactive-card; do
             args=()
             if test "$guide" = work-recovery; then args+=(--recovery-core-only); fi
             log="$RUNNER_TEMP/hop-guide-$guide.log"
