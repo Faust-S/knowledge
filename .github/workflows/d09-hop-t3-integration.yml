@@ -1,4 +1,4 @@
-name: D09 HOP 0.4.2 offline guide on stable T3 0.4.2
+name: D09 HOP 0.4.2 Firefox update and unavailable guide witnesses
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
@@ -30,7 +30,7 @@ jobs:
       T3_PIN: 4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 5ffb4706e257223858336b38014dcde25e57b2c8
+      SITE_PIN: 36d553ccfa93da0b6603a8fe8f416451e3eaae6f
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -40,12 +40,12 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-stable-t3-042-reopened-preview-2026-12-08 --revision site=5ffb4706e257223858336b38014dcde25e57b2c8 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-stable-t3-042-offline-supplement-2026-12-08 --revision site=36d553ccfa93da0b6603a8fe8f416451e3eaae6f --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 5ffb4706e257223858336b38014dcde25e57b2c8
+          ref: 36d553ccfa93da0b6603a8fe8f416451e3eaae6f
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -75,7 +75,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 36f0af1987ab1ed7931abb9853477e63a5903840
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = a349c5d4e975363e9107981b064985d03373eeee
           echo D09_GUIDE_SOURCE=PASS
       - uses: actions/setup-node@v4
         with:
@@ -159,7 +159,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m py_compile scripts/guide_capture.py scripts/capture-guide-batch.py scripts/capture-t3-guide-batch.py
+          python3 -m py_compile scripts/guide_capture.py scripts/capture-guide-batch.py scripts/capture-t3-guide-batch.py scripts/capture-t3-offline-supplement.py
           echo D09_T3_GUIDE_SYNTAX=PASS
           if npm run typecheck > "$RUNNER_TEMP/d09-t3/types.log" 2>&1; then echo D09_T3_GUIDE_TYPES=PASS; else echo D09_T3_GUIDE_TYPES=FAIL; exit 1; fi
           if npm run t3:prepare > "$RUNNER_TEMP/d09-t3/prepare.log" 2>&1; then
@@ -169,7 +169,7 @@ jobs:
             grep -E '^D09_T3_PREPARE_PHASE_[A-Z_]+=FAIL$' "$RUNNER_TEMP/d09-t3/prepare.log" | tail -5 || true
             exit 1
           fi
-          rm -rf "$GITHUB_WORKSPACE/original-platform" "$GITHUB_WORKSPACE/private-assistant"
+          rm -rf "$GITHUB_WORKSPACE/private-assistant"
           rm -f "$D09_T3_PLATFORM_ARCHIVE"
           unset D09_T3_CORE_SOURCE D09_T3_ASSISTANT_SOURCE D09_T3_PLATFORM_ARCHIVE
           if npm run build > "$RUNNER_TEMP/d09-t3/build.log" 2>&1; then
@@ -181,37 +181,31 @@ jobs:
             grep -oE '(D09_[A-Z0-9_]+|T3_[A-Z0-9_]+|T2_[A-Z0-9_]+|ERR_[A-Z0-9_]+|error TS[0-9]+)' "$RUNNER_TEMP/d09-t3/build.log" | sort -u | head -30 || true
             exit 1
           fi
-      - name: Exercise cold offline edit, save and reopen in Firefox
+      - name: Exercise real explicit update and independent unavailable state in Firefox
         id: exercise
         working-directory: private-site
         shell: bash
         run: |
           set -euo pipefail
+          umask 077
+          guide="offline-work"
           root="$RUNNER_TEMP/hop-guide-crops"
           verified="$RUNNER_TEMP/hop-guide-verified"
           mkdir -p "$root" "$verified" "$RUNNER_TEMP/hop-guide-downloads"
-          fail=0
-          for guide in $GUIDE_GROUP; do
-            log="$RUNNER_TEMP/hop-guide-$guide.log"
-            if timeout 25m "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-t3-guide-batch.py --guide "$guide" --source "$SITE_PIN" --output "$root/$guide" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" > "$log" 2>&1; then
-              if test "$guide" = work-recovery; then
-                test -f "$root/$guide/manifest.json"
-                test ! -e "$root/$guide/core-witness.json"
-              else
-                test -f "$root/$guide/core-witness.json"
-                test ! -e "$root/$guide/manifest.json"
-              fi
-              cp -a "$root/$guide" "$verified/$guide"
-              echo "D09_T3_GUIDE_PROCESS=$guide:PASS"
-            else
-              echo "D09_T3_GUIDE_PROCESS=$guide:FAIL"
-              fail=1
-            fi
-            grep -E '^D09_(T3_GUIDE_(CORE|CAPTURES|FAILURE|DIAGNOSTIC)|GUIDE_(SAVE_ARCHIVE|REOPEN|BROWSER_TEARDOWN))=' "$log" || true
-          done
+          log="$RUNNER_TEMP/hop-guide-offline-supplement.log"
+          if timeout 25m "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-t3-offline-supplement.py --source "$SITE_PIN" --output "$root/$guide" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" --materializer "$GITHUB_WORKSPACE/original-platform/packages/t3-core/scripts/materialize-t3-domain-mode.mjs" > "$log" 2>&1; then
+            test -f "$root/$guide/supplement-witness.json"
+            cp -a "$root/$guide" "$verified/$guide"
+            echo "D09_T3_GUIDE_PROCESS=offline-update-supplement:PASS"
+            fail=0
+          else
+            echo "D09_T3_GUIDE_PROCESS=offline-update-supplement:FAIL"
+            fail=1
+          fi
+          grep -E '^D09_(T3_GUIDE_(CORE|CAPTURES|FAILURE|DIAGNOSTIC)|GUIDE_(SAVE_ARCHIVE|REOPEN|BROWSER_TEARDOWN))=' "$log" || true
           echo "ready=true" >> "$GITHUB_OUTPUT"
           test "$fail" = 0
-      - name: Seal only verified partial guide evidence
+      - name: Seal verified supplemental guide evidence only
         if: always() && steps.exercise.outputs.ready == 'true'
         id: seal_guide
         shell: bash
@@ -227,41 +221,21 @@ jobs:
           root,output,source=Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3]
           from cryptography.hazmat.primitives.asymmetric import padding
           from cryptography.hazmat.primitives import hashes,serialization
-          expected={
-              "assistant-setup":["launcher","services","settings","profile","install","agent-fields","storage"],
-              "assistant-task":["prompt","skill","canvas-context","shortcut","result-choice","include-result","form","form-choice","prepared","verify","apply","stale"],
-              "offline-work":["entry","panel","install","ready","offline-open","offline-edit","offline-save"],
-              "work-recovery":["dirty","unsaved","backup","validation","fixed","read-only","download","import-error","import-warning","restored","undo","stale","draft","offline-status","recheck"],
-          }
-          missing={
-              "assistant-setup":["agent-status","answer","progress","ready","switch","unsupported"],
-              "assistant-task":["draft-values","followup"],
-              "offline-work":["progress","unavailable","update-offer","update-ready"],
-          }
           selected={}
-          for slug,names in expected.items():
-              directory=root/slug
-              full=slug=="work-recovery"
-              file_name="manifest.json" if full else "core-witness.json"
-              path=directory/file_name
-              if not path.is_file(): continue
+          slug="offline-work"
+          directory=root/slug
+          file_name="supplement-witness.json"
+          path=directory/file_name
+          if path.is_file():
               assert not path.is_symlink() and path.stat().st_size<65536
               manifest=json.loads(path.read_text(encoding="utf-8"))
-              assert isinstance(names,list) and len(names)==len(set(names)) and all(isinstance(n,str) for n in names)
-              ids=set(names)
-              if slug=="offline-work" and "progress" in manifest["images"]:
-                  ids.add("progress")
-                  missing[slug].remove("progress")
-              assert manifest["schema"]==("hop.instruction-captures/1" if full else "hop.instruction-core-witness/1") and manifest["sourceCommit"]==source and manifest["route"]==slug
-              assert len(manifest["paths"])>=4 and all(v is True for v in manifest["paths"].values())
-              if full:
-                  assert manifest["routeVerified"] is True
-                  assert all(manifest["paths"][k] is True for k in ("recoveryDialogueDraftRestored","serverStoppedBeforeColdLaunch","recoveryOriginalColdFileReadable","recoveryOriginalOfflineStatusConfirmed"))
-              else:
-                  assert manifest["routeVerified"] is False and manifest["coreVerified"] is True and manifest["missing"]==missing[slug]
-                  if slug=="offline-work":
-                      assert all(manifest["paths"][k] is True for k in ("siteNotInstalledBeforeConsent","realOriginalSiteServiceWorker","serverStoppedBeforeColdLaunch","coldOfflineOriginalScenes","offlineNewFileAndOriginalIntact","offlineEditedStoryReopened"))
-              assert manifest["originalHost"] is True and manifest["realModelVerified"] is False and manifest["agentVerified"] is False and manifest["updateVerified"] is False
+              ids={"update-offer","update-ready","unavailable"}
+              assert manifest["schema"]=="hop.instruction-offline-supplement/1" and manifest["sourceCommit"]==source and manifest["route"]==slug
+              assert manifest["platformSource"]==os.environ["T3_PIN"] and manifest["browser"]=="Firefox"
+              previous,current=(manifest[k] for k in ("previousManifestVersion","updatedManifestVersion"))
+              assert previous!=current and all(len(v)==64 and all(c in "0123456789abcdef" for c in v) for v in (previous,current))
+              assert all(manifest["paths"][k] is True for k in ("archiveShaPreserved","originalVersionInstalled","newManifestMaterializedAndServed","declinedUpdateKeepsOldVersion","acceptedUpdateReloadsNewVersion","priorArchiveReopenedColdOnNewVersion","foreignWorkerActuallyBlocksNativeInstall","archiveReopenedWithUnavailableInstall"))
+              assert manifest["originalHost"] is True and manifest["realModelVerified"] is False and manifest["agentVerified"] is False and manifest["updateVerified"] is True and manifest["foreignWorkerVerified"] is True
               assert set(manifest["images"])==ids and {p.name for p in directory.iterdir()}=={file_name}|{i+".png" for i in ids}
               files={file_name:path.read_bytes()}
               for name in ids:
@@ -309,7 +283,7 @@ jobs:
         if: always() && steps.seal_guide.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: hop-encrypted-guide-frames-${{ matrix.group.name }}
+          name: hop-encrypted-offline-supplement-${{ matrix.group.name }}
           path: ${{ runner.temp }}/hop-guide-sealed/frames.jsonl
           if-no-files-found: error
           retention-days: 3
