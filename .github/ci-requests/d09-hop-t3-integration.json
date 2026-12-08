@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "08a6311f7af013aefb29c30fd5054b70c6178ae8",
+  "profile": "hop-042-t3-offline-persistence-direct-guide-2026-12-08",
+  "revisions": {
+    "site": "3eaedf06057648ae103d97b5feecba122e415b9f",
+    "subject": "7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6",
+    "platform": "d055952b2fb56371dcf36559187d2afb9b70db89",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "candidate": "3a4a4101f1e2b8e546d5cdbcf531003f4f99b698"
+  }
+}
