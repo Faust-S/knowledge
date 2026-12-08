@@ -30,10 +30,10 @@ jobs:
       D09_PREVIEW_PRODUCTION_LOOPBACK: '1'
       D09_ASSEMBLY_ONLY: '0'
       T3_PIN: 4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e
-      ASSISTANT_PIN: c2c41e25c6c3b3b336a8ad934df2fbfc7d73595a
+      ASSISTANT_PIN: 299c3424140826f233fad65b9a06c0e6f1bc60bb
       PUPPETEER_SKIP_DOWNLOAD: 'true'
       D09_FIREFOX_HEADED: '1'
-      SITE_PIN: be471987753343c35a7ba5d625ee838205a17dc1
+      SITE_PIN: 07fe5390af51015ba40e76f7ffef688c50bb4f6b
     steps:
       - name: Checkout public request guard
         uses: actions/checkout@v4
@@ -43,7 +43,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-firefox-ubuntu-no-webgpu-2026-12-08 --revision site=be471987753343c35a7ba5d625ee838205a17dc1 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=c2c41e25c6c3b3b336a8ad934df2fbfc7d73595a
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-firefox-ubuntu-native-help-fix-2026-12-08 --revision site=07fe5390af51015ba40e76f7ffef688c50bb4f6b --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=299c3424140826f233fad65b9a06c0e6f1bc60bb
       - name: Verify runner Chrome for production HTML prerender only
         shell: bash
         run: |
@@ -70,7 +70,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: be471987753343c35a7ba5d625ee838205a17dc1
+          ref: 07fe5390af51015ba40e76f7ffef688c50bb4f6b
           token: ${{ secrets.DOMEN }}
           fetch-depth: 1
           fetch-tags: false
@@ -158,7 +158,7 @@ jobs:
           test "$(git -C original-platform rev-parse 'HEAD:packages/t3-core/src/t3/domain-mode/t3-domain-mode.mjs')" = a4ef94a110196574ab9ac4f52ba78a9f3d2c17ba
           echo D09_T3_GUIDE_ROOT_AND_CORE_TREE=PASS
           test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
-          test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = a14eb36f032ddd066bfc8fd14ee0ba12d6217042
+          test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = db113c87fc718bfd374ef34b41bbdef16fc48642
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
           umask 077
           mkdir -p "$RUNNER_TEMP/d09-t3"
