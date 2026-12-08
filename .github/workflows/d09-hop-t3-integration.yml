@@ -1,4 +1,4 @@
-# Owner-approved second and final authorized one-shot read of the exact pinned HOP and T3 sources on GitHub macOS for HOP guide 34.
+# Owner-approved one-shot verification of the pinned HOP and patched T3 assistant on macOS for guide 34.
 # Credentials are consumed only by checkout, not persisted; no source or model artifact is published. Only authenticated encrypted frames.
 name: D09 HOP 0.4.2 real browser model in headed Firefox
 on:
@@ -30,7 +30,7 @@ jobs:
       D09_PREVIEW_PRODUCTION_LOOPBACK: '1'
       D09_ASSEMBLY_ONLY: '0'
       T3_PIN: 4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e
-      ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
+      ASSISTANT_PIN: c2c41e25c6c3b3b336a8ad934df2fbfc7d73595a
       PUPPETEER_SKIP_DOWNLOAD: 'true'
       D09_FIREFOX_HEADED: '1'
       SITE_PIN: 65de078d79a8c0054ed7a0c79cf55c108684f14b
@@ -43,7 +43,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-genuine-browser-light-firefox-macos-prerender-2026-12-08 --revision site=65de078d79a8c0054ed7a0c79cf55c108684f14b --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-firefox-macos-t3-assistant-storage-fix-2026-12-08 --revision site=65de078d79a8c0054ed7a0c79cf55c108684f14b --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=c2c41e25c6c3b3b336a8ad934df2fbfc7d73595a
       - name: Verify runner Chrome for production HTML prerender only
         shell: bash
         run: |
@@ -147,7 +147,7 @@ jobs:
           test "$(git -C original-platform rev-parse 'HEAD:packages/t3-core/src/t3/domain-mode/t3-domain-mode.mjs')" = a4ef94a110196574ab9ac4f52ba78a9f3d2c17ba
           echo D09_T3_GUIDE_ROOT_AND_CORE_TREE=PASS
           test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
-          test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf
+          test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = a14eb36f032ddd066bfc8fd14ee0ba12d6217042
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
           umask 077
           mkdir -p "$RUNNER_TEMP/d09-t3"
