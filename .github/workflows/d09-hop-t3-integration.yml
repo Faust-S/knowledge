@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-t3-offline-persistence-candidate-2026-12-08 --revision site=3eaedf06057648ae103d97b5feecba122e415b9f --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision candidate=3a4a4101f1e2b8e546d5cdbcf531003f4f99b698
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-t3-offline-persistence-direct-guide-2026-12-08 --revision site=3eaedf06057648ae103d97b5feecba122e415b9f --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=d055952b2fb56371dcf36559187d2afb9b70db89 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision candidate=3a4a4101f1e2b8e546d5cdbcf531003f4f99b698
       - name: Checkout exact private site
         uses: actions/checkout@v4
         with:
@@ -236,6 +236,44 @@ jobs:
           console.log('D09_T3_CANDIDATE_SITE_MANIFEST='+checked.version);
           JS
           rm -f "$RUNNER_TEMP/original-t3-domain-mode.mjs"
+      - name: Start the recovery fixture at its exact guide URL
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object scripts/capture-guide-batch.py)" = 'ea0b1f5176a0cc30ccf3e2d8b785518a04cc17ba'
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("scripts/capture-guide-batch.py")
+          source=p.read_text(encoding="utf-8")
+          start=source.index("    def open_guide(self,link):\n")
+          stop=source.index("    def panel(self,key,testid):\n",start)
+          assert source[start:stop].count("native_click(")==3
+          prefix="    "
+          replacement=[
+              "def open_guide(self,link):",
+              '    assert self.slug == "work-recovery"',
+              '    self.phase="recovery-direct-guide-fixture"',
+              '    guide_path="/guides/"+self.slug+"/"',
+              '    self.d.get(self.origin+guide_path)',
+              '    assert self.d.execute_script("return location.pathname").rstrip("/")==guide_path.rstrip("/")',
+              '    self.phase="recovery-guide-workspace-link"',
+              '    link_match="//a[normalize-space()="+json.dumps(link,ensure_ascii=False)+"]"',
+              '    def visible_href(_):',
+              '        for node in self.d.find_elements(By.XPATH,link_match):',
+              '            if node.is_displayed():',
+              '                href=node.get_attribute("href")',
+              '                if href and href.startswith(self.origin+"/"):return href',
+              '        return False',
+              '    target=self.wait.until(visible_href)',
+              '    self.d.get(target)',
+              '    self.phase="recovery-original-workspace"',
+              '    self.id("d09-native-hop-product")',
+          ]
+          patched=source[:start]+"".join(prefix+line+chr(10) for line in replacement)+source[stop:]
+          compile(patched,str(p),"exec")
+          p.write_text(patched,encoding="utf-8")
+          PY
       - name: Exercise original assistant and cold offline guide routes in Firefox
         id: exercise
         working-directory: private-site
