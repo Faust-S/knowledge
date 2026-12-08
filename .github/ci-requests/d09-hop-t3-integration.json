@@ -1,0 +1,9 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "07d167429033f57742a9a7fb07a1e9fe5ae96c03",
+  "profile": "hop-042-card-advanced-illustration-2026-12-08",
+  "revisions": {
+    "site": "a60be52bd91c63cb3958e4783b6466f1cdba3222"
+  }
+}
