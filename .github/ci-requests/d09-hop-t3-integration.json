@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "ccb53d451859c5d21967433b921a7f96df206afc",
+  "profile": "hop-042-guide-41-hydrated-navigation-2026-12-08",
+  "revisions": {
+    "site": "c480e7ea84b0b88053b26a6f8325be3846f8b52f",
+    "subject": "7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6",
+    "platform": "4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
