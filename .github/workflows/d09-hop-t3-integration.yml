@@ -1,334 +1,90 @@
-name: D09 HOP 0.4.2 guide 41 on stable T3 0.4.2
+name: HOP Firefox WebGPU compute preflight
 on:
   push:
     branches: ['ci/once/d09-hop-t3-integration/**']
     paths: ['.github/ci-requests/d09-hop-t3-integration.json']
 permissions:
   contents: read
-  actions: read
-concurrency:
-  group: d09-hop-original-t3-guide-core
-  cancel-in-progress: false
 jobs:
-  guide:
+  firefox-compute:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      max-parallel: 2
-      matrix:
-        group:
-          - name: original-t3
-            guides: "workspace-library"
-    name: guide (${{ matrix.group.name }})
-    env:
-      GUIDE_GROUP: ${{ matrix.group.guides }}
-      D09_ORIGIN: https://hop.iwxa.ru:9443
-      D09_PREVIEW_PRODUCTION_LOOPBACK: '1'
-      D09_ASSEMBLY_ONLY: '0'
-      T3_PIN: 4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e
-      ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
-      PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SITE_PIN: 7a7037334b4b606a3bec4bf09798130e200ea392
+    runs-on: macos-26
+    timeout-minutes: 10
     steps:
-      - name: Checkout public request guard
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          path: ci-harness
           fetch-depth: 2
           persist-credentials: false
-      - name: Admit immutable request
-        working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-guide-41-host-file-open-2026-12-08 --revision site=7a7037334b4b606a3bec4bf09798130e200ea392 --revision subject=7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
-      - name: Checkout exact private site
-        uses: actions/checkout@v4
-        with:
-          repository: Faust-S/hop.iwxa.ru
-          ref: 7a7037334b4b606a3bec4bf09798130e200ea392
-          token: ${{ secrets.DOMEN }}
-          path: private-site
-          persist-credentials: false
-          show-progress: false
-      - name: Checkout released original T3 source
-        uses: actions/checkout@v4
-        with:
-          repository: Faust-S/knowledge
-          ref: ${{ env.T3_PIN }}
-          path: original-platform
-          persist-credentials: false
-          sparse-checkout: |
-            packages/t3-core
-      - name: Checkout original domain assistant
-        uses: actions/checkout@v4
-        with:
-          repository: Faust-S/T3
-          ref: ${{ env.ASSISTANT_PIN }}
-          token: ${{ secrets.DOMEN }}
-          path: private-assistant
-          persist-credentials: false
-          show-progress: false
-          sparse-checkout: |
-            browser-local-inference/domain-assistant
-      - name: Verify pinned site tree
+      - name: Admit exact public preflight
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-t3-integration --profile hop-042-macos-firefox-webgpu-preflight-2026-12-08 --revision platform=4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e
+      - name: Verify real Firefox compute in a local secure context
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 4c85b95f549a2b3c3dc87e2f6b7c5e3ba32fc8be
-          echo D09_GUIDE_SOURCE=PASS
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Install pinned site dependencies and Firefox capture tools
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -euo pipefail
-          if npm ci --no-audit --no-fund > "$RUNNER_TEMP/hop-guide-install.log" 2>&1; then echo D09_GUIDE_INSTALL=PASS; else echo D09_GUIDE_INSTALL=FAIL; exit 1; fi
-          python3 -m venv "$RUNNER_TEMP/hop-guide-venv"
-          if "$RUNNER_TEMP/hop-guide-venv/bin/pip" install 'selenium==4.32.0' 'Pillow==11.3.0' 'cryptography==45.0.7' > "$RUNNER_TEMP/hop-guide-python.log" 2>&1; then echo D09_GUIDE_CAPTURE_TOOLS=PASS; else echo D09_GUIDE_CAPTURE_TOOLS=FAIL; exit 1; fi
-          firefox --version
-          command -v geckodriver || true
-      - name: Verify the public recipient key
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          cat > "$RUNNER_TEMP/hop-guide-recipient.pub" <<'PUB'
-          -----BEGIN PUBLIC KEY-----
-          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA6xJwHp4z1zpr2Z+Rw6kb
-          5eJI5vaewvNLJSzFcGgwNR2OuFSl+ktx/0dPXOazQJ+3cwAzca0kl/aYM4KKhr16
-          XjevPSQJgGq51o2Rr07/RsjovhTddv9Zn2ym7tEG7xNJXcaWrSaAxBHAtE/X0zgJ
-          yACpqLeKYNuyIiDfgfqtY+rxubFKkg+Xn9VkrC4D1suV+m9zfp620ISuJmellN3r
-          VYqMLa3sZGv9oyWGNMXs7Sj8Xyuw/d/kb+NFidxWdP+j8zUI/zdslpgfijz9wXaQ
-          WyHWbdddUKix2y2Sm45B9o6Ehjsld+IW8V0zf95ZgGnbQ4Xtv4rh2LL9S6VRqiVZ
-          TrH5zcG+7J91o63h5E4NqWXRrINDclpk9oRDY+/FSHxsEsKzlnpG8M6+o7JmHCeb
-          obfYCrn+OcFxCUptSlGPIcyLDUQ7Jb+EnV9dhamE3N0+03Mb9OWypmb+oap25+3D
-          67E+MTGyD7vv9o2ymRN+sdGbR3sHYNhlQs8fWKKjCpnfAgMBAAE=
-          -----END PUBLIC KEY-----
-          PUB
-          openssl pkey -pubin -in "$RUNNER_TEMP/hop-guide-recipient.pub" -outform DER -out "$RUNNER_TEMP/hop-guide-recipient.der"
-          printf '%s  %s\n' 87b82d53b49a5ff3d1d57b3dffb10d1b2b78bbb2422bfd310dd24874feac30a6 "$RUNNER_TEMP/hop-guide-recipient.der" | sha256sum -c --status
-          echo D09_GUIDE_PUBLIC_KEY=PASS
-
-      - name: Retrieve exact owner-stable T3 0.4.2 input artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: iwxa-t3-042-qualified-release-ready
-          run-id: 48067109698
-          repository: Faust-S/knowledge
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/hop-t3-stable-receipt
-      - name: Prepare trusted private loopback and original platform
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git -C original-platform rev-parse HEAD)" = "$T3_PIN"
-          test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = a467480367eed70562272994e5476f7fd258922c
-          test "$(git -C original-platform rev-parse 'HEAD:packages/t3-core/src')" = 00b7acbbdb1e33ed95fe74c9cab7de9cba868674
-          test "$(git -C original-platform rev-parse 'HEAD:packages/t3-core')" = dd5297353537e7ad0f3f83a04054ea9f26d1c706
-          test "$(git -C original-platform rev-parse 'HEAD:packages/t3-core/src/t3/domain-mode/t3-domain-mode.mjs')" = a4ef94a110196574ab9ac4f52ba78a9f3d2c17ba
-          echo D09_T3_GUIDE_ROOT_AND_CORE_TREE=PASS
-          test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
-          test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = 9dbe6273b2e38f4dec5c984257fd9e782de18cdf
-          test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
-          umask 077
-          mkdir -p "$RUNNER_TEMP/d09-t3"
-          mapfile -t stable_inputs < <(find "$RUNNER_TEMP/hop-t3-stable-receipt" -type f -name platform-inputs.zip -print)
-          test "${#stable_inputs[@]}" -eq 1 || { echo D09_T3_GUIDE_INPUT_ARTIFACT_MISSING=FAIL; exit 1; }
-          install -m 600 "${stable_inputs[0]}" "$RUNNER_TEMP/d09-t3/platform-inputs.zip"
-          rm -rf "$RUNNER_TEMP/hop-t3-stable-receipt"
-          echo D09_T3_GUIDE_INPUT_ARTIFACT_16169488269=PASS
-          printf '%s  %s\n' 'a3e2a94405f3b4d271e401638f1dc47ce603891e08bfa628ce41506ba8929062' "$RUNNER_TEMP/d09-t3/platform-inputs.zip" | sha256sum -c - >/dev/null
-          sudo apt-get update > "$RUNNER_TEMP/hop-guide-nss.log" 2>&1
-          sudo apt-get install -y libnss3-tools >> "$RUNNER_TEMP/hop-guide-nss.log" 2>&1
-          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=hop.iwxa.ru' -addext 'subjectAltName=DNS:hop.iwxa.ru' -addext 'basicConstraints=critical,CA:TRUE' -keyout "$RUNNER_TEMP/d09-t3/key.pem" -out "$RUNNER_TEMP/d09-t3/cert.pem" >/dev/null 2>&1
-          printf '\n127.0.0.1 hop.iwxa.ru # HOP_T3_GUIDE_LOCAL_ONLY\n' | sudo tee -a /etc/hosts >/dev/null
-          {
-            echo "D09_T3_CORE_SOURCE=$GITHUB_WORKSPACE/original-platform/packages/t3-core"
-            echo "D09_T3_ASSISTANT_SOURCE=$GITHUB_WORKSPACE/private-assistant"
-            echo "D09_T3_PLATFORM_ARCHIVE=$RUNNER_TEMP/d09-t3/platform-inputs.zip"
-            echo "D09_PREVIEW_CERT_PATH=$RUNNER_TEMP/d09-t3/cert.pem"
-            echo "D09_PREVIEW_KEY_PATH=$RUNNER_TEMP/d09-t3/key.pem"
-            echo "npm_config_cache=$RUNNER_TEMP/d09-t3/npm-cache"
-          } >> "$GITHUB_ENV"
-          echo D09_T3_GUIDE_INPUTS=PASS
-      - name: Qualify source syntax and original assembled dist
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m py_compile scripts/guide_capture.py scripts/capture-guide-batch.py scripts/capture-t3-guide-batch.py
-          echo D09_T3_GUIDE_SYNTAX=PASS
-          if npm run typecheck > "$RUNNER_TEMP/d09-t3/types.log" 2>&1; then echo D09_T3_GUIDE_TYPES=PASS; else echo D09_T3_GUIDE_TYPES=FAIL; exit 1; fi
-          if npm run t3:prepare > "$RUNNER_TEMP/d09-t3/prepare.log" 2>&1; then
-            echo D09_T3_GUIDE_ORIGINAL_HOST=PASS
-          else
-            echo D09_T3_GUIDE_ORIGINAL_HOST=FAIL
-            grep -E '^D09_T3_PREPARE_PHASE_[A-Z_]+=FAIL$' "$RUNNER_TEMP/d09-t3/prepare.log" | tail -5 || true
-            exit 1
-          fi
-          rm -rf "$GITHUB_WORKSPACE/original-platform" "$GITHUB_WORKSPACE/private-assistant"
-          rm -f "$D09_T3_PLATFORM_ARCHIVE"
-          unset D09_T3_CORE_SOURCE D09_T3_ASSISTANT_SOURCE D09_T3_PLATFORM_ARCHIVE
-          if npm run build > "$RUNNER_TEMP/d09-t3/build.log" 2>&1; then
-            echo D09_T3_GUIDE_BUILD=PASS
-            grep '^D09_T3_RETAINED_HOST_SOURCE_AND_BYTES=PASS$' "$RUNNER_TEMP/d09-t3/build.log" | tail -1
-            grep -E '^D09_T3_ONE_DIST=' "$RUNNER_TEMP/d09-t3/build.log" | tail -1
-          else
-            echo D09_T3_GUIDE_BUILD=FAIL
-            grep -oE '(D09_[A-Z0-9_]+|T3_[A-Z0-9_]+|T2_[A-Z0-9_]+|ERR_[A-Z0-9_]+|error TS[0-9]+)' "$RUNNER_TEMP/d09-t3/build.log" | sort -u | head -30 || true
-            exit 1
-          fi
-      - name: Exercise artwork transfer and original Workspace in Firefox
-        id: exercise
-        working-directory: private-site
-        shell: bash
-        run: |
-          set -euo pipefail
-          root="$RUNNER_TEMP/hop-guide-crops"
-          verified="$RUNNER_TEMP/hop-guide-verified"
-          mkdir -p "$root" "$verified" "$RUNNER_TEMP/hop-guide-downloads"
-          fail=0
-          for guide in $GUIDE_GROUP; do
-            log="$RUNNER_TEMP/hop-guide-$guide.log"
-            if timeout 25m "$RUNNER_TEMP/hop-guide-venv/bin/python" scripts/capture-t3-guide-batch.py --guide "$guide" --source "$SITE_PIN" --output "$root/$guide" --downloads "$RUNNER_TEMP/hop-guide-downloads/$guide" > "$log" 2>&1; then
-              if test "$guide" = workspace-library; then
-                test -f "$root/$guide/manifest.json"
-                test ! -e "$root/$guide/core-witness.json"
-              else
-                test -f "$root/$guide/core-witness.json"
-                test ! -e "$root/$guide/manifest.json"
-              fi
-              cp -a "$root/$guide" "$verified/$guide"
-              echo "D09_T3_GUIDE_PROCESS=$guide:PASS"
-            else
-              echo "D09_T3_GUIDE_PROCESS=$guide:FAIL"
-              if test "$guide" = workspace-library && test -f "$root/$guide/core-witness.json" && test ! -e "$root/$guide/manifest.json"; then
-                cp -a "$root/$guide" "$verified/$guide"
-                echo "D09_T3_GUIDE_PARTIAL=$guide:13"
-              fi
-              fail=1
-            fi
-            grep -E '^D09_(T3_GUIDE_(CORE|CAPTURES|FAILURE|DIAGNOSTIC)|GUIDE_(DIAGNOSTIC|SAVE_ARCHIVE|REOPEN|BROWSER_TEARDOWN))=' "$log" || true
-          done
-          echo "ready=true" >> "$GITHUB_OUTPUT"
-          test "$fail" = 0
-      - name: Seal only verified partial guide evidence
-        if: always() && steps.exercise.outputs.ready == 'true'
-        id: seal_guide
-        shell: bash
-        run: |
-          set -euo pipefail
-          root="$RUNNER_TEMP/hop-guide-verified"
-          dir="$RUNNER_TEMP/hop-guide-sealed"
-          mkdir -p "$dir"
-          "$RUNNER_TEMP/hop-guide-venv/bin/python" - "$root" "$dir/frames.jsonl" "$SITE_PIN" "$RUNNER_TEMP/hop-guide-recipient.pub" <<'PY'
-          import base64,hashlib,json,os,struct,sys
+          test "$(uname -m)" = arm64
+          export PATH="${GECKOWEBDRIVER:-/opt/homebrew/opt/geckodriver/bin}:$PATH"
+          command -v geckodriver
+          /Applications/Firefox.app/Contents/MacOS/firefox --version
+          python3 -m venv "$RUNNER_TEMP/webgpu-venv"
+          "$RUNNER_TEMP/webgpu-venv/bin/pip" -q install selenium==4.32.0
+          "$RUNNER_TEMP/webgpu-venv/bin/python" - <<'PY'
+          from functools import partial
+          from http.server import HTTPServer, SimpleHTTPRequestHandler
           from pathlib import Path
-          from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
-          root,output,source=Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3]
-          from cryptography.hazmat.primitives.asymmetric import padding
-          from cryptography.hazmat.primitives import hashes,serialization
-          expected={
-              "assistant-setup":["launcher","services","settings","profile","install","agent-fields","storage"],
-              "assistant-task":["prompt","skill","canvas-context","shortcut","result-choice","include-result","form","form-choice","prepared","verify","apply","stale"],
-              "offline-work":["entry","panel","install","ready","offline-open","offline-edit","offline-save"],
-              "workspace-library":["entry","library","collection","choose","count","prepared","external","source-select","placement","motion","stage-transfer","fragment","layer-transfer","workspace-save"],
-              "work-recovery":["dirty","unsaved","backup","validation","fixed","read-only","download","import-error","import-warning","restored","undo","stale","draft","offline-status","recheck"],
-          }
-          missing={
-              "assistant-setup":["agent-status","answer","progress","ready","switch","unsupported"],
-              "assistant-task":["draft-values","followup"],
-              "offline-work":["progress","unavailable","update-offer","update-ready"],
-          }
-          selected={}
-          for slug,names in expected.items():
-              directory=root/slug
-              full=slug=="work-recovery" or slug=="workspace-library" and (directory/"manifest.json").is_file()
-              file_name="manifest.json" if full else "core-witness.json"
-              path=directory/file_name
-              if not path.is_file(): continue
-              assert not path.is_symlink() and path.stat().st_size<65536
-              manifest=json.loads(path.read_text(encoding="utf-8"))
-              assert isinstance(names,list) and len(names)==len(set(names)) and all(isinstance(n,str) for n in names)
-              ids=set(names)
-              if slug=="workspace-library" and not full:
-                  ids.remove("workspace-save")
-                  missing[slug]=["workspace-save"]
-              if slug=="offline-work" and "progress" in manifest["images"]:
-                  ids.add("progress")
-                  missing[slug].remove("progress")
-              assert manifest["schema"]==("hop.instruction-captures/1" if full else "hop.instruction-core-witness/1") and manifest["sourceCommit"]==source and manifest["route"]==slug
-              assert len(manifest["paths"])>=4 and all(v is True for v in manifest["paths"].values())
-              if full:
-                  assert manifest["routeVerified"] is True
-                  required=("libraryArchiveSelectedMaterialsOnly","libraryFourOriginalFilesIntact","libraryFragmentPersisted","libraryLinkedLayerPersisted","libraryHostWorkspaceCreated","libraryHostOpenedActualMaterialProject","libraryOriginalHostReceipt","libraryOriginalHostReadback") if slug=="workspace-library" else ("recoveryDialogueDraftRestored","serverStoppedBeforeColdLaunch","recoveryOriginalColdFileReadable","recoveryOriginalOfflineStatusConfirmed")
-                  assert all(manifest["paths"][k] is True for k in required)
-              else:
-                  assert manifest["routeVerified"] is False and manifest["coreVerified"] is True and manifest["missing"]==missing[slug]
-                  if slug=="workspace-library":
-                      assert all(manifest["paths"][k] is True for k in ("libraryArchiveSelectedMaterialsOnly","libraryFourOriginalFilesIntact","libraryFragmentPersisted","libraryLinkedLayerPersisted","libraryLinkedMotionPersisted","workspaceFileReopened"))
-                  if slug=="offline-work":
-                      assert all(manifest["paths"][k] is True for k in ("siteNotInstalledBeforeConsent","realOriginalSiteServiceWorker","serverStoppedBeforeColdLaunch","coldOfflineOriginalScenes","offlineNewFileAndOriginalIntact","offlineEditedStoryReopened"))
-              assert manifest["originalHost"] is True and manifest["realModelVerified"] is False and manifest["agentVerified"] is False and manifest["updateVerified"] is False
-              assert set(manifest["images"])==ids and {p.name for p in directory.iterdir()}=={file_name}|{i+".png" for i in ids}
-              files={file_name:path.read_bytes()}
-              for name in ids:
-                  p=directory/(name+".png")
-                  assert p.is_file() and not p.is_symlink() and p.stat().st_size<=524288
-                  b=p.read_bytes()
-                  assert b[:8]==b"\x89PNG\r\n\x1a\n" and b[12:16]==b"IHDR"
-                  width,height=struct.unpack(">II",b[16:24])
-                  assert 40<=width<=1200 and 24<=height<=780
-                  assert manifest["images"][name]=={"width":width,"height":height,"sha256":hashlib.sha256(b).hexdigest()}
-                  files[name+".png"]=b
-              selected[slug]=files
-          if selected:
-              count=0
-              key=os.urandom(32)
-              aead=ChaCha20Poly1305(key)
-              pub=serialization.load_pem_public_key(Path(sys.argv[4]).read_bytes())
-              wrapped=pub.encrypt(key,padding.OAEP(mgf=padding.MGF1(algorithm=hashes.SHA256()),algorithm=hashes.SHA256(),label=None))
-              with output.open("x",encoding="ascii") as sealed:
-                  header="D09_PILOT_WRAPPED="+base64.b64encode(wrapped).decode("ascii")
-                  sealed.write(header+"\n")
-                  print(header,flush=True)
-                  for slug,files in selected.items():
-                      assert slug in os.environ["GUIDE_GROUP"].split()
-                      for name,data in sorted(files.items()):
-                          path=slug+"/"+name
-                          nonce=os.urandom(12)
-                          aad=("D09-HOP-GUIDE/1:"+source+":"+path).encode("ascii")
-                          cipher=aead.encrypt(nonce,data,aad)
-                          assert aead.decrypt(nonce,cipher,aad)==data
-                          encoded=base64.b64encode(nonce+cipher).decode("ascii")
-                          chunks=[encoded[i:i+4096] for i in range(0,len(encoded),4096)]
-                          for i,part in enumerate(chunks):
-                              line=f"D09_CAPTURE_FRAME={path}:{i}:{len(chunks)}:{part}"
-                              sealed.write(line+"\n")
-                              print(line,flush=True)
-                              count+=1
-              print("D09_GUIDE_SEALED_WITNESSES="+",".join(selected))
-              print("D09_GUIDE_AUTHENTICATED_FRAMES="+str(count))
+          from tempfile import TemporaryDirectory
+          from threading import Thread
+          from selenium import webdriver
+          from selenium.webdriver.firefox.options import Options
+          from selenium.webdriver.firefox.service import Service
+          import shutil
+          JS = """
+          const done=arguments[arguments.length-1];
+          (async()=>{
+            const status={secure:isSecureContext, worker:false, compute:false, reason:"NO_GPU"};
+            try {
+              if(!navigator.gpu)return status;
+              const a=await navigator.gpu.requestAdapter();
+              if(!a){status.reason="NO_ADAPTER";return status;}
+              const g=await a.requestDevice();
+              const storage=g.createBuffer({size:4,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC});
+              const read=g.createBuffer({size:4,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
+              const shader=g.createShaderModule({code:"@group(0) @binding(0) var<storage, read_write> out_data: array<u32>; @compute @workgroup_size(1) fn run() { out_data[0] = 6u * 7u; }"});
+              const p=g.createComputePipeline({layout:"auto",compute:{module:shader,entryPoint:"run"}});
+              const bg=g.createBindGroup({layout:p.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:storage}}]});
+              const enc=g.createCommandEncoder();const pass=enc.beginComputePass();
+              pass.setPipeline(p);pass.setBindGroup(0,bg);pass.dispatchWorkgroups(1);pass.end();
+              enc.copyBufferToBuffer(storage,0,read,0,4);g.queue.submit([enc.finish()]);
+              await read.mapAsync(GPUMapMode.READ);
+              status.compute=new Uint32Array(read.getMappedRange())[0]===42;
+              read.unmap();g.destroy();
+              const url=URL.createObjectURL(new Blob(["self.postMessage(!!navigator.gpu)"],{type:"text/javascript"}));
+              const worker=new Worker(url);
+              status.worker=await new Promise(resolve=>{worker.onmessage=e=>resolve(e.data===true);worker.onerror=()=>resolve(false);setTimeout(()=>resolve(false),3000);});
+              worker.terminate();URL.revokeObjectURL(url);
+              status.reason=status.compute&&status.worker?"PASS":"MISSING_COMPUTE_OR_WORKER";
+            } catch(e) {status.reason=e.name;}
+            return status;
+          })().then(done,()=>done({reason:"UNHANDLED"}));
+          """
+          with TemporaryDirectory() as tmp:
+            Path(tmp,"index.html").write_text("<!doctype html><title>Local test stand</title>")
+            server=HTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory=tmp))
+            Thread(target=server.serve_forever,daemon=True).start()
+            for mode in ("headless","headed"):
+              d=None
+              try:
+                op=Options();op.binary_location="/Applications/Firefox.app/Contents/MacOS/firefox"
+                if mode=="headless":op.add_argument("-headless")
+                d=webdriver.Firefox(options=op,service=Service(executable_path=shutil.which("geckodriver")))
+                d.set_script_timeout(40)
+                d.get("http://127.0.0.1:"+str(server.server_port))
+                status=d.execute_async_script(JS)
+                print("D09_FIREFOX_WEBGPU="+mode+":"+str(status),flush=True)
+                if status.get("secure") is True and status.get("compute") is True and status.get("worker") is True:break
+              except Exception as e:
+                print("D09_FIREFOX_WEBGPU="+mode+":"+type(e).__name__,flush=True)
+              finally:
+                if d is not None:d.quit()
+            else:
+              raise SystemExit("D09_FIREFOX_WEBGPU=UNAVAILABLE")
           PY
-          test -s "$dir/frames.jsonl" || { echo D09_GUIDE_SEAL=NOT_AVAILABLE; exit 0; }
-          echo "ready=true" >> "$GITHUB_OUTPUT"
-          echo D09_GUIDE_SEAL=PASS
-      - name: Upload authenticated encrypted fragments only
-        if: always() && steps.seal_guide.outputs.ready == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: hop-encrypted-guide-frames-${{ matrix.group.name }}
-          path: ${{ runner.temp }}/hop-guide-sealed/frames.jsonl
-          if-no-files-found: error
-          retention-days: 3
-          compression-level: 6
-      - name: Remove all private working files
-        if: always()
-        shell: bash
-        run: |
-          rm -rf original-platform private-assistant "$RUNNER_TEMP/d09-t3" private-site "$RUNNER_TEMP/hop-guide-crops" "$RUNNER_TEMP/hop-guide-verified" "$RUNNER_TEMP/hop-guide-sealed" "$RUNNER_TEMP/hop-guide-downloads" "$RUNNER_TEMP/hop-guide-venv"
-          rm -f "$RUNNER_TEMP"/hop-guide-*.log "$RUNNER_TEMP"/hop-guide-*.json "$RUNNER_TEMP/hop-guide-askpass" "$RUNNER_TEMP/hop-guide-key"
-          sudo sed -i.bak '/HOP_T3_GUIDE_LOCAL_ONLY$/d' /etc/hosts || true
