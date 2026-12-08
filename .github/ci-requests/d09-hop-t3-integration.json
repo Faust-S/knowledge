@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-integration",
+  "prepared_sha": "4cbc370001e288b33c732aa1b241d09edba4e57c",
+  "profile": "hop-042-firefox-ubuntu-native-help-fix-2026-12-08",
+  "revisions": {
+    "site": "07fe5390af51015ba40e76f7ffef688c50bb4f6b",
+    "subject": "7b8e31fa5ca37a410f477c885ce3a2bb13f6f8a6",
+    "platform": "4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e",
+    "assistant": "299c3424140826f233fad65b9a06c0e6f1bc60bb"
+  }
+}
