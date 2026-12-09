@@ -1,8 +1,8 @@
-name: D09 HOP 0.4.2 hosting package
+name: D09 HOP 0.4.2 hosting diagnosis and package
 on:
   push:
-    branches: ['ci/once/d09-hop-042-hosting/**']
-    paths: ['.github/ci-requests/d09-hop-042-hosting.json']
+    branches: ['ci/once/d09-hop-042-hosting-diag/**']
+    paths: ['.github/ci-requests/d09-hop-042-hosting-diag.json']
 permissions:
   contents: read
   actions: read
@@ -25,7 +25,7 @@ jobs:
           persist-credentials: false
       - name: Admit one pinned request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-042-hosting --profile hop-042-hosting --revision site="$SITE_PIN" --revision platform="$T3_PIN" --revision assistant="$ASSISTANT_PIN"
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-042-hosting-diag --profile hop-042-hosting --revision site="$SITE_PIN" --revision platform="$T3_PIN" --revision assistant="$ASSISTANT_PIN"
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
@@ -83,7 +83,49 @@ jobs:
           export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
           test -x "$PUPPETEER_EXECUTABLE_PATH"
           cd private-site
-          wrap() { local label="$1"; shift; if "$@" >"$RUNNER_TEMP/hop-${label}.log" 2>&1; then echo "${label}=PASS"; else echo "${label}=FAIL"; exit 1; fi; }
+          summarize_failure() {
+            python3 - "$1" <<'PY'
+          from pathlib import Path
+          import re, sys
+          s = Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
+          s = re.sub(r"\x1b\[[0-9;]*m", "", s)
+          checks = [
+            ("prerender",r"\btsx scripts/prerender\.ts\b"),
+            ("featured-library",r"\btsx scripts/build-featured-work-library\.ts\b"),
+            ("recipient",r"\bbuild:recipient-offline\b"),
+            ("types",r"(?:\btsc --noEmit\b|\b(?:typecheck|check:types)\b)"),
+            ("assembly",r"(?:\bD09_INTEGRATED_SITE_ASSEMBLED_NOT_QUALIFIED\b|\bD09_SITE_ONLY_[A-Z0-9_]+)"),
+            ("retained-t3",r"\bD09_T3_RETAINED_HOST_SOURCE_AND_BYTES=PASS\b"),
+            ("vite",r"\bvite (?:v\d|build)\b"),
+          ]
+          stages = [(m.start(), label) for label,rx in checks for m in re.finditer(rx,s)]
+          print("BUILD_LAST_STAGE=" + (max(stages)[1] if stages else "unknown"))
+          m = list(re.finditer(r"\[prerender\] done\. ok=(\d{1,6}) fail=(\d{1,6})",s))
+          if m:
+              print("PRERENDER_OK=" + m[-1][1]); print("PRERENDER_FAILED=" + m[-1][2])
+          failures = {
+            "BROWSER_TIMEOUT": r"(?:Navigation timeout|TimeoutError|Timed out after)",
+            "BROWSER_LAUNCH": r"(?:Failed to launch the browser process|Could not find Chrome|Browser was not found)",
+            "BROWSER_PAGE": r"(?:pageerror:|console\.error:)",
+            "BROWSER_REQUEST": r"(?:request failed:|net::ERR_)",
+            "ROUTE_CONTENT": r"(?:missing (?:text|keyword|h1)|body text|internal links)",
+            "RESOURCE_LIMIT": r"(?:JavaScript heap out of memory|ENOSPC|ENOMEM|SIGKILL)",
+            "FILESYSTEM": r"(?:ENOENT|EACCES|EEXIST)",
+            "TYPECHECK": r"\berror TS\d{4}\b",
+          }
+          print("BUILD_FAILURE_FLAGS=" + (",".join(k for k,rx in failures.items() if re.search(rx,s,re.I)) or "NONE"))
+          codes = re.findall(r"\b(?:Error: )((?:D09|T3|T2)_[A-Z0-9_]{5,85})(?![A-Za-z0-9_/.-])",s)
+          if codes: print("BUILD_INTERNAL_ERROR=" + codes[-1])
+          PY
+          }
+          wrap() {
+            local label="$1" log; shift; log="$RUNNER_TEMP/hop-${label}.log"
+            if "$@" >"$log" 2>&1; then
+              echo "${label}=PASS"
+            else
+              echo "${label}=FAIL"; summarize_failure "$log"; exit 1
+            fi
+          }
           wrap HOP_DEPENDENCIES npm ci --no-audit --no-fund
           wrap HOP_TYPECHECK npm run typecheck
           wrap HOP_T3_INPUTS npm run t3:prepare
