@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {projectProcessProtectedActivationGateStatus,T3_041_PROTECTED_ACTIVATION_SUBJECT,
   T3_PROTECTED_ACTIVATION_FILE} from '../src/modules/base/owners/project-process-source-owner.mjs';
 import {readInstalledProtectedProjectProcessActivation} from '../src/t3/workspace-method-stage-reader.mjs';
+import {assertIsolatedProtectedKernelInput} from './protected-kernel-qualification-scope.mjs';
 import {assertQualificationKernelCandidate,
   selectQualificationKernelCandidate} from './installed-kernel-candidate.mjs';
 
@@ -27,6 +28,17 @@ export function readProtectedActivationReceiptFile(path){
   requireProtectedActivationSelection(undefined,receipt);
   if(receipt===null)fail('T3_PROTECTED_RELEASE_RECEIPT_INVALID');
   return receipt;
+}
+
+// Separate installer entry for a disposable qualification build. Stock
+// install/release never calls this path; it retains the accepted registry.
+export function assertIsolatedProtectedQualificationKernel({
+  sandboxRoot,kernelDist,kernelArchive,activationReceipt,
+}={}){
+  const gate=requireProtectedActivationSelection(undefined,activationReceipt);
+  if(!gate)fail('T3_PROTECTED_ISOLATED_OWNER_SCOPE_REQUIRED');
+  const candidate=assertIsolatedProtectedKernelInput({sandboxRoot,kernelDist,kernelArchive,activationReceipt});
+  return Object.freeze({...candidate,qualificationGateSha256:gate.gateSha256,releaseAccepted:false});
 }
 
 export function assertInstalledOriginalKernelArtifact(root,qualificationKernelCandidate,activationReceipt=null){
@@ -87,9 +99,21 @@ export function verifyInstalledProtectedAgentDist(root,assemblyReceipt){
     gateSha256:gate.gateSha256,fileSha256});
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
-  const [verb,root,receipt,...extra]=process.argv.slice(2);
-  if(verb!=='--verify-protected-agent-dist'||!root||!receipt||extra.length)
-    fail('T3_PROTECTED_RELEASE_VERIFY_USAGE');
-  process.stdout.write(JSON.stringify(verifyInstalledProtectedAgentDist(resolve(root),
-    JSON.parse(readFileSync(resolve(receipt),'utf8'))))+'\n');
+  const [verb,...args]=process.argv.slice(2);
+  if(verb==='--verify-isolated-protected-kernel-input'){
+    const [sandboxRoot,kernelDist,kernelArchive,receipt,...extra]=args;
+    if(!sandboxRoot||!kernelDist||!kernelArchive||!receipt||extra.length)
+      fail('T3_PROTECTED_ISOLATED_VERIFY_USAGE');
+    const candidate=assertIsolatedProtectedQualificationKernel({sandboxRoot,kernelDist,kernelArchive,
+      activationReceipt:readProtectedActivationReceiptFile(receipt)});
+    process.stdout.write(JSON.stringify({artifactId:candidate.artifactId,archiveSha256:candidate.archiveSha256,
+      qualificationGateSha256:candidate.qualificationGateSha256,deliveryScope:candidate.deliveryScope,
+      releaseAccepted:false,productionActivation:false})+'\n');
+  }else{
+    const [root,receipt,...extra]=args;
+    if(verb!=='--verify-protected-agent-dist'||!root||!receipt||extra.length)
+      fail('T3_PROTECTED_RELEASE_VERIFY_USAGE');
+    process.stdout.write(JSON.stringify(verifyInstalledProtectedAgentDist(resolve(root),
+      JSON.parse(readFileSync(resolve(receipt),'utf8'))))+'\n');
+  }
 }
