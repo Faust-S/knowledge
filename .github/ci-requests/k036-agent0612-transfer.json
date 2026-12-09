@@ -1,0 +1,9 @@
+{
+  "prepared_sha": "e20e599b42ae6a36b797fda3b9a5fba672d6ac01",
+  "originalT2": "2a85af7bb28c84eba3e2a69f4191707d3347c107",
+  "sourceWorkflow": "29729fe5575a95b26709cbef7c1d33e4bb85c39e",
+  "publish": false,
+  "productionActivation": false,
+  "transfer": "ENCRYPTED_ONLY",
+  "recipient_sha256": "c37eb3ed8f5f151cfb45d4e8fa7d0ca2a1a8236832ccf09027981a3538ae2fcb"
+}
