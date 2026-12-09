@@ -1,8 +1,8 @@
-name: Reproduce and stage combined protected Kernel for qualification only
+name: Reproduce exact K036 for isolated Agent qualification
 on:
   push:
-    branches: ['ci/once/k036-protected-security-archive/bd986d9bd9919d0677c3da64bdac4a2bf71a18da']
-    paths: ['.github/ci-requests/k036-protected-security-archive.json']
+    branches: ['ci/once/k036-protected-security-archive/**']
+    paths: ['.github/ci-requests/k036-agent0612-transfer.json']
 permissions:
   contents: read
 jobs:
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 3
           path: public
       - name: Admit exact disposable qualification request
         working-directory: public
@@ -25,10 +25,24 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = Faust-S/knowledge
-          test "$GITHUB_REF" = refs/heads/ci/once/k036-protected-security-archive/bd986d9bd9919d0677c3da64bdac4a2bf71a18da
-          test "$(git rev-parse HEAD^)" = bd986d9bd9919d0677c3da64bdac4a2bf71a18da
-          git diff --exit-code HEAD^ HEAD -- packages/t3-core
-          python3 -c 'import json; q=json.load(open(".github/ci-requests/k036-protected-security-archive.json")); assert q["oneCore"]=="bd986d9bd9919d0677c3da64bdac4a2bf71a18da" and q["originalT2"]=="2a85af7bb28c84eba3e2a69f4191707d3347c107" and q["publish"] is False'
+          parent=${GITHUB_REF#refs/heads/ci/once/k036-protected-security-archive/}
+          [[ "$parent" =~ ^[a-f0-9]{40}$ ]]
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $parent"
+          test "$(git diff-tree --no-commit-id --name-status -r "$parent" HEAD)" = "$(printf 'A\t.github/ci-requests/k036-agent0612-transfer.json')"
+          python3 - "$parent" <<'PY'
+          import hashlib,json,os,sys
+          from pathlib import Path
+          q=json.loads(Path('.github/ci-requests/k036-agent0612-transfer.json').read_text())
+          e=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          cert=Path('.ci/k036-agent0612/recipient.pem')
+          assert (e['before'],e['after'],e['ref'])==(sys.argv[1],os.environ['GITHUB_SHA'],os.environ['GITHUB_REF'])
+          assert all(e[k] is False for k in ('created','deleted','forced'))
+          assert cert.is_file() and not cert.is_symlink()
+          assert q==dict(prepared_sha=sys.argv[1],originalT2='2a85af7bb28c84eba3e2a69f4191707d3347c107',
+              sourceWorkflow='29729fe5575a95b26709cbef7c1d33e4bb85c39e',publish=False,productionActivation=False,
+              transfer='ENCRYPTED_ONLY',recipient_sha256=hashlib.sha256(cert.read_bytes()).hexdigest())
+          PY
+          git diff --exit-code 29729fe5575a95b26709cbef7c1d33e4bb85c39e HEAD -- packages/t3-core tools/ci/t3-041-original-k036-build.mjs
           python3 -m py_compile packages/t3-core/scripts/prepare-protected-k036-candidate.py
       - uses: actions/checkout@v4
         with:
@@ -92,5 +106,28 @@ jobs:
           print('K036_COMBINED_ARCHIVE_BYTES='+str(path.stat().st_size))
           print('K036_ARCHIVE_READBACK=PASS')
           PY
-      # Candidate ZIP and original source remain on the disposable runner.
-      # Only hashes and the qualification-only identity are recorded.
+      - name: Encrypt the exact qualification artifact for private validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          file="$RUNNER_TEMP/combined-archive/iwxa-kernel-k036-protected-history-20261204-candidate.3.zip"
+          echo "fe04ed17c7f7caf3354e3e576224b8693df2df699e22b83e30643c665375365e  $file" | sha256sum --check --status
+          target="$RUNNER_TEMP/k036-agent0612.cms"
+          openssl cms -encrypt -binary -aes-256-gcm -outform DER -in "$file" -out "$target" public/.ci/k036-agent0612/recipient.pem
+          test -s "$target"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: k036-agent0612-encrypted-qualification
+          path: ${{ runner.temp }}/k036-agent0612.cms
+          if-no-files-found: error
+          retention-days: 1
+      - name: Remove temporary source and all plain outputs
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf original-t2 "$RUNNER_TEMP/first" "$RUNNER_TEMP/second" "$RUNNER_TEMP/combined-archive"
+          rm -f "$RUNNER_TEMP/stage.log" "$RUNNER_TEMP/build-first.private.log" "$RUNNER_TEMP/build-second.private.log" "$RUNNER_TEMP/k036-agent0612.cms" "$RUNNER_TEMP/k036-security-source-files.json"
+          for entry in original-t2 "$RUNNER_TEMP/first" "$RUNNER_TEMP/second" "$RUNNER_TEMP/combined-archive"; do test ! -e "$entry"; done
+          echo PRIVATE_CLEANUP=PASS
