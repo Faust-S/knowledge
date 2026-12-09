@@ -130,10 +130,11 @@ export function useWorkspaceMethodSelection(source:WorkspaceMethodRouteSource|nu
   </div>}
   {currentSelection?.personal&&<details className="text-sm"><summary>Принятые задачи по этапам</summary>
    <p className="text-xs text-slate-400 my-2">Выберите результат конкретного этапа. Перед использованием Agent проверит его исходные материалы.</p>
-   {!currentSelection.tasks.length&&<p className="text-xs">Принятых задач пока нет.</p>}
+   {currentSelection.taskCatalogUnavailable?<p role="status" className="text-xs">Методика открыта, но список принятых задач сейчас недоступен. Обновите его, чтобы выбрать результат.</p>:
+    !currentSelection.tasks.length&&<p className="text-xs">Принятых задач пока нет.</p>}
    {currentSelection.stages.filter(row=>row.actor==="agent").map(row=><label className="block my-2 text-xs" key={row.stepId}>
     {row.name}
-    <select aria-label={"Принятая задача: "+row.name} className="block w-full bg-slate-950 border border-slate-700 rounded px-2 min-h-[44px]" disabled={busy} value={chosen[row.stepId]??""}
+    <select aria-label={"Принятая задача: "+row.name} className="block w-full bg-slate-950 border border-slate-700 rounded px-2 min-h-[44px]" disabled={busy||currentSelection.taskCatalogUnavailable===true} value={chosen[row.stepId]??""}
       onChange={e=>setChosen(old=>({...old,[row.stepId]:e.target.value}))}>
      <option value="">Не выбрана</option>
      {currentSelection.tasks.filter(task=>!Object.entries(chosen).some(([step,id])=>step!==row.stepId&&id===task.taskId))

@@ -712,7 +712,7 @@ export async function createTrustedWorkspaceMethodRoutePort({
         input.contextEpoch===epoch&&/^[A-Za-z0-9_-]{1,63}$/u.test(input.projectId??''),
         'T3_METHOD_ROUTE_REQUEST_INVALID');
       const observed=await readWorkspaceMethodFromSourceOwner({owner:sourceOwner,workspaceId,projectId:input.projectId});
-      let tasks=[];
+      let tasks=[],taskCatalogUnavailable=false;
       if(personal&&typeof personalTaskOwner.listAcceptedTasks==='function'){
         const access=await accessForRead('t1.getObject');
         const context=await access?.currentContext();
@@ -720,7 +720,15 @@ export async function createTrustedWorkspaceMethodRoutePort({
         const binding=await personalComposer.currentBinding();
         check(binding?.subjectKind==='PERSONAL'&&binding.sourceWorkspaceId===workspaceId,
           'T3_METHOD_ROUTE_CONTEXT_CHANGED');
-        tasks=await personalTaskOwner.listAcceptedTasks(binding);
+        // Task links are optional; their transport must not hide a method
+        // already read from its signed source. Context or invalid data still
+        // fail closed, and no Task reference survives an unavailable lookup.
+        try{
+          tasks=await personalTaskOwner.listAcceptedTasks(binding);
+        }catch(error){
+          if(error?.code!=='T3_AGENT_PERSONAL_WORKFLOW_CORE_UNAVAILABLE'&&error?.name!=='AbortError')throw error;
+          taskCatalogUnavailable=true;
+        }
         check(JSON.stringify(await personalComposer.currentBinding())===JSON.stringify(binding)&&
           Array.isArray(tasks)&&tasks.length<=200&&new Set(tasks.map(row=>row.taskId)).size===tasks.length&&
           tasks.every(row=>/^TASK-[A-Za-z0-9_-]{1,80}$/.test(row?.taskId??'')&&
@@ -730,7 +738,7 @@ export async function createTrustedWorkspaceMethodRoutePort({
       result={workspaceId,projectId:input.projectId,contextEpoch:epoch,
         expected:{projectRef:observed.projectRef,workRefs:observed.workRefs},
         stages:observed.draft.steps.map(row=>({stepId:row.id,name:row.name,actor:row.actor})),
-        personal,tasks};
+        personal,tasks,...(taskCatalogUnavailable?{taskCatalogUnavailable:true}:{})};
     }else if(WORKFLOW_ROUTE_ATLAS_GRAPH_MATERIAL_METHODS.includes(verb)){
       check(typeof atlasMaterials?.listGraphExecutions==='function'&&input.contextEpoch===epoch,'T3_METHOD_ROUTE_OPERATION_UNAVAILABLE');
       const {workspaceId:ws,contextEpoch,...selection}=structuredClone(input);

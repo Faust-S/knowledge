@@ -4,6 +4,7 @@ export type WorkspaceMethodCatalog=Readonly<{workspaceId:string;contextEpoch:str
 export type WorkspaceMethodRouteSelection=WorkspaceMethodReaderSelection&Readonly<{
  contextEpoch:string;personal:boolean;stages:readonly Readonly<{stepId:string;name:string;actor:'human'|'agent'|'program'}>[];
  tasks:readonly Readonly<{taskId:string;title:string}>[];
+ taskCatalogUnavailable?:true;
 }>;
 export type WorkspaceMethodAuthoringVerb='openMethod'|'createMethod'|'inspectMethodCreation'|'resumeMethodCreation'|
  'previewMethodRevision'|'inspectMethodRevision'|'applyMethodRevision';
