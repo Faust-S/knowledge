@@ -1,0 +1,177 @@
+name: D03 0.5.2 Linux
+on:
+  push:
+    branches:
+      - 'ci/once/d03-artbazy-052-hosting/09ae9fa14746a71030f7b1c9d5b466a12a3aa5a3'
+    paths:
+      - '.github/ci-requests/d03-artbazy-052-hosting.json'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  journey:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      SITE_PIN: 09ae9fa14746a71030f7b1c9d5b466a12a3aa5a3
+      SITE_TREE: 543635727429ad6896c246b0acad7e02ace8433c
+      CORE_PIN: 4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e
+      ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
+      T2_PIN: 9c64951cd78411283e8a416641c36d71e169fc1d
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      ARTBAZY_PRERENDER_WORKERS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-control
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Verify exact one-time request
+        working-directory: ci-control
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BEFORE"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d03-artbazy-052-hosting.json')"
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const q=JSON.parse(readFileSync('.github/ci-requests/d03-artbazy-052-hosting.json','utf8')),e=process.env;
+          if(q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.t2!==e.T2_PIN||q.profile!=='d03-hosting-t3-042'||e.GITHUB_REF_NAME!=='ci/once/d03-artbazy-052-hosting/09ae9fa14746a71030f7b1c9d5b466a12a3aa5a3')process.exit(1);
+          console.log('ONE_TIME_REQUEST=PASS');
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: 09ae9fa14746a71030f7b1c9d5b466a12a3aa5a3
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e
+          path: original-t3
+          sparse-checkout: packages/t3-core
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          path: original-assistant
+          sparse-checkout: browser-local-inference/domain-assistant
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: 9c64951cd78411283e8a416641c36d71e169fc1d
+          token: ${{ secrets.DOMEN }}
+          path: original-t2
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.10'
+      - name: Verify exact source revisions and original portable platform
+        shell: bash
+        env:
+          PLATFORM_ARTIFACT_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-journey"
+          mkdir -p "$stage"
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git -C private-site rev-parse HEAD^{tree})" = "$SITE_TREE"
+          test "$(git -C original-t3 rev-parse HEAD)" = "$CORE_PIN"
+          test "$(git -C original-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
+          test "$(git -C original-t2 rev-parse HEAD)" = "$T2_PIN"
+          echo EXACT_SOURCE_PINS=PASS
+          curl -fsSL --retry 2 -H "Authorization: Bearer $PLATFORM_ARTIFACT_TOKEN" -H 'Accept: application/vnd.github+json' -o "$stage/release-artifact.zip" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16169488269/zip
+          printf '%s  %s\n' 46cf6497765c7e90214d6c3f1846e738ac9beb0ebf4c831aa236c5a7cd7564d7 "$stage/release-artifact.zip" | sha256sum --check --status
+          unzip -p "$stage/release-artifact.zip" platform-inputs.zip > "$stage/platform-inputs.zip"
+          printf '%s  %s\n' a3e2a94405f3b4d271e401638f1dc47ce603891e08bfa628ce41506ba8929062 "$stage/platform-inputs.zip" | sha256sum --check --status
+          cd private-site
+          if node scripts/t3-platform-inputs.mjs verify "$stage/platform-inputs.zip" >"$stage/platform.log" 2>&1; then echo ORIGINAL_PLATFORM=PASS; else echo ORIGINAL_PLATFORM=FAIL; exit 1; fi
+      - name: Build
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-journey"
+          phase() {
+            local label="$1"; shift
+            if "$@" >"$stage/$label.log" 2>&1; then echo "$label=PASS"; else echo "$label=FAIL"; exit 1; fi
+          }
+          phase SITE_DEPENDENCIES bun install --frozen-lockfile --ignore-scripts
+          phase ORIGINAL_HOST npm run prepare:t3:host -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" "$stage/host" "$stage/platform-inputs.zip" "$GITHUB_WORKSPACE/original-assistant"
+          phase ORIGINAL_KERNEL_SUPPORT npm run prepare:t3:kernel-support -- "$GITHUB_WORKSPACE/original-t2" "$stage/kernel" "$stage/platform-inputs.zip"
+          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
+          test -x "$PUPPETEER_EXECUTABLE_PATH"
+          phase ONE_DIST npm run build:release -- "$stage/host" "$stage/kernel" "$stage/platform-inputs.zip"
+      - name: Package
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d03-journey"
+          for p in index.html 404.html .htaccess workspace/index.html workspace/exchange/index.html workspace/lifecycle/index.html t3-offline-manifest.json _iwxa/current.json _iwxa/domain.json; do
+            if ! test -s "dist/$p"; then echo DIST_LAYOUT=FAIL; exit 1; fi
+          done
+          if find dist \( -type l -o -name .git -o -name .github -o -name node_modules -o -name '*.pem' -o -name '*.log' -o -name '.env' \) -print -quit | grep -q .; then
+            echo DIST_CONTENT=FAIL
+            exit 1
+          fi
+          mkdir -m 700 "$stage/only-encrypted"
+          node --input-type=module - "$GITHUB_WORKSPACE/ci-control/.github/ci-requests/d03-artbazy-052-hosting.json" "$stage/recipient.pub" <<'JS'
+          import {createHash,createPublicKey} from 'node:crypto';
+          import {readFileSync,writeFileSync} from 'node:fs';
+          const q=JSON.parse(readFileSync(process.argv[2],'utf8'));
+          if(typeof q.recipient!=='string'||createHash('sha256').update(q.recipient).digest('hex')!=='80a30a34eda3e9b6b0b3b3bbd4e606a92aeff32588e78191c79afab399e07d48')process.exit(1);
+          const key=createPublicKey(q.recipient);
+          if(key.asymmetricKeyType!=='rsa'||key.asymmetricKeyDetails.modulusLength!==3072)process.exit(1);
+          writeFileSync(process.argv[3],q.recipient,{mode:0o600,flag:'wx'});
+          JS
+          zip -q -r "$stage/site.zip" dist >"$stage/zip.log" 2>&1
+          unzip -tq "$stage/site.zip" >"$stage/zip-test.log" 2>&1
+          echo ZIP_INTEGRITY=PASS
+          node --input-type=module - "$stage/site.zip" "$stage/recipient.pub" "$stage/only-encrypted/site.sealed" <<'JS'
+          import {createCipheriv, createHash, publicEncrypt, constants, randomBytes} from "node:crypto";
+          import {readFileSync, writeFileSync} from "node:fs";
+          const [archivePath,pubPath,outPath]=process.argv.slice(2);
+          const plain=readFileSync(archivePath), key=randomBytes(32), nonce=randomBytes(12);
+          const wrapped=publicEncrypt({key:readFileSync(pubPath),oaepHash:"sha256",padding:constants.RSA_PKCS1_OAEP_PADDING},key);
+          if(wrapped.length!==384) throw Error("Wrong recipient key size");
+          const cipher=createCipheriv("aes-256-gcm",key,nonce);
+          cipher.setAAD(Buffer.from("ArtBazy 0.5.2 hosting 09ae9fa1"));
+          const sealed=Buffer.concat([cipher.update(Buffer.concat([createHash("sha256").update(plain).digest(),plain])),cipher.final()]);
+          writeFileSync(outPath,Buffer.concat([wrapped,nonce,sealed,cipher.getAuthTag()]),{flag:"wx",mode:0o600});
+          JS
+          rm -f "$stage/site.zip"
+          echo SEALED=PASS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: d03-052-hosting-encrypted
+          path: ${{ runner.temp }}/d03-journey/only-encrypted/site.sealed
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Cleanup
+        if: always()
+        shell: bash
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/original-t3" "$GITHUB_WORKSPACE/original-assistant" "$GITHUB_WORKSPACE/original-t2" "$RUNNER_TEMP/d03-journey"
