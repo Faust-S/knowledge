@@ -1,8 +1,8 @@
-name: D09 HOP 0.4.2 hosting diagnosis and package
+name: D09 HOP 0.4.2 hosting delivery
 on:
   push:
-    branches: ['ci/once/d09-hop-042-hosting-diag/**']
-    paths: ['.github/ci-requests/d09-hop-042-hosting-diag.json']
+    branches: ['ci/once/d09-hop-042-hosting-final/**']
+    paths: ['.github/ci-requests/d09-hop-042-hosting-final.json']
 permissions:
   contents: read
   actions: read
@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 65
     env:
-      SITE_PIN: 43118624371d83c87e16bfafd42220fa84a01cde
+      SITE_PIN: 407f32ce44b3f350acc32c01d85c879416d283bc
       T3_PIN: 4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e
       ASSISTANT_PIN: 299c3424140826f233fad65b9a06c0e6f1bc60bb
       D09_ORIGIN: https://hop.iwxa.ru
@@ -25,11 +25,11 @@ jobs:
           persist-credentials: false
       - name: Admit one pinned request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-042-hosting-diag --profile hop-042-hosting --revision site="$SITE_PIN" --revision platform="$T3_PIN" --revision assistant="$ASSISTANT_PIN"
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-042-hosting-final --profile hop-042-hosting --revision site="$SITE_PIN" --revision platform="$T3_PIN" --revision assistant="$ASSISTANT_PIN"
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 43118624371d83c87e16bfafd42220fa84a01cde
+          ref: 407f32ce44b3f350acc32c01d85c879416d283bc
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -150,7 +150,14 @@ jobs:
           from pathlib import Path
           p = Path("public")
           files=[x for x in p.glob("*.html") if x.name.startswith(("google","yandex"))]
-          assert len(files)>=2 and all((Path("dist")/x.name).read_bytes()==x.read_bytes() for x in files)
+          if not (any(x.name.startswith("google") for x in files) and any(x.name.startswith("yandex") for x in files)):
+              raise SystemExit("HOP_VERIFICATION_INPUT=FAIL")
+          try:
+              verified = all((Path("dist")/x.name).read_bytes()==x.read_bytes() for x in files)
+          except OSError:
+              verified=False
+          if not verified:
+              raise SystemExit("HOP_VERIFICATION_BYTES=FAIL")
           PY
           echo HOP_DIST_AND_VERIFICATION_FILES=PASS
           zip -q -r "$RUNNER_TEMP/hop-delivery/site.zip" dist
