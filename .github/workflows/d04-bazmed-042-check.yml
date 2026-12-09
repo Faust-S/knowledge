@@ -1,0 +1,163 @@
+name: D04 0.4.2 Linux
+on:
+  push:
+    branches:
+      - 'ci/once/d04-bazmed-042-check/fabf61f2a0063489cae60fb9160b94c7223eca8f'
+    paths:
+      - '.github/ci-requests/d04-bazmed-042-check.json'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  journey:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      SITE_PIN: fabf61f2a0063489cae60fb9160b94c7223eca8f
+      SITE_TREE: b018cb16b4016fe1ba2cadf275e7fabb6388b94b
+      CORE_PIN: 4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e
+      ASSISTANT_PIN: c638c055dd45f0ac48020a21eeda657381e88853
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-control
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Verify exact one-time request
+        working-directory: ci-control
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BEFORE"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d04-bazmed-042-check.json')"
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const q=JSON.parse(readFileSync('.github/ci-requests/d04-bazmed-042-check.json','utf8')),e=process.env;
+          if(q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.profile!=='d04-check-t3-042'||e.GITHUB_REF_NAME!=='ci/once/d04-bazmed-042-check/fabf61f2a0063489cae60fb9160b94c7223eca8f')process.exit(1);
+          console.log('ONE_TIME_REQUEST=PASS');
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/bazmed.ru
+          ref: fabf61f2a0063489cae60fb9160b94c7223eca8f
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e
+          path: original-t3
+          sparse-checkout: packages/t3-core
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c638c055dd45f0ac48020a21eeda657381e88853
+          token: ${{ secrets.DOMEN }}
+          path: original-assistant
+          sparse-checkout: browser-local-inference/domain-assistant
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact source revisions and original portable platform
+        shell: bash
+        env:
+          PLATFORM_ARTIFACT_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d04-verify"
+          mkdir -p "$stage"
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git -C private-site rev-parse HEAD^{tree})" = "$SITE_TREE"
+          test "$(git -C original-t3 rev-parse HEAD)" = "$CORE_PIN"
+          test "$(git -C original-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
+          echo EXACT_SOURCE_PINS=PASS
+          curl -fsSL --retry 2 -H "Authorization: Bearer $PLATFORM_ARTIFACT_TOKEN" -H 'Accept: application/vnd.github+json' -o "$stage/release-artifact.zip" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16169488269/zip
+          printf '%s  %s\n' 46cf6497765c7e90214d6c3f1846e738ac9beb0ebf4c831aa236c5a7cd7564d7 "$stage/release-artifact.zip" | sha256sum --check --status
+          unzip -p "$stage/release-artifact.zip" platform-inputs.zip > "$stage/platform-inputs.zip"
+          printf '%s  %s\n' a3e2a94405f3b4d271e401638f1dc47ce603891e08bfa628ce41506ba8929062 "$stage/platform-inputs.zip" | sha256sum --check --status
+          cd private-site
+          if node scripts/bazmed-t3-platform-inputs.mjs import "$stage/platform-inputs.zip" >"$stage/platform.log" 2>&1; then echo ORIGINAL_PLATFORM=PASS; else echo ORIGINAL_PLATFORM=FAIL; exit 1; fi
+      - name: Build
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d04-verify"
+          phase() {
+            local label="$1"; shift
+            if "$@" >"$stage/$label.log" 2>&1; then echo "$label=PASS"; else echo "$label=FAIL"; exit 1; fi
+          }
+          phase SITE_DEPENDENCIES npm ci --no-audit --no-fund --include=dev
+          phase SOURCE_TESTS node --test tests/care-organization.test.mjs tests/care-scope.test.mjs tests/personal-goal-profile.test.mjs
+          phase SITE_TYPES ./node_modules/.bin/tsc --noEmit --pretty false
+          phase ORIGINAL_HOST npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" runtime/t3-platform/0.4.2/prepared-host runtime/t3-platform/0.4.2/platform-inputs.zip "$GITHUB_WORKSPACE/original-assistant/browser-local-inference/domain-assistant"
+          phase ONE_DIST npm run build
+          phase DIST_CHECK npm run release:check-dist -- --manifest "$stage/dist-inventory.json"
+      - name: Package
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d04-verify"
+          for p in index.html 404.html .htaccess workspace/index.html workspace/exchange/index.html workspace/lifecycle/index.html; do
+            if ! test -s "dist/$p"; then echo DIST_LAYOUT=FAIL; exit 1; fi
+          done
+          if find dist \( -type l -o -name .git -o -name .github -o -name node_modules -o -name '*.pem' -o -name '*.log' -o -name '.env' \) -print -quit | grep -q .; then
+            echo DIST_CONTENT=FAIL
+            exit 1
+          fi
+          mkdir -m 700 "$stage/only-encrypted"
+          node --input-type=module - "$GITHUB_WORKSPACE/ci-control/.github/ci-requests/d04-bazmed-042-check.json" "$stage/recipient.pub" <<'JS'
+          import {createHash,createPublicKey} from 'node:crypto';
+          import {readFileSync,writeFileSync} from 'node:fs';
+          const q=JSON.parse(readFileSync(process.argv[2],'utf8'));
+          if(typeof q.recipient!=='string'||createHash('sha256').update(q.recipient).digest('hex')!=='c640f5fca4199c2f47691636a930622dc2704b2ab78230cba40436bf19c301c0')process.exit(1);
+          const key=createPublicKey(q.recipient);
+          if(key.asymmetricKeyType!=='rsa'||key.asymmetricKeyDetails.modulusLength!==3072)process.exit(1);
+          writeFileSync(process.argv[3],q.recipient,{mode:0o600,flag:'wx'});
+          JS
+          zip -q -r "$stage/site.zip" dist >"$stage/zip.log" 2>&1
+          unzip -tq "$stage/site.zip" >"$stage/zip-test.log" 2>&1
+          echo ZIP_INTEGRITY=PASS
+          node --input-type=module - "$stage/site.zip" "$stage/recipient.pub" "$stage/only-encrypted/site.sealed" <<'JS'
+          import {createCipheriv, createHash, publicEncrypt, constants, randomBytes} from "node:crypto";
+          import {readFileSync, writeFileSync} from "node:fs";
+          const [archivePath,pubPath,outPath]=process.argv.slice(2);
+          const plain=readFileSync(archivePath), key=randomBytes(32), nonce=randomBytes(12);
+          const wrapped=publicEncrypt({key:readFileSync(pubPath),oaepHash:"sha256",padding:constants.RSA_PKCS1_OAEP_PADDING},key);
+          if(wrapped.length!==384) throw Error("Wrong recipient key size");
+          const cipher=createCipheriv("aes-256-gcm",key,nonce);
+          cipher.setAAD(Buffer.from("BazMed 0.4.2 acceptance fabf61f2a0063489cae60fb9160b94c7223eca8f"));
+          const sealed=Buffer.concat([cipher.update(Buffer.concat([createHash("sha256").update(plain).digest(),plain])),cipher.final()]);
+          writeFileSync(outPath,Buffer.concat([wrapped,nonce,sealed,cipher.getAuthTag()]),{flag:"wx",mode:0o600});
+          JS
+          rm -f "$stage/site.zip"
+          echo SEALED=PASS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: d04-042-check-encrypted
+          path: ${{ runner.temp }}/d04-verify/only-encrypted/site.sealed
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Cleanup
+        if: always()
+        shell: bash
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/original-t3" "$GITHUB_WORKSPACE/original-assistant" "$RUNNER_TEMP/d04-verify"
