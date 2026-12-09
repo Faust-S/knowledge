@@ -231,7 +231,11 @@ async function enable(ui) {
     "Будет загружено " + manifest.files.length + " файлов, около " + size + " МБ.\n" +
     "Модель помощника не скачивается. Сохранённые данные останутся на устройстве. Завершите незаконченный ввод перед установкой.");
   if (!agreed) return;
-  try { await navigator.storage?.persist?.(); } catch { /* optional */ }
+  // Persistence is a best-effort request to reduce eviction. A browser can
+  // leave its permission prompt unanswered; that must not block installation.
+  try {
+    void Promise.resolve(navigator.storage?.persist?.()).catch(() => {});
+  } catch { /* optional, including a synchronous browser error */ }
   const reg = await navigator.serviceWorker.register(SW_PATH, {scope:"/", updateViaCache:"none"});
   await navigator.serviceWorker.ready;
   if (!isOwn(reg.active)) throw Error("T3_DOMAIN_SW_NOT_ACTIVE");
