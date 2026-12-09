@@ -1,0 +1,10 @@
+import {createCipheriv, createHash, publicEncrypt, constants, randomBytes} from "node:crypto";
+import {readFileSync, writeFileSync} from "node:fs";
+const [archivePath,pubPath,outPath]=process.argv.slice(2);
+const plain=readFileSync(archivePath), key=randomBytes(32), nonce=randomBytes(12);
+const wrapped=publicEncrypt({key:readFileSync(pubPath),oaepHash:"sha256",padding:constants.RSA_PKCS1_OAEP_PADDING},key);
+if(wrapped.length!==384) throw Error("Wrong recipient key size");
+const cipher=createCipheriv("aes-256-gcm",key,nonce);
+cipher.setAAD(Buffer.from("HOP 0.4.2 hosting"));
+const sealed=Buffer.concat([cipher.update(Buffer.concat([createHash("sha256").update(plain).digest(),plain])),cipher.final()]);
+writeFileSync(outPath,Buffer.concat([wrapped,nonce,sealed,cipher.getAuthTag()]),{flag:"wx",mode:0o600});

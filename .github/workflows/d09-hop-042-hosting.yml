@@ -1,0 +1,128 @@
+name: D09 HOP 0.4.2 hosting package
+on:
+  push:
+    branches: ['ci/once/d09-hop-042-hosting/**']
+    paths: ['.github/ci-requests/d09-hop-042-hosting.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  hosting:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    env:
+      SITE_PIN: 43118624371d83c87e16bfafd42220fa84a01cde
+      T3_PIN: 4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e
+      ASSISTANT_PIN: 299c3424140826f233fad65b9a06c0e6f1bc60bb
+      D09_ORIGIN: https://hop.iwxa.ru
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit one pinned request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d09-hop-042-hosting --profile hop-042-hosting --revision site="$SITE_PIN" --revision platform="$T3_PIN" --revision assistant="$ASSISTANT_PIN"
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/hop.iwxa.ru
+          ref: 43118624371d83c87e16bfafd42220fa84a01cde
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: ${{ env.T3_PIN }}
+          path: original-platform
+          persist-credentials: false
+          sparse-checkout: packages/t3-core
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: ${{ env.ASSISTANT_PIN }}
+          token: ${{ secrets.DOMEN }}
+          path: private-assistant
+          persist-credentials: false
+          show-progress: false
+          sparse-checkout: browser-local-inference/domain-assistant
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: iwxa-t3-042-qualified-release-ready
+          run-id: 48067109698
+          repository: Faust-S/knowledge
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/hop-input
+      - name: Build pinned production dist
+        env:
+          D09_T3_CORE_SOURCE: ${{ github.workspace }}/original-platform/packages/t3-core
+          D09_T3_ASSISTANT_SOURCE: ${{ github.workspace }}/private-assistant
+          D09_T3_PLATFORM_ARCHIVE: ${{ runner.temp }}/hop-input/platform-inputs.zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git -C original-platform rev-parse HEAD)" = "$T3_PIN"
+          test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
+          test "$(git -C original-platform rev-parse HEAD:packages/t3-core)" = dd5297353537e7ad0f3f83a04054ea9f26d1c706
+          test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = db113c87fc718bfd374ef34b41bbdef16fc48642
+          if ! test -f "$D09_T3_PLATFORM_ARCHIVE"; then
+            input="$(find "$RUNNER_TEMP/hop-input" -type f -name platform-inputs.zip -print)"
+            test -f "$input"
+            install -m 600 "$input" "$D09_T3_PLATFORM_ARCHIVE"
+          fi
+          printf '%s  %s\n' a3e2a94405f3b4d271e401638f1dc47ce603891e08bfa628ce41506ba8929062 "$D09_T3_PLATFORM_ARCHIVE" | sha256sum -c --status
+          export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
+          test -x "$PUPPETEER_EXECUTABLE_PATH"
+          cd private-site
+          wrap() { local label="$1"; shift; if "$@" >"$RUNNER_TEMP/hop-${label}.log" 2>&1; then echo "${label}=PASS"; else echo "${label}=FAIL"; exit 1; fi; }
+          wrap HOP_DEPENDENCIES npm ci --no-audit --no-fund
+          wrap HOP_TYPECHECK npm run typecheck
+          wrap HOP_T3_INPUTS npm run t3:prepare
+          unset D09_T3_CORE_SOURCE D09_T3_ASSISTANT_SOURCE D09_T3_PLATFORM_ARCHIVE
+          wrap HOP_BUILD npm run build
+          grep -qx 'D09_T3_RETAINED_HOST_SOURCE_AND_BYTES=PASS' "$RUNNER_TEMP/hop-HOP_BUILD.log"
+      - name: Verify and encrypt hosting archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir "$RUNNER_TEMP/hop-delivery"
+          cd private-site
+          for path in index.html .htaccess workspace/index.html workspace/exchange/index.html workspace/lifecycle/index.html _iwxa/domain.json; do
+            test -s "dist/$path"
+          done
+          if find dist \( -type l -o -name .git -o -name .github -o -name node_modules -o -name '*.pem' -o -name '*.log' \) -print -quit | grep -q .; then
+            echo HOP_PRIVATE_FILE_GUARD=FAIL
+            exit 1
+          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("public")
+          files=[x for x in p.glob("*.html") if x.name.startswith(("google","yandex"))]
+          assert len(files)>=2 and all((Path("dist")/x.name).read_bytes()==x.read_bytes() for x in files)
+          PY
+          echo HOP_DIST_AND_VERIFICATION_FILES=PASS
+          zip -q -r "$RUNNER_TEMP/hop-delivery/site.zip" dist
+          unzip -tq "$RUNNER_TEMP/hop-delivery/site.zip" >/dev/null
+          node "$GITHUB_WORKSPACE/ci-harness/tools/ci/d09-hop-hosting-seal.mjs" "$RUNNER_TEMP/hop-delivery/site.zip" "$GITHUB_WORKSPACE/ci-harness/tools/ci/d09-hop-hosting-recipient.pub" "$RUNNER_TEMP/hop-delivery/hop-hosting.sealed"
+          rm -f "$RUNNER_TEMP/hop-delivery/site.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hop-042-hosting-encrypted
+          path: ${{ runner.temp }}/hop-delivery/hop-hosting.sealed
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Remove private inputs and outputs
+        if: always()
+        shell: bash
+        run: rm -rf private-site private-assistant original-platform "$RUNNER_TEMP/hop-input" "$RUNNER_TEMP/hop-delivery" "$RUNNER_TEMP"/hop-*.log
