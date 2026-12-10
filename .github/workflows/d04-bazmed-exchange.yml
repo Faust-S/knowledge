@@ -1,0 +1,140 @@
+name: D04 Exchange Linux
+on:
+  push:
+    branches:
+      - 'ci/once/d04-bazmed-exchange/44c57aac574a465fe4aa04f75d47a97093d55cc9'
+    paths:
+      - '.github/ci-requests/d04-bazmed-exchange.json'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  journey:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      SITE_PIN: 44c57aac574a465fe4aa04f75d47a97093d55cc9
+      SITE_TREE: d0ccebe0454d044fea09acffb507701cbd581bd2
+      CORE_PIN: e24a8c64d655eb81edc5f3a00317bac40263c1a8
+      ASSISTANT_PIN: c638c055dd45f0ac48020a21eeda657381e88853
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-control
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Verify exact one-time request
+        working-directory: ci-control
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BEFORE"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d04-bazmed-exchange.json')"
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const q=JSON.parse(readFileSync('.github/ci-requests/d04-bazmed-exchange.json','utf8')),e=process.env;
+          if(q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.profile!=='d04-exchange-firefox'||e.GITHUB_REF_NAME!=='ci/once/d04-bazmed-exchange/44c57aac574a465fe4aa04f75d47a97093d55cc9')process.exit(1);
+          console.log('ONE_TIME_REQUEST=PASS');
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/bazmed.ru
+          ref: 44c57aac574a465fe4aa04f75d47a97093d55cc9
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: e24a8c64d655eb81edc5f3a00317bac40263c1a8
+          path: original-t3
+          sparse-checkout: packages/t3-core
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c638c055dd45f0ac48020a21eeda657381e88853
+          token: ${{ secrets.DOMEN }}
+          path: original-assistant
+          sparse-checkout: browser-local-inference/domain-assistant
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact source revisions and original portable platform
+        shell: bash
+        env:
+          PLATFORM_ARTIFACT_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d04-verify"
+          mkdir -p "$stage"
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git -C private-site rev-parse HEAD^{tree})" = "$SITE_TREE"
+          test "$(git -C original-t3 rev-parse HEAD)" = "$CORE_PIN"
+          test "$(git -C original-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
+          echo EXACT_SOURCE_PINS=PASS
+          curl -fsSL --retry 2 -H "Authorization: Bearer $PLATFORM_ARTIFACT_TOKEN" -H 'Accept: application/vnd.github+json' -o "$stage/release-artifact.zip" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16394195726/zip
+          printf '%s  %s\n' f5db30c3110f78acaa82ec7653df0c04749c13569552253b95e0a5893604fb74 "$stage/release-artifact.zip" | sha256sum --check --status
+          unzip -p "$stage/release-artifact.zip" platform-inputs.zip > "$stage/platform-inputs.zip"
+          printf '%s  %s\n' c1a93bbf4fca72099757d19a361325765928235263489cbc258dacf7ec99d681 "$stage/platform-inputs.zip" | sha256sum --check --status
+          cd private-site
+          if node scripts/bazmed-t3-platform-inputs.mjs import "$stage/platform-inputs.zip" >"$stage/platform.log" 2>&1; then echo ORIGINAL_PLATFORM=PASS; else echo ORIGINAL_PLATFORM=FAIL; exit 1; fi
+      - name: Build
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d04-verify"
+          phase() {
+            local label="$1"; shift
+            if "$@" >"$stage/$label.log" 2>&1; then echo "$label=PASS"; else echo "$label=FAIL"; exit 1; fi
+          }
+          phase SITE_DEPENDENCIES npm ci --no-audit --no-fund --include=dev
+          phase SOURCE_TESTS node --test tests/care-organization.test.mjs tests/care-scope.test.mjs tests/personal-goal-profile.test.mjs
+          phase SITE_TYPES ./node_modules/.bin/tsc --noEmit --pretty false
+          phase ORIGINAL_HOST npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" runtime/t3-platform/0.4.2/prepared-host runtime/t3-platform/0.4.2/platform-inputs.zip "$GITHUB_WORKSPACE/original-assistant/browser-local-inference/domain-assistant"
+          phase ONE_DIST npm run build
+          phase DIST_CHECK npm run release:check-dist -- --manifest "$stage/dist-inventory.json"
+      - name: Verify export and restoration in isolated Firefox profiles
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d04-verify"
+          command -v firefox >/dev/null || { echo D04_FIREFOX_MISSING; exit 1; }
+          command -v geckodriver >/dev/null || { echo D04_GECKODRIVER_MISSING; exit 1; }
+          setsid python3 qualification/bazmed-instruction-local-origin.py --dist dist --proxy-port 18123 >"$stage/server.log" 2>&1 &
+          pid=$!
+          trap 'kill -- "-$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for n in $(seq 1 40); do
+            if curl -fsSk --noproxy "" --proxy http://127.0.0.1:18123 --max-time 3 https://bazmed.ru/ >/dev/null 2>&1; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1 || { echo D04_LOCAL_ORIGIN_UNAVAILABLE; exit 1; }
+          denied="$(curl -sk --noproxy "" --proxy http://127.0.0.1:18123 --max-time 5 https://example.invalid/ -o /dev/null -w '%{http_connect}' || true)"
+          test "$denied" = 403 || { echo D04_ORIGIN_ISOLATION_FAILED; exit 1; }
+          rc=0
+          timeout 900 python3 "$GITHUB_WORKSPACE/ci-control/.github/ci-scripts/d04-bazmed-exchange.py" >"$stage/journey.log" 2>&1 || rc=$?
+          grep -E '^D04_EXCHANGE_((PERSONAL|SELECTION|EXPORT|DIRECT_IMPORT|RESTORE|READBACK)=PASS|FAIL=[A-Za-z0-9_]+)$' "$stage/journey.log" || true
+          if test "$rc" != 0; then echo D04_EXCHANGE_JOURNEY=FAIL; exit 1; fi
+          grep -qx 'D04_EXCHANGE_READBACK=PASS' "$stage/journey.log"
+      - name: Cleanup
+        if: always()
+        shell: bash
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/original-t3" "$GITHUB_WORKSPACE/original-assistant" "$RUNNER_TEMP/d04-verify"
