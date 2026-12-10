@@ -1,0 +1,258 @@
+name: D04 guide review Linux
+on:
+  push:
+    branches:
+      - 'ci/once/d04-care-plan-042/9cef8461d28060f9e1b25ba171b28852b74b2870'
+    paths:
+      - '.github/ci-requests/d04-care-plan-042.json'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  journey:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      SITE_PIN: 9cef8461d28060f9e1b25ba171b28852b74b2870
+      SITE_TREE: 597edf2f13443a79be7fe3e26c6f9efd441ea42f
+      CORE_PIN: e24a8c64d655eb81edc5f3a00317bac40263c1a8
+      ASSISTANT_PIN: c638c055dd45f0ac48020a21eeda657381e88853
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-control
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Verify exact one-time request
+        working-directory: ci-control
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BEFORE"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d04-care-plan-042.json')"
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const q=JSON.parse(readFileSync('.github/ci-requests/d04-care-plan-042.json','utf8')),e=process.env;
+          if(q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.profile!=='d04-care-plan-042'||e.GITHUB_REF_NAME!=='ci/once/d04-care-plan-042/9cef8461d28060f9e1b25ba171b28852b74b2870')process.exit(1);
+          console.log('ONE_TIME_REQUEST=PASS');
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/bazmed.ru
+          ref: 9cef8461d28060f9e1b25ba171b28852b74b2870
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: e24a8c64d655eb81edc5f3a00317bac40263c1a8
+          path: original-t3
+          sparse-checkout: packages/t3-core
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c638c055dd45f0ac48020a21eeda657381e88853
+          token: ${{ secrets.DOMEN }}
+          path: original-assistant
+          sparse-checkout: browser-local-inference/domain-assistant
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact source revisions and original portable platform
+        shell: bash
+        env:
+          PLATFORM_ARTIFACT_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d04-verify"
+          mkdir -p "$stage"
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git -C private-site rev-parse HEAD^{tree})" = "$SITE_TREE"
+          test "$(git -C original-t3 rev-parse HEAD)" = "$CORE_PIN"
+          test "$(git -C original-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
+          echo EXACT_SOURCE_PINS=PASS
+          curl -fsSL --retry 2 -H "Authorization: Bearer $PLATFORM_ARTIFACT_TOKEN" -H 'Accept: application/vnd.github+json' -o "$stage/release-artifact.zip" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16394195726/zip
+          printf '%s  %s\n' f5db30c3110f78acaa82ec7653df0c04749c13569552253b95e0a5893604fb74 "$stage/release-artifact.zip" | sha256sum --check --status
+          unzip -p "$stage/release-artifact.zip" platform-inputs.zip > "$stage/platform-inputs.zip"
+          printf '%s  %s\n' c1a93bbf4fca72099757d19a361325765928235263489cbc258dacf7ec99d681 "$stage/platform-inputs.zip" | sha256sum --check --status
+          cd private-site
+          if node scripts/bazmed-t3-platform-inputs.mjs import "$stage/platform-inputs.zip" >"$stage/platform.log" 2>&1; then echo ORIGINAL_PLATFORM=PASS; else echo ORIGINAL_PLATFORM=FAIL; exit 1; fi
+      - name: Build
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d04-verify"
+          phase() {
+            local label="$1"; shift
+            if "$@" >"$stage/$label.log" 2>&1; then echo "$label=PASS"; else echo "$label=FAIL"; exit 1; fi
+          }
+          phase SITE_DEPENDENCIES npm ci --no-audit --no-fund --include=dev
+          phase SOURCE_TESTS node --test tests/care-organization.test.mjs tests/care-scope.test.mjs tests/personal-goal-profile.test.mjs
+          phase GUIDES_AND_IMAGES node --test tests/bazmed-instructions.test.mjs
+          phase SITE_TYPES ./node_modules/.bin/tsc --noEmit --pretty false
+          phase ORIGINAL_HOST npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" runtime/t3-platform/0.4.2/prepared-host runtime/t3-platform/0.4.2/platform-inputs.zip "$GITHUB_WORKSPACE/original-assistant/browser-local-inference/domain-assistant"
+          phase ONE_DIST npm run build
+          phase DIST_CHECK npm run release:check-dist -- --manifest "$stage/dist-inventory.json"
+      - name: Check care plan and collect one complete guide
+        working-directory: private-site
+        id: verified_images
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d04-verify"
+          command -v firefox >/dev/null
+          command -v geckodriver >/dev/null
+          setsid python3 qualification/bazmed-instruction-local-origin.py --dist dist --proxy-port 18123 >"$stage/server.log" 2>&1 &
+          pid=$!
+          trap 'kill -- "-$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for n in $(seq 1 40); do
+            if curl -fsSk --noproxy "" --proxy http://127.0.0.1:18123 --max-time 3 https://bazmed.ru/zhurnal/instruktsii/ >/dev/null 2>&1; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1 || { echo D04_LOCAL_ORIGIN_UNAVAILABLE; exit 1; }
+          denied="$(curl -sk --noproxy "" --proxy http://127.0.0.1:18123 --max-time 3 https://example.invalid/ -o /dev/null -w '%{http_connect}' || true)"
+          test "$denied" = 403 || { echo D04_ORIGIN_ISOLATION_FAILED; exit 1; }
+          export D04_STAGE="$stage"
+          for group in care-only; do
+            capture="$stage/$group"
+            if timeout 1200 python3 qualification/capture-bazmed-instruction-fragments.py --assembled-batch "$group" --origin https://bazmed.ru --local-proxy-port 18123 --revision "$SITE_PIN" --output "$capture" >"$stage/$group.log" 2>&1; then
+              printf 'D04_GROUP_RESULT=%s:PASS\n' "$group"
+            else
+              printf 'D04_GROUP_RESULT=%s:FAIL\n' "$group"
+              grep -Eo 'D04_[A-Z0-9_]+|WEBDRIVER_[a-z_]+|AssertionError' "$stage/$group.log" | sort -u | head -20 || true
+            fi
+            grep -E '^D04_(INSTRUCTION_ROUTES|CAPTURE_COUNT|TRAINING_READBACK|NUTRITION_READBACK)=[0-9]+$|^D04_CAPTURE_LOCATION=(care):[0-9]+$|^D04_CAPTURE_STAGE=[a-z0-9-]+:[a-z0-9-]+$' "$stage/$group.log" || true
+          done
+          python3 - <<'PY'
+          import json, os, pathlib, re, shutil
+          root = pathlib.Path(os.environ["D04_STAGE"])
+          output = pathlib.Path(os.environ["RUNNER_TEMP"]) / "d04-guide-crops"
+          output.mkdir(mode=0o700)
+          revision = os.environ["SITE_PIN"]
+          batch = {
+              "instruktsiya-obyazannosti-podmena-materialy": (9, 5),
+          }
+          merged = None
+          count = 0
+          directory = root / "care-only"
+          stamp = directory / "manifest.json"
+          if stamp.exists():
+              m = json.loads(stamp.read_text())
+              assert m["revision"] == revision
+              assert all(row["slug"] in batch for row in m["captures"])
+              for slug, (expected, steps) in batch.items():
+                  rows = [row for row in m["captures"] if row["slug"] == slug]
+                  if not rows:
+                      continue
+                  assert len(rows) == expected and {row["step"] for row in rows} == set(range(1, steps+1))
+                  paths = []
+                  for row in rows:
+                      match = re.fullmatch(r"/instructions/([a-z0-9-]+)/([a-z0-9-]+\.png)", row["src"])
+                      assert match and match.group(1) == slug and row["revision"] == revision
+                      rel = pathlib.Path(slug) / match.group(2)
+                      assert (directory / rel).is_file()
+                      paths.append(rel)
+                  assert len(set(paths)) == expected
+                  (output / slug).mkdir()
+                  for rel in paths:
+                      shutil.copyfile(directory / rel, output / rel)
+                  count += 1
+                  if merged is None:
+                      merged = {**m, "captures": rows}
+                  else:
+                      merged["captures"].extend(rows)
+          assert merged is not None, "D04_NO_COMPLETE_GUIDES"
+          (output / "manifest.json").write_text(json.dumps(merged, ensure_ascii=False))
+          (root / "complete-count").write_text(str(count))
+          PY
+          python3 qualification/install-bazmed-instruction-captures.py --input "$RUNNER_TEMP/d04-guide-crops" --revision "$SITE_PIN" >"$stage/install-images.log" 2>&1 || { echo D04_IMAGE_INSTALL=FAIL; exit 1; }
+          grep -E '^D04_VERIFIED_(PNG|GUIDE)_COUNT=[0-9]+$' "$stage/install-images.log"
+          node --test tests/bazmed-instructions.test.mjs >"$stage/guides-after-install.log" 2>&1 || { echo D04_IMAGE_LINKS=FAIL; exit 1; }
+          echo D04_IMAGE_LINKS=PASS
+      - name: Encrypt verified PNG files and manifest with one-time recipient
+        if: ${{ !cancelled() && steps.verified_images.outcome == 'success' }}
+        working-directory: private-site
+        shell: bash
+        env:
+          D04_CAPTURE_RECIPIENT: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA55ehRgHjH7TfjpaFWNh9Pt26AdVKE0qdQWRynxr5wui33ErmpSdpa+1V71UndqRG67Dh2l9n24bIcVJ80GGsbsFZYX/iRzy0UyLDkaSjK6weeT1nHJJUL8uncSem6kdtaXP5+C2E4DLFS+6vAFQI7odrdmCpTt1vTe15V4GVbvmpSOiIqNHA+phYPdGW6RROPMQ0G76kExKUtYZpRg2u1zll8I3Am+yuhQDq1vvcOxCYTzTp8PZ5DquLnAXr/WMrTyxzAJevDgKHLm8NwuC8+Eie9PnPuoBpAOB6S2kV7GQFeE3F1vn1oSPSyiyn58XjuTtGF3DkZn+WLAsJ8NKRaOdr5InMZBDBLo2cRfos9SYEIp/ApfnV+lBlhDelDM0/oZcS9fnBxG6GJQoxWSxesp37FQUGJL8Km9aVghFmNmLicvqc22Xxx7loBidJvHu9CeyNM88Nx/NvtH11quRwkoW2RB7vT+lxUslvCMQelSA6ThYbYPR8KQrxpSjTQETNAgMBAAE=
+          D04_CAPTURE_REVISION: 9cef8461d28060f9e1b25ba171b28852b74b2870
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,zipfile
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"d04-guide-crops"
+          manifest=json.loads((root/"manifest.json").read_text())
+          assert manifest["revision"]==os.environ["D04_CAPTURE_REVISION"]
+          assert len(manifest["captures"])<=9 and manifest["captures"]
+          assert all(row.get("build_scope")=="ASSEMBLED_DIST" for row in manifest["captures"])
+          seen=set()
+          with zipfile.ZipFile(pathlib.Path(os.environ["RUNNER_TEMP"])/"d04-return.zip","w",zipfile.ZIP_DEFLATED) as z:
+              z.write(root/"manifest.json","manifest.json")
+              for row in manifest["captures"]:
+                  p=pathlib.PurePosixPath(row["src"])
+                  assert p.parts[:2]==("/","instructions") and len(p.parts)==4 and p.suffix==".png"
+                  rel=pathlib.PurePosixPath(*p.parts[2:])
+                  assert str(rel) not in seen and all(part not in (".","..") for part in rel.parts)
+                  seen.add(str(rel))
+                  raw=(root/rel).read_bytes()
+                  assert raw[:8]==b"\x89PNG\r\n\x1a\n" and hashlib.sha256(raw).hexdigest()==row["sha256"]
+                  z.writestr(str(rel),raw)
+          PY
+          node --input-type=module <<'JS'
+          import {createHash,createPublicKey,randomBytes,publicEncrypt,constants,createCipheriv,createDecipheriv} from 'node:crypto';
+          import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+          import {join} from 'node:path';
+          const hash=b=>createHash('sha256').update(b).digest('hex');
+          const root=process.env.RUNNER_TEMP,plain=readFileSync(join(root,'d04-return.zip'));
+          const spki=Buffer.from(process.env.D04_CAPTURE_RECIPIENT,'base64');
+          const key=randomBytes(32),nonce=randomBytes(12);
+          const wrapped=publicEncrypt({key:createPublicKey({key:spki,format:'der',type:'spki'}),padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key);
+          const header=Buffer.from(JSON.stringify({format:'IWXA-D04-GUIDE-FRAGMENTS/1',site:process.env.D04_CAPTURE_REVISION,run:process.env.GITHUB_RUN_ID,archiveBytes:plain.length,archiveSha256:hash(plain),recipientKeySha256:hash(spki),algorithm:'AES-256-GCM',keyWrap:'RSA-OAEP-SHA256',nonce:nonce.toString('base64'),wrappedKey:wrapped.toString('base64')})+'\n');
+          const cipher=createCipheriv('aes-256-gcm',key,nonce);cipher.setAAD(header);
+          const payload=Buffer.concat([cipher.update(plain),cipher.final()]),tag=cipher.getAuthTag();
+          const verify=createDecipheriv('aes-256-gcm',key,nonce);verify.setAAD(header);verify.setAuthTag(tag);
+          if(!Buffer.concat([verify.update(payload),verify.final()]).equals(plain))throw Error('D04_RETURN_ENCRYPTION_CHECK');
+          const out=join(root,'d04-return-encrypted');mkdirSync(out,{mode:0o700});
+          writeFileSync(join(out,'header.json'),header,{mode:0o600});
+          writeFileSync(join(out,'payload.bin'),payload,{mode:0o600});
+          writeFileSync(join(out,'tag.bin'),tag,{mode:0o600});
+          console.log('D04_ENCRYPTED_RETURN=PASS');
+          JS
+      - name: Retain encrypted screenshots only
+        if: ${{ !cancelled() && steps.verified_images.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: d04-instructions-encrypted-fragments
+          path: |
+            ${{ runner.temp }}/d04-return-encrypted/header.json
+            ${{ runner.temp }}/d04-return-encrypted/payload.bin
+            ${{ runner.temp }}/d04-return-encrypted/tag.bin
+          if-no-files-found: error
+          retention-days: 1
+      - name: Record total coverage
+        shell: bash
+        run: |
+          test "$(cat "$RUNNER_TEMP/d04-verify/complete-count")" = 1 || { echo D04_PARTIAL_BROWSER_COVERAGE; exit 1; }
+      - name: Clean temporary inputs and outputs
+        if: ${{ always() }}
+        run: rm -rf private-site original-assistant original-t3 "$RUNNER_TEMP/d04-verify" "$RUNNER_TEMP/d04-guide-crops" "$RUNNER_TEMP/d04-return-encrypted" "$RUNNER_TEMP/d04-return.zip"
