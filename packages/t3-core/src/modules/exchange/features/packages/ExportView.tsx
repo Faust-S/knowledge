@@ -428,7 +428,7 @@ function renderExport(p: RenderProps) {
                 if (e.target.checked) next.add(w.workspace_id); else next.delete(w.workspace_id);
                 dispatch({ type: "set-selection", selection: { workspaces: [...next] } });
               }} />
-              <span className="text-slate-100" title={w.workspace_id}>{exchangeWorkspaceLabel(w, focusedWorkspaceId)}</span>
+              <span className="text-slate-100" title={w.workspace_id}>{signedWorkspaceScope ? w.workspace_id : exchangeWorkspaceLabel(w, focusedWorkspaceId)}</span>
               <span className="text-xs text-slate-500">({w.profile})</span>
             </label>
           );
