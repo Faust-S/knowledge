@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { exchangeWorkspaceLabel, initialOrdinaryExportSelection } from "../../exchange-entry-policy";
 import type { KernelFacade } from "@/workspace-contract";
 import {androidPackageFileMessage,isAndroidPackageFileRuntime,saveAndroidPackageFile} from "./android-package-file.mjs";
 import type { createTrustedAgeExchange } from "../../../../t3/index.mjs";
@@ -140,7 +141,7 @@ export function ExportView({ kernel, scopedWorkspaceId,
         ? (signedFocus
           ? usable.filter(w => w.workspace_id === signedFocus).map(w => w.workspace_id)
           : usable.length === 1 ? [usable[0].workspace_id] : [])
-        : usable.map(w => w.workspace_id);
+        : initialOrdinaryExportSelection(usable);
       dispatch({ type: "workspaces-loaded", catalog: usable, initialWorkspaces: initial });
       // Keep the ORIGINAL T2 state-machine snapshots identical to the
       // complete package requested from Kernel after previous selection.
@@ -348,7 +349,7 @@ export function ExportView({ kernel, scopedWorkspaceId,
   };
 
   return renderExport({
-    state, selection, scopedWorkspaceId: wholeWorkspaceId,
+    state, selection, scopedWorkspaceId: wholeWorkspaceId, focusedWorkspaceId: scopedWorkspaceId ?? null,
     signedWorkspaceScope, scopeReady,
     canPreview, canPackage, canConfirm,
     runPreview, runPackage, runDownload, runProtectedDownload, runConfirm, dispatch,
@@ -361,6 +362,7 @@ interface RenderProps {
   state: ExportState;
   selection: ExportSelection;
   scopedWorkspaceId?: string | null;
+  focusedWorkspaceId: string | null;
   signedWorkspaceScope: boolean;
   scopeReady: boolean;
   canPreview: boolean;
@@ -384,7 +386,7 @@ interface RenderProps {
 }
 
 function renderExport(p: RenderProps) {
-  const { state, selection, scopedWorkspaceId, signedWorkspaceScope, scopeReady,
+  const { state, selection, scopedWorkspaceId, focusedWorkspaceId, signedWorkspaceScope, scopeReady,
     canPreview, canPackage, canConfirm,
     runPreview, runPackage, runDownload, runProtectedDownload, runConfirm, dispatch,
     protectedExchange, protectedBusy, protectedError, downloadedName,
@@ -426,7 +428,7 @@ function renderExport(p: RenderProps) {
                 if (e.target.checked) next.add(w.workspace_id); else next.delete(w.workspace_id);
                 dispatch({ type: "set-selection", selection: { workspaces: [...next] } });
               }} />
-              <span className="text-slate-100">{w.workspace_id}</span>
+              <span className="text-slate-100" title={w.workspace_id}>{exchangeWorkspaceLabel(w, focusedWorkspaceId)}</span>
               <span className="text-xs text-slate-500">({w.profile})</span>
             </label>
           );
