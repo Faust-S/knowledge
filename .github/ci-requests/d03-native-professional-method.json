@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "666df14bc05c9673e03c47570e86308a4eb8674b",
+  "profile": "internal-diag32-network-reserves",
+  "revisions": {
+    "subject": "5dd62a648a6629cde0dae066b30c1f32884e10b3",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  },
+  "reason": "Qualify componentwise minimum opening reserves over the original timing grid and separate prospective payment-term sensitivity, retaining all predecessor checks."
+}
