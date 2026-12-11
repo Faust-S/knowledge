@@ -241,7 +241,7 @@ jobs:
                   statuses=('COMPLETE','SOURCE_MENU_UNQUALIFIED','PAIR_BOUND_REACHED','OUTSIDE_UNQUALIFIED','FORECAST_BOUND_REACHED','NOT_EVALUATED')
                   status=statuses.index(audit.get('status')) if audit.get('status') in statuses else 9
                   numbers=[status,audit.get('candidate_count',-1),len(audit.get('offers',[])),info.get('transitions',-1),cache.get('requests',-1),cache.get('hits',-1),cache.get('retained',-1),cache.get('cache_limit',-1)]
-                  if all(type(n) is int and -1<=n<=100000 for n in numbers):print('FORECAST_DIAG='+':'.join(map(str,numbers)),flush=True)
+                  if all(type(n) is int and -1<=n<=100000 for n in numbers):print('\\nFORECAST_DIAG='+':'.join(map(str,numbers)),flush=True)
               print('DIAG='+token+' '+typ+' '+','.join(lines[-8:]),flush=True)
           """,encoding='utf-8')
           env={**os.environ,'PYTHONPATH':str(temp)+os.pathsep+os.getcwd()+os.pathsep+os.environ.get('PYTHONPATH','')}
@@ -254,8 +254,8 @@ jobs:
                 print(match.group(0),flush=True)
               for match in re.finditer(r'DIAG=[0-9a-f]{16} (?:AssertionError|ValueError|TypeError|KeyError|AttributeError|NameError|IndexError|ImportError|ModuleNotFoundError|ZeroDivisionError|RuntimeError|Other) (?:(?:MODEL|TEST):[0-9]+,?)*',line):
                   print(match.group(0),flush=True)
-              if re.fullmatch(r'FORECAST_DIAG=[0-9-]+(?::[0-9-]+){7}',line):
-                  print(line,flush=True)
+              match=re.fullmatch(r'[.FEsxX\s]*(FORECAST_DIAG=[0-9-]+(?::[0-9-]+){7})\s*',line)
+              if match:print(match.group(1),flush=True)
           if not xml.is_file():
               print('TARGETED_REGRESSION=NO_REPORT',flush=True)
               raise SystemExit(1)
