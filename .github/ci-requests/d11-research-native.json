@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "07c3afa9d31318fdd622cacd930713b094e42f91",
+  "domain_sha": "1ab1f6d44039a1d46a3263d6c314504f7a530d86",
+  "projection_sha": "17e541fc6d43b927d43e7b707317e607ed953783",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q92_REPRODUCTION_MODULES",
+  "reason": "Qualify original five-owner state export and robust closed-cycle reproduction; aggregate evidence only"
+}
