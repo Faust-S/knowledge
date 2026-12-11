@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      SITE: 4c0583fdcdec2a8fbf18493d94d2c6be6923603e
-      SITE_TREE: fe55fcd3bf87de54e03a9b98dd39825736cde984
+      SITE: f835198672130771a0e38fbf5c29ad255382f0fc
+      SITE_TREE: c2d82ab42d47551c18928406143bababa65e3c34
       DOMAIN: e5c20bac92ddc63a2b7422921bc3ba7f6c047ffe
       MODEL: b64524fc99804cfb850deeb165d9276888d87894
       FUNDING: 545c82532e3dc37d81d7a12f75fe21a760bbb83e
@@ -32,14 +32,14 @@ jobs:
           path: ci-harness
       - name: Validate deliberate immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d06-t3-044-qualification --profile d06-044-engineering-exchange --revision site=4c0583fdcdec2a8fbf18493d94d2c6be6923603e --revision tree=fe55fcd3bf87de54e03a9b98dd39825736cde984 --revision domain=e5c20bac92ddc63a2b7422921bc3ba7f6c047ffe --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d06-t3-044-qualification --profile d06-044-engineering-exchange --revision site=f835198672130771a0e38fbf5c29ad255382f0fc --revision tree=c2d82ab42d47551c18928406143bababa65e3c34 --revision domain=e5c20bac92ddc63a2b7422921bc3ba7f6c047ffe --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: 4c0583fdcdec2a8fbf18493d94d2c6be6923603e
+          ref: f835198672130771a0e38fbf5c29ad255382f0fc
           token: ${{ secrets.DOMEN }}
           path: private/site
-          fetch-depth: 2
+          fetch-depth: 12
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
@@ -54,10 +54,10 @@ jobs:
           set -euo pipefail
           test "$(git -C private/site rev-parse HEAD)" = "$SITE"
           test "$(git -C private/site rev-parse 'HEAD^{tree}')" = "$SITE_TREE"
-          test "$(git -C private/site diff --name-only a5d9b28f6b22c59a375cf01a1e989a322165ea1d HEAD)" = "$(printf '%s\n' 'runtime/t3-platform/0.4.4/.gitignore' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'runtime/t3-platform/0.4.4/domain-assistant.json' 'runtime/t3-platform/0.4.4/domain-skills.json' 'runtime/t3-platform/0.4.4/release.json' 'scripts/d06-assistant-skills.mjs' 'scripts/d06-qualified-runtime.mjs' 'scripts/d06-t3-platform-inputs.mjs' 'scripts/verify-native-transfer.mjs' 'tests/t3/exchange-consent.mjs' 'tests/t3/verify-native-offline.mjs')"
-          echo D06_T3_044_PIN_AND_WITNESS_ONLY_DELTA=PASS
+          test "$(git -C private/site diff --name-only a5d9b28f6b22c59a375cf01a1e989a322165ea1d HEAD)" = "$(printf '%s\n' 'package-lock.json' 'package.json' 'runtime/t3-platform/0.4.4/.gitignore' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'runtime/t3-platform/0.4.4/domain-assistant.json' 'runtime/t3-platform/0.4.4/domain-skills.json' 'runtime/t3-platform/0.4.4/release.json' 'scripts/check-404.ts' 'scripts/check-assets.ts' 'scripts/check-external-assets.ts' 'scripts/check-links.ts' 'scripts/check-readability.ts' 'scripts/check-seo.ts' 'scripts/d06-assistant-skills.mjs' 'scripts/d06-qualified-runtime.mjs' 'scripts/d06-t3-platform-inputs.mjs' 'scripts/lib/d06-site-owned-chrome.mjs' 'scripts/lib/publication-html.mjs' 'scripts/verify-native-transfer.mjs' 'tests/publicationHtml.test.mjs' 'tests/t3/exchange-consent.mjs' 'tests/t3/verify-native-offline.mjs')"
+          echo D06_T3_044_PIN_WITNESS_AND_DEV_PARSER_ONLY_DELTA=PASS
           test "$(git -C private/domain rev-parse HEAD)" = "$DOMAIN"
-          test "$(git -C private/site rev-parse HEAD:package-lock.json)" = 8fbb85a72fc9330f8a84b6ec23a29b3db645f41c
+          test "$(git -C private/site rev-parse HEAD:package-lock.json)" = a8ce4a9671e03bb53b5c108f6d856aab8860fd29
           test "$(git hash-object private/domain/model/portfolio-payment-calendar.ts)" = "$MODEL"
           cmp -s private/domain/model/portfolio-payment-calendar.ts private/site/t2-site-module/komplektovod/portfolio-payment-calendar.ts
           test "$(git hash-object private/domain/model/portfolio-payment-horizons.ts)" = "$FUNDING"
@@ -80,6 +80,12 @@ jobs:
           test "$(npm --version)" = 11.16.0
           npm ci --no-audit --no-fund >> "$RUNNER_TEMP/d06-042-install.private.log" 2>&1 || { echo D06_042_NPM_CI=FAIL; exit 1; }
           echo D06_042_NPM_CI=PASS
+          test -z "$(git grep -l 'node-html-parser' -- '*.mjs' '*.ts' '*.tsx' '*.js' '*.jsx' || true)"
+          node --input-type=module -e 'import assert from "node:assert/strict";import {readFileSync} from "node:fs";const p=JSON.parse(readFileSync("package-lock.json","utf8"));assert.equal(p.packages["node_modules/parse5"].version,"8.0.0");assert.equal(p.packages["node_modules/entities"].version,"6.0.1");for(const k of Object.keys(p.packages))assert.ok(!/(?:^|\/)node_modules\/(?:css-what|css-select|node-html-parser)$/.test(k));'
+          echo D06_DEV_PARSER_EXACT_GRAPH=PASS
+          node --test tests/publicationHtml.test.mjs tests/publicationAssets.test.mjs tests/d06SiteOwnedChrome.test.mjs > "$RUNNER_TEMP/d06-042-html.private.log" 2>&1 || { echo D06_DEV_PARSER_REGRESSION=FAIL; grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d06-042-html.private.log" || true; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d06-042-html.private.log" || true
+          echo D06_DEV_PARSER_REGRESSION=PASS
       - name: Verify subject, site, integration and engineering
         working-directory: private/site
         shell: bash
@@ -357,6 +363,7 @@ jobs:
           }
           zip="$RUNNER_TEMP/d06-platform.zip"
           host="$RUNNER_TEMP/d06-production-host"
+          stage STATIC_FULL npm run build:static:check
           stage PLATFORM npm run --silent t3:verify-platform -- "$zip"
           stage HOST npm run --silent t3:prepare-host -- "$GITHUB_WORKSPACE/original-core/packages/t3-core" "$host" "$zip" "$GITHUB_WORKSPACE/private/assistant" https://komplektovod.ru
           stage PRODUCTION_DIST npm run build -- "$host" "$zip"
@@ -366,7 +373,7 @@ jobs:
           node --experimental-strip-types --input-type=module > "$RUNNER_TEMP/d06-042-dist-check.private.log" 2>&1 <<'JS'
           import assert from "node:assert/strict";
           import { readFileSync, existsSync, readdirSync } from "node:fs";
-          import { parse } from "node-html-parser";
+          import { parse } from "./scripts/lib/publication-html.mjs";
           import { siteRoutes } from "./src/site-routes.ts";
           assert.equal(siteRoutes.length, 49);
           for (const route of siteRoutes) assert.ok(existsSync("dist" + route + "index.html"));
