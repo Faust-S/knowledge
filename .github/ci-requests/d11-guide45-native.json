@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-guide45-native",
+  "prepared_sha": "c27501b8db5880bd7ca3a12bd4e4e51a394911e9",
+  "profile": "d11-45-native-candidate",
+  "revisions": {
+    "site": "05b56b806355d15f1b5dcbf5e77f9f0cf508c7e2",
+    "tree": "80d59a646bebe31a84464578cda884d14400ca80",
+    "platform": "88642c3750ed1dd5f1977635d4378bb7c7a84d98",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
