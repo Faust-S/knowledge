@@ -1,0 +1,193 @@
+name: T3 0.4.4 candidate Exchange and offline recovery qualification
+on:
+  push:
+    branches: ['ci/once/t3-044-exchange-recovery/**']
+    paths: ['.github/ci-requests/t3-044-exchange-recovery.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qualify:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      SOURCE_PIN: cdb02c843ca66282f9818c789d47671c815272d5
+      SOURCE_TREE: 882fc38734f4b046fb91e921a5d439f73cb5b643
+      npm_config_registry: https://registry.npmjs.org
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-harness
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Admit exact immutable request
+        working-directory: ci-harness
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow t3-044-exchange-recovery --profile public-t3-044-exchange-recovery-current-kernel --revision platform=cdb02c843ca66282f9818c789d47671c815272d5 --revision baseline=88642c3750ed1dd5f1977635d4378bb7c7a84d98
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: ${{ env.SOURCE_PIN }}
+          path: release-source
+          persist-credentials: false
+          fetch-depth: 20
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - uses: actions/download-artifact@v4
+        with:
+          name: iwxa-t3-043-qualified-candidate
+          run-id: 48779041789
+          repository: Faust-S/knowledge
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/stable-043
+      - name: Check exact combined original source and predecessor inputs
+        working-directory: release-source/packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_PIN"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$SOURCE_TREE"
+          test "$(git rev-parse HEAD^)" = '88642c3750ed1dd5f1977635d4378bb7c7a84d98'
+          test "$(git diff --name-only '88642c3750ed1dd5f1977635d4378bb7c7a84d98' HEAD -- :/)" = "$(printf '%s\n' 'packages/t3-core/acceptance/rc5/loopback/serve-acceptance.mjs' 'packages/t3-core/docs/T3_PLATFORM_0_4_4_CANDIDATE_RU.md' 'packages/t3-core/docs/t3-consolidation-sources.json' 'packages/t3-core/package-lock.json' 'packages/t3-core/package.json' 'packages/t3-core/scripts/package-t3-portable-platform.mjs' 'packages/t3-core/scripts/prepare-t3-rc5-acceptance.mjs' 'packages/t3-core/src/modules/exchange/exchange-entry-policy.ts' 'packages/t3-core/src/modules/exchange/features/packages/ExportView.tsx' 'packages/t3-core/src/modules/exchange/routes/ExchangeHomeRoute.tsx' 'packages/t3-core/tests/exchange/exchange-entry-scope.dom.test.tsx' 'packages/t3-core/tests/t3-domain-offline-recovery.browser.mjs')"
+          test "$(git rev-parse HEAD:packages/t3-core/src/t3/domain-mode/t3-sw.js)" = 'd5d186dd5e8bcfebb1c7125d71896a0124b83cd1'
+          test "$(git rev-parse HEAD:packages/t3-core/src/t3/domain-mode/t3-domain-mode.mjs)" = 'd318fad684b4de61a1efa9d406f842efe4bb9f01'
+          test "$(git rev-parse HEAD:packages/t3-core/src/modules/exchange/exchange-entry-policy.ts)" = '9c28985994b73b5ef232dec69a54dcff720b79d2'
+          test "$(git rev-parse HEAD:packages/t3-core/src/modules/exchange/features/packages/ExportView.tsx)" = '9c3140cd364d1e687e973e2ef902ecec91f486a4'
+          test "$(git rev-parse HEAD:packages/t3-core/src/modules/exchange/routes/ExchangeHomeRoute.tsx)" = '5b9286456a6c6a501badcadea926670d7c1b3205'
+          (cd "$RUNNER_TEMP/stable-043" && sha256sum --check --quiet SHA256SUMS.txt)
+          echo 'c8bdcf768484442e08f9ddba33fa78ed6813b77f5e2e73971cb73fb1dd31fb62  '"$RUNNER_TEMP/stable-043/platform-inputs.zip" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/old-platform"
+          unzip -q "$RUNNER_TEMP/stable-043/platform-inputs.zip" -d "$RUNNER_TEMP/old-platform"
+          (cd "$RUNNER_TEMP/old-platform" && sha256sum --check --quiet t3-platform-inputs.sha256)
+          echo 'T3_044_EXACT_COMBINATION=PASS'
+      - name: Reproduce Exchange regression on 0.4.3 and qualify the merged candidate
+        working-directory: release-source/packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --include=dev --no-audit --no-fund
+          export npm_config_audit=false
+          testfile=tests/exchange/exchange-entry-scope.dom.test.tsx
+          restore() {
+            git restore --source=HEAD --worktree -- src/modules/exchange/exchange-entry-policy.ts src/modules/exchange/features/packages/ExportView.tsx src/modules/exchange/routes/ExchangeHomeRoute.tsx
+          }
+          trap restore EXIT
+          for p in src/modules/exchange/features/packages/ExportView.tsx src/modules/exchange/routes/ExchangeHomeRoute.tsx; do git show "88642c3750ed1dd5f1977635d4378bb7c7a84d98:packages/t3-core/$p" > "$p"; done
+          rm src/modules/exchange/exchange-entry-policy.ts
+          status=0
+          npx --no-install vitest run --config vitest.t3-product.config.mjs "$testfile" --reporter=json --outputFile="$RUNNER_TEMP/baseline-043.json" || status=$?
+          test "$status" != 0
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads((Path(os.environ['RUNNER_TEMP'])/'baseline-043.json').read_text())
+          rows=[x for t in r['testResults'] for x in t['assertionResults']]
+          expected=['does not preselect either independent area and enables preview only after explicit selection','opens import for the exact single query parameter','blocks explicit import if no import operation is available']
+          assert sorted(x['title'] for x in rows if x['status']=='failed')==sorted(expected), [(x['title'],x['status']) for x in rows]
+          assert sum(x['status']=='passed' for x in rows)==2
+          print('T3_043_EXCHANGE_BASELINE=FAIL_REPRODUCED_3_OF_5')
+          PY
+          restore
+          trap - EXIT
+          test -z "$(git diff --name-only)"
+          npm run check:source
+          npm run typecheck
+          npm run test:product:core
+          npm run test:product:workspace
+          node --test --test-reporter=tap tests/t3-domain-offline.test.mjs tests/t3-domain-storage-permission.test.mjs
+          npm audit --audit-level=high
+          env -u PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD npx playwright install --with-deps firefox chromium
+      - name: Rebuild the original public Host and package exact qualified inputs
+        working-directory: release-source/packages/t3-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/qualify-bli-inherited-host.mjs
+          node scripts/package-t3-portable-platform.mjs "$RUNNER_TEMP/t3-044" "$SOURCE_PIN" "$GITHUB_RUN_ID"
+          mkdir "$RUNNER_TEMP/new-platform"
+          unzip -q "$RUNNER_TEMP/t3-044/platform-inputs.zip" -d "$RUNNER_TEMP/new-platform"
+          (cd "$RUNNER_TEMP/new-platform" && sha256sum --check --quiet t3-platform-inputs.sha256)
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=Path(os.environ['RUNNER_TEMP'])
+          a=json.loads((r/'old-platform/t3-platform-inputs.json').read_text()); b=json.loads((r/'new-platform/t3-platform-inputs.json').read_text())
+          assert a['version']=='0.4.3' and b['version']=='0.4.4'
+          assert b['sourceCommit']==os.environ['SOURCE_PIN'] and b['repositoryGitTree']==os.environ['SOURCE_TREE']
+          assert b['originalKernelReleaseAccepted'] is True and a['originalKernelArtifact']==b['originalKernelArtifact']
+          assert b['installedProductAccepted'] is False and b['domainMigrationAutoAuthorized'] is False
+          assert b['nativeSignerIncluded'] is False and b['modelWeightsIncluded'] is False
+          before={x['path']:x['sha256'] for x in a['files']}; after={x['path']:x['sha256'] for x in b['files']}
+          assert {k:v for k,v in before.items() if not k.startswith('dist/') and k not in ('package.json','package-lock.json','docs/t3-consolidation-sources.json')}=={k:v for k,v in after.items() if not k.startswith('dist/') and k not in ('package.json','package-lock.json','docs/t3-consolidation-sources.json')}
+          for name in ['package.json','package-lock.json']:
+              old=json.loads((r/'old-platform'/name).read_text()); new=json.loads((r/'new-platform'/name).read_text())
+              old['version']='0.4.4'
+              if name=='package-lock.json':old['packages']['']['version']='0.4.4'
+              assert old==new,name
+          print('T3_044_INHERITED_INPUTS_AND_LOCK=PASS',len(after))
+          PY
+          grep -lF 'Импорт недоступен в текущем режиме' "$RUNNER_TEMP"/new-platform/dist/assets/*.js >/dev/null
+          node scripts/prepare-t3-rc5-acceptance.mjs "$RUNNER_TEMP/t3-044/platform-inputs.zip" "$RUNNER_TEMP/t3-044-loopback" http://localhost:18447 "$RUNNER_TEMP/t3-044/candidate-receipt.json"
+          cp acceptance/rc5/loopback/serve-acceptance.mjs "$RUNNER_TEMP/t3-044-loopback/"
+          cp docs/T3_PLATFORM_0_4_4_CANDIDATE_RU.md "$RUNNER_TEMP/t3-044/RELEASE_NOTES_RU.md"
+      - name: Verify exact new version over loopback and retain verified assets
+        working-directory: ${{ runner.temp }}/t3-044-loopback
+        shell: bash
+        run: |
+          set -euo pipefail
+          node serve-acceptance.mjs > "$RUNNER_TEMP/t3-044-http.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 80); do
+            if grep -q T3_044_LOCAL_LOOPBACK_READY "$RUNNER_TEMP/t3-044-http.log"; then break; fi
+            kill -0 "$pid" || { cat "$RUNNER_TEMP/t3-044-http.log"; exit 1; }
+            sleep .25
+          done
+          grep T3_044_LOCAL_LOOPBACK_READY "$RUNNER_TEMP/t3-044-http.log"
+          (cd "$GITHUB_WORKSPACE/release-source/packages/t3-core" && T3_ACCEPTANCE_ORIGIN=http://localhost:18447 node --test tests/t3-domain-offline-recovery.browser.mjs)
+          python3 - <<'PY'
+          import hashlib,json,os,urllib.request
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          root=Path('dist')
+          m=json.loads((root/'t3-offline-manifest.json').read_text())
+          assert m['domain_origin']=='http://localhost:18447'
+          for row in m['files']:
+              with urllib.request.urlopen(m['domain_origin']+row['path'],timeout=15) as res:
+                  data=res.read()
+              assert len(data)==row['bytes'] and hashlib.sha256(data).hexdigest()==row['sha256'],row['path']
+          html=urllib.request.urlopen(m['domain_origin']+'/').read().decode()
+          assert '<title>IWXA T3 0.4.4</title>' in html and '<h1>IWXA T3 0.4.4</h1>' in html
+          assert 'href="/workspace/exchange/"' in html and 'href="/workspace/lifecycle/"' in html
+          output=Path(os.environ['RUNNER_TEMP'])/'t3-044'
+          with ZipFile(output/'acceptance-host-loopback.zip','w',ZIP_DEFLATED,compresslevel=9) as z:
+              for f in sorted(Path('.').rglob('*')):
+                  if f.is_file():z.write(f,f.as_posix())
+          with ZipFile(output/'acceptance-host-loopback.zip') as z:
+              for f in Path('.').rglob('*'):
+                  if f.is_file():assert z.read(f.as_posix())==f.read_bytes()
+          receipt=json.loads((output/'candidate-receipt.json').read_text())
+          receipt['staticHttpReadback']='PASS'
+          receipt['sourceRegressionEvidence']={'sourceCommit':os.environ['SOURCE_PIN'],'core':'PASS','workspace':'PASS','targetedOffline':'PASS','exchangeBaseline':'3/5 failures reproduced on 0.4.3','newExchangeTests':'PASS','audit':'PASS'}
+          receipt['platformOwnerStableAccepted']=False
+          receipt['browserRecovery']={'firefox':'PASS','chromium':'PASS','scope':'loopback static snapshot corruption, cold recovery, CSP denial, recovery refusal and approval, synthetic IndexedDB sentinel; installed product not accepted'}
+          receipt['httpFiles']=len(m['files'])
+          receipt['acceptanceHostArchiveSha256']=hashlib.sha256((output/'acceptance-host-loopback.zip').read_bytes()).hexdigest()
+          (output/'qualification-result.json').write_text(json.dumps(receipt,indent=2)+'\n')
+          with (output/'SHA256SUMS.txt').open('w') as fh:
+              for f in sorted(output.iterdir()):
+                  if f.is_file() and f.name!='SHA256SUMS.txt':
+                      fh.write(hashlib.sha256(f.read_bytes()).hexdigest()+'  '+f.name+'\n')
+          print('T3_044_LOCAL_VERSION_AND_HTTP_READBACK_PASS',len(m['files']))
+          print('T3_044_QUALIFICATION_RECEIPT='+json.dumps(receipt,separators=(',',':')))
+          PY
+          (cd "$RUNNER_TEMP/t3-044" && sha256sum -c SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iwxa-t3-044-exchange-recovery-candidate
+          path: ${{ runner.temp }}/t3-044/
+          if-no-files-found: error
+          retention-days: 90
