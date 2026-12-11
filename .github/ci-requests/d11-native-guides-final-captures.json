@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-native-guides-final-captures",
+  "prepared_sha": "070f58578943b9fe8a92fb7da85cec6e72b849c7",
+  "profile": "d11-45-48-49-browser-qwen-light",
+  "revisions": {
+    "site": "68bcedab335720c5de186b5536a32d892c851a58",
+    "tree": "c122786f8f9396c06aa38644fc48eee458c096e7",
+    "platform": "88642c3750ed1dd5f1977635d4378bb7c7a84d98",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "model": "32ff081fe7e4dfe4ffb167b94c66fdf11e02b8ad",
+    "wasm": "5b7251f3bdce957be2a7bf73a6f6c560d9874df4"
+  }
+}
