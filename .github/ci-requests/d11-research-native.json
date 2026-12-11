@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "c4d6ab487aa7712b5736deaef5b28fa4b4e3514a",
+  "domain_sha": "1ab1f6d44039a1d46a3263d6c314504f7a530d86",
+  "projection_sha": "f74408931d90d32ca6a6554c726c95fce51c7f74",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q89_OPERATING_CONTEXTS",
+  "reason": "Evaluate common opening liquidity in pinned Q87 contexts and conditional five-owner replay; aggregate evidence only"
+}
