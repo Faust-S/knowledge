@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "5cbe41d1ddd294138c3bbca26cfaa1928feae7bd",
+  "profile": "internal-diag32-material-reproduction",
+  "revisions": {
+    "subject": "ad5170cafdd4929a0f124a564b9a5cff320d4350",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  },
+  "reason": "Qualify original material balance and same-owner stock carryover with selected forward stock document mapping, retaining all predecessor checks."
+}
