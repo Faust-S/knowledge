@@ -1,0 +1,9 @@
+{
+  "workflow_id": "crypto-d7-hybrid-native",
+  "source_sha": "492ea09c7e566eac1717b1ee8b1cc29c1b0c30db",
+  "source_tree": "148e2da8485897bd49c0ef4cee9af39a8e99d3ed",
+  "release": "v1.4.0",
+  "archive_sha256": "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd",
+  "purpose": "public original D7 and real signed D1 synthetic route with native age; local network unavailable",
+  "prepared_sha": "9595b5c436824ef53e7d389faf22578aabdd8681"
+}
