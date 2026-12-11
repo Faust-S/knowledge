@@ -1,4 +1,4 @@
-name: D03 ArtBazy T3 0.4.3 corrected integration and recovery
+name: D03 ArtBazy T3 0.4.4 exact integration and recovery
 on:
   push:
     branches:
@@ -14,9 +14,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
-      SITE_PIN: 2867a59485c24e02ee070d8676aafb0898c94fb7
-      SITE_TREE: 1e78ff79c18d192d5d5273be5623b289c1ef2d67
-      CORE_PIN: 88642c3750ed1dd5f1977635d4378bb7c7a84d98
+      SITE_PIN: 56f4b906d577421acd839a4a8aaa0a217e58440f
+      SITE_TREE: 948579effc3eb6579600e8462c6e04ab52139639
+      CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       T2_PIN: 9c64951cd78411283e8a416641c36d71e169fc1d
       PUPPETEER_SKIP_DOWNLOAD: 'true'
@@ -49,7 +49,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 2867a59485c24e02ee070d8676aafb0898c94fb7
+          ref: 56f4b906d577421acd839a4a8aaa0a217e58440f
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
-          ref: 88642c3750ed1dd5f1977635d4378bb7c7a84d98
+          ref: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
           path: original-t3
           sparse-checkout: packages/t3-core
           persist-credentials: false
@@ -100,13 +100,13 @@ jobs:
           test "$(git -C original-t3 rev-parse HEAD)" = "$CORE_PIN"
           test "$(git -C original-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
           test "$(git -C original-t2 rev-parse HEAD)" = "$T2_PIN"
-          test "$(git -C original-t3 rev-parse HEAD^{tree})" = '050a569ea13298964839c464af47e47c75604abc'
-          test "$(git -C original-t3 rev-parse HEAD:packages/t3-core)" = '2c35c10860adce872c7172ee92c22fb9d5fbcadd'
+          test "$(git -C original-t3 rev-parse HEAD^{tree})" = '6e6ab36a94bfe71fe4104573b7034e85127cc76d'
+          test "$(git -C original-t3 rev-parse HEAD:packages/t3-core)" = 'a1ea4a5939b409572f8c5c6b4410031728e70665'
           echo EXACT_SOURCE_PINS=PASS
-          curl -fsSL --retry 2 -H "Authorization: Bearer $PLATFORM_ARTIFACT_TOKEN" -H 'Accept: application/vnd.github+json' -o "$stage/release-artifact.zip" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16518434606/zip
-          printf '%s  %s\n' faed0d9d690c4dd247791e3df53aeacb95f3c133c133133fec4c934557d64169 "$stage/release-artifact.zip" | sha256sum --check --status
+          curl -fsSL --retry 2 -H "Authorization: Bearer $PLATFORM_ARTIFACT_TOKEN" -H 'Accept: application/vnd.github+json' -o "$stage/release-artifact.zip" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16537559858/zip
+          printf '%s  %s\n' 3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a "$stage/release-artifact.zip" | sha256sum --check --status
           unzip -p "$stage/release-artifact.zip" platform-inputs.zip > "$stage/platform-inputs.zip"
-          printf '%s  %s\n' c8bdcf768484442e08f9ddba33fa78ed6813b77f5e2e73971cb73fb1dd31fb62 "$stage/platform-inputs.zip" | sha256sum --check --status
+          printf '%s  %s\n' 9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb "$stage/platform-inputs.zip" | sha256sum --check --status
           cd private-site
           if node scripts/t3-platform-inputs.mjs verify "$stage/platform-inputs.zip" >"$stage/platform.log" 2>&1; then echo ORIGINAL_PLATFORM=PASS; else echo ORIGINAL_PLATFORM=FAIL; exit 1; fi
       - name: Verify new targeted tests and Firefox scenario syntax
@@ -115,9 +115,18 @@ jobs:
         run: |
           set -euo pipefail
           stage="$RUNNER_TEMP/d03-journey"
-          test "$(git diff --name-only '52bf8a675fb233ce6ff691b17360590ccb9ea37d' HEAD)" = "$(printf 'scripts/accept-artbazy-cabinet-firefox.py\nscripts/artbazy-original-assistant.test.mjs')"
-          echo D03_REUSE_SOURCE_REGRESSION=48792185817_1258_PASS
-          # Reproduce the old version assertion on the unchanged 0.4.3 input.
+          test "$(git diff --name-only '2867a59485c24e02ee070d8676aafb0898c94fb7' HEAD)" = "$(printf '%s\n' 'runtime/t3-platform/0.4.4/MIGRATION_RU.md' 'runtime/t3-platform/0.4.4/domain-assistant.json' 'runtime/t3-platform/0.4.4/release.json' 'runtime/t3-platform/active.json' 'scripts/artbazy-original-assistant.test.mjs' 'scripts/artbazy-t3-043-pin.test.mjs')"
+          echo D03_T3_044_PIN_ONLY_DELTA=PASS
+          status=0
+          node --test --test-reporter=tap runtime/artbazy-module/cabinet-*.test.mjs scripts/artbazy-kernel-preflight.test.mjs scripts/build-artbazy-release.test.mjs >"$stage/targeted.log" 2>&1 || status=$?
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$stage/targeted.log" || true
+          if [ "$status" -ne 0 ]; then
+            awk '/^not ok [0-9]+( |$)/ {print "D03_TARGETED_FAILED_TEST_INDEX="$3}' "$stage/targeted.log"
+            echo D03_SOURCE_REGRESSION=FAIL
+            exit "$status"
+          fi
+          echo D03_SOURCE_REGRESSION=PASS
+          # Retain the old assertion reproduction against the exact 0.4.4 input.
           git show '52bf8a675fb233ce6ff691b17360590ccb9ea37d:scripts/artbazy-original-assistant.test.mjs' > scripts/.old-assistant-regression.test.mjs
           trap 'rm -f scripts/.old-assistant-regression.test.mjs' EXIT
           if node --test --test-reporter=tap --test-name-pattern='public model transport permits only' scripts/.old-assistant-regression.test.mjs >"$stage/old-fixture.log" 2>&1; then
@@ -125,7 +134,7 @@ jobs:
             exit 1
           fi
           grep -qE '^not ok [0-9]+ - T3 0\.4\.1 public model transport permits only the original IPv4 loopback source' "$stage/old-fixture.log"
-          grep -q '0.4.3' "$stage/old-fixture.log"
+          grep -q '0.4.4' "$stage/old-fixture.log"
           echo D03_OLD_VERSION_ASSERTION=FAIL_REPRODUCED
           rm scripts/.old-assistant-regression.test.mjs
           trap - EXIT
@@ -224,6 +233,9 @@ jobs:
           import {pin,platformDir} from './scripts/t3-platform-inputs.mjs';
           import {verifyReleaseFileIdentity} from './scripts/verify-artbazy-release-identity.mjs';
           const sha=b=>createHash('sha256').update(b).digest('hex');
+          assert.equal(pin.version,'0.4.4');
+          assert.equal(pin.sourceCommit,process.env.CORE_PIN);
+          assert.equal(pin.releaseArtifact.artifactId,16537559858);
           const m=JSON.parse(readFileSync('dist/t3-offline-manifest.json'));
           for(const f of m.files){const b=readFileSync('dist'+(f.source||f.path));assert.equal(b.length,f.bytes);assert.equal(sha(b),f.sha256);}
           assert.equal(m.version,sha(Buffer.from(m.files.map(f=>[f.path,f.source||'',f.sha256,f.bytes].join('\0')).join('\n'))));
