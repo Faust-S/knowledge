@@ -103,7 +103,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = 'c5ca3f3145755bb35b072b94efbefbfaf7306946'
-          test "$(git rev-parse 'HEAD^{tree}')" = '462a78fb878d2d011087a379d4a82a6cf1bc411f'
+          test "$(git rev-parse 'HEAD^{tree}')" = 'b1594876bc73e61757636078f535adc8f0ca63c5'
           test "$(git -C ../one-core rev-parse HEAD)" = '88642c3750ed1dd5f1977635d4378bb7c7a84d98'
           test "$(git -C ../one-core rev-parse 'HEAD^{tree}')" = '050a569ea13298964839c464af47e47c75604abc'
           test "$(git -C ../one-core rev-parse HEAD:packages/t3-core)" = '2c35c10860adce872c7172ee92c22fb9d5fbcadd'
