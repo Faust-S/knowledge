@@ -24,3 +24,22 @@ export declare function createControlLoopbackOwner(input:{
   /** Native age/Publisher is resolved inside the installed Control process. */
   nativeD7Request:(verb:string,payload?:Record<string,unknown>)=>Promise<any>;
 };
+
+/** Explicit non-production hybrid Control owner candidate; no raw open. */
+export function createControlHybridAgeOwner(options:{
+  request:(verb:string,payload?:Record<string,unknown>)=>Promise<any>;
+  availability:unknown;
+  trustedSelectedWorkspace?:()=>Promise<any>;
+}):Readonly<{
+  protectionProfile:"IWXA_CONF_AGE_HYBRID_C1";
+  maxArchiveBytes:number;
+  trustedSelectedWorkspace?:()=>Promise<any>;
+  currentRecipient:()=>Promise<any>;
+  prepareSeal:(input:Record<string,unknown>)=>Promise<any>;
+  revalidateSeal:(input:Record<string,unknown>)=>Promise<any>;
+  seal:(input:Record<string,unknown>)=>Promise<any>;
+  previewInOriginalKernel:(input:Record<string,unknown>)=>Promise<any>;
+  commitInOriginalKernel:(input:Record<string,unknown>)=>Promise<any>;
+  cancelInOriginalKernel:(input:Record<string,unknown>)=>Promise<any>;
+  readbackInOriginalKernel:(input:Record<string,unknown>)=>Promise<any>;
+}>;

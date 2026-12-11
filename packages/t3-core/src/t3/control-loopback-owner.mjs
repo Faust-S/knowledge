@@ -2,12 +2,13 @@
 // Private Control/AccessRegistry/signers remain in the trusted local process.
 // This is an AppShell owner port, never an issuer, grant cache or new Kernel.
 // Only a trusted, explicitly compiled signed-workspace entry imports it.
+import {HYBRID_D7_PROFILE} from "./d7-protection-binding.mjs";
 const LOCAL=/^https?:\/\/127\.0\.0\.1:[0-9]{1,5}$/;
 const TOKEN=/^[A-Za-z0-9_-]{40,128}$/;
 const KINDS=new Set(["kernel","activity"]);
 const D6_VERBS=new Set(["available","preview","continueSelected","recover"]);
 const D7_VERBS=new Set(["available","age.currentRecipient","age.prepareSeal",
-  "age.seal","age.open","age.previewImport","age.commitImport",
+  "age.revalidateSeal","age.seal","age.open","age.previewImport","age.commitImport",
   "age.cancelImport","age.readbackImport","publisher.currentSubject",
   "publisher.inspect",
   "publisher.apply","publisher.receipt","publisher.statusReadback"]);
@@ -308,7 +309,7 @@ export function createControlLoopbackOwner({origin,token,fetchImpl=globalThis.fe
     // ACK is lost. Treat this as a write with an UNKNOWN outcome, exactly as
     // commitImport; never suggest that it is safe to replay the operation.
     const write=["publisher.apply","age.commitImport","age.cancelImport"]
-      .includes(verb);
+      .includes(verb)||(verb==="age.seal"&&payload.profile===HYBRID_D7_PROFILE);
     const validAfter=()=>{
       if(invalidationLost||generation!==selectionGeneration)
         fail(write?"T3_D7_NATIVE_OUTCOME_UNKNOWN":
@@ -486,4 +487,28 @@ export function createControlLoopbackOwner({origin,token,fetchImpl=globalThis.fe
     nativeD6Request,
     nativeD7Request,
   });
+}
+
+// Explicit candidate adapter for the existing D7 owner port. It never chooses
+// a profile from a received carrier, downgrades, or manufactures human consent.
+// The installed native Host performs independent exact review on effect.
+export function createControlHybridAgeOwner({request,availability,trustedSelectedWorkspace}={}){
+  const cap=availability?.hybridAge,H=HYBRID_D7_PROFILE;
+  check(typeof request==="function"&&cap?.contract==="IWXA_D7_HYBRID_CONTROL/1"&&
+    cap.profile===H&&cap.seal===true&&cap.import===true&&cap.readback===true&&
+    Number.isSafeInteger(cap.maxArchiveBytes)&&cap.maxArchiveBytes>0&&cap.maxArchiveBytes<=32*1024*1024&&
+    availability.ageOpen===false&&availability.ageSeal===false&&
+    availability.ageNativeImport===false&&availability.ageNativeReadback===false,
+    "T3_D7_HYBRID_OWNER_NOT_READY");
+  const invoke=(verb,input={})=>{
+    check(validObject(input)&&(input.profile===undefined||input.profile===H),"T3_D7_PROTECTION_PROFILE_UNSUPPORTED");
+    return request("age."+verb,{...input,profile:H});
+  };
+  return Object.freeze({protectionProfile:H,maxArchiveBytes:cap.maxArchiveBytes,
+    ...(typeof trustedSelectedWorkspace==="function"?{trustedSelectedWorkspace}:{}),
+    currentRecipient:()=>invoke("currentRecipient"),
+    prepareSeal:q=>invoke("prepareSeal",q),revalidateSeal:q=>invoke("revalidateSeal",q),
+    seal:q=>invoke("seal",q),previewInOriginalKernel:q=>invoke("previewImport",q),
+    commitInOriginalKernel:q=>invoke("commitImport",q),cancelInOriginalKernel:q=>invoke("cancelImport",q),
+    readbackInOriginalKernel:q=>invoke("readbackImport",q)});
 }

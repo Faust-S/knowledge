@@ -7,6 +7,8 @@ import {timingSafeEqual,createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 import {strictJson} from "./access/strict-json.mjs";
 import {canonical} from "./access/core.mjs";
+import {HYBRID_D7_PROFILE} from "./d7-protection-binding.mjs";
+import {hybridControlCapability,createHybridD7ControlTransport} from "./d7-hybrid-control-transport.mjs";
 
 const LOCAL=/^https?:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/;
 const TOKEN=/^[A-Za-z0-9_-]{40,128}$/;
@@ -41,7 +43,7 @@ function d6Reference(input){
     schema_id:ref.schema_id,revision:ref.revision});
 }
 const D7_VERBS=new Set(["available","age.currentRecipient","age.prepareSeal",
-  "age.seal","age.open","age.previewImport","age.commitImport","age.cancelImport",
+  "age.revalidateSeal","age.seal","age.open","age.previewImport","age.commitImport","age.cancelImport",
   "age.readbackImport",
   "publisher.currentSubject","publisher.inspect",
   "publisher.apply","publisher.receipt","publisher.statusReadback"]);
@@ -198,6 +200,7 @@ export function createOriginalControlHttpHandler({
   // Import preview tokens belong to the ORIGINAL installed Kernel. A lost
   // reply cannot authorize a second native import. This is an in-process
   // duplicate claim only; durable recovery remains the original owner's job.
+  const hybridAgeControl=createHybridD7ControlTransport();
   const nativeAgeImportInFlight=new Set();
   const nativeAgeImportDispatched=new Set();
   // A native import/cancel must consume a preview issued by THIS Control
@@ -564,7 +567,13 @@ export function createOriginalControlHttpHandler({
         requireThat(before===await epochNow()&&authenticated(req),
           "STALE_CONTEXT_OPERATION");
         const age=owner?.ageOwner,publisher=owner?.publisherHolder;
-        const ageRecipientReady=D7_AGE.every(m=>typeof age?.[m]==="function");
+        const selectedProfile=age?.protectionProfile;
+        const hybridAge=hybridControlCapability(owner);
+        const legacyAge=selectedProfile===undefined||selectedProfile===null||
+          selectedProfile==="IWXA_T3_AGE_CARRIER/1";
+        // A hybrid or unknown owner must NEVER be advertised to old clients
+        // as an available legacy owner. Publisher remains independent.
+        const ageRecipientReady=legacyAge&&D7_AGE.every(m=>typeof age?.[m]==="function");
         const agePlainOpen=ageRecipientReady&&typeof age?.open==="function";
         // An installed native owner may intentionally NEVER return decrypted
         // bytes. Its original Kernel preview/commit/cancel must work WITHOUT
@@ -588,12 +597,27 @@ export function createOriginalControlHttpHandler({
         if(input.verb==="available"){
           reply(res,200,{result:{ageOpen,ageSeal,
             ageNativeImport,ageNativeReadback,publisher:publisherReady,
-            maxArchiveBytes:ageRecipientReady?maxArchiveBytes:null}});
+            maxArchiveBytes:ageRecipientReady?maxArchiveBytes:null,
+            ...(!legacyAge?{hybridAge}:{} )}});
           return true;
         }
         const payload=input.payload;
         let result;
         if(input.verb.startsWith("age.")){
+          if(!legacyAge||payload.profile===HYBRID_D7_PROFILE){
+            requireThat(hybridAge&&payload.profile===HYBRID_D7_PROFILE,
+              "T3_D7_HYBRID_OWNER_NOT_READY");
+            const assertLive=async()=>requireThat(before===await epochNow()&&authenticated(req),
+              "STALE_CONTEXT_OPERATION");
+            result=await hybridAgeControl.dispatch({owner,verb:input.verb.slice(4),payload,
+              contextEpoch:before,assertLive});
+            requireThat(before===await epochNow()&&authenticated(req),
+              ["age.seal","age.commitImport","age.cancelImport"].includes(input.verb)
+                ?"T3_D7_NATIVE_OUTCOME_UNKNOWN":"STALE_CONTEXT_OPERATION");
+            reply(res,200,{result});return true;
+          }
+          requireThat((payload.profile===undefined||payload.profile==="IWXA_T3_AGE_CARRIER/1")&&
+            input.verb!=="age.revalidateSeal","T3_D7_PROTECTION_PROFILE_UNSUPPORTED");
           requireThat(ageRecipientReady,"T3_D7_NATIVE_AGE_UNAVAILABLE");
           const verb=input.verb.slice(4);
           if(verb==="currentRecipient"){

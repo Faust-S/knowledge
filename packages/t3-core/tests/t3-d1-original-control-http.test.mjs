@@ -7,7 +7,7 @@ import {join} from "node:path";
 import {randomBytes,createHash} from "node:crypto";
 import {createOriginalControlHttpHandler}
   from "../src/t3/original-control-http-handler.mjs";
-import {createControlLoopbackOwner}
+import {createControlLoopbackOwner,createControlHybridAgeOwner}
   from "../src/t3/control-loopback-owner.mjs";
 import {createOriginalKernelNativeRelay}
   from "../src/t3/original-kernel-native-relay.mjs";
@@ -1529,4 +1529,214 @@ test("native relay negotiates original Workspace creation as an optional operati
       assert.deepEqual(await created,input);
     }finally{relay.close();}
   }
+});
+
+
+// Real original loopback HTTP, client, public D7 and signed D1 evaluation.
+// Native encryption/DPAPI/Kernel persistence/review are synthetic fixtures.
+// This does not qualify the private owner or installed products.
+test("D7 explicit hybrid Control preserves the exact native protection and review contract",{timeout:60000},async t=>{
+ const {HYBRID_D7_PROFILE:H,approvalDigest,sameBinding}=await import("../src/t3/d7-protection-binding.mjs");
+ const {createTrustedAgeExchange}=await import("../src/t3/age-protected-exchange.mjs");
+ const hash=b=>createHash("sha256").update(b).digest("hex");
+ const archive=Uint8Array.of(80,75,3,4,1,2,3,4),archiveSha256=hash(archive);
+ const cipher=new Uint8Array(Buffer.concat([Buffer.from("age-encryption.org/v1\n"+
+  Array(2).fill("-> mlkem768x25519 "+"A".repeat(1494)+"\n"+"A".repeat(43)+"\n").join("")+
+  "--- "+"A".repeat(43)+"\n"),Buffer.alloc(32)]));
+ const cipherSha256=hash(cipher),pd="c".repeat(64),sd="d".repeat(64);
+ const current={recipientId:"recipient:B",bindingEpoch:"binding:1",profile:H,keyVersion:"key:1",keySha256:"b".repeat(64),
+   policyEpoch:"policy:1",authorityEpoch:"authority:1",providerSha256:"e".repeat(64)};
+ const rows=[{recipientId:"recipient:A",keyVersion:"key:1",keySha256:"a".repeat(64)},
+   {recipientId:current.recipientId,keyVersion:current.keyVersion,keySha256:current.keySha256}];
+ const expected={profile:H,workspaceId:"ws:personal",archiveSha256,archiveSize:archive.length};
+ let planSeq=0,tokenSeq=0,sealCalls=0,previewCalls=0,commitCalls=0,cancelCalls=0,readbacks=0,reviewCalls=0;
+ let selected={...current},reviewHook=null,planMutation=null,receiptMutation=null,lostAck=false,reviewMode="CONFIRMED";
+ const plans=new Map(),pending=new Map(),receipts=new Map(),approved=new Set();
+ const ack=q=>({status:"CONFIRMED",approvalDigest:q.approvalDigest});
+ function evidence(q){return {profile:H,protectionBinding:{...selected},ciphertextSha256:q.ciphertextSha256};}
+ async function review(q){
+   reviewCalls++;
+   assert.equal(await approvalDigest(q.intent),q.approvalDigest);
+   if(reviewHook)await reviewHook(q);
+   if(reviewMode==="BOOLEAN")return true;
+   if(reviewMode==="WRONG_DIGEST")return {status:"CONFIRMED",approvalDigest:"0".repeat(64)};
+   if(reviewMode==="DENIED")return {status:"DENIED",approvalDigest:q.approvalDigest};
+   approved.add(q.approvalDigest);return ack(q);
+ }
+ const verify=q=>assert.ok(approved.delete(q.approvalDigest),"native owner must independently consume trusted review");
+ const native={
+  protectionProfile:H,maxArchiveBytes:32*1024*1024,
+  async currentRecipient(){return {...selected,privateKey:"SYNTHETIC_NEVER_EXPOSE"};},
+  async prepareSeal(q){
+   assert.deepEqual(q,expected);const plan={...expected,format:"age-encryption.org/v1",status:"READY",
+    planRef:"plan:"+(++planSeq),sourceExportRef:"export:1",sourceRevisionRef:"revision:1",
+    policyEpoch:"policy:1",authorityEpoch:"authority:1",providerSha256:current.providerSha256,expiresAt:Date.now()+120000,
+    recipients:structuredClone(rows),recipientIds:rows.map(r=>r.recipientId)};
+   plans.set(plan.planRef,plan);return {...structuredClone(plan),privateKey:"SYNTHETIC_NEVER_EXPOSE"};
+  },
+  async revalidateSeal(q){const plan=structuredClone(plans.get(q.plan.planRef));assert.ok(plan);
+    assert.equal(await approvalDigest({operation:"SEAL",plan:q.plan}),q.approvalDigest);
+    return planMutation?planMutation(plan):plan;},
+  async seal(q){verify(q);sealCalls++;assert.deepEqual(new Uint8Array(q.archiveBytes),archive);
+    assert.equal(q.archiveSize,archive.length);assert.equal(q.profile,H);
+    assert.equal(await approvalDigest({operation:"SEAL",plan:q.protectionPlan}),q.approvalDigest);
+    const result={format:"age-encryption.org/v1",profile:H,planRef:q.protectionPlan.planRef,approvalDigest:q.approvalDigest,
+      archiveSha256,recipientIds:q.recipientIds,ciphertext:cipher.slice(),ciphertextSha256:cipherSha256,
+      privateKey:"SYNTHETIC_NEVER_EXPOSE",archiveBytes:archive.slice()};
+    return receiptMutation?receiptMutation(result):result;},
+  async open(){throw Error("RAW_OPEN_MUST_NOT_BE_CALLED");},
+  async previewInOriginalKernel(q){previewCalls++;assert.ok(sameBinding(q.protectionBinding,selected));assert.equal(q.ciphertextSha256,cipherSha256);
+    assert.deepEqual(new Uint8Array(q.ciphertext),cipher);
+    const h={preview_token:"tok:hybrid:"+(++tokenSeq),package_digest:pd,semantic_digest:sd,
+      expires_at:new Date(Date.now()+120000).toISOString(),allowed_modes:["merge"],
+      preview:{workspaces:[{workspace_id:"ws:personal"}],objects:[],warnings:[]}};
+    pending.set(h.preview_token,h);
+    return {...evidence(q),status:"KERNEL_PREVIEW_READY",verified:true,recipientId:selected.recipientId,archiveSha256,
+      handle:{...h,privateKey:"SYNTHETIC_NEVER_EXPOSE"},archiveBytes:archive.slice(),privateKey:"SYNTHETIC_NEVER_EXPOSE"};},
+  async commitInOriginalKernel(q){verify(q);assert.ok(pending.has(q.preview_token));pending.delete(q.preview_token);commitCalls++;
+    const receipt={format:"iwxa.import.receipt",import_id:"import:"+commitCalls,package_digest:pd,semantic_digest:sd,mode:q.plan.mode,
+      applied:{workspaces:1},workspace_id_map:{"ws:personal":"ws:target"},skipped_conflicts:[]};
+    const result={...evidence(q),approvalDigest:q.approvalDigest,receipt};
+    receipts.set(q.preview_token,structuredClone(result));
+    if(lostAck)throw Error("SYNTHETIC_LOST_ACK");
+    return {...result,privateKey:"SYNTHETIC_NEVER_EXPOSE"};},
+  async cancelInOriginalKernel(q){verify(q);assert.ok(pending.has(q.preview_token));pending.delete(q.preview_token);cancelCalls++;
+    return {...evidence(q),approvalDigest:q.approvalDigest,cancelled:true};},
+  async readbackInOriginalKernel(q){readbacks++;
+    const r=receipts.get(q.preview_token);if(!r)return {status:"OUTCOME_UNKNOWN"};
+    return {...structuredClone(r),status:"OWNER_READBACK_CONFIRMED",readbackVerified:true,
+      preview_token:q.preview_token,recipientId:selected.recipientId,privateKey:"SYNTHETIC_NEVER_EXPOSE"};}
+ };
+ const host={hybridD7Contract:"IWXA_D7_HYBRID_CONTROL/1",ageOwner:native,
+   authorizeAgeSeal:review,authorizeAgeImportCommit:review,authorizeAgeImportCancel:review};
+ let installed=host;
+ const f=await fixture({nativeD7PortFor:async()=>installed});
+ const stop=f.browser.subscribeSignedAccessInvalidation(()=>{});
+ t.after(async()=>{stop();await f.close();});
+ const request=(verb,payload)=>f.browser.nativeD7Request(verb,payload);
+ let client;
+ const sender=createTemporaryOriginalPersonalAuthority({workspaceId:"ws:personal",operations:["t1.getWorkspace"],agentActorId:"agent:hybrid-control"});
+ const kernel={sessionInfo:{contract_version:"1.3.0"},hasOperation:op=>op==="t1.getWorkspace",
+  async getWorkspace(id){return {workspace_id:id,deleted_at:null};}};
+ let uiConfirm=ack;
+ const makeD7=()=>createTrustedAgeExchange({kernel,accessForRead:async()=>sender.access,ageOwner:client,protectionProfile:H,
+   confirmRecipients:async q=>uiConfirm(q),confirmImport:async q=>uiConfirm(q),isHostActive:()=>true});
+ let d7,sealed;
+ const makeSeal=async()=>{const plan=await client.prepareSeal(expected);return {...expected,archiveBytes:archive,
+   protectionPlan:plan,recipientIds:plan.recipientIds,approvalDigest:await approvalDigest({operation:"SEAL",plan})};};
+ const previewQ=()=>({profile:H,recipientId:current.recipientId,protectionBinding:{...current},
+   ciphertextSha256:cipherSha256,ciphertext:cipher.slice()});
+ const importPlan={mode:"merge",target_workspace:"ws:target",include_workspaces:["ws:personal"],conflict:"fail"};
+ const commitQ=h=>({preview_token:h.preview_token,package_digest:h.package_digest,plan:structuredClone(importPlan)});
+ const readQ=h=>({preview_token:h.preview_token,package_digest:h.package_digest,semantic_digest:h.semantic_digest,
+   mode:"merge",ciphertextSha256:cipherSha256});
+ const nativeCommitQ=async h=>{const intent={operation:"COMMIT",preview_token:h.preview_token,
+   package_digest:h.package_digest,semantic_digest:h.semantic_digest,plan:structuredClone(importPlan),
+   protectionBinding:{...current},ciphertextSha256:cipherSha256};
+   return {...commitQ(h),profile:H,recipientId:current.recipientId,protectionBinding:{...current},
+     ciphertextSha256:cipherSha256,approvalDigest:await approvalDigest(intent)};};
+ await t.test("negotiation requires exact Host contract and never advertises hybrid as legacy",async()=>{
+   const cap=await request("available",{});assert.equal(cap.ageOpen,false);assert.equal(cap.ageSeal,false);
+   assert.equal(cap.ageNativeImport,false);assert.equal(cap.ageNativeReadback,false);assert.equal(cap.hybridAge.profile,H);
+   client=createControlHybridAgeOwner({request,availability:cap});assert.equal(client.protectionProfile,H);assert.equal(Object.hasOwn(client,"open"),false);
+   assert.deepEqual(await client.currentRecipient(),current);
+   await assert.rejects(request("age.currentRecipient",{}),{code:"T3_D7_HYBRID_OWNER_NOT_READY"});
+   await assert.rejects(request("age.open",{...previewQ()}),{code:"T3_D7_NATIVE_PLAINTEXT_PRIVATE"});
+   installed={...host,authorizeAgeImportCancel:undefined};
+   try{const a=await request("available",{});assert.equal(a.hybridAge,null);assert.equal(a.ageSeal,false);
+     assert.throws(()=>createControlHybridAgeOwner({request,availability:a}),{code:"T3_D7_HYBRID_OWNER_NOT_READY"});
+     await assert.rejects(client.currentRecipient(),{code:"T3_D7_HYBRID_OWNER_NOT_READY"});}finally{installed=host;}
+   installed={ageOwner:{currentRecipient:async()=>({recipientId:"r:legacy",bindingEpoch:"e:1"})}};
+   try{await assert.rejects(client.currentRecipient(),{code:"T3_D7_HYBRID_OWNER_NOT_READY"});
+     assert.deepEqual(await request("age.currentRecipient",{}),{recipientId:"r:legacy",bindingEpoch:"e:1"});}finally{installed=host;}
+   d7=makeD7();assert.equal(d7.canSeal,true);
+ });
+ await t.test("prepare and revalidate carry all exact plan fields and reject unissued or modified plan",async()=>{
+   const q=await makeSeal();assert.equal(q.protectionPlan.sourceExportRef,"export:1");assert.equal(q.protectionPlan.recipients[1].keyVersion,"key:1");
+   assert.equal(Object.hasOwn(q.protectionPlan,"privateKey"),false);
+   const fresh=await client.revalidateSeal({plan:q.protectionPlan,approvalDigest:q.approvalDigest});
+   assert.deepEqual(fresh,q.protectionPlan);
+   const bad={...q.protectionPlan,planRef:"plan:unissued"};
+   await assert.rejects(client.revalidateSeal({plan:bad,approvalDigest:await approvalDigest({operation:"SEAL",plan:bad})}),{code:"T3_D7_PROTECTION_PLAN_NOT_PREPARED"});
+   const changed={...q.protectionPlan,sourceRevisionRef:"revision:changed"};
+   await assert.rejects(client.revalidateSeal({plan:changed,approvalDigest:await approvalDigest({operation:"SEAL",plan:changed})}),{code:"T3_D7_PROTECTION_PLAN_NOT_PREPARED"});
+ });
+ await t.test("D7 with original signed D1 and independent native review seals exact plan over Control",async()=>{
+   const n=sealCalls;sealed=await d7.seal({workspace_id:"ws:personal",archiveBytes:archive});
+   assert.equal(sealed.profile,H);assert.equal(sealed.archiveSha256,archiveSha256);assert.equal(sealed.ciphertextSha256,cipherSha256);
+   assert.deepEqual(sealed.ciphertext,cipher);assert.equal(sealed.savedToDevice,false);assert.equal(sealCalls,n+1);assert.ok(sender.proofCount>0);
+ });
+ await t.test("seal requires typed native approval, original plan and no arbitrary request fields",async()=>{
+   const q=await makeSeal(),n=sealCalls;
+   for(const mode of ["BOOLEAN","WRONG_DIGEST","DENIED"]){reviewMode=mode;try{await assert.rejects(client.seal(q),{code:"T3_D7_NATIVE_OUTCOME_UNKNOWN"});}finally{reviewMode="CONFIRMED";}}
+   await assert.rejects(client.seal({...q,approvalDigest:"0".repeat(64)}),{code:"T3_D7_NATIVE_OUTCOME_UNKNOWN"});
+   await assert.rejects(client.seal({...q,privateKey:"SYNTHETIC"}),{code:"T3_D7_NATIVE_OUTCOME_UNKNOWN"});
+   await assert.rejects(client.seal({...q,archiveBytes:Uint8Array.of(80,75,3,4,9,9,9,9)}),{code:"T3_D7_NATIVE_OUTCOME_UNKNOWN"});
+   assert.equal(sealCalls,n);
+ });
+ await t.test("native review cannot change plan before seal; no replay after dispatch",async()=>{
+   const q=await makeSeal(),n=sealCalls;
+   reviewHook=()=>{planMutation=p=>({...p,policyEpoch:"policy:changed"});};
+   try{await assert.rejects(client.seal(q),{code:"T3_D7_NATIVE_OUTCOME_UNKNOWN"});}finally{reviewHook=null;planMutation=null;}
+   assert.equal(sealCalls,n);const ok=await client.seal(q);assert.equal(ok.profile,H);
+   assert.equal(Object.hasOwn(ok,"privateKey"),false);assert.equal(Object.hasOwn(ok,"archiveBytes"),false);
+   await assert.rejects(client.seal(q),{code:"T3_D7_NATIVE_OUTCOME_UNKNOWN"});assert.equal(sealCalls,n+1);
+ });
+ await t.test("malformed native receipt is unknown after dispatch, never returned or retried",async()=>{
+   const q=await makeSeal(),n=sealCalls;receiptMutation=r=>({...r,ciphertextSha256:"0".repeat(64)});
+   try{await assert.rejects(client.seal(q),{code:"T3_D7_NATIVE_OUTCOME_UNKNOWN"});}finally{receiptMutation=null;}
+   await assert.rejects(client.seal(q),{code:"T3_D7_NATIVE_OUTCOME_UNKNOWN"});assert.equal(sealCalls,n+1);
+ });
+ await t.test("preview preserves full binding, verified state and digest; rejects wrong input before owner",async()=>{
+   const n=previewCalls;
+   await assert.rejects(client.previewInOriginalKernel({...previewQ(),ciphertextSha256:"0".repeat(64)}),{code:"T3_D7_HYBRID_PREVIEW_BINDING_INVALID"});
+   await assert.rejects(client.previewInOriginalKernel({...previewQ(),protectionBinding:{...current,keyVersion:"key:other"}}),{code:"T3_D7_ORIGINAL_NATIVE_RECIPIENT_CHANGED"});
+   assert.equal(previewCalls,n);
+   const p=await d7.previewInOriginalKernel({ciphertext:sealed.ciphertext});assert.equal(p.profile,H);assert.equal(p.ciphertextSha256,cipherSha256);
+   assert.equal(Object.hasOwn(p,"archiveBytes"),false);assert.equal(Object.hasOwn(p.handle,"privateKey"),false);
+   await assert.rejects(client.previewInOriginalKernel(previewQ()),{code:"T3_D7_NATIVE_PREVIEW_BINDING_INVALID"});assert.equal(previewCalls,n+1);
+   const before=commitCalls,r=await d7.commitInOriginalKernel(commitQ(p.handle));
+   assert.equal(r.package_digest,pd);assert.equal(Object.hasOwn(r,"privateKey"),false);assert.equal(commitCalls,before+1);
+ });
+ await t.test("one Control dispatch for concurrent exact requests, native receipt only",async()=>{
+   const p=await client.previewInOriginalKernel(previewQ()),q=await nativeCommitQ(p.handle),n=commitCalls;
+   let release,entered;const wait=new Promise(r=>release=r),started=new Promise(r=>entered=r);
+   reviewHook=async()=>{entered();await wait;};
+   const a=client.commitInOriginalKernel(q);await started;
+   try{await assert.rejects(client.commitInOriginalKernel(q),{code:"T3_D7_NATIVE_OUTCOME_UNKNOWN"});}
+   finally{reviewHook=null;release();}
+   const result=await a;assert.equal(result.receipt.package_digest,pd);assert.equal(commitCalls,n+1);
+   await assert.rejects(client.commitInOriginalKernel(q),{code:"T3_D7_NATIVE_OUTCOME_UNKNOWN"});
+ });
+ await t.test("lost acknowledgement never repeats write; fresh D7 readback retains exact original binding",async()=>{
+   d7=makeD7();const p=await d7.previewInOriginalKernel({ciphertext:sealed.ciphertext}),n=commitCalls;
+   lostAck=true;try{await assert.rejects(d7.commitInOriginalKernel(commitQ(p.handle)),{code:"T3_D7_NATIVE_OUTCOME_UNKNOWN"});}finally{lostAck=false;}
+   assert.equal(commitCalls,n+1);
+   await assert.rejects(d7.commitInOriginalKernel(commitQ(p.handle)));assert.equal(commitCalls,n+1);
+   const fresh=makeD7(),r=await fresh.readbackInOriginalKernel(readQ(p.handle));assert.equal(r.status,"OWNER_READBACK_CONFIRMED");
+   assert.equal(r.ciphertextSha256,cipherSha256);assert.equal(r.receipt.package_digest,pd);
+   assert.equal((await fresh.readbackInOriginalKernel({...readQ(p.handle),ciphertextSha256:"0".repeat(64)})).status,"OUTCOME_UNKNOWN");
+   assert.equal(commitCalls,n+1);
+ });
+ await t.test("cancel is separately reviewed and cannot subsequently commit",async()=>{
+   d7=makeD7();const p=await d7.previewInOriginalKernel({ciphertext:sealed.ciphertext}),n=commitCalls;
+   const q=await nativeCommitQ(p.handle);
+   await assert.rejects(client.commitInOriginalKernel({...q,approvalDigest:"0".repeat(64)}),{code:"T3_D7_NATIVE_OUTCOME_UNKNOWN"});
+   reviewMode="DENIED";try{await assert.rejects(client.commitInOriginalKernel(q),{code:"T3_D7_NATIVE_OUTCOME_UNKNOWN"});}finally{reviewMode="CONFIRMED";}
+   assert.equal(commitCalls,n);
+   // Separate explicit cancellation, not an automatic retry of a write.
+   assert.equal(await d7.cancelInOriginalKernel({preview_token:p.handle.preview_token}),true);
+   assert.equal(cancelCalls,1);await assert.rejects(d7.commitInOriginalKernel(commitQ(p.handle)));assert.equal(commitCalls,n);
+ });
+ await t.test("signed D1 revocation during client consent never reaches native seal",async()=>{
+   const n=sealCalls;uiConfirm=q=>{sender.revoke();return ack(q);};
+   try{await assert.rejects(d7.seal({workspace_id:"ws:personal",archiveBytes:archive}));}finally{uiConfirm=ack;}
+   assert.equal(sealCalls,n);
+ });
+ await t.test("Control epoch change after native review prevents dispatch",async()=>{
+   const p=await client.previewInOriginalKernel(previewQ()),q=await nativeCommitQ(p.handle),n=commitCalls;
+   reviewHook=()=>f.invalidate();try{await assert.rejects(client.commitInOriginalKernel(q),{code:"T3_D7_NATIVE_OUTCOME_UNKNOWN"});}finally{reviewHook=null;}
+   assert.equal(commitCalls,n);
+ });
+ console.log(JSON.stringify({scope:"ORIGINAL_CONTROL_PUBLIC_D7_SIGNED_D1_SYNTHETIC_NATIVE",sealCalls,previewCalls,commitCalls,cancelCalls,readbacks,reviewCalls,senderProofs:sender.proofCount,actualAge:"NOT_RUN",privateOwner:"NOT_RUN",actualKernelStore:"NOT_RUN",humanReview:"SIMULATED"}));
 });
