@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "f79a2af6f2f2e4b0b3c3178aea83a54ee2b8c432",
+  "domain_sha": "1ab1f6d44039a1d46a3263d6c314504f7a530d86",
+  "projection_sha": "d8cbdf89793721d43f2773c49648b58c637a9f38",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q87_BORROWER_ONLY_CONSTRUCTION",
+  "reason": "Construct fixed fee witnesses supported only by genuine robust borrower deficits; verify exact prior aggregates; aggregate evidence only"
+}
