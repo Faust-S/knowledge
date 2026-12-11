@@ -1,0 +1,12 @@
+{
+  "workflow": "d04-bazmed-t3-044-recovery",
+  "prepared": "f51e73f770dd902578cd35f7769a94e84c20b7e8",
+  "site": "d47f610b3a689ebaf14fdef85a10318f4aafdc34",
+  "siteTree": "4f9b458a42196ddf702e1702c448985bb1ceb751",
+  "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "assistant": "c638c055dd45f0ac48020a21eeda657381e88853",
+  "profile": "d04-firefox-t3-044-exchange-recovery",
+  "platformArtifact": 16537559858,
+  "platformArchive": "9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb",
+  "reason": "Additional witness-only qualification following integrated PASS 48841221794; verify exact saved care scope, object and revision across persistent sender recovery using existing UI. No production, platform, dependency, permission, diagnostics or deployment change."
+}
