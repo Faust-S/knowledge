@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "228fd961e97be9ff2fe1b58d214349a0a91f5caf",
+  "profile": "internal-diag32-network-cost-settlement",
+  "revisions": {
+    "subject": "a3d5b4edc85b2fef71a4de88f27f1e7fcf662d94",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  },
+  "reason": "Qualify classified dated administrative cash costs, nonduplicated economic burdens and reoptimized compensation and reserve bounds in the fixed model tree, retaining all predecessor checks."
+}
