@@ -1,0 +1,7 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "30937a9eed614ca64bdcd3cc3851d500111b6bdf",
+  "domain_sha": "131f2425c5e395dcb5dd7a8e641122cb5bb60cc1",
+  "profile": "Q91_PRIOR_CERTIFICATES",
+  "reason": "Verify prior native evidence identity and strict policy implication without reoptimization; aggregate evidence only"
+}
