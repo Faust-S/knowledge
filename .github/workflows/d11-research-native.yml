@@ -1,4 +1,4 @@
-name: D11 Q92 two-cycle original five-owner reproduction
+name: D11 Q93 paid substitute access and robust reproduction
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -37,7 +37,7 @@ jobs:
           chain=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(chain)==2 and chain[0]==sha
           parent=chain[1]
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='1ab1f6d44039a1d46a3263d6c314504f7a530d86',projection_sha='d9c761591c327229f9087ef33fecfb7daf5c340f',akis_sha='2da527e6508582c7f3f5b21316a73e111505f865',profile='Q92_REPRODUCTION_CONTEXTS',reason='Evaluate robust closed-cycle continuation and retained capital using original Q87 contract rules; aggregate evidence only')
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='1ab1f6d44039a1d46a3263d6c314504f7a530d86',projection_sha='c1c15e7d2f7bc97bc1421baf7ad491b5cf562ba1',akis_sha='2da527e6508582c7f3f5b21316a73e111505f865',profile='Q93_CAPABILITY_CONTEXTS',reason='Evaluate paid dated transport access with original causal physics and strict Q87 contracts; aggregate evidence only')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           assert event['before']==parent and event['after']==sha
@@ -54,8 +54,8 @@ jobs:
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
           got=$(gh api "repos/Faust-S/advice-logistics/commits/1ab1f6d44039a1d46a3263d6c314504f7a530d86" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
           test "$got" = "1ab1f6d44039a1d46a3263d6c314504f7a530d86"
-          got=$(gh api "repos/Faust-S/advice-logistics/commits/d9c761591c327229f9087ef33fecfb7daf5c340f" --jq '.sha' 2>/dev/null) || { echo PROJECTION_READ=UNAVAILABLE; exit 1; }
-          test "$got" = "d9c761591c327229f9087ef33fecfb7daf5c340f"
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/c1c15e7d2f7bc97bc1421baf7ad491b5cf562ba1" --jq '.sha' 2>/dev/null) || { echo PROJECTION_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "c1c15e7d2f7bc97bc1421baf7ad491b5cf562ba1"
           got=$(gh api "repos/Faust-S/iwxa/commits/2da527e6508582c7f3f5b21316a73e111505f865" --jq '.sha' 2>/dev/null) || { echo AKIS_READ=UNAVAILABLE; exit 1; }
           test "$got" = "2da527e6508582c7f3f5b21316a73e111505f865"
           echo PRIVATE_READ=PASS
@@ -69,7 +69,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: d9c761591c327229f9087ef33fecfb7daf5c340f
+          ref: c1c15e7d2f7bc97bc1421baf7ad491b5cf562ba1
           token: ${{ secrets.DOMEN }}
           path: private-projection
           persist-credentials: false
@@ -116,7 +116,8 @@ jobs:
             research/agentic-logistics/l2/q90_joint_contexts.py
             research/agentic-logistics/l2/q91_policy_search.py
             research/agentic-logistics/l2/q92_reproduction.py
-            research/agentic-logistics/l2/q92_reproduction_contexts.py
+            research/agentic-logistics/l2/q93_transport_capability.py
+            research/agentic-logistics/l2/q93_capability_contexts.py
           sparse-checkout-cone-mode: false
       - uses: actions/checkout@v4
         with:
@@ -181,7 +182,7 @@ jobs:
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q87_economic_envelope.py)" = "71384b9450fcdc686d8b13e6fa4cb5335240f5eb"
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_q87_solver.py)" = "5864a21fd2a8392ade0c08f22347104a5c9bae81"
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q86_NATIVE_QUALIFICATION.json)" = "070ec0141efb941e4bcc61275f70d3a829e3c35f"
-          test "$(git -C private-projection rev-parse HEAD)" = "d9c761591c327229f9087ef33fecfb7daf5c340f"
+          test "$(git -C private-projection rev-parse HEAD)" = "c1c15e7d2f7bc97bc1421baf7ad491b5cf562ba1"
           for pair in q87_event_projection.py:f3eb3600516b3bd975bc8ed1340fce6bcc3a9734 test_q87_event_projection.py:e3bfa142895ac8c7b26bda85b6b1e6036a2dfc5a q87_prefunded_contract.py:90bd967f86757ca7616ec49bd48dc3e2bbc46d45 test_q87_prefunded_contract.py:568d948a1e64185d86232bd63b9dbf4f59f2719c q87_route_settlement.py:19e707c2d34996092fd63a8fd1d176ccffda4498 test_q87_route_settlement.py:30ebe718f9bfb8d7ffe702bd91c68223a3d23aa2 q87_route_cuts.py:26d14c612bef4f11fc9e1a61be15c8598bd8aa26 test_q87_route_cuts.py:0552fcd66fd0d7915285f6fd9b314292183cc7a0 q87_network_contract.py:a36998c1d6e4355e42901fa3f408a9e39a0fe1fc test_q87_network_contract.py:4852bc734f9663bf2866650799bcd37b8f8ae958 q87_constructive_cash.py:b6561717303386917f8bda45b430f678b2d6c283 test_q87_constructive_cash.py:7c400fcbf8f797bf9d6e6162f4d514df36423947 q87_fee_units.py:d740766c7f9da3a60c5bc7601c7f77d0f4157e8e q87_dated_contract.py:871bb427841d265d016a81ad7b566925b0cd4e01 test_q87_dated_contract.py:bf15ed8b30b7695676292825c71dba491091efd6 q87_bridge_capital.py:e359ae6eb70ca541410071518ac205a534768bda test_q87_bridge_capital.py:bf108d0a4dbe7fa448fab9ca82561fb2e8d942f4 q87_paid_finance.py:d34c6ce217c71f319902157c7c6c9188764e4939 test_q87_paid_finance.py:45f9deb5500dbacb6d4c23e89d115a610a631861 q87_lender_finance.py:78c8c9e525dd586a121e35de56c50dbc35f74fa1 test_q87_lender_finance.py:1b97bdb570b61209ac602690fefd613403f7fafc q87_package_finance.py:2527d71a4dfb691bd5c901df5b39540e4e5d5569 test_q87_package_finance.py:3e45269980f742276b43d3b0bc9bba02f2a4c0d3 q87_finance_compare.py:4123b38632b6a01b733768a670479b6955608372 q87_borrower_only_finance.py:9ca607fbbc612c957c3d0f91a6b4444d54ddd246 test_q87_borrower_only_finance.py:772b2d275edd669d3757ccc762d3e32ac70f93e9 q87_supplier_cash.py:f4a6dd1ebfa7ecb3cc998cb08c7ed010ff98521f test_q87_supplier_cash.py:bcd86ff8bcbefdd8239a952f1e944e68b8b318ac q87_supplier_reward.py:373d09cf5489820e4b27a3f33df9f2cc917d414c test_q87_supplier_reward.py:0ed11c70b1a65ebe0c322692352662556b05792c q87_supplier_reward_joint.py:ce821039c1c588588a356c3610de48ef6bb5d604 test_q87_supplier_reward_joint.py:1fd22b039b09f0b4cf963df74cfe91ff9bb9a4d3 q87_case.py:e14d31336cf1023af2e1bf23149c4541a1304c74 test_q87_case.py:3301beabac9258e92c2383d75cc618a17cb389cd; do
             name="${pair%:*}"; hash="${pair#*:}"
             relative="research/agentic-logistics/l2/$name"
@@ -218,7 +219,7 @@ jobs:
           fi
           test "$(sha256sum "$root/q86-result.json" | cut -d' ' -f1)" = "face8a58ec5a538ceb73d4a4a08b8f8c62d871c4647f4129db3fedf41649dc68"
           echo Q86_REPRODUCTION=PASS
-      - name: Restore exact Q87 result and project both formulations
+      - name: Restore exact Q87 result for the paired capacity study
         working-directory: private-domain/research/agentic-logistics/l2
         shell: bash
         run: |
@@ -231,43 +232,23 @@ jobs:
           fi
           test "$(sha256sum "$root/q87-result.json" | cut -d' ' -f1)" = "11fe5d1435437032130334772e8a0b35bd7c9e3a8896b6e81e602e2e1dfff6b6"
           echo Q87_EXACT_ARCHIVE=PASS
-          for n in 1 2; do
-            if ! python q87_event_projection.py "$root/q78-result.json" "$root/q81-result.json" ../originals/Q85_NATIVE_QUALIFICATION.json "$root/q86-result.json" "$root/q87-result.json" "$root/projection-$n.json" > "$root/projection-$n-summary.json" 2> "$root/projection.log"; then
-              echo MODEL_EVENT_PROJECTION=FAIL
-              exit 1
-            fi
-          done
-          cmp "$root/projection-1.json" "$root/projection-2.json"
-          cmp "$root/projection-1-summary.json" "$root/projection-2-summary.json"
-          python - "$root/projection-1-summary.json" <<'PY'
-          import json,sys
-          from pathlib import Path
-          d=json.loads(Path(sys.argv[1]).read_text())
-          assert set(d)=={'status','branches','events','components','nonIntegralKopeckComponents','targets','sourceSHA256','projectionSHA256','cashReplay'}
-          assert d['status']=='MODEL_WITNESS_PROJECTION_PASS' and d['branches']==256 and d['targets']==1396 and d['cashReplay']=='NOT_ADMITTED'
-          assert all(type(d[k]) is int and d[k]>=0 for k in ('events','components','nonIntegralKopeckComponents'))
-          assert d['sourceSHA256']=='11fe5d1435437032130334772e8a0b35bd7c9e3a8896b6e81e602e2e1dfff6b6'
-          print('PROJECTION_COUNTS='+':'.join(str(d[k]) for k in ('branches','events','components','nonIntegralKopeckComponents','targets')))
-          print('MODEL_EVENT_PROJECTION=PASS')
-          print('PROJECTION_REPEAT=PASS')
-          PY
-      - name: Evaluate Q92 robust two-cycle continuation
+      - name: Evaluate Q93 paid transport access and reproduction
         working-directory: private-domain/research/agentic-logistics/l2
         shell: bash
         run: |
           set -euo pipefail
           umask 077
           root="$RUNNER_TEMP/q82-recovered"
-          for pair in q91_policy_search.py:d0ab9df6ae7241d44824d379331413ef33bbbdfb q92_reproduction.py:7709aba49ca9853590a4cec1001af2124c50469a q92_reproduction_contexts.py:33ee171b1068e0a9744185b264d547c242834a1c; do
+          for pair in q91_policy_search.py:d0ab9df6ae7241d44824d379331413ef33bbbdfb q92_reproduction.py:bb4b6e5abb1ad3ea80dd7f4d41e2d58123438c91 q93_transport_capability.py:47cca3f867f631c15e01eaba6f43a40c43c36b11 q93_capability_contexts.py:f34a02ccfb0d46e01ae0ba22d93402da8d6a70c9; do
             name="${pair%:*}"; hash="${pair#*:}"
             rel="research/agentic-logistics/l2/$name"
             test "$(git -C "$GITHUB_WORKSPACE/private-projection" rev-parse HEAD:$rel)" = "$hash"
             test "$(git hash-object "$GITHUB_WORKSPACE/private-projection/$rel")" = "$hash"
             cp "$GITHUB_WORKSPACE/private-projection/$rel" "$name"
           done
-          if ! python q92_reproduction_contexts.py "$root/projection-1.json" "$root/projection-1-summary.json" "$GITHUB_WORKSPACE/private-akis/theory/synthesis/build_concordance.py" > "$root/q92.json" 2> "$root/q92.log"; then
-            echo Q92_CONTEXTS=FAIL
-            python - "$root/q92.log" <<'PY'
+          if ! python q93_capability_contexts.py "$root/q78-result.json" "$root/q81-result.json" ../originals/Q85_NATIVE_QUALIFICATION.json "$root/q86-result.json" "$root/q87-result.json" "$GITHUB_WORKSPACE/private-akis/theory/synthesis/build_concordance.py" > "$root/q93.json" 2> "$root/q93.log"; then
+            echo Q93_CONTEXTS=FAIL
+            python - "$root/q93.log" <<'PY'
           import re,sys
           from pathlib import Path
           s=Path(sys.argv[1]).read_text(errors='replace')
@@ -277,48 +258,56 @@ jobs:
           PY
             exit 1
           fi
-          python - "$root/q92.json" <<'PY'
+          python - "$root/q93.json" <<'PY'
           import json,sys,hashlib
           from pathlib import Path
           raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw)
-          assert set(d)=={'scope','sourceQ87Sha256','contextCount','branchesPerCycle','horizonCycles','lenderTermsKopeck','supplierTerms','modes','certificates','diagnostics','oracleStatuses','comparisons','referencePolicy','menuPolicy','resetPolicy','authority','empiricalValidation'}
-          assert d['scope']=='Q92_FINITE_MENU_TWO_CYCLE_REPRODUCTION'
+          assert set(d)=={'scope','sourceQ87Sha256','contextCount','branchesPerCycle','horizonCycles','offerPriceKopeck','leadCycles','lifeCycles','lenderTermsKopeck','supplierTerms','timeLimitSeconds','results','comparisons','diagnostics','oracleStatuses','referencePolicy','menuPolicy','capacityPolicy','authority','empiricalValidation'}
+          assert d['scope']=='Q93_PAID_SUBSTITUTE_ACCESS_TWO_CYCLE_CONTINUATION'
           assert d['sourceQ87Sha256']=='11fe5d1435437032130334772e8a0b35bd7c9e3a8896b6e81e602e2e1dfff6b6'
           assert (d['contextCount'],d['branchesPerCycle'],d['horizonCycles'])==(4,8,2)
+          assert (d['offerPriceKopeck'],d['leadCycles'],d['lifeCycles'],d['timeLimitSeconds'])==(1000,1,1,60)
           assert d['lenderTermsKopeck']==[45000,10000,1000,500]
           assert d['supplierTerms']==[6000,10000,100,'both']
           assert d['referencePolicy']=='FIXED_ARCHIVED_INCREMENTS_NOT_REOPTIMIZED'
-          assert d['menuPolicy']=='ARCHIVED_PHYSICAL_WITNESSES_ONE_ORIGINAL_CONTRACT_RULE_PER_STATE'
-          assert d['resetPolicy']=='FULL_HYPOTHETICAL_SETTLEMENT_PHYSICAL_CATALOGUE_REPEATED'
+          assert d['menuPolicy']=='Q92_ARCHIVED_BASELINE_AND_Q86_ACTIVE_PROFILE_OPTIMA_ONE_Q87_CONTRACT_PER_STATE'
+          assert d['capacityPolicy']=='PAID_DEDICATED_SUBSTITUTE_NO_EXTRA_ROUTE_SLOT'
           assert d['authority']=='NOT_ESTABLISHED' and d['empiricalValidation']=='NOT_RUN'
-          modes={'retain','withdraw_gain'};stages={'oneCycle','twoCycles','capitalPreserved'}
+          criteria={'twoCycles','capitalPreserved'}
           states={'VIABLE','INFEASIBLE','UNRESOLVED'}
-          assert set(d['modes'])==set(d['certificates'])==modes
-          for mode,results in d['modes'].items():
-              assert set(results)==stages
-              for stage,p in results.items():
-                  assert p.keys()<=states and sum(p.values())==4
-                  assert all(type(v) is int and v>=0 for v in p.values())
-                  assert d['certificates'][mode].get(stage+'CertifiedPaths',0)==p.get('VIABLE',0)*(8 if stage=='oneCycle' else 64)
-              allowed={s+'CertifiedPaths' for s in stages}|{s+'AdaptiveRuleCases' for s in stages-{'oneCycle'}}|{'stateCacheHits','oracleCacheHits'}
-              assert d['certificates'][mode].keys()<=allowed
-              assert all(type(v) is int and v>=0 for v in d['certificates'][mode].values())
-          assert d['modes']['retain']['oneCycle']==d['modes']['withdraw_gain']['oneCycle']
+          assert set(d['results'])=={'baseline','forced','optional'}
+          for m,n in (('baseline',4),('forced',12),('optional',4)):
+              assert set(d['results'][m])==criteria
+              for v in d['results'][m].values():
+                  assert v.keys()<=states and sum(v.values())==n
+                  assert all(type(x) is int and x>=0 for x in v.values())
+          assert d['results']['baseline']['twoCycles']=={'VIABLE':1,'INFEASIBLE':3}
+          assert d['results']['baseline']['capitalPreserved']=={'INFEASIBLE':4}
+          assert d['results']['optional']['twoCycles'].get('VIABLE',0)>=1
+          assert set(d['comparisons'])=={'forced','optional'}
+          for m,n in (('forced',24),('optional',8)):
+              v=d['comparisons'][m]
+              assert v.keys()<={c+':'+a+':'+b for c in criteria for a in states for b in states}
+              assert all(type(x) is int and x>=0 for x in v.values()) and sum(v.values())==n
           a=d['diagnostics']
-          assert a.keys()<={'contexts','menuRules','distinctTwoRuleMenus','oracleCalls','secondCycleCalls','acceptedCalls','verifiedCalendars','verifiedBranchTransitions','acceptedSecondCycleCalls','secondCycleZeroCredit'}
+          assert a.keys()<={'contexts','physicalCacheHits','activeProfiles','newPhysicalSolves','physicalUnresolved','newPhysicalOptima','unchangedAvailabilityReuse','activeQualifiedPhysical','physicalGainThirdKopeck','positivePhysicalGain','grossExpectedAbovePrice','grossExpectedAtPrice','grossExpectedBelowPrice','activeFormComparisons','archivedPhysicalPolicies','unitBlockedProfiles','oracleCalls','contractCalls','acceptedContracts','verifiedCalendars','verifiedBranchTransitions','acceptedActiveContracts','boundaryPaymentChecks','stateCacheHits','oracleCacheHits'}
           assert all(type(v) is int and v>=0 for v in a.values())
-          assert a['contexts']==4 and 4<=a['menuRules']<=8
+          assert a['contexts']==4 and a['archivedPhysicalPolicies']==8
+          assert a.get('activeProfiles',0)<=24
+          assert a.get('newPhysicalSolves',0)==a.get('newPhysicalOptima',0)+a.get('physicalUnresolved',0)
+          assert a.get('activeProfiles',0)==a.get('activeQualifiedPhysical',0)+a.get('physicalUnresolved',0)
+          assert a.get('activeQualifiedPhysical',0)==a.get('newPhysicalOptima',0)+a.get('unchangedAvailabilityReuse',0)
+          assert a.get('activeQualifiedPhysical',0)==sum(a.get(k,0) for k in ('grossExpectedAbovePrice','grossExpectedAtPrice','grossExpectedBelowPrice'))
           assert a['oracleCalls']==sum(d['oracleStatuses'].values())
-          assert a.get('verifiedCalendars',0)==32*a.get('acceptedCalls',0)
-          assert a.get('verifiedBranchTransitions',0)==8*a.get('acceptedCalls',0)
-          assert a.get('secondCycleZeroCredit',0)<=a.get('acceptedSecondCycleCalls',0)<=a.get('secondCycleCalls',0)<=a['oracleCalls']
+          allowed={'CONDITIONAL_WITNESS_AT_MINIMUM','SUPPLIER_PREFIX_SHORTFALL_FIXED_PHYSICS','UNRESOLVED_PACKAGE_SEARCH','NO_UNRESTRICTED_PACKAGE_FIXED_PHYSICS','NO_AGGREGATE_GAIN_FIXED_PHYSICS','REWARD_ABOVE_AGGREGATE_BOUND_AT_MINIMUM','UNRESOLVED_RESTRICTED_SEARCH_AT_MINIMUM','NO_RESTRICTED_WITNESS_AT_UNRESTRICTED_MINIMUM','REWARD_ABOVE_MAXIMUM_AT_MINIMUM','UNIT_BLOCKED','PHYSICAL_RULE_UNRESOLVED'}
+          assert d['oracleStatuses'].keys()<=allowed
           assert all(type(v) is int and v>=0 for v in d['oracleStatuses'].values())
-          assert d['comparisons'].keys()<={s+':'+a+':'+b for s in stages for a in states for b in states}
-          assert all(type(v) is int and v>=0 for v in d['comparisons'].values())
-          assert sum(d['comparisons'].values())==12
-          print('Q92_AGGREGATE_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('Q92_AGGREGATE='+json.dumps(d,sort_keys=True,separators=(',',':')))
-          print('Q92_CONTEXTS=PASS')
+          assert a.get('verifiedCalendars',0)==32*a.get('acceptedContracts',0)
+          assert a.get('verifiedBranchTransitions',0)==8*a.get('acceptedContracts',0)
+          assert a.get('acceptedActiveContracts',0)<=a.get('acceptedContracts',0)<=a.get('contractCalls',0)<=a['oracleCalls']
+          print('Q93_AGGREGATE_SHA256='+hashlib.sha256(raw).hexdigest())
+          print('Q93_AGGREGATE='+json.dumps(d,sort_keys=True,separators=(',',':')))
+          print('Q93_CONTEXTS=PASS')
           PY
       - name: Remove private outputs
         if: always()
