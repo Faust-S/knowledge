@@ -1,0 +1,90 @@
+name: D7 hybrid signed native synthetic qualification
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'ci/once/crypto-d7-hybrid-native/*'
+    paths:
+      - '.github/ci-requests/crypto-d7-hybrid-native.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-d7-hybrid-native
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact one-shot request
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          path='.github/ci-requests/crypto-d7-hybrid-native.json'
+          r=json.load(open(path))
+          expected=json.loads('{"workflow_id":"crypto-d7-hybrid-native","source_sha":"492ea09c7e566eac1717b1ee8b1cc29c1b0c30db","source_tree":"148e2da8485897bd49c0ef4cee9af39a8e99d3ed","release":"v1.4.0","archive_sha256":"63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd","purpose":"public original D7 and real signed D1 synthetic route with native age; local network unavailable"}')
+          expected['prepared_sha']=os.environ['BEFORE']
+          assert r==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-d7-hybrid-native/'+r['prepared_sha']
+          assert subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).split()[1:]==[r['prepared_sha']]
+          assert subprocess.check_output(['git','diff','--name-status',r['prepared_sha'],'HEAD'],text=True).strip()=='A\t'+path
+          print('EXACT_ONE_SHOT_REQUEST=PASS')
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Faust-S/knowledge
+          ref: '492ea09c7e566eac1717b1ee8b1cc29c1b0c30db'
+          path: d7-candidate
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: packages/t3-core
+      - name: Verify exact original D7 source and tests
+        working-directory: d7-candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '492ea09c7e566eac1717b1ee8b1cc29c1b0c30db'
+          test "$(git rev-parse 'HEAD^{tree}')" = '148e2da8485897bd49c0ef4cee9af39a8e99d3ed'
+          python3 - <<'PY'
+          import subprocess
+          expected={
+            'src/t3/age-protected-exchange.mjs':'fa36e7da214d5bfde66f30e8142a97facd16c2c4',
+            'src/t3/d7-protection-binding.mjs':'dafb7e7660ce843f97de801255f84603a365670c',
+            'src/t3/subject-access-binding.mjs':'df8301b203b82f775772498037cfdd02985a9d4f',
+            'tests/t3-d7-hybrid-native-interop.test.mjs':'90d2c6022444303d60dd72ac79b369be99937e0d',
+            'tests/t3-d7-protection-binding.test.mjs':'15d7dd1bfaf86684c5dfa463fb3799e844bb50f2',
+            'tests/t3-d7-protected-exchange.test.mjs':'c03978ab05d10748b60823754d35f2a2d20bfe23'}
+          for path,h in expected.items():
+              assert subprocess.check_output(['git','hash-object','packages/t3-core/'+path],text=True).strip()==h
+          print('EXACT_D7_SOURCE=PASS')
+          PY
+      - name: Download pinned official age release
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          url=https://github.com/FiloSottile/age/releases/download/v1.4.0
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --max-time 90 "$url/age-v1.4.0-linux-amd64.tar.gz" -o age-release.tar.gz
+          echo '63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd  age-release.tar.gz' | sha256sum -c -
+          mkdir -m 700 age-release
+          tar --no-same-owner --no-same-permissions -xzf age-release.tar.gz -C age-release
+          echo '6626cb0c408c915ed7a0142e07a372407b7026acc851ae9850bdfed17f5707af  age-release/age/age' | sha256sum -c -
+          echo 'bcc001aa922dd062ebc8a83385abac101737e3cab7e7efc316097c374fabb7e3  age-release/age/age-keygen' | sha256sum -c -
+      - name: Original legacy D7 and hybrid binding tests
+        working-directory: d7-candidate/packages/t3-core
+        run: |
+          node --version
+          node --test tests/t3-d7-protected-exchange.test.mjs tests/t3-d7-protection-binding.test.mjs tests/t3-corporate-business-exchange.test.mjs
+      - name: Real age with original signed authority and synthetic Kernel boundary
+        working-directory: d7-candidate/packages/t3-core
+        run: |
+          export IWXA_D7_NATIVE_TEST=1
+          export IWXA_D7_AGE="$RUNNER_TEMP/age-release/age/age"
+          export IWXA_D7_KEYGEN="$RUNNER_TEMP/age-release/age/age-keygen"
+          node --test tests/t3-d7-hybrid-native-interop.test.mjs
