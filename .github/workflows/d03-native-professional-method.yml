@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: 15a4fe31d9595ef0a25ed245d1d5e330e98186da
-      SUBJECT_TREE: 8666436667965debb988923ed6fb04e2d5b663dc
+      SUBJECT_PIN: ce3c93d656378d1d413bc9bc195c71dfda66e72f
+      SUBJECT_TREE: 134a1489ed1ceb049b22bf6b296599d18e7fbdfe
       RESEARCH_PIN: 2ad3d7417e732d01c4118f0c301a2f0130731456
       RESEARCH_TREE: 72d23e1f08876ef17afb36f51e1f3e395e04c4eb
     steps:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-network-liquidity --revision subject=15a4fe31d9595ef0a25ed245d1d5e330e98186da --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify original joint network settlement, independent due-date stress and finite timing sensitivity, retaining all predecessor checks.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-network-liquidity --revision subject=ce3c93d656378d1d413bc9bc195c71dfda66e72f --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Requalify original joint network timing after preserving the optional native capacity snapshot, retaining all predecessor checks.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 15a4fe31d9595ef0a25ed245d1d5e330e98186da
+          ref: ce3c93d656378d1d413bc9bc195c71dfda66e72f
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
