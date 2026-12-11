@@ -1,0 +1,12 @@
+{
+  "workflow": "d04-bazmed-t3-044-recovery",
+  "prepared": "ca418e523a748a714b1ef58486bc03ff1cbe9b61",
+  "site": "61a8dbca7d4f2d3cf0b7f7f5240037b92f1b8718",
+  "siteTree": "fd4b9633ddf205fbd609bcdee1f897f473b614ff",
+  "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "assistant": "c638c055dd45f0ac48020a21eeda657381e88853",
+  "profile": "d04-firefox-t3-044-exchange-recovery",
+  "platformArtifact": 16537559858,
+  "platformArchive": "9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb",
+  "reason": "Requalify the exact corrected restoration-routing test revision with the existing product qualification workflow; no change of code, permissions, diagnostics, or deployment."
+}
