@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: db8605f6f82c1dba5c8301828aff229b8fd943ea
-      SUBJECT_TREE: 7659847deba93944623265c20b950fc59c43a92b
+      SUBJECT_PIN: b3f500f19c88a324b10dd96d23623822ea9207a6
+      SUBJECT_TREE: 60b3da140206d9a30b7e0edc9452e63b940029a6
       RESEARCH_PIN: 2ad3d7417e732d01c4118f0c301a2f0130731456
       RESEARCH_TREE: 72d23e1f08876ef17afb36f51e1f3e395e04c4eb
     steps:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-original-adaptive --revision subject=db8605f6f82c1dba5c8301828aff229b8fd943ea --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify original AKIS package comparisons and independent owner feedback dynamics, retaining all predecessor checks.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-document-contract --revision subject=b3f500f19c88a324b10dd96d23623822ea9207a6 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify bounded original scenario reconstruction from declared document rows and original event trace lineage, retaining all predecessor checks.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: db8605f6f82c1dba5c8301828aff229b8fd943ea
+          ref: b3f500f19c88a324b10dd96d23623822ea9207a6
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
