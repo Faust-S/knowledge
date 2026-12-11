@@ -78,14 +78,22 @@ jobs:
           for p in src/modules/exchange/features/packages/ExportView.tsx src/modules/exchange/routes/ExchangeHomeRoute.tsx; do git show "88642c3750ed1dd5f1977635d4378bb7c7a84d98:packages/t3-core/$p" > "$p"; done
           rm src/modules/exchange/exchange-entry-policy.ts
           status=0
-          npx --no-install vitest run --config vitest.t3-product.config.mjs "$testfile" --reporter=json --outputFile="$RUNNER_TEMP/baseline-043.json" || status=$?
+          # The configured JSON reporter owns this path; CLI outputFile was
+          # ignored in 48807527141. Remove stale evidence before the run.
+          rm -f artifacts/t3-product-test-report.json
+          npx --no-install vitest run --config vitest.t3-product.config.mjs "$testfile" || status=$?
           test "$status" != 0
+          test -s artifacts/t3-product-test-report.json
+          cp artifacts/t3-product-test-report.json "$RUNNER_TEMP/baseline-043.json"
+          rm artifacts/t3-product-test-report.json
           python3 - <<'PY'
           import json,os
           from pathlib import Path
           r=json.loads((Path(os.environ['RUNNER_TEMP'])/'baseline-043.json').read_text())
           rows=[x for t in r['testResults'] for x in t['assertionResults']]
           expected=['does not preselect either independent area and enables preview only after explicit selection','opens import for the exact single query parameter','blocks explicit import if no import operation is available']
+          assert len(rows)==5, [(x['title'],x['status']) for x in rows]
+          print('T3_043_EXCHANGE_BASELINE_CASES='+json.dumps([(x['title'],x['status']) for x in rows],ensure_ascii=False))
           assert sorted(x['title'] for x in rows if x['status']=='failed')==sorted(expected), [(x['title'],x['status']) for x in rows]
           assert sum(x['status']=='passed' for x in rows)==2
           print('T3_043_EXCHANGE_BASELINE=FAIL_REPRODUCED_3_OF_5')
@@ -97,6 +105,15 @@ jobs:
           npm run typecheck
           npm run test:product:core
           npm run test:product:workspace
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('artifacts/t3-product-test-report.json').read_text())
+          a=[x for t in r['testResults'] if t['name'].endswith('exchange-entry-scope.dom.test.tsx') for x in t['assertionResults']]
+          assert len(a)==5 and all(x['status']=='passed' for x in a),[(x['title'],x['status']) for x in a]
+          print('T3_044_EXCHANGE_NEW_CASES=5/5_PASS')
+          print('T3_044_WORKSPACE_COUNTS='+json.dumps({k:r.get(k) for k in ('numTotalTests','numPassedTests','numFailedTests','numPendingTests')}))
+          PY
           node --test --test-reporter=tap tests/t3-domain-offline.test.mjs tests/t3-domain-storage-permission.test.mjs
           npm audit --audit-level=high
           env -u PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD npx playwright install --with-deps firefox chromium
