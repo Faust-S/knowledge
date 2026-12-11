@@ -1,0 +1,7 @@
+{
+  "workflow_id": "crypto-d7-signed-native-host",
+  "source_sha": "13e9437a46916753caef725581f54ca956cf7269",
+  "source_tree": "42fd3973170a4c66bcd4fce9d1d7ee69efd0bb56",
+  "purpose": "original signed Kernel final-hop Human Review and public D7 Control source qualification; local GitHub DNS unavailable",
+  "prepared_sha": "9fa0cc573da3756248c9191492019ee41db0157f"
+}
