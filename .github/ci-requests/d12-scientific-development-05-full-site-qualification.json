@@ -1,0 +1,7 @@
+{
+  "workflow": "d12-scientific-development-05-full-site-qualification",
+  "prepared_sha": "667edc2318e3236234e93805448b7f269d5225a1",
+  "site_sha": "dcb7ff0abc0845d71da4b6a50743e54e4bed533b",
+  "profile": "full-build-static-check",
+  "reason": "Targeted article qualification passed; verify complete release suite and catalogue regression for unchanged public sources."
+}
