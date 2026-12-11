@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "985ca088fdc09f7dfd30bdf0da31b2746ff35d35",
+  "profile": "internal-diag32-separated-native-channels",
+  "revisions": {
+    "subject": "1c2c83905c26bda1b46984e89e062df2fe2ba3fb",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  },
+  "reason": "Requalify after separating the alternatives console and structured report, with all predecessor checks retained."
+}
