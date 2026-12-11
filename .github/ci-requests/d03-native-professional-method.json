@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "fb5fd95ebca5676270550d18ca7609ae73c2d369",
+  "profile": "internal-diag32-queue-economics",
+  "revisions": {
+    "subject": "be638e8200bb151b6167141206ff6bdbd0b85e46",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  },
+  "reason": "Qualify incremental cost, material issue and cash sensitivity using the current qualified P5 report, retaining all predecessor checks."
+}
