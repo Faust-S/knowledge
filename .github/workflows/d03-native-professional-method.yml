@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: 483248a3acc130d7aadef0ceb87850fbdd833066
-      SUBJECT_TREE: d4332fa3a5b2fc697d8bb7adf2862a664c290d45
+      SUBJECT_PIN: 4e5978e071d8c744ff9c5706ce025889f72d7122
+      SUBJECT_TREE: 171efa25e16e69694096c4a5318d2083ff337bde
       RESEARCH_PIN: 2ad3d7417e732d01c4118f0c301a2f0130731456
       RESEARCH_TREE: 72d23e1f08876ef17afb36f51e1f3e395e04c4eb
     steps:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-network-external-creditor --revision subject=483248a3acc130d7aadef0ceb87850fbdd833066 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify expanded economic perimeter, separate hypothetical external creditor cash paths and fixed compensation reserve sensitivity using original economic kernel, retaining all predecessor checks.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-network-four-owner-joint --revision subject=4e5978e071d8c744ff9c5706ce025889f72d7122 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify bounded joint compensation optimization at separate fixed and hypothetical creditor openings with original economic kernel boundary witnesses, retaining all predecessor checks.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 483248a3acc130d7aadef0ceb87850fbdd833066
+          ref: 4e5978e071d8c744ff9c5706ce025889f72d7122
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
