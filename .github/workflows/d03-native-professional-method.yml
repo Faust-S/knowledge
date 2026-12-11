@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-inherited-portfolio-financing --revision subject=c7f308564e461491c584f7c81a8a76115a9fbfc8 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify corrected inherited portfolio fixture isolation and original dated loan composition, retaining all predecessor checks.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-portfolio-targeted-failure-localization --revision subject=c7f308564e461491c584f7c81a8a76115a9fbfc8 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Localize C8 assertion failures with fixed test-id diagnostics and compare native inherited-program fixtures. Prior full regression already ran; this is not release qualification.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -89,7 +89,7 @@ jobs:
           fi
           python -c 'import mesa; assert mesa.__version__ == "3.5.2"' >>"$RUNNER_TEMP/native-report/INSTALL.log" 2>&1 || { echo MESA_VERSION=FAIL; exit 1; }
           echo MODEL_DEPENDENCIES=PASS
-      - name: Execute private native research checks
+      - name: Execute targeted portfolio localization
         shell: bash
         env:
           IWXA_AKIS_ROOT: ${{ github.workspace }}/private-research
@@ -97,11 +97,16 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
+          export PYTHONPATH="$IWXA_AKIS_ROOT:$GITHUB_WORKSPACE/private-subject/PROGRAM/2026-11-21/OS_SERVICES"
+          cd "$GITHUB_WORKSPACE/private-subject/PROGRAM/2026-11-21/OS_SERVICES"
           rc=0
-          python private-subject/PROGRAM/2026-11-21/OS_SERVICES/verify-w5-akis-native-research.py >"$IWXA_NATIVE_REPORT_DIR/ORCHESTRATOR.log" 2>&1 || rc=$?
-          node ci-harness/tools/ci/d03-native-method-summary.mjs "$IWXA_NATIVE_REPORT_DIR/summary.json"
-          if [[ "$rc" != 0 ]]; then echo NATIVE_QUALIFICATION=FAIL; exit 1; fi
-          echo NATIVE_QUALIFICATION=PASS
+          python -m unittest -v test_w5_akis_inherited_portfolio_composition >"$IWXA_NATIVE_REPORT_DIR/C8_TARGETED.log" 2>&1 || rc=$?
+          python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/d03-c8-localize.py" "$IWXA_NATIVE_REPORT_DIR/C8_TARGETED.log"
+          cd "$IWXA_AKIS_ROOT"
+          native_rc=0
+          python -m pytest -q --disable-warnings --tb=short research/akis/qualitative_mesa/tests/test_enterprise_inherited_cash_paths_mesa.py research/akis/qualitative_mesa/tests/test_enterprise_cash_period_review_mesa.py research/akis/qualitative_mesa/tests/test_enterprise_inherited_programs_mesa.py >"$IWXA_NATIVE_REPORT_DIR/C8_NATIVE_ORACLE.log" 2>&1 || native_rc=$?
+          python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/d03-c8-localize.py" "$IWXA_NATIVE_REPORT_DIR/C8_NATIVE_ORACLE.log" --oracle
+          [[ "$rc" == 0 && "$native_rc" == 0 ]]
       - name: Seal bounded private diagnostics
         id: seal
         if: always()
