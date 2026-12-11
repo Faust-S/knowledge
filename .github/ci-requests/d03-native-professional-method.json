@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "9016538eced4052362ecd74137de48b7ddc15b5d",
+  "profile": "internal-diag32-matched-owner-financing",
+  "revisions": {
+    "subject": "3b1113253fcb582591b1d961fcbccf856b7495e3",
+    "research": "4b04ed0cc9595f15e4a97369f5dda7b88272352a"
+  },
+  "reason": "Qualify original matched owner and customer result with exact financing cost frontier while retaining predecessor and original comparison checks."
+}
