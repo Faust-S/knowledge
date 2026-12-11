@@ -1,0 +1,7 @@
+{
+  "workflow_id": "crypto-d7-k036-recovery",
+  "source_sha": "7f5bcbd2d4078cffd523e30dea46651cf806576e",
+  "source_tree": "60074b136f52681a7195aac78f6eebb70afef759",
+  "purpose": "exact accepted Kernel 0.3.6 original import receipt boundary on fixture store; local exact archive and fake-indexeddb unavailable, DNS disabled",
+  "prepared_sha": "1eb4f79c5dc3eb40d7b583da81751efd4939cc25"
+}
