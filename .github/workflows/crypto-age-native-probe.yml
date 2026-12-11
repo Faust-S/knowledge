@@ -1,0 +1,59 @@
+name: Public synthetic age 1.4.0 native probe
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'ci/once/crypto-age-native-probe/*'
+    paths:
+      - '.github/ci-requests/crypto-age-native-probe.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-age-native-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact one-shot request
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          path='.github/ci-requests/crypto-age-native-probe.json'
+          r=json.load(open(path))
+          assert r=={'workflow_id':'crypto-age-native-probe','prepared_sha':os.environ['BEFORE'],'release':'v1.4.0','asset_sha256':'63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd','purpose':'public synthetic upstream CLI probe; local DNS unavailable'}
+          assert os.environ['BRANCH']=='ci/once/crypto-age-native-probe/'+r['prepared_sha']
+          parents=subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).split()
+          assert parents[1:]==[r['prepared_sha']]
+          assert subprocess.check_output(['git','diff','--name-status',r['prepared_sha'],'HEAD'],text=True).strip()=='A\t'+path
+          print('EXACT_ONE_SHOT_REQUEST=PASS')
+          PY
+      - name: Download pinned official release and check bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          url=https://github.com/FiloSottile/age/releases/download/v1.4.0
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --max-time 90 "$url/age-v1.4.0-linux-amd64.tar.gz" -o age-release.tar.gz
+          echo '63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd  age-release.tar.gz' | sha256sum -c -
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --max-time 30 "$url/age-v1.4.0-linux-amd64.tar.gz.proof" -o age-release.proof
+          echo 'ceca6514c1e74e3e17de97e17736b0b1cfc59deab9a11bb9ac12ef4b2477f865  age-release.proof' | sha256sum -c -
+          mkdir -m 700 age-release
+          tar --no-same-owner --no-same-permissions -xzf age-release.tar.gz -C age-release
+          test -x age-release/age/age
+          test -x age-release/age/age-keygen
+          sha256sum age-release/age/age age-release/age/age-keygen
+          echo 'Release proof bytes verified by pinned digest; signature verification NOT_RUN.'
+      - name: Real age CLI synthetic checks
+        run: |
+          node --version
+          node research/age-native-probe/probe.mjs "$RUNNER_TEMP/age-release/age/age" "$RUNNER_TEMP/age-release/age/age-keygen"
