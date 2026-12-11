@@ -1,4 +1,4 @@
-name: D11 Q91 exact minimum policy - supplier reward stress
+name: D11 Q92 original cash transition and closed-cycle modules
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -6,13 +6,13 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: d11-research-native
+  group: d11-q92-modules
   cancel-in-progress: false
 jobs:
   native:
     if: github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 20
     env:
       PYTHONHASHSEED: '0'
       OPENBLAS_NUM_THREADS: '1'
@@ -37,7 +37,7 @@ jobs:
           chain=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(chain)==2 and chain[0]==sha
           parent=chain[1]
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='1ab1f6d44039a1d46a3263d6c314504f7a530d86',projection_sha='131f2425c5e395dcb5dd7a8e641122cb5bb60cc1',akis_sha='2da527e6508582c7f3f5b21316a73e111505f865',profile='Q91_REWARD_CONTEXTS',reason='Evaluate strict minimum-credit policy at higher supplier reward with certified exclusions; aggregate evidence only')
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='1ab1f6d44039a1d46a3263d6c314504f7a530d86',projection_sha='17e541fc6d43b927d43e7b707317e607ed953783',akis_sha='2da527e6508582c7f3f5b21316a73e111505f865',profile='Q92_REPRODUCTION_MODULES',reason='Qualify original five-owner state export and robust closed-cycle reproduction; aggregate evidence only')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           assert event['before']==parent and event['after']==sha
@@ -54,8 +54,8 @@ jobs:
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
           got=$(gh api "repos/Faust-S/advice-logistics/commits/1ab1f6d44039a1d46a3263d6c314504f7a530d86" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
           test "$got" = "1ab1f6d44039a1d46a3263d6c314504f7a530d86"
-          got=$(gh api "repos/Faust-S/advice-logistics/commits/131f2425c5e395dcb5dd7a8e641122cb5bb60cc1" --jq '.sha' 2>/dev/null) || { echo PROJECTION_READ=UNAVAILABLE; exit 1; }
-          test "$got" = "131f2425c5e395dcb5dd7a8e641122cb5bb60cc1"
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/17e541fc6d43b927d43e7b707317e607ed953783" --jq '.sha' 2>/dev/null) || { echo PROJECTION_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "17e541fc6d43b927d43e7b707317e607ed953783"
           got=$(gh api "repos/Faust-S/iwxa/commits/2da527e6508582c7f3f5b21316a73e111505f865" --jq '.sha' 2>/dev/null) || { echo AKIS_READ=UNAVAILABLE; exit 1; }
           test "$got" = "2da527e6508582c7f3f5b21316a73e111505f865"
           echo PRIVATE_READ=PASS
@@ -69,7 +69,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: 131f2425c5e395dcb5dd7a8e641122cb5bb60cc1
+          ref: 17e541fc6d43b927d43e7b707317e607ed953783
           token: ${{ secrets.DOMEN }}
           path: private-projection
           persist-credentials: false
@@ -115,7 +115,8 @@ jobs:
             research/agentic-logistics/l2/q90_joint_participation.py
             research/agentic-logistics/l2/q90_joint_contexts.py
             research/agentic-logistics/l2/q91_policy_search.py
-            research/agentic-logistics/l2/q91_reward_contexts.py
+            research/agentic-logistics/l2/q92_reproduction.py
+            research/agentic-logistics/l2/test_q92_reproduction.py
           sparse-checkout-cone-mode: false
       - uses: actions/checkout@v4
         with:
@@ -180,8 +181,8 @@ jobs:
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q87_economic_envelope.py)" = "71384b9450fcdc686d8b13e6fa4cb5335240f5eb"
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_q87_solver.py)" = "5864a21fd2a8392ade0c08f22347104a5c9bae81"
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q86_NATIVE_QUALIFICATION.json)" = "070ec0141efb941e4bcc61275f70d3a829e3c35f"
-          test "$(git -C private-projection rev-parse HEAD)" = "131f2425c5e395dcb5dd7a8e641122cb5bb60cc1"
-          for pair in q87_event_projection.py:f3eb3600516b3bd975bc8ed1340fce6bcc3a9734 test_q87_event_projection.py:e3bfa142895ac8c7b26bda85b6b1e6036a2dfc5a q87_prefunded_contract.py:90bd967f86757ca7616ec49bd48dc3e2bbc46d45 test_q87_prefunded_contract.py:568d948a1e64185d86232bd63b9dbf4f59f2719c q87_route_settlement.py:19e707c2d34996092fd63a8fd1d176ccffda4498 test_q87_route_settlement.py:30ebe718f9bfb8d7ffe702bd91c68223a3d23aa2 q87_route_cuts.py:26d14c612bef4f11fc9e1a61be15c8598bd8aa26 test_q87_route_cuts.py:0552fcd66fd0d7915285f6fd9b314292183cc7a0 q87_network_contract.py:a36998c1d6e4355e42901fa3f408a9e39a0fe1fc test_q87_network_contract.py:4852bc734f9663bf2866650799bcd37b8f8ae958 q87_constructive_cash.py:b849dbb17a601751a988588c995005ab794336d3 test_q87_constructive_cash.py:7c400fcbf8f797bf9d6e6162f4d514df36423947 q87_fee_units.py:d740766c7f9da3a60c5bc7601c7f77d0f4157e8e q87_dated_contract.py:871bb427841d265d016a81ad7b566925b0cd4e01 test_q87_dated_contract.py:bf15ed8b30b7695676292825c71dba491091efd6 q87_bridge_capital.py:e359ae6eb70ca541410071518ac205a534768bda test_q87_bridge_capital.py:bf108d0a4dbe7fa448fab9ca82561fb2e8d942f4 q87_paid_finance.py:d34c6ce217c71f319902157c7c6c9188764e4939 test_q87_paid_finance.py:45f9deb5500dbacb6d4c23e89d115a610a631861 q87_lender_finance.py:78c8c9e525dd586a121e35de56c50dbc35f74fa1 test_q87_lender_finance.py:1b97bdb570b61209ac602690fefd613403f7fafc q87_package_finance.py:2527d71a4dfb691bd5c901df5b39540e4e5d5569 test_q87_package_finance.py:3e45269980f742276b43d3b0bc9bba02f2a4c0d3 q87_finance_compare.py:4123b38632b6a01b733768a670479b6955608372 q87_borrower_only_finance.py:9ca607fbbc612c957c3d0f91a6b4444d54ddd246 test_q87_borrower_only_finance.py:772b2d275edd669d3757ccc762d3e32ac70f93e9 q87_supplier_cash.py:f4a6dd1ebfa7ecb3cc998cb08c7ed010ff98521f test_q87_supplier_cash.py:bcd86ff8bcbefdd8239a952f1e944e68b8b318ac q87_supplier_reward.py:373d09cf5489820e4b27a3f33df9f2cc917d414c test_q87_supplier_reward.py:0ed11c70b1a65ebe0c322692352662556b05792c q87_supplier_reward_joint.py:ce821039c1c588588a356c3610de48ef6bb5d604 test_q87_supplier_reward_joint.py:1fd22b039b09f0b4cf963df74cfe91ff9bb9a4d3 q87_case.py:9d7f8d399531eb6e87ec2d2c41dc25c8acff3650 test_q87_case.py:3301beabac9258e92c2383d75cc618a17cb389cd; do
+          test "$(git -C private-projection rev-parse HEAD)" = "17e541fc6d43b927d43e7b707317e607ed953783"
+          for pair in q87_event_projection.py:f3eb3600516b3bd975bc8ed1340fce6bcc3a9734 test_q87_event_projection.py:e3bfa142895ac8c7b26bda85b6b1e6036a2dfc5a q87_prefunded_contract.py:90bd967f86757ca7616ec49bd48dc3e2bbc46d45 test_q87_prefunded_contract.py:568d948a1e64185d86232bd63b9dbf4f59f2719c q87_route_settlement.py:19e707c2d34996092fd63a8fd1d176ccffda4498 test_q87_route_settlement.py:30ebe718f9bfb8d7ffe702bd91c68223a3d23aa2 q87_route_cuts.py:26d14c612bef4f11fc9e1a61be15c8598bd8aa26 test_q87_route_cuts.py:0552fcd66fd0d7915285f6fd9b314292183cc7a0 q87_network_contract.py:a36998c1d6e4355e42901fa3f408a9e39a0fe1fc test_q87_network_contract.py:4852bc734f9663bf2866650799bcd37b8f8ae958 q87_constructive_cash.py:b6561717303386917f8bda45b430f678b2d6c283 test_q87_constructive_cash.py:7c400fcbf8f797bf9d6e6162f4d514df36423947 q87_fee_units.py:d740766c7f9da3a60c5bc7601c7f77d0f4157e8e q87_dated_contract.py:871bb427841d265d016a81ad7b566925b0cd4e01 test_q87_dated_contract.py:bf15ed8b30b7695676292825c71dba491091efd6 q87_bridge_capital.py:e359ae6eb70ca541410071518ac205a534768bda test_q87_bridge_capital.py:bf108d0a4dbe7fa448fab9ca82561fb2e8d942f4 q87_paid_finance.py:d34c6ce217c71f319902157c7c6c9188764e4939 test_q87_paid_finance.py:45f9deb5500dbacb6d4c23e89d115a610a631861 q87_lender_finance.py:78c8c9e525dd586a121e35de56c50dbc35f74fa1 test_q87_lender_finance.py:1b97bdb570b61209ac602690fefd613403f7fafc q87_package_finance.py:2527d71a4dfb691bd5c901df5b39540e4e5d5569 test_q87_package_finance.py:3e45269980f742276b43d3b0bc9bba02f2a4c0d3 q87_finance_compare.py:4123b38632b6a01b733768a670479b6955608372 q87_borrower_only_finance.py:9ca607fbbc612c957c3d0f91a6b4444d54ddd246 test_q87_borrower_only_finance.py:772b2d275edd669d3757ccc762d3e32ac70f93e9 q87_supplier_cash.py:f4a6dd1ebfa7ecb3cc998cb08c7ed010ff98521f test_q87_supplier_cash.py:bcd86ff8bcbefdd8239a952f1e944e68b8b318ac q87_supplier_reward.py:373d09cf5489820e4b27a3f33df9f2cc917d414c test_q87_supplier_reward.py:0ed11c70b1a65ebe0c322692352662556b05792c q87_supplier_reward_joint.py:ce821039c1c588588a356c3610de48ef6bb5d604 test_q87_supplier_reward_joint.py:1fd22b039b09f0b4cf963df74cfe91ff9bb9a4d3 q87_case.py:e14d31336cf1023af2e1bf23149c4541a1304c74 test_q87_case.py:3301beabac9258e92c2383d75cc618a17cb389cd q91_policy_search.py:d0ab9df6ae7241d44824d379331413ef33bbbdfb q92_reproduction.py:7709aba49ca9853590a4cec1001af2124c50469a test_q92_reproduction.py:eaf1c122e269ba958f8f0b346edf13ffa8d96cc2; do
             name="${pair%:*}"; hash="${pair#*:}"
             relative="research/agentic-logistics/l2/$name"
             test "$(git -C private-projection rev-parse HEAD:$relative)" = "$hash"
@@ -194,122 +195,30 @@ jobs:
           echo SOURCE=PASS
           python -m pip install --disable-pip-version-check --no-cache-dir numpy==2.3.5 scipy==1.17.0 networkx==3.6.1 > "$RUNNER_TEMP/q82-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
           python -c 'import numpy,scipy,networkx; assert (numpy.__version__,scipy.__version__,networkx.__version__)==("2.3.5","1.17.0","3.6.1"); print("DEPENDENCIES=PASS")'
-      - name: Strict recovery of previous physical trajectories
+      - name: Verify original cash transitions and Q92 continuation
         working-directory: private-domain/research/agentic-logistics/l2
+        env:
+          AKIS_CASH_SOURCE: ${{ github.workspace }}/private-akis/theory/synthesis/build_concordance.py
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/q82-recovered"
-          if ! python recover_q78_q81.py "$RUNNER_TEMP/q82-recovered" 4 > "$RUNNER_TEMP/q82-recovery.json" 2> "$RUNNER_TEMP/q82-recovery.log"; then
-            echo ARCHIVE_RECOVERY=FAIL
-            exit 1
-          fi
-          echo ARCHIVE_RECOVERY=PASS
-      - name: Restore exact qualified Q86 physical witnesses
-        working-directory: private-domain/research/agentic-logistics/l2
-        shell: bash
-        run: |
-          set -euo pipefail
-          root="$RUNNER_TEMP/q82-recovered"
-          if ! python q86_joint_envelope.py "$root/q78-result.json" "$root/q81-result.json" ../originals/Q85_NATIVE_QUALIFICATION.json 4 > "$root/q86-result.json" 2> "$root/q86.log"; then
-            echo Q86_REPRODUCTION=FAIL
-            exit 1
-          fi
-          test "$(sha256sum "$root/q86-result.json" | cut -d' ' -f1)" = "face8a58ec5a538ceb73d4a4a08b8f8c62d871c4647f4129db3fedf41649dc68"
-          echo Q86_REPRODUCTION=PASS
-      - name: Restore exact Q87 result and project both formulations
-        working-directory: private-domain/research/agentic-logistics/l2
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          root="$RUNNER_TEMP/q82-recovered"
-          if ! python q87_economic_envelope.py "$root/q78-result.json" "$root/q81-result.json" ../originals/Q85_NATIVE_QUALIFICATION.json "$root/q86-result.json" 4 > "$root/q87-result.json" 2> "$root/q87.log"; then
-            echo Q87_REPRODUCTION=FAIL
-            exit 1
-          fi
-          test "$(sha256sum "$root/q87-result.json" | cut -d' ' -f1)" = "11fe5d1435437032130334772e8a0b35bd7c9e3a8896b6e81e602e2e1dfff6b6"
-          echo Q87_EXACT_ARCHIVE=PASS
-          for n in 1 2; do
-            if ! python q87_event_projection.py "$root/q78-result.json" "$root/q81-result.json" ../originals/Q85_NATIVE_QUALIFICATION.json "$root/q86-result.json" "$root/q87-result.json" "$root/projection-$n.json" > "$root/projection-$n-summary.json" 2> "$root/projection.log"; then
-              echo MODEL_EVENT_PROJECTION=FAIL
-              exit 1
-            fi
-          done
-          cmp "$root/projection-1.json" "$root/projection-2.json"
-          cmp "$root/projection-1-summary.json" "$root/projection-2-summary.json"
-          python - "$root/projection-1-summary.json" <<'PY'
-          import json,sys
-          from pathlib import Path
-          d=json.loads(Path(sys.argv[1]).read_text())
-          assert set(d)=={'status','branches','events','components','nonIntegralKopeckComponents','targets','sourceSHA256','projectionSHA256','cashReplay'}
-          assert d['status']=='MODEL_WITNESS_PROJECTION_PASS' and d['branches']==256 and d['targets']==1396 and d['cashReplay']=='NOT_ADMITTED'
-          assert all(type(d[k]) is int and d[k]>=0 for k in ('events','components','nonIntegralKopeckComponents'))
-          assert d['sourceSHA256']=='11fe5d1435437032130334772e8a0b35bd7c9e3a8896b6e81e602e2e1dfff6b6'
-          print('PROJECTION_COUNTS='+':'.join(str(d[k]) for k in ('branches','events','components','nonIntegralKopeckComponents','targets')))
-          print('MODEL_EVENT_PROJECTION=PASS')
-          print('PROJECTION_REPEAT=PASS')
-          PY
-      - name: Evaluate strict Q91 minimum policy with higher supplier reward
-        working-directory: private-domain/research/agentic-logistics/l2
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          root="$RUNNER_TEMP/q82-recovered"
-          for pair in q86_compact_physics.py:8c9513462f3d76409ead15f51e266faa0ee0ac79 q88_supplier_physics.py:d702ad65f59588d2f7480ba72fd733f04b86f1de q89_operating_liquidity.py:b91880c6f188b21a20977634b6a0aa9cd3d87b2c q90_joint_participation.py:cf973d0e451bec4ad2b0562977a5b2796d8aa350 q90_joint_contexts.py:21552858e120c467411992164027fb5f5614ee97 q91_policy_search.py:d0ab9df6ae7241d44824d379331413ef33bbbdfb q91_reward_contexts.py:dbf3b35d9383515718ef3ef35a93c9d724e4c5db; do
-            name="${pair%:*}"; hash="${pair#*:}"
-            rel="research/agentic-logistics/l2/$name"
-            test "$(git -C "$GITHUB_WORKSPACE/private-projection" rev-parse HEAD:$rel)" = "$hash"
-            test "$(git hash-object "$GITHUB_WORKSPACE/private-projection/$rel")" = "$hash"
-            cp "$GITHUB_WORKSPACE/private-projection/$rel" "$name"
-          done
-          if ! python q91_reward_contexts.py "$root/q78-result.json" "$root/q81-result.json" ../originals/Q85_NATIVE_QUALIFICATION.json "$root/q86-result.json" "$root/q87-result.json" "$GITHUB_WORKSPACE/private-akis/theory/synthesis/build_concordance.py" > "$root/q91.json" 2> "$root/q91.log"; then
-            echo Q91_CONTEXTS=FAIL
-            python - "$root/q91.log" <<'PY'
+          if ! python -m unittest test_q87_constructive_cash test_q87_dated_contract test_q87_supplier_cash test_q87_supplier_reward_joint test_q87_case test_q92_reproduction > "$RUNNER_TEMP/q92-tests.log" 2>&1; then
+            echo Q92_MODULES=FAIL
+            python - "$RUNNER_TEMP/q92-tests.log" <<'PY'
           import re,sys
           from pathlib import Path
           s=Path(sys.argv[1]).read_text(errors='replace')
+          for line in s.splitlines():
+              if re.match(r'^(FAIL|ERROR): test_[a-zA-Z0-9_]+',line):print(line[:200])
           for a,b in re.findall(r'File "[^"\n]*/([A-Za-z0-9_]+)\.py", line (\d+)',s):print('FAIL_LOCATION',a,b)
           for v in ('AssertionError','ValueError','TypeError','KeyError','IndexError','AttributeError','NameError','RuntimeError'):
               if v in s:print('ERROR_TYPE',v)
           PY
             exit 1
           fi
-          python - "$root/q91.json" <<'PY'
-          import json,sys,hashlib
-          from pathlib import Path
-          raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw)
-          assert set(d)=={'scope','sourceQ87Sha256','lenderTermsKopeck','supplierBudgetKopeck','supplierRewardKopeck','maxMasterCallsPerCase','masterTimeLimitSeconds','results','reasons','oracleStatuses','formComparisons','objective','authority','empiricalValidation'}
-          assert d['scope']=='Q91_STRICT_MINIMUM_POLICY_REWARD_STRESS'
-          assert d['sourceQ87Sha256']=='11fe5d1435437032130334772e8a0b35bd7c9e3a8896b6e81e602e2e1dfff6b6'
-          assert d['supplierBudgetKopeck']==6000 and d['supplierRewardKopeck']==13500
-          assert d['lenderTermsKopeck']==[45000,10000,1000,500]
-          assert d['maxMasterCallsPerCase']==2 and d['masterTimeLimitSeconds']==60
-          assert d['objective']=='ORIGINAL_PHYSICAL_CLOSING_BEFORE_FINANCING_FEE_AND_REWARD'
-          assert d['authority']=='NOT_ESTABLISHED' and d['empiricalValidation']=='NOT_RUN'
-          assert type(d['formComparisons']) is int and 0<=d['formComparisons']<=16
-          assert set(d['results'])==set(d['reasons'])==set(d['oracleStatuses'])=={'tree','leaf'}
-          oracle={'CONDITIONAL_WITNESS_AT_MINIMUM','SUPPLIER_PREFIX_SHORTFALL_FIXED_PHYSICS','NO_UNRESTRICTED_PACKAGE_FIXED_PHYSICS','NO_AGGREGATE_GAIN_FIXED_PHYSICS','REWARD_ABOVE_AGGREGATE_BOUND_AT_MINIMUM','NO_RESTRICTED_WITNESS_AT_UNRESTRICTED_MINIMUM','REWARD_ABOVE_MAXIMUM_AT_MINIMUM','UNRESOLVED_PACKAGE_SEARCH','UNRESOLVED_RESTRICTED_SEARCH_AT_MINIMUM','UNIT_BLOCKED'}
-          allowed_reasons={'ATTAINED_MASTER_BOUND','REMAINING_RELAXATION_EMPTY','MASTER_NOT_CERTIFIED','MASTER_CALL_LIMIT','UNIT_BLOCKED_CATALOGUE','UNRESOLVED_PACKAGE_SEARCH','UNRESOLVED_RESTRICTED_SEARCH_AT_MINIMUM','UNIT_BLOCKED'}
-          for f,p in d['results'].items():
-              assert p.keys()<={'contexts','infeasible','aggregateCeiling','unresolved','verifiedCalendars','masterCalls','oracleCalls','excludedPolicies','optima','reusedPhysicalOptimum','recoveredAfterSeedRejection','lostClosingTicks','aggregateClosingTicks','minimumCapitalKopeck'}
-              assert all(type(v) is int for v in p.values())
-              assert p['contexts']==16==sum(p.get(k,0) for k in ('optima','infeasible','unresolved'))
-              assert p.get('verifiedCalendars',0)==32*p.get('optima',0)
-              assert p.get('masterCalls',0)<=32
-              assert p.get('optima',0)==p.get('reusedPhysicalOptimum',0)+p.get('recoveredAfterSeedRejection',0)
-              assert p.get('aggregateCeiling',0)<=p.get('infeasible',0)
-              assert d['oracleStatuses'][f].keys()<=oracle and d['reasons'][f].keys()<=allowed_reasons
-              assert all(type(x) is int and x>=0 for x in d['oracleStatuses'][f].values())
-              assert all(type(x) is int and x>=0 for x in d['reasons'][f].values())
-              assert sum(d['oracleStatuses'][f].values())==p.get('oracleCalls',0)
-              assert sum(d['reasons'][f].values())+p.get('aggregateCeiling',0)==16
-          print('Q91_AGGREGATE_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('Q91_AGGREGATE='+json.dumps(d,sort_keys=True,separators=(',',':')))
-          print('Q91_CONTEXTS=PASS')
-          PY
+          grep -E '^Ran [0-9]+ tests? in [0-9.]+s$' "$RUNNER_TEMP/q92-tests.log"
+          echo Q92_MODULES=PASS
       - name: Remove private outputs
         if: always()
         shell: bash
-        run: rm -rf "$RUNNER_TEMP/q82-recovered" "$RUNNER_TEMP/q82-recovery.json" "$RUNNER_TEMP/q82-recovery.log" "$RUNNER_TEMP/q82-install.log" private-domain private-projection private-akis
+        run: rm -rf private-domain private-projection private-akis "$RUNNER_TEMP/q92-tests.log" "$RUNNER_TEMP/q82-install.log"
