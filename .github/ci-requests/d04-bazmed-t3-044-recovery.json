@@ -1,0 +1,12 @@
+{
+  "workflow": "d04-bazmed-t3-044-recovery",
+  "prepared": "d1f54088a5cb67e4810e1674c480a12f682908e0",
+  "site": "769e7592199a4020ab70b8876f2122e1951be654",
+  "siteTree": "a7b6e16c778f1ffdfaabc773f2bc8163b998e8db",
+  "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "assistant": "c638c055dd45f0ac48020a21eeda657381e88853",
+  "profile": "d04-firefox-t3-044-exchange-recovery",
+  "platformArtifact": 16537559858,
+  "platformArchive": "9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb",
+  "reason": "Exact original platform import and integrated BazMed qualification; no private source checkout or real Firefox execution available in chat; prior Exchange regression and recovery with synthetic data; no deployment."
+}
