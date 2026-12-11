@@ -1,0 +1,12 @@
+{
+  "workflow": "d04-bazmed-t3-044-recovery",
+  "prepared": "06c02a177107147c86827ef156a260172807d5f1",
+  "site": "c223c72d2d30bb3a61982ee267c186459f34483d",
+  "siteTree": "74aa5f70591aeec3b45226013016b3ef6bd52b56",
+  "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "assistant": "c638c055dd45f0ac48020a21eeda657381e88853",
+  "profile": "d04-firefox-t3-044-exchange-recovery",
+  "platformArtifact": 16537559858,
+  "platformArchive": "9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb",
+  "reason": "Requalify exact BazMed revision after reproducing inherited activity-study timestamp fixture failure and verifying 39/39 test functions in isolated JavaScript. Original model, platform, dependency lock, Node version, workflow checks, permissions and diagnostics unchanged. No deployment."
+}
