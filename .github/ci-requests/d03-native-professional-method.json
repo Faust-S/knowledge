@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "7ae0dfd7205d98f820857efc46be9802f3a706f0",
+  "profile": "internal-diag32-group-member-boundary",
+  "revisions": {
+    "subject": "94a6c6f535b8b51d28f380f7441b06f652e6832e",
+    "research": "bd2311197e85d6ab598dab173521eb8e36c357cb"
+  },
+  "reason": "Qualify aggregate-only original group reachability and exact conditional member thresholds, retaining all predecessor checks and native group oracles."
+}
