@@ -1,0 +1,7 @@
+{
+  "workflow_id": "crypto-age-native-probe",
+  "prepared_sha": "3868c4e754601b83b1244eacd30d54a78927a85a",
+  "release": "v1.4.0",
+  "asset_sha256": "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd",
+  "purpose": "public synthetic upstream CLI probe; local DNS unavailable"
+}
