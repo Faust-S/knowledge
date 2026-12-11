@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "53416bc1c5754127513f0ee709a7a0a0da1f43b8",
+  "domain_sha": "1ab1f6d44039a1d46a3263d6c314504f7a530d86",
+  "projection_sha": "d9c761591c327229f9087ef33fecfb7daf5c340f",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q92_REPRODUCTION_CONTEXTS",
+  "reason": "Evaluate robust closed-cycle continuation and retained capital using original Q87 contract rules; aggregate evidence only"
+}
