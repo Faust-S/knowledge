@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: 1c2c83905c26bda1b46984e89e062df2fe2ba3fb
-      SUBJECT_TREE: 252053732fe7f1c8a0f757dc512c5b1631fa4905
+      SUBJECT_PIN: af07bc528be40e0febc3c5152d77dbdae6f7966e
+      SUBJECT_TREE: 17ef7189eeae5596476503ce1f34faf473ae0fd5
       RESEARCH_PIN: 2ad3d7417e732d01c4118f0c301a2f0130731456
       RESEARCH_TREE: 72d23e1f08876ef17afb36f51e1f3e395e04c4eb
     steps:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-separated-native-channels --revision subject=1c2c83905c26bda1b46984e89e062df2fe2ba3fb --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Requalify after separating the alternatives console and structured report, with all predecessor checks retained.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-process-handoff --revision subject=af07bc528be40e0febc3c5152d77dbdae6f7966e --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify the bounded model source register to original organization analyzer handoff, retaining every predecessor check.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 1c2c83905c26bda1b46984e89e062df2fe2ba3fb
+          ref: af07bc528be40e0febc3c5152d77dbdae6f7966e
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
