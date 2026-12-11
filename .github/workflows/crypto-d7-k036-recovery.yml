@@ -1,0 +1,82 @@
+name: D7 K036 import recovery boundary
+on:
+  push:
+    branches:
+      - 'ci/once/crypto-d7-k036-recovery/*'
+    paths:
+      - '.github/ci-requests/crypto-d7-k036-recovery.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-d7-k036-recovery
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact one-shot request
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          path='.github/ci-requests/crypto-d7-k036-recovery.json'
+          actual=json.load(open(path))
+          expected=json.loads('{"workflow_id":"crypto-d7-k036-recovery","source_sha":"7f5bcbd2d4078cffd523e30dea46651cf806576e","source_tree":"60074b136f52681a7195aac78f6eebb70afef759","purpose":"exact accepted Kernel 0.3.6 original import receipt boundary on fixture store; local exact archive and fake-indexeddb unavailable, DNS disabled"}')
+          expected['prepared_sha']=os.environ['BEFORE']
+          assert actual==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-d7-k036-recovery/'+actual['prepared_sha']
+          assert subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).split()[1:]==[actual['prepared_sha']]
+          assert subprocess.check_output(['git','diff','--name-status',actual['prepared_sha'],'HEAD'],text=True).strip()=='A\t'+path
+          print('EXACT_ONE_SHOT_REQUEST=PASS')
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Faust-S/knowledge
+          ref: '7f5bcbd2d4078cffd523e30dea46651cf806576e'
+          path: d7-candidate
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: packages/t3-core
+      - name: Verify exact original Kernel and witness source
+        working-directory: d7-candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '7f5bcbd2d4078cffd523e30dea46651cf806576e'
+          test "$(git rev-parse 'HEAD^{tree}')" = '60074b136f52681a7195aac78f6eebb70afef759'
+          python3 - <<'PY'
+          import json,subprocess
+          expected=json.loads('{"scripts/probe-k036-d7-import-recovery.mjs":"be5ff595caea1c2fa0d3b6ba1db3a483eae76782","src/t3/subject-access-binding.mjs":"fdfd0ff1c8d3c5225bf51d795771bc93de5bf71a","tests/support/t3-original-personal-authority.mjs":"f29f1b5ed35f07326608ff12060e9c0375cdb710","qualified-runtime/iwxa-kernel-k036-security-20261204-qualified.1.zip":"a0b5068344c4ac56da4f72ae374ad206af999a0c","qualified-runtime-source/k036-security-20261204/package-lock.json":"db3d0647b268f4017b60fbcd5fb101e83e48b4a4"}')
+          for path,h in expected.items():
+              assert subprocess.check_output(['git','hash-object','packages/t3-core/'+path],text=True).strip()==h
+          print('EXACT_D7_K036_RECOVERY_SOURCE=PASS')
+          PY
+      - name: Materialize only pinned synthetic IndexedDB fixture
+        working-directory: d7-candidate/packages/t3-core
+        run: |
+          set -euo pipefail
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP" fake-indexeddb@6.2.5
+          python3 - <<'PY'
+          import hashlib,base64,os,json
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'fake-indexeddb-6.2.5.tgz'
+          lock=json.load(open('qualified-runtime-source/k036-security-20261204/package-lock.json'))['packages']['node_modules/fake-indexeddb']
+          assert lock['version']=='6.2.5'
+          assert 'sha512-'+base64.b64encode(hashlib.sha512(p.read_bytes()).digest()).decode()==lock['integrity']
+          print('EXACT_FIXTURE_INTEGRITY=PASS')
+          PY
+          mkdir -p node_modules/fake-indexeddb
+          tar -xzf "$RUNNER_TEMP/fake-indexeddb-6.2.5.tgz" -C node_modules/fake-indexeddb --strip-components=1
+      - name: Actual original Kernel signed import and receipt recovery witness
+        working-directory: d7-candidate/packages/t3-core
+        run: |
+          node --version
+          node --check scripts/probe-k036-d7-import-recovery.mjs
+          node scripts/probe-k036-d7-import-recovery.mjs
