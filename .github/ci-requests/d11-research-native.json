@@ -1,0 +1,7 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "a60c970a8d50cd2fa5b994e45a598edea6896fe7",
+  "domain_sha": "725d8d52265d2807003ae7785df2f8fd8e08864e",
+  "profile": "Q89_OPERATING_LIQUIDITY_MODULES",
+  "reason": "Qualify exact operating liquidity relaxation and original causal physical solver regressions; aggregate evidence only"
+}
