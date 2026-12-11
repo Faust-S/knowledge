@@ -1,0 +1,12 @@
+{
+  "workflow": "d04-bazmed-t3-044-recovery",
+  "prepared": "c4fbc5c57f5225f0fd38f2379ae007e9cbeced1b",
+  "site": "a3dfb722dec22b1368b7aa92f85ebf420f005618",
+  "siteTree": "d38e93dd2c33d9e82fa9472a78466a1fd657e00a",
+  "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "assistant": "c638c055dd45f0ac48020a21eeda657381e88853",
+  "profile": "d04-firefox-t3-044-exchange-recovery",
+  "platformArtifact": 16537559858,
+  "platformArchive": "9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb",
+  "reason": "Requalify exact BazMed revision after full source/build qualification and prior Exchange PASS. Recovery witness now awaits exact generic Workspace and verified selection before navigation and requires real scoped selector and loaded result family. No change to product code, platform, dependencies, permissions, diagnostics or deployment."
+}
