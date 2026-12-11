@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d07-t3-044-qualification",
+  "profile": "d07-044-engineering-recovery",
+  "prepared_sha": "9afd829b19be8c25deff6df9d0a3e09ced91a529",
+  "revisions": {
+    "site": "4b43dc234525aa8b76de48bb43b9fdd70b803996",
+    "tree": "24b40a2938861c8c20c642547e5dff7f50f66358",
+    "domain": "6f55a59af5bb349fce18579cb617f757f0b44e5d",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17"
+  }
+}
