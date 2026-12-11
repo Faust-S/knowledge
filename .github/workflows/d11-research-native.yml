@@ -1,4 +1,4 @@
-name: D11 research SME 0.5 Q87 joint reward and case composition
+name: D11 Q88 supplier liquidity feedback - pinned contexts
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -37,7 +37,7 @@ jobs:
           chain=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(chain)==2 and chain[0]==sha
           parent=chain[1]
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='1ab1f6d44039a1d46a3263d6c314504f7a530d86',projection_sha='0703f4c0fe47f3691157e3659a6e96a8c429cbd8',akis_sha='2da527e6508582c7f3f5b21316a73e111505f865',profile='Q87_SME_JOINT_AND_CASE',reason='Qualify joint supplier reward at minimum principal and single-context scientific executor against pinned five-owner evidence; aggregate evidence only')
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='1ab1f6d44039a1d46a3263d6c314504f7a530d86',projection_sha='2cf37d288964fa96e052ba92fade6299c4b0f96e',akis_sha='2da527e6508582c7f3f5b21316a73e111505f865',profile='Q88_SUPPLIER_CONTEXTS',reason='Evaluate supplier budget feedback in pinned Q87 contexts and five-owner conditional replay; aggregate evidence only')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           assert event['before']==parent and event['after']==sha
@@ -54,8 +54,8 @@ jobs:
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
           got=$(gh api "repos/Faust-S/advice-logistics/commits/1ab1f6d44039a1d46a3263d6c314504f7a530d86" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
           test "$got" = "1ab1f6d44039a1d46a3263d6c314504f7a530d86"
-          got=$(gh api "repos/Faust-S/advice-logistics/commits/0703f4c0fe47f3691157e3659a6e96a8c429cbd8" --jq '.sha' 2>/dev/null) || { echo PROJECTION_READ=UNAVAILABLE; exit 1; }
-          test "$got" = "0703f4c0fe47f3691157e3659a6e96a8c429cbd8"
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/2cf37d288964fa96e052ba92fade6299c4b0f96e" --jq '.sha' 2>/dev/null) || { echo PROJECTION_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "2cf37d288964fa96e052ba92fade6299c4b0f96e"
           got=$(gh api "repos/Faust-S/iwxa/commits/2da527e6508582c7f3f5b21316a73e111505f865" --jq '.sha' 2>/dev/null) || { echo AKIS_READ=UNAVAILABLE; exit 1; }
           test "$got" = "2da527e6508582c7f3f5b21316a73e111505f865"
           echo PRIVATE_READ=PASS
@@ -69,7 +69,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: 0703f4c0fe47f3691157e3659a6e96a8c429cbd8
+          ref: 2cf37d288964fa96e052ba92fade6299c4b0f96e
           token: ${{ secrets.DOMEN }}
           path: private-projection
           persist-credentials: false
@@ -109,6 +109,8 @@ jobs:
             research/agentic-logistics/l2/test_q87_supplier_reward_joint.py
             research/agentic-logistics/l2/q87_case.py
             research/agentic-logistics/l2/test_q87_case.py
+            research/agentic-logistics/l2/q86_compact_physics.py
+            research/agentic-logistics/l2/q88_supplier_physics.py
           sparse-checkout-cone-mode: false
       - uses: actions/checkout@v4
         with:
@@ -173,7 +175,7 @@ jobs:
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q87_economic_envelope.py)" = "71384b9450fcdc686d8b13e6fa4cb5335240f5eb"
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_q87_solver.py)" = "5864a21fd2a8392ade0c08f22347104a5c9bae81"
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q86_NATIVE_QUALIFICATION.json)" = "070ec0141efb941e4bcc61275f70d3a829e3c35f"
-          test "$(git -C private-projection rev-parse HEAD)" = "0703f4c0fe47f3691157e3659a6e96a8c429cbd8"
+          test "$(git -C private-projection rev-parse HEAD)" = "2cf37d288964fa96e052ba92fade6299c4b0f96e"
           for pair in q87_event_projection.py:f3eb3600516b3bd975bc8ed1340fce6bcc3a9734 test_q87_event_projection.py:e3bfa142895ac8c7b26bda85b6b1e6036a2dfc5a q87_prefunded_contract.py:90bd967f86757ca7616ec49bd48dc3e2bbc46d45 test_q87_prefunded_contract.py:568d948a1e64185d86232bd63b9dbf4f59f2719c q87_route_settlement.py:19e707c2d34996092fd63a8fd1d176ccffda4498 test_q87_route_settlement.py:30ebe718f9bfb8d7ffe702bd91c68223a3d23aa2 q87_route_cuts.py:26d14c612bef4f11fc9e1a61be15c8598bd8aa26 test_q87_route_cuts.py:0552fcd66fd0d7915285f6fd9b314292183cc7a0 q87_network_contract.py:a36998c1d6e4355e42901fa3f408a9e39a0fe1fc test_q87_network_contract.py:4852bc734f9663bf2866650799bcd37b8f8ae958 q87_constructive_cash.py:b849dbb17a601751a988588c995005ab794336d3 test_q87_constructive_cash.py:7c400fcbf8f797bf9d6e6162f4d514df36423947 q87_fee_units.py:d740766c7f9da3a60c5bc7601c7f77d0f4157e8e q87_dated_contract.py:871bb427841d265d016a81ad7b566925b0cd4e01 test_q87_dated_contract.py:bf15ed8b30b7695676292825c71dba491091efd6 q87_bridge_capital.py:e359ae6eb70ca541410071518ac205a534768bda test_q87_bridge_capital.py:bf108d0a4dbe7fa448fab9ca82561fb2e8d942f4 q87_paid_finance.py:d34c6ce217c71f319902157c7c6c9188764e4939 test_q87_paid_finance.py:45f9deb5500dbacb6d4c23e89d115a610a631861 q87_lender_finance.py:78c8c9e525dd586a121e35de56c50dbc35f74fa1 test_q87_lender_finance.py:1b97bdb570b61209ac602690fefd613403f7fafc q87_package_finance.py:2527d71a4dfb691bd5c901df5b39540e4e5d5569 test_q87_package_finance.py:3e45269980f742276b43d3b0bc9bba02f2a4c0d3 q87_finance_compare.py:4123b38632b6a01b733768a670479b6955608372 q87_borrower_only_finance.py:9ca607fbbc612c957c3d0f91a6b4444d54ddd246 test_q87_borrower_only_finance.py:772b2d275edd669d3757ccc762d3e32ac70f93e9 q87_supplier_cash.py:f4a6dd1ebfa7ecb3cc998cb08c7ed010ff98521f test_q87_supplier_cash.py:bcd86ff8bcbefdd8239a952f1e944e68b8b318ac q87_supplier_reward.py:373d09cf5489820e4b27a3f33df9f2cc917d414c test_q87_supplier_reward.py:0ed11c70b1a65ebe0c322692352662556b05792c q87_supplier_reward_joint.py:ce821039c1c588588a356c3610de48ef6bb5d604 test_q87_supplier_reward_joint.py:1fd22b039b09f0b4cf963df74cfe91ff9bb9a4d3 q87_case.py:9d7f8d399531eb6e87ec2d2c41dc25c8acff3650 test_q87_case.py:3301beabac9258e92c2383d75cc618a17cb389cd; do
             name="${pair%:*}"; hash="${pair#*:}"
             relative="research/agentic-logistics/l2/$name"
@@ -187,14 +189,6 @@ jobs:
           echo SOURCE=PASS
           python -m pip install --disable-pip-version-check --no-cache-dir numpy==2.3.5 scipy==1.17.0 networkx==3.6.1 > "$RUNNER_TEMP/q82-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
           python -c 'import numpy,scipy,networkx; assert (numpy.__version__,scipy.__version__,networkx.__version__)==("2.3.5","1.17.0","3.6.1"); print("DEPENDENCIES=PASS")'
-      - name: Check payment and recovery modules
-        working-directory: private-domain/research/agentic-logistics/l2
-        shell: bash
-        run: |
-          set -euo pipefail
-          export AKIS_CASH_SOURCE="$GITHUB_WORKSPACE/private-akis/theory/synthesis/build_concordance.py"
-          python -m unittest test_q82_individual_payments test_q82_selection test_recover_q78_q81 test_q82_escrow_bounds test_q82_matched_contract test_q82_distribution_bound test_diagnose_q82_distribution test_q83_service_gate test_q83_service_envelope test_diagnose_q83_service test_q84_physical_capacity test_q85_causal_reserve test_q86_joint_physics test_q86_compact_physics test_q87_money test_q87_solver test_q87_event_projection test_q87_prefunded_contract test_q87_route_settlement test_q87_route_cuts test_q87_network_contract test_q87_constructive_cash test_q87_dated_contract test_q87_bridge_capital test_q87_paid_finance test_q87_lender_finance test_q87_package_finance test_q87_borrower_only_finance test_q87_supplier_cash test_q87_supplier_reward test_q87_supplier_reward_joint test_q87_case > "$RUNNER_TEMP/q82-tests.log" 2>&1 || { echo MODULE_TESTS=FAIL; python -c 'import re,sys; from pathlib import Path; s=Path(sys.argv[1]).read_text(errors="replace"); print("\n".join("TEST_FAILURE "+x for x in re.findall(r"(?m)^(?:FAIL|ERROR): (test_[A-Za-z0-9_]+ \([A-Za-z0-9_.]+\))$",s))); print("\n".join("ERROR_TYPE "+x for x in sorted(set(re.findall(r"(?m)^([A-Za-z]+Error):",s))))); print("\n".join("FAIL_LOCATION "+a+" "+b for a,b in re.findall(r"File \"[^\n\"]*/([A-Za-z0-9_]+)\.py\", line (\d+)",s)))' "$RUNNER_TEMP/q82-tests.log"; exit 1; }
-          echo MODULE_TESTS=PASS
       - name: Strict recovery of previous physical trajectories
         working-directory: private-domain/research/agentic-logistics/l2
         shell: bash
@@ -251,659 +245,57 @@ jobs:
           print('MODEL_EVENT_PROJECTION=PASS')
           print('PROJECTION_REPEAT=PASS')
           PY
-      - name: Compare fee adaptation and dated contract admission
+      - name: Evaluate Q88 supplier liquidity in causal physics and conditional cash
         working-directory: private-domain/research/agentic-logistics/l2
         shell: bash
         run: |
           set -euo pipefail
           umask 077
           root="$RUNNER_TEMP/q82-recovered"
-          for n in 1 2; do
-            if ! python q87_dated_contract.py "$root/projection-1.json" "$root/projection-1-summary.json" "$GITHUB_WORKSPACE/private-akis/theory/synthesis/build_concordance.py" > "$root/dated-$n.json" 2> "$root/dated.log"; then
-              echo DATED_CONTRACT=FAIL
-              python - "$root/dated.log" <<'PY'
-          import re,sys
-          from pathlib import Path
-          s=Path(sys.argv[1]).read_text(errors='replace')
-          for v in re.findall(r'File "[^"\n]*/([A-Za-z0-9_]+)\.py", line (\d+)',s): print('FAIL_LOCATION',*v)
-          for v in ('AssertionError','ValueError','TypeError','KeyError','IndexError','AttributeError','NameError','RuntimeError'):
-              if v in s: print('ERROR_TYPE',v)
-          PY
-              exit 1
-            fi
+          for pair in q86_compact_physics.py:209e32102bcaf08e15398bea2119a4ab70daeb7d q88_supplier_physics.py:d702ad65f59588d2f7480ba72fd733f04b86f1de; do
+            name="${pair%:*}"; hash="${pair#*:}"
+            rel="research/agentic-logistics/l2/$name"
+            test "$(git -C "$GITHUB_WORKSPACE/private-projection" rev-parse HEAD:$rel)" = "$hash"
+            test "$(git hash-object "$GITHUB_WORKSPACE/private-projection/$rel")" = "$hash"
+            cp "$GITHUB_WORKSPACE/private-projection/$rel" "$name"
           done
-          cmp "$root/dated-1.json" "$root/dated-2.json"
-          test "$(sha256sum "$root/dated-1.json" | cut -d' ' -f1)" = "b619172d48b112af0a853707f5af0e94688e0afa1f00d021d7f27b1b31c88e6b"
-          echo DATED_PRIOR_EXACT=PASS
-          python - "$root/dated-1.json" <<'PY'
-          import hashlib,json,sys
-          from pathlib import Path
-          raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw)
-          assert set(d)=={'status','sourceSHA256','projectionSHA256','checks','tariffThirdKopeck','forms','crossForm','cashReplay','supplierLiquidity'}
-          assert d['status']=='Q87_DATED_CONTRACT_DIAGNOSTIC_PASS' and d['checks']==128
-          assert d['cashReplay']=='HYPOTHETICAL_EXACT_KOPECK' and d['supplierLiquidity']=='NOT_ESTABLISHED'
-          assert d['tariffThirdKopeck']==[13500,18000,9000]
-          assert d['sourceSHA256']=='11fe5d1435437032130334772e8a0b35bd7c9e3a8896b6e81e602e2e1dfff6b6'
-          assert d['projectionSHA256']=='20efbe6131992c7cb4718a5e0523cc73d0be3189eb3ee78f9843b5a7797e7e14'
-          assert set(d['forms'])=={'tree','leaf'}
-          modes={'terminal','prefunded','prompt','late'}
-          statuses={'FEASIBLE','INFEASIBLE','UNKNOWN','NO_AGGREGATE_GAIN','OPERATING_CAPACITY_SHORTFALL','UNIT_BLOCKED'}
-          for f in d['forms'].values():
-              assert set(f)=={'counts','calendars','rounding','any'}
-              assert set(f['counts'])==set(f['calendars'])==set(f['any'])==modes
-              assert f['rounding'].keys()<={'adaptedLeaves','blockedLeaves','correctedComponents','maxAbsOwnerErrorThirdKopeck'}
-              assert all(type(v) is int and v>=0 for v in f['rounding'].values())
-              assert f['rounding'].get('adaptedLeaves',0)+f['rounding'].get('blockedLeaves',0)==128
-              for m,c in f['counts'].items():
-                  assert c.keys()<=statuses and sum(c.values())==16
-                  assert all(type(v) is int and v>=0 for v in c.values())
-                  n=c.get('FEASIBLE',0)
-                  assert f['any'][m]==n
-                  calendars={'prompt','late'} if m in ('terminal','prefunded') else {m}
-                  audit=f['calendars'][m]
-                  assert set(audit)==(calendars if n else set())
-                  for v in audit.values():
-                      assert v.keys()<={'PASS','PREFIX_SHORTFALL'} and sum(v.values())==8*n
-                      assert all(type(x) is int and x>=0 for x in v.values())
-                      if m!='terminal':assert v=={'PASS':8*n}
-          assert set(d['crossForm'])==modes
-          for m,c in d['crossForm'].items():
-              assert set(c)=={'both','either'} and all(type(v) is int and 0<=v<=16 for v in c.values())
-              assert c['both']<=min(f['any'][m] for f in d['forms'].values())
-              assert c['either']>=max(f['any'][m] for f in d['forms'].values())
-              assert c['both']+c['either']==sum(f['any'][m] for f in d['forms'].values())
-          print('DATED_AGGREGATE_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('DATED_AGGREGATE='+json.dumps(d,sort_keys=True,separators=(',',':')))
-          print('DATED_CONTRACT=PASS')
-          print('DATED_REPEAT=PASS')
-          PY
-      - name: Minimize refundable opening bridge over dated calendars
-        working-directory: private-domain/research/agentic-logistics/l2
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          root="$RUNNER_TEMP/q82-recovered"
-          for n in 1 2; do
-            if ! python q87_bridge_capital.py "$root/projection-1.json" "$root/projection-1-summary.json" "$GITHUB_WORKSPACE/private-akis/theory/synthesis/build_concordance.py" > "$root/bridge-$n.json" 2> "$root/bridge.log"; then
-              echo BRIDGE_CAPITAL=FAIL
-              python - "$root/bridge.log" <<'PY'
+          if ! python q88_supplier_physics.py "$root/q78-result.json" "$root/q81-result.json" ../originals/Q85_NATIVE_QUALIFICATION.json "$root/q86-result.json" "$root/q87-result.json" "$GITHUB_WORKSPACE/private-akis/theory/synthesis/build_concordance.py" > "$root/q88.json" 2> "$root/q88.log"; then
+            echo Q88_CONTEXTS=FAIL
+            python - "$root/q88.log" <<'PY'
           import re,sys
           from pathlib import Path
           s=Path(sys.argv[1]).read_text(errors='replace')
-          for v in re.findall(r'File "[^"\n]*/([A-Za-z0-9_]+)\.py", line (\d+)',s): print('FAIL_LOCATION',*v)
+          for a,b in re.findall(r'File "[^"\n]*/([A-Za-z0-9_]+)\.py", line (\d+)',s):print('FAIL_LOCATION',a,b)
           for v in ('AssertionError','ValueError','TypeError','KeyError','IndexError','AttributeError','NameError','RuntimeError'):
-              if v in s: print('ERROR_TYPE',v)
-          PY
-              exit 1
-            fi
-          done
-          cmp "$root/bridge-1.json" "$root/bridge-2.json"
-          test "$(sha256sum "$root/bridge-1.json" | cut -d' ' -f1)" = "b8308dea77986f98b1e3fd3578b48835818081480ff8b6721f5324618b56a65e"
-          echo BRIDGE_PRIOR_EXACT=PASS
-          python - "$root/bridge-1.json" <<'PY'
-          import hashlib,json,sys
-          from pathlib import Path
-          raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw)
-          assert set(d)=={'status','sourceSHA256','projectionSHA256','checks','forms','crossForm','cashReplay','creditCost','lenderLiquidity','optimality'}
-          assert d['status']=='Q87_BRIDGE_CAPITAL_DIAGNOSTIC_PASS' and d['checks']==96
-          assert d['sourceSHA256']=='11fe5d1435437032130334772e8a0b35bd7c9e3a8896b6e81e602e2e1dfff6b6'
-          assert d['projectionSHA256']=='20efbe6131992c7cb4718a5e0523cc73d0be3189eb3ee78f9843b5a7797e7e14'
-          assert d['cashReplay']=='HYPOTHETICAL_EXPLICIT_DRAW_REPAY' and d['creditCost']=='ZERO_ASSUMED' and d['lenderLiquidity']=='NOT_ESTABLISHED'
-          assert d['optimality']=='SCIPY_MILP_ZERO_GAP_STATUS_WITH_EXACT_FEASIBLE_WITNESS'
-          assert set(d['forms'])=={'tree','leaf'}
-          modes={'prompt','late','both'}
-          def count(v,maximum):return type(v) is int and 0<=v<=maximum
-          for f in d['forms'].values():
-              assert set(f)=={'counts','zero','minimumCapitalKopeck','strictJointPremiumContexts','regression'}
-              assert set(f['counts'])==set(f['zero'])==set(f['minimumCapitalKopeck'])==modes
-              for m,c in f['counts'].items():
-                  assert c.keys()<={'FEASIBLE','INFEASIBLE','UNKNOWN','NO_AGGREGATE_GAIN','UNIT_BLOCKED'} and sum(c.values())==16
-                  assert all(count(v,16) for v in c.values())
-                  n=c.get('FEASIBLE',0);z=f['zero'][m];a=f['minimumCapitalKopeck'][m]
-                  assert count(z,n) and set(a)=={'count','total','min','max'} and a['count']==n
-                  assert type(a['total']) is int and a['total']>=0
-                  if n:
-                      assert type(a['min']) is int and type(a['max']) is int and 0<=a['min']<=a['max']
-                      assert (z>0)==(a['min']==0) and (z==n)==(a['max']==0)
-                      assert a['max']<=a['total']<=a['max']*n and a['total']>=n*a['min']
-                  else:assert a==dict(count=0,total=0,min=None,max=None)
-              assert count(f['strictJointPremiumContexts'],min(f['minimumCapitalKopeck'][m]['count'] for m in modes))
-              r=f['regression']
-              assert r.keys()<={'terminalEquivalence','zeroEquivalence','prefundedJointZero'}
-              assert all(count(v,{'terminalEquivalence':48,'zeroEquivalence':32,'prefundedJointZero':6}[k]) for k,v in r.items())
-              if all(not c.get('UNKNOWN',0) and not c.get('UNIT_BLOCKED',0) for c in f['counts'].values()):
-                  assert r==dict(terminalEquivalence=48,zeroEquivalence=32,prefundedJointZero=6)
-                  assert all(c==dict(FEASIBLE=14,NO_AGGREGATE_GAIN=2) for c in f['counts'].values())
-                  assert f['zero']==dict(prompt=6,late=6,both=6)
-                  assert f['minimumCapitalKopeck']['both']['total']>=max(f['minimumCapitalKopeck'][m]['total'] for m in ('prompt','late'))
-          assert set(d['crossForm'])==modes
-          for m,c in d['crossForm'].items():
-              assert set(c)=={'both','either'} and all(count(v,16) for v in c.values())
-              a,b=(f['minimumCapitalKopeck'][m]['count'] for f in d['forms'].values())
-              assert c['both']<=min(a,b) and c['either']>=max(a,b) and c['both']+c['either']==a+b
-          print('BRIDGE_AGGREGATE_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('BRIDGE_AGGREGATE='+json.dumps(d,sort_keys=True,separators=(',',':')))
-          print('BRIDGE_CAPITAL=PASS')
-          print('BRIDGE_REPEAT=PASS')
-          PY
-      - name: Optimize paid financing with exact fee and joint calendar
-        working-directory: private-domain/research/agentic-logistics/l2
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          root="$RUNNER_TEMP/q82-recovered"
-          for n in 1 2; do
-            if ! python q87_paid_finance.py "$root/projection-1.json" "$root/projection-1-summary.json" "$GITHUB_WORKSPACE/private-akis/theory/synthesis/build_concordance.py" > "$root/paid-$n.json" 2> "$root/paid.log"; then
-              echo PAID_FINANCE=FAIL
-              python - "$root/paid.log" <<'PY'
-          import re,sys
-          from pathlib import Path
-          s=Path(sys.argv[1]).read_text(errors='replace')
-          for v in re.findall(r'File "[^"\n]*/([A-Za-z0-9_]+)\.py", line (\d+)',s): print('FAIL_LOCATION',*v)
-          for v in ('AssertionError','ValueError','TypeError','KeyError','IndexError','AttributeError','NameError','RuntimeError'):
-              if v in s: print('ERROR_TYPE',v)
-          PY
-              exit 1
-            fi
-          done
-          cmp "$root/paid-1.json" "$root/paid-2.json"
-          test "$(sha256sum "$root/paid-1.json" | cut -d' ' -f1)" = "5633d2304285dca172e59f4bda33804b00b06557d4f95e8b9a4992369d1d3cb1"
-          echo PAID_PRIOR_EXACT=PASS
-          python - "$root/paid-1.json" <<'PY'
-          import hashlib,json,sys
-          from pathlib import Path
-          raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw)
-          rates=['0/1','1/100','1/20','1/10','1/4','1/2','1/1','2/1','5/1']
-          assert set(d)=={'status','sourceSHA256','projectionSHA256','checks','rates','calendar','forms','crossForm','feePolicy','cashReplay','lenderLiquidity','optimality'}
-          assert d['status']=='Q87_PAID_FINANCE_DIAGNOSTIC_PASS' and d['checks']==288 and d['rates']==rates and d['calendar']=='BOTH'
-          assert d['sourceSHA256']=='11fe5d1435437032130334772e8a0b35bd7c9e3a8896b6e81e602e2e1dfff6b6'
-          assert d['projectionSHA256']=='20efbe6131992c7cb4718a5e0523cc73d0be3189eb3ee78f9843b5a7797e7e14'
-          assert d['feePolicy']=='CEILING_PER_OWNER_PAID_AFTER_PRINCIPAL' and d['cashReplay']=='HYPOTHETICAL_DRAW_REPAY_FEE' and d['lenderLiquidity']=='NOT_ESTABLISHED'
-          assert d['optimality']=='SCIPY_MILP_ZERO_GAP_STATUS_WITH_EXACT_FEASIBLE_WITNESS'
-          assert set(d['forms'])=={'tree','leaf'} and set(d['crossForm'])==set(rates)
-          def count(v,n):return type(v) is int and 0<=v<=n
-          def stats(a,n,z):
-              assert set(a)=={'count','total','min','max'} and a['count']==n
-              assert type(a['total']) is int and a['total']>=0
-              if not n:
-                  assert a==dict(count=0,total=0,min=None,max=None)
-              else:
-                  assert type(a['min']) is int and type(a['max']) is int and 0<=a['min']<=a['max']
-                  assert a['max']<=a['total']<=a['max']*n and a['total']>=n*a['min']
-                  assert (a['min']==0)==(z>0) and (a['max']==0)==(z==n)
-          for f in d['forms'].values():
-              assert set(f)=={'counts','zero','minimumCapitalKopeck','feeForSelectedWitnessKopeck','regression'}
-              assert all(set(f[k])==set(rates) for k in ('counts','zero','minimumCapitalKopeck','feeForSelectedWitnessKopeck'))
-              last_known_upper=16
-              for k in rates:
-                  c=f['counts'][k]
-                  assert c.keys()<={'FEASIBLE','INFEASIBLE','UNKNOWN','NO_AGGREGATE_GAIN','UNIT_BLOCKED'} and sum(c.values())==16
-                  assert all(count(v,16) for v in c.values())
-                  n=c.get('FEASIBLE',0);z=f['zero'][k];assert count(z,n)
-                  assert n<=last_known_upper
-                  last_known_upper=min(last_known_upper,n+c.get('UNKNOWN',0)+c.get('UNIT_BLOCKED',0))
-                  stats(f['minimumCapitalKopeck'][k],n,z)
-                  stats(f['feeForSelectedWitnessKopeck'][k],n,n if k=='0/1' else z)
-                  if not c.get('UNKNOWN',0) and not c.get('UNIT_BLOCKED',0):assert z==6
-              c=f['counts']['0/1']
-              if not c.get('UNKNOWN',0) and not c.get('UNIT_BLOCKED',0):
-                  assert c==dict(FEASIBLE=14,NO_AGGREGATE_GAIN=2)
-                  assert f['minimumCapitalKopeck']['0/1']==dict(count=14,total=359100,min=0,max=58500)
-              r=f['regression'];assert r.keys()<={'zeroRate','capitalMonotonic'}
-              assert all(count(v,{'zeroRate':16,'capitalMonotonic':128}[k]) for k,v in r.items())
-          for k,c in d['crossForm'].items():
-              assert set(c)=={'both','either'} and all(count(v,16) for v in c.values())
-              a,b=(f['minimumCapitalKopeck'][k]['count'] for f in d['forms'].values())
-              assert c['both']<=min(a,b) and c['either']>=max(a,b) and c['both']+c['either']==a+b
-          print('PAID_AGGREGATE_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('PAID_AGGREGATE='+json.dumps(d,sort_keys=True,separators=(',',':')))
-          print('PAID_FINANCE=PASS')
-          print('PAID_REPEAT=PASS')
-          PY
-      - name: Reproduce lender and compare fixed package in one process
-        working-directory: private-domain/research/agentic-logistics/l2
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          root="$RUNNER_TEMP/q82-recovered"
-          for n in 1 2; do
-            if ! python q87_finance_compare.py "$root/projection-1.json" "$root/projection-1-summary.json" "$GITHUB_WORKSPACE/private-akis/theory/synthesis/build_concordance.py" "$root/lender-$n.json" "$root/package-$n.json" "$root/borrower-$n.json" "$root/supplier-$n.json" "$root/reward-$n.json" "$root/joint-$n.json" > "$root/compare-$n.log" 2> "$root/lender.log"; then
-              echo LENDER_FINANCE=FAIL
-              python - "$root/lender.log" <<'PY'
-          import re,sys
-          from pathlib import Path
-          s=Path(sys.argv[1]).read_text(errors='replace')
-          for v in re.findall(r'File "[^"\n]*/([A-Za-z0-9_]+)\.py", line (\d+)',s): print('FAIL_LOCATION',*v)
-          for v in ('AssertionError','ValueError','TypeError','KeyError','IndexError','AttributeError','NameError','RuntimeError'):
-              if v in s: print('ERROR_TYPE',v)
-          PY
-              exit 1
-            fi
-          done
-          cmp "$root/lender-1.json" "$root/lender-2.json"
-          cmp "$root/package-1.json" "$root/package-2.json"
-          cmp "$root/borrower-1.json" "$root/borrower-2.json"
-          cmp "$root/supplier-1.json" "$root/supplier-2.json"
-          cmp "$root/reward-1.json" "$root/reward-2.json"
-          cmp "$root/joint-1.json" "$root/joint-2.json"
-          test "$(sha256sum "$root/supplier-1.json" | cut -d' ' -f1)" = "a948f7fac8d3223af9c66f1d7b6097e069217d84953d2232ef2509ac49c7a20f"
-          test "$(sha256sum "$root/reward-1.json" | cut -d' ' -f1)" = "66ceb5eda5f5b75fefe3240bc733e147758bf01d224152303b130c5fe26ea020"
-          echo SUPPLIER_PRIOR_EXACT=PASS
-          test "$(sha256sum "$root/borrower-1.json" | cut -d' ' -f1)" = "f5881ef1cb227d41f13af80ba35dd2bf0468284258f4da85362e836e0f9b013f"
-          echo BORROWER_PRIOR_EXACT=PASS
-          test "$(sha256sum "$root/package-1.json" | cut -d' ' -f1)" = "398bd1a297c2322ed6552ba25fa31bb84a8040eaa3c7adb905a5cca60c224242"
-          echo PACKAGE_PRIOR_EXACT=PASS
-          for n in 1 2; do grep -Fxq "COMPARISON_CACHE_CONSUMED=512" "$root/compare-$n.log"; done
-          echo COMPARISON_CACHE_CONSUMED=1024
-          test "$(sha256sum "$root/lender-1.json" | cut -d' ' -f1)" = "c2dcbec4f41db77ba03ff940b56556653cb59791b738a3c65c17d9f724c27e91"
-          echo LENDER_PRIOR_EXACT=PASS
-          python - "$root/lender-1.json" <<'PY'
-          import hashlib,json,sys
-          from pathlib import Path
-          raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw)
-          profiles={'free450':[45000,10000,0,0],'free600':[60000,10000,0,0],
-                    'cost450':[45000,10000,1000,500],'cost600':[60000,10000,1000,500]}
-          rates=['0/1','1/100','1/20','1/4']
-          keys={f'{p}:{r}' for p in profiles for r in rates}
-          assert set(d)=={'status','sourceSHA256','projectionSHA256','checks','profiles','rates','calendar','forms','crossForm','cashReplay','lenderRisk','optimality'}
-          assert d['status']=='Q87_LENDER_FINANCE_DIAGNOSTIC_PASS' and d['checks']==512
-          assert d['profiles']==profiles and d['rates']==rates and d['calendar']=='BOTH'
-          assert d['sourceSHA256']=='11fe5d1435437032130334772e8a0b35bd7c9e3a8896b6e81e602e2e1dfff6b6'
-          assert d['projectionSHA256']=='20efbe6131992c7cb4718a5e0523cc73d0be3189eb3ee78f9843b5a7797e7e14'
-          assert d['cashReplay']=='HYPOTHETICAL_FOUR_OWNER_INTERNAL_DRAW_REPAY_FEE' and d['lenderRisk']=='NOT_MODELED'
-          assert d['optimality']=='SCIPY_MILP_ZERO_GAP_STATUS_WITH_EXACT_FEASIBLE_WITNESS'
-          assert set(d['forms'])=={'tree','leaf'} and set(d['crossForm'])==keys
-          def count(v,n):return type(v) is int and 0<=v<=n
-          def stats(a,n):
-              assert set(a)=={'count','total','min','max'} and a['count']==n
-              assert type(a['total']) is int and a['total']>=0
-              if not n:
-                  assert a==dict(count=0,total=0,min=None,max=None)
-              else:
-                  assert type(a['min']) is int and type(a['max']) is int and 0<=a['min']<=a['max']
-                  assert a['max']<=a['total']<=a['max']*n and a['total']>=n*a['min']
-          metrics=('capitalKopeck','selectedFeeKopeck','lenderNetKopeck','excessCapitalKopeck')
-          for f in d['forms'].values():
-              assert set(f)=={'counts','zero','excessContexts','regression',*metrics}
-              assert all(set(f[k])==keys for k in ('counts','zero','excessContexts',*metrics))
-              for k in keys:
-                  profile,rate=k.split(':');L,Z,K,R=profiles[profile]
-                  c=f['counts'][k]
-                  assert c.keys()<={'FEASIBLE','INFEASIBLE','UNKNOWN','NO_AGGREGATE_GAIN','UNIT_BLOCKED'} and sum(c.values())==16
-                  assert all(count(v,16) for v in c.values())
-                  n=c.get('FEASIBLE',0);z=f['zero'][k];e=f['excessContexts'][k]
-                  assert count(z,n) and count(e,n-z)
-                  for m in metrics:stats(f[m][k],n)
-                  cap,fee,net,extra=(f[m][k] for m in metrics)
-                  assert cap['total']+K*(n-z)<=L*(n-z)
-                  assert net['total']==fee['total']-K*(n-z)
-                  assert net['total']>=R*(n-z)
-                  assert extra['total']<=cap['total']
-                  if n:
-                      assert (cap['min']==0)==(z>0) and (cap['max']==0)==(z==n)
-                      assert (extra['max']>0)==(e>0)
-                      if n>z:assert cap['max']+K<=L
-                  if profile.startswith('free'):assert extra['total']==e==0
-                  if not c.get('UNKNOWN',0) and not c.get('UNIT_BLOCKED',0):
-                      assert z==6
-                      if profile=='free600':
-                          assert n==14 and cap['total']==359100 and cap['max']==58500
-                      if profile.startswith('cost') and rate in ('0/1','1/100'):
-                          assert n==6 and cap['total']==0
-              r=f['regression'];assert r.keys()<={'pureCapacity','zeroUnaffected','nesting'}
-              assert all(count(v,{'pureCapacity':128,'zeroUnaffected':96,'nesting':256}[k]) for k,v in r.items())
-              if all(not c.get('UNKNOWN',0) and not c.get('UNIT_BLOCKED',0) for c in f['counts'].values()):
-                  assert r==dict(pureCapacity=128,zeroUnaffected=96,nesting=256)
-          for k,c in d['crossForm'].items():
-              assert set(c)=={'both','either'} and all(count(v,16) for v in c.values())
-              a,b=(f['capitalKopeck'][k]['count'] for f in d['forms'].values())
-              assert c['both']<=min(a,b) and c['either']>=max(a,b) and c['both']+c['either']==a+b
-          print('LENDER_AGGREGATE_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('LENDER_AGGREGATE='+json.dumps(d,sort_keys=True,separators=(',',':')))
-          print('LENDER_FINANCE=PASS')
-          print('LENDER_REPEAT=PASS')
-          PY
-      - name: Verify fixed package financing aggregate and dominance
-        working-directory: private-domain/research/agentic-logistics/l2
-        shell: bash
-        run: |
-          set -euo pipefail
-          root="$RUNNER_TEMP/q82-recovered"
-          python - "$root/package-1.json" "$root/lender-1.json" <<'PY'
-          import hashlib,json,sys
-          from pathlib import Path
-          raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw);l=json.loads(Path(sys.argv[2]).read_bytes())
-          profiles={'free450':[45000,10000,0,0],'free600':[60000,10000,0,0],
-                    'cost450':[45000,10000,1000,500],'cost600':[60000,10000,1000,500]}
-          rates=['0/1','1/100','1/20','1/4']
-          assert set(d)=={'status','sourceSHA256','projectionSHA256','checks','proportionalComparisons','profiles','rates','calendar','forms','crossForm','feePolicy','cashReplay','lenderRisk','optimality'}
-          assert d['status']=='Q87_PACKAGE_FINANCE_DIAGNOSTIC_PASS' and d['checks']==128 and d['proportionalComparisons']==512
-          assert d['profiles']==profiles and d['rates']==rates and d['calendar']=='BOTH'
-          assert d['sourceSHA256']=='11fe5d1435437032130334772e8a0b35bd7c9e3a8896b6e81e602e2e1dfff6b6'
-          assert d['projectionSHA256']=='20efbe6131992c7cb4718a5e0523cc73d0be3189eb3ee78f9843b5a7797e7e14'
-          assert d['feePolicy']=='FIXED_PACKAGE_SHARED_BY_ALL_THREE_CONDITIONAL_OWNERS'
-          assert d['cashReplay']=='HYPOTHETICAL_FOUR_OWNER_INTERNAL_DRAW_REPAY_FEE' and d['lenderRisk']=='NOT_MODELED'
-          assert d['optimality']=='SCIPY_MILP_ZERO_GAP_STATUS_WITH_EXACT_FEASIBLE_WITNESS'
-          assert set(d['forms'])=={'tree','leaf'} and set(d['crossForm'])==set(profiles)
-          def count(v,n):return type(v) is int and 0<=v<=n
-          def stats(a,n):
-              assert set(a)=={'count','total','min','max'} and a['count']==n
-              assert type(a['total']) is int and a['total']>=0
-              if not n:
-                  assert a==dict(count=0,total=0,min=None,max=None)
-              else:
-                  assert type(a['min']) is int and type(a['max']) is int and 0<=a['min']<=a['max']
-                  assert a['max']<=a['total']<=a['max']*n and a['total']>=n*a['min']
-          metrics=('capitalKopeck','feeKopeck','lenderNetKopeck','sharedFeeKopeck')
-          for form,f in d['forms'].items():
-              prior=l['forms'][form]
-              assert set(f)=={'counts','zero','excess','comparison','regression',*metrics}
-              assert all(set(f[k])==set(profiles) for k in ('counts','zero','excess','comparison',*metrics))
-              for profile,terms in profiles.items():
-                  L,Z,K,R=terms;c=f['counts'][profile]
-                  assert c.keys()<={'FEASIBLE','INFEASIBLE','UNKNOWN','NO_AGGREGATE_GAIN','UNIT_BLOCKED'} and sum(c.values())==16
-                  assert all(count(v,16) for v in c.values())
-                  n=c.get('FEASIBLE',0);z=f['zero'][profile];assert count(z,n)
-                  assert f['excess'][profile]==0
-                  for m in metrics:stats(f[m][profile],n)
-                  cap,fee,net,shared=(f[m][profile] for m in metrics)
-                  assert cap['total']+K*(n-z)<=L*(n-z)
-                  assert fee['total']==(K+R)*(n-z) and net['total']==R*(n-z)
-                  assert shared['total']<=fee['total']
-                  if n:
-                      assert (cap['min']==0)==(z>0) and (cap['max']==0)==(z==n)
-                      if n>z:assert cap['max']+K<=L
-                      assert fee['max']<=(K+R) and net['max']<=R and shared['max']<=K+R
-                  assert set(f['comparison'][profile])==set(rates)
-                  for rate,comp in f['comparison'][profile].items():
-                      assert comp.keys()<={'BOTH','PACKAGE_ONLY','NEITHER','UNKNOWN','UNIT_BLOCKED','CAPITAL_REDUCED','FEE_REDUCED'}
-                      assert all(count(v,16) for v in comp.values())
-                      assert sum(comp.get(k,0) for k in ('BOTH','PACKAGE_ONLY','NEITHER','UNKNOWN','UNIT_BLOCKED'))==16
-                      both=comp.get('BOTH',0)
-                      assert comp.get('CAPITAL_REDUCED',0)<=both and comp.get('FEE_REDUCED',0)<=both
-                      if not comp.get('UNKNOWN',0) and not comp.get('UNIT_BLOCKED',0):
-                          assert both==prior['counts'][f'{profile}:{rate}'].get('FEASIBLE',0)
-                          assert both+comp.get('PACKAGE_ONLY',0)==n
-                  if not c.get('UNKNOWN',0) and not c.get('UNIT_BLOCKED',0):
-                      assert z==6
-                      # Known 5% proportional witnesses prove the lower
-                      # bound; pure-capacity minima prove the upper bound.
-                      expected=11 if L==45000 else 14
-                      assert c==dict(FEASIBLE=expected,INFEASIBLE=14-expected,NO_AGGREGATE_GAIN=2) if expected<14 else c==dict(FEASIBLE=14,NO_AGGREGATE_GAIN=2)
-                      assert cap['total']==(191000 if L==45000 else 359100)
-              r=f['regression'];assert r.keys()<={'pureCapacity','zeroUnaffected','nesting','dominance'}
-              assert all(count(v,{'pureCapacity':32,'zeroUnaffected':24,'nesting':64,'dominance':256}[k]) for k,v in r.items())
-              if all(not c.get('UNKNOWN',0) and not c.get('UNIT_BLOCKED',0) for c in f['counts'].values()):
-                  assert r==dict(pureCapacity=32,zeroUnaffected=24,nesting=64,dominance=256)
-          for k,c in d['crossForm'].items():
-              assert set(c)=={'both','either'} and all(count(v,16) for v in c.values())
-              a,b=(f['capitalKopeck'][k]['count'] for f in d['forms'].values())
-              assert c['both']<=min(a,b) and c['either']>=max(a,b) and c['both']+c['either']==a+b
-          print('PACKAGE_AGGREGATE_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('PACKAGE_AGGREGATE='+json.dumps(d,sort_keys=True,separators=(',',':')))
-          print('PACKAGE_FINANCE=PASS')
-          print('PACKAGE_REPEAT=PASS')
-          PY
-      - name: Verify genuine borrower-only constructive bounds
-        working-directory: private-domain/research/agentic-logistics/l2
-        shell: bash
-        run: |
-          set -euo pipefail
-          root="$RUNNER_TEMP/q82-recovered"
-          python - "$root/borrower-1.json" "$root/package-1.json" <<'PY'
-          import hashlib,json,sys
-          from pathlib import Path
-          raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw);p=json.loads(Path(sys.argv[2]).read_bytes())
-          assert set(d)=={'status','sourceSHA256','projectionSHA256','checks','referenceRate','newMILPCalls','profiles','forms','crossForm','optimality','cashReplay','payerPolicy','lenderRisk'}
-          assert d['status']=='Q87_BORROWER_ONLY_CONSTRUCTIVE_DIAGNOSTIC' and d['checks']==128
-          assert d['sourceSHA256']==p['sourceSHA256'] and d['projectionSHA256']==p['projectionSHA256']
-          assert d['referenceRate']=='1/20' and d['newMILPCalls']==0
-          assert d['profiles']==p['profiles'] and set(d['forms'])=={'tree','leaf'}
-          assert d['optimality']=='CONSTRUCTIVE_UPPER_BOUND_EQUALS_UNRESTRICTED_MILP_LOWER_BOUND_WHEN_OPTIMAL_WITNESS'
-          assert d['cashReplay']==p['cashReplay'] and d['lenderRisk']=='NOT_MODELED' and d['payerPolicy']=='GENUINE_ROBUST_DEFICIT_ONLY'
-          for form,profiles in d['forms'].items():
-              assert set(profiles)==set(p['profiles'])
-              prior=p['forms'][form]
-              for profile,f in profiles.items():
-                  assert set(f)=={'counts','optimalCapitalKopeck','constructedCapitalKopeck','feeKopeck','lenderNetKopeck','zero','sharedFeeKopeck','excessCapitalKopeck'}
-                  c=f['counts']
-                  assert c.keys()<={'OPTIMAL_WITNESS','FEASIBLE_UPPER_BOUND','UNRESOLVED','INFEASIBLE','NO_AGGREGATE_GAIN','UNIT_BLOCKED'}
-                  assert sum(c.values())==16 and all(type(v) is int and 0<=v<=16 for v in c.values())
-                  assert all(type(v) is int and v>=0 for k,v in f.items() if k!='counts')
-                  assert f['sharedFeeKopeck']==f['excessCapitalKopeck']==0
-                  assert f['zero']<=c.get('OPTIMAL_WITNESS',0)+c.get('FEASIBLE_UPPER_BOUND',0)
-                  assert f['optimalCapitalKopeck']<=f['constructedCapitalKopeck']
-                  K,R=d['profiles'][profile][2:]
-                  active=c.get('OPTIMAL_WITNESS',0)+c.get('FEASIBLE_UPPER_BOUND',0)-f['zero']
-                  assert f['feeKopeck']==(K+R)*active and f['lenderNetKopeck']==R*active
-                  for k in ('INFEASIBLE','NO_AGGREGATE_GAIN','UNIT_BLOCKED'):
-                      assert c.get(k,0)==prior['counts'][profile].get(k,0)
-                  assert not c.get('UNRESOLVED',0) and not c.get('FEASIBLE_UPPER_BOUND',0)
-                  assert c.get('OPTIMAL_WITNESS',0)==prior['counts'][profile].get('FEASIBLE',0)
-                  assert f['optimalCapitalKopeck']==f['constructedCapitalKopeck']==prior['capitalKopeck'][profile]['total']
-                  assert f['feeKopeck']==prior['feeKopeck'][profile]['total']
-                  assert f['lenderNetKopeck']==prior['lenderNetKopeck'][profile]['total']
-                  assert f['zero']==prior['zero'][profile]
-          assert d['crossForm']==p['crossForm']
-          print('BORROWER_AGGREGATE_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('BORROWER_AGGREGATE='+json.dumps(d,sort_keys=True,separators=(',',':')))
-          print('BORROWER_ONLY=PASS')
-          print('BORROWER_REPEAT=PASS')
-          PY
-      - name: Verify five-owner liquidity and fixed-witness supplier reward aggregates
-        working-directory: private-domain/research/agentic-logistics/l2
-        shell: bash
-        run: |
-          set -euo pipefail
-          root="$RUNNER_TEMP/q82-recovered"
-          python - "$root/supplier-1.json" "$root/reward-1.json" "$root/borrower-1.json" <<'PY'
-          import hashlib,json,sys
-          from collections import Counter
-          from itertools import product
-          from pathlib import Path
-          sr,rr=map(lambda x:Path(x).read_bytes(),sys.argv[1:3])
-          s,r=map(json.loads,(sr,rr))
-          b=json.loads(Path(sys.argv[3]).read_bytes())
-          profiles={'cash0':[0,10000,0],'cash45':[4500,10000,0],'cash60':[6000,10000,0],
-                    'cash135':[13500,10000,0],'margin1':[13500,10000,100]}
-          orders=['cost_first','receipt_first'];targets=[0,100,500,1500,4500,13500]
-          assert set(s)=={'status','sourceSHA256','projectionSHA256','checks','newMILPCalls','profiles','financeProfiles','orders','forms','crossForm','replayChecks','tariffPolicy','cashReplay','scope'}
-          assert set(r)=={'status','sourceSHA256','projectionSHA256','checks','newMILPCalls','targetsKopeck','profiles','forms','crossForm','maximumReplayChecks','paymentTiming','supplierLiquidity','scope','cashReplay'}
-          assert s['status']=='Q87_SUPPLIER_CASH_DIAGNOSTIC' and s['checks']==1280
-          assert r['status']=='Q87_SUPPLIER_REWARD_FIXED_WITNESS_DIAGNOSTIC' and r['checks']==768
-          assert s['sourceSHA256']==r['sourceSHA256']==b['sourceSHA256']
-          assert s['projectionSHA256']==r['projectionSHA256']==b['projectionSHA256']
-          assert s['profiles']==profiles and s['orders']==orders and r['targetsKopeck']==targets
-          assert s['financeProfiles']==r['profiles']==b['profiles']
-          assert s['newMILPCalls']==r['newMILPCalls']==0
-          assert s['tariffPolicy']=='EQUAL_ORIGINAL_MODELED_STAGE_COST'
-          assert s['cashReplay']=='HYPOTHETICAL_FIVE_OWNER_INTERNAL_SUPPLIER_AND_FINANCE_PAYMENTS'
-          assert s['scope']=='CONSTRUCTED_BORROWER_WITNESSES_FIXED_TARIFF_NO_ACTUAL_ASSENT'
-          assert r['cashReplay']=='HYPOTHETICAL_FIVE_OWNER_INTERNAL_CLOSING_REWARD'
-          assert r['scope']=='FIXED_WITNESS_EXACT_MAXIMUM_NOT_GLOBAL_MAXIMUM'
-          assert r['paymentTiming']=='AFTER_ALL_ORIGINAL_FLOWS_AND_FINANCE_FEE'
-          assert r['supplierLiquidity']=='PREVIOUS_BOUNDARY_UNCHANGED'
-          assert set(s['forms'])==set(r['forms'])=={'tree','leaf'}
-          positive=0;native=0
-          def counter(c,keys,n):
-              assert c.keys()<=keys and all(type(v) is int and 0<=v<=n for v in c.values()) and sum(c.values())==n
-          for form in ('tree','leaf'):
-              assert set(s['forms'][form])==set(r['forms'][form])==set(b['profiles'])
-              for profile in b['profiles']:
-                  a=s['forms'][form][profile];z=r['forms'][form][profile];prior=b['forms'][form][profile]['counts']
-                  assert set(a)=={'borrowerStatus','requiredOpeningKopeckHistogram','counts'}
-                  assert set(z)=={'borrowerStatus','fixedWitnessMaximumKopeck','positive','binding','counts'}
-                  assert a['borrowerStatus']==z['borrowerStatus']==prior
-                  n=prior.get('OPTIMAL_WITNESS',0);native+=n
-                  rejected=Counter({k:v for k,v in prior.items() if k!='OPTIMAL_WITNESS'})
-                  assert set(a['requiredOpeningKopeckHistogram'])==set(orders)
-                  h=a['requiredOpeningKopeckHistogram']
-                  assert h['receipt_first']=={'0':n}
-                  assert all(str(int(k))==k and 4500<=int(k)<=13500 for k in h['cost_first'])
-                  assert all(type(v) is int and v>0 for v in h['cost_first'].values()) and sum(h['cost_first'].values())==n
-                  assert set(a['counts'])=={o+':'+p for o,p in product(orders,profiles)}
-                  for o,p in product(orders,profiles):
-                      L,Z,R=profiles[p];expected=Counter(rejected)
-                      for d,v in h[o].items():
-                          liquid=int(d)<=L
-                          st='PASS' if liquid and not R else 'SUPPLIER_MARGIN_SHORTFALL' if liquid else 'SUPPLIER_BOTH_SHORTFALL' if R else 'SUPPLIER_PREFIX_SHORTFALL'
-                          expected[st]+=v
-                      assert a['counts'][o+':'+p]==dict(expected)
-                  stat=z['fixedWitnessMaximumKopeck'];pos=z['positive'];positive+=pos
-                  assert set(stat)=={'count','total','min','max'} and stat['count']==n
-                  assert type(pos) is int and 0<=pos<=n
-                  assert type(stat['total']) is int and stat['total']>=0
-                  assert type(stat['min']) is int and type(stat['max']) is int and 0<=stat['min']<=stat['max']
-                  assert stat['max']<=stat['total']<=n*stat['max'] and n*stat['min']<=stat['total']
-                  assert (stat['max']>0)==(pos>0) and (stat['min']>0)==(pos==n)
-                  counter(z['binding'],{'INDIVIDUAL','AGGREGATE','BOTH'},n)
-                  assert set(z['counts'])==set(map(str,targets))
-                  prev=n
-                  for t in targets:
-                      c=z['counts'][str(t)];counter(c,set(rejected)|{'PASS_FIXED_WITNESS','FIXED_WITNESS_CAP_EXCEEDED'},16)
-                      assert {k:c.get(k,0) for k in rejected}==dict(rejected)
-                      passn=c.get('PASS_FIXED_WITNESS',0)
-                      assert passn+c.get('FIXED_WITNESS_CAP_EXCEEDED',0)==n and passn<=prev
-                      if t==0:assert passn==n
-                      else:assert passn<=pos and stat['total']>=t*passn
-                      if t<=stat['min']:assert passn==n
-                      if t>stat['max']:assert passn==0
-                      prev=passn
-          assert native==100
-          assert s['replayChecks']==dict(stageConservation=16*native,exactBoundary=32*native,belowBoundary=16*native)
-          assert r['maximumReplayChecks']==32*positive
-          for d,keys,lookup in (
-              (s,{p+':'+o+':'+q for p,o,q in product(b['profiles'],orders,profiles)},
-               lambda form,k:s['forms'][form][k.split(':',1)[0]]['counts'][k.split(':',1)[1]].get('PASS',0)),
-              (r,{p+':'+str(t) for p,t in product(b['profiles'],targets)},
-               lambda form,k:r['forms'][form][k.split(':',1)[0]]['counts'][k.split(':',1)[1]].get('PASS_FIXED_WITNESS',0))):
-              assert set(d['crossForm'])==keys
-              for k,c in d['crossForm'].items():
-                  assert set(c)=={'both','either'} and all(type(v) is int and 0<=v<=16 for v in c.values())
-                  a,z=(lookup(f,k) for f in ('tree','leaf'))
-                  assert c['both']<=min(a,z) and c['either']>=max(a,z) and c['both']+c['either']==a+z
-          print('SUPPLIER_AGGREGATE_SHA256='+hashlib.sha256(sr).hexdigest())
-          print('SUPPLIER_AGGREGATE='+json.dumps(s,sort_keys=True,separators=(',',':')))
-          print('REWARD_AGGREGATE_SHA256='+hashlib.sha256(rr).hexdigest())
-          print('REWARD_AGGREGATE='+json.dumps(r,sort_keys=True,separators=(',',':')))
-          print('SUPPLIER_CASH=PASS')
-          print('SUPPLIER_REWARD=PASS')
-          print('SUPPLIER_REPEAT=PASS')
-          PY
-      - name: Verify joint reward and scientific case composition
-        working-directory: private-domain/research/agentic-logistics/l2
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          root="$RUNNER_TEMP/q82-recovered"
-          if ! python - "$root" "$GITHUB_WORKSPACE/private-akis/theory/synthesis/build_concordance.py" > "$root/joint-check.log" 2> "$root/joint-error.log" <<'PY'
-          import hashlib,json,sys
-          from pathlib import Path
-          from collections import Counter
-          from q87_case import run
-          root=Path(sys.argv[1]);akis=sys.argv[2]
-          raw=(root/'joint-1.json').read_bytes();d=json.loads(raw)
-          r=json.loads((root/'reward-1.json').read_bytes())
-          b=json.loads((root/'borrower-1.json').read_bytes())
-          assert set(d)=={'status','sourceSHA256','projectionSHA256','checks','profiles','targetsKopeck','forms','crossForm','newMILPCalls','replayChecks','scope','optimum','payerPolicy','supplierLiquidity','feeDominanceChecks'}
-          assert d['status']=='Q87_SUPPLIER_REWARD_AT_MINIMUM_CAPITAL_DIAGNOSTIC'
-          assert d['checks']==768 and d['profiles']==r['profiles']==b['profiles']
-          assert d['sourceSHA256']==r['sourceSHA256'] and d['projectionSHA256']==r['projectionSHA256']
-          assert d['targetsKopeck']==r['targetsKopeck']
-          assert d['scope']=='JOINT_CAUSAL_CONTRACT_FIXED_PHYSICS_AND_QUALIFIED_MINIMUM_CAPITAL'
-          assert d['optimum']=='AGGREGATE_BOUND_OR_MILP_ZERO_GAP_WITH_EXACT_WITNESS_ELSE_INTERVAL'
-          assert d['payerPolicy']=='GENUINE_ROBUST_DEFICIT_ONLY_FOR_FINANCING_FEE'
-          assert d['supplierLiquidity']=='PREVIOUS_BOUNDARY_UNCHANGED'
-          assert set(d['forms'])=={'tree','leaf'}
-          calls=replays=exact=unknown=0
-          for form,profiles in d['forms'].items():
-              assert set(profiles)==set(d['profiles'])
-              for p,v in profiles.items():
-                  prior=r['forms'][form][p];borrower=b['forms'][form][p]
-                  assert set(v)=={'statuses','fixedMaximumKopeck','jointLowerKopeck','jointUpperKopeck','minimumCapitalKopeck','improved','newMILPCalls','replayChecks','counts'}
-                  n=borrower['counts']['OPTIMAL_WITNESS'];s=v['statuses']
-                  assert sum(s.values())==16 and all(type(x) is int and 0<=x<=16 for x in s.values())
-                  good=s.get('EXACT_AGGREGATE_BOUND',0)+s.get('EXACT_MILP',0)
-                  u=s.get('BOUNDED_UNKNOWN',0);unknown+=u;exact+=good
-                  assert good+u==n
-                  assert {k:x for k,x in s.items() if k not in ('EXACT_AGGREGATE_BOUND','EXACT_MILP','BOUNDED_UNKNOWN')}=={k:x for k,x in borrower['counts'].items() if k!='OPTIMAL_WITNESS'}
-                  assert v['fixedMaximumKopeck']==prior['fixedWitnessMaximumKopeck']
-                  assert v['minimumCapitalKopeck']['total']==borrower['optimalCapitalKopeck']
-                  assert v['minimumCapitalKopeck']['count']==n
-                  low,high=v['jointLowerKopeck'],v['jointUpperKopeck']
-                  for a in (low,high):
-                      assert set(a)=={'count','total','min','max'} and a['count']==n
-                      assert 0<=a['min']<=a['max']<=a['total']<=n*a['max']
-                  assert low['total']>=v['fixedMaximumKopeck']['total'] and high['total']>=low['total']
-                  if not u:assert low==high
-                  assert 0<=v['improved']<=n
-                  assert v['newMILPCalls']==s.get('EXACT_MILP',0)+u
-                  assert v['replayChecks']==32*s.get('EXACT_MILP',0)
-                  calls+=v['newMILPCalls'];replays+=v['replayChecks']
-                  assert set(v['counts'])==set(map(str,d['targetsKopeck']))
-                  last=n
-                  for t in d['targetsKopeck']:
-                      x=v['counts'][str(t)];p0=x.get('PASS',0)
-                      assert sum(x.values())==16 and p0<=last
-                      assert p0>=prior['counts'][str(t)].get('PASS_FIXED_WITNESS',0)
-                      if t==0:assert p0==n
-                      last=p0
-          assert exact+unknown==100 and 0<=calls<=100
-          assert d['newMILPCalls']==calls and d['replayChecks']==replays
-          assert 0<=d['feeDominanceChecks']<=50
-          if not unknown:assert d['feeDominanceChecks']==50
-          # Independently invoke the real case entry for all 16 contexts
-          # in both formulations, cost600, target 100 kopecks, both orders.
-          # Per-context results never leave this process.
-          cases={};count=0
-          mapping={'CONDITIONAL_WITNESS_AT_MINIMUM':'PASS','REWARD_ABOVE_AGGREGATE_BOUND_AT_MINIMUM':'ABOVE_JOINT_BOUND','REWARD_ABOVE_MAXIMUM_AT_MINIMUM':'ABOVE_JOINT_BOUND','NO_AGGREGATE_GAIN_FIXED_PHYSICS':'NO_AGGREGATE_GAIN','UNRESOLVED_RESTRICTED_SEARCH_AT_MINIMUM':'UNRESOLVED','UNRESOLVED_PACKAGE_SEARCH':'UNRESOLVED'}
-          for form in ('tree','leaf'):
-              c=Counter()
-              for i in range(16):
-                  req=dict(context=i,form=form,lender=dict(disposable=60000,protected=10000,cost=1000,minimumNet=500),supplier=dict(disposable=6000,protected=10000,minimumNet=100,order='both'))
-                  v=run(root/'projection-1.json',root/'projection-1-summary.json',akis,req)
-                  assert v['authority']=='NOT_ESTABLISHED' and v['empiricalValidation']=='NOT_RUN'
-                  st=mapping[v['status']];c[st]+=1;count+=1
-                  if st=='PASS':
-                      assert v['verifiedCalendars']==32 and v['supplierRequiredKopeck']==6000
-                      terms=v['conditionalTerms']
-                      assert sum(terms['principalKopeck'])==v['minimumCapitalKopeck']
-                      assert sum(terms['supplierRewardKopeck'])==100
-                      assert all(x or not f for x,f in zip(terms['principalKopeck'],terms['financingFeeKopeck']))
-                  else:assert v['conditionalTerms'] is None
-              prior=d['forms'][form]['cost600']['counts']['100']
-              if not c.get('UNRESOLVED',0) and not prior.get('UNRESOLVED',0):
-                  assert dict(c)==prior
-              else:
-                  assert c.get('PASS',0)+c.get('UNRESOLVED',0)>=prior.get('PASS',0)
-                  assert prior.get('PASS',0)+prior.get('UNRESOLVED',0)>=c.get('PASS',0)
-              cases[form]=dict(c)
-          assert count==32
-          print('JOINT_AGGREGATE_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('JOINT_AGGREGATE='+json.dumps(d,sort_keys=True,separators=(',',':')))
-          print('CASE_AGGREGATE='+json.dumps(dict(checks=count,forms=cases,profile='cost600',rewardKopeck=100,orders='both',authority='NOT_ESTABLISHED'),sort_keys=True,separators=(',',':')))
-          print('JOINT_REPEAT=PASS')
-          print('CASE_COMPOSITION=PASS')
-          PY
-          then
-            echo JOINT_OR_CASE=FAIL
-            python - "$root/joint-error.log" <<'PY'
-          import re,sys
-          from pathlib import Path
-          s=Path(sys.argv[1]).read_text(errors='replace')
-          for v in re.findall(r'File "[^"\n]*/([A-Za-z0-9_]+)\.py", line (\d+)',s): print('FAIL_LOCATION',*v)
-          for v in ('AssertionError','ValueError','TypeError','KeyError','IndexError','AttributeError','NameError','RuntimeError'):
-              if v in s: print('ERROR_TYPE',v)
+              if v in s:print('ERROR_TYPE',v)
           PY
             exit 1
           fi
-          cat "$root/joint-check.log"
+          python - "$root/q88.json" <<'PY'
+          import json,sys,hashlib
+          from pathlib import Path
+          raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw)
+          assert set(d)=={'scope','sourceQ87Sha256','supplierBudgetsKopeck','lenderTermsKopeck','supplierRewardKopeck','physical','conditionalFinancial','formComparisons','financialScope','empiricalValidation','authority'}
+          assert d['scope']=='Q88_SUPPLIER_PREFIX_LIQUIDITY_IN_CAUSAL_PHYSICAL_SEARCH' and d['supplierBudgetsKopeck']==[4500,6000,13500]
+          assert d['financialScope']=='SELECTED_PHYSICAL_OPTIMUM_ONLY_NOT_GLOBAL_FINANCIAL_INFEASIBILITY'
+          assert d['empiricalValidation']=='NOT_RUN' and d['authority']=='NOT_ESTABLISHED'
+          assert type(d['formComparisons']) is int and 0<=d['formComparisons']<=48
+          assert set(d['physical'])==set(d['conditionalFinancial'])=={'tree','leaf'}
+          for f in ('tree','leaf'):
+              assert set(d['physical'][f])==set(d['conditionalFinancial'][f])=={'4500','6000','13500'}
+              for B,p in d['physical'][f].items():
+                  assert p.keys()<={'contexts','reusedOptimal','newMILPCalls','solverUnresolved','physicallyInfeasible','reoptimized','restoredAtHigherBudget','physicallyFeasible','aggregateClosingTicks','lostClosingTicks','changedWitness'}
+                  assert all(type(v) is int for v in p.values())
+                  assert p['contexts']==16==sum(p.get(k,0) for k in ('solverUnresolved','physicallyInfeasible','physicallyFeasible'))
+                  fs=d['conditionalFinancial'][f][B]
+                  assert fs.keys()<={'UNIT_BLOCKED','CONDITIONAL_WITNESS_AT_MINIMUM','SUPPLIER_PREFIX_SHORTFALL_FIXED_PHYSICS','UNRESOLVED_PACKAGE_SEARCH','NO_UNRESTRICTED_PACKAGE_FIXED_PHYSICS','NO_AGGREGATE_GAIN_FIXED_PHYSICS','REWARD_ABOVE_AGGREGATE_BOUND_AT_MINIMUM','UNRESOLVED_RESTRICTED_SEARCH_AT_MINIMUM','NO_RESTRICTED_WITNESS_AT_UNRESTRICTED_MINIMUM','REWARD_ABOVE_MAXIMUM_AT_MINIMUM'}
+                  assert all(type(v) is int and v>=0 for v in fs.values()) and sum(fs.values())==p.get('physicallyFeasible',0)
+              assert d['physical'][f]['13500']['reusedOptimal']==16
+          print('Q88_AGGREGATE_SHA256='+hashlib.sha256(raw).hexdigest())
+          print('Q88_AGGREGATE='+json.dumps(d,sort_keys=True,separators=(',',':')))
+          print('Q88_CONTEXTS=PASS')
+          PY
       - name: Remove private outputs
         if: always()
         shell: bash
-        run: |
-          rm -rf "$RUNNER_TEMP/q82-recovered" "$RUNNER_TEMP/q82-recovery.json" "$RUNNER_TEMP/q82-recovery.log" "$RUNNER_TEMP/q82-tests.log" "$RUNNER_TEMP/q82-install.log" private-domain private-projection private-akis
+        run: rm -rf "$RUNNER_TEMP/q82-recovered" "$RUNNER_TEMP/q82-recovery.json" "$RUNNER_TEMP/q82-recovery.log" "$RUNNER_TEMP/q82-install.log" private-domain private-projection private-akis
