@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
-      SITE_PIN: 769e7592199a4020ab70b8876f2122e1951be654
-      SITE_TREE: a7b6e16c778f1ffdfaabc773f2bc8163b998e8db
+      SITE_PIN: 61a8dbca7d4f2d3cf0b7f7f5240037b92f1b8718
+      SITE_TREE: fd4b9633ddf205fbd609bcdee1f897f473b614ff
       CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       ASSISTANT_PIN: c638c055dd45f0ac48020a21eeda657381e88853
       PUPPETEER_SKIP_DOWNLOAD: 'true'
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: 769e7592199a4020ab70b8876f2122e1951be654
+          ref: 61a8dbca7d4f2d3cf0b7f7f5240037b92f1b8718
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
