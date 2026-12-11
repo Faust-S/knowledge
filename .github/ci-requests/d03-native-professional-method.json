@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "7a65aca93f7cce9b5144e1f97d8d0e95afacbe62",
+  "profile": "internal-diag32-group-reproduction-boundary",
+  "revisions": {
+    "subject": "25219c6d77cd4c117bd1226c0961ffdf2f394529",
+    "research": "76b57b992691fecb163370457193aa4f1c56495f"
+  },
+  "reason": "Qualify original group cash and inherited lot reproduction requirements with exact terminal constraints and C15 compensation, retaining all 1159 predecessor checks."
+}
