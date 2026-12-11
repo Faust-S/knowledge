@@ -47,7 +47,7 @@ jobs:
           head=git('rev-parse','HEAD')
           assert head==os.environ['GITHUB_SHA']
           source='research/public-tokenizer-probe/probe.py'
-          assert git('hash-object',source)=='2c397005b2a865f14985fa82894f3029644be943'
+          assert git('hash-object',source)=='a46bc2c5df8e7b5f7a380e735b4077d59ea670ea'
           if os.environ['GITHUB_EVENT_NAME']=='push':
               path='.github/ci-requests/public-tokenizer-probe.json'
               prepared=os.environ['GITHUB_REF'].removeprefix('refs/heads/ci/once/public-tokenizer-probe/')
@@ -57,7 +57,7 @@ jobs:
               assert git('rev-list','--parents','-n','1','HEAD').split()==[head,prepared]
               assert git('diff-tree','--no-commit-id','--name-status','-r',prepared,head)=='A\t'+path
               req=json.loads(pathlib.Path(path).read_text())
-              assert req=={'workflow':'public-tokenizer-probe','prepared_sha':prepared,'profile':'public-cpu-tokenizer-v1','reason':'LOCAL_NETWORK_UNAVAILABLE','source_blob':'2c397005b2a865f14985fa82894f3029644be943'}
+              assert req=={'workflow':'public-tokenizer-probe','prepared_sha':prepared,'profile':'public-cpu-tokenizer-v1','reason':'LOCAL_NETWORK_UNAVAILABLE','source_blob':'a46bc2c5df8e7b5f7a380e735b4077d59ea670ea'}
           else:
               prepared=os.environ['DISPATCH_PREPARED_SHA']
               assert re.fullmatch(r'[0-9a-f]{40}',prepared) and prepared==head
@@ -70,7 +70,7 @@ jobs:
       - name: Install CPU tokenizer dependencies only
         run: |
           python3 -m venv "$RUNNER_TEMP/probe-venv"
-          "$RUNNER_TEMP/probe-venv/bin/python" -m pip install --only-binary=:all: --disable-pip-version-check 'transformers==4.57.3' 'tokenizers==0.22.1' 'huggingface-hub==0.36.0' 'Jinja2==3.1.6'
+          "$RUNNER_TEMP/probe-venv/bin/python" -m pip install --only-binary=:all: --disable-pip-version-check 'transformers==4.57.3' 'tokenizers==0.22.1' 'huggingface-hub==0.36.0' 'Jinja2==3.1.6' 'PyYAML==6.0.4'
           "$RUNNER_TEMP/probe-venv/bin/python" -m pip check
           "$RUNNER_TEMP/probe-venv/bin/python" -m pip freeze
       - name: Measure exact public tokenizers without model weights
@@ -78,9 +78,10 @@ jobs:
           set -o pipefail
           "$RUNNER_TEMP/probe-venv/bin/python" research/public-tokenizer-probe/probe.py measure | tee "$RUNNER_TEMP/public-tokenizer-probe.log"
       - name: Save public measurement receipt
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: public-tokenizer-probe-receipt
           path: ${{ runner.temp }}/public-tokenizer-probe.log
           retention-days: 7
-          if-no-files-found: error
+          if-no-files-found: warn
