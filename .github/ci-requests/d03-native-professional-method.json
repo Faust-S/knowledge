@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "83dfd077c0bea45d7f719ff7bc3e4db3e9e5c3fd",
+  "profile": "internal-diag32-network-joint-optimization",
+  "revisions": {
+    "subject": "e8a1a90675aca41cb7c1e3c8af4beefa27c736d4",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  },
+  "reason": "Qualify exact bounded joint compensation and reserve optimization under four fixed timing policies using original native cash envelopes and boundary witnesses, retaining all predecessor checks."
+}
