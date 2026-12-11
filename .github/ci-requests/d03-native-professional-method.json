@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "d959021f062e3601c599432d428c65d3c8ee6abe",
+  "profile": "internal-diag32-document-contract",
+  "revisions": {
+    "subject": "b3f500f19c88a324b10dd96d23623822ea9207a6",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  },
+  "reason": "Qualify bounded original scenario reconstruction from declared document rows and original event trace lineage, retaining all predecessor checks."
+}
