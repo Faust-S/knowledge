@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: b3f500f19c88a324b10dd96d23623822ea9207a6
-      SUBJECT_TREE: 60b3da140206d9a30b7e0edc9452e63b940029a6
+      SUBJECT_PIN: 00f52f484bdc3143b3f8a85ea1015007804621aa
+      SUBJECT_TREE: 07d1a0f394707416c600886a82edb8cc5d2f6c89
       RESEARCH_PIN: 2ad3d7417e732d01c4118f0c301a2f0130731456
       RESEARCH_TREE: 72d23e1f08876ef17afb36f51e1f3e395e04c4eb
     steps:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-document-contract --revision subject=b3f500f19c88a324b10dd96d23623822ea9207a6 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify bounded original scenario reconstruction from declared document rows and original event trace lineage, retaining all predecessor checks.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-package-document --revision subject=00f52f484bdc3143b3f8a85ea1015007804621aa --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify the shared documentary contract for original production packages, declared input associations and complete native event lineage with predecessor checks retained.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: b3f500f19c88a324b10dd96d23623822ea9207a6
+          ref: 00f52f484bdc3143b3f8a85ea1015007804621aa
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
