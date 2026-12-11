@@ -206,16 +206,7 @@ jobs:
             local label="$1" script="$2" log="$RUNNER_TEMP/hop-browser-$1.log"
             if timeout 20m node "$script" >"$log" 2>&1; then echo "$label=PASS"; else echo "$label=FAIL"; failed=1; fi
             grep -E '^D09_[A-Z0-9_]+=(PASS|FAIL)$|^D09_T3_043_FULL_STATUS_MS=[0-9]+$' "$log" || true
-            grep -E '^D09_(CANVAS_HIT_DIAGNOSTIC|CANVAS_FOCUS_DIAGNOSTIC|WITNESS_FAILURE)=\{[A-Za-z0-9_" :,.-]+\}$|^D09_CANVAS_FOCUS_DIAGNOSTIC=UNAVAILABLE
-            sleep 2
-          }
-          witness D09_PROJECT_RECOVERY_EXCHANGE tests/d09-original-t2-project-save.browser.mjs
-          test "$failed" = 0
-      - name: Remove all private inputs and outputs
-        if: always()
-        shell: bash
-        run: rm -rf private-site private-assistant original-platform "$RUNNER_TEMP/hop-input" "$RUNNER_TEMP/hop-tls" "$RUNNER_TEMP"/hop-*.log "$RUNNER_TEMP/hop-test-result.json"
- "$log" || true
+            grep -E '^D09_(CANVAS_HIT_DIAGNOSTIC|CANVAS_FOCUS_DIAGNOSTIC|WITNESS_FAILURE)=\{[A-Za-z0-9_" :,.-]+\}$|^D09_CANVAS_FOCUS_DIAGNOSTIC=UNAVAILABLE$' "$log" || true
             grep -oE '^D09_PROJECT_[A-Z0-9_]+=FAIL|D09_T3_[A-Z0-9_]{4,80}' "$log" | sort -u | tail -30 || true
             sleep 2
           }
