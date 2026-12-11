@@ -27,7 +27,7 @@ const uiAck=q=>({status:"CONFIRMED",approvalDigest:q.approvalDigest});
 async function fixture(options={}){
   const state={time:Date.now(),epoch:1,active:true,review:ack,selected:{...binding},mode:"NORMAL",plans:new Map(),previews:new Map(),
     receipts:new Map(),nativeSeal:0,nativeCommit:0,nativeCancel:0,kernelCommit:0,kernelCancel:0,reviewCalls:0,reads:0,seq:0,planSeq:0,
-    mutatePlan:false,receiptReadbackCalls:0,operationProofs:0,expireDuringCommit:false};
+    mutatePlan:false,receiptReadbackCalls:0,nativeReadbackCalls:0,operationProofs:0,expireDuringCommit:false};
   const clock=()=>state.time;
   const authority=createTemporaryOriginalPersonalAuthority({workspaceId:ws,now:clock(),clock,
     operations:["t1.getWorkspace","t2.importPreview","t2.importCommit","t2.importCancel"]});
@@ -102,17 +102,25 @@ async function fixture(options={}){
         assert.equal(await verifyHumanApproval(intent,q.approvalDigest),true);
         const cancelled=await originalKernel.importCancel(q.preview_token);
         return {...evidence(q),approvalDigest:q.approvalDigest,cancelled};},
-      async readbackInOriginalKernel(q){return readPersistedImport(q);}
+      async readbackInOriginalKernel(q){
+        state.nativeReadbackCalls++;
+        if(state.mode==="FORGED_READBACK"){
+          const r=state.receipts.get(q.preview_token);
+          return {...structuredClone(r),status:"OWNER_READBACK_CONFIRMED",readbackVerified:true,
+            preview_token:q.preview_token,recipientId:state.selected.recipientId};
+        }
+        return readPersistedImport(q);
+      }
     };
   };
-  const owner=await createOriginalHybridD7SignedHost({kernel:rawKernel,access,createNativeOwner,
+  const reopen=()=>createOriginalHybridD7SignedHost({kernel:rawKernel,access,createNativeOwner,
     resolveExportPlan:async()=>{throw Error("FIXTURE_RESOLVER_NOT_USED");},
     resolveLocalRecipient:async()=>{throw Error("FIXTURE_CUSTODY_NOT_USED");},readPersistedImport,
     confirmNativeHuman:async q=>{state.reviewCalls++;assert.equal(q.context.workspace_id,ws);
       assert.equal(q.context.actor_id,"person:local");assert.equal(q.context.grant_id,"grant:personal");
       assert.equal(await approvalDigest(q.intent),q.approvalDigest);return state.review(q);},
     currentEpoch:()=>state.epoch,isHostActive:()=>state.active,clock,...options});
-  const port=owner.ageOwner;
+  const owner=await reopen(),port=owner.ageOwner;
   const prepare=async()=>{const p=await port.prepareSeal(expected);const intent={operation:"SEAL",plan:p};
     const digest=await approvalDigest(intent);return {review:{contextEpoch:state.epoch,intent,approvalDigest:digest},
       effect:{...expected,archiveBytes:archive,protectionPlan:p,recipientIds:p.recipientIds,approvalDigest:digest}};};
@@ -126,7 +134,7 @@ async function fixture(options={}){
       effect:{profile:H,recipientId:binding.recipientId,protectionBinding:{...binding},ciphertextSha256,
         preview_token:h.preview_token,approvalDigest:digest,...(operation==="COMMIT"?{package_digest:pd,plan:structuredClone(plan)}:{})}};
   };
-  return {owner,port,state,authority,access,rawKernel,prepare,preview,decision};
+  return {owner,port,state,authority,access,rawKernel,prepare,preview,decision,reopen};
 }
 test("complete public Control D7 and original signed Host facade review composition",{timeout:30000},async t=>{
   const f=await fixture(),token=randomBytes(32).toString("base64url"),listeners=new Set();
@@ -152,8 +160,9 @@ test("complete public Control D7 and original signed Host facade review composit
   assert.equal(receipt.package_digest,pd);assert.equal(f.state.kernelCommit,1);
   const fresh=makeD7(),seen=await fresh.readbackInOriginalKernel({preview_token:p.handle.preview_token,
     package_digest:pd,semantic_digest:sd,mode:"merge",ciphertextSha256});
-  assert.equal(seen.status,"OWNER_READBACK_CONFIRMED");
-  assert.equal(f.state.kernelCommit,1);assert.equal(f.state.receiptReadbackCalls,1);
+  assert.deepEqual(seen,{status:"OUTCOME_UNKNOWN"});
+  assert.equal(f.state.kernelCommit,1);assert.equal(f.state.receiptReadbackCalls,0);
+  assert.equal(f.state.nativeReadbackCalls,0);
   assert.equal(f.state.reviewCalls,2);assert.ok(f.authority.proofCount>=4);
   console.log(JSON.stringify({scope:"ORIGINAL_SIGNED_HOST_CONTROL_D7_SYNTHETIC_NATIVE",signedProofs:f.authority.proofCount,
     nativeSeal:f.state.nativeSeal,originalFixtureKernelCommit:f.state.kernelCommit,nativeReview:f.state.reviewCalls,
@@ -224,7 +233,46 @@ test("lost ACK never repeats signed original write, readback remains separately 
   const input={profile:H,recipientId:binding.recipientId,protectionBinding:{...binding},ciphertextSha256,
     preview_token:p.handle.preview_token,package_digest:pd,semantic_digest:sd,mode:"merge"};
   const r=await f.port.readbackInOriginalKernel(input);
-  assert.equal(r.status,"OWNER_READBACK_CONFIRMED");assert.equal(f.state.kernelCommit,1);
-  f.authority.revoke();await assert.rejects(f.port.readbackInOriginalKernel(input),{code:"T3_ACCESS_NOT_PERMITTED"});
-  assert.equal(f.state.receiptReadbackCalls,1);
+  assert.deepEqual(r,{status:"OUTCOME_UNKNOWN"});assert.equal(f.state.kernelCommit,1);
+  const reopened=await f.reopen();
+  assert.deepEqual(await reopened.ageOwner.readbackInOriginalKernel(input),{status:"OUTCOME_UNKNOWN"});
+  await assert.rejects(reopened.ageOwner.commitInOriginalKernel(q.effect));
+  assert.equal(f.state.kernelCommit,1);
+  f.authority.revoke();await assert.rejects(reopened.ageOwner.readbackInOriginalKernel(input),{code:"T3_ACCESS_NOT_PERMITTED"});
+  assert.equal(f.state.receiptReadbackCalls,0);assert.equal(f.state.nativeReadbackCalls,0);
+});
+
+test("unqualified original contract cannot promote a matching or forged native receipt",async()=>{
+  const f=await fixture(),p=await f.preview(),q=await f.decision(p.handle);
+  await f.owner.authorizeAgeImportCommit(q.review);
+  const committed=await f.port.commitInOriginalKernel(q.effect);
+  assert.equal(committed.receipt.import_id,"import:1");
+  f.state.mode="FORGED_READBACK";
+  const input={profile:H,recipientId:binding.recipientId,protectionBinding:{...binding},ciphertextSha256,
+    preview_token:p.handle.preview_token,package_digest:pd,semantic_digest:sd,mode:"merge"};
+  for(const token of [input.preview_token,"tok:different-attempt"]){
+    f.state.receipts.set(token,committed);
+    assert.deepEqual(await f.port.readbackInOriginalKernel({...input,preview_token:token}),{status:"OUTCOME_UNKNOWN"});
+  }
+  assert.equal(f.state.kernelCommit,1);
+  assert.equal(f.state.nativeReadbackCalls,0);
+  assert.equal(f.state.receiptReadbackCalls,0);
+});
+test("unqualified readback denies changed recipient and malformed request without disclosing a receipt",async()=>{
+  const f=await fixture(),p=await f.preview();
+  const input={profile:H,recipientId:binding.recipientId,protectionBinding:{...binding},ciphertextSha256,
+    preview_token:p.handle.preview_token,package_digest:pd,semantic_digest:sd,mode:"merge"};
+  await assert.rejects(f.port.readbackInOriginalKernel({...input,package_digest:"not-a-digest"}),
+    {code:"T3_D7_NATIVE_READBACK_REQUEST_INVALID"});
+  f.state.selected.keyVersion="key:changed";
+  await assert.rejects(f.port.readbackInOriginalKernel(input),{code:"T3_D7_NATIVE_READBACK_REQUEST_INVALID"});
+  assert.equal(f.state.kernelCommit,0);assert.equal(f.state.nativeReadbackCalls,0);
+});
+test("unqualified cancellation readback is unknown and never performs a cancellation",async()=>{
+  const f=await fixture(),p=await f.preview();
+  const input={profile:H,recipientId:binding.recipientId,protectionBinding:{...binding},ciphertextSha256,
+    preview_token:p.handle.preview_token,package_digest:pd,semantic_digest:sd,mode:"cancel"};
+  assert.deepEqual(await f.port.readbackInOriginalKernel(input),{status:"OUTCOME_UNKNOWN"});
+  assert.equal(f.state.kernelCancel,0);assert.equal(f.state.kernelCommit,0);
+  assert.equal(f.state.nativeReadbackCalls,0);
 });

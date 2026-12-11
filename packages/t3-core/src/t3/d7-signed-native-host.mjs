@@ -1,6 +1,8 @@
 // Original D7 signed Host source composition. No new IAM, Kernel, Store,
 // durable journal or human UI. The installed native Host owns the actual
-// native dialog, verified export/key resolver and original receipt reader.
+// native dialog and verified export/key resolver. Exact durable import receipt
+// recovery requires a separate original Kernel successor contract; the 1.3.0
+// signed Host has no such operation and must not synthesize a confirmation.
 import * as contract from "./d7-protection-binding.mjs";
 import {createSubjectKernelBinding} from "./subject-access-binding.mjs";
 import {HYBRID_CONTROL_CONTRACT,hybridControlCapability} from "./d7-hybrid-control-transport.mjs";
@@ -19,9 +21,9 @@ function contextOf(c){
 }
 const importModes=["full","selective","merge","new-workspace"];
 export async function createOriginalHybridD7SignedHost({kernel,access,createNativeOwner,
-  resolveExportPlan,resolveLocalRecipient,readPersistedImport,confirmNativeHuman,
+  resolveExportPlan,resolveLocalRecipient,confirmNativeHuman,
   currentEpoch,isHostActive,corporateBusinessExchange=false,clock=Date.now}={}){
-  need(kernel&&access&&[createNativeOwner,resolveExportPlan,resolveLocalRecipient,readPersistedImport,
+  need(kernel&&access&&[createNativeOwner,resolveExportPlan,resolveLocalRecipient,
     confirmNativeHuman,currentEpoch,isHostActive,clock].every(f=>typeof f==="function"),
     "T3_D7_ORIGINAL_HOST_REQUIRED");
   const epoch=currentEpoch();need(Number.isSafeInteger(epoch)&&epoch>=0,"T3_D7_CONTEXT_EPOCH_INVALID");
@@ -69,14 +71,18 @@ export async function createOriginalHybridD7SignedHost({kernel,access,createNati
       return true;
     }catch{return false;}
   };
+  // Runtime Contract 1.3.0 has no scoped exact-attempt receipt lookup.
+  // The transport request cannot bind a durable original operation/approval.
+  // Even a matching injected receipt must not be promoted to a recovered ACK.
+  // Preserve signed read authority; never invoke a substitute reader or write.
+  async function unavailableReceiptReadback(){
+    await fresh();await bound.getWorkspace(selected.workspace_id);await fresh();
+    return Object.freeze({status:"OUTCOME_UNKNOWN"});
+  }
   // Direct composition with the native owner factory, never request input.
   const native=createNativeOwner({contract,resolveExportPlan,resolveLocalRecipient,
     verifyHumanApproval,originalKernel:bound,
-    readPersistedImport:async q=>{
-      await fresh();await bound.getWorkspace(selected.workspace_id);
-      const result=await readPersistedImport(structuredClone(q));
-      await fresh();return result;
-    },isHostActive:active});
+    readPersistedImport:unavailableReceiptReadback,isHostActive:active});
   async function current(){await fresh();const b=snapshotNativeBinding(await native.currentRecipient());await fresh();return b;}
   async function validateIntent(operation,intent,digest){
     need(intent?.operation===operation&&hex(digest)&&await approvalDigest(intent)===digest,
@@ -182,7 +188,19 @@ export async function createOriginalHybridD7SignedHost({kernel,access,createNati
       }finally{previewBusy=false;}
     },
     commitInOriginalKernel:q=>effect("COMMIT",q),cancelInOriginalKernel:q=>effect("CANCEL",q),
-    readbackInOriginalKernel:async q=>{await fresh();const result=await native.readbackInOriginalKernel(q);await fresh();return result;}
+    readbackInOriginalKernel:async q=>{
+      const input=structuredClone(q);
+      const prior=await current();
+      need(input?.profile===H&&input.recipientId===prior.recipientId&&
+        sameBinding(input.protectionBinding,prior)&&id(input.preview_token)&&
+        hex(input.package_digest)&&hex(input.semantic_digest)&&hex(input.ciphertextSha256)&&
+        [...importModes,"cancel"].includes(input.mode),"T3_D7_NATIVE_READBACK_REQUEST_INVALID");
+      // Enforce the same boundary outside the native adapter, even if that
+      // adapter ignores its supplied read-only port and manufactures a reply.
+      const result=await unavailableReceiptReadback();
+      need(sameBinding(await current(),prior),"T3_D7_NATIVE_PREVIEW_BINDING_INVALID");
+      return result;
+    }
   });
   const owner=Object.freeze({hybridD7Contract:HYBRID_CONTROL_CONTRACT,ageOwner,
     authorizeAgeSeal:authorize("SEAL"),authorizeAgeImportCommit:authorize("COMMIT"),
