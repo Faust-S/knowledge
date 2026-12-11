@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: d070333c104ac2c93a3fc81488ad3c9b0552204c
-      SUBJECT_TREE: 743b2871458e979146e2ba7a69a234bd95fd3c1b
+      SUBJECT_PIN: be638e8200bb151b6167141206ff6bdbd0b85e46
+      SUBJECT_TREE: 2f507e899314f833c4b758a65e4d568c37b83b47
       RESEARCH_PIN: 2ad3d7417e732d01c4118f0c301a2f0130731456
       RESEARCH_TREE: 72d23e1f08876ef17afb36f51e1f3e395e04c4eb
     steps:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-queue-control --revision subject=d070333c104ac2c93a3fc81488ad3c9b0552204c --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify controlled queue transfer and fixed decision-window scenarios, retaining all predecessor checks.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-queue-economics --revision subject=be638e8200bb151b6167141206ff6bdbd0b85e46 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify incremental cost, material issue and cash sensitivity using the current qualified P5 report, retaining all predecessor checks.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: d070333c104ac2c93a3fc81488ad3c9b0552204c
+          ref: be638e8200bb151b6167141206ff6bdbd0b85e46
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
