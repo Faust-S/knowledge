@@ -68,7 +68,7 @@ jobs:
           cp "$worker" "$RUNNER_TEMP/t3-043-worker.js"
           trap 'cp "$RUNNER_TEMP/t3-043-worker.js" "$worker"' EXIT
           git show '4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e:packages/t3-core/src/t3/domain-mode/t3-sw.js' > "$worker"
-          if node --test --test-name-pattern='Fault:' tests/t3-domain-offline.test.mjs > "$RUNNER_TEMP/t3-043-baseline.log" 2>&1; then
+          if node --test --test-reporter=tap --test-name-pattern='Fault:' tests/t3-domain-offline.test.mjs > "$RUNNER_TEMP/t3-043-baseline.log" 2>&1; then
             cat "$RUNNER_TEMP/t3-043-baseline.log"; echo BASELINE_UNEXPECTED_PASS; exit 1
           fi
           cat "$RUNNER_TEMP/t3-043-baseline.log"
