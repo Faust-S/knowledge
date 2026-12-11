@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: ad5170cafdd4929a0f124a564b9a5cff320d4350
-      SUBJECT_TREE: 261dba730861724c6c19962085266e3b8416d5a6
+      SUBJECT_PIN: 3a28d0cdb1220428614fb0331614023c3cd411b6
+      SUBJECT_TREE: 08bca78a665d0beae722897dd17264d15f461220
       RESEARCH_PIN: 2ad3d7417e732d01c4118f0c301a2f0130731456
       RESEARCH_TREE: 72d23e1f08876ef17afb36f51e1f3e395e04c4eb
     steps:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-material-reproduction --revision subject=ad5170cafdd4929a0f124a564b9a5cff320d4350 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify original material balance and same-owner stock carryover with selected forward stock document mapping, retaining all predecessor checks.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-inherited-reproduction --revision subject=3a28d0cdb1220428614fb0331614023c3cd411b6 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify original same-owner integrated economic and resource opening and inherited program constraints, retaining all predecessor checks.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: ad5170cafdd4929a0f124a564b9a5cff320d4350
+          ref: 3a28d0cdb1220428614fb0331614023c3cd411b6
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
