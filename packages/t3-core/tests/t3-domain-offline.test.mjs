@@ -483,3 +483,100 @@ test("autonomous snapshot permits only the explicitly scoped local Agent model t
     assert.equal(browser.documentFetches,2,"no other route bypasses the worker");
   }finally{cleanup(root);}
 });
+
+
+// 0.4.3 fault injection: exercise original Worker, never production data.
+const SNAPSHOT_PREFIX = "iwxa-t3-domain-snapshot:";
+const MODE_NAME = "iwxa-t3-domain-mode-v1";
+const cacheKey = path => new URL(path, ORIGIN).href;
+async function faultMessage(browser, type, extra={}) {
+  const replies=[];
+  await browser.dispatch(type,{postMessage:m=>replies.push(m)},extra);
+  return replies.at(-1);
+}
+test("Fault: complete snapshot loss preserves autonomous consent across cold restart",async()=>{
+  const root=specimen();
+  try {
+    const release=materializeDomainMode(root), first=fakeBrowser(root);
+    assert.equal((await faultMessage(first,"T3_INSTALL")).type,"READY");
+    first.caches.delete(SNAPSHOT_PREFIX+release.version);
+    const cold=fakeBrowser(root,first.caches);
+    const status=await faultMessage(cold,"T3_STATUS");
+    assert.equal(status.active,true);assert.equal(status.complete,false);
+    assert.equal(status.version,release.version);
+    assert.equal((await cold.fetchPage(ORIGIN+"/assets/site.css")).status,503);
+    assert.equal((await cold.fetchPage("https://cloud.example/private")).status,503);
+    assert.equal(cold.liveFetches,0);
+    const offer=await faultMessage(cold,"T3_CHECK_UPDATE");
+    assert.equal(offer.type,"UPDATE_STATUS");assert.equal(offer.available,true);
+    assert.equal((await faultMessage(cold,"T3_INSTALL",{expectedVersion:offer.version})).type,"READY");
+    assert.equal((await faultMessage(cold,"T3_STATUS")).complete,true);
+    const restart=fakeBrowser(root,cold.caches);
+    assert.equal((await restart.fetchPage(ORIGIN+"/workspace/")).status,200);
+    assert.equal(restart.liveFetches,0);
+  } finally {cleanup(root);}
+});
+test("Fault: warm loss, corrupt bytes and marker are detected; verified repair is explicit",async()=>{
+  const root=specimen();
+  try {
+    const release=materializeDomainMode(root), first=fakeBrowser(root);
+    assert.equal((await faultMessage(first,"T3_INSTALL")).type,"READY");
+    const cache=first.caches.get(SNAPSHOT_PREFIX+release.version);
+    const asset=cacheKey("/assets/site.css"), marker=cacheKey("/_iwxa/t3-domain-snapshot");
+    assert.equal((await faultMessage(first,"T3_STATUS")).complete,true);
+    cache.delete(asset);
+    assert.equal((await faultMessage(first,"T3_STATUS")).complete,false);
+    cache.set(asset,new Response("corrupt bytes"));
+    assert.equal((await faultMessage(first,"T3_STATUS")).complete,false);
+    assert.equal((await first.fetchPage(asset)).status,503);
+    cache.set(marker,new Response("not json"));
+    const cold=fakeBrowser(root,first.caches);
+    const status=await faultMessage(cold,"T3_STATUS");
+    assert.equal(status.active,true);assert.equal(status.complete,false);
+    assert.equal((await cold.fetchPage("https://cloud.example/private")).status,503);
+    assert.equal(cold.liveFetches,0);
+    assert.equal((await faultMessage(cold,"T3_INSTALL",{expectedVersion:release.version})).type,"READY");
+    const restored=fakeBrowser(root,cold.caches);
+    assert.equal((await faultMessage(restored,"T3_STATUS")).complete,true);
+    assert.equal(await (await restored.fetchPage(asset)).text(),"body{font:16px system-ui}");
+    assert.equal(restored.liveFetches,0);
+  } finally {cleanup(root);}
+});
+test("Fault: interrupted same-version recovery cannot opt out or destroy valid resources",async()=>{
+  const root=specimen();
+  try {
+    const release=materializeDomainMode(root), first=fakeBrowser(root);
+    assert.equal((await faultMessage(first,"T3_INSTALL")).type,"READY");
+    const cache=first.caches.get(SNAPSHOT_PREFIX+release.version);
+    cache.delete(cacheKey("/assets/site.css"));
+    write(root,"assets/site.css","corrupt server bytes");
+    const broken=await faultMessage(first,"T3_INSTALL",{expectedVersion:release.version});
+    assert.equal(broken.type,"FAILED");
+    const cold=fakeBrowser(root,first.caches);
+    const status=await faultMessage(cold,"T3_STATUS");
+    assert.equal(status.active,true);assert.equal(status.complete,false);
+    assert.equal((await cold.fetchPage(ORIGIN+"/workspace/")).status,200);
+    assert.equal((await cold.fetchPage("https://cloud.example/private")).status,503);
+    assert.equal(cold.liveFetches,0);
+    write(root,"assets/site.css","body{font:16px system-ui}");
+    assert.equal((await faultMessage(cold,"T3_INSTALL",{expectedVersion:release.version})).type,"READY");
+    assert.equal((await faultMessage(cold,"T3_STATUS")).complete,true);
+  } finally {cleanup(root);}
+});
+test("Fault: malformed active marker is not an opt-out; only explicit disable restores network",async()=>{
+  const root=specimen();
+  try {
+    materializeDomainMode(root);
+    const first=fakeBrowser(root);
+    assert.equal((await faultMessage(first,"T3_INSTALL")).type,"READY");
+    first.caches.get(MODE_NAME).set(cacheKey("/_iwxa/t3-domain-mode-enabled"),new Response("corrupt"));
+    const cold=fakeBrowser(root,first.caches);
+    const status=await faultMessage(cold,"T3_STATUS");
+    assert.equal(status.active,true);assert.equal(status.complete,false);
+    assert.equal((await cold.fetchPage("https://cloud.example/private")).status,503);
+    assert.equal(cold.liveFetches,0);
+    assert.equal((await faultMessage(cold,"T3_DISABLE")).type,"DISABLED");
+    assert.equal((await cold.fetchPage(ORIGIN+"/assets/site.css")).status,200);
+    assert.equal(cold.liveFetches,1);
+  } finally {cleanup(root);}
+});
