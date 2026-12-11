@@ -1,0 +1,93 @@
+name: D08 exact failed Host endpoint original source provenance
+on:
+  push:
+    branches: ['ci/once/d08-t3-044-endpoint-witness/*']
+    paths: ['.github/ci-requests/d08-t3-044-endpoint-witness.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d08-marketops-release-qualification
+  cancel-in-progress: false
+jobs:
+  witness:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit exact diagnostic request
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-t3-044-endpoint-witness --profile exact-failed-host-chunks-read-only --revision site=bbc5f78cb9ee6557e681c07eb67e3fbae0f18c32 --revision tree=63f62479b4d3d9216fe0aadb12efdfb76c209537 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops.ru
+          ref: bbc5f78cb9ee6557e681c07eb67e3fbae0f18c32
+          path: site
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+          fetch-depth: 6
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          path: assistant
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          path: t3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Exact diagnostic-only delta and original input
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git -C site rev-parse HEAD)" = 'bbc5f78cb9ee6557e681c07eb67e3fbae0f18c32'
+          test "$(git -C site rev-parse HEAD^{tree})" = '63f62479b4d3d9216fe0aadb12efdfb76c209537'
+          test "$(git -C site diff --name-only 5469187d6c0af0075cadf9115a53b889cfaa9f7e HEAD)" = "$(printf '%s\n' '.gitignore' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'scripts/diagnose-d08-host-endpoints.mjs' 'scripts/prepare-d08-t3-host.mjs')"
+          git -C site diff --exit-code 5469187d6c0af0075cadf9115a53b889cfaa9f7e HEAD -- src public t2-site-module scripts/local-endpoint-scan.mjs package.json package-lock.json
+          git -C site check-ignore -q runtime/t3-platform/0.4.4/platform-inputs.zip
+          git -C site check-ignore -q runtime/t3-platform/0.4.4/prepared/host/file
+          echo D08_VERSIONED_LOCAL_INPUTS_IGNORE=PASS
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/48812869587 --jq .conclusion)" = success
+          mkdir -p "$RUNNER_TEMP/d08-diagnostic"
+          root="$RUNNER_TEMP/d08-diagnostic"
+          curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16537559858/zip -o "$root/owner.zip"
+          printf '%s  %s\n' 3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a "$root/owner.zip" | sha256sum --check --status
+          unzip -q "$root/owner.zip" -d "$root/platform"
+          (cd "$root/platform" && sha256sum --check --status SHA256SUMS.txt)
+          node -e 'const r=require(process.argv[1]);if(r.version!=="0.4.4"||r.sourceCommit!=="100dcb40bfb95fbdd495a6b91c92dbc379e6e035"||r.qualificationRun!==48812869587||r.privateDomainIncluded!==false||r.modelWeightsIncluded!==false||r.originalKernelReleaseAccepted!==true||r.archiveSha256!=="9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb"||r.manifestSha256!=="59960c6aed47a6aebbb55c9958c7282b70a7e13213a86c1ee715ea9ae37097c6")process.exit(1)' "$root/platform/candidate-receipt.json"
+          echo D08_ENDPOINT_DIAGNOSTIC_ORIGINAL_RECEIPT=PASS
+      - name: Reproduce exact chunks with hidden disposable maps and public provenance only
+        working-directory: site
+        run: |
+          set -euo pipefail
+          umask 077
+          root="$RUNNER_TEMP/d08-diagnostic"
+          node --check scripts/diagnose-d08-host-endpoints.mjs
+          node --check scripts/prepare-d08-t3-host.mjs
+          code=0
+          D08_EXACT_HOST_ENDPOINT_DIAGNOSTIC=1 npm run prepare:t3:host -- "$GITHUB_WORKSPACE/t3/packages/t3-core" "$root/never-retain" "$root/platform/platform-inputs.zip" "$GITHUB_WORKSPACE/assistant" >"$root/host.private.log" 2>&1 || code=$?
+          grep -E '^D08_ENDPOINT_WITNESS=[a-f0-9]{64}:(UNREPRODUCED|COUNT_CHANGED|MAP_UNAVAILABLE|[0-9]+:(REDACTED_UNPROVEN|(CORE|ASSISTANT):[A-Za-z0-9_./-]+:[0-9]+))$|^D08_ENDPOINT_WITNESS_COUNTS reproduced=[0-3]/3 mapped=[0-9]+ unmapped=[0-9]+ maps=[0-9]+$|^D08_ENDPOINT_DIAGNOSTIC_MAPS_REMOVED=PASS$' "$root/host.private.log" || true
+          if [ "$code" -ne 0 ]; then
+            grep -Eo 'D08_T3_HOST_[A-Z0-9_]+|ERR_[A-Z0-9_]+|TS[0-9]{4}|TypeError|SyntaxError' "$root/host.private.log" | sort -u | head -25 || true
+            exit "$code"
+          fi
+          grep -qx D08_ENDPOINT_DIAGNOSTIC_MAPS_REMOVED=PASS "$root/host.private.log"
+          test ! -e "$root/never-retain"
+          test -z "$(git status --porcelain)"
+          echo D08_ENDPOINT_DIAGNOSTIC_ONLY=PASS
+          echo D08_ENDPOINT_SECURITY_GATE=NOT_PASSED
+          echo DEPLOYMENT=NOT_RUN
+      - name: Destroy temporary private inputs and diagnostics
+        if: always()
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/t3" "$GITHUB_WORKSPACE/assistant" "$RUNNER_TEMP/d08-diagnostic"
