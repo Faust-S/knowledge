@@ -8,7 +8,7 @@ import {join} from "node:path";
 import {chromium,firefox} from "playwright";
 
 const origin=process.env.T3_ACCEPTANCE_ORIGIN;
-assert.equal(origin,"http://localhost:18446");
+assert.ok(["http://localhost:18446","http://localhost:18447"].includes(origin),"exact isolated 0.4.3/0.4.4 qualification origin required");
 const mode="iwxa-t3-domain-mode-v1";
 const active="/_iwxa/t3-domain-mode-enabled";
 const prefix="iwxa-t3-domain-snapshot:";

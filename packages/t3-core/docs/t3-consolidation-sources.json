@@ -1,6 +1,6 @@
 {
   "schema": "iwxa.t3.consolidation-sources/1",
-  "status": "OFFLINE_RECOVERY_PATCH_RELEASE_PREPARATION",
+  "status": "EXCHANGE_AND_OFFLINE_RECOVERY_CANDIDATE_NOT_STABLE",
   "base": "3056eef0665fb3503294d49b89d937af2ea060e2",
   "rc2": "4b3314079600f5d95b3dd9e0defe3be8e845378e",
   "corporate": "8db847058cab231d2d39c34df46024b60564d2ad",
@@ -775,5 +775,26 @@
     "independentCodex": "NOT_ACCEPTED_PARTIAL",
     "compiledHostAndKernelUnchangedFromCandidate": true,
     "domainMigrationAutoAuthorized": false
+  },
+  "exchangeEntry": {
+    "sourceCommit": "e24a8c64d655eb81edc5f3a00317bac40263c1a8",
+    "basePlatform": "88642c3750ed1dd5f1977635d4378bb7c7a84d98",
+    "priorQualificationRun": 48523519166,
+    "priorBazmedRun": 48535041521,
+    "files": [
+      {
+        "path": "src/modules/exchange/exchange-entry-policy.ts",
+        "blob": "9c28985994b73b5ef232dec69a54dcff720b79d2"
+      },
+      {
+        "path": "src/modules/exchange/features/packages/ExportView.tsx",
+        "blob": "9c3140cd364d1e687e973e2ef902ecec91f486a4"
+      },
+      {
+        "path": "src/modules/exchange/routes/ExchangeHomeRoute.tsx",
+        "blob": "5b9286456a6c6a501badcadea926670d7c1b3205"
+      }
+    ],
+    "scope": "exact prior owner Exchange changes; no additional Kernel, no access grant change"
   }
 }
