@@ -5,7 +5,7 @@ import {gzipSync} from 'node:zlib';
 const [dir,pubpath,dest]=process.argv.slice(2);
 const pub=readFileSync(pubpath),docs={};let size=0;
 for(const name of readdirSync(dir).sort()){
- if(!/^[A-Z_]+\.log$|^summary\.json$/.test(name))continue;
+ if(!/^[A-Z_]+\.log$|^DIAG32_[A-Z_]+\.log$|^summary\.json$/.test(name))continue;
  const path=join(dir,name),stat=lstatSync(path);
  if(!stat.isFile()||stat.isSymbolicLink())throw Error('REPORT_PATH');
  size+=stat.size;if(size>64*1024*1024)throw Error('REPORT_SIZE');

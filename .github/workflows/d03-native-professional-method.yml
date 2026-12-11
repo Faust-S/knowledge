@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: fdfebe8239b95d81c4a78305c93619bacea36b81
-      SUBJECT_TREE: d250871496eeea75ab87dd4ef2fb497fb51a9702
+      SUBJECT_PIN: 246caf02128a2335543605b1f8a88072dbf64b52
+      SUBJECT_TREE: f58ca71add93cd811d59d25cdacc5b1e432ef14a
       RESEARCH_PIN: 2ad3d7417e732d01c4118f0c301a2f0130731456
       RESEARCH_TREE: 72d23e1f08876ef17afb36f51e1f3e395e04c4eb
     steps:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-work-cash-composition --revision subject=fdfebe8239b95d81c4a78305c93619bacea36b81 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify a single original scenario composition of Work acceptance, result-conditioned payment terms, contractual deadline and owner liquidity with independent bounded factorial alternatives, retaining all predecessor checks.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-inherited-portfolio-composition --revision subject=246caf02128a2335543605b1f8a88072dbf64b52 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify the generalized original inherited portfolio and cash composition for independent producer and operator, retaining all predecessor checks.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: fdfebe8239b95d81c4a78305c93619bacea36b81
+          ref: 246caf02128a2335543605b1f8a88072dbf64b52
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
