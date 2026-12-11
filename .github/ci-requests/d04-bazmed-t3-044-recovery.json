@@ -1,0 +1,12 @@
+{
+  "workflow": "d04-bazmed-t3-044-recovery",
+  "prepared": "48a4d1f2fa71e7015e8384683e7a3a5896a2f363",
+  "site": "f5290bdf39e023e419e5fb477b170296ac30db8d",
+  "siteTree": "bbe9523e180c746bbb6e63c5f5527f7d2052c9f4",
+  "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "assistant": "c638c055dd45f0ac48020a21eeda657381e88853",
+  "profile": "d04-firefox-t3-044-exchange-recovery",
+  "platformArtifact": 16537559858,
+  "platformArchive": "9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb",
+  "reason": "Requalify exact BazMed revision after reproducing inherited care-handover test fixture failure. Corrected positive fixture includes a backup plan; missing backup rejection retained. Original model, platform, dependencies, permissions and diagnostics unchanged. No deployment."
+}
