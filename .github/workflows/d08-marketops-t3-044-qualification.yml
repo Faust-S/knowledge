@@ -1,0 +1,140 @@
+name: D08 MarketOps stable T3 0.4.4 engineering and independent Exchange qualification
+on:
+  push:
+    branches: ['ci/once/d08-marketops-t3-044-qualification/**']
+    paths: ['.github/ci-requests/d08-marketops-t3-044-qualification.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d08-marketops-release-qualification
+  cancel-in-progress: false
+jobs:
+  qualification:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit exactly one request before private access
+        run: |
+          python tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-marketops-t3-044-qualification --profile complete-stable-044-original-offline-exchange --revision domain=a5f0901c903a5273fc6d01b0714cc42e78ab9580 --revision site=5469187d6c0af0075cadf9115a53b889cfaa9f7e --revision t3=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7 --revision d06_site=13aa40468b69d5da90dc793a11b9ed34b4726165 --revision d03_site=20786412752b27d899a307a93aef90d4ac665ab2 --revision d10_site=e626f93f96e8545a0a9438faf2934687be1982c7 --revision d05_site=a644e2883e5cedc91d7985fa23056377ef1e7f10 --revision tree=8c0a412590d39e81a1aff000ad7404cdb03dcdcc
+      - name: Authenticate exact owner-approved 0.4.4 outer archive and receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/48812869587 --jq '.conclusion')" = success
+          mkdir -p "$RUNNER_TEMP/d08-platform"
+          outer="$RUNNER_TEMP/d08-platform/owner.zip"
+          curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16537559858/zip -o "$outer"
+          printf '%s  %s\n' 3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a "$outer" | sha256sum -c --status
+          unzip -q "$outer" -d "$RUNNER_TEMP/d08-platform"
+          rm -f "$outer"
+          (cd "$RUNNER_TEMP/d08-platform" && sha256sum --check --status SHA256SUMS.txt)
+          printf '%s  %s\n' 9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb "$RUNNER_TEMP/d08-platform/platform-inputs.zip" | sha256sum -c --status
+          node -e 'const r=require(process.argv[1]);if(r.version!=="0.4.4"||r.sourceCommit!=="100dcb40bfb95fbdd495a6b91c92dbc379e6e035"||r.qualificationRun!==48812869587||r.privateDomainIncluded!==false||r.modelWeightsIncluded!==false||r.originalKernelReleaseAccepted!==true||r.archiveSha256!=="9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb"||r.manifestSha256!=="59960c6aed47a6aebbb55c9958c7282b70a7e13213a86c1ee715ea9ae37097c6")process.exit(1)' "$RUNNER_TEMP/d08-platform/candidate-receipt.json"
+          echo D08_T3_044_ORIGINAL_RECEIPT=PASS
+      - name: Confirm existing read scope only
+        env:
+          GH_TOKEN: ${{ secrets.DOMEN }}
+        run: |
+          test -n "$GH_TOKEN"
+          for repo in market-ops market-ops.ru T3 T2 komplektovod.ru artbazy.ru artbazi.ru cehovod.ru; do
+            if ! gh api "repos/Faust-S/$repo" --jq '.id' >/dev/null 2>"$RUNNER_TEMP/d08-scope.log"; then
+              echo D08_PRIVATE_READ_SCOPE=FAIL
+              echo "D08_PRIVATE_READ_SCOPE_REPOSITORY=$repo"
+              code="$(grep -oE 'HTTP (401|403|404|429|5[0-9][0-9])' "$RUNNER_TEMP/d08-scope.log" | head -n 1 | cut -d' ' -f2 || true)"
+              echo "D08_PRIVATE_READ_SCOPE_HTTP=${code:-UNKNOWN}"
+              exit 1
+            fi
+          done
+          echo D08_PRIVATE_READ_SCOPE=PASS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops
+          ref: a5f0901c903a5273fc6d01b0714cc42e78ab9580
+          path: domain
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/market-ops.ru
+          ref: 5469187d6c0af0075cadf9115a53b889cfaa9f7e
+          path: site
+          fetch-depth: 30
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          path: assistant
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T2
+          ref: 49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7
+          path: t2
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          path: t3
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/komplektovod.ru
+          ref: '13aa40468b69d5da90dc793a11b9ed34b4726165'
+          path: d06-site
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazy.ru
+          ref: '20786412752b27d899a307a93aef90d4ac665ab2'
+          path: d03-site
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazi.ru
+          ref: 'e626f93f96e8545a0a9438faf2934687be1982c7'
+          path: d10-site
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/cehovod.ru
+          ref: 'a644e2883e5cedc91d7985fa23056377ef1e7f10'
+          path: d05-site
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Independent passport validator dependency
+        run: python -m pip install 'jsonschema>=4,<5' --quiet
+      - name: Qualify canonical source inputs and original D05 D06 D10 factories
+        run: bash tools/ci/d08-marketops-t3-044-qualification.sh source
+      - name: Build retained T3 inputs, normal dist, ZIP and real browser
+        run: bash tools/ci/d08-marketops-t3-044-qualification.sh build
+      # No upload, private logs, publication, write-back, or product acceptance.
+      - name: Remove private checkouts and transient outputs
+        if: always()
+        run: |
+          rm -rf -- "$GITHUB_WORKSPACE/domain" "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t2" "$GITHUB_WORKSPACE/t3" "$GITHUB_WORKSPACE/d06-site" "$GITHUB_WORKSPACE/d03-site" "$GITHUB_WORKSPACE/d10-site" "$GITHUB_WORKSPACE/d05-site"
+          rm -rf -- "$RUNNER_TEMP/d08-platform" "$RUNNER_TEMP/d08-host" "$RUNNER_TEMP/d08-kernel" "$RUNNER_TEMP"/d08-*.log "$RUNNER_TEMP"/d08-*.json "$RUNNER_TEMP"/d08-*.zip "$RUNNER_TEMP/d08-d05-project.iwxa"
