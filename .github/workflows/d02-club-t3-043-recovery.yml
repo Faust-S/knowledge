@@ -37,14 +37,14 @@ jobs:
           python3 tools/ci/verify_once_request.py \
             --repository Faust-S/knowledge --workflow d02-club-t3-043-recovery \
             --profile club-t3-043-unified-recovery-delivery \
-            --revision site=c5ca3f3145755bb35b072b94efbefbfaf7306946 \
+            --revision site=bb34faa908e00cfaea37c9661ff739e377e4f1cf \
             --revision subject=9412922cc42adfa64ce0784125c344d95d4a82b4 \
             --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17 \
             --revision platform=88642c3750ed1dd5f1977635d4378bb7c7a84d98 \
             --revision bli=c9d83058f0b84f150379038819f3db7c680ce537
           test "$(openssl pkey -pubin -in tools/ci/d02-unified-043-recipient.pem -outform DER | sha256sum | cut -d' ' -f1)" = '49264b71838f6ec64d723f020962c9352c951dd073eb9caaeb8f44a80dbd63d9'
           echo '980baa7a39d86c618664b5d4aa176905b1dfa3dbcaf7e482b51e0abba4f25119  tools/ci/d02-unified-043-seal.mjs' | sha256sum --check --status
-          echo 'D02_C5CA3F3_RECIPIENT=PASS'
+          echo 'D02_BB34FAA_RECIPIENT=PASS'
       - name: Preserve original Git LF bytes
         run: git config --global core.autocrlf false
       - name: Checkout exact public T3 platform candidate
@@ -58,7 +58,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Faust-S/club.iwxa.ru
-          ref: c5ca3f3145755bb35b072b94efbefbfaf7306946
+          ref: bb34faa908e00cfaea37c9661ff739e377e4f1cf
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 2
@@ -102,8 +102,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 'c5ca3f3145755bb35b072b94efbefbfaf7306946'
-          test "$(git rev-parse 'HEAD^{tree}')" = 'b1594876bc73e61757636078f535adc8f0ca63c5'
+          test "$(git rev-parse HEAD)" = 'bb34faa908e00cfaea37c9661ff739e377e4f1cf'
+          test "$(git rev-parse 'HEAD^{tree}')" = 'bd64a13678e91e84637753daf0d4796377875274'
           test "$(git -C ../one-core rev-parse HEAD)" = '88642c3750ed1dd5f1977635d4378bb7c7a84d98'
           test "$(git -C ../one-core rev-parse 'HEAD^{tree}')" = '050a569ea13298964839c464af47e47c75604abc'
           test "$(git -C ../one-core rev-parse HEAD:packages/t3-core)" = '2c35c10860adce872c7172ee92c22fb9d5fbcadd'
@@ -126,9 +126,27 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if ! (npm ci --no-audit --no-fund && npm run build:migration-baseline && node scripts/check-club-release.mjs --legacy-kernel) > "$RUNNER_TEMP/private-baseline.log" 2>&1; then
-            echo D02_T2_MIGRATION_BASELINE=FAIL
-            grep -Eo 'CLUB_T2_[A-Z0-9_]+|T2_EXTERNAL_MODULE_[A-Z_]+|TS[0-9]{4}' "$RUNNER_TEMP/private-baseline.log" | sort -u | tail -25 || true
+          umask 077
+          if ! npm ci --no-audit --no-fund >"$RUNNER_TEMP/private-baseline-deps.log" 2>&1; then
+            echo 'D02_T2_MIGRATION_BASELINE=FAIL:DEPENDENCY_INSTALL'
+            exit 1
+          fi
+          if ! node --test scripts/test-club-skip-link.mjs scripts/test-club-guide-image-projection.mjs >"$RUNNER_TEMP/private-public-projection-tests.log" 2>&1; then
+            echo 'D02_T2_MIGRATION_BASELINE=FAIL:STATIC_PROJECTION_REGRESSION'
+            exit 1
+          fi
+          if ! npm run build:migration-baseline >"$RUNNER_TEMP/private-baseline-build.log" 2>&1; then
+            echo 'D02_T2_MIGRATION_BASELINE=FAIL:BUILD'
+            for reason in CLUB_PUBLICATION_PARSE_FAILED CLUB_PUBLICATION_PAGE_MISSING CLUB_PROJECT_RECORDS_BUDGET CLUB_GUIDE_IMAGE_MISSING CLUB_GUIDE_IMAGE_OUTPUT_EXISTS CLUB_SKIP_LINK_OPENING CLUB_PUBLIC_SOURCE_MISSING CLUB_T2_VERSIONED_ASSET_MISSING; do
+              if grep -Fq -- "$reason" "$RUNNER_TEMP/private-baseline-build.log"; then printf 'D02_BASELINE_REASON=%s\n' "$reason"; fi
+            done
+            exit 1
+          fi
+          if ! node scripts/check-club-release.mjs --legacy-kernel >"$RUNNER_TEMP/private-baseline-gate.log" 2>&1; then
+            echo 'D02_T2_MIGRATION_BASELINE=FAIL:RELEASE_GATE'
+            for reason in CLUB_T2_RELEASE_GATE_CLUB_FALLBACK_CHROME CLUB_T2_RELEASE_GATE_CLUB_PUBLIC_CHROME CLUB_T2_RELEASE_GATE_KERNEL_SHA256 CLUB_T2_RELEASE_GATE_CANONICAL_CSS_VERSION_MISSING; do
+              if grep -Fq -- "$reason" "$RUNNER_TEMP/private-baseline-gate.log"; then printf 'D02_BASELINE_REASON=%s\n' "$reason"; fi
+            done
             exit 1
           fi
           echo D02_T2_MIGRATION_BASELINE=PASS
@@ -279,7 +297,7 @@ jobs:
           command -v geckodriver
           python3 -c 'import PIL' || python3 -m pip install --quiet --disable-pip-version-check --break-system-packages Pillow
           python3 -m py_compile scripts/capture-club-skills-practice-guides.py
-          if python3 scripts/capture-club-skills-practice-guides.py --site-root . --revision c5ca3f3145755bb35b072b94efbefbfaf7306946 >"$RUNNER_TEMP/private-browser.log" 2>&1; then
+          if python3 scripts/capture-club-skills-practice-guides.py --site-root . --revision bb34faa908e00cfaea37c9661ff739e377e4f1cf >"$RUNNER_TEMP/private-browser.log" 2>&1; then
             echo D02_T3_043_BROWSER_RECOVERY=PASS
           else
             echo D02_T3_043_BROWSER_RECOVERY=FAIL
@@ -312,25 +330,26 @@ jobs:
               files=set(z.namelist())
               assert {'index.html','t3-offline-manifest.json','t3-sw.js','workspace/index.html','404.html'} <= files
               assert len(files)==len(z.infolist())
-          receipt={'schema':'IWXA_D02_QUALIFIED_DELIVERY/1','site':'c5ca3f3145755bb35b072b94efbefbfaf7306946',
+          receipt={'schema':'IWXA_D02_QUALIFIED_DELIVERY/1','site':'bb34faa908e00cfaea37c9661ff739e377e4f1cf','site_tree':'bd64a13678e91e84637753daf0d4796377875274',
                    'subject':'9412922cc42adfa64ce0784125c344d95d4a82b4','platform':'88642c3750ed1dd5f1977635d4378bb7c7a84d98',
                    'platformQualificationRun':48779041789,'qualificationRun':run,'t3':'0.4.3',
                    'entries':len(files),'productAccepted':False,'deployed':False,
                    'files':{p.name:{'bytes':p.stat().st_size,'sha256':sha(p)} for p in (archive,sidecar)}}
-          with zipfile.ZipFile(temp/'private-d02-c5ca3f3-delivery.zip','x',compression=zipfile.ZIP_STORED) as z:
+          with zipfile.ZipFile(temp/'private-d02-bb34faa-delivery.zip','x',compression=zipfile.ZIP_STORED) as z:
               z.write(archive,archive.name);z.write(sidecar,sidecar.name)
               z.writestr('receipt.json',json.dumps(receipt,sort_keys=True,indent=2)+'\n')
           PY
-          node "$GITHUB_WORKSPACE/qualification/tools/ci/d02-unified-043-seal.mjs" seal "$RUNNER_TEMP/private-d02-c5ca3f3-delivery.zip" "$RUNNER_TEMP/d02-sealed-c5ca3f3" "$GITHUB_WORKSPACE/qualification/tools/ci/d02-unified-043-recipient.pem" "$GITHUB_RUN_ID"
-          rm -f "$RUNNER_TEMP/private-d02-c5ca3f3-delivery.zip"
+          node "$GITHUB_WORKSPACE/qualification/tools/ci/d02-unified-043-seal.mjs" seal "$RUNNER_TEMP/private-d02-bb34faa-delivery.zip" "$RUNNER_TEMP/d02-sealed-bb34faa" "$GITHUB_WORKSPACE/qualification/tools/ci/d02-unified-043-recipient.pem" "$GITHUB_RUN_ID"
+          rm -f "$RUNNER_TEMP/private-d02-bb34faa-delivery.zip"
       - uses: actions/upload-artifact@v4
         with:
-          name: d02-club-c5ca3f3-sealed-release
-          path: ${{ runner.temp }}/d02-sealed-c5ca3f3
+          name: d02-club-bb34faa-sealed-release
+          path: ${{ runner.temp }}/d02-sealed-bb34faa
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
       - name: Remove private inputs and results
         if: always()
         shell: bash
-        run: rm -rf site owner t2 one-core bli-owner "$RUNNER_TEMP"/unused-* "$RUNNER_TEMP"/club-* "$RUNNER_TEMP"/t3-043-public "$RUNNER_TEMP"/t3-platform.zip "$RUNNER_TEMP"/private-*.log "$RUNNER_TEMP"/private-d02-c5ca3f3-delivery.zip "$RUNNER_TEMP"/d02-sealed-c5ca3f3
+        run: rm -rf site owner t2 one-core bli-owner "$RUNNER_TEMP"/unused-* "$RUNNER_TEMP"/club-* "$RUNNER_TEMP"/t3-043-public "$RUNNER_TEMP"/t3-platform.zip "$RUNNER_TEMP"/private-*.log "$RUNNER_TEMP"/private-d02-bb34faa-delivery.zip "$RUNNER_TEMP"/d02-sealed-bb34faa
+

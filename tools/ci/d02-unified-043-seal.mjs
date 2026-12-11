@@ -2,7 +2,7 @@ import {createHash,createPublicKey,createCipheriv,createDecipheriv,randomBytes,p
 import {readFileSync,writeFileSync,mkdirSync,readdirSync,existsSync,renameSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 const sha=b=>createHash('sha256').update(b).digest('hex');
-const context='D02|c5ca3f3145755bb35b072b94efbefbfaf7306946|88642c3750ed1dd5f1977635d4378bb7c7a84d98|48779041789';
+const context='D02|bb34faa908e00cfaea37c9661ff739e377e4f1cf|88642c3750ed1dd5f1977635d4378bb7c7a84d98|48779041789';
 const limit=128*1024*1024, chunk=4*1024*1024;
 const check=(v)=>{if(!v)throw Error('D02_TRANSPORT_INVALID')};
 const fingerprint=k=>sha(createPublicKey(k).export({type:'spki',format:'der'}));
