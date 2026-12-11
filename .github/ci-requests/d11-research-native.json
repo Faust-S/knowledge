@@ -1,0 +1,7 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "caa22463c379b426f143f7de17f328c607aa65cc",
+  "domain_sha": "ad92d829919ce075418c5b70a517dfbcf68de2ac",
+  "profile": "Q91_MINIMUM_POLICY_MODULES",
+  "reason": "Qualify exact policy exclusion, bounded oracle search and original solver regressions; aggregate evidence only"
+}
