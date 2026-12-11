@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "8dfc980be6becafb349c464c664045d45ecb0f37",
+  "profile": "internal-diag32-robust-search",
+  "revisions": {
+    "subject": "7ca2dfc8406d7e058ec952a57436554e75b608f9",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  },
+  "reason": "Qualify the bounded robust batch-composition frontier with fixed comparable stress scenarios and all predecessor checks retained."
+}
