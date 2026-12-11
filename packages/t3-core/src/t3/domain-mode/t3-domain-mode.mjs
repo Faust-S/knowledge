@@ -155,6 +155,7 @@ function syncControls(ui) {
   ui.updateCheck.hidden = !ui.active || !ui.complete || ui.blocked || !!ui.pendingUpdate;
   ui.updateCheck.disabled = ui.busy;
   ui.updateInstall.hidden = !ui.pendingUpdate;
+  ui.updateInstall.textContent = ui.complete ? "Установить обновление" : "Восстановить автономную версию";
   ui.updateInstall.disabled = ui.busy || ui.blocked;
   ui.later.hidden = ui.offer.hidden && !ui.pendingUpdate;
   ui.later.disabled = ui.busy;
@@ -184,7 +185,7 @@ function message(worker, type, progress = () => {}, extra = {}) {
     const timer = setTimeout(() => {
       channel.port1.close();
       reject(Error("T3_DOMAIN_WORKER_TIMEOUT"));
-    }, type === "T3_INSTALL" ? 30 * 60 * 1000 : 10000);
+    }, type === "T3_INSTALL" ? 30 * 60 * 1000 : ["T3_STATUS","T3_CHECK_UPDATE"].includes(type) ? 60000 : 10000);
     channel.port1.onmessage = ({data}) => {
       if (data?.type === "PROGRESS") { progress(data); return; }
       clearTimeout(timer);
@@ -237,7 +238,12 @@ async function enable(ui) {
     void Promise.resolve(navigator.storage?.persist?.()).catch(() => {});
   } catch { /* optional, including a synchronous browser error */ }
   const reg = await navigator.serviceWorker.register(SW_PATH, {scope:"/", updateViaCache:"none"});
-  await navigator.serviceWorker.ready;
+  let readyTimer;
+  try {
+    await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>{
+      readyTimer=setTimeout(()=>reject(Error("T3_DOMAIN_SW_READY_TIMEOUT")),60000);
+    })]);
+  } finally { clearTimeout(readyTimer); }
   if (!isOwn(reg.active)) throw Error("T3_DOMAIN_SW_NOT_ACTIVE");
   const receipt = await message(reg.active, "T3_INSTALL", ({done,total}) => {
     tell(ui, "Устанавливаю автономный сайт: " + done + " / " + total + " файлов.");
@@ -254,7 +260,7 @@ async function checkForUpdate(ui) {
   ui.busy=true;ui.offer.hidden=true;ui.pendingUpdate=null;offerBadge(ui,false);syncControls(ui);
   // Only the user's click reaches this function. A reminder is local.
   setPreference(LAST_OFFER_KEY,String(Date.now()));
-  tell(ui,"Проверяю наличие обновления…");
+  tell(ui,ui.complete?"Проверяю наличие обновления…":"Проверяю возможность восстановления…");
   try{
     const reg=await registration();
     if(!isOwn(reg?.active))throw Error("T3_DOMAIN_WORKER_UNAVAILABLE");
@@ -265,7 +271,7 @@ async function checkForUpdate(ui) {
        !Number.isInteger(result.files)||result.files<4||!/^[a-f0-9]{64}$/.test(result.version))
       throw Error("T3_DOMAIN_UPDATE_INVALID");
     ui.pendingUpdate=result;
-    tell(ui,"Доступна новая версия. Размер загрузки около "+(result.totalBytes/1048576).toFixed(1)+" МБ.");
+    tell(ui,(ui.complete?"Доступна новая версия.":"Доступно восстановление автономной версии.")+" Размер полного снимка около "+(result.totalBytes/1048576).toFixed(1)+" МБ.");
   }catch{tell(ui,"Проверка обновления недоступна. Установленная версия сохранена.");}
   finally{ui.busy=false;syncControls(ui);}
 }
@@ -288,7 +294,7 @@ async function applyUpdate(ui) {
   if (!update || ui.busy || ui.blocked) return;
   // Native confirmation occurs directly within the user's click.
   const mb = (update.totalBytes / (1024 * 1024)).toFixed(1);
-  if (!window.confirm("Установить обновление автономной версии?\n" +
+  if (!window.confirm((ui.complete?"Установить обновление автономной версии?":"Восстановить автономную версию?")+"\n" +
     "Проверю " + update.files + " файлов (около " + mb + " МБ).\n" +
     "До успешной проверки прежняя версия сохраняется. Модель помощника не скачивается. Завершите незаконченный ввод перед обновлением.")) return;
   ui.busy=true;syncControls(ui);
@@ -306,7 +312,7 @@ async function applyUpdate(ui) {
     ui.notifyChanged?.();
     location.reload();
   } catch (error) {
-    tell(ui, "Обновление не установлено. Предыдущая автономная версия сохранена.");
+    tell(ui, ui.complete?"Обновление не установлено. Предыдущая автономная версия сохранена.":"Восстановление не завершено. Автономный режим сохранён; повторите восстановление.");
   } finally {
     ui.busy=false;syncControls(ui);
   }

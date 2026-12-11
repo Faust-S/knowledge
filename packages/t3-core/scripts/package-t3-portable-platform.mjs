@@ -29,8 +29,8 @@ const securityFilePins=Object.freeze({
 });
 function selectPortableKernel(version){
  // 0.4.2 repairs installation without changing the accepted security Kernel.
- const acceptedSecurityRelease=version==="0.4.1"||version==="0.4.2";
- if(!version.startsWith("0.4.1")&&!version.startsWith("0.4.2"))return {artifactId:baseArtifactId,kernelHash:baseKernelHash,extraRoots:[]};
+ const acceptedSecurityRelease=version==="0.4.1"||version==="0.4.2"||version==="0.4.3";
+ if(!version.startsWith("0.4.1")&&!version.startsWith("0.4.2")&&!version.startsWith("0.4.3"))return {artifactId:baseArtifactId,kernelHash:baseKernelHash,extraRoots:[]};
  if(!acceptedSecurityRelease&&version!=="0.4.1-rc.1")fail("SECURITY_KERNEL_VERSION_INVALID");
  const bytes=readFileSync(join(core,securityDir,"KERNEL_CANDIDATE.json"));
  const receipt=JSON.parse(bytes);
