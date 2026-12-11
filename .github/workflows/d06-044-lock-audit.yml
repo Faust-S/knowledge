@@ -19,7 +19,7 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Exact one-shot audit request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d06-044-lock-audit --profile exact-lock-public-advisories-only --revision site=4c0583fdcdec2a8fbf18493d94d2c6be6923603e --revision tree=fe55fcd3bf87de54e03a9b98dd39825736cde984 --revision lock=8fbb85a72fc9330f8a84b6ec23a29b3db645f41c
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d06-044-lock-audit --profile exact-lock-hashed-advisories-only --revision site=4c0583fdcdec2a8fbf18493d94d2c6be6923603e --revision tree=fe55fcd3bf87de54e03a9b98dd39825736cde984 --revision lock=8fbb85a72fc9330f8a84b6ec23a29b3db645f41c
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
@@ -30,7 +30,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24.18.1'
-      - name: Verify exact lock and inspect public registry advisory identifiers
+      - name: Verify exact lock and inspect hashed package identities and public advisory identifiers
         working-directory: private/site
         shell: bash
         run: |
@@ -46,7 +46,7 @@ jobs:
             if [ "$mode" = runtime ]; then npm audit --package-lock-only --omit=dev --json >"$report" 2>"$RUNNER_TEMP/d06-lock.private.log" || code=$?
             else npm audit --package-lock-only --json >"$report" 2>"$RUNNER_TEMP/d06-lock.private.log" || code=$?; fi
             python3 - "$mode" "$code" "$report" <<'PY'
-          import json,re,sys
+          import hashlib,json,re,sys
           from pathlib import Path
           mode,code,path=sys.argv[1:]
           report=json.loads(Path(path).read_text())
@@ -60,24 +60,27 @@ jobs:
           print("D06_LOCK_AUDIT_"+mode.upper()+"="+json.dumps({k:counts[k] for k in levels},separators=(",",":")))
           packages=lock.get("packages",{})
           public={}
+          locked={}
+          digest=lambda name:hashlib.sha256(name.encode("utf-8")).hexdigest()
           for key,row in packages.items():
-              if not key.startswith("node_modules/") or not str(row.get("resolved","")).startswith("https://registry.npmjs.org/"):
+              if not key.startswith("node_modules/"):
                   continue
               name=key.rsplit("node_modules/",1)[-1]
               version=row.get("version","")
               if re.fullmatch(r"(?:@[a-z0-9._-]+/)?[a-z0-9._-]+",name) and re.fullmatch(r"[0-9][0-9A-Za-z.+-]{0,60}",version):
-                  public.setdefault(name,set()).add(version)
+                  locked.setdefault(name,set()).add(version)
+                  if str(row.get("resolved","")).startswith("https://registry.npmjs.org/"):
+                      public.setdefault(name,set()).add(version)
           rows=report.get("vulnerabilities",{})
           if not isinstance(rows,dict) or len(rows)!=counts["total"]:
               raise SystemExit("D06_LOCK_AUDIT_ROWS_INVALID")
           for name,row in sorted(rows.items()):
-              if name not in public or row.get("severity") not in levels[:-1]:
-                  print("D06_LOCK_ADVISORY_NONPUBLIC_REDACTED=1")
-                  continue
+              if name not in locked or row.get("severity") not in levels[:-1]:
+                  raise SystemExit("D06_LOCK_ADVISORY_NOT_IN_EXACT_LOCK")
               advisory=[]
               for via in row.get("via",[]):
                   if isinstance(via,str):
-                      if via in public: advisory.append({"via":via})
+                      if via in locked: advisory.append({"viaSha256":digest(via)})
                       continue
                   aid=re.fullmatch(r"https://github.com/advisories/(GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4})",str(via.get("url","")))
                   r=via.get("range","")
@@ -85,9 +88,9 @@ jobs:
                   if aid: advisory.append({"id":aid[1],"range":safe_range})
               fix=row.get("fixAvailable")
               fix_result=fix if isinstance(fix,bool) else None
-              if isinstance(fix,dict) and fix.get("name") in public and re.fullmatch(r"[0-9][0-9A-Za-z.+-]{0,60}",str(fix.get("version",""))):
-                  fix_result={"name":fix["name"],"version":fix["version"],"semverMajor":fix.get("isSemVerMajor") is True}
-              print("D06_LOCK_ADVISORY="+json.dumps({"scope":mode,"package":name,"versions":sorted(public[name]),"severity":row["severity"],"direct":row.get("isDirect") is True,"via":advisory,"fix":fix_result},separators=(",",":")))
+              if isinstance(fix,dict) and fix.get("name") in locked and re.fullmatch(r"[0-9][0-9A-Za-z.+-]{0,60}",str(fix.get("version",""))):
+                  fix_result={"nameSha256":digest(fix["name"]),"version":fix["version"],"semverMajor":fix.get("isSemVerMajor") is True}
+              print("D06_LOCK_ADVISORY="+json.dumps({"scope":mode,"packageSha256":digest(name),"versions":sorted(locked[name]),"severity":row["severity"],"direct":row.get("isDirect") is True,"via":advisory,"fix":fix_result},separators=(",",":")))
           PY
           done
           test "$(git hash-object package-lock.json)" = '8fbb85a72fc9330f8a84b6ec23a29b3db645f41c'
