@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "c855a3942f93ed6131fe767a68af8221176dcdbb",
+  "profile": "internal-diag32-network-liquidity",
+  "revisions": {
+    "subject": "15a4fe31d9595ef0a25ed245d1d5e330e98186da",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  },
+  "reason": "Qualify original joint network settlement, independent due-date stress and finite timing sensitivity, retaining all predecessor checks."
+}
