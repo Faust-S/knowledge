@@ -71,17 +71,42 @@ for(const [name,engine] of [["Firefox",firefox],["Chromium",chromium]])test(name
     assert.equal(await page.evaluate(async({mode,active})=>!!(await(await caches.open(mode)).match(active)),{mode,active}),true);
     await context.close();context=null;
     context=await open();page=context.pages()[0]||await context.newPage();
-    page.on("dialog",d=>{consent++;void d.accept();});
+    let approveRecovery=false, recoveryPrompts=0;
+    page.on("dialog",d=>{recoveryPrompts++;void (approveRecovery?d.accept():d.dismiss());});
     const recovered=await page.goto(origin+"/",{waitUntil:"domcontentloaded"});
     assert.equal(recovered.status(),503,"cold navigation must not silently use network");
+    assert.match(recovered.headers()["content-security-policy"],/default-src 'none'/);
     await page.locator("#repair").waitFor({state:"visible"});
     state=await msg(page,"T3_STATUS");
     assert.equal(state.active,true);assert.equal(state.complete,false);assert.equal(state.version,version);
-    assert.equal(await page.evaluate(path=>fetch(path).then(r=>r.status),path),503);
+    // A fetch from the emergency page is blocked by its strict CSP before
+    // reaching the Worker. Preserve that defense; do not expect an HTTP 503.
+    const blocked=await page.evaluate(async path=>{
+      const violation=new Promise(resolve=>{
+        const timer=setTimeout(()=>resolve(null),5000);
+        addEventListener("securitypolicyviolation",event=>{
+          if(event.effectiveDirective!=="connect-src")return;
+          clearTimeout(timer);resolve(event.effectiveDirective);
+        });
+      });
+      const response=await fetch(path).then(()=>true,()=>false);
+      return {response,directive:await violation};
+    },path);
+    assert.equal(blocked.response,false,"emergency page cannot fetch resources");
+    assert.equal(blocked.directive,"connect-src","blocked by CSP");
+    // Declining recovery must not install anything or switch to online mode.
+    const repair=page.locator("#repair");
+    await repair.click();
+    await page.waitForFunction(()=>!document.getElementById("repair")?.disabled);
+    assert.equal(recoveryPrompts,1,"separate recovery confirmation was displayed");
+    state=await msg(page,"T3_STATUS");
+    assert.equal(state.active,true);assert.equal(state.complete,false);
+    assert.equal(await page.evaluate(name=>caches.has(name),prefix+version),false);
     // Actual recovery button: check, confirm, install, reload.
-    await page.locator("#repair").click();
+    approveRecovery=true;
+    await repair.click();
     await pageReady(page);
-    assert.ok(consent>=2,"separate recovery confirmation");
+    assert.equal(recoveryPrompts,2,"recovery was separately confirmed");
     state=await msg(page,"T3_STATUS");
     assert.equal(state.active,true);assert.equal(state.complete,true);
     assert.equal(state.version,version);
