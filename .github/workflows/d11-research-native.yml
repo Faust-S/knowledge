@@ -220,13 +220,7 @@ jobs:
           PY
             exit 1
           fi
-          grep -E '^Ran 48 tests in [0-9.]+s "$RUNNER_TEMP/q94-tests.log"
-          echo Q94_MODULES=PASS
-      - name: Remove private outputs
-        if: always()
-        shell: bash
-        run: rm -rf private-domain private-projection private-akis "$RUNNER_TEMP/q94-tests.log" "$RUNNER_TEMP/q82-install.log"
- "$RUNNER_TEMP/q94-tests.log"
+          grep -E '^Ran 48 tests in [0-9.]+s$' "$RUNNER_TEMP/q94-tests.log"
           echo Q94_MODULES=PASS
       - name: Remove private outputs
         if: always()
