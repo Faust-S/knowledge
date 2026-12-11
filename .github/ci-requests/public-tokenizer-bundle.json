@@ -1,0 +1,7 @@
+{
+  "workflow": "public-tokenizer-bundle",
+  "prepared_sha": "d6f016f6a204da27f1d4f37e5f2c01b493b4f40b",
+  "profile": "public-tokenizers-cp313-linux-x86_64",
+  "reason": "OFFLINE_LOCAL_CPU_ACQUISITION",
+  "source_blob": "223a199153cdaf61290117d4166870853afabaf1"
+}
