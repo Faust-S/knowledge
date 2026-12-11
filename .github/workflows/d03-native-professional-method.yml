@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: 7ca2dfc8406d7e058ec952a57436554e75b608f9
-      SUBJECT_TREE: aec5690871965e0849130a25939b7d1aedac3fad
+      SUBJECT_PIN: 0c352d527e12f596b750c8d3a14c8583cb3b2fe9
+      SUBJECT_TREE: 18a43d1e87d0e383c204cca82b9dbccca8ff2b85
       RESEARCH_PIN: 2ad3d7417e732d01c4118f0c301a2f0130731456
       RESEARCH_TREE: 72d23e1f08876ef17afb36f51e1f3e395e04c4eb
     steps:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-robust-search --revision subject=7ca2dfc8406d7e058ec952a57436554e75b608f9 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify the bounded robust batch-composition frontier with fixed comparable stress scenarios and all predecessor checks retained.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-adaptive-review --revision subject=0c352d527e12f596b750c8d3a14c8583cb3b2fe9 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify adaptive current-state launch rules, completion reserves and observed capacity changes with all predecessor checks retained.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 7ca2dfc8406d7e058ec952a57436554e75b608f9
+          ref: 0c352d527e12f596b750c8d3a14c8583cb3b2fe9
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
