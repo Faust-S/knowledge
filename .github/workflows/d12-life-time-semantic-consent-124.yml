@@ -1,0 +1,79 @@
+name: D12 semantic proposal and authorization qualification
+on:
+  push:
+    branches: ['ci/once/d12-life-time-semantic-consent-124/**']
+    paths: ['.github/ci-requests/d12-life-time-semantic-consent-124.json']
+permissions:
+  contents: read
+concurrency:
+  group: d12-life-time-semantic-consent-124
+  cancel-in-progress: false
+jobs:
+  qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate exact one-time request
+        env:
+          PREVIOUS: ${{ github.event.before }}
+          SOURCE_SHA: 96b813c0baaed4651c461cdbb93ba6761eef7afa
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/ci/once/d12-life-time-semantic-consent-124/$PREVIOUS"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $PREVIOUS"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d12-life-time-semantic-consent-124.json')"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          r = json.loads(Path('.github/ci-requests/d12-life-time-semantic-consent-124.json').read_text())
+          assert r == {'workflow':'d12-life-time-semantic-consent-124','prepared':os.environ['PREVIOUS'],'source':os.environ['SOURCE_SHA'],'scope':'semantic-proposal-consent','reason':'native semantic proposal replay unavailable locally'}
+          PY
+          echo REQUEST_VALIDATED
+      - name: Read authorized pinned scientific sources
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa
+          ref: 96b813c0baaed4651c461cdbb93ba6761eef7afa
+          path: private-science
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - name: Native research checks without private source or raw logs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private-science rev-parse HEAD)" = "96b813c0baaed4651c461cdbb93ba6761eef7afa"
+          echo PINNED_SOURCE=PASS
+          cd private-science/research/life-time-economics
+          python3 -u - <<'PY'
+          import contextlib, json, pathlib, sys, traceback
+          out = sys.stdout
+          def emit(r):
+              assert r['phase'] in ('logical','address','summary')
+              # The private harness emits only status, case indices and aggregate counters.
+              assert set(r) <= {'phase','status','index','cases','completed','counts'}
+              def safe(v):
+                  if isinstance(v, dict):
+                      assert all(isinstance(k,str) and k.isascii() and k.isalnum() for k in v)
+                      return all(safe(x) for x in v.values())
+                  return type(v) in (int,bool) or isinstance(v,str) and v.isascii() and v.replace('_','').isalnum()
+              assert safe(r)
+              print('LT124_METRIC '+json.dumps(r,sort_keys=True,separators=(',',':')),file=out,flush=True)
+          try:
+              with open('/tmp/lt124-private.log','w') as f, contextlib.redirect_stdout(f), contextlib.redirect_stderr(f):
+                  from CHECK_WEEK_SEMANTIC_CONSENT_V1_24 import run
+                  result = run(emit)
+              print('LT124_RESULT='+result['summary']['status'])
+              sys.exit(0 if result['summary']['status']=='PASS' else 2)
+          except Exception as e:
+              frames = traceback.extract_tb(e.__traceback__)
+              allowed = {'CHECK_WEEK_SEMANTIC_CONSENT_V1_24.py':'harness','WEEK_SEMANTIC_CONSENT_V1_24.py':'semantic','SEMANTIC_CONSENT_V1_24.py':'function','CHECK_WEEK_OBSERVED_CONSENT_V1_23.py':'prior','WEEK_OBSERVED_CONSENT_V1_23.py':'observed','OBSERVED_CONSENT_TREE_V1_23.py':'tree','CHECK_WEEK_CONSENT_V1_22.py':'harness','WEEK_CONSENT_V1_22.py':'consent','CONSENT_TREE_V1_22.py':'tree','CHECK_WEEK_KNOWLEDGE_V1_21.py':'prior','CHECK_WEEK_TEMPORAL_V1_20.py':'fixture','WEEK_KNOWLEDGE_V1_21.py':'knowledge','WEEK_TEMPORAL_V1_20.py':'adapter','CHECK_WEEK_BACKWARD_V1_20.py':'certificate','WEEK_POLICY_V1_20.py':'memo'}
+              print('LT124_ERROR='+type(e).__name__+' '+','.join(allowed.get(pathlib.Path(f.filename).name,'dependency')+':'+str(f.lineno) for f in frames[-8:]),file=out,flush=True)
+              sys.exit(1)
+          PY
+      # No private files, raw logs, source archives or artifacts are uploaded.
