@@ -1,4 +1,4 @@
-name: D11 research Q87 constructive witnesses and conditional AKIS cash replay
+name: D11 research Q87 exact-kopeck dated contract search
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -37,7 +37,7 @@ jobs:
           chain=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(chain)==2 and chain[0]==sha
           parent=chain[1]
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='1ab1f6d44039a1d46a3263d6c314504f7a530d86',projection_sha='40f6224855c139be75ae15d69a58f807d0ca9bfc',akis_sha='2da527e6508582c7f3f5b21316a73e111505f865',profile='Q87_CONSTRUCTIVE_CONDITIONAL_CASH',reason='Audit constructive network contract witnesses and conditional exact-kopeck AKIS replay at one cost-covering tariff; aggregate evidence only')
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='1ab1f6d44039a1d46a3263d6c314504f7a530d86',projection_sha='f354901ead394d84af99cc2ee6108ad2fc6243f3',akis_sha='2da527e6508582c7f3f5b21316a73e111505f865',profile='Q87_DATED_CONTRACT_SEARCH',reason='Compare exact-kopeck fee adaptation and joint dated cash admission on pinned Q87 witnesses; aggregate evidence only')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           assert event['before']==parent and event['after']==sha
@@ -54,8 +54,8 @@ jobs:
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
           got=$(gh api "repos/Faust-S/advice-logistics/commits/1ab1f6d44039a1d46a3263d6c314504f7a530d86" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
           test "$got" = "1ab1f6d44039a1d46a3263d6c314504f7a530d86"
-          got=$(gh api "repos/Faust-S/advice-logistics/commits/40f6224855c139be75ae15d69a58f807d0ca9bfc" --jq '.sha' 2>/dev/null) || { echo PROJECTION_READ=UNAVAILABLE; exit 1; }
-          test "$got" = "40f6224855c139be75ae15d69a58f807d0ca9bfc"
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/f354901ead394d84af99cc2ee6108ad2fc6243f3" --jq '.sha' 2>/dev/null) || { echo PROJECTION_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "f354901ead394d84af99cc2ee6108ad2fc6243f3"
           got=$(gh api "repos/Faust-S/iwxa/commits/2da527e6508582c7f3f5b21316a73e111505f865" --jq '.sha' 2>/dev/null) || { echo AKIS_READ=UNAVAILABLE; exit 1; }
           test "$got" = "2da527e6508582c7f3f5b21316a73e111505f865"
           echo PRIVATE_READ=PASS
@@ -69,7 +69,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: 40f6224855c139be75ae15d69a58f807d0ca9bfc
+          ref: f354901ead394d84af99cc2ee6108ad2fc6243f3
           token: ${{ secrets.DOMEN }}
           path: private-projection
           persist-credentials: false
@@ -87,6 +87,9 @@ jobs:
             research/agentic-logistics/l2/test_q87_network_contract.py
             research/agentic-logistics/l2/q87_constructive_cash.py
             research/agentic-logistics/l2/test_q87_constructive_cash.py
+            research/agentic-logistics/l2/q87_fee_units.py
+            research/agentic-logistics/l2/q87_dated_contract.py
+            research/agentic-logistics/l2/test_q87_dated_contract.py
           sparse-checkout-cone-mode: false
       - uses: actions/checkout@v4
         with:
@@ -151,8 +154,8 @@ jobs:
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q87_economic_envelope.py)" = "71384b9450fcdc686d8b13e6fa4cb5335240f5eb"
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_q87_solver.py)" = "5864a21fd2a8392ade0c08f22347104a5c9bae81"
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q86_NATIVE_QUALIFICATION.json)" = "070ec0141efb941e4bcc61275f70d3a829e3c35f"
-          test "$(git -C private-projection rev-parse HEAD)" = "40f6224855c139be75ae15d69a58f807d0ca9bfc"
-          for pair in q87_event_projection.py:f3eb3600516b3bd975bc8ed1340fce6bcc3a9734 test_q87_event_projection.py:e3bfa142895ac8c7b26bda85b6b1e6036a2dfc5a q87_prefunded_contract.py:90bd967f86757ca7616ec49bd48dc3e2bbc46d45 test_q87_prefunded_contract.py:568d948a1e64185d86232bd63b9dbf4f59f2719c q87_route_settlement.py:3bb2913649d92604ad8f739a4613f8b651566f2d test_q87_route_settlement.py:30ebe718f9bfb8d7ffe702bd91c68223a3d23aa2 q87_route_cuts.py:26d14c612bef4f11fc9e1a61be15c8598bd8aa26 test_q87_route_cuts.py:0552fcd66fd0d7915285f6fd9b314292183cc7a0 q87_network_contract.py:a36998c1d6e4355e42901fa3f408a9e39a0fe1fc test_q87_network_contract.py:4852bc734f9663bf2866650799bcd37b8f8ae958 q87_constructive_cash.py:c197d3b9f831ad2d8e6142d5e14eeee58b127387 test_q87_constructive_cash.py:7c400fcbf8f797bf9d6e6162f4d514df36423947; do
+          test "$(git -C private-projection rev-parse HEAD)" = "f354901ead394d84af99cc2ee6108ad2fc6243f3"
+          for pair in q87_event_projection.py:f3eb3600516b3bd975bc8ed1340fce6bcc3a9734 test_q87_event_projection.py:e3bfa142895ac8c7b26bda85b6b1e6036a2dfc5a q87_prefunded_contract.py:90bd967f86757ca7616ec49bd48dc3e2bbc46d45 test_q87_prefunded_contract.py:568d948a1e64185d86232bd63b9dbf4f59f2719c q87_route_settlement.py:6954ccefdbbfcb5394552458fdabd50c93e2654d test_q87_route_settlement.py:30ebe718f9bfb8d7ffe702bd91c68223a3d23aa2 q87_route_cuts.py:26d14c612bef4f11fc9e1a61be15c8598bd8aa26 test_q87_route_cuts.py:0552fcd66fd0d7915285f6fd9b314292183cc7a0 q87_network_contract.py:a36998c1d6e4355e42901fa3f408a9e39a0fe1fc test_q87_network_contract.py:4852bc734f9663bf2866650799bcd37b8f8ae958 q87_constructive_cash.py:a6730d7142603674cd26bd3db256f5c664de412c test_q87_constructive_cash.py:7c400fcbf8f797bf9d6e6162f4d514df36423947 q87_fee_units.py:d740766c7f9da3a60c5bc7601c7f77d0f4157e8e q87_dated_contract.py:751f4068fa3ae6b9a7c7ea23769cf89e649b3a38 test_q87_dated_contract.py:bf15ed8b30b7695676292825c71dba491091efd6; do
             name="${pair%:*}"; hash="${pair#*:}"
             relative="research/agentic-logistics/l2/$name"
             test "$(git -C private-projection rev-parse HEAD:$relative)" = "$hash"
@@ -171,7 +174,7 @@ jobs:
         run: |
           set -euo pipefail
           export AKIS_CASH_SOURCE="$GITHUB_WORKSPACE/private-akis/theory/synthesis/build_concordance.py"
-          python -m unittest test_q82_individual_payments test_q82_selection test_recover_q78_q81 test_q82_escrow_bounds test_q82_matched_contract test_q82_distribution_bound test_diagnose_q82_distribution test_q83_service_gate test_q83_service_envelope test_diagnose_q83_service test_q84_physical_capacity test_q85_causal_reserve test_q86_joint_physics test_q86_compact_physics test_q87_money test_q87_solver test_q87_event_projection test_q87_prefunded_contract test_q87_route_settlement test_q87_route_cuts test_q87_network_contract test_q87_constructive_cash > "$RUNNER_TEMP/q82-tests.log" 2>&1 || { echo MODULE_TESTS=FAIL; exit 1; }
+          python -m unittest test_q82_individual_payments test_q82_selection test_recover_q78_q81 test_q82_escrow_bounds test_q82_matched_contract test_q82_distribution_bound test_diagnose_q82_distribution test_q83_service_gate test_q83_service_envelope test_diagnose_q83_service test_q84_physical_capacity test_q85_causal_reserve test_q86_joint_physics test_q86_compact_physics test_q87_money test_q87_solver test_q87_event_projection test_q87_prefunded_contract test_q87_route_settlement test_q87_route_cuts test_q87_network_contract test_q87_constructive_cash test_q87_dated_contract > "$RUNNER_TEMP/q82-tests.log" 2>&1 || { echo MODULE_TESTS=FAIL; exit 1; }
           echo MODULE_TESTS=PASS
       - name: Strict recovery of previous physical trajectories
         working-directory: private-domain/research/agentic-logistics/l2
@@ -229,7 +232,7 @@ jobs:
           print('MODEL_EVENT_PROJECTION=PASS')
           print('PROJECTION_REPEAT=PASS')
           PY
-      - name: Audit constructive witnesses and conditional exact-kopeck replay
+      - name: Compare fee adaptation and dated contract admission
         working-directory: private-domain/research/agentic-logistics/l2
         shell: bash
         run: |
@@ -237,9 +240,9 @@ jobs:
           umask 077
           root="$RUNNER_TEMP/q82-recovered"
           for n in 1 2; do
-            if ! python q87_constructive_cash.py "$root/projection-1.json" "$root/projection-1-summary.json" "$GITHUB_WORKSPACE/private-akis/theory/synthesis/build_concordance.py" > "$root/constructive-$n.json" 2> "$root/constructive.log"; then
-              echo CONSTRUCTIVE_CASH=FAIL
-              python - "$root/constructive.log" <<'PY'
+            if ! python q87_dated_contract.py "$root/projection-1.json" "$root/projection-1-summary.json" "$GITHUB_WORKSPACE/private-akis/theory/synthesis/build_concordance.py" > "$root/dated-$n.json" 2> "$root/dated.log"; then
+              echo DATED_CONTRACT=FAIL
+              python - "$root/dated.log" <<'PY'
           import re,sys
           from pathlib import Path
           s=Path(sys.argv[1]).read_text(errors='replace')
@@ -250,40 +253,48 @@ jobs:
               exit 1
             fi
           done
-          cmp "$root/constructive-1.json" "$root/constructive-2.json"
-          python - "$root/constructive-1.json" <<'PY'
+          cmp "$root/dated-1.json" "$root/dated-2.json"
+          python - "$root/dated-1.json" <<'PY'
           import hashlib,json,sys
           from pathlib import Path
           raw=Path(sys.argv[1]).read_bytes();d=json.loads(raw)
-          assert set(d)=={'status','sourceSHA256','projectionSHA256','checks','verifiedWitnesses','tariff','forms','cashReplay','supplierLiquidity'}
-          assert d['status']=='Q87_CONSTRUCTIVE_CONDITIONAL_CASH_PASS' and d['checks']==128
-          assert d['cashReplay']=='HYPOTHETICAL_EXACT_SUBSET_ONLY' and d['supplierLiquidity']=='NOT_ESTABLISHED'
-          assert d['tariff']==[270,360,180]
+          assert set(d)=={'status','sourceSHA256','projectionSHA256','checks','tariffThirdKopeck','forms','crossForm','cashReplay','supplierLiquidity'}
+          assert d['status']=='Q87_DATED_CONTRACT_DIAGNOSTIC_PASS' and d['checks']==128
+          assert d['cashReplay']=='HYPOTHETICAL_EXACT_KOPECK' and d['supplierLiquidity']=='NOT_ESTABLISHED'
+          assert d['tariffThirdKopeck']==[13500,18000,9000]
           assert d['sourceSHA256']=='11fe5d1435437032130334772e8a0b35bd7c9e3a8896b6e81e602e2e1dfff6b6'
           assert d['projectionSHA256']=='20efbe6131992c7cb4718a5e0523cc73d0be3189eb3ee78f9843b5a7797e7e14'
           assert set(d['forms'])=={'tree','leaf'}
-          st={'FEASIBLE','INFEASIBLE','UNKNOWN','NO_AGGREGATE_GAIN','OPERATING_CAPACITY_SHORTFALL'}
-          cash={'PASS','UNIT_BLOCKED','PREFIX_SHORTFALL'}
-          witness=0
+          modes={'terminal','prefunded','prompt','late'}
+          statuses={'FEASIBLE','INFEASIBLE','UNKNOWN','NO_AGGREGATE_GAIN','OPERATING_CAPACITY_SHORTFALL','UNIT_BLOCKED'}
           for f in d['forms'].values():
-              assert set(f)=={'causal','prefunded'}
-              assert f['causal']['ticks']=={'FEASIBLE':14,'NO_AGGREGATE_GAIN':2}
-              assert f['prefunded']['ticks']=={'FEASIBLE':6,'NO_AGGREGATE_GAIN':2,'OPERATING_CAPACITY_SHORTFALL':8}
-              for m,c in f.items():
-                  assert set(c)=={'ticks','quantum3','prompt','late','promptLeaves','lateLeaves'}
-                  for k in ('ticks','quantum3'):
-                      assert c[k].keys()<=st and sum(c[k].values())==16
-                      assert all(type(v) is int and v>=0 for v in c[k].values())
-                      witness+=c[k].get('FEASIBLE',0)
-                  for k in ('prompt','late','promptLeaves','lateLeaves'):
-                      assert c[k].keys()<=cash and all(type(v) is int and v>=0 for v in c[k].values())
-                      assert sum(c[k].values())==c['quantum3'].get('FEASIBLE',0)*(8 if k.endswith('Leaves') else 1)
-                      if m=='prefunded': assert c[k].get('PREFIX_SHORTFALL',0)==0
-          assert d['verifiedWitnesses']==witness
-          print('CONSTRUCTIVE_AGGREGATE_SHA256='+hashlib.sha256(raw).hexdigest())
-          print('CONSTRUCTIVE_AGGREGATE='+json.dumps(d,sort_keys=True,separators=(',',':')))
-          print('CONSTRUCTIVE_CASH=PASS')
-          print('CONSTRUCTIVE_REPEAT=PASS')
+              assert set(f)=={'counts','calendars','rounding','any'}
+              assert set(f['counts'])==set(f['calendars'])==set(f['any'])==modes
+              assert f['rounding'].keys()<={'adaptedLeaves','blockedLeaves','correctedComponents','maxAbsOwnerErrorThirdKopeck'}
+              assert all(type(v) is int and v>=0 for v in f['rounding'].values())
+              assert f['rounding'].get('adaptedLeaves',0)+f['rounding'].get('blockedLeaves',0)==128
+              for m,c in f['counts'].items():
+                  assert c.keys()<=statuses and sum(c.values())==16
+                  assert all(type(v) is int and v>=0 for v in c.values())
+                  n=c.get('FEASIBLE',0)
+                  assert f['any'][m]==n
+                  calendars={'prompt','late'} if m in ('terminal','prefunded') else {m}
+                  audit=f['calendars'][m]
+                  assert set(audit)==(calendars if n else set())
+                  for v in audit.values():
+                      assert v.keys()<={'PASS','PREFIX_SHORTFALL'} and sum(v.values())==8*n
+                      assert all(type(x) is int and x>=0 for x in v.values())
+                      if m!='terminal':assert v=={'PASS':8*n}
+          assert set(d['crossForm'])==modes
+          for m,c in d['crossForm'].items():
+              assert set(c)=={'both','either'} and all(type(v) is int and 0<=v<=16 for v in c.values())
+              assert c['both']<=min(f['any'][m] for f in d['forms'].values())
+              assert c['either']>=max(f['any'][m] for f in d['forms'].values())
+              assert c['both']+c['either']==sum(f['any'][m] for f in d['forms'].values())
+          print('DATED_AGGREGATE_SHA256='+hashlib.sha256(raw).hexdigest())
+          print('DATED_AGGREGATE='+json.dumps(d,sort_keys=True,separators=(',',':')))
+          print('DATED_CONTRACT=PASS')
+          print('DATED_REPEAT=PASS')
           PY
       - name: Remove private outputs
         if: always()
