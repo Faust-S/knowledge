@@ -1,0 +1,100 @@
+name: D06 exact T3 0.4.4 candidate lock advisory diagnostics
+on:
+  push:
+    branches: ['ci/once/d06-044-lock-audit/*']
+    paths: ['.github/ci-requests/d06-044-lock-audit.json']
+permissions:
+  contents: read
+concurrency:
+  group: d06-044-lock-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Exact one-shot audit request
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d06-044-lock-audit --profile exact-lock-public-advisories-only --revision site=4c0583fdcdec2a8fbf18493d94d2c6be6923603e --revision tree=fe55fcd3bf87de54e03a9b98dd39825736cde984 --revision lock=8fbb85a72fc9330f8a84b6ec23a29b3db645f41c
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/komplektovod.ru
+          ref: 4c0583fdcdec2a8fbf18493d94d2c6be6923603e
+          path: private/site
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.1'
+      - name: Verify exact lock and inspect public registry advisory identifiers
+        working-directory: private/site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = '4c0583fdcdec2a8fbf18493d94d2c6be6923603e'
+          test "$(git rev-parse HEAD^{tree})" = 'fe55fcd3bf87de54e03a9b98dd39825736cde984'
+          test "$(git rev-parse HEAD:package-lock.json)" = '8fbb85a72fc9330f8a84b6ec23a29b3db645f41c'
+          test "$(git hash-object package-lock.json)" = '8fbb85a72fc9330f8a84b6ec23a29b3db645f41c'
+          for mode in runtime all; do
+            report="$RUNNER_TEMP/d06-lock-$mode.private.json"
+            code=0
+            if [ "$mode" = runtime ]; then npm audit --package-lock-only --omit=dev --json >"$report" 2>"$RUNNER_TEMP/d06-lock.private.log" || code=$?
+            else npm audit --package-lock-only --json >"$report" 2>"$RUNNER_TEMP/d06-lock.private.log" || code=$?; fi
+            python3 - "$mode" "$code" "$report" <<'PY'
+          import json,re,sys
+          from pathlib import Path
+          mode,code,path=sys.argv[1:]
+          report=json.loads(Path(path).read_text())
+          lock=json.loads(Path("package-lock.json").read_text())
+          counts=report.get("metadata",{}).get("vulnerabilities",{})
+          levels=("info","low","moderate","high","critical","total")
+          if not all(type(counts.get(k)) is int and counts[k]>=0 for k in levels):
+              raise SystemExit("D06_LOCK_AUDIT_REPORT_INVALID")
+          if sum(counts[k] for k in levels[:-1])!=counts["total"] or (int(code)!=0)!=(counts["total"]>0):
+              raise SystemExit("D06_LOCK_AUDIT_EXIT_MISMATCH")
+          print("D06_LOCK_AUDIT_"+mode.upper()+"="+json.dumps({k:counts[k] for k in levels},separators=(",",":")))
+          packages=lock.get("packages",{})
+          public={}
+          for key,row in packages.items():
+              if not key.startswith("node_modules/") or not str(row.get("resolved","")).startswith("https://registry.npmjs.org/"):
+                  continue
+              name=key.rsplit("node_modules/",1)[-1]
+              version=row.get("version","")
+              if re.fullmatch(r"(?:@[a-z0-9._-]+/)?[a-z0-9._-]+",name) and re.fullmatch(r"[0-9][0-9A-Za-z.+-]{0,60}",version):
+                  public.setdefault(name,set()).add(version)
+          rows=report.get("vulnerabilities",{})
+          if not isinstance(rows,dict) or len(rows)!=counts["total"]:
+              raise SystemExit("D06_LOCK_AUDIT_ROWS_INVALID")
+          for name,row in sorted(rows.items()):
+              if name not in public or row.get("severity") not in levels[:-1]:
+                  print("D06_LOCK_ADVISORY_NONPUBLIC_REDACTED=1")
+                  continue
+              advisory=[]
+              for via in row.get("via",[]):
+                  if isinstance(via,str):
+                      if via in public: advisory.append({"via":via})
+                      continue
+                  aid=re.fullmatch(r"https://github.com/advisories/(GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4})",str(via.get("url","")))
+                  r=via.get("range","")
+                  safe_range=r if isinstance(r,str) and re.fullmatch(r"[0-9A-Za-z.*+<>=~^| -]{1,100}",r) else None
+                  if aid: advisory.append({"id":aid[1],"range":safe_range})
+              fix=row.get("fixAvailable")
+              fix_result=fix if isinstance(fix,bool) else None
+              if isinstance(fix,dict) and fix.get("name") in public and re.fullmatch(r"[0-9][0-9A-Za-z.+-]{0,60}",str(fix.get("version",""))):
+                  fix_result={"name":fix["name"],"version":fix["version"],"semverMajor":fix.get("isSemVerMajor") is True}
+              print("D06_LOCK_ADVISORY="+json.dumps({"scope":mode,"package":name,"versions":sorted(public[name]),"severity":row["severity"],"direct":row.get("isDirect") is True,"via":advisory,"fix":fix_result},separators=(",",":")))
+          PY
+          done
+          test "$(git hash-object package-lock.json)" = '8fbb85a72fc9330f8a84b6ec23a29b3db645f41c'
+          git diff --quiet --exit-code
+          echo D06_LOCK_ADVISORY_DIAGNOSTICS=PASS
+          echo D06_QUALIFICATION_STATUS=NOT_REPEATED
+          echo DEPLOYMENT=NOT_RUN
+      - name: Remove private inputs and raw reports
+        if: always()
+        run: rm -rf "$GITHUB_WORKSPACE/private" "$RUNNER_TEMP"/d06-lock-*.private.json "$RUNNER_TEMP/d06-lock.private.log"
