@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d09-hop-t3-043-recovery",
+  "prepared_sha": "f00fc0ca700d6fc38e6ee2b07b99c4af9b1baf8a",
+  "profile": "hop-t3-043-product-recovery",
+  "revisions": {
+    "site": "a6795123daedc8e2897c15bc2686826e8416b06b",
+    "platform": "88642c3750ed1dd5f1977635d4378bb7c7a84d98",
+    "assistant": "299c3424140826f233fad65b9a06c0e6f1bc60bb"
+  }
+}
