@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: 8ae5b7f9743376dc419fb1178eef7d48a4a7c828
-      SUBJECT_TREE: 657257ea6f3b00a1533b235e23f0673c61b2c16a
+      SUBJECT_PIN: 4845892d62d8e0e83d7882de809ada0871ece868
+      SUBJECT_TREE: a0203fc90414f638ad0d97c9ba3cc7cad0569653
       RESEARCH_PIN: 2ad3d7417e732d01c4118f0c301a2f0130731456
       RESEARCH_TREE: 72d23e1f08876ef17afb36f51e1f3e395e04c4eb
     steps:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-method --revision subject=8ae5b7f9743376dc419fb1178eef7d48a4a7c828 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-evidence-preflight --revision subject=4845892d62d8e0e83d7882de809ada0871ece868 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify evidence register and isolate the failed method stage without changing original AKIS or disclosing private logs.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 8ae5b7f9743376dc419fb1178eef7d48a4a7c828
+          ref: 4845892d62d8e0e83d7882de809ada0871ece868
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
