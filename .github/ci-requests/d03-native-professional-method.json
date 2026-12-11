@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "e2c6809988d07b7d6c5743ac1a5981cea0487c84",
+  "profile": "internal-diag32-evidence-sufficiency",
+  "revisions": {
+    "subject": "fb3b894a3482e2b62c4cdbc068f2e90eefe94d7d",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  },
+  "reason": "Qualify claim-specific evidence sufficiency, original question coverage and scoped collection tasks, retaining all predecessor checks."
+}
