@@ -1,0 +1,7 @@
+{
+  "workflow": "public-tokenizer-probe",
+  "prepared_sha": "42408af8a5d4dac405afac24a6352c6602c5ac19",
+  "profile": "public-cpu-tokenizer-v1",
+  "reason": "LOCAL_NETWORK_UNAVAILABLE",
+  "source_blob": "2c397005b2a865f14985fa82894f3029644be943"
+}
