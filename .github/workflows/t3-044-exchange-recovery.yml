@@ -14,8 +14,8 @@ jobs:
     env:
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      SOURCE_PIN: cdb02c843ca66282f9818c789d47671c815272d5
-      SOURCE_TREE: 882fc38734f4b046fb91e921a5d439f73cb5b643
+      SOURCE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+      SOURCE_TREE: 6e6ab36a94bfe71fe4104573b7034e85127cc76d
       npm_config_registry: https://registry.npmjs.org
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +25,7 @@ jobs:
           fetch-depth: 2
       - name: Admit exact immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow t3-044-exchange-recovery --profile public-t3-044-exchange-recovery-current-kernel --revision platform=cdb02c843ca66282f9818c789d47671c815272d5 --revision baseline=88642c3750ed1dd5f1977635d4378bb7c7a84d98
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow t3-044-exchange-recovery --profile public-t3-044-exchange-recovery-current-kernel --revision platform=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision baseline=88642c3750ed1dd5f1977635d4378bb7c7a84d98
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
@@ -50,8 +50,9 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE_PIN"
           test "$(git rev-parse 'HEAD^{tree}')" = "$SOURCE_TREE"
-          test "$(git rev-parse HEAD^)" = '88642c3750ed1dd5f1977635d4378bb7c7a84d98'
-          test "$(git diff --name-only '88642c3750ed1dd5f1977635d4378bb7c7a84d98' HEAD -- :/)" = "$(printf '%s\n' 'packages/t3-core/acceptance/rc5/loopback/serve-acceptance.mjs' 'packages/t3-core/docs/T3_PLATFORM_0_4_4_CANDIDATE_RU.md' 'packages/t3-core/docs/t3-consolidation-sources.json' 'packages/t3-core/package-lock.json' 'packages/t3-core/package.json' 'packages/t3-core/scripts/package-t3-portable-platform.mjs' 'packages/t3-core/scripts/prepare-t3-rc5-acceptance.mjs' 'packages/t3-core/src/modules/exchange/exchange-entry-policy.ts' 'packages/t3-core/src/modules/exchange/features/packages/ExportView.tsx' 'packages/t3-core/src/modules/exchange/routes/ExchangeHomeRoute.tsx' 'packages/t3-core/tests/exchange/exchange-entry-scope.dom.test.tsx' 'packages/t3-core/tests/t3-domain-offline-recovery.browser.mjs')"
+          test "$(git rev-parse HEAD^)" = 'cdb02c843ca66282f9818c789d47671c815272d5'
+          test "$(git rev-parse HEAD:packages/t3-core/src)" = '553fb6c2878f462a879443c2a6950b33dcea459f'
+          test "$(git diff --name-only 'cdb02c843ca66282f9818c789d47671c815272d5' HEAD -- :/)" = 'packages/t3-core/scripts/qualify-bli-inherited-host.mjs'
           test "$(git rev-parse HEAD:packages/t3-core/src/t3/domain-mode/t3-sw.js)" = 'd5d186dd5e8bcfebb1c7125d71896a0124b83cd1'
           test "$(git rev-parse HEAD:packages/t3-core/src/t3/domain-mode/t3-domain-mode.mjs)" = 'd318fad684b4de61a1efa9d406f842efe4bb9f01'
           test "$(git rev-parse HEAD:packages/t3-core/src/modules/exchange/exchange-entry-policy.ts)" = '9c28985994b73b5ef232dec69a54dcff720b79d2'
@@ -63,66 +64,49 @@ jobs:
           unzip -q "$RUNNER_TEMP/stable-043/platform-inputs.zip" -d "$RUNNER_TEMP/old-platform"
           (cd "$RUNNER_TEMP/old-platform" && sha256sum --check --quiet t3-platform-inputs.sha256)
           echo 'T3_044_EXACT_COMBINATION=PASS'
-      - name: Reproduce Exchange regression on 0.4.3 and qualify the merged candidate
+      - name: Verify unchanged qualified product source and install browsers
         working-directory: release-source/packages/t3-core
         shell: bash
         run: |
           set -euo pipefail
+          node --check scripts/qualify-bli-inherited-host.mjs
+          echo 'T3_044_REGRESSION_EVIDENCE_REUSED run=48808151446 source=cdb02c843ca66282f9818c789d47671c815272d5 core=1244/1244 workspace=1248/1248 exchange=5/5 offline=33/33 baseline=3/5_failures_reproduced audit=0 build-tool-only-delta'
           npm ci --ignore-scripts --include=dev --no-audit --no-fund
-          export npm_config_audit=false
-          testfile=tests/exchange/exchange-entry-scope.dom.test.tsx
-          restore() {
-            git restore --source=HEAD --worktree -- src/modules/exchange/exchange-entry-policy.ts src/modules/exchange/features/packages/ExportView.tsx src/modules/exchange/routes/ExchangeHomeRoute.tsx
-          }
-          trap restore EXIT
-          for p in src/modules/exchange/features/packages/ExportView.tsx src/modules/exchange/routes/ExchangeHomeRoute.tsx; do git show "88642c3750ed1dd5f1977635d4378bb7c7a84d98:packages/t3-core/$p" > "$p"; done
-          rm src/modules/exchange/exchange-entry-policy.ts
-          status=0
-          # The configured JSON reporter owns this path; CLI outputFile was
-          # ignored in 48807527141. Remove stale evidence before the run.
-          rm -f artifacts/t3-product-test-report.json
-          npx --no-install vitest run --config vitest.t3-product.config.mjs "$testfile" || status=$?
-          test "$status" != 0
-          test -s artifacts/t3-product-test-report.json
-          cp artifacts/t3-product-test-report.json "$RUNNER_TEMP/baseline-043.json"
-          rm artifacts/t3-product-test-report.json
-          python3 - <<'PY'
-          import json,os
-          from pathlib import Path
-          r=json.loads((Path(os.environ['RUNNER_TEMP'])/'baseline-043.json').read_text())
-          rows=[x for t in r['testResults'] for x in t['assertionResults']]
-          expected=['does not preselect either independent area and enables preview only after explicit selection','opens import for the exact single query parameter','blocks explicit import if no import operation is available']
-          assert len(rows)==5, [(x['title'],x['status']) for x in rows]
-          print('T3_043_EXCHANGE_BASELINE_CASES='+json.dumps([(x['title'],x['status']) for x in rows],ensure_ascii=False))
-          assert sorted(x['title'] for x in rows if x['status']=='failed')==sorted(expected), [(x['title'],x['status']) for x in rows]
-          assert sum(x['status']=='passed' for x in rows)==2
-          print('T3_043_EXCHANGE_BASELINE=FAIL_REPRODUCED_3_OF_5')
-          PY
-          restore
-          trap - EXIT
-          test -z "$(git diff --name-only)"
-          npm run check:source
-          npm run typecheck
-          npm run test:product:core
-          npm run test:product:workspace
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          r=json.loads(Path('artifacts/t3-product-test-report.json').read_text())
-          a=[x for t in r['testResults'] if t['name'].endswith('exchange-entry-scope.dom.test.tsx') for x in t['assertionResults']]
-          assert len(a)==5 and all(x['status']=='passed' for x in a),[(x['title'],x['status']) for x in a]
-          print('T3_044_EXCHANGE_NEW_CASES=5/5_PASS')
-          print('T3_044_WORKSPACE_COUNTS='+json.dumps({k:r.get(k) for k in ('numTotalTests','numPassedTests','numFailedTests','numPendingTests')}))
-          PY
-          node --test --test-reporter=tap tests/t3-domain-offline.test.mjs tests/t3-domain-storage-permission.test.mjs
-          npm audit --audit-level=high
           env -u PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD npx playwright install --with-deps firefox chromium
       - name: Rebuild the original public Host and package exact qualified inputs
         working-directory: release-source/packages/t3-core
         shell: bash
         run: |
           set -euo pipefail
-          node scripts/qualify-bli-inherited-host.mjs
+          # Feed the actual previously qualified full Host dependency lock
+          # to npm ci. Only version metadata changes, not the graph.
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const old=process.env.RUNNER_TEMP+'/old-platform/';
+          const hash=b=>createHash('sha256').update(b).digest('hex');
+          for(const [name,expected] of [['package.json','b35f3659432c05d429e8ccb56b27c76e801739b4b8accf0cf05cfda2829d623d'],['package-lock.json','8390de6838b95d070b79d593df8c28bbaf014698027bd090c44f253caa07c42b']]){
+            const source=JSON.parse(fs.readFileSync(name)), prior=JSON.parse(fs.readFileSync(old+name));
+            assert.equal(source.version,'0.4.4');
+            assert.equal(prior.version,'0.4.3');
+            prior.version=source.version;
+            if(name==='package.json'){
+              const withoutModel=structuredClone(prior);delete withoutModel.dependencies['@mlc-ai/web-llm'];
+              assert.deepEqual(source,withoutModel,'tracked package differs beyond original BLI dependency');
+            }else{
+              prior.packages[''].version=source.version;
+              assert.equal(prior.packages['node_modules/@mlc-ai/web-llm'].version,'0.2.87');
+            }
+            const bytes=Buffer.from(JSON.stringify(prior,null,2)+'\n');
+            assert.equal(hash(bytes),expected,name);
+            fs.writeFileSync(name,bytes);
+          }
+          JS
+          node scripts/qualify-bli-inherited-host.mjs --locked-public-build
+          echo '8390de6838b95d070b79d593df8c28bbaf014698027bd090c44f253caa07c42b  package-lock.json' | sha256sum -c -
+          echo 'b35f3659432c05d429e8ccb56b27c76e801739b4b8accf0cf05cfda2829d623d  package.json' | sha256sum -c -
+          npm audit --audit-level=high
           node scripts/package-t3-portable-platform.mjs "$RUNNER_TEMP/t3-044" "$SOURCE_PIN" "$GITHUB_RUN_ID"
           mkdir "$RUNNER_TEMP/new-platform"
           unzip -q "$RUNNER_TEMP/t3-044/platform-inputs.zip" -d "$RUNNER_TEMP/new-platform"
@@ -188,7 +172,7 @@ jobs:
                   if f.is_file():assert z.read(f.as_posix())==f.read_bytes()
           receipt=json.loads((output/'candidate-receipt.json').read_text())
           receipt['staticHttpReadback']='PASS'
-          receipt['sourceRegressionEvidence']={'sourceCommit':os.environ['SOURCE_PIN'],'core':'PASS','workspace':'PASS','targetedOffline':'PASS','exchangeBaseline':'3/5 failures reproduced on 0.4.3','newExchangeTests':'PASS','audit':'PASS'}
+          receipt['sourceRegressionEvidence']={'run':48808151446,'sourceCommit':'cdb02c843ca66282f9818c789d47671c815272d5','delta':'build-tool-only','core':'1244/1244','workspace':'1248/1248','targetedOffline':'33/33','exchangeBaseline':'3/5 failures reproduced on 0.4.3','newExchangeTests':'5/5 PASS','audit':'PASS','lockedPublicBuild':'PASS'}
           receipt['platformOwnerStableAccepted']=False
           receipt['browserRecovery']={'firefox':'PASS','chromium':'PASS','scope':'loopback static snapshot corruption, cold recovery, CSP denial, recovery refusal and approval, synthetic IndexedDB sentinel; installed product not accepted'}
           receipt['httpFiles']=len(m['files'])
