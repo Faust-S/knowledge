@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "t3-043-offline-recovery",
+  "prepared_sha": "bb38239f73f5f3d22f274573171671b1045929d5",
+  "profile": "public-t3-043-offline-recovery-current-kernel",
+  "revisions": {
+    "platform": "88642c3750ed1dd5f1977635d4378bb7c7a84d98",
+    "baseline": "4d023ba9bd670039e9284ef0e62cdbc7b3fadf6e"
+  }
+}
