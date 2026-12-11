@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "1a1b1d873ea1a5e0cf637a5a37d015c9ca4f3e76",
+  "profile": "internal-diag32-package-document",
+  "revisions": {
+    "subject": "00f52f484bdc3143b3f8a85ea1015007804621aa",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  },
+  "reason": "Qualify the shared documentary contract for original production packages, declared input associations and complete native event lineage with predecessor checks retained."
+}
