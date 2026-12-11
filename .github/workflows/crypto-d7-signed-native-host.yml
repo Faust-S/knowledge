@@ -1,0 +1,70 @@
+name: D7 signed native Host source qualification
+on:
+  push:
+    branches:
+      - 'ci/once/crypto-d7-signed-native-host/*'
+    paths:
+      - '.github/ci-requests/crypto-d7-signed-native-host.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-d7-signed-native-host
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact one-shot request
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          path='.github/ci-requests/crypto-d7-signed-native-host.json'
+          actual=json.load(open(path))
+          expected=json.loads('{"workflow_id":"crypto-d7-signed-native-host","source_sha":"13e9437a46916753caef725581f54ca956cf7269","source_tree":"42fd3973170a4c66bcd4fce9d1d7ee69efd0bb56","purpose":"original signed Kernel final-hop Human Review and public D7 Control source qualification; local GitHub DNS unavailable"}')
+          expected['prepared_sha']=os.environ['BEFORE']
+          assert actual==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-d7-signed-native-host/'+actual['prepared_sha']
+          assert subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).split()[1:]==[actual['prepared_sha']]
+          assert subprocess.check_output(['git','diff','--name-status',actual['prepared_sha'],'HEAD'],text=True).strip()=='A\t'+path
+          print('EXACT_ONE_SHOT_REQUEST=PASS')
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Faust-S/knowledge
+          ref: '13e9437a46916753caef725581f54ca956cf7269'
+          path: d7-candidate
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: packages/t3-core
+      - name: Verify exact source
+        working-directory: d7-candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '13e9437a46916753caef725581f54ca956cf7269'
+          test "$(git rev-parse 'HEAD^{tree}')" = '42fd3973170a4c66bcd4fce9d1d7ee69efd0bb56'
+          python3 - <<'PY'
+          import json,subprocess
+          expected=json.loads('{"src/t3/d7-signed-native-host.mjs":"a919698ce1cb7c6046688c936e0f2c2f2bb90a33","src/t3/subject-access-binding.mjs":"fdfd0ff1c8d3c5225bf51d795771bc93de5bf71a","src/t3/age-protected-exchange.mjs":"fa36e7da214d5bfde66f30e8142a97facd16c2c4","src/t3/d7-protection-binding.mjs":"dafb7e7660ce843f97de801255f84603a365670c","src/t3/control-loopback-owner.mjs":"62711e1ff5bd4ee0b5705457694e6b52abd38c9d","src/t3/d7-hybrid-control-transport.mjs":"f1330278318b4b7285c22882193ead9a3ad41cc7","src/t3/original-control-http-handler.mjs":"d1568c8e31afdd3ff8ccd519ff60daef4fbcb19d","tests/support/t3-original-personal-authority.mjs":"f29f1b5ed35f07326608ff12060e9c0375cdb710","tests/t3-d7-signed-native-host.test.mjs":"c91a54e3e01ab6262b47dbe8e931a011300195ca","tests/t3-subject-kernel-scope.test.mjs":"e84fbae6d9f5e716c6ee3ce2fc57b26e5f79ad8f","tests/t3-d1-original-control-http.test.mjs":"d3aeb456629e3eabb7af5d44d57f2d0cbb356a63","tests/t3-d7-protected-exchange.test.mjs":"c03978ab05d10748b60823754d35f2a2d20bfe23","tests/t3-corporate-business-exchange.test.mjs":"0f6a9c8acf045bda464d734e44469fb939d55a8a","tests/t3-d7-protection-binding.test.mjs":"15d7dd1bfaf86684c5dfa463fb3799e844bb50f2"}')
+          for path,h in expected.items():
+              assert subprocess.check_output(['git','hash-object','packages/t3-core/'+path],text=True).strip()==h
+          print('EXACT_D7_SIGNED_HOST_SOURCE=PASS')
+          PY
+      - name: Original signed subject binding and D7 regressions
+        working-directory: d7-candidate/packages/t3-core
+        run: |
+          node --version
+          node --check src/t3/d7-signed-native-host.mjs
+          node --check src/t3/subject-access-binding.mjs
+          node --test tests/t3-subject-kernel-scope.test.mjs tests/t3-d7-protected-exchange.test.mjs tests/t3-d7-protection-binding.test.mjs tests/t3-corporate-business-exchange.test.mjs tests/t3-control-loopback-owner.test.mjs
+      - name: Original HTTP Control and final signed Host Human Review
+        working-directory: d7-candidate/packages/t3-core
+        run: node --test tests/t3-d1-original-control-http.test.mjs tests/t3-d7-signed-native-host.test.mjs
