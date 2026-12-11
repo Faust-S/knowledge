@@ -1,0 +1,7 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "5481d564eb6aafff66b048ac2e8d930cbad67c08",
+  "domain_sha": "2cf37d288964fa96e052ba92fade6299c4b0f96e",
+  "profile": "Q88_SUPPLIER_PHYSICS_MODULES",
+  "reason": "Qualify exact supplier liquidity constraints and unchanged original physical solver tests; aggregate evidence only"
+}
