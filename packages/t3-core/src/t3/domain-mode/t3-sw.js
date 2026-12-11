@@ -17,15 +17,16 @@ function permittedOrigin(origin) {
 const MODE_CACHE = "iwxa-t3-domain-mode-v1";
 const ACTIVE_MARKER = "/_iwxa/t3-domain-mode-enabled";
 async function enabledVersion() {
-  const cache = await caches.open(MODE_CACHE);
-  const marker = await cache.match(ACTIVE_MARKER);
-  if (!marker) return null;
-  const value = await marker.text();
-  if (/^[a-f0-9]{64}$/.test(value)) return value;
-  // Existing T3 installations wrote "on". The next explicit install
-  // migrates the marker without invalidating an otherwise usable snapshot.
-  if (value === "on") return "";
-  return null;
+  try {
+    const cache = await caches.open(MODE_CACHE);
+    const marker = await cache.match(ACTIVE_MARKER);
+    if (!marker) return null;
+    const value = await marker.text();
+    if (/^[a-f0-9]{64}$/.test(value)) return value;
+    // Legacy consent can resolve an existing snapshot; corrupt consent is
+    // NOT an opt-out and cannot select an arbitrary old version.
+    return value === "on" ? "" : "unknown";
+  } catch { return "unknown"; }
 }
 async function setEnabled(value, version) {
   const cache = await caches.open(MODE_CACHE);
@@ -124,7 +125,7 @@ async function beginModelInstall(event, port) {
   }
   leaseStarting = true;
   try {
-    const state = await installed();
+    const state = await installed(true);
     if (!state?.complete) throw Error("T3_MODEL_INSTALL_AUTONOMY_REQUIRED");
     if (event.source?.type !== "window" || !event.source.id ||
         new URL(event.source.url).origin !== self.location.origin) {
@@ -157,6 +158,46 @@ function responseError() {
     headers: {"content-type": "text/plain; charset=utf-8"}
   });
 }
+
+function recoveryPage() {
+  // The normal UI can be part of the lost snapshot. Provide a static,
+  // self-contained, network-silent emergency page via the existing Worker.
+  return new Response(`<!doctype html><html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Восстановление автономной версии IWXA</title><main>
+<h1>Автономная версия повреждена или неполна</h1>
+<p>Автономный режим сохранён. Для восстановления требуется подключение к интернету и ваше согласие. Пользовательские данные не удаляются.</p>
+<button id="repair">Проверить доступность восстановления</button>
+<p role="status" id="status"></p></main>
+<script>
+const button=document.getElementById("repair"), status=document.getElementById("status");
+function ask(type,extra={}){return new Promise((resolve,reject)=>{
+ const worker=navigator.serviceWorker.controller;
+ if(!worker){reject(Error("Worker unavailable"));return;}
+ const channel=new MessageChannel();
+ const timeout=setTimeout(()=>{channel.port1.close();reject(Error("Timeout"));},type==="T3_INSTALL"?1800000:60000);
+ channel.port1.onmessage=({data})=>{
+  if(data?.type==="PROGRESS"){status.textContent="Восстановление: "+data.done+" / "+data.total;return;}
+  clearTimeout(timeout);channel.port1.close();resolve(data);
+ };
+ worker.postMessage({type,...extra},[channel.port2]);
+});}
+button.onclick=async()=>{button.disabled=true;try{
+ const update=await ask("T3_CHECK_UPDATE");
+ if(update?.type!=="UPDATE_STATUS"||!/^[a-f0-9]{64}$/.test(update.version)||
+    !Number.isSafeInteger(update.files)||update.files<4||
+    !Number.isSafeInteger(update.totalBytes)||update.totalBytes<1)throw Error("Unavailable");
+ if(!confirm("Восстановить автономную версию? Будут проверены "+update.files+" файлов (до "+(update.totalBytes/1048576).toFixed(1)+" МБ)."))return;
+ const result=await ask("T3_INSTALL",{expectedVersion:update.version});
+ if(result?.type!=="READY"||result.version!==update.version||result.files!==update.files)throw Error("Not verified");
+ location.reload();
+ }catch{status.textContent="Восстановление не завершено. Автономный режим сохранён. Попробуйте снова.";}
+ finally{button.disabled=false;}
+};
+</script></html>`,{status:503,headers:{"content-type":"text/html; charset=utf-8",
+    "cache-control":"no-store","content-security-policy":"default-src 'none'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}});
+}
+
 function hex(buffer) {
   return Array.from(new Uint8Array(buffer), x => x.toString(16).padStart(2, "0")).join("");
 }
@@ -197,118 +238,147 @@ function validate(manifest) {
   }
   return manifest;
 }
-async function snapshotComplete(cache, metadata) {
-  const keys = new Set((await cache.keys()).map(req => new URL(req.url).pathname));
-  return metadata.files.every(file => keys.has(file.path));
+// The version is the build's exact ordered file-record digest, not merely
+// a version label supplied by a mutable CacheStorage response.
+async function verifiedManifest(manifest) {
+  const m = validate(manifest);
+  const records = m.files.map(x => [x.path,x.source||"",x.sha256,x.bytes].join("\0")).join("\n");
+  const digest = hex(await crypto.subtle.digest("SHA-256",await new Response(records).arrayBuffer()));
+  if (digest !== m.version) throw Error("T3_DOMAIN_MANIFEST_DIGEST_MISMATCH");
+  return m;
 }
-async function installed() {
-  // Opt-out survives Service Worker termination, browser restart and tabs.
-  // Cached assets alone must NEVER silently reactivate autonomous mode.
+async function verifiedResponse(response, file) {
+  if (!response || !response.ok || response.type === "opaque") return false;
+  try {
+    const bytes = await response.clone().arrayBuffer();
+    return bytes.byteLength === file.bytes &&
+      hex(await crypto.subtle.digest("SHA-256",bytes)) === file.sha256;
+  } catch { return false; }
+}
+async function snapshotComplete(cache, metadata) {
+  try {
+    // Bounded batches avoid holding an entire large domain in memory.
+    for (let i=0; i<metadata.files.length; i+=8) {
+      const checks = await Promise.all(metadata.files.slice(i,i+8).map(async file =>
+        verifiedResponse(await cache.match(new URL(file.path,self.location.origin).href),file)));
+      if (checks.some(ok=>!ok)) return false;
+    }
+    return true;
+  } catch { return false; }
+}
+async function installed(verify = false) {
+  // A copied cache on an unlicensed HTTPS origin is never active.
+  if (!permittedOrigin(self.location.origin)) { current = null; return null; }
   const version = await enabledVersion();
   if (version === null) { current = null; return null; }
-  if (current && (!version || current.manifest.version === version)) return current;
+  const degraded = {name:null,version:/^[a-f0-9]{64}$/.test(version)?version:null,
+    files:new Map(),manifest:null,complete:false};
+  // The durable consent and physical availability are independent.
+  try {
+    const existing = await caches.keys();
+    const names = version === "" ? existing.filter(x=>x.startsWith(PREFIX)).reverse() :
+      version === "unknown" ? [] : [PREFIX+version].filter(x=>existing.includes(x));
+    for (const name of names) {
+      const cache = await caches.open(name);
+      const entry = await cache.match(MARKER);
+      if (!entry) continue;
+      try {
+        const marker = await entry.text();
+        const metadata = current?.name===name && current.marker===marker
+          ? current.manifest : await verifiedManifest(JSON.parse(marker));
+        if (name !== PREFIX+metadata.version) continue;
+        current = {name,marker,version:metadata.version,manifest:metadata,
+          files:new Map(metadata.files.map(x=>[x.path,x]))};
+        return {...current,complete:verify ? await snapshotComplete(cache,metadata) : false};
+      } catch { /* a damaged marker is not network permission */ }
+    }
+  } catch { /* unavailable cache is not network permission */ }
   current = null;
-  // The explicitly installed version is authoritative. Never select an old
-  // or unrelated snapshot by SHA lexical order after a cold SW restart.
-  const names = version ? [PREFIX + version] :
-    (await caches.keys()).filter(x => x.startsWith(PREFIX)).reverse();
-  for (const name of names) {
-    const cache = await caches.open(name);
-    const entry = await cache.match(MARKER);
-    if (!entry) continue;
-    try {
-      const metadata = validate(await entry.json());
-      if (name !== PREFIX + metadata.version) continue;
-      current = {name, files: new Set(metadata.files.map(x => x.path)), manifest: metadata,
-        complete: await snapshotComplete(cache, metadata)};
-      return current;
-    } catch { /* Ignore incomplete snapshots. */ }
-  }
-  return null;
+  return degraded;
+}
+async function pruneSnapshots(active,previous) {
+  // Only prune our exact snapshot namespace after a verified update, never
+  // user/model stores. Defer when multiple windows may still use an old page.
+  if (!/^[a-f0-9]{64}$/.test(previous||"") || previous===active ||
+      typeof self.clients?.matchAll!=="function") return;
+  try {
+    const windows = await self.clients.matchAll({type:"window",includeUncontrolled:true});
+    if (windows.length>1) return;
+    for (const name of await caches.keys()) {
+      if (name.startsWith(PREFIX) && /^[a-f0-9]{64}$/.test(name.slice(PREFIX.length)) &&
+          name!==PREFIX+active && name!==PREFIX+previous) await caches.delete(name);
+    }
+  } catch { /* cleanup is best effort and cannot invalidate a READY receipt */ }
 }
 async function installSnapshot(port, expectedVersion = null) {
   if (installRunning) {
-    port.postMessage({type: "FAILED", message: "T3_DOMAIN_INSTALL_BUSY"});
+    port.postMessage({type:"FAILED",message:"T3_DOMAIN_INSTALL_BUSY"});
     return;
   }
   installRunning = true;
   let pending = null;
   try {
-    // The worker fetches its own same-origin manifest; the page cannot
-    // supply arbitrary cache URLs or impersonate another domain.
-    const result = await fetch(MANIFEST_PATH, {cache: "no-store", credentials: "same-origin"});
-    if (!result.ok) throw new Error("T3_DOMAIN_MANIFEST_UNAVAILABLE");
-    const manifest = validate(await result.json());
-    if (expectedVersion !== null && manifest.version !== expectedVersion) {
-      throw new Error("T3_DOMAIN_VERSION_CHANGED_RECONFIRM");
-    }
-    const name = PREFIX + manifest.version;
+    const previous = await enabledVersion();
+    // Only the explicit install/update message permits a same-origin download.
+    const result = await fetch(MANIFEST_PATH,{cache:"no-store",credentials:"same-origin"});
+    if (!result.ok) throw Error("T3_DOMAIN_MANIFEST_UNAVAILABLE");
+    const manifest = await verifiedManifest(await result.json());
+    if (expectedVersion !== null && manifest.version !== expectedVersion)
+      throw Error("T3_DOMAIN_VERSION_CHANGED_RECONFIRM");
+    const name = PREFIX+manifest.version;
+    const names = await caches.keys();
+    // A failed same-version repair must never delete the active snapshot.
+    if (!names.includes(name) && previous!==manifest.version) pending = name;
     const cache = await caches.open(name);
-    // A complete identical snapshot is immutable; never overwrite its
-    // files while attempting to reinstall it.
-    const complete = await cache.match(MARKER);
-    if (complete) {
-      try {
-        const old = validate(await complete.json());
-        if (old.version === manifest.version && await snapshotComplete(cache, old)) {
-          current = {name, files: new Set(old.files.map(x => x.path)), manifest: old,
-            complete: true};
-          await setEnabled(true, old.version);
-          port.postMessage({type: "READY", version: old.version, files: old.files.length});
-          return;
-        }
-      } catch { throw Error("T3_DOMAIN_SNAPSHOT_CONFLICT"); }
-    }
-    pending = name;
     let count = 0;
     for (const file of manifest.files) {
-      const url = new URL(file.path, self.location.origin);
-      if (url.origin !== self.location.origin) throw new Error("T3_DOMAIN_CROSS_ORIGIN_FORBIDDEN");
-      const from = new URL(file.source || file.path, self.location.origin).href;
-      const response = file.source
-        ? await cache.match(from) : await fetch(from, {cache: "reload", credentials: "same-origin"});
-      if (!response || !response.ok || response.type === "opaque") {
-        throw new Error("T3_DOMAIN_FETCH_FAILED:" + file.path);
+      const url = new URL(file.path,self.location.origin);
+      if (url.origin!==self.location.origin) throw Error("T3_DOMAIN_CROSS_ORIGIN_FORBIDDEN");
+      // Keep intact entries, including during a retry of a damaged snapshot.
+      // Write only bytes individually verified against the exact manifest.
+      if (!await verifiedResponse(await cache.match(url.href),file)) {
+        const from = new URL(file.source||file.path,self.location.origin).href;
+        let response = file.source ? await cache.match(from) : null;
+        if (!await verifiedResponse(response,file))
+          response = await fetch(from,{cache:"reload",credentials:"same-origin"});
+        if (!response || !response.ok || response.type==="opaque")
+          throw Error("T3_DOMAIN_FETCH_FAILED:"+file.path);
+        if (!await verifiedResponse(response,file))
+          throw Error("T3_DOMAIN_INTEGRITY_MISMATCH:"+file.path);
+        await cache.put(url.href,response.clone());
       }
-      const bytes = await response.clone().arrayBuffer();
-      if (bytes.byteLength !== file.bytes ||
-          hex(await crypto.subtle.digest("SHA-256", bytes)) !== file.sha256) {
-        throw new Error("T3_DOMAIN_INTEGRITY_MISMATCH:" + file.path);
-      }
-      await cache.put(url.href, response.clone());
       count++;
-      if (count % 8 === 0 || count === manifest.files.length) {
-        port.postMessage({type: "PROGRESS", done: count, total: manifest.files.length});
-      }
+      if (count%8===0 || count===manifest.files.length)
+        port.postMessage({type:"PROGRESS",done:count,total:manifest.files.length});
     }
-    // Only this marker makes the cache eligible for cache-only fetches.
-    await cache.put(MARKER, new Response(JSON.stringify(manifest), {
-      headers: {"content-type": "application/json"}
-    }));
-    // Do not delete an older complete snapshot until the new one is ready.
-    current = {name, files: new Set(manifest.files.map(x => x.path)), manifest,
-      complete: true};
-    await setEnabled(true, manifest.version);
-    port.postMessage({type: "READY", version: manifest.version, files: count});
+    if (!await snapshotComplete(cache,manifest)) throw Error("T3_DOMAIN_SNAPSHOT_READBACK_FAILED");
+    const marker = JSON.stringify(manifest);
+    await cache.put(MARKER,new Response(marker,{headers:{"content-type":"application/json"}}));
+    await setEnabled(true,manifest.version);
+    pending = null;
+    current = null;
+    await pruneSnapshots(manifest.version,previous);
+    port.postMessage({type:"READY",version:manifest.version,files:count});
   } catch (error) {
-    if (pending && (!current || current.name !== pending)) await caches.delete(pending);
-    port.postMessage({type: "FAILED", message: String(error?.message || error)});
-  } finally {
-    installRunning = false;
-  }
+    if (pending) {
+      try { if (await enabledVersion()!==pending.slice(PREFIX.length)) await caches.delete(pending); }
+      catch { /* retain the original failure */ }
+    }
+    port.postMessage({type:"FAILED",message:String(error?.message||error)});
+  } finally { installRunning = false; }
 }
 async function checkUpdate(port) {
   try {
-    const state = await installed();
+    const state = await installed(true);
     if (!state) throw new Error("T3_DOMAIN_NOT_INSTALLED");
     // The only permitted automatic network request is NONE. This fetch runs
     // exclusively after the user asks to check the same-origin release.
     const response = await fetch(MANIFEST_PATH, {cache: "no-store", credentials: "same-origin"});
     if (!response.ok) throw new Error("T3_DOMAIN_UPDATE_CHECK_UNAVAILABLE");
-    const manifest = validate(await response.json());
-    const available = manifest.version !== state.manifest.version || state.complete !== true;
+    const manifest = await verifiedManifest(await response.json());
+    const available = manifest.version !== state.version || state.complete !== true;
     port.postMessage({type: "UPDATE_STATUS", available,
-      version: manifest.version, currentVersion: state.manifest.version,
+      version: manifest.version, currentVersion: state.version,
       files: manifest.files.length, totalBytes: manifest.total_bytes});
   } catch (error) {
     port.postMessage({type: "FAILED", message: String(error?.message || error)});
@@ -326,9 +396,9 @@ self.addEventListener("message", event => {
     if (port) event.waitUntil(checkUpdate(port));
   } else if (event.data?.type === "T3_STATUS") {
     const port = event.ports?.[0];
-    if (port) event.waitUntil(installed().then(state => port.postMessage({
+    if (port) event.waitUntil(installed(true).then(state => port.postMessage({
       type: "STATUS", active: !!state, complete: state?.complete === true,
-      version: state?.manifest.version ?? null
+      version: state?.version ?? null
     })));
   } else if (event.data?.type === "T3_PAGES") {
     const port = event.ports?.[0];
@@ -350,6 +420,7 @@ self.addEventListener("message", event => {
     const port = event.ports?.[0];
     if (port) event.waitUntil((async () => {
       try {
+        if (installRunning) throw Error("T3_DOMAIN_INSTALL_BUSY");
         await setEnabled(false);
         current = null;
         await setModelLease(null);
@@ -386,12 +457,18 @@ self.addEventListener("fetch", event => {
       // Permission lasts only during a separately confirmed WebLLM install,
       // and only for its exact model repo and pinned upstream WASM library.
       // It never permits a general remote fallback.
-      return (await modelFetchAllowed(request,url)) ? fetch(request) : responseError();
+      return snapshot.manifest && (await modelFetchAllowed(request,url)) ? fetch(request) : responseError();
     }
     // Queries are not used as cache keys. They cannot cause network egress.
     const path = url.pathname;
-    if (!snapshot.files.has(path)) return responseError();
-    const cache = await caches.open(snapshot.name);
-    return await cache.match(new URL(path, self.location.origin).href) || responseError();
+    const file = snapshot.files.get(path);
+    if (!snapshot.name || !file) return !snapshot.manifest && request.mode==="navigate"
+      ? recoveryPage() : responseError();
+    try {
+      const cache = await caches.open(snapshot.name);
+      const response = await cache.match(new URL(path,self.location.origin).href);
+      if (await verifiedResponse(response,file)) return response;
+    } catch { /* fail closed */ }
+    return request.mode==="navigate" ? recoveryPage() : responseError();
   })());
 });

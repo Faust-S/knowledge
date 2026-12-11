@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { useWorkspaceModuleRuntime } from "../../../workspace-host/rendering/ModuleRenderContext";
+import { exchangeEntryIntent } from "../exchange-entry-policy";
 import { PackagesView } from "../features/packages/PackagesView";
 import { useWorkspaceHostRuntimeHandle } from "../../../workspace-host/runtime/WorkspaceHostRuntimeProvider";
 
@@ -45,6 +46,9 @@ export default function ExchangeHomeRoute() {
       </section>
     );
   }
+  const intent = exchangeEntryIntent(typeof window === "undefined" ? "" : window.location.search);
+  const importAvailable = runtime?.protectedExchange?.canNativeKernelPreview === true ||
+    kernel.hasOperation("t2.importPreview") || kernel.hasOperation("t2.importCommit");
   const allowed = Boolean(runtime?.publisherHandoff) ||
     runtime?.protectedExchange?.canNativeKernelPreview === true ||
     kernel.hasOperation("t2.exportPreview") ||
@@ -58,11 +62,13 @@ export default function ExchangeHomeRoute() {
       <h2 id="main-title" className="text-lg font-medium text-slate-100">
         Перенос данных
       </h2>
-      {allowed ? (
+      {intent === "import" && !importAvailable ? (
+        <p role="status" className="text-sm text-slate-400">Импорт недоступен в текущем режиме.</p>
+      ) : allowed ? (
         <PackagesView
           kernel={context.kernel}
           commands={context.commands}
-          initialTab="export"
+          initialTab={intent}
           exportScopeId={exportScopeId}
           signedWorkspaceScope={runtime?.signedWorkspaceScope === true}
           protectedExchange={runtime?.protectedExchange ?? null}

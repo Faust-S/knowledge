@@ -1,0 +1,104 @@
+{
+  "schema": "IWXA_T3_NATIVE_PRODUCT_COMPOSITION/1",
+  "status": "SOURCE_CANDIDATE_NOT_ACCEPTED",
+  "purpose": "Agent 0.6.13 original native owner composition",
+  "nativeBaseline": "74efdca457d5ec7b5c79c19e8edefaea022e02fb",
+  "nativeBaselineTree": "74efdca457d5ec7b5c79c19e8edefaea022e02fb",
+  "portableRelease": "0.4.4",
+  "portableSource": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "portableTree": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "portableCommonAncestor": "d055952b2fb56371dcf36559187d2afb9b70db89",
+  "portableArtifact": 16537559858,
+  "portableQualification": 48812869587,
+  "portableArchiveSha256": "9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb",
+  "exactImportedBlobs": [
+    {
+      "path": "packages/t3-core/acceptance/rc5/loopback/serve-acceptance.mjs",
+      "blob": "1a5759c5c8349451f3bfbd40163bc7578b536f23"
+    },
+    {
+      "path": "packages/t3-core/docs/T3_OFFLINE_STORAGE_PERMISSION_2026_12_08_RU.md",
+      "blob": "f14641943fe081526c377d94dd7c10d361f59725"
+    },
+    {
+      "path": "packages/t3-core/docs/T3_PLATFORM_0_4_2_RELEASE_RU.md",
+      "blob": "ff303d648340ff9df33c65bd9b26d14ce7c61285"
+    },
+    {
+      "path": "packages/t3-core/docs/T3_PLATFORM_0_4_3_RELEASE_RU.md",
+      "blob": "d21cf03c37fd9092a2b41b20c1cceafcae0611c1"
+    },
+    {
+      "path": "packages/t3-core/docs/T3_PLATFORM_0_4_4_CANDIDATE_RU.md",
+      "blob": "14a0c359f98f4796f71ebe410fb97a6d8acabc25"
+    },
+    {
+      "path": "packages/t3-core/package-lock.json",
+      "blob": "b8d6166b7ffc5717813ca748fb30ca96766abc27"
+    },
+    {
+      "path": "packages/t3-core/package.json",
+      "blob": "4f834336a7475e5a99c642dcac08dd9b2afa1564"
+    },
+    {
+      "path": "packages/t3-core/scripts/package-t3-portable-platform.mjs",
+      "blob": "aad205f2bdf090f76872ee79a78f2b855c0f231f"
+    },
+    {
+      "path": "packages/t3-core/scripts/prepare-t3-rc5-acceptance.mjs",
+      "blob": "2c631c88c490ed28bedc4ad947d8d7b98387cd26"
+    },
+    {
+      "path": "packages/t3-core/scripts/qualify-bli-inherited-host.mjs",
+      "blob": "3142e3e21d6d9d9eda8d312e37e7adaea1b61a91"
+    },
+    {
+      "path": "packages/t3-core/src/modules/exchange/exchange-entry-policy.ts",
+      "blob": "9c28985994b73b5ef232dec69a54dcff720b79d2"
+    },
+    {
+      "path": "packages/t3-core/src/modules/exchange/features/packages/ExportView.tsx",
+      "blob": "9c3140cd364d1e687e973e2ef902ecec91f486a4"
+    },
+    {
+      "path": "packages/t3-core/src/modules/exchange/routes/ExchangeHomeRoute.tsx",
+      "blob": "5b9286456a6c6a501badcadea926670d7c1b3205"
+    },
+    {
+      "path": "packages/t3-core/src/t3/domain-mode/t3-domain-mode.mjs",
+      "blob": "d318fad684b4de61a1efa9d406f842efe4bb9f01"
+    },
+    {
+      "path": "packages/t3-core/src/t3/domain-mode/t3-sw.js",
+      "blob": "d5d186dd5e8bcfebb1c7125d71896a0124b83cd1"
+    },
+    {
+      "path": "packages/t3-core/tests/exchange/exchange-entry-scope.dom.test.tsx",
+      "blob": "b5e4abda5fd4601ed1988955d917e8be0d0f1dd2"
+    },
+    {
+      "path": "packages/t3-core/tests/t3-domain-offline-recovery.browser.mjs",
+      "blob": "2529fe5f7610f29c9d6a92cb8db56a2a85ec49b7"
+    },
+    {
+      "path": "packages/t3-core/tests/t3-domain-offline.test.mjs",
+      "blob": "9d0085b8b26d334e6250a16e5aaecded1d448700"
+    },
+    {
+      "path": "packages/t3-core/tests/t3-domain-storage-permission.test.mjs",
+      "blob": "be791a88809527c3e30fadc210d71dce48e6fb7b"
+    },
+    {
+      "path": "packages/t3-core/tests/t3-final-one-dist-candidate.test.mjs",
+      "blob": "72f1343ad61a9e8a110eabed190db40774878cee"
+    }
+  ],
+  "preservedNativeMetadata": "packages/t3-core/docs/t3-consolidation-sources.json",
+  "notes": [
+    "No changes to the stable portable 0.4.4 archive or release history.",
+    "No changes to native Kernel, original signed employee, protected activation, Workspace owners or their native assembler. Native base is exact 0.6.12-qualified source.",
+    "All imported files have no native-side divergence from the common ancestor. Preserve native consolidation ledger instead of replacing it with web-only history.",
+    "Native product must compile its original desktop-control profile from this exact source, not embed the portable WebGPU dist. No BLI worker or second model engine in native Agent.",
+    "Native source, actual installed qualification and independent acceptance NOT_RUN."
+  ]
+}

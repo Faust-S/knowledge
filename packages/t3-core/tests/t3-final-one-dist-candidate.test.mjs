@@ -7,7 +7,7 @@ const t2Sha='9c64951cd78411283e8a416641c36d71e169fc1d';
 const assembled={
   original_runtime_unchanged:true,
   original_qualified_artifact:
-    'iwxa-kernel-k036-same-store-history-20261019-qualified.1',
+    'iwxa-kernel-k036-security-20261204-qualified.1',
   original_runtime_sha256:'a'.repeat(64),
   original_loader_sha256:'b'.repeat(64),
   original_agent_d6_schema_registered:true,
@@ -47,6 +47,9 @@ test('candidate refuses incomplete qualified original Kernel, duplicate or illeg
   assert.throws(()=>manifest([{name:'../secret',bytes:Buffer.from('x')}]),
     /T3_ONE_DIST_CANDIDATE_ARCHIVE_ENTRY_INVALID/);
   assert.throws(()=>manifest(undefined,{assembled:{...assembled,original_runtime_unchanged:false}}),
+    /T3_ONE_DIST_CANDIDATE_VERIFIED_SOURCE_AND_RUNTIME_REQUIRED/);
+  assert.throws(()=>manifest(undefined,{assembled:{...assembled,
+    original_qualified_artifact:'iwxa-kernel-k036-same-store-history-20261019-qualified.1'}}),
     /T3_ONE_DIST_CANDIDATE_VERIFIED_SOURCE_AND_RUNTIME_REQUIRED/);
 });
 
