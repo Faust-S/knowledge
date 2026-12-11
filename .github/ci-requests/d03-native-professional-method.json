@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "f9872e768c511e3442a1b772c580a39abb6301d9",
+  "profile": "internal-diag32-network-capital-frontier",
+  "revisions": {
+    "subject": "208d7b30d44be2c46ba35b47a5a78d290e89e87a",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  },
+  "reason": "Qualify exact creditor capital frontier in minor units using native four-corner reserve envelopes, monotone feasibility and rounded cost bounds, retaining all predecessor checks."
+}
