@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "ff83c9ad104f2ae840681ec8fc98c288ae92b165",
+  "profile": "internal-diag32-variable-fee-compensation",
+  "revisions": {
+    "subject": "c4b1151178870b22dbf7335064cda3e9c09ac810",
+    "research": "76b57b992691fecb163370457193aa4f1c56495f"
+  },
+  "reason": "Qualify exact bounded fee-sensitive compensation with activation costs and original cash witnesses, retaining all 1149 predecessor checks."
+}
