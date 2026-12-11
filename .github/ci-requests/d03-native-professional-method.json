@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "1613be0b343ddcf3dce4c4484a9d918e27d7c63b",
+  "profile": "internal-diag32-fixed-tick-compensation-targeted",
+  "revisions": {
+    "subject": "b847d355a9988b43d2d7da0214b84bc2d003b6d4",
+    "research": "bd2311197e85d6ab598dab173521eb8e36c357cb"
+  },
+  "reason": "Qualify corrected C12 fixture and C13 fixed-tick directed compensation separately from unresolved original group oracle."
+}
