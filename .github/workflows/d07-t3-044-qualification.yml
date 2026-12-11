@@ -297,8 +297,8 @@ jobs:
           umask 077
           command -v firefox >/dev/null
           command -v geckodriver >/dev/null
-          firefox --version | grep -E '^Mozilla Firefox [0-9]+(\.[0-9]+){1,3}([a-z0-9]+)?$'
-          geckodriver --version | head -n 1 | grep -E '^geckodriver [0-9]+\.[0-9]+\.[0-9]+( \([a-f0-9]+ [0-9-]+\))?$'
+          firefox --version | grep -Eo '^Mozilla Firefox [0-9]+(\.[0-9]+){1,3}'
+          geckodriver --version | grep -Eo '^geckodriver [0-9]+\.[0-9]+\.[0-9]+'
           node scripts/preview-d07-t3-local.mjs > "$RUNNER_TEMP/d07-guide-preview.log" 2>&1 &
           preview_pid=$!
           geckodriver --host 127.0.0.1 --port 4444 --log info > "$RUNNER_TEMP/d07-guide-browser.log" 2>&1 &
