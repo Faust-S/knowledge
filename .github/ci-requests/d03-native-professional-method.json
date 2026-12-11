@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "1cd6ffabd061aa9d1ec6aa3d28d3ab2454b3f140",
+  "profile": "internal-diag32-process-handoff",
+  "revisions": {
+    "subject": "af07bc528be40e0febc3c5152d77dbdae6f7966e",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  },
+  "reason": "Qualify the bounded model source register to original organization analyzer handoff, retaining every predecessor check."
+}
