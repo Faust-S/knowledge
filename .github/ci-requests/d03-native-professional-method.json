@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "406034d4c629247e81d2f57c421b401677fdab39",
+  "profile": "internal-diag32-semantic-review",
+  "revisions": {
+    "subject": "3a9b854dda0f3eb5f5a069b34994d5660dbf59e9",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  },
+  "reason": "Qualify bounded forward business-form semantic projection and read-only P10 rehearsal with all predecessor checks retained."
+}
