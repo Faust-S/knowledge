@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-domain-20261212-data-menu-check",
+  "prepared_sha": "b573208d6b373fdfe256d08592013e1dc5031bd7",
+  "profile": "d11-domain-data-menu-no-publish",
+  "revisions": {
+    "site": "ae4b2785d9f764995727da2f5c7ca62de873b2de",
+    "tree": "d1d6c39e22c8b6b120173b3f61cce4db9d1f63f6",
+    "platform": "88642c3750ed1dd5f1977635d4378bb7c7a84d98",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
