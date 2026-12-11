@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: 5db76d588b8b1b894657f3e1d3226ffcad05d776
-      SUBJECT_TREE: b725fe752c492e230a6920bd92514c05914fc061
+      SUBJECT_PIN: e8a1a90675aca41cb7c1e3c8af4beefa27c736d4
+      SUBJECT_TREE: 1369b0cbf92125466942ab257eddf0f7d8e67938
       RESEARCH_PIN: 2ad3d7417e732d01c4118f0c301a2f0130731456
       RESEARCH_TREE: 72d23e1f08876ef17afb36f51e1f3e395e04c4eb
     steps:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-network-compensation-calendar --revision subject=5db76d588b8b1b894657f3e1d3226ffcad05d776 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify original dated hypothetical compensation transfers, independent owner reserve repricing and fixed allocation economic sensitivity, retaining all predecessor checks.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-network-joint-optimization --revision subject=e8a1a90675aca41cb7c1e3c8af4beefa27c736d4 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify exact bounded joint compensation and reserve optimization under four fixed timing policies using original native cash envelopes and boundary witnesses, retaining all predecessor checks.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 5db76d588b8b1b894657f3e1d3226ffcad05d776
+          ref: e8a1a90675aca41cb7c1e3c8af4beefa27c736d4
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
