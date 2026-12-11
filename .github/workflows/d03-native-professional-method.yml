@@ -17,10 +17,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: 7aefe73117a13023616ea9d568eb995993b4d6fc
-      SUBJECT_TREE: f1a15f93d6076366f8bce71d5f64932f0ee9c476
-      RESEARCH_PIN: 78cf3f0caefb2b7fdaf8450594a0432d07080456
-      RESEARCH_TREE: 4a91a7a48f0b10a18ac6fc9ec7cbdaac25ed359c
+      SUBJECT_PIN: 3b1113253fcb582591b1d961fcbccf856b7495e3
+      SUBJECT_TREE: c25a9110cc0b0beed07f7aa977240607875dfe39
+      RESEARCH_PIN: 4b04ed0cc9595f15e4a97369f5dda7b88272352a
+      RESEARCH_TREE: a63e78d68666ac6750e1457fa4a8c2e4d8a5efd6
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-inherited-financing-frontier --revision subject=7aefe73117a13023616ea9d568eb995993b4d6fc --revision research=78cf3f0caefb2b7fdaf8450594a0432d07080456 --reason 'Qualify original corrected network-scale profile, inherited portfolio, dated financing and exact positive-principal intervals with full predecessor regression and native oracle.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-matched-owner-financing --revision subject=3b1113253fcb582591b1d961fcbccf856b7495e3 --revision research=4b04ed0cc9595f15e4a97369f5dda7b88272352a --reason 'Qualify original matched owner and customer result with exact financing cost frontier while retaining predecessor and original comparison checks.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 7aefe73117a13023616ea9d568eb995993b4d6fc
+          ref: 3b1113253fcb582591b1d961fcbccf856b7495e3
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/iwxa
-          ref: 78cf3f0caefb2b7fdaf8450594a0432d07080456
+          ref: 4b04ed0cc9595f15e4a97369f5dda7b88272352a
           token: ${{ secrets.DOMEN }}
           path: private-research
           persist-credentials: false
