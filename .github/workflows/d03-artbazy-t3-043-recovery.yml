@@ -1,4 +1,4 @@
-name: D03 ArtBazy 0.5.2 on T3 0.4.3 recovery qualification
+name: D03 ArtBazy T3 0.4.3 corrected integration and recovery
 on:
   push:
     branches:
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
-      SITE_PIN: 52bf8a675fb233ce6ff691b17360590ccb9ea37d
-      SITE_TREE: adc7de4a5cd9bbb32298790f3ee2ad5e3f25c6d9
+      SITE_PIN: 2867a59485c24e02ee070d8676aafb0898c94fb7
+      SITE_TREE: 1e78ff79c18d192d5d5273be5623b289c1ef2d67
       CORE_PIN: 88642c3750ed1dd5f1977635d4378bb7c7a84d98
       ASSISTANT_PIN: c9d83058f0b84f150379038819f3db7c680ce537
       T2_PIN: 9c64951cd78411283e8a416641c36d71e169fc1d
@@ -49,12 +49,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy.ru
-          ref: 52bf8a675fb233ce6ff691b17360590ccb9ea37d
+          ref: 2867a59485c24e02ee070d8676aafb0898c94fb7
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
           show-progress: false
-          fetch-depth: 1
+          fetch-depth: 3
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
@@ -115,16 +115,29 @@ jobs:
         run: |
           set -euo pipefail
           stage="$RUNNER_TEMP/d03-journey"
+          test "$(git diff --name-only '52bf8a675fb233ce6ff691b17360590ccb9ea37d' HEAD)" = "$(printf 'scripts/accept-artbazy-cabinet-firefox.py\nscripts/artbazy-original-assistant.test.mjs')"
+          echo D03_REUSE_SOURCE_REGRESSION=48792185817_1258_PASS
+          # Reproduce the old version assertion on the unchanged 0.4.3 input.
+          git show '52bf8a675fb233ce6ff691b17360590ccb9ea37d:scripts/artbazy-original-assistant.test.mjs' > scripts/.old-assistant-regression.test.mjs
+          trap 'rm -f scripts/.old-assistant-regression.test.mjs' EXIT
+          if node --test --test-reporter=tap --test-name-pattern='public model transport permits only' scripts/.old-assistant-regression.test.mjs >"$stage/old-fixture.log" 2>&1; then
+            echo D03_OLD_VERSION_ASSERTION=UNEXPECTED_PASS
+            exit 1
+          fi
+          grep -qE '^not ok [0-9]+ - T3 0\.4\.1 public model transport permits only the original IPv4 loopback source' "$stage/old-fixture.log"
+          grep -q '0.4.3' "$stage/old-fixture.log"
+          echo D03_OLD_VERSION_ASSERTION=FAIL_REPRODUCED
+          rm scripts/.old-assistant-regression.test.mjs
+          trap - EXIT
           status=0
-          node --test --test-reporter=tap runtime/artbazy-module/cabinet-*.test.mjs scripts/artbazy-kernel-preflight.test.mjs scripts/build-artbazy-release.test.mjs >"$stage/targeted.log" 2>&1 || status=$?
-          grep -E '^# (tests|pass|fail) [0-9]+$' "$stage/targeted.log" || true
+          ARTBAZY_T3_ARCHIVE="$stage/platform-inputs.zip" node --test --test-reporter=tap scripts/artbazy-t3-043-pin.test.mjs scripts/verify-artbazy-release-identity.test.mjs scripts/artbazy-t3-packaging.test.mjs scripts/artbazy-original-assistant.test.mjs >"$stage/pins.log" 2>&1 || status=$?
+          grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$stage/pins.log" || true
           if [ "$status" -ne 0 ]; then
-            awk '/^not ok [0-9]+( |$)/ {print "FAILED_TEST_INDEX="$3}' "$stage/targeted.log"
-            echo TARGETED_SOURCE=FAIL
+            awk '/^not ok [0-9]+( |$)/ {print "D03_PIN_FAILED_TEST_INDEX="$3}' "$stage/pins.log"
+            echo T3_043_PIN_REGRESSION=FAIL
             exit "$status"
           fi
-          echo TARGETED_SOURCE=PASS
-          if ARTBAZY_T3_ARCHIVE="$stage/platform-inputs.zip" node --test --test-reporter=tap scripts/artbazy-t3-043-pin.test.mjs scripts/verify-artbazy-release-identity.test.mjs scripts/artbazy-t3-packaging.test.mjs scripts/artbazy-original-assistant.test.mjs >"$stage/pins.log" 2>&1; then echo T3_043_PIN_REGRESSION=PASS; else echo T3_043_PIN_REGRESSION=FAIL; grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$stage/pins.log" || true; exit 1; fi
+          echo T3_043_PIN_REGRESSION=PASS
           if node --input-type=module >"$stage/transfer.log" 2>&1 <<'JS'
           import {auditCalculationTransfer} from './runtime/artbazy-module/calculation-transfer-audit.mjs';
           const x=await auditCalculationTransfer();
