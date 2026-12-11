@@ -17,9 +17,10 @@ import {stageT2ExternalModule} from "./stage-t2-external-module.mjs";
 
 const core=join(dirname(fileURLToPath(import.meta.url)),"..");
 const args=process.argv.slice(2);
+const lockedPublicBuild=args.length===1&&args[0]==="--locked-public-build";
 const withQuality=args.length===3&&args[2]==="--quality-witness";
 const assistantSource=(args.length===2||withQuality)&&args[0]==="--assistant-source"?resolve(args[1]):null;
-if(args.length&&!assistantSource)throw Error("T3_D5_ASSISTANT_BUILD_USAGE");
+if(args.length&&!assistantSource&&!lockedPublicBuild)throw Error("T3_D5_ASSISTANT_BUILD_USAGE");
 const source=join(core,"integration-sources","bli1");
 const pin=JSON.parse(readFileSync(join(source,"SOURCE_PIN.json"),"utf8"));
 if(pin.source_head!=="680375c9b47fb04b6273a410f7bc8dbb85556778" ||
@@ -81,12 +82,34 @@ try {
   }
   pkg.dependencies??={};
   pkg.dependencies["@mlc-ai/web-llm"]="0.2.87";
-  writeFileSync(packagePath,JSON.stringify(pkg,null,2)+"\n");
-  // The temporary checkout is disposable; its exact new transitive lock is
-  // generated and then installed via npm ci. Nothing is committed to a site.
-  safeRun(["install","--package-lock-only","--ignore-scripts","--include=dev",
-    "--no-audit","--no-fund"]);
+  const lockPath=join(core,"package-lock.json");
+  const lockedPackageBytes=lockedPublicBuild?readFileSync(packagePath):null;
+  const lockedInputBytes=lockedPublicBuild?readFileSync(lockPath):null;
+  if(lockedPublicBuild){
+    // Exact previously qualified full public Host dependencies, supplied
+    // by the caller and verified against its retained archive. No resolver
+    // may change the dependency graph during this build.
+    const lockedPackage=JSON.parse(lockedPackageBytes);
+    const locked=JSON.parse(lockedInputBytes);
+    const root=locked.packages?.[""];
+    if(lockedPackage.dependencies?.["@mlc-ai/web-llm"]!=="0.2.87"||
+       locked.version!==pkg.version||root?.version!==pkg.version||
+       locked.packages?.["node_modules/@mlc-ai/web-llm"]?.version!=="0.2.87"||
+       !root?.dependencies||!root?.devDependencies||
+       JSON.stringify(Object.entries(root.dependencies).sort())!==JSON.stringify(Object.entries(pkg.dependencies).sort())||
+       JSON.stringify(Object.entries(root.devDependencies).sort())!==JSON.stringify(Object.entries(pkg.devDependencies).sort()))
+      throw Error("T3_LOCKED_PUBLIC_BUILD_INPUT");
+  }else{
+    writeFileSync(packagePath,JSON.stringify(pkg,null,2)+"\n");
+    // Legacy disposable build route retains its existing resolution behavior.
+    safeRun(["install","--package-lock-only","--ignore-scripts","--include=dev","--no-audit","--no-fund"]);
+  }
   safeRun(["ci","--ignore-scripts","--include=dev","--no-audit","--no-fund"]);
+  const assertLockedInputs=()=>{
+    if(lockedPublicBuild&&(!readFileSync(packagePath).equals(lockedPackageBytes)||!readFileSync(lockPath).equals(lockedInputBytes)))
+      throw Error("T3_LOCKED_PUBLIC_BUILD_INPUT_CHANGED");
+  };
+  assertLockedInputs();
   const lockBytes=readFileSync(join(core,"package-lock.json"));
   const lock=JSON.parse(lockBytes);
   const webllm=lock.packages?.["node_modules/@mlc-ai/web-llm"];
@@ -175,6 +198,8 @@ export default {
   }
   const index=readFileSync(join(core,"dist","index.html"),"utf8");
   if(!index.includes("/workspace/assets/"))throw Error("T3_D5_HOST_ENTRY_MISSING");
+  assertLockedInputs();
+  if(lockedPublicBuild)console.log("T3_LOCKED_PUBLIC_BUILD=PASS");
   console.log("T3_D5_FULL_ORIGINAL_BLI_HOST_BUILD_PASS",JSON.stringify({
     originalBliSourceHead:pin.source_head,
     runtimeOwner:"Faust-S/knowledge",runtimeSourcePin:pin.source_revision,
