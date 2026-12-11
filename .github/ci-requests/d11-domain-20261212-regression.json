@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-domain-20261212-regression",
+  "prepared_sha": "c3d1b52939d25c2a42a0e95011c3ce6c95bcd023",
+  "profile": "d11-domain-regression-no-publish",
+  "revisions": {
+    "site": "56b936c9a1f28fdb2ccc34a1cce22fc99f8739a8",
+    "tree": "c09f4dc23109969b26eb39bbb24a3e6b5dc666b0",
+    "platform": "88642c3750ed1dd5f1977635d4378bb7c7a84d98",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
