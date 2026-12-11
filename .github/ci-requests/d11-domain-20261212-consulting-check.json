@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-domain-20261212-consulting-check",
+  "prepared_sha": "e252f97b607cfc22ffeb8b14dd48a2a3487bbbe3",
+  "profile": "d11-domain-consulting-no-publish",
+  "revisions": {
+    "site": "87682fb3e41cafb12762ced89c0001a9e687c49c",
+    "tree": "ee73eaf70b496943b35550c7c69265b09ea29414",
+    "platform": "88642c3750ed1dd5f1977635d4378bb7c7a84d98",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
