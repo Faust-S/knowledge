@@ -1,4 +1,4 @@
-name: D09 HOP T3 0.4.3 responsive editor and recovery qualification
+name: D09 HOP T3 0.4.4 responsive editor and recovery qualification
 on:
   push:
     branches: ['ci/once/d09-hop-t3-043-recovery/**']
@@ -12,8 +12,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: bcebab0d4f400790d8e70f4709191b387d59687e
-      T3_PIN: 88642c3750ed1dd5f1977635d4378bb7c7a84d98
+      SITE_PIN: 20fe47d552d6d1da2447c7c2321f3891616c8bb7
+      T3_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       ASSISTANT_PIN: 299c3424140826f233fad65b9a06c0e6f1bc60bb
       D09_ORIGIN: https://hop.iwxa.ru:9443
       D09_PREVIEW_PRODUCTION_LOOPBACK: '1'
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: bcebab0d4f400790d8e70f4709191b387d59687e
+          ref: 20fe47d552d6d1da2447c7c2321f3891616c8bb7
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -59,8 +59,8 @@ jobs:
           node-version: '24'
       - uses: actions/download-artifact@v4
         with:
-          name: iwxa-t3-043-qualified-candidate
-          run-id: 48779041789
+          name: iwxa-t3-044-exchange-recovery-candidate
+          run-id: 48812869587
           repository: Faust-S/knowledge
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/hop-input
@@ -74,19 +74,19 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 155f13e354d287a61f3ebc60ac2ec4b798f8d314
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 5bc3d0d75129267712936a892fff89b499652bc1
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
-          test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = 050a569ea13298964839c464af47e47c75604abc
+          test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = 6e6ab36a94bfe71fe4104573b7034e85127cc76d
           test "$(git -C original-platform rev-parse HEAD)" = "$T3_PIN"
           test "$(git -C private-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
-          test "$(git -C original-platform rev-parse HEAD:packages/t3-core)" = 2c35c10860adce872c7172ee92c22fb9d5fbcadd
+          test "$(git -C original-platform rev-parse HEAD:packages/t3-core)" = a1ea4a5939b409572f8c5c6b4410031728e70665
           test "$(git -C private-assistant rev-parse 'HEAD^{tree}')" = db113c87fc718bfd374ef34b41bbdef16fc48642
           if ! test -f "$D09_T3_PLATFORM_ARCHIVE"; then
             input="$(find "$RUNNER_TEMP/hop-input" -type f -name platform-inputs.zip -print)"
             test -f "$input"
             install -m 600 "$input" "$D09_T3_PLATFORM_ARCHIVE"
           fi
-          printf '%s  %s\n' c8bdcf768484442e08f9ddba33fa78ed6813b77f5e2e73971cb73fb1dd31fb62 "$D09_T3_PLATFORM_ARCHIVE" | sha256sum -c --status
+          printf '%s  %s\n' 9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb "$D09_T3_PLATFORM_ARCHIVE" | sha256sum -c --status
           export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
           test -x "$PUPPETEER_EXECUTABLE_PATH"
           cd private-site
@@ -137,8 +137,8 @@ jobs:
           wrap HOP_TYPECHECK npm run typecheck
           wrap HOP_PIN_TESTS node --test tests/d09-host-source-identity.test.mjs tests/d09-offline-inventory.test.mjs tests/d09-hosting-dist.test.mjs
           node --check tests/d09-original-t2-project-save.browser.mjs
-          test "$(git diff --name-only '3da07488ba0de555519de637c37e202d60c56cd6' HEAD)" = "$(printf '%s\n' 'docs/D09_HOP_042_DEVELOPMENT_RU.md' 'src/components/workspace/GuidedEditor.tsx' 'src/components/workspace/WorkspacePage.tsx' 'src/components/workspace/__tests__/GuidedEditor.artwork.test.tsx' 'tests/d09-original-t2-project-save.browser.mjs')"
-          echo D09_LAYOUT_DELTA=PASS
+          test "$(git diff --name-only 'bcebab0d4f400790d8e70f4709191b387d59687e' HEAD)" = "$(printf '%s\n' 'docs/D09_HOP_T3_044_QUALIFICATION_RU.md' 'runtime/t3-platform/0.4.4/release.json' 'scripts/check-d09-hosting-dist.mjs' 'scripts/d09-host-source-identity.mjs' 'scripts/d09-offline-inventory.mjs' 'scripts/d09-t3-integration.mjs' 'scripts/package-d09-hosting.mjs' 'tests/d09-host-source-identity.test.mjs' 'tests/d09-offline-inventory.test.mjs')"
+          echo D09_T3_044_PIN_ONLY_DELTA=PASS
           wrap HOP_T3_INPUTS npm run t3:prepare
           unset D09_T3_CORE_SOURCE D09_T3_ASSISTANT_SOURCE D09_T3_PLATFORM_ARCHIVE
           wrap HOP_BUILD npm run build
@@ -170,7 +170,9 @@ jobs:
           }
           walk(root);
           const read=name=>readFileSync(join(root,name));
-          assert.equal(pin.version,'0.4.3');
+          assert.equal(pin.version,'0.4.4');
+          assert.equal(pin.sourceCommit,process.env.T3_PIN);
+          assert.equal(pin.qualificationArtifact,16537559858);
           const origin=process.env.D09_ORIGIN;
           const m=JSON.parse(read('t3-offline-manifest.json'));
           const report=inspectD09OfflineInventory(files,m,origin,read);
@@ -186,7 +188,7 @@ jobs:
           console.log('D09_T3_043_INVENTORY='+JSON.stringify({files:files.length,entries:report.manifestEntries,pages:report.pages,bytes:report.totalBytes,version:report.manifestVersion}));
           console.log('D09_T3_043_KERNEL_SKILLS_CORNER_CONTROLS=PASS');
           JS
-      - name: Requalify product after responsive layout correction
+      - name: Requalify exact product on T3 0.4.4
         working-directory: private-site
         shell: bash
         run: |
