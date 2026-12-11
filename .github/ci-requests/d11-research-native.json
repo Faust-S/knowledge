@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "572ae22d2d5a15d05cc5b329f26c11ff4fb97968",
+  "domain_sha": "1ab1f6d44039a1d46a3263d6c314504f7a530d86",
+  "projection_sha": "1a72532b065f3b1a90135b31d091a013e483afdd",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q87_LENDER_FINANCE_SEARCH",
+  "reason": "Joint borrower and lender cash admission with explicit internal financing transfers on pinned Q87 witnesses; aggregate evidence only"
+}
