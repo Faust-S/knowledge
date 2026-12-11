@@ -1,0 +1,94 @@
+name: D12 scientific development 0.5 design and claim qualification
+on:
+  push:
+    branches:
+      - 'ci/once/d12-scientific-development-05-design-qualification/**'
+    paths:
+      - '.github/ci-requests/d12-scientific-development-05-design-qualification.json'
+permissions:
+  contents: read
+concurrency:
+  group: d12-scientific-development-05
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event_name == 'push' && !github.event.created && !github.event.deleted && !github.event.forced
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Read public one-time request
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact one-time qualification request
+        run: |
+          set -euo pipefail
+          parent="$(git rev-parse HEAD^)"
+          test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
+          test "$GITHUB_REF_NAME" = "ci/once/d12-scientific-development-05-design-qualification/$parent"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d12-scientific-development-05-design-qualification.json')"
+          export PREPARED="$parent"
+          node -e 'const fs=require("node:fs");const r=JSON.parse(fs.readFileSync(".github/ci-requests/d12-scientific-development-05-design-qualification.json","utf8"));const e=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));if(r.workflow!=="d12-scientific-development-05-design-qualification"||r.prepared_sha!==process.env.PREPARED||e.before!==process.env.PREPARED||r.site_sha!=="555b0e17b557bc4a18881edf3b277fa1e233b715"||r.profile!=="targeted-static-browser")process.exit(1)'
+          echo "SME_REQUEST=PASS"
+      - name: Checkout exact private site revision
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: 555b0e17b557bc4a18881edf3b277fa1e233b715
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Frozen install and native logic tests
+        working-directory: site
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "555b0e17b557bc4a18881edf3b277fa1e233b715"
+          bun install --frozen-lockfile > "$RUNNER_TEMP/sme-install.log" 2>&1 || { echo "SME_INSTALL=FAIL"; exit 1; }
+          npm run check:scientific-development > "$RUNNER_TEMP/sme-unit.log" 2>&1 || { echo "SME_NODE=FAIL"; grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/sme-unit.log" || true; exit 1; }
+          grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/sme-unit.log"
+          echo "SME_NODE=PASS"
+      - name: Site assets and sitemap
+        working-directory: site
+        run: |
+          npx tsx scripts/verify-assets.ts > "$RUNNER_TEMP/sme-assets.log" 2>&1 || { echo "SME_ASSETS=FAIL"; exit 1; }
+          npx tsx scripts/generate-sitemap.ts > "$RUNNER_TEMP/sme-sitemap.log" 2>&1 || { echo "SME_SITEMAP=FAIL"; exit 1; }
+          echo "SME_ASSETS_AND_SITEMAP=PASS"
+      - name: Native TypeScript and SSR build
+        working-directory: site
+        env:
+          LOVABLE_BUILD_TARGET: static
+          NITRO_PRESET: node-server
+          SERVER_PRESET: node-server
+        run: |
+          npm run typecheck > "$RUNNER_TEMP/sme-tsc.log" 2>&1 || { echo "SME_TYPECHECK_OR_SSR=FAIL"; grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/sme-tsc.log" | sort -u | head -10 || true; exit 1; }
+          test -f .output/server/index.mjs
+          test -d .output/public
+          echo "SME_TYPECHECK_AND_SSR=PASS"
+      - name: Chromium and targeted prerender
+        working-directory: site
+        env:
+          LOVABLE_BUILD_TARGET: static
+          NITRO_PRESET: node-server
+          SERVER_PRESET: node-server
+          IWXA_PRERENDER_ROUTES: "%2Fscience%2Fscientific-development%2F,%2Fscience%2F,%2Fscience%2Farticles%2F,%2Fscience%2Fpublications%2F"
+        run: |
+          bunx puppeteer browsers install chrome > "$RUNNER_TEMP/sme-chrome.log" 2>&1 || { echo "SME_CHROME=FAIL"; exit 1; }
+          npx tsx scripts/prerender.ts > "$RUNNER_TEMP/sme-render.log" 2>&1 || { echo "SME_PRERENDER=FAIL"; exit 1; }
+          echo "SME_PRERENDER=PASS"
+      - name: Static reading, catalogue entrypoints, mobile and browser interaction checks
+        working-directory: site
+        run: |
+          npm run check:scientific-development:browser > "$RUNNER_TEMP/sme-browser.log" 2>&1 || { echo "SME_BROWSER_QUALIFICATION=FAIL"; grep -E '^SME_STATIC=PASS$|^SME_BROWSER=FAIL stage=[A-Za-z0-9 _-]+ kind=[A-Za-z0-9]+$' "$RUNNER_TEMP/sme-browser.log" || true; exit 1; }
+          grep -E '^SME_STATIC=PASS$|^SME_BROWSER=PASS checks=[0-9]+$' "$RUNNER_TEMP/sme-browser.log"
+          echo "SME_TARGETED_QUALIFICATION=PASS"
+      # No private files, logs, screenshots or artifacts are published. No deployment.
