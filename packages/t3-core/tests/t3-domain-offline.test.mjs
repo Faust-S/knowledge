@@ -105,14 +105,24 @@ function fakeBrowser(root,store=null,clock=Date,origin=ORIGIN) {
   let documentFetches=0;
   let networkDown=false;
   let ownerAlive=true;
+  let windowCount=1;
   const toKey=value=>new URL(typeof value==="string"?value:value.url,origin).href;
+  // CacheStorage persists bytes; each match returns an independent response.
+  // Repeatedly teeing a single Response stream is not a Cache API model.
+  const serialize=async response=>({bytes:await response.arrayBuffer(),status:response.status,
+    statusText:response.statusText,headers:[...response.headers]});
   const cacheAPI={
     async open(name){
       if(!caches.has(name))caches.set(name,new Map());
       const records=caches.get(name);
       return {
-        async put(key,response){records.set(toKey(key),response.clone());},
-        async match(key){return records.get(toKey(key))?.clone();},
+        async put(key,response){records.set(toKey(key),await serialize(response));},
+        async match(key){
+          const url=toKey(key);let record=records.get(url);
+          if(!record)return undefined;
+          if(record instanceof Response){record=await serialize(record);records.set(url,record);}
+          return new Response(record.bytes,{status:record.status,statusText:record.statusText,headers:record.headers});
+        },
         async delete(key){return records.delete(toKey(key));},
         async keys(){return [...records.keys()].map(url=>new Request(url));}
       };
@@ -133,7 +143,7 @@ function fakeBrowser(root,store=null,clock=Date,origin=ORIGIN) {
   };
   const self={
     location:{origin,protocol:new URL(origin).protocol},
-    clients:{claim:async()=>{},get:async id=>id==="model-owner" && ownerAlive
+    clients:{claim:async()=>{},matchAll:async()=>Array.from({length:windowCount},()=>({type:"window"})),get:async id=>id==="model-owner" && ownerAlive
       ? {id,type:"window",url:origin+"/workspace/"} : undefined},
     skipWaiting:async()=>{},
     addEventListener(kind,fn){handlers[kind]=fn;}
@@ -149,7 +159,8 @@ function fakeBrowser(root,store=null,clock=Date,origin=ORIGIN) {
   };
   const fetchPage=async(url,method="GET",options={})=>{
     let result;
-    const request=new Request(url,{method,...options});
+    const request=new Request(url,{method,...options,...(options.mode==="navigate"?{mode:"same-origin"}:{})});
+    if(options.mode==="navigate")Object.defineProperty(request,"mode",{value:"navigate"});
     handlers.fetch({request,respondWith:p=>{result=p;}});
     if(result===undefined){documentFetches++;return fetch(request);}
     return result;
@@ -157,6 +168,7 @@ function fakeBrowser(root,store=null,clock=Date,origin=ORIGIN) {
   return {dispatch,fetchPage,caches,
     setNetworkDown(value){networkDown=!!value;},
     setOwnerAlive(value){ownerAlive=!!value;},
+    setWindowCount(value){windowCount=value;},
     get liveFetches(){return liveFetches;},get documentFetches(){return documentFetches;}};
 }
 const artifactBase=model=>model.modelSource.endsWith("/")?model.modelSource:model.modelSource+"/resolve/main/";
@@ -443,7 +455,7 @@ test("Exact released origin prevents unchanged autonomous bundle installation on
     // Even if copied CacheStorage entries are manually re-keyed to the
     // destination origin, the original release metadata cannot authorize it.
     const cloned=new Map([...official.caches].map(([name,entries])=>[name,new Map(
-      [...entries].map(([url,response])=>[url.replace(ORIGIN,"https://copy.example"),response.clone()])
+      [...entries].map(([url,record])=>[url.replace(ORIGIN,"https://copy.example"),record])
     )]));
     const foreignCold=fakeBrowser(root,cloned,Date,"https://copy.example"),status=[];
     await foreignCold.dispatch("T3_STATUS",{postMessage:m=>status.push(m)});
@@ -579,4 +591,70 @@ test("Fault: malformed active marker is not an opt-out; only explicit disable re
     assert.equal((await cold.fetchPage(ORIGIN+"/assets/site.css")).status,200);
     assert.equal(cold.liveFetches,1);
   } finally {cleanup(root);}
+});
+
+
+test("Fault: complete snapshot loss renders a network-silent recovery navigation",async()=>{
+  const root=specimen();
+  try{
+    const release=materializeDomainMode(root), browser=fakeBrowser(root);
+    assert.equal((await faultMessage(browser,"T3_INSTALL")).type,"READY");
+    browser.caches.delete(SNAPSHOT_PREFIX+release.version);
+    const cold=fakeBrowser(root,browser.caches);
+    const page=await cold.fetchPage(ORIGIN+"/workspace/","GET",{mode:"navigate"});
+    assert.equal(page.status,503);
+    assert.match(page.headers.get("content-type"),/text\/html/);
+    assert.match(page.headers.get("content-security-policy"),/default-src 'none'/);
+    const html=await page.text();
+    assert.match(html,/id="repair"/);
+    assert.match(html,/T3_CHECK_UPDATE/);
+    assert.match(html,/expectedVersion:update.version/);
+    assert.equal(cold.liveFetches,0);
+  }finally{cleanup(root);}
+});
+test("Fault: modified manifest with valid JSON and unchanged version cannot authorize modified bytes",async()=>{
+  const root=specimen();
+  try{
+    const release=materializeDomainMode(root), browser=fakeBrowser(root);
+    assert.equal((await faultMessage(browser,"T3_INSTALL")).type,"READY");
+    const cache=browser.caches.get(SNAPSHOT_PREFIX+release.version);
+    const marker=cacheKey("/_iwxa/t3-domain-snapshot");
+    const m=JSON.parse(readFileSync(join(root,"t3-offline-manifest.json"),"utf8"));
+    const asset=m.files.find(f=>f.path==="/assets/site.css");
+    const changed="body{font:99px system-ui}";
+    asset.sha256=sha(changed);asset.bytes=Buffer.byteLength(changed);
+    cache.set(cacheKey(asset.path),new Response(changed));
+    cache.set(marker,new Response(JSON.stringify(m)));
+    const cold=fakeBrowser(root,browser.caches);
+    const status=await faultMessage(cold,"T3_STATUS");
+    assert.equal(status.active,true);assert.equal(status.complete,false);
+    assert.equal((await cold.fetchPage(ORIGIN+asset.path)).status,503);
+    assert.equal(cold.liveFetches,0);
+    assert.equal((await faultMessage(cold,"T3_INSTALL",{expectedVersion:release.version})).type,"READY");
+    assert.equal(await (await cold.fetchPage(ORIGIN+asset.path)).text(),"body{font:16px system-ui}");
+  }finally{cleanup(root);}
+});
+test("Fault: cleanup after verified updates keeps active and previous snapshots and unrelated stores",async()=>{
+  const root=specimen();
+  try{
+    const first=materializeDomainMode(root), browser=fakeBrowser(root);
+    assert.equal((await faultMessage(browser,"T3_INSTALL")).type,"READY");
+    const unrelated=new Map();browser.caches.set("webllm-model-cache",unrelated);
+    browser.setWindowCount(2);
+    write(root,"profile/index.html",'<html><body>Second version</body></html>');
+    const second=materializeDomainMode(root);
+    assert.equal((await faultMessage(browser,"T3_INSTALL",{expectedVersion:second.version})).type,"READY");
+    write(root,"profile/index.html",'<html><body>Third version</body></html>');
+    const third=materializeDomainMode(root);
+    assert.equal((await faultMessage(browser,"T3_INSTALL",{expectedVersion:third.version})).type,"READY");
+    assert.ok(browser.caches.has(SNAPSHOT_PREFIX+first.version),"defer cleanup while other tabs are open");
+    browser.setWindowCount(1);
+    write(root,"profile/index.html",'<html><body>Fourth version</body></html>');
+    const fourth=materializeDomainMode(root);
+    assert.equal((await faultMessage(browser,"T3_INSTALL",{expectedVersion:fourth.version})).type,"READY");
+    assert.deepEqual([...browser.caches.keys()].filter(n=>n.startsWith(SNAPSHOT_PREFIX)).sort(),
+      [SNAPSHOT_PREFIX+third.version,SNAPSHOT_PREFIX+fourth.version].sort());
+    assert.equal(browser.caches.get("webllm-model-cache"),unrelated);
+    assert.equal((await faultMessage(browser,"T3_STATUS")).complete,true);
+  }finally{cleanup(root);}
 });
