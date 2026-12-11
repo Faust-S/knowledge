@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-group-member-boundary --revision subject=94a6c6f535b8b51d28f380f7441b06f652e6832e --revision research=bd2311197e85d6ab598dab173521eb8e36c357cb --reason 'Qualify aggregate-only original group reachability and exact conditional member thresholds, retaining all predecessor checks and native group oracles.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-group-targeted-localization --revision subject=94a6c6f535b8b51d28f380f7441b06f652e6832e --revision research=bd2311197e85d6ab598dab173521eb8e36c357cb --reason 'Localize C12 and original group failures with predeclared numerical diagnostics only, not full qualification.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -89,7 +89,7 @@ jobs:
           fi
           python -c 'import mesa; assert mesa.__version__ == "3.5.2"' >>"$RUNNER_TEMP/native-report/INSTALL.log" 2>&1 || { echo MESA_VERSION=FAIL; exit 1; }
           echo MODEL_DEPENDENCIES=PASS
-      - name: Execute private native research checks
+      - name: Execute targeted group localization
         shell: bash
         env:
           IWXA_AKIS_ROOT: ${{ github.workspace }}/private-research
@@ -97,11 +97,20 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
+          export PYTHONPATH="$IWXA_AKIS_ROOT:$GITHUB_WORKSPACE/private-subject/PROGRAM/2026-11-21/OS_SERVICES"
+          cd "$GITHUB_WORKSPACE/private-subject/PROGRAM/2026-11-21/OS_SERVICES"
           rc=0
-          python private-subject/PROGRAM/2026-11-21/OS_SERVICES/verify-w5-akis-native-research.py >"$IWXA_NATIVE_REPORT_DIR/ORCHESTRATOR.log" 2>&1 || rc=$?
-          node ci-harness/tools/ci/d03-native-method-summary.mjs "$IWXA_NATIVE_REPORT_DIR/summary.json"
-          if [[ "$rc" != 0 ]]; then echo NATIVE_QUALIFICATION=FAIL; exit 1; fi
-          echo NATIVE_QUALIFICATION=PASS
+          python -m unittest -v test_w5_akis_group_member_boundary >"$IWXA_NATIVE_REPORT_DIR/C12_TARGETED.log" 2>&1 || rc=$?
+          python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/d03-c12-localize.py" "$IWXA_NATIVE_REPORT_DIR/C12_TARGETED.log" 0
+          cd "$IWXA_AKIS_ROOT"
+          oracle_rc=0
+          for item in cash value output reachability; do
+            code=0
+            python -m pytest -q --disable-warnings --tb=short "research/akis/qualitative_mesa/tests/test_enterprise_next_group_${item}_mesa.py" >"$IWXA_NATIVE_REPORT_DIR/C12_${item^^}_ORACLE.log" 2>&1 || code=$?
+            python3 "$GITHUB_WORKSPACE/ci-harness/tools/ci/d03-c12-localize.py" "$IWXA_NATIVE_REPORT_DIR/C12_${item^^}_ORACLE.log" "$item"
+            if [[ "$code" != 0 ]]; then oracle_rc=1; fi
+          done
+          [[ "$rc" == 0 && "$oracle_rc" == 0 ]]
       - name: Seal bounded private diagnostics
         id: seal
         if: always()
