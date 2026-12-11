@@ -1,0 +1,7 @@
+{
+  "workflow_id": "crypto-d7-signed-host-fixture-correction",
+  "source_sha": "4af98e41f71b26a5fde9ffff65d871dbeb32ae0f",
+  "source_tree": "540ea0a56641f0265e846c8227cb373361cd47bc",
+  "purpose": "focused new tests after digest identifier correction; reuse unchanged regression source evidence from run 48890789876; local DNS unavailable",
+  "prepared_sha": "fd1b1bfd9a7aba7ad2fc084be24ba71e444b8ab2"
+}
