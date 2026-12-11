@@ -538,7 +538,7 @@ test("Fault: warm loss, corrupt bytes and marker are detected; verified repair i
     assert.equal((await faultMessage(first,"T3_STATUS")).complete,true);
     cache.delete(asset);
     assert.equal((await faultMessage(first,"T3_STATUS")).complete,false);
-    cache.set(asset,new Response("corrupt bytes"));
+    cache.set(asset,new Response(Buffer.alloc(Buffer.byteLength("body{font:16px system-ui}"),65)));
     assert.equal((await faultMessage(first,"T3_STATUS")).complete,false);
     assert.equal((await first.fetchPage(asset)).status,503);
     cache.set(marker,new Response("not json"));
