@@ -1,0 +1,9 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "1b745768125a1cf5e27439d1afef8266f677774f",
+  "domain_sha": "1ab1f6d44039a1d46a3263d6c314504f7a530d86",
+  "projection_sha": "2cf37d288964fa96e052ba92fade6299c4b0f96e",
+  "akis_sha": "2da527e6508582c7f3f5b21316a73e111505f865",
+  "profile": "Q88_SUPPLIER_CONTEXTS",
+  "reason": "Evaluate supplier budget feedback in pinned Q87 contexts and five-owner conditional replay; aggregate evidence only"
+}
