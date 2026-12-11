@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d02-club-t3-043-recovery",
+  "prepared_sha": "81b66d18598eabd0efe3bf59e11505d2cb2ea0fc",
+  "profile": "club-t3-043-product-recovery",
+  "revisions": {
+    "site": "df70205bb6dca71560f2cedc3a3949807dc4ebbd",
+    "subject": "9412922cc42adfa64ce0784125c344d95d4a82b4",
+    "t2": "e70de29b72b83e2546f7ab74b17572685a728c17",
+    "platform": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "bli": "c9d83058f0b84f150379038819f3db7c680ce537"
+  }
+}
