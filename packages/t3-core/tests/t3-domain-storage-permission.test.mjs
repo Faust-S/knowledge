@@ -10,7 +10,7 @@ const version = "fixture-version";
 const ready = {type:"READY",version,files:1};
 const nextTurn = () => new Promise(resolve => setImmediate(resolve));
 
-function harness({persist,agree=true,reply=ready}={}) {
+function harness({persist,agree=true,reply=ready,workerReady=Promise.resolve(),fastTimeout=false}={}) {
   const calls = {confirm:0,persist:0,register:0,install:0,reload:0};
   class Channel {
     port1 = {onmessage:null,close(){}};
@@ -29,7 +29,7 @@ function harness({persist,agree=true,reply=ready}={}) {
     serviceWorker:{
       getRegistrations:async()=>[],
       getRegistration:async()=>null,
-      ready:Promise.resolve(),
+      ready:workerReady,
       register:async(path,options)=>{
         calls.register++;
         assert.equal(path,"/t3-sw.js");
@@ -56,7 +56,7 @@ function harness({persist,agree=true,reply=ready}={}) {
         complete_static_tree:true,total_bytes:8,files:[{path:"/"}],version})};
     },
     localStorage:{setItem(){}},
-    MessageChannel:Channel,URL,setTimeout,clearTimeout
+    MessageChannel:Channel,URL,setTimeout:fastTimeout?(fn,ms)=>setTimeout(fn,ms===60000?1:ms):setTimeout,clearTimeout
   };
   vm.createContext(context);
   vm.runInContext(source.replace("/* IWXA_RELEASE_ORIGIN */ null",JSON.stringify(origin))
@@ -126,3 +126,11 @@ for(const reply of [
     assert.equal(calls.reload,0);
   });
 }
+
+test("unresolved serviceWorker.ready gives a bounded failure without installation or reload",async()=>{
+  const {run,calls}=harness({workerReady:new Promise(()=>{}),fastTimeout:true});
+  await assert.rejects(run(),/T3_DOMAIN_SW_READY_TIMEOUT/);
+  assert.equal(calls.register,1);
+  assert.equal(calls.install,0);
+  assert.equal(calls.reload,0);
+});
