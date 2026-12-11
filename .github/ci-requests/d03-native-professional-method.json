@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "5f45dd69e12661b7a804b7472f06e85cfb39a5a6",
+  "profile": "internal-diag32-multi-tick-compensation",
+  "revisions": {
+    "subject": "3ee0d27d1a1af72cc055d0408dce099d559d554f",
+    "research": "76b57b992691fecb163370457193aa4f1c56495f"
+  },
+  "reason": "Qualify original corrected synthetic group calendar and exact multi-tick compensation with fixed charges, retaining every predecessor and native oracle."
+}
