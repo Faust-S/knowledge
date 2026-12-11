@@ -1,0 +1,7 @@
+{
+  "workflow_id": "crypto-d7-hybrid-control",
+  "source_sha": "9f7a526cafc346b3ad6fe3be9381c6d1c247b5c6",
+  "source_tree": "d794cb6d47e8ee2fab2ca14ac86e21d42a30a8d1",
+  "purpose": "public original Control HTTP and D7 signed D1 synthetic native-owner tests; local GitHub network unavailable",
+  "prepared_sha": "c2ff689a7f1849cf3426eae605885705834bcd84"
+}
