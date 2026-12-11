@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: 246caf02128a2335543605b1f8a88072dbf64b52
-      SUBJECT_TREE: f58ca71add93cd811d59d25cdacc5b1e432ef14a
+      SUBJECT_PIN: c7f308564e461491c584f7c81a8a76115a9fbfc8
+      SUBJECT_TREE: b76edbc9ab741c4206d06902d410f59f9e21a450
       RESEARCH_PIN: 2ad3d7417e732d01c4118f0c301a2f0130731456
       RESEARCH_TREE: 72d23e1f08876ef17afb36f51e1f3e395e04c4eb
     steps:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-inherited-portfolio-composition --revision subject=246caf02128a2335543605b1f8a88072dbf64b52 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify the generalized original inherited portfolio and cash composition for independent producer and operator, retaining all predecessor checks.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-inherited-portfolio-financing --revision subject=c7f308564e461491c584f7c81a8a76115a9fbfc8 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify corrected inherited portfolio fixture isolation and original dated loan composition, retaining all predecessor checks.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 246caf02128a2335543605b1f8a88072dbf64b52
+          ref: c7f308564e461491c584f7c81a8a76115a9fbfc8
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
