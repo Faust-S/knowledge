@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
-      SITE_PIN: d47f610b3a689ebaf14fdef85a10318f4aafdc34
-      SITE_TREE: 4f9b458a42196ddf702e1702c448985bb1ceb751
+      SITE_PIN: fa650fdd80a60904a4bd02fbd0470ea8b878215d
+      SITE_TREE: deb09d13785c3fc8644dec42f149af3d814441b8
       CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       ASSISTANT_PIN: c638c055dd45f0ac48020a21eeda657381e88853
       PUPPETEER_SKIP_DOWNLOAD: 'true'
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/bazmed.ru
-          ref: d47f610b3a689ebaf14fdef85a10318f4aafdc34
+          ref: fa650fdd80a60904a4bd02fbd0470ea8b878215d
           token: ${{ secrets.DOMEN }}
           path: private-site
           persist-credentials: false
@@ -89,7 +89,7 @@ jobs:
           test "$(git -C original-t3 rev-parse HEAD:packages/t3-core/src)" = '553fb6c2878f462a879443c2a6950b33dcea459f'
           test "$(git -C original-t3 rev-parse HEAD:packages/t3-core)" = 'a1ea4a5939b409572f8c5c6b4410031728e70665'
           test "$(git -C ci-control hash-object .github/ci-scripts/d04-bazmed-exchange.py)" = 'a3e07701132a50e0a56f51593c00be7c9bcad8b1'
-          test "$(git -C private-site hash-object qualification/bazmed-t3-recovery-firefox.py)" = '0f56b980c4aae8421f0e6ca8f58209936930b1c3'
+          test "$(git -C private-site hash-object qualification/bazmed-t3-recovery-firefox.py)" = 'ef177b001f05bd4244451f6d43f7fdbe42b7fbdd'
           if ! python3 private-site/qualification/check-bazmed-recovery-platform.py original-t3 >"$stage/combined.log" 2>&1; then echo D04_COMBINED_PLATFORM_SOURCE_PREFLIGHT=FAIL; exit 1; fi
           echo D04_COMBINED_PLATFORM_SOURCE_PREFLIGHT=PASS
           echo EXACT_SOURCE_PINS=PASS
