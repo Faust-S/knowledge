@@ -15,7 +15,7 @@ const archive=Uint8Array.of(80,75,3,4,1,2,3,4),archiveSha256=hash(archive);
 const cipher=new Uint8Array(Buffer.concat([Buffer.from("age-encryption.org/v1\n"+
   Array(2).fill("-> mlkem768x25519 "+"A".repeat(1494)+"\n"+"A".repeat(43)+"\n").join("")+
   "--- "+"A".repeat(43)+"\n"),Buffer.alloc(32)]));
-const cipherSha256=hash(cipher);
+const ciphertextSha256=hash(cipher);
 const binding={recipientId:"recipient:B",bindingEpoch:"binding:1",profile:H,keyVersion:"key:1",keySha256:"b".repeat(64),
   policyEpoch:"policy:1",authorityEpoch:"authority:1",providerSha256:"e".repeat(64)};
 const rows=[{recipientId:"recipient:A",keyVersion:"key:1",keySha256:"a".repeat(64)},
@@ -70,7 +70,7 @@ async function fixture(options={}){
         assert.equal(await verifyHumanApproval(intent,q.approvalDigest),false);
         assert.deepEqual(new Uint8Array(q.archiveBytes),archive);state.nativeSeal++;
         return {format:"age-encryption.org/v1",profile:H,planRef:q.protectionPlan.planRef,approvalDigest:q.approvalDigest,
-          archiveSha256,recipientIds:q.recipientIds,ciphertext:cipher.slice(),ciphertextSha256:cipherSha256};},
+          archiveSha256,recipientIds:q.recipientIds,ciphertext:cipher.slice(),ciphertextSha256:ciphertextSha256};},
       async previewInOriginalKernel(q){assert.deepEqual(new Uint8Array(q.ciphertext),cipher);
         assert.ok(sameBinding(q.protectionBinding,state.selected));const h=await originalKernel.importPreview(archive);
         imported.set(h.preview_token,h);
@@ -146,7 +146,7 @@ test("complete public Control D7 and original signed Host facade review composit
   const makeD7=()=>createTrustedAgeExchange({kernel:f.rawKernel,accessForRead:async()=>f.authority.access,
     ageOwner,protectionProfile:H,confirmRecipients:async q=>uiAck(q),confirmImport:async q=>uiAck(q),isHostActive:()=>true});
   const d7=makeD7(),sealed=await d7.seal({workspace_id:ws,archiveBytes:archive});
-  assert.equal(sealed.ciphertextSha256,cipherSha256);
+  assert.equal(sealed.ciphertextSha256,ciphertextSha256);
   const p=await d7.previewInOriginalKernel({ciphertext:sealed.ciphertext});
   const receipt=await d7.commitInOriginalKernel({preview_token:p.handle.preview_token,package_digest:pd,plan:importPlan});
   assert.equal(receipt.package_digest,pd);assert.equal(f.state.kernelCommit,1);
