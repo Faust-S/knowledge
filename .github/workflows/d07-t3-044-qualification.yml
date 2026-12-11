@@ -30,7 +30,7 @@ jobs:
           path: request
       - name: Verify intentional one-shot request
         working-directory: request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-t3-044-qualification --profile d07-044-engineering-recovery --revision site=17fb39fe2e0c519aaf43c47d38d34901304fa067 --revision tree=2f5f823b7f49957292e621fcb47fddab12662212 --revision domain=6f55a59af5bb349fce18579cb617f757f0b44e5d --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-t3-044-qualification --profile d07-044-engineering-recovery --revision site=0ced1fd9a2165edbc9b67e61a4489ba00c0870b0 --revision tree=9a05d23d7d95e0c4f82aaf922eda40599fee5112 --revision domain=6f55a59af5bb349fce18579cb617f757f0b44e5d --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17
       - name: Check the existing private read grant
         shell: bash
         env:
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 17fb39fe2e0c519aaf43c47d38d34901304fa067
+          ref: 0ced1fd9a2165edbc9b67e61a4489ba00c0870b0
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
           fetch-depth: 40
@@ -57,9 +57,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '17fb39fe2e0c519aaf43c47d38d34901304fa067'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '2f5f823b7f49957292e621fcb47fddab12662212'
-          test "$(git -C private/site diff --name-only 17011d9bac202c434886a212a0738f0e4f7bdc1e HEAD)" = "$(printf '%s\n' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'runtime/t3-platform/0.4.4/domain-assistant.json' 'runtime/t3-platform/0.4.4/domain-skills.json' 'runtime/t3-platform/0.4.4/release.json' 'runtime/t3-platform/active.json' 'scripts/assemble-d07-t3-dist.mjs' 'scripts/lib/d07-offline-presentation.mjs' 'scripts/t3-platform-inputs.mjs' 'scripts/tests/d07-audit-release-firefox.py' 'scripts/tests/d07-t3-041-platform.test.mjs')"
+          test "$(git -C private/site rev-parse HEAD)" = '0ced1fd9a2165edbc9b67e61a4489ba00c0870b0'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '9a05d23d7d95e0c4f82aaf922eda40599fee5112'
+          test "$(git -C private/site diff --name-only 17011d9bac202c434886a212a0738f0e4f7bdc1e HEAD)" = "$(printf '%s\n' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'runtime/t3-platform/0.4.4/domain-assistant.json' 'runtime/t3-platform/0.4.4/domain-skills.json' 'runtime/t3-platform/0.4.4/release.json' 'runtime/t3-platform/active.json' 'scripts/assemble-d07-t3-dist.mjs' 'scripts/lib/d07-offline-presentation.mjs' 'scripts/lib/d07-stage-host-restore.mjs' 'scripts/prepare-d07-t3-host.mjs' 'scripts/t3-platform-inputs.mjs' 'scripts/tests/d07-audit-release-firefox.py' 'scripts/tests/d07-stage-host-restore.test.mjs' 'scripts/tests/d07-t3-041-platform.test.mjs')"
           echo D07_T3_044_PIN_AND_WITNESS_ONLY_DELTA=PASS
           test "$(git -C private/domain rev-parse HEAD)" = '6f55a59af5bb349fce18579cb617f757f0b44e5d'
           test "$(git -C private/domain rev-parse 'HEAD^{tree}')" = 'd2ca46a42adaca29f2be61c8029ceec17f8a2c7f'
@@ -177,6 +177,7 @@ jobs:
             scripts/tests/d07-audit-enterprise-execution.test.mjs \
             scripts/tests/d07-startable-catalog.test.mjs \
             scripts/tests/d07-legacy-workspace-nav.test.mjs \
+            scripts/tests/d07-stage-host-restore.test.mjs \
             scripts/tests/d07-service-settlement.test.mjs > "$report" 2>&1 || result=$?
           grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$report" || true
           grep -E '^(not ok [0-9]+|# Error: (ERR_[A-Z0-9_]+|D07_[A-Z0-9_]+))' "$report" | sed -E 's/^((not ok [0-9]+)|(# Error: [A-Z0-9_]+)).*/\1/' || true
