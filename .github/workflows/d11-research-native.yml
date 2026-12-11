@@ -1,4 +1,4 @@
-name: D11 research Q87 pinned event projection and sealed archive
+name: D11 research Q87 fixed-witness prefunded reserve contracts
 on:
   push:
     branches: ['ci/once/d11-research-native/**']
@@ -37,7 +37,7 @@ jobs:
           chain=git('rev-list','--parents','-n','1','HEAD').split()
           assert len(chain)==2 and chain[0]==sha
           parent=chain[1]
-          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='1ab1f6d44039a1d46a3263d6c314504f7a530d86',projection_sha='ee0532b1702c3c4400c63f477538e6139f030c71',key_fingerprint='2be89c62750164055802b8d1021fd76e511fffeba913bcf51068ba5a9cc6a41a',profile='Q87_EVENT_PROJECTION_SEALED',reason='Recover pinned Q87 archive and validate new event projection; preserve encrypted full research evidence')
+          assert json.loads(Path(p).read_text())==dict(workflow='d11-research-native',prepared_sha=parent,domain_sha='1ab1f6d44039a1d46a3263d6c314504f7a530d86',projection_sha='24808f105e87c902b5428bdea9424ee544ee213a',profile='Q87_FIXED_WITNESS_PREFUNDED_CONTRACT',reason='Evaluate one opening Q82 contract with and without full prefunding on exact Q87 witnesses; aggregate evidence only')
           assert os.environ['GITHUB_REF']=='refs/heads/ci/once/d11-research-native/'+parent
           event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           assert event['before']==parent and event['after']==sha
@@ -54,8 +54,8 @@ jobs:
           test -n "$GH_TOKEN" || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
           got=$(gh api "repos/Faust-S/advice-logistics/commits/1ab1f6d44039a1d46a3263d6c314504f7a530d86" --jq '.sha' 2>/dev/null) || { echo PRIVATE_READ=UNAVAILABLE; exit 1; }
           test "$got" = "1ab1f6d44039a1d46a3263d6c314504f7a530d86"
-          got=$(gh api "repos/Faust-S/advice-logistics/commits/ee0532b1702c3c4400c63f477538e6139f030c71" --jq '.sha' 2>/dev/null) || { echo PROJECTION_READ=UNAVAILABLE; exit 1; }
-          test "$got" = "ee0532b1702c3c4400c63f477538e6139f030c71"
+          got=$(gh api "repos/Faust-S/advice-logistics/commits/24808f105e87c902b5428bdea9424ee544ee213a" --jq '.sha' 2>/dev/null) || { echo PROJECTION_READ=UNAVAILABLE; exit 1; }
+          test "$got" = "24808f105e87c902b5428bdea9424ee544ee213a"
           echo PRIVATE_READ=PASS
       - uses: actions/checkout@v4
         with:
@@ -67,7 +67,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics
-          ref: ee0532b1702c3c4400c63f477538e6139f030c71
+          ref: 24808f105e87c902b5428bdea9424ee544ee213a
           token: ${{ secrets.DOMEN }}
           path: private-projection
           persist-credentials: false
@@ -75,10 +75,9 @@ jobs:
           sparse-checkout: |
             research/agentic-logistics/l2/q87_event_projection.py
             research/agentic-logistics/l2/test_q87_event_projection.py
+            research/agentic-logistics/l2/q87_prefunded_contract.py
+            research/agentic-logistics/l2/test_q87_prefunded_contract.py
           sparse-checkout-cone-mode: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.16.0'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13.5'
@@ -131,8 +130,8 @@ jobs:
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/q87_economic_envelope.py)" = "71384b9450fcdc686d8b13e6fa4cb5335240f5eb"
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/l2/test_q87_solver.py)" = "5864a21fd2a8392ade0c08f22347104a5c9bae81"
           test "$(git -C private-domain rev-parse HEAD:research/agentic-logistics/originals/Q86_NATIVE_QUALIFICATION.json)" = "070ec0141efb941e4bcc61275f70d3a829e3c35f"
-          test "$(git -C private-projection rev-parse HEAD)" = "ee0532b1702c3c4400c63f477538e6139f030c71"
-          for pair in q87_event_projection.py:f3eb3600516b3bd975bc8ed1340fce6bcc3a9734 test_q87_event_projection.py:e3bfa142895ac8c7b26bda85b6b1e6036a2dfc5a; do
+          test "$(git -C private-projection rev-parse HEAD)" = "24808f105e87c902b5428bdea9424ee544ee213a"
+          for pair in q87_event_projection.py:f3eb3600516b3bd975bc8ed1340fce6bcc3a9734 test_q87_event_projection.py:e3bfa142895ac8c7b26bda85b6b1e6036a2dfc5a q87_prefunded_contract.py:90bd967f86757ca7616ec49bd48dc3e2bbc46d45 test_q87_prefunded_contract.py:568d948a1e64185d86232bd63b9dbf4f59f2719c; do
             name="${pair%:*}"; hash="${pair#*:}"
             relative="research/agentic-logistics/l2/$name"
             test "$(git -C private-projection rev-parse HEAD:$relative)" = "$hash"
@@ -140,7 +139,6 @@ jobs:
             test ! -e "private-domain/$relative"
             cp "private-projection/$relative" "private-domain/$relative"
           done
-          test "$(sha256sum tools/ci/d11-q87-report-public.pem | cut -d' ' -f1)" = "2be89c62750164055802b8d1021fd76e511fffeba913bcf51068ba5a9cc6a41a"
           echo SOURCE=PASS
           python -m pip install --disable-pip-version-check --no-cache-dir numpy==2.3.5 scipy==1.17.0 networkx==3.6.1 > "$RUNNER_TEMP/q82-install.log" 2>&1 || { echo DEPENDENCIES=FAIL; exit 1; }
           python -c 'import numpy,scipy,networkx; assert (numpy.__version__,scipy.__version__,networkx.__version__)==("2.3.5","1.17.0","3.6.1"); print("DEPENDENCIES=PASS")'
@@ -149,7 +147,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m unittest test_q82_individual_payments test_q82_selection test_recover_q78_q81 test_q82_escrow_bounds test_q82_matched_contract test_q82_distribution_bound test_diagnose_q82_distribution test_q83_service_gate test_q83_service_envelope test_diagnose_q83_service test_q84_physical_capacity test_q85_causal_reserve test_q86_joint_physics test_q86_compact_physics test_q87_money test_q87_solver test_q87_event_projection > "$RUNNER_TEMP/q82-tests.log" 2>&1 || { echo MODULE_TESTS=FAIL; exit 1; }
+          python -m unittest test_q82_individual_payments test_q82_selection test_recover_q78_q81 test_q82_escrow_bounds test_q82_matched_contract test_q82_distribution_bound test_diagnose_q82_distribution test_q83_service_gate test_q83_service_envelope test_diagnose_q83_service test_q84_physical_capacity test_q85_causal_reserve test_q86_joint_physics test_q86_compact_physics test_q87_money test_q87_solver test_q87_event_projection test_q87_prefunded_contract > "$RUNNER_TEMP/q82-tests.log" 2>&1 || { echo MODULE_TESTS=FAIL; exit 1; }
           echo MODULE_TESTS=PASS
       - name: Strict recovery of previous physical trajectories
         working-directory: private-domain/research/agentic-logistics/l2
@@ -207,52 +205,55 @@ jobs:
           print('MODEL_EVENT_PROJECTION=PASS')
           print('PROJECTION_REPEAT=PASS')
           PY
-      - name: Seal full private evidence and recovery diagnostics
-        if: always()
-        id: seal
+      - name: Compare fixed-witness Q82 contracts with and without prefunding
+        working-directory: private-domain/research/agentic-logistics/l2
         shell: bash
         run: |
           set -euo pipefail
           umask 077
           root="$RUNNER_TEMP/q82-recovered"
-          mkdir -p "$RUNNER_TEMP/q87-private-report" "$RUNNER_TEMP/q87-sealed"
-          python - "$root" "$RUNNER_TEMP/q87-private-report" <<'PY'
-          import hashlib,json,sys,shutil
-          from pathlib import Path
-          root,dst=map(Path,sys.argv[1:])
-          names={'q78-result.json':'STAGE_SEVENTY_EIGHT.log','q79-result.json':'STAGE_SEVENTY_NINE.log','q80-result.json':'STAGE_EIGHTY.log','q81-result.json':'STAGE_EIGHTY_ONE.log','q86-result.json':'STAGE_EIGHTY_SIX.log','q87-result.json':'STAGE_EIGHTY_SEVEN.log','projection-1.json':'MODEL_PROJECTION.log','projection-1-summary.json':'PROJECTION_SUMMARY.log','q87.log':'ECONOMIC_DIAGNOSTIC.log','q86.log':'PHYSICAL_DIAGNOSTIC.log','projection.log':'PROJECTION_DIAGNOSTIC.log'}
-          files={}
-          for original,name in names.items():
-              p=root/original
-              if p.is_file():
-                  assert not p.is_symlink()
-                  shutil.copyfile(p,dst/name)
-                  files[name]=dict(original=original,bytes=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest())
-          (dst/'summary.json').write_text(json.dumps(dict(schema='D11_Q87_SEALED_RESEARCH/1',originalRevision='1ab1f6d44039a1d46a3263d6c314504f7a530d86',projectionRevision='ee0532b1702c3c4400c63f477538e6139f030c71',files=files),sort_keys=True)+'\n')
-          PY
-          for name in q82-tests q82-recovery q82-install; do
-            if test -f "$RUNNER_TEMP/$name.log"; then
-              case "$name" in
-                q82-tests) target=MODULE_TESTS;;
-                q82-recovery) target=RECOVERY_DIAGNOSTIC;;
-                q82-install) target=INSTALL_DIAGNOSTIC;;
-              esac
-              cp "$RUNNER_TEMP/$name.log" "$RUNNER_TEMP/q87-private-report/$target.log"
+          for n in 1 2; do
+            if ! python q87_prefunded_contract.py "$root/projection-1.json" "$root/projection-1-summary.json" > "$root/contract-$n.json" 2> "$root/contract.log"; then
+              echo FIXED_WITNESS_CONTRACT=FAIL
+              exit 1
             fi
           done
-          test "$(sha256sum tools/ci/d11-q87-report-public.pem | cut -d' ' -f1)" = "2be89c62750164055802b8d1021fd76e511fffeba913bcf51068ba5a9cc6a41a"
-          node tools/ci/d11-q87-seal.mjs "$RUNNER_TEMP/q87-private-report" tools/ci/d11-q87-report-public.pem "$RUNNER_TEMP/q87-sealed/report.json" > /dev/null 2>&1 || { echo SEALED_REPORT=FAIL; exit 1; }
-          echo SEALED_REPORT=PASS
-      - name: Upload encrypted archive only
-        if: always() && steps.seal.outcome == 'success'
-        uses: actions/upload-artifact@v4
-        with:
-          name: d11-q87-sealed-${{ github.run_id }}
-          path: ${{ runner.temp }}/q87-sealed/report.json
-          if-no-files-found: error
-          retention-days: 3
+          cmp "$root/contract-1.json" "$root/contract-2.json"
+          python - "$root/contract-1.json" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          raw=Path(sys.argv[1]).read_bytes()
+          d=json.loads(raw)
+          assert set(d)=={'status','sourceQ87SHA256','projectionSHA256','contexts','forms','tariffs','candidateChecks','byForm','crossForm','scope','cashReplay','supplierLiquidity'}
+          assert d['status']=='FIXED_WITNESS_CONTRACT_DIAGNOSTIC_PASS'
+          assert (d['contexts'],d['forms'],d['tariffs'],d['candidateChecks'])==(16,2,6,384)
+          assert d['scope']=='TICKS_FIXED_WITNESS_NO_TERMINAL_TRANSFERS'
+          assert d['cashReplay']=='NOT_RUN' and d['supplierLiquidity']=='NOT_ESTABLISHED'
+          assert d['sourceQ87SHA256']=='11fe5d1435437032130334772e8a0b35bd7c9e3a8896b6e81e602e2e1dfff6b6'
+          assert len(d['projectionSHA256'])==64 and all(c in '0123456789abcdef' for c in d['projectionSHA256'])
+          assert set(d['byForm'])=={'tree','leaf'}
+          names={f't{t}_{a}' for t in (135,180,270) for a in (45,90)}
+          statuses={'FEASIBLE','INFEASIBLE','UNKNOWN','NO_AGGREGATE_GAIN','OPERATING_CAPACITY_SHORTFALL','SUPPLIER_COVERAGE_FAIL'}
+          for f in d['byForm'].values():
+              assert set(f)=={'tariffs','anyTerminal','anyPrefunded','terminalButNotPrefunded','operatingShortfallAnyTariff','unknownContexts'}
+              assert all(type(v) is int and 0<=v<=16 for k,v in f.items() if k!='tariffs')
+              assert set(f['tariffs'])==names
+              for t in f['tariffs'].values():
+                  assert set(t)=={'terminal','prefunded'}
+                  for counts in t.values():
+                      assert counts.keys()<=statuses
+                      assert sum(counts.values())==16 and all(type(v) is int and v>=0 for v in counts.values())
+          assert set(d['crossForm'])=={'terminal','prefunded'}
+          for m in d['crossForm'].values():
+              assert set(m)=={'either','both'} and all(type(v) is int and 0<=v<=16 for v in m.values())
+              assert m['both']<=m['either']
+          print('CONTRACT_AGGREGATE_SHA256='+hashlib.sha256(raw).hexdigest())
+          print('CONTRACT_AGGREGATE='+json.dumps(d,sort_keys=True,separators=(',',':')))
+          print('FIXED_WITNESS_CONTRACT=PASS')
+          print('CONTRACT_REPEAT=PASS')
+          PY
       - name: Remove private outputs
         if: always()
         shell: bash
         run: |
-          rm -rf "$RUNNER_TEMP/q82-recovered" "$RUNNER_TEMP/q87-private-report" "$RUNNER_TEMP/q87-sealed" "$RUNNER_TEMP/q82-recovery.json" "$RUNNER_TEMP/q82-recovery.log" "$RUNNER_TEMP/q82-tests.log" "$RUNNER_TEMP/q82-install.log" private-domain private-projection
+          rm -rf "$RUNNER_TEMP/q82-recovered" "$RUNNER_TEMP/q82-recovery.json" "$RUNNER_TEMP/q82-recovery.log" "$RUNNER_TEMP/q82-tests.log" "$RUNNER_TEMP/q82-install.log" private-domain private-projection
