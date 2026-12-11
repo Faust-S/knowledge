@@ -1,0 +1,79 @@
+name: D12 bounded weekly policy qualification
+on:
+  push:
+    branches: ['ci/once/d12-life-time-week-policy-120/**']
+    paths: ['.github/ci-requests/d12-life-time-week-policy-120.json']
+permissions:
+  contents: read
+concurrency:
+  group: d12-life-time-week-policy-120
+  cancel-in-progress: false
+jobs:
+  qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate exact one-time request
+        env:
+          PREVIOUS: ${{ github.event.before }}
+          SOURCE_SHA: d433fd2f4c3e0496d3a5aac133edad535012f204
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/ci/once/d12-life-time-week-policy-120/$PREVIOUS"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $PREVIOUS"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d12-life-time-week-policy-120.json')"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          r = json.loads(Path('.github/ci-requests/d12-life-time-week-policy-120.json').read_text())
+          assert r == {'workflow':'d12-life-time-week-policy-120','prepared':os.environ['PREVIOUS'],'source':os.environ['SOURCE_SHA'],'scope':'bounded-address','reason':'native private checkout unavailable locally'}
+          PY
+          echo REQUEST_VALIDATED
+      - name: Read authorized pinned scientific sources
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa
+          ref: d433fd2f4c3e0496d3a5aac133edad535012f204
+          path: private-science
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - name: Native research checks without private source or raw logs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C private-science rev-parse HEAD)" = "d433fd2f4c3e0496d3a5aac133edad535012f204"
+          echo PINNED_SOURCE=PASS
+          cd private-science/research/life-time-economics
+          python3 -u - <<'PY'
+          import contextlib, json, pathlib, sys, traceback
+          from CHECK_WEEK_NATIVE_V1_20 import run
+          out = sys.stdout
+          def emit(r):
+              assert r['phase'] in ('historical','address','consent','summary')
+              # The private harness emits only status, case indices and aggregate counters.
+              assert set(r) <= {'phase','status','index','checks','cached','uncached','uncachedStatus','mode','cases','cachedCompleted','counts','historicalMismatch'}
+              def safe(v):
+                  if isinstance(v, dict):
+                      assert all(isinstance(k,str) and k.isascii() and k.isalnum() for k in v)
+                      return all(safe(x) for x in v.values())
+                  return type(v) in (int,bool) or isinstance(v,str) and v.isascii() and v.replace('_','').isalnum()
+              assert safe(r)
+              print('LT120_METRIC '+json.dumps(r,sort_keys=True,separators=(',',':')),file=out,flush=True)
+          try:
+              with open('/tmp/lt120-private.log','w') as f, contextlib.redirect_stdout(f), contextlib.redirect_stderr(f):
+                  result = run(emit)
+              print('LT120_RESULT='+result['summary']['status'])
+              sys.exit(0 if result['summary']['status']=='PASS' else 2)
+          except Exception as e:
+              frames = traceback.extract_tb(e.__traceback__)
+              allowed = {'CHECK_WEEK_NATIVE_V1_20.py':'harness','CHECK_WEEK_TEMPORAL_V1_20.py':'fixture','WEEK_TEMPORAL_V1_20.py':'adapter','WEEK_POLICY_V1_20.py':'memo'}
+              print('LT120_ERROR='+type(e).__name__+' '+','.join(allowed.get(pathlib.Path(f.filename).name,'dependency')+':'+str(f.lineno) for f in frames[-8:]),file=out,flush=True)
+              sys.exit(1)
+          PY
+      # No private files, raw logs, source archives or artifacts are uploaded.
