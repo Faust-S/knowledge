@@ -1,0 +1,213 @@
+name: D04 BazMed original T3 0.4.4 Exchange and recovery
+on:
+  push:
+    branches:
+      - 'ci/once/d04-bazmed-t3-044-recovery/**'
+    paths:
+      - '.github/ci-requests/d04-bazmed-t3-044-recovery.json'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  journey:
+    if: github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      SITE_PIN: 769e7592199a4020ab70b8876f2122e1951be654
+      SITE_TREE: a7b6e16c778f1ffdfaabc773f2bc8163b998e8db
+      CORE_PIN: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+      ASSISTANT_PIN: c638c055dd45f0ac48020a21eeda657381e88853
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ci-control
+          fetch-depth: 2
+          persist-credentials: false
+          show-progress: false
+      - name: Verify exact one-time request
+        working-directory: ci-control
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BEFORE"
+          test "$(git diff --name-status HEAD^ HEAD)" = "$(printf 'A\t.github/ci-requests/d04-bazmed-t3-044-recovery.json')"
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const q=JSON.parse(readFileSync('.github/ci-requests/d04-bazmed-t3-044-recovery.json','utf8')),e=process.env;
+          if(q.prepared!==e.BEFORE||q.site!==e.SITE_PIN||q.siteTree!==e.SITE_TREE||q.core!==e.CORE_PIN||q.assistant!==e.ASSISTANT_PIN||q.profile!=='d04-firefox-t3-044-exchange-recovery'||q.workflow!=='d04-bazmed-t3-044-recovery'||q.platformArtifact!==16537559858||q.platformArchive!=='9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb'||e.GITHUB_REF_NAME!=='ci/once/d04-bazmed-t3-044-recovery/'+e.BEFORE)process.exit(1);
+          console.log('ONE_TIME_REQUEST=PASS');
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/bazmed.ru
+          ref: 769e7592199a4020ab70b8876f2122e1951be654
+          token: ${{ secrets.DOMEN }}
+          path: private-site
+          persist-credentials: false
+          show-progress: false
+          fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          path: original-t3
+          sparse-checkout: packages/t3-core
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c638c055dd45f0ac48020a21eeda657381e88853
+          token: ${{ secrets.DOMEN }}
+          path: original-assistant
+          sparse-checkout: browser-local-inference/domain-assistant
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact source revisions and original portable platform
+        shell: bash
+        env:
+          PLATFORM_ARTIFACT_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d04-verify"
+          mkdir -p "$stage"
+          test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
+          test "$(git -C private-site rev-parse HEAD^{tree})" = "$SITE_TREE"
+          test "$(git -C original-t3 rev-parse HEAD)" = "$CORE_PIN"
+          test "$(git -C original-assistant rev-parse HEAD)" = "$ASSISTANT_PIN"
+          test "$(git -C original-t3 rev-parse HEAD^{tree})" = '6e6ab36a94bfe71fe4104573b7034e85127cc76d'
+          test "$(git -C original-t3 rev-parse HEAD:packages/t3-core/src)" = '553fb6c2878f462a879443c2a6950b33dcea459f'
+          test "$(git -C original-t3 rev-parse HEAD:packages/t3-core)" = 'a1ea4a5939b409572f8c5c6b4410031728e70665'
+          test "$(git -C ci-control hash-object .github/ci-scripts/d04-bazmed-exchange.py)" = 'a3e07701132a50e0a56f51593c00be7c9bcad8b1'
+          test "$(git -C private-site hash-object qualification/bazmed-t3-recovery-firefox.py)" = '836e3079b48b3d7a6ec2b2cc5ae9ac343efc50be'
+          if ! python3 private-site/qualification/check-bazmed-recovery-platform.py original-t3 >"$stage/combined.log" 2>&1; then echo D04_COMBINED_PLATFORM_SOURCE_PREFLIGHT=FAIL; exit 1; fi
+          echo D04_COMBINED_PLATFORM_SOURCE_PREFLIGHT=PASS
+          echo EXACT_SOURCE_PINS=PASS
+          curl -fsSL --retry 2 -H "Authorization: Bearer $PLATFORM_ARTIFACT_TOKEN" -H 'Accept: application/vnd.github+json' -o "$stage/release-artifact.zip" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16537559858/zip
+          printf '%s  %s\n' 3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a "$stage/release-artifact.zip" | sha256sum --check --status
+          unzip -p "$stage/release-artifact.zip" platform-inputs.zip > "$stage/platform-inputs.zip"
+          printf '%s  %s\n' 9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb "$stage/platform-inputs.zip" | sha256sum --check --status
+          unzip -p "$stage/platform-inputs.zip" t3-platform-inputs.json >"$stage/platform-manifest.json"
+          printf '%s  %s\n' 59960c6aed47a6aebbb55c9958c7282b70a7e13213a86c1ee715ea9ae37097c6 "$stage/platform-manifest.json" | sha256sum --check --status
+          cd private-site
+          if node scripts/bazmed-t3-platform-inputs.mjs import "$stage/platform-inputs.zip" >"$stage/platform.log" 2>&1; then echo ORIGINAL_PLATFORM=PASS; else echo ORIGINAL_PLATFORM=FAIL; exit 1; fi
+          node --input-type=module - "$stage/platform.log" <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          const r=JSON.parse(readFileSync(process.argv[2],'utf8'));
+          assert.equal(r.version,'0.4.4');assert.equal(r.files,162);assert.equal(r.sourceCommit,process.env.CORE_PIN);assert.equal(r.kernel,'0.3.6');assert.equal(r.contract,'1.3.0');assert.equal(r.installed,true);assert.equal(r.domainAccepted,false);assert.equal(r.archiveSha256,'9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb');assert.equal(r.manifestSha256,'59960c6aed47a6aebbb55c9958c7282b70a7e13213a86c1ee715ea9ae37097c6');
+          console.log('D04_ORIGINAL_ARCHIVE_READBACK=PASS 162');
+          JS
+      - name: Browser prerequisites and exact scenario syntax
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d04-verify"
+          command -v firefox >/dev/null || { echo D04_FIREFOX_MISSING; exit 1; }
+          command -v geckodriver >/dev/null || { echo D04_GECKODRIVER_MISSING; exit 1; }
+          if ! python3 -m py_compile qualification/bazmed-t3-recovery-firefox.py "$GITHUB_WORKSPACE/ci-control/.github/ci-scripts/d04-bazmed-exchange.py" >"$stage/syntax.log" 2>&1; then echo D04_SCENARIO_SYNTAX=FAIL; exit 1; fi
+          echo D04_SCENARIO_SYNTAX=PASS
+          echo D04_FIREFOX_PREREQUISITES=PASS
+      - name: Build
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d04-verify"
+          phase() {
+            local label="$1"; shift
+            if "$@" >"$stage/$label.log" 2>&1; then
+              echo "$label=PASS"
+              grep -E '^# (tests|pass|fail|skipped) [0-9]+$' "$stage/$label.log" | tail -4 || true
+            else
+              echo "$label=FAIL"
+              grep -Eo '\b(D04_[A-Z0-9_]{3,80}|BAZMED_T3_[A-Z0-9_]{3,80}|T3_[A-Z0-9_]{3,80}|TS[0-9]{4}|ERR_[A-Z0-9_]{3,80}|AssertionError|TypeError|SyntaxError|ReferenceError)\b' "$stage/$label.log" | sort -u | head -30 || true
+              exit 1
+            fi
+          }
+          phase SITE_DEPENDENCIES npm ci --no-audit --no-fund --include=dev
+          phase SOURCE_TESTS node --import tsx --test tests/care-organization.test.mjs tests/care-scope.test.mjs tests/personal-goal-profile.test.mjs tests/life-os-personal-medical-evidence.test.mjs tests/bazmed-t3-boot.test.mjs tests/bazmed-exchange-light-contrast.test.mjs tests/bazmed-instructions.test.mjs
+          phase LIFE_OS_REGRESSION npm run check:life-os:research
+          phase ENTRY_REGRESSION npm run check:t2:entry
+          phase SITE_TYPES ./node_modules/.bin/tsc --noEmit --pretty false
+          phase ORIGINAL_HOST npm run t3:host:prepare -- "$GITHUB_WORKSPACE/original-t3/packages/t3-core" runtime/t3-platform/0.4.4/prepared-host runtime/t3-platform/0.4.4/platform-inputs.zip "$GITHUB_WORKSPACE/original-assistant/browser-local-inference/domain-assistant"
+          phase ONE_DIST npm run build
+          phase DIST_CHECK npm run release:check-dist -- --manifest "$stage/dist-inventory.json"
+      - name: Full offline inventory and original runtime identity
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          if ! node --input-type=module >"$RUNNER_TEMP/d04-verify/inventory.log" 2>&1 <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {resolve,sep} from 'node:path';
+          import {createHash} from 'node:crypto';
+          const h=b=>createHash('sha256').update(b).digest('hex'),root=resolve('dist');
+          const m=JSON.parse(readFileSync('dist/t3-offline-manifest.json','utf8'));
+          assert.equal(m.schema,'iwxa.t3.domain-offline/1');assert.equal(m.complete_static_tree,true);assert.equal(m.domain_origin,'https://bazmed.ru');
+          assert.ok(Array.isArray(m.files)&&m.files.length>0);
+          const paths=new Set();
+          for(const f of m.files){assert.ok(typeof f.path==='string'&&f.path.startsWith('/')&&!paths.has(f.path));paths.add(f.path);const p=resolve(root,'.'+(f.source||f.path));assert.ok(p.startsWith(root+sep));const b=readFileSync(p);assert.equal(b.length,f.bytes);assert.equal(h(b),f.sha256);}
+          assert.equal(h(readFileSync('dist/_iwxa/runtime/0.3.6/runtime.js')),'6faf7e4f8d2b0d986d3113e11a039ffa934d086735524bc59400e2ae387aac75');
+          assert.equal(m.version,h(Buffer.from(m.files.map(f=>[f.path,f.source||'',f.sha256,f.bytes].join('\0')).join('\n'))));
+          console.log('D04_OFFLINE_RESOURCES='+m.files.length);
+          console.log('D04_OFFLINE_MANIFEST_IDENTITY=PASS');
+          JS
+          then echo D04_OFFLINE_MANIFEST_IDENTITY=FAIL; exit 1; fi
+          grep -E '^D04_OFFLINE_(RESOURCES=[0-9]+|MANIFEST_IDENTITY=PASS)$' "$RUNNER_TEMP/d04-verify/inventory.log"
+      - name: Verify prior Exchange and full recovery in isolated Firefox profiles
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/d04-verify"
+          command -v firefox >/dev/null || { echo D04_FIREFOX_MISSING; exit 1; }
+          command -v geckodriver >/dev/null || { echo D04_GECKODRIVER_MISSING; exit 1; }
+          setsid python3 qualification/bazmed-instruction-local-origin.py --dist dist --proxy-port 18123 >"$stage/server.log" 2>&1 &
+          pid=$!
+          trap 'kill -- "-$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for n in $(seq 1 40); do
+            if curl -fsSk --noproxy "" --proxy http://127.0.0.1:18123 --max-time 3 https://bazmed.ru/ >/dev/null 2>&1; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1 || { echo D04_LOCAL_ORIGIN_UNAVAILABLE; exit 1; }
+          denied="$(curl -sk --noproxy "" --proxy http://127.0.0.1:18123 --max-time 5 https://example.invalid/ -o /dev/null -w '%{http_connect}' || true)"
+          test "$denied" = 403 || { echo D04_ORIGIN_ISOLATION_FAILED; exit 1; }
+          mkdir -p "$stage/prior/d04-verify"
+          rc=0
+          RUNNER_TEMP="$stage/prior" timeout 1200 python3 "$GITHUB_WORKSPACE/ci-control/.github/ci-scripts/d04-bazmed-exchange.py" >"$stage/prior-exchange.log" 2>&1 || rc=$?
+          grep -E '^D04_EXCHANGE_((PERSONAL|CARE_CONSENT|SELECTION|EXPORT|DIRECT_IMPORT|RESTORE|READBACK)=PASS|FAIL=[A-Za-z0-9_]+)$' "$stage/prior-exchange.log" || true
+          test "$rc" = 0 || { echo D04_PRIOR_EXCHANGE_JOURNEY=FAIL; exit 1; }
+          for marker in PERSONAL CARE_CONSENT SELECTION EXPORT DIRECT_IMPORT RESTORE READBACK; do grep -qx "D04_EXCHANGE_$marker=PASS" "$stage/prior-exchange.log"; done
+          echo D04_PRIOR_EXCHANGE_JOURNEY=PASS
+          rc=0
+          D04_LOCAL_ORIGIN_PID="$pid" timeout 2400 python3 qualification/bazmed-t3-recovery-firefox.py >"$stage/recovery.log" 2>&1 || rc=$?
+          grep -E '^D04_(EXCHANGE_(PERSONAL|CARE_CONSENT|SELECTION|EXPORT|DIRECT_IMPORT|RESTORE|READBACK|IMPORTED_PLAN)|RECOVERY_(MEDICAL_SAVE|CARE_SAVE)|T3_(INSTALL|CORRUPTION|COLD_LOSS|REFUSAL|REPAIR|SUBJECT_READBACK|SERVER_STOPPED_SUBJECT_READBACK)|LOCAL_PROXY_STOPPED)=PASS$|^D04_EXCHANGE_FAIL=[A-Za-z0-9_]+$|^D04_T3_STATUS_MS=[0-9]+$' "$stage/recovery.log" || true
+          test "$rc" = 0 || { echo D04_T3_RECOVERY_JOURNEY=FAIL; exit 1; }
+          for marker in EXCHANGE_PERSONAL EXCHANGE_CARE_CONSENT EXCHANGE_SELECTION EXCHANGE_EXPORT EXCHANGE_DIRECT_IMPORT EXCHANGE_RESTORE EXCHANGE_READBACK EXCHANGE_IMPORTED_PLAN RECOVERY_MEDICAL_SAVE RECOVERY_CARE_SAVE T3_INSTALL T3_CORRUPTION T3_COLD_LOSS T3_REFUSAL T3_REPAIR T3_SUBJECT_READBACK LOCAL_PROXY_STOPPED T3_SERVER_STOPPED_SUBJECT_READBACK; do
+            grep -qx "D04_$marker=PASS" "$stage/recovery.log"
+          done
+          echo D04_T3_RECOVERY_JOURNEY=PASS
+          echo DEPLOYMENT=NOT_RUN
+          echo ARCHIVE_PUBLICATION=NOT_RUN
+      - name: Cleanup
+        if: always()
+        shell: bash
+        run: rm -rf -- "$GITHUB_WORKSPACE/private-site" "$GITHUB_WORKSPACE/original-t3" "$GITHUB_WORKSPACE/original-assistant" "$RUNNER_TEMP/d04-verify"
