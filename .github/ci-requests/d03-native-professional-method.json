@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "209a012662fb9a29ac72af17d4663158c8252d3c",
+  "profile": "internal-diag32-group-targeted-localization",
+  "revisions": {
+    "subject": "94a6c6f535b8b51d28f380f7441b06f652e6832e",
+    "research": "bd2311197e85d6ab598dab173521eb8e36c357cb"
+  },
+  "reason": "Localize C12 and original group failures with bounded test statuses only."
+}
