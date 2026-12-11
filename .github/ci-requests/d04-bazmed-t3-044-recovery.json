@@ -1,0 +1,12 @@
+{
+  "workflow": "d04-bazmed-t3-044-recovery",
+  "prepared": "2a21b02011345405b9f7179ee13423eb5440f9de",
+  "site": "fa650fdd80a60904a4bd02fbd0470ea8b878215d",
+  "siteTree": "deb09d13785c3fc8644dec42f149af3d814441b8",
+  "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+  "assistant": "c638c055dd45f0ac48020a21eeda657381e88853",
+  "profile": "d04-firefox-t3-044-exchange-recovery",
+  "platformArtifact": 16537559858,
+  "platformArchive": "9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb",
+  "reason": "Follow-up witness-only check after CARE_NATIVE_ROUTE timeout: separate creation navigation from existing-area open and require exact scoped native readiness. Preserve earlier integrated PASS and strict care identity checks. No runtime, dependency, permissions, diagnostic data or deployment changes."
+}
