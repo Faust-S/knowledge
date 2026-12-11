@@ -25,11 +25,11 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Validate deliberate immutable request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-continuity --profile domain-0.4.2-production-continuity --revision site=6a7a69ea15c1a3cadd1aedeca441134ac9630343 --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-continuity --profile domain-0.4.2-production-continuity --revision site=85e42db001497671cf014e7426a94c5ccade4ac9 --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: 6a7a69ea15c1a3cadd1aedeca441134ac9630343
+          ref: 85e42db001497671cf014e7426a94c5ccade4ac9
           path: site
           fetch-depth: 256
           persist-credentials: false
@@ -62,14 +62,16 @@ jobs:
           printf '%s  %s\n' '3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a' "$RUNNER_TEMP/d05-042-platform-owner.zip" | sha256sum --check --status
           unzip -q "$RUNNER_TEMP/d05-042-platform-owner.zip" -d "$RUNNER_TEMP/d05-041-public"
           rm -f "$RUNNER_TEMP/d05-042-platform-owner.zip"
+          node -e 'const a=require(process.argv[1]);if(a.version!=="0.4.4"||a.sourceCommit!=="100dcb40bfb95fbdd495a6b91c92dbc379e6e035"||a.qualificationRun!==48812869587||a.archiveSha256!=="9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb"||a.manifestSha256!=="59960c6aed47a6aebbb55c9958c7282b70a7e13213a86c1ee715ea9ae37097c6"||a.privateDomainIncluded!==false||a.modelWeightsIncluded!==false||a.originalKernelReleaseAccepted!==true)process.exit(1)' "$RUNNER_TEMP/d05-041-public/candidate-receipt.json"
+          echo D05_T3_044_ORIGINAL_RECEIPT=PASS
           echo D05_T3_044_OUTER_ARCHIVE=PASS
       - name: Verify immutable sources and explicitly import the original platform
         working-directory: site
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = '6a7a69ea15c1a3cadd1aedeca441134ac9630343'
-          test "$(git rev-parse 'HEAD^{tree}')" = 'd1305016268a1bccd966a3a5bec5e00b7301e5b9'
+          test "$(git rev-parse HEAD)" = '85e42db001497671cf014e7426a94c5ccade4ac9'
+          test "$(git rev-parse 'HEAD^{tree}')" = '28457bfefa964a8e85618d353592cccc783f0102'
           test "$(git diff --name-only '8b79b9c60302fb43d00920e08c8c8e4cc3db29e4' HEAD)" = "$(printf '%s\n' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'runtime/t3-platform/0.4.4/domain-assistant.json' 'runtime/t3-platform/0.4.4/domain-skills.json' 'runtime/t3-platform/0.4.4/release.json' 'runtime/t3-platform/active.json' 'scripts/check-first-order-publication.mjs' 'scripts/prepare-cehovod-t3-host.mjs' 'scripts/t3-platform-inputs.mjs' 'scripts/t3-platform-release-pin.test.mjs')"
           echo D05_T3_044_PIN_AND_WITNESS_ONLY_DELTA=PASS
           test "$(git hash-object package-lock.json)" = 'd3bb887280724c8bd9566e6cb4690e24b9b829c2'
