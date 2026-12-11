@@ -1,4 +1,4 @@
-name: D09 HOP T3 0.4.3 canvas and product recovery witness
+name: D09 HOP T3 0.4.3 responsive editor and recovery qualification
 on:
   push:
     branches: ['ci/once/d09-hop-t3-043-recovery/**']
@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
-      SITE_PIN: 3da07488ba0de555519de637c37e202d60c56cd6
+      SITE_PIN: bcebab0d4f400790d8e70f4709191b387d59687e
       T3_PIN: 88642c3750ed1dd5f1977635d4378bb7c7a84d98
       ASSISTANT_PIN: 299c3424140826f233fad65b9a06c0e6f1bc60bb
       D09_ORIGIN: https://hop.iwxa.ru:9443
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/hop.iwxa.ru
-          ref: 3da07488ba0de555519de637c37e202d60c56cd6
+          ref: bcebab0d4f400790d8e70f4709191b387d59687e
           token: ${{ secrets.DOMEN }}
           path: private-site
           fetch-depth: 2
@@ -74,7 +74,7 @@ jobs:
           set -euo pipefail
           umask 077
           test "$(git -C private-site rev-parse HEAD)" = "$SITE_PIN"
-          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 2d9026e86c3df7fce0c9e9778cf433c1152bca1a
+          test "$(git -C private-site rev-parse 'HEAD^{tree}')" = 155f13e354d287a61f3ebc60ac2ec4b798f8d314
           test "$(git -C private-site rev-parse HEAD:public/assets/hop-assistant-skills.json)" = ad4927ca6a70e7c227a5b09d1ee645313d46d366
           test "$(git -C original-platform rev-parse 'HEAD^{tree}')" = 050a569ea13298964839c464af47e47c75604abc
           test "$(git -C original-platform rev-parse HEAD)" = "$T3_PIN"
@@ -137,9 +137,8 @@ jobs:
           wrap HOP_TYPECHECK npm run typecheck
           wrap HOP_PIN_TESTS node --test tests/d09-host-source-identity.test.mjs tests/d09-offline-inventory.test.mjs tests/d09-hosting-dist.test.mjs
           node --check tests/d09-original-t2-project-save.browser.mjs
-          test "$(git diff --name-only 'e06a015ca2491d24db984b172c23e0afd708cd60' HEAD)" = 'tests/d09-original-t2-project-save.browser.mjs'
-          echo 'D09_REUSE_MODULE_REGRESSION run=48784390411 passed=2262 failed=0 skipped=2'
-          echo 'D09_REUSE_NATIVE_AND_T3_BROWSER run=48788378479 native=394/394 T3_BROWSER=PASS test-only-delta'
+          test "$(git diff --name-only '3da07488ba0de555519de637c37e202d60c56cd6' HEAD)" = "$(printf '%s\n' 'docs/D09_HOP_042_DEVELOPMENT_RU.md' 'src/components/workspace/GuidedEditor.tsx' 'src/components/workspace/WorkspacePage.tsx' 'src/components/workspace/__tests__/GuidedEditor.artwork.test.tsx' 'tests/d09-original-t2-project-save.browser.mjs')"
+          echo D09_LAYOUT_DELTA=PASS
           wrap HOP_T3_INPUTS npm run t3:prepare
           unset D09_T3_CORE_SOURCE D09_T3_ASSISTANT_SOURCE D09_T3_PLATFORM_ARCHIVE
           wrap HOP_BUILD npm run build
@@ -187,6 +186,33 @@ jobs:
           console.log('D09_T3_043_INVENTORY='+JSON.stringify({files:files.length,entries:report.manifestEntries,pages:report.pages,bytes:report.totalBytes,version:report.manifestVersion}));
           console.log('D09_T3_043_KERNEL_SKILLS_CORNER_CONTROLS=PASS');
           JS
+      - name: Requalify product after responsive layout correction
+        working-directory: private-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          failed=0
+          if npm test -- --reporter=json --outputFile="$RUNNER_TEMP/hop-test-result.json" >"$RUNNER_TEMP/hop-tests.log" 2>&1; then echo D09_REGRESSION=PASS; else echo D09_REGRESSION=FAIL; failed=1; fi
+          python3 - "$RUNNER_TEMP/hop-test-result.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          if p.exists():
+              r=json.loads(p.read_text())
+              print("D09_REGRESSION_COUNTS="+json.dumps({k:r.get(k) for k in ("numTotalTests","numPassedTests","numFailedTests","numPendingTests","numTotalTestSuites","numPassedTestSuites")}))
+          PY
+          if npm run test:d09 >"$RUNNER_TEMP/hop-native.log" 2>&1; then echo D09_NATIVE_CONTRACT=PASS; else echo D09_NATIVE_CONTRACT=FAIL; failed=1; fi
+          python3 - "$RUNNER_TEMP/hop-native.log" <<'PY'
+          import re,sys
+          from pathlib import Path
+          s=re.sub(r"\x1b\[[0-9;]*m","",Path(sys.argv[1]).read_text(encoding="utf-8",errors="replace"))
+          for k,v in re.findall(r"(?m)^(?:ℹ |# )(tests|pass|fail|skipped|cancelled|todo) (\d+)\s*$",s):
+              print("D09_NATIVE_COUNT_"+k.upper()+"="+v)
+          for p,n in sorted(set(re.findall(r"test at (?:file://[^ \n]*?/)?(tests/[a-zA-Z0-9._/-]+\.mjs):(\d+)",s))):
+              print("D09_NATIVE_FAILURE_FILE="+p+":"+n)
+          PY
+          test "$failed" = 0
       - name: Exercise real HOP editor, offline mode, saved project recovery and Exchange
         if: always() && steps.inventory.outcome == 'success'
         working-directory: private-site
@@ -210,6 +236,7 @@ jobs:
             grep -oE '^D09_PROJECT_[A-Z0-9_]+=FAIL|D09_T3_[A-Z0-9_]{4,80}' "$log" | sort -u | tail -30 || true
             sleep 2
           }
+          witness D09_T3_BROWSER tests/d09-t3-user.browser.mjs
           witness D09_PROJECT_RECOVERY_EXCHANGE tests/d09-original-t2-project-save.browser.mjs
           test "$failed" = 0
       - name: Remove all private inputs and outputs
