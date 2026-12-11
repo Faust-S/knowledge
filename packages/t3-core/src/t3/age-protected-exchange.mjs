@@ -2,6 +2,8 @@
 // Never create a second Exchange, cryptography, key custody, signer, or IAM.
 // A Publisher product licence does NOT authorize access to workspace data.
 import {createSubjectKernelBinding} from "./subject-access-binding.mjs";
+import {HYBRID_D7_PROFILE,snapshotNativeBinding,snapshotSealPlan,approvalDigest,
+  requireApproval,sameBinding,requireHybridCarrier} from "./d7-protection-binding.mjs";
 const ID=/^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,159}$/;
 const HEX=/^[a-f0-9]{64}$/;
 const TAG=new TextEncoder().encode("age-encryption.org/v1\n");
@@ -43,13 +45,16 @@ function sameList(a,b){return Array.isArray(b)&&b.length===a.length&&
  * Exchange with separate human action. These adapter tests do not qualify
  * a real native age implementation. */
 export function createTrustedAgeExchange({kernel,accessForRead,ageOwner,
-  confirmRecipients,isHostActive}={}){
+  confirmRecipients,isHostActive,protectionProfile=null,confirmImport}={}){
+  // Only the trusted Host opts into this candidate. Never derive it from UI or ciphertext.
+  ensure(protectionProfile===null||protectionProfile===HYBRID_D7_PROFILE,"T3_D7_PROTECTION_PROFILE_UNSUPPORTED");
+  const hybrid=protectionProfile===HYBRID_D7_PROFILE;
   // Historical native age accepts 32 MiB, while original plaintext T2
   // Exchange continues to accept 200 MiB. A newer trusted installed owner
   // may explicitly advertise its independently qualified actual capacity.
   const maxArchiveBytes=ageOwner?.maxArchiveBytes??DEFAULT_NATIVE_AGE_MAX;
   ensure(Number.isSafeInteger(maxArchiveBytes)&&maxArchiveBytes>=4&&
-    maxArchiveBytes<=MAX,"T3_D7_NATIVE_AGE_LIMIT_INVALID");
+    maxArchiveBytes<=(hybrid?DEFAULT_NATIVE_AGE_MAX:MAX),"T3_D7_NATIVE_AGE_LIMIT_INVALID");
   const maxCiphertextBytes=maxArchiveBytes+AGE_ENVELOPE_ALLOWANCE;
   const signedReader=kernel&&typeof kernel.hasOperation==="function"&&
     typeof accessForRead==="function";
@@ -75,10 +80,14 @@ export function createTrustedAgeExchange({kernel,accessForRead,ageOwner,
     typeof ageOwner?.cancelInOriginalKernel==="function";
   const nativeKernelReadback=Boolean(nativeKernelPreview&&
     typeof ageOwner?.readbackInOriginalKernel==="function");
-  const rawOpen=typeof ageOwner?.open==="function";
+  if(hybrid)ensure(ageOwner?.protectionProfile===HYBRID_D7_PROFILE&&
+    nativeKernelPreview&&nativeKernelReadback&&typeof confirmImport==="function",
+    "T3_D7_HYBRID_OWNER_NOT_READY");
+  const rawOpen=!hybrid&&typeof ageOwner?.open==="function";
   const canSeal=Boolean(signedWorkspaceRead&&
     typeof ageOwner?.prepareSeal==="function"&&
-    typeof ageOwner?.seal==="function"&&typeof confirmRecipients==="function");
+    typeof ageOwner?.seal==="function"&&typeof confirmRecipients==="function"&&
+    (!hybrid||typeof ageOwner.revalidateSeal==="function"));
   // Existing canOpen means the ENCRYPTED Exchange import route is usable,
   // including original native Kernel preview on a clean first install.
   // Plaintext open() is a narrower optional ability; never advertise it
@@ -96,7 +105,9 @@ export function createTrustedAgeExchange({kernel,accessForRead,ageOwner,
   // as signed Control HTTP. These bounded claims die with the Host; they are
   // NOT a new Kernel journal or a substitute for recipient cold readback.
   const nativePreviewClaims=new Map(),nativeInFlight=new Set(),nativeDispatched=new Set();
-  const previewKey=(r,token)=>JSON.stringify([r.recipientId,r.bindingEpoch,token]);
+  // In the hybrid route a token cannot become dispatchable again after a binding change.
+  // The original Kernel remains the durable replay and receipt owner.
+  const previewKey=(r,token)=>JSON.stringify(hybrid?[HYBRID_D7_PROFILE,token]:[r.recipientId,r.bindingEpoch,token]);
   const claimFor=key=>{
     const claim=nativePreviewClaims.get(key);
     if(claim&&claim.expiresAt<=Date.now()){
@@ -110,7 +121,7 @@ export function createTrustedAgeExchange({kernel,accessForRead,ageOwner,
     live();
     ensure(r&&id(r.recipientId)&&id(r.bindingEpoch),
       "T3_D7_ORIGINAL_NATIVE_RECIPIENT_REQUIRED");
-    return {recipientId:r.recipientId,bindingEpoch:r.bindingEpoch};
+    return hybrid?snapshotNativeBinding(r):{recipientId:r.recipientId,bindingEpoch:r.bindingEpoch};
   }
   async function selectedWorkspace(workspace_id){
     live();
@@ -184,6 +195,44 @@ export function createTrustedAgeExchange({kernel,accessForRead,ageOwner,
     ensure(zipHeader(original),"T3_D7_ORIGINAL_IWXA_REQUIRED");
     const access=await selectedWorkspace(workspace_id);
     const archiveSha256=await sha256(original);
+    if(hybrid){
+      try{
+        const expected={workspaceId:workspace_id,archiveSha256,archiveSize:original.length};
+        const plan=snapshotSealPlan(await ageOwner.prepareSeal({...expected,profile:HYBRID_D7_PROFILE}),expected);
+        await access.unchanged();
+        const digest=await approvalDigest({operation:"SEAL",plan});
+        const consent=await confirmRecipients({...expected,recipientIds:[...plan.recipientIds],
+          protectionPlan:plan,approvalDigest:digest});
+        await access.unchanged();
+        requireApproval(consent,digest);
+        // Revalidate without making a new plan or effect. The original native
+        // owner MUST also do its own JIT authority/plan check inside seal.
+        const revalidate=async()=>{
+          const fresh=snapshotSealPlan(await ageOwner.revalidateSeal({plan,approvalDigest:digest}),expected);
+          ensure(await approvalDigest({operation:"SEAL",plan:fresh})===digest,"T3_D7_PROTECTION_PLAN_CHANGED");
+          await access.unchanged();
+          ensure(plan.expiresAt>Date.now(),"T3_D7_PROTECTION_PLAN_EXPIRED");
+        };
+        await access.read();
+        await revalidate();
+        const result=await ageOwner.seal({archiveBytes:original,...expected,recipientIds:[...plan.recipientIds],
+          protectionPlan:plan,approvalDigest:digest});
+        await access.unchanged();
+        ensure(result?.format==="age-encryption.org/v1"&&result.profile===HYBRID_D7_PROFILE&&
+          result.planRef===plan.planRef&&result.approvalDigest===digest&&
+          result.archiveSha256===archiveSha256&&sameList(plan.recipientIds,result.recipientIds),
+          "T3_D7_AGE_OWNER_RECEIPT_MISMATCH");
+        const ciphertext=take(result.ciphertext,maxCiphertextBytes,"T3_D7_AGE_CIPHERTEXT_INVALID");
+        requireHybridCarrier(ciphertext,plan.recipientIds.length);
+        const ciphertextSha256=await sha256(ciphertext);
+        ensure(result.ciphertextSha256===ciphertextSha256,"T3_D7_AGE_OWNER_RECEIPT_MISMATCH");
+        await access.read();
+        await revalidate();
+        return Object.freeze({status:"AGE_PROTECTED_DOWNLOAD_READY",format:"age-encryption.org/v1",
+          profile:HYBRID_D7_PROFILE,archiveSha256,ciphertextSha256,planRef:plan.planRef,approvalDigest:digest,
+          recipientIds:plan.recipientIds,ciphertext,savedToDevice:false,recipientImported:false});
+      }finally{original.fill(0);}
+    }
     const plan=await ageOwner.prepareSeal({workspaceId:workspace_id,
       archiveSha256,archiveSize:original.length});
     await access.unchanged();
@@ -222,12 +271,18 @@ export function createTrustedAgeExchange({kernel,accessForRead,ageOwner,
     ensure(nativeKernelPreview,"T3_D7_NATIVE_KERNEL_PREVIEW_UNAVAILABLE");
     const encrypted=take(ciphertext,maxCiphertextBytes,"T3_D7_AGE_CIPHERTEXT_INVALID");
     ensure(ageHeader(encrypted),"T3_D7_AGE_CIPHERTEXT_INVALID");
+    if(hybrid)requireHybridCarrier(encrypted);
+    const ciphertextSha256=hybrid?await sha256(encrypted):null;
     const recipient=await currentNativeRecipient();
     const result=await ageOwner.previewInOriginalKernel({
       ciphertext:encrypted,recipientId:recipient.recipientId,
+      ...(hybrid?{profile:HYBRID_D7_PROFILE,protectionBinding:recipient,ciphertextSha256}:{}),
     });
     ensure(JSON.stringify(await currentNativeRecipient())===JSON.stringify(recipient),
       "T3_D7_ORIGINAL_NATIVE_RECIPIENT_CHANGED");
+    if(hybrid)ensure(result?.profile===HYBRID_D7_PROFILE&&result.verified===true&&
+      sameBinding(result.protectionBinding,recipient)&&result.ciphertextSha256===ciphertextSha256,
+      "T3_D7_HYBRID_PREVIEW_BINDING_INVALID");
     const h=result?.handle;
     ensure(result?.status==="KERNEL_PREVIEW_READY"&&
       result.recipientId===recipient.recipientId&&
@@ -248,6 +303,7 @@ export function createTrustedAgeExchange({kernel,accessForRead,ageOwner,
       packageDigest:h.package_digest,semanticDigest:h.semantic_digest,
       allowedModes:Object.freeze([...h.allowed_modes]),
       expiresAt:Date.parse(h.expires_at),
+      ...(hybrid?{protectionBinding:recipient,ciphertextSha256}:{}),
     }));
     const handle=Object.freeze(Object.fromEntries([
       "preview_token","package_digest","semantic_digest",
@@ -255,7 +311,7 @@ export function createTrustedAgeExchange({kernel,accessForRead,ageOwner,
     ].map(key=>[key,h[key]])));
     return Object.freeze({status:"KERNEL_PREVIEW_READY",
       recipientId:recipient.recipientId,archiveSha256:result.archiveSha256,
-      handle});
+      ...(hybrid?{profile:HYBRID_D7_PROFILE,ciphertextSha256}:{}),handle});
   }
   // Native age preview tokens belong to the ORIGINAL installed Kernel.
   // Commit/cancel MUST use that same owner, not an unrelated UI Kernel.
@@ -280,22 +336,41 @@ export function createTrustedAgeExchange({kernel,accessForRead,ageOwner,
     const key=previewKey(recipient,preview_token);
     const claim=claimFor(key);
     ensure(claim&&claim.packageDigest===package_digest&&
-      claim.allowedModes.includes(submittedMode),"T3_D7_NATIVE_PREVIEW_BINDING_INVALID");
+      claim.allowedModes.includes(submittedMode)&&(!hybrid||sameBinding(claim.protectionBinding,recipient)),
+      "T3_D7_NATIVE_PREVIEW_BINDING_INVALID");
     ensure(!nativeInFlight.has(key)&&!nativeDispatched.has(key),
       "T3_D7_NATIVE_OUTCOME_UNKNOWN");
     nativeInFlight.add(key);
     try{
       ensure(JSON.stringify(await currentNativeRecipient())===JSON.stringify(recipient),
         "T3_D7_NATIVE_OUTCOME_UNKNOWN");
+      let approval;
+      if(hybrid){
+        const intent={operation:"COMMIT",preview_token,package_digest,
+          semantic_digest:claim.semanticDigest,plan:submittedPlan,protectionBinding:recipient,
+          ciphertextSha256:claim.ciphertextSha256};
+        approval=await approvalDigest(intent);
+        requireApproval(await confirmImport({...structuredClone(intent),approvalDigest:approval}),approval);
+        ensure(JSON.stringify(await currentNativeRecipient())===JSON.stringify(recipient)&&claimFor(key)===claim,
+          "T3_D7_NATIVE_PREVIEW_BINDING_INVALID");
+      }
       // A failed ACK cannot authorize the same original Kernel write again.
       nativePreviewClaims.delete(key);
       nativeDispatched.add(key);
       let receipt;
       try{
-        receipt=await ageOwner.commitInOriginalKernel({
+        const reply=await ageOwner.commitInOriginalKernel({
           preview_token,package_digest,plan:submittedPlan,
           recipientId:recipient.recipientId,
+          ...(hybrid?{profile:HYBRID_D7_PROFILE,protectionBinding:recipient,
+            ciphertextSha256:claim.ciphertextSha256,approvalDigest:approval}:{}),
         });
+        if(hybrid){
+          ensure(reply?.profile===HYBRID_D7_PROFILE&&sameBinding(reply.protectionBinding,recipient)&&
+            reply.ciphertextSha256===claim.ciphertextSha256&&reply.approvalDigest===approval,
+            "T3_D7_NATIVE_OUTCOME_UNKNOWN");
+          receipt=reply.receipt;
+        }else receipt=reply;
       }catch{deny("T3_D7_NATIVE_OUTCOME_UNKNOWN");}
       try{
         ensure(JSON.stringify(await currentNativeRecipient())===JSON.stringify(recipient)&&
@@ -316,20 +391,38 @@ export function createTrustedAgeExchange({kernel,accessForRead,ageOwner,
     ensure(id(preview_token),"T3_D7_NATIVE_KERNEL_CANCEL_REQUEST_INVALID");
     const recipient=await currentNativeRecipient();
     const key=previewKey(recipient,preview_token);
-    ensure(claimFor(key),"T3_D7_NATIVE_PREVIEW_BINDING_INVALID");
+    const claim=claimFor(key);
+    ensure(claim&&(!hybrid||sameBinding(claim.protectionBinding,recipient)),"T3_D7_NATIVE_PREVIEW_BINDING_INVALID");
     ensure(!nativeInFlight.has(key)&&!nativeDispatched.has(key),
       "T3_D7_NATIVE_OUTCOME_UNKNOWN");
     nativeInFlight.add(key);
     try{
       ensure(JSON.stringify(await currentNativeRecipient())===JSON.stringify(recipient),
         "T3_D7_NATIVE_OUTCOME_UNKNOWN");
+      let approval;
+      if(hybrid){
+        const intent={operation:"CANCEL",preview_token,package_digest:claim.packageDigest,
+          semantic_digest:claim.semanticDigest,protectionBinding:recipient,ciphertextSha256:claim.ciphertextSha256};
+        approval=await approvalDigest(intent);
+        requireApproval(await confirmImport({...structuredClone(intent),approvalDigest:approval}),approval);
+        ensure(JSON.stringify(await currentNativeRecipient())===JSON.stringify(recipient)&&claimFor(key)===claim,
+          "T3_D7_NATIVE_PREVIEW_BINDING_INVALID");
+      }
       nativePreviewClaims.delete(key);
       nativeDispatched.add(key);
       let cancelled;
       try{
-        cancelled=await ageOwner.cancelInOriginalKernel({
+        const reply=await ageOwner.cancelInOriginalKernel({
           preview_token,recipientId:recipient.recipientId,
+          ...(hybrid?{profile:HYBRID_D7_PROFILE,protectionBinding:recipient,
+            ciphertextSha256:claim.ciphertextSha256,approvalDigest:approval}:{}),
         });
+        if(hybrid){
+          ensure(reply?.profile===HYBRID_D7_PROFILE&&sameBinding(reply.protectionBinding,recipient)&&
+            reply.ciphertextSha256===claim.ciphertextSha256&&reply.approvalDigest===approval,
+            "T3_D7_NATIVE_OUTCOME_UNKNOWN");
+          cancelled=reply.cancelled;
+        }else cancelled=reply;
       }catch{deny("T3_D7_NATIVE_OUTCOME_UNKNOWN");}
       try{
         ensure(JSON.stringify(await currentNativeRecipient())===JSON.stringify(recipient),
@@ -346,18 +439,20 @@ export function createTrustedAgeExchange({kernel,accessForRead,ageOwner,
   // and independently read its own Store. The public port never fabricates
   // a receipt when that native evidence is absent.
   async function readbackInOriginalKernel({preview_token,package_digest,
-    semantic_digest,mode}={}){
+    semantic_digest,mode,ciphertextSha256}={}){
     live();
     ensure(nativeKernelReadback,"T3_D7_NATIVE_KERNEL_READBACK_UNAVAILABLE");
     ensure(id(preview_token)&&id(package_digest)&&id(semantic_digest)&&
       ["full","selective","merge","new-workspace","cancel"].includes(mode),
       "T3_D7_NATIVE_READBACK_REQUEST_INVALID");
+    if(hybrid)ensure(HEX.test(ciphertextSha256??""),"T3_D7_NATIVE_READBACK_REQUEST_INVALID");
     const recipient=await currentNativeRecipient();
     let observed;
     try {
       observed=await ageOwner.readbackInOriginalKernel({
         recipientId:recipient.recipientId,
         preview_token,package_digest,semantic_digest,mode,
+        ...(hybrid?{profile:HYBRID_D7_PROFILE,protectionBinding:recipient,ciphertextSha256}:{}),
       });
     } catch (error) {
       // This is read-only recovery after a possibly committed native import.
@@ -374,6 +469,8 @@ export function createTrustedAgeExchange({kernel,accessForRead,ageOwner,
     if(observed===null||observed===undefined||
        observed.status==="OUTCOME_UNKNOWN")
       return Object.freeze({status:"OUTCOME_UNKNOWN"});
+    if(hybrid)ensure(observed.profile===HYBRID_D7_PROFILE&&sameBinding(observed.protectionBinding,recipient)&&
+      observed.ciphertextSha256===ciphertextSha256,"T3_D7_NATIVE_KERNEL_READBACK_INVALID");
     const receipt=observed.receipt;
     ensure(observed.status==="OWNER_READBACK_CONFIRMED"&&
       observed.readbackVerified===true&&
@@ -397,7 +494,7 @@ export function createTrustedAgeExchange({kernel,accessForRead,ageOwner,
       .map(key=>[key,receipt[key]]));
     return Object.freeze({status:"OWNER_READBACK_CONFIRMED",
       recipientId:recipient.recipientId,
-      receipt:Object.freeze(safe)});
+      ...(hybrid?{profile:HYBRID_D7_PROFILE,ciphertextSha256}:{}),receipt:Object.freeze(safe)});
   }
   async function open({ciphertext}={}){
     ensure(rawOpen,"T3_D7_NATIVE_PLAINTEXT_PRIVATE");
@@ -482,5 +579,5 @@ export function createTrustedAgeExchange({kernel,accessForRead,ageOwner,
     canSeal,canOpen,canPlaintextOpen,
     canNativeKernelPreview:Boolean(nativeKernelPreview),
     canNativeKernelReadback:nativeKernelReadback,
-    maxArchiveBytes,maxCiphertextBytes});
+    maxArchiveBytes,maxCiphertextBytes,...(hybrid?{protectionProfile:HYBRID_D7_PROFILE}:{})});
 }
