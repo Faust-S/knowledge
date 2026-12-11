@@ -54,7 +54,7 @@ jobs:
           path: private-site
           persist-credentials: false
           show-progress: false
-          fetch-depth: 3
+          fetch-depth: 4
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/knowledge
@@ -127,6 +127,7 @@ jobs:
           fi
           echo D03_SOURCE_REGRESSION=PASS
           # Retain the old assertion reproduction against the exact 0.4.4 input.
+          test "$(git rev-parse '52bf8a675fb233ce6ff691b17360590ccb9ea37d:scripts/artbazy-original-assistant.test.mjs')" = '3adeb879fccce767e837c8a9ba4de8a52c5f566a'
           git show '52bf8a675fb233ce6ff691b17360590ccb9ea37d:scripts/artbazy-original-assistant.test.mjs' > scripts/.old-assistant-regression.test.mjs
           trap 'rm -f scripts/.old-assistant-regression.test.mjs' EXIT
           if node --test --test-reporter=tap --test-name-pattern='public model transport permits only' scripts/.old-assistant-regression.test.mjs >"$stage/old-fixture.log" 2>&1; then
