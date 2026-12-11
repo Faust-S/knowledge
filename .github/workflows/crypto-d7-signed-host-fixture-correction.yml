@@ -1,0 +1,65 @@
+name: D7 signed Host corrected fixture qualification
+on:
+  push:
+    branches:
+      - 'ci/once/crypto-d7-signed-host-fixture-correction/*'
+    paths:
+      - '.github/ci-requests/crypto-d7-signed-host-fixture-correction.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-d7-signed-host-fixture-correction
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact one-shot request
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          path='.github/ci-requests/crypto-d7-signed-host-fixture-correction.json'
+          actual=json.load(open(path))
+          expected=json.loads('{"workflow_id":"crypto-d7-signed-host-fixture-correction","source_sha":"4af98e41f71b26a5fde9ffff65d871dbeb32ae0f","source_tree":"540ea0a56641f0265e846c8227cb373361cd47bc","purpose":"focused new tests after digest identifier correction; reuse unchanged regression source evidence from run 48890789876; local DNS unavailable"}')
+          expected['prepared_sha']=os.environ['BEFORE']
+          assert actual==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-d7-signed-host-fixture-correction/'+actual['prepared_sha']
+          assert subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).split()[1:]==[actual['prepared_sha']]
+          assert subprocess.check_output(['git','diff','--name-status',actual['prepared_sha'],'HEAD'],text=True).strip()=='A\t'+path
+          print('EXACT_ONE_SHOT_REQUEST=PASS')
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Faust-S/knowledge
+          ref: '4af98e41f71b26a5fde9ffff65d871dbeb32ae0f'
+          path: d7-candidate
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: packages/t3-core
+      - name: Verify only corrected fixture changed
+        working-directory: d7-candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '4af98e41f71b26a5fde9ffff65d871dbeb32ae0f'
+          test "$(git rev-parse 'HEAD^{tree}')" = '540ea0a56641f0265e846c8227cb373361cd47bc'
+          test "$(git rev-parse HEAD^)" = '13e9437a46916753caef725581f54ca956cf7269'
+          test "$(git diff --name-only HEAD^ HEAD)" = 'packages/t3-core/tests/t3-d7-signed-native-host.test.mjs'
+          test "$(git hash-object packages/t3-core/tests/t3-d7-signed-native-host.test.mjs)" = '176dcb4a7e3d99911a5d4e58ad95b5eef5064a00'
+          test "$(git hash-object packages/t3-core/src/t3/d7-signed-native-host.mjs)" = 'a919698ce1cb7c6046688c936e0f2c2f2bb90a33'
+          test "$(git hash-object packages/t3-core/src/t3/subject-access-binding.mjs)" = 'fdfd0ff1c8d3c5225bf51d795771bc93de5bf71a'
+          echo EXACT_FIXTURE_CORRECTION=PASS
+      - name: Focused corrected signed Host tests
+        working-directory: d7-candidate/packages/t3-core
+        run: |
+          node --version
+          node --check tests/t3-d7-signed-native-host.test.mjs
+          node --test tests/t3-d7-signed-native-host.test.mjs
