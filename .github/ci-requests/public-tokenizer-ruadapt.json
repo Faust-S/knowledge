@@ -1,0 +1,8 @@
+{
+  "workflow": "public-tokenizer-ruadapt",
+  "prepared_sha": "7c18d9e6d1a54dd8bbf09371bdd9cb2c106d1c2e",
+  "profile": "public-cpu-ruadapt-v1",
+  "reason": "METADATA_ONLY_PUBLISHER_LICENSE_REVISION",
+  "source_blob": "fe3a009b63e5fe183c20c5094a35ca9090b2e8bd",
+  "base_blob": "a46bc2c5df8e7b5f7a380e735b4077d59ea670ea"
+}
