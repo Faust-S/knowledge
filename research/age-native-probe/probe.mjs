@@ -1,6 +1,6 @@
 import {inspectNativeHeader,selftest} from './age-header-gate.mjs';
 import {spawnSync} from 'node:child_process';
-import {mkdtempSync,rmSync} from 'node:fs';
+import {mkdtempSync,rmSync,writeFileSync,openSync,closeSync,unlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {randomBytes} from 'node:crypto';
@@ -11,10 +11,17 @@ const root=mkdtempSync(join(tmpdir(),'public-age-synthetic-'));
 let n=0;
 const check=(cond,name)=>{if(!cond)throw Error(name);n++;};
 const execute=(exe,args,input,policy='YES')=>{
- const result=spawnSync(exe,args,{input,encoding:null,timeout:60000,maxBuffer:36*1024*1024,
-  env:{PATH:'/usr/bin:/bin',HOME:root,LANG:'C',AGE_PQC_REQUIRED:policy}});
- if(result.error||result.signal||typeof result.status!=='number')throw Error('subprocess did not finish');
- return {ok:result.status===0,bytes:result.stdout};
+ // Synthetic fixture only: file-backed stdin avoids spawnSync's pipe EPIPE
+ // when age rejects a key before consuming the payload. Not a production temp-file design.
+ const inputPath=join(root,'stdin.fixture');
+ let fd=null;
+ try{
+  if(input!==undefined){writeFileSync(inputPath,input,{mode:0o600,flag:'wx'});fd=openSync(inputPath,'r');}
+  const result=spawnSync(exe,args,{stdio:[fd===null?'ignore':fd,'pipe','pipe'],encoding:null,timeout:60000,maxBuffer:36*1024*1024,
+   env:{PATH:'/usr/bin:/bin',HOME:root,LANG:'C',AGE_PQC_REQUIRED:policy}});
+  if(result.error||result.signal||typeof result.status!=='number')throw Error('subprocess transport failure: '+(result.error?.code||result.signal||'NO_EXIT_STATUS'));
+  return {ok:result.status===0,bytes:result.stdout};
+ }finally{if(fd!==null)closeSync(fd);if(input!==undefined)unlinkSync(inputPath);}
 };
 const success=(exe,args,input,policy)=>{const r=execute(exe,args,input,policy);if(!r.ok)throw Error('unexpected command failure');return r.bytes;};
 const deny=(exe,args,input,policy,label)=>{const r=execute(exe,args,input,policy);check(!r.ok,label);r.bytes?.fill(0);};
@@ -45,6 +52,7 @@ try{
   deny(agePath,['-d','-i',selected[0].path],corrupted,'YES','tamper final tag');
   deny(agePath,['-d','-i',selected[0].path],cipher.subarray(0,cipher.length-1),'YES','truncation');
   measurements.push({recipients:count,plaintextBytes:size,headerBytes:h.headerBytes,ciphertextBytes:cipher.length,overheadBytes:cipher.length-size});
+  console.log(JSON.stringify({case:'PASS',...measurements.at(-1),completedChecks:n}));
  }
  const legacyPlain=Buffer.from('public synthetic legacy control');
  const old=encrypt([legacy],legacyPlain,'ALLOW_INSECURE');
