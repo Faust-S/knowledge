@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "d0d94da30be88e60d43f4e5121315fb8693cf59e",
+  "profile": "internal-diag32-portfolio-targeted-failure-localization",
+  "revisions": {
+    "subject": "c7f308564e461491c584f7c81a8a76115a9fbfc8",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  },
+  "reason": "Localize C8 assertion failures with fixed test-id diagnostics and compare native inherited-program fixtures. Prior full regression already ran; this is not release qualification."
+}
