@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: c4b1151178870b22dbf7335064cda3e9c09ac810
-      SUBJECT_TREE: a5b7fb62fbf19af512f0489d5fb3cb5fb1ef4197
+      SUBJECT_PIN: 25219c6d77cd4c117bd1226c0961ffdf2f394529
+      SUBJECT_TREE: 327e9475629fad0577d9e2bb77fa491de04c0239
       RESEARCH_PIN: 76b57b992691fecb163370457193aa4f1c56495f
       RESEARCH_TREE: 1e6689e6d0ceb1fa9c53690a042cce6a48af3e72
     steps:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-variable-fee-compensation --revision subject=c4b1151178870b22dbf7335064cda3e9c09ac810 --revision research=76b57b992691fecb163370457193aa4f1c56495f --reason 'Qualify exact bounded fee-sensitive compensation with activation costs and original cash witnesses, retaining all 1149 predecessor checks.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-group-reproduction-boundary --revision subject=25219c6d77cd4c117bd1226c0961ffdf2f394529 --revision research=76b57b992691fecb163370457193aa4f1c56495f --reason 'Qualify original group cash and inherited lot reproduction requirements with exact terminal constraints and C15 compensation, retaining all 1159 predecessor checks.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: c4b1151178870b22dbf7335064cda3e9c09ac810
+          ref: 25219c6d77cd4c117bd1226c0961ffdf2f394529
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
