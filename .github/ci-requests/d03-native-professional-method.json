@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "e22c1edc88be325bcffe9dd9a6ea1d2c5e46d306",
+  "profile": "internal-diag32-adaptive-review",
+  "revisions": {
+    "subject": "0c352d527e12f596b750c8d3a14c8583cb3b2fe9",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  },
+  "reason": "Qualify adaptive current-state launch rules, completion reserves and observed capacity changes with all predecessor checks retained."
+}
