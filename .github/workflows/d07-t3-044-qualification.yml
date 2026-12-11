@@ -30,7 +30,7 @@ jobs:
           path: request
       - name: Verify intentional one-shot request
         working-directory: request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-t3-044-qualification --profile d07-044-engineering-recovery --revision site=0ced1fd9a2165edbc9b67e61a4489ba00c0870b0 --revision tree=9a05d23d7d95e0c4f82aaf922eda40599fee5112 --revision domain=6f55a59af5bb349fce18579cb617f757f0b44e5d --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d07-t3-044-qualification --profile d07-044-engineering-recovery --revision site=4b43dc234525aa8b76de48bb43b9fdd70b803996 --revision tree=24b40a2938861c8c20c642547e5dff7f50f66358 --revision domain=6f55a59af5bb349fce18579cb617f757f0b44e5d --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision t2=e70de29b72b83e2546f7ab74b17572685a728c17
       - name: Check the existing private read grant
         shell: bash
         env:
@@ -48,17 +48,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/uslugovod.ru
-          ref: 0ced1fd9a2165edbc9b67e61a4489ba00c0870b0
+          ref: 4b43dc234525aa8b76de48bb43b9fdd70b803996
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
-          fetch-depth: 40
+          fetch-depth: 60
           path: private/site
       - name: Verify both exact source trees and mirrored technologies
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C private/site rev-parse HEAD)" = '0ced1fd9a2165edbc9b67e61a4489ba00c0870b0'
-          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '9a05d23d7d95e0c4f82aaf922eda40599fee5112'
+          test "$(git -C private/site rev-parse HEAD)" = '4b43dc234525aa8b76de48bb43b9fdd70b803996'
+          test "$(git -C private/site rev-parse 'HEAD^{tree}')" = '24b40a2938861c8c20c642547e5dff7f50f66358'
           test "$(git -C private/site diff --name-only 17011d9bac202c434886a212a0738f0e4f7bdc1e HEAD)" = "$(printf '%s\n' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'runtime/t3-platform/0.4.4/domain-assistant.json' 'runtime/t3-platform/0.4.4/domain-skills.json' 'runtime/t3-platform/0.4.4/release.json' 'runtime/t3-platform/active.json' 'scripts/assemble-d07-t3-dist.mjs' 'scripts/lib/d07-offline-presentation.mjs' 'scripts/lib/d07-stage-host-restore.mjs' 'scripts/prepare-d07-t3-host.mjs' 'scripts/t3-platform-inputs.mjs' 'scripts/tests/d07-audit-release-firefox.py' 'scripts/tests/d07-stage-host-restore.test.mjs' 'scripts/tests/d07-t3-041-platform.test.mjs')"
           echo D07_T3_044_PIN_AND_WITNESS_ONLY_DELTA=PASS
           test "$(git -C private/domain rev-parse HEAD)" = '6f55a59af5bb349fce18579cb617f757f0b44e5d'
@@ -290,25 +290,38 @@ jobs:
         id: practical
         if: ${{ steps.httpaudit.outcome == 'success' }}
         working-directory: private/site
-        timeout-minutes: 18
+        timeout-minutes: 22
         shell: bash
         run: |
           set -euo pipefail
           umask 077
           command -v firefox >/dev/null
           command -v geckodriver >/dev/null
+          firefox --version | grep -E '^Mozilla Firefox [0-9]+(\.[0-9]+){1,3}([a-z0-9]+)?$'
+          geckodriver --version | head -n 1 | grep -E '^geckodriver [0-9]+\.[0-9]+\.[0-9]+( \([a-f0-9]+ [0-9-]+\))?$'
           node scripts/preview-d07-t3-local.mjs > "$RUNNER_TEMP/d07-guide-preview.log" 2>&1 &
           preview_pid=$!
-          geckodriver --host 127.0.0.1 --port 4444 --log fatal > "$RUNNER_TEMP/d07-guide-browser.log" 2>&1 &
+          geckodriver --host 127.0.0.1 --port 4444 --log info > "$RUNNER_TEMP/d07-guide-browser.log" 2>&1 &
           driver_pid=$!
-          trap 'kill "$preview_pid" "$driver_pid" 2>/dev/null || true' EXIT
+          trap 'kill "$preview_pid" "$driver_pid" 2>/dev/null || true; wait "$driver_pid" 2>/dev/null || true; wait "$preview_pid" 2>/dev/null || true; rm -rf "$RUNNER_TEMP"/d07-guide-profile-*' EXIT
           for attempt in $(seq 1 60); do
             if curl -fsS --max-time 2 http://localhost:55407/uslugi/ -o /dev/null; then break; fi
             sleep 1
           done
           curl -fsS --max-time 5 http://localhost:55407/uslugi/ -o /dev/null
           python3 -m py_compile scripts/tests/d07-audit-release-firefox.py
-          python3 -u scripts/tests/d07-audit-release-firefox.py > "$RUNNER_TEMP/d07-044-firefox.log" 2>&1 || { cat "$RUNNER_TEMP/d07-044-firefox.log" | grep -E '^D07_FIREFOX_[A-Z_]+=[A-Za-z0-9_]+$' || true; exit 1; }
+          if ! python3 -u scripts/tests/d07-audit-release-firefox.py > "$RUNNER_TEMP/d07-044-firefox.log" 2>&1; then
+            grep -E '^D07_FIREFOX_[A-Z_]+=[A-Za-z0-9_]+$' "$RUNNER_TEMP/d07-044-firefox.log" || true
+            python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          data=(Path(os.environ["RUNNER_TEMP"])/"d07-guide-browser.log").read_text(errors="replace")
+          checks={"MARIONETTE_LISTENING":r"Marionette.*Listening","PROCESS_EXIT":r"Process unexpectedly closed|process exited","PROFILE_LOCK":r"profile.*(?:lock|in use)|already running","BINARY_ERROR":r"binary.*(?:not found|not a Firefox executable)","SANDBOX":r"Sandbox.*(?:fail|denied)|CanCreateUserNamespace","PORT_CONFLICT":r"Address already in use","SESSION_TIMEOUT":r"Failed to read marionette port|timed out"}
+          for label,pattern in checks.items():
+              if re.search(pattern,data,re.I): print("D07_FIREFOX_DRIVER_DIAGNOSTIC="+label)
+          PY
+            exit 1
+          fi
           grep -E '^D07_FIREFOX_[A-Z_]+=PASS$' "$RUNNER_TEMP/d07-044-firefox.log"
           grep -qx D07_FIREFOX_SNAPSHOT_RECOVERY_AND_CATALOGUE=PASS "$RUNNER_TEMP/d07-044-firefox.log"
 
