@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: dfe8999ecb1d489a1e408f9c353716f20b61e6c1
-      SUBJECT_TREE: 4fb2f53a1b76a17fb62e57ac7ac85dfe22b9a355
+      SUBJECT_PIN: f1af26c543028d4331d0e61a4ff2919c56ccb935
+      SUBJECT_TREE: 8424f1659898961a141cec8fd19ad4e6d3a4a91c
       RESEARCH_PIN: 2ad3d7417e732d01c4118f0c301a2f0130731456
       RESEARCH_TREE: 72d23e1f08876ef17afb36f51e1f3e395e04c4eb
     steps:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-network-dated-loan --revision subject=dfe8999ecb1d489a1e408f9c353716f20b61e6c1 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify dated hypothetical loan substitution, independent lender liquidity, principal conservation and separate fee and capital cost reconciliation on fixed minimum-opening witnesses, retaining all predecessor checks.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-network-financing-mix --revision subject=f1af26c543028d4331d0e61a4ff2919c56ccb935 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify exact fixed-capital own and debt mix, native monotone cash bounds, integer economic enumeration and unresolved lender or settlement ordering alternatives, retaining all predecessor checks.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: dfe8999ecb1d489a1e408f9c353716f20b61e6c1
+          ref: f1af26c543028d4331d0e61a4ff2919c56ccb935
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
