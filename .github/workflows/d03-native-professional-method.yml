@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: fb3b894a3482e2b62c4cdbc068f2e90eefe94d7d
-      SUBJECT_TREE: a71cfa1a7956d7dec629ff5d7b2986b6d6766e83
+      SUBJECT_PIN: ad5170cafdd4929a0f124a564b9a5cff320d4350
+      SUBJECT_TREE: 261dba730861724c6c19962085266e3b8416d5a6
       RESEARCH_PIN: 2ad3d7417e732d01c4118f0c301a2f0130731456
       RESEARCH_TREE: 72d23e1f08876ef17afb36f51e1f3e395e04c4eb
     steps:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-evidence-sufficiency --revision subject=fb3b894a3482e2b62c4cdbc068f2e90eefe94d7d --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify claim-specific evidence sufficiency, original question coverage and scoped collection tasks, retaining all predecessor checks.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-material-reproduction --revision subject=ad5170cafdd4929a0f124a564b9a5cff320d4350 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify original material balance and same-owner stock carryover with selected forward stock document mapping, retaining all predecessor checks.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: fb3b894a3482e2b62c4cdbc068f2e90eefe94d7d
+          ref: ad5170cafdd4929a0f124a564b9a5cff320d4350
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
