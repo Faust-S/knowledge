@@ -1,0 +1,211 @@
+name: D11 domain regression and integrated browser smoke
+on:
+  push:
+    branches: ['ci/once/d11-domain-20261212-regression-repeat/*']
+    paths: ['.github/ci-requests/d11-domain-20261212-regression-repeat.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d11-domain-20261212-regression-repeat
+  cancel-in-progress: false
+jobs:
+  verify-request:
+    if: ${{ github.run_attempt == '1' && github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the exact owner-requested regression
+        shell: bash
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-domain-20261212-regression-repeat --profile d11-domain-regression-no-publish-repeat --revision site=362f6308d9cc0cf2b93378b8894f73bd4f8a6740 --revision tree=7910174f27018941109523ddcfe6866d2ed177e0 --revision platform=88642c3750ed1dd5f1977635d4378bb7c7a84d98 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+
+  diagnose:
+    defaults:
+      run:
+        working-directory: site
+    needs: verify-request
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+    steps:
+      - name: Read exact authorized site revision
+        uses: actions/checkout@v4
+        with:
+          path: site
+          repository: Faust-S/advice-logistics.ru
+          ref: 362f6308d9cc0cf2b93378b8894f73bd4f8a6740
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify revision and install dependencies
+        id: install
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "362f6308d9cc0cf2b93378b8894f73bd4f8a6740"
+          test "$(git rev-parse HEAD^{tree})" = "7910174f27018941109523ddcfe6866d2ed177e0"
+          echo D11_SITE_REVISION=362f6308d9cc0cf2b93378b8894f73bd4f8a6740
+          if ! npm install --package-lock-only --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/d11-lock-reconcile.log" 2>&1; then
+            echo D11_LOCK_RECONCILE=FAIL
+            exit 1
+          fi
+          if ! git diff --quiet -- package.json package-lock.json; then
+            echo D11_LOCK_RECONCILE=CHANGED
+            exit 1
+          fi
+          rm -f "$RUNNER_TEMP/d11-lock-reconcile.log"
+          echo D11_LOCK_RECONCILE=PASS
+          if ! npm ci --no-audit --no-fund > "$RUNNER_TEMP/install.txt" 2>&1; then
+            echo D11_NPM_CI=FAIL
+            exit 1
+          fi
+          printf '%s  %s\n' a07dfc537ce7064170a72594a4a9243fb60f47cfd3fc2b673ac686b4e4912b04 package-lock.json | sha256sum --check --status
+          test -z "$(git status --porcelain --untracked-files=normal)"
+          echo D11_COMMITTED_LOCK=PASS
+          echo D11_NPM_CI=PASS
+      - name: Run full site contract regression
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        run: |
+          set +e
+          node --experimental-strip-types --test tests/d11-*.test.mjs > "$RUNNER_TEMP/regression.txt" 2>&1
+          status=$?
+          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$RUNNER_TEMP/regression.txt" || true
+          node --input-type=module -e 'import fs from "node:fs";for(const line of fs.readFileSync(process.argv[1],"utf8").split(/\r?\n/)){const f=line.match(/^\s*location:.*?([^/\\]+\.test\.mjs):(\d+):(\d+)/);if(f)console.log("REGRESSION_LOCATION="+f[1]+":"+f[2]+":"+f[3]);}' "$RUNNER_TEMP/regression.txt"
+          exit "$status"
+      - name: Drop private source and logs from the runner
+        if: always()
+        shell: bash
+        working-directory: .
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$RUNNER_TEMP"/d11-* "$RUNNER_TEMP/regression.txt" "$RUNNER_TEMP/install.txt"
+
+  original-host:
+    needs: diagnose
+    name: Original T3 0.4.3 Host and one dist
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 88642c3750ed1dd5f1977635d4378bb7c7a84d98
+          path: t3
+          persist-credentials: false
+      - name: Verify and download original public platform
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -eu
+          test "$(git -C t3 rev-parse HEAD^{tree})" = "050a569ea13298964839c464af47e47c75604abc"
+          test "$(git -C t3 rev-parse HEAD)" = 88642c3750ed1dd5f1977635d4378bb7c7a84d98
+          test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 2c35c10860adce872c7172ee92c22fb9d5fbcadd
+          gh api repos/Faust-S/knowledge/actions/runs/48779041789 --jq .conclusion | grep -qx success
+          gh api repos/Faust-S/knowledge/actions/artifacts/16518434606 > "$RUNNER_TEMP/d11-release.json"
+          node -e 'const a=require(process.argv[1]);if(a.id!==16518434606||a.expired||a.name!=="iwxa-t3-043-qualified-candidate"||a.workflow_run?.id!==48779041789||a.digest!=="sha256:faed0d9d690c4dd247791e3df53aeacb95f3c133c133133fec4c934557d64169")process.exit(1)' "$RUNNER_TEMP/d11-release.json"
+          curl --fail --silent --show-error --location --header "Authorization: Bearer $GH_TOKEN" --header "Accept: application/vnd.github+json" "https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16518434606/zip" --output "$RUNNER_TEMP/d11-platform-owner.zip"
+          printf '%s  %s\n' faed0d9d690c4dd247791e3df53aeacb95f3c133c133133fec4c934557d64169 "$RUNNER_TEMP/d11-platform-owner.zip" | sha256sum --check --status
+          unzip -p "$RUNNER_TEMP/d11-platform-owner.zip" platform-inputs.zip > "$RUNNER_TEMP/platform-inputs.zip"
+          printf '%s  %s\n' c8bdcf768484442e08f9ddba33fa78ed6813b77f5e2e73971cb73fb1dd31fb62 "$RUNNER_TEMP/platform-inputs.zip" | sha256sum --check --status
+          echo D11_T3_PUBLIC_PLATFORM=PASS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics.ru
+          ref: 362f6308d9cc0cf2b93378b8894f73bd4f8a6740
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          path: assistant
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Prepare original Host and execute staged React DOM tests
+        working-directory: site
+        env:
+          IWXA_D11_ARCHIVE_DOM_QUALIFICATION: '1'
+        shell: bash
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "362f6308d9cc0cf2b93378b8894f73bd4f8a6740"
+          test "$(git rev-parse HEAD^{tree})" = "7910174f27018941109523ddcfe6866d2ed177e0"
+          test "$(git -C ../assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
+          export IWXA_D11_T3_PLATFORM_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip"
+          export IWXA_D11_T3_PREPARED_HOST="$RUNNER_TEMP/d11-t3-prepared-host"
+          if ! npm ci --no-audit --no-fund > "$RUNNER_TEMP/d11-host-install.log" 2>&1; then echo D11_HOST_DEPENDENCIES=FAIL; exit 1; fi
+          printf '%s  %s\n' a07dfc537ce7064170a72594a4a9243fb60f47cfd3fc2b673ac686b4e4912b04 package-lock.json | sha256sum --check --status
+          test -z "$(git status --porcelain --untracked-files=normal)"
+          echo D11_COMMITTED_LOCK=PASS
+          if ! npm run verify:t3:inputs -- "$IWXA_D11_T3_PLATFORM_ARCHIVE" > "$RUNNER_TEMP/d11-host-inputs.log" 2>&1; then echo D11_HOST_PLATFORM_INPUTS=FAIL; exit 1; fi
+          echo D11_HOST_PLATFORM_INPUTS=PASS
+          status=0
+          npm run prepare:t3:host -- "$GITHUB_WORKSPACE/t3/packages/t3-core" "$IWXA_D11_T3_PREPARED_HOST" "$IWXA_D11_T3_PLATFORM_ARCHIVE" "$GITHUB_WORKSPACE/assistant/browser-local-inference/domain-assistant" > "$RUNNER_TEMP/d11-host-build.log" 2>&1 || status=$?
+          grep -E '^D11_ARCHIVE_DOM=7/7 PASS$|^D11_T3_HOST_DOM_DIAGNOSTIC=[A-Z0-9_]+$|^D11_T3_HOST_STAGE_FAILED=[A-Z0-9_]+$' "$RUNNER_TEMP/d11-host-build.log" || true
+          if [ "$status" -ne 0 ]; then
+            grep -oE 'D11_T3_HOST_(SKILL_PROJECTION|ASSISTANT_SOURCE_IDENTITY|ASSISTANT_SOURCE_PATH|ASSISTANT_SOURCE_BLOB|ASSISTANT_PROJECT_ROUTE|ASSISTANT_SHARED_ENGINE|ASSISTANT_ENTRY|SITE_CHECKOUT_DIRTY|ORIGINAL_SOURCE_IDENTITY|SUBJECT_SOURCE_BLOB|SUBJECT_SOURCE_IDENTITY|OUTPUT_ISOLATION|CORE_VERSION|RUN_VIA_NPM|SITE_INPUTS_CHANGED)' "$RUNNER_TEMP/d11-host-build.log" | sort -u || true
+            echo D11_ORIGINAL_HOST=FAIL
+            exit "$status"
+          fi
+          grep -qx 'D11_ARCHIVE_DOM=7/7 PASS' "$RUNNER_TEMP/d11-host-build.log"
+          npm run verify:t3:host -- "$IWXA_D11_T3_PREPARED_HOST" > "$RUNNER_TEMP/d11-host-verify.log" 2>&1
+          echo D11_ORIGINAL_HOST=PASS
+          printf 'IWXA_D11_T3_PLATFORM_ARCHIVE=%s\nIWXA_D11_T3_PREPARED_HOST=%s\n' "$IWXA_D11_T3_PLATFORM_ARCHIVE" "$IWXA_D11_T3_PREPARED_HOST" >> "$GITHUB_ENV"
+
+      - name: Build isolated test distribution, with no hosting package
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! npm run build > "$RUNNER_TEMP/d11-domain-build.log" 2>&1; then echo D11_DOMAIN_BUILD=FAIL; exit 1; fi
+          grep -E '^D11_T3_ONE_DIST=PASS version=0\.4\.3 offline=[0-9]+$' "$RUNNER_TEMP/d11-domain-build.log"
+          test -f dist/workspace/index.html
+          test ! -e dist/_iwxa/diagnostics
+          echo D11_DOMAIN_ISOLATED_BUILD=PASS
+      - name: Run first-entry and task navigation in an isolated browser
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          chrome="$(command -v google-chrome)"
+          node_bin="$(command -v node)"
+          test -x "$chrome"
+          fixture="$PWD/scripts/d11-ux-first-entry-browser-acceptance.mjs"
+          test -f "$fixture"
+          private_tmp="$RUNNER_TEMP/d11-domain-browser"
+          mkdir -m 700 "$private_tmp"
+          log="$private_tmp/result.log"
+          status=0
+          sudo -n unshare --net /bin/bash -c '
+            set -euo pipefail
+            ip link set lo up
+            test "$(ip -o link show | wc -l)" = 1
+            exec runuser -u "$1" -- env -i HOME="$2" PATH="$3" TMPDIR="$4" RUNNER_TEMP="$4" PUPPETEER_EXECUTABLE_PATH="$5" "$6" "$7"
+          ' _ "$(id -un)" "$HOME" "$PATH" "$private_tmp" "$chrome" "$node_bin" "$fixture" > "$log" 2>&1 || status=$?
+          grep -E '^D11_(UX_[A-Z0-9_]+|PUBLIC_[A-Z0-9_]+|FIXED_CASE_[A-Z0-9_]+|CASE_SERVICE_[A-Z0-9_]+)=([0-9]+/[0-9]+ )?PASS$' "$log" || true
+          grep -E '^D11_UX_BROWSER_FAILURE_KIND=(TIMEOUT|ASSERTION|TYPE_ERROR|OTHER)$' "$log" || true
+          grep -oE '^D11_UX_BROWSER_FAILED=[A-Z0-9_]+' "$log" || true
+          grep -oE 'CODE=D11_[A-Z0-9_]{5,80}' "$log" | sort -u || true
+          if [ "$status" -ne 0 ]; then echo D11_DOMAIN_BROWSER=FAIL; exit "$status"; fi
+          grep -qx 'D11_UX_FIRST_ENTRY_REAL_BROWSER=PASS' "$log"
+          echo D11_DOMAIN_BROWSER=PASS
+      - name: Remove all private files, temporary browser profiles and screenshots
+        if: always()
+        shell: bash
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t3" "$RUNNER_TEMP"/d11-* "$RUNNER_TEMP/platform-inputs.zip"
