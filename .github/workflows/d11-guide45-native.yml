@@ -1,0 +1,285 @@
+name: D11 guide 45 protected browser qualification
+on:
+  push:
+    branches: ['ci/once/d11-guide45-native/*']
+    paths: ['.github/ci-requests/d11-guide45-native.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d11-guide45-native
+  cancel-in-progress: false
+jobs:
+  verify-request:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact written one-time request
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-guide45-native --profile d11-45-native-candidate --revision site=05b56b806355d15f1b5dcbf5e77f9f0cf508c7e2 --revision tree=80d59a646bebe31a84464578cda884d14400ca80 --revision platform=88642c3750ed1dd5f1977635d4378bb7c7a84d98 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+      - name: Verify the canonical bound recipient before any private checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          cert="$GITHUB_WORKSPACE/harness/qualification/d11/guide45/recipient.pem"
+          test -s "$cert"
+          actual="$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':')"
+          test "$actual" = "CF71E87B07CAE382152C6F53089B695FD0409264478D4E2ABACDF218D95FD9FA"
+          echo D11_GUIDE45_RECIPIENT_PREFLIGHT=PASS
+
+  diagnose:
+    defaults:
+      run:
+        working-directory: site
+    needs: verify-request
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+    steps:
+      - name: Read exact authorized site revision
+        uses: actions/checkout@v4
+        with:
+          path: site
+          repository: Faust-S/advice-logistics.ru
+          ref: 05b56b806355d15f1b5dcbf5e77f9f0cf508c7e2
+          token: ${{ secrets.DOMEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify revision and install dependencies
+        id: install
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "05b56b806355d15f1b5dcbf5e77f9f0cf508c7e2"
+          test "$(git rev-parse HEAD^{tree})" = "80d59a646bebe31a84464578cda884d14400ca80"
+          echo D11_SITE_REVISION=05b56b806355d15f1b5dcbf5e77f9f0cf508c7e2
+          if ! npm install --package-lock-only --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/d11-lock-reconcile.log" 2>&1; then
+            echo D11_LOCK_RECONCILE=FAIL
+            exit 1
+          fi
+          if ! git diff --quiet -- package.json package-lock.json; then
+            echo D11_LOCK_RECONCILE=CHANGED
+            exit 1
+          fi
+          rm -f "$RUNNER_TEMP/d11-lock-reconcile.log"
+          echo D11_LOCK_RECONCILE=PASS
+          if ! npm ci --no-audit --no-fund > "$RUNNER_TEMP/install.txt" 2>&1; then
+            echo D11_NPM_CI=FAIL
+            exit 1
+          fi
+          printf '%s  %s\n' a07dfc537ce7064170a72594a4a9243fb60f47cfd3fc2b673ac686b4e4912b04 package-lock.json | sha256sum --check --status
+          test -z "$(git status --porcelain --untracked-files=normal)"
+          echo D11_COMMITTED_LOCK=PASS
+          echo D11_NPM_CI=PASS
+      - name: Run full site contract regression
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        run: |
+          set +e
+          node --experimental-strip-types --test tests/d11-*.test.mjs > "$RUNNER_TEMP/regression.txt" 2>&1
+          status=$?
+          grep -E '^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$' "$RUNNER_TEMP/regression.txt" || true
+          node --input-type=module -e 'import fs from "node:fs";for(const line of fs.readFileSync(process.argv[1],"utf8").split(/\r?\n/)){const f=line.match(/^\s*location:.*?([^/\\]+\.test\.mjs):(\d+):(\d+)/);if(f)console.log("REGRESSION_LOCATION="+f[1]+":"+f[2]+":"+f[3]);}' "$RUNNER_TEMP/regression.txt"
+          exit "$status"
+      - name: Drop private source and logs from the runner
+        if: always()
+        shell: bash
+        working-directory: .
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$RUNNER_TEMP"/d11-* "$RUNNER_TEMP/regression.txt" "$RUNNER_TEMP/install.txt"
+
+  original-host:
+    needs: diagnose
+    name: Original T3 0.4.3 Host and one dist
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 88642c3750ed1dd5f1977635d4378bb7c7a84d98
+          path: t3
+          persist-credentials: false
+      - name: Verify and download original public platform
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -eu
+          test "$(git -C t3 rev-parse HEAD^{tree})" = "050a569ea13298964839c464af47e47c75604abc"
+          test "$(git -C t3 rev-parse HEAD)" = 88642c3750ed1dd5f1977635d4378bb7c7a84d98
+          test "$(git -C t3 rev-parse HEAD:packages/t3-core)" = 2c35c10860adce872c7172ee92c22fb9d5fbcadd
+          gh api repos/Faust-S/knowledge/actions/runs/48779041789 --jq .conclusion | grep -qx success
+          gh api repos/Faust-S/knowledge/actions/artifacts/16518434606 > "$RUNNER_TEMP/d11-release.json"
+          node -e 'const a=require(process.argv[1]);if(a.id!==16518434606||a.expired||a.name!=="iwxa-t3-043-qualified-candidate"||a.workflow_run?.id!==48779041789||a.digest!=="sha256:faed0d9d690c4dd247791e3df53aeacb95f3c133c133133fec4c934557d64169")process.exit(1)' "$RUNNER_TEMP/d11-release.json"
+          curl --fail --silent --show-error --location --header "Authorization: Bearer $GH_TOKEN" --header "Accept: application/vnd.github+json" "https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16518434606/zip" --output "$RUNNER_TEMP/d11-platform-owner.zip"
+          printf '%s  %s\n' faed0d9d690c4dd247791e3df53aeacb95f3c133c133133fec4c934557d64169 "$RUNNER_TEMP/d11-platform-owner.zip" | sha256sum --check --status
+          unzip -p "$RUNNER_TEMP/d11-platform-owner.zip" platform-inputs.zip > "$RUNNER_TEMP/platform-inputs.zip"
+          printf '%s  %s\n' c8bdcf768484442e08f9ddba33fa78ed6813b77f5e2e73971cb73fb1dd31fb62 "$RUNNER_TEMP/platform-inputs.zip" | sha256sum --check --status
+          echo D11_T3_PUBLIC_PLATFORM=PASS
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/advice-logistics.ru
+          ref: 05b56b806355d15f1b5dcbf5e77f9f0cf508c7e2
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/T3
+          ref: c9d83058f0b84f150379038819f3db7c680ce537
+          token: ${{ secrets.DOMEN }}
+          path: assistant
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Prepare original Host and execute staged React DOM tests
+        working-directory: site
+        env:
+          IWXA_D11_ARCHIVE_DOM_QUALIFICATION: '1'
+        shell: bash
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "05b56b806355d15f1b5dcbf5e77f9f0cf508c7e2"
+          test "$(git rev-parse HEAD^{tree})" = "80d59a646bebe31a84464578cda884d14400ca80"
+          test "$(git -C ../assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
+          export IWXA_D11_T3_PLATFORM_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip"
+          export IWXA_D11_T3_PREPARED_HOST="$RUNNER_TEMP/d11-t3-prepared-host"
+          if ! npm ci --no-audit --no-fund > "$RUNNER_TEMP/d11-host-install.log" 2>&1; then echo D11_HOST_DEPENDENCIES=FAIL; exit 1; fi
+          printf '%s  %s\n' a07dfc537ce7064170a72594a4a9243fb60f47cfd3fc2b673ac686b4e4912b04 package-lock.json | sha256sum --check --status
+          test -z "$(git status --porcelain --untracked-files=normal)"
+          echo D11_COMMITTED_LOCK=PASS
+          if ! npm run verify:t3:inputs -- "$IWXA_D11_T3_PLATFORM_ARCHIVE" > "$RUNNER_TEMP/d11-host-inputs.log" 2>&1; then echo D11_HOST_PLATFORM_INPUTS=FAIL; exit 1; fi
+          echo D11_HOST_PLATFORM_INPUTS=PASS
+          status=0
+          npm run prepare:t3:host -- "$GITHUB_WORKSPACE/t3/packages/t3-core" "$IWXA_D11_T3_PREPARED_HOST" "$IWXA_D11_T3_PLATFORM_ARCHIVE" "$GITHUB_WORKSPACE/assistant/browser-local-inference/domain-assistant" > "$RUNNER_TEMP/d11-host-build.log" 2>&1 || status=$?
+          grep -E '^D11_ARCHIVE_DOM=7/7 PASS$|^D11_T3_HOST_DOM_DIAGNOSTIC=[A-Z0-9_]+$|^D11_T3_HOST_STAGE_FAILED=[A-Z0-9_]+$' "$RUNNER_TEMP/d11-host-build.log" || true
+          if [ "$status" -ne 0 ]; then
+            grep -oE 'D11_T3_HOST_(SKILL_PROJECTION|ASSISTANT_SOURCE_IDENTITY|ASSISTANT_SOURCE_PATH|ASSISTANT_SOURCE_BLOB|ASSISTANT_PROJECT_ROUTE|ASSISTANT_SHARED_ENGINE|ASSISTANT_ENTRY|SITE_CHECKOUT_DIRTY|ORIGINAL_SOURCE_IDENTITY|SUBJECT_SOURCE_BLOB|SUBJECT_SOURCE_IDENTITY|OUTPUT_ISOLATION|CORE_VERSION|RUN_VIA_NPM|SITE_INPUTS_CHANGED)' "$RUNNER_TEMP/d11-host-build.log" | sort -u || true
+            echo D11_ORIGINAL_HOST=FAIL
+            exit "$status"
+          fi
+          grep -qx 'D11_ARCHIVE_DOM=7/7 PASS' "$RUNNER_TEMP/d11-host-build.log"
+          npm run verify:t3:host -- "$IWXA_D11_T3_PREPARED_HOST" > "$RUNNER_TEMP/d11-host-verify.log" 2>&1
+          echo D11_ORIGINAL_HOST=PASS
+          printf 'IWXA_D11_T3_PLATFORM_ARCHIVE=%s\nIWXA_D11_T3_PREPARED_HOST=%s\n' "$IWXA_D11_T3_PLATFORM_ARCHIVE" "$IWXA_D11_T3_PREPARED_HOST" >> "$GITHUB_ENV"
+
+      - name: Build isolated test distribution, with no hosting package
+        working-directory: site
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! npm run build > "$RUNNER_TEMP/d11-guide45-build.log" 2>&1; then echo D11_GUIDE45_BUILD=FAIL; exit 1; fi
+          grep -E '^D11_T3_ONE_DIST=PASS version=0\.4\.3 offline=[0-9]+$' "$RUNNER_TEMP/d11-guide45-build.log"
+          test -f dist/workspace/index.html
+          test ! -e dist/_iwxa/diagnostics
+          echo D11_GUIDE45_ISOLATED_BUILD=PASS
+      - name: Prepare known Chromium and crop dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v google-chrome >/dev/null
+          test -x "$(command -v google-chrome)"
+          python -c 'from PIL import Image' >/dev/null 2>&1 || python -m pip install --quiet --disable-pip-version-check Pillow==11.3.0
+          work="$RUNNER_TEMP/d11-guide45-runtime"
+          mkdir -p "$work"
+          if ! npm install --prefix "$work" --ignore-scripts --no-audit --no-fund --save-exact puppeteer-core@25.3.0 sirv@3.0.2 > "$RUNNER_TEMP/d11-guide45-runtime.log" 2>&1; then echo D11_GUIDE45_BROWSER_DEPENDENCIES=FAIL; exit 1; fi
+          cp "$GITHUB_WORKSPACE/site/handoff/d11-guide-capture-45-qualification.mjs" "$work/guide45.mjs"
+          node --check "$work/guide45.mjs"
+      - name: Verify exact distribution before and after native browser journey
+        shell: bash
+        env:
+          D11_EXPECTED_SOURCE: 05b56b806355d15f1b5dcbf5e77f9f0cf508c7e2
+          D11_EXPECTED_TREE: 80d59a646bebe31a84464578cda884d14400ca80
+        run: |
+          set -euo pipefail
+          umask 077
+          export D11_SITE_CHECKOUT="$GITHUB_WORKSPACE/site"
+          export D11_TEST_DIST="$D11_SITE_CHECKOUT/dist"
+          export D11_GUIDE_FIXTURE="$D11_SITE_CHECKOUT/handoff/guide-inputs/45-warehouse-recovery.json"
+          export D11_CANDIDATE_PROOF="$RUNNER_TEMP/d11-guide45-witness/proof.json"
+          export TEST_OUT="$RUNNER_TEMP/d11-guide45-witness"
+          chromium="$(command -v google-chrome)"
+          mkdir "$TEST_OUT"
+          validator="$D11_SITE_CHECKOUT/handoff/d11-guide-verify-45-dist.py"
+          python "$validator" > "$D11_CANDIDATE_PROOF"
+          browser="$RUNNER_TEMP/d11-guide45-runtime/guide45.mjs"
+          user="$(id -un)"; node_bin="$(command -v node)"
+          if ! sudo -n unshare --net /bin/bash -c '
+            set -euo pipefail
+            ip link set lo up
+            test "$(ip -o link show | wc -l)" = 1
+            exec runuser -u "$1" -- env -i HOME="$2" PATH="$3" D11_TEST_DIST="$4" D11_EXPECTED_SOURCE="$5" D11_GUIDE_FIXTURE="$6" D11_CANDIDATE_PROOF="$7" TEST_OUT="$8" D11_CHROMIUM="$9" "${10}" "${11}"
+          ' _ "$user" "$HOME" "$PATH" "$D11_TEST_DIST" "$D11_EXPECTED_SOURCE" "$D11_GUIDE_FIXTURE" "$D11_CANDIDATE_PROOF" "$TEST_OUT" "$chromium" "$node_bin" "$browser" > "$RUNNER_TEMP/d11-guide45-browser.log" 2>&1; then
+            grep -oE 'NATIVE_WAREHOUSE_ORDER_START_REJECTED|QUALIFICATION_[A-Z0-9_]+|CROP_(NOT_VISIBLE|MOVED) 45-[0-9a-z-]+' "$RUNNER_TEMP/d11-guide45-browser.log" | sort -u || true
+            echo D11_GUIDE45_BROWSER=FAIL; exit 1
+          fi
+          python "$validator" > "$TEST_OUT/proof-after.json"
+          cmp "$D11_CANDIDATE_PROOF" "$TEST_OUT/proof-after.json"
+          grep -qx 'D11_GUIDE_45_ORDER_SCOPE_AND_FINANCIAL_INPUTS_PRESERVED' "$RUNNER_TEMP/d11-guide45-browser.log"
+          grep -qx 'REVISION_PREVIEW_DID_NOT_WRITE' "$RUNNER_TEMP/d11-guide45-browser.log"
+          grep -qx 'UPDATE_REUSED_ORDER_AND_SOURCE_UNCHANGED' "$RUNNER_TEMP/d11-guide45-browser.log"
+          grep -qx 'GUIDE_45_PASS 14' "$RUNNER_TEMP/d11-guide45-browser.log"
+          echo D11_GUIDE45_BROWSER=PASS
+      - name: Seal synthetic browser crops only, never the distribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          cert="$GITHUB_WORKSPACE/harness/qualification/d11/guide45/recipient.pem"
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':')" = "CF71E87B07CAE382152C6F53089B695FD0409264478D4E2ABACDF218D95FD9FA"
+          export W="$RUNNER_TEMP/d11-guide45-witness"
+          python - <<'PY'
+          import hashlib,json,os,re,struct,zipfile
+          from pathlib import Path
+          from PIL import Image
+          w=Path(os.environ["W"]); p=w/"private-witness"
+          proof=(w/"proof.json").read_bytes(); receipt=json.loads(proof)
+          m=json.loads((p/"manifest.json").read_bytes())
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert receipt["revision"]==m["revision"]=="05b56b806355d15f1b5dcbf5e77f9f0cf508c7e2" and m["proofSha256"]==sha(proof)
+          assert m["status"]=="EXACT_SOURCE_NO_OVERLAY" and m["sameOrderObject"] is True and m["sameWorkspace"] is True and m["previewDidNotWrite"] is True and m["financialInputsPreserved"] is True
+          assert (m["editionFirst"],m["editionNew"],m["originalWarehouseEdition"])==(1,2,1) and len(m["pictures"])==14
+          assert len({x["sha256"] for x in m["pictures"]})==14
+          names={i["file"] for i in m["pictures"]}; assert {f.name for f in p.iterdir()}==names|{"manifest.json"}
+          with zipfile.ZipFile(w/"qa-source.zip","x",zipfile.ZIP_DEFLATED) as out:
+           for i in m["pictures"]:
+            name=i["file"]; assert re.fullmatch(r"45-[0-9]{2}[a-d]?-[a-z-]+\.png",name)
+            data=(p/name).read_bytes(); assert data[:8]==b"\x89PNG\r\n\x1a\n"
+            assert sha(data)==i["sha256"] and len(data)==i["bytes"] and struct.unpack(">II",data[16:24])==(i["width"],i["height"])
+            x,y,r,b=i["crop"];v,h=i["viewport"]
+            assert 0<=x<r<=v and 0<=y<b<=h and (r-x,b-y)==(i["width"],i["height"]) and i["captureMethod"]=="viewport-pixel-crop"
+            assert re.fullmatch("[0-9a-f]{64}",i["sourceViewportSha256"])
+            with Image.open(p/name) as im: im.verify()
+            out.writestr(name,data)
+           out.writestr("proof.json",proof)
+           out.writestr("manifest.json",(p/"manifest.json").read_bytes())
+          PY
+          trap 'rm -f "$W/qa-source.zip"' EXIT
+          openssl cms -encrypt -binary -aes-256-gcm -in "$W/qa-source.zip" -outform DER -out "$RUNNER_TEMP/d11-guide45-encrypted.cms" -recip "$cert" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -keyopt rsa_mgf1_md:sha256
+          rm -f "$W/qa-source.zip"
+          test -s "$RUNNER_TEMP/d11-guide45-encrypted.cms"
+          echo D11_GUIDE45_SCREENSHOT_ENVELOPE=PASS
+      - name: Retain only encrypted instructional evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: d11-guide45-encrypted
+          path: ${{ runner.temp }}/d11-guide45-encrypted.cms
+          if-no-files-found: error
+          retention-days: 2
+          compression-level: 0
+      - name: Remove private checkout and all temporary artifacts
+        if: always()
+        shell: bash
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/assistant" "$GITHUB_WORKSPACE/t3" "$RUNNER_TEMP"/d11-* "$RUNNER_TEMP/platform-inputs.zip"
