@@ -267,6 +267,8 @@ async function snapshotComplete(cache, metadata) {
   } catch { return false; }
 }
 async function installed(verify = false) {
+  // A copied cache on an unlicensed HTTPS origin is never active.
+  if (!permittedOrigin(self.location.origin)) { current = null; return null; }
   const version = await enabledVersion();
   if (version === null) { current = null; return null; }
   const degraded = {name:null,version:/^[a-f0-9]{64}$/.test(version)?version:null,
