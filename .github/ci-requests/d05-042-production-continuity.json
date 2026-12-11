@@ -1,0 +1,12 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d05-042-production-continuity",
+  "profile": "domain-0.4.2-production-continuity",
+  "prepared_sha": "e534bbbe303d6278a517e99f0572790c6acc3720",
+  "revisions": {
+    "site": "85e42db001497671cf014e7426a94c5ccade4ac9",
+    "subject": "a0d857e7cd312b9b8953722318cb1e50a8b3bade",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "platform": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
+  }
+}
