@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "a170f2a2752c7247e0cd2a0559016c156ffc8535",
+  "profile": "internal-diag32-staged-transformation",
+  "revisions": {
+    "subject": "07c0d39c5b936518e33ecb410abe8ef102d2ca44",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  },
+  "reason": "Qualify staged transformation, completion capacity and settlement timing using the current qualified P5 and P8 reports, retaining all predecessor checks."
+}
