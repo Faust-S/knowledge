@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: 5dd62a648a6629cde0dae066b30c1f32884e10b3
-      SUBJECT_TREE: ef30f87fc6c8b63f84ddf5c08d1994d550a92462
+      SUBJECT_PIN: fddce9e21f59267ee1e1560984d2caeb4dabd0d9
+      SUBJECT_TREE: 5460ac0fd0584ac798942c7e4cd7f8460b726b40
       RESEARCH_PIN: 2ad3d7417e732d01c4118f0c301a2f0130731456
       RESEARCH_TREE: 72d23e1f08876ef17afb36f51e1f3e395e04c4eb
     steps:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-network-reserves --revision subject=5dd62a648a6629cde0dae066b30c1f32884e10b3 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify componentwise minimum opening reserves over the original timing grid and separate prospective payment-term sensitivity, retaining all predecessor checks.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-network-economic-screen --revision subject=fddce9e21f59267ee1e1560984d2caeb4dabd0d9 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify bounded economic participation screening on qualified reserves, separate creditor costs and exact compensation allocation, retaining all predecessor checks.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: 5dd62a648a6629cde0dae066b30c1f32884e10b3
+          ref: fddce9e21f59267ee1e1560984d2caeb4dabd0d9
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
