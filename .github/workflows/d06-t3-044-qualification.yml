@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      SITE: f835198672130771a0e38fbf5c29ad255382f0fc
-      SITE_TREE: c2d82ab42d47551c18928406143bababa65e3c34
+      SITE: 895c3eb628f931718bea0f10d4ae24a6f57ffdd0
+      SITE_TREE: 27f716d290bb78e54e15e52bb235a2f9529fea85
       DOMAIN: e5c20bac92ddc63a2b7422921bc3ba7f6c047ffe
       MODEL: b64524fc99804cfb850deeb165d9276888d87894
       FUNDING: 545c82532e3dc37d81d7a12f75fe21a760bbb83e
@@ -32,11 +32,11 @@ jobs:
           path: ci-harness
       - name: Validate deliberate immutable request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d06-t3-044-qualification --profile d06-044-engineering-exchange --revision site=f835198672130771a0e38fbf5c29ad255382f0fc --revision tree=c2d82ab42d47551c18928406143bababa65e3c34 --revision domain=e5c20bac92ddc63a2b7422921bc3ba7f6c047ffe --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d06-t3-044-qualification --profile d06-044-engineering-exchange --revision site=895c3eb628f931718bea0f10d4ae24a6f57ffdd0 --revision tree=27f716d290bb78e54e15e52bb235a2f9529fea85 --revision domain=e5c20bac92ddc63a2b7422921bc3ba7f6c047ffe --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/komplektovod.ru
-          ref: f835198672130771a0e38fbf5c29ad255382f0fc
+          ref: 895c3eb628f931718bea0f10d4ae24a6f57ffdd0
           token: ${{ secrets.DOMEN }}
           path: private/site
           fetch-depth: 12
@@ -86,6 +86,23 @@ jobs:
           node --test tests/publicationHtml.test.mjs tests/publicationAssets.test.mjs tests/d06SiteOwnedChrome.test.mjs > "$RUNNER_TEMP/d06-042-html.private.log" 2>&1 || { echo D06_DEV_PARSER_REGRESSION=FAIL; grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d06-042-html.private.log" || true; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d06-042-html.private.log" || true
           echo D06_DEV_PARSER_REGRESSION=PASS
+          for mode in runtime all; do
+            code=0
+            report="$RUNNER_TEMP/d06-042-early-audit-$mode.private.json"
+            if [ "$mode" = runtime ]; then npm audit --omit=dev --json >"$report" 2>"$RUNNER_TEMP/d06-042-audit.private.log" || code=$?
+            else npm audit --json >"$report" 2>"$RUNNER_TEMP/d06-042-audit.private.log" || code=$?; fi
+            python3 - "$report" "$mode" "$code" <<'PY'
+          import json,sys
+          from pathlib import Path
+          report,mode,code=sys.argv[1:]
+          v=json.loads(Path(report).read_text()).get("metadata",{}).get("vulnerabilities")
+          if not isinstance(v,dict) or any(type(v.get(k)) is not int or v[k]<0 for k in ("info","low","moderate","high","critical","total")):
+              raise SystemExit("D06_EARLY_AUDIT_INVALID")
+          print("D06_DEV_PARSER_AUDIT_"+mode.upper()+"="+str(v["total"]))
+          if v["total"]!=0 or code!="0": raise SystemExit(1)
+          PY
+          done
+          echo D06_DEV_PARSER_AUDIT_ZERO=PASS
       - name: Verify subject, site, integration and engineering
         working-directory: private/site
         shell: bash
