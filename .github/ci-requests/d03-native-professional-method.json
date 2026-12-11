@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "3c5ce09e90d326e39254c07c9a041c3bfb77a8fd",
+  "profile": "internal-diag32-network-liquidity",
+  "revisions": {
+    "subject": "ce3c93d656378d1d413bc9bc195c71dfda66e72f",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  },
+  "reason": "Requalify original joint network timing after preserving the optional native capacity snapshot, retaining all predecessor checks."
+}
