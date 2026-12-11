@@ -43,7 +43,7 @@ jobs:
             --revision platform=88642c3750ed1dd5f1977635d4378bb7c7a84d98 \
             --revision bli=c9d83058f0b84f150379038819f3db7c680ce537
           test "$(openssl pkey -pubin -in tools/ci/d02-unified-043-recipient.pem -outform DER | sha256sum | cut -d' ' -f1)" = '49264b71838f6ec64d723f020962c9352c951dd073eb9caaeb8f44a80dbd63d9'
-          echo '980baa7a39d86c618664b5d4aa176905b1dfa3dbcaf7e482b51e0abba4f25119  tools/ci/d02-unified-043-seal.mjs' | sha256sum --check --status
+          echo 'f8f96089c3251623f8ce5f7f49ba17439a20fc2c082b908a33ccc6954d6d522f  tools/ci/d02-unified-043-seal.mjs' | sha256sum --check --status
           echo 'D02_BB34FAA_RECIPIENT=PASS'
       - name: Preserve original Git LF bytes
         run: git config --global core.autocrlf false
