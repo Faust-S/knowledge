@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "4098351454922c6a801444ea691520442bea6150",
+  "profile": "internal-diag32-evidence-preflight",
+  "revisions": {
+    "subject": "4845892d62d8e0e83d7882de809ada0871ece868",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  },
+  "reason": "Qualify evidence register and isolate the failed method stage without changing original AKIS or disclosing private logs."
+}
