@@ -1,0 +1,71 @@
+name: D7 hybrid Control source qualification
+on:
+  push:
+    branches:
+      - 'ci/once/crypto-d7-hybrid-control/*'
+    paths:
+      - '.github/ci-requests/crypto-d7-hybrid-control.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-d7-hybrid-control
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact one-shot request
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          path='.github/ci-requests/crypto-d7-hybrid-control.json'
+          actual=json.load(open(path))
+          expected=json.loads('{"workflow_id":"crypto-d7-hybrid-control","source_sha":"9f7a526cafc346b3ad6fe3be9381c6d1c247b5c6","source_tree":"d794cb6d47e8ee2fab2ca14ac86e21d42a30a8d1","purpose":"public original Control HTTP and D7 signed D1 synthetic native-owner tests; local GitHub network unavailable"}')
+          expected['prepared_sha']=os.environ['BEFORE']
+          assert actual==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-d7-hybrid-control/'+actual['prepared_sha']
+          assert subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).split()[1:]==[actual['prepared_sha']]
+          assert subprocess.check_output(['git','diff','--name-status',actual['prepared_sha'],'HEAD'],text=True).strip()=='A\t'+path
+          print('EXACT_ONE_SHOT_REQUEST=PASS')
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Faust-S/knowledge
+          ref: '9f7a526cafc346b3ad6fe3be9381c6d1c247b5c6'
+          path: d7-candidate
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: packages/t3-core
+      - name: Verify candidate and original sources
+        working-directory: d7-candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '9f7a526cafc346b3ad6fe3be9381c6d1c247b5c6'
+          test "$(git rev-parse 'HEAD^{tree}')" = 'd794cb6d47e8ee2fab2ca14ac86e21d42a30a8d1'
+          python3 - <<'PY'
+          import json,subprocess
+          expected=json.loads('{"src/t3/age-protected-exchange.mjs":"fa36e7da214d5bfde66f30e8142a97facd16c2c4","src/t3/d7-protection-binding.mjs":"dafb7e7660ce843f97de801255f84603a365670c","src/t3/control-loopback-owner.mjs":"62711e1ff5bd4ee0b5705457694e6b52abd38c9d","src/t3/d7-hybrid-control-transport.mjs":"f1330278318b4b7285c22882193ead9a3ad41cc7","src/t3/original-control-http-handler.mjs":"d1568c8e31afdd3ff8ccd519ff60daef4fbcb19d","tests/t3-d1-original-control-http.test.mjs":"d3aeb456629e3eabb7af5d44d57f2d0cbb356a63","tests/t3-control-loopback-owner.test.mjs":"614d4eed0dd804116bceb8c2c607a5ed80ae25ea","tests/t3-d7-protected-exchange.test.mjs":"c03978ab05d10748b60823754d35f2a2d20bfe23","tests/t3-d7-protection-binding.test.mjs":"15d7dd1bfaf86684c5dfa463fb3799e844bb50f2"}')
+          for path,h in expected.items():
+              assert subprocess.check_output(['git','hash-object','packages/t3-core/'+path],text=True).strip()==h
+          print('EXACT_D7_CONTROL_SOURCE=PASS')
+          PY
+      - name: Original D1 Control and D7 scoped regressions
+        working-directory: d7-candidate/packages/t3-core
+        run: |
+          node --version
+          node --check src/t3/d7-hybrid-control-transport.mjs
+          node --check src/t3/original-control-http-handler.mjs
+          node --check src/t3/control-loopback-owner.mjs
+          node --test tests/t3-control-loopback-owner.test.mjs tests/t3-d7-protected-exchange.test.mjs tests/t3-d7-protection-binding.test.mjs tests/t3-corporate-business-exchange.test.mjs
+      - name: Actual original loopback HTTP and new hybrid D7 contract
+        working-directory: d7-candidate/packages/t3-core
+        run: node --test tests/t3-d1-original-control-http.test.mjs
