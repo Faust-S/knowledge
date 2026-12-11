@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: be638e8200bb151b6167141206ff6bdbd0b85e46
-      SUBJECT_TREE: 2f507e899314f833c4b758a65e4d568c37b83b47
+      SUBJECT_PIN: 07c0d39c5b936518e33ecb410abe8ef102d2ca44
+      SUBJECT_TREE: c6cc4c1c0a1b559ecc071a0a1c450dca00c113c9
       RESEARCH_PIN: 2ad3d7417e732d01c4118f0c301a2f0130731456
       RESEARCH_TREE: 72d23e1f08876ef17afb36f51e1f3e395e04c4eb
     steps:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-queue-economics --revision subject=be638e8200bb151b6167141206ff6bdbd0b85e46 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify incremental cost, material issue and cash sensitivity using the current qualified P5 report, retaining all predecessor checks.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-staged-transformation --revision subject=07c0d39c5b936518e33ecb410abe8ef102d2ca44 --revision research=2ad3d7417e732d01c4118f0c301a2f0130731456 --reason 'Qualify staged transformation, completion capacity and settlement timing using the current qualified P5 and P8 reports, retaining all predecessor checks.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: be638e8200bb151b6167141206ff6bdbd0b85e46
+          ref: 07c0d39c5b936518e33ecb410abe8ef102d2ca44
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
