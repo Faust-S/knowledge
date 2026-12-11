@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d10-t3-044-preflight",
+  "profile": "staged-044-input-not-active",
+  "prepared_sha": "912f803c4744858e236d445708f8a90552a5fdbf",
+  "revisions": {
+    "site": "24bca5b5c15a7beb04719ebf8f5f3fbe56c9b48f",
+    "tree": "5e8e54df71301833585e6893516e7b95f9e6e496",
+    "core": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035"
+  }
+}
