@@ -1,0 +1,7 @@
+{
+  "workflow": "d11-research-native",
+  "prepared_sha": "c797d0376bddda4808e943ec14c9ea753bca1ffe",
+  "domain_sha": "d811e1d754dbee6555430e82cb498e870ce945b1",
+  "profile": "Q90_JOINT_PARTICIPATION_MODULES",
+  "reason": "Qualify joint causal participation and original physical solver regressions; aggregate evidence only"
+}
