@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d06-044-lock-audit",
+  "profile": "exact-lock-hashed-advisories-only",
+  "prepared_sha": "277c2635739848f7ded09e7d17a8096d9e870021",
+  "revisions": {
+    "site": "4c0583fdcdec2a8fbf18493d94d2c6be6923603e",
+    "tree": "fe55fcd3bf87de54e03a9b98dd39825736cde984",
+    "lock": "8fbb85a72fc9330f8a84b6ec23a29b3db645f41c"
+  }
+}
