@@ -25,6 +25,7 @@ const PERSONAL_ACTIONS=Object.freeze({
   // Only the test issuer grants these; no runtime IAM or new importer.
   "t2.importPreview":"package.import.preview",
   "t2.importCommit":"package.import.commit",
+  "t2.importCancel":"package.import.cancel",
 });
 function createSigner(name,subject,uses,now){
   const {publicKey,privateKey}=generateKeyPairSync("ed25519");

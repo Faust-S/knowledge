@@ -248,7 +248,7 @@ export function createSubjectKernelBinding({
   kernel, access, clock = Date.now, commitObjectGraphPrecondition = null,
   isHostActive = () => true, onCommitObjectGraphDispatch = null,
   previewSession = null,corporateBusinessExchange = false,
-  applicationReceiptScope = null,
+  applicationReceiptScope = null,importEffectPrecondition = null,
 } = {}) {
   if (!kernel || typeof kernel.hasOperation !== "function" ||
       !kernel.sessionInfo || kernel.sessionInfo.contract_version !== "1.3.0" ||
@@ -257,6 +257,8 @@ export function createSubjectKernelBinding({
       typeof commitObjectGraphPrecondition !== "function") {
     refused("T3_D3_GRAPH_PRECONDITION_INVALID");
   }
+  if(importEffectPrecondition!==null&&typeof importEffectPrecondition!=="function")
+    refused("T3_D7_IMPORT_PRECONDITION_INVALID");
   if (typeof isHostActive !== "function" ||
       (onCommitObjectGraphDispatch !== null &&
        typeof onCommitObjectGraphDispatch !== "function")) {
@@ -505,6 +507,27 @@ export function createSubjectKernelBinding({
       requireActive();
       authorizedDecision(decision,context,Number(clock()));
     }
+    // Optional ORIGINAL trusted D7 composition. Check the exact native
+    // review AFTER all async D1/inventory checks, at the final Kernel hop.
+    // A promise/throw/expired claim is never approval. Legacy callers remain unchanged.
+    if(importEffectPrecondition!==null&&["importCommit","importCancel"].includes(method)){
+      authorizedDecision(decision,context,Number(clock()));
+      if(Number(clock())>=boundImport.expiresAt)refused("T3_SUBJECT_IMPORT_PREVIEW_EXPIRED");
+      let allowed=false;
+      try{
+        allowed=importEffectPrecondition(Object.freeze({
+          method,command:snapshotCommand(command),context,operationDigest,
+          preview:Object.freeze({preview_token:boundImport.preview_token,
+            package_digest:boundImport.package_digest,semantic_digest:boundImport.semanticDigest,
+            archiveSha256:boundImport.archiveSha256,workspace_id:boundImport.workspace_id,
+            sourceWorkspaceId:boundImport.sourceWorkspaceId,expiresAt:boundImport.expiresAt})
+        }))===true;
+      }catch{/* fail closed */}
+      if(!allowed)refused("T3_D7_ORIGINAL_IMPORT_PRECONDITION_DENIED");
+      requireActive();
+      authorizedDecision(decision,context,Number(clock()));
+      if(Number(clock())>=boundImport.expiresAt)refused("T3_SUBJECT_IMPORT_PREVIEW_EXPIRED");
+    }
     // This is the exact boundary where the original Kernel operation starts.
     // Observers may record uncertainty, but cannot issue a second operation.
     if (method === "commitObjectGraph") onCommitObjectGraphDispatch?.();
@@ -625,6 +648,8 @@ export function createSubjectKernelBinding({
           Date.parse(result.expires_at)<=Number(clock())) {
         refused("T3_KERNEL_IMPORT_SCOPE_MISMATCH");
       }
+      if(importEffectPrecondition!==null&&!HEX.test(result.semantic_digest??""))
+        refused("T3_D7_ORIGINAL_IMPORT_SEMANTIC_DIGEST_REQUIRED");
       if(business)requireCompleteBusinessArchive(result,workspace_id);
       } catch(error){
         if(business&&id(result?.preview_token)&&kernel.hasOperation("t2.importCancel"))
@@ -738,6 +763,8 @@ export function createSubjectKernelBinding({
           ?Object.freeze([...result.allowed_modes]):null,
         preview_token:result.preview_token,
         package_digest:result.package_digest,
+        ...(importEffectPrecondition!==null?{semanticDigest:result.semantic_digest,
+          archiveSha256:signedInput.archive_sha256}:{}),
         expiresAt:Date.parse(result.expires_at),
       });
     }
