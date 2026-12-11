@@ -1,0 +1,10 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "t3-044-exchange-recovery",
+  "prepared_sha": "ea1d1ce375dd3fb2eeb327a464354b5f6ff13734",
+  "profile": "public-t3-044-exchange-recovery-current-kernel",
+  "revisions": {
+    "platform": "cdb02c843ca66282f9818c789d47671c815272d5",
+    "baseline": "88642c3750ed1dd5f1977635d4378bb7c7a84d98"
+  }
+}
