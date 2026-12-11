@@ -1,0 +1,83 @@
+name: D10 ArtBazi staged T3 0.4.4 original platform preflight
+on:
+  push:
+    branches: ['ci/once/d10-t3-044-preflight/*']
+    paths: ['.github/ci-requests/d10-t3-044-preflight.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d10-t3-044-preflight
+  cancel-in-progress: false
+jobs:
+  preflight:
+    if: ${{ github.event.created == false && github.event.deleted == false && github.event.forced == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Exact one-shot request
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d10-t3-044-preflight --profile staged-044-input-not-active --revision site=24bca5b5c15a7beb04719ebf8f5f3fbe56c9b48f --revision tree=5e8e54df71301833585e6893516e7b95f9e6e496 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/artbazi.ru
+          ref: 24bca5b5c15a7beb04719ebf8f5f3fbe56c9b48f
+          path: site
+          fetch-depth: 2
+          persist-credentials: false
+          token: ${{ secrets.DOMEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Faust-S/knowledge
+          ref: 100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+          path: t3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Authenticate exact staged inputs and owner-approved archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git -C site rev-parse HEAD)" = '24bca5b5c15a7beb04719ebf8f5f3fbe56c9b48f'
+          test "$(git -C site rev-parse HEAD^{tree})" = '5e8e54df71301833585e6893516e7b95f9e6e496'
+          test "$(git -C site diff --name-only 37ea84ed4882d4a2e291095b30e03a2399080f62 HEAD)" = "$(printf '%s\n' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'runtime/t3-platform/0.4.4/domain-assistant.json' 'runtime/t3-platform/0.4.4/domain-skills.json' 'runtime/t3-platform/0.4.4/release.json' 'scripts/verify-d10-t3-044-preflight.py' 'scripts/verify-d10-t3-inputs.py')"
+          git -C site diff --exit-code 37ea84ed4882d4a2e291095b30e03a2399080f62 HEAD -- runtime/t3-platform/0.4.0 runtime/artbazi-module runtime/t2-config src public package.json bun.lock
+          echo D10_STAGED_044_ONLY_DELTA=PASS
+          test "$(gh api repos/Faust-S/knowledge/actions/runs/48812869587 --jq .conclusion)" = success
+          mkdir -p "$RUNNER_TEMP/d10-044-preflight"
+          root="$RUNNER_TEMP/d10-044-preflight"
+          curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/Faust-S/knowledge/actions/artifacts/16537559858/zip -o "$root/owner.zip"
+          printf '%s  %s\n' 3d452d512611c5f2c50cfac2903cba8dd6f5a8986c4c22753fa1ce36803c5a3a "$root/owner.zip" | sha256sum --check --status
+          unzip -q "$root/owner.zip" -d "$root/platform"
+          (cd "$root/platform" && sha256sum --check --status SHA256SUMS.txt)
+          node -e 'const r=require(process.argv[1]);if(r.version!=="0.4.4"||r.sourceCommit!=="100dcb40bfb95fbdd495a6b91c92dbc379e6e035"||r.qualificationRun!==48812869587||r.privateDomainIncluded!==false||r.modelWeightsIncluded!==false||r.originalKernelReleaseAccepted!==true||r.archiveSha256!=="9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb"||r.manifestSha256!=="59960c6aed47a6aebbb55c9958c7282b70a7e13213a86c1ee715ea9ae37097c6")process.exit(1)' "$root/platform/candidate-receipt.json"
+          echo D10_STAGED_044_ORIGINAL_RECEIPT=PASS
+      - name: Verify original skill bindings and all staged platform and Kernel bytes
+        working-directory: site
+        run: |
+          set -euo pipefail
+          export PYTHONDONTWRITEBYTECODE=1
+          root="$RUNNER_TEMP/d10-044-preflight"
+          node scripts/verify-d10-assistant.mjs >"$root/skills.private.log" 2>&1 || { echo D10_STAGED_044_SKILL_BINDINGS=FAIL; exit 1; }
+          node -e 'const x=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8"));if(x.skills!==32||x.publicSkills!==23||x.workspaceSkills!==9||x.originalFiles!==4)process.exit(1)' "$root/skills.private.log"
+          echo D10_STAGED_044_SKILL_BINDINGS=PASS_32
+          code=0
+          python3 -B scripts/verify-d10-t3-044-preflight.py "$root/platform/platform-inputs.zip" "$GITHUB_WORKSPACE/t3" >"$root/preflight.private.log" 2>&1 || code=$?
+          grep -E '^D10_STAGED_044_[A-Z_]+=(PASS( files=[0-9]+)?|[a-f0-9]{64})$|^D10_ACTIVE_BUILD_INPUT=0\.4\.0$' "$root/preflight.private.log" || true
+          if [ "$code" -ne 0 ]; then
+            grep -Eo 'D10_T3_INPUT_[A-Z_a-z0-9]+|AssertionError|SyntaxError|ValueError|KeyError' "$root/preflight.private.log" | sort -u | head -20 || true
+            exit "$code"
+          fi
+          grep -qx D10_STAGED_044_PREFLIGHT=PASS "$root/preflight.private.log"
+          git diff --exit-code --quiet
+          echo D10_DOMAIN_BUILD=NOT_RUN
+          echo DEPLOYMENT=NOT_RUN
+      - name: Remove temporary private inputs
+        if: always()
+        run: rm -rf "$GITHUB_WORKSPACE/site" "$GITHUB_WORKSPACE/t3" "$RUNNER_TEMP/d10-044-preflight"
