@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "4c732bfef3c2dc82d5e59358a690f40dcea1e852",
+  "profile": "internal-diag32-queue-control",
+  "revisions": {
+    "subject": "d070333c104ac2c93a3fc81488ad3c9b0552204c",
+    "research": "2ad3d7417e732d01c4118f0c301a2f0130731456"
+  },
+  "reason": "Qualify controlled queue transfer and fixed decision-window scenarios, retaining all predecessor checks."
+}
