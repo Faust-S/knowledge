@@ -25,11 +25,11 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Validate deliberate immutable request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-continuity --profile domain-0.4.2-production-continuity --revision site=85e42db001497671cf014e7426a94c5ccade4ac9 --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d05-042-production-continuity --profile domain-0.4.2-production-continuity --revision site=c4bc8325a41950dc15888d32ea55ef011dbcf99c --revision subject=a0d857e7cd312b9b8953722318cb1e50a8b3bade --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537 --revision platform=100dcb40bfb95fbdd495a6b91c92dbc379e6e035
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/cehovod.ru
-          ref: 85e42db001497671cf014e7426a94c5ccade4ac9
+          ref: c4bc8325a41950dc15888d32ea55ef011dbcf99c
           path: site
           fetch-depth: 256
           persist-credentials: false
@@ -70,9 +70,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = '85e42db001497671cf014e7426a94c5ccade4ac9'
-          test "$(git rev-parse 'HEAD^{tree}')" = '28457bfefa964a8e85618d353592cccc783f0102'
-          test "$(git diff --name-only '8b79b9c60302fb43d00920e08c8c8e4cc3db29e4' HEAD)" = "$(printf '%s\n' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'runtime/t3-platform/0.4.4/domain-assistant.json' 'runtime/t3-platform/0.4.4/domain-skills.json' 'runtime/t3-platform/0.4.4/release.json' 'runtime/t3-platform/active.json' 'scripts/check-first-order-publication.mjs' 'scripts/prepare-cehovod-t3-host.mjs' 'scripts/t3-platform-inputs.mjs' 'scripts/t3-platform-release-pin.test.mjs')"
+          test "$(git rev-parse HEAD)" = 'c4bc8325a41950dc15888d32ea55ef011dbcf99c'
+          test "$(git rev-parse 'HEAD^{tree}')" = 'ba6e673a1681eea9d6f5bf975bc3024da02b40ad'
+          test "$(git diff --name-only '8b79b9c60302fb43d00920e08c8c8e4cc3db29e4' HEAD)" = "$(printf '%s\n' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'runtime/t3-platform/0.4.4/domain-assistant.json' 'runtime/t3-platform/0.4.4/domain-skills.json' 'runtime/t3-platform/0.4.4/release.json' 'runtime/t3-platform/active.json' 'scripts/check-first-order-publication.mjs' 'scripts/prepare-cehovod-host-build.mjs' 'scripts/prepare-cehovod-t3-host.mjs' 'scripts/t3-platform-inputs.mjs' 'scripts/t3-platform-release-pin.test.mjs')"
           echo D05_T3_044_PIN_AND_WITNESS_ONLY_DELTA=PASS
           test "$(git hash-object package-lock.json)" = 'd3bb887280724c8bd9566e6cb4690e24b9b829c2'
           test "$(git -C ../one-core rev-parse HEAD)" = '100dcb40bfb95fbdd495a6b91c92dbc379e6e035'
@@ -82,7 +82,7 @@ jobs:
           (cd "$RUNNER_TEMP/d05-041-public" && sha256sum --check --status SHA256SUMS.txt)
           echo '9cc30f526d0ac4dd217a22fa9d5f735c1ff2a2bfbc7a0d97b869e3e64a83b0eb  '"$RUNNER_TEMP/d05-041-public/platform-inputs.zip" | sha256sum --check --status
           node scripts/t3-platform-inputs.mjs import "$RUNNER_TEMP/d05-041-public/platform-inputs.zip"
-          node --test scripts/t3-platform-release-pin.test.mjs scripts/lib/node-ssr-process.test.mjs scripts/build-default-t3.test.mjs >"$RUNNER_TEMP/d05-042-pretests.log" 2>&1 || { echo D05_042_PRETESTS_FAIL; exit 1; }
+          node --test scripts/t3-platform-release-pin.test.mjs scripts/prepare-cehovod-host-build.test.mjs scripts/lib/node-ssr-process.test.mjs scripts/build-default-t3.test.mjs >"$RUNNER_TEMP/d05-042-pretests.log" 2>&1 || { echo D05_042_PRETESTS_FAIL; exit 1; }
           grep -E '^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/d05-042-pretests.log"
           echo D05_042_PLATFORM_IMPORT_PASS
       - name: Install the unchanged site lock and normalize the existing source
@@ -147,6 +147,8 @@ jobs:
             exit "$code"
           fi
           git diff --exit-code --quiet
+          grep -qx CEHOVOD_T3_044_ORIGINAL_EXCHANGE_PRESERVED "$log"
+          echo CEHOVOD_T3_044_ORIGINAL_EXCHANGE_PRESERVED=PASS
           echo D05_042_HOST_PASS
       - name: Build and verify the single production dist without external network
         id: publication_dist
