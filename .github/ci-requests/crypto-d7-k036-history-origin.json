@@ -1,0 +1,7 @@
+{
+  "workflow_id": "crypto-d7-k036-history-origin",
+  "source_sha": "0251b336564bd015654dbc3577fbbe2ca4a02b17",
+  "source_tree": "7d7cbb9f9cb68abcdf4eb36306edc3271e83d56d",
+  "purpose": "Exact accepted K036 history origin and readback counterexample in isolated synthetic stores; no T2 checkout, private source, or product changes",
+  "prepared_sha": "21334d2238f68614fb168fce9ec865963bdaf111"
+}
