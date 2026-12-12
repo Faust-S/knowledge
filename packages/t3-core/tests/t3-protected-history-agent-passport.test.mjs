@@ -102,7 +102,7 @@ test('local prebinding selection cannot mix receipts, historical candidates or n
   assert.throws(()=>requireProtectedActivationSelection(undefined,{}),{code:'PROJECT_PROCESS_SOURCE_WRITE_ACTIVATION_PENDING'});
  });
 });
-test('local prebinding admission remains closed in hosted runners',async()=>{
+test('local prebinding admission remains closed outside its exact one-shot hosted request',async()=>{
  await localPolicy(()=>{
   for(const name of ['GITHUB_ACTIONS','RUNNER_ENVIRONMENT']){
    process.env[name]='true';
@@ -137,4 +137,10 @@ test('local prebinding selects only the actual accepted protected bytes, and can
    assert.throws(()=>verifyInstalledProtectedAgentDist(root,{original_qualified_artifact:'iwxa-kernel-k036-protected-history-20261204-candidate.3',original_protected_local_read_only_qualification:true,original_protected_history_write_activated:false}),{code:'T3_PROTECTED_RELEASE_RECEIPT_REQUIRED'});
   }finally{rmSync(root,{recursive:true,force:true});}
  });
+});
+
+test('hosted read-only scope never bypasses the pending write gate',()=>{
+ assert.throws(()=>requireProtectedActivationSelection(undefined,{}),{code:'PROJECT_PROCESS_SOURCE_WRITE_ACTIVATION_PENDING'});
+ assert.throws(()=>requireLocalProtectedReadOnlySelection(true,undefined,{}),{code:'T3_LOCAL_PROTECTED_READ_ONLY_SELECTION_MIX_FORBIDDEN'});
+ assert.throws(()=>requireLocalProtectedReadOnlySelection(true,'iwxa-kernel-k036-protected-history-20261204-candidate.3',null),{code:'T3_LOCAL_PROTECTED_READ_ONLY_SELECTION_MIX_FORBIDDEN'});
 });

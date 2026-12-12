@@ -3,7 +3,8 @@
 import {assertQualifiedKernelArtifact} from '../src/factory2/products/domain-completion/independent-browser-witness.mjs';
 import {createHash} from 'node:crypto';
 import {lstatSync,readFileSync} from 'node:fs';
-import {join,resolve} from 'node:path';
+import {join,resolve,dirname} from 'node:path';
+import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {projectProcessProtectedActivationGateStatus,T3_044_PROTECTED_ACTIVATION_SUBJECT,
   T3_044_PROTECTED_KERNEL_SOURCE_SHA256,PROJECT_PROCESS_SOURCE_ACTIVATION,
@@ -30,15 +31,65 @@ export function readProtectedActivationReceiptFile(path){
   return receipt;
 }
 
-// Explicit local pre-binding assembly of the ALREADY accepted component.
-// This is not the historical unaccepted-candidate selector and never grants
-// writes. In particular no CI environment or activation receipt can select it.
+// Reuse the same non-authorizing read-only assembly in one exact public
+// Center request. Only the already preserved private Agent component is
+// read; no private T2/T3 owner, signed receipt, or production grant.
+const hostedPrefix='refs/heads/ci/once/agent0613-protected-prebind/';
+const hostedRequest='.github/ci-requests/agent0613-protected-prebind.json';
+const sourceBase='439c4e5e85269241ffce9b323f76b0aa15d32be2';
+const centerBase='6c3ce44437386041c84a1966b42203af691bb524';
+const sourcePaths=['packages/t3-core/scripts/installed-kernel-selection.mjs','packages/t3-core/tests/t3-protected-history-agent-passport.test.mjs'];
+function gitText(root,...args){
+ return execFileSync('git',['-C',root,...args],{encoding:'utf8',stdio:['ignore','pipe','ignore'],timeout:15000}).trim();
+}
+function hostedReadOnlyRequest(){
+ const env=process.env,ref=env.GITHUB_REF??'',parent=ref.slice(hostedPrefix.length);
+ if(env.GITHUB_ACTIONS!=='true'||env.RUNNER_ENVIRONMENT!=='github-hosted'||
+    env.GITHUB_REPOSITORY!=='Faust-S/Center'||env.GITHUB_EVENT_NAME!=='push'||
+    env.GITHUB_RUN_ATTEMPT!=='1'||!ref.startsWith(hostedPrefix)||!/^[a-f0-9]{40}$/.test(parent)||
+    !/^[a-f0-9]{40}$/.test(env.GITHUB_SHA??'')||!env.GITHUB_WORKSPACE||!env.GITHUB_EVENT_PATH)return false;
+ try{
+  const work=resolve(env.GITHUB_WORKSPACE),requestRoot=join(work,'request');
+  const root=resolve(dirname(fileURLToPath(import.meta.url)),'../../..');
+  if(![join(work,'first'),join(work,'second')].includes(root))return false;
+  const read=p=>{const st=lstatSync(p);if(!st.isFile()||st.isSymbolicLink()||st.size>128*1024)throw Error('request');return JSON.parse(readFileSync(p,'utf8'));};
+  const event=read(env.GITHUB_EVENT_PATH),q=read(join(requestRoot,hostedRequest));
+  if(event.ref!==ref||event.before!==parent||event.after!==env.GITHUB_SHA||
+     !['created','deleted','forced'].every(k=>event[k]===false))return false;
+  if(gitText(requestRoot,'rev-parse','HEAD')!==env.GITHUB_SHA||
+     gitText(requestRoot,'rev-list','--parents','-n','1','HEAD')!==env.GITHUB_SHA+' '+parent||
+     gitText(requestRoot,'rev-parse',parent+'^')!==centerBase||
+     gitText(requestRoot,'diff-tree','--no-commit-id','--name-status','-r',parent,'HEAD')!=='A\t'+hostedRequest||
+     gitText(requestRoot,'diff','--name-only','HEAD','--')!=='')return false;
+  const allowed=['.github/workflows/agent0613-protected-prebind.yml','.ci/agent0613-protected-prebind/run.py','.ci/agent0613-protected-prebind/recipient.pem'].map(x=>'A\t'+x).sort();
+  if(JSON.stringify(gitText(requestRoot,'diff-tree','--no-commit-id','--name-status','-r',parent).split('\n').sort())!==JSON.stringify(allowed))return false;
+  if(q.schema!=='iwxa.ci.once/1'||q.preparedSha!==parent||
+     q.profile!=='EXACT_AGENT0613_PROTECTED_READ_ONLY_PAIR'||
+     q.agent!=='ee719bfb37954d53b79f2fbccb895f194339264d'||
+     q.agentTree!=='287d9d71adc97aaf7d71932e3b1016220afecfab'||
+     q.kernelBlob!=='c1fcaf252a965688cdb95f2e04def89bb4192a02'||
+     q.kernelArchiveSha256!==T3_044_PROTECTED_ACTIVATION_SUBJECT.kernelArchiveSha256||
+     q.agentProfileBlob!=='e5523dcc7076a9139e906535ebb42fcabe7e0fd4'||
+     q.platformArtifact!==16537559858||q.platformArchiveSha256!==T3_044_PROTECTED_ACTIVATION_SUBJECT.platformArchiveSha256||
+     q.platformManifestSha256!==T3_044_PROTECTED_ACTIVATION_SUBJECT.platformManifestSha256||
+     q.publish!==false||q.productAccepted!==false||q.productionActivation!==false||
+     q.privateSigner!==false||q.transfer!=='CMS_ENCRYPTED_ONLY')return false;
+  if(!/^[a-f0-9]{40}$/.test(q.source??'')||!/^[a-f0-9]{40}$/.test(q.tree??'')||
+     gitText(root,'rev-parse','HEAD')!==q.source||gitText(root,'rev-parse','HEAD^{tree}')!==q.tree||
+     gitText(root,'rev-list','--parents','-n','1','HEAD')!==q.source+' '+sourceBase||
+     gitText(root,'diff','--name-only','HEAD','--')!==''||
+     JSON.stringify(gitText(root,'diff-tree','--no-commit-id','--name-only','-r','HEAD').split('\n').sort())!==JSON.stringify(sourcePaths))return false;
+  return true;
+ }catch{return false;}
+}
+// Explicit prebinding of the ALREADY accepted component, never a write gate.
+// Existing local calls remain valid; other hosted calls still fail closed.
 export function requireLocalProtectedReadOnlySelection(enabled,qualificationKernelCandidate,activationReceipt=null){
   if(typeof enabled!=='boolean')fail('T3_LOCAL_PROTECTED_READ_ONLY_FLAG_INVALID');
   if(!enabled)return false;
   if(qualificationKernelCandidate!==undefined||activationReceipt!==null)
     fail('T3_LOCAL_PROTECTED_READ_ONLY_SELECTION_MIX_FORBIDDEN');
-  if(process.env.GITHUB_ACTIONS||process.env.RUNNER_ENVIRONMENT)
+  if((process.env.GITHUB_ACTIONS||process.env.RUNNER_ENVIRONMENT)&&!hostedReadOnlyRequest())
     fail('T3_LOCAL_PROTECTED_READ_ONLY_LOCAL_OWNER_REQUIRED');
   const pending=PROJECT_PROCESS_SOURCE_ACTIVATION;
   if(pending.status!=='QUALIFICATION_AND_D4_PENDING'||pending.writesAuthorized!==false||
