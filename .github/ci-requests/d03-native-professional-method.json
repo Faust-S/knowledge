@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "7cdb0411b5b3aad24e53c0c3e9af7df011d5690f",
+  "profile": "internal-diag32-c20-full-cumulative-recheck",
+  "revisions": {
+    "subject": "83d23133e3f9c905dcd28287c524b8f12572a06f",
+    "research": "76b57b992691fecb163370457193aa4f1c56495f"
+  },
+  "reason": "Qualify complete 1203-check C20 candidate after successful addressed recheck; preserve exact original pins and sealed private diagnostics."
+}
