@@ -1,0 +1,13 @@
+{
+  "workflow_id": "crypto-k036-public-carrier-fixtures",
+  "source_sha": "0d6d731b339575069ac3b1c99abbe25e939fdf08",
+  "source_tree": "ae5b0775cc1f645def3b4f1771c2281094e9cb4a",
+  "source_pins": {
+    "packages/t3-core/scripts/probe-k036-public-carrier-fixtures.mjs": "f38ae075a94df14f5b7526577f3b9699978095e1",
+    "packages/t3-core/qualified-runtime/iwxa-kernel-k036-security-20261204-qualified.1.zip": "a0b5068344c4ac56da4f72ae374ad206af999a0c",
+    "packages/t3-core/qualified-runtime-source/k036-security-20261204/package-lock.json": "db3d0647b268f4017b60fbcd5fb101e83e48b4a4",
+    "packages/t3-core/scripts/probe-age-key-lifecycle.mjs": "5687c0b740db5fca63f0f4b086bf275072d59c26"
+  },
+  "purpose": "Export exact public synthetic original K036 carrier bytes for independent local format compatibility; no private code, real user data or age/DPAPI reruns",
+  "prepared_sha": "e86c6e6c587aa578c507d5430fffe8266eb3f9df"
+}
