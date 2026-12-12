@@ -1,0 +1,13 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d08-marketops-t3-044-qualification",
+  "prepared_sha": "7affb515c43570126787a31f01d17b5382051fdb",
+  "profile": "exact-044-no-agent-and-archive-complement",
+  "revisions": {
+    "site": "2b1af24a6c7db2bf3ea3b03286c5a4dd467c3f17",
+    "tree": "4e46f13c3c93883f70727eeb1c551cabe7ea8eea",
+    "t3": "100dcb40bfb95fbdd495a6b91c92dbc379e6e035",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "t2": "49b5aa53e7441793f957b4f874ad0b7a9ae0f0f7"
+  }
+}
