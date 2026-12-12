@@ -1,0 +1,70 @@
+name: Official Windows age release provenance 0.25
+on:
+  push:
+    branches:
+      - 'ci/once/crypto-age-windows-release-proof/*'
+    paths:
+      - '.github/ci-requests/crypto-age-windows-release-proof.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-age-windows-release-proof
+  cancel-in-progress: false
+jobs:
+  proof:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Verify exact request and source
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          path='.github/ci-requests/crypto-age-windows-release-proof.json'
+          r=json.load(open(path))
+          expected=json.loads('{"workflow_id":"crypto-age-windows-release-proof","source_sha":"7da9f524ed13b92e8ed91b2ecbef4a6aa890fecd","source_tree":"9dbe3901ce18bd9c23ea17ba56473348a3db56ee","source_blob":"1f686abd1f867b1ae72a801885eb3eab96ceeed4","release":"age-v1.4.0-windows-amd64.zip","archive_sha256":"127128b0b996b289f83515cf623665c720260cbfbb3546fbf5954e5f50b7b45f","proof_sha256":"b126e9c46afc129590843203abe6774d81a4e973fc4d46bc835a1b00f6a68737","purpose":"Verify official public Windows distribution proof with upstream pinned Sigsum verifier and confirm prior Windows component executable hashes; no private source or execution"}')
+          expected['prepared_sha']=os.environ['BEFORE']
+          assert r==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-age-windows-release-proof/'+r['prepared_sha']
+          assert subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).split()[1:]==[r['prepared_sha']]
+          assert subprocess.check_output(['git','diff','--name-status',r['prepared_sha'],'HEAD'],text=True).strip()=='A\t'+path
+          assert subprocess.check_output(['git','rev-parse',r['source_sha']+'^{tree}'],text=True).strip()==r['source_tree']
+          assert subprocess.check_output(['git','hash-object','packages/t3-core/scripts/crypto-signature-research/verify-age-windows-release-proof.sh'],text=True).strip()==r['source_blob']
+          print('EXACT_PUBLIC_PROVENANCE_SOURCE=PASS')
+          PY
+          bash -n 'packages/t3-core/scripts/crypto-signature-research/verify-age-windows-release-proof.sh'
+      - name: Obtain upstream specified Sigsum verifier
+        env:
+          GOPROXY: https://proxy.golang.org
+          GOSUMDB: sum.golang.org
+          GOPRIVATE: ''
+          GONOSUMDB: ''
+          GONOPROXY: ''
+          GOTOOLCHAIN: local
+          GOFLAGS: ''
+        run: |
+          set -euo pipefail
+          export GOBIN="$RUNNER_TEMP/sigsum-bin"
+          export GOMODCACHE="$RUNNER_TEMP/sigsum-modcache"
+          mkdir -p "$GOBIN"
+          go version
+          go install sigsum.org/sigsum-go/cmd/sigsum-verify@v0.13.1
+          go version -m "$GOBIN/sigsum-verify"
+          sha256sum "$GOBIN/sigsum-verify"
+      - name: Verify actual upstream release proof and reject changed bytes
+        run: |
+          set -euo pipefail
+          umask 077
+          dest="$RUNNER_TEMP/age-public-release"
+          mkdir "$dest"
+          for f in age-v1.4.0-windows-amd64.zip age-v1.4.0-windows-amd64.zip.proof; do
+            curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --max-time 90 "https://github.com/FiloSottile/age/releases/download/v1.4.0/$f" -o "$dest/$f"
+          done
+          bash 'packages/t3-core/scripts/crypto-signature-research/verify-age-windows-release-proof.sh' "$RUNNER_TEMP/sigsum-bin/sigsum-verify" "$dest/age-v1.4.0-windows-amd64.zip" "$dest/age-v1.4.0-windows-amd64.zip.proof"
