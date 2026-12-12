@@ -1,0 +1,81 @@
+name: Crypto proof-only rotation binding 0.22
+on:
+  push:
+    branches:
+      - 'ci/once/crypto-proof-rotation-binding/*'
+    paths:
+      - '.github/ci-requests/crypto-proof-rotation-binding.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-proof-rotation-binding
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Verify exact one-shot request and source
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          path='.github/ci-requests/crypto-proof-rotation-binding.json'
+          r=json.load(open(path))
+          expected=json.loads('{"workflow_id":"crypto-proof-rotation-binding","source_sha":"2e0c43d582912bd421100295740e4cff1fbdc00b","source_tree":"b2827719be278490432634dd5c7b5c6a41d5c236","provider":"bcprov-jdk18on:1.87","provider_sha256":"12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa","source_pins":{"packages/t3-core/scripts/crypto-signature-research/CompositeProbe.java":"81695fc57a39b9bc89483a2a47fbb0e30d8d9c57","packages/t3-core/scripts/crypto-signature-research/AccessCompositeProbe.java":"8bbac98cfb6a79a8b5060b9c45eed9cba4e43935","packages/t3-core/scripts/crypto-signature-research/probe-crypto-profile-transition.mjs":"0024a5487214bc7cde40a70a27acedcd648c129f","packages/t3-core/scripts/crypto-signature-research/probe-proof-key-rotation-binding.mjs":"642eb2d45d1ccccf0bcc1c30ca6cfcf009dd1a5c","packages/t3-core/scripts/crypto-signature-research/probe-original-access-composite-successor.mjs":"1a7cf4773e68391ec0009580fed39b9cdbd48eac","packages/t3-core/src/t3/access/core.mjs":"8bda5bddc37d835efc69b5457c6931ecf7ef79af","packages/t3-core/tests/support/t3-original-personal-authority.mjs":"f29f1b5ed35f07326608ff12060e9c0375cdb710","packages/t3-core/tests/t3-d1-multiagent-delegated-access.test.mjs":"a1247c364d2b2b2be0043a8635e773027a1509e4","packages/t3-core/tests/t3-signed-access-host-port.test.mjs":"066c7b727bba6023411826c1df75424e0260c42b","packages/t3-core/tests/t3-corporate-product-license.test.mjs":"f42b293ad4ac54bca6990410ea1b1c4d165de50e","packages/t3-core/tests/t3-d1-two-corporate-original-access.test.mjs":"f2a7fab014b3a5380ddb563cd9a2e177ba703b2a","packages/t3-core/tests/t3-d1-corporate-agent-original-access.test.mjs":"a1fb464ef314c56c9a9edb67711f35c3294de38f"},"purpose":"One public scoped qualification of prior explicit profile transition and new proof-only key binding; original legacy and V2 regression; TEST only"}')
+          expected['prepared_sha']=os.environ['BEFORE']
+          assert r==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-proof-rotation-binding/'+r['prepared_sha']
+          assert subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).split()[1:]==[r['prepared_sha']]
+          assert subprocess.check_output(['git','diff','--name-status',r['prepared_sha'],'HEAD'],text=True).strip()=='A\t'+path
+          assert subprocess.check_output(['git','rev-parse',r['source_sha']+'^{tree}'],text=True).strip()==r['source_tree']
+          for name,pin in r['source_pins'].items():
+              assert subprocess.check_output(['git','hash-object',name],text=True).strip()==pin,name
+          print('EXACT_PROOF_ROTATION_SOURCE=PASS')
+          PY
+      - name: Existing Ed25519 original Access regression
+        working-directory: packages/t3-core
+        run: |
+          set -euo pipefail
+          node --version
+          node --check src/t3/access/core.mjs
+          node --test tests/t3-d1-multiagent-delegated-access.test.mjs tests/t3-signed-access-host-port.test.mjs tests/t3-corporate-product-license.test.mjs tests/t3-d1-two-corporate-original-access.test.mjs tests/t3-d1-corporate-agent-original-access.test.mjs
+      - name: Obtain exact provider and compile reference fixture
+        id: provider
+        run: |
+          set -euo pipefail
+          umask 077
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --max-time 90 'https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk18on/1.87/bcprov-jdk18on-1.87.jar' -o "$RUNNER_TEMP/bcprov-jdk18on-1.87.jar"
+          echo '12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa  '"$RUNNER_TEMP/bcprov-jdk18on-1.87.jar" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/composite-classes"
+          java -version
+          javac -cp "$RUNNER_TEMP/bcprov-jdk18on-1.87.jar" -d "$RUNNER_TEMP/composite-classes" 'packages/t3-core/scripts/crypto-signature-research/CompositeProbe.java' 'packages/t3-core/scripts/crypto-signature-research/AccessCompositeProbe.java'
+      - name: Actual proof-only key rotation binding
+        if: ${{ !cancelled() && steps.provider.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          umask 077
+          export IWXA_COMPOSITE_CLASSPATH="$RUNNER_TEMP/bcprov-jdk18on-1.87.jar:$RUNNER_TEMP/composite-classes"
+          node --check 'packages/t3-core/scripts/crypto-signature-research/probe-proof-key-rotation-binding.mjs'
+          node 'packages/t3-core/scripts/crypto-signature-research/probe-proof-key-rotation-binding.mjs'
+      - name: Complete previously interrupted explicit transition witness
+        if: ${{ !cancelled() && steps.provider.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          umask 077
+          export IWXA_COMPOSITE_CLASSPATH="$RUNNER_TEMP/bcprov-jdk18on-1.87.jar:$RUNNER_TEMP/composite-classes"
+          node 'packages/t3-core/scripts/crypto-signature-research/probe-crypto-profile-transition.mjs'
+      - name: Existing V2 composite successor regression
+        if: ${{ !cancelled() && steps.provider.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          umask 077
+          export IWXA_COMPOSITE_CLASSPATH="$RUNNER_TEMP/bcprov-jdk18on-1.87.jar:$RUNNER_TEMP/composite-classes"
+          node 'packages/t3-core/scripts/crypto-signature-research/probe-original-access-composite-successor.mjs'
