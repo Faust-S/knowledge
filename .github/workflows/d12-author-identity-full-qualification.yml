@@ -1,0 +1,148 @@
+name: D12 author identity full site qualification
+on:
+  push:
+    branches: ['ci/once/d12-author-identity-full-qualification/*']
+    paths: ['.github/ci-requests/d12-author-identity-full-qualification.json']
+permissions:
+  contents: read
+concurrency:
+  group: d12-scientific-development-full-site
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event_name == 'push' && !github.event.created && !github.event.deleted && !github.event.forced
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+    env:
+      LOVABLE_BUILD_TARGET: static
+      NITRO_PRESET: node-server
+      SERVER_PRESET: node-server
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - name: Read isolated request
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: request
+      - name: Verify exact one-time request
+        working-directory: request
+        run: |
+          set -euo pipefail
+          parent="$(git rev-parse HEAD^)"
+          test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$GITHUB_REF_NAME" = "ci/once/d12-author-identity-full-qualification/$parent"
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = "$(printf 'A\t.github/ci-requests/d12-author-identity-full-qualification.json')"
+          export PREPARED="$parent"
+          node -e 'const fs=require("node:fs"),r=JSON.parse(fs.readFileSync(".github/ci-requests/d12-author-identity-full-qualification.json","utf8")),e=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));if(Object.keys(r).sort().join(",")!=="prepared_sha,profile,reason,site_sha,workflow"||r.workflow!=="d12-author-identity-full-qualification"||r.prepared_sha!==process.env.PREPARED||e.before!==process.env.PREPARED||e.after!==process.env.GITHUB_SHA||r.site_sha!=="918a653461b1ef8bdd5a097700e2853585effe80"||r.profile!=="full-build-static-check"||typeof r.reason!=="string"||!r.reason.length||r.reason.length>300)process.exit(1)'
+          echo "AUTHOR_FULL_REQUEST=PASS"
+      - name: Checkout exact site candidate
+        uses: actions/checkout@v4
+        with:
+          repository: Faust-S/iwxa-ru-1
+          ref: 918a653461b1ef8bdd5a097700e2853585effe80
+          token: ${{ secrets.DOMEN }}
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Frozen dependencies and all required browsers
+        working-directory: site
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "918a653461b1ef8bdd5a097700e2853585effe80"
+          bun install --frozen-lockfile > "$RUNNER_TEMP/author-full-install.log" 2>&1 || { echo "AUTHOR_FULL_INSTALL=FAIL"; exit 1; }
+          echo "AUTHOR_FULL_INSTALL=PASS"
+          bunx puppeteer browsers install chrome > "$RUNNER_TEMP/author-full-chrome.log" 2>&1 || { echo "AUTHOR_FULL_CHROME=FAIL"; exit 1; }
+          echo "AUTHOR_FULL_CHROME=PASS"
+          npx playwright install --with-deps firefox webkit > "$RUNNER_TEMP/author-full-playwright.log" 2>&1 || { echo "AUTHOR_FULL_PLAYWRIGHT=FAIL"; exit 1; }
+          echo "AUTHOR_FULL_PLAYWRIGHT=PASS"
+      - name: Full production build without route subset
+        working-directory: site
+        run: |
+          set -euo pipefail
+          unset IWXA_PRERENDER_ROUTES QA_ROUTES QA_QUICK QA_BROWSERS QA_AXE QA_FULL_SCROLL QA_BASE_URL
+          node -e 'const actual=require("./package.json").scripts["build:static:check"].split(" && ");const expected=["npm run build:static","npm run check:software","npm run check:domain-atlas","npm run check:atlas","npm run check:routes","npm run check:site-navigation","npm run check:technologies","npm run check:project:cehovod","npm run check:project:market-ops","npm run check:project:hop","npm run check:project:artbazi","npm run check:project:komplektovod","npm run check:project:learn","npm run check:project:club","npm run check:project:uslugovod","npm run check:project:artbazy-os","npm run check:project:bazmed-life-os","npm run check:project:advice-logistics","npm run check:project:publications","npm run check:readability","npm run check:schema","npm run check:llms","npm run check:seo:title","npm run check:seo","npm run check:no-localhost","npm run check:hosting-clean","npm run check:scientific-development","npm run check:scientific-development:browser","npm run check:publication","npm run check:links","npm run check:runtime","npm run check:a11y","npm run check:responsive","npm run check:performance","npm run check:htaccess","npm run check:akis:article","npm run check:akis:production","npm run check:akis:interfirm","npm run check:akis:dependence","npm run check:akis:hub","npm run check:akis:hub:static","npm run check:akis:browser","npm run check:akis:model","npm run check:akis:economics","npm run check:akis:network"];if(JSON.stringify(actual)!==JSON.stringify(expected))process.exit(1);console.log("AUTHOR_FULL_PLAN_COMMANDS="+actual.length)'
+          cat > "$RUNNER_TEMP/author-full-report.mjs" <<'NODE'
+          import fs from "node:fs";
+          try {
+            const report=JSON.parse(fs.readFileSync("dist/readability-report.json","utf8"));
+            const pages=report.pages;
+            if(!Array.isArray(pages)||!pages.length||pages.length!==report.totalRoutes||pages.some(p=>typeof p.route!=="string"||!Array.isArray(p.problems)||p.problems.some(q=>typeof q!=="string"))||new Set(pages.map(p=>p.route)).size!==pages.length)throw Error();
+            const failed=pages.filter(p=>p.problems.length>0);
+            if(failed.length!==report.failedRoutes)throw Error();
+            const classify=p=>/hydration/i.test(p)?"hydration":/runtime/i.test(p)?"runtime":/canonical|og:url/i.test(p)?"metadata":/href|links/i.test(p)?"links":/title|h1/i.test(p)?"heading":/text|threshold|keyword/i.test(p)?"content":/missing file|html too small/i.test(p)?"html":"other";
+            const targets=["/","/about/","/competencies/","/science/doctoral/","/science/candidate/"];
+            console.log("AUTHOR_FULL_READABILITY="+(pages.length-failed.length)+"/"+pages.length);
+            pages.forEach((p,i)=>{
+              if(p.problems.length)console.log("AUTHOR_FULL_READABILITY_FAIL ordinal="+(i+1)+" kind="+[...new Set(p.problems.map(classify))].sort().join(",")+" targeted="+(targets.includes(p.route)?"yes":"no"));
+            });
+          } catch {console.log("AUTHOR_FULL_READABILITY_REPORT=UNAVAILABLE");}
+          NODE
+          build_status=0
+          npm run build:static > "$RUNNER_TEMP/author-full-build.log" 2>&1 || build_status=$?
+          node "$RUNNER_TEMP/author-full-report.mjs"
+          if test "$build_status" -ne 0; then
+            echo "AUTHOR_FULL_BUILD=FAIL"
+            grep -oE 'error TS[0-9]+' "$RUNNER_TEMP/author-full-build.log" | sort | uniq -c || true
+            exit "$build_status"
+          fi
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const xml=fs.readFileSync("dist-static/sitemap.xml","utf8");
+          const urls=[...xml.matchAll(/<loc>(https:\/\/iwxa\.ru[^<]*)<\/loc>/g)].map(m=>m[1]);
+          if(!urls.length||new Set(urls).size!==urls.length||!urls.includes("https://iwxa.ru/science/scientific-development/"))process.exit(1);
+          let present=0;
+          for(const url of urls){const path=new URL(url).pathname; if(fs.existsSync("dist-static"+path+"index.html"))present++}
+          console.log("AUTHOR_FULL_STATIC_PAGES="+present+"/"+urls.length);
+          if(present!==urls.length)process.exit(1);
+          NODE
+          echo "AUTHOR_FULL_BUILD=PASS"
+      - name: Run all original release checks and record each result
+        working-directory: site
+        run: |
+          set -euo pipefail
+          unset QA_ROUTES QA_QUICK QA_BROWSERS QA_AXE QA_FULL_SCROLL QA_BASE_URL IWXA_PRERENDER_ROUTES
+          status=0
+          count=0
+          passed=0
+          for task in check:software check:domain-atlas check:atlas check:routes check:site-navigation check:technologies check:project:cehovod check:project:market-ops check:project:hop check:project:artbazi check:project:komplektovod check:project:learn check:project:club check:project:uslugovod check:project:artbazy-os check:project:bazmed-life-os check:project:advice-logistics check:project:publications check:readability check:schema check:llms check:seo:title check:seo check:no-localhost check:hosting-clean check:scientific-development check:scientific-development:browser check:publication check:links check:runtime check:a11y check:responsive check:performance check:htaccess check:akis:article check:akis:production check:akis:interfirm check:akis:dependence check:akis:hub check:akis:hub:static check:akis:browser check:akis:model check:akis:economics check:akis:network; do
+            count=$((count+1))
+            log="$RUNNER_TEMP/author-full-check-$count.log"
+            echo "AUTHOR_FULL_CHECK_START=$task"
+            if npm run "$task" > "$log" 2>&1; then
+              echo "AUTHOR_FULL_CHECK=$task:PASS"
+              passed=$((passed+1))
+            else
+              echo "AUTHOR_FULL_CHECK=$task:FAIL"
+              awk '/^not ok [0-9]+ / {print "FAILED_TEST_ORDINAL=" $3}' "$log" | head -20 || true
+              grep -oE 'error TS[0-9]+' "$log" | sort | uniq -c || true
+              status=1
+            fi
+            grep -E '^# (tests|pass|fail) [0-9]+
+          done
+          echo "AUTHOR_FULL_CHECKS=$passed/$count"
+          test "$count" = "44"
+          test "$status" = 0
+          echo "AUTHOR_FULL_QUALIFICATION=PASS"
+      # Private source, generated site, screenshots and raw logs remain inside the runner.
+      # Qualification only. No archive transfer, deployment, or private repository writes.
+ "$log" || true
+            if test "$task" = "check:readability"; then
+              node "$RUNNER_TEMP/author-full-report.mjs"
+            fi
+          done
+          echo "AUTHOR_FULL_CHECKS=$passed/$count"
+          test "$count" = "44"
+          test "$status" = 0
+          echo "AUTHOR_FULL_QUALIFICATION=PASS"
+      # Private source, generated site, screenshots and raw logs remain inside the runner.
+      # Qualification only. No archive transfer, deployment, or private repository writes.
