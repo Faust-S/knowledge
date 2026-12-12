@@ -45,7 +45,8 @@ jobs:
         with:
           python-version: '3.13.5'
       - name: Install public acquisition library
-        run: python -m pip install --only-binary=:all: 'huggingface-hub==0.36.0'
+        run: |
+          python -m pip install --only-binary=:all: 'huggingface-hub==0.36.0'
       - name: Verify and acquire public checkpoint
         run: python research/public-small-checkpoint/acquire.py acquire "$RUNNER_TEMP/checkpoint"
       - name: Install CPU inference libraries
