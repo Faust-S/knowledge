@@ -1,4 +1,4 @@
-name: D06 exact 0.4.4 E2E diagnostics and production complement
+name: D06 exact 0.4.4 isolated production and E2E coordinates
 on:
   push:
     branches: ['ci/once/d06-t3-044-qualification/*']
@@ -172,6 +172,9 @@ jobs:
             if [ "$code" -ne 0 ]; then
               echo "D06_042_$name=FAIL"
               echo "D06_STATIC_EXIT=$code"
+              if [ "$name" = HOST ]; then
+                grep -oE 'D06_T3_HOST_[A-Z0-9_]+' "$log" | sort -u | head -20 || true
+              fi
               # Emit counts and bounded error classes only. Never print private route, test title, source, URL or full log.
               for marker in '[prerender:fail]' '[hydration:fail]' '[runtime:fail]' '[readability]' 'TimeoutError' 'AssertionError' 'ERR_MODULE_NOT_FOUND' 'ECONNREFUSED' 'ERR_CONNECTION_REFUSED' 'Element is not attached' 'Test timeout' 'failed'; do
                 count=$(grep -cF "$marker" "$log" || true)
@@ -207,6 +210,17 @@ jobs:
           unset PLAYWRIGHT_JSON_OUTPUT_FILE
           # Complete the independent production evidence even if E2E failed.
           # The aggregate job must still fail at its end in that case.
+          # Do not reset or ignore changes to satisfy the clean-source gate.
+          printf 'D06_POST_STATIC_DIRTY_COUNT=%s\n' "$(git status --porcelain --untracked-files=normal | wc -l)"
+          prod="$RUNNER_TEMP/d06-production-site"
+          git worktree add --detach "$prod" "$SITE" > "$RUNNER_TEMP/d06-042-worktree.private.log" 2>&1
+          cd "$prod"
+          test "$(git rev-parse HEAD)" = "$SITE"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$SITE_TREE"
+          test -z "$(git status --porcelain --untracked-files=normal)"
+          stage PRODUCTION_NPM_CI npm ci --ignore-scripts --no-audit --no-fund
+          test -z "$(git status --porcelain --untracked-files=normal)"
+          echo D06_PRODUCTION_ISOLATED_CHECKOUT=PASS
           stage PLATFORM npm run --silent t3:verify-platform -- "$zip"
           stage HOST npm run --silent t3:prepare-host -- "$GITHUB_WORKSPACE/original-core/packages/t3-core" "$host" "$zip" "$GITHUB_WORKSPACE/private/assistant" https://komplektovod.ru
           stage PRODUCTION_DIST npm run build -- "$host" "$zip"
@@ -245,7 +259,7 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original-core" "$RUNNER_TEMP"/d06-042-*.private.* "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-production-host" "$RUNNER_TEMP/d06-loopback-host" "$RUNNER_TEMP/d06-fixed-browser"
+          rm -rf "$GITHUB_WORKSPACE/private" "$GITHUB_WORKSPACE/original-core" "$RUNNER_TEMP"/d06-042-*.private.* "$RUNNER_TEMP/d06-platform.zip" "$RUNNER_TEMP/d06-production-host" "$RUNNER_TEMP/d06-loopback-host" "$RUNNER_TEMP/d06-fixed-browser" "$RUNNER_TEMP/d06-production-site"
           echo D06_042_PRIVATE_UPLOADS=0
           echo DEPLOYMENT=NOT_RUN
           echo ARCHIVE_PUBLICATION=NOT_RUN

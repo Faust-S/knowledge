@@ -62,6 +62,21 @@ def walk(suite):
                 if isinstance(e,dict): msgs.append(str(e.get("message","")))
             if failures<=100:
                 print(f"D06_E2E_FAILURE={ordinal}:{digest}:{line}:{col}:{project}:{classify(' '.join(msgs))}")
+                # Only numeric coordinates in the exact spec itself.
+                coords=set()
+                for result in test.get("results",[]):
+                    errors=list(result.get("errors",[]))
+                    if isinstance(result.get("error"),dict): errors.append(result["error"])
+                    for err in errors:
+                        if not isinstance(err,dict): continue
+                        loc=err.get("location") or {}
+                        if isinstance(loc,dict) and str(loc.get("file","")).endswith(file) and type(loc.get("line")) is int and type(loc.get("column")) is int:
+                            coords.add((loc["line"],loc["column"]))
+                        for match in re.finditer(re.escape(Path(file).name)+r":(\d+):(\d+)",str(err.get("stack",""))):
+                            coords.add(tuple(map(int,match.groups())))
+                for l,c in sorted(coords)[:8]:
+                    if l>0 and c>0: print(f"D06_E2E_ASSERTION_COORD={ordinal}:{digest}:{l}:{c}")
+
     for child in suite.get("suites",[]): walk(child)
 
 for suite in report.get("suites",[]): walk(suite)
