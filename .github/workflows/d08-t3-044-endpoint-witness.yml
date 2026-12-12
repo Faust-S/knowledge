@@ -20,15 +20,15 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Admit exact diagnostic request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-t3-044-endpoint-witness --profile exact-failed-host-chunks-read-only --revision site=8f82ea1417067268c7a1ac4d561e45296230b37c --revision tree=64f1e2f7cd63d573c4bc84f7472d65b1c7a999b8 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d08-t3-044-endpoint-witness --profile exact-failed-host-chunks-read-only --revision site=01974b78b2db8519ff8c329ce0f4df338163037c --revision tree=a1500caa256eee5ae16231243e57d7c8e07e3f53 --revision core=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/market-ops.ru
-          ref: 8f82ea1417067268c7a1ac4d561e45296230b37c
+          ref: 01974b78b2db8519ff8c329ce0f4df338163037c
           path: site
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
-          fetch-depth: 6
+          fetch-depth: 16
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/T3
@@ -51,8 +51,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git -C site rev-parse HEAD)" = '8f82ea1417067268c7a1ac4d561e45296230b37c'
-          test "$(git -C site rev-parse HEAD^{tree})" = '64f1e2f7cd63d573c4bc84f7472d65b1c7a999b8'
+          test "$(git -C site rev-parse HEAD)" = '01974b78b2db8519ff8c329ce0f4df338163037c'
+          test "$(git -C site rev-parse HEAD^{tree})" = 'a1500caa256eee5ae16231243e57d7c8e07e3f53'
           test "$(git -C site diff --name-only 5469187d6c0af0075cadf9115a53b889cfaa9f7e HEAD)" = "$(printf '%s\n' '.gitignore' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'scripts/diagnose-d08-host-endpoints.mjs' 'scripts/prepare-d08-t3-host.mjs')"
           git -C site diff --exit-code 5469187d6c0af0075cadf9115a53b889cfaa9f7e HEAD -- src public t2-site-module scripts/local-endpoint-scan.mjs package.json package-lock.json
           git -C site check-ignore -q runtime/t3-platform/0.4.4/platform-inputs.zip
@@ -77,7 +77,7 @@ jobs:
           node --check scripts/prepare-d08-t3-host.mjs
           code=0
           D08_EXACT_HOST_ENDPOINT_DIAGNOSTIC=1 npm run prepare:t3:host -- "$GITHUB_WORKSPACE/t3/packages/t3-core" "$root/never-retain" "$root/platform/platform-inputs.zip" "$GITHUB_WORKSPACE/assistant" >"$root/host.private.log" 2>&1 || code=$?
-          grep -E '^D08_ENDPOINT_WITNESS=[a-f0-9]{64}:(UNREPRODUCED|COUNT_CHANGED|MAP_UNAVAILABLE|[0-9]+:(REDACTED_UNPROVEN|(CORE|ASSISTANT):[A-Za-z0-9_./-]+:[0-9]+))$|^D08_ENDPOINT_WITNESS_COUNTS reproduced=[0-3]/3 mapped=[0-9]+ unmapped=[0-9]+ maps=[0-9]+$|^D08_ENDPOINT_DIAGNOSTIC_MAPS_REMOVED=PASS$|^D08_ENDPOINT_UNRESOLVED_CLASS=[a-f0-9]{64}:[0-9]+:(LOOPBACK_URL|VITE_CLIENT|DEV_PORT|LOOPBACK_LITERAL):(NO_ORIGINAL_POSITION|SOURCE_NAME_AMBIGUOUS|SOURCE_CONTENT_MISSING|OUTSIDE_HOST_OR_VIRTUAL|UNSUPPORTED_SOURCE_PATH|EXACT_STAGED_DOMAIN|STAGED_DOMAIN_UNPROVEN|DEPENDENCY_LOCK_UNPROVEN|DEPENDENCY_PATH_UNPROVEN|DEPENDENCY_IDENTITY_UNPROVEN|EXACT_LOCKED_NPM_SOURCE|DEPENDENCY_SOURCE_BYTES_DIFFER|DEPENDENCY_SOURCE_FILE_UNAVAILABLE|CORE_OR_GENERATED_BYTES_UNPROVEN|OTHER_SOURCE_UNPROVEN)$' "$root/host.private.log" || true
+          grep -E '^D08_ENDPOINT_WITNESS=[a-f0-9]{64}:(UNREPRODUCED|COUNT_CHANGED|MAP_UNAVAILABLE|[0-9]+:(REDACTED_UNPROVEN|(CORE|ASSISTANT):[A-Za-z0-9_./-]+:[0-9]+))$|^D08_ENDPOINT_WITNESS_COUNTS reproduced=[0-3]/3 mapped=[0-9]+ unmapped=[0-9]+ maps=[0-9]+$|^D08_ENDPOINT_DIAGNOSTIC_MAPS_REMOVED=PASS$|^D08_ENDPOINT_UNRESOLVED_CLASS=[a-f0-9]{64}:[0-9]+:(LOOPBACK_URL|VITE_CLIENT|DEV_PORT|LOOPBACK_LITERAL):(NO_ORIGINAL_POSITION|SOURCE_NAME_AMBIGUOUS|SOURCE_CONTENT_MISSING|OUTSIDE_HOST_OR_VIRTUAL|UNSUPPORTED_SOURCE_PATH|EXACT_STAGED_DOMAIN|STAGED_DOMAIN_UNPROVEN|DEPENDENCY_LOCK_UNPROVEN|DEPENDENCY_LOCK_ROW_ABSENT|DEPENDENCY_LOCK_INTEGRITY_UNPROVEN|DEPENDENCY_LOCK_REGISTRY_UNPROVEN|DEPENDENCY_NOT_PREVIOUSLY_REVIEWED|DEPENDENCY_VERSION_UNPROVEN|DEPENDENCY_SOURCE_PATH_UNPROVEN|PUBLIC_TARBALL_NPM_UNAVAILABLE|PUBLIC_TARBALL_IDENTITY_UNPROVEN|PUBLIC_TARBALL_INTEGRITY_MISMATCH|EXACT_PUBLIC_TARBALL_SOURCE|EXACT_PUBLIC_TARBALL_MAP_SOURCE|PUBLIC_TARBALL_MAP_LIMIT|PUBLIC_TARBALL_SOURCE_UNPROVEN|PUBLIC_TARBALL_CHECK_UNAVAILABLE|DEPENDENCY_PATH_UNPROVEN|DEPENDENCY_IDENTITY_UNPROVEN|EXACT_LOCKED_NPM_SOURCE|DEPENDENCY_SOURCE_BYTES_DIFFER|DEPENDENCY_SOURCE_FILE_UNAVAILABLE|CORE_OR_GENERATED_BYTES_UNPROVEN|OTHER_SOURCE_UNPROVEN)$|^D08_ENDPOINT_LITERAL_ROLE=[a-f0-9]{64}:[0-9]+:(PARSE_UNPROVEN|NON_LITERAL_OR_GENERATED|REGEXP_LITERAL|DIRECT_NETWORK_ARGUMENT|URL_CONSTRUCTOR_ARGUMENT|STRING_PREDICATE|ERROR_MESSAGE_ARGUMENT|COMPARISON_LITERAL|STRING_LITERAL_UNCLASSIFIED|TEMPLATE_LITERAL_UNCLASSIFIED)$|^D08_ENDPOINT_NEARBY_MAP=[a-f0-9]{64}:[0-9]+:(EXACT_PUBLIC_SOURCE_CANDIDATE_NOT_MAPPED|UNPROVEN)$' "$root/host.private.log" || true
           if [ "$code" -ne 0 ]; then
             grep -Eo 'D08_T3_HOST_[A-Z0-9_]+|ERR_[A-Z0-9_]+|TS[0-9]{4}|TypeError|SyntaxError' "$root/host.private.log" | sort -u | head -25 || true
             exit "$code"
