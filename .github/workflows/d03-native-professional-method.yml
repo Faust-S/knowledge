@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SUBJECT_PIN: b0ba02248864096500df75b6dd4b895068e60f0b
-      SUBJECT_TREE: d837e279037ac073706b16f0ce89d7a983917147
+      SUBJECT_PIN: 0a429ed3cfbdf4193a935a838b9ff738c48cccff
+      SUBJECT_TREE: 5cbaf5bd476d785b051ffb21352c3c691f09ae15
       RESEARCH_PIN: 76b57b992691fecb163370457193aa4f1c56495f
       RESEARCH_TREE: 1e6689e6d0ceb1fa9c53690a042cce6a48af3e72
     steps:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-group-two-window-boundary --revision subject=b0ba02248864096500df75b6dd4b895068e60f0b --revision research=76b57b992691fecb163370457193aa4f1c56495f --reason 'Qualify C19 exact two-window funding on one C15 compensation witness and original C18 programme; retain all 1187 predecessor checks.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-group-causal-two-window-boundary --revision subject=0a429ed3cfbdf4193a935a838b9ff738c48cccff --revision research=76b57b992691fecb163370457193aa4f1c56495f --reason 'Qualify C20 source-bound future receipt chronology and dependency ordering with C19 funding; retain all 1195 predecessor checks.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/artbazy
-          ref: b0ba02248864096500df75b6dd4b895068e60f0b
+          ref: 0a429ed3cfbdf4193a935a838b9ff738c48cccff
           token: ${{ secrets.DOMEN }}
           path: private-subject
           persist-credentials: false
