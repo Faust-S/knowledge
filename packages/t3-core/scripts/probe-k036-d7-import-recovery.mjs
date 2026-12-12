@@ -267,6 +267,66 @@ try{
       "EXISTING_API_REQUIRES_QUALIFICATION":"EXACT_IMPORT_RECEIPT_READBACK_NOT_EXPOSED",
     fixtureRawIdbInspectionOnly:true,originalPersistedReceiptCorrelationEstablished:false};
   check("readback exercised genuine signed original D1 proofs",authority.proofCount>=6&&readAuthority.proofCount>0);
+  // Transfer ordinary history through the exact original exporter/importer.
+  // An earlier import event is a genuine historical statement, but is NOT
+  // evidence that that import happened in the next independent recipient DB.
+  // No raw Store write, forged passport, private code, or user data.
+  const originalReceiptEvents=[first,second].map(({receipt})=>
+    history.find(e=>e.event_type==="iwxa.import.applied"&&e.payload?.import_id===receipt.import_id));
+  check("two original applied event records available before transfer",
+    originalReceiptEvents.every(Boolean)&&originalReceiptEvents[0].event_id!==originalReceiptEvents[1].event_id);
+  const transit=await reopened.t2.exportPackage(exportOptions);
+  const transitDigest=hash(transit.bytes);
+  check("original history export generated a distinct valid archive",
+    transit.bytes instanceof Uint8Array&&hex(transit.package_digest)&&hex(transit.semantic_digest)&&
+    transit.package_digest!==artifact.package_digest);
+  const transfers=[];
+  for(const includeHistory of [true,false]){
+    // Completely separate recipient database; no direct state copy.
+    globalThis.indexedDB=new IDBFactory();
+    const rt=await import(originalRuntimeUrl+"?history-"+includeHistory);
+    const dst=await connect(rt),dstReader=await connect(rt,readerId);
+    await dst.t1.createWorkspace({workspace_id:ws,profile:"personal"});
+    const empty=await snapshot(dstReader);
+    check("new independent recipient before history="+includeHistory,
+      empty.objects.length===0&&empty.events.every(e=>!originalReceiptEvents.some(x=>x.event_id===e.event_id)));
+    const recipientAuthority=createTemporaryOriginalPersonalAuthority({workspaceId:ws,now:clock(),clock,
+      operations:["t1.getWorkspace","t2.importPreview","t2.importCommit","t2.importCancel"]});
+    let allowed=null,writes=0;
+    const localPlan={...plan,include_history:includeHistory};
+    const bound=createSubjectKernelBinding({kernel:publicFacade(dst),access:recipientAuthority.access,clock,
+      importEffectPrecondition:q=>{
+        const a=allowed;allowed=null;
+        const ok=!!a&&q.method==="importCommit"&&q.context.workspace_id===ws&&hex(q.operationDigest)&&
+          q.preview.archiveSha256===transitDigest&&q.preview.preview_token===a&&q.command.preview_token===a&&
+          q.command.package_digest===transit.package_digest&&exactJson(q.command.plan)===exactJson(localPlan);
+        if(ok)writes++;return ok;
+      }});
+    const p=await bound.importPreview(transit.bytes);allowed=p.preview_token;
+    const r=await bound.importCommit({preview_token:p.preview_token,package_digest:p.package_digest,plan:localPlan});
+    check("independent recipient executed exactly one new original import, history="+includeHistory,
+      writes===1&&r.mode==="merge"&&r.package_digest===transit.package_digest&&
+      ![first.receipt.import_id,second.receipt.import_id].includes(r.import_id));
+    const snap=await snapshot(dstReader);
+    const own=snap.events.filter(e=>e.event_type==="iwxa.import.applied"&&e.payload?.import_id===r.import_id);
+    check("new local import event exists, history="+includeHistory,own.length===1);
+    const copied=originalReceiptEvents.map(e=>{
+      const matches=snap.events.filter(x=>x.event_id===e.event_id);
+      return {matches:matches.length,exact:matches.length===1&&exactJson(matches[0])===exactJson(e),
+        sameService:matches.length===1&&matches[0].service_id===e.service_id,
+        sameOccurredAt:matches.length===1&&matches[0].occurred_at===e.occurred_at,
+        samePayload:matches.length===1&&exactJson(matches[0].payload)===exactJson(e.payload)};
+    });
+    // Record both possible outcomes; distinguish measured transfer behavior
+    // from the expectation obtained from the original same-store source.
+    transfers.push({includeHistory,writes,proofs:recipientAuthority.proofCount,
+      ownEvents:own.length,objectCount:snap.objects.length,copied,
+      totalAppliedEvents:snap.events.filter(e=>e.event_type==="iwxa.import.applied").length});
+    check("recipient object imported, history="+includeHistory,snap.objects.length===1&&snap.object.object.data.value===17);
+    if(!includeHistory)check("history-disabled import did not admit earlier receipt events",copied.every(x=>x.matches===0));
+  }
+  report.observations.historyTransfer={sourceEvents:originalReceiptEvents.length,transitArchiveSha256:transitDigest,transfers,
+    eventOnlyRecoveryPermitted:false,actualLocalApprovalCorrelation:false};
   report.status="PASS_SCOPED_ORIGINAL_KERNEL_RECOVERY_BOUNDARY";
 }catch(e){
   report.status="FAIL";report.error={code:e.code??null,message:e.message,stack:e.stack};console.error(e);

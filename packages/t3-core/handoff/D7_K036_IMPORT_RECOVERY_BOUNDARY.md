@@ -12,3 +12,8 @@ Runtime 1.3.0 readback has no exact original import/approval correlation. The si
 ## 0.13 — exact original mode compatibility and signed event evidence
 
 The 0.11 run 48893524586 printed 32 passed checks and a complete scoped report, but Node remained alive and the runner cancelled the job after six minutes. Its observed actual Kernel 0.3.6 returns ["full","selective","new-workspace","merge","cancel"]. Both original import IDs were found in existing Event Store; no preview tokens were found in the bounded synthetic store inspection. No receipt lookup is exposed. This is not full CI PASS, not physical durability or exact approval correlation. The witness now flushes and exits on its real assertion status and observes the original signed Event readback shape. D7 public preview accepts the original mode list, while commit accepts only four write modes. CANCEL remains a separate reviewed verb. Readback cancel is UNKNOWN, not a receipt or retry. 0.12 fail-closed signed Host readback retained. No new journal or original Kernel changes. New tests are prepared, not yet qualified at this commit.
+
+
+## 0.14 — independent original history transfer witness
+
+Extend the exact 0.13 witness with original export of the first recipient's history, then import into two fresh independent fixture databases with include_history=true/false. Compare original earlier applied event IDs, payloads, service and timestamps through signed read-only API; count only the new local import. Never authorize readback from a historical event. No raw write or private source. Tests prepared, not qualified until CI. Original Kernel and stable products unchanged.
