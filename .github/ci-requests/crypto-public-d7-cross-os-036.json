@@ -1,0 +1,15 @@
+{
+  "workflow_id": "crypto-public-d7-cross-os-036",
+  "source_sha": "5b50bd36870de1f2469fa919f63a2d3ad02981b8",
+  "source_tree": "7eaf9b5dc13b34c37e9a7db4bfa123ed4c2ba831",
+  "public_candidate": "93b8b6700df822ccf4dcf943c6259cca5775942f",
+  "public_candidate_tree": "d2e89f2d3bdcd03d0a6e8e686b0442e42fbf2a88",
+  "pins": {
+    "packages/t3-core/scripts/probe-k036-d7-final-release-cross-os.mjs": "35e515ceb6a7662eaf9cb6b7031609cdb66a96d7",
+    "packages/t3-core/tests/support/public-age-release-fixture.mjs": "0d9c261832a2cc4aceb0719b210c23add0b8afcb",
+    "packages/t3-core/tests/t3-d7-hybrid-native-interop.test.mjs": "2489e0b369e0cd01c24de143b9cd3a12313f74e5",
+    "packages/t3-core/scripts/probe-public-windows-d7-dpapi-k036.mjs": "ec47fca53c665ed33f6db0048ca7c9090720582b"
+  },
+  "purpose": "Identical public D7 native test assertions on Windows x64, Linux x64 and macOS ARM64, real public K036/age witness, Windows system DPAPI. No private code or data.",
+  "prepared_sha": "100c1a7faad7d1e71a5f479a97108a657ab85522"
+}
