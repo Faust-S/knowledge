@@ -20,7 +20,7 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Verify exact written one-time request
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-t3-044-qualification --profile d11-044-engineering-cold --revision site=40b839860c4143aa8915f01109e145ed57e297f3 --revision tree=29c541db721ae6e804cbf85fb08e066ab7e7be6f --revision platform=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d11-t3-044-qualification --profile d11-044-engineering-cold --revision site=48e5c29de20fcb48735c2ec3373e4bc77a0e9d8b --revision tree=e402a92d8519bfaefe7692390d07c3db2378cefa --revision platform=100dcb40bfb95fbdd495a6b91c92dbc379e6e035 --revision assistant=c9d83058f0b84f150379038819f3db7c680ce537
 
   diagnose:
     defaults:
@@ -38,7 +38,7 @@ jobs:
           path: site
           fetch-depth: 30
           repository: Faust-S/advice-logistics.ru
-          ref: 40b839860c4143aa8915f01109e145ed57e297f3
+          ref: 48e5c29de20fcb48735c2ec3373e4bc77a0e9d8b
           token: ${{ secrets.DOMEN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -48,12 +48,12 @@ jobs:
         id: install
         shell: bash
         run: |
-          test "$(git rev-parse HEAD)" = "40b839860c4143aa8915f01109e145ed57e297f3"
-          test "$(git rev-parse HEAD^{tree})" = "29c541db721ae6e804cbf85fb08e066ab7e7be6f"
+          test "$(git rev-parse HEAD)" = "48e5c29de20fcb48735c2ec3373e4bc77a0e9d8b"
+          test "$(git rev-parse HEAD^{tree})" = "e402a92d8519bfaefe7692390d07c3db2378cefa"
           git cat-file -e 'bbbe027e47a8a70d37e513f4b25946e2e8a1fa29^{commit}'
           test "$(git diff --name-only 'bbbe027e47a8a70d37e513f4b25946e2e8a1fa29' HEAD)" = "$(printf '%s\n' 'runtime/t3-platform/0.4.4/QUALIFICATION_RU.md' 'runtime/t3-platform/0.4.4/domain-assistant.json' 'runtime/t3-platform/0.4.4/domain-skills.json' 'runtime/t3-platform/0.4.4/release.json' 'runtime/t3-platform/active.json' 'scripts/d11-live-operational-os.mjs' 'scripts/d11-live-t2-kernel-exchange-acceptance.mjs' 'tests/d11-t3-exchange-route.test.mjs' 'tests/d11-t3-release-build.test.mjs')"
           echo D11_T3_044_PIN_AND_WITNESS_ONLY_DELTA=PASS
-          echo D11_SITE_REVISION=40b839860c4143aa8915f01109e145ed57e297f3
+          echo D11_SITE_REVISION=48e5c29de20fcb48735c2ec3373e4bc77a0e9d8b
           if ! npm install --package-lock-only --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/d11-lock-reconcile.log" 2>&1; then
             echo D11_LOCK_RECONCILE=FAIL
             exit 1
@@ -125,7 +125,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Faust-S/advice-logistics.ru
-          ref: 40b839860c4143aa8915f01109e145ed57e297f3
+          ref: 48e5c29de20fcb48735c2ec3373e4bc77a0e9d8b
           token: ${{ secrets.DOMEN }}
           path: site
           persist-credentials: false
@@ -146,8 +146,8 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = "40b839860c4143aa8915f01109e145ed57e297f3"
-          test "$(git rev-parse HEAD^{tree})" = "29c541db721ae6e804cbf85fb08e066ab7e7be6f"
+          test "$(git rev-parse HEAD)" = "48e5c29de20fcb48735c2ec3373e4bc77a0e9d8b"
+          test "$(git rev-parse HEAD^{tree})" = "e402a92d8519bfaefe7692390d07c3db2378cefa"
           test "$(git -C ../assistant rev-parse HEAD)" = c9d83058f0b84f150379038819f3db7c680ce537
           export IWXA_D11_T3_PLATFORM_ARCHIVE="$RUNNER_TEMP/platform-inputs.zip"
           export IWXA_D11_T3_PREPARED_HOST="$RUNNER_TEMP/d11-t3-prepared-host"
