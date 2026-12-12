@@ -95,6 +95,28 @@ function matchFile(path,expected,code){
  return data;
 }
 
+/** Verify the exact signed Desktop Workspace projection used by the
+ * original assembler. No new archive format or authority. Ordinary T2
+ * files, favicon and web-only pages have separate source ownership.
+ */
+export function verifyCurrentD4WorkspaceAttachment(workspace,oneDist,receipt){
+ disjoint(workspace,oneDist);
+ const compiled=entries(workspace),assembled=entries(oneDist);
+ const signed=['signed-workspace.html','isolated-signed-workspace.html','trusted-kernel-realm.html'];
+ const assets=compiled.filter(row=>row.name.startsWith('assets/'));
+ need(assets.length>0&&receipt?.signed_assets===assets.length&&receipt?.isolated_realm_entries===true,
+  'CURRENT_D4_WORKSPACE_ATTACHMENT_INVENTORY');
+ const byName=new Map(assembled.map(row=>[row.name,row.bytes]));
+ const compiledByName=new Map(compiled.map(row=>[row.name,row.bytes]));
+ need(assembled.filter(row=>row.name.startsWith('workspace/assets/')).length===assets.length,
+  'CURRENT_D4_WORKSPACE_ATTACHMENT_INVENTORY');
+ for(const name of [...signed,...assets.map(row=>row.name)]){
+  const source=compiledByName.get(name),target=byName.get('workspace/'+name);
+  need(source&&target&&source.equals(target),'CURRENT_D4_WORKSPACE_ATTACHMENT_MISMATCH');
+ }
+ return {signedEntries:signed.length,signedAssets:assets.length,files:signed.length+assets.length};
+}
+
 /** Technical observation of the 0.4.4 local read-only pair.
  * It intentionally cannot emit the historical/current D4 acceptance schema.
  * Actual independent execution and graph provenance remain separate evidence.
@@ -112,12 +134,12 @@ export function observeLocalT3044Materialization(materialized={}){
  const workspace=measureCurrentD4DirectoryPair(m.workspaceFirst,m.workspaceSecond);
  const oneDist=measureCurrentD4DirectoryPair(m.oneDistFirst,m.oneDistSecond);
  disjoint(m.receiptFirst,m.receiptSecond);
- const receipts=[];
+ const receipts=[],normalizedReceipts=[],attachments=[];
  const service=subject.serviceId;
  const original=['iwxa.agent.accepted-result','iwxa.t3.company-work-record','iwxa.t3.access.signed-registry'].sort();
  const all=[...original,...PROJECT_PROCESS_PROTECTED_SCHEMA_IDS].sort();
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
- for(const [dir,receiptPath] of [[m.oneDistFirst,m.receiptFirst],[m.oneDistSecond,m.receiptSecond]]){
+ for(const [dir,receiptPath,compiled] of [[m.oneDistFirst,m.receiptFirst,m.workspaceFirst],[m.oneDistSecond,m.receiptSecond,m.workspaceSecond]]){
   const root=resolve(dir),bytes=regularFile(plainPath(receiptPath)),receipt=JSON.parse(bytes);
   need(!roots.some(r=>contains(realpathSync(r),realpathSync(receiptPath))),'CURRENT_D4_RECEIPT_INSIDE_BUILD');
   need(receipt.schema==='iwxa.t3.signed-control-one-dist/1'&&
@@ -151,12 +173,17 @@ export function observeLocalT3044Materialization(materialized={}){
    same(passport.permissions.objects.delete,[])&&same(passport.permissions.operations,['t1.commitObjectGraph','t1.getObjectRevision'])&&
    PROJECT_PROCESS_PROTECTED_SCHEMA_IDS.every(id=>currentC3EvidenceDigest(passport.schemas[id])===currentC3EvidenceDigest(PROJECT_PROCESS_PROTECTED_DECLARATIONS[id])),
    'CURRENT_D4_LOCAL_READ_ONLY_PASSPORT_MISMATCH');
+  attachments.push(verifyCurrentD4WorkspaceAttachment(compiled,root,receipt));
+  const {output,...normalized}=receipt;
+  normalizedReceipts.push(currentC3EvidenceDigest(normalized));
   receipts.push(sha(bytes));
  }
+ need(normalizedReceipts[0]===normalizedReceipts[1],'CURRENT_D4_ASSEMBLY_RECEIPT_PAIR_MISMATCH');
  const result={schema:'IWXA_T3_044_LOCAL_MATERIALIZATION_OBSERVATION_V1',
   status:'EXACT_BYTE_PAIR_OBSERVED_NOT_ACCEPTED',
   artifacts:{platformArchiveSha256:sha(platform),platformManifestSha256:sha(manifest),
    kernelArchiveSha256:sha(kernel),kernelRuntimeSha256:sha(runtime),workspace,oneDist},assemblyReceiptSha256:receipts,
+  workspaceAttachments:attachments,normalizedAssemblyReceiptSha256:normalizedReceipts[0],
   independentExecutionVerified:false,reconstructedSourceGraphVerified:false,fullStageDExecuted:false,stageDPassed:false,
   productionWriteActivation:false,qualificationHarnessPersistent:false,commonResultAcceptanceWrites:'FORBIDDEN',
   productAccepted:false,publicationAuthorized:false};
