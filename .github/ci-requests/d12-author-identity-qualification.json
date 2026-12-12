@@ -1,0 +1,7 @@
+{
+  "workflow": "d12-author-identity-qualification",
+  "prepared_sha": "343e0c45ee3f36ebdb09b19f0bd04c5bcf90f614",
+  "site_sha": "918a653461b1ef8bdd5a097700e2853585effe80",
+  "profile": "targeted-author-static",
+  "reason": "M01.3 D12 author identity: qualify existing exact five-file candidate, five public routes, native source and schema checks; no deployment."
+}
