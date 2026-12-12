@@ -1,0 +1,7 @@
+{
+  "workflow": "d12-author-identity-integrated-qualification",
+  "prepared_sha": "643699584d06bacf438b55dfc899c80afdbd5644",
+  "site_sha": "311ec6d78d8481da749d75c452e0d9d27b6d09c1",
+  "profile": "integrated-full-build-static-check",
+  "reason": "Full release qualification of exact integrated author identity and independently qualified engineering recovery; preserve all 45 release commands plus existing targeted regressions and author assertions."
+}
