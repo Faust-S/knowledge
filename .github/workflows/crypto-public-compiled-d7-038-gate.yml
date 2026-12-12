@@ -1,0 +1,155 @@
+name: Public Windows D7 native-only first restore correction 0.38
+on:
+  push:
+    branches:
+      - 'ci/once/crypto-public-compiled-d7-038-gate/*'
+    paths:
+      - '.github/ci-requests/crypto-public-compiled-d7-038-gate.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-public-compiled-d7-038-gate
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: windows-2022
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      npm_config_registry: https://registry.npmjs.org
+    steps:
+      - name: Preserve exact source bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 8
+          persist-credentials: false
+      - name: Verify exact original source and request
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          @'
+          import json,os,subprocess
+          def git(*args):
+              return subprocess.check_output(['git',*args],text=True).strip()
+          r=json.load(open('.github/ci-requests/crypto-public-compiled-d7-038-gate.json',encoding='utf-8'))
+          expected=json.loads('{"workflow_id":"crypto-public-compiled-d7-038-gate","source_sha":"beee7aba14520d25743ba4f6106ca9999ace21f9","source_tree":"d0f7f0c21e95db8331a239c8e74a95b033651724","baseline_sha":"93b8b6700df822ccf4dcf943c6259cca5775942f","probe_blob":"eae1b13b714230abc1fd9cd1f2d545f4bc9d2355","purpose":"Correct first-run native-only D7 visibility, prove baseline refusal and fixed DOM tests, actual compiled desktop Control-only public test owner with no UI raw import grant. No private source or product activation."}')
+          expected['prepared_sha']=os.environ['BEFORE']
+          assert r==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-public-compiled-d7-038-gate/'+r['prepared_sha']
+          assert git('rev-list','--parents','-n','1','HEAD').split()[1:]==[r['prepared_sha']]
+          assert git('diff','--name-status',r['prepared_sha'],'HEAD')=='A\t.github/ci-requests/crypto-public-compiled-d7-038-gate.json'
+          assert git('rev-parse',r['source_sha']+'^{tree}')==r['source_tree']
+          expected_paths={'M\tpackages/t3-core/src/workspace-host/bootstrap/SignedSelectedWorkspaceGate.tsx','M\tpackages/t3-core/tests/t3-d1-signed-selected-workspace.dom.test.tsx','A\tpackages/t3-core/scripts/probe-public-windows-d7-compiled-first-restore.mjs'}
+          assert set(git('diff','--name-status',r['baseline_sha'],r['source_sha']).splitlines())==expected_paths
+          assert git('rev-parse','HEAD:packages/t3-core/src/t3')==git('rev-parse',r['baseline_sha']+':packages/t3-core/src/t3')
+          assert git('hash-object','--no-filters','packages/t3-core/scripts/probe-public-windows-d7-compiled-first-restore.mjs')==r['probe_blob']
+          for p in ['qualified-runtime','qualified-runtime-source','package.json','package-lock.json']:
+              name='packages/t3-core/'+p
+              assert git('rev-parse','HEAD:'+name)==git('rev-parse',r['baseline_sha']+':'+name),name
+          print('EXACT_PUBLIC_BROWSER_SOURCE=PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'SOURCE_PIN_FAILED' }
+          node --version
+          node -e "if(process.platform!=='win32'||process.arch!=='x64'||Number(process.versions.node.split('.')[0])<22)process.exit(1)"
+          if ($LASTEXITCODE -ne 0) { throw 'WINDOWS_X64_NODE22_OR_LATER_REQUIRED' }
+      - name: Obtain exact official Windows age
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = Join-Path $env:RUNNER_TEMP 'age-v1.4.0-windows-amd64.zip'
+          curl.exe --proto '=https' --tlsv1.2 --fail --silent --show-error --location --max-time 90 'https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-windows-amd64.zip' -o "$archive"
+          if ($LASTEXITCODE -ne 0) { throw 'AGE_DOWNLOAD_FAILED' }
+          @'
+          import os,zipfile,hashlib
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          archive=root/'age-v1.4.0-windows-amd64.zip'
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()=='127128b0b996b289f83515cf623665c720260cbfbb3546fbf5954e5f50b7b45f'
+          pins={'age.exe':'9524968f96e3295ff5366c722aa60270e6833f3e4f6886660558fba34fc377a7','age-keygen.exe':'79a2c0a7be8146525a883ce1e2614289f158bc33607e4d5d7f9b4cad6056ef43'}
+          dest=root/'age-windows-fixture';dest.mkdir()
+          with zipfile.ZipFile(archive) as z:
+              for name,pin in pins.items():
+                  rows=[i for i in z.infolist() if i.filename.rsplit('/',1)[-1]==name and not i.is_dir()]
+                  assert len(rows)==1 and rows[0].file_size<=32*1024*1024
+                  data=z.read(rows[0]);assert hashlib.sha256(data).hexdigest()==pin
+                  (dest/name).write_bytes(data)
+          print('EXACT_OFFICIAL_WINDOWS_AGE=PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'AGE_PIN_FAILED' }
+      - name: Install locked public browser tooling
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          npm.cmd ci --ignore-scripts --include=dev --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'LOCKED_DEPS_FAILED' }
+          node node_modules/playwright/cli.js install chromium
+          if ($LASTEXITCODE -ne 0) { throw 'CHROMIUM_INSTALL_FAILED' }
+      - name: Reproduce exact original first-run visibility defect and qualify corrected gate
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $gate = 'src/workspace-host/bootstrap/SignedSelectedWorkspaceGate.tsx'
+          $saved = Join-Path $env:RUNNER_TEMP 'fixed-first-run-gate.tsx'
+          Copy-Item $gate $saved
+          try {
+            git checkout '93b8b6700df822ccf4dcf943c6259cca5775942f' -- ":(top)packages/t3-core/$gate"
+            if ($LASTEXITCODE -ne 0) { throw 'BASELINE_GATE_MISSING' }
+            & node node_modules/vitest/vitest.mjs run --config vitest.t3-product.config.mjs tests/t3-d1-signed-selected-workspace.dom.test.tsx -t 'D7 native first-run recovery does not require a UI raw-import grant' *> "$env:RUNNER_TEMP/first-run-red.log"
+            $red = $LASTEXITCODE
+            Get-Content "$env:RUNNER_TEMP/first-run-red.log"
+            if ($red -ne 1 -or -not (Select-String -Path "$env:RUNNER_TEMP/first-run-red.log" -SimpleMatch 't3-d7-first-run-exchange' -Quiet)) { throw 'EXPECTED_FIRST_RUN_DEFECT_NOT_REPRODUCED' }
+            Write-Host 'ORIGINAL_NATIVE_ONLY_GATE_DEFECT_REPRODUCED=PASS'
+          } finally {
+            Copy-Item $saved $gate -Force
+            git reset HEAD -- ":(top)packages/t3-core/$gate"
+          }
+          & node node_modules/vitest/vitest.mjs run --config vitest.t3-product.config.mjs tests/t3-d1-signed-selected-workspace.dom.test.tsx tests/t3-d7-pwa-age-file.dom.test.tsx tests/workspace-host-runtime.test.ts
+          if ($LASTEXITCODE -ne 0) { throw 'CORRECTED_GATE_REGRESSION_FAILED' }
+          node --input-type=module -e "import fs from 'node:fs';let r=JSON.parse(fs.readFileSync('artifacts/t3-product-test-report.json','utf8'));if(!r.success||r.numFailedTests||r.numPendingTests)process.exit(1);console.log('D7_NATIVE_ONLY_GATE_OBSERVATION '+JSON.stringify({tests:r.numTotalTests,pass:r.numPassedTests,fail:r.numFailedTests,skip:r.numPendingTests}));"
+          if ($LASTEXITCODE -ne 0) { throw 'GATE_REPORT_FAILED' }
+      - name: Build exact original T3 AppShell
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          npm.cmd run typecheck
+          if ($LASTEXITCODE -ne 0) { throw 'ORIGINAL_TYPECHECK_FAILED' }
+          npm.cmd run build
+          if ($LASTEXITCODE -ne 0) { throw 'ORIGINAL_BUILD_FAILED' }
+      - name: Original K036 compiled AppShell and native D7 first restore
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:IWXA_D7_AGE = Join-Path $env:RUNNER_TEMP 'age-windows-fixture/age.exe'
+          $env:IWXA_D7_KEYGEN = Join-Path $env:RUNNER_TEMP 'age-windows-fixture/age-keygen.exe'
+          node --check scripts/probe-public-windows-d7-compiled-first-restore.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'PROBE_SYNTAX_FAILED' }
+          node scripts/probe-public-windows-d7-compiled-first-restore.mjs "$env:RUNNER_TEMP/public-browser-observation.json"
+          if ($LASTEXITCODE -ne 0) { throw 'BROWSER_WITNESS_FAILED' }
+          @'
+          import json,os
+          from pathlib import Path
+          r=json.load(open(Path(os.environ['RUNNER_TEMP'])/'public-browser-observation.json',encoding='utf-8'))
+          assert r['status']=='PASS_SCOPED_PUBLIC_WINDOWS_D7_COMPILED_FIRST_RESTORE'
+          assert r['actualAge'] and r['actualDPAPI'] and r['actualChromium'] and r['actualBrowserIndexedDB'] and r['coldBrowserRestart']
+          assert r['actualPrivateOwner'] is False and r['actualHumanReview'] is False and r['compiledAppShell'] is True and r['physicalDiskRestart'] is False
+          assert len(r['checks'])==66,len(r['checks'])
+          b=r['observations']['browser']
+          assert b['distinctPersistentProfiles']==3 and b['coldBrowserRestarts']==2 and b['normalCommitCount']==1 and b['lostAckCommitCount']==1
+          assert b['exactLostAckReceiptObservedByHarness'] and not b['recipientReceiptRecovered'] and not b['replayed'] and b['coldReadback']=='OUTCOME_UNKNOWN'
+          f=r['observations']['finalRelease']
+          assert f['status']=='DENIED_AFTER_REAL_AGE_AND_SIGNED_REVOCATION' and not f['returnedCiphertext'] and f['ownedCiphertextBufferCleared']
+          assert f['providerCalls']==1 and f['additionalHumanReviews']==0
+          c=r['observations']['compiled']
+          assert c['actualCompiledAppShell'] and c['actualBrowserMessagePort'] and c['actualOriginalControlHttp']
+          assert c['firstRunRestore'] and c['originalNativeCommitCalls']==1 and c['originalNativeCancelCalls']==1 and c['preliminaryConfirmations']==2
+          assert c['independentReadback']=='OUTCOME_UNKNOWN' and c['actualPrivateOwner'] is False and c['actualInstalledProduct'] is False
+          assert c['desktopControlOnlyFixture'] and c['uiRawImportGranted'] is False
+          print('PUBLIC_WINDOWS_COMPILED_D7_66=PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'WITNESS_GATE_FAILED' }
+          Remove-Item -LiteralPath "$env:RUNNER_TEMP/public-browser-observation.json" -Force
