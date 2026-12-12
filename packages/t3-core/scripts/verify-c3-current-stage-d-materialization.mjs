@@ -136,7 +136,10 @@ export function observeLocalT3044Materialization(materialized={}){
  disjoint(m.receiptFirst,m.receiptSecond);
  const receipts=[],normalizedReceipts=[],attachments=[];
  const service=subject.serviceId;
- const original=['iwxa.agent.accepted-result','iwxa.t3.company-work-record','iwxa.t3.access.signed-registry'].sort();
+ // Keep the five already established 0.4.4 producer families; the
+ // protected projection adds eight reads and no producer family.
+ const original=['iwxa.agent.accepted-result','iwxa.t3.company-work-record','iwxa.t3.access.signed-registry',
+  'iwxa.t3.management-analysis','iwxa.atlas.calculation-material'].sort();
  const all=[...original,...PROJECT_PROCESS_PROTECTED_SCHEMA_IDS].sort();
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  for(const [dir,receiptPath,compiled] of [[m.oneDistFirst,m.receiptFirst,m.workspaceFirst],[m.oneDistSecond,m.receiptSecond,m.workspaceSecond]]){
@@ -168,6 +171,7 @@ export function observeLocalT3044Materialization(materialized={}){
   }
   const passport=readJson(join(root,'_iwxa/services/'+service+'.json'));
   need(passport.service_id===service&&same(Object.keys(passport.schemas).sort(),all)&&
+   same([...domain.security.allowed_object_classes].sort(),all)&&
    same([...passport.input_object_types].sort(),all)&&same([...passport.permissions.objects.read].sort(),all)&&
    same([...passport.output_object_types].sort(),original)&&same([...passport.permissions.objects.write].sort(),original)&&
    same(passport.permissions.objects.delete,[])&&same(passport.permissions.operations,['t1.commitObjectGraph','t1.getObjectRevision'])&&

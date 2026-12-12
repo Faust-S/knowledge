@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {assembleSignedControlDist,registerInstalledAgentProtectedHistoryRead,registerInstalledAgentProtectedHistoryWrite} from '../scripts/assemble-signed-control-dist.mjs';
 import {PROJECT_PROCESS_PROTECTED_DECLARATIONS,PROJECT_PROCESS_PROTECTED_SCHEMA_IDS} from '../src/modules/base/owners/project-process-protected-declarations.mjs';
 function fixture(){
-  const existing=['iwxa.agent.accepted-result','iwxa.t3.company-work-record','iwxa.t3.access.signed-registry'];
+  const existing=['iwxa.agent.accepted-result','iwxa.t3.company-work-record','iwxa.t3.access.signed-registry',
+  'iwxa.t3.management-analysis','iwxa.atlas.calculation-material'];
   return {domain:{domain_id:'iwxa.personal-agent',status:'development',security:{allowed_object_classes:[...existing]}},
     config:{workspace_service_id:'iwxa.personal-agent.workspace'},
     passport:{service_id:'iwxa.personal-agent.workspace',schemas:Object.fromEntries(existing.map(id=>[id,{}])),
@@ -17,7 +18,7 @@ test('exact Agent candidate adds eight strict source read schemas without alteri
   assert.deepEqual(x.passport.output_object_types,prior.output_object_types);
   assert.deepEqual(x.passport.permissions.objects.write,prior.permissions.objects.write);
   assert.deepEqual(x.passport.permissions.objects.delete,[]);
-  assert.equal(x.passport.permissions.objects.read.length,11);
+  assert.equal(x.passport.permissions.objects.read.length,13);
   assert.deepEqual(x.passport.input_object_types,x.passport.permissions.objects.read);
   assert.deepEqual(x.domain.security.allowed_object_classes,x.passport.input_object_types);
   for(const id of PROJECT_PROCESS_PROTECTED_SCHEMA_IDS)assert.deepEqual(x.passport.schemas[id],PROJECT_PROCESS_PROTECTED_DECLARATIONS[id]);

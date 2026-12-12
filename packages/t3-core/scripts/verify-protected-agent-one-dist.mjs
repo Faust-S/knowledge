@@ -56,10 +56,19 @@ try{
   same('existing separate company Exchange service retained',entries.map(x=>x.service_id).sort(),['iwxa.personal-agent.exchange.workspace',service].sort());
   for(const entry of entries)same('actual catalog digest '+entry.service_id,sha(readFileSync(join(root,entry.file))),entry.sha256);
   const passport=read(entries.find(x=>x.service_id===service).file);
-  const existing=['iwxa.agent.accepted-result','iwxa.t3.company-work-record','iwxa.t3.access.signed-registry'].sort();
+  // The historical candidate witness retains its historical three-family
+  // ceiling. The exact native 0.4.4 composition already has two additional
+  // ordinary producers; read-only prebinding must preserve both.
+  const existing=['iwxa.agent.accepted-result','iwxa.t3.company-work-record','iwxa.t3.access.signed-registry'];
+  if(localProtectedReadOnly)existing.push('iwxa.t3.management-analysis','iwxa.atlas.calculation-material');
+  existing.sort();
   const all=[...existing,...PROJECT_PROCESS_PROTECTED_SCHEMA_IDS].sort();
   same('exact producer schema inventory',Object.keys(passport.schemas).sort(),all);
   same('exact original read classes',passport.permissions.objects.read.slice().sort(),all);
+  if(localProtectedReadOnly){
+    same('exact domain read classes',domain.security.allowed_object_classes.slice().sort(),all);
+    same('exact input object types',passport.input_object_types.slice().sort(),all);
+  }
   same('no widening of original write classes',passport.permissions.objects.write.slice().sort(),existing);
   same('no widening of output classes',passport.output_object_types.slice().sort(),existing);
   same('no delete authority',passport.permissions.objects.delete,[]);
