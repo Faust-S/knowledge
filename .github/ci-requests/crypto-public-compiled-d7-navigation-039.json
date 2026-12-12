@@ -1,0 +1,9 @@
+{
+  "workflow_id": "crypto-public-compiled-d7-navigation-039",
+  "source_sha": "06bbce30341f68446088905a322f22f3d5f13cef",
+  "source_tree": "093f1cbb619bb04c5cf074e250c65def1bfbdbc4",
+  "baseline_sha": "beee7aba14520d25743ba4f6106ca9999ace21f9",
+  "probe_blob": "72027a79738c4b06c77a352fe848cde8a82373a2",
+  "purpose": "Qualify same-document navigation in original compiled isolated signed AppShell; ordinary web routes unchanged, no credential persistence or new grant. Public synthetic material only.",
+  "prepared_sha": "b8ae64ad4cfcd8900db94e2aafc3f8a471df9fed"
+}
