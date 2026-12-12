@@ -1,0 +1,14 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d11-native-guide-48-setup-consent11",
+  "prepared_sha": "fbc996c437c1fb7f41a00155c9280aff13446bde",
+  "profile": "d11-48-setup-chrome155-qwen-light-consent11",
+  "revisions": {
+    "site": "2acdbf7275def122b916de6f0cbea8c55c6aece0",
+    "tree": "60fb2e8d8b54b7fd76d2f31eaab57d3ce137d24d",
+    "platform": "88642c3750ed1dd5f1977635d4378bb7c7a84d98",
+    "assistant": "c9d83058f0b84f150379038819f3db7c680ce537",
+    "model": "32ff081fe7e4dfe4ffb167b94c66fdf11e02b8ad",
+    "wasm": "5b7251f3bdce957be2a7bf73a6f6c560d9874df4"
+  }
+}
