@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "f935ac16d7de6f539581b811abe7fc68bb70eda4",
+  "profile": "internal-diag32-c20-dependency-fixture-recheck",
+  "revisions": {
+    "subject": "83d23133e3f9c905dcd28287c524b8f12572a06f",
+    "research": "76b57b992691fecb163370457193aa4f1c56495f"
+  },
+  "reason": "Recheck all eight C20 tests after correcting synthetic dependency request chronology; preserve original model and sealed diagnostics."
+}
