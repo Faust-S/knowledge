@@ -1,0 +1,11 @@
+{
+  "schema": "IWXA_CI_ONCE/1",
+  "workflow": "d03-native-professional-method",
+  "prepared_sha": "ca7a45fc8e930eedb24eefc062dfeec5e21e0cc2",
+  "profile": "internal-diag32-c22-a-original-two-owner-lineage",
+  "revisions": {
+    "subject": "60a29ff2282410d065dbb05e0a7b16306d62b825",
+    "research": "76b57b992691fecb163370457193aa4f1c56495f"
+  },
+  "reason": "Qualify eight bounded synthetic C22-A original two-owner continuation tests without changing the original model or claiming full C20 execution."
+}
