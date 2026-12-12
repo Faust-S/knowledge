@@ -29,14 +29,14 @@ jobs:
           import json,os,subprocess
           path='.github/ci-requests/crypto-profile-transition.json'
           r=json.load(open(path))
-          expected=json.loads('{"workflow_id":"crypto-profile-transition","source_sha":"a47396a77b089b19165f1a96b96703da374df699","source_tree":"368f2b473f322a1434252282c17605ac23c638df","provider":"bcprov-jdk18on:1.87","provider_sha256":"12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa","probe_blob":"5f65f94526e3406307f12b13cfb0a4ad99beb05b","purpose":"Public synthetic trusted selection, explicit grant reissue and historical verification across legacy and hybrid key rotation; original Access unchanged"}')
+          expected=json.loads('{"workflow_id":"crypto-profile-transition","source_sha":"bebfc8c6c9a5ec07ccf222956719e3acb5201b6f","source_tree":"7d4cfb523b7a385ec8020601773241a1055243b6","provider":"bcprov-jdk18on:1.87","provider_sha256":"12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa","probe_blob":"0024a5487214bc7cde40a70a27acedcd648c129f","purpose":"Public synthetic trusted selection, explicit grant reissue and historical verification across legacy and hybrid key rotation; original Access unchanged"}')
           expected['prepared_sha']=os.environ['BEFORE']
           assert r==expected
           assert os.environ['BRANCH']=='ci/once/crypto-profile-transition/'+r['prepared_sha']
           assert subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).split()[1:]==[r['prepared_sha']]
           assert subprocess.check_output(['git','diff','--name-status',r['prepared_sha'],'HEAD'],text=True).strip()=='A\t'+path
           assert subprocess.check_output(['git','rev-parse',r['source_sha']+'^{tree}'],text=True).strip()==r['source_tree']
-          for name,pin in json.loads('{"packages/t3-core/scripts/crypto-signature-research/CompositeProbe.java":"81695fc57a39b9bc89483a2a47fbb0e30d8d9c57","packages/t3-core/scripts/crypto-signature-research/AccessCompositeProbe.java":"8bbac98cfb6a79a8b5060b9c45eed9cba4e43935","packages/t3-core/scripts/crypto-signature-research/probe-crypto-profile-transition.mjs":"5f65f94526e3406307f12b13cfb0a4ad99beb05b","packages/t3-core/src/t3/access/core.mjs":"3e4ab20cb2f65cbc350b31770faaf1d5bd038f3d","packages/t3-core/tests/support/t3-original-personal-authority.mjs":"f29f1b5ed35f07326608ff12060e9c0375cdb710"}').items():
+          for name,pin in json.loads('{"packages/t3-core/scripts/crypto-signature-research/CompositeProbe.java":"81695fc57a39b9bc89483a2a47fbb0e30d8d9c57","packages/t3-core/scripts/crypto-signature-research/AccessCompositeProbe.java":"8bbac98cfb6a79a8b5060b9c45eed9cba4e43935","packages/t3-core/scripts/crypto-signature-research/probe-crypto-profile-transition.mjs":"0024a5487214bc7cde40a70a27acedcd648c129f","packages/t3-core/src/t3/access/core.mjs":"3e4ab20cb2f65cbc350b31770faaf1d5bd038f3d","packages/t3-core/tests/support/t3-original-personal-authority.mjs":"f29f1b5ed35f07326608ff12060e9c0375cdb710"}').items():
               assert subprocess.check_output(['git','hash-object',name],text=True).strip()==pin,name
           print('EXACT_CRYPTO_TRANSITION_SOURCE=PASS')
           PY
