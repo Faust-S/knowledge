@@ -1,0 +1,11 @@
+{
+  "workflow_id": "crypto-rfc10073-composite-provider",
+  "source_sha": "3d575c1d9bbbff15cb0da0d935fc03c55ae830fe",
+  "source_tree": "3d68283aeaf4bfadcc8262f036f9cce7002af182",
+  "probe_blob": "81695fc57a39b9bc89483a2a47fbb0e30d8d9c57",
+  "provider": "bcprov-jdk18on:1.87",
+  "vector_commit": "f0627ab34acfe1aee0abce4bee91ed2b577eab76",
+  "vector_blob": "eac3df25ca915882d3bcb3062835555787b02f5a",
+  "purpose": "Public RFC10073 provider interoperability on published test vectors; no private data or runtime change",
+  "prepared_sha": "ee2e59089181e45aca6cf38806cfbb332d0a5db7"
+}
