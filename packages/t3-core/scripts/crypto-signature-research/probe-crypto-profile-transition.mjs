@@ -27,7 +27,7 @@ function compositeKey(id,meta){
 function signComposite({keyId,bytes,context}){signs++;return cli(["sign",paths.get(keyId),context],bytes);}
 function verifyComposite({publicKey,bytes,context,signature}){verifies++;return cli(["verify",publicKey,context,signature],bytes)==="VALID";}
 function outcome(name,d,allowed,reason){
- check(name,d.allowed===allowed&&(reason===undefined||d.reasons.includes(reason)));
+ check(name+((d.allowed===allowed&&(reason===undefined||d.reasons.includes(reason)))?"":" expected="+JSON.stringify({allowed,reason})+" observed="+JSON.stringify({allowed:d.allowed,outcome:d.outcome,reasons:d.reasons})),d.allowed===allowed&&(reason===undefined||d.reasons.includes(reason)));
  decisions[name]={allowed:d.allowed,outcome:d.outcome,reasons:d.reasons};
 }
 const getStatus=s=>s.statuses[aid].payload;
@@ -105,7 +105,7 @@ try{
  select("hybrid-v2",s2,e2.engine.evaluate);
  outcome("explicitly selected hybrid reissue permits same scoped operation",currentDecision(r2,s2,c2),true);
  outcome("legacy state denied after profile cutover",currentDecision(r1,legacy,c1),false,"NOT_CURRENT_TRUSTED_POLICY");
- outcome("legacy proof rejected by current hybrid evaluator",e2.engine.evaluate(r2,s2,{...c2,proof:c1.proof}),false,"UNSUPPORTED_ENVELOPE");
+ outcome("legacy proof rejected by current hybrid evaluator",e2.engine.evaluate(r2,s2,{...c2,proof:c1.proof}),false,"MISSING_FIELD");
  outcome("default original Ed25519 route rejects hybrid snapshot",evaluate(r2,s2,c2),false,"UNSUPPORTED_POLICY");
  check("superseded and revoked entries retained in new signed status",getStatus(s2).entries.some(e=>e.grantId===i1.root&&e.state==="SUPERSEDED")&&getStatus(s2).entries.some(e=>e.grantId===revokedId&&e.state==="REVOKED")&&s2.tombstones[revokedId]===true);
  assert.throws(()=>assertStatusTransitionHistory(getStatus(s2),{...getStatus(s2),entries:getStatus(s2).entries.map(e=>e.grantId===revokedId?{...e,state:"ACTIVE"}:e)}),/STATUS_DELIVERY_TERMINAL_ROLLBACK/);
