@@ -65,7 +65,7 @@ jobs:
         working-directory: site
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "557f073008d04a7eebfc1c7850c9fed395288190"
+          test "$(git rev-parse HEAD)" = "73c7841f8fc15a81249214728a81bd372c92e497"
           for module in dynamic-work-bridge prospective-route-bridge formation-bridge preparation-bridge; do
             echo "PREPARED_MODULE=$module"
             node --test "scripts/check-$module.test.mjs" > "$RUNNER_TEMP/module.log" 2>&1 || { grep -E '^not ok [0-9]+|^# (tests|pass|fail) [0-9]+$' "$RUNNER_TEMP/module.log" || true; exit 1; }
