@@ -1,0 +1,9 @@
+{
+  "workflow_id": "crypto-public-compiled-d7-038",
+  "source_sha": "b6b079ab5393b1426160d12206b0f808b3e1876f",
+  "source_tree": "4727059dc60382696b5310ad06d3761824e5967e",
+  "baseline_sha": "0f52196afb952ff9983a417a108afd3bf59850b5",
+  "probe_blob": "02a42566e70f4c8c246504d7e8213c32cf892c65",
+  "purpose": "Actual compiled original AppShell first restore, real browser-native MessagePort and signed public Control with synthetic test owner, original K036 Chromium and real Windows age and DPAPI. No private source or product activation.",
+  "prepared_sha": "1657bab95744769fa08cf589d67cc721cd6cc40d"
+}
