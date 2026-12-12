@@ -29,7 +29,7 @@ jobs:
           import json,os,subprocess
           path='.github/ci-requests/crypto-d7-k036-hybrid-exchange.json'
           r=json.load(open(path))
-          expected=json.loads('{"workflow_id":"crypto-d7-k036-hybrid-exchange","source_sha":"4d41d9196775006ef89be5ddf5b4d5ec9e9e4f6d","source_tree":"f2b3145ebca36ecb9d3fb2f97dd7a4a84ba4637d","release":"v1.4.0","archive_sha256":"63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd","purpose":"Real hybrid age with original public signed D7 and original released K036 in one synthetic exchange; no private source or product activation"}')
+          expected=json.loads('{"workflow_id":"crypto-d7-k036-hybrid-exchange","source_sha":"82043d0f4bbd291bc39efab11672a6da21b892b8","source_tree":"e49a6a12af8ebd9d53282fd14af7030234523bb8","release":"v1.4.0","archive_sha256":"63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd","purpose":"Real hybrid age with original public signed D7 and original released K036 in one synthetic exchange; no private source or product activation"}')
           expected['prepared_sha']=os.environ['BEFORE']
           assert r==expected
           assert os.environ['BRANCH']=='ci/once/crypto-d7-k036-hybrid-exchange/'+r['prepared_sha']
@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Faust-S/knowledge
-          ref: '4d41d9196775006ef89be5ddf5b4d5ec9e9e4f6d'
+          ref: '82043d0f4bbd291bc39efab11672a6da21b892b8'
           path: d7-candidate
           fetch-depth: 1
           persist-credentials: false
@@ -49,11 +49,11 @@ jobs:
         working-directory: d7-candidate
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = '4d41d9196775006ef89be5ddf5b4d5ec9e9e4f6d'
-          test "$(git rev-parse 'HEAD^{tree}')" = 'f2b3145ebca36ecb9d3fb2f97dd7a4a84ba4637d'
+          test "$(git rev-parse HEAD)" = '82043d0f4bbd291bc39efab11672a6da21b892b8'
+          test "$(git rev-parse 'HEAD^{tree}')" = 'e49a6a12af8ebd9d53282fd14af7030234523bb8'
           python3 - <<'PY'
           import json,subprocess
-          expected=json.loads('{"scripts/probe-k036-d7-hybrid-exchange.mjs":"574f2e9dd13334a790453bf95360a06b8b07857a","src/t3/age-protected-exchange.mjs":"b26ec8c2e35d7ea2fd7e069d0b05fbb727ffa6e8","src/t3/d7-protection-binding.mjs":"3bb29cb2d2fcc03336ab54740e9a6cff1c7ffead","src/t3/subject-access-binding.mjs":"fdfd0ff1c8d3c5225bf51d795771bc93de5bf71a","src/t3/d7-signed-native-host.mjs":"6544d547a06852eed9e9d9f909f88d846e8f4eff","src/t3/original-control-http-handler.mjs":"d1568c8e31afdd3ff8ccd519ff60daef4fbcb19d","src/t3/control-loopback-owner.mjs":"62711e1ff5bd4ee0b5705457694e6b52abd38c9d","src/t3/d7-hybrid-control-transport.mjs":"7ba3288265880c999611c0f3e915d718bcc92874","tests/support/t3-original-personal-authority.mjs":"f29f1b5ed35f07326608ff12060e9c0375cdb710","qualified-runtime/iwxa-kernel-k036-security-20261204-qualified.1.zip":"a0b5068344c4ac56da4f72ae374ad206af999a0c","qualified-runtime-source/k036-security-20261204/package-lock.json":"db3d0647b268f4017b60fbcd5fb101e83e48b4a4"}')
+          expected=json.loads('{"scripts/probe-k036-d7-hybrid-exchange.mjs":"7ba998adbf5e008e1d69db395e6b63ebf69c3d58","src/t3/age-protected-exchange.mjs":"b26ec8c2e35d7ea2fd7e069d0b05fbb727ffa6e8","src/t3/d7-protection-binding.mjs":"3bb29cb2d2fcc03336ab54740e9a6cff1c7ffead","src/t3/subject-access-binding.mjs":"fdfd0ff1c8d3c5225bf51d795771bc93de5bf71a","src/t3/d7-signed-native-host.mjs":"6544d547a06852eed9e9d9f909f88d846e8f4eff","src/t3/original-control-http-handler.mjs":"d1568c8e31afdd3ff8ccd519ff60daef4fbcb19d","src/t3/control-loopback-owner.mjs":"62711e1ff5bd4ee0b5705457694e6b52abd38c9d","src/t3/d7-hybrid-control-transport.mjs":"7ba3288265880c999611c0f3e915d718bcc92874","tests/support/t3-original-personal-authority.mjs":"f29f1b5ed35f07326608ff12060e9c0375cdb710","qualified-runtime/iwxa-kernel-k036-security-20261204-qualified.1.zip":"a0b5068344c4ac56da4f72ae374ad206af999a0c","qualified-runtime-source/k036-security-20261204/package-lock.json":"db3d0647b268f4017b60fbcd5fb101e83e48b4a4"}')
           for path,h in expected.items():
               assert subprocess.check_output(['git','hash-object','packages/t3-core/'+path],text=True).strip()==h, path
           print('EXACT_D7_HYBRID_EXCHANGE_SOURCE=PASS')
