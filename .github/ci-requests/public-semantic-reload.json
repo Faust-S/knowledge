@@ -1,0 +1,9 @@
+{
+  "prepared_sha": "1157c6c56b83b64ed117d36ec89f4becd0995e2b",
+  "purpose": "PUBLIC_EXACT_ADAPTER_RELOAD",
+  "source_blob": "a9fe1fad1424e7d6441b5f2b7f30ed32c0e5bf0c",
+  "fresh_blob": "fdee8cfb8c5d8933aa15d56383b4e535ef2cf796",
+  "train_blob": "3b60c023902cccdeb14c6a42caa4107464d463df",
+  "corpus_blob": "15c6086664ab8dad1a9dc22fb5205c4f7229aa21",
+  "acquire_blob": "8d780e0a53c1989718ff4da961414525889ddc84"
+}
