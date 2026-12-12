@@ -1,0 +1,117 @@
+name: Public Windows D7 Chromium cold recovery qualification 0.37
+on:
+  push:
+    branches:
+      - 'ci/once/crypto-public-windows-browser-d7-037/*'
+    paths:
+      - '.github/ci-requests/crypto-public-windows-browser-d7-037.json'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-public-windows-browser-d7-037
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event_name == 'push' && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: windows-2022
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      npm_config_registry: https://registry.npmjs.org
+    steps:
+      - name: Preserve exact source bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 6
+          persist-credentials: false
+      - name: Verify exact original source and request
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          @'
+          import json,os,subprocess
+          def git(*args):
+              return subprocess.check_output(['git',*args],text=True).strip()
+          r=json.load(open('.github/ci-requests/crypto-public-windows-browser-d7-037.json',encoding='utf-8'))
+          expected=json.loads('{"workflow_id":"crypto-public-windows-browser-d7-037","source_sha":"0f52196afb952ff9983a417a108afd3bf59850b5","source_tree":"4e006cfedf67216e1cc82fb47f5d7917382ceba1","baseline_sha":"5b50bd36870de1f2469fa919f63a2d3ad02981b8","probe_blob":"8ab2e760f7dfd2faf361666a4be2e63c0ef740f9","purpose":"Actual persistent Chromium and original K036, actual age and Windows DPAPI, isolated D7 lost acknowledgement. Public synthetic material only; no private owner, installed product or activation."}')
+          expected['prepared_sha']=os.environ['BEFORE']
+          assert r==expected
+          assert os.environ['BRANCH']=='ci/once/crypto-public-windows-browser-d7-037/'+r['prepared_sha']
+          assert git('rev-list','--parents','-n','1','HEAD').split()[1:]==[r['prepared_sha']]
+          assert git('diff','--name-status',r['prepared_sha'],'HEAD')=='A\t.github/ci-requests/crypto-public-windows-browser-d7-037.json'
+          assert git('rev-parse',r['source_sha']+'^{tree}')==r['source_tree']
+          assert git('diff','--name-status',r['baseline_sha'],r['source_sha'])=='A\tpackages/t3-core/scripts/probe-public-windows-d7-browser-k036.mjs'
+          assert git('hash-object','--no-filters','packages/t3-core/scripts/probe-public-windows-d7-browser-k036.mjs')==r['probe_blob']
+          for p in ['src','tests','qualified-runtime','qualified-runtime-source','package.json','package-lock.json']:
+              name='packages/t3-core/'+p
+              assert git('rev-parse','HEAD:'+name)==git('rev-parse',r['baseline_sha']+':'+name),name
+          print('EXACT_PUBLIC_BROWSER_SOURCE=PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'SOURCE_PIN_FAILED' }
+          node --version
+          node -e "if(process.platform!=='win32'||process.arch!=='x64'||Number(process.versions.node.split('.')[0])<22)process.exit(1)"
+          if ($LASTEXITCODE -ne 0) { throw 'WINDOWS_X64_NODE22_OR_LATER_REQUIRED' }
+      - name: Obtain exact official Windows age
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = Join-Path $env:RUNNER_TEMP 'age-v1.4.0-windows-amd64.zip'
+          curl.exe --proto '=https' --tlsv1.2 --fail --silent --show-error --location --max-time 90 'https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-windows-amd64.zip' -o "$archive"
+          if ($LASTEXITCODE -ne 0) { throw 'AGE_DOWNLOAD_FAILED' }
+          @'
+          import os,zipfile,hashlib
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          archive=root/'age-v1.4.0-windows-amd64.zip'
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()=='127128b0b996b289f83515cf623665c720260cbfbb3546fbf5954e5f50b7b45f'
+          pins={'age.exe':'9524968f96e3295ff5366c722aa60270e6833f3e4f6886660558fba34fc377a7','age-keygen.exe':'79a2c0a7be8146525a883ce1e2614289f158bc33607e4d5d7f9b4cad6056ef43'}
+          dest=root/'age-windows-fixture';dest.mkdir()
+          with zipfile.ZipFile(archive) as z:
+              for name,pin in pins.items():
+                  rows=[i for i in z.infolist() if i.filename.rsplit('/',1)[-1]==name and not i.is_dir()]
+                  assert len(rows)==1 and rows[0].file_size<=32*1024*1024
+                  data=z.read(rows[0]);assert hashlib.sha256(data).hexdigest()==pin
+                  (dest/name).write_bytes(data)
+          print('EXACT_OFFICIAL_WINDOWS_AGE=PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'AGE_PIN_FAILED' }
+      - name: Install locked public browser tooling
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          npm.cmd ci --ignore-scripts --include=dev --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'LOCKED_DEPS_FAILED' }
+          node node_modules/playwright/cli.js install chromium
+          if ($LASTEXITCODE -ne 0) { throw 'CHROMIUM_INSTALL_FAILED' }
+      - name: Original K036 real Chromium DPAPI and lost ACK
+        working-directory: packages/t3-core
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:IWXA_D7_AGE = Join-Path $env:RUNNER_TEMP 'age-windows-fixture/age.exe'
+          $env:IWXA_D7_KEYGEN = Join-Path $env:RUNNER_TEMP 'age-windows-fixture/age-keygen.exe'
+          node --check scripts/probe-public-windows-d7-browser-k036.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'PROBE_SYNTAX_FAILED' }
+          node scripts/probe-public-windows-d7-browser-k036.mjs "$env:RUNNER_TEMP/public-browser-observation.json"
+          if ($LASTEXITCODE -ne 0) { throw 'BROWSER_WITNESS_FAILED' }
+          @'
+          import json,os
+          from pathlib import Path
+          r=json.load(open(Path(os.environ['RUNNER_TEMP'])/'public-browser-observation.json',encoding='utf-8'))
+          assert r['status']=='PASS_SCOPED_PUBLIC_WINDOWS_D7_BROWSER_K036'
+          assert r['actualAge'] and r['actualDPAPI'] and r['actualChromium'] and r['actualBrowserIndexedDB'] and r['coldBrowserRestart']
+          assert r['actualPrivateOwner'] is False and r['actualHumanReview'] is False and r['compiledAppShell'] is False and r['physicalDiskRestart'] is False
+          assert len(r['checks'])==52,len(r['checks'])
+          b=r['observations']['browser']
+          assert b['distinctPersistentProfiles']==3 and b['coldBrowserRestarts']==2 and b['normalCommitCount']==1 and b['lostAckCommitCount']==1
+          assert b['exactLostAckReceiptObservedByHarness'] and not b['recipientReceiptRecovered'] and not b['replayed'] and b['coldReadback']=='OUTCOME_UNKNOWN'
+          f=r['observations']['finalRelease']
+          assert f['status']=='DENIED_AFTER_REAL_AGE_AND_SIGNED_REVOCATION' and not f['returnedCiphertext'] and f['ownedCiphertextBufferCleared']
+          assert f['providerCalls']==1 and f['additionalHumanReviews']==0
+          print('PUBLIC_WINDOWS_BROWSER_D7_52=PASS')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'WITNESS_GATE_FAILED' }
+          Remove-Item -LiteralPath "$env:RUNNER_TEMP/public-browser-observation.json" -Force
