@@ -36,7 +36,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: site
-          fetch-depth: 2
+          fetch-depth: 20
           repository: Faust-S/advice-logistics.ru
           ref: 8a96bbaffc5588faa9c4a5bdfe794c9d1b0db7dd
           token: ${{ secrets.DOMEN }}
