@@ -35,7 +35,7 @@ async function fixture(options={}){
     async authorize(q){const d=await authority.access.authorize(q);if(q.action==="package.import.commit"&&state.expireDuringCommit)state.time+=60001;return d;}};
   const rawKernel={sessionInfo:{contract_version:"1.3.0",runtime_version:"0.3.6"},
     hasOperation:op=>["t1.getWorkspace","t2.importPreview","t2.importCommit","t2.importCancel"].includes(op),
-    async getWorkspace(id){state.reads++;return {workspace_id:id,deleted_at:null};},
+    async getWorkspace(id){state.reads++;return {workspace_id:id,deleted_at:state.workspaceDeleted?new Date(clock()).toISOString():null};},
     async importPreview(bytes){assert.deepEqual(new Uint8Array(bytes),archive);
       const h={preview_token:"tok:d7:"+(++state.seq),package_digest:pd,semantic_digest:sd,
         expires_at:new Date(clock()+120000).toISOString(),allowed_modes:["full","selective","new-workspace","merge","cancel"],
@@ -69,8 +69,13 @@ async function fixture(options={}){
         assert.equal(await verifyHumanApproval(intent,q.approvalDigest),true);
         assert.equal(await verifyHumanApproval(intent,q.approvalDigest),false);
         assert.deepEqual(new Uint8Array(q.archiveBytes),archive);state.nativeSeal++;
+        if(state.mode==="SEAL_REVOKED")authority.revoke();
+        if(state.mode==="SEAL_REVIEW_EXPIRED")state.time+=60001;
+        if(state.mode==="SEAL_WORKSPACE_DELETED")state.workspaceDeleted=true;
+        if(state.mode==="SEAL_PLAN_CHANGED")state.mutatePlan=true;
+        state.lastSealedCiphertext=cipher.slice();
         return {format:"age-encryption.org/v1",profile:H,planRef:q.protectionPlan.planRef,approvalDigest:q.approvalDigest,
-          archiveSha256,recipientIds:q.recipientIds,ciphertext:cipher.slice(),ciphertextSha256:ciphertextSha256};},
+          archiveSha256,recipientIds:q.recipientIds,ciphertext:state.lastSealedCiphertext,ciphertextSha256:ciphertextSha256};},
       async previewInOriginalKernel(q){assert.deepEqual(new Uint8Array(q.ciphertext),cipher);
         assert.ok(sameBinding(q.protectionBinding,state.selected));const h=await originalKernel.importPreview(archive);
         imported.set(h.preview_token,h);
@@ -300,4 +305,55 @@ test("original cancel advertised as a preview mode never authorizes a signed com
   await f.owner.authorizeAgeImportCancel(cancellation.review);
   assert.equal((await f.port.cancelInOriginalKernel(cancellation.effect)).cancelled,true);
   assert.equal(f.state.kernelCancel,1);assert.equal(f.state.kernelCommit,0);
+});
+
+
+// Target the direct native Host, not the outer D7 client's already existing
+// post-seal read. Actual original Ed25519 grants/status/proofs; synthetic
+// provider and Kernel facade. Baseline observation is explicit and test-only.
+for(const [mode,code] of [
+  ["SEAL_REVOKED","T3_ACCESS_NOT_PERMITTED"],
+  ["SEAL_REVIEW_EXPIRED","T3_D7_NATIVE_REVIEW_EXPIRED"],
+  ["SEAL_WORKSPACE_DELETED","T3_D7_WORKSPACE_UNAVAILABLE"],
+  ["SEAL_PLAN_CHANGED","T3_D7_PROTECTION_PLAN_CHANGED"]
+]){
+  test("native seal final release "+mode,async()=>{
+    const f=await fixture(),q=await f.prepare();
+    await f.owner.authorizeAgeSeal(q.review);
+    const context=await f.access.currentContext(),proofs=f.authority.proofCount;
+    f.state.mode=mode;
+    const baseline=process.env.IWXA_D7_OBSERVE_UNCORRECTED_RELEASE==="1";
+    if(baseline){
+      const r=await f.port.seal(q.effect);
+      assert.deepEqual(r.ciphertext,cipher);
+      assert.equal(r.ciphertextSha256,ciphertextSha256);
+      console.log("D7_NATIVE_RELEASE_BASELINE_EXPOSED "+mode);
+    }else{
+      await assert.rejects(f.port.seal(q.effect),{code});
+      assert.ok(f.state.lastSealedCiphertext instanceof Uint8Array);
+      assert.ok(f.state.lastSealedCiphertext.every(v=>v===0));
+      console.log("D7_NATIVE_RELEASE_CORRECTED_DENIED "+mode);
+    }
+    assert.deepEqual(await f.access.currentContext(),context);
+    assert.ok(f.authority.proofCount>proofs);
+    assert.equal(f.state.nativeSeal,1);
+    await assert.rejects(f.port.seal(q.effect),{code:"T3_D7_EXACT_HUMAN_CONFIRMATION_REQUIRED"});
+    assert.equal(f.state.nativeSeal,1);
+    assert.equal(f.state.kernelCommit,0);
+    if(mode==="SEAL_REVOKED"){
+      // The selected context remains identical but actual signed D1 refuses.
+      await assert.rejects(f.prepare(),{code:"T3_ACCESS_NOT_PERMITTED"});
+    }
+  });
+}
+test("native seal final release unchanged authority and plan",async()=>{
+  const f=await fixture(),q=await f.prepare();
+  await f.owner.authorizeAgeSeal(q.review);
+  const r=await f.port.seal(q.effect);
+  assert.deepEqual(r.ciphertext,cipher);
+  assert.equal(r.ciphertextSha256,ciphertextSha256);
+  assert.equal(f.state.nativeSeal,1);
+  await assert.rejects(f.port.seal(q.effect),{code:"T3_D7_EXACT_HUMAN_CONFIRMATION_REQUIRED"});
+  assert.equal(f.state.nativeSeal,1);
+  console.log("D7_NATIVE_RELEASE_UNCHANGED_PERMITTED");
 });
