@@ -1,0 +1,24 @@
+{
+  "workflow_id": "crypto-public-d7-original-import-relay-042-gate",
+  "source_sha": "82cb4c12b823601b03c7b6cd3ec9821c7c6bc7ab",
+  "source_tree": "3225b652c13dfac62957fa8066fb3836aeba792e",
+  "baseline_sha": "757e15fcb5ff259997d5d0e486ee36d19cfa63f3",
+  "changed_paths": {
+    "packages/t3-core/src/main-trusted-kernel-realm.ts": "modified",
+    "packages/t3-core/src/t3/control-loopback-owner.d.mts": "modified",
+    "packages/t3-core/src/t3/original-kernel-native-relay.mjs": "modified",
+    "packages/t3-core/src/t3/original-kernel-relay-wire.d.mts": "added",
+    "packages/t3-core/src/t3/original-kernel-relay-wire.mjs": "added",
+    "packages/t3-core/tests/t3-d1-original-control-http.test.mjs": "modified"
+  },
+  "file_pins": {
+    "packages/t3-core/src/main-trusted-kernel-realm.ts": "b050c01e97b813143581b8fc78606df674a6947f",
+    "packages/t3-core/src/t3/control-loopback-owner.d.mts": "061dfbc65f196ed99a3e9cc76191d897dc39241a",
+    "packages/t3-core/src/t3/original-kernel-native-relay.mjs": "301b95c3df1ef67c7543fb196fa1dd2643d375ca",
+    "packages/t3-core/src/t3/original-kernel-relay-wire.d.mts": "bd73206270bd5bc96c3486ac8246f8d5aa966bbe",
+    "packages/t3-core/src/t3/original-kernel-relay-wire.mjs": "694cc62090e2ba8908a1a329870013261296c857",
+    "packages/t3-core/tests/t3-d1-original-control-http.test.mjs": "57c3bd209f6a80b3c9277f3e967cda9142ce89d8"
+  },
+  "purpose": "Opt-in original D7 import relay, authenticated Control HTTP exact bytes and unknown effect outcome. Public synthetic transport tests only; no installed private owner or export provenance.",
+  "prepared_sha": "a095fe0386dc8229833490408f4221a5773e9204"
+}
