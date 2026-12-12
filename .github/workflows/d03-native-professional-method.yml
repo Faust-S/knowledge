@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Admit immutable single request
         working-directory: ci-harness
-        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-c21-identical-checkpoint-recheck --revision subject=ccce3469ac2e4bca30541a964a68b775424c35fe --revision research=76b57b992691fecb163370457193aa4f1c56495f --reason 'Recheck all eight C21 cases after using the same original qualitative snapshot interface at both checkpoints; retain sealed diagnostics.'
+        run: python3 tools/ci/verify_once_request.py --repository Faust-S/knowledge --workflow d03-native-professional-method --profile internal-diag32-c21-full-cumulative-qualification --revision subject=ccce3469ac2e4bca30541a964a68b775424c35fe --revision research=76b57b992691fecb163370457193aa4f1c56495f --reason 'Qualify all 1211 original and research checks on the addressed-pass C21 revision; retain sealed private diagnostics.'
       - name: Check private source access without response bodies
         env:
           READ_TOKEN: ${{ secrets.DOMEN }}
@@ -98,8 +98,8 @@ jobs:
           set -euo pipefail
           umask 077
           rc=0
-          python private-subject/PROGRAM/2026-11-21/OS_SERVICES/verify-w5-akis-native-research.py --c21-only >"$IWXA_NATIVE_REPORT_DIR/ORCHESTRATOR.log" 2>&1 || rc=$?
-          node ci-harness/tools/ci/d03-native-c21-summary.mjs "$IWXA_NATIVE_REPORT_DIR/summary.json"
+          python private-subject/PROGRAM/2026-11-21/OS_SERVICES/verify-w5-akis-native-research.py >"$IWXA_NATIVE_REPORT_DIR/ORCHESTRATOR.log" 2>&1 || rc=$?
+          node ci-harness/tools/ci/d03-native-method-summary.mjs "$IWXA_NATIVE_REPORT_DIR/summary.json"
           if [[ "$rc" != 0 ]]; then echo NATIVE_QUALIFICATION=FAIL; exit 1; fi
           echo NATIVE_QUALIFICATION=PASS
       - name: Seal bounded private diagnostics
