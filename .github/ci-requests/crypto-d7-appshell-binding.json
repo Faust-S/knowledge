@@ -1,0 +1,8 @@
+{
+  "workflow_id": "crypto-d7-appshell-binding",
+  "source_sha": "17e4d01ebaa362e7cad0211652cb0653c4b4c6b1",
+  "source_tree": "11063bd26edd967ede0e31197332a5957213fb8c",
+  "baseline_sha": "88810ffad6bb78312da41f140a4b33f6dd39dd9e",
+  "purpose": "One public source qualification of explicit original AppShell hybrid binding and ciphertext-bound readback; no private source, Windows or activation",
+  "prepared_sha": "7fbe2a8c414a18bc4329fc80770aa0e5d3cef45c"
+}
